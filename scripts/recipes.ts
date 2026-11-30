@@ -7,57 +7,65 @@
 //   bun run recipes               every folder (T3D_SHARD=k/n: this shard's, scripts/lib/shard.ts)
 //   bun run recipes t34 wolf      only these folders and their own tests (no shared tests)
 
-import { loadAssets } from '../src/cli/load.ts';
-import { provideRecipeNeural } from '../src/cli/neural-store.ts';
-import { type CompiledAsset, compile, formatCount, type Lod } from '../src/core/index.ts';
-import { toGlb } from '../src/export/index.ts';
-import { runLodQa, runQa } from '../src/qa/index.ts';
-import {
-  calibratedCheck,
-  critiqueMode,
-  critiqueViolations,
-  readBaseline,
-  warnCritiques,
-} from './lib/critique.ts';
+import { formatCount } from '../src/core/index.ts';
+import { workers } from './lib/budget.ts';
+import { critiqueMode, readBaseline, warnCritiques } from './lib/critique.ts';
 import { recipeFolders, report, tsFiles, type Violation } from './lib/files.ts';
-import { neuralCacheViolations } from './lib/neural-cache.ts';
-import { neuralLicenceViolations } from './lib/neural-licence.ts';
+import { pool } from './lib/pool.ts';
+import { type FolderResult, gateFolder } from './lib/recipe-gate.ts';
 import { crossRecipeImports } from './lib/recipe-imports.ts';
 import { CURRENT_SHARD, recipeShard } from './lib/shard.ts';
 
-/** The committed out/<asset>/ must exist and describe what the recipe compiles to today. */
-export async function staleOutputs(
-  dir: string,
-  file: string,
-  name: string,
-  triangles: readonly number[],
-): Promise<Violation[]> {
-  const fix = `bun run shots ${dir.slice(dir.lastIndexOf('/') + 1)}  (then commit ${dir}/out/)`;
-  const out = `${dir}/out/${name}`;
-  const missing: string[] = [];
-  for (const f of ['manifest.json', 'hero.png', 'sheet.png'])
-    if (!(await Bun.file(`${out}/${f}`).exists())) missing.push(f);
-  if (missing.length > 0)
-    return [
-      { file, line: 1, message: `${name}: no committed ${missing.join(' + ')} in ${out}/`, fix },
-    ];
-  // `triangles` is what the GLB holds; a manifest whose compiled count differs (the exporter
-  // dropped degenerate triangles) says so in `trianglesCompiled`, and the recipe compiles to that.
-  const manifest = (await Bun.file(`${out}/manifest.json`).json()) as {
-    triangles?: number[];
-    trianglesCompiled?: number[];
+export { staleOutputs } from './lib/recipe-gate.ts';
+
+/** What one folder's child process costs at most (measured peak RSS, with headroom). */
+export const FOLDER_BYTES = 1.5 * 2 ** 30;
+
+/** The line a `--gate-one` child prints: its FolderResult as JSON. */
+const RESULT_MARK = 'T3D_FOLDER_RESULT ';
+
+/** One folder in its own process: its meshes and renders are freed when it exits. */
+async function gateInChild(dir: string): Promise<FolderResult> {
+  const p = Bun.spawn(['bun', 'run', 'scripts/recipes.ts', '--gate-one', dir], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: process.env,
+  });
+  const [out, err, code] = await Promise.all([
+    new Response(p.stdout).text(),
+    new Response(p.stderr).text(),
+    p.exited,
+  ]);
+  const line = out.split('\n').find((l) => l.startsWith(RESULT_MARK));
+  if (code === 0 && line) return JSON.parse(line.slice(RESULT_MARK.length)) as FolderResult;
+  const file = `${dir}/${dir.slice(dir.lastIndexOf('/') + 1)}.ts`;
+  return {
+    violations: [
+      {
+        file,
+        line: 1,
+        message: `the gate process for ${dir} died (exit ${code}):\n${`${err}${out}`.slice(-1500)}`,
+        fix: `bun run scripts/recipes.ts ${dir.slice(dir.lastIndexOf('/') + 1)}  and fix the recipe (exit 137 is the OOM killer: the folder outgrew FOLDER_BYTES)`,
+      },
+    ],
+    critiques: [],
+    calWarn: [],
+    rows: [],
   };
-  const committed = manifest.trianglesCompiled ?? manifest.triangles ?? [];
-  return committed.join('/') === triangles.join('/')
-    ? []
-    : [
-        {
-          file,
-          line: 1,
-          message: `${name}: committed outputs are stale (tris ${committed.join('/')} vs ${triangles.join('/')} now)`,
-          fix,
-        },
-      ];
+}
+
+/** Gate the folders: one in-process, several as children, as many at once as cores and RAM allow. */
+async function gateFolders(
+  mine: readonly { dir: string; file: string }[],
+  baseline: Awaited<ReturnType<typeof readBaseline>>,
+): Promise<FolderResult[]> {
+  const only = mine[0];
+  if (mine.length === 1 && only) return [await gateFolder(only.dir, only.file, baseline)];
+  const plan = workers(FOLDER_BYTES);
+  console.error(
+    `recipes: ${mine.length} folders, ${plan.n} at a time, ${plan.mode} (${plan.cpus} cores; ${(plan.bytes / 2 ** 30).toFixed(1)} GiB budget at ${(FOLDER_BYTES / 2 ** 30).toFixed(1)} GiB each)`,
+  );
+  return pool(mine, plan.n, (f) => gateInChild(f.dir));
 }
 
 /** The test files of the shared `recipes/_<name>` folders (never generated outputs under out/). */
@@ -106,7 +114,17 @@ function runTests(files: readonly string[], json: boolean): Violation[] {
       ];
 }
 
+/** `--gate-one <dir>`: gate that folder alone and print its result (the child of gateInChild). */
+async function gateOne(dir: string): Promise<void> {
+  const { folders } = await recipeFolders();
+  const f = folders.find((x) => x.dir === dir);
+  if (!f) throw new Error(`no recipe folder ${dir}. fix: name a folder as \`ls recipes\` lists it`);
+  console.log(RESULT_MARK + JSON.stringify(await gateFolder(f.dir, f.file, await readBaseline())));
+}
+
 async function main(): Promise<void> {
+  const one = process.argv.indexOf('--gate-one');
+  if (one !== -1) return gateOne(process.argv[one + 1] ?? '');
   const json = process.argv.includes('--json');
   const violations: Violation[] = [];
   const critiques: Violation[] = [];
@@ -136,65 +154,12 @@ async function main(): Promise<void> {
       message: `no recipe folder recipes/${o}/${o}.ts`,
       fix: 'name folders as `ls recipes` lists them: bun run recipes t34 wolf',
     });
-  for (const { dir, file } of mine) {
-    violations.push(...(await neuralLicenceViolations(dir)));
-    // A broken cache would throw from the loader below: report it and skip this recipe's build.
-    const cacheViolations = await neuralCacheViolations(dir);
-    violations.push(...cacheViolations);
-    if (cacheViolations.length > 0) continue;
-    if (!(await Bun.file(`${dir}/README.md`).exists()))
-      violations.push({
-        file,
-        line: 1,
-        message: `${dir} has no README.md dossier`,
-        fix: `write ${dir}/README.md from the template in recipes/README.md (specs + sources first)`,
-      });
-    const loaded = await loadAssets(file);
-    // The committed neural cache (ADR 014), offline, as `t3d build` sees it: hybrids build their
-    // cached variant here too, so the committed out/ and this gate agree.
-    await provideRecipeNeural(
-      file,
-      loaded.map((a) => a.name),
-      false,
-    );
-    for (const asset of loaded) {
-      const triangles: number[] = [];
-      const lods: CompiledAsset[] = [];
-      for (const lod of [0, 1, 2] as Lod[]) {
-        const a = compile(asset, { lod });
-        lods.push(a);
-        triangles.push(a.parts.reduce((s, p) => s + (p.mesh ? p.mesh.indices.length / 3 : 0), 0));
-        for (const f of runQa(a))
-          violations.push({
-            file,
-            line: 1,
-            message: `${asset.name} LOD${lod} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}`,
-            fix: f.fix,
-          });
-        if (Bun.hash(toGlb(a)) !== Bun.hash(toGlb(compile(asset, { lod })))) {
-          violations.push({
-            file,
-            line: 1,
-            message: `${asset.name} LOD${lod} is not byte-deterministic`,
-            fix: 'remove ambient state from build(): read ctx.rng/ctx.seed only',
-          });
-        }
-      }
-      // Cross-LOD gates: triangles fall LOD0 → LOD2 (DEFAULT_LOD_GATES).
-      for (const f of runLodQa(lods))
-        violations.push({
-          file,
-          line: 1,
-          message: `${asset.name} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}`,
-          fix: f.fix,
-        });
-      violations.push(...(await staleOutputs(dir, file, asset.name, triangles)));
-      critiques.push(...(await critiqueViolations(dir, file, asset.name)));
-      const cal = await calibratedCheck(dir, file, lods[0] ?? compile(asset), baseline);
-      violations.push(...cal.enforced);
-      calWarn.push(...cal.warned);
-      rows.push({ asset: asset.name, triangles });
-    }
+  const results = await gateFolders(mine, baseline);
+  for (const r of results) {
+    violations.push(...r.violations);
+    critiques.push(...r.critiques);
+    calWarn.push(...r.calWarn);
+    rows.push(...r.rows);
   }
   const tests = recipeTests(
     all,
