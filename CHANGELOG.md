@@ -4,6 +4,9 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+- `kubeezAdapter({ keyRouter: { url, key, pool? } })`: with no `apiKey`, Kubeez keys are leased from a multi-ai-router pool; a spent (402, 400 `insufficient_credits`), refused (401) or rate-limited (429) key is reported and the request retried once on a fresh lease, and a generation is polled with the key that created it. `apiKey` keeps working unchanged. `t3d doctor` accepts `KEY_ROUTER_URL` + `KEY_ROUTER_KEY` as a Kubeez key source.
+
 ## [0.21.0] - 2026-11-21
 
 Raster renders lose the black lines along folds, and the human and elf busts keep a readable face and clean garment edges at their far LOD.

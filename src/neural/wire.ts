@@ -59,6 +59,17 @@ function retryAfterMs(v: string | null, now = Date.now()): number | undefined {
   return Number.isNaN(at) ? undefined : Math.max(0, at - now);
 }
 
+/** The global fetch as a WireFetch: the signal must be a real AbortSignal (wire passes one). */
+export const defaultFetch: WireFetch = (u, i) =>
+  fetch(u, {
+    method: i.method,
+    headers: i.headers,
+    ...(i.signal === undefined ? {} : { signal: i.signal as AbortSignal }),
+    ...(i.body === undefined
+      ? {}
+      : { body: typeof i.body === 'string' ? i.body : new Blob([new Uint8Array(i.body)]) }),
+  }) as Promise<WireReply>;
+
 /** A non-JSON request body (multipart uploads). */
 export interface RawBody {
   readonly raw: Uint8Array;
@@ -134,17 +145,7 @@ async function attempt(
     ...(body === undefined ? {} : { body: isRaw(body) ? body.raw : JSON.stringify(body) }),
     signal,
   };
-  const go =
-    o.fetch ??
-    ((u: string, i: WireInit) =>
-      fetch(u, {
-        method: i.method,
-        headers: i.headers,
-        signal,
-        ...(i.body === undefined
-          ? {}
-          : { body: typeof i.body === 'string' ? i.body : new Blob([new Uint8Array(i.body)]) }),
-      }) as Promise<WireReply>);
+  const go = o.fetch ?? defaultFetch;
   const late = new Promise<never>((_, reject) =>
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );

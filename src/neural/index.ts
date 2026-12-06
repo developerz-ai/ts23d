@@ -130,6 +130,17 @@ export {
   importModel,
 } from './import-model.ts';
 export type { TextureOptions } from './import-textures.ts';
+export {
+  type KeyLease,
+  type KeyRouterOptions,
+  keyLease,
+  keyRouterReady,
+  LEASE_MARGIN_MS,
+  type Lease,
+  type LeaseReportState,
+  type LeaseScope,
+  leasedFetch,
+} from './key-lease.ts';
 export { aspectOf, KUBEEZ_TERMS, type KubeezOptions, kubeezAdapter } from './kubeez-adapter.ts';
 export {
   MESHY_RIG_MODEL,
@@ -209,3 +220,4 @@ export {
 } from './tool-spawn.ts';
 export { validateOutputs } from './validate.ts';
 export type { WireFetch, WireInit, WireReply } from './wire.ts';
+export { defaultFetch } from './wire.ts';

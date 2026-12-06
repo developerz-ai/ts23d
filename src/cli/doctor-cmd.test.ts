@@ -86,6 +86,20 @@ describe('t3d doctor', () => {
     expect(JSON.stringify(r)).not.toContain('msy_never_printed');
   });
 
+  test('kubeez: a router URL without its key is not enough; URL + key is ok, key never shown', async () => {
+    const half = await doctor(fakeHost({}, { env: { KEY_ROUTER_URL: 'https://r.test' } }));
+    expect(half.checks.find((c) => c.id === 'kubeez')?.status).toBe('info');
+    const env = { KEY_ROUTER_URL: 'https://r.test', KEY_ROUTER_KEY: 'mar_never_printed' };
+    const r = await doctor(fakeHost({}, { env }));
+    const k = r.checks.find((c) => c.id === 'kubeez');
+    expect([k?.status, k?.detail.includes('key router'), k?.fix?.includes('keyRouter')]).toEqual([
+      'ok',
+      true,
+      true,
+    ]);
+    expect(JSON.stringify(r)).not.toContain('mar_never_printed');
+  });
+
   test('a 6 GB card: gpu-full and gpu-min refused with the reason, venv fix does not send you to them', async () => {
     const r = await doctor(fakeHost(smi('NVIDIA GeForce GTX 1060 6GB', 6144)));
     expect(r.profiles['gpu-full'].reason).toBe(

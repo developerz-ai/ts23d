@@ -163,19 +163,29 @@ async function serverChecks(host: Host, p: TierPaths): Promise<Check[]> {
 
 function hostedChecks(host: Host, gpu?: Gpu): Check[] {
   if (gpu && gpu.vramMb >= PROFILES['gpu-full'].minGb * 1000) return [];
-  const key = host.env['KUBEEZ_API_KEY'] !== undefined && host.env['KUBEEZ_API_KEY'] !== '';
-  const mesh = host.env['MESHY_API_KEY'] !== undefined && host.env['MESHY_API_KEY'] !== '';
+  const set = (k: string): boolean => host.env[k] !== undefined && host.env[k] !== '';
+  const key = set('KUBEEZ_API_KEY');
+  const router = set('KEY_ROUTER_URL') && set('KEY_ROUTER_KEY');
+  const mesh = set('MESHY_API_KEY');
   const snippet =
-    'neural: { image: kubeezAdapter({ apiKey: process.env.KUBEEZ_API_KEY }) } in t3d.config.ts';
+    router && !key
+      ? 'neural: { image: kubeezAdapter({ apiKey: undefined, keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY, pool: process.env.KEY_ROUTER_POOL } }) } in t3d.config.ts'
+      : 'neural: { image: kubeezAdapter({ apiKey: process.env.KUBEEZ_API_KEY }) } in t3d.config.ts';
+  const source = key
+    ? 'KUBEEZ_API_KEY is set'
+    : router
+      ? 'keys leased from the key router (KEY_ROUTER_URL + KEY_ROUTER_KEY set)'
+      : 'neither KUBEEZ_API_KEY nor KEY_ROUTER_URL + KEY_ROUTER_KEY is set';
   return [
     {
       id: 'kubeez',
       group: 'hosted',
-      status: key ? 'ok' : 'info',
-      detail: `${gpu ? 'no local image model under 24 GB' : 'no GPU'}: the image task can run on kubeez.com (ts23d partner, disclosed in docs/idea/08); KUBEEZ_API_KEY ${key ? 'is set' : 'not set'}`,
-      fix: key
-        ? snippet
-        : `get a key at https://kubeez.com, export KUBEEZ_API_KEY=…, then ${snippet}`,
+      status: key || router ? 'ok' : 'info',
+      detail: `${gpu ? 'no local image model under 24 GB' : 'no GPU'}: the image task can run on kubeez.com (ts23d partner, disclosed in docs/idea/08); ${source}`,
+      fix:
+        key || router
+          ? snippet
+          : `get a key at https://kubeez.com, export KUBEEZ_API_KEY=… (or lease one: KEY_ROUTER_URL + KEY_ROUTER_KEY), then ${snippet}`,
     },
     {
       id: 'meshy',
