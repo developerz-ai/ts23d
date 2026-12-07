@@ -40,7 +40,8 @@ export interface BodyPlanKit {
   /** Rest skin of a chain copy at arc fraction u and section angle, as this LOD's mesh has it:
    *  relief and fillets included. */
   surface(chain: string, u: number, angle: number): SurfacePoint;
-  /** Each connected piece rigid, with the blended weights at its root (suckers, spikes). */
+  /** Each connected piece rigid, with the blended weights at its root (suckers, spikes). Both
+   *  binds follow the bones the chains' skin follows, `weightWith` ring joints included. */
   bindPieces(mesh: Mesh, chains: readonly string[]): Mesh;
   /** Smooth weights over the named chains (a web between two arms). */
   bindSmooth(mesh: Mesh, chains: readonly string[], blend: number): Mesh;

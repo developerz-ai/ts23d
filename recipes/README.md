@@ -5,6 +5,9 @@ and `recipes/<name>/out/<asset>/` (hero.png, sheet.png, manifest.json — commit
 `bun run shots`, checked by the recipes gate). The dossier is `recipes/<name>/README.md`. The agent writes it BEFORE the recipe; the recipe's
 `sources` and `real.measures` are copied from it, and the `measures` gate proves the model matches.
 Photos are linked, never committed (licences); downloads go to `tmp/refs/<name>/` (gitignored).
+Under its title every dossier carries a generated preview block (live gallery link, hero.png, sheet.png
+per asset): `bun run readmes` writes it, `bun run shots` refreshes it, the conventions gate fails on a
+stale one. Never edit inside the `t3d:preview` markers.
 
 ## Template
 

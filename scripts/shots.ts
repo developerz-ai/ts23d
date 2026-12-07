@@ -1,6 +1,7 @@
 // Refresh every asset's committed outputs: recipes/<dir>/out/<asset>/{sheet.png, hero.png (path
 // traced), blueprint.png, manifest.json}. These are what GitHub shows next to each recipe; the recipes
-// gate fails when a committed manifest no longer matches a fresh compile.
+// gate fails when a committed manifest no longer matches a fresh compile. It also rewrites the
+// preview block in the folder's README (scripts/recipe-readmes.ts).
 //   bun run shots                 every recipe folder
 //   bun run shots t34 tiger_1     only these folders
 // Each folder renders into a sibling temp dir first and replaces out/ only when every step
@@ -15,6 +16,7 @@ import { HERO_PATH } from '../src/render/index.ts';
 import { keepCritiques } from './lib/critique.ts';
 import { recipeFolders, tsFiles } from './lib/files.ts';
 import { CURRENT_SHARD, recipeShard } from './lib/shard.ts';
+import { writeReadme } from './recipe-readmes.ts';
 import { sharedRecipeTests } from './recipes.ts';
 
 /**
@@ -80,8 +82,11 @@ if (import.meta.main) {
     const t0 = Bun.nanoseconds();
     const ok = await refresh(dir, file);
     const s = ((Bun.nanoseconds() - t0) / 1e9).toFixed(1);
-    if (ok) console.log(`✔ ${dir} ${s}s`);
-    else {
+    if (ok) {
+      // A new asset folder under out/ needs its row in the README's preview block.
+      if (await writeReadme(dir)) console.log(`✔ ${dir}/README.md preview`);
+      console.log(`✔ ${dir} ${s}s`);
+    } else {
       failed++;
       console.error(`✘ ${dir}: render failed after ${s}s — kept the previous out/`);
     }

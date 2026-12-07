@@ -5,10 +5,12 @@
 
 import { existsSync } from 'node:fs';
 import { budgetBandChecks, warnBands } from './budget-bands.ts';
-import { drift, readPages } from './changelog.ts';
+import { readPages } from './changelog.ts';
 import { brandChecks } from './conventions-brand.ts';
 import { citationSources, defectCitations } from './conventions-defects.ts';
+import { changelogDocs } from './conventions-docs.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
+import { readmeFindings } from './recipe-readmes.ts';
 
 export interface Source {
   readonly file: string;
@@ -241,21 +243,6 @@ export function defectRows(
   return out;
 }
 
-/** "Changelog index and docs/changelog are current": what `bun run changelog --check` reports. */
-export function changelogDocs(
-  changelog: Source,
-  existing: ReadonlyMap<string, string>,
-): Violation[] {
-  return drift(changelog.text, existing).map((d) => ({
-    file: d.file,
-    line: 1,
-    message: `changelog index and docs/changelog are not current: ${d.message}`,
-    fix: d.message.includes('summary')
-      ? 'write one sentence of what users get as the first paragraph under that heading, then bun run scripts/changelog.ts'
-      : 'bun run scripts/changelog.ts',
-  }));
-}
-
 const read = async (file: string): Promise<Source> => ({ file, text: await Bun.file(file).text() });
 
 /** What an agent reads after install: root docs, docs/ (not dated plans), shipped skills, and the
@@ -292,6 +279,7 @@ if (import.meta.main) {
     ...defectRows(catalogue),
     ...defectCitations(await citationSources(), catalogue),
     ...changelogDocs(await read('CHANGELOG.md'), await readPages()),
+    ...(await readmeFindings()),
     ...(await scopedSources()).flatMap(unscopedBunx),
     ...bands.enforced,
   ];

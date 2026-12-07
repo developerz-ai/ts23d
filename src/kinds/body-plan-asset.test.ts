@@ -1,12 +1,15 @@
 // defineBodyPlan end to end: a body with no spec is refused; the shark, octopus and hydra compile at
 // every LOD with no QA finding, keep their triangle budgets, close every shell, drive every bone at
-// every LOD, and an arm's skin follows only its own bones and the mantle.
+// every LOD, and an arm's skin follows only its own bones and the mantle; detail bound with the kit
+// follows the same bones as the skin under it, ring joints included (D620).
 
 import { describe, expect, it } from 'bun:test';
 import {
   type CompiledAsset,
   compile,
   type Mesh,
+  MeshBuilder,
+  merge,
   Ts23dError,
   triangleCount,
 } from '../core/index.ts';
@@ -171,4 +174,85 @@ describe('bodyPlanSkin', () => {
       }
       expect(driven.size).toBe(plan.bones.length);
     });
+});
+
+describe('the detail kit', () => {
+  /** A bag whose skin also follows a leaf ring joint inside it, as a breathing mantle does. */
+  const BAG: BodyPlanSpec = {
+    name: 'bag',
+    length: 0.6,
+    chains: [
+      {
+        name: 'bag',
+        path: [
+          [0.3, 0, 0.3],
+          [0, 0, 0.3],
+          [-0.3, 0, 0.3],
+        ],
+        radius: [0.06, 0.14, 0.05],
+        links: 3,
+        weightWith: ['ring'],
+      },
+      {
+        name: 'ring',
+        parent: { chain: 'bag', link: 1 },
+        path: [
+          [0, 0, 0.3],
+          [-0.02, 0, 0.3],
+        ],
+        radius: [0.1, 0.1],
+        links: 1,
+        skin: false,
+      },
+    ],
+  };
+  const ringWeight = (m: Mesh, v: number, ring: number): number => {
+    let w = 0;
+    for (let s = 0; s < 4; s++)
+      if (m.joints?.[v * 4 + s] === ring) w += m.weights?.[v * 4 + s] ?? 0;
+    return w;
+  };
+
+  it('binds pieces to the ring joints the skin under them follows (D620)', () => {
+    const a = defineBodyPlan({
+      name: 'bag',
+      spec: BAG,
+      detail: (ctx, _plan, kit) => {
+        const dots = [0, 1, 2, 3, 4, 5].map((k) => {
+          const q = kit.surface('bag', 0.5, (k * Math.PI) / 3);
+          const b = new MeshBuilder();
+          const at = (dx: number, dy: number): number =>
+            b.vertex({
+              p: [q.p[0] + dx, q.p[1] + dy, q.p[2]],
+              n: q.n,
+              uv: [0, 0],
+              color: [1, 1, 1],
+            });
+          b.tri(at(0, 0), at(0.004, 0), at(0, 0.004));
+          return b.build();
+        });
+        ctx.part('dots', kit.bindPieces(merge(dots), ['bag']));
+      },
+    });
+    const c = compile(a, { lod: 0 });
+    const ring = c.skeleton?.bones.findIndex((b) => b.name === 'ring_0') ?? -1;
+    const body = bodyOf(c);
+    const dots = c.parts.find((p) => p.name === 'dots')?.mesh;
+    if (!body || !dots) throw new Error('bag did not build');
+    for (let d = 0; d < dots.positions.length / 3; d += 3) {
+      let best = Infinity;
+      let under = 0;
+      for (let v = 0; v < body.positions.length / 3; v++) {
+        const dist = [0, 1, 2].reduce((t, k) => {
+          const e = (body.positions[v * 3 + k] ?? 0) - (dots.positions[d * 3 + k] ?? 0);
+          return t + e * e;
+        }, 0);
+        if (dist < best) [best, under] = [dist, v];
+      }
+      const skin = ringWeight(body, under, ring);
+      // The skin there really follows the ring, so a piece with no ring weight would float.
+      expect(skin).toBeGreaterThan(0.2);
+      expect(Math.abs(ringWeight(dots, d, ring) - skin)).toBeLessThan(0.1);
+    }
+  });
 });

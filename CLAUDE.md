@@ -43,7 +43,7 @@ project that installed the package, read `node_modules/@developerz.ai/ts23d/CLAU
 | Beauty render (3/4, textured, shadowed) | `bun run t3d hero recipes/t34/t34.ts --out renders` |
 | Blueprint (READ it: metre grid, L×W×H, measures green/red, joints, 1.8 m figure) | `bun run t3d blueprint recipes/t34/t34.ts --out renders` |
 | AI review pack (READ `review/*.png`, follow `review.md`) | `bun run t3d review recipes/t34/t34.ts --out review` |
-| Refresh committed `recipes/*/out/` | `bun run shots [name…]` (the recipes gate fails on stale outputs) |
+| Refresh committed `recipes/*/out/` | `bun run shots [name…]` (the recipes gate fails on stale outputs; also refreshes the README preview block: `bun run readmes`) |
 | Fill a recipe's model outputs (image, mesh, rig, Blender; ≤ 5 rounds; paid adapters print credits, `--yes-spend` above 50) | `bun run t3d neural run recipes/<name>/<name>.ts` |
 | Look at a Blender step program (clay, wire, weights, poses, turnaround PNGs + `review.md`; needs Blender; never cached) | `bun run t3d blender review recipes/<name>/<name>.ts --out review` |
 | Chain Blender steps in one open Blender (batches, undo, review; `finish` writes a program, assets still come from `t3d neural run`) | `bun run t3d blender session start --mesh <glb>` · `run <batch.json>` · `undo` · `status` · `finish --out <program.json>` · `stop` |

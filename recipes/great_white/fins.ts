@@ -1,5 +1,5 @@
-// The white shark's big fins as true planforms: first dorsal, pectorals and the crescent caudal whose
-// lobes are separate pieces on their own bone chains. Dimensions come from anatomy and README.md.
+// The white shark's big fins as true planforms: first dorsal, pectorals and the crescent caudal, one
+// plate from tip to tip whose two lobes ride their own bone chains. Dimensions come from anatomy and README.md.
 
 import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
@@ -181,39 +181,66 @@ const R = CAUDAL_ROOT;
 export const UPPER_TIP: Vec3 = [-2.25, 0, R[2] + 0.765];
 export const LOWER_TIP: Vec3 = [R[0] - 0.5, 0, R[2] - 0.745];
 export const FORK: Vec3 = [R[0] - 0.4, 0, R[2] - 0.03];
+/** Front of the caudal fin's root, inside the peduncle: both lobes' leading edges start here. */
+export const CAUDAL_FRONT: Vec3 = [R[0] + 0.14, 0, R[2] + 0.005];
 
-const lobeColour = (_p: Vec3, _n: Vec3, u: number, c: number): Vec3 =>
-  mixRgb(
-    mixRgb(COLOUR.back, COLOUR.backDark, 0.35 + 0.45 * u),
-    COLOUR.tip,
-    0.85 * Math.max(smooth(0.68, 1, c), smooth(0.8, 1, u)),
-  );
+const upperLead = curve3([
+  CAUDAL_FRONT,
+  [R[0] - 0.13, 0, R[2] + 0.215],
+  [R[0] - 0.42, 0, R[2] + 0.5],
+  UPPER_TIP,
+]);
+const upperTrail = curve3([
+  FORK,
+  [R[0] - 0.47, 0, R[2] + 0.2],
+  [R[0] - 0.56, 0, R[2] + 0.48],
+  UPPER_TIP,
+]);
+const lowerLead = curve3([
+  CAUDAL_FRONT,
+  [R[0] - 0.09, 0, R[2] - 0.22],
+  [R[0] - 0.27, 0, R[2] - 0.47],
+  LOWER_TIP,
+]);
+const lowerTrail = curve3([
+  FORK,
+  [R[0] - 0.44, 0, R[2] - 0.2],
+  [R[0] - 0.455, 0, R[2] - 0.45],
+  LOWER_TIP,
+]);
 
-export function upperLobe(lod: Lod): Mesh {
-  const start: Vec3 = [R[0] + 0.16, 0, R[2] + 0.03];
+/** Fin parameter w (0 upper tip, 0.5 root chord, 1 lower tip) → lobe span 0 root .. 1 tip. */
+const lobeSpan = (w: number): number => Math.abs(2 * w - 1);
+
+/**
+ * The crescent tail as ONE plate swept from the upper lobe's tip, through the root chord (from
+ * inside the peduncle back to the fork), to the lower lobe's tip: one surface, so nothing can
+ * open between the lobes.
+ */
+export function caudalFin(lod: Lod): Mesh {
+  const rings = spanRings(lod, 3);
+  const us = [
+    ...rings.map((r) => (1 - r) / 2).reverse(),
+    ...rings.slice(1).map((r) => (1 + r) / 2),
+  ];
+  const edge =
+    (up: (u: number) => Vec3, down: (u: number) => Vec3) =>
+    (w: number): Vec3 =>
+      w < 0.5 ? up(lobeSpan(w)) : down(lobeSpan(w));
   return plate({
-    lead: curve3([start, [R[0] - 0.13, 0, R[2] + 0.215], [R[0] - 0.42, 0, R[2] + 0.5], UPPER_TIP]),
-    trail: curve3([FORK, [R[0] - 0.47, 0, R[2] + 0.2], [R[0] - 0.56, 0, R[2] + 0.48], UPPER_TIP]),
-    thick: (u) => 0.04 * dmath.pow(1 - u, 1.1) + 0.0025,
-    us: spanRings(lod, 3),
+    lead: edge(upperLead, lowerLead),
+    trail: edge(upperTrail, lowerTrail),
+    thick: (w) => (w < 0.5 ? 0.04 : 0.036) * dmath.pow(1 - lobeSpan(w), 1.1) + 0.0025,
+    us,
     sides: chordSides[lod],
     normal: [0, 1, 0],
     strip: SKIN,
-    color: lobeColour,
-  });
-}
-
-export function lowerLobe(lod: Lod): Mesh {
-  const start: Vec3 = [R[0] + 0.12, 0, R[2] - 0.02];
-  return plate({
-    lead: curve3([start, [R[0] - 0.09, 0, R[2] - 0.22], [R[0] - 0.27, 0, R[2] - 0.47], LOWER_TIP]),
-    trail: curve3([FORK, [R[0] - 0.44, 0, R[2] - 0.2], [R[0] - 0.455, 0, R[2] - 0.45], LOWER_TIP]),
-    thick: (u) => 0.036 * dmath.pow(1 - u, 1.1) + 0.0025,
-    us: spanRings(lod, 2),
-    sides: chordSides[lod],
-    normal: [0, 1, 0],
-    strip: SKIN,
-    color: lobeColour,
+    color: (_p, _n, w, c) =>
+      mixRgb(
+        mixRgb(COLOUR.back, COLOUR.backDark, 0.35 + 0.45 * lobeSpan(w)),
+        COLOUR.tip,
+        0.85 * Math.max(smooth(0.68, 1, c), smooth(0.8, 1, lobeSpan(w))),
+      ),
   });
 }
 

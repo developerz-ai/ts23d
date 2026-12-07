@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { pages } from './changelog.ts';
 import {
   bareErrors,
-  changelogDocs,
   decimatesCode,
   defectRows,
   errorsDoc,
@@ -16,6 +15,7 @@ import {
   scopedSources,
   unscopedBunx,
 } from './conventions.ts';
+import { changelogDocs } from './conventions-docs.ts';
 
 const src = (file: string, text: string) => ({ file, text });
 

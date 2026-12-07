@@ -1,0 +1,27 @@
+plan: 101-cad-tier
+title: CAD tier — B-rep solids (build123d, FreeCAD) beside Blender
+roadmap: "M5: Neural adapters and import — CAD tier (new line after the Blender bridge)"
+status: not_started
+owner: sebi
+worked_by: ""
+percent: 0
+current_focus: ""
+slices:
+  - file: 01-spike.md
+    status: not_started
+    percent: 0
+  - file: 02-step-program.md
+    status: not_started
+    percent: 0
+  - file: 03-adapters.md
+    status: not_started
+    percent: 0
+  - file: 04-cad-gate.md
+    status: not_started
+    percent: 0
+  - file: 05-kind-and-consumers.md
+    status: not_started
+    percent: 0
+evidence: []
+notes: "Owner direction 2026-12-07: wrap and combine every tool; agents are the users; decisions taken in overview.md."
+last_updated: 2026-12-07

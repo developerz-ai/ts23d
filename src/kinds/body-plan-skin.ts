@@ -44,7 +44,20 @@ export function bodyPlanFlesh(plan: BodyPlan): WeightBone[] {
   return flesh;
 }
 
-/** Bone indices of the named chain copies, with the bone each hangs from. */
+/** The bones one chain copy's skin follows: its own, the one it hangs from, and every bone of
+ *  the chains it `weightWith` (a mantle's ring joints). Skin and the detail bound onto it share
+ *  this one set, so a pulse that moves the skin moves what sits on it (D620). */
+function skinBones(plan: BodyPlan, chain: PlanChain, index: ReadonlyMap<string, number>): number[] {
+  const own = chain.links.flatMap((l) => index.get(l.bone.name) ?? []);
+  const up = index.get(chain.links[0]?.bone.parent ?? '');
+  const spec = chainSpecOf(plan, chain);
+  const extra = plan.chains
+    .filter((c) => spec?.weightWith?.includes(c.spec))
+    .flatMap((c) => c.links.flatMap((l) => index.get(l.bone.name) ?? []));
+  return [...own, ...(up === undefined ? [] : [up]), ...extra];
+}
+
+/** Bone indices the skin of the named chain copies follows (`skinBones` of each). */
 export function chainBoneIndices(plan: BodyPlan, ids: readonly string[]): number[] {
   const index = new Map(plan.bones.map((b, i) => [b.name, i]));
   const out = new Set<number>();
@@ -55,9 +68,7 @@ export function chainBoneIndices(plan: BodyPlan, ids: readonly string[]): number
         cause: `body plan '${plan.name}' has no chain '${id}'`,
         fix: `use one of: ${plan.chains.map((c) => c.id).join(', ')}`,
       });
-    for (const l of chain.links) out.add(index.get(l.bone.name) ?? 0);
-    const up = index.get(chain.links[0]?.bone.parent ?? '');
-    if (up !== undefined) out.add(up);
+    for (const i of skinBones(plan, chain, index)) out.add(i);
   }
   return [...out];
 }
@@ -67,13 +78,7 @@ export function bodyPlanSkin(plan: BodyPlan, pieces: readonly BodyPiece[]): Mesh
   const index = new Map(plan.bones.map((b, i) => [b.name, i]));
   const flesh = bodyPlanFlesh(plan);
   const out = pieces.map((p) => {
-    const own = p.chain.links.flatMap((l) => index.get(l.bone.name) ?? []);
-    const up = index.get(p.chain.links[0]?.bone.parent ?? '');
-    const spec = chainSpecOf(plan, p.chain);
-    const extra = plan.chains
-      .filter((c) => spec?.weightWith?.includes(c.spec))
-      .flatMap((c) => c.links.flatMap((l) => index.get(l.bone.name) ?? []));
-    const only = [...own, ...(up === undefined ? [] : [up]), ...extra];
+    const only = skinBones(plan, p.chain, index);
     const mean = p.chain.length / Math.max(1, p.chain.links.length);
     return skinWeights(p.mesh, flesh, { blend: mean * BLEND_PER_LINK, only });
   });

@@ -8,8 +8,10 @@ import {
   dmath,
   type Mesh,
   merge,
+  quatRotate,
   swimFindings,
   triangleCount,
+  type Vec3,
 } from '@developerz.ai/ts23d';
 import { bodyChain, measureWave } from '../../src/qa/chain-wave.ts';
 import { clipPose, jointWorlds } from '../../src/qa/clip-pose.ts';
@@ -39,7 +41,7 @@ import {
   pectoralTip,
 } from './fins.ts';
 import { CLIPS, CRUISE_HZ, great_white, PLAN } from './great_white.ts';
-import { REST_GAPE } from './jaws.ts';
+import { REST_GAPE, TUCK_BAND } from './mouth-skin.ts';
 import { PORE_COUNT, SCAR_COUNT, scars } from './skin-detail.ts';
 import { eyeMesh, faceDetail } from './trunk.ts';
 
@@ -248,23 +250,41 @@ describe('bite', () => {
     return 2 * dmath.atan2(dmath.hypot(q[0], q[1], q[2]), Math.abs(q[3]));
   };
   const slide = (t: number): number => clipPose(c, t).translation.get('jaw_upper_0')?.[0] ?? 0;
+  /** How far the upper jaw's front has come down, in the head's frame. */
+  const sink = (t: number): number => {
+    const bone = PLAN.bones.find((b) => b.name === 'jaw_upper_0');
+    const pose = clipPose(c, t);
+    if (!bone) throw new Error('no upper jaw bone');
+    const d: Vec3 = [
+      bone.tail[0] - bone.head[0],
+      bone.tail[1] - bone.head[1],
+      bone.tail[2] - bone.head[2],
+    ];
+    const r = quatRotate(pose.rotation.get('jaw_upper_0') ?? [0, 0, 0, 1], d);
+    return d[2] - r[2] - (pose.translation.get('jaw_upper_0')?.[2] ?? 0);
+  };
 
-  it('throws the upper jaw forward while the mouth is closing', () => {
+  it('throws the upper jaw forward and down to meet the lower jaw as it closes [TM84, W01]', () => {
     const ts = sample(240);
     const gape = ts.map(jawDrop);
     const out = ts.map(slide);
-    const tGape = ts[gape.indexOf(Math.max(...gape))] ?? 0;
-    const tOut = ts[out.indexOf(Math.max(...out))] ?? 0;
-    expect(Math.max(...out)).toBeGreaterThan(0.1);
-    expect(tOut).toBeGreaterThan(tGape);
+    const iGape = gape.indexOf(Math.max(...gape));
+    const iOut = out.indexOf(Math.max(...out));
+    expect(iOut).toBeGreaterThan(iGape);
+    expect(Math.max(...out)).toBeGreaterThan(0.03);
+    expect(sink(ts[iOut] ?? 0)).toBeGreaterThan(0.03);
+    // Met, not shut: the lower jaw is still a little open, on the protruded upper jaw.
+    expect(gape[iOut] ?? 0).toBeGreaterThan(0.05);
+    expect(gape[iOut] ?? 0).toBeLessThan(0.5 * (gape[iGape] ?? 0));
   });
 
   it('keeps the protrusion inside the published bound', () => {
     expect(Math.max(...sample(240).map(slide))).toBeLessThan(0.3 * 0.24 * L);
   });
 
-  it('seats the jaw inside the mouth arc at rest', () => {
+  it('covers the mouth pocket to its sides at rest and tucks no further than its band', () => {
     const [lo, hi] = span(mesh('jaw_lower'), 1);
-    expect(hi - lo).toBeLessThan(2 * MOUTH.half + 0.01);
+    expect(hi - lo).toBeGreaterThan(2 * MOUTH.half);
+    expect(hi - lo).toBeLessThan(2 * (MOUTH.half + TUCK_BAND));
   });
 });

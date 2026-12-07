@@ -675,12 +675,6 @@
   ],
   "hitboxes": [
     {
-      "bone": "mantle_1",
-      "radius": 0.089154,
-      "height": 0,
-      "coverage": 0.9816
-    },
-    {
       "bone": "mantle_3",
       "radius": 0.084899,
       "height": 0,
@@ -688,15 +682,15 @@
     },
     {
       "bone": "rib_0_0",
-      "radius": 0.069067,
+      "radius": 0.065561,
       "height": 0,
-      "coverage": 0.9654
+      "coverage": 0.9511
     },
     {
       "bone": "rib_2_0",
-      "radius": 0.07471,
+      "radius": 0.079117,
       "height": 0,
-      "coverage": 0.9634
+      "coverage": 0.989
     },
     {
       "bone": "head_0",

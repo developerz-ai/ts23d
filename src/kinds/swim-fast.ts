@@ -1,14 +1,13 @@
-// The non-looping swim clips. `cstart`: stage 1 bends the body into a C, stage 2 throws it the other
-// way as the mean heading turns, stage 3 swims off at burst frequency [D15]. `bite`: snout up, jaw
-// down, then the upper jaw runs forward while the mouth closes [M97].
+// The fast start, a non-looping swim clip: stage 1 bends the body into a C, stage 2 throws it the
+// other way as the mean heading turns, stage 3 swims off at burst frequency [D15]. The bite is in
+// swim-bite.ts.
 
 import type { Clip, Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
-import type { PlanLink } from './body-plan-types.ts';
 import { bakeChainClip } from './chain-bake.ts';
-import { hingeGroups, ramp } from './chain-drivers.ts';
-import { type ChainField, fadeField, linkSpans, sumFields } from './chain-field.ts';
-import { bodyWave, chainById, finDrives, type SwimRig } from './swim-rig.ts';
+import { ramp } from './chain-drivers.ts';
+import { type ChainField, fadeField, sumFields } from './chain-field.ts';
+import { bodyWave, finDrives, type SwimRig } from './swim-rig.ts';
 
 const DEG = Math.PI / 180;
 /** Stage 1, mean 51.6 ms in a 12 to 13 cm fish [D15], whose fast band is 22 Hz [SR23]: as a share
@@ -63,85 +62,5 @@ export function cstartClip(rig: SwimRig, name: string, side: 1 | -1): Clip {
       };
     },
     recoil: { chains: rig.path, axes: [0, 1] },
-  });
-}
-
-/** White shark bite sequence: mean about 0.99 s at 3.5 m [TM]; duration scaled with length [D]. */
-const BITE_SECONDS_PER_M = 0.99 / 3.5;
-/** Upper-jaw protrusion, share of head length: lemon shark [WM98]. */
-export const PROTRUSION = 0.18;
-/** Head length when the recipe gives none, share of L (design). */
-const HEAD_SHARE = 0.2;
-/** Gape and snout lift: no opened source gives angles (design). */
-const GAPE = 35 * DEG;
-const SNOUT_LIFT = 10 * DEG;
-
-/** The pitch sign that swings the link's tail downward. */
-function downward(link: PlanLink): 1 | -1 {
-  const [p, h, e] = [link.pitch, link.bone.head, link.bone.tail];
-  const d = [e[0] - h[0], e[1] - h[1]];
-  return p[0] * (d[1] ?? 0) - p[1] * (d[0] ?? 0) <= 0 ? 1 : -1;
-}
-
-/** Timing as shares of the bite, exported so tests read the same order the clip bakes. */
-export const BITE_TIMING = {
-  gapePeak: 0.35,
-  closed: 0.75,
-  protrusionStart: 0.4,
-  protrusionPeak: 0.6,
-  protrusionEnd: 0.95,
-} as const;
-
-/** The bite, or null without jaw chains. Upper jaw peaks after the gape has begun closing [M97]. */
-export function biteClip(rig: SwimRig): Clip | null {
-  const jaw = rig.jaw;
-  if (!jaw) return null;
-  const T = BITE_SECONDS_PER_M * rig.L;
-  const b = BITE_TIMING;
-  const gape = (t: number): number =>
-    ramp(t, 0, b.gapePeak * T) - ramp(t, b.gapePeak * T, b.closed * T);
-  const protrude = (t: number): number =>
-    ramp(t, b.protrusionStart * T, b.protrusionPeak * T) -
-    ramp(t, b.protrusionPeak * T, b.protrusionEnd * T);
-  const lower = chainById(rig.plan, jaw.lower);
-  const lowerLink = lower.links[0];
-  const head = rig.body.links[0];
-  const spans = linkSpans(rig.body);
-  const [m0, m1] = [spans[0]?.mid ?? 0, spans[1]?.mid ?? 1];
-  if (!lowerLink || !head) return null;
-  const lowerSign = downward(lowerLink);
-  const lift = (t: number): number => SNOUT_LIFT * downward(head) * gape(t);
-  // The head link lifts on its own joint and the next joint takes it back: the trunk stays level.
-  const snout: ChainField = {
-    ...hingeGroups([], [{ s: (m0 + m1) / 2, width: m1 - m0, angle: (t) => -lift(t) }]),
-    base: (t) => ({ pitch: lift(t) }),
-  };
-  const headLength = jaw.headLength ?? HEAD_SHARE * rig.L;
-  const reach = PROTRUSION * headLength;
-  const upper = jaw.upper ? chainById(rig.plan, jaw.upper) : null;
-  return bakeChainClip({
-    name: 'bite',
-    plan: rig.plan,
-    seconds: T,
-    loop: false,
-    cycles: 4,
-    drives: [
-      { chain: rig.body, field: snout },
-      {
-        chain: lower,
-        field: { base: (t) => ({ pitch: lowerSign * GAPE * gape(t) }) },
-      },
-      ...(upper
-        ? [
-            {
-              chain: upper,
-              field: {
-                base: (t: number) => ({ offset: [reach * protrude(t), 0, 0] as Vec3 }),
-              },
-            },
-          ]
-        : []),
-    ],
-    recoil: { chains: rig.path, axes: [0, 1, 2] },
   });
 }

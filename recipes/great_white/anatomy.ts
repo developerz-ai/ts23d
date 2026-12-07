@@ -108,6 +108,8 @@ export const axisZ = (t: number): number => Z0 + axisLift(t);
 export const MOUTH = { tFront: 0.056, depth: 0.25, half: 0.272, pocket: 0.1, rear: 0.06 } as const;
 export const X_MOUTH = xOf(MOUTH.tFront);
 export const X_HINGE = X_MOUTH - MOUTH.depth - MOUTH.rear;
+/** The mouth corners: where the arc ends on each side. */
+export const X_CORNER = X_MOUTH - MOUTH.depth;
 export const arcX = (y: number): number => X_MOUTH - MOUTH.depth * dmath.pow(y / MOUTH.half, 2);
 
 const EXP = 2 / 2.3;
@@ -129,13 +131,21 @@ export function undersideZ(x: number, y: number): number {
 export const topZ = (t: number): number => axisZ(t) + halfTop(t);
 export const widthAt = (t: number): number => halfWidth(t);
 
-/** 1 inside the mouth pocket cut under the head, where the jaws sit. */
+/** 1 inside the mouth pocket cut under the head, where the jaws sit. Its sides end at the mouth's
+ *  half-width, so the lower jaw (which reaches past them, `jawEdgeY`) covers it all the way back. */
 export function pocketMask(x: number, y: number): number {
   return (
     smooth(-0.002, 0.018, arcX(y) - x) *
     smooth(0, 0.03, x - X_HINGE) *
-    smooth(0, 0.03, MOUTH.half + 0.02 - Math.abs(y))
+    smooth(0, 0.03, MOUTH.half - Math.abs(y))
   );
+}
+
+/** Trunk angle (0 top, PI bottom) on the +Y side where the plain section is `y` out from the
+ *  midline, below the axis. */
+export function angleAtWidth(t: number, y: number): number {
+  const s = dmath.pow(clamp(Math.abs(y) / Math.max(1e-4, halfWidth(t))), 1 / EXP);
+  return Math.PI - dmath.asin(s);
 }
 
 /** Angle of the flank band the gill slits run over, as an offset from the side. */
