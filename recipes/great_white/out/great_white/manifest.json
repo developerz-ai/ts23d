@@ -21,9 +21,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    64982,
-    12746,
-    716
+    65654,
+    12886,
+    740
   ],
   "drawCalls": [
     1,
@@ -230,33 +230,33 @@
     },
     {
       "bone": "caudal_upper_0",
-      "radius": 0.10801,
-      "height": 0.104211,
-      "coverage": 0.9655
+      "radius": 0.112102,
+      "height": 0.095481,
+      "coverage": 0.9643
     },
     {
       "bone": "caudal_upper_1",
-      "radius": 0.132195,
-      "height": 0.167323,
+      "radius": 0.132811,
+      "height": 0.166689,
       "coverage": 0.9583
     },
     {
       "bone": "caudal_upper_2",
-      "radius": 0.059184,
-      "height": 0.259194,
+      "radius": 0.059185,
+      "height": 0.259186,
       "coverage": 0.9615
     },
     {
       "bone": "caudal_lower_0",
-      "radius": 0.157332,
-      "height": 0.190575,
-      "coverage": 0.9589
+      "radius": 0.157298,
+      "height": 0.178621,
+      "coverage": 0.9583
     },
     {
       "bone": "caudal_lower_1",
-      "radius": 0.106363,
-      "height": 0.327057,
-      "coverage": 0.9597
+      "radius": 0.110599,
+      "height": 0.322324,
+      "coverage": 0.964
     },
     {
       "bone": "dorsal_0",
@@ -296,15 +296,15 @@
     },
     {
       "bone": "jaw_lower_0",
-      "radius": 0.255003,
-      "height": 0.091816,
-      "coverage": 0.9823
+      "radius": 0.313991,
+      "height": 0.164096,
+      "coverage": 0.983
     },
     {
       "bone": "jaw_upper_0",
-      "radius": 0.261651,
-      "height": 0.041791,
-      "coverage": 0.9613
+      "radius": 0.261176,
+      "height": 0.042265,
+      "coverage": 0.9596
     }
   ],
   "real": {

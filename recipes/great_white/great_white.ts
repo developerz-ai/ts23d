@@ -16,11 +16,13 @@ import { bonesOf, declareBones, mix, skinTo } from '../_lib/body-plan-kit.ts';
 import {
   axisZ,
   L,
+  MOUTH,
   T_CAUDAL,
   T_DORSAL,
   T_PECTORAL,
   topZ,
   undersideZ,
+  X_CORNER,
   X_HINGE,
   X_MOUTH,
   xOf,
@@ -28,6 +30,7 @@ import {
 } from './anatomy.ts';
 import {
   CAUDAL_ROOT,
+  caudalFin,
   copepods,
   DORSAL,
   DORSAL_TIP,
@@ -35,14 +38,13 @@ import {
   dorsalFin,
   FORK,
   LOWER_TIP,
-  lowerLobe,
   pectoralFin,
   pectoralRoot,
   pectoralTip,
   UPPER_TIP,
-  upperLobe,
 } from './fins.ts';
 import { lowerJawFull, upperJaw } from './jaws.ts';
+import { followJaw, HINGE_Z, jawEdgeZ, skinShare } from './mouth-skin.ts';
 import { scars } from './skin-detail.ts';
 import { eyeMesh, faceDetail, smallFins, trunkMesh } from './trunk.ts';
 
@@ -63,7 +65,6 @@ const lerp3 = (a: Vec3, b: Vec3, k: number): Vec3 => [
 ];
 
 const spineAt = (t: number): Vec3 => [xOf(t), 0, axisZ(t)];
-const hingeZ = undersideZ(X_HINGE, 0) + 0.05;
 const dorsalBase: Vec3 = [xOf(T_DORSAL) - 0.2, 0, topZ(T_DORSAL) - 0.01];
 const pecBase = pectoralRoot(1, T_PECTORAL + 0.045);
 
@@ -115,7 +116,7 @@ export const SPEC: BodyPlanSpec = {
       name: 'jaw_lower',
       parent: { chain: 'spine', link: linkAt(0.12) },
       path: [
-        [X_HINGE, 0, hingeZ],
+        [X_HINGE, 0, HINGE_Z],
         [X_MOUTH - 0.02, 0, undersideZ(X_MOUTH - 0.02, 0) + 0.05],
       ],
       radius: [0.1, 0.05],
@@ -195,6 +196,13 @@ export const great_white = defineAsset({
       why: 'the lip of the mouth pocket is a real fold',
     },
     ...([1, -1] as const).map((s) => ({
+      name: s > 0 ? 'lip_corner_l' : 'lip_corner_r',
+      part: 'jaw_lower',
+      at: [X_CORNER + 0.02, MOUTH.half * s, jawEdgeZ(X_CORNER)] as Vec3,
+      radius: 0.06,
+      why: 'the mouth corner: the lower lip turns into the floor of the mouth where it tucks under the cheek',
+    })),
+    ...([1, -1] as const).map((s) => ({
       name: s > 0 ? 'gill_slits_l' : 'gill_slits_r',
       part: 'body',
       at: [xOf(0.215), 0.37 * s, Z0 - 0.04] as Vec3,
@@ -213,19 +221,33 @@ export const great_white = defineAsset({
       ctx.part(name, skinTo(mesh, PLAN, bones, blend));
     };
     const head = spine.slice(0, 3);
-    part(
+    const jaw = PLAN.bones.findIndex((b) => b.name === 'jaw_lower_0');
+    // The skin round the lower jaw (cheeks, throat) takes the jaw's share of motion, and the jaw
+    // all of it: where they touch at rest they move as one.
+    ctx.part(
       'body',
-      merge([
-        skinTo(trunkMesh(PLAN, lod), PLAN, spine, BLEND),
-        skinTo(eyeMesh(1, lod), PLAN, head, 0.03),
-        skinTo(eyeMesh(-1, lod), PLAN, head, 0.03),
-        ...faceDetail(lod, ctx.rng).map((m) => skinTo(m, PLAN, head, 0.03)),
-        ...(lod === 0 ? scars(ctx.rng).map((m) => skinTo(m, PLAN, spine, BLEND)) : []),
-        ...smallFins(lod).map((m) => skinTo(m, PLAN, spine, BLEND)),
-      ]),
-      spine,
+      followJaw(
+        skinTo(
+          merge([
+            skinTo(trunkMesh(PLAN, lod), PLAN, spine, BLEND),
+            skinTo(eyeMesh(1, lod), PLAN, head, 0.03),
+            skinTo(eyeMesh(-1, lod), PLAN, head, 0.03),
+            ...faceDetail(lod, ctx.rng).map((m) => skinTo(m, PLAN, head, 0.03)),
+            ...(lod === 0 ? scars(ctx.rng).map((m) => skinTo(m, PLAN, spine, BLEND)) : []),
+            ...smallFins(lod).map((m) => skinTo(m, PLAN, spine, BLEND)),
+          ]),
+          PLAN,
+          spine,
+          BLEND,
+        ),
+        jaw,
+        skinShare,
+      ),
     );
-    part('jaw_lower', lowerJawFull(lod), bonesOf(PLAN, 'jaw_lower'));
+    ctx.part(
+      'jaw_lower',
+      followJaw(skinTo(lowerJawFull(lod), PLAN, spine, BLEND), jaw, () => 1),
+    );
     part('jaw_upper', upperJaw(lod), bonesOf(PLAN, 'jaw_upper'));
     part(
       'dorsal_fin',
@@ -243,12 +265,11 @@ export const great_white = defineAsset({
         [...bonesOf(PLAN, `pectoral_${s}`), spine[linkAt(0.3)] ?? ''],
         0.1,
       );
+    // One surface, one weight field over both lobes' bones: the fin stays one piece however far
+    // the lobes flex apart.
     part(
       'caudal_fin',
-      merge([
-        skinTo(upperLobe(lod), PLAN, [...bonesOf(PLAN, 'caudal_upper'), ...tailEnd], 0.07),
-        skinTo(lowerLobe(lod), PLAN, [...bonesOf(PLAN, 'caudal_lower'), ...tailEnd], 0.07),
-      ]),
+      caudalFin(lod),
       [...bonesOf(PLAN, 'caudal_upper', 'caudal_lower'), ...tailEnd],
       0.07,
     );

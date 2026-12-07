@@ -8,7 +8,8 @@ import type { BodyPlan } from './body-plan-types.ts';
 import { bakeChainClip, type ChainDrive, loopLength, type RootKey } from './chain-bake.ts';
 import { TAU } from './chain-drivers.ts';
 import { sumFields } from './chain-field.ts';
-import { biteClip, cstartClip } from './swim-fast.ts';
+import { biteClip } from './swim-bite.ts';
+import { cstartClip } from './swim-fast.ts';
 import { bodyWave, finDrives, type SwimOptions, type SwimRig, swimRig } from './swim-rig.ts';
 
 export type { SwimOptions } from './swim-rig.ts';

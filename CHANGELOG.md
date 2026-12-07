@@ -9,6 +9,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - Every recipe README on GitHub opens with a preview: a link that opens each asset live in the [gallery](https://developerz-ai.github.io/ts23d/), its beauty render and its contact sheet. `bun run readmes` writes the block from the committed `out/` folders, `bun run shots` keeps it current, and the conventions gate fails on a stale one.
 
 ### Fixed
+- great_white: the tail is one fin grown from the peduncle instead of two lobes with a see-through slit between them (D621); the jaws are the head's own skin and paint, with no seam or exposed mouth interior at rest, cruising or biting (D622); the bite follows the filmed white-shark sequence (snout lift, lower jaw drop, both jaws thrust forward and meet, then retract) with the upper teeth closing inside the lower lip (D623).
 - common_octopus: the mantle papillae ride the skin through the breathing clip instead of sinking in and hovering off it; detail bound through a body-plan kit now carries the same `weightWith` bones as the skin under it (D620).
 
 ## [0.21.0] - 2026-11-21

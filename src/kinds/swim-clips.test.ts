@@ -20,7 +20,6 @@ import { SHARK } from './body-plan-fixtures.ts';
 import type { BodyPlan } from './body-plan-types.ts';
 import { fishPlan } from './chain-fixtures.ts';
 import { swimClips } from './swim-clips.ts';
-import { BITE_TIMING, PROTRUSION } from './swim-fast.ts';
 import { SWIM_PRESETS, type SwimPreset } from './swim-presets.ts';
 
 const finned = { caudal: ['caudal_u', 'caudal_l'], pectoral: ['pec_l', 'pec_r'] };
@@ -254,27 +253,6 @@ describe('swimClips', () => {
     const dir = (dmath.atan2(ly ?? 0, lx ?? 1) * 180) / Math.PI;
     expect(dir).toBeGreaterThan(55);
     expect(dir).toBeLessThan(85);
-  });
-
-  it('protrudes the upper jaw while the mouth closes [M97]', () => {
-    const bite = clipNamed(clips, 'bite');
-    expect(bite.loop).toBe(false);
-    const jaw = trackOf(bite, 'jaw_low_0', 'rotation');
-    const up = trackOf(bite, 'jaw_up_0', 'translation');
-    if (!jaw || !up) throw new Error('jaw tracks missing');
-    const series = (t: Track, f: (i: number) => number): number[] =>
-      Array.from(t.times, (_, i) => f(i));
-    const gape = series(jaw, (i) =>
-      angle([...jaw.values.subarray(i * 4, i * 4 + 4)] as unknown as Quat),
-    );
-    const out = series(up, (i) => up.values[i * 3] ?? 0);
-    const peak = (v: number[]): number => v.indexOf(Math.max(...v));
-    const T = bite.seconds;
-    const [g, p] = [jaw.times[peak(gape)] ?? 0, up.times[peak(out)] ?? 0];
-    expect(g / T).toBeCloseTo(BITE_TIMING.gapePeak, 1);
-    expect(p).toBeGreaterThan(g);
-    expect(p / T).toBeLessThan(BITE_TIMING.closed);
-    expect(Math.max(...out)).toBeLessThanOrEqual(PROTRUSION * 0.2 * plan.length + 1e-6);
   });
 
   it('swims the bodyPlan shark through the gate', () => {
