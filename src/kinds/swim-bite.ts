@@ -60,11 +60,44 @@ const noseUp = (d: readonly [number, number], a: number): [number, number] => {
   return [d[0] * c - d[1] * s, d[0] * s + d[1] * c];
 };
 
-/** The bite, or null without jaw chains or with a body under three links. */
+const xz = (a: Vec3, c: Vec3): [number, number] => [c[0] - a[0], c[2] - a[2]];
+
+/**
+ * The head lifting `A(t)` nose-up while the trunk stays where it was. Three or more links: the
+ * root turns the whole head A, joint 1 takes the fold back off the cranium, joint 2 the rest, and
+ * the root slides so joint 2 (behind the cranium) stays put. Two links: the head link lifts on
+ * its own and joint 1 takes all of it back, held in place. One link has no joint behind the head.
+ */
+function headLift(rig: SwimRig, A: (t: number) => number): ChainField | null {
+  const [l0, l1, l2] = rig.body.links;
+  if (!l0 || !l1) return null;
+  const sign = downward(l0);
+  const C = (t: number): number => (l2 ? A(t) * CRANIUM_SHARE : 0);
+  const [p0, p1, p2] = [l0.bone.head, l1.bone.head, l2?.bone.head ?? l1.bone.head];
+  const offset = (t: number): Vec3 => {
+    const r1 = noseUp(xz(p0, p1), A(t));
+    const r2 = noseUp(xz(p1, p2), C(t));
+    const [want, got] = [xz(p0, p2), [r1[0] + r2[0], r1[1] + r2[1]]];
+    return [want[0] - (got[0] ?? 0), 0, want[1] - (got[1] ?? 0)];
+  };
+  const m = linkSpans(rig.body).map((s) => s.mid);
+  const [m0, m1, m2] = [m[0] ?? 0, m[1] ?? 0.5, m[2] ?? 1];
+  return {
+    ...hingeGroups(
+      [],
+      [
+        { s: (m0 + m1) / 2, width: m1 - m0, angle: (t) => -sign * (A(t) - C(t)) },
+        ...(l2 ? [{ s: (m1 + m2) / 2, width: m2 - m1, angle: (t: number) => -sign * C(t) }] : []),
+      ],
+    ),
+    base: (t) => ({ pitch: sign * A(t), offset: offset(t) }),
+  };
+}
+
+/** The bite, or null without jaw chains or with a body under two links. */
 export function biteClip(rig: SwimRig): Clip | null {
   const jaw = rig.jaw;
-  const [l0, l1, l2] = rig.body.links;
-  if (!jaw || !l0 || !l1 || !l2) return null;
+  if (!jaw) return null;
   const T = BITE_SECONDS_PER_M * rig.L;
   const on = (w: Window) => (t: number) => ramp(t, w[0] * T, w[1] * T);
   const b = BITE_PHASES;
@@ -98,31 +131,8 @@ export function biteClip(rig: SwimRig): Clip | null {
     const [c, s] = [dmath.cos(a), dmath.sin(a)];
     return [dx * c + dz * s - dx, 0, -dx * s + dz * c - dz];
   };
-  // Root turns the whole head A; joint 1 takes the fold back off the cranium, joint 2 the rest,
-  // and the root slides so joint 2 (behind the cranium) stays put.
-  const sign = downward(l0);
-  const A = (t: number): number => SNOUT_LIFT * snout(t);
-  const C = (t: number): number => A(t) * CRANIUM_SHARE;
-  const [p0, p1, p2] = [l0.bone.head, l1.bone.head, l2.bone.head];
-  const xz = (a: Vec3, c: Vec3): [number, number] => [c[0] - a[0], c[2] - a[2]];
-  const offset = (t: number): Vec3 => {
-    const r1 = noseUp(xz(p0, p1), A(t));
-    const r2 = noseUp(xz(p1, p2), C(t));
-    const [want, got] = [xz(p0, p2), [r1[0] + r2[0], r1[1] + r2[1]]];
-    return [want[0] - (got[0] ?? 0), 0, want[1] - (got[1] ?? 0)];
-  };
-  const m = linkSpans(rig.body).map((s) => s.mid);
-  const [m0, m1, m2] = [m[0] ?? 0, m[1] ?? 0.5, m[2] ?? 1];
-  const head: ChainField = {
-    ...hingeGroups(
-      [],
-      [
-        { s: (m0 + m1) / 2, width: m1 - m0, angle: (t) => -sign * (A(t) - C(t)) },
-        { s: (m1 + m2) / 2, width: m2 - m1, angle: (t) => -sign * C(t) },
-      ],
-    ),
-    base: (t) => ({ pitch: sign * A(t), offset: offset(t) }),
-  };
+  const head = headLift(rig, (t) => SNOUT_LIFT * snout(t));
+  if (!head) return null;
   return bakeChainClip({
     name: 'bite',
     plan: rig.plan,

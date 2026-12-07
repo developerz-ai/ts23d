@@ -99,6 +99,11 @@ describe('qa cad', () => {
     expect(wrong[0]?.message).toContain('LOD0 evidence at LOD2');
   });
 
+  it('fails a deviation just above the 5 % slack', () => {
+    const over = { lod: 1 as const, chord: 1e-3, deviation: 1e-3 * DEVIATION_SLACK * 1.001 };
+    expect(codes(asset(cube(), over, 1))).toEqual(['T3D_CAD_DEVIATION']);
+  });
+
   it('passes a deviation within the 5 % slack', () => {
     expect(
       codes(asset(cube(), { lod: 1, chord: 1e-3, deviation: 1e-3 * DEVIATION_SLACK }, 1)),

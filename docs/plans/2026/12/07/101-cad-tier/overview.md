@@ -1,14 +1,14 @@
 # 101 — CAD tier: B-rep solids beside Blender
 
 ## Goal
-A recipe asks for an exact CAD solid (booleans, fillets, chamfers, threads, lofts, sweeps, fused watertight shells, STEP/IGES import) as a typed step program. A wrapped CAD kernel tessellates the solid once per LOD at a declared chord tolerance. The result is committed like any model output and imported as a trim-sheet part. It can be chained into Blender steps or code-built parts in the same asset. With no CAD tool installed, the recipe builds its code-built fallback.
+A recipe asks for an exact CAD solid (booleans, fillets, chamfers, threads, lofts, sweeps, fused watertight shells, STEP/IGES import) as a typed step program. A wrapped CAD kernel tessellates the solid once per LOD at a declared chord tolerance. The result is committed like any model output and imported as a trim-sheet part. It can be chained into Blender steps or code-built parts in the same asset. A build always uses the committed cache entry when it exists, tool or no tool; only a cache miss selects the code-built fallback.
 
 Owner direction (2026-12-07): ts23d wraps and combines every tool; agents are the users. Decisions below are taken, not open.
 
 ## Decisions
 | Question | Decision | Why |
 |---|---|---|
-| Kernel | **build123d** (OpenCascade through OCP wheels) is the primary `cad` adapter; **FreeCAD** (`freecadcmd`) is a second adapter on the same contract, used first for STEP/IGES/FCStd import | build123d: `pip install`, headless, Apache-2.0, a Python API an agent writes well. FreeCAD: broadest importers, LGPL, heavier install. Slice 01 measures both before slice 03 builds them. |
+| Kernel | **build123d** (OpenCascade through OCP wheels) is the primary `cad` adapter; **FreeCAD** (`freecadcmd`) is a second adapter on the same contract, used first for STEP/IGES/FCStd import | build123d: `pip install`, headless, Apache-2.0, a Python API an agent writes well. FreeCAD: broadest importers, LGPL, heavier install. Slice 01 measures both before slice 03 builds them; its verdict rule (01-spike.md) decides the primary, and this row records the outcome: build123d passed watertightness and stayed primary (ADR 018). |
 | Contract | `t3d-cad/1`: `job.json` in, `report.json` + `out.glb` (nodes `lod0/lod1/lod2`) out | Mirrors `t3d-blender/1` (src/neural/blender-adapter.ts:178-238). |
 | Where it runs | a `cad` task on the neural adapter contract (src/neural/adapter.ts:68-81), cached by `jobKey` (:94-124), committed under `recipes/<name>/neural/<key>/` (ADR 014) | Builds stay offline and byte-deterministic: the kernel never runs in `bun run verify`. |
 | LOD | One solid, three tessellations: `tolerance: { lod0, lod1, lod2 }` (chord deviation in metres, plus an angular deflection) | LOD-gate, never decimate (CLAUDE.md, ADR 011): coarser tolerance is a recipe choice, not a reduction pass. |
@@ -30,7 +30,7 @@ New section line under "M5: Neural adapters and import" in docs/plans/roadmap.md
 1. [01-spike.md](01-spike.md): build123d vs FreeCAD on the DN100 flange; determinism, triangles, time, install. Writes ADR 018 and the research doc.
 2. [02-step-program.md](02-step-program.md): the typed `CadStep[]` program, the request type, field and order checks, error codes.
 3. [03-adapters.md](03-adapters.md): `cadAdapter` (build123d) + `freecadAdapter`, `examples/cad/` scripts, doctor, setup tools, queue.
-4. [04-cad-gate.md](04-cad-gate.md): `cad` QA gate (watertight, manifold, no self-intersection, deviation ≤ tolerance from the report).
+4. [04-cad-gate.md](04-cad-gate.md): `cad` QA gate (watertight, manifold, no self-intersection, winding, deviation ≤ chord × 1.05 from the report).
 5. [05-kind-and-consumers.md](05-kind-and-consumers.md): `cadPart(ctx, …)` with a code fallback, the flange then the Tiger I mantlet, a CAD → Blender chain example, docs, skill, roadmap.
 
 Order: 01 → 02 → (03 ∥ 04) → 05. Slices 03 and 04 can run in parallel.
@@ -42,6 +42,6 @@ Order: 01 → 02 → (03 ∥ 04) → 05. Slices 03 and 04 can run in parallel.
 - `bun run verify` is green. The ADR, roadmap, CHANGELOG, `docs/architecture/errors.md` and the hard-surface-artist skill are updated.
 
 ## Risks / open questions
-- **Tessellation drift across OCCT versions:** the model id hashes the kernel version and scripts (src/neural/tool-spawn.ts:138-147), so an upgrade is a cache miss, never a silent change. Slice 01 measures whether two machines with the same version give identical bytes. If they don't, that is still acceptable under ADR 014, because outputs are committed and only the tool run is non-deterministic.
+- **Tessellation drift across OCCT versions:** the model id hashes the build123d version, the OCP/OCCT version (FreeCAD: its own and OCCT's) and every script (src/neural/cad-adapter.ts; tool-spawn.ts:138-147), so a kernel-only upgrade is a cache miss too, never a silent change. Slice 01 measures whether two machines with the same version give identical bytes. If they don't, that is still acceptable under ADR 014, because outputs are committed and only the tool run is non-deterministic.
 - **Vertex-colour detail on large flat CAD faces:** may look plain. Grime and curvature AO are applied after import by the existing passes; slice 05 checks `hero.png`.
 - **Zimmerit on the Tiger mantlet** depends on face tests (recipes/tiger_1/tiger_1.ts:151-152). The CAD mantlet must keep face normals that `coatFaces` understands, or the mantlet stays code-built and that is stated.

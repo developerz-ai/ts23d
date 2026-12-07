@@ -235,12 +235,28 @@ describe('showcase.config.ts', () => {
       }
   });
 
+  // A host is a URL, localhost, a loopback or private address, or any address with a port. A bare
+  // four-part number is not: tool versions have them (`OCP 8.0.1.1`).
+  const HOST =
+    /https?:|localhost|\b(?:127|10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+(?:\.\d+)?\b|\b\d+\.\d+\.\d+\.\d+:\d+/;
+
+  test('the host pattern catches hosts and passes tool versions', () => {
+    for (const h of [
+      'http://x',
+      'localhost:8193',
+      '127.0.0.1',
+      '10.0.0.5',
+      '192.168.1.9',
+      '8.8.8.8:53',
+    ])
+      expect(h).toMatch(HOST);
+    expect('cad (Build123d 0.14.0 OCP 8.0.1.1, OpenCascade, headless)').not.toMatch(HOST);
+  });
+
   test('no row shows a URL or a host', () => {
     for (const [folder, tasks] of Object.entries(SHOWCASE))
       for (const [task, pick] of Object.entries(tasks))
-        expect(`${folder}.${task}: ${pick.adapter}`).not.toMatch(
-          /https?:|localhost|\d+\.\d+\.\d+\.\d+/,
-        );
+        expect(`${folder}.${task}: ${pick.adapter}`).not.toMatch(HOST);
   });
 
   test('adapterKind reads the same kind from a record and from a table row', () => {

@@ -42,14 +42,15 @@ const LIP_CLEAR = 0.004;
 /** How far the jaw's skin sinks under the cheek and throat where it ends. */
 const TUCK = 0.012;
 /** The jaw runs back past the hinge, tucked inside the throat, where it closes. */
-const JAW_REAR = X_HINGE - 0.06;
+export const JAW_REAR = X_HINGE - 0.06;
 
 /**
  * A point of the lower jaw (closed, as built; the rest gape is laid on by `followJaw`) at x, y:
  * its skin is the head's own surface 1.5 mm proud, tucked 1.2 cm under the cheek past the mouth
- * pocket's sides and under the throat behind the hinge; its floor stands `JAW_DEPTH` inside it.
+ * pocket's sides and under the throat behind the hinge; its floor stands `JAW_DEPTH` inside it,
+ * thinning to nothing at the lip's edge `edge` (the ring's half-width at x) so floor meets skin there.
  */
-export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
+export function jawPoint(x: number, y: number, floor: boolean, edge = jawEdgeY(x)): Vec3 {
   const t = tOf(x);
   const p = plainPoint(t, angleAtWidth(t, y));
   const q: Vec3 = [p[0], y < 0 ? -p[1] : p[1], p[2]];
@@ -60,7 +61,7 @@ export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
   );
   let d = TUCK * tuck - 0.0015;
   if (floor) {
-    const r = Math.abs(y) / Math.max(1e-4, jawEdgeY(x));
+    const r = Math.abs(y) / Math.max(1e-4, edge);
     // Thin at the chin and inside the throat, full depth between.
     const ends =
       (1 - smooth(X_HINGE + 0.04, JAW_REAR, x) * 0.6) *
@@ -68,6 +69,14 @@ export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
     d += JAW_DEPTH * ends * Math.sqrt(Math.max(0, 1 - dmath.pow(clamp(r), 6)));
   }
   return [q[0] + inward[0] * d, q[1] + inward[1] * d, q[2] + inward[2] * d];
+}
+
+/** The lower jaw's ring at x, angle a: skin over 0..π, floor over π..2π. */
+export function jawRing(x: number, a: number): Vec3 {
+  // The rear closes on a rounded end inside the throat, not a flat cap.
+  const close = Math.sqrt(Math.max(0.0025, 1 - dmath.pow(smooth(X_HINGE, JAW_REAR, x), 2)));
+  const edge = jawEdgeY(x) * close;
+  return jawPoint(x, edge * dmath.cos(a), a > Math.PI + 1e-9, edge);
 }
 
 export function lowerJaw(lod: Lod): Mesh {
@@ -80,12 +89,7 @@ export function lowerJaw(lod: Lod): Mesh {
     strip: SKIN,
     metres: [0.4, 0.8],
     stripHeight: 3,
-    point: (u, a) => {
-      const x = mix(front, JAW_REAR, u);
-      // The rear closes on a rounded end inside the throat, not a flat cap.
-      const close = Math.sqrt(Math.max(0.0025, 1 - dmath.pow(smooth(X_HINGE, JAW_REAR, x), 2)));
-      return jawPoint(x, jawEdgeY(x) * close * dmath.cos(a), a > Math.PI + 1e-9);
-    },
+    point: (u, a) => jawRing(mix(front, JAW_REAR, u), a),
     // On the lip's edge, where skin turns into floor, the faces disagree: the normal lies flat.
     // Behind the hinge the edge is tucked away and closes on the rear; it keeps its own.
     shade: (n, u, a) =>

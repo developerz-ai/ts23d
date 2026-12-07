@@ -1,8 +1,12 @@
 // The preview block at the top of every recipe dossier (recipes/<name>/README.md): a link that opens
 // each asset live in the gallery, its beauty render and its contact sheet, so a visitor browsing the
-// repo on GitHub sees the asset before the research. Generated from the committed out/ folders.
+// repo on GitHub sees the asset before the research. Written from the renders on disk (`bun run
+// shots` makes them); the check also fails on a linked render git does not track, because GitHub
+// would show a broken image: commit the renders with the README.
 //   bun run readmes           rewrite the block in every recipe README
-//   bun run readmes --check   exit 1 listing READMEs whose block is stale (the conventions gate runs it)
+//   bun run readmes --check   exit 1 listing READMEs whose block is stale or links an untracked render
+// The npm package ships the READMEs without out/: npm renders only the root README, and the gallery
+// link in each block is absolute, so the relative image paths only matter on GitHub.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,7 +47,7 @@ export function previewBlock(assets: readonly string[], has: (file: string) => b
   if (assets.length === 0) return '';
   return [
     OPEN,
-    `**[Open in the live 3D gallery →](${GALLERY}#${encodeURIComponent(assets[0] ?? '')})** orbit it, switch LODs, play its motion, download the GLB.`,
+    `**[Open in the live 3D gallery →](${GALLERY}#${encodeURIComponent(assets[0] ?? '')})** orbit it, switch LODs, download the GLB.`,
     '',
     '| Live 3D | Beauty render | Contact sheet |',
     '|---|---|---|',
@@ -52,29 +56,36 @@ export function previewBlock(assets: readonly string[], has: (file: string) => b
   ].join('\n');
 }
 
+const count = (text: string, marker: string): number => text.split(marker).length - 1;
+
 /**
- * The README with `block` in place: replaces an existing block, else inserts it after the first
- * `# ` heading (or at the top when there is none). An empty block removes a stale one.
+ * The README with `block` right under the first `# ` heading (or at the top when there is none):
+ * an existing block is cut out wherever it sits and put back there, so a block moved into a code
+ * fence reads as stale. An empty block removes it. Anything but zero markers or one ordered pair
+ * is refused: cutting from the first opener would delete the dossier text between two openers.
  */
 export function withBlock(readme: string, block: string, file = 'README.md'): string {
+  const opens = count(readme, OPEN);
+  const closes = count(readme, CLOSE);
   const start = readme.indexOf(OPEN);
   const end = readme.indexOf(CLOSE);
-  if (start < 0 !== end < 0 || end < start)
+  if (opens > 1 || closes > 1 || opens !== closes || end < start)
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `${file}: the preview markers are unbalanced`,
-      fix: `delete the lines from ${OPEN} to ${CLOSE} and run bun run readmes`,
+      cause: `${file}: ${opens} preview opener(s) and ${closes} closer(s); expected none or one ordered pair`,
+      fix: `keep one block (or none) from ${OPEN} to ${CLOSE}, then run bun run readmes`,
     });
-  if (start >= 0) {
-    const after = readme.slice(end + CLOSE.length).replace(/^\n+/, '');
-    const before = readme.slice(0, start).replace(/\n+$/, '');
-    if (!block) return `${before}\n\n${after}`;
-    return `${before}\n\n${block}\n\n${after}`;
-  }
-  if (!block) return readme;
-  const heading = /^# .*$/m.exec(readme);
-  if (!heading) return `${block}\n\n${readme}`;
+  const rest =
+    start < 0
+      ? readme
+      : `${readme.slice(0, start).replace(/\n+$/, '')}\n\n${readme.slice(end + CLOSE.length).replace(/^\n+/, '')}`.replace(
+          /^\n+/,
+          '',
+        );
+  if (!block) return rest;
+  const heading = /^# .*$/m.exec(rest);
+  if (!heading) return `${block}\n\n${rest}`;
   const cut = heading.index + heading[0].length;
-  return `${readme.slice(0, cut)}\n\n${block}\n\n${readme.slice(cut).replace(/^\n+/, '')}`;
+  return `${rest.slice(0, cut)}\n\n${block}\n\n${rest.slice(cut).replace(/^\n+/, '')}`;
 }
 
 /** The README text a recipe folder should have, or null when it has no README. */
@@ -115,14 +126,55 @@ export const readmePreviews = (stale: readonly string[]): Violation[] =>
     fix: 'bun run readmes',
   }));
 
-export const readmeFindings = async (): Promise<Violation[]> =>
-  readmePreviews(await staleReadmes());
+/** Files git tracks under recipes/ (repo-relative). Throws outside a git checkout. */
+export function trackedRecipeFiles(cwd = process.cwd()): Set<string> {
+  const r = Bun.spawnSync(['git', 'ls-files', '-z', '--', 'recipes'], { cwd });
+  if (r.exitCode !== 0)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `git ls-files failed: ${r.stderr.toString().trim()}`,
+      fix: 'run the readme check inside the ts23d git checkout',
+    });
+  return new Set(r.stdout.toString().split('\0').filter(Boolean));
+}
+
+/** Renders a README's preview block links that git does not track (GitHub shows them broken). */
+export function untrackedLinks(
+  file: string,
+  readme: string,
+  tracked: ReadonlySet<string>,
+): Violation[] {
+  const start = readme.indexOf(OPEN);
+  const end = readme.indexOf(CLOSE);
+  if (start < 0 || end < start) return [];
+  const dir = file.slice(0, file.lastIndexOf('/') + 1);
+  const links = new Set(
+    [...readme.slice(start, end).matchAll(/\]\((out\/[^)]+)\)/g)].map((m) => m[1] ?? ''),
+  );
+  return [...links]
+    .filter((l) => !tracked.has(`${dir}${l}`))
+    .map((l) => ({
+      file,
+      line: 1,
+      message: `preview links ${l}, which git does not track (a broken image on GitHub)`,
+      fix: `git add ${dir}${l} (made by bun run shots), or bun run readmes after deleting it`,
+    }));
+}
+
+export async function readmeFindings(): Promise<Violation[]> {
+  const tracked = trackedRecipeFiles();
+  const out = readmePreviews(await staleReadmes());
+  for (const { dir } of (await recipeFolders()).folders) {
+    const file = join(dir, 'README.md');
+    if (existsSync(file)) out.push(...untrackedLinks(file, await Bun.file(file).text(), tracked));
+  }
+  return out;
+}
 
 if (import.meta.main) {
   if (process.argv.includes('--check')) {
-    const stale = await staleReadmes();
-    for (const f of stale) console.error(`✘ ${f}: preview block is stale — fix: bun run readmes`);
-    process.exitCode = stale.length ? 1 : 0;
+    const found = await readmeFindings();
+    for (const v of found) console.error(`✘ ${v.file}: ${v.message} — fix: ${v.fix}`);
+    process.exitCode = found.length ? 1 : 0;
   } else {
     let changed = 0;
     for (const { dir } of (await recipeFolders()).folders)
