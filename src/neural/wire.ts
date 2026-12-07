@@ -7,7 +7,7 @@
 // T3D_NEURAL_OUTPUT_INVALID. Errors never carry headers (API keys). No Bun or Node API: it runs
 // wherever fetch, AbortSignal and atob/btoa exist.
 
-import { Ts23dError } from '../core/index.ts';
+import { isTs23dError, Ts23dError } from '../core/index.ts';
 
 /** A structural subset of fetch's init and Response (no DOM lib needed). */
 export interface WireInit {
@@ -15,6 +15,8 @@ export interface WireInit {
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array;
   readonly signal?: WireSignal;
+  /** fetch's redirect mode; 'error' for requests carrying a credential a redirect could forward. */
+  readonly redirect?: 'follow' | 'error' | 'manual';
 }
 /** An AbortSignal, typed structurally: consumers may compile without the DOM lib. */
 export interface WireSignal {
@@ -52,12 +54,24 @@ interface RateLimited {
 }
 
 /** Retry-After → ms: delta-seconds or an HTTP date; undefined when absent or unreadable. */
-function retryAfterMs(v: string | null, now = Date.now()): number | undefined {
+export function retryAfterMs(v: string | null, now = Date.now()): number | undefined {
   if (v === null || v.trim() === '') return undefined;
   if (/^\s*\d+\s*$/.test(v)) return Number(v) * 1000;
   const at = Date.parse(v);
   return Number.isNaN(at) ? undefined : Math.max(0, at - now);
 }
+
+/** The global fetch as a WireFetch: the signal must be a real AbortSignal (wire passes one). */
+export const defaultFetch: WireFetch = (u, i) =>
+  fetch(u, {
+    method: i.method,
+    headers: i.headers,
+    ...(i.signal === undefined ? {} : { signal: i.signal as AbortSignal }),
+    ...(i.redirect === undefined ? {} : { redirect: i.redirect }),
+    ...(i.body === undefined
+      ? {}
+      : { body: typeof i.body === 'string' ? i.body : new Blob([new Uint8Array(i.body)]) }),
+  }) as Promise<WireReply>;
 
 /** A non-JSON request body (multipart uploads). */
 export interface RawBody {
@@ -134,27 +148,20 @@ async function attempt(
     ...(body === undefined ? {} : { body: isRaw(body) ? body.raw : JSON.stringify(body) }),
     signal,
   };
-  const go =
-    o.fetch ??
-    ((u: string, i: WireInit) =>
-      fetch(u, {
-        method: i.method,
-        headers: i.headers,
-        signal,
-        ...(i.body === undefined
-          ? {}
-          : { body: typeof i.body === 'string' ? i.body : new Blob([new Uint8Array(i.body)]) }),
-      }) as Promise<WireReply>);
+  const go = o.fetch ?? defaultFetch;
   const late = new Promise<never>((_, reject) =>
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );
-  const down = (e: unknown): never =>
-    failed(
+  const down = (e: unknown): never => {
+    // An injected fetch (the key router) may refuse with its own coded error and fix: keep it.
+    if (isTs23dError(e)) throw e;
+    return failed(
       signal.aborted
         ? `${what} ${url}: no reply within ${o.timeoutMs} ms`
         : `${what} ${url}: ${e instanceof Error ? e.message : String(e)}`,
       `start the model server at ${url} and check its log, or raise timeoutMs (now ${o.timeoutMs})`,
     );
+  };
   const res = await Promise.race([go(url, init), late]).catch(down);
   if (res.status === 429) return { retryAfterMs: retryAfterMs(res.headers.get('retry-after')) };
   if (!res.ok)
@@ -179,6 +186,13 @@ async function attempt(
   const bytes = new Uint8Array(await Promise.race([res.arrayBuffer(), late]).catch(down));
   if (bytes.length > o.maxBytes) tooBig(bytes.length);
   return { bytes, type };
+}
+
+/** A small body (an error or a lease), or undefined when it is, or says it is, over `cap` bytes. */
+export async function readCapped(r: WireReply, cap: number): Promise<Uint8Array | undefined> {
+  if (Number(r.headers.get('content-length') ?? 0) > cap) return undefined;
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  return bytes.length > cap ? undefined : bytes;
 }
 
 /** One request → parsed JSON. `what` names the call in errors. */

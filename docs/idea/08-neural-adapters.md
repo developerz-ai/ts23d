@@ -14,7 +14,7 @@ Recipes are weak on living things and sculpted forms ([07](07-what-fits.md)). Mo
 | `httpAdapter` / `http(url, model)` | Shipped | `t3d-neural/1` wire protocol, below |
 | `comfyAdapter` | Shipped | Your ComfyUI workflow (API format) for `image` / `texture`; no input upload yet |
 | `openaiImageAdapter` / `openaiImage(url, model)` | Shipped | Any OpenAI-compatible `/v1/images/generations` for `image`; pass `paid: true` for a billed endpoint so `t3d neural run` asks for `--yes-spend` |
-| `kubeezAdapter({ apiKey, model?, baseUrl?, resolution? })` | Shipped | kubeez.com (partner, disclosed below) for `image`, text-to-image or image-to-image; for users without a GPU |
+| `kubeezAdapter({ apiKey, keyRouter?, model?, baseUrl?, resolution? })` | Shipped | kubeez.com (partner, disclosed below) for `image`, text-to-image or image-to-image; for users without a GPU |
 | `mockAdapter` | Shipped | Deterministic fake for every task: tests, demos, CI |
 | `neuralCache`, `provideNeural`, `providedNeural` | Shipped | The per-recipe committed cache (`recipe-cache.ts`) |
 | `t3d neural run` / `t3d neural ls` | Shipped | Fill the cache; list configured models (`src/cli/neural-cmd.ts`) |
@@ -174,6 +174,18 @@ export const config = defineConfig({
 | Download | Each URL, **without** the API key (another host); the PNG is centre-cropped to the asked aspect and resampled to `width × height` (`png-fit.ts`) |
 
 Kubeez is a paid adapter: `t3d neural run` prices each job at the model's `cost_per_generation` and needs `--yes-spend` above 50 credits, or for a model that lists no cost. HTTP 429 backs off (doubling, or the server's `Retry-After` when longer, within the job deadline); 401/402/403 are `T3D_NEURAL_FAILED` with a fix (403: the key needs the `generate:media` scope). The key is the caller's: the library never reads the environment, and the key never reaches `record.json`, the cache, logs or errors. Records carry licence `own` and `terms: https://kubeez.com/legal/terms` (Kubeez terms: you retain the rights to outputs generated using your prompts, subject to third-party rights). Seeds pass through; determinism comes from the committed cache, as for any model.
+
+**Leased keys (As of 2026-12).** With no `apiKey`, `keyRouter: { url, key, pool? }` leases a key from a [multi-ai-router](https://github.com/developerz-ai/multi-ai-router) key pool (`POST /v1/leases`, pool default `kubeez`; `key-lease.ts`, `leased-fetch.ts`). `apiKey` wins when both are set.
+
+| Rule | Behaviour |
+|---|---|
+| Cache | One lease per account, reused until 60 s before its `expiresAt`; concurrent acquisitions for the same account share one request; `release()` returns them all |
+| Spent key | Kubeez 402 or 400 `insufficient_credits` → report `exhausted`; 401 → `invalid`; 429 → `rate_limited` (with `Retry-After`, seconds or an HTTP date); then lease again and send the request once more, reporting that reply too when refused. One swap per request attempt: a 429 that survives it still goes back to the wire's 429 backoff, within the job deadline |
+| Polling | Uploads and the generate call go out unpinned; every poll of that generation is pinned to the account that created it (`accountId` on the lease request). A pinned 429 is neither reported nor swapped: the wire backs off on the same key, so a paid generation is not lost to a cooling account |
+| Router refusal | 402 (every key out of credit), 429 (all cooling, `Retry-After`), 403 (key not scoped to the pool), 404 (unknown pool), 409 → `T3D_NEURAL_FAILED` with the router's fix, kept through the wire layer |
+| Transport | The router URL and, in leased mode, `baseUrl` must be https (plain http only to localhost, 127.x, [::1]) with no user name or password (`credential-url.ts`, shared with `t3d doctor`); router and leased Kubeez requests refuse redirects, so no key is forwarded to another origin; the request's abort signal also aborts its lease call (router timeout 30 s); a lease body or a 400 body over 64 KiB is not used |
+| Base URL | The lease's `baseUrl` is ignored: `baseUrl` stays the Kubeez endpoint |
+| Secrets | The credential and the router key go only into request headers, never into errors, records or the cache; a transport failure's own text is dropped from router errors |
 
 ## Non-goals
 

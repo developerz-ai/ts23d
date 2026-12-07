@@ -86,6 +86,29 @@ describe('t3d doctor', () => {
     expect(JSON.stringify(r)).not.toContain('msy_never_printed');
   });
 
+  test('kubeez: URL or key alone, or a plain-http URL, is not enough; https URL + key is ok, key never shown', async () => {
+    const kubeez = async (env: Record<string, string>) =>
+      (await doctor(fakeHost({}, { env }))).checks.find((c) => c.id === 'kubeez');
+    expect((await kubeez({ KEY_ROUTER_URL: 'https://r.test' }))?.status).toBe('info');
+    expect((await kubeez({ KEY_ROUTER_KEY: 'mar_x' }))?.status).toBe('info');
+    const plain = await kubeez({ KEY_ROUTER_URL: 'http://r.test', KEY_ROUTER_KEY: 'mar_x' });
+    expect([plain?.status, plain?.detail.includes('not https')]).toEqual(['info', true]);
+    const none = await kubeez({});
+    expect([none?.fix?.includes('KUBEEZ_API_KEY }'), none?.fix?.includes('keyRouter:')]).toEqual([
+      true,
+      true,
+    ]);
+    const env = { KEY_ROUTER_URL: 'https://r.test', KEY_ROUTER_KEY: 'mar_never_printed' };
+    const r = await doctor(fakeHost({}, { env }));
+    const k = r.checks.find((c) => c.id === 'kubeez');
+    expect([k?.status, k?.detail.includes('key router'), k?.fix?.includes('keyRouter')]).toEqual([
+      'ok',
+      true,
+      true,
+    ]);
+    expect(JSON.stringify(r)).not.toContain('mar_never_printed');
+  });
+
   test('a 6 GB card: gpu-full and gpu-min refused with the reason, venv fix does not send you to them', async () => {
     const r = await doctor(fakeHost(smi('NVIDIA GeForce GTX 1060 6GB', 6144)));
     expect(r.profiles['gpu-full'].reason).toBe(
