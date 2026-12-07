@@ -93,6 +93,16 @@ function filledOf(entry: NeuralEntry, dir: string, cached: boolean): NeuralFille
  *  a model body's: image → mesh → Blender proxy → rig → Blender final (kinds `modelChain`). */
 export const ROUNDS = 5;
 
+/** Compile only to list the asks. A part with no CPU path (`cadPart` without a fallback) throws
+ *  T3D_NEURAL_MISSING on its miss after the ask is listed: the run fills it, so that is no error. */
+function collectAsks(asset: Parameters<typeof compile>[0], lod: Lod): void {
+  try {
+    compile(asset, { lod });
+  } catch (e) {
+    if (!(isTs23dError(e) && e.code === 'T3D_NEURAL_MISSING')) throw e;
+  }
+}
+
 export async function neuralRun(
   file: string,
   config: LoadedConfig,
@@ -138,7 +148,7 @@ export async function neuralRun(
       counted,
       assets.map((a) => a.name),
     );
-    for (const a of assets) for (const lod of LODS) compile(a, { lod });
+    for (const a of assets) for (const lod of LODS) collectAsks(a, lod);
     missing = [];
     // A miss fed by a local output this machine does not hold has no bytes to send.
     const absent = cache.absentLocal();

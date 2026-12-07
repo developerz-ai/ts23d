@@ -229,6 +229,20 @@ def case_build():
     expect(hi[0] - lo[0] > hi[2] - lo[2], f"skinBody, symmetrize, transform: bbox {lo} .. {hi}")
 
 
+def case_lod_chain():
+    # A GLB that is already a LOD chain (a `cad` or `blender` output, nodes lod0..lod2) is one model
+    # three times: only lod0 is the source; joining all three stacks the LODs into one mesh (D624).
+    common.reset_scene()
+    objs = []
+    for i, sub in enumerate((3, 2, 1)):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=0.3)
+        o = bpy.context.view_layer.objects.active
+        o.name = o.data.name = f"lod{i}"
+        objs.append(o)
+    r, _ = run([EXPORT], export_bytes(*objs))
+    expect(r["lods"][0] == 320, f"only node lod0 is loaded, not the three LODs joined ({r['lods'][0]})")
+
+
 def case_refusals():
     for steps, mesh, word in (
         ([CLEAN], blob("none"), "export"),
@@ -250,7 +264,7 @@ if __name__ == "__main__":
     from tasks.steps import test_finish, test_gates, test_limbs, test_session, test_stroke
 
     only = os.environ.get("T3D_SELFTEST_ONLY", "")  # a comma list of case names, to run a few
-    cases = (case_refusals, case_full, case_looks, case_focus, case_proxy, case_build, *test_gates.CASES, *test_finish.CASES, *test_limbs.CASES, *test_stroke.CASES, *test_session.CASES)
+    cases = (case_refusals, case_lod_chain, case_full, case_looks, case_focus, case_proxy, case_build, *test_gates.CASES, *test_finish.CASES, *test_limbs.CASES, *test_stroke.CASES, *test_session.CASES)
     cases = [c for c in cases if not only or c.__name__ in only.split(",")]
     try:
         for case in cases:

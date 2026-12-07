@@ -47,9 +47,11 @@ export function isLoopback(url: string | undefined): boolean {
   );
 }
 
-/** The class an adapter's job takes: Blender computes one at a time, a local model owns the GPU. */
+/** The class an adapter's job takes: Blender computes one at a time, a CAD kernel (OCCT) is one
+ *  single-threaded CPU job, a local model owns the GPU. */
 export function classOfAdapter(id: string): QueueClass | undefined {
   if (id.startsWith('blender:')) return 'blender';
+  if (id.startsWith('cad:')) return 'cpu';
   const local = /^(?:http|comfy|openai-image):(.+)$/.exec(id);
   return local && isLoopback(local[1]) ? 'gpu' : undefined;
 }

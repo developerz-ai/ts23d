@@ -1,5 +1,7 @@
 // Public API of /qa: the gate every compiled asset passes before it ships.
 
+export { cad, cadFindings, DEVIATION_SLACK } from './cad.ts';
+export { type SolidCensus, signedVolume, solidCensus } from './cad-mesh.ts';
 export { type BoneChain, bodyPath, leafChains, longChains } from './chain-bones.ts';
 export { CROSS_FPS, chainCross, chainCrossFindings, PENETRATION_SHARE } from './chain-cross.ts';
 export { AREA_KEPT, chainTwistFindings, TWIST_LIMIT, twistDegrees } from './chain-twist.ts';

@@ -2,7 +2,8 @@
 // the requested size, GLBs parse with finite positions under the triangle cap (a rig GLB carries a
 // skin, a cloth or groom GLB has triangles, a fracture GLB ≥ 2 pieces; a meshopt GLB is compressed, so only
 // its container is read; a `blender` GLB comes first, has a node `lod0` and its cap counts LOD0
-// alone; its report is second and only review PNGs follow), KTX2 has its identifier, JSON parses.
+// alone; its report is second and only review PNGs follow; a `cad` GLB has nodes lod0..2, its
+// cap counts LOD0, its report is second and last), KTX2 has its identifier, JSON parses.
 // Every refusal is
 // T3D_NEURAL_OUTPUT_INVALID: a model's (or tool's) bytes are untrusted.
 
@@ -53,14 +54,25 @@ function glb(task: NeuralTask, i: number, o: NeuralOutput, maxTriangles?: number
     }
   })();
   // A step program's GLB holds every LOD: only the node `lod0` (and its extra primitives) counts.
-  const lod0 = (name: string): boolean => name === 'lod0' || name.startsWith('lod0_');
-  if (task === 'blender' && !prims.some((p) => lod0(p.name)))
+  const lod = (name: string, n: number): boolean =>
+    name === `lod${n}` || name.startsWith(`lod${n}_`);
+  const lodded = task === 'blender' || task === 'cad';
+  if (task === 'blender' && !prims.some((p) => lod(p.name, 0)))
     bad(task, i, "has no mesh node named 'lod0'", "end the program with { op: 'export' }");
+  // A CAD solid is tessellated once per LOD: all three nodes come back.
+  for (const n of task === 'cad' ? [0, 1, 2] : [])
+    if (!prims.some((p) => lod(p.name, n)))
+      bad(
+        task,
+        i,
+        `has no mesh node named 'lod${n}'`,
+        'write nodes lod0, lod1, lod2 (examples/cad glb.py)',
+      );
   let tris = 0;
   for (const p of prims) {
     if (!p.mesh.positions.every(Number.isFinite))
       bad(task, i, `has non-finite positions in '${p.name}'`, 'fix the model export');
-    if (task !== 'blender' || lod0(p.name)) tris += p.mesh.indices.length / 3;
+    if (!lodded || lod(p.name, 0)) tris += p.mesh.indices.length / 3;
   }
   if (TRIANGLES.includes(task) && tris === 0)
     bad(task, i, 'has no triangles', 'return a triangle mesh');
@@ -76,7 +88,7 @@ function glb(task: NeuralTask, i: number, o: NeuralOutput, maxTriangles?: number
   if (task === 'rig' && skins === 0) bad(task, i, 'has no skin', 'return a skinned GLB (skins[0])');
 }
 
-const TRIANGLES: readonly NeuralTask[] = ['mesh', 'cloth', 'groom', 'blender'];
+const TRIANGLES: readonly NeuralTask[] = ['mesh', 'cloth', 'groom', 'blender', 'cad'];
 
 /** A compressed GLB (EXT_meshopt_compression): header, version 2 and a JSON chunk with meshes. */
 function glbShell(task: NeuralTask, i: number, o: NeuralOutput): void {
@@ -146,6 +158,18 @@ export function validateOutputs<T extends NeuralTask>(
         );
     });
   }
+  if (
+    task === 'cad' &&
+    (result.outputs.length !== 2 || result.outputs[1]?.mime !== 'application/json')
+  )
+    bad(
+      task,
+      result.outputs.length > 2 ? 2 : 1,
+      result.outputs.length > 2 ? 'is one output too many' : 'is not the JSON report',
+      'return the GLB (nodes lod0..2), then the t3d-cad-report/1 JSON',
+    );
+  if (task === 'cad' && result.outputs[0]?.mime !== 'model/gltf-binary')
+    bad(task, 0, 'is not the GLB', 'return the GLB first, then the JSON report');
   result.outputs.forEach((o, i) => {
     if (o.mime === 'image/png') png(task, i, o, size());
     else if (o.mime === 'image/ktx2') ktx2(task, i, o);

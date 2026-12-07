@@ -2,7 +2,8 @@
 // GPU, no network). Same job → same bytes: images and textures are seeded gradients at the asked
 // size, meshes a box GLB, rig / motion / hair small JSON documents, score a fixed rubric reply;
 // tool tasks: cloth / meshopt a box GLB, fracture two boxes, engine-check a JSON report, ktx2 a
-// header-only KTX2, blender a `lod0` box GLB + an empty report.
+// header-only KTX2, blender a `lod0` box GLB + an empty report, cad boxes `lod0..2` + a report
+// with the request's tolerances and zero deviation.
 
 import { encodePng, NEURAL_TASKS, type NeuralOutput, type NeuralTask } from '../core/index.ts';
 import type { NeuralAdapter, NeuralJob, NeuralModelInfo, NeuralRun } from './adapter.ts';
@@ -68,6 +69,28 @@ function outputsFor(job: NeuralJob): NeuralOutput[] {
         { ...glbOut([1]), bytes: writeMeshGlb([{ name: 'lod0', mesh: cube([1, 1, 1]) }]) },
         jsonOut({ contract: 't3d-blender-report/1', blender: 'mock', steps: [] }),
       ];
+    case 'cad': {
+      const tol = (r['tolerance'] ?? {}) as Record<string, { chord?: number; angle?: number }>;
+      const lods = ['lod0', 'lod1', 'lod2'];
+      return [
+        {
+          ...glbOut([1]),
+          bytes: writeMeshGlb(lods.map((name) => ({ name, mesh: cube([1, 1, 1]) }))),
+        },
+        jsonOut({
+          contract: 't3d-cad-report/1',
+          ok: true,
+          kernel: 'mock',
+          outputs: ['out.glb'],
+          lods: Object.fromEntries(
+            lods.map((l) => [
+              l,
+              { triangles: 12, deviation: 0, chord: tol[l]?.chord ?? 0, angle: tol[l]?.angle ?? 0 },
+            ]),
+          ),
+        }),
+      ];
+    }
     case 'fracture':
       return [glbOut([0.5, 0.25])];
     case 'engine-check':

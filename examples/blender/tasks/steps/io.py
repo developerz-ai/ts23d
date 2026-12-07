@@ -26,6 +26,14 @@ def load(state):
         bpy.context.scene.render.fps = fps
     imported = common.import_glb(path)
     imported = rig_source.without_bone_shapes(imported)
+    # A LOD chain (a `cad` or `blender` output: nodes lod0, lod1, lod2) is one model three times:
+    # lod0 is the source; joining all three would stack the LODs into one mesh (D624).
+    names = {o.name for o in common.meshes(imported)}
+    if "lod0" in names and names & {"lod1", "lod2"}:
+        coarse = [o for o in imported if o.type == "MESH" and o.name in ("lod1", "lod2")]
+        imported = [o for o in imported if o not in coarse]
+        for o in coarse:
+            bpy.data.objects.remove(o, do_unlink=True)
     meshes = common.meshes(imported)
     if not meshes:
         raise ValueError("request.mesh has no mesh")

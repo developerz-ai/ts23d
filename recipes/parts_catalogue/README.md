@@ -20,6 +20,15 @@ It is also the composition test: `flange` carries `hex_nut`, `pipe` carries `fla
 `panel_door` carries `hinge` (split across frame and leaf) and `door_handle`; the gallows post
 stands on a base plate held by four `hex_nut`s.
 
+The bench flange is the CAD tier's ([idea 25](../../docs/idea/25-cad-tier.md)): `cadFlange` asks the
+`cad` task for an exact DN100 PN16 solid (revolved body, eight 18 mm holes drilled through on the
+180 mm bolt circle, an 8 mm hub fillet and 2 mm rim chamfers, the gasket face painted machined) and
+imports its committed tessellation, `neural/1736e5d3…/` (build123d 0.14.0: 2 180 / 804 / 156
+triangles; holes up to LOD1, fillet and chamfer at LOD0; deviation 0.50 / 1.51 / 2.40 mm against
+0.5 / 2 / 5 mm chords). Its nuts stay code-built `hex_nut`s. Without the cache the build takes the
+lathe body of the `flange` part and prints `T3D_NEURAL_MISSING`; refill with
+`bun run t3d neural run recipes/parts_catalogue/parts_catalogue.ts` (build123d from `t3d setup tools`).
+
 Layout: every standing item has its own slot along the plinth (back and mid rows interleaved:
 door, drum, window, cask, ladder, crate, gallows, chair, stool, railing, bench), so no two outlines
 overlap in the FRONT view (the window is set 0.9 m wide and the railing 0.9 m long to fit their

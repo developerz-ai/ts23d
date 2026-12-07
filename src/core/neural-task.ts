@@ -5,7 +5,9 @@
 // (Blender, Godot, Basis Universal, meshoptimizer) behind the same contract; `groom` sends a scalp
 // GLB + guide curves JSON + an ordered groom op list and gets hair cards back (Blender hair curves);
 // `blender` sends a mesh + an ordered step program (`t3d-blender-steps/1`, /neural blender-steps.ts)
-// and gets one GLB (lod0..2, own UVs, baked PNG maps, a skin when bound) + a JSON report back.
+// and gets one GLB (lod0..2, own UVs, baked PNG maps, a skin when bound) + a JSON report back;
+// `cad` sends a B-rep step program (`t3d-cad-steps/1`, /neural cad-steps.ts) and gets one solid
+// tessellated per LOD at the request's chord tolerance (GLB nodes lod0..2) + a JSON report back.
 
 import { Ts23dError } from './errors.ts';
 
@@ -24,6 +26,7 @@ export const NEURAL_TASKS = [
   'meshopt',
   'groom',
   'blender',
+  'cad',
 ] as const;
 export type NeuralTask = (typeof NEURAL_TASKS)[number];
 
@@ -177,6 +180,27 @@ export interface NeuralRequests {
     /** Refuse an output LOD0 above this. */
     readonly maxTriangles: number;
   };
+  /** Build one exact B-rep solid from an ordered program of CAD steps (build123d, FreeCAD) and
+   *  tessellate it once per LOD; returns a GLB (nodes lod0..2) + report. */
+  readonly cad: NeuralRequestBase & {
+    /** `t3d-cad-steps/1` JSON: the ordered ops (`cadProgram` in /neural). */
+    readonly program: NeuralInput;
+    /** Id of the program's solid to tessellate. */
+    readonly output: string;
+    /** One tessellation per LOD from the same solid, coarser down the chain (never decimated). */
+    readonly tolerance: Readonly<Record<'lod0' | 'lod1' | 'lod2', CadTessellation>>;
+    /** Refuse an output LOD0 above this. */
+    readonly maxTriangles: number;
+    /** STEP / IGES / FCStd files the program's `import` steps name by sha256. */
+    readonly files?: readonly NeuralInput[];
+  };
+}
+
+/** How finely one LOD of a CAD solid is tessellated: `chord` is the most a triangle may stand off
+ *  the exact surface (metres), `angle` the most two neighbouring normals may turn (radians). */
+export interface CadTessellation {
+  readonly chord: number;
+  readonly angle: number;
 }
 
 export type NeuralRequest<T extends NeuralTask = NeuralTask> = NeuralRequests[T];
@@ -199,6 +223,8 @@ export interface NeuralResults {
   /** Output 0: the GLB; output 1: the `t3d-blender-report/1` JSON; then one PNG per view of
    *  every `review` step, in step order (named in the report's `review` list). */
   readonly blender: { readonly outputs: readonly NeuralOutput[] };
+  /** Output 0: the GLB (nodes lod0..2); output 1: the `t3d-cad-report/1` JSON. */
+  readonly cad: { readonly outputs: readonly NeuralOutput[] };
 }
 
 export type NeuralResult<T extends NeuralTask = NeuralTask> = NeuralResults[T];
@@ -219,6 +245,7 @@ export const NEURAL_MIMES: Readonly<Record<NeuralTask, readonly string[]>> = {
   meshopt: ['model/gltf-binary'],
   groom: ['model/gltf-binary', 'application/json'],
   blender: ['model/gltf-binary', 'application/json', 'image/png'],
+  cad: ['model/gltf-binary', 'application/json'],
 };
 
 const SHA256 = /^[0-9a-f]{64}$/;

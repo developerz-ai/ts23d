@@ -136,6 +136,7 @@ export function compile(asset: Asset, options: CompileOptions = {}): CompiledAss
       ...(o.connect ? { connect: connectOf(asset.name, name, o.connect) } : {}),
       ...(o.sound ? { sound: o.sound } : {}),
       ...(o.textures ? { textures: o.textures } : {}),
+      ...(o.cad ? { cad: o.cad } : {}),
     });
   };
   const use = (child: Asset, o: UseOptions): void => {

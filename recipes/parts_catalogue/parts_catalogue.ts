@@ -21,11 +21,11 @@ import {
 } from '@developerz.ai/ts23d';
 import {
   barrel,
+  cadFlange,
   casement_window,
   chain,
   crate,
   door_handle,
-  flange,
   hex_bolt,
   hex_nut,
   hinge,
@@ -324,7 +324,9 @@ function bench(ctx: BuildContext): void {
   label(ctx, 'spring', 'SPRING', [lx, y0 + 1.57, TT], BENCH_H, 0.3);
   valve_wheel(ctx, 'valve', {}, { at: [ix, y0 + 1.77, TT] });
   label(ctx, 'valve', 'VALVE', [lx, y0 + 1.77, TT], BENCH_H, 0.3);
-  flange(ctx, 'flange', {}, { at: [ix, y0 + 2.03, TT] });
+  // The flange is the CAD tier's: an exact solid (drilled, filleted hub, chamfered rim) from the
+  // committed cache, the code lathe body on a machine without it; nuts stay code-built.
+  cadFlange(ctx, 'flange', {}, [ix, y0 + 2.03, TT]);
   label(ctx, 'flange', 'FLANGE', [lx, y0 + 2.03, TT], BENCH_H, 0.3);
 }
 
@@ -387,6 +389,7 @@ export const parts_catalogue = defineAsset({
     'every part of the recipes/_parts kit at real scale, labelled, on a plinth and bench',
   tags: ['catalogue', 'parts', 'showcase'],
   budget: { triangles: [120000, 40000, 12000] },
+  sources: ['EN 1092-1 type 11 weld-neck flange, DN100 PN16: D 220 mm, K 180 mm, 8 × M16 (18 mm)'],
   // A warm workshop bulb under its shade: lit, not a white bloom.
   glow: [{ parts: ['lamp_glow'], color: hex('#ffd9a0'), strength: 2 }],
   build(ctx) {

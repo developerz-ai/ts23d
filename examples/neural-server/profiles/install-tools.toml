@@ -21,6 +21,26 @@ packages = ["bpy==5.2.4"]
 check = "import bpy; assert bpy.app.version_string.startswith('5.2.4')"
 licence = "GPL-2.0-or-later (Blender)"
 
+# build123d (OpenCascade through the OCP wheels) for the `cad` task, from the lock slice 01 of plan
+# 101 ran (docs/research/cad-kernels.md). The OCP wheel loads libGL.so.1. FreeCAD (the second cad
+# adapter) is a 2.8 GB AppImage, not installed here: examples/cad/README.md.
+[[step]]
+id = "cad-venv"
+kind = "venv"
+title = "Python 3.12 venv for build123d (cad task)"
+path = "cad"
+python = "3.12"
+
+[[step]]
+id = "build123d"
+kind = "pip"
+title = "build123d 0.14.0 + OCP 8.0.1 (pinned lock, ~0.8 GB)"
+venv = "cad"
+requirements = "{examples}/cad/requirements.lock"
+check = "import build123d; assert build123d.__version__ == '0.14.0'"
+licence = "Apache-2.0 (build123d); LGPL-2.1 with exception (OCCT)"
+fix = "the OCP wheel needs libGL.so.1: sudo apt-get install libgl1 (Debian/Ubuntu) or mesa-libGL (Fedora), then rerun"
+
 [[step]]
 id = "gltfpack"
 kind = "download"

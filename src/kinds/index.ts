@@ -18,6 +18,18 @@ export type {
   SurfacePoint,
 } from './body-plan-types.ts';
 export { type FacadeOptions, facade, type SetbackTier, type Side, setbacks } from './building.ts';
+export {
+  CAD_FALLBACK_TOLERANCE,
+  type CadFile,
+  type CadLook,
+  type CadPaint,
+  type CadPartOptions,
+  type CadPartResult,
+  cadFallbackGap,
+  cadPart,
+  checkCadFallback,
+} from './cad-part.ts';
+export { cadLodMesh } from './cad-part-import.ts';
 export { bakeChainClip, type ChainClipSpec, type ChainDrive, loopLength } from './chain-bake.ts';
 export {
   bendPulse,

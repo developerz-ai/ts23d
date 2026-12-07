@@ -10,6 +10,18 @@ import type { Vec3 } from './vec.ts';
 /** 0 = hero detail, 1 = mid, 2 = far. A recipe reads it and drops detail; it never decimates. */
 export type Lod = 0 | 1 | 2;
 
+/** A CAD part's evidence for one LOD (plan 101 CAD tier): the request's chord tolerance and the
+ *  kernel's measured deviation, read by the `cad` QA gate. */
+export interface CadEvidence {
+  readonly lod: Lod;
+  /** Declared chord tolerance at this LOD, metres. */
+  readonly chord: number;
+  /** Largest distance from this LOD's tessellation to the exact solid, metres (kernel-measured). */
+  readonly deviation: number;
+  /** The `cad` job key (cache entry), for messages. */
+  readonly key?: string;
+}
+
 export type {
   Crank,
   Motion,
@@ -181,6 +193,8 @@ export interface PartOptions extends PartPhysics {
    * unchanged). Opaque or cutout only, no `paint` / `finish`; needs `budget.textureSets`.
    */
   readonly textures?: TextureSet;
+  /** Set by `cadPart`: this LOD came from a CAD solid; the `cad` gate checks it. */
+  readonly cad?: CadEvidence;
 }
 
 /**
@@ -244,6 +258,8 @@ export interface Part extends PartPhysics {
   readonly connect?: Connect;
   /** Own texture set (ADR 016); absent = the shared trim sheet. */
   readonly textures?: TextureSet;
+  /** CAD evidence for this LOD (the `cad` gate); absent = not built from a CAD solid. */
+  readonly cad?: CadEvidence;
   /**
    * Set by the finish and the hero bake on the LOD0 parts they unwrap: `mesh.uvs` address that
    * layer's own atlas (export/finish-glb.ts), not the trim sheet, so nothing reads them as strips.
