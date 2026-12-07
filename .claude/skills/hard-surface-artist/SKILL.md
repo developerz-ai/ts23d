@@ -27,6 +27,27 @@ Vehicles, machines, mechanisms, weapons, armour, sci-fi hardware, industrial pro
 | 8 | Materials + paint + wear | library strips (`steel_painted`, `iron_cast`, `rubber`, `glass`), `paint` slots, `variants` liveries, `grime`, `bakeAo` | ≥ 3 distinct materials read |
 | 9 | Present | `t3d shot / hero / review / critique` | scores ≥ 8 |
 
+## Exact solids: `cadPart` (CAD tier, optional)
+Reach for `cadPart(ctx, { name, steps, output, maxTriangles, base, paint?, fallback, dress?, part? })`
+when the form is a machined or cast solid that code meshes only approximate: rolling-ball fillets,
+chamfers, holes drilled through (a bolt circle: `pattern` a `cylinder`, `subtract` it), fused
+booleans, lofts and sweeps, a supplier's STEP file (`import` + `files`). The `CadStep[]` program is
+data ([idea 25](../../../docs/idea/25-cad-tier.md)); build123d tessellates it once per LOD at the
+declared chord (`tolerance`, default `CAD_TOLERANCE`), and `upTo` drops small features at coarse
+LODs (fillet and chamfer `upTo: 0`, holes `upTo: 1`): never decimated. `paint` steps name face
+sets; `paint: { strip: { color, strip } }` maps them onto the trim sheet. Always pass `fallback`,
+the code-built mesh with the same bounds (`checkCadFallback` in the recipe test, 2 %): a machine
+without the cache builds it. Fill with `bun run t3d neural run <recipe>` (`t3d setup tools` installs
+build123d); commit `recipes/<name>/neural/`. The `cad` QA gate checks the part is watertight,
+manifold, wound outward and within 1.05 × its chord tolerance (the kernel samples the deviation). Example: `cadFlange` in `recipes/_parts/flange.ts`.
+
+Code is enough for primitive forms (boxes, lathes, prisms, extrusions), for parts under a coat
+or decal that hides edges, and for anything an agent shapes by eye. Keep fasteners, coax sleeves
+and other fittings code-built beside the solid (separate parts: the gate checks one solid). A CAD
+part's `dress` (a paint pass) must keep the shell closed: colours, UVs and midpoint splits only.
+Tried and not shipped: the Tiger I mantlet (its LOD0 Zimmerit coat covers the cast edges and the
+sight pockets, so the code mantlet read better).
+
 ## Vocabulary → measurable
 | Word | Meaning here | Check |
 |---|---|---|
@@ -84,6 +105,6 @@ bun run shots <name>                      # refresh committed out/
 - [prop-artist](../prop-artist/SKILL.md): small mechanical props.
 
 ## Tool status
-Shipped: everything named above. Planned: `motion: 'orbit'` (side rods, cranks),
+Shipped: everything named above (`cadPart` needs build123d only to fill the cache). Planned: `motion: 'orbit'` (side rods, cranks),
 `ornament` (raised SVG decals), edge wear from curvature, `photoMatch` overlay, zebra review.
 Neutral positioning: the free code-based option, no claims against other tools.

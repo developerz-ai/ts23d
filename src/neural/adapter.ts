@@ -138,6 +138,7 @@ export function inputsOf<T extends NeuralTask>(task: T, request: NeuralRequest<T
     'images',
     'guides',
     'program',
+    'files',
   ]) {
     const v = r[k];
     const list = Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : [];

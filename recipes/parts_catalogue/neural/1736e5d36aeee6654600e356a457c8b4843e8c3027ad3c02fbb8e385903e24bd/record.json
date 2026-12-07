@@ -1,0 +1,80 @@
+{
+  "adapter": "cad:build123d",
+  "cad": {
+    "kernel": "build123d 0.14.0 (OCP 8.0.1.1.0)",
+    "lods": {
+      "lod0": {
+        "angle": 0.5,
+        "chord": 0.0005,
+        "deviation": 0.000503,
+        "triangles": 2180
+      },
+      "lod1": {
+        "angle": 0.8,
+        "chord": 0.002,
+        "deviation": 0.001513,
+        "triangles": 804
+      },
+      "lod2": {
+        "angle": 1.05,
+        "chord": 0.005,
+        "deviation": 0.002404,
+        "triangles": 156
+      }
+    }
+  },
+  "contract": "t3d-neural/1",
+  "key": "1736e5d36aeee6654600e356a457c8b4843e8c3027ad3c02fbb8e385903e24bd",
+  "model": {
+    "id": "cad:build123d@0.14.0+5d2a8ca612cb",
+    "licence": "own",
+    "task": "cad",
+    "tool": {
+      "licence": "Apache-2.0 (build123d); LGPL-2.1-only WITH OCCT-exception-1.0 (OCCT)",
+      "name": "build123d",
+      "scriptSha256": "5d2a8ca612cb9de8411b79fde901ac68f9d97b928f353419339d31c94a6d5686",
+      "version": "0.14.0 OCP 8.0.1.1"
+    },
+    "weightsSha256": "b28e7fd15fcbc3ce8aa54b96726b67e9d204dc67189995c8da7b4c34d8b11828"
+  },
+  "outputs": [
+    {
+      "bytes": 108140,
+      "file": "output-0.glb",
+      "mime": "model/gltf-binary",
+      "sha256": "a4246b2c10363c35bf15451f8535be2c906711d8f286f86c7beaf578ee9164b4"
+    },
+    {
+      "bytes": 924,
+      "file": "output-1.json",
+      "mime": "application/json",
+      "sha256": "108cf2ec1f41b4178f15ca7246a20d829010974e73d52763d94f3e9fa901e165"
+    }
+  ],
+  "request": {
+    "maxTriangles": 20000,
+    "output": "flange",
+    "program": {
+      "mime": "application/json",
+      "sha256": "64a82c6bd0be042f4e3cdcde0a5fb07d2b9731320c82d12d168cd839279f0db0"
+    },
+    "seed": 1,
+    "tolerance": {
+      "lod0": {
+        "angle": 0.5,
+        "chord": 0.0005
+      },
+      "lod1": {
+        "angle": 0.8,
+        "chord": 0.002
+      },
+      "lod2": {
+        "angle": 1.05,
+        "chord": 0.005
+      }
+    }
+  },
+  "requestKey": "250554f9948733a6762bb9f72f04a506932262777e0674a1edd30733524b0d89",
+  "server": "build123d 0.14.0 OCP 8.0.1.1",
+  "task": "cad"
+}

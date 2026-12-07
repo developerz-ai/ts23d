@@ -8,6 +8,7 @@ import {
   triangleCount,
   worldMeshes,
 } from '../core/index.ts';
+import { cad } from './cad.ts';
 import { chainCross } from './chain-cross.ts';
 import { runChecks } from './checks.ts';
 import { clashes } from './clash.ts';
@@ -162,6 +163,7 @@ export const DEFAULT_GATES: readonly Gate[] = [
   swim,
   chainCross,
   model,
+  cad,
 ];
 
 /** Malformed attribute arrays come back alone: every other gate would read past their end. */

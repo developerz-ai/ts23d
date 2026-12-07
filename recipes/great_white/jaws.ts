@@ -42,14 +42,15 @@ const LIP_CLEAR = 0.004;
 /** How far the jaw's skin sinks under the cheek and throat where it ends. */
 const TUCK = 0.012;
 /** The jaw runs back past the hinge, tucked inside the throat, where it closes. */
-const JAW_REAR = X_HINGE - 0.06;
+export const JAW_REAR = X_HINGE - 0.06;
 
 /**
  * A point of the lower jaw (closed, as built; the rest gape is laid on by `followJaw`) at x, y:
  * its skin is the head's own surface 1.5 mm proud, tucked 1.2 cm under the cheek past the mouth
- * pocket's sides and under the throat behind the hinge; its floor stands `JAW_DEPTH` inside it.
+ * pocket's sides and under the throat behind the hinge; its floor stands `JAW_DEPTH` inside it,
+ * thinning to nothing at the lip's edge `edge` (the ring's half-width at x) so floor meets skin there.
  */
-export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
+export function jawPoint(x: number, y: number, floor: boolean, edge = jawEdgeY(x)): Vec3 {
   const t = tOf(x);
   const p = plainPoint(t, angleAtWidth(t, y));
   const q: Vec3 = [p[0], y < 0 ? -p[1] : p[1], p[2]];
@@ -60,7 +61,7 @@ export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
   );
   let d = TUCK * tuck - 0.0015;
   if (floor) {
-    const r = Math.abs(y) / Math.max(1e-4, jawEdgeY(x));
+    const r = Math.abs(y) / Math.max(1e-4, edge);
     // Thin at the chin and inside the throat, full depth between.
     const ends =
       (1 - smooth(X_HINGE + 0.04, JAW_REAR, x) * 0.6) *
@@ -68,6 +69,34 @@ export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
     d += JAW_DEPTH * ends * Math.sqrt(Math.max(0, 1 - dmath.pow(clamp(r), 6)));
   }
   return [q[0] + inward[0] * d, q[1] + inward[1] * d, q[2] + inward[2] * d];
+}
+
+/** The lower jaw's ring at x, angle a: skin over 0..π, floor over π..2π. */
+export function jawRing(x: number, a: number): Vec3 {
+  // The rear closes on a rounded end inside the throat, not a flat cap.
+  const close = Math.sqrt(Math.max(0.0025, 1 - dmath.pow(smooth(X_HINGE, JAW_REAR, x), 2)));
+  const edge = jawEdgeY(x) * close;
+  return jawPoint(x, edge * dmath.cos(a), a > Math.PI + 1e-9, edge);
+}
+
+/**
+ * Height of the lower jaw's top at rest gape over (x, y): the highest place its ring (skin or
+ * floor) crosses y, over rings from 1 cm behind to 1 cm ahead of x (the gape moves it a little
+ * forward). `jawPoint` pushes the floor inward, so its own z is not the top over y.
+ */
+export function jawTopZ(x: number, y: number): number {
+  let top = -Infinity;
+  const steps = 180;
+  for (const xr of [x - 0.01, x - 0.005, x, x + 0.005, x + 0.01]) {
+    let prev = aboutHinge(jawRing(xr, 0), REST_GAPE);
+    for (let j = 1; j <= steps; j++) {
+      const p = aboutHinge(jawRing(xr, (j / steps) * 2 * Math.PI), REST_GAPE);
+      if ((prev[1] - y) * (p[1] - y) <= 0 && prev[1] !== p[1])
+        top = Math.max(top, mix(prev[2], p[2], (y - prev[1]) / (p[1] - prev[1])));
+      prev = p;
+    }
+  }
+  return top;
 }
 
 export function lowerJaw(lod: Lod): Mesh {
@@ -80,12 +109,7 @@ export function lowerJaw(lod: Lod): Mesh {
     strip: SKIN,
     metres: [0.4, 0.8],
     stripHeight: 3,
-    point: (u, a) => {
-      const x = mix(front, JAW_REAR, u);
-      // The rear closes on a rounded end inside the throat, not a flat cap.
-      const close = Math.sqrt(Math.max(0.0025, 1 - dmath.pow(smooth(X_HINGE, JAW_REAR, x), 2)));
-      return jawPoint(x, jawEdgeY(x) * close * dmath.cos(a), a > Math.PI + 1e-9);
-    },
+    point: (u, a) => jawRing(mix(front, JAW_REAR, u), a),
     // On the lip's edge, where skin turns into floor, the faces disagree: the normal lies flat.
     // Behind the hinge the edge is tucked away and closes on the rear; it keeps its own.
     shade: (n, u, a) =>
@@ -161,28 +185,50 @@ export function lowerTeeth(lod: Lod): Mesh[] {
   });
 }
 
+const GUM_SPAN = MOUTH.half * 0.96;
+
+/** The gum's cross-section at y: centre x, z and half-depth rx, half-height rz (thinning to its ends). */
+function gumAt(y: number): [number, number, number, number] {
+  const u = y / GUM_SPAN;
+  const x = arcX(y) - 0.03;
+  const taper = (1 - 0.42 * u * u) * Math.sqrt(Math.max(0.01, 1 - dmath.pow(u, 10)));
+  return [x, undersideZ(x, y) + MOUTH.pocket * 0.68, 0.036 * taper, 0.027 * taper];
+}
+
 export function upperTeeth(lod: Lod): Mesh[] {
   if (lod === 2) return [];
   const rows = lod === 0 ? [0, 1] : [0];
   return rows.flatMap((r) =>
     row(lod === 0 ? 27 : 13, (k) => {
       const y = k * MOUTH.half * 0.9;
-      const x = arcX(y) - 0.012 - r * 0.042;
+      // Rooted in the gum: the two rows close in where it thins toward the mouth corners.
+      const [gx, , rx] = gumAt(y);
+      const x = clamp(arcX(y) - 0.012 - r * 0.042, gx - 0.6 * rx, gx + 0.6 * rx);
       const z = undersideZ(x, y) + MOUTH.pocket * 0.62;
       const s = toothSize(k) * (r === 0 ? 1 : 0.72);
       const drop = MOUTH.pocket * 0.62 + (r === 0 ? 0.024 : -0.012);
-      // Down past the upper lip into the resting gape, but never through the lower lip: a tooth
-      // hangs no lower than the lower jaw's skin under it, and never shorter than its own size.
-      const lip = aboutHinge(jawPoint(x, y, false), REST_GAPE)[2] + LIP_CLEAR;
-      const tipZ = Math.min(z - s, Math.max(z - Math.max(s, drop), lip));
-      return tooth([x, y, z], [x + 0.004, y, tipZ], arcNormal(y), s * 0.85);
+      // Down past the upper lip into the resting gape, but never into the lower jaw: a tip stops
+      // `LIP_CLEAR` over the lower jaw's top under it (the floor, or the lip's rim at the corners).
+      const tipZ = Math.max(z - Math.max(s, drop), jawTopZ(x + 0.004, y) + LIP_CLEAR);
+      if (z - tipZ >= s) return tooth([x, y, z], [x + 0.004, y, tipZ], arcNormal(y), s * 0.85);
+      // Too little room to hang straight at its own size (the corners, the rear row over the
+      // thick middle of the floor): it leans into the mouth, as replacement teeth fold, root
+      // still in the gum, until its tip clears the lower jaw.
+      const n = arcNormal(y);
+      for (let deg = 5; deg <= 85; deg += 5) {
+        const a = (deg * Math.PI) / 180;
+        const back = s * dmath.sin(a);
+        const tip: Vec3 = [x - n[0] * back, y - n[1] * back, z - s * dmath.cos(a)];
+        if (tip[2] >= jawTopZ(tip[0], tip[1]) + LIP_CLEAR)
+          return tooth([x, y, z], tip, n, s * 0.85);
+      }
+      throw new Error(`upper tooth at y ${y.toFixed(3)} cannot clear the lower jaw at any lean`);
     }),
   );
 }
 
 /** Gum of the upper jaw: a fleshy band, scalloped over each tooth, paler at the tooth line. */
 export function upperGum(lod: Lod): Mesh {
-  const span = MOUTH.half * 0.96;
   const [rings, sides] = lod === 0 ? [108, 12] : lod === 1 ? [16, 6] : [3, 6];
   const teeth = 13;
   return loft({
@@ -190,11 +236,8 @@ export function upperGum(lod: Lod): Mesh {
     sides,
     strip: 'plastic',
     point: (u, a) => {
-      const y = u * span;
-      const x = arcX(y) - 0.03;
-      const z = undersideZ(x, y) + MOUTH.pocket * 0.68;
-      const taper = (1 - 0.42 * u * u) * Math.sqrt(Math.max(0.01, 1 - dmath.pow(u, 10)));
-      const [rx, rz] = [0.036 * taper, 0.027 * taper];
+      const y = u * GUM_SPAN;
+      const [x, z, rx, rz] = gumAt(y);
       return [x + rx * dmath.cos(a), y, z + rz * dmath.sin(a)];
     },
     color: (p, _n, u, a) => {

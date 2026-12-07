@@ -71,6 +71,9 @@ for (const [line, want] of CASES)
 
 test('adapter jobs: Blender takes blender, a model on this machine takes gpu, the rest nothing', () => {
   expect(classOfAdapter('blender:bpy')).toBe('blender');
+  expect(classOfAdapter('cad:build123d')).toBe('cpu');
+  expect(classOfAdapter('cad:build123d@0.14.0+0123456789ab')).toBe('cpu');
+  expect(classOfAdapter('cad:freecad')).toBe('cpu');
   expect(classOfAdapter('http:http://127.0.0.1:8190')).toBe('gpu');
   expect(classOfAdapter('comfy:http://localhost:8188')).toBe('gpu');
   expect(classOfAdapter('openai-image:http://[::1]:1234/v1')).toBe('gpu');

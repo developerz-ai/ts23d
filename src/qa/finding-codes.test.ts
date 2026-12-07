@@ -14,6 +14,8 @@ import {
 } from '../core/index.ts';
 import { skinWeights, weightBonesOf } from '../passes/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
+import { cad } from './cad.ts';
+import { withCad } from './cad-fixtures.ts';
 import { chainCross } from './chain-cross.ts';
 import { radial, rigged, swimmer, swing } from './chain-fixtures.ts';
 import { checkSelectors } from './check-selectors.ts';
@@ -251,6 +253,7 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
         }),
       ),
   ],
+  [cad, () => withCad(build([['flange', { ...cube, indices: cube.indices.slice(3) }]]))],
   [emptyAsset, () => build([])],
   [meshArrays, () => build([['body', { ...cube, normals: cube.normals.slice(0, 3) }]])],
 ];

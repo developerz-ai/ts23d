@@ -56,6 +56,17 @@ const REQ: { readonly [T in NeuralTask]: NeuralRequest<T> } = {
     maxTriangles: 100,
   },
   blender: { seed: 0, mesh: meshIn, program: skelIn, maxTriangles: 100 },
+  cad: {
+    seed: 0,
+    program: skelIn,
+    output: 'part',
+    tolerance: {
+      lod0: { chord: 0.0001, angle: 0.3 },
+      lod1: { chord: 0.0005, angle: 0.5 },
+      lod2: { chord: 0.002, angle: 0.8 },
+    },
+    maxTriangles: 100,
+  },
 };
 
 const job = <T extends NeuralTask>(task: T): NeuralJob<T> => ({ task, request: REQ[task], inputs });

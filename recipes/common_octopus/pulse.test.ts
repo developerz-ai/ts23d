@@ -53,6 +53,20 @@ function moved(m: Mesh, v: number, scales: readonly (readonly number[])[]): numb
   return out;
 }
 
+const SEAT = 0.004; // a papilla vertex within 4 mm of a skin vertex sits on it
+
+/** Skin vertices bucketed in SEAT-sized cells, so a lookup reads only the 27 cells around a point. */
+function cells(body: Mesh): Map<string, number[]> {
+  const grid = new Map<string, number[]>();
+  for (let b = 0; b < body.positions.length / 3; b++) {
+    const key = [0, 1, 2].map((k) => Math.floor((body.positions[b * 3 + k] ?? 0) / SEAT)).join();
+    const list = grid.get(key);
+    if (list) list.push(b);
+    else grid.set(key, [b]);
+  }
+  return grid;
+}
+
 /** Papilla vertices seated on breathing skin, each with the nearest skin vertex under it. */
 function seated(pap: Mesh, body: Mesh): [number, number][] {
   const ribs = new Set(bones.flatMap((b, i) => (b.name.startsWith('rib_') ? [i] : [])));
@@ -60,19 +74,26 @@ function seated(pap: Mesh, body: Mesh): [number, number][] {
     [0, 1, 2, 3].some(
       (s) => ribs.has(body.joints?.[v * 4 + s] ?? -1) && (body.weights?.[v * 4 + s] ?? 0) > 0.05,
     );
+  const grid = cells(body);
   const out: [number, number][] = [];
   for (let v = 0; v < pap.positions.length / 3; v += 5) {
-    let best = Infinity;
+    const c = [0, 1, 2].map((k) => Math.floor((pap.positions[v * 3 + k] ?? 0) / SEAT));
+    let best = SEAT * SEAT;
     let under = -1;
-    for (let b = 0; b < body.positions.length / 3; b++) {
-      let d = 0;
-      for (let k = 0; k < 3; k++) {
-        const e = (body.positions[b * 3 + k] ?? 0) - (pap.positions[v * 3 + k] ?? 0);
-        d += e * e;
-      }
-      if (d < best) [best, under] = [d, b];
-    }
-    if (best < 0.004 * 0.004 && breathes(under)) out.push([v, under]);
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const key = [(c[0] ?? 0) + dx, (c[1] ?? 0) + dy, (c[2] ?? 0) + dz].join();
+          for (const b of grid.get(key) ?? []) {
+            let d = 0;
+            for (let k = 0; k < 3; k++) {
+              const e = (body.positions[b * 3 + k] ?? 0) - (pap.positions[v * 3 + k] ?? 0);
+              d += e * e;
+            }
+            if (d < best || (d === best && b < under)) [best, under] = [d, b];
+          }
+        }
+    if (under >= 0 && breathes(under)) out.push([v, under]);
   }
   return out;
 }
@@ -86,12 +107,14 @@ describe('mantle pulse', () => {
     // Enough of the mantle's studs sit on breathing skin for the numbers to mean something.
     expect(pairs.length).toBeGreaterThan(200);
     const gaps: number[] = [];
+    let skinMoves = 0;
     for (let f = 0; f <= 32; f++) {
       const t = (f / 32) * pulse.seconds;
       const scales = bones.map((b) => scaleAt(pulse, b.name, t));
       for (const [v, b] of pairs) {
         const p = moved(pap, v, scales);
         const s = moved(body, b, scales);
+        skinMoves = Math.max(skinMoves, dmath.hypot(s[0] ?? 0, s[1] ?? 0, s[2] ?? 0));
         gaps.push(
           dmath.hypot(
             (p[0] ?? 0) - (s[0] ?? 0),
@@ -101,6 +124,8 @@ describe('mantle pulse', () => {
         );
       }
     }
+    // The skin under the studs breathes at all: identity rib scales would zero both sides and pass.
+    expect(skinMoves).toBeGreaterThan(0.005); // measured 9.4 mm
     gaps.sort((a, b) => a - b);
     const mean = gaps.reduce((t, g) => t + g, 0) / gaps.length;
     // Measured: mean 0.1 mm, 95th percentile 0.3 mm; a few studs differ from the skin by up to

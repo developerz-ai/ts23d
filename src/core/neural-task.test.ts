@@ -80,4 +80,15 @@ describe('tasks', () => {
     expect(NEURAL_MIMES.blender).toEqual(['model/gltf-binary', 'application/json', 'image/png']);
     expect(checkNeuralResult('blender', { outputs: [glb, json, png] }).outputs).toHaveLength(3);
   });
+
+  it('cad (B-rep step program): a GLB and a JSON report; never a picture, never nothing', () => {
+    const json = { bytes: new Uint8Array([123, 125]), mime: 'application/json' };
+    const glb = { bytes: new Uint8Array([103, 108, 84, 70]), mime: 'model/gltf-binary' };
+    expect(() => checkNeuralResult('cad', { outputs: [png] })).toThrow(
+      /cad: output 0 is 'image\/png'/,
+    );
+    expect(() => checkNeuralResult('cad', { outputs: [] })).toThrow(/returned no outputs/);
+    expect(isNeuralTask('cad')).toBe(true);
+    expect(checkNeuralResult('cad', { outputs: [glb, json] }).outputs).toHaveLength(2);
+  });
 });

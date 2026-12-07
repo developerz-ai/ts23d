@@ -134,10 +134,15 @@ export function sceneGraph(doc: GlbDoc): SceneGraph {
 }
 
 /** Every triangle primitive in the default scene, transforms baked. */
-export function scenePrimitives(doc: GlbDoc, o: { skins?: boolean } = {}): ScenePrimitive[] {
+export function scenePrimitives(
+  doc: GlbDoc,
+  o: { skins?: boolean; node?: number } = {},
+): ScenePrimitive[] {
   const out: ScenePrimitive[] = [];
   walkScene(doc, (i, node, world) => {
     if (typeof node['mesh'] !== 'number') return;
+    // Only this node's buffers are decoded: a coarse LOD never pays for the fine one.
+    if (o.node !== undefined && i !== o.node) return;
     const name = nodeName(node, i);
     const skin = o.skins && typeof node['skin'] === 'number' ? node['skin'] : -1;
     list(at(doc, 'meshes', node['mesh']), 'primitives').forEach((p, k) => {

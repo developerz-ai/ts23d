@@ -27,7 +27,8 @@ export type ShowcaseTask =
   | 'groom'
   | 'cloth'
   | 'motion'
-  | 'blender';
+  | 'blender'
+  | 'cad';
 
 /** The reference model server (`examples/neural-server`) on the maker's own GPU. */
 const SERVER = 'http (ts23d-neural-server)';
@@ -57,6 +58,13 @@ export const SHOWCASE: Readonly<
     mesh: { model: 'meshy-7.1', adapter: 'meshy (a hosted service, paid)', licence: 'own' },
     rig: { model: 'meshy-rigging', adapter: 'meshy (a hosted service, paid)', licence: 'own' },
     blender: BLENDER,
+  },
+  parts_catalogue: {
+    cad: {
+      model: 'cad:build123d@0.14.0+5d2a8ca612cb',
+      adapter: 'cad (Build123d 0.14.0 OCP 8.0.1.1, OpenCascade, headless)',
+      licence: 'own',
+    },
   },
   human_head: {
     groom: {

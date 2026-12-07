@@ -235,12 +235,31 @@ describe('showcase.config.ts', () => {
       }
   });
 
+  // A host is a URL, localhost, any dotted-quad address (with or without a port). Tool versions
+  // have four-part numbers too (`OCP 8.0.1.1`): only one right after a known tool's name is exempt.
+  const TOOL_VERSION = /\b(?:OCP|OCCT|Blender|FreeCAD|Build123d|build123d) \d+(?:\.\d+)+/g;
+  const HOST = /https?:|localhost|\b\d{1,3}(?:\.\d{1,3}){3}\b/;
+  const hasHost = (s: string): boolean => HOST.test(s.replace(TOOL_VERSION, ''));
+
+  test('the host pattern catches hosts and passes labelled tool versions', () => {
+    for (const h of [
+      'http://x',
+      'localhost:8193',
+      '127.0.0.1',
+      '10.0.0.5',
+      '192.168.1.9',
+      '8.8.8.8:53',
+      'cad (169.254.1.2)',
+      'cad (OCP 8.0.1.1 on 169.254.1.2)',
+    ])
+      expect(hasHost(h)).toBe(true);
+    expect(hasHost('cad (Build123d 0.14.0 OCP 8.0.1.1, OpenCascade, headless)')).toBe(false);
+  });
+
   test('no row shows a URL or a host', () => {
     for (const [folder, tasks] of Object.entries(SHOWCASE))
       for (const [task, pick] of Object.entries(tasks))
-        expect(`${folder}.${task}: ${pick.adapter}`).not.toMatch(
-          /https?:|localhost|\d+\.\d+\.\d+\.\d+/,
-        );
+        expect(hasHost(`${folder}.${task}: ${pick.adapter}`)).toBe(false);
   });
 
   test('adapterKind reads the same kind from a record and from a table row', () => {

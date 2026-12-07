@@ -41,32 +41,17 @@ const slits = (asset: CompiledAsset): Gap[] =>
 
 interface Hit {
   readonly part: string;
-  readonly at: Vec3;
   readonly colour: Vec3;
+  /** Distance along the ray. */
+  readonly t: number;
 }
 
-/** First surface a ray meets (parts in `skip` are looked through); null when it passes through. */
-function castRay(
-  asset: CompiledAsset,
-  from: Vec3,
-  dir: Vec3,
-  skip: readonly string[] = [],
-): Hit | null {
-  let best: Hit | null = null;
-  let bestT = Infinity;
-  for (const [part, m] of worldMeshes(asset.parts)) {
-    if (skip.includes(part)) continue;
-    const t = nearest(m, from, dir, bestT);
-    if (t && t.t < bestT) {
-      bestT = t.t;
-      best = {
-        part,
-        at: [from[0] + dir[0] * t.t, from[1] + dir[1] * t.t, from[2] + dir[2] * t.t],
-        colour: t.colour,
-      };
-    }
-  }
-  return best;
+interface Tri {
+  readonly part: string;
+  readonly a: Vec3;
+  readonly b: Vec3;
+  readonly c: Vec3;
+  readonly colour: Vec3;
 }
 
 const at3 = (a: ArrayLike<number>, i: number): Vec3 => [
@@ -75,42 +60,90 @@ const at3 = (a: ArrayLike<number>, i: number): Vec3 => [
   a[i * 3 + 2] ?? 0,
 ];
 
-/** Möller–Trumbore over every triangle: the closest hit before `limit` and its first corner's colour. */
-function nearest(m: Mesh, o: Vec3, d: Vec3, limit: number): { t: number; colour: Vec3 } | null {
-  let out: { t: number; colour: Vec3 } | null = null;
-  let best = limit;
-  const ix = m.indices;
-  for (let i = 0; i < ix.length; i += 3) {
-    const [ia, ib, ic] = [ix[i] ?? 0, ix[i + 1] ?? 0, ix[i + 2] ?? 0];
-    const a = at3(m.positions, ia);
-    const b = at3(m.positions, ib);
-    const c = at3(m.positions, ic);
-    const e1: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const e2: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const p: Vec3 = [
-      d[1] * e2[2] - d[2] * e2[1],
-      d[2] * e2[0] - d[0] * e2[2],
-      d[0] * e2[1] - d[1] * e2[0],
-    ];
-    const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
-    if (Math.abs(det) < 1e-12) continue;
-    const s: Vec3 = [o[0] - a[0], o[1] - a[1], o[2] - a[2]];
-    const u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
-    if (u < 0 || u > 1) continue;
-    const q: Vec3 = [
-      s[1] * e1[2] - s[2] * e1[1],
-      s[2] * e1[0] - s[0] * e1[2],
-      s[0] * e1[1] - s[1] * e1[0],
-    ];
-    const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
-    if (v < 0 || u + v > 1) continue;
-    const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
-    if (t > 1e-6 && t < best) {
-      best = t;
-      out = { t, colour: at3(m.colors, ia) };
+/** Rays along one axis through a posed asset: the triangles are posed once and binned by their
+ *  footprint across that axis in 1 cm cells, so a ray tests only the few in its cell. */
+class AxisRays {
+  private readonly cells = new Map<string, Tri[]>();
+  private readonly across: readonly [number, number];
+
+  /** `keep` picks the triangles a ray can hit (by part, mesh and first corner); the rest are looked through. */
+  constructor(
+    asset: CompiledAsset,
+    axis: 0 | 1 | 2,
+    keep: (part: string, m: Mesh, corner: number) => boolean = () => true,
+  ) {
+    this.across = axis === 0 ? [1, 2] : axis === 1 ? [0, 2] : [0, 1];
+    const [i, j] = this.across;
+    for (const [part, m] of worldMeshes(asset.parts)) {
+      const ix = m.indices;
+      for (let k = 0; k < ix.length; k += 3) {
+        const ia = ix[k] ?? 0;
+        if (!keep(part, m, ia)) continue;
+        const pts = [
+          at3(m.positions, ia),
+          at3(m.positions, ix[k + 1] ?? 0),
+          at3(m.positions, ix[k + 2] ?? 0),
+        ];
+        const tri: Tri = {
+          part,
+          a: pts[0] ?? [0, 0, 0],
+          b: pts[1] ?? [0, 0, 0],
+          c: pts[2] ?? [0, 0, 0],
+          colour: at3(m.colors, ia),
+        };
+        const lo = (n: number): number => Math.floor(Math.min(...pts.map((p) => p[n] ?? 0)) / CELL);
+        const hi = (n: number): number => Math.floor(Math.max(...pts.map((p) => p[n] ?? 0)) / CELL);
+        for (let u = lo(i); u <= hi(i); u++)
+          for (let v = lo(j); v <= hi(j); v++) {
+            const list = this.cells.get(`${u},${v}`);
+            if (list) list.push(tri);
+            else this.cells.set(`${u},${v}`, [tri]);
+          }
+      }
     }
   }
-  return out;
+
+  /** First surface a ray from `from` along `dir` (± the axis) meets; null when it passes through. */
+  cast(from: Vec3, dir: Vec3): Hit | null {
+    const [i, j] = this.across;
+    const key = `${Math.floor((from[i] ?? 0) / CELL)},${Math.floor((from[j] ?? 0) / CELL)}`;
+    let best: Hit | null = null;
+    let bestT = Infinity;
+    for (const tri of this.cells.get(key) ?? []) {
+      const t = hitT(tri, from, dir);
+      if (t !== null && t < bestT) [bestT, best] = [t, { part: tri.part, colour: tri.colour, t }];
+    }
+    return best;
+  }
+}
+
+const CELL = 0.01;
+/** A height over the whole shark, where the downward tooth rays start. */
+const ABOVE = 20;
+
+/** Möller–Trumbore: where the ray meets the triangle (t > 0), or null. */
+function hitT({ a, b, c }: Tri, o: Vec3, d: Vec3): number | null {
+  const e1: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const e2: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const p: Vec3 = [
+    d[1] * e2[2] - d[2] * e2[1],
+    d[2] * e2[0] - d[0] * e2[2],
+    d[0] * e2[1] - d[1] * e2[0],
+  ];
+  const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+  if (Math.abs(det) < 1e-12) return null;
+  const s: Vec3 = [o[0] - a[0], o[1] - a[1], o[2] - a[2]];
+  const u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+  if (u < 0 || u > 1) return null;
+  const q: Vec3 = [
+    s[1] * e1[2] - s[2] * e1[1],
+    s[2] * e1[0] - s[0] * e1[2],
+    s[0] * e1[1] - s[1] * e1[0],
+  ];
+  const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+  if (v < 0 || u + v > 1) return null;
+  const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+  return t > 1e-6 ? t : null;
 }
 
 const lod0 = compile(great_white, { lod: 0 });
@@ -165,6 +198,7 @@ describe('jaws', () => {
     const corner = X_MOUTH - MOUTH.depth;
     const red = (c: Vec3): boolean => c[0] > 0.04 && c[0] > 1.8 * c[1];
     const seen: string[] = [];
+    const rays = new AxisRays(lod0, 1);
     for (let x = X_HINGE - 0.02; x <= corner - 0.01; x += 0.01)
       for (let k = 0; k <= 70; k++) {
         const z = 0.3 + k * 0.01;
@@ -178,7 +212,7 @@ describe('jaws', () => {
             [0, -1, 0],
           ],
         ] as [Vec3, Vec3][]) {
-          const hit = castRay(lod0, from, dir);
+          const hit = rays.cast(from, dir);
           if (hit && red(hit.colour))
             seen.push(`${hit.part} at x ${x.toFixed(3)} z ${z.toFixed(3)}`);
         }
@@ -186,22 +220,23 @@ describe('jaws', () => {
     expect(seen).toEqual([]);
   }, 120_000);
 
-  it('keeps every upper tooth inside the lower lip, resting and through the bite', () => {
+  it("keeps every upper tooth over the lower jaw's skin, resting and through the bite", () => {
     const tooth = (m: Mesh, v: number): boolean =>
       [0, 1, 2].every((k) => Math.abs((m.colors[v * 3 + k] ?? 0) - (COLOUR.tooth[k] ?? 0)) < 1e-4);
     const through: string[] = [];
     for (const [label, a] of [['rest', lod0] as const, ...frames('bite', bite)]) {
       const m = worldMeshes(a.parts).get('jaw_upper');
       if (!m) throw new Error('no upper jaw');
+      // Only the lower jaw's skin counts: the body, fins or a lower tooth under a tooth do not.
+      const lip = new AxisRays(a, 2, (part, lm, v) => part === 'jaw_lower' && !tooth(lm, v));
       for (let v = 0; v < m.positions.length / 3; v++) {
         if (!tooth(m, v)) continue;
-        // 2 mm of tolerance: start the ray just above the vertex.
-        const p: Vec3 = [
-          m.positions[v * 3] ?? 0,
-          m.positions[v * 3 + 1] ?? 0,
-          (m.positions[v * 3 + 2] ?? 0) + 0.002,
-        ];
-        if (!castRay(a, p, [0, 0, -1], ['jaw_upper']))
+        const p = at3(m.positions, v);
+        // The first lower-jaw skin met from above is its top (lip, mouth floor): a tooth must sit
+        // on or over it, 2 mm of tolerance. Casting from the vertex down would accept a tooth
+        // through the mouth floor whose ray still meets the chin below.
+        const hit = lip.cast([p[0], p[1], ABOVE], [0, 0, -1]);
+        if (!hit || p[2] + 0.002 < ABOVE - hit.t)
           through.push(`${label}: ${p.map((x) => x.toFixed(3)).join(', ')}`);
       }
     }

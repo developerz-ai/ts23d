@@ -100,6 +100,8 @@ T3D_PART_UNKNOWN: part 'gun_barrel' parents to 'gun', which does not exist yet
 | `T3D_NEURAL_FAILED` | neural adapters (planned, [plan 101](../plans/2026/11/15/101-asset-realism-programme/overview.md) slice 13) | The adapter or model server failed: network, HTTP status, timeout, job error. The message names the adapter, task and server message | Start or fix the server the adapter points at; check `t3d neural ls` |
 | `T3D_NEURAL_OUTPUT_INVALID` | `checkNeuralResult`; per-task output validation (planned, [plan 101](../plans/2026/11/15/101-asset-realism-programme/overview.md) slice 13/15) | A model returned no output, empty bytes, a mime the task does not allow, a score outside 0..10, or an output failing its task's validation (mesh, texture, rig, motion). The message names which check failed | Make the adapter return the task's file type (`NEURAL_MIMES`) with real bytes; fix the model output the message names; for a reply over the cap raise the adapter's `maxBytes` in `t3d.config.ts` (`http(url, model, { maxBytes: 256 * 1024 * 1024 })`) |
 | `T3D_NEURAL_INPUT` | `t3d neural run` input-image rules (`checkInputImage`, [plan 101](../plans/2026/11/15/101-asset-realism-programme/overview.md) slice 15) | A `mesh` request's image fails a rule before anything is sent to a model: no plain background, not exactly one subject, under 60 % of the frame, cropped, shorter side under 512 px, blurred, or not a PNG. Cluttered photos give broken AI meshes (D55) | Generate a clean concept: `t3d concept <recipe>` (plain background, ¾ view, full frame), or strip the background with an image/segment model; `--allow-bad-input` overrides and records it in record.json |
+| `T3D_CAD_PROGRAM` | `cadProgram`, `checkCadSteps`, `cadRequest` (/neural, [plan 101 CAD tier](../plans/2026/12/07/101-cad-tier/overview.md) slice 02) | A CAD step program or its `cad` request fails a field or order check: an unknown op or field, a size ≤ 0, a profile with a repeated point or no area, a revolve profile across its axis, a selector that is not data (`{ by: 'all' \| 'axis' \| 'circle' \| 'near' }`), a first step that makes no solid, a duplicate id, a reference (`of`, `a`, `b`) to a solid not made earlier, an `output` not made, a solid made but never used, a `paint` of another solid than the output, an `import` whose file is not in `files`, tolerances that get finer down the LOD chain. The message names the step index and field | The message names the step index and field; see [25-cad-tier](../idea/25-cad-tier.md) for each op |
+| `T3D_CAD_KERNEL` | `cad` adapters (build123d, FreeCAD; [plan 101 CAD tier](../plans/2026/12/07/101-cad-tier/overview.md) slice 03) | The CAD kernel raised while building the program (fillet too large, boolean failed, a selector matched no edge); `report.json` carries the OCCT message and the step | Fix the step the report names: reduce the fillet/chamfer size below the adjacent edge length, split the boolean, or widen the selector; a feature that only fails at a coarse LOD (a small fillet, a hole, a paint selector that matches nothing once the holes are gated off): gate it with `upTo: 0 \| 1` so it is built only for the LODs that keep it |
 | `T3D_REF_SILHOUETTE` | reference match | The silhouette from a view differs from the reference photo's beyond the target IoU. The message names the view, metric and target | Fix the mass the overlay shows off; re-solve the camera if the reference is mis-aligned |
 | `T3D_REF_VALUE` | reference match | The value (greyscale) distribution in a view misses the reference's. The message names the view, metric and target | Adjust base colours / roughness of the zones the overlay marks |
 | `T3D_REF_DETAIL` | reference match | Detail frequency in a view misses the reference's. The message names the view, metric and target | Add or remove LOD0 detail where the overlay marks it |
@@ -175,6 +177,7 @@ QA findings carry a code too (outside the `ErrorCode` union, like `T3D_CONNECT_*
 | `gait` | `T3D_GAIT_FOOT_SLIDE` (planted foot slides or sinks), `T3D_QA_GAIT` (a looping clip whose last key differs from its first; fix: bake the last key from the first, or `loop: false`. Also: in an in-place clip the skin of a foot goes more than 3 mm under the floor; fix: raise the clip's root by the amount printed (`clips.lift`), re-target, or keep the feet planted in the clip) |
 | `swim` | `T3D_QA_SWIM_*` (library table); water assets with a skeleton |
 | `chain-cross` | `T3D_QA_CHAIN_CROSS`; skeletons with two or more long limb chains |
+| `cad` | `T3D_CAD_*` (below); parts imported from a `cad` task |
 
 | Gate (`DEFAULT_LOD_GATES`, `src/qa/lods.ts`) | Finding code |
 |---|---|
@@ -232,6 +235,17 @@ Each assertion collects findings with these codes and throws one `T3D_QA_FAILED`
 | `T3D_WEATHER_MISPLACED` | an effect landed where physics says it can't (dust on undersides, moss on sunlit tops) | tighten the selector, e.g. `up-facing & !shaded` |
 | `T3D_WEATHER_STREAK_UP` | a streak segment flows upward | streak sources must sit above the surface they run down; check `fasteners` positions |
 | `T3D_WEATHER_SHAPE` | a dent/sag/warp exceeds its declared `max` or appears at LOD2 | lower `depth`/`max`; shape effects are LOD0/1 only |
+
+### CAD solids (`cad` gate, `T3D_CAD_*`)
+
+Checks each LOD of a part imported from a `cad` task against its exact solid and the tolerance the request declared ([25-cad-tier](../idea/25-cad-tier.md)).
+
+| Code | Cause | Fix |
+|---|---|---|
+| `T3D_CAD_OPEN` | the tessellated solid is not a closed 2-manifold: open edges (one triangle), non-manifold edges (three or more) or non-manifold vertices (separate fans of faces meet at one point, e.g. two bodies touching at a corner) | weld the LOD in the adapter (one vertex per B-rep vertex), fix the step whose faces do not close, or fuse or separate bodies that only touch (the message gives the three counts) |
+| `T3D_CAD_SELF_INTERSECT` | triangles of the tessellated solid cross each other, or overlap in one plane (bodies merged without a boolean, or touching face to face) | fuse overlapping or touching bodies with a boolean step; lower the LOD's `chord` / `angle` so thin walls stay apart, or thicken the wall the message points at |
+| `T3D_CAD_DEVIATION` | the kernel's measured deviation for the LOD (read from `report.json`) exceeds the request's declared `chord` × 1.05 (`DEVIATION_SLACK`: the kernel samples the deviation, so 5 % over is allowed), or the part carries another LOD's evidence | re-run `t3d neural run` (stale cache), or raise that LOD's `chord` in the request deliberately |
+| `T3D_CAD_WINDING` | triangles wound inconsistently (normals flip across a shared edge), or a closed shell is inside out for its nesting: a body must enclose a positive volume, a cavity inside it a negative one | orient the faces outward in the adapter before export (the message names the flipped edge count or the inside-out shells) |
 
 ### Connections (`connections` gate, `T3D_CONNECT_*`)
 

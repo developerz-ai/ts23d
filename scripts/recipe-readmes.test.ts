@@ -13,7 +13,9 @@ import {
   OPEN,
   previewBlock,
   readmePreviews,
+  untrackedLinks,
   withBlock,
+  writeReadme,
 } from './recipe-readmes.ts';
 
 const all = (): boolean => true;
@@ -69,6 +71,32 @@ describe('withBlock', () => {
     expect(out).toBe('# Fox\n\n## Identity\n');
   });
 
+  it('refuses two openers before one closer instead of deleting the dossier text between them', () => {
+    const readme = `# Fox\n\n${OPEN}\nhand-written notes\n${OPEN}\n${CLOSE}\n## Identity\n`;
+    expect(() => withBlock(readme, block)).toThrow(Ts23dError);
+  });
+
+  it('moves a block that drifted into a code fence back under the title', () => {
+    const fenced = `# Fox\n\n## Identity\n\n\`\`\`md\n\n${block}\n\n\`\`\`\n`;
+    const out = withBlock(fenced, block);
+    expect(out).not.toBe(fenced);
+    expect(out.startsWith(`# Fox\n\n${block}\n\n## Identity`)).toBe(true);
+  });
+
+  it('keeps the block at the top of a titleless README whose only `# ` line is in a code fence', () => {
+    const readme = 'Notes.\n\n```sh\n# Install\nbun i\n```\n';
+    const out = withBlock(readme, block);
+    expect(out).toBe(`${block}\n\n${readme}`);
+    expect(withBlock(out, block)).toBe(out);
+  });
+
+  it('skips a fenced `# ` line and puts the block under the real title', () => {
+    const readme = '```sh\n# Install\n```\n\n# Fox\n\nRed.\n';
+    expect(withBlock(readme, block)).toBe(
+      `\`\`\`sh\n# Install\n\`\`\`\n\n# Fox\n\n${block}\n\nRed.\n`,
+    );
+  });
+
   it('refuses unbalanced markers rather than guessing what to cut', () => {
     expect(() => withBlock(`# Fox\n\n${OPEN}\n## Identity\n`, block)).toThrow(Ts23dError);
   });
@@ -90,6 +118,31 @@ describe('a recipe folder on disk', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it('writes the block to disk once, then reports nothing left to change', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 't3d-readme-'));
+    try {
+      await mkdir(join(dir, 'out', 'fox'), { recursive: true });
+      await writeFile(join(dir, 'out', 'fox', 'sheet.png'), '');
+      await writeFile(join(dir, 'README.md'), '# Fox\n\n## Identity\n');
+      expect(await writeReadme(dir)).toBe(true);
+      expect(await Bun.file(join(dir, 'README.md')).text()).toContain('out/fox/sheet.png');
+      expect(await writeReadme(dir)).toBe(false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('flags a linked render git does not track, which GitHub would show broken', () => {
+    const readme = withBlock('# Fox\n', previewBlock(['fox'], all));
+    const file = 'recipes/fox/README.md';
+    const found = untrackedLinks(file, readme, new Set(['recipes/fox/out/fox/hero.png']));
+    expect(found.map((v) => v.message)).toEqual([
+      'preview links out/fox/sheet.png, which git does not track (a broken image on GitHub)',
+    ]);
+    const both = new Set(['recipes/fox/out/fox/hero.png', 'recipes/fox/out/fox/sheet.png']);
+    expect(untrackedLinks(file, readme, both)).toEqual([]);
   });
 
   it('turns each stale README into a conventions finding with the fix', () => {

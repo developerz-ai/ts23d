@@ -40,6 +40,61 @@ export interface NeuralRecord {
   readonly score?: number;
   /** Checks overridden to make this output (`--allow-bad-input`: the input-image findings). */
   readonly overrides?: readonly string[];
+  /** A `cad` output's per-LOD numbers from its report, so the `cad` gate reads them offline. */
+  readonly cad?: NeuralRecordCad;
+}
+
+export interface NeuralRecordCadLod {
+  readonly triangles: number;
+  /** Largest measured distance from the tessellation to the exact surface, metres. */
+  readonly deviation: number;
+  /** The declared tolerance it was tessellated at. */
+  readonly chord: number;
+  readonly angle: number;
+}
+
+export interface NeuralRecordCad {
+  readonly kernel: string;
+  readonly lods: Readonly<Record<'lod0' | 'lod1' | 'lod2', NeuralRecordCadLod>>;
+}
+
+const CAD_LODS = ['lod0', 'lod1', 'lod2'] as const;
+
+/** The record's `cad` field from a `cad` run's report (output 1), refused when malformed. */
+export function cadOfReport(bytes: Uint8Array | undefined): NeuralRecordCad {
+  const bad = (cause: string): never => {
+    throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+      cause: `cad report ${cause}`,
+      fix: 'return the t3d-cad-report/1 JSON with lods.lod0..lod2 { triangles, deviation, chord, angle }',
+    });
+  };
+  let r: { kernel?: unknown; lods?: Record<string, Record<string, unknown> | undefined> };
+  try {
+    r = JSON.parse(new TextDecoder().decode(bytes ?? new Uint8Array())) as typeof r;
+  } catch (e) {
+    return bad(`is not JSON (${e instanceof Error ? e.message : String(e)})`);
+  }
+  if (typeof r !== 'object' || r === null || Array.isArray(r))
+    return bad(
+      `is ${r === null ? 'null' : Array.isArray(r) ? 'an array' : typeof r}, not an object`,
+    );
+  const lods = {} as Record<(typeof CAD_LODS)[number], NeuralRecordCadLod>;
+  for (const lod of CAD_LODS) {
+    const l = r.lods?.[lod];
+    const n = (k: string): number => {
+      const v = l?.[k];
+      return typeof v === 'number' && Number.isFinite(v) && v >= 0
+        ? v
+        : bad(`${lod}.${k} is ${String(v)}`);
+    };
+    lods[lod] = {
+      triangles: n('triangles'),
+      deviation: n('deviation'),
+      chord: n('chord'),
+      angle: n('angle'),
+    };
+  }
+  return { kernel: typeof r.kernel === 'string' ? r.kernel : bad('has no kernel'), lods };
 }
 
 const EXT: Readonly<Record<string, string>> = {
@@ -83,6 +138,7 @@ export function makeRecord<T extends NeuralTask>(o: {
       ...(o.local ? { local: true as const } : {}),
     })),
     ...('score' in r ? { score: r.score } : {}),
+    ...(o.task === 'cad' ? { cad: cadOfReport(r.outputs[1]?.bytes) } : {}),
   };
 }
 
@@ -119,6 +175,12 @@ export function parseRecord(text: string, where: string): NeuralRecord {
   if (typeof m?.id !== 'string' || typeof m.licence !== 'string') bad('model needs id and licence');
   if (!Array.isArray(r.outputs) || r.outputs.length === 0) bad('outputs is empty');
   const task = r.task as NeuralTask;
+  if (r.cad !== undefined)
+    try {
+      cadOfReport(new TextEncoder().encode(JSON.stringify(r.cad)));
+    } catch (e) {
+      bad(`cad ${e instanceof Error ? e.message : String(e)}`);
+    }
   for (const o of r.outputs as Partial<Record<keyof NeuralRecordOutput, unknown>>[])
     if (
       typeof o.file !== 'string' ||
