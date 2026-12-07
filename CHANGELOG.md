@@ -8,6 +8,9 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `kubeezAdapter({ apiKey: undefined, keyRouter: { url, key, pool? } })`: with no `apiKey`, Kubeez keys are leased from a multi-ai-router pool (https only, plain http to loopback; redirects refused). A spent (402, 400 `insufficient_credits`), refused (401) or rate-limited (429) key is reported and the request sent once more on a fresh lease, the second reply reported too when refused; a 429 then still backs off in the usual retry loop within the job deadline. A generation is polled with the key that created it, and a rate-limited poll waits on that key instead of swapping it. `apiKey` keeps working unchanged. `t3d doctor` accepts `KEY_ROUTER_URL` + `KEY_ROUTER_KEY` as a Kubeez key source.
 - Every recipe README on GitHub opens with a preview: a link that opens each asset live in the [gallery](https://developerz-ai.github.io/ts23d/), its beauty render and its contact sheet. `bun run readmes` writes the block from the committed `out/` folders, `bun run shots` keeps it current, and the conventions gate fails on a stale one.
 
+### Fixed
+- common_octopus: the mantle papillae ride the skin through the breathing clip instead of sinking in and hovering off it; detail bound through a body-plan kit now carries the same `weightWith` bones as the skin under it (D620).
+
 ## [0.21.0] - 2026-11-21
 
 Raster renders lose the black lines along folds, and the human and elf busts keep a readable face and clean garment edges at their far LOD.
