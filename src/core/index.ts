@@ -7,6 +7,7 @@ export {
   type Budget,
   type BuildContext,
   bareVertices,
+  type CadEvidence,
   type Check,
   type CheckFinding,
   type CompiledAsset,

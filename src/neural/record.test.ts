@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { mockAdapter } from './mock-adapter.ts';
 import { neuralCache } from './recipe-cache.ts';
-import { parseRecord, publishable, recordJson } from './record.ts';
+import { cadOfReport, parseRecord, publishable, recordJson } from './record.ts';
 
 const filled = async () =>
   (
@@ -58,5 +58,29 @@ describe('record.json', () => {
     expect(publishable(r)).toBe(true);
     for (const licence of ['CC-BY-NC-4.0', 'undeclared by the server', 'Tencent Hunyuan community'])
       expect(publishable({ ...r, model: { ...r.model, licence } })).toBe(false);
+  });
+});
+
+describe('cadOfReport', () => {
+  test('a report that is JSON but not an object → T3D_NEURAL_OUTPUT_INVALID, not a TypeError', () => {
+    for (const text of ['null', '[]', '7', '"x"']) {
+      const e = ((): unknown => {
+        try {
+          return cadOfReport(new TextEncoder().encode(text));
+        } catch (x) {
+          return x;
+        }
+      })();
+      expect([text, String(e)]).toEqual([
+        text,
+        expect.stringContaining('T3D_NEURAL_OUTPUT_INVALID'),
+      ]);
+    }
+  });
+
+  test('a full report gives the kernel and every LOD', () => {
+    const lod = { triangles: 12, deviation: 0.0001, chord: 0.0005, angle: 0.5 };
+    const report = { kernel: 'k', lods: { lod0: lod, lod1: lod, lod2: lod } };
+    expect(cadOfReport(new TextEncoder().encode(JSON.stringify(report)))).toEqual(report);
   });
 });

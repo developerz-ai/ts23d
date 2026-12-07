@@ -296,15 +296,15 @@
     },
     {
       "bone": "jaw_lower_0",
-      "radius": 0.313991,
-      "height": 0.164096,
+      "radius": 0.314029,
+      "height": 0.164057,
       "coverage": 0.983
     },
     {
       "bone": "jaw_upper_0",
-      "radius": 0.261176,
-      "height": 0.042265,
-      "coverage": 0.9596
+      "radius": 0.260905,
+      "height": 0.042537,
+      "coverage": 0.9656
     }
   ],
   "real": {

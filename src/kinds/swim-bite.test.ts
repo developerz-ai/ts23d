@@ -103,4 +103,46 @@ describe('biteClip', () => {
     expect(peak(out)).toBeLessThanOrEqual(PROTRUSION * 0.2 * plan.length + 1e-6);
     expect(peak(drift)).toBeLessThan(0.005);
   });
+
+  it('lifts the snout on a two-link spine with one hinge, the trunk link held still', () => {
+    const short = fishPlan({ length: 2, links: 2, fins: true });
+    const bite = swimClips(short, {
+      chain: 'spine',
+      preset: 'shark',
+      jaw: { lower: 'jaw_low', upper: 'jaw_up' },
+    }).find((c) => c.name === 'bite');
+    if (!bite) throw new Error('no bite on a two-link spine');
+    const [head, trunk] = (short.chains[0]?.links ?? []).map((l) => l.bone);
+    if (!head || !trunk) throw new Error('no spine');
+    const sk = { bones: short.bones };
+    const up = (b: typeof head, q: Quat): number => {
+      const v = quatRotate(q, [
+        b.tail[0] - b.head[0],
+        b.tail[1] - b.head[1],
+        b.tail[2] - b.head[2],
+      ]);
+      return dmath.atan2(v[2], -v[0]);
+    };
+    let lift = 0;
+    let drift = 0;
+    let turn = 0;
+    for (let i = 0; i <= 200; i++) {
+      const w = jointWorlds(sk, clipPose(bite, (i / 200) * bite.seconds));
+      const [h, k] = [w.get(head.name), w.get(trunk.name)];
+      if (!h || !k) throw new Error('missing joints');
+      lift = Math.max(lift, up(trunk, k.rot) - up(head, h.rot));
+      turn = Math.max(turn, angle(k.rot));
+      drift = Math.max(
+        drift,
+        dmath.norm([
+          k.head[0] - trunk.head[0],
+          k.head[1] - trunk.head[1],
+          k.head[2] - trunk.head[2],
+        ]),
+      );
+    }
+    expect(lift).toBeGreaterThan(SNOUT_LIFT - 0.01);
+    expect(turn).toBeLessThan(1e-3);
+    expect(drift).toBeLessThan(0.005);
+  });
 });

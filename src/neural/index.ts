@@ -79,8 +79,40 @@ export {
   checkBlenderSteps,
   jsonInput,
 } from './blender-steps.ts';
+export {
+  BUILD123D_VERSION,
+  CAD_JOB_CONTRACT,
+  type CadAdapterOptions,
+  type CadToolSpec,
+  cadAdapter,
+  cadToolAdapter,
+} from './cad-adapter.ts';
+export {
+  CAD_SCRIPT_FILES,
+  CAD_SCRIPTS_FIX,
+  type CadBackend,
+  cadScriptsDir,
+} from './cad-scripts.ts';
+export { CAD_PASS_THROUGH } from './cad-step-order.ts';
+export {
+  CAD_REPORT_CONTRACT,
+  CAD_STEPS_CONTRACT,
+  CAD_TOLERANCE,
+  type CadAxis,
+  type CadEdgeSelector,
+  type CadFaceSelector,
+  type CadLod,
+  type CadOp,
+  type CadRequestOptions,
+  type CadStep,
+  type CadTolerance,
+  cadProgram,
+  cadRequest,
+  checkCadSteps,
+} from './cad-steps.ts';
 export { type ComfyAdapterOptions, comfyAdapter, fillWorkflow } from './comfy-adapter.ts';
 export { credentialUrlProblem } from './credential-url.ts';
+export { FREECAD_VERSION, freecadAdapter } from './freecad-adapter.ts';
 export { type GenerateRequest, localGenerator, type MeshGenerator } from './generator.ts';
 export {
   type AccessorData,
@@ -185,8 +217,11 @@ export {
   type RecipeNeuralCache,
 } from './recipe-cache.ts';
 export {
+  cadOfReport,
   makeRecord,
   type NeuralRecord,
+  type NeuralRecordCad,
+  type NeuralRecordCadLod,
   type NeuralRecordOutput,
   outputFile,
   parseRecord,
@@ -220,6 +255,6 @@ export {
   type ToolExecOptions,
   type ToolProc,
 } from './tool-spawn.ts';
-export { validateOutputs } from './validate.ts';
+export { cadLodNode, validateOutputs } from './validate.ts';
 export type { WireFetch, WireInit, WireReply } from './wire.ts';
 export { defaultFetch } from './wire.ts';

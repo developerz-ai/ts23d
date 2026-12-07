@@ -21,3 +21,4 @@
 | [015](015-models-by-adapter.md) | Models are the user's choice, through adapters; licences recorded, not gated | accepted | 2026-11-15 |
 | [016](016-textured-parts.md) | A part may carry its own texture set on every LOD; the trim sheet stays the default | accepted | 2026-11-16 |
 | [017](017-machine-resource-queue.md) | Agents on one machine take turns through a ticket-file queue (cpu, blender, gpu) | accepted | 2026-11-19 |
+| [018](018-cad-tier.md) | Exact CAD solids come from wrapped kernels (build123d, FreeCAD), tessellated per LOD and committed | accepted | 2026-12-07 |

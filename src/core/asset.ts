@@ -136,6 +136,7 @@ export function compile(asset: Asset, options: CompileOptions = {}): CompiledAss
       ...(o.connect ? { connect: connectOf(asset.name, name, o.connect) } : {}),
       ...(o.sound ? { sound: o.sound } : {}),
       ...(o.textures ? { textures: o.textures } : {}),
+      ...(o.cad ? { cad: o.cad } : {}),
     });
   };
   const use = (child: Asset, o: UseOptions): void => {
@@ -176,6 +177,8 @@ export function compile(asset: Asset, options: CompileOptions = {}): CompiledAss
         ...(p.sound ? { sound: p.sound } : {}),
         // The set keeps its name: ten instances of one child share one material.
         ...(p.textures ? { textures: p.textures } : {}),
+        // CAD evidence travels with the mesh, so the `cad` gate checks every instance.
+        ...(p.cad ? { cad: p.cad } : {}),
       });
       const named = parts.get(`${o.prefix}_${p.name}`);
       if (named && (p.emitter || p.socket || p.audio)) {

@@ -40,9 +40,11 @@
 | [22-ai-finish.md](idea/22-ai-finish.md) | `t3d finish`: optional AI texture layer over the code's structure |
 | [23-real-data.md](idea/23-real-data.md) | Real data: Wikidata facts and DEM terrain, pinned by sha256 |
 | [24-path-tracer.md](idea/24-path-tracer.md) | The path-traced hero: deterministic CPU path tracer for critique and gallery renders |
+| [25-cad-tier.md](idea/25-cad-tier.md) | The CAD tier: exact B-rep solids (build123d, FreeCAD) as a typed step program, tessellated per LOD, `cadPart` with a code fallback |
 | [playbooks/](playbooks/README.md) | Class-by-class guidance for modelling real-world objects |
 | [research/skills-matrix.md](research/skills-matrix.md) | What 3D artists, architects and designers know, mapped onto ts23d tools and gaps; backs `.claude/skills/` |
 | [research/blender-leverage.md](research/blender-leverage.md) | What else headless Blender can do for generated meshes: tested options, ranked |
+| [research/cad-kernels.md](research/cad-kernels.md) | build123d vs FreeCAD on one flange: installs, triangles per tolerance, watertightness, cross-machine determinism, meshing rules |
 | [research/swim-and-tentacle-animation.md](research/swim-and-tentacle-animation.md) | Swimming, snake, neck and tentacle motion as sourced numbers and checks |
 | [research/](research/reading-list.md) | Free reading list and research notes (hair, surfaces, creatures, heads) |
 

@@ -2,7 +2,7 @@
 // each missing piece. CPU tier (Bun) always passes; nothing else is required to build assets, so
 // doctor exits 0 whatever it finds. Checks: $TS23D_HOME and free disk · uv · Blender (bpy in the
 // setup venv or a `blender` executable; the `blender` step task and its bake device), Godot,
-// basisu, gltfpack, Material Maker · GPU tier
+// basisu, gltfpack, Material Maker · CAD (doctor-cad.ts: build123d + libGL, FreeCAD) · GPU tier
 // (doctor-gpu.ts) · the reference server (found, answering) · no GPU → kubeez.com for `image`
 // (partner, disclosed in docs/idea/08), meshy.ai for `mesh` (doctor-hosted.ts) · the machine-wide
 // queue (queue/doctor.ts). Read-only: it never installs or writes.
@@ -10,6 +10,7 @@
 import { statfsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
+import { cadChecks } from './doctor-cad.ts';
 import { gpuChecks } from './doctor-gpu.ts';
 import { hostedChecks } from './doctor-hosted.ts';
 import { usage } from './flags.ts';
@@ -187,8 +188,9 @@ export async function doctor(host: Host = realHost()): Promise<DoctorReport> {
         : {}),
     },
   ];
-  const [tools, gpuTier, server, queue] = await Promise.all([
+  const [tools, cad, gpuTier, server, queue] = await Promise.all([
     toolChecks(host, p, gpu),
+    cadChecks(host, p),
     gpuChecks(host, p, gpu),
     serverChecks(host, p),
     queueChecks(host.env),
@@ -200,7 +202,7 @@ export async function doctor(host: Host = realHost()): Promise<DoctorReport> {
   }
   return {
     home: p.home,
-    checks: [...cpu, ...tools, ...gpuTier, ...server, ...hostedChecks(host, gpu), ...queue],
+    checks: [...cpu, ...tools, ...cad, ...gpuTier, ...server, ...hostedChecks(host, gpu), ...queue],
     profiles,
   };
 }

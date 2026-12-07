@@ -49,10 +49,11 @@ class StepError(Exception):
 class Ctx:
     def __init__(self, home: Path, uv: str, profile: dict[str, Any], log: Path) -> None:
         self.home, self.uv, self.profile, self.log = home, uv, profile, log
-        self.vars = {"home": str(home), "jobs": str(max(1, (os.cpu_count() or 2) - 1)), "arch": gpu_arch()}
+        self.vars = {"home": str(home), "jobs": str(max(1, (os.cpu_count() or 2) - 1)), "arch": gpu_arch(),
+                     "examples": str(Path(__file__).resolve().parent.parent)}
 
     def x(self, s: str) -> str:
-        """Expand {home} {jobs} {arch}."""
+        """Expand {home} {jobs} {arch} {examples} (this checkout's examples/)."""
         return s.format(**self.vars)
 
     def path(self, s: str) -> Path:

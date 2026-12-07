@@ -18,9 +18,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    60666,
-    19746,
-    3440
+    62398,
+    20358,
+    3476
   ],
   "drawCalls": [
     10,
@@ -83,7 +83,9 @@
     }
   ],
   "measures": [],
-  "sources": [],
+  "sources": [
+    "EN 1092-1 type 11 weld-neck flange, DN100 PN16: D 220 mm, K 180 mm, 8 × M16 (18 mm)"
+  ],
   "weather": {
     "chips": {
       "target": 0.4549,

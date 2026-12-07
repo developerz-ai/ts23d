@@ -49,7 +49,8 @@ export const PROFILES: Readonly<Record<SetupProfile, ProfileInfo>> = {
   tools: {
     minGb: 0,
     diskGb: 3,
-    summary: 'bpy (Blender as a module), Godot headless, basisu, gltfpack, Material Maker; no GPU',
+    summary:
+      'bpy (Blender as a module), build123d (CAD solids), Godot headless, basisu, gltfpack, Material Maker; no GPU',
   },
   'gpu-min': {
     minGb: 8,
