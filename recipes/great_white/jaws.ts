@@ -1,5 +1,6 @@
-// The jaws: a lower jaw that fills the mouth pocket and drops about its rear hinge, and an upper jaw
-// (gum arc and teeth) hidden behind the lip until the bite throws it forward. Teeth are built once
+// The jaws: a lower jaw whose skin is the head's own underside, filling the mouth pocket and dropping
+// about its hinge, and an upper jaw (gum arc and teeth) hidden behind the lip until the bite throws
+// it forward. Teeth are built once
 // and placed along the mouth arc, large in front, smaller toward the corners.
 
 import { dmath, type Mesh, MeshBuilder, merge, stripRect, type Vec3 } from '@developerz.ai/ts23d';
@@ -14,53 +15,87 @@ import {
   norm,
   scale,
   smooth,
-  spow,
+  stations,
   sub,
 } from '../_lib/body-plan-kit.ts';
-import { arcX, COLOUR, MOUTH, undersideZ, X_HINGE, X_MOUTH } from './anatomy.ts';
+import {
+  angleAtWidth,
+  arcX,
+  axisZ,
+  COLOUR,
+  MOUTH,
+  plainPoint,
+  tOf,
+  undersideZ,
+  X_HINGE,
+  X_MOUTH,
+} from './anatomy.ts';
 import { SKIN } from './material.ts';
+import { aboutHinge, jawEdgeY, REST_GAPE, TUCK_BAND } from './mouth-skin.ts';
+import { skinColour } from './skin-colour.ts';
 
 type Lod = 0 | 1 | 2;
 
-/** Lower jaw half-width at x: the mouth arc in front, tucked in toward the hinge. */
-const jawHalf = (x: number): number =>
-  MOUTH.half *
-  0.965 *
-  Math.sqrt(clamp((X_MOUTH - x) / MOUTH.depth)) *
-  (1 - 0.1 * smooth(X_MOUTH - MOUTH.depth, X_HINGE, x));
-
 const JAW_DEPTH = 0.082;
-/** The mouth hangs slightly open at rest, as in photos, so the teeth show. */
-export const REST_GAPE = (6 * Math.PI) / 180;
-const HINGE_Z = undersideZ(X_HINGE, 0) + 0.05;
+/** Upper tooth tips stop this far above the lower jaw's skin at rest. */
+const LIP_CLEAR = 0.004;
+/** How far the jaw's skin sinks under the cheek and throat where it ends. */
+const TUCK = 0.012;
+/** The jaw runs back past the hinge, tucked inside the throat, where it closes. */
+const JAW_REAR = X_HINGE - 0.06;
 
-/** A lower-jaw point turned down about the jaw hinge by the resting gape. */
-function dropped(p: Vec3): Vec3 {
-  const [dx, dz] = [p[0] - X_HINGE, p[2] - HINGE_Z];
-  const [c, s] = [dmath.cos(REST_GAPE), dmath.sin(REST_GAPE)];
-  return [X_HINGE + dx * c + dz * s, p[1], HINGE_Z - dx * s + dz * c];
+/**
+ * A point of the lower jaw (closed, as built; the rest gape is laid on by `followJaw`) at x, y:
+ * its skin is the head's own surface 1.5 mm proud, tucked 1.2 cm under the cheek past the mouth
+ * pocket's sides and under the throat behind the hinge; its floor stands `JAW_DEPTH` inside it.
+ */
+export function jawPoint(x: number, y: number, floor: boolean): Vec3 {
+  const t = tOf(x);
+  const p = plainPoint(t, angleAtWidth(t, y));
+  const q: Vec3 = [p[0], y < 0 ? -p[1] : p[1], p[2]];
+  const inward = norm([0, -q[1], axisZ(t) - q[2]]);
+  const tuck = Math.max(
+    smooth(MOUTH.half, MOUTH.half + TUCK_BAND, Math.abs(y)),
+    smooth(X_HINGE + 0.02, X_HINGE - 0.04, x),
+  );
+  let d = TUCK * tuck - 0.0015;
+  if (floor) {
+    const r = Math.abs(y) / Math.max(1e-4, jawEdgeY(x));
+    // Thin at the chin and inside the throat, full depth between.
+    const ends =
+      (1 - smooth(X_HINGE + 0.04, JAW_REAR, x) * 0.6) *
+      mix(0.35, 1, smooth(X_MOUTH, X_MOUTH - 0.08, x));
+    d += JAW_DEPTH * ends * Math.sqrt(Math.max(0, 1 - dmath.pow(clamp(r), 6)));
+  }
+  return [q[0] + inward[0] * d, q[1] + inward[1] * d, q[2] + inward[2] * d];
 }
 
 export function lowerJaw(lod: Lod): Mesh {
   const front = X_MOUTH - 0.006;
-  const xAt = (u: number): number => mix(front, X_HINGE + 0.004, u);
-  const [rings, sides] = lod === 0 ? [22, 30] : lod === 1 ? [10, 12] : [4, 6];
+  const [rings, sides] = lod === 0 ? [26, 36] : lod === 1 ? [12, 14] : [4, 6];
   return loft({
-    us: even(0.012, 1, rings),
+    // Extra rings where the rear closes, so the rounded end has room to turn.
+    us: stations([...even(0.012, 1, rings), 0.9, 0.95]),
     sides,
     strip: SKIN,
     metres: [0.4, 0.8],
     stripHeight: 3,
     point: (u, a) => {
-      const x = xAt(u);
+      const x = mix(front, JAW_REAR, u);
       // The rear closes on a rounded end inside the throat, not a flat cap.
-      const close = Math.sqrt(Math.max(0.0025, 1 - dmath.pow(smooth(0.8, 1, u), 2)));
-      const y = jawHalf(x) * close * spow(dmath.cos(a), lod === 0 ? 0.8 : 1);
-      const low = undersideZ(x, y) - 0.005;
-      const depth = JAW_DEPTH * (1 - smooth(0.72, 1, u) * 0.85);
-      return dropped([x, y, low + depth * (0.5 + 0.5 * spow(dmath.sin(a), lod === 0 ? 0.75 : 1))]);
+      const close = Math.sqrt(Math.max(0.0025, 1 - dmath.pow(smooth(X_HINGE, JAW_REAR, x), 2)));
+      return jawPoint(x, jawEdgeY(x) * close * dmath.cos(a), a > Math.PI + 1e-9);
     },
-    color: (_p, n) => mixRgb(COLOUR.belly, COLOUR.mouth, smooth(-0.2, 0.3, n[2])),
+    // On the lip's edge, where skin turns into floor, the faces disagree: the normal lies flat.
+    // Behind the hinge the edge is tucked away and closes on the rear; it keeps its own.
+    shade: (n, u, a) =>
+      Math.abs(dmath.sin(a)) > 1e-6 || mix(front, JAW_REAR, u) < X_HINGE
+        ? n
+        : norm([n[0], n[1], 0]),
+    color: (p, n, _u, a) =>
+      a > Math.PI + 1e-9
+        ? mixRgb(COLOUR.belly, COLOUR.mouth, smooth(-0.2, 0.3, n[2]))
+        : skinColour(p),
   });
 }
 
@@ -118,9 +153,11 @@ export function lowerTeeth(lod: Lod): Mesh[] {
   return row(lod === 0 ? 25 : 11, (k) => {
     const y = k * MOUTH.half * 0.86;
     const x = arcX(y) - 0.035;
-    const z = undersideZ(x, y) + JAW_DEPTH - 0.016;
+    // Rooted 1.5 cm into the jaw's floor.
+    const root = jawPoint(x, y, true);
+    const z = root[2] - 0.015;
     const s = toothSize(k) * 0.9;
-    return tooth(dropped([x, y, z]), dropped([x + 0.008, y, z + s]), arcNormal(y), s * 0.72);
+    return tooth([x, y, z], [x + 0.008, y, z + s], arcNormal(y), s * 0.72);
   });
 }
 
@@ -134,7 +171,10 @@ export function upperTeeth(lod: Lod): Mesh[] {
       const z = undersideZ(x, y) + MOUTH.pocket * 0.62;
       const s = toothSize(k) * (r === 0 ? 1 : 0.72);
       const drop = MOUTH.pocket * 0.62 + (r === 0 ? 0.024 : -0.012);
-      const tipZ = z - Math.max(s, drop);
+      // Down past the upper lip into the resting gape, but never through the lower lip: a tooth
+      // hangs no lower than the lower jaw's skin under it, and never shorter than its own size.
+      const lip = aboutHinge(jawPoint(x, y, false), REST_GAPE)[2] + LIP_CLEAR;
+      const tipZ = Math.min(z - s, Math.max(z - Math.max(s, drop), lip));
       return tooth([x, y, z], [x + 0.004, y, tipZ], arcNormal(y), s * 0.85);
     }),
   );
