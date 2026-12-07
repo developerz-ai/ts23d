@@ -4,6 +4,10 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-07
+
+Recipes can now build exact CAD solids (build123d or FreeCAD, gated by a new `cad` QA check), every recipe README opens with a live-gallery link and its renders, and the octopus and great white move without floating or stuck-on parts.
+
 ### Added
 - `kubeezAdapter({ apiKey: undefined, keyRouter: { url, key, pool? } })`: with no `apiKey`, Kubeez keys are leased from a multi-ai-router pool (https only, plain http to loopback; redirects refused). A spent (402, 400 `insufficient_credits`), refused (401) or rate-limited (429) key is reported and the request sent once more on a fresh lease, the second reply reported too when refused; a 429 then still backs off in the usual retry loop within the job deadline. A generation is polled with the key that created it, and a rate-limited poll waits on that key instead of swapping it. `apiKey` keeps working unchanged. `t3d doctor` accepts `KEY_ROUTER_URL` + `KEY_ROUTER_KEY` as a Kubeez key source.
 - CAD tier, optional ([idea 25](docs/idea/25-cad-tier.md), [ADR 018](docs/decisions/018-cad-tier.md)): a recipe writes an exact solid as a typed `CadStep[]` program (box, cylinder, cone, sphere, torus, revolve, extrude, loft, sweep, booleans, polar/linear patterns, fillet, chamfer, shell, place, STEP/IGES/FCStd import, per-face paint); the `cad` task builds it in build123d (`cadAdapter`, installed by `t3d setup tools`) or FreeCAD (`freecadAdapter`) and tessellates it once per LOD at a declared chord tolerance, with `upTo` dropping small features at coarse LODs (never decimated). Outputs are committed like any model output. `cadPart(ctx, { name, steps, output, maxTriangles, base, paint, fallback })` adds it as one trim-sheet part in one call, building the code `fallback` on a machine without the cache; the new `cad` QA gate checks every such part is watertight, manifold, wound outward and within 1.05 × its chord tolerance (`T3D_CAD_OPEN`, `T3D_CAD_SELF_INTERSECT`, `T3D_CAD_WINDING`, `T3D_CAD_DEVIATION`); `T3D_CAD_PROGRAM` and `T3D_CAD_KERNEL` name the failing step. First consumer: the parts catalogue's DN100 PN16 flange (`cadFlange`: drilled through, filleted hub, chamfered rim; 2 180 / 804 / 156 triangles). `examples/cad-then-blender.ts` feeds a CAD solid into a Blender program (weld, paint, UV, bake) in one asset. `t3d doctor` reports both kernels.
@@ -671,7 +675,8 @@ The first published version: the asset DSL with primitives, organic sculpting, t
 - Animations: `toGlb()` exports none unless `{ animations: true }` (glTF has no autoplay flag; engines drive named pivots from code). `t3d build` bakes the `run` clip by default so viewers show play controls; `--no-animations` skips it.
 - CLI output is one folder per asset: `out/<asset>/{lod0,lod1,lod2}.glb`, `sheet.png`, `manifest.json`, plus `out/index.json`. `t3d build` renders the sheet too (`--no-shot` to skip); `t3d shot` writes sheet + manifest only.
 
-[Unreleased]: https://github.com/developerz-ai/ts23d/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/developerz-ai/ts23d/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/developerz-ai/ts23d/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/developerz-ai/ts23d/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/developerz-ai/ts23d/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/developerz-ai/ts23d/compare/v0.18.1...v0.19.0
