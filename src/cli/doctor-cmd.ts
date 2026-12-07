@@ -4,13 +4,14 @@
 // setup venv or a `blender` executable; the `blender` step task and its bake device), Godot,
 // basisu, gltfpack, Material Maker · GPU tier
 // (doctor-gpu.ts) · the reference server (found, answering) · no GPU → kubeez.com for `image`
-// (partner, disclosed in docs/idea/08), meshy.ai for `mesh` (MESHY_API_KEY set?) · the machine-wide
+// (partner, disclosed in docs/idea/08), meshy.ai for `mesh` (doctor-hosted.ts) · the machine-wide
 // queue (queue/doctor.ts). Read-only: it never installs or writes.
 
 import { statfsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
 import { gpuChecks } from './doctor-gpu.ts';
+import { hostedChecks } from './doctor-hosted.ts';
 import { usage } from './flags.ts';
 import { queueChecks } from './queue/index.ts';
 import { envelope, printError } from './report.ts';
@@ -158,42 +159,6 @@ async function serverChecks(host: Host, p: TierPaths): Promise<Check[]> {
           detail: `nothing answers on ${s.url}`,
           fix: 't3d server start',
         },
-  ];
-}
-
-function hostedChecks(host: Host, gpu?: Gpu): Check[] {
-  if (gpu && gpu.vramMb >= PROFILES['gpu-full'].minGb * 1000) return [];
-  const set = (k: string): boolean => host.env[k] !== undefined && host.env[k] !== '';
-  const key = set('KUBEEZ_API_KEY');
-  const router = set('KEY_ROUTER_URL') && set('KEY_ROUTER_KEY');
-  const mesh = set('MESHY_API_KEY');
-  const snippet =
-    router && !key
-      ? 'neural: { image: kubeezAdapter({ apiKey: undefined, keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY, pool: process.env.KEY_ROUTER_POOL } }) } in t3d.config.ts'
-      : 'neural: { image: kubeezAdapter({ apiKey: process.env.KUBEEZ_API_KEY }) } in t3d.config.ts';
-  const source = key
-    ? 'KUBEEZ_API_KEY is set'
-    : router
-      ? 'keys leased from the key router (KEY_ROUTER_URL + KEY_ROUTER_KEY set)'
-      : 'neither KUBEEZ_API_KEY nor KEY_ROUTER_URL + KEY_ROUTER_KEY is set';
-  return [
-    {
-      id: 'kubeez',
-      group: 'hosted',
-      status: key || router ? 'ok' : 'info',
-      detail: `${gpu ? 'no local image model under 24 GB' : 'no GPU'}: the image task can run on kubeez.com (ts23d partner, disclosed in docs/idea/08); ${source}`,
-      fix:
-        key || router
-          ? snippet
-          : `get a key at https://kubeez.com, export KUBEEZ_API_KEY=… (or lease one: KEY_ROUTER_URL + KEY_ROUTER_KEY), then ${snippet}`,
-    },
-    {
-      id: 'meshy',
-      group: 'hosted',
-      status: mesh ? 'ok' : 'info',
-      detail: `the mesh task can also run on meshy.ai (hosted, paid credits); MESHY_API_KEY ${mesh ? 'is set' : 'not set'}`,
-      fix: `${mesh ? '' : 'get a key at https://www.meshy.ai/api, export MESHY_API_KEY=…, then '}neural: { mesh: meshyAdapter({ apiKey: process.env.MESHY_API_KEY }) } in t3d.config.ts`,
-    },
   ];
 }
 

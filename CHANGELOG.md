@@ -5,7 +5,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ## [Unreleased]
 
 ### Added
-- `kubeezAdapter({ keyRouter: { url, key, pool? } })`: with no `apiKey`, Kubeez keys are leased from a multi-ai-router pool; a spent (402, 400 `insufficient_credits`), refused (401) or rate-limited (429) key is reported and the request retried once on a fresh lease, and a generation is polled with the key that created it. `apiKey` keeps working unchanged. `t3d doctor` accepts `KEY_ROUTER_URL` + `KEY_ROUTER_KEY` as a Kubeez key source.
+- `kubeezAdapter({ apiKey: undefined, keyRouter: { url, key, pool? } })`: with no `apiKey`, Kubeez keys are leased from a multi-ai-router pool (https only, plain http to loopback; redirects refused). A spent (402, 400 `insufficient_credits`), refused (401) or rate-limited (429) key is reported and the request sent once more on a fresh lease, the second reply reported too when refused; a 429 then still backs off in the usual retry loop within the job deadline. A generation is polled with the key that created it, and a rate-limited poll waits on that key instead of swapping it. `apiKey` keeps working unchanged. `t3d doctor` accepts `KEY_ROUTER_URL` + `KEY_ROUTER_KEY` as a Kubeez key source.
 
 ## [0.21.0] - 2026-11-21
 

@@ -1,13 +1,23 @@
 // Leases a platform API key from a multi-ai-router key pool (POST /v1/leases) instead of holding
 // one: the router round-robins the pool's keys and parks a key an app reports spent. `keyLease`
-// caches one lease until 60 s before it expires; `leasedFetch` wraps a WireFetch so each request
-// carries the leased key, and on the platform's 402 / 400 insufficient_credits (exhausted), 401
-// (invalid) or 429 (rate limited) reports the key, leases another and retries once. A scope pins
-// later requests to the account that served an earlier one (a generation is polled with the key
-// that created it). The credential lives in memory only: never in an error, record or log.
+// caches one live lease per account until 60 s before it expires, and concurrent acquisitions for
+// the same account (or for any account) share one request. The router must be https (http only to
+// loopback, credential-url.ts), redirects are refused so the router key is never forwarded, and a
+// caller's abort signal also aborts the router call. The credential lives in memory only: never in
+// an error, record or log. leased-fetch.ts puts the leased key on platform requests.
 
 import { Ts23dError } from '../core/index.ts';
-import { defaultFetch, failed, type WireFetch, type WireInit, type WireReply } from './wire.ts';
+import { credentialUrlProblem } from './credential-url.ts';
+import {
+  defaultFetch,
+  failed,
+  readCapped,
+  retryAfterMs,
+  type WireFetch,
+  type WireInit,
+  type WireReply,
+  type WireSignal,
+} from './wire.ts';
 
 /** Where to lease from. Configured only when both `url` and `key` are non-empty. */
 export interface KeyRouterOptions {
@@ -31,22 +41,26 @@ export interface Lease {
 
 export type LeaseReportState = 'exhausted' | 'rate_limited' | 'invalid';
 
+export interface LeaseReport {
+  readonly state: LeaseReportState;
+  readonly retryAfterSeconds?: number;
+  readonly detail?: string;
+}
+
 export interface KeyLease {
-  /** The cached lease, or a new one; pinned to `accountId` when given. */
-  get(accountId?: string): Promise<Lease>;
+  /** A cached live lease, or a new one; pinned to `accountId` when given. */
+  get(accountId?: string, signal?: WireSignal): Promise<Lease>;
   /** Tells the router what the platform said; the key is dropped from the cache. */
-  report(
-    lease: Lease,
-    state: LeaseReportState,
-    retryAfterSeconds?: number,
-    detail?: string,
-  ): Promise<void>;
-  /** Returns the cached lease early (it also expires on its own). */
+  report(lease: Lease, r: LeaseReport, signal?: WireSignal): Promise<void>;
+  /** Returns every cached lease early (they also expire on their own). */
   release(): Promise<void>;
 }
 
 /** A lease is reused until this long before it expires. */
 export const LEASE_MARGIN_MS = 60_000;
+/** Largest lease body read from the router, bytes. */
+export const LEASE_MAX_BYTES = 64 * 1024;
+const ROUTER_TIMEOUT_MS = 30_000;
 
 const ROUTER_FIX: Readonly<Record<number, string>> = {
   402: 'every key in the pool is out of credit: top one up; the router re-tests it on its own',
@@ -60,7 +74,13 @@ export const keyRouterReady = (r: KeyRouterOptions | undefined): boolean =>
 
 const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-function readLease(v: unknown, url: string): Lease {
+function readLease(bytes: Uint8Array | undefined, base: string): Lease {
+  let v: unknown;
+  try {
+    v = bytes ? JSON.parse(new TextDecoder().decode(bytes)) : undefined;
+  } catch {
+    v = undefined;
+  }
   const b = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
   const at = Date.parse(String(b['expiresAt']));
   const scheme = b['authScheme'];
@@ -73,7 +93,7 @@ function readLease(v: unknown, url: string): Lease {
     Number.isNaN(at)
   )
     failed(
-      `${url}/v1/leases answered no usable lease`,
+      `${base}/v1/leases answered no usable lease (or one over ${LEASE_MAX_BYTES} bytes)`,
       'check KEY_ROUTER_URL points at the router',
     );
   return {
@@ -89,122 +109,91 @@ function readLease(v: unknown, url: string): Lease {
 export function keyLease(
   o: KeyRouterOptions & { readonly fetch?: WireFetch; readonly now?: () => number },
 ): KeyLease {
-  if (!keyRouterReady(o) || !/^https?:\/\/[^/]/.test(o.url ?? ''))
+  const problem = keyRouterReady(o) ? credentialUrlProblem(o.url) : 'or key is missing';
+  if (problem !== undefined)
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `key router url '${o.url ?? ''}' or key is missing`,
-      fix: 'pass keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY }',
+      cause: `key router url (KEY_ROUTER_URL) ${problem}`,
+      fix: 'pass keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY } with an https url',
     });
   const base = (o.url ?? '').replace(/\/+$/, '');
   const pool = o.pool || 'kubeez';
   const go = o.fetch ?? defaultFetch;
   const now = o.now ?? Date.now;
-  let cached: Lease | undefined;
+  const cached = new Map<string, Lease>();
+  const pending = new Map<string, Promise<Lease>>();
+  const live = (l: Lease | undefined): l is Lease =>
+    l !== undefined && now() < l.expiresAt - LEASE_MARGIN_MS;
 
-  const call = async (path: string, body: unknown): Promise<WireReply> => {
+  const call = async (path: string, body: unknown, signal?: WireSignal): Promise<WireReply> => {
+    const own = AbortSignal.timeout(ROUTER_TIMEOUT_MS);
     const init: WireInit = {
       method: 'POST',
       headers: { authorization: `Bearer ${o.key}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30_000),
+      signal: signal ? AbortSignal.any([own, signal as AbortSignal]) : own,
+      redirect: 'error',
     };
-    return go(`${base}${path}`, init).catch((e: unknown) =>
+    // The transport's own text is dropped: it may quote the request.
+    return go(`${base}${path}`, init).catch(() =>
       failed(
-        `key router ${base}${path}: ${e instanceof Error ? e.message : String(e)}`,
+        `key router ${base}${path}: ${init.signal?.aborted ? 'no reply in time (or aborted)' : 'unreachable'}`,
         'check KEY_ROUTER_URL and that the router is up',
       ),
     );
   };
 
+  const acquire = async (accountId: string | undefined, signal?: WireSignal): Promise<Lease> => {
+    const res = await call('/v1/leases', { pool, ...(accountId ? { accountId } : {}) }, signal);
+    if (res.status !== 201 && res.status !== 200) {
+      const ms = retryAfterMs(res.headers.get('retry-after'), now());
+      failed(
+        `key router: lease from pool '${pool}' refused, HTTP ${res.status}`,
+        res.status === 429
+          ? `every key in the pool is cooling down: run again${ms === undefined ? ' later' : ` after ${Math.ceil(ms / 1000)} s (Retry-After)`}`
+          : (ROUTER_FIX[res.status] ?? `check the router log; HTTP ${res.status}`),
+      );
+    }
+    const lease = readLease(await readCapped(res, LEASE_MAX_BYTES), base);
+    cached.set(lease.accountId, lease);
+    return lease;
+  };
+
   return {
-    async get(accountId) {
-      if (cached && now() < cached.expiresAt - LEASE_MARGIN_MS)
-        if (accountId === undefined || cached.accountId === accountId) return cached;
-      const res = await call('/v1/leases', { pool, ...(accountId ? { accountId } : {}) });
-      if (res.status !== 201 && res.status !== 200) {
-        const ra = res.headers.get('retry-after');
-        failed(
-          `key router: lease from pool '${pool}' refused, HTTP ${res.status}`,
-          res.status === 429
-            ? `every key in the pool is cooling down: run again${ra ? ` after ${ra} s (Retry-After)` : ' later'}`
-            : (ROUTER_FIX[res.status] ?? `check the router log; HTTP ${res.status}`),
-        );
-      }
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(new TextDecoder().decode(await res.arrayBuffer()));
-      } catch {
-        parsed = undefined;
-      }
-      cached = readLease(parsed, base);
-      return cached;
+    get(accountId, signal) {
+      const hit =
+        accountId === undefined ? [...cached.values()].reverse().find(live) : cached.get(accountId);
+      if (live(hit)) return Promise.resolve(hit);
+      // Joiners share the first caller's request (and its signal).
+      const slot = accountId ?? '';
+      const inFlight = pending.get(slot);
+      if (inFlight) return inFlight;
+      const p = acquire(accountId, signal).finally(() => pending.delete(slot));
+      pending.set(slot, p);
+      return p;
     },
-    async report(lease, state, retryAfterSeconds, detail) {
-      if (cached?.leaseId === lease.leaseId) cached = undefined;
-      const res = await call(`/v1/leases/${encodeURIComponent(lease.leaseId)}/report`, {
-        state,
-        ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
-        ...(detail ? { detail: detail.slice(0, 500) } : {}),
-      });
+    async report(lease, r, signal) {
+      if (cached.get(lease.accountId)?.leaseId === lease.leaseId) cached.delete(lease.accountId);
+      const res = await call(
+        `/v1/leases/${encodeURIComponent(lease.leaseId)}/report`,
+        {
+          state: r.state,
+          ...(r.retryAfterSeconds !== undefined ? { retryAfterSeconds: r.retryAfterSeconds } : {}),
+          ...(r.detail ? { detail: r.detail.slice(0, 500) } : {}),
+        },
+        signal,
+      );
       // 404 / 410: the lease already ended (expired, released); the key is out of our hands.
       if (!res.ok && res.status !== 404 && res.status !== 410)
-        failed(`key router: report ${state} answered HTTP ${res.status}`, 'check the router log');
+        failed(`key router: report ${r.state} answered HTTP ${res.status}`, 'check the router log');
     },
     async release() {
-      const l = cached;
-      cached = undefined;
-      if (!l) return;
-      const res = await call(`/v1/leases/${encodeURIComponent(l.leaseId)}/release`, {});
-      if (!res.ok && res.status !== 404 && res.status !== 410)
-        failed(`key router: release answered HTTP ${res.status}`, 'check the router log');
+      const all = [...cached.values()];
+      cached.clear();
+      for (const l of all) {
+        const res = await call(`/v1/leases/${encodeURIComponent(l.leaseId)}/release`, {});
+        if (!res.ok && res.status !== 404 && res.status !== 410)
+          failed(`key router: release answered HTTP ${res.status}`, 'check the router log');
+      }
     },
-  };
-}
-
-/** Which report a platform reply calls for; a read body comes back as a fresh reply. */
-async function verdict(
-  r: WireReply,
-): Promise<{ state?: LeaseReportState; retryAfter?: number; reply: WireReply }> {
-  if (r.status === 402) return { state: 'exhausted', reply: r };
-  if (r.status === 401) return { state: 'invalid', reply: r };
-  if (r.status === 429) {
-    const s = Number(r.headers.get('retry-after') ?? Number.NaN);
-    return { state: 'rate_limited', ...(Number.isFinite(s) ? { retryAfter: s } : {}), reply: r };
-  }
-  if (r.status !== 400) return { reply: r };
-  const bytes = await r.arrayBuffer();
-  const reply: WireReply = {
-    ok: r.ok,
-    status: r.status,
-    headers: r.headers,
-    arrayBuffer: async () => bytes,
-  };
-  const credit = /insufficient_credits/.test(new TextDecoder().decode(bytes));
-  return credit ? { state: 'exhausted', reply } : { reply };
-}
-
-/** A pin/used pair shared by the requests of one job. */
-export interface LeaseScope {
-  /** Lease only this account (set after the creating request). */
-  pin?: string;
-  /** The account the last request went out with. */
-  used?: string;
-}
-
-export function leasedFetch(lease: KeyLease, inner: WireFetch, scope: LeaseScope): WireFetch {
-  const send = async (url: string, init: WireInit): Promise<{ l: Lease; r: WireReply }> => {
-    const l = await lease.get(scope.pin);
-    scope.used = l.accountId;
-    const value = l.authScheme === 'bearer' ? `Bearer ${l.credential}` : l.credential;
-    return {
-      l,
-      r: await inner(url, { ...init, headers: { ...init.headers, [l.authHeader]: value } }),
-    };
-  };
-  return async (url, init) => {
-    const first = await send(url, init);
-    const v = await verdict(first.r);
-    if (!v.state) return v.reply;
-    await lease.report(first.l, v.state, v.retryAfter, `platform answered HTTP ${first.r.status}`);
-    return (await send(url, init)).r;
   };
 }

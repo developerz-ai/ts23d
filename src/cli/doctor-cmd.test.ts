@@ -86,9 +86,18 @@ describe('t3d doctor', () => {
     expect(JSON.stringify(r)).not.toContain('msy_never_printed');
   });
 
-  test('kubeez: a router URL without its key is not enough; URL + key is ok, key never shown', async () => {
-    const half = await doctor(fakeHost({}, { env: { KEY_ROUTER_URL: 'https://r.test' } }));
-    expect(half.checks.find((c) => c.id === 'kubeez')?.status).toBe('info');
+  test('kubeez: URL or key alone, or a plain-http URL, is not enough; https URL + key is ok, key never shown', async () => {
+    const kubeez = async (env: Record<string, string>) =>
+      (await doctor(fakeHost({}, { env }))).checks.find((c) => c.id === 'kubeez');
+    expect((await kubeez({ KEY_ROUTER_URL: 'https://r.test' }))?.status).toBe('info');
+    expect((await kubeez({ KEY_ROUTER_KEY: 'mar_x' }))?.status).toBe('info');
+    const plain = await kubeez({ KEY_ROUTER_URL: 'http://r.test', KEY_ROUTER_KEY: 'mar_x' });
+    expect([plain?.status, plain?.detail.includes('not https')]).toEqual(['info', true]);
+    const none = await kubeez({});
+    expect([none?.fix?.includes('KUBEEZ_API_KEY }'), none?.fix?.includes('keyRouter:')]).toEqual([
+      true,
+      true,
+    ]);
     const env = { KEY_ROUTER_URL: 'https://r.test', KEY_ROUTER_KEY: 'mar_never_printed' };
     const r = await doctor(fakeHost({}, { env }));
     const k = r.checks.find((c) => c.id === 'kubeez');

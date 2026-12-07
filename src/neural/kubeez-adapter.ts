@@ -21,13 +21,9 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import {
-  type KeyRouterOptions,
-  keyLease,
-  keyRouterReady,
-  type LeaseScope,
-  leasedFetch,
-} from './key-lease.ts';
+import { credentialUrlProblem } from './credential-url.ts';
+import { type KeyRouterOptions, keyLease, keyRouterReady } from './key-lease.ts';
+import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 import { fitPng } from './png-fit.ts';
 import { sha256Hex } from './sha256.ts';
 import {
@@ -103,6 +99,12 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
   const base = `${(o.baseUrl ?? 'https://api.kubeez.com').replace(/\/+$/, '').replace(/\/v1$/, '')}/v1`;
   if (!/^https?:\/\/[^/]/.test(base))
     failed(`'${o.baseUrl}' is not an http(s) URL`, 'pass baseUrl like https://api.kubeez.com');
+  const plain = leased ? credentialUrlProblem(base) : undefined;
+  if (plain !== undefined)
+    failed(
+      `kubeezAdapter baseUrl ${plain}`,
+      'leased keys go only to https://api.kubeez.com or another https endpoint',
+    );
   const jobMs = o.jobTimeoutMs ?? 600_000;
   const shared = {
     timeoutMs: o.timeoutMs ?? 60_000,

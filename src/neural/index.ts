@@ -80,6 +80,7 @@ export {
   jsonInput,
 } from './blender-steps.ts';
 export { type ComfyAdapterOptions, comfyAdapter, fillWorkflow } from './comfy-adapter.ts';
+export { credentialUrlProblem } from './credential-url.ts';
 export { type GenerateRequest, localGenerator, type MeshGenerator } from './generator.ts';
 export {
   type AccessorData,
@@ -136,12 +137,13 @@ export {
   keyLease,
   keyRouterReady,
   LEASE_MARGIN_MS,
+  LEASE_MAX_BYTES,
   type Lease,
+  type LeaseReport,
   type LeaseReportState,
-  type LeaseScope,
-  leasedFetch,
 } from './key-lease.ts';
 export { aspectOf, KUBEEZ_TERMS, type KubeezOptions, kubeezAdapter } from './kubeez-adapter.ts';
+export { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 export {
   MESHY_RIG_MODEL,
   MESHY_TERMS,

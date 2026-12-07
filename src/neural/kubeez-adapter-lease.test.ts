@@ -22,7 +22,8 @@ const reply = (status: number, body: unknown, type = 'application/json'): WireRe
   };
 };
 
-function fake(generate: number[], polls = 1) {
+/** `leaseMs` under the 60 s margin makes every request lease again; `refuse` answers leases. */
+function fake(generate: number[], polls = 1, leaseMs = 900_000, refuse?: number) {
   const kubeez: { path: string; key: string | undefined }[] = [];
   const router: { path: string; body: Record<string, unknown> }[] = [];
   let n = 0;
@@ -33,6 +34,7 @@ function fake(generate: number[], polls = 1) {
       const body = JSON.parse(String(init.body ?? '{}')) as Record<string, unknown>;
       router.push({ path: u.pathname, body });
       if (u.pathname !== '/v1/leases') return reply(200, {});
+      if (refuse) return reply(refuse, { error: 'refused' });
       n++;
       const accountId = typeof body['accountId'] === 'string' ? body['accountId'] : `acct${n}`;
       return reply(201, {
@@ -42,7 +44,7 @@ function fake(generate: number[], polls = 1) {
         authHeader: 'X-API-Key',
         authScheme: 'raw',
         baseUrl: 'https://ignored.test',
-        expiresAt: new Date(Date.now() + 900_000).toISOString(),
+        expiresAt: new Date(Date.now() + leaseMs).toISOString(),
       });
     }
     kubeez.push({ path: u.pathname, key: init.headers['X-API-Key'] ?? init.headers['x-api-key'] });
@@ -87,7 +89,23 @@ describe('kubeezAdapter keyRouter: failures first', () => {
     expect(e instanceof Ts23dError && e.fix).toContain('KEY_ROUTER_URL');
     expect(e instanceof Ts23dError && e.fix).toContain('KUBEEZ_API_KEY');
   });
-  test('out of credits twice → T3D_NEURAL_FAILED, one exhausted report, no key in the error', async () => {
+  test('leased keys go only to https (or loopback): a plain http baseUrl is refused', () => {
+    expect(() =>
+      kubeezAdapter({ ...opts(fake([]).fetch), baseUrl: 'http://api.kubeez.test' }),
+    ).toThrow('not https');
+    expect(() =>
+      kubeezAdapter({ ...opts(fake([]).fetch), baseUrl: 'http://127.0.0.1:9000' }),
+    ).not.toThrow();
+  });
+  test("a router refusal keeps the router's fix through the wire layer", async () => {
+    const f = fake([], 1, 900_000, 402);
+    const e = await runJob(kubeezAdapter(opts(f.fetch)), { task: 'image', request: REQ }).then(
+      () => undefined,
+      (x: unknown) => x,
+    );
+    expect(e instanceof Ts23dError && e.fix).toContain('out of credit');
+  });
+  test('out of credits twice → T3D_NEURAL_FAILED, both keys reported, no key in the error', async () => {
     const f = fake([402, 402]);
     const e = await runJob(kubeezAdapter(opts(f.fetch)), { task: 'image', request: REQ }).then(
       () => undefined,
@@ -97,6 +115,7 @@ describe('kubeezAdapter keyRouter: failures first', () => {
     expect(String(e)).not.toContain('sk_live_');
     expect(String(e)).not.toContain('mar_live_routerkey');
     expect(f.router.filter((r) => r.path.endsWith('/report')).map((r) => r.body['state'])).toEqual([
+      'exhausted',
       'exhausted',
     ]);
   });
@@ -112,6 +131,15 @@ describe('kubeezAdapter keyRouter: the API', () => {
     expect(polls).toEqual(['sk_live_acct2', 'sk_live_acct2', 'sk_live_acct2']);
     expect(f.kubeez.find((k) => k.path === '/cdn/out.png')?.key).toBeUndefined();
     expect(f.router[0]?.body).toEqual({ pool: 'kubeez' });
+  });
+  test('a renewed lease while polling is pinned to the creating account', async () => {
+    const f = fake([400], 2, 30_000);
+    await runJob(kubeezAdapter(opts(f.fetch)), { task: 'image', request: REQ });
+    const leases = f.router.filter((r) => r.path === '/v1/leases').map((r) => r.body['accountId']);
+    // models, upload-free generate (refused, then retried), then three polls, each a fresh lease
+    expect(leases.slice(-3)).toEqual(['acct3', 'acct3', 'acct3']);
+    const polls = f.kubeez.filter((k) => k.path === '/v1/generate/media/g1').map((k) => k.key);
+    expect(polls).toEqual(['sk_live_acct3', 'sk_live_acct3', 'sk_live_acct3']);
   });
   test('apiKey wins over keyRouter: the router is never called', async () => {
     const f = fake([]);

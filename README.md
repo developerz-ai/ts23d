@@ -455,7 +455,7 @@ import { defineConfig, kubeezAdapter } from '@developerz.ai/ts23d';
 export const config = defineConfig({ neural: { image: kubeezAdapter({ apiKey: process.env.KUBEEZ_API_KEY }) } });
 ```
 
-Sharing a pool of Kubeez keys through [multi-ai-router](https://github.com/developerz-ai/multi-ai-router)? Pass `apiKey: undefined, keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY, pool: process.env.KEY_ROUTER_POOL }` instead: each job leases a key, reports a spent one and retries once on the next.
+Sharing a pool of Kubeez keys through [multi-ai-router](https://github.com/developerz-ai/multi-ai-router)? Pass `apiKey: undefined, keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY, pool: process.env.KEY_ROUTER_POOL }` instead: each job leases a key over https, reports a spent one and sends the request once more on the next, and polls its generation with the key that created it.
 
 The key stays in your environment: it is sent only as a request header, never written to `record.json`, the cache, logs or errors. Outputs are recorded with licence `own` and the [Kubeez terms](https://kubeez.com/legal/terms). Kubeez is billed per image: `t3d neural run` prices each job at the model's listed cost and refuses a run above 50 credits, or one it cannot price, without `--yes-spend`.
 
