@@ -8,21 +8,17 @@ import {
   cross,
   curve3,
   even,
-  fbm,
   gauss,
   loft,
   mixRgb,
-  noise,
   norm,
   plate,
   scale,
-  smooth,
   stations,
   sub,
   TAU,
 } from '../_lib/body-plan-kit.ts';
 import {
-  angleOfShare,
   axisZ,
   COLOUR,
   GILLS,
@@ -31,40 +27,15 @@ import {
   MOUTH,
   plainPoint,
   pocketMask,
-  shadeLine,
   T_CAUDAL,
   T_EYE,
   tOf,
-  topZ,
 } from './anatomy.ts';
 import { SKIN } from './material.ts';
+import { keelAt, trunkColour, warpAngle } from './skin-colour.ts';
 import { mouthLine, nostril, pores } from './skin-detail.ts';
 
 type Lod = 0 | 1 | 2;
-
-/** Columns either side of the colour line are bent onto it, so its edge follows the mesh. */
-const LINE_GAP = 0.012;
-const lineColumn = (sides: number): number => Math.round(0.62 * (sides / 2));
-
-/** Column position in half a section: 0 top .. sides/2 bottom, with the mirrored side's sign. */
-function columnOf(a: number, sides: number): { k: number; side: 1 | -1 } {
-  const half = a <= Math.PI + 1e-9;
-  return { k: ((half ? a : TAU - a) / Math.PI) * (sides / 2), side: half ? 1 : -1 };
-}
-
-/** The true section angle of a loft column at ring t. */
-function warpAngle(t: number, a: number, sides: number): number {
-  if (sides % 2 === 1) return a;
-  const { k, side } = columnOf(a, sides);
-  const J = lineColumn(sides);
-  const at = angleOfShare(t, shadeLine(t, side));
-  const rest = sides / 2 - J - 1;
-  const w =
-    k <= J
-      ? (k / J) * (at - LINE_GAP)
-      : at + LINE_GAP + ((k - J - 1) / rest) * (Math.PI - at - LINE_GAP);
-  return side > 0 ? w : TAU - w;
-}
 
 /** The finished trunk surface: grooves, keels and pocket applied to the plain section. */
 function trunkPoint(t: number, raw: number, lod: Lod): Vec3 {
@@ -88,12 +59,6 @@ function trunkPoint(t: number, raw: number, lod: Lod): Vec3 {
   return [p[0], y, c + z + pocket];
 }
 
-/** The caudal keel's share along the peduncle, 0..1. */
-const keelAt = (t: number): number => smooth(0.73, 0.79, t) * (1 - smooth(0.86, 0.885, t));
-
-/** Height share of the lateral line: high behind the gills, running level down the flank. */
-const lateralShare = (t: number): number => 0.3 - 0.18 * smooth(0.28, 0.7, t);
-
 export const eyeCentre = (side: 1 | -1): Vec3 => {
   const p = plainPoint(T_EYE, 1.2);
   return [p[0], p[1] * side, p[2]];
@@ -102,40 +67,6 @@ export const eyeCentre = (side: 1 | -1): Vec3 => {
 function eyeDent(p: Vec3): number {
   const e = eyeCentre(p[1] >= 0 ? 1 : -1);
   return gauss(dmath.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]), 0.05);
-}
-
-/** Skin colour: grey back with a bronze cast, sharp ragged line, white belly, dark slits. */
-function trunkColour(p: Vec3, t: number, raw: number, sides: number): Vec3 {
-  const a = warpAngle(t, raw, sides);
-  const c = axisZ(t);
-  const h = (p[2] - c) / Math.max(0.02, topZ(t) - c);
-  const { k, side } = columnOf(raw, sides);
-  const white = sides % 2 === 1 ? 1 - smooth(-0.3, -0.1, h) : k > lineColumn(sides) + 0.5 ? 1 : 0;
-  const seed = side > 0 ? 9 : 19;
-  const mottle = fbm(t * 90, a * 9, seed);
-  let back = mixRgb(COLOUR.back, COLOUR.backDark, smooth(-0.1, 0.95, h) * 0.8);
-  back = mixRgb(back, COLOUR.bronze, smooth(0.42, 0.7, mottle) * 0.3);
-  // Skin break-up, design: broad cloudy patches and a fine freckle, up close only.
-  if (sides > 20) {
-    const cloud = 0.86 + 0.28 * fbm(t * 24, a * 2.6, seed + 3);
-    const freckle = noise(t * 310, a * 34, seed + 5) > 0.74 ? 0.86 : 1;
-    back = scale(back, cloud * freckle);
-  }
-  // The lateral line, a faint pale thread of pores; the keel's ridge dark from the side.
-  if (sides > 20) {
-    const line =
-      gauss(h - lateralShare(t), 0.035) * smooth(0.27, 0.32, t) * (1 - smooth(0.8, 0.86, t));
-    back = mixRgb(back, COLOUR.belly, 0.34 * line);
-  }
-  back = mixRgb(back, COLOUR.tip, 0.7 * keelAt(t) * gauss(h, 0.3));
-  let out = mixRgb(back, COLOUR.belly, white);
-  if (sides > 20 && white > 0.5 && noise(t * 260, a * 30, seed + 7) > 0.86)
-    out = mixRgb(out, COLOUR.back, 0.16);
-  const g = gillField(t, a);
-  out = mixRgb(out, COLOUR.slit, smooth(0.25, 0.8, g.slit));
-  const m = pocketMask(p[0], p[1]);
-  if (p[2] < c && m > 0.02) out = mixRgb(out, COLOUR.mouth, smooth(0.05, 0.6, m));
-  return out;
 }
 
 // LOD1 keeps enough rings that fins, gills and the colour line survive the first switch; LOD2's
