@@ -12,7 +12,8 @@ booleans in ts23d are SDF booleans meshed by surface nets, which round every edg
 flange with eight bolt holes and a filleted hub, a cast mantlet with gun, coax and sight ports, or
 a bracket from a supplier's STEP file are ordinary for a CAD kernel. The agent writes data, the
 kernel does the geometry, and QA (the `cad` gate) checks the result is watertight, manifold,
-consistently wound and within the declared deviation.
+consistently wound, and that the kernel's measured deviation (from `report.json`) is within the
+declared chord × 1.05: the kernel samples the deviation, so the gate allows 5 % over the chord.
 
 **LOD-gate, never decimate.** One solid, three tessellations: `tolerance: { lod0, lod1, lod2 }`,
 each `{ chord (m), angle (rad) }`, coarser down the chain. A coarser tolerance is a recipe choice,
@@ -73,22 +74,20 @@ key, so a fillet 10 µm larger is a new job. The task returns a GLB (nodes `lod0
 and a `t3d-cad-report/1` JSON.
 
 ```ts
-// DN100 PN16 weld-neck flange: revolve, eight bolt holes, fillet at the hub, chamfered rim.
+// DN100 PN16 weld-neck flange: revolve, eight bolt holes (up to LOD1), fillet at the hub and
+// chamfered rim (LOD0 only), machined gasket face.
+import { type CadStep, cadRequest } from '@developerz.ai/ts23d';
 const rp = 0.057, ro = 0.11, t = 0.02, rn = rp + (ro - rp) * 0.3;
-const { request, program } = cadRequest({
-  seed: 1,
-  output: 'flange',
-  maxTriangles: 20_000,
-  steps: [
-    { op: 'revolve', id: 'body', profile: [[rp * 0.86, 0], [ro, 0], [ro, t], [rn, t], [rp, 3 * t], [rp * 0.86, 3 * t]] },
-    { op: 'cylinder', id: 'bolt', r: 0.009, h: 0.1, at: [0.09, 0, t / 2] },
-    { op: 'pattern', id: 'bolts', of: 'bolt', polar: { count: 8, start: Math.PI / 8 } },
-    { op: 'subtract', id: 'drilled', a: 'body', b: 'bolts' },
-    { op: 'fillet', id: 'hub', of: 'drilled', edges: { by: 'circle', radius: rn, at: t }, size: 0.003 },
-    { op: 'chamfer', id: 'flange', of: 'hub', edges: { by: 'circle', radius: ro }, size: 0.001 },
-    { op: 'paint', of: 'flange', faces: { by: 'all' }, strip: 'steel' },
-  ],
-});
+const steps: CadStep[] = [
+  { op: 'revolve', id: 'body', profile: [[rp * 0.86, 0], [ro, 0], [ro, t], [rn, t], [rp, 3 * t], [rp * 0.86, 3 * t]] },
+  { op: 'cylinder', id: 'bolt', r: 0.009, h: 0.1, at: [0.09, 0, t / 2] },
+  { op: 'pattern', id: 'bolts', of: 'bolt', polar: { count: 8, start: Math.PI / 8 } },
+  { op: 'subtract', id: 'drilled', a: 'body', b: 'bolts', upTo: 1 },
+  { op: 'fillet', id: 'hub', of: 'drilled', edges: { by: 'circle', radius: rn, at: t }, size: 0.003, upTo: 0 },
+  { op: 'chamfer', id: 'flange', of: 'hub', edges: { by: 'circle', radius: ro }, size: 0.001, upTo: 0 },
+  { op: 'paint', of: 'flange', faces: { by: 'axis', axis: 'z', side: '-' }, strip: 'machined' },
+];
+const { request, program } = cadRequest({ seed: 1, output: 'flange', maxTriangles: 20_000, steps });
 ```
 
 ## In a recipe: `cadPart`
@@ -97,11 +96,11 @@ const { request, program } = cadRequest({
 import { cadPart, hex } from '@developerz.ai/ts23d';
 cadPart(ctx, {
   name: 'flange',
-  steps, // the program above; holes upTo 1, fillet and chamfer upTo 0
+  steps, // the array above: holes upTo 1, fillet and chamfer upTo 0
   output: 'flange',
   maxTriangles: 20_000,
   base: { color: hex('#3f5a3a'), strip: 'steel_painted' }, // faces no paint step names
-  paint: { machined: { color: hex('#b8bcc0'), strip: 'steel_galvanised' } },
+  paint: { machined: { color: hex('#b8bcc0'), strip: 'steel_galvanised' } }, // the paint step's strip
   fallback: (c) => flangeBody(params, c.lod), // the code mesh: same bounds within 2 %
   part: { at: [0, 0, 1] },
 });

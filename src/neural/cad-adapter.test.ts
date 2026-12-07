@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runJob } from './adapter.ts';
-import { cadAdapter } from './cad-adapter.ts';
+import { cadAdapter, tierFile } from './cad-adapter.ts';
 import { FLANGE_STEPS } from './cad-flange.ts';
-import { defaultCadScripts } from './cad-scripts.ts';
 import { cadRequest } from './cad-steps.ts';
 import { type FakeTool, fakeTool } from './fake-tool.ts';
 import { cube } from './fixtures.ts';
@@ -49,9 +49,20 @@ const fake = (report: string, glb = lods(['lod0', 'lod1', 'lod2']), extra = ''):
   return f;
 };
 
+let dirs: string[] = [];
+/** A copy of examples/cad, removed after the test whatever happens. */
+const scriptsCopy = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 't3d-cad-scripts-'));
+  dirs.push(dir);
+  cpSync(fileURLToPath(new URL('../../examples/cad/', import.meta.url)), dir, { recursive: true });
+  return dir;
+};
+
 afterEach(() => {
   for (const f of fakes) f.dispose();
   fakes = [];
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  dirs = [];
 });
 
 describe('cadAdapter: failures first', () => {
@@ -119,6 +130,52 @@ describe('cadAdapter: failures first', () => {
       .catch((x: unknown) => x);
     expect(String(e)).toContain('is model/stl');
   });
+
+  test('a job runs the script bytes its model id hashed, not an edit made after the probe', async () => {
+    const f = fake(
+      REPORT_OK,
+      undefined,
+      'cp "$PWD/scripts/tessellate.py" "$(dirname "$0")/tess-run.py"',
+    );
+    const dir = scriptsCopy();
+    const hashed = readFileSync(join(dir, 'tessellate.py'), 'utf8');
+    const adapter = cadAdapter({ exe: f.exe, scriptsDir: dir });
+    const id = (await adapter.models())[0]?.id;
+    writeFileSync(join(dir, 'tessellate.py'), `${hashed}# edited after the probe\n`);
+    const run = await runJob(adapter, job);
+    expect(run.model.id).toBe(id ?? '');
+    expect(readFileSync(join(f.dir, 'tess-run.py'), 'utf8')).toBe(hashed);
+  });
+
+  test('a report.json over maxBytes is refused before it is read, on a failed job too', async () => {
+    const huge = JSON.stringify({ ok: false, error: { message: 'x'.repeat(4096) } });
+    const f = fake(huge, lods([]), 'exit 3');
+    const e = await runJob(cadAdapter({ exe: f.exe, maxBytes: 1024 }), job).catch(
+      (x: unknown) => x,
+    );
+    expect(String(e)).toContain('T3D_NEURAL_FAILED');
+    expect(String(e)).toMatch(/report\.json is \d+ bytes, cap 1024/);
+  });
+
+  test('a report that is JSON null is a refusal with a reason, not a TypeError', async () => {
+    const f = fake('null', lods([]), 'exit 3');
+    const e = await runJob(cadAdapter({ exe: f.exe }), job).catch((x: unknown) => x);
+    expect(String(e)).toContain('T3D_NEURAL_FAILED');
+    expect(String(e)).toContain('not a JSON object');
+  });
+
+  test('TS23D_HOME=~/tools resolves under the home directory, as t3d doctor reads it', async () => {
+    const was = process.env['TS23D_HOME'];
+    process.env['TS23D_HOME'] = '~/tools';
+    try {
+      expect(await tierFile('cad/bin/python')).toBe(
+        join(homedir(), 'tools', 'cad', 'bin', 'python'),
+      );
+    } finally {
+      if (was === undefined) delete process.env['TS23D_HOME'];
+      else process.env['TS23D_HOME'] = was;
+    }
+  });
 });
 
 describe('cadAdapter: a job', () => {
@@ -140,7 +197,7 @@ describe('cadAdapter: a job', () => {
       tolerance: request.tolerance,
       files: {},
     });
-    expect(f.calls().at(-1)).toMatch(/^-I \S+\/ts23d_cad_job\.py \S+\/job\.json$/);
+    expect(f.calls().at(-1)).toBe('-I scripts/ts23d_cad_job.py job.json');
     const record = makeRecord({
       key: 'a'.repeat(64),
       requestKey: 'b'.repeat(64),
@@ -157,8 +214,7 @@ describe('cadAdapter: a job', () => {
 
   test('the model id changes when any script byte changes', async () => {
     const f = fake(REPORT_OK);
-    const dir = mkdtempSync(join(tmpdir(), 't3d-cad-scripts-'));
-    cpSync(await defaultCadScripts(), dir, { recursive: true });
+    const dir = scriptsCopy();
     const id = async (): Promise<string> =>
       ((await cadAdapter({ exe: f.exe, scriptsDir: dir }).models())[0]?.id ?? '') +
       ((await cadAdapter({ exe: f.exe, scriptsDir: dir }).models())[0]?.weightsSha256 ?? '');
@@ -166,6 +222,5 @@ describe('cadAdapter: a job', () => {
     expect(await id()).toBe(before);
     writeFileSync(join(dir, 'tessellate.py'), `${readFileSync(join(dir, 'tessellate.py'))} `);
     expect(await id()).not.toBe(before);
-    rmSync(dir, { recursive: true, force: true });
   });
 });

@@ -70,14 +70,16 @@ describe('qa cad', () => {
     const found = cad(asset({ ...m, indices: m.indices.slice(3) }));
     expect(found.map((f) => f.code)).toEqual(['T3D_CAD_OPEN']);
     expect(found[0]?.message).toContain('3 open edge(s)');
-    expect(found[0]?.fix).toContain('zero-thickness face or a failed boolean');
+    expect(found[0]?.fix).toContain('zero-thickness face, a failed boolean');
   });
 
   it('fails two interpenetrating boxes merged into one shell: T3D_CAD_SELF_INTERSECT', () => {
     const m = merge([cube(), box({ size: [1, 1, 1], at: [0.4, 0.3, 0.2], color: c })]);
     const found = cad(asset(m));
     expect(found.map((f) => f.code)).toEqual(['T3D_CAD_SELF_INTERSECT']);
-    expect(found[0]?.message).toMatch(/\d+ triangle pair\(s\) cross, the first near \[/);
+    expect(found[0]?.message).toMatch(
+      /\d+ triangle pair\(s\) cross or overlap in one plane, the first near \[/,
+    );
   });
 
   it('fails a deviation twice the chord: T3D_CAD_DEVIATION', () => {

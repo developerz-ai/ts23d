@@ -255,6 +255,6 @@ export {
   type ToolExecOptions,
   type ToolProc,
 } from './tool-spawn.ts';
-export { validateOutputs } from './validate.ts';
+export { cadLodNode, validateOutputs } from './validate.ts';
 export type { WireFetch, WireInit, WireReply } from './wire.ts';
 export { defaultFetch } from './wire.ts';

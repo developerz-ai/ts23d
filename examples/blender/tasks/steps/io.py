@@ -5,7 +5,9 @@
 # lod0 / lod1 / lod2, PNG images, a skin when bound (and every clip of a kept source rig), no
 # tangents (ts23d computes MikkTSpace) —
 # and reads the file back to report what it holds (nodes, image mimes, joints) and to refuse a
-# material that is not opaque or a base colour image that is not an RGB PNG.
+# material that is not opaque or a base colour image that is not an RGB PNG. A GLB is a LOD chain
+# (one model three times) only by explicit metadata, never by node names alone: a CAD job's
+# generator (examples/cad glb.py) or the `asset.extras` mark `export` writes.
 
 import json
 import os
@@ -17,6 +19,21 @@ from tasks import common
 from tasks.steps import rig_source
 from tasks.steps import state as st
 
+# asset.extras key `export` writes: the chain's node names, finest first.
+LOD_CHAIN = "t3dLodChain"
+CAD_GENERATOR = "ts23d examples/cad"
+
+
+def lod_chain(path):
+    """The LOD node names a ts23d writer declared for the GLB at `path`, finest first, else ()."""
+    asset = _chunks(path)[0].get("asset", {})
+    names = (asset.get("extras") or {}).get(LOD_CHAIN)
+    if isinstance(names, list) and all(isinstance(n, str) for n in names):
+        return tuple(names)
+    if asset.get("generator") == CAD_GENERATOR:
+        return ("lod0", "lod1", "lod2")
+    return ()
+
 
 def load(state):
     """Import request.mesh, join its meshes into the working object."""
@@ -26,11 +43,12 @@ def load(state):
         bpy.context.scene.render.fps = fps
     imported = common.import_glb(path)
     imported = rig_source.without_bone_shapes(imported)
-    # A LOD chain (a `cad` or `blender` output: nodes lod0, lod1, lod2) is one model three times:
-    # lod0 is the source; joining all three would stack the LODs into one mesh (D624).
-    names = {o.name for o in common.meshes(imported)}
-    if "lod0" in names and names & {"lod1", "lod2"}:
-        coarse = [o for o in imported if o.type == "MESH" and o.name in ("lod1", "lod2")]
+    # A LOD chain (a `cad` or `blender` output, declared by metadata) is one model three times: its
+    # first node is the source; joining all of them would stack the LODs into one mesh (D624). A
+    # plain GLB whose meshes happen to be named lod0, lod1 keeps every mesh.
+    chain = lod_chain(path)
+    if chain and chain[0] in {o.name for o in common.meshes(imported)}:
+        coarse = [o for o in imported if o.type == "MESH" and o.name in chain[1:]]
         imported = [o for o in imported if o not in coarse]
         for o in coarse:
             bpy.data.objects.remove(o, do_unlink=True)
@@ -111,6 +129,7 @@ def run(state, step):
         export_cameras=False,
         export_lights=False,
     )
+    mark_lod_chain(path, [o.name for o in lods])
     facts = read_back(path)
     if animated:
         want = sorted(c["name"] for c in state.report["source"]["rig"]["clips"])
@@ -139,16 +158,36 @@ def run(state, step):
     return {"bytes": os.path.getsize(path), "images": {k: i.size[0] for k, i in state.images.items()}}
 
 
-def read_back(path):
-    """What the written GLB holds, from its JSON chunk: the layout the importer relies on."""
+def _chunks(path):
+    """(JSON document, BIN chunk bytes) of the GLB at `path`."""
     with open(path, "rb") as f:
         magic, _version, _length = struct.unpack("<4sII", f.read(12))
         size, kind = struct.unpack("<I4s", f.read(8))
         if magic != b"glTF" or kind != b"JSON":
-            raise ValueError("the exporter wrote no glTF binary")
+            raise ValueError(f"{os.path.basename(path)} is not a glTF binary")
         doc = json.loads(f.read(size).decode("utf-8"))
-        f.read(8)
-        blob = f.read()
+        rest = f.read()
+    return doc, rest[8:]
+
+
+def mark_lod_chain(path, names):
+    """Declare the GLB at `path` a LOD chain (asset.extras[LOD_CHAIN] = names), in place."""
+    with open(path, "rb") as f:
+        data = f.read()
+    size = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20 : 20 + size].decode("utf-8"))
+    doc.setdefault("asset", {}).setdefault("extras", {})[LOD_CHAIN] = list(names)
+    js = json.dumps(doc, separators=(",", ":"), sort_keys=True).encode()
+    js += b" " * (-len(js) % 4)
+    tail = data[20 + size :]  # the BIN chunk, header included, as the exporter wrote it
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + len(tail)))
+        f.write(struct.pack("<I4s", len(js), b"JSON") + js + tail)
+
+
+def read_back(path):
+    """What the written GLB holds, from its JSON chunk: the layout the importer relies on."""
+    doc, blob = _chunks(path)
     nodes = doc.get("nodes", [])
     for m in doc.get("materials", []):
         if m.get("alphaMode", "OPAQUE") != "OPAQUE":

@@ -9,8 +9,8 @@ from cad_select import AXES, edge_matches, face_matches, pick
 MM = 1000.0
 # Fields that are not lengths (everything else numeric is metres → millimetres).
 NOT_LENGTH = {"angle", "start", "count", "rotate", "upTo"}
-# A revolve angle this close to 2π is a full turn (the program rounds floats to 1e-6).
-FULL_TURN = 1e-5  # rad
+# The program rounds floats to 1e-6 (canonicalJson): a full turn arrives as round(2π, 6) exactly.
+FULL_TURN = round(2 * math.pi, 6)  # rad
 # Ops that, dropped at a LOD, pass their first solid on under their own id (cad-step-order.ts).
 PASS_THROUGH = {"fillet", "chamfer", "shell", "union", "subtract", "intersect"}
 
@@ -47,6 +47,10 @@ def plan(steps, output, lod):
         if sid is None:
             continue
         if applies(s, lod):
+            if "a" in s and alias.get(s["a"]) == alias.get(s["b"]):
+                # ts23d refuses this too (cad-step-order.ts); a hand-written program may not.
+                raise StepError(i, s["op"], f"takes '{alias.get(s['a'])}' twice at LOD{lod}: "
+                                f"'{s['a']}' and '{s['b']}' are both it there")
             alias[sid], made_by[sid] = sid, i
         elif s["op"] in PASS_THROUGH:
             alias[sid] = alias.get(s.get("of", s.get("a")))
@@ -113,8 +117,8 @@ def make(k, s, solids, files):
         return _place(k, k.sphere(s["r"]), (0, 0, 0), at)
     if op == "revolve":
         pts = [_revolve_point(s["axis"], r, h) for r, h in s["profile"]]
-        # 6.283185 (2π rounded) must close, not leave a 3 µm slit.
-        angle = 2 * math.pi if abs(s["angle"] - 2 * math.pi) < FULL_TURN else s["angle"]
+        # 6.283185 (2π as sent) must close, not leave a 3 µm slit; 6.28318 is an opening.
+        angle = 2 * math.pi if s["angle"] == FULL_TURN else s["angle"]
         return k.revolve(pts, AXES[s["axis"]], angle)
     if op == "extrude":
         flat = lambda poly: [(x, y, 0.0) for x, y in poly]  # noqa: E731
@@ -159,7 +163,8 @@ def build(k, steps, output, lod, files):
     solids = {}
     for i in order:
         s = steps[i]
-        view = {sid: solids[alias[sid]] for sid in alias if alias[sid] in solids}
+        # Only this step's references: a chain of N steps stays O(N), not O(N²).
+        view = {s[k]: solids[alias[s[k]]] for k in ("of", "a", "b") if k in s}
         try:
             shape = make(k, s, view, files)
             why = k.problem(shape)

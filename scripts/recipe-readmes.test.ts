@@ -83,6 +83,20 @@ describe('withBlock', () => {
     expect(out.startsWith(`# Fox\n\n${block}\n\n## Identity`)).toBe(true);
   });
 
+  it('keeps the block at the top of a titleless README whose only `# ` line is in a code fence', () => {
+    const readme = 'Notes.\n\n```sh\n# Install\nbun i\n```\n';
+    const out = withBlock(readme, block);
+    expect(out).toBe(`${block}\n\n${readme}`);
+    expect(withBlock(out, block)).toBe(out);
+  });
+
+  it('skips a fenced `# ` line and puts the block under the real title', () => {
+    const readme = '```sh\n# Install\n```\n\n# Fox\n\nRed.\n';
+    expect(withBlock(readme, block)).toBe(
+      `\`\`\`sh\n# Install\n\`\`\`\n\n# Fox\n\n${block}\n\nRed.\n`,
+    );
+  });
+
   it('refuses unbalanced markers rather than guessing what to cut', () => {
     expect(() => withBlock(`# Fox\n\n${OPEN}\n## Identity\n`, block)).toThrow(Ts23dError);
   });

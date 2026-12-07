@@ -42,6 +42,8 @@ const slits = (asset: CompiledAsset): Gap[] =>
 interface Hit {
   readonly part: string;
   readonly colour: Vec3;
+  /** Distance along the ray. */
+  readonly t: number;
 }
 
 interface Tri {
@@ -109,13 +111,15 @@ class AxisRays {
     let bestT = Infinity;
     for (const tri of this.cells.get(key) ?? []) {
       const t = hitT(tri, from, dir);
-      if (t !== null && t < bestT) [bestT, best] = [t, { part: tri.part, colour: tri.colour }];
+      if (t !== null && t < bestT) [bestT, best] = [t, { part: tri.part, colour: tri.colour, t }];
     }
     return best;
   }
 }
 
 const CELL = 0.01;
+/** A height over the whole shark, where the downward tooth rays start. */
+const ABOVE = 20;
 
 /** Möller–Trumbore: where the ray meets the triangle (t > 0), or null. */
 function hitT({ a, b, c }: Tri, o: Vec3, d: Vec3): number | null {
@@ -227,13 +231,12 @@ describe('jaws', () => {
       const lip = new AxisRays(a, 2, (part, lm, v) => part === 'jaw_lower' && !tooth(lm, v));
       for (let v = 0; v < m.positions.length / 3; v++) {
         if (!tooth(m, v)) continue;
-        // 2 mm of tolerance: start the ray just above the vertex.
-        const p: Vec3 = [
-          m.positions[v * 3] ?? 0,
-          m.positions[v * 3 + 1] ?? 0,
-          (m.positions[v * 3 + 2] ?? 0) + 0.002,
-        ];
-        if (!lip.cast(p, [0, 0, -1]))
+        const p = at3(m.positions, v);
+        // The first lower-jaw skin met from above is its top (lip, mouth floor): a tooth must sit
+        // on or over it, 2 mm of tolerance. Casting from the vertex down would accept a tooth
+        // through the mouth floor whose ray still meets the chin below.
+        const hit = lip.cast([p[0], p[1], ABOVE], [0, 0, -1]);
+        if (!hit || p[2] + 0.002 < ABOVE - hit.t)
           through.push(`${label}: ${p.map((x) => x.toFixed(3)).join(', ')}`);
       }
     }

@@ -34,10 +34,24 @@ Debian or Ubuntu. `t3d doctor` reports both.
 AppImage). The adapter looks for `~/.ts23d/freecad/usr/bin/freecadcmd`, then `freecadcmd` on PATH:
 
 ```sh
-mkdir -p ~/.ts23d/freecad-dl && cd ~/.ts23d/freecad-dl
-curl -sSL -o FreeCAD.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
-chmod +x FreeCAD.AppImage && ./FreeCAD.AppImage --appimage-extract >/dev/null
-rm -rf ~/.ts23d/freecad && mv squashfs-root ~/.ts23d/freecad && rm FreeCAD.AppImage
+# A subshell with set -e and one command per line (set -e ignores failures inside `a && b`): any
+# failed step stops before the working install is touched. Extracts into a fresh staging
+# directory and checks the new freecadcmd runs before swapping it in.
+(
+  set -e
+  dl=~/.ts23d/freecad-dl
+  rm -rf "$dl"
+  mkdir -p "$dl"
+  cd "$dl"
+  curl -fsSL -o FreeCAD.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
+  chmod +x FreeCAD.AppImage
+  ./FreeCAD.AppImage --appimage-extract >/dev/null                      # → $dl/squashfs-root
+  "$dl/squashfs-root/usr/bin/freecadcmd" --version | grep 'FreeCAD 26\.3' # the new copy runs
+  rm -rf ~/.ts23d/freecad.old
+  if [ -e ~/.ts23d/freecad ]; then mv ~/.ts23d/freecad ~/.ts23d/freecad.old; fi # kept until the swap
+  mv "$dl/squashfs-root" ~/.ts23d/freecad
+  rm -rf ~/.ts23d/freecad.old "$dl"
+)
 ```
 
 Tested on FreeCAD 26.3.0 (OCCT 8.0.2).
@@ -46,12 +60,26 @@ Tested on FreeCAD 26.3.0 (OCCT 8.0.2).
 
 | Adapter | Command | Default executable |
 |---|---|---|
-| `cadAdapter()` | `python -I ts23d_cad_job.py <job.json>` | `~/.ts23d/cad/bin/python`, else `python3` |
-| `freecadAdapter()` | `freecadcmd -c "<runpy of ts23d_cad_job.py with job.json>"` | `~/.ts23d/freecad/usr/bin/freecadcmd`, else `freecadcmd` |
+| `cadAdapter()` | `python -I scripts/ts23d_cad_job.py job.json` | `~/.ts23d/cad/bin/python`, else `python3` |
+| `freecadAdapter()` | `freecadcmd -c "import runpy, sys; sys.argv = [...]; runpy.run_path(...)"` | `~/.ts23d/freecad/usr/bin/freecadcmd`, else `freecadcmd` |
+
+Both run in the job's directory, which holds `job.json`, the inputs and a copy of these scripts
+under `scripts/`. `freecadcmd -c` is console mode; FreeCAD runs its one positional argument as
+Python when it is not an existing file (as `python -c` does; exit 1 on an exception). It tests the
+argument as a path first, so a part between slashes of 255+ bytes would be taken for a file name
+and silently not run: the code uses short paths relative to the job directory, and the adapter
+refuses code that would not run. A `.py` file argument is no substitute: FreeCAD imports it as a
+module, then waits at its console for input.
 
 Scripts directory: `scriptsDir`, else `T3D_CAD_SCRIPTS`, else this folder of a checkout. The model id
 (`cad:build123d@<version>+<scripts sha>`, `cad:freecad@…`) hashes the kernel version (OCCT included)
-and every script the backend runs, so an upgrade or an edit is a cache miss, never a silent change.
+and every script the backend runs, so an upgrade or an edit changes the model id and the job key a
+new run writes under. The adapter reads the scripts once, when it first lists its model, and copies
+those very bytes into each job's directory: a job never runs an edit its model id does not hash
+(a new adapter, e.g. the next `t3d neural run`, picks the edit up). It does not evict committed outputs: the cache answers by request, so an entry
+made by older scripts keeps serving its request and `t3d neural run` reports it as cached. To
+regenerate one, delete `recipes/<name>/neural/<key>/` (the folder whose `record.json` names the old
+model id) and run `t3d neural run recipes/<name>/<name>.ts` again.
 
 Rules the scripts keep (ADR 018): model in millimetres and write metres; mesh with absolute
 deflection on one thread; clear the cached triangulation before each LOD; no clocks or randomness

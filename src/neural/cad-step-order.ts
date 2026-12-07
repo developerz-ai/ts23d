@@ -70,12 +70,15 @@ export const CAD_PASS_THROUGH: readonly string[] = [
 const LOD_COUNT = 3;
 
 /** Refuse a program whose `upTo` gates leave a step, or the output, using a solid that is not
- *  built at some LOD (a dropped maker, pattern or place; a pass-through of one). */
+ *  built at some LOD (a dropped maker, pattern or place; a pass-through of one), or a boolean
+ *  whose two solids become one at some LOD (a dropped fillet of `a` passed on as `b`). */
 export function checkCadLods(steps: readonly Step[], output: string): void {
   for (let lod = 0; lod < LOD_COUNT; lod++) {
     // id → the step that made it at this LOD, or the step that dropped it (gone).
     const built = new Map<string, boolean>();
     const droppedBy = new Map<string, number>();
+    // id → the id of the solid it is at this LOD (a dropped pass-through is its first solid).
+    const solid = new Map<string, string>();
     steps.forEach((s, i) => {
       const op = String(s['op']);
       const upTo = s['upTo'];
@@ -90,7 +93,17 @@ export function checkCadLods(steps: readonly Step[], output: string): void {
               `give step ${i} upTo: ${lod - 1}, or raise the upTo that drops '${ref}'`,
             );
         }
-        if (typeof id === 'string') built.set(id, true);
+        const a = solid.get(String(s['a']));
+        if (a !== undefined && a === solid.get(String(s['b'])))
+          cadInvalid(
+            `step ${i} (${op})`,
+            `takes '${a}' twice at LOD${lod}: '${String(s['a'])}' and '${String(s['b'])}' are both '${a}' there (a dropped step passes its first solid on)`,
+            `give step ${i} upTo: ${lod - 1}, or gate the step between them no lower than step ${i}`,
+          );
+        if (typeof id === 'string') {
+          built.set(id, true);
+          solid.set(id, id);
+        }
         return;
       }
       if (typeof id !== 'string') return;
@@ -98,6 +111,8 @@ export function checkCadLods(steps: readonly Step[], output: string): void {
       const passes = CAD_PASS_THROUGH.includes(op);
       // Order checks ran first, so `first` was made earlier: it is built here or was dropped.
       built.set(id, passes && built.get(first) === true);
+      const passed = solid.get(first);
+      if (passes && passed !== undefined) solid.set(id, passed);
       if (built.get(id) !== true) droppedBy.set(id, passes ? (droppedBy.get(first) ?? i) : i);
     });
     if (built.get(output) !== true)

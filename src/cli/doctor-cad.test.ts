@@ -14,9 +14,13 @@ const done = (stdout: string): ToolProc => ({
 const MISSING: ToolProc = { code: null, stdout: '', stderr: '', timedOut: false, missing: true };
 
 /** Commands keyed by exe + first arg; files that exist. */
-const host = (cmds: Record<string, string>, files: readonly string[]): Host => ({
+const host = (
+  cmds: Record<string, string>,
+  files: readonly string[],
+  platform: Host['platform'] = 'linux',
+): Host => ({
   env: { TS23D_HOME: HOME },
-  platform: 'linux',
+  platform,
   exec: (exe, args) => {
     const out = cmds[`${exe} ${args[0] ?? ''}`];
     return Promise.resolve(out === undefined ? MISSING : done(out));
@@ -37,6 +41,15 @@ describe('doctor: CAD kernels', () => {
     const f = await check(h, 'freecad');
     expect(f?.status).toBe('info');
     expect(f?.fix).toContain(`${HOME}/freecad`);
+  });
+
+  test('macOS, build123d absent: the fix is the by-hand venv, never the refused t3d setup tools', async () => {
+    const b = await check(host({}, [], 'darwin'), 'build123d');
+    expect(b?.status).toBe('missing');
+    expect(b?.fix).not.toStartWith('t3d setup tools');
+    expect(b?.fix).toContain(`uv venv --python 3.12 ${HOME}/cad`);
+    expect(b?.fix).toContain('requirements.lock');
+    expect(b?.fix).toContain('t3d setup runs on Linux');
   });
 
   test('libGL present, build123d absent: the fix is t3d setup tools', async () => {

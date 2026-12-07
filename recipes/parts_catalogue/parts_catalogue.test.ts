@@ -56,6 +56,27 @@ function dims(mesh: Mesh, nuts: readonly (readonly number[])[]) {
   return { d: b.max[0] - b.min[0], c: back, k };
 }
 
+/** Hole centres of a drilled flange mesh (part frame), measured, not read from the program: each
+ *  hole-wall vertex (normal level, between hub and rim) plus the hole radius along its normal
+ *  (which points into the hole) is its axis; grouped by the nearest of `n` angular sectors. */
+function holeCentres(mesh: Mesh, holeR: number, n: number): [number, number][] {
+  const sums = Array.from({ length: n }, () => [0, 0, 0]);
+  for (let i = 0; i < mesh.positions.length / 3; i++) {
+    const [x = 0, y = 0] = [mesh.positions[i * 3], mesh.positions[i * 3 + 1]];
+    const [nx = 0, ny = 0, nz = 0] = [0, 1, 2].map((k) => mesh.normals[i * 3 + k]);
+    const r = dmath.hypot(x, y);
+    if (Math.abs(nz) > 0.1 || r < 0.075 || r > 0.1) continue;
+    const c = [x + holeR * nx, y + holeR * ny];
+    const turn = dmath.atan2(c[1] ?? 0, c[0] ?? 0) / (2 * Math.PI);
+    const s = sums[(Math.round((turn < 0 ? turn + 1 : turn) * n - 0.5) + n) % n];
+    if (!s) continue;
+    s[0] = (s[0] ?? 0) + (c[0] ?? 0);
+    s[1] = (s[1] ?? 0) + (c[1] ?? 0);
+    s[2] = (s[2] ?? 0) + 1;
+  }
+  return sums.map(([sx = 0, sy = 0, k = 0]) => [sx / k, sy / k]);
+}
+
 afterEach(() => clearNeuralSources());
 
 describe('parts_catalogue flange: failures first', () => {
@@ -96,6 +117,21 @@ describe('parts_catalogue flange', () => {
     check();
     await cached();
     check();
+  });
+
+  it('the drilled holes are measured on the 180 mm circle, each under its nut (cached LOD0)', async () => {
+    await cached();
+    const { c, mesh } = flangeOf(0);
+    const nuts = c.parts
+      .filter((p) => p.name.startsWith('flange_nut_'))
+      .map((p) => [p.at[0] - AT[0], p.at[1] - AT[1]] as const);
+    const holes = holeCentres(mesh, 0.009, nuts.length);
+    expect(holes).toHaveLength(8);
+    holes.forEach(([x, y], i) => {
+      expect(Math.abs((2 * dmath.hypot(x, y)) / 0.18 - 1)).toBeLessThan(0.002);
+      const [nx = 0, ny = 0] = nuts[i] ?? [];
+      expect(dmath.hypot(x - nx, y - ny)).toBeLessThan(0.0005);
+    });
   });
 
   it('the fallback keeps the solid’s bounds within 2 %', async () => {

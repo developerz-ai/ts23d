@@ -29,7 +29,8 @@ const params = {
   pipe: 0.114,
   outer: 0.22,
   thickness: 0.02,
-  pcd: 0.18,
+  /** 0: derived from the rim (pcdOf); DN100's derived circle is EN 1092-1's 180 mm. */
+  pcd: 0,
   bolts: 8,
   boltSize: 'M16' as MetricSize,
 };
@@ -41,6 +42,17 @@ const hubOf = (p: FlangeParams) => ({
   rn: p.pipe / 2 + (p.outer / 2 - p.pipe / 2) * 0.3,
   top: p.thickness * 3,
 });
+
+/** EN 1092-1 bolt hole: thread + 2 mm (M16 → 18 mm). */
+const holeOf = (p: FlangeParams): number => METRIC[p.boltSize].d + 0.002;
+
+/** The bolt circle: `pcd`, or (pcd 0) one hole plus 2 mm in from the rim (EN 1092-1: DN100's
+ *  220 mm rim, 18 mm holes → 180 mm); if that cuts into the hub, midway between hub and rim. */
+export function pcdOf(p: FlangeParams): number {
+  if (p.pcd > 0) return p.pcd;
+  const rim = p.outer - 2 * holeOf(p) - 0.004;
+  return rim - holeOf(p) >= hubOf(p).rn * 2 ? rim : hubOf(p).rn + p.outer / 2;
+}
 
 /** Angle of bolt i: holes straddle the centrelines (EN 1092-1), half a pitch off the X axis. */
 export const boltAngle = (i: number, bolts: number): number => ((i + 0.5) / bolts) * Math.PI * 2;
@@ -72,7 +84,8 @@ export function flangeBody(p: FlangeParams, lod: Lod): Mesh {
 export function nutSeats(p: FlangeParams): Vec3[] {
   return Array.from({ length: p.bolts }, (_, i) => {
     const a = boltAngle(i, p.bolts);
-    return [(p.pcd / 2) * dmath.cos(a), (p.pcd / 2) * dmath.sin(a), p.thickness - 0.0005];
+    const r = pcdOf(p) / 2;
+    return [r * dmath.cos(a), r * dmath.sin(a), p.thickness - 0.0005];
   });
 }
 
@@ -85,16 +98,17 @@ export const flange = definePart({
     pipe: { min: 0.01, max: 2, unit: 'm', doc: 'pipe outside diameter it welds to' },
     outer: { min: 0.03, max: 3, unit: 'm', doc: 'flange outside diameter' },
     thickness: { min: 0.004, max: 0.2, unit: 'm' },
-    pcd: { min: 0.02, max: 3, unit: 'm', doc: 'bolt circle (pitch circle) diameter' },
+    pcd: { min: 0, max: 3, unit: 'm', doc: 'bolt circle (pitch circle) diameter; 0: from the rim' },
     bolts: { min: 0, max: 48, unit: 'count' },
     boltSize: { oneOf: METRIC_SIZES },
   },
   validate: (p) => {
     if (p.outer < p.pipe * 1.3)
       return `outer Ø ${p.outer} m leaves no room round a ${p.pipe} m pipe`;
-    const hole = METRIC[p.boltSize].d + 0.002;
-    if (p.pcd + hole > p.outer || p.pcd - hole < hubOf(p).rn * 2)
-      return `a ${p.pcd} m bolt circle of ${p.boltSize} holes does not fit between the hub and the rim`;
+    const hole = holeOf(p);
+    const pcd = pcdOf(p);
+    if (p.bolts > 0 && (pcd + hole > p.outer || pcd - hole < hubOf(p).rn * 2))
+      return `a ${pcd.toFixed(4)} m bolt circle of ${p.boltSize} holes does not fit between the hub and the rim`;
     return undefined;
   },
   build(b, p) {
@@ -102,6 +116,24 @@ export const flange = definePart({
     return merge([flangeBody(p, b.lod), ...nutSeats(p).map((at) => place(nut, { at }))]);
   },
 });
+
+/** The bolt holes, drilled up to LOD1: none for 0 bolts, one cutter for 1, else a polar pattern. */
+function drillSteps(p: FlangeParams): CadStep[] {
+  if (p.bolts === 0) return [];
+  const r = pcdOf(p) / 2;
+  const a = boltAngle(0, p.bolts);
+  // One bolt sits where the pattern's first copy would: the cutter turned by its angle.
+  const at: Vec3 =
+    p.bolts === 1 ? [r * dmath.cos(a), r * dmath.sin(a), p.thickness / 2] : [r, 0, p.thickness / 2];
+  const hole: CadStep = { op: 'cylinder', id: 'hole', r: holeOf(p) / 2, h: p.thickness * 3, at };
+  if (p.bolts === 1)
+    return [hole, { op: 'subtract', id: 'drilled', a: 'body', b: 'hole', upTo: 1 }];
+  return [
+    hole,
+    { op: 'pattern', id: 'holes', of: 'hole', polar: { count: p.bolts, start: a } },
+    { op: 'subtract', id: 'drilled', a: 'body', b: 'holes', upTo: 1 },
+  ];
+}
 
 /** The same flange as a CAD program: holes up to LOD1, hub fillet and rim chamfer at LOD0. */
 export function flangeSteps(p: FlangeParams): CadStep[] {
@@ -121,26 +153,12 @@ export function flangeSteps(p: FlangeParams): CadStep[] {
         [rp * 0.86, top],
       ],
     },
-    // EN 1092-1 holes: thread + 2 mm (M16 → 18 mm).
-    {
-      op: 'cylinder',
-      id: 'hole',
-      r: (METRIC[p.boltSize].d + 0.002) / 2,
-      h: t * 3,
-      at: [p.pcd / 2, 0, t / 2],
-    },
-    {
-      op: 'pattern',
-      id: 'holes',
-      of: 'hole',
-      polar: { count: p.bolts, start: boltAngle(0, p.bolts) },
-    },
-    { op: 'subtract', id: 'drilled', a: 'body', b: 'holes', upTo: 1 },
+    ...drillSteps(p),
     // The cast hub runs into the plate on a radius (EN 1092-1 type 11: r ≈ 8 mm at DN100).
     {
       op: 'fillet',
       id: 'hub',
-      of: 'drilled',
+      of: p.bolts > 0 ? 'drilled' : 'body',
       edges: { by: 'circle', radius: rn, at: t },
       size: 0.008,
       upTo: 0,

@@ -1,7 +1,11 @@
 // The bounding-box tree cad-pairs.ts walks against itself: median split on the longest axis,
 // leaves of ≤ LEAF triangles, big planar faces split off first into subtrees of their own, and
-// per node the plane all its triangles lie in and the corner they all share (when they do).
-// cad-prune.ts uses both to skip node pairs that cannot hold a crossing.
+// per node the plane all its triangles lie in, the corner they all share when their fan round it
+// cannot cross itself (cad-hub.ts), and the shell they all belong to (when they do). cad-prune.ts
+// uses them to skip node pairs that cannot hold a crossing.
+
+import { groupSplit, planeGroups } from './cad-groups.ts';
+import { safeFan } from './cad-hub.ts';
 
 const LEAF = 8;
 /** Distance from a plane under which a corner lies in it, metres (the weld grid's 1 µm). */
@@ -14,58 +18,22 @@ export interface Tree {
   readonly node: number[];
   /** Triangle per slot. */
   readonly order: Int32Array;
-  /** Per node: unit normal xyz and offset of the plane all its triangles lie in; NaN when none. */
+  /** Per node: unit normal xyz and offset of the plane all its triangles lie in, all facing
+   *  along the normal; NaN when none. */
   readonly flat: number[];
-  /** Per node: the welded corner every one of its triangles has (a fan's apex); −1 when none. */
+  /** Per node: the welded corner every one of its triangles has, round a fan that cannot cross
+   *  itself (a cone's apex); −1 when none. */
   readonly hub: number[];
-}
-
-/** Triangles in one plane this many or more keep a subtree of their own. */
-const GROUP = 32;
-
-/**
- * Plane group per triangle: the triangles of one big planar face share an id (normal to 1e-3,
- * offset to 0.1 mm: it shapes the tree, `coplanar` decides); the rest share the last id, n.
- */
-function planeGroups(plane: Float64Array, n: number): Int32Array {
-  const key: string[] = [];
-  const size = new Map<string, number>();
-  for (let t = 0; t < n; t++) {
-    const [x, y, z, d] = [0, 1, 2, 3].map((k) => plane[t * 4 + k] ?? 0) as [
-      number,
-      number,
-      number,
-      number,
-    ];
-    const len = Math.sqrt(x * x + y * y + z * z);
-    const k = len > 0 ? [x, y, z].map((v) => Math.round((v / len) * 1e3)).join() : '';
-    key.push(len > 0 ? `${k},${Math.round((d / len) * 1e4)}` : '');
-    size.set(key[t] ?? '', (size.get(key[t] ?? '') ?? 0) + 1);
-  }
-  const ids = new Map<string, number>();
-  return Int32Array.from(key, (k) => {
-    if (k === '' || (size.get(k) ?? 0) < GROUP) return n;
-    const id = ids.get(k) ?? ids.size;
-    ids.set(k, id);
-    return id;
-  });
-}
-
-/** Slot count of the left child when [start, start + count) spans several plane groups: the
- *  group boundary nearest the middle; 0 when it is one group (split in space). */
-function groupSplit(group: Int32Array, order: Int32Array, start: number, count: number): number {
-  let best = 0;
-  for (let s = start + 1; s < start + count; s++)
-    if (group[order[s] ?? 0] !== group[order[s - 1] ?? 0]) {
-      const at = s - start;
-      if (best === 0 || Math.abs(at - count / 2) < Math.abs(best - count / 2)) best = at;
-    }
-  return best;
+  /** Per node: the shell every one of its triangles belongs to; −1 when several. */
+  readonly shell: number[];
+  /** Per node: min xyz, max xyz of its triangles' unit normals (zero for a degenerate one). */
+  readonly normals: number[];
 }
 
 /**
- * `tbox`: per triangle min xyz, max xyz. `plane`: per triangle (unnormalised) normal xyz and
- * offset. `tri`: per triangle its three corners. `ids`: per triangle its three welded corner ids.
+ * `tbox`: per triangle min xyz, max xyz. `plane`: per triangle unit normal xyz (zero when degenerate) and
+ * offset. `tri`: per triangle its three corners. `ids`: per triangle its three welded corner ids
+ * (vertex indices into `P`). `shellOf`: per triangle its shell.
  */
 export function buildTree(
   tbox: Float64Array,
@@ -73,15 +41,29 @@ export function buildTree(
   tri: Float64Array,
   ids: Int32Array,
   n: number,
+  P: ArrayLike<number>,
+  shellOf: Int32Array,
 ): Tree {
   const group = planeGroups(plane, n);
   const order = Int32Array.from({ length: n }, (_, i) => i).sort(
     (a, b) => (group[a] ?? 0) - (group[b] ?? 0) || a - b,
   );
   const box: number[] = [];
+  const normals: number[] = [];
   const node: number[] = [];
   const flat: number[] = [];
   const hub: number[] = [];
+  const shell: number[] = [];
+  const shellAt = (start: number, count: number): number => {
+    const s = shellOf[order[start] ?? 0] ?? -1;
+    for (let i = start + 1; i < start + count; i++) if (shellOf[order[i] ?? 0] !== s) return -1;
+    return s;
+  };
+  const fanHub = (start: number, count: number, inherited: number): number => {
+    if (inherited >= 0) return inherited;
+    const v = hubOf(start, count);
+    return v >= 0 && safeFan(P, ids, order.subarray(start, start + count), v) ? v : -1;
+  };
   const hubOf = (start: number, count: number): number => {
     const first = order[start] ?? 0;
     for (let c = 0; c < 3; c++) {
@@ -115,6 +97,10 @@ export function buildTree(
     const [ux, uy, uz, ud] = unit as [number, number, number, number];
     for (let s = start; s < start + count; s++) {
       const t = order[s] ?? 0;
+      // One facing too: a folded triangle in the plane overlaps its neighbour.
+      const facing =
+        ux * (plane[t * 4] ?? 0) + uy * (plane[t * 4 + 1] ?? 0) + uz * (plane[t * 4 + 2] ?? 0);
+      if (facing < 0) return none;
       for (let c = 0; c < 3; c++) {
         const o = t * 9 + c * 3;
         const off = ux * (tri[o] ?? 0) + uy * (tri[o + 1] ?? 0) + uz * (tri[o + 2] ?? 0) - ud;
@@ -123,7 +109,15 @@ export function buildTree(
     }
     return unit;
   };
-  const make = (start: number, count: number): number => {
+  /** Widen node id's normal box by the xyz at `src[i * stride + at]`. */
+  const widen = (id: number, i: number, src: ArrayLike<number>, stride: number, at = 0): void => {
+    for (let k = 0; k < 3; k++) {
+      const v = src[i * stride + at + k] ?? 0;
+      normals[id * 6 + k] = Math.min(normals[id * 6 + k] ?? 0, v);
+      normals[id * 6 + 3 + k] = Math.max(normals[id * 6 + 3 + k] ?? 0, v);
+    }
+  };
+  const make = (start: number, count: number, inherited: number): number => {
     const id = node.length / 4;
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
@@ -135,10 +129,19 @@ export function buildTree(
       }
     }
     box.push(...lo, ...hi);
+    normals.push(1, 1, 1, -1, -1, -1);
     node.push(-1, -1, start, count);
-    flat.push(...planeOf(start, count));
-    hub.push(hubOf(start, count));
-    if (count <= LEAF) return id;
+    const p = planeOf(start, count);
+    flat.push(...p);
+    // A flat node needs no hub: cad-prune.ts skips it within its shell (`facing`).
+    const h = Number.isNaN(p[0]) ? fanHub(start, count, inherited) : inherited;
+    hub.push(h);
+    shell.push(-1);
+    if (count <= LEAF) {
+      shell[id] = shellAt(start, count);
+      for (let s = start; s < start + count; s++) widen(id, order[s] ?? 0, plane, 4);
+      return id;
+    }
     let half = groupSplit(group, order, start, count);
     if (half === 0) {
       const span = [0, 1, 2].map((k) => (hi[k] ?? 0) - (lo[k] ?? 0));
@@ -148,12 +151,17 @@ export function buildTree(
         .sort((a, b) => centre(a, axis) - centre(b, axis) || a - b);
       half = count >> 1;
     }
-    const left = make(start, half);
-    const right = make(start + half, count - half);
+    const left = make(start, half, h);
+    const right = make(start + half, count - half, h);
     node[id * 4] = left;
     node[id * 4 + 1] = right;
+    widen(id, left, normals, 6);
+    widen(id, left, normals, 6, 3);
+    widen(id, right, normals, 6);
+    widen(id, right, normals, 6, 3);
+    shell[id] = shell[left] === shell[right] ? (shell[left] ?? -1) : -1;
     return id;
   };
-  if (n > 0) make(0, n);
-  return { box, node, order, flat, hub };
+  if (n > 0) make(0, n, -1);
+  return { box, node, order, flat, hub, shell, normals };
 }

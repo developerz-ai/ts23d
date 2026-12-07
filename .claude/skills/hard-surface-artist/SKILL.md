@@ -39,7 +39,7 @@ sets; `paint: { strip: { color, strip } }` maps them onto the trim sheet. Always
 the code-built mesh with the same bounds (`checkCadFallback` in the recipe test, 2 %): a machine
 without the cache builds it. Fill with `bun run t3d neural run <recipe>` (`t3d setup tools` installs
 build123d); commit `recipes/<name>/neural/`. The `cad` QA gate checks the part is watertight,
-manifold, wound outward and within its chord. Example: `cadFlange` in `recipes/_parts/flange.ts`.
+manifold, wound outward and within 1.05 × its chord tolerance (the kernel samples the deviation). Example: `cadFlange` in `recipes/_parts/flange.ts`.
 
 Code is enough for primitive forms (boxes, lathes, prisms, extrusions), for parts under a coat
 or decal that hides edges, and for anything an agent shapes by eye. Keep fasteners, coax sleeves

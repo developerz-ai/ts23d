@@ -1,5 +1,6 @@
-// Test fixtures for QA `cad`: a compiled asset whose parts carry CAD evidence, as plan 101 slice 05
-// will set it on parts imported from a `cad` cache entry (core's Part has no `cad` field yet).
+// Test fixtures for QA `cad`: attach CAD evidence (the `cad` field the gate selects parts by) to
+// every part of a compiled asset, as `cadPart` does from a `cad` cache entry, without running a
+// kernel or reading the cache.
 
 import type { CadEvidence, CompiledAsset } from '../core/index.ts';
 

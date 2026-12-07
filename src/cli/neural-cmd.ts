@@ -94,13 +94,26 @@ function filledOf(entry: NeuralEntry, dir: string, cached: boolean): NeuralFille
 export const ROUNDS = 5;
 
 /** Compile only to list the asks. A part with no CPU path (`cadPart` without a fallback) throws
- *  T3D_NEURAL_MISSING on its miss after the ask is listed: the run fills it, so that is no error. */
-function collectAsks(asset: Parameters<typeof compile>[0], lod: Lod): void {
+ *  T3D_NEURAL_MISSING on its miss after the ask is listed: the run fills it, so that is no error.
+ *  A T3D_NEURAL_MISSING with no miss recorded by this compile is nothing the run can fill: it is
+ *  returned as a missing entry, so `--require-neural` still fails on it. */
+function collectAsks(
+  asset: Parameters<typeof compile>[0],
+  lod: Lod,
+  missesSeen: () => number,
+): { message: string; fix: string } | undefined {
+  const before = missesSeen();
   try {
     compile(asset, { lod });
   } catch (e) {
     if (!(isTs23dError(e) && e.code === 'T3D_NEURAL_MISSING')) throw e;
+    if (missesSeen() > before) return undefined;
+    return {
+      message: `${asset.name} LOD${lod} threw it with no request missing: ${e.message.replace(/^T3D_NEURAL_MISSING: /, '')}`,
+      fix: e.fix,
+    };
   }
+  return undefined;
 }
 
 export async function neuralRun(
@@ -132,10 +145,12 @@ export async function neuralRun(
     const cache = neuralCache({ recipe, entries: await loadNeuralEntries(dir) });
     // Requests already answered by the committed cache: reported as `=` lines, so a full hit does
     // not read as "asks for nothing".
+    let missed = 0;
     const counted: RecipeNeuralCache = {
       ...cache,
       get: (task, request, ask) => {
         const r = cache.get(task, request, ask);
+        if (r.fallback) missed++;
         const entry = r.fallback
           ? undefined
           : cache.entries().find((e) => e.record.key === r.record.key);
@@ -148,8 +163,12 @@ export async function neuralRun(
       counted,
       assets.map((a) => a.name),
     );
-    for (const a of assets) for (const lod of LODS) collectAsks(a, lod);
     missing = [];
+    for (const a of assets)
+      for (const lod of LODS) {
+        const thrown = collectAsks(a, lod, () => missed);
+        if (thrown) missing.push(thrown);
+      }
     // A miss fed by a local output this machine does not hold has no bytes to send.
     const absent = cache.absentLocal();
     const jobs = cache.misses().filter((job, i) => {

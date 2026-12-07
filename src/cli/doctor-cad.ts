@@ -5,7 +5,7 @@
 
 import { join } from 'node:path';
 import { BUILD123D_VERSION, FREECAD_VERSION } from '../neural/index.ts';
-import { type Check, firstTool, type Host, type TierPaths } from './tier-probe.ts';
+import { type Check, firstTool, type Host, refusal, type TierPaths } from './tier-probe.ts';
 
 /** Where distributions put libGL.so.1. */
 export const LIBGL_PATHS = [
@@ -33,6 +33,11 @@ export async function cadChecks(host: Host, p: TierPaths): Promise<Check[]> {
     ),
   ]);
   const libgl = host.platform !== 'linux' || LIBGL_PATHS.some((f) => host.exists(f));
+  // Where `t3d setup tools` refuses (not Linux), the fix is the by-hand venv, not setup.
+  const noSetup = refusal('tools', host.platform);
+  const setup = noSetup
+    ? `make the venv by hand (examples/cad/README.md): uv venv --python 3.12 ${join(p.home, 'cad')}, then uv pip install --python ${python} -r examples/cad/requirements.lock (${noSetup})`
+    : 't3d setup tools';
   const base = { group: 'tools' } as const;
   const build123d: Check = b123d
     ? {
@@ -47,7 +52,7 @@ export async function cadChecks(host: Host, p: TierPaths): Promise<Check[]> {
         status: 'missing',
         detail: `no build123d ${BUILD123D_VERSION} at ${python}${libgl ? '' : '; libGL.so.1 not found'} (cad task)`,
         fix: libgl
-          ? 't3d setup tools'
+          ? setup
           : 'sudo apt-get install libgl1 (the OCP wheel loads libGL.so.1), then t3d setup tools',
       };
   const fc: Check = freecad

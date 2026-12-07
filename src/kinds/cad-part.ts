@@ -20,7 +20,6 @@ import {
   type CadTolerance,
   cadOfReport,
   cadRequest,
-  requestKey,
   sha256Hex,
 } from '../neural/index.ts';
 import { type CadLook, cadLodMesh } from './cad-part-import.ts';
@@ -50,7 +49,8 @@ export interface CadPartOptions extends CadLook {
   /** The code-built mesh for a machine without the cache entry; same bounds within 2 %. */
   readonly fallback?: (ctx: BuildContext) => Mesh;
   /** Passes on either mesh after import (paint, wear, grime): the shell must stay closed (colours,
-   *  UVs, midpoint splits), or the `cad` gate fails it. */
+   *  UVs, midpoint splits), or the `cad` gate fails it; moving the bounds more than the chord
+   *  tolerance is T3D_RECIPE_INVALID (the kernel's deviation would describe other geometry). */
   readonly dress?: (mesh: Mesh) => Mesh;
   /** Placement and the rest of the part's options. */
   readonly part?: Omit<PartOptions, 'cad'>;
@@ -102,15 +102,33 @@ export function cadPart(ctx: BuildContext, o: CadPartOptions): CadPartResult {
       fix: RUN_FIX,
     });
   const lod = `lod${ctx.lod}` as const;
-  const mesh = dress(cadLodMesh(glb.bytes, ctx.lod, o));
-  const cad = {
-    lod: ctx.lod,
-    chord: request.tolerance[lod].chord,
-    deviation: cadOfReport(report.bytes).lods[lod].deviation,
-    key: requestKey('cad', request).slice(0, 12),
-  };
+  const chord = request.tolerance[lod].chord;
+  const solid = cadLodMesh(glb.bytes, ctx.lod, o);
+  const mesh = dress(solid);
+  checkDressKeepsShape(o.name, solid, mesh, chord);
+  // No cache key in the evidence: one request can have several entries (one per model), and the
+  // gate's message must not name a directory that may not be the one read.
+  const cad = { lod: ctx.lod, chord, deviation: cadOfReport(report.bytes).lods[lod].deviation };
   ctx.part(o.name, mesh, { ...o.part, cad });
   return { from: 'cad', mesh };
+}
+
+/** The kernel's deviation is evidence for the mesh it measured: a `dress` that moves the shell
+ *  (a scale, an offset, a dent) more than the chord tolerance would carry it onto other geometry. */
+function checkDressKeepsShape(name: string, solid: Mesh, dressed: Mesh, chord: number): void {
+  const a = boundsOf(solid);
+  const b = boundsOf(dressed);
+  for (let k = 0; k < 3; k++) {
+    const off = Math.max(
+      Math.abs((a.min[k] ?? 0) - (b.min[k] ?? 0)),
+      Math.abs((a.max[k] ?? 0) - (b.max[k] ?? 0)),
+    );
+    if (off > chord)
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `cadPart '${name}': dress moved the solid's bounds ${(off * 1000).toFixed(3)} mm (chord tolerance ${(chord * 1000).toFixed(3)} mm), so the kernel's deviation no longer describes it`,
+        fix: 'dress only surface attributes (colours, UVs, midpoint splits); change the shape in the CAD steps, or place it with `part.at`',
+      });
+  }
 }
 
 /** Worst bounds mismatch of `fallback` against `solid`: corner offset / solid's largest side. */

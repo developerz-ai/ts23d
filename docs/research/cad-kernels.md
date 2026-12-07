@@ -2,9 +2,10 @@
 
 **Both kernels build the same DN100 PN16 weld-neck flange as a valid solid (799.015 cm³ in both),
 and every tessellation from both is closed and 2-manifold. Each gives byte-identical meshes on two
-machines (AMD Ryzen and Intel Haswell) and in a Debian container, as long as the kernel version
-and the job script stay the same. The two kernels do not give the same bytes as each other: they
-ship different OCCT versions and weld vertices differently. Kernel work is about 0.03 s to build
+machines (AMD Ryzen and Intel Haswell), and build123d also in a Debian container (FreeCAD was not
+run there), as long as the kernel version and the job script stay the same. The two kernels do
+not give the same bytes as each other: they ship different OCCT versions and weld vertices
+differently. Kernel work is about 0.03 s to build
 and 0.01 to 0.07 s per LOD in both. A full build123d job takes 1.7 s of wall time, against 0.27 s
 for FreeCAD. Most of that gap is the 1.45 s it takes to import build123d once per Python process.
 Four rules follow from the spike: model in millimetres, mesh with absolute deflection on one
@@ -28,14 +29,24 @@ start with `~`.
 | Headless entry | `~/.ts23d/cad/bin/python job.py` | `~/.ts23d/freecad/usr/bin/freecadcmd job.py` |
 | System libraries | the OCP wheel needs `libGL.so.1` even in the `novtk` build: `python:3.12-slim` fails with `ImportError: libGL.so.1` until `apt-get install libgl1` | none beyond the AppImage |
 
-The FreeCAD install that worked, as run:
+The FreeCAD install that worked, staged so that a failed download, extraction or version check
+leaves an existing install alone (`~/.ts23d/freecad/usr/bin/freecadcmd --version` then prints
+`FreeCAD 26.3.0 Revision: 20261203`):
 
 ```sh
-mkdir -p ~/.ts23d/freecad-dl && cd ~/.ts23d/freecad-dl
-curl -sSL -o FreeCAD.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
-chmod +x FreeCAD.AppImage && ./FreeCAD.AppImage --appimage-extract >/dev/null
-rm -rf ~/.ts23d/freecad && mv squashfs-root ~/.ts23d/freecad && rm FreeCAD.AppImage
-~/.ts23d/freecad/usr/bin/freecadcmd --version   # FreeCAD 26.3.0 Revision: 20261203
+# In a subshell with set -e: any failed step stops before the working install is touched.
+(
+  set -e
+  dl=~/.ts23d/freecad-dl
+  rm -rf "$dl" && mkdir -p "$dl" && cd "$dl"
+  curl -fsSL -o FreeCAD.AppImage https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
+  chmod +x FreeCAD.AppImage && ./FreeCAD.AppImage --appimage-extract >/dev/null   # → $dl/squashfs-root
+  squashfs-root/usr/bin/freecadcmd --version | grep 'FreeCAD 26\.3'              # verify the new copy first
+  rm -rf ~/.ts23d/freecad.old
+  if [ -e ~/.ts23d/freecad ]; then mv ~/.ts23d/freecad ~/.ts23d/freecad.old; fi   # kept until the swap is done
+  mv squashfs-root ~/.ts23d/freecad
+  rm -rf ~/.ts23d/freecad.old "$dl"
+)
 ```
 
 The build123d lock (51 packages) came from `uv pip freeze --python ~/.ts23d/cad/bin/python >
@@ -112,7 +123,9 @@ is in millimetres, with absolute deflection on one thread. For FreeCAD:
 
 build123d writes separate vertices for each B-rep face, so its meshes have hard edges and every
 triangle belongs to exactly one named face. `MeshPart` welds vertices across faces, which halves the
-vertex count. To keep face names, the FreeCAD adapter has to mesh each face separately.
+vertex count. To keep face names, the shipped FreeCAD backend (`examples/cad/backend_freecad.py`)
+still makes one `MeshPart.meshFromShape` call per LOD, with `Segments=True`: one mesh segment per
+B-rep face, sharing boundary nodes. Do not replace it with separate per-face tessellations.
 
 The build123d tolerance sweep below uses the same command with 36 `name:chord:angle` arguments:
 
@@ -194,9 +207,10 @@ indices, plus the sha of the STEP export. FreeCAD was compared with the same has
 | … 2 mm / 0.8 | 1,060 | `b3e0aca9747a875b` | same | same | not run |
 | … 5 mm / 1.05 | 730 | `1c9428990fdec1d4` | same | same | not run |
 
-**Verdict.** With the same kernel version and the same script, each tool produced identical bytes
-on all three platforms. This held across two CPU vendors, glibc 2.39 and 2.41, and Python 3.12.3 and
-3.12.16. The two tools give each other different bytes. That is expected: they use OCCT 8.0.1 and
+**Verdict.** With the same kernel version and the same script, build123d produced identical bytes
+on all three platforms: two CPU vendors, glibc 2.39 and 2.41, and Python 3.12.3 and 3.12.16.
+FreeCAD produced identical bytes on both machines; it was not run in the container, so its
+glibc 2.41 and Python 3.12.16 behaviour is unmeasured. The two tools give each other different bytes. That is expected: they use OCCT 8.0.1 and
 8.0.2, and FreeCAD welds vertices across faces. The model id has to hash the tool and its version.
 That keeps the ADR 014 rule intact: committed outputs are the source of truth, and the kernel never
 runs in the gate.
@@ -247,11 +261,12 @@ CPU work, which fits the one `cpu` queue token planned in overview.md.
   gated off (rule 5). Tolerances are in metres in TypeScript; the job script multiplies by 1,000.
   Defaults are the §4 table.
 - **Slice 03 (adapters):** the job script models in millimetres and calls `Clean_s` with an
-  absolute, serial `BRepMesh_IncrementalMesh` (rules 1 to 3). It pins the STEP timestamp. It runs
+  absolute, serial `BRepMesh_IncrementalMesh` (rules 1 to 3). It pins the STEP timestamp. Running
   every `cad` job of one `neural run` in a single Python process, so the 1.45 s import is paid
-  once. The adapter installs from a lock file and reports `libGL.so.1` as missing (`libgl1`). The
-  FreeCAD adapter finds `freecadcmd` under `~/.ts23d/freecad/usr/bin/` and meshes per face to keep
-  face names. The model id includes the OCCT version (8.0.1 and 8.0.2 here).
+  once, is deferred: as shipped, each job spawns its own process (planned in
+  `docs/plans/roadmap.md`). The adapter installs from a lock file and reports `libGL.so.1` as
+  missing (`libgl1`). The FreeCAD adapter finds `freecadcmd` under `~/.ts23d/freecad/usr/bin/` and
+  keeps face names with one `MeshPart` call per LOD using `Segments=True` (one segment per face). The model id includes the OCCT version (8.0.1 and 8.0.2 here).
 - **Slice 04 (gate):** weld at 10 µm or finer, not at `closed.ts`'s 0.1 mm (rule 4); otherwise
   fine CAD meshes fail as non-manifold.
 - **Slice 05 (consumers):** reaching a code-flange LOD2 budget (120 triangles) needs feature gating

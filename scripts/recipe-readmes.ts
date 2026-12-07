@@ -58,8 +58,26 @@ export function previewBlock(assets: readonly string[], has: (file: string) => b
 
 const count = (text: string, marker: string): number => text.split(marker).length - 1;
 
+/** End offset of the first `# ` heading outside a ``` or ~~~ fence, or -1 when there is none. */
+function titleEnd(readme: string): number {
+  let fence = '';
+  let at = 0;
+  for (const line of readme.split('\n')) {
+    const end = at + line.length;
+    at = end + 1;
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      // A closing fence is the opener's character, at least as long, and nothing after it.
+      const closes = /^ {0,3}(`{3,}|~{3,})\s*$/.test(line);
+      if (closes && marker?.[0] === fence[0] && (marker?.length ?? 0) >= fence.length) fence = '';
+    } else if (marker) fence = marker;
+    else if (/^# /.test(line)) return end;
+  }
+  return -1;
+}
+
 /**
- * The README with `block` right under the first `# ` heading (or at the top when there is none):
+ * The README with `block` right under the first `# ` heading outside a code fence (or at the top when there is none):
  * an existing block is cut out wherever it sits and put back there, so a block moved into a code
  * fence reads as stale. An empty block removes it. Anything but zero markers or one ordered pair
  * is refused: cutting from the first opener would delete the dossier text between two openers.
@@ -82,9 +100,8 @@ export function withBlock(readme: string, block: string, file = 'README.md'): st
           '',
         );
   if (!block) return rest;
-  const heading = /^# .*$/m.exec(rest);
-  if (!heading) return `${block}\n\n${rest}`;
-  const cut = heading.index + heading[0].length;
+  const cut = titleEnd(rest);
+  if (cut < 0) return `${block}\n\n${rest}`;
   return `${rest.slice(0, cut)}\n\n${block}\n\n${rest.slice(cut).replace(/^\n+/, '')}`;
 }
 

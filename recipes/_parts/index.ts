@@ -24,7 +24,7 @@ import { valve_wheel } from './valve_wheel.ts';
 import { washer } from './washer.ts';
 import { wheel } from './wheel.ts';
 
-export { boltAngle, cadFlange, flangeBody, flangeSteps, nutSeats } from './flange.ts';
+export { boltAngle, cadFlange, flangeBody, flangeSteps, nutSeats, pcdOf } from './flange.ts';
 export { METRIC, METRIC_SIZES, type MetricSize } from './metric.ts';
 export {
   barrel,

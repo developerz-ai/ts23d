@@ -74,6 +74,10 @@ export function cadOfReport(bytes: Uint8Array | undefined): NeuralRecordCad {
   } catch (e) {
     return bad(`is not JSON (${e instanceof Error ? e.message : String(e)})`);
   }
+  if (typeof r !== 'object' || r === null || Array.isArray(r))
+    return bad(
+      `is ${r === null ? 'null' : Array.isArray(r) ? 'an array' : typeof r}, not an object`,
+    );
   const lods = {} as Record<(typeof CAD_LODS)[number], NeuralRecordCadLod>;
   for (const lod of CAD_LODS) {
     const l = r.lods?.[lod];

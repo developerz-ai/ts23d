@@ -242,10 +242,10 @@ Checks each LOD of a part imported from a `cad` task against its exact solid and
 
 | Code | Cause | Fix |
 |---|---|---|
-| `T3D_CAD_OPEN` | the tessellated solid has open or non-manifold edges: a hole in what must be a watertight shell | weld the LOD in the adapter (one vertex per B-rep vertex), or fix the step whose faces do not close (the message names the LOD and edge count) |
-| `T3D_CAD_SELF_INTERSECT` | triangles of the tessellated solid cross each other | lower the LOD's `chord` / `angle` so thin walls stay apart, or thicken the wall the message points at |
-| `T3D_CAD_DEVIATION` | the tessellation stands off the exact surface by more than the LOD's declared `chord` (from `report.json`) | re-run `t3d neural run` (stale cache), or raise that LOD's `chord` in the request deliberately |
-| `T3D_CAD_WINDING` | triangles wound inconsistently: normals flip across a shared edge | orient the faces outward in the adapter before export (the message names the LOD and the flipped count) |
+| `T3D_CAD_OPEN` | the tessellated solid is not a closed 2-manifold: open edges (one triangle), non-manifold edges (three or more) or non-manifold vertices (separate fans of faces meet at one point, e.g. two bodies touching at a corner) | weld the LOD in the adapter (one vertex per B-rep vertex), fix the step whose faces do not close, or fuse or separate bodies that only touch (the message gives the three counts) |
+| `T3D_CAD_SELF_INTERSECT` | triangles of the tessellated solid cross each other, or overlap in one plane (bodies merged without a boolean, or touching face to face) | fuse overlapping or touching bodies with a boolean step; lower the LOD's `chord` / `angle` so thin walls stay apart, or thicken the wall the message points at |
+| `T3D_CAD_DEVIATION` | the kernel's measured deviation for the LOD (read from `report.json`) exceeds the request's declared `chord` × 1.05 (`DEVIATION_SLACK`: the kernel samples the deviation, so 5 % over is allowed), or the part carries another LOD's evidence | re-run `t3d neural run` (stale cache), or raise that LOD's `chord` in the request deliberately |
+| `T3D_CAD_WINDING` | triangles wound inconsistently (normals flip across a shared edge), or a closed shell is inside out for its nesting: a body must enclose a positive volume, a cavity inside it a negative one | orient the faces outward in the adapter before export (the message names the flipped edge count or the inside-out shells) |
 
 ### Connections (`connections` gate, `T3D_CONNECT_*`)
 

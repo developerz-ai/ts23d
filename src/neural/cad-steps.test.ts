@@ -56,6 +56,27 @@ const refuses = (o: Partial<CadRequestOptions>, re: RegExp): void => {
 };
 
 describe('cadRequest: refusals first', () => {
+  test('loft heights that round together when sent (1e-6) are refused as not rising', () => {
+    const square: [number, number][] = [
+      [0, 0],
+      [0.1, 0],
+      [0.1, 0.1],
+      [0, 0.1],
+    ];
+    const loft = (z1: number): CadStep[] => [
+      {
+        op: 'loft',
+        id: 'l',
+        sections: [
+          { profile: square, z: 0.1 },
+          { profile: square, z: z1 },
+        ],
+      },
+    ];
+    refuses({ steps: loft(0.1000001), output: 'l' }, /z \[0\.1, 0\.1\] does not rise/);
+    expect(() => cadRequest({ ...ASK, steps: loft(0.100001), output: 'l' })).not.toThrow();
+  });
+
   test('a fillet of an unknown id names the step', () => {
     const steps = flange().map((s) => (s.op === 'fillet' ? { ...s, of: 'drill' } : s));
     refuses({ steps }, /cad step 4 \(fillet\)\.of: 'drill' is not made by an earlier step/);
@@ -137,6 +158,26 @@ describe('cadRequest: upTo gates features per LOD', () => {
   test('a step still built at a LOD may not use a solid dropped there', () => {
     const steps = flange().map((s) => (s.op === 'pattern' ? { ...s, upTo: 1 as const } : s));
     refuses({ steps }, /step 3 \(subtract\)\.b: uses 'bolts', which is not built at LOD2 \(step 2/);
+  });
+
+  test('a boolean whose two solids become one at a LOD (a dropped fillet passed on) is refused', () => {
+    const steps: CadStep[] = [
+      { op: 'box', id: 'block', size: [0.2, 0.1, 0.05] },
+      { op: 'fillet', id: 'soft', of: 'block', edges: { by: 'all' }, size: 0.005, upTo: 0 },
+      { op: 'subtract', id: 'rim', a: 'block', b: 'soft' },
+    ];
+    refuses(
+      { steps, output: 'rim' },
+      /step 2 \(subtract\): takes 'block' twice at LOD1: 'block' and 'soft' are both 'block'/,
+    );
+    // Gated with the fillet, the subtract passes 'block' on at LOD1 instead.
+    expect(() =>
+      cadRequest({
+        ...ASK,
+        steps: steps.map((s) => (s.op === 'subtract' ? { ...s, upTo: 0 as const } : s)),
+        output: 'rim',
+      }),
+    ).not.toThrow();
   });
 
   test('an output that is a dropped maker is refused; upTo is 0, 1 or 2', () => {

@@ -114,8 +114,15 @@ def import_file(path, ext):
     if ext == "fcstd":
         doc = FreeCAD.openDocument(path)
         try:
+            # A top-level solid: nothing but plain groups (folders) holds it; a solid a feature or
+            # body consumes is an intermediate step and stays out. A group is never a root itself
+            # (FreeCAD 26 gives it a Shape: the compound of its members, counted once here).
+            def group(o):
+                return o.isDerivedFrom("App::DocumentObjectGroup")
+
             roots = [o.Shape for o in doc.Objects
-                     if hasattr(o, "Shape") and o.Shape.Solids and not o.InList]
+                     if not group(o) and hasattr(o, "Shape") and o.Shape.Solids
+                     and all(group(p) for p in o.InList)]
         finally:
             FreeCAD.closeDocument(doc.Name)
         if not roots:

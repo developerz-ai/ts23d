@@ -230,17 +230,37 @@ def case_build():
 
 
 def case_lod_chain():
-    # A GLB that is already a LOD chain (a `cad` or `blender` output, nodes lod0..lod2) is one model
-    # three times: only lod0 is the source; joining all three stacks the LODs into one mesh (D624).
-    common.reset_scene()
-    objs = []
-    for i, sub in enumerate((3, 2, 1)):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=0.3)
-        o = bpy.context.view_layer.objects.active
-        o.name = o.data.name = f"lod{i}"
-        objs.append(o)
-    r, _ = run([EXPORT], export_bytes(*objs))
-    expect(r["lods"][0] == 320, f"only node lod0 is loaded, not the three LODs joined ({r['lods'][0]})")
+    # A GLB declared a LOD chain (a `cad` or `blender` output: asset.extras t3dLodChain, or the CAD
+    # writer's generator) is one model three times: only lod0 is the source; joining all three
+    # stacks the LODs into one mesh (D624). Names alone never decide: a plain GLB with meshes
+    # named lod0 and lod1 keeps both.
+    from tasks.steps import io
+
+    def spheres(n):
+        common.reset_scene()
+        objs = []
+        for i, sub in enumerate((3, 2, 1)[:n]):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=0.3, location=(i, 0, 0))
+            o = bpy.context.view_layer.objects.active
+            o.name = o.data.name = f"lod{i}"
+            objs.append(o)
+        return objs
+
+    plain = export_bytes(*spheres(2))
+    r, _ = run([EXPORT], plain)
+    expect(r["lods"][0] == 320 + 80, f"an unmarked lod0 + lod1 GLB keeps both meshes ({r['lods'][0]})")
+
+    path = os.path.join(tempfile.mkdtemp(prefix="chain-", dir=ROOT), "chain.glb")
+    with open(path, "wb") as f:
+        f.write(export_bytes(*spheres(3)))
+    io.mark_lod_chain(path, ["lod0", "lod1", "lod2"])
+    expect(io.lod_chain(path) == ("lod0", "lod1", "lod2"), f"the mark reads back: {io.lod_chain(path)}")
+    with open(path, "rb") as f:
+        r, work = run([EXPORT], f.read())
+    expect(r["lods"][0] == 320, f"only node lod0 of a marked chain is loaded ({r['lods'][0]})")
+    expect(r["glb"]["meshNodes"] == ["lod0"], f"the output is marked and read back: {r['glb']}")
+    out = os.path.join(work, "output-0.glb")
+    expect(io.lod_chain(out) == ("lod0",), f"export marks its own chain: {io.lod_chain(out)}")
 
 
 def case_refusals():

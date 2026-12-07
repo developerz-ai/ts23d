@@ -115,8 +115,10 @@ type CadStepOp =
       readonly a: string;
       readonly b: string;
     }
-  /** `count` copies of `of` (the first included) about a world axis from `start` rad, or shifted
-   *  by `step` each; one solid. Holes: pattern a cylinder, then subtract the pattern. */
+  /** `count` (≥ 2) copies of `of` (the first included) about a world axis from `start` rad, or
+   *  shifted by `step` each, fused: copies that overlap become one solid, copies that do not stay
+   *  a compound of separate solids (eight bolt cutters are eight). Holes: pattern a cylinder, then
+   *  subtract the pattern. One copy: use the solid itself (or `place` it). */
   | {
       readonly op: 'pattern';
       readonly id: string;
@@ -170,9 +172,13 @@ export const CAD_TOLERANCE: CadTolerance = {
   lod2: { chord: 0.005, angle: 1.05 },
 };
 
-/** The steps checked and with every default filled in (what the kernel will read). */
+/** The steps checked and with every default filled in (what the kernel will read). The checks
+ *  run again on the values as sent (canonicalJson rounds to 1e-6), so two loft heights or
+ *  points that round together are refused here, not built degenerate by the kernel. */
 export function checkCadSteps(steps: readonly CadStep[]): readonly CadStep[] {
-  const out = steps.map((s, i) => normaliseCadStep(s, i));
+  const first = steps.map((s, i) => normaliseCadStep(s, i));
+  const sent = JSON.parse(canonicalJson(first)) as readonly unknown[];
+  const out = sent.map((s, i) => normaliseCadStep(s, i));
   checkCadOrder(out);
   return out as unknown as readonly CadStep[];
 }

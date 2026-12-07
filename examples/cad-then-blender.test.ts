@@ -7,6 +7,7 @@ import {
   clearNeuralSources,
   compile,
   type NeuralRequest,
+  provideNeuralSource,
   sha256Hex,
 } from '@developerz.ai/ts23d';
 import { cadGlb, cadReport, serveCad } from '../src/kinds/cad-part-fixture.ts';
@@ -23,13 +24,20 @@ afterEach(() => clearNeuralSources());
 
 describe('cad-then-blender', () => {
   it('no outputs at all: the code-built stand-in, no Blender ask (nothing to send it)', () => {
-    const asks = serveCad('cad_then_blender', new Uint8Array(), new Uint8Array());
-    clearNeuralSources();
+    // A recording source that misses every task: the cad ask is made, a blender one never is.
+    const asks: string[] = [];
+    provideNeuralSource(['cad_then_blender'], {
+      get(task) {
+        asks.push(task);
+        return null;
+      },
+    });
     const c = compile(cad_then_blender, { lod: 0 });
     const block = c.parts.find((p) => p.name === 'block');
     expect(block?.cad).toBeUndefined();
     expect(block?.textures).toBeUndefined();
-    expect(asks).toEqual([]);
+    expect(asks).toContain('cad');
+    expect(asks.filter((t) => t === 'blender')).toEqual([]);
   });
 
   it("the blender request's mesh is the cad output's sha256, its bytes sent along", () => {

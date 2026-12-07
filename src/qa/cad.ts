@@ -1,9 +1,11 @@
 // QA `cad` (plan 2026/12/07/101 slice 04): a part tessellated by a CAD kernel is a valid solid at
 // this LOD, so an agent can trust it without looking. Per part that carries CAD evidence:
-//   open      — every edge is used by exactly two triangles (T3D_CAD_OPEN: a gap or a fin)
-//   crossing  — no two triangles cross (T3D_CAD_SELF_INTERSECT)
-//   winding   — every edge is walked once each way and the shell encloses a positive volume
-//               (T3D_CAD_WINDING: a reversed face, or the whole shell inside out)
+//   open      — every edge is used by exactly two triangles and every vertex has one fan of faces
+//               (T3D_CAD_OPEN: a gap, a fin, or two bodies touching at a corner)
+//   crossing  — no two triangles cross or overlap in one plane (T3D_CAD_SELF_INTERSECT)
+//   winding   — every edge is walked once each way and each closed shell encloses a volume signed
+//               by its nesting: positive for a body, negative for a cavity (T3D_CAD_WINDING: a
+//               reversed face, or a shell inside out)
 //   deviation — the kernel's measured deviation ≤ its declared chord tolerance + 5 %
 //               (T3D_CAD_DEVIATION), and the evidence is this LOD's
 // Selection is by a part field, as `model` selects by `textures`: a part is CAD-sourced when it
@@ -39,14 +41,21 @@ function deviationFindings(name: string, lod: Lod, e: CadEvidence): Finding[] {
         `pass the record's \`lod${lod}\` entry (record.cad.lods.lod${lod}, request.tolerance.lod${lod}) with this LOD's mesh`,
       ),
     ];
-  // `!(… <= …)`: a NaN, negative or missing number fails instead of passing.
-  if (e.chord > 0 && e.deviation >= 0 && e.deviation <= e.chord * DEVIATION_SLACK) return [];
+  // A NaN, infinite, negative or missing number fails instead of passing.
+  if (
+    Number.isFinite(e.chord) &&
+    Number.isFinite(e.deviation) &&
+    e.chord > 0 &&
+    e.deviation >= 0 &&
+    e.deviation <= e.chord * DEVIATION_SLACK
+  )
+    return [];
   return [
     finding(
       'T3D_CAD_DEVIATION',
       name,
       `part '${name}' LOD${lod} deviates ${mm(e.deviation)} from the solid; chord tolerance ${mm(e.chord)} (+${Math.round((DEVIATION_SLACK - 1) * 100)} %)`,
-      `the kernel exceeded its chord tolerance: re-run ${rerun(e)}; if it persists, lower the angular deflection for LOD${lod} (a chord tolerance must be > 0)`,
+      `the kernel exceeded its chord tolerance: re-run ${rerun(e)}; if it persists, lower the angular deflection for LOD${lod} (chord and deviation must be finite, the chord > 0)`,
     ),
   ];
 }
@@ -63,13 +72,14 @@ function solidFindings(p: Part, e: CadEvidence): Finding[] {
     ];
   const s = solidCensus(p.mesh);
   const out: Finding[] = [];
-  if (s.open > 0 || s.nonManifold > 0)
+  const closed = s.open === 0 && s.nonManifold === 0 && s.pinched === 0;
+  if (!closed)
     out.push(
       finding(
         'T3D_CAD_OPEN',
         p.name,
-        `part '${p.name}': ${s.open} open edge(s) (one triangle) and ${s.nonManifold} non-manifold edge(s) (three or more): the tessellated solid is not watertight`,
-        'the solid has a gap the kernel tessellated open: check the step program for a zero-thickness face or a failed boolean (the adapter report names the step); raise the tolerance only if the open edges are sliver-thin',
+        `part '${p.name}': ${s.open} open edge(s) (one triangle), ${s.nonManifold} non-manifold edge(s) (three or more) and ${s.pinched} non-manifold vertex(es) (separate fans of faces meet at one point): the tessellated solid is not a watertight 2-manifold`,
+        'the solid has a gap the kernel tessellated open, or bodies touching only along an edge or at a corner: check the step program for a zero-thickness face, a failed boolean or two solids that just touch (fuse them with overlap, or keep them apart; the adapter report names the step); raise the tolerance only if the open edges are sliver-thin',
       ),
     );
   if (s.crossings.count > 0) {
@@ -78,20 +88,21 @@ function solidFindings(p: Part, e: CadEvidence): Finding[] {
       finding(
         'T3D_CAD_SELF_INTERSECT',
         p.name,
-        `part '${p.name}': ${s.crossings.count} triangle pair(s) cross, the first near [${at}] (part frame)`,
-        `two bodies were combined without a boolean union, a sweep or loft folds through itself, or a thin wall's two sides were tessellated through each other: fuse overlapping bodies with a boolean step, keep a sweep's bend radius above its profile, or lower this LOD's chord / angle; then re-run ${rerun(e)}`,
+        `part '${p.name}': ${s.crossings.count} triangle pair(s) cross or overlap in one plane, the first near [${at}] (part frame)`,
+        `two bodies were combined without a boolean union (or touch face to face), a sweep or loft folds through itself, or a thin wall's two sides were tessellated through each other: fuse overlapping or touching bodies with a boolean step, keep a sweep's bend radius above its profile, or lower this LOD's chord / angle; then re-run ${rerun(e)}`,
       ),
     );
   }
-  const closed = s.open === 0 && s.nonManifold === 0;
-  if (s.reversed > 0 || (closed && !(s.volume > 0)))
+  if (s.reversed > 0 || (closed && s.inverted > 0))
     out.push(
       finding(
         'T3D_CAD_WINDING',
         p.name,
         s.reversed > 0
           ? `part '${p.name}': ${s.reversed} edge(s) are walked the same way by both their triangles: a face is wound backwards`
-          : `part '${p.name}' encloses ${s.volume.toExponential(2)} m³: the closed shell is inside out`,
+          : s.shells === 1
+            ? `part '${p.name}' encloses ${s.volume.toExponential(2)} m³: the closed shell is inside out`
+            : `part '${p.name}': ${s.inverted} of ${s.shells} closed shells are inside out for their nesting (a body wound inward, or a cavity wound outward)`,
         `the kernel wrote a reversed face (a shell sewn inside out, or a face orientation the export dropped): fix the solid in the step program and re-run ${rerun(e)}; do not flip triangles in code`,
       ),
     );

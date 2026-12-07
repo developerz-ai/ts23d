@@ -68,8 +68,9 @@ describe('freecadAdapter', () => {
     const run = await runJob(freecadAdapter({ exe: f.exe }), job);
     expect(run.model.id).toMatch(/^cad:freecad@26\.3\.0\+[0-9a-f]{12}$/);
     const last = f.calls().at(-1) ?? '';
-    expect(last).toContain('-c import runpy, sys; sys.argv = [');
-    expect(last).toMatch(/ts23d_cad_job\.py", "\S+\/job\.json"\]/);
+    expect(last).toBe(
+      `-c import runpy, sys; sys.argv = ["scripts/ts23d_cad_job.py", "job.json"]; runpy.run_path("scripts/ts23d_cad_job.py", run_name='__main__')`,
+    );
     const b = fakeTool(
       'python',
       'case "$*" in *build123d.__version__*) echo "build123d 0.14.0 OCP 8"; exit 0;; esac',

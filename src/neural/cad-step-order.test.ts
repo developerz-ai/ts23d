@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { normaliseCadStep } from './cad-step-fields.ts';
-import { checkCadOrder } from './cad-step-order.ts';
+import { CAD_PASS_THROUGH, checkCadOrder } from './cad-step-order.ts';
 
 const check = (steps: readonly unknown[]): void =>
   checkCadOrder(steps.map((s, i) => normaliseCadStep(s, i)));
@@ -71,5 +73,24 @@ describe('checkCadOrder: accepts', () => {
         { op: 'union', id: 'pair', a: 'port', b: 'port_l' },
       ]),
     ).not.toThrow();
+  });
+});
+
+describe('CAD_PASS_THROUGH: one list in TypeScript and in the job', () => {
+  // A pass-through TypeScript accepts but examples/cad/program.py drops (or the reverse) would
+  // let a program through that the kernel cannot build at some LOD.
+  const py = readFileSync(join(import.meta.dir, '../../examples/cad/program.py'), 'utf8');
+  const set = (src: string): string[] => {
+    const m = /^PASS_THROUGH = \{([^}]*)\}/m.exec(src);
+    return [...(m?.[1] ?? '').matchAll(/"([a-z]+)"/g)].map((x) => x[1] ?? '').sort();
+  };
+
+  test('a program.py list that differs is caught', () => {
+    const edited = py.replace(/^PASS_THROUGH = \{[^}]*\}/m, 'PASS_THROUGH = {"fillet", "shell"}');
+    expect(set(edited)).not.toEqual([...CAD_PASS_THROUGH].sort());
+  });
+
+  test('program.py PASS_THROUGH equals CAD_PASS_THROUGH', () => {
+    expect(set(py)).toEqual([...CAD_PASS_THROUGH].sort());
   });
 });

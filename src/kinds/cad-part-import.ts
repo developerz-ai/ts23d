@@ -7,7 +7,7 @@
 
 import { type Lod, type Mesh, merge, Ts23dError, type Vec3 } from '../core/index.ts';
 import type { StripId } from '../material/index.ts';
-import { type GltfJson, onSheet, readGlb, scenePrimitives } from '../neural/index.ts';
+import { cadLodNode, type GltfJson, onSheet, readGlb, scenePrimitives } from '../neural/index.ts';
 
 /** How one program strip (a `paint` step's `strip`) looks on the trim sheet. */
 export interface CadPaint {
@@ -39,7 +39,11 @@ function toAsset(src: Float32Array): Float32Array {
 
 function lookOf(look: CadLook, strip: unknown): CadPaint {
   if (strip === null || strip === undefined) return look.base;
-  const p = typeof strip === 'string' ? look.paint?.[strip] : undefined;
+  // Own keys only: a strip named `constructor` must not find Object's.
+  const p =
+    typeof strip === 'string' && look.paint && Object.hasOwn(look.paint, strip)
+      ? look.paint[strip]
+      : undefined;
   return (
     p ??
     invalid(
@@ -54,15 +58,15 @@ export function cadLodMesh(glb: Uint8Array, lod: Lod, look: CadLook): Mesh {
   const doc = readGlb(glb);
   const want = `lod${lod}`;
   const nodes = (doc.json['nodes'] ?? []) as GltfJson[];
-  const node = nodes.findIndex((n) => n['name'] === want);
+  const node = cadLodNode(doc.json, lod);
   const mesh = node < 0 ? undefined : nodes[node]?.['mesh'];
   if (typeof mesh !== 'number')
     return invalid(`has no node '${want}' with a mesh`, 're-run `t3d neural run` on the recipe');
   const gltfMesh = ((doc.json['meshes'] ?? []) as GltfJson[])[mesh];
   const extras = gltfMesh?.['extras'] as { strips?: unknown } | undefined;
   const strips = Array.isArray(extras?.strips) ? (extras.strips as unknown[]) : [];
-  const parts = scenePrimitives(doc)
-    .filter((p) => p.node === node && p.mesh.indices.length > 0)
+  const parts = scenePrimitives(doc, { node })
+    .filter((p) => p.mesh.indices.length > 0)
     .map((p) => {
       // scenePrimitives names primitive k of node `lodN` as `lodN` (k = 0) or `lodN_<k>`.
       const k = p.name === want ? 0 : Number(p.name.slice(want.length + 1));

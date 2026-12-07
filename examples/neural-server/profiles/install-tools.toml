@@ -37,7 +37,8 @@ kind = "pip"
 title = "build123d 0.14.0 + OCP 8.0.1 (pinned lock, ~0.8 GB)"
 venv = "cad"
 requirements = "{examples}/cad/requirements.lock"
-check = "import build123d; assert build123d.__version__ == '0.14.0'"
+# The check pins every distribution that carries OCCT too: a venv with another OCP wheel is not done.
+check = "import build123d, importlib.metadata as m; assert build123d.__version__ == '0.14.0'; assert m.version('cadquery-ocp-novtk') == '8.0.1.1.0'; assert m.version('cadquery-ocp-proxy') == '8.0.1.1.0'"
 licence = "Apache-2.0 (build123d); LGPL-2.1 with exception (OCCT)"
 fix = "the OCP wheel needs libGL.so.1: sudo apt-get install libgl1 (Debian/Ubuntu) or mesa-libGL (Fedora), then rerun"
 
