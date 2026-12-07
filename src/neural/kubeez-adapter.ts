@@ -5,7 +5,8 @@
 // GET /v1/generate/media/{id} until `completed` with every outputs[].url set (the CDN may lag) or
 // `failed`; download each PNG (WITHOUT the API key: the CDN is another host) and fit it to the
 // asked width × height. HTTP 429 backs off within the job deadline. The key is the caller's
-// (`apiKey`: pass process.env.KUBEEZ_API_KEY in t3d.config.ts); it goes only into request headers,
+// (`apiKey`: pass process.env.KUBEEZ_API_KEY in t3d.config.ts), or, with no apiKey, leased from a
+// multi-ai-router pool (`keyRouter`, key-lease.ts); either way it goes only into request headers,
 // never into records, caches, logs or errors. Paid: `estimate` is the model's listed
 // cost_per_generation, so `t3d neural run` prices jobs before sending them. Outputs: "you retain the rights to outputs generated
 // using your prompts, subject to third-party rights" (Kubeez terms) → licence 'own' + terms URL.
@@ -20,14 +21,19 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
+import { credentialUrlProblem } from './credential-url.ts';
+import { type KeyRouterOptions, keyLease, keyRouterReady } from './key-lease.ts';
+import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 import { fitPng } from './png-fit.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
+  defaultFetch,
   failed,
   pause,
   type WireFetch,
+  type WireOptions,
   wireBytes,
   wireJson,
 } from './wire.ts';
@@ -35,8 +41,11 @@ import {
 export const KUBEEZ_TERMS = 'https://kubeez.com/legal/terms';
 
 export interface KubeezOptions {
-  /** `sk_live_…`. Required; read it from the environment in t3d.config.ts, not here. */
+  /** `sk_live_…`. Required unless `keyRouter` is set; read it from the environment in t3d.config.ts, not here. */
   readonly apiKey: string | undefined;
+  /** With no apiKey: lease keys from a multi-ai-router pool (KEY_ROUTER_URL, KEY_ROUTER_KEY,
+   *  KEY_ROUTER_POOL). The lease's baseUrl is ignored: `baseUrl` stays the Kubeez endpoint. */
+  readonly keyRouter?: KeyRouterOptions;
   /** Preferred model id (listed first, so it is the default); else the API's first image model. */
   readonly model?: string;
   /** Default 'https://api.kubeez.com'. */
@@ -81,14 +90,21 @@ function multipart(bytes: Uint8Array, mime: string): { raw: Uint8Array; type: st
 type Status = { status?: unknown; error_message?: unknown; outputs?: { url?: unknown }[] } | null;
 
 export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
-  if (!o.apiKey)
+  const leased = !o.apiKey && keyRouterReady(o.keyRouter);
+  if (!o.apiKey && !leased)
     failed(
       'kubeezAdapter has no API key',
-      'set KUBEEZ_API_KEY and pass apiKey: process.env.KUBEEZ_API_KEY',
+      'set KUBEEZ_API_KEY and pass apiKey: process.env.KUBEEZ_API_KEY, or set KEY_ROUTER_URL + KEY_ROUTER_KEY and pass keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY }',
     );
   const base = `${(o.baseUrl ?? 'https://api.kubeez.com').replace(/\/+$/, '').replace(/\/v1$/, '')}/v1`;
   if (!/^https?:\/\/[^/]/.test(base))
     failed(`'${o.baseUrl}' is not an http(s) URL`, 'pass baseUrl like https://api.kubeez.com');
+  const plain = leased ? credentialUrlProblem(base) : undefined;
+  if (plain !== undefined)
+    failed(
+      `kubeezAdapter baseUrl ${plain}`,
+      'leased keys go only to https://api.kubeez.com or another https endpoint',
+    );
   const jobMs = o.jobTimeoutMs ?? 600_000;
   const shared = {
     timeoutMs: o.timeoutMs ?? 60_000,
@@ -98,7 +114,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
   checkWire(shared);
   const api = {
     ...shared,
-    headers: { 'x-api-key': o.apiKey ?? '' },
+    headers: leased ? {} : { 'x-api-key': o.apiKey ?? '' },
     retryForMs: jobMs,
     ...(o.backoffMs !== undefined ? { backoffMs: o.backoffMs } : {}),
     statusFix: {
@@ -107,10 +123,17 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
       402: 'the Kubeez account is out of credits',
     },
   };
+  const lease =
+    leased && o.keyRouter
+      ? keyLease({ ...o.keyRouter, ...(o.fetch ? { fetch: o.fetch } : {}) })
+      : undefined;
+  // One scope per job: the key that created a generation also polls it.
+  const apiFor = (scope: LeaseScope): WireOptions =>
+    lease ? { ...api, fetch: leasedFetch(lease, o.fetch ?? defaultFetch, scope) } : api;
   const pollMs = o.pollMs ?? 2000;
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= wireJson(api, `${base}/models?model_type=image`, 'list models').then((v) => {
+    listed ??= wireJson(apiFor({}), `${base}/models?model_type=image`, 'list models').then((v) => {
       const list = (v as { models?: unknown } | null)?.models;
       if (!Array.isArray(list))
         failed(`${base}/models has no models[]`, 'check baseUrl points at the Kubeez API');
@@ -150,12 +173,14 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
     async run(job) {
       const model = pickModel('kubeez', await models(), job.task, job.model);
       const r = fieldsOf(job.request);
+      const scope: LeaseScope = {};
+      const call = apiFor(scope);
       const sources: string[] = [];
       for (const i of inputsOf(job.task, job.request)) {
         const bytes = job.inputs?.get(i.sha256);
         if (!bytes) continue;
         const up = (await wireJson(
-          api,
+          call,
           `${base}/upload/media`,
           'upload source image',
           multipart(bytes, i.mime),
@@ -170,7 +195,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
       }
       const width = Number(r['width']);
       const height = Number(r['height']);
-      const posted = (await wireJson(api, `${base}/generate/media`, 'generate image', {
+      const posted = (await wireJson(call, `${base}/generate/media`, 'generate image', {
         prompt: r['prompt'],
         model: model.id,
         generation_type: sources.length ? 'image-to-image' : 'text-to-image',
@@ -187,10 +212,11 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
           `${base}/generate/media answered no generation_id`,
           'check the model id with t3d neural ls',
         );
+      if (scope.used) scope.pin = scope.used;
       const deadline = AbortSignal.timeout(jobMs);
       for (;;) {
         const s = (await wireJson(
-          api,
+          call,
           `${base}/generate/media/${gid}`,
           'poll generation',
         )) as Status;

@@ -18,6 +18,14 @@ export const ALLOWED: readonly { path: string; why: string }[] = [
     why: 'session lock tokens and stop deadlines identify a live Blender process, not an asset',
   },
   {
+    path: 'src/neural/key-lease.ts',
+    why: 'a leased API key is reused until its expiry by the wall clock; no asset byte depends on it',
+  },
+  {
+    path: 'src/neural/leased-fetch.ts',
+    why: 'an HTTP-date Retry-After reported for a leased key reads the wall clock; no asset byte depends on it',
+  },
+  {
     path: 'src/neural/wire.ts',
     why: 'HTTP retry budgets and Retry-After waits read the wall clock; no asset byte depends on it',
   },

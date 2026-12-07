@@ -4,13 +4,14 @@
 // setup venv or a `blender` executable; the `blender` step task and its bake device), Godot,
 // basisu, gltfpack, Material Maker · GPU tier
 // (doctor-gpu.ts) · the reference server (found, answering) · no GPU → kubeez.com for `image`
-// (partner, disclosed in docs/idea/08), meshy.ai for `mesh` (MESHY_API_KEY set?) · the machine-wide
+// (partner, disclosed in docs/idea/08), meshy.ai for `mesh` (doctor-hosted.ts) · the machine-wide
 // queue (queue/doctor.ts). Read-only: it never installs or writes.
 
 import { statfsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
 import { gpuChecks } from './doctor-gpu.ts';
+import { hostedChecks } from './doctor-hosted.ts';
 import { usage } from './flags.ts';
 import { queueChecks } from './queue/index.ts';
 import { envelope, printError } from './report.ts';
@@ -158,32 +159,6 @@ async function serverChecks(host: Host, p: TierPaths): Promise<Check[]> {
           detail: `nothing answers on ${s.url}`,
           fix: 't3d server start',
         },
-  ];
-}
-
-function hostedChecks(host: Host, gpu?: Gpu): Check[] {
-  if (gpu && gpu.vramMb >= PROFILES['gpu-full'].minGb * 1000) return [];
-  const key = host.env['KUBEEZ_API_KEY'] !== undefined && host.env['KUBEEZ_API_KEY'] !== '';
-  const mesh = host.env['MESHY_API_KEY'] !== undefined && host.env['MESHY_API_KEY'] !== '';
-  const snippet =
-    'neural: { image: kubeezAdapter({ apiKey: process.env.KUBEEZ_API_KEY }) } in t3d.config.ts';
-  return [
-    {
-      id: 'kubeez',
-      group: 'hosted',
-      status: key ? 'ok' : 'info',
-      detail: `${gpu ? 'no local image model under 24 GB' : 'no GPU'}: the image task can run on kubeez.com (ts23d partner, disclosed in docs/idea/08); KUBEEZ_API_KEY ${key ? 'is set' : 'not set'}`,
-      fix: key
-        ? snippet
-        : `get a key at https://kubeez.com, export KUBEEZ_API_KEY=…, then ${snippet}`,
-    },
-    {
-      id: 'meshy',
-      group: 'hosted',
-      status: mesh ? 'ok' : 'info',
-      detail: `the mesh task can also run on meshy.ai (hosted, paid credits); MESHY_API_KEY ${mesh ? 'is set' : 'not set'}`,
-      fix: `${mesh ? '' : 'get a key at https://www.meshy.ai/api, export MESHY_API_KEY=…, then '}neural: { mesh: meshyAdapter({ apiKey: process.env.MESHY_API_KEY }) } in t3d.config.ts`,
-    },
   ];
 }
 
