@@ -6,6 +6,7 @@ Every published version of `@developerz.ai/ts23d`, newest first: one page each w
 
 | Version | Date | Summary |
 |---|---|---|
+| [0.22.0](0.22.0.md) | 2026-12-07 | Recipes can now build exact CAD solids (build123d or FreeCAD, gated by a new `cad` QA check), every recipe README opens with a live-gallery link and its renders, and the octopus and great white move without floating or stuck-on parts. |
 | [0.21.0](0.21.0.md) | 2026-11-21 | Raster renders lose the black lines along folds, and the human and elf busts keep a readable face and clean garment edges at their far LOD. |
 | [0.20.0](0.20.0.md) | 2026-11-21 | Renders stop borrowing colour from neighbouring texture rows, busts get carved faces, real ears, sewn clothes and far-LOD hair shells, and the RTS faction gets rain-stained walls, recessed windows, worn roofs and a lighter scene. |
 | [0.19.0](0.19.0.md) | 2026-11-21 | Hair shows fine strands and a sheen instead of straw, skin pores hold an even scale on every triangle, far-LOD busts keep their faces, the orc wears real forged steel, and `ctx.use`, bone clips, sockets and `t3d shot --lods` export what you built. |
