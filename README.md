@@ -7,7 +7,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/developerz-ai/ts23d/ci.yml?branch=main&label=CI)](https://github.com/developerz-ai/ts23d/actions/workflows/ci.yml)
 [![gallery](https://img.shields.io/github/actions/workflow/status/developerz-ai/ts23d/pages.yml?branch=main&label=gallery)](https://developerz-ai.github.io/ts23d/)
 [![license](https://img.shields.io/npm/l/@developerz.ai/ts23d)](LICENSE)
-[![Bun](https://img.shields.io/badge/bun-%E2%89%A51.4.4-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/bun-%E2%89%A51.5.0-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
 [![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](docs/decisions/005-zero-runtime-deps.md)
 [![maintained by developerz.ai](https://img.shields.io/badge/maintained%20by-developerz.ai-6f42c1)](#ai-maintained)
@@ -289,7 +289,7 @@ pull a CC0 photo set from Poly Haven with `bun run textures` (hash-pinned, credi
 
 ## Quickstart
 
-Needs Bun ≥ 1.4.4: the CLI (`t3d`) runs on Bun. The library (`compile`, `runQa`, `toGlb`, …) also imports under Node ≥ 22 (As of 2026-11; the pack smoke test proves both). Write assets in your project, e.g. `assets/<name>/<name>.ts`.
+Needs Bun ≥ 1.5.0: the CLI (`t3d`) runs on Bun. The library (`compile`, `runQa`, `toGlb`, …) also imports under Node ≥ 22 (As of 2026-11; the pack smoke test proves both). Write assets in your project, e.g. `assets/<name>/<name>.ts`.
 
 ```sh
 bun add @developerz.ai/ts23d

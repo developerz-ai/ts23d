@@ -12,7 +12,7 @@ const hints = {
 } as const;
 
 /** Typecheck one emitted module, strict, against the three (and @types/three) the gallery pins. */
-function typecheck(file: string): { code: number; out: string } {
+function typecheck(file: string): { code: number | null; out: string } {
   const proc = Bun.spawnSync(
     [
       'node_modules/.bin/tsc',
@@ -66,6 +66,8 @@ describe('threeMaterialSource', () => {
     try {
       await writeFile(file, src.replace("from 'three/webgpu'", "from 'three/not-a-real-import'"));
       const broken = typecheck(file);
+      // A refusal is an exit code; null means a signal ended it, not that it refused.
+      expect(broken.code).not.toBeNull();
       expect(broken.code).not.toBe(0);
       expect(broken.out).toContain('three/not-a-real-import');
 

@@ -134,7 +134,7 @@ afterAll(() => Promise.all(temps.map((d) => rm(d, { recursive: true, force: true
 async function stampIn(
   changelog: string,
   args: readonly string[] = ['0.5.0'],
-): Promise<{ dir: string; code: number; err: string }> {
+): Promise<{ dir: string; code: number | null; err: string }> {
   const dir = await mkdtemp(join(tmpdir(), 'ts23d-release-'));
   temps.push(dir);
   await mkdir(join(dir, 'src/export'), { recursive: true });
