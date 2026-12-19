@@ -4,6 +4,9 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+- Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library still imports under Node ≥ 22.
+
 ## [0.22.0] - 2026-12-07
 
 Recipes can now build exact CAD solids (build123d or FreeCAD, gated by a new `cad` QA check), every recipe README opens with a live-gallery link and its renders, and the octopus and great white move without floating or stuck-on parts.

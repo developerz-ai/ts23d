@@ -40,6 +40,8 @@ function box(at: number): { code: number | null; stderr: string; wrote: boolean 
 describe('glb.py', () => {
   test.skipIf(!PYTHON)('a 1 mm box at x = 100 km loses its sides as float32: refused', () => {
     const r = box(100_000);
+    // A refusal is an exit code; null means a signal ended it, not that it refused.
+    expect(r.code).not.toBeNull();
     expect(r.code).not.toBe(0);
     expect(r.stderr).toContain('triangles lose all area as float32');
     expect(r.wrote).toBe(false);
