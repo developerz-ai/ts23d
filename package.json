@@ -191,14 +191,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "gltf-validator": "2.0.0-dev.3.10",
     "lefthook": "2.2.4",
     "typescript": "7.0.2"
   },
   "trustedDependencies": [],
   "engines": {
-    "bun": ">=1.4.4",
+    "bun": ">=1.5.0",
     "node": ">=22"
   }
 }

@@ -9,7 +9,7 @@ const HERE = import.meta.dir;
 const PYTHON = Bun.which('python3');
 
 /** Writes a 1 mm × 0.1 m × 0.1 m box centred at x = `at` metres with glb.py; its stderr. */
-function box(at: number): { code: number; stderr: string; wrote: boolean } {
+function box(at: number): { code: number | null; stderr: string; wrote: boolean } {
   const dir = mkdtempSync(join(tmpdir(), 't3d-glb-'));
   try {
     const script = join(dir, 'box.py');

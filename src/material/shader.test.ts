@@ -12,7 +12,7 @@ const hints = {
 } as const;
 
 /** Typecheck one emitted module, strict, against the three (and @types/three) the gallery pins. */
-function typecheck(file: string): { code: number; out: string } {
+function typecheck(file: string): { code: number | null; out: string } {
   const proc = Bun.spawnSync(
     [
       'node_modules/.bin/tsc',
