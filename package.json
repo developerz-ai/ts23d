@@ -161,7 +161,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "bun test --parallel --timeout 120000 src scripts examples apps/site/src recipes/_lib recipes/_parts",
+    "test": "bun test --parallel --only-failures --timeout 120000 src scripts examples apps/site/src recipes/_lib recipes/_parts",
     "build": "bun run scripts/build.ts",
     "prepack": "bun run build",
     "boundaries": "bun run scripts/boundaries.ts",
