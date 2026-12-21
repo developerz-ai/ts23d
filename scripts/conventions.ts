@@ -10,6 +10,8 @@ import { brandChecks } from './conventions-brand.ts';
 import { citationSources, defectCitations } from './conventions-defects.ts';
 import { changelogDocs } from './conventions-docs.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
+import { lookAlikeSources, lookAlikes } from './lib/look-alikes.ts';
+import { recipeLayout } from './lib/recipe-layout.ts';
 import { readmeFindings } from './recipe-readmes.ts';
 
 export interface Source {
@@ -62,7 +64,6 @@ export const ENV_NAMES: ReadonlySet<string> = new Set([
   'T3D_QUEUE',
   'T3D_QUEUE_MAX_WAIT',
   'T3D_QUEUE_TOKEN',
-  'T3D_SHARD',
   'T3D_UPDATE_GOLDEN',
 ]);
 
@@ -259,7 +260,8 @@ export async function scopedSources(): Promise<Source[]> {
 if (import.meta.main) {
   const src = await Promise.all((await tsFiles('src')).filter((f) => !isTest(f)).map(read));
   const scripts = await Promise.all((await tsFiles('scripts')).filter((f) => !isTest(f)).map(read));
-  const recipes = await Promise.all((await tsFiles('recipes')).filter((f) => !isTest(f)).map(read));
+  const allRecipes = await Promise.all((await tsFiles('recipes')).map(read));
+  const recipes = allRecipes.filter((s) => !isTest(s.file));
   const folders = new Map<string, Source[]>();
   for (const s of recipes) {
     const dir = s.file.split('/')[1] ?? '';
@@ -281,6 +283,8 @@ if (import.meta.main) {
     ...defectCitations(await citationSources(), catalogue),
     ...changelogDocs(await read('CHANGELOG.md'), await readPages()),
     ...(await readmeFindings()),
+    ...(await recipeLayout(allRecipes)),
+    ...(await lookAlikeSources()).flatMap(lookAlikes),
     ...(await scopedSources()).flatMap(unscopedBunx),
     ...bands.enforced,
   ];

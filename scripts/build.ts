@@ -44,7 +44,7 @@ async function build(): Promise<void> {
     for (const log of result.logs) console.error(log);
     process.exit(1);
   }
-  const tsc = Bun.spawnSync(['bunx', 'tsc', '-p', 'tsconfig.build.json'], {
+  const tsc = Bun.spawnSync(['node_modules/.bin/tsc', '-p', 'tsconfig.build.json'], {
     stdout: 'inherit',
     stderr: 'inherit',
   });

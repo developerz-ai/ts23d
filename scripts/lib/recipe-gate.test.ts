@@ -1,8 +1,10 @@
+// The gate of one recipe folder: committed outputs must match the compile, and its tests must pass.
+
 import { describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { recipeTests, sharedRecipeTests, staleOutputs } from './recipes.ts';
+import { runTests, staleOutputs } from './recipe-gate.ts';
 
 async function outputs(files: readonly string[], tris = [12, 8, 4]): Promise<string> {
   const dir = join(await mkdtemp(join(tmpdir(), 'ts23d-recipes-')), 'crate');
@@ -43,37 +45,18 @@ describe('staleOutputs', () => {
   });
 });
 
-describe('recipeTests', () => {
-  const tests = [
-    'recipes/_lib/bust/head.test.ts',
-    'recipes/_parts/wheel.test.ts',
-    'recipes/t34/t34.test.ts',
-    'recipes/t34/turret/turret.test.ts',
-    'recipes/t34/out/t34/stray.test.ts',
-    'recipes/wolf/wolf.test.ts',
-    'recipes/wolf/wolf.ts',
-  ];
-
-  it("runs the shard's folders' tests plus only the shared tests it owns", () => {
-    expect(recipeTests(tests, ['recipes/t34'], [])).toEqual([
-      'recipes/t34/t34.test.ts',
-      'recipes/t34/turret/turret.test.ts',
-    ]);
-    expect(recipeTests(tests, ['recipes/wolf'], ['recipes/_parts/wheel.test.ts'])).toEqual([
-      'recipes/_parts/wheel.test.ts',
-      'recipes/wolf/wolf.test.ts',
-    ]);
-  });
-
-  it('runs every recipe test when it owns everything, and none from an empty shard', () => {
-    const all = recipeTests(tests, ['recipes/t34', 'recipes/wolf'], sharedRecipeTests(tests));
-    expect(all).toHaveLength(5);
-    expect(recipeTests(tests, [], [])).toEqual([]);
-  });
-
-  it('lists the shared recipes/_*/ tests, never outputs or non-tests', () => {
-    expect(
-      sharedRecipeTests([...tests, 'recipes/_lib/out/x.test.ts', 'recipes/_lib/a.ts']),
-    ).toEqual(['recipes/_lib/bust/head.test.ts', 'recipes/_parts/wheel.test.ts']);
+describe('runTests', () => {
+  it('turns a failing test file into a finding, and runs nothing when there is none', async () => {
+    expect(runTests([])).toEqual([]);
+    const dir = await mkdtemp(join(tmpdir(), 'ts23d-recipe-tests-'));
+    const file = join(dir, 'red.test.ts');
+    await writeFile(
+      file,
+      "import { expect, it } from 'bun:test';\nit('x', () => expect(1).toBe(2));\n",
+    );
+    const v = runTests([file.replace(/^\//, '../'.repeat(process.cwd().split('/').length - 1))]);
+    expect(v).toHaveLength(1);
+    expect(v[0]?.message).toContain('recipe tests failed');
+    expect(v[0]?.fix).toContain('bun test');
   });
 });

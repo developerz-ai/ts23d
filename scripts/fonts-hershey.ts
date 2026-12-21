@@ -99,6 +99,6 @@ if (import.meta.main) {
     paths.push(path);
   }
   // House formatting, so a re-run reproduces the committed files byte for byte.
-  Bun.spawnSync(['bunx', 'biome', 'format', '--write', ...paths], { stdout: 'inherit' });
+  Bun.spawnSync(['node_modules/.bin/biome', 'format', '--write', ...paths], { stdout: 'inherit' });
   console.log(`wrote ${paths.join(', ')}`);
 }

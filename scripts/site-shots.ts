@@ -153,11 +153,14 @@ export const urlOf = (base: string, shot: Shot): string =>
 
 async function serve(): Promise<{ base: string; stop(): void }> {
   const port = 4179;
-  const proc = Bun.spawn(['bunx', 'vite', 'preview', '--port', String(port), '--strictPort'], {
-    cwd: 'apps/site',
-    stdout: 'ignore',
-    stderr: 'inherit',
-  });
+  const proc = Bun.spawn(
+    ['node_modules/.bin/vite', 'preview', '--port', String(port), '--strictPort'],
+    {
+      cwd: 'apps/site',
+      stdout: 'ignore',
+      stderr: 'inherit',
+    },
+  );
   const base = `http://localhost:${port}/ts23d/`;
   for (let i = 0; i < 100; i++) {
     if (

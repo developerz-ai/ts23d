@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the pinned full verify gate, then the pinned CI contact sheets.
+# Run the full gate with the pinned Bun.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,4 +17,3 @@ else
 fi
 
 run bun run verify
-run bun run shots

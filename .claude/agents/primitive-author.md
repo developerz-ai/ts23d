@@ -16,7 +16,7 @@ Requirements:
 - One file < 200 LOC; split helpers (like `triangulate.ts`) into siblings.
 - Tests first: bounds, triangle count as a function of the LOD knob, normal orientation, a degenerate
   input that must throw `Ts23dError` with a fix.
-- `bunx biome check --write <your files>`, `bun test <your test file>`, then `bun run typecheck` once.
+- `node_modules/.bin/biome check --write <your files>`, `bun test <your test file>`, then `bun run typecheck` once.
 - Use it in one recipe only if the brief gives you that recipe. No git.
 
 Report: the API, test names, triangle formula, and anything the docs must now say.

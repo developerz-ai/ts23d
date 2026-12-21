@@ -16,7 +16,7 @@
 | 7. Contact | If the shape rests on something, put a vertex at the contact point (see the `lathe` ring offset; the floating-parts gate caught a coarse wheel missing its rail) |
 | 8. Export | Named export from `src/primitives/index.ts` |
 | 9. Test | `x.test.ts` next to it (see `prism.test.ts`): bad input throws, triangle count, bounds, normals point out, deterministic output |
-| 10. Use it | Add or update a recipe in `recipes/` that uses it, so `scripts/recipes.ts` gates it |
+| 10. Use it | Add or update a recipe in `recipes/` that uses it, so the `recipes` step gates it |
 | 11. Docs | Tick it in [roadmap](../plans/roadmap.md); update [07-what-fits](../idea/07-what-fits.md) if fit changed; add to `CHANGELOG.md` under `[Unreleased]` |
 
 ## Skeleton

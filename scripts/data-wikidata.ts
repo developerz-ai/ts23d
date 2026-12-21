@@ -38,7 +38,7 @@ const json = (b: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(b))
 /** Write a committed data file in the repo's own JSON format (biome), so lint stays green. */
 export async function writeJson(file: string, value: unknown): Promise<void> {
   await Bun.write(file, `${JSON.stringify(value, null, 2)}\n`);
-  Bun.spawnSync(['bunx', 'biome', 'format', '--write', file], {
+  Bun.spawnSync(['node_modules/.bin/biome', 'format', '--write', file], {
     stdout: 'ignore',
     stderr: 'ignore',
   });

@@ -6,6 +6,10 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ### Changed
 - Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library still imports under Node ≥ 22.
+- For contributors: `bun run verify` proves only the recipe folders whose code or files changed since they last passed, runs its quick steps side by side and the tests on every core, and now also checks the committed renders, so green locally is green in CI. CI starts recipe jobs only for changed folders and publishes what main has proven, which `bun run setup` takes over. New: `bun run verify --changed`, `bun run renders`, `bun run fingerprint` (proves a refactor moved no byte).
+
+### Fixed
+- `bun run verify --only lint` was green on a clone without `node_modules`: `bunx biome` had run an unrelated npm package (D629).
 
 ## [0.22.0] - 2026-12-07
 

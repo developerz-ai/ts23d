@@ -1,6 +1,6 @@
 ---
 name: visual-reviewer
-description: Fresh-eyes visual QA of recipes from their contact sheets against real references. Read-only. Use after a recipe-author finishes, or on a PR's `contact-sheets` artifact.
+description: Fresh-eyes visual QA of recipes from their contact sheets against real references. Read-only. Use after a recipe-author finishes, or on a PR that changes recipes/*/out.
 tools: Read, Glob, Grep, Bash, WebSearch, WebFetch
 model: opus
 ---

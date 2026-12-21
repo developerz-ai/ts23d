@@ -1,6 +1,7 @@
 // Guard: no tracked file names an internal host on our own domain or the internal setup mode (#21).
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 /**
  * This repository is public, so every tracked file is a public document. Forbidden values are
@@ -72,7 +73,26 @@ describe('the guard itself', () => {
   });
 });
 
+/** Why a symlink would be broken in someone else's clone; undefined when it is fine. */
+export function badLink(path: string, target: string, exists = existsSync): string | undefined {
+  if (isAbsolute(target)) return `${path} → ${target} (absolute: it exists on one machine)`;
+  const to = normalize(join(dirname(path), target));
+  if (to.startsWith('..')) return `${path} → ${target} (outside the repository)`;
+  return exists(to) ? undefined : `${path} → ${target} (missing)`;
+}
+
 describe('the public tree', () => {
+  it('tracks no symlink that breaks in another clone', () => {
+    expect(badLink('bun', '/tmp/x/bun', () => true)).toContain('absolute');
+    expect(badLink('a/b', '../../x', () => true)).toContain('outside');
+    expect(badLink('a/b', 'gone', () => false)).toContain('missing');
+    const links = tracked().filter((f) =>
+      lstatSync(f, { throwIfNoEntry: false })?.isSymbolicLink(),
+    );
+    expect(links).toContain('AGENTS.md');
+    expect(links.flatMap((f) => badLink(f, readlinkSync(f)) ?? [])).toEqual([]);
+  });
+
   it('names no internal host on our own domain', () => {
     const { read, offenders } = scan((t) => forbiddenOwnHosts(t).length > 0);
     expect(read).toBeGreaterThan(100);

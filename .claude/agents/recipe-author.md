@@ -28,7 +28,7 @@ primitive is a finding for your report, not a reason to patch the library.
   Moving parts get `motion`; yawed parents never also carry motion.
 - `ctx.rng` only. No `Math.random`, no clocks.
 - Budgets are measurements: set them from what LOD0/1/2 actually need, with headroom ≤ 20%.
-- Check only your file: `bunx biome check --write recipes/<name>.ts`, `bun run t3d build …`. Typecheck once at the end.
+- Check only your file: `node_modules/.bin/biome check --write recipes/<name>.ts`, `bun run t3d build …`. Typecheck once at the end.
 - No git operations.
 
 ## Report
