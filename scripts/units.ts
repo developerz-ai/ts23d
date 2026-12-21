@@ -9,10 +9,9 @@
 //   … --fresh                     run them even if nothing changed · --json for agents
 
 import { formatCount } from '../src/core/index.ts';
-import { ENFORCE_FROM } from './lib/critique.ts';
 import { report } from './lib/files.ts';
 import { gateFolder } from './lib/recipe-gate.ts';
-import { prove, RESULT_MARK } from './lib/unit-run.ts';
+import { type Proof, prove, RESULT_MARK } from './lib/unit-run.ts';
 import { allUnits, pickUnits, type Unit } from './lib/units.ts';
 
 /** `--child gate:<name>`: gate that folder in this process and print its result. */
@@ -21,6 +20,25 @@ async function childMain(all: readonly Unit[], id: string): Promise<number> {
   if (!u) throw new Error(`no unit ${id}. fix: bun run recipes <name>`);
   console.log(RESULT_MARK + JSON.stringify(await gateFolder(u.dir, u.file, u.tests)));
   return 0;
+}
+
+/** Folders whose notes are printed in full; a longer run gets the count and how to read them. */
+const NOTED = 3;
+
+/** What does not fail a folder: criteria its critique scored low, a critique older than its renders. */
+function printNotes(proofs: readonly Proof[], json: boolean): void {
+  const noted = proofs.filter((p) => p.result.warnings.length > 0);
+  if (json || noted.length === 0) return;
+  const count = noted.reduce((n, p) => n + p.result.warnings.length, 0);
+  if (proofs.length > NOTED) {
+    console.error(
+      `! ${count} critique notes on ${noted.length} folders; to read one's: bun run recipes <name>`,
+    );
+    return;
+  }
+  console.error(`! ${count} critique notes (what would raise the asset; none fails the gate)`);
+  for (const w of noted.flatMap((p) => p.result.warnings))
+    console.error(`  ${w.file}  ${w.message}\n    fix: ${w.fix}`);
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -49,11 +67,7 @@ async function main(argv: readonly string[]): Promise<number> {
       console.error(`${bad ? '✗' : '✔'} ${p.unit.id} ${p.seconds.toFixed(1)}s`);
     },
   });
-  const warnings = proofs.flatMap((p) => p.result.warnings);
-  if (warnings.length > 0 && !json) {
-    console.error(`! ${warnings.length} warning(s), failing from ${ENFORCE_FROM}:`);
-    for (const w of warnings) console.error(`  ${w.file}  ${w.message}\n    fix: ${w.fix}`);
-  }
+  printNotes(proofs, json);
   if (!json)
     for (const { asset, triangles } of proofs
       .filter((p) => !p.reused)

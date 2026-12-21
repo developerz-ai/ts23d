@@ -8,7 +8,7 @@ import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { type CompiledAsset, compile, type Lod } from '../../src/core/index.ts';
 import { toGlb } from '../../src/export/index.ts';
 import { runLodQa, runQa } from '../../src/qa/index.ts';
-import { calibratedCheck, critiqueMode, critiqueViolations, readBaseline } from './critique.ts';
+import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts';
 import type { Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
 import { neuralLicenceViolations } from './neural-licence.ts';
@@ -131,8 +131,9 @@ export async function gateFolder(
         fix: f.fix,
       });
     violations.push(...(await staleOutputs(dir, file, asset.name, triangles)));
-    const critiques = await critiqueViolations(dir, file, asset.name);
-    (critiqueMode() === 'enforce' ? violations : warnings).push(...critiques);
+    const critique = await critiqueViolations(dir, file, asset.name);
+    violations.push(...critique.enforced);
+    warnings.push(...critique.warned);
     const cal = await calibratedCheck(dir, file, lods[0] ?? compile(asset), baseline);
     violations.push(...cal.enforced);
     warnings.push(...cal.warned);

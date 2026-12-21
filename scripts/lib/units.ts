@@ -4,7 +4,6 @@
 // (unit-key.ts says why that is safe, unit-store.ts where passes are kept).
 
 import { readdir } from 'node:fs/promises';
-import { critiqueMode } from './critique.ts';
 import { recipeFolders, tsFiles, type Violation } from './files.ts';
 import { codeHash, dataHashes, unitKey } from './unit-key.ts';
 
@@ -91,8 +90,7 @@ export function unitKeys(): (u: Unit) => Promise<string> {
     unitKey({
       code: await Promise.all([...DRIVERS[u.kind], u.file, ...u.tests].map(hashOf)),
       data: [...(await dataHashes(u.dir)), ...(await fileHashes(FILES[u.kind]))],
-      // The critique phase-in turns warnings into failures on a date.
-      extra: [u.kind, ...(await caches), ...(u.kind === 'gate' ? [critiqueMode()] : [])],
+      extra: [u.kind, ...(await caches)],
     });
 }
 

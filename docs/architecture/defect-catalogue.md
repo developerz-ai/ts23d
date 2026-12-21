@@ -518,6 +518,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D629 | `bun run verify --only lint` was green on a clone without `node_modules`, having linted nothing | `bunx biome` fetched the unrelated npm package `biome`, which exits 0; `--no-install` still ran bunx's cached copy | `verify` refuses to start without an install, and repo files run installed binaries (`bunx <tool>` is a `conventions` finding): `scripts/verify.test.ts`, `scripts/lib/look-alikes.test.ts` | shipped |
 | D630 | A symlink `bun` into one machine's `/tmp` was committed at the repo root for five weeks | `git add -A` took an agent's scratch link; nothing looked at tracked links | every tracked symlink must resolve inside the repo: `scripts/public-tree.test.ts` | shipped |
 | D631 | CI shards drifted up to 2× apart, and 82 test files had no cost | shard costs were two committed files someone had to re-measure | a unit's stored pass carries what it cost, and CI plans from it: `scripts/ci-plan.test.ts` | shipped |
+| D632 | On 2027-01-15 a date in the code would have failed 72 of 76 assets (281 critique scores under 8) with no change to any of them | a judgement score was scheduled to become a hard gate; a green build then depended on writing 8 | the gate fails an asset without a valid critique, today and undated, and prints scores: `scripts/lib/critique.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

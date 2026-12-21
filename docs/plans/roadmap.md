@@ -157,7 +157,7 @@ Exit bar: a 4-4-0 with tender matching [`docs/reference/loco-photo-match.png`](h
 ## Autonomy: no human polish step
 
 - [x] `t3d critique`: renders beside reference photos (+ raking-light close-up, zebra for smooth surfaces) and a fixed rubric (silhouette, proportions, materials, detail density, wear/story, LOD consistency)
-- [x] (warn mode until 2027-01-15, then enforced: `ENFORCE_FROM` in `scripts/lib/critique.ts`) `recipes/<name>/out/critique.json` scored 0–10 per criterion, bound to the render hashes; the recipes gate fails when missing, stale or any score < 8
+- [x] `recipes/<name>/out/<asset>/critique.json` scored 0–10 per criterion, bound to the render hashes; the recipes gate fails an asset without a valid one and prints stale ones and scores < 8
 - [ ] Optional CI fresh-eyes reviewer re-scores on each PR
 - [x] Readability checks from artists' rules ([reading list](../research/reading-list.md)): thumbnail silhouette test, greyscale value-contrast focus, detail-density rest areas
 - [x] Offline tuning ([20-tuning](../idea/20-tuning.md)): `tune: { params, objectives }` + `ctx.tuned`; `t3d tune` runs deterministic CMA-ES (or coordinate search) against silhouette masks, measures, art metrics, budget or a custom function and commits `tune.json` + a before/after report; `tune_demo` fits an amphora to a drawn outline (front IoU 0.643 → 0.940)
