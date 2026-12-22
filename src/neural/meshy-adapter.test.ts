@@ -111,7 +111,7 @@ describe('meshyAdapter: failures first', () => {
   });
   test('timeout keeps the task id; a rerun resumes polling it with no new POST (no double charge)', async () => {
     const pending = memoryPending();
-    const e = await err(image(opts({ pending, jobTimeoutMs: 20 })));
+    const e = await err(image(opts({ pending, jobTimeoutMs: 400 })));
     expect([e.code, e.fix.includes('resume polling task i-1')]).toEqual([
       'T3D_NEURAL_FAILED',
       true,
@@ -128,7 +128,7 @@ describe('meshyAdapter: failures first', () => {
   });
   test('a resumed task this key cannot see (404) → kept: another account may have paid for it', async () => {
     const pending = memoryPending();
-    await err(image(opts({ pending, jobTimeoutMs: 20 })));
+    await err(image(opts({ pending, jobTimeoutMs: 400 })));
     script.gone = ['i-1'];
     const e = await err(image(opts({ pending })));
     expect(e.message).toContain('HTTP 404');

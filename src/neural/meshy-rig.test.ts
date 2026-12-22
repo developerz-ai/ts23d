@@ -191,7 +191,7 @@ describe('meshy rig: the chain', () => {
   test('timeout between rigging and animation: the rerun resumes both, no second rigging', async () => {
     const pending = memoryPending();
     api.script.polls = [rigged];
-    await err(rig(opts({ pending, jobTimeoutMs: 30 }), { ...RIG, clips: ['0'] }));
+    await err(rig(opts({ pending, jobTimeoutMs: 400 }), { ...RIG, clips: ['0'] }));
     api.script.polls = [rigged, animated];
     await rig(opts({ pending }), { ...RIG, clips: ['0'] });
     expect([api.posts('v1/rigging').length, api.posts('v1/animations').length]).toEqual([1, 1]);

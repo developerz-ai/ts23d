@@ -10,6 +10,8 @@ const PNG8 = encodePng(8, 8, new Uint8Array(8 * 8 * 4).fill(200));
 interface Script {
   /** HTTP status per POST /v1/generate/media, in order; default 200. */
   generate: number[];
+  /** A create is answered only once this resolves. */
+  hold?: Promise<void>;
   /** Replies to polls, in order; default still processing. */
   polls: unknown[];
   /** HTTP status of an upload. */
@@ -64,6 +66,7 @@ export function fakeKubeez() {
           ? Response.json({ success: true, urls: [`${api.origin}/cdn/src.png`] })
           : new Response('no', { status: api.script.upload });
       if (u.pathname === '/v1/generate/media') {
+        await api.script.hold;
         const status = api.script.generate.shift() ?? 200;
         if (status === 429) return new Response('{"error":"rate_limit_exceeded"}', { status: 429 });
         if (status === 502) return new Response('bad gateway', { status });

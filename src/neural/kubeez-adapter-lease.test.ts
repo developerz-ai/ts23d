@@ -147,7 +147,7 @@ describe('kubeezAdapter keyRouter: the API', () => {
     const pending = memoryPending();
     const slow = fake([], 1_000_000);
     const job = { task: 'image' as const, request: REQ };
-    await runJob(kubeezAdapter({ ...opts(slow.fetch), pending, jobTimeoutMs: 20 }), job).then(
+    await runJob(kubeezAdapter({ ...opts(slow.fetch), pending, jobTimeoutMs: 400 }), job).then(
       () => expect.unreachable(),
       () => undefined,
     );

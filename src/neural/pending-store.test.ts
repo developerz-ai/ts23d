@@ -106,7 +106,7 @@ describe('createOnce', () => {
     expect(s.get('k')).toBe('?note@1');
   });
 
-  test('two equal requests in one process create one task: the second is told to wait', async () => {
+  test('two equal requests in one process create one task: the other is told to wait', async () => {
     for (const s of [store(), memoryPending(), { ...memoryPending(), claim: undefined }]) {
       let posts = 0;
       let answer = (_: string): void => {};
@@ -122,14 +122,12 @@ describe('createOnce', () => {
             },
           }),
         );
-      const first = create();
-      const second = await create().then(
-        () => 'created',
-        (e: unknown) => String(e),
-      );
+      // Either may win the claim: the loser settles first, while the winner waits for its answer.
+      const both = [create(), create()].map((p) => p.catch(String));
+      expect(await Promise.race(both)).toContain('is being created now');
       answer('id-1');
-      expect(await first).toEqual({ id: 'id-1', resumed: false });
-      expect([posts, second]).toEqual([1, expect.stringContaining('is being created now')]);
+      expect(await Promise.all(both)).toContainEqual({ id: 'id-1', resumed: false });
+      expect(posts).toBe(1);
       expect(await create()).toEqual({ id: 'id-1', resumed: true });
     }
   });

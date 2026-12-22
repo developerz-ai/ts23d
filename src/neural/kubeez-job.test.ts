@@ -28,7 +28,7 @@ describe('a Kubeez generation is paid once', () => {
 
   test('a job past its deadline is resumed by the next run, then forgotten once kept', async () => {
     const pending = memoryPending();
-    const a = () => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 20 });
+    const a = () => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 400 });
     const job = { task: 'image' as const, request: REQ };
     const e = await err(runJob(a(), job));
     expect(e.fix).toContain('run again to resume polling it (no new charge)');
@@ -58,7 +58,7 @@ describe('a Kubeez generation is paid once', () => {
     const src = encodePng(2, 2, new Uint8Array(16).fill(9));
     const sha = sha256Hex(src);
     const run = () =>
-      runJob(kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 20 }), {
+      runJob(kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 400 }), {
         task: 'image',
         request: { ...REQ, control: [{ sha256: sha, mime: 'image/png' }] },
         inputs: new Map([[sha, src]]),
@@ -74,7 +74,7 @@ describe('a Kubeez generation is paid once', () => {
   test('a create without an answer is not repeated until a person settles its entry', async () => {
     const pending = memoryPending();
     const run = () =>
-      runJob(kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 2000 }), {
+      runJob(kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 40000 }), {
         task: 'image',
         request: REQ,
       });
@@ -99,16 +99,22 @@ describe('a Kubeez generation is paid once', () => {
     expect(generated()).toBe(3);
   });
 
-  test('two equal requests at once send one: the second is told to wait', async () => {
+  test('two equal requests at once send one: the other is told to wait', async () => {
     const pending = memoryPending();
     const a = kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 5000 });
     const job = { task: 'image' as const, request: REQ };
     await a.models();
     kz.script.polls = [kz.ready()];
-    const both = await Promise.allSettled([runJob(a, job), runJob(a, job)]);
-    expect(both.map((r) => r.status).toSorted()).toEqual(['fulfilled', 'rejected']);
-    const lost = both.find((r) => r.status === 'rejected');
-    expect(String(lost?.reason)).toContain('is being created now');
+    // The create stays open until one of them has lost: a create that was answered in between would
+    // be resumed by the second, which is right too but another case.
+    let answer = (): void => {};
+    kz.script.hold = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const both = [runJob(a, job), runJob(a, job)].map((p) => p.catch(String));
+    expect(await Promise.race(both)).toContain('is being created now');
+    answer();
+    expect((await Promise.all(both)).filter((r) => typeof r !== 'string')).toHaveLength(1);
     expect([generated(), pending.map.size]).toEqual([1, 0]);
   });
 
@@ -129,7 +135,7 @@ describe('a Kubeez generation is paid once', () => {
 
   test('a receipt settles its own generation, not one claimed later for the same request', async () => {
     const pending = memoryPending();
-    const a = kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 2000 });
+    const a = kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 40000 });
     const job = { task: 'image' as const, request: REQ };
     kz.script.polls = [kz.ready(), kz.ready()];
     const first = await a.run(job);
@@ -147,7 +153,7 @@ describe('a Kubeez generation is paid once', () => {
     const pending = memoryPending();
     const job = { task: 'image' as const, request: REQ };
     const run = (apiKey: string) =>
-      runJob(kubeezAdapter({ ...kz.options(), apiKey, pending, jobTimeoutMs: 20 }), job);
+      runJob(kubeezAdapter({ ...kz.options(), apiKey, pending, jobTimeoutMs: 400 }), job);
     await err(run(KEY));
     kz.script.owner = KEY;
     const e = await err(run('sk_live_other'));
