@@ -19,7 +19,9 @@ const PAST = 90;
 
 export function merced(rng: Rng, g: TerrainGrid): River {
   const at = sampler(g);
-  const low = Math.min(...g.z);
+  // A loop, not Math.min(...): a tile has more heights than a call takes arguments in a browser.
+  let low = Number.POSITIVE_INFINITY;
+  for (const z of g.z) low = Math.min(low, z);
   const course = smoothPath(valleyPath(g, 2000), 3);
   const [first, last] = [course[0], course[course.length - 1]];
   if (!first || !last) throw new RangeError('merced: no way down the valley was found in the DEM');
