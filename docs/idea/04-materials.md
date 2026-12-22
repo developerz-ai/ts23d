@@ -1,7 +1,7 @@
 # 04 — Materials: the idea
 
-**Every asset shares one texture set, a trim sheet, tinted by vertex colour.** One set for everything means few draw calls, the same texel density
-everywhere, and a repaint that is a recipe edit instead of a new texture. The reference (layout, every strip with its values, `defineMaterial`, `tex` graphs,
+**Every asset shares one texture set, a trim sheet, tinted by vertex colour.** One set for everything means few draw calls
+and a repaint that is a recipe edit instead of a new texture. The reference (layout, every strip with its values, `defineMaterial`, `tex` graphs,
 CC0 sets) is [architecture/materials.md](../architecture/materials.md). Workflow: [material-artist](../../.claude/skills/material-artist/SKILL.md).
 
 Exceptions, each opt-in: a model-built part with its own maps ([ADR 016](../decisions/016-textured-parts.md)), the baked hero tier
@@ -11,7 +11,7 @@ Exceptions, each opt-in: a model-built part with its own maps ([ADR 016](../deci
 
 | Layer | What it carries | Say it with |
 |---|---|---|
-| Strip | grain, joints, relief, roughness, metal; UVs in world metres, so a wall and a crate show the same brick size | `strip: 'oak'`, `defineMaterial` |
+| Strip | grain, joints, relief, roughness, metal; UVs in world metres, so faces mapped at true scale (`tiled`, `mass`) show the same brick size | `strip: 'oak'`, `defineMaterial` |
 | Vertex colour | hue on classic strips and paint; `NATURAL` (white) on library strips, which carry their own colour | `color: hex('#4b5320')`, `definePalette` |
 | Paint slot, finish, optics | liveries, clearcoat, sheen, glass and liquids | `paint`, `finishes`, `optics` ([02](02-dsl.md#finishes-and-optics)) |
 | Wear on the geometry | rust below bolts, chips on convex edges, dust, moss, mud | `weather()` ([18](18-weathering.md)), `grime`, `bakeAo` |
@@ -42,7 +42,7 @@ plank ends) belongs in the strip: the `wear` dial or `tex.edgeWear`. Wear on the
 
 Code paints the base; an image adds what code paints badly: signage, logos, photo-scanned surfaces.
 
-- CC0 photo sets become strips, pinned by sha256: `bun run textures search | add` (this repository).
+- CC0 photo sets become strips, pinned by sha256: `bun run textures search <words>`, then `bun run textures add <id>` (this repository).
 - A cell takes `{ image: Uint8Array }` instead of a recipe: a decal.
 - Generated images come through an `image` adapter ([08](08-neural-adapters.md)); [kubeez.com](https://kubeez.com) is the hosted option (a partner, disclosed there).
 

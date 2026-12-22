@@ -29,7 +29,7 @@ from real products; never copy a logo, badge or trade dress.
 |---|---|---|
 | Percentiles | clearance for the 95th-percentile male, reach for the 5th-percentile female | `measures`, `assertBetween` |
 | Power grip | 30–50 mm diameter (typical, verify) | `joints` |
-| Wall thickness | uniform; ABS 1.1–3.6 mm, PP 0.6–3.8 mm (Protolabs) | `assertMinThickness(asset, 0.0011)` |
+| Wall thickness | uniform; ABS 1.1–3.6 mm, PP 0.6–3.8 mm (Protolabs) | your process's minimum; ABS: `assertMinThickness(asset, 0.0011)` |
 | Draft | about 1° per inch of depth (Protolabs) | model it in the profile |
 | Rib | 50–60 % of the wall it joins | by hand |
 

@@ -11,6 +11,6 @@ line in the module's `index.ts`. If the function already exists as a stub that t
 - Tests first: bounds, triangle count as a function of the LOD knob, normals outward, a degenerate input that throws `Ts23dError`
   with a fix.
 - `node_modules/.bin/biome check --write <your files>`, `bun test <your test file>`, then `bun run typecheck` once.
-- Use it in a recipe only if the brief gives you that recipe. No git.
+- Use it in a recipe only if the brief gives you that recipe; otherwise report step 10 of the checklist as open. No git.
 
 Report: the API, test names, the triangle formula, and what the docs must now say.

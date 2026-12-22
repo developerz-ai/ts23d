@@ -32,7 +32,7 @@ The trim sheet is the default. Only an imported or model-built part may carry it
 | Declare | `budget.textureSets: { count, size }` (1024, 2048 or 4096); square power-of-two PNGs; the part is `opaque` or `cutout`, without `paint` or `finish` (`T3D_TEXTURE_INVALID`) |
 | Typical | albedo 2048 (sRGB), normal 1024 (green up), ORM 1024 (occlusion, roughness, metal) |
 | LODs | one material per set on all three; LOD1 and 2 share LOD0's maps, so a collapse across a UV seam can smear a few texels |
-| Decimation | the Blender `lods` step only (bbox 1 % / 2 %, no lost surface, no new tunnel, at most 8 % UV-degenerate faces); never code-built geometry |
+| Decimation | model-built parts: the Blender `lods` step (bbox 1 % / 2 %, no lost surface, no new tunnel, at most 8 % UV-degenerate faces); other imported meshes: `simplify` (ADR 011); never code-built geometry |
 | Repository | committed `neural/` at most 12 MB per recipe; raw 70–100 MB meshes stay local with their sha256 committed; a fresh clone builds from the committed Blender output |
 | Determinism | GPU and Blender runs differ, so the committed bytes are the input (ADR 014) |
 

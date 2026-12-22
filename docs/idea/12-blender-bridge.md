@@ -37,7 +37,7 @@ installer. From an installed project, clone it once and `export TS23D_SERVER_DIR
 
 - Everything lands in `$TS23D_HOME` (default `~/.ts23d`), model weights in `$HF_HOME` (default `~/.ts23d/hf`). No sudo; uninstall = delete the folder. A re-run
   skips what is there and resumes what was interrupted. Versions are pinned in `examples/neural-server/profiles/install-*.toml`.
-- A GPU profile writes a `t3d.config.ts` for the local server when the project has none. `bun run t3d server start | status | stop` runs it on 127.0.0.1:8190.
+- A GPU profile writes a `t3d.config.ts` for the local server when the project has none. `bun run t3d server start` runs it on 127.0.0.1:8190 (also `status`, `stop`).
 - `HF_TOKEN` is read from the shell, never stored. Gated models are listed with their licence page: accept the terms there first.
 - FreeCAD is not installed by setup: [examples/cad](../../examples/cad/README.md).
 

@@ -243,7 +243,7 @@ export const crate = defineAsset({
     0.35: wear could not be told from paint; make the saturated livery the default) and wear plus a
     lacquer on one slot. Assets without `wear` are byte-identical (`src/export/paint-wear.test.ts`).
     `manifest.json` lists the slot's default colour in `paint` as before.
-- **Looking at one.** `bun run t3d hero|shot|build --variant <name>` renders `hero_<name>.png` /
+- **Looking at one.** `bun run t3d hero <recipe> --variant <name>` (also `shot`, `build`) renders `hero_<name>.png` /
   `sheet_<name>.png` (`compile(asset, { variant })` multiplies the painted tones by the variant
   colours, exactly what an engine shows). The GLBs are the same either way. `manifest.json` lists
   `paint` and `variants` as sRGB hex.

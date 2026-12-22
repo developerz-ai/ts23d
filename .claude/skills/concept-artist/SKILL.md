@@ -21,8 +21,8 @@ design is original: no IP's characters, ships, logos or signature shapes.
 | 7 | Rough 3D | `box` / `prism` / `sculpt` block-out, `bun run t3d hero` | the design reads in 3/4 |
 | 8 | Handoff | dossier: part list with sizes, materials, motion, signature details; `bun run t3d blueprint` | another skill can build it without asking |
 
-Optional concept images from an image model (needs a configured `image` adapter): `bun run t3d concept <recipe.ts|brief.md> --variants 4`; prompts
-and seeds land in `concept.ts`.
+Optional concept images from an image model (needs a configured `image` adapter): `bun run t3d concept <recipe.ts> --variants 4`, or
+`bun run t3d concept <brief.md>` before there is a recipe; prompts and seeds land in `concept.ts`.
 
 ## Checks
 | Question | Check |

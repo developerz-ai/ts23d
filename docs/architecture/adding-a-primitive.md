@@ -24,9 +24,10 @@ A real one of about the same size: `src/primitives/tiled.ts`.
 ```ts
 // A flat quad on one trim strip at true scale: a sign, a plate, a test card.
 
-import { cross, length, type Mesh, MeshBuilder, normalize, type Vec3 } from '../core/index.ts';
-import { type StripId, stripRect } from '../material/index.ts';
-import { positive } from './check.ts';
+import { type Mesh, MeshBuilder, type Vec3 } from '../core/index.ts';
+import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
+import { spanOf } from './check.ts';
+import { stripU, stripV, stripVMetres } from './strip-uv.ts';
 
 export interface CardOptions {
   /** One corner, metres. */
@@ -40,25 +41,28 @@ export interface CardOptions {
 }
 
 export function card(o: CardOptions): Mesh {
-  positive('card u length', length(o.u), '2');
-  positive('card v length', length(o.v), '1');
-  const rect = stripRect(o.strip ?? 'plain');
-  const n = normalize(cross(o.u, o.v));
-  const reps = length(o.u) / rect.metres;
+  const { lu, lv, n } = spanOf('card', o.at, o.u, o.v); // throws on zero, parallel or NaN edges
+  const strip = o.strip ?? 'plain';
+  const rect = stripRect(strip);
+  const band = stripVMetres(strip);
   const b = new MeshBuilder();
-  const corner = (s: number, t: number): number =>
+  /** At fraction `s` along u and `y` metres up v, in the band that starts at `y0`. */
+  const corner = (s: number, y: number, y0: number): number =>
     b.vertex({
       p: [
-        o.at[0] + o.u[0] * s + o.v[0] * t,
-        o.at[1] + o.u[1] * s + o.v[1] * t,
-        o.at[2] + o.u[2] * s + o.v[2] * t,
+        o.at[0] + o.u[0] * s + (o.v[0] * y) / lv,
+        o.at[1] + o.u[1] * s + (o.v[1] * y) / lv,
+        o.at[2] + o.u[2] * s + (o.v[2] * y) / lv,
       ],
       n,
-      uv: [rect.u0 + s * reps, rect.v0 + t * (rect.v1 - rect.v0)],
+      uv: [stripU(rect, lu * s), stripV(rect, (y - y0) / band)],
       color: o.color,
     });
-  b.quad(corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1));
-  return b.build();
+  for (let y = 0; y < lv - 1e-9; y += band) {
+    const top = Math.min(y + band, lv);
+    b.quad(corner(0, y, y), corner(1, y, y), corner(1, top, y), corner(0, top, y));
+  }
+  return mappedOnto(b.build(), strip);
 }
 ```
 

@@ -63,7 +63,7 @@ const head = sculpt({
     { ...block, color: skin },
     { shape: 'ellipsoid', at: [0.12, 0, 0.1], size: [0.05, 0.03, 0.03], blend: 0.03, color: skin },
   ],
-  resolution: 48,
+  resolution: 0.004, // voxel edge, metres
   mirror: 'y',
   color: skin,
 });
@@ -151,7 +151,7 @@ One module may export several assets; `t3d` builds every one. No default exports
 | `ctx.joint(name, opts)` | Where two parts connect; QA `joints` proves they fit ([below](#joints-parts-that-fit)) |
 | `ctx.bone(name, opts)` | A skeleton bone, parent first ([ADR 013](../decisions/013-skinned-meshes.md)); skins and clips: [rigger-animator](../../.claude/skills/rigger-animator/SKILL.md) |
 | `ctx.tuned(name)` | A `tune.params` value: the optimiser's trial, else `tune.json`, else the default |
-| `ctx.neural` | A cached model output, or `null` on a miss: then build the CPU version ([08](08-neural-adapters.md)) |
+| `ctx.neural` | A cached model output, or `null` on a miss: then build the CPU version. A miss on a `required: true` request stops the build ([08](08-neural-adapters.md)) |
 
 `PartOptions`:
 
@@ -164,7 +164,7 @@ One module may export several assets; `t3d` builds every one. No default exports
 | `surface` | `'opaque'` (default), `'cutout'`, `'glass'`… ([below](#surfaces)) |
 | `paint`, `finish` | Join a paint slot; wear a named finish ([below](#finishes-and-optics)) |
 | `textures` | A model-built part's own maps ([03-ir](03-ir.md#texture-sets)) |
-| `connect` | How the part joins what holds it: `{ as: 'grown' \| 'welded' \| 'rest' \| 'hinge' \| 'socket' \| 'free', to?, why? }` ([06-qa](06-qa.md#connections)) |
+| `connect` | How the part joins what holds it: `{ as: 'grown' \| 'welded' \| 'bolted' \| 'rest' \| 'hinge' \| 'socket' \| 'free', to?, why? }`; `free` needs `why` ([06-qa](06-qa.md#connections)) |
 | `clearOf` | Part names this moving part may pass through by design (an axle in its bearing, a crosshead in its guide). Exempts them from the `clashes` gate |
 
 Rules the compiler enforces:

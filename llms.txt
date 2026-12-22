@@ -1,6 +1,6 @@
 # ts23d — TypeScript to 3D
 
-> @developerz.ai/ts23d: a free, deterministic 3D asset generator that a coding agent drives. An asset is a TypeScript module; `bun run t3d build` compiles it to GLB (three LODs, named pivoted parts, baked motion, one shared material) for Unity, Unreal, Godot, three.js, Babylon or any glTF reader, runs QA gates that fail the build with a `fix:` line, and renders PNGs without a GPU so you can look at your own work. It makes assets, not games. MIT, zero runtime dependencies. The CLI needs Bun; the library imports under Node ≥ 22.
+> @developerz.ai/ts23d: a free, deterministic 3D asset generator that a coding agent drives. An asset is a TypeScript module; `bun run t3d build` compiles it to GLB (three LODs, named pivoted parts, baked motion, one shared material) for Unity, Unreal, Godot, three.js, Babylon or any glTF reader, runs QA gates that fail the build with a `fix:` line, and renders PNGs without a GPU so you can look at your own work. It makes assets, not games. MIT, zero runtime dependencies. The CLI needs Bun; the library imports under Node ≥ 22.3.
 
 Paths below exist in the npm package (`node_modules/@developerz.ai/ts23d/<path>`, matching your installed version) and at `https://raw.githubusercontent.com/developerz-ai/ts23d/main/<path>`.
 
@@ -14,7 +14,7 @@ bun run t3d build assets/oil_drum/oil_drum.ts   # QA, GLBs and renders in out/oi
 
 **Always `bun run t3d …`**: it works in a project that installed the package and in a clone of the repository. Without an install: `bunx -p @developerz.ai/ts23d t3d …`; without `-p`, bunx fetches an unrelated package named `t3d`.
 
-A whole game project: `bun run t3d init --engine godot|unity|unreal|three|babylon`, then `docs/guides/game-project.md`.
+A whole game project: `bun run t3d init --engine godot` (or `unity`, `unreal`, `three`, `babylon`), then `docs/guides/game-project.md`.
 
 ## The loop
 

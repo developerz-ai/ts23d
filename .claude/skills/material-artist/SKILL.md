@@ -46,11 +46,12 @@ materials, one per row (two on one row: `T3D_MATERIAL_CONFLICT`, give one a free
 ## Test it
 ```ts
 import { it } from 'bun:test';
-import { paintTrimSheet } from '@developerz.ai/ts23d';
+import { compile, sheetFor } from '@developerz.ai/ts23d';
 import { assertValueRange } from '@developerz.ai/ts23d/testing';
+import { garden_wall } from './garden_wall.ts';
 
 it('values are physical', () => {
-  assertValueRange(paintTrimSheet());
+  assertValueRange(sheetFor(compile(garden_wall)), { strips: ['mossy_brick'] }); // your strip ids
 });
 ```
 

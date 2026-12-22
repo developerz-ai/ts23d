@@ -110,11 +110,14 @@ export const scripts: Rule = ({ file, text }, facts) =>
     return [...run, ...only];
   });
 
+/** A shell continuation is one command; same length, so an offset still finds its line. */
+const joined = (code: string): string => code.replace(/\\\n/g, '  ');
+
 const CLI = /(?:^|[\s(`$|&;])t3d ([a-z][\w-]*)([^\n|&;)`·#]*)/g;
 
 export const cli: Rule = ({ file, text }, facts) =>
   codeOf(text).flatMap(({ code, line }) =>
-    [...code.matchAll(CLI)].flatMap(([, cmd = '', rest = '']) => {
+    [...joined(code).matchAll(CLI)].flatMap(([, cmd = '', rest = '']) => {
       const flags = facts.commands.get(cmd);
       if (!flags) {
         const fix = `use one of: ${[...facts.commands.keys()].join(', ')}`;
@@ -154,19 +157,21 @@ export const form: Rule = ({ file, text }, facts) =>
     : [];
 
 /** `T3D_X_*`, `T3D_X_…` and `T3D_X_<GATE>` stand for a family: at least one code starts so. */
-const CODE = /T3D_[A-Z0-9]+(?:_[A-Z0-9]+)*(_?[*…<])?/g;
+const CODE = /(T3D_[A-Z0-9]+(?:_[A-Z0-9]+)*_?)([*…<])?/g;
 
 export const codes: Rule = ({ file, text }, facts) =>
   [...text.matchAll(CODE)].flatMap((m) => {
-    const stem = m[0].replace(/_?[*…<]$/, '');
-    if (m[1] ? [...facts.codes].some((c) => c.startsWith(stem)) : facts.codes.has(stem)) return [];
+    const [, named = '', family] = m;
+    const stem = family ? named : named.replace(/_$/, '');
+    if (family ? [...facts.codes].some((c) => c.startsWith(stem)) : facts.codes.has(stem))
+      return [];
     const line = text.slice(0, m.index).split('\n').length;
     const fix = `use one of: ${closest(stem, facts.codes)} (docs/architecture/errors.md)`;
     return [{ file, line, message: `${m[0]} is not a code ts23d raises`, fix }];
   });
 
 const IMPORT =
-  /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]@developerz\.ai\/ts23d(?:\/([\w-]+))?['"]/g;
+  /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
 
 export const imports: Rule = ({ file, text }, facts) =>
   codeOf(text).flatMap(({ code, line: first }) =>

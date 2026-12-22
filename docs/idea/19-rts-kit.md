@@ -69,10 +69,13 @@ Also run `silhouetteReads` and `assertArt` from `/testing` on units ([16-art-as-
 ## Build stages and damage states as one family
 
 ```ts
-import { box, defineFamily, hex } from '@developerz.ai/ts23d';
+import { box, defineFamily, hex, merge } from '@developerz.ai/ts23d';
 
 type Stage = 'foundation' | 'scaffold' | 'complete';
 type Damage = 'intact' | 'damaged' | 'rubble';
+
+const COURSES = { foundation: 1, scaffold: 5, complete: 10 }; // how high the stage has built
+const KEEP = { intact: 1, damaged: 0.7, rubble: 0.2 };        // the least a bay keeps of that
 
 const hall = defineFamily({
   kind: 'building',
@@ -81,9 +84,12 @@ const hall = defineFamily({
   variants: { red: { team: '#b3261e' }, blue: { team: '#1f4fb8' } },
   defaults: { stage: 'complete' as Stage, damage: 'intact' as Damage },
   build(ctx, p) {
-    // a cell plan: the stage caps the courses, damage removes cells
-    const height = p.stage === 'foundation' ? 0.4 : p.damage === 'rubble' ? 1.2 : 4;
-    ctx.part('walls', box({ size: [8, 6, height], color: hex('#b8ad98'), strip: 'stone' }));
+    const bays = Array.from({ length: 8 }, (_, bay) => {
+      const lost = ctx.rng.next() * (1 - KEEP[p.damage]);
+      const height = 0.4 * Math.max(1, Math.round(COURSES[p.stage] * (1 - lost)));
+      return box({ size: [1, 6, height], at: [bay - 3.5, 0, 0], color: hex('#b8ad98'), strip: 'stone' });
+    });
+    ctx.part('walls', merge(bays));
   },
 });
 export const rts_barracks = hall.variant({ name: 'rts_barracks' });

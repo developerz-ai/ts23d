@@ -1,5 +1,5 @@
-// The little markdown scripts/docs-refs.ts needs: links, code (spans and fenced blocks) and heading
-// anchors, each with its line.
+// The little markdown scripts/docs-refs.ts needs: links (markdown and HTML), code (spans and fenced
+// blocks) and heading anchors, each with its line.
 
 export interface DocPage {
   /** Path from the repository root. */
@@ -23,19 +23,23 @@ interface Row {
 }
 
 const SPAN = /(`+)(.+?)\1(?!`)/g;
+/** A row that opens a block: the info string of a backtick fence holds no backtick. */
+const OPENS = /^\s*(?:(`{3,})[^`]*|(~{3,}).*)$/;
+const FENCE_ONLY = /^\s*(`{3,}|~{3,})\s*$/;
 
 /** The rows of a page, each marked prose or code. */
 function rowsOf(text: string): Row[] {
   let fence: string | undefined;
   let block = 0;
   return text.split('\n').flatMap((row, i) => {
-    const mark = /^\s*(```+|~~~+)/.exec(row)?.[1];
-    if (mark && !fence) {
-      fence = mark;
-      block++;
-      return [];
-    }
-    if (fence && mark?.startsWith(fence)) {
+    if (fence === undefined) {
+      const open = OPENS.exec(row);
+      if (open) {
+        fence = open[1] ?? open[2];
+        block++;
+        return [];
+      }
+    } else if (FENCE_ONLY.exec(row)?.[1]?.startsWith(fence)) {
       fence = undefined;
       return [];
     }
@@ -52,8 +56,11 @@ export function codeOf(text: string): readonly Code[] {
   const blocks = new Map<number, Row[]>();
   const out: Code[] = [];
   for (const row of rowsOf(text)) {
-    if (row.block !== undefined) blocks.set(row.block, [...(blocks.get(row.block) ?? []), row]);
-    else
+    if (row.block !== undefined) {
+      const rows = blocks.get(row.block);
+      if (rows) rows.push(row);
+      else blocks.set(row.block, [row]);
+    } else
       for (const m of row.text.matchAll(SPAN))
         out.push({ code: (m[2] ?? '').trim(), line: row.line, inline: true });
   }
@@ -63,17 +70,22 @@ export function codeOf(text: string): readonly Code[] {
   return out;
 }
 
-/** `[text](target)` and `[ref]: target` in prose; a link inside a code span is text. */
+/** `](target)`, where a bare target may hold balanced brackets, or `](<target>)`. */
+const INLINE = /\]\(\s*(?:<([^<>]*)>|((?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\))+))/g;
+const REFERENCE = /^\[[^\]]+\]:\s*<?([^\s>]+)/g;
+/** An HTML attribute that points somewhere; its tag may have started on an earlier row. */
+const ATTRIBUTE = /(?:^|\s)(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+
+/** Every link and image in prose, markdown or HTML; one inside a code span is text. */
 export function linksOf(text: string): { target: string; line: number }[] {
   return rowsOf(text)
     .filter((r) => r.block === undefined)
-    .flatMap(({ text: row, line }) =>
-      [
-        ...row
-          .replace(SPAN, (s) => ' '.repeat(s.length))
-          .matchAll(/\]\(\s*<?([^)\s>]+)>?[^)]*\)|^\[[^\]]+\]:\s*(\S+)/g),
-      ].map((m) => ({ target: m[1] ?? m[2] ?? '', line })),
-    );
+    .flatMap(({ text: row, line }) => {
+      const prose = row.replace(SPAN, (s) => ' '.repeat(s.length));
+      return [INLINE, REFERENCE, ATTRIBUTE]
+        .flatMap((re) => [...prose.matchAll(re)])
+        .map((m) => ({ target: m[1] ?? m[2] ?? '', line }));
+    });
 }
 
 /** GitHub's anchor for every heading (`-1`, `-2` for repeats), and every `<a id>`. */

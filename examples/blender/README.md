@@ -33,7 +33,7 @@ script writes outputs into the job directory and `report.json` last (`{ ok, blen
 [{ file, mime }], stats }` or `{ ok: false, error, trace }`, then exit 3).
 
 The job directory is removed when the job ends. To rerun a failed job by hand, run it with
-`T3D_KEEP_JOBS=1`: the directory stays and the error names the command. Blender does not see the
+`T3D_KEEP_JOBS=1`: the directory stays and the error names the command (a timeout names only the limit). Blender does not see the
 credentials of your shell (names like `*_TOKEN`, `*_API_KEY`, URLs with a password).
 
 ## Deterministic settings

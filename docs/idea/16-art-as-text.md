@@ -122,7 +122,7 @@ same assets, scored blind by the panel, re-measured vectors), after which the us
 leave-one-asset-out floor decide whether it stays. Limits: a surface tinted evenly all over and
 textured (`TextureSet`) parts read as clean.
 
-**Golden set** (2026-11-15). `bun scripts/golden.ts fetch|measure|panel|check|baseline`. 40 CC0
+**Golden set** (2026-11-15). `bun run golden <command>`: `fetch`, `measure`, `panel`, `check`, `baseline`. 40 CC0
 assets from Poly Haven (busts, animal heads, statues, rock, fruit, furniture, tools, appliances; URL,
 author, licence and packed-GLB sha256 per asset in `sources`), each with four degraded copies
 (QEM-decimated to 8 %; faceted: QEM to 25 % + flat shading; desaturated; vertex colour blurred ×40),

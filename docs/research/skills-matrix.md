@@ -51,7 +51,7 @@ What each profession does at each step, and the ts23d op that carries it
 | Finger bones, jaw and blink on a model-built head | character, creature, rigger | missing; code-built heads have both |
 | Surface-quality review: zebra lines, curvature combs, section cuts, G1/G2 continuity | automotive, product | raking light in `bun run t3d critique` only |
 | Architectural checks: room areas, stair rule, headroom, daylight, escape routes | architect, environment | the 1.8 m figure in `bun run t3d blueprint` and `measures`; no stair part, no room model |
-| Set consistency: cross-asset palette, texel density, grid snap | environment, art director | per-asset helpers (`assertTexelDensity`); compare contact sheets side by side |
+| Set consistency: cross-asset palette, texel density, grid snap | environment, art director | palette, texel density, bevels and wear: `coherence` and `T3D_STYLE_OUTLIER`; grid snap is missing |
 | Custom light rigs or HDRI for `bun run t3d hero`; an ergonomic manikin; DFM draft analysis | presentation, product | missing |
 
 ## Sources

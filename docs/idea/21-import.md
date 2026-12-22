@@ -44,11 +44,11 @@ writeMeshGlb(nodes) · packGlb · sha256Hex · checkLicence
 refine({ mesh, prompt, seed?, image? }, { endpoint, model, cache?, offline?, fetch? }): Promise<Refined>
 ```
 
-CLI-side: `bun scripts/import.ts hash|cache <file>` (sha256; content-addressed cache in `node_modules/.cache/ts23d/imports/`), `fixture` (the demo's stand-in scan), `textured` (the demo's own-texture GLB). `loadImportCache()` (`src/cli/import-cache.ts`, re-exported by `scripts/import.ts`) feeds `provideImports`; `bun run t3d build` calls it before compiling.
+CLI-side: `bun scripts/import.ts hash <file>` and `cache <file>` (sha256; content-addressed cache in `node_modules/.cache/ts23d/imports/`), `fixture` (the demo's stand-in scan), `textured` (the demo's own-texture GLB). `loadImportCache()` (`src/cli/import-cache.ts`, re-exported by `scripts/import.ts`) feeds `provideImports`; `bun run t3d build` calls it before compiling.
 
 ## importModel: a textured, skinned, animated GLB kept whole
 
-Decisions: [ADR 016](../decisions/016-textured-parts.md), [ADR 013](../decisions/013-skinned-meshes.md). `importGlb` finishes a scan onto the trim sheet; `importModel` is for a body that already has its look and rig (an image-to-3D mesh after the Blender steps, a Meshy rig): nothing is dropped at the door.
+Decisions: [ADR 016](../decisions/016-textured-parts.md), [ADR 013](../decisions/013-skinned-meshes.md). `importGlb` finishes a scan onto the trim sheet; `importModel` is for a body that already has its look and rig (an image-to-3D mesh after the Blender steps, a Meshy rig): it keeps the UVs, maps, skin and clips the table lists. Morph targets and the rest under "Not imported yet" below are left behind.
 
 ```text
 importModel(source: ImportSource | { bytes, license, author, url?, allowNonCommercial? },

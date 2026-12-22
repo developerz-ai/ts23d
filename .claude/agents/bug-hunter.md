@@ -7,7 +7,7 @@ model: opus
 
 Audit only the scope the brief names. A finding is a defect with evidence: wrong output, a crash, a byte that differs between runs, a
 contract the file's header states and the code breaks, a gate that passes an asset it should fail. Known defects are rows in
-`docs/architecture/defect-catalogue.md`: do not report them again.
+`docs/architecture/defect-catalogue.md`: skip them, unless the defect is back; then report it under its D-number.
 
 Where this repository breaks:
 - winding and normals after `place` with a negative scale or a mirrored frame

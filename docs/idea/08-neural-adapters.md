@@ -14,7 +14,7 @@ recorded, not gated).
 | `comfyAdapter` | Your ComfyUI workflow (API format) for `image` / `texture`; no input upload yet |
 | `openaiImageAdapter` / `openaiImage(url, model)` | Any OpenAI-compatible `/v1/images/generations` for `image`; pass `paid: true` for a billed endpoint so `bun run t3d neural run` asks for `--yes-spend` |
 | `kubeezAdapter({ apiKey, keyRouter?, model?, baseUrl?, resolution? })` | kubeez.com (partner, disclosed below) for `image`, text-to-image or image-to-image; for users without a GPU |
-| `meshyAdapter({ apiKey })` | Hosted Meshy for `mesh`, `texture`, `rig` and its clips; paid, priced before every run. A task's id waits in `$TS23D_HOME/meshy/pending/` until its result is kept, so a rerun after a timeout or a crash fetches the paid result instead of buying it again ([facts](../research/meshy.md)) |
+| `meshyAdapter({ apiKey })` | Hosted Meshy for `mesh`, `texture`, `rig` and its clips; paid, priced before every run. A task's id waits in `$TS23D_HOME/meshy/pending/` until its result is kept, so a rerun within the 3 days Meshy keeps the files fetches the paid result instead of buying it again ([facts](../research/meshy.md)) |
 | `mockAdapter` | Deterministic fake for every task: tests, demos, CI |
 | `neuralCache`, `provideNeural`, `providedNeural` | The per-recipe committed cache (`recipe-cache.ts`) |
 | `bun run t3d neural run` / `bun run t3d neural ls` | Fill the cache; list configured models (`src/cli/neural-cmd.ts`) |

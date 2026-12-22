@@ -278,10 +278,10 @@ How the §1 rules are kept (`src/neural/meshy-task.ts`):
 | Rule | Mechanism |
 |---|---|
 | Never re-POST | Before a create the endpoint's newest task id is stored as a marker; the task id replaces it when the POST answers. A POST that ends in a timeout, dropped connection or 5xx leaves the marker: the next run lists the endpoint (`sort_by=-created_at`) and adopts the one newer task, posts only when there is none, and refuses when there are several. A 4xx is a refusal and clears the marker |
-| Resume by id | One file per request in `$TS23D_HOME/meshy/pending/` (default `~/.ts23d`). Stored ids are polled, never re-created; a job deadline (default 60 min) keeps the id |
+| Resume by id | One file per request in `$TS23D_HOME/meshy/pending/` (default `~/.ts23d`). Stored ids are polled, never re-created; a job deadline (default 60 min) keeps the id. A 404 on a stored id keeps the entry too: the task may belong to another API key, and the error names the entry to delete before paying again |
 | `FAILED` / `CANCELED` | Reported with `task_error.message` and "refunded"; the same request is not retried |
 | Two kinds of 429 | Both waited out inside the deadline (`meshy-net.ts`); past it the fix names the plan's concurrency |
-| Download at `SUCCEEDED` | Keyless, at once. A refused download (expired signature) keeps the pending id: the rerun resumes free. On a resumed task it means the files are gone (3 days): the id is dropped |
+| Download at `SUCCEEDED` | Keyless, at once. A refused download (expired signature) keeps the pending id: the rerun resumes free. Past 3 days the files are gone: the error names the entry to delete before paying for a new task; the id is never dropped on a guess |
 | Size limits before POST | image ≤ 20 MB; model data URI ≤ 100 MB (encoded length, the conservative reading); rig mesh ≤ 380 000 triangles, counted from the GLB's accessors |
 | No re-upload in a chain | The store remembers the task of every GLB it downloaded; a `rig` of those bytes sends `input_task_id`. A 404 (files expired) falls back to the upload |
 

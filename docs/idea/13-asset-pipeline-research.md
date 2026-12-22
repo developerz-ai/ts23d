@@ -11,7 +11,7 @@ even texel density, readable silhouettes. Research as of 2026-11.
 | High poly | sub-D or sculpt, for baking only | none: LOD0 is the dense mesh; sculpt normals come from the exact field |
 | Low poly, LODs | retopology, decimation | the same recipe at LOD1 and LOD2 (`ctx.lod`), so named parts and outline survive |
 | UV | unwrap, pack | primitives write UVs onto the trim sheet at true metres |
-| Bake | normal, AO, curvature per asset | `bakeAo`, `weightedNormals`; per-asset maps only for the hero tier and model-built parts |
+| Bake | normal, AO, curvature per asset | `bakeAo`, `weightedNormals`; per-asset maps only for the hero tier, the AI finish and model-built parts |
 | Texture | smart materials on baked maps | strips + vertex colour + `weather()` |
 | Present | turntable, in-engine shots | `bun run t3d shot`, `hero`, `review`, `critique` |
 

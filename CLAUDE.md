@@ -25,7 +25,7 @@ Find any page by task: [docs/README.md](docs/README.md).
 - **One file, one job:** target < 200 lines, ceiling 300; a header comment states the job.
 - **Tests beside source, failure case first.** A test that can't fail isn't one. A recipe folder's test only imports, never reads files.
 - **Imports only go down a tier,** across modules only through `../<module>/index.ts`: `core` → `grammar`, `material` → `primitives`, `passes`, `physics`, `audio`, `neural` → `kinds`, `qa`, `export`, `render`, `data` → `testing`, `tune`, `finish` → `cli` (`scripts/lib/tiers.ts`).
-- **Zero runtime dependencies.** Bun only (`.bun-version`); the library also imports under Node ≥ 22. Only the site may use three and Vite.
+- **Zero runtime dependencies.** Bun only (`.bun-version`); the library also imports under Node ≥ 22.3. Only the site may use three and Vite.
 - **Planned ≠ shipped.** Unbuilt API throws `T3D_NOT_IMPLEMENTED` through `notImplemented()`, which names the plan; label stubs as planned.
 - **No placeholder output.** Full file asked → full file; never `// ...`, "rest of the code", "same as above", `TODO: implement`. Blocked → `notImplemented()` + name the gap in the PR.
 - **Enforce rules.** A rule without a script in `bun run verify` is a suggestion. Every defect gets a row in `docs/architecture/defect-catalogue.md` and a check that fails on it before the fix.

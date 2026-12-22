@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { check, closest, resolve } from './docs-refs.ts';
 import { type DocFacts, docFacts, exportsOf } from './lib/docs-facts.ts';
 import { codeOf, linksOf, slugsOf } from './lib/docs-markdown.ts';
 
 const FILES: Record<string, string> = {
+  'docs/idea/a_(b).md': '',
   'docs/idea/qa.md': '# QA\n## Every `gate`, in order\n## Twice\n## Twice\n',
   'src/index.ts': '',
 };
@@ -32,18 +36,36 @@ describe('docs-refs: a reference that no longer resolves', () => {
       '[x](https://github.com/developerz-ai/ts23d/blob/main/docs/gone.md)',
       'docs/gone.md does not exist',
     ],
+    ['an HTML link', '<td><a href="gone.md">x</a></td>', 'docs/idea/gone.md does not exist'],
+    [
+      'an HTML image on a row of its own, single quotes',
+      "<img\n  src='out/hero.png'\n>",
+      'docs/idea/out/hero.png does not exist',
+    ],
+    ['a link target with brackets in it', '[x](gone_(old).md)', 'docs/idea/gone_(old).md does not'],
     ['a repository path', 'see `src/gone/index.ts`', 'src/gone/index.ts does not exist'],
     ['a package.json script', '`bun run shot`', 'no script "shot"'],
     ['a gate step', '`bun run verify --only lint,build`', '`verify --only build`: not a gate step'],
     ['a t3d command', '`t3d render x.ts`', '`t3d render`: no such command'],
     ['a flag', '```sh\nt3d shot a.ts --watch --json\n```', 'shot takes no --watch'],
+    [
+      'a flag after a shell continuation',
+      '```sh\nbun run t3d shot a.ts \\\n  --watch\n```',
+      'shot takes no --watch',
+    ],
     ['a command nobody can run as written', '`t3d shot a.ts`', 'not on the PATH'],
     ['an error code', 'raises T3D_QA_HOLES', 'T3D_QA_HOLES is not a code'],
     ['a code family', '`T3D_HAIR_*`', 'T3D_HAIR_* is not a code'],
+    ['a code family cut inside a word', '`T3D_CON_*`', 'T3D_CON_* is not a code'],
     [
       'an import',
       "```ts\nimport { box, assertClosed } from '@developerz.ai/ts23d';\n```",
       'does not export assertClosed',
+    ],
+    [
+      'an entry point below an entry point',
+      "```ts\nimport { box } from '@developerz.ai/ts23d/testing/missing';\n```",
+      '@developerz.ai/ts23d/testing/missing is not an entry point',
     ],
     ['a function', 'call `boxes(ctx)`', '`boxes` is nowhere in the code'],
   ])('%s', (_, text, message) => {
@@ -69,6 +91,11 @@ describe('docs-refs: what is left alone', () => {
       '[a](qa.md#every-gate-in-order) [b](qa.md#twice-1) [c](https://x.org/y.md)',
     ],
     ['a link quoted as code', '`[x](gone.md)`'],
+    [
+      'HTML that resolves, another site, HTML quoted as code',
+      '<a href="qa.md#twice"><img src="https://x.org/a.png"></a> `<img src="gone.png">`',
+    ],
+    ['a target with brackets, a title', '[x](a_(b).md) [y](qa.md "QA") [z](<qa.md>)'],
     ['templates and ignored output', '`recipes/<name>/<name>.ts` `src/x.ts` `apps/site/dist/a.js`'],
     [
       'scripts and flags that exist',
@@ -105,9 +132,40 @@ describe('docs-refs: reading', () => {
     expect([...slugsOf(text)]).toEqual(['a-b--c']);
   });
 
+  it('a fence row with words after it does not close the block', () => {
+    const text = '```md\n```ts\n[x](gone.md)\n```\n[y](qa.md)\n';
+    expect(codeOf(text).map((c) => c.code)).toEqual(['```ts\n[x](gone.md)']);
+    expect(linksOf(text)).toEqual([{ target: 'qa.md', line: 5 }]);
+    expect(linksOf('```not a fence```\n[y](qa.md)')).toEqual([{ target: 'qa.md', line: 2 }]);
+  });
+
   it('paths and suggestions', () => {
     expect(resolve('docs/idea/a.md', '../../src/x.ts')).toBe('src/x.ts');
     expect(closest('assertClosd', ['box', 'assertClosed', 'assertFlush'])).toStartWith('assert');
+  });
+
+  it('exports: exactly what a barrel exports, aliases and types included', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 't3d-barrel-'));
+    try {
+      await Bun.write(
+        join(dir, 'index.ts'),
+        [
+          "import { hidden } from './b.ts';",
+          "export { inner as outer, type Shape } from './b.ts';",
+          "export type { Only } from './b.ts';",
+          "export * from './b.ts';",
+          "export * as space from './b.ts';",
+          'export const own = hidden; // export const commented = 1',
+          'const kept = 1;',
+        ].join('\n'),
+      );
+      await Bun.write(join(dir, 'b.ts'), 'export function starred() {}\nfunction local() {}\n');
+      expect([...exportsOf(join(dir, 'index.ts'))].sort()).toEqual(
+        ['Only', 'Shape', 'outer', 'own', 'space', 'starred'].sort(),
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('exports: the barrel parse finds what importing the module finds', async () => {

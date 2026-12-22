@@ -138,7 +138,7 @@ rim plane and the mid-sagittal plane (90° = facing straight forward). HEESY04 `
 ## 5. Muscle masses that shape the silhouette
 
 The silhouette of a mammal is read from a handful of masses over the bones (ELLEN `[P]`). Check
-each from the side view (`bun run t3d shot`), at raking light (`bun run t3d hero`).
+each from the side view (`bun run t3d shot`), at raking light (`raking.png` from `bun run t3d critique <recipe>`).
 
 | Mass | Where (side view) | Silhouette cue | ts23d |
 |---|---|---|---|

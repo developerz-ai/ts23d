@@ -25,7 +25,7 @@ Original designs in the class; never a brand's mark or trade dress.
 ## Judge it
 - Budget: hundreds to a few thousand triangles at LOD0, tens to a few hundred at LOD2. The class ceilings in the playbooks are gated.
 - Built like the real thing: legs carry the top, hoops bind the staves, screws go into wood.
-- The 3/4 view names it without colour: `assertLodSilhouette`.
+- The 3/4 view names it without colour: the critique's `silhouette` score. LOD2 keeps that outline: `assertLodSilhouette`.
 - Texel density matches the environment it lives in: `assertTexelDensity`.
 
 ## Mistakes

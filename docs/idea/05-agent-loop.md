@@ -83,7 +83,7 @@ Exit codes: `0` pass · `1` QA finding or `T3D_*` error · `2` usage.
 
 ## MCP tools (optional)
 
-**The CLI with `--json` stays the baseline; `bun run t3d mcp` puts the same steps behind MCP tools for agents that prefer them, and returns every render as an image content block.** A stdio server, zero dependencies (JSON-RPC 2.0, MCP revision 2025-06-18; clients on 2025-11-25 / 2025-03-26 / 2024-11-05 get their version echoed). Source: `src/cli/mcp/`.
+**The CLI with `--json` stays the baseline; `bun run t3d mcp` puts the same steps behind MCP tools for agents that prefer them, and answers `shot`, `hero`, `blueprint` and `review` with images.** What does not fit the byte budget is listed by path. A stdio server, zero dependencies (JSON-RPC 2.0, MCP revision 2025-06-18; clients on 2025-11-25 / 2025-03-26 / 2024-11-05 get their version echoed). Source: `src/cli/mcp/`.
 
 | Tool | CLI equivalent | Returns |
 |---|---|---|
