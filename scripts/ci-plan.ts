@@ -24,6 +24,8 @@ export interface Todo {
   readonly id: string;
   /** CPU seconds, when known. */
   readonly cpu: number | undefined;
+  /** Seconds it took on a runner; most units keep one core busy, so the CPU time stands in. */
+  readonly wall?: number | undefined;
 }
 
 export interface Job {
@@ -32,22 +34,26 @@ export interface Job {
   readonly units: string;
 }
 
-/** Seconds a job needs: its CPU time over the cores, never less than its longest single-threaded unit. */
+const wallOf = (u: Todo): number => u.wall ?? u.cpu ?? UNKNOWN_CPU;
+
+/** Seconds a job needs: its units in order, each on the first core that frees up. */
 export function jobSeconds(units: readonly Todo[]): number {
-  const cpu = units.map((u) => u.cpu ?? UNKNOWN_CPU);
-  const single = units.map((u) => (u.id.startsWith('gate:') ? (u.cpu ?? UNKNOWN_CPU) : 0));
-  return Math.max(cpu.reduce((a, b) => a + b, 0) / RUNNER_CORES, ...single, 0);
+  const cores = new Array<number>(RUNNER_CORES).fill(0);
+  for (const u of units) {
+    const at = cores.indexOf(Math.min(...cores));
+    cores[at] = (cores[at] ?? 0) + wallOf(u);
+  }
+  return Math.max(...cores);
 }
 
 /** Longest first into the emptiest of `n` jobs (ties: the first), so the split is reproducible. */
 function split(todo: readonly Todo[], n: number): Todo[][] {
   const jobs: Todo[][] = Array.from({ length: n }, () => []);
   const load = new Array<number>(n).fill(0);
-  const cost = (u: Todo): number => u.cpu ?? UNKNOWN_CPU;
-  for (const u of [...todo].sort((a, b) => cost(b) - cost(a) || (a.id < b.id ? -1 : 1))) {
+  for (const u of [...todo].sort((a, b) => wallOf(b) - wallOf(a) || (a.id < b.id ? -1 : 1))) {
     const at = load.indexOf(Math.min(...load));
     jobs[at]?.push(u);
-    load[at] = (load[at] ?? 0) + cost(u);
+    load[at] = (load[at] ?? 0) + wallOf(u);
   }
   return jobs;
 }
@@ -85,7 +91,7 @@ async function main(argv: readonly string[]): Promise<void> {
   );
   const todo = known
     .filter((k) => fresh() || k.last?.key !== k.key)
-    .map((k) => ({ id: k.u.id, cpu: k.last?.cpu }));
+    .map((k) => ({ id: k.u.id, cpu: k.last?.cpu, wall: k.last?.wall }));
   const jobs = planJobs(todo);
   console.error(`${units.length - todo.length} of ${units.length} recipe units unchanged`);
   for (const j of jobs) console.error(`  job ${j.name}: ${j.units}`);

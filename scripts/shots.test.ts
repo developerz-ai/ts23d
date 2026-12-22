@@ -4,7 +4,7 @@ import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compileOnce } from '../src/cli/compile-cache.ts';
 import { box, defineAsset } from '../src/index.ts';
-import { type Runner, refresh } from './shots.ts';
+import { digest, type Runner, refresh } from './shots.ts';
 import { type Cli, dropShared, HERO_FLAGS, renderArgv, renderFolder } from './shots-folder.ts';
 
 const root = join(import.meta.dir, '../tmp/shots-test');
@@ -26,7 +26,7 @@ describe('shots refresh', () => {
     const dir = join(root, 'keep');
     await mkdir(join(dir, 'out', 'a'), { recursive: true });
     await Bun.write(join(dir, 'out', 'a', 'old.png'), 'old');
-    expect(await refresh(dir, 'x.ts', fake(true))).toBe(false);
+    expect(await refresh(dir, 'x.ts', fake(true))).toBeUndefined();
     expect(await Bun.file(join(dir, 'out', 'a', 'old.png')).exists()).toBe(true);
     expect(await readdir(dir)).toEqual(['out']);
   });
@@ -34,7 +34,8 @@ describe('shots refresh', () => {
   it('replaces out/ wholesale on success', async () => {
     const dir = join(root, 'swap');
     await mkdir(join(dir, 'out', 'gone'), { recursive: true });
-    expect(await refresh(dir, 'x.ts', fake())).toBe(true);
+    const installed = await refresh(dir, 'x.ts', fake());
+    expect(installed).toBe(await digest(join(dir, 'out')));
     for (const f of ['shot', 'hero', 'blueprint'])
       expect(await Bun.file(join(dir, 'out', 'a', `${f}.png`)).exists()).toBe(true);
     expect(existsSync(join(dir, 'out', 'gone'))).toBe(false);
@@ -43,6 +44,9 @@ describe('shots refresh', () => {
       '{"sheet":"sheet.png"}',
     );
     expect(await readdir(dir)).toEqual(['out']);
+    // What `shots` compares before it records a pass: any later write to out/ shows.
+    await Bun.write(join(dir, 'out', 'a', 'hero.png'), 'someone else');
+    expect(await digest(join(dir, 'out'))).not.toBe(installed);
   });
 
   it('drops the files the commands share, keeping only the asset folders', async () => {

@@ -66,6 +66,20 @@ async function renders(u: Unit, spent: Spent): Promise<UnitResult> {
 
 const RUN = { gate, renders } as const;
 
+/** The child may have read either version of a tree edited under it, so its verdict is about neither. */
+const edited = (u: Unit, found: UnitResult): UnitResult => ({
+  ...found,
+  violations: [
+    ...found.violations,
+    {
+      file: u.file,
+      line: 1,
+      message: `${u.id}: its code or files were edited while it ran, so nothing is proven`,
+      fix: `bun run scripts/units.ts ${u.id}  once the edits are done`,
+    },
+  ],
+});
+
 export interface ProveOptions {
   /** Told about each unit that ran, as it finishes. */
   readonly onDone?: (p: Proof) => void;
@@ -92,20 +106,22 @@ export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promi
     async ({ unit, key }): Promise<Proof> => {
       const spent: Spent = { cpu: 0, rss: 0 };
       const t0 = Bun.nanoseconds();
-      const result = await RUN[unit.kind](unit, spent);
-      // Edited while it ran: the child may have read either version, so this proves neither.
+      const found = await RUN[unit.kind](unit, spent);
       const still = await unitKeys()(unit).then(
         (now) => now.key === key,
         () => false,
       );
+      const result = still ? found : edited(unit, found);
+      const seconds = (Bun.nanoseconds() - t0) / 1e9;
       const record: UnitRecord = {
-        key: still ? key : '',
+        key,
         cpu: Math.round(spent.cpu * 10) / 10,
+        wall: Math.round(seconds * 10) / 10,
         rss: spent.rss,
         result,
       };
       await saveUnit(unit.id, record);
-      const proof = { unit, result, reused: false, seconds: (Bun.nanoseconds() - t0) / 1e9 };
+      const proof = { unit, result, reused: false, seconds };
       o.onDone?.(proof);
       return proof;
     },

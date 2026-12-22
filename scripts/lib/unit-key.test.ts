@@ -70,7 +70,8 @@ describe('the folder and the caller are part of the key', () => {
     await write(`${dir}/.out-tmp-1/a.png`, 'half a render');
     expect(await dataHashes(dir, root)).toEqual(before);
     await write(`${dir}/out/.stray`, 'hidden');
-    expect(await dataHashes(dir, root)).toHaveLength(2);
+    await write(`${dir}/out/a/x.test.ts`, 'not code');
+    expect(await dataHashes(dir, root)).toHaveLength(3);
     await rm(join(root, dir, 'out'), { recursive: true });
     await write(`${dir}/README.md`, 'a cart!');
     expect(await dataHashes(dir, root)).not.toEqual(before);

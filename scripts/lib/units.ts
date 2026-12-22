@@ -65,7 +65,8 @@ export async function allUnits(kinds: readonly Kind[] = KINDS): Promise<Unit[]> 
 
 /**
  * The units a command line names: a kind (`gate`), a unit (`renders:wolf`) or a folder (`wolf`,
- * every kind asked for). Nothing named = all of `kinds`. An unknown name throws, listing it.
+ * every kind asked for), in the order named: CI names the longest first. Nothing named = all of
+ * `kinds`. An unknown name throws, listing it.
  */
 export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[] {
   const kinds = words.filter((w): w is Kind => KINDS.some((k) => k === w));
@@ -79,7 +80,9 @@ export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[
       `no recipe unit ${unknown.map((n) => `'${n}'`).join(', ')}. fix: name folders as \`ls recipes\` lists them (wolf), or one kind of work on them (gate:wolf, renders:wolf)`,
     );
   // A full id wins over the kinds named beside it, so CI can pass a mixed list.
-  return all.filter((u) => names.some((n) => u.id === n || (pool.includes(u) && hits(u, n))));
+  const named = (n: string): Unit[] =>
+    all.filter((u) => u.id === n || (pool.includes(u) && hits(u, n)));
+  return [...new Set(names.flatMap(named))];
 }
 
 export interface Keys {

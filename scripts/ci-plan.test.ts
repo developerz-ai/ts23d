@@ -21,13 +21,13 @@ describe('planJobs', () => {
   });
 
   it('uses the fewest jobs that fit the target', () => {
-    expect(planJobs(todo(100, 100, 100), 90)).toHaveLength(1);
-    expect(planJobs(todo(300, 300, 300), 90)).toHaveLength(3);
+    expect(planJobs(todo(80, 80, 80, 80), 90)).toHaveLength(1);
+    expect(planJobs(todo(...new Array(12).fill(80)), 90)).toHaveLength(3);
   });
 
   it('a unit longer than the target sets the pace, it does not scatter the small ones', () => {
     const units = [{ id: 'gate:head', cpu: 120 }, ...todo(...new Array(15).fill(10))];
-    // 270 CPU seconds on four cores end well before the 120 s gate does.
+    // Fifteen 10 s units end on the other three cores well before the 120 s gate does.
     expect(planJobs(units, 90)).toHaveLength(1);
   });
 
@@ -42,7 +42,9 @@ describe('planJobs', () => {
   });
 });
 
-it('a gate unit runs on one core, so it takes its CPU time however empty the job is', () => {
-  expect(jobSeconds([{ id: 'gate:head', cpu: 120 }])).toBe(120);
-  expect(jobSeconds([{ id: 'renders:head', cpu: 120 }])).toBe(30);
+it('a job lasts as long as its busiest core, not its CPU time over the cores', () => {
+  expect(jobSeconds(todo(120))).toBe(120);
+  expect(jobSeconds(todo(70, 70, 70, 70, 70))).toBe(140);
+  // A render that used several cores: what it took on a runner counts.
+  expect(jobSeconds([{ id: 'renders:rts_barracks', cpu: 569, wall: 300 }])).toBe(300);
 });

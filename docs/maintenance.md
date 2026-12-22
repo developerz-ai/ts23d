@@ -41,7 +41,7 @@ gate; a red gate is fixed at the root cause.
 | Repo and package weight | renders and PNGs pile up | `cleanup` row `weight` (compared month to month) | `files` exclusions, smaller PNGs; history rewrite only by a human |
 | CI time | recipes and tests grow | nothing to calibrate: CI proves only the recipe folders whose code or files changed, and splits them by what each cost the last time it ran (`scripts/ci-plan.ts`). `improve` compares the median `ci` time on `main` month to month | profile the slowest folder (`cpu` in its `.ts23d/units` record, `bun --cpu-prof`), make the code faster and prove the bytes with `bun run fingerprint`; never by dropping a check |
 | Stored recipe passes | a hole in the key (an input it does not hash) would let a broken recipe stay green | the Sunday `ci` run proves every folder from scratch; the red-main ask files it | find the input, add it to `scripts/lib/units.ts`, bump `FORMAT` in `unit-key.ts`, add the case to `unit-key.test.ts` |
-| Gallery | three.js / Vite majors break the viewer | Dependabot + the `site` CI job; the red-main ask (`pages`) | port the viewer; the site stays a gallery, never a game |
+| Gallery | three.js / Vite majors break the viewer | Dependabot + the `site` gate step; the red-main ask (`pages`) | port the viewer; the site stays a gallery, never a game |
 | The policy itself | schema changes on developerz.ai | the platform validates `maintainer.yml` on ingest | update the file to the published schema |
 
 ## The yearly review (January `cleanup`)
