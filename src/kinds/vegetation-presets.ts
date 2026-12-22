@@ -26,6 +26,7 @@ export const oak: TreeParams = {
     { branches: 5, length: 0.5, downAngle: 45, curveVar: 14, start: 0.15, segments: 2 },
   ],
   bark: hex('#4a4036'),
+  barkStrip: 'bark_oak',
   barkTop: hex('#5a5045'),
   leaves: {
     shape: 'lobed',
@@ -73,6 +74,7 @@ export const pine: TreeParams = {
     },
   ],
   bark: hex('#4a3a30'),
+  barkStrip: 'bark_pine',
   barkTop: hex('#c0652c'),
   leaves: {
     shape: 'needles',
@@ -110,6 +112,7 @@ export const palm: TreeParams = {
     },
   ],
   bark: hex('#6b5d4a'),
+  barkStrip: 'bark_oak',
   barkTop: hex('#8a7a62'),
   leaves: {
     shape: 'frond',
@@ -145,6 +148,7 @@ export const birch: TreeParams = {
     { branches: 5, length: 0.55, downAngle: 30, curve: -45, curveVar: 10, start: 0.2, segments: 3 },
   ],
   bark: hex('#d9d6cc'),
+  barkStrip: 'bark_birch',
   barkMarks: { color: hex('#24221f'), amount: 0.12 },
   leaves: {
     shape: 'oval',
@@ -178,6 +182,7 @@ export const willow: TreeParams = {
     { branches: 7, length: 0.55, downAngle: 35, curve: -80, curveVar: 8, start: 0.3, segments: 4 },
   ],
   bark: hex('#4f463a'),
+  barkStrip: 'bark_oak',
   leaves: {
     shape: 'strand',
     size: 2.6,

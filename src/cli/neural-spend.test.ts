@@ -112,6 +112,29 @@ export const coin = defineAsset({
     expect(mock.calls()).toBe(1);
   });
 
+  it('a job already paid for costs nothing: only what would be bought counts', async () => {
+    const f = join(dir, 'resumed', 'coin', 'coin.ts');
+    await Bun.write(f, PAID);
+    const { mock, config } = paid();
+    const image = config.neural.get('image');
+    if (!image) throw new Error('an image adapter was expected');
+    // The first request was created by a run that lost its result; the second never was.
+    const held = (job: { request: unknown }): boolean =>
+      (job.request as { seed: number }).seed === 1;
+    const lines: string[] = [];
+    const r = await neuralRun(
+      f,
+      resolveConfig({ neural: { image: { ...image.adapter, held } } }),
+      false,
+      { log: (l) => void lines.push(l) },
+    );
+    expect([r.estimatedCredits, r.filled.length, mock.calls()]).toEqual([30, 2, 2]);
+    expect(lines.slice(1)).toEqual([
+      '~ coin image on mock: paid for already, fetched again at no charge',
+      '~ coin image on mock: about 30 credits',
+    ]);
+  });
+
   it('--yes-spend runs it and reports the estimate; the cached rerun estimates 0', async () => {
     // Its own copy: the refusal test above must find the cache empty, whichever runs first.
     const f = join(dir, 'spent', 'coin', 'coin.ts');

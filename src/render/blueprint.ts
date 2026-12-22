@@ -7,7 +7,7 @@
 //   ├ TOP (X aligned) ─┼ 3/4 FRONT ──────┤
 //   └ legend: measures (model / spec / Δ), joints ┘
 
-import { type CompiledAsset, encodePng, jointFit, type Vec3 } from '../core/index.ts';
+import { type CompiledAsset, encodePng, jointFit } from '../core/index.ts';
 import type { Canvas } from './blueprint-draw.ts';
 import { legend, legendHeight } from './blueprint-legend.ts';
 import { BAD, dimsFor, fmtM, measureResults, OK } from './blueprint-measures.ts';
@@ -24,8 +24,8 @@ import {
 } from './blueprint-panel.ts';
 import { drawText, fitScale } from './font.ts';
 import { checkPixels } from './options.ts';
-import { drawAsset, fillPixels, line, orthoCamera, type Target } from './raster.ts';
-import { bounds } from './sheet.ts';
+import { drawAsset, fillPixels, line, orthoCamera, type Target, type View } from './raster.ts';
+import { bounds, viewSpan } from './sheet.ts';
 
 export const BLUEPRINT_VIEWS: readonly OrthoView[] = [
   { label: 'SIDE -Y', dir: [0, 1, 0], up: [0, 0, 1], figure: 'side' },
@@ -94,7 +94,7 @@ export function blueprintImage(asset: CompiledAsset, o: BlueprintOptions = {}): 
         joints: marks,
       }),
     ),
-    isoPanel(asset, pw, ph, sb.centre, sb.extent),
+    isoPanel(asset, pw, ph, sb),
   ];
   panels.forEach((p, i) => {
     const ox = (i % 2) * pw;
@@ -121,9 +121,9 @@ function isoPanel(
   asset: CompiledAsset,
   pw: number,
   ph: number,
-  centre: Vec3,
-  extent: number,
+  b: ReturnType<typeof bounds>,
 ): Canvas {
+  const { centre, extent } = b;
   const size = Math.max(pw, ph);
   const t: Target = {
     px: new Uint8Array(size * size * 4),
@@ -132,8 +132,10 @@ function isoPanel(
     height: size,
   };
   fillPixels(t.px, PAPER);
-  const fit = (extent * size) / ph;
-  const cam = orthoCamera({ label: '', dir: [-1, 0.8, -0.6], up: [0, 0, 1] }, centre, fit, size);
+  const view: View = { label: '', dir: [-1, 0.8, -0.6], up: [0, 0, 1] };
+  const [w, h] = viewSpan(view, b);
+  const fit = Math.max((Math.max(extent, h) * size) / ph, (w * size) / pw);
+  const cam = orthoCamera(view, centre, fit, size);
   const [minor, step] = gridSteps(size / (fit * 1.15));
   for (const [s, rgb] of [
     [minor, [222, 229, 238]],

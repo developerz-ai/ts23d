@@ -21,13 +21,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    161498,
-    38628,
-    7072
-  ],
-  "trianglesCompiled": [
-    162448,
-    38778,
+    161448,
+    38598,
     7072
   ],
   "drawCalls": [
@@ -705,33 +700,33 @@
     },
     {
       "bone": "jaw_0_0",
-      "radius": 0.1384,
-      "height": 0.419631,
-      "coverage": 0.988
+      "radius": 0.138889,
+      "height": 0.420299,
+      "coverage": 0.9897
     },
     {
       "bone": "jaw_1_0",
-      "radius": 0.128694,
-      "height": 0.478718,
-      "coverage": 0.979
+      "radius": 0.129341,
+      "height": 0.479645,
+      "coverage": 0.9775
     },
     {
       "bone": "jaw_2_0",
-      "radius": 0.142011,
-      "height": 0.445884,
-      "coverage": 0.98
+      "radius": 0.142183,
+      "height": 0.446233,
+      "coverage": 0.9788
     },
     {
       "bone": "jaw_3_0",
-      "radius": 0.148676,
-      "height": 0.378554,
-      "coverage": 0.9784
+      "radius": 0.149331,
+      "height": 0.37819,
+      "coverage": 0.9835
     },
     {
       "bone": "jaw_4_0",
-      "radius": 0.136486,
-      "height": 0.437573,
-      "coverage": 0.99
+      "radius": 0.137893,
+      "height": 0.437317,
+      "coverage": 0.9962
     }
   ],
   "paint": {

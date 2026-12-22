@@ -29,7 +29,13 @@ const reflect = (v: Vec3, axis: Vec3, c: number): Vec3 => {
   return [v[0] - k * axis[0], v[1] - k * axis[1], v[2] - k * axis[2]];
 };
 
-/** Throws unless the path has ≥ 2 finite points and no zero-length segment. Returns cumulative lengths. */
+/** cos 179°: nearer than this to straight back, the ring at the turn lies along the path. */
+const BACK = -0.99985;
+
+/**
+ * Throws unless the path has ≥ 2 finite points, no zero-length segment and no point where it
+ * doubles straight back. Returns cumulative lengths.
+ */
 export function arcLengths(path: readonly Vec3[]): number[] {
   if (path.length < 2) {
     throw new Ts23dError('T3D_RECIPE_INVALID', {
@@ -45,8 +51,10 @@ export function arcLengths(path: readonly Vec3[]): number[] {
     });
   }
   const s = [0];
+  let before: Vec3 | null = null;
   for (let i = 1; i < path.length; i++) {
-    const d = dmath.norm(sub(path[i] ?? [0, 0, 0], path[i - 1] ?? [0, 0, 0]));
+    const leg = sub(path[i] ?? [0, 0, 0], path[i - 1] ?? [0, 0, 0]);
+    const d = dmath.norm(leg);
     // Written so a NaN distance fails too.
     if (!(d >= 1e-9)) {
       throw new Ts23dError('T3D_RECIPE_INVALID', {
@@ -54,6 +62,14 @@ export function arcLengths(path: readonly Vec3[]): number[] {
         fix: 'make consecutive path points distinct — drop duplicates before sweeping',
       });
     }
+    const way = unit(leg);
+    if (before && dot(before, way) < BACK) {
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `sweep path doubles straight back at point ${i - 1}, so the section there has no direction to face`,
+        fix: 'end the path at the turn, or lead it round the bend with two or more points a section apart',
+      });
+    }
+    before = way;
     s.push((s[i - 1] ?? 0) + d);
   }
   return s;

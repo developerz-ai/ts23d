@@ -8,6 +8,7 @@
 // sweep fills (clash-section.ts), so a 2 cm blade between two samples is still seen.
 
 import {
+  type Bounds,
   type CompiledAsset,
   dmath,
   type Mesh,
@@ -21,7 +22,7 @@ import { pathVolume } from './clash-path.ts';
 import { sectionSamples } from './clash-section.ts';
 import { sectorVolume } from './clash-sector.ts';
 import { shave, spinVolume, type Volume } from './clash-sweep.ts';
-import { surfaceSamples } from './geometry.ts';
+import { samplePoints } from './geometry.ts';
 import { meshBounds } from './geometry-cache.ts';
 import { CLASH_EPS, type Finding, type Gate } from './types.ts';
 
@@ -31,7 +32,8 @@ import { CLASH_EPS, type Finding, type Gate } from './types.ts';
 const STEP = 0.1;
 const INTERIOR = 400;
 
-function subtree(parts: readonly Part[], root: string): Set<string> {
+/** `root` and every part below it: what its motion moves. */
+export function subtree(parts: readonly Part[], root: string): Set<string> {
   const out = new Set([root]);
   for (const p of parts) if (p.parent && out.has(p.parent)) out.add(p.name);
   return out;
@@ -55,17 +57,37 @@ function slideVolume(mesh: Mesh, offset: Vec3, oneWay = false): Volume {
     min: [lo[0] ?? 0, lo[1] ?? 0, lo[2] ?? 0],
     max: [hi[0] ?? 0, hi[1] ?? 0, hi[2] ?? 0],
     band: { dir, lo: lo[thin] ?? 0, hi: hi[thin] ?? 0 },
-    inside: (p) => [0, 1, 2].every((k) => (p[k] ?? 0) > (lo[k] ?? 0) && (p[k] ?? 0) < (hi[k] ?? 0)),
+    inside: (x, y, z) => [x, y, z].every((v, k) => v > (lo[k] ?? 0) && v < (hi[k] ?? 0)),
   };
 }
 
-const inBox = (p: Vec3, v: Volume): boolean =>
-  p[0] >= v.min[0] &&
-  p[0] <= v.max[0] &&
-  p[1] >= v.min[1] &&
-  p[1] <= v.max[1] &&
-  p[2] >= v.min[2] &&
-  p[2] <= v.max[2];
+/** The box of `b` meets the volume's. */
+const reaches = (b: Bounds, v: Volume): boolean =>
+  b.min[0] <= v.max[0] &&
+  b.min[1] <= v.max[1] &&
+  b.min[2] <= v.max[2] &&
+  b.max[0] >= v.min[0] &&
+  b.max[1] >= v.min[1] &&
+  b.max[2] >= v.min[2];
+
+/** The samples of a static part that lie in the box of the volume, xyz after xyz. */
+function samplesNear(mesh: Mesh, v: Volume): Float64Array {
+  const { min, max } = v;
+  const out: number[] = [];
+  for (const pts of [
+    samplePoints(mesh, STEP, 4, INTERIOR),
+    v.band ? sectionSamples(mesh, v.band) : [],
+  ])
+    for (let i = 0; i < pts.length; i += 3) {
+      const x = pts[i] ?? 0;
+      const y = pts[i + 1] ?? 0;
+      const z = pts[i + 2] ?? 0;
+      if (x < min[0] || x > max[0] || y < min[1] || y > max[1] || z < min[2] || z > max[2])
+        continue;
+      out.push(x, y, z);
+    }
+  return Float64Array.from(out);
+}
 
 export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
   const meshes = worldMeshes(asset.parts);
@@ -90,24 +112,16 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
           : m.kind === 'sway' && (m.oneWay ? peak : 2 * peak) < Math.PI * 2
             ? sectorVolume(body, t.origin, rot(m.axis), m.oneWay ? [0, peak] : [-peak, peak])
             : spinVolume(body, t.origin, rot(m.axis));
-    for (const [name, mesh] of meshes) {
-      if (moving.has(name) || root.clearOf?.includes(name)) continue;
-      const b = meshBounds(mesh);
-      if (
-        !inBox(b.min, {
-          ...vol,
-          min: [
-            vol.min[0] - (b.max[0] - b.min[0]),
-            vol.min[1] - (b.max[1] - b.min[1]),
-            vol.min[2] - (b.max[2] - b.min[2]),
-          ],
-        })
-      )
-        continue;
-      const swept = (p: Vec3): boolean => inBox(p, vol) && vol.inside(p);
-      const hits =
-        surfaceSamples(mesh, STEP, 4, INTERIOR).filter(swept).length +
-        (vol.band ? sectionSamples(mesh, vol.band).filter(swept).length : 0);
+    const still = [...meshes].flatMap(([name, mesh]) =>
+      moving.has(name) || root.clearOf?.includes(name) || !reaches(meshBounds(mesh), vol)
+        ? []
+        : [{ name, pts: samplesNear(mesh, vol) }],
+    );
+    if (vol.expect) for (const { pts } of still) vol.expect(pts);
+    for (const { name, pts } of still) {
+      let hits = 0;
+      for (let i = 0; i < pts.length; i += 3)
+        if (vol.inside(pts[i] ?? 0, pts[i + 1] ?? 0, pts[i + 2] ?? 0)) hits++;
       if (hits > 0) {
         findings.push({
           gate: 'clashes',

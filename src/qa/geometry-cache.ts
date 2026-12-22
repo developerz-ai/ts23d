@@ -1,4 +1,4 @@
-// Per-mesh memo of the indices QA gates share: bounds, the triangle spatial hash and the
+// Per-mesh memo of the indices QA gates share: bounds, the triangle tree and the
 // point-in-solid index. Gates run over the same world meshes (cached per parts array by core), so
 // floating, clashes, occlusion and the inspector build each index once instead of once per gate.
 // Keyed by mesh identity (WeakMap): meshes are immutable, and dropping the asset frees the indices.

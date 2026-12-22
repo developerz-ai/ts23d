@@ -7,6 +7,7 @@ import {
   type Asset,
   compile,
   createRng,
+  dmath,
   type Lod,
   type Mesh,
   type Vec3,
@@ -119,6 +120,20 @@ describe('vein clipping', () => {
     for (const c of band) expect(Math.abs(c.s[0])).toBeLessThanOrEqual(1);
     expect(Math.min(...band.map((c) => c.p[0]))).toBeCloseTo(-1, 9);
     expect(clip([corner(0, 0, 2), corner(1, 0, 3), corner(0, 1, 4)], 0, 1)).toEqual([]);
+  });
+});
+
+describe('vein normals', () => {
+  it('stay unit length where a wall cuts between two that lean apart', () => {
+    const lean = (x: number, s: number, n: readonly [number, number, number]) =>
+      ({ p: [x, 0, 0], n, s: [s, -9] }) as const;
+    const band = clip(
+      [lean(0, 0, [0.8, 0, 0.6]), lean(1, 2, [-0.8, 0, 0.6]), lean(0, 0, [0, 1, 0])],
+      0,
+      1,
+    );
+    expect(band.length).toBe(4);
+    for (const { n } of band) expect(dmath.norm(n)).toBeCloseTo(1, 9);
   });
 });
 

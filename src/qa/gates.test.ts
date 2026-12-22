@@ -55,6 +55,20 @@ describe('empty gate', () => {
     expect(f[0]?.message).toContain('LOD2');
   });
 
+  it('says that build added no parts when there are none, not that ctx.lod hid them', () => {
+    const bare = defineAsset({
+      name: 'bare',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build: () => {
+        box({ size: [1, 1, 1], color: c });
+      },
+    });
+    const [f] = emptyAsset(compile(bare));
+    expect(f?.message).toBe('LOD0 has no parts: build added none');
+    expect(f?.fix).toContain("ctx.part('body', mesh)");
+  });
+
   it('passes the LODs that have geometry', () => {
     expect(emptyAsset(compile(gated, { lod: 1 }))).toEqual([]);
   });

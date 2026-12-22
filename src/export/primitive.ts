@@ -20,13 +20,10 @@ export function writePrimitive(
 ): Json {
   // COLOR_0 as normalised unsigned short RGBA: 8 bytes/vertex instead of 16, no banding in
   // darks (8-bit would). VEC4 because vertex attributes must be 4-byte aligned.
-  const colors = new Uint16Array((m.colors.length / 3) * 4);
-  const q = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 65535);
-  for (let i = 0; i < m.colors.length / 3; i++)
-    colors.set(
-      [q(m.colors[i * 3] ?? 1), q(m.colors[i * 3 + 1] ?? 1), q(m.colors[i * 3 + 2] ?? 1), 65535],
-      i * 4,
-    );
+  const colors = new Uint16Array((m.colors.length / 3) * 4).fill(65535);
+  for (let v = 0; v < colors.length / 4; v++)
+    for (let k = 0; k < 3; k++)
+      colors[v * 4 + k] = Math.round(Math.min(1, Math.max(0, m.colors[v * 3 + k] ?? 1)) * 65535);
   return {
     attributes: {
       POSITION: bin.accessor(m.positions, 'VEC3', ARRAY_BUFFER, true),

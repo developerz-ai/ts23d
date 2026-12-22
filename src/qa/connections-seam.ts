@@ -13,7 +13,7 @@ import type { IntendedCrease, Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import { type ConnectIssue, cm, fmt } from './connections-declare.ts';
 import { type Shell, weld } from './connections-shells.ts';
-import { boxGap, probeOf } from './contact.ts';
+import { boxesWithin, probeOf } from './contact.ts';
 import { glob } from './inspect.ts';
 
 /** Smallest fold (degrees between face normals) considered — below it is tessellation. */
@@ -62,18 +62,24 @@ export function seamsOf(
   const centre = new Float64Array(nt * 3);
   for (let t = 0; t < nt; t++) {
     const o = t * 9;
-    const u = [0, 1, 2].map((k) => (P[o + 3 + k] ?? 0) - (P[o + k] ?? 0));
-    const v = [0, 1, 2].map((k) => (P[o + 6 + k] ?? 0) - (P[o + k] ?? 0));
-    const x = [
-      (u[1] ?? 0) * (v[2] ?? 0) - (u[2] ?? 0) * (v[1] ?? 0),
-      (u[2] ?? 0) * (v[0] ?? 0) - (u[0] ?? 0) * (v[2] ?? 0),
-      (u[0] ?? 0) * (v[1] ?? 0) - (u[1] ?? 0) * (v[0] ?? 0),
-    ];
-    const l = dmath.hypot(x[0] ?? 0, x[1] ?? 0, x[2] ?? 0) || 1;
-    for (let k = 0; k < 3; k++) {
-      normal[t * 3 + k] = (x[k] ?? 0) / l;
+    const ax = P[o] ?? 0;
+    const ay = P[o + 1] ?? 0;
+    const az = P[o + 2] ?? 0;
+    const ux = (P[o + 3] ?? 0) - ax;
+    const uy = (P[o + 4] ?? 0) - ay;
+    const uz = (P[o + 5] ?? 0) - az;
+    const vx = (P[o + 6] ?? 0) - ax;
+    const vy = (P[o + 7] ?? 0) - ay;
+    const vz = (P[o + 8] ?? 0) - az;
+    const x = uy * vz - uz * vy;
+    const y = uz * vx - ux * vz;
+    const z = ux * vy - uy * vx;
+    const l = dmath.hypot(x, y, z) || 1;
+    normal[t * 3] = x / l;
+    normal[t * 3 + 1] = y / l;
+    normal[t * 3 + 2] = z / l;
+    for (let k = 0; k < 3; k++)
       centre[t * 3 + k] = ((P[o + k] ?? 0) + (P[o + 3 + k] ?? 0) + (P[o + 6 + k] ?? 0)) / 3;
-    }
   }
   const first = new Map<number, number>();
   // A hard edge the author meant has split normals (each face its own); a smooth-shaded fold
@@ -229,7 +235,7 @@ export function seamIssues(
   if (s.mesh.positions.length / 9 < SCULPT_TRIS) return [];
   const b = s.bounds;
   const diag = dmath.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
-  const covers = others.filter((o) => o !== s && o.solid && boxGap(o, s) <= 0);
+  const covers = others.filter((o) => o !== s && o.solid && boxesWithin(o, s, 0));
   const hidden = (p: Vec3): boolean => covers.some((o) => probeOf(o).inside(p));
   return seamsOf(
     s,

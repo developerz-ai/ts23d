@@ -49,6 +49,8 @@ export interface MaterialDef {
   readonly age?: number;
   /** 0..1 wetness: darker porous albedo, glossier, puddles in low spots past 0.5. Same as params.wet. */
   readonly wet?: number;
+  /** kg/m³ of what it is made of, for the mass estimate. Default 1000 (water, the honest unknown). */
+  readonly density?: number;
   readonly description?: string;
   /** Where the numbers come from (URLs). */
   readonly sources?: readonly string[];
@@ -95,6 +97,8 @@ export function toStripRecipe(d: MaterialDef): StripRecipe {
   if (d.texture) validateTexture(id, d.texture);
   for (const k of ['wear', 'age', 'wet'] as const)
     if (d[k] !== undefined && !unit(d[k] ?? 0)) fail(id, `${k} ${d[k]}`, `${k} is 0..1`);
+  if (d.density !== undefined && !(Number.isFinite(d.density) && d.density > 0))
+    fail(id, `density ${d.density}`, 'density is kg/m³, > 0 (steel 7850, oak 750, rubber 1100)');
   const span = d.spanMetres ?? 4;
   if (!(Number.isFinite(span) && span >= 0.5 && span <= 64))
     fail(

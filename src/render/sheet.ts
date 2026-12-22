@@ -60,21 +60,29 @@ export function bounds(asset: CompiledAsset): {
   };
 }
 
-/** Extent for `view`: the shared largest span, or the projected bounds when that is wider. */
-function viewExtent(view: View, b: ReturnType<typeof bounds>): number {
+/** Width and height of the box as `view` sees it, metres: the asset shows no more than this. */
+export function viewSpan(
+  view: View,
+  b: Pick<ReturnType<typeof bounds>, 'centre' | 'min' | 'max'>,
+): [number, number] {
   const f = unit(view.dir);
   const r = unit(cross(f, view.up));
   const u = cross(r, f);
-  let span = 0;
+  const span: [number, number] = [0, 0];
   for (let i = 0; i < 8; i++) {
     const d = sub(
       [i & 1 ? b.max[0] : b.min[0], i & 2 ? b.max[1] : b.min[1], i & 4 ? b.max[2] : b.min[2]],
       b.centre,
     );
-    span = Math.max(span, 2 * Math.abs(dot(d, r)), 2 * Math.abs(dot(d, u)));
+    span[0] = Math.max(span[0], 2 * Math.abs(dot(d, r)));
+    span[1] = Math.max(span[1], 2 * Math.abs(dot(d, u)));
   }
-  return Math.max(b.extent, span);
+  return span;
 }
+
+/** Extent for `view`: the shared largest span, or the projected bounds when that is wider. */
+const viewExtent = (view: View, b: ReturnType<typeof bounds>): number =>
+  Math.max(b.extent, ...viewSpan(view, b));
 
 const gridStep = (extent: number): number =>
   [0.1, 0.5, 1, 5, 10, 50, 100].find((s) => extent / s <= 24) ?? 100;

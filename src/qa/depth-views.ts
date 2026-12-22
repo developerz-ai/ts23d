@@ -42,6 +42,122 @@ export function pixelToWorld(v: DepthView, col: number, row: number, depth: numb
   return p;
 }
 
+/** A weight this far under 0 is still inside: two triangles sharing an edge leave no crack at
+ *  their seam. */
+const EDGE = -1e-7;
+/** Rows wider than this are first cut to the pixels the triangle can cover. */
+const WIDE = 8;
+/** Steps before a weight that starts at `w` and grows by `slope` can be inside, one to spare. A
+ *  slope under `flat` bounds nothing: rounding could outgrow the spare step. */
+const firstInside = (w: number, slope: number, flat: number): number =>
+  slope > flat ? Math.max(0, Math.floor((EDGE - w) / slope) - 1) : 0;
+/** Steps after which a weight that starts at `w` and shrinks by `slope` is outside for good. */
+const lastInside = (w: number, slope: number, flat: number): number =>
+  slope < -flat ? Math.ceil((EDGE - w) / slope) + 1 : Infinity;
+
+/** An empty view: nothing drawn yet. */
+function blank(bounds: Bounds, axis: 0 | 1 | 2, sign: 1 | -1, px: number): DepthView {
+  const [u, v] = OTHER[axis];
+  const width = Math.max(1, Math.ceil((bounds.max[u] - bounds.min[u]) / px));
+  const height = Math.max(1, Math.ceil((bounds.max[v] - bounds.min[v]) / px));
+  const depth = new Float32Array(width * height).fill(Infinity);
+  const part = new Int32Array(width * height).fill(-1);
+  return { axis, sign, u, v, width, height, px, min: bounds.min, max: bounds.max, depth, part };
+}
+
+/** Draws mesh number `pi` into `view` and, in the same pass, into `other`: the view from the
+ *  opposite side, which sees the same pixels of every triangle. */
+function draw(m: Mesh, pi: number, view: DepthView, other: DepthView | undefined): void {
+  const { axis, u, v, width, height, px, min, max } = view;
+  const P = m.positions;
+  const I = m.indices;
+  const n = P.length / 3;
+  // Pixel-space coordinates (centres at +0.5) of each vertex, and its depth from either side.
+  const X = new Float64Array(n);
+  const Y = new Float64Array(n);
+  const D = new Float64Array(n);
+  const E = new Float64Array(n);
+  const from = (side: DepthView, i: number): number =>
+    side.sign * ((side.sign > 0 ? max[axis] : min[axis]) - (P[i * 3 + axis] ?? 0));
+  for (let i = 0; i < n; i++) {
+    X[i] = ((P[i * 3 + u] ?? 0) - min[u]) / px;
+    Y[i] = ((P[i * 3 + v] ?? 0) - min[v]) / px;
+    D[i] = from(view, i);
+    if (other) E[i] = from(other, i);
+  }
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] ?? 0;
+    const b = I[t + 1] ?? 0;
+    const c = I[t + 2] ?? 0;
+    const ax = X[a] ?? 0;
+    const ay = Y[a] ?? 0;
+    const bx = X[b] ?? 0;
+    const by = Y[b] ?? 0;
+    const cx = X[c] ?? 0;
+    const cy = Y[c] ?? 0;
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (Math.abs(area) < 1e-9) continue; // edge-on: covers no pixel centre
+    const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5));
+    const x1 = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - 0.5));
+    const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5));
+    const y1 = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
+    // Edge functions are affine in (x, y): step them per pixel instead of re-deriving.
+    const inv = 1 / area;
+    const a0 = -(cy - by) * inv;
+    const a1 = -(ay - cy) * inv;
+    const a2 = -a0 - a1;
+    for (let y = y0; y <= y1; y++) {
+      const sx = x0 + 0.5;
+      const sy = y + 0.5;
+      let w0 = ((bx - sx) * (cy - sy) - (by - sy) * (cx - sx)) * inv;
+      let w1 = ((cx - sx) * (ay - sy) - (cy - sy) * (ax - sx)) * inv;
+      let x = x0;
+      let end = x1;
+      if (x1 - x0 > WIDE) {
+        const w2 = 1 - w0 - w1;
+        // Twice what rounding can add up to over the row: a sliver's weights run to millions.
+        const n = x1 - x0;
+        const flat =
+          1e-15 * n * (1 + Math.abs(w0) + Math.abs(w1) + n * (Math.abs(a0) + Math.abs(a1)));
+        const skip = Math.max(
+          firstInside(w0, a0, flat),
+          firstInside(w1, a1, flat),
+          firstInside(w2, a2, flat),
+        );
+        const last = Math.min(
+          lastInside(w0, a0, flat),
+          lastInside(w1, a1, flat),
+          lastInside(w2, a2, flat),
+        );
+        end = Math.min(x1, x0 + last);
+        if (x0 + skip > end) continue;
+        // Stepped, not multiplied: a pixel's weights never depend on what the cut skipped.
+        for (; x < x0 + skip; x++) {
+          w0 += a0;
+          w1 += a1;
+        }
+      }
+      const row = y * width;
+      for (; x <= end; x++, w0 += a0, w1 += a1) {
+        const w2 = 1 - w0 - w1;
+        if (w0 < EDGE || w1 < EDGE || w2 < EDGE) continue;
+        const k = row + x;
+        const d = w0 * (D[a] ?? 0) + w1 * (D[b] ?? 0) + w2 * (D[c] ?? 0);
+        if (d < (view.depth[k] ?? Infinity)) {
+          view.depth[k] = d;
+          view.part[k] = pi;
+        }
+        if (!other) continue;
+        const e = w0 * (E[a] ?? 0) + w1 * (E[b] ?? 0) + w2 * (E[c] ?? 0);
+        if (e < (other.depth[k] ?? Infinity)) {
+          other.depth[k] = e;
+          other.part[k] = pi;
+        }
+      }
+    }
+  }
+}
+
 export function depthView(
   meshes: readonly Mesh[],
   bounds: Bounds,
@@ -49,62 +165,11 @@ export function depthView(
   sign: 1 | -1,
   px: number,
 ): DepthView {
-  const [u, v] = OTHER[axis];
-  const width = Math.max(1, Math.ceil((bounds.max[u] - bounds.min[u]) / px));
-  const height = Math.max(1, Math.ceil((bounds.max[v] - bounds.min[v]) / px));
-  const depth = new Float32Array(width * height).fill(Infinity);
-  const part = new Int32Array(width * height).fill(-1);
-  const u0 = bounds.min[u];
-  const v0 = bounds.min[v];
-  const top = sign > 0 ? bounds.max[axis] : bounds.min[axis];
+  const view = blank(bounds, axis, sign, px);
   meshes.forEach((m, pi) => {
-    const P = m.positions;
-    const I = m.indices;
-    for (let t = 0; t < I.length; t += 3) {
-      const a = (I[t] ?? 0) * 3;
-      const b = (I[t + 1] ?? 0) * 3;
-      const c = (I[t + 2] ?? 0) * 3;
-      // Pixel-space coordinates (centres at +0.5) and depth of each corner.
-      const ax = ((P[a + u] ?? 0) - u0) / px;
-      const ay = ((P[a + v] ?? 0) - v0) / px;
-      const bx = ((P[b + u] ?? 0) - u0) / px;
-      const by = ((P[b + v] ?? 0) - v0) / px;
-      const cx = ((P[c + u] ?? 0) - u0) / px;
-      const cy = ((P[c + v] ?? 0) - v0) / px;
-      const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-      if (Math.abs(area) < 1e-9) continue; // edge-on: covers no pixel centre
-      const da = sign * (top - (P[a + axis] ?? 0));
-      const db = sign * (top - (P[b + axis] ?? 0));
-      const dc = sign * (top - (P[c + axis] ?? 0));
-      const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5));
-      const x1 = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - 0.5));
-      const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5));
-      const y1 = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
-      // Edge functions are affine in (x, y): step them per pixel instead of re-deriving.
-      const inv = 1 / area;
-      const a0 = -(cy - by) * inv;
-      const a1 = -(ay - cy) * inv;
-      for (let y = y0; y <= y1; y++) {
-        const sx = x0 + 0.5;
-        const sy = y + 0.5;
-        let w0 = ((bx - sx) * (cy - sy) - (by - sy) * (cx - sx)) * inv;
-        let w1 = ((cx - sx) * (ay - sy) - (cy - sy) * (ax - sx)) * inv;
-        const row = y * width;
-        for (let x = x0; x <= x1; x++, w0 += a0, w1 += a1) {
-          const w2 = 1 - w0 - w1;
-          // Closed edges (≥ −ε): two triangles sharing an edge leave no crack at their seam.
-          if (w0 < -1e-7 || w1 < -1e-7 || w2 < -1e-7) continue;
-          const d = w0 * da + w1 * db + w2 * dc;
-          const k = row + x;
-          if (d < (depth[k] ?? Infinity)) {
-            depth[k] = d;
-            part[k] = pi;
-          }
-        }
-      }
-    }
+    draw(m, pi, view, undefined);
   });
-  return { axis, sign, u, v, width, height, px, min: bounds.min, max: bounds.max, depth, part };
+  return view;
 }
 
 /** The sides named (default all six), in VIEW_NAMES order. */
@@ -114,8 +179,14 @@ export const depthViews = (
   px: number,
   sides: readonly string[] = VIEW_NAMES,
 ): DepthView[] =>
-  ([0, 1, 2] as const).flatMap((axis) =>
-    ([-1, 1] as const)
+  ([0, 1, 2] as const).flatMap((axis) => {
+    const pair = ([-1, 1] as const)
       .filter((sign) => sides.includes(viewName({ axis, sign })))
-      .map((sign) => depthView(meshes, bounds, axis, sign, px)),
-  );
+      .map((sign) => blank(bounds, axis, sign, px));
+    const [view, other] = pair;
+    if (view)
+      meshes.forEach((m, pi) => {
+        draw(m, pi, view, other);
+      });
+    return pair;
+  });

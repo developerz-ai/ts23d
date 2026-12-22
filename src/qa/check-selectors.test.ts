@@ -35,6 +35,13 @@ describe('checkSelectors', () => {
     expect(found.map((f) => f.message).join('\n')).toContain("'nothing_*'");
   });
 
+  it('suggests the close name, and always lists the parts to choose from', () => {
+    const [typo, far] = checkSelectors(lods([touches('lanturn', 'pole'), clear('sign', 'pole')]));
+    expect(typo?.fix).toStartWith("did you mean 'lantern'?");
+    expect(far?.fix).not.toContain('did you mean');
+    expect(far?.fix).toContain('the parts are: pole, lantern, finial');
+  });
+
   it('fails a noOverlap selector that matches nothing', () => {
     expect(checkSelectors(lods([noOverlap('wheel_*')])).length).toBe(1);
   });

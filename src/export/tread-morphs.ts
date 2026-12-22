@@ -130,11 +130,13 @@ function build(
   // stores equal deltas once) instead of differing in the last float32 digit.
   const delta = (from: Float64Array, to: Float64Array, drop: number): Float32Array => {
     const out = new Float32Array(size);
+    const step = (i: number): number => Math.round(((to[i] ?? 0) - (from[i] ?? 0)) * 1e6) / 1e6;
     for (let i = 0; i < size; i += 3) {
-      const d = [0, 1, 2].map(
-        (k) => Math.round(((to[i + k] ?? 0) - (from[i + k] ?? 0)) * 1e6) / 1e6,
-      );
-      if (Math.max(...d.map(Math.abs)) > drop) out.set(d, i);
+      const [x, y, z] = [step(i), step(i + 1), step(i + 2)];
+      if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) <= drop) continue;
+      out[i] = x;
+      out[i + 1] = y;
+      out[i + 2] = z;
     }
     return out;
   };

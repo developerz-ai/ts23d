@@ -10,7 +10,9 @@ import { CLASH_EPS } from './types.ts';
  *  `band`, when set, bounds it along one direction: every inside point has lo < p·dir < hi. A
  *  thin band (a rotor's disc, a door's slide) is where the static parts get extra section samples. */
 export interface Volume {
-  readonly inside: (p: Vec3) => boolean;
+  readonly inside: (x: number, y: number, z: number) => boolean;
+  /** When set, `inside` answers only for points shown to it first (xyz after xyz). */
+  readonly expect?: (points: Float64Array) => void;
   readonly min: Vec3;
   readonly max: Vec3;
   readonly band?: { readonly dir: Vec3; readonly lo: number; readonly hi: number };
@@ -23,34 +25,48 @@ export const shave = (span: number): number => Math.min(CLASH_EPS, Math.max(0, s
 
 export const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** An orthonormal frame around `axis`: u along it, e1/e2 spanning the plane of rotation. */
-export function axisBasis(axis: Vec3): { u: Vec3; e1: Vec3; e2: Vec3 } {
-  const len = dmath.norm(axis) || 1;
-  const u: Vec3 = [axis[0] / len, axis[1] / len, axis[2] / len];
-  const ref: Vec3 = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-  const dr = ref[0] * u[0] + ref[1] * u[1] + ref[2] * u[2];
-  const e1raw: Vec3 = [ref[0] - dr * u[0], ref[1] - dr * u[1], ref[2] - dr * u[2]];
-  const l1 = dmath.norm(e1raw) || 1;
-  const e1: Vec3 = [e1raw[0] / l1, e1raw[1] / l1, e1raw[2] / l1];
-  const e2: Vec3 = [
-    u[1] * e1[2] - u[2] * e1[1],
-    u[2] * e1[0] - u[0] * e1[2],
-    u[0] * e1[1] - u[1] * e1[0],
-  ];
-  return { u, e1, e2 };
-}
+/** World points seen from a rotation axis: how far along it, and where in the plane across it. */
+export class AxisFrame {
+  /** Unit axis, and two unit vectors spanning the plane of rotation (right-handed). */
+  readonly u: Vec3;
+  private readonly e1: Vec3;
+  private readonly e2: Vec3;
+  private readonly pivot: Vec3;
 
-/** Coordinates about the axis: [along axis, radius, angle] for any world point. */
-export function axisFrame(pivot: Vec3, axis: Vec3): (p: Vec3) => [number, number, number] {
-  const { u, e1, e2 } = axisBasis(axis);
-  return (p) => {
-    const d0 = p[0] - pivot[0];
-    const d1 = p[1] - pivot[1];
-    const d2 = p[2] - pivot[2];
-    const x = d0 * e1[0] + d1 * e1[1] + d2 * e1[2];
-    const y = d0 * e2[0] + d1 * e2[1] + d2 * e2[2];
-    return [d0 * u[0] + d1 * u[1] + d2 * u[2], Math.sqrt(x * x + y * y), dmath.atan2(y, x)];
-  };
+  constructor(pivot: Vec3, axis: Vec3) {
+    const len = dmath.norm(axis) || 1;
+    const u: Vec3 = [axis[0] / len, axis[1] / len, axis[2] / len];
+    const ref: Vec3 = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const dr = dot(ref, u);
+    const e1: Vec3 = [ref[0] - dr * u[0], ref[1] - dr * u[1], ref[2] - dr * u[2]];
+    const l1 = dmath.norm(e1) || 1;
+    this.pivot = pivot;
+    this.u = u;
+    this.e1 = [e1[0] / l1, e1[1] / l1, e1[2] / l1];
+    this.e2 = [
+      u[1] * this.e1[2] - u[2] * this.e1[1],
+      u[2] * this.e1[0] - u[0] * this.e1[2],
+      u[0] * this.e1[1] - u[1] * this.e1[0],
+    ];
+  }
+
+  private on(e: Vec3, x: number, y: number, z: number): number {
+    const o = this.pivot;
+    return (x - o[0]) * e[0] + (y - o[1]) * e[1] + (z - o[2]) * e[2];
+  }
+  along(x: number, y: number, z: number): number {
+    return this.on(this.u, x, y, z);
+  }
+  across(x: number, y: number, z: number): number {
+    return this.on(this.e1, x, y, z);
+  }
+  up(x: number, y: number, z: number): number {
+    return this.on(this.e2, x, y, z);
+  }
+  /** Distance from the axis. */
+  radius(x: number, y: number, z: number): number {
+    return dmath.hypot(this.across(x, y, z), this.up(x, y, z));
+  }
 }
 
 /** Slab width along the axis (m): a flange 3 cm beside a feed pipe resolves; capped in count. */
@@ -65,7 +81,7 @@ const MAX_SLABS = 4096;
  * every slab it crosses; two wheels with no axle mesh between them sweep two discs, not a drum.
  */
 export function spinVolume(mesh: Mesh, pivot: Vec3, axis: Vec3): Volume {
-  const coords = axisFrame(pivot, axis);
+  const frame = new AxisFrame(pivot, axis);
   const P = mesh.positions;
   const I = mesh.indices;
   const point = (i: number): Vec3 => [P[3 * i] ?? 0, P[3 * i + 1] ?? 0, P[3 * i + 2] ?? 0];
@@ -73,9 +89,9 @@ export function spinVolume(mesh: Mesh, pivot: Vec3, axis: Vec3): Volume {
   const A = new Float64Array(nv);
   const R = new Float64Array(nv);
   for (let i = 0; i < nv; i++) {
-    const [a, r] = coords(point(i));
-    A[i] = a;
-    R[i] = r;
+    const [x, y, z] = point(i);
+    A[i] = frame.along(x, y, z);
+    R[i] = frame.radius(x, y, z);
   }
   let lo = Infinity;
   let hi = -Infinity;
@@ -107,11 +123,11 @@ export function spinVolume(mesh: Mesh, pivot: Vec3, axis: Vec3): Volume {
       // The edge crosses the planes between slabs s0 … s1: each crossing bounds both neighbours.
       for (let b = s0 + 1; b <= s1; b++) {
         const f = (lo + b * width - ap) / (aq - ap);
-        const r = coords([
+        const r = frame.radius(
           pp[0] + (pq[0] - pp[0]) * f,
           pp[1] + (pq[1] - pp[1]) * f,
           pp[2] + (pq[2] - pp[2]) * f,
-        ])[1];
+        );
         put(b - 1, r);
         put(b, r);
       }
@@ -119,16 +135,15 @@ export function spinVolume(mesh: Mesh, pivot: Vec3, axis: Vec3): Volume {
   }
   const reach = rMax + Math.max(Math.abs(lo), Math.abs(hi));
   const ea = shave(hi - lo);
-  const { u } = axisBasis(axis);
-  const at = dot(pivot, u);
+  const at = dot(pivot, frame.u);
   return {
     min: [pivot[0] - reach, pivot[1] - reach, pivot[2] - reach],
     max: [pivot[0] + reach, pivot[1] + reach, pivot[2] + reach],
-    band: { dir: u, lo: at + lo + ea, hi: at + hi - ea },
-    inside: (p) => {
-      const [a, r] = coords(p);
+    band: { dir: frame.u, lo: at + lo + ea, hi: at + hi - ea },
+    inside: (x, y, z) => {
+      const a = frame.along(x, y, z);
       if (a < lo + ea || a > hi - ea) return false;
-      return r < (sliceMax[slab(a)] ?? -1) - CLASH_EPS;
+      return frame.radius(x, y, z) < (sliceMax[slab(a)] ?? -1) - CLASH_EPS;
     },
   };
 }

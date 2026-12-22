@@ -22,6 +22,7 @@ import {
   type GlbResult,
   type LodGlbResult,
 } from './glb-options.ts';
+import { godotNameWarnings } from './godot-names.ts';
 import { newDoc, writeHierarchy } from './hierarchy.ts';
 import { LIGHTS } from './lights.ts';
 import {
@@ -39,10 +40,12 @@ import { splitWornParts } from './paint-wear.ts';
 import { materialExtensions } from './pbr.ts';
 import { finishPlan } from './pbr-plan.ts';
 import { writePhysics } from './physics.ts';
+import { skinnedToRoot } from './pivot-space.ts';
 import { profiled } from './profile.ts';
 import { writeSkin } from './skin.ts';
 import { textureSetPlan } from './texture-sets.ts';
 import { sheetGltf } from './textures.ts';
+import { unitNormals } from './unit-normals.ts';
 import { MATERIALS_VARIANTS, paintPlan, unpaintParts } from './variants.ts';
 
 export type { ExportWarning, GlbOptions, GlbResult, LodGlbResult } from './glb-options.ts';
@@ -88,12 +91,16 @@ function prepareUncached(input: CompiledAsset, o: GlbOptions, glow: readonly Glo
     }
   const opt = o.optimize === false ? false : o.optimize === true ? {} : (o.optimize ?? {});
   const merged = o.keepParts
-    ? splitWornParts(input)
+    ? skinnedToRoot(splitWornParts(input))
     : mergeToPivots(
         input,
         glow.map((g) => g.parts),
       );
-  const optimized = optimizeParts(merged, opt);
+  const sound = {
+    ...merged,
+    parts: merged.parts.map((p) => (p.mesh ? { ...p, mesh: unitNormals(p.mesh) } : p)),
+  };
+  const optimized = optimizeParts(sound, opt);
   // optimizeParts copies parts: carry the glow tag across by position.
   const glowRes = glow.map((g) => g.parts.map(globRe));
   const glowOf = (p: Part, i: number): number =>
@@ -261,9 +268,13 @@ export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {})
     ...(bin.accessors.length ? { accessors: bin.accessors } : {}),
     ...(animations.length ? { animations } : {}),
   };
+  const warnings = [
+    ...sets.warnings,
+    ...(o.profile === 'godot' ? godotNameWarnings(doc.nodes, animations) : []),
+  ];
   const more = {
     ...(phys ? { physics: phys.report } : {}),
-    ...(sets.warnings.length ? { warnings: sets.warnings } : {}),
+    ...(warnings.length ? { warnings } : {}),
   };
   return { glb: packGlb(gltf, body), reports: preps.map((p) => p.report), coverage, ...more };
 }

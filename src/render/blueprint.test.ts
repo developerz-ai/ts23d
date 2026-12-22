@@ -46,6 +46,39 @@ const count = (px: Uint8Array, rgb: readonly number[]): number => {
 };
 
 describe('blueprint', () => {
+  it('keeps a wide, a tall and a cubic asset inside the 3/4 panel', () => {
+    for (const size of [
+      [4, 4, 0.4],
+      [0.6, 0.6, 5],
+      [2, 2, 2],
+    ] as const) {
+      const block = defineAsset({
+        name: 'block',
+        kind: 'prop',
+        budget: { triangles: [12, 12, 12] },
+        build: (ctx) => ctx.part('body', box({ size: [...size], color: [0.9, 0.05, 0.05] })),
+      });
+      const pw = 400;
+      const ph = Math.round(pw * 0.7);
+      const img = blueprintImage(compile(block), { panel: pw });
+      const red = (x: number, y: number): boolean => {
+        const i = ((52 + ph + y) * img.width + pw + x) * 4;
+        return (img.px[i] ?? 0) > 60 && (img.px[i] ?? 0) > 1.6 * (img.px[i + 1] ?? 0);
+      };
+      let drawn = 0;
+      let edge = 0;
+      // The panel's own frame is drawn over its outermost pixels: look just inside it.
+      for (let y = 2; y < ph - 2; y++)
+        for (let x = 2; x < pw - 2; x++)
+          if (red(x, y)) {
+            drawn++;
+            if (x === 2 || y === 2 || x === pw - 3 || y === ph - 3) edge++;
+          }
+      expect(drawn).toBeGreaterThan(1000);
+      expect({ size, edge }).toEqual({ size, edge: 0 });
+    }
+  });
+
   it('draws an out-of-tolerance measure in red', () => {
     const [r] = measureResults(compile(post(1.5)));
     expect(r?.ok).toBe(false);

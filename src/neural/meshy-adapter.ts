@@ -24,6 +24,7 @@ import {
   taskResult,
 } from './adapter.ts';
 import { type MeshyBalance, meshyBalance, meshyEstimate } from './meshy-credits.ts';
+import { allHeld, type MeshyRun } from './meshy-held.ts';
 import {
   checkOptions,
   dataUri,
@@ -155,24 +156,31 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
         cost: retextureCost(2048),
       })),
     ]);
+  const runOf =
+    (job: NeuralJob, model: string, deadline: Deadline): MeshyRun =>
+    (tasks) => {
+      const r = fieldsOf(job.request);
+      return job.task === 'rig'
+        ? runRig(tasks, r, job.inputs, deadline)
+        : job.task === 'texture'
+          ? runTexture(tasks, model, r, job.inputs, deadline)
+          : runMesh(tasks, o, model, r, job.inputs, deadline);
+    };
   return {
     id: 'meshy',
     tasks: ['mesh', 'rig', 'texture'],
     models,
     paid: true,
     estimate: (job) => meshyEstimate(o, job),
+    held: async (job) => {
+      const model = pickModel('meshy', await models(), job.task, job.model);
+      return allHeld(t, runOf(job, model.id, deadlineIn(t.jobMs)));
+    },
     balance: () => meshyBalance(t),
     animations: (q) => meshyAnimations(t, q),
     async run(job) {
       const model = pickModel('meshy', await models(), job.task, job.model);
-      const deadline = deadlineIn(t.jobMs);
-      const r = fieldsOf(job.request);
-      const out =
-        job.task === 'rig'
-          ? await runRig(t, r, job.inputs, deadline)
-          : job.task === 'texture'
-            ? await runTexture(t, model.id, r, job.inputs, deadline)
-            : await runMesh(t, o, model.id, r, job.inputs, deadline);
+      const out = await runOf(job, model.id, deadlineIn(t.jobMs))(t);
       const credits = out.steps.reduce((n, s) => n + s.credits, 0);
       const server = `meshy task ${out.steps.map((s) => s.id).join(' + ')}; consumed_credits ${credits}`;
       const receipt = {

@@ -28,12 +28,13 @@ export {
   type StripKind,
   type StripRecipe,
 } from './generator.ts';
-export { paintedRegions, type SheetMaps } from './lazy-sheet.ts';
+export { hasShippedBuiltins, paintedRegions, type SheetMaps } from './lazy-sheet.ts';
 export { MATERIAL_LIBRARY } from './library.ts';
 export { type LiveSheet, liveSheet } from './live-sheet.ts';
 export { mappedOnto } from './mapped.ts';
 export type { MaterialDef } from './material-def.ts';
 export { NATURE_LIBRARY } from './nature.ts';
+export { SAND_RIPPLED } from './nature-ground.ts';
 export { decodePng, type PngFailure, type Rgba } from './paint/decode-png.ts';
 export { definePalette, hex, NATURAL, type Palette, palettes } from './palette.ts';
 export { CELL_ROWS, REGIONS, regionAt, regionsSampled, SHEET_CELLS } from './regions.ts';

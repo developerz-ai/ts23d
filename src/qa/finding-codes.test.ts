@@ -12,6 +12,7 @@ import {
 } from '../core/index.ts';
 import { skinWeights, weightBonesOf } from '../passes/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
+import { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
 import { cad } from './cad.ts';
 import { withCad } from './cad-fixtures.ts';
 import { chainCross } from './chain-cross.ts';
@@ -20,7 +21,7 @@ import { checkSelectors } from './check-selectors.ts';
 import { clashes } from './clash.ts';
 import { connections } from './connections.ts';
 import { deform } from './deform.ts';
-import { build, c, cube, flip, swapped } from './finding-fixtures.ts';
+import { build, c, cabinet, cube, flip, swapped, wrist } from './finding-fixtures.ts';
 import { floatingParts } from './floating.ts';
 import { gait } from './gait.ts';
 import { gaps } from './gaps.ts';
@@ -32,6 +33,7 @@ import {
   recipeChecks,
   triangleBudget,
 } from './gates.ts';
+import { insideOut } from './inside-out.ts';
 import { joints } from './joints.ts';
 import { DEFAULT_LOD_GATES, lodTriangles } from './lods.ts';
 import { mass } from './mass.ts';
@@ -47,39 +49,11 @@ import {
   vertexColors,
 } from './sanity.ts';
 import { skin } from './skin.ts';
+import { spinCentre } from './spin-centre.ts';
 import { swim } from './swim.ts';
 import { treads } from './treads.ts';
 import type { Finding, Gate } from './types.ts';
 import { weatherGate } from './weather.ts';
-
-const nan = new Float32Array(cube.positions);
-nan[4] = Number.NaN;
-
-/** A closed 2 m cabinet whose door leaves a 1 cm slot under its header. */
-const cabinet = (): CompiledAsset =>
-  build([
-    ['floor', box({ size: [2, 2, 0.2], color: c })],
-    ['roof', box({ size: [2, 2, 0.2], at: [0, 0, 1.8], color: c })],
-    ['side_l', box({ size: [2, 0.2, 1.6], at: [0, 0.9, 0.2], color: c })],
-    ['side_r', box({ size: [2, 0.2, 1.6], at: [0, -0.9, 0.2], color: c })],
-    ['back', box({ size: [0.2, 2, 1.6], at: [-0.9, 0, 0.2], color: c })],
-    ['door', box({ size: [0.05, 1.6, 1.59], color: c }), { at: [0.975, 0, 0.2] }],
-  ]);
-
-const wrist = (): CompiledAsset =>
-  compile(
-    defineAsset({
-      name: 'wrist',
-      kind: 'character',
-      budget: { triangles: [9999, 9999, 9999] },
-      build(ctx) {
-        const arm = cylinder({ radius: 0.04, length: 0.3, segments: 24, axis: 'x', color: c });
-        ctx.part('forearm', arm, { at: [0.15, 0, 1] });
-        ctx.part('hand_palm', box({ size: [0.1, 0.08, 0.08], at: [0.4, 0, 0.96], color: c }));
-        ctx.joint('wrist', { from: 'forearm', to: 'hand', at: [0.3, 0, 1], axis: [1, 0, 0] });
-      },
-    }),
-  );
 
 /** One failing compiled asset per default gate. */
 const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
@@ -152,7 +126,10 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
     recipeChecks,
     () => build([['body', cube]], { checks: [() => [{ message: 'no', fix: 'yes' }]] }),
   ],
-  [nonFinite, () => swapped({ ...cube, positions: nan })],
+  [
+    nonFinite,
+    () => swapped({ ...cube, positions: cube.positions.map((v, i) => (i === 4 ? Number.NaN : v)) }),
+  ],
   [vertexColors, () => build([['body', { ...cube, colors: cube.colors.map(() => 1.4) }]])],
   [
     hiddenParts,
@@ -163,10 +140,33 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
       ]),
   ],
   [normalsMatchWinding, () => build([['body', flip(cube)]])],
+  [insideOut, () => swapped({ ...flip(cube), normals: cube.normals.map((v) => -v) })],
+  [duplicateTriangles, () => build([['body', merge([cube, cube])]])],
   [
     degenerateTriangles,
     () =>
       build([['body', { ...cube, indices: new Uint32Array([...cube.indices, 0, 0, 1, 2, 2, 3]) }]]),
+  ],
+  [unitNormals, () => swapped({ ...cube, normals: cube.normals.map((v) => v * 2) })],
+  [uvRange, () => swapped({ ...cube, uvs: cube.uvs.map((v) => v + 7) })],
+  [stripCrossing, () => swapped({ ...cube, uvs: cube.uvs.map((v) => v * 9) })],
+  [
+    spinCentre,
+    () =>
+      build([
+        [
+          'wheel',
+          cylinder({
+            radius: 0.5,
+            length: 0.2,
+            segments: 32,
+            axis: 'y',
+            at: [0.03, 0, 0],
+            color: c,
+          }),
+          { at: [0, 0, 0.5], motion: { kind: 'spin', axis: [0, 1, 0], rps: 1 } },
+        ],
+      ]),
   ],
   [
     weatherGate,

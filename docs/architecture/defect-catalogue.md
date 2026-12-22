@@ -603,6 +603,26 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D714 | A hall hovered in its renders | rubble was sunk 12 to 16 cm below ground, and the floor is drawn at the lowest point | `recipes/rts_barracks/ground-line.test.ts` | shipped |
 | D715 | The edge of the salt plate folded face down | its border was pushed past the next row | `recipes/rts_faction/flat.test.ts` | shipped |
 | D716 | Scars and snow on fur read as paint | fixed pale colours were laid on the coat | `recipes/wolf/wolf-coat.test.ts`, `recipes/fox/fox.test.ts`, `recipes/amur_tiger/field.test.ts` | shipped |
+| D717 | Zero-area triangles in flat caps | the ear clipper cut through points that lie on a line but for rounding | `src/primitives/triangulate.test.ts` | shipped |
+| D718 | Hair roots were lost or added off the scalp | the scalp's field jumps at the open neck, and its slope was assumed | `recipes/_lib/face/hair-beard.test.ts` | shipped |
+| D719 | A valid belt was refused as not repeating, or its vertices were visited twice | the grid added the cell size before flooring, and two neighbouring cells could share a key | `src/passes/belt-bodies.test.ts` | shipped |
+| D720 | A bevel flipped faces or dropped the cap of an extruded drawing | the bevel was wider than a corner radius or half a stroke | `src/primitives/svg-extrude.test.ts` | shipped |
+| D721 | A swept tube folded into itself | the path doubled straight back | `src/primitives/sweep.test.ts` | shipped |
+| D722 | Bark lay in rings round the `tree` kind's trunks | bark strips have their grain along V, `sweep` ran V round the limb | `src/kinds/vegetation.test.ts`, `src/primitives/sweep-uv.test.ts` | shipped |
+| D723 | Brick, boards and rivets were smeared over a quarter of every tiled band | strips repeated their outer eighth, but UVs map the whole row; the margin kept nothing out | `src/material/generator.test.ts` | shipped |
+| D724 | Black dashes on painted steel, even at `chips: 0` | flakes were the peaks of a noise finer than a texel | `src/material/paint/flakes.test.ts` | shipped |
+| D725 | Sash bars and slats showed only cracks and chips | a board joint lay on the strip's edge, which is all a thin part samples | `src/material/paint/planks.test.ts` | shipped |
+| D726 | Flat sand read as planks | the default strip was wind ripples | `src/material/nature.test.ts` | shipped |
+| D727 | Thumbnails and the blueprint's 3/4 view cut wide assets | the camera was set by the largest side, not by the projection | `src/render/thumbnail.test.ts`, `src/render/blueprint.test.ts` | shipped |
+| D728 | Clearcoat glinted at full strength in half shadow | the sun counted as seen or not seen | `src/render/shade-light.test.ts` | shipped |
+| D729 | Heat tint was plain grey in the path-traced hero | its reflection model had no thin film | `src/render/path/film-agreement.test.ts` | shipped |
+| D730 | Every project material weighed 1,000 kg/m³ | a definition could not give a density | `src/physics/mass.test.ts` | shipped |
+| D731 | Wheels of `boxcar` and `loco_440` and the roadster's lug nuts were closed but faced inward | their lathe profiles ran down the axis, often negated for the right side | `inside-out`, `src/qa/inside-out.test.ts` | shipped |
+| D732 | The Eiffel tower's ironwork was smeared across 13 materials; the roadster's wheel liners wore soil and gravel | the strip was told per vertex, so a V on a shared edge stayed behind; UVs typed by hand | `strip-crossing`, `src/qa/attributes.test.ts` | shipped |
+| D733 | Zero or short normals on four assets | a loft cap on a repeated ring, the flange of a tapered panel, cut normals averaged and not normalised | `normal-length`, `src/primitives/loft.test.ts`, `recipes/_lib/face/clip.test.ts`, `recipes/roadster_v10/lib/grid.test.ts`, `recipes/asteroid/asteroid.test.ts` | shipped |
+| D734 | Tongues, canopy bars, corner posts and ore were drawn twice | neighbours each drew the piece they share | `duplicate-triangles`, `src/qa/attributes.test.ts` | shipped |
+| D735 | `gaps` reported a slit beside a thin rod at the edge of a view | the scan read stale depths past the end of the line | `src/qa/gaps.test.ts` | shipped |
+| D736 | A wheel turned beside its own centre and passed | only `clashes` could notice, if something stood in the way | `spin-centre`, `src/qa/spin-centre.test.ts` | shipped |
 | D737 | A paid create was sent after the job's time was up | the clock was not read at dispatch | `src/neural/wire.test.ts` | shipped |
 | D738 | Settling a task deleted another run's claim under the same key | read and delete were two steps | `src/neural/pending-store.test.ts` | shipped |
 | D739 | A result was cached under the version of a program that had been replaced, or the hash of an edited script | identity was not checked again at the end | `src/neural/tool-identity.test.ts`, `examples/neural-server/test_blender.py` | shipped |
@@ -610,6 +630,20 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D741 | Blender steps could read the server's keys | the environment was cleaned after the process had started | `examples/neural-server/test_blender.py`, `examples/neural-server/test_isolated.py` | shipped |
 | D742 | A stopped model server still loaded a model | waits for the GPU were not cancelled | `examples/neural-server/test_proc.py` | shipped |
 | D743 | `t3d setup` joined parts of two files | the validator was compared without the address | `examples/neural-server/test_install.py` | shipped |
+| D750 | NaN became `null` in a GLB | JSON has no NaN | `src/export/json-numbers.test.ts` | shipped |
+| D751 | A small body with `--physics` never turned | its inertia was rounded to 0, which means infinite | `src/export/physics.test.ts` | shipped |
+| D752 | A round hitbox was a capsule of height 0 | round flesh was written as a capsule | `src/export/physics-hitbox.test.ts` | shipped |
+| D753 | Unreal ignored a collision hull | `UCX_` carried the pivot's name, not the render mesh's | `src/export/physics.test.ts` | shipped |
+| D754 | The parts view failed on wolf, fox and bear | `keepParts` left skinned parts away from the root | `src/export/skin.test.ts` | shipped |
+| D755 | A damaged GLB hung the finish step | nodes that contain each other, JSON taken on trust | `src/export/glb-fuzz.test.ts` | shipped |
+| D756 | Short machine loops clicked, and a one-shot stopped at a third of its volume | the crossfade was longer than the loop; one-shots had no fade | `src/audio/mechanism.test.ts` | shipped |
+| D757 | `impact` refused small objects | its default thickness was below its own minimum | `src/audio/impact.test.ts` | shipped |
+| D758 | Normals in a GLB were not unit length, and unused joints were not 0 | both were written as they came | `src/export/unit-normals.test.ts` | shipped |
+| D759 | Strands across the throat, flecks on forehead and scalp | the scalp was measured on a head open at the neck, so up to a third of the hair rooted inside the skull | `recipes/face_demo/hair.test.ts` | shipped |
+| D760 | Hip, gambrel and mansard roofs drew some ridge caps twice | a crease was remembered as text, where `-0.0000` is not `0.0000` | `src/kinds/roof.test.ts` | shipped |
+| D761 | The edge of a ship's deck was smeared with other materials | V was measured from the plank band's start where the hull had narrowed past it | `src/kinds/hull.test.ts` | shipped |
+| D762 | Dark smudges on weathered boards | splits in the wood were drawn a whole texel row tall | `src/material/paint/checks.test.ts` | shipped |
+| D763 | Black bands round a cask, other board joints missing | a 4 mm gap was drawn as a full texel row or not at all | `src/material/paint/checks.test.ts` | shipped |
 | D764 | A paid job answered with a redirect was bought again | a 3xx counted as a refusal | `src/neural/wire-errors.test.ts` | shipped |
 | D765 | A paid create left after the deadline while a key was being leased | the clock was read before leasing | `src/neural/leased-fetch.test.ts` | shipped |
 | D766 | An upgraded tool passed the identity check | a file that cannot run, earlier on PATH, was the one fingerprinted | `src/neural/tool-home.test.ts` | shipped |
@@ -620,6 +654,9 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D771 | Two homes could pass the model cache's size cap together, or buy one output twice | the locks lived in `TS23D_HOME` | `src/cli/neural-save.test.ts` | shipped |
 | D772 | A killed build left new meshes beside an old manifest | the manifest stayed in place during the renames | `src/cli/build-one.test.ts` | shipped |
 | D773 | A material edit that was undone kept the wrong texels on the shared sheet | the record still named the old texels while the maps were replaced | `src/cli/run-sheets.test.ts` | shipped |
+| D802 | The new QA gates failed good parts: a sagging tarp, a stack of thin sheets, a bore drawn as its own part | an open shell's volume depends on where it is summed from; points were welded at a fixed 0.1 mm; points on the host's skin were counted | `src/qa/inside-out.test.ts`, `src/qa/attributes.test.ts` | shipped |
+| D803 | `strip-crossing` passed a triangle that runs from a strip into the cells | the cell exemption looked at the highest V | `src/qa/attributes.test.ts` | shipped |
+| D804 | Following the fix of `spin-centre` or `inside-out` did not clear the finding | the vector was printed in world axes and in whole millimetres; the text said to turn normals that were right | `src/qa/spin-centre.test.ts`, `src/qa/inside-out.test.ts` | shipped |
 | D805 | A sheet region that failed to paint came back blank on the second read | marked painted before it was painted | `src/material/lazy-sheet.test.ts` | shipped |
 | D806 | A hero sculpt held hundreds of MB while it was built | the cube tree of a field was never dropped | `src/primitives/sculpt-prune.test.ts` | shipped |
 | D807 | Editing the surface `scalpGuides` returned changed the next hair build | the cache handed out its own arrays | `src/kinds/root-surface.test.ts` | shipped |

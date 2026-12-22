@@ -36,13 +36,23 @@ export function coarsen(st: Stem, step: number): { pts: Vec3[]; radii: number[] 
   return { pts, radii };
 }
 
+/** What a tree's wood wears: its bark colour and strip. */
+export type Bark = Pick<TreeParams, 'bark' | 'barkStrip'>;
+
+/** Bark strips are painted with their fissures along V, `wood` and its kin with their grain along U. */
+const isBark = (p: Bark): boolean => p.barkStrip?.startsWith('bark_') ?? false;
+
+/** Colour and strip for a stem's mesh, the figure along the limb whichever way it is painted. */
+export const barkOn = (p: Bark) =>
+  ({ color: p.bark, strip: p.barkStrip ?? 'wood', uv: isBark(p) ? 'row' : 'length' }) as const;
+
 /** All stems with level in [lo, hi], merged. */
 export function stemsMesh(
   stems: readonly Stem[],
   lo: number,
   hi: number,
   lod: number,
-  color: Vec3,
+  p: Bark,
 ): Mesh {
   const out: Mesh[] = [];
   for (const st of stems) {
@@ -53,8 +63,7 @@ export function stemsMesh(
         section: { radius: 1, segments: radialSegments(st.level, lod) },
         path: pts,
         scale: radii,
-        color,
-        strip: 'wood',
+        ...barkOn(p),
         // Closed stems: the child's buried root reads as embedded in its parent's solid.
         caps: true,
       }),
@@ -69,7 +78,16 @@ const mix = (a: Vec3, b: Vec3, t: number): [number, number, number] => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-/** Bark colour by height (bark → barkTop) with seeded marks; rewrites the mesh's colours. */
+/** A colour's hue as a multiplier for a strip that has its own colour (≤ 0.94: the tint varies ± 6%). */
+function tintOf(c: Vec3): [number, number, number] {
+  const top = Math.max(...c, 1e-3);
+  return [0.52 + (0.42 * c[0]) / top, 0.52 + (0.42 * c[1]) / top, 0.52 + (0.42 * c[2]) / top];
+}
+
+/**
+ * Bark colour by height (bark → barkTop) with seeded marks; rewrites the mesh's colours. A bark
+ * strip has its own colour, so there only the hue is laid over it: half strength, brightness out.
+ */
 export function barkTint(m: Mesh, p: TreeParams, top: number, rng: Rng): Mesh {
   const hi = p.barkTop ?? p.bark;
   for (let i = 0; i < m.colors.length / 3; i++) {
@@ -77,6 +95,7 @@ export function barkTint(m: Mesh, p: TreeParams, top: number, rng: Rng): Mesh {
     const t = Math.min(1, Math.max(0, (z / Math.max(0.1, top) - 0.3) / 0.4));
     let c = mix(p.bark, hi, t * t * (3 - 2 * t));
     if (p.barkMarks && rng.next() < p.barkMarks.amount) c = mix(c, p.barkMarks.color, 0.85);
+    if (isBark(p)) c = tintOf(c);
     const k = 1 + rng.range(-0.06, 0.06);
     m.colors.set([c[0] * k, c[1] * k, c[2] * k], i * 3);
   }
@@ -96,8 +115,7 @@ export function trunkMesh(
     section: { radius: 1, segments: radialSegments(0, lod) },
     path: pts,
     scale: radii.map((r) => r * radiusScale),
-    color: p.bark,
-    strip: 'wood',
+    ...barkOn(p),
     caps: true,
   });
   return barkTint(m, p, pts[pts.length - 1]?.[2] ?? 1, rng);
@@ -144,6 +162,7 @@ export function rootsMesh(
       1 + amp * dmath.pow(Math.max(0, dmath.cos(lobes * (a - phase))), 2);
     return ringXY(c, rr * k, rr * k, segs, lobe);
   });
-  const m = loft({ rings, color: p.bark, strip: 'wood' });
+  // 'swap', not 'row': U stays put from ring to ring, or the fissures slant as the flare widens.
+  const m = loft({ rings, ...barkOn(p), uv: isBark(p) ? 'swap' : 'length' });
   return barkTint(m, p, trunk.pts[trunk.pts.length - 1]?.[2] ?? 1, rng);
 }

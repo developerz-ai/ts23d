@@ -30,7 +30,10 @@ export function forsyth(indices: Uint32Array, vertexCount: number): Uint32Array 
   if (triCount === 0) return new Uint32Array(0);
   // CSR adjacency: vertex → triangles; `live[v]` counts the not-yet-emitted prefix.
   const live = new Int32Array(vertexCount);
-  for (const v of indices) live[v] = (live[v] ?? 0) + 1;
+  for (let i = 0; i < indices.length; i++) {
+    const v = indices[i] ?? 0;
+    live[v] = (live[v] ?? 0) + 1;
+  }
   const offset = new Int32Array(vertexCount + 1);
   for (let v = 0; v < vertexCount; v++) offset[v + 1] = (offset[v] ?? 0) + (live[v] ?? 0);
   const adj = new Int32Array(indices.length);
@@ -158,20 +161,20 @@ export function cacheStats(indices: Uint32Array, vertexCount: number, size = 16)
   const tris = indices.length / 3;
   if (tris === 0) return { acmr: 0, atvr: 0 };
   const stamp = new Int32Array(vertexCount).fill(-1_000_000_000);
+  const seen = new Uint8Array(vertexCount);
   let misses = 0;
-  for (const v of indices) {
+  let used = 0;
+  for (let i = 0; i < indices.length; i++) {
+    const v = indices[i] ?? 0;
     // A vertex is cached if it was loaded within the last `size` misses.
     if (misses - (stamp[v] ?? 0) >= size) {
       stamp[v] = misses;
       misses++;
     }
-  }
-  const seen = new Uint8Array(vertexCount);
-  let used = 0;
-  for (const v of indices)
     if (!seen[v]) {
       seen[v] = 1;
       used++;
     }
+  }
   return { acmr: misses / tris, atvr: used ? misses / used : 0 };
 }

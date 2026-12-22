@@ -8,6 +8,7 @@ import { dmath } from '../core/index.ts';
 import {
   charlieD,
   envBrdf,
+  filmed,
   ggxAnisoD,
   ggxD,
   refract,
@@ -15,7 +16,6 @@ import {
   sheenAlbedo,
   sheenV,
   smithV,
-  thinFilm,
 } from './brdf.ts';
 import type { PerspectiveCamera } from './camera.ts';
 import { project } from './camera.ts';
@@ -38,8 +38,8 @@ export interface Surf {
   occ: number;
   rough: number;
   metal: number;
-  /** Sun visibility × n·l (0 in shadow), sky openness. */
-  lit: number;
+  /** How much of the sun is visible (0 in shadow), sky openness. */
+  sun: number;
   open: number;
 }
 
@@ -67,6 +67,7 @@ export function lightSurf(
   const L = r.sun;
   const ndv = Math.max(1e-4, dot(n, v));
   const ndl = Math.max(0, dot(n, L));
+  const lit = s.sun * ndl;
   let hx = L[0] + (v[0] ?? 0);
   let hy = L[1] + (v[1] ?? 0);
   let hz = L[2] + (v[2] ?? 0);
@@ -142,27 +143,23 @@ export function lightSurf(
   const fc = cc > 0 ? cc * schlick(0.04, 1, gdv) : 0;
   envBrdf(ccr, gdv, abc);
   const grz = 2 * gdv * (geo[2] ?? 0) - (v[2] ?? 0);
-  const ccSun = cc > 0 ? ggxD(gdh, ca) * smithV(gdl, gdv, ca) * Math.PI * (s.lit > 0 ? gdl : 0) : 0;
+  const ccSun = cc > 0 ? ggxD(gdh, ca) * smithV(gdl, gdv, ca) * Math.PI * s.sun * gdl : 0;
   const ccEnvW = cc * (0.04 * (abc[0] ?? 1) + (abc[1] ?? 0)) * specOcc;
-  const sunSpec = D * V * Math.PI * s.lit;
+  const sunSpec = D * V * Math.PI * lit;
   for (let k = 0; k < 3; k++) {
     const al = albedo[k] ?? 0;
     const f0d = Math.min(1, f0i * (look.specularColour[k] ?? 1)) * look.specular;
-    let f0 = f0d + (al - f0d) * metal;
-    if (look.iridescence > 0) {
-      const film = thinFilm(k, look.iridescenceIor, look.iridescenceThickness, f0, ndv);
-      f0 += (film - f0) * look.iridescence;
-    }
+    const f0 = filmed(f0d + (al - f0d) * metal, k, look, ndv);
     const Fs = schlick(f0, f90, vdh);
     const sun = r.sunColor[k] ?? 0;
     const sky = (r.bounce[k] ?? 0) * (1 - hemi) + (r.sky[k] ?? 0) * hemi;
     const eSpec = f0 * A + f90 * Bb;
     const ms = 1 + f0 * (1 / Math.max(1e-3, A + Bb) - 1);
-    const diffuse = al * (1 - metal) * (1 - trans) * (1 - eSpec) * (sun * s.lit + sky * amb);
+    const diffuse = al * (1 - metal) * (1 - trans) * (1 - eSpec) * (sun * lit + sky * amb);
     const spec = Fs * sunSpec * sun;
     const env = envRadiance(rz, rough, k) * eSpec * ms * specOcc;
     const sheen =
-      (look.sheen[k] ?? 0) * (sheenD * Math.PI * s.lit * sun + sheenAlbedo(ndv, sr) * sky * amb);
+      (look.sheen[k] ?? 0) * (sheenD * Math.PI * lit * sun + sheenAlbedo(ndv, sr) * sky * amb);
     const base = (diffuse + spec + env) * sheenScale + sheen;
     const coat = cc > 0 ? cc * 0.04 * ccSun * sun + ccEnvW * envRadiance(grz, ccr, k) : 0;
     out[k] = (base * (1 - fc) + coat) * r.exposure;

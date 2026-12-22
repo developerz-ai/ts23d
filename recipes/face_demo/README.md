@@ -68,8 +68,8 @@ the clean bust edge survive.
 
 | LOD | Skin | Hair |
 |---|---|---|
-| 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 25.3k triangles | cap at 7.5 mm + dense cards (16k–32k) |
-| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 5.4k | cap at 12 mm + a quarter of the cards, twice as wide (1.1k–3.2k) |
+| 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 25.3k triangles | cap at 7.5 mm + dense cards (10k–26k) |
+| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 5.4k | cap at 12 mm + a quarter of the cards, twice as wide (1.2k–3.2k) |
 | 2 | the base topology, painted with the zones only (no mottle, blotches, marks or curvature tint: on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.5k (at 0.9k the face broke into a handful of flat plates of different tone) | cap at 17 mm with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
 
 ## Materials
@@ -134,8 +134,8 @@ Anatomy and proportions: `docs/research/head-analysis.md` (measured scan ratios)
 `docs/research/stylised-creatures.md` (race conventions), the owner's sculpting notes (block-out →
 planes → features; raking light to judge forms).
 
-## Triangle budget (As of 2026-11-20)
-Human 56k / 12.3k / 3.2k, orc 56.3k / 12.3k / 3.0k, goblin 36.6k / 8.9k / 2.2k, elf 65.8k / 14.4k / 3.8k, dwarf 78.3k / 16.3k / 3.8k against the bust band of 60k / 12k / 1.5k (they were 95k–148k / 14k–51k / 5.7k–11k). The skin is the imported base at 25.3k / 5.4k / 1.5k (`recipes/_lib/face/base-lod.ts`; LOD2 raised from 0.9k because the far face is shaded per facet); the tunic is paint on the same skin, its collar a 2k / 0.9k / 0.4k swept roll; the hair mass under the cards is coarse; eyes and plinth lost their sub-pixel density. Goblin fits LOD0 and LOD1.
+## Triangle budget (As of 2026-12-22)
+Human 50.2k / 11.4k / 3.0k, orc 52.2k / 12.1k / 3.3k, goblin 36.8k / 9.1k / 2.2k, elf 58.6k / 13.3k / 3.7k, dwarf 69.9k / 15.0k / 3.6k against the bust band of 60k / 12k / 1.5k (they were 95k–148k / 14k–51k / 5.7k–11k). The skin is the imported base at 25.3k / 5.4k / 1.5k (`recipes/_lib/face/base-lod.ts`; LOD2 raised from 0.9k because the far face is shaded per facet); the tunic is paint on the same skin, its collar a 2k / 0.9k / 0.4k swept roll; the hair mass under the cards is coarse; eyes and plinth lost their sub-pixel density. Goblin and human fit LOD0 and LOD1, orc and elf LOD0. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
 
-Budget why: elf and dwarf carry the long fall and the full beard as strand cards (23k–34k at LOD0); at LOD2 the sculpted hair mass folds below a 1.7 cm cell, so 1–2.5k of it stays as the far hair, and the far skin keeps 1.5k triangles so the face is not a few flat plates.
+Budget why: elf and dwarf carry the long fall and the full beard as strand cards (16k–26k at LOD0); at LOD2 the sculpted hair mass folds below a 1.7 cm cell, so 0.8–1.6k of it stays as the far hair, and the far skin keeps 1.5k triangles so the face is not a few flat plates.
 

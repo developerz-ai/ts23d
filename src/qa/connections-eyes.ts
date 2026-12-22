@@ -12,7 +12,7 @@ import { dmath } from '../core/index.ts';
 import { type ConnectIssue, cm } from './connections-declare.ts';
 import { cross, dot, norm, sub } from './connections-partner.ts';
 import type { Shell } from './connections-shells.ts';
-import { boxGap, probeOf } from './contact.ts';
+import { boxesWithin, probeOf } from './contact.ts';
 
 /** Enclosed share an eyeball needs. */
 const ENCLOSED = 0.5;
@@ -86,7 +86,7 @@ export function eyeIssues(
   const pupil = max - min > 0.1 ? tris.filter((t) => t.lum <= min + 0.03) : [];
   const gaze = pupil.length ? norm(sub(weighted(pupil), centre)) : null;
   const occluders = shells.filter(
-    (s) => s.solid && !eye.includes(s) && boxGap(s, eye[0] ?? head) <= radius * 2,
+    (s) => s.solid && boxesWithin(s, eye[0] ?? head, radius * 2) && !eye.includes(s),
   );
   const hit = (p: Vec3, dir: Vec3, reach: number): boolean => {
     for (let t = 0.001; t <= reach; t += Math.max(0.0005, radius / 12)) {

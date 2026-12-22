@@ -4,9 +4,10 @@
 // holds no surface and all of it takes the centre's sign. The points of the others are sampled,
 // each once.
 //
-// Smaller blocks would ask less, but only under a true slope bound. Real fields break theirs (the
-// root of card hair, a sculpted hair cap): the wide margin of a 4³ block keeps their surface.
+// Smaller blocks would ask less, but only under a true slope bound. Real fields break theirs (a
+// sculpted hair cap): the wide margin of a 4³ block keeps their surface.
 
+import { invalid, positive } from './check.ts';
 import type { Field } from './sdf-ops.ts';
 
 export interface SparseLattice {
@@ -30,6 +31,20 @@ export interface SparseLattice {
 }
 
 const BLOCK = 4;
+/** Centre to corner of a block, in cells. */
+const HALF = BLOCK * Math.sqrt(3) * 0.5;
+
+/**
+ * The `lipschitz` to declare for a field that also jumps by up to `jump` metres (a mesh whose sign
+ * flips past an open edge, a mass that ends in a wall): no slope bounds that, but a block has to be
+ * told apart from the surface over its half-diagonal only. `slope`: the bound between the jumps.
+ */
+export function slopeWithJump(jump: number, resolution: number, slope = 1.25): number {
+  positive('slopeWithJump resolution', resolution, 'the cell the field is meshed at, 0.004');
+  if (!(jump >= 0 && Number.isFinite(jump)))
+    invalid(`slopeWithJump jump is ${jump}`, 'give the largest step of the field, metres ≥ 0');
+  return slope + Math.max(0, jump - resolution) / (HALF * resolution);
+}
 
 /**
  * Fills `values`. A sample (near) zero puts the vertices of several cells on one point, which
@@ -40,7 +55,7 @@ export function sampleSparse(l: SparseLattice, field: Field, lipschitz: number):
   const floor = h * 0.01;
   const clear = (v: number): number => (Math.abs(v) >= floor ? v : v < 0 ? -floor : floor);
   // One cell of slack on top of the half-diagonal.
-  const reach = lipschitz * BLOCK * h * Math.sqrt(3) * 0.5 + h;
+  const reach = lipschitz * HALF * h + h;
   const middle = (a: number, end: number): number => (inner ? (a + end) / 2 : a + BLOCK / 2);
   const block = (i: number, j: number, k: number): void => {
     const i1 = Math.min(nx - 1, i + BLOCK);

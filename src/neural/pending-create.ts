@@ -50,6 +50,13 @@ function claim(store: PendingStore, key: string, mark: string): boolean {
   return true;
 }
 
+/** The task id an earlier run left under `key`, which `createOnce` resumes. Not a marker (`?…`):
+ *  whether that create made, or will make, a charged task is not known. */
+export function heldId(store: PendingStore, key: string): string | undefined {
+  const have = store.get(key);
+  return have?.startsWith('?') ? undefined : have;
+}
+
 export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: boolean }> {
   const { store, key } = o;
   const entry = pendingFile(store, key);

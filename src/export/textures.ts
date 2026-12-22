@@ -44,6 +44,14 @@ export function sheetPngs(sheet: PaintedSheet): Readonly<Record<SheetMap, Uint8A
   return pngs;
 }
 
+/** Use `pngs`, kept from an earlier run, as the encoding of `sheet` instead of painting it. */
+export const provideSheetPngs = (
+  sheet: PaintedSheet,
+  pngs: Readonly<Record<SheetMap, Uint8Array>>,
+): void => {
+  pngCache.set(sheet, pngs);
+};
+
 const isExternal = (s: SheetBinding): s is ExternalSheet => 'external' in s;
 
 /**

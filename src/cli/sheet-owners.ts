@@ -7,7 +7,6 @@
 
 import { join } from 'node:path';
 import type { Ts23dError } from '../core/index.ts';
-import { type PaintedSheet, STRIP_H, STRIP_ROWS, STRIPS } from '../material/index.ts';
 import { usage } from './flags.ts';
 import type { FileToWrite } from './write-file.ts';
 
@@ -23,27 +22,6 @@ export interface Owners {
   readonly rows: ReadonlyMap<number, string>;
   /** Row number or `base` → hash of its texels. */
   readonly texels: ReadonlyMap<string, string>;
-}
-
-/** Bytes of one strip row in one map of a `size`² sheet. */
-export const rowBytes = (size: number): number => Math.round(size * STRIP_H) * size * 4;
-
-/** Hashes of `sheet`'s texels: one per project row in `rows`, and `base` for all built-in ones. */
-export function texelsOf(sheet: PaintedSheet, rows: readonly number[]): Map<string, string> {
-  const bytes = rowBytes(sheet.size);
-  const maps = [sheet.albedo, sheet.normal, sheet.orm];
-  const hash = (from: number, to?: number, seed = 0n): bigint =>
-    maps.reduce(
-      (h, m) => BigInt(Bun.hash(m.subarray(from, to === undefined ? undefined : to), h)),
-      seed,
-    );
-  const text = (h: bigint): string => h.toString(16);
-  // The project rows sit between the built-in strips and the cells.
-  const base = hash(STRIP_ROWS * bytes, undefined, hash(0, STRIPS.length * bytes));
-  return new Map([
-    ['base', text(base)],
-    ...rows.map((r) => [String(r), text(hash(r * bytes, (r + 1) * bytes))] as const),
-  ]);
 }
 
 /** What an earlier run left in `out`; a malformed file is refused, since guessing repaints rows. */

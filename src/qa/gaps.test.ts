@@ -64,6 +64,23 @@ describe('gaps gate', () => {
     expect(scan.gaps.some((g) => g.parts.includes('door') && g.depth > 1)).toBe(true);
   });
 
+  it('calls the space beside a thin rod no slit, on either edge of the view', () => {
+    // 1.5 cm of rod beyond a 1.5 cm space: too thin a rim to make it a crack. Pixels past the end
+    // of the line are open air, whichever end the rod stands at.
+    for (const side of [1, -1]) {
+      const beside = defineAsset({
+        name: 'beside',
+        kind: 'prop',
+        budget: { triangles: [99, 99, 99] },
+        build: (ctx) => {
+          ctx.part('wall', box({ size: [0.2, 0.5, 2], color: grey }));
+          ctx.part('rod', box({ size: [0.2, 0.015, 2], at: [0, side * 0.2725, 0], color: grey }));
+        },
+      });
+      expect(gaps(compile(beside, { lod: 0 }))).toEqual([]);
+    }
+  });
+
   it('passes when the door fills its opening', () => {
     expect(gaps(compile(cabinet(), { lod: 0 }))).toEqual([]);
   });

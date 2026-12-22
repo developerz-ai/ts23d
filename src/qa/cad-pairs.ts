@@ -1,19 +1,19 @@
 // Crossing or overlapping triangle pairs of one CAD tessellation through a bounding-box tree
 // walked against itself (each overlapping pair of boxes visited once, no seen-set).
-// `crossingPairs` (self-intersect.ts) hashes triangles into a uniform grid and compares every pair
-// per cell: on a kernel's fans and slivers (a disc cap is one fan; a planar face spans its boundary
-// with long thin triangles) one cell holds thousands of triangles and its seen-set ran out of
-// memory on a 30k-triangle cylinder. Whole node pairs that cannot meet are skipped (cad-prune.ts).
+// A kernel makes fans and slivers (a disc cap is one fan; a planar face spans its boundary with
+// long thin triangles) whose boxes nearly all overlap, so `SelfCrossings` (self-intersect.ts)
+// would compare a 30k-triangle cylinder pair by pair. Whole node pairs that cannot meet are
+// skipped (cad-prune.ts).
 // Per pair: a shared edge is contact, not a crossing; a pair sharing one corner meets beyond it
 // only where an edge opposite that corner pierces the other triangle; coplanar triangles of two
 // shells, or facing opposite ways, are tested for area overlap in their plane (cad-coplanar.ts);
 // the rest are rejected when one lies wholly on one side of the other's plane, then go to the
-// exact edge-through-triangle test (the one `crossingPairs` uses).
+// exact edge-through-triangle test (the one `SelfCrossings` uses).
 
 import { coplanarOverlap } from './cad-coplanar.ts';
 import { noCrossing } from './cad-prune.ts';
 import { buildTree, FLAT } from './cad-tree.ts';
-import { segmentHitsTriangle } from './self-intersect.ts';
+import { pierces } from './self-intersect.ts';
 
 type V = readonly [number, number, number];
 
@@ -68,11 +68,6 @@ export function cadCrossings(
       t * 4,
     );
   }
-  const corner = (t: number, c: number): V => [
-    tri[t * 9 + c * 3] ?? 0,
-    tri[t * 9 + c * 3 + 1] ?? 0,
-    tri[t * 9 + c * 3 + 2] ?? 0,
-  ];
   /** Signed distance of corner c of `b` from `a`'s (unit) plane. */
   const dist = (a: number, b: number, c: number): number =>
     (plane[a * 4] ?? 0) * (tri[b * 9 + c * 3] ?? 0) +
@@ -97,16 +92,7 @@ export function cadCrossings(
   const edgesPierce = (a: number, b: number, skip = -1): boolean => {
     for (let c = 0; c < 3; c++) {
       if (skip >= 0 && c !== (skip + 1) % 3) continue;
-      if (
-        segmentHitsTriangle(
-          corner(a, c),
-          corner(a, (c + 1) % 3),
-          corner(b, 0),
-          corner(b, 1),
-          corner(b, 2),
-        )
-      )
-        return true;
+      if (pierces(tri, a * 9 + c * 3, a * 9 + ((c + 1) % 3) * 3, tri, b * 9)) return true;
     }
     return false;
   };

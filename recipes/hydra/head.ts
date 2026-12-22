@@ -273,9 +273,13 @@ function teeth(
 function tongue(s: HeadStyle, lod: number): Mesh {
   const end = 0.1 + s.snout * 0.9 - 0.07;
   const fork = 0.78;
-  const prong = (side: number): Mesh =>
+  const n = lod === 0 ? 14 : 6;
+  const all = Array.from({ length: n }, (_, i) => i / (n - 1));
+  /** From the station before the split on (0: from the root) to the tip. */
+  const split0 = all.findLastIndex((u) => u <= fork);
+  const prong = (side: number, from: number): Mesh =>
     loft({
-      us: Array.from({ length: lod === 0 ? 14 : 6 }, (_, i) => i / ((lod === 0 ? 14 : 6) - 1)),
+      us: all.slice(from),
       sides: lod === 0 ? 10 : 6,
       point: (u, a) => {
         const x = 0.13 + (end - 0.13) * u;
@@ -290,7 +294,8 @@ function tongue(s: HeadStyle, lod: number): Mesh {
       },
       color: (_p, _n, u) => lerp(C.tongue, C.mouth, 0.25 * (1 - u)),
     });
-  return merge([prong(1), prong(-1)]);
+  // One stem: the second tip leaves it where the two part.
+  return merge([prong(1, 0), prong(-1, split0)]);
 }
 
 /** The slit-pupil eye, poles on its look axis (+Z). */

@@ -142,6 +142,11 @@ export const hiddenParts: Gate = (asset) => {
     const ba = s.bounds.get(a);
     const ma = s.mesh.get(a);
     if (!ba || !ma) return [];
+    const hosts = s.names.filter((b) => {
+      const bb = s.bounds.get(b);
+      return b !== a && !seeThrough.has(b) && bb !== undefined && contains(bb, ba);
+    });
+    if (hosts.length === 0) return [];
     const pts = faceSamples(ma, 64).map((x) => x.p);
     const stride = Math.max(1, Math.floor(ma.positions.length / 192));
     for (let i = 0; i < ma.positions.length / 3; i += stride)
@@ -150,15 +155,12 @@ export const hiddenParts: Gate = (asset) => {
         ma.positions[i * 3 + 1] ?? 0,
         ma.positions[i * 3 + 2] ?? 0,
       ]);
-    const host = s.names.find((b) => {
-      const bb = s.bounds.get(b);
-      if (b === a || seeThrough.has(b) || !bb || !contains(bb, ba)) return false;
-      // Inside, and not merely flush with the host's skin (that is seating, not hiding).
-      return (
+    // Inside, and not merely flush with the host's skin (that is seating, not hiding).
+    const host = hosts.find(
+      (b) =>
         pts.every((p) => s.solid(b).inside(p)) &&
-        pts.every((p) => s.grid(b).nearest(p, PROBE) > PROBE)
-      );
-    });
+        pts.every((p) => s.grid(b).nearest(p, PROBE) > PROBE),
+    );
     return host
       ? [
           {

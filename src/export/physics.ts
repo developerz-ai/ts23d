@@ -18,11 +18,12 @@ import {
   triangleStrip,
 } from '../physics/index.ts';
 import type { Json } from './bin-writer.ts';
-import type { GltfDoc } from './hierarchy.ts';
+import { attach, type GltfDoc } from './hierarchy.ts';
 import { colliderPieces } from './physics-compound.ts';
 import {
   type EngineConvention,
   hullMesh,
+  renderMeshOf,
   writeConventionNode,
   writePositionsMesh,
 } from './physics-engines.ts';
@@ -106,6 +107,7 @@ export function writePhysics(
   const materials: Json[] = [];
   const matIndex = new Map<string, number>();
   const colliders: ColliderReport[] = [];
+  const ucx = new Map<string, number>();
   for (const g of pivotGeometry(asset)) {
     const parent = g.pivot === BODY ? root : nodeOf.get(g.pivot);
     if (parent === undefined) continue;
@@ -138,8 +140,13 @@ export function writePhysics(
         },
       });
       attach(doc, parent, doc.nodes.length - 1);
-      for (const engine of o.conventions ?? [])
-        attach(doc, parent, writeConventionNode(doc, engine, g.label, k, c, mesh));
+      for (const engine of o.conventions ?? []) {
+        // Unreal counts per render mesh: two colliders of one pivot may share it.
+        const target = engine === 'unreal' ? (renderMeshOf(doc, parent, end) ?? g.label) : g.label;
+        const index = engine === 'unreal' ? (ucx.get(target) ?? 0) : k;
+        if (engine === 'unreal') ucx.set(target, index + 1);
+        attach(doc, parent, writeConventionNode(doc, engine, target, index, c, mesh));
+      }
       colliders.push({ node: name, shape: c.kind, ratio: r6(fit.ratio), strip });
     });
   }
@@ -150,9 +157,11 @@ export function writePhysics(
   if (rootNode && body !== 'static') {
     const motion: Json = {
       ...(body === 'kinematic' ? { isKinematic: true } : {}),
-      mass: r6(mass.mass),
+      // Never on r6's fixed grid: a coin's inertia is about 1e-7 kg·m², and a 0 here means
+      // infinite (the body would not turn).
+      mass: mass.mass,
       centerOfMass: rv(mass.centerOfMass),
-      inertiaDiagonal: rv(mass.inertiaDiagonal),
+      inertiaDiagonal: [...mass.inertiaDiagonal],
       inertiaOrientation: rv(mass.inertiaOrientation),
     };
     const ext = (rootNode['extensions'] as Json | undefined) ?? {};
@@ -160,15 +169,10 @@ export function writePhysics(
   }
   const used = [RIGID_BODIES, ...(shapes.length ? [IMPLICIT_SHAPES] : [])];
   const extensions: Json = {
-    [RIGID_BODIES]: { physicsMaterials: materials },
+    // Every collider opted out: no materials, and glTF forbids an empty array.
+    ...(materials.length ? { [RIGID_BODIES]: { physicsMaterials: materials } } : {}),
     ...(shapes.length ? { [IMPLICIT_SHAPES]: { shapes } } : {}),
   };
   const findings = massFindings(asset, mass);
   return { used, extensions, report: { body, mass, colliders, hitboxes, findings } };
-}
-
-function attach(doc: GltfDoc, parentId: number, id: number): void {
-  const parent = doc.nodes[parentId];
-  if (!parent) return;
-  parent['children'] = [...((parent['children'] as number[] | undefined) ?? []), id];
 }

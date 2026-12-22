@@ -6,6 +6,7 @@ import {
   type Bounds,
   boundsOf,
   type CompiledAsset,
+  didYouMean,
   type Measure,
   TOLERANCE,
   worldMeshes,
@@ -57,12 +58,13 @@ export const measures: Gate = (asset): Finding[] => {
     const got = measure(asset, m);
     const tol = m.tolerance ?? TOLERANCE.measure;
     if (missing.length > 0 || got === null) {
+      const names = asset.parts.filter((p) => p.mesh).map((p) => p.name);
       const named = missing.length ? missing : [...(m.parts ?? m.between ?? [])];
       return [
         {
           gate: 'measures',
           code: 'T3D_QA_MEASURES',
-          message: `'${m.label}': no part matches ${named.map((s) => `'${s}'`).join(', ')}`,
+          message: `'${m.label}': no part matches ${named.map((s) => `'${s}'${didYouMean(s, names)}`).join(', ')}`,
           fix: 'name the parts the measure refers to, or fix the names in the measure',
         },
       ];

@@ -1,10 +1,12 @@
 import { afterAll, expect, it } from 'bun:test';
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { ownHome } from './fixture-run.ts';
 import { run } from './run.ts';
 
 const out = join(import.meta.dir, '../../tmp/cli-test');
 afterAll(() => rm(out, { recursive: true, force: true }));
+afterAll(ownHome());
 
 // Written once for the file, not by its first test: the tests run in any order (`--randomize`).
 const fixture = join(out, 'crate.ts');

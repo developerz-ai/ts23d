@@ -15,6 +15,7 @@ import {
   dmath,
   type Field,
   type Mesh,
+  type Rng,
   renderBeauty,
   type ScalpCardOptions,
   scalpCards,
@@ -22,10 +23,14 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { type BustRecipe, bustEdits, bustScalp } from '../bust/bust.ts';
+import { type Stray, withoutStrays } from './hair-stray.ts';
 import { segDist } from './relief.ts';
 import type { SkullLandmarks } from './skull.ts';
 
-export type CardHairStyle = Omit<ScalpCardOptions, 'lod' | 'rng'>;
+export type CardHairStyle = Omit<ScalpCardOptions, 'lod' | 'rng'> & {
+  /** Where no card may lie: one with a vertex there is not grown (hair-stray.ts). */
+  readonly stray?: Stray;
+};
 
 export interface CardHairOptions {
   /** Applied to the cards before they are emitted (a bust lifted onto its plinth). */
@@ -100,6 +105,13 @@ export function hugStyle(
 /** A style without the lock style: today's cards. */
 const plain = ({ locks: _locks, ...st }: CardHairStyle): CardHairStyle => st;
 
+/** `scalpCards` of a style, its strays left out. */
+export function styleCards(style: CardHairStyle, lod: number, rng: Rng): Mesh | null {
+  const { stray, ...cards } = style;
+  const mesh = scalpCards({ ...cards, lod, rng });
+  return mesh && stray ? withoutStrays(mesh, stray) : mesh;
+}
+
 /** Emit `part` (default 'hair') as cutout strand cards rooted on the style's cap. `scalpCards`
  *  has no far level (it returns null at LOD2), so the far LOD runs its LOD1 rule on the thinned
  *  `far` style; a lock-style hairdo (`locks`) has no far cards. */
@@ -116,7 +128,7 @@ export function cardHair(
   if (far && (o.far === false || (style.locks && !o.far))) return;
   const st = far ? plain(o.far ? o.far(style) : farStyle(style)) : style;
   if (st.layers.length === 0) return;
-  const mesh = scalpCards({ ...st, lod: Math.min(ctx.lod, 1), rng: ctx.rng.fork(part) });
+  const mesh = styleCards(st, Math.min(ctx.lod, 1), ctx.rng.fork(part));
   if (mesh) ctx.part(part, o.move ? o.move(mesh) : mesh, { surface: 'cutout' });
 }
 

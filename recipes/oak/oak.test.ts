@@ -7,6 +7,7 @@ import {
   compile,
   defineAsset,
   type Mesh,
+  sweep,
   tree,
   treeReal,
 } from '@developerz.ai/ts23d';
@@ -51,8 +52,20 @@ describe('oak crown', () => {
 });
 
 describe('oak bole', () => {
-  it("the kind's bole fails: the grain of its wood runs round it", () => {
-    expect(grainShare(mesh(compile(kindOak, { lod: 0 }), 'trunk'), 'wood', [0, 0, 1])).toBe(0);
+  it('a trunk swept the default way fails: its fissures run round it', () => {
+    const swept = sweep({
+      path: [0, 1, 2].map((z) => [0, 0, z] as const),
+      section: { radius: 0.4, segments: 12 },
+      strip: 'bark_oak',
+      color: [1, 1, 1],
+      caps: false,
+    });
+    expect(grainShare(swept, 'bark_oak', [0, 0, 1])).toBeLessThan(0.05);
+  });
+
+  it("the tree kind's bole has it right too", () => {
+    const bole = mesh(compile(kindOak, { lod: 0 }), 'trunk');
+    expect(grainShare(bole, 'bark_oak', [0, 0, 1])).toBeGreaterThan(0.8);
   });
 
   for (const lod of [0, 1, 2] as const)

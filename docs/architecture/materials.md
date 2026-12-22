@@ -43,8 +43,11 @@ fractions, so a 2048² paint is a valid half-resolution preview of the same layo
 rows); `--sheet-size 2048` and the site can keep using it.
 
 **Cost.** One shared sheet set per output folder (`--sheet external`), so GLBs do not grow. The 4096²
-PNGs are about 4× the 2048² ones (≈ 14 MB vs 3.6 MB). Edge rows are replicated 1/8 of a row deep
-(8 px at 4096²), so the first three mip levels stay inside their strip.
+PNGs are about 4× the 2048² ones (≈ 14 MB vs 3.6 MB). A strip is painted to both edges of its row,
+because UVs map the whole row: a margin of repeated texels (1/8 of a row) smeared a quarter of
+every tiled band and kept nothing out. Rows are powers of two tall and aligned, so box-filtered mips
+never mix two strips; a bilinear sample at the very edge reads half the next row's texel, with a
+margin or without.
 
 **Compatibility.** Every strip's V rect and the U scale moved (1/32 → 1/64 rows, 2 m → 4 m), so
 every asset's UVs change once; geometry and triangle counts do not. Recompile; committed outputs
@@ -68,7 +71,7 @@ which uses glTF metal/rough conventions.
 | `wood_painted` | planks + paint film + chips | paint `#ededed` (×vertex colour) / bare wood `#a08c74` | wood 0.84, film 0.62 | 0 | painted surfaces are dielectric |
 | `iron_rust` | metal + oxide + streaks | iron `#8e8a85` / rust `#764323` | 0.55 → rust ≈ 0.9 | 0.9 → 0 in rust | Iron F0 0.53 linear; Rust (0.181, 0.057, 0.017) linear, non-metal (physicallybased) |
 | `iron_cast` | metal, sand-cast pits, oxide | `#6c6966` / `#55372a` | 0.68 | 0.75 | darker weathered iron skin |
-| `steel_painted` | metal + paint film + chips | paint `#eeeeee` (×vertex colour) / rusty steel `#5a3b2a` | film 0.42 | 0 film, 1 under | painted metal 0.3 (Roblox) |
+| `steel_painted` | metal under a whole paint film (no chips: they repeat every 0.5 m up a plate; wear it with `weather()`) | paint `#eeeeee` (×vertex colour) | film 0.42 | 0 | painted metal 0.3 (Roblox) |
 | `steel_galvanised` | metal + zinc spangle | `#d5dadc` / white rust `#9a9c98` | 0.42 | 1 | Zinc (0.808, 0.844, 0.865) linear |
 | `brass` | metal, light brush, tarnish | `#f5e5ae` / `#6b5a3a` | 0.28 | 1 | Brass (0.910, 0.778, 0.423) linear; pure metals 0.2–0.3 |
 | `copper` | metal + verdigris | `#f2b89c` / `#6fa58f` | 0.32 | 1 | Copper (0.932, 0.623, 0.522) linear, nudged warmer to match photographs |
@@ -98,6 +101,7 @@ cavity AO, and packs the result. These painters are new or extended in v2:
 
 - `planks`: `rings` (latewood colour at a frequency the strip's V texels can hold), `rays`, `checks`, `paint`/`chips`/`paintRough`.
 - `metal`: `brush`, `cast`, `spangle`, `oxide`, `paint`/`chips`, `streaks`.
+- `chips` (metal, planks, plates): whole flakes, in patches; 0 none, 0.2 about 2 % of a metal film, 0.5 a fifth.
 - `weave`, `leather` (fabric.ts).
 
 All painters are seeded and tileable along U, so the output is deterministic.
@@ -131,7 +135,7 @@ along V cancels out in the Sobel kernel. So `relief.ts` clamps each axis on its 
 | `wood_painted` | `grain` under a `film` (0.6 mm) paint step at the chips | 1.8° → 2.7° |
 | `iron_rust` | `relief`: oxide crust with a hard flaking edge, cellular flakes with dark gaps, pits | 0.9° → 2.9° |
 | `iron_cast` | `relief`: sand grain plus sparse blow-holes (dark, rough) | 1.6° → 3.1° |
-| `steel_painted` | `relief`: paint `film` step at chips, faint orange peel | ≈0 → 0.5° |
+| `steel_painted` | `relief`: faint orange peel in the film | ≈0 → 0.4° |
 | `steel_galvanised` | `relief`: each spangle crystal a slightly different plateau | ≈0 → 0.9° |
 | `aluminium` `brass` | `relief`: one-texel brushing lines along U, stock waviness | ≈0 → 1.1°, 0.8° |
 | `copper` `chrome` | `relief`: stock waviness only (chrome at half, to keep the mirror) | ≈0 → 0.7°, 0.4° |
@@ -160,6 +164,7 @@ export const teak = defineMaterial({
   albedo: '#8a5a32',           // sRGB hex or linear RGB
   albedo2: '#5a3a1e',          // latewood
   params: { width: 0.12, rings: 0.5, knots: 0.5 },
+  density: 660,                // kg/m³, for the mass estimate (default 1,000)
   // optional: your own layer on top, deterministic via kit.noise / kit.hash
   paint: (s, kit) => kit.each((i, xm, ym) => {
     s.tone[i] = (s.tone[i] ?? 0) * (1 - 0.1 * kit.smooth(0.4, 0.8, kit.noise(xm, ym, 0.5, 0.05, 1)));
@@ -172,7 +177,7 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
 
 - It validates first: bad input throws `T3D_MATERIAL_INVALID`, an unknown id `T3D_MATERIAL_UNKNOWN`, a
   built-in or differently redefined id `T3D_MATERIAL_CONFLICT`. Also: `graph` (a `tex` graph, see
-  below), `spanMetres` (U repeat, default 4) and the weathering dials `wet`, `wear`, `age`. A painter
+  below), `spanMetres` (U repeat, default 4), `density` (kg/m³, for the mass; default 1000) and the weathering dials `wet`, `wear`, `age`. A painter
   that writes NaN or ∞ fails the paint with `T3D_MATERIAL_INVALID`.
 - **The 14 custom rows are per asset, not per process (D299).** Define as many materials as you
   need; a recipe never coordinates row numbers with another recipe. A row comes from the definition
@@ -233,7 +238,9 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
   it never repaints another material's row and keeps those texels as they are on disk (an edited
   material repaints its own row), so it needs no definition of their materials. Only a sheet of another `--sheet-size` has to
   be painted again; an asset that would need that with a material the run does not define gets its
-  own sheet (D340). `--sheet embed` puts each asset's own sheet in its GLBs: the bytes then never depend on
+  own sheet (D340). Painted sheets are kept in `$TS23D_HOME/sheets` (256 MB, least recently used
+  removed first): built-in rows by the code that paints them, project rows by their texels, so an
+  edited material is always painted again. Deleting the folder costs one repaint. `--sheet embed` puts each asset's own sheet in its GLBs: the bytes then never depend on
   the run. A run of one recipe into a fresh `--out` writes what it always wrote.
 - `scripts/material-rows.test.ts` loads every library material and every recipe that defines a
   material or composes assets in one process, in both orders, compiles their assets and fails on a
@@ -259,7 +266,7 @@ near-infrared, so it is a range check, not a colour: hues are chosen by eye agai
 
 | Strip | Graph | Albedo (sRGB) | Rough | Basis |
 |---|---|---|---|---|
-| `sand` | ridged wind ripples (~7 cm) + fine grain | `#958a68`–`#cbc2a0` | 0.86–0.94 | PB Sand (0.44, 0.386, 0.231) linear = `#b0a684`, rough 0.9 |
+| `sand` | shallow dimples + fine grain, no direction (wind ripples about 7 cm apart: `defineMaterial(SAND_RIPPLED)`) | `#a1966f`–`#beb492` | 0.86–0.94 | PB Sand (0.44, 0.386, 0.231) linear = `#b0a684`, rough 0.9 |
 | `soil` | inverted cells (clods) + crumb | `#3a2b1f`–`#7f6a54` | 0.86–0.96 | bare soil ≈ 0.17 |
 | `gravel` | rotated overlapping pebbles 2–4 cm in dark fines | greys/browns by pebble id | 0.72 stones / 0.95 fines | Wikipedia ranges |
 | `mud` | soft undulation + cracks, **wet 0.75**, porosity 0.9 | `#3a2c20`–`#6a553d`, darkened | 0.6–0.78 → wet | Lagarde wet surfaces |

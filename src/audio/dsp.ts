@@ -157,6 +157,16 @@ export function loopify(x: Float32Array, fade: number): Float32Array {
   return out;
 }
 
+/** Fade the last `n` samples to silence in place, so a clip cut mid-ring ends without a click. */
+export function fadeOut(x: Float32Array, n: number): Float32Array {
+  const fade = Math.min(x.length, n);
+  for (let i = 0; i < fade; i++) {
+    const k = x.length - fade + i;
+    x[k] = (x[k] ?? 0) * (1 - i / fade);
+  }
+  return x;
+}
+
 /** Sum `src` into `out` from sample `at` with `gain` (in place); returns `out`. */
 export function mixInto(out: Float32Array, src: Float32Array, at = 0, gain = 1): Float32Array {
   for (let i = 0; i < src.length && at + i < out.length; i++)

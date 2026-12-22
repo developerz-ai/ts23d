@@ -2,6 +2,9 @@
 // caught apart. A spawned `t3d` loads the library again each time (most of a second); this loads it
 // once per test file, so only what is about the process itself (bin.test.ts) needs a real one.
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { run } from './run.ts';
 
 type Write = typeof process.stdout.write;
@@ -51,4 +54,20 @@ export async function capture<T>(
 export async function t3d(...argv: string[]): Promise<Ran> {
   const { result, stdout, stderr } = await capture(() => run(argv));
   return { code: result, stdout, stderr };
+}
+
+/**
+ * A $TS23D_HOME of its own for builds that paint a sheet: a test must neither find a sheet some
+ * earlier run kept nor leave one in the developer's home. Returns what puts the old one back.
+ * @example afterAll(ownHome());
+ */
+export function ownHome(): () => void {
+  const before = process.env['TS23D_HOME'];
+  const dir = mkdtempSync(join(tmpdir(), 't3d-home-'));
+  process.env['TS23D_HOME'] = dir;
+  return () => {
+    if (before === undefined) delete process.env['TS23D_HOME'];
+    else process.env['TS23D_HOME'] = before;
+    rmSync(dir, { recursive: true, force: true });
+  };
 }

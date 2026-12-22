@@ -100,7 +100,7 @@ const S: Surf = {
   occ: 1,
   rough: 0.8,
   metal: 0,
-  lit: 0,
+  sun: 0,
   open: 1,
 };
 
@@ -222,9 +222,8 @@ export function shadeSample(
   S.rough = Math.max(0.05, look.roughness >= 0 ? look.roughness : (texel[1] ?? 0.8));
   S.metal = look.metallic >= 0 ? look.metallic : (texel[2] ?? 0);
   const r = c.rig;
-  const ndl = (nrm[0] ?? 0) * r.sun[0] + (nrm[1] ?? 0) * r.sun[1] + (nrm[2] ?? 0) * r.sun[2];
   const gdl = (geo[0] ?? 0) * r.sun[0] + (geo[1] ?? 0) * r.sun[1] + (geo[2] ?? 0) * r.sun[2];
-  S.lit = ndl > 0 && gdl > -0.05 ? sunVisible(c, pos, geo, set) * ndl : 0;
+  S.sun = gdl > -0.05 ? sunVisible(c, pos, geo, set) : 0;
   S.open = skyOpen(c, pos, geo);
   for (let k = 0; k < 3; k++) {
     tan[k] = T[to + k] ?? 0;

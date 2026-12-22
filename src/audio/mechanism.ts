@@ -7,7 +7,7 @@
 import { createRng, dmath, type SoundClip, Ts23dError } from '../core/index.ts';
 import { acousticOf } from './acoustics.ts';
 import { checkRange, makeClip, normalize, SAMPLE_RATE, variant } from './clip.ts';
-import { adsrAt, biquad, loopify, noise, oscillator, shape } from './dsp.ts';
+import { adsrAt, biquad, fadeOut, loopify, noise, oscillator, shape } from './dsp.ts';
 import { renderStrike, strike } from './impact.ts';
 
 export type MechanismKind = 'creak' | 'squeak' | 'whine' | 'rattle' | 'hiss' | 'clunk';
@@ -38,7 +38,10 @@ const LENGTH: Readonly<Record<MechanismKind, number>> = {
   clunk: 0.5,
 };
 const LOOPS: ReadonlySet<MechanismKind> = new Set(['whine', 'rattle', 'hiss']);
+/** Crossfade that closes a loop, s; a shorter loop is crossfaded over its whole length. */
 const FADE = 0.12;
+/** Fade at the end of a one-shot, s: a slip or a tooth may still ring when the clip stops. */
+const END = 0.01;
 
 export function mechanism(o: MechanismOptions): SoundClip {
   if (!(o.kind in LENGTH))
@@ -58,7 +61,8 @@ export function mechanism(o: MechanismOptions): SoundClip {
   const loop = o.loop ?? LOOPS.has(o.kind);
   const seed = o.seed ?? 1;
   const rng = createRng(seed);
-  const n = Math.round((seconds + (loop ? FADE : 0)) * SAMPLE_RATE);
+  const fade = loop ? Math.min(FADE, seconds) : 0;
+  const n = Math.round((seconds + fade) * SAMPLE_RATE);
   const t = (i: number): number => i / SAMPLE_RATE;
   // A swell over the clip for one-shots (a door opening speeds up, then slows to a stop).
   const swell = (u: number): number =>
@@ -133,7 +137,8 @@ export function mechanism(o: MechanismOptions): SoundClip {
     renderStrike(out, thud, Math.round(rng.range(0.03, 0.05) * SAMPLE_RATE), 1, seed + 3);
     shape(out, (u) => Math.sqrt(Math.max(0, 1 - u / seconds)));
   }
-  if (loop) out = loopify(out, Math.round(FADE * SAMPLE_RATE));
+  if (loop) out = loopify(out, Math.round(fade * SAMPLE_RATE));
+  else fadeOut(out, Math.round(END * SAMPLE_RATE));
   normalize(out, 0.8);
   // rpm's default follows speed; whine reads rpm / teeth, other kinds ignore them.
   const whine = o.kind === 'whine';

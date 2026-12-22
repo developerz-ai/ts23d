@@ -9,6 +9,7 @@ import { type Mesh, quatFromAxisAngle, Ts23dError, type Vec3 } from '../core/ind
 import { ARRAY_BUFFER, BinWriter, type Json } from './bin-writer.ts';
 import { Z_UP_TO_Y_UP } from './clips.ts';
 import { packGlb } from './container.ts';
+import { checkMeshArrays } from './glb-checks.ts';
 import { writePrimitive } from './primitive.ts';
 import { GENERATOR } from './version.ts';
 
@@ -54,7 +55,7 @@ const tris = (m: Mesh): number => m.indices.length / 3;
 export function sceneManifest(s: InstancedScene): SceneManifest {
   return {
     name: s.name,
-    uniqueMeshes: s.sets.length + (s.base ? 1 : 0),
+    uniqueMeshes: s.sets.length + (s.base && tris(s.base) > 0 ? 1 : 0),
     instances: s.sets.reduce((n, x) => n + x.transforms.length, 0),
     sets: s.sets.map((x) => ({
       name: x.name,
@@ -67,6 +68,7 @@ export function sceneManifest(s: InstancedScene): SceneManifest {
 }
 
 function checkScene(s: InstancedScene): void {
+  if (s.base) checkMeshArrays(s.base, `the base of instanced scene '${s.name}'`);
   if (s.sets.length === 0 && (!s.base || tris(s.base) === 0))
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `instanced scene '${s.name}' has nothing to draw: no base geometry and no instance sets`,
@@ -84,6 +86,7 @@ function checkScene(s: InstancedScene): void {
     names.add(set.name);
     if (set.transforms.length === 0) fail('has no instances', 'drop the set or give it transforms');
     if (tris(set.mesh) === 0) fail('mesh has no triangles', 'instance a real mesh');
+    checkMeshArrays(set.mesh, `instance set '${set.name}'`);
     for (const t of set.transforms)
       if (![...t.at, t.yaw ?? 0, ...(t.scale ?? [1, 1, 1])].every(Number.isFinite))
         fail(`transform ${JSON.stringify(t)} is not finite`, 'give finite metres and radians');
@@ -101,7 +104,8 @@ export function toInstancedGlb(s: InstancedScene): Uint8Array {
     children.push(nodes.length);
     nodes.push(node);
   };
-  if (s.base) {
+  // A base every part of which is instanced holds no triangles: glTF has no empty accessor.
+  if (s.base && tris(s.base) > 0) {
     meshes.push({ name: `${s.name}_base`, primitives: [writePrimitive(bin, s.base, 0, false)] });
     add({ name: `${s.name}_base`, mesh: meshes.length - 1 });
   }

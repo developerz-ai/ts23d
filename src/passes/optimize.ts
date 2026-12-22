@@ -76,13 +76,13 @@ export function optimize(
   // Forsyth targets an LRU-32 cache; on already-good input (flat strips) it can lose a hair on
   // the FIFO-16 measure. Keep whichever order measures better — never make a mesh worse.
   const reordered = o.vertexCache === false ? null : forsyth(w.mesh.indices, vWelded);
-  const tris =
-    reordered && cacheStats(reordered, vWelded).acmr <= cacheStats(w.mesh.indices, vWelded).acmr
-      ? reordered
-      : w.mesh.indices;
-  const fetched = fetchOrder(tris, vWelded);
+  const welded = cacheStats(w.mesh.indices, vWelded);
+  const forsythed = reordered ? cacheStats(reordered, vWelded) : null;
+  const wins = reordered && forsythed && forsythed.acmr <= welded.acmr;
+  const fetched = fetchOrder(wins ? reordered : w.mesh.indices, vWelded);
   const out = reorderVertices(w.mesh, fetched.order, fetched.indices);
-  const after = cacheStats(out.indices, out.positions.length / 3);
+  // Renumbering vertices moves no triangle: the chosen order's stats are the result's.
+  const after = wins ? forsythed : welded;
   return {
     mesh: out,
     report: {

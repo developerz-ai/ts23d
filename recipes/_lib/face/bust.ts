@@ -235,7 +235,8 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
   if (hair) {
     // Long hair drapes over the shoulders: it needs the whole bust to fall round.
     const solid = b.hair.cut === 'long' ? meshField(body, 0.006 * s, 3).field : hair.field;
-    const style = faceCardStyle(head, b.hair, hair, (p) => Math.min(hair.field(p), solid(p)));
+    const round = (p: Vec3): number => Math.min(hair.field(p), solid(p));
+    const style = faceCardStyle(head, b.hair, hair, round, -lift[2]);
     if (style) cardHair(ctx, style, 'hair_strands', { move: up });
   }
   // The plinth: turned stone that has stood about (chipped arrises, dust on its ledges, damp

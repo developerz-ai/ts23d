@@ -1,0 +1,61 @@
+// The name of the code that paints: another text, another name; a file touched while this process
+// runs has no name at all, because the code that is running is not the code on disk.
+
+import { afterAll, beforeAll, expect, it } from 'bun:test';
+import { mkdtemp, rename, rm, utimes, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { paintingCode } from './painting-code.ts';
+
+const root = await mkdtemp(join(tmpdir(), 't3d-code-'));
+afterAll(() => rm(root, { recursive: true, force: true }));
+const put = (name: string, text: string): Promise<number> =>
+  Bun.write(join(root, 'src', name), text);
+/** The name as a process started a second from now would compute it. */
+const later = (): Promise<string | undefined> => paintingCode(root, ['src'], Date.now() + 1000);
+
+beforeAll(async () => {
+  await put('core/rng.ts', 'export const a = 1;');
+  await put('paint.ts', 'export const b = 2;');
+});
+
+it('is undefined when a file was saved, added or removed after the process started', async () => {
+  const started = Date.now() + 1000;
+  expect(await paintingCode(root, ['src'], started)).toBeString();
+  const after = async (change: () => Promise<unknown>): Promise<string | undefined> => {
+    await Bun.sleep(150);
+    const now = Date.now();
+    await Bun.sleep(5);
+    await change();
+    return paintingCode(root, ['src'], now);
+  };
+  expect(await after(() => put('paint.ts', 'export const b = 2;'))).toBeUndefined();
+  // A copy that sets an old mtime (rsync, tar) is still a change.
+  expect(
+    await after(async () => {
+      await writeFile(join(root, 'src/paint.ts'), 'export const b = 3;');
+      await utimes(join(root, 'src/paint.ts'), new Date(1000), new Date(1000));
+    }),
+  ).toBeUndefined();
+  await put('extra.ts', '');
+  expect(await after(() => rm(join(root, 'src/extra.ts')))).toBeUndefined();
+});
+
+it('follows every source file, by name and text, and no test', async () => {
+  await put('paint.ts', 'export const b = 2;');
+  const first = await later();
+  expect(await later()).toBe(first);
+  await put('paint.test.ts', 'anything');
+  expect(await later()).toBe(first);
+  await put('core/rng.ts', 'export const a = 2;');
+  const edited = await later();
+  expect(edited).not.toBe(first);
+  await rename(join(root, 'src/core/rng.ts'), join(root, 'src/core/random.ts'));
+  expect(await later()).not.toBe(edited);
+});
+
+it('names this checkout, in well under the time of one painted row', async () => {
+  const start = performance.now();
+  expect(await paintingCode(undefined, undefined, Date.now() + 1000)).toMatch(/^[0-9a-f]{64}$/);
+  expect(performance.now() - start).toBeLessThan(2000);
+});

@@ -9,7 +9,7 @@
 import { type Bounds, type CompiledAsset, dmath, type Mesh, worldMeshes } from '../core/index.ts';
 import { edgeGap, edgesTouch } from './floating-contact.ts';
 import { floatingFindings } from './floating-findings.ts';
-import { surfaceSamples, type TriangleGrid } from './geometry.ts';
+import { samplePoints, type TriangleGrid } from './geometry.ts';
 import { meshBounds, triangleGrid } from './geometry-cache.ts';
 import { CONTACT_EPS, type Finding, type Gate } from './types.ts';
 
@@ -17,23 +17,34 @@ import { CONTACT_EPS, type Finding, type Gate } from './types.ts';
 const EXACT_GAP = 0.3;
 
 const near = (a: Bounds, b: Bounds, eps: number): boolean =>
-  [0, 1, 2].every(
-    (k) => (a.min[k] ?? 0) <= (b.max[k] ?? 0) + eps && (b.min[k] ?? 0) <= (a.max[k] ?? 0) + eps,
-  );
+  a.min[0] <= b.max[0] + eps &&
+  b.min[0] <= a.max[0] + eps &&
+  a.min[1] <= b.max[1] + eps &&
+  b.min[1] <= a.max[1] + eps &&
+  a.min[2] <= b.max[2] + eps &&
+  b.min[2] <= a.max[2] + eps;
 
 const boxGap = (a: Bounds, b: Bounds): number =>
-  dmath.norm(
-    [0, 1, 2].map((k) =>
-      Math.max(0, (a.min[k] ?? 0) - (b.max[k] ?? 0), (b.min[k] ?? 0) - (a.max[k] ?? 0)),
-    ),
+  dmath.hypot(
+    Math.max(0, a.min[0] - b.max[0], b.min[0] - a.max[0]),
+    Math.max(0, a.min[1] - b.max[1], b.min[1] - a.max[1]),
+    Math.max(0, a.min[2] - b.max[2], b.min[2] - a.max[2]),
   );
 
-/** A sparse sample of `a` (vertices, a few points an edge, centroids) within `eps` of `b`. */
+/** Sparse samples of a mesh: vertices, a few points an edge, centroids. */
+const sparse = (m: Mesh): Float64Array => samplePoints(m, 0.1, 4);
+
+/** A sparse sample of `a` within `eps` of `b` (`grid` is `b`'s). */
 function sampleTouch(a: Mesh, b: Mesh, grid: TriangleGrid, eps: number): boolean {
-  const bb = meshBounds(b);
-  for (const p of surfaceSamples(a, 0.1, 4)) {
-    if (!near({ min: p, max: p }, bb, eps)) continue;
-    if (grid.nearest(p, eps) <= eps) return true;
+  const { min, max } = meshBounds(b);
+  const p = sparse(a);
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i] ?? 0;
+    const y = p[i + 1] ?? 0;
+    const z = p[i + 2] ?? 0;
+    if (x > max[0] + eps || y > max[1] + eps || z > max[2] + eps) continue;
+    if (min[0] > x + eps || min[1] > y + eps || min[2] > z + eps) continue;
+    if (grid.bvh.nearest(x, y, z, eps) <= eps) return true;
   }
   return false;
 }
@@ -45,37 +56,30 @@ export function touching(a: Mesh, b: Mesh, grid: TriangleGrid, eps = CONTACT_EPS
 }
 
 /** Either reaches the other; the cheap sparse samples both ways before the edge walks. */
-function meet(a: Mesh, b: Mesh): boolean {
-  const [ga, gb] = [triangleGrid(a), triangleGrid(b)];
-  return (
-    sampleTouch(a, b, gb, CONTACT_EPS) ||
-    sampleTouch(b, a, ga, CONTACT_EPS) ||
-    edgesTouch(a, b, CONTACT_EPS) ||
-    edgesTouch(b, a, CONTACT_EPS)
-  );
-}
+const meet = (a: Mesh, b: Mesh): boolean =>
+  sampleTouch(a, b, triangleGrid(b), CONTACT_EPS) ||
+  sampleTouch(b, a, triangleGrid(a), CONTACT_EPS) ||
+  edgesTouch(a, b, CONTACT_EPS) ||
+  edgesTouch(b, a, CONTACT_EPS);
 
 /** Surface distance a → b: exact (sampled) when the boxes are within EXACT_GAP, else the box gap. */
 function gapBetween(a: Mesh, b: Mesh): number {
   const box = boxGap(meshBounds(a), meshBounds(b));
   if (box >= EXACT_GAP) return box;
-  let best = EXACT_GAP;
   const grid = triangleGrid(b);
-  for (const p of surfaceSamples(a, 0.1, 4)) best = Math.min(best, grid.nearest(p, best));
+  let best = Math.min(EXACT_GAP, grid.nearestOf(sparse(a), EXACT_GAP));
   // The sparse samples overstate it (a rail's four points an edge miss the post it passes).
   best = Math.min(best, edgeGap(a, b, best));
   if (best < EXACT_GAP) return Math.max(box, best);
   // Every sample is past the search radius: the boxes nearly touch but the surfaces don't (a
   // diagonal strut's box against a post). Measure again out to the span of both boxes, which
-  // always holds the true nearest surface (the grid walks every cell inside its radius, so it
-  // must be finite), rather than report EXACT_GAP.
+  // always holds the true nearest surface, rather than report EXACT_GAP.
   const ab = meshBounds(a);
   const bb = meshBounds(b);
   const span = (k: 0 | 1 | 2): number =>
     Math.max(ab.max[k], bb.max[k]) - Math.min(ab.min[k], bb.min[k]);
-  best = dmath.hypot(span(0), span(1), span(2));
-  for (const p of surfaceSamples(a, 0.1, 4)) best = Math.min(best, grid.nearest(p, best));
-  return Math.max(box, best);
+  const reach = dmath.hypot(span(0), span(1), span(2));
+  return Math.max(box, Math.min(reach, grid.nearestOf(sparse(a), reach)));
 }
 
 /** The closest thing that holds `m`: a held part, or the ground (`nearest` undefined). */
@@ -107,10 +111,11 @@ function spread(
   held: Set<string>,
   sunk: ReadonlySet<string>,
 ): void {
+  const byName = new Map(meshes);
   const frontier = [...held];
   while (frontier.length > 0) {
     const g = frontier.pop() ?? '';
-    const gm = meshes.find(([n]) => n === g)?.[1];
+    const gm = byName.get(g);
     const gb = bounds.get(g);
     if (!gm || !gb) continue;
     for (const [n, m] of meshes) {

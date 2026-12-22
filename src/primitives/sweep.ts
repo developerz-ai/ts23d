@@ -2,12 +2,13 @@
 // SMOOTH normals (a swept tube reads as round; caps are flat). Parallel-transport frames, so no
 // twist flip. Positions are absolute: the path is in the caller's space (no `at`). UVs: U runs
 // along the path in true metres (the strip's tiling axis, like `planar`/`tiled`); V goes once
-// around the section inside the strip's band. Triangles = 2·S·(P−1) + S per cap (S section
+// around the section inside the strip's band. `uv: 'row'` turns that round (sweep-uv.ts). Triangles = 2·S·(P−1) + S per cap (S section
 // points, P path points).
 
 import { dmath, type Mesh, MeshBuilder, type Vec2, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
 import { count, invalid, positive, profileOf } from './check.ts';
+import { rowUv } from './sweep-uv.ts';
 import { arcLengths, transportFrames } from './transport.ts';
 
 export interface SweepOptions {
@@ -22,6 +23,9 @@ export interface SweepOptions {
   readonly strip?: StripId;
   /** Close the ends with fans about the path point: both, or just one. */
   readonly caps?: boolean | 'start' | 'end';
+  /** 'length' (default): the strip's U runs along the path, for planks, pipes and cables. 'row':
+   *  round the section, for bark, whose fissures are painted along V. */
+  readonly uv?: 'length' | 'row';
 }
 
 interface Section {
@@ -102,6 +106,9 @@ export function sweep(o: SweepOptions): Mesh {
   const total = arc[P - 1] ?? 1;
   const rect = stripRect(o.strip ?? 'plain');
   const du = (rect.u1 - rect.u0) / rect.metres;
+  const reach = sec.pts.reduce((m, [x, y]) => Math.max(m, dmath.hypot(x, y)), 0);
+  const widest = 2 * Math.PI * reach * (o.scale ?? [1]).reduce((m, k) => Math.max(m, k));
+  const row = o.uv === 'row' ? rowUv(rect, o.strip ?? 'plain', arc, S, widest) : null;
   const twist = ((o.twist ?? 0) * Math.PI) / 180;
   const b = new MeshBuilder();
   /** Rim positions per ring (S each), kept for the caps. */
@@ -140,14 +147,13 @@ export function sweep(o: SweepOptions): Mesh {
       b.vertex({
         p,
         n: [qx / ql, qy / ql, qz / ql],
-        uv: [u, rect.v0 + (j / S) * (rect.v1 - rect.v0)],
+        uv: row ? row(i, j) : [u, rect.v0 + (j / S) * (rect.v1 - rect.v0)],
         color: o.color,
       });
     }
   }
   // A ring scaled to 0 is a pole (a tapered tip): its band keeps only the triangle reaching the
   // other ring, so no zero-area slivers (arcLengths already refuses repeated path points).
-  const reach = sec.pts.reduce((m, [x, y]) => Math.max(m, dmath.hypot(x, y)), 0);
   const pole = (i: number): boolean => Math.abs((o.scale?.[i] ?? 1) * reach) <= POLE;
   for (let i = 0; i + 1 < P; i++) {
     if (pole(i) && pole(i + 1)) continue;

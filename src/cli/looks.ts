@@ -3,7 +3,7 @@
 // written by the caller: a helper process (part.ts) draws them for the build that asked.
 
 import type { Asset, CompiledAsset, Lod } from '../core/index.ts';
-import { DEFAULT_SHEET, materialsOf, type PaintedSheet, sheetFor } from '../material/index.ts';
+import { DEFAULT_SHEET, sheetFor } from '../material/index.ts';
 import { beauty, contactSheet, previewSheet, thumbnail } from '../render/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
@@ -19,16 +19,8 @@ export interface Look {
 /** Does this command draw anything? */
 export const wantsLooks = (args: Args): boolean => args.cmd === 'shot' || args.shot;
 
-/**
- * Every image, in manifest order. `lods` (what the build compiled) and `painted` (their sheet) are
- * reused where they are what a helper would make for itself: the pictures must not depend on who drew them.
- */
-export function drawLooks(
-  asset: Asset,
-  args: Args,
-  lods: readonly CompiledAsset[] = [],
-  painted?: PaintedSheet,
-): Look[] {
+/** Every image, in manifest order; `lods` (what the build compiled) are reused. */
+export function drawLooks(asset: Asset, args: Args, lods: readonly CompiledAsset[] = []): Look[] {
   if (!wantsLooks(args)) return [];
   const variant = variantOf(asset, args);
   // Reuse a LOD this build compiled only when it is that LOD: `--lods 1,2` has no LOD0.
@@ -44,9 +36,8 @@ export function drawLooks(
   const top = at(0);
   const looks: Look[] = [];
   if (args.cmd === 'build') {
-    const own = materialsOf(top).join() === materialsOf(lods).join();
-    const sheet =
-      painted && own ? painted : sheetFor(top, { ...DEFAULT_SHEET, size: args.sheetSize });
+    // Of the LOD it shows, whatever --lods builds; only the rows it samples are painted.
+    const sheet = sheetFor(top, { ...DEFAULT_SHEET, size: args.sheetSize });
     looks.push(look('hero', beauty(top, { ...args.render, sheet })));
   }
   // Base colour as in the hero (D297): compile first, the preview sheet follows the materials.

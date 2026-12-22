@@ -21,14 +21,13 @@ import {
   merge,
   type NeuralRequest,
   providedNeural,
-  scalpCards,
   scalpGlb,
   scalpGuides,
   sha256Hex,
   Ts23dError,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { type CardHairStyle, cardHair } from './hair-cards.ts';
+import { type CardHairStyle, cardHair, styleCards } from './hair-cards.ts';
 
 export interface GroomStyle {
   /** The card layer whose region, length, lift, bend, droop and hug the guides copy. */
@@ -73,6 +72,7 @@ export function groomJob(style: CardHairStyle, g: GroomStyle, ctx: BuildContext)
     field: style.field,
     bounds: style.bounds,
     cell: style.cell,
+    ...(style.lipschitz === undefined ? {} : { lipschitz: style.lipschitz }),
     comb: style.comb,
     ...(style.collide ? { collide: style.collide } : {}),
     layer: {
@@ -166,12 +166,8 @@ export function groomHair(
     rng: ctx.rng.fork('groom-cards'),
   }).mesh;
   const keep = new Set(g.keep ?? []);
-  const rest = scalpCards({
-    ...style,
-    layers: style.layers.filter((l) => keep.has(l.name)),
-    lod: ctx.lod,
-    rng: ctx.rng.fork(part),
-  });
+  const kept = { ...style, layers: style.layers.filter((l) => keep.has(l.name)) };
+  const rest = styleCards(kept, ctx.lod, ctx.rng.fork(part));
   ctx.part(part, rest ? merge([groom, rest]) : groom, { surface: 'cutout' });
   return 'groom';
 }

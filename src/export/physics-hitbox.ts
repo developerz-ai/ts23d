@@ -14,7 +14,7 @@ import {
   worldTransforms,
 } from '../core/index.ts';
 import type { Json } from './bin-writer.ts';
-import type { GltfDoc } from './hierarchy.ts';
+import { attach, type GltfDoc } from './hierarchy.ts';
 
 /** Share of a bone's vertices its capsule must contain. */
 export const HITBOX_COVERAGE = 0.95;
@@ -130,12 +130,17 @@ export function writeHitboxes(
 ): void {
   for (const h of hitboxes) {
     const joint = joints.get(h.bone);
-    const parent = joint === undefined ? undefined : doc.nodes[joint];
-    if (!parent) continue;
-    shapes.push({
-      type: 'capsule',
-      capsule: { height: h.height, radiusTop: h.radius, radiusBottom: h.radius },
-    });
+    if (joint === undefined) continue;
+    // Flesh as round as it is long (a head) has both caps on one point: KHR_implicit_shapes
+    // forbids a capsule of height 0, and that capsule is a sphere.
+    shapes.push(
+      h.height > 0
+        ? {
+            type: 'capsule',
+            capsule: { height: h.height, radiusTop: h.radius, radiusBottom: h.radius },
+          }
+        : { type: 'sphere', sphere: { radius: h.radius } },
+    );
     doc.nodes.push({
       name: `${h.bone}_hitbox`,
       translation: [...h.center],
@@ -143,9 +148,6 @@ export function writeHitboxes(
       extras: { ts23d: { hitbox: h.bone } },
       extensions: { [extension]: { trigger: { geometry: { shape: shapes.length - 1 } } } },
     });
-    parent['children'] = [
-      ...((parent['children'] as number[] | undefined) ?? []),
-      doc.nodes.length - 1,
-    ];
+    attach(doc, joint, doc.nodes.length - 1);
   }
 }

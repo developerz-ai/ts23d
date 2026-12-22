@@ -25,12 +25,13 @@ const AX = [0, 1, 2] as const;
 
 /** Σ v vᵀ + S Sᵀ over the three vertices (S = a + b + c), scaled by `k`, added into `m`. */
 function addSecond(m: Moments, a: Vec3, b: Vec3, c: Vec3, k: number): void {
-  const s = [a[0] + b[0] + c[0], a[1] + b[1] + c[1], a[2] + b[2] + c[2]];
-  for (const i of AX)
-    for (const j of AX) {
-      const v = a[i] * a[j] + b[i] * b[j] + c[i] * c[j] + (s[i] ?? 0) * (s[j] ?? 0);
-      m.second[i * 3 + j] = (m.second[i * 3 + j] ?? 0) + k * v;
-    }
+  for (const i of AX) {
+    const s = a[i] + b[i] + c[i];
+    for (const j of AX)
+      m.second[i * 3 + j] =
+        (m.second[i * 3 + j] ?? 0) +
+        k * (a[i] * a[j] + b[i] * b[j] + c[i] * c[j] + s * (a[j] + b[j] + c[j]));
+  }
 }
 
 /** Solid tetrahedron (origin, a, b, c) of density ρ; signed by orientation. Returns its volume. */
@@ -46,16 +47,15 @@ export function addTetra(m: Moments, a: Vec3, b: Vec3, c: Vec3, rho: number): nu
   return vol;
 }
 
+export function triangleArea(a: Vec3, b: Vec3, c: Vec3): number {
+  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  return dmath.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+}
+
 /** Thin triangle sheet of areal density σ (kg/m²). Returns its area. */
 export function addSheet(m: Moments, a: Vec3, b: Vec3, c: Vec3, sigma: number): number {
-  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  const area =
-    dmath.hypot(
-      (u[1] ?? 0) * (v[2] ?? 0) - (u[2] ?? 0) * (v[1] ?? 0),
-      (u[2] ?? 0) * (v[0] ?? 0) - (u[0] ?? 0) * (v[2] ?? 0),
-      (u[0] ?? 0) * (v[1] ?? 0) - (u[1] ?? 0) * (v[0] ?? 0),
-    ) / 2;
+  const area = triangleArea(a, b, c);
   m.mass += sigma * area;
   for (const i of AX) m.first[i] = (m.first[i] ?? 0) + (sigma * area * (a[i] + b[i] + c[i])) / 3;
   addSecond(m, a, b, c, (sigma * area) / 12);

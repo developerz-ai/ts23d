@@ -15,6 +15,9 @@ export interface MeshField {
   /** Colour of the surface nearest `p` (vertex colours of the closest triangle). */
   readonly colorAt: (p: Vec3) => Vec3;
   readonly bounds: readonly [Vec3, Vec3];
+  /** The largest jump of the field, metres: past the edge of an open mesh inside meets outside with
+   *  nothing between, one band's reach on either side. */
+  readonly jump: number;
 }
 
 export function meshField(
@@ -24,7 +27,11 @@ export function meshField(
   opts: ExactOptions & { readonly inside?: 'flood' | 'parity' } = {},
 ): MeshField {
   if (opts.inside === 'parity')
-    return { ...exactField(m, cell, band, opts), colorAt: () => [0.5, 0.5, 0.5] };
+    return {
+      ...exactField(m, cell, band, opts),
+      colorAt: () => [0.5, 0.5, 0.5],
+      jump: 2 * band * cell,
+    };
   const P = m.positions;
   const T = m.indices;
   const lo = [Infinity, Infinity, Infinity];
@@ -151,6 +158,7 @@ export function meshField(
   return {
     field,
     colorAt,
+    jump: 2 * reach,
     bounds: [
       [lo[0] ?? 0, lo[1] ?? 0, lo[2] ?? 0],
       [hi[0] ?? 0, hi[1] ?? 0, hi[2] ?? 0],

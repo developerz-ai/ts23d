@@ -1,0 +1,104 @@
+// `held` must never call a job free that would be charged: it is true only when running the job
+// posts nothing, and asking it posts nothing either.
+
+import { afterAll, beforeEach, expect, test } from 'bun:test';
+import { type NeuralJob, runJob } from './adapter.ts';
+import { cube } from './fixtures.ts';
+import { readGlb } from './glb-read.ts';
+import { packGlb, writeMeshGlb } from './glb-write.ts';
+import { type MeshyAdapter, meshyAdapter } from './meshy-adapter.ts';
+import { FAKE_API, FAKE_CDN, type FakeReply, fakeMeshy } from './meshy-fake.ts';
+import { memoryPending } from './pending-store.ts';
+import { sha256Hex } from './sha256.ts';
+
+const api = fakeMeshy();
+const MESH = writeMeshGlb([{ name: 'body', mesh: cube() }]);
+const SKINNED = (() => {
+  const doc = readGlb(MESH);
+  return packGlb({ ...doc.json, skins: [{ joints: [0] }] }, doc.bin ?? new Uint8Array());
+})();
+const SHA = sha256Hex(MESH);
+const mesh = { sha256: SHA, mime: 'model/gltf-binary' };
+const inputs = new Map([[SHA, MESH]]);
+const rig = (more: object = {}): NeuralJob =>
+  ({ task: 'rig', request: { seed: 1, mesh, height: 1.8, ...more }, inputs }) as NeuralJob;
+const text = (prompt: string): NeuralJob =>
+  ({ task: 'mesh', request: { seed: 1, prompt, params: { texture: true } } }) as NeuralJob;
+
+const pending = memoryPending();
+const adapter = (): MeshyAdapter =>
+  meshyAdapter({
+    ...{ apiKey: 'msy_fake', baseUrl: FAKE_API, fetch: api.fetch },
+    ...{ pollMs: 1, backoffMs: 1, jobTimeoutMs: 30, pending },
+  });
+const posts = (): number => api.seen.filter((s) => s.method === 'POST').length;
+const held = async (job: NeuralJob): Promise<unknown> => {
+  const before = posts();
+  const answer = await adapter().held?.(job);
+  expect(posts()).toBe(before);
+  return answer;
+};
+/** Run a job that does not get to its result. */
+const lost = (job: NeuralJob): Promise<unknown> =>
+  expect(runJob(adapter(), job)).rejects.toThrow('T3D_NEURAL_FAILED');
+const ok = (result: object): FakeReply => ({
+  body: { status: 'SUCCEEDED', consumed_credits: 5, result },
+});
+const rigged = ok({ rigged_character_glb_url: `${FAKE_CDN}/rig.glb` });
+
+afterAll(() => expect(api.stray).toEqual([]));
+beforeEach(() => {
+  api.reset(SKINNED);
+  pending.map.clear();
+  api.script.library = [
+    { action_id: 30, name: 'Walk', key: 'Walk', category: 'WalkAndRun', sub_category: 'W' },
+  ];
+});
+
+test('a job never sent, refused, or without its input is not held', async () => {
+  expect(await held(rig())).toBe(false);
+  expect(await held(rig({ clips: ['No_Such_Clip'] }))).toBe(false);
+  expect(await held({ ...rig(), inputs: new Map() })).toBe(false);
+  api.script.create = [{ status: 400, body: { message: 'bad input' } }];
+  await lost(rig());
+  expect(await held(rig())).toBe(false);
+});
+
+test('a create that got no answer is not held: whether it was charged is not known', async () => {
+  api.script.drop = 1;
+  await lost(rig());
+  expect(pending.map.size).toBe(1);
+  expect(await held(rig())).toBe(false);
+});
+
+test('a task past its deadline is held for this very request, until its result is kept', async () => {
+  await lost(rig());
+  expect([await held(rig()), await held(rig({ height: 1.7 }))]).toEqual([true, false]);
+  const before = posts();
+  api.script.polls = [rigged];
+  await runJob(adapter(), rig());
+  expect(posts()).toBe(before); // as promised
+  expect(await held(rig())).toBe(false);
+});
+
+test('a chain is held only when every task of it is', async () => {
+  const walk = rig({ clips: ['Walk'] });
+  await lost(walk); // the rigging task, still running
+  expect(await held(walk)).toBe(false); // the animation is still to pay
+  api.script.polls = [rigged];
+  await lost(walk); // the animation task, still running
+  expect(await held(walk)).toBe(true);
+  const before = posts();
+  api.script.polls = [rigged, ok({ animation_glb_url: `${FAKE_CDN}/anim.glb` })];
+  await runJob(adapter(), walk);
+  expect(posts()).toBe(before);
+});
+
+test('text to 3D: a held preview does not make the texture pass free', async () => {
+  const cup = text('a cup');
+  await lost(cup);
+  expect([pending.map.size, await held(cup)]).toEqual([1, false]);
+  api.script.polls = [{ body: { status: 'SUCCEEDED', consumed_credits: 5 } }];
+  await lost(cup);
+  expect([pending.map.size, await held(cup)]).toEqual([2, true]);
+});

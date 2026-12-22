@@ -74,8 +74,8 @@ export function pathVolume(mesh: Mesh, origin: Vec3, yaw: number, motion: BakedM
     min,
     max,
     ...(band ? { band } : {}),
-    inside: (p) => {
-      const l = toLocal(p);
+    inside: (x, y, z) => {
+      const l = toLocal([x, y, z]);
       return poses.some((pose) => {
         const q = quatRotate(
           pose.rotation,

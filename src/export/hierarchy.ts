@@ -47,10 +47,13 @@ export interface HierarchyOptions {
   readonly animations: boolean;
 }
 
-function attach(doc: GltfDoc, parentId: number, id: number): void {
+/** Hangs node `id` under `parentId`. `children` exists only with a child: glTF forbids an empty one. */
+export function attach(doc: GltfDoc, parentId: number, id: number): void {
   const parent = doc.nodes[parentId];
   if (!parent) return;
-  parent['children'] = [...((parent['children'] as number[] | undefined) ?? []), id];
+  const children = parent['children'] as number[] | undefined;
+  if (children) children.push(id);
+  else parent['children'] = [id];
 }
 
 function lightIndexOf(doc: GltfDoc, light: Json): number {
@@ -125,7 +128,7 @@ export function writeHierarchy(
   rootName: string,
   o: HierarchyOptions,
 ): WrittenTree {
-  doc.nodes.push({ name: rootName, children: [] as number[] });
+  doc.nodes.push({ name: rootName });
   const root = doc.nodes.length - 1;
   const index = new Map<string, number>();
   const names = new Set(asset.parts.map((p) => p.name));

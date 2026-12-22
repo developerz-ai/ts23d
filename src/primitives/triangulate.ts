@@ -17,18 +17,32 @@ export const inTriangle = (p: Vec2, a: Vec2, b: Vec2, c: Vec2): boolean =>
 const same = (a: Vec2, b: Vec2): boolean =>
   Math.abs(a[0] - b[0]) < 1e-12 && Math.abs(a[1] - b[1]) < 1e-12;
 
+/** Off a cut by less than this share of its length: on it, but for rounding. */
+const HAIR = 1e-9;
+
 /** Ear-clip one counter-clockwise loop; index triples into `loop`, CCW. */
 export function earClip(loop: readonly Vec2[]): [number, number, number][] {
   const idx = loop.map((_, i) => i);
   const out: [number, number, number][] = [];
   const at = (k: number): Vec2 => loop[idx[(k + idx.length) % idx.length] ?? 0] ?? [0, 0];
-  const isEar = (k: number, n: number): boolean => {
+  /** `strict`: also refuse a cut that passes a hair beside its own corner or any other point. That
+   *  point would end in a triangle without area: three points on a line, but for rounding. */
+  const isEar = (k: number, n: number, strict: boolean): boolean => {
     const [a, b, c] = [at(k - 1), at(k), at(k + 1)];
     if (orient(a, b, c) <= 0) return false;
+    const [ux, uy] = [a[0] - c[0], a[1] - c[1]];
+    const uu = ux * ux + uy * uy;
+    const onCut = (q: Vec2): boolean => {
+      const [vx, vy] = [q[0] - c[0], q[1] - c[1]];
+      const along = ux * vx + uy * vy;
+      return Math.abs(ux * vy - uy * vx) <= HAIR * uu && along > 0 && along < uu;
+    };
+    if (strict && onCut(b)) return false;
     for (let jj = 0; jj < n; jj++) {
       if (jj === k || jj === (k + 1) % n || jj === (k + n - 1) % n) continue;
       const q = loop[idx[jj] ?? 0] ?? [0, 0];
-      if (!same(q, a) && !same(q, b) && !same(q, c) && inTriangle(q, a, b, c)) return false;
+      if (same(q, a) || same(q, b) || same(q, c)) continue;
+      if (inTriangle(q, a, b, c) || (strict && onCut(q))) return false;
     }
     return true;
   };
@@ -36,7 +50,9 @@ export function earClip(loop: readonly Vec2[]): [number, number, number][] {
   while (idx.length > 3) {
     const n = idx.length;
     let clip = -1;
-    for (let s = 0; s < n && clip < 0; s++) if (isEar((start + s) % n, n)) clip = (start + s) % n;
+    for (const strict of [true, false])
+      for (let s = 0; s < n && clip < 0; s++)
+        if (isEar((start + s) % n, n, strict)) clip = (start + s) % n;
     if (clip < 0) {
       // No ear: drop a zero-area corner and retry; failing that (a self-intersecting loop),
       // clip any convex corner so the fill still completes.

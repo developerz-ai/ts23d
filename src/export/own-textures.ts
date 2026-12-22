@@ -10,6 +10,7 @@
 import { Ts23dError } from '../core/index.ts';
 import { GlbBin, type GltfJson, packGlb, readAccessor, readGlb } from '../neural/index.ts';
 import { uvTangents } from '../passes/index.ts';
+import { records } from './container.ts';
 
 export interface OwnTextureSet {
   /** Part (node) name, exactly as compiled: every LOD tree's node of this name. */
@@ -26,14 +27,14 @@ export function withOwnTextures(glb: Uint8Array, sets: readonly OwnTextureSet[])
   const json: GltfJson = structuredClone(doc.json);
   const bin = new GlbBin();
   bin.view(doc.bin ?? new Uint8Array());
-  const views = (json['bufferViews'] as GltfJson[] | undefined) ?? [];
-  const accessors = (json['accessors'] as GltfJson[] | undefined) ?? [];
-  const nodes = (json['nodes'] as GltfJson[] | undefined) ?? [];
-  const meshes = (json['meshes'] as GltfJson[] | undefined) ?? [];
-  const materials = (json['materials'] as GltfJson[] | undefined) ?? [];
-  const images = (json['images'] as GltfJson[] | undefined) ?? [];
-  const textures = (json['textures'] as GltfJson[] | undefined) ?? [];
-  const samplers = (json['samplers'] as GltfJson[] | undefined) ?? [];
+  const views = records(json['bufferViews']);
+  const accessors = records(json['accessors']);
+  const nodes = records(json['nodes']);
+  const meshes = records(json['meshes']);
+  const materials = records(json['materials']);
+  const images = records(json['images']);
+  const textures = records(json['textures']);
+  const samplers = records(json['samplers']);
   const base = { views: views.length };
   samplers.push({ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 });
   const sampler = samplers.length - 1;
@@ -62,7 +63,7 @@ export function withOwnTextures(glb: Uint8Array, sets: readonly OwnTextureSet[])
     const material = materials.length - 1;
     for (const node of hits) {
       const mesh = meshes[node['mesh'] as number] ?? {};
-      for (const prim of (mesh['primitives'] as GltfJson[] | undefined) ?? []) {
+      for (const prim of records(mesh['primitives'])) {
         const attrs = { ...((prim['attributes'] ?? {}) as Record<string, number>) };
         const pos = readAccessor(doc, attrs['POSITION'] ?? -1).data;
         const nrm = readAccessor(doc, attrs['NORMAL'] ?? -1).data;

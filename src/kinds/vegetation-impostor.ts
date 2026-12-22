@@ -10,6 +10,7 @@ import { dmath, type Mesh, MeshBuilder, merge, type Vec3 } from '../core/index.t
 import { sweep } from '../primitives/index.ts';
 import { type Clump, cluster, samples } from './vegetation-clumps.ts';
 import { LEAFLET_VERTS } from './vegetation-fronds.ts';
+import { type Bark, barkOn } from './vegetation-mesh.ts';
 
 export { fillBox } from './vegetation-fill.ts';
 
@@ -57,21 +58,20 @@ function fan(mb: MeshBuilder, pts: readonly Vec3[], colors: readonly Vec3[]): vo
 }
 
 /** The trunk at 6 path points and 5 sides, at the skeleton's radius (the fit widens it). */
-export function farTrunk(trunk: Stem, bark: Vec3): Mesh {
+export function farTrunk(trunk: Stem, bark: Bark): Mesh {
   const n = trunk.pts.length - 1;
   const idx = [...new Set([0, 1, 2, 3, 4, 5].map((i) => Math.round((i * n) / 5)))];
   return sweep({
     section: { radius: 1, segments: 5 },
     path: idx.map((i): Vec3 => trunk.pts[i] ?? [0, 0, 0]),
     scale: idx.map((i) => trunk.radii[i] ?? 0.1),
-    color: bark,
-    strip: 'wood',
+    ...barkOn(bark),
     caps: 'end',
   });
 }
 
 /** The longest first-order limbs as 3-sided two-segment sweeps (null: none, or they are fronds). */
-export function farLimbs(stems: readonly Stem[], bark: Vec3): Mesh | null {
+export function farLimbs(stems: readonly Stem[], bark: Bark): Mesh | null {
   const limbs = stems
     .filter((s) => s.level === 1 && s.pts.length >= 3)
     .sort((a, b) => b.length - a.length)
@@ -85,8 +85,7 @@ export function farLimbs(stems: readonly Stem[], bark: Vec3): Mesh | null {
         path: idx.map((i): Vec3 => s.pts[i] ?? [0, 0, 0]),
         // A triangle inscribed in r reads ~0.75 as wide as the round limb.
         scale: idx.map((i) => (s.radii[i] ?? 0.02) * 1.3),
-        color: bark,
-        strip: 'wood',
+        ...barkOn(bark),
         caps: 'end',
       });
     }),

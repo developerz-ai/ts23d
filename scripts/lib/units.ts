@@ -3,6 +3,7 @@
 // unit, CI spreads them over jobs, and a unit whose key already passed is not run again
 // (unit-key.ts says why that is safe, unit-store.ts where passes are kept).
 
+import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { recipeFolders, tsFiles, type Violation } from './files.ts';
 import { codeHash, dataHashes, unitKey } from './unit-key.ts';
@@ -64,20 +65,24 @@ export async function allUnits(kinds: readonly Kind[] = KINDS): Promise<Unit[]> 
 }
 
 /**
- * The units a command line names: a kind (`gate`), a unit (`renders:wolf`) or a folder (`wolf`,
- * every kind asked for), in the order named: CI names the longest first. Nothing named = all of
- * `kinds`. An unknown name throws, listing it.
+ * The units a command line names: a kind (`gate`), a unit (`renders:wolf`), a folder (`wolf`) or one
+ * of its assets (`face_elf` is in `face_demo`), every kind asked for, in the order named: CI names
+ * the longest first. Nothing named = all of `kinds`. An unknown name throws, listing it.
  */
 export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[] {
   const kinds = words.filter((w): w is Kind => KINDS.some((k) => k === w));
   const names = words.filter((w) => !KINDS.some((k) => k === w));
   const pool = kinds.length > 0 ? all.filter((u) => kinds.includes(u.kind)) : all;
   if (names.length === 0) return [...pool];
-  const hits = (u: Unit, n: string): boolean => u.id === n || u.dir === `recipes/${n}`;
+  const folders = new Set(all.map((u) => u.dir));
+  const hits = (u: Unit, n: string): boolean =>
+    u.id === n ||
+    u.dir === `recipes/${n}` ||
+    (!folders.has(`recipes/${n}`) && !/[:/]/.test(n) && existsSync(`${u.dir}/out/${n}`));
   const unknown = names.filter((n) => !all.some((u) => hits(u, n)));
   if (unknown.length > 0)
     throw new Error(
-      `no recipe unit ${unknown.map((n) => `'${n}'`).join(', ')}. fix: name folders as \`ls recipes\` lists them (wolf), or one kind of work on them (gate:wolf, renders:wolf)`,
+      `no recipe unit ${unknown.map((n) => `'${n}'`).join(', ')}. fix: name a folder as \`ls recipes\` lists it (wolf), an asset with committed renders (face_elf), or one kind of work on a folder (gate:wolf, renders:wolf)`,
     );
   // A full id wins over the kinds named beside it, so CI can pass a mixed list.
   const named = (n: string): Unit[] =>

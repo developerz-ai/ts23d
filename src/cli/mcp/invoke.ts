@@ -21,6 +21,7 @@ export type Cli = (argv: readonly string[], cwd: string) => Promise<string>;
 export const childCli: Cli = async (argv, cwd) => {
   const p = Bun.spawn([process.execPath, cliEntry(), ...argv], {
     cwd,
+    env: process.env, // as it is now: Bun's default is what this process was started with
     // The server's stdin is the client's messages: the command must not read them.
     stdio: ['ignore', 'pipe', 'inherit'],
   });
