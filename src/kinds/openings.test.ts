@@ -35,6 +35,25 @@ describe('opening', () => {
     }
   });
 
+  it('a door too small for panels is a plain leaf at LOD0, as at LOD1, not an error', () => {
+    const door: OpeningOptions = { ...win, kind: 'door', width: 0.9, height: 2.1 };
+    const panelled = triangleCount(opening(door)) - triangleCount(opening(door, 1));
+    expect(panelled).toBeGreaterThan(0);
+    // A 0.3 m cupboard door, a 0.6 m hatch: each used to fail inside `box`, at LOD0 only.
+    for (const size of [{ width: 0.3 }, { height: 0.6 }]) {
+      const small = { ...door, ...size };
+      const more = triangleCount(opening(small)) - triangleCount(opening(small, 1));
+      expect(more).toBeGreaterThan(0); // its knob
+      expect(more).toBeLessThan(panelled);
+    }
+  });
+
+  it('refuses a side that is not one (it silently faced front)', () => {
+    expect(() => opening({ ...win, facing: 'north' as 'front' })).toThrow(
+      /T3D_RECIPE_INVALID.*faces 'north'/,
+    );
+  });
+
   it('sits on the wall face and projects outward on the facing side only', () => {
     const front = boundsOf(opening(win));
     expect(front.min[0]).toBeCloseTo(3, 6);

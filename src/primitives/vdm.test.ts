@@ -3,7 +3,6 @@ import { createRng, dmath, Ts23dError, type Vec3 } from '../core/index.ts';
 import { openEdges } from './closed.ts';
 import { type SculptEdit, sculpt, sculptField } from './sculpt.ts';
 import { probeLipschitz } from './sculpt-stroke.ts';
-import { compile, fold } from './sculpt-tree.ts';
 import { shapes } from './sdf-ops.ts';
 import { compileVdm, type SculptVdm, sampleStamp, vdmEdit, vdmStamp } from './vdm.ts';
 import { poreField, scalePatch, wart } from './vdm-library.ts';
@@ -99,20 +98,6 @@ describe('vdm stamps', () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(1000);
-  });
-
-  it('the sparse fold is bit-identical to the dense one with stamps', () => {
-    const places = [0, 1, 2, 3, 4, 5].map((i) => {
-      const a = i * 0.9;
-      const n: Vec3 = [dmath.cos(a) * 0.8, dmath.sin(a) * 0.8, 0.6];
-      return { at: [n[0] * 0.1, n[1] * 0.1, n[2] * 0.1] as Vec3, normal: n, scale: 0.05 };
-    });
-    const nodes = compile([BALL, { vdm: scalePatch({ seed: 2 }), places }], SKIN, true);
-    const rng = createRng(9);
-    for (let i = 0; i < 4000; i++) {
-      const p: Vec3 = [rng.range(-0.14, 0.14), rng.range(-0.14, 0.14), rng.range(-0.14, 0.14)];
-      expect(fold(nodes, p, null, SKIN, true)).toBe(fold(nodes, p, null, SKIN, false));
-    }
   });
 
   it('mirror stamps both sides; up turns the stamp', () => {

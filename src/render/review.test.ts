@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
-import { defineAsset, MeshBuilder } from '../core/index.ts';
+import { compile, defineAsset, MeshBuilder } from '../core/index.ts';
+import { STRIP_H } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import { detailWindows, reviewPack } from './review.ts';
 import { warningsOf } from './review-warnings.ts';
@@ -63,7 +64,7 @@ it('counts the triangles a GLB of each LOD would hold, not the dead ones the rec
     build(ctx) {
       const b = new MeshBuilder();
       const at = (x: number, z: number) =>
-        b.vertex({ p: [x, 0, z], n: [0, -1, 0], uv: [x, z], color: [1, 1, 1] });
+        b.vertex({ p: [x, 0, z], n: [0, -1, 0], uv: [x, z * STRIP_H], color: [1, 1, 1] });
       const [p, q, r, s] = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
       // LOD0 carries a collapsed triangle and a copy of a good one; export drops both.
       const sheet = b.quad(p, q, r, s);
@@ -73,4 +74,25 @@ it('counts the triangles a GLB of each LOD would hold, not the dead ones the rec
   const pack = reviewPack(sloppy, { width: 96, height: 54 });
   expect(pack.metrics.triangles).toEqual([2, 2, 2]);
   expect(String(pack.files.get('review.md'))).toContain('Triangles per LOD: 2 / 2 / 2');
+});
+
+it('reviews the LODs it is given without compiling them again, to the same bytes', () => {
+  const built: number[] = [];
+  const post = defineAsset({
+    name: 'post',
+    kind: 'prop',
+    budget: { triangles: [12, 12, 12] },
+    build(ctx) {
+      built.push(ctx.lod);
+      ctx.part('body', box({ size: [0.2, 0.2, 1], color: [0.5, 0.35, 0.2] }));
+    },
+  });
+  const o = { width: 64, height: 36 };
+  const own = reviewPack(post, o);
+  const lods = [compile(post, { lod: 2 }), compile(post, { lod: 0 })];
+  built.length = 0;
+  const given = reviewPack(post, { ...o, lods });
+  expect(built).toEqual([1]);
+  expect([...given.files.keys()]).toEqual([...own.files.keys()]);
+  for (const [name, bytes] of own.files) expect(given.files.get(name)).toEqual(bytes);
 });

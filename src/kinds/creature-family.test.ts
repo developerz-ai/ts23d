@@ -1,7 +1,8 @@
 // Family biology held as numbers (docs/research/animal-anatomy.md): eye openings face the orbit
 // angle (Heesy 2004), feet carry the family's digits (dewclaw on a dog's fore paw, five toes on a
 // bear, a cloven hoof on cattle and deer, one on a horse), tails default to sourced ratios, and the
-// fore-share QA check fails a rear-heavy quadruped.
+// fore-share QA check fails a rear-heavy quadruped. The deer whole at LOD0 is
+// creature-family-lod0.test.ts, so the two run side by side.
 
 import { describe, expect, it } from 'bun:test';
 import { compile, dmath, Ts23dError } from '../core/index.ts';
@@ -148,14 +149,13 @@ describe('digits per family', () => {
     expect(clawMesh(bonesOf(DEER), 0, [C.keratin, C.keratin, C.keratin])).toBeNull();
   });
 
-  it('a cloven-hoofed deer compiles closed and standing at every LOD', () => {
+  it('a cloven-hoofed deer compiles closed and standing at the far LODs, painted', () => {
     const a = defineCreature({ name: 'test_deer', spec: DEER });
-    for (const lod of [0, 1, 2] as const) {
+    for (const lod of [1, 2] as const) {
       const c = compile(a, { lod });
       expect(c.parts.map((p) => p.name)).toContain('body');
       expect(runQa(c).map((f) => `${f.gate}: ${f.message}`)).toEqual([]);
     }
-    // Three LODs with muscles and fur cards: ~16 s.
   }, 600_000);
 });
 
@@ -179,11 +179,15 @@ describe('fore share (dog 60 %, horse 57–60 %)', () => {
     pose: { tail: 'level' },
   };
 
+  // One far-LOD build serves both tests that judge it.
+  const rear = defineCreature({ name: 'rear', spec: REAR });
+  const built = compile(rear, { lod: 2 });
+
   it('fails a rear-heavy quadruped, naming the share and where to move the mass', () => {
     const [check] = foreShareCheck(REAR, bonesOf(REAR));
     expect(check).toBeDefined();
     if (!check) return;
-    const found = check(compile(defineCreature({ name: 'rear', spec: REAR }), { lod: 2 }));
+    const found = check(built);
     expect(found[0]?.message).toContain('fore share');
     expect(found[0]?.message).toMatch(/carry \d+ %/);
     expect(found[0]?.fix).toContain('forward');
@@ -198,8 +202,7 @@ describe('fore share (dog 60 %, horse 57–60 %)', () => {
   });
 
   it('defineCreature runs it as a QA check', () => {
-    const a = defineCreature({ name: 'rear_qa', spec: REAR });
-    const findings = (a.checks ?? []).flatMap((c) => [...c(compile(a, { lod: 2 }))]);
+    const findings = (rear.checks ?? []).flatMap((c) => [...c(built)]);
     expect(findings.some((f) => f.message.startsWith('fore share'))).toBe(true);
   });
 });

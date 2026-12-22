@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import { compile, createRng, dmath, type Mesh, place, Ts23dError } from '../core/index.ts';
 import { sculptField } from '../primitives/index.ts';
-import { type CreatureInfo, defineCreature } from './creature.ts';
+import { type CreatureInfo, type CreatureOptions, defineCreature } from './creature.ts';
 import { v3 } from './creature-curve.ts';
 import { headLayout } from './creature-head.ts';
 import { creatureHeadFur } from './creature-head-fur.ts';
@@ -27,6 +27,9 @@ const WOLF: CreatureSpec = {
   },
 };
 
+/** Nothing here reads a colour: the sculpt and the cards alone. */
+const SHAPE = { paint: false } as const;
+
 const tris = (m: Mesh | null | undefined): number => (m ? m.indices.length / 3 : 0);
 
 describe('spec-level fur density', () => {
@@ -39,12 +42,8 @@ describe('spec-level fur density', () => {
 
   it('half the undercoat and guard counts grow about half the cards, body and head', () => {
     const cards = (fur?: CreatureSpec['fur']): [number, number] => {
-      const c = compile(
-        defineCreature({ name: 'furred', spec: { ...WOLF, ...(fur ? { fur } : {}) } }),
-        {
-          lod: 1,
-        },
-      );
+      const spec = { ...WOLF, ...(fur ? { fur } : {}) };
+      const c = compile(defineCreature({ name: 'furred', spec, options: SHAPE }), { lod: 1 });
       const of = (name: string): number => tris(c.parts.find((p) => p.name === name)?.mesh);
       return [of('fur'), of('head_fur')];
     };
@@ -64,6 +63,7 @@ describe('grooming with the kind’s rig', () => {
     const asset = defineCreature({
       name: 'self_groomed',
       spec: { ...WOLF, cards: false },
+      options: SHAPE,
       extra: (_ctx, info) => void seen.push(info),
     });
     const c = compile(asset, { lod: 1 });
@@ -130,81 +130,63 @@ describe('face.earWidth', () => {
   });
 });
 
-describe('options.head: a recipe sculpts its own forms on the head', () => {
-  /** Top of the head part's mesh in its own frame, metres, and the head length. */
-  const crown = (dome: boolean): number => {
+describe('options.head and options.body: a recipe sculpts its own forms', () => {
+  const SPEC: CreatureSpec = { ...WOLF, cards: false, face: { ears: 'none' } };
+  const lods: number[] = [];
+
+  /** The head's top over the head height, and the body's widest |y| within 3 cm of the left
+   *  stifle's height and x, each side: of one LOD1 build, with the hooks or without. */
+  const built = (hooks: CreatureOptions) => {
     let info: CreatureInfo | undefined;
     const asset = defineCreature({
-      name: 'domed',
-      spec: { ...WOLF, cards: false, face: { ears: 'none' } },
-      options: dome
-        ? {
-            head: (l) => [
-              {
-                shape: 'ellipsoid',
-                at: [0.4 * l.lc, 0, 0.5 * l.H],
-                size: [0.3 * l.lc, 0.3 * l.W, 0.5 * l.H],
-                blend: 0.1 * l.L,
-              },
-            ],
-          }
-        : {},
+      name: 'landmarked',
+      spec: SPEC,
+      options: { ...SHAPE, ...hooks },
       extra: (_ctx, i) => {
         info = i;
       },
     });
-    const head = compile(asset, { lod: 1 }).parts.find((p) => p.name === 'head')?.mesh;
-    expect(info).toBeDefined();
-    let top = -Infinity;
-    for (let i = 2; i < (head?.positions.length ?? 0); i += 3)
-      top = Math.max(top, head?.positions[i] ?? 0);
-    return top / (info?.head.H ?? 1);
+    const { parts } = compile(asset, { lod: 1 });
+    const mesh = (name: string) => parts.find((p) => p.name === name)?.mesh?.positions;
+    const [head, body] = [mesh('head'), mesh('body')];
+    const K = bonesOf(checkCreature(SPEC)).legs.find((l) => l.name === 'hind')?.joints[1];
+    if (!info || !head || !body || !K) throw new Error('no info, head, body or stifle');
+    let [top, left, right] = [-Infinity, 0, 0];
+    for (let i = 2; i < head.length; i += 3) top = Math.max(top, head[i] ?? 0);
+    for (let i = 0; i < body.length; i += 3)
+      if (Math.abs((body[i] ?? 0) - K[0]) < 0.03 && Math.abs((body[i + 2] ?? 0) - K[2]) < 0.03) {
+        left = Math.max(left, body[i + 1] ?? 0);
+        right = Math.max(right, -(body[i + 1] ?? 0));
+      }
+    return { crown: top / info.head.H, left, right };
   };
+  const plain = built({});
+  // Both hooks in one build: the head and the body are separate sculpts.
+  const own = built({
+    head: (l) => [
+      {
+        shape: 'ellipsoid',
+        at: [0.4 * l.lc, 0, 0.5 * l.H],
+        size: [0.3 * l.lc, 0.3 * l.W, 0.5 * l.H],
+        blend: 0.1 * l.L,
+      },
+    ],
+    body: (b, lod) => {
+      lods.push(lod);
+      const K = b.legs.find((l) => l.name === 'hind')?.joints[1] ?? [0, 0, 0];
+      // A patella knob proud of the outer stifle, left side (the sculpt mirrors it).
+      return [{ shape: 'sphere', at: [K[0], K[1] + 0.05, K[2]], size: 0.03, blend: 0.01 }];
+    },
+  });
 
   it('a dome over the braincase raises the crown; without the hook the head is the kind’s', () => {
-    const plain = crown(false);
-    expect(crown(true)).toBeGreaterThan(plain + 0.3);
+    expect(own.crown).toBeGreaterThan(plain.crown + 0.3);
   });
-});
-
-describe('options.body: a recipe sculpts its own forms on the body', () => {
-  /** Widest |y| of the body mesh within 3 cm of the left stifle's height and x. */
-  const atStifle = (bump: boolean, lods: number[] = []): { left: number; right: number } => {
-    const spec: CreatureSpec = { ...WOLF, cards: false };
-    const asset = defineCreature({
-      name: 'landmarked',
-      spec,
-      options: bump
-        ? {
-            body: (b, lod) => {
-              lods.push(lod);
-              const K = b.legs.find((l) => l.name === 'hind')?.joints[1] ?? [0, 0, 0];
-              // A patella knob proud of the outer stifle, left side (the sculpt mirrors it).
-              return [{ shape: 'sphere', at: [K[0], K[1] + 0.05, K[2]], size: 0.03, blend: 0.01 }];
-            },
-          }
-        : {},
-    });
-    const body = compile(asset, { lod: 1 }).parts.find((p) => p.name === 'body')?.mesh;
-    const K = bonesOf(checkCreature(spec)).legs.find((l) => l.name === 'hind')?.joints[1];
-    if (!body || !K) throw new Error('no body or stifle');
-    let [left, right] = [0, 0];
-    const P = body.positions;
-    for (let i = 0; i < P.length; i += 3)
-      if (Math.abs((P[i] ?? 0) - K[0]) < 0.03 && Math.abs((P[i + 2] ?? 0) - K[2]) < 0.03) {
-        left = Math.max(left, P[i + 1] ?? 0);
-        right = Math.max(right, -(P[i + 1] ?? 0));
-      }
-    return { left, right };
-  };
 
   it('a knob on the stifle stands proud on both sides; without the hook the body is the kind’s', () => {
-    const lods: number[] = [];
-    const plain = atStifle(false);
-    const knob = atStifle(true, lods);
-    expect(knob.left).toBeGreaterThan(plain.left + 0.02);
-    expect(knob.right).toBeGreaterThan(plain.right + 0.02);
+    expect(own.left).toBeGreaterThan(plain.left + 0.02);
+    expect(own.right).toBeGreaterThan(plain.right + 0.02);
     // The hook is told the LOD: the far legs are tubes outside the sculpt.
     expect(lods).toEqual([1]);
-  }, 120_000);
+  });
 });

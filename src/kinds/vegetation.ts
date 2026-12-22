@@ -69,11 +69,19 @@ export function treeParams(o: Pick<TreeOptions, 'species' | 'params'>): TreePara
 
 export function tree(ctx: BuildContext, o: TreeOptions): TreeInfo {
   const p = treeParams(o);
-  if (!(o.height > 0) || p.levels.length < 2 || p.levels.length > 4) {
+  if (!(o.height > 0 && Number.isFinite(o.height)) || p.levels.length < 2 || p.levels.length > 4) {
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `tree height ${o.height} m with ${p.levels.length} branch levels`,
       fix: 'height must be > 0 and levels must hold the trunk plus 1–3 branch levels',
     });
+  }
+  for (const name of ['spread', 'dbh'] as const) {
+    const v = o[name];
+    if (v !== undefined && !(v > 0 && Number.isFinite(v)))
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `tree ${name} is ${v}`,
+        fix: `give ${name} in metres, > 0, or leave it out for the species' typical one`,
+      });
   }
   const k = o.height / p.typical.height;
   const spread = o.spread ?? p.typical.spread * k;

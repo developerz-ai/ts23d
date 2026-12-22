@@ -104,10 +104,11 @@ describe('httpFinish: failures', () => {
     expect(open('https://h.example/v1/ab', 'ab')).toThrow(/repeats/);
     expect(open('https://h.example/v1/abc', 'ab')).not.toThrow();
     expect(open('https://h.example/a%2Bb%2F1/f', 'a%2Bb%2F1')).toThrow(/repeats/);
-    const cookie = { cookie: 'theme=dark; sid=s-7' };
-    expect(() => httpFinish({ endpoint: 'https://h.example/s-7/f', headers: cookie })).toThrow(
-      /repeats/,
-    );
+    const cookie = { cookie: 'theme=dark; sid=s-7654321' };
+    const at = (endpoint: string) => () => httpFinish({ endpoint, headers: cookie });
+    expect(at('https://h.example/s-7654321/f')).toThrow(/repeats/);
+    expect(at('https://h.example/dark/f')).not.toThrow(); // a word of many paths
+    expect(open('https://h.example/xabcd=efghy', 'Bearer abcd=efgh')).toThrow(/repeats/);
   });
 
   it('headers are taken once: what the caller changes later is not sent', async () => {

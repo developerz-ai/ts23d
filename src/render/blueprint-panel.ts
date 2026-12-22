@@ -4,10 +4,10 @@
 // declared joints. All views of one sheet share one scale, so they compare side by side.
 
 import { type CompiledAsset, cross, type Vec3 } from '../core/index.ts';
-import { type Canvas, dimension, fillRect, label, type Rgb, ring, seg } from './blueprint-draw.ts';
+import { type Canvas, dimension, label, type Rgb, ring, seg } from './blueprint-draw.ts';
 import { type FigureView, HUMAN_HALF, HUMAN_HEIGHT, human } from './blueprint-human.ts';
 import { drawText } from './font.ts';
-import { drawAsset, type Target, unit } from './raster.ts';
+import { drawAsset, fillPixels, type Target, unit } from './raster.ts';
 
 export interface OrthoView {
   readonly label: string;
@@ -128,7 +128,7 @@ export function orthoPanel(o: PanelInput): Canvas {
     height: o.height,
   };
   const c: Canvas = { px: t.px, width: o.width, height: o.height, taken: [[0, 0, 470, 34]] };
-  fillRect(c, 0, 0, o.width, o.height, PAPER);
+  fillPixels(t.px, PAPER);
   grid(c, o.k, ch, cv, ox, oy);
   if (o.view.figure !== 'top') {
     const [, gy] = toPx(0, 0);

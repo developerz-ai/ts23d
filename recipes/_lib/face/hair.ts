@@ -27,8 +27,30 @@ export type { HairStyle } from './hair-lines.ts';
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * Math.min(1, Math.max(0, t));
 
+interface Scalp {
+  readonly field: Field;
+  readonly box: [Vec3, Vec3];
+}
+
+/** The last head measured (its points copied) and what came of it: every LOD of a face warps the
+ *  same base to the same bits. */
+let last: { readonly head: FaceHead; readonly p: Float64Array; readonly scalp: Scalp } | null =
+  null;
+
 /** The head and neck (not the shoulders) as a distance field, and its box. */
-export function scalpOf(head: FaceHead): { field: Field; box: [Vec3, Vec3] } {
+export function scalpOf(head: FaceHead): Scalp {
+  const { p, q } = head.mesh;
+  const same =
+    last !== null &&
+    last.head.scale === head.scale &&
+    last.head.mesh.q === q &&
+    last.p.length === p.length &&
+    last.p.every((v, i) => v === p[i]);
+  if (!last || !same) last = { head, p: p.slice(), scalp: measureScalp(head) };
+  return last.scalp;
+}
+
+function measureScalp(head: FaceHead): Scalp {
   const s = head.scale;
   const neckZ = head.map(MIDLINE.menton)[2] - 0.09 * s;
   const q = head.mesh.q.filter((_, i, a) => {

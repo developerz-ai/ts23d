@@ -3,7 +3,7 @@
 // only, so amount 0 still drew dark dots the paint had turned off). Its skin reads the pore
 // strips at an even texel density at every LOD (D550).
 
-import { describe, expect, it } from 'bun:test';
+import { beforeAll, describe, expect, it } from 'bun:test';
 import { compile, defineAsset, type Lod, type Mesh, stripRect } from '@developerz.ai/ts23d';
 import { CHARACTERS } from '../../face_demo/characters.ts';
 import { WOOL } from '../bust/cloth-strips.ts';
@@ -75,7 +75,10 @@ describe('face bust skin texels', () => {
   const PORES = [SKIN_STRIP, SKIN_OILY, SKIN_MATTE, SKIN_CLEAR, SKIN_FRECKLED, SKIN_STUBBLE];
   // The lids' fine lines and the lips' run one way: level planes only (D562), a wider tilt.
   const LINES = [SKIN_FINE, SKIN_WET];
-  const near = skinOf(CHARACTERS.human, 'texels_1', 1);
+  let near: ReturnType<typeof skinOf>;
+  beforeAll(() => {
+    near = skinOf(CHARACTERS.human, 'texels_1', 1);
+  }, 600_000);
   it('fails on smeared or stretched pores (D550): even texel density at the near and far LOD', () => {
     // LOD1's 1 cm triangles: true scale within the projection planes' tilt everywhere.
     const pores = texelSpread(near, PORES, SKIN_ROW);

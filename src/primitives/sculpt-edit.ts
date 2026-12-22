@@ -1,10 +1,10 @@
-// One sculpt edit → its distance field (rotated, optionally mirrored across Y) and its bounds.
-// Rotation is precomputed into a 3×3 matrix; evaluation is scalar maths, no allocation.
+// What a sculpt is made of: the edit types (shape, ready-made field, group, stroke, stamp) and the
+// world bounds each one can reach. A shape edit's distance field is sculpt-shape.ts.
 
-import { dmath, type Vec3 } from '../core/index.ts';
-import { invalid } from './check.ts';
+import type { Vec3 } from '../core/index.ts';
+import { shapeSphere } from './sculpt-shape.ts';
 import { type SculptStroke, strokeBounds } from './sculpt-stroke.ts';
-import { type BlendKernel, type Field, shapes } from './sdf-ops.ts';
+import type { BlendKernel, Field } from './sdf-ops.ts';
 import { type SculptVdm, vdmBounds } from './vdm.ts';
 
 export type SculptShape =
@@ -30,6 +30,12 @@ export type SculptEdit = SculptShapeEdit | SculptGroup | SculptFieldEdit | Sculp
 export interface SculptFieldEdit {
   readonly field: Field;
   readonly bounds: readonly [Vec3, Vec3];
+  /**
+   * A proven upper bound on |∇field| (1 for an exact distance, a plane or a min/max of those).
+   * Declared, the sculpt skips this field wherever that proves it cannot change the result;
+   * without it only `bounds` can. A bound that is too low cuts pieces off the shape.
+   */
+  readonly lipschitz?: number;
   readonly op?: 'add' | 'subtract' | 'intersect' | 'paint';
   readonly blend?: number;
   /** Blend kernel (default: the group's, then the sculpt's, then 'quad'). */
@@ -85,171 +91,6 @@ export interface SculptShapeEdit {
   readonly color?: Vec3;
   /** Override the sculpt's `mirror` for this edit (e.g. one scar). */
   readonly mirror?: boolean;
-}
-
-const dims = (e: SculptShapeEdit): Vec3 => {
-  if (typeof e.size === 'number') return [e.size, e.size, e.size];
-  const [a, b, c] = e.size;
-  return [a, b, c ?? b];
-};
-
-export function sculptShape(e: SculptShapeEdit, i: number, mirrorAll: boolean): Field {
-  const [a, b, c] = dims(e);
-  const where = `sculpt edit ${i} (${e.shape})`;
-  if (![a, b, c].every((x) => Number.isFinite(x) && x > 0))
-    invalid(`${where}: size has a value ≤ 0`, 'give every size component in metres, > 0');
-  if ((e.blend ?? 0) < 0 || !Number.isFinite(e.blend ?? 0))
-    invalid(`${where}: blend is ${e.blend}`, 'use a blend radius ≥ 0 m (0.01 = 1 cm fillet)');
-  if ((e.shape === 'capsule' || e.shape === 'roundCone') && !e.to)
-    invalid(`${where}: ${e.shape} needs \`to\``, 'add to: [x, y, z], the far end');
-  const power = e.power ?? 4;
-  if (e.shape === 'superellipsoid' && !(power >= 2 && Number.isFinite(power)))
-    invalid(`${where}: power is ${power}`, 'use power ≥ 2 (2 = ellipsoid, 4 = rounded box)');
-  const [rx, ry, rz] = (e.rotate ?? [0, 0, 0]).map((d) => (d * Math.PI) / 180);
-  const [cx, sx, cy, sy, cz, sz] = [
-    dmath.cos(rx ?? 0),
-    dmath.sin(rx ?? 0),
-    dmath.cos(ry ?? 0),
-    dmath.sin(ry ?? 0),
-    dmath.cos(rz ?? 0),
-    dmath.sin(rz ?? 0),
-  ];
-  // R = Rz · Ry · Rx; local = Rᵀ (p − at).
-  const m = [
-    cz * cy,
-    cz * sy * sx - sz * cx,
-    cz * sy * cx + sz * sx,
-    sz * cy,
-    sz * sy * sx + cz * cx,
-    sz * sy * cx - cz * sx,
-    -sy,
-    cy * sx,
-    cy * cx,
-  ];
-  const [m0 = 1, m1 = 0, m2 = 0, m3 = 0, m4 = 1, m5 = 0, m6 = 0, m7 = 0, m8 = 1] = m;
-  const [ox, oy, oz] = e.at;
-  const to = e.to ?? e.at;
-  const [dx, dy, dz] = [to[0] - ox, to[1] - oy, to[2] - oz];
-  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  const round = Math.min(e.round ?? 0, a / 2, b / 2, c / 2);
-  // The shape kernel in local coordinates, chosen once (no per-call switch).
-  const kernel: (x: number, y: number, z: number) => number =
-    e.shape === 'sphere'
-      ? (x, y, z) => shapes.sphere(x, y, z, a)
-      : e.shape === 'ellipsoid'
-        ? (x, y, z) => shapes.ellipsoid(x, y, z, a, b, c)
-        : e.shape === 'roundBox'
-          ? (x, y, z) => shapes.roundBox(x, y, z, a / 2, b / 2, c / 2, round)
-          : e.shape === 'cone'
-            ? (x, y, z) => shapes.cone(x, y, z, a, b, c)
-            : e.shape === 'superellipsoid'
-              ? (x, y, z) => shapes.superellipsoid(x, y, z, a, b, c, power)
-              : (x, y, z) => shapes.torus(x, y, z, a, b);
-  const rotated = e.rotate?.some((d) => d !== 0) ?? false;
-  const [ux, uy, uz] = len > 0 ? [dx / len, dy / len, dz / len] : [0, 0, 1];
-  const one =
-    e.shape === 'roundCone'
-      ? (px: number, py: number, pz: number): number => {
-          // Round cone in world space along at → to: axial t, radial distance q.
-          const wx = px - ox;
-          const wy = py - oy;
-          const wz = pz - oz;
-          const t = wx * ux + wy * uy + wz * uz;
-          const q = Math.sqrt(Math.max(0, wx * wx + wy * wy + wz * wz - t * t));
-          return shapes.roundCone(q, 0, t, a, b, len);
-        }
-      : e.shape === 'capsule'
-        ? (px: number, py: number, pz: number): number => {
-            // Capsule in world space along at → to.
-            const wx = px - ox;
-            const wy = py - oy;
-            const wz = pz - oz;
-            const t =
-              len > 0 ? Math.min(1, Math.max(0, (wx * dx + wy * dy + wz * dz) / (len * len))) : 0;
-            return (
-              Math.sqrt(
-                dmath.pow(wx - dx * t, 2) + dmath.pow(wy - dy * t, 2) + dmath.pow(wz - dz * t, 2),
-              ) - a
-            );
-          }
-        : rotated
-          ? (px: number, py: number, pz: number): number => {
-              const wx = px - ox;
-              const wy = py - oy;
-              const wz = pz - oz;
-              return kernel(
-                m0 * wx + m3 * wy + m6 * wz,
-                m1 * wx + m4 * wy + m7 * wz,
-                m2 * wx + m5 * wy + m8 * wz,
-              );
-            }
-          : // Identity rotation: 1·x + 0·y + 0·z is x, so skipping the product changes no bits.
-            (px: number, py: number, pz: number): number => kernel(px - ox, py - oy, pz - oz);
-  if (!(e.mirror ?? mirrorAll)) return (p) => one(p[0], p[1], p[2]);
-  // Mirrored: min of the shape and its copy across y = 0. Evaluate the nearer copy first; the
-  // other only if its bound could undercut it (min is order-free, so this is exact).
-  const { c: sc, r: sr, scale, inside } = shapeSphere(e);
-  const bound = (dist: number): number => {
-    const out = dist - sr;
-    return out > 0 ? scale * out : inside ? out : Number.NEGATIVE_INFINITY;
-  };
-  return (p) => {
-    const dx0 = p[0] - sc[0];
-    const dz0 = p[2] - sc[2];
-    const near = Math.sqrt(dx0 * dx0 + dmath.pow(p[1] - sc[1], 2) + dz0 * dz0);
-    const far = Math.sqrt(dx0 * dx0 + dmath.pow(p[1] + sc[1], 2) + dz0 * dz0);
-    // Scalar branches (no [first, second, bound] tuple per evaluation).
-    const nearer = near <= far;
-    const first = nearer ? p[1] : -p[1];
-    const v = one(p[0], first, p[2]);
-    return bound(nearer ? far : near) >= v ? v : Math.min(v, one(p[0], -first, p[2]));
-  };
-}
-
-/**
- * A sphere the shape lies in, and how its field compares with the distance to it: every shape's
- * value v satisfies v ≥ scale · (|p − centre| − radius) outside the sphere (scale 1 = exact SDFs;
- * the ellipsoid approximation only guarantees (r_min / r_max)², and nothing inside its sphere).
- */
-export function shapeSphere(e: SculptShapeEdit): {
-  c: Vec3;
-  r: number;
-  scale: number;
-  inside: boolean;
-} {
-  const [a, b, c] = dims(e);
-  const to = e.to ?? e.at;
-  const centre: Vec3 =
-    e.shape === 'capsule' || e.shape === 'roundCone'
-      ? [(e.at[0] + to[0]) / 2, (e.at[1] + to[1]) / 2, (e.at[2] + to[2]) / 2]
-      : e.at;
-  const r =
-    e.shape === 'sphere'
-      ? a
-      : e.shape === 'ellipsoid'
-        ? Math.max(a, b, c)
-        : e.shape === 'superellipsoid'
-          ? dmath.hypot(a, b, c)
-          : e.shape === 'roundCone'
-            ? dmath.hypot(to[0] - e.at[0], to[1] - e.at[1], to[2] - e.at[2]) / 2 + Math.max(a, b)
-            : e.shape === 'roundBox'
-              ? dmath.hypot(a, b, c) / 2
-              : e.shape === 'cone'
-                ? c + Math.max(a, b) // loose but unchanged: it also sets the grid bounds
-                : e.shape === 'torus'
-                  ? a + b
-                  : a + dmath.hypot(to[0] - e.at[0], to[1] - e.at[1], to[2] - e.at[2]) / 2;
-  // Superellipsoid: on a ray from the centre the field grows by min(a,b,c) per unit of gauge, so
-  // v ≥ (min / r) · (|p − c| − r) outside the sphere (the surface lies within it, |x| ≤ hypot).
-  const ell = e.shape === 'ellipsoid';
-  const sup = e.shape === 'superellipsoid';
-  const lo = Math.min(a, b, c);
-  return {
-    c: centre,
-    r,
-    scale: ell ? dmath.pow(lo / r, 2) : sup ? lo / r : 1,
-    inside: !ell && !sup,
-  };
 }
 
 /** Conservative world bounds of an add edit (bounding sphere), grown by its blend radius. */

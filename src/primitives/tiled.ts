@@ -6,7 +6,7 @@
 
 import { type Mesh, MeshBuilder, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
-import { count, positive, spanOf } from './check.ts';
+import { count, finiteNumber, positive, spanOf } from './check.ts';
 import { stripU, stripV, stripVMetres } from './strip-uv.ts';
 
 export interface TiledOptions {
@@ -35,12 +35,13 @@ export function tiled(o: TiledOptions): Mesh {
   const segs = count('tiled segments', o.segments ?? 1, 1, 4096);
   const vm = positive('tiled vMetres', o.vMetres ?? stripVMetres(strip), 'e.g. 0.45 for brick');
   const rect = stripRect(strip);
-  const uOff = o.uOffset ?? 0;
+  const uOff = finiteNumber('tiled uOffset', o.uOffset ?? 0, 'metres along u');
+  const vOff = finiteNumber('tiled vOffset', o.vOffset ?? 0, 'metres up v');
   const b = new MeshBuilder();
   const sides = o.doubleSided ? [1, -1] : [1];
   let t = 0;
   while (t < lv - 1e-9) {
-    let local = (o.vOffset ?? 0) + t;
+    let local = vOff + t;
     local -= Math.floor(local / vm) * vm;
     if (vm - local < 1e-9) local = 0;
     const step = Math.min(lv - t, vm - local);

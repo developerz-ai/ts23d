@@ -16,12 +16,11 @@ import {
   type Mesh,
   merge,
   place,
-  Ts23dError,
   type Vec3,
 } from '../core/index.ts';
-import { type Biology, balanced, biology, foreShareCheck } from './creature-biology.ts';
+import { balanced, foreShareCheck } from './creature-biology.ts';
 import { bodyEdits } from './creature-body.ts';
-import { type Bones, headToWorld } from './creature-bones.ts';
+import { headToWorld } from './creature-bones.ts';
 import { creatureArmature, creatureClips } from './creature-clips.ts';
 import { bodyPaint, headPaint, palette } from './creature-coat.ts';
 import { creatureCreases } from './creature-creases.ts';
@@ -33,44 +32,40 @@ import { creatureFur, furLie, headLie } from './creature-fur.ts';
 import { headEdits } from './creature-head.ts';
 import { creatureHeadFur, type HeadBare } from './creature-head-fur.ts';
 import type { CreatureInfo, CreatureOptions } from './creature-info.ts';
+import { type CreaturePlan, creaturePlan } from './creature-plan.ts';
 
 export { bodyRes } from './creature-lod.ts';
 
 import { legTubes } from './creature-limbs.ts';
 import { creatureCells, HERO_CELL, heroField, heroTag, pitchedSource } from './creature-lod.ts';
-import { sculptPiece } from './creature-mesh.ts';
+import { type PieceOptions, sculptPiece } from './creature-mesh.ts';
 import { creatureRig } from './creature-rig.ts';
-import { bonesOf } from './creature-skeleton.ts';
 import { jawHinge } from './creature-skull.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreatureSpec } from './creature-spec.ts';
 import { relief } from './creature-surface.ts';
+import type { ToneOptions } from './creature-tone.ts';
+import { lazyList } from './lazy-list.ts';
 
 export type { CreatureInfo, CreatureOptions } from './creature-info.ts';
+export { creaturePlan } from './creature-plan.ts';
 
 /** Cards weigh as a 0.2 mm keratin sheet (the coat's bulk is in the body's `coat` already) and
  *  never collide: open sheets have no volume to give the mass or the collider. */
 const HAIR_PHYSICS = { shell: 0.0002, density: 1300, collider: 'none' } as const;
 
-/** Validated spec + skeleton + biology; throws T3D_RECIPE_INVALID on an impossible animal. */
-export function creaturePlan(spec: CreatureSpec): { bones: Bones; biology: Biology } {
-  const s = checkCreature(spec);
-  const bones = bonesOf(s);
-  const bio = biology(s, bones);
-  const first = bio.findings[0];
-  if (first)
-    throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `creature: ${first.message}`,
-      fix: first.fix,
-    });
-  return { bones, biology: bio };
-}
-
-export function creature(
+export const creature = (
   ctx: BuildContext,
   spec: CreatureSpec,
   o: CreatureOptions = {},
+): CreatureInfo => planned(ctx, spec, o, creaturePlan(spec));
+
+/** The creature from a plan already made (one per asset: the skeleton is the same at every LOD). */
+function planned(
+  ctx: BuildContext,
+  spec: CreatureSpec,
+  o: CreatureOptions,
+  { bones: b, biology: bio }: CreaturePlan,
 ): CreatureInfo {
-  const { bones: b, biology: bio } = creaturePlan(spec);
   const lod = ctx.lod;
   const p = o.prefix ?? '';
   const c = palette(spec.colours);
@@ -97,13 +92,16 @@ export function creature(
         : null;
   // Strand streaks in the painted tone only on fur, along the coat's lie (D60; scales carry none).
   const [strands, lie] = [surface === 'fur' ? {} : { strands: 0 }, furLie(b, spec.family).dir];
+  const look = (tone: ToneOptions, coat: (q: Vec3, c: Vec3) => Vec3): Partial<PieceOptions> =>
+    o.paint === false
+      ? {}
+      : { tone: { strength: 0.75, edge: 0.15, ...strands, ...tone }, paint: coat };
   const piece = sculptPiece({
     edits: bodyEdits(b, spec, lod, res, c.keratin, mixRgb(c.back, c.tip, 0.3), o.body?.(b, lod)),
     res,
     color: spec.colours.coat,
     mirror: b.mirror,
-    tone: { reach: res * 5, ground: b.height * 0.35, strength: 0.75, edge: 0.15, ...strands, lie },
-    paint,
+    ...look({ reach: res * 5, ground: b.height * 0.35, lie }, paint),
     detail: lod === 0 ? detailBoxes(b, res) : [],
     ...(rel && !hero ? { relief: rel } : {}),
     ...(o.strip ? { strip: o.strip } : {}),
@@ -158,8 +156,7 @@ export function creature(
     res: hres,
     color: spec.colours.coat,
     mirror: true,
-    tone: { reach: hres * 5, strength: 0.75, edge: 0.15, ...strands, lie: headLie },
-    paint: headColour,
+    ...look({ reach: hres * 5, lie: headLie }, headColour),
     detail: lod === 0 ? headDetail(l, hres) : [],
     ...(o.strip ? { strip: o.strip } : {}),
   });
@@ -200,8 +197,7 @@ export function creature(
       res: hres,
       color: spec.colours.coat,
       mirror: true,
-      tone: { reach: hres * 5, strength: 0.75, edge: 0.15, ...strands, lie: headLie },
-      paint: headColour,
+      ...look({ reach: hres * 5, lie: headLie }, headColour),
       ...(o.strip ? { strip: o.strip } : {}),
     });
     const pivot = v3.sub(headToWorld(h, hinge), h.atlas);
@@ -263,18 +259,26 @@ export interface CreatureDefinition extends Omit<AssetDefinition, 'kind' | 'buil
 
 export function defineCreature(d: CreatureDefinition): Asset {
   const { spec, options, extra, ...rest } = d;
-  const { bones } = creaturePlan(spec);
+  const plan = creaturePlan(spec);
+  const { bones } = plan;
+  // A fish hangs in the water: on the ground's rules a big one is a floating part.
+  const swims = spec.skeleton === 'fish' && d.medium !== 'ground';
   return defineAsset({
     ...rest,
     kind: 'creature',
     budget: d.budget ?? { triangles: [150000, 40000, 4000] },
-    creases: [...creatureCreases(spec, options?.prefix), ...(d.creases ?? [])],
+    // (Made when it compiles: a recipe's import only names the animal.)
+    creases: lazyList(() => [...creatureCreases(spec, options?.prefix), ...(d.creases ?? [])]),
     checks: [balanced, ...foreShareCheck(spec, bones), ...(d.checks ?? [])],
-    art: d.art ?? { focal: `${options?.prefix ?? ''}head`, grounded: true },
-    clips: [...creatureClips(bones, spec, options?.prefix ?? ''), ...(d.clips ?? [])],
+    ...(swims && !d.medium ? { medium: 'water' as const } : {}),
+    art: d.art ?? { focal: `${options?.prefix ?? ''}head`, grounded: !swims },
+    clips: lazyList(() => [
+      ...creatureClips(bones, spec, options?.prefix ?? ''),
+      ...(d.clips ?? []),
+    ]),
     build(ctx) {
       const hero = d.budget?.heroTextures !== undefined;
-      const info = creature(ctx, spec, hero ? { ...options, hero } : options);
+      const info = planned(ctx, spec, hero ? { ...options, hero } : (options ?? {}), plan);
       extra?.(ctx, info);
     },
   });

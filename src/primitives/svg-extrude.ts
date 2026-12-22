@@ -11,10 +11,10 @@
 
 import { dmath, type Mesh, MeshBuilder, type Vec2, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
-import { invalid } from './check.ts';
+import { invalid, pointOf } from './check.ts';
 import { mirroredV, stripU, stripVMetres } from './strip-uv.ts';
 import { type SvgOptions, svgShape } from './svg-doc.ts';
-import { fillRegion, type Region, regions } from './svg-triangulate.ts';
+import { fillRegion, type Region, regions, signedArea } from './svg-triangulate.ts';
 
 export type SvgView = 'front' | 'side' | 'top';
 
@@ -50,8 +50,32 @@ export function inset(loop: readonly Vec2[], d: number): Vec2[] {
   });
 }
 
+/** Length of the inset outline, edges that turned round counted negative: past the middle of a
+ *  shape it comes out reflected, with its area still positive. */
+function keptLength(loop: readonly Vec2[], inner: readonly Vec2[]): number {
+  return loop.reduce((sum, p, i) => {
+    const j = (i + 1) % loop.length;
+    const [q, a, b] = [loop[j] ?? p, inner[i] ?? p, inner[j] ?? p];
+    const [ex, ey] = [q[0] - p[0], q[1] - p[1]];
+    return sum + ((b[0] - a[0]) * ex + (b[1] - a[1]) * ey) / (dmath.hypot(ex, ey) || 1);
+  }, 0);
+}
+
+/** Whether every inset loop kept its way round, and the holes left something between them. */
+function keptShape(
+  loops: readonly (readonly Vec2[])[],
+  inner: readonly (readonly Vec2[])[],
+): boolean {
+  const areas = inner.map(signedArea);
+  return (
+    areas.reduce((sum, a) => sum + a, 0) > 0 &&
+    // Turned on one axis (a bar) the area changes sign; on both (a square) the edges do.
+    loops.every((l, i) => (areas[i] ?? 0) * signedArea(l) > 0 && keptLength(l, inner[i] ?? l) > 0)
+  );
+}
+
 export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
-  if (!(o.depth > 0))
+  if (!(o.depth > 0 && Number.isFinite(o.depth)))
     invalid(`extrudeSvg depth is ${o.depth}`, 'use a thickness > 0 m (e.g. depth: 0.05)');
   const bevel = o.bevel ?? 0;
   if (!(bevel >= 0) || bevel >= o.depth / 2)
@@ -65,7 +89,7 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
       'draw closed shapes (end paths with Z) with area',
     );
   const [w0, w1] = view === 'top' ? [0, o.depth] : [-o.depth / 2, o.depth / 2];
-  const [ax, ay, az] = o.at ?? [0, 0, 0];
+  const [ax, ay, az] = pointOf('extrudeSvg at', o.at ?? [0, 0, 0]);
   const strip = o.strip ?? 'plain';
   const rect = stripRect(strip);
   const vm = stripVMetres(strip);
@@ -157,6 +181,11 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
   for (const r of regs) {
     const loops = [r.outer, ...r.holes];
     const inner = loops.map((l) => (bevel > 0 ? inset(l, bevel) : [...l]));
+    if (bevel > 0 && !keptShape(loops, inner))
+      invalid(
+        `extrudeSvg bevel ${bevel} m is wider than a shape of the drawing, so its chamfer turns inside out`,
+        'keep the bevel below half the thinnest stroke, or draw at a larger scale',
+      );
     const capRegion: Region = { outer: inner[0] ?? [], holes: inner.slice(1) };
     cap(capRegion, w1, true);
     cap(capRegion, w0, false);

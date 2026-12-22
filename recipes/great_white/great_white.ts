@@ -7,6 +7,7 @@ import {
   bodyPlan,
   defineAsset,
   dmath,
+  lazyList,
   type Mesh,
   merge,
   swimClips,
@@ -140,14 +141,17 @@ export const PLAN: BodyPlan = bodyPlan(SPEC);
 /** Cruise from drone-measured white sharks (0.43 Hz): README, motion table. */
 export const CRUISE_HZ = 0.43;
 
-export const CLIPS = swimClips(PLAN, {
-  chain: 'spine',
-  preset: 'shark',
-  params: { cruiseHz: CRUISE_HZ },
-  caudal: ['caudal_upper', 'caudal_lower'],
-  pectoral: ['pectoral_l', 'pectoral_r'],
-  jaw: { lower: 'jaw_lower', upper: 'jaw_upper', headLength: 0.24 * L },
-});
+// (Baked on first read, by a compile: importing the recipe must stay cheap.)
+export const CLIPS = lazyList(() =>
+  swimClips(PLAN, {
+    chain: 'spine',
+    preset: 'shark',
+    params: { cruiseHz: CRUISE_HZ },
+    caudal: ['caudal_upper', 'caudal_lower'],
+    pectoral: ['pectoral_l', 'pectoral_r'],
+    jaw: { lower: 'jaw_lower', upper: 'jaw_upper', headLength: 0.24 * L },
+  }),
+);
 
 const spine = bonesOf(PLAN, 'spine');
 const tailEnd = spine.slice(-3);

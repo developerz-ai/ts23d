@@ -24,6 +24,16 @@ const build = (o: Partial<FacadeOptions>) =>
   );
 
 describe('facade', () => {
+  it('refuses a side that is not one (its openings silently went on the right wall)', () => {
+    expect(() => build({ sides: ['north' as 'front'] })).toThrow(/T3D_RECIPE_INVALID.*'north'/);
+  });
+
+  it('a narrow door with a kit builds at LOD0: a plain leaf where panels have no room', () => {
+    const kit = { wall: [0.6, 0.3, 0.2] as const };
+    const c = build({ ground: 'wall:~ | door:0.5 | wall:~', kit });
+    expect(c.parts.filter((p) => p.mesh).length).toBe(2);
+  });
+
   it('refuses a window taller than its storey, fractional floors and a zero storey height', () => {
     for (const [bad, word] of [
       [{ windowRatio: 1.5 }, 'windowRatio'],

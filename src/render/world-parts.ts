@@ -4,7 +4,7 @@
 // the trim sheet's alpha as a cutout mask.
 
 import type { CompiledAsset, Mesh, TextureSet } from '../core/index.ts';
-import { OPTICS, rotateZ, Ts23dError, toWorld, worldTransforms } from '../core/index.ts';
+import { OPTICS, Ts23dError, worldMeshes } from '../core/index.ts';
 
 /** Attribute arrays the rasteriser reads must match the vertex count (QA: `mesh-arrays`). */
 function checkArrays(m: Mesh, part: string): void {
@@ -23,7 +23,9 @@ function checkArrays(m: Mesh, part: string): void {
     });
 }
 
+/** Every part with triangles to draw. */
 export function worldParts(asset: CompiledAsset): {
+  name: string;
   positions: Float32Array;
   normals: Float32Array;
   colors: Float32Array;
@@ -36,38 +38,21 @@ export function worldParts(asset: CompiledAsset): {
   /** A cutout card on the trim sheet (leaves, needles, fur): alpha-tested against the sheet. */
   cutout?: true;
 }[] {
-  const xf = worldTransforms(asset.parts);
+  // Checked before core bakes them: a short array would read as zeros there.
+  for (const p of asset.parts) if (p.mesh) checkArrays(p.mesh, p.name);
+  const meshes = worldMeshes(asset.parts);
   const out = [];
   for (const p of asset.parts) {
-    const t = xf.get(p.name);
-    if (!p.mesh || !t) continue;
-    checkArrays(p.mesh, p.name);
+    const m = meshes.get(p.name);
+    if (!m) continue;
     const see = p.surface && p.surface !== 'opaque' && p.surface !== 'cutout' ? p.surface : null;
-    const positions = new Float32Array(p.mesh.positions.length);
-    const normals = new Float32Array(p.mesh.normals.length);
-    for (let i = 0; i < positions.length; i += 3) {
-      positions.set(
-        toWorld(t, [
-          p.mesh.positions[i] ?? 0,
-          p.mesh.positions[i + 1] ?? 0,
-          p.mesh.positions[i + 2] ?? 0,
-        ]),
-        i,
-      );
-      normals.set(
-        rotateZ(
-          [p.mesh.normals[i] ?? 0, p.mesh.normals[i + 1] ?? 0, p.mesh.normals[i + 2] ?? 0],
-          t.yaw,
-        ),
-        i,
-      );
-    }
     out.push({
-      positions,
-      normals,
-      colors: p.mesh.colors,
-      indices: p.mesh.indices,
-      uvs: p.mesh.uvs,
+      name: p.name,
+      positions: m.positions,
+      normals: m.normals,
+      colors: m.colors,
+      indices: m.indices,
+      uvs: m.uvs,
       ...(p.textures
         ? { textured: { set: p.textures, part: p.name, cutout: p.surface === 'cutout' } }
         : {}),

@@ -55,6 +55,18 @@ export function profileOf<P extends readonly number[]>(
   return profile;
 }
 
+/** A finite number, negative or not. */
+export function finiteNumber(what: string, n: number, example: string): number {
+  if (!Number.isFinite(n)) invalid(`${what} is ${n}`, `use a finite number (${example})`);
+  return n;
+}
+
+/** A position in metres; one NaN here moves the whole mesh to NaN. */
+export function pointOf(what: string, p: Vec3): Vec3 {
+  if (!finite(p)) invalid(`${what} is [${p.join(', ')}]`, 'give [x, y, z], finite metres');
+  return p;
+}
+
 /** A finite number > 0. */
 export function positive(what: string, n: number, example: string): number {
   if (!Number.isFinite(n) || n <= 0) invalid(`${what} is ${n}`, `use a length > 0 m (${example})`);

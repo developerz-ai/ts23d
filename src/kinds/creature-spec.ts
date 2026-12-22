@@ -10,7 +10,8 @@ export type Skeleton = 'quadruped' | 'biped' | 'bird' | 'fish' | 'serpent' | 'wi
 export type Stance = 'digitigrade' | 'plantigrade' | 'unguligrade';
 export type EarShape = 'erect' | 'round' | 'none';
 export type Surface = 'fur' | 'scales' | 'feathers' | 'skin';
-export type PatternKind = 'stripes' | 'spots' | 'rosettes' | 'patches' | 'agouti';
+const PATTERNS = ['stripes', 'spots', 'rosettes', 'patches', 'agouti'] as const;
+export type PatternKind = (typeof PATTERNS)[number];
 /** Head proportions by family: fills muzzle, width, nose size, stop and cheek fur defaults. */
 export type HeadPreset = 'canid' | 'felid' | 'ursid' | 'ungulate';
 
@@ -254,11 +255,21 @@ export function checkCreature(s: CreatureSpec): CreatureSpec {
   if (s.wingspan !== undefined && s.skeleton !== 'winged' && s.skeleton !== 'bird')
     bad(`a ${s.skeleton} has no wings`, "use skeleton 'winged' or 'bird', or drop `wingspan`");
   if (s.pattern) {
+    if (!PATTERNS.includes(s.pattern.kind))
+      bad(`unknown pattern.kind '${String(s.pattern.kind)}'`, `use one of ${PATTERNS.join(', ')}`);
+    if (s.pattern.scale === undefined)
+      bad('pattern.scale is missing', 'give the mark spacing in metres, > 0');
     positive(s.pattern.scale, 'pattern.scale', 'mark spacing in metres, > 0');
     ratio(s.pattern.coverage, 0, 1, 'pattern.coverage');
   }
   for (const k of ['coat', 'nose', 'iris', 'keratin'] as const)
     if (!s.colours?.[k]) bad(`colours.${k} is missing`, `give colours.${k} as linear RGB 0..1`);
+  for (const [k, c] of Object.entries(s.colours) as [string, unknown][])
+    if (c !== undefined && !(Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)))
+      bad(
+        `colours.${k} is ${Array.isArray(c) ? `[${c.join(', ')}]` : `'${String(c)}'`}, not three numbers`,
+        `give colours.${k} as linear RGB 0..1: [0.4, 0.35, 0.3], or hex('#…') of an sRGB one`,
+      );
   return s;
 }
 

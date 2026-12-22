@@ -15,6 +15,7 @@ import {
   sdf,
 } from '../primitives/index.ts';
 import { painted, type ToneOptions } from './creature-tone.ts';
+import { cachedField } from './field-cache.ts';
 
 export interface Relief {
   /** Outward offset in metres at surface point p (|value| ≤ amp). */
@@ -54,7 +55,9 @@ export function sculptPiece(o: PieceOptions): Piece {
     q[2] = p[2];
     return q;
   };
-  const raw: Field = o.mirror ? (p) => s.field(fold(p)) : s.field;
+  // Cached before the relief: folded, y and −y are one point, so half of every grid layer is free.
+  const once = cachedField(s.field, 15);
+  const raw: Field = o.mirror ? (p) => once(fold(p)) : once;
   const colorAt = o.mirror ? (p: Vec3): Vec3 => s.colorAt(fold(p)) : s.colorAt;
   const rel = o.relief;
   const field: Field = rel

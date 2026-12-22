@@ -167,7 +167,7 @@ def cmds(c: Ctx, s: dict[str, Any]) -> list[list[str]]:
         )
         return [a + [c.x(p) for p in s.get("packages", [])]]
     if k == "download":
-        return [["download", s["url"], "sha256:" + s.get("sha256", "unpinned"), "->", str(c.path(s["dest"]))]]
+        return [["download", _shown(s["url"]), "sha256:" + s.get("sha256", "unpinned"), "->", str(c.path(s["dest"]))]]
     if k == "git":
         d = str(c.path(s["dest"]))
         out = [["git", "clone", s["url"], d], ["git", "-C", d, "checkout", s["ref"]]]
@@ -227,9 +227,9 @@ def _digest(url: str) -> str:
 
 
 def _shown(url: str) -> str:
-    """`url` as an error names it: its query, or a password in it, may sign the request."""
+    """`url` as a message names it: its path, its query or a password in it may sign the request."""
     u = urllib.parse.urlsplit(url)
-    return f"{u.scheme}://{u.hostname}{u.path}"
+    return f"{u.scheme}://{u.hostname}/…"
 
 
 def _reason(e: Exception) -> str:
@@ -318,7 +318,7 @@ def download(c: Ctx, s: dict[str, Any]) -> None:
         if pin and (got := sha256_file(part)) != pin:
             part.unlink()
             raise StepError(
-                f"{s['url']}: sha256 {got} != pinned {pin}",
+                f"{s['id']} from {_shown(s['url'])}: sha256 {got} != pinned {pin}",
                 "the upstream file changed: open an issue so the pin is reviewed",
             )
         part.rename(full)

@@ -23,6 +23,12 @@ describe('silhouetteSheet', () => {
   }));
   const sheet = silhouetteSheet(variants, { cell: 64, cols: 2 });
 
+  it('refuses no variants and a cell that is no whole number of pixels', () => {
+    expect(() => silhouetteSheet([])).toThrow(/T3D_RENDER_OPTIONS.*no variants/);
+    for (const cell of [0, 64.5, Number.NaN])
+      expect(() => silhouetteSheet(variants, { cell })).toThrow(/T3D_RENDER_OPTIONS.*cell/);
+  });
+
   it('lays N variants out in a grid PNG with a score each', () => {
     expect([sheet.width, sheet.height]).toEqual([128, 2 * (64 + 14)]);
     expect(decodePng(sheet.png).width).toBe(128);

@@ -9,17 +9,19 @@ import type { PaintedSheet } from './types.ts';
 
 /** An empty sheet: white albedo (vertex colour reads true), flat normal, AO 1, rough 0.8. */
 export function blankSheet(size: number): PaintedSheet {
-  const n = size * size * 4;
-  const albedo = new Uint8Array(n).fill(255);
-  const normal = new Uint8Array(n);
-  const orm = new Uint8Array(n);
-  const flat = new Uint8Array([128, 128, 255, 255]);
-  const base = new Uint8Array([255, 204, 0, 255]);
-  for (let i = 0; i < n; i += 4) {
-    normal.set(flat, i);
-    orm.set(base, i);
-  }
-  return { size, albedo, normal, orm };
+  const flat = (texel: readonly number[]): Uint8Array => {
+    const a = new Uint8Array(size * size * 4);
+    a.set(texel);
+    // Double what is there until it fills the map.
+    for (let n = 4; n < a.length; n *= 2) a.copyWithin(n, 0, n);
+    return a;
+  };
+  return {
+    size,
+    albedo: flat([255, 255, 255, 255]),
+    normal: flat([128, 128, 255, 255]),
+    orm: flat([255, 204, 0, 255]),
+  };
 }
 
 export function composeRegion(

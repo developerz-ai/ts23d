@@ -69,6 +69,8 @@ export function requestBody(req: FinishRequest, model: string | undefined): stri
   });
 }
 
+const isLong = (s: string): boolean => s.length >= 8;
+
 const decoded = (s: string): string => {
   try {
     return decodeURIComponent(s);
@@ -77,14 +79,16 @@ const decoded = (s: string): string => {
   }
 };
 
-/** Whether the endpoint repeats a header's value or a part of it (the key behind `Bearer`, a cookie's
- *  session), as it stands or decoded. A short one counts where it stands alone. */
+/** Whether the endpoint repeats a header's value, the key behind its scheme (`Bearer …`), or a long
+ *  part of it (a cookie's session), as it stands or decoded. A short value counts where it stands
+ *  alone. */
 function repeats(endpoint: string, headers: Readonly<Record<string, string>>): boolean {
   const urls = [endpoint, decoded(endpoint)];
   const words = new Set(urls.flatMap((u) => u.split(/[^\w.~%-]+/)));
   return Object.values(headers)
-    .flatMap((v) => [v.trim(), ...v.split(/[\s;,=]+/)])
-    .some((v) => v !== '' && (v.length < 8 ? words.has(v) : urls.some((u) => u.includes(v))));
+    .map((v) => v.trim())
+    .flatMap((v) => [v, v.split(/\s+/).at(-1) ?? '', ...v.split(/[\s;,=]+/).filter(isLong)])
+    .some((v) => v !== '' && (isLong(v) ? urls.some((u) => u.includes(v)) : words.has(v)));
 }
 
 /** Refuses an endpoint that is no plain URL, without quoting it: it may hold a password. */

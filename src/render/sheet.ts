@@ -8,10 +8,12 @@
 // 3/4 view widens to its projected bounds so a cube's corners are not cut off.
 
 import { type CompiledAsset, cross, dot, encodePng, sub, type Vec3 } from '../core/index.ts';
-import { checkSheetFor, type PaintedSheet } from '../material/index.ts';
+import { checkSheetFor, type PaintedSheet, regionsSampled } from '../material/index.ts';
 import { drawText } from './font.ts';
+import { checkPixels } from './options.ts';
 import {
   drawAsset,
+  fillPixels,
   line,
   orthoCamera,
   type Target,
@@ -78,6 +80,7 @@ const gridStep = (extent: number): number =>
   [0.1, 0.5, 1, 5, 10, 50, 100].find((s) => extent / s <= 24) ?? 100;
 
 export interface SheetOptions {
+  /** Edge of each of the six square views in pixels, 16–2048. Default 400. */
   readonly cell?: number;
   /** The far view's asset — compile the same recipe at LOD 2 and pass it here. */
   readonly far?: CompiledAsset;
@@ -95,7 +98,7 @@ export function tonesFor(
   assets: readonly CompiledAsset[],
 ): ReturnType<typeof sheetTones> {
   checkSheetFor(sheet, assets);
-  return sheetTones(sheet);
+  return sheetTones(sheet, regionsSampled(assets));
 }
 
 /** The six cell labels; the sixth names the LOD actually drawn there. */
@@ -104,7 +107,7 @@ export function sheetLabels(asset: CompiledAsset, o: SheetOptions = {}): string[
 }
 
 export function contactSheet(asset: CompiledAsset, o: SheetOptions = {}): Uint8Array {
-  const cell = o.cell ?? 400;
+  const cell = checkPixels('contact sheet cell', o.cell ?? 400, 16, 2048, 'pass cell: 400');
   const width = cell * 3;
   const height = cell * 2 + 40;
   const px = new Uint8Array(width * height * 4).fill(255);
@@ -119,7 +122,7 @@ export function contactSheet(asset: CompiledAsset, o: SheetOptions = {}): Uint8A
       width: cell,
       height: cell,
     };
-    for (let k = 0; k < cell * cell; k++) t.px.set([238, 240, 243, 255], k * 4);
+    fillPixels(t.px, [238, 240, 243]);
     const cam = orthoCamera(view, b.centre, viewExtent(view, b), cell);
     drawAsset(t, cam, i === 5 && o.far ? o.far : asset, tones);
     const g0 = Math.floor(Math.min(b.min[0], b.min[1]) / step - 1) * step;

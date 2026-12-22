@@ -11,7 +11,7 @@ import type { PaintedSheet } from '../material/index.ts';
 import { type BeautyOptions, type BeautyRender, cameraFor, renderBeauty } from './beauty.ts';
 import { project } from './camera.ts';
 import { toSrgb8 } from './lighting.ts';
-import { checkBeautyOptions } from './options.ts';
+import { checkBeautyOptions, checkPixels } from './options.ts';
 
 /** The house icon camera: front-left 3/4, high, a long-ish lens (little perspective distortion). */
 export const ICON_CAMERA = { azDeg: -35, elDeg: 32, fovDeg: 24 } as const;
@@ -44,15 +44,14 @@ export interface IconImage {
   readonly mask: Uint8Array;
 }
 
-function sizeOf(o: IconOptions, fallback: number): number {
-  const s = o.size ?? fallback;
-  if (!Number.isInteger(s) || s < 16 || s > 4096)
-    throw new Ts23dError('T3D_RENDER_OPTIONS', {
-      cause: `icon size ${s} is not an integer in 16…4096 pixels`,
-      fix: 'pass size: 256 for a unit icon, 512 for a portrait',
-    });
-  return s;
-}
+const sizeOf = (o: IconOptions, fallback: number): number =>
+  checkPixels(
+    'icon size',
+    o.size ?? fallback,
+    16,
+    4096,
+    'pass size: 256 for a unit icon, 512 for a portrait',
+  );
 
 /**
  * The asset cut out of the studio: per pixel the mean of its ASSET samples only (the resolve step

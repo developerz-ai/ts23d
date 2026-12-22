@@ -34,6 +34,13 @@ export interface Target {
   readonly height: number;
 }
 
+/** Paint a whole RGBA image one opaque colour. */
+export function fillPixels(px: Uint8Array, rgb: readonly [number, number, number]): void {
+  px.set([...rgb, 255]);
+  // Double what is there until it fills the image.
+  for (let n = 4; n < px.length; n *= 2) px.copyWithin(n, 0, n);
+}
+
 export interface Camera {
   project(p: Vec3): Vec3;
 }

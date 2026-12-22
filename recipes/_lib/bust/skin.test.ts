@@ -134,4 +134,31 @@ describe('bust skin painter', () => {
     expect(darkest).toBeGreaterThan(0.7);
     expect(bluest).toBeLessThan(1.12);
   });
+
+  it('far: a vertex inside the scalp line keeps its own paint, the rest take their faces’ mean', () => {
+    const line: Field = (p) => 0.03 - p[2];
+    const ball = { shape: 'sphere' as const, at: [0, 0, 0] as Vec3, size: R };
+    const build = (far: boolean): Mesh =>
+      skinMesh([ball], 0.02, {
+        rng: createRng(3),
+        tone: TONE,
+        bumps: 0.0005,
+        speckle: 0.6,
+        scalp: [{ line, color: [0.05, 0.03, 0.02] }],
+        far,
+      });
+    const [near, far] = [build(false), build(true)];
+    expect(far.positions).toEqual(near.positions);
+    const at = (m: Mesh, v: number): number[] => [...m.colors.slice(v * 3, v * 3 + 3)];
+    const same = { in: 0, out: 0 };
+    const seen = { in: 0, out: 0 };
+    for (let v = 0; v < near.positions.length / 3; v++) {
+      const k = 0.03 - (near.positions[v * 3 + 2] ?? 0) < 0.004 ? 'in' : 'out';
+      seen[k]++;
+      if (at(far, v).join() === at(near, v).join()) same[k]++;
+    }
+    expect(seen.in).toBeGreaterThan(50);
+    expect(seen.out).toBeGreaterThan(50);
+    expect(same).toEqual({ in: seen.in, out: 0 });
+  });
 });

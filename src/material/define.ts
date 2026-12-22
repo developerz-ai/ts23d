@@ -8,6 +8,7 @@
 // `textureSources` / `stripCredits` serve the CC0 image strips (fetch list, GLB credits).
 
 import { Ts23dError } from '../core/index.ts';
+import { checkLater } from './graph-check.ts';
 import { MATERIAL_LIBRARY } from './library.ts';
 import { type MaterialDef, toStripRecipe } from './material-def.ts';
 import { NATURE_LIBRARY } from './nature.ts';
@@ -96,6 +97,7 @@ export function defineMaterial(def: MaterialDef): CustomStripId {
   generation++;
   pushCustom(id, def.spanMetres ?? 4, def.row ?? homeSlot(id, CUSTOM_STRIP_SLOTS));
   (HOUSE_STRIPS as Record<string, StripRecipe>)[id] = recipe;
+  checkLater(recipe, id, def.spanMetres ?? 4);
   return id as CustomStripId;
 }
 

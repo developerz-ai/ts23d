@@ -2,7 +2,14 @@
 // contact sheet, two detail close-ups (where the triangles are), the LOD strip, review.md (the
 // checklist prompt) and review.json (model-free image metrics with threshold warnings).
 
-import { type Asset, compile, dmath, encodePng, type Lod } from '../core/index.ts';
+import {
+  type Asset,
+  type CompiledAsset,
+  compile,
+  dmath,
+  encodePng,
+  type Lod,
+} from '../core/index.ts';
 import { type PaintedSheet, type SheetRecipe, sheetFor } from '../material/index.ts';
 import { type BeautyOptions, renderBeauty } from './beauty.ts';
 import { exportedTriangles, lodStrip } from './lod-strip.ts';
@@ -13,6 +20,8 @@ import { contactSheet, VIEWS } from './sheet.ts';
 import { previewSheet } from './sheet-tones.ts';
 
 export interface ReviewOptions {
+  /** `asset` as compiled already, any of its LODs; the ones missing are compiled here. */
+  readonly lods?: readonly CompiledAsset[];
   readonly sheet?: PaintedSheet;
   /** Paint the asset's own sheet from this recipe (its size); `sheet` wins when both are set. */
   readonly sheetRecipe?: SheetRecipe;
@@ -52,7 +61,9 @@ export function detailWindows(detail: Uint32Array): { x: number; y: number }[] {
 }
 
 export function reviewPack(asset: Asset, o: ReviewOptions = {}): ReviewPack {
-  const lods = ([0, 1, 2] as Lod[]).map((lod) => compile(asset, { lod }));
+  const lods = ([0, 1, 2] as Lod[]).map(
+    (lod) => o.lods?.find((a) => a.lod === lod) ?? compile(asset, { lod }),
+  );
   const lod0 = lods[0] ?? compile(asset);
   const lod2 = lods[2] ?? lod0;
   const sheet = o.sheet ?? (o.sheetRecipe ? sheetFor(lods, o.sheetRecipe) : undefined);

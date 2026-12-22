@@ -13,6 +13,7 @@
 // a row's texels never depend on which other rows were painted (`paintStrips` relies on it).
 
 import { createRng, Ts23dError } from '../core/index.ts';
+import { checkGraph } from './graph-check.ts';
 import { createCanvas } from './paint/canvas.ts';
 import { paintCell } from './paint/cell.ts';
 import { blankSheet, composeRegion } from './paint/compose.ts';
@@ -21,7 +22,15 @@ import { paintStrip } from './paint/strip.ts';
 import type { PaintedSheet, SheetRecipe } from './paint/types.ts';
 import { validateSheet, validateStrip } from './paint/validate.ts';
 import { customIds, customIndex, inRowOrder } from './slots.ts';
-import { CELLS, cellRect, rectOf, STRIP_H, STRIPS, type StripId } from './trim-sheet.ts';
+import {
+  CELLS,
+  type CellId,
+  cellRect,
+  rectOf,
+  STRIP_H,
+  STRIPS,
+  type StripId,
+} from './trim-sheet.ts';
 
 export { DEFAULT_SHEET } from './paint/default-sheet.ts';
 export type {
@@ -72,11 +81,27 @@ export function paintStrips(
   for (const id of ids) {
     const r = recipe.strips[id] ?? DEFAULT_SHEET.strips[id] ?? FALLBACK;
     validateStrip(`strips.${id}`, r);
+    checkGraph(r);
     const rect = rectOf(id);
     const h = Math.round((rect.v1 - rect.v0) * size);
     const c = createCanvas(size, h, rect.metres, r.scaleMetres, true);
     paintStrip(c, r, rng.fork(id).int(0, 0x7fffffff), `strips.${id}`);
     composeRegion(sheet, c, 0, Math.round(rect.v0 * size), pad);
+  }
+}
+
+/** Paint `ids`' cells into `sheet` (each into its own rectangle). */
+export function paintCells(sheet: PaintedSheet, recipe: SheetRecipe, ids: readonly CellId[]): void {
+  const size = sheet.size;
+  const rng = createRng(recipe.seed);
+  const pad = Math.max(2, Math.round((size * STRIP_H) / 8));
+  for (const id of ids) {
+    const e = recipe.cells?.[id] ?? DEFAULT_SHEET.cells?.[id] ?? FALLBACK;
+    const rect = cellRect(id);
+    const w = Math.round((rect.u1 - rect.u0) * size);
+    const c = createCanvas(w, w, rect.metres, rect.metres, false);
+    paintCell(c, id, e, rng.fork(id).int(0, 0x7fffffff));
+    composeRegion(sheet, c, Math.round(rect.u0 * size), Math.round(rect.v0 * size), pad);
   }
 }
 
@@ -91,18 +116,8 @@ export function paintTrimSheet(
 ): PaintedSheet {
   validateSheet(recipe);
   const custom = sheetMaterials(materials);
-  const size = recipe.size ?? 4096;
-  const sheet = blankSheet(size);
-  const rng = createRng(recipe.seed);
-  const pad = Math.max(2, Math.round((size * STRIP_H) / 8));
+  const sheet = blankSheet(recipe.size ?? 4096);
   paintStrips(sheet, recipe, [...STRIPS, ...(custom as readonly StripId[])]);
-  for (const id of CELLS) {
-    const e = recipe.cells?.[id] ?? DEFAULT_SHEET.cells?.[id] ?? FALLBACK;
-    const rect = cellRect(id);
-    const w = Math.round((rect.u1 - rect.u0) * size);
-    const c = createCanvas(w, w, rect.metres, rect.metres, false);
-    paintCell(c, id, e, rng.fork(id).int(0, 0x7fffffff));
-    composeRegion(sheet, c, Math.round(rect.u0 * size), Math.round(rect.v0 * size), pad);
-  }
+  paintCells(sheet, recipe, CELLS);
   return { ...sheet, strips: custom };
 }

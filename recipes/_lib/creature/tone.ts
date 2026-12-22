@@ -57,7 +57,8 @@ export function painted(
       up > 0 ? [1 + up * 0.1, 1 + up * 0.04, 1 - up * 0.12] : [1 + up * 0.08, 1, 1 - up * 0.1];
     // Edge highlight: thin up-facing crests (wing bones, horn ridges, spine edges) catch the key.
     const ti = d * 0.6;
-    const crest = clamp((field([x - n[0] * ti, y - n[1] * ti, z - n[2] * ti]) + ti) / ti);
+    const crest =
+      n[2] > 0 ? clamp((field([x - n[0] * ti, y - n[1] * ti, z - n[2] * ti]) + ti) / ti) : 0;
     const edge = 1 + (o.edge ?? 0.35) * crest * Math.max(0, n[2]) * k;
     const ground = g > 0 ? 0.62 + 0.38 * clamp(z / g) : 1;
     // Shadow = 1 − light, cast cool red-violet (blue falls off least), never toward black.

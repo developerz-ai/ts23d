@@ -8,7 +8,8 @@ import type { StripId } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import { opening } from './openings.ts';
 
-export type Side = 'front' | 'back' | 'left' | 'right';
+const SIDES = ['front', 'back', 'left', 'right'] as const;
+export type Side = (typeof SIDES)[number];
 
 export interface FacadeOptions {
   readonly prefix: string;
@@ -53,6 +54,12 @@ export function facade(ctx: BuildContext, o: FacadeOptions): void {
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `facade '${o.prefix}': windowRatio is ${ratio}`,
       fix: 'windowRatio is the window height as a share of the storey: 0.1–1 (default 0.6)',
+    });
+  const stray = o.sides.find((s) => !SIDES.includes(s));
+  if (stray !== undefined)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `facade '${o.prefix}': '${String(stray)}' is not a side`,
+      fix: `sides are ${SIDES.join(', ')} (front = +X, left = +Y)`,
     });
   const depth = 0.08;
   for (const side of o.sides) {

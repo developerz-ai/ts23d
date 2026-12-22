@@ -115,10 +115,29 @@ export function tone(x: number): number {
   return 0.6 + 0.4 * (1 - dmath.exp(-(x - 0.6) / 0.4));
 }
 
-export const toSrgb8 = (v: number): number =>
-  Math.round(
-    255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * dmath.pow(Math.min(1, v), 1 / 2.4) - 0.055),
-  );
-
 export const fromSrgb = (v: number): number =>
   v <= 0.04045 ? v / 12.92 : dmath.pow((v + 0.055) / 1.055, 2.4);
+
+/** STEP[k] (k = 1…255): the least linear value whose sRGB byte is k, the decode of k − ½. */
+const STEP = new Float64Array(257).map((_, k) =>
+  k === 0 ? -Infinity : k > 255 ? Infinity : fromSrgb((k - 0.5) / 255),
+);
+/** Buckets of linear 0…1: finer than the smallest step (1 / 3295), so a bucket spans at most one. */
+const BUCKETS = 4096;
+/** The byte at the low end of each bucket. */
+const BYTE = new Uint8Array(BUCKETS + 1);
+for (let i = 0, k = 0; i <= BUCKETS; i++) {
+  while ((STEP[k + 1] ?? 0) <= i / BUCKETS) k++;
+  BYTE[i] = k;
+}
+
+/**
+ * Linear 0–1 → sRGB byte, rounded to nearest (what `round(255 · encode(v))` gives) without its
+ * `pow`: a renderer calls this for every channel of every pixel. Below 0 and NaN are 0.
+ */
+export function toSrgb8(v: number): number {
+  if (!(v > 0)) return 0;
+  if (v >= 1) return 255;
+  const k = BYTE[(v * BUCKETS) | 0] ?? 0;
+  return v >= (STEP[k + 1] ?? 0) ? k + 1 : k;
+}

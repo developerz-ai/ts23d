@@ -107,17 +107,23 @@ export function hairFlow(m: Mesh, seed: FlowSeed, o: FlowOptions = {}): Float32A
     cur = cur.map((d, g) => {
       const s = S[g] ?? d;
       const sl = dmath.hypot(s[0], s[1], s[2]) || 1;
-      const acc = [(s[0] / sl) * keep, (s[1] / sl) * keep, (s[2] / sl) * keep];
+      let x = (s[0] / sl) * keep;
+      let y = (s[1] / sl) * keep;
+      let z = (s[2] / sl) * keep;
       const nb = adj[g] ?? [];
       const w = nb.length > 0 ? (1 - keep) / nb.length : 0;
       for (const j of nb) {
         const q = cur[j] ?? d;
-        acc[0] = (acc[0] ?? 0) + q[0] * w;
-        acc[1] = (acc[1] ?? 0) + q[1] * w;
-        acc[2] = (acc[2] ?? 0) + q[2] * w;
+        x += q[0] * w;
+        y += q[1] * w;
+        z += q[2] * w;
       }
-      if (nb.length === 0) for (let k = 0; k < 3; k++) acc[k] = (acc[k] ?? 0) + (d[k] ?? 0);
-      return tangentOf([acc[0] ?? 0, acc[1] ?? 0, acc[2] ?? 0], N[g] ?? [0, 0, 1]);
+      if (nb.length === 0) {
+        x += d[0];
+        y += d[1];
+        z += d[2];
+      }
+      return tangentOf([x, y, z], N[g] ?? [0, 0, 1]);
     });
   }
   const out = new Float32Array(node.length * 3);
@@ -162,19 +168,27 @@ export function chainSeed(
     });
   return (p) => {
     // Soft-min over segment distances: weight ∝ w / (d² + ε), so chains blend where they meet.
-    const acc = [0, 0, 0];
+    // Scalars: a coat asks this once per vertex and per chain segment.
+    let x = 0;
+    let y = 0;
+    let z = 0;
     let total = 0;
-    for (const s of segs) {
-      const r: Vec3 = [p[0] - s.a[0], p[1] - s.a[1], p[2] - s.a[2]];
-      const u = Math.max(0, Math.min(s.len, r[0] * s.d[0] + r[1] * s.d[1] + r[2] * s.d[2]));
-      const q = [r[0] - s.d[0] * u, r[1] - s.d[1] * u, r[2] - s.d[2] * u];
-      const dd = dmath.pow(q[0] ?? 0, 2) + dmath.pow(q[1] ?? 0, 2) + dmath.pow(q[2] ?? 0, 2);
-      const w = s.w / dmath.pow(dd + e, 2);
+    for (const { a, d, len, w: pull } of segs) {
+      const rx = p[0] - a[0];
+      const ry = p[1] - a[1];
+      const rz = p[2] - a[2];
+      const u = Math.max(0, Math.min(len, rx * d[0] + ry * d[1] + rz * d[2]));
+      const qx = rx - d[0] * u;
+      const qy = ry - d[1] * u;
+      const qz = rz - d[2] * u;
+      const w = pull / dmath.pow(qx * qx + qy * qy + qz * qz + e, 2);
       total += w;
-      for (let k = 0; k < 3; k++) acc[k] = (acc[k] ?? 0) + (s.d[k] ?? 0) * w;
+      x += d[0] * w;
+      y += d[1] * w;
+      z += d[2] * w;
     }
     const k = total > 0 ? 1 / total : 0;
-    return [(acc[0] ?? 0) * k, (acc[1] ?? 0) * k, (acc[2] ?? 0) * k - g];
+    return [x * k, y * k, z * k - g];
   };
 }
 

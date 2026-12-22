@@ -14,7 +14,7 @@ import {
   type NeuralResult,
   type NeuralTask,
 } from '../core/index.ts';
-import { bytesHoldSecret, clean, cleanDeep, holdsSecret, said } from './secrets.ts';
+import { bytesHoldSecret, clean, cleanDeep, cleanValues, holdsSecret, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
 import { causeOf, failed, fault, invalid, withoutSecrets } from './wire-errors.ts';
@@ -170,8 +170,14 @@ export function listedModels(
         `${adapter} lists a model whose id is not plain text, or repeats a credential of yours`,
         'fix the id on the server: it is printed, and written into record.json',
       );
-  // Its id was looked at, and its task is one of ours: a blanked one could not be picked.
-  return models.map((m) => ({ ...cleanDeep(m), id: m.id, task: m.task }));
+  // What the server says in its own words is cleaned. Field names, the id (looked at above), the task
+  // and the weights' hash are what a model is picked and keyed by.
+  const words = ({ licence, terms, tool }: NeuralModelInfo): Partial<NeuralModelInfo> => ({
+    licence: cleanDeep(licence),
+    ...(terms === undefined ? {} : { terms: cleanDeep(terms) }),
+    ...(tool === undefined ? {} : { tool: { ...tool, ...cleanValues(tool) } }),
+  });
+  return models.map((m) => ({ ...m, ...words(m) }));
 }
 
 /** Pick `id` (or the first model for `task`) from what an adapter offers. */

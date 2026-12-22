@@ -3,6 +3,7 @@
 // the edits' blended colours, a recipe's paint pass (patterns, plate seams) and the painted tone.
 
 import {
+  cachedField,
   type Field,
   type Mesh,
   type SculptEdit,
@@ -63,7 +64,9 @@ export function sculptPart(o: SculptPartOptions): SculptPart {
     q[2] = p[2];
     return q;
   };
-  const raw: Field = o.mirror ? (p) => s.field(fold(p)) : s.field;
+  // A mirrored sculpt answers the grid's twin points (y and −y) once, a meshed layer at a time.
+  const half = cachedField(s.field, 15);
+  const raw: Field = o.mirror ? (p) => half(fold(p)) : s.field;
   const colorAt = o.mirror ? (p: Vec3): Vec3 => s.colorAt(fold(p)) : s.colorAt;
   const rel = o.relief;
   const field: Field = rel

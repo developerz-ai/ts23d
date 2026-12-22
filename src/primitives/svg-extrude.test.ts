@@ -97,6 +97,21 @@ describe('extrudeSvg', () => {
     }
   });
 
+  it('refuses a bevel past half the thinnest stroke: along a bar, round a frame, across a square', () => {
+    const drawn = (d: string): string => `<svg viewBox="0 0 30 30"><path d="${d}"/></svg>`;
+    // Each is 3 units at its thinnest: half of it is 1.5.
+    for (const svg of [
+      drawn('M1 1H16V4H1Z'),
+      drawn('M0 0H26V26H0Z M3 3V23H23V3Z'),
+      drawn('M1 1H4V4H1Z'),
+    ]) {
+      const cut = (bevel: number) =>
+        extrudeSvg(svg, { scale: 1, depth: 9, bevel, creaseDeg: 30, color: WHITE });
+      expect(windingFlips(cut(1.4))).toBe(0);
+      expect(() => cut(1.6)).toThrow('T3D_RECIPE_INVALID');
+    }
+  });
+
   it('is watertight and wound outward, with and without a bevel, in every view', () => {
     for (const view of ['front', 'side', 'top'] as const)
       for (const bevel of [0, 0.01]) {

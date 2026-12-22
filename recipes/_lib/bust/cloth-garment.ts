@@ -6,7 +6,7 @@
 // `edgeBand` gives paint fields for trims, stitching and edge wear measured in from the edge.
 
 import type { Field, SculptEdit } from '@developerz.ai/ts23d';
-import { dmath } from '@developerz.ai/ts23d';
+import { cachedField, dmath } from '@developerz.ai/ts23d';
 import type { FoldField } from './cloth-folds.ts';
 import type { V } from './kit.ts';
 
@@ -65,7 +65,11 @@ export function smax(a: number, b: number, k: number): number {
 }
 
 /** The garment's thickness at p, metres (panel + hem − stitch + folds), and its slope bound. */
-export function thickness(c: Cloth): { t: (p: V) => number; lipschitz: number } {
+export function thickness(c: Cloth): {
+  /** At `p`; `region` is the region's value there when the caller has it already. */
+  readonly t: (p: V, region?: number) => number;
+  readonly lipschitz: number;
+} {
   const hem = c.hem;
   const st = c.stitch;
   const f = c.folds;
@@ -79,10 +83,10 @@ export function thickness(c: Cloth): { t: (p: V) => number; lipschitz: number } 
   const peak = c.thick + (hem?.lift ?? 0) + (f?.peak ?? 0);
   return {
     lipschitz: lip + (fe ? (peak * 1.5) / fe.width : 0),
-    t: (p) => {
+    t: (p, region) => {
       let t = c.thick;
       if (hem || st) {
-        const e = -c.region(p);
+        const e = -(region ?? c.region(p));
         if (hem) t += hem.lift * bump(e / hem.width);
         if (st) t -= st.depth * bump((e - st.at) / st.width);
       }
@@ -93,23 +97,10 @@ export function thickness(c: Cloth): { t: (p: V) => number; lipschitz: number } 
   };
 }
 
-/** A field remembering its last answer: the layers of one outfit all ask the (costly) body for
- *  the same point in turn, so it is evaluated once per point. Pure: same p, same value. */
-export function memo(f: Field): Field {
-  let x = Number.NaN;
-  let y = Number.NaN;
-  let z = Number.NaN;
-  let v = 0;
-  return (p) => {
-    if (p[0] !== x || p[1] !== y || p[2] !== z) {
-      x = p[0];
-      y = p[1];
-      z = p[2];
-      v = f(p);
-    }
-    return v;
-  };
-}
+/** A field remembering its last answers: the layers of one outfit all ask the (costly) body for
+ *  the same point in turn, each for the point and its mirror image, so it is evaluated once per
+ *  point. Pure: same p, same value. */
+export const memo = (f: Field): Field => cachedField(f, 13);
 
 /** Beyond this distance outside its region a garment answers with the region alone, metres. */
 const OUTSIDE = 0.01;
@@ -118,13 +109,13 @@ const OUTSIDE = 0.01;
 export function clothField(c: Cloth): Field {
   const { t, lipschitz } = thickness(c);
   const d = c.drape;
+  // Slope of the drape's sheet: ≤ hypot(1, lean, 2 · wrap · 0.25) inside a bust (|y| < 25 cm).
+  const steep = d ? dmath.hypot(1, d.lean, 0.5 * d.wrap) : 1;
   // The drape: the wedge between the leaning plane and the body's midplane, under `top`.
   const fill: Field | null = d
     ? (p) => {
-        // Slope of the sheet: ≤ hypot(1, lean, 2 · wrap · 0.25) inside a bust (|y| < 25 cm).
-        const k = dmath.hypot(1, d.lean, 0.5 * d.wrap);
         const sheet = d.x + d.wrap * p[1] * p[1] - d.lean * (d.top - p[2]);
-        const box = Math.max((sheet - p[0]) / k, p[0], p[2] - d.top, Math.abs(p[1]) - d.halfY);
+        const box = Math.max((sheet - p[0]) / steep, p[0], p[2] - d.top, Math.abs(p[1]) - d.halfY);
         return d.within ? Math.max(box, d.within(p)) : box;
       }
     : null;
@@ -137,11 +128,12 @@ export function clothField(c: Cloth): Field {
   return (p) => {
     // Clearly outside the garment's region (the head, the face): the region alone is a valid
     // lower bound on the field (smax ≥ max), so the costly body is never asked there.
-    const cut = Math.max(c.region(p), floor - p[2], fe ? fe(p) : -Infinity);
+    const region = c.region(p);
+    const cut = Math.max(region, floor - p[2], fe ? fe(p) : -Infinity);
     if (cut > OUTSIDE) return cut;
     const u = under(p);
-    const tp = t(p);
-    const outer = Math.max(smax((u - tp) * k, c.region(p), roll), cut);
+    const tp = t(p, region);
+    const outer = Math.max(smax((u - tp) * k, region, roll), cut);
     return depth === undefined ? outer : Math.max(outer, (tp - depth - u) * k);
   };
 }
@@ -158,7 +150,8 @@ export interface Place {
 /** The garment as a sculpt edit. */
 export function cloth(c: Cloth, o: Place): SculptEdit {
   return {
-    field: clothField(c),
+    // (A mirrored garment is asked for p and its image, and for both again on the other side.)
+    field: cachedField(clothField(c), 13),
     bounds: o.bounds,
     color: o.color,
     blend: o.blend ?? 0.002,

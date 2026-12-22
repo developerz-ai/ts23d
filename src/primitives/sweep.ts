@@ -47,6 +47,14 @@ function section(s: SweepOptions['section']): Section {
     const q = poly[(i + 1) % poly.length] ?? p;
     return a + p[0] * q[1] - q[0] * p[1];
   }, 0);
+  const size = Math.max(
+    ...poly.map((p) => dmath.hypot(p[0] - (poly[0]?.[0] ?? 0), p[1] - (poly[0]?.[1] ?? 0))),
+  );
+  if (!(Math.abs(area) > 1e-9 * size * size))
+    invalid(
+      'sweep section encloses no area (its points lie on one line)',
+      'give a closed outline with width, or { radius, segments } for a round one',
+    );
   const pts = area < 0 ? [...poly].reverse() : poly;
   const nrm = pts.map((p, i): Vec2 => {
     const a = pts[(i + pts.length - 1) % pts.length] ?? p;

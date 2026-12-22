@@ -6,6 +6,7 @@
 
 import { dmath } from '../core/index.ts';
 import type { PerspectiveCamera } from './camera.ts';
+import { narrow, type Span } from './coverage.ts';
 import type { Scene } from './scene.ts';
 
 export interface VisBuffer {
@@ -18,7 +19,7 @@ export interface VisBuffer {
   readonly b2: Float32Array;
   /** 1 / view depth (larger = nearer). */
   readonly invw: Float32Array;
-  /** Per-triangle texture mip level from its texel : pixel footprint. */
+  /** Texture mip level per triangle on screen, from its texel : pixel footprint. */
   readonly mip: Uint8Array;
 }
 
@@ -64,6 +65,8 @@ export function footprintMip(
 
 /** Return false to discard a fragment (alpha-tested cutouts). */
 export type AlphaTest = (tri: number, b1: number, b2: number, mip: number) => boolean;
+
+const span: Span = { x1: 0, y0: 0, y1: 0 };
 
 export function rasteriseVis(
   s: Scene,
@@ -116,6 +119,16 @@ export function rasteriseVis(
     const cy = sy[c] ?? 0;
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     if (Math.abs(area) < 1e-12) continue;
+    const lx = ax < bx ? Math.min(ax, cx) : Math.min(bx, cx);
+    const hx = ax > bx ? Math.max(ax, cx) : Math.max(bx, cx);
+    const ly = ay < by ? Math.min(ay, cy) : Math.min(by, cy);
+    const hy = ay > by ? Math.max(ay, cy) : Math.max(by, cy);
+    const minX = lx < 0 ? 0 : Math.floor(lx);
+    span.x1 = hx > W - 1 ? W - 1 : Math.ceil(hx);
+    span.y0 = ly < 0 ? 0 : Math.floor(ly);
+    span.y1 = hy > H - 1 ? H - 1 : Math.ceil(hy);
+    if (minX > span.x1 || span.y0 > span.y1 || !narrow(span, lx, hx, ly, hy, area)) continue;
+    const { x1: maxX, y0: minY, y1: maxY } = span;
     const cut = alpha !== undefined && s.surface[t] === 1;
     const ua = UV[a * 2] ?? 0;
     const va = UV[a * 2 + 1] ?? 0;
@@ -132,15 +145,6 @@ export function rasteriseVis(
       s.surface[t] === 1,
     );
     mip[t] = m;
-    const lx = ax < bx ? Math.min(ax, cx) : Math.min(bx, cx);
-    const hx = ax > bx ? Math.max(ax, cx) : Math.max(bx, cx);
-    const ly = ay < by ? Math.min(ay, cy) : Math.min(by, cy);
-    const hy = ay > by ? Math.max(ay, cy) : Math.max(by, cy);
-    const minX = lx < 0 ? 0 : Math.floor(lx);
-    const maxX = hx > W - 1 ? W - 1 : Math.ceil(hx);
-    const minY = ly < 0 ? 0 : Math.floor(ly);
-    const maxY = hy > H - 1 ? H - 1 : Math.ceil(hy);
-    if (minX > maxX || minY > maxY) continue;
     const inv = 1 / area;
     // Affine edge functions, stepped per pixel.
     const A0 = (by - cy) * inv;

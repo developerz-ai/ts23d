@@ -6,8 +6,8 @@
 import type { Mesh, Rng, Vec3 } from '../core/index.ts';
 import { CREATURE_MATERIALS, defineMaterial, strandCells } from '../material/index.ts';
 import { type CardZone, type FlowSeed, hairCards, hairFlow } from '../passes/index.ts';
-import { sdf } from '../primitives/index.ts';
 import { type HairLocks, LOCK_CELLS, lockLayers } from './head-locks.ts';
+import { rootSurface } from './root-surface.ts';
 
 /** One card layer of a hairstyle or beard: where it grows, how dense, how long, how it lies. */
 export interface CardLayer {
@@ -64,9 +64,10 @@ export interface ScalpCardOptions {
 /** A field sampled on a lazy `cell` lattice and blended trilinearly: a whole-bust sculpt is far
  *  too slow to query at every card step, its lattice nodes are shared by neighbouring cards. */
 function lattice(f: (p: Vec3) => number, cell: number): (p: Vec3) => number {
-  const memo = new Map<string, number>();
+  const memo = new Map<number, number>();
+  // One number per node: ±2^16 cells a side (262 m at 4 mm), all under 2^53.
   const node = (i: number, j: number, k: number): number => {
-    const key = `${i},${j},${k}`;
+    const key = ((i + 65536) * 131072 + j + 65536) * 131072 + k + 65536;
     let v = memo.get(key);
     if (v === undefined) {
       v = f([i * cell, j * cell, k * cell]);
@@ -78,8 +79,12 @@ function lattice(f: (p: Vec3) => number, cell: number): (p: Vec3) => number {
     const x = p[0] / cell;
     const y = p[1] / cell;
     const z = p[2] / cell;
-    const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)];
-    const [u, v, w] = [x - i, y - j, z - k];
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const k = Math.floor(z);
+    const u = x - i;
+    const v = y - j;
+    const w = z - k;
     let out = 0;
     for (let c = 0; c < 8; c++) {
       const a = c & 1;
@@ -98,7 +103,7 @@ export function scalpCards(o: ScalpCardOptions): Mesh | null {
   const strip = o.locks ? 'hair_locks' : 'hair_clumps';
   defineMaterial(CREATURE_MATERIALS[strip]);
   const layers = o.locks ? lockLayers(o.layers, o.locks, o.lod) : o.layers;
-  const root = sdf({ field: o.field, bounds: o.bounds, resolution: o.cell, color: () => o.color });
+  const root = rootSurface(o.field, o.bounds, o.cell, o.color);
   const k = o.lod === 0 ? 1 : 0.25;
   const wide = o.lod === 0 ? 1 : 2;
   // A margin (half a card width, ≤ 4 mm) inside the region keeps roots off the hairline edge.

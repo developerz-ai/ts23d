@@ -49,19 +49,21 @@ const STRAND_GRAIN = 0.012;
 const STRAND_LENGTH = 0.06;
 const strandNoise = valueNoise(createRng(7151), { scale: STRAND_GRAIN, octaves: 1 });
 
-/** −1..1: noise averaged along unit `dir` under a Hann window (line-integral convolution). */
+/** Where along the strand it is sampled (metres), under a Hann window, and the weights' sum. */
+const TAPS = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => ({
+  t: (i / 4) * STRAND_LENGTH,
+  w: 0.5 + 0.5 * dmath.cos((Math.PI * i) / 5),
+}));
+const TAPS_SUM = TAPS.reduce((s, { w }) => s + w, 0);
+// A mean of ~2·length/grain independent samples shrinks by its square root: restore it.
+const GAIN = Math.sqrt((2 * STRAND_LENGTH) / STRAND_GRAIN) * 0.5;
+
+/** −1..1: noise averaged along unit `dir` under the window (line-integral convolution). */
 export function streak(p: Vec3, dir: Vec3): number {
   let sum = 0;
-  let wsum = 0;
-  for (let i = -4; i <= 4; i++) {
-    const w = 0.5 + 0.5 * dmath.cos((Math.PI * i) / 5);
-    const t = (i / 4) * STRAND_LENGTH;
+  for (const { t, w } of TAPS)
     sum += w * strandNoise([p[0] + dir[0] * t, p[1] + dir[1] * t, p[2] + dir[2] * t]);
-    wsum += w;
-  }
-  // A mean of ~2·length/grain independent samples shrinks by its square root: restore it.
-  const gain = Math.sqrt((2 * STRAND_LENGTH) / STRAND_GRAIN) * 0.5;
-  return Math.max(-1, Math.min(1, (sum / wsum) * gain));
+  return Math.max(-1, Math.min(1, (sum / TAPS_SUM) * GAIN));
 }
 
 /** Warm sub-surface red seen through thin skin and fur against light (linear). */
@@ -137,7 +139,8 @@ export function painted(
       up > 0 ? [1 + up * 0.1, 1 + up * 0.04, 1 - up * 0.12] : [1 + up * 0.08, 1, 1 - up * 0.1];
     // Edge highlight: thin up-facing crests (wing bones, horn ridges, spine edges) catch the key.
     const ti = d * 0.6;
-    const crest = clamp((field([x - n[0] * ti, y - n[1] * ti, z - n[2] * ti]) + ti) / ti);
+    const crest =
+      n[2] > 0 ? clamp((field([x - n[0] * ti, y - n[1] * ti, z - n[2] * ti]) + ti) / ti) : 0;
     const edge = 1 + (o.edge ?? 0.35) * crest * Math.max(0, n[2]) * k;
     const ground = g > 0 ? 0.62 + 0.38 * clamp(z / g) : 1;
     // Shadow = 1 − light, cast cool red-violet (blue falls off least), never toward black.

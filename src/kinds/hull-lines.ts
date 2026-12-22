@@ -95,6 +95,24 @@ export function validateHull(o: HullOptions): void {
       `hull bootTop is ${boot} with freeboard ${o.freeboard}`,
       'the boot-top band sits above the waterline and below the deck edge: 0 < bootTop < freeboard',
     );
+  const stern = o.stern ?? 'round';
+  if (stern !== 'round' && stern !== 'transom')
+    throw bad(`hull stern '${String(stern)}' is unknown`, "use 'round' or 'transom'");
+  const flare = o.flare ?? 0.06;
+  // From 1 up the waterline breadth is nothing or crosses to the other side.
+  if (!(flare >= -0.5 && flare < 1))
+    throw bad(`hull flare is ${flare}`, 'use 0 … 0.3; below 0 is tumblehome, down to -0.5');
+  const entrance = o.entrance ?? 2;
+  if (!(entrance >= 0.5 && entrance <= 10))
+    throw bad(`hull entrance is ${entrance}`, 'use 1.4 (sharp) … 3 (bluff)');
+  if (o.sheer && !o.sheer.every((s) => Number.isFinite(s) && o.freeboard + s > boot))
+    throw bad(
+      `hull sheer is [${o.sheer.join(', ')}] on freeboard ${o.freeboard}`,
+      'give the rise at [bow, stern] in metres; the deck edge stays above the boot-top band',
+    );
+  const bulwark = o.bulwark ?? 0;
+  if (!(bulwark >= 0 && Number.isFinite(bulwark)))
+    throw bad(`hull bulwark is ${bulwark}`, 'give its height above the deck in metres, 0 for none');
   const camber = o.camber ?? o.beam / 50;
   if (!(camber >= 0 && camber <= o.beam / 4))
     throw bad(`hull camber is ${camber}`, 'use 0 … beam / 4 metres (beam / 50 is typical)');

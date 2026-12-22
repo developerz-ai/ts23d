@@ -23,7 +23,6 @@ export function partMasks(
   const ids = new Int16Array(width * height).fill(-1);
   const depth = new Float32Array(width * height).fill(Infinity);
   const meshes = worldParts(asset);
-  const names = asset.parts.filter((p) => p.mesh).map((p) => p.name);
   meshes.forEach((m, id) => {
     for (let i = 0; i < m.indices.length; i += 3) {
       const [a, b, c] = [0, 1, 2].map((k) => {
@@ -51,7 +50,7 @@ export function partMasks(
         }
     }
   });
-  return { width, height, ids, parts: names };
+  return { width, height, ids, parts: meshes.map((m) => m.name) };
 }
 
 /** Pixel box [x0, y0, x1, y1] (inclusive) of a part's mask grown by `margin` × its size, or null. */

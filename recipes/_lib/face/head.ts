@@ -16,6 +16,7 @@ export const CUT_Z = 0.452;
 const PIVOT: Vec3 = [0.03, 0, CUT_Z];
 
 export interface FaceHead {
+  /** The warped base (made on first read: a spec's landmarks need only `map`). */
   readonly mesh: QuadMesh;
   /** Base point → bust point (warp, then scale). */
   readonly map: (p: Vec3) => Vec3;
@@ -69,7 +70,6 @@ function check(c: Character): void {
 
 export function faceHead(c: Character, rng: Rng): FaceHead {
   check(c);
-  const { mesh: base } = faceBase();
   const pairs = warpPairs(c, rng.fork('asym'));
   const tps = tpsWarp(pairs.from, pairs.to, { stiffness: 0 });
   const s = c.race.scale;
@@ -78,36 +78,44 @@ export function faceHead(c: Character, rng: Rng): FaceHead {
     PIVOT[1] + (q[1] - PIVOT[1]) * s,
     PIVOT[2] + (q[2] - PIVOT[2]) * s,
   ];
-  const p = new Float64Array(base.p.length);
-  for (let v = 0; v < p.length; v += 3) {
-    const q = tps.map([base.p[v] ?? 0, base.p[v + 1] ?? 0, base.p[v + 2] ?? 0]);
-    p[v] = q[0];
-    p[v + 1] = q[1];
-    p[v + 2] = q[2];
-  }
   const frame = (side: 1 | -1) => {
     const f = (k: Vec3): Vec3 => tps.map(side > 0 ? k : mirrorY(k));
     return { top: f(LEFT.earTop), lobe: f(LEFT.earLobe), tragion: f(LEFT.tragion) };
   };
-  shapeEars(p, earMask(base), c.race.ears, frame(1), frame(-1));
+  const warp = (): QuadMesh => {
+    const { mesh: base } = faceBase();
+    const p = new Float64Array(base.p.length);
+    for (let v = 0; v < p.length; v += 3) {
+      const q = tps.map([base.p[v] ?? 0, base.p[v + 1] ?? 0, base.p[v + 2] ?? 0]);
+      p[v] = q[0];
+      p[v + 1] = q[1];
+      p[v + 2] = q[2];
+    }
+    shapeEars(p, earMask(base), c.race.ears, frame(1), frame(-1));
+    for (let v = 0; v < p.length; v += 3) {
+      const q = scaled([p[v] ?? 0, p[v + 1] ?? 0, p[v + 2] ?? 0]);
+      p[v] = q[0];
+      p[v + 1] = q[1];
+      p[v + 2] = q[2];
+    }
+    return { p, q: base.q };
+  };
+  let mesh: QuadMesh | null = null;
   // The helix tops through the same deformer (weight 1), for the hair to avoid.
   const tips = new Float64Array([...tps.map(LEFT.earTop), ...tps.map(mirrorY(LEFT.earTop))]);
   shapeEars(tips, new Float32Array([1, 1]), c.race.ears, frame(1), frame(-1));
   const tip = (i: number): Vec3 =>
     scaled([tips[i * 3] ?? 0, tips[i * 3 + 1] ?? 0, tips[i * 3 + 2] ?? 0]);
-  for (let v = 0; v < p.length; v += 3) {
-    const q = scaled([p[v] ?? 0, p[v + 1] ?? 0, p[v + 2] ?? 0]);
-    p[v] = q[0];
-    p[v + 1] = q[1];
-    p[v + 2] = q[2];
-  }
   const sizeAt = (q: Vec3): number => {
     const [a = 1, b = 0, cc = 0, d = 0, e = 1, f = 0, g = 0, h = 0, i = 1] = tps.jacobian(q);
     const det = a * (e * i - f * h) - b * (d * i - f * g) + cc * (d * h - e * g);
     return dmath.cbrt(Math.max(1e-3, det)) * s;
   };
   return {
-    mesh: { p, q: base.q },
+    get mesh() {
+      mesh ??= warp();
+      return mesh;
+    },
     map: (q) => scaled(tps.map(q)),
     sizeAt,
     scale: s,

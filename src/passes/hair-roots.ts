@@ -102,28 +102,36 @@ export function poissonRoots(
   // A loop, not Math.max(...): a dense zone has more darts than a call takes arguments.
   let cell = 1e-6;
   for (const d of darts) if (d.r > cell) cell = d.r;
-  const grid = new Map<string, Root[]>();
-  const key = (x: number, y: number, z: number): string => `${x},${y},${z}`;
+  // Kept roots by grid cell. Cells far apart may share a number: that costs a distance test, and
+  // the distance alone decides.
+  const grid = new Map<number, Root[]>();
+  const key = (x: number, y: number, z: number): number => x + 100003 * (y + 100003 * z);
+  const free = (d: Root, x: number, y: number, z: number): boolean => {
+    for (let i = x - 1; i <= x + 1; i++)
+      for (let j = y - 1; j <= y + 1; j++)
+        for (let k = z - 1; k <= z + 1; k++) {
+          const near = grid.get(key(i, j, k));
+          if (!near) continue;
+          for (const o of near)
+            if (dmath.hypot(o.p[0] - d.p[0], o.p[1] - d.p[1], o.p[2] - d.p[2]) < Math.min(o.r, d.r))
+              return false;
+        }
+    return true;
+  };
   const kept: Root[] = [];
   let cards = 0;
   for (const d of darts) {
-    const g = d.p.map((v) => Math.floor(v / cell));
-    let free = true;
-    for (let x = -1; x <= 1 && free; x++)
-      for (let y = -1; y <= 1 && free; y++)
-        for (let w = -1; w <= 1 && free; w++)
-          for (const o of grid.get(key((g[0] ?? 0) + x, (g[1] ?? 0) + y, (g[2] ?? 0) + w)) ?? [])
-            if (
-              dmath.hypot(o.p[0] - d.p[0], o.p[1] - d.p[1], o.p[2] - d.p[2]) < Math.min(o.r, d.r)
-            ) {
-              free = false;
-              break;
-            }
-    if (!free) continue;
+    const [x, y, z] = [
+      Math.floor(d.p[0] / cell),
+      Math.floor(d.p[1] / cell),
+      Math.floor(d.p[2] / cell),
+    ];
+    if (!free(d, x, y, z)) continue;
     kept.push(d);
     if (grows(d) && ++cards > cap) throw overCap(`more than ${cap}`, cap);
-    const k = key(g[0] ?? 0, g[1] ?? 0, g[2] ?? 0);
-    grid.set(k, [...(grid.get(k) ?? []), d]);
+    const here = grid.get(key(x, y, z));
+    if (here) here.push(d);
+    else grid.set(key(x, y, z), [d]);
   }
   return kept;
 }

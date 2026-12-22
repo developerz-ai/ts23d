@@ -1,0 +1,98 @@
+// A trim sheet whose built-in rows and cells are painted when something needs them. Painting all 59
+// takes seconds at 2048², and a render samples the few its asset maps onto (regions.ts): renderers
+// ask for those (`paintedRegions`). To everything else it is a plain PaintedSheet: the first read of
+// `albedo`, `normal` or `orm` paints what is left. A region's texels do not depend on the others
+// (generator.ts), so the bytes are `paintTrimSheet(recipe, strips)`'s whatever the order.
+
+import { paintCells, paintStrips } from './generator.ts';
+import { blankSheet } from './paint/compose.ts';
+import { DEFAULT_SHEET } from './paint/default-sheet.ts';
+import type { PaintedSheet, SheetRecipe } from './paint/types.ts';
+import { validateSheet } from './paint/validate.ts';
+import { REGIONS, regionAt } from './regions.ts';
+import { CELLS, cellRect, STRIPS, type StripId } from './trim-sheet.ts';
+
+/** The three maps; regions nobody asked for are blank. */
+export type SheetMaps = Pick<PaintedSheet, 'albedo' | 'normal' | 'orm'>;
+
+/** Paints the regions it is given that are not painted yet. */
+type Painter = (regions: Iterable<number>) => SheetMaps;
+const painters = new WeakMap<PaintedSheet, Painter>();
+
+/** Each cell by its region. */
+const CELL_AT = new Map(
+  CELLS.map((id) => {
+    const r = cellRect(id);
+    return [regionAt((r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2), id];
+  }),
+);
+
+/** Copy the texels of one region from one sheet to another. */
+function copyRegion(from: SheetMaps, to: SheetMaps, size: number, region: number): void {
+  const cell = CELL_AT.get(region);
+  const { u0, u1, v0, v1 } = cell
+    ? cellRect(cell)
+    : { u0: 0, u1: 1, v0: region / 64, v1: (region + 1) / 64 };
+  for (let y = Math.round(v0 * size); y < Math.round(v1 * size); y++) {
+    const a = (y * size + Math.round(u0 * size)) * 4;
+    const b = (y * size + Math.round(u1 * size)) * 4;
+    for (const map of ['albedo', 'normal', 'orm'] as const)
+      to[map].set(from[map].subarray(a, b), a);
+  }
+}
+
+/**
+ * The sheet of `recipe` with the project materials `strips` (painted now: their definitions may be
+ * gone later). `base`, a lazy sheet of the same recipe without them, paints the built-ins for it.
+ */
+export function lazySheet(
+  recipe: SheetRecipe,
+  strips: readonly string[],
+  base?: PaintedSheet,
+): PaintedSheet {
+  validateSheet(recipe);
+  const size = recipe.size ?? 4096;
+  // The recipes as they are now: the house table is mutable.
+  const look: SheetRecipe = {
+    ...recipe,
+    strips: Object.fromEntries(
+      STRIPS.map((id) => [id, recipe.strips[id] ?? DEFAULT_SHEET.strips[id]]),
+    ),
+  };
+  const maps = blankSheet(size);
+  paintStrips(maps, recipe, strips as readonly StripId[]);
+  const done = new Set<number>();
+  const paint: Painter = (regions) => {
+    for (const r of regions) {
+      if (done.has(r)) continue;
+      const strip = STRIPS[r];
+      const cell = CELL_AT.get(r);
+      if (base && (strip || cell)) copyRegion(paintedRegions(base, [r]), maps, size, r);
+      else if (strip) paintStrips(maps, look, [strip]);
+      else if (cell) paintCells(maps, look, [cell]);
+      // Last: a region whose paint throws must throw again, not come back blank.
+      done.add(r);
+    }
+    return maps;
+  };
+  const whole = (): SheetMaps => paint(Array.from({ length: REGIONS }, (_, r) => r));
+  const sheet: PaintedSheet = {
+    size,
+    get albedo() {
+      return whole().albedo;
+    },
+    get normal() {
+      return whole().normal;
+    },
+    get orm() {
+      return whole().orm;
+    },
+    strips,
+  };
+  painters.set(sheet, paint);
+  return sheet;
+}
+
+/** The maps of `sheet` with at least `regions` painted (a sheet that is not lazy: as it is). */
+export const paintedRegions = (sheet: PaintedSheet, regions: Iterable<number>): SheetMaps =>
+  painters.get(sheet)?.(regions) ?? sheet;

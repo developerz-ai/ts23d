@@ -37,6 +37,11 @@ export interface CreatureOptions {
    * there. Default none.
    */
   readonly body?: (b: Bones, lod: Lod) => readonly SculptEdit[];
+  /**
+   * `false`: the sculpt alone in the coat's flat colour, no pattern and no painted tone, at about
+   * half the build time. For sweeps and tuning that read only the shape. Default true.
+   */
+  readonly paint?: boolean;
 }
 
 export interface CreatureInfo {

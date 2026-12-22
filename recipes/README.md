@@ -1,13 +1,14 @@
 # recipes/ — one folder per asset
 
-Each asset is a folder: `recipes/<name>/<name>.ts` (the recipe), `recipes/<name>/README.md` (this dossier)
-and `recipes/<name>/out/<asset>/` (hero.png, sheet.png, manifest.json — committed, refreshed by
-`bun run shots`, checked by the recipes gate). The dossier is `recipes/<name>/README.md`. The agent writes it BEFORE the recipe; the recipe's
-`sources` and `real.measures` are copied from it, and the `measures` gate proves the model matches.
-Photos are linked, never committed (licences); downloads go to `tmp/refs/<name>/` (gitignored).
-Under its title every dossier carries a generated preview block (live gallery link, hero.png, sheet.png
-per asset): `bun run readmes` writes it, `bun run shots` refreshes it, the conventions gate fails on a
-stale one. Never edit inside the `t3d:preview` markers.
+| In `recipes/<name>/` | What |
+|---|---|
+| `README.md` | the dossier: write it BEFORE the recipe (template below); `sources` and `real.measures` are copied from it |
+| `<name>.ts` | the recipe; big assets split into sibling modules |
+| `out/<asset>/` | committed renders and `manifest.json`: `bun run shots <name>` writes them, the gate compares them with a fresh compile |
+
+`bun run t3d new <name>` writes the first two, ready to build. `_lib/` and `_parts/` hold code shared between recipes: search [`_parts`](_parts/README.md) before writing geometry.
+
+Photos are linked, never committed (licences); downloads go to `tmp/refs/<name>/` (gitignored). `bun run readmes` writes the preview block between the `t3d:preview` markers: never edit it by hand.
 
 ## Template
 

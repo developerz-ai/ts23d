@@ -349,7 +349,7 @@ export const setts = defineMaterial({
 | Colour | `ramp(field, [[t, '#hex'], …])` · `colour('#hex')` · `.mix(other, mask)` · `.mul(tone)` |
 | Output | `tex.material({ height, depth, albedo, roughness, metalness, occlusion })` → `defineMaterial({ graph })` |
 
-**Checked at definition.** `defineMaterial` probe-paints the graph on a two-tile grid and throws
+**Checked when first painted.** The first sheet that needs a material probe-paints its graph on a two-tile grid and throws
 `T3D_MATERIAL_INVALID` when the second tile differs from the first (not tileable: a `tex.fn` must
 repeat every `ctx.tileU`), when an output is NaN, or when albedo, roughness, metalness or occlusion
 leaves 0..1. The message names the output and the fix. A slope mask needs the mesh normal, so it

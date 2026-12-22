@@ -6,7 +6,7 @@
 
 import { type Mesh, MeshBuilder, normalize, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
-import { count, invalid } from './check.ts';
+import { count, finiteNumber, invalid } from './check.ts';
 import { mirroredV, stripVMetres } from './strip-uv.ts';
 
 export interface HeightfieldOptions {
@@ -32,6 +32,7 @@ export function heightfield(o: HeightfieldOptions): Mesh {
     );
   const nx = count('heightfield cells[0]', o.cells[0], 1, 4096);
   const ny = count('heightfield cells[1]', o.cells[1], 1, 4096);
+  finiteNumber('heightfield skirt', o.skirt ?? 0, 'the z the walls go down to, e.g. skirt: 0');
   const dx = (x1 - x0) / nx;
   const dy = (y1 - y0) / ny;
   const rect = stripRect(o.strip ?? 'plain');
@@ -45,6 +46,11 @@ export function heightfield(o: HeightfieldOptions): Mesh {
       const x = x0 + i * dx;
       const y = y0 + j * dy;
       const z = o.height(x, y);
+      if (!Number.isFinite(z))
+        invalid(
+          `heightfield height(${x}, ${y}) is ${z}`,
+          'return a finite height over the whole rect (guard divisions by zero)',
+        );
       // Central differences: n ∝ [(hL − hR) / dx, (hD − hU) / dy, 2]. Scaled by min(dx, dy) so a
       // square grid multiplies by exactly 1 (D-normal on rectangular cells, same bytes on square).
       const m = Math.min(dx, dy);
@@ -118,13 +124,24 @@ function skirt(
       const ca = o.skirtColor ?? a?.color ?? zero;
       const cb = o.skirtColor ?? c?.color ?? zero;
       const [sa, sb] = [Math.sign(az - base), Math.sign(bz - base)];
+      // Terrain that lies on the base has no wall there: zero-area triangles otherwise.
+      if (sa === 0 && sb === 0) {
+        run += step;
+        continue;
+      }
       const ta = v([ax, ay, az], nrm, run, ca, sa > 0);
       const tb = v([bx, by, bz], nrm, run + step, cb, sb > 0);
       const ba = v([ax, ay, base], nrm, run, ca, sa < 0);
       const bb = v([bx, by, base], nrm, run + step, cb, sb < 0);
-      if (sa * sb >= 0) {
-        if (sa + sb >= 0) b.quad(ba, bb, tb, ta);
+      if (sa * sb > 0) {
+        if (sa > 0) b.quad(ba, bb, tb, ta);
         else b.quad(ta, tb, bb, ba);
+      } else if (sa * sb === 0) {
+        // One end on the base: the wall is a triangle.
+        if (sa > 0) b.tri(ba, tb, ta);
+        else if (sb > 0) b.tri(ba, bb, tb);
+        else if (sa < 0) b.tri(ta, bb, ba);
+        else b.tri(ta, tb, bb);
       } else {
         // The terrain crosses the base inside this cell: one triangle each side of the crossing.
         const t = (base - az) / (bz - az);

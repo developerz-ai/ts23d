@@ -43,23 +43,36 @@ export function planCapsules(b: Bones): WeightBone[] {
 
 /** Closest point on the capsule union's surface, and the distance to it. */
 export function capsuleProjector(caps: readonly WeightBone[]) {
+  // Per capsule: a, b − a, |b − a|², the radius at a and its change to b.
+  const C = Float64Array.from(
+    caps.flatMap((c) => {
+      const u = [c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]] as const;
+      const r1 = c.r1 ?? 0;
+      const l2 = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
+      return [...c.a, ...u, l2, r1, (c.r2 ?? c.r1 ?? 0) - r1];
+    }),
+  );
   return (p: Vec3): { q: Vec3; e: number } => {
+    const [x, y, z] = p;
     let best = Infinity;
     let q: Vec3 = p;
-    for (const c of caps) {
-      const u: Vec3 = [c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]];
-      const w: Vec3 = [p[0] - c.a[0], p[1] - c.a[1], p[2] - c.a[2]];
-      const l2 = u[0] * u[0] + u[1] * u[1] + u[2] * u[2];
-      const t =
-        l2 > 0 ? Math.min(1, Math.max(0, (w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) / l2)) : 0;
-      const r = (c.r1 ?? 0) + ((c.r2 ?? c.r1 ?? 0) - (c.r1 ?? 0)) * t;
-      const o: Vec3 = [c.a[0] + u[0] * t, c.a[1] + u[1] * t, c.a[2] + u[2] * t];
-      const d = dmath.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]);
+    for (let i = 0; i < C.length; i += 9) {
+      const [ax, ay, az] = [C[i] as number, C[i + 1] as number, C[i + 2] as number];
+      const [ux, uy, uz] = [C[i + 3] as number, C[i + 4] as number, C[i + 5] as number];
+      const l2 = C[i + 6] as number;
+      const along = (x - ax) * ux + (y - ay) * uy + (z - az) * uz;
+      const t = l2 > 0 ? Math.min(1, Math.max(0, along / l2)) : 0;
+      const r = (C[i + 7] as number) + (C[i + 8] as number) * t;
+      const [ox, oy, oz] = [ax + ux * t, ay + uy * t, az + uz * t];
+      const d2 = (x - ox) * (x - ox) + (y - oy) * (y - oy) + (z - oz) * (z - oz);
+      // Past the best so far, with room for the rounding: most capsules, without their root.
+      if (d2 > (r + best) * (r + best) * (1 + 1e-9)) continue;
+      const d = Math.sqrt(d2);
       const e = Math.abs(d - r);
       if (e >= best) continue;
       best = e;
       const k = d > 1e-9 ? r / d : 0;
-      q = [o[0] + (p[0] - o[0]) * k, o[1] + (p[1] - o[1]) * k, o[2] + (p[2] - o[2]) * k];
+      q = [ox + (x - ox) * k, oy + (y - oy) * k, oz + (z - oz) * k];
     }
     return { q, e: best };
   };

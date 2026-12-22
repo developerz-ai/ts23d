@@ -49,8 +49,10 @@ export async function heroOne(asset: Asset, args: Args, look: SheetSource): Prom
   const path = join(dir, variant ? `hero_${variant}.png` : 'hero.png');
   const lod0 = compileOnce(asset, { lod: 0, ...(variant ? { variant } : {}) });
   const sheet = sheetOf(look, lod0);
-  // Under the queue the tracer uses the CPU tokens it was granted (same bytes at any count).
-  const threads = grantedCpu();
+  // Under the queue the tracer uses the CPU tokens it was granted (same bytes at any count); it
+  // takes 256 at most.
+  const granted = grantedCpu();
+  const threads = granted === undefined ? undefined : Math.min(256, granted);
   await writeWhole(
     path,
     args.quality === 'path'
@@ -96,6 +98,7 @@ export async function reviewOne(
   const refs = await refsFor(asset.name, recipe);
   const pack = reviewPack(asset, {
     ...args.render,
+    lods: ([0, 1, 2] as const).map((lod) => compileOnce(asset, { lod })),
     ...('albedo' in look ? { sheet: look } : { sheetRecipe: look }),
     ...(refs ? { refs } : {}),
   });

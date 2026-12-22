@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, sculptField, type Vec3 } from '@developerz.ai/ts23d';
-import { hairSculpt } from './hair.ts';
+import { hairSculpt, scalpOf } from './hair.ts';
 import { beardBody, moustacheOf } from './hair-beard.ts';
 import { faceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
@@ -82,5 +82,27 @@ describe('face beard', () => {
     // LOD0/1: the root colour in shadow (gaps between the locks read as depth); the far LOD,
     // which has no cards, keeps the brighter mid tone.
     expect(red(1)).toBeLessThan(red(2) * 0.75);
+  });
+});
+
+describe('scalp field', () => {
+  it('is kept for the next LOD’s equal head, and measured anew for another', () => {
+    const first = scalpOf(head);
+    // Each LOD warps the base again: another object, the same points.
+    expect(scalpOf(faceHead(dwarf, createRng(1)))).toBe(first);
+    const old = faceHead({ ...dwarf, age: 1 }, createRng(1));
+    const other = scalpOf(old);
+    expect(other).not.toBe(first);
+    expect(scalpOf(head)).not.toBe(other);
+    // A point the two heads disagree on, asked again after the switch back.
+    const p = head.map(MIDLINE.menton);
+    expect(scalpOf(head).field(p)).toBe(first.field(p));
+  });
+
+  it('a head moved in place is another head', () => {
+    const moved = faceHead(dwarf, createRng(1));
+    const before = scalpOf(moved);
+    moved.mesh.p[2] = (moved.mesh.p[2] ?? 0) + 0.01;
+    expect(scalpOf(moved)).not.toBe(before);
   });
 });

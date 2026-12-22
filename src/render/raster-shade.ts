@@ -6,8 +6,9 @@
 // the pixels whose sheet texel is cut away (D300).
 
 import type { Vec3 } from '../core/index.ts';
+import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
-import { fill, projectAll, srgb8 } from './raster-fill.ts';
+import { fill, projectAll } from './raster-fill.ts';
 import { albedoAt, cutAt, type SheetTones } from './sheet-tones.ts';
 import { footprintMip } from './vis-buffer.ts';
 import type { worldParts } from './world-parts.ts';
@@ -65,7 +66,7 @@ export function drawSmooth(
     const a = m.indices[i] ?? 0;
     const b = m.indices[i + 1] ?? 0;
     const c = m.indices[i + 2] ?? 0;
-    const level = tones ? sheetLevel(P, U, a, b, c, tones.sheet.size) : 0;
+    const level = tones ? sheetLevel(P, U, a, b, c, tones.size) : 0;
     fill(t.depth, t.width, t.height, P, a, b, c, (k, w0, w1, w2) => {
       const u = (U[a * 2] ?? 0) * w0 + (U[b * 2] ?? 0) * w1 + (U[c * 2] ?? 0) * w2;
       const v = (U[a * 2 + 1] ?? 0) * w0 + (U[b * 2 + 1] ?? 0) * w1 + (U[c * 2 + 1] ?? 0) * w2;
@@ -79,7 +80,7 @@ export function drawSmooth(
       const o = k * 4;
       for (let q = 0; q < 3; q++) {
         const col = (C[a * 3 + q] ?? 1) * w0 + (C[b * 3 + q] ?? 1) * w1 + (C[c * 3 + q] ?? 1) * w2;
-        t.px[o + q] = srgb8(col * (tones ? (ALB[q] ?? 1) : 1) * shade);
+        t.px[o + q] = toSrgb8(col * (tones ? (ALB[q] ?? 1) : 1) * shade);
       }
       t.px[o + 3] = 255;
       return true;
