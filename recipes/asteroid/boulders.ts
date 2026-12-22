@@ -99,12 +99,8 @@ export function looseBoulders(ctx: BuildContext, body: Body, rock: Mesh): Mesh {
         b.vertex({
           p,
           n: nf,
-          uv: [
-            strip.u0 + ((dot(p, t) + i) / strip.metres) * (strip.u1 - strip.u0),
-            strip.v0 +
-              (strip.v1 - strip.v0) *
-                (0.5 + 0.3 * Math.max(-1, Math.min(1, dot(along(p, foot, -1), s) / r))),
-          ],
+          // Mapped with the rock it lies on (asteroid.ts).
+          uv: [strip.u0, strip.v0],
           color: [tone[0] * k, tone[1] * k, tone[2] * k],
         }),
       );

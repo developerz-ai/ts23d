@@ -3,8 +3,18 @@
 // must be one function of world position, so a neighbour tile meets this one along the cut.
 
 import { describe, expect, it } from 'bun:test';
-import { createRng, dmath, type TerrainGrid, terrainGrid } from '@developerz.ai/ts23d';
-import { crop, FLOOR, fieldHeight, RECT, riverLevel, tileField, valleyFrame } from './field.ts';
+import { createRng, dmath, sampler, type TerrainGrid, terrainGrid } from '@developerz.ai/ts23d';
+import {
+  crop,
+  type FieldParams,
+  FLOOR,
+  fieldHeight,
+  RECT,
+  riverLevel,
+  tileField,
+  valleyFrame,
+  valleyPoint,
+} from './field.ts';
 import { mountainRange, VARIANTS } from './mountain_range.ts';
 
 const params = { ...mountainRange.defaults, ...VARIANTS.mountain_range.params };
@@ -91,4 +101,48 @@ describe('the valley floor', () => {
     expect(off.length).toBeGreaterThan(2000);
     expect(off[Math.floor(off.length * 0.9)] ?? 99).toBeLessThan(7);
   });
+});
+
+/**
+ * Metres between neighbouring gullies along the valley's sides, read on lines 260, 340 and 420 m from
+ * its middle. A gully is a low at least 15 m under the crests either side of it.
+ */
+function gullyGaps(p: Readonly<FieldParams>, seed: number): number[] {
+  const z = sampler(tileField(createRng(seed), p));
+  const centre = valleyPoint(createRng(seed), p);
+  const middle = p.offset[0] * p.valley[0] + p.offset[1] * p.valley[1];
+  const out: number[] = [];
+  for (const side of [-1, 1])
+    for (const off of [260, 340, 420]) {
+      let [low, lowAt, high, falling, last] = [Infinity, 0, -Infinity, true, Number.NaN];
+      for (let a = middle - 1400; a <= middle + 1400; a += 10) {
+        const [cx, cy] = centre(a);
+        const [x, y] = [cx - side * off * p.valley[1], cy + side * off * p.valley[0]];
+        if (Math.abs(x) > 990 || Math.abs(y) > 990) continue;
+        const h = z(x, y);
+        if (falling) {
+          if (h < low) [low, lowAt] = [h, a];
+          if (h > low + 15) {
+            if (!Number.isNaN(last)) out.push(lowAt - last);
+            [last, falling, high] = [lowAt, false, h];
+          }
+        } else {
+          high = Math.max(high, h);
+          if (h < high - 15) [falling, low, lowAt] = [true, h, a];
+        }
+      }
+    }
+  return out;
+}
+
+describe('the spurs', () => {
+  // Rock whose hardness varied at one scale only spaced them like teeth: 0.33 to 0.41 on every tile.
+  for (const [name, v] of Object.entries(VARIANTS))
+    it(`${name}: stand at uneven distances (spread over mean above 0.44)`, () => {
+      const gaps = gullyGaps({ ...mountainRange.defaults, ...v.params }, v.seed);
+      expect(gaps.length).toBeGreaterThan(20);
+      const mean = gaps.reduce((s, d) => s + d, 0) / gaps.length;
+      const spread = Math.sqrt(gaps.reduce((s, d) => s + (d - mean) * (d - mean), 0) / gaps.length);
+      expect(spread / mean).toBeGreaterThan(0.44);
+    });
 });

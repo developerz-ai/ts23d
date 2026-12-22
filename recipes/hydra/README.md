@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ hydra** in 3D](https://developerz-ai.github.io/ts23d/hydra/) | [![hydra beauty render](out/hydra/hero.png)](out/hydra/hero.png) | [![hydra contact sheet](out/hydra/sheet.png)](out/hydra/sheet.png) |
+| [**▶ hydra** in 3D](https://developerz-ai.github.io/ts23d/hydra/)<br>161k / 38.6k / 7.05k triangles | [![hydra beauty render](out/hydra/hero.png)](out/hydra/hero.png) | [![hydra contact sheet](out/hydra/sheet.png)](out/hydra/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Brief
@@ -32,7 +32,7 @@ Claw length, osteoderm size, horn and crest shapes have no borrowed number: they
 ## Scale (design, metres; +X front, Z up)
 | Dimension | Value |
 |---|---|
-| Trunk, chest to hip, along the spine | 2.9 |
+| Trunk, chest to hip, along the spine | 2.9 (2.8 built: the chest sits under the neck roots; half a metre ahead of them its end was a green ball the necks grew round) |
 | Tail along its curve | 3.3 |
 | Back height at the shoulder | about 1.5 |
 | Neck arcs | 2.8 to 3.2 |

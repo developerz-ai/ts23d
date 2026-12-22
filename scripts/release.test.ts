@@ -179,8 +179,8 @@ it('stamps the tree: version files, link index and docs/changelog/ with no drift
 it('a mistyped mode stamps nothing', async () => {
   const good = `${LOG}\n[Unreleased]: ${REPO}/compare/v0.4.0...HEAD\n[0.4.0]: ${REPO}/releases/tag/v0.4.0\n`;
   const r = await stampIn(good, ['--chek', '0.5.0']);
-  expect(r.code).toBe(1);
-  expect(r.err).toContain("unknown mode '--chek'");
+  expect(r.code).toBe(2);
+  expect(r.err).toContain('unknown flag --chek');
   expect(r.err).toContain('fix:');
   expect(await Bun.file(join(r.dir, 'package.json')).json()).toEqual({ version: '0.4.0' });
   expect(await Bun.file(join(r.dir, 'CHANGELOG.md')).text()).not.toContain('[0.5.0]');

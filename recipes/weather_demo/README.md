@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ weather_demo** in 3D](https://developerz-ai.github.io/ts23d/weather_demo/) | [![weather_demo beauty render](out/weather_demo/hero.png)](out/weather_demo/hero.png) | [![weather_demo contact sheet](out/weather_demo/sheet.png)](out/weather_demo/sheet.png) |
+| [**▶ weather_demo** in 3D](https://developerz-ai.github.io/ts23d/weather_demo/)<br>21.2k / 6.65k / 1.55k triangles | [![weather_demo beauty render](out/weather_demo/hero.png)](out/weather_demo/hero.png) | [![weather_demo contact sheet](out/weather_demo/sheet.png)](out/weather_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

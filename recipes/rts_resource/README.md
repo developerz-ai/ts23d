@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_resource** in 3D](https://developerz-ai.github.io/ts23d/rts_resource/) | [![rts_resource beauty render](out/rts_resource/hero.png)](out/rts_resource/hero.png) | [![rts_resource contact sheet](out/rts_resource/sheet.png)](out/rts_resource/sheet.png) |
-| [**▶ rts_resource_depleted** in 3D](https://developerz-ai.github.io/ts23d/rts_resource_depleted/) | [![rts_resource_depleted beauty render](out/rts_resource_depleted/hero.png)](out/rts_resource_depleted/hero.png) | [![rts_resource_depleted contact sheet](out/rts_resource_depleted/sheet.png)](out/rts_resource_depleted/sheet.png) |
+| [**▶ rts_resource** in 3D](https://developerz-ai.github.io/ts23d/rts_resource/)<br>4.99k / 1.47k / 287 triangles | [![rts_resource beauty render](out/rts_resource/hero.png)](out/rts_resource/hero.png) | [![rts_resource contact sheet](out/rts_resource/sheet.png)](out/rts_resource/sheet.png) |
+| [**▶ rts_resource_depleted** in 3D](https://developerz-ai.github.io/ts23d/rts_resource_depleted/)<br>4.6k / 1.48k / 288 triangles | [![rts_resource_depleted beauty render](out/rts_resource_depleted/hero.png)](out/rts_resource_depleted/hero.png) | [![rts_resource_depleted contact sheet](out/rts_resource_depleted/sheet.png)](out/rts_resource_depleted/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -21,7 +21,8 @@ harvested), so the facets still shade: a strong glow flattened them into yellow 
 
 `rts_resource_depleted` is the same seeded rock harvested: the main cluster quarried out, the others broken
 off as stubs with a splintered, stepped break (never a flat sawn disc; tested) and spoil heaped round the
-worked side. Blocks and crystals are convex solids cut by planes (`../_lib/rts/facets.ts`), so edges stay
+worked side. The salt is a crust of hand-sized plates and the basalt has gas holes (`strips.ts`), 57 texels to a
+metre (8 before: a row of concrete drawn out over each slab; tested). Blocks and crystals are convex solids cut by planes (`../_lib/rts/facets.ts`), so edges stay
 sharp at every LOD at a fifth of the triangles of an SDF; LOD2's spoil is low, broad blocks, not one
 upright slab (tested), and the far rock keeps the near one's mean value within 15 % (tested).
 

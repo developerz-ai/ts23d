@@ -1,7 +1,7 @@
 // Saltmarch Warden — the Accord's line infantry (ORIGINAL design, see README.md and
 // ../rts_faction/README.md). The shared figure in bone ceramic armour: a sallet with a forward
 // chevron crest and an amber visor slit (helmet.ts), layered team-colour pauldrons, breastplate,
-// tassets, greaves and a power pack (armour.ts), and the "sunlance" carbine (carbine.ts) at port arms:
+// tassets and greaves (armour.ts), webbing and a power pack (load.ts), and the "sunlance" carbine (carbine.ts) at port arms:
 // the right fist round its grip (a joint QA proves), the left round the shroud. Muzzle-flash emitter
 // at the barrel tip. LOD2 stays under 380 triangles for crowds.
 
@@ -35,26 +35,32 @@ import { type Hold, unitPose } from '../_lib/rts/skeleton.ts';
 import {
   BONE,
   BONE_DARK,
+  BONE_EDGE,
   BOOT,
   BRASS,
   CLOTH,
   GLOW,
   IRON,
+  JACKET,
   LEATHER,
+  SEAM,
   SLATE,
   TEAM,
   TEAM_PAINT_WORN,
   TEAM_VARIANTS,
   teamShade,
 } from '../_lib/rts/style.ts';
-import { type Add, armour, pack, webbing } from './armour.ts';
+import { type Add, armour } from './armour.ts';
 import { carbine, HANDLE_R, MUZZLE, SHROUD, shroudR } from './carbine.ts';
 import { crest, helmetShell, helmetTrim, visor } from './helmet.ts';
+import { pack, webbing } from './load.ts';
 
 /** Materials: ceramic armour and team plates, painted gunmetal, canvas, leather, aged brass. */
 const RULES: readonly Rule[] = [
   role(BONE, 'plastic'),
   role(BONE_DARK, 'plastic'),
+  role(BONE_EDGE, 'plastic'),
+  role(SEAM, 'canvas'),
   role(TEAM, 'plastic'),
   role(teamShade(0.92), 'plastic'),
   role(SLATE, 'steel_painted'),
@@ -135,7 +141,11 @@ export const rts_soldier = defineAsset({
     const add: Add = (name, m, opts) => kit.add(name, restrip(m, RULES), opts);
     const pts = figure(kit, lod, {
       suit: CLOTH,
-      torso: { cut: 'cuirass', color: BONE, strip: 'plastic' },
+      // Far away the jacket and its plates are one bone-coloured body.
+      torso:
+        lod === 2
+          ? { cut: 'cuirass', color: BONE, strip: 'plastic' }
+          : { cut: 'cuirass', color: JACKET, strip: 'canvas' },
       boots: BOOT,
       hands: LEATHER,
       right: HOLDS.r,
@@ -213,7 +223,7 @@ export const rts_soldier = defineAsset({
     // salt dust on the tops, brine mud up the boots.
     const bare = new Set(['head', 'neck', 'visor', 'rifle_cell']);
     const hard =
-      /^(boot|helmet|torso|chest_plates|greave|elbow|gauntlet|tasset|rifle$|rifle_shroud$|pack$)/;
+      /^(boot|helmet|chest_plates|greave|elbow|gauntlet|tasset|rifle$|rifle_shroud$|pack$)/;
     // A line trooper back from the salt marsh: brine mud to mid-shin, chipped and scuffed knee
     // guards and gauntlets (where he kneels and grips), salt dust on the shoulders.
     const unit = wearOf('unit', 'warden', 41);
@@ -228,8 +238,8 @@ export const rts_soldier = defineAsset({
           // Near only: on LOD1's coarse plates the chips' cut borders cost more triangles than
           // the mid-distance view can show.
           wear: teamWearOf('warden_team', 43, [0.06, 0, 0], {
-            chips: 0.24,
-            dust: 0.22,
+            chips: 0.12,
+            dust: 0.16,
             read: 'close',
           }),
           pick: (n) => lod === 0 && /^(pauldron_[lr]|pack_flap)$/.test(n),

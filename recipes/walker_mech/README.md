@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ walker_mech** in 3D](https://developerz-ai.github.io/ts23d/walker_mech/) | [![walker_mech beauty render](out/walker_mech/hero.png)](out/walker_mech/hero.png) | [![walker_mech contact sheet](out/walker_mech/sheet.png)](out/walker_mech/sheet.png) |
+| [**▶ walker_mech** in 3D](https://developerz-ai.github.io/ts23d/walker_mech/)<br>85.8k / 17.7k / 1.03k triangles | [![walker_mech beauty render](out/walker_mech/hero.png)](out/walker_mech/hero.png) | [![walker_mech contact sheet](out/walker_mech/sheet.png)](out/walker_mech/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Design intent

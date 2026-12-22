@@ -3,35 +3,37 @@
 
 import { describe, expect, it } from 'bun:test';
 import { type BuildContext, createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { PLINTH_TOP } from '../_lib/face/bust.ts';
-import { clipCap } from '../_lib/face/clip.ts';
+import { CLOTHED, PLINTH_TOP } from '../_lib/face/bust.ts';
 import { hairSculpt, scalpOf } from '../_lib/face/hair.ts';
 import { type CardHairStyle, cardHair } from '../_lib/face/hair-cards.ts';
 import { faceCardStyle } from '../_lib/face/hair-strands.ts';
 import { withoutStrays } from '../_lib/face/hair-stray.ts';
-import { CUT_Z, faceHead } from '../_lib/face/head.ts';
+import { faceHead } from '../_lib/face/head.ts';
 import { LEFT, MIDLINE } from '../_lib/face/landmarks.ts';
-import { meshField } from '../_lib/face/mesh-field.ts';
-import { quadToMesh, stripUv } from '../_lib/face/quad.ts';
+import { BASE_Z, torsoForm } from '../_lib/face/torso-form.ts';
 import { CHARACTERS } from './characters.ts';
 
 const SEEDS = 14;
-const GREY: Vec3 = [0.5, 0.5, 0.5];
-const { character, hair } = CHARACTERS.elf;
+const { character, hair, outfit } = CHARACTERS.elf;
 const head = faceHead(character, createRng(1).fork('face'));
 const s = head.scale;
 const lobe = head.map(LEFT.earLobe);
 /** What the plinth stands on, in the head's frame. */
-const floor = CUT_Z - PLINTH_TOP;
+const floor = BASE_Z - PLINTH_TOP;
 
 function elfStyle(): CardHairStyle {
   const cap = hairSculpt(head, hair, 0);
-  // The bust as `buildFaceBust` has it, unpainted: what the fall slides over.
-  const skin = quadToMesh(head.mesh, () => GREY, stripUv('plain'));
-  const bust = clipCap(skin, [{ at: [0, 0, CUT_Z], normal: [0, 0, -1] }], GREY);
-  const solid = meshField(bust, 0.006 * s, 3).field;
+  // The dressed bust as `buildFaceBust` has it: what the fall slides over.
+  const form = torsoForm(head, character.race.body.shoulders, outfit.inset);
   const style =
-    cap && faceCardStyle(head, hair, cap, (p) => Math.min(cap.field(p), solid(p)), floor);
+    cap &&
+    faceCardStyle(
+      head,
+      hair,
+      cap,
+      (p) => Math.min(cap.field(p), form.field(p) - CLOTHED * s),
+      floor,
+    );
   if (!style) throw new Error('the elf has no hair');
   return style;
 }
@@ -76,7 +78,7 @@ describe('face_elf long hair', () => {
   it('never lies over the throat or through the floor, whatever the seed, and is no thinner', () => {
     const { stray, ...loose } = elfStyle();
     if (!stray) throw new Error('the elf’s style has no rule against strays');
-    let [front, under, all, kept] = [0, 0, 0, 0];
+    let [front, all, kept] = [0, 0, 0];
     for (let seed = 1; seed <= SEEDS; seed++) {
       const free = grown(loose, seed);
       const hairs = withoutStrays(free, stray);
@@ -87,15 +89,16 @@ describe('face_elf long hair', () => {
         0,
       ]);
       front += vertices(free).filter(inFront).length;
-      under += vertices(free).filter(underFloor).length;
       all += free.positions.length;
       kept += hairs.positions.length;
       // The part itself: `cardHair` applies the style's rule.
       if (seed === 1) expect(grown({ ...loose, stray }, seed)).toEqual(hairs);
     }
-    // Some seeds do both without the rule, or this proves nothing; it costs next to no hair.
+    // Some seeds lie on the throat without the rule, or this proves nothing; it costs next to no
+    // hair. (None is long enough for the floor any more: the rule still refuses a point under it.)
     expect(front).toBeGreaterThan(0);
-    expect(under).toBeGreaterThan(0);
+    const occ = head.map(MIDLINE.occiput);
+    expect(stray([occ[0], 0, floor - 0.002], occ)).toBe(true);
     expect(kept / all).toBeGreaterThan(0.98);
   }, 120_000);
 });

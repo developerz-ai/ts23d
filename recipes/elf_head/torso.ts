@@ -1,7 +1,5 @@
-// Elf torso: the shared parametric bust torso (../_lib/bust/torso.ts), its arms sawn off by the
-// shared arm cut. `keep` cuts the body away
-// where the outfit hides it (the garments are closed solids of their own, clothes.ts): the built
-// skin keeps only what can show.
+// Elf torso: the shared parametric bust torso (../_lib/bust/torso.ts), slender. `keep` cuts the body
+// away where the outfit hides it (../_lib/bust/draped.ts): the built skin keeps only what can show.
 
 import type { Field, SculptEdit } from '@developerz.ai/ts23d';
 import type { V } from '../_lib/bust/kit.ts';

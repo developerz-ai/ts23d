@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ common_octopus** in 3D](https://developerz-ai.github.io/ts23d/common_octopus/) | [![common_octopus beauty render](out/common_octopus/hero.png)](out/common_octopus/hero.png) | [![common_octopus contact sheet](out/common_octopus/sheet.png)](out/common_octopus/sheet.png) |
+| [**▶ common_octopus** in 3D](https://developerz-ai.github.io/ts23d/common_octopus/)<br>140k / 14k / 3.57k triangles | [![common_octopus beauty render](out/common_octopus/hero.png)](out/common_octopus/hero.png) | [![common_octopus contact sheet](out/common_octopus/sheet.png)](out/common_octopus/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

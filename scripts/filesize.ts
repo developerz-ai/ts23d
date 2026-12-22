@@ -1,11 +1,13 @@
 // Guard: one file, one job. Source files past the ceiling get split, not excused.
 
+import { command } from './lib/command.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
 
 export const TARGET = 200;
 export const CEILING = 300;
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   const files = [
     ...(await tsFiles('src')),
     ...(await tsFiles('scripts')),

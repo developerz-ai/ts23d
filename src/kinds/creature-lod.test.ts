@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'bun:test';
 import { compile, Ts23dError } from '../core/index.ts';
 import { defineCreature } from './creature.ts';
-import { creatureCells } from './creature-lod.ts';
+import { toes } from './creature-feet.ts';
+import { bodyRelief, creatureCells } from './creature-lod.ts';
 import { bonesOf } from './creature-skeleton.ts';
 import type { CreatureSpec } from './creature-spec.ts';
 
@@ -66,4 +67,32 @@ describe('creature cells', () => {
     expect(ratio).toBeGreaterThan(0.3);
     expect(k.get('head')).toBe(a.get('head') ?? -1);
   }, 120_000);
+});
+
+describe('body relief', () => {
+  // A bear's coat relief, ± 11 mm (it follows the 24 mm body cell), ate through toes 17 mm thick:
+  // the paw came out torn open, on whichever side the noise fell.
+  const b = bonesOf({ ...FOX, family: 'ursid', mass: 400, length: 2.05, height: 1.1 });
+  const relief = bodyRelief(b, 'fur', 0, creatureCells(b, 0, false, { body: 1.15 }));
+  const deepest = (at: readonly [number, number, number], side: number): number => {
+    let d = 0;
+    for (let i = -4; i <= 4; i++)
+      for (const s of [-1, 1])
+        d = Math.max(d, Math.abs(relief?.at([at[0] + i * side * 0.2, s * at[1], at[2]]) ?? 0));
+    return d;
+  };
+
+  it('spares the toes: at most a fifth of their half-thickness, on both sides', () => {
+    for (const l of b.legs)
+      for (const k of toes(b, l)) {
+        const half = l.footSize[1] * 0.27 * (4 / Math.max(4, l.toes));
+        expect(deepest(k, half)).toBeLessThan(0.2 * half);
+      }
+  });
+
+  it('keeps its full depth on the flank', () => {
+    let d = 0;
+    for (let x = -0.5; x < 0.5; x += 0.03) d = Math.max(d, deepest([x, 0.3, 0.8], 0.05));
+    expect(d).toBeGreaterThan(0.5 * (relief?.amp ?? 0));
+  });
 });

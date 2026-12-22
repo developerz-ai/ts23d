@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/) | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
+| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.62k / 1.45k / 296 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

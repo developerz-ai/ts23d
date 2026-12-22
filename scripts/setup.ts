@@ -3,6 +3,8 @@
 // the gate: setup runs before every agent task, so a red gate here would hold the very task that
 // fixes it.
 
+import { command } from './lib/command.ts';
+
 /** Every recipe unit that passed on main, published with the gallery by pages.yml. */
 export const PROVEN = 'https://developerz-ai.github.io/ts23d/units.json';
 
@@ -34,6 +36,7 @@ async function takeOver(): Promise<string> {
 }
 
 if (import.meta.main) {
+  await command(import.meta);
   const want = (await Bun.file('.bun-version').text()).trim();
   if (Bun.version !== want)
     console.warn(`! bun ${Bun.version} ≠ .bun-version ${want}: CI uses ${want} (bun upgrade)`);

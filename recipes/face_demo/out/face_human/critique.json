@@ -1,64 +1,130 @@
 {
   "asset": "face_human",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The new locks give crown volume with a dark under-layer and a few flyaways at the nape; reads as a young man in a shirt.",
+      "reason": "Reads at once as a young man on the road: swept hair, a lean jaw, a wide rounded garment running in to the socle, no sawn-off arms. The shoulders are one even curve with no deltoid or collarbone under the cloth, so in TOP the body is a plain lens.",
       "fixes": [
-        "a few loose strands at the hairline so the outline is less of a cap"
+        "let the point of the shoulder show under the tunic"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Head-to-neck and features read human by eye.",
+      "reason": "Head, neck and features sit right by eye and the bust now stands on the middle of its socle in SIDE and TOP. The neck is long over a low collar.",
       "fixes": [
-        "a masculine/feminine axis knob from MakeHuman CC0 targets"
+        "lower the head 1 cm or raise the shoulders"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The collar is a real band with a clean hem; the stubble dots on the neck are now round and even instead of the short vertical streaks they made under the jaw before, and pores and a few freckles sit on the nose and cheek centres. The hair carries more dark strand lines and fewer pale flat card patches on the crown, but no sheen band is visible in hero.png. The stubble dots are still one size and still run down the neck past the jaw line; the shirt is a flat rib, which now runs unbroken across the near shoulder in hero.png with no triangular patches.",
+      "score": 6,
+      "reason": "Linen, wool, leather and brass separate, and the stitched leather binding sells the tunic. The wool's rib is too coarse and even close up and reads as corduroy, and the hair has a pale greasy sheen at grazing angles in raking.png.",
       "fixes": [
-        "vary stubble dot size and fade it out under the jaw line instead of down the neck",
-        "a linen strip with slub noise on the shirt"
+        "finer, less even wool rib",
+        "rougher hair card strip"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Hair locks with finer strand lines on the crown, ear shape, a collared shirt, eyes under a shadowed lid with a lash line, and pores and stubble that read as hair dots in hero.png; small red specks sit at the inner and outer eye corners at 4x; no creases at the portrait distance.",
+      "reason": "A laced slit, whipped binding, bag strap with a brass boss and drag folds from the shoulders: a real garment. The stubble is round dots that stay dots up close.",
       "fixes": [
-        "LOD0 crease displacement (nasolabial fold, under-eye)",
-        "stitching along the shirt neckline",
-        "clean the red specks at the eye corners"
+        "stubble as short strokes, thinner on the cheek"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "The chin scar shows as a pale line through the stubble in FRONT and hero.png, the sparser stubble now reads as a day or two of growth, and collar grime and sun-faded shoulders show on the tunic.",
+      "score": 5,
+      "reason": "Folds are darker in the valley and the socle is chipped, but the clothes of a traveller are nearly clean.",
       "fixes": [
-        "dirt at the shirt hem",
-        "a little sun redness on nose and ear tops"
+        "mud and rubbed knees-and-elbows wear on the shoulder under the strap"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 face is smooth, the eyes and nose hold, and the stubble now carries to the LOD2 jaw so the far face matches LOD0; the hair is still a plain smooth cap.",
+      "score": 6,
+      "reason": "The same garments, strap and colours at LOD2 and the face keeps its brow, nose and lips; the hair becomes a smooth helmet with a stepped edge.",
       "fixes": [
-        "keep a few locks on the LOD2 hair cap"
+        "two or three broad cards at the forehead for the far LOD"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA clean; 56.0k / 12.3k / 3.2k tris, 4 / 4 / 3 draws.",
+      "score": 8,
+      "reason": "57.2k / 14.1k / 3.8k triangles in 4 draws, QA clean at every LOD.",
       "fixes": [
-        "cheaper hair cards at LOD1"
+        "share the outfit strips with the other busts in one set"
       ]
     }
   },
   "renders": {
-    "hero.png": "464eb67724c1735969fe8878452c31cd369b5886991a1b97d684f7ad9e15c094",
-    "sheet.png": "ce69c649d7375c47cc61889537894b85efc891a428568cb7f474ed6e4e0136ba"
+    "hero.png": "78f7603ca2eb0244ba9ffefc3a2f0d6a93d0e6f550bb3a68c53dbcb0583f338c",
+    "sheet.png": "d2597967a8673c04de62c6612da5905866e4179fda1125c574f05b261fb308a6",
+    "raking.png": "db9dbc502430f4c56d48ea1ad610ad6bb39a926d67a8ae50db42b006bcd7528a",
+    "raking_detail.png": "be6294eb026513788bad235e01d2fcd7142c909a48a658f166cecfa97273f410",
+    "lods.png": "a7de259aaaca7445c6340745155c5b37180f65819c69465249c721be64486525",
+    "silhouette.png": "774c04caea8b968fe449561fb7d9f4f9d53bc763211bc11c9390786b8795d606",
+    "value.png": "4cbaf1e6476392a2147ef0368cfb2e0347f6f0833af2ac324c8ec107dced1565",
+    "detail.png": "88d292dfaf03eeb55531017368405ab7d9073fa4b5898e8ac59a6016d40e69f9"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.963
+      },
+      {
+        "view": "side",
+        "iou": 0.96
+      },
+      {
+        "view": "3/4",
+        "iou": 0.96
+      }
+    ],
+    "focal": {
+      "peakPart": "clothes",
+      "peak": [
+        321,
+        350
+      ],
+      "focalShare": 0.125,
+      "focalArea": 0.378,
+      "top": [
+        {
+          "part": "hair_strands",
+          "share": 0.462
+        },
+        {
+          "part": "clothes",
+          "share": 0.392
+        },
+        {
+          "part": "skin",
+          "share": 0.125
+        }
+      ],
+      "declared": [
+        "skin"
+      ]
+    },
+    "rest": {
+      "share": 0.638,
+      "spread": 0.628,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.105,
+      "bands": [
+        0.287,
+        0.413,
+        0.424,
+        0.472,
+        0.361
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.389,
+      "straightShare": 0.441,
+      "taper": 0.315,
+      "shape": "aggressive"
+    }
   }
 }

@@ -17,6 +17,7 @@ import {
   summaryOf,
   writePages,
 } from './changelog.ts';
+import { command } from './lib/command.ts';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 const VERSION_FILE = 'src/export/version.ts';
@@ -157,6 +158,7 @@ async function main(args: readonly string[]): Promise<void> {
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--check', '--notes']);
   try {
     await main(process.argv.slice(2));
   } catch (e) {

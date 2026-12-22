@@ -223,12 +223,15 @@ export function bodyPaint(lod: number, shade?: StampShade): (p: Vec3, c: Vec3) =
       const plate = plateAt(b.u, 0.16);
       col = mixRgb(col, mixRgb(C.bellySeam, C.belly, 0.3 + 0.7 * plate), b.w);
     }
-    // LOD1 carries the scales in colour (cells); LOD0 tints the stamps: dark seams, light crowns.
-    if (lod === 1 && b.w < 1) {
-      const s = scaleHierarchy(p, b.w);
-      col = scaleTint(col, s.dome, s.id, (1 - b.w) * s.k * 0.6);
-    }
     const st = lod === 0 ? shade?.(p) : undefined;
+    // LOD1 carries the scales in colour (cells), and so does LOD0 where no stamp fits (the spine);
+    // elsewhere LOD0 tints the stamps: dark seams, light crowns.
+    const cells = lod === 1 ? 0.6 : lod === 0 && p[2] > 1.3 ? 1 - (st?.k ?? 1) : 0;
+    if (cells > 0 && b.w < 1) {
+      const s = scaleHierarchy(p, b.w);
+      const w = (1 - b.w) * s.k * cells;
+      col = lod === 1 ? scaleTint(col, s.dome, s.id, w) : stampTint(col, s.dome, w);
+    }
     if (st && st.k > 0) col = stampTint(col, st.h, Math.min(1, st.k));
     return heightGrade(col, p);
   };

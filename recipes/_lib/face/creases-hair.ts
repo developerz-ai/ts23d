@@ -71,6 +71,15 @@ export function hairCreases(b: FaceBust, c: CreaseCtx): IntendedCrease[] {
     beardLines(head).forEach((l, i) => {
       fold(`beard_lock${i}`, 'hair', l.map(up), 0.02, 'groove beside a beard lock');
     });
+    // Behind the chin's lock, where the locks of the two jaws meet under it.
+    const men = head.map(MIDLINE.menton);
+    fold(
+      'beard_under',
+      'hair',
+      [0, 0.03, 0.06, 0.09, 0.12].map((d) => up([men[0] - 0.035 * s, 0, men[2] - d * s])),
+      0.03,
+      'under the beard, where the locks of the two jaws meet',
+    );
     moustacheLines(head).forEach((l, i) => {
       fold(`moustache${i}`, 'hair', l.map(up), 0.015, 'moustache lock on the lip');
     });

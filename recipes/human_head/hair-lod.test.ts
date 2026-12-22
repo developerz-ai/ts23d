@@ -19,11 +19,10 @@ const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const skull: Vec3 = [(SK.glabella[0] + SK.occiput[0]) / 2, 0, SK.euryon[2]];
 
 describe('human hair at LOD2 (D585)', () => {
-  // Before: p90 27.5 mm, the farthest 64 mm — a fan of wide shards off a bald-looking skull.
-  it('lies on the hair shell', () => {
-    const d = cardStandoff(far);
-    expect(mm(quantile(d, 0.9))).toBeLessThan(20);
-    expect(mm(quantile(d, 1))).toBeLessThan(30);
+  // Before: p90 27.5 mm, the farthest 64 mm — a fan of wide shards off a bald-looking skull; laid
+  // flat, still loose wire at its outline.
+  it('is the hair shell, with no card to stand off it', () => {
+    expect(far.parts.map((p) => p.name)).not.toContain('hair');
   });
 
   it('covers the scalp with hair (cards or the shell in the hair colour)', () => {

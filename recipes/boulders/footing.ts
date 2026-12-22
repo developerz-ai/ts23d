@@ -15,8 +15,9 @@ import {
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
+import { ribbonUV } from '../_lib/terrain/ribbon-uv.ts';
 import { projectStripUV, trueBand } from '../_lib/terrain/strip-inset.ts';
-import { GRANITE, GRUS } from './granite.ts';
+import { GRAIN, GRANITE, GRUS } from './granite.ts';
 
 /** Grus: dark and damp under the rock, drying to a warm grey-tan. */
 const DAMP = hex('#6e5c49');
@@ -148,7 +149,7 @@ function stones(ctx: BuildContext, rng: Rng, l: number, w: number): Mesh {
     };
     const tone = STONES[(k * 3 + Math.floor(l * 7)) % STONES.length] ?? STONES[0];
     out.push(
-      projectStripUV(
+      ribbonUV(
         sdf({
           field,
           bounds: [
@@ -160,7 +161,8 @@ function stones(ctx: BuildContext, rng: Rng, l: number, w: number): Mesh {
           color: (p) => mix(DAMP, tone, Math.min(1, 0.35 + p[2] / (r * 0.7))),
         }),
         GRANITE,
-        trueBand(1.2),
+        trueBand(GRAIN),
+        rng.fork(`grain-${k}`),
       ),
     );
   }

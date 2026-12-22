@@ -138,6 +138,8 @@ export function creatureRig(
   bones: readonly Bone[],
   prefix: string,
   eye: EyeSpec,
+  /** Coat thickness, metres: the sculpt's joins are that much wider, so the skin gives over more. */
+  coat = 0,
 ): CreatureRig {
   const local = (n: Bone): string => n.name.slice(prefix.length);
   const flesh = bones.map((n) => fleshOf(b, n, local(n)));
@@ -147,7 +149,9 @@ export function creatureRig(
   const body = all.filter((i) => !/^(jaw|ear_[lr])$/.test(local(bones[i] as Bone)) && !helper(i));
   const mids = midTriples(bones);
   const head = all.filter((i) => /^(head|neck_\d+|ear_[lr])$/.test(local(bones[i] as Bone)));
-  const blend = Math.max(b.limbR, b.height * 0.05) * 0.5;
+  const bare = Math.max(b.limbR, b.height * 0.05) * 0.5;
+  // (More than a third over, and a fox's wrist folds flat.)
+  const blend = bare + Math.min(coat * 0.25, bare * 0.33);
   return {
     body: (mesh) => splitMid(skinWeights(mesh, flesh, { blend, only: body }), mids),
     head: (mesh, lod) =>

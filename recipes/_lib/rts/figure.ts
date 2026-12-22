@@ -15,7 +15,7 @@ import {
   add as sum,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { type Cut, neck, seat, sleeve, torso, trouserLeg } from './body.ts';
+import { COAT, type Cut, neck, seat, sleeve, torso, trouserLeg } from './body.ts';
 import { boot } from './boots.ts';
 import { type Kit, type Rule, restrip, role } from './finish.ts';
 import { freeHand, heldHand } from './hands.ts';
@@ -31,6 +31,7 @@ import {
   type Pose,
   squared,
 } from './skeleton.ts';
+import { skirt } from './skirt.ts';
 import { RUBBER } from './style.ts';
 
 export interface FigureOptions {
@@ -104,6 +105,8 @@ export function figure(kit: Kit, lod: Lod, o: FigureOptions): FigurePoints {
   if (o.torso.cut === 'cuirass') add('pelvis', seat(lod, o.suit));
   const chest = torso(lod, o.torso.cut, o.torso.color);
   add('torso', chest.mesh);
+  if (o.torso.cut === 'coat' && lod < 2)
+    add('coat_skirt', skirt({ lod, on: chest.on, ...COAT, color: o.torso.color }));
   add('neck', neck(lod));
   add('head', turnHead(head(lod), pose.headYaw));
 

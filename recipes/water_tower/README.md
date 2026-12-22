@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/) | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
+| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.14k / 3.02k / 610 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

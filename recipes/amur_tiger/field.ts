@@ -27,7 +27,14 @@ import {
 } from '@developerz.ai/ts23d';
 import { recolour } from '../_lib/creature/wild.ts';
 import { wearKeep } from '../_lib/creature/wild-marks.ts';
-import { lockPaint, mix, smooth, type WearSpec, wearPaint } from '../_lib/creature/wild-paint.ts';
+import {
+  grizzle,
+  lockPaint,
+  mix,
+  smooth,
+  type WearSpec,
+  wearPaint,
+} from '../_lib/creature/wild-paint.ts';
 import { type GroomLayer, groom, strands } from '../_lib/creature/wild-parts.ts';
 import { bodyPaint } from './coat.ts';
 import { whiskerSpots } from './face.ts';
@@ -93,6 +100,10 @@ const wear = wearPaint(WEAR);
 const keep = wearKeep(WEAR, { mud: 0.55, scar: 0.12 });
 /** The far mesh's wear: the broad layers only (flecks and scars alias on 8 cm cells). */
 const wearFar = wearPaint(WEAR, true);
+
+/** Hair by hair a quarter lighter or darker: coloured like the skin under it, the coat showed no grain
+ *  and read as orange plastic. */
+const GRAIN = grizzle(0.26, 1933);
 
 /** The coat's lie in the world: back along the trunk and neck, down the legs, gravity on the
  *  flanks (the cards' flow and the painted locks share it). */
@@ -160,22 +171,23 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'undercoat',
-      density: (p) => 760 * k * paw(p),
-      length: (p) => 0.016 + 0.016 * leg(p),
-      width: 0.0105 * wide,
-      lift: 0.26,
+      density: (p) => (lod === 0 ? 2300 : 135) * paw(p),
+      length: (p) => 0.013 + 0.015 * leg(p),
+      width: 0.0088 * wide,
+      lift: 0.36,
       bend: 0.62,
       droop: 0.03,
       roll: 0.3,
       cells: strandCells('fur_clumps', 'fur'),
       // Shadowed roots, lit tips: each card a lock in the pile.
-      tone: [0.82, 1.24],
-      sink: 0.0025,
+      tone: [0.9, 1.42],
+      sink: 0.002,
       segments: 2,
       // A card rooted in a stripe is black for its whole length and lies along the body, across
       // the stripe: it carried the black out over the orange as a scratch. In a stripe the cards
       // take the ground colour past the stripe's core, so the stripe stays painted on the coat.
-      color: (p, skin) => mix(skin, ground(p, C.orange), smooth(0.25, 0.7, stripeAt(p)) * 0.85),
+      color: (p, skin) =>
+        GRAIN(p, mix(skin, ground(p, C.orange), smooth(0.25, 0.7, stripeAt(p)) * 0.5)),
     },
     {
       name: 'guard',
@@ -235,16 +247,17 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'crown',
-      density: (p) => 1500 * k * behind(headLocal(p)),
-      length: 0.02,
-      width: 0.008 * wide,
-      lift: 0.26,
+      density: (p) => (lod === 0 ? 8000 : 200) * behind(headLocal(p)),
+      length: 0.021,
+      width: 0.0062 * wide,
+      color: GRAIN,
+      lift: 0.42,
       bend: 0.6,
       droop: 0.03,
       roll: 0.3,
       cells: strandCells('fur_clumps', 'fur'),
-      tone: [0.95, 1.2],
-      sink: 0.002,
+      tone: [0.92, 1.4],
+      sink: 0.0015,
       segments: 2,
     },
     {
@@ -275,16 +288,17 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
       // The face itself: a velvet of very short cards over the forehead, bridge and cheeks
       // (bare: the nose leather, lips, eye rims and whisker pads), so it breaks light as fur.
       name: 'face',
-      density: (p) => 2600 * k * faceFur(headLocal(p)),
-      length: 0.011,
-      width: 0.0055 * wide,
-      lift: 0.3,
+      density: (p) => (lod === 0 ? 12000 : 400) * faceFur(headLocal(p)),
+      length: 0.012,
+      width: 0.0045 * wide,
+      color: GRAIN,
+      lift: 0.42,
       bend: 0.6,
       droop: 0.02,
       roll: 0.3,
       cells: strandCells('fur_clumps', 'fur'),
-      tone: [0.82, 1.25],
-      sink: 0.0015,
+      tone: [0.92, 1.42],
+      sink: 0.0008,
       segments: 1,
     },
   ];

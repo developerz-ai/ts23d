@@ -36,6 +36,7 @@ import { attest, brief } from './golden-brief.ts';
 import { degrade, VARIANTS } from './golden-degrade.ts';
 import { fetchGolden, GOLDEN_DIR, GOLDEN_IDS, type GoldenSource } from './golden-fetch.ts';
 import { panelMedians, panelSheet, type Review, shuffleFor, type Tile } from './golden-panel.ts';
+import { command } from './lib/command.ts';
 import { BASELINE_FILE, FLAGSHIP_FLOOR, FLAGSHIPS, ratchet, readBaseline } from './lib/critique.ts';
 import { recipeFolders } from './lib/files.ts';
 import { sha256 } from './textures-snippet.ts';
@@ -259,4 +260,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-if (import.meta.main) process.exit(await main(process.argv.slice(2)));
+if (import.meta.main) {
+  await command(import.meta);
+  process.exit(await main(process.argv.slice(2)));
+}

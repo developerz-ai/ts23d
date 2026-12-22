@@ -1,7 +1,6 @@
 // How skin is mapped onto its strips (the strips themselves: ./skin-texture.ts). `onSkin` maps
 // a mesh at true scale and sends each triangle to its zone's strip by masks: matte cheeks, the
-// oily T-zone, the wet lips, the thin skin round the eyes, the dry scalp, clothing painted over
-// the skin; the masks for a face's zones live here too.
+// oily T-zone, the wet lips, the thin skin round the eyes, the dry scalp; the masks for a face's zones live here too.
 //
 // A strip row is 1/64 of the sheet tall, so true-scale pores need a band only ~1 cm of world
 // high. UVs live on vertices and are interpolated across a triangle, so the band cannot simply
@@ -54,20 +53,10 @@ const INSET = 0.2;
 /** How far past its cell a triangle may reach (in cells) before it is squeezed to fit. */
 const SLACK = 0.25;
 
-/** Clothing painted over the skin (a bust's tunic, ./garment.ts): the triangles whose centre
- *  `mask` puts above ½ go onto `strip` at its true scale (`metres`, its `scaleMetres`). */
-export interface ClothZone {
-  readonly mask: (p: Vec3) => number;
-  readonly strip: StripId;
-  readonly metres: number;
-}
-
 /** Where each skin zone is (masks in the mesh's space, 0 … 1; a triangle whose centre a mask
  *  puts above ½ goes onto that zone's strip, the first that claims it in this order; a soft
  *  zone's mask is the share of its triangles it claims there instead, dithered). */
 export interface SkinZones {
-  /** Clothing painted over the skin, on its own strip. */
-  readonly cloth?: ClothZone;
   /** The lips: the wet strip. */
   readonly moist?: (p: Vec3) => number;
   /** A scalp: the matte strip. */
@@ -99,7 +88,6 @@ function dither(c: Vec3): number {
 export function onSkin(m: Mesh, z: SkinZones = {}): Mesh {
   // [mask, strip, soft]
   const masks: readonly [((p: Vec3) => number) | undefined, StripId, boolean][] = [
-    [z.cloth?.mask, z.cloth?.strip ?? SKIN_STRIP, false],
     [z.moist, SKIN_WET, false],
     [z.matte, SKIN_MATTE, false],
     [z.fine, SKIN_FINE, false],
@@ -123,13 +111,11 @@ export function onSkin(m: Mesh, z: SkinZones = {}): Mesh {
     const k = masks.findIndex(([f, , soft]) => f !== undefined && f(centre) > (soft ? h : 0.5));
     (k < 0 ? dry : (groups[k] ?? dry)).push(a, b, c);
   }
-  const on = (idx: number[], strip: StripId, metres: number): Mesh[] =>
-    idx.length ? [onFineStrip({ ...m, indices: new Uint32Array(idx) }, strip, metres)] : [];
+  const on = (idx: number[], strip: StripId): Mesh[] =>
+    idx.length ? [onFineStrip({ ...m, indices: new Uint32Array(idx) }, strip, ROW)] : [];
   const parts = [
-    ...on(dry, SKIN_STRIP, ROW),
-    ...masks.flatMap(([, strip], i) =>
-      on(groups[i] ?? [], strip, i === 0 ? (z.cloth?.metres ?? ROW) : ROW),
-    ),
+    ...on(dry, SKIN_STRIP),
+    ...masks.flatMap(([, strip], i) => on(groups[i] ?? [], strip)),
   ];
   return parts.length === 1 && parts[0] ? parts[0] : merge(parts);
 }

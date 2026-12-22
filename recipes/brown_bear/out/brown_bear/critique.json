@@ -1,67 +1,131 @@
 {
   "asset": "brown_bear",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The head is larger with a shorter, wider muzzle and rounder ears, so the hump-and-head profile now reads as a bear in hero.png; the muzzle is still a little long and dog-like and the topline fur cards bristle.",
+      "reason": "Hump, dished face, round ears and plantigrade feet read as a brown bear at once. The rump ends in a flat, square edge seen from above.",
       "fixes": [
-        "shorten the muzzle a further ~10% and raise the forehead for the dished profile",
-        "lay the back fur cards flatter so the topline stops bristling"
+        "round the buttocks from above"
       ]
     },
     "proportions": {
-      "score": 6,
-      "reason": "The head now matches the hump better, but the trunk is still long and the legs short and thin for a brown bear in SIDE.",
+      "score": 7,
+      "reason": "Head a quarter of the body, legs thick, stance wide: matches the side photos. The muzzle is a touch long.",
       "fixes": [
-        "shorten the trunk ~10% and lengthen the legs ~8%",
-        "thicken the forearms ~15%"
+        "muzzle 0.31 of the head"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The even dark dashes are gone: fur cards now shade as tan-brown strands over the hump and flank (hero.png), so the coat reads as brown fur with sun-bleached tips, and the legs darken smoothly to wet paws. At close range the flank cards are still sparse over a smooth hide, the face is a smooth matte plane and the nose is dull.",
+      "score": 6,
+      "reason": "Brown fur with lit tips over dark legs. The shoulder and forelegs are thin on fur: short cards stand off the skin like grains of rice.",
       "fixes": [
-        "denser, longer cards over the flank and shoulder so the hide does not show between them",
-        "glossy nose and wet eye highlight",
-        "short fur cards on the face and cheeks"
+        "longer locks on shoulder and forearm"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Paws now split into toes with claws, and a brow ridge and cheek mass shape the head in hero.png; the claws are short for a brown bear and the muzzle side is a smooth plane.",
+      "score": 6,
+      "reason": "Small dark lidded eyes, nose pad, five clawed toes. The ears are plain cups and the chest under the jaw is a dark lump.",
       "fixes": [
-        "longer, darker claws on the forepaws (5-10 cm)",
-        "muzzle-side and lip planes"
+        "hair in the ears",
+        "softer throat ruff"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Claw scars on the chest and a face scar remain, mud now grades wet and dark from the toes, and the texture-hole patch on the shoulder is gone; the fur cards shorten over the scars. The chest scars still read as pale painted bars and the belly fringe is clean.",
+      "score": 6,
+      "reason": "River mud on the paws and wet legs; the muzzle scars are hard to find.",
       "fixes": [
-        "scars as darker parted-fur lines, not pale bars",
-        "matted wet fur on the belly fringe"
+        "clotted belly fringe"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 now shades smoothly with an even brown coat and dark paws (no angular light/dark patches), and keeps the back fur clumps; the legs are still straight tubes.",
+      "score": 6,
+      "reason": "LOD2 keeps the mass and the head; the hump is lost in a filled back and the coat is one brown.",
       "fixes": [
-        "LOD2 legs from the sculpt with an inflate instead of tubes",
-        "darker LOD2 coat to match the LOD0 value"
+        "hold the dip behind the hump at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean; 109.4k / 26.6k / 2.8k tris, 4 / 4 / 2 draws: LOD0 trimmed from ~120k back to ~109k with the split toes and fur kept.",
+      "reason": "QA PASS at 122k / 28.6k / 3.03k.",
       "fixes": [
-        "spend the remaining back fur-card budget on the face"
+        "spend the spare 900 triangles of LOD2 on the hump"
       ]
     }
   },
   "renders": {
-    "hero.png": "ec18be09aa48e90b7bbda7094fe18cbaf799e89ad5474e8573e8dbca75b0035f",
-    "sheet.png": "5fa734308e9923eabb646a9401a0d80903449dbe2c26956be044df161199bc49"
+    "hero.png": "263c688c47bda1ae615b69b73920827a8b21297b570084d1b5bdb1d0f4323f67",
+    "sheet.png": "3103bacac5aeca216a76662f7b19a2d9b267a90e2fa354b2c34aba54a0ebe008",
+    "raking.png": "40db66947c5fb2c56ba807bfe08eab06bfe543220cd789c17178fcf9c0d02a79",
+    "raking_detail.png": "959fdeae369e078923a3e9874bd8cd5c468e3708f71c9f0c3e876647809990a5",
+    "lods.png": "22eab495bd533224155a95f7d6c28cd05b71b2894aa18c21c2f0166a3a75af0a",
+    "silhouette.png": "999151abc74ffbd2dc06437824df8878898b88c1308ab4a4cd63f68f3e97fa08",
+    "value.png": "8ae3f136e0cfb872d0a2f77c5e4f6b35f0a7f74d0b55d018f5b170065758b766",
+    "detail.png": "6cf6228b07069f431de1178bbf5f4663a94ee3b8ec86dd96ad37ed14dcdd732b"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.914
+      },
+      {
+        "view": "side",
+        "iou": 0.927
+      },
+      {
+        "view": "3/4",
+        "iou": 0.927
+      }
+    ],
+    "focal": {
+      "peakPart": "head_fur",
+      "peak": [
+        555,
+        114
+      ],
+      "focalShare": 0.19,
+      "focalArea": 0.161,
+      "top": [
+        {
+          "part": "fur",
+          "share": 0.7
+        },
+        {
+          "part": "head_fur",
+          "share": 0.171
+        },
+        {
+          "part": "body",
+          "share": 0.097
+        }
+      ],
+      "declared": [
+        "head"
+      ]
+    },
+    "rest": {
+      "share": 0.045,
+      "spread": 0.348,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.223,
+      "bands": [
+        0.189,
+        0.207,
+        0.213,
+        0.304,
+        0.364
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.357,
+      "straightShare": 0.455,
+      "taper": -0.466,
+      "shape": "aggressive",
+      "declared": "stable"
+    }
   }
 }

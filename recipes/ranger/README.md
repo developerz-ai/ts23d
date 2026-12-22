@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ ranger** in 3D](https://developerz-ai.github.io/ts23d/ranger/) | [![ranger beauty render](out/ranger/hero.png)](out/ranger/hero.png) | [![ranger contact sheet](out/ranger/sheet.png)](out/ranger/sheet.png) |
+| [**▶ ranger** in 3D](https://developerz-ai.github.io/ts23d/ranger/)<br>30k / 10k / 3.9k triangles | [![ranger beauty render](out/ranger/hero.png)](out/ranger/hero.png) | [![ranger contact sheet](out/ranger/sheet.png)](out/ranger/sheet.png) |
 <!-- /t3d:preview -->
 
 The first full-body human in the gallery (plan 2026/11/16/101 slice 09). The surface, the skin and

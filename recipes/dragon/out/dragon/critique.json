@@ -1,64 +1,130 @@
 {
   "asset": "dragon",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Horns, open jaw with teeth, dorsal spines, membrane wings with fingers and a long tail with a spade read from every view; the spade now reads in TOP and 3/4 REAR.",
+      "reason": "Raised wings, horned head on a long neck and a spaded tail are a western dragon from every view (hero.png, SIDE).",
       "fixes": [
-        "lift the tail tip in the idle pose so the spade also reads in hero.png"
+        "lift the tail off the ground"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Neck reads short and thick for the 8.9 m body, and the tail root is thinner than the hips in SIDE.",
+      "score": 6,
+      "reason": "Deep chest and low stance carry the mass; the neck runs into the head with no jaw muscle, the legs are short tubes at the elbow and the wings are small for the body.",
       "fixes": [
-        "lengthen the neck chain by one vertebra (neck.ts); thicken the tail root to match the hips (tail.ts)"
+        "cheek and jaw muscle",
+        "wrists narrower than forearms"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The scales are now plates with darker gaps between them over back, flanks and legs, so they read less as leopard spots; they are still large rounded blobs that look like cobbles, and membrane and hide share one sheen.",
+      "score": 6,
+      "reason": "One crimson hide from nose to tail now that the grey smears are gone; scales read as raised plates, but with soft blurred edges, more like cobbles than keratin.",
       "fixes": [
-        "smaller overlapping plates with a clear down-slope overlap on the neck and flanks",
-        "rougher membrane than hide"
+        "a crisp edge round each scale",
+        "glossier crowns"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Teeth, spines, wing fingers, claws and belly plates hold; the spot pattern now covers the trunk, but there is no relief between the spots.",
+      "score": 6,
+      "reason": "Sagging membranes with tendons, dorsal spines, rows of teeth and ringed horns; at the wing's root a few small dark holes show and the flank behind the elbow is a jumble.",
       "fixes": [
-        "shallow relief on the scale rows on the neck and back",
-        "crisper belly-plate edges"
+        "clean the scale stamps at the shoulder socket",
+        "folds where the membrane meets the flank"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Ragged membrane edges and a sooty snout remain, and the white rib-like shoulder stripes became short dark slash scars (hero.png, shoulder); the slashes are faint at hero distance and the horn tips are intact.",
+      "score": 6,
+      "reason": "Sooty nose, dusty feet, a snapped horn and torn hems; the healed scars are dark marks nobody will notice.",
       "fixes": [
-        "slash scars a little lighter and raised so they read at hero distance",
-        "chipped horn tips"
+        "one bold broken plate on the shoulder"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 keeps wings, horns and colour blocks and now shades smoothly; but its even red-orange body is lighter than the dark plated LOD0, so the value pops at the switch.",
+      "score": 6,
+      "reason": "LOD2 holds the outline, but the legs are plain red tubes without the scales' value pattern and the far tail tip is a wire.",
       "fixes": [
-        "darken the LOD2 body vertex colour to the LOD0 plate average",
-        "more rings on the LOD2 tail and neck"
+        "two-tone legs at LOD2"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA clean; 149.0k / 28.0k / 4.0k tris, 7 / 7 / 7 draws: LOD0 is heavier than the detail it shows.",
+      "reason": "QA PASS at 149k / 28.0k / 4.0k; LOD0 fills its band.",
       "fixes": [
-        "cap LOD0 near 120k by coarsening the hidden belly and inner-leg sculpt cells"
+        "coarser cells on the belly"
       ]
     }
   },
   "renders": {
-    "hero.png": "424c4627c59740b929bf6f1bb1e654cdf3fe955ac6a7ad4b28de76b257ecfe97",
-    "sheet.png": "f865a2d1c11be250b82b6b7b7b4771ede0838f0f204026e8da70da9bbc99d9dc"
+    "hero.png": "904a5eba63d5718181c4a2cdf3df431aac1537774105eae0d85be532453a8b4f",
+    "sheet.png": "f553a4509cf625254cdb6776893e20d1ed3ccf4e122e9a1c5491bbce7d2e5723",
+    "raking.png": "3353818aab87ebc66df2b17652bd1792229a5d24bf714ce9d3f8c11fc25f94a7",
+    "raking_detail.png": "1cb217dc2efbeb51bf0ce262a06b9f26d733bcf19ac7a9f450881ef82334a480",
+    "lods.png": "ead9fb51615ebef1bf0c87daff9b4a51674c3a28e0fb3b40c5bb6f0c622a660e",
+    "silhouette.png": "68a3acc8c37b43127770a436f425098a9ed973cec091fcc484912c24115cf27f",
+    "value.png": "cb505bcda01a3c364f36b6e95764324c2f3b1856e5c7f05f73fee4171ff558be",
+    "detail.png": "ac274b50efb1480e15120441f4e08052874bb5f298ececff54a59e8c6ed76dd8"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.924
+      },
+      {
+        "view": "side",
+        "iou": 0.911
+      },
+      {
+        "view": "3/4",
+        "iou": 0.893
+      }
+    ],
+    "focal": {
+      "peakPart": "head",
+      "peak": [
+        570,
+        112
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "head",
+          "share": 0.274
+        },
+        {
+          "part": "body",
+          "share": 0.17
+        },
+        {
+          "part": "jaw",
+          "share": 0.126
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.288,
+      "spread": 0.643,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": -0.019,
+      "bands": [
+        0.273,
+        0.226,
+        0.24,
+        0.22,
+        0.257
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.313,
+      "straightShare": 0.249,
+      "taper": 0.348,
+      "shape": "aggressive"
+    }
   }
 }

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ pbr_showcase** in 3D](https://developerz-ai.github.io/ts23d/pbr_showcase/) | [![pbr_showcase beauty render](out/pbr_showcase/hero.png)](out/pbr_showcase/hero.png) | [![pbr_showcase contact sheet](out/pbr_showcase/sheet.png)](out/pbr_showcase/sheet.png) |
+| [**▶ pbr_showcase** in 3D](https://developerz-ai.github.io/ts23d/pbr_showcase/)<br>18k / 8.38k / 2.13k triangles | [![pbr_showcase beauty render](out/pbr_showcase/hero.png)](out/pbr_showcase/hero.png) | [![pbr_showcase contact sheet](out/pbr_showcase/sheet.png)](out/pbr_showcase/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

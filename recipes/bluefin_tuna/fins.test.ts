@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
-import { anal, dorsal2, upperLobe } from './fins.ts';
+import { anal, dorsal2, finletStrips, finlets, upperLobe } from './fins.ts';
 
 /** The worst agreement (dot) between a vertex normal and the mean of its faces' normals,
  *  over vertices off the two sharp edges (where the normal lies in the plate on purpose). */
@@ -40,6 +40,35 @@ function worstAgreement(m: Mesh): number {
   }
   return worst;
 }
+
+/** Mean linear colour of a fin. */
+const mean = (m: Mesh): readonly number[] =>
+  [0, 1, 2].map((k) => {
+    let s = 0;
+    for (let i = k; i < m.colors.length; i += 3) s += m.colors[i] ?? 0;
+    return s / (m.colors.length / 3);
+  });
+
+describe('fin colours', () => {
+  // "The first dorsal fin is yellow or blue, the second is red or brown. The anal fin and finlets
+  // are yellow, edged with black": floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna
+  // It was yellow (red / green 1.27) up close and plain blue far away.
+  it('the second dorsal is red-brown on every LOD, not the yellow of the finlets', () => {
+    for (const lod of [0, 1, 2] as const) {
+      const [r = 0, g = 0, b = 0] = mean(dorsal2(lod));
+      expect(r / g).toBeGreaterThan(1.7);
+      expect(r / b).toBeGreaterThan(1.7);
+    }
+  });
+
+  it('the anal fin and the finlets are yellow: red and green together, blue well under both', () => {
+    for (const fin of [anal(0), anal(1), anal(2), ...finlets(0), ...finletStrips(2)]) {
+      const [r = 0, g = 0, b = 0] = mean(fin);
+      expect(r / g).toBeLessThan(1.7);
+      expect(g / b).toBeGreaterThan(1.4);
+    }
+  });
+});
 
 describe('ray ridges', () => {
   it('give the LOD0 fins normals that follow the ridged faces', () => {

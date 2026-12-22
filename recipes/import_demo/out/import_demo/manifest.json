@@ -1,7 +1,7 @@
 {
   "name": "import_demo",
   "kind": "prop",
-  "description": "Hybrid bust: an imported, cleaned and QEM-simplified head scan (CC0 stand-in) on a code-built torso with tunic, mantle, collar and brooch, joined by a checked neck joint",
+  "description": "Hybrid bust: an imported, cleaned and QEM-simplified head scan (CC0 stand-in) on a code-built bust in a linen shirt, wool tunic and pinned cloak, joined by a checked neck joint",
   "tags": [
     "import",
     "scan",
@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    35164,
-    11231,
-    1416
+    37402,
+    11507,
+    1455
   ],
   "drawCalls": [
     3,
@@ -67,47 +67,23 @@
     "import: ts23d contributors (procedural stand-in scan, recipes/import_demo/scan.ts) — CC0-1.0 — https://github.com/developerz-ai/ts23d/tree/main/recipes/import_demo"
   ],
   "weather": {
-    "mud": {
-      "target": 0.4,
-      "actual": 0.4,
-      "eligible": "ground-near ; ground-near & side-facing",
-      "area": 0.0596,
-      "by": {
-        "cloth": {
-          "target": 0.4,
-          "actual": 0.4,
-          "area": 0.0469
-        },
-        "plinth": {
-          "target": 0.4,
-          "actual": 0.4,
-          "area": 0.0127
-        }
-      }
-    },
-    "dust": {
-      "target": 0.3938,
-      "actual": 0.3938,
-      "eligible": "up-facing",
-      "area": 0.1354,
-      "by": {
-        "cloth": {
-          "target": 0.3,
-          "actual": 0.3,
-          "area": 0.0719
-        },
-        "plinth": {
-          "target": 0.5,
-          "actual": 0.5,
-          "area": 0.0635
-        }
-      }
-    },
     "chips": {
       "target": 0.35,
       "actual": 0.35,
       "eligible": "convex-edges",
       "area": 0.0617
+    },
+    "mud": {
+      "target": 0.4,
+      "actual": 0.4,
+      "eligible": "ground-near & side-facing",
+      "area": 0.0127
+    },
+    "dust": {
+      "target": 0.5,
+      "actual": 0.5,
+      "eligible": "up-facing",
+      "area": 0.0635
     }
   },
   "qa": {

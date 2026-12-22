@@ -8,7 +8,6 @@ import { CREATURE_MATERIALS, defineMaterial } from '@developerz.ai/ts23d';
 import { citeWikidata } from '@developerz.ai/ts23d/data';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
-import { facePlanes } from '../_lib/creature/wild-head.ts';
 import { FOX, FOX_DATA, REAL } from './spec.ts';
 import { FOX_WILD } from './wild.ts';
 
@@ -35,12 +34,10 @@ export const fox = defineWildCreature(
     // hold the toes, the lids and the ear cups: 84 k triangles at LOD0, 34 k of them the body.
     options: {
       strip: FUR,
-      cells: { body: [1.6, 1.1, 0.9], head: [1.5, 1, 0.8] },
-      // Brow shelf, cheekbone and the hollow under the eye; the dark lid rim (the fox's tear line).
-      head: (l) => facePlanes(l, { rim: [0.03, 0.022, 0.018] }),
+      cells: { body: [1.6, 1.1, 0.95], head: [1.5, 1, 0.8] },
       // A fox's legs are lean under the stockings: elbow point, carpal pad, patella, the hock's
       // point and Achilles cord, split toes (1 × read as smooth tubes at hero size).
-      body: limbMarks({ bone: 1.25, hollow: 1.5, toes: 1.4 }),
+      body: limbMarks({ bone: 1.15, hollow: 0.5, toes: 1.4 }),
     },
     real: {
       length: 1.2,

@@ -125,9 +125,11 @@ function skinColour(u: number, v: number, veins: boolean): Vec3 {
   const centre = dmath.sin(Math.PI * u) * dmath.sin(Math.PI * Math.min(1, v));
   let c = mixRgb(C.membraneEdge, C.membrane, smoothstep(0.05, 0.6, centre));
   c = mixRgb(c, C.membraneEdge, smoothstep(0.9, 1, v) * 0.8);
+  // Two tendons a panel, wrist to hem, as wide as the panel's own columns: thinner ones fell
+  // between the vertices and came out as a row of dark dashes.
   if (veins) {
-    const vein = Math.abs(((u * 3 + v * 0.6) % 1) - 0.5) < 0.04 && v > 0.15 && v < 0.85;
-    if (vein) c = mixRgb(c, C.vein, 0.7);
+    const off = Math.min(Math.abs(u - 0.32), Math.abs(u - 0.68));
+    c = mixRgb(c, C.vein, 0.5 * smoothstep(0.12, 0.02, off) * smoothstep(0.02, 0.2, v));
   }
   return c;
 }
@@ -148,11 +150,11 @@ function membranes(lod: 0 | 1 | 2): Mesh[] {
         across,
         along,
         scallop: 0.32 + 0.04 * k,
-        sag: 0.14,
+        sag: 0.24,
         sagDir,
         thick,
         start: 0.04,
-        ...(lod === 0 ? { ripples: 3, rippleDepth: 0.012 } : {}),
+        ...(lod === 0 ? { ripples: 3, rippleDepth: 0.03 } : {}),
         color: (u, v) => skinColour(u, v, veins),
         strip: 'plain',
       }),
@@ -166,11 +168,11 @@ function membranes(lod: 0 | 1 | 2): Mesh[] {
       across: across + (lod === 2 ? 0 : 2),
       along: along + (lod === 2 ? 0 : 2),
       scallop: 0.45,
-      sag: 0.18,
+      sag: 0.3,
       sagDir,
       thick,
       start: 0.02,
-      ...(lod === 0 ? { ripples: 4, rippleDepth: 0.015 } : {}),
+      ...(lod === 0 ? { ripples: 4, rippleDepth: 0.035 } : {}),
       color: (u, v) => skinColour(u, v, veins),
       strip: 'plain',
     }),

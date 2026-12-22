@@ -1,13 +1,13 @@
 {
   "asset": "asteroid_b",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 6.5,
-      "reason": "Rounder, with crystals on four sides; a plain oval otherwise.",
+      "reason": "The roundest of the three; broken edges help, crystals do most of the work.",
       "fixes": [
-        "break the oval with one large missing block"
+        "a flat broken face on one side"
       ]
     },
     "proportions": {
@@ -18,17 +18,17 @@
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Ore, crystal and rock separate at a glance; the rock alone is close to clay.",
+      "score": 6.5,
+      "reason": "Stony rubble, and a net of veins that joins up and darkens into the rock. The large ore patch by the crystals is too bright and flat.",
       "fixes": [
-        "sharper regolith grain"
+        "less ore in the widest patch"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "The best of the three: gold veins branch round the blocks, crystals sit in the cracks, boulders lie in the basin. A few wide vein junctions look like patches.",
+      "score": 6.5,
+      "reason": "Facets and creases between the veins; the crater floors are soft.",
       "fixes": [
-        "cap the vein width at junctions"
+        "small craters and grooves inside the big ones"
       ]
     },
     "wear": {
@@ -39,11 +39,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "The outline now holds at the switch (IoU 0.88 or better on every axis) and every crystal stands in the rock, but LOD2 has no craters and paints the veins as soft brown patches.",
+      "score": 6,
+      "reason": "Outline (IoU 0.87 to 0.91), colour and crystals hold at the switch, but the net of veins, what names this variant, is gone.",
       "fixes": [
-        "keep the largest basin at LOD2 as a dish",
-        "a small baked texture for LOD2"
+        "a hint of the vein net at LOD2"
       ]
     },
     "technical": {
@@ -55,63 +54,63 @@
     }
   },
   "renders": {
-    "hero.png": "a85e6f2cdd07e948dd06d1cc1f21017c41ec97b58c29cc6e748c5d24c7b96f62",
-    "sheet.png": "f41ba2b67ab0e97a5e6344635d4423c91e050d3c51be1053fd00985e1c421f56",
-    "raking.png": "4b5f956d27106fe38e1df2c773905ee5010a40692fb8a33ed289306165561bf0",
-    "raking_detail.png": "fd4684920bffaab09944528943a398b0dc5730a38a02b366e4cd0b780b34a564",
-    "lods.png": "be36d5886907d1d13fc3fdb579a050a1284dab7479aadd941a13162c13f9adbb",
-    "silhouette.png": "b8f603e0c241dc1c8f38e00a692bc4dcd2fd70a054221c2fc67d300673c1979b",
-    "value.png": "ba4cb5d4a28de17b9696be763d8c6d201a89b3b482f8f51826e0f6a8612fb96d",
-    "detail.png": "9d3794f980d1b28c81fd47c0fe534d3cecbef2cddd33e45f118c043871fdcebc"
+    "hero.png": "bbc00639fba53ad1327395346d186ab0c05c3141b73302199274f950b64b3f3b",
+    "sheet.png": "3215b147aef45e27ff4d8a92b964913679f0b05a8f8d86bf64e6fadc06ae6c01",
+    "raking.png": "c4b40bf8cb97c27e2d1bb93163e7075f4fb5f4c7d6691796812981a9ae1986c3",
+    "raking_detail.png": "779cc5827ca8234b2f45d34c44b17c8b1723b7d5847b06fc600a75ee690775f9",
+    "lods.png": "df5df361bdbb01b267055d96a65e3993d20a7142f8f45197fee927ab5e262357",
+    "silhouette.png": "2768b41715ed849fa0c5a40f855ac0d9f47fc4e49f4788c389172b73b437de09",
+    "value.png": "318befc4c6da0b99cc38378ef9c670a240c7c70aff7d9e0a9555838241df67cc",
+    "detail.png": "055373fb439d2eff58129de4d608c6962addc49e6447959833f1f7d940babb1e"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.893
+        "iou": 0.873
       },
       {
         "view": "side",
-        "iou": 0.902
+        "iou": 0.906
       },
       {
         "view": "3/4",
-        "iou": 0.919
+        "iou": 0.887
       }
     ],
     "focal": {
-      "peakPart": "ore_crystals",
+      "peakPart": "ore_veins",
       "peak": [
-        581,
-        231
+        309,
+        174
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ore_crystals",
-          "share": 0.477
+          "share": 0.38
         },
         {
           "part": "rock",
-          "share": 0.314
+          "share": 0.331
         },
         {
           "part": "ore_veins",
-          "share": 0.209
+          "share": 0.289
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.595,
-      "spread": 0.626,
+      "share": 0.66,
+      "spread": 0.559,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.474,
-      "straightShare": 0.386,
-      "taper": -0.095,
+      "acuteShare": 0.39,
+      "straightShare": 0.397,
+      "taper": 0,
       "shape": "aggressive"
     }
   }

@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, defineAsset, type Mesh, tiled } from '@developerz.ai/ts23d';
-import { drift, ragged } from './flat.ts';
+import { drift } from './drifts.ts';
+import { ragged } from './flat.ts';
 
 /** Share of the mesh's triangles, seen from above, that face the ground. */
 function faceDown(m: Mesh): number {

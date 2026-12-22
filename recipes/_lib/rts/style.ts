@@ -50,6 +50,11 @@ export const teamShade = (k: number): Vec3 => [TEAM[0] * k, TEAM[1] * k, TEAM[2]
 /** Large neutral masses: bone-ivory ceramic armour, so team colour owns the saturation. */
 export const BONE = hex('#cfc4a8');
 export const BONE_DARK = hex('#a99d82');
+/** A plate's chamfer, rubbed paler than its face, and the shadowed return under it. */
+export const BONE_EDGE = hex('#e3dbc6');
+export const SEAM = hex('#4a4336');
+/** The arming jacket the plates are strapped over. */
+export const JACKET = hex('#4d4839');
 /** Under-layers and machinery: slate and gunmetal. */
 export const SLATE = hex('#4a5058');
 export const IRON = hex('#2c3034');

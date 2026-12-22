@@ -4,7 +4,7 @@
   "overall": 7.4,
   "scores": {
     "silhouette": {
-      "score": 8,
+      "score": 7.5,
       "reason": "An open, arching thicket on many stems; reads as a dogwood-type shrub, not a ball on a stick.",
       "fixes": [
         "two or three longer whips breaking the outline"
@@ -41,11 +41,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "LOD2 keeps height, width and colour at 58 triangles, but as a rounder dome with larger leaves, and the red stems nearly vanish.",
+      "score": 7,
+      "reason": "Far, leaves are leaves instead of squares, in the same dome and green; they are twice life size and the cards show edge-on at the rim.",
       "fixes": [
-        "notch the far dome's outline",
-        "show more red stem below the skirt"
+        "turn the rim cards to face out"
       ]
     },
     "technical": {
@@ -57,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "09c832ce0e78a67456fafa7bd8d33f5c6b497b17248ddf29673a5d001a378ba3",
-    "sheet.png": "3b98f97c029088a076ae03629dd549d293e94a062d9e39e4ff3a6ad53bde86fa",
-    "raking.png": "8ddedfc407388ffd8744865ae25f9d23e839aa480cc7c6606ee03c5963f6463a",
-    "raking_detail.png": "32cc3ee9e3618e829e21097fab28ec58d28033e8e999a68ea63d4af9d46313c9",
-    "lods.png": "9bdb17057d1dff3b4ae6f4026153dff721c66207dc24e5f89eb22606a81d48ec",
+    "hero.png": "3b12887e74fb8e4121e1dae42fd2084ed59736c65e77d842036e3f104fcf1e7a",
+    "sheet.png": "6ee1d4edf4eda80bcaf230b1bb7e1b54074fdf4d79434699c05b8cd1195c1129",
+    "raking.png": "af70c89ed9fc072f982229beb57921d47cb9c3efdb4fc1f046853edd01012ead",
+    "raking_detail.png": "231943787a59d3ee2a4cbe9f40b3b6323d5984d4834087e5e015cc9d12b3a205",
+    "lods.png": "7870a8a026b2d2fc634e1443451a0a5bece91a72f19874ed33c82d11880fa24a",
     "silhouette.png": "ddd7d692ddac9371fa7ce3709f981e2998045246df8d9425e89f6ba7a7ff3a80",
-    "value.png": "906942ea0e8293b1d6fa92d0c313be1fa657dc65dbecc32d3ad509d111c8630e",
-    "detail.png": "3ae3e9bc94309aa8f084fe6a40976cfd0db2eaa3e5e7fb9cf618143038657247"
+    "value.png": "f059e2f34d3dc5bb31f6dceeead40c249b969940b4973c566075eedee75b8abf",
+    "detail.png": "88dd135719ef61f5bbc4df9d503e3a30dc5a0d92b855f6f46935999655e87df9"
   },
   "metrics": {
     "silhouette": [

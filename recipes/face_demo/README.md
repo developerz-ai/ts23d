@@ -5,11 +5,11 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/) | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
-| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/) | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
-| [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/) | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
-| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/) | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
-| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/) | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
+| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>77.2k / 16.5k / 3.98k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
+| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>67.4k / 16.2k / 4.39k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
+| [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>40.8k / 11.8k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
+| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>57.2k / 14.3k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
+| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>59.6k / 16.4k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
 <!-- /t3d:preview -->
 
 **One CC0 anatomical head (MakeHuman hm08), five original characters: a human, an orc, an elf, a
@@ -37,13 +37,8 @@ way a character artist starts from a base mesh and moves big forms before detail
 - Overall size: as built (L × W × H in `face_demo.ts`), a design spec of an invented character.
 
 ## Parts and LODs
-`skin` (head, neck, shoulders; chest and arm cuts capped; below a neckline round the neck's base
-the shoulders and chest are painted as a dyed wool tunic and mapped onto the `bust_wool` strip,
-`recipes/_lib/face/garment.ts`: the bust ends dressed, not as a sawn mannequin), `collar` (the
-tunic's binding as geometry: the neckline found where it crosses the skin's edges, binned round
-the neck, smoothed and swept as a flattened roll a third sunk into the skin, `collar.ts`: painted,
-its edge stair-stepped between vertices, D477; 128 / 72 / 40 samples × 8 / 6 / 5 sides; its V's
-mitred corner is a declared crease), `eye_l` / `eye_r` (code eyeballs from
+`skin` (head and neck, stopping a finger under the neckline), `clothes` (one outfit per character,
+`outfits/`), `eye_l` / `eye_r` (code eyeballs from
 `recipes/_lib/bust/eye.ts`, cornea finish), `hair` (the sculpted cap: volume, a parting, locks of
 uneven width; a long cut adds a curtain mass behind the neck under its fall cards), `hair_strands` (cutout
 strand cards over the cap at LOD0/1 in the lock style (`locks`, D461, `hair_locks` strip): dark
@@ -62,19 +57,31 @@ front of the upper lip to the nose wing's height, the tip curling back; the lowe
 each base (`wrapTusks` pushes the warped skin out to 1.3 × the tusk's radius). Old ivory: a narrow grime line where
 the lip lets go, graded into a darker yellowed root, paling to the tip; the left tip chipped (D526). References: the orc_head README "Tusk anatomy".
 
+The outfits, cut on each character's own torso with the shared drape kit (`../_lib/bust/drape/`:
+sheets with thickness, rolled hems, drawn folds, trims swept on the garment); each runs in to the
+socle, as a sculptor ends a bust, with no sawn-off arm:
+
+| Asset | Outfit |
+|---|---|
+| `face_human` | `traveller.ts`: linen shirt with a laced slit, brown wool tunic bound in leather, a bag strap with a brass buckle |
+| `face_orc` | `raider.ts`: hide jerkin open on the chest under a chain, a hide mantle with a cut fringe, studded lames, a harness strap and a string of teeth |
+| `face_elf` | `warden.ts`: forest-green robe with a standing collar, a darker mantle, gold cord, a silver leaf |
+| `face_dwarf` | `smith.ts`: madder-red gambeson quilted in upright channels, a studded leather yoke, two buckled straps |
+| `face_goblin` | `scavenger.ts`: a patched sack, a filthy hood pushed back in a roll, a cord of teeth |
+
 Every LOD's skin is the painted, AO-baked base QEM-simplified to `SKIN_TRIS`
-(`recipes/_lib/face/base-lod.ts`; a CC0 base mesh, so ADR 011 allows it): ears, colour zones and
-the clean bust edge survive.
+(`recipes/_lib/face/base-lod.ts`; a CC0 base mesh, so ADR 011 allows it): ears and colour zones
+survive.
 
 | LOD | Skin | Hair |
 |---|---|---|
-| 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 25.3k triangles | cap at 7.5 mm + dense cards (10k–26k) |
-| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 5.4k | cap at 12 mm + a quarter of the cards, twice as wide (1.2k–3.2k) |
-| 2 | the base topology, painted with the zones only (no mottle, blotches, marks or curvature tint: on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.5k (at 0.9k the face broke into a handful of flat plates of different tone) | cap at 17 mm with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
+| 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 18k triangles (head and neck only) | cap at 7.5 mm + dense cards (10k–26k) |
+| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 4.6k | cap at 12 mm + a quarter of the cards, twice as wide (1.2k–3.2k) |
+| 2 | the base topology, painted with the zones only (no mottle, blotches, marks or curvature tint: on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.8k with the face drawn out while the quadrics decide (`far-face.ts`: the mouth and sockets caved in) (at 0.9k the face broke into a handful of flat plates of different tone) | cap at 17 mm with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
 
 ## Materials
 Skin sits on eight strips of `recipes/_lib/face/skin-texture.ts` (mapped by `skin-strip.ts`, zones
-in `skin-zones.ts`) plus the tunic's wool, one draw, each painted at true scale (16 mm rows, 0.5 mm
+in `skin-zones.ts`), one draw, each painted at true scale (16 mm rows, 0.5 mm
 texels at 2048²): pores, the micro-relief network, a rose/gold mottle in albedo, normal and roughness.
 `face_skin` (~1 mm pores, roughness 0.52–0.7, the cheeks' centres), `face_skin_clear` off the nose
 and cheeks (forehead sides, temples, jaw, neck: the finest, near-invisible pores; on the elf it
@@ -117,12 +124,10 @@ level framing the head and shoulders (crown to upper chest), the face filling th
 | `face_dwarf` | an old smith | forge-reddened skin (`wind`: a broad raw redness over the cheekbones and nose), a burn line over the nose, a forehead cut, soot, forehead lines, crow's feet, eye bags and deep folds as relief (age 0.9), a heavy brow |
 | `face_goblin` | a scavenger | seven warts (raised), blotched skin, grime, claw marks over the bald vault |
 
-Each tunic (`characters.ts` → `garment`) carries wear at hero scale: dust settled on the shoulder
-tops (a coarse blot breaks it up), the shoulder seams' tops sun-faded paler and greyer, a broad
-band of collar grime under the binding, grime darkening toward the chest cut and fold streaks a
-hand wide running down from the collar: human undyed wool with a leather collar, orc rust hide-cloth
-under an iron band, elf forest green with a gold braid and a deeper V, dwarf madder red under a
-brass-studded collar with ash on the shoulders, goblin filthy sackcloth with a rope collar.
+The clothes' dye knows where cloth is worn (`dyed`, `../_lib/bust/drape/tailor.ts`): paler on a
+fold's ridge and a rubbed edge, darker in a valley, dusty on what faces up, soiled toward the socle.
+Each character's age and trade sit in the garments themselves: the scavenger's patches, the smith's
+studded yoke, the raider's cut fringe.
 
 Marks are few on purpose: 3–5 seeded moles per face (`molesOf`), never a noise-driven rash;
 scars are a pale ridge with a dark rim in a shallow furrow, paler and greyer than the skin round them (relative to its own value: a fixed near-white read as a wet hot spot on green skin). Every bust also gets the folds beside
@@ -135,7 +140,7 @@ Anatomy and proportions: `docs/research/head-analysis.md` (measured scan ratios)
 planes → features; raking light to judge forms).
 
 ## Triangle budget (As of 2026-12-22)
-Human 50.2k / 11.4k / 3.0k, orc 52.2k / 12.1k / 3.3k, goblin 36.8k / 9.1k / 2.2k, elf 58.6k / 13.3k / 3.7k, dwarf 69.9k / 15.0k / 3.6k against the bust band of 60k / 12k / 1.5k (they were 95k–148k / 14k–51k / 5.7k–11k). The skin is the imported base at 25.3k / 5.4k / 1.5k (`recipes/_lib/face/base-lod.ts`; LOD2 raised from 0.9k because the far face is shaded per facet); the tunic is paint on the same skin, its collar a 2k / 0.9k / 0.4k swept roll; the hair mass under the cards is coarse; eyes and plinth lost their sub-pixel density. Goblin and human fit LOD0 and LOD1, orc and elf LOD0. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
+Human 57.2k / 14.3k / 3.8k, orc 59.6k / 16.4k / 3.4k, goblin 40.8k / 11.8k / 2.8k, elf 67.4k / 16.2k / 4.4k, dwarf 77.2k / 16.5k / 4.0k against the bust band of 60k / 12k / 1.5k. The skin is the imported base's head and neck at 18k / 4.6k / 1.8k (`recipes/_lib/face/base-lod.ts`); the clothes are grids with thickness and trims, coarser at each LOD; the hair mass under the cards is coarse. Goblin fits LOD0 and LOD1, human and orc LOD0. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
 
-Budget why: elf and dwarf carry the long fall and the full beard as strand cards (16k–26k at LOD0); at LOD2 the sculpted hair mass folds below a 1.7 cm cell, so 0.8–1.6k of it stays as the far hair, and the far skin keeps 1.5k triangles so the face is not a few flat plates.
+Budget why: elf and dwarf carry the long fall and the full beard as strand cards (16k–26k at LOD0); at LOD2 the sculpted hair mass folds below a 1.7 cm cell, so 0.8–1.6k of it stays as the far hair, the far skin keeps 1.8k triangles so the face is not a few flat plates, and each outfit stays its own garments at every LOD.
 

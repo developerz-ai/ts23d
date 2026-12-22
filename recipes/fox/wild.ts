@@ -4,12 +4,12 @@
 import { hex } from '@developerz.ai/ts23d';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { faceFur } from '../_lib/creature/wild-head.ts';
-import { mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
+import { grizzle, mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
 import { FOX } from './spec.ts';
 
 /**
- * The fox's winter: thaw mud drying pale on the black stockings, wet fur under the belly, the right
- * ear nicked. No snow: it lies in a coat as loose grains finer than a card or a skin cell, and white
+ * The fox's winter: thaw mud drying pale on the black stockings, wet fur under the belly.
+ * No snow: it lies in a coat as loose grains finer than a card or a skin cell, and white
  * cards read as flecks of paint however few they are. Colour blocks the kind's zones miss are painted
  * first: the hind thigh and upper arm are red (the cream belly zone climbed over them), and the black
  * stockings start at the elbow and hock at every LOD.
@@ -31,7 +31,7 @@ export const FOX_WILD: Wild = {
           { at: [tailRoot[0] + 0.14, 0.05, H * 0.62], radius: H * 0.3 },
           { at: [h.atlas[0] - 0.2, 0.05, H * 0.6], radius: H * 0.26 },
         ],
-        strength: 0.5,
+        strength: 0.3,
         width: 0.012,
       },
     };
@@ -97,11 +97,17 @@ export const FOX_WILD: Wild = {
       // Dense and short: a fox's coat is a soft even pile, not a few guard hairs on bare skin.
       density: 9000,
       // The brush: guard hair three times the body's, standing off the tail all round.
-      length: (p) => 0.02 + 0.04 * brush(p),
+      length: (p) => 0.007 + 0.013 * smooth(H * 0.35, H * 0.5, p[2]) + 0.04 * brush(p),
       width: 0.0055,
-      // Trunk, shoulders and thighs down to the elbow and stifle; the stockings stay sleek.
+      // Trunk, chest and limbs, short and close on the stockings.
       where: (p, n) =>
-        Math.max(brush(p), smooth(H * 0.4, H * 0.52, p[2]) * smooth(-0.35, 0.05, n[2])),
+        Math.max(
+          brush(p),
+          smooth(H * 0.05, H * 0.1, p[2]) *
+            (0.6 + 0.4 * smooth(H * 0.35, H * 0.5, p[2])) *
+            Math.max(smooth(-0.35, 0.05, n[2]), smooth(0.25, 0.6, Math.abs(n[0]))),
+        ),
+      color: grizzle(0.2),
       tone: [0.8, 1.28],
       // Longer guard hair in clumped locks, pale at the tips: the winter coat's loft.
       guard: { density: 1700, length: 0.034, width: 0.008, tone: [0.76, 1.4] },
@@ -116,22 +122,19 @@ export const FOX_WILD: Wild = {
     };
   },
   // Locks 1.9 cm across (2.5 body cells) along the coat's lie.
-  locks: { size: 0.019, strength: 0.45, seed: 8332 },
+  locks: { size: 0.019, strength: 0.3, seed: 8332 },
   // The coated width (README: 0.18 m): no lock past 9.2 cm off the midline.
   box: { y: 0.092 },
-  whiskers: { count: 12, length: 0.05, radius: 0.00045, colour: [0.07, 0.06, 0.055], brow: 1 },
+  whiskers: { count: 12, length: 0.05, radius: 0.00045, colour: [0.07, 0.06, 0.055], brow: 0 },
   // The cards carry the wear: each painted from the skin under its root, clotted short in the
   // clay on the paws.
   cardWear: { mud: 0.55 },
-  nick: -1,
-  // A shallow notch: at the default 0.32 of the ear's height the fox's thin shell was cut to a
-  // stalk under its tip, which then stood off it as a grey-white card (D483).
-  nickDepth: 0.14,
   sheen: [0.14, 0.08, 0.05],
   // The cards back at the coat's value in the path-traced hero: the strand texture averages about
   // 0.9 of the coat (D481; the renderer's strand shading, once 0.7 of a matte surface, is fixed in
   // D476).
   cardLift: 1.1,
   // A velvet of short cards over the face: the planes read as fur, not as painted plastic.
-  groom: (info, lod) => faceFur(info, lod, { density: 16000, length: [0.008, 0.02], width: 0.004 }),
+  groom: (info, lod) =>
+    faceFur(info, lod, { density: 16000, length: [0.007, 0.018], width: 0.0035, grizzle: 0.26 }),
 };

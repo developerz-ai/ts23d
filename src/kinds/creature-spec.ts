@@ -123,7 +123,7 @@ export interface CreatureSpec {
   readonly coat?: number;
   /** Strand cards over a fur coat (creature-fur.ts; default true). false = the sculpted shell only. */
   readonly cards?: boolean;
-  /** Card counts of the kind's fur per m² at LOD0: `density` the undercoat (default 1800),
+  /** Card counts of the kind's fur per m² at LOD0: `density` the undercoat (default 1740),
    *  `guard` the guard hairs (default 520). A big animal halves them; a small dense coat raises
    *  them. Species numbers: `familyMember` does not hand them to another family. */
   readonly fur?: { readonly density?: number; readonly guard?: number };
@@ -249,7 +249,7 @@ export function checkCreature(s: CreatureSpec): CreatureSpec {
   ratio(s.pose?.head, -30, 70, 'pose.head');
   ratio(s.pose?.neck, -10, 85, 'pose.neck');
   positive(s.coat, 'coat', 'coat thickness in metres (0.01–0.05 for fur)');
-  positive(s.fur?.density, 'fur.density', 'undercoat cards per m² at LOD0, > 0 (default 1800)');
+  positive(s.fur?.density, 'fur.density', 'undercoat cards per m² at LOD0, > 0 (default 1740)');
   positive(s.fur?.guard, 'fur.guard', 'guard hairs per m² at LOD0, > 0 (default 520)');
   positive(s.wingspan, 'wingspan', 'wingspan in metres, > 0');
   if (s.wingspan !== undefined && s.skeleton !== 'winged' && s.skeleton !== 'bird')
@@ -264,25 +264,30 @@ export function checkCreature(s: CreatureSpec): CreatureSpec {
   }
   for (const k of ['coat', 'nose', 'iris', 'keratin'] as const)
     if (!s.colours?.[k]) bad(`colours.${k} is missing`, `give colours.${k} as linear RGB 0..1`);
-  for (const [k, c] of Object.entries(s.colours) as [string, unknown][])
-    if (
-      c !== undefined &&
-      !(Array.isArray(c) && c.length === 3 && [0, 1, 2].every((i) => Number.isFinite(c[i])))
-    )
+  for (const [k, c] of Object.entries(s.colours) as [string, unknown][]) {
+    const three =
+      Array.isArray(c) && c.length === 3 && [0, 1, 2].every((i) => Number.isFinite(c[i]));
+    if (c !== undefined && !three)
       bad(
         `colours.${k} is ${Array.isArray(c) ? `[${c.join(', ')}]` : `'${String(c)}'`}, not three numbers`,
         `give colours.${k} as linear RGB 0..1: [0.4, 0.35, 0.3], or hex('#…') of an sRGB one`,
       );
+  }
   return s;
 }
+
+/** Coat thickness, metres (default 2 cm of fur, none on other skins). */
+export const coatOf = (s: CreatureSpec): number =>
+  s.coat ?? ((s.surface ?? 'fur') === 'fur' ? 0.02 : 0);
 
 /** The face numbers after preset and skeleton defaults: explicit fields win, then the preset. */
 export function faceOf(s: CreatureSpec) {
   const name = s.face?.preset ?? (s.family ? FAMILIES[s.family]?.head : undefined);
-  const p = name ? HEAD_PRESETS[name] : null;
-  const a = ANATOMY[s.skeleton];
+  const [p, a] = [name ? HEAD_PRESETS[name] : null, ANATOMY[s.skeleton]];
   const muzzle = s.face?.muzzle ?? p?.muzzle ?? a.muzzle;
   return {
+    /** The head family these numbers belong to (its measured profile), or null. */
+    preset: name ?? null,
     muzzle,
     width: s.face?.width ?? p?.width ?? 0.78 - 0.5 * muzzle,
     ears: s.face?.ears ?? p?.ears ?? a.ears,

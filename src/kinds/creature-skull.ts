@@ -9,7 +9,8 @@ import { dmath } from '../core/index.ts';
 import type { SculptEdit } from '../primitives/index.ts';
 import type { Bones } from './creature-bones.ts';
 import { v3 } from './creature-curve.ts';
-import type { Block } from './creature-head.ts';
+import { type Block, jawStations } from './creature-head-block.ts';
+import { headLoft } from './creature-head-loft.ts';
 import { blob, skin } from './creature-skin.ts';
 
 /** Jaw hinge (temporomandibular joint), head-local, left: under the zygomatic arch's root. */
@@ -24,6 +25,7 @@ export const jawHinge = (l: Pick<Block, 'lc' | 'W' | 'H'>): Vec3 => [
  *  sculpt's fold at y = 0 leaves no crease under the chin. */
 export function jawEdits(l: Block): SculptEdit[] {
   const { L, W, H, lc, rt, zt } = l;
+  if (l.profile) return [headLoft(jawStations(l, l.profile), 0.24 * rt)];
   const half = (s: number): SculptEdit =>
     skin([
       { at: [jawHinge(l)[0], jawHinge(l)[1] * s, jawHinge(l)[2]], r: 0.09 * H },

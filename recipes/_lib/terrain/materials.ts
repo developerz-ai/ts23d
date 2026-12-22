@@ -122,8 +122,8 @@ export const TERRAIN_MASSIVE = defineMaterial({
     albedo: cloud
       .remap(0.82, 1.02)
       .mul(grain.remap(0.9, 1.05))
-      .mul(steep.remap(1, 0.6))
-      .mul(sheet.remap(1, 0.84))
+      .mul(steep.remap(1, 0.8))
+      .mul(sheet.remap(1, 0.92))
       .clamp(0, 1),
     roughness: grain.remap(0.92, 0.8),
   }),

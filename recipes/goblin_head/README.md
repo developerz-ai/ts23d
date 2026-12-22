@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/) | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.2k / 13.4k / 3.28k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -44,35 +44,33 @@ flat bony chest, the body sat 2.2 cm higher under the head, `LT`), `features.ts`
 LOD0/1: small pointed upper teeth each its own length, lean and stain hanging over the lower lip,
 and two short lower fangs — small curved tusks, the lower lip swollen round their bases — rising
 in front of the upper lip: the underbite; sculpted cones finer than the head cell had vanished, worried brow creases, six warts each its own size, the lips as rolls round the mouth's dark gap (D576), the ears' leaves,
-the far LOD's ear blades), `hair.ts` (wisps), `clothes.ts` (the outfit as layers) and
+the far LOD's ear blades), `hair.ts` (wisps), `outfit.ts` (the clothes) and
 `creases.ts` (the intended folds as ≤ 3 cm regions from the same geometry) on the shared bust
 library `../_lib/bust/`. Eye `socket` joints as on every bust.
 
-## Outfit: one closed solid per material (2026-11)
-The garments are no longer sculpted into the skin. `outfitLayers` (`clothes.ts`) returns each layer
-with its trim-sheet strip; `build.ts` meshes each on that strip, fairs it (`fair`: a cut edge a
-cell thick meshes as a saw-tooth), weathers it (`weather`: dust on what faces up, scuffs on convex
-edges) and merges them as the `clothes` part under the `face` node, so they breathe with the
-chest. The skin under them is cut away (`hiddenBody`), so no triangle is spent on a hidden chest.
+## Outfit
+The clothes are cut like clothes, not sculpted (`outfit.ts` on the shared drape kit,
+`../_lib/bust/drape/`): a smooth form is read off the torso, each garment is a sheet laid on it
+between lines drawn in angle and drop, with real thickness, a rolled hem, folds drawn as lines and
+dye that is paler on a ridge or a rubbed edge, darker in a valley and dusty on what faces up. Trims
+(bindings, cords, stitches, fittings) are swept along lines on the garment they sit on. The bust
+ends as a sculptor's does: the clothes run in to the socle, with no sawn-off arm. The skin stops a
+finger under the neckline (`shows`). The folds and hems are declared as creases from the same lines
+(`../_lib/bust/drape/creases.ts`). Checks: `../_lib/bust/drape/outfits.test.ts` (no bare body
+under the clothes, no cut face), `sewing.test.ts` (folds that fall, real thread, far colours).
 
-| Layer | Strip | What it carries |
+| Piece | Strip (../_lib/bust/cloth-strips.ts) | What it carries |
 |---|---|---|
-| shirt | `bust_linen` (`LINEN`, ../_lib/bust/cloth-strips.ts: plain weave, roughness 0.82) | linen, sleeves out of the armholes, zigzag and sleeve folds, grime at neck and placket, old stains |
-| vest | `leather` | sleeveless 9 mm hide, rolled edges rubbed pale, shoulder seam, sweat-dark under the arms and down the back, two sewn patches |
-| hood | `bust_wool` (`WOOL`: coarse twill, roughness 0.94) | wool roll behind the neck, U folds, road dust on top |
-| scarf | `bust_wool` | three flat wraps (sun-faded outer fold), a flat knot, two ragged tails muddy at the ends |
-| `toggle` (own part, LOD0–1) | `plain` | a horn toggle on a thong across the vest's opening |
-
-No garment takes a finish: the cloth strips carry their own roughness. Vertex colours are tints:
-the strip's own albedo times the tint gives the colour in the table below (`on(strip, colour)`;
-the cloth strips' near-white ground is `CLOTH_ALBEDO`).
+| shirt | `bust_linen` | grey sacking, seen on the chest and through the vest's armholes |
+| vest | `bust_hide` | hide in two halves, ragged neck, raw edges whipped over with twine (LOD0), laced across the chest through horn toggles |
+| scarf | `bust_wool` | red wool wound twice round the neck, a knot left of centre, two hanging tails |
 
 ## LODs and budget
 | LOD | Triangles | What changes |
 |---|---|---|
-| 0 | ≈ 54.7k (budget 58k) | head 6 mm, finer round the eyes, ears and mouth (head ≈ 28k, bust ≈ 2.1k); garment layers 6–10 mm (≈ 16.7k); hair cards ≈ 1.4k |
-| 1 | ≈ 14.0k (14.5k) | head 10 mm (≈ 3.9k), layers 10–16 mm (≈ 6.2k), a few hair cards (≈ 0.2k) |
-| 2 | ≈ 2.6k (2.7k) | head 21 mm; the ears as tapered blades that cell can hold (`farEars`); every garment layer in ONE sculpt on `bust_wool` at a 2.6 cm cell, coloured by the garment on top with flat colour blocks (`far`, ≈ 1.1k); no toggle; the crown wisps and ear tufts as a few wide cards |
+| 0 | 57.2k (budget 58k) | head 6 mm, finer round the eyes, ears and mouth (29.1k), clothes 18.7k, hair cards 1.0k |
+| 1 | 13.4k (14.5k) | head 11.6 mm with a finer box over the face (4.6k), clothes 5.2k, a few hair cards |
+| 2 | 3.3k (3.3k) | head 19 mm; the ears as tapered blades that cell can hold (`farEars`); clothes 1.1k on coarse grids, no lacing; the crown wisps and ear tufts as a few wide cards |
 
 ## Palette (sRGB)
 | Role | Hex |
@@ -81,18 +79,15 @@ the cloth strips' near-white ground is `CLOTH_ALBEDO`).
 | eyes: sclera / iris | `#f0e6a0` / `#e0a020` |
 | teeth (yellowed enamel) / stained necks | `#d6c48e` / `#8a6a3a` |
 | hair root → tip | `#b0a890` → `#f0ece0` |
-| shirt / vest / hood / scarf | `#d8ccaa` / `#6a4428` / `#4a5a34` / `#9a3020` |
-| wear: linen grime / sweat-dark leather / patch / dust / faded scarf / scarf mud / horn | `#7d7052` / `#2e1c10` / `#8a5a34` / `#a8987a` / `#b4553c` / `#4a2a1c` / `#cdbf9a` |
+| shirt / vest / scarf / twine / horn | `#9e9785` / `#654630` / `#a23529` / `#bcac8b` / `#cebf9e` |
 
 ## Known gaps
 The skin's detail is the shared tiling pore strips (`pores: true`: true-scale pores and micro-relief, clear skin off the nose and cheeks (D520); matte cheeks, a glossier T-zone, fine thin skin and lines round the eyes, wet lips) under one olive `skin`
-finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the hero is a portrait camera (`../_lib/bust/hero.ts`); the vest's cut edges are ragged at the cell's scale even after fairing; stitches are a
-groove and a paler line, not thread (a 2 mm stitch is under the layer's cell); the neck is the
+finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the hero is a portrait camera (`../_lib/bust/hero.ts`); the neck is the
 base mesh's and stays straight (the stoop is carried by the raised shoulders and the hump); the
 mouth's grin is the base's parted lips widened ×1.6, not a re-sculpted smile.
 
-## Triangle budget (As of 2026-11-19)
-About 54.7k / 14.0k / 2.6k (budget 58k / 14.5k / 2.7k) against the bust band of 60k / 12k / 1.5k (it was 83k / 21k / 3.6k): LOD0 fits. The head is meshed at a 6 mm cell (4.6 mm before), finer only round the eyes, ears and mouth.
+## Triangle budget (As of 2026-12-22)
+About 57.2k / 13.4k / 3.3k (budget 58k / 14.5k / 3.3k) against the bust band of 60k / 12k / 1.5k: LOD0 fits. The head is meshed at a 6 mm cell, finer only round the eyes, ears and mouth.
 
-Budget why: LOD1 carries four closed garment layers (shirt, vest, hood, scarf) and the long ears; LOD2 merges the garments into one far sculpt (`outfitLayers`' `far` layer, ≈ 1.1k) but keeps the ear blades, and a head cell over 2.1 cm folds them, and they name the race.
-
+Budget why: LOD1 carries a shirt, a two-piece vest, a twice-wound scarf and the long ears; LOD2 keeps the ear blades, which a head cell over 2 cm folds, and they name the race.

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ tune_demo** in 3D](https://developerz-ai.github.io/ts23d/tune_demo/) | [![tune_demo beauty render](out/tune_demo/hero.png)](out/tune_demo/hero.png) | [![tune_demo contact sheet](out/tune_demo/sheet.png)](out/tune_demo/sheet.png) |
+| [**▶ tune_demo** in 3D](https://developerz-ai.github.io/ts23d/tune_demo/)<br>4.88k / 1.34k / 288 triangles | [![tune_demo beauty render](out/tune_demo/hero.png)](out/tune_demo/hero.png) | [![tune_demo contact sheet](out/tune_demo/sheet.png)](out/tune_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

@@ -4,60 +4,117 @@
   "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "Arm on a stand with a fist round an arming sword reads, and the shoulder now ends in a cut cap (3/4 REAR); the arm is still a straight horizontal tube with no elbow bend.",
+      "score": 8,
+      "reason": "A bench arm on an oak block with a bar in its clamp: a teaching model at a glance, each joint standing over its own name plate (hero.png).",
       "fixes": [
-        "bend the elbow ~15° so the arm is not a straight tube"
+        "let one joint stand open by a few centimetres so its halves separate in outline"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Hammer-grip fist, arming sword blade, guard and pommel read right, and the forearm now tapers to the wrist with a bicep swell; the fist is small and boxy.",
+      "reason": "0.84 x 0.27 x 0.45 m, M8 and M10 fasteners, a 110 mm flange and a 32 mm bar all sit right with each other; the housing is a little small for its post.",
       "fixes": [
-        "enlarge the fist ~10 % and round the knuckle line"
+        "a deeper housing"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The blade now renders as metal with a gradient highlight in hero.png; brass guard and pommel, leather grip and an even iron plate read.",
+      "reason": "Painted steel in two code colours, bare aluminium tube, oak, rubber feet and brass-free bolts separate cleanly; the tubes show one long straight highlight edge where the lathe's facets meet (raking_detail.png).",
       "fixes": [
-        "lower blade roughness further so a sharp specular streak runs along the fuller",
-        "leather grain on the grip"
+        "more sides on the two bare tubes"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Notches along the blade edge, finger rolls, thumb, flared quillons, pommel and plate bolts hold; the arm shows muscle swells but no elbow or wrist landmarks.",
+      "reason": "Sawn-open socket with red cut faces, bolted flanges with nuts behind, split clamp, engraved plates; the plates are clean boards with no screws and the post is plain.",
       "fixes": [
-        "olecranon and wrist knobs that read in raking light",
-        "cord binding visible on the grip"
+        "two screws a plate",
+        "a cast radius where the post meets its foot"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Blade nicks now read along the edge in hero.png, rust at the post foot; the grip and skin are clean.",
+      "score": 6,
+      "reason": "Paint rubbed off the chamfered rims and nothing else: the block, plates and post are new.",
       "fixes": [
-        "a darker sweat-stained grip",
-        "scuffs on the base plate"
+        "finger grime round the clamp and ring stains on the oak"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 keeps the arm, guard and blade with the forearm taper; the fist collapses to a small block.",
+      "reason": "LOD2 keeps the arm, both colours and the bar at 290 triangles; the socket closes and the drum turns six-sided, the plates go.",
       "fixes": [
-        "keep a rounded fist at LOD2"
+        "one blank pale strip for the four plates at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "4.8k / 1.5k / 298 triangles, one draw; joints fit and QA passes.",
+      "reason": "QA PASS at 4.8k / 1.4k / 290, one draw for the stand and one for the turning hand; four checked joints of all three kinds.",
       "fixes": [
-        "spend fewer triangles on the plate bolts and more on the fist"
+        "spend the last triangles on the tubes"
       ]
     }
   },
   "renders": {
-    "hero.png": "d81364f03ed4b490ea1d551582de9a90c8030e999d2452a7b8b5d05326d4c346",
-    "sheet.png": "48ab05e03cd6bc1745476ba623b76f5ef8ae640fa078571addae00012f72335c"
+    "hero.png": "c3e82ecf8dbb55707e96914a4440c75f9c60e353484758ce274bfcda69faba66",
+    "sheet.png": "1c88a9239e86dad3f2fe28386881a999ba1201e9fcaf8f46e8db94e661171cea",
+    "raking.png": "ee74353aa7d841481f7f99abef1e41028fef260b1f8b64c1968dc7a5435ed318",
+    "raking_detail.png": "1664fd5333b9b1ce61606a72c2a9773c66fcb94c77610edaf09230f9acc240e2",
+    "lods.png": "780fc32fd2c45e34b0132af36fdb291d93954a21a16b272690ef1464b4be32cd",
+    "silhouette.png": "3a64fe6fe1b0d56022c72d26b17230c602b5f506bbad4c5852cd60cd729d293b",
+    "value.png": "5eb064699bf3f9fbd444c4a39a3f241a7be9879cfa70d7dfd594747f4388aee1",
+    "detail.png": "8735be88f81887cca8653f3e61b2058a672e3bbb522f3a86869701bd694f7430"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.911
+      },
+      {
+        "view": "side",
+        "iou": 0.941
+      },
+      {
+        "view": "3/4",
+        "iou": 0.973
+      }
+    ],
+    "focal": {
+      "peakPart": "stand_base",
+      "peak": [
+        607,
+        346
+      ],
+      "focalShare": 0,
+      "focalArea": 0.05,
+      "top": [
+        {
+          "part": "stand_base",
+          "share": 0.911
+        },
+        {
+          "part": "upper_arm",
+          "share": 0.047
+        },
+        {
+          "part": "forearm",
+          "share": 0.042
+        }
+      ],
+      "declared": [
+        "stand_socket"
+      ]
+    },
+    "rest": {
+      "share": 0.698,
+      "spread": 0.705,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.049,
+      "straightShare": 0.755,
+      "taper": 0.684,
+      "shape": "stable"
+    }
   }
 }

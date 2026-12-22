@@ -1,7 +1,7 @@
 {
   "name": "bluefin_tuna",
   "kind": "creature",
-  "description": "Atlantic bluefin tuna, 2 m fork length: fusiform body, polished metallic blue back over silver flank with an iridescent band, lateral line and duller corselet, rayed fins, yellow finlets, short pectorals, crescent tail with caudal keels; frayed fin margins and a few net scratches.",
+  "description": "Atlantic bluefin tuna, 2 m fork length: fusiform body, polished metallic blue back over silver flank with an iridescent band, lateral line and duller corselet, rayed fins, a red-brown second dorsal, yellow finlets edged black, short pectorals, crescent tail with caudal keels; frayed fin margins and a net scratch a side.",
   "tags": [
     "creature",
     "fish",
@@ -21,7 +21,7 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    38564,
+    39044,
     9016,
     768
   ],
@@ -192,7 +192,7 @@
     },
     {
       "bone": "spine_1",
-      "radius": 0.102306,
+      "radius": 0.091977,
       "height": 0,
       "coverage": 1
     },
@@ -285,6 +285,7 @@
   "sources": [
     "https://www.fao.org/4/ap889e/ap889e.pdf",
     "https://doi.org/10.1098/rsos.190203",
+    "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna/",
     "https://commons.wikimedia.org/wiki/File:Bluefin-big.jpg"
   ],
   "qa": {

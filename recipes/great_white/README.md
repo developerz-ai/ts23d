@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ great_white** in 3D](https://developerz-ai.github.io/ts23d/great_white/) | [![great_white beauty render](out/great_white/hero.png)](out/great_white/hero.png) | [![great_white contact sheet](out/great_white/sheet.png)](out/great_white/sheet.png) |
+| [**▶ great_white** in 3D](https://developerz-ai.github.io/ts23d/great_white/)<br>65.5k / 12.9k / 740 triangles | [![great_white beauty render](out/great_white/hero.png)](out/great_white/hero.png) | [![great_white contact sheet](out/great_white/sheet.png)](out/great_white/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -93,11 +93,11 @@ draw. Bones: `spine_0..15` (0 at the snout), `caudal_upper_*`, `caudal_lower_*`,
 | Feature | How | Why |
 |---|---|---|
 | skin | `shark_skin` is a texture graph now: a head-to-tail denticle grain (micro-normal) and a broad roughness drift 0.5 to 0.68 for the patchy wet sheen | one uniform satin |
-| eye | the black pupil, a thin pale ring round it, a blue-grey iris, and a skin-grey lid rim | a glossy black ball |
-| snout | about 10 % blunter: wider and higher over the first 9 % of the length (a second pass on top of the first) | still read a touch pointed |
+| eye | one black disc: pupil and sclera black, the iris a shade off it, the lid's rim darker than the skin | a pale band round the pupil and a pale lid read as a button |
+| snout | a cone with a small round tip: the sides run straight from 5 cm behind the tip to the mouth (test: within 1.63 × of a true cone a fifth of the way back, 1.1 × by the eye) | two earlier passes made it blunter, until it was a dome |
 | pectorals | root half-thickness 8.4 cm (about 17 cm through the root) tapering fast to a thin edge; the upper face darkens strongly at the tip and along the trailing edge | paper-thin, no dark edges |
 | caudal | lower lobe 0.9 m (was 0.82), nearly as long as the upper: a lunate tail (design value) | |
-| keel, lateral line | keel 8.5 cm proud and dark; a pale lateral line from the gills to the keel | missing |
+| keel, lateral line | keel 8.5 cm proud and dark; a lateral line from the gills to the keel, a tenth paler than the back | at a third paler it was a white smear, in blocks on LOD1 |
 | fin edges | dorsal and caudal trailing margins dark over their last third | grey to the edge |
 | wear | a bitten notch in the first dorsal's trailing edge, healed dark; parasitic copepods clustered on that fin (LOD0), 3 to 4 cm long; a healed bite on the camera-side pectoral (`biteAt`: a crescent of pale tooth scars); the healed scars as before | |
 | LOD | LOD1 12.7 k (was 7 k); LOD2 has eight sides so one column bends onto the ragged colour line | the boundary went straight far away |

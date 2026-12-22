@@ -5,10 +5,10 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fire_hydrant** in 3D](https://developerz-ai.github.io/ts23d/fire_hydrant/) | [![fire_hydrant beauty render](out/fire_hydrant/hero.png)](out/fire_hydrant/hero.png) | [![fire_hydrant contact sheet](out/fire_hydrant/sheet.png)](out/fire_hydrant/sheet.png) |
-| [**▶ litter_bin** in 3D](https://developerz-ai.github.io/ts23d/litter_bin/) | [![litter_bin beauty render](out/litter_bin/hero.png)](out/litter_bin/hero.png) | [![litter_bin contact sheet](out/litter_bin/sheet.png)](out/litter_bin/sheet.png) |
-| [**▶ park_bench** in 3D](https://developerz-ai.github.io/ts23d/park_bench/) | [![park_bench beauty render](out/park_bench/hero.png)](out/park_bench/hero.png) | [![park_bench contact sheet](out/park_bench/sheet.png)](out/park_bench/sheet.png) |
-| [**▶ street_lamp** in 3D](https://developerz-ai.github.io/ts23d/street_lamp/) | [![street_lamp beauty render](out/street_lamp/hero.png)](out/street_lamp/hero.png) | [![street_lamp contact sheet](out/street_lamp/sheet.png)](out/street_lamp/sheet.png) |
+| [**▶ fire_hydrant** in 3D](https://developerz-ai.github.io/ts23d/fire_hydrant/)<br>4.91k / 859 / 289 triangles | [![fire_hydrant beauty render](out/fire_hydrant/hero.png)](out/fire_hydrant/hero.png) | [![fire_hydrant contact sheet](out/fire_hydrant/sheet.png)](out/fire_hydrant/sheet.png) |
+| [**▶ litter_bin** in 3D](https://developerz-ai.github.io/ts23d/litter_bin/)<br>4.01k / 1.36k / 186 triangles | [![litter_bin beauty render](out/litter_bin/hero.png)](out/litter_bin/hero.png) | [![litter_bin contact sheet](out/litter_bin/sheet.png)](out/litter_bin/sheet.png) |
+| [**▶ park_bench** in 3D](https://developerz-ai.github.io/ts23d/park_bench/)<br>4.05k / 656 / 284 triangles | [![park_bench beauty render](out/park_bench/hero.png)](out/park_bench/hero.png) | [![park_bench contact sheet](out/park_bench/sheet.png)](out/park_bench/sheet.png) |
+| [**▶ street_lamp** in 3D](https://developerz-ai.github.io/ts23d/street_lamp/)<br>4.97k / 1.49k / 296 triangles | [![street_lamp beauty render](out/street_lamp/hero.png)](out/street_lamp/hero.png) | [![street_lamp contact sheet](out/street_lamp/sheet.png)](out/street_lamp/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

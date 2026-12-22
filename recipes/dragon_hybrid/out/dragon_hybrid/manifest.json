@@ -48,18 +48,18 @@
       "maps": {
         "albedo": {
           "size": 2048,
-          "bytes": 5187850
+          "bytes": 7564029
         },
         "normal": {
           "size": 1024,
-          "bytes": 1369367
+          "bytes": 1722335
         },
         "orm": {
           "size": 1024,
-          "bytes": 1258616
+          "bytes": 1402067
         }
       },
-      "bytes": 7815833,
+      "bytes": 10688431,
       "credit": "ts23d dragon_hybrid recipe (Z-Image concept, Pixal3D mesh, UniRig joints, Blender steps) — MIT — neural cache (blender final on mesh bf86212bfe38)"
     }
   ],
@@ -450,15 +450,15 @@
     },
     {
       "bone": "wing_l_0",
-      "radius": 0.598747,
-      "height": 0.828401,
-      "coverage": 0.9507
+      "radius": 0.629319,
+      "height": 0.797829,
+      "coverage": 1
     },
     {
       "bone": "wing_l_1",
-      "radius": 1.09323,
-      "height": 0.23945,
-      "coverage": 0.9577
+      "radius": 1.093597,
+      "height": 0.239082,
+      "coverage": 0.9572
     },
     {
       "bone": "wing_l_2",
@@ -468,14 +468,14 @@
     },
     {
       "bone": "wing_r_0",
-      "radius": 0.539376,
-      "height": 0.847808,
-      "coverage": 0.9762
+      "radius": 0.509729,
+      "height": 0.877455,
+      "coverage": 0.9515
     },
     {
       "bone": "wing_r_1",
-      "radius": 0.661219,
-      "height": 0.485215,
+      "radius": 0.661196,
+      "height": 0.485237,
       "coverage": 0.9612
     },
     {

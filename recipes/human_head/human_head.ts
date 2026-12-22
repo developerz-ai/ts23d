@@ -2,8 +2,8 @@
 // scan, docs/research/head-analysis.md) pushed slightly heroic (jaw ×1.06, chin ×1.1, brow ×1.1),
 // sculpted in stages like the orc (block-out → planes → features → lines) by the shared bust
 // library: socketed eyes with lids, wet line and caruncle; anatomical ears (helix, antihelix,
-// concha, tragus, lobe); swept-back hair and a clipped beard of sculpted locks; a blue tunic with
-// a standing leather collar, a red mantle pinned by a brass brooch; a turned plinth.
+// concha, tragus, lobe); swept-back hair and a clipped beard of strand cards; a linen shirt, a blue
+// tunic edged in gold braid, a red mantle held by a cord between two brass brooches; a turned plinth.
 // Design dossier: recipes/human_head/README.md.
 
 import { defineAsset, headClips } from '@developerz.ai/ts23d';
@@ -22,7 +22,7 @@ export const human_head = defineAsset({
   name: 'human_head',
   kind: 'character',
   description:
-    'Stylised human hero bust: measured human proportions pushed heroic, swept-back hair and clipped beard as sculpted locks, socketed eyes, blue tunic with leather collar, red mantle and brass brooch',
+    'Stylised human hero bust: measured human proportions pushed heroic, swept-back hair and clipped beard, socketed eyes, linen shirt, blue tunic edged in gold braid, red mantle corded between two brass brooches',
   tags: ['character', 'fantasy', 'human', 'bust', 'sculpt'],
   license: 'CC0-1.0',
   sources: [

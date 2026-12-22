@@ -16,6 +16,9 @@ import { thinness } from './thinness.ts';
 
 export type { PaintOptions, SkinWear } from './paint-types.ts';
 
+/** Where the lids' margin lies: metres from the ball's centre on the base head. */
+const LID_BALL = 0.0137;
+
 const clamp = (v: number): number => Math.min(1, Math.max(0, v));
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
   a[0] + (b[0] - a[0]) * t,
@@ -50,6 +53,7 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
   const s = head.scale;
   const ear = both([LEFT.earOut[0] + 0.006, LEFT.earOut[1], LEFT.earOut[2] - 0.008]);
   const eye = both(LEFT.eye);
+  const sizeAt = head.sizeAt(LEFT.eye);
   const browIn = both(LEFT.brow);
   const browOut = both(LEFT.browOuter);
   const nose = at(MIDLINE.pronasale);
@@ -174,20 +178,14 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
       // The lash line: the upper lid's margin, dark from corner to corner.
       const lid = lidLine[i];
       if (lid) {
-        const flat = (q3: Vec3): Vec3 => [p[0], q3[1], q3[2]];
-        const dl = Math.min(
-          segDist(p, flat(lid[0]), flat(lid[1])),
-          segDist(p, flat(lid[1]), flat(lid[2])),
-        );
-        const near = clamp((p[0] - lid[1][0] + 0.012 * s) / (0.004 * s));
-        // The lid's fold above it a soft shade of the socket (the renderer shades the crease
-        // itself), then the lash line: a dark margin wide enough to read at hero distance (2 mm
-        // vanished between vertices). (Toward the cavity at 0.45, and a lash line 5 mm deep,
-        // the upper lid read as a band of brown eye shadow, D521.)
-        const up = p[2] - (lid[1][2] + 0.0045 * s);
-        const fold = clamp(1 - dmath.hypot(dl * 0.8, up) / (0.006 * s));
-        c = mix(c, mix(SOCKET, T.cavity, 0.2), fold * 0.22 * near);
-        c = mix(c, LASH, clamp(1.4 - dl / (0.0024 * s)) * near);
+        // The lashes grow where the lid meets the ball: the skin's own margin, not the chord
+        // between the lid's landmarks, which crossed a big eye's lid as a drawn `^`.
+        const ball = eye[i] ?? nose;
+        const off = d(p, ball) - LID_BALL * sizeAt;
+        const up = (p[2] - ball[2]) / (0.0128 * sizeAt);
+        const front = clamp((p[0] - ball[0]) / (0.003 * s));
+        const margin = clamp(1.25 - off / (0.0026 * sizeAt)) * front;
+        c = mix(c, LASH, margin * clamp(0.35 + up * 1.6) * 0.85);
       }
     }
     // Age: tired skin under the eyes, lines across the forehead, the folds beside the mouth.
@@ -259,9 +257,11 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
     }
     if (o.hairline && o.hair) {
       const h = o.hairline(p);
-      // (Inside the line only, and soft: at the base mesh's vertex spacing a strong tint past the
-      // line showed as a brown blotch on the forehead under the fringe.)
-      c = mix(c, o.hair, clamp(-h / (0.012 * s)) * 0.7);
+      // (From the line inward: the scalp seen between the edge locks. Past the line a tint
+      // showed as a brown blotch on the forehead.)
+      const in01 = clamp((0.001 * s - h) / (0.009 * s));
+      const root: Vec3 = [o.hair[0] * 0.75, o.hair[1] * 0.75, o.hair[2] * 0.75];
+      c = mix(c, root, in01 * in01 * (3 - 2 * in01) * 0.94);
     }
     for (const mk of o.marks ?? []) {
       const t = clamp(1.5 - d(p, mk.at) / mk.r);

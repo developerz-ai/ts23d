@@ -1,7 +1,7 @@
 {
   "name": "elf_head",
   "kind": "character",
-  "description": "Stylised elf bust: slender face, high cheekbones, almond eyes, long swept pointed ears with real ear structure, long hair as sculpted locks, gold-trimmed tunic, teal cloak, silver clasp",
+  "description": "Stylised elf bust: slender face, high cheekbones, almond eyes, long swept pointed ears with real ear structure, long golden hair, green silk tunic, slate-blue capelet with a pointed gold-corded hem, silver leaf clasp",
   "tags": [
     "character",
     "fantasy",
@@ -20,14 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    70620,
-    18972,
-    3458
+    72234,
+    19842,
+    3612
   ],
   "drawCalls": [
     5,
     5,
-    5
+    4
   ],
   "pivots": [
     {
@@ -110,7 +110,7 @@
     {
       "label": "eye spacing (pupil to pupil)",
       "spec": 0.064,
-      "measured": 0.065027,
+      "measured": 0.064986,
       "source": "interpupil 0.278 H (human 0.265 × 1.05) × 0.23 m"
     }
   ],

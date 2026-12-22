@@ -7,8 +7,9 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import { compile, defineAsset, type Lod, type Mesh, stripRect } from '@developerz.ai/ts23d';
 import { CHARACTERS } from '../../face_demo/characters.ts';
 import { WOOL } from '../bust/cloth-strips.ts';
-import { buildFaceBust, type FaceBust } from './bust.ts';
+import { buildFaceBust, type FaceBust, PLINTH_TOP } from './bust.ts';
 import {
+  onFineStrip,
   SKIN_CLEAR,
   SKIN_FINE,
   SKIN_FRECKLED,
@@ -22,8 +23,8 @@ import {
 } from './skin-strip.ts';
 import { directionJumps, texelSpread } from './texel-spread.ts';
 
-/** The bust `b`'s skin part at `lod`. */
-function skinOf(b: FaceBust, name: string, lod: Lod): Mesh {
+/** The bust `b`'s part (its skin) at `lod`. */
+function skinOf(b: FaceBust, name: string, lod: Lod, part = 'skin'): Mesh {
   const asset = compile(
     defineAsset({
       name,
@@ -34,9 +35,9 @@ function skinOf(b: FaceBust, name: string, lod: Lod): Mesh {
     }),
     { lod },
   );
-  const skin = asset.parts.find((p) => p.name === 'skin')?.mesh;
-  if (!skin) throw new Error('no skin part');
-  return skin;
+  const mesh = asset.parts.find((p) => p.name === part)?.mesh;
+  if (!mesh) throw new Error(`no part ${part}`);
+  return mesh;
 }
 
 /** Triangles of the human bust's skin on the stubble strip, at stubble `amount` (LOD 1). */
@@ -97,9 +98,34 @@ describe('face bust skin texels', () => {
   });
 
   it('fails on a knit broken into patches (D562): the tunic weave keeps its direction', () => {
-    // Share of the tunic's edge length where the wool's V direction turns more than 20°: 13
-    // projection planes chosen per triangle raised it from 0.05 (creases, the top plane's seam on
-    // the shoulders) to 0.089, hard-edged triangles of rib running another way.
-    expect(directionJumps(near, [WOOL], 20)).toBeLessThan(0.06);
+    // Share of the tunic's edge length where the wool's V direction turns more than 20° (its creases
+    // and hems). The 13 projection planes of the pore strips, chosen per triangle, double it:
+    // hard-edged triangles of rib running another way.
+    const clothes = skinOf(CHARACTERS.human, 'weave_0', 0, 'clothes');
+    expect(directionJumps(onFineStrip(clothes, SKIN_STRIP, 1), [SKIN_STRIP], 20)).toBeGreaterThan(
+      0.1,
+    );
+    const turned = directionJumps(clothes, [WOOL], 20);
+    expect(turned).toBeGreaterThan(0);
+    expect(turned).toBeLessThan(0.06);
   });
+});
+
+describe('face bust socle', () => {
+  it('fails on a chest hung off the front of its socle: the cap carries the foot of the clothes', () => {
+    /** x-range of a part's vertices between two heights. */
+    const span = (m: Mesh, lo: number, hi: number): [number, number] => {
+      const x: number[] = [];
+      for (let i = 0; i < m.positions.length; i += 3) {
+        const z = m.positions[i + 2] ?? 0;
+        if (z > lo && z < hi) x.push(m.positions[i] ?? 0);
+      }
+      return [Math.min(...x), Math.max(...x)];
+    };
+    for (const [name, b] of Object.entries(CHARACTERS)) {
+      const cap = span(skinOf(b, `socle_${name}`, 2, 'plinth'), PLINTH_TOP - 0.001, 1);
+      const foot = span(skinOf(b, `foot_${name}`, 2, 'clothes'), 0, PLINTH_TOP + 0.004);
+      expect([name, foot[0] > cap[0], foot[1] < cap[1]]).toEqual([name, true, true]);
+    }
+  }, 600_000);
 });

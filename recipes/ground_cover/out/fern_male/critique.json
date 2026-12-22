@@ -1,10 +1,10 @@
 {
   "asset": "fern_male",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
-      "score": 8.5,
+      "score": 7.5,
       "reason": "A shuttlecock of arching fronds, each narrowed at both ends: unmistakably a wood fern.",
       "fixes": [
         "let one or two outer fronds touch the ground"
@@ -41,10 +41,10 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the crown's spread, arch and comb-like fronds at 36 triangles; six wider fronds stand for thirteen, and the tips turn pointed.",
+      "score": 6.5,
+      "reason": "The far fronds show their pinnae in the sheet as in the hero, but fewer and broader than near, so the outline drifts (IoU 0.53 to 0.66).",
       "fixes": [
-        "taper the far cards to the frond's real outline"
+        "narrow the far fronds towards the crown"
       ]
     },
     "technical": {
@@ -56,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "6e1ecca9ce25cc652bd99bef8d72d220fc80e76b10fc48b48e3b609ec835e6c7",
-    "sheet.png": "47cc88a6b3050e6020005c80e0a1ff7d03fd6f682d4151265bfb64c7fc6c7032",
-    "raking.png": "247a4ea321cb9fe5eb79d97cfa251ed13939f0cff60c49581450f3934f531078",
-    "raking_detail.png": "99732cdd1609c82bf93d129797e34e517cd25d3cc8ff247c67f33c1be0e77682",
-    "lods.png": "7712215b50acb9d384fa983fc64684a6e1a486937728e64ac6e8d3ad93634f04",
+    "hero.png": "20b39dd86cbc229a19cb295dd3db870b0bd6badc8bb087f834d10c9fcd5e94d9",
+    "sheet.png": "90966d87519209003475b552db0848b6ed512c76cc2d50fddeee8002754fcf97",
+    "raking.png": "d3b1815eae219468c851ebb2ae854be4a2f336ee76293aab865da07f1355ccb0",
+    "raking_detail.png": "2618d6ccc47e4d4ef4cd465a65af39c9aeb026966f82b8206e48ec16a7e821c5",
+    "lods.png": "67da613b498b866431b2b94056401237072b4c9469e1d7977091b664622483f5",
     "silhouette.png": "9f910c18d700696ccd3989236de4423f52439fa4759425b78ba2084807e5d317",
-    "value.png": "ca9f2ef7f2959b712b67c434737fd24c9a6aba91b521ad5221e7e2c270a11834",
-    "detail.png": "fa62b1102af2427d5222edafc2d05d192201cfbb69b5e093dbc3eace1fae0dd4"
+    "value.png": "82bce11a015660c38ce6fed4dd8d31f25ea5576c71fc76bafaaac9b440fce602",
+    "detail.png": "7fd0b13785d5971e2e12eede0b6321b0f884e5d1815533f56286b4a178ae27a0"
   },
   "metrics": {
     "silhouette": [

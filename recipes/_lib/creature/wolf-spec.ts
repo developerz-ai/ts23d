@@ -41,8 +41,8 @@ export const WOLF: CreatureSpec = {
   // The hock at ¼ of the withers (the kind's digitigrade default 0.28 gave a long hind cannon:
   // README skeleton photos put the calcaneus at ≈ 20 cm on an 80 cm wolf).
   build: {
-    depth: 0.54,
-    width: 0.5,
+    depth: 0.52,
+    width: 0.49,
     limbs: 1.15,
     tailGirth: 3.2,
     ruff: 0.052,
@@ -75,9 +75,10 @@ export const WOLF: CreatureSpec = {
     ears: 'erect',
     earLength: WOLF_REAL.ear / WOLF_REAL.head,
     // Short, broad-based and thick with fur: a wolf's ear is nearly as wide as it is tall.
-    earWidth: 1.4,
+    earWidth: 1.15,
     pupil: 'round',
-    fangs: true,
+    // The lips cover the canines of a wolf at rest (every portrait in the dossier).
+    fangs: false,
   },
   surface: 'fur',
   // Winter guard hair 60–70 mm on the back lies flat: ≈ 3 cm effective shell over the skin.
@@ -85,24 +86,26 @@ export const WOLF: CreatureSpec = {
   colours: {
     // Tawny-grey flanks and legs under a grizzled dark saddle; cream belly, throat, cheeks and
     // muzzle sides; a tawny bridge (README colour notes, reference photos).
-    coat: hex('#a48e72'),
-    back: hex('#5e564d'),
+    coat: hex('#b39f82'),
+    back: hex('#6f675c'),
     // Warm cream: a neutral grey-white went lilac under the cool key light.
     belly: hex('#e6d8bc'),
-    legs: hex('#b49874'),
+    legs: hex('#cbb591'),
     muzzle: hex('#eadfc8'),
     bridge: hex('#a8845e'),
-    tip: hex('#1e1b18'),
+    // Tawny-grey ear backs; the tail's tip is the black one.
+    tip: hex('#7a6650'),
+    tailTip: hex('#1e1b18'),
     nose: hex('#141110'),
     iris: hex('#c8902a'),
     keratin: hex('#2a2420'),
-    mark: hex('#26221f'),
+    mark: hex('#3a342e'),
     // The dark line down the front of the forelegs and the grey mask round the eyes.
     foreline: hex('#6a5e52'),
-    mask: hex('#4e4842'),
+    mask: hex('#6e665c'),
   },
   // Agouti grizzle: banded guard hairs, dark tips dense on the saddle, none on the belly.
-  pattern: { kind: 'agouti', scale: 0.012, coverage: 0.45, seed: 41 },
+  pattern: { kind: 'agouti', scale: 0.012, coverage: 0.4, seed: 41 },
   // Head carried a little up and back off the shoulders: alert, and the balance stays canid.
   pose: { head: 14, neck: 44, tail: 'hang' },
 };

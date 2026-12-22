@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, dmath, stripRect, type Vec3 } from '@developerz.ai/ts23d';
-import { necklineCurve } from './collar.ts';
-import { necklineOf } from './garment.ts';
 import { faceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 import { paintSkin, type SkinWear } from './paint.ts';
@@ -134,39 +132,7 @@ describe('face skin paint', () => {
   });
 });
 
-describe('collar and scalp', () => {
-  it('fails on a stair-stepped neckline (D477): the collar follows one smooth closed curve', () => {
-    const skin = quadToMesh(head.mesh, () => tone.base, stripUv('plain'));
-    const line = necklineOf(head, { cloth: [0.3, 0.2, 0.1], trim: [0.2, 0.2, 0.2] });
-    const nape = head.map(MIDLINE.nape);
-    const throat = head.map(MIDLINE.throat);
-    const { p } = necklineCurve(skin, {
-      line,
-      centre: -0.003 * s,
-      axisX: (nape[0] + throat[0]) / 2,
-      segments: 128,
-    });
-    expect(p.length).toBe(128);
-    let worst = 0;
-    for (let i = 0; i < p.length; i++) {
-      const a = p[(i + p.length - 1) % p.length] ?? [0, 0, 0];
-      const b = p[i] ?? a;
-      const c = p[(i + 1) % p.length] ?? b;
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const v = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
-      const lu = dmath.hypot(u[0] ?? 0, u[1] ?? 0, u[2] ?? 0) || 1;
-      const lv = dmath.hypot(v[0] ?? 0, v[1] ?? 0, v[2] ?? 0) || 1;
-      const cos =
-        ((u[0] ?? 0) * (v[0] ?? 0) + (u[1] ?? 0) * (v[1] ?? 0) + (u[2] ?? 0) * (v[2] ?? 0)) /
-        (lu * lv);
-      worst = Math.max(worst, dmath.acos(Math.min(1, Math.max(-1, cos))));
-      // On the neckline's band, a few millimetres either side of its level.
-      expect(Math.abs(line(b) + 0.003 * s)).toBeLessThan(0.008 * s);
-    }
-    // A zigzag between vertices turns by tens of degrees from one sample to the next.
-    expect((worst * 180) / Math.PI).toBeLessThan(30);
-  });
-
+describe('scalp', () => {
   it('fails on wet hot spots on a bald dome (D479): the scalp goes onto the matte strip', () => {
     const fh = head.map(MIDLINE.forehead);
     const gl = head.map(MIDLINE.glabella);

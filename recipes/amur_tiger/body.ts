@@ -6,6 +6,7 @@ import type { Field, Mesh, SculptEdit } from '@developerz.ai/ts23d';
 import { merge, sculptField } from '@developerz.ai/ts23d';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { bodyPaint } from './coat.ts';
+import { farStripes } from './far-stripes.ts';
 import { bodyFur, furClumps } from './fur.ts';
 import { legEdits, legsLowpoly } from './legs.ts';
 import { C } from './palette.ts';
@@ -31,7 +32,10 @@ export function bodyField(lod: number): Field {
 }
 
 /** Sculpt cell per LOD (metres). */
-export const BODY_RES = [0.013, 0.028, 0.078] as const;
+export const BODY_RES = [0.0146, 0.0284, 0.086] as const;
+
+/** How far the far shell grows back, metres. */
+const GROW = 0.014;
 
 export function bodyMesh(lod: 0 | 1 | 2): Mesh {
   const main = sculptPart({
@@ -43,7 +47,9 @@ export function bodyMesh(lod: 0 | 1 | 2): Mesh {
     paint: bodyPaint(lod),
     ...(lod === 0 ? { relief: bodyFur() } : {}),
     // Far LOD: coarse marching cubes cut convex curves short; grow the shell back by ~⅕ cell.
-    ...(lod === 2 ? { relief: { amp: 0.014, at: () => 0.014 } } : {}),
+    ...(lod === 2 ? { relief: { amp: GROW, at: () => GROW } } : {}),
   }).mesh;
-  return lod === 2 ? merge([main, legsLowpoly(bodyPaint(2))]) : main;
+  return lod === 2
+    ? merge([main, legsLowpoly(bodyPaint(2), bodyField(2)), farStripes(bodyField(2), GROW + 0.012)])
+    : main;
 }

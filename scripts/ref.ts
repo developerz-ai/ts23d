@@ -22,6 +22,7 @@ import {
 import { resizePhoto, segmentPhoto } from '../src/render/index.ts';
 import { type Fetch, writeJson } from './data-wikidata.ts';
 import { withTimeout } from './fetch-timeout.ts';
+import { command } from './lib/command.ts';
 
 export const REF_CACHE = 'node_modules/.cache/ts23d/ref';
 const API = 'https://commons.wikimedia.org/w/api.php';
@@ -237,6 +238,7 @@ export async function refCommand(name: string, o: RefOptions = {}): Promise<stri
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--width']);
   try {
     const args = process.argv.slice(2);
     const w = args.indexOf('--width');

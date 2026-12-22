@@ -12,13 +12,13 @@ import { flowLocks, hairMass, lock, mix } from '../_lib/bust/hair.ts';
 import { C, H, L, SK, TORSO } from '../_lib/bust/human/spec.ts';
 import { type Surface, spline, surface, type V } from '../_lib/bust/kit.ts';
 import { torsoEdits } from '../_lib/bust/torso.ts';
-import { browLayers, withBrowComb } from '../_lib/face/brows.ts';
 import {
   bustHairFields,
   type CardHairStyle,
   hugStyle,
   skullHairline,
 } from '../_lib/face/hair-cards.ts';
+import { scalpLayers } from '../_lib/face/hair-scalp.ts';
 
 /** The torso (neck, trapezius) the hair and beard must stop short of. */
 const neck: Field = sculptField(torsoEdits(L, TORSO), { color: C.skin, mirror: 'y' }).field;
@@ -128,7 +128,7 @@ export function moustache(): V[] {
  *  left there lie on a mass in the hair's colour (the scalp paint) instead of standing off a
  *  bald skull. */
 export const hairBaseEdits = (scalp: Field, lod: number): SculptEdit[] =>
-  lod === 0 ? hairEdits(scalp, 2) : shellEdits(scalp);
+  lod === 0 ? hairEdits(scalp, 2) : shellEdits(scalp, lod === 2 ? FAR_TONE : C.hairRoot);
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -136,11 +136,14 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const backOf = (p: Vec3): number =>
   clamp01(((SK.glabella[0] - p[0]) / (SK.glabella[0] - SK.occiput[0])) * 2 - 1);
 
-function shellEdits(scalp: Field): SculptEdit[] {
+/** The shell where no card covers it: the tone the locks have together. */
+export const FAR_TONE = mix(C.hairRoot, C.hairTip, 0.12);
+
+function shellEdits(scalp: Field, tone: V): SculptEdit[] {
   const thick = (p: Vec3): number => 0.011 + 0.006 * backOf(p);
   return [
-    { ...hairMass(scalp, thick, capline, box, C.hairRoot, 0.03), blend: 0.006 },
-    hairMass(scalp, 0.009, beardline, box, C.hairRoot, 0.015),
+    { ...hairMass(scalp, thick, capline, box, tone, 0.03), blend: 0.006 },
+    hairMass(scalp, 0.009, beardline, box, mix(tone, [0, 0, 0], 0.2), 0.015),
   ];
 }
 
@@ -149,6 +152,10 @@ const MOUSTACHE = moustache();
 const moustacheline: Field = (p) =>
   Math.min(...MOUSTACHE.map((q) => dmath.hypot(p[0] - q[0], Math.abs(p[1]) - q[1], p[2] - q[2]))) -
   0.009;
+
+/** The lips and the line between them (≤ 0), where no hair may lie. */
+const lips: Field = (p) =>
+  Math.max(dmath.hypot(p[1] / 0.021, (p[2] - L.mouth[2]) / 0.0095) - 1, L.mouth[0] - 0.03 - p[0]);
 
 /** The parting's y (the man's left) and the crown whorl the back hair turns round. */
 const PART = 0.03;
@@ -194,155 +201,47 @@ const length = (p: Vec3): number => {
 
 /** Card hairstyle for `cardHair` (recipes/_lib/face/hair-cards.ts) on the human bust `b` at
  *  `lod`. LOD1 (D586): the locks lie on the shell (`hugStyle`: flat, three segments to bend round
- *  the skull), half again as many, no stray wisps (twice as wide at that LOD they read as
- *  spikes). LOD2 (D585): the shell carries the hair; a few swept locks on it break its outline
- *  (no beard or brow cards: the shell and the paint hold them). */
+ *  the skull), more of them for the ones it drops. The far LOD has no cards: the shell and the
+ *  paint carry its hair and beard (a few wide cards stood off it as wire). */
 export function humanCardHair(b: BustRecipe, lod: number): CardHairStyle {
   const style = nearHair(b, lod);
   if (lod === 0) return style;
-  if (lod === 1)
-    return hugStyle(style, {
-      keep: ['hair_base', 'hair_mid', 'hair_top', 'beard', 'moustache', 'brows'],
-      density: 1.5,
-      segments: 6,
-    });
-  const far = { segments: 4, length: 0.7 };
-  const hair = hugStyle(style, {
-    ...far,
-    keep: ['hair_mid', 'hair_top'],
-    density: 0.4,
-    width: 0.9,
-  });
-  // The beard in a few wide cards over its shell: the paint alone fades to skin over the coarse
-  // triangles and the jaw lightened by half (D587).
-  const beard = hugStyle(style, {
-    ...far,
-    keep: ['beard', 'moustache'],
-    density: 0.5,
-    width: 2.6,
-  });
-  return { ...hair, layers: [...hair.layers, ...beard.layers] };
+  const keep = ['hair_base', 'hair_mid', 'hair_top', 'beard', 'moustache'];
+  const locks = hugStyle(style, { keep, density: 2.8, segments: 6 });
+  const edge = hugStyle(style, { keep: ['hair_edge'], density: 1.2, length: 1.4, segments: 4 });
+  return { ...locks, layers: [...locks.layers, ...edge.layers] };
 }
 
 function nearHair(b: BustRecipe, lod: number): CardHairStyle {
   // Roots on the finished head (cap, beard mass and all), falling round it.
   const { skin } = bustHairFields(b, lod);
   const warm: Vec3 = [1.08, 1.0, 0.86];
+  const [front, back] = [SK.tragion[0] + 0.02, SK.tragion[0]];
+  // (LOD1's cards are twice as wide and bend in half as many places: their chords stand higher.)
+  const off = lod === 0 ? 0.012 : 0.022;
   return {
     field: skin,
     bounds: box,
     cell: 0.004,
-    comb: withBrowComb(comb, SK, H),
+    comb,
     collide: skin,
     color: mix(C.hairRoot, C.hairTip, 0.3),
+    pointed: true,
+    // Off the head, across the bare temple, or a moustache lock over the lips: one such thread is
+    // all the eye sees.
+    stray: (p, root) =>
+      hairline(root) < 0.004
+        ? skin(p) > off || (p[0] > back && hairline(p) > 0.006 && beardline(p) > 0.004)
+        : lips(p) < 0,
     layers: [
-      // Base: dark clumps lying flat on the painted cap, hiding the scalp.
-      {
-        name: 'hair_base',
-        kind: 'hair',
-        region: hairline,
-        density: 5000,
-        length: (p: Vec3) => length(p) * 0.75,
-        width: 0.026,
-        lift: 0.04,
-        bend: 0.9,
-        droop: 0.08,
-        roll: 0.2,
-        fold: 0,
-        tone: [0.45, 0.7],
-        hug: 1,
-      },
-      // Mid: the swept locks, clumped in threes, curved across their width.
-      {
-        name: 'hair_mid',
-        kind: 'hair',
-        region: hairline,
-        density: 5200,
+      ...scalpLayers({
+        hairline,
+        crown: (p) => Math.max(hairline(p), SK.euryon[2] + 0.015 - p[2]),
+        front: (p) => clamp01((p[0] - back) / (front - back)),
         length,
-        width: 0.018,
-        lift: 0.09,
-        bend: 0.85,
-        droop: 0.1,
-        roll: 0.35,
-        fold: 0.55,
-        clump: 3,
-        tone: [0.7, 1.05],
+        s: 1,
         tint: warm,
-        hug: 0.85,
-      },
-      // Top: a few longer locks over the crown for volume.
-      {
-        name: 'hair_top',
-        kind: 'hair',
-        region: (p: Vec3) => Math.max(hairline(p), SK.euryon[2] + 0.015 - p[2]),
-        density: 1400,
-        length: (p: Vec3) => length(p) * 1.15,
-        width: 0.013,
-        lift: 0.14,
-        bend: 0.8,
-        droop: 0.12,
-        roll: 0.4,
-        fold: 0.6,
-        clump: 2,
-        tone: [0.85, 1.15],
-        tint: warm,
-        hug: 0.6,
-      },
-      // Hairline: short fine strands rooted on the edge band, softening the cap's edge.
-      {
-        name: 'hair_edge',
-        kind: 'wisp',
-        region: (p: Vec3) => Math.max(hairline(p), -hairline(p) - 0.012),
-        density: 30000,
-        length: 0.03,
-        width: 0.012,
-        lift: 0.06,
-        bend: 0.8,
-        droop: 0.05,
-        roll: 0.3,
-        fold: 0,
-        tone: [0.6, 0.9],
-        hug: 1,
-      },
-      // Baby hairs (D543): sparse fine strands from 4 mm inside the hairline to 8 mm out on the
-      // skin of the forehead and temples, so the hair thins out into the skin instead of ending
-      // on a ruled edge.
-      {
-        name: 'hair_baby',
-        kind: 'wisp',
-        region: (p: Vec3) =>
-          Math.max(
-            hairline(p) - 0.008,
-            -hairline(p) - 0.004,
-            (SK.glabella[0] - p[0]) / (SK.glabella[0] - SK.occiput[0]) - 0.48,
-          ),
-        density: 36000,
-        length: 0.028,
-        width: 0.009,
-        lift: 0.25,
-        bend: 0.7,
-        droop: 0.1,
-        roll: 0.4,
-        fold: 0,
-        tone: [0.55, 0.9],
-        hug: 0.4,
-      },
-      // Flyaways: stray strands, lifted, they break the outline.
-      {
-        name: 'hair_fly',
-        kind: 'wisp',
-        region: hairline,
-        density: 220,
-        length: 0.06,
-        width: 0.01,
-        lift: 0.14,
-        bend: 0.45,
-        roll: 0.6,
-        fold: 0,
-        tone: [0.9, 1.2],
-        tint: warm,
-        hug: 0.3,
-      },
+      }),
       {
         name: 'beard',
         kind: 'beard',
@@ -368,7 +267,6 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         droop: 0.5,
         fold: 0,
       },
-      ...browLayers(SK, H),
     ],
   };
 }

@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/) | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
-| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/) | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
-| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/) | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
+| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.1k / 3.85k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
+| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>136k / 38.2k / 3.84k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
+| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38k / 3.74k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -30,15 +30,15 @@ All values are general alpine figures cited from prior knowledge, **not re-fetch
 |---|---|---|---|
 | tile size | 2000 × 2000 m | `rect` | design choice (map tile) |
 | window (tile centre in the seeded field) | — | `offset` in `VARIANTS` | design choice |
-| valley floor altitude (N. Alps, glacial valleys) | 1000–1800 m | lowest point 1692 / 1676 / 1676 m | unsourced, approximate |
-| summit altitude (in a 2 km tile around such a valley) | 2500–3200 m | measured 2453 / 2344 / 2394 m: ~120 m under the range, see Open questions | unsourced, approximate |
-| local relief valley → ridge over ~1 km | 700–1200 m | 760 / 670 / 720 m | unsourced; more than ~1000 m/km makes mean slopes > 45° |
+| valley floor altitude (N. Alps, glacial valleys) | 1000–1800 m | lowest point 1696 / 1676 / 1678 m | unsourced, approximate |
+| summit altitude (in a 2 km tile around such a valley) | 2500–3200 m | measured 2356 / 2406 / 2320 m: 100–180 m under the range, see Open questions | unsourced, approximate |
+| local relief valley → ridge over ~1 km | 700–1200 m | 660 / 730 / 640 m | unsourced; more than ~1000 m/km makes mean slopes > 45° |
 | treeline (Alps, conifers: spruce, larch, Swiss pine) | 1800–2200 m | 2000 m | unsourced, approximate |
-| climatic snowline (Alps, summer; lower on north faces, early season) | 2600–3200 m; patches to ~2300 m in June | 2150 / 2050 / 1980 m (a spring look: these summits are low) | unsourced, approximate |
-| angle of repose of scree / talus | 30–40° (≈ 34° typical) | scree lies on 10.4 / 7.9 / 2.6 % of the tile, under the cliffs that shed it | unsourced, approximate |
+| climatic snowline (Alps, summer; lower on north faces, early season) | 2600–3200 m; patches to ~2300 m in June | 2150 / 1990 / 1980 m (a spring look: these summits are low) | unsourced, approximate |
+| angle of repose of scree / talus | 30–40° (≈ 34° typical) | deep scree (cover over half) lies on 9.5 / 10.4 / 8.3 % of the tile, under the cliffs that shed it | unsourced, approximate |
 | slope where bare rock dominates | > ~40° | `cover.ts` | unsourced, approximate |
 | slope above which snow rarely holds | ~50–55° | snow thins from 37° to none at 51° (`snow.ts`) | unsourced, approximate |
-| typical valley-side slope | 25–35° | measured: median 42° / 35° / 37°, p95 61° / 67° / 63° | unsourced, approximate |
+| typical valley-side slope | 25–35° | measured: median 40° / 35° / 38°, p95 66° / 69° / 68° | unsourced, approximate |
 
 Units: metres, Z up. z = altitude − 1560 m (the `DATUM`), so the tile stands on z = 0 with a
 section 115–130 m deep under the lowest valley point.
@@ -57,10 +57,15 @@ grid density: 240 / 120 / 34 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
   flat trough while stream-power erosion cuts them; each cell drains to its lowest neighbour, hollows
   are filled first, so no gully ends in a pit. Hard units stand steeper than soft ones, which is
   where the cliff bands come from. Cliffs then shed debris that comes to rest as scree below them.
+  Faults, where the rock is crushed, take the big gullies, and massive buttresses between them shed water
+  without one, so spurs stand at uneven distances (tested; hardness that varied at one scale spaced them
+  like teeth). Frost breaks the steep faces into ribs; the river planes its floor.
   Erosion runs on the tile plus 250 m all round; the tile is cropped out of the middle.
 - **Rock** (`geology.ts`): one stack of units per variant, tilted, folded and faulted. The same stack
   colours the cliffs, sets how steep they stand and is drawn on the cut sides, so a band seen on the
   wall is the band seen on the mountain.
+- **Crags** (`../_lib/terrain/crags.ts`, LOD0/1): steep bare rock carries its own strip of broken faces, laid on the
+  face itself; the ground material lies in plan and was drawn out down every cliff.
 - **Cut sides** (`../_lib/terrain/strata.ts`): each unit is its own strip of wall between two contact
   lines, textured at true scale, with soil on top and gravel in the trough. (One strata texture
   stretched over the whole wall read as varnished wood.)
@@ -71,9 +76,9 @@ grid density: 240 / 120 / 34 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
   Snow is thresholded after averaging, so far snowfields keep their edge instead of fading to grey.
 
 ## Open questions
-- Summits stand ~120 m below the usual range for such a valley, and the snowlines are lowered to
-  match (a climatic summer line at ~2800 m would leave every summit bare). Raise `relief` for more;
-  above ~1500 m the median slope passes 45°.
+- Summits stand 100–180 m below the usual range for such a valley, and the snowlines are lowered to
+  match (a climatic summer line at ~2800 m would leave every summit bare). `relief` is already at 1500 m;
+  above that the slopes grow too steep to believe.
 - Neighbour tiles: the field before erosion matches along a shared cut exactly; the eroded one does
   not, because each tile erodes its own window. The mismatch has not been measured since the erosion
   changed. Seamless tiling needs one erosion over the whole map, cut into tiles.

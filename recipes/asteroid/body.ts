@@ -85,7 +85,7 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
   const big = valueNoise(rng.fork('big'), { scale: 3.2, octaves: 3 });
   const pits = valueNoise(rng.fork('pits'), { scale: 0.7, octaves: 2 });
   const fine = valueNoise(rng.fork('fine'), { scale: 0.32, octaves: 2 });
-  const grain = ctx.lod === 0 ? 0.045 : 0;
+  const grain = ctx.lod === 0 ? 0.03 : 0;
   // Lobes scale with the body, so an elongated variant stays elongated.
   const lobes = Array.from({ length: 3 }, () => ({
     c: [
@@ -107,6 +107,14 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     fill: 0.4,
     reach: Math.max(...extent),
   });
+  // Every block's skin is itself broken into flat facets the size of a desk, finer than which the mesh
+  // cannot follow: without them the rock between two cracks was smooth clay.
+  const breaks = new FractureNetwork(rng.fork('breaks'), {
+    cell: 0.95,
+    fill: 0,
+    reach: Math.max(...extent),
+  });
+  const facet = (p: Vec3): number => breaks.facet(p, 0.54, 0.3);
   // Flat breaks: half-spaces that take corners off the lumps.
   const chips = Array.from({ length: 16 }, () => {
     const a = rng.range(0, Math.PI * 2);
@@ -123,6 +131,8 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     for (const c of chips) d = smax(d, dot(p, c.m) - c.c, 0.05);
     return d;
   };
+  // Far LODs have no cell to spare for facets.
+  const broke = (p: Vec3): number => (ctx.lod === 0 ? facet(p) + grain * fine(p) : 0);
   const broken = (p: Vec3): number => {
     const d = lump(p);
     // Far from the skin the network does not matter, and the field is asked there most.
@@ -134,7 +144,7 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     // A step or a groove narrower than a mesh cell (0.22 m) comes out as a row of scallops.
     const own = 0.5 + 0.5 * step(0, 0.22, gap);
     const open = cracks.filled(a, b) ? 0 : 0.14 * dmath.exp(-(gap * gap) / 0.03);
-    return d - (level(a) * own + level(b) * (1 - own)) + open + 0.1 * pits(p) + grain * fine(p);
+    return d - (level(a) * own + level(b) * (1 - own)) + open + 0.05 * pits(p) + broke(p);
   };
   const gradOf =
     (f: Field, e: number) =>
@@ -182,7 +192,8 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
       const u = len(p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]) / c.r;
       calm = Math.max(calm, 1 - step(0.8, 1.25, u));
     }
-    const smooth = calm > 0 ? lump(p) + 0.06 * pits(p) + grain * fine(p) : 0;
+    // Shattered less in the bowl than round it.
+    const smooth = calm > 0 ? lump(p) + 0.05 * pits(p) + 0.6 * broke(p) : 0;
     let d = calm < 1 ? broken(p) : 0;
     d += (smooth - d) * calm;
     for (const c of craters) {

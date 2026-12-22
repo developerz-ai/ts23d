@@ -76,7 +76,7 @@ export function headEdits(lod: number): SculptEdit[] {
   ];
 }
 
-export const HEAD_RES = [0.006, 0.013, 0.044] as const;
+export const HEAD_RES = [0.0066, 0.013, 0.044] as const;
 
 export interface HeadMeshes {
   /** Head-local mesh (skull, face, ruff, upper teeth), pitched about the atlas. */

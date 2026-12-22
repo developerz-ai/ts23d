@@ -5,13 +5,13 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ bush_dogwood** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood/) | [![bush_dogwood beauty render](out/bush_dogwood/hero.png)](out/bush_dogwood/hero.png) | [![bush_dogwood contact sheet](out/bush_dogwood/sheet.png)](out/bush_dogwood/sheet.png) |
-| [**▶ bush_dogwood_fruiting** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood_fruiting/) | [![bush_dogwood_fruiting beauty render](out/bush_dogwood_fruiting/hero.png)](out/bush_dogwood_fruiting/hero.png) | [![bush_dogwood_fruiting contact sheet](out/bush_dogwood_fruiting/sheet.png)](out/bush_dogwood_fruiting/sheet.png) |
-| [**▶ fern_male** in 3D](https://developerz-ai.github.io/ts23d/fern_male/) | [![fern_male beauty render](out/fern_male/hero.png)](out/fern_male/hero.png) | [![fern_male contact sheet](out/fern_male/sheet.png)](out/fern_male/sheet.png) |
-| [**▶ fern_male_young** in 3D](https://developerz-ai.github.io/ts23d/fern_male_young/) | [![fern_male_young beauty render](out/fern_male_young/hero.png)](out/fern_male_young/hero.png) | [![fern_male_young contact sheet](out/fern_male_young/sheet.png)](out/fern_male_young/sheet.png) |
-| [**▶ grass_tuft** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft/) | [![grass_tuft beauty render](out/grass_tuft/hero.png)](out/grass_tuft/hero.png) | [![grass_tuft contact sheet](out/grass_tuft/sheet.png)](out/grass_tuft/sheet.png) |
-| [**▶ grass_tuft_dry** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_dry/) | [![grass_tuft_dry beauty render](out/grass_tuft_dry/hero.png)](out/grass_tuft_dry/hero.png) | [![grass_tuft_dry contact sheet](out/grass_tuft_dry/sheet.png)](out/grass_tuft_dry/sheet.png) |
-| [**▶ grass_tuft_seeding** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_seeding/) | [![grass_tuft_seeding beauty render](out/grass_tuft_seeding/hero.png)](out/grass_tuft_seeding/hero.png) | [![grass_tuft_seeding contact sheet](out/grass_tuft_seeding/sheet.png)](out/grass_tuft_seeding/sheet.png) |
+| [**▶ bush_dogwood** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood/)<br>8.54k / 476 / 58 triangles | [![bush_dogwood beauty render](out/bush_dogwood/hero.png)](out/bush_dogwood/hero.png) | [![bush_dogwood contact sheet](out/bush_dogwood/sheet.png)](out/bush_dogwood/sheet.png) |
+| [**▶ bush_dogwood_fruiting** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood_fruiting/)<br>9.55k / 374 / 52 triangles | [![bush_dogwood_fruiting beauty render](out/bush_dogwood_fruiting/hero.png)](out/bush_dogwood_fruiting/hero.png) | [![bush_dogwood_fruiting contact sheet](out/bush_dogwood_fruiting/sheet.png)](out/bush_dogwood_fruiting/sheet.png) |
+| [**▶ fern_male** in 3D](https://developerz-ai.github.io/ts23d/fern_male/)<br>2.73k / 208 / 36 triangles | [![fern_male beauty render](out/fern_male/hero.png)](out/fern_male/hero.png) | [![fern_male contact sheet](out/fern_male/sheet.png)](out/fern_male/sheet.png) |
+| [**▶ fern_male_young** in 3D](https://developerz-ai.github.io/ts23d/fern_male_young/)<br>1.49k / 128 / 30 triangles | [![fern_male_young beauty render](out/fern_male_young/hero.png)](out/fern_male_young/hero.png) | [![fern_male_young contact sheet](out/fern_male_young/sheet.png)](out/fern_male_young/sheet.png) |
+| [**▶ grass_tuft** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft/)<br>910 / 96 / 28 triangles | [![grass_tuft beauty render](out/grass_tuft/hero.png)](out/grass_tuft/hero.png) | [![grass_tuft contact sheet](out/grass_tuft/sheet.png)](out/grass_tuft/sheet.png) |
+| [**▶ grass_tuft_dry** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_dry/)<br>864 / 81 / 34 triangles | [![grass_tuft_dry beauty render](out/grass_tuft_dry/hero.png)](out/grass_tuft_dry/hero.png) | [![grass_tuft_dry contact sheet](out/grass_tuft_dry/sheet.png)](out/grass_tuft_dry/sheet.png) |
+| [**▶ grass_tuft_seeding** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_seeding/)<br>1.61k / 228 / 40 triangles | [![grass_tuft_seeding beauty render](out/grass_tuft_seeding/hero.png)](out/grass_tuft_seeding/hero.png) | [![grass_tuft_seeding contact sheet](out/grass_tuft_seeding/sheet.png)](out/grass_tuft_seeding/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -65,7 +65,7 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 | Asset | LOD0 | LOD1 | LOD2 |
 |---|---|---|---|
 | `grass_tuft` | 910 | 96 | 28 |
-| `grass_tuft_seeding` | 1,612 | 228 | 34 |
+| `grass_tuft_seeding` | 1,612 | 228 | 40 |
 | `grass_tuft_dry` | 864 | 81 | 34 |
 | `fern_male` | 2,735 | 208 | 36 |
 | `fern_male_young` | 1,490 | 128 | 30 |

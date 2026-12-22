@@ -217,6 +217,8 @@ export const great_white = defineAsset({
   // LOD1 ~13 k so fins, gills and the colour line survive the first switch (was 7 k from 61 k).
   budget: { triangles: [72000, 16000, 820], bones: PLAN.bones.length },
   art: { grounded: false },
+  // Level with the head: from above, the mouth and the belly's ragged line are hidden.
+  hero: { azDeg: -34, elDeg: 4 },
   clips: CLIPS,
   build(ctx) {
     const lod = ctx.lod;

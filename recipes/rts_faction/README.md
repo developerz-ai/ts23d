@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/) | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
+| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>129k / 33.4k / 4k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -48,7 +48,7 @@ A 30 × 25 m plate: the hall on the −X half, its forecourt on +X.
 
 | Element | What | Where |
 |---|---|---|
-| salt flat | the crust dried into the polygons salt pans make (1.5–3 m cells edged by low white pressure ridges), broken off along a ragged line at the plate's edge; trodden dark and flat where the garrison walks and drives; drifts banked against the hall and the wall, saltbush in the quiet corners | `flat.ts` `saltFlat`, `drift`, `saltbush` |
+| salt flat | the crust dried into the polygons salt pans make, uneven as they are in the field: [Lasser et al.](https://ar5iv.labs.arxiv.org/html/1902.03600) measured patterns from 0.53 ± 0.20 m to 3.02 ± 1.40 m across, with "large scatter" and ridges that involve "breaking and thrusting". Ridges at most 5 cm high, made of the crust they stand in (crest 10 % paler, no more), broken into runs, trodden out where the garrison walks and drives, buried where salt has blown; the plate broken off along a ragged line; drifts banked against the hall and the wall, saltbush in the quiet corners; the tank's way back to the road shows its links' prints | `flat.ts` `saltFlat`, `polygons.ts`, `drifts.ts`, `ground.ts` `rut` |
 | road and hardstand | `gravel` at true scale, 3 mm proud: gate → gap in the wall; 7.8 × 4.6 m tank park with an oil stain | `forecourt` |
 | track ruts | two 0.46 m ribbons at 2.45 m centres from the hardstand round to the road (LOD0/1) | `forecourt` |
 | perimeter | low wall of dressed blocks with capstones on two edges, open where the road leaves; a sandbag post each side of the gap | `perimeter` |

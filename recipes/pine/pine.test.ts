@@ -6,6 +6,7 @@ import {
   type CompiledAsset,
   compile,
   defineAsset,
+  dmath,
   type Mesh,
   stripRect,
   tree,
@@ -13,6 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { crownCover } from '../_lib/trees/cover.ts';
+import { cellLeft, stripLeft } from '../_lib/trees/engine-mips.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
 import { pine } from './pine.ts';
 
@@ -51,6 +53,21 @@ describe('pine crown', () => {
   }, 120_000);
 });
 
+describe('pine needles in an engine', () => {
+  it("the sheet's needle cell fails: plain box mips cut away over half of it by the third", () => {
+    expect(cellLeft('foliage_needles')[2]).toBeLessThan(0.5);
+  });
+
+  it('LOD2 keeps its needle area at every mip its distance uses', () => {
+    const far = lods[2];
+    if (!far) throw new Error('no LOD2');
+    for (const left of stripLeft(far)) {
+      expect(left).toBeGreaterThan(0.75);
+      expect(left).toBeLessThan(1.2);
+    }
+  }, 60_000);
+});
+
 describe('pine bole', () => {
   /** Lowest and highest vertex of a mesh on a strip, metres. */
   const reach = (m: Mesh, strip: 'bark_oak' | 'bark_pine'): [number, number] => {
@@ -79,4 +96,57 @@ describe('pine bole', () => {
       expect(orange[1]).toBeGreaterThan(12);
     });
   }
+});
+
+/** Each connected piece of a mesh (corners at one point joined): its longest reach, and its bow. */
+function limbs(m: Mesh): { readonly long: number; readonly bow: number }[] {
+  const at = (v: number): readonly [number, number, number] => [
+    m.positions[v * 3] ?? 0,
+    m.positions[v * 3 + 1] ?? 0,
+    m.positions[v * 3 + 2] ?? 0,
+  ];
+  const root = new Map<string, string>();
+  const find = (k: string): string => {
+    const up = root.get(k) ?? k;
+    return up === k ? k : find(up);
+  };
+  const key = (v: number): string =>
+    at(v)
+      .map((c) => c.toFixed(4))
+      .join();
+  for (let t = 0; t < m.indices.length; t += 3)
+    for (const k of [1, 2])
+      root.set(find(key(m.indices[t + k] ?? 0)), find(key(m.indices[t] ?? 0)));
+  const pieces = new Map<string, (readonly [number, number, number])[]>();
+  for (let v = 0; v < m.positions.length / 3; v++) {
+    const k = find(key(v));
+    pieces.set(k, [...(pieces.get(k) ?? []), at(v)]);
+  }
+  return [...pieces.values()].map((pts) => {
+    let [long, a, b] = [0, pts[0] ?? at(0), pts[0] ?? at(0)];
+    for (const p of pts)
+      for (const q of pts) {
+        const d = dmath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+        if (d > long) [long, a, b] = [d, p, q];
+      }
+    const u = [0, 1, 2].map((c) => ((b[c] ?? 0) - (a[c] ?? 0)) / long);
+    const off = pts.map((p) => {
+      const q = [0, 1, 2].map((c) => (p[c] ?? 0) - (a[c] ?? 0));
+      const s = q.reduce((sum, x, c) => sum + x * (u[c] ?? 0), 0);
+      const [x = 0, y = 0, z = 0] = q.map((v, c) => v - s * (u[c] ?? 0));
+      return dmath.hypot(x, y, z);
+    });
+    return { long, bow: Math.max(...off) / long };
+  });
+}
+
+describe('pine dead wood', () => {
+  // Straight thin spikes stuck out of the bole like nails: 0.06 to 0.085 of their length off a line.
+  it('is snapped to knots, or crooked where a limb still hangs on', () => {
+    const all = limbs(mesh(lods[0], 'snags'));
+    const hanging = all.filter((l) => l.long > 1.2);
+    expect(hanging.length).toBeGreaterThan(0);
+    expect(hanging.length).toBeLessThanOrEqual(2);
+    for (const l of hanging) expect(l.bow).toBeGreaterThan(0.1);
+  });
 });

@@ -1,13 +1,13 @@
 {
   "asset": "mountain_range",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "One tall summit over a trough, ridges stepping down to the river: an alpine valley in black. No single landmark shape.",
+      "reason": "Massifs, a notched skyline and side valleys; no two spurs alike.",
       "fixes": [
-        "a cirque or a hanging valley on one flank, so the tile has a shape of its own"
+        "a summit that stands clear of its neighbours"
       ]
     },
     "proportions": {
@@ -20,16 +20,16 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Limestone, scree, turf, water and snow separate by value and hue; the cut sides read as bedded, faulted rock with soil on top. The slopes are vertex colour at 8 m, so rock is soft close up.",
+      "reason": "Rock, forest, meadow, scree and snow separate at a glance, and cliffs are as sharp as the floor. The snow is a few plain white patches.",
       "fixes": [
-        "a rock detail strip on steep faces, triplanar at 2-4 m"
+        "blue shade and wind crust in the snow"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Gullies join and drain to the river, cliff bands follow the beds, 5,200 conifers. Nothing smaller than a mesh cell: no boulders, no ledges.",
+      "score": 7.5,
+      "reason": "Buttresses, gullies at uneven distances, frost ribs and broken rock faces hold up in the hero.",
       "fixes": [
-        "scatter boulders at the scree feet"
+        "fallen blocks under the cliffs"
       ]
     },
     "wear": {
@@ -40,10 +40,10 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The outline, river, forest mass and the section all hold at LOD2 and the snow keeps its place and an edge, but fields narrower than the 59 m far cell soften to pale mottling and the forest becomes flat green.",
+      "score": 6.5,
+      "reason": "Outline and colour blocks hold; the far walls are smooth where the near ones are ribbed.",
       "fixes": [
-        "seed far cells along snow edges, or give LOD2 a baked cover texture"
+        "ribs in LOD2's vertex colour"
       ]
     },
     "technical": {
@@ -55,63 +55,63 @@
     }
   },
   "renders": {
-    "hero.png": "40876486a4cb657d61f319d6518fadf52492f2edc83f19c247b10ee3bd6ee574",
-    "sheet.png": "2f076fd53ec494c58ef5093ca7df575ef7990bd2c340accc24cd8c4e08d9ae9c",
-    "raking.png": "c1c7be441e7874398b5f9ad7c39abc33edd073340f0a06f2f389d0ba764661fb",
-    "raking_detail.png": "3aa67cafff5d9887ef16abe9118a0ef139fc96c4a8d06d34fa1fc041c01b2fef",
-    "lods.png": "1fb19a60df8c60a2839b87c216bbad612a9c196895bfcc5dd38d7fcdd7fb05ed",
-    "silhouette.png": "e9b535f172aec0164b00e35f7548ecff02a6fbaaf26aaade1bba9bc435e4d0c2",
-    "value.png": "ceab8540b74d3c4e76ec505e4b48dc7aa2ba3f6db5b30277515b5f0f83ec66bd",
-    "detail.png": "24790219e845b9b0952e14d08be9c49827b24b5b2402efd8c49527b39a99bc70"
+    "hero.png": "ff4cdd3d080df9975e1edb65b073d0f597b3622995f2bd10a89975f6a0464bd4",
+    "sheet.png": "e5692a78884789f43d020ece81ebb5208c7d001cbdd275ea51f8fe26dab20af3",
+    "raking.png": "cdcc89c29e4a7b8a778ca77965363aec88ebdc9e3d1f4506c6d438a94130b041",
+    "raking_detail.png": "623b5f98dcd35edd356f830a8c681628849c13a486b0396a9893fa441b6e87a3",
+    "lods.png": "7886a587aa2769e1b3bbb3b894179bce1178f157e8d89657c134b883b35436f1",
+    "silhouette.png": "8604f9cf1999cea4dade0741eff96e6cdfe492f792e02a29679a47001c37379e",
+    "value.png": "3c52b55f2036527a8589f31ac60033b7e5b1254607124ef82c7fbbc3eb7ce581",
+    "detail.png": "c492abac984be0c7e61386096a16e68c93a61fcf323847090d4229d82d3918a7"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.977
+        "iou": 0.976
       },
       {
         "view": "side",
-        "iou": 0.983
+        "iou": 0.973
       },
       {
         "view": "3/4",
-        "iou": 0.991
+        "iou": 0.987
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        218,
-        159
+        552,
+        178
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.913
+          "share": 0.88
         },
         {
           "part": "forest",
-          "share": 0.087
+          "share": 0.118
         },
         {
           "part": "river",
-          "share": 0
+          "share": 0.001
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.317,
-      "spread": 0.819,
+      "share": 0.301,
+      "spread": 0.81,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.067,
-      "straightShare": 0.683,
-      "taper": 0.621,
+      "acuteShare": 0.07,
+      "straightShare": 0.675,
+      "taper": 0.685,
       "shape": "stable"
     }
   }

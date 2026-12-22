@@ -1,63 +1,118 @@
 {
   "asset": "bluefin_tuna",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Torpedo body, sickle second dorsal and anal fin, lunate tail, yellow finlet rows: reads as a tuna from the side and top.",
+      "reason": "Spindle body, tall sickle second dorsal, finlets and lunate tail name the fish in outline.",
       "fixes": [
-        "a visible caudal keel ridge on the tail stock in SIDE/TOP"
+        "raise the first dorsal's front"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Body depth, fin placement and pectoral length match a Thunnus thynnus side photo by eye.",
+      "score": 7,
+      "reason": "Fin positions and heights follow the FAO percentages; the head tapers to a very sharp point.",
       "fixes": [
-        "raise the head slightly (blunter snout profile) to match the photo overlay"
+        "blunt the snout tip slightly"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The lower flank and belly are mirror-silver and the back a glossy metallic blue, and the fin margins lighten toward yellow; the silver spots are blurry blocky squares and the pectoral fin is a flat dark plastic. Thin fins no longer over-glow: the finlets are a calmer olive-gold and the anal fin and tail edge transmit less light (hero.png), which reads more like real fin tissue, but a few single saturated orange pixels still sit at the finlet bases (hero.png, dorsal finlet row at 8x).",
+      "score": 7,
+      "reason": "Blue back into silver with a soft sheen, russet second dorsal, yellow anal fin and finlets as the species page has them (hero.png); the lower flank is a matt grey more than silver.",
       "fixes": [
-        "sharper, rounder silver spots/bars on the flank (no blocky squares)",
-        "slight translucency at the pectoral fin margin",
-        "remove the orange fireflies at the thin finlet edges (clamp or denoise the transmitted lobe on thin fins)"
+        "a brighter lower flank"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "Operculum line, eye ring, finlets and the first dorsal spines are present, but in the hero close-up there are still no fin rays, no lateral line and no corselet scale patch.",
+      "reason": "Gill cover, corselet edge, fin rays and finlets; the mouth is a scratch and the head has no nostril or cheek.",
       "fixes": [
-        "fin rays as shallow grooves on the dorsal, anal and caudal fins (fins.ts)",
-        "lateral line and corselet scale patch behind the head in vertex colour/relief"
+        "a proper lip line",
+        "cheek plates"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "A pristine fish in hero.png: clean fin margins, no scratches, no scale loss.",
+      "score": 6,
+      "reason": "Nicked fin edges and a scuffed patch; quiet but right for a wild fish.",
       "fixes": [
-        "slightly frayed fin margins and a few seeded scratches/scale loss on the flank"
+        "a remora scar or parasite near the pectoral"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 now shades smoothly (no flat light/dark triangle patches) and keeps the outline, fins and countershading; the finlets become one flat yellow slab.",
+      "score": 6,
+      "reason": "LOD2 keeps the colours of the fins; the finlets become one yellow strip and the first dorsal a plain grey triangle.",
       "fixes": [
-        "finlets at LOD2 as a notched strip instead of one flat slab"
+        "three far finlets a side"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean; 39k / 7k / 0.6k triangles, 1 draw.",
+      "reason": "QA PASS at 39.0k / 9.0k / 768.",
       "fixes": [
-        "an intermediate ring count so the LOD0→LOD1 drop (39k→7k) is softer"
+        "spend less on the belly rings"
       ]
     }
   },
   "renders": {
-    "hero.png": "c6afed298f2946d7805acdd24aa3b165786bfe394f3cb57fdd81823328a5ae3f",
-    "sheet.png": "04ed6d60faf50fce31922aa9b385d80da5527a9dd3ea42bed9dbb7d2aa3b2e0c"
+    "hero.png": "917ca62e07ecf23fd131cb7acc2ee4b73e6a565dd4206ab3199e082481b69756",
+    "sheet.png": "c548235bbf2c6feb5d07464f89c509bb2cc320895bc771a0265d127f60a3d2b8",
+    "raking.png": "38ab422a2c8ce4d7319a2f6f37c71e2f86db18afb85c20d8498a173b8d93949b",
+    "raking_detail.png": "6769cb3842fdef72f6355cbcd9902f752a8600e6801ea1085709ba57bb6a77b8",
+    "lods.png": "94879deeb3eb9a4864140fddb052971df5c41edf4a8147e32cbdff4690f7b700",
+    "silhouette.png": "aec453e53bd2a2e3edd5b7fd84d0c6418585d665a51102fabe8bc41452278b53",
+    "value.png": "7844e1c0013df76d738a344a7c65a4e40bbc3cc099dac96745bb22bee34a65bb",
+    "detail.png": "96ca124a2498ab2d989ea7578abf14b603afca9c54628be556b341eaed090f66"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.933
+      },
+      {
+        "view": "side",
+        "iou": 0.898
+      },
+      {
+        "view": "3/4",
+        "iou": 0.907
+      }
+    ],
+    "focal": {
+      "peakPart": "pectoral_fin_r",
+      "peak": [
+        437,
+        319
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "body",
+          "share": 0.534
+        },
+        {
+          "part": "pectoral_fin_r",
+          "share": 0.276
+        },
+        {
+          "part": "fins_small",
+          "share": 0.114
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.824,
+      "spread": 0.518,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.749,
+      "straightShare": 0.445,
+      "taper": 0.299,
+      "shape": "aggressive"
+    }
   }
 }

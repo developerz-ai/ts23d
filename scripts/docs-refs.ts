@@ -4,6 +4,7 @@
 // lib/docs-facts.ts reads the facts from the code, lib/docs-markdown.ts the pages.
 //   bun run scripts/docs-refs.ts [--json]
 
+import { command } from './lib/command.ts';
 import { type DocFacts, docFacts, docPages } from './lib/docs-facts.ts';
 import { codeOf, type DocPage, linksOf } from './lib/docs-markdown.ts';
 import { report, type Violation } from './lib/files.ts';
@@ -233,6 +234,7 @@ export const check = (page: DocPage, facts: DocFacts): Violation[] =>
   (page.file === RECORD ? ON_RECORDS : RULES).flatMap((rule) => rule(page, facts));
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   const facts = docFacts();
   const found = docPages().flatMap((page) => check(page, facts));
   process.exitCode = report('docs-refs', found, process.argv.includes('--json'));

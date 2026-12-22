@@ -6,11 +6,11 @@ import { hex, type Vec3 } from '@developerz.ai/ts23d';
 
 export const C = {
   /** Ground colour of the flank (winter coat: pale, yellow-orange). */
-  orange: hex('#d27a30'),
+  orange: hex('#cb843f'),
   /** Along the spine: deeper, redder. */
-  back: hex('#b45a1c'),
+  back: hex('#a9622a'),
   /** Lower flank / leg fronts where orange fades toward white: paler, yellower. */
-  orangePale: hex('#e3a35c'),
+  orangePale: hex('#ddae74'),
   /** The white underside, muzzle, cheeks, eye patches, inner legs. */
   white: hex('#ebe3d3'),
   /** White in shadow (belly underside), a little warm-grey. */

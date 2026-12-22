@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/) | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
+| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>122k / 28.6k / 3.03k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
 <!-- /t3d:preview -->
 
 *Ursus arctos arctos*. The grey wolf's **ursid family member** (plan 101 slice 16):
@@ -27,9 +27,9 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
 | Tail | 0.06–0.22 m | **0.12** | same |
 | Mass | 80–600 kg; Eurasian males average 350–500 kg | **400** declared, ±30 % | same; [Wikipedia: Eurasian brown bear](https://en.wikipedia.org/wiki/Eurasian_brown_bear) |
 | Mass (Wikidata) | 500 kg, no qualifier | cross-checked ±25 % (`MASS_CONFLICTS` empty) | [Wikidata Q36341](https://www.wikidata.org/wiki/Q36341) P2067, `data/wikidata-Q36341.json` |
-| Skull | males 315–455 mm long, zygomatic width 175–277 mm | head **0.50** incl. nose leather and occiput fur (the top of the range + 4.5 cm), furred width **0.8** × length (277 mm of zygomata + cheek fur), muzzle 0.33 of the head with a blunt 0.155 tip; the frontal dome, crown and ear discs are the recipe's own forms (`head.ts`) | Wikipedia: Brown bear |
+| Skull | males 315–455 mm long, zygomatic width 175–277 mm | head **0.50** incl. nose leather and occiput fur (the top of the range + 4.5 cm), furred width **0.8** × length (277 mm of zygomata + cheek fur), muzzle 0.33 of the head with a blunt 0.155 tip; the dished forehead is the kind's ursid profile, measured off portraits | Wikipedia: Brown bear |
 | Fore claws | 50–60 mm, 70–100 mm along the curve | kind default length, horn-brown keratin (`#8a7a64`: the pale default vanished on muddy paws) | same |
-| Ears | ≈ 12–14 cm with their fur (estimate from photos, unverified) | thick discs 13.5 cm across on the skull's upper corners, dark hollow forward (`head.ts`, `earDisc`) | photos |
+| Ears | ≈ 12–14 cm with their fur (estimate from photos, unverified) | the kind's round furred shells on the skull's upper corners, `face.earLength` 13.5 cm | photos |
 | Coated box | — | 2.22 × 0.71 × 1.30 m (measured off the posed model) | — |
 
 ## Photos (by view)
@@ -44,9 +44,11 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
 `bite`, `walk`, `trot`, `gallop` — plantigrade swing (D52: the sole flexes back like a hock).
 
 ## Open questions and known gaps
-- The hump is a mass on the topline (`build.topline`: 7 % of the shoulder height proud of the
-  back at 0.88 of the way from croup to withers), so the back falls from hump to rump; the heel
-  stands under the hip (`build.heel` 0.025), and `build.track` 0.3 holds the 0.71 m stance
+- The hump is a mass on the topline (`build.topline`: 4.5 % of the shoulder height proud of the
+  back at 0.86 of the way from croup to withers), a second one rounds the rump between the hips,
+  and the back dips between them; `build.muscle` 0.3 keeps the shoulder under fat and fur; the heel
+  stands a little behind the hip (`build.heel` 0.1: under it the forelegs carry less than 55 % of the
+  weight), and `build.track` 0.3 holds the 0.71 m stance
   under limbs 17 % over the bare allometric radius. The chest is 0.56 of the shoulder height deep
   (`build.depth`; the ursid preset's 0.6 left legs 0.4 H long), as broad as before (0.9 × depth).
 - Proportions tried this round and refused by the gates: head-body 1.95 m (needs ≤ 385 kg under
@@ -56,16 +58,9 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   foot 5–7 mm in the walk clip (gate 1 mm), so the shoulder stays 1.10 m; limbs past 1.17 × lose
   more than 40 % of the far leg tube's volume at the wrist (QA `deform`); head-body under 2.05 m
   is more than 3 × the wolf's bulk (`familyMember` refuses it).
-- The head: the kind's ursid head is a wedge (skull and muzzle one cone, a cupped ear blade
-  thinner than this head's 11 mm cell). `head.ts` adds, through the kind's `options.head` hook, a
-  frontal dome between and above the eyes ending steeply at the stop (the dished profile), the
-  temporal muscles rounding the crown, and the ears as thick discs with a shallow dark hollow
-  (`face.ears: 'none'` turns the kind's off; their roots and rims are declared creases).
-  `BEAR_WILD.base` repaints the face the coat's brown with a darker brown muzzle (the kind's pale
-  cheek and brow zones made the whole head one tan; a pale tan muzzle read as a plastic mask), and
-  `facePlanes` (`recipes/_lib/creature/wild-head.ts`, rim only) paints a dark lid rim round the
-  small deep-set eyes. The shared brow and cheek forms fold into seams against this head's dome at
-  its 11 mm cells, a raised `stop` too; a shorter muzzle puts the nose's detail box on the eyes'.
+- The head is the kind's ursid profile (steep stop, dished bridge, short blunt muzzle, small
+  deep-set eyes) with nothing of the recipe's own. `BEAR_WILD.base` repaints the face the coat's
+  brown with a tan muzzle (the kind's pale cheek and brow zones made the whole head one tan).
 - Shoulder height is an estimate from photos (the sources give the range's top only).
 
 ## Coat and field wear (`groom.ts`, `BEAR_WILD` in `wild.ts`, through `recipes/_lib/creature/wild.ts`)
@@ -79,7 +74,7 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   back over the hump (lift 0.36; the guard locks 0.25: stood further off, the topline bristled),
   face fur (4 000 per m², 2.2 cm velvet on the muzzle to 5.2 cm on the crown: at 2 600 and 1.6 cm
   the face read as smooth plastic; 6 000 took LOD0 to 120 k,
-  tone 0.78 → 1.3) with bare nose, lips and eye rims, fuzzy ears, a ruff round the back of
+  tone 0.9 → 1.3) with bare nose, lips and eye rims, fuzzy ears, a ruff round the back of
   the skull. No lock may leave the dossier's box (0.36 m off the midline, 1.335 m high).
   Every LOD0/1 layer maps the strand atlas's `fur` cells, pale toward the tip (the grizzle); the
   agouti `guard` cells end dark and left a near-black dash at every lock tip, so only the far locks
@@ -90,7 +85,7 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   Cards are bound with the kind's own skinning (`info.rig.pieces`) and kept off the kind's own
   bare-skin map (`info.bare`). Under the cards the skin carries painted locks 6 cm across along
   the coat's lie (`locks`).
-- Triangles 109 k / 27 k / 2.8 k (108 k / 26 k / 2.8 k before the split toes; band 150 k / 30 k / 4 k): body cell
+- Triangles as measured above (band 150 k / 30 k / 4 k): body cell
   24 mm, head 11 mm (`options.cells`); the far mesh is finer than the kind's default and painted
   as blocks (grizzled back and hump, brown flank, darker underside, near-black legs) with a few
   dozen big locks on the hump, back and breeches and only the broad wear layers.
@@ -98,8 +93,7 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   grey-brown (a paler clay on near-black legs read as chalky blotches) and splashed to the belly
   fringe, wet matted fur up the legs and along the belly fringe, wet mud smeared along the belly,
   the right shoulder rubbed on a marking tree (the warmer underfur blended into the coat: a pale
-  flat disc read as a hole), two rake scars under it (4 and 3 cm, the fur parted to the dark grey-brown skin a shade under
-  the coat: a grey-pink core read as pale painted bars) and two across the
-  muzzle, matted flanks and breeches. Claws keep their keratin under a
+  flat disc read as a hole), two rake scars across the muzzle (the fur parted to the dark grey-brown skin; raked over the
+  shoulder too, they read as bald patches), matted flanks and breeches. Claws keep their keratin under a
   film of dirt (`wild.ts`: caked whole they vanished into the paw).
-- Hero camera `{ azDeg: -48, elDeg: 12 }`: the scarred shoulder and muddy forelegs to the lens.
+- Hero camera `{ azDeg: -48, elDeg: 12 }`: the hump, the shoulder and the muddy forelegs to the lens.

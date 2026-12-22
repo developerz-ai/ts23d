@@ -86,7 +86,7 @@ function colourAt(p: Vec3, t: number, a: number, side: 1 | -1, white: number, si
   if (sides > 20) {
     const line =
       gauss(h - lateralShare(t), 0.035) * smooth(0.27, 0.32, t) * (1 - smooth(0.8, 0.86, t));
-    back = mixRgb(back, COLOUR.belly, 0.34 * line);
+    back = mixRgb(back, COLOUR.belly, 0.1 * line);
   }
   back = mixRgb(back, COLOUR.tip, 0.7 * keelAt(t) * gauss(h, 0.3));
   let out = mixRgb(back, COLOUR.belly, white);

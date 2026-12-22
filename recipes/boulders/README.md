@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ boulders** in 3D](https://developerz-ai.github.io/ts23d/boulders/) | [![boulders beauty render](out/boulders/hero.png)](out/boulders/hero.png) | [![boulders contact sheet](out/boulders/sheet.png)](out/boulders/sheet.png) |
+| [**▶ boulders** in 3D](https://developerz-ai.github.io/ts23d/boulders/)<br>38.4k / 5.36k / 1.2k triangles | [![boulders beauty render](out/boulders/hero.png)](out/boulders/hero.png) | [![boulders contact sheet](out/boulders/sheet.png)](out/boulders/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -31,15 +31,16 @@ To be added (no web access in this session).
 ## How it is built
 Four stories granite tells (`rock.ts`), one per rock: a block **split** clean by frost, standing on end; a
 **slab** parted along its sheeting joints, each sheet broken off along its own line; a **core-stone**
-shedding its outer shell; and a boulder cracked in **halves** along a joint, the smaller half slid out
+with chipped corners, the last angular plates of its outer sheet clinging to its back and top; and a boulder cracked in **halves** along a joint, the smaller half slid out
 and settled lower. The old mass is weathered first (pits, hollows), then the breaks cut it, so split
 faces stay flat. Every break is rounded over at least one mesh cell: grooves finer than the cells
 came out as a saw-tooth (`boulders.test.ts` counts folded edges).
 
-Materials (`granite.ts`): two isotropic near-white strips. Granite speckled with biotite, quartz and
-feldspar; grus, the coarse sand granite rots into. (The library's `sand` is wind ripples and read as
+Materials (`granite.ts`): two isotropic near-white strips. Granite with mica, quartz and
+feldspar crystals at life size, 89 texels to a metre (26 before: spots on dough; tested), laid in ribbons
+that never fold (`../_lib/terrain/ribbon-uv.ts`); grus, the coarse sand granite rots into. (The library's `sand` is wind ripples and read as
 planks; its `soil` is loam, far darker than granite ground.) Age is in the vertex colour: soil splash at
-the foot, moss on north faces and in wet hollows and joints, lichen on the sunny tops, none on fresh
+the foot, dark rain streaks down the sides, moss on north faces and in wet hollows and joints, lichen on the sunny tops, none on fresh
 breaks.
 
 Each rock sits in an apron of grus (`footing.ts`) banked against its foot and run out to a ragged edge,
@@ -50,7 +51,7 @@ closed under the rock so no floor shows beside it, with stones and tufts of gras
 `soil_0…3` (the apron), `pebbles_0…3` and `grass_0…3` (LOD0/1). One shared material.
 
 ## Budget
-Set total ≈ 39.4 k / 5.5 k / 0.7 k triangles, aprons, stones and grass included.
+Set total ≈ 38.4 k / 5.4 k / 1.2 k triangles, aprons, stones and grass included.
 
 Budget why: a scatter set of four boulders in one file, one part each and each about one rock band (≤ 10.8k / 1.4k / 132), so the set's sum is four bands, not one oversized rock.
 

@@ -16,6 +16,7 @@ import {
   defineModelCreature,
   dmath,
 } from '@developerz.ai/ts23d';
+import { mendDrake } from './mend.ts';
 import { DESIGN, DRAKE } from './spec.ts';
 import { TRIANGLES } from './steps.ts';
 import { dragonModel } from './surface.ts';
@@ -117,5 +118,8 @@ export const dragon_hybrid = defineModelCreature({
   // The right side carries the scars, the slashed membrane and the deep tear (wear.ts).
   hero: { azDeg: -60, elDeg: 12 },
   body: { name: 'body_scales' },
-  model: dragonModel,
+  model: (ctx) => {
+    const raw = dragonModel(ctx);
+    return raw && mendDrake(raw);
+  },
 });

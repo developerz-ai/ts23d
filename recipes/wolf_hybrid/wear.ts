@@ -8,15 +8,40 @@
 // muzzle (the side the hero shot shows).
 
 import type { Vec3 } from '@developerz.ai/ts23d';
+import type { Cut, RestBone } from '../_lib/creature/hybrid/rest.ts';
 import { offset, py, rgb } from '../_lib/creature/texture-paint.ts';
-
-export interface RestBone {
-  readonly head: Vec3;
-  readonly tail: Vec3;
-}
 
 /** Seeds of the noise fields: change one and that effect re-rolls. */
 const SEED = { coat: 13, mud: 27, splash: 39, scar: 51, calm: 61 } as const;
+
+/** Where the three rakes cross the right shoulder. */
+const rakesAt = (bone: (name: string) => RestBone, h: number): Vec3[] =>
+  [-1, 0, 1].map((k) =>
+    offset(bone('fore_r_0').head, [(k * 0.045 - 0.02) * h, -0.09 * h, (k * 0.012 - 0.02) * h]),
+  );
+
+/** The scars the paint body cuts, for mend.ts to take back out: three rakes, then the one across
+ *  the muzzle. `nose` is the foremost skin on the midline. */
+export function wolfCuts(bone: (name: string) => RestBone, h: number, nose: Vec3): Cut[] {
+  const cut = (
+    at: Vec3,
+    normal: Vec3,
+    half: number,
+    reach: number,
+    wobble: number,
+    seed: number,
+  ) => {
+    const skin = { at, normal, half: half * h, reach: reach * h, wobble: wobble * h, seed };
+    return { skin, lip: { ...skin, half: 2.2 * skin.half, reach: 1.05 * skin.reach } };
+  };
+  const muzzle: Vec3 = [nose[0] - 0.085 * h, -0.03 * h, nose[2] + 0.015 * h];
+  return [
+    ...rakesAt(bone, h).map((at, k) =>
+      cut(at, [0.86, 0, 0.5], 0.009, 0.16 - 0.025 * k, 0.006, SEED.scar + k),
+    ),
+    cut(muzzle, [0.7, 0, 0.7], 0.006, 0.08, 0.003, SEED.scar + 9),
+  ];
+}
 
 /** The paint body (Python, after KIT and RELIEF). `bone` reads the asset's rest skeleton. */
 export function wolfPaint(bone: (name: string) => RestBone, height: number): string {
@@ -28,8 +53,7 @@ export function wolfPaint(bone: (name: string) => RestBone, height: number): str
   const tail = ['tail_0', 'tail_1', 'tail_2', 'tail_3', 'tail_4'].map(seg);
   const trunk = ['spine_0', 'spine_1', 'spine_2'].map(seg);
   const paws = ['fore_l', 'fore_r', 'hind_l', 'hind_r'].map((l) => bone(`${l}_2`).head);
-  const rake: Vec3 = offset(shoulder, [-0.02 * h, -0.09 * h, -0.02 * h]);
-  const scars = [-1, 0, 1].map((k) => offset(rake, [k * 0.045 * h, 0, k * 0.012 * h]));
+  const scars = rakesAt(bone, h);
   const hocks = ['hind_l_1', 'hind_r_1', 'hind_l_2', 'hind_r_2'].map(seg);
   // The mane's rear edge overhangs the back 0.19 h behind the neck's root: pits under it.
   const withers: Vec3 = offset(bone('neck_0').head, [-0.19 * h, 0, 0]);

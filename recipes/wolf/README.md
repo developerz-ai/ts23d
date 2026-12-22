@@ -5,14 +5,13 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/) | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
+| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>110k / 28.9k / 3.77k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
 <!-- /t3d:preview -->
 
 *Canis lupus lupus* (Eurasian wolf). The proof recipe of the `creature` kind
 ([roadmap M4](../../docs/plans/roadmap.md#m4-creatures), [09-kinds](../../docs/idea/09-kinds.md)):
 `recipes/_lib/creature/wolf-spec.ts` is the dossier below as one `CreatureSpec` (≈ 95 lines; shared:
-the fox and the bear derive from it), `wolf.ts` the asset, `wild.ts` the season outdoors, `head.ts` the
-wolf's own ear cones and deep muzzle over the kind's head (`options.head`), and
+the fox and the bear derive from it), `wolf.ts` the asset, `wild.ts` the season outdoors, and
 `recipes/_lib/creature/limb-marks.ts` the leg landmarks (`options.body`: elbow point, carpal pad and
 broad carpus, patella, the hock's point, Achilles cord and the hollow before it, grooves splitting
 the toes; LOD0/1, none on the far tubes); skeleton landmarks, digitigrade
@@ -31,9 +30,9 @@ muzzle and cheeks, the shoulder/neck mane, black tail tip.
 | Tail | 0.29–0.50 | **0.42** along the curve (test ±5 %) | same |
 | Shoulder height | 0.80–0.85 | withers 0.84 incl. mane (test: 0.80–0.86) | same |
 | Mass | European mean 38.5, North American 36; females 2.3–4.5 lighter | **40** declared, ±25 % (`real.mass`); model 30–60 (test) | same |
-| Skull | 0.23–0.28 long, 0.13–0.15 wide | head **0.29** long (a large male's 0.28 skull + fur), furred width 0.72 × length (skull 0.55 + ~2.3 cm of winter coat a side), muzzle 0.36 of the head (shorter and deeper: a longer, thinner one read as a coyote) with a blunt 0.15 tip and a deep muzzle cone under it (`head.ts`; a slimmer one read as a coyote) | same |
+| Skull | 0.23–0.28 long, 0.13–0.15 wide | head **0.29** long (a large male's 0.28 skull + fur), furred width 0.72 × length (skull 0.55 + ~2.3 cm of winter coat a side), muzzle 0.36 of the head (shorter and deeper: a longer, thinner one read as a coyote) with a blunt 0.15 tip | same |
 | Coat | winter guard hairs 60–70 mm mid-back; shoulders usually ≤ 90 mm, up to 110–130 mm (the mane/"cape"); dense short underfur | fur cards by zone; coated outline width **0.29** vs body 0.27–0.28 (`real.width` is the coated box) | same, "Description" (fur) |
-| Ears | 0.09–0.11 high, "relatively small and triangular" | **0.09**, broad-based (`face.earWidth 1.4`): a pale-cupped blade backed by a furred cone (`head.ts`), so the ear holds a triangle from every side | same |
+| Ears | 0.09–0.11 high, "relatively small and triangular" | **0.09**, broad-based (`face.earWidth 1.15`): the kind's thin furred shell with a pale cup | same |
 | Winter fur | back 60–70 mm; shoulders ≤ 90, up to 110–130 (a crest on the neck) | coat shell 3 cm (mass gate), mane 5 cm (`build.ruff 0.052`) | same |
 
 Overall box (`real` length/width/height 1.31 × 0.29 × 0.90 m) is measured off the posed skeleton:
@@ -120,9 +119,8 @@ exports an Armature (spine, neck, head, jaw, tail, four legs × 4 bones).
 Weaker than a game-ready wolf up close:
 - the trunk still reads long against the legs in a straight side view (head-body, neck and pose
   are the recipe's numbers; a shorter `neck` or a higher `pose.neck` would compact it);
-- the head part is lighter than the neck and its cheek lobe still shows a rim from behind (coat
-  paint and fur cards are separate work);
-- LOD2 legs are 8-sided tubes; paws are rounded spindles — the outline holds.
+- up close the fur is cards on a painted skin: the muzzle is nearly bare paint;
+- LOD2 has no saddle edge and no toes; its legs are 8-sided sleeves on the near leg's outline.
 
 ## Field wear (what makes it a wild wolf, not a zoo one)
 `wolf.ts` builds through `defineWildCreature` (`recipes/_lib/creature/wild.ts`, shared with the fox and the bear); the
@@ -137,16 +135,15 @@ the skin under its root (not from where its tip hangs) and keeps 0.55 of its len
 | Dried and wet clay | a grey-brown crust on the right haunch and the point of the right shoulder; wet dark mud on the right lower flank and brisket where it lay down, each a hand or two across | `patches` |
 | Matted coat | flank, breeches, behind the shoulder | dark clumped streaks 2 cm wide along gravity |
 | Scars | two bite lines across the right shoulder (2.4 and 1.4 cm) | the hair grown back a little greyer than the coat round it, within 15 % of its lightness (`scarColour` as a function of the coat; tested), a third as long, a darker parting either side: a break in the fur up close, nothing from afar. Paler regrowth, a pink core and a fixed pale core all read as paint strokes; the claw line on the muzzle is gone, the short velvet there hides no edge |
-| Nicked ear | right ear (the hero's side), rear rim | rim vertices pulled into the pinna (no triangle cut) |
-| Whiskers | 12 a side in rows of 4, 2 brow whiskers | tapered three-sided strands, `whiskers` part on the head bone |
+| Whiskers | 12 a side in rows of 4, dark and fine (none over the brows: pale ones read as sticks) | tapered three-sided strands, `whiskers` part on the head bone |
 | Locks | the whole coat, 3.2 cm across and 6× as long, along the hair's lie | `locks`: tone painted on the skin and the cards (`lockTone`), LOD0/1 |
-| Face | brow shelf, cheekbone and the hollow under each eye; a dark lid rim; a velvet of short cards (9 000 per m², 1.6–3.2 cm) over the face off the bare nose, lips and eye rims | `recipes/_lib/creature/wild-head.ts`: `facePlanes` (via `head.ts`), `faceFur` (`groom` head layer joined into the kind's `head_fur`) |
-| Coat layer | 3 300 short cards per m² (tone 0.78 → 1.3 root to tip) and 520 clumped pale-tipped guard locks per m² over flanks, shoulders, haunches and upper legs | merged into the kind's `fur` part, each card on the skin vertex under its root |
+| Face | the kind's measured canid head, almond lids with a dark rim; a velvet of short cards (9 000 per m², 1.3–3 cm, each up to 30 % lighter or darker than the skin) and longer locks over the crown and cheeks, off the bare nose, lips and eye rims | `recipes/_lib/creature/wild-head.ts`: `faceFur` (`groom` head layers joined into the kind's `head_fur`) |
+| Coat layer | 3 300 short cards per m² (tone 0.78 → 1.3 root to tip) and 520 clumped pale-tipped guard locks per m² over the whole animal down to the paws, short on the legs | merged into the kind's `fur` part, each card on the skin vertex under its root |
 
 The hero camera (`hero: { azDeg: -52, elDeg: 10 }`) turns the mud-splashed right side to the
 lens. LOD2 (3.9 k triangles, finer cells than the kind's default) is painted as the animal's colour
 blocks at the value the near coat reads at under its cards — the dark grizzled saddle (back × 0.5)
-over the back and halfway down the flanks, shaded tawny lower flanks and thighs (coat × 0.38),
+over the back and the top of the flanks, shaded tawny flanks and thighs (coat × 0.5),
 a shaded cream underside and a half-strength cream chest forward of the shoulders only, the brush in
 the saddle's grizzle, legs tawny below the elbow and stifle and darkening toward the paws — instead
 of the sculpt's per-vertex grizzle (checkers on 6 cm cells; a plain `coat` colour read pale tan at
@@ -154,5 +151,5 @@ the switch; the chest cream on every front-facing cell and the pale dried-clay p
 thigh tube and shoulder as flat pale slabs, D482), keeps a fringe of locks down the mane, back and
 brush (no flank shag: flat 3 cm cards there read as slabs too), and carries only the broad wear
 layers (mud band, damp; the pale clay patches are `far: false`): flecks, streaks and scars alias there.
-Triangles: 107 k / 29 k / 3.9 k (band 150 k / 30 k / 4 k; body cell × 1.6 at LOD0 — 14 mm — and
+Triangles as measured above (band 150 k / 30 k / 4 k; body cell × 1.6 at LOD0 — 14 mm — and
 × 1.05 at LOD1 to stay inside it; at × 1.45 with the split toes LOD0 reached 120 k).

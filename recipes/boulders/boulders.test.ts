@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'bun:test';
 import { compile, createRng, dmath, type Mesh } from '@developerz.ai/ts23d';
 import { assertLodSilhouette } from '@developerz.ai/ts23d/testing';
+import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { boulders } from './boulders.ts';
 import { apronReach } from './footing.ts';
 import { rockShape, type Story } from './rock.ts';
@@ -111,4 +112,16 @@ describe('the far set', () => {
   it('LOD2 keeps the outline of LOD0', () => {
     expect(assertLodSilhouette(boulders, 0.85)).toBeGreaterThanOrEqual(0.85);
   }, 60_000);
+});
+
+describe('the granite up close', () => {
+  // A row of granite stood for 1.2 m: 26 texels a metre in the glTF's sheet, spots on dough.
+  it('is painted with over 75 texels a metre', () => {
+    const c = compile(boulders, { lod: 0 });
+    for (let i = 0; i < 4; i++) {
+      const m = c.parts.find((p) => p.name === `boulder_${i}`)?.mesh;
+      if (!m) throw new Error(`no boulder_${i}`);
+      expect(texelsPerMetre(m)).toBeGreaterThan(75);
+    }
+  });
 });

@@ -1,13 +1,13 @@
 {
   "asset": "mountain_range_b",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "A sharp horn at the valley head and a toothed west ridge give this tile the most recognisable outline of the three.",
+      "reason": "A lone horn, a broken massif and low foothills: a landmark at last, not teeth in a row.",
       "fixes": [
-        "fewer equal teeth on the west ridge"
+        "a second, lower horn"
       ]
     },
     "proportions": {
@@ -19,16 +19,16 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Pale dolomite with rusty bands over a red base, matched on the cut side; turf and forest separate cleanly. The pale rock is one even tone across the large right-hand face.",
+      "reason": "Dolomite cream with red bands, sharp on the cliffs; a little pink all over.",
       "fixes": [
-        "more value variation between beds on the big face"
+        "greyer weathered faces"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Fluted walls and rounded debris aprons run into the forest. Close up the rock is smooth.",
+      "reason": "Side valleys, benches and ribs; the horn's sides are plain.",
       "fixes": [
-        "a rock detail strip on steep faces"
+        "ledges round the horn"
       ]
     },
     "wear": {
@@ -40,9 +40,9 @@
     },
     "lod": {
       "score": 6.5,
-      "reason": "Outline, river and colour masses hold; the forest edge blurs and the flutes go.",
+      "reason": "Outline and bands hold; the far walls are smooth where the near ones are ribbed.",
       "fixes": [
-        "a baked cover texture for LOD2"
+        "ribs in LOD2's vertex colour"
       ]
     },
     "technical": {
@@ -54,63 +54,63 @@
     }
   },
   "renders": {
-    "hero.png": "abbc2c7edc692c732978c5717dad850be00a70949149674ce45c230c599377eb",
-    "sheet.png": "d56057768e5bd6f3aeec1df45d81b01ef7253a59463677246d27471f0d40d823",
-    "raking.png": "07b5690848cae523e267d4a12881d4e751d08792720a2903e16d4507b10fcd14",
-    "raking_detail.png": "fa74453ad3599a3577a025265994b978f1638297128b9b49935e94002999ba4c",
-    "lods.png": "8a2931d2ec2ac38f2392878b797c839a110b5284eb2bf94aca5c01dd00058925",
-    "silhouette.png": "25ebfa10c1e4ae1705a833be17e0690d98e8957793dc53e3316e3d1b4af8eb1c",
-    "value.png": "97466f2e34f507d5f2cde008044edb1aa774a095bd6f7565925fcd07ddf4eb1a",
-    "detail.png": "2c655203ad36502f2403b0fa96e49e35b6e5e8a7cf37ba557ff9075593b27858"
+    "hero.png": "15254b4e12396a83da7311b56f5df4dede2a2c6445595ce1d6d7abaab43e771b",
+    "sheet.png": "8b7a3a9d7097fd525830f253dc5e2f681957e9807ff4552d9f74c722c4839d80",
+    "raking.png": "639d19021239d8cb97823466fb59c219ff713ffa1cae96d59cd403a5332f4c5d",
+    "raking_detail.png": "fba4bc66047815f86c875fbf46994857f6791e5a879ffc9fddf498d123169e90",
+    "lods.png": "b75eaea623aed0201a179d202f469999c2be9b172c3bfe9992796d7419385304",
+    "silhouette.png": "7c07c8d9366cc8b981dbc3c4ae4e3d52f60d4d79ca2e16b8841f077284660978",
+    "value.png": "a874189bc4678e71c06ba685647272e1f17e91078136fba63888d5f356e5f84b",
+    "detail.png": "e589caeedbfcee185ae196d3c42675a05a53b71ddd11914012d56d481bf44fb4"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.963
+        "iou": 0.968
       },
       {
         "view": "side",
-        "iou": 0.988
+        "iou": 0.966
       },
       {
         "view": "3/4",
-        "iou": 0.988
+        "iou": 0.987
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        400,
-        126
+        253,
+        183
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.827
+          "share": 0.931
         },
         {
           "part": "forest",
-          "share": 0.152
+          "share": 0.065
         },
         {
           "part": "river",
-          "share": 0.021
+          "share": 0.004
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.313,
-      "spread": 0.797,
+      "share": 0.302,
+      "spread": 0.815,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.194,
-      "straightShare": 0.63,
-      "taper": 0.689,
+      "acuteShare": 0.179,
+      "straightShare": 0.638,
+      "taper": 0.696,
       "shape": "stable"
     }
   }

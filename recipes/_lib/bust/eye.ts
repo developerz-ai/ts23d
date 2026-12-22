@@ -1,12 +1,15 @@
-// Bust eyes, shared by every head: the eyeball as its own part (sclera, a darker limbal ring, an
-// iris of declared size, round or slit pupil, a cornea bulge for the clearcoat finish) and the
+// Bust eyes, shared by every head: the eyeball as its own part (eyeball.ts: sclera, a darker
+// limbal ring, an iris of declared size, round or slit pupil, a cornea bulge) and the
 // skin around it as sculpt edits — the socket sunk round the ball, upper and lower lids with real
 // thickness that wrap the ball and cover a declared share of the iris, a lighter wet line on the
 // lower lid, the caruncle (tear duct) at the inner corner. Both eyes converge on one gaze point;
 // `eyes()` emits the parts with their yaw and finish.
 
-import { type BuildContext, dmath, type Mesh, type SculptEdit, sdf } from '@developerz.ai/ts23d';
+import { type BuildContext, dmath, type SculptEdit } from '@developerz.ai/ts23d';
+import { eyeball } from './eyeball.ts';
 import { add, mul, norm, type V } from './kit.ts';
+
+export { eyeball } from './eyeball.ts';
 
 export interface EyeColours {
   readonly sclera: V;
@@ -129,67 +132,6 @@ export function lidEdits(e: EyeSpec): SculptEdit[] {
     color: e.colours.caruncle,
   });
   return out;
-}
-
-/** The eyeball mesh about its own centre, gazing +X: sclera, limbus, iris, pupil, cornea bulge.
- *  `lidShadow` (0 … 1) darkens the ball's upper half the way the upper lid and its lashes shade
- *  it: a painter's must on a game eye, without which the white and the iris read as lit stickers
- *  (a dead stare); 0 (default) keeps the ball evenly lit. */
-export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false): Mesh {
-  const r = e.r;
-  // A far ball's few vertices would miss an 11 mm iris and its pupil (a blind grey ball, D615):
-  // there the iris is drawn ×1.45 wide in its own colour, no limbus, no pupil.
-  const a = irisOf(e).a * (far ? 1.45 : 1);
-  const c = e.colours;
-  const limbus = c.limbus ?? [c.iris[0] * 0.35, c.iris[1] * 0.35, c.iris[2] * 0.35];
-  const cosIris = dmath.cos(a);
-  const cosLimb = dmath.cos(a * 1.12);
-  const cosPupil = dmath.cos(a * 0.42);
-  // Cornea: a slightly smaller-radius cap over the iris, standing a little proud of the ball.
-  const cr = r * 0.78;
-  const cx = r - cr + r * 0.06;
-  return sdf({
-    // (A far ball is its front two thirds: nobody sees the back inside the orbit.)
-    field: (q) => {
-      const ball = Math.min(
-        dmath.hypot(q[0], q[1], q[2]) - r,
-        dmath.hypot(q[0] - cx, q[1], q[2]) - cr,
-      );
-      return far ? Math.max(ball, -q[0] - r * 0.3) : ball;
-    },
-    bounds: [
-      [-r * 1.3, -r * 1.3, -r * 1.3],
-      [r * 1.3, r * 1.3, r * 1.3],
-    ],
-    resolution: cell,
-    color: (q) => shaded(eyeColour(q), q[2] / r, lidShadow),
-  });
-  function eyeColour(q: V): V {
-    const cos = q[0] / (dmath.hypot(q[0], q[1], q[2]) || 1);
-    const slit = e.pupil === 'slit' && Math.abs(q[1]) < r * 0.09 && cos > dmath.cos(a * 0.85);
-    if (far) return cos > cosIris ? c.iris : c.sclera;
-    if (slit || (e.pupil !== 'slit' && cos > cosPupil)) return c.pupil;
-    if (cos > cosIris) {
-      // Iris: darker toward its rim, lighter round the pupil, with radial fibres (stroma).
-      const t = (cos - cosIris) / (1 - cosIris);
-      const phi = dmath.atan2(q[2], q[1]);
-      const k = (0.7 + 0.5 * t) * (0.88 + 0.12 * dmath.sin(37 * phi) * dmath.sin(11 * phi + 1));
-      return [Math.min(1, c.iris[0] * k), Math.min(1, c.iris[1] * k), Math.min(1, c.iris[2] * k)];
-    }
-    if (cos > cosLimb) return limbus;
-    // Sclera: a touch darker toward the back (it sits in shadow inside the socket).
-    const k = 0.75 + 0.25 * Math.max(0, cos);
-    return [c.sclera[0] * k, c.sclera[1] * k, c.sclera[2] * k];
-  }
-}
-
-/** `c` darkened by the upper lid's shadow at height `h` (−1 … 1 of the radius) on the ball: none
- *  below the iris's centre line, full a third of a radius up, where the lid's margin sits. */
-function shaded(c: V, h: number, k: number): V {
-  if (k <= 0) return c;
-  const t = Math.min(1, Math.max(0, (h + 0.05) / 0.4));
-  const f = 1 - k * t * t * (3 - 2 * t);
-  return [c[0] * f, c[1] * f, c[2] * f];
 }
 
 export interface EyesOptions {

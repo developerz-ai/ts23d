@@ -1,24 +1,20 @@
-// Elf hair as sculpted locks: a centre-parted mass over the scalp, then long locks that start at
-// the parting, follow the skull over the top and behind the pointed ears, and fall free onto the
-// shoulders and back — tapered, overlapping, toned dark at the roots and pale gold at the tips —
-// and two flat ribbon locks falling in front of the ears.
-// Card hair (`hairBaseEdits` + `elfCardHair`): the parted mass, painted hair colour, is the scalp
+// Elf hair: a centre-parted mass over the scalp (`hairBaseEdits`), painted hair colour, is the scalp
 // layer; strand cards root on the skull (`bustScalp`) inside a landmark hairline clear of the long
 // ears, comb out from the centre parting, sweep back past the ears and fall behind them to the
-// shoulders, colliding with the whole bust so no lock crosses the face or an ear.
+// collar, colliding with the whole bust so no lock crosses the face or an ear (`elfCardHair`). The
+// far LOD has no cards: the mass and three broad locks behind the neck are the hair (`farFall`).
 
 import { dmath, type Field, type SculptEdit, sculptField, type Vec3 } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
-import { flowLocks, hairMass, lock, mix, ribbon } from '../_lib/bust/hair.ts';
-import { type Surface, spline, surface, type V } from '../_lib/bust/kit.ts';
-import { browLayers, browLine, withBrowComb } from '../_lib/face/brows.ts';
+import { flowLocks, hairMass, lock, mix } from '../_lib/bust/hair.ts';
+import { type Surface, surface, type V } from '../_lib/bust/kit.ts';
 import {
   bustHairFields,
   type CardHairStyle,
-  earClear,
   hugStyle,
   skullHairline,
 } from '../_lib/face/hair-cards.ts';
+import { scalpLayers } from '../_lib/face/hair-scalp.ts';
 import { C, H, L, SK } from './spec.ts';
 
 /** Where the hair grows on the skull: trichion 4.6 cm above the glabella, the nape line 2 cm up,
@@ -31,39 +27,6 @@ export const hairline: Field = skullHairline(SK, {
 });
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-
-export function hairEdits(scalp: Field, lod: number): SculptEdit[] {
-  const box: [V, V] = [
-    [L.back - 0.05, -0.15, L.mz - 0.2],
-    [L.gx + 0.06, 0.15, L.crown + 0.05],
-  ];
-  const mass = hairMass(scalp, 0.007, hairline, box, C.hairRoot, 0.03);
-  const out: SculptEdit[] = [mass];
-  const hair: Surface = surface(
-    sculptField([{ field: scalp, bounds: box }, mass], { color: C.hairRoot }).field,
-  );
-  const n = lod === 2 ? 3 : 7;
-  for (const { ctrl, r } of longLocks(n, hair))
-    out.push(
-      ...lock(spline(ctrl, lod === 2 ? 6 : 16), r, 0.003, C.hairRoot, C.hairTip, { belly: 0.002 }),
-    );
-  if (lod < 2)
-    // Two flat ribbon locks in front of the ears, down to the collarbones (asymmetric lengths):
-    // 14 mm wide at the root, 7 mm at the tip, faces turned outward-forward.
-    for (const { ctrl, y } of frontLocks(hair))
-      out.push(
-        ...ribbon(
-          spline(ctrl, 14),
-          [0.6, 0.8 * y, 0],
-          [0.014, 0.007],
-          [0.0042, 0.0026],
-          C.hairRoot,
-          C.hairTip,
-          { mirror: false },
-        ),
-      );
-  return out;
-}
 
 /** The long locks (left half, mirrored): from the parting over the skull, behind the ear, then
  *  free down over the trapezius; `on` lays the scalp stretch onto the hair surface. */
@@ -133,6 +96,9 @@ function capLines(hair: Surface): V[][] {
     .filter((l) => l.length >= 4);
 }
 
+/** The far shell, with no cards on it: the tone the locks have together. */
+export const FAR_TONE = mix(C.hairRoot, C.hairTip, 0.185);
+
 /** The base layer under card hair: the parted mass, combed into broad locks (LOD0/1) so the
  *  crown, where the cards lie flattest, still reads as strands drawn back from the parting.
  *  LOD1 and LOD2 grow the mass into the hair shell (D585): as thick as LOD0's locks lie over
@@ -151,15 +117,36 @@ export const hairBaseEdits = (scalp: Field, lod: number): SculptEdit[] => {
   // cards, at 0.7 it showed through the parting as a pale flat disc).
   const mass: SculptEdit = {
     // 6 mm inside the hairline: the cap's edge lies under the cards.
-    ...hairMass(scalp, thick, (p) => hairline(p) + 0.006, box, CAP, 0.03),
+    ...hairMass(scalp, thick, (p) => hairline(p) + 0.006, box, lod === 2 ? FAR_TONE : CAP, 0.03),
     blend: 0.006,
   };
-  if (lod === 2) return [mass];
+  if (lod === 2) return [mass, ...farFall()];
   const hair = surface(sculptField([{ field: scalp, bounds: box }, mass], { color: CAP }).field);
   // (Toned from the cap toward the root colour: gold ridges at the crown lit up as a pale whorl.)
   const tone = { root: CAP, tip: mix(CAP, C.hairRoot, 0.6) };
   return [mass, ...flowLocks(hair, capLines(hair), 0.0058, tone)];
 };
+
+/** The far LOD's hair behind the neck: three broad locks from the occiput to the collar, blended
+ *  into one fall (it has no cards; wide ones stood off the head as shards). */
+function farFall(): SculptEdit[] {
+  const [x, , z] = SK.occiput;
+  return [0, 0.034, -0.034].flatMap((y) =>
+    lock(
+      [
+        [x + 0.03, y, z - 0.01],
+        [x + 0.022, y * 1.05, z - 0.05],
+        [x + 0.022, y * 0.9, (z + FOOT) / 2 - 0.02],
+        [x + 0.014, y * 0.75, FOOT + 0.02],
+      ],
+      0.028,
+      0.016,
+      FAR_TONE,
+      FAR_TONE,
+      { mirror: false, seg: 1 },
+    ),
+  );
+}
 
 /** Half-width of the solid in front of the ears that keeps locks off the face: a finger past the
  *  ear tips. (At 16 cm a lock that met it slid out along its side and hung in the air beside the
@@ -189,37 +176,39 @@ export const comb = (p: Vec3, n: Vec3): Vec3 => {
   ];
 };
 
-/** Long at the back and behind the ears (to the shoulders), shorter at the front where the hair
- *  sweeps back over the top. */
+/** Long at the back and behind the ears, shorter at the front where the hair sweeps back over the
+ *  top. Every lock ends at the cape's collar, a little unevenly: locks left to run on past it
+ *  thinned to a few separate strings over the wool. */
+export const FOOT = L.mz - 0.3 * H;
 const long = (p: Vec3): number => {
   const t = clamp01((SK.glabella[0] - p[0]) / (SK.glabella[0] - SK.occiput[0]));
-  return 0.12 + 0.125 * clamp01((t - 0.15) / 0.5);
+  const uneven = 0.012 * dmath.sin(p[1] * 130) * dmath.sin(p[1] * 57 + p[2] * 90);
+  const run = p[2] - FOOT + uneven;
+  return Math.min(0.12 + 0.125 * clamp01((t - 0.15) / 0.5), Math.max(0.045, run));
 };
 
 /** Card hairstyle for `cardHair` (recipes/_lib/face/hair-cards.ts) on the elf bust `b`: long,
  *  centre-parted. LOD1 (D586): the locks lie on the shell and down the back (`hugStyle`), no
  *  stray wisps (twice as wide at that LOD they stood off the head as spikes). */
-export function elfCardHair(b: BustRecipe, lod: number): CardHairStyle {
-  const style = nearHair(b, lod);
+export function elfCardHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
+  const style = nearHair(b, lod, over);
   if (lod === 0) return style;
   // Six segments after the LOD1 rule halves them: at four the fall's 6 cm steps left the
   // occiput straight back and the locks stood out behind the head like a wind-blown fan.
   const o = { lift: 0.02, segments: 12 };
-  const near = hugStyle(style, { ...o, keep: ['hair_base', 'hair_long', 'hair_top', 'brows'] });
+  const near = hugStyle(style, { ...o, keep: ['hair_base', 'hair_long', 'hair_top'] });
   // The crown's flat locks twice as dense: at a quarter its front showed the shaded cap.
   const crown = hugStyle(style, { ...o, keep: ['hair_crown'], density: 2 });
   return { ...near, layers: [...near.layers, ...crown.layers] };
 }
 
-function nearHair(b: BustRecipe, lod: number): CardHairStyle {
+function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
   // Roots on the finished head (cap and all), falling round it.
   const { skin } = bustHairFields(b, lod);
   // No lock in front of the ears below the brow: a solid there pushes them back behind the ears.
   const shield: Field = (p) =>
     Math.max(SK.tragion[0] + 0.012 - p[0], Math.abs(p[1]) - SHIELD, p[2] - (SK.glabella[2] + 0.03));
-  // The brows stay on the face: the shield would push their cards up into a fringe.
-  const brows = browLine(SK, H, 0.012, 0.03);
-  const collide: Field = (p) => (brows(p) < 0 ? skin(p) : Math.min(skin(p), shield(p)));
+  const collide: Field = (p) => Math.min(skin(p), shield(p), over(p));
   const bounds: [V, V] = [
     [L.back - 0.05, -0.15, L.mz - 0.05],
     [L.gx + 0.06, 0.15, L.crown + 0.05],
@@ -229,7 +218,15 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
     field: skin,
     bounds,
     cell: 0.004,
-    comb: withBrowComb(comb, SK, H, { thick: 0.0035 }),
+    comb,
+    pointed: true,
+    // Standing off the head and the clothes, or across the bare temple or the cheek.
+    stray: (p) =>
+      Math.min(skin(p), over(p)) > 0.02 ||
+      (p[0] > SK.tragion[0] && hairline(p) > 0.008) ||
+      // Beside the neck, not behind it: from the front, a wisp hanging in the air under the jaw.
+      (p[2] < SK.mastoid[2] - 0.02 && Math.abs(p[1]) > 0.045) ||
+      p[2] < L.mz - 0.8 * H,
     collide,
     segments: 8,
     color: mix(C.hairRoot, C.hairTip, 0.45),
@@ -274,7 +271,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         tint: pale,
         hug: 0.8,
         under: 0,
-        fly: 0.01,
+        fly: 0,
       },
       // Outer locks over the crown and back: the volume and the silhouette.
       {
@@ -284,7 +281,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         density: 1500,
         length: (p: Vec3) => long(p) * 0.95,
         width: 0.03,
-        lift: 0.07,
+        lift: 0.03,
         bend: 0.9,
         droop: 0.8,
         roll: 0.16,
@@ -292,9 +289,9 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         clump: 3,
         tone: [0.9, 1.1],
         tint: pale,
-        hug: 0.6,
+        hug: 1,
         under: 0,
-        fly: 0.02,
+        fly: 0,
       },
       // Crown: flat locks combed back over the parting's front, where the sideways comb opened
       // a bald-looking disc of cap (D57).
@@ -307,7 +304,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         density: 5600,
         length: 0.07,
         width: 0.022,
-        lift: 0.05,
+        lift: 0.03,
         bend: 0.9,
         droop: 0.3,
         roll: 0.15,
@@ -319,72 +316,17 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         under: 0,
         fly: 0,
       },
-      // Hairline: short strands rooted on the edge band, over the cap's edge.
-      {
-        name: 'hair_edge',
-        kind: 'wisp',
-        // (Sparse and lifted: a dense band of them hugging the cap piled up along the hairline
-        // like a braided circlet.)
-        region: (p: Vec3) => Math.max(hairline(p), -hairline(p) - 0.014),
-        density: 9000,
-        length: 0.05,
-        width: 0.01,
-        lift: 0.08,
-        bend: 0.8,
-        droop: 0.15,
-        roll: 0.3,
-        fold: 0,
-        hug: 0.5,
-        tone: [0.75, 1.05],
-      },
-      // Baby hairs (D543): sparse fine strands from 4 mm inside the hairline to 8 mm out on the
-      // skin, so the hair thins out into the forehead instead of ending on a ruled edge.
-      {
-        name: 'hair_baby',
-        kind: 'wisp',
-        region: (p: Vec3) => Math.max(hairline(p) - 0.008, -hairline(p) - 0.004, front(p) - 0.15),
-        density: 36000,
-        length: 0.026,
-        width: 0.007,
-        lift: 0.25,
-        bend: 0.7,
-        droop: 0.1,
-        roll: 0.4,
-        fold: 0,
-        hug: 0.4,
-        tone: [0.8, 1.05],
-      },
+      ...scalpLayers({
+        hairline,
+        crown: hairline,
+        front,
+        length: () => 0.05,
+        s: 1,
+        long: true,
+        tint: pale,
+      }).filter((l) => l.name === 'hair_edge'),
       // (No flyaways: at this length a strand with no clump to hold it arcs out past the
       // shoulders as a stray lock.)
-      // Fine, fair brows: short strands on the painted brow.
-      ...browLayers(SK, H, { thick: 0.0035, length: 0.008, tone: [0.5, 0.8] }),
     ],
-  };
-}
-
-/** Negative farther than 3 cm from either ear. */
-const EAR_CLEAR = earClear(SK, 0.03);
-
-/** The far LOD's hair from the (LOD1) card style (D585, D588): the shell carries the hair, and
- *  a few locks lie on it and fall down the back behind the ears: the long locks a tenth as
- *  many as LOD0, the crown's three tenths, 1.5 × as wide once scalpCards' LOD1 rule has run,
- *  four segments each so they bend round the skull and hang (at three the fall streamed
- *  straight back off the occiput). (A thirteenth as many and 3.2 × as wide, they stood off the
- *  head as a fan of 11 cm slabs.) */
-export function farHair(style: CardHairStyle): CardHairStyle {
-  const o = { width: 0.9, lift: 0.02, segments: 8 };
-  const locks = hugStyle(style, { ...o, keep: ['hair_long'], density: 0.4 });
-  // The crown's flat locks three times as dense as the long ones (LOD1's are already doubled):
-  // the gold over the top, where the shell's shaded cap showed as a brown dome between them.
-  const crown = hugStyle(style, { ...o, keep: ['hair_crown'], density: 0.6 });
-  const far = { ...locks, layers: [...locks.layers, ...crown.layers] };
-  // No far lock rooted within 3 cm of an ear: hugging the head, it lay down over the blade and
-  // the far head lost its ears (D588).
-  return {
-    ...far,
-    layers: far.layers.map((l) => ({
-      ...l,
-      region: (p: Vec3) => Math.max(l.region(p), EAR_CLEAR(p)),
-    })),
   };
 }

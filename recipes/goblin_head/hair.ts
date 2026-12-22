@@ -1,31 +1,15 @@
-// Goblin hair: pale wisps — a few thin tapered locks straggling up and back off a warty dome, each
-// rooted in the scalp, toned grey at the root and near-white at the tip, no two alike (seeded).
-// Card hair (`hairBaseEdits` + `goblinCardHair`): no sculpted wisps; sparse stray-strand cards
-// rooted on the skull (`bustScalp`): a thin patch over the crown and two tufts behind the ears,
-// standing up off the dome and curling back under their own weight, grey roots to white tips;
-// sparse wiry brows (../_lib/face/brows.ts).
+// Goblin hair: pale wisps on a warty dome. Sparse stray-strand cards rooted on the skull
+// (`bustScalp`): a thin patch over the crown and two tufts behind the ears, standing up off the dome
+// and curling back under their own weight, grey roots to white tips, no two alike (seeded); sparse
+// wiry brows (../_lib/face/brows.ts). `WISPS` are the lines they gather on (creases.ts).
 
 import type { Field, SculptEdit, Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
-import { lock, mix } from '../_lib/bust/hair.ts';
-import { type Surface, spline, surface, type V } from '../_lib/bust/kit.ts';
-import { browLayers, withBrowComb } from '../_lib/face/brows.ts';
+import { mix } from '../_lib/bust/hair.ts';
+import type { Surface, V } from '../_lib/bust/kit.ts';
 import { bustHairFields, type CardHairStyle, hugStyle } from '../_lib/face/hair-cards.ts';
 import { C, H, L, SK } from './spec.ts';
-
-export function hairEdits(scalp: Field, lod: number): SculptEdit[] {
-  const s = surface(scalp);
-  const out: SculptEdit[] = [];
-  for (const [i, [dx, dy, len, lean]] of WISPS.entries()) {
-    if (lod === 2 && i > 2) break;
-    const ctrl = wispLine(s, dx, dy, len, lean);
-    out.push(
-      ...lock(spline(ctrl, 10), 0.0045, 0.0012, C.hairRoot, C.hairTip, { mirror: false, seg: 2 }),
-    );
-  }
-  return out;
-}
 
 /** Wisps: x from the glabella (×H), y (×H), length (×H), lean. */
 export const WISPS: ReadonlyArray<readonly [number, number, number, number]> = [
@@ -70,7 +54,7 @@ export function goblinCardHair(b: BustRecipe, lod: number): CardHairStyle {
   const style = nearHair(b, lod);
   if (lod === 0) return style;
   return hugStyle(style, {
-    keep: ['wisps', 'tufts', 'brows'],
+    keep: ['wisps', 'tufts'],
     lift: 0.55,
     hug: 0.5,
     length: 0.9,
@@ -97,7 +81,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
       [L.gx + 0.03, 0.12, SK.crown[2] + 0.03],
     ] as [Vec3, Vec3],
     cell: 0.004,
-    comb: withBrowComb((p: Vec3): Vec3 => [-1, Math.sign(p[1]) * 0.5, 0.35], SK, H),
+    comb: (p: Vec3): Vec3 => [-1, Math.sign(p[1]) * 0.5, 0.35],
     collide: skin,
     segments: 5,
     color: mix(C.hairRoot, C.hairTip, 0.4),
@@ -109,16 +93,16 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         name: 'wisps',
         kind: 'wisp',
         region: patch,
-        density: 1500,
-        length: 0.07,
-        width: 0.009,
-        lift: 0.75,
-        bend: 0.7,
-        droop: 0.45,
-        roll: 1.2,
+        density: 2600,
+        length: 0.06,
+        width: 0.007,
+        lift: 0.38,
+        bend: 0.8,
+        droop: 0.6,
+        roll: 0.8,
         clump: 3,
         fold: 0.3,
-        hug: 0.15,
+        hug: 0.5,
         tone: [0.7, 1.2],
         tint: [1.05, 1.05, 1.12],
       },
@@ -139,8 +123,6 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         tone: [0.7, 1.15],
         tint: [1.05, 1.05, 1.12],
       },
-      // Sparse wiry old-man brows over the worried ridge.
-      ...browLayers(SK, H, { thick: 0.004, length: 0.012, density: 200000, tone: [0.6, 1.1] }),
     ],
   };
 }

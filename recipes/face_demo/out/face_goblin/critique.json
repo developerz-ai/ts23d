@@ -1,64 +1,130 @@
 {
   "asset": "face_goblin",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.3,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Bald head, long pointed ears and hooked nose read as a goblin from every view.",
+      "reason": "Bald dome, long ears, hooked nose and a rolled hood read as a goblin from every side.",
       "fixes": [
-        "notch the ear rims and push the brow ridge out"
+        "notch the ear rims"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Large ears, long nose and slim neck read; the eyes are still small for a goblin.",
+      "score": 6.5,
+      "reason": "Big ears, long nose and a thin neck; the eyes are a man's size for a goblin.",
       "fixes": [
-        "eyeball ×1.3 with a matching socket"
+        "eyes x1.25"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The green skin carries finer, more even mottling and pores in FRONT and hero.png with no streaking on the neck or scalp, the ear bowl is a muted warm ochre that reads as thin skin, the scalp is matte with a broad sheen, and skin, ribbed shirt and brown collar separate; small sharp highlights remain on the brow ridge and nose tip, the nose tip and upper lip are a salmon pink that reads sore, and the shirt rib now runs unbroken round the near shoulder in hero.png.",
+      "score": 6,
+      "reason": "Sacking, wool, bone and skin separate and the drawn-on outline round the eyes is gone. The skin is an even yellow-green with a wet spot on the brow.",
       "fixes": [
-        "skin roughness variation so the brow ridge does not catch pinpoint highlights",
-        "tone the nose tip and lip pink down toward a darker olive-red"
+        "liver spots and mottle on the dome",
+        "roughen the brow"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Small sharp teeth with two lower fangs now show in FRONT and hero.png, the skin has pores and mottling, ears, collared shirt and eyes under shadowed lids hold; there are still no wrinkles or warts on the face.",
+      "score": 7,
+      "reason": "Three whipped-on patches with real thickness and thread, a frayed hood and a cord of teeth. The scars are pale smears.",
       "fixes": [
-        "LOD0 wrinkle/wart displacement on forehead, nose and cheeks",
-        "a darker gum line behind the teeth so the mouth reads open"
+        "raise the scars, one torn seam in the sack"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "The two cheek scars read as pale grey-green soft-edged bands in hero.png, and collar grime and sun-faded shoulders show on the tunic; the ears are whole and the face carries no other history.",
+      "reason": "Patches, fray and dark fold valleys give it a past; the cloth itself is one flat tan.",
       "fixes": [
-        "a torn ear notch",
-        "give the cheek scars a raised, darker edge so they read as scars rather than smudges"
+        "food and grime down the chest"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 face is now smooth with even vertex colour, the eyes and nose hold, and the faceted patchwork is gone; the ears, hooked nose and shirt collar hold.",
+      "score": 5.5,
+      "reason": "The far bust keeps its hood, ears and nose but loses the patches and the teeth: plain tan sacking.",
       "fixes": [
-        "keep the teeth line as a dark stroke at LOD2",
-        "authored LOD2 topology for the ear rims"
+        "keep two patches as flat colour at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean; 36.8k / 9.1k / 2.2k tris, 3 / 3 / 3 draws.",
+      "reason": "40.8k / 11.8k / 2.8k, half the class's near budget, 3 draws, QA clean.",
       "fixes": [
-        "drop the teeth at LOD1"
+        "spend the spare LOD0 on skin relief"
       ]
     }
   },
   "renders": {
-    "hero.png": "2edbce4a5ab87f6267c7d4cbb91068d8da529554ec5a68135b9b2af56d162c30",
-    "sheet.png": "6254f02310501680044fc62be646e6cbf89bf93cc0b8b4dca865d20ca62c9e61"
+    "hero.png": "b9fe5b8202bc427d84126cf4778e15f38a61ed68b9ae11d092b27248b8c729c8",
+    "sheet.png": "b596b9ad3e692dd0ac680811c7f6e43371ef497137fd27c57e01b15f415e48d2",
+    "raking.png": "ee32050dd92b9a2baaff3b65b03011309deb38c3d9af3949dec30ab9a18f2929",
+    "raking_detail.png": "84d36f02096887b92d22b8bb0f1e79965c51b6da06993afd872457a30fd8f457",
+    "lods.png": "935c93ff59460713df9fde98e1ded38638ba3068c29c029d4b5b0da36ee750fa",
+    "silhouette.png": "8f0276895a5327d2d4990d24b77fcbacddb2ef2fd097cc07caf0652aa8c9cb0c",
+    "value.png": "898616f1400bce8f2c66eb97ab7d4da27e28f9ed20545ae532edb6d8dab2692e",
+    "detail.png": "cb546891ae89aa80dee5493278dfc1af4049f2b791dffb8a1cb9ac26460c179e"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.967
+      },
+      {
+        "view": "side",
+        "iou": 0.972
+      },
+      {
+        "view": "3/4",
+        "iou": 0.961
+      }
+    ],
+    "focal": {
+      "peakPart": "clothes",
+      "peak": [
+        413,
+        428
+      ],
+      "focalShare": 0.371,
+      "focalArea": 0.49,
+      "top": [
+        {
+          "part": "clothes",
+          "share": 0.621
+        },
+        {
+          "part": "skin",
+          "share": 0.371
+        },
+        {
+          "part": "teeth",
+          "share": 0.008
+        }
+      ],
+      "declared": [
+        "skin"
+      ]
+    },
+    "rest": {
+      "share": 0.702,
+      "spread": 0.617,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.314,
+      "bands": [
+        0.314,
+        0.35,
+        0.352,
+        0.421,
+        0.592
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.406,
+      "straightShare": 0.46,
+      "taper": 0.219,
+      "shape": "aggressive"
+    }
   }
 }

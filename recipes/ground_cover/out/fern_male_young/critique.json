@@ -1,10 +1,10 @@
 {
   "asset": "fern_male_young",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
-      "score": 8,
+      "score": 7.5,
       "reason": "Upright and open, a clearly younger plant than fern_male.",
       "fixes": [
         "vary the lean of the inner fronds more"
@@ -39,10 +39,11 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the upright fan at 30 triangles; the croziers and two fronds go.",
+      "score": 6,
+      "reason": "The far fronds keep their pinnae but grow into broad, darker triangles: the narrow foot of each blade is lost and the outline drifts (IoU 0.50 to 0.70).",
       "fixes": [
-        "keep the tallest crozier as one card"
+        "narrow the far fronds towards the crown",
+        "lighten them to LOD0's mean"
       ]
     },
     "technical": {
@@ -54,14 +55,14 @@
     }
   },
   "renders": {
-    "hero.png": "b2174194d2267e08d9b741ba4e899d9c18984b556f1eb4f179c0e517c9b3f07c",
-    "sheet.png": "b0d75962378fdd960754679c6da7e021caf747cfb391ccd8f8e98faaf1414222",
-    "raking.png": "33aefb94571a8ad57d1f6ecde315eec1bf7034d1d79234864187c03a67f3b8a1",
-    "raking_detail.png": "8261d59d0b09756757b21d41c5f685f5a289176400f4779050efc99e516c3742",
-    "lods.png": "42db4397f862bf92885c9ce8cdaf92a1039faffad4bfa75bf7d531c6afa5caed",
+    "hero.png": "d819550d1adc261e3ad64a87500064a0e8fe430f90851e0bbc8b5ee0ec814dbd",
+    "sheet.png": "8f474cd93d49fd752c1f592e0364a85bab5eb917ef948689a6892c4f02dea848",
+    "raking.png": "ee272b8f41e9c70759dacd5e575f6bf97d86d8d875bf171ca6ffbc84570964b9",
+    "raking_detail.png": "ab1ad324bd71fd557d1a814c3ca8786cffa54c0fdc879fbd67517d8501a8085c",
+    "lods.png": "dbfdcbb35cb998778ddfb1cf547309a50bb2082eb4f4fd2120aaf42a1612984c",
     "silhouette.png": "6e27958be276ae7548360d7176dae7683aec7eaf15f35075840aebd37d489b52",
-    "value.png": "af1ddb40026d05f13e7d6eaea9d516d498f95ebddb9ebf2a667cc88bbbdd71a1",
-    "detail.png": "d2709adc7dd3a057ebcaf6bb85f38c98cca959fbb11dc895bef52d2d48e61e9a"
+    "value.png": "3c4c69bf4f5dbec309b8a1b0b53ea2b4027912014f6d4cd3d5df7d7921c3a837",
+    "detail.png": "d4ef195dfcbbd93c873bf7c34c360e2500445bde586fb76977df07b4030eca34"
   },
   "metrics": {
     "silhouette": [

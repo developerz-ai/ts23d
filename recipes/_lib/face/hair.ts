@@ -7,16 +7,17 @@ import {
   dmath,
   type Field,
   type Mesh,
+  merge,
   type SculptEdit,
   sculpt,
   sculptField,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { flowLocks, hairMass } from '../bust/hair.ts';
-import { surface } from '../bust/kit.ts';
+import { hairMass } from '../bust/hair.ts';
 import { clipCap } from './clip.ts';
 import { beardBody } from './hair-beard.ts';
-import { type HairStyle, scalpLines } from './hair-lines.ts';
+import { hairCap } from './hair-cap.ts';
+import type { HairStyle } from './hair-lines.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 import { keepLarge } from './lod2.ts';
@@ -190,9 +191,21 @@ function fallMass(head: FaceHead, root: Vec3): SculptEdit[] {
 /** The sculpted mass's tone against the hair's mid colour: close to the cards' own, so the hair
  *  reads as one mass with locks over it (at 0.62 of the root the gaps between cards were dark
  *  holes, and the cards read as chopped straw on a dark cap). */
-const SHADE = 0.8;
+const SHADE = 0.62;
 /** The mass's tone against the hair's root colour under the lock-style cards (LOD0/1). */
 const DEEP = 0.55;
+
+/** Metres inside the hairline over which the hair rises to its full thickness. */
+const FEATHER = 0.03;
+/** How far inside the hairline the meshed cap starts: out to the line itself the scalp is painted
+ *  (paint.ts) and the edge locks grow, so no mesh edge is the hairline. */
+const CAP_IN = 0.008;
+
+/** The mass's height `d` metres inside the hairline (`hairMass`'s own rise). */
+const riseOver = (d: number, thick: number, fade: number): number => {
+  const t = Math.min(1, Math.max(0, d / fade));
+  return thick * t * t * (3 - 2 * t);
+};
 
 export interface HairSculpt {
   readonly mesh: Mesh;
@@ -227,6 +240,8 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
   // locks read as depth. At 0.8 of the mid tone it showed through them as pale flat chips, and
   // its lock relief (toned toward the tip) as light patches. The far LOD keeps the mid tone.
   const root: Vec3 = lod < 2 ? [st.root[0] * DEEP, st.root[1] * DEEP, st.root[2] * DEEP] : far;
+  // What the cap (hair-cap.ts) does not cover: the fall and the beard, meshed from a field.
+  const loose: SculptEdit[] = [];
   const edits: SculptEdit[] = [];
   // Thicker over the crown than a cap: the volume a head of hair has.
   const thick = (st.cut === 'crest' ? 0.022 : st.cut === 'long' ? 0.012 : 0.011) * s;
@@ -235,49 +250,44 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
       [head.map(MIDLINE.occiput)[0] - 0.05 * s, box[0][1], head.map(MIDLINE.nape)[2]],
       [head.map(MIDLINE.forehead)[0] + 0.03 * s, box[1][1], box[1][2]],
     ];
-    edits.push(hairMass(scalp, thick, hairlineOf(head, st.cut), top, root, 0.03 * s));
-    if (st.cut === 'long') edits.push(...fallMass(head, root));
+    edits.push(hairMass(scalp, thick, hairlineOf(head, st.cut), top, root, FEATHER * s));
+    if (st.cut === 'long') loose.push(...fallMass(head, root));
   }
   if (beard) {
-    const menton = head.map(MIDLINE.menton);
-    const _low: [Vec3, Vec3] = [
-      [head.map(LEFT.tragion)[0] - 0.02 * s, box[0][1], menton[2] - 0.05 * s],
-      [box[1][0], box[1][1], head.map(LEFT.cheek)[2] + 0.01 * s],
-    ];
     // (No mass on the cheeks and the jaw: a slab of it showed between the cards there. The skin
     // under the beard is painted hair-dark instead (bust.ts), and the cards root on it.)
-    edits.push(...beardBody(head, root, tip, lod));
+    loose.push(...beardBody(head, root, lod < 2 ? tip : mid, lod));
   }
+  edits.push(...loose);
   const massField = sculptField([...edits, { field: scalp, bounds: box }], { color: root }).field;
-  if (lod < 2) {
-    const hair = surface(massField);
-    const m = { root, tip: far, mirror: false };
-    // Locks only where the hair grows (a line's start may be under the hairline).
-    const line = hairlineOf(head, st.cut);
-    const inside = (ls: Vec3[][]): Vec3[][] =>
-      ls.map((l) => l.filter((p) => line(p) < -0.012 * s)).filter((l) => l.length >= 3);
-    if (st.cut === 'short' || st.cut === 'long')
-      for (const [deg, wide] of LOCKS)
-        edits.push(...flowLocks(hair, inside(scalpLines(head, [deg])), 0.0068 * s * wide, m));
-    if (st.cut === 'crest')
-      edits.push(
-        ...flowLocks(hair, inside(scalpLines(head, [-10, -5, 0, 5, 10], 20, 200)), 0.011 * s, m),
-      );
-    // (No sculpted ribbons down a long fall: at portrait distance they read as one flat slab
-    // behind the ear; the fall is strand cards over the curtain mass.)
-  }
-  // Drop crumbs (a sliver cut off by the clearance round an ear tip).
-  const mesh = keepLarge(
-    sculpt({
-      edits,
-      // The strand cards carry the strand read at every LOD, so the mass under them is coarse:
-      // it only has to hold the volume and the broad lock relief the cards lie on.
-      resolution: [0.0075, 0.012, 0.017][lod] ?? 0.017,
-      color: root,
-      strip: 'plain',
-    }),
-    0.02,
-  );
+  const fall =
+    loose.length === 0
+      ? undefined
+      : // Drop crumbs (a sliver cut off by the clearance round an ear tip).
+        keepLarge(
+          sculpt({
+            edits: loose,
+            // The strand cards carry the strand read at every LOD, so the mass under them is
+            // coarse: it only has to hold the volume the cards lie on.
+            resolution: [0.0075, 0.0135, 0.017][lod] ?? 0.017,
+            color: root,
+            strip: 'plain',
+          }),
+          0.02,
+        );
+  const line = hairlineOf(head, st.cut);
+  const cap =
+    st.cut === 'none'
+      ? undefined
+      : hairCap(
+          head,
+          (p) => riseOver(-line(p), thick, FEATHER * s),
+          (p) => line(p) + CAP_IN * s,
+          root,
+          lod === 0 ? 1 : 0,
+        );
+  const parts = [cap, fall].filter((m): m is Mesh => m !== undefined);
+  const mesh = parts.length === 1 && parts[0] ? parts[0] : merge(parts);
   return { mesh, field: massField, box, jump: jump + thick };
 }
 

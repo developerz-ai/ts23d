@@ -87,13 +87,14 @@ interface Column {
 
 /**
  * The surface with its cut sides. `surface` is a `heightfield` mesh without a skirt (its first
- * (cx + 1)(cy + 1) vertices are the grid, row-major) standing above `g.base` all round.
+ * (cx + 1)(cy + 1) vertices are the grid, row-major) standing above `g.base` all round. `dress` works
+ * on the surface alone, once the walls have read its border.
  */
 export function cutBlock(
   surface: Mesh,
   cells: readonly [number, number],
   g: Geology,
-  o: { readonly stride: number; readonly far?: boolean },
+  o: { readonly stride: number; readonly far?: boolean; readonly dress?: (m: Mesh) => Mesh },
 ): Mesh {
   const { stride } = o;
   const [cx, cy] = cells;
@@ -115,7 +116,7 @@ export function cutBlock(
   ];
   const stack = courses(g.units, o.far ?? false);
   const walls = sides.map(([ids, n], side) => wall(surface, ids, n, side, g, stack, stride));
-  return merge([surface, ...walls.flat()]);
+  return merge([o.dress?.(surface) ?? surface, ...walls.flat()]);
 }
 
 function wall(

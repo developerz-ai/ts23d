@@ -16,6 +16,7 @@ import {
   hydraulicErosion,
   type Rng,
   ridged,
+  slopeMap,
   type TerrainGrid,
   terrainGrid,
   thermalErosion,
@@ -168,24 +169,40 @@ export function tileField(rng: Rng, p: Readonly<FieldParams>): TerrainGrid {
   const foot = stackFoot(rng, p.rock);
   const feet = gridMap(wide, foot);
   const grit = fbm(gradientNoise2(rng.fork('grit')), { scale: 90, octaves: 3 });
+  // Rock is not equally sound everywhere. It is crushed along faults, a few hundred metres apart and
+  // never evenly, where the big gullies form; between them stand massive buttresses that shed water
+  // without a gully. With hardness that varied at one scale only, water spaced the spurs like teeth.
+  const strain = fbm(gradientNoise2(rng.fork('faults')), { scale: 700, octaves: 2 });
+  const sound = fbm(gradientNoise2(rng.fork('sound')), { scale: 380, octaves: 2 });
+  const crushed = gridMap(wide, (x, y) => dmath.exp(-dmath.pow(strain(x, y) / 0.045, 2)));
+  const massive = gridMap(wide, (x, y) => ramp(0.02, 0.3, sound(x, y)));
   // Loose ground at the foot of the walls (moraine, old scree) lies at half the slope of rock: it
   // lays aprons between the spurs, where bare rock to the floor broke into a row of even fingers.
   const firm = gridMap(
     wide,
-    (x, y) =>
-      (1 + 0.3 * grit(x, y)) * (0.5 + 0.5 * ramp(FLOOR, FLOOR + 230, Math.abs(frame(x, y)[1]))),
+    (x, y, k) =>
+      (1 + 0.3 * grit(x, y)) *
+      (1 - 0.35 * (crushed[k] ?? 0)) *
+      (1 + 0.7 * (massive[k] ?? 0)) *
+      (0.5 + 0.5 * ramp(FLOOR, FLOOR + 230, Math.abs(frame(x, y)[1]))),
   );
   const cut = carve(
     {
       ...wide,
       z: gridMap(wide, (x, y, k) => {
         const o = over[k] ?? 0;
-        return (wide.z[k] ?? 0) - RISING * o + 5 * grit(x * 2.7, y * 2.7) * Math.min(1, o / 20);
+        const sunk = 0.7 * (1 - RISING) * o * (crushed[k] ?? 0);
+        return (
+          (wide.z[k] ?? 0) - RISING * o - sunk + 5 * grit(x * 2.7, y * 2.7) * Math.min(1, o / 20)
+        );
       }),
     },
     {
       steps: PASSES,
-      incision: 0.11,
+      incision: gridMap(
+        wide,
+        (_x, _y, k) => 0.11 * (1 + 1.2 * (crushed[k] ?? 0)) * (1 - 0.75 * (massive[k] ?? 0)),
+      ),
       uplift: over.map((o) => (1.8 * RISING * o) / PASSES),
       stand: (k, z) => unitAt(p.rock.units, z - (feet[k] ?? 0)).stand * (firm[k] ?? 1),
       fixed: Uint8Array.from(gridMap(wide, (x, y) => (Math.abs(frame(x, y)[1]) < FLOOR ? 1 : 0))),
@@ -194,5 +211,21 @@ export function tileField(rng: Rng, p: Readonly<FieldParams>): TerrainGrid {
   const shed = talus(cut, { cliff: 1.1, repose: 0.72, depth: 10 });
   let g = hydraulicErosion(shed.grid, rng.fork('erosion'), { droplets: 50000 });
   g = thermalErosion(g, { talus: 2.2, iterations: 4 });
+  // Frost breaks what stands steep into ribs and notches: erosion alone leaves its walls smooth.
+  const ribs = ridged(gradientNoise2(rng.fork('ribs')), { scale: 62, octaves: 3 });
+  const steep = slopeMap(g);
+  const rough = (x: number, y: number, k: number): number =>
+    (g.z[k] ?? 0) + 16 * (ribs(x, y) - 0.5) * ramp(0.65, 1.15, steep[k] ?? 0);
+  // The river carries off what the torrents wash onto its floor: a fan may stand at the valley's edge.
+  const planed = (x: number, y: number): number => {
+    const across = Math.abs(frame(x, y)[1]);
+    return level(x, y) + 3 + 5 * dmath.pow(across / FLOOR, 2) + Math.max(0, across - 0.7 * FLOOR);
+  };
+  g = {
+    ...g,
+    z: gridMap(g, (x, y, k) =>
+      Math.abs(frame(x, y)[1]) < FLOOR ? Math.min(rough(x, y, k), planed(x, y)) : rough(x, y, k),
+    ),
+  };
   return crop({ ...g, deposit: shed.cover }, MARGIN);
 }

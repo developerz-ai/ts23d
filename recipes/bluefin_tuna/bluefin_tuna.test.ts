@@ -12,9 +12,10 @@ import {
 } from '@developerz.ai/ts23d';
 import { bodyChain, measureWave } from '../../src/qa/chain-wave.ts';
 import { bluefin_tuna, CLIPS, PLAN } from './bluefin_tuna.ts';
+import { scaleLossAt } from './colour.ts';
 import { finletStrips, finlets, pectoralTip } from './fins.ts';
 import { SKIN } from './material.ts';
-import { FL, plainPoint, scaleLossAt, topZ, xOf, Z0 } from './shape.ts';
+import { FL, plainPoint, topZ, xOf, Z0 } from './shape.ts';
 
 const lod0 = compile(bluefin_tuna, { lod: 0 });
 const mesh = (name: string): Mesh => {

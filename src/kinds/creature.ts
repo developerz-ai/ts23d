@@ -12,46 +12,35 @@ import {
   type Budget,
   type BuildContext,
   defineAsset,
-  dmath,
-  type Mesh,
   merge,
-  place,
   type Vec3,
 } from '../core/index.ts';
 import { balanced, foreShareCheck } from './creature-biology.ts';
 import { bodyEdits } from './creature-body.ts';
-import { headToWorld } from './creature-bones.ts';
 import { creatureArmature, creatureClips } from './creature-clips.ts';
-import { bodyPaint, headPaint, palette } from './creature-coat.ts';
+import { bodyPaint, palette } from './creature-coat.ts';
 import { creatureCreases } from './creature-creases.ts';
-import { mixRgb, smoothstep, v3 } from './creature-curve.ts';
-import { detailBoxes, headDetail } from './creature-detail.ts';
-import { eyeball } from './creature-eye.ts';
+import { mixRgb, v3 } from './creature-curve.ts';
+import { detailBoxes } from './creature-detail.ts';
+import { farLegs } from './creature-far-legs.ts';
 import { clawMesh } from './creature-feet.ts';
-import { creatureFur, furLie, headLie } from './creature-fur.ts';
+import { creatureFur, furLie, HAIR_PHYSICS } from './creature-fur.ts';
 import { headEdits } from './creature-head.ts';
-import { creatureHeadFur, type HeadBare } from './creature-head-fur.ts';
+import { emitEyes, emitHead, type HeadParts } from './creature-head-emit.ts';
 import type { CreatureInfo, CreatureOptions } from './creature-info.ts';
 import { type CreaturePlan, creaturePlan } from './creature-plan.ts';
 
 export { bodyRes } from './creature-lod.ts';
 
-import { legTubes } from './creature-limbs.ts';
-import { creatureCells, HERO_CELL, heroField, heroTag, pitchedSource } from './creature-lod.ts';
+import { bodyRelief, creatureCells, heroField, heroTag } from './creature-lod.ts';
 import { type PieceOptions, sculptPiece } from './creature-mesh.ts';
 import { creatureRig } from './creature-rig.ts';
-import { jawHinge } from './creature-skull.ts';
-import type { CreatureSpec } from './creature-spec.ts';
-import { relief } from './creature-surface.ts';
+import { type CreatureSpec, coatOf } from './creature-spec.ts';
 import type { ToneOptions } from './creature-tone.ts';
 import { lazyList } from './lazy-list.ts';
 
 export type { CreatureInfo, CreatureOptions } from './creature-info.ts';
 export { creaturePlan } from './creature-plan.ts';
-
-/** Cards weigh as a 0.2 mm keratin sheet (the coat's bulk is in the body's `coat` already) and
- *  never collide: open sheets have no volume to give the mass or the collider. */
-const HAIR_PHYSICS = { shell: 0.0002, density: 1300, collider: 'none' } as const;
 
 export const creature = (
   ctx: BuildContext,
@@ -73,23 +62,12 @@ function planned(
   const { res0, res, hres } = creatureCells(b, lod, hero, o.cells);
   const surface = spec.surface ?? 'fur';
   // Head layout first: the armature's jaw bone and the skin's blink read it (creature-rig.ts).
-  const h = b.head;
   const he = headEdits(b, spec, lod, hres, o.head);
   const l = he.layout;
-  const [hx, , hz] = jawHinge(l);
-  const hinge: Vec3 = [hx, 0, hz];
   const arm = creatureArmature(b, spec, p).bones;
-  const rig = creatureRig(b, arm, p, l.eye);
+  const rig = creatureRig(b, arm, p, l.eye, coatOf(spec));
   const paint = bodyPaint(b, spec, Math.min(res * 0.6, (spec.pattern?.scale ?? 1) * 0.12));
-  // LOD0: the skin's relief. LOD2: coarse cells cut convex curves short — grow the shell back by
-  // ~⅕ cell, fading to nothing at the soles so the feet stay on z = 0.
-  const grow = res * 0.2;
-  const rel =
-    lod === 0
-      ? relief(surface, res0, Math.max(res0 * 4, b.height * 0.04), 7)
-      : lod === 2
-        ? { amp: grow, at: (q: Vec3) => grow * smoothstep(0, res, q[2]) }
-        : null;
+  const rel = bodyRelief(b, surface, lod, { res, res0 });
   // Strand streaks in the painted tone only on fur, along the coat's lie (D60; scales carry none).
   const [strands, lie] = [surface === 'fur' ? {} : { strands: 0 }, furLie(b, spec.family).dir];
   const look = (tone: ToneOptions, coat: (q: Vec3, c: Vec3) => Vec3): Partial<PieceOptions> =>
@@ -110,10 +88,11 @@ function planned(
   // LOD2 legs carry no baked cavity tone: darken them to the shaded value of the sculpted legs.
   const { coat } = spec.colours;
   const legs = (q: Vec3): Vec3 => (o.paint === false ? coat : v3.mul(paint(q, coat), 0.82));
-  const tubes = lod === 2 ? legTubes(b, legs) : null;
+  const tubes = lod === 2 ? farLegs(b, legs, piece.field) : null;
   const names = {
     body: `${p}body`,
     head: `${p}head`,
+    headFur: `${p}head_fur`,
     jaw: `${p}jaw`,
     eyeL: `${p}eye_l`,
     eyeR: `${p}eye_r`,
@@ -136,118 +115,26 @@ function planned(
       });
   }
 
-  // Head: sculpted level in its own frame, pitched about the atlas.
-  const hp = headPaint(b, spec);
-  const eyeC = l.eye.centre;
-  // LOD2: no eyeballs; a dark painted eye where the orbit is.
-  const headColour =
-    lod === 2
-      ? (q: Vec3, col: Vec3): Vec3 =>
-          mixRgb(
-            hp(q, col),
-            [0.03, 0.025, 0.02],
-            smoothstep(
-              l.eye.r * 1.6,
-              l.eye.r * 0.9,
-              v3.len(v3.sub([q[0], Math.abs(q[1]), q[2]], eyeC)),
-            ),
-          )
-      : hp;
-  const headPiece = sculptPiece({
-    edits: lod === 2 ? [...he.edits, ...he.jaw] : he.edits,
-    res: hres,
-    color: spec.colours.coat,
-    mirror: true,
-    ...look({ reach: hres * 5, lie: headLie }, headColour),
-    detail: lod === 0 ? headDetail(l, hres) : [],
-    ...(o.strip ? { strip: o.strip } : {}),
-  });
-  const headMesh = headPiece.mesh;
-  const local: Mesh = he.teeth ? merge([headMesh, he.teeth]) : headMesh;
-  const headPart = rig.head(place(local, { pitch: h.pitch }), lod);
-  const tagged = heroTag(headPart, hero, pitchedSource(headPiece, h.pitch, [0, 0, 0], headMesh));
-  ctx.part(names.head, tagged, { at: h.atlas, density: bio.density });
-  // Head fur in the head's own frame, turning with it (creature-head-fur.ts; bare nose, lips, eyes).
-  const bare: HeadBare = {
-    nose: l.nose,
-    noseR: l.rt,
-    eye: eyeC,
-    eyeR: l.eye.r,
-    lips: l.zm,
-    muzzle: l.lc,
-    ...(l.ear ? { ears: l.ear[2] - l.earHeight * 0.1 } : {}),
-  };
-  if (spec.cards !== false) {
-    const hf = creatureHeadFur(headMesh, spec, bare, {
-      lod,
-      rng: ctx.rng.fork('head-fur'),
-      field: headPiece.field,
-      ...spec.fur,
-    });
-    if (hf)
-      ctx.part(`${p}head_fur`, rig.pieces(place(hf, { pitch: h.pitch }), 'head', h.atlas), {
-        parent: names.head,
-        surface: 'cutout',
-        ...HAIR_PHYSICS,
-      });
-  }
-  // Lower jaw: its own part under the head, pivoting at the hinge (mouth-open clips rotate it).
-  // LOD2: the coarse cell cannot hold a separate thin jaw; it stays in the head.
-  if (lod < 2) {
-    const jawPiece = sculptPiece({
-      edits: he.jaw,
-      res: hres,
-      color: spec.colours.coat,
-      mirror: true,
-      ...look({ reach: hres * 5, lie: headLie }, headColour),
-      ...(o.strip ? { strip: o.strip } : {}),
-    });
-    const pivot = v3.sub(headToWorld(h, hinge), h.atlas);
-    const back = v3.mul(pivot, -1);
-    const jawLocal = place(place(jawPiece.mesh, { pitch: h.pitch }), { at: back });
-    const jawMesh = heroTag(
-      rig.rigid(jawLocal, 'jaw'),
-      hero,
-      pitchedSource(jawPiece, h.pitch, back),
-    );
-    ctx.part(names.jaw, jawMesh, {
-      at: pivot,
-      parent: names.head,
-      density: bio.density,
-      connect: { as: 'hinge', to: names.head },
-    });
-  }
+  const headParts: HeadParts = { b, spec, he, hres, hero, names, rig, density: bio.density, look };
+  const bare = emitHead(ctx, headParts, o.strip);
   for (const bone of arm) ctx.bone(bone.name, bone);
 
-  if (lod < 2) {
-    const ball = eyeball(l.eye, (l.eye.r / (lod === 0 ? 6 : 3)) * (hero ? HERO_CELL.eye : 1));
-    for (const [name, side] of [
-      [names.eyeL, 1],
-      [names.eyeR, -1],
-    ] as const) {
-      const at: Vec3 = [eyeC[0], eyeC[1] * side, eyeC[2]];
-      // The layout's gaze is the left eye's; the right eye looks at its mirror image.
-      const g = l.eye.gaze ?? [eyeC[0] + 2, 0, eyeC[2]];
-      const gaze: Vec3 = [g[0], g[1] * side, g[2]];
-      const yaw = dmath.atan2(gaze[1] - at[1], gaze[0] - at[0]);
-      ctx.part(name, rig.rigid(place(place(ball, { yaw }), { pitch: h.pitch }), 'head'), {
-        at: headToWorld(h, at),
-        density: 1000,
-      });
-    }
-  }
-  const claws = clawMesh(b, lod, [
+  if (lod < 2) emitEyes(ctx, headParts);
+  const horn: readonly [Vec3, Vec3, Vec3] = [
     mixRgb(c.keratin, [0.1, 0.08, 0.07], 0.3),
     c.keratin,
     mixRgb(c.keratin, [0.85, 0.82, 0.75], 0.35),
-  ]);
+  ];
+  // The paws mesh at half the body's cell (creature-detail.ts), at LOD0.
+  const claws = clawMesh(b, lod, horn, lod === 0 ? res / 2 : 0);
   const clawName = claws ? `${p}claws` : null;
   if (claws && clawName)
     ctx.part(clawName, rig.pieces(claws, 'body', [0, 0, 0]), {
       connect: { as: 'grown', to: names.body },
       density: 1300,
     });
-  return { bones: b, head: l, biology: bio, parts: { ...names, claws: clawName }, rig, bare };
+  const { headFur: _, ...parts } = names;
+  return { bones: b, head: l, biology: bio, parts: { ...parts, claws: clawName }, rig, bare };
 }
 
 /** A creature asset: defineAsset + kind, creases, biology checks and art defaults filled in. */

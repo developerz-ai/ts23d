@@ -17,4 +17,16 @@ describe('clawRoot', () => {
     expect(root.radius).toBeCloseTo(0.012 - 0.003, 9);
     expect(root.sunk).toBeGreaterThan(0);
   });
+
+  // A bear's paws mesh at 12 mm: the flat faces of a toe cut 3 mm inside its ellipsoid, and the
+  // claw's root ring showed.
+  it('sinks the root half a mesh cell on a coarse toe', () => {
+    const semi = [0.048, 0.017, 0.027] as const;
+    const at = (cell: number) =>
+      clawRoot([...semi], [0, 0, 0], [0.024, 0, -0.006], [0.75, 0, -0.66], 0.01, cell);
+    const depth = (r: ReturnType<typeof at>): number => semi[1] - r.radius;
+    expect(depth(at(0.012))).toBeGreaterThanOrEqual(0.006);
+    expect(at(0.012).sunk).toBeGreaterThanOrEqual(at(0).sunk);
+    expect(at(0.004)).toEqual(at(0));
+  });
 });

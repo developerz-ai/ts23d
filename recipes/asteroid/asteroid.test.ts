@@ -13,6 +13,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { assertLodSilhouette } from '@developerz.ai/ts23d/testing';
+import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { asteroid, asteroid_b, asteroid_c } from './asteroid.ts';
 import { meshCrossing } from './crystals.ts';
 import { FractureNetwork } from './fractures.ts';
@@ -76,7 +77,7 @@ describe('ore crystals', () => {
         const rock = part(a, lod, 'rock');
         const m = part(a, lod, 'ore_crystals');
         const all = pieces(m);
-        expect(all.length).toBe(4 * (lod === 1 ? 5 : 3));
+        expect(all.length).toBe(4 * (lod === 1 ? 5 : 2));
         for (const vs of all) {
           // The foot is the middle of the root ring: the crystal's darkest vertices.
           const dark = Math.min(...vs.map((v) => m.colors[v * 3 + 1] ?? 1));
@@ -143,4 +144,70 @@ describe('the far rock', () => {
     it(`${a.name}: LOD2 keeps the outline of LOD0`, () => {
       expect(assertLodSilhouette(a, 0.85)).toBeGreaterThanOrEqual(0.85);
     }, 60_000);
+});
+
+describe('the rock up close', () => {
+  // A row of regolith stood for a metre: 26 texels a metre in the glTF's sheet, smooth clay.
+  it('is painted with over 45 texels a metre', () => {
+    for (const a of [asteroid, asteroid_b, asteroid_c])
+      expect(texelsPerMetre(part(a, 0, 'rock'))).toBeGreaterThan(45);
+  }, 60_000);
+
+  it('breaks into facets without a jump: a step in the field sheds chips that float', () => {
+    const net = new FractureNetwork(createRng(3), { cell: 0.95, fill: 0, reach: 4 });
+    const height = (x: number, y: number): number => net.facet([x, y, 0.4], 0.62, 0.3);
+    let [step, tall] = [0, 0];
+    for (let y = -3; y <= 3; y += 0.37)
+      for (let x = -3; x < 3; x += 0.01) {
+        step = Math.max(step, Math.abs(height(x + 0.01, y) - height(x, y)));
+        tall = Math.max(tall, Math.abs(height(x, y)));
+      }
+    expect(tall).toBeGreaterThan(0.1);
+    // 1 cm along the rock climbs 6 cm at the most; unblended planes jumped by over 20.
+    expect(step).toBeLessThan(0.06);
+  });
+
+  // Undivided bands have corners on their edges only: tinted there, the far ore was all rust stain,
+  // two fifths darker than near by, and the veins dimmed at the switch.
+  it('ore keeps its brightness from LOD0 to LOD1 (±15 %)', () => {
+    const mean = (a: Asset, lod: Lod): number => {
+      const m = part(a, lod, 'ore_veins');
+      let [sum, area] = [0, 0];
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const v = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+        const [p, q, s] = v.map((k) => point(m, k));
+        if (!p || !q || !s) throw new Error('no triangle');
+        const e = (c: Vec3, i: number): number => (c[i] ?? 0) - (p[i] ?? 0);
+        const n = [0, 1, 2].map((i) => {
+          const [j, k] = [(i + 1) % 3, (i + 2) % 3];
+          return e(q, j) * e(s, k) - e(q, k) * e(s, j);
+        });
+        const size = dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0);
+        area += size;
+        sum += (size * v.reduce((c, k) => c + (m.colors[k * 3 + 1] ?? 0), 0)) / 3;
+      }
+      return sum / area;
+    };
+    for (const a of [asteroid, asteroid_b, asteroid_c]) {
+      const ratio = mean(a, 1) / mean(a, 0);
+      expect(ratio).toBeGreaterThan(0.85);
+      expect(ratio).toBeLessThan(1.15);
+    }
+  }, 60_000);
+
+  it('has no hair-thin ore: every scrap of a vein is wide enough to see', () => {
+    for (const lod of [0, 1] as const) {
+      const m = part(asteroid_c, lod, 'ore_veins');
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => point(m, m.indices[t + k] ?? 0));
+        if (!a || !b || !c) throw new Error('no triangle');
+        const e = (q: Vec3, i: number): number => (q[i] ?? 0) - (a[i] ?? 0);
+        const n = [0, 1, 2].map((i) => {
+          const [j, k] = [(i + 1) % 3, (i + 2) % 3];
+          return e(b, j) * e(c, k) - e(b, k) * e(c, j);
+        });
+        expect(dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0) / 2).toBeGreaterThan(5e-6);
+      }
+    }
+  });
 });

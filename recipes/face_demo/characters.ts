@@ -9,6 +9,11 @@ import type { FaceBust } from '../_lib/face/bust.ts';
 import { LEFT, MIDLINE, mirrorY } from '../_lib/face/landmarks.ts';
 import { DWARF, ELF, GOBLIN, ORC } from '../_lib/face/races.ts';
 import { HUMAN } from '../_lib/face/spec.ts';
+import { RAIDER } from './outfits/raider.ts';
+import { SCAVENGER } from './outfits/scavenger.ts';
+import { SMITH } from './outfits/smith.ts';
+import { TRAVELLER } from './outfits/traveller.ts';
+import { WARDEN } from './outfits/warden.ts';
 
 const STONE: [number, number, number] = [0.36, 0.34, 0.32];
 
@@ -53,8 +58,7 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
     },
     hair: { cut: 'short', root: [0.16, 0.1, 0.06], tip: [0.32, 0.21, 0.12] },
     plinth: STONE,
-    // Undyed wool with a leather-bound collar: a working man's tunic.
-    garment: { cloth: [0.3, 0.24, 0.17], trim: [0.16, 0.1, 0.06], dust: 0.5 },
+    outfit: TRAVELLER,
   },
   orc: {
     character: {
@@ -107,8 +111,7 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
     },
     hair: { cut: 'crest', root: [0.06, 0.05, 0.04], tip: [0.14, 0.12, 0.1] },
     plinth: STONE,
-    // Rust-dyed hide-cloth under an iron-grey collar band, camp-dusty.
-    garment: { cloth: [0.28, 0.12, 0.07], trim: [0.17, 0.17, 0.18], dust: 0.6, vee: 0.02 },
+    outfit: RAIDER,
   },
   elf: {
     character: {
@@ -148,8 +151,7 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
     // 0.34] was a greyed khaki range that read as straw, D525).
     hair: { cut: 'long', root: [0.42, 0.23, 0.06], tip: [0.92, 0.68, 0.28] },
     plinth: STONE,
-    // Forest-green wool, a gold braid at the collar, a deeper V; barely travel-dusted.
-    garment: { cloth: [0.06, 0.2, 0.12], trim: [0.62, 0.46, 0.16], dust: 0.35, vee: 0.035 },
+    outfit: WARDEN,
   },
   dwarf: {
     character: {
@@ -187,8 +189,7 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
     },
     hair: { cut: 'short', beard: 'full', root: [0.36, 0.16, 0.06], tip: [0.62, 0.34, 0.14] },
     plinth: STONE,
-    // A smith's madder-red wool under a brass-studded leather collar, ash on the shoulders.
-    garment: { cloth: [0.36, 0.09, 0.05], trim: [0.42, 0.28, 0.1], dust: 0.6 },
+    outfit: SMITH,
   },
   goblin: {
     character: {
@@ -232,7 +233,6 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
     },
     hair: { cut: 'none', root: [0.1, 0.1, 0.08], tip: [0.2, 0.2, 0.16] },
     plinth: STONE,
-    // Sackcloth with a rope collar, filthy.
-    garment: { cloth: [0.33, 0.28, 0.17], trim: [0.22, 0.17, 0.1], dust: 0.8, vee: 0.015 },
+    outfit: SCAVENGER,
   },
 };

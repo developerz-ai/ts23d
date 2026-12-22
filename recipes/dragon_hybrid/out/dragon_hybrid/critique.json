@@ -1,61 +1,122 @@
 {
   "asset": "dragon_hybrid",
   "reviewer": "agent",
-  "overall": 7.9,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Western dragon with horns, spined back, long tail and spread wings; reads in every view.",
+      "reason": "Half-raised wings, swept horns and a long low tail give a clear drake from every view.",
       "fixes": [
-        "longer wing fingers so the wings read as a flying surface in FRONT"
+        "spread the fingers of the wing a little further"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "The wings are now scaled to a 5.0 m span for the 4.9 m body and read as flying surfaces in FRONT and hero.png.",
+      "reason": "Weight sits over four planted feet and the wings are large enough to believe.",
       "fixes": [
-        "thicken the wing arm at the wrist so it carries the bigger membrane"
+        "a larger head for the length of the neck"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Scaled red hide, pale belly plates and horn gradient read, the membranes are an even red, and no normal-map seams show along the UV rims in hero.png or the sheet; the membrane veins are drawn as pale cream strokes that look like scratches.",
+      "score": 7,
+      "reason": "Violet-red scaled hide, pale belly plates, leather wings and bone horns separate (hero.png); tan patches on the thigh and forearm look peeled, not grown.",
       "fixes": [
-        "membrane veins as darker raised ridges, not pale strokes"
+        "wetter eyes"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Scales, belly plates, dorsal spines, horns and clawed feet hold at the hero distance.",
+      "score": 7,
+      "reason": "Spars, thumb claws, belly plates, crest and wrinkled leather; the head is small and soft at close range.",
       "fixes": [
-        "raised veins on the membranes and individual claws on the wing thumbs"
+        "a sharper brow and teeth"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "A torn notch now bites into the near wing membrane and pale scars cross the flank and neck in hero.png.",
+      "score": 6,
+      "reason": "The tape-pink scars are gone; the wing's rent is one rip, but its hem is evenly scalloped and a few loose specks hang at its top.",
       "fixes": [
-        "scars as raised, slightly darker scar tissue instead of pale paint lines",
-        "chipped horn tips"
+        "clear the specks above the rip"
       ]
     },
     "lod": {
       "score": 8,
-      "reason": "FAR LOD2 holds the outline, wings and colour blocks; the switch is invisible.",
+      "reason": "LOD2 keeps outline, rip and colour.",
       "fixes": [
-        "drop LOD2 to ~3k; the far view does not need 5k"
+        "a smoother hem to the rip at LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; 30k / 10k / 5k triangles, 1 draw, with a flap clip as well as idle/look/walk.",
+      "score": 7,
+      "reason": "QA PASS at 30.0k / 10.0k / 5.0k; the GLB is 12.2 MB.",
       "fixes": [
-        "spend LOD2 savings on LOD0 face and claw detail"
+        "smaller maps for the far mesh"
       ]
     }
   },
   "renders": {
-    "hero.png": "5c87848b01cede27a9d3e5c73631f6d6816bb1450c106f3930bc07a13bae95be",
-    "sheet.png": "894ef51d0bb86a2a6f63ff017b24806c9adef926fe78c42c00e60dd7615821a5"
+    "hero.png": "49121fbe61752ee96d88efab4f4f39a324b9108c125da6817ae162ccc5bfbbe1",
+    "sheet.png": "c694c6ee6da13c6c2d68c54fdc0d3d648ac027b524e19e14421072ee189c19e6",
+    "raking.png": "ddcc11b56f06d154af76cd3436a7957327df90370a0087ffc724182e2a557405",
+    "raking_detail.png": "86b48a2f7bcd94d356d8a62fbba463abf477640d3ea2ac847310915ddbc5018e",
+    "lods.png": "ff5726f2a9f24c8249791cd8aa12de40fa5a78d91481be5d575701bc25d877ab",
+    "silhouette.png": "9e9bfd479df8afa39c1df18925848c578595c5f330c9fd6d288e937ff260de61",
+    "value.png": "aabf7390f3d63cdf9068e51dad2e3577d4c5090dabb8139eef228c228b6ac439",
+    "detail.png": "133e55ff31e9242b74c29f18c5b85754ee45ca382d639c9af192225b0806846c"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.986
+      },
+      {
+        "view": "side",
+        "iou": 0.99
+      },
+      {
+        "view": "3/4",
+        "iou": 0.987
+      }
+    ],
+    "focal": {
+      "peakPart": "body_scales",
+      "peak": [
+        585,
+        143
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "body_scales",
+          "share": 1
+        }
+      ],
+      "declared": [
+        "head"
+      ]
+    },
+    "rest": {
+      "share": 0.345,
+      "spread": 0.674,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": -0.062,
+      "bands": [
+        0.327,
+        0.238,
+        0.226,
+        0.23,
+        0.269
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.408,
+      "straightShare": 0.349,
+      "taper": -0.215,
+      "shape": "aggressive",
+      "declared": "aggressive"
+    }
   }
 }

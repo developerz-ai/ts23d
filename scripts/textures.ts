@@ -17,6 +17,7 @@ import {
   textureSources,
 } from '../src/material/index.ts';
 import { DOWNLOAD_TIMEOUT_MS, withTimeout } from './fetch-timeout.ts';
+import { command } from './lib/command.ts';
 import { ambientcgSource, searchAmbientcg } from './textures-ambientcg.ts';
 import { polyhavenSource, searchPolyhaven } from './textures-polyhaven.ts';
 import { type Fetch, materialSnippet } from './textures-snippet.ts';
@@ -116,6 +117,7 @@ export async function catalogue(
   return [materialSnippet(pinned.source), `// cached ${pinned.bytes.size} map(s) in ${dir}`];
 }
 
+if (import.meta.main) await command(import.meta, ['--source', '--res']);
 if (import.meta.main && ['search', 'add'].includes(process.argv[2] ?? '')) {
   for (const line of await catalogue(process.argv.slice(2))) console.log(line);
 } else if (import.meta.main) {

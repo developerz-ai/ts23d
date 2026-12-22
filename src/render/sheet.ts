@@ -21,6 +21,7 @@ import {
   type View,
   worldParts,
 } from './raster.ts';
+import { cutoutsOf } from './sheet-cutouts.ts';
 import { sheetTones } from './sheet-tones.ts';
 
 export const VIEWS: readonly View[] = [
@@ -106,7 +107,7 @@ export function tonesFor(
   assets: readonly CompiledAsset[],
 ): ReturnType<typeof sheetTones> {
   checkSheetFor(sheet, assets);
-  return sheetTones(sheet, regionsSampled(assets));
+  return sheetTones(sheet, regionsSampled(assets), cutoutsOf(sheet, assets));
 }
 
 /** The six cell labels; the sixth names the LOD actually drawn there. */

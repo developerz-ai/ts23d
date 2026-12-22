@@ -1,21 +1,12 @@
 // The brown bear's dossier as data: Wikidata Q36341's mass cross-checked against the sourced
-// numbers (README.md), the creature spec (the grey wolf's ursid family member via `familyMember`)
-// and where the recipe's own ear discs sit.
+// numbers (README.md) and the creature spec (the grey wolf's ursid family member via
+// `familyMember`).
 
-import {
-  type CreatureSpec,
-  creaturePlan,
-  FAMILY_PRESETS,
-  familyMember,
-  hex,
-  type Vec3,
-} from '@developerz.ai/ts23d';
+import { type CreatureSpec, FAMILY_PRESETS, familyMember, hex } from '@developerz.ai/ts23d';
 import { crossCheck, quantity, readWikidata } from '@developerz.ai/ts23d/data';
-import { pitched } from '../_lib/creature/wild-parts.ts';
 import { WOLF } from '../_lib/creature/wolf-spec.ts';
 import bearJson from './data/wikidata-Q36341.json';
 import { HUMP } from './groom.ts';
-import { earDisc } from './head.ts';
 
 export const BEAR_DATA = readWikidata(bearJson, 'data/wikidata-Q36341.json');
 
@@ -57,7 +48,7 @@ export const BEAR: CreatureSpec = familyMember(WOLF, {
     muzzle: hex('#755638'),
     tip: hex('#3a281b'),
     nose: hex('#141110'),
-    iris: hex('#3a2414'),
+    iris: hex('#5e3a1c'),
     // Horn-brown claws, darker than the pale tips older photos show (they read on muddy paws).
     keratin: hex('#8a7a64'),
   },
@@ -78,22 +69,29 @@ export const BEAR: CreatureSpec = familyMember(WOLF, {
       tip: 0.155,
       stop: 0.3,
       cheek: 0.22,
-      // The ears are the recipe's own thick discs (head.ts): the kind's cupped blade is thinner
-      // than this head's sculpt cell.
-      ears: 'none',
+      // Round furred shells on the skull's upper corners.
+      ears: 'round',
+      earLength: REAL.ear / REAL.head,
     },
     build: {
       ...FAMILY_PRESETS.ursid.build,
-      // 6 cm of mane on the nape (`ruff` thickens it from the withers forward; the hump is no
+      // 3.5 cm of mane on the nape (`ruff` thickens it from the withers forward; the hump is no
       // longer faked with it).
-      ruff: 0.06,
-      // The hump: the long-fibred muscle over the scapulae that powers digging, a mass 7 % of
+      ruff: 0.035,
+      // The hump: the long-fibred muscle over the scapulae that powers digging, a mass 4.5 % of
       // the shoulder height proud of the back just behind the withers (groom.ts stands the
       // mane on it), so the back slopes from hump to rump.
-      topline: [{ at: HUMP.at, rise: HUMP.rise, span: 0.34, width: 0.75 }],
+      // The rump is all but as high as the back and round from hip to hip (side and rear photos);
+      // without its mass the points of the hips and buttocks stood out of it as four knobs.
+      topline: [
+        { at: HUMP.at, rise: HUMP.rise, span: 0.5, width: 0.75 },
+        { at: 0.17, rise: 0.04, span: 0.46, width: 0.9 },
+      ],
+      // Fat and a hand of fur over the muscle: at the family's 0.7 the shoulder read as a flexed arm.
+      muscle: 0.3,
       // Plantigrade: the heel all but under the hip (the kind's default trails it 0.13 of the
-      // trunk, a dog's stretched stance; at 0 the forelegs carry under 55 % of the weight).
-      heel: 0.025,
+      // trunk, a dog's stretched stance; at 0.09 the forelegs carry under 55 % of the weight).
+      heel: 0.1,
       // Forearms and shanks 17 % over the bare allometric limb, and the legs set that much
       // closer to the midline: the stance stays inside the sourced 0.70 m.
       limbs: 1.17,
@@ -109,12 +107,3 @@ export const BEAR: CreatureSpec = familyMember(WOLF, {
     neck: 0.2,
   },
 });
-
-/** The left ear disc's centre in the asset frame and its radius (head.ts sculpts it). */
-export const EAR = (() => {
-  const h = creaturePlan(BEAR).bones.head;
-  const lc = (1 - (BEAR.face?.muzzle ?? 0.33)) * h.length;
-  const disc = earDisc({ L: h.length, W: h.width, H: h.height, lc });
-  const p = pitched(h, disc.at);
-  return { at: [h.atlas[0] + p[0], h.atlas[1] + p[1], h.atlas[2] + p[2]] as Vec3, r: disc.r };
-})();

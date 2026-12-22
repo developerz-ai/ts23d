@@ -5,61 +5,113 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Scanned head on a code-built bust with a leather shoulder cape reads; the neck ring still sticks out behind the neck in SIDE and the bust truncation is a hard box in TOP.",
+      "reason": "A classical bust: a cloak drawn across the chest and pinned on one shoulder, running in to the socle.",
       "fixes": [
-        "seat the neck ring on the neck surface at the back",
-        "round the bust truncation at the arms"
+        "a longer fall of cloak at the back"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Shoulders are narrower now and fit the head; the cape thickness is heavy against the torso in SIDE.",
+      "reason": "The scan's head sits on shoulders that fit it, and the neckband follows the neck all round.",
       "fixes": [
-        "thin the shoulder cape ~30 %"
+        "turn the head 5 degrees off the front"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Re-shot after the skin and wool strip mapping changes, and nearly unchanged at full size and at 4x: the hair is a mid-brown combed mass with soft darker comb lines and a slightly softer hairline, the skin carries pores, freckles and a faint rose on the cheek, and the blue tunic rib runs unbroken under the cape with no seams or streaks. Skin, blue tunic, leather cape and brass studs separate, but tunic and cape share one roughness, and the cape leather is broad horizontal light and dark bands that read more like wood grain than hide in hero.png.",
+      "score": 6,
+      "reason": "Brown wool, blue wool, linen and brass separate. The hair is paint on the scan, streaks with no edge.",
       "fixes": [
-        "leather roughness lower than the tunic cloth",
-        "a soft sheen on the leather cape edges where it is handled",
-        "break the cape banding into irregular hide grain and creases instead of even horizontal stripes"
+        "a thin card fringe over the hairline"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Scan face with lids and ears, studs and a neck ring; the tunic shows faint seams but no folds.",
+      "score": 6.5,
+      "reason": "Folds run across the chest from the pin and the edges are stitched; the melted garment is gone. The brows are soft smears of the scan's albedo.",
       "fixes": [
-        "folds under the cape and at the armpit",
-        "stitching on the cape edge"
+        "brow hairs, as the other busts have"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "The cape is scuffed and stained; the tunic and face are clean.",
+      "score": 5,
+      "reason": "Fold valleys and a chipped socle; the cloak is otherwise new.",
       "fixes": [
-        "dirt in the tunic folds and fray at the cape edge"
+        "dust on the shoulder, a darker hem"
       ]
     },
     "lod": {
-      "score": 5,
-      "reason": "FAR LOD2 colour is smoother now, but the shoulders are still a rounded blob and the tunic blue and cape brown mix into zigzag patches.",
+      "score": 6,
+      "reason": "The far face keeps its brow, nose and lips now, and the cloak its colour and pin.",
       "fixes": [
-        "keep the boxed bust outline at LOD2",
-        "average per-face colour so the cape stays a brown block over blue"
+        "two far eyes with a lid line"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "35.2k / 11.2k / 1.4k tris, 3 / 3 / 3 draws for a bust; the scan face carries most of it.",
+      "score": 8,
+      "reason": "37.4k / 11.5k / 1.5k, 3 draws, QA clean at every LOD.",
       "fixes": [
-        "bake the scan pores to the normal map and lower the face density at LOD0"
+        "bake the scan's pores and drop 3k at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "accac569da0c067643cde96fea306ff45696da2e4885285d2170fa1df4a8e1fb",
-    "sheet.png": "dd56f3eae424ac3a34f06847632545108286170b010d7e62b77d3eb97da3c351"
+    "hero.png": "14b53bff0e7f0a0f8fffca37f823926cc5e1f64a5bedabe7773cdfe9fa4065a9",
+    "sheet.png": "35767d1a934eba0c0a5586cd5a14bf57619e1a91f3c98d5a5bc50ff6ba73b552",
+    "raking.png": "6404b0526186bfafda42c805dc2a9ffe989d92c40693bb5625025a34b4b0f9a2",
+    "raking_detail.png": "749c2616dc195a69290806fd506b7a714d1dd5d0a5114c05aee49e1d3186eb15",
+    "lods.png": "b81543dd503ecb5e94da3302f5d1e84f26267b6b04399fcaca2773da6b2fa719",
+    "silhouette.png": "4ea11a9b2d90e70888020df3eb95effa9b56c9b66d8cf6dbff2d5a7957524bbd",
+    "value.png": "dcca7cde74ea8a075d0211560afd7cd5f6a5be645c833a2a83256e5eb1d763bd",
+    "detail.png": "2c88036ee81cedec81e46bc1f4b6719ef2b41dfccba72fa84a7566913f929551"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.962
+      },
+      {
+        "view": "side",
+        "iou": 0.973
+      },
+      {
+        "view": "3/4",
+        "iou": 0.954
+      }
+    ],
+    "focal": {
+      "peakPart": "clothes",
+      "peak": [
+        366,
+        326
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "clothes",
+          "share": 0.607
+        },
+        {
+          "part": "collar",
+          "share": 0.277
+        },
+        {
+          "part": "head",
+          "share": 0.092
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.618,
+      "spread": 0.612,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.143,
+      "straightShare": 0.429,
+      "taper": 0.266,
+      "shape": "friendly"
+    }
   }
 }

@@ -10,6 +10,7 @@
 //   … --json                       one JSON object, for agents
 
 import { existsSync } from 'node:fs';
+import { command } from './lib/command.ts';
 
 /** `quick` steps are seconds each and share nothing, so they run at once. */
 export const STEPS = [
@@ -165,4 +166,7 @@ async function main(argv: readonly string[]): Promise<number> {
   }
 }
 
-if (import.meta.main) process.exit(await main(process.argv.slice(2)));
+if (import.meta.main) {
+  await command(import.meta, ['--only', '--changed', '--fresh', '--json']);
+  process.exit(await main(process.argv.slice(2)));
+}

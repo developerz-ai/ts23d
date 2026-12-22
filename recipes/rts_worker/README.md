@@ -5,13 +5,13 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/) | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
+| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>8.62k / 2.8k / 370 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
 The Saltmarch Accord's builder and miner (style guide: [`../rts_faction/README.md`](../rts_faction/README.md)).
 Same body as the Warden (`../_lib/rts/figure.ts`), but dressed round where the soldier is chevroned: a
-**team hard hat** with amber goggles pushed up, a heavy **waxed-canvas apron** over a belted work coat,
+**team hard hat** with amber goggles pushed up, a heavy split-leg **waxed-canvas apron** over a belted work coat,
 leather gauntlets and knee pads, a **tool backpack** (team lid with a rolled tarp across it, brass
 canister, cable coil, a shovel slung across it) and a **sunstone pick** held across the body in both hands
 (joints `grip_r` and `grip_l`), its head out past the left shoulder. From the RTS camera hat, apron and
@@ -19,6 +19,11 @@ pack say "worker". Wear: brine mud up the boots and trousers, salt dust on the s
 hat and pack lid scuffed to bare shell round the rim (`teamWearOf` with `read: 'close'`: chips sized for
 the part; slot `TEAM_PAINT_WORN`: that wear keeps its colour in every livery; LOD0/1 only, the far hat stays
 a solid team block).
+
+The coat's skirt hangs from the belt (`../_lib/rts/skirt.ts`): rounded folds with shaded valleys
+that deepen toward an uneven hem, hollow between the legs, a lapped vent on either side. The apron,
+waxed and stiffer, splits into two flaps that lie on it. It was a lofted bell with a flat board in
+front, and read as a stiff cone; far away (LOD2) it still is one, of 60 triangles.
 
 ## Specs
 | Dimension | Value (m) | Source |

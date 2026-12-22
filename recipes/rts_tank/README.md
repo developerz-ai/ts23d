@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_tank** in 3D](https://developerz-ai.github.io/ts23d/rts_tank/) | [![rts_tank beauty render](out/rts_tank/hero.png)](out/rts_tank/hero.png) | [![rts_tank contact sheet](out/rts_tank/sheet.png)](out/rts_tank/sheet.png) |
+| [**▶ rts_tank** in 3D](https://developerz-ai.github.io/ts23d/rts_tank/)<br>30.5k / 8.18k / 600 triangles | [![rts_tank beauty render](out/rts_tank/hero.png)](out/rts_tank/hero.png) | [![rts_tank contact sheet](out/rts_tank/sheet.png)](out/rts_tank/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

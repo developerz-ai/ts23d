@@ -365,7 +365,7 @@ ctx.joint('grip', { from: 'hand', to: 'sword', at: [0.7, 0, 1], axis: [0, 0, 1],
 
 Joints carry through `ctx.use` (prefixed, moved with the instance) and are listed in the manifest.
 `jointFit(compiled, joint)` returns both sections and the findings. Worked example:
-`recipes/joint_demo/` (arm.ts, hand.ts, sword.ts; its test builds a hand ×2 and gets the mismatch).
+`recipes/joint_demo/` (links.ts, clamp.ts, stand.ts; its test builds a hand ×2 and gets the mismatch).
 
 ## Measuring: the ruler and the blueprint
 

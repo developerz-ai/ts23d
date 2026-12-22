@@ -10,6 +10,7 @@ import {
   type Mesh,
   simplify,
 } from '@developerz.ai/ts23d';
+import { faceFirst } from '../_lib/face/far-face.ts';
 import { scanGlb } from './scan.ts';
 
 export const SCAN: ImportSource = {
@@ -22,7 +23,7 @@ export const SCAN: ImportSource = {
 };
 
 /** Triangle budget of the imported head per LOD. */
-export const HEAD_TRIS = [12000, 4000, 680] as const;
+export const HEAD_TRIS = [12000, 4000, 730] as const;
 
 let imported: ImportedMesh | null = null;
 const lods: Mesh[] = [];
@@ -37,11 +38,16 @@ export function scan(): ImportedMesh {
   return imported;
 }
 
+/** In front of the ears, bust frame: the face the far head keeps its triangles for. */
+const FACE_X = 0.03;
+
 /** The head at LOD `lod`: QEM-simplified to HEAD_TRIS, seams and the neck cut preserved. */
 export function headLod(lod: 0 | 1 | 2): Mesh {
   for (let l = lods.length; l <= lod; l++) {
     const from = l === 0 ? scan().mesh : (lods[l - 1] ?? scan().mesh);
-    lods.push(simplify(from, { targetTris: HEAD_TRIS[l] ?? 1200 }).mesh);
+    const tris = HEAD_TRIS[l] ?? 1200;
+    const thin = (m: Mesh): Mesh => simplify(m, { targetTris: tris }).mesh;
+    lods.push(l < 2 ? thin(from) : faceFirst(from, FACE_X, thin));
   }
   return lods[lod] ?? scan().mesh;
 }

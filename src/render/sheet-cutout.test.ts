@@ -2,10 +2,17 @@
 // leaf or strand card shows its texels' silhouette, never the solid quad that carries them.
 
 import { describe, expect, it } from 'bun:test';
-import { type CompiledAsset, compile, defineAsset } from '../core/index.ts';
-import { decodePng, type PaintedSheet } from '../material/index.ts';
+import { type CompiledAsset, compile, defineAsset, MeshBuilder } from '../core/index.ts';
+import {
+  cellRect,
+  DEFAULT_SHEET,
+  decodePng,
+  type PaintedSheet,
+  sheetFor,
+} from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import { contactSheet } from './sheet.ts';
+import { previewSheet } from './sheet-tones.ts';
 import { thumbnail } from './thumbnail.ts';
 
 /** A size² sheet of scattered 1-px strands at 40% alpha coverage. */
@@ -87,5 +94,59 @@ describe('contact sheet alpha cutout (D300)', () => {
   it('is deterministic', () => {
     const a = contactSheet(card('cutout'), { cell: CELL, sheet });
     expect(sha(contactSheet(card('cutout'), { cell: CELL, sheet }))).toBe(sha(a));
+  });
+});
+
+describe('a leaf card larger than its texels', () => {
+  /** One 2 m card facing +X with the whole broadleaf cell on it: a far crown's card. */
+  const spray = compile(
+    defineAsset({
+      name: 'spray',
+      kind: 'vegetation',
+      budget: { triangles: [2, 2, 2] },
+      build(ctx) {
+        const r = cellRect('foliage_broadleaf');
+        const mb = new MeshBuilder();
+        const [a, b, c, d] = [
+          [-1, 0],
+          [1, 0],
+          [1, 2],
+          [-1, 2],
+        ].map(([y = 0, z = 0]) =>
+          mb.vertex({
+            p: [0, y, z],
+            n: [1, 0, 0],
+            uv: [r.u0 + ((y + 1) / 2) * (r.u1 - r.u0), r.v0 + (z / 2) * (r.v1 - r.v0)],
+            color: [1, 1, 1],
+          }),
+        );
+        mb.tri(a ?? 0, b ?? 0, c ?? 0);
+        mb.tri(a ?? 0, c ?? 0, d ?? 0);
+        ctx.part('leaves', mb.build(), { surface: 'cutout' });
+      },
+    }),
+  );
+  const CARD = 240;
+  /** Pixels of the FRONT +X panel the card drew (the grid lies at its foot, seen edge-on). */
+  const mask = (sheet: PaintedSheet): boolean[] => {
+    const img = decodePng(contactSheet(spray, { cell: CARD, sheet }));
+    return Array.from({ length: CARD * (CARD - 40) }, (_, k) => {
+      const o = ((40 + Math.floor(k / CARD)) * img.width + CARD + (k % CARD)) * 4;
+      return (img.data[o] ?? 0) < 180;
+    });
+  };
+
+  // Failure first: the preview sheet's cell is 32 texels wide, so each texel drew as a 6 px square
+  // and a far crown fell apart into tiles, while the hero showed leaves.
+  it('is cut to the outline the hero cuts, on the small preview sheet too', () => {
+    const small = mask(previewSheet(spray));
+    const fine = mask(sheetFor(spray, { ...DEFAULT_SHEET, size: 2048 }));
+    let [both, either] = [0, 0];
+    for (const [k, on] of small.entries()) {
+      if (on && fine[k]) both++;
+      if (on || fine[k]) either++;
+    }
+    expect(either).toBeGreaterThan(5000);
+    expect(both / either).toBeGreaterThan(0.95);
   });
 });

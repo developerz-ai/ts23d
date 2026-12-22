@@ -1,13 +1,13 @@
 {
   "asset": "pine",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "A long bare bole under a flat, broken crown of separate pads: unmistakably an old Scots pine. IoU of LOD2 0.88 to 0.89.",
+      "reason": "Tall bare bole under a broken crown of flat pads with sky between them; dead limbs are now stubs and two crooked branches. LOD2 IoU 0.88 to 0.90.",
       "fixes": [
-        "one longer, lower limb on one side for more asymmetry"
+        "one pad set well apart from the rest"
       ]
     },
     "proportions": {
@@ -26,10 +26,9 @@
     },
     "detail": {
       "score": 7,
-      "reason": "Needle sprays, bare orange limbs and snags hold in raking_detail.png. Rest areas read MISS (0.115): the crown is busy all over and only the bole and litter are calm.",
+      "reason": "Needle sprays on every shoot, plates and flakes on the bole, snapped knots and drooping dead limbs with twigs. The litter disc is flat.",
       "fixes": [
-        "bark plates standing proud at LOD0 on the lowest 3 m",
-        "cones under the outer shoots"
+        "cones and fallen twigs in the litter"
       ]
     },
     "wear": {
@@ -41,10 +40,10 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps pads, limbs and the two barks, but the pads are flatter and the change of bark is a straight line.",
+      "score": 7.5,
+      "reason": "The far pads are painted needle clumps that keep their area at an engine's mips; the crown reads the same, a little smoother and paler than LOD0.",
       "fixes": [
-        "tear the bark edge at LOD2 with the triangles left (370 of 400)"
+        "a touch more contrast inside each far clump"
       ]
     },
     "technical": {
@@ -56,28 +55,28 @@
     }
   },
   "renders": {
-    "hero.png": "17abf413ecda2cefc4b16fb750fff6ca89c411bd0a0dc5c8b91ebe4fbe30746c",
-    "sheet.png": "107b958340f5b24635474734dc25cbf01009db9f44fbd1800f28342e89449622",
-    "raking.png": "fd129b817eadc7f8fbf61f327ecd4d752aa837fe81d19d82ea97da33293c8f91",
-    "raking_detail.png": "2d90d87a9f8125b8bfe4dde13326466c4ce340c2306292e6954180dc170a5096",
-    "lods.png": "b00c8171bb681d2727dc996d8527ede618dfa362434c377274761e61c0bae362",
-    "silhouette.png": "6cb18bdc010d081ef30e7e74970f93deb2f3a4d0a779b3745ce905f4c51b224c",
-    "value.png": "a8e691bad4e8ea56eeec10af881e16614b9ada51da42fcdd4dc8e5910fe94472",
-    "detail.png": "673da9383e06f313432ac3c54f464d448062d61e4fbd3759b59b71e9ca14c733"
+    "hero.png": "457c71525e01c9b097940e8fd6b3caacaca0650669ace2d72d584c3f0bc55985",
+    "sheet.png": "46e6030767dea003de0e41dda03509ccae2721d20ab872c0386f2a0dc8eec6c5",
+    "raking.png": "48d9b53c6f3f4c1ace54b9292c588935853e812a11c81a698447dad524f0a4f7",
+    "raking_detail.png": "fec700a3a71cf63b3ddd72e7a7900e7aa14a92b17260a1e4b5897f64ca5bfd45",
+    "lods.png": "de9ca87e4e46127fcb6b015e52463a40280fe5121a367c4b814b60cd8882af91",
+    "silhouette.png": "ef2b643b78cb4bbe4c4e4dbe606968c3b8e21cd3e5842043d749badaec8e2064",
+    "value.png": "95728288dae75ab1a36074cad8e81036c47a9387caf8f6cc7dfd80cd07be1d9e",
+    "detail.png": "ee1abcd1d555a94aa263c08bbc698bac3ae9f09abea094064d12641ae8eb81c6"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.878
+        "iou": 0.883
       },
       {
         "view": "side",
-        "iou": 0.877
+        "iou": 0.882
       },
       {
         "view": "3/4",
-        "iou": 0.89
+        "iou": 0.901
       }
     ],
     "focal": {
@@ -103,7 +102,7 @@
     },
     "shape": {
       "acuteShare": 0.022,
-      "straightShare": 0.547,
+      "straightShare": 0.56,
       "taper": -0.824,
       "shape": "stable"
     }
