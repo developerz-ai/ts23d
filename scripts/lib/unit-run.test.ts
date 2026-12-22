@@ -25,13 +25,14 @@ export const crate = defineAsset({
 });
 `;
 
-// `bun run verify --fresh` hands its switch to the tests, and one of them is about a stored pass.
-const { T3D_FRESH } = process.env;
+// Switches of the run around this test change what a gate says: `verify --fresh` reuses no pass, and
+// in CI a missing Node is a finding. The gates here are asked without either.
+const switches = ['T3D_FRESH', 'CI'].map((name) => [name, process.env[name]] as const);
 beforeAll(() => {
-  delete process.env['T3D_FRESH'];
+  for (const [name] of switches) delete process.env[name];
 });
 afterAll(() => {
-  if (T3D_FRESH !== undefined) process.env['T3D_FRESH'] = T3D_FRESH;
+  for (const [name, value] of switches) if (value !== undefined) process.env[name] = value;
 });
 
 afterEach(async () => {

@@ -1036,7 +1036,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1153 | Skin is missing in a narrow slit of the neckline | only four points of a triangle were looked at | `recipes/_lib/face/bust.test.ts` | shipped |
 | D1154 | Long hair ends below the floor it was given | the rule of the floor had been dropped | `recipes/face_demo/hair.test.ts` | shipped |
 | D1155 | Checks pass on skin far through cloth, on clumped stitches and on hair without triangles | limits too short, or no look at the size | `recipes/_lib/bust/drape/cloth.test.ts`, `recipes/_lib/face/blade-facing.test.ts` | shipped |
-| D1156 | One dropped request leaves a page of the gallery without its asset | a failed fetch was final | `apps/site/src/neural-load.test.ts` | shipped |
+| D1156 | One dropped request leaves a page of the gallery without its asset | a failed fetch was final | `apps/site/src/again.test.ts` | shipped |
 | D1157 | Four assets failed on their gallery page while every gate was green | gates ran only in Bun, which has `Buffer`, `node:zlib` and a deeper stack than a browser's worker | `scripts/lib/unit-browser.test.ts`, `apps/site/src/browser-compile.test.ts` | shipped |
 | D1158 | The gallery's unpacker took streams that zlib refuses | incomplete code trees, a window of 64 KiB and 287 literal codes were not checked | `apps/site/src/shims/inflate.test.ts` | shipped |
 

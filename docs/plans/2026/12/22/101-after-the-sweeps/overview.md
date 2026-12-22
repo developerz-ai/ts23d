@@ -57,6 +57,22 @@ True, and left out because nobody would miss it: `lathe` without a closed-profil
 
 The coordinator alone edits `scripts/lib/qa-baseline.ts` (an entry whose finding is gone fails the `recipes` step: delete it in the commit of the fix), `docs/architecture/defect-catalogue.md` (slices hand in their rows) and `CHANGELOG.md`.
 
+## Found on the way, not started
+Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
+
+| What | Where to start |
+|---|---|
+| A dressed head takes 10 to 14 s at LOD1 to compile, 20 s and more in a browser; the gallery promises 8 | profile `recipes/elf_head/elf_head.ts`; the estimate is `SCULPT_SECONDS` in `apps/site/src/lod-policy.ts` |
+| The browser gate compiles but paints no texture sheet: a material that needs `Buffer` only while painting passes | one small sheet per asset in `apps/site/browser-run.ts`, once its cost is known |
+| The npm package is 0.3 MB below its limit: the next large asset stops a release | `scripts/pack-budget.ts` |
+| Large bare surfaces: boxcars, tanks, station front, city streets, dropship | the judge's fourth cause, about half a point on six assets |
+| Gate `backs` looks at the baked pose only; `recipes/_lib/swung.ts` can pose an asset as its clips do | `src/qa/backs.ts` |
+| `winged` keeps a crease of 16.5 cm at LOD0; `surface: 'scales'` creases at LOD0; a goblin-sized biped has three seams on its head; an ogre-sized one fails `balance` at LOD1 | `src/kinds/creature-defaults.test.ts` |
+| A pipe that is both slit and bent passes `inside-out` | `src/qa/inward.ts` |
+| Far lacing of both signal gantries is half as dense since it is drawn from both sides | 6 triangles of 950 are free |
+| `rts_tank` is open under its fenders at LOD2, seen from straight below | needs 4 triangles, 0 are free |
+| Unknown names in `face.ears` and `surface` of the creature kind are accepted in silence | `src/kinds/creature-check.ts` |
+
 ## Done when
 - `bun run t3d review` warns on no asset, or the part says why it is one sheet.
 - `scripts/lib/qa-baseline.ts` is empty.

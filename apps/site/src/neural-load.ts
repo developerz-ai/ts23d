@@ -14,28 +14,13 @@ import {
   provideNeural,
   provideNeuralSource,
 } from '@developerz.ai/ts23d';
+import { again } from './again.ts';
 import type { NeuralRef } from './compile-protocol.ts';
 
 const provided = new Map<string, Promise<void>>();
 
-/** Pauses before a request that got no answer is sent again, in milliseconds. */
-const AGAIN_MS = [300, 1500];
-
-/** A visitor's connection drops one request in many: only an answer, good or bad, is final. */
-export async function fetched(
-  url: string,
-  pauses: readonly number[] = AGAIN_MS,
-): Promise<Response> {
-  let res: Response | undefined;
-  for (const pause of [...pauses, null])
-    try {
-      res = await fetch(url);
-      break;
-    } catch (e) {
-      if (pause === null) throw e;
-      await new Promise((go) => setTimeout(go, pause));
-    }
-  if (!res) throw new Error(`model output ${url} got no answer`);
+async function fetched(url: string): Promise<Response> {
+  const res = await again(() => fetch(url));
   if (!res.ok) throw new Error(`model output ${url} could not be fetched (HTTP ${res.status})`);
   return res;
 }
