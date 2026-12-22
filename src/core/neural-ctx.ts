@@ -10,11 +10,13 @@ import { Ts23dError } from './errors.ts';
 import {
   checkNeuralInput,
   isNeuralTask,
+  NEURAL_TASKS,
   type NeuralInput,
   type NeuralRequest,
   type NeuralResult,
   type NeuralTask,
 } from './neural-task.ts';
+import { didYouMean } from './suggest.ts';
 
 /** What travels with an ask: a model pin, and the bytes of the request's inputs for `t3d neural run`. */
 export interface NeuralCtxAsk {
@@ -91,8 +93,13 @@ export function neuralReader(asset: string): NeuralReader {
   return (task, request, ask) => {
     if (!isNeuralTask(task))
       throw new Ts23dError('T3D_RECIPE_INVALID', {
-        cause: `ctx.neural('${String(task)}') in '${asset}' is not a neural task`,
-        fix: "use one of the NEURAL_TASKS: 'mesh', 'texture', 'image', 'motion', 'hair', …",
+        cause: `ctx.neural('${String(task)}') in '${asset}' is not a neural task${didYouMean(String(task), NEURAL_TASKS)}`,
+        fix: `use one of: ${NEURAL_TASKS.join(', ')}`,
+      });
+    if (typeof request !== 'object' || request === null)
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `ctx.neural('${task}') in '${asset}' has no request`,
+        fix: `say what to make: ctx.neural('${task}', { prompt: '…', seed: 1 })`,
       });
     if (!Number.isInteger(request.seed))
       throw new Ts23dError('T3D_RECIPE_INVALID', {

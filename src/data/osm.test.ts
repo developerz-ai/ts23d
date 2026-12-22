@@ -45,6 +45,14 @@ describe('parseOsm', () => {
     expect(() =>
       parseOsm({ remark: 'runtime error' }, { name: 'x', bbox: BBOX, source: SOURCE }),
     ).toThrow('T3D_DATA_OSM');
+    // Overpass answers 200 with the elements it had when the query timed out.
+    const partial = { ...RAW, remark: 'runtime error: Query timed out in "query" at line 3' };
+    expect(() => parseOsm(partial, { name: 'x', bbox: BBOX, source: SOURCE })).toThrow('timed out');
+    // `out geom` with a clip box has null where a way leaves the box.
+    const clipped = {
+      elements: [{ type: 'way', id: 7, geometry: [{ lat: 40.734, lon: -74.004 }, null], tags: {} }],
+    };
+    expect(() => parseOsm(clipped, { name: 'x', bbox: BBOX, source: SOURCE })).toThrow('way 7');
     const dangling = {
       elements: [{ type: 'way', id: 9, nodes: [1, 99], tags: { highway: 'service' } }],
     };

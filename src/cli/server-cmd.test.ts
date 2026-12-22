@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   profileFile,
@@ -24,6 +24,11 @@ function host(o: { files?: string[]; fetch?: Host['fetch'] } = {}): Host {
 }
 
 describe('t3d server', () => {
+  test('TS23D_HOME=~ is the home folder, as the tools under it read it', () => {
+    expect(tierPaths({ TS23D_HOME: '~' }).home).toBe(homedir());
+    expect(tierPaths({ TS23D_HOME: '~/x' }).home).toBe(join(homedir(), 'x'));
+  });
+
   test('profile: a name under profiles/, a .toml path, setup’s server.toml, else dummy', () => {
     const h = host();
     const p = tierPaths(h.env);
@@ -70,6 +75,19 @@ describe('t3d server', () => {
       foreign: true,
       models: [{ id: 'dummy-mesh', task: 'mesh' }],
     });
+  });
+
+  test('stop never signals a process that only reuses the pid of a server from before a reboot', async () => {
+    const p = tierPaths(host().env);
+    const stranger = Bun.spawn(['sleep', '30'], { detached: true });
+    try {
+      await Bun.write(p.pidFile, JSON.stringify({ pid: stranger.pid, start: '1', port: 8190 }));
+      expect(await serverStop(p)).toEqual({ stopped: false });
+      expect(stranger.exitCode).toBeNull();
+      expect(stranger.signalCode).toBeNull();
+    } finally {
+      stranger.kill('SIGKILL');
+    }
   });
 
   test('stop when not running is a no-op', async () => {

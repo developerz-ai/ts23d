@@ -21,7 +21,6 @@ export const bindUi = (root: ParentNode) => ({
   scenario: q<HTMLElement>(root, '[data-scenario]'),
   wire: q<HTMLInputElement>(root, '[data-wireframe]'),
   textures: q<HTMLInputElement>(root, '[data-textures]'),
-  downloads: q<HTMLElement>(root, '[data-downloads]'),
   status: q<HTMLElement>(root, '[data-viewer-status]'),
   loading: q<HTMLElement>(root, '[data-loading]'),
   lod0: q<HTMLButtonElement>(root, '[data-load-lod0]'),

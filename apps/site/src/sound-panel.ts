@@ -5,7 +5,7 @@
 
 import { AudioListener, AudioLoader, type Camera, type Object3D, PositionalAudio } from 'three';
 import { loadFacts } from './facts.ts';
-import type { Item } from './items.ts';
+import type { Item } from './item.ts';
 import type { MediaSound } from './media-types.ts';
 
 export interface SoundStage {
@@ -33,10 +33,13 @@ export class SoundPanel {
 
   constructor(
     private readonly section: HTMLElement,
-    private readonly stage: SoundStage,
+    /** Null without WebGL: the clips still play, only not from their place in the model. */
+    private readonly stage: SoundStage | null,
   ) {
     this.list = section.querySelector('[data-sounds]');
     this.positional = section.querySelector('[data-positional]');
+    const choice = this.positional?.closest('label');
+    if (choice) choice.hidden = !stage;
   }
 
   render(item: Item): void {
@@ -44,11 +47,15 @@ export class SoundPanel {
     this.stop();
     this.section.hidden = true;
     if (!item.media?.sounds) return;
-    void loadFacts(item).then((f) => {
-      if (ticket !== this.token || !f?.sounds.length || !this.list) return;
-      this.list.replaceChildren(...f.sounds.map((s) => this.row(s)));
-      this.section.hidden = false;
-    });
+    loadFacts(item).then(
+      (f) => {
+        if (ticket !== this.token || !f?.sounds.length || !this.list) return;
+        this.list.replaceChildren(...f.sounds.map((s) => this.row(s)));
+        this.section.hidden = false;
+      },
+      // The page itself already says that the facts did not load (asset-page.ts).
+      (error: unknown) => console.error(`ts23d: no sound list for ${item.name}`, error),
+    );
   }
 
   stop(): void {
@@ -81,10 +88,11 @@ export class SoundPanel {
       button.textContent = '▶ Play';
     };
     button.textContent = '■ Playing';
-    const model = this.stage.model();
-    if (this.positional?.checked && model) {
+    const { stage } = this;
+    const model = stage?.model();
+    if (this.positional?.checked && stage && model) {
       listener ??= new AudioListener();
-      if (!listener.parent) this.stage.camera.add(listener);
+      if (!listener.parent) stage.camera.add(listener);
       const audio = new PositionalAudio(listener);
       audio.setBuffer(await loadBuffer(s.url));
       audio.setRefDistance(2);

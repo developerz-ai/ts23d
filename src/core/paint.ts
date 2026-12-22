@@ -7,9 +7,11 @@
 
 import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
-import { type ResolvedFinish, resolveFinish } from './finish.ts';
+import { hexFix, type ResolvedFinish, resolveFinish } from './finish.ts';
 import { bareVertices, hueSat, settleWear, tone, WEAR_MIN_SATURATION } from './paint-wear.ts';
 import type { Part } from './part.ts';
+import { checkKeys, didYouMean, type Keys } from './suggest.ts';
+import { isPoint, show } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 /** '#rrggbb' (sRGB, as on a paint chip) or linear RGB 0..1 (what `hex()` returns). */
@@ -52,7 +54,14 @@ export interface PaintSet {
 }
 
 const isFinish = (v: PaintColor | PaintFinish | undefined): v is PaintFinish =>
-  typeof v === 'object' && v !== null && !Array.isArray(v) && 'colour' in v;
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const SLOT: Keys<PaintFinish> = {
+  colour: true,
+  wear: true,
+  clearcoat: true,
+  clearcoatRoughness: true,
+  metallicFlake: true,
+};
 
 /** A slot's lacquer as a finish (null: plain paint). */
 function slotFinish(where: string, f: PaintFinish): ResolvedFinish | null {
@@ -98,13 +107,17 @@ export function linearToHex(c: Vec3): string {
 
 function linear(where: string, given: PaintColor): Vec3 {
   if (typeof given === 'string' && !HEX.test(given))
-    throw invalid(`${where} is '${given}', not a #rrggbb colour`, "write it as '#84402d' (sRGB)");
+    throw invalid(`${where} is '${given}', not a #rrggbb colour`, hexFix(given, '#84402d'));
   const c = typeof given === 'string' ? srgbToLinear(given) : given;
+  if (!isPoint(c))
+    throw invalid(`${where} is ${show(given)}, not a colour`, "write it as '#84402d' (sRGB)");
   // Painted vertices store colour / slot colour (see `tone`), so pure black has nothing to divide by.
   if (c.some((v) => !(v >= 0 && v <= 1)) || Math.max(...c) < 1e-4)
     throw invalid(
       `${where} is [${c.join(', ')}]: channels must be in 0..1 and not all zero`,
-      "use a near-black like '#060606' instead of pure black (the slot colour divides the paint)",
+      c.some((v) => v > 1)
+        ? "0..255 values are sRGB: write the colour as '#84402d'"
+        : "use a near-black like '#060606' instead of pure black (the slot colour divides the paint)",
     );
   return [c[0], c[1], c[2]];
 }
@@ -115,6 +128,11 @@ export function paintSetOf(
   paint: PaintSlots | undefined,
   variants: PaintVariants | undefined,
 ): PaintSet | null {
+  if (Array.isArray(paint) || typeof (paint ?? {}) !== 'object')
+    throw invalid(
+      `'${asset}' paint is ${show(paint)}, not slots with colours`,
+      "name each slot and its default colour: paint: { body: '#84402d' }",
+    );
   const slots = Object.keys(paint ?? {});
   if (!slots.length) {
     if (Object.keys(variants ?? {}).length)
@@ -134,6 +152,8 @@ export function paintSetOf(
         'rename it [a-z][a-z0-9_]*',
       );
     const given = paint?.[s] ?? '#ffffff';
+    if (isFinish(given))
+      checkKeys(`'${asset}' paint.${s}`, given, SLOT, { color: 'colour', flake: 'metallicFlake' });
     out[s] = linear(`paint.${s} in '${asset}'`, isFinish(given) ? given.colour : given);
     const f = isFinish(given) ? slotFinish(`'${asset}' paint.${s}`, given) : null;
     if (f) finish[s] = f;
@@ -165,7 +185,7 @@ export function paintSetOf(
     for (const [s, c] of Object.entries(over)) {
       if (!Object.hasOwn(out, s))
         throw invalid(
-          `variant '${v}' in '${asset}' repaints slot '${s}', which paint does not declare`,
+          `variant '${v}' in '${asset}' repaints slot '${s}', which paint does not declare${didYouMean(s, slots)}`,
           `declare it in paint (slots: ${slots.join(', ')}) or fix the name`,
         );
       repaint[s] = linear(`variants.${v}.${s} in '${asset}'`, c);
@@ -186,7 +206,7 @@ export function checkPaintedParts(asset: string, parts: readonly Part[], l: Pain
     if (p.paint === undefined) continue;
     if (!l || !Object.hasOwn(l.paint, p.paint))
       throw invalid(
-        `part '${p.name}' in '${asset}' uses paint slot '${p.paint}', which the asset does not declare`,
+        `part '${p.name}' in '${asset}' uses paint slot '${p.paint}', which the asset does not declare${l ? didYouMean(p.paint, Object.keys(l.paint)) : ''}`,
         `add it to defineAsset({ paint: { ${p.paint}: '#rrggbb' } })${l ? ` or use one of: ${Object.keys(l.paint).join(', ')}` : ''}`,
       );
     if (p.surface && p.surface !== 'opaque')

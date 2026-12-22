@@ -93,6 +93,17 @@ export function encodeDem(
       fix: 'resample to (cells + 1)² points (resampleTerrarium does)',
     });
   const step = meta.step ?? 0.05;
+  if (!(Number.isFinite(step) && step > 0))
+    throw new Ts23dError('T3D_DATA_DEM', {
+      cause: `quantisation step ${step} is not a length > 0`,
+      fix: 'give metres per code step, e.g. 0.05 (5 cm, the default)',
+    });
+  const hole = heights.findIndex((h) => !Number.isFinite(h));
+  if (hole >= 0)
+    throw new Ts23dError('T3D_DATA_DEM', {
+      cause: `height ${hole} is ${heights[hole]}: the survey has a hole there`,
+      fix: 'fill no-data cells from their neighbours before encoding, or move the box off the gap',
+    });
   let min = Infinity;
   let max = -Infinity;
   for (const h of heights) {

@@ -87,7 +87,7 @@ gaps: [{ parts: ['cab', 'bed'], why: 'cab-to-bed gap on separate body mounts' }]
 
 ## Reuse
 `wheel` (`spokes: 6`, `tread: true`), `axle`, `steel_beam` UPN for frame rails, `pipe` for exhaust,
-`hex_bolt` body mounts, `hinge` (tailgate), `door_handle`. Planned: `leaf_spring`, `tow_hitch`.
+`hex_bolt` body mounts, `hinge` (tailgate), `door_handle`. No part for leaf springs or a tow hitch.
 
 ## Sources
 - Tyre code: https://en.wikipedia.org/wiki/Tire_code

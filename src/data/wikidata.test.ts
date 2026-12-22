@@ -42,6 +42,12 @@ describe('wikidata', () => {
   });
 
   test('an unknown or mis-dimensioned unit refuses with T3D_DATA_UNIT', () => {
+    // NaN would pin as `null` and reach the recipe as a missing dimension.
+    expect(
+      code(() => parseWikidata(entity({ P2043: [claim('+3,2', 'Q11573')] }), 'Q42', PIN)),
+    ).toBe('T3D_DATA_UNIT');
+    // A finite amount can still overflow on its way to metres.
+    expect(code(() => toSi(1e306, 'Q828224', 'length', 'length'))).toBe('T3D_DATA_UNIT');
     expect(
       code(() => parseWikidata(entity({ P2043: [claim('+3', 'Q999999999')] }), 'Q42', PIN)),
     ).toBe('T3D_DATA_UNIT');

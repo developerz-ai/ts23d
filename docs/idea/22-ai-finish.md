@@ -1,4 +1,4 @@
-# AI finish: code builds the structure, a model adds the surface
+# 22 — AI finish: code builds the structure, a model adds the surface
 
 Code is good at what an asset IS: dimensions, named parts, pivots, motion, three LODs, colliders,
 sounds, QA. Image models are good at what a surface LOOKS like: soot, rust, wear, grain. The finish
@@ -12,8 +12,8 @@ concept → recipe (code) → compile ──────────────
                              └► control maps ─► model ─► bake ─► finish material on LOD0
 ```
 
-Module: `@developerz.ai/ts23d/finish` (tier 4). CLI: `t3d finish`. Shipped: everything below with a
-procedural mock model and an HTTP adapter; no hosted provider is wired yet (planned, interface only).
+Module: `@developerz.ai/ts23d/finish`. CLI: `bun run t3d finish`. Models: a procedural mock, any HTTP server (`httpFinish`), or
+any `image` adapter (`neuralFinish(adapter)`, one job per view).
 
 ## 1. Control maps (`controlViews`, `exportControlMaps`)
 
@@ -36,10 +36,12 @@ above. Per view, `width × height` (default 512²), byte-deterministic:
 ## 2. Models (`FinishModel`)
 
 ```ts
+import type { FinishRequest } from '@developerz.ai/ts23d/finish';
+
 interface FinishModel {
-  readonly id: string;              // cache key + provenance
+  readonly id: string; // cache key + provenance
   readonly licence?: string;
-  run(req: { views, prompt, negative?, seed, palette? }): Promise<Uint8Array[]>; // one PNG per view
+  run(request: FinishRequest): Promise<Uint8Array[]>; // one PNG per view, in order
 }
 ```
 
@@ -132,7 +134,7 @@ part's mesh with its field (`withBakeSource`, passes). `heroTier(lod0, { size, c
   size above `budget.heroTextures.size`.
 
 `heroGlb` puts LOD0 on one extra material, `ts23d_hero`; LOD1/2 stay on the trim sheet; the bake's
-numbers go to `extras.ts23d.hero`. CLI: `t3d finish <recipe> --hero` writes `<out>/<asset>/hero/`
+numbers go to `extras.ts23d.hero`. CLI: `bun run t3d finish <recipe> --hero` writes `<out>/<asset>/hero/`
 (`hero_{albedo,orm,normal,height}.png`, `<asset>_hero.glb`, `hero.json`).
 
 ## Known gaps
@@ -142,6 +144,5 @@ numbers go to `extras.ts23d.hero`. CLI: `t3d finish <recipe> --hero` writes `<ou
 - Charts that fail the LSCM gate at every cone fall back to box projection, which stretches up to
   √2 on 45° faces and can self-overlap on rare folded charts.
 - `finishAsset` passes a part's strip height to `deriveMaps` only when the caller names the graph
-  (`graphs: { part: materialGraph }`); looking a part's strip graph up from its trim UVs is planned.
+  (`graphs: { part: materialGraph }`).
 - Texels no view sees (undersides, occluded faces) get the tinted base colour, not model detail.
-- The hosted provider (kubeez) adapter is planned; the `httpFinish` contract is what it will speak.

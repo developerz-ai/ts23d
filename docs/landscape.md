@@ -37,15 +37,7 @@ Rows marked **(3rd-party)** come from aggregators or press, not the vendor's own
 
 ## Where each approach fits
 
-| Strength | Image/text-to-3D generators | Code recipes (ts23d) |
-|---|---|---|
-| Organic and sculpted forms | Strong | Weak as pure code ([what fits](idea/07-what-fits.md)); a model-first tier builds on these generators, with the code keeping scale, rig and QA |
-| Concept art → textured mesh in seconds | Strong | No |
-| Auto-rigging | Several tools have it; meshes and rigs usually still need cleanup | Rigid part hierarchy only |
-| Parts that line up, repeat or match real dimensions | Weaker | Strong |
-| Named, animatable nodes | Usually one fused mesh | Built in |
-| Determinism, diffable git history | No | Yes |
-| Shared materials, consistent texel density | Per-asset textures | One trim sheet |
-| Cost, licence conditions on outputs | Credits; terms vary by tier | Free; none |
-
-The open-weight rows are what ts23d's [`/neural` adapters](idea/08-neural-adapters.md) wrap for the organic cases, on your own GPU, cached by content hash. As of 2026-11 the shipped paths are: `image` Z-Image-Turbo (Apache-2.0) or a hosted service; `mesh` Pixal3D or TRELLIS.2 locally, or Meshy as a hosted, paid option; `rig` UniRig locally or Meshy's rigging and animation library; `texture` Meshy retexture. The mesh is then finished by headless Blender steps written in the recipe ([model-first organics](idea/10-sculpting.md#where-sculpting-happens-for-organic-forms-as-of-2026-11)); ts23d keeps scale, skeleton, clips and QA. Meshy's own terms and prices govern its outputs ([meshy.md](research/meshy.md)).
+Side-by-side table: [what fits](idea/07-what-fits.md#recipes-and-generators-side-by-side). The open-weight rows are what ts23d's [adapters](idea/08-neural-adapters.md) can run
+for you, on your own GPU, cached by content hash. As of 2026-11 these paths are tested: `image` Z-Image-Turbo (Apache-2.0) or a hosted service; `mesh` Pixal3D or TRELLIS.2
+locally, or Meshy, hosted and paid; `rig` UniRig or Meshy; `texture` Meshy. The mesh is then finished by Blender steps written in the recipe
+([model tier](guides/model-tier.md)). Each service's own terms and prices govern its outputs ([Meshy facts](research/meshy.md)).

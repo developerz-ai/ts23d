@@ -61,6 +61,7 @@ export const ENV_NAMES: ReadonlySet<string> = new Set([
   'T3D_BLENDER_SESSIONS',
   'T3D_BLENDER_SOFTWARE_GPU',
   'T3D_CAD_SCRIPTS',
+  'T3D_KEEP_JOBS',
   'T3D_QUEUE',
   'T3D_QUEUE_MAX_WAIT',
   'T3D_QUEUE_TOKEN',
@@ -250,10 +251,10 @@ const read = async (file: string): Promise<Source> => ({ file, text: await Bun.f
 /** What an agent reads after install: root docs, docs/ (not dated plans), shipped skills, and the
  *  `t3d --help` text. `unscopedBunx` runs over all of it. */
 export async function scopedSources(): Promise<Source[]> {
-  const files = ['README.md', 'CLAUDE.md', 'llms.txt', 'PUBLISHING.md', 'src/cli/help.ts'];
-  for (const g of ['docs/**/*.md', '.claude/skills/**/*.md'])
+  const files = ['README.md', 'CLAUDE.md', 'llms.txt', 'PUBLISHING.md'];
+  for (const g of ['docs/**/*.md', '.claude/skills/**/*.md', 'src/cli/*help*.ts'])
     for await (const f of new Bun.Glob(g).scan({ dot: true }))
-      if (!f.startsWith('docs/plans/')) files.push(f);
+      if (!f.startsWith('docs/plans/') && !isTest(f)) files.push(f);
   return Promise.all(files.sort().map(read));
 }
 

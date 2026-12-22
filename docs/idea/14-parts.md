@@ -9,7 +9,7 @@ shared kit of them.
 
 1. Open [`recipes/_parts/README.md`](../../recipes/_parts/README.md): every part with a thumbnail,
    its tags and its params (default, range, choices). It is generated, so it is never stale
-   (`bun run scripts/parts-catalogue.ts`; `--check` fails on a stale index).
+   (`bun scripts/parts-catalogue.ts`; `--check` fails on a stale index).
 2. Found it: call it. Missing a variant: add a param to the part, not a copy of it.
 3. Not there and you will need it twice: write it in `recipes/_parts/<name>.ts`, add it to
    `recipes/_parts/index.ts`, regenerate the index. Used once: keep it in your asset's folder.
@@ -17,18 +17,21 @@ shared kit of them.
 ## Using a part
 
 ```ts
+import { type BuildContext, merge, place, type Vec3 } from '@developerz.ai/ts23d';
 import { hex_bolt, hinge, rivet_row } from '../_parts/index.ts';
 
-// One named part (or a group of named pieces), placed like ctx.part.
-hex_bolt(ctx, 'bolt_hatch_0', { size: 'M16', length: 0.05 }, { at: [1.2, 0.4, 2.0] });
+export function hardware(ctx: BuildContext, points: readonly Vec3[]): void {
+  // One named part (or a group of named pieces), placed like ctx.part.
+  hex_bolt(ctx, 'bolt_hatch_0', { size: 'M16', length: 0.05 }, { at: [1.2, 0.4, 2.0] });
 
-// Rotation/scale baked in with `place`; `at` stays the pivot. Multi-piece parts keep their motion:
-// the hinge's leaf still swings about its pin after being laid on its side.
-hinge(ctx, 'lid_hinge', { style: 'piano', height: 0.8 }, { at, place: { roll: Math.PI / 2 } });
+  // Rotation/scale baked in with `place`; `at` stays the pivot. Multi-piece parts keep their motion:
+  // the hinge's leaf still swings about its pin after being laid on its side.
+  hinge(ctx, 'lid_hinge', { style: 'piano', height: 0.8 }, { at: [0, 0, 2.1], place: { roll: Math.PI / 2 } });
 
-// A mesh to place N times and merge into one part (one draw, cached build).
-const rivet = rivet_row.mesh({ count: 1 }, ctx);
-ctx.part('seam', merge(points.map((at) => place(rivet, { at }))));
+  // A mesh to place N times and merge into one part (one draw, cached build).
+  const rivet = rivet_row.mesh({ count: 1 }, ctx);
+  ctx.part('seam', merge(points.map((at) => place(rivet, { at }))));
+}
 ```
 
 `part(ctx, name, overrides?, call?)`: `call` takes every `PartOptions` field (`at`, `yaw`, `parent`,
@@ -37,7 +40,7 @@ motion axes) and `upTo` (override the part's LOD policy for this call).
 
 ## Defining a part
 
-Abridged from `recipes/_parts/hex_bolt.ts`:
+Abridged from `recipes/_parts/hex_bolt.ts` (`hexHead` and `shank` are local functions there):
 
 ```ts
 import { definePart, lathe, merge } from '@developerz.ai/ts23d';

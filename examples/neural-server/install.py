@@ -6,7 +6,8 @@ home folder except the uv cache and $HF_HOME when the user set one.
 
 Every step has a check that looks at the real state (a file, an import, a git HEAD, a cached
 snapshot): a step whose check passes is skipped, so a re-run is a no-op and an interrupted run
-resumes where it stopped. Machine-readable progress on stdout, one JSON object per line:
+resumes where it stopped. A second setup of the same home waits for the first. Machine-readable
+progress on stdout, one JSON object per line:
 
     @t3d {"event": "plan", "profile": ..., "steps": [{id, kind, title, done, optional, cmds}], "gated": [...]}
     @t3d {"event": "step", "id": ..., "status": "start" | "done" | "skip" | "fail" | "warn", "detail"?, "fix"?}
@@ -19,19 +20,24 @@ environment of the child process; this script never reads, prints or stores it.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
+import http.client
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tarfile
 import tomllib
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 PREFIX = "@t3d "
 
@@ -96,6 +102,11 @@ class Ctx:
 
 def tail(log: Path, n: int = 20) -> str:
     return "\n".join(log.read_text(errors="replace").rstrip().splitlines()[-n:])
+
+
+def sha256_file(p: Path) -> str:
+    with p.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def gpu_arch() -> str:
@@ -206,44 +217,125 @@ def done(c: Ctx, s: dict[str, Any]) -> bool:
     return False
 
 
+class StartAgain(Exception):
+    """The server cannot go on from the bytes there are."""
+
+
+def _digest(url: str) -> str:
+    """Enough to compare: a redirect's address may be signed, and the note stays on the disk."""
+    return hashlib.sha256(url.encode()).hexdigest()
+
+
+def _shown(url: str) -> str:
+    """`url` as an error names it: its query, or a password in it, may sign the request."""
+    u = urllib.parse.urlsplit(url)
+    return f"{u.scheme}://{u.hostname}{u.path}"
+
+
+def _reason(e: Exception) -> str:
+    """Why a download failed, without the address a redirect led to."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    why = getattr(e, "reason", None)
+    return type(why if isinstance(why, Exception) else e).__name__
+
+
+def fetch(url: str, part: Path, pinned: bool) -> None:
+    """Fill `part` with the file at `url`, going on from the bytes it has when they are sure to be of the
+    same file: `pinned` (its sha256 is checked afterwards), or this URL still has the ETag they came with."""
+    # What the first bytes of `part` came with: the URL asked for, the one that answered, ETag and size.
+    note = part.with_name("file.from")
+    try:
+        was = json.loads(note.read_text())
+    except (OSError, ValueError):
+        was = None
+    if not isinstance(was, dict) or was.get("url") != _digest(url):  # an ETag tells versions of one URL apart
+        was = {}
+    etag, whole = was.get("etag", ""), was.get("size")
+    have = part.stat().st_size if part.exists() and (pinned or etag) else 0
+    headers = {"User-Agent": "ts23d-setup"}
+    if have:
+        headers["Range"] = f"bytes={have}-"
+        if etag:
+            headers["If-Range"] = etag  # another file by now: the server sends all of it
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+            size = r.headers.get("Content-Length")
+            if r.status == 206:
+                m = re.fullmatch(r"bytes (\d+)-\d+/(\d+)", r.headers.get("Content-Range") or "")
+                if not have or not m or int(m[1]) != have or m[2] != (whole or m[2]):
+                    raise StartAgain
+                # Redirected to another file than before, or the same address serves another one by now.
+                if not pinned and (_digest(r.geturl()) != was.get("at") or r.headers.get("ETag") != etag):
+                    raise StartAgain
+                size = m[2]
+            with part.open("ab" if r.status == 206 else "wb") as f:
+                if r.status != 206:
+                    new = r.headers.get("ETag") or ""
+                    new = "" if new.startswith("W/") else new
+                    note.write_text(json.dumps({"url": _digest(url), "at": _digest(r.geturl()), "etag": new, "size": size}))
+                shutil.copyfileobj(r, f, 1 << 20)
+                got = f.tell()
+    except urllib.error.HTTPError as e:
+        if have and e.code == 416:  # nothing after `have`: the part is no beginning of this file
+            raise StartAgain from None
+        raise StepError(f"download {_shown(url)} failed: {_reason(e)}", "check the URL answers, then rerun") from e
+    except (OSError, http.client.HTTPException) as e:
+        raise StepError(f"download {_shown(url)} failed: {_reason(e)}", "check the network and rerun (the download resumes)") from e
+    left = int(size or got) - got
+    if left < 0:
+        raise StartAgain
+    if left > 0:
+        raise StepError(f"download {_shown(url)} ended early, {left} bytes short", "rerun (the download resumes)")
+
+
+def fetch_whole(url: str, part: Path, pinned: bool) -> None:
+    """`fetch`, from the first byte when the server cannot go on from the ones there are."""
+    try:
+        return fetch(url, part, pinned)
+    except StartAgain:
+        part.unlink(missing_ok=True)
+    try:
+        return fetch(url, part, pinned)
+    except StartAgain:
+        part.unlink(missing_ok=True)
+        raise StepError(
+            f"download {_shown(url)}: the server sent a part of the file where all of it was asked for",
+            "check the URL and any proxy in between, then rerun",
+        ) from None
+
+
 def download(c: Ctx, s: dict[str, Any]) -> None:
     dest = c.path(s["dest"])
     dl = c.home / "dl" / s["id"]
     dl.mkdir(parents=True, exist_ok=True)
     part, full = dl / "file.part", dl / "file"
     if not full.exists():
-        have = part.stat().st_size if part.exists() else 0
-        req = urllib.request.Request(
-            s["url"], headers={"User-Agent": "ts23d-setup", **({"Range": f"bytes={have}-"} if have else {})}
-        )
-        try:
-            with (
-                urllib.request.urlopen(req, timeout=60) as r,
-                part.open("ab" if have and r.status == 206 else "wb") as f,
-            ):
-                shutil.copyfileobj(r, f, 1 << 20)
-        except OSError as e:
+        pin = s.get("sha256")
+        # A run stopped after the last byte leaves a complete part; asking for more is HTTP 416.
+        if not (pin and part.exists() and sha256_file(part) == pin):
+            fetch_whole(s["url"], part, bool(pin))
+        if pin and (got := sha256_file(part)) != pin:
+            part.unlink()
             raise StepError(
-                f"download {s['url']} failed: {e}", "check the network and rerun (the download resumes)"
-            ) from e
-        if "sha256" in s:
-            got = hashlib.sha256(part.read_bytes()).hexdigest()
-            if got != s["sha256"]:
-                part.unlink()
-                raise StepError(
-                    f"{s['url']}: sha256 {got} != pinned {s['sha256']}",
-                    "the upstream file changed: open an issue so the pin is reviewed",
-                )
+                f"{s['url']}: sha256 {got} != pinned {pin}",
+                "the upstream file changed: open an issue so the pin is reviewed",
+            )
         part.rename(full)
     dest.parent.mkdir(parents=True, exist_ok=True)
     arch = s.get("archive", "none")
-    if arch == "none":
-        shutil.copyfile(full, dest)
-    elif arch == "zip" and "member" in s:
-        with zipfile.ZipFile(full) as z, z.open(s["member"]) as m, dest.open("wb") as f:
-            shutil.copyfileobj(m, f)
+    # `done` asks only whether dest exists: it appears complete, in one step, or not at all.
+    tmp = dest.with_name(dest.name + ".tmp")
+    if arch == "none" or (arch == "zip" and "member" in s):
+        if arch == "none":
+            shutil.copyfile(full, tmp)
+        else:
+            with zipfile.ZipFile(full) as z, z.open(s["member"]) as m, tmp.open("wb") as f:
+                shutil.copyfileobj(m, f)
+        if s.get("executable"):
+            tmp.chmod(0o755)
+        tmp.replace(dest)
     else:
-        tmp = dest.with_name(dest.name + ".tmp")
         shutil.rmtree(tmp, ignore_errors=True)
         if arch == "zip":
             with zipfile.ZipFile(full) as z:
@@ -254,8 +346,6 @@ def download(c: Ctx, s: dict[str, Any]) -> None:
         inner = [p for p in tmp.iterdir()]
         shutil.move(str(inner[0] if len(inner) == 1 and inner[0].is_dir() else tmp), str(dest))
         shutil.rmtree(tmp, ignore_errors=True)
-    if s.get("executable"):
-        dest.chmod(0o755)
     shutil.rmtree(dl, ignore_errors=True)
 
 
@@ -325,6 +415,19 @@ def fix_of(s: dict[str, Any], e: StepError) -> str:
     return s.get("fix", e.fix)
 
 
+def take_turn(home: Path) -> IO[str]:
+    """One setup per home at a time: two would write one download, one venv and one checkout together.
+    The lock lives as long as the returned file is open."""
+    lock = (home / "setup.lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        emit("step", id="wait", status="start", title="another t3d setup is at work here: waiting for it")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        emit("step", id="wait", status="done")
+    return lock
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", type=Path, required=True)
@@ -339,6 +442,7 @@ def main() -> int:
     if not a.dry_run:
         log.parent.mkdir(parents=True, exist_ok=True)
     c = Ctx(home, a.uv, prof, log)
+    turn = None if a.dry_run else take_turn(home)  # held until this process ends
     steps: list[dict[str, Any]] = prof["step"]
     state = {s["id"]: done(c, s) for s in steps}
     emit(
@@ -388,6 +492,8 @@ def main() -> int:
         n_done += 1
         emit("step", id=s["id"], status="done")
     emit("end", ok=not failed, done=n_done, skipped=n_skip, failed=failed)
+    if turn:
+        turn.close()
     return 1 if failed else 0
 
 

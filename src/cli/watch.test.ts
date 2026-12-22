@@ -2,10 +2,13 @@
 // holds the changed file; a new recipe folder builds; flags pass through to every rebuild.
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFlags, cliEntry, dependants, entriesOf, importGraph, startWatch } from './watch.ts';
+import { entriesOf } from './entries.ts';
+import { cliEntry } from './package-root.ts';
+import { importGraph } from './recipe-inputs.ts';
+import { buildFlags, dependants, startWatch } from './watch.ts';
 
 let dir = '';
 const put = (rel: string, text: string): string => {
@@ -32,32 +35,198 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 function harness(results: number[] = []) {
   const builds: string[][] = [];
   const log: string[] = [];
+  const watched: string[] = [];
+  const closed: string[] = [];
+  let clock = 0;
   const w = startWatch([join(dir, 'assets')], {
     build: async (files) => {
       builds.push(files.map((f) => f.slice(dir.length + 1)));
       return results.shift() ?? 0;
     },
-    watch: () => ({ close() {} }),
+    watch: (d) => {
+      watched.push(d.slice(dir.length + 1));
+      return { close: () => void closed.push(d.slice(dir.length + 1)) };
+    },
     log: (l) => log.push(l),
+    // Each reading is 1.5 s after the last: a build takes exactly that.
+    now: () => (clock += 1500),
     debounceMs: 1,
   });
-  return { w, builds, log };
+  return { w, builds, log, watched, closed };
 }
 
 describe('t3d build --watch', () => {
   it('a failing build is reported and the watch goes on', async () => {
     const { w, builds, log } = harness([1, 0]);
     await w.first();
-    expect(log.some((l) => l.includes('exited 1') && l.includes('still watching'))).toBe(true);
+    expect(log).toContain('t3d watch: build exited 1 after 1.5 s; fix and save, still watching');
     w.changed([join(dir, 'assets/crate/crate.ts')]);
     await w.flush();
     expect(builds.at(-1)).toEqual(['assets/crate/crate.ts']);
+    expect(log.at(-1)).toBe('t3d watch: crate built in 1.5 s');
     w.close();
   });
 
-  it('entries: <dir>/<n>/<n>.ts, never _lib, tests or style.ts', () => {
-    const e = entriesOf([join(dir, 'assets')]).map((f) => f.slice(dir.length + 1));
-    expect(e).toEqual(['assets/crate/crate.ts', 'assets/wolf/wolf.ts']);
+  it('a save during its own build stops that build and rebuilds once, whatever the saves', async () => {
+    const stopped: boolean[] = [];
+    let release = (): void => {};
+    const w = startWatch([join(dir, 'assets/crate/crate.ts')], {
+      build: (_files, stop) =>
+        new Promise((done) => {
+          const end = (): void => {
+            stopped.push(stop.aborted);
+            done(stop.aborted ? 143 : 0);
+          };
+          stop.addEventListener('abort', end, { once: true });
+          release = end;
+        }),
+      watch: () => ({ close() {} }),
+      log: () => {},
+      now: () => 0,
+      debounceMs: 1,
+    });
+    const first = w.first();
+    await Bun.sleep(0);
+    const file = join(dir, 'assets/crate/crate.ts');
+    w.changed([file]);
+    const second = w.flush();
+    while (stopped.length === 0) await Bun.sleep(0);
+    await Bun.sleep(0);
+    release();
+    await Promise.all([first, second]);
+    expect(stopped).toEqual([true, false]);
+    w.close();
+  });
+
+  it("a recipe's new model output rebuilds it, and only it", async () => {
+    const { w, builds, watched } = harness();
+    await w.first();
+    put('assets/wolf/neural/abc/record.json', '{}');
+    w.changed([join(dir, 'assets/wolf/neural')]);
+    await w.flush();
+    expect(builds.at(-1)).toEqual(['assets/wolf/wolf.ts']);
+    // From now on the folder itself is watched, for the next key.
+    expect(watched).toContain('assets/wolf/neural');
+    w.changed([join(dir, 'assets/wolf/neural/def')]);
+    await w.flush();
+    expect(builds).toHaveLength(3);
+    w.close();
+  });
+
+  it('a model output edited in place rebuilds its recipe, and only it (a real watcher)', async () => {
+    put('assets/wolf/neural/abc/record.json', '{}');
+    put('assets/crate/neural/abc/record.json', '{}');
+    const builds: string[][] = [];
+    let built = (): void => {};
+    const w = startWatch([join(dir, 'assets')], {
+      build: async (files) => {
+        builds.push(files.map((f) => f.slice(dir.length + 1)));
+        built();
+        return 0;
+      },
+      watch: (d, on) => watch(d, on),
+      log: () => {},
+      now: () => 0,
+      debounceMs: 20,
+    });
+    try {
+      await w.first();
+      const again = new Promise<void>((r) => {
+        built = r;
+      });
+      writeFileSync(join(dir, 'assets/wolf/neural/abc/record.json'), '{"a":1}');
+      await again;
+      expect(builds.slice(1)).toEqual([['assets/wolf/wolf.ts']]);
+    } finally {
+      w.close();
+    }
+  });
+
+  it('an import removed from outside the watched folders rebuilds its recipe when it is back', async () => {
+    const shared = "import { r } from '../../shared/parts/rivet.ts';\nexport const c = r;\n";
+    put('assets/crate/crate.ts', shared);
+    put('shared/parts/rivet.ts', 'export const r = 1;\n');
+    const { w, builds, watched } = harness();
+    await w.first();
+    // The file: its folder stays watched, and the file coming back is a change.
+    rmSync(join(dir, 'shared/parts/rivet.ts'));
+    w.changed([join(dir, 'shared/parts/rivet.ts')]);
+    await w.flush();
+    w.changed([put('shared/parts/rivet.ts', 'export const r = 2;\n')]);
+    await w.flush();
+    const crate = ['assets/crate/crate.ts'];
+    expect(builds.slice(1)).toEqual([crate, crate]);
+    // The whole folder: only the one above it can say that it is back.
+    rmSync(join(dir, 'shared'), { recursive: true });
+    w.changed([join(dir, 'shared/parts')]);
+    await w.flush();
+    expect(watched).toContain('');
+    expect(builds.slice(3)).toEqual([crate]); // it cannot be built now, and must say so
+    put('shared/parts/rivet.ts', 'export const r = 3;\n');
+    w.changed([join(dir, 'shared')]);
+    await w.flush();
+    expect(builds.at(-1)).toEqual(crate);
+    const count = builds.length;
+    await w.flush(); // back once is one rebuild
+    expect(builds).toHaveLength(count);
+    w.close();
+  });
+
+  it('a lock or a draft beside the model outputs is no save: nothing rebuilds', async () => {
+    const { w, builds } = harness();
+    await w.first();
+    const at = 'assets/wolf/neural';
+    w.changed([put(`${at}/.t3d.lock`, ''), put(`${at}/.t3d-0123456789abcdef.lock`, '')]);
+    await w.flush();
+    expect(builds).toHaveLength(1);
+    w.changed([put(`${at}/abc/record.json`, '{}')]);
+    await w.flush();
+    expect(builds.slice(1)).toEqual([['assets/wolf/wolf.ts']]);
+    w.close();
+  });
+
+  it('an import with a leading dot in its name is one like any other', async () => {
+    const { w, builds } = harness();
+    put('assets/crate/crate.ts', "import { s } from './.shape.ts';\nexport const c = s;\n");
+    w.changed([put('assets/crate/.shape.ts', 'export const s = 1;\n')]);
+    await w.flush(); // new to the recipe
+    await w.flush();
+    const count = builds.length;
+    w.changed([put('assets/crate/.shape.ts', 'export const s = 2;\n')]);
+    await w.flush();
+    expect(builds.slice(count)).toEqual([['assets/crate/crate.ts']]);
+    w.close();
+  });
+
+  it('a folder nothing imports from any more is let go', async () => {
+    const { w, watched, closed } = harness();
+    await w.first();
+    expect(watched).toContain('assets/_lib');
+    put('elsewhere/part.ts', 'export const r = 1;\n');
+    const legs = "import { r } from '../../elsewhere/part.ts';\nexport const l = r;\n";
+    w.changed([put('assets/wolf/legs.ts', legs)]);
+    await w.flush();
+    expect(watched).toContain('elsewhere');
+    put('assets/wolf/legs.ts', 'export const l = 1;\n');
+    w.changed([join(dir, 'assets/wolf/legs.ts')]);
+    await w.flush();
+    expect(closed).toEqual(['elsewhere']);
+    w.close();
+  });
+
+  it('a recipe folder removed and made again (a branch switch) is watched again', async () => {
+    const { w, watched, closed } = harness();
+    await w.first();
+    rmSync(join(dir, 'assets/crate'), { recursive: true });
+    w.changed([join(dir, 'assets/crate')]);
+    await w.flush();
+    expect(closed).toContain('assets/crate');
+    const before = watched.filter((d) => d === 'assets/crate').length;
+    put('assets/crate/crate.ts', 'export const c = 2;\n');
+    w.changed([join(dir, 'assets/crate')]);
+    await w.flush();
+    expect(watched.filter((d) => d === 'assets/crate')).toHaveLength(before + 1);
+    w.close();
   });
 
   it('a shared part rebuilds only the recipes that import it (type imports do not count)', () => {

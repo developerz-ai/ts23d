@@ -11,6 +11,7 @@ import {
   type Object3D,
   PerspectiveCamera,
   Scene,
+  SkinnedMesh,
   Sphere,
   Vector3,
   type WebGLRenderer,
@@ -215,6 +216,8 @@ export function disposeTree(object: Object3D): void {
   object.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     o.geometry.dispose();
+    // A skinned mesh keeps its bone matrices in a texture of its own.
+    if (o instanceof SkinnedMesh) o.skeleton.dispose();
     for (const m of [o.material].flat()) {
       disposeTextureSet(m);
       m.dispose();

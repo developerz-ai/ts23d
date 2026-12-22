@@ -9,10 +9,14 @@ import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isTs23dError, Ts23dError } from '../core/index.ts';
-import { oneOf, usage } from './flags.ts';
+import { usage } from './flags.ts';
+import { procAlive, procOf } from './queue/liveness.ts';
 import { envelope, printError } from './report.ts';
+import { runningServer, type ServerState } from './server-state.ts';
+import { shellLine, unknownWord } from './suggest.ts';
 import {
   type Host,
+  noServerDir,
   realHost,
   SERVER_PORT,
   serverDir,
@@ -21,36 +25,10 @@ import {
   tierPaths,
 } from './tier-probe.ts';
 
-export interface ServerState {
-  readonly pid: number;
-  readonly port: number;
-  readonly profile: string;
-  readonly cmd: readonly string[];
-  readonly log: string;
-  readonly startedAt: string;
-}
-
 export interface ServedModel {
   readonly id: string;
   readonly task: string;
 }
-
-export function readState(p: TierPaths): ServerState | undefined {
-  try {
-    return JSON.parse(readFileSync(p.pidFile, 'utf8')) as ServerState;
-  } catch {
-    return undefined;
-  }
-}
-
-export const alive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /** GET /v1/models, or undefined when nothing answers within `ms`. */
 export async function servedModels(
@@ -123,17 +101,16 @@ export interface ServerStatus {
 }
 
 export async function serverStatus(host: Host, p: TierPaths, port?: number): Promise<ServerStatus> {
-  const st = readState(p);
-  const mine = st !== undefined && alive(st.pid);
-  const at = port ?? (mine ? st.port : SERVER_PORT);
+  const mine = await runningServer(p);
+  const at = port ?? mine?.port ?? SERVER_PORT;
   const models = await servedModels(host, at);
   const base = { url: `http://127.0.0.1:${at}`, log: p.serverLog };
   if (mine)
     return {
       ...base,
       running: true,
-      pid: st.pid,
-      profile: st.profile,
+      pid: mine.pid,
+      profile: mine.profile,
       ...(models ? { models } : {}),
     };
   return models ? { ...base, running: true, foreign: true, models } : { ...base, running: false };
@@ -149,8 +126,8 @@ export async function serverStart(
   const dir = serverDir(host);
   if (!dir)
     throw new Ts23dError('T3D_NEURAL_FAILED', {
-      cause: 'examples/neural-server not found',
-      fix: serverDirFix,
+      cause: `t3d server start cannot run: ${noServerDir(host)}`,
+      fix: serverDirFix('server start'),
     });
   const profile = profileFile(host, p, dir, o.profile);
   if (!host.exists(profile))
@@ -174,7 +151,7 @@ export async function serverStart(
   child.unref();
   const pid = child.pid ?? -1;
   const state: ServerState = {
-    pid,
+    ...(await procOf(pid)),
     port: o.port,
     profile,
     cmd,
@@ -206,28 +183,42 @@ export async function serverStart(
 }
 
 export async function serverStop(p: TierPaths): Promise<{ stopped: boolean; pid?: number }> {
-  const st = readState(p);
-  if (!st || !alive(st.pid)) {
+  const st = await runningServer(p);
+  if (!st) {
     rmSync(p.pidFile, { force: true });
     return { stopped: false };
   }
-  const kill = (sig: NodeJS.Signals): void => {
+  // The whole group (it was started detached); the process alone when it leads none.
+  const kill = async (sig: NodeJS.Signals): Promise<void> => {
     try {
       process.kill(-st.pid, sig);
     } catch {
-      if (alive(st.pid)) process.kill(st.pid, sig);
+      if (await procAlive(st)) process.kill(st.pid, sig);
     }
   };
-  kill('SIGTERM');
-  for (let i = 0; i < 50 && alive(st.pid); i++) await new Promise((r) => setTimeout(r, 200));
-  if (alive(st.pid)) kill('SIGKILL');
+  await kill('SIGTERM');
+  for (let i = 0; i < 50 && (await procAlive(st)); i++)
+    await new Promise((r) => setTimeout(r, 200));
+  if (await procAlive(st)) await kill('SIGKILL');
   rmSync(p.pidFile, { force: true });
   return { stopped: true, pid: st.pid };
 }
 
 const SUBS = ['start', 'stop', 'status'] as const;
 
-function options(argv: readonly string[]): { profile?: string; port: number; timeoutMs: number } {
+function subOf(argv: readonly string[]): (typeof SUBS)[number] {
+  const [word] = argv;
+  const sub = SUBS.find((s) => s === word);
+  if (sub) return sub;
+  if (word === undefined || word.startsWith('-'))
+    throw usage('t3d server needs a command', shellLine(['server', 'status', ...argv]));
+  throw unknownWord('command', word, SUBS, ['server', ...argv]);
+}
+
+function options(
+  sub: string,
+  argv: readonly string[],
+): { profile?: string; port: number; timeoutMs: number } {
   const o: { profile?: string; port: number; timeoutMs: number } = {
     port: SERVER_PORT,
     timeoutMs: 120_000,
@@ -249,9 +240,11 @@ function options(argv: readonly string[]): { profile?: string; port: number; tim
     } else if (a === '--port') o.port = num('--port');
     else if (a === '--timeout') o.timeoutMs = num('--timeout') * 1000;
     else
-      throw usage(
-        `t3d server: unknown argument '${a}'`,
-        't3d server start|stop|status [--profile <name|file.toml>] [--port N] [--timeout <s>]',
+      throw unknownWord(
+        a.startsWith('-') ? 'flag' : 'argument',
+        a,
+        ['--profile', '--port', '--timeout', '--json', '--help'],
+        ['server', sub, ...argv],
       );
   }
   return o;
@@ -268,8 +261,8 @@ export async function serverMain(
   host = realHost(),
 ): Promise<number> {
   try {
-    const sub = oneOf('t3d server', argv[0], SUBS);
-    const o = options(argv.slice(1));
+    const sub = subOf(argv);
+    const o = options(sub, argv.slice(1));
     const p = tierPaths(host.env);
     if (sub === 'stop') {
       const r = await serverStop(p);

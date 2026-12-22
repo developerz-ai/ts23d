@@ -17,7 +17,6 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { manifest } from './compile.ts';
 import { clearOverlay, dimensions, humanFigure, measureLine, metres } from './measure-overlay.ts';
 import type { Stage } from './stage.ts';
 import { token } from './theme.ts';
@@ -46,12 +45,9 @@ export class MeasureTools {
   /** HTML tags pinned to the overlay's label anchors (positioned every frame by `update`). */
   private readonly tagLayer = document.createElement('div');
   private tags: { el: HTMLElement; at: Object3D }[] = [];
-  /**
-   * Where liveries come from. Defaults to the worker's manifest (compiles all three LODs); the
-   * page swaps in the committed facts, which cost nothing.
-   */
-  liverySource: (name: string) => Promise<Livery> = (name) =>
-    manifest(name).then((m) => ({ paint: m.paint ?? {}, variants: m.variants ?? {} }));
+  /** Where an asset's liveries come from (the page knows its committed facts). */
+  liverySource: (name: string) => Promise<Livery> = () =>
+    Promise.resolve({ paint: {}, variants: {} });
 
   constructor(
     root: HTMLElement,

@@ -3,6 +3,7 @@ src/neural/http-adapter.ts sends and expects; failure cases first."""
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -16,7 +17,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from plugins.base import Plugin
+from plugins.base import Output, Plugin, Result
 from registry import RegistryError, discover, enable, load_profile
 from server import VERSION, create_app
 
@@ -296,3 +297,135 @@ def test_task_table_matches_the_typescript_contract() -> None:
     adapter = (src / "neural" / "adapter.ts").read_text()
     fields = re.search(r"for \(const k of \[([^\]]*)\]\)", adapter)
     assert fields and INPUT_FIELDS == tuple(re.findall(r"'([^']+)'", fields.group(1)))
+
+
+# --- a server other programs on the machine can reach ----------------------------------------------
+
+
+def test_a_web_page_cannot_start_a_job(client: TestClient) -> None:
+    """A browser posts `text/plain` to any address without asking; a rebound DNS name is even same-origin."""
+    text = json.dumps(job("mesh", "dummy-mesh", {"seed": 1}))
+    for headers in (
+        {"content-type": "text/plain", "origin": "https://evil.example"},
+        {"content-type": "application/json", "origin": "http://evil.example:8190", "host": "evil.example:8190"},
+        {"content-type": "text/plain"},
+        {},
+    ):
+        r = client.post("/v1/jobs", content=text, headers=headers)
+        assert r.status_code == (403 if "origin" in headers else 415), headers
+        assert r.json()["error"]
+    assert client.get("/v1/models", headers={"origin": "https://evil.example"}).status_code == 403
+    assert client.app.state.queue.jobs == {}  # nothing was queued
+    assert client.get("/docs").status_code == 404 and client.get("/openapi.json").status_code == 404
+    ok = client.post("/v1/jobs", content=text, headers={"content-type": "application/json; charset=utf-8"})
+    assert ok.status_code == 200
+
+
+def test_a_body_without_end_stops_at_the_cap(classes: dict[str, type[Plugin]]) -> None:
+    """Asked through ASGI itself: a test client hands over a finished body, which hides who reads on."""
+    app = create_app({"dummy-mesh": classes["dummy-mesh"]()}, max_input_bytes=1 << 20)
+    asked, sent = 0, []
+
+    async def receive() -> dict:
+        nonlocal asked
+        asked += 1
+        assert asked < 1000, "the server never stops reading"
+        return {"type": "http.request", "body": b" " * (1 << 16), "more_body": True}
+
+    async def send(message: dict) -> None:
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/v1/jobs",
+        "raw_path": b"/v1/jobs",
+        "query_string": b"",
+        "root_path": "",
+        "headers": [(b"content-type", b"application/json")],
+        "client": ("127.0.0.1", 1),
+        "server": ("127.0.0.1", 8190),
+    }
+    try:
+        asyncio.run(app(scope, receive, send))
+    finally:
+        app.state.queue.close()
+    assert sent[0]["status"] == 413 and b"max_input_mb" in b"".join(m.get("body", b"") for m in sent)
+    # The cap for 1 MiB of inputs, as base64 in JSON, is 2.4 MB: 38 chunks, and a few read ahead.
+    assert asked < 45
+
+
+class Awkward(Plugin):
+    name = "awkward"
+    task = "mesh"
+    licence = "MIT (test)"
+    sha = "a" * 64
+
+    def weights_sha256(self) -> str:
+        type(self).hashed += 1
+        return type(self).sha
+
+    hashed = 0
+    leaves: BaseException = RuntimeError("cannot unload")
+
+    def run(self, job):
+        if job.request.get("params", {}).get("edit"):  # someone saves the model's script meanwhile
+            type(self).sha = "b" * 64
+            return Result([Output("model/gltf-binary", b"made by the new script")])
+        raise SystemExit(2)  # a model's script that ends with sys.exit()
+
+    def unload(self) -> None:
+        raise self.leaves
+
+
+@pytest.fixture()
+def awkward(classes: dict[str, type[Plugin]]):
+    Awkward.sha, Awkward.hashed = "a" * 64, 0
+    app = create_app({"awkward": Awkward(), "dummy-mesh": classes["dummy-mesh"]()})
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.mark.parametrize("leaves", [RuntimeError("cannot unload"), SystemExit(3)])
+def test_neither_sys_exit_nor_a_failing_unload_ends_the_worker(
+    awkward: TestClient, monkeypatch: pytest.MonkeyPatch, leaves: BaseException
+) -> None:
+    monkeypatch.setattr(Awkward, "leaves", leaves)
+    s = wait(awkward, awkward.post("/v1/jobs", json=job("mesh", "awkward", {"seed": 1})).json()["id"])
+    assert s["status"] == "failed" and "SystemExit" in s["error"]
+    ok = awkward.post("/v1/jobs", json=job("mesh", "dummy-mesh", {"seed": 1})).json()["id"]
+    assert wait(awkward, ok)["status"] == "done"
+
+
+def test_a_result_of_a_model_that_changed_since_the_start_is_refused(awkward: TestClient) -> None:
+    """The client caches under the listed sha256: another script's output must not land there, also when
+    the edit came after the job was accepted."""
+    edit = job("mesh", "awkward", {"seed": 1, "params": {"edit": True}})
+    s = wait(awkward, awkward.post("/v1/jobs", json=edit).json()["id"])
+    assert s["status"] == "failed" and "outputs" not in s
+    assert "changed" in s["error"] and "restart the server" in s["error"]
+
+
+def test_accepting_a_job_does_not_hash_its_model(awkward: TestClient) -> None:
+    """For Blender that starts Blender: a burst of posts would start one each, beside the job queue."""
+    slow = [job("mesh", "awkward", {"seed": n}) for n in range(5)]
+    Awkward.hashed = 0
+    ids = [awkward.post("/v1/jobs", json=j).json()["id"] for j in slow]
+    for jid in ids:
+        wait(awkward, jid)
+    assert Awkward.hashed == 0  # these failed: nothing was made that a key could name
+
+
+def test_a_finished_job_keeps_its_outputs_not_its_inputs(client: TestClient) -> None:
+    photo = b"\0" * 1000
+    req = {"seed": 7, "image": {"sha256": sha(photo), "mime": "image/png"}}
+    jid = client.post("/v1/jobs", json=job("mesh", "dummy-mesh", req, {sha(photo): b64(photo)})).json()["id"]
+    assert wait(client, jid)["outputs"]
+    for _ in range(100):  # dropped right after the status turns `done`
+        if client.app.state.queue.jobs[jid].job.inputs == {}:
+            return
+        time.sleep(0.02)
+    raise AssertionError("the job still holds its inputs")

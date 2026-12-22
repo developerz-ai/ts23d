@@ -1,13 +1,12 @@
 // Definition and option checks: a recipe input that cannot produce a valid asset fails at
 // defineAsset / compile with T3D_RECIPE_INVALID + fix, instead of building wrong geometry.
-// Also the default tolerances the QA gates and joints read, so the cap and the `why` rule agree.
 
-import type { AssetDefinition, Measure } from './definition.ts';
+import type { AssetDefinition } from './definition.ts';
 import { Ts23dError } from './errors.ts';
 import { checkHeroView } from './hero-view.ts';
-import type { Mesh } from './mesh.ts';
-import type { Lod, Part, PartOptions } from './part.ts';
+import type { Lod, Part } from './part.ts';
 import { checkSeed } from './rng.ts';
+import { checkKeys, type Keys } from './suggest.ts';
 import {
   checkTextureSet,
   sameTextureSet,
@@ -16,70 +15,114 @@ import {
   type TextureSet,
   textureInvalid,
 } from './texture-set.ts';
-
-/** Default relative tolerances (QA `measures`, `proportions`, `joints`) and the hard cap. */
-export const TOLERANCE = { measure: 0.02, proportions: 0.05, joint: 0.2, max: 0.5 } as const;
-
-/** The merged static root node of every exported GLB (export `mergeToPivots`). */
-export const ROOT_PART = 'body';
+import { isPoint, show } from './units-check.ts';
+import { checkDeclared } from './validate-declared.ts';
+import { NAME, snakeCase } from './validate-part.ts';
+import { checkReal, positive } from './validate-real.ts';
 
 const invalid = (cause: string, fix: string): never => {
   throw new Ts23dError('T3D_RECIPE_INVALID', { cause, fix });
 };
 
-/**
- * A tolerance is finite, in (0, TOLERANCE.max]; above its default it needs a non-empty `why`
- * so a loose number is a recorded decision, never a fudge to make a gate pass.
- */
-export function checkTolerance(
-  t: number | undefined,
-  dflt: number,
-  why: string | undefined,
-  where: string,
-): void {
-  if (t === undefined) return;
-  if (!(Number.isFinite(t) && t > 0 && t <= TOLERANCE.max))
-    invalid(
-      `${where} tolerance ${t} is outside (0, ${TOLERANCE.max}]`,
-      `use a fraction: ${dflt} = ±${dflt * 100}% (the default); re-derive the number from the sources rather than widening it`,
-    );
-  if (t > dflt && !why?.trim())
-    invalid(
-      `${where} tolerance ${t} is above the ${dflt} default without a why`,
-      `say why it may be that loose: tolerance: ${t}, why: 'stylised design, no spec sheet'`,
-    );
-}
+const ASSET: Keys<AssetDefinition & { __ts23d: 'asset' }> = {
+  name: true,
+  kind: true,
+  budget: true,
+  build: true,
+  description: true,
+  sources: true,
+  real: true,
+  tags: true,
+  medium: true,
+  seed: true,
+  checks: true,
+  license: true,
+  copyright: true,
+  creators: true,
+  glow: true,
+  lodCoverage: true,
+  paint: true,
+  variants: true,
+  finishes: true,
+  optics: true,
+  gaps: true,
+  creases: true,
+  limitTolerances: true,
+  physics: true,
+  art: true,
+  tune: true,
+  clips: true,
+  hero: true,
+  // A spread asset (`defineAsset({ ...crate, seed: 2 })`) brings its brand along.
+  __ts23d: true,
+};
+/** True for an option of `defineAsset` (a family's own parameters are anything else). */
+export const isAssetKey = (key: string): boolean => Object.hasOwn(ASSET, key);
+const ASSET_MEANT = {
+  generate: 'build',
+  render: 'build',
+  create: 'build',
+  parts: 'build(ctx) adds the parts: ctx.part(name, mesh, options)',
+  measures: 'measures go inside real: real: { length, width, height, measures: […] }',
+  dimensions: 'real',
+  size: 'real',
+  triangles: 'budget: { triangles: [5000, 1500, 300] }',
+  colors: 'paint',
+  colours: 'paint',
+  palette: 'paint',
+  materials: 'finishes',
+  animations: 'clips',
+  author: 'creators',
+  source: 'sources',
+};
+const LISTS = [
+  'sources',
+  'tags',
+  'creators',
+  'checks',
+  'glow',
+  'gaps',
+  'creases',
+  'clips',
+] as const;
 
-const positive = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v > 0;
-
-function checkMeasure(asset: string, m: Measure): void {
-  const where = `'${asset}' measure '${m.label}'`;
-  if (!positive(m.value))
-    invalid(`${where} value ${m.value} is not a positive length`, 'give the spec value in metres');
-  checkTolerance(m.tolerance, TOLERANCE.measure, m.why, where);
-  const fix = "between: ['a', 'b'] — exactly two parts, centre to centre";
-  const between: unknown = m.between;
-  if ((m.parts === undefined) === (between === undefined))
-    invalid(
-      `${where} has ${m.parts ? 'both parts and between' : 'neither parts nor between'}`,
-      `${fix}; or parts: ['a', …] for the extent of those parts, never both`,
-    );
-  if (between !== undefined && !(Array.isArray(between) && between.length === 2))
-    invalid(`${where} between is ${JSON.stringify(between)}, not two part names`, fix);
-}
-
-/** Every definition-time check: name, budget, seed, real dimensions and measures. */
+/** Every definition-time check: known keys, name, build, budget, seed, real size and measures. */
 export function checkAsset(def: AssetDefinition): void {
+  if (typeof def !== 'object' || def === null)
+    invalid(
+      `defineAsset got ${show(def)}`,
+      "pass the definition: defineAsset({ name: 'crate', kind: 'prop', budget: BUDGETS.prop, build(ctx) { … } })",
+    );
   if (typeof def.name !== 'string' || !NAME.test(def.name))
     invalid(
       `asset name '${def.name}' is not snake_case`,
-      'rename it to [a-z][a-z0-9_]* — it becomes the GLB file name and the root node',
+      `rename it to ${snakeCase(def.name) || '[a-z][a-z0-9_]*'} — it becomes the GLB file name and the root node`,
     );
   const name = def.name;
+  checkKeys(`'${name}'`, def, ASSET, ASSET_MEANT);
+  if (typeof def.build !== 'function')
+    invalid(
+      `'${name}' has no build function`,
+      "add one: build(ctx) { ctx.part('hull', box({ size, color })); }",
+    );
+  if (typeof def.kind !== 'string' || def.kind === '')
+    invalid(
+      `'${name}' has no kind`,
+      "say what it is: kind: 'prop', 'vehicle', 'building', 'character', 'creature', 'scene'…: QA and physics defaults follow it",
+    );
+  for (const k of LISTS)
+    if (def[k] !== undefined && !Array.isArray(def[k]))
+      invalid(`'${name}' ${k} is ${show(def[k])}, not a list`, `write an array: ${k}: […]`);
+  const check = (def.checks ?? []).findIndex((c) => typeof c !== 'function');
+  if (check >= 0)
+    invalid(
+      `'${name}' checks[${check}] is ${show(def.checks?.[check])}, not a check`,
+      "call a helper of /qa (checks: [touches('lamp', 'post')]) or pass a function (asset) => findings",
+    );
   if (def.medium !== undefined && def.medium !== 'ground' && def.medium !== 'water')
     invalid(`'${name}' medium '${String(def.medium)}' is unknown`, "use 'ground' or 'water'");
   const tris = def.budget?.triangles;
-  if (!Array.isArray(tris) || tris.length !== 3 || !tris.every(positive))
+  if (!isPoint(tris) || !tris.every(positive))
     invalid(
       `'${name}' has no budget with three positive triangle ceilings`,
       'declare one: budget: BUDGETS.prop, or budget: { triangles: [5000, 1500, 300] }',
@@ -93,60 +136,15 @@ export function checkAsset(def: AssetDefinition): void {
   checkTextureBudget(name, def.budget.textureSets);
   if (def.seed !== undefined) checkSeed(def.seed, `'${name}' seed`);
   if (def.hero !== undefined) checkHeroView(name, def.hero);
-  const real = def.real;
-  if (!real) return;
-  for (const axis of ['length', 'width', 'height'] as const)
-    if (!positive(real[axis]))
-      invalid(
-        `'${name}' real.${axis} ${real[axis]} is not a positive length`,
-        'give the overall dimension in metres from the sources',
-      );
-  checkTolerance(real.tolerance, TOLERANCE.proportions, real.why, `'${name}' real`);
-  for (const m of real.measures ?? []) checkMeasure(name, m);
+  if (def.real) checkReal(name, def.real);
+  checkDeclared(name, def);
 }
 
-/** `compile(asset, { lod, seed })`: a LOD that exists and an integer seed. */
+/** `compile(asset, { lod, seed })`: known options, a LOD that exists and an integer seed. */
 export function checkCompileOptions(name: string, lod: number, seed: number): asserts lod is Lod {
   if (lod !== 0 && lod !== 1 && lod !== 2)
     invalid(`compile('${name}') with lod ${lod}`, 'pass lod 0, 1 or 2 (LOD0 is the most detailed)');
   checkSeed(seed, `compile('${name}') seed`);
-}
-
-const NAME = /^[a-z][a-z0-9_]*$/;
-
-/**
- * A part, group, socket or emitter as it enters the scene: a snake_case name (it becomes the GLB
- * node name and what measures, joints, clips and `clearOf` select), a finite pivot and yaw, and
- * not `body` for a pivot (group, moving part, emitter…): that names the merged static root.
- */
-export function checkPart(asset: string, name: string, mesh: Mesh | null, o: PartOptions): void {
-  if (typeof name !== 'string' || !NAME.test(name))
-    invalid(
-      `part '${name}' in '${asset}' is not snake_case`,
-      'rename it to [a-z][a-z0-9_]* (wheel_0, door_left): it becomes the GLB node name',
-    );
-  const at: readonly number[] | undefined = o.at;
-  if (at !== undefined && !(at.length === 3 && at.every(Number.isFinite)))
-    invalid(
-      `part '${name}' in '${asset}' has at [${at.join(', ')}]`,
-      'give the pivot three finite metres: at: [x, y, z]',
-    );
-  if (o.yaw !== undefined && !Number.isFinite(o.yaw))
-    invalid(`part '${name}' in '${asset}' has yaw ${o.yaw}`, 'give the yaw in radians');
-  if (name === ROOT_PART && (mesh === null || o.motion))
-    invalid(
-      `'${asset}' declares a pivot named '${ROOT_PART}'`,
-      `rename the group; \`${ROOT_PART}\` is the merged static root`,
-    );
-}
-
-/** `ctx.use(child, { prefix })`: the prefix names the instance's group and starts every part. */
-export function checkUsePrefix(asset: string, prefix: string): void {
-  if (typeof prefix !== 'string' || !NAME.test(prefix))
-    invalid(
-      `ctx.use in '${asset}' has prefix '${prefix}', which is not snake_case`,
-      "give each instance its own prefix: { prefix: 'house_3' } → house_3_roof, house_3_door_0",
-    );
 }
 
 const DECLARE = 'declare budget.textureSets: { count: 1, size: 2048 }';

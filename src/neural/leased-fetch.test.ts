@@ -1,10 +1,11 @@
 // leasedFetch against a fake router (key-router-fake.ts) and a scripted platform: no network.
 
 import { describe, expect, test } from 'bun:test';
-import { keyLease } from './key-lease.ts';
+import { type KeyLease, keyLease } from './key-lease.ts';
 import { fakeRouter, ROUTER, reply, T0 } from './key-router-fake.ts';
 import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
-import type { WireFetch, WireInit, WireReply } from './wire.ts';
+import { type WireFetch, type WireInit, type WireReply, wireJson } from './wire.ts';
+import { refused } from './wire-errors.ts';
 
 const platform = (answers: WireReply[]) => {
   const seen: string[] = [];
@@ -29,6 +30,13 @@ const setup = (answers: WireReply[], scope: LeaseScope = {}) => {
   return { r, p, f };
 };
 
+const LEASE = {
+  leaseId: 'L1',
+  accountId: 'a1',
+  authHeader: 'x-api-key',
+  authScheme: 'raw',
+  expiresAt: '2999-01-01T00:00:00Z',
+};
 const GET: WireInit = { method: 'GET', headers: {} };
 const reported = (r: ReturnType<typeof fakeRouter>) =>
   r.reports().map((c) => JSON.parse(String(c.init.body)) as Record<string, unknown>);
@@ -81,6 +89,101 @@ describe('leasedFetch: refusals', () => {
       '{"error":"bad model"}',
     ]);
     expect(r.reports()).toEqual([]);
+  });
+});
+
+describe('leasedFetch: a create whose time runs out while a key is leased', () => {
+  /** Asks for a paid create; the `slow`th lease takes the rest of the job's time. */
+  const create = async (answers: WireReply[], slow: number) => {
+    let left = 1000;
+    let leases = 0;
+    const r = fakeRouter();
+    const p = platform(answers);
+    const lease = keyLease({
+      url: ROUTER,
+      key: 'k',
+      now: () => T0,
+      fetch: async (url, init) => {
+        if (url.endsWith('/v1/leases') && ++leases === slow) left = -1;
+        return r.fetch(url, init);
+      },
+    });
+    const o = {
+      timeoutMs: 60_000,
+      maxBytes: 1024,
+      deadline: { left: () => left },
+      fetch: p.inner,
+      through: (send: WireFetch) => leasedFetch(lease, send, {}),
+    };
+    const e = await wireJson(o, 'https://k/v1/create', 'create', {}).catch((x: unknown) => x);
+    return { e, seen: p.seen };
+  };
+
+  test('is not sent, and the error proves that nothing was created', async () => {
+    const { e, seen } = await create([], 1);
+    expect([seen, refused(e), String(e)]).toEqual([[], true, expect.stringContaining('not sent')]);
+  });
+
+  test('is not sent again with a swapped key either', async () => {
+    const { e, seen } = await create([reply(402)], 2);
+    expect([seen, refused(e)]).toEqual([['sk_live_a1'], true]);
+  });
+
+  test('is not sent with a credential that no header can hold: nothing was created either', async () => {
+    const p = platform([]);
+    const bad = { ...LEASE, credential: 'two\nlines-7' };
+    const lease = keyLease({ url: ROUTER, key: 'k', fetch: async () => reply(201, bad) });
+    const o = {
+      timeoutMs: 60_000,
+      maxBytes: 1024,
+      fetch: p.inner,
+      through: (send: WireFetch) => leasedFetch(lease, send, {}),
+    };
+    const e = await wireJson(o, 'https://k/v1/create', 'create', {}).catch((x: unknown) => x);
+    expect([p.seen, refused(e)]).toEqual([[], true]);
+    expect(`${String(e)}${(e as { fix: string }).fix}`).not.toContain('lines-7');
+  });
+
+  test('is not made when the key was refused and the router never answers the report', async () => {
+    const r = fakeRouter();
+    const p = platform([reply(402)]);
+    const fetch: WireFetch = (url, init) =>
+      url.endsWith('/report') ? new Promise(() => {}) : r.fetch(url, init);
+    const lease = keyLease({ url: ROUTER, key: 'k', now: () => T0, fetch });
+    const o = {
+      timeoutMs: 100,
+      maxBytes: 1024,
+      fetch: p.inner,
+      through: (send: WireFetch) => leasedFetch(lease, send, {}),
+    };
+    const e = await wireJson(o, 'https://k/v1/create', 'create', {}).catch((x: unknown) => x);
+    expect([p.seen.length, refused(e)]).toEqual([1, true]);
+  });
+
+  test('is not sent by a lease that comes after the request was given up', async () => {
+    const r = fakeRouter();
+    const p = platform([]);
+    let give = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      give = resolve;
+    });
+    let answered: Promise<unknown> = Promise.resolve();
+    const lease = keyLease({ url: ROUTER, key: 'k', now: () => T0, fetch: r.fetch });
+    const slow: KeyLease = { ...lease, get: (id) => held.then(() => lease.get(id)) };
+    const through = (send: WireFetch): WireFetch => {
+      const f = leasedFetch(slow, send, {});
+      return (url, init) => {
+        const answer = f(url, init);
+        answered = answer.catch((e: unknown) => e);
+        return answer;
+      };
+    };
+    const o = { timeoutMs: 50, maxBytes: 1024, fetch: p.inner, through };
+    const e = await wireJson(o, 'https://k/v1/create', 'create', {}).catch((x: unknown) => x);
+    expect(refused(e)).toBe(true); // so the marker of a paid job is cleared, and the next run buys it
+    give();
+    expect(String(await answered)).toContain('not sent');
+    expect(p.seen).toEqual([]);
   });
 });
 

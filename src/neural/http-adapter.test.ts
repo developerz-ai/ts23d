@@ -91,6 +91,24 @@ describe('httpAdapter: hostile servers (failure first)', () => {
     expect(e.code).toBe('T3D_NEURAL_FAILED');
     expect(e.fix).toContain('server log');
   });
+  test('a refused job says what the server said, not only its status', async () => {
+    reset();
+    const why = "model 'sdxl' runs 'mesh', not 'image'";
+    state.job = () => json({ error: why }, { status: 400 });
+    expect((await fails(runJob(httpAdapter({ url }), job))).message).toContain(why);
+  });
+  test('a poll lost to a restart is asked again: the GPU job is not given up', async () => {
+    reset();
+    const lost = [502, 503];
+    const ok = state.poll;
+    state.poll = () => {
+      const status = lost.shift();
+      return status ? new Response('', { status }) : ok();
+    };
+    state.posts = 0;
+    expect((await runJob(httpAdapter({ url, pollMs: 1 }), job)).result.outputs.length).toBe(1);
+    expect(state.posts).toBe(1);
+  });
   test('a failed job → T3D_NEURAL_FAILED naming the job', async () => {
     reset();
     state.poll = () => json({ status: 'failed', error: 'CUDA out of memory' });
@@ -102,6 +120,17 @@ describe('httpAdapter: hostile servers (failure first)', () => {
     state.poll = () => new Promise<Response>(() => {});
     const e = await fails(runJob(httpAdapter({ url, timeoutMs: 50, pollMs: 1 }), job));
     expect([e.code, e.fix.includes('timeoutMs')]).toEqual(['T3D_NEURAL_FAILED', true]);
+  });
+  test('a poll that stalls ends with the job, not after five requests of a minute each', async () => {
+    reset();
+    state.poll = () => new Promise<Response>(() => {});
+    const t0 = Bun.nanoseconds();
+    const e = await fails(runJob(httpAdapter({ url, jobTimeoutMs: 60, pollMs: 1 }), job));
+    expect([e.message.includes('not done within 60 ms'), e.fix.includes('jobTimeoutMs')]).toEqual([
+      true,
+      true,
+    ]);
+    expect((Bun.nanoseconds() - t0) / 1e9).toBeLessThan(4);
   });
   test('a job that stays queued → T3D_NEURAL_FAILED after jobTimeoutMs', async () => {
     reset();

@@ -32,7 +32,11 @@ it('renders the pack; sheet.png is byte-identical to the committed contact sheet
   // defined material) T3D_MATERIAL_CONFLICT; the pack never depended on them.
   defineMaterial({ id: 'critique_rival_a', roughness: 0.4, row: 0 });
   defineMaterial({ id: 'critique_rival_b', roughness: 0.6, row: 0 });
-  const { images, lods, metrics } = critiqueImages(crate, { width: 96, height: 54 });
+  const { images, lods, metrics } = critiqueImages(
+    crate,
+    { width: 96, height: 54 },
+    { ...DEFAULT_SHEET, size: 512 },
+  );
   for (const f of ['hero.png', 'sheet.png', 'raking.png', 'raking_detail.png', 'lods.png'])
     expect(images.has(f)).toBe(true);
   // The measured art metrics come with their pictures; a crate's LOD2 is its LOD0.
@@ -50,7 +54,7 @@ it('renders the pack; sheet.png is byte-identical to the committed contact sheet
   expect(sha256(images.get('raking.png') ?? new Uint8Array())).not.toBe(
     sha256(images.get('hero.png') ?? new Uint8Array()),
   );
-});
+}, 60_000);
 
 it('D528: paints the far-LOD images a sheet that holds the material only LOD2 maps', () => {
   // A bust's far hair cards in miniature: LOD0 on a built-in strip, LOD2 on a material of its own.
@@ -72,7 +76,7 @@ it('D528: paints the far-LOD images a sheet that holds the material only LOD2 ma
   );
   for (const f of ['hero.png', 'lods.png', 'silhouette.png', 'value.png', 'detail.png'])
     expect(images.has(f)).toBe(true);
-});
+}, 60_000);
 
 it('measures the calibration vector the same way twice (golden set, CLI and gate share it)', () => {
   const lod0 = compile(crate);

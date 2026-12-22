@@ -5,6 +5,8 @@
 import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
 import type { Part } from './part.ts';
+import { checkKeys, didYouMean, type Keys } from './suggest.ts';
+import { isPoint, show } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 /** '#rrggbb' (sRGB) or linear RGB 0..1, as in paint slots. */
@@ -59,18 +61,29 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 export const fail = (cause: string, fix: string): Ts23dError =>
   new Ts23dError('T3D_RECIPE_INVALID', { cause, fix });
 
+/** `#fff` spelled out, else an example. */
+export function hexFix(given: string, eg: string): string {
+  const short = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(given);
+  const full = short
+    ? `#${short
+        .slice(1)
+        .map((d) => d + d)
+        .join('')}`
+    : eg;
+  return `write it as '${full}' (sRGB)`;
+}
+
 export function lin(where: string, c: Colour): Vec3 {
   if (typeof c === 'string') {
-    if (!HEX.test(c))
-      throw fail(`${where} is '${c}', not a #rrggbb colour`, "write it as '#c8c8d0'");
+    if (!HEX.test(c)) throw fail(`${where} is '${c}', not a #rrggbb colour`, hexFix(c, '#c8c8d0'));
     const n = Number.parseInt(c.slice(1), 16);
     const f = (v: number): number =>
       v / 255 <= 0.04045 ? v / 255 / 12.92 : dmath.pow((v / 255 + 0.055) / 1.055, 2.4);
     return [f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)];
   }
-  if (!(Array.isArray(c) && c.length === 3))
+  if (!isPoint(c))
     throw fail(
-      `${where} is ${JSON.stringify(c)}: a colour is three channels`,
+      `${where} is ${show(c)}: a colour is three channels`,
       "use '#rrggbb' or linear [r, g, b], each 0..1",
     );
   if (c.some((v) => !(v >= 0 && v <= 1)))
@@ -88,12 +101,43 @@ export function range(
   hi: number,
   fix: string,
 ): void {
-  if (v !== undefined && !(v >= lo && v <= hi))
-    throw fail(`${where} is ${v}, outside ${lo}..${hi}`, fix);
+  if (v !== undefined && !(typeof v === 'number' && v >= lo && v <= hi))
+    throw fail(`${where} is ${show(v)}, outside ${lo}..${hi}`, fix);
+}
+
+type Block<K extends keyof Finish> = Keys<NonNullable<Finish[K]>>;
+const FINISH: Keys<Finish> = {
+  metallic: true,
+  roughness: true,
+  clearcoat: true,
+  clearcoatRoughness: true,
+  sheen: true,
+  anisotropy: true,
+  iridescence: true,
+  specular: true,
+};
+const SHEEN: Block<'sheen'> = { colour: true, roughness: true };
+const ANISOTROPY: Block<'anisotropy'> = { strength: true, rotation: true };
+const IRIDESCENCE: Block<'iridescence'> = { factor: true, ior: true, thickness: true };
+const SPECULAR: Block<'specular'> = { factor: true, colour: true };
+const MEANT = {
+  color: 'colour',
+  metalness: 'metallic',
+  sheenColor: "nest it: sheen: { colour: '#c8c8d0', roughness: 0.5 }",
+  sheenRoughness: "nest it: sheen: { colour: '#c8c8d0', roughness: 0.5 }",
+};
+
+function checkFinishKeys(where: string, f: Finish): void {
+  checkKeys(where, f, FINISH, MEANT);
+  if (f.sheen !== undefined) checkKeys(`${where}.sheen`, f.sheen, SHEEN, MEANT);
+  if (f.anisotropy !== undefined) checkKeys(`${where}.anisotropy`, f.anisotropy, ANISOTROPY);
+  if (f.iridescence !== undefined) checkKeys(`${where}.iridescence`, f.iridescence, IRIDESCENCE);
+  if (f.specular !== undefined) checkKeys(`${where}.specular`, f.specular, SPECULAR, MEANT);
 }
 
 /** Validate one finish and fill the defaults of each block it uses. */
 export function resolveFinish(where: string, f: Finish): ResolvedFinish {
+  checkFinishKeys(where, f);
   const u = (k: string, v: number | undefined): void =>
     range(`${where}.${k}`, v, 0, 1, 'use a fraction 0..1');
   u('metallic', f.metallic);
@@ -186,7 +230,7 @@ export function checkFinishedParts(
     if (p.finish === undefined) continue;
     if (!f || !Object.hasOwn(f, p.finish))
       throw fail(
-        `part '${p.name}' in '${asset}' uses finish '${p.finish}', which the asset does not declare`,
+        `part '${p.name}' in '${asset}' uses finish '${p.finish}', which the asset does not declare${f ? didYouMean(p.finish, Object.keys(f)) : ''}`,
         `add it to defineAsset({ finishes: { ${p.finish}: { … } } })${f ? ` or use one of: ${Object.keys(f).join(', ')}` : ''}`,
       );
     if (p.surface && p.surface !== 'opaque')

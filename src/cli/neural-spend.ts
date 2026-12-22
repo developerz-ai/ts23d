@@ -1,4 +1,4 @@
-// The spend guard of `t3d neural run`: paid adapters (`paid: true`, e.g. meshyAdapter,
+// The spend guard of `t3d neural run` and `t3d concept`: paid adapters (`paid: true`, e.g. meshyAdapter,
 // kubeezAdapter) say what a job will cost (`estimate(job)`, credits) and what is left
 // (`balance()`); before any of a round's jobs is sent, each estimate is printed and the run's total
 // so far is checked against SPEND_LIMIT. Above it, or when a paid adapter cannot price a job (no
@@ -9,7 +9,7 @@
 import { Ts23dError } from '../core/index.ts';
 import type { NeuralAdapter, NeuralJob } from '../neural/index.ts';
 
-/** Estimated credits one `t3d neural run` may spend without --yes-spend. */
+/** Estimated credits one `t3d neural run` or `t3d concept` may spend without --yes-spend. */
 export const SPEND_LIMIT = 50;
 
 const priced = (n: number): boolean => Number.isFinite(n) && n >= 0;
@@ -22,6 +22,8 @@ export interface SpendGuard {
     recipe: string,
     jobs: readonly { readonly job: NeuralJob; readonly adapter: NeuralAdapter }[],
   ): Promise<void>;
+  /** A checked job was not sent after all (another run filled it meanwhile): its estimate back. */
+  unsent(job: NeuralJob): void;
 }
 
 export function spendGuard(o: {
@@ -30,8 +32,14 @@ export function spendGuard(o: {
 }): SpendGuard {
   let total = 0;
   const asked = new Set<string>();
+  // Weak: a job carries its input images, and a command may fill many recipes.
+  const estimates = new WeakMap<NeuralJob, number>();
   return {
     total: () => total,
+    unsent(job) {
+      total -= estimates.get(job) ?? 0;
+      estimates.delete(job);
+    },
     async check(recipe, jobs) {
       const unpriced: string[] = [];
       for (const { job, adapter } of jobs) {
@@ -42,8 +50,10 @@ export function spendGuard(o: {
         }
         const n = adapter.estimate ? await adapter.estimate(job) : Number.NaN;
         o.log?.(`~ ${recipe} ${job.task} on ${adapter.id}: about ${priced(n) ? n : '?'} credits`);
-        if (priced(n)) total += n;
-        else if (adapter.paid === true) unpriced.push(`${job.task} on ${adapter.id}`);
+        if (priced(n)) {
+          total += n;
+          estimates.set(job, n);
+        } else if (adapter.paid === true) unpriced.push(`${job.task} on ${adapter.id}`);
       }
       if (o.yesSpend) return;
       if (unpriced.length > 0)

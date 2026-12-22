@@ -16,6 +16,7 @@ export {
   type NeuralBinding,
   type NeuralJob,
   type NeuralModelInfo,
+  type NeuralReceipt,
   type NeuralRun,
   type NeuralToolInfo,
   pickModel,
@@ -174,7 +175,8 @@ export {
   type LeaseReport,
   type LeaseReportState,
 } from './key-lease.ts';
-export { aspectOf, KUBEEZ_TERMS, type KubeezOptions, kubeezAdapter } from './kubeez-adapter.ts';
+export { KUBEEZ_TERMS, type KubeezOptions, kubeezAdapter } from './kubeez-adapter.ts';
+export { aspectOf } from './kubeez-job.ts';
 export { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 export {
   MESHY_RIG_MODEL,
@@ -183,12 +185,10 @@ export {
   meshyAdapter,
 } from './meshy-adapter.ts';
 export { type MeshyBalance, meshyBalance, meshyEstimate } from './meshy-credits.ts';
-export { filePending, memoryPending } from './meshy-net.ts';
 export {
   MESHY_LIMITS,
   MESHY_MODELS,
   type MeshyOptions,
-  type MeshyPending,
   meshyCost,
 } from './meshy-params.ts';
 export { MESHY_TEXTURE_MODELS } from './meshy-post.ts';
@@ -205,6 +205,12 @@ export {
   openaiImage,
   openaiImageAdapter,
 } from './openai-image-adapter.ts';
+export {
+  filePending,
+  memoryPending,
+  type PendingStore,
+  type PendingStore as MeshyPending,
+} from './pending-store.ts';
 export {
   entryOf,
   NEURAL_CAP_BYTES,

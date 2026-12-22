@@ -1,6 +1,4 @@
-# 23 · Real data: pinned, offline, licence-tracked inputs
-
-> Owner: "code is also good to get real data from many sources."
+# 23 — Real data: pinned, offline, licence-tracked inputs
 
 A recipe should not retype a number the world already publishes, and a terrain should not be noise
 when the survey exists. But ts23d's first rule is **deterministic or broken**: same source + seed =
@@ -17,7 +15,7 @@ recipe commits and imports. Compile reads that file; it never touches the networ
 | Licence | Only sources whose licence puts no duty on the generated asset beyond attribution. The credit travels in the asset's `sources` / `copyright` and so into the GLB's XMP |
 | Offline | `src/data` has no fetch; a test greps it. The gallery compiles the same recipes in a browser worker from the same JSON |
 
-## Shipped: Wikidata facts (CC0)
+## Wikidata facts (CC0)
 `bun run data wikidata <QID…> --out recipes/<name>/data` → `wikidata-<QID>.json`: quantities
 normalised to metres / kilograms (length P2043, width P2049, height P2048, depth P5524, diameter
 P2386, wheelbase P3039, wingspan P2050, elevation P2044, mass P2067), coordinate P625, item facts by
@@ -36,14 +34,14 @@ crossCheck(T, { height: 324 }, 0.01); // → [{ quantity: 'height', record: 330,
 Wikidata is one source among several, not the truth: Glacier Point is 2 220 m there and 2 199 m in
 the guides and the USGS survey. `crossCheck` exists to surface exactly that.
 
-## Shipped: elevation (USGS 3DEP and friends via AWS Terrain Tiles)
+## Elevation (USGS 3DEP and friends via AWS Terrain Tiles)
 `bun run data dem --centre <lat,lon> --size <m> --cells 256 --zoom 13 --name <id> --out <file>`
 fetches the terrarium tiles covering a box (`height = R·256 + G + B/256 − 32768`), pins each tile's
 sha256, resamples bilinearly into a local metric frame (x east, y north, metres from the centre) and
 writes one JSON: 16-bit heights at 5 cm steps (base64), offset/step, min/max, hash, tiles, licence
 and attribution. 257² ≈ 180 KB.
 
-Licences differ by region (tilezen/joerd `docs/attribution.md`): in the conterminous US the data is
+Licences differ by region ([Terrain Tiles attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)): in the conterminous US the data is
 USGS 3DEP, public domain, credited *"United States 3DEP (formerly NED) terrain data courtesy of the
 U.S. Geological Survey"* — the script fills that in. Elsewhere it refuses until you pass `--license`
 and `--attribution` for the regional source (EU-DEM, Kartverket, LINZ, …).
@@ -61,7 +59,7 @@ Lessons from the demo: measured cliffs beat simulated erosion (droplets rounded 
 flat water level cannot draw a river on a valley floor that falls 12 m in 2 km, and slope/altitude
 colouring misreads bare granite domes as forest — land cover is the next input.
 
-## Shipped: OpenStreetMap (ODbL)
+## OpenStreetMap (ODbL)
 `bun run data osm --bbox <minLon,minLat,maxLon,maxLat> --name <id> --out <file> [--source api|overpass]`
 fetches one small extract **once** (≤ 0.0025 deg², a block or two) and writes a `ts23d-osm/1`
 record: building footprints as counter-clockwise rings in metres from the bbox centre (x east,
@@ -74,12 +72,16 @@ fine for a block; `--source overpass` sends the equivalent Overpass QL (`out bod
 
 ```ts
 import { citeOsm, readOsm } from '@developerz.ai/ts23d/data';
-import { cityBlock } from '@developerz.ai/ts23d';
+import { type BuildContext, cityBlock, hex } from '@developerz.ai/ts23d';
 import osm from './data/osm-west_village.json';
 
 const OSM = readOsm(osm);                       // verified, ODbL, metres
-cityBlock(ctx, OSM.buildings, { walls, roof, glass, ground, road, streets: OSM.roads });
-// asset: copyright: OSM.attribution, sources: [citeOsm(OSM)]
+export const build = (ctx: BuildContext) =>
+  cityBlock(ctx, OSM.buildings, {
+    walls: [hex('#7a4a3a'), hex('#94694f')], roof: hex('#4a4846'), glass: hex('#2c3a44'),
+    ground: hex('#8f8c86'), road: hex('#3c3c3e'), streets: OSM.roads,
+  });
+export const credit = { copyright: OSM.attribution, sources: [citeOsm(OSM)] }; // spread into defineAsset
 ```
 
 `cityBlock` (src/kinds/city.ts) raises each surveyed footprint to its tagged height (its polygon,
@@ -98,8 +100,8 @@ Database, stays ODbL and is credited "© OpenStreetMap contributors, ODbL 1.0" w
 built mesh is a **Produced Work** — attribution required, carried in the asset's `copyright` and
 `sources` (and so in the GLB). `city_block` declares `license: 'ODbL-1.0'`, never CC0.
 
-Next: rivers carved into a DEM, lakes as water, land cover replacing slope colouring, the
-`groundAt` DEM sampler wired in a recipe, facade kits (stoops, shopfronts, fire escapes).
+Not built: rivers carved into a DEM, land cover instead of slope colouring, facade kits (stoops, shopfronts,
+fire escapes).
 
 Other candidates, same contract: Copernicus GLO-30 (global 30 m DEM, free with attribution), OpenTopography
 lidar for small sites, Wikimedia Commons photos as review references (not as textures: licences vary).

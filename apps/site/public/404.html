@@ -1,7 +1,7 @@
 <!doctype html>
-<!-- GitHub Pages serves this for any missing path under /ts23d/. The gallery routes assets by hash
-     (/ts23d/#tiger_1), so a path like /ts23d/tiger_1 lands here; the link below offers the hash
-     route for it. Static and self-contained: Vite copies public/ as is, so no bundle, no base
+<!-- GitHub Pages serves this for any missing path under /ts23d/. Every asset has its own page
+     (/ts23d/tiger_1/), so a name that lands here is misspelt or gone: the link below searches the
+     gallery for it. Static and self-contained: Vite copies public/ as is, so no bundle, no base
      rewriting; every URL here is absolute under /ts23d/. -->
 <html lang="en">
   <head>
@@ -68,7 +68,7 @@
       <h1>404 · nothing at this path</h1>
       <p>This page is not part of the ts23d asset gallery.</p>
       <p id="asset" hidden>
-        Looking for an asset? Try <a id="asset-link" href="/ts23d/">its asset page <code id="asset-name"></code></a>.
+        Looking for an asset? <a id="asset-link" href="/ts23d/">Search the gallery for <code id="asset-name"></code></a>.
       </p>
       <p>
         <a href="/ts23d/#gallery">Open the gallery</a> ·
@@ -76,11 +76,12 @@
       </p>
     </main>
     <script>
-      // /ts23d/<name> → offer /ts23d/#<name>, the gallery's own route for an asset page.
+      // /ts23d/tigr_1/ → the gallery, searching for "tigr 1".
       const name = location.pathname.replace(/^\/ts23d\/?/, '').split('/')[0];
-      if (name && /^[a-z0-9_]+$/.test(name)) {
-        document.getElementById('asset-link').href = `/ts23d/#${name}`;
-        document.getElementById('asset-name').textContent = name;
+      if (name && /^[\w-]+$/.test(name)) {
+        const words = name.replace(/[_-]+/g, ' ').trim();
+        document.getElementById('asset-link').href = `/ts23d/?q=${encodeURIComponent(words)}#gallery`;
+        document.getElementById('asset-name').textContent = words;
         document.getElementById('asset').hidden = false;
       }
     </script>

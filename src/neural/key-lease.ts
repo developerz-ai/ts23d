@@ -6,18 +6,19 @@
 // caller's abort signal also aborts the router call. The credential lives in memory only: never in
 // an error, record or log. leased-fetch.ts puts the leased key on platform requests.
 
-import { Ts23dError } from '../core/index.ts';
-import { credentialUrlProblem } from './credential-url.ts';
+import { credentialUrlProblem, sentHeaders } from './credential-url.ts';
+import { holdsSecret, keepSecret, plainId } from './secrets.ts';
 import {
   defaultFetch,
   failed,
-  readCapped,
   retryAfterMs,
   type WireFetch,
   type WireInit,
   type WireReply,
   type WireSignal,
 } from './wire.ts';
+import { readBody } from './wire-body.ts';
+import { fault } from './wire-errors.ts';
 
 /** Where to lease from. Configured only when both `url` and `key` are non-empty. */
 export interface KeyRouterOptions {
@@ -84,11 +85,18 @@ function readLease(bytes: Uint8Array | undefined, base: string): Lease {
   const b = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
   const at = Date.parse(String(b['expiresAt']));
   const scheme = b['authScheme'];
+  const credential = b['credential'];
+  if (str(credential)) keepSecret(credential); // before anything else of the reply is looked at
+  // Both go into paths, the account also into the pending file; the header's name into errors.
+  const leaseId = plainId(b['leaseId']);
+  const accountId =
+    str(b['accountId']) && !holdsSecret(b['accountId']) ? b['accountId'] : undefined;
+  const authHeader = plainId(b['authHeader']);
   if (
-    !str(b['leaseId']) ||
-    !str(b['accountId']) ||
-    !str(b['credential']) ||
-    !str(b['authHeader']) ||
+    leaseId === undefined ||
+    accountId === undefined ||
+    authHeader === undefined ||
+    !str(credential) ||
     (scheme !== 'raw' && scheme !== 'bearer') ||
     Number.isNaN(at)
   )
@@ -96,14 +104,7 @@ function readLease(bytes: Uint8Array | undefined, base: string): Lease {
       `${base}/v1/leases answered no usable lease (or one over ${LEASE_MAX_BYTES} bytes)`,
       'check KEY_ROUTER_URL points at the router',
     );
-  return {
-    leaseId: b['leaseId'] as string,
-    accountId: b['accountId'] as string,
-    credential: b['credential'] as string,
-    authHeader: b['authHeader'] as string,
-    authScheme: scheme,
-    expiresAt: at,
-  };
+  return { leaseId, accountId, credential, authHeader, authScheme: scheme, expiresAt: at };
 }
 
 export function keyLease(
@@ -111,7 +112,7 @@ export function keyLease(
 ): KeyLease {
   const problem = keyRouterReady(o) ? credentialUrlProblem(o.url) : 'or key is missing';
   if (problem !== undefined)
-    throw new Ts23dError('T3D_RECIPE_INVALID', {
+    throw fault('T3D_RECIPE_INVALID', {
       cause: `key router url (KEY_ROUTER_URL) ${problem}`,
       fix: 'pass keyRouter: { url: process.env.KEY_ROUTER_URL, key: process.env.KEY_ROUTER_KEY } with an https url',
     });
@@ -119,6 +120,7 @@ export function keyLease(
   const pool = o.pool || 'kubeez';
   const go = o.fetch ?? defaultFetch;
   const now = o.now ?? Date.now;
+  const auth = sentHeaders({ authorization: `Bearer ${o.key}` });
   const cached = new Map<string, Lease>();
   const pending = new Map<string, Promise<Lease>>();
   const live = (l: Lease | undefined): l is Lease =>
@@ -128,7 +130,7 @@ export function keyLease(
     const own = AbortSignal.timeout(ROUTER_TIMEOUT_MS);
     const init: WireInit = {
       method: 'POST',
-      headers: { authorization: `Bearer ${o.key}`, 'content-type': 'application/json' },
+      headers: { ...auth, 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([own, signal as AbortSignal]) : own,
       redirect: 'error',
@@ -153,7 +155,7 @@ export function keyLease(
           : (ROUTER_FIX[res.status] ?? `check the router log; HTTP ${res.status}`),
       );
     }
-    const lease = readLease(await readCapped(res, LEASE_MAX_BYTES), base);
+    const lease = readLease(await readBody(res, LEASE_MAX_BYTES), base);
     cached.set(lease.accountId, lease);
     return lease;
   };

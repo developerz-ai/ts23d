@@ -48,5 +48,11 @@ export function toSi(amount: number, unit: string, want: Dimension, where: strin
       cause: `${where}: unit ${def.name} is a ${def.dimension}, the property needs a ${want}`,
       fix: 'the statement is mis-typed upstream: map a different property, or fix it on Wikidata',
     });
-  return amount * def.toSi;
+  const si = amount * def.toSi;
+  if (!Number.isFinite(si))
+    throw new Ts23dError('T3D_DATA_UNIT', {
+      cause: `${where}: ${amount} ${def.name} is not a finite number in SI`,
+      fix: 'the response is damaged: fetch it again with `bun run data wikidata <QID>`',
+    });
+  return si;
 }

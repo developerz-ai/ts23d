@@ -6,10 +6,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { ENGINES, engineLayout } from '../export/index.ts';
+import { recipeEntries } from './entries.ts';
 import { usage } from './flags.ts';
 import { type BuiltStats, checkPlan, type PlanFinding, parsePlan } from './plan-template.ts';
 import { envelope, qaFailed } from './report.ts';
-import { recipeEntries } from './watch.ts';
+import { shellLine, unknownWord } from './suggest.ts';
 
 export interface PlanReport {
   readonly plan: string;
@@ -31,10 +32,7 @@ function options(argv: readonly string[]): { file?: string; recipes?: string; ou
         throw usage(`${a} needs a directory`, `pass ${a} <dir>`);
       o[a === '--out' ? 'out' : 'recipes'] = v;
     } else if (a.startsWith('-'))
-      throw usage(
-        `unknown flag ${a} for t3d plan check`,
-        'flags: --recipes <dir> --out <dir> --json',
-      );
+      throw unknownWord('flag', a, ['--recipes', '--out', '--json', '--help'], ['plan', ...argv]);
     else o.file = a;
   }
   return o;
@@ -53,7 +51,10 @@ function readStats(file: string): BuiltStats | undefined {
 /** Check a plan file on disk; the folders default from the plan (see header). */
 export function planCheck(argv: readonly string[]): PlanReport {
   if (argv[0] !== 'check')
-    throw usage(`unknown plan command "${argv[0] ?? ''}"`, 'run t3d plan check [assets/PLAN.md]');
+    throw usage(
+      argv[0] === undefined ? 't3d plan needs a command' : `unknown plan command "${argv[0]}"`,
+      shellLine(['plan', 'check', ...(argv[0]?.endsWith('.md') ? [argv[0]] : [])]),
+    );
   const o = options(argv);
   const candidates = [...new Set(ENGINES.map((e) => join(engineLayout(e).recipes, 'PLAN.md')))];
   const file = o.file ?? candidates.find((c) => existsSync(c));

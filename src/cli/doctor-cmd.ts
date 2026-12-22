@@ -17,6 +17,7 @@ import { usage } from './flags.ts';
 import { queueChecks } from './queue/index.ts';
 import { envelope, printError } from './report.ts';
 import { serverStatus } from './server-cmd.ts';
+import { unknownWord } from './suggest.ts';
 import {
   biggestGpu,
   blenderStepsCheck,
@@ -24,6 +25,7 @@ import {
   firstTool,
   type Gpu,
   type Host,
+  noServerDir,
   PROFILES,
   realHost,
   refusal,
@@ -143,8 +145,8 @@ async function serverChecks(host: Host, p: TierPaths): Promise<Check[]> {
           id: 'server-code',
           group: 'server',
           status: 'info',
-          detail: 'examples/neural-server not found',
-          fix: serverDirFix,
+          detail: noServerDir(host),
+          fix: serverDirFix('setup tools'),
         },
     s.running
       ? {
@@ -253,7 +255,9 @@ export async function doctorMain(
   try {
     const extra = argv.find((a) => a !== '--json');
     if (extra !== undefined)
-      throw usage(`t3d doctor takes no argument '${extra}'`, 't3d doctor [--json]');
+      throw extra.startsWith('-')
+        ? unknownWord('flag', extra, ['--json', '--help'], ['doctor', ...argv])
+        : usage(`t3d doctor takes no argument '${extra}'`, 't3d doctor [--json]');
     const r = await doctor(host);
     if (json) envelope(true, r);
     else printDoctor(r);

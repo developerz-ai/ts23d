@@ -14,8 +14,9 @@ export interface Spin {
 
 export interface Slide {
   readonly kind: 'slide';
-  /** Peak offset of a sinusoidal back-and-forth (a gate, a sliding panel, a lift). */
+  /** Peak offset of a sinusoidal back-and-forth (a gate, a sliding panel, a lift), metres. */
   readonly offset: Vec3;
+  /** Cycles per second. */
   readonly hz: number;
   /** Move only from rest to rest + offset and back (a sliding door), not to both sides. */
   readonly oneWay?: boolean;
@@ -27,6 +28,7 @@ export interface Sway {
   readonly axis: Vec3;
   /** Peak angle either side of rest: turret scan, gun elevation, wind in a crown, a door ajar. */
   readonly degrees: number;
+  /** Cycles per second. */
   readonly hz: number;
   /** Swing only from rest to +degrees and back (a signal arm dropping, a hatch opening). */
   readonly oneWay?: boolean;

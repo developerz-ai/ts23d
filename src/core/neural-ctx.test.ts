@@ -45,6 +45,12 @@ describe('ctx.neural', () => {
     );
   });
 
+  it('refuses a misspelt task and a missing request, naming the closest task', () => {
+    const read = neuralReader('probe') as unknown as (...a: unknown[]) => unknown;
+    expect(() => read('imgae', { seed: 1 })).toThrow(/did you mean 'image'/);
+    expect(() => read('image')).toThrow('T3D_RECIPE_INVALID');
+  });
+
   it('refuses an input not named by a sha256, and a fractional seed, on every machine', () => {
     const read = neuralReader('probe');
     expect(() =>

@@ -5,88 +5,80 @@ Runs the same task scripts as ts23d's blenderAdapter (examples/blender/tasks/*.p
 first match wins (profile table `[plugins.blender-cloth]` etc.):
   blender = "/path/to/blender"   a Blender app, headless (--factory-startup, -t 1, exit code 3)
   python  = "~/.ts23d/venv-bpy/.venv/bin/python"   an env with `pip install bpy` (pinned LTS + its Python)
-  (neither)                      `import bpy` in this server's own env (its Python must match bpy's)
+  (neither)                      this server's own Python, when bpy is installed in it
 Every way writes job.json beside the inputs and reads report.json, exactly like the TS adapter.
-weights_sha256 = sha256(Blender version + the task's script bytes): an upgrade or a script edit is a
-new cache key. Outputs: 'own' — "What you create with Blender is your sole property" (blender.org/
-about/license); these scripts call bpy, so they are GPL-2.0-or-later like Blender.
-Blender is not thread-safe and keeps one scene per process: isolate = true runs each job's load in a
-child process the server ends on unload.
+weights_sha256 = sha256(Blender version + the task's script bytes): an upgrade is a new cache key
+(jobs.py refuses a result once the version is not the one the server listed). The scripts are read
+once and each job runs a copy of those very bytes: an edit counts from the next start of the server.
+Outputs: 'own' — "What you create with Blender is your sole property" (blender.org/about/license);
+these scripts call bpy, so they are GPL-2.0-or-later like Blender.
+Each job is a program of its own, whichever way: Blender keeps one scene per process, and a step
+program's `script` step is code, which must not run in the server or start with its credentials.
 """
 
 from __future__ import annotations
 
 import hashlib
-import importlib
 import importlib.util
 import json
-import os
-import subprocess
+import re
 import sys
 from pathlib import Path
+from typing import Any
 
+from plugins import _proc
+from plugins._program import Program
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 BLENDER_DIR = Path(__file__).resolve().parents[2] / "blender"
 EXT = {"model/gltf-binary": "glb", "image/png": "png", "application/json": "json"}
 LICENCE = 'own (Blender licence: "What you create with Blender is your sole property"; scripts GPL-2.0-or-later)'
 VERSION_EXPR = "import bpy; print('Blender', bpy.app.version_string)"
+VERSION = re.compile(r"^Blender (.*)$", re.M)
 
 
 class _BlenderTask(Plugin):
     licence = LICENCE
-    isolate = True
     vram_gb = 0.0
-    step_files: tuple[str, ...] = ()
 
-    def _route(self) -> tuple[str, Path | None]:
-        if self.option_path("blender"):
-            return "blender", self.option_path("blender")
-        if self.option_path("python"):
-            return "python", self.option_path("python")
-        return "inline", None
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
+        super().__init__(options)
+        app, python = self.option_path("blender"), self.option_path("python")
+        self.route = "blender" if app else "python"
+        here = sys.executable if importlib.util.find_spec("bpy") else None
+        self.asked = app or python or here
+        self.program = Program(self.asked)
 
     def available(self) -> str | None:
-        route, exe = self._route()
-        if route == "inline":
-            return (
-                None
-                if importlib.util.find_spec("bpy")
-                else "no bpy here: pip install bpy (matching Python), or set `python`/`blender`"
-            )
-        if exe is None or not os.access(exe, os.X_OK):
-            return f"{route} '{exe}' is not an executable"
-        return None
+        if self.asked is None:
+            return "no bpy here: pip install bpy (matching Python), or set `python`/`blender`"
+        return None if self.program.path else f"{self.route} '{self.asked}' is not an executable"
 
     def _version(self) -> str:
-        route, exe = self._route()
-        if route == "inline":
-            import bpy
+        args = ["--factory-startup", "-noaudio", "--version"] if self.route == "blender" else ["-I", "-c", VERSION_EXPR]
+        return self.program.version(args, VERSION)
 
-            return bpy.app.version_string
-        args = (
-            [str(exe), "--factory-startup", "-noaudio", "--version"]
-            if route == "blender"
-            else [str(exe), "-I", "-c", VERSION_EXPR]
-        )
-        out = subprocess.run(args, capture_output=True, text=True, timeout=120, check=False).stdout
-        line = next((ln for ln in out.splitlines() if ln.startswith("Blender ")), "")
-        if not line:
-            raise PluginError(f"{self.name}: {exe} printed no Blender version")
-        return line[len("Blender ") :].strip()
+    def _scripts(self) -> dict[str, bytes]:
+        """The task's scripts by their path in BLENDER_DIR, read once: the bytes hashed are the bytes
+        run. Among the options, so that a child process of this plug-in (`isolate = true`) has them."""
+        if "_scripts" not in self.options:
+            paths = [
+                BLENDER_DIR / "ts23d_job.py",
+                BLENDER_DIR / "tasks" / "common.py",
+                BLENDER_DIR / "tasks" / f"{self.task}.py",
+                *self._step_scripts(),
+            ]
+            self.options["_scripts"] = {str(p.relative_to(BLENDER_DIR)): p.read_bytes() for p in paths}
+        return self.options["_scripts"]
 
-    def _scripts(self) -> list[Path]:
-        return [
-            BLENDER_DIR / "ts23d_job.py",
-            BLENDER_DIR / "tasks" / "common.py",
-            BLENDER_DIR / "tasks" / f"{self.task}.py",
-            *(BLENDER_DIR / "tasks" / "steps" / f"{name}.py" for name in self.step_files),
-        ]
+    def _step_scripts(self) -> list[Path]:
+        """More scripts the task imports: every one, or an edit would keep the old cache key."""
+        return []
 
     def weights_sha256(self) -> str | None:
         h = hashlib.sha256(f"blender {self._version()}\n".encode())
-        for p in self._scripts():
-            h.update(p.read_bytes())
+        for script in self._scripts().values():
+            h.update(script)
         return h.hexdigest()
 
     def run(self, job: Job) -> Result:
@@ -107,50 +99,36 @@ class _BlenderTask(Plugin):
             files[sha] = name
         spec = {"contract": "t3d-blender/1", "task": job.task, "request": job.request, "inputs": files}
         (work / "job.json").write_text(json.dumps(spec))
-        route, exe = self._route()
-        if route == "inline":
-            self._inline(job, files)
-        else:
-            entry = str(BLENDER_DIR / "ts23d_job.py")
-            head = (
-                [
-                    str(exe),
-                    "-b",
-                    "--factory-startup",
-                    "-noaudio",
-                    "-t",
-                    str(int((job.request.get("params") or {}).get("threads", 1))),
-                    "--python-exit-code",
-                    "3",
-                    "--python",
-                    entry,
-                ]
-                if route == "blender"
-                else [str(exe), "-I", entry]
-            )
-            cmd = [*head, "--", str(work / "job.json")]
-            job.log.append(" ".join(cmd))
-            r = subprocess.run(
-                cmd,
-                cwd=work,
-                capture_output=True,
-                text=True,
-                timeout=float(self.options.get("timeout_s", 600)),
-                check=False,
-            )
-            if r.returncode != 0 and not (work / "report.json").exists():
-                tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
-                raise PluginError(f"{self.name}: blender exited {r.returncode}:\n{tail}")
+        # `tasks` is a package of the job's own, whatever else is named so where this Blender looks.
+        for path, script in {"tasks/__init__.py": b"", **self._scripts()}.items():
+            to = work / "scripts" / path
+            to.parent.mkdir(parents=True, exist_ok=True)
+            to.write_bytes(script)
+        entry = str(work / "scripts" / "ts23d_job.py")
+        exe = str(self.program.path)
+        head = (
+            [
+                exe,
+                "-b",
+                "--factory-startup",
+                "-noaudio",
+                "-t",
+                str(int((job.request.get("params") or {}).get("threads", 1))),
+                "--python-exit-code",
+                "3",
+                "--python",
+                entry,
+            ]
+            if self.route == "blender"
+            else [exe, "-I", entry]
+        )
+        cmd = [*head, "--", str(work / "job.json")]
+        job.log.append(" ".join(cmd))
+        r = _proc.execute(cmd, float(self.options.get("timeout_s", 600)), cwd=work)
+        if r.returncode != 0 and not (work / "report.json").exists():
+            tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
+            raise PluginError(f"{self.name}: blender exited {r.returncode}:\n{tail}")
         return self._outputs(work)
-
-    def _inline(self, job: Job, files: dict[str, str]) -> None:
-        if str(BLENDER_DIR) not in sys.path:
-            sys.path.insert(0, str(BLENDER_DIR))
-        common = importlib.import_module("tasks.common")
-        task = importlib.import_module(f"tasks.{job.task}")
-        common.reset_scene()
-        result = task.run(job.request, {sha: str(job.workdir / n) for sha, n in files.items()}, str(job.workdir))
-        (job.workdir / "report.json").write_text(json.dumps({"ok": True, **result}))
 
     def _outputs(self, work: Path) -> Result:
         try:
@@ -159,6 +137,10 @@ class _BlenderTask(Plugin):
             raise PluginError(f"{self.name}: no readable report.json ({e})") from e
         if not report.get("ok"):
             raise PluginError(f"{self.name}: {report.get('error', 'report says not ok')}")
+        listed = self._version()
+        ran = str(report.get("blender", listed))
+        if ran.split(" ")[0] != listed.split(" ")[0]:  # bpy upgraded inside one Python, whose file stays
+            raise PluginError(f"{self.name}: this ran on Blender {ran}, listed as {listed}: restart the server")
         outs = []
         for o in report.get("outputs", []):
             name = str(o.get("file", ""))
@@ -194,23 +176,11 @@ class BlenderSteps(_BlenderTask):
     """An ordered step program (t3d-blender-steps/1) on a mesh → GLB with lod0..2 + a JSON report.
 
     The bake step uses the GPU when Cycles finds one: run it while no model is resident.
-    step_files mirrors BLENDER_STEP_FILES in src/neural/blender-adapter.ts (same order).
     """
 
     name = "blender-steps"
     task = "blender"
-    step_files = (
-        "__init__",
-        "state",
-        "io",
-        "clean",
-        "remesh",
-        "retopo",
-        "build",
-        "deform",
-        "uv",
-        "bake",
-        "bake_source",
-        "bind",
-        "lods",
-    )
+
+    def _step_scripts(self) -> list[Path]:
+        steps = (BLENDER_DIR / "tasks" / "steps").glob("*.py")
+        return sorted(p for p in steps if not p.name.startswith("test_"))

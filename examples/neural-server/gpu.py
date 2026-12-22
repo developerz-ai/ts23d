@@ -56,7 +56,8 @@ def free_mib() -> int | None:
 
 
 def lease_path() -> Path:
-    home = Path(os.environ.get("TS23D_HOME", Path.home() / ".ts23d"))
+    # Empty = unset, and `~/` is the home directory, as t3d reads it: both must meet at one lock.
+    home = Path(os.environ.get("TS23D_HOME") or "~/.ts23d").expanduser()
     d = home / "gpu"
     d.mkdir(parents=True, exist_ok=True)
     return d / "machine.lock"
@@ -77,30 +78,36 @@ class GpuLease:
             return "unknown"
 
     def acquire(self, timeout_s: float, on_wait: Callable[[str], None] = lambda _: None, poll_s: float = 1.0) -> None:
+        """`on_wait` hears who holds it before every wait, and may raise to stop waiting."""
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
+        try:
+            self._take(fd, timeout_s, on_wait, poll_s)
+            os.ftruncate(fd, 0)
+            os.pwrite(fd, f"pid {os.getpid()} {self.holder}\n".encode(), 0)
+        except BaseException:
+            os.close(fd)  # which gives up the lock, when it was taken
+            raise
+        self.fd = fd
+
+    def _take(self, fd: int, timeout_s: float, on_wait: Callable[[str], None], poll_s: float) -> None:
         deadline = time.monotonic() + timeout_s
         while True:
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
+                return fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 who = self.holder_of()
                 if time.monotonic() >= deadline:
-                    os.close(fd)
                     raise GpuBusy(f"gpu busy for {timeout_s:g} s: held by {who}") from None
                 on_wait(f"gpu busy: {who}")
                 time.sleep(poll_s)
-        os.ftruncate(fd, 0)
-        os.pwrite(fd, f"pid {os.getpid()} {self.holder}\n".encode(), 0)
-        self.fd = fd
 
     def release(self) -> None:
         if self.fd is None:
             return
-        os.ftruncate(self.fd, 0)
-        fcntl.flock(self.fd, fcntl.LOCK_UN)
-        os.close(self.fd)
-        self.fd = None
+        fd, self.fd = self.fd, None
+        with contextlib.suppress(OSError):  # only a note: the next holder writes its own over it
+            os.ftruncate(fd, 0)
+        os.close(fd)  # which gives up the lock
 
 
 def wait_for_vram(

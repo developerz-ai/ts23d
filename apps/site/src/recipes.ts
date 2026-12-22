@@ -1,10 +1,5 @@
-// Page-side recipe files: which entry module makes an asset, every TypeScript file in its folder
-// (multi-file recipes: siblings and nested folders) as raw text fetched on demand, and the worker's
-// catalog for recipes that have no committed renders yet. The page bundle never imports a recipe
-// module, so it never carries the library itself.
-
-import { catalog } from './compile.ts';
-import type { AssetInfo } from './compile-protocol.ts';
+// The TypeScript of every recipe file (multi-file recipes: siblings and nested folders) as raw text,
+// each its own small chunk fetched on demand. Loaded with the source panel, never on the first page.
 
 const ROOT = '../../../recipes/';
 const sources = import.meta.glob<string>(
@@ -15,35 +10,13 @@ const FILES = Object.keys(sources)
   .map((p) => p.slice(ROOT.length))
   .sort();
 
-export interface Recipe {
-  /** Entry module under recipes/, e.g. `t34/t34.ts`. */
-  readonly file: string;
-  /** Every recipe file in the folder, entry first, e.g. `dragon/head.ts`, `roadster_v10/body/shape.ts`. */
-  readonly files: readonly string[];
-  /** One file's TypeScript, fetched on demand (each file is its own small chunk). */
-  readonly source: (file?: string) => Promise<string>;
+/** The files of the recipe whose entry is `file` (`t34/t34.ts`), entry first. */
+export function filesOf(file: string): string[] {
+  const folder = `${file.split('/')[0]}/`;
+  return [file, ...FILES.filter((f) => f !== file && f.startsWith(folder))];
 }
 
-/** The recipe whose entry is `file`, or null when no such module is committed. */
-export function recipeAt(file: string): Recipe | null {
-  if (!FILES.includes(file)) return null;
-  const folder = file.split('/')[0] ?? '';
-  const rest = FILES.filter((f) => f !== file && f.startsWith(`${folder}/`));
-  return {
-    file,
-    files: [file, ...rest],
-    source: (f = file) => sources[`${ROOT}${f}`]?.() ?? Promise.resolve(''),
-  };
-}
-
-/** The default entry for a folder: `recipes/<folder>/<folder>.ts`. */
-export const entryFor = (folder: string): Recipe | null => recipeAt(`${folder}/${folder}.ts`);
-
-/** Assets the worker found, with their recipes (imports every recipe module: call it lazily). */
-export async function loadCatalog(): Promise<{ asset: AssetInfo; recipe: Recipe }[]> {
-  const entries = await catalog();
-  return entries.flatMap((e) => {
-    const recipe = recipeAt(e.file);
-    return recipe ? [{ asset: e.asset, recipe }] : [];
-  });
+export function sourceOf(file: string): Promise<string> {
+  const load = sources[`${ROOT}${file}`];
+  return load ? load() : Promise.reject(new Error(`recipes/${file} is not published`));
 }

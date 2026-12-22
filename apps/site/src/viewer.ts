@@ -1,9 +1,8 @@
 // The viewer: a compiled asset in one of two modes. Studio (default) is a product shot (category
-// look; AO + MSAA on the high tier), orbit with a slow turntable, any baked clip on Play and a
-// skinned asset's skeleton (viewer-motion.ts). Scene runs a looping scenario on a diorama picked
-// from the named parts; a water asset swims with no diorama or floor. Playback rules: autoplay.ts.
-// Also LOD, wireframe and trim-sheet toggles, the parts list, a GLB per LOD; heavy assets open at
-// LOD1 with a LOD0 button, and a progress bar runs while the worker compiles (failure: a message).
+// look; AO + MSAA on the high tier): orbit, a slow turntable, any baked clip on Play, a skinned
+// asset's skeleton. Scene runs a looping scenario on a diorama picked from the named parts; a water
+// asset swims with no diorama or floor. Playback rules: autoplay.ts. Heavy assets open at LOD1 with
+// a LOD0 button; the worker compiles meanwhile and the page never waits for it or for the GPU.
 
 import { AnimationMixer, Box3, Group, type Object3D, Timer, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -11,7 +10,6 @@ import { playingOnArrival } from './autoplay.ts';
 import { backdrop } from './backdrop.ts';
 import { categoryOf } from './categories.ts';
 import { type BuildRequest, cancelBuild, type Lod, recipe } from './compile.ts';
-import { renderDownloads } from './downloads.ts';
 import { estimateSeconds } from './lod-policy.ts';
 import { LOOKS, type Look, lookFor } from './look.ts';
 import { MeasureTools } from './measure-tools.ts';
@@ -19,20 +17,21 @@ import { Particles } from './particles.ts';
 import type { Post } from './post.ts';
 import { FrameBudget, qualityTier, tierPinned } from './quality.ts';
 import type { Scenario } from './scenarios/types.ts';
+import { ShaderGate } from './shader-gate.ts';
 import { Shown } from './shown.ts';
 import { disposeTree, Stage } from './stage.ts';
 import { anisotropyOf, studioRenderer } from './studio.ts';
+import type { Subject } from './subject.ts';
 import { bindTextureSets } from './texture-sets.ts';
 import { setWireframe, showSheet } from './textures.ts';
 import { reducedMotion } from './theme.ts';
-import { disposeStaged, loadStaged, type Staged, type Subject } from './viewer-load.ts';
+import { listenToKeys, nameView } from './viewer-keys.ts';
+import { disposeStaged, loadStaged, type Staged } from './viewer-load.ts';
 import { Motion, pickable } from './viewer-motion.ts';
 import { Outline, renderBuild } from './viewer-panels.ts';
 import { Progress, syncLod0 } from './viewer-progress.ts';
 import { bindUi, type Mode, showScenario, syncUi, wireUi } from './viewer-ui.ts';
 import { CancelledError } from './worker-pool.ts';
-
-export type { Subject } from './viewer-load.ts';
 
 export class Viewer {
   readonly stage = new Stage(true);
@@ -58,6 +57,7 @@ export class Viewer {
   private scenario: Scenario | null = null;
   private mixer: AnimationMixer | null = null;
   private readonly outline = new Outline(this.stage.scene);
+  private readonly shaders = new ShaderGate(this.renderer, this.stage.scene, this.stage.camera);
   private playing = false;
   private wireframe = false;
   private textured = false;
@@ -92,14 +92,12 @@ export class Viewer {
         this.resize();
       });
     const canvas = this.renderer.domElement;
-    canvas.tabIndex = 0;
-    canvas.setAttribute('role', 'img');
     this.ui.viewport.prepend(canvas);
     this.controls = new OrbitControls(this.stage.camera, canvas);
     this.tools = new MeasureTools(root, this.stage, canvas, this.stage.camera);
     this.controls.enableDamping = !reducedMotion();
     this.controls.autoRotateSpeed = 0.6;
-    this.controls.listenToKeyEvents(canvas);
+    listenToKeys(canvas, this.controls);
     // Any touch of the controls stops the turntable: the user is looking at something.
     this.controls.addEventListener('start', () => {
       this.controls.autoRotate = false;
@@ -223,20 +221,18 @@ export class Viewer {
     const { mode, playing } = this;
     const swims = water && this.motion.has;
     this.playing = playingOnArrival({ fresh, mode, playing, swims, reduced: reducedMotion() });
-    if (fresh) {
-      renderDownloads(this.ui.downloads, asset);
-      this.onSize?.(new Box3().setFromObject(loaded.scene).getSize(new Vector3()));
-    }
+    if (fresh) this.onSize?.(new Box3().setFromObject(loaded.scene).getSize(new Vector3()));
     this.onModel?.(scenic ? null : loaded.scene);
     syncUi(this.ui, lod, this.mode, this.playing);
     syncLod0(this.ui.lod0, asset, lod, false);
     this.ui.play.disabled = this.mode === 'studio' && !this.motion.has;
-    this.renderer.domElement.setAttribute('aria-label', `3D view of ${asset.name}, LOD ${lod}`);
+    nameView(this.renderer.domElement, `3D view of ${asset.name}, LOD ${lod}`, !scenic);
     renderBuild(this.ui, loaded.built, emitters.length, sets, (name) =>
       this.outline.show(this.model, name),
     );
     this.ui.status.textContent = `Showing ${asset.name} at LOD ${lod}.`;
-    return true;
+    await this.shaders.warm(this.post?.target ?? null);
+    return ticket === this.token;
   }
 
   private teardown(): void {
@@ -251,15 +247,18 @@ export class Viewer {
     this.stage.relight();
   }
 
-  private applyTextures(): Promise<void> {
+  private async applyTextures(): Promise<void> {
     const model = this.model;
     const wanted = (): boolean => this.textured && this.model === model;
     const size = this.tier === 'high' ? 2048 : 1024;
-    return showSheet(model, size, anisotropyOf(this.renderer), wanted, this.ui);
+    await showSheet(model, size, anisotropyOf(this.renderer), wanted, this.ui);
+    await this.shaders.warm(this.post?.target ?? null);
   }
 
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.ui.viewport;
+    // Hidden (the visitor went back to the gallery): a zero-sized target is a WebGL error a frame.
+    if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.post?.setSize(w, h, this.renderer.getPixelRatio());
     this.stage.resize(w, h);
@@ -292,6 +291,7 @@ export class Viewer {
     this.stage.syncShadow(this.model);
     // Scenarios may clear the sky they painted; fall back to the look's backdrop.
     this.stage.scene.background ??= backdrop(this.look);
+    if (!this.shaders.open) return;
     this.budget.tick(dt);
     if (this.post) this.post.render();
     else this.renderer.render(this.stage.scene, this.stage.camera);

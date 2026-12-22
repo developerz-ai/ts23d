@@ -1,296 +1,240 @@
-// Entry: the home page (live showcase, gallery, how it works) and the asset page, routed by hash:
-// `#<asset_name>` opens an asset; an in-page anchor (`#main`, "Skip to content") keeps the shown
-// view; anything else is home (a malformed hash too, `route.ts`). Committed renders draw the gallery at
-// once and already name each recipe's entry file, so viewers start compiling immediately; the
-// worker's full catalog (recipes with no renders yet) loads when the page is idle. The viewer and
-// its panels are a lazy chunk, fetched on the first asset page. Without WebGL neither the showcase
-// nor the viewer starts: the committed renders stay, with one line saying why (GLBs still download).
-// An asset with two tiers gets a "CPU tier / Model tier" switch: a pair (`<name>_hybrid` with
-// committed model outputs) or one model-first recipe that holds both. Either way `#<name>` opens
-// the model tier and `#<name>@cpu` the CPU tier.
+// Entry: the router over two views, home (stage, gallery, how it works) and one asset's page. Every
+// address is a real page (route.ts, page/pages.ts), so the first view needs none of this; from then
+// on a click swaps the view in place, which keeps compiled assets, and Back returns to the same
+// card at the same scroll position. This chunk is the gallery alone: the asset page is a second
+// chunk, the viewer (three.js) a third, the recipe compiler a worker, each fetched when needed.
 
 import './style.css';
-import { NEURAL } from 'virtual:ts23d-media';
-import { manifest } from './compile.ts';
-import { creditLine, renderCredits } from './credits-panel.ts';
-import { renderDetails, renderModelSize } from './details.ts';
-import { renderDownloads } from './downloads.ts';
-import { loadFacts } from './facts.ts';
+import { MEDIA, NEURAL, UNRENDERED } from 'virtual:ts23d-media';
+import type { AssetPage } from './asset-page.ts';
+import { addCopyButtons } from './copy.ts';
+import { announce, must } from './dom.ts';
 import { Gallery } from './gallery.ts';
-import { renderHow } from './how.ts';
-import { FLAGSHIPS, type Item, mediaItems, mergeRecipes, order } from './items.ts';
-import { startLod } from './lod-policy.ts';
-import { renderQuality } from './quality-panel.ts';
-import { loadCatalog } from './recipes.ts';
-import { renderRenders } from './renders-panel.ts';
-import { decodeHash, keepsView, toAnchor } from './route.ts';
-import { Showcase } from './showcase.ts';
-import type { SoundPanel } from './sound-panel.ts';
-import { renderRecipe } from './source.ts';
+import { type Item, itemsOf } from './item.ts';
+import { HOME_TITLE } from './page/titles.ts';
 import {
-  baseOf,
-  CPU_SUFFIX,
-  gridItems,
-  HYBRID,
-  modelOnly,
-  pairOf,
-  parseHash,
-  selfTiered,
-  showcaseItems,
-  type Tier,
-  tierSwitch,
-} from './tier-toggle.ts';
-import type { Subject, Viewer } from './viewer.ts';
-import { endInMessage, hasWebGl, loadingParts, noWebGlLine } from './viewer-fallback.ts';
+  assetPath,
+  type Cause,
+  hashAsset,
+  isPlainClick,
+  landing,
+  queryOf,
+  routeOf,
+  searchOf,
+} from './route.ts';
+import { startStage } from './stage-button.ts';
+import { type View, viewKey, viewOf } from './tier-toggle.ts';
+import { type Left, type Mark, Trail } from './trail.ts';
 
-const $ = <T extends HTMLElement>(sel: string): T => {
-  const node = document.querySelector<T>(sel);
-  if (!node) throw new Error(`page markup is missing ${sel}`);
-  return node;
-};
+const base = import.meta.env.BASE_URL;
+let items = itemsOf(MEDIA);
+const home = must('[data-view="home"]');
+const page = must('[data-view="asset"]');
+const main = must('main');
+const known = (name: string): boolean => items.some((i) => i.name === name);
 
-/** The flagships first (items.ts), then the rest of the showcase. */
-const FEATURED = [
-  ...FLAGSHIPS,
-  'tiger_1',
-  'roadster_v10',
-  'loco_440',
-  'rts_faction',
-  'dropship',
-  'pbr_showcase',
-  'eiffel_tower',
-  'mountain_range',
-];
+/** Absent on an asset's static page, which leaves the home view out: going home loads that page. */
+const gallery = home.childElementCount
+  ? new Gallery(home, { base, neural: NEURAL }, (q) => keepQuery(searchOf(q)))
+  : null;
 
-let items: Item[] = order(mediaItems());
-const home = $('[data-view="home"]');
-const page = $('[data-view="asset"]');
-const pair = (item: Item): Item | null => pairOf(item, items, NEURAL);
-/** True when `item`'s own recipe holds both tiers (model-first, CPU fallback). */
-const self = (item: Item): boolean => selfTiered(item, NEURAL);
-/** True for a hybrid with no listed CPU asset: it is shown on its model outputs, with no switch. */
-const only = (item: Item): boolean => modelOnly(item, items, NEURAL);
-/** The card's switch: the hybrid and its credit line, when the asset has one. */
-const tiersOf = (item: Item) => {
-  const hybrid = pair(item);
-  return hybrid ? { hybrid, line: creditLine(NEURAL[hybrid.folder] ?? []) } : null;
-};
-const gallery = new Gallery($('[data-gallery]'), $('[data-filters]'), $('[data-count]'), tiersOf);
-gallery.render(gridItems(items));
-
-const tiger = items.find((i) => i.name === 'tiger_1') ?? items.find((i) => i.media?.sheet);
-renderHow($('#how'), tiger?.media?.sheet ? { name: tiger.folder, src: tiger.media.sheet } : null);
-
-const featured = (): Item[] =>
-  FEATURED.map((n) => items.find((i) => i.name === n)).filter((i) => i !== undefined);
-
-const posterItem = featured().find((i) => i.media?.hero);
-if (posterItem?.media?.hero) $<HTMLImageElement>('[data-poster]').src = posterItem.media.hero;
-
-const roots = { info: $('[data-info]'), measures: $('[data-measures-section]') };
-let viewer: Promise<{ viewer: Viewer; sounds: SoundPanel }> | null = null;
-let current: Item | null = null;
-let currentTier: Tier = 'cpu';
-let showcaseOn = false;
-const webgl = hasWebGl(() => document.createElement('canvas'));
-const loading = loadingParts($('[data-loading]'));
-
-/** What the viewer needs to know about an item (the model tier also brings its model outputs). */
-const subjectOf = (
-  item: Item,
-  tier: Tier = self(item) || only(item) ? 'models' : 'cpu',
-): Subject => {
-  const neural = tier === 'models' ? (NEURAL[item.folder] ?? []) : [];
-  return {
-    name: item.name,
-    kind: item.kind,
-    tags: item.tags,
-    triangles: item.media?.triangles ?? [],
-    ...(item.recipe ? { file: item.recipe.file } : {}),
-    ...(neural.length ? { neural: { recipe: item.folder, dirs: neural.map((n) => n.dir) } } : {}),
-  };
-};
-
-/** The viewer chunk (three.js controls, scenarios, particles, measuring, sounds), once. */
-function viewerChunk(): NonNullable<typeof viewer> {
-  viewer ??= Promise.all([import('./viewer.ts'), import('./sound-panel.ts')]).then(
-    ([{ Viewer }, { SoundPanel }]) => {
-      const v = new Viewer($('[data-viewer]'));
-      v.onSize = (size) => renderModelSize(roots.info, size);
-      let model: Parameters<NonNullable<Viewer['onModel']>>[0] = null;
-      v.onModel = (m) => {
-        model = m;
-      };
-      v.tools.liverySource = (name) => {
-        const item = items.find((i) => i.name === name);
-        return item?.media
-          ? loadFacts(item).then((f) => ({ paint: f?.paint ?? {}, variants: f?.variants ?? {} }))
-          : manifest(name, item?.recipe?.file).then((m) => ({
-              paint: m.paint ?? {},
-              variants: m.variants ?? {},
-            }));
-      };
-      const sounds = new SoundPanel($('[data-sound-section]'), {
-        camera: v.stage.camera,
-        model: () => model,
-      });
-      return { viewer: v, sounds };
-    },
-  );
-  return viewer;
+let typing = 0;
+/** The search typed but not yet in the URL (Safari refuses more than 100 changes in 30 s). */
+let unsaved: string | null = null;
+function keepQuery(search: string): void {
+  unsaved = search;
+  clearTimeout(typing);
+  typing = window.setTimeout(saveQuery, 250);
+}
+function saveQuery(): void {
+  if (unsaved !== null) history.replaceState(history.state, '', `${base}${unsaved}`);
+  unsaved = null;
 }
 
-function neighbours(item: Item): void {
-  const list = gridItems(items);
-  const at = list.indexOf(item);
-  const link = (sel: string, other: Item | undefined): void => {
-    const a = $<HTMLAnchorElement>(sel);
-    a.hidden = !other;
-    if (other) {
-      a.href = `#${other.name}`;
-      a.querySelector('span')?.replaceChildren(other.title);
-    }
-  };
-  link('[data-prev]', list[(at - 1 + list.length) % list.length]);
-  link('[data-next]', list[(at + 1) % list.length]);
+/** The asset view shown (`viewKey`), or null for home. */
+let current: string | null = null;
+let asset: Promise<AssetPage> | null = null;
+const assetChunk = () => import('./asset-page.ts');
+const assetPage = (): Promise<AssetPage> => {
+  asset ??= assetChunk().then(({ AssetPage }) => new AssetPage(page, NEURAL, base));
+  return asset;
+};
+
+/** True until the recipes with no committed renders are listed: a name may still turn up. */
+let listing = UNRENDERED.length > 0;
+
+/** Show what the address names. */
+function route(cause: Cause): void {
+  const old = hashAsset(location.hash, known);
+  if (old)
+    history.replaceState(history.state, '', assetPath(base, old.name, old.tier, location.search));
+  const to = routeOf(base, location);
+  const view = to?.view === 'asset' ? viewOf(to.name, to.tier, items, NEURAL) : null;
+  if (view) void openAsset(view, cause);
+  else {
+    // A name nobody knows (yet): the gallery says so, searching for it.
+    if (to?.view === 'asset' && !listing)
+      history.replaceState(
+        history.state,
+        '',
+        `${base}${searchOf({ text: to.name, category: null })}`,
+      );
+    openHome(cause);
+  }
 }
 
-/** The tier switch and the credits under the viewer, for `base` shown on `tier`. */
-function renderTier(base: Item, hybrid: Item | null, tier: Tier): void {
-  const bar = $('[data-tier-bar]');
-  const both = self(base);
-  const hash = (t: Tier): string =>
-    t === 'models' ? (hybrid ?? base).name : `${base.name}${CPU_SUFFIX}`;
-  bar.hidden = !hybrid && !both;
-  bar.replaceChildren(
-    ...(bar.hidden
-      ? []
-      : [tierSwitch(`Tier of ${base.name}`, tier, (t) => location.replace(`#${hash(t)}`))]),
-  );
-  const shown = tier === 'models' && hybrid ? hybrid : base;
-  renderCredits($('[data-credits]'), {
-    tier,
-    paired: !bar.hidden,
-    fallback: both,
-    neural: tier === 'models' ? (NEURAL[shown.folder] ?? []) : [],
-    data: shown.media?.data ?? [],
-    folder: shown.folder,
-  });
-}
-
-function openAsset(base: Item, tier: Tier | null = null): void {
-  const hybrid = pair(base);
-  // An asset with a model tier (one recipe holding both, or a `_hybrid` pair) opens on it;
-  // `#<name>@cpu` opens the CPU tier.
-  const on: Tier = only(base) ? 'models' : self(base) || hybrid ? (tier ?? 'models') : 'cpu';
-  const item = on === 'models' && hybrid ? hybrid : base;
-  const same = current === base && currentTier === on;
-  const sameAsset = current === base;
-  current = base;
-  currentTier = on;
+async function openAsset(view: View<Item>, cause: Cause): Promise<void> {
+  const { base: item, tier } = view;
+  const key = viewKey(view);
+  const asked = view.both && tier === 'cpu' ? 'cpu' : null;
+  const path = assetPath(base, item.name, asked, location.search);
+  if (location.pathname + location.search !== path)
+    history.replaceState(history.state, '', path + location.hash);
+  if (key === current) {
+    // Back from an anchor on the page already shown: only the scroll position differs.
+    if (!page.hidden) settle(cause);
+    return;
+  }
+  current = key;
+  let to: AssetPage;
+  try {
+    to = await assetPage();
+  } catch (error) {
+    if (current !== key) return;
+    // The chunk is gone (the site was published again): the asset's own page has the new one.
+    console.warn('ts23d: loading the asset page instead of opening it here', error);
+    if (cause !== 'load') location.assign(path);
+    return;
+  }
+  if (current !== key) return;
   home.hidden = true;
   page.hidden = false;
-  document.title = `${item.title} · ts23d`;
-  $('[data-crumb-cat]').textContent = base.category;
-  $('[data-crumb-name]').textContent = item.name;
-  neighbours(base);
-  renderTier(base, hybrid, on);
-  renderDetails(roots, item);
-  renderRenders($('[data-renders-section]'), item);
-  renderQuality($('[data-quality-section]'), item);
-  const poster = $<HTMLImageElement>('[data-viewer-poster]');
-  poster.hidden = !item.media?.hero;
-  if (item.media?.hero) poster.src = item.media.hero;
-  if (!sameAsset) window.scrollTo({ top: 0 });
-  const recipe = item.recipe;
-  if (!recipe) return;
-  renderRecipe($('[data-source]'), recipe);
-  if (!webgl) {
-    $('[data-viewer]').classList.add('no-webgl');
-    endInMessage(loading, noWebGlLine(item.name, Boolean(item.media?.hero)));
-    // Compiling needs no WebGL: the GLBs still download.
-    renderDownloads($('[data-downloads]'), subjectOf(item, on));
-    return;
-  }
-  viewerChunk().then(
-    ({ viewer: v, sounds }) => {
-      if (current !== base || currentTier !== on) return;
-      sounds.render(item);
-      if (same) return;
-      const subject = subjectOf(item, on);
-      void v.show(subject, startLod(subject)).then((shown) => {
-        if (shown && current === base && currentTier === on) poster.hidden = true;
-      });
-    },
-    (error: unknown) => {
-      console.error('ts23d: the viewer failed to start', error);
-      endInMessage(loading, `The 3D viewer failed to start, so ${item.name} cannot be shown live.`);
-    },
-  );
+  const filled = to.open(view, items);
+  // Where the page was left is a place on the filled page; before that it is too short.
+  if (cause === 'pop' || cause === 'load') await filled;
+  if (current !== key) return;
+  settle(cause);
+  if (cause === 'push') must('#asset-h').focus({ preventScroll: true });
 }
 
-/** Show what the hash names. `scroll` is false when nothing navigated (the catalog arrived). */
-function route(scroll = true): void {
-  const [name, asked] = parseHash(decodeHash(location.hash));
-  const item = items.find((i) => i.name === name);
-  const base = baseOf(name);
-  const paired = base ? items.find((i) => i.name === base) : undefined;
-  if (paired && pair(paired)?.name === `${base}${HYBRID}`) {
-    openAsset(paired, 'models');
+function openHome(cause: Cause): void {
+  if (!gallery) {
+    if (cause !== 'load') location.reload();
     return;
   }
-  if (item) {
-    openAsset(item, asked);
-    return;
-  }
-  const target = name ? document.getElementById(name) : null;
-  const place = target ? (home.contains(target) ? 'home' : 'page') : null;
-  // "Skip to content" on an asset page is an anchor, not a route: the asset stays.
-  if (keepsView(place, current !== null)) {
-    toAnchor(target, scroll);
-    return;
-  }
+  // A chunk that did not load has nothing to close; `openAsset` dealt with it.
   if (current)
-    void viewer?.then(({ viewer: v, sounds }) => {
-      v.abandon();
-      sounds.stop();
-    });
+    void asset?.then(
+      (a) => a.close(),
+      () => undefined,
+    );
   current = null;
-  document.title = 'ts23d · free 3D asset generator';
+  document.title = HOME_TITLE;
   page.hidden = true;
   home.hidden = false;
-  // The showcase compiles only once home is actually seen (not behind a deep link).
-  if (!showcaseOn && webgl)
-    new Showcase(
-      $('[data-showcase]'),
-      $<HTMLAnchorElement>('[data-showcase-label]'),
-      showcaseItems(featured(), NEURAL),
-      (item) => subjectOf(item).neural,
-    );
-  showcaseOn = true;
-  toAnchor(target, scroll);
+  gallery.show(queryOf(location.search));
+  settle(cause);
 }
 
-// Listening first: whatever the first route does, later hash changes still route.
-window.addEventListener('hashchange', () => route());
-route();
+/** Scroll, and focus what the visitor landed on. */
+function settle(cause: Cause): void {
+  const left = trail.left(history.state as Mark | null);
+  const target = document.getElementById(location.hash.slice(1));
+  const to = landing(cause, left?.y ?? null, target !== null);
+  if (typeof to === 'number') scrollTo({ top: to, behavior: 'instant' });
+  else if (to === 'anchor' && target) {
+    target.scrollIntoView();
+    if (cause === 'push' && target.tabIndex < 0) target.focus({ preventScroll: true });
+  }
+  if (cause === 'pop' && left?.card) gallery?.focus(left.card);
+}
 
-/** Recipes with no committed renders yet join the gallery once the page is idle. */
+const trail = new Trail(history.state as Mark | null);
+
+/** How the view shown looks now. */
+const here = (): Left => {
+  const card = document.activeElement?.closest<HTMLElement>('[data-asset]')?.dataset['asset'];
+  return { y: scrollY, card: card ?? null };
+};
+
+/** Note where this view is left, on its own history entry. */
+function leave(): void {
+  saveQuery();
+  history.replaceState(trail.leave(here()), '');
+}
+
+document.addEventListener('click', (e) => {
+  const link = e.target instanceof Element ? e.target.closest('a') : null;
+  if (!link || e.defaultPrevented) return;
+  const plain = isPlainClick({
+    button: e.button,
+    modified: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey,
+    target: link.target,
+    download: link.hasAttribute('download'),
+    sameOrigin: link.origin === location.origin,
+  });
+  const to = plain ? routeOf(base, link) : null;
+  if (!to) return;
+  // An anchor on this page, and a view this document cannot show, are the browser's.
+  const anchor = link.pathname === location.pathname && link.hash !== '';
+  if (anchor) leave();
+  if (anchor || (to.view === 'home' ? !gallery : !known(to.name))) return;
+  e.preventDefault();
+  leave();
+  // "Gallery" on the asset page leads back to the search the visitor came from.
+  if (current === null)
+    must<HTMLAnchorElement>('[data-gallery-link]').href = `${base}${location.search}#gallery`;
+  // What the visitor set for the whole site (`?quality=low`) goes along to an asset.
+  const kept = to.view === 'asset' ? assetPath(base, to.name, to.tier, location.search) : null;
+  history.pushState(trail.push(), '', kept ? kept + link.hash : link.href);
+  route('push');
+});
+
+// The CPU tier / Model tier switch on an asset's page is a change of address, not a new entry.
+page.addEventListener('change', (e) => {
+  const input = e.target;
+  if (!(input instanceof HTMLInputElement) || input.dataset['tier'] === undefined) return;
+  const name = current?.split('@')[0] ?? '';
+  history.replaceState(
+    history.state,
+    '',
+    assetPath(base, name, input.value === 'cpu' ? 'cpu' : null, location.search),
+  );
+  route('replace');
+});
+
+history.scrollRestoration = 'manual';
+addEventListener('popstate', () => {
+  unsaved = null; // it belonged to the entry just left
+  history.replaceState(trail.pop(history.state as Mark | null, here()), '');
+  route('pop');
+});
+addEventListener('pagehide', leave);
+
+gallery?.fill(items);
+// Whatever view comes first: an old link (`#tiger_1`) opens an asset in this same document.
+if (gallery) startStage(home, items, base);
+addCopyButtons(main, announce);
+route('load');
+
 const idle = (fn: () => void): void => {
-  if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 6000 });
+  if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 6000 });
   else setTimeout(fn, 3000);
 };
-idle(() => {
-  void loadCatalog()
-    .catch((error: unknown) => {
-      console.error('ts23d: recipe catalog failed to load', error);
-      return [];
-    })
+// The asset page is small and most visitors open one: have it ready. A failure here says nothing;
+// opening an asset asks again, and then loads its static page instead.
+idle(() => void assetChunk().catch(() => undefined));
+
+// Recipes with no committed renders yet (a developer's new one): ask the worker what they hold.
+if (listing)
+  void import('./unrendered.ts')
+    .then(({ unrenderedItems }) => unrenderedItems(UNRENDERED))
     .then((found) => {
-      const before = items.length;
-      items = mergeRecipes(items, found);
-      if (items.length !== before) gallery.render(gridItems(items));
-      // Not a navigation: a recipe the hash names may have arrived, but the scroll stays put.
-      if (!current) route(false);
-    });
-});
+      items = found.length ? itemsOf(MEDIA, found) : items;
+      gallery?.fill(items);
+      listing = false;
+      // Only an address that named nothing until now; home is already as the visitor left it.
+      if (routeOf(base, location)?.view === 'asset' || hashAsset(location.hash, known))
+        route('replace');
+    })
+    .catch((error: unknown) => console.error('ts23d: recipes without renders not listed', error));

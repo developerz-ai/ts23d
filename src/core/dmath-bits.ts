@@ -2,33 +2,39 @@
 // scaling by a power of two. Only typed-array reads and IEEE-754 multiplications, so every CPU,
 // libm and engine gives the same result.
 
-const VIEW = new DataView(new ArrayBuffer(8));
+// One double and its two words over the same bytes (a DataView per access is about 10× slower).
+const DOUBLE = new Float64Array(1);
+const WORDS = new Int32Array(DOUBLE.buffer);
+// Where the high word lies depends on the byte order: 1.0 is 0x3ff00000 00000000.
+DOUBLE[0] = 1;
+const HI = WORDS[1] === 0x3ff00000 ? 1 : 0;
+const LO = 1 - HI;
 
 /** The high 32 bits of `x` (sign, exponent, top 20 mantissa bits) as a signed integer. */
 export function hiWord(x: number): number {
-  VIEW.setFloat64(0, x);
-  return VIEW.getInt32(0);
+  DOUBLE[0] = x;
+  return WORDS[HI] as number;
 }
 
 /** `x` with its high word replaced by `hi`. */
 export function withHiWord(x: number, hi: number): number {
-  VIEW.setFloat64(0, x);
-  VIEW.setInt32(0, hi);
-  return VIEW.getFloat64(0);
+  DOUBLE[0] = x;
+  WORDS[HI] = hi;
+  return DOUBLE[0] as number;
 }
 
 /** `x` with its low 32 mantissa bits cleared: a 21-bit head whose products stay exact. */
 export function zeroLow(x: number): number {
-  VIEW.setFloat64(0, x);
-  VIEW.setUint32(4, 0);
-  return VIEW.getFloat64(0);
+  DOUBLE[0] = x;
+  WORDS[LO] = 0;
+  return DOUBLE[0] as number;
 }
 
 /** The double with high word `hi` and a zero low word. */
 export function fromHiWord(hi: number): number {
-  VIEW.setInt32(0, hi);
-  VIEW.setUint32(4, 0);
-  return VIEW.getFloat64(0);
+  WORDS[HI] = hi;
+  WORDS[LO] = 0;
+  return DOUBLE[0] as number;
 }
 
 const MIN_EXP = -1074;

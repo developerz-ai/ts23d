@@ -4,10 +4,9 @@
 first-class in Godot, three.js and Babylon, imported by Unreal (Interchange) and Unity (glTFast). FBX is
 proprietary (Autodesk SDK) and inconsistent across versions; USD/USDZ is built for film-style scene
 composition and Apple AR (a later USDZ export is possible); OBJ/STL carry no hierarchy, motion or
-materials. This page maps the whole glTF surface onto the DSL: shipped, next, later, never.
+materials. This page maps the whole glTF surface onto the DSL.
 
-Status legend: **shipped** = on `main` with a test · **next** = the current roadmap slice ·
-**later** = wanted, unscheduled · **no** = out of scope, with the reason.
+Status: **shipped** = built, with a test · **later** = not built · **no** = out of scope, with the reason.
 
 ## Core glTF 2.0
 
@@ -131,18 +130,18 @@ materials, **untested here** for these files.
 | `KHR_materials_transmission` + `ior` + `volume` | `glass`, `translucent`, `ice`, `liquid`, `jelly` surfaces + `optics` overrides | shipped (below) |
 | `KHR_materials_sheen` · `_anisotropy` · `_iridescence` · `_specular` | named `finishes`: velvet, brushed metal, heat tint, satin | shipped (below) |
 | `KHR_texture_transform` | strip offset / scale without re-baking UVs | later |
-| `EXT_mesh_gpu_instancing` | rivets, bolts, scatter trees: one mesh, N transforms | later |
-| `KHR_mesh_quantization` + `EXT_meshopt_compression` | `web` profile (smaller files) | later (opt-in: Godot rejects *required* extensions) |
+| `EXT_mesh_gpu_instancing` | rivets, bolts, scatter trees: one mesh, N transforms | shipped: `toInstancedGlb`, a separate file (Godot has no support) |
+| `KHR_mesh_quantization` + `EXT_meshopt_compression` | smaller files for the web | not from `bun run t3d build`; the optional `meshopt` tool task (gltfpack) does it ([12](../idea/12-blender-bridge.md)) |
 | `MSFT_lod` (vendor, complete) | three LODs in one file with screen-coverage hints: `<asset>.glb`, `toLodGlb` | shipped (below) |
 | `KHR_animation_pointer` | animate material / light values (blinking lamp, heat glow) | later |
-| `KHR_texture_basisu` | KTX2 GPU-compressed trim sheet | later |
+| `KHR_texture_basisu` | KTX2 GPU-compressed trim sheet | not from `bun run t3d build`; the optional `ktx2` tool task (basisu) writes the file |
 | `KHR_draco_mesh_compression` | — | no: meshopt is faster to decode and preferred |
 | `KHR_gaussian_splatting` | — | no: we generate meshes, not captures |
 | `KHR_interactivity` | — | no: behaviour is engine code, out of scope |
 
 ## LODs in one file: `MSFT_lod`
 
-`t3d build` writes `lod0/1/2.glb` **and** `<asset>.glb` holding all three (`--lods split|single|both`,
+`bun run t3d build` writes `lod0/1/2.glb` **and** `<asset>.glb` holding all three (`--lods split|single|both`,
 default `both`). Default is `both` because separate files import into every engine's LOD tooling
 today, while the single file serves MSFT_lod-aware loaders and one-file pipelines; disk is the only cost.
 
@@ -184,12 +183,17 @@ variant cannot switch, so switchable colour goes through **paint slots** (opt-in
 GLB is byte-identical to before, test `src/export/variants.test.ts`):
 
 ```ts
-defineAsset({
-  paint: { body: '#84402d', letter: '#e8e2d2' },          // slot → default colour (sRGB hex or linear)
-  variants: { oxide_red: { body: '#74382a' }, faded: { body: '#a0644f', letter: '#cfc6b4' } },
+import { box, defineAsset, hex } from '@developerz.ai/ts23d';
+
+export const crate = defineAsset({
+  name: 'crate',
+  kind: 'prop',
+  budget: { triangles: [500, 200, 50] },
+  paint: { body: '#84402d' }, // slot → default colour (sRGB hex or linear)
+  variants: { oxide_red: { body: '#74382a' }, faded: { body: '#a0644f' } },
   build(ctx) {
-    ctx.part('body', sides, { paint: 'body' });            // this part's colour belongs to the slot
-    ctx.part('lettering', text, { paint: 'letter' });
+    // this part's colour belongs to the slot
+    ctx.part('body', box({ size: [1, 1, 1], color: hex('#84402d') }), { paint: 'body' });
   },
 });
 ```
@@ -239,8 +243,8 @@ defineAsset({
     0.35: wear could not be told from paint; make the saturated livery the default) and wear plus a
     lacquer on one slot. Assets without `wear` are byte-identical (`src/export/paint-wear.test.ts`).
     `manifest.json` lists the slot's default colour in `paint` as before.
-- **Looking at one.** `t3d hero|shot|build --variant <name>` renders `hero_<name>.png` /
-  `sheet_<name>.png` (`compile(asset, { variant })` multiplies the painted tones by the variant
+- **Looking at one.** With `--variant <name>`, `bun run t3d hero <recipe>` renders `hero_<name>.png`, `shot`
+  renders `sheet_<name>.png` and `build` both (`compile(asset, { variant })` multiplies the painted tones by the variant
   colours, exactly what an engine shows). The GLBs are the same either way. `manifest.json` lists
   `paint` and `variants` as sRGB hex.
 
@@ -262,7 +266,7 @@ defineAsset({
 github.com/eoineoineoin/glTF_Physics; the registry lists rigid bodies as Review Draft, PR #2424). ts23d
 writes them only when asked, listed in `extensionsUsed`, never `extensionsRequired`: a reader without
 them shows the same model. API: `toGlb(asset, { physics: true })` / `exportGlb(...).physics` (the
-report: body, mass, centre of mass, inertia, colliders). CLI flag `--physics`: planned (wiring pending).
+report: body, mass, centre of mass, inertia, colliders). CLI flag: `--physics`.
 
 | Piece | What is written | Status |
 |---|---|---|
@@ -351,7 +355,7 @@ no rough-transmission blur, no multiple bounces inside a volume.
 
 ## Engine export profiles: `--profile unreal|unity|godot|rt|web`
 
-`toGlb(a, { profile })` / `t3d build --profile <p>`: the GLB stays standard glTF 2.0; a profile
+`toGlb(a, { profile })` / `bun run t3d build --profile <p>`: the GLB stays standard glTF 2.0; a profile
 only sets defaults (explicit flags win) and records `extras.profile`. Light units need no profile:
 `KHR_lights_punctual` is physical (lux / candela) everywhere (below).
 
@@ -361,7 +365,7 @@ only sets defaults (explicit flags win) and records `extras.profile`. Light unit
 | `unity` | split | 4096 | on | none (add Mesh Colliders) | glTFast; put lod0/1/2 in a LOD Group | **untested here** |
 | `godot` | split | 4096 | on | `<pivot>-convcolonly` / `-colonly` | drop `lod0.glb` into the project | **untested here** |
 | `rt` | split | 4096 | off (path tracers compute occlusion) | none | render `lod0.glb`; AO a recipe baked into COLOR_0 (`bakeAo`, `grime`) remains | **untested here** |
-| `web` | one `<asset>.glb` (MSFT_lod) | 2048 | on | none | three.js / Babylon / model-viewer | three.js loader verified; KHR_mesh_quantization is planned, not written |
+| `web` | one `<asset>.glb` (MSFT_lod) | 2048 | on | none | three.js / Babylon / model-viewer | three.js loader verified; no compression |
 
 ## Everything else: `extras`
 Any JSON fits in `extras` on any object. ts23d uses `extras.ts23d` for sockets, emitters, the

@@ -30,7 +30,8 @@ bun run verify --json                # for agents: { ok, failed, results, output
 | `determinism` | No `Math.random`, wall clock, `performance.now`, locale formatting in `src/` / `recipes/` | `bun run determinism` |
 | `filesize` | No source file over 300 lines | `bun run filesize` |
 | `placeholders` | No elided or stubbed code (`// ...`, "rest of the code", "same as above", `TODO: implement`); planned work uses `notImplemented()` | `bun run placeholders` |
-| `conventions` | CLAUDE.md rules a script can check: no bare `Error` in `src/`, one asset per recipe folder, no `bunx <tool>` (it runs look-alike npm packages), a header comment per file, every `T3D_*` code in [errors.md](docs/architecture/errors.md), no `simplify` on code-built geometry, vehicle/building recipes declare `real` + `sources` + `measures`, every shipped [defect row](docs/architecture/defect-catalogue.md) names an existing check path | `bun run conventions` |
+| `conventions` | CLAUDE.md rules a script can check: no bare `Error` in `src/`, one asset per recipe folder, no `bunx <tool>` (it runs look-alike npm packages), a header comment per file, every `T3D_*` code in [errors.md](docs/architecture/errors.md), no `simplify` on code-built geometry, vehicle/building recipes declare `real` + `sources` + `measures`, every shipped [defect row](docs/architecture/defect-catalogue.md) names an existing check path | `bun run verify --only conventions` |
+| `docs` | Every relative or repository link (Markdown and HTML), path, command, flag, code and import in the docs, skills and README resolves against the code; other sites are not fetched | `bun run verify --only docs` |
 | `site` | The gallery builds | `bun run site:build` |
 | `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`, the shared `recipes/_*`), one process per core | `bun run test` |
 | `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, and passes its own `*.test.ts` | `bun run recipes [name…]` |
@@ -41,7 +42,7 @@ The steps are `STEPS` in `scripts/verify.ts`. An unknown `--only` name exits 2.
 
 `recipes` and `renders` re-run only the folders whose code or files changed since they last passed. The key is a hash of the code that actually runs (each recipe bundled and tree-shaken, so a comment, a type or an unrelated kind does not count), the folder's files and the Bun version; builds are deterministic, so the same key means the same result ([`unit-key.ts`](scripts/lib/unit-key.ts)). `bun run verify --fresh` ignores stored passes; CI does so every Sunday.
 
-Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps (lint, typecheck, boundaries, determinism, filesize, placeholders, conventions); the full gate is CI's `verify` check, spread over jobs.
+Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps (lint, typecheck, boundaries, determinism, filesize, placeholders, conventions, docs); the full gate is CI's `verify` check, spread over jobs.
 
 ## Conventions
 

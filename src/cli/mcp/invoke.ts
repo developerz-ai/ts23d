@@ -1,11 +1,13 @@
-// Run one `t3d` command in-process with --json and return its envelope, so every MCP tool takes
-// the same path (and gets the same codes and fixes) as the CLI. The envelope is caught from
-// console.log; every other line the run prints goes to stderr, never into the stdio transport.
-// Calls are serialised: the console swap is process-wide, and builds share the painted sheet.
+// Run one `t3d` command with --json for an MCP tool and return its envelope, so every tool takes the
+// same path (and gets the same codes and fixes) as the CLI. Each call is a process of its own: a
+// module is imported once per process and materials are registered once, so a server that ran
+// recipes itself kept answering with the recipe as it was at the first call, whatever the agent
+// edited since. It also gives a call's memory back. The command's human lines go to stderr.
+// Calls are serialised: two builds into one --out would race for the same files.
 
 import { Ts23dError } from '../../core/index.ts';
+import { cliEntry } from '../package-root.ts';
 import type { ErrorJson } from '../report.ts';
-import { run } from '../run.ts';
 
 export interface Envelope {
   readonly ok: boolean;
@@ -13,10 +15,18 @@ export interface Envelope {
   readonly error?: ErrorJson;
 }
 
-export interface Invoked {
-  readonly exit: number;
-  readonly envelope: Envelope;
-}
+/** Runs `t3d <argv…>` in `cwd` and resolves to what it printed on stdout. */
+export type Cli = (argv: readonly string[], cwd: string) => Promise<string>;
+
+export const childCli: Cli = async (argv, cwd) => {
+  const p = Bun.spawn([process.execPath, cliEntry(), ...argv], {
+    cwd,
+    // The server's stdin is the client's messages: the command must not read them.
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const [text] = await Promise.all([new Response(p.stdout).text(), p.exited]);
+  return text;
+};
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -27,34 +37,24 @@ function serial<T>(job: () => Promise<T>): Promise<T> {
   return next;
 }
 
-function parse(lines: readonly string[], argv: readonly string[]): Envelope {
-  const last = lines.at(-1);
+function parse(stdout: string, argv: readonly string[]): Envelope {
+  const lines = stdout.split('\n').filter((l) => l.trim() !== '');
   try {
-    const env: unknown = last === undefined ? undefined : JSON.parse(last);
+    const env: unknown = JSON.parse(lines.at(-1) ?? '');
     if (env && typeof env === 'object' && typeof (env as { ok?: unknown }).ok === 'boolean')
       return env as Envelope;
   } catch {
     // Not JSON: fall through to the coded error below.
   }
   throw new Ts23dError('T3D_RECIPE_THREW', {
-    cause: `t3d ${argv[0] ?? ''} --json printed no envelope (${lines.length} line(s) on stdout)`,
-    fix: 'run the same command in a shell with --json to see the output; open an issue if it persists',
+    cause: `t3d ${argv[0] ?? ''} --json printed no envelope (${lines.length} line(s) on stdout): it ended early`,
+    fix: 'run the same command in a shell with --json to see why (out of memory is the usual reason: build one asset, or --lods 0); open an issue if it persists',
   });
 }
 
-/** `t3d <argv…> --json`, its exit code and its one envelope. */
-export function invoke(argv: readonly string[]): Promise<Invoked> {
-  return serial(async () => {
-    const lines: string[] = [];
-    const log = console.log;
-    console.log = (...parts: unknown[]) => {
-      lines.push(parts.map(String).join(' '));
-    };
-    try {
-      const exit = await run([...argv, '--json']);
-      return { exit, envelope: parse(lines, argv) };
-    } finally {
-      console.log = log;
-    }
-  });
-}
+/** The envelope of `t3d <argv…> --json` run in `cwd`. */
+export const invoke = (
+  argv: readonly string[],
+  cwd: string,
+  cli: Cli = childCli,
+): Promise<Envelope> => serial(async () => parse(await cli([...argv, '--json'], cwd), argv));

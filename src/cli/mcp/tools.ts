@@ -1,6 +1,6 @@
 // MCP `tools/call` handlers. Each tool checks its arguments, confines every path to the project
-// root and the output directory (sandbox.ts), runs the matching `t3d` command in-process with
-// --json (invoke.ts) and answers with a small JSON summary plus the PNGs as image blocks. Full
+// root and the output directory (sandbox.ts), runs the matching `t3d` command with --json
+// (invoke.ts) and answers with a small JSON summary plus the PNGs as image blocks. Full
 // detail stays on disk (manifest.json, review.md) and is named by path. Errors come back as a
 // result with isError and the T3D_* code + fix, never a stack; the server stays up.
 
@@ -10,7 +10,7 @@ import type { AssetManifest } from '../manifest.ts';
 import type { ErrorJson, Failed } from '../report.ts';
 import { explain } from './explain.ts';
 import { type ImageBlock, imageBlocks } from './images.ts';
-import { invoke } from './invoke.ts';
+import { type Cli, childCli, invoke } from './invoke.ts';
 import { confine, confineRecipes, type Sandbox } from './sandbox.ts';
 import { TOOLS } from './schemas.ts';
 
@@ -73,6 +73,7 @@ function argvOf(box: Sandbox, cmd: string, args: ArgMap, flags: Record<string, s
   const argv = [cmd, ...recipes, '--out', out];
   for (const [key, flag] of Object.entries(flags))
     if (args[key] !== undefined) argv.push(flag, String(args[key]));
+  if (args['renders'] === false) argv.push('--no-shot');
   return argv;
 }
 
@@ -107,9 +108,9 @@ function manifestSummary(box: Sandbox, out: string, m: AssetManifest) {
 }
 
 /** build / shot: manifests (+ the contact sheets for shot). */
-async function built(box: Sandbox, argv: string[], look: boolean): Promise<ToolResult> {
+async function built(box: Sandbox, cli: Cli, argv: string[], look: boolean): Promise<ToolResult> {
   const out = argv[argv.indexOf('--out') + 1] ?? box.out;
-  const { envelope } = await invoke(argv);
+  const envelope = await invoke(argv, box.root, cli);
   const assets = itemsOf(envelope.data).filter((x): x is AssetManifest => !isFailed(x));
   const failed = itemsOf(envelope.data).filter(isFailed);
   const sheets = look
@@ -136,8 +137,13 @@ interface Rendered {
 }
 
 /** hero / blueprint / review / critique: paths + warnings, and the PNGs when `look`. */
-async function rendered(box: Sandbox, argv: string[], look: boolean): Promise<ToolResult> {
-  const { envelope } = await invoke(argv);
+async function rendered(
+  box: Sandbox,
+  cli: Cli,
+  argv: string[],
+  look: boolean,
+): Promise<ToolResult> {
+  const envelope = await invoke(argv, box.root, cli);
   const items = itemsOf(envelope.data);
   const done = items.filter((x): x is Rendered => !isFailed(x));
   const pngs = look ? done.flatMap((r) => r.files.filter((f) => f.endsWith('.png'))) : [];
@@ -159,18 +165,39 @@ async function rendered(box: Sandbox, argv: string[], look: boolean): Promise<To
   };
 }
 
+/** Shared code, not recipes: listing imports every match, so a wide glob must not reach these. */
+const isLibrary = (folder: string): boolean => folder.startsWith('_') || folder === 'node_modules';
+
 const DEFAULT_GLOBS = ['recipes/*/*.ts', 'assets/**/*.ts'];
 
-async function listRecipes(box: Sandbox, args: ArgMap): Promise<ToolResult> {
+/** Characters of paths on one command line: Windows takes 32 767 in all, the others far more. */
+const LINE = 24_000;
+
+function lines(files: readonly string[]): string[][] {
+  const out: string[][] = [];
+  let room = 0;
+  for (const f of files) {
+    if (f.length + 1 > room) {
+      out.push([]);
+      room = LINE;
+    }
+    out.at(-1)?.push(f);
+    room -= f.length + 1;
+  }
+  return out;
+}
+
+async function listRecipes(box: Sandbox, cli: Cli, args: ArgMap): Promise<ToolResult> {
   const globs = typeof args['glob'] === 'string' ? [args['glob']] : DEFAULT_GLOBS;
   const files = new Set<string>();
   for (const g of globs)
     for await (const f of new Bun.Glob(g).scan({ cwd: box.root, onlyFiles: true }))
-      if (!f.endsWith('.test.ts') && !f.split('/').some((s) => s.startsWith('_')))
+      if (!f.endsWith('.test.ts') && !f.split(/[/\\]/).some(isLibrary))
         files.add(confine(box, f, 'recipe', [box.root]));
   if (files.size === 0) return { content: [text({ recipes: [], globs })] };
-  const { envelope } = await invoke(['list', ...[...files].sort()]);
-  const items = itemsOf(envelope.data);
+  const items: ReturnType<typeof itemsOf> = [];
+  for (const some of lines([...files].sort()))
+    items.push(...itemsOf((await invoke(['list', ...some], box.root, cli)).data));
   const recipes = items
     .filter((x): x is { asset: string; file: string } => !isFailed(x))
     .map((x) => ({ asset: x.asset, file: shown(box, x.file) }));
@@ -188,21 +215,30 @@ const HERO_FLAGS = {
 };
 
 /** Run tool `name`; any coded error becomes an isError result (the caller handles the rest). */
-export async function callTool(box: Sandbox, name: string, raw: unknown): Promise<ToolResult> {
+export async function callTool(
+  box: Sandbox,
+  name: string,
+  raw: unknown,
+  cli: Cli = childCli,
+): Promise<ToolResult> {
   try {
     const args = checked(name, raw);
     if (name === 'build')
       return await built(
         box,
+        cli,
         argvOf(box, 'build', args, { sheetSize: '--sheet-size', lods: '--lods' }),
         false,
       );
-    if (name === 'shot') return await built(box, argvOf(box, 'shot', args, {}), true);
-    if (name === 'hero') return await rendered(box, argvOf(box, 'hero', args, HERO_FLAGS), true);
-    if (name === 'blueprint') return await rendered(box, argvOf(box, 'blueprint', args, {}), true);
-    if (name === 'review') return await rendered(box, argvOf(box, 'review', args, {}), true);
-    if (name === 'critique') return await rendered(box, argvOf(box, 'critique', args, {}), false);
-    if (name === 'list_recipes') return await listRecipes(box, args);
+    if (name === 'shot') return await built(box, cli, argvOf(box, 'shot', args, {}), true);
+    if (name === 'hero')
+      return await rendered(box, cli, argvOf(box, 'hero', args, HERO_FLAGS), true);
+    if (name === 'blueprint')
+      return await rendered(box, cli, argvOf(box, 'blueprint', args, {}), true);
+    if (name === 'review') return await rendered(box, cli, argvOf(box, 'review', args, {}), true);
+    if (name === 'critique')
+      return await rendered(box, cli, argvOf(box, 'critique', args, {}), false);
+    if (name === 'list_recipes') return await listRecipes(box, cli, args);
     return { content: [text({ explained: await explain(String(args['code'])) })] };
   } catch (e) {
     if (isTs23dError(e)) return failure(e.toJSON());

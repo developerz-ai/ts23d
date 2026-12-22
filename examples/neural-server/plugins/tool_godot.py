@@ -11,9 +11,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import shutil
 import subprocess
+from typing import Any
 
+from plugins import _proc
+from plugins._program import Program
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 GODOT_PROJECT = """config_version=5
@@ -74,41 +76,33 @@ def importer_lines(text: str, work: str) -> dict[str, list[str]]:
     return {"importErrors": pick("ERROR:"), "importWarnings": pick("WARNING:")}
 
 
+VERSION = re.compile(r"^(\d+\.\d+(?:\.\d+)?\.[\w.]+)", re.M)
+
+
 class Godot(Plugin):
     name = "godot"
     task = "engine-check"
     licence = "own (Godot Engine is MIT; the report is yours)"
     vram_gb = 0.0
 
-    def _exe(self) -> str | None:
-        return str(self.option_path("exe")) if self.option_path("exe") else shutil.which("godot")
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
+        super().__init__(options)
+        self.program = Program(self.option_path("exe") or "godot")
 
     def available(self) -> str | None:
-        return (
-            None
-            if self._exe() and shutil.which(self._exe() or "")
-            else "godot not found: run `t3d setup tools` or set `exe`"
-        )
+        return None if self.program.path else "godot not found: run `t3d setup tools` or set `exe`"
 
     def version(self) -> str:
-        r = subprocess.run(
-            [self._exe() or "godot", "--headless", "--version"], capture_output=True, text=True, timeout=60, check=False
-        )
-        m = re.search(r"^(\d+\.\d+(?:\.\d+)?\.[\w.]+)", r.stdout, re.M)
-        if not m:
-            raise PluginError(f"godot: {self._exe()} printed no version")
-        return m.group(1)
+        return self.program.version(["--headless", "--version"], VERSION)
 
     def weights_sha256(self) -> str | None:
         script = hashlib.sha256((GODOT_PROJECT + CHECK_GD).encode()).hexdigest()
         return hashlib.sha256(f"godot {self.version()} {script}".encode()).hexdigest()
 
     def _godot(self, job: Job, args: list[str]) -> subprocess.CompletedProcess[str]:
-        cmd = [self._exe() or "godot", "--headless", "--path", str(job.workdir), *args]
+        cmd = [str(self.program.path), "--headless", "--path", str(job.workdir), *args]
         job.log.append(" ".join(cmd))
-        r = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=float(self.options.get("timeout_s", 300)), check=False
-        )
+        r = _proc.execute(cmd, float(self.options.get("timeout_s", 300)))
         if r.returncode != 0:
             tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
             raise PluginError(f"godot exited {r.returncode}:\n{tail}")

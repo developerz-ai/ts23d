@@ -13,10 +13,11 @@ import {
   type NeuralRequest,
   type NeuralResult,
   type NeuralTask,
-  Ts23dError,
 } from '../core/index.ts';
+import { bytesHoldSecret, clean, cleanDeep, holdsSecret, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
+import { causeOf, failed, fault, invalid, withoutSecrets } from './wire-errors.ts';
 
 /** Wire contract version; part of every job key and every record. */
 export const NEURAL_CONTRACT = 't3d-neural/1';
@@ -58,11 +59,21 @@ export interface NeuralJob<T extends NeuralTask = NeuralTask> {
   readonly inputs?: ReadonlyMap<string, Uint8Array>;
 }
 
+/** Paid outputs in hand that are not kept yet: running the same request again fetches them from the
+ *  service at no charge, until `settle()` says they are kept. */
+export interface NeuralReceipt {
+  settle(): void;
+  /** What to delete to buy the same request anew (files, for errors). */
+  readonly where: string;
+}
+
 export interface NeuralRun<T extends NeuralTask = NeuralTask> {
   readonly result: NeuralResult<T>;
   readonly model: NeuralModelInfo;
   /** What the server said it is (`x-t3d-server` / its version field), when it said. */
   readonly server?: string;
+  /** Set by paid adapters. */
+  readonly receipt?: NeuralReceipt;
 }
 
 export interface NeuralAdapter {
@@ -82,7 +93,7 @@ export interface NeuralAdapter {
 
 const round = (n: number): number => {
   if (!Number.isFinite(n))
-    throw new Ts23dError('T3D_RECIPE_INVALID', {
+    throw fault('T3D_RECIPE_INVALID', {
       cause: `a neural request holds ${n}`,
       fix: 'pass finite numbers only in neural requests and params',
     });
@@ -147,6 +158,22 @@ export function inputsOf<T extends NeuralTask>(task: T, request: NeuralRequest<T
   return out;
 }
 
+/** Models as a server lists them, safe to print and to record: an id that repeats a credential is
+ *  refused (a blanked one would name nothing), any other text is cleaned. */
+export function listedModels(
+  adapter: string,
+  models: readonly NeuralModelInfo[],
+): readonly NeuralModelInfo[] {
+  for (const m of models)
+    if (!/^\P{Cc}+$/u.test(m.id) || holdsSecret(m.id))
+      failed(
+        `${adapter} lists a model whose id is not plain text, or repeats a credential of yours`,
+        'fix the id on the server: it is printed, and written into record.json',
+      );
+  // Its id was looked at, and its task is one of ours: a blanked one could not be picked.
+  return models.map((m) => ({ ...cleanDeep(m), id: m.id, task: m.task }));
+}
+
 /** Pick `id` (or the first model for `task`) from what an adapter offers. */
 export function pickModel(
   adapter: string,
@@ -157,7 +184,7 @@ export function pickModel(
   const fit = models.filter((m) => m.task === task);
   const m = id === undefined ? fit[0] : fit.find((x) => x.id === id);
   if (m) return m;
-  throw new Ts23dError('T3D_NEURAL_FAILED', {
+  throw fault('T3D_NEURAL_FAILED', {
     cause: `${adapter} has no ${task} model${id === undefined ? '' : ` '${id}'`}`,
     fix: fit.length
       ? `use one of: ${fit.map((x) => x.id).join(', ')} (t3d neural ls)`
@@ -165,36 +192,63 @@ export function pickModel(
   });
 }
 
-/** Checks inputs, runs the job, validates every output. Foreign throws become T3D_NEURAL_FAILED. */
+/** An error about paid outputs that are still held: say that trying again is free, and how not to. */
+export function withReceipt(e: unknown, run: Pick<NeuralRun, 'receipt'>): unknown {
+  if (!run.receipt || !isTs23dError(e)) return e;
+  return fault(e.code, {
+    cause: causeOf(e),
+    fix: `${e.fix}. The paid result is held: the same request fetches it again at no charge (to buy it anew, delete ${run.receipt.where})`,
+  });
+}
+
+/**
+ * Checks inputs, runs the job, validates every output. Foreign throws become T3D_NEURAL_FAILED.
+ * What leaves here holds no credential: errors and the server's name are cleaned, a file is refused.
+ * A paid run is settled once it is valid, unless `hold`: the caller then settles `run.receipt`
+ * when the outputs are kept.
+ */
 export async function runJob<T extends NeuralTask>(
   adapter: NeuralAdapter,
   job: NeuralJob<T>,
+  o: { readonly hold?: boolean } = {},
 ): Promise<NeuralRun<T>> {
   for (const i of inputsOf(job.task, job.request)) {
     const bytes = job.inputs?.get(i.sha256);
     if (!bytes || sha256Hex(bytes) !== i.sha256)
-      throw new Ts23dError('T3D_RECIPE_INVALID', {
+      throw fault('T3D_RECIPE_INVALID', {
         cause: `${job.task} input ${i.sha256.slice(0, 12)}… has ${bytes ? 'different' : 'no'} bytes`,
         fix: 'pass the bytes of every input in job.inputs, keyed by their sha256',
       });
   }
   if (!adapter.tasks.includes(job.task))
-    throw new Ts23dError('T3D_NEURAL_FAILED', {
+    throw fault('T3D_NEURAL_FAILED', {
       cause: `${adapter.id} does not run '${job.task}' (it runs ${adapter.tasks.join(', ')})`,
       fix: `configure a ${job.task} adapter in t3d.config.ts`,
     });
   let run: NeuralRun<T>;
   try {
     run = await adapter.run(job);
+    if (run.server !== undefined) run = { ...run, server: clean(run.server) };
   } catch (e) {
-    if (isTs23dError(e)) throw e;
-    throw new Ts23dError('T3D_NEURAL_FAILED', {
-      cause: `${adapter.id} ${job.task}: ${e instanceof Error ? e.message : String(e)}`,
+    if (isTs23dError(e)) throw withoutSecrets(e);
+    throw fault('T3D_NEURAL_FAILED', {
+      cause: `${adapter.id} ${job.task}: ${said(causeOf(e))}`,
       fix: `check the ${adapter.id} adapter and its server log`,
     });
   }
-  checkNeuralResult(job.task, run.result);
-  validateOutputs(job.task, job.request, run.result);
+  try {
+    checkNeuralResult(job.task, run.result);
+    validateOutputs(job.task, job.request, run.result);
+    const leak = run.result.outputs.findIndex((o) => bytesHoldSecret(o.bytes));
+    if (leak >= 0)
+      invalid(
+        `${job.task}: output ${leak} of ${adapter.id} holds a credential of yours`,
+        'the service wrote your key into the file: change the key, and report it to the service',
+      );
+  } catch (e) {
+    throw withReceipt(withoutSecrets(e), run);
+  }
+  if (!o.hold) run.receipt?.settle();
   return run;
 }
 

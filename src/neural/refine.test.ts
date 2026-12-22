@@ -65,6 +65,64 @@ describe('refine (mock local server)', () => {
     ).catch((x: unknown) => x);
     expect(e instanceof Ts23dError && e.code).toBe('T3D_REFINE_FAILED');
   });
+  test('a redirect is not followed: the mesh goes to no other host', async () => {
+    const posted: string[] = [];
+    const server = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch(req) {
+        const { pathname } = new URL(req.url);
+        posted.push(pathname);
+        return new Response('', { status: 307, headers: { location: '/elsewhere' } });
+      },
+    });
+    try {
+      const endpoint = `http://127.0.0.1:${server.port}/refine`;
+      const e = await refine(
+        { mesh: cube(), prompt: 'p' },
+        { endpoint, model: 'm', cache: store() },
+      ).catch((x: unknown) => x);
+      expect(posted).toEqual(['/refine']);
+      expect((e as Ts23dError).fix).toContain('set the endpoint to the final address');
+      // The same of a transport of the caller's own, such as the global fetch itself.
+      const own = { endpoint, model: 'own', cache: store(), fetch };
+      await refine({ mesh: cube(), prompt: 'p' }, own).catch(() => undefined);
+      expect(posted).toEqual(['/refine', '/refine']);
+    } finally {
+      server.stop(true);
+    }
+  });
+  test('a server that streams without end is stopped, and a password in the endpoint not shown', async () => {
+    let sent = 0;
+    const server = Bun.serve({
+      port: 0,
+      fetch: () =>
+        new Response(
+          new ReadableStream({
+            async pull(c) {
+              sent += 1 << 20;
+              c.enqueue(new Uint8Array(1 << 20));
+              await Bun.sleep(0);
+            },
+          }),
+        ),
+    });
+    try {
+      const endpoint = `http://me:hunter2@127.0.0.1:${server.port}/refine`;
+      const e = await refine(
+        { mesh: cube(), prompt: 'p' },
+        { endpoint, model: 'm', cache: store(), maxBytes: 4 << 20, timeoutMs: 20_000 },
+      ).catch((x: unknown) => x);
+      expect(e instanceof Ts23dError && [e.code, e.message]).toEqual([
+        'T3D_REFINE_FAILED',
+        expect.stringContaining(`more than ${4 << 20} bytes`),
+      ]);
+      expect(sent).toBeLessThan(64 << 20);
+      expect(`${String(e)}${(e as Ts23dError).fix}`).not.toContain('hunter2');
+    } finally {
+      server.stop(true);
+    }
+  });
   test('posts a Y-up GLB once, then serves the cache', async () => {
     const calls: string[] = [];
     const answer = writeMeshGlb([{ name: 'refined', mesh: cube([2, 2, 2]) }]);

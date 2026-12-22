@@ -1,87 +1,93 @@
 # ts23d — TypeScript to 3D
 
-> @developerz.ai/ts23d (TypeScript to 3D) — a free, deterministic 3D asset generator driven by coding agents. Assets are TypeScript modules (never JSON) built with a DSL: `defineAsset({ name, kind, real, sources, budget, build(ctx) })`, where `build` adds named, pivoted, animatable parts from primitives (`box`, `lathe`, `cylinder`, `prism`, `beam`, `planar`) or from SVG drawings written as text (`extrudeSvg`, `latheSvg`, `visualHull` front/side silhouettes), places detail with `place`/`merge`, composes other assets with `ctx.use`, and gates detail on `ctx.lod`. It compiles to glTF/GLB for any engine (Unity, Unreal, Godot, three.js, Babylon) — ts23d generates assets only, the engine is yours — (3 LODs, one shared trim-sheet material, baked motion), fails a QA gate on floating parts, budget overruns and wrong real-world proportions, and renders a zero-GPU six-view contact-sheet PNG so a vision-capable agent can check its own work. The CLI needs Bun; the library imports under Node ≥ 22. Zero runtime dependencies, MIT. Status 0.x: anything unbuilt throws T3D_NOT_IMPLEMENTED with the roadmap slice that builds it. Optional tier: any model or tool through a `NeuralAdapter` (no GPU? `kubeezAdapter` for images, a partner); outputs are cached inputs, so builds stay deterministic without them.
+> @developerz.ai/ts23d: a free, deterministic 3D asset generator that a coding agent drives. An asset is a TypeScript module; `bun run t3d build` compiles it to GLB (three LODs, named pivoted parts, baked motion, one shared material) for Unity, Unreal, Godot, three.js, Babylon or any glTF reader, runs QA gates that fail the build with a `fix:` line, and renders PNGs without a GPU so you can look at your own work. It makes assets, not games. MIT, zero runtime dependencies. The CLI needs Bun; the library imports under Node ≥ 22.3.
 
-## Offline (inside your project)
-The npm package ships the docs, skills, recipe sources and examples, versioned with the code — read them without internet (As of 2026-11: recipe `out/` renders, PNGs, `recipes/*/neural/` model outputs, tests and source maps are not in the tarball, which stays under 5.3 MB; read those on GitHub, and clone the repo to build a model recipe's model tier: from the package `ranger` and `human_head` build their CPU tier, while `bear_hybrid`, `wolf_hybrid` and `dragon_hybrid` stop with `T3D_NEURAL_MISSING`):
-- `node_modules/@developerz.ai/ts23d/CLAUDE.md` — rules and the loop (the repo's `AGENTS.md` is a symlink to it and is not shipped)
-- `node_modules/@developerz.ai/ts23d/docs/` — DSL, IR, materials, agent loop, QA, kinds, decisions, roadmap
-- `node_modules/@developerz.ai/ts23d/recipes/<name>/` — idiomatic recipes, each with its research dossier (`README.md`); committed hero + contact sheet live in the GitHub repo under `recipes/<name>/out/`
-- `node_modules/@developerz.ai/ts23d/.claude/skills/<skill>/SKILL.md` — the recipe loop (`author-recipe`) and the artist workflows (`creature-artist`, `character-artist`, `hard-surface-artist`, `architect`, `prop-artist`, `rigger-animator`, `technical-artist`, …); plain markdown: read them in place or copy them into your agent's skills folder
-
-## For agents: the loop in ten lines
-The CLI with `--json` is the baseline interface (one envelope on stdout; every error a `T3D_*` code + `fix`). `t3d mcp` is an optional stdio MCP server with the same steps as tools, renders returned as images.
-1. Write `assets/<name>/<name>.ts` (the layout `t3d init` sets up) exporting `defineAsset({...})` (real sizes in metres, Z up, +X front).
-2. `bunx -p @developerz.ai/ts23d t3d build assets/<name>/<name>.ts --json --no-shot --sheet none` (MCP `build`) — QA verdict, findings with `fix`; the two flags skip the contact sheet, hero and trim-sheet paint (same QA, a few seconds instead of ~10 s) while you clear findings.
-3. Fix every finding (`explain_error` / docs/architecture/errors.md for a code); rebuild until QA PASS, then build once without `--no-shot --sheet none` for the full output.
-4. `bunx -p @developerz.ai/ts23d t3d shot …` (MCP `shot`) — READ `out/<name>/sheet.png`; name the single worst error.
-5. Fix it, rebuild. `t3d hero` / `t3d blueprint` (MCP `hero`, `blueprint`) for the textured look and measures.
-6. `t3d review` (MCP `review`) — read `review/*.png`, follow `review.md`.
-7. `t3d critique` (MCP `critique`) — calibrated score pack; never score above what the renders show.
-8. Add LOD-gated detail, weather, repeat from 2.
-9. Stop when two looks in a row find nothing worth fixing.
-10. MCP setup (optional): `claude mcp add ts23d -- bunx -p @developerz.ai/ts23d t3d mcp` (any MCP client: command `bunx`, args `-p @developerz.ai/ts23d t3d mcp`, run in the project root). Tools only touch the project root and `--out`.
-
-## The workflow
-The human names a thing ("Tiger I, mid-production 1943"). The agent researches specs and real photos into `recipes/<name>/README.md` (every number sourced), writes `recipes/<name>/<name>.ts` (in your project: `assets/<name>/<name>.ts`) with `sources` + `real.measures` from that dossier, compiles until QA PASS (budget, surface contact, clashes, proportions ±5%, measures ±2%), renders the six-view contact sheet, looks at it, adds LOD-gated detail, and iterates.
-
-## Programmatic (no CLI)
-`t3d` is optional: `compile` → `runQa` → `toGlb` / `contactSheet` / `paintTrimSheet` are plain functions returning bytes. Runnable script: `examples/build-with-bun.ts` (also in the npm package).
-- [Tuning](docs/idea/20-tuning.md): `t3d tune <recipe> [--evals N] [--seed s]` fits `tune.params` (read with `ctx.tuned`) to silhouette/measures/art/budget objectives by CMA-ES offline and writes `tune.json`, `tune-report.md`, `tune-strip.png`; builds read the committed numbers.
-- Faces: `recipes/_lib/face` warps a committed CC0 base head (MakeHuman hm08, pinned) to ~40 code-set landmarks with `warpTPS` / `tpsWarp` (thin-plate spline, `@developerz.ai/ts23d/primitives`); race presets (human, orc, elf, dwarf, goblin) are numbers. Demo `recipes/face_demo`: the code is the brain, the base mesh is the face.
-- [Import](docs/idea/21-import.md): `importGlb(source, opts)` (reader bounds and caps; shipped) brings a licence-pinned GLB (scan, CC0 base mesh) in as a part: cleaned, axis-fixed, `simplify` per LOD (ADR 011), `bakeNormals`, one trim-sheet material by default. Demo `recipes/import_demo`.
-- [AI finish](docs/idea/22-ai-finish.md): `t3d finish <recipe> --endpoint URL --prompt "…"` projects model-painted views onto LOD0 as one texture layer, masked per part; geometry, names and motion unchanged; QA for palette drift and mask leaks. Demo `recipes/finish_demo`.
-- [Real data](docs/idea/23-real-data.md): `@developerz.ai/ts23d/data` — `bun run data wikidata <QID>` → `realFrom`, `bun run data dem --centre lat,lon --size m` → `terrainFromDEM`; offline builds, sha256-pinned. Demo `recipes/real_valley`.
+Paths below exist in the npm package (`node_modules/@developerz.ai/ts23d/<path>`, matching your installed version) and at `https://raw.githubusercontent.com/developerz-ai/ts23d/main/<path>`.
 
 ## Start
-- [README](https://raw.githubusercontent.com/developerz-ai/ts23d/main/README.md): what it is, quickstart, the agent loop
-- [CLAUDE.md](https://raw.githubusercontent.com/developerz-ai/ts23d/main/CLAUDE.md): rules for agents using or changing the library; commands, axioms, module tiers, CI (`AGENTS.md` in the repo is a symlink to it)
-- [Author-recipe skill](https://raw.githubusercontent.com/developerz-ai/ts23d/main/.claude/skills/author-recipe/SKILL.md): the closed loop, step by step, with a skeleton
 
-## DSL and concepts
-- [The DSL](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/02-dsl.md): defineAsset, ctx API, composition, determinism
-- [IR, units, axes](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/03-ir.md)
-- [Materials](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/04-materials.md): trim sheet, palettes, generator, image sources (kubeez.com)
-- [Agent loop](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/05-agent-loop.md): contact sheet layout, iteration
-- [QA gates](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/06-qa.md)
-- [What fits](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/07-what-fits.md): hard-surface vs organic; sculpted stylised characters and terrain today; realistic creatures and people via the model tier (image-to-3D + Blender steps, optional; see Tiers below)
-- [Kinds](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/idea/09-kinds.md): buildings, vehicles, vessels, vegetation, scenes
+```sh
+bun add -d @developerz.ai/ts23d
+bun run t3d new oil_drum --dir assets           # a dossier (README.md) and a recipe that passes QA at once
+bun run t3d build assets/oil_drum/oil_drum.ts   # QA, GLBs and renders in out/oil_drum/
+```
 
-## Reference
-- [Public API barrel](https://raw.githubusercontent.com/developerz-ai/ts23d/main/src/index.ts)
-- [Error codes](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/architecture/errors.md): every T3D_* with cause and fix
-- [Module tiers](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/architecture/README.md)
-- [glTF capabilities](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/architecture/gltf-capabilities.md): every extension, skins, physics drafts; what ts23d writes
-- [Roadmap](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/plans/roadmap.md): shipped vs planned
-- [Releases](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/changelog/README.md): every version with its one-sentence summary, a page each (changes, diff, npm link); full log in CHANGELOG.md
-- [Decisions](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/decisions/): why TS not JSON, why one material, why CPU renders
-- [Example recipe: Tiger I](https://raw.githubusercontent.com/developerz-ai/ts23d/main/recipes/tiger_1/tiger_1.ts)
-- [Reference dossier template](https://raw.githubusercontent.com/developerz-ai/ts23d/main/recipes/README.md)
+**Always `bun run t3d …`**: it works in a project that installed the package and in a clone of the repository. Without an install: `bunx -p @developerz.ai/ts23d t3d …`; without `-p`, bunx fetches an unrelated package named `t3d`.
 
-- Parts kit: search recipes/_parts/README.md before writing geometry; definePart (docs/idea/14-parts.md).
+A whole game project: `bun run t3d init --engine godot` (or `unity`, `unreal`, `three`, `babylon`), then `docs/guides/game-project.md`.
 
-- Playbooks: docs/playbooks/README.md — class-by-class guidance (vehicles, buildings, props, nature, characters) from a name to sourced specs, part tree, motion, QA.
-- Art as text: docs/idea/16-art-as-text.md — art principles as measurable definitions, DSL words and checks.
+## The loop
 
-- Lettering: `text(str, { font })` — 5 × 7 pixel (`'5x7'`, `'block'`, Latin + Cyrillic) or smooth Hershey stroke faces `'sans'`, `'serif'`, `'script'`, `'gothic'` (ASCII) with `weight`, `segments` (pick from `ctx.lod`), `cap`, kerning; flush or raised `depth`; `measureText`. Specimen: `recipes/type_specimen`.
+1. Research the real thing into the asset's `README.md`: dimensions with sources, photo links. Then write the recipe with `real`, `sources` and `measures` from it.
+2. `bun run t3d build <recipe.ts> --no-shot --sheet none` until QA PASS (seconds). Each finding has a code and a `fix:`; `bun run t3d explain <code>` prints the full row.
+3. `bun run t3d build <recipe.ts>`, then READ `out/<asset>/sheet.png` (six views on a metre grid) and `hero.png`. Name the single worst error and fix that one.
+4. Add detail that only LOD0 emits (`ctx.lod`, `ctx.pick`), wear (`weather`, `grime`), and look again.
+5. `bun run t3d blueprint` for measures, `bun run t3d review` for close-ups, `bun run t3d critique` for a score. Stop when two looks in a row find nothing.
 
-- Finishes and optics: lacquered paint (clearcoat), glass/ice/liquid/jelly (transmission, ior, volume), sheen, anisotropy, iridescence; `--profile unreal|unity|godot|rt|web` (docs/idea/02-dsl.md).
+Every command takes `--json` (one envelope on stdout) and `--help`. Exit 0 ok, 1 findings or a `T3D_*` error, 2 usage. Optional MCP server with the same steps: `claude mcp add ts23d -- bunx -p @developerz.ai/ts23d t3d mcp`.
 
-- Maths: `dmath.sin|cos|atan2|exp|log|pow|hypot|norm` … (`import { dmath } from '@developerz.ai/ts23d'`) in anything that feeds an asset, never the `Math.sin` family or `**`: the same bits on every CPU, C library and engine, so the same source gives the same GLB anywhere (docs/idea/02-dsl.md, Determinism rules).
+## A recipe
 
-- Sound: `sound.impact|engine|mechanism|ui` (`@developerz.ai/ts23d/audio`) — deterministic WAVs from material, size, cylinders/RPM, part motion; positional `KHR_audio_emitter` (docs/idea/17-sound.md).
+```ts
+import { box, defineAsset, hex, lathe, weightedNormals } from '@developerz.ai/ts23d';
 
-- Tiers (as of 2026-11): CPU tier builds byte-identical with no GPU; the optional model tier plugs any model in through `NeuralAdapter` (`t3d neural ls|run`, outputs committed under `recipes/<name>/neural/<key>/` with `record.json`; `T3D_NEURAL_MISSING` falls back to the CPU path, or is an error for a chain declared `required: true`). `t3d doctor` / `t3d setup tools|gpu-min|gpu-full` / `t3d server start|stop|status` install and check it (docs/idea/08-neural-adapters.md). Organic assets (creatures, humanoids; As of 2026-11) are model-first and Blender-first: concept image (exact side profile for a quadruped, A-pose front for a biped, flat light) -> image-to-3D mesh (local GPU Pixal3D / TRELLIS.2, or Meshy as a hosted, paid option; `keep: 'local'`) -> recipe-written `blender` steps (retopo shell, uv, bake, bind, repose, weights, lods; ops and gates in `examples/blender/README.md`) -> `importModel` -> one textured part per LOD (`TextureSet`, ADR 016; one material per set; `budget.textureSets`). Code keeps scale, skeleton, clips, budgets and QA (gate `model`: `T3D_MODEL_FIT|SKELETON|TEXTURE|DOUBLED`). Kinds: `modelChain`, `defineModelCreature`, `riggedChain`, `defineModelCharacter`. Look with `t3d blender review <recipe.ts> --out <dir>` (needs Blender; never cached); fill the cache with `t3d neural run` (paid adapters print credits; `--yes-spend` above 50; committed cache <= 12 MB per recipe). Shipped assets: `recipes/ranger` (rigged humanoid, `defineModelCharacter`) `recipes/wolf_hybrid` (quadruped, `defineModelCreature`: Pixal3D mesh, UniRig joints, walk and trot) and `recipes/bear_hybrid` (plantigrade quadruped, walk); the dragon model tier is planned. Limits: fused fingers, sculpted-clump hair, no jaw or blink on a fused head. Skills: `creature-artist`, `character-artist`.
-- CAD tier (as of 2026-12, optional): exact B-rep solids as a typed `CadStep[]` program (booleans, fillet, chamfer, loft, sweep, pattern, shell, STEP/IGES import, per-face paint; per-LOD chord `tolerance` and per-step `upTo`); the `cad` task runs build123d (`cadAdapter`, `t3d setup tools`) or FreeCAD (`freecadAdapter`); outputs committed under `recipes/<name>/neural/<key>/`. `cadPart(ctx, { name, steps, output, maxTriangles, base, paint, fallback })` adds the LOD's tessellation as one trim-sheet part (always pass a code `fallback`; `checkCadFallback` in the test); QA gate `cad` (`T3D_CAD_OPEN|SELF_INTERSECT|WINDING|DEVIATION`); errors `T3D_CAD_PROGRAM`, `T3D_CAD_KERNEL`. Example consumer: `cadFlange` (recipes/_parts/flange.ts, in recipes/parts_catalogue); chain into Blender: examples/cad-then-blender.ts. docs/idea/25-cad-tier.md.
-- Blender (as of 2026-11): `t3d blender session` keeps one Blender open for chained step batches with undo; the `stroke` step brushes an existing mesh headless; assets still come from replaying the finished program with `t3d neural run`. The GPL scripts are not in the npm package: pass `--scripts <checkout>/examples/blender`.
-- Bodies beyond four legs (as of 2026-11): `defineBodyPlan` (fish, octopus, hydra, snake), baked by `swimClips`, `octopusClips`, `hydraClips`, `snakeClips`; `medium: 'water'` enables the `swim` QA gate.
-- Realism tools: `photoMatch` + `solveCamera` + `silhouetteIoU`; `t3d critique` calibrated score (flagships near 6 of 10, target 8.5, floor not yet enforced); sculpt engine (cubic kernels, strokes, `fair()`, VDM stamps); `creature()` with bones, fur cards, `skinWeights`, glTF skins and clips (walk/trot/gallop), `skin`/`deform`/`gait` QA; `t3d hero --quality path` (CPU path tracer); `t3d finish --hero` (normal/AO/height/ORM bake); Blender, gltfpack, Basis KTX2 and Godot tool adapters.
-- Game projects: `t3d init --engine godot|three|unity|unreal|babylon`, `assets/PLAN.md` + `t3d plan check`, `t3d build --watch`, `t3d concept <recipe.ts|brief.md>` (image adapter; no GPU: kubeez.com, partner, disclosed), `t3d neural run --allow-bad-input` (recorded override of the input-image rules).
+export const oil_drum = defineAsset({
+  name: 'oil_drum',
+  kind: 'prop',
+  real: { length: 0.6, width: 0.6, height: 0.88 }, // metres, ±5 % or the build fails
+  sources: ['https://en.wikipedia.org/wiki/Drum_(container)'],
+  budget: { triangles: [3000, 900, 200] },
+  build(ctx) {
+    ctx.part('body', lathe({
+      profile: [[0, 0], [0.3, 0], [0.3, 0.88], [0, 0.88]],
+      segments: ctx.pick([64, 32, 12]), // one value per LOD
+      color: hex('#2f5d8a'),
+      strip: 'steel_painted',
+      uv: 'metres', // true scale; the default stretches the material round the drum
+    }));
+    if (ctx.lod === 0)
+      ctx.part('bung', weightedNormals(box({ size: [0.07, 0.07, 0.02], bevel: 0.005, color: hex('#8f969b'), strip: 'steel_galvanised' })), { at: [0.18, 0, 0.88] });
+  },
+});
+```
 
-- Weathering: `weather()` — seeded, geometry-driven rust streaks, chips, dust, moss, mud, bleach, dents, sag with `where` selectors and `amount` coverage measured into the manifest; QA `weather` (docs/idea/18-weathering.md).
+- Metres, Z up, +X front, +Y left. Parts touch what holds them; moving parts clear everything and pivot at the real hinge (`ctx.group`, `motion`).
+- Same source and seed give the same bytes on any machine: `ctx.rng` for randomness, `dmath` instead of the `Math.sin` family and `**`, no clock.
+- Never decimate code-built geometry: read `ctx.lod` and emit less.
+- Colour: vertex colour × a strip of the shared trim sheet. `NATURAL` on material strips such as `oak`.
+- Never change `real` or `measures` to match the model. The model is wrong.
 
-## Optional
-- [Landscape](https://raw.githubusercontent.com/developerz-ai/ts23d/main/docs/landscape.md): neutral overview of AI 3D generators and where each approach fits
-- [Gallery](https://developerz-ai.github.io/ts23d/): every asset compiled live in the browser — orbit, LODs, textures, download GLB
-- kubeez.com — recommended for reference/concept images and texture sources
-- developerz.ai — 100% AI-managed software engineering; builds and maintains this project
+## Read next
+
+- [Author-recipe skill](.claude/skills/author-recipe/SKILL.md): the loop in full, with the findings whose obvious fix is wrong
+- [DSL](docs/idea/02-dsl.md): every field, the `ctx` API, all primitives, checks, joints, motion, composition
+- [Parts kit](recipes/_parts/README.md): bolts, hinges, wheels, doors, pipes; search it before writing geometry
+- [Playbooks](docs/playbooks/README.md): one page per class (forklift, house, tree, pallet…): what to research, part tree, mistakes
+- [Kinds](docs/idea/09-kinds.md): builders for buildings, vehicles, hulls, trees, heads, creatures, scenes
+- [Materials](docs/architecture/materials.md): every strip, `defineMaterial`, `tex` graphs · [Weathering](docs/idea/18-weathering.md)
+- [QA gates](docs/idea/06-qa.md) · [Error codes](docs/architecture/errors.md) · [Test helpers](docs/idea/15-testing.md)
+- [What fits](docs/idea/07-what-fits.md): where code is strong, and where it is not
+- [All docs, by task](docs/README.md) · recipes to copy from: `recipes/tiger_1/`, `recipes/loco_440/`, `recipes/station_halt/`
+
+Discipline skills, each `.claude/skills/<name>/SKILL.md`: architect, art-director, automotive-designer, blender-artist, character-artist, concept-artist, creature-artist, environment-artist, hard-surface-artist, material-artist, presentation-artist, product-designer, prop-artist, rigger-animator, technical-artist.
+
+## Optional tiers
+
+Builds never call a model or a tool: outputs are committed, hashed inputs. `bun run t3d doctor` lists what this machine has, `bun run t3d setup` installs the rest (Linux and WSL2, from a clone: [what each profile installs](docs/idea/12-blender-bridge.md#installing-the-tools-and-models)).
+
+- [Model tier](docs/guides/model-tier.md): realistic animals and people. Concept image → image-to-3D mesh (your GPU, or a paid service) → Blender steps → one textured, skinned part. Bodies sculpted from code do not look real
+- [CAD tier](docs/idea/25-cad-tier.md): exact booleans, fillets and STEP files through build123d or FreeCAD
+- [Adapters](docs/idea/08-neural-adapters.md) for any image, mesh or rig model · [AI finish](docs/idea/22-ai-finish.md) · [Import](docs/idea/21-import.md) of scans and CC0 meshes · [Real data](docs/idea/23-real-data.md): Wikidata, elevation, OpenStreetMap
+- [Sound](docs/idea/17-sound.md) · [Tuning](docs/idea/20-tuning.md) · [Strategy-game kit](docs/idea/19-rts-kit.md)
+
+## Without the CLI
+
+`compile`, `runQa`, `toGlb`, `contactSheet` and `beauty` are functions that return data: `examples/build-with-bun.ts`. API: `src/index.ts`; subpaths such as `@developerz.ai/ts23d/testing`.
+
+## Not in the npm package
+
+Rendered `out/` folders, `recipes/*/neural/` model outputs, tests, repository scripts (`bun run verify`, `shots`, …) and the Blender scripts. Clone the repository to build the model-tier recipes (`wolf_hybrid`, `bear_hybrid`, `dragon_hybrid`) or to change the library: [CLAUDE.md](CLAUDE.md), [architecture](docs/architecture/README.md).
+
+## Links
+
+[Repository](https://github.com/developerz-ai/ts23d) · [Gallery](https://developerz-ai.github.io/ts23d/) (every asset compiled live in the browser) · [Releases](docs/changelog/README.md) · [Decisions](docs/decisions/README.md) · [Roadmap](docs/plans/roadmap.md) · [Neutral survey of AI 3D generators](docs/landscape.md)

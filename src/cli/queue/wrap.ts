@@ -4,7 +4,6 @@
 // itself (a Blender step of `t3d neural run`) and its child processes follow them too.
 
 import { isTs23dError } from '../../core/index.ts';
-import { parseArgs } from '../args.ts';
 import { withQueue } from './acquire.ts';
 import { loadConfig } from './config.ts';
 import type { MutableEnv } from './held.ts';
@@ -14,8 +13,9 @@ import { type Need, needOf, stripQueueFlags } from './needs.ts';
 const OWN_PARSER: readonly string[] = ['concept', 'blender'];
 
 /** A line the command will refuse must not wait in the queue first: it takes nothing. */
-function parses(argv: readonly string[]): boolean {
+async function parses(argv: readonly string[]): Promise<boolean> {
   if (OWN_PARSER.includes(argv[0] ?? '')) return true;
+  const { parseArgs } = await import('../args.ts');
   try {
     parseArgs(argv);
     return true;
@@ -44,7 +44,7 @@ export async function queued(
     if (flags.noWait && cfg.mode !== 'off') env['T3D_QUEUE'] = 'fail';
     let need: Need | undefined;
     if (cfg.mode !== 'off') need = needOf(flags.rest, cfg.weights.pathHero);
-    if (need && !parses(flags.rest)) need = undefined;
+    if (need && !(await parses(flags.rest))) need = undefined;
     return await withQueue(need?.cls, need?.weight ?? 1, () => task(flags.rest), {
       env,
       cmd: `t3d ${flags.rest.join(' ')}`,

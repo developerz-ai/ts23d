@@ -88,7 +88,7 @@ export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[
 export interface Keys {
   /** Everything the unit's result depends on: equal keys, equal results. */
   readonly key: string;
-  /** The same without the committed out/, which `shots` rewrites: did the inputs hold still? */
+  /** The same without what `shots` writes (out/, the README's preview): did the inputs hold still? */
   readonly inputs: string;
 }
 
@@ -115,7 +115,8 @@ export function unitKeys(): (u: Unit) => Promise<Keys> {
       extra: [u.kind, ...(await caches), ...(await fileHashes(FILES[u.kind]))],
     };
     const files = await data(u.dir);
-    const inputs = files.filter((f) => !f.startsWith(`${u.dir}/out/`));
+    const written = [`${u.dir}/out/`, `${u.dir}/README.md `];
+    const inputs = files.filter((f) => !written.some((w) => f.startsWith(w)));
     return { key: unitKey({ ...parts, data: files }), inputs: unitKey({ ...parts, data: inputs }) };
   };
 }

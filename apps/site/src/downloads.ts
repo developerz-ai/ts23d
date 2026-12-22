@@ -4,9 +4,9 @@
 // `run` clips baked), minus sound emitters: a download is one file, and KHR_audio_emitter would
 // reference `<clip>.wav` files that do not come with it (`exportOptions`, glb-export.ts).
 
-import { formatCount } from '@developerz.ai/ts23d/core';
 import { build, LODS, recipe } from './compile.ts';
-import type { Subject } from './viewer-load.ts';
+import { formatCount } from './count.ts';
+import type { Subject } from './subject.ts';
 
 const kib = (n: number): string =>
   n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
@@ -33,9 +33,13 @@ export function renderDownloads(root: HTMLElement, asset: Subject): void {
     const size = Object.assign(document.createElement('span'), { className: 'download-size' });
     const tris = asset.triangles[lod];
     size.textContent = tris ? `${formatCount(tris)} tris` : 'compile & save';
-    b.append(lodSpan, size);
-    b.setAttribute('aria-label', `Download ${file}`);
+    const spoken = Object.assign(document.createElement('span'), {
+      className: 'visually-hidden',
+      textContent: `Download ${file}, `,
+    });
+    b.append(spoken, lodSpan, size);
     b.addEventListener('click', () => {
+      if (b.hasAttribute('aria-busy')) return; // this file is on its way
       b.setAttribute('aria-busy', 'true');
       size.textContent = 'compiling…';
       build(recipe(asset.name, lod, asset.file, asset.neural)).then(
@@ -44,7 +48,8 @@ export function renderDownloads(root: HTMLElement, asset: Subject): void {
           size.textContent = `${kib(glb.byteLength)} · ${formatCount(triangles)} tris`;
           save(file, glb);
         },
-        () => {
+        (error: unknown) => {
+          console.error(`ts23d: ${file} was not built`, error);
           b.removeAttribute('aria-busy');
           size.textContent = 'failed: try again';
         },

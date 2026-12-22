@@ -62,11 +62,15 @@ export function fileStore(dir = '.ts23d/finish'): FinishStore {
   };
 }
 
-/** Run the model through the store: `hit` = replayed without calling it. */
+/**
+ * Run the model through the store: `hit` = replayed without calling it. `check` throws on images
+ * the caller cannot use; it runs before they are stored, so a bad answer is asked for again.
+ */
 export async function runCached(
   model: FinishModel,
   req: FinishRequest,
   store: FinishStore | undefined,
+  check: (images: readonly Uint8Array[]) => void = () => {},
 ): Promise<{ images: Uint8Array[]; key: string; cache: 'hit' | 'miss' | 'off' }> {
   const key = cacheKey(req, model.id);
   if (!store) return { images: await model.run(req), key, cache: 'off' };
@@ -79,6 +83,7 @@ export async function runCached(
       cause: `${model.id} returned ${images.length} images for ${want} views; nothing cached`,
       fix: 'the model must answer one image per view, in view order',
     });
+  check(images);
   await store.set(key, images);
   return { images, key, cache: 'miss' };
 }

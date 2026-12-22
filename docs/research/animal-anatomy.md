@@ -13,8 +13,8 @@ textbook consensus that could not be pinned to one primary page in this pass; tr
 default and verify it against a mounted skeleton or photo before using it as a gate. `[D]` = derived
 here from sourced numbers (the arithmetic is shown).
 
-**ts23d column.** *shipped* names a real check or kind default in `src/`. *planned* means no check
-exists yet: an agent judges it from `t3d shot` / `t3d blueprint`, or writes a recipe test.
+**ts23d column.** *shipped* names a real check or kind default in `src/`. *no check* means
+you judge it from `bun run t3d shot` / `bun run t3d blueprint`, or write a recipe test.
 
 ## 0. Sources (cited below by tag)
 
@@ -57,8 +57,8 @@ Names an agent must use for joints and pivots (artist word → anatomy → where
 | Hock = ankle; horse "knee" = wrist | carpus on the foreleg, tarsus on the hind leg; the joint a horse person calls the knee is the carpus | DIGI `[S]` | shipped (naming in `creature-quadruped-legs.ts`) |
 | Hip third | the hip joint sits about ⅓ of the way down from the croup to the stifle, in front of the ischium (point of buttock) | ELLEN `[P]` | shipped: hip at H − 0.38 D |
 | Atlas pivot | the head pivots at the atlas, behind and below the ear base; the neck leaves the chest low between the shoulders (C7 sits deep), not from the top of the back | ELLEN `[P]` | shipped: kind neck base below withers |
-| Jaw hinge level | carnivore jaw joint ≈ level with the tooth row (scissor bite); ungulate jaw joint well above the tooth row (grinding) | comparative anatomy `[P]` | planned |
-| Seven cervicals | almost all mammals have 7 neck vertebrae; long necks have longer vertebrae, not more | VERT24 `[S]` | planned (bones as named parts, M4) |
+| Jaw hinge level | carnivore jaw joint ≈ level with the tooth row (scissor bite); ungulate jaw joint well above the tooth row (grinding) | comparative anatomy `[P]` | no check |
+| Seven cervicals | almost all mammals have 7 neck vertebrae; long necks have longer vertebrae, not more | VERT24 `[S]` | no check |
 
 **Vertebral formula** (cervical · thoracic · lumbar · sacral · caudal), VERT24 `[S]` unless marked:
 
@@ -83,11 +83,11 @@ hippos, elephants (DIGI `[S]`).
 | Plantigrade heel down | hock and carpus within ≈ 0.07 H of the ground; sole length ≥ 1.5 × sole width | bear hind foot 21–36 cm (https://en.wikipedia.org/wiki/Brown_bear) `[S]`; ratio `[P]` | shipped: heights `[0.07, 0.06]` H |
 | Digitigrade hock | hock height ≈ 0.25–0.3 H; carpus ≈ 0.12–0.15 H; carpal pad just behind the paw | tiger hock 0.25 m at H 1.0 (`recipes/amur_tiger`) `[D]`; dog `[P]` | shipped: `[0.13, 0.28]` H |
 | Unguligrade hock | horse carpus ≈ 0.30 H, hock point ≈ 0.36–0.38 H; long cannon (metapodial) | horse mount proportions `[P]` | shipped: `[0.3, 0.36]` H |
-| MT/F ratio | metatarsal ÷ femur length grows with cursoriality: < 0.1 (plantigrade rodents) to 1.4 (giraffe) | GJ93 range `[S]` | planned |
-| MT/F by family | ursids ≈ 0.2–0.3 · felids/canids ≈ 0.35–0.55 · equids ≈ 0.6–0.7 · bovids/cervids ≈ 0.6–1.0 | skeleton mounts `[P]` (verify per species) | planned |
+| MT/F ratio | metatarsal ÷ femur length grows with cursoriality: < 0.1 (plantigrade rodents) to 1.4 (giraffe) | GJ93 range `[S]` | no check |
+| MT/F by family | ursids ≈ 0.2–0.3 · felids/canids ≈ 0.35–0.55 · equids ≈ 0.6–0.7 · bovids/cervids ≈ 0.6–1.0 | skeleton mounts `[P]` (verify per species) | no check |
 | Cloven hoof | artiodactyls (cattle, deer, pig) stand on two hoofed digits (III + IV) with two dewclaws (II + V) behind; equids on one (III) | cattle "walk on two toes" (https://en.wikipedia.org/wiki/Cattle) `[S]` | shipped: `family` `bovid`/`cervid`/`suid` (or `hoof: 'cloven'`) → two hoofed digits + two dewclaws; `equid` one hoof |
 | Digit count | cat 5 fore (dewclaw high) / 4 hind; dog 5 / 4 (hind dewclaw rare); bear 5 / 5; bird 4 (3 forward + hallux in raptors) | Cat page `[S]`; tiger `recipes/amur_tiger/README.md`; bear, bird `[P]` | shipped: `digits` per family (canid/felid 5 / 4 with the fore dewclaw, ursid 5 / 5) |
-| Pig dewclaws | wild boar's medial hooves are larger; dewclaws sit low enough to print in soft ground | https://en.wikipedia.org/wiki/Wild_boar `[S]` (hooves); dewclaw print `[P]` | planned |
+| Pig dewclaws | wild boar's medial hooves are larger; dewclaws sit low enough to print in soft ground | https://en.wikipedia.org/wiki/Wild_boar `[S]` (hooves); dewclaw print `[P]` | no check |
 | Near-vertical forearm | in a standing mammal the radius is within ≈ 10° of vertical; metatarsus within ≈ 15° | ELLEN, Muybridge plates `[P]` | shipped: kind C ≈ above E |
 | Limb thickness | humerus + femur circumference (mm) for mass M (kg): log₁₀ M(g) = 2.749 log₁₀ C − 1.104 | CE12 `[S]` | shipped: kind allometry, band ×0.5–×2.5 |
 
@@ -95,15 +95,15 @@ hippos, elephants (DIGI `[S]`).
 
 | Rule | Measurable definition | Source | ts23d |
 |---|---|---|---|
-| Craniofacial ratio | CFR = muzzle length ÷ cranial length (stop as the divider); brachycephalic dogs CFR < 0.5 | PACK15 `[S]` | planned |
+| Craniofacial ratio | CFR = muzzle length ÷ cranial length (stop as the divider); brachycephalic dogs CFR < 0.5 | PACK15 `[S]` | no check |
 | Cephalic index | skull width × 100 ÷ length; ≥ 80 brachycephalic; "almost all canidae mesaticephalic" | CEPH `[S]` | shipped as `face.width` (canid 0.56, felid 0.85) |
 | Wolf skull | 230–280 mm long, 130–150 mm wide → index ≈ 0.55 | `recipes/wolf/README.md` (Wikipedia: Wolf) `[S]` | shipped: canid preset 0.56 |
 | Felid muzzle | short muzzle ≈ 0.3 of head length; broad zygomatic arches; head ≈ 0.17–0.19 of head-body length (tiger skull 0.335 m ÷ HB 1.95 m) | tiger `[D]`; muzzle share `[P]` | shipped: felid preset 0.3 |
 | Ungulate face | horse/cow face (orbit → muzzle) ≈ 0.6–0.7 of skull length; the eye sits behind the tooth row, in the rear third | ELLEN `[P]` | shipped: ungulate preset 0.6 |
-| Boar head | head up to ⅓ of total body length | https://en.wikipedia.org/wiki/Wild_boar `[S]` | planned (preset) |
-| Croc snout | snout length 1.6–2.0 × its width at the front corners of the eyes; eyes, nostrils, ears on the top of the head | https://en.wikipedia.org/wiki/Nile_crocodile `[S]` | planned |
+| Boar head | head up to ⅓ of total body length | https://en.wikipedia.org/wiki/Wild_boar `[S]` | no check |
+| Croc snout | snout length 1.6–2.0 × its width at the front corners of the eyes; eyes, nostrils, ears on the top of the head | https://en.wikipedia.org/wiki/Nile_crocodile `[S]` | no check |
 | Ear size (canid) | wolf ear 90–110 mm ≈ 0.35–0.45 of head length; triangular, erect | `recipes/wolf/README.md` `[S]` | shipped: `face.earLength` |
-| Ear mobility | horse pinna rotates up to 180°; prey species carry large mobile ears | https://en.wikipedia.org/wiki/Horse `[S]` | planned (ear pivot) |
+| Ear mobility | horse pinna rotates up to 180°; prey species carry large mobile ears | https://en.wikipedia.org/wiki/Horse `[S]` | ear bones move in `idle` |
 
 **Eyes: orbit direction, the predator / prey rule.** Orbit convergence = angle between the orbital
 rim plane and the mid-sagittal plane (90° = facing straight forward). HEESY04 `[S]`:
@@ -119,8 +119,8 @@ rim plane and the mid-sagittal plane (90° = facing straight forward). HEESY04 `
 | Rule | Measurable definition | Source | ts23d |
 |---|---|---|---|
 | Lid aperture faces the orbit | the normal of the eyelid opening points (90° − convergence) away from +X, in the horizontal plane: cat ≈ 25°, dog ≈ 40°, horse ≈ 65° | HEESY04 `[D]` | shipped: `face.orbit` per `family` turns the lids and rest gaze |
-| Pupil shape | vertical slit: ambush predators, mostly shoulder height < 0.42 m (cats, foxes, crocodiles); horizontal: grazing prey (horse, cow, deer, goat, sheep); round: tall active / pursuit predators (wolf, dog, tiger, lion) | BANKS15 `[S]` | shipped: `face.pupil` (choice), planned check |
-| Horizontal pupil stays level | grazing-prey eyes rotate (cyclovergence, up to ≈ 50°) to keep the pupil parallel to the ground when the head drops to graze | BANKS15 `[S]` | planned (pose-dependent) |
+| Pupil shape | vertical slit: ambush predators, mostly shoulder height < 0.42 m (cats, foxes, crocodiles); horizontal: grazing prey (horse, cow, deer, goat, sheep); round: tall active / pursuit predators (wolf, dog, tiger, lion) | BANKS15 `[S]` | shipped: `face.pupil` (your choice, not checked) |
+| Horizontal pupil stays level | grazing-prey eyes rotate (cyclovergence, up to ≈ 50°) to keep the pupil parallel to the ground when the head drops to graze | BANKS15 `[S]` | no check |
 | Eye size | eye axial length scales log-linearly with body mass, slope by class; birds and primates larger, other mammals smaller | Howland et al., Vision Res. 44 (2004), https://doi.org/10.1016/j.visres.2004.03.023 `[S]` | shipped: `eyeRadius = 0.0055 M^0.2` (exponent unsourced) |
 
 ## 4. Centre of mass and weight support
@@ -131,14 +131,14 @@ rim plane and the mid-sagittal plane (90° = facing straight forward). HEESY04 `
 | Dogs front-heavy | forelimbs carry 60.4 % of standing weight (breed range 47.6–74.4 %) | DOGW `[S]` | shipped: QA `fore share` (band 0.55–0.66) |
 | Horses front-heavy | forelimbs 57–60 % standing (58.6 / 41.4 in the Clayton–Hobbs review) | HORSEW `[S]` | shipped: QA `fore share` (`equid` band 0.55–0.62) |
 | Fore share from CoM | fore share = (x_com − x_hind) ÷ (x_fore − x_hind), x along the body at the feet; so a dog's CoM sits ≈ 0.6 of the way from hind to fore feet | statics `[D]` | shipped: `foreShareCheck` |
-| Heavy reptile tail | alligator tail ≈ 28 % of body mass; the hind limbs take a large share of support because the CoM moves back | WILLEY04 `[S]` | planned |
+| Heavy reptile tail | alligator tail ≈ 28 % of body mass; the hind limbs take a large share of support because the CoM moves back | WILLEY04 `[S]` | no check |
 | Biped balance | a bird's CoM sits over the toes: trunk tilted, femur nearly horizontal, the knee hidden in the body | DIGI `[S]` (bird knee/ankle); posture `[P]` | shipped: bird skeleton |
 | Mass from volume | mesh volume × density ≈ mass: flesh ≈ 1050 kg/m³; a fur shell ≈ 100 kg/m³ lowers the furred-volume density | `recipes/amur_tiger/README.md` `[D]` | shipped: QA `mass`, `effectiveDensity` |
 
 ## 5. Muscle masses that shape the silhouette
 
 The silhouette of a mammal is read from a handful of masses over the bones (ELLEN `[P]`). Check
-each from the side view (`t3d shot`), at raking light (`t3d hero`).
+each from the side view (`bun run t3d shot`), at raking light (`raking.png` from `bun run t3d critique <recipe>`).
 
 | Mass | Where (side view) | Silhouette cue | ts23d |
 |---|---|---|---|
@@ -169,10 +169,10 @@ angle between the bone axes (180° = straight).
 
 | Rule | Measurable definition | Source | ts23d |
 |---|---|---|---|
-| Hinge axes | elbow, carpus, stifle, hock flex about the lateral (Y) axis only; the shoulder and hip add small ab/adduction | anatomy `[P]` | planned (pivot axes in M4) |
-| Opposite bends | fore: elbow flexes with the forearm going *back*, carpus folds *back*; hind: stifle flexes with the tibia going *back*, hock folds *forward* | ELLEN, Muybridge `[P]` | shipped (joint order); motion planned |
+| Hinge axes | elbow, carpus, stifle, hock flex about the lateral (Y) axis only; the shoulder and hip add small ab/adduction | anatomy `[P]` | shipped: joint limits (`creature-limits.ts`) |
+| Opposite bends | fore: elbow flexes with the forearm going *back*, carpus folds *back*; hind: stifle flexes with the tibia going *back*, hock folds *forward* | ELLEN, Muybridge `[P]` | shipped: joint order and gait IK |
 | Jaw gape | carnivores open wide (big cats ≈ 70°+); a rest pose shows 0–5° | `recipes/amur_tiger` rest 2.5° `[S]`; max `[P]` | shipped: jaw `sway` |
-| Stay within ROM | baked motion keeps every joint inside its flexion–extension range above | FORM19 `[S]` | planned |
+| Stay within ROM | baked motion keeps every joint inside its flexion–extension range above | FORM19 `[S]` | shipped: limits in `creature-limits.ts`, posed by QA `deform` |
 
 ## 7. Gaits for baked motion
 
@@ -193,11 +193,11 @@ pace); **asymmetrical** gaits move a pair together and have a suspension (canter
 
 | Rule | Measurable definition | Source | ts23d |
 |---|---|---|---|
-| Even walk timing | lateral-sequence walk: LF at phase ≈ 0.25, RH 0.5, RF 0.75 of the cycle (real animals vary, phase ≈ 0.15–0.5) | HGAIT order `[S]`; spacing `[P]`; variation US17 | planned |
-| Froude number | Fr = v² ÷ (g · hip height); walk below ≈ 0.5, amble → trot ≈ 1, asymmetrical gaits at Fr 2–3 | AJ83 `[S]` | planned |
-| Stride frequency | at equivalent speeds f ∝ M^−0.15: big animals step slower | HT88 `[S]` | planned |
+| Even walk timing | lateral-sequence walk: LF at phase ≈ 0.25, RH 0.5, RF 0.75 of the cycle (real animals vary, phase ≈ 0.15–0.5) | HGAIT order `[S]`; spacing `[P]`; variation US17 | shipped: `GAITS` |
+| Froude number | Fr = v² ÷ (g · hip height); walk below ≈ 0.5, amble → trot ≈ 1, asymmetrical gaits at Fr 2–3 | AJ83 `[S]` | shipped: the gait bake's speed |
+| Stride frequency | at equivalent speeds f ∝ M^−0.15: big animals step slower | HT88 `[S]` | no check |
 | Horse speeds | walk ≈ 6.4–7 km/h · trot 13–19 · canter 16–27 · gallop 40–48 | HGAIT, https://en.wikipedia.org/wiki/Horse `[S]` | reference |
-| Loop length | a baked locomotion clip is one stride (1 ÷ f s) and loops seamlessly | engine practice `[P]` | planned (clips today: sway/spin) |
+| Loop length | a baked locomotion clip is one stride (1 ÷ f s) and loops seamlessly | engine practice `[P]` | shipped: QA `gait` |
 
 ## 8. Surfaces: fur, feathers, scales
 
@@ -208,15 +208,15 @@ pace); **asymmetrical** gaits move a pair together and have a suspension (canter
 | Typical big-cat fur | tiger fur up to 35 mm; Siberian up to 105 mm; belly hair longer than back | https://en.wikipedia.org/wiki/Tiger `[S]` | reference |
 | Shortest on face and legs | bristles shortest on face and limbs, longest along the back (boar mane) | https://en.wikipedia.org/wiki/Wild_boar `[S]` | partial (zones) |
 | Countershading | darker dorsal, paler ventral (wolf saddle, tiger white underside) | species pages `[S]` | shipped: coat zones |
-| Primaries | 9–11 in non-passerines (11 attach to the hand, outermost often vestigial); most passerines 10 | FEATH `[S]` | planned (feather cards) |
-| Secondaries | 6 (hummingbirds) to 40 (albatrosses); eagles lack the 5th secondary | FEATH `[S]` | planned |
-| Tail feathers | rectrices paired, most species 12 (6 pairs) | FEATH `[S]` | planned |
-| Covert layering | at least one layer of coverts over the flight feathers above and below, and over the tail | FEATH `[S]` | planned |
-| Snake ventrals | one enlarged ventral shield per vertebra (except some burrowing blind snakes) | SNAKE66 `[S]` | planned |
-| Croc armour | rows of ossified dorsal scutes down back and tail; a double crest on the tail becomes single where it narrows; small oval osteoderms on flanks and throat | Nile crocodile page; Bouwman & Cronje 2016 https://koedoe.co.za/index.php/koedoe/article/view/1351 `[S]` | planned |
+| Primaries | 9–11 in non-passerines (11 attach to the hand, outermost often vestigial); most passerines 10 | FEATH `[S]` | no check |
+| Secondaries | 6 (hummingbirds) to 40 (albatrosses); eagles lack the 5th secondary | FEATH `[S]` | no check |
+| Tail feathers | rectrices paired, most species 12 (6 pairs) | FEATH `[S]` | no check |
+| Covert layering | at least one layer of coverts over the flight feathers above and below, and over the tail | FEATH `[S]` | no check |
+| Snake ventrals | one enlarged ventral shield per vertebra (except some burrowing blind snakes) | SNAKE66 `[S]` | no check |
+| Croc armour | rows of ossified dorsal scutes down back and tail; a double crest on the tail becomes single where it narrows; small oval osteoderms on flanks and throat | Nile crocodile page; Bouwman & Cronje 2016 https://koedoe.co.za/index.php/koedoe/article/view/1351 `[S]` | no check |
 | Scale grading | scale size grades large dorsal → small lateral band → transverse ventral plates; small scales at folds and joints | `docs/research/stylised-creatures.md` `[S]` | partial: `tex.scales` |
 
-## 9. Checks these rules make possible (none shipped unless marked)
+## 9. Checks these rules make possible
 
 1. **Fore-share** from the compiled CoM and the feet: dog/canid 0.55–0.66, horse 0.55–0.62
    (DOGW, HORSEW).
@@ -224,8 +224,8 @@ pace); **asymmetrical** gaits move a pair together and have a suspension (canter
    declared family (HEESY04).
 3. **Pupil-shape consistency**: grazing prey → horizontal; ambush predator below 0.42 m → slit
    (BANKS15).
-4. **Joint ROM**: every baked clip keeps joints inside section 6.
-5. **Gait phase**: a walk clip's foot contacts follow LH → LF → RH → RF with duty factor > 0.5.
+4. **Joint ROM** (shipped, QA `deform`): the skin holds at the limits of section 6.
+5. **Gait** (shipped, QA `gait`): planted feet do not slide; the baked walk follows LH → LF → RH → RF.
 6. **Digit count / cloven hoof** per family (section 2).
 7. **Landmark heights**: elbow at brisket ± 5 % H; hock and carpus heights within the stance band.
 

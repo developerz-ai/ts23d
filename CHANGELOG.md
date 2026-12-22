@@ -4,14 +4,41 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+- `t3d new <name>` writes a dossier and a recipe that passes QA as it is; `t3d explain <code>` prints the cause and fix of any `T3D_*` code, QA codes included.
+- Gallery: every asset has its own page (facts, sources, build command, share image) that works without JavaScript, and the gallery has search. The first page loads 225 KB instead of 1.5 MB.
+
 ### Changed
-- Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library still imports under Node ≥ 22.
+- Recipe mistakes fail where they are made: unknown options, wrong units, broken or later edited meshes, async or random builds and circular `ctx.use` throw a `T3D_*` error with the fix and the closest name. Some recipes that built with a silently ignored option now stop.
+- Help, version and usage errors answer in about 50 ms instead of half a second; `t3d <command> --help` has the detail; a failed run ends with the next command to run.
+- On free cores `t3d build` runs QA and images in helper processes; same bytes.
+- Builds with model outputs load faster: PNG decoding and hashing were most of the cost.
+- `t3d finish` cache keys cover every control map, so cached images are requested once more.
+- Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library imports under Node ≥ 22.3.
+- README, docs, skills and `llms.txt` are about half as long, use one command form (`bun run t3d …`) for clones and installed projects, and a gate step fails on a link, path, command, flag, code or import that does not exist.
 - For contributors: `bun run verify` proves only the recipe folders whose code or files changed since they last passed, runs its quick steps side by side and the tests on every core, and now also checks the committed renders, so green locally is green in CI. CI starts recipe jobs only for changed folders and publishes what main has proven, which `bun run setup` takes over. New: `bun run verify --changed`, `bun run renders`, `bun run fingerprint` (proves a refactor moved no byte).
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
 - Recipes that call `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` when built with the installed package; every runtime now gets the same copy of the library (D633).
+- `t3d concept` and `t3d neural run` buy only on the model they priced, and two runs filling one recipe buy each output once, whatever their `TS23D_HOME`.
+- A paid output that was not saved is never bought again from another `TS23D_HOME`: the run is refused and names the home that can fetch it.
+- Two builds of one asset into one folder no longer mix their files.
+- A build that is killed while it writes leaves no manifest instead of an old one beside new meshes.
+- After a lost Meshy reply a new task is created only once none is listed 10 minutes later, and an uploaded request is never matched by guess.
+- No paid request is sent after the job's time is up, and a tool replaced while a job runs no longer leaves its result under the old version.
+- A paid model request is bought once across agents, kept until its files are saved, and resumed after a timeout; `t3d concept` prints estimates and needs `--yes-spend` above 50 credits.
+- `t3d tune` no longer leaves a range whose ends do not round evenly.
+- A finish model's unusable images are no longer cached, and parts with their own textures are left alone.
+- OpenStreetMap, elevation and Wikidata imports refuse partial replies and missing numbers.
+- The MCP server built a recipe as first loaded; an edited material never reached the shared trim sheet; parallel builds into one `--out` lost index entries.
 - `bun run verify --only lint` was green on a clone without `node_modules`: `bunx biome` had run an unrelated npm package (D629).
+
+### Security
+- API keys are no longer sent along a redirect, nor passed to Blender, CAD, Godot or model tools.
+- Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. A finish endpoint is a plain URL: secrets go in `headers`. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
+- The value of a header you configure is treated as a credential when it has eight characters or more, or when the header's name or scheme says so (`accept`, `user-agent` and the like never are); a server text with one too short to blank is withheld.
+- The local model server refuses requests from web pages, and downloads and replies have size limits.
 
 ## [0.22.0] - 2026-12-07
 

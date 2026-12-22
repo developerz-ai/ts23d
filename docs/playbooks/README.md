@@ -15,18 +15,16 @@ for your variant and cite it.
 
 ## How to use one in the recipe loop
 
-| Recipe-loop step ([author-recipe skill](../../.claude/skills/author-recipe/SKILL.md)) | Playbook section |
+| Step of the [author-recipe loop](../../.claude/skills/author-recipe/SKILL.md#loop) | Playbook section |
 |---|---|
-| 1 research → dossier | **Research**: which spec sheets and standards to fetch, which photo views to collect, typical ranges to sanity-check your numbers against |
-| 2 masses | **Part tree**: names and pivots, so `ctx.part` / `ctx.group` match what engines expect; **QA**: the `real`, `measures` and `checks` to declare before the first build |
-| 3 look | **Signature details** + **Common mistakes**: the checklist to read the contact sheet against |
-| 4 detail | **LOD policy** + **Reuse**: what goes in LOD0 / LOD1 / LOD2, which `recipes/_parts` and kind builders to call |
-| 5 grime | **Materials**: strips and where wear and dirt collect |
-| 7 iterate | **Common mistakes**, again, harshly |
+| Research | **Research**: which spec sheets and standards to fetch, which photo views, typical ranges to check your numbers against |
+| Masses | **Part tree**: names and pivots an engine expects; **QA**: the `real`, `measures` and `checks` to declare before the first build |
+| Detail | **LOD policy**, **Materials**, **Reuse**: what goes in each LOD, which strips, which parts and builders to call |
+| Every look at a render | **Signature details** and **Common mistakes**: the checklist to read the image against |
 
 Conventions every playbook assumes: metres, **Z up, +X front**, left = +Y. Wheels and axles spin
 about local Y. Named parts are the engine contract (`axle_*`, `wheel_*`, `door_*`, `rotor_*`).
-Motion is `spin` / `slide` / `sway` ([02-dsl](../idea/02-dsl.md#the-ctx-api)); a hinged part gets a
+Motion is `spin`, `slide`, `sway`, `orbit`, `crank`, `piston` or `tread` ([02-dsl](../idea/02-dsl.md#the-ctx-api)); a hinged part gets a
 pivot `ctx.group` at its hinge line, never at its centre.
 
 ## Index
@@ -151,20 +149,14 @@ LOD0 / LOD1 / LOD2 and a triangle budget band.
 ## Sources
 ```
 
-## Reuse catalogue (status 2026-11)
+## Reuse catalogue
 
-Shipped `definePart` components in [`recipes/_parts/`](../../recipes/_parts/): `wheel` (tyre on a
-spoked rim, spins about Y), `hinge`, `door_handle`, `panel_door`, `casement_window`, `railing`,
-`ladder`, `lamp` (pendant / bulkhead, glowing piece), `pipe` (rigid or hose, optional flanges),
-`flange`, `hex_bolt`, `hex_nut`, `washer`, `rivet_row`, `steel_beam` (IPE / UPN / angle),
-`valve_wheel`. Call one as `wheel(ctx, 'axle_f', { diameter: 0.66 }, { at })`, or take
-`wheel.mesh(params, ctx)` and `place` / `merge` it. **Planned** (named in playbooks so recipes
-converge on them; not shipped yet): seats, tyres-only, mirrors, light clusters, steps, stairs,
-gutters, number plates.
+Parts ([`recipes/_parts/`](../../recipes/_parts/README.md), with thumbnails and parameters): `barrel`, `casement_window`, `chain`, `crate`, `door_handle`, `flange`, `hex_bolt`, `hex_nut`, `hinge`, `ladder`,
+`lamp`, `panel_door`, `pipe`, `railing`, `rivet_row`, `seat`, `spring`, `steel_beam`, `valve_wheel`, `washer`, `wheel`. Call one as `wheel(ctx, 'axle_f', { diameter: 0.66 }, { at })`, or take
+`wheel.mesh(params, ctx)` and `place` / `merge` it. No part exists for mirrors, light clusters, stairs, gutters or number plates: build them in your recipe, and
+propose a part when a second recipe needs one.
 
-Kind builders ([09-kinds](../idea/09-kinds.md)): `axle`, `trackRun`, `whyteAxles`, `propeller`,
-`hull` / `hullMesh`, `roof` / `roofMesh`, `opening`, `facade`, `mass`, `setbacks`, `tree` / `trees`,
-`head`, plus primitives `lattice`, `loft`, `sweep`, `tiled`, `heightfield`, `sculpt`, `extrudeSvg`.
+Kind builders: [09-kinds](../idea/09-kinds.md). Primitives: [02-dsl](../idea/02-dsl.md#primitives).
 
 Material strips ([materials](../architecture/materials.md)): classic `plain brick stone slate iron
 wood glass concrete`; library `oak pine wood_weathered wood_painted iron_rust iron_cast

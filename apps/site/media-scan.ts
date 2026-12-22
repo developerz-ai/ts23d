@@ -5,7 +5,7 @@
 // report. Local outputs (git-ignored `local-*`) are never listed. Pure file reading; the Vite plugin
 // (`media-plugin.ts`) decides the URLs and publishes the files.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { creditOf, dataCredits, stepsOf } from './src/credits-panel.ts';
 import {
@@ -25,12 +25,14 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const obj = (v: unknown): Json => (v && typeof v === 'object' ? (v as Json) : {});
 
-/** The URL-free part of an entry; the plugin adds hero/card/sheet/facts URLs. */
-export type EntryCore = Omit<MediaEntry, 'hero' | 'card' | 'sheet' | 'facts'>;
+/** The URL-free part of an entry; the plugin adds hero/card/facts URLs. */
+export type EntryCore = Omit<MediaEntry, 'hero' | 'card' | 'facts'>;
+/** An image's size in pixels, so the page reserves its place before it loads. */
+type PngSize = Readonly<Record<'width' | 'height', number>>;
 /** Facts with file names in place of URLs (the plugin maps them). */
 export type FactsCore = Omit<MediaFacts, 'images' | 'sounds'> & {
   readonly sounds: readonly (Omit<MediaFacts['sounds'][number], 'url'> & { file: string | null })[];
-  readonly images: readonly MediaImage[];
+  readonly images: Readonly<Partial<Record<MediaImage, PngSize>>>;
 };
 
 export interface Found {
@@ -38,7 +40,6 @@ export interface Found {
   readonly facts: FactsCore;
   readonly dir: string;
   readonly hero: boolean;
-  readonly sheet: boolean;
   /** Files the plugin may publish as they are (png, wav). */
   readonly files: readonly string[];
 }
@@ -50,6 +51,27 @@ function readJson(file: string): Json | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * A PNG's size from its header (the first chunk is always IHDR), or null for anything else, a file
+ * gone since its folder was listed included (`bun run shots` rewrites out/ while the site runs).
+ */
+export function pngSize(file: string): PngSize | null {
+  const head = Buffer.alloc(24);
+  let fd: number;
+  try {
+    fd = openSync(file, 'r');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
+    throw error;
+  }
+  try {
+    if (readSync(fd, head, 0, 24, 0) < 24 || head.toString('latin1', 1, 4) !== 'PNG') return null;
+  } finally {
+    closeSync(fd);
+  }
+  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
 }
 
 function critiqueOf(c: Json | null): MediaCritique | null {
@@ -93,7 +115,6 @@ export function read(dir: string, folder: string): Found | null {
   if (!m) return null;
   const files = readdirSync(dir).filter((f) => /^[\w-]+\.(png|wav)$/.test(f));
   const qa = obj(m['qa']);
-  const pivots = arr<{ motion?: string }>(m['pivots']);
   const critique = critiqueOf(readJson(join(dir, 'critique.json')));
   const variants = obj(m['variants']) as MediaFacts['variants'];
   const sounds = arr<Json>(m['sounds']).map((s) => {
@@ -111,7 +132,6 @@ export function read(dir: string, folder: string): Found | null {
     dir,
     files,
     hero: files.includes('hero.png'),
-    sheet: files.includes('sheet.png'),
     entry: {
       name: str(m['name']),
       folder,
@@ -120,11 +140,8 @@ export function read(dir: string, folder: string): Found | null {
       tags: arr<string>(m['tags']),
       triangles: arr<number>(m['triangles']),
       drawCalls: arr<number>(m['drawCalls']),
-      pivots: pivots.length,
-      moving: pivots.filter((p) => p.motion).length,
       emitters: arr(m['emitters']).length,
       sockets: arr(m['sockets']).length,
-      surfaces: arr<string>(m['surfaces']),
       real: (m['real'] as MediaEntry['real'] | undefined) ?? null,
       qa: m['qa'] ? { pass: qa['pass'] === true, findings: arr(qa['findings']).length } : null,
       score: critique?.overall ?? null,
@@ -140,8 +157,17 @@ export function read(dir: string, folder: string): Found | null {
       sounds,
       weather: weatherOf(m['weather']),
       joints: arr(m['joints']).length,
+      clips: arr<Json>(m['clips']).map((c) => ({ name: str(c['name']), loop: c['loop'] === true })),
+      pivots: arr<Json>(m['pivots'])
+        .map((p) => ({ name: str(p['name']), motion: str(p['motion']) }))
+        .filter((p) => p.motion && p.motion !== 'tread'),
       critique,
-      images: MEDIA_IMAGES.filter((i) => files.includes(`${i}.png`)),
+      images: Object.fromEntries(
+        MEDIA_IMAGES.flatMap((i) => {
+          const size = files.includes(`${i}.png`) ? pngSize(join(dir, `${i}.png`)) : null;
+          return size ? [[i, size]] : [];
+        }),
+      ),
     },
   };
 }
@@ -163,6 +189,20 @@ export function scan(recipes: string): Found[] {
     }
   }
   return out;
+}
+
+/**
+ * Recipe folders with no committed renders yet: only these need the worker's catalog. A second asset
+ * added to a folder that has some is listed once `bun run shots` ran: which assets a module exports
+ * is known only by importing it, and the recipes gate refuses an export with no committed outputs.
+ */
+export function unrendered(recipes: string, found: readonly Found[]): string[] {
+  const done = new Set(found.map((f) => f.entry.folder));
+  return readdirSync(recipes, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !done.has(d.name))
+    .map((d) => d.name)
+    .filter((n) => existsSync(join(recipes, n, `${n}.ts`)))
+    .sort();
 }
 
 /** A recipe folder's committed neural records (key directories with a readable record.json). */

@@ -87,15 +87,13 @@ async function refreshUnit(u: Unit, inputs: string): Promise<boolean> {
     );
     return false;
   }
+  // A new asset folder under out/ needs its row in the README's preview block.
+  if (await writeReadme(u.dir)) console.log(`✔ ${u.dir}/README.md preview`);
   const now = await unitKeys()(u);
-  // A new asset folder under out/ needs its row in the README's preview block, which moves the key.
-  const readme = await writeReadme(u.dir);
-  if (readme) console.log(`✔ ${u.dir}/README.md preview`);
-  const { key } = readme ? await unitKeys()(u) : now;
   // Looked at last: whatever the key saw under out/ is what was installed.
   const still = now.inputs === inputs && (await digest(join(u.dir, 'out'))) === installed;
   const result = { violations: [], warnings: [], rows: [] };
-  await saveUnit(u.id, { key: still ? key : '', cpu: Math.round(cpu * 10) / 10, rss, result });
+  await saveUnit(u.id, { key: still ? now.key : '', cpu: Math.round(cpu * 10) / 10, rss, result });
   console.log(`✔ ${u.dir} ${s}s${still ? '' : ' (edited meanwhile: run shots again when done)'}`);
   return true;
 }

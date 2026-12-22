@@ -8,7 +8,7 @@
 import { realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { Ts23dError } from '../../core/index.ts';
-import { entriesOf } from '../watch.ts';
+import { entriesOf } from '../entries.ts';
 
 export interface Sandbox {
   /** Absolute, symlink-free project root: recipes are read from here, relative paths start here. */

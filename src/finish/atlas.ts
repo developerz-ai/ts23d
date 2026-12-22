@@ -27,7 +27,8 @@ export interface Atlas {
   readonly parts: ReadonlyMap<string, AtlasPart>;
 }
 
-/** Parts the finish paints: opaque, no paint slot (liveries stay repaintable), no named finish, no glow. */
+/** Parts the finish paints: opaque, no paint slot (liveries stay repaintable), no named finish, no
+ *  glow, no texture set of its own (its UVs address that set, not the trim sheet; ADR 016). */
 export function isFinishable(p: Part, glow: readonly RegExp[]): boolean {
   return (
     p.mesh !== null &&
@@ -35,6 +36,7 @@ export function isFinishable(p: Part, glow: readonly RegExp[]): boolean {
     (p.surface ?? 'opaque') === 'opaque' &&
     p.paint === undefined &&
     p.finish === undefined &&
+    p.textures === undefined &&
     !glow.some((g) => g.test(p.name))
   );
 }
@@ -191,7 +193,7 @@ export function buildAtlas(
   );
   if (charts.length === 0)
     throw new Ts23dError('T3D_FINISH_INVALID', {
-      cause: `'${asset.name}' has no part the finish can paint (all are see-through, painted, glowing or named finishes)`,
+      cause: `'${asset.name}' has no part the finish can paint (all are see-through, painted, glowing, textured or named finishes)`,
       fix: 'finish an asset with opaque, unpainted parts; painted parts keep their liveries by design',
     });
   const dim = (c: Chart): number => Math.max(c.hi[1] - c.lo[1], c.hi[0] - c.lo[0]);

@@ -9,18 +9,18 @@
 | Layer | Shape | Example |
 |---|---|---|
 | Primitive | `(options) => Mesh` | `box`, `lathe`, `prism`, `beam`, `planar`, `sweep`, `loft`, `heightfield` |
-| Component | `(ctx, params) => void`: adds named parts | your `bogie(ctx, …)`, `chimney(ctx, …)` |
+| Component | `(ctx, params) => void`: adds named parts | a `chimney(ctx, …)` you write; `definePart` for a reusable one |
 | Kind | A library of components | `facade`, `setbacks`, `axle`, `trackRun` |
 | Family | `defineFamily({ defaults, build(ctx, p) })` | `t34` with `turret: '1941' \| '1943'` |
 | Asset | `defineAsset(…)` or `family.variant(…)` | `t34_1943` |
 | Scene | An asset that calls `ctx.use(other, …)` | a street, a rail yard |
 
-## Primitives (shipped)
+## Primitives
 
 | Primitive | Key options | Anchor (where `at` / the coordinates sit) | For |
 |---|---|---|---|
 | `box` | `size`, `at`, `strip`, `omit`, `bevel?` | `at` = centre of the **base** face: the box spans `at.z` to `at.z + size[2]`, centred in X and Y | Hulls, walls, crates; `bevel` = the mid-poly chamfer |
-| `lathe` / `cylinder` | `profile` or `radius`+`length`, `segments`, `axis`, `creaseDeg?`, `uv?: 'metres'`, `faceted?` | `at` is on the axis (`axis`, default Z). `lathe`: profile heights are measured from `at`. `cylinder`: **centred** on `at`, `length / 2` each way along the axis (a standing post at `at: [x, y, h / 2]`) | Wheels, boilers, domes, n-sided tanks |
+| `lathe` / `cylinder` | `profile` or `radius`+`length`, `segments`, `axis`, `creaseDeg?`, `uv?: 'metres'`, `faceted?` | `at` is on the axis (`axis`, default Z). `lathe`: profile heights are measured from `at`. `cylinder`: **centred** on `at`, `length / 2` each way along the axis (a standing post at `at: [x, y, h / 2]`) | Wheels, boilers, domes, n-sided tanks. Pass `uv: 'metres'` with a `strip`: the default stretches one copy of the material over the whole turn and height |
 | `prism` | `profile`, `depth`, `plane: 'xy'\|'xz'\|'yz'` | No `at`: profile points are coordinates in `plane`; the extrusion straddles the plane (±`depth / 2`), or starts at it with `centred: false` | Sloped armour, gables, fins |
 | `beam` | `from`, `to`, `width`, `segments?`, `up?`, `caps?` | No `at`: the section is centred on the line `from` → `to` | Girders, rods, rails |
 | `planar` | `points`, `doubleSided?` | No `at`: `points` are absolute | Plates, decks, signs |
@@ -52,8 +52,21 @@ turn it into closed, game-ready geometry (`src/primitives/svg-*.ts`, `sdf-silhou
 | `visualHull({ front, side, top?, scale, round?, at })` | The solid whose views match the drawings: exact 2D polygon distances extruded and intersected (`round` smooths view-against-view creases). Returns `{ field, bounds }`: spread it into a `sculpt` edit, then refine with normal edits |
 
 ```ts
-const hull = visualHull({ front: HEAD_FRONT, side: HEAD_SIDE, top: HEAD_TOP, scale: 0.004, round: 0.02, lod: ctx.lod });
-sculpt({ edits: [{ ...hull, color: SKIN }, { shape: 'ellipsoid', op: 'intersect', blend: 0.03, … }, …], resolution, mirror: 'y', color: SKIN });
+import { hex, sculpt, visualHull } from '@developerz.ai/ts23d';
+
+const skin = hex('#8f6b4a');
+const front = 'M -30 0 L 30 0 L 24 60 L -24 60 Z'; // path data, one unit = `scale` metres
+const side = 'M -36 0 L 36 0 L 30 60 L -20 60 Z';
+const block = visualHull({ front, side, scale: 0.004, round: 0.02 });
+const head = sculpt({
+  edits: [
+    { ...block, color: skin },
+    { shape: 'ellipsoid', at: [0.12, 0, 0.1], size: [0.05, 0.03, 0.03], blend: 0.03, color: skin },
+  ],
+  resolution: 0.004, // voxel edge, metres
+  mirror: 'y',
+  color: skin,
+});
 ```
 
 Malformed drawings throw `T3D_SVG_INVALID` with the fix (transforms are refused: bake them into the
@@ -107,16 +120,27 @@ One module may export several assets; `t3d` builds every one. No default exports
 | `build` | `(ctx) => void` | yes | Synchronous |
 | `real` | `{ length, width, height, tolerance?, measures? }` | no | Real overall dimensions, metres (X, Y, Z). The `proportions` gate holds LOD0 to them, default ±5% |
 | `real.measures` | `Measure[]` | no | Spec-sheet dimensions checked on LOD0 by the `measures` gate, default ±2%. See below |
-| `sources` | `string[]` | with `real` | Where the numbers came from: spec sheets, rosters, drawings, photos. The type says "required for `real`". Neither `defineAsset` nor QA checks it. In the ts23d repo only, `bun run conventions` (`realSources`) fails a recipe folder whose `kind: 'vehicle'` or `'building'` asset lacks `real`, `sources` or `measures`; a library user's project gets no check (As of 2026-11) |
+| `sources` | `string[]` | with `real` | Where the numbers came from: spec sheets, drawings, photos. Only this repository's `conventions` gate step enforces it (a `vehicle` or `building` without `real`, `sources` or `measures` fails) |
 | `checks` | `Check[]` | no | The recipe's own physical intent, run by QA at every LOD ([below](#checks-declared-intent)) |
-| `description`, `tags` | `string`, `string[]` | no | Gallery / search metadata |
+| `gaps`, `creases` | `{ parts, why }[]`, `{ part, at, radius, why }[]` | no | Real openings and intended folds, so QA `gaps` and `connections` skip them ([06-qa](06-qa.md)) |
+| `paint`, `variants` | slots → colour; livery → slots | no | Repaintable colours and switchable liveries (`KHR_materials_variants`); one extra draw per slot per pivot |
+| `finishes`, `optics`, `glow` | see [below](#finishes-and-optics) | no | Clearcoat, sheen, anisotropy…; glass and liquid; emissive parts |
+| `hero` | `{ azDeg, elDeg, fovDeg }` or `{ eye, target, fovDeg }` | no | The beauty camera when front-left 3/4 hides the point |
+| `art` | see [below](#art-intent) | no | Focal part, shape class, calm area |
+| `clips` | `Clip[]` | no | Named baked clips on bones or parts; `run` is reserved for part `motion` |
+| `physics`, `real.mass` | see [below](#physics-body-colliders-mass) | no | Rigid body and colliders with `--physics`; QA `mass` |
+| `tune` | `{ params, objectives, saved }` | no | Knobs `bun run t3d tune` fits ([20](20-tuning.md)) |
+| `medium` | `'water'` | no | A swimmer: ground rules off, `swim` gate on |
+| `lodCoverage` | `[a, b, c]` | no | Screen-height fractions for the LOD switches; else derived |
+| `license`, `copyright`, `creators` | `string`, `string`, `string[]` | no | Written into the GLB |
+| `description`, `tags` | `string`, `string[]` | no | Gallery and search metadata |
 | `seed` | `number` | no | Default `1`; overridden by `compile(…, { seed })` or `ctx.use(…, { seed })` |
 
 ## The `ctx` API
 
 | Member | Does |
 |---|---|
-| `ctx.lod` | `0` hero · `1` mid · `2` far. Read it and drop detail; never decimate |
+| `ctx.lod`, `ctx.pick([a, b, c])` | `0` hero · `1` mid · `2` far, and the value for this LOD. Drop detail; never decimate |
 | `ctx.seed` | The seed this compile runs with |
 | `ctx.rng` | Seeded PRNG: `next()`, `range(a,b)`, `int(a,b)`, `pick(xs)`, `fork(name)` |
 | `ctx.part(name, mesh, opts?)` | Add a named part. `mesh` may be `null` (empty pivot) |
@@ -125,6 +149,9 @@ One module may export several assets; `t3d` builds every one. No default exports
 | `ctx.emitter(name, opts)` | A particle source as a named node ([below](#emitters)) |
 | `ctx.socket(name, opts)` | An attachment point as a named node ([below](#sockets)) |
 | `ctx.joint(name, opts)` | Where two parts connect; QA `joints` proves they fit ([below](#joints-parts-that-fit)) |
+| `ctx.bone(name, opts)` | A skeleton bone, parent first ([ADR 013](../decisions/013-skinned-meshes.md)); skins and clips: [rigger-animator](../../.claude/skills/rigger-animator/SKILL.md) |
+| `ctx.tuned(name)` | A `tune.params` value: the optimiser's trial, else `tune.json`, else the default |
+| `ctx.neural` | A cached model output, or `null` on a miss: then build the CPU version. A miss on a `required: true` request stops the build ([08](08-neural-adapters.md)) |
 
 `PartOptions`:
 
@@ -134,7 +161,10 @@ One module may export several assets; `t3d` builds every one. No default exports
 | `parent` | Name of an existing part/group. Parents first, else `T3D_PART_UNKNOWN` |
 | `yaw` | Rotation about local Z, radians |
 | `motion` | `{ kind: 'spin', axis, rps }` · `{ kind: 'slide', offset, hz }` · `{ kind: 'sway', axis, degrees, hz }` (turret scan, gun elevation, tree wind, a door) · `{ kind: 'orbit', axis, arm, hz }` (parallel circular translation, no turn: a coupling rod on its crank pins; `arm` = pin − axle centre at rest) · `{ kind: 'crank', axis, centre, pin, line, hz }` (a connecting rod: pivot on the small end, which slides along `line`; big end on the crank pin `pin` turning about the axle through `centre`; throw, phase and rod length come from these rest points) · `{ kind: 'piston', … }` (same fields: the crosshead / piston, translation only, exact slider-crank law). Rates and axes match the wheel's `spin`, so a rod cannot drift off its pin (`assertFollows`) · `{ kind: 'tread', path, pitch }` (a track belt: `tread(beltLine, y, linkPitch)`; the `run` clip moves it one link pitch per cycle with morph targets, at the rim speed of the wheels inside the loop, so it runs in any glTF reader; the loop also rides `extras.ts23d.tread` for engines that drive the links themselves. The belt must repeat every pitch and the loop be a whole number of pitches: the `treads` gate checks both). Baked to a 4 s (`LOOP_SECONDS`) `run` clip only when exporting with animations ([03](03-ir.md#glb-layout)) |
-| `surface` | `'opaque'` (default) · `'cutout'` · `'glass'` · `'translucent'` ([below](#surfaces)) |
+| `surface` | `'opaque'` (default), `'cutout'`, `'glass'`… ([below](#surfaces)) |
+| `paint`, `finish` | Join a paint slot; wear a named finish ([below](#finishes-and-optics)) |
+| `textures` | A model-built part's own maps ([03-ir](03-ir.md#texture-sets)) |
+| `connect` | How the part joins what holds it: `{ as: 'grown' \| 'welded' \| 'bolted' \| 'rest' \| 'hinge' \| 'socket' \| 'free', to?, why? }`; `free` needs `why` ([06-qa](06-qa.md#connections)) |
 | `clearOf` | Part names this moving part may pass through by design (an axle in its bearing, a crosshead in its guide). Exempts them from the `clashes` gate |
 
 Rules the compiler enforces:
@@ -174,46 +204,34 @@ A failing measure means the model is wrong. **Rebuild the part from the number; 
 `place(mesh, { at, yaw, pitch, roll, scale })` rigidly transforms a mesh; `merge` joins meshes into one part. Author a rivet, hatch or bracket once in local space, then place it along a seam:
 
 ```ts
-import { cylinder, merge, place } from '@developerz.ai/ts23d';
+import { type BuildContext, cylinder, hex, merge, place } from '@developerz.ai/ts23d';
 
-const rivet = cylinder({ radius: 0.012, length: 0.01, segments: 6, axis: 'x', color: iron });
-const rivets = merge(Array.from({ length: 24 }, (_, i) => place(rivet, { at: [3.0, -1.2 + i * 0.1, 1.1] })));
-if (ctx.lod === 0) ctx.part('glacis_rivets', rivets);
+export function rivets(ctx: BuildContext): void {
+  if (ctx.lod > 0) return;
+  const rivet = cylinder({ radius: 0.012, length: 0.01, segments: 6, axis: 'x', color: hex('#3a3a3c') });
+  const row = Array.from({ length: 24 }, (_, i) => place(rivet, { at: [3.0, -1.2 + i * 0.1, 1.1] }));
+  ctx.part('glacis_rivets', merge(row));
+}
 ```
 
 Lower level: `affine(placement)`, `frame(u, v, w, at)` (an explicit basis), `applyAffine(mesh, affine)`.
 
 ## Big assets: many files
-Code is cheap for an agent, so a hero asset can run to thousands of lines. Split it like any program:
-the folder's `<name>.ts` is the entry, sibling modules hold the parts, and `recipes/_lib/` holds parts
-many assets share.
 
-```
-recipes/dragon/dragon.ts    defineAsset: wires the parts, budgets, real, LOD policy
-recipes/dragon/head.ts      export function head(ctx: Ctx, o: HeadOpts): void
-recipes/dragon/wings.ts     export function wings(ctx: Ctx, o: WingOpts): void
-recipes/dragon/body.ts · legs.ts · tail.ts · scales.ts
-recipes/_lib/weapons/greataxe.ts   shared by orc, dwarf, troll
-```
+A hero asset can run to thousands of lines. Split it like any program: the folder's `<name>.ts` is the entry, sibling modules hold the parts
+(`recipes/dragon`: `body.ts`, `head.ts`, `legs.ts`, `wings.ts`, `scales.ts`…), and `recipes/_lib/` holds what several assets share.
 
 ```ts
-// recipes/dragon/dragon.ts
-import { defineAsset } from '@developerz.ai/ts23d';
-import { body } from './body.ts';
-import { head } from './head.ts';
-import { wings } from './wings.ts';
+// head.ts: a component other modules call
+import { type BuildContext, box, hex, type Vec3 } from '@developerz.ai/ts23d';
 
-export const dragon = defineAsset({
-  name: 'dragon', kind: 'character', budget: { triangles: [150000, 30000, 4000] },
-  build(ctx) {
-    const torso = body(ctx, { length: 9 });
-    head(ctx, { at: torso.neckEnd, horns: 6 });
-    wings(ctx, { root: torso.shoulders, span: 14 });
-  },
-});
+export function head(ctx: BuildContext, o: { at: Vec3; size: number }): void {
+  ctx.group('head', { at: o.at });
+  ctx.part('head_skull', box({ size: [o.size, o.size, o.size], color: hex('#5b4a3a') }), { parent: 'head' });
+}
 ```
-The recipes gate accepts any `.ts` inside an asset folder (outside `out/`) as that asset's module.
-Whole finished assets compose with `ctx.use(other)` (a weapon into a hand socket).
+
+Whole finished assets compose with [`ctx.use`](#composition-ctxuse).
 
 ## Families: one build, many assets
 
@@ -253,7 +271,7 @@ export const t34_85_1944 = t34_85.variant({ name: 't34_85_1944', tags: ['ww2'] }
 
 | Option | Meaning |
 |---|---|
-| `kind` | `'smoke'` · `'steam'` · `'dust'` · `'muzzle'` · `'fire'` · `'sparks'` |
+| `kind` | `'smoke'` · `'steam'` · `'dust'` · `'muzzle'` · `'fire'` · `'sparks'`; `'sound'` takes a `clip` instead ([17](17-sound.md)) |
 | `at`, `parent` | Position in the parent's space; parent it to a turret or stack so it follows |
 | `dir` | Emission direction, default up (+Z) |
 | `rate`, `life` | Particles per second; seconds each lives |
@@ -279,36 +297,37 @@ ctx.emitter('muzzle', { kind: 'muzzle', parent: 'gun', at: [2.6, 0, 0], dir: [1,
 | `mount` | Weapon hardpoint, `data: { caliber: 88 }` |
 | `camera` | Gunner sight, chase cam, `data: { fov: 60 }` |
 | `audio` | Engine, `data: { clip: 'engine_idle' }` |
-| `attach` · `spawn` · `interact` · `light` | Tow hook, spawn point, door handle, headlamp |
+| `light` | Headlamp, exported as `KHR_lights_punctual`: `data: { light: 'spot', color, intensity, range, cone }` |
+| `attach` · `spawn` · `interact` | Tow hook, spawn point, door handle |
 
 `dir` is the facing in the parent's space (default +X). `data` is free-form `string | number | boolean` values.
 
 ## Surfaces
 
-**One texture set, at most four materials.** `surface` on a part picks the shading model; tint stays in vertex colour.
+**One texture set, one material per surface in use.** `surface` on a part picks the shading model; tint stays in vertex colour. Batching splits by
+pivot and surface: a shampoo bottle (opaque cap, translucent body) is 2 draws.
 
 | Surface | For | glTF |
 |---|---|---|
 | `opaque` (default) | Almost everything | `ts23d_trim` |
-| `cutout` | Leaves, fences, grilles | Alpha-tested, double-sided |
-| `glass` | Windows, lenses, clear bottles | `KHR_materials_transmission` + `_volume` + `_ior` (1.5) |
-| `translucent` | Plastic bottles, liquids, paper | Transmission, tinted; engines without it fall back to alpha blend |
-
-Batching splits by pivot and surface, so a shampoo bottle (opaque cap, translucent body) is 2 draw calls.
+| `cutout` | Leaves, fences, grilles, hair cards | Alpha-tested, double-sided |
+| `glass` | Windows, lenses, clear bottles | transmission, IOR 1.5, thin volume |
+| `translucent` | Plastic bottles, paper | tinted transmission; alpha blend where unsupported |
+| `ice` · `liquid` · `jelly` | Frosted ice (IOR 1.31), water (1.33), gel and slime (1.35) | transmission + volume with depth tint |
 
 ## Checks: declared intent
 
 **Static intersections need declared intent.** Modellers sink bolts into plates on purpose, so QA can't fail every overlap. The recipe says what must hold, and the `check` gate enforces it at every LOD.
 
 ```ts
-import { clear, noOverlap, symmetric, touches } from '@developerz.ai/ts23d';
+import { type AssetDefinition, clear, noOverlap, symmetric, touches } from '@developerz.ai/ts23d';
 
-checks: [
+const checks: AssetDefinition['checks'] = [
   clear('track_*', 'hull_*', 0.02),        // the track never hits the frame; 2 cm running gap
   noOverlap('road_wheel_l_*'),             // interleaved wheels don't intersect
   touches('turret_body', 'hull_top'),      // the turret sits on its ring
   symmetric('_l', '_r', 'y'),              // left matches right across y = 0
-],
+];
 ```
 
 | Builder | Fails when |
@@ -326,8 +345,8 @@ Selectors are globs (`*`, `?`) over part names. A custom check is any `(asset: C
 parts meet; the default QA gate `joints` cuts both at that plane and compares the sections.
 
 ```ts
-ctx.joint('wrist', { from: 'forearm', to: 'hand', at: wrist, axis: [1, 0, 0] });          // flush
-ctx.joint('grip', { from: 'hand', to: 'sword', at: fist, axis: [0, 0, 1], kind: 'grip' });
+ctx.joint('wrist', { from: 'forearm', to: 'hand', at: [0.6, 0, 1], axis: [1, 0, 0] });          // flush
+ctx.joint('grip', { from: 'hand', to: 'sword', at: [0.7, 0, 1], axis: [0, 0, 1], kind: 'grip' });
 ```
 
 | Option | Meaning |
@@ -352,6 +371,8 @@ Joints carry through `ctx.use` (prefixed, moved with the instance) and are liste
 
 ```ts
 import { compile, ruler } from '@developerz.ai/ts23d';
+import { knight } from './knight.ts';
+
 const r = ruler(compile(knight));
 r.size();                                      // { length, width, height } in metres
 r.bounds('shield');                            // world box of every shield_* part
@@ -364,19 +385,21 @@ r.section('forearm', { at: [0.5, 0, 1], normal: [1, 0, 0] }); // { width, depth,
 In tests (`@developerz.ai/ts23d/testing`): `assertSize(asset, { height: [1.7, 1.9] })`,
 `assertBetween(asset, 'hand_r', 'sword', [0, 0.005], { mode: 'closest' })`, `assertJointsFit(asset)`.
 
-`t3d blueprint recipe.ts --out renders` draws it: side, front and top on a metre grid (major 1 m /
+`bun run t3d blueprint <recipe>` draws it: side, front and top on a metre grid (major 1 m /
 minor 0.1 m, adapting to the size), L × W × H dimension lines, every `real.measures` entry between
 its parts as model/spec (green within tolerance, red outside), joints green or red by fit, and a
-1.8 m figure beside the asset for scale. Read it after `t3d shot`.
+1.8 m figure beside the asset for scale. Read it after `bun run t3d shot`.
 
 ## Composition: `ctx.use`
 
 A scene is an asset that uses other assets. Each instance is compiled at the parent's LOD, with its own seed, under a prefixed group:
 
 ```ts
-import { box, defineAsset, facade, palettes } from '@developerz.ai/ts23d';
+import { box, defineAsset, facade, hex } from '@developerz.ai/ts23d';
 
-const { limestone, glass } = palettes.artDeco;
+const limestone = hex('#c9bfa5');
+const glass = hex('#26343c');
+const concrete = hex('#8d8f8e');
 
 export const shop_house = defineAsset({
   name: 'shop_house',
@@ -400,7 +423,7 @@ export const street = defineAsset({
   budget: { triangles: [40000, 15000, 4000] },
   build(ctx) {
     ctx.part('road', box({ size: [12, 60, 0.05], at: [12, 0, 0],
-                           color: palettes.modernGlass.concrete, omit: ['bottom'] }));
+                           color: concrete, omit: ['bottom'] }));
     for (let i = 0; i < 6; i++)
       ctx.use(shop_house, { prefix: `house_${i}`, at: [0, -25 + i * 10, 0], seed: 100 + i });
   },
@@ -413,62 +436,22 @@ Result: six different houses (2–4 floors each) as `house_0` … `house_5`, wit
 
 ## Determinism rules
 
-**Same source + seed + LOD → same bytes.** Breaking any rule below breaks that.
+**Same source + seed + LOD → the same bytes on any CPU, C library and JS engine:** GLBs, textures, sounds, manifests and renders. Model and
+Blender outputs are the exception: they are not reproducible, so the committed, hashed file is the input ([ADR 014](../decisions/014-neural-outputs-are-cached-inputs.md)).
 
-**Scope (as of 2026-11): geometry, painting and renders are free of the platform's maths
-library, so the same source gives the same bytes on any CPU and C library.** `Math.sin`, `cos`,
-`exp`, `pow`, `hypot` and friends come from the C library under the engine. glibc loads an FMA or
-an SSE2 routine depending on the CPU, and newer glibc versions round some results differently, so
-the last bit of `Math.sin(x)` is not fixed even on one Bun version. One last bit moves a float32
-normal, flips a crease or weld test that sits on a threshold (a vertex count), and a path tracer
-turns it into a different pixel (defect D403).
+| Rule | Why |
+|---|---|
+| Randomness only from `ctx.rng` or `createRng(seed)`; `ctx.rng.fork('name')` per independent feature | adding a draw in one part must not shift another |
+| Maths from `dmath` (`import { dmath } from '@developerz.ai/ts23d'`): `sin`, `cos`, `tan`, `atan2`, `exp`, `log`, `pow`, `cbrt`, `hypot`, `norm`…; never the `Math.sin` family or `**` | those come from the platform's C library, whose last bit differs between CPUs and versions; one bit flips a weld test or a pixel |
+| `x * x`, `Math.sqrt`, `abs`, `floor`, `round`, `min`, `max`, `sign`, `trunc`, `Math.PI` are exact and stay | |
+| No `Date`, `performance.now`, `toLocale*String`, `localeCompare`, `Intl`, crypto randomness | clock, locale, entropy |
+| No runtime `deflateSync` / `gzipSync` | zlib differs between Bun and Node |
+| No environment variables, files or network in `build`; `build` is synchronous | ambient state, ordering races |
+| Iterate arrays, not the keys of an object you did not create | part order is node order is bytes |
 
-- **`dmath`, never `Math.sin`.** Everything that feeds an asset computes with `dmath`
-  (`import { dmath } from '@developerz.ai/ts23d'`; inside the library `src/core/dmath.ts`): `sin`,
-  `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp`, `expm1`, `log`, `log1p`, `log2`, `log10`,
-  `pow`, `cbrt`, `sinh`, `cosh`, `tanh`, `hypot` (2 to 4 components) and `norm(v)` (any length),
-  built only from `+ - * /`, `Math.sqrt` and typed-array word access, which IEEE-754 and ECMAScript
-  define exactly. Within 1 ulp of the true value (`log2`, `sinh`, `cosh`, `tanh` 2; `hypot` 1.5); trig is
-  exact to that bound for |x| < 2^20·π/2 and folds larger arguments with `%` (same bits, lower
-  accuracy). `dmath.pow` with a whole exponent up to ±1000 is repeated multiplication (so
-  `pow(x, 3)` is `x * x * x` to the bit and `pow(10, n)` is exact), within 1 ulp otherwise. Write
-  `x * x` for a small whole power and `Math.sqrt(x)` for a square root; `**` is the engine's pow
-  and is refused. `Math.sqrt`, `abs`, `floor`, `round`, `min`, `max`, `sign`, `trunc`, `fround`,
-  `imul` and `Math.PI` are exact everywhere and stay.
-- **What is covered.** Recipes, every library module (`core` … `cli`), the gallery and the
-  examples: GLB bytes (geometry, skins, clips, physics), trim-sheet and texture-set PNGs, WAVs,
-  `manifest.json`, and every render (path-traced and raster hero, contact sheet, icon, thumbnail,
-  blueprint). PNG bytes are the same under Bun, Node and the browser (the library carries its own
-  deflate encoder). Proven by building assets under glibc's FMA routines, its SSE2 routines and a
-  libm whose results are one ulp off: every output file has the same hash
-  (`src/export/libm.test.ts`, `src/render/libm.test.ts`: a build and a render make zero libm calls).
-- **Numbers in text.** Every number in a GLB's JSON chunk is written at 9 significant digits
-  (which carry a float32 exactly), every number in `manifest.json` at 6 decimals: one rounding,
-  `src/core/json-round.ts`, so no file prints the seventeen digits of a float64.
-- **Not recomputed, so not covered.** Model outputs (image-to-3D meshes, Blender steps, generated
-  images under `recipes/*/neural/`) come from a GPU or from Blender, which are not reproducible;
-  the committed, content-hashed file is the input, and everything computed from it is covered.
-- **Across engines.** `dmath` gives the same bits under Bun (JavaScriptCore) and Node (V8); its
-  fingerprints are pinned in `src/core/dmath.test.ts`. The committed `recipes/*/out/` are checked
-  on the pinned Bun (`.bun-version`); pin your own snapshot hashes (`snapshotHash`) on the runtime
-  you build with.
-
-| Rule | Why | Enforced by (in this repo) |
-|---|---|---|
-| Never `Math.random()`. Use `ctx.rng` or `createRng(seed)` | Ambient entropy | `scripts/determinism.ts` (static ban in `src/` + `recipes/`); test preload makes `Math.random` throw |
-| No `Date.now()`, `new Date()`, `performance.now()` in library or recipe code | Wall clock | `scripts/determinism.ts` |
-| No `toLocale*String()` | Locale changes bytes; format with `toFixed` | `scripts/determinism.ts` |
-| No `localeCompare`, `Intl.*`, crypto randomness or `process.hrtime` | Locale and entropy | `scripts/determinism.ts` |
-| No `deflateSync` / `gzipSync` from the runtime | The runtime's zlib differs between Bun and Node | `scripts/determinism.ts` |
-| No `Math.sin/cos/tan/asin/acos/atan/atan2/exp/expm1/log/log1p/log2/log10/pow/cbrt/hypot` (nor the hyperbolic ones) and no `**`, in `src/`, `recipes/`, `apps/site/src/` and `examples/`, tests included. Use `dmath`; multiply for a small whole power | libm's last bit differs between CPUs and versions; `**` is the engine's pow | `scripts/determinism.ts` (allowlist `LIBM_ALLOWED`: the tests that measure dmath against `Math.*` or count libm calls); `src/export/libm.test.ts` and `src/render/libm.test.ts` (zero libm calls; same bits with FMA masked); `src/core/dmath.test.ts` (fingerprints) |
-| Numbers written into a GLB's JSON or `manifest.json` go through `roundNumber` | A float64 printed in full is seventeen digits of last-bit noise | `gltfText` in `src/core/json-round.ts` (every GLB writer uses it); `manifestOf`; `src/core/json-round.test.ts` |
-| `ctx.rng.fork('name')` per independent feature | Adding a draw in one part must not shift another | Convention |
-| No env vars, file or network reads in `build` | Ambient state | Convention |
-| `build` is synchronous | No ordering races | The type signature |
-| Iterate arrays, not object key order you didn't create | Stable part order → stable node order → stable bytes | Convention |
-| Generated meshes (neural, imported) go through a content-hash cache | A GPU result is not reproducible; the cached file is | Planned, M5 ([08](08-neural-adapters.md)) |
-
-The `recipes` step (`scripts/lib/recipe-gate.ts`) compiles a recipe twice per LOD whenever its code or files changed and fails if the GLB hashes differ. Both run in `bun run verify`. In your own project, copy the rules; the guards ship with this repo, not the package. Cross-machine hash comparison: planned ([06-qa](06-qa.md)).
+`bun run determinism` refuses these in this repository (`src/`, `recipes/`, `examples/`, the site), and the `recipes` gate step builds every
+recipe twice and compares hashes. The guards do not ship in the package: in your project copy the rules and pin `snapshotHash(asset)` in a test.
+Accuracy of `dmath`: within 1–2 ulp, fingerprints pinned in `src/core/dmath.test.ts`.
 
 ## Library entry points
 
@@ -484,19 +467,37 @@ Programmatic build, without the CLI:
 
 ```ts
 import { compile, contactSheet, runQa, toGlb } from '@developerz.ai/ts23d';
+import { lamp_post } from './lamp_post.ts';
+
 const lod0 = compile(lamp_post, { lod: 0 });
 const findings = runQa(lod0);                      // [] = PASS
 const glb = toGlb(lod0);                           // Uint8Array
 const png = contactSheet(lod0, { far: compile(lamp_post, { lod: 2 }) });
 ```
 
+| Function | Gives |
+|---|---|
+| `compile(asset, { lod, seed, variant })` | the parts of one LOD |
+| `runQa(compiled)` · `inspect(compiled)` | findings with fixes · geometry queries ([05](05-agent-loop.md#debugging-with-inspect)) |
+| `toGlb(compiled, { sheet, animations, keepParts, profile, physics })` | GLB bytes; without `sheet` the materials carry no textures |
+| `sheetFor(compiled, { ...DEFAULT_SHEET, size: 512 })` · `sheetPngs(sheet)` | the textures this asset uses · as PNG bytes per map |
+| `contactSheet(compiled, { far, cell, sheet })` · `beauty(compiled, { sheet, … })` | PNG bytes: six views · the 3/4 hero |
+| `mergeToPivots(compiled)` | the merged part list the GLB is written from: its draw calls |
+| `threeMaterialSource(hints)` · `godotShaderSource(hints)` | shader source for your engine ([04](04-materials.md#shader-sources)) |
+
+Runnable: [`examples/build-with-bun.ts`](../../examples/build-with-bun.ts).
+
 ## Physics: body, colliders, mass
 
 **Collision and mass come from the same geometry, opt-in at export.** `toGlb(lod0, { physics: true })` writes `KHR_physics_rigid_bodies` + `KHR_implicit_shapes` (Khronos drafts; [gltf-capabilities](../architecture/gltf-capabilities.md#physics-rigid-body-colliders-mass-physics-true-opt-in)). Nothing in the recipe is required: every pivot gets a fitted collider, every shell a mass from its strip's density.
 
 ```ts
+import { box, cylinder, defineAsset, hex } from '@developerz.ai/ts23d';
+
+const steel = hex('#55584a');
+
 export const tiger_1 = defineAsset({
-  name: 'tiger_1', kind: 'vehicle',
+  name: 'tiger_1', kind: 'vehicle', budget: { triangles: [60000, 15000, 1000] },
   real: { length: 8.45, width: 3.7, height: 3.0, mass: 57000, massTolerance: 0.1 },
   physics: {
     body: 'dynamic',                 // 'static' | 'dynamic' | 'kinematic'; default by kind
@@ -505,9 +506,12 @@ export const tiger_1 = defineAsset({
     // mass: 57000,                  // override the total (keeps CoM + inertia shape); never to pass QA
   },
   build(ctx) {
-    ctx.part('antenna', whip, { collider: 'none' });          // no collider, still has mass
-    ctx.part('gun_barrel', barrel, { parent: 'gun', collider: 'cylinder' });
-    ctx.part('spare_track', links, { density: 7200, shell: 0.02 });
+    ctx.part('hull', box({ size: [6.3, 3.7, 1.5], color: steel }), { density: 7850, shell: 0.06 });
+    ctx.part('antenna', cylinder({ radius: 0.01, length: 2, segments: 6, at: [-2, 1, 2.5], color: steel }),
+             { collider: 'none' }); // still has mass
+    ctx.group('gun', { at: [2, 0, 1.8] });
+    ctx.part('gun_barrel', cylinder({ radius: 0.09, length: 4, segments: 16, axis: 'x', color: steel }),
+             { parent: 'gun', collider: 'cylinder' });
   },
 });
 ```
@@ -528,12 +532,15 @@ and composable. The shared kit lives in [`recipes/_parts/`](../../recipes/_parts
 it before writing geometry. Full guide: [14-parts](14-parts.md).
 
 ```ts
+import { type BuildContext, merge, place, type Vec3 } from '@developerz.ai/ts23d';
 import { flange, hex_bolt } from '../_parts/index.ts';
 
-hex_bolt(ctx, 'bolt_0', { size: 'M16', length: 0.06 }, { at: [1, 0, 0.5] });   // one named part
-const head = hex_bolt.mesh({ size: 'M10' }, ctx);                              // cached mesh
-ctx.part('bolts', merge(seam.map((at) => place(head, { at }))));               // place N times
-flange(ctx, 'flange_in', { pipe: 0.114 }, { at, place: { pitch: Math.PI / 2 } });
+export function fittings(ctx: BuildContext, seam: readonly Vec3[]): void {
+  hex_bolt(ctx, 'bolt_0', { size: 'M16', length: 0.06 }, { at: [1, 0, 0.5] });  // one named part
+  const head = hex_bolt.mesh({ size: 'M10' }, ctx);                            // cached mesh
+  ctx.part('bolts', merge(seam.map((at) => place(head, { at }))));             // place N times
+  flange(ctx, 'flange_in', { pipe: 0.114 }, { at: [0, 0, 1], place: { pitch: Math.PI / 2 } });
+}
 ```
 
 | API | Does |
@@ -544,7 +551,9 @@ flange(ctx, 'flange_in', { pipe: 0.114 }, { at, place: { pitch: Math.PI / 2 } })
 | `part.info` / `catalogueOf(parts)` | Name, description, tags, params (type, default, unit, range, choices, doc), LOD policy |
 
 ## Finishes and optics
+
 Paint slots take a finish: `paint: { body: { colour: '#9b1b1b', clearcoat: 1, clearcoatRoughness: 0.03, metallicFlake: 0.5 } }` (car lacquer, kept by every livery). Transmissive surfaces (`glass`, `ice`, `liquid`, `jelly`, `translucent`) take `optics: { glass: { ior: 1.52, thickness: 0.005, attenuationColour, attenuationDistance } }`. Named `finishes` (sheen for cloth, anisotropy for brushed metal, iridescence for heat tint, specular) apply per part with `{ finish: 'brushed' }`. All write ratified `KHR_materials_*` extensions (used, never required); see [gltf-capabilities](../architecture/gltf-capabilities.md) and `recipes/pbr_showcase`.
 
 ## Art intent
-`art: { focal: 'head', shape: 'aggressive', grounded: true, restShare: 0.3 }` states what the eye should read, in words the checks measure ([16-art-as-text](16-art-as-text.md)): `focal` part name(s) (prefix or `*` glob) must hold the strongest value contrast; `shape` (`aggressive` · `friendly` · `stable`) must match the silhouette's measured class; `grounded` (default on for `character`/`creature`) wants luminance rising base → top; `restShare` is the minimum calm surface (default 0.25). `assertArt(asset)` in `/testing` and `t3d critique` measure all of it.
+
+`art: { focal: 'head', shape: 'aggressive', grounded: true, restShare: 0.3 }` states what the eye should read, in words the checks measure ([16-art-as-text](16-art-as-text.md)): `focal` part name(s) (prefix or `*` glob) must hold the strongest value contrast; `shape` (`aggressive` · `friendly` · `stable`) must match the silhouette's measured class; `grounded` (default on for `character`/`creature`) wants luminance rising base → top; `restShare` is the minimum calm surface (default 0.25). `assertArt(asset)` in `/testing` and `bun run t3d critique` measure all of it.

@@ -10,14 +10,15 @@ faction, the Saltmarch Accord ([`recipes/rts_faction/`](../../recipes/rts_factio
 | Team colour | `paint: { team }` + 8 `variants` (KHR_materials_variants): one GLB, the engine picks the team | Shipped (convention + sample) |
 | Team colour reads from the RTS camera | `teamCoverage(red, blue)`: share of the 64-px LOD2 silhouette that changes between two liveries | Shipped |
 | Build stages × damage states | One `defineFamily`, params `stage` × `damage`, nine exports | Shipped (sample) |
-| UI art | `t3d icon`: 256² unit icon, 512² portrait, 64² RTS view, fixed camera and light | Shipped |
+| UI art | `bun run t3d icon`: 256² unit icon, 512² portrait, 64² RTS view, fixed camera and light | Shipped |
 | Crowds | LOD2 ≤ 380 tris per infantry, pivots kept at every LOD | Shipped (sample budgets) |
-| Impostor LOD3, instancing, era/civ params, walls/gates, projectiles | Roadmap "Strategy-game kit" | Planned |
+| Thousands of one unit | `toInstancedGlb` (`EXT_mesh_gpu_instancing`), or your engine's own instancing | Shipped |
+| Impostor LOD3, era and civilisation params, walls and gates, projectiles | | Not built |
 
 ## Team colour: the `team` slot convention
 
 ```ts
-import { defineAsset } from '@developerz.ai/ts23d';
+import { box, defineAsset, hex } from '@developerz.ai/ts23d';
 
 export const TEAMS = { red: '#b3261e', blue: '#1f4fb8', green: '#2f8f3a', yellow: '#e2b521',
   purple: '#6d2fa6', orange: '#e0661a', teal: '#139a92', white: '#e8e8e2' } as const;
@@ -27,7 +28,8 @@ export const unit = defineAsset({
   paint: { team: TEAMS.red },
   variants: Object.fromEntries(Object.entries(TEAMS).map(([k, v]) => [k, { team: v }])),
   build(ctx) {
-    ctx.part('pauldron_l', dome(/* … */), { paint: 'team' });   // big, top-facing, kept at LOD2
+    // big, top-facing, kept at LOD2
+    ctx.part('pack_lid', box({ size: [0.3, 0.4, 0.06], color: hex(TEAMS.red) }), { at: [0, 0, 0.5], paint: 'team' });
   },
 });
 ```
@@ -52,7 +54,8 @@ shading and grime survive every livery ([02-dsl](02-dsl.md), paint slots).
 
 ```ts
 import { compile } from '@developerz.ai/ts23d';
-import { RTS_CAMERA, rtsView, teamCoverage } from '@developerz.ai/ts23d/render';
+import { teamCoverage } from '@developerz.ai/ts23d/render';
+import { unit } from './unit.ts';
 
 const c = teamCoverage(compile(unit, { lod: 2, variant: 'red' }), compile(unit, { lod: 2, variant: 'blue' }));
 // rts_soldier: { covered: 744, team: 202, share: 0.27 } — pixels that change between liveries ARE team colour
@@ -66,11 +69,28 @@ Also run `silhouetteReads` and `assertArt` from `/testing` on units ([16-art-as-
 ## Build stages and damage states as one family
 
 ```ts
+import { box, defineFamily, hex, merge } from '@developerz.ai/ts23d';
+
+type Stage = 'foundation' | 'scaffold' | 'complete';
+type Damage = 'intact' | 'damaged' | 'rubble';
+
+const COURSES = { foundation: 1, scaffold: 5, complete: 10 }; // how high the stage has built
+const KEEP = { intact: 1, damaged: 0.7, rubble: 0.2 };        // the least a bay keeps of that
+
 const hall = defineFamily({
-  kind: 'building', budget: { triangles: [40000, 9000, 1200] },
-  paint: TEAM_PAINT, variants: TEAM_VARIANTS,
+  kind: 'building',
+  budget: { triangles: [40000, 9000, 1200] },
+  paint: { team: '#b3261e' },
+  variants: { red: { team: '#b3261e' }, blue: { team: '#1f4fb8' } },
   defaults: { stage: 'complete' as Stage, damage: 'intact' as Damage },
-  build(ctx, p) { /* walls from a cell plan: stage caps the courses, damage removes cells */ },
+  build(ctx, p) {
+    const bays = Array.from({ length: 8 }, (_, bay) => {
+      const lost = ctx.rng.next() * (1 - KEEP[p.damage]);
+      const height = 0.4 * Math.max(1, Math.round(COURSES[p.stage] * (1 - lost)));
+      return box({ size: [1, 6, height], at: [bay - 3.5, 0, 0], color: hex('#b8ad98'), strip: 'stone' });
+    });
+    ctx.part('walls', merge(bays));
+  },
 });
 export const rts_barracks = hall.variant({ name: 'rts_barracks' });
 export const rts_barracks_scaffold_damaged = hall.variant({
@@ -83,7 +103,7 @@ block cells per bay ([`plan.ts`](../../recipes/rts_barracks/plan.ts)); a stage c
 every block, LOD1 merges columns, LOD2 one box per bay — all from the same cells, so the LODs and
 the states agree. Damaged and rubble states add `smoke` / `fire` emitters; scaffolds add `dust`.
 
-## UI art: `t3d icon`
+## UI art: `bun run t3d icon`
 
 ```
 bun run t3d icon recipes/rts_soldier/rts_soldier.ts --out out
@@ -113,6 +133,4 @@ track slab, walls become one box per bay.
 
 ## Known gaps
 
-- `ctx.use` drops a used part's `clearOf`; the sample tank's gun was designed to need none.
-- Impostor LOD3, `EXT_mesh_gpu_instancing`, era/civilisation parameters, walls/gates and
-  projectile flipbooks are planned (roadmap).
+- No impostor LOD3, era or civilisation parameters, walls and gates, or projectile flipbooks.

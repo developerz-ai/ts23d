@@ -50,8 +50,7 @@ op that makes a solid; every `of`, `a`, `b` names a solid made by an earlier ste
 | `import` | `file` (sha256 of one of the request's `files`) | a STEP / IGES / FCStd solid |
 | `paint` | `of` (the output), `faces` (selector), `strip` | nothing: per-face trim-sheet strip |
 
-Holes are a pattern of cylinders subtracted: there is no separate `hole` op. Threads are not in the
-program yet: neither kernel has a portable thread op (build123d's lives in bd_warehouse).
+Holes are a pattern of cylinders subtracted: there is no separate `hole` op.
 
 **Selectors are data**, never kernel strings or callbacks, so both adapters select the same edges.
 Lengths match within 1e-5 m.
@@ -101,7 +100,7 @@ cadPart(ctx, {
   maxTriangles: 20_000,
   base: { color: hex('#3f5a3a'), strip: 'steel_painted' }, // faces no paint step names
   paint: { machined: { color: hex('#b8bcc0'), strip: 'steel_galvanised' } }, // the paint step's strip
-  fallback: (c) => flangeBody(params, c.lod), // the code mesh: same bounds within 2 %
+  fallback: (c) => flangeBody(c.lod), // your code mesh: same bounds within 2 %
   part: { at: [0, 0, 1] },
 });
 ```
@@ -110,10 +109,10 @@ One call asks the `cad` task (the committed cache), takes node `lod<ctx.lod>` of
 paint strip its colour and trim-sheet strip (vertex colour, `onSheet` UVs), runs `dress` (a paint
 pass that keeps the shell closed), and adds the part with `cad` evidence: this LOD's chord and the
 kernel's measured deviation, which the `cad` gate checks. On a miss it builds `fallback` and the
-build prints T3D_NEURAL_MISSING; with no fallback the miss is T3D_NEURAL_MISSING with the fix
-"run `bun run t3d neural run <recipe>` with build123d installed (`t3d setup tools`), or pass
-`fallback`". A recipe test holds the fallback to the solid with `checkCadFallback` (2 % of the
-largest side). `t3d neural run` fills every `cad` ask, including a part with no fallback.
+build prints T3D_NEURAL_MISSING; with no fallback the build stops on that code. Then run
+`bun run t3d neural run <recipe>` with build123d installed ([setup](12-blender-bridge.md#installing-the-tools-and-models)),
+or pass `fallback`. A recipe test holds the fallback to the solid with `checkCadFallback` (2 % of the
+largest side). `bun run t3d neural run` fills every `cad` ask, including a part with no fallback.
 
 **Chaining.** A `cad` output is an ordinary model output: its GLB, named by sha256, can be the
 `mesh` input of a `blender` program (weld, `script`, `uv`, `bake`), see
@@ -129,13 +128,8 @@ Tool and output failures reuse `T3D_NEURAL_FAILED` / `T3D_NEURAL_OUTPUT_INVALID`
 the `cad` gate: `T3D_CAD_OPEN`, `T3D_CAD_SELF_INTERSECT`, `T3D_CAD_DEVIATION`, `T3D_CAD_WINDING`
 ([errors](../architecture/errors.md)).
 
-## Status (As of 2026-12)
+## Limits and evidence
 
-Shipped ([plan 101 CAD tier](../plans/2026/12/07/101-cad-tier/overview.md)): the program, its
-checks, the `cad` request and task (`src/neural/cad-steps.ts`, `cad-step-fields.ts`,
-`cad-step-order.ts`); the build123d and FreeCAD adapters (`cad-adapter.ts`, `freecad-adapter.ts`,
-`examples/cad/`); the `cad` QA gate (`src/qa/cad.ts`); `cadPart` (`src/kinds/cad-part.ts`); the
-parts catalogue's DN100 flange as its first consumer (`cadFlange`, cache in
-`recipes/parts_catalogue/neural/`); the CAD → Blender example. Tried and not shipped: a CAD Tiger I
-mantlet (cast fillets, sight pockets cut in): its LOD0 Zimmerit coat covers the cast edges and the
-pockets, so it read worse than the code mantlet. Not in the program yet: threads.
+No threads: neither kernel has a portable thread op. Tried and not shipped: a CAD Tiger I mantlet (cast fillets, sight pockets cut
+in), because its Zimmerit coat covers those edges and it read worse than the code mantlet. First consumer: the DN100 flange in
+[`recipes/parts_catalogue`](../../recipes/parts_catalogue/README.md).

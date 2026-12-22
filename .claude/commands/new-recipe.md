@@ -5,15 +5,11 @@ argument-hint: <thing, e.g. "Tiger I mid-production 1943" or "Chrysler Building"
 
 Thing: $ARGUMENTS
 
-The human names it; you research it; the library builds it; the gates prove it.
+The human names it; you research it, build it in code, and look at it until it reads as the real thing.
 
-1. **Research first — no code yet.** WebSearch for spec tables (manufacturer data, museum pages,
-   rosters, drawings) and real photos per view (side elevation, front, top, 3/4, details). Pick ONE
-   variant and stay consistent. Write `recipes/<snake_name>/README.md` from the template in `recipes/README.md` (the recipe goes next to it as `recipes/<snake_name>/<snake_name>.ts`):
-   every number with a URL, every photo by view, signature features, engine parts, open questions.
-2. **Recipe.** `recipes/<snake_name>.ts`: copy `sources` and `real` (overall box + 4–8 `measures`)
-   from the dossier. Then follow `.claude/skills/author-recipe/SKILL.md`: masses → QA PASS → shoot →
-   READ the PNG against the dossier photos → LOD-gated detail → grime → iterate.
-3. Big things (a city block, a ship) split into sub-recipes composed with `ctx.use`; one
-   `recipe-author` agent per sub-recipe (disjoint files), then a `visual-reviewer`.
-4. `bun run verify`. Summary: variant, dossier path, tris per LOD (`bun run bench`), contact sheet.
+1. **Dossier first, no code.** `bun run t3d new <snake_name>` writes the folder. Fill its `README.md`: ONE variant, every number with
+   a URL, photos linked per view, 3–5 signature features, the parts an engine needs, open questions.
+2. **Recipe.** `recipes/<snake_name>/<snake_name>.ts`, following `.claude/skills/author-recipe/SKILL.md` from step 2 to its critique.
+3. **Too big for one file set** (a city block, a ship)? Split into sub-recipes composed with `ctx.use`: one `recipe-author` agent per
+   sub-recipe, disjoint folders, then a `visual-reviewer`.
+4. `bun run shots <snake_name>`, then `bun run verify`. Summary: variant, dossier path, triangles per LOD, hero and contact sheet.

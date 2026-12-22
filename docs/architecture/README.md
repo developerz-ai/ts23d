@@ -1,50 +1,36 @@
 # Architecture
 
-**Imports only go down a tier.** A module imports from strictly lower tiers, never sideways, never up, and only through the other module's `index.ts`. `scripts/boundaries.ts` enforces it in `bun run verify`; the executable copy of the table below is `scripts/lib/tiers.ts`. Change both together.
+**Imports only go down a tier,** never sideways, never up, and only through the other module's `index.ts`. `bun run boundaries` enforces it from `scripts/lib/tiers.ts`; change that table and
+this one together.
 
 ## Tiers
 
 | Tier | Module | Job |
 |---|---|---|
-| 0 | `core` | Errors, seeded RNG, vector math, the Mesh IR, `defineAsset` / `compile`, mesh transforms (`place`), world transforms |
-| 1 | `grammar` | String mini-languages: split grammar, Whyte notation |
-| 1 | `material` | Trim-sheet layout, palettes, `paintTrimSheet`, TSL and Godot shader sources |
-| 2 | `primitives` | Geometry builders → `Mesh`: `box`, `lathe`, `cylinder`, `prism`, `beam`, `planar`, `sweep`, `loft`, `heightfield`, `triangulate`; planned `tiled`, `cell`, `sdf` |
-| 2 | `neural` | Optional AI adapters: local-GPU mesh generators, `importGlb`, image sources (all planned) |
-| 2 | `passes` | Whole-mesh post-processing: `grime`; planned `optimize` (weld, vertex-cache reorder, ACMR) |
-| 2 | `audio` | Deterministic sound synthesis: modal impacts from material and size, engine loops, mechanism sounds, UI effects; WAV |
-| 2 | `physics` | Collision shapes fitted per part, mass and centre of mass from volume × density, friction/restitution per surface |
-| 3 | `kinds` | Domain builders: building, vehicle, vegetation (`tree`, `trees`); planned vessel, creature |
-| 3 | `qa` | Gates over a `CompiledAsset` |
-| 3 | `export` | `CompiledAsset` → GLB |
-| 3 | `render` | CPU rasteriser, PNG encoder, contact sheet, `photoMatch` + camera solve |
-| 3 | `data` | Real-world inputs, pinned and offline: Wikidata facts (CC0) → `real`/`measures`, DEM tiles → `terrainFromDEM`; sha256-verified, licence-tracked |
-| 4 | `testing` | assertions for users' recipe tests (subpath `/testing`) |
-| 4 | `tune` | offline parameter fitting (CMA-ES, coordinate search) → committed `tune.json` |
-| 4 | `finish` | optional AI texture finish layer over the code's structure |
-| 5 | `cli` | `t3d build / shot / hero / review / critique / tune / list` |
-| 6 | `src/index.ts` | Re-exports every public module |
-
-```
-            src/index.ts (5)        cli (4)
-                    │                 │
-     ┌──────────┬───┴──────┬──────────┤
-   kinds      qa       export      render     (3)
-     │
- primitives   neural   passes                 (2)
-     │
- grammar   material                           (1)
-     │
-   core                                       (0)
-```
-
-Rules the guard prints with a `fix:`:
+| 0 | `core` | errors, seeded RNG, `dmath`, vector maths, the Mesh IR, `defineAsset`, `defineFamily`, `definePart`, `compile`, transforms, the neural task shapes |
+| 1 | `grammar` | string mini-languages: split grammar, Whyte notation |
+| 1 | `material` | trim sheet, painters, `tex` graphs, palettes, shader sources |
+| 2 | `primitives` | geometry builders → `Mesh`: boxes, lathes, sweeps, lofts, SVG, SDF `sculpt`, terrain |
+| 2 | `passes` | whole-mesh passes: `grime`, `weather`, `bakeAo`, `weightedNormals`, `optimize`, `simplify` (imports only), skin weights |
+| 2 | `physics` | collision shapes per part, mass and centre of mass, friction |
+| 2 | `audio` | sound synthesis: impacts, engines, mechanisms, UI |
+| 2 | `neural` | optional model and tool adapters, their cache, `importGlb`, `importModel` |
+| 3 | `kinds` | domain builders: building, vehicle, vessel, tree, head, creature, body plan, model tier, CAD part |
+| 3 | `qa` | gates over a `CompiledAsset`, critique, reference match |
+| 3 | `export` | `CompiledAsset` → GLB, engine profiles |
+| 3 | `render` | CPU rasteriser, path tracer, contact sheet, blueprint, icons, `photoMatch` |
+| 3 | `data` | pinned real-world inputs: Wikidata, elevation, OpenStreetMap |
+| 4 | `testing` | assertions for recipe tests (`/testing`) |
+| 4 | `tune` | offline parameter search → committed `tune.json` |
+| 4 | `finish` | optional AI texture layer, hero textures |
+| 5 | `cli` | the `t3d` binary and MCP server |
+| 6 | `src/index.ts` | re-exports the public modules |
 
 | Violation | Fix |
 |---|---|
-| Import from a same or higher tier | Move the shared code lower, or invert the dependency |
-| Deep import (`../core/mesh.ts`) | Import from `../core/index.ts`; export what you need there |
-| Module missing from the tier table | Add it to `scripts/lib/tiers.ts` and this table |
+| Import from the same or a higher tier | move the shared code lower, or invert the dependency |
+| Deep import (`../core/mesh.ts`) | import from `../core/index.ts`; export what you need there |
+| Module missing from the table | add it to `scripts/lib/tiers.ts` and here |
 
 ## Data flow
 
@@ -52,24 +38,26 @@ Rules the guard prints with a `fix:`:
 recipe.ts ─► defineAsset ─► compile(asset, { lod }) ─► CompiledAsset { parts[] }
                                                          ├─► runQa ─► Finding[]
                                                          ├─► toGlb ─► .glb
-                                                         └─► contactSheet ─► .png
+                                                         └─► contactSheet, beauty ─► .png
 ```
 
-`Mesh` is the only geometry type crossing modules ([IR](../idea/03-ir.md)).
+`Mesh` is the only geometry type that crosses modules ([IR](../idea/03-ir.md)).
 
 ## Module conventions
 
-- `index.ts` per module, one header comment stating the module's job, named re-exports only.
-- Declared-but-unbuilt API lives in a `planned.ts` with its final signature, throwing `notImplemented(what, plan?)`. Recipes and docs can target it; it fails loudly until built.
-- Public subpath per module: `@developerz.ai/ts23d/<module>` ([ADR 006](../decisions/006-single-package-subpath-exports.md)).
+- One `index.ts` per module: a header comment with the module's job, named re-exports only.
+- An API that is declared but not built throws `notImplemented(what, plan)`; nothing in `src/` does today.
+- One public subpath per module: `@developerz.ai/ts23d/<module>` ([ADR 006](../decisions/006-single-package-subpath-exports.md)).
 
-## Guides
+## Pages
 
-| Doc | |
+| Page | Read it when |
 |---|---|
-| [adding-a-primitive.md](adding-a-primitive.md) | New geometry builder |
-| [adding-a-kind.md](adding-a-kind.md) | New domain builder |
-| [errors.md](errors.md) | Every `T3D_*` code |
-| [glb-production.md](glb-production.md) | Production GLB rules, validator results, per-engine import table, gap list |
-| [performance-audit.md](performance-audit.md) | Measured hot spots and the prioritised optimisation backlog |
-| [defect-catalogue.md](defect-catalogue.md) | Every defect found once, the check that now catches it (zero-defect rule) |
+| [adding-a-primitive.md](adding-a-primitive.md) | a shape is missing |
+| [adding-a-kind.md](adding-a-kind.md) | a domain builder is missing |
+| [materials.md](materials.md) | you need a strip, a texture graph, a CC0 set, wetness or wear in the texture |
+| [gltf-capabilities.md](gltf-capabilities.md) | you ask whether glTF, and ts23d, can carry something |
+| [glb-production.md](glb-production.md) | an engine imports it wrong |
+| [errors.md](errors.md) | you have a `T3D_*` code (`bun run t3d explain <code>` prints its row) |
+| [performance-audit.md](performance-audit.md) | a build is slow |
+| [defect-catalogue.md](defect-catalogue.md) | you found a defect: every one gets a row and a check |

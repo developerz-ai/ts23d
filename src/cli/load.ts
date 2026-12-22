@@ -4,27 +4,38 @@
 // defineAsset's T3D_RECIPE_INVALID, passes through, even from another copy of the library);
 // `recipeThrew` wraps a throw from build().
 
-import { isAbsolute, relative, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { type Asset, isAsset, isTs23dError, Ts23dError } from '../core/index.ts';
+import { nearestRecipe, shown } from './entries.ts';
+import { packageRoot } from './package-root.ts';
 
 const messageOf = (e: unknown): string =>
   e instanceof Error ? e.message : typeof e === 'string' ? e : (JSON.stringify(e) ?? String(e));
 
-/** A path as the user would type it: relative under the working directory, else absolute. */
-function shown(abs: string): string {
-  const rel = relative(process.cwd(), abs);
-  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel : abs;
+/** Whether `path` is recipe code: not a dependency, not this library. */
+function isRecipeCode(path: string): boolean {
+  const own = packageRoot();
+  return (
+    !/[/\\]node_modules[/\\]/.test(path) && !['src', 'dist'].some((d) => within(join(own, d), path))
+  );
 }
 
-/** `file:line:col` of the first stack frame inside the recipe file (where to look). */
+const within = (dir: string, path: string): boolean => path.startsWith(dir + sep);
+
+/**
+ * `file:line:col` of the first stack frame in the recipe's folder: the recipe itself or a sibling
+ * module it is split into (`legs.ts` beside `wolf.ts`), whatever characters the path holds.
+ */
 function frameIn(e: unknown, file: string): string | undefined {
   const abs = resolve(file);
+  const folder = dirname(abs);
   const stack = e instanceof Error ? (e.stack ?? '') : '';
   for (const line of stack.split('\n')) {
-    const at = line.indexOf(abs);
-    if (at < 0) continue;
-    const m = /^[^:)\s]+(:\d+:\d+)/.exec(line.slice(at));
-    return `${shown(abs)}${m?.[1] ?? ''}`;
+    if (!/^\s*at /.test(line)) continue; // the message may name a file of its own
+    const at = line.indexOf(folder + sep);
+    const m = at < 0 ? null : /^(.+?\.[cm]?[jt]sx?)(:\d+:\d+)/.exec(line.slice(at));
+    if (m?.[1] && m[2] && isRecipeCode(m[1])) return `${shown(m[1])}${m[2]}`;
   }
   // Parse errors (Bun's BuildMessage) carry a position instead of a stack.
   const pos = (e as { position?: { line?: number; column?: number } } | null)?.position;
@@ -69,14 +80,16 @@ export function recipeThrew(e: unknown, file: string, what: string): Ts23dError 
 }
 
 export async function loadAssets(file: string): Promise<Asset[]> {
-  if (!(await Bun.file(resolve(file)).exists()))
+  if (!(await Bun.file(resolve(file)).exists())) {
+    const near = nearestRecipe(file);
     throw new Ts23dError('T3D_RECIPE_NOT_FOUND', {
       cause: `no recipe file at ${file}${resolve(file) === file ? '' : ` (${resolve(file)})`}`,
-      fix: 'check the path: recipes are <folder>/<name>/<name>.ts — recipes/ in the ts23d repo, assets/ in a `t3d init` project (ts23d/ for Unity); `t3d list <folder>` lists every recipe in it',
+      fix: `${near ? `did you mean ${near}? ` : 'check the path: '}recipes are <folder>/<name>/<name>.ts — recipes/ in the ts23d repo, assets/ in a t3d init project (ts23d/ for Unity); t3d list <folder> lists every recipe in it`,
     });
+  }
   let mod: Record<string, unknown>;
   try {
-    mod = await import(resolve(file));
+    mod = await import(pathToFileURL(resolve(file)).href);
   } catch (e) {
     throw recipeThrew(e, file, `loading ${file}`);
   }

@@ -4,19 +4,19 @@
 // exist only after export's per-pivot merge, so export counts them: `drawFindings`, which the
 // testing module's `assertQaPass` runs too).
 
-import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Asset, CompiledAsset, Lod } from '../core/index.ts';
 import { drawFindings, exportLodGlb, soundFiles, toGlb } from '../export/index.ts';
-import { sheetFor } from '../material/index.ts';
 import { codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
-import { beauty, contactSheet, previewSheet, thumbnail } from '../render/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
+import { drawLooks, type Look } from './looks.ts';
 import { type AssetManifest, manifestOf } from './manifest.ts';
-import { variantOf } from './render-cmds.ts';
+import { withOutLock } from './out-lock.ts';
 import { foldLods } from './report.ts';
 import type { RunSheets } from './run-sheets.ts';
+import { clearDrafts } from './scratch.ts';
+import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** Per-LOD gates folded across LODs, then the LOD-chain gates and the draw-call budget. */
 export function qaOf(asset: Asset, lods: readonly CompiledAsset[]): Finding[] {
@@ -27,26 +27,40 @@ export function qaOf(asset: Asset, lods: readonly CompiledAsset[]): Finding[] {
   ];
 }
 
-export async function buildOne(
+/** Work another process may be doing for this build already; undefined: it could not, do it here. */
+export interface Ahead {
+  readonly findings?: Promise<readonly Finding[] | undefined>;
+  readonly looks?: Promise<readonly Look[] | undefined>;
+}
+
+/**
+ * Compile one asset, bind its trim sheet and make its GLBs and sounds; resolves to the rest of the
+ * build (QA, images, manifest, then every file at once: a build stopped halfway, as `--watch` does
+ * on a save, leaves the last whole one), so a run of many assets can start the next one meanwhile.
+ * Assets must be started one after another: which rows of a shared sheet an asset gets depends on
+ * the ones before it.
+ */
+export async function startBuild(
   asset: Asset,
   args: Args,
   sheets?: RunSheets,
-): Promise<AssetManifest> {
-  const dir = join(args.out, asset.name);
-  await mkdir(dir, { recursive: true });
+  ahead: Ahead = {},
+): Promise<() => Promise<AssetManifest>> {
   const lods = args.lods.map((lod: Lod) => compileOnce(asset, { lod }));
-  const findings = qaOf(asset, lods);
-  // The asset's own sheet (its materials are known now); external mode writes its PNGs here.
-  const texture = await sheets?.bind(dir, lods);
-  const painted = sheets ? sheetFor(lods, sheets.recipe) : undefined;
-  // Manifest paths are relative to `dir`; `write` returns the relative name.
-  const write = async (name: string, bytes: Uint8Array | string): Promise<string> => {
-    await Bun.write(join(dir, name), bytes);
+  // After the compile: a recipe that throws leaves no empty folder behind.
+  const dir = await outDir(args.out, asset.name);
+  const known = ahead.findings ? undefined : qaOf(asset, lods);
+  // The asset's own sheet: its materials are known now.
+  const bound = await sheets?.bind(dir, lods);
+  const files: FileToWrite[] = [...(bound?.files ?? [])];
+  // Manifest paths are relative to `dir`; `add` returns the relative name.
+  const add = (name: string, bytes: Uint8Array | string): string => {
+    files.push([join(dir, name), bytes]);
     return name;
   };
   const glbOptions = {
     animations: args.animations,
-    ...(texture ? { sheet: texture } : {}),
+    ...(bound ? { sheet: bound.binding } : {}),
     ...(args.physics ? { physics: true } : {}),
     ...(args.profile ? { profile: args.profile } : {}),
     ...(args.sounds ? {} : { sounds: false }),
@@ -54,73 +68,58 @@ export async function buildOne(
   // Clips the GLBs' KHR_audio_emitter entries reference, beside them (and for shot: to listen to).
   const sounds: string[] = [];
   for (const s of args.sounds && lods[0] ? soundFiles(lods[0]) : [])
-    sounds.push(await write(s.file, s.bytes));
+    sounds.push(add(s.file, s.bytes));
   const glbs: string[] = [];
-  let single: string | undefined;
-  let coverage: readonly number[] = [];
   if (args.cmd === 'build' && args.lodFiles !== 'single')
-    for (const a of lods) glbs.push(await write(`lod${a.lod}.glb`, toGlb(a, glbOptions)));
-  if (args.cmd === 'build' && args.lodFiles !== 'split') {
-    const packed = exportLodGlb(lods, glbOptions);
-    coverage = packed.coverage;
-    single = await write(`${asset.name}.glb`, packed.glb);
-    const phys = packed.physics;
-    if (phys) {
-      const [cx, cy, cz] = phys.mass.centerOfMass;
-      console.log(
-        `${asset.name}  physics ${phys.body}  mass ${(phys.mass.mass / 1000).toFixed(2)} t  centre of mass [${cx.toFixed(2)}, ${cy.toFixed(2)}, ${cz.toFixed(2)}] m  colliders ${phys.colliders.length}`,
-      );
-      // The default `mass` gate may already report these; add only what it didn't.
-      for (const f of phys.findings)
-        if (!findings.some((g) => g.message.endsWith(f.message)))
-          findings.push({
-            gate: 'mass',
-            code: codeOf('mass', f.message),
-            message: `LOD0: ${f.message}`,
-            fix: f.fix,
-          });
-    }
-  }
-  // Images show the chosen livery; the GLBs above carry every variant regardless.
-  const variant = variantOf(asset, args);
-  // Reuse a LOD this build compiled only when it is that LOD: `--lods 1,2` has no LOD0 (D559).
-  const look = (lod: Lod): CompiledAsset =>
-    variant
-      ? compileOnce(asset, { lod, variant })
-      : (lods.find((a) => a.lod === lod) ?? compileOnce(asset, { lod }));
-  const png = (name: string): string => (variant ? `${name}_${variant}.png` : `${name}.png`);
-  let hero: string | undefined;
-  let thumb: string | undefined;
-  let sheet: string | undefined;
-  if (args.cmd === 'build' && args.shot) {
-    const top = look(0);
-    hero = await write(
-      png('hero'),
-      beauty(top, { ...args.render, ...(painted ? { sheet: painted } : {}) }),
+    for (const a of lods) glbs.push(add(`lod${a.lod}.glb`, toGlb(a, glbOptions)));
+  const packed =
+    args.cmd === 'build' && args.lodFiles !== 'split' ? exportLodGlb(lods, glbOptions) : undefined;
+  const single = packed && add(`${asset.name}.glb`, packed.glb);
+  const phys = packed?.physics;
+  if (phys) {
+    const [cx, cy, cz] = phys.mass.centerOfMass;
+    console.log(
+      `${asset.name}  physics ${phys.body}  mass ${(phys.mass.mass / 1000).toFixed(2)} t  centre of mass [${cx.toFixed(2)}, ${cy.toFixed(2)}, ${cz.toFixed(2)}] m  colliders ${phys.colliders.length}`,
     );
   }
-  if (args.cmd === 'shot' || args.shot) {
-    // Base colour as in the hero (D297): compile first, the preview sheet follows the materials.
-    const [top, far] = [look(0), look(2)];
-    const tones = previewSheet([top, far]);
-    thumb = await write(png('thumb'), thumbnail(top, { sheet: tones }));
-    sheet = await write(png('sheet'), contactSheet(top, { far, sheet: tones }));
-  }
-  const manifest = manifestOf(
-    asset,
-    lods,
-    {
-      lods: glbs,
-      ...(single ? { single } : {}),
-      ...(hero ? { hero } : {}),
-      ...(sheet ? { sheet } : {}),
-      ...(thumb ? { thumb } : {}),
-      ...(sounds.length ? { sounds } : {}),
-    },
-    findings,
-    coverage,
-    { animations: args.animations },
-  );
-  await write('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
-  return manifest;
+  return async () => {
+    const looks = (await ahead.looks) ?? drawLooks(asset, args, lods, bound?.painted);
+    for (const l of looks) add(l.file, l.png);
+    const findings = [...(known ?? (await ahead.findings) ?? qaOf(asset, lods))];
+    // The default `mass` gate may already report these; add only what it didn't.
+    for (const f of phys?.findings ?? [])
+      if (!findings.some((g) => g.message.endsWith(f.message)))
+        findings.push({
+          gate: 'mass',
+          code: codeOf('mass', f.message),
+          message: `LOD0: ${f.message}`,
+          fix: f.fix,
+        });
+    const manifest = manifestOf(
+      asset,
+      lods,
+      {
+        lods: glbs,
+        ...(single ? { single } : {}),
+        ...Object.fromEntries(looks.map((l) => [l.key, l.file])),
+        ...(sounds.length ? { sounds } : {}),
+      },
+      findings,
+      packed?.coverage ?? [],
+      { animations: args.animations },
+    );
+    const voucher = join(dir, add('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`));
+    // Two builds of one asset, in this process or another: one whole set, then the other.
+    await withOutLock(args.out, async () => {
+      await clearDrafts(dir);
+      await writeTogether(files, voucher);
+    });
+    return manifest;
+  };
 }
+
+export const buildOne = async (
+  asset: Asset,
+  args: Args,
+  sheets?: RunSheets,
+): Promise<AssetManifest> => (await startBuild(asset, args, sheets))();

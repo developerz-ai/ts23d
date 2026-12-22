@@ -78,6 +78,9 @@ describe('t3d init', () => {
   it('no engine named or detectable, an unknown engine, an outside --out: usage errors', async () => {
     await expect(init()).rejects.toThrow(/cannot tell the engine/);
     await expect(init('--engine', 'cry')).rejects.toThrow(/--engine takes/);
+    // A folder name with a space stays one argument in the line to paste.
+    const e = await init('my game').catch((x: unknown) => x);
+    expect(e).toMatchObject({ fix: "t3d init --dir 'my game'" });
     await expect(init('--engine', 'godot', '--out', '../shared')).rejects.toThrow(
       /outside the project/,
     );

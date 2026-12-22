@@ -2,7 +2,8 @@
 // blender-step-stroke.ts): numbers in range, names, lists, masks, and `shape`, which refuses unknown
 // fields and fills defaults. Every refusal is T3D_RECIPE_INVALID naming the step and field.
 
-import { dmath, Ts23dError } from '../core/index.ts';
+import { dmath } from '../core/index.ts';
+import { fault } from './wire-errors.ts';
 
 /** `at` names the step and field, e.g. "step 3 (bake).size". */
 export type Check = (v: unknown, at: string) => unknown;
@@ -14,7 +15,7 @@ export interface Field {
 }
 
 export function invalidStep(at: string, cause: string, fix: string): never {
-  throw new Ts23dError('T3D_RECIPE_INVALID', { cause: `blender ${at}: ${cause}`, fix });
+  throw fault('T3D_RECIPE_INVALID', { cause: `blender ${at}: ${cause}`, fix });
 }
 
 export const num =

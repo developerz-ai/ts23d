@@ -1,10 +1,13 @@
 # 21 — Import: licensed meshes in, game-ready assets out
 
-**Status: shipped (M5 slice), 2026-11-07.** `importGlb`, `cleanMesh`, `simplify`, `bakeNormals`, `withOwnTextures`, `refine` (adapter + cache, no model) and the `import_demo` recipe. Source: `src/neural/import-*.ts`, `src/neural/glb-*.ts`, `src/passes/simplify*.ts`, `src/passes/bake-*.ts`, `src/export/own-textures.ts`, `scripts/import*.ts`. Decision: [ADR 011](../decisions/011-imported-meshes-may-be-decimated.md).
+**A scan, a CC0 base mesh or a generator's output has the form; ts23d adds real units, clean topology, LODs, material, joints and QA.** Imported meshes are the one place decimation is
+allowed ([ADR 011](../decisions/011-imported-meshes-may-be-decimated.md)).
 
-## Why
-
-Code builds structure well and faces badly. A photogrammetry head, a CC0 MakeHuman / MPFB base mesh or a local generator's output already has the face; it lacks everything a game needs — real units and axes, clean topology, LOD budgets, the house material, named parts, joints, QA, renders. The hybrid: **import the mesh, let ts23d do the rest**. ts23d stays the free, code-based option; it does not compete with scanners or generators, it finishes what they produce.
+| You have | Call |
+|---|---|
+| A plain mesh that should look like the rest of the set | `importGlb` → `simplify` per LOD → `onSheet` (the pipeline below) |
+| A body with its own textures, rig or clips (after the Blender steps, or from a rigging service) | [`importModel`](#importmodel-a-textured-skinned-animated-glb-kept-whole) |
+| An animal or person to generate from an image | the [model tier](../guides/model-tier.md), which calls both |
 
 ## Pipeline
 
@@ -26,7 +29,7 @@ file.glb ─► importGlb(source, opts)                         src/neural
 
 ## API
 
-```ts
+```text
 importGlb(source: ImportSource, o?: ImportOptions): ImportedMesh
 //   source: { path, sha256, license, author, url, bytes?, allowNonCommercial? }
 //   o: { up?: '+y', front?: '+z', scale?: 1, height?, fit?: Vec3, place?: 'ground'|'centre'|'origin', clean?: CleanOptions|false }
@@ -41,13 +44,13 @@ writeMeshGlb(nodes) · packGlb · sha256Hex · checkLicence
 refine({ mesh, prompt, seed?, image? }, { endpoint, model, cache?, offline?, fetch? }): Promise<Refined>
 ```
 
-CLI-side: `bun scripts/import.ts hash|cache <file>` (sha256; content-addressed cache in `node_modules/.cache/ts23d/imports/`), `fixture` (the demo's stand-in scan), `textured` (the demo's own-texture GLB). `loadImportCache()` (`src/cli/import-cache.ts`, re-exported by `scripts/import.ts`) feeds `provideImports`; `t3d build` calls it before compiling.
+CLI-side: `bun scripts/import.ts hash <file>` and `cache <file>` (sha256; content-addressed cache in `node_modules/.cache/ts23d/imports/`), `fixture` (the demo's stand-in scan), `textured` (the demo's own-texture GLB). `loadImportCache()` (`src/cli/import-cache.ts`, re-exported by `scripts/import.ts`) feeds `provideImports`; `bun run t3d build` calls it before compiling.
 
 ## importModel: a textured, skinned, animated GLB kept whole
 
-**Status: shipped 2026-11-16** ([plan 101](../plans/2026/11/16/101-organic-model-first/overview.md) slice 03; [ADR 016](../decisions/016-textured-parts.md), [ADR 013](../decisions/013-skinned-meshes.md)). Source: `src/neural/import-model.ts` (+ `import-frame`, `import-textures`, `import-skin`, `import-rig`, `import-clips`, `import-weld`). `importGlb` finishes a scan onto the trim sheet; `importModel` is for a body that already has its look and rig (an image-to-3D mesh after the Blender steps, a Meshy rig): nothing is dropped at the door.
+Decisions: [ADR 016](../decisions/016-textured-parts.md), [ADR 013](../decisions/013-skinned-meshes.md). `importGlb` finishes a scan onto the trim sheet; `importModel` is for a body that already has its look and rig (an image-to-3D mesh after the Blender steps, a Meshy rig): it keeps the UVs, maps, skin and clips the table lists. Morph targets and the rest under "Not imported yet" below are left behind.
 
-```ts
+```text
 importModel(source: ImportSource | { bytes, license, author, url?, allowNonCommercial? },
             o?: { up?, front?, scale?, height?, fit?, place?,            // as importGlb
                   lodNodes?: [string, string, string],                    // default lod0 / lod1 / lod2
@@ -76,7 +79,7 @@ Checked by `src/neural/import-clips.test.ts`: the imported mesh posed by an impo
 | Licences | Allow `own`, `CC0-1.0`, `MIT-0`, `CC-BY-3.0/4.0`, `CC-BY-SA-4.0`, `MIT`, `Apache-2.0`; refuse unknown strings and NC/ND unless `allowNonCommercial` (returns a loud warning; credit marked NON-COMMERCIAL) | A generated asset must not inherit a duty its user cannot meet |
 | Decimation | Allowed for imported meshes only ([ADR 011](../decisions/011-imported-meshes-may-be-decimated.md)) | A scan has no recipe to LOD-gate; code-built assets still choose detail per LOD |
 | Simplifier | Garland–Heckbert quadrics, half-edge collapses (vertices keep exact attributes), area-weighted planes + heavy constraint planes on borders/seams, colour+normal cost term, link condition (closed stays closed), fold-over refusal, total-order heap | Deterministic and attribute-safe; same design family as meshoptimizer's simplifier |
-| Material | Default **sheet**: albedo projected into vertex colour, triplanar UVs on one strip — one material, one draw call. Opt-in **own**: baked albedo + normal map as an extra material, flagged in `extras.ts23d.ownMaterials` | The trim sheet cannot hold a face's UV layout; the cost of breaking the rule is visible and opt-in |
+| Material | Default `sheet`: albedo projected into vertex colour, triplanar UVs on one strip, so one material and one draw call. Opt-in `own`: baked albedo + normal map as an extra material, flagged in `extras.ts23d.ownMaterials` | The trim sheet cannot hold a face's UV layout; the cost of breaking the rule is visible and opt-in |
 | Normal-map convention | glTF green-up: bitangent = cross(N, T)·w toward decreasing v; tangents written as TANGENT; same handedness as `/export`'s `tangentsOf` (tested) | Viewers reconstruct the frame from TANGENT; the bake and the file must agree |
 | LOD textures | One bake against LOD0, shared by LOD1/2 | One texture set per asset; LODs approximate the same surface with the same UV layout |
 
@@ -92,9 +95,8 @@ Checked by `src/neural/import-clips.test.ts`: the imported mesh posed by an impo
 
 See [recipes/import_demo/README.md](../../recipes/import_demo/README.md): export from MakeHuman 1.x / MPFB 2 (bundled assets CC0) as uncompressed `.glb`, `bun scripts/import.ts cache head.glb`, declare `{ path, sha256, license: 'CC0-1.0', author, url }`, `provideImports(await loadImportCache())`, fit with `height`, move the joint to the new neck.
 
-## Gaps (honest)
+## Limits
 
-- `localGenerator` ships as a wrapper over the `mesh` task of any `NeuralAdapter` (docs/idea/08-neural-adapters.md); `refine` shares the job key and recipe cache.
 - The demo's stand-in scan is the CC0 MakeHuman hm08 base (data only), not a photogrammetry capture; its hair is paint.
 - The post-process own-texture GLB (`withOwnTextures`) is validated (Khronos validator, 0 errors/warnings) but ts23d's CPU renderer draws only the trim-sheet path for it. A `TextureSet` on a part (`importModel`, ADR 016) is sampled by the raster, path-traced and contact-sheet renders.
 - Hole filling is a fan over loops ≤ `maxHoleEdges`; large holes are reported, not patched.

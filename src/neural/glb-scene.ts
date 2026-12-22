@@ -6,7 +6,7 @@
 // `{ skins: true }` keeps a skinned primitive in its mesh space (the skin poses it, not its
 // node), for import-model.
 
-import { dmath, type Mesh, Ts23dError } from '../core/index.ts';
+import { dmath, type Mesh } from '../core/index.ts';
 import {
   at,
   type GlbDoc,
@@ -17,6 +17,7 @@ import {
   readAccessor,
   readImage,
 } from './glb-read.ts';
+import { fault } from './wire-errors.ts';
 
 export interface ScenePrimitive {
   /** `<node name>` or `node_<i>`, with `_<k>` for a mesh's second+ primitive. */
@@ -108,7 +109,7 @@ function walkScene(
   const seen = new Set<number>();
   const walk = (i: number, parent: number, above: M4): void => {
     if (seen.has(i))
-      throw new Ts23dError('T3D_IMPORT_GLB', {
+      throw fault('T3D_IMPORT_GLB', {
         cause: `node ${i} is reached twice (a cycle or a shared child)`,
         fix: 'export the file again; glTF nodes form a strict tree',
       });
@@ -186,7 +187,7 @@ function primitive(doc: GlbDoc, p: GltfJson, world: M4, name: string): Baked | n
   const tri = triangles(num(p, 'mode', 4), raw);
   if (!tri) return null;
   if (tri.some((v) => v >= n))
-    throw new Ts23dError('T3D_IMPORT_GLB', {
+    throw fault('T3D_IMPORT_GLB', {
       cause: `primitive '${name}' indexes vertex ≥ ${n}`,
       fix: 'export the file again; its index buffer is corrupt',
     });

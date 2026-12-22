@@ -6,11 +6,20 @@
 //                              position?, waiting?, outputs?: [{ mime, data: base64 }], score? }
 // A queued job's `waiting` (e.g. "gpu busy: pid 4242 pixal3d") and `position` go to `onWait`
 // each time they change, so a user sees why a job is not running (D54).
-// Every request has a deadline and a byte cap (wire.ts); the whole job has its own deadline.
+// Every request has a deadline and a byte cap (wire.ts); the whole job has its own deadline, and a
+// short outage while polling does not give it up (wirePoll). What the server says about a refusal
+// (`{ error }`) is in the error, and like all it says without a credential (secrets.ts).
 
-import { isNeuralTask, NEURAL_TASKS, type NeuralOutput, type NeuralTask } from '../core/index.ts';
+import {
+  isNeuralTask,
+  NEURAL_MIMES,
+  NEURAL_TASKS,
+  type NeuralOutput,
+  type NeuralTask,
+} from '../core/index.ts';
 import {
   inputsOf,
+  listedModels,
   NEURAL_CONTRACT,
   type NeuralAdapter,
   type NeuralBinding,
@@ -18,9 +27,12 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
+import { sentHeaders, serverUrl } from './credential-url.ts';
+import { clean, plainId, said } from './secrets.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
+  deadlineIn,
   failed,
   fromBase64,
   pause,
@@ -28,6 +40,8 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
+import { invalid } from './wire-errors.ts';
+import { wirePoll } from './wire-poll.ts';
 
 export interface HttpAdapterOptions {
   /** Server root, e.g. 'http://127.0.0.1:8190'. */
@@ -56,7 +70,7 @@ export function waitMessage(
   if (s?.['status'] !== 'queued') return undefined;
   const pos = s['position'];
   const ahead = typeof pos === 'number' && pos > 0 ? ` (${pos} ahead)` : '';
-  const why = typeof s['waiting'] === 'string' ? `: ${s['waiting']}` : '';
+  const why = typeof s['waiting'] === 'string' ? `: ${said(s['waiting'])}` : '';
   return ahead || why ? `job ${jid} queued${ahead}${why}` : undefined;
 }
 
@@ -66,7 +80,7 @@ function modelOf(v: unknown, url: string): NeuralModelInfo {
   const m = (v ?? {}) as Record<string, unknown>;
   if (typeof m['id'] !== 'string' || !isNeuralTask(m['task']))
     failed(
-      `${url}/v1/models lists ${JSON.stringify(v)}`,
+      `${url}/v1/models lists ${said(JSON.stringify(v))}`,
       'each model needs a string id and a task from NEURAL_TASKS',
     );
   const w = m['weightsSha256'];
@@ -79,40 +93,48 @@ function modelOf(v: unknown, url: string): NeuralModelInfo {
   };
 }
 
-function outputsOf(v: unknown, url: string): NeuralOutput[] {
+function outputsOf(v: unknown, url: string, task: NeuralTask): NeuralOutput[] {
   if (!Array.isArray(v))
     return failed(`${url}: job done without outputs`, 'return outputs: [{ mime, data }]');
-  return v.map((o: { mime?: unknown; data?: unknown }, i) => ({
-    mime: String(o?.mime ?? ''),
-    bytes: fromBase64(String(o?.data ?? ''), `${url} output ${i}`),
-  }));
+  return v.map((o: { mime?: unknown; data?: unknown }, i) => {
+    const mime = String(o?.mime ?? '');
+    if (!NEURAL_MIMES[task].includes(mime))
+      invalid(
+        `${url}: ${task} output ${i} is '${said(mime)}'`,
+        `return one of ${NEURAL_MIMES[task].join(', ')}`,
+      );
+    return { mime, bytes: fromBase64(String(o?.data ?? ''), `${url} output ${i}`) };
+  });
 }
 
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
-  const url = o.url.replace(/\/+$/, '');
-  if (!/^https?:\/\/[^/]/.test(url))
-    failed(
-      `'${o.url}' is not an http(s) URL`,
-      "pass the server root, e.g. http('http://127.0.0.1:8190')",
-    );
+  const headers = sentHeaders(o.headers);
+  const url = serverUrl(o.url, "http('http://127.0.0.1:8190')", headers);
+  const pollMs = o.pollMs ?? 1000;
   const wire = {
+    backoffMs: pollMs,
     timeoutMs: o.timeoutMs ?? 60_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
-    ...(o.headers ? { headers: o.headers } : {}),
+    quoteErrors: true,
+    downFix: `start the model server at ${url} (\`t3d server start\` runs the reference one) and check its log`,
+    headers,
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   const jobMs = o.jobTimeoutMs ?? 1_800_000;
-  const pollMs = o.pollMs ?? 1000;
   const onWait = o.onWait ?? ((m: string) => console.error(m));
   checkWire(wire);
   checkWire({ timeoutMs: jobMs, maxBytes: pollMs + 1 });
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const id = `http:${url}`;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= wireJson(wire, `${url}/v1/models`, 'list models').then((v) => {
+    const list = { ...wire, deadline: deadlineIn(wire.timeoutMs, 'timeoutMs') };
+    listed ??= wireJson(list, `${url}/v1/models`, 'list models').then((v) => {
       if (!Array.isArray(v))
         failed(`${url}/v1/models is not an array`, 'answer [{ id, task, licence }]');
-      return (v as unknown[]).map((m) => modelOf(m, url));
+      return listedModels(
+        id,
+        (v as unknown[]).map((m) => modelOf(m, url)),
+      );
     });
     listed.catch(() => {
       listed = undefined;
@@ -130,44 +152,50 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         const b = job.inputs?.get(i.sha256);
         if (b) inputs[i.sha256] = toBase64(b);
       }
-      const posted = (await wireJson(wire, `${url}/v1/jobs`, 'submit job', {
+      const deadline = deadlineIn(jobMs);
+      const posted = (await wireJson({ ...wire, deadline }, `${url}/v1/jobs`, 'submit job', {
         contract: NEURAL_CONTRACT,
         task: job.task,
         model: model.id,
         request: job.request,
         inputs,
       })) as { id?: unknown } | null;
-      const jid = posted?.id;
-      if (typeof jid !== 'string' || !/^[\w.-]+$/.test(jid))
-        failed(`${url}/v1/jobs answered no job id`, 'answer { id: "<job id>" } to POST /v1/jobs');
-      const deadline = AbortSignal.timeout(jobMs);
+      const jid = plainId(posted?.id);
+      if (jid === undefined)
+        return failed(
+          `${url}/v1/jobs answered no job id`,
+          'answer { id: "<job id>" } to POST /v1/jobs (letters, digits, `.`, `_`, `-`)',
+        );
       let told: string | undefined;
       for (;;) {
-        const s = (await wireJson(wire, `${url}/v1/jobs/${jid}`, 'poll job')) as Record<
+        const s = (await wirePoll(wire, `${url}/v1/jobs/${jid}`, 'poll job', deadline)) as Record<
           string,
           unknown
         > | null;
         const status = s?.['status'];
         const waiting = waitMessage(jid, s);
-        if (waiting !== undefined && waiting !== told) onWait(`${model.id} @ ${url}: ${waiting}`);
+        if (waiting !== undefined && waiting !== told)
+          onWait(clean(`${model.id} @ ${url}: ${waiting}`));
         told = waiting;
         if (status === 'failed')
           failed(
-            `${url} job ${jid} (${model.id}) failed: ${String(s?.['error'] ?? 'no reason given')}`,
+            `${url} job ${jid} (${model.id}) failed: ${said(s?.['error'] ?? 'no reason given')}`,
             `read the model server log for job ${jid}; check the request fits ${model.id} (vram ${model.vramGb ?? '?'} GB)`,
           );
         if (status === 'done') {
-          const outputs = outputsOf(s?.['outputs'], url);
+          const outputs = outputsOf(s?.['outputs'], url, job.task);
           const result = taskResult(job.task, outputs, Number(s?.['score']));
-          const server = typeof s?.['server'] === 'string' ? { server: s['server'] } : {};
+          const server =
+            typeof s?.['server'] === 'string' ? { server: clean(said(s['server'])) } : {};
           return { result, model, ...server };
         }
-        if (deadline.aborted)
+        const left = deadline.left();
+        if (left <= 0)
           failed(
-            `${url} job ${jid} not done within ${jobMs} ms (status ${String(status)})`,
+            `${url} job ${jid} not done within ${jobMs} ms (status ${said(status)})`,
             `raise jobTimeoutMs (now ${jobMs}) or check the server queue`,
           );
-        await pause(pollMs);
+        await pause(Math.min(pollMs, left));
       }
     },
   };

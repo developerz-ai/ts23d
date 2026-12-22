@@ -35,7 +35,7 @@ function row(asset: string, has: (file: string) => boolean): string {
     const path = `out/${asset}/${file}`;
     return has(path) ? `[![${asset} ${alt}](${path})](${path})` : ' ';
   };
-  const link = `[**▶ ${asset}** in 3D](${GALLERY}#${encodeURIComponent(asset)})`;
+  const link = `[**▶ ${asset}** in 3D](${GALLERY}${encodeURIComponent(asset)}/)`;
   return `| ${link} | ${cell('hero.png', 'beauty render')} | ${cell('sheet.png', 'contact sheet')} |`;
 }
 
@@ -47,7 +47,7 @@ export function previewBlock(assets: readonly string[], has: (file: string) => b
   if (assets.length === 0) return '';
   return [
     OPEN,
-    `**[Open in the live 3D gallery →](${GALLERY}#${encodeURIComponent(assets[0] ?? '')})** orbit it, switch LODs, download the GLB.`,
+    `**[Open in the live 3D gallery →](${GALLERY}${encodeURIComponent(assets[0] ?? '')}/)** orbit it, switch LODs, download the GLB.`,
     '',
     '| Live 3D | Beauty render | Contact sheet |',
     '|---|---|---|',

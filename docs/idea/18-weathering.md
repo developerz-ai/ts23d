@@ -1,4 +1,4 @@
-# Weathering: random, where, how, and the %
+# 18 — Weathering: random, where, how, and the %
 
 A new object is the exception. A door that has hung outside for twenty years has rust running
 *down* from its hinge bolts, chalky paint, chipped edges, a polished handle, mud splashed along the
@@ -15,29 +15,33 @@ geometry the recipe already built, and measures how much it put there. Four cont
 ## The API
 
 ```ts
-import { weather } from '@developerz.ai/ts23d';
+import { type BuildContext, type Mesh, weather } from '@developerz.ai/ts23d';
 
-// ctx form: named meshes in one space (a door, its frame, its hinges, its handle)
-const m = weather(ctx, { leaf, frame, hinges, handle }, {
-  name: 'door', seed: 11, age: 0.8, climate: 'wet',
-  fasteners: [{ at: [0.03, -0.41, 0.28], radius: 0.012 }],   // or part globs: ['bolt_*']
-  touched: ['handle'],
-  effects: {
-    chips: { where: 'convex-edges', amount: 0.15 },
-    rust: { where: 'below-fasteners | fasteners', amount: 0.3, streaks: true },
-    dust: { where: 'up-facing', amount: 0.3 },
-    dents: { where: 'exposed-panels', count: [2, 5], depth: 0.01 },
-    moss: { where: 'shaded & wet & !down-facing', amount: 0.1 },
-    scratches: { where: 'touched', amount: 0.05 },
-    mud: { where: 'ground-near', amount: 0.2 },
-    bleach: { where: 'up-facing | sunlit', amount: 0.2 },
-    sag: { where: 'long-spans', max: 0.005 },
-  },
-});
-ctx.part('door_leaf', m.leaf);
+interface Door { readonly leaf: Mesh; readonly frame: Mesh; readonly hinges: Mesh; readonly handle: Mesh }
 
-// mesh form: one mesh, returns the measurements
-const { mesh, coverage } = weather(crate, { seed: 3, age: 0.5, climate: 'dry' });
+// ctx form: named meshes in one space
+export function agedDoor(ctx: BuildContext, door: Door): void {
+  const m = weather(ctx, { ...door }, {
+    name: 'door', seed: 11, age: 0.8, climate: 'wet',
+    fasteners: [{ at: [0.03, -0.41, 0.28], radius: 0.012 }], // or part globs: ['bolt_*']
+    touched: ['handle'],
+    effects: {
+      chips: { where: 'convex-edges', amount: 0.15 },
+      rust: { where: 'below-fasteners | fasteners', amount: 0.3, streaks: true },
+      dust: { where: 'up-facing', amount: 0.3 },
+      dents: { where: 'exposed-panels', count: [2, 5], depth: 0.01 },
+      moss: { where: 'shaded & wet & !down-facing', amount: 0.1 },
+      scratches: { where: 'touched', amount: 0.05 },
+      mud: { where: 'ground-near', amount: 0.2 },
+      bleach: { where: 'up-facing | sunlit', amount: 0.2 },
+      sag: { where: 'long-spans', max: 0.005 },
+    },
+  });
+  ctx.part('door_leaf', m.leaf);
+}
+
+// mesh form: one mesh in, the weathered mesh and its measurements out
+export const agedCrate = (crate: Mesh) => weather(crate, { seed: 3, age: 0.5, climate: 'dry' });
 ```
 
 `age` (0 new … 1 decades outdoors) scales an effect's amount when the recipe leaves it out;
@@ -152,8 +156,7 @@ The plausibility numbers are measured by the pass while it paints (it knows whic
 touched) and judged by the gate; the tests prove the pass reports honestly (dust only on up-faces,
 streaks only descend, coverage within ±2%, determinism, dents only at LOD0/1).
 
-## Not yet
+## Not built
 
-Cracks, water stains under sills as their own effect, a `_WEAR` vertex attribute for engine
-shaders, texture-space (not vertex) masks for crisp chips on low-poly meshes, bent fenders and cloth
-wrinkles (roadmap "Realism").
+Cracks, water stains under sills, a `_WEAR` vertex attribute for engine shaders, texture-space masks for
+crisp chips on low-poly meshes, bent fenders, cloth wrinkles.

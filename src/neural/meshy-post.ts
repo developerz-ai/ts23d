@@ -13,7 +13,7 @@ import type { NeuralOutput } from '../core/index.ts';
 import { dataUri, readParams } from './meshy-params.ts';
 import type { MeshyOut } from './meshy-rig.ts';
 import type { MeshyTasks } from './meshy-task.ts';
-import { failed, type WireSignal } from './wire.ts';
+import { type Deadline, failed } from './wire.ts';
 
 /** Retexture `ai_model` values and what each takes (`latest` is meshy-7). */
 export const MESHY_TEXTURE_MODELS: Readonly<
@@ -79,7 +79,7 @@ export async function runTexture(
   model: string,
   r: Readonly<Record<string, unknown>>,
   inputs: ReadonlyMap<string, Uint8Array> | undefined,
-  deadline: WireSignal,
+  deadline: Deadline,
 ): Promise<MeshyOut> {
   const mesh = r['mesh'] as { sha256: string; mime: string };
   const bytes = inputs?.get(mesh.sha256);
@@ -97,9 +97,8 @@ export async function runTexture(
   >;
   const outputs: NeuralOutput[] = [];
   for (const map of ['base_color', ...(body['enable_pbr'] ? MAPS : [])]) {
-    const png = await t.download(urls[map], `${map} map`, [done], true);
+    const png = await t.download(urls[map], `${map} map`, [done], deadline, true);
     outputs.push({ bytes: png, mime: 'image/png' });
   }
-  t.forget([done]);
   return { steps: [done], outputs };
 }

@@ -2,7 +2,10 @@
 // how detail is authored — build a rivet/hatch/bracket once in local space, place it N times.
 
 import * as dmath from './dmath.ts';
-import type { Mesh } from './mesh.ts';
+import { Ts23dError } from './errors.ts';
+import { checkMeshInput, type Mesh } from './mesh.ts';
+import { checkKeys, type Keys } from './suggest.ts';
+import { checkPoint, checkRadians, isPoint, show } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 /** Row-major 3×3 rotation(·scale) + translation. */
@@ -11,16 +14,55 @@ export interface Affine {
   readonly t: Vec3;
 }
 
+/** Where a mesh goes: scaled, then rolled, pitched and yawed about its own origin, then moved. */
 export interface Placement {
+  /** Metres; default [0, 0, 0]. */
   readonly at?: Vec3;
-  /** Radians about Z (heading), then Y (pitch), then X (roll). */
+  /** Radians about Z, counter-clockwise seen from above: +X turns towards +Y. */
   readonly yaw?: number;
+  /** Radians about Y: a positive pitch tips +X down. */
   readonly pitch?: number;
+  /** Radians about X: a positive roll lifts +Y. */
   readonly roll?: number;
+  /** One factor, or one per axis; default 1. A negative one mirrors (winding stays right). */
   readonly scale?: number | Vec3;
 }
 
+const KEYS: Keys<Placement> = { at: true, yaw: true, pitch: true, roll: true, scale: true };
+const MEANT = {
+  position: 'at',
+  pos: 'at',
+  offset: 'at',
+  translate: 'at',
+  translation: 'at',
+  rotate: 'turn it with yaw (about Z), pitch (about Y) and roll (about X), in radians',
+  rotation: 'turn it with yaw (about Z), pitch (about Y) and roll (about X), in radians',
+  x: 'at',
+  size: 'scale',
+};
+
+function checkPlacement(p: Placement): void {
+  if (typeof p !== 'object' || p === null || Array.isArray(p))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `a placement is an object, got ${show(p)}`,
+      fix: 'write place(mesh, { at: [0, 0, 1], yaw: Math.PI / 2 })',
+    });
+  checkKeys('a placement', p, KEYS, MEANT);
+  if (p.at !== undefined) checkPoint('placement at', p.at, 'at: [x, y, z] in metres');
+  for (const k of ['yaw', 'pitch', 'roll'] as const)
+    if (p[k] !== undefined) checkRadians(`placement ${k}`, p[k]);
+  const s: unknown = p.scale;
+  if (s === undefined) return;
+  const all: unknown = Array.isArray(s) ? s : [s, s, s];
+  if (!isPoint(all) || all.includes(0))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `placement scale is ${show(s)}, which flattens or loses the mesh`,
+      fix: 'give one factor or three, none of them 0: scale: 2, or scale: [1, 1, 0.5]',
+    });
+}
+
 export function affine(p: Placement): Affine {
+  checkPlacement(p);
   const [cy, sy] = [dmath.cos(p.yaw ?? 0), dmath.sin(p.yaw ?? 0)];
   const [cp, sp] = [dmath.cos(p.pitch ?? 0), dmath.sin(p.pitch ?? 0)];
   const [cr, sr] = [dmath.cos(p.roll ?? 0), dmath.sin(p.roll ?? 0)];
@@ -88,7 +130,9 @@ const determinant = (m: Affine['m']): number =>
   m[1] * (m[3] * m[8] - m[5] * m[6]) +
   m[2] * (m[3] * m[7] - m[4] * m[6]);
 
+/** A copy of the mesh through `a`: normals by the inverse transpose, winding kept in a mirror. */
 export function applyAffine(mesh: Mesh, a: Affine): Mesh {
+  checkMeshInput('place', mesh);
   const { m, t } = a;
   const k = normalMatrix(m);
   const positions = new Float32Array(mesh.positions.length);
@@ -137,4 +181,8 @@ export function applyAffine(mesh: Mesh, a: Affine): Mesh {
   return { ...moved, indices };
 }
 
+/**
+ * A copy of `mesh` placed by `p`; the input stays as it is. Build a bolt once, place it N times,
+ * `merge` the copies: `merge(spots.map((at) => place(bolt, { at })))`.
+ */
 export const place = (mesh: Mesh, p: Placement): Mesh => applyAffine(mesh, affine(p));

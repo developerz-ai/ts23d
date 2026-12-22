@@ -5,7 +5,8 @@
 // OCCT), and so does its model id.
 
 import type { NeuralAdapter } from './adapter.ts';
-import { type CadAdapterOptions, cadToolAdapter, tierFile } from './cad-adapter.ts';
+import { type CadAdapterOptions, cadToolAdapter } from './cad-adapter.ts';
+import { tierFile } from './tool-home.ts';
 
 /** The FreeCAD release the scripts were run on. */
 export const FREECAD_VERSION = '26.3.0';

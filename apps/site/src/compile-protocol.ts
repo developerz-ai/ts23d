@@ -16,14 +16,14 @@ export interface NeuralRef {
 }
 
 /**
- * What to compile: a recipe by asset name (with its entry file under recipes/ when known, so the
- * worker imports just that module; with `neural`, the model outputs it reads), or a diorama base.
+ * What to compile: a recipe by asset name and entry file under recipes/ (the worker imports just
+ * that module; with `neural`, the model outputs it reads), or a diorama base.
  */
 export type Target =
   | {
       readonly kind: 'recipe';
       readonly name: string;
-      readonly file?: string;
+      readonly file: string;
       readonly neural?: NeuralRef;
     }
   | { readonly kind: 'diorama'; readonly name: string; readonly footprint: Footprint };
@@ -90,8 +90,9 @@ export interface Sheet {
 
 export type Ask =
   | { readonly request: BuildRequest }
-  | { readonly list: true }
-  | { readonly manifest: string; readonly file?: string }
+  /** The assets of these recipe entry modules. */
+  | { readonly list: readonly string[] }
+  | { readonly manifest: string; readonly file: string }
   /**
    * The painted trim sheet at `size` px square (the library default when omitted): the built-in
    * strips plus the project materials the asset of `of` maps onto (each asset has its own sheet;

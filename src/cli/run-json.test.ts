@@ -34,7 +34,15 @@ export const ghost = defineAsset({ name: 'ghost', kind: 'prop', budget: { triang
   build: (ctx) => { ctx.part('base', box({ size: [1, 1, 1], color: [1, 1, 1] }));
     ctx.part('top', box({ size: [1, 1, 1], at: [0, 0, 3], color: [1, 1, 1] })); } });`,
   );
-  const { code, env } = await envelopeOf(['build', fixture, '--out', out, '--sheet', 'none']);
+  const { code, env } = await envelopeOf([
+    'build',
+    fixture,
+    '--out',
+    out,
+    '--sheet',
+    'none',
+    '--no-shot',
+  ]);
   expect(code).toBe(1);
   expect(env['ok']).toBe(false);
   const error = env['error'] as { code: string; message: string; fix: string };
@@ -60,7 +68,15 @@ it('a passing build has no error and still names the folder its files are in', a
 export const crate = defineAsset({ name: 'crate', kind: 'prop', budget: { triangles: [12, 12, 12] },
   build: (ctx) => ctx.part('body', box({ size: [1, 1, 1], color: [1, 1, 1] })) });`,
   );
-  const { code, env } = await envelopeOf(['build', fixture, '--out', out, '--sheet', 'none']);
+  const { code, env } = await envelopeOf([
+    'build',
+    fixture,
+    '--out',
+    out,
+    '--sheet',
+    'none',
+    '--no-shot',
+  ]);
   expect(code).toBe(0);
   expect(env['error']).toBeUndefined();
   expect((env['data'] as { dir: string }[])[0]?.dir).toBe(join(out, 'crate'));

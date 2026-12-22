@@ -125,7 +125,7 @@ scales the whole eye group (orbit, lids) about its centre. Intended creases come
 paths (`skull-creases.ts`). LOD0 meshes the eyes at ¼ and the ears at ½ the head cell.
 
 ## Status and gaps
-- Hair is still SDF locks over a mass: better than a cap, not yet hair cards or strand groups.
-- No expression shapes yet: the base's topology would carry morph targets (planned).
+- Hair is cards over a sculpted cap ([hair](hair.md)); no strand groups.
+- Expressions: `blink`, `talk` and `breathe` morph targets (`recipes/_lib/bust/face-rig.ts`), no others.
 - The base is gender-neutral; a masculine / feminine axis (MakeHuman's targets are CC0 too) is the
   obvious next preset dimension.

@@ -58,6 +58,11 @@ export const TOOLS: readonly ToolDef[] = [
         description: 'trim-sheet size (default 2048; 512 is fastest while iterating)',
       },
       lods: { type: 'string', description: 'LODs to build, e.g. "0,1,2" (default) or "0"' },
+      renders: {
+        type: 'boolean',
+        description:
+          'false skips hero.png and sheet.png: same QA, seconds faster while fixing findings',
+      },
     },
   ),
   tool(
@@ -112,7 +117,7 @@ export const TOOLS: readonly ToolDef[] = [
   tool(
     'explain_error',
     'Explain an error code',
-    'A T3D_* code → where it is thrown, its cause and its fix, from docs/architecture/errors.md.',
+    'A T3D_* code (thrown error, QA finding or review warning) → what triggers it and its fix, from the shipped docs. CLI: t3d explain <code>',
     { code: { type: 'string', description: 'e.g. T3D_PART_UNKNOWN' } },
     ['code'],
     true,

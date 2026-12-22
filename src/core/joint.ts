@@ -3,34 +3,44 @@
 
 import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
-import type { Joint, JointOptions } from './part.ts';
-import { checkTolerance, TOLERANCE } from './validate-asset.ts';
+import type { Joint, JointKind, JointOptions } from './part.ts';
+import { checkKeys, checkWord, type Keys } from './suggest.ts';
+import { checkPoint, show } from './units-check.ts';
+import { NAME, snakeCase } from './validate-part.ts';
+import { checkTolerance, TOLERANCE } from './validate-real.ts';
 import { toWorld, type WorldTransform } from './world.ts';
 
-const finite = (v: readonly number[]): boolean => v.length === 3 && v.every(Number.isFinite);
+const KEYS: Keys<JointOptions> = {
+  from: true,
+  to: true,
+  at: true,
+  axis: true,
+  tolerance: true,
+  why: true,
+  kind: true,
+};
+const KINDS: Readonly<Record<JointKind, true>> = { flush: true, socket: true, grip: true };
 
 export function jointOf(asset: string, name: string, o: JointOptions): Joint {
+  const where = `joint '${name}' in '${asset}'`;
   const bad = (cause: string, fix: string): never => {
-    throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `joint '${name}' in '${asset}': ${cause}`,
-      fix,
-    });
+    throw new Ts23dError('T3D_RECIPE_INVALID', { cause: `${where}: ${cause}`, fix });
   };
-  if (!/^[a-z][a-z0-9_]*$/.test(name)) bad('name is not snake_case', 'rename it, e.g. wrist_l');
-  if (!o.from || !o.to || o.from === o.to)
+  if (typeof name !== 'string' || !NAME.test(name))
+    bad('name is not snake_case', `rename it, e.g. ${snakeCase(name) || 'wrist_l'}`);
+  if (typeof o !== 'object' || o === null || !o.from || !o.to || o.from === o.to)
     bad(
-      `needs two different parts, got from '${o.from}' to '${o.to}'`,
-      "name both sides: { from: 'forearm', to: 'hand' }",
+      `needs two different parts, got from ${show(o?.from)} to ${show(o?.to)}`,
+      "name both sides: { from: 'forearm', to: 'hand', at: [0.3, 0, 1.1], axis: [1, 0, 0] }",
     );
-  if (!finite(o.at))
-    bad('`at` is not a finite point', 'pass the joint centre in metres, e.g. at: [0.3, 0, 1.1]');
+  checkKeys(where, o, KEYS, { type: 'kind', position: 'at', dir: 'axis', direction: 'axis' });
+  if (o.kind !== undefined) checkWord(`${where} kind`, o.kind, KINDS);
+  checkPoint(`${where} at`, o.at, 'the joint centre in metres, at: [0.3, 0, 1.1]');
+  checkPoint(`${where} axis`, o.axis, 'the direction from `from` to `to`, axis: [1, 0, 0]');
   const len = dmath.norm(o.axis);
-  if (!finite(o.axis) || len < 1e-9)
-    bad(
-      '`axis` is zero or not finite',
-      'pass the direction from `from` to `to`, e.g. axis: [1, 0, 0]',
-    );
-  checkTolerance(o.tolerance, TOLERANCE.joint, o.why, `joint '${name}' in '${asset}'`);
+  if (len < 1e-9)
+    bad('`axis` is zero', 'pass the direction from `from` to `to`, e.g. axis: [1, 0, 0]');
+  checkTolerance(o.tolerance, TOLERANCE.joint, o.why, where);
   return {
     name,
     from: o.from,

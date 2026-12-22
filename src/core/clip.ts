@@ -3,6 +3,7 @@
 // export turns it into the reserved `run` clip.
 
 import { Ts23dError } from './errors.ts';
+import { checkKeys, checkWord, didYouMean } from './suggest.ts';
 import { quatFromAxisAngle, quatRotate } from './vec.ts';
 
 export type TrackPath = 'rotation' | 'translation' | 'scale' | 'weights';
@@ -38,6 +39,27 @@ export const RUN_CLIP = 'run';
 export const trackTarget = (t: Track): { kind: 'bone' | 'part'; name: string } =>
   'bone' in t ? { kind: 'bone', name: t.bone } : { kind: 'part', name: t.part };
 
+const EXAMPLE =
+  "{ part: 'door', path: 'translation', times: new Float32Array([0, 1]), values: new Float32Array([0, 0, 0, 0, 0.9, 0]) }";
+const PATHS: Readonly<Record<TrackPath, true>> = {
+  rotation: true,
+  translation: true,
+  scale: true,
+  weights: true,
+};
+const TRACK = { bone: true, part: true, path: true, times: true, values: true } as const;
+const TRACK_MEANT = { target: 'part', node: 'part', property: 'path', keys: 'values' };
+
+/** The first rotation key whose length is not 1 within 1%, else −1. */
+function unturned(values: Float32Array): number {
+  for (let i = 0; i + 3 < values.length; i += 4) {
+    let sq = 0;
+    for (let k = 0; k < 4; k++) sq += (values[i + k] ?? 0) * (values[i + k] ?? 0);
+    if (!(Math.abs(sq - 1) < 0.02)) return i / 4;
+  }
+  return -1;
+}
+
 /** One clip's own shape: name, length, keys sorted, finite, the right count per path. */
 export function checkClip(asset: string, c: Clip): Clip {
   const where = `clip '${c.name}' in '${asset}'`;
@@ -49,10 +71,24 @@ export function checkClip(asset: string, c: Clip): Clip {
     bad(`'${RUN_CLIP}' is reserved for part motions`, 'name it for what it does: walk, idle, trot');
   if (!(Number.isFinite(c.seconds) && c.seconds > 0))
     bad(`seconds ${c.seconds} is not > 0`, 'give the clip length in seconds, e.g. 1.2');
+  if (!Array.isArray(c.tracks)) bad('has no tracks', `add keys: tracks: [${EXAMPLE}]`);
   if (c.tracks.length === 0) bad('has no tracks', 'add a track or drop the clip');
   const seen = new Set<string>();
   c.tracks.forEach((t, i) => {
+    checkKeys(`${where}: track ${i}`, t, TRACK, TRACK_MEANT);
+    if ('bone' in t && 'part' in t && t.bone !== undefined && t.part !== undefined)
+      bad(
+        `track ${i} names a bone and a part`,
+        'a track moves one of them: write a track for each',
+      );
     const { kind, name } = trackTarget(t);
+    if (typeof name !== 'string') bad(`track ${i} moves nothing`, `name its target: ${EXAMPLE}`);
+    checkWord(`${where}: track ${i} path`, t.path, PATHS);
+    if (!(t.times instanceof Float32Array && t.values instanceof Float32Array))
+      bad(
+        `track ${i} (${kind} '${name}') has times or values that are not a Float32Array`,
+        `wrap them: ${EXAMPLE}`,
+      );
     const label = `track ${i} (${kind} '${name}' ${t.path})`;
     const key = `${kind}:${name}:${t.path}`;
     if (seen.has(key)) bad(`${label} is keyed twice`, 'merge the keys into one track');
@@ -79,6 +115,12 @@ export function checkClip(asset: string, c: Clip): Clip {
       );
     if (!t.values.every(Number.isFinite))
       bad(`${label} has a non-finite value`, 'bake finite keys');
+    const flat = t.path === 'rotation' ? unturned(t.values) : -1;
+    if (flat >= 0)
+      bad(
+        `${label} key ${flat} is not a unit quaternion`,
+        'rotation keys are [x, y, z, w] of length 1: quatFromAxisAngle([0, 0, 1], radians); no turn is [0, 0, 0, 1]',
+      );
   });
   return c;
 }
@@ -117,11 +159,14 @@ export function useClip(c: Clip, prefix: string, yaw = 0): Clip {
   };
 }
 
+/** The names an asset has: a map keyed by them (an error can then suggest one), or a predicate. */
+type Names = ReadonlyMap<string, unknown> | ((name: string) => boolean);
+
 /** Every clip valid, names unique, every track on a bone or part the asset has. */
 export function checkClips(
   asset: string,
   clips: readonly Clip[],
-  has: { readonly bone: (n: string) => boolean; readonly part: (n: string) => boolean },
+  has: { readonly bone: Names; readonly part: Names },
 ): readonly Clip[] {
   const names = new Set<string>();
   for (const c of clips) {
@@ -134,9 +179,11 @@ export function checkClips(
     names.add(c.name);
     for (const t of c.tracks) {
       const { kind, name } = trackTarget(t);
-      if (!has[kind](name))
+      const names = has[kind];
+      const known = typeof names === 'function' ? names(name) : names.has(name);
+      if (!known)
         throw new Ts23dError('T3D_RECIPE_INVALID', {
-          cause: `clip '${c.name}' in '${asset}' keys ${kind} '${name}', which the asset does not have`,
+          cause: `clip '${c.name}' in '${asset}' keys ${kind} '${name}', which the asset does not have${didYouMean(name, typeof names === 'function' ? [] : names.keys())}`,
           fix: `add it with ctx.${kind}('${name}', …) or key an existing ${kind}`,
         });
     }

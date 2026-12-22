@@ -3,6 +3,7 @@
 // between Bun and Node. Same pixels = same PNG bytes on every runtime, and in the browser.
 
 import { deflate } from './deflate.ts';
+import { Ts23dError } from './errors.ts';
 
 const CRC = new Uint32Array(256).map((_, n) => {
   let c = n;
@@ -26,7 +27,14 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
+/** RGBA8 pixels, row 0 = top, as an 8-bit RGBA PNG: `rgba` holds width × height × 4 bytes. */
 export function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array {
+  const sized = Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0;
+  if (!sized || rgba.length !== width * height * 4)
+    throw new Ts23dError('T3D_TEXTURE_INVALID', {
+      cause: `encodePng got ${rgba.length} bytes for a ${width} × ${height} image`,
+      fix: 'pass whole pixel sizes and 4 bytes per pixel (add alpha 255 to RGB data)',
+    });
   const raw = new Uint8Array(height * (width * 4 + 1));
   for (let y = 0; y < height; y++)
     raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);

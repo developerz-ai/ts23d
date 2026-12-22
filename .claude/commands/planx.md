@@ -24,7 +24,7 @@ it cites. Read `CLAUDE.md` first. Skip `/planx` for a one- or two-file change: j
      slices never share a file; shared barrels like `src/index.ts` go to ONE slice) · `## Depends on`
      · `## Change` (signatures, error codes + `fix:`, LOD knobs, units) · `## Tests` (failure case
      first, file beside source) · `## Checks` (scoped: `bun test <files>`, `bun run verify --only
-     <steps>`; recipe slices add `t3d build` QA PASS + `t3d shot`, PNG read) · `## Docs` (README,
+     <steps>`; recipe slices add `bun run t3d build` QA PASS + `bun run t3d shot`, PNG read) · `## Docs` (README,
      `docs/idea/*`, `docs/architecture/errors.md`, roadmap tick, CHANGELOG) · `## Done when`.
 4. **`status.yml`** in the plan dir:
 

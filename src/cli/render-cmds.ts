@@ -4,7 +4,6 @@
 //   <out>/<asset>/review/{hero,sheet,detail_1,detail_2,lods,poses*}.png review.md review.json
 //   (*poses.png only for skinned assets)
 
-import { mkdir } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { type Asset, Ts23dError } from '../core/index.ts';
 import { poseFrames } from '../qa/index.ts';
@@ -20,6 +19,7 @@ import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import { grantedCpu } from './queue/index.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
+import { outDir, writeWhole } from './write-file.ts';
 
 export interface RenderResult {
   readonly name: string;
@@ -44,15 +44,14 @@ export function wantVariant(assets: readonly Asset[], args: Args, file: string):
 }
 
 export async function heroOne(asset: Asset, args: Args, look: SheetSource): Promise<RenderResult> {
-  const dir = join(args.out, asset.name);
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name);
   const variant = variantOf(asset, args);
   const path = join(dir, variant ? `hero_${variant}.png` : 'hero.png');
   const lod0 = compileOnce(asset, { lod: 0, ...(variant ? { variant } : {}) });
   const sheet = sheetOf(look, lod0);
   // Under the queue the tracer uses the CPU tokens it was granted (same bytes at any count).
   const threads = grantedCpu();
-  await Bun.write(
+  await writeWhole(
     path,
     args.quality === 'path'
       ? await pathHeroThreaded(lod0, {
@@ -68,12 +67,11 @@ export async function heroOne(asset: Asset, args: Args, look: SheetSource): Prom
 
 /** `t3d blueprint`: measured orthographic views, joints coloured by their QA verdict. */
 export async function blueprintOne(asset: Asset, args: Args): Promise<RenderResult> {
-  const dir = join(args.out, asset.name);
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name);
   const variant = variantOf(asset, args);
   const lod0 = compileOnce(asset, { lod: 0, ...(variant ? { variant } : {}) });
   const path = join(dir, variant ? `blueprint_${variant}.png` : 'blueprint.png');
-  await Bun.write(path, blueprint(lod0));
+  await writeWhole(path, blueprint(lod0));
   return { name: asset.name, files: [path], warnings: [] };
 }
 
@@ -94,8 +92,7 @@ export async function reviewOne(
   args: Args,
   look: SheetSource,
 ): Promise<RenderResult> {
-  const dir = join(args.out, asset.name, 'review');
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name, 'review');
   const refs = await refsFor(asset.name, recipe);
   const pack = reviewPack(asset, {
     ...args.render,
@@ -106,11 +103,12 @@ export async function reviewOne(
   const lod1 = compileOnce(asset, { lod: 1 });
   const frames = lod1.skeleton ? poseFrames(lod1) : [];
   const out = new Map(pack.files);
-  if (frames.length > 0) out.set('poses.png', poseStrip(lod1, frames));
+  if (frames.length > 0)
+    out.set('poses.png', poseStrip(lod1, frames, { sheet: sheetOf(look, lod1) }));
   const files: string[] = [];
   for (const [name, bytes] of out) {
     const path = join(dir, name);
-    await Bun.write(path, bytes);
+    await writeWhole(path, bytes);
     files.push(path);
   }
   return { name: asset.name, files, warnings: pack.metrics.warnings };

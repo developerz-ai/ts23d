@@ -4,7 +4,7 @@
 // +X front, metres); it is scaled to a target size, placed, cleaned, and a PNG baseColor is
 // projected into vertex colour. Memoised by (sha256, options), so three LOD compiles parse once.
 
-import { boundsOf, type Mesh, merge, Ts23dError, type Vec3 } from '../core/index.ts';
+import { boundsOf, type Mesh, merge, type Vec3 } from '../core/index.ts';
 import type { Rgba } from '../material/index.ts';
 import { readGlb } from './glb-read.ts';
 import { scenePrimitives } from './glb-scene.ts';
@@ -13,6 +13,7 @@ import { importBytes } from './import-cache.ts';
 import { type CleanOptions, type CleanReport, cleanMesh, smoothNormals } from './import-clean.ts';
 import { checkLicence, type ImportCredit } from './import-licence.ts';
 import { readPng } from './png-read.ts';
+import { fault } from './wire-errors.ts';
 
 export interface ImportSource extends ImportCredit {
   /** Where the file lives, relative to the working directory (messages and the cache script). */
@@ -79,14 +80,14 @@ export function importGlb(source: ImportSource, o: ImportOptions = {}): Imported
   const U = VEC[o.up ?? '+y'];
   const F = VEC[o.front ?? '+z'];
   if (!U || !F || Math.abs(U[0] * F[0] + U[1] * F[1] + U[2] * F[2]) > 0)
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `up '${o.up}' and front '${o.front}' are not two perpendicular axes`,
       fix: "glTF files are up '+y', front '+z' (the defaults); Z-up exporters: up '+z', front '+x' or '-y'",
     });
   const prims = scenePrimitives(readGlb(bytes));
   const tris = prims.reduce((t, p) => t + p.mesh.indices.length, 0);
   if (!tris)
-    throw new Ts23dError('T3D_IMPORT_EMPTY', {
+    throw fault('T3D_IMPORT_EMPTY', {
       cause: `'${source.path}' has no triangles in its default scene`,
       fix: 'export the mesh (not only an armature or empties) with triangles, and include it in the scene',
     });
@@ -168,7 +169,7 @@ function checkSizes(o: ImportOptions): void {
   ];
   for (const [name, v] of sizes)
     if (v !== undefined && !(Number.isFinite(v) && v > 0))
-      throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+      throw fault('T3D_IMPORT_UNSUPPORTED', {
         cause: `${name} is ${v}; import sizes must be finite and > 0`,
         fix: 'pass a positive size; to mirror, import as-is and place with `place({ scale: [-1, 1, 1] })`, which flips winding',
       });

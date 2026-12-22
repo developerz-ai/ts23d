@@ -37,7 +37,13 @@ const usageOf = async (argv: string[]): Promise<Ts23dError> => {
 
 describe('t3d blender session: usage first', () => {
   test('unknown commands and flags, missing values', async () => {
-    expect((await usageOf(['frobnicate'])).message).toContain('unknown session command');
+    expect((await usageOf(['frobnicate'])).message).toContain(
+      'unknown command "frobnicate" for t3d blender session',
+    );
+    // The word that is wrong is the second `session`, not the first.
+    const twice = await usageOf(['session']);
+    expect(twice.message).toContain('for t3d blender session');
+    expect(twice.fix).toMatch(/t3d blender session (?!session)\w+ {3}/);
     expect((await usageOf(['status', '--mesh', 'x'])).message).toContain('unknown flag --mesh');
     expect((await usageOf(['start'])).message).toContain('needs --mesh');
     expect((await usageOf(['start', '--mesh'])).message).toContain('--mesh needs a value');

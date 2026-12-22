@@ -5,6 +5,7 @@
 // `onToolChild` listeners hear each tool's pid as it starts (the CLI queue lists it on its ticket).
 
 import { describe, expect, it } from 'bun:test';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { onToolChild, trackChild } from './tool-reap.ts';
 
@@ -25,6 +26,15 @@ const HOST = `${START}let started = 1;
 process.on('SIGINT', () => { if (started++ < 2) setTimeout(start, 100); });
 start();
 `;
+
+/** One tool in a job directory whose path is printed after the tool's pid. */
+const IN_WORKDIR = `import { withWorkdir } from ${JSON.stringify(spawnLib)};
+${START}let dir = '';
+void withWorkdir(async (d) => { dir = d; start(); await new Promise(() => {}); });
+setTimeout(() => console.log(dir), 400);
+`;
+/** The host exits by itself (an error elsewhere) while a tool runs. */
+const EXITS = `${START}start();\nsetTimeout(() => process.exit(7), 600);\n`;
 
 const alive = (pid: number): boolean => {
   try {
@@ -70,9 +80,14 @@ async function withChild(
   body: (
     proc: Bun.Subprocess<'ignore', 'pipe', 'inherit'>,
     next: () => Promise<number>,
+    line: () => Promise<string>,
   ) => Promise<void>,
+  prefix: readonly string[] = [],
 ): Promise<void> {
-  const proc = Bun.spawn([process.execPath, '-e', script], { stdout: 'pipe', stderr: 'inherit' });
+  const proc = Bun.spawn([...prefix, process.execPath, '-e', script], {
+    stdout: 'pipe',
+    stderr: 'inherit',
+  });
   const tools: number[] = [];
   try {
     const line = lineReader(proc.stdout);
@@ -82,7 +97,7 @@ async function withChild(
       tools.push(pid);
       return pid;
     };
-    await body(proc, next);
+    await body(proc, next, line);
   } finally {
     // Tools the child started but has not reported yet are found by parent pid.
     const kids = Bun.spawnSync(['pgrep', '-P', String(proc.pid)])
@@ -95,7 +110,7 @@ async function withChild(
 }
 
 describe.skipIf(process.platform === 'win32')('nodeExec children and signals', () => {
-  for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
     it(`${signal} kills the running tool's process group, then t3d dies of ${signal}`, () =>
       withChild(SCRIPT, async (proc, next) => {
         const pid = await next();
@@ -105,6 +120,56 @@ describe.skipIf(process.platform === 'win32')('nodeExec children and signals', (
         expect(proc.signalCode).toBe(signal);
         expect(await gone(pid)).toBe(true);
       }));
+
+  it('a host that exits while a tool runs takes the tool with it', () =>
+    withChild(EXITS, async (proc, next) => {
+      const pid = await next();
+      expect(await proc.exited).toBe(7);
+      expect(await gone(pid)).toBe(true);
+    }));
+
+  it('Ctrl-C leaves the job directory when T3D_KEEP_JOBS=1 asks for it', () =>
+    withChild(
+      IN_WORKDIR,
+      async (proc, next, line) => {
+        const pid = await next();
+        const dir = await line();
+        try {
+          proc.kill('SIGINT');
+          await proc.exited;
+          expect([existsSync(dir), await gone(pid)]).toEqual([true, true]);
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      },
+      ['env', 'T3D_KEEP_JOBS=1'],
+    ));
+
+  it('Ctrl-C removes the job directory of the tool it killed', () =>
+    withChild(IN_WORKDIR, async (proc, next, line) => {
+      await next();
+      const dir = await line();
+      try {
+        expect(existsSync(dir)).toBe(true);
+        proc.kill('SIGINT');
+        await proc.exited;
+        expect(existsSync(dir)).toBe(false);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }));
+
+  it('under nohup a hangup still kills nothing', () =>
+    withChild(
+      SCRIPT,
+      async (proc, next) => {
+        const pid = await next();
+        proc.kill('SIGHUP');
+        await Bun.sleep(300);
+        expect([alive(pid), proc.exitCode, proc.signalCode]).toEqual([true, null, null]);
+      },
+      ['nohup'],
+    ));
 
   it('a host that survives SIGINT still has later tools reaped on the next SIGINT', () =>
     withChild(HOST, async (proc, next) => {

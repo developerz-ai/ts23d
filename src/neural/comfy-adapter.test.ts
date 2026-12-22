@@ -16,6 +16,8 @@ const WORKFLOW = {
 
 let queued: unknown;
 let historyStatus = 'success';
+let held: Promise<Response> | undefined;
+let outputs: object = { '9': { images: [{ filename: 'a.png', subfolder: '', type: 'output' }] } };
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
@@ -28,10 +30,17 @@ const server = Bun.serve({
     if (u.pathname === '/history/p1')
       return Response.json({
         p1: {
-          status: { status_str: historyStatus },
-          outputs: { '9': { images: [{ filename: 'a.png', subfolder: '', type: 'output' }] } },
+          status: {
+            status_str: historyStatus,
+            messages: [
+              ['execution_start', {}],
+              ['execution_error', { node_type: 'KSampler', exception_message: 'out of memory\n' }],
+            ],
+          },
+          outputs,
         },
       });
+    if (u.pathname === '/view' && held) return held;
     if (u.pathname === '/view' && u.searchParams.get('filename') === 'a.png')
       return new Response(new Blob([new Uint8Array(png ?? [])]), {
         headers: { 'content-type': 'image/png' },
@@ -50,12 +59,48 @@ describe('comfyAdapter', () => {
     const a = comfyAdapter({ url, workflow: WORKFLOW, outputs: ['9'], pollMs: 1 });
     const e = await runJob(a, { task: 'image', request: REQ }).catch((x: unknown) => x);
     expect(e instanceof Ts23dError && e.code).toBe('T3D_NEURAL_FAILED');
+    expect(String(e)).toContain('failed: KSampler: out of memory');
     historyStatus = 'success';
     const control = [{ sha256: 'a'.repeat(64), mime: 'image/png' }];
     const e2 = await a
       .run({ task: 'image', request: { ...REQ, control } })
       .catch((x: unknown) => x);
     expect(e2 instanceof Ts23dError && e2.code).toBe('T3D_NEURAL_FAILED');
+  });
+
+  test('a placeholder the request has no value for is refused, never sent as text', async () => {
+    queued = undefined;
+    const workflow = { ...WORKFLOW, '7': { inputs: { text: '{{negative}}, {{toString}}' } } };
+    const a = comfyAdapter({ url, workflow, outputs: ['9'], pollMs: 1 });
+    const e = await runJob(a, { task: 'image', request: REQ }).catch((x: unknown) => x);
+    expect(String(e)).toContain('asks for {{negative}}, {{toString}}');
+    expect(queued).toBeUndefined();
+    // An object key is never filled in, so it asks for nothing.
+    const keyed = { ...WORKFLOW, '7': { inputs: { '{{note}}': 'x' } } };
+    const b = comfyAdapter({ url, workflow: keyed, outputs: ['9'], pollMs: 1 });
+    await runJob(b, { task: 'image', request: REQ });
+    expect(JSON.stringify(queued)).toContain('{{note}}');
+    const params = { toString: 'x' };
+    await runJob(a, { task: 'image', request: { ...REQ, negative: 'blur', params } });
+    expect(JSON.stringify(queued)).toContain('blur, x');
+  });
+
+  test('a finished prompt without an image names the nodes that had output', async () => {
+    const had = outputs;
+    outputs = { '12': {} };
+    const a = comfyAdapter({ url, workflow: WORKFLOW, outputs: ['9'], pollMs: 1 });
+    const e = await runJob(a, { task: 'image', request: REQ }).catch((x: unknown) => x);
+    outputs = had;
+    expect(String(e)).toContain('without an image from node 9 (nodes with output: 12)');
+  });
+
+  test('an image that does not come ends with the job, not a request timeout later', async () => {
+    held = new Promise(() => {});
+    const o = { url, workflow: WORKFLOW, outputs: ['9'], pollMs: 1, jobTimeoutMs: 500 };
+    const e = await runJob(comfyAdapter(o), { task: 'image', request: REQ }).catch((x) => x);
+    held = undefined;
+    expect(String(e)).toMatch(/fetch image .*no reply within \d+ ms/);
+    expect((e as Ts23dError).fix).toContain('raise jobTimeoutMs');
   });
 
   test('fills placeholders, maps the named output node to image outputs', async () => {

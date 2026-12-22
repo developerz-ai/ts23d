@@ -1,11 +1,4 @@
 {
-  "_t3d": {
-    "what": "TRELLIS.2 image -> textured GLB for 6-12 GB cards: GGUF Q4_K_M weights, models offloaded between stages, 20k triangles, 1024 texture. ComfyUI API format.",
-    "nodes": "github.com/Aero-Ex/ComfyUI-Trellis2-GGUF (MIT) @ b3b9e951874c5fb5c936566c93b908299be08b2c; weights Aero-Ex/Trellis2-GGUF (from microsoft/TRELLIS.2-4B, MIT)",
-    "placeholders": "{{image}} = file name of the photo in ComfyUI's input/ folder; {{seed}} = request seed (comfyAdapter fills both)",
-    "tested": "untested: written against the node pack's INPUT_TYPES at the pinned commit; load it in ComfyUI and run once before pointing ts23d at it",
-    "smaller": "4-6 GB: set pipeline_type to \"512\" and texture_size to 512; still out of memory: use_tiled_decoder stays true, close other GPU apps"
-  },
   "1": {
     "class_type": "Trellis2LoadModel_GGUF",
     "inputs": {

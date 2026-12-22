@@ -17,7 +17,8 @@ import * as dmath from './dmath.ts';
 import { type Mesh, merge } from './mesh.ts';
 import type { Joint } from './part.ts';
 import { innerRadius, opening, picks, planeAxes, type Section, section, wrap } from './section.ts';
-import { TOLERANCE } from './validate-asset.ts';
+import { didYouMean } from './suggest.ts';
+import { TOLERANCE } from './validate-real.ts';
 import type { Vec3 } from './vec.ts';
 import { worldMeshes } from './world.ts';
 
@@ -122,7 +123,7 @@ export function jointFit(asset: CompiledAsset, j: Joint): JointFit {
         ? [
             finding(
               'T3D_JOINT_GAP',
-              `no part matches '${missing}'`,
+              `no part matches '${missing}'${didYouMean(missing, world.keys())}`,
               'name the parts the joint connects, or fix the selector',
             ),
           ]

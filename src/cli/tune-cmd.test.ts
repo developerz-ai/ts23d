@@ -53,6 +53,35 @@ describe('t3d tune', () => {
     expect(existsSync(join(dir, 'tune.json'))).toBe(false);
   });
 
+  it('before and after may use two materials on one trim-sheet row', async () => {
+    const dir = resolve('tmp/tune-cmd-rows');
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, 'slab.ts'),
+      FIXTURE.replace('import { box, defineAsset }', 'import { box, defineAsset, defineMaterial }')
+        .replace(
+          'export const slab',
+          `const thin = defineMaterial({ id: 'tune_thin', roughness: 0.2, row: 9 });
+const wide = defineMaterial({ id: 'tune_wide', roughness: 0.9, row: 9 });
+export const slab`,
+        )
+        .replace(
+          'color: [0.5, 0.5, 0.5]',
+          "color: [0.5, 0.5, 0.5], strip: ctx.tuned('width') < 1.5 ? thin : wide",
+        ),
+    );
+    writeFileSync(
+      join(dir, 'front.svg'),
+      '<svg viewBox="0 0 200 100"><rect width="200" height="100"/></svg>',
+    );
+    const line = ['tune', join(dir, 'slab.ts'), '--evals', '24', '--seed', '2'];
+    expect(await run([...line, '--sheet-size', '512'])).toBe(0);
+    const { slab } = JSON.parse(readFileSync(join(dir, 'tune.json'), 'utf8'));
+    expect(slab.values.width).toBeGreaterThan(1.5);
+    expect(existsSync(join(dir, 'tune-strip.png'))).toBe(true);
+  });
+
   it('writes tune.json, the report and the strip; same seed → same bytes', async () => {
     const dir = resolve('tmp/tune-cmd-test');
     rmSync(dir, { recursive: true, force: true });
@@ -63,9 +92,13 @@ describe('t3d tune', () => {
       '<svg viewBox="0 0 200 100"><rect width="200" height="100"/></svg>',
     );
     const file = join(dir, 'slab.ts');
-    expect(await run(['tune', file, '--evals', '24', '--seed', '2'])).toBe(0);
+    expect(await run(['tune', file, '--evals', '24', '--seed', '2', '--sheet-size', '512'])).toBe(
+      0,
+    );
     const first = readFileSync(join(dir, 'tune.json'), 'utf8');
-    expect(await run(['tune', file, '--evals', '24', '--seed', '2'])).toBe(0);
+    expect(await run(['tune', file, '--evals', '24', '--seed', '2', '--sheet-size', '512'])).toBe(
+      0,
+    );
     expect(readFileSync(join(dir, 'tune.json'), 'utf8')).toBe(first);
     const width = (JSON.parse(first) as { slab: { values: { width: number } } }).slab.values.width;
     expect(Math.abs(width - 2)).toBeLessThan(0.2);

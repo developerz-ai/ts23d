@@ -1,9 +1,8 @@
 // Worker-side recipe modules. A recipe is the entry module `recipes/<folder>/<folder>.ts`; its
 // siblings (`./head.ts`), nested folders (`body/…`) and the shared `recipes/_lib/**` and
 // `recipes/_parts/**` arrive through its own imports, so only entries are globbed (tests never).
-// `importFile` loads one recipe (what a build needs); `discover` loads all of them for the catalog.
-// A module that fails to import is skipped and logged, so one broken recipe never empties the
-// gallery. The page never imports this; it asks the worker.
+// `importFile` loads one recipe (what a build needs); `discover` loads several, for recipes with no
+// committed renders. The page never imports this; it asks the worker.
 
 import { type Asset, isAsset } from '@developerz.ai/ts23d';
 import { byCodeUnit } from './compare.ts';
@@ -48,15 +47,8 @@ const loaded = new Map<string, Promise<Discovered[]>>();
 
 async function load(file: string): Promise<Discovered[]> {
   const importer = modules.get(file);
-  if (!importer) return [];
-  let mod: Record<string, unknown>;
-  try {
-    mod = await importer();
-  } catch (error) {
-    console.error(`ts23d: recipes/${file} failed to import; skipped`, error);
-    return [];
-  }
-  const assets = Object.values(mod).filter(isAsset);
+  if (!importer) throw new Error(`recipes/${file} is not a recipe of this site`);
+  const assets = Object.values(await importer()).filter(isAsset);
   const family = stem(assets.map((a) => a.name));
   return assets.map((recipe) => {
     const { name, kind, description, tags, budget } = recipe;
@@ -75,18 +67,26 @@ async function load(file: string): Promise<Discovered[]> {
   });
 }
 
-/** The assets one recipe entry exports (imported once). */
+/** The assets one recipe entry exports (imported once; a failed import is tried again next time). */
 export function importFile(file: string): Promise<Discovered[]> {
   let hit = loaded.get(file);
   if (!hit) {
     hit = load(file);
     loaded.set(file, hit);
+    hit.catch(() => loaded.delete(file));
   }
   return hit;
 }
 
-/** Every recipe's assets, sorted by name. */
-export async function discover(): Promise<Discovered[]> {
-  const all = await Promise.all([...modules.keys()].map(importFile));
+/** The assets of several entries, sorted by name; one that fails to import is skipped and logged. */
+export async function discover(files: readonly string[]): Promise<Discovered[]> {
+  const all = await Promise.all(
+    files.map((file) =>
+      importFile(file).catch((error: unknown) => {
+        console.error(`ts23d: recipes/${file} failed to import; skipped`, error);
+        return [];
+      }),
+    ),
+  );
   return all.flat().sort((a, b) => byCodeUnit(a.asset.name, b.asset.name));
 }

@@ -4,6 +4,7 @@ makes a job wait instead of loading; a lease that never frees fails the job with
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -108,6 +109,33 @@ def test_gpu_that_never_frees_fails_the_job_with_the_holder(fake_gpu: Path) -> N
         assert "lab script trellis2" in s["error"] and "gpu_wait_s" in s["error"]
     finally:
         other.release()
+
+
+def test_a_card_whose_holder_cannot_be_noted_is_given_back(fake_gpu: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A full disk: the job fails, and the next one must not find the card held by nobody."""
+
+    def full(*_: object) -> int:
+        raise OSError(28, "No space left on device")
+
+    lease = GpuLease("on a full disk")
+    with monkeypatch.context() as m:
+        m.setattr(os, "pwrite", full)
+        with pytest.raises(OSError, match="No space left"):
+            lease.acquire(0.2)
+    after = GpuLease("the next one")
+    after.acquire(0.2)
+    lease.release()  # holds nothing, and takes nothing from the next one
+    with pytest.raises(GpuBusy):
+        GpuLease("a third").acquire(0.1)
+
+    def broken(*_: object) -> None:
+        raise OSError(5, "Input/output error")
+
+    monkeypatch.setattr(os, "ftruncate", broken)
+    after.release()  # its note cannot be cleared: no reason to end the worker, or to keep the card
+    monkeypatch.undo()
+    lease.acquire(0.2)
+    lease.release()
 
 
 def test_gpu_lease_helper_serialises_and_frees_on_exit(fake_gpu: Path) -> None:

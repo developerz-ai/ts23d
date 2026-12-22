@@ -15,7 +15,7 @@ import type { NeuralOutput } from '../core/index.ts';
 import { list, readGlb, uint } from './glb-read.ts';
 import { dataUri, readParams } from './meshy-params.ts';
 import type { MeshyDone, MeshyTasks } from './meshy-task.ts';
-import { failed, type WireSignal } from './wire.ts';
+import { type Deadline, failed, httpStatus } from './wire.ts';
 
 /** `skeleton_template` values (default 'meshyrig': 24 bones, centimetres; the others metres). */
 export const MESHY_SKELETONS = [
@@ -136,7 +136,7 @@ export async function runRig(
   t: MeshyTasks,
   r: Readonly<Record<string, unknown>>,
   inputs: ReadonlyMap<string, Uint8Array> | undefined,
-  deadline: WireSignal,
+  deadline: Deadline,
 ): Promise<MeshyOut> {
   const mesh = r['mesh'] as { sha256: string; mime: string };
   const bytes = inputs?.get(mesh.sha256);
@@ -183,7 +183,7 @@ export async function runRig(
         .run('v1/rigging', { input_task_id: upstream, ...knobs }, 'rigging', deadline)
         .catch((e: unknown) => {
           // The upstream task's files are gone (kept 3 days): nothing was created, upload instead.
-          if (!(e instanceof Error && /create rigging .*HTTP 404/.test(e.message))) throw e;
+          if (httpStatus(e) !== 404 || !String(e).includes('create rigging')) throw e;
           t.store().delete(memo);
           return upload();
         })
@@ -196,7 +196,11 @@ export async function runRig(
     steps.push(anim);
     url = (anim.task['result'] as Record<string, unknown> | null)?.['animation_glb_url'];
   }
-  const out = await t.download(url, actions.length ? 'animation GLB' : 'rigged GLB', steps);
-  t.forget(steps);
+  const out = await t.download(
+    url,
+    actions.length ? 'animation GLB' : 'rigged GLB',
+    steps,
+    deadline,
+  );
   return { steps, outputs: [{ bytes: out, mime: 'model/gltf-binary' }] };
 }

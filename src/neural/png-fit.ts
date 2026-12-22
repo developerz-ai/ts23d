@@ -3,15 +3,16 @@
 // crop to the asked aspect, then area-average down (or nearest up) and re-encode. Deterministic:
 // same bytes in, same bytes out. A reply that is not a PNG is T3D_NEURAL_OUTPUT_INVALID.
 
-import { encodePng, Ts23dError } from '../core/index.ts';
+import { encodePng } from '../core/index.ts';
 import { readPng } from './png-read.ts';
+import { fault } from './wire-errors.ts';
 
 export function fitPng(bytes: Uint8Array, width: number, height: number, what: string): Uint8Array {
   const img = ((): { width: number; height: number; data: Uint8Array } => {
     try {
       return readPng(bytes, what);
     } catch (e) {
-      throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+      throw fault('T3D_NEURAL_OUTPUT_INVALID', {
         cause: `${what} does not decode as PNG (${e instanceof Error ? e.message : String(e)})`,
         fix: 'ask the service for output_format png',
       });

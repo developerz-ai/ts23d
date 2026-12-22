@@ -5,6 +5,8 @@
 import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
 import { checkStretch } from './limit-tolerance.ts';
+import { checkKeys, type Keys } from './suggest.ts';
+import { checkDegrees, checkPoint } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 import { toWorld, type WorldTransform } from './world.ts';
 
@@ -44,12 +46,21 @@ export interface Bone {
 }
 
 export type BoneOptions = Omit<Bone, 'name'>;
+/** `checkSkeleton` passes whole bones, so the name is known here too. */
+const BONE: Keys<Bone> = { name: true, parent: true, head: true, tail: true, limit: true };
 
 export interface Armature {
   readonly bones: readonly Bone[];
 }
 
-const finite = (v: readonly number[]): boolean => v.length === 3 && v.every(Number.isFinite);
+const LIMIT: Keys<JointLimit> = {
+  axis: true,
+  min: true,
+  max: true,
+  twist: true,
+  stretch: true,
+  why: true,
+};
 
 const invalid = (where: string, cause: string, fix: string): never => {
   throw new Ts23dError('T3D_RECIPE_INVALID', { cause: `${where}: ${cause}`, fix });
@@ -60,8 +71,9 @@ export function boneOf(asset: string, name: string, o: BoneOptions): Bone {
   const where = `bone '${name}' in '${asset}'`;
   if (!/^[a-z][a-z0-9_]*$/.test(name))
     invalid(where, 'name is not snake_case', 'rename it, e.g. spine_0, thigh_l');
-  if (!finite(o.head) || !finite(o.tail))
-    invalid(where, 'head or tail is not a finite point', 'pass metres, e.g. head: [0, 0, 1]');
+  checkKeys(where, o, BONE, { start: 'head', end: 'tail', at: 'head', limits: 'limit' });
+  checkPoint(`${where} head`, o.head, 'head: [0, 0, 1], metres in the asset frame');
+  checkPoint(`${where} tail`, o.tail, 'tail: [0, 0, 1.4], where the next joint is');
   const len = dmath.hypot(o.tail[0] - o.head[0], o.tail[1] - o.head[1], o.tail[2] - o.head[2]);
   if (len < 1e-6)
     invalid(where, 'head and tail coincide', 'give the bone a length: tail at the next joint');
@@ -77,8 +89,11 @@ export function boneOf(asset: string, name: string, o: BoneOptions): Bone {
 }
 
 function checkLimit(where: string, l: JointLimit): void {
-  if (!finite(l.axis) || dmath.norm(l.axis) < 1e-9)
-    invalid(where, 'limit axis is zero or not finite', 'pass the hinge axis, e.g. [0, 1, 0]');
+  checkKeys(`${where} limit`, l, LIMIT, { from: 'min', to: 'max' });
+  if (dmath.norm(checkPoint(`${where} limit axis`, l.axis, 'the hinge, axis: [0, 1, 0]')) < 1e-9)
+    invalid(where, 'limit axis is zero', 'pass the hinge axis, e.g. [0, 1, 0]');
+  checkDegrees(`${where} limit min`, l.min);
+  checkDegrees(`${where} limit max`, l.max);
   const ok = (d: number): boolean => Number.isFinite(d) && Math.abs(d) <= 180;
   if (!ok(l.min) || !ok(l.max) || l.min > 0 || l.max < 0)
     invalid(

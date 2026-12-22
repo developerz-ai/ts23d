@@ -53,6 +53,8 @@ it('builds only the LODs asked for', async () => {
     '0',
     '--sheet',
     'none',
+    '--sheet-size',
+    '512',
     '--size',
     '160x90',
   ]);

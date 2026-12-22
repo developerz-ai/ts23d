@@ -21,10 +21,13 @@ describe('parseConceptArgs', () => {
   });
 
   test('collects files, variants and out', () => {
-    expect(parseConceptArgs(['a.ts', '--variants', '6', '--out', 'c', '--json', 'b.md'])).toEqual({
+    expect(
+      parseConceptArgs(['a.ts', '--variants', '6', '--out', 'c', '--yes-spend', '--json', 'b.md']),
+    ).toEqual({
       files: ['a.ts', 'b.md'],
       variants: 6,
       out: 'c',
+      yesSpend: true,
     });
   });
 });

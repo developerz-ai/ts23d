@@ -10,6 +10,10 @@
 Every input is checked against its sha256 and every input the request names must be sent. Models
 are plug-ins (plugins/, registry.py); jobs run one at a time (jobs.py).
 
+It has no password, and a job can be code (a Blender program's `script` step), so a web page must not
+reach it: any browser can post to 127.0.0.1. Browsers send `Origin` with every cross-site request and
+every POST, and no t3d client does: such a request is refused, as is a body that is not declared JSON.
+
     uv run server.py --profile profiles/dummy.toml            # no GPU
     source <model venv>; python server.py --profile profiles/rtx3090.toml
 """
@@ -20,6 +24,7 @@ import argparse
 import base64
 import binascii
 import hashlib
+import json
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -31,11 +36,26 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from jobs import GpuPolicy, JobQueue
+from plugins import _proc
 from plugins.base import CONTRACT, INPUT_FIELDS, Plugin
 from registry import HERE, RegistryError, discover, enable, load_profile
 
 VERSION = "ts23d-neural-server/0.1.0"
 SHA = re.compile(r"^[0-9a-f]{64}$")
+
+
+async def _body(req: Request, cap: int) -> bytes:
+    """The request body, refused as soon as it is, or says it is, over `cap` bytes."""
+    declared = req.headers.get("content-length", "")
+    got = bytearray()
+    if not (declared.isdigit() and int(declared) > cap):
+        async for chunk in req.stream():
+            got += chunk
+            if len(got) > cap:
+                break
+        else:
+            return bytes(got)
+    raise HTTPException(413, f"job body exceeds the input cap ({cap} bytes as JSON): raise [server] max_input_mb")
 
 
 def _refs(request: dict[str, Any]) -> list[dict[str, Any]]:
@@ -75,19 +95,23 @@ def _inputs(body: dict[str, Any], request: dict[str, Any], max_bytes: int) -> di
 def create_app(
     plugins: dict[str, Plugin], keep: int = 32, max_input_bytes: int = 64 << 20, gpu: GpuPolicy | None = None
 ) -> FastAPI:
-    q = JobQueue(plugins, keep=keep, gpu=gpu)
     weights = {name: p.weights_sha256() for name, p in plugins.items()}
+    q = JobQueue(plugins, keep=keep, gpu=gpu, listed=weights)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         q.close()
 
-    app = FastAPI(title="t3d-neural/1 reference server", version=VERSION, lifespan=lifespan)
+    # No /docs: that page runs a CDN's JavaScript on this server's own origin.
+    app = FastAPI(title="t3d-neural/1 reference server", version=VERSION, lifespan=lifespan, openapi_url=None)
     app.state.queue = q
 
     @app.middleware("http")
     async def server_header(req: Request, call_next: Any) -> Any:
+        if "origin" in req.headers:
+            why = "requests from web pages are refused; call this server from t3d or a script"
+            return JSONResponse({"error": why}, status_code=403)
         res = await call_next(req)
         res.headers["x-t3d-server"] = VERSION
         return res
@@ -110,12 +134,12 @@ def create_app(
 
     @app.post("/v1/jobs")
     async def submit(req: Request) -> dict[str, str]:
-        raw = await req.body()
-        if len(raw) > max_input_bytes * 4 // 3 + (1 << 20):
-            raise HTTPException(413, f"job body exceeds the {max_input_bytes}-byte input cap")
+        if req.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+            raise HTTPException(415, "send the job with content-type application/json")
+        raw = await _body(req, max_input_bytes * 4 // 3 + (1 << 20))
         try:
-            body = await req.json()
-        except ValueError:
+            body = json.loads(raw)
+        except (ValueError, RecursionError):
             raise HTTPException(400, "body is not JSON") from None
         if not isinstance(body, dict):
             raise HTTPException(400, "body must be a JSON object")
@@ -153,13 +177,26 @@ def create_app(
     return app
 
 
+class _CleanLog(logging.Formatter):
+    """Message and traceback each without credentials: when one is withheld, the time and the rest stay."""
+
+    def formatMessage(self, record: logging.LogRecord) -> str:  # noqa: N802 - logging's name
+        record.message = _proc.without_credentials(record.message)
+        return super().formatMessage(record)
+
+    def formatException(self, ei: Any) -> str:  # noqa: N802 - logging's name
+        return _proc.without_credentials(super().formatException(ei))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", type=Path, default=HERE / "profiles" / "dummy.toml")
     ap.add_argument("--host", default=None, help="default: [server] host or 127.0.0.1")
     ap.add_argument("--port", type=int, default=None, help="default: [server] port or 8190")
     a = ap.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO)
+    for handler in logging.getLogger().handlers:
+        handler.setFormatter(_CleanLog("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     try:
         profile = load_profile(a.profile)
         plugins = enable(profile, discover())

@@ -54,6 +54,17 @@ describe('godotAdapter: failures first', () => {
   });
 });
 
+describe('godotAdapter: a report that cannot be read', () => {
+  // GDScript prints a non-finite number as `inf`, which is no JSON.
+  for (const text of ['{"meshes": inf}', '[]', 'null'])
+    test(text, async () => {
+      const report = `*--script*) echo '${text}' > "$last";;`;
+      const f = fake(GODOT.replace(/\*--script\*\)[^\n]*/, report));
+      const e = await runJob(godotAdapter({ exe: f.exe }), job).catch((x: unknown) => x);
+      expect(String(e)).toContain('T3D_NEURAL_OUTPUT_INVALID: godot: report.json is not a JSON');
+    });
+});
+
 describe('godotAdapter: contract', () => {
   test('imports then checks; importer lines masked and folded into a stable JSON report', async () => {
     const f = fake(GODOT);

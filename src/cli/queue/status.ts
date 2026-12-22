@@ -93,7 +93,7 @@ async function liveSessions(env: Env, alive: Alive): Promise<{ name: string; pid
   return out;
 }
 
-async function memAvailableGb(): Promise<number | undefined> {
+export async function memAvailableGb(): Promise<number | undefined> {
   const info = await readFile('/proc/meminfo', 'utf8').catch(() => '');
   const kb = /^MemAvailable:\s+(\d+) kB/m.exec(info)?.[1];
   return kb === undefined ? undefined : Math.round(Number(kb) / 1e5) / 10;

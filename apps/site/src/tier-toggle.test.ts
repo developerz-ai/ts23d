@@ -1,15 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  baseOf,
-  gridItems,
-  modelOnly,
-  pairOf,
-  parseHash,
-  payloadOf,
-  SHOWCASE_MODEL_BYTES,
-  selfTiered,
-  showcaseItems,
-} from './tier-toggle.ts';
+import { baseOf, gridItems, modelOnly, pairOf, selfTiered, viewOf } from './tier-toggle.ts';
 
 const item = (name: string, folder = name) => ({ name, folder });
 const ITEMS = [
@@ -72,23 +62,8 @@ describe('selfTiered: one recipe that holds both tiers', () => {
     expect(selfTiered(item('wolf_hybrid'), OWN)).toBe(false);
   });
 
-  test('records in the recipe’s own folder → both tiers; `@cpu` asks for the fallback', () => {
+  test('records in the recipe’s own folder → both tiers', () => {
     expect(selfTiered(item('ranger'), OWN)).toBe(true);
-    expect(parseHash('ranger')).toEqual(['ranger', null]);
-    expect(parseHash('ranger@cpu')).toEqual(['ranger', 'cpu']);
-  });
-
-  test('the payload is the sum of the published bytes', () => {
-    expect(payloadOf([])).toBe(0);
-    expect(payloadOf([{ bytes: 936_142 }, { bytes: 10_159_868 }])).toBe(11_096_010);
-  });
-
-  test('the home showcase never takes a recipe whose model outputs are a heavy download', () => {
-    const heavy = { ranger: [{ bytes: 936_142 }, { bytes: 10_159_868 }] };
-    const list = [item('wolf'), item('ranger'), item('human_head')];
-    expect(showcaseItems(list, heavy).map((i) => i.name)).toEqual(['wolf', 'human_head']);
-    const light = { human_head: [{ bytes: 224_319 }], ranger: [{ bytes: SHOWCASE_MODEL_BYTES }] };
-    expect(showcaseItems(list, light).map((i) => i.name)).toEqual(['wolf', 'ranger', 'human_head']);
   });
 });
 
@@ -104,5 +79,43 @@ describe('modelOnly: a hybrid with no listed CPU asset is its own model tier (D3
     expect(modelOnly(item('wolf_hybrid'), LIST, HELD)).toBe(false);
     expect(modelOnly(item('brown_bear'), LIST, HELD)).toBe(false);
     expect(modelOnly(item('bear_hybrid'), LIST, { bear_hybrid: [] })).toBe(false);
+  });
+});
+
+describe('viewOf: what an address shows', () => {
+  const LIST = ['wolf', 'wolf_hybrid', 'ranger', 'fox', 'bear_hybrid'].map((n) => item(n));
+  const HELD = Object.fromEntries(
+    ['wolf_hybrid', 'ranger', 'bear_hybrid'].map((n) => [n, [{ key: n }]]),
+  );
+  const show = (name: string, asked: 'cpu' | null = null) => {
+    const v = viewOf(name, asked, LIST, HELD);
+    return v && [v.base.name, v.item.name, v.tier, v.both, v.fallback];
+  };
+
+  test('an unknown name shows nothing', () => {
+    expect(show('unicorn')).toBeNull();
+  });
+
+  test('asking for the CPU tier of an asset with one tier changes nothing', () => {
+    expect(show('fox', 'cpu')).toEqual(['fox', 'fox', 'cpu', false, false]);
+    expect(show('bear_hybrid', 'cpu')).toEqual([
+      'bear_hybrid',
+      'bear_hybrid',
+      'models',
+      false,
+      false,
+    ]);
+  });
+
+  test('a pair opens on its hybrid, under the CPU asset’s address, whichever of the two is named', () => {
+    const models = ['wolf', 'wolf_hybrid', 'models', true, false];
+    expect(show('wolf')).toEqual(models);
+    expect(show('wolf_hybrid')).toEqual(models);
+    expect(show('wolf', 'cpu')).toEqual(['wolf', 'wolf', 'cpu', true, false]);
+  });
+
+  test('a recipe holding both tiers opens on its models; its CPU tier is the fallback', () => {
+    expect(show('ranger')).toEqual(['ranger', 'ranger', 'models', true, true]);
+    expect(show('ranger', 'cpu')).toEqual(['ranger', 'ranger', 'cpu', true, true]);
   });
 });

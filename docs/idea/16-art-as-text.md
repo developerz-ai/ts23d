@@ -1,4 +1,4 @@
-# Art as text
+# 16 — Art as text
 
 ts23d turns art knowledge into text an agent can read, follow and check. A human learns art by eye
 over years; an agent learns it from precise words, numbers and gates. Every soft art word gets a
@@ -13,7 +13,7 @@ measurable definition, a DSL vocabulary, and a check. Methods come from publishe
 | Vocabulary | the same concepts as DSL words | `defineAsset`, kinds, `tex`, `tone`, `weather` |
 | Playbooks | per object class: research, part tree, signature details, mistakes | `docs/playbooks/` |
 | Checks | each principle measured on mesh and renders | `src/qa`, `src/testing` |
-| Critique | agent scores itself on a fixed rubric, loops until every score ≥ 8 | `t3d critique`, `critique.json` |
+| Critique | agent scores the renders on a fixed rubric and works on every criterion under 8 | `bun run t3d critique`, `critique.json` |
 
 ## Definitions (soft word → measurable)
 
@@ -25,21 +25,27 @@ measurable definition, a DSL vocabulary, and a check. Methods come from publishe
 | Grounded | mean render luminance over 5 world-height bands rises from base to top (least-squares rise ≥ 0); `character`/`creature` kinds or `art.grounded: true` | shipped: `grounded`, `T3D_ART_GROUNDED` |
 | Shape language | 128-px outline, Douglas–Peucker: acute share (interior < 70° among convex corners), straight share (outline along its 4 dominant 5° directions), taper. `aggressive` acute ≥ 0.45 (or ≥ 0.3 when not blocky), `stable` straight ≥ 0.5, else `friendly`; must equal `art.shape` | shipped: `shapeLanguage`, `T3D_ART_SHAPE` |
 | Proportion | declared ratios (head : body 1:8 heroic, 1:5 brute; jaw ×1.35 human for orcs) within tolerance | partly: `measures`, head ratios |
-| Anatomy holds | joints fit (`joints`), limbs carry mass (`T3D_ALLOMETRY`), parts attached (`gaps`, `floating-parts`) | shipped / planned |
+| Anatomy holds | joints fit (`joints`), limbs thick enough for the mass (`checkCreature` throws `T3D_RECIPE_INVALID`), parts attached (`connections`, `floating-parts`) | shipped |
 | Built right | real units, closed, outward, no clashes, budgets | shipped |
-| Story / wear | wear where physics puts it: edges chipped, streaks under bolts, dust on tops, polish where touched | planned (`weather`) |
-| Material truth | each surface uses a library material with plausible albedo / roughness / metalness ranges | shipped (`assertValueRange` planned) |
+| Story / wear | wear where physics puts it: edges chipped, streaks under bolts, dust on tops, polish where touched | shipped: `weather()`, QA `weather` ([18](18-weathering.md)) |
+| Material truth | each surface uses a library material with plausible albedo / roughness / metalness ranges | shipped: `assertValueRange` |
 
 ## Running the checks
 
+Declare the intent on the asset, `art: { focal: 'head', shape: 'aggressive', restShare: 0.3 }`, then test it:
+
 ```ts
+import { it } from 'bun:test';
 import { assertArt } from '@developerz.ai/ts23d/testing';
-defineAsset({ …, art: { focal: 'head', shape: 'aggressive', restShare: 0.3 } });
-it('reads as art', () => assertArt(orcHead)); // T3D_ART_* with the measured value and a fix
+import { orc_head } from './orc_head.ts';
+
+it('reads as art', () => {
+  assertArt(orc_head); // T3D_ART_* with the measured value and a fix
+});
 ```
 
 `silhouetteReads`, `focalPoint`, `restAreas`, `grounded`, `shapeLanguage` check one each and return
-the numbers. `t3d critique` computes the same metrics (beauty at a fixed 800×450, so numbers compare),
+the numbers. `bun run t3d critique` computes the same metrics (beauty at a fixed 800×450, so numbers compare),
 writes `silhouette.png`, `value.png` and `detail.png`, a "Measured" table in `rubric.md`, and
 `metrics` in `critique.template.json`: the agent's scores start from numbers. Undeclared intent
 (`focal`, `shape`) is reported, never failed.
@@ -66,7 +72,7 @@ is a true positive: its LOD2 sculpt is 7–10 % smaller on every axis and drops 
 A self-score is a claim; the calibrated score is a measurement. `calibratedScore(vector)`
 (`src/qa/critique-calibrate.ts`) maps a **metric vector** (`metricVector`, `src/qa/critique-vector.ts`)
 to 0–10 per criterion. The vector is measured on LOD0 and one 640×360 beauty render
-(`VECTOR_RENDER`, 1024² trim sheet), the same way in the golden set, `t3d critique` and the gate:
+(`VECTOR_RENDER`, 1024² trim sheet), the same way in the golden set, `bun run t3d critique` and the gate:
 
 | Metric | Measures | Moves when |
 |---|---|---|
@@ -80,7 +86,7 @@ to 0–10 per criterion. The vector is measured on LOD0 and one 640×360 beauty 
 | `restShare` | share of interior pixels with 5×5 luminance std < 0.02 | noisy or bare |
 | `silhouetteRoughness` | outline length over its 5×5-smoothed outline, − 1 | jagged, faceted |
 
-Reference-photo gaps join the fit when the recipe commits `ref.json` (slice 02): `refGaps`
+Reference-photo gaps join the fit when the recipe commits `ref.json`: `refGaps`
 (`src/qa/critique-ref.ts`) gives the mean outline IoU over the reference views and the value /
 spectrum / edge gaps of the beauty image against the photos (`compareFingerprints`). Without
 `ref.json` they are imputed (median of golden rows that have them, else "matches the photo"). No
@@ -116,7 +122,7 @@ same assets, scored blind by the panel, re-measured vectors), after which the us
 leave-one-asset-out floor decide whether it stays. Limits: a surface tinted evenly all over and
 textured (`TextureSet`) parts read as clean.
 
-**Golden set** (2026-11-15). `bun scripts/golden.ts fetch|measure|panel|check|baseline`. 40 CC0
+**Golden set** (2026-11-15). `bun run golden <command>`: `fetch`, `measure`, `panel`, `check`, `baseline`. 40 CC0
 assets from Poly Haven (busts, animal heads, statues, rock, fruit, furniture, tools, appliances; URL,
 author, licence and packed-GLB sha256 per asset in `sources`), each with four degraded copies
 (QEM-decimated to 8 %; faceted: QEM to 25 % + flat shading; desaturated; vertex colour blurred ×40),
@@ -133,7 +139,7 @@ Within one asset the ranking of original vs its degraded copies averages 0.735, 
 scores above its original. Between different assets the metrics see little: every in-house anchor
 predicts 5.9–6.3 while the panel spread them 5.0–7.3, and `human_head` (panel 5.3) predicts 6.0.
 Anatomy errors (a long neck, eyes forward of the orbits) are invisible to image statistics: they need
-the reference-photo gaps (slice 02) in the vector, and a golden set with photos.
+the reference-photo gaps in the vector, and a golden set with photos.
 
 **Who decides.** Metrics cannot see anatomy (a long neck, eyes forward of the orbits), so the
 flagship floor is judged by the **blind agent panel**: `bun run golden brief <recipe>` renders the
@@ -148,19 +154,12 @@ change). The calibrated score is the sanity check beside it, with a wider band f
 
 | Code | When | Today |
 |---|---|---|
-| `T3D_CRITIQUE_INFLATED` | claimed overall − calibrated > 1.5 (self-score) or > 2.5 (agent panel: it legitimately sees what metrics cannot) | enforced on flagships; elsewhere with the critique phase-in |
-| `T3D_CRITIQUE_REGRESSED` | calibrated < `recipes/critique-baseline.json` − 0.5 and the README has no `Critique why: …` line | enforced |
-| `T3D_CRITIQUE_BELOW_FLOOR` | a flagship (wolf, amur_tiger, dragon, human/elf/goblin/orc heads) without a fresh agent-panel critique, or with a panel median under 8.5 | reported; enforced from slice 17 (`FLOOR_ENFORCED`) |
+| `T3D_CRITIQUE_INFLATED` | claimed overall − calibrated > 1.5 (self-score) or > 2.5 (agent panel: it legitimately sees what metrics cannot) | fails on flagships; printed elsewhere |
+| `T3D_CRITIQUE_REGRESSED` | calibrated < `recipes/critique-baseline.json` − 0.5 and the README has no `Critique why: …` line | fails |
+| `T3D_CRITIQUE_BELOW_FLOOR` | a flagship (wolf, amur_tiger, dragon, human/elf/goblin/orc heads) without a fresh agent-panel critique, or with a panel median under 8.5 | printed (`FLOOR_ENFORCED` is `false`) |
 
 The baseline is a ratchet: `bun run golden baseline [name…]` (after `bun run shots`) writes max(recorded, today), so
-scores only go up; the floor only rises. `t3d critique` prints the calibrated score beside the claimed
+scores only go up; the floor only rises. `bun run t3d critique` prints the calibrated score beside the claimed
 one and writes `calibrated.json` (vector + per-criterion scores) into the pack.
-
-## How an agent uses this
-1. Pick the playbook for the object class; research specs and photos into the dossier.
-2. State intent in code: proportions, `focal`, shape language, materials, wear.
-3. Build big masses first; check silhouette before any detail.
-4. Add planes, features, detail with rest areas; paint value and tone.
-5. Run QA and critique; fix what the numbers say; repeat until every score ≥ 8.
 
 Adding a principle means adding all three: the definition here, the DSL word, and the check.

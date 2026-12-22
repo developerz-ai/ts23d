@@ -29,7 +29,7 @@ describe('previewBlock', () => {
     const b = previewBlock(['tiger_1'], all);
     expect(b.startsWith(OPEN)).toBe(true);
     expect(b.endsWith(CLOSE)).toBe(true);
-    expect(b).toContain(`(${GALLERY}#tiger_1)`);
+    expect(b).toContain(`(${GALLERY}tiger_1/)`);
     expect(b).toContain('[![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png)');
     expect(b).toContain('[![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png)');
   });
@@ -45,7 +45,7 @@ describe('previewBlock', () => {
       .split('\n')
       .filter((l) => l.startsWith('| [**'));
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toContain('#t34_1941');
+    expect(rows[1]).toContain('t34_1941/)');
   });
 });
 
@@ -61,8 +61,8 @@ describe('withBlock', () => {
     const once = withBlock('# Fox\n\n## Identity\n', previewBlock(['old'], all));
     const twice = withBlock(once, block);
     expect(twice.split(OPEN)).toHaveLength(2);
-    expect(twice).toContain('#fox');
-    expect(twice).not.toContain('#old');
+    expect(twice).toContain('ts23d/fox/)');
+    expect(twice).not.toContain('ts23d/old/');
     expect(withBlock(twice, block)).toBe(twice);
   });
 

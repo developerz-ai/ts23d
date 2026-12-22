@@ -1,22 +1,27 @@
-# Sound: what the asset sounds like
+# 17 — Sound: what the asset sounds like
 
 An asset is named, pivoted and moving; it should also be heard. A struck bell rings at the pitch
 its size and metal give it, a door creaks while it swings, an engine idles at its firing rate.
 `/audio` synthesises these from the same facts the recipe already states (material, size,
-cylinders, rpm), with no samples, no dependencies and no account: same options, same WAV bytes.
+cylinders, rpm), with no samples: same options, same WAV bytes.
 
 ## The API
 
 ```ts
-import { sound } from '@developerz.ai/ts23d';
+import { type BuildContext, type Mesh, sound } from '@developerz.ai/ts23d';
 
 const bell = sound.impact({ material: 'steel', shape: 'hollow', size: 0.3 });   // modal synthesis
 const idle = sound.engine({ cylinders: 10, rpm: 800, firingOrder: [1, 10, 9, 4, 3, 6, 5, 8, 7, 2] });
 const creak = sound.mechanism({ kind: 'creak', material: 'wood_painted', duration: 2 });
 const coin = sound.ui({ kind: 'pickup', seed: 3 });                              // sfxr-style
 
-ctx.emitter('engine_idle', { kind: 'sound', clip: idle, when: 'always', parent: 'engine' });
-ctx.part('door_leaf', leaf, { motion: { kind: 'sway', … }, sound: { onMotion: creak } });
+export function voices(ctx: BuildContext, leaf: Mesh): void {
+  ctx.emitter('engine_idle', { kind: 'sound', clip: idle, when: 'always', parent: 'engine' });
+  ctx.part('door_leaf', leaf, {
+    motion: { kind: 'sway', axis: [0, 0, 1], degrees: 80, hz: 0.25 },
+    sound: { onMotion: creak },
+  });
+}
 ```
 
 | Generator | Options | Model |
@@ -102,9 +107,9 @@ Looping kinds (whine, rattle, hiss) are crossfaded into seamless loops (equal po
 (schema: [OMI mirror](https://omigroup.github.io/gltf-extensions/KHR_audio_emitter)). ts23d lists it
 in `extensionsUsed` only, never required: viewers without it ignore it.
 
-- Every clip is an `audio` entry `{ uri: '<clip>.wav', mimeType: 'audio/wav' }`; `t3d build` / `shot`
+- Every clip is an `audio` entry `{ uri: '<clip>.wav', mimeType: 'audio/wav' }`; `bun run t3d build` / `shot`
   write the WAVs beside the GLB (external is friendlier: an engine imports them as its own sound
-  assets, and the GLB stays small). Embedded buffers are not written (yet).
+  assets, and the GLB stays small). Embedded buffers are not written.
 - Each source becomes a `positional` emitter on its node (`refDistance`, `maxDistance`, `gain`);
   `when: 'always'` sets `autoPlay`, a looping clip sets `loop`.
 - What starts a sound rides `emitter.extras.trigger`: `always`, `moving`, `event` (game code) or
@@ -117,7 +122,4 @@ Errors: `T3D_AUDIO_INVALID` (a number out of range, a bad name or firing order, 
 without `motion`, a sound with no node of its own), `T3D_AUDIO_MATERIAL`, `T3D_AUDIO_CONFLICT` (two
 different clips under one name). Demo: `recipes/sound_demo`.
 
-## Planned
-
-OGG/Opus encoding (smaller files), stereo/ambisonic beds, embedded-buffer option, impact sounds from
-part geometry automatically (size and strip read from the mesh), the optional `kubeezAudio` adapter.
+Not built: OGG/Opus encoding, stereo beds, embedded buffers, impact sounds derived from the mesh.

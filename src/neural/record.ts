@@ -6,15 +6,16 @@
 // A **local** output (`"local": true`, file `local-<i>.*`) stays on the machine that made it: too
 // big to commit, git-ignored by name, its sha256 still here so the next request can name it.
 
+import { isNeuralTask, NEURAL_MIMES, type NeuralRequest, type NeuralTask } from '../core/index.ts';
 import {
-  isNeuralTask,
-  NEURAL_MIMES,
-  type NeuralRequest,
-  type NeuralTask,
-  Ts23dError,
-} from '../core/index.ts';
-import { canonicalJson, NEURAL_CONTRACT, type NeuralModelInfo, type NeuralRun } from './adapter.ts';
+  canonicalJson,
+  NEURAL_CONTRACT,
+  type NeuralModelInfo,
+  type NeuralRun,
+  requestKey,
+} from './adapter.ts';
 import { sha256Hex } from './sha256.ts';
+import { fault } from './wire-errors.ts';
 
 export interface NeuralRecordOutput {
   /** File name inside the key directory: `output-<i>.<png|glb|json|ktx2>`, or `local-<i>.*`. */
@@ -63,7 +64,7 @@ const CAD_LODS = ['lod0', 'lod1', 'lod2'] as const;
 /** The record's `cad` field from a `cad` run's report (output 1), refused when malformed. */
 export function cadOfReport(bytes: Uint8Array | undefined): NeuralRecordCad {
   const bad = (cause: string): never => {
-    throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+    throw fault('T3D_NEURAL_OUTPUT_INVALID', {
       cause: `cad report ${cause}`,
       fix: 'return the t3d-cad-report/1 JSON with lods.lod0..lod2 { triangles, deviation, chord, angle }',
     });
@@ -153,7 +154,7 @@ const LOCAL_FILE = /^local-\d+\.(png|glb|json|ktx2)$/;
 /** Parse and check a record.json; `where` names the file in the error. */
 export function parseRecord(text: string, where: string): NeuralRecord {
   const bad = (cause: string): never => {
-    throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+    throw fault('T3D_NEURAL_OUTPUT_INVALID', {
       cause: `${where}: ${cause}`,
       fix: 'delete that key directory and run `t3d neural run <recipe>` again',
     });
@@ -175,15 +176,21 @@ export function parseRecord(text: string, where: string): NeuralRecord {
   if (typeof m?.id !== 'string' || typeof m.licence !== 'string') bad('model needs id and licence');
   if (!Array.isArray(r.outputs) || r.outputs.length === 0) bad('outputs is empty');
   const task = r.task as NeuralTask;
+  if (typeof r.request !== 'object' || r.request === null || Array.isArray(r.request))
+    bad('request is not an object');
+  // Builds find the entry by requestKey: a record whose request was edited by hand (or by a merge)
+  // would serve one request's output for another.
+  if (requestKey(task, r.request as NeuralRequest) !== r.requestKey)
+    bad('its request does not hash to its requestKey: the record was edited');
   if (r.cad !== undefined)
     try {
       cadOfReport(new TextEncoder().encode(JSON.stringify(r.cad)));
     } catch (e) {
       bad(`cad ${e instanceof Error ? e.message : String(e)}`);
     }
-  for (const o of r.outputs as Partial<Record<keyof NeuralRecordOutput, unknown>>[])
+  for (const o of r.outputs as (Partial<Record<keyof NeuralRecordOutput, unknown>> | null)[])
     if (
-      typeof o.file !== 'string' ||
+      typeof o?.file !== 'string' ||
       !(o.local === undefined ? FILE : LOCAL_FILE).test(o.file) ||
       (o.local !== undefined && o.local !== true) ||
       typeof o.sha256 !== 'string' ||

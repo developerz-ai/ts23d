@@ -19,6 +19,8 @@ export interface MeasureFrom {
   readonly parts?: readonly string[];
   readonly between?: readonly [string, string];
   readonly tolerance?: number;
+  /** Required above the 0.02 default: why the number may be that loose (as in `real.measures`). */
+  readonly why?: string;
 }
 
 export interface RealFromOptions {
@@ -44,6 +46,7 @@ export interface RealFrom {
     readonly parts?: readonly string[];
     readonly between?: readonly [string, string];
     readonly tolerance?: number;
+    readonly why?: string;
     readonly source: string;
   }[];
   /** One line per record: cite it in the asset's `sources`. */
@@ -81,6 +84,7 @@ export function realFrom(r: WikidataRecord, o: RealFromOptions): RealFrom {
     ...(m.parts ? { parts: m.parts } : {}),
     ...(m.between ? { between: m.between } : {}),
     ...(m.tolerance !== undefined ? { tolerance: m.tolerance } : {}),
+    ...(m.why !== undefined ? { why: m.why } : {}),
     source,
   }));
   return { ...out, measures, sources: [source] };

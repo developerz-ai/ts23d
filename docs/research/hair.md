@@ -1,38 +1,29 @@
-# Research — Hair: how studios make it, and how ts23d should generate it
+# Research — Hair: how studios make it, and what ts23d builds
 
 **Real-time hair is one of three things: alpha-tested cards (the game standard), sculpted shells
 (stylised games, and every engine's far LOD), or rendered strands (film, and since about 2019 the
-top LOD in some AAA engines). All three come out of one strand description, so ts23d should model
-strands as data and emit cards, shells or tubes per LOD from it.** This page surveys the studio
-techniques with sources, then states what plain glTF can carry and proposes a DSL, budgets, QA
-gates and a test plan. Research as of 2026-11-07; everything under "Proposed" is **planned, not
-shipped**. Claims without a fetched source are marked *(unverified)*.
+top LOD in some AAA engines).** ts23d builds cards and sculpted shapes; section 0 is what exists, the
+rest is how studios do it, with sources (2026-11). Claims without a fetched source are marked
+*(unverified)*.
 
 Related: [`docs/idea/10-sculpting.md`](../idea/10-sculpting.md) (SDF edit lists),
 [`docs/architecture/gltf-capabilities.md`](../architecture/gltf-capabilities.md),
 [`surfaces-volumes.md`](surfaces-volumes.md) (fur shells, scales, other surfaces).
 
-## 0. Shipped (plan 101, slice 07)
-
-Cards, not shells (overview: shell fur is not built). What exists now, with the proposal below
-kept as the design record:
+## 0. In ts23d
 
 | Piece | Where | What it does |
 |---|---|---|
 | Flow field | `src/passes/hair-flow.ts` | `hairFlow(mesh, seed)`: per-vertex tangent, seeds projected to the tangent plane, Jacobi-smoothed over the welded vertex graph; `chainSeed` (bone chains + gravity); `flowDivergence` (a combed coat is ≈ divergence-free) |
 | Cards | `src/passes/hair-cards.ts` | `hairCards`: Poisson-disk roots per zone density, bent 2–8-segment strips along the flow (lift, bend, droop, roll), roots buried `sink` under the surface (Newton steps onto a `field` when given), skin colour root → tip, per-card value jitter, UVs into strand cells. `fold` gives a card a V section (centre line raised over its edges, normals leaning out: a lock, not a ribbon; 4 tris per segment instead of 2); `tint` shifts the hue toward the tip (sun-lightened ends). A step pushed out of the `collide` solid steers on from where it went, so strands slide round a head instead of sawtoothing |
-| Strand atlas | `src/material/strands.ts`, `creature.ts` | `fur_clumps` / `hair_clumps` project strips (`defineMaterial(CREATURE_MATERIALS.…)`), 8 cells each: undercoat, agouti guard (grey base, pale band, dark tip), hair (3 cells), wisp (2 cells: 6 stray strands for flyaways and hairline edges), beard. Each cell is 1–3 sub-clumps: strands start spread (dense root) and converge on their sub-clump's tip, the outer ones shorter, so a card ends in pointed locks with alpha gaps. Strand cores never go under one texel (thinner tips fall under the 0.5 alpha cut and the lock stops short: the 2048² preview row is only 23 px across the band). Hair coverage at 2048²: ≈ 0.75 at the root → 0.5 mid → 0.3 at 80 % → 0.1 at the tip. Hair goes in a strip row split into cells, not in the 256 px cells (§10.4's choice), because only strips can be added without a sheet-layout change. Parts on it use `surface: 'cutout'`: one draw |
+| Strand atlas | `src/material/strands.ts`, `creature.ts` | `fur_clumps` / `hair_clumps` project strips (`defineMaterial(CREATURE_MATERIALS.…)`), 8 cells each: undercoat, agouti guard (grey base, pale band, dark tip), hair (3 cells), wisp (2 cells: 6 stray strands for flyaways and hairline edges), beard. Each cell is 1–3 sub-clumps: strands start spread (dense root) and converge on their sub-clump's tip, the outer ones shorter, so a card ends in pointed locks with alpha gaps. Strand cores never go under one texel (thinner tips fall under the 0.5 alpha cut and the lock stops short: the 2048² preview row is only 23 px across the band). Hair coverage at 2048²: ≈ 0.75 at the root → 0.5 mid → 0.3 at 80 % → 0.1 at the tip. Hair goes in a strip row split into cells, not in the 256 px cells, because only strips can be added without a sheet-layout change. Parts on it use `surface: 'cutout'`: one draw |
 | Creature fur | `src/kinds/creature-fur.ts`, `creature-head-fur.ts`, `creature-surface.ts` | `creatureFur(body, bones, spec, { lod, rng, field })`: dense undercoat lying ≤ 10° plus agouti guard hair in clumps of 5 (shared tips), lengths from the grey wolf's winter coat (mane/back 60–110 mm, flanks 20–40 mm, legs 10–15 mm) × `coat` ÷ 0.03, family zones (mane, throat, cheeks, elbows, breeches, tail); `creatureHeadFur` (head frame: short skull/muzzle fur, cheek ruff, bare nose/lips/eyes/ears); `furLie` + `relief(…, lie)`: flow-advected noise locks under the cards (built and tested, not on by default: the chain-seeded lie flips at chain hand-overs and QA `connections` reads the resulting relief folds as seams). Wolf ≈ 2.2k body + 0.3k head cards at LOD0, ¼ at LOD1 (×2 wider), none at LOD2 |
 | Head hair | `src/kinds/head-cards.ts`, `recipes/_lib/face/hair-cards.ts` | `scalpCards` / `cardHair`: layers over a sculpted cap painted hair colour (the scalp layer and the LOD2 helmet): dark flat base clumps, folded mid locks clumped in 2–4, long top locks for volume, wisp flyaways, a hairline edge band, beard, moustache; a per-style `segments` (long hair 8). `bustHairFields(bust, lod)` roots the cards on the skull the head is meshed from (`bustScalp`) and collides them with the whole stage-2 bust (skin, ears, outfit); `skullHairline(SK, …)` draws the hairline from the skull landmarks (trichion above the glabella, receding temples, nape, a clearance round each ear root → helix tip). Styles in `recipes/{human,elf,goblin,orc}_head/hair.ts`: human side parting with a crown whorl; elf centre parting, long hair swept behind the ears to the shoulders with a shield solid in front of the face; goblin sparse wisps on the crown and behind the ears |
 | QA | `src/qa/fur-silhouette.ts` | `furSilhouette` / `furSilhouetteCheck` (`T3D_FUR_SILHOUETTE`: coated ÷ bare outline length per zone, five axis views, ≥ 1.5×); `cardRootProof` (every buried root inside the parent solid: the floating-parts/gaps exemption by proof, not by name) |
 
-Not yet: `COLOR_0` alpha, inside → outside triangle order, scalp-coverage and penetration gates
-(§11), eyelashes/brows, baked AO into the inner card layers (layer tone stands in: base 0.45–0.75,
-outer 0.85–1.2). **Anisotropy on cards:** the exporter writes `KHR_materials_anisotropy` and the
-renderer shades it, and card UVs run root → tip along U (rotation 0 = along the strand), but a
-finish is opaque-only (`finish.ts` refuses a cutout part) and declared per asset; hair needs a
-cutout finish (planned: lift the opaque-only rule for anisotropy, `hair_clumps` default
-`{ anisotropy: { strength: 0.6 } }`).
+Limits: one alpha per texel only (`COLOR_0` alpha is always 1), no scalp-coverage or penetration gate,
+no eyelash or brow cards, no AO baked into the inner layers (layer tone stands in: base 0.45–0.75,
+outer 0.85–1.2). A finish is opaque-only, so cards get no `KHR_materials_anisotropy` highlight.
 
 ## 1. The three representations
 
@@ -267,202 +258,19 @@ layer is real triangles (no geometry shader).
   pivoted part, so a ponytail or braid emitted as its own part with a pivot at the tie swings in
   every engine now.
 
-## 10. Proposed: hair in ts23d (planned)
+## 10. Not built
 
-### 10.1 Design
-One source, three outputs, chosen by LOD: **strands (data) → cards (LOD0/1) → shell (LOD2)**, plus a
-`tubes` output for film/close-up renders. Strands never reach the GLB as lines.
+Strands as reusable data, shell and tube output, multi-layer shell fur, a `hair` surface with an anisotropic
+highlight, hair-specific QA gates, skinned lock chains. Three ideas worth keeping if you build one of them:
 
-The decisive advantage ts23d has over mesh-based tools: **the head is an SDF**
-(`sculptField` / the `head` kind). Collision, scalp sampling, "is this card inside the head", root
-distance and the shell are all field queries; no BVH, no raycaster.
+- **Use the field.** The head is an SDF, so "is this strand inside the head" is one query:
+  `p += n · max(0, offset − field(p))` after every step. No BVH.
+- **Strips carry alpha, vertices carry the rest.** A strip tiles along the strand, so it cannot know where the
+  tip is: root-to-tip colour and per-card jitter go in vertex colour.
+- **Emit triangles inside → outside** (base layer, then fly-aways): the static order that blends best.
 
-### 10.2 API sketch
-
-```ts
-// src/primitives/hair-strands.ts — tier 2. Pure data, no mesh.
-export interface Strand {
-  readonly points: readonly Vec3[];     // root first, metres
-  readonly width: readonly number[];    // per point (taper)
-  readonly clump: number;               // clump index
-  readonly seed: number;                // 0..1, per-strand variation (ID channel)
-}
-export interface HairGuide { readonly root: Vec3; readonly points: readonly Vec3[] }
-export interface HairStyle {
-  /** Scalp: the head field and a region mask (true where hair grows). */
-  readonly scalp: { readonly field: Field; readonly region: (p: Vec3) => boolean; readonly bounds: readonly [Vec3, Vec3] };
-  /** Either explicit guides or a preset that writes them from the scalp and a part line. */
-  readonly guides: readonly HairGuide[] | { readonly preset: 'swept' | 'side_part' | 'bob' | 'ponytail'
-      | 'buzz' | 'mohawk' | 'long_straight' | 'curly'; readonly part?: Vec3; readonly length: number };
-  readonly density: number;             // strands per cm² of scalp (data); cards derive from clumps
-  readonly clumps: number;              // target clump count (≈ cards at LOD0)
-  readonly clumpShape?: number;         // 0 = loose, 1 = tight at the tip (Blender/Houdini clump profile)
-  readonly frizz?: number;              // metres of noise at the tip
-  readonly curl?: { readonly radius: number; readonly pitch: number };
-  readonly gravity?: number;            // 0..1 droop between guide shape and straight down
-  readonly offset?: number;             // keep-out distance above the scalp (m), default 0.004
-}
-export function hairStrands(s: HairStyle, rng: Rng): Strand[];
-
-// src/primitives/hair-cards.ts — tier 2. Strands → card ribbons in the hair strips.
-export interface HairCardOptions {
-  readonly layers: readonly ('base' | 'mid' | 'top' | 'flyaway')[];   // ctx.pick per LOD
-  readonly segments: number;            // along each card; ctx.pick([8, 4, 2])
-  readonly widthScale?: number;         // card width ÷ clump width, default 1.2
-  readonly strip?: HairStripId;         // 'hair_dense' | 'hair_mid' | 'hair_fine' | 'hair_fly'
-  readonly order?: 'inside-out';        // triangle order for blended readers (default on)
-}
-export function hairCards(strands: readonly Strand[], o: HairCardOptions): Mesh;
-
-// src/primitives/hair-shell.ts — tier 2. Strands → a closed SDF helmet (LOD2, stylised).
-export function hairShell(strands: readonly Strand[], o: {
-  resolution: number; bands?: number /* painted highlight bands per lock */; grooves?: number;
-}): Mesh;
-
-// src/primitives/hair-tubes.ts — strands → thin swept tubes (3–4 sides) for film/close-up.
-export function hairTubes(strands: readonly Strand[], o: { sides: 3 | 4; maxStrands: number }): Mesh;
-
-// src/kinds/head — the head kind gains `hair: { style, lod }` and emits a part:
-ctx.part('hair', ctx.pick([cardsLod0, cardsLod1, shell]), { surface: ctx.lod < 2 ? 'hair' : 'opaque' });
-```
-
-### 10.3 Strand generation (deterministic)
-1. **Roots:** sample the scalp's zero set where `region(p)`: mesh the scalp at a coarse resolution,
-   then area-weighted Poisson-disk sampling with `ctx.rng` in fixed triangle order. Count = density ×
-   area (capped; strands are never all emitted, only clump centres + a few per clump).
-2. **Guides:** a preset writes 20–60 guides from a comb direction field (away from a part line,
-   down with gravity), stepping each point and **projecting out of the head** with
-   `p += n · max(0, offset − field(p))` (n = field gradient). Explicit guides skip this.
-3. **Interpolate:** each root takes its three nearest guide roots, blends their shapes
-   barycentrically in the local scalp frame (Blender *Interpolate Hair Curves* analogue).
-4. **Clump:** k-means-free and deterministic: clump centres = a Poisson subset of roots; each
-   strand is pulled toward its clump centre's curve by `clumpShape · t^γ` (t = 0 root, 1 tip).
-5. **Frizz / curl:** value noise (`valueNoise(rng)`) scaled by `t`; curl = a helix about the
-   clump curve. Re-project out of the head after every step.
-6. Output stays a plain array: testable, hashable, reusable for cards, shells and tubes.
-
-### 10.4 Cards: the trim-sheet way
-Cards need a texture with alpha. ts23d's sheet has two kinds of slot (`src/material/trim-sheet.ts`):
-**strips** (64 px rows that tile along U through REPEAT) and **cells** (256 px decals; foliage cards
-live in cells 8–18, cutout alpha in the albedo's A channel).
-
-Proposal: hair goes in **strips, not cells**. U runs along the strand (tiles: any card length, no
-stretching), V runs across the clump (64 px at 4096²). Four alpha-bearing rows: `hair_dense`,
-`hair_mid`, `hair_fine`, `hair_fly`, painted from the existing `tex.strands` stamp
-(`src/material/tex/stamps-organic.ts`, already used by `CREATURE_MATERIALS.hair`) with alpha. Costs 4
-of the 14 custom rows (or 4 built-in rows, a sheet-layout version bump). What a strip cannot hold
-(root→tip, seed, AO), the vertices carry:
-
-| Channel | Where in ts23d | Why there |
-|---|---|---|
-| alpha (strand mask) | strip albedo A | per texel |
-| strand direction | `TANGENT` = dP/dU (U runs along the strand) → also the anisotropy direction, no texture needed | exact by construction |
-| root → tip | vertex colour ramp (dark root → light tip) and **vertex alpha** fading toward the tip | strips tile, so the texture can't know where the tip is |
-| tapering tips | strip alpha encodes per-strand *length rank* (0.5–1); vertex alpha ramps 1 → 0.5 along the card; MASK at 0.5 drops strands one by one toward the tip | tapered ends from a tiling texture |
-| seed / variation | per-card hue/value jitter in `COLOR_0` from `ctx.rng` | free |
-| AO / depth | vertex colour from layer depth + `bakeAo` | ATI's per-vertex AO |
-
-Card geometry: one ribbon per clump along the clump-centre curve, `segments` quads, width from the
-clump's spread × `widthScale`, plane oriented so its normal is the **scalp normal transported along
-the curve** (cards lie over the head, as artists place them; `transportFrames` already does
-parallel transport for `sweep`). Layers come from root depth order: `base` = clumps whose cards hug
-the scalp (offset ≈ 2 mm, dense strip), `top`/`fine` outermost, `flyaway` = 1–3-strand cards.
-Triangles are emitted **inside → outside** (base → flyaway, then by distance from the head centre),
-the ATI static order.
-
-### 10.5 A fifth surface: `'hair'`
-ADR 008 caps surfaces at four and says to revisit "when an engine target needs a fifth shading
-model". Hair is that case: `surface: 'hair'` = MASK + `doubleSided` + `alphaCutoff 0.5` +
-**`KHR_materials_anisotropy`** (`anisotropyStrength ≈ 0.7`, direction = tangent) + `TANGENT`
-always written. In `extensionsUsed`, never `extensionsRequired`, so a reader without it shows plain
-cutout cards. Same shared texture set: still one texture, one more draw call per pivot with hair.
-Needs: an ADR (supersedes 008's cap), `Surface` union in `src/core/part.ts`, `materials.ts`,
-`merge-pivots.ts`, tangent writing in `primitive.ts`, and **`COLOR_0` alpha** (today
-`writePrimitive` hard-codes A = 65535 and `Mesh.colors` is RGB).
-
-### 10.6 Shell (LOD2 and stylised)
-`hairShell` = smooth union of capsule chains (the proposed `roundCone`/`skin()` from
-[10-sculpting](../idea/10-sculpting.md)) along each clump curve, unioned with the scalp offset by
-`offset`, meshed by `sdf`. Stylised paint: per lock, a **highlight band** = a vertex-colour lift
-where the field's normal faces the key light and the point is near the lock's crest (the curve's
-outward side), **grooves** = a `crease` stroke between neighbouring clumps. This is the far LOD for
-realistic hair and the *only* LOD for hand-painted styles.
-
-### 10.7 LOD policy and budgets
-Targets below are ts23d proposals informed by the sources (80.lv: 40k polys "heavy"; MetaHuman:
-cards at all non-zero LODs), not quoted industry numbers.
-
-| LOD | Realistic (cards) | Stylised | What drops |
-|---|---|---|---|
-| 0 | 600–1,500 cards × 8 segs ≈ 10–25k tris; all four layers | shell 3–6k tris + ≤ 100 fringe cards | — |
-| 1 | 200–500 cards × 4 segs ≈ 2–4k tris; no flyaways, base layer halved (it's hidden) | shell 1–2k | flyaways, half the base, segments |
-| 2 | shell 300–800 tris, opaque, painted | shell 300–600 | all alpha |
-
-Overdraw budget: average alpha layers over the scalp at LOD0 ≤ 4 (dense base + 2 volume + fine);
-report it.
-
-### 10.8 Fur (planned)
-`furShells(mesh, { layers: ctx.pick([12, 6, 0]), length, density, strip: 'fur_shell' })`: N offset
-copies along vertex normals (offset scaled per vertex by a length mask), each mapped to a strip row
-whose alpha threshold rises with layer index (Lengyel's slices, via vertex alpha so one strip
-serves all layers). Fins only at LOD0 and only for silhouettes known offline (ears, tail): optional.
-Long fur (mane, tail) = `hairCards` with fur presets. LOD2 = `KHR_materials_sheen` on the base mesh
-(*sheen surface not in ts23d yet*). Effort: M.
-
-### 10.9 Animation (planned, staged)
-1. **Now-able:** ponytails/braids as separate parts pivoted at the tie with `sway` (no new code).
-2. **With skins** (roadmap: later): one joint chain per lock group, weights by arclength along the
-   clump curve; ≤ 4 influences.
-3. **Optional `VRMC_springBone`** writer for VRM runtimes (opt-in, `extensionsUsed`).
-
-## 11. QA gates (proposed)
-
-| Gate | Check | Code (proposed) | Cost |
-|---|---|---|---|
-| **Scalp coverage** | sample 2k scalp points; from each, cast along +normal through the card mesh; a point is covered when the accumulated alpha (strip A × vertex A ≥ cutoff at the hit UV) ≥ 1 before leaving the hair bounds. Fail if covered < 97 % at LOD0, < 90 % LOD1 (LOD2 shell: exact, field test) | `T3D_HAIR_GAPS`, fix: "raise clumps / base layer density in <region>" | `ray-grid.ts` + CPU sheet alpha |
-| **Penetration** | every card vertex: `field(p) ≥ offset/2` | `T3D_HAIR_PENETRATES`, fix: "increase `offset` or re-project guides" | O(vertices) field calls |
-| **Floating roots** | each base card's first row within 1.5 × offset of the scalp | `T3D_HAIR_FLOATING` | trivial |
-| **Edge-on cards** | % of cards whose plane is within 10° of a contact-sheet view axis over > 50 % of their length (they vanish in that view) | warning | trivial |
-| **Overdraw** | mean and p95 alpha layers per covered scalp point | report + budget | from the coverage rays |
-| **Tangent sanity** | `TANGENT·(next − this point)` > 0.9 along every card | test, not gate | — |
-| **Determinism** | strands hash stable for the same seed | existing `bun run determinism` | — |
-
-Plus a **review view**: `t3d review` renders hair over a magenta scalp so gaps are obvious to the
-VLM reviewer.
-
-## 12. Test plan (failure case first)
-
-1. `hairStrands`: a guide that starts inside the head → every output point is outside
-   (`field ≥ offset`); then same seed ⇒ identical arrays; different seed ⇒ different roots.
-2. Region mask false everywhere → `T3D_*` error with a fix, not an empty mesh.
-3. `hairCards`: a single straight strand → one ribbon of `segments` quads, U monotonic along the
-   strand, `TANGENT` parallel to the strand within 1°.
-4. Inside→outside: the triangle index order is non-decreasing in layer rank.
-5. Vertex alpha: tip row alpha = 0.5, root = 1; exporter writes them (`COLOR_0` A ≠ 65535).
-6. Coverage gate: a deliberately bald patch (region mask hole) fails `T3D_HAIR_GAPS`; full style
-   passes.
-7. Penetration gate: offset = 0 with a curl that dips into the head fails.
-8. Export: `surface: 'hair'` writes `KHR_materials_anisotropy` in `extensionsUsed` only; glTF
-   Validator 0 errors; three.js loads it as `MeshPhysicalMaterial` with `anisotropy > 0`.
-9. LOD: LOD1 has no flyaway cards and ≤ 40 % of LOD0's triangles; LOD2 has no MASK material.
-10. Visual: contact sheet + hero of `human_head` with `swept` and `long_straight`; read the PNGs.
-
-## 13. Recommended build order (hair)
-
-| # | Item | Module | Effort |
-|---|---|---|---|
-| 1 | `COLOR_0` alpha end to end (Mesh RGBA, exporter) | core, export | S |
-| 2 | `hairStrands` (roots, presets, interpolate, clump, frizz, SDF collision) | primitives | M |
-| 3 | Hair strips with alpha (`hair_dense/mid/fine/fly`) from `tex.strands` | material | S–M |
-| 4 | `hairCards` (ribbons, layers, inside→outside order, vertex root→tip) | primitives | M |
-| 5 | `surface: 'hair'` + always-tangent + `KHR_materials_anisotropy` (ADR) | core, export | S–M |
-| 6 | `hairShell` LOD2 / stylised bands + grooves | primitives (+ sculpting `roundCone`) | M |
-| 7 | Hair QA: coverage, penetration, floating, overdraw | qa | M |
-| 8 | Head kind wiring (`hair: { style }`, eyelash strips, brow cards) | kinds | S–M |
-| 9 | `furShells` (+ fins optional) | primitives | M |
-| 10 | Reference hair shader sources (three/Godot: dual shifted lobes) | material | S |
-| 11 | Skinned lock chains / `VRMC_springBone` | export (needs skins) | L |
-| 12 | `hairTubes` for film renders, later `.usda` BasisCurves | primitives / export | S / L |
+LOD targets from the sources above: 600–1 500 cards of 8 segments at LOD0 (10–25k triangles), 200–500 of 4 at LOD1,
+an opaque painted shape at LOD2; at most 4 alpha layers over the scalp.
 
 ## Sources
 

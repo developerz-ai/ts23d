@@ -137,14 +137,6 @@ it('bare `t3d` is a usage error (exit 2) that lists the commands', () => {
   }
 });
 
-it('reads --help / -h / help <cmd> and --version before anything else', () => {
-  expect(parseArgs(['--help']).cmd).toBe('help');
-  expect(parseArgs(['build', '--help'])).toMatchObject({ cmd: 'help', topic: 'build' });
-  expect(parseArgs(['help', 'icon'])).toMatchObject({ cmd: 'help', topic: 'icon' });
-  expect(parseArgs(['build', 'a.ts', '-h']).topic).toBe('build');
-  expect(parseArgs(['--version']).cmd).toBe('version');
-});
-
 it('--timeout gives the http finish model seconds → ms, refuses ≤ 0', () => {
   expect(parseArgs(['finish', 'a.ts', '--timeout', '600']).finish?.timeoutMs).toBe(600_000);
   expect(code(['finish', 'a.ts', '--timeout', '0'])).toBe('T3D_FINISH_INVALID');

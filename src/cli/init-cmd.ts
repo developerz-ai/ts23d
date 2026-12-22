@@ -13,6 +13,7 @@ import { oneOf, usage } from './flags.ts';
 import { versionOf } from './help.ts';
 import { planTemplate } from './plan-template.ts';
 import { envelope } from './report.ts';
+import { shellLine, unknownWord } from './suggest.ts';
 
 export interface InitResult {
   readonly engine: Engine;
@@ -29,6 +30,7 @@ export interface InitResult {
 }
 
 const PKG = '@developerz.ai/ts23d';
+const FLAGS = ['--engine', '--out', '--brief', '--dir', '--json', '--help'];
 
 const STYLE = `// Style bible for this game: palette roles every asset sits near (CIEDE2000), texel density,
 // bevels, wear, value key. Members of a set are measured against it (ts23d coherence QA).
@@ -89,10 +91,11 @@ function options(argv: readonly string[]): {
     else if (a === '--out') o.out = v();
     else if (a === '--brief') o.brief = v();
     else if (a === '--dir') o.root = v();
+    else if (a.startsWith('-')) throw unknownWord('flag', a, FLAGS, ['init', ...argv]);
     else
       throw usage(
-        `unknown argument ${a} for t3d init`,
-        'flags: --engine <e> --out <dir> --brief "…" --dir <project> --json',
+        `t3d init takes flags only, got "${a}"`,
+        ENGINES.some((e) => e === a) ? `t3d init --engine ${a}` : shellLine(['init', '--dir', a]),
       );
   }
   return o;

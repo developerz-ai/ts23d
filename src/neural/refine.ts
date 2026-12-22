@@ -10,11 +10,15 @@
 // Protocol: POST <endpoint>, JSON { model, prompt, seed, mesh: base64 GLB (glTF Y-up),
 // image?: base64 } → 200 with body = GLB bytes (model/gltf-binary).
 
-import { type Mesh, Ts23dError } from '../core/index.ts';
+import type { Mesh } from '../core/index.ts';
 import { canonicalJson, NEURAL_CONTRACT } from './adapter.ts';
 import { writeMeshGlb } from './glb-write.ts';
+import { bytesHoldSecret, keepUrl, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
+import { DEFAULT_MAX_BYTES, type WireReply } from './wire.ts';
+import { readBody } from './wire-body.ts';
+import { fault, shown } from './wire-errors.ts';
 
 export interface RefineRequest {
   readonly mesh: Mesh;
@@ -34,12 +38,17 @@ export interface RefineHttpInit {
   readonly method: 'POST';
   readonly headers: Readonly<Record<string, string>>;
   readonly body: string;
+  /** A transport of your own must honour it: a followed 307 or 308 posts the mesh and the image to
+   *  whatever host it names. */
+  readonly redirect: 'manual';
 }
 
 /** What the adapter reads from the reply: a structural subset of fetch's Response. */
 export interface RefineHttpReply {
   readonly ok: boolean;
   readonly status: number;
+  readonly headers?: WireReply['headers'];
+  readonly body?: WireReply['body'];
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
@@ -54,6 +63,8 @@ export interface RefineOptions {
   readonly offline?: boolean;
   /** Give up after this many ms (request + body). Default 600 000 (10 min). */
   readonly timeoutMs?: number;
+  /** Largest reply accepted, bytes. Default 64 MB. */
+  readonly maxBytes?: number;
   /** Injected for tests and custom transports; default the global fetch (aborted on timeout). */
   readonly fetch?: (url: string, init: RefineHttpInit) => Promise<RefineHttpReply>;
 }
@@ -98,6 +109,7 @@ function yUp(m: Mesh): Mesh {
 }
 
 export async function refine(req: RefineRequest, o: RefineOptions): Promise<Refined> {
+  keepUrl(o.endpoint);
   const input = writeMeshGlb([{ name: 'input', mesh: yUp(req.mesh) }]);
   const seed = req.seed ?? 0;
   const key = sha256Hex(
@@ -117,13 +129,14 @@ export async function refine(req: RefineRequest, o: RefineOptions): Promise<Refi
   const hit = cache.get(key);
   if (hit) return { glb: hit, key, sha256: sha256Hex(hit), cached: true };
   if (o.offline)
-    throw new Ts23dError('T3D_REFINE_FAILED', {
+    throw fault('T3D_REFINE_FAILED', {
       cause: `refine cache miss for key ${key.slice(0, 12)}… (model ${o.model}) while offline`,
-      fix: `run the build once on a machine with the ${o.model} server at ${o.endpoint} and a disk \`cache\` under recipes/<name>/neural/, then commit ${key}.glb there (ADR 014)`,
+      fix: `run the build once on a machine with the ${o.model} server at ${shown(o.endpoint)} and a disk \`cache\` under recipes/<name>/neural/, then commit ${key}.glb there (ADR 014)`,
     });
   const glb = await post(o, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
+    redirect: 'manual',
     body: JSON.stringify({
       model: o.model,
       prompt: req.prompt,
@@ -141,34 +154,49 @@ export async function refine(req: RefineRequest, o: RefineOptions): Promise<Refi
 async function post(o: RefineOptions, init: RefineHttpInit): Promise<Uint8Array> {
   const ms = o.timeoutMs ?? TIMEOUT_MS;
   if (!(Number.isFinite(ms) && ms > 0))
-    throw new Ts23dError('T3D_REFINE_FAILED', {
+    throw fault('T3D_REFINE_FAILED', {
       cause: `timeoutMs is ${ms}`,
       fix: 'pass timeoutMs as a positive number of milliseconds (default 600000)',
     });
+  const at = shown(o.endpoint);
+  const cap = o.maxBytes ?? DEFAULT_MAX_BYTES;
   const signal = AbortSignal.timeout(ms);
   const call = o.fetch ?? ((url: string, i: RefineHttpInit) => fetch(url, { ...i, signal }));
   const timedOut = new Promise<never>((_, reject) =>
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );
   let res: RefineHttpReply;
-  let glb: Uint8Array;
+  let glb: Uint8Array | undefined;
   try {
     [res, glb] = await Promise.race([
-      call(o.endpoint, init).then(async (r) => [r, new Uint8Array(await r.arrayBuffer())] as const),
+      call(o.endpoint, init).then(async (r) => [r, await readBody(r, cap)] as const),
       timedOut,
     ]);
   } catch (e) {
-    throw new Ts23dError('T3D_REFINE_FAILED', {
+    throw fault('T3D_REFINE_FAILED', {
       cause: signal.aborted
-        ? `${o.endpoint} did not answer within ${ms} ms`
-        : `no answer from ${o.endpoint} (${String(e)})`,
-      fix: `start your local model server at ${o.endpoint} (see docs/idea/21-import.md › Refine), raise the timeoutMs option (now ${ms}), or pass offline: true`,
+        ? `${at} did not answer within ${ms} ms`
+        : `no answer from ${at} (${said(String(e).replaceAll(o.endpoint, at))})`,
+      fix: `start your local model server at ${at} (see docs/idea/21-import.md › Refine), raise the timeoutMs option (now ${ms}), or pass offline: true`,
     });
   }
+  if (!glb)
+    throw fault('T3D_REFINE_FAILED', {
+      cause: `${at} answered with more than ${cap} bytes`,
+      fix: 'ask the server for fewer triangles or smaller textures, or raise the maxBytes option',
+    });
   if (!res.ok || glb.byteLength < 12 || new DataView(glb.buffer).getUint32(0, true) !== 0x46546c67)
-    throw new Ts23dError('T3D_REFINE_FAILED', {
-      cause: `${o.endpoint} answered ${res.status} with ${glb.byteLength} bytes that are not a GLB`,
-      fix: 'the server must return the refined mesh as model/gltf-binary; check its log',
+    throw fault('T3D_REFINE_FAILED', {
+      cause: `${at} answered ${res.status} with ${glb.byteLength} bytes that are not a GLB`,
+      fix:
+        res.status >= 300 && res.status < 400
+          ? 'set the endpoint to the final address: the mesh is not sent on to where a redirect leads'
+          : 'the server must return the refined mesh as model/gltf-binary; check its log',
+    });
+  if (bytesHoldSecret(glb))
+    throw fault('T3D_REFINE_FAILED', {
+      cause: `the mesh from ${at} holds the password of its URL`,
+      fix: 'change that password, and keep it out of what the server writes',
     });
   return glb;
 }

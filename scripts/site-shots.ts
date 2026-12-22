@@ -39,7 +39,8 @@ export const SHOTS: readonly Shot[] = [
     path: '',
     width: 1600,
     height: 1000,
-    ready: '.showcase-stage.live',
+    ready: '[data-live]:not([hidden])',
+    click: { selector: '[data-live]', after: '.showcase-stage.live' },
     settle: 2500,
   },
   {
@@ -89,7 +90,8 @@ export const SHOTS: readonly Shot[] = [
     path: '',
     width: 390,
     height: 844,
-    ready: '.showcase-stage.live',
+    ready: '[data-live]:not([hidden])',
+    click: { selector: '[data-live]', after: '.showcase-stage.live' },
     settle: 2500,
   },
 ];

@@ -5,8 +5,9 @@
 // occlusion slot points at the same image; without that, its red channel is undefined by glTF, so
 // the image is kept only on `ormWithoutOcclusion: 'keep'` and otherwise dropped for the defaults.
 
-import { pngHeader, type TextureSet, Ts23dError, textureKey } from '../core/index.ts';
+import { pngHeader, type TextureSet, textureKey } from '../core/index.ts';
 import { at, type GlbDoc, type GltfJson, num, readImage, textureSource } from './glb-read.ts';
+import { fault } from './wire-errors.ts';
 
 export interface TextureOptions {
   /** Name of the set. Default: the material's name in snake_case, else 'model'. */
@@ -81,7 +82,7 @@ function signature(doc: GlbDoc, s: Slots | undefined): string {
 function png(doc: GlbDoc, image: number, what: string): Uint8Array {
   const { bytes, mime } = readImage(doc, image);
   if (!pngHeader(bytes))
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `${what} is ${mime || 'an unknown format'}, not PNG`,
       fix: 'export with PNG textures: the Blender `export` step writes them; or re-encode the image as an 8-bit RGB/RGBA PNG and repack the .glb',
     });
@@ -111,7 +112,7 @@ export function importTextures(
   const first = slots.find(textured);
   if (!first) return { warnings: [] };
   if (kinds.size > 1)
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `the model uses ${kinds.size} different materials (${[...kinds.values()].flat().join(', ')}); importModel carries one texture set`,
       fix: 'bake them to one set first (the Blender `bake` step: one UV layout, one albedo / normal / ORM), then export again',
     });

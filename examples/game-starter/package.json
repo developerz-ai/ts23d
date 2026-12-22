@@ -11,6 +11,6 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@developerz.ai/ts23d": "^0.7.0"
+    "@developerz.ai/ts23d": "latest"
   }
 }

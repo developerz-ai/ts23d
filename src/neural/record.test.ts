@@ -20,6 +20,12 @@ describe('record.json', () => {
       JSON.stringify({ ...good, key: 'abc' }),
       JSON.stringify({ ...good, task: 'dance' }),
       JSON.stringify({ ...good, outputs: [] }),
+      JSON.stringify({ ...good, outputs: [null] }),
+      JSON.stringify({ ...good, model: null }),
+      JSON.stringify({ ...good, request: null }),
+      JSON.stringify({ ...good, request: undefined }),
+      // Edited by hand: the output of the old prompt must not be served for the new one.
+      JSON.stringify({ ...good, request: { ...(good['request'] as object), prompt: 'q' } }),
       JSON.stringify({
         ...good,
         outputs: [{ file: '../x.png', mime: 'image/png', sha256: 'a'.repeat(64) }],

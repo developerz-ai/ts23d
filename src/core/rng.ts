@@ -5,10 +5,21 @@ import { Ts23dError } from './errors.ts';
 export interface Rng {
   /** Uniform in [0, 1). */
   next(): number;
+  /** Uniform in [min, max). */
   range(min: number, max: number): number;
+  /**
+   * A whole number from min to max, both included: `int(1, 6)` is a die. Fractional bounds are
+   * rounded inwards. `int(0, -1)` gives 0, so `list[rng.int(0, list.length - 1)]` of an empty list
+   * is undefined; bounds further apart the wrong way round throw.
+   */
   int(min: number, maxInclusive: number): number;
+  /** One item, each as likely; throws on an empty list. */
   pick<T>(items: readonly T[]): T;
-  /** An independent stream keyed by name, so adding a draw in one part never shifts another. */
+  /**
+   * An independent stream keyed by name, so adding a draw in one part never shifts another. The
+   * same name gives the same stream every time. Start the name with a word (`leaf_3`, not `3`):
+   * streams of two seeds can meet on names that differ in their first character only.
+   */
   fork(name: string): Rng;
   /** A colour varied by ±amount per channel (relative): ten bales, ten slightly different straws. */
   jitter(color: readonly [number, number, number], amount: number): [number, number, number];
@@ -40,10 +51,25 @@ export function createRng(seed: number): Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  const bounds = (call: string, min: number, max: number): never => {
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `rng.${call}(${min}, ${max}) needs two finite bounds${call === 'int' ? ', low first' : ''}`,
+      fix: `give both: rng.${call}(1, 6)`,
+    });
+  };
   return {
     next,
-    range: (min, max) => min + (max - min) * next(),
-    int: (min, max) => min + Math.floor(next() * (max - min + 1)),
+    range: (min, max) => {
+      const v = min + (max - min) * next();
+      return Number.isFinite(v) ? v : bounds('range', min, max);
+    },
+    int: (min, max) => {
+      // The whole numbers inside the bounds; one less than none is the empty range.
+      const [lo, count] = [Math.ceil(min), Math.floor(max) - Math.ceil(min) + 1];
+      return Number.isFinite(lo) && Number.isFinite(count) && count >= 0
+        ? lo + Math.floor(next() * count)
+        : bounds('int', min, max);
+    },
     pick: <T>(items: readonly T[]): T => {
       const item = items[Math.floor(next() * items.length)];
       if (item === undefined)

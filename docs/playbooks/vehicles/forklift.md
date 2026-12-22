@@ -119,7 +119,7 @@ gaps: [{ parts: ['mast_inner', 'mast_outer'], why: 'running clearance between ma
 ## Reuse
 `wheel` (solid tyres: `spokes: 0`, `tread: false`), `pipe` (hydraulic hoses), `hex_bolt`
 (guard feet), `lamp` (bulkhead for work lights), `steel_beam` UPN for mast channels at LOD1/2,
-`axle` for the drive axle. Planned: `seat`, `mirror`, `light_cluster`.
+`axle` for the drive axle. `seat` and `chain` are shipped parts; build mirrors and lights.
 
 Reach trucks: outrigger legs with load wheels, mast moves forward on the legs (slide +X), no
 counterweight, standing operator. Pallet jack: two forks 1150 × 540 mm overall, steer wheel under

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import { decodePng } from '../material/index.ts';
 import { readPng } from '../neural/png-read.ts';
+import { Ts23dError } from './errors.ts';
 import { encodePng } from './png.ts';
 
 const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -41,6 +42,22 @@ describe('encodePng', () => {
     expect(sha(encodePng(1, 1, Uint8Array.of(1, 2, 3, 4)))).toBe(
       '69bf296785d54e4ec117aea10eac3a7269fc6d9fba672dc6819bdbc7817e883c',
     );
+  });
+  test('refuses pixels that do not fill the image: they came out black or cut off', () => {
+    const code = (f: () => unknown): string => {
+      try {
+        f();
+      } catch (e) {
+        return e instanceof Ts23dError ? `${e.message}|${e.fix}` : String(e);
+      }
+      return 'none';
+    };
+    expect(code(() => encodePng(2, 2, new Uint8Array(12)))).toMatch(
+      /^T3D_TEXTURE_INVALID: .*12 bytes.*2 × 2.*\|.*RGB/,
+    );
+    expect(code(() => encodePng(2, 2, new Uint8Array(20)))).toMatch(/^T3D_TEXTURE_INVALID/);
+    expect(code(() => encodePng(2.5, 2, new Uint8Array(20)))).toMatch(/^T3D_TEXTURE_INVALID/);
+    expect(code(() => encodePng(0, 2, new Uint8Array(0)))).toMatch(/^T3D_TEXTURE_INVALID/);
   });
   test('round-trips through both PNG decoders in the repo', () => {
     const rgba = fixture();

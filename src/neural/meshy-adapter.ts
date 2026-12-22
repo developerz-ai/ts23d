@@ -6,7 +6,9 @@
 //   rig     rigging + library animation clips on a biped → one skinned GLB (meshy-rig.ts).
 //   texture retexture of our mesh on its own UVs → PNG maps (meshy-post.ts).
 // Every task follows meshy-task.ts: the task id is stored before polling, a create is never
-// repeated blindly, a rerun resumes, results are downloaded at SUCCEEDED without the key. The key
+// repeated blindly, a rerun resumes, results are downloaded at SUCCEEDED without the key. The id is
+// forgotten when the outputs are valid and kept (`receipt`): a result refused for its size or
+// triangle count was paid for, and is fetched again, not bought again. The key
 // is the caller's (`apiKey`: process.env.MESHY_API_KEY in t3d.config.ts); it goes only into the
 // Authorization header, never into records, the pending file, logs or errors. Licence: every API
 // key belongs to a paid plan, whose outputs the user owns (Meshy help centre, "full private
@@ -37,8 +39,9 @@ import {
 import { MESHY_TEXTURE_MODELS, retextureCost, runTexture } from './meshy-post.ts';
 import { type MeshyAnimation, type MeshyOut, meshyAnimations, runRig } from './meshy-rig.ts';
 import { type MeshyDone, type MeshyTasks, meshyTasks } from './meshy-task.ts';
+import { pendingFile } from './pending-create.ts';
 import { sha256Hex } from './sha256.ts';
-import { failed, type WireSignal } from './wire.ts';
+import { type Deadline, deadlineIn, failed } from './wire.ts';
 
 export const MESHY_TERMS = 'https://www.meshy.ai/terms-of-use';
 
@@ -65,7 +68,7 @@ async function runMesh(
   id: string,
   r: Readonly<Record<string, unknown>>,
   inputs: ReadonlyMap<string, Uint8Array> | undefined,
-  deadline: WireSignal,
+  deadline: Deadline,
 ): Promise<MeshyOut> {
   const o = meshOptions(base, r);
   checkOptions(o, id);
@@ -128,8 +131,7 @@ async function runMesh(
   }
   const last = steps[steps.length - 1] as MeshyDone;
   const urls = last.task['model_urls'] as { glb?: unknown } | null;
-  const bytes = await t.download(urls?.glb, 'model_urls.glb', steps);
-  t.forget(steps);
+  const bytes = await t.download(urls?.glb, 'model_urls.glb', steps, deadline);
   // So a rig of these bytes can name the task instead of uploading them.
   t.store().set(`glb:${sha256Hex(bytes)}`, last.id);
   return { steps, outputs: [{ bytes, mime: 'model/gltf-binary' }] };
@@ -163,7 +165,7 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
     animations: (q) => meshyAnimations(t, q),
     async run(job) {
       const model = pickModel('meshy', await models(), job.task, job.model);
-      const deadline = AbortSignal.timeout(t.jobMs);
+      const deadline = deadlineIn(t.jobMs);
       const r = fieldsOf(job.request);
       const out =
         job.task === 'rig'
@@ -173,7 +175,11 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
             : await runMesh(t, o, model.id, r, job.inputs, deadline);
       const credits = out.steps.reduce((n, s) => n + s.credits, 0);
       const server = `meshy task ${out.steps.map((s) => s.id).join(' + ')}; consumed_credits ${credits}`;
-      return { result: taskResult(job.task, out.outputs), model, server };
+      const receipt = {
+        settle: () => t.forget(out.steps),
+        where: out.steps.map((s) => pendingFile(t.store(), s.key)).join(' and '),
+      };
+      return { result: taskResult(job.task, out.outputs), model, server, receipt };
     },
   };
 }

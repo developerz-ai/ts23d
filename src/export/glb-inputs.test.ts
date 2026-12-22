@@ -47,14 +47,16 @@ describe('GLB writer inputs', () => {
       { ...b, colors: b.colors.slice(0, 9) },
       { ...b, indices: b.indices.slice(0, 34) },
     ]) {
-      const a = compile(
+      const good = compile(
         defineAsset({
           name: 'bad',
           kind: 'prop',
           budget: { triangles: [99, 99, 99] },
-          build: (ctx) => ctx.part('a', mesh),
+          build: (ctx) => ctx.part('a', b),
         }),
       );
+      // ctx.part refuses it too; an asset put together by hand comes straight here.
+      const a = { ...good, parts: good.parts.map((p) => ({ ...p, mesh })) };
       for (const optimize of [true, false])
         expect(() => toGlb(a, { optimize })).toThrow(/T3D_RECIPE_INVALID.*'a'.*wrong length/);
     }

@@ -4,12 +4,10 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
-  type AssetDefinition,
   type CompiledAsset,
   compile,
   defineAsset,
   encodePng,
-  type Mesh,
   merge,
 } from '../core/index.ts';
 import { skinWeights, weightBonesOf } from '../passes/index.ts';
@@ -22,6 +20,7 @@ import { checkSelectors } from './check-selectors.ts';
 import { clashes } from './clash.ts';
 import { connections } from './connections.ts';
 import { deform } from './deform.ts';
+import { build, c, cube, flip, swapped } from './finding-fixtures.ts';
 import { floatingParts } from './floating.ts';
 import { gait } from './gait.ts';
 import { gaps } from './gaps.ts';
@@ -52,35 +51,6 @@ import { swim } from './swim.ts';
 import { treads } from './treads.ts';
 import type { Finding, Gate } from './types.ts';
 import { weatherGate } from './weather.ts';
-
-const c: [number, number, number] = [0.5, 0.5, 0.5];
-const cube = box({ size: [1, 1, 1], color: c });
-
-const build = (
-  parts: ReadonlyArray<readonly [string, Mesh, Record<string, unknown>?]>,
-  extra: Partial<AssetDefinition> = {},
-): CompiledAsset =>
-  compile(
-    defineAsset({
-      name: 'fixture',
-      kind: 'prop',
-      budget: { triangles: [9999, 9999, 9999] },
-      build: (ctx) => {
-        for (const [name, mesh, o] of parts) ctx.part(name, mesh, o);
-      },
-      ...extra,
-    }),
-  );
-
-const flip = (m: Mesh): Mesh => {
-  const indices = new Uint32Array(m.indices);
-  for (let t = 0; t < indices.length; t += 3) {
-    const a = indices[t + 1] ?? 0;
-    indices[t + 1] = indices[t + 2] ?? 0;
-    indices[t + 2] = a;
-  }
-  return { ...m, indices };
-};
 
 const nan = new Float32Array(cube.positions);
 nan[4] = Number.NaN;
@@ -182,7 +152,7 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
     recipeChecks,
     () => build([['body', cube]], { checks: [() => [{ message: 'no', fix: 'yes' }]] }),
   ],
-  [nonFinite, () => build([['body', { ...cube, positions: nan }]])],
+  [nonFinite, () => swapped({ ...cube, positions: nan })],
   [vertexColors, () => build([['body', { ...cube, colors: cube.colors.map(() => 1.4) }]])],
   [
     hiddenParts,
@@ -255,7 +225,7 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
   ],
   [cad, () => withCad(build([['flange', { ...cube, indices: cube.indices.slice(3) }]]))],
   [emptyAsset, () => build([])],
-  [meshArrays, () => build([['body', { ...cube, normals: cube.normals.slice(0, 3) }]])],
+  [meshArrays, () => swapped({ ...cube, normals: cube.normals.slice(0, 3) })],
 ];
 
 const CODE = /^T3D_[A-Z_]+$/;

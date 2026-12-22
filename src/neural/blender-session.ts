@@ -6,7 +6,7 @@
 // asset: a committed output comes from replaying the finished program with `t3d neural run`.
 // Blender never runs in the gate: the tests drive a fake executable that speaks the same socket.
 
-import { isTs23dError, Ts23dError } from '../core/index.ts';
+import { isTs23dError } from '../core/index.ts';
 import { REVIEW_CRASH_FIX } from './blender-gpu.ts';
 import { endSession, readJson, sessionAlive, takeSessionLock } from './blender-session-process.ts';
 import {
@@ -28,6 +28,7 @@ import { invalidStep } from './blender-step-fields.ts';
 import { type BlenderStep, blenderProgram, checkBlenderSteps } from './blender-steps.ts';
 import { sha256Hex } from './sha256.ts';
 import { failed } from './wire.ts';
+import { fault } from './wire-errors.ts';
 
 export const SESSION_REPLAY_NOTE =
   'A session is for working out the steps. Committed assets come from replaying this program with `t3d neural run`, never from session state.';
@@ -180,7 +181,7 @@ export async function runBlenderBatch(
     checked = checkBlenderSteps(whole);
   } catch (e) {
     if (!isTs23dError(e)) throw e;
-    throw new Ts23dError(e.code, {
+    throw fault(e.code, {
       cause: `${e.message} (steps before ${kept.steps.length} are the session's kept steps)`,
       fix: e.fix,
     });

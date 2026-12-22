@@ -4,7 +4,8 @@
 // T3D_IMPORT_UNSUPPORTED naming the way out; anything malformed fails with T3D_IMPORT_GLB.
 // Pure functions of the bytes: no I/O, deterministic, browser-safe.
 
-import { isTs23dError, Ts23dError } from '../core/index.ts';
+import { isTs23dError } from '../core/index.ts';
+import { fault } from './wire-errors.ts';
 
 export type GltfJson = Record<string, unknown>;
 
@@ -19,11 +20,11 @@ const BIN_CHUNK = 0x004e4942;
 const UNSUPPORTED_EXT = ['KHR_draco_mesh_compression', 'EXT_meshopt_compression'];
 
 export function bad(cause: string, fix = 'export the file again as glTF 2.0 binary (.glb)'): never {
-  throw new Ts23dError('T3D_IMPORT_GLB', { cause, fix });
+  throw fault('T3D_IMPORT_GLB', { cause, fix });
 }
 
 export function unsupported(cause: string, fix: string): never {
-  throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', { cause, fix });
+  throw fault('T3D_IMPORT_UNSUPPORTED', { cause, fix });
 }
 
 /** Split a .glb into its JSON and BIN chunks, validating header, lengths and alignment. */
@@ -78,7 +79,11 @@ export function arr(o: GltfJson, key: string): unknown[] {
 }
 
 /** `json[key]` as an array of records (missing → empty). */
-export const list = (o: GltfJson, key: string): GltfJson[] => arr(o, key) as GltfJson[];
+export function list(o: GltfJson, key: string): GltfJson[] {
+  const v = arr(o, key);
+  if (!v.every((x) => typeof x === 'object' && x !== null)) bad(`"${key}" holds a non-object`);
+  return v as GltfJson[];
+}
 
 /** `json[key]` as an array of indices (non-integers are malformed). */
 export function indices(o: GltfJson, key: string): number[] {
@@ -103,9 +108,9 @@ export function uint(o: GltfJson, key: string, fallback?: number): number {
 
 /** Record `i` of `json[key]`, or T3D_IMPORT_GLB naming the dangling reference. */
 export function at(doc: GlbDoc, key: string, i: number): GltfJson {
-  const r = list(doc.json, key)[i];
+  const r = arr(doc.json, key)[i];
   if (!r || typeof r !== 'object') bad(`${key}[${i}] is referenced but missing`);
-  return r;
+  return r as GltfJson;
 }
 
 /** The bytes of bufferView `i` (buffer 0 = the BIN chunk; data: URIs decoded). */

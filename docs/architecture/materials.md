@@ -144,8 +144,8 @@ metals (`brass`, `copper`, `chrome`, `aluminium`, galvanised) get no cavity AO, 
 cavity is not dirt. `paint/library-relief.test.ts` pins a floor per strip, checks that switching the
 params off flattens each one, and checks that cavities are darker and rougher than raised spots.
 
-`edgeWear` now ships twice: as the `wear` dial on every strip and as `tex.edgeWear` in graphs.
-Planned, not shipped: a `PaintKit` entry for the relief helpers (graphs cover the same ground).
+Edge wear in the texture: the `wear` dial on every strip, or `tex.edgeWear` in a graph. On the geometry: `weather()` chips
+([18-weathering](../idea/18-weathering.md)).
 
 ## Project materials: `defineMaterial`
 
@@ -162,7 +162,7 @@ export const teak = defineMaterial({
   params: { width: 0.12, rings: 0.5, knots: 0.5 },
   // optional: your own layer on top, deterministic via kit.noise / kit.hash
   paint: (s, kit) => kit.each((i, xm, ym) => {
-    s.tone[i] *= 1 - 0.1 * kit.smooth(0.4, 0.8, kit.noise(xm, ym, 0.5, 0.05, 1));
+    s.tone[i] = (s.tone[i] ?? 0) * (1 - 0.1 * kit.smooth(0.4, 0.8, kit.noise(xm, ym, 0.5, 0.05, 1)));
   }),
   sources: ['https://…'],
 });
@@ -216,7 +216,7 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
      compile was mapped onto ANOTHER material of that row: the part may be that mesh with its
      record lost (`T3D_MATERIAL_UNKNOWN`, fix: `mappedOnto(mesh, id)`). On a row the compile did
      not record it holds no material, however many defined materials hold that row: the answer
-     never depends on what else the process imported (a test run, `t3d mcp` and the gallery
+     never depends on what else the process imported (a test run, `bun run t3d mcp` and the gallery
      workers load many recipes; D532). Parts whose UVs address a texture of their own are not
      read at all: `textures` (ADR 016) and the finish / hero layer's `atlas` (D533).
 
@@ -225,14 +225,15 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
   `build()`. `src/primitives/mapped.test.ts` fails when a file in `core`, `primitives`,
   `passes`, `finish`, `export` or `cli` maps onto a strip or builds a mesh literal without
   carrying the record.
-- **CLI.** `t3d build --sheet external` (default) writes `<out>/trim_sheet_*.png` holding the
+- **CLI.** `bun run t3d build --sheet external` (default) writes `<out>/trim_sheet_*.png` holding the
   materials of every asset of the run while they fit on one sheet; an asset whose material sits on
   a row an earlier asset of the run holds gets `<out>/<asset>/trim_sheet_*.png` and its GLBs point
   there (a line on stderr says so). `<out>/trim_sheet_owners.json` records which material each
   row of the shared sheet shows, so a later run into the same `--out` treats those rows as held:
-  it never repaints a row an earlier run's GLBs still show, and an asset that would need the
-  shared sheet painted again with a material the later run does not define gets its own sheet too
-  (D340). `--sheet embed` puts each asset's own sheet in its GLBs: the bytes then never depend on
+  it never repaints another material's row and keeps those texels as they are on disk (an edited
+  material repaints its own row), so it needs no definition of their materials. Only a sheet of another `--sheet-size` has to
+  be painted again; an asset that would need that with a material the run does not define gets its
+  own sheet (D340). `--sheet embed` puts each asset's own sheet in its GLBs: the bytes then never depend on
   the run. A run of one recipe into a fresh `--out` writes what it always wrote.
 - `scripts/material-rows.test.ts` loads every library material and every recipe that defines a
   material or composes assets in one process, in both orders, compiles their assets and fails on a
@@ -363,7 +364,11 @@ A strip can come from a photo-scanned CC0 PBR set instead of a painter:
 defineMaterial({ id: 'ph_wood_planks_grey', roughness: 0.85, texture: {
   source: 'polyhaven', id: 'wood_planks_grey', license: 'CC0-1.0',
   page: 'https://polyhaven.com/a/wood_planks_grey', author: 'Rob Tuytel', metres: [1.5, 1.5],
-  maps: { albedo: { url: '…_diff_1k.png', sha256: '…' }, normal: { … nor_gl … }, arm: { … } },
+  maps: {
+    albedo: { url: 'https://…_diff_1k.png', sha256: '…' },
+    normal: { url: 'https://…_nor_gl_1k.png', sha256: '…' },
+    arm: { url: 'https://…_arm_1k.png', sha256: '…' },
+  },
 } });
 ```
 

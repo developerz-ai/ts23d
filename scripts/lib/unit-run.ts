@@ -67,10 +67,14 @@ async function renders(u: Unit, spent: Spent): Promise<UnitResult> {
 const RUN = { gate, renders } as const;
 
 /** Why the tree is no longer the one `key` describes; undefined when it is. */
-export async function movedSince(u: Unit, key: string): Promise<string | undefined> {
+export async function movedSince(
+  u: Unit,
+  key: string,
+  list: () => Promise<Unit[]> = () => allUnits([u.kind]),
+): Promise<string | undefined> {
   try {
     // Listed again: a test file added meanwhile was not run.
-    const listed = (await allUnits([u.kind])).find((x) => x.id === u.id) ?? u;
+    const listed = (await list()).find((x) => x.id === u.id) ?? u;
     if ((await unitKeys()(listed)).key === key) return undefined;
     return 'its code or files were edited while it ran';
   } catch (e) {

@@ -19,6 +19,7 @@ import {
 } from '../neural/index.ts';
 import { usage } from './flags.ts';
 import { envelope, printError } from './report.ts';
+import { unknownWord } from './suggest.ts';
 
 const HOW =
   't3d blender session start --mesh <glb> · run <batch.json> · undo · status · finish --out <program.json> · stop';
@@ -41,7 +42,10 @@ interface Parsed {
 
 function parse(argv: readonly string[]): Parsed {
   const command = argv[0] ?? '';
-  if (!COMMANDS.includes(command)) throw usage(`unknown session command "${command}"`, HOW);
+  const line = ['blender', 'session', ...argv];
+  if (command === '') throw usage('t3d blender session needs a command', HOW);
+  if (!COMMANDS.includes(command))
+    throw unknownWord('command', command, COMMANDS, line, undefined, line.length - argv.length);
   const allowed = ['--name', ...(VALUED[command] ?? [])];
   const flags = new Map<string, string>();
   let software = false;
@@ -58,8 +62,7 @@ function parse(argv: readonly string[]): Parsed {
       file = a;
       continue;
     }
-    if (!allowed.includes(a))
-      throw usage(`unknown flag ${a} for session ${command}`, `flags: ${allowed.join(' ')} --json`);
+    if (!allowed.includes(a)) throw unknownWord('flag', a, [...allowed, '--json', '--help'], line);
     const v = argv[++i];
     if (v === undefined || v.startsWith('--')) throw usage(`${a} needs a value`, HOW);
     flags.set(a, v);

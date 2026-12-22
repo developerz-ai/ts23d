@@ -1,6 +1,6 @@
 import { afterAll, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { isTs23dError, Ts23dError } from '../core/index.ts';
 import { loadAssets, recipeThrew } from './load.ts';
 
@@ -35,6 +35,31 @@ it('wraps an uncoded throw with the recipe frame, passes a coded one through', (
   expect(wrapped.message).not.toContain('asset.ts');
   const coded = new Ts23dError('T3D_RECIPE_INVALID', { cause: 'c', fix: 'f' });
   expect(recipeThrew(coded, file, 'x')).toBe(coded);
+});
+
+it('finds the frame in a path with spaces, and in a sibling module of the recipe', async () => {
+  const odd = join(dir, 'my #1 crate%20');
+  await Bun.write(
+    join(odd, 'legs.ts'),
+    "export const legs = () => {\n  throw new Error('deep');\n};\n",
+  );
+  await Bun.write(join(odd, 'wolf.ts'), "import { legs } from './legs.ts';\nlegs();\n");
+  const e = await loadAssets(join(odd, 'wolf.ts')).catch((x: unknown) => x);
+  expect(isTs23dError(e) && e.fix).toMatch(/my #1 crate%20\/legs\.ts:2:\d+$/);
+});
+
+it('a file the message names is not the throw site', () => {
+  const e = new Error('x');
+  e.stack = `Error: bad row in ${dir}/data.ts:7:1\n    at build (${dir}/r.ts:9:2)`;
+  expect(recipeThrew(e, join(dir, 'r.ts'), 'x').fix).toContain('/r.ts:9:2');
+});
+
+it('a frame in a dependency is not the recipe, even inside its folder', () => {
+  const e = new Error('x');
+  e.stack = `Error: x\n    at f (${dir}/node_modules/dep/i.ts:1:1)\n    at build (${dir}/r.ts:9:2)`;
+  expect(recipeThrew(e, join(dir, 'r.ts'), 'x').fix).toBe(
+    `fix the recipe at ${relative(process.cwd(), dir)}/r.ts:9:2`,
+  );
 });
 
 it('passes through a coded error from another copy of the library, code and fix intact', () => {
@@ -80,6 +105,16 @@ it('a missing package (fresh `t3d init` before install) says to install, not to 
   expect(out.fix).toContain('bun add -d @developerz.ai/ts23d');
   const other = recipeThrew(new Error("Cannot find package 'zod' imported from x"), 'r.ts', 'l');
   expect(other.fix).toContain('bun add zod');
+});
+
+it('a missing recipe names the one the path most likely means, and none when nothing is close', async () => {
+  await Bun.write(join(dir, 'zoo/wolf/wolf.ts'), 'export {};\n');
+  const fixOf = async (p: string): Promise<string> => {
+    const e = await loadAssets(join(dir, 'zoo', p)).catch((x: unknown) => x);
+    return isTs23dError(e) ? e.fix : '';
+  };
+  expect(await fixOf('wofl/wofl.ts')).toMatch(/^did you mean \S*zoo\/wolf\/wolf\.ts\?/);
+  expect(await fixOf('hippogriff_xyz/hippogriff_xyz.ts')).toStartWith('check the path');
 });
 
 it('a missing recipe names both the repo and the `t3d init` project layouts', async () => {

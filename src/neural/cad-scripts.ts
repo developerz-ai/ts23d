@@ -5,7 +5,7 @@
 // argument list that runs the entry (ts23d_cad_job.py). The library never imports the scripts: it
 // spawns them.
 
-import { sha256Hex } from './sha256.ts';
+import { readScripts, type ToolScripts } from './tool-scripts.ts';
 import { failed } from './wire.ts';
 
 export type CadBackend = 'build123d' | 'freecad';
@@ -82,24 +82,10 @@ export async function cadScriptsDir(given?: string): Promise<string> {
 }
 
 /** The scripts a backend runs, read once: their bytes and the sha256 of them in hash order. */
-export interface CadScripts {
-  readonly files: readonly (readonly [name: string, bytes: Uint8Array])[];
-  readonly sha256: string;
-}
-
-export async function readCadScripts(dir: string, backend: CadBackend): Promise<CadScripts> {
-  const { readFile } = await import('node:fs/promises');
-  const files: (readonly [string, Uint8Array])[] = [];
-  for (const path of cadScriptFiles(dir, backend)) {
-    const b = await readFile(path).catch(() => undefined);
-    if (!b) return failed(`cad script ${path} is missing`, CAD_SCRIPTS_FIX);
-    files.push([path.slice(path.lastIndexOf('/') + 1), new Uint8Array(b)]);
-  }
-  const all = new Uint8Array(files.reduce((s, [, b]) => s + b.length, 0));
-  let at = 0;
-  for (const [, b] of files) {
-    all.set(b, at);
-    at += b.length;
-  }
-  return { files, sha256: sha256Hex(all) };
-}
+export const readCadScripts = (dir: string, backend: CadBackend): Promise<ToolScripts> =>
+  readScripts(
+    dir,
+    cadScriptFiles(dir, backend).map((path) => path.slice(dir.length + 1)),
+    'cad',
+    CAD_SCRIPTS_FIX,
+  );

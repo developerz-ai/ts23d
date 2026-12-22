@@ -2,9 +2,11 @@ import { expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { box, compile, cylinder, defineAsset, readGlbChunks } from '../index.ts';
+import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
 import { parseArgs } from './args.ts';
 import { buildOne, qaOf } from './build-one.ts';
+import { drawLooks } from './looks.ts';
+import { runSheets } from './run-sheets.ts';
 
 /** LOD2 with more segments than LOD0: per-LOD gates pass, the chain does not. */
 const inverted = defineAsset({
@@ -112,11 +114,37 @@ it('draws the hero LOD0 and the far LOD2 whatever --lods builds (D559)', async (
     // `build` (shots on by default) draws the hero from LOD0 too, whatever --lods builds.
     const hero = async (picked: string): Promise<Uint8Array> => {
       const dir = join(out, `build-${picked}`);
-      await buildOne(lodpick, parseArgs(['build', 'lodpick.ts', '--lods', picked, '--out', dir]));
+      // Small images: which LOD is drawn is the question, not how it looks.
+      const small = ['--size', '160x90', '--sheet-size', '512'];
+      await buildOne(
+        lodpick,
+        parseArgs(['build', 'lodpick.ts', '--lods', picked, '--out', dir, ...small]),
+      );
       return new Uint8Array(await Bun.file(join(dir, 'lodpick', 'hero.png')).arrayBuffer());
     };
     expect(await hero('1')).toEqual(await hero('0,1,2'));
   } finally {
     await rm(out, { recursive: true, force: true });
   }
+}, 60_000);
+
+it('the hero is the same with and without helpers, for a material the built LODs do not use', async () => {
+  const strip = defineMaterial({ id: 'build_one_near', roughness: 0.2, row: 11 });
+  const near = defineAsset({
+    name: 'near',
+    kind: 'prop',
+    budget: { triangles: [12, 12, 12] },
+    build: (ctx) =>
+      ctx.part(
+        'body',
+        box({ size: [1, 1, 1], color: [0.7, 0.3, 0.2], strip: ctx.lod === 0 ? strip : 'oak' }),
+      ),
+  });
+  const args = parseArgs(
+    'build near.ts --lods 1 --size 160x90 --sheet-size 512 --sheet embed'.split(' '),
+  );
+  const lods = [compile(near, { lod: 1 })];
+  const { painted } = await runSheets(args).bind('unused', lods);
+  // A helper has neither the compiled LODs nor their sheet.
+  expect(drawLooks(near, args, lods, painted)).toEqual(drawLooks(near, args));
 }, 60_000);

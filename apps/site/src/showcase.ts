@@ -1,15 +1,15 @@
-// The home page's hero: featured assets compiled live (heavy ones at LOD1), slowly orbiting in
-// the studio light, one after another. The committed beauty render shows as a poster until the
-// first compile lands. A model-first asset compiles with its committed model outputs (`neuralOf`),
-// so it shows what its card shows; main.ts leaves the heavy ones out of this list. A water asset
-// has no floor: the stage turns to deep water and the animal swims on the spot while it orbits.
-// A compile that fails moves on to the next asset after a pause, until a whole cycle has failed
-// (`retry.ts`): the poster, or the last asset that worked, stays.
+// The home page's stage, live: featured assets compiled in the browser (heavy ones at LOD1),
+// slowly orbiting in the studio light, one after another. Nothing here loads until the visitor asks
+// for it (the button on the stage): before that the page shows the committed beauty render, which
+// stays until the first compile lands. A water asset has no floor: the stage turns to deep water and
+// the animal swims on the spot while it orbits. A compile that fails moves on to the next asset
+// after a pause, until a whole cycle has failed (`retry.ts`); then `onState` hears 'failed'.
 
-import { dmath, formatCount } from '@developerz.ai/ts23d/core';
+import { dmath } from '@developerz.ai/ts23d/core';
 import { type AnimationClip, AnimationMixer, type Object3D, Vector3 } from 'three';
-import { loadBuilt, type NeuralRef, recipe } from './compile.ts';
-import type { Item } from './items.ts';
+import { recipe } from './compile.ts';
+import type { Item } from './item.ts';
+import { loadBuilt } from './load-built.ts';
 import { startLod } from './lod-policy.ts';
 import { lookFor } from './look.ts';
 import { qualityTier } from './quality.ts';
@@ -17,9 +17,11 @@ import { retryAfter } from './retry.ts';
 import { inPlace, swimClip } from './scenarios/clips.ts';
 import { disposeTree, Stage } from './stage.ts';
 import { studioRenderer } from './studio.ts';
-import { reducedMotion } from './theme.ts';
 
 const HOLD = 11; // seconds per featured asset
+
+/** What the stage is doing, for the button that controls it. */
+export type StageState = 'loading' | 'playing' | 'paused' | 'failed';
 
 export class Showcase {
   private readonly stage = new Stage(false);
@@ -27,7 +29,8 @@ export class Showcase {
   private readonly center = new Vector3();
   private distance = 10;
   private angle = 0.75;
-  private shown = 0;
+  /** Seconds the asset on stage has been moving; a pause does not count. */
+  private held = 0;
   private index = -1;
   private last = 0;
   private model: Object3D | null = null;
@@ -35,12 +38,14 @@ export class Showcase {
   private busy = false;
   /** Compiles failed in a row; while above zero the retry timer, not the frame loop, advances. */
   private failures = 0;
+  private paused = false;
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly label: HTMLAnchorElement | null,
     private readonly featured: readonly Item[],
-    private readonly neuralOf: (item: Item) => NeuralRef | undefined = () => undefined,
+    /** Told each asset as it comes on stage, at the LOD shown. */
+    private readonly onShow: (item: Item, lod: number) => void,
+    private readonly onState: (state: StageState) => void,
   ) {
     const canvas = this.renderer.domElement;
     canvas.className = 'showcase-canvas';
@@ -48,27 +53,16 @@ export class Showcase {
     root.append(canvas);
     new ResizeObserver(() => this.resize()).observe(root);
     this.resize();
-    const first = featured[0];
-    const poster = root.querySelector<HTMLImageElement>('[data-poster]');
-    if (poster && first?.media?.hero) poster.src = first.media.hero;
-    this.setLabel(first);
     new IntersectionObserver(([e]) => {
       this.renderer.setAnimationLoop(e?.isIntersecting ? (t) => this.tick(t / 1000) : null);
     }).observe(root);
     void this.next();
   }
 
-  private setLabel(item: Item | undefined): void {
-    if (!this.label || !item) return;
-    this.label.href = `#${item.name}`;
-    const lod = startLod({ ...item, triangles: item.media?.triangles ?? [] });
-    const tris = item.media?.triangles[lod];
-    this.label.querySelector('[data-label-title]')?.replaceChildren(item.title);
-    this.label
-      .querySelector('[data-label-meta]')
-      ?.replaceChildren(
-        `${item.name} · ${item.category}${tris ? ` · ${formatCount(tris)} tris at LOD${lod}` : ''}`,
-      );
+  /** Stop or resume the orbit, the swimming and the change of asset. */
+  toggle(): void {
+    this.paused = !this.paused;
+    if (this.model) this.onState(this.paused ? 'paused' : 'playing');
   }
 
   private async next(): Promise<void> {
@@ -80,9 +74,7 @@ export class Showcase {
       if (!item) return;
       // Heavy assets (sculpts, near-million-triangle cars) orbit at LOD1.
       const lod = startLod({ ...item, triangles: item.media?.triangles ?? [] });
-      const { scene, animations, built } = await loadBuilt(
-        recipe(item.name, lod, item.recipe?.file, this.neuralOf(item)),
-      );
+      const { scene, animations, built } = await loadBuilt(recipe(item.name, lod, item.file));
       const water = built.medium === 'water';
       this.root.classList.add('swapping');
       await new Promise((r) => setTimeout(r, this.model ? 450 : 0));
@@ -100,8 +92,9 @@ export class Showcase {
       if (!water) this.stage.bakeContact(this.renderer);
       this.index = index;
       this.failures = 0;
-      this.shown = -1;
-      this.setLabel(item);
+      this.held = 0;
+      this.onShow(item, lod);
+      this.onState(this.paused ? 'paused' : 'playing');
       this.root.classList.add('live');
       this.root.classList.remove('swapping');
     } catch (error) {
@@ -110,6 +103,7 @@ export class Showcase {
       const wait = retryAfter(++this.failures, this.featured.length);
       // `busy` is cleared below, long before the timer fires.
       if (wait !== null) setTimeout(() => void this.next(), wait);
+      else this.onState('failed');
     } finally {
       this.busy = false;
     }
@@ -125,6 +119,7 @@ export class Showcase {
 
   private resize(): void {
     const { clientWidth: w, clientHeight: h } = this.root;
+    if (!w || !h) return; // hidden behind an asset's page
     this.renderer.setSize(w, h, false);
     this.stage.resize(w, h);
     // On wide screens the copy sits on the left, so shift the subject right.
@@ -135,8 +130,8 @@ export class Showcase {
   private tick(t: number): void {
     const dt = Math.min(t - this.last, 0.1);
     this.last = t;
-    if (this.shown < 0) this.shown = t;
-    if (!reducedMotion()) {
+    if (!this.paused) {
+      this.held += dt;
       this.angle += dt * 0.12;
       this.mixer?.update(dt);
     }
@@ -150,8 +145,8 @@ export class Showcase {
       this.center.z + dmath.cos(this.angle) * d * dmath.cos(elev),
     );
     c.lookAt(this.center);
-    const due = this.model && this.failures === 0 && t - this.shown > HOLD;
-    if (due && this.featured.length > 1 && !reducedMotion()) void this.next();
+    const due = this.model && this.failures === 0 && this.held > HOLD;
+    if (due && this.featured.length > 1 && !this.paused) void this.next();
     this.renderer.render(this.stage.scene, c);
   }
 }

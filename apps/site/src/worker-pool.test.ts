@@ -26,8 +26,12 @@ class FakeWorker extends EventTarget implements PoolWorker {
   }
 }
 
-const tiger: Ask = { request: { target: { kind: 'recipe', name: 'tiger_1' }, lod: 0 } };
-const dragon: Ask = { request: { target: { kind: 'recipe', name: 'dragon' }, lod: 1 } };
+const tiger: Ask = {
+  request: { target: { kind: 'recipe', name: 'tiger_1', file: 'tiger_1/tiger_1.ts' }, lod: 0 },
+};
+const dragon: Ask = {
+  request: { target: { kind: 'recipe', name: 'dragon', file: 'dragon/dragon.ts' }, lod: 1 },
+};
 
 /** A one-slot pool and every worker it spawned, in order. */
 function onePool(): { pool: WorkerPool; workers: FakeWorker[] } {
@@ -136,8 +140,8 @@ describe('WorkerPool basics', () => {
 
   test('labelOf names the recipe, the manifest or the shared job', () => {
     expect(labelOf(tiger)).toBe('tiger_1');
-    expect(labelOf({ manifest: 'dragon' })).toBe('dragon');
-    expect(labelOf({ list: true })).toBe('the recipe catalog');
+    expect(labelOf({ manifest: 'dragon', file: 'dragon/dragon.ts' })).toBe('dragon');
+    expect(labelOf({ list: ['a/a.ts'] })).toBe('the recipe catalog');
     expect(labelOf({ sheet: true })).toBe('the trim sheet');
   });
 });

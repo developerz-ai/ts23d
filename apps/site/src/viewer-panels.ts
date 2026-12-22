@@ -2,9 +2,9 @@
 // when the recipe declares it, the texture sets bound as the GLB carries them) and the parts
 // tree (pivots, motion, emitters; hovering or focusing a row outlines that node, `Outline`).
 
-import { formatCount } from '@developerz.ai/ts23d/core';
 import { BoxHelper, type Object3D, type Scene } from 'three';
 import type { BuildResult, PartInfo } from './compile.ts';
+import { formatCount } from './count.ts';
 import { describeSet, type TextureSetInfo } from './texture-sets.ts';
 import { token } from './theme.ts';
 

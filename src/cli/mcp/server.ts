@@ -13,6 +13,7 @@
 import { isTs23dError, Ts23dError } from '../../core/index.ts';
 import { versionOf } from '../help.ts';
 import { jsonStdout, printError, stdoutWriter } from '../report.ts';
+import { unknownWord } from '../suggest.ts';
 import { type Sandbox, sandboxOf } from './sandbox.ts';
 import { TOOLS } from './schemas.ts';
 import { callTool, hasTool } from './tools.ts';
@@ -154,12 +155,16 @@ export async function serve(
   input: AsyncIterable<Uint8Array | string>,
   write: (line: string) => void,
 ): Promise<void> {
-  const pending: Promise<void>[] = [];
+  const pending = new Set<Promise<void>>();
   const decoder = new TextDecoder();
   let buffered = '';
   const dispatch = (line: string): void => {
     if (line.trim() === '') return;
-    pending.push(server.handle(line).then((r) => (r === undefined ? undefined : write(r))));
+    const answered = server.handle(line).then((r) => {
+      if (r !== undefined) write(r);
+      pending.delete(answered);
+    });
+    pending.add(answered);
   };
   for await (const chunk of input) {
     buffered += typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
@@ -179,12 +184,11 @@ function options(argv: readonly string[]): Record<string, string> {
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i] ?? '';
     if (flag === '--json') continue;
+    if (flag !== '--root' && flag !== '--out')
+      throw unknownWord('flag', flag, ['--root', '--out', '--json', '--help'], ['mcp', ...argv]);
     const value = argv[i + 1];
-    if ((flag !== '--root' && flag !== '--out') || value === undefined || value.startsWith('-'))
-      throw new Ts23dError('T3D_CLI_USAGE', {
-        cause: `t3d mcp: bad argument ${JSON.stringify(flag)}`,
-        fix: USAGE,
-      });
+    if (value === undefined || value.startsWith('-'))
+      throw new Ts23dError('T3D_CLI_USAGE', { cause: `${flag} needs a directory`, fix: USAGE });
     opts[flag.slice(2)] = value;
     i++;
   }

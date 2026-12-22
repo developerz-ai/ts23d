@@ -15,7 +15,6 @@ import {
   type Mesh,
   merge,
   type TextureSet,
-  Ts23dError,
 } from '../core/index.ts';
 import { readGlb } from './glb-read.ts';
 import { type SceneGraph, type ScenePrimitive, sceneGraph, scenePrimitives } from './glb-scene.ts';
@@ -29,7 +28,8 @@ import { importRig } from './import-rig.ts';
 import { jointCentroids, type SkinnedPrimitive, skinPrimitive } from './import-skin.ts';
 import { importTextures, type TextureOptions } from './import-textures.ts';
 import { weldExact } from './import-weld.ts';
-import { sha256Hex } from './sha256.ts';
+import { sha256Of } from './sha256.ts';
+import { fault } from './wire-errors.ts';
 
 /** Bytes in hand (a `ctx.neural` output, a fetched file): hashed here, no cache entry needed. */
 export interface InlineModel {
@@ -69,18 +69,12 @@ export interface ImportedModel {
 /** Parsed models kept (LOD arrays + texture bytes each): the newest few, not every file ever read. */
 const MEMO_KEEP = 8;
 const memo = new Map<string, ImportedModel>();
-const hashes = new WeakMap<Uint8Array, string>();
 
 function resolve(source: ImportSource | InlineModel): ImportSource {
   if ('sha256' in source) return source;
-  let sha256 = hashes.get(source.bytes);
-  if (sha256 === undefined) {
-    sha256 = sha256Hex(source.bytes);
-    hashes.set(source.bytes, sha256);
-  }
   return {
     path: 'inline bytes',
-    sha256,
+    sha256: sha256Of(source.bytes),
     license: source.license,
     author: source.author,
     url: source.url ?? 'inline bytes',
@@ -107,7 +101,7 @@ function lodGroups(
   // A program without a `lods` step exports its one mesh as `lod0`: a single-LOD model.
   if (hits === 1 && found[0] !== undefined && !o.lodNodes) return [[...prims]];
   if (hits < want.length)
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `LOD nodes ${want.map((w) => `'${w}'`).join(', ')}: found ${hits} of ${want.length}; the scene's mesh nodes are ${[...new Set(prims.map((p) => `'${graph.name(p.node)}'`))].join(', ') || '(none)'}`,
       fix: 'name three nodes lod0, lod1, lod2 (the Blender `lods` step does), or pass `lodNodes` with the names the file uses',
     });
@@ -145,13 +139,13 @@ export function importModel(
   const groups = lodGroups(scenePrimitives(doc, { skins: true }), graph, o, warnings);
   groups.forEach((g, k) => {
     if (!g.some((p) => p.mesh.indices.length))
-      throw new Ts23dError('T3D_IMPORT_EMPTY', {
+      throw fault('T3D_IMPORT_EMPTY', {
         cause: `'${src.path}' has no triangles ${groups.length > 1 ? `under its LOD ${k} node` : 'in its default scene'}`,
         fix: 'export the mesh (not only an armature or empties) with triangles, and include it in the scene',
       });
     const skinned = g.filter((p) => p.skin !== undefined).length;
     if (skinned && skinned < g.length)
-      throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+      throw fault('T3D_IMPORT_UNSUPPORTED', {
         cause: `LOD ${k} mixes ${skinned} skinned and ${g.length - skinned} unskinned meshes (${g.map((p) => `'${p.name}'`).join(', ')})`,
         fix: 'bind every mesh to the armature (the Blender `bind` step), or join them into one mesh before exporting',
       });
@@ -186,7 +180,7 @@ export function importModel(
   // A skin on some LODs only would leave the others with all-zero weights on the shared rig.
   const skinnedLods = groups.map((g) => g.some((p) => skins.has(p)));
   if (skinnedLods.some(Boolean) && !skinnedLods.every(Boolean))
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `'${src.path}': LOD ${skinnedLods
         .map((s, i) => (s ? '' : i))
         .filter((x) => x !== '')

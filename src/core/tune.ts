@@ -5,6 +5,8 @@
 import type { CompiledAsset } from './definition.ts';
 import { Ts23dError } from './errors.ts';
 import type { Lod } from './part.ts';
+import { didYouMean } from './suggest.ts';
+import { show } from './units-check.ts';
 
 /** One knob the optimiser may turn, in the recipe's own units. */
 export interface TuneParam {
@@ -67,9 +69,17 @@ function invalid(cause: string, fix: string): never {
   throw new Ts23dError('T3D_TUNE_INVALID', { cause, fix });
 }
 
+const OBJECTIVES: Readonly<Record<TuneObjective['kind'], true>> = {
+  silhouette: true,
+  measures: true,
+  art: true,
+  budget: true,
+  custom: true,
+};
+
 /** Throws T3D_TUNE_INVALID on an impossible declaration (bad range, default outside it…). */
 export function checkTune(asset: string, spec: TuneSpec): void {
-  const names = Object.keys(spec.params);
+  const names = Object.keys(spec.params ?? {});
   if (names.length === 0)
     invalid(
       `'${asset}' declares tune with no params`,
@@ -83,7 +93,12 @@ export function checkTune(asset: string, spec: TuneSpec): void {
         `'${asset}' tune param '${name}' is not an identifier`,
         'name it like a variable: jawWidth',
       );
-    if (![p.min, p.max, p.default].every(Number.isFinite) || !(p.min < p.max))
+    if (!Number.isFinite(p.default))
+      invalid(
+        `'${asset}' tune param '${name}' has default ${p.default}`,
+        'give the hand-set value: builds use it until `t3d tune` commits a better one',
+      );
+    if (![p.min, p.max].every(Number.isFinite) || !(p.min < p.max))
       invalid(
         `'${asset}' tune param '${name}' has range [${p.min}, ${p.max}]`,
         'use finite numbers with min < max (the optimiser searches between them)',
@@ -99,13 +114,24 @@ export function checkTune(asset: string, spec: TuneSpec): void {
         'use a positive step no larger than the range, or omit it',
       );
   }
-  if (spec.objectives.length === 0)
+  if (!Array.isArray(spec.objectives) || spec.objectives.length === 0)
     invalid(
       `'${asset}' declares tune with no objectives`,
       "add one: objectives: [{ kind: 'silhouette', view: '+X', mask: 'front.svg' }]",
     );
+  const odd = spec.objectives.findIndex((o) => !isRecord(o));
+  if (odd >= 0)
+    invalid(
+      `'${asset}' tune objective is ${show(spec.objectives[odd])}`,
+      "write each as { kind: 'silhouette', … }, { kind: 'measures' }, { kind: 'art' }",
+    );
   for (const o of spec.objectives)
-    if (o.weight !== undefined && !(o.weight >= 0 && Number.isFinite(o.weight)))
+    if (!Object.hasOwn(OBJECTIVES, o.kind))
+      invalid(
+        `'${asset}' tune objective '${o.kind}' is not a known kind${didYouMean(String(o.kind), Object.keys(OBJECTIVES))}`,
+        `use one of: ${Object.keys(OBJECTIVES).join(', ')}`,
+      );
+    else if (o.weight !== undefined && !(o.weight >= 0 && Number.isFinite(o.weight)))
       invalid(`'${asset}' ${o.kind} objective weight ${o.weight}`, 'use a finite weight ≥ 0');
 }
 
@@ -170,7 +196,7 @@ export function tunedReader(
     const p = own(spec.params, name);
     if (!p)
       invalid(
-        `ctx.tuned('${name}') but '${asset}' declares no such tune param`,
+        `ctx.tuned('${name}') but '${asset}' declares no such tune param${didYouMean(name, Object.keys(spec.params))}`,
         `declare it: tune.params.${name} = { min, max, default }`,
       );
     return own(override, name) ?? own(saved, name) ?? p.default;

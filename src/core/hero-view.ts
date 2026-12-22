@@ -6,6 +6,7 @@
 
 import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
+import { isPoint } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 export interface HeroView {
@@ -24,9 +25,6 @@ export interface HeroView {
 const KEYS = ['azDeg', 'elDeg', 'fovDeg', 'eye', 'target'];
 /** Elevation and field-of-view ranges shared with the beauty render's option check. */
 export const HERO_RANGE = { el: [-10, 89], fov: [5, 120] } as const;
-
-const point = (v: unknown): v is Vec3 =>
-  Array.isArray(v) && v.length === 3 && v.every((c) => typeof c === 'number' && Number.isFinite(c));
 
 /**
  * Why `h` is not a usable view, as [cause, fix], or null. Shared by the definition check and the
@@ -53,7 +51,7 @@ export function heroViewFault(h: HeroView): readonly [string, string] | null {
     ];
   if (h.eye === undefined && h.target === undefined) return null;
   const fix = 'give both, in metres in the asset frame: eye: [x, y, z], target: [x, y, z]';
-  if (!point(h.eye) || !point(h.target))
+  if (!isPoint(h.eye) || !isPoint(h.target))
     return ['a fixed viewpoint needs eye and target, three finite numbers each', fix];
   if (h.azDeg !== undefined || h.elDeg !== undefined)
     return [

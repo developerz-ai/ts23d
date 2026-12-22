@@ -24,8 +24,10 @@ export function spaceOf(spec: TuneSpec): Space {
   const snap = (i: number, v: number): number => {
     const p = params[i];
     if (!p) return v;
-    const k = Math.round((Math.min(p.max, Math.max(p.min, v)) - p.min) / p.step);
-    return Number(Math.min(p.max, p.min + k * p.step).toPrecision(10));
+    const inside = (x: number): number => Math.min(p.max, Math.max(p.min, x));
+    const k = Math.round((inside(v) - p.min) / p.step);
+    // Clamp again after rounding: an end like Math.PI / 2 rounds past itself at ten digits.
+    return inside(Number((p.min + k * p.step).toPrecision(10)));
   };
   const record = (vs: readonly number[]): TunedValues =>
     Object.fromEntries(names.map((n, i) => [n, vs[i] ?? 0]));

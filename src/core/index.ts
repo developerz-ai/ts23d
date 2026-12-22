@@ -159,6 +159,7 @@ export {
 } from './section.ts';
 export * from './skeleton.ts';
 export * from './style.ts';
+export { closestName, didYouMean, nameList } from './suggest.ts';
 export {
   checkTextureSet,
   type PngHeader,

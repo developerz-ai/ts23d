@@ -1,13 +1,8 @@
 # Research — Surfaces and volumes: scales, fur, particles, porous, jelly, liquids, clouds, ice, mist, melting, lava
 
-**Most of these are three things ts23d already has, combined: an SDF edit list (shape), a painted
-strip (surface detail) and a surface material (how light passes). The gaps are a per-surface
-optical parameter set (IOR, attenuation), an emissive texture channel, morph targets, and baked
-flipbooks for the engine's particles.** Each section below gives real-time and film techniques
-with sources, what glTF can carry, engine notes, and a ts23d proposal (API sketch, module, effort
-S/M/L). Research as of 2026-11-07; everything under "Proposed" is **planned, not shipped**; claims
-without a fetched source are marked *(unverified)*. Hair is deep enough for its own page:
-[hair.md](hair.md).
+**Real-time and film techniques per surface, with sources, and for each one what you can do in ts23d today.** Research as of 2026-11; claims
+without a fetched source are marked *(unverified)*. Hair and fur: [hair.md](hair.md). A line that starts "Not built" names an API that does not
+exist: build the shape in your recipe.
 
 ## What glTF can carry (2026-11)
 
@@ -38,30 +33,10 @@ and [luma.gl](https://luma.gl/docs/api-reference/gltf/gltf-materials); three.js 
 `node_modules/three@0.186.1/.../GLTFLoader.js`. Unity glTFast 6.8 lists transmission, IOR, sheen as
 planned or partial ([features](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.8/manual/features.html)).
 
-**ts23d today:** `surface: 'glass' | 'translucent'` write transmission + IOR 1.5 + thin volume
-with an alpha-blend fallback, **one fixed parameter set per surface** (`src/export/materials.ts`,
-ADR 008). `glow` makes whole parts emissive by `emissiveFactor` (no emissive texture). Nature strips
-`water`, `lava`, `ice` and creature strips `dragon_scales`, `reptile_scales`, `hair`, `fur` exist
-(`src/material/nature-*.ts`, `creature.ts`). `ctx.emitter` writes particle hints (`smoke`, `steam`,
-`dust`, `muzzle`, `fire`, `sparks`) to `extras.ts23d.emitter` (`src/core/part.ts`). No morph
-targets, no skins.
-
-### Cross-cutting proposal: optical presets per surface (S–M)
-```ts
-// src/core/part.ts — a surface can carry optics; each distinct set = one material (like paint slots)
-type Optics = { ior?: number; attenuation?: { color: Vec3; distance: number };
-                thickness?: number; roughness?: number; dispersion?: number; transmission?: number };
-ctx.part('water', mesh, { surface: 'glass', optics: OPTICS.water });   // presets in /material
-export const OPTICS = { water: { ior: 1.33, attenuation: { color: [0.75, 0.92, 0.95], distance: 2 } },
-  ice: { ior: 1.31, roughness: 0.08 }, ice_frosted: { ior: 1.31, roughness: 0.45 },
-  jelly: { ior: 1.35, attenuation: { color: [0.3, 0.9, 0.3], distance: 0.05 }, transmission: 0.9 }, … };
-```
-Export writes one material per (surface, optics) pair, merge splits per pair (one more draw call
-each, as paint slots do), manifest lists them. `thickness > 0` triggers a **manifold check** (the
-spec requires it; `closed.ts` already tests closedness). Values cited per section; ice 1.31 is the
-commonly tabulated value (*unverified here*; not in the KHR_materials_ior table).
-
----
+**In ts23d:** surfaces `glass`, `translucent`, `ice`, `liquid`, `jelly` write transmission, IOR and volume, with an alpha-blend fallback; change IOR, thickness
+and attenuation per asset with `optics` ([02-dsl](../idea/02-dsl.md#finishes-and-optics)). A volume needs a closed mesh. `glow` rules make whole parts emissive:
+there is no emissive texture. `ctx.emitter` writes particle hints (`smoke`, `steam`, `dust`, `muzzle`, `fire`, `sparks`). Morph targets and skins export
+([gltf-capabilities](../architecture/gltf-capabilities.md)).
 
 ## 1. Scales
 
@@ -76,21 +51,11 @@ Overlap order matters: each row tucks under the previous one toward the tail. In
 `EXT_mesh_gpu_instancing` needs identical rigid copies, so it suits armour plates, not scales that
 conform to a curved body.
 
-**Proposed (`src/primitives/scales.ts`, M):** a field displacement in body-flow coordinates:
-```ts
-scaleField(o: { frame: (p: Vec3) => { u: number; v: number; n: Vec3 };   // flow coords (path arclength, around)
-  size: number | ((u: number, v: number) => number);  // graded dorsal → ventral
-  overlap: number; point: number; dome: number; rows?: 'grid' | 'phyllotaxis'; seed: number }): (p: Vec3) => number;
-scatterScales(mesh, o: { scale: Mesh; spacing: number; along: Vec3 | ((p) => Vec3); maxCount: number }): Mesh;  // LOD0 hero plates
-```
-`scaleField` plugs into `sd.displace`; it must report its Lipschitz factor (see
-[10-sculpting](../idea/10-sculpting.md), strokes). LOD: geometry at LOD0, strip-only at LOD2 (the
-roadmap's "LOD fallback to normal-mapped pattern"). Generalises what `recipes/dragon/scales.ts`
-does by hand.
+**In ts23d:** `scalePatch` placed with `scatterStamps` ([10-sculpting](../idea/10-sculpting.md)): real geometry at LOD0, the big ones at LOD1, a scale strip
+(`dragon_scales`, `reptile_scales`) at LOD2.
 
 ## 2. Fur
-See [hair.md §8](hair.md#8-fur): shells + fins (Lengyel et al. 2001), fur cards for manes/tails,
-`KHR_materials_sheen` for short pelts. Proposed `furShells` (M) lives with hair.
+See [hair.md §8](hair.md#8-fur). **In ts23d:** `creatureFur` cards on a flow field. Not built: shell fur.
 
 ## 3. Particles and flipbooks
 
@@ -107,14 +72,7 @@ silhouettes overlap (forum report). glTF has **no particle system**; engines own
 `KHR_animation_pointer` + `KHR_texture_transform` could step a flipbook's UV offset inside the GLB,
 but three.js r186 does not read the pointer extension.
 
-**Proposed (`src/render/flipbook.ts` + `src/core/part.ts`, M):** keep spawning engine-side, ship the
-look. (1) Richer `Emitter`: `sizeOverLife`, `colorOverLife` (keys), `alphaOverLife`, `gravity`,
-`drag`, `blend: 'alpha' | 'additive'`. (2) `t3d flipbook` renders deterministic frames on the CPU:
-ray-march a noise-displaced density SDF (smoke puff, fire tongue, dust burst, magic swirl) with
-one light, writes `<asset>_fx_<kind>.png` (e.g. 8×8 frames, 2048²) + an optional motion-vector PNG
-from the analytic velocity field (exact, unlike optical flow), and `extras.ts23d.emitter.flipbook =
-{ texture, cols, rows, fps }`. Particle textures are **not** on the trim sheet: they belong to the
-engine's particle material, so the one-material rule for the asset holds.
+**In ts23d:** `ctx.emitter` marks the place and kind; your engine spawns and draws the particles. Not built: flipbook rendering, size and colour over life.
 
 ## 4. Sponge and porous solids
 
@@ -125,16 +83,9 @@ engine's particle material, so the one-material rule for the asset holds.
 | Displaced noise | `max(shape, −(noise − threshold))` for coral/sponge erosion | common SDF practice |
 | Textures | porous normal/AO strip only | games at distance |
 
-**Proposed (`src/primitives/sdf-ops.ts` additions, S):**
-```ts
-sd.gyroid(period: number, thickness: number): Field;           // scaled by period/2π, gradient-normalised bound
-sd.pores(o: { bounds; radius: [min, max]; count; rng }): Field; // union of Poisson spheres (grid-hashed lookup)
-// sponge = sd.intersect(shape, sd.gyroid(0.012, 0.002)); cheese = sd.subtract(wedge, sd.pores({...}))
-```
-Pores smaller than 2 cells alias, so LOD gates them: `ctx.pick([pores, biggerPores, none])` with a
-porous strip at LOD2. Lipschitz bound of the gyroid is about `√3·2π/period` before scaling; the field
-must be scaled so `sdf-grid.ts` block culling stays safe (a test samples it). Interior faces for a
-sponge balloon triangle counts; budget it in the recipe.
+**In ts23d:** subtract seeded spheres in `sculpt`, or pass your own `{ field, bounds }` edit. Pores under 2 cells alias: gate them with `ctx.pick` and use a porous
+strip at LOD2. A gyroid's slope bound is about `√3·2π/period`: scale the field and check it with `probeLipschitz`, or the grid culls real surface. Interior faces
+balloon the triangle count.
 
 ## 5. Jelly and slime
 
@@ -144,10 +95,8 @@ sponge balloon triangle counts; budget it in the recipe.
 | Translucency | diffuse transmission / SSS for cloudy slime | RC / draft extensions (above) |
 | Wobble | soft-body sim in film; in games a vertex shader or a squash/stretch scale animation | common practice *(unverified)* |
 
-**Proposed (S):** `OPTICS.jelly` / `OPTICS.slime` presets (transmission ~0.9, IOR ~1.35, attenuation
-colour, roughness 0.05–0.2); a **`pulse` motion** (scale oscillation about a pivot; glTF TRS
-supports scale) for squash/stretch: `{ kind: 'pulse', scale: [1.06, 1.06, 0.9], hz }`; drips and
-strands from the shared `drip()` helper (§10). Module: core (motion), export (scale channel).
+**In ts23d:** `surface: 'jelly'` on a closed mesh, with `optics: { jelly: { attenuationColour, attenuationDistance } }`. Not built: a squash-and-stretch motion
+(motions move and turn, they do not scale); use a morph-target clip.
 
 ## 6. Liquids
 
@@ -159,23 +108,10 @@ strands from the shared `drip()` helper (§10). Module: core (motion), export (s
 | Drips, splashes | sculpted teardrops, crowns; flipbooks for motion | FLIP sims | — |
 
 Statistical FFT water does not interact with objects ([Tessendorf, Interactive Water Surfaces](https://jtessen.people.clemson.edu/reports/papers_files/Interactive_Water_Surfaces.pdf)).
-An asset generator ships the **shape at rest**; the engine animates oceans.
+An asset ships the **shape at rest**; the engine animates oceans.
 
-**Proposed (M):**
-```ts
-// src/primitives/liquid.ts
-waterSurface(o: { size: [number, number]; waves: { dir: Vec2; amp: number; length: number; steep: number }[];
-  cell: number; seed: number }): Mesh;                     // Gerstner sum, deterministic, LOD = cell
-liquidIn(container: Field, o: { level: number; meniscus?: number /* m, + up (water), − down (mercury) */;
-  inset?: number }): Mesh;                                 // container interior ∩ half-space, rim filleted
-puddle(o: { outline: Vec2[] | { radius: number; seed: number }; depth: number }): Mesh;
-drip(o: { from: Vec3; length: number; radius: number; bulb: number }): SculptEdit;  // shared with melt/ice/wax
-```
-`liquidIn` is pure SDF: intersect the container's inner field with `z < level`, and add the meniscus
-as a smooth-min fillet of radius `meniscus` against the wall: exactly a `blend`. Water gets
-`OPTICS.water` (IOR 1.33). Gate: the liquid's closed mesh must sit within 1 mm of the wall without
-crossing it (field test), a new `T3D_LIQUID_LEAK` finding. Optional `KHR_texture_transform` scroll
-for rivers later.
+**In ts23d:** `heightfield` with a wave function for water, `surface: 'liquid'` on a closed mesh. In a container, model the liquid as its own closed body slightly inside
+the glass, with the surface curved up at the wall. Drips are `roundCone` + `sphere` edits in a `sculpt`.
 
 ## 7. Clouds
 
@@ -189,13 +125,7 @@ for rivers later.
 Ray-marched skies are engine systems, not assets. What ts23d can make: hero cloud meshes and
 billboard sets.
 
-**Proposed:** (a) `cloud(o: { blobs | seed, size, flatBase: true })` = SDF metaballs with a flat
-bottom (clip below `base`), smooth union, gradient vertex colour (white top, blue-grey base),
-`ctx.pick` resolution; S. (b) Cloud impostor cards: render the same SDF from 4–8 views into
-cutout/BLEND cards via the CPU renderer; M. (c) **OpenVDB export** of any SDF/density field for film
-pipelines: OpenVDB's on-disk format is involved (tree of nodes, compression); zero-dependency writing
-is **L** and should wait for a user. Cheaper intermediate: NanoVDB or a raw `.vol`/dense grid
-*(format suitability unverified)*.
+**In ts23d:** a stylised cloud is a `sculpt` of blended spheres with a flat base and a white-to-blue-grey vertex gradient. Not built: impostor cards, OpenVDB export.
 
 ## 8. Ice
 
@@ -207,10 +137,8 @@ is **L** and should wait for a user. Cheaper intermediate: NanoVDB or a raw `.vo
 | Icicles | tapered cones with ring ripples and a drip bulb | geometry |
 | Frost rim, snow cap | opaque `ice`/`snow` strips on top faces | trim sheet (ts23d has `ice`, `snow`) |
 
-**Proposed (S–M, primitives + material):** `OPTICS.ice` / `ice_frosted`; `icicle(o: { length,
-radius, ripples, seed })` = `drip()` with ring displacement; bubbles = `sd.pores` *subtracted* as
-tiny cavities (closed inner shells), cracks = thin `subtract` slabs; LOD2 drops interiors. Crystal
-clusters = seeded hexagonal prisms (`prism`) with pointed caps, fanned from a base.
+**In ts23d:** `surface: 'ice'` (IOR 1.31) on a closed mesh, or the opaque `ice` and `snow` strips. Icicle: a `cone` edit with ring ripples. Crystal cluster: hexagonal
+`prism`s with pointed caps fanned from one base. Leave bubbles and cracks out at LOD2.
 
 ## 9. Mist, fog, smoke wisps
 
@@ -220,11 +148,7 @@ clusters = seeded hexagonal prisms (`prism`) with pointed caps, fanned from a ba
 | Soft cards | large BLEND cards with depth fade (soft particles) | Lorach 2007 |
 | Particles | emitter with slow drift, big size, long life | engine |
 
-glTF can carry soft-edged BLEND cards but not depth fade. **Proposed (S):** (1) `mistCards(o: {
-area, height, layers, seed })` → BLEND cards (`surface: 'translucent'`, low alpha in a soft cell),
-crossed and jittered; (2) `extras.ts23d.fog = { density, height, color }` on the root as an engine
-hint (Godot `meta`, three `userData`), documented as a hint; (3) `emitter({ kind: 'mist' })` (new
-kind) with the flipbook from §3.
+glTF can carry soft-edged BLEND cards but not depth fade. **In ts23d:** an emitter (`steam`, `smoke`) for the engine. Not built: mist cards, a fog hint.
 
 ## 10. Melting and state change
 
@@ -233,19 +157,8 @@ kind) with the flipbook from §3.
 | Film | simulate as a fluid whose viscosity varies with temperature: solids as very high viscosity; melting candles, lava | Carlson, Mucha, Van Horn, Turk, "Melting and Flowing", SCA 2002 ([record](https://scilit.com/publications/75dea8aea33d574ca5c4d9b096728daf); DOI 10.1145/545261.545289) |
 | Games | blend shapes (morph targets) between solid and melted, or a vertex-shader sag | common practice *(unverified)* |
 
-**Proposed (M–L, primitives + export):**
-```ts
-melt(field: Field, o: { amount: number /* 0..1 */; floor: number; sag: number; puddle: number;
-  drips?: number; seed: number }): Field;
-```
-`amount` drives: a downward domain warp growing with height above `floor` (gravity sag), a smooth
-union with a puddle disc whose radius grows with `amount`, and `drip()`s at the lowest overhangs
-(found by sampling the field's lowest boundary points). Static use: `melt(…, { amount: 0.4 })` at all
-LODs. **Animation via morph targets:** mesh once at `amount = 0`, then move every vertex onto the
-`amount = k` zero set by a few Newton steps along the gradient (`p -= f(p)·∇f/|∇f|²`): same topology,
-valid glTF `targets` for k = 0.25, 0.5, 1. Requires morph-target export (roadmap: later) and a test
-that projected vertices land within one cell of the true surface; large melts fold topology and
-need a coarser key. Candle wax, ice, chocolate, molten metal share it.
+**In ts23d:** sculpt the half-melted state: sag the mass, blend a puddle disc at the floor, add drips at the lowest overhangs. To animate it, move every vertex of the
+solid mesh onto the melted field by a few Newton steps (`p -= f(p)·∇f/|∇f|²`) and export it as a morph target: same topology, one key per stage. Large melts fold.
 
 ## 11. Lava
 
@@ -256,38 +169,11 @@ need a coarser key. Candle wax, ice, chocolate, molten metal share it.
 | Colour | blackbody: dull red at the lowest visible glow (~800 K, the Draper point) through orange to yellow as temperature rises *(unverified here)* | physics |
 | Forms | pāhoehoe: smooth, ropy folded skin; ʻaʻā: rough rubble of clinker (USGS volcano glossary *(not fetched)*) | geology |
 
-ts23d has a `lava` strip (Voronoi crust plates; glows only through a `glow` rule, per its header)
-and per-part glow. Gap: glTF emission is `emissiveTexture × emissiveFactor`; vertex colour cannot
-emit, and ts23d writes no emissive texture, so glow is per part, not per crack.
-
-**Proposed (M):** two stages. (1) **Geometry-binned glow, no new texture:** `lavaFlow(o: { path |
-area, crust: 0..1, form: 'pahoehoe' | 'aa', seed })` builds crust plates (raised, `cliff`/basalt
-strip, rough) and recessed crack floors from a temperature field; crack faces are split into 2–3
-parts by temperature bin, each a `glow` rule with blackbody colour and `emissiveStrength` falling
-with crust thickness. Works in every engine today. ʻaʻā = scattered clinker rocks (boulders recipe
-logic) over a dark core; pāhoehoe = sweeps of ropy folds (`sweep` with a sine section) on the crust.
-(2) **Emissive layer on the trim sheet** (an `emissive` texture alongside albedo/normal/ORM, black
-except strips that declare it): per-texel glow in cracks of the `lava` strip; one more texture for
-assets that use it. Needs an ADR (texture set changes). Animated pulse later via
-`KHR_animation_pointer` (not read by three.js r186).
+**In ts23d:** the `lava` strip shows hot-looking cracks but does not emit. For real light, split the crack floors into 2 or 3 parts by temperature and give each a
+`glow` rule with its colour and strength; raise the crust plates over them. Rubble (ʻaʻā) is scattered rock over a dark core; ropy flows (pāhoehoe) are `sweep`s with a
+folded section.
 
 ---
-
-## Top recommended build items (both pages)
-
-| # | Item | Module | Effort | Why first |
-|---|---|---|---|---|
-| 1 | `COLOR_0` alpha end to end (Mesh RGBA + exporter) | core, export | S | unlocks tapered hair tips, fur shell slices, soft mist cards |
-| 2 | `hairStrands` (roots, presets, interpolation, clumping, SDF collision) | primitives | M | the source for every hair output |
-| 3 | `hairCards` + alpha hair strips (inside→outside order, vertex root→tip) | primitives, material | M | the game-standard hair representation |
-| 4 | `surface: 'hair'` (MASK + always-tangent + `KHR_materials_anisotropy`) via ADR superseding 008's cap | core, export | S–M | anisotropic highlights in every reader that supports the ratified extension |
-| 5 | Hair QA: scalp coverage, penetration, floating roots, overdraw | qa | M | "a rule without a gate is a suggestion" |
-| 6 | `hairShell` LOD2 + stylised highlight bands/grooves (with `roundCone`/`skin()`) | primitives | M | far LOD and the hand-painted look |
-| 7 | Optical presets per surface (`optics`: IOR, attenuation, roughness) | core, export | S–M | water 1.33, ice 1.31, jelly, tinted glass; one material per set |
-| 8 | `drip()` + `liquidIn` (meniscus as a blend) + `waterSurface` | primitives | M | liquids, icicles, wax, slime share one helper |
-| 9 | `sd.gyroid` / `sd.pores` + `scaleField` | primitives | S + M | sponge, cheese, pumice; scales generalised from the dragon |
-| 10 | Emitter v2 + CPU flipbook bake (`t3d flipbook`, motion vectors) | core, render, cli | M | particles that look authored, still engine-spawned |
-| — | Later: `melt` + morph targets (M–L), lava emissive layer (M + ADR), `furShells` (M), VDB export (L) | | | |
 
 ## Sources
 

@@ -11,9 +11,10 @@ import {
   startBlenderSession,
   stopBlenderSession,
 } from './blender-session.ts';
-import { procStartTime, provenSession, sessionAlive } from './blender-session-process.ts';
+import { provenSession, sessionAlive } from './blender-session-process.ts';
 import { encodeFrame, FrameReader, sessionRequest } from './blender-session-wire.ts';
 import { type FakeTool, fakeBlenderSession, fakeTool } from './fake-tool.ts';
+import { procStartTime } from './proc-owner.ts';
 
 let roots: string[] = [];
 let fakes: FakeTool[] = [];

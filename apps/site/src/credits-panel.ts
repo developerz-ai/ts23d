@@ -6,6 +6,7 @@
 
 import { byCodeUnit } from './compare.ts';
 import type { MediaNeural } from './media-types.ts';
+import { external, type Html, html } from './page/html.ts';
 
 export type Tier = 'cpu' | 'models';
 
@@ -153,31 +154,10 @@ export function dataCredits(sources: readonly string[]): string[] {
     .map((s) => (s.includes('©') ? s.slice(s.indexOf('©')) : s).trim());
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  text?: string,
-  className?: string,
-): HTMLElementTagNameMap[K] => {
-  const n = document.createElement(tag);
-  if (text !== undefined) n.textContent = text;
-  if (className) n.className = className;
-  return n;
-};
-
-const anchor = (text: string, href: string): HTMLAnchorElement => {
-  const a = el('a', text);
-  a.href = href;
-  a.rel = 'noopener';
-  return a;
-};
-
 /** A data line with its licence link (`… (https://…)` → text + link). */
-function dataLine(text: string): HTMLLIElement {
-  const li = el('li');
+function dataLine(text: string): Html {
   const m = /^(.*?)\s*\((https?:\/\/[^)\s]+)\)\s*$/.exec(text);
-  if (m?.[2]) li.append('Data: ', anchor(m[1] ?? '', m[2]));
-  else li.textContent = `Data: ${text}`;
-  return li;
+  return html`<li>Data: ${m?.[2] ? external(m[2], m[1] ?? '') : text}</li>`;
 }
 
 export interface Credits {
@@ -192,48 +172,27 @@ export interface Credits {
   readonly folder: string;
 }
 
-/** Fill the credits block under the viewer; hidden when there is nothing to credit. */
-export function renderCredits(root: HTMLElement, c: Credits): void {
-  const items: HTMLElement[] = [];
-  if (c.tier === 'models' && c.neural.length) {
-    items.push(
-      el(
-        'p',
-        `Model tier. ${creditLine(c.neural)}. Code keeps the scale, the LODs and QA.`,
-        'credits-line',
-      ),
-    );
-    const ul = el('ul', undefined, 'credits-list');
-    for (const n of sorted(c.neural)) {
-      const li = el('li', recordLine(n));
-      if (n.terms) li.append(' · ', anchor('service terms', n.terms));
-      ul.append(li);
-    }
-    const href = `https://github.com/developerz-ai/ts23d/tree/main/recipes/${c.folder}/neural`;
-    const bytes = c.neural.reduce((n, x) => n + x.bytes, 0);
-    const note = el('li');
-    note.append(
-      'Outputs committed with their record.json in ',
-      anchor(`recipes/${c.folder}/neural/`, href),
-      `; the compile in this page fetches them (${megabytes(bytes)}) and reuses them.`,
-    );
-    ul.append(note);
-    items.push(ul);
-  } else if (c.paired)
-    items.push(
-      el(
-        'p',
-        c.fallback
-          ? 'CPU tier: this recipe built without its model outputs, no GPU and no model. The renders and numbers on this page are the model tier’s.'
-          : 'CPU tier: built from the recipe alone, no GPU and no model.',
-        'credits-line',
-      ),
-    );
-  if (c.data.length) {
-    const ul = el('ul', undefined, 'credits-list');
-    ul.append(...c.data.map(dataLine));
-    items.push(ul);
-  }
-  root.replaceChildren(...items);
-  root.hidden = items.length === 0;
+/** The credits block under the viewer; empty when there is nothing to credit. */
+export function creditsHtml(c: Credits): Html {
+  const tier =
+    c.tier === 'models' && c.neural.length
+      ? modelLines(c)
+      : c.paired &&
+        html`<p class="credits-line">${
+          c.fallback
+            ? 'CPU tier: this recipe built without its model outputs, no GPU and no model. The renders and numbers on this page are the model tier’s.'
+            : 'CPU tier: built from the recipe alone, no GPU and no model.'
+        }</p>`;
+  return html`${tier}${c.data.length > 0 && html`<ul class="credits-list">${c.data.map(dataLine)}</ul>`}`;
+}
+
+function modelLines(c: Credits): Html {
+  const href = `https://github.com/developerz-ai/ts23d/tree/main/recipes/${c.folder}/neural`;
+  const bytes = c.neural.reduce((n, x) => n + x.bytes, 0);
+  return html`<p class="credits-line">Model tier. ${creditLine(c.neural)}. Code keeps the scale, the LODs and QA.</p><ul class="credits-list">${sorted(
+    c.neural,
+  ).map(
+    (n) =>
+      html`<li>${recordLine(n)}${n.terms && html` · ${external(n.terms, 'service terms')}`}</li>`,
+  )}<li>Outputs committed with their record.json in ${external(href, `recipes/${c.folder}/neural/`)}; the compile in this page fetches them (${megabytes(bytes)}) and reuses them.</li></ul>`;
 }

@@ -4,43 +4,13 @@
 // route (console.log / info / debug with any number of arguments, or `process.stdout.write`).
 
 import { expect, it } from 'bun:test';
-import { run } from './run.ts';
-
-type Write = typeof process.stdout.write;
-
-/**
- * Runs `task` and returns every byte it sent to stdout, with stderr muted. Bun's console writes
- * natively, not through `process.stdout.write`, so both routes are captured.
- */
-async function capture<T>(task: () => Promise<T>): Promise<{ result: T; stdout: string }> {
-  const { log, info, debug, error, warn } = console;
-  const [out, err] = [process.stdout.write, process.stderr.write];
-  const decoder = new TextDecoder();
-  let stdout = '';
-  const line = (...parts: unknown[]): void => {
-    stdout += `${parts.map(String).join(' ')}\n`;
-  };
-  process.stdout.write = ((chunk: string | Uint8Array) => {
-    stdout += typeof chunk === 'string' ? chunk : decoder.decode(chunk);
-    return true;
-  }) as Write;
-  process.stderr.write = (() => true) as Write;
-  Object.assign(console, { log: line, info: line, debug: line, error: () => {}, warn: () => {} });
-  try {
-    return { result: await task(), stdout };
-  } finally {
-    Object.assign(console, { log, info, debug, error, warn });
-    process.stdout.write = out;
-    process.stderr.write = err;
-  }
-}
+import { capture, t3d } from './fixture-run.ts';
 
 const stdoutOf = async (argv: readonly string[]): Promise<{ code: number; stdout: string }> => {
   // Before a `--`: what follows one belongs to the command `t3d queue run` starts.
   const at = argv.includes('--') ? argv.indexOf('--') : argv.length;
   const line = [...argv.slice(0, at), '--json', ...argv.slice(at)];
-  const { result, stdout } = await capture(() => run(line));
-  return { code: result, stdout };
+  return t3d(...line);
 };
 
 it('the harness sees stdout by every route, so a stray line cannot hide', async () => {
@@ -88,6 +58,13 @@ const CASES: readonly (readonly string[])[] = [
   ['queue', 'run', '--cpu', '0', '--', 'true'],
   ['build', 'a.ts', '--max-wait', 'soon'],
   ['nope'],
+  ['--json', 'build', 'a.ts'],
+  ['explain'],
+  ['explain', 'T3D_NO_SUCH_CODE'],
+  ['new'],
+  ['new', 'Not Snake'],
+  ['mcp', '--nope'],
+  ['build', 'a.ts', '--out='],
 ];
 
 for (const argv of CASES)

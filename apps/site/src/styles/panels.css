@@ -1,4 +1,87 @@
-/* Asset page extras: compile progress, the LOD0 button, quality, sounds, renders, file picker. */
+/* Asset page extras: copyable code, how to use it, compile progress, quality, sounds, renders. */
+
+/* A command or snippet with its Copy button (copy.ts). */
+.snippet {
+  position: relative;
+  min-width: 0;
+  margin: 0.6rem 0;
+}
+
+.snippet pre {
+  margin: 0;
+  padding: 0.75rem 5rem 0.75rem 0.9rem;
+  overflow-x: auto;
+  background: var(--code-bg);
+  border: 1px solid var(--rule-strong);
+}
+
+/* A command is read whole before it is run, so it wraps instead of scrolling. */
+.snippet.command pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.snippet .copy {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+
+.install .copy {
+  border-width: 0 0 0 1px;
+}
+
+/* Use it: building it, and the engine of your choice (one radio per engine, no script). */
+.use {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.5rem 2rem;
+}
+
+.use > div {
+  min-width: 0;
+}
+
+.use h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.9375rem;
+}
+
+.use p {
+  margin: 0 0 0.6rem;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+.use .segmented {
+  font: 0.8125rem var(--font-mono);
+}
+
+.engine {
+  display: none;
+  min-height: 9rem;
+}
+
+.use:has([value="three"]:checked) [data-engine="three"],
+.use:has([value="godot"]:checked) [data-engine="godot"],
+.use:has([value="unity"]:checked) [data-engine="unity"],
+.use:has([value="unreal"]:checked) [data-engine="unreal"] {
+  display: block;
+}
+
+.engine ol {
+  margin: 0.6rem 0;
+  padding-left: 1.2rem;
+}
+
+.engine li {
+  margin: 0.3rem 0;
+}
 
 .progress {
   position: relative;
@@ -50,10 +133,6 @@
 
 .lod0-cta:hover {
   background: #8a2a08;
-}
-
-.lod0-cta[hidden] {
-  display: none;
 }
 
 /* Quality */
@@ -176,32 +255,43 @@
   color: var(--redline);
 }
 
-/* Renders */
+/* Renders: the two sheets side by side, then the small images at their own size (a 64 px icon
+   blown up to a column would look broken, and it is meant to be seen small). */
 .renders {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
 }
 
 .render {
   margin: 0;
+  min-width: 0;
 }
 
 .render-sheet,
 .render-blueprint {
-  grid-column: 1 / -1;
+  flex: 1 1 max(45%, min(100%, 24rem));
 }
 
 .render img {
   display: block;
-  width: 100%;
+  max-width: 100%;
   height: auto;
   background: #fff;
   border: 1px solid var(--rule-strong);
 }
 
+.render-sheet img,
+.render-blueprint img {
+  width: 100%;
+}
+
 .render-icon img {
-  max-width: 12rem;
+  width: 128px;
+}
+
+.render-portrait img {
+  width: 256px;
 }
 
 .render figcaption {

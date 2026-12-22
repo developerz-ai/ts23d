@@ -50,8 +50,9 @@ export interface Emitter {
   readonly size: readonly [number, number];
   /** Linear sRGB start colour; engines fade to transparent. */
   readonly color?: Vec3;
-  /** Initial speed m/s along `dir`, with cone spread in degrees. */
+  /** Initial speed along `dir`, m/s. */
   readonly speed?: number;
+  /** Cone the particles spread into round `dir`, degrees. */
   readonly spreadDeg?: number;
   /** 'always' (chimney), 'moving' (track dust), 'event' (muzzle — fired by game code). */
   readonly when?: 'always' | 'moving' | 'event';
@@ -70,12 +71,16 @@ export interface Socket {
 }
 
 export interface SocketOptions extends Socket {
+  /** Position in the parent's space, metres; default its pivot. */
   readonly at?: Vec3;
+  /** Part it rides on (already added); default the asset's root. */
   readonly parent?: string;
 }
 
 export interface ParticleEmitterOptions extends Emitter {
+  /** Position in the parent's space, metres; default its pivot. */
   readonly at?: Vec3;
+  /** Part it rides on (already added); default the asset's root. */
   readonly parent?: string;
 }
 
@@ -106,13 +111,16 @@ export interface SoundEmitter {
   readonly gain?: number;
   /** 'always' (autoplay: engine idle), 'moving', 'event' (default: game code plays it). */
   readonly when?: 'always' | 'moving' | 'event';
-  /** Distance (m) at full volume (default 1) and beyond which it is silent (0 = none). */
+  /** Distance up to which it plays at full volume, metres; default 1. */
   readonly refDistance?: number;
+  /** Distance beyond which it is silent, metres; 0 = none. */
   readonly maxDistance?: number;
 }
 
 export interface SoundEmitterOptions extends SoundEmitter {
+  /** Position in the parent's space, metres; default its pivot. */
   readonly at?: Vec3;
+  /** Part it rides on (already added); default the asset's root. */
   readonly parent?: string;
 }
 
@@ -163,15 +171,25 @@ export interface Connect {
   readonly why?: string;
 }
 
+/** Options of `ctx.part` and `ctx.group`; all optional. */
 export interface PartOptions extends PartPhysics {
-  /** Pivot in the parent's space; the mesh is authored relative to it. */
+  /** Pivot in the parent's space, metres (default [0, 0, 0]); the mesh is modelled round it. */
   readonly at?: Vec3;
+  /** Name of a part or group already added; default the asset's root. */
   readonly parent?: string;
   /** Rotation about local Z, radians. A part that also moves goes inside a yawed group. */
   readonly yaw?: number;
+  /**
+   * How it moves in the baked `run` clip, about its own pivot:
+   * `{ kind: 'spin', axis: [0, 1, 0], rps: 2 }`, `{ kind: 'sway', axis, degrees: 80, hz: 0.5 }`.
+   */
   readonly motion?: Motion;
-  /** Parts this moving part may legitimately pass through (an axle in its bearing). QA `clashes`. */
+  /**
+   * Parts this moving part may legitimately pass through (an axle in its bearing), by whole name.
+   * QA `clashes`.
+   */
   readonly clearOf?: readonly string[];
+  /** Default 'opaque'. See-through ones take `defineAsset({ optics })`. */
   readonly surface?: Surface;
   /**
    * Paint slot this part's colour belongs to (`paint: 'body'`): a slot declared in
@@ -232,8 +250,11 @@ export type JointOptions = Omit<Joint, 'name'>;
 export interface UseOptions {
   /** Prefix for every instanced part: `house_3` → `house_3_roof`, `house_3_door_0`. */
   readonly prefix: string;
+  /** Where the child's origin goes in the parent's space, metres; default [0, 0, 0]. */
   readonly at?: Vec3;
+  /** Rotation about Z, radians. There is no scale: give the child a size parameter. */
   readonly yaw?: number;
+  /** Part of this asset it rides on (already added); default the asset's root. */
   readonly parent?: string;
   /** Per-instance seed, so ten copies of one recipe are ten variants. */
   readonly seed?: number;

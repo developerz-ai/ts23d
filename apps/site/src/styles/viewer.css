@@ -1,0 +1,398 @@
+/* The viewer: stage, poster, compile progress, toolbars, parts list, tier switch and credits. */
+
+.viewport {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  max-height: 78vh;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse 85% 90% at 50% 40%, var(--studio-hi), var(--studio-lo));
+  border: 1px solid var(--rule-strong);
+}
+
+.viewport canvas,
+.viewer-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.viewport canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.viewport canvas:active {
+  cursor: grabbing;
+}
+
+.viewer-poster {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.viewer-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.loading {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  width: min(22rem, calc(100% - 2rem));
+  margin: 0;
+  padding: 0.45rem 0.7rem 0.5rem;
+  font: 600 0.75rem var(--font-mono);
+  color: var(--studio-ink);
+  background: rgb(255 255 255 / 0.86);
+  border: 1px solid #9fb3cc;
+}
+
+.loading p {
+  margin: 0;
+}
+
+.loading-text::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border: 2px solid #b5380b;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: -0.05rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* A compile that failed, or no WebGL: the overlay is a message, not a spinner. */
+.loading.failed .loading-text::before {
+  display: none;
+}
+
+.loading.failed {
+  border-color: #b5380b;
+}
+
+.scenario-tag,
+.viewport-hint {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  font: 0.75rem var(--font-mono);
+  color: var(--studio-ink-muted);
+  pointer-events: none;
+}
+
+.scenario-tag {
+  top: 0.6rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  background: rgb(255 255 255 / 0.75);
+  color: var(--studio-ink);
+}
+
+.viewport-hint {
+  right: 0.75rem;
+  bottom: 0.6rem;
+}
+
+.hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hint-touch {
+    display: inline;
+  }
+
+  .hint-mouse {
+    display: none;
+  }
+}
+
+/* While a compile runs, its box takes the hint's place. */
+.viewer[aria-busy] .viewport-hint,
+.loading.failed ~ .viewport-hint {
+  display: none;
+}
+
+.retry {
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.75rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+  font: 0.8125rem var(--font-mono);
+}
+
+.segmented {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+}
+
+.segmented label {
+  position: relative;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  display: block;
+  padding: 0.4rem 0.7rem;
+  border-right: 1px solid var(--rule);
+}
+
+.segmented label:last-of-type span {
+  border-right: 0;
+}
+
+.segmented input:checked + span {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.play {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.play[aria-pressed="true"] {
+  border-color: var(--redline);
+  color: var(--redline);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--redline);
+}
+
+.toolbar-label {
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+}
+
+.livery {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.livery select {
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.measure-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.measure-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.1rem 0.35rem;
+  font: 600 0.75rem var(--font-mono);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  border: 1px solid currentColor;
+}
+
+.ruler-readout {
+  margin: 0.4rem 0 0;
+  font: 0.8125rem var(--font-mono);
+  color: var(--redline);
+}
+
+.live-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 0;
+  font: 0.75rem var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.live-stats dt {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.live-stats dt::after {
+  content: " ";
+}
+
+.live-stats dd {
+  margin: 0 0.25rem 0 0;
+  color: var(--ink);
+}
+
+.live-stats div,
+.live-stats {
+  align-items: baseline;
+}
+
+.parts-box {
+  margin-top: 0.75rem;
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
+}
+
+.parts-box summary {
+  cursor: pointer;
+  padding: 0.6rem 0.8rem;
+  font: 600 0.8125rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.parts-box summary .section-note {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.parts {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.8rem 0.8rem;
+  columns: 2 16rem;
+  column-gap: 1.5rem;
+  font-size: 0.8125rem;
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.15rem 0 0.15rem calc(var(--depth, 0) * 1rem);
+  border-bottom: 1px dotted var(--rule);
+  break-inside: avoid;
+  cursor: default;
+}
+
+.parts li:hover,
+.parts li:focus {
+  background: color-mix(in srgb, var(--redline) 12%, transparent);
+  outline: none;
+}
+
+.parts li.moves code,
+.parts li.emits code {
+  color: var(--redline);
+}
+
+.part-meta {
+  font: 0.75rem var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* No WebGL: the committed render stands alone; the live-model controls would do nothing. */
+.viewer.no-webgl .toolbar,
+.viewer.no-webgl .parts-box,
+.viewer.no-webgl .viewport-hint {
+  display: none;
+}
+
+/* Clip picker (every baked clip) beside Play. */
+.clip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.clip select {
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+/* The two tiers of one asset, and what made the shown one. */
+.tier-bar {
+  display: flex;
+  padding: 0.6rem 0 0;
+  font: 0.8125rem var(--font-mono);
+}
+
+.tier-switch input:checked + span {
+  background: var(--redline);
+  color: var(--paper);
+}
+
+.credits {
+  padding: 0.5rem 0 0.1rem;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.credits-line {
+  margin: 0 0 0.25rem;
+  color: var(--ink);
+}
+
+.credits-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 0.75rem var(--font-mono);
+}
+
+.credits-list li + li {
+  margin-top: 0.15rem;
+}
+
+.tier-bar:empty,
+.credits:empty {
+  display: none;
+}

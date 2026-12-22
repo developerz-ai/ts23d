@@ -10,8 +10,8 @@ import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
 import { MESHY_TERMS, meshyAdapter } from './meshy-adapter.ts';
 import { FAKE_API, FAKE_CDN, type FakeReply, fakeMeshy } from './meshy-fake.ts';
-import { memoryPending } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
+import { memoryPending } from './pending-store.ts';
 import { neuralCache } from './recipe-cache.ts';
 import { recordJson } from './record.ts';
 import { sha256Hex } from './sha256.ts';
@@ -111,7 +111,7 @@ describe('meshyAdapter: failures first', () => {
   });
   test('timeout keeps the task id; a rerun resumes polling it with no new POST (no double charge)', async () => {
     const pending = memoryPending();
-    const e = await err(image(opts({ pending, jobTimeoutMs: 20 })));
+    const e = await err(image(opts({ pending, jobTimeoutMs: 400 })));
     expect([e.code, e.fix.includes('resume polling task i-1')]).toEqual([
       'T3D_NEURAL_FAILED',
       true,
@@ -126,22 +126,24 @@ describe('meshyAdapter: failures first', () => {
     // Only the memo "these bytes came from task i-1" stays (a later rig names the task).
     expect([...pending.map]).toEqual([[`glb:${sha256Hex(GLB)}`, 'i-1']]);
   });
-  test('a resumed task that is gone (404) → entry dropped, fix says a rerun creates a new one', async () => {
+  test('a resumed task this key cannot see (404) → kept: another account may have paid for it', async () => {
     const pending = memoryPending();
-    await err(image(opts({ pending, jobTimeoutMs: 20 })));
+    await err(image(opts({ pending, jobTimeoutMs: 400 })));
     script.gone = ['i-1'];
     const e = await err(image(opts({ pending })));
-    expect([e.message.includes('404'), e.fix.includes('new task')]).toEqual([true, true]);
-    expect(pending.map.size).toBe(0);
+    expect(e.message).toContain('HTTP 404');
+    expect(e.fix).toContain('the API key that made it');
+    expect(e.fix).toContain('delete entry');
+    expect([...pending.map.values()]).toEqual(['i-1']);
   });
   test('rate-limit 429 past the deadline → T3D_NEURAL_FAILED "rate limited"', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'Rate limit exceeded' } });
-    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 30 })));
+    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 400 })));
     expect([e.code, e.message.includes('rate limited')]).toEqual(['T3D_NEURAL_FAILED', true]);
   });
   test('NoMorePendingTasks 429 past the deadline → fix names the plan concurrency', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'NoMorePendingTasks' } });
-    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 30 })));
+    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 400 })));
     expect([
       e.message.includes('too many pending tasks'),
       e.fix.includes('concurrent tasks'),
@@ -153,10 +155,28 @@ describe('meshyAdapter: failures first', () => {
     script.fileType = 'application/octet-stream';
     expect((await err(image(opts()))).code).toBe('T3D_NEURAL_OUTPUT_INVALID');
   });
-  test('a GLB over maxTriangles is refused', async () => {
-    script.polls = [done()];
-    const e = await err(image(opts(), { ...IMAGE_REQ, maxTriangles: 2 }));
+  test('a GLB over maxTriangles is refused; asking again fetches it, it is not bought twice', async () => {
+    const pending = memoryPending();
+    script.polls = [done(), done()];
+    const small = { ...IMAGE_REQ, maxTriangles: 2 };
+    const e = await err(image(opts({ pending }), small));
     expect([e.code, e.message.includes('cap 2')]).toEqual(['T3D_NEURAL_OUTPUT_INVALID', true]);
+    expect(e.fix).toContain('fetches it again at no charge');
+    await err(image(opts({ pending }), small));
+    expect(posts('v1/image-to-3d').length).toBe(1);
+  });
+  test('a result over the recipe cap is not bought again when it is asked with keep: local', async () => {
+    const pending = memoryPending();
+    script.polls = [done(), done()];
+    const job = { task: 'mesh' as const, request: IMAGE_REQ, inputs };
+    const cache = () => neuralCache({ recipe: 'wolf', capBytes: 10 });
+    const e = await err(cache().fill(meshyAdapter(opts({ pending })), job));
+    expect([e.message.includes('cap 10'), e.fix.includes("keep: 'local'")]).toEqual([true, true]);
+    expect(e.fix).toContain('at no charge');
+    await cache().fill(meshyAdapter(opts({ pending })), { ...job, keep: 'local' });
+    expect(posts('v1/image-to-3d').length).toBe(1);
+    // Kept now: only the memo "these bytes came from task i-1" is left.
+    expect([...pending.map.keys()]).toEqual([`glb:${sha256Hex(GLB)}`]);
   });
   test('SUCCEEDED without model_urls.glb, or an unsupported image type → T3D_NEURAL_FAILED', async () => {
     script.polls = [done(null)];

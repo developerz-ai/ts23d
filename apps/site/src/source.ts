@@ -1,67 +1,80 @@
 // The source panel: the recipe's TypeScript, lightly highlighted. This text *is* the asset.
-// Multi-file recipes get a file picker (entry first, then siblings and nested modules).
+// Multi-file recipes get a file picker (entry first, then siblings and nested modules). Nothing
+// loads until the panel is near the viewport.
 
-import type { Recipe } from './recipes.ts';
+import { highlight } from './highlight.ts';
 
-const KEYWORDS =
-  /\b(import|from|export|const|let|for|of|if|else|return|function|as|type|interface|new|true|false|null|undefined)\b/;
-// Order matters: comments and strings swallow anything that looks like a keyword inside them.
-const TOKEN = new RegExp(
-  [
-    String.raw`(\/\/[^\n]*|\/\*[\s\S]*?\*\/)`,
-    String.raw`('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\x60(?:\\.|[^\x60\\])*\x60)`,
-    String.raw`\b(\d+(?:\.\d+)?)\b`,
-    KEYWORDS.source,
-  ].join('|'),
-  'g',
-);
-const CLASSES = ['tok-comment', 'tok-string', 'tok-number', 'tok-keyword'];
+export class SourcePanel {
+  private readonly title: HTMLElement | null;
+  private readonly picker: HTMLSelectElement | null;
+  private readonly code: HTMLElement | null;
+  /** The recipe entry asked for, and the one on show: they differ until the panel is seen. */
+  private entry = '';
+  private filled = '';
+  private near = false;
+  private token = 0;
 
-const escapeHtml = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-export function highlight(source: string): string {
-  let out = '';
-  let last = 0;
-  for (const m of source.matchAll(TOKEN)) {
-    const at = m.index ?? 0;
-    out += escapeHtml(source.slice(last, at));
-    const group = m.slice(1).findIndex((g) => g !== undefined);
-    out += `<span class="${CLASSES[group] ?? ''}">${escapeHtml(m[0])}</span>`;
-    last = at + m[0].length;
+  constructor(root: HTMLElement) {
+    this.title = root.querySelector('[data-source-file]');
+    this.picker = root.querySelector('[data-source-pick]');
+    this.code = root.querySelector('pre code');
+    // The listing scrolls, so keyboard users need to be able to focus it.
+    this.code?.parentElement?.setAttribute('tabindex', '0');
+    this.picker?.addEventListener('change', () => void this.show(this.picker?.value ?? this.entry));
+    new IntersectionObserver(
+      ([e]) => {
+        this.near = e?.isIntersecting ?? false;
+        void this.fill();
+      },
+      { rootMargin: '600px' },
+    ).observe(root);
   }
-  return out + escapeHtml(source.slice(last));
-}
 
-export function renderSource(root: HTMLElement, file: string, source: string): void {
-  const title = root.querySelector<HTMLElement>('[data-source-file]');
-  const pre = root.querySelector<HTMLElement>('pre');
-  const code = root.querySelector<HTMLElement>('pre code');
-  // The listing scrolls, so keyboard users need to be able to focus it.
-  if (pre) pre.tabIndex = 0;
-  if (title) title.textContent = `recipes/${file}`;
-  if (code) code.innerHTML = highlight(source);
-}
-
-let token = 0;
-
-/** Show `recipe`'s entry file, with a picker over all of its files when there are several. */
-export function renderRecipe(root: HTMLElement, recipe: Recipe): void {
-  const ticket = ++token;
-  const picker = root.querySelector<HTMLSelectElement>('[data-source-pick]');
-  const show = (file: string): void =>
-    void recipe.source(file).then((text) => {
-      if (ticket === token) renderSource(root, file, text);
-    });
-  if (picker) {
-    picker.hidden = recipe.files.length < 2;
-    picker.replaceChildren(
-      ...recipe.files.map((f) =>
-        Object.assign(document.createElement('option'), { value: f, textContent: f }),
-      ),
-    );
-    picker.onchange = () => show(picker.value);
-    picker.setAttribute('aria-label', `Recipe file (${recipe.files.length} files)`);
+  /** The recipe of the asset now on the page. */
+  open(file: string): void {
+    if (file !== this.entry) this.clear();
+    this.entry = file;
+    void this.fill();
   }
-  show(recipe.file);
+
+  /** Nothing of the last recipe stays: its listing, its files, an answer still on its way. */
+  private clear(): void {
+    this.token++;
+    this.filled = '';
+    if (this.title) this.title.textContent = '';
+    if (this.code) this.code.textContent = '';
+    if (this.picker) this.picker.hidden = true;
+  }
+
+  private async fill(): Promise<void> {
+    if (!this.near || this.entry === this.filled) return;
+    this.filled = this.entry;
+    await this.show(this.entry);
+  }
+
+  private async show(file: string): Promise<void> {
+    const ticket = ++this.token;
+    const { entry } = this;
+    if (this.title) this.title.textContent = `recipes/${file}`;
+    try {
+      const { filesOf, sourceOf } = await import('./recipes.ts');
+      const text = await sourceOf(file);
+      if (ticket !== this.token) return;
+      if (this.code) this.code.innerHTML = highlight(text).text;
+      this.pick(filesOf(entry), file);
+    } catch (error) {
+      if (ticket !== this.token) return;
+      console.error(`ts23d: recipes/${file} did not load`, error);
+      this.filled = '';
+      if (this.code)
+        this.code.textContent = `recipes/${file} did not load. Reload the page to try again.`;
+    }
+  }
+
+  private pick(files: readonly string[], shown: string): void {
+    if (!this.picker) return;
+    this.picker.hidden = files.length < 2;
+    this.picker.setAttribute('aria-label', `Recipe file (${files.length} files)`);
+    this.picker.replaceChildren(...files.map((f) => new Option(f, f, false, f === shown)));
+  }
 }

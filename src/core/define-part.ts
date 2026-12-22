@@ -3,6 +3,7 @@
 // per (name, params, LOD) and cached, composable (parts call parts), described for a catalogue.
 // Pure core: a part's build imports primitives itself; core only runs and caches it.
 
+import { lendMesh } from './build-guard.ts';
 import {
   checkDefaults,
   type Overrides,
@@ -16,7 +17,7 @@ import { pieceMesh, placedMesh, placePiece } from './define-part-place.ts';
 import type { BuildContext } from './definition.ts';
 import { Ts23dError } from './errors.ts';
 import { type MaterialUse, noteMaterial, trackMaterials } from './material-use.ts';
-import { type Mesh, merge } from './mesh.ts';
+import { checkMeshInput, type Mesh, merge } from './mesh.ts';
 import type { Lod, Motion, PartOptions, Surface } from './part.ts';
 import { createRng, type Rng } from './rng.ts';
 import type { Placement } from './transform.ts';
@@ -40,7 +41,9 @@ export interface PartPiece {
 
 /** What a part's build receives: the LOD it builds for, a stable rng, and other parts. */
 export interface PartBuilder {
+  /** The LOD being built (after `lod.map`). */
   readonly lod: Lod;
+  /** The value for this LOD: `b.pick([24, 12, 6])`. */
   pick<T>(perLod: readonly [T, T, T]): T;
   /** Seeded from (part name, params): identical calls draw identical numbers. */
   readonly rng: Rng;
@@ -61,14 +64,17 @@ export interface PartLodPolicy {
 export interface PartDefinition<P extends object> {
   /** snake_case; also the catalogue key and the cache key. */
   readonly name: string;
+  /** One line for the catalogue. */
   readonly description: string;
   readonly tags?: readonly string[];
   /** Defaults for every parameter; their types are the parameter types. */
   readonly params: P;
+  /** Unit, range, choices and a line of doc per parameter: `{ length: { unit: 'm', min: 0 } }`. */
   readonly schema?: ParamSchema<P>;
   /** Cross-parameter rule; return the problem in words, or undefined when fine. */
   readonly validate?: (p: Readonly<P>) => string | undefined;
   readonly lod?: PartLodPolicy;
+  /** One mesh, or named pieces (a hinge's two leaves). Pure: the result is cached per params. */
   build(b: PartBuilder, p: Readonly<P>): Mesh | readonly PartPiece[];
 }
 
@@ -112,11 +118,21 @@ const EMPTY: Mesh = merge([]);
 const CACHE_CAP = 256;
 const lodOf = (l: LodLike | undefined): Lod => (typeof l === 'object' ? l.lod : (l ?? 0));
 
+/**
+ * A reusable parametric part: `const bolt = definePart({ name: 'bolt', description, params:
+ * { length: 0.02 }, build: (b, p) => mesh })`, then `bolt(ctx, 'bolt_0', { length: 0.03 }, { at })`
+ * or `bolt.mesh({ length: 0.03 }, ctx)` to merge many.
+ */
 export function definePart<P extends object>(def: PartDefinition<P>): DefinedPart<P> {
   if (!/^[a-z][a-z0-9_]*$/.test(def.name))
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `part name '${def.name}' is not snake_case`,
       fix: 'rename it to [a-z][a-z0-9_]* — it keys the catalogue and the cache',
+    });
+  if (typeof def.build !== 'function' || typeof def.params !== 'object' || def.params === null)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `definePart '${def.name}' has no ${typeof def.build === 'function' ? 'params' : 'build function'}`,
+      fix: 'give the defaults and the build: params: { length: 0.02 }, build: (b, p) => mesh (no parameters: params: {})',
     });
   checkDefaults(def.name, def.params);
   if (def.lod) checkLodPolicy(def.name, def.lod);
@@ -128,7 +144,13 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
   const params = (o?: Overrides<P>): Readonly<P> =>
     resolveParams(def.name, def.params, def.schema, o, def.validate);
 
-  const built = (o: Overrides<P> | undefined, l: LodLike | undefined, upTo?: Lod) => {
+  /** An edit to a cached mesh would reach every later use, so each use checks it is as it was built. */
+  const lend = (e: Entry): void => {
+    for (const m of [e.merged, ...e.pieces.map((p) => p.mesh)])
+      if (m) lendMesh(`part '${def.name}'`, m);
+  };
+
+  const built = (o: Overrides<P> | undefined, l: LodLike | undefined, upTo?: Lod): Entry | null => {
     const asked = lodOf(l);
     const limit = upTo ?? def.lod?.upTo;
     if (limit !== undefined && asked > limit) return null;
@@ -139,12 +161,14 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
     if (hit) {
       hits++;
       for (const u of hit.uses) noteMaterial(u);
+      lend(hit);
       return hit;
     }
     builds++;
     const { value: out, uses } = trackMaterials(`part '${def.name}'`, () =>
       def.build(builder(lod, `${def.name}|${key}`), p),
     );
+    if (!isPieces(out)) checkMeshInput(`part '${def.name}': its build`, out);
     const pieces: readonly PartPiece[] = isPieces(out)
       ? checkPieces(def.name, out)
       : [{ name: 'mesh', mesh: out }];
@@ -154,10 +178,16 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
       if (oldest !== undefined) cache.delete(oldest);
     }
     cache.set(key, entry);
+    lend(entry);
     return entry;
   };
 
   const add = (ctx: BuildContext, name: string, o?: Overrides<P>, call: PartCall = {}): void => {
+    if (typeof ctx?.part !== 'function')
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `part '${def.name}' was called without ctx`,
+        fix: `pass it first: ${def.name}(ctx, '${def.name}_0', { … }); for the mesh alone use ${def.name}.mesh({ … }, ctx)`,
+      });
     const { place, upTo, ...opts } = call;
     const b = built(o, ctx.lod, upTo);
     if (!b) return;
@@ -237,6 +267,7 @@ function checkPieces(part: string, pieces: readonly PartPiece[]): readonly PartP
         cause: `part '${part}' returned piece '${pc.name}' (${seen.has(pc.name) ? 'duplicate' : 'not snake_case'})`,
         fix: 'give each piece a unique snake_case name: frame, sash, glass',
       });
+    if (pc.mesh !== null) checkMeshInput(`part '${part}': piece '${pc.name}'`, pc.mesh);
     seen.add(pc.name);
   }
   return pieces;

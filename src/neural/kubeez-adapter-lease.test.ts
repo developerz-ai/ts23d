@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
 import { kubeezAdapter } from './kubeez-adapter.ts';
+import { memoryPending } from './pending-store.ts';
 import type { WireFetch, WireReply } from './wire.ts';
 
 const ROUTER = 'https://router.test';
@@ -76,6 +77,7 @@ const opts = (f: WireFetch) => ({
   pollMs: 1,
   backoffMs: 1,
   fetch: f,
+  pending: memoryPending(),
 });
 
 describe('kubeezAdapter keyRouter: failures first', () => {
@@ -105,6 +107,26 @@ describe('kubeezAdapter keyRouter: failures first', () => {
     );
     expect(e instanceof Ts23dError && e.fix).toContain('out of credit');
   });
+  // The router hands out one key, for the model list, and then refuses. A lease this short is asked
+  // for again by the create, which is then never sent; a longer one is used, and refused by Kubeez.
+  for (const [name, f, posts] of [
+    ['before the create is sent', fake([], 1, 30_000), 0],
+    ['after Kubeez refused the first key', fake([402]), 1],
+  ] as const)
+    test(`no key to be had ${name}: nothing was made, so there is nothing to look up`, async () => {
+      let leases = 0;
+      const fetch: WireFetch = async (url, init) =>
+        url === `${ROUTER}/v1/leases` && leases++ > 0 ? reply(429, {}) : f.fetch(url, init);
+      const o = opts(fetch);
+      const e = await runJob(kubeezAdapter(o), { task: 'image', request: REQ }).then(
+        () => undefined,
+        (x: unknown) => x,
+      );
+      expect(String(e)).toContain('lease from pool');
+      expect(String(e)).not.toContain('may be made');
+      expect(f.kubeez.filter((k) => k.path === '/v1/generate/media').length).toBe(posts);
+      expect(o.pending.map.size).toBe(0);
+    });
   test('out of credits twice → T3D_NEURAL_FAILED, both keys reported, no key in the error', async () => {
     const f = fake([402, 402]);
     const e = await runJob(kubeezAdapter(opts(f.fetch)), { task: 'image', request: REQ }).then(
@@ -140,6 +162,21 @@ describe('kubeezAdapter keyRouter: the API', () => {
     expect(leases.slice(-3)).toEqual(['acct3', 'acct3', 'acct3']);
     const polls = f.kubeez.filter((k) => k.path === '/v1/generate/media/g1').map((k) => k.key);
     expect(polls).toEqual(['sk_live_acct3', 'sk_live_acct3', 'sk_live_acct3']);
+  });
+  test('a resumed generation is polled with the account that made it', async () => {
+    const pending = memoryPending();
+    const slow = fake([], 1_000_000);
+    const job = { task: 'image' as const, request: REQ };
+    await runJob(kubeezAdapter({ ...opts(slow.fetch), pending, jobTimeoutMs: 400 }), job).then(
+      () => expect.unreachable(),
+      () => undefined,
+    );
+    expect([...pending.map.values()]).toEqual(['g1@acct1']);
+    const next = fake([], 0);
+    await runJob(kubeezAdapter({ ...opts(next.fetch), pending }), job);
+    expect(next.kubeez.some((k) => k.path === '/v1/generate/media')).toBe(false);
+    const polls = next.kubeez.filter((k) => k.path === '/v1/generate/media/g1').map((k) => k.key);
+    expect(polls).toEqual(['sk_live_acct1']);
   });
   test('apiKey wins over keyRouter: the router is never called', async () => {
     const f = fake([]);

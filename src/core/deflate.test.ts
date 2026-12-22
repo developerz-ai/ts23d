@@ -66,6 +66,13 @@ describe('deflate (pure TypeScript zlib stream)', () => {
     const got = Object.fromEntries(Object.entries(CASES).map(([k, v]) => [k, sha(deflate(v))]));
     expect(got).toEqual({ ...GOLDEN });
   });
+  test('the runtime inflater reads back every size round a match, window and block limit', () => {
+    // 258 = longest match, 32768 = window, 16384 tokens = one block, 65535 = stored block.
+    for (const edge of [3, 258, 16_384, 32_768, 65_535])
+      for (let n = edge - 2; n <= edge + 2; n++)
+        for (const data of [noise(n), new Uint8Array(n).fill(9), TEXT.slice(0, n)])
+          expect(same(new Uint8Array(inflateSync(deflate(data))), data)).toBe(true);
+  });
   test('a flipped payload byte fails the Adler-32 check in the runtime inflater', () => {
     const z = deflate(TEXT);
     const bad = z.slice();

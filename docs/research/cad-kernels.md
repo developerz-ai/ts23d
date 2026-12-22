@@ -12,8 +12,7 @@ Four rules follow from the spike: model in millimetres, mesh with absolute defle
 thread, clear the cached triangulation before each LOD, and gate features per LOD. The LOD2 budget
 comes from that last rule, because OCCT's mesher has a floor of about 700 triangles on this part.**
 
-Research as of 2026-12-07, for plan 101 (CAD tier), slice 01. Scratch scripts live in
-`tmp/cad-spike/` (gitignored); the two modelling scripts are listed in full at the end. Every number
+Research as of 2026-12-07, for plan 101 (CAD tier), slice 01. The two modelling scripts are listed in full at the end. Every number
 below names the command that produced it. Paths are relative to the repository root unless they
 start with `~`.
 
@@ -253,7 +252,7 @@ Warm runs on the local machine, three runs each, `/usr/bin/time -f "%e s %M KB"`
 Per job, build123d takes 6.2 times as long as FreeCAD in wall time. Kernel work (build plus meshing)
 differs by at most 2.5 times; the rest of the gap is the import. build123d's mesh time includes
 converting OCCT nodes into Python `Vector` objects, and FreeCAD's does not. Both are single-threaded
-CPU work, which fits the one `cpu` queue token planned in overview.md.
+CPU work, which fits one `cpu` queue token.
 
 ## 8. Consequences for plan 101
 
@@ -263,8 +262,7 @@ CPU work, which fits the one `cpu` queue token planned in overview.md.
 - **Slice 03 (adapters):** the job script models in millimetres and calls `Clean_s` with an
   absolute, serial `BRepMesh_IncrementalMesh` (rules 1 to 3). It pins the STEP timestamp. Running
   every `cad` job of one `neural run` in a single Python process, so the 1.45 s import is paid
-  once, is deferred: as shipped, each job spawns its own process (planned in
-  `docs/plans/roadmap.md`). The adapter installs from a lock file and reports `libGL.so.1` as
+  once, was not built: each job spawns its own process. The adapter installs from a lock file and reports `libGL.so.1` as
   missing (`libgl1`). The FreeCAD adapter finds `freecadcmd` under `~/.ts23d/freecad/usr/bin/` and
   keeps face names with one `MeshPart` call per LOD using `Segments=True` (one segment per face). The model id includes the OCCT version (8.0.1 and 8.0.2 here).
 - **Slice 04 (gate):** weld at 10 µm or finer, not at `closed.ts`'s 0.1 mm (rule 4); otherwise

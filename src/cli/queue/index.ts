@@ -16,5 +16,6 @@ export {
 export { queueChecks } from './doctor.ts';
 export { grantedCpu } from './held.ts';
 export { classOfAdapter, needOf } from './needs.ts';
+export { type Spare, spareCpu } from './spare.ts';
 export { type QueueStatus, queueStatus } from './status.ts';
 export { queued } from './wrap.ts';

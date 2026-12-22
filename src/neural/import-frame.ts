@@ -3,8 +3,9 @@
 // A similarity (rotation, uniform scale, offset), so points, offsets and directions each have
 // their own map. The same rules as importGlb (`up`, `front`, `scale`, `height`, `fit`, `place`).
 
-import { type Bounds, Ts23dError, type Vec3 } from '../core/index.ts';
+import type { Bounds, Vec3 } from '../core/index.ts';
 import type { ImportOptions } from './import-glb.ts';
+import { fault } from './wire-errors.ts';
 
 type Axis = NonNullable<ImportOptions['up']>;
 
@@ -27,7 +28,7 @@ export interface ImportFrame {
 }
 
 const unsupported = (cause: string, fix: string): never => {
-  throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', { cause, fix });
+  throw fault('T3D_IMPORT_UNSUPPORTED', { cause, fix });
 };
 
 /** Axes and unit scale only (no fit, no placement): what bounds are measured in. */

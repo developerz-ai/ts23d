@@ -1,0 +1,65 @@
+import { afterAll, expect, it } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nextLine } from './next.ts';
+
+const dir = await mkdtemp(join(tmpdir(), 't3d-next-'));
+afterAll(() => rm(dir, { recursive: true, force: true }));
+await Bun.write(join(dir, 'wolf/wolf.ts'), 'export {};\n');
+
+const args = { cmd: 'build', out: 'out' } as const;
+const error = (code: 'T3D_RECIPE_NOT_FOUND' | 'T3D_RECIPE_THREW') => ({
+  code,
+  message: 'm',
+  cause: 'c',
+  fix: 'f',
+});
+
+it('is silent when nothing failed, and when no recipe is near a wrong path', () => {
+  expect(nextLine(args, ['build', 'a.ts'], [], [])).toBeUndefined();
+  const lost = {
+    file: join(dir, 'qqqqqqqqqq/zzzzzzzzzz.ts'),
+    error: error('T3D_RECIPE_NOT_FOUND'),
+  };
+  expect(nextLine(args, ['build', lost.file], [lost], [])).toBeUndefined();
+});
+
+it('a wrong path: the same command, flags kept, on the recipe it means', () => {
+  const lost = { file: join(dir, 'wofl/wofl.ts'), error: error('T3D_RECIPE_NOT_FOUND') };
+  expect(nextLine(args, ['build', lost.file, '--lods', '0'], [lost], [])).toBe(
+    `next: t3d build ${join(dir, 'wolf/wolf.ts')} --lods 0`,
+  );
+});
+
+it('a failed gate: the picture of what it means, else the build again', () => {
+  const argv = ['build', 'a.ts', 'b.ts', '--out', 'out'];
+  expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'gaps' }])).toStartWith(
+    'next: t3d gaps a.ts --out out ',
+  );
+  expect(nextLine(args, argv, [], [{ file: 'b.ts', gate: 'measures' }])).toStartWith(
+    'next: t3d blueprint b.ts --out out ',
+  );
+  expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'clashes' }])).toBe(
+    'next: fix the recipe, then t3d build a.ts --out out',
+  );
+});
+
+it('a mistyped path beside a red asset: the retry names both', () => {
+  const missing = { file: join(dir, 'wofl/wofl.ts'), error: error('T3D_RECIPE_NOT_FOUND') };
+  const red = [{ file: 'b.ts', gate: 'gaps' }];
+  expect(nextLine(args, ['build', missing.file, 'b.ts'], [missing], red)).toBe(
+    `next: fix the recipe, then t3d build ${join(dir, 'wolf/wolf.ts')} b.ts`,
+  );
+  const lost = { ...missing, file: join(dir, 'qqqqqqqqqq/zzzzzzzzzz.ts') };
+  expect(nextLine(args, ['build', lost.file, 'b.ts'], [lost], red)).toBe(
+    'next: fix the recipe, then t3d build b.ts',
+  );
+});
+
+it('a throw beside a red asset: both files, each once', () => {
+  const threw = { file: 'a.ts', asset: 'a', error: error('T3D_RECIPE_THREW') };
+  expect(
+    nextLine(args, ['build', 'a.ts', 'b.ts'], [threw, threw], [{ file: 'b.ts', gate: 'gaps' }]),
+  ).toBe('next: fix the recipe, then t3d build a.ts b.ts');
+});

@@ -2,7 +2,14 @@
 // RangeError, a DOMException or a multi-gigabyte allocation.
 import { describe, expect, test } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
-import { type GltfJson, MAX_EMPTY_ACCESSOR, readAccessor, readGlb, readImage } from './glb-read.ts';
+import {
+  at,
+  type GltfJson,
+  MAX_EMPTY_ACCESSOR,
+  readAccessor,
+  readGlb,
+  readImage,
+} from './glb-read.ts';
 import { packGlb } from './glb-write.ts';
 
 const code = (f: () => unknown): string => {
@@ -29,6 +36,23 @@ const doc = (accessor: GltfJson, over: GltfJson = {}) =>
   );
 
 const vec3 = { bufferView: 0, componentType: 5126, type: 'VEC3' };
+
+test('at: only the record asked for is looked at (a pass over all of them stays linear)', () => {
+  let read = 0;
+  const accessors = Array.from({ length: 1000 }, (_, i) => ({ count: i }));
+  const seen = new Proxy(accessors, {
+    get(list, k, self) {
+      if (typeof k === 'string' && /^\d+$/.test(k)) read++;
+      return Reflect.get(list, k, self);
+    },
+  });
+  const json = { accessors: seen, nodes: [{}, null] } as unknown as GltfJson;
+  const d = { json, bin: null };
+  expect(at(d, 'accessors', 7)).toEqual({ count: 7 });
+  expect(read).toBeLessThan(5);
+  expect(at(d, 'nodes', 0)).toEqual({});
+  expect(code(() => at(d, 'nodes', 1))).toBe('T3D_IMPORT_GLB');
+});
 
 describe('readAccessor: malformed input → T3D_IMPORT_GLB', () => {
   test('negative count', () => {

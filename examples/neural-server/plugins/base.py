@@ -52,6 +52,7 @@ TASKS = (
     "meshopt",
     "groom",
     "blender",
+    "cad",
 )
 # Mirrors NEURAL_MIMES in src/core/neural-task.ts: anything else is refused before it leaves.
 MIMES: dict[str, tuple[str, ...]] = {
@@ -69,9 +70,22 @@ MIMES: dict[str, tuple[str, ...]] = {
     "meshopt": ("model/gltf-binary",),
     "groom": ("model/gltf-binary", "application/json"),
     "blender": ("model/gltf-binary", "application/json", "image/png"),
+    "cad": ("model/gltf-binary", "application/json"),
 }
 # Request fields that name input files (inputsOf in src/neural/adapter.ts), in that order.
-INPUT_FIELDS = ("image", "video", "mesh", "garment", "body", "skeleton", "control", "images", "guides", "program")
+INPUT_FIELDS = (
+    "image",
+    "video",
+    "mesh",
+    "garment",
+    "body",
+    "skeleton",
+    "control",
+    "images",
+    "guides",
+    "program",
+    "files",
+)
 
 
 class PluginError(Exception):
@@ -152,8 +166,10 @@ class Plugin:
         self.resident = False
 
     def option_path(self, key: str, default: str | None = None) -> Path | None:
+        """Absolute: a program runs in a directory of its own, where a relative path means another file.
+        `..` stays as it is: after a link it leads elsewhere than its text says."""
         v = self.options.get(key, default)
-        return Path(os.path.expanduser(str(v))) if v else None
+        return Path(os.path.expanduser(str(v))).absolute() if v else None
 
     def weights_sha256(self) -> str | None:
         return None

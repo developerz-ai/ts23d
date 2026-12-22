@@ -88,6 +88,23 @@ describe('t3d setup', () => {
     expect(r.cmds).toEqual([]);
   });
 
+  test('from an npm install: says it needs a clone, and the line that gets one', async () => {
+    const at = async (env: Record<string, string>): Promise<Ts23dError> => {
+      const h = host(UV);
+      const bare = { ...h, env: { ...h.env, ...env }, exists: () => false };
+      const o = { dryRun: true, cwd: cwd(), run: replay([]).run };
+      return (await setup('tools', o, bare).catch((x: unknown) => x)) as Ts23dError;
+    };
+    const e = await at({ TS23D_SERVER_DIR: '' });
+    expect(e.message).toContain('need a clone of the repository');
+    expect(e.fix).toStartWith('git clone --depth 1 https://github.com/developerz-ai/ts23d && ');
+    // The clone has the `t3d` script; the folder it was cloned in may have nothing.
+    expect(e.fix).toContain(' && cd ts23d && bun run t3d ');
+    expect(e.fix).toEndWith('bun run t3d setup tools');
+    // A wrong variable is not an npm install.
+    expect((await at({ TS23D_SERVER_DIR: '/gone' })).message).toContain('/gone holds no server.py');
+  });
+
   test('macOS / Windows: refused with the plan named', async () => {
     const e = await setup(
       'tools',

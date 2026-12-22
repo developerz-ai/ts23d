@@ -86,7 +86,7 @@ checks: [touches('seat_*', 'floor'), clear('axle_*', 'body', 0.02), noOverlap('s
 
 ## Reuse
 `wheel`, `axle`, `railing` (stanchions, tuned: Ø 35 mm), `hinge` (door leaves), `lamp`, `text`
-primitive for route numbers. Planned: `seat` (bus pair), `mirror`, `light_cluster`.
+primitive for route numbers. `seat` is a shipped part; build mirrors and lights.
 
 ## Sources
 - UN ECE R107: https://unece.org/transport/vehicle-regulations-wp29/standards/addenda-1958-agreement-regulations-101-120

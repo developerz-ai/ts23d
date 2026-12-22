@@ -270,18 +270,18 @@ Free helpers on the adapter: `estimate(job)` (credits, from the table in §2), `
 (`GET v1/balance` → `{ balance, monthly_credits, permanent_credits, monthly_resets_at }`),
 `animations({ search, category })` (`GET v1/animations/library` → `[{ action_id, name, key,
 category, sub_category, preview_url }]`, unpaginated; categories `WalkAndRun`, `BodyMovements`,
-`DailyActions`, `Fighting`, `Dancing`). `t3d neural run` prints the balance and each estimate before
+`DailyActions`, `Fighting`, `Dancing`). `bun run t3d neural run` prints the balance and each estimate before
 sending and refuses a run estimated above 50 credits without `--yes-spend`.
 
 How the §1 rules are kept (`src/neural/meshy-task.ts`):
 
 | Rule | Mechanism |
 |---|---|
-| Never re-POST | Before a create the endpoint's newest task id is stored as a marker; the task id replaces it when the POST answers. A POST that ends in a timeout, dropped connection or 5xx leaves the marker: the next run lists the endpoint (`sort_by=-created_at`) and adopts the one newer task, posts only when there is none, and refuses when there are several. A 4xx is a refusal and clears the marker |
-| Resume by id | Stored ids are polled, never re-created; a job deadline (default 60 min) keeps the id |
+| Never re-POST | Before a create the endpoint's newest task id is stored as a marker, with the time; the task id replaces it when the POST answers. Only a clear refusal clears the marker (the statuses in `refused`, `src/neural/wire-errors.ts`) or a request that was never sent. After anything else (a lost reply, a redirect, 5xx, another 4xx, no usable id) the next run lists the endpoint (`sort_by=-created_at`) and adopts the one newer task if it echoes every field that names the request with the same value, `action_ids` included (an option Meshy does not report, such as `ai_model` in some lists, cannot be verified); an uploaded input comes back as a stored URL, so such a task is never adopted and a person settles it. With several newer tasks it refuses. With none it posts again, 10 minutes after the lost create at the earliest: our estimate, since the API docs do not say how soon a task is listed |
+| Resume by id | One directory per request in `$TS23D_HOME/meshy/pending/` (default `~/.ts23d`), whose one file holds the task id. Stored ids are polled, never re-created; a job deadline (default 60 min) keeps the id. A 404 on a stored id keeps the entry too: the task may belong to another API key, and the error names the entry to delete before paying again |
 | `FAILED` / `CANCELED` | Reported with `task_error.message` and "refunded"; the same request is not retried |
 | Two kinds of 429 | Both waited out inside the deadline (`meshy-net.ts`); past it the fix names the plan's concurrency |
-| Download at `SUCCEEDED` | Keyless, at once. A refused download (expired signature) keeps the pending id: the rerun resumes free. On a resumed task it means the files are gone (3 days): the id is dropped |
+| Download at `SUCCEEDED` | Keyless, at once. A refused download (expired signature) keeps the pending id: the rerun resumes free. Past 3 days the files are gone: the error names the entry to delete before paying for a new task; the id is never dropped on a guess |
 | Size limits before POST | image ≤ 20 MB; model data URI ≤ 100 MB (encoded length, the conservative reading); rig mesh ≤ 380 000 triangles, counted from the GLB's accessors |
 | No re-upload in a chain | The store remembers the task of every GLB it downloaded; a `rig` of those bytes sends `input_task_id`. A 404 (files expired) falls back to the upload |
 

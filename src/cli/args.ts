@@ -1,14 +1,15 @@
-// argv → Args for `t3d`. No dependency, no magic: flags are few and documented in help.ts.
-// Strict: no command, an unknown command or flag, a `--sheet` / `--sheet-size` / `--lods` /
-// `--profile` / `--size` value outside its set, a missing `--out` value, `--watch` on any command
-// but build or no files is T3D_CLI_USAGE (exit 2). Other flags owned by a module keep that
-// module's code (exit 1): camera flags (--az/--el/--fov) T3D_RENDER_OPTIONS, `--variant`
-// T3D_RECIPE_INVALID, tune and finish flags their own codes (an empty `--seed ""` too, never 0).
-// `--help` / `-h` / `help [cmd]` → cmd 'help' (topic = the command); `--version` → 'version'.
+// argv → Args for the commands that read recipes. No dependency, no magic: flags are few and
+// documented in flag-help.ts. Strict: what `checkLine` refuses (no command, an unknown command or
+// flag, `--watch` outside build, no files), a `--sheet` / `--sheet-size` / `--lods` / `--profile` /
+// `--size` value outside its set or a missing `--out` value is T3D_CLI_USAGE (exit 2). Other flags
+// owned by a module keep that module's code (exit 1): camera flags (--az/--el/--fov)
+// T3D_RENDER_OPTIONS, `--variant` T3D_RECIPE_INVALID, tune and finish flags their own codes (an
+// empty `--seed ""` too, never 0).
 
 import { isTs23dError, Ts23dError } from '../core/index.ts';
 import { type ExportProfile, PROFILES, profileSettings } from '../export/index.ts';
 import { checkBeautyOptions, parseSize } from '../render/index.ts';
+import { checkLine } from './check-line.ts';
 import {
   FINISH_FLAGS,
   type FinishArgs,
@@ -16,19 +17,14 @@ import {
   lodList,
   type MutableFinish,
   oneOf,
-  SWITCHES,
   usage,
-  VALUED,
 } from './flags.ts';
-import { COMMANDS, closest } from './help.ts';
 
 export type { FinishArgs } from './flags.ts';
 
 export interface Args {
-  /** A command from COMMANDS, or 'help' / 'version'. */
+  /** A command from COMMANDS (help.ts). */
   readonly cmd: string;
-  /** `help`: the command whose help to print; unset = all of it. */
-  readonly topic?: string;
   readonly files: string[];
   readonly out: string;
   readonly json: boolean;
@@ -83,36 +79,6 @@ export interface Args {
   };
 }
 
-/** `help`, `--help`, `-h` → help; `--version` → version; else null. */
-function meta(argv: readonly string[]): { cmd: string; topic?: string } | null {
-  if (argv.includes('--version')) return { cmd: 'version' };
-  const first = argv[0];
-  const topic = first === 'help' ? argv[1] : first;
-  const wantsHelp = first === 'help' || argv.some((a) => a === '--help' || a === '-h');
-  if (!wantsHelp) return null;
-  return topic !== undefined && COMMANDS.includes(topic) ? { cmd: 'help', topic } : { cmd: 'help' };
-}
-
-/** Help/version Args: defaults everywhere else. */
-const metaArgs = (m: { cmd: string; topic?: string }, json: boolean): Args => ({
-  ...m,
-  files: [],
-  out: 'out',
-  json,
-  animations: true,
-  shot: true,
-  sheet: 'external',
-  sheetSize: 2048,
-  lods: [0, 1, 2],
-  lodFiles: 'both',
-  physics: false,
-  requireNeural: false,
-  yesSpend: false,
-  allowBadInput: false,
-  sounds: true,
-  render: {},
-});
-
 /** `--size WxH`: parseSize's check, re-thrown as the usage error a bad flag value is. */
 function sizeFlag(v = ''): { width: number; height: number } {
   try {
@@ -124,19 +90,8 @@ function sizeFlag(v = ''): { width: number; height: number } {
 }
 
 export function parseArgs(argv: readonly string[]): Args {
-  const m = meta(argv);
-  if (m) return metaArgs(m, argv.includes('--json'));
-  if (argv.length === 0)
-    throw usage(
-      'no command given',
-      `run t3d <command> <recipe.ts…>, e.g. t3d build recipes/t34/t34.ts; commands: ${COMMANDS.join(', ')} (t3d --help prints the flags)`,
-    );
+  checkLine(argv);
   const cmd = argv[0] ?? '';
-  if (!COMMANDS.includes(cmd))
-    throw usage(
-      `unknown command "${cmd}"`,
-      `did you mean \`t3d ${closest(cmd, COMMANDS)}\`? (t3d --help lists: ${COMMANDS.join(', ')})`,
-    );
   const files: string[] = [];
   let out = 'out';
   let json = false;
@@ -186,16 +141,6 @@ export function parseArgs(argv: readonly string[]): Args {
   };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i] ?? '';
-    if (a.startsWith('-') && !SWITCHES.includes(a) && !VALUED.includes(a))
-      throw usage(
-        `unknown flag ${a}`,
-        `did you mean ${closest(a, [...SWITCHES, ...VALUED])}? (t3d ${cmd} --help lists the flags)`,
-      );
-    if (a === '--watch')
-      throw usage(
-        `--watch works with t3d build only, not t3d ${cmd}`,
-        'drop --watch, or rebuild on save with t3d build <recipe.ts…> --watch',
-      );
     if (a === '--json') json = true;
     else if (a === '--no-animations') animations = false;
     else if (a === '--animations') animations = true;
@@ -208,7 +153,7 @@ export function parseArgs(argv: readonly string[]): Args {
     else if (a === '--profile') profile = oneOf(a, argv[++i], PROFILES);
     else if (a === '--out') {
       const v = argv[++i];
-      if (v === undefined || v.startsWith('-'))
+      if (v === undefined || v.trim() === '' || v.startsWith('-'))
         throw usage(
           `--out needs a directory, got ${v === undefined ? 'nothing' : `"${v}"`}`,
           'pass --out <dir>, e.g. --out out',
@@ -260,11 +205,6 @@ export function parseArgs(argv: readonly string[]): Args {
     else if (a === '--hero') finish.hero = true;
     else files.push(a);
   }
-  if (files.length === 0)
-    throw usage(
-      `t3d ${cmd} needs at least one recipe file`,
-      `pass one: t3d ${cmd} recipes/t34/t34.ts`,
-    );
   checkBeautyOptions(render);
   const p = profile ? profileSettings(profile) : undefined;
   if (p && !lodFilesSet) lodFiles = p.lodFiles;

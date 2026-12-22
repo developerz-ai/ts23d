@@ -4,7 +4,7 @@
 // reads data[i].b64_json as PNG. Keys go in `headers` (the caller's, never the environment).
 // Servers that ignore `seed` are not reproducible: the committed cache is what makes the build so.
 
-import type { NeuralOutput } from '../core/index.ts';
+import { isTs23dError, type NeuralOutput } from '../core/index.ts';
 import {
   fieldsOf,
   inputsOf,
@@ -14,6 +14,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
+import { sentHeaders, serverUrl } from './credential-url.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -22,6 +23,7 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
+import { causeOf, fault, refused } from './wire-errors.ts';
 
 export interface OpenAiImageOptions {
   /** API root without /v1, e.g. 'https://api.example.com' or 'http://127.0.0.1:8080'. */
@@ -41,16 +43,17 @@ export interface OpenAiImageOptions {
 }
 
 export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
-  const url = o.url.replace(/\/+$/, '').replace(/\/v1$/, '');
-  if (!/^https?:\/\/[^/]/.test(url))
-    failed(`'${o.url}' is not an http(s) URL`, 'pass the API root, e.g. http://127.0.0.1:8080');
+  const headers = sentHeaders(o.headers);
+  const url = serverUrl(o.url, "'http://127.0.0.1:8080'", headers).replace(/\/v1$/, '');
   const wire = {
     timeoutMs: o.timeoutMs ?? 300_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
-    ...(o.headers ? { headers: o.headers } : {}),
+    quoteErrors: true,
+    headers,
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   checkWire(wire);
+  const usage = `check the usage page of ${url} before you run it again`;
   const id = `openai-image:${url}`;
   const model: NeuralModelInfo = {
     id: o.model,
@@ -79,16 +82,18 @@ export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
         size: `${String(r['width'])}x${String(r['height'])}`,
         seed: r['seed'],
         response_format: 'b64_json',
+      }).catch((e: unknown) => {
+        if (!o.paid || refused(e)) throw e;
+        throw fault(isTs23dError(e) ? e.code : 'T3D_NEURAL_FAILED', {
+          cause: causeOf(e),
+          fix: `the image may have been made and billed: ${usage}`,
+        });
       })) as { data?: { b64_json?: unknown }[] } | null;
       const data = reply?.data;
-      if (!Array.isArray(data) || data.length === 0)
-        failed(`${url} answered no data[]`, 'the endpoint must support response_format: b64_json');
+      const support = `the endpoint must support response_format: b64_json${o.paid ? ` (this image was billed: ${usage})` : ''}`;
+      if (!Array.isArray(data) || data.length === 0) failed(`${url} answered no data[]`, support);
       const outputs: NeuralOutput[] = data.map((d, i) => {
-        if (typeof d?.b64_json !== 'string')
-          failed(
-            `${url} data[${i}] has no b64_json`,
-            'the endpoint must support response_format: b64_json',
-          );
+        if (typeof d?.b64_json !== 'string') failed(`${url} data[${i}] has no b64_json`, support);
         return { bytes: fromBase64(d.b64_json as string, `${url} data[${i}]`), mime: 'image/png' };
       });
       return { result: taskResult(job.task, outputs), model };

@@ -9,6 +9,7 @@
 // render on white at the request's view (`params.az`, `params.el`): its record says so.
 
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   type Asset,
   compile,
@@ -19,18 +20,15 @@ import {
   type NeuralTask,
   Ts23dError,
 } from '../core/index.ts';
-import {
-  type NeuralAdapter,
-  type NeuralJob,
-  type NeuralModelInfo,
-  type NeuralRun,
-  neuralCache,
-} from '../neural/index.ts';
+import { type SheetRecipe, sheetFor } from '../material/index.ts';
+import type { NeuralAdapter, NeuralJob, NeuralModelInfo, NeuralRun } from '../neural/index.ts';
 import { renderBeauty, silhouetteSheet } from '../render/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
-import { loadNeuralEntries, neuralDirOf, saveNeuralEntry } from './neural-store.ts';
-import { queuedAdapter } from './queue/index.ts';
+import { fillSaved, type Send, savedEntry, withModels } from './neural-fill.ts';
+import { failed } from './neural-lock.ts';
+import { type SpendGuard, spendGuard } from './neural-spend.ts';
+import { neuralDirOf } from './neural-store.ts';
 import { envelope, printError } from './report.ts';
 
 export const RENDER_MODEL: NeuralModelInfo = {
@@ -39,8 +37,11 @@ export const RENDER_MODEL: NeuralModelInfo = {
   licence: 'CC0-1.0 (the recipe’s own CPU beauty render on white; no model)',
 };
 
-/** The recipe's CPU render as an `image` model: params.az / params.el (degrees), LOD params.lod. */
-export function renderAdapter(recipeFile: string): NeuralAdapter {
+/**
+ * The recipe's CPU render as an `image` model: params.az / params.el (degrees), LOD params.lod.
+ * `look`: the trim sheet's recipe (default: the renderer's, 2048²).
+ */
+export function renderAdapter(recipeFile: string, look?: SheetRecipe): NeuralAdapter {
   return {
     id: `render:${basename(recipeFile)}`,
     tasks: ['image'],
@@ -55,7 +56,9 @@ export function renderAdapter(recipeFile: string): NeuralAdapter {
           fix: 'export the asset from defineAsset / defineCreature',
         });
       const lod = Number(p['lod'] ?? 0) as 0 | 1 | 2;
-      const b = renderBeauty(compile(asset, { lod }), {
+      const made = compile(asset, { lod });
+      const b = renderBeauty(made, {
+        ...(look ? { sheet: sheetFor(made, look) } : {}),
         width: r.width,
         height: r.height,
         azDeg: Number(p['az'] ?? -35),
@@ -146,7 +149,14 @@ const subjectOf = (md: string): string =>
 export async function concept(
   file: string,
   config: LoadedConfig,
-  o: { readonly variants?: number; readonly out?: string } = {},
+  o: {
+    readonly variants?: number;
+    readonly out?: string;
+    /** Where estimate lines go before anything is sent. */
+    readonly log?: (line: string) => void;
+    /** One guard for a whole command, as in `t3d neural run`: one limit, not one per file. */
+    readonly spend?: SpendGuard;
+  } = {},
 ): Promise<ConceptResult> {
   const brief = file.endsWith('.md');
   const dir = dirname(resolve(file));
@@ -175,16 +185,46 @@ export async function concept(
   const images: { key: string; cached: boolean; dir: string }[] = [];
   const binding = config.neural.get('image' as NeuralTask);
   if (binding) {
-    const mod = (await import(conceptFile)) as Record<string, unknown>;
+    const mod = (await import(pathToFileURL(conceptFile).href)) as Record<string, unknown>;
     const model = typeof mod['CONCEPT_MODEL'] === 'string' ? mod['CONCEPT_MODEL'] : binding.model;
     const ndir = join(dir, 'neural');
-    const cache = neuralCache({ recipe, entries: await loadNeuralEntries(ndir) });
-    for (const request of Object.values(mod).filter(isImageRequest)) {
-      const job = { task: 'image' as const, request, ...(model ? { model } : {}) };
-      const { entry, cached } = await cache.fill(queuedAdapter(binding.adapter), job);
-      const at = cached ? join(ndir, entry.record.key) : await saveNeuralEntry(ndir, entry);
+    const { adapter } = binding;
+    const sends = await withModels(
+      Object.values(mod)
+        .filter(isImageRequest)
+        .map((request) => ({
+          job: { task: 'image' as const, request, ...(model ? { model } : {}) },
+          adapter,
+        })),
+    );
+    // The keys alone: the images themselves may be large, and pricing and buying take long.
+    const saved = new Map<Send, string>();
+    for (const s of sends) {
+      const entry = await savedEntry(ndir, s);
+      if (entry) saved.set(s, entry.record.key);
+    }
+    const spend = o.spend ?? spendGuard({ yesSpend: false, ...(o.log ? { log: o.log } : {}) });
+    await spend.check(
+      recipe,
+      sends.filter((s) => !saved.has(s)),
+    );
+    for (const s of sends) {
+      const key = saved.get(s);
+      if (key) {
+        images.push({ key, cached: true, dir: join(ndir, key) });
+        continue;
+      }
+      const { entry, at, cached } = await fillSaved({ ...s, recipe, dir: ndir });
+      if (cached) spend.unsent(s.job);
       images.push({ key: entry.record.key, cached, dir: at });
     }
+    // One that went meanwhile was not priced, so it is not bought here; nor is it reported as there.
+    for (const [s, key] of saved)
+      if (!(await savedEntry(ndir, s)))
+        throw failed(
+          `${recipe}: the saved image neural/${key.slice(0, 12)}… was removed while this run went on; it was not bought again`,
+          'run again: it is priced first, like any other; what this run made is saved',
+        );
   }
   return { recipe, sheet, scores, concept: conceptFile, written, images };
 }
@@ -207,6 +247,8 @@ export async function conceptMain(
     readonly variants?: number;
     readonly out?: string;
     readonly config?: LoadedConfig;
+    /** --yes-spend: allow a run estimated above 50 credits on paid adapters. */
+    readonly yesSpend?: boolean;
   },
 ): Promise<number> {
   try {
@@ -217,7 +259,16 @@ export async function conceptMain(
       });
     const config = o.config ?? (await loadConfig());
     const runs: ConceptResult[] = [];
-    for (const f of files) runs.push(await concept(f, config, o));
+    const log = o.json ? {} : { log: (line: string) => console.log(line) };
+    const spend = spendGuard({ yesSpend: o.yesSpend === true, ...log });
+    for (const f of files)
+      runs.push(
+        await concept(f, config, {
+          spend,
+          ...(o.variants === undefined ? {} : { variants: o.variants }),
+          ...(o.out === undefined ? {} : { out: o.out }),
+        }),
+      );
     if (o.json) envelope(true, { runs });
     else
       for (const r of runs) {

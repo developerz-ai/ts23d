@@ -108,8 +108,8 @@ const WHOLE_MAX = 1000;
 function powWhole(x: number, n: number): number {
   let result = 1;
   let base = x;
-  for (let k = n; k > 0; k = Math.floor(k / 2)) {
-    if (k % 2 === 1) result *= base;
+  for (let k = n; k > 0; k >>= 1) {
+    if (k & 1) result *= base;
     base *= base;
   }
   return result;
@@ -122,7 +122,14 @@ function powWhole(x: number, n: number): number {
  * else is within 1 ulp.
  */
 export function pow(x: number, y: number): number {
-  if (y === 2) return x * x; // first: squares are the common call, and x * x is right for every x
+  // Whole powers are the common call, and multiplying is right for every x (±0, ±Infinity and NaN
+  // included). Kept apart from the rest so that this much is inlined at the call.
+  if (y === 2) return x * x;
+  if (y > 2 && y <= WHOLE_MAX && Math.floor(y) === y) return powWhole(x, y);
+  return powAny(x, y);
+}
+
+function powAny(x: number, y: number): number {
   if (y === 0) return 1;
   if (Number.isNaN(x) || Number.isNaN(y)) return NaN;
   if (y === 1) return x;
@@ -141,9 +148,8 @@ export function pow(x: number, y: number): number {
   }
   if (par === 0) return NaN;
   if (y === 0.5) return Math.sqrt(x);
-  if (ay <= WHOLE_MAX && Math.floor(ay) === ay) {
+  if (y < 0 && ay <= WHOLE_MAX && Math.floor(ay) === ay) {
     const p = powWhole(x, ay);
-    if (y > 0) return p;
     if (p !== 0 && p !== Infinity && p !== -Infinity) return 1 / p;
   }
   const sign = par === 1 ? -1 : 1;
@@ -194,8 +200,13 @@ export function cbrt(x: number): number {
  * Length of (x, y, z, w): √(x² + y² + z² + w²), no rescaling. Within 1.5 ulp while the squares
  * neither overflow nor underflow (components between about 1e-150 and 1e150, or zero).
  */
-export function hypot(x: number, y: number, z = 0, w = 0): number {
-  return Math.sqrt(x * x + y * y + z * z + w * w);
+export function hypot(x: number, y: number, z?: number, w?: number): number {
+  // No default values: a function with them is never inlined by JavaScriptCore (4× the time). A
+  // sum of squares is never −0, so leaving out the absent terms gives the bits of adding 0.
+  let sum = x * x + y * y;
+  if (z !== undefined) sum += z * z;
+  if (w !== undefined) sum += w * w;
+  return Math.sqrt(sum);
 }
 
 /** Length of a vector of any size, summed in order: `norm([x, y, z])` is `hypot(x, y, z)`. */

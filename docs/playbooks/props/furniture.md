@@ -89,7 +89,7 @@ the leg runs from the floor to the seat underside; state that convention.
 ## Reuse
 `hinge`, `door_handle`, `hex_bolt` (knock-down), `panel_door` (wardrobe doors scaled), `sculpt`
 (cushions, duvets), `lathe` (turned legs), `extrudeSvg` (fretwork, chair backs from a drawing).
-Planned: `drawer`, `castor`, `shelf_pin`.
+No part for drawers, castors or shelf pins.
 
 ## Sources
 - EN 1729-1 size marks (seat/table heights): https://officeboffins.co.uk/info/information/table-chair-height-guide

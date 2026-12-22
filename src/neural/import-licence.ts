@@ -4,7 +4,7 @@
 // unless the caller opts in with `allowNonCommercial`, which returns a loud warning to print.
 // Unknown strings are refused: "free" is not a licence.
 
-import { Ts23dError } from '../core/index.ts';
+import { fault } from './wire-errors.ts';
 
 export interface ImportCredit {
   /** SPDX id ('CC0-1.0', 'CC-BY-4.0', 'MIT', 'CC-BY-NC-4.0'…) or 'own' (you made or scanned it). */
@@ -38,7 +38,7 @@ export interface LicenceVerdict {
 
 export function checkLicence(c: ImportCredit, allowNonCommercial = false): LicenceVerdict {
   if (!c.author.trim() || !c.url.trim())
-    throw new Ts23dError('T3D_IMPORT_LICENSE', {
+    throw fault('T3D_IMPORT_LICENSE', {
       cause: `import declares licence '${c.license}' without an author or a source url`,
       fix: "give `author` and `url` (for your own scan: author = you, url = a note like 'own scan 2026-11')",
     });
@@ -47,7 +47,7 @@ export function checkLicence(c: ImportCredit, allowNonCommercial = false): Licen
   if (ok) return { attribution: ok.attribution, credit };
   if (NON_COMMERCIAL.test(c.license)) {
     if (!allowNonCommercial)
-      throw new Ts23dError('T3D_IMPORT_LICENSE', {
+      throw fault('T3D_IMPORT_LICENSE', {
         cause: `'${c.license}' forbids commercial use or derivatives; a generated asset would inherit that`,
         fix: 'use a CC0 / CC-BY / own source (MakeHuman/MPFB assets are CC0), or pass `allowNonCommercial: true` for a private test only',
       });
@@ -57,7 +57,7 @@ export function checkLicence(c: ImportCredit, allowNonCommercial = false): Licen
       warning: `WARNING: '${c.license}' import (${c.url}): this asset may NOT be sold or shipped in a commercial product`,
     };
   }
-  throw new Ts23dError('T3D_IMPORT_LICENSE', {
+  throw fault('T3D_IMPORT_LICENSE', {
     cause: `unknown licence '${c.license}'`,
     fix: `declare an SPDX id: one of ${Object.keys(OK).join(', ')} (or a CC-BY-NC-* id with allowNonCommercial)`,
   });

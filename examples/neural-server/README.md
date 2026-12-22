@@ -2,8 +2,9 @@
 
 A small FastAPI server that runs AI models on **your own GPU** and answers ts23d's `http(…)`
 adapter (`src/neural/http-adapter.ts`). Every model is a plug-in file in `plugins/`; a TOML profile
-picks which run. It is an example: not in the npm package, not part of `bun run verify`, never
-called by a build. Only `t3d neural run` talks to it, and what it returns is validated and cached
+picks which run. It is an example: not in the npm package, never called by a build; `bun run verify`
+checks only that its task tables match the library's (`contract.test.ts`), so run its own tests
+after an edit. Only `t3d neural run` talks to it, and what it returns is validated and cached
 under `recipes/<name>/neural/` (ADR 014). Models and their licences are your choice (ADR 015).
 
 ## Quick start (no GPU)
@@ -114,7 +115,9 @@ Only one plug-in is resident at a time: a job for another model unloads the curr
 GPU plug-ins run in a child process (`isolate = True`, `isolated.py`) that ends on unload: freeing
 the pipelines in-process left ~6 GB held after Pixal3D and TRELLIS.2 then ran out of memory; with
 isolation the card drops back to the desktop baseline and TRELLIS.2 after Pixal3D fits. A failing
-job (out of memory, a crashed process) unloads its plug-in so the next job starts clean.
+job (out of memory, a crashed process) unloads its plug-in so the next job starts clean. A stopping
+server ends the job at work, a load or a wait for the GPU included; a plug-in that loads inside the
+server cannot be interrupted, and keeps the GPU lease until its load returns.
 
 ## One model per machine
 
@@ -210,8 +213,27 @@ plug-in that raises fails only its job. Models with their own environment (bpy, 
 The server refuses (HTTP 400/404/413, JSON `{ error }`): another contract, an unknown model, a task
 the model does not run, a request without an integer `seed`, input bytes that do not match their
 sha256, an input the request names but the body lacks, inputs over `max_input_mb`. Finished jobs
-are kept for the last `keep_jobs`. It binds 127.0.0.1 by default and has no authentication: put
-it behind your own proxy before exposing it.
+are kept for the last `keep_jobs`; their inputs are dropped as soon as they end.
+
+It binds 127.0.0.1 by default and has no authentication: put it behind your own proxy before exposing
+it. A job can be code (a Blender program's `script` step), so web pages are kept out: a request with
+an `Origin` header is refused (403; browsers send it, `t3d` does not), a job must be posted as
+`content-type: application/json` (415), and there is no `/docs`. A result made by weights or a
+program that changed since the server started fails its job: restart the server, which lists the new
+hash. The Blender scripts are read once at the start and every job runs those very bytes, so an edit
+to one takes effect at the next start. A program (`exe`, `blender`, `python`) is also looked up once,
+at the start.
+
+Programs a plug-in starts (Blender, Godot, a model's own CLI) and the child processes of isolated
+plug-ins start without the server's credentials (names like `*_TOKEN`, `*_API_KEY`, URLs with a
+password; models keep `HF_TOKEN` for their weights). A program runs at most `timeout_s` (per plug-in,
+in the profile). Then, when the server stops, and when it ends by itself, its whole process group
+ends; a helper that left the group (`setsid`, a daemon) is not found. Of its output the last 1 MB is
+kept; what the process of an isolated plug-in prints goes into the server's log. Job errors and the
+log repeat no credential of the server's environment, and a text with one shorter than 8 characters
+in it is withheld. Every Blender job is such a program, also with Blender as a Python module (`bpy` in the server's own environment, no
+`blender` or `python` in the profile). They all run as the server's user, who may read the server's
+own environment: start it without keys it does not need.
 
 ## Needs on the TypeScript side (not in this example)
 
