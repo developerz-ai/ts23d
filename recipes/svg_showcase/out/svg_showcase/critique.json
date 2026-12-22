@@ -1,60 +1,117 @@
 {
   "asset": "svg_showcase",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Gear (now with a keyway in the bore), amphora and goblin head on a short pedestal, on a plinth with a star: each reads from front and 3/4.",
+      "reason": "Gear, amphora and car each read in black.",
       "fixes": [
-        "a hub boss on the gear so it reads thicker in SIDE"
+        "a taller plinth step under the car"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Desk-diorama scale 0.5 x 1.8 x 0.6 m; objects match the README sizes; the head now sits on a pedestal.",
+      "score": 7.5,
+      "reason": "The car, gear and jar are in balance and each stands over its own drawing.",
       "fixes": [
-        "set the amphora slightly lower so its foot seats on the plinth top"
+        "a slightly larger car drawing in the inlay"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The plinth is dark lacquered wood with grain and a pale inlay band, now carried round all four sides (TOP, hero.png front and end faces); the gear is clean satin steel, terracotta with slip, green skin, turned-wood pedestal.",
+      "score": 7,
+      "reason": "Steel, clay, enamel and beech separate. The plinth's walnut is blocky at preview resolution.",
       "fixes": [
-        "a touch of machining anisotropy on the gear faces"
+        "a finer wood strip for the plinth"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Chamfered teeth, lightening holes and a keyway on the gear, amphora rim and faint throw rings, sculpted face with eyes, tusks and ears, plinth inlay; no skin wrinkles or ear notches.",
+      "reason": "Bevels, a keyway, throw rings, windows cut through. The car has no lights or grille, as a toy.",
       "fixes": [
-        "wrinkles and ear notches on the head"
+        "a routed line for the car's doors"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Pale scuffs along the plinth edges and corners, oil grime on the gear, dust on the amphora shoulder; the head is pristine.",
+      "score": 6.5,
+      "reason": "Dust on the jar, oil in the gear's cuts, a rubbed arris; the car is new.",
       "fixes": [
-        "dust in the plinth corners and a little grime in the head creases"
+        "bare wood at the car's corners"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 keeps all three objects, outlines and colours; the head becomes faceted with patchy facet colours.",
+      "score": 7.5,
+      "reason": "All three hold their outline; the inlaid drawings go at LOD2 and the jar turns angular.",
       "fixes": [
-        "finer sculpt cell on the head at LOD2"
+        "12 segments on the jar at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 19.1k / 6.5k / 1.7k tris, 1 / 1 / 1 draws.",
+      "reason": "QA clean, 17k/6.2k/1.3k inside its budget.",
       "fixes": [
-        "LOD2 at 1.7k is high for three desk props: coarser head cell at LOD2"
+        "a coarser hull cell on the car's flat sides"
       ]
     }
   },
   "renders": {
-    "hero.png": "11332c448ea37061e984de64d21ecc61a79e5cd7b915a980ea4d86efd1fef2d0",
-    "sheet.png": "6b9d4a7373151d9a1baad8e1fee056a8e9a63200cce9fe12fb4456a19fb43f03"
+    "hero.png": "0b5423a555646bd4761fd15c6d70c2ff00c1399d1f32e5494095ea79e76bd19f",
+    "sheet.png": "287d5e98dca497c15e53e63313e6b1832666421c08a7794796c678bcd8390209",
+    "raking.png": "f4edbe98369ca46412665526095bc49c2ca99522e128b0fa8e90acc625f7cb9c",
+    "raking_detail.png": "cab09073cf23fee2a2e8fdb16670e62ed247ae4fbfd214c3e86cdaca3608cdb7",
+    "lods.png": "d5d825bd6696dae762949e0eb702f81a41f85448a088157df94d12cd3283b329",
+    "silhouette.png": "e68f43f79329a07c49bc0f8f6f307b272e07011b25a70ba9ca6c5b57f34fd029",
+    "value.png": "c58a5e93c96c17dc7894918a6854491b27587d00e4138850db3cef4be6073009",
+    "detail.png": "326c27660a86603a4580d5516fd7e62e10e396f7bef6f099ea71c6c6647b9813"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.987
+      },
+      {
+        "view": "side",
+        "iou": 0.955
+      },
+      {
+        "view": "3/4",
+        "iou": 0.982
+      }
+    ],
+    "focal": {
+      "peakPart": "drawings",
+      "peak": [
+        183,
+        291
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "drawings",
+          "share": 0.496
+        },
+        {
+          "part": "plinth",
+          "share": 0.481
+        },
+        {
+          "part": "gear",
+          "share": 0.022
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.728,
+      "spread": 0.73,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.178,
+      "straightShare": 0.658,
+      "taper": 0.784,
+      "shape": "stable"
+    }
   }
 }

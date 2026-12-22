@@ -36,9 +36,9 @@ A second fetch on 2026-11-07 gave the same heights hash.
 | Quantity | Value | Used as | Check |
 |---|---|---|---|
 | tile | 4 000 × 4 000 m | `real.length` / `width` | design choice |
-| Half Dome summit | 2 693 m (Wikidata) | `real.height` and a `measures` entry (summit − datum 1 168 m = 1 525 m, ±2 %) | DEM max 2 692.85 m, DEM within 30 m of the Wikidata coordinate within 10 m (`real_valley.test.ts`); blueprint: 1 524.8 / 1 525 m |
+| Half Dome summit | 2 693 m (Wikidata) | `real.height` and a `measures` entry (summit − datum 868 m = 1 825 m, ±2 %) | DEM max 2 692.85 m, DEM within 30 m of the Wikidata coordinate within 10 m (`real_valley.test.ts`) |
 | Glacier Point | Wikidata 2 220 m; NPS and most guides 2 199 m (7 214 ft) | — | The coordinate sits on the cliff edge (the DEM drops ~300 m within 50 m of it); the highest DEM point within 150 m is 2 199.4 m: 0.9 % below Wikidata, inside the 2 % `crossCheck` tolerance. Sources disagree by 21 m; the DEM sides with the guides |
-| valley floor | DEM 1 208–1 220 m across the tile's west half | datum = floor(min − 40 m) = 1 168 m | the floor falls only ~12 m over 2 km |
+| valley floor | DEM 1 208–1 220 m across the tile's west half | datum = floor(min − 340 m) = 868 m: deep enough to show the valley fill | the floor falls only ~12 m over 2 km |
 
 ## Photos (by view)
 - From Glacier Point towards Half Dome (looking NE, camera az ≈ −154°):
@@ -55,35 +55,28 @@ A second fetch on 2026-11-07 gave the same heights hash.
   [Half Dome with Eastern Yosemite Valley, CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Half_Dome_with_Eastern_Yosemite_Valley.jpg).
 
 ## Parts the engine needs
-`terrain` (the DEM grid as a heightfield + skirt to z = 0), `forest` (conifer impostors, 3-sided
-spires on the floor and gentle rims, 2 200 / 1 400 / 110) and `river` (the Merced): all static,
-one draw call. LOD by density: 256 / 128 / 38 cells (LOD2 inside the 4 k terrain band).
+`terrain` (the DEM as a heightfield with cut sides to z = 0, one closed block), `forest` (conifer
+impostors, 3-sided spires, 7 600 / 2 300 / 130) and `river` (the Merced): all static, one draw call.
+LOD by density: 240 / 120 / 34 cells (≈ 145 k / 39 k / 3.5 k triangles, inside the terrain band).
 
-Ground colour is smooth per-vertex blends on one stretched matte strip (`../_lib/terrain/
-ground.ts`): the library's per-triangle strips switched material at every triangle border and
-squeezed each triangle's V on its own, which rendered as diagonal stripe banding. Granite grey
-walls (not olive), pale talus, conifer floor, meadows on the flat floor, dark water streaks down
-the walls where the D8 flow over the survey gathers, rock strata on the cut sides (one band over
-the full wall height at the same texel scale along the wall as up it, so beds read as formations
-and the walls do not streak). On the steep granite (`../_lib/terrain/cliff.ts`): pale fresh
-exfoliation scars and darker weathered sheets in ~150 m patches, and black water streaks (a plan
-noise ~18 m across, whose bands run down the fall line of a steep face). The Merced is 32 → 46 m
-wide (its real 30–50 m summer channel), clear green water, its width breathing ±30 % (pools and
-riffles), swung into meanders (up to ~55 m off the floor path, a bend every ~460 m,
-`../_lib/terrain/river.ts`) where the floor is flat and straight in the canyon above it, with
-patchy gravel and sand bars (point bars up to 19 m, not a continuous kerb) painted into the
-ground. The hero looks up the valley from the west (az 200°, el 30°), as in "Half Dome with
-Eastern Yosemite Valley": Half Dome central with its sheared north-west face to the lens, Tenaya
-Canyon to its left, the Merced meandering through the meadows in the foreground.
+- **Ground** (`cover.ts`): colour by slope, height and drainage. Granite walls with pale fresh sheets,
+  weathered ones and black water streaks (`../_lib/terrain/cliff.ts`), talus at their feet, bare domes
+  above 2 420 m, conifer forest on the floor and the gentle rims, dry meadows on the flat floor.
+- **Merced** (`merced.ts`): 30–50 m wide in life. A bed ~2.5 m deep is cut along its course and the water
+  lies level in it, with sand bars; the `riverShows` check fails the build if the ground covers more
+  than 1 % of it at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road).
+- **Cut sides** (`rock.ts`): massive granite, no beds; three intrusions with steep contacts; under the
+  meadows the glacial trough and its fill of silt, sand and gravel, drawn 280 m deep.
+
+The hero looks up the valley from the west (az 200°, el 30°), as in "Half Dome with Eastern Yosemite
+Valley": Half Dome central with its sheared north-west face to the lens.
 
 ## Decisions and open questions
-- **No synthetic erosion.** Hydraulic droplets (40 k) and thermal relaxation were tried as "detail
-  below the survey"; both rounded Half Dome's face and the valley walls. The survey as measured reads
-  more like Yosemite.
-- **No water plane.** The floor falls ~12 m over 2 km: any flat water level floods meadows into a
-  lake. The Merced is instead a ribbon along the least-cost path over the survey between the
-  valley's lowest border points (it keeps to the floor), meandered on the flat floor (the
-  meanders are drawn, not surveyed), banks sunk into the ground. An OSM
-  centreline would be exact (planned, see `docs/idea/23-real-data.md`).
-- **Colour is by slope and altitude only** (no land-cover data): the granite domes' 30–45° bare
-  backs read partly as forest. Land cover from an open dataset is the fix.
+- **No synthetic erosion.** Hydraulic and thermal erosion both rounded Half Dome's face. The one edit to
+  the survey is the river's bed.
+- **The Merced's course is drawn, not surveyed**: the least-cost path along the floor, swung into bends.
+  An OpenStreetMap centreline would be exact; the Overpass server answered 502 to every try when this
+  was built (2026-12).
+- **The rock contacts are drawn, not surveyed**, and the fill depth is cited from memory (Gutenberg,
+  Buwalda & Sharp 1956), unverified. A USGS geologic map would settle both.
+- **Colour is by slope and height only** (no land-cover data): some bare 30–45° granite reads as forest.

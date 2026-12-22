@@ -24,7 +24,9 @@ designs. `rts_faction` is the lineup scene; each asset has its own folder:
 
 Shared code: [`style.ts`](../_lib/rts/style.ts) (palette, team slot, shape helpers), [`finish.ts`](../_lib/rts/finish.ts)
 (materials per role colour, wear presets, the `Kit` that weathers parts together), [`figure.ts`](../_lib/rts/figure.ts)
-(the one body both infantry units use). Test: [`rts_faction.test.ts`](rts_faction.test.ts).
+(the one body both infantry units use, built from [`limb.ts`](../_lib/rts/limb.ts), [`skeleton.ts`](../_lib/rts/skeleton.ts),
+[`body.ts`](../_lib/rts/body.ts), [`boots.ts`](../_lib/rts/boots.ts), [`hands.ts`](../_lib/rts/hands.ts), [`head.ts`](../_lib/rts/head.ts), [`panel.ts`](../_lib/rts/panel.ts)),
+[`facets.ts`](../_lib/rts/facets.ts) (split stone and crystal). Test: [`rts_faction.test.ts`](rts_faction.test.ts).
 
 ## Style guide (the art bible, enforced where it can be)
 
@@ -37,7 +39,7 @@ Shared code: [`style.ts`](../_lib/rts/style.ts) (palette, team slot, shape helpe
 | Materials | every role colour on a real strip (`finish.ts` `restrip`): ceramic `plastic` armour, `canvas` suits and banners, `leather` boots/gloves, matte `armour_paint` on the tank's bone and slate plates (`../_lib/finish/field.ts`), `steel_painted` team plates (chips show steel), `iron_cast` fittings, `brass`, `rubber`, `oak`/`pine` timber, dressed `concrete`/`stone` masonry, lime-plaster gables | review (`t3d critique`) |
 | Wear | `weather()` presets in `finish.ts` (`wearOf`): convex-edge chips 10–14 %, dust on up-faces, mud from the ground on units and vehicles, moss and damp at the hall foot, rain streaks off the eaves and sills, exhaust soot; team parts wear in one shared vocabulary (`teamWearOf`: hero-sized chips to dark bare steel, their borders cut inside the triangles so they come out ragged, salt dust on top; `read: 'close'` for a small part like a hat; the slot is `TEAM_PAINT_WORN`, so the wear keeps its colour in every livery), never at LOD2, so the far team share holds | QA `weather` (exact %, physically placed) |
 | Shape language | **pebbles** (bevelled, rounded masses) + **forward chevrons** (helmet crest, turret nose, prow, porch, roof marks) + **round lenses** | `chevron`, `chevronPlan`, `pebble` in `style.ts` |
-| Proportions | infantry ≈ 6 heads, chunky limbs, big hands and pauldrons (read at 64 px) | `figure.ts` |
+| Proportions | infantry ≈ 7 heads on real bone lengths, read at 64 px by clothing: helmet crest and pauldrons against hat, apron and pack | `skeleton.ts`, `figure.test.ts` |
 | LOD | LOD2 is brutal (crowds): infantry ≤ 380 tris, tank ≤ 600, hall ≤ 1 200; pivots kept at every LOD | `budget`, QA |
 | Readability | LOD2 keeps the LOD0 silhouette (IoU ≥ 0.85 front/side/¾); `assertArt` passes on the units | test |
 
@@ -46,15 +48,15 @@ A 30 × 25 m plate: the hall on the −X half, its forecourt on +X.
 
 | Element | What | Where |
 |---|---|---|
-| salt flat | pale pitted crust at true texture scale (0.5 m bands of the greyscale `concrete` strip under the salt colour, each band phased along U), mottled and trodden darker in vertex colour, five standing patches (gate, stores, Delvers' pitch, sandbag post) as their own skins | `ground.ts` `forecourt` |
+| salt flat | the crust dried into the polygons salt pans make (1.5–3 m cells edged by low white pressure ridges), broken off along a ragged line at the plate's edge; trodden dark and flat where the garrison walks and drives; drifts banked against the hall and the wall, saltbush in the quiet corners | `flat.ts` `saltFlat`, `drift`, `saltbush` |
 | road and hardstand | `gravel` at true scale, 3 mm proud: gate → gap in the wall; 7.8 × 4.6 m tank park with an oil stain | `forecourt` |
 | track ruts | two 0.46 m ribbons at 2.45 m centres from the hardstand round to the road (LOD0/1) | `forecourt` |
 | perimeter | low wall of dressed blocks with capstones on two edges, open where the road leaves; a sandbag post each side of the gap | `perimeter` |
 | stores | five fuel drums and four crates by the park (parts kit `barrel`, `crate`, one LOD below their own) | `stores` |
 | roster | hall; Brinehound on the hardstand, nose to the gate; three Wardens in a wedge on the road; two Delvers at the claimed deposit | `rts_faction.ts` |
 
-Triangles 159k / 35k / 4.4k, of which the scene's own ground and dressing are 9.3k / 2.2k / 0.5k;
-draws 36 / 36 / 22, all from the roster's moving pivots and team parts (the ground, perimeter and
+Triangles 126k / 34k / 4.0k (`t3d build`, 2026-12-22);
+draws 46 / 32 / 27, all from the roster's moving pivots and team parts (the ground, perimeter and
 stores add none: they are static and on the trim sheet).
 
 ## Specs (design envelope — an invented faction: this brief is the source)
@@ -62,11 +64,11 @@ stores add none: they are static and on the trim sheet).
 | Dimension | Value (m) | Why |
 |---|---|---|
 | infantry height | 1.83–1.95 | human, slightly heroic; helmets and antenna on top |
-| infantry shoulders | 0.75–0.82 | pauldrons wide enough to read from above |
+| infantry shoulders | 0.64 over pauldrons | shoulder breadth 0.51 (mean, [a 2020 comparison study quoting ANSUR II](https://www.sciencedirect.com/science/article/am/pii/S0022437520300724)) + 6.5 cm of plate a side; the earlier 0.75–0.82 made the arms hang off a box |
 | tank | 6.1 × 3.05 × 3.2 (with antenna) | light-tank class (AFV playbook ranges), road wheel Ø 0.60 |
 | barracks gate | 3.5 high | ×1.8 a Warden: units path in and out cleanly |
 | barracks | 15.8 × 18.5 × 11.05 | hall 10 × 14 m, two rear drum towers, porch |
-| resource node | 4.9 × 4.4 × 3.6 | one worker-crew's mining site |
+| resource node | 5.1 × 4.0 × 3.5 | one worker-crew's mining site |
 
 ## Photos (by view)
 Original design: no photo references. Proportion and scale references only:

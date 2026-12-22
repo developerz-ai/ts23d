@@ -10,7 +10,6 @@ import {
   type Lod,
   lathe,
   type Mesh,
-  merge,
   type PaintVariants,
   place,
   prism,
@@ -136,7 +135,7 @@ export function chevron(at: Vec3, len: number, h: number, t: number, color: Vec3
   return place(prism({ profile, depth: t, plane: 'xz', color }), { at });
 }
 
-/** A flat chevron plate in plan (a V pointing +X), `t` thick, base at `at`: deck and roof marks. */
+/** A flat chevron plate in plan (a V pointing +X, `arm` deep along X), `t` thick, base at `at`. */
 export function chevronPlan(
   at: Vec3,
   len: number,
@@ -147,41 +146,13 @@ export function chevronPlan(
 ): Mesh {
   const profile: Vec2[] = [
     [len / 2, 0],
-    [-len / 2, span / 2],
     [-len / 2 + arm, span / 2],
+    [-len / 2, span / 2],
     [len / 2 - arm, 0],
-    [-len / 2 + arm, -span / 2],
     [-len / 2, -span / 2],
+    [-len / 2 + arm, -span / 2],
   ];
   return place(prism({ profile, depth: t, plane: 'xy', centred: false, color }), { at });
-}
-
-/**
- * A fist that wraps a round handle of radius `handleR`: a torus round the grip axis (+Z local)
- * whose inner polygon's inradius equals the handle (so the grip joint fits at every LOD), plus a
- * knuckle block on −X local (yaw it outward).
- */
-export function fist(lod: Lod, handleR: number, color: Vec3): Mesh {
-  const s = SEG(lod, 10, 6, 4);
-  const around = SEG(lod, 14, 8, 4);
-  // RTS-chunky: 15% over a real gloved fist so the hand reads at strategy distance. The opening
-  // stays the handle's own size, so the grip joint still fits.
-  const tubeR = 0.03;
-  const ring = handleR / dmath.cos(Math.PI / around) + tubeR;
-  const profile: Vec2[] = [];
-  for (let i = 0; i <= s; i++) {
-    const a = (i / s) * Math.PI * 2;
-    profile.push([ring + dmath.cos(a) * tubeR, dmath.sin(a) * 0.052]);
-  }
-  const wrap = lathe({ profile, segments: around, color });
-  if (lod === 2) return wrap;
-  const knuckles = box({
-    size: [0.058, 0.098, 0.086],
-    at: [-ring - 0.012, 0, -0.043],
-    color,
-    bevel: 0.014,
-  });
-  return merge([wrap, knuckles]);
 }
 
 /** Mirror a mesh across y = 0 (left ↔ right), keeping it outward-wound. */

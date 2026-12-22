@@ -1,100 +1,56 @@
-// PBR showcase: one test board for every glTF material extension ts23d writes, each exhibit on a
-// pedestal with a block-letter label. Front row: lacquered car paint (red flake, blue flake, white
-// solid — KHR_materials_clearcoat via paint slots), a glass ball, an ice cube, water in a bowl
-// (transmission + ior + volume). Back row: velvet pouf (sheen), brushed aluminium can
-// (anisotropy), heat-tinted titanium exhaust (iridescence), jelly dome (soft transmission).
-// The board is a dark charcoal studio slab (glass, ice and gloss highlights read against it), each
-// exhibit raised on a turned, chamfered pedestal, with a 1 m black-and-white ruler along the
-// front edge for scale. Build with `t3d build` and open <asset>.glb in a KHR-aware viewer.
+// PBR showcase: one test board for every glTF material extension ts23d writes (exhibits.ts), staged
+// so that nothing hides anything: the see-through exhibits stand on a low front step, each before a
+// chequered card it can bend; the opaque ones stand on a step behind, higher than the front ones
+// are tall. Every label is on the riser under its exhibit, square to the camera: what it looks
+// like, then which extension does it. A 1 m ruler lies on the front edge. Build with `t3d build`
+// and open <asset>.glb in a KHR-aware viewer.
 
 import {
   box,
-  cylinder,
   defineAsset,
-  dmath,
   hex,
-  type Lod,
-  lathe,
   type Mesh,
   merge,
-  NATURAL,
   text,
-  type Vec2,
-  type Vec3,
+  tiled,
+  translate,
 } from '@developerz.ai/ts23d';
+import { CLEAR, type Detail, type Exhibit, PAINTS, SOLID } from './exhibits.ts';
 
-const SLATE = hex('#1d1f23');
-const PLINTH = hex('#3a3c41');
-const INK = hex('#e6e2d8');
-const TICK_DARK = hex('#151517');
-const RED = '#a5121a';
-const BLUE = '#123a8c';
-const WHITE = '#e8e6e0';
-const TOP = 0.16; // plinth height
-const PED = 0.12; // pedestal height
+const STAND = hex('#34363b');
+const PLATE = hex('#e9e5db');
+const INK = hex('#17181a');
+const DARK = hex('#1b1b1e');
 
-/** Profile of a sphere of radius r sitting on z = 0, `n` steps pole to pole. */
-const ball = (r: number, n: number): Vec2[] =>
-  Array.from({ length: n + 1 }, (_, i) => {
-    const a = (Math.PI * i) / n;
-    return [r * dmath.sin(a), r - r * dmath.cos(a)] as Vec2;
-  });
+/** The base slab, then the tops of the two steps, m. */
+const SLAB = 0.06;
+export const LOW = 0.36;
+export const HIGH = 0.96;
+/** X of the two rows (front is +X), and of the risers' faces. */
+const FRONT_X = 0.32;
+const BACK_X = -0.24;
+const LOW_FACE = 0.58;
+const HIGH_FACE = 0.02;
+const WIDE = 3.5;
+/** The label band at the head of each riser. */
+const BAND = 0.2;
 
-const SEG: Readonly<Record<Lod, number>> = { 0: 40, 1: 20, 2: 12 };
-
-/** A turned pedestal at (x, y) on the plinth: a foot, a waist, a chamfered top (LOD2: a drum). */
-function pedestal(x: number, y: number, lod: Lod): Mesh {
-  const profile: Vec2[] =
-    lod === 2
-      ? [
-          [0, 0],
-          [0.09, 0],
-          [0.09, PED],
-          [0, PED],
-        ]
-      : [
-          [0, 0],
-          [0.1, 0],
-          [0.1, 0.008],
-          [0.086, 0.02],
-          [0.08, PED - 0.016],
-          [0.09, PED - 0.006],
-          [0.086, PED],
-          [0, PED],
-        ];
-  return lathe({
-    profile,
-    segments: [32, 12, 8][lod] ?? 8,
-    color: SLATE,
-    strip: 'steel_painted',
-    at: [x, y, TOP],
-  });
-}
-
-/** A 1 m ruler lying along the plinth's front edge: ten alternating 0.1 m bars. */
-function ruler(x: number, y0: number): Mesh[] {
-  return Array.from({ length: 10 }, (_, i) =>
-    box({
-      size: [0.04, 0.1, 0.004],
-      at: [x, y0 + 0.05 + i * 0.1, TOP],
-      color: i % 2 === 0 ? INK : TICK_DARK,
-      strip: 'plain',
-    }),
-  );
-}
+/** Where exhibit `i` of `n` stands along the board, m. */
+export const along = (i: number, n: number): number => ((i + 0.5) / n - 0.5) * (WIDE - 0.1);
 
 export const pbr_showcase = defineAsset({
   name: 'pbr_showcase',
   kind: 'prop',
   description:
-    'Test board for glTF PBR extensions: clearcoat car paint, glass, ice, water, jelly, velvet sheen, brushed anisotropy, iridescent heat tint.',
+    'Test board for glTF PBR extensions, every exhibit labelled: clearcoat car paint, glass, ice, water, jelly, velvet sheen, brushed anisotropy, iridescent heat tint.',
   tags: ['material', 'test', 'pbr'],
   license: 'CC0-1.0',
   budget: { triangles: [40000, 12000, 3500] },
+  hero: { azDeg: 9, elDeg: 9, fovDeg: 19 },
   paint: {
-    red: { colour: RED, clearcoat: 1, clearcoatRoughness: 0.03, metallicFlake: 0.5 },
-    blue: { colour: BLUE, clearcoat: 1, clearcoatRoughness: 0.05, metallicFlake: 0.85 },
-    white: { colour: WHITE, clearcoat: 1, clearcoatRoughness: 0.02 },
+    red: { colour: PAINTS.red, clearcoat: 1, clearcoatRoughness: 0.03, metallicFlake: 0.5 },
+    blue: { colour: PAINTS.blue, clearcoat: 1, clearcoatRoughness: 0.05, metallicFlake: 0.85 },
+    white: { colour: PAINTS.white, clearcoat: 1, clearcoatRoughness: 0.02 },
   },
   finishes: {
     velvet: { roughness: 0.9, sheen: { colour: '#f0b8e0', roughness: 0.45 } },
@@ -112,194 +68,96 @@ export const pbr_showcase = defineAsset({
     jelly: { thickness: 0.2, attenuationColour: '#ff8a9c', attenuationDistance: 0.5 },
   },
   build(ctx) {
-    const seg = SEG[ctx.lod];
-    const rings = Math.max(6, seg / 2);
+    const seg = ctx.pick([44, 20, 12]);
+    const detail: Detail = {
+      seg,
+      rings: Math.max(6, seg / 2),
+      bevel: ctx.pick([0.014, 0.01, 0]),
+    };
+    const bevel = ctx.pick([0.01, 0.006, 0]);
     ctx.part(
-      'plinth',
-      box({
-        size: [1.5, 4.6, TOP],
-        at: [0, 0, 0],
-        color: PLINTH,
-        strip: 'slate',
-        bevel: ctx.pick([0.01, 0.005, 0]),
-      }),
-    );
-    // Scale: a 1 m ruler along the front edge, from the board's −Y end.
-    ctx.part('ruler', merge(ruler(0.73, -2.25)));
-    const front = 0.38;
-    const back = -0.38;
-    const label = (name: string, x: number, y: number, word: string): void => {
-      if (ctx.lod === 2) return;
-      ctx.part(
-        name,
-        // Flat on the plinth top in front of the exhibit, read from the front (+X).
-        text(word, {
-          origin: [x + 0.27, y, TOP],
-          up: [-1, 0, 0],
-          height: 0.06,
-          color: INK,
-          align: 'centre',
-          maxWidth: 0.6,
-          segments: ctx.pick([2, 1, 1]),
+      'stand',
+      merge([
+        box({ size: [1.5, WIDE + 0.2, SLAB], at: [0.1, 0, 0], color: STAND, bevel }),
+        box({
+          size: [LOW_FACE - HIGH_FACE + 0.02, WIDE, LOW - SLAB + 0.01],
+          at: [(LOW_FACE + HIGH_FACE) / 2 - 0.01, 0, SLAB - 0.01],
+          color: STAND,
+          bevel,
         }),
-      );
+        box({
+          size: [0.52, WIDE, HIGH - SLAB + 0.01],
+          at: [HIGH_FACE - 0.26, 0, SLAB - 0.01],
+          color: STAND,
+          bevel,
+        }),
+      ]),
+    );
+    ctx.part(
+      'ruler',
+      merge(
+        Array.from({ length: 10 }, (_, i) =>
+          box({
+            size: [0.05, 0.1, 0.004],
+            at: [0.79, -WIDE / 2 + 0.05 + i * 0.1, SLAB],
+            color: i % 2 === 0 ? PLATE : DARK,
+          }),
+        ),
+      ),
+    );
+
+    const row = (list: readonly Exhibit[], x: number, face: number, top: number): void => {
+      const pitch = (WIDE - 0.1) / list.length;
+      list.forEach((e, i) => {
+        const y = along(i, list.length);
+        for (const p of e.parts(detail))
+          ctx.part(p.name, translate(p.mesh, [x, y, top]), p.options ?? {});
+        if (ctx.lod === 2) return;
+        const w = Math.min(0.56, pitch - 0.05);
+        const plate = box({
+          size: [0.012, w, BAND - 0.04],
+          at: [face + 0.006, y, top - BAND + 0.02],
+          color: PLATE,
+          omit: ['back'],
+        });
+        const line = (words: string, up: number, height: number): Mesh =>
+          text(words, {
+            origin: [face + 0.012, y, top - BAND + up],
+            height,
+            color: INK,
+            font: 'sans',
+            weight: height > 0.05 ? 0.16 : 0.13,
+            align: 'centre',
+            maxWidth: w - 0.04,
+            segments: 1,
+          });
+        ctx.part(
+          `label_${e.id}`,
+          merge([plate, line(e.words[0], 0.098, 0.062), line(e.words[1], 0.042, 0.036)]),
+        );
+      });
     };
-    const at = (i: number): number => -1.9 + i * 0.76;
-    const stand = (name: string, x: number, y: number): void => {
-      ctx.part(`${name}_pedestal`, pedestal(x, y, ctx.lod));
-    };
-    const z0 = TOP + PED;
+    row(CLEAR, FRONT_X, LOW_FACE, LOW);
+    row(SOLID, BACK_X, HIGH_FACE, HIGH);
 
-    // Front row: three lacquered paints, then glass, ice and water.
-    const paints: readonly (readonly [string, string, Vec3])[] = [
-      ['red', RED, hex(RED)],
-      ['blue', BLUE, hex(BLUE)],
-      ['white', WHITE, hex(WHITE)],
-    ];
-    paints.forEach(([slot, , colour], i) => {
-      const y = at(i);
-      stand(`paint_${slot}`, front, y);
-      ctx.part(
-        `paint_${slot}`,
-        lathe({ profile: ball(0.17, rings), segments: seg, color: colour, at: [front, y, z0] }),
-        { paint: slot },
-      );
-      label(`label_paint_${slot}`, front, y, slot === 'white' ? 'white gloss' : `${slot} flake`);
+    // Chequered cards on the back riser, behind the see-through exhibits: 5 cm squares.
+    const cell = 0.05;
+    CLEAR.forEach((e, i) => {
+      const y0 = along(i, CLEAR.length) - 5 * cell;
+      const squares: Mesh[] = [];
+      for (let r = 0; r < 7; r++)
+        for (let c = 0; c < 10; c++)
+          squares.push(
+            tiled({
+              origin: [HIGH_FACE + 0.003, y0 + c * cell, LOW + 0.005 + r * cell],
+              u: [0, cell, 0],
+              v: [0, 0, cell],
+              color: (r + c) % 2 === 0 ? PLATE : DARK,
+            }),
+          );
+      ctx.part(`card_${e.id}`, merge(squares), {
+        connect: { as: 'rest', to: 'stand', why: 'the card is stuck to the riser' },
+      });
     });
-    stand('glass', front, at(3));
-    ctx.part(
-      'glass_ball',
-      lathe({
-        profile: ball(0.16, rings),
-        segments: seg,
-        color: hex('#f4f8f8'),
-        strip: 'glass',
-        at: [front, at(3), z0],
-      }),
-      { surface: 'glass' },
-    );
-    label('label_glass', front, at(3), 'glass');
-    stand('ice', front, at(4));
-    ctx.part(
-      'ice_cube',
-      box({
-        size: [0.22, 0.22, 0.22],
-        at: [front, at(4), z0],
-        color: hex('#e8f4ff'),
-        strip: 'glass',
-        bevel: ctx.pick([0.012, 0.008, 0]),
-      }),
-      { surface: 'ice' },
-    );
-    label('label_ice', front, at(4), 'ice');
-    // Water: a white ceramic bowl, the water surface a disc just under its rim, touching the wall.
-    const bowl: Vec2[] = [
-      [0, 0],
-      [0.1, 0],
-      [0.16, 0.03],
-      [0.19, 0.09],
-      [0.2, 0.1],
-      [0.185, 0.1],
-      [0.175, 0.085],
-      [0.145, 0.035],
-      [0.09, 0.018],
-      [0, 0.018],
-    ];
-    // The surface meets the inner wall as real water does: its radius is the wall's at the water
-    // line (interpolated on the inner flank (0.145, 0.035)→(0.175, 0.085)) plus 2 mm into it.
-    const waterZ = 0.075;
-    const wallR = 0.145 + ((waterZ - 0.035) / (0.085 - 0.035)) * (0.175 - 0.145);
-    stand('water', front, at(5));
-    ctx.part(
-      'water_bowl',
-      lathe({ profile: bowl, segments: seg, color: hex('#ece8e0'), at: [front, at(5), z0] }),
-    );
-    ctx.part(
-      'water',
-      lathe({
-        profile: [
-          [0, waterZ],
-          [wallR + 0.002, waterZ],
-        ],
-        segments: seg,
-        color: hex('#d8eef0'),
-        strip: 'glass',
-        at: [front, at(5), z0],
-      }),
-      { surface: 'liquid' },
-    );
-    label('label_water', front, at(5), 'water');
-
-    // Back row: velvet, brushed aluminium, heat-tinted titanium, jelly.
-    const by = (i: number): number => -1.52 + i * 1.01;
-    stand('velvet', back, by(0));
-    const pouf: Vec2[] = Array.from({ length: rings + 1 }, (_, i) => {
-      const a = (Math.PI * i) / rings;
-      return [0.19 * dmath.pow(dmath.sin(a), 0.6), 0.075 - 0.075 * dmath.cos(a)] as Vec2;
-    });
-    ctx.part(
-      'velvet_pouf',
-      lathe({ profile: pouf, segments: seg, color: hex('#5a1f4a'), at: [back, by(0), z0] }),
-      {
-        finish: 'velvet',
-      },
-    );
-    label('label_velvet', back, by(0), 'velvet');
-
-    stand('brushed', back, by(1));
-    // A lathe-turned can: brushed around its circumference (tangent = +U), so the highlight
-    // stretches along the axis — the anisotropic streak.
-    ctx.part(
-      'brushed_can',
-      cylinder({
-        radius: 0.11,
-        length: 0.32,
-        segments: seg,
-        color: NATURAL,
-        strip: 'aluminium',
-        at: [back, by(1), z0 + 0.16],
-      }),
-      { finish: 'brushed' },
-    );
-    label('label_brushed', back, by(1), 'brushed');
-
-    stand('heat', back, by(2));
-    const tube: Vec2[] = [
-      [0.055, -0.22],
-      [0.065, -0.1],
-      [0.065, 0.16],
-      [0.075, 0.22],
-    ];
-    ctx.part('heat_saddle', box({ size: [0.05, 0.16, 0.04], at: [back, by(2), z0], color: SLATE }));
-    ctx.part(
-      'heat_exhaust',
-      lathe({
-        profile: tube,
-        segments: seg,
-        axis: 'y',
-        color: hex('#9a9aa0'),
-        at: [back, by(2), z0 + 0.04 + 0.065],
-      }),
-      { finish: 'heat_tint' },
-    );
-    label('label_heat', back, by(2), 'heat tint');
-
-    stand('jelly', back, by(3));
-    const dome: Vec2[] = Array.from({ length: rings / 2 + 1 }, (_, i) => {
-      const a = (Math.PI / 2) * (i / (rings / 2));
-      return [0.17 * dmath.cos(a), 0.15 * dmath.sin(a)] as Vec2;
-    });
-    ctx.part(
-      'jelly_dome',
-      lathe({
-        profile: [[0, 0], ...dome],
-        segments: seg,
-        color: hex('#ff9aaa'),
-        strip: 'glass',
-        at: [back, by(3), z0],
-      }),
-      { surface: 'jelly' },
-    );
-    label('label_jelly', back, by(3), 'jelly');
   },
 });

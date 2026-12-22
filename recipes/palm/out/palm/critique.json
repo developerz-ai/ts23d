@@ -1,61 +1,118 @@
 {
   "asset": "palm",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Tall curved stem and a pinnate frond crown read as a coconut palm; dead fronds now hang below the crown.",
+      "score": 7,
+      "reason": "A full round crown of arching fronds, spears upright, old ones hanging, on a slim bowed stem. Silhouette reads MISS at LOD2 (0.79 to 0.82 against 0.85): combs of leaflets a pixel wide do not survive as blades.",
       "fixes": [
-        "a few live fronds drooping lower below the crown"
+        "a denser far-frond cell with a comb edge instead of plain blades"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "20 m stem with a modest base flare and a crown span in range.",
+      "reason": "20 m on a 0.35 m stem, crown 9 m across, fronds up to 4.8 m: matches the photos.",
       "fixes": [
-        "slightly thicker base bulb"
+        "bow the stem a little more, as shore palms do"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Pinnate frond cards with alpha, brown dead fronds and a dark ringed stem read; the stem rings are faint.",
+      "reason": "Pale ringed stem, green to straw-yellow fronds and matt sand separate cleanly. Leaflets are flat colour without a midrib.",
       "fixes": [
-        "stronger leaf-scar rings on the stem"
+        "paint a midrib and a lighter edge on the leaflets"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Leaflets, dead hanging fronds and a small green coconut cluster at the crown now show in hero.png; no frond boots or fibre.",
+      "reason": "Folded leaflets, midribs, fibre sheath and nuts hold in raking_detail.png. The nuts are few and hang close to the stem.",
       "fixes": [
-        "frond boots and fibre at the crown",
-        "enlarge the coconut cluster slightly"
+        "six to eight nuts a hand and a dry flower stalk",
+        "torn leaflets on the oldest fronds"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Dead hanging fronds tell the palm's age.",
+      "reason": "Dead fronds hang brown below the crown, old ones yellow, the stem is weathered and scarred.",
       "fixes": [
-        "a lean scar or weathered base on the stem"
+        "a fallen frond and a husk on the sand"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 now keeps leafy frond cards instead of bare midribs; the cards are darker and more solid than the LOD0 crown.",
+      "reason": "LOD2 keeps every frond in its place and colour and the stem's mean tone; close by, the yellow fronds are plain blades.",
       "fixes": [
-        "colour-match the LOD2 frond cards to the LOD0 mean and thin their alpha"
+        "paint a yellow and a brown frond cell so they keep their leaflets"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "10.7k / 4k / 240 triangles, 2 draws.",
+      "reason": "QA clean: 16.5k / 4.1k / 330 triangles, 3 draws.",
       "fixes": [
-        "trim stem segments on the straight lower stem"
+        "spend the 70 free LOD2 triangles on a third fold in the longest fronds"
       ]
     }
   },
   "renders": {
-    "hero.png": "e533ca20732c5cd18d7c6829db80b57ad65647365c3372bbb80248f70ca10202",
-    "sheet.png": "2b51ce72a2aea13ef29ba2c6cb058fb679472c1d3ad2c1452b4e811df370800c"
+    "hero.png": "0ee2a12e0769fd265de0646752a2438f4412b542b2b4fc3350cbc13318e25031",
+    "sheet.png": "6a7679dab9887caff01b5ae08a370b73024a55d3de14716dacc1d0fe26141e7f",
+    "raking.png": "27936ce4426f27cfd083362b340a224812c2e107cb702d54858fb50c4e54e860",
+    "raking_detail.png": "030f607c4e0ceedad9049b83a53c2901f0ed0ed2948d36eb885145c09fd8baf0",
+    "lods.png": "05c71ec1cd28ffe7858c411a68f8054eea05e7a9d970c2eb7702432c9cca97f6",
+    "silhouette.png": "57079803eaf491f76bd22fc131b46e84aaade5a8a018467e526f72950ab19d29",
+    "value.png": "b609615eda7ff03f85ca219740809281b2183a159477f9d1493ac45d84b8cf89",
+    "detail.png": "70a8d3a38a082f11338a009219c8abd5b917add8dcdab52a461a4e8b1a6cbf3b"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.786
+      },
+      {
+        "view": "side",
+        "iou": 0.801
+      },
+      {
+        "view": "3/4",
+        "iou": 0.815
+      }
+    ],
+    "focal": {
+      "peakPart": "ground",
+      "peak": [
+        397,
+        369
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "ground",
+          "share": 0.309
+        },
+        {
+          "part": "roots",
+          "share": 0.273
+        },
+        {
+          "part": "leaves",
+          "share": 0.27
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.331,
+      "spread": 0.702,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.652,
+      "straightShare": 0.503,
+      "taper": -0.7,
+      "shape": "aggressive"
+    }
   }
 }

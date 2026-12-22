@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    34130,
-    6360,
-    664
+    34808,
+    6518,
+    654
   ],
   "drawCalls": [
     4,
@@ -106,12 +106,12 @@
       "target": 0.1031,
       "actual": 0.1031,
       "eligible": "convex-edges",
-      "area": 1367.2559,
+      "area": 1368.9086,
       "by": {
         "hall_masonry": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 807.737
+          "area": 809.3897
         },
         "hall_plinth": {
           "target": 0.12,
@@ -181,12 +181,12 @@
       "target": 0.3214,
       "actual": 0.3214,
       "eligible": "up-facing",
-      "area": 311.2807,
+      "area": 311.8351,
       "by": {
         "hall_masonry": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 75.9565
+          "area": 76.5109
         },
         "hall_plinth": {
           "target": 0.3,

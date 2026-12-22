@@ -1,222 +1,118 @@
 {
   "asset": "rts_faction",
-  "reviewer": "agent-panel",
-  "overall": 6.2,
+  "reviewer": "agent",
+  "overall": 7.3,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "panel-1: Reads instantly as an RTS faction HQ from the strategy camera: gabled hall flanked by two conical-roof towers with finials, portico, banners, a tank in a bay, an infantry squad and a crystal resource node. The front elevation silhouette (towers + gable) is distinctive. Side view loses it: the hall and towers merge into one block and the yard props vanish into a flat line. | panel-2: From the RTS camera the set reads at once: a gabled hall with two cone-roofed round towers, porch, banners, a tank, an infantry squad and a crystal resource node, each with a distinct outline. The front elevation is strong. The side elevation is a plain box with a flat roof line, the infantry are near-identical upright pegs, and the perimeter wall is a uniform low bar that adds no shape. | panel-3: From the RTS camera (3/4 front, far LOD2) it reads instantly as a faction HQ: twin conical-roofed towers, gabled red hall with a porch, banners, a tank, troops and a resource crystal node. Front view is a clean symmetric castle-hall read. The side and plan silhouettes are flat (a long low box plus a slab), and the hall itself is a generic barn shape; the towers are small for a stronghold so the outline lacks a dominant hero feature.",
+      "score": 8,
+      "reason": "Hall, wall, tank, squad, workers and glowing deposit each hold their own shape on one plate; outline IoU is nearly full.",
       "fixes": [
-        "Raise the towers or add crenellation/dormers so they separate from the hall in side view",
-        "Give the yard a tall readable element (watchtower, radio mast, gate arch) to break the flat plinth outline",
-        "Make the crystal cluster larger so the resource reads from the top camera",
-        "Break the hall's side roof line with a chimney, dormer or ridge vent",
-        "Vary the infantry poses and give at least one a distinct outline (kneeling, officer with flag)",
-        "Add wall piers or a gate post taller than the wall run so the perimeter has rhythm",
-        "Give the tank a longer gun barrel so it reads from the side at distance",
-        "Raise the towers ~25% above the ridge and add crenellation or a machicolation band so the outline names a fortified HQ",
-        "Add a central tall element (bell tower, radio mast or keep) to break the long ridge line",
-        "Give the perimeter wall a gatehouse or corner posts so the plan outline is not a bare slab"
+        "raise the deposit or wall corner to lead the eye"
       ]
     },
     "proportions": {
-      "score": 6,
-      "reason": "panel-1: Scale relationships mostly hold: soldiers ~1.8 m against a ~6 m tank and a ~2.5 m door. But the infantry are peg-doll figures with oversized helmet-heads and stubby limbs, the hall windows are large and identical for a stone fortress, the towers have only tiny slit openings with no ground entrance on one, and the courtyard is a large empty slab relative to the building footprint. | panel-2: Building, tank and soldiers sit in a believable RTS scale relationship and the hall's storey height, door and porch work against the figures. The soldiers are mannequins: ball heads, tube limbs, block torsos, with stiff identical stances, which is the weakest proportion in the scene. The ground-floor windows are large and sit low for the wall height, the towers are thick for their height and have one tiny door, the tank turret is big for its hull with a stubby gun, and the crystals are as tall as the soldiers' whole bodies with no mass logic in the rock. | panel-3: Building storey heights, window and door sizes read plausibly against the 5 m grid; walls, sandbags and crates are at believable scale. The tank is small (roughly WWII light/medium size) but fine for RTS. Infantry are stylised with oversized heads and stiff stick limbs and look slightly short beside the door. The towers are narrow and stubby relative to the hall.",
+      "score": 8,
+      "reason": "One scale across hall, tank and people: a trooper fits the gate and the tank fits its park.",
       "fixes": [
-        "Rework infantry with correct 7.5-head proportions, defined shoulders, hands and faces",
-        "Vary window sizes by storey and add a tower door/stair at ground level",
-        "Fill the yard to the footprint: vehicle pad markings, crates, fuel drums, a sentry post",
-        "Rebuild the infantry with a shaped head and helmet, tapered limbs, shoulders and a pelvis; vary stance",
-        "Shrink the hall windows about 15% and raise the sill line",
-        "Slim the towers or raise them one more course above the eave",
-        "Lengthen the tank gun to roughly hull length and reduce turret width",
-        "Seat the crystals in a larger rock base with a spread of sizes",
-        "Rebalance infantry to ~7 heads tall with defined shoulders and bent-knee stances",
-        "Widen tower diameter ~15% and lengthen the cone roofs",
-        "Check the porch door height against a 1.8 m figure; it reads close to 3 m"
+        "a slightly wider road for the tank"
       ]
     },
     "materials": {
-      "score": 6.3,
-      "reason": "panel-1: Clay roof tiles, ashlar stone, timber framing, concrete barriers, painted tank and glowing amber crystals separate well by hue and value; the emissive windows sell interior light. But everything shares one matte response: the tank shows no metallic edge sheen, crystals look like opaque plastic rather than translucent, the gold finials and sun disc are flat yellow, and the ground slab is untextured grey. | panel-2: Clay roof tiles, ashlar stone, dark timber, cloth banners, painted tank steel and glowing crystal all separate by hue and value, and the faction red ties the set together. Lit windows are flat orange rectangles with no glass or interior depth, the stone is one hue across hall, towers, wall and ground slab so the pad looks like the same material as the walls, the tank reads as matte plastic with little metal response, and the crystals are flat-shaded orange without translucency or internal glow gradient. | panel-3: Stone blocks, timber framing, red tile roof, glowing windows, painted tank armour with rust, sandbag cloth and amber crystals all separate by hue and value, coherent in a stylised RTS palette. Glass is emissive-only with no reflection; the tank metal has little specular; the crystals are flat orange with no translucency or glow, which undersells the resource node.",
+      "score": 7,
+      "reason": "The yard is a cracked salt pan with raised ridges, drifts, a gravel road, pressed ruts and scrub, broken off in a ragged edge: ground that belongs to the deposit and the walls, no longer a grey slab.",
       "fixes": [
-        "Give the tank hull metallic edge wear and lower roughness on scuffs",
-        "Make crystals translucent with a brighter core and specular facets",
-        "Add a cobble or packed-earth texture with tyre ruts to the ground; make finials metallic gold",
-        "Give windows a recessed pane with a gradient glow and a mullion with depth",
-        "Shift the ground slab to a different hue and roughness from the wall stone (packed earth or darker paving)",
-        "Raise metalness and add edge highlights on the tank, with darker rubber or steel tracks",
-        "Add emissive falloff and a lighter core to the crystals",
-        "Add a second timber tone for the porch posts",
-        "Give the crystals emissive cores and a lighter rim so they read as a glowing resource",
-        "Add a metallic specular lobe to tank hull edges and tracks",
-        "Vary roof tile tint per tile row to break the uniform red"
+        "brine sheen in the low cells",
+        "more value difference between fresh and old salt"
       ]
     },
     "detail": {
-      "score": 6.2,
-      "reason": "panel-1: Good density on the building: individual roof shingles with missing tiles, stone coursing, window frames with mullions, timber posts, a plinth course, sandbags, crates and barrels. The tank has tracks, road wheels and hatches. Weak spots: soldiers are blank-faced pegs, banners are flat planes, the portico interior is a dark void, and the sun emblem is a featureless disc. | panel-2: For an RTS set the density is good: individual roof tiles with missing ones, stone coursing, half-timber framing, window surrounds, banner fringe, tank hatches and tracks, sandbags, crates, barrels, a rutted road and tyre track decals. In the close-up the infantry carry packs and rifles but have no faces or hands, the hall has no door hardware, gutters or chimney, the wall panels repeat exactly, and the ground away from the road is a blank slab. | panel-3: Good density for an RTS base at LOD0: individual roof tiles, stone coursing, window mullions and sills, tank road wheels and hatches, soldiers with packs and rifles, sandbag stacks, crates, a fuel drum cluster and a cobbled road. Up close the soldiers are crude, the banner hangs without folds, and the wall coping is plain; the hall rear is bare.",
+      "score": 7,
+      "reason": "Figures hold up at this distance with clear roles; drums, crates and sandbags dress the park. The left side of the hall is bare.",
       "fixes": [
-        "Add faces, webbing and rifle detail to infantry",
-        "Give banners a faction emblem and cloth folds",
-        "Model a door with planks and hardware inside the portico; emboss the gable emblem",
-        "Add helmet rims, faces and hands to the infantry at LOD0",
-        "Add door ironwork, a lantern and a gutter line to the hall",
-        "Break the wall with a damaged or capped section and vary the panel joints",
-        "Scatter ground detail: paving joints, grass tufts at the wall base, puddles, a few stones",
-        "Add cloth folds to the banners and a fringe/emblem",
-        "Add downpipes, chimney and a rear door/loading bay to the hall",
-        "Give soldiers helmets with a brim and readable weapon shapes"
+        "a rack or cart beside the hall"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "panel-1: Some story: missing roof tiles, rust staining on the tank, dirt at the building base, dark streaks on stone. But the concrete barriers and ground are pristine, no tyre tracks lead to the tank, the crystal node has no mining debris or scorching, and the stone is evenly clean. | panel-2: There is deliberate story: missing and slipped roof tiles, streak stains under the windows, mud on the tank's lower hull, chipped red paint on the turret, ruts and a curved track mark on the ground, sandbags and supply crates. It stays even and mild: the walls are clean near the base, banners are pristine apart from the fringe, the perimeter wall has no damage, and nothing records which way the weather or the traffic comes from. | panel-3: Missing and slipped roof tiles, rusted tank hull lower edges, streaking under windows, darkened wall bases, tire tracks across the yard and a cracked rock under the crystals tell a used, garrisoned base. Paved yard and perimeter wall are a little too clean.",
+      "score": 7,
+      "reason": "Trodden paths to the gate and deposit, ruts to the road, mud on the tank and splash on the wall.",
       "fixes": [
-        "Add tyre/track ruts from the tank bay across the yard",
-        "Stain and chip the barriers; add moss and water streaks under the tower windows",
-        "Scatter mined crystal shards and dust around the resource node",
-        "Add splash dirt and moss at the base of the hall and towers",
-        "Fade and tear one banner",
-        "Chip a corner of the perimeter wall and stain it below the coping",
-        "Darken the ground in front of the door and around the tank bay with oil and foot traffic",
-        "Add soot above a chimney or the lit windows",
-        "Add oil stains and track ruts where the tank is parked",
-        "Chip the wall coping corners and add moss/dirt at the wall base"
+        "boot-trodden dust on the steps"
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "panel-1: LOD2 at 3.9k keeps the outline, roof colour, towers, banners, tank, squad and crystals; the switch would be near-invisible at RTS camera distance. Losses: windows become flat yellow rectangles without frames, tower stone coursing and timber framing vanish, roof becomes a flat red plane, and the gable sun disc disappears. | panel-2: LOD2 at 3.9k keeps the full outline and every colour block: red roofs, stone hall, banners, tank with red turret top, squad, crystals, road and walls. Losses that would show: the gold emblem disc on the gable and the tower finials vanish, the half-timber framing and gable trim on the front disappear leaving a flat wall, the windows change from mullioned frames to bare orange rectangles of a different shape, the crystal cluster drops from many shards to a few and the rock shrinks, and the wall loses its coping shape. | panel-3: LOD2 at 3.9k keeps every major silhouette and colour block: towers, roof, porch, banners, windows (now flat yellow squares), tank, troops, crystals and walls. The roof gable glyph and tower finials drop and the stone texture flattens, but at RTS distance the switch is near invisible.",
+      "score": 6,
+      "reason": "LOD2 keeps every unit and team plane, but the salt ridges are gone, so the ground flattens to one tone at the switch.",
       "fixes": [
-        "Bake stone coursing and timber framing into LOD2 vertex colour/texture",
-        "Keep the gable emblem as a flat decal at LOD2",
-        "Keep the gable emblem as one coloured quad or vertex-colour disc at LOD2",
-        "Keep the finials as a single thin prism each",
-        "Paint the timber frame and gable trim into LOD2 vertex colour",
-        "Match LOD2 window size and position to the LOD0 openings",
-        "Keep the largest five crystals and the full rock footprint",
-        "Keep the tower finials as single spikes at LOD2 since they break the skyline",
-        "Bake mullion lines into the LOD2 window quads so the windows do not turn into plain yellow squares"
+        "bake the ridges into the far ground's vertex colour"
       ]
     },
     "technical": {
-      "score": 6,
-      "reason": "panel-1: QA clean and the LOD2 budget is excellent for an RTS building. But 130k triangles at LOD0 is very heavy for a piece seen from a strategy camera; much is spent on individual shingles and stone blocks that read as texture at play distance, while infantry remain crude. | panel-2: QA is clean and the LOD2 budget is right for an RTS set. But 130k triangles at LOD0 is heavy for a scene seen from an RTS camera: the detail map shows density saturated across the whole hall and walls, much of it in individually modelled roof tiles and stone courses that could be texture, while the infantry that players look at are crude. The 34:1 drop from LOD0 to LOD2 leaves a large jump for LOD1 to cover. | panel-3: QA clean. LOD2 is excellent value. LOD0 at 130k triangles is heavy for a single RTS building that will be seen from a high camera; many triangles go into individual roof tiles and wall stones that are mostly sub-pixel at gameplay zoom, and LOD1 at 33k is still large.",
+      "score": 8,
+      "reason": "QA PASS at 126k / 33.8k / 4.0k, inside the scene band; ground adds no draw call.",
       "fixes": [
-        "Replace modelled shingles and stone blocks with a normal-mapped trim at LOD0; target ~40k",
-        "Spend the saved budget on infantry silhouettes and the tank turret",
-        "Move roof tiles and stone coursing to the trim sheet normal at LOD0, keeping modelled tiles only at eaves and for the broken ones",
-        "Target roughly 60-80k for LOD0 and spend some of the saving on the infantry",
-        "Instance wall segments and soldiers so they share geometry",
-        "Check that the draw count for moving parts (turret, banners) is within budget",
-        "Replace modelled roof tiles with a tiled texture/normal on LOD0 except along the eaves and ridge, cutting ~40k triangles",
-        "Target LOD1 near 12-15k by gating wall stone geometry"
+        "46 draws at LOD0 come from unit pivots: merge the wheels at LOD1"
       ]
     }
   },
   "renders": {
-    "hero.png": "071bc2703b7d3d0136c131e5d42d1ceca84069f32a43ab8ac99ff2727713a021",
-    "sheet.png": "25411faae79f7725aa54901cfd15bf664148424a74c0d54e984605fe1bf8c5db",
-    "raking.png": "fa05b466d3f76f1c6a407a97f7d92979df78cb50f247a8ba8857286f83dd74a3",
-    "raking_detail.png": "0353a5adfb60aecbf3b07ad2d6c2b7b8dce33eaf0427c0c4a5d4514a9fb66ba4",
-    "lods.png": "810c7f3854c5cb4ca7f6777855410d09eb985b5d4cc2b5e7eac276757c8aaf52",
-    "silhouette.png": "b75f8f977a5403ad25c21c8dcfd8cb11a2f34836b3c1f47da788c8752d0b9ac6",
-    "value.png": "e8c94ad7a991123838f81c443545249c17de6188743e5dd37adea1c661c0357a",
-    "detail.png": "25f897af7afb7ef7e942354e18f65c32de546457c755fd9218bed81ca1f6d04a"
+    "hero.png": "99245e528addd19a6c22335c28272bd3c0858c1e22acb6fc15d3885e5bf542f4",
+    "sheet.png": "5c1276d6cd46a0297acbdbb7c5f819873229a05654f95c30bc0145aac6237b4b",
+    "raking.png": "7b029a599a3c2344bef563645bdfb5e13cdd33a7f937c64c0aa16d9cda5045c6",
+    "raking_detail.png": "797494de4bac9cc45a231a4cff99a172d6439e3ed3fa28ec270d2e3263b3509d",
+    "lods.png": "cc00c635bfffcf65d1c1554a5c279d364f89bd8d4a34d206ded43cd4b12c90a0",
+    "silhouette.png": "d95dafdafc2fc535ccf4380cff0a2ac8d177c06874d3d2ebade6cb828d28bce2",
+    "value.png": "62a56934fd37329a63736bf7931fed2f10ceef77775b1756160db6682d05eb2e",
+    "detail.png": "9e0ea8a0aed74723f0b6d7ebde83162cc8177ec07aca1aca38c6ce82e45ee70f"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.983
+        "iou": 0.985
       },
       {
         "view": "side",
-        "iou": 0.973
+        "iou": 0.988
       },
       {
         "view": "3/4",
-        "iou": 0.99
+        "iou": 0.983
       }
     ],
     "focal": {
-      "peakPart": "deposit_rock",
+      "peakPart": "ground",
       "peak": [
-        551,
-        245
+        506,
+        247
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ground",
-          "share": 0.225
-        },
-        {
-          "part": "deposit_rock",
-          "share": 0.129
+          "share": 0.594
         },
         {
           "part": "hall_plinth",
-          "share": 0.096
+          "share": 0.17
+        },
+        {
+          "part": "perimeter",
+          "share": 0.039
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.426,
-      "spread": 0.776,
+      "share": 0.301,
+      "spread": 0.676,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.424,
-      "straightShare": 0.568,
-      "taper": 0.789,
-      "shape": "stable"
+      "acuteShare": 0.889,
+      "straightShare": 0.936,
+      "taper": 0.82,
+      "shape": "aggressive"
     }
-  },
-  "panel": {
-    "reviews": [
-      {
-        "reviewer": "panel-1",
-        "overall": 6,
-        "scores": {
-          "silhouette": 7,
-          "proportions": 6,
-          "materials": 6,
-          "detail": 6.2,
-          "wear": 5.5,
-          "lod": 6.8,
-          "technical": 5.5
-        }
-      },
-      {
-        "reviewer": "panel-2",
-        "overall": 6.4,
-        "scores": {
-          "silhouette": 7,
-          "proportions": 6.5,
-          "materials": 6.3,
-          "detail": 6.5,
-          "wear": 6,
-          "lod": 6.5,
-          "technical": 6
-        }
-      },
-      {
-        "reviewer": "panel-3",
-        "overall": 6.2,
-        "scores": {
-          "silhouette": 6.5,
-          "proportions": 6,
-          "materials": 6.5,
-          "detail": 6,
-          "wear": 6.5,
-          "lod": 7.5,
-          "technical": 6
-        }
-      }
-    ]
   }
 }

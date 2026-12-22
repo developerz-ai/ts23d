@@ -1,71 +1,126 @@
-// The LOD0 crystal is a true hexagonal prism: its six faces shade flat, hard at the six corners.
-// Failure first: mid-face vertices were pulled onto the hexagon but kept the twelve-sided lathe's
-// radial normals, so a flat face shaded as if curved (corners 30° off the face).
+// Sunstone is broken mineral, not turned rod: every face of a crystal shades flat, a harvested one ends
+// in a steep splintered break and not a sliced disc, and its foot is dark where it leaves the rock.
+// Failure first: a round-shaded prism and a level cut must fail. At LOD2 the rubble is stones on the
+// ground, never one upright slab, and the rock keeps its value.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { type CrystalState, crystal, rts_resource, rts_resource_depleted } from './rts_resource.ts';
+import {
+  compile,
+  createRng,
+  cross,
+  cylinder,
+  dmath,
+  dot,
+  type Lod,
+  type Mesh,
+  normalize,
+  sub,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+import { crystal } from './crystals.ts';
+import { rts_resource, rts_resource_depleted } from './rts_resource.ts';
 
-/** Largest angle (degrees) between a shaft triangle's face normal and its vertex normals, and how
- *  many triangles lie wholly in z0..z1. */
-function worstSideNormal(m: Mesh, z0: number, z1: number): { worst: number; n: number } {
-  const p = (i: number): Vec3 => [
-    m.positions[i * 3] ?? 0,
-    m.positions[i * 3 + 1] ?? 0,
-    m.positions[i * 3 + 2] ?? 0,
-  ];
-  let worst = 0;
-  let count = 0;
-  for (let t = 0; t < m.indices.length; t += 3) {
-    const ids = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
-    const [a, b, c] = ids.map(p) as [Vec3, Vec3, Vec3];
-    if (Math.min(a[2], b[2], c[2]) < z0 || Math.max(a[2], b[2], c[2]) > z1) continue;
-    const u: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const v: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const f: Vec3 = [
-      u[1] * v[2] - u[2] * v[1],
-      u[2] * v[0] - u[0] * v[2],
-      u[0] * v[1] - u[1] * v[0],
-    ];
-    const fl = dmath.norm(f);
-    if (fl < 1e-12) continue;
-    count++;
-    for (const i of ids) {
-      const n: Vec3 = [m.normals[i * 3] ?? 0, m.normals[i * 3 + 1] ?? 0, m.normals[i * 3 + 2] ?? 0];
-      const d = (n[0] * f[0] + n[1] * f[1] + n[2] * f[2]) / (fl * (dmath.norm(n) || 1));
-      worst = Math.max(worst, (dmath.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI);
-    }
-  }
-  return { worst, n: count };
+const LODS: readonly Lod[] = [0, 1, 2];
+const at = (a: ArrayLike<number>, i: number): Vec3 => [
+  a[i * 3] ?? 0,
+  a[i * 3 + 1] ?? 0,
+  a[i * 3 + 2] ?? 0,
+];
+
+interface Tri {
+  readonly ids: readonly [number, number, number];
+  readonly p: readonly [Vec3, Vec3, Vec3];
+  readonly n: Vec3;
 }
+const triangles = (m: Mesh): Tri[] =>
+  Array.from({ length: m.indices.length / 3 }, (_, t): Tri => {
+    const ids = [0, 1, 2].map((k) => m.indices[t * 3 + k] ?? 0) as [number, number, number];
+    const p = ids.map((i) => at(m.positions, i)) as [Vec3, Vec3, Vec3];
+    return { ids, p, n: normalize(cross(sub(p[1], p[0]), sub(p[2], p[0]))) };
+  });
 
-describe('crystal LOD0 facets', () => {
-  // The shaft of each state: from the seat (z = 0) to its first shoulder (fraction of h).
-  const shaft: Record<CrystalState, number> = { whole: 0.72, broken: 0.45, stub: 0.22 };
-  for (const state of ['whole', 'stub', 'broken'] as CrystalState[])
-    it(`${state}: every face of the hexagonal shaft shades flat (vertex normals ≤ 8° off)`, () => {
-      const h = 0.6;
-      const r = worstSideNormal(crystal(0, 0.1, h, state), -1e-6, h * shaft[state] + 1e-6);
-      expect(r.n).toBeGreaterThanOrEqual(24);
-      expect(r.worst).toBeLessThan(8);
+/** Largest angle (degrees) between a triangle and the normals its corners shade with. */
+const roundness = (m: Mesh): number =>
+  Math.max(
+    ...triangles(m).flatMap((t) =>
+      t.ids.map(
+        (i) => (dmath.acos(Math.min(1, dot(t.n, normalize(at(m.normals, i))))) * 180) / Math.PI,
+      ),
+    ),
+  );
+
+describe('crystal faces', () => {
+  it('fails a turned rod: its corners are 15° off its faces', () => {
+    const rod = cylinder({
+      radius: 0.1,
+      length: 0.6,
+      segments: 6,
+      axis: 'z',
+      color: [1, 0.6, 0.1],
     });
+    const smooth = { ...rod, normals: rod.positions.map((v, i) => (i % 3 === 2 ? 0 : v)) };
+    expect(roundness(smooth)).toBeGreaterThan(15);
+  });
+
+  it('shade flat at every LOD and in every state', () => {
+    for (const lod of LODS)
+      for (const state of ['whole', 'broken', 'stub'] as const)
+        expect(roundness(crystal(lod, 0.1, 0.6, state, createRng(3)))).toBeLessThan(1);
+  });
+
+  it('are darkest at the foot, where they leave the rock', () => {
+    const m = crystal(0, 0.2, 2, 'whole', createRng(5));
+    const mean = (pick: (z: number) => boolean): number => {
+      const v: number[] = [];
+      for (let i = 0; i < m.positions.length / 3; i++)
+        if (pick(m.positions[i * 3 + 2] ?? 0)) v.push(...at(m.colors, i));
+      return v.reduce((a, b) => a + b, 0) / v.length;
+    };
+    expect(mean((z) => z < -0.4) / mean((z) => z > 1)).toBeLessThan(0.4);
+  });
 });
 
-describe('stub crystal cut', () => {
-  // Failure first: LOD0's mid-face vertices were pulled in after their cut height was taken from
-  // the unpulled x, so the "flat" fracture rippled off its plane by up to 7 mm on a 10 cm crystal.
-  for (const lod of [0, 1, 2] as const)
-    it(`LOD${lod}: every sheared vertex lies on the one cut plane`, () => {
-      const [r, h] = [0.1, 0.6];
-      const m = crystal(lod, r, h, 'stub');
-      let n = 0;
-      for (let i = 0; i < m.positions.length / 3; i++) {
-        const [x, z] = [m.positions[i * 3] ?? 0, m.positions[i * 3 + 2] ?? 0];
-        if (z < h * 0.225) continue;
-        n++;
-        expect(Math.abs(z - h * (0.28 + 0.05 * (x / r)))).toBeLessThan(1e-6);
+/** Steepness (degrees off level) of each separate face on top of a crystal. */
+const topFaces = (m: Mesh): number[] => {
+  const seen = new Set<string>();
+  for (const t of triangles(m)) if (t.n[2] > 0.35) seen.add(t.n.map((v) => v.toFixed(2)).join());
+  return [...seen].map((k) => (dmath.acos(Number(k.split(',')[2])) * 180) / Math.PI);
+};
+
+describe('a harvested crystal', () => {
+  it('fails a sliced end: one level disc', () => {
+    const cut = cylinder({
+      radius: 0.1,
+      length: 0.3,
+      segments: 6,
+      axis: 'z',
+      color: [1, 0.6, 0.1],
+    });
+    const tops = topFaces(cut);
+    expect(tops).toHaveLength(1);
+    expect(tops[0]).toBeLessThan(1);
+  });
+
+  it('ends in two or more fracture faces, all steeper than 20°', () => {
+    for (const state of ['broken', 'stub'] as const)
+      for (let seed = 1; seed <= 12; seed++) {
+        const tops = topFaces(crystal(0, 0.2, 1.6, state, createRng(seed)));
+        expect(tops.length).toBeGreaterThanOrEqual(2);
+        expect(Math.min(...tops)).toBeGreaterThan(20);
       }
-      expect(n).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('far rubble', () => {
+  for (const asset of [rts_resource, rts_resource_depleted])
+    it(`${asset.name}: LOD2 spoil lies low, like the near heap`, () => {
+      const top = (lod: Lod): number => {
+        const m = compile(asset, { lod }).parts.find((p) => p.name === 'spoil')?.mesh;
+        const p = m?.positions ?? new Float32Array();
+        return Math.max(...Array.from({ length: p.length / 3 }, (_, i) => p[i * 3 + 2] ?? 0));
+      };
+      expect(top(0)).toBeGreaterThan(0.1);
+      expect(top(2)).toBeLessThanOrEqual(top(0) * 1.1);
     });
 });
 
@@ -96,8 +151,7 @@ function meanLuma(m: Mesh): number {
 }
 
 describe('far rock value', () => {
-  // Failure first: the far rock's few big faces caught salt-dusted tops and crevice probes at
-  // every vertex and came out twice as light as the near-black near rock: a pop at the switch.
+  // The far rock has fewer slabs and no split-off lips: its mean value must not pop at the switch.
   for (const asset of [rts_resource, rts_resource_depleted])
     it(`${asset.name}: LOD2 rock keeps the LOD0 rock's mean value (±15 %)`, () => {
       const rock = (lod: 0 | 2): Mesh => {

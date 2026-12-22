@@ -56,7 +56,7 @@ export const wolf = defineWildCreature(
     },
     budget: { triangles: [150000, 30000, 4000] },
     art: { focal: 'head', shape: 'friendly', grounded: true },
-    // The scarred, mud-splashed right side to the lens, low enough to read the profile.
+    // The mud-splashed right side to the lens, low enough to read the profile.
     hero: { azDeg: -52, elDeg: 10 },
   },
   WOLF_WILD,

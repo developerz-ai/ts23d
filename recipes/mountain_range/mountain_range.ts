@@ -1,94 +1,97 @@
 // Mountain range: a 2 × 2 km alpine map tile. Numbers and their caveats: README.md (dossier).
 //
-// Pipeline, all seeded from ctx.rng (three variants = three seeds, valley headings and windows):
-//   1. field (field.ts) — ridged multifractal over a U-shaped glacial trough, sampled at the
-//      variant's window (`offset`) of an endless field; eroded on one grid of the tile plus a
-//      250 m margin (hydraulic droplets, thermal 45° cap, needle clamp), then cropped to 256²
-//      shared by every LOD, so the border row is an interior, relaxed row of the erosion. Erosion
-//      is per tile and not faded at the cut: neighbour tiles share the raw field exactly but their
-//      eroded edges differ by metres (README: "The tile's edge", measured seam mismatch).
-//   2. colour — smooth per-vertex blends (ground.ts: no per-triangle strip switches, so no stripe
-//      banding): forest below the treeline, meadow above, rock on steep ground, scree on fans, damp
-//      torrent beds; north faces lose forest ~220 m lower, and the lines break up with noise. Snow
-//      is a smooth cover map (snow.ts) from blurred slope, aspect and crest convexity.
-//   3. mesh — heightfield at 256 / 128 / 38 cells by LOD, sampling the eroded grid, with a skirt
-//      down to z = 0 (a solid tile; its top is the surface's own border row) whose cut sides show
-//      rock strata; conifer impostors over the forest belt and the valley stream. One draw call.
+// Pipeline, all seeded from ctx.rng (three variants = three seeds, rocks, valleys and windows):
+//   1. field (field.ts) — massifs either side of a flat-floored valley, rising while running water
+//      cuts them: gullies that join and drain to the river, spurs and arêtes between them, cliffs
+//      where the rock is hard (geology.ts), scree under the cliffs. One 256² grid for every LOD.
+//   2. river — a meandering course on the valley floor, its bed cut into the grid, its surface level
+//      from bank to bank (_lib/terrain/water.ts).
+//   3. cover (cover.ts, snow.ts) — rock in its unit's colour, scree, forest, meadow, gravel, snow.
+//   4. mesh — heightfield at 240 / 120 / 34 cells, each vertex the mean colour of the ground it
+//      stands for; cut sides as a geological section (_lib/terrain/strata.ts); conifers.
 
 import {
   type BuildContext,
   defineFamily,
-  dmath,
   fbm,
   gradientNoise2,
   heightfield,
   hex,
   sampler,
-  terrainColor,
-  type Vec3,
 } from '@developerz.ai/ts23d';
-import { banks, type CliffWear, cliffWear, pathDistance } from '../_lib/terrain/cliff.ts';
+import { conifers, drawnHeight, groundUV } from '../_lib/terrain/ground.ts';
+import { cellSize, coverAt } from '../_lib/terrain/maps.ts';
+import { meander } from '../_lib/terrain/river.ts';
+import { riverShows } from '../_lib/terrain/river-shows.ts';
+import { cutBlock } from '../_lib/terrain/strata.ts';
+import { cutBed, type River, waterSurface } from '../_lib/terrain/water.ts';
+import { groundCover } from './cover.ts';
 import {
-  conifers,
-  d8Flow,
-  footprint,
-  macroUV,
-  mapAt,
-  ribbon,
-  sideTint,
-  smoothPath,
-  valleyPath,
-} from '../_lib/terrain/ground.ts';
-import { DATUM, type FieldParams, RECT, tileField } from './field.ts';
-import { withSkirt } from './skirt.ts';
-import { boxBlur, type SnowOptions, snowCover } from './snow.ts';
+  DATUM,
+  type FieldParams,
+  FLOOR,
+  RECT,
+  riverLevel,
+  tileField,
+  valleyFrame,
+  valleyPoint,
+} from './field.ts';
+import { DOLOMITE, GNEISS, geology, LIMESTONE } from './geology.ts';
+import { type SnowOptions, snowCover } from './snow.ts';
 
-const PALETTE = {
-  forest: hex('#2c3f26'),
-  grass: hex('#6b7448'),
-  scree: hex('#8c8578'),
-  rock: hex('#6a6560'),
-  snow: hex('#f2f4f7'),
-  wet: hex('#4a4a3c'),
-};
-const STRATA = hex('#b8a894');
-/** Frost-shattered rock standing in a snowfield: paler than the weathered faces below. */
-const OUTCROP = hex('#a19a90');
-const WATER = hex('#5a7a88');
-/** River gravel: the pale washed bank either side of the stream. */
-const GRAVEL = hex('#a8a296');
-/** Stream width at its source and mouth, m, and the gravel bank either side of it. */
-const STREAM = { width: [14, 28] as [number, number], bank: 14 };
+const CONIFER = hex('#2a3f24');
+/** Glacier water: rock flour turns it a milky green-blue. */
+const DEEP = hex('#4b8084');
+const SHALLOW = hex('#6f9c95');
 
 interface Params extends FieldParams {
   readonly treeline: number;
   readonly snowline: number;
-  /** Snow-cover shape overrides (snow.ts): slope limits, edge crispness, ragged line. */
+  /** River width at the tile's middle, m. */
+  readonly river: number;
+  /** Distance from one bend to the next but one, m. */
+  readonly bend: number;
+  /** 0..1: how much of the valley floor is grazed open. */
+  readonly pasture: number;
+  /** Snow-cover shape overrides (snow.ts). */
   readonly snow?: Pick<SnowOptions, 'slope' | 'edge' | 'ragged' | 'fill'>;
 }
 
-/** Lowest tile altitude the skirt walls start from (z = 0), and the wall height used by strata. */
-const WALL = 1200;
-/** Shift (m of altitude) applied to north-facing slopes: lower snow and tree lines in shade. */
+/** Shift (m of altitude) applied to north-facing slopes: lower snow line in shade. */
 const NORTH_SHIFT = 220;
+/** Mesh cells per side, and the wall columns per contact, by LOD. */
+const CELLS = [240, 120, 34] as const;
+const STRIDE = [4, 4, 2] as const;
 
 function build(ctx: BuildContext, p: Readonly<Params>): void {
   const rng = ctx.rng;
-  const grid = tileField(rng, p);
+  const frame = valleyFrame(rng, p);
+  const level = riverLevel(p);
+  const raw = tileField(rng, p);
+  // The river: the valley's centre line, swung into bends that stay on the flat floor.
+  const wide = fbm(gradientNoise2(rng.fork('width')), { scale: 260, octaves: 2 });
+  const centre = valleyPoint(rng, p);
+  const middle = p.offset[0] * p.valley[0] + p.offset[1] * p.valley[1];
+  const river: River = {
+    path: meander(
+      Array.from({ length: 61 }, (_, i) => centre(middle - 1800 + i * 60)),
+      {
+        amplitude: (x, y) => FLOOR * (0.34 + 0.5 * wide(x * 0.6 + 700, y * 0.6)),
+        wavelength: p.bend,
+        step: 15,
+      },
+    ),
+    width: (x, y) => p.river * (1 + 0.35 * wide(x, y)),
+    level,
+  };
+  const { grid, distance } = cutBed(raw, river, { depth: 3, bank: 0.05, reach: 60 });
   const height = sampler(grid);
-  const flow = d8Flow(grid);
-  const jitter = fbm(gradientNoise2(rng.fork('jitter')), { scale: 120, octaves: 3 });
-  const base = terrainColor(grid, {
-    palette: PALETTE,
-    datum: DATUM,
-    treeline: p.treeline,
-    snowline: p.snowline,
-    rockSlope: 0.85,
-    // No slope holds snow here: snow comes from the smooth cover map below, not per point.
-    snowSlope: -1,
-    noise: jitter,
-    jitter: 70,
+  // Bedrock under the floor: the trough the ice cut, filled with gravel since.
+  const rock = geology(rng, p.rock, 0, (x, y) => {
+    const t = frame(x, y)[1] / (FLOOR * 1.9);
+    return Math.abs(t) < 1 ? level(x, y) + 40 - 190 * (1 - t * t) : Infinity;
   });
+  const jitter = fbm(gradientNoise2(rng.fork('jitter')), { scale: 120, octaves: 3 });
   const snow = snowCover(grid, {
     datum: DATUM,
     snowline: p.snowline,
@@ -96,153 +99,111 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
     jitter: (x, y) => 70 * jitter(x, y) + 45 * jitter(x * 2.3, y * 2.3),
     ...p.snow,
   });
-  // Snow round each point (±4 points, ~30 m): rock standing in a snowfield is a frost-shattered
-  // outcrop, paler and unstreaked (meltwater streaks there drew dark smudges that read as holes).
-  const snowNear = boxBlur(snow, grid.nx, grid.ny, 4);
-  // Aspect: north faces (+Y) lose the forest sooner; the line breaks up.
-  const northness = (x: number, y: number): number => {
-    const e = 8;
-    const dy = (height(x, y + e) - height(x, y - e)) / (2 * e);
-    // Ground falling toward +Y faces north.
-    return Math.max(-1, Math.min(1, -dy * 1.6));
-  };
-  // The valley stream: along the floor between the lowest points where the valley leaves the tile.
-  const course = smoothPath(valleyPath(grid, 1200), ctx.pick([3, 5, 14]));
-  const fromStream = pathDistance(course);
-  // Rock weathering: water streaks down every face, bedding bands on the steep ground.
-  const wear: CliffWear = {
-    noise: fbm(gradientNoise2(rng.fork('streaks')), { scale: 1, octaves: 2 }),
-    steep: [0.5, 0.95],
-    streak: { color: hex('#34322e'), width: 20, amount: 0.85 },
-    // Bedding a face's height apart reads as strata in the hero (0.12 drew faint rings).
-    strata: { thickness: 30, amount: 0.22 },
-    // Exfoliation: pale fresh scars and dark weathered rock in ~150 m patches.
-    tone: { pale: hex('#9d968b'), dark: hex('#45413c'), size: 150 },
-  };
-  const color = (x: number, y: number, z: number): Vec3 => {
-    const shift = NORTH_SHIFT * northness(x, y) + 45 * jitter(x * 2.3, y * 2.3);
-    const land = base(x, y, z + shift);
-    const s = mapAt(grid, snow, x, y);
-    const outcrop = (1 - s) * Math.min(1, 1.5 * mapAt(grid, snowNear, x, y));
-    // Torrent beds: damp, darker gravel where water gathers below the snow.
-    const wet = Math.max(0, Math.min(1, (mapAt(grid, flow, x, y) - 0.55) / 0.2)) * (1 - s);
-    // Value breakup (±12 %, ~60 m patches): lichen-dark and fresh-pale rock, thin and thick turf.
-    const v = 1 + 0.12 * jitter(x * 2, y * 2 + 500);
-    const k = (c: number, w: number): number =>
-      Math.min(
-        1,
-        ((land[c] ?? 0) +
-          ((OUTCROP[c] ?? 0) - (land[c] ?? 0)) * outcrop +
-          ((PALETTE.snow[c] ?? 0) - (land[c] ?? 0)) * s) *
-          v *
-          (1 - w * wet),
-      );
-    const c = cliffWear(
-      [k(0, 0.25), k(1, 0.22), k(2, 0.15)],
-      x,
-      y,
-      z,
-      slopeAt(height, x, y),
-      (1 - s) * (1 - Math.min(1, outcrop * 1.5)),
-      wear,
-    );
-    const half = (STREAM.width[0] + STREAM.width[1]) / 4;
-    return banks(c, fromStream(x, y), half, STREAM.bank, GRAVEL);
-  };
-  // LOD2 at 38 cells keeps the far tile inside the terrain band (4 k triangles, terrain.md).
-  const cells = ctx.pick([256, 128, 38]);
-  // Each vertex carries the mean colour of the ground it stands for, snow cover included: ±0.75
-  // cell near (no one-cell snow seam on a crest), ±2 cells far, where a snowfield edge crossing
-  // 53 m cells otherwise steps from one vertex to the next (white squares along the edge).
-  const step = (RECT[2] - RECT[0]) / cells;
-  const surface = heightfield({
-    rect: RECT,
-    cells: [cells, cells],
-    height,
-    color: footprint(color, height, ctx.pick([0.75, 0.75, 2]) * step, ctx.pick([3, 3, 9])),
-  });
-  // A solid tile down to z = 0, its walls topped by the surface's own border vertices.
-  const block = withSkirt(surface, [cells, cells], 0);
-  const ground = sideTint(macroUV(block, RECT, WALL), WALL, STRATA);
-  // The forest belt: dense below the treeline on gentle, dry ground, thinning upward.
-  const forest = (x: number, y: number): number => {
-    const alt = height(x, y) + DATUM + NORTH_SHIFT * northness(x, y) + 70 * jitter(x, y);
-    const slope = slopeAt(height, x, y);
-    const wet = mapAt(grid, flow, x, y);
-    return (
-      Math.max(0, Math.min(1, (p.treeline - 40 - alt) / 160)) *
-      Math.max(0, Math.min(1, (0.7 - slope) / 0.3)) *
-      (wet > 0.62 ? 0 : 1)
-    );
-  };
-  const trees = conifers(
+  const cover = groundCover(rng, {
     grid,
-    height,
-    forest,
-    ctx.pick([1500, 1100, 110]),
-    { height: [14, 26], radius: ctx.pick([3.2, 3.6, 5]) },
-    PALETTE.forest,
-    ctx.rng.fork('trees'),
+    geology: rock,
+    datum: DATUM,
+    treeline: p.treeline,
+    snow,
+    river: distance,
+    halfWidth: (x, y) => river.width(x, y) / 2,
+    pasture: p.pasture,
+  });
+  const cells = CELLS[ctx.lod];
+  const radius = Math.floor((RECT[2] - RECT[0]) / cells / cellSize(grid)[0] / 2);
+  const surface = groundUV(
+    heightfield({
+      rect: RECT,
+      cells: [cells, cells],
+      height,
+      color: coverAt(grid, cover, radius, ctx.lod === 2 ? CONIFER : undefined),
+    }),
   );
-  const stream = ribbon(course, STREAM.width, height, 0.6, WATER);
-  ctx.part('terrain', ground);
+  const drawn = drawnHeight(surface, [cells, cells], grid.rect);
+  ctx.part(
+    'terrain',
+    cutBlock(surface, [cells, cells], rock, { stride: STRIDE[ctx.lod], far: ctx.lod === 2 }),
+  );
   // Static like the ground, so they share its one draw; each spire and the water rest on it.
-  ctx.part('forest', trees, {
-    connect: { as: 'rest', why: 'impostor spires stand in the ground on their base ring' },
-  });
-  ctx.part('stream', stream, {
-    connect: { as: 'rest', why: 'the water surface lies in its bed, banks sunk into the ground' },
-  });
-}
-
-/** Rise over run at (x, y) from central differences on the height. */
-function slopeAt(h: (x: number, y: number) => number, x: number, y: number): number {
-  const e = 8;
-  return dmath.hypot(h(x + e, y) - h(x - e, y), h(x, y + e) - h(x, y - e)) / (2 * e);
+  ctx.part(
+    'forest',
+    conifers(
+      grid,
+      drawn,
+      sampler(grid, cover.forest),
+      ctx.pick([5200, 2200, 120]),
+      { height: [16, 30], radius: ctx.pick([4.2, 6, 15]) },
+      CONIFER,
+      rng.fork('trees'),
+    ),
+    { connect: { as: 'rest', why: 'impostor spires stand in the ground on their base ring' } },
+  );
+  ctx.part(
+    'river',
+    waterSurface(river, {
+      rect: RECT,
+      step: ctx.pick([15, 30, 65]),
+      lift: ctx.pick([0, 0.6, 3]),
+      ground: drawn,
+      deep: DEEP,
+      shallow: SHALLOW,
+    }),
+    {
+      connect: { as: 'rest', why: 'the water lies in the bed cut for it, its edges in the banks' },
+    },
+  );
 }
 
 export const mountainRange = defineFamily<Params>({
   kind: 'terrain',
   description:
-    '2 × 2 km alpine map tile: eroded ridges, a glacial valley, forest, meadow, rock and snow bands.',
+    '2 × 2 km alpine map tile: water-cut ridges and gullies over a river valley, scree, forest, meadow, snow, and cut sides that show the rock.',
   tags: ['terrain', 'landscape', 'alpine', 'erosion', 'map'],
   // LOD2 inside the terrain band (≤ 4 k triangles).
   budget: { triangles: [140000, 40000, 4000] },
+  checks: [riverShows('river', 'terrain')],
   // From the north-east, a little high: the snow lies on north faces, which the default
   // south-east 3/4 view only sees from behind.
   hero: { azDeg: 35, elDeg: 25 },
   defaults: {
     valley: [1, 0],
     floor: 1720,
-    relief: 950,
+    relief: 1350,
     offset: [0, 0],
+    rock: LIMESTONE,
     treeline: 2000,
-    snowline: 2420,
-    droplets: 160000,
+    snowline: 2150,
+    river: 26,
+    bend: 520,
+    pasture: 0.15,
+    snow: { slope: { from: 0.75, to: 1.25, caps: 0.4 }, edge: 0.05, ragged: 0.1 },
   },
   build,
 });
 
-/**
- * The three tiles: seed, valley heading and window. Each window (`offset`) keeps the variant's
- * tallest summit 450–750 m inside the cut (README.md: dossier).
- */
+/** The three tiles: seed, rock, valley heading and window. README.md: dossier. */
 export const VARIANTS = {
   mountain_range: { seed: 1, params: { offset: [100, -300] } },
   mountain_range_b: {
     seed: 2,
-    params: { valley: [0.8, 0.6], offset: [400, 500], snowline: 2350, edgeSoften: 14 },
+    params: {
+      valley: [0.8, 0.6],
+      offset: [400, 500],
+      rock: DOLOMITE,
+      snowline: 2050,
+      river: 32,
+      bend: 640,
+    },
   },
   mountain_range_c: {
     seed: 3,
     params: {
       valley: [0.6, -0.8],
-      relief: 1050,
       offset: [300, -400],
-      snowline: 2150,
-      // Snow that follows the ground: it slides off ribs steeper than ~45° (bare rock between
-      // white couloirs and ledges), with a crisp, ragged line instead of soft blobs.
-      snow: { slope: { from: 0.65, to: 1.0, caps: 0.4 }, edge: 0.04, ragged: 0.12, fill: 40 },
+      rock: GNEISS,
+      snowline: 1980,
+      river: 22,
+      bend: 410,
     },
   },
 } as const satisfies Record<string, { seed: number; params: Partial<Params> }>;
@@ -254,16 +215,10 @@ export const mountain_range = mountainRange.variant({
 export const mountain_range_b = mountainRange.variant({
   name: 'mountain_range_b',
   ...VARIANTS.mountain_range_b,
-  // From the east, nearly square to the east cut: the stream, the forest and the snow-capped cone
-  // face the lens, and the north cut is seen edge-on. Seen at 35° its far end showed two thin
-  // teeth: the field's own crest runs along that cut for ~200 m (two 830 m tops, ground falling
-  // inward behind them), and the border stays the untouched field so neighbours meet flush.
   hero: { azDeg: 10, elDeg: 28 },
 });
 export const mountain_range_c = mountainRange.variant({
   name: 'mountain_range_c',
   ...VARIANTS.mountain_range_c,
-  // Down the valley (it runs NW → SE) from its north-west end, so the forested floor and the
-  // snowy north faces of both peaks face the lens instead of the near ridge's cut wall.
   hero: { azDeg: 127, elDeg: 32 },
 });

@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
+  type CreatureInfo,
   compile,
   creaturePlan,
   DEFAULT_SHEET,
@@ -15,6 +16,8 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { defineWildCreature } from '../_lib/creature/wild.ts';
+import { WOLF_WILD } from './wild.ts';
 import { WOLF, wolf } from './wolf.ts';
 
 const SLOW = 120_000;
@@ -91,4 +94,50 @@ describe('wolf coat albedo (D60)', () => {
     },
     SLOW,
   );
+});
+
+describe('healed scars lie in the coat', () => {
+  const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  /** The scar's lightness over the coat's; past ±15 % a line across the fur reads as painted on. */
+  const contrast = (scar: (c: Vec3) => Vec3, coat: Vec3): number => lum(scar(coat)) / lum(coat);
+  const coats: Vec3[] = [WOLF.colours.coat, WOLF.colours.back ?? WOLF.colours.coat];
+
+  it('sees the old regrowth, half as light again, as a stroke', () => {
+    const old = (c: Vec3): Vec3 => {
+      const grey = (c[0] + c[1] + c[2]) / 3;
+      return [0, 1, 2].map((i) => ((c[i] ?? 0) * 0.45 + grey * 0.55) * 1.5) as [
+        number,
+        number,
+        number,
+      ];
+    };
+    for (const c of coats) expect(contrast(old, c)).toBeGreaterThan(1.15);
+  });
+  it('stays within 15 % of the coat it crosses, and off the bare velvet of the face', () => {
+    const { wear: story } = WOLF_WILD;
+    if (typeof story !== 'function') throw new Error('the wolf places its wear on its bones');
+    const seen: CreatureInfo[] = [];
+    const spy = defineWildCreature(
+      { name: 'wolf_scars', spec: WOLF },
+      {
+        ...WOLF_WILD,
+        wear: (info) => {
+          seen.push(info);
+          return story(info);
+        },
+      },
+    );
+    compile(spy, { lod: 2 });
+    const info = seen[0];
+    if (!info) throw new Error('the wear was never asked for');
+    const wear = story(info);
+    const colour = wear.scarColour;
+    if (typeof colour !== 'function') throw new Error('the scar colour must follow the coat');
+    for (const c of coats) {
+      expect(contrast(colour, c)).toBeGreaterThan(0.85);
+      expect(contrast(colour, c)).toBeLessThan(1.15);
+    }
+    const face = info.bones.head.atlas[0];
+    for (const s of wear.scars ?? []) expect(Math.max(s.a[0], s.b[0])).toBeLessThan(face);
+  });
 });

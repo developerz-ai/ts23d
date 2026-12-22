@@ -53,17 +53,30 @@ function extent(points: readonly Vec2[], axis: 0 | 1): [number, number] {
   return [lo, hi];
 }
 
-/** The axis along which `outer` is longer: things spread out over it are far apart there. */
-function longer(outer: readonly Vec2[]): 0 | 1 {
-  const [[x0, x1], [y0, y1]] = [extent(outer, 0), extent(outer, 1)];
-  return x1 - x0 >= y1 - y0 ? 0 : 1;
+/** How many pairs of `spans` overlap: for each end, the spans begun by then, less itself and the ones
+ *  counted before. */
+function overlaps(spans: readonly (readonly [number, number])[]): number {
+  const from = Float64Array.from(spans, (s) => s[0]).sort();
+  const to = Float64Array.from(spans, (s) => s[1]).sort();
+  let [begun, pairs] = [0, 0];
+  for (const [ended, end] of to.entries()) {
+    while (begun < from.length && (from[begun] ?? end) <= end) begun++;
+    pairs += begun - ended - 1;
+  }
+  return pairs;
 }
 
-/** Edges of all loops together, none meeting another it is not joined to. Only edges that share some
- *  stretch of the outline's longer side are compared: a plate with a thousand holes, or a comb with
+/** The axis on which fewer of `things` overlap: sweeping along it compares the fewest pairs. */
+function sweepAxis(things: readonly (readonly Vec2[])[]): 0 | 1 {
+  const on = (axis: 0 | 1): number => overlaps(things.map((t) => extent(t, axis)));
+  return on(0) <= on(1) ? 0 : 1;
+}
+
+/** Edges of all loops together, none meeting another it is not joined to. Only edges that overlap on
+ *  one axis are compared: a plate with a thousand holes, or a comb with
  *  ten thousand teeth, has half a billion pairs. */
 function simple(loops: readonly (readonly Vec2[])[]): boolean {
-  const axis = longer(loops[0] ?? []);
+  const axis = sweepAxis(loops.flatMap((l) => l.map((a, i) => [a, l[(i + 1) % l.length] ?? a])));
   const edges = loops
     .flatMap((l, k) =>
       l.map((a, i) => {
@@ -89,8 +102,8 @@ function simple(loops: readonly (readonly Vec2[])[]): boolean {
 function apart(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): boolean {
   const points = holes.map((h, k) => ({ at: h[0] ?? ([Number.NaN, Number.NaN] as const), k }));
   if (!points.every(({ at }) => contains(outer, at[0], at[1]))) return false;
-  // Along the longer side, so that a hole is compared with the few points level with it.
-  const axis = longer(outer);
+  // Along the axis on which the holes are apart, so that each meets the few points level with it.
+  const axis = sweepAxis(holes);
   const across = axis === 0 ? 1 : 0;
   points.sort((a, b) => a.at[axis] - b.at[axis]);
   const from = (x: number): number => {

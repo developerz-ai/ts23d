@@ -18,14 +18,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    20700,
-    2550,
-    306
+    13280,
+    4696,
+    370
   ],
   "drawCalls": [
     3,
     3,
-    2
+    3
   ],
   "pivots": [
     {
@@ -65,13 +65,13 @@
     {
       "label": "trunk diameter at breast height",
       "spec": 0.9,
-      "measured": 0.904434,
+      "measured": 0.9,
       "source": "recipes/pine/README.md"
     },
     {
       "label": "total height",
       "spec": 22,
-      "measured": 21.972534,
+      "measured": 22.174072,
       "source": "recipes/pine/README.md"
     }
   ],

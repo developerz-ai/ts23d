@@ -18,14 +18,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    16658,
-    2858,
-    306
+    32915,
+    6438,
+    396
   ],
   "drawCalls": [
     3,
     3,
-    2
+    3
   ],
   "pivots": [
     {
@@ -71,7 +71,7 @@
     {
       "label": "total height",
       "spec": 20,
-      "measured": 19.924742,
+      "measured": 20.168019,
       "source": "recipes/oak/README.md"
     }
   ],

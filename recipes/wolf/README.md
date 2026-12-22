@@ -136,14 +136,14 @@ the skin under its root (not from where its tip hangs) and keeps 0.55 of its len
 | Wet fur | darker to the wrists and hocks (0.26 m) and under the belly | damp layer |
 | Dried and wet clay | a grey-brown crust on the right haunch and the point of the right shoulder; wet dark mud on the right lower flank and brisket where it lay down, each a hand or two across | `patches` |
 | Matted coat | flank, breeches, behind the shoulder | dark clumped streaks 2 cm wide along gravity |
-| Scars | two bite lines across the right shoulder (3.2 and 1.6 cm), a claw line down the right of the muzzle | the hair grown back a shade paler and greyer than the coat round it (`scarColour` as a function of the coat) and a third as long, a darker parting either side (a pink core, then a fixed pale `#b4a991` core, read as paint strokes; a dark one vanished into the grizzle) |
+| Scars | two bite lines across the right shoulder (2.4 and 1.4 cm) | the hair grown back a little greyer than the coat round it, within 15 % of its lightness (`scarColour` as a function of the coat; tested), a third as long, a darker parting either side: a break in the fur up close, nothing from afar. Paler regrowth, a pink core and a fixed pale core all read as paint strokes; the claw line on the muzzle is gone, the short velvet there hides no edge |
 | Nicked ear | right ear (the hero's side), rear rim | rim vertices pulled into the pinna (no triangle cut) |
 | Whiskers | 12 a side in rows of 4, 2 brow whiskers | tapered three-sided strands, `whiskers` part on the head bone |
 | Locks | the whole coat, 3.2 cm across and 6× as long, along the hair's lie | `locks`: tone painted on the skin and the cards (`lockTone`), LOD0/1 |
 | Face | brow shelf, cheekbone and the hollow under each eye; a dark lid rim; a velvet of short cards (9 000 per m², 1.6–3.2 cm) over the face off the bare nose, lips and eye rims | `recipes/_lib/creature/wild-head.ts`: `facePlanes` (via `head.ts`), `faceFur` (`groom` head layer joined into the kind's `head_fur`) |
 | Coat layer | 3 300 short cards per m² (tone 0.78 → 1.3 root to tip) and 520 clumped pale-tipped guard locks per m² over flanks, shoulders, haunches and upper legs | merged into the kind's `fur` part, each card on the skin vertex under its root |
 
-The hero camera (`hero: { azDeg: -52, elDeg: 10 }`) turns the scarred, mud-splashed right side to the
+The hero camera (`hero: { azDeg: -52, elDeg: 10 }`) turns the mud-splashed right side to the
 lens. LOD2 (3.9 k triangles, finer cells than the kind's default) is painted as the animal's colour
 blocks at the value the near coat reads at under its cards — the dark grizzled saddle (back × 0.5)
 over the back and halfway down the flanks, shaded tawny lower flanks and thighs (coat × 0.38),

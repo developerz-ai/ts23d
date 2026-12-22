@@ -3,7 +3,8 @@
 // it does not, and still leave the tile where the valley does.
 
 import { describe, expect, it } from 'bun:test';
-import { meander } from './river.ts';
+import { dmath, terrainGrid } from '@developerz.ai/ts23d';
+import { alongRiver, meander, valleyPath } from './river.ts';
 
 const straight: [number, number][] = [
   [0, 0],
@@ -31,5 +32,37 @@ describe('meander', () => {
     const last = out[out.length - 1] ?? [0, 0];
     expect(last[0]).toBeCloseTo(2000, 9);
     expect(last[1]).toBeCloseTo(0, 9);
+  });
+});
+
+describe('alongRiver', () => {
+  it('reads the level at the nearest point of the course, straight between points', () => {
+    const level = alongRiver(
+      [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+      ],
+      [10, 5, 1],
+    );
+    expect(level(50, 30)).toBeCloseTo(7.5, 9);
+    expect(level(130, 50)).toBeCloseTo(3, 9);
+    expect(level(-50, 0)).toBe(10);
+  });
+});
+
+describe('valleyPath', () => {
+  it('keeps to the valley floor instead of crossing the ridge between its ends', () => {
+    // A valley along y = 200 sin(x/300) with 1:2 sides, falling toward +X.
+    const floor = (x: number): number => 200 * dmath.sin(x / 300);
+    const g = terrainGrid({
+      rect: [-1000, -1000, 1000, 1000],
+      cells: 64,
+      height: (x, y) => 100 - 0.02 * x + 0.5 * Math.abs(y - floor(x)),
+    });
+    const path = valleyPath(g, 1200);
+    expect(path[0]?.[0]).toBe(-1000);
+    expect(path[path.length - 1]?.[0]).toBe(1000);
+    for (const [x, y] of path) expect(Math.abs(y - floor(x))).toBeLessThan(60);
   });
 });

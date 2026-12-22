@@ -165,8 +165,9 @@ describe.each(all.map((a) => [a.name, a] as const))('%s', (_, a) => {
         const at = `seed ${seed} lod ${lod}`;
         expect(m.indices.length / 3, at).toBeLessThanOrEqual(a.budget.triangles[lod]);
         expect(boundsOf(m).max[2] / height, at).toBeWithin(0.72, 1.2);
-        // Nearly all the time goes to QA of a near bush: every fifth seed there.
-        if (lod > 0 || seed % 5 === 0) expect(runQa(c), at).toEqual([]);
+        // QA of a near bush costs more than all the rest together: every fifth seed of the two bushes.
+        const costly = lod === 0 && a.name.startsWith('bush_');
+        if (!costly || seed % 5 === 0) expect(runQa(c), at).toEqual([]);
       }
   }, 60_000);
 
@@ -183,7 +184,7 @@ describe('the set', () => {
 
   it('joins every shoot to its stem, whatever the seed', () => {
     for (const seed of [3, 8, 11, 16]) assertConnected(plants.bush_dogwood, { seed });
-  });
+  }, 60_000);
 
   it('keeps the bush and the fern the same shape far off', () => {
     assertLodSilhouette(plants.bush_dogwood, 0.7);

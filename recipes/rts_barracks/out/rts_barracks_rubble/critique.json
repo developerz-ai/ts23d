@@ -1,62 +1,117 @@
 {
   "asset": "rts_barracks_rubble",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "A 4 m standing corner with stepped broken top, a tower stub with a ragged crown and now a door frame left standing in the gate: FRONT and SIDE read as a ruined hall.",
+      "reason": "The stepped corner, the gate's charred frame and the jagged tower stub make a strong broken outline.",
       "fixes": [
-        "one leaning rafter against the standing corner to break its straight top"
+        "a second wall stub at the rear"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "13.3 x 18.0 x 4.1 m; wall stubs and blocks on the coursing grid, block sizes vary.",
+      "score": 7,
+      "reason": "The standing corner and tower match the intact hall's courses; the heap is small for a whole roof and four walls.",
       "fixes": [
-        "the tower crown blocks (~0.6 m cubes) are bigger than the drum courses; use course-sized blocks"
+        "half as much rubble again"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Flagstone floor with readable joints; wall stubs read as stone with damp; the fallen slates in the heap are ash-pale with small red flecks and soot patches spread over the flags (sheet TOP). Unchanged this round apart from the renderer fix; in hero.png the heap slates read almost white rather than ash-grey.",
+      "score": 7,
+      "reason": "Pale split stone, black oak, burnt slate with ash thinning off it: each reads as itself; no more white rectangles on the slabs.",
       "fixes": [
-        "a little more value variation between ash-buried and half-exposed slates in the heap; darken the palest heap slates toward ash-grey"
+        "a few warm brick-red dust tones in the heap"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Raking.png: stepped wall stubs, tower stub with loose crown blocks, a leaning beam, heaped blocks and slates. No gravel or small fragments between the heaps.",
+      "reason": "Blocks in heaps with dressed and broken faces, voussoirs with knocked corners, a sagging lintel.",
       "fixes": [
-        "gravel and shards round the heaps",
-        "charred beam ends with split grain"
+        "roof battens among the slates"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Slates buried in ash, scorched wall tops and dark soot fans on the floor (sheet TOP) tell a fire story; the rubble blocks are still crisp bevelled cubes with no chipped arrises.",
+      "reason": "Soot on every broken top, ash fan and grit drifts: it burnt, then fell.",
       "fixes": [
-        "chip one or two arrises per rubble block",
-        "a pale dust fan with gravel spreading from the heap across the flags"
+        "rain streaks through the soot"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps the standing corner, a stepped tower crown and the door frame, and the heap slates are now ash-grey with a small red fleck like LOD0, so the switch is quiet; the heap is still thinner than LOD0.",
+      "score": 6,
+      "reason": "LOD2 keeps corner, frame, stub and stepped crown; soot goes, so the far ruin is a tone lighter, and the heap thins to a few boxes.",
       "fixes": [
-        "keep 3-4 tilted heap blocks at LOD2"
+        "darken the far wall tops"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 13.7k / 3.6k / 720 tris, 2 / 2 / 2 draws; one trim material + team slot, LOD2 well under 1k. LOD0/LOD1 slightly down from 14.2k / 3.7k.",
+      "reason": "QA PASS at 18.1k / 3.6k / 720, inside the building band.",
       "fixes": [
-        "spend some of the LOD0 budget on the fixes above (chipped arrises, gravel, splintered ends) instead of more blocks"
+        "pebbles could go one LOD earlier"
       ]
     }
   },
   "renders": {
-    "hero.png": "43de853e9945cd8f92bb757fda294ce18b4473c7bf7a930d52f85981ab011226",
-    "sheet.png": "726db6b9cafe1af4827a9237d6b12bd918f359edca696f75474da21ffed066a0"
+    "hero.png": "1e0ce88c8905f592c4154249dfd4b215e6cfe1bbad73f7aff7e55ea9da9a0afe",
+    "sheet.png": "e0d8622961b4e714e08467ba8bf1f86d1c6a988dbd229a5d6c97d293bbef1147",
+    "raking.png": "c4df3295576b566b516a1f80e6f379c6842e28c765a734c251d2ca7e3f45febc",
+    "raking_detail.png": "f4d83a33005f098abfb060a01daa6e4779cf9a6e78a1ca25b261d55fdccf3e1f",
+    "lods.png": "8df25bfe4adc841d39436df4939f8a9c0f6629fb824a5ca547cab9057bc06250",
+    "silhouette.png": "166a53c6e37c72b24fd13891ab5125ae0983a26ba2f42ead4263932c98a1332b",
+    "value.png": "b35307037c9310fbc1a900c456551724e9d83f26901e25d688be75ac3878452a",
+    "detail.png": "71793abbe8924cf92484ca067edb5583dcaafd6dea634f91638364bb4449ae33"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.939
+      },
+      {
+        "view": "side",
+        "iou": 0.891
+      },
+      {
+        "view": "3/4",
+        "iou": 0.949
+      }
+    ],
+    "focal": {
+      "peakPart": "rubble",
+      "peak": [
+        556,
+        177
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "rubble",
+          "share": 0.17
+        },
+        {
+          "part": "burnt_frame",
+          "share": 0.152
+        },
+        {
+          "part": "plinth",
+          "share": 0.151
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.435,
+      "spread": 0.695,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.071,
+      "straightShare": 0.755,
+      "taper": 0.497,
+      "shape": "stable"
+    }
   }
 }

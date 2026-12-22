@@ -27,7 +27,7 @@ benches against the wall, oil/gas lamps and a black running-in name board.
 | wall height (platform → eaves) | ≈ 3.9 | ESTIMATE, same photos |
 | roof pitch | ≈ 33° | ESTIMATE, gable end in the photo |
 | canopy depth / valance | ≈ 3.4 / 0.5 | ESTIMATE, platform photo |
-| brick course | 0.075 (UK brick 65 mm + 10 mm joint) | `station_brick` strip (the house bond, true scale) |
+| brick course | 0.075 (UK brick 65 mm + 10 mm joint) | `station_brick` strip (`brickwork.ts`, true scale) |
 | chimney stack over the slates | ≈ 1.6 | ESTIMATE, Toddington photos (stack ≈ a third of the roof rise) |
 
 ## Photos (by view)
@@ -47,23 +47,30 @@ benches against the wall, oil/gas lamps and a black running-in name board.
   shallow wedge whose 12 mm butt casts the course line, split into runs of slates with their own
   tone; lichen on the shaded (−X) slope, engine soot on the lowest track-side courses. LOD1 keeps
   courses at double gauge; LOD2 the slab.
-- Materials (`materials.ts`): `station_brick` is the house bond with a wider per-brick spread
-  and a painted tone per course (and now and then a darker over-burnt run), on the walls, plinth,
-  stacks and reveals; `station_canopy_felt` is roll-top felt on boarding (a raised, lighter
-  batten every 0.45 m down the slope) on the canopy deck; `station_board_name` paints
-  "TODDINGTON" white on black for the far name board.
+- Brick (`brickwork.ts`): one red with a small per-brick spread and a faint tone per course, as on
+  the photos (a wide spread plus a tone hashed onto the wall's vertices read as a dark and light
+  checker). The strip holds nine courses and a wall row shows five from its middle, because the
+  first and last ten texel rows of any strip are a smear that swallowed one bed joint in six and
+  made the wall look boarded. Each row starts at its own brick.
+- Canopy (`canopy.ts`): corrugated sheets with the ribs down the fall and a band of patent glazing
+  against the wall with cream bars, a lead flashing and a roll between the two, as in the
+  along-the-platform photo; far, the same bands on six quads.
+- Joinery (`station_joinery`): chocolate and cream on a sound film, nearly no flakes.
+- Lettering: heavy white sans capitals on the running-in board; `station_board_name` rasterises the
+  same letters for the far board, so both LODs carry one face.
 - Wear: rising damp above the blue plinth and damp stains under every front sill (LOD0), soot
-  under the eaves; the canopy deck, soffit and valance sooted toward the track edge; lichen and a
+  under the eaves; the canopy soffit and valance sooted toward the track edge, its top only streaked; lichen and a
   trodden band on the platform, a dark dirt band fading in from behind the coping (LOD0/1);
   coping in 0.9 m slabs with 12 mm joints, each its own tone (LOD0); rise-and-fall gutter
   brackets; valance fret kept at LOD1.
 - LOD2: the platform flags stay at true scale (a single stretched band read as planks); the name
   board keeps its lettering as one quad of `station_board_name`. The brick walls and the two gables
   keep their courses at true scale too (`far.ts`: the walls' LOD1 banded faces, the gable infill of
-  the LOD1 roof on LOD2's bare slopes); one stretched band read as vertical red timber planks. The
-  far windows and doors keep only their face, 3 mm off the brick, which pays for it (436 tris).
+  the LOD1 roof) and so do its slates; one stretched band read as red timber planks and as wedges.
+  The two stacks go plain. The
+  far windows and doors keep only their face, 3 mm off the brick, which pays for it.
 - Hero: the default 3/4 orbit at 12° elevation, low enough to see under the canopy.
-- Triangles: 10.0k / 5.5k / 528 (budget 10.5k / 5.8k / 550).
+- Triangles: 11.4k / 6.0k / 504 (budget 11.5k / 6.2k / 550).
 
 ## Open questions
 - Toddington's canopy is cantilevered from the wall on brackets; this model carries its front edge on

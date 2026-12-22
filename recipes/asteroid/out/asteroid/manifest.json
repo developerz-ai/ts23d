@@ -1,7 +1,7 @@
 {
   "name": "asteroid",
   "kind": "prop",
-  "description": "Mineable ~10 m asteroid: SDF rock with craters, ore veins and glowing crystal clusters",
+  "description": "Mineable ~10 m asteroid: fractured blocks, rimmed craters, ore veins and faceted crystal clusters",
   "tags": [
     "sci-fi",
     "asteroid",
@@ -20,9 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    18516,
-    1156,
-    348
+    17583,
+    1681,
+    320
+  ],
+  "trianglesCompiled": [
+    17630,
+    1685,
+    320
   ],
   "drawCalls": [
     2,

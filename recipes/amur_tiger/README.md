@@ -120,7 +120,7 @@ mask against black stripes and amber eyes).
 | Body union volume (voxelised field, no double count) | 0.272 m³ | — | test: × density inside 180–306 kg |
 | Limb allometry (Campione & Evans 2012) | humerus + femur ≈ 236 mm → 264 kg | 243 kg | test 0.6–1.6 × |
 | Compile time (this machine) | LOD0 7.9 s · LOD1 1.6 s · LOD2 0.2 s | — | — |
-| Triangles | 142.5k / 29.2k / 2.9k | budget 150k / 30k / 3k | QA |
+| Triangles | 144.7k / 29.7k / 3.0k | budget 150k / 30k / 3k | QA |
 
 **Density.** The sculpted surface is the coat, not the skin. The gate fills the mesh with
 `EFFECTIVE_DENSITY` = 1050 − (1050 − 100) × 0.02 m × 14.5 m⁻¹ ≈ 775 kg/m³: mammal flesh
@@ -161,13 +161,14 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
 ## Field wear and coat cards (`field.ts`)
 - The cards carry the wear: grown off the worn skin (each takes the colour under its root), they
   keep 0.55 of their length in the mud and 0.12 on the rakes and cuts (matted cards stay full length: shortened, they stood as dark stubs),
-  parted to the pale healed skin (`cardWear` with `wearKeep`, body coat and head ruff alike).
+  parted to the healed skin (`cardWear` with `wearKeep`, body coat and head ruff alike).
 - Wear (world-space layers from `recipes/_lib/creature/wild-paint.ts`, so body, tail, head and claws take
   the same stain): thaw mud caked wet and dark on the paws, graded up the toes and pasterns to
   ≈ 0.15 m and splashed in flecks to the wrists and hocks (to 0.3 m the legs read as grey socks),
   wet fur, the orange deepened, to 0.4 m and along the belly, matted flank and breeches, three claw rakes healed across
-  the right shoulder (2.2 → 1.6 cm of pale hairless skin, 25 cm long), a cut across the bridge of
-  the nose and one over the left brow; the right ear (the hero's side) carries a notch (`earEdits(lod, true)`: a
+  the right shoulder (1.6 → 1.2 cm, 25 cm long: the coat a shade darker and duller over brown skin,
+  a parting in the fur; hairless pale pink read as chalk, tested) and a cut across the bridge of
+  the nose; the right ear (the hero's side) carries a notch (`earEdits(lod, true)`: a
   bite 3.4 cm across subtracted from the outer rim). The far mesh takes only the broad layers
   (`worn(…, far)`): flecks and scars alias on 8 cm cells.
 - Coat: strand cards over the painted sculpt (`fur` part, cutout): a short undercoat on the trunk

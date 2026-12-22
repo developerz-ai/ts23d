@@ -3,7 +3,7 @@
 // shoulder slots and centre-rib notches — meshed on a sheared grid with vertex rows and columns
 // only on the groove and slot walls (crisp walls, flat lands as single quads), and a moulded
 // sidewall with rim protector, bead and raised rings. LOD1: a plain lathed casing. LOD2: a
-// 10-sided drum.
+// 15-sided drum, one ring per sidewall.
 
 import {
   dmath,
@@ -31,6 +31,8 @@ const GROOVE_W = 0.011;
 const GROOVE_D = 0.007;
 const SLOT_D = 0.0055;
 const SIPE_D = 0.003;
+/** Sides of the far wheel: round enough for its silhouette, and three stations per spoke. */
+export const FAR_SEGMENTS = 15;
 /** Tread pitches round the tyre (LOD0). */
 const PITCHES = 24;
 
@@ -193,14 +195,12 @@ export function tyre(lod: Lod, t: TyreSize): Mesh {
   if (lod === 2)
     return lathe({
       profile: [
-        [t.rim + 0.01, -t.width * 0.47],
-        [t.rim + t.side * 0.6, -t.width * 0.51],
-        [t.rim + t.side, -t.width * 0.42],
-        [t.rim + t.side, t.width * 0.42],
-        [t.rim + t.side * 0.6, t.width * 0.51],
-        [t.rim + 0.01, t.width * 0.47],
+        [t.rim, -t.width * 0.45],
+        [t.rim + t.side, -t.width * 0.43],
+        [t.rim + t.side, t.width * 0.43],
+        [t.rim, t.width * 0.45],
       ],
-      segments: 10,
+      segments: FAR_SEGMENTS,
       axis: 'y',
       color: C.rubber,
       strip: 'rubber',

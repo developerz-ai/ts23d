@@ -16,23 +16,16 @@ import { stripRect } from '@developerz.ai/ts23d';
 /** Fraction of the row kept off each edge: the 1/8 pad plus one texel at the 2048 sheet. */
 export const STRIP_INSET = 1 / 8 + 1 / 32;
 
+/**
+ * Metres of surface the usable part of a `scale` m row covers at true scale: the `vMetres` that
+ * keeps round features round in `projectStripUV`. (A band as tall as the whole row stretched every
+ * speckle 1.45 × up the rock.)
+ */
+export const trueBand = (scale: number): number => scale * (1 - 2 * STRIP_INSET);
+
 /** V on `rect` for a fraction 0..1 of one band, inside the unpadded interior. */
 const insetV = (v0: number, v1: number, f: number): number =>
   v0 + (v1 - v0) * (STRIP_INSET + f * (1 - 2 * STRIP_INSET));
-
-/** `m` with the V of every vertex on `strip`'s row squeezed into the unpadded interior. */
-export function insetStripV(m: Mesh, strip: StripId): Mesh {
-  const r = stripRect(strip);
-  const lo = Math.min(r.v0, r.v1);
-  const hi = Math.max(r.v0, r.v1);
-  const uvs = new Float32Array(m.uvs);
-  for (let i = 1; i < uvs.length; i += 2) {
-    const v = uvs[i] ?? 0;
-    if (v < lo || v > hi) continue;
-    uvs[i] = insetV(lo, hi, (v - lo) / (hi - lo));
-  }
-  return { ...m, uvs };
-}
 
 /** Dominant axis of a normal: 2 = Z (project x, y), 0 = X (project y, z), 1 = Y (project x, z). */
 const axisOf = (x: number, y: number, z: number): 0 | 1 | 2 => {

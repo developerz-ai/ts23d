@@ -24,6 +24,7 @@ import {
   prism,
   type Rng,
   symmetric,
+  text,
   touches,
   tread,
   type Vec2,
@@ -31,7 +32,7 @@ import {
   valueNoise,
 } from '@developerz.ai/ts23d';
 import { fieldGrade, type Grade, meanDishMud, wheelDirt } from '../_lib/finish/afv.ts';
-import { paintOn, tint, unitNoise, WET_MUD } from '../_lib/finish/field.ts';
+import { paintOn, TRACK_STEEL, tint, unitNoise, WET_MUD } from '../_lib/finish/field.ts';
 import {
   type Blob,
   camo,
@@ -41,14 +42,10 @@ import {
   type StripRule,
   tessellate,
 } from '../_lib/finish/finish.ts';
-import {
-  engineDeck,
-  exhaustAt,
-  type RearSpec,
-  rearMudguards,
-  rearPlate,
-  sideExtensions,
-} from './rear.ts';
+import { farBelt, innerRows } from '../_lib/tracks/far-belt.ts';
+import { mudguards, sidePlateNose } from './corners.ts';
+import { type FarPaint, farDigit, farDisc } from './far.ts';
+import { engineDeck, exhaustAt, type RearSpec, rearPlate, sideExtensions } from './rear.ts';
 import { COLUMN, type Coating, coatFaces, coating, TURRET_PITCH } from './zimmerit.ts';
 
 const dunkelgelb = hex('#b89d63');
@@ -94,15 +91,25 @@ const PAINTS: readonly Vec3[] = [dunkelgelb, paintDark, primer, weldDark];
  *  and packed mud, cast/forged tool heads, ash handles. */
 const STRIP_RULES: readonly StripRule[] = [
   { from: rubber, strip: 'concrete', color: tyreTone },
-  { from: trackSteel, strip: 'iron_cast', color: hex('#a89c90') },
-  { from: grouser, strip: 'iron_cast', color: hex('#f4efe6') },
-  { from: mudPack, strip: 'soil', color: hex('#f0e6d2') },
-  { from: spareSteel, strip: 'iron_cast', color: hex('#c4b2a4') },
+  { from: trackSteel, strip: TRACK_STEEL, color: hex('#8b8781') },
+  { from: grouser, strip: TRACK_STEEL, color: hex('#efece6') },
+  { from: mudPack, strip: 'soil', color: hex('#c9bda8') },
+  { from: spareSteel, strip: TRACK_STEEL, color: hex('#a08672') },
   { from: rust, strip: 'iron_rust', color: hex('#c09a80') },
-  { from: steel, strip: 'iron_cast', color: hex('#c8c4be') },
+  { from: steel, strip: TRACK_STEEL, color: hex('#a5a29d') },
   { from: bare, strip: 'aluminium', color: hex('#9a948a') },
   { from: wood, strip: 'oak', color: hex('#e0d0bc') },
+  // Slits and ports are holes: matt, or the flat strip mirrors the sky in them.
+  { from: black, strip: 'rubber', color: hex('#3c3c3c') },
 ];
+/** LOD2 belt: the link plate's steel with the earth of the near links already in it. */
+const FAR_BELT_TONE = hex('#7d6b58');
+const FAR_SLABS = 28;
+/** What stands behind the far wheels: tyres and hull side in their own shadow. */
+const FAR_SHADE = hex('#1d1710');
+const FAR_PAINT: FarPaint = { tyre: rubber, disc: dunkelgelb };
+/** The plane they stand in: between hull side and track. */
+const FAR_WEB_Y = 1.04;
 
 // Running gear (metres; hull frame +X front, Z up). Station pitch 515 mm (tiger1.info).
 const TRACK_Y = 1.4175;
@@ -263,6 +270,14 @@ function trackLink(pitch: number, spare = false): Mesh {
   ];
   if (!spare)
     parts.push(
+      // The hinge pin, reaching into the next link: a chain, not a row of loose plates with light
+      // between them where the belt bends round sprocket and idler.
+      box({
+        size: [0.034, TRACK_W * 0.98, 0.03],
+        at: [pitch / 2, 0, -LINK_T * 0.3 - 0.004],
+        color: body,
+        omit: ['left', 'right'],
+      }),
       box({
         size: [pitch * 0.82, TRACK_W * 0.9, 0.007],
         at: [0, 0, LINK_T * 0.3 - 0.001],
@@ -273,10 +288,10 @@ function trackLink(pitch: number, spare = false): Mesh {
   return merge(parts);
 }
 
-/** Belt stations per LOD: LOD2 keeps an open belt of 24 slabs so the wheels show through it. */
+/** Belt stations per LOD (LOD2: the ribbon's slabs, `farBelt`). */
 function stationsOf(lod: Lod, line: readonly Vec2[]): Station[] {
   const perimeter = resample(line, 1)[0]?.len ?? 1;
-  return resample(line, lod === 2 ? 24 : Math.round(perimeter / (lod === 0 ? 0.13 : 0.32)));
+  return resample(line, lod === 2 ? FAR_SLABS : Math.round(perimeter / (lod === 0 ? 0.13 : 0.32)));
 }
 
 /**
@@ -286,23 +301,25 @@ function stationsOf(lod: Lod, line: readonly Vec2[]): Station[] {
  * its height above the ground would stay put while the links run through it, and jump at each wrap.
  */
 function trackMesh(lod: Lod, line: readonly Vec2[], y: number, finish: (link: Mesh) => Mesh): Mesh {
+  if (lod === 2)
+    return farBelt(line, FAR_SLABS, {
+      y,
+      width: TRACK_W,
+      thickness: LINK_T,
+      color: FAR_BELT_TONE,
+      strip: TRACK_STEEL,
+    });
   const stations = stationsOf(lod, line);
   const len = stations[0]?.len ?? 0.13;
-  // The slab that stands for a link below LOD0. LOD1 keeps the mud pack on its road face (the
-  // slab is 4 mm thinner, so the pack's face is the belt's outer face, never below the ground).
-  const slab = (): Mesh => {
-    const plate = box({
-      size: [len * 1.04, TRACK_W, lod === 2 ? LINK_T : LINK_T - 0.004],
-      at: [0, 0, -LINK_T / 2],
-      color: trackSteel,
-      // LOD2 drops the hull-facing edge and the two ends (each slab overlaps the next by 4 %,
-      // so an end only ever faces its neighbour): the outboard edge is what a side view shows,
-      // and the wheels stand on the inner face.
-      ...(lod === 2 ? { omit: [y > 0 ? 'right' : 'left', 'front', 'back'] as const } : {}),
-    });
-    if (lod === 2) return plate;
-    return merge([
-      plate,
+  // LOD1's slab for a link keeps the mud pack on its road face (the slab is 4 mm thinner, so the
+  // pack's face is the belt's outer face, never below the ground).
+  const slab = (): Mesh =>
+    merge([
+      box({
+        size: [len * 1.04, TRACK_W, LINK_T - 0.004],
+        at: [0, 0, -LINK_T / 2],
+        color: trackSteel,
+      }),
       box({
         size: [len * 1.04, TRACK_W, 0.0045],
         at: [0, 0, LINK_T / 2 - 0.0045],
@@ -310,9 +327,11 @@ function trackMesh(lod: Lod, line: readonly Vec2[], y: number, finish: (link: Me
         omit: ['bottom'],
       }),
     ]);
-  };
   const unit = finish(lod === 0 ? trackLink(len) : slab());
-  return merge(stations.map((s) => place(unit, { at: [s.p[0], y, s.p[1]], pitch: s.pitch })));
+  // (The far ribbon needs no `onGround`: its corners lie on the line's own frame.)
+  return onGround(
+    merge(stations.map((s) => place(unit, { at: [s.p[0], y, s.p[1]], pitch: s.pitch }))),
+  );
 }
 
 // ---------------------------------------------------------------- wheels
@@ -323,7 +342,7 @@ function trackMesh(lod: Lod, line: readonly Vec2[], y: number, finish: (link: Me
  * so they are a tyre band and a flat web with fewer sides.
  */
 function disc(lod: Lod, r: number, w: number, y: number, bolts: boolean, inner = false): Mesh {
-  const segs = (inner ? [10, 8, 8] : [16, 12, 8])[lod] ?? 8;
+  const segs = (inner ? [12, 8, 8] : [28, 12, 8])[lod] ?? 8;
   const h = w / 2;
   const tyre = lathe({
     profile: inner
@@ -375,12 +394,33 @@ function disc(lod: Lod, r: number, w: number, y: number, bolts: boolean, inner =
     }),
   ];
   if (bolts) {
-    const bolt = box({ size: [0.03, 0.012, 0.03], at: [0, 0, -0.015], color: paintDark });
+    // The hub cap and the ring of bolts round it.
+    const turned = (profile: Vec2[], sides: number, color: Vec3): Mesh =>
+      lathe({ profile, segments: sides, axis: 'y', color });
+    parts.push(
+      turned(
+        [
+          [0.075, y + h + 0.006],
+          [0.075, y + h + 0.024],
+          [0.055, y + h + 0.036],
+          [0, y + h + 0.038],
+        ],
+        14,
+        dunkelgelb,
+      ),
+    );
+    const bolt = turned(
+      [
+        [0.014, 0],
+        [0.012, 0.012],
+        [0, 0.013],
+      ],
+      6,
+      paintDark,
+    );
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      parts.push(
-        place(bolt, { at: [dmath.cos(a) * r * 0.2, y + h + 0.004, dmath.sin(a) * r * 0.2] }),
-      );
+      parts.push(place(bolt, { at: [dmath.cos(a) * 0.102, y + h + 0.004, dmath.sin(a) * 0.102] }));
     }
   }
   return merge(parts);
@@ -468,40 +508,6 @@ function sprocket(lod: Lod, r: number): Mesh {
   }
   return merge(parts);
 }
-
-/**
- * LOD2 wheel: two flat eight-sided polygons, the rubber tyre and the painted disc 5 mm proud of
- * it (12 triangles: the interleave is sixteen wheels a side inside the AFV band's 1.5k), so the
- * far wheel keeps the near one's blocks and the rows still overlap as discs. One corner points
- * straight down, onto the track. `hub` reaches inboard to the axle stub from y and out to the
- * disc's face, so it touches without daylight along the axle.
- */
-export const farDisc = (r: number, y: number, hub = 0): Mesh => {
-  const gon = (rr: number, at: number, color: Vec3): Mesh =>
-    planar({
-      points: Array.from({ length: 8 }, (_, i): Vec3 => {
-        const a = -Math.PI / 2 - (i / 8) * Math.PI * 2;
-        return [dmath.cos(a) * rr, at, dmath.sin(a) * rr];
-      }),
-      color,
-    });
-  return merge([
-    gon(r, y + 0.04, rubber),
-    gon(r * 0.875, y + 0.045, dunkelgelb),
-    ...(hub > 0
-      ? [
-          cylinder({
-            radius: 0.16,
-            length: hub + 0.045,
-            segments: 5,
-            axis: 'y',
-            at: [0, y + (0.045 - hub) / 2, 0],
-            color: dunkelgelb,
-          }),
-        ]
-      : []),
-  ]);
-};
 
 /** Rear idler: a dished double disc straddling the horns, on a hub that reaches the axle stub. */
 const idler = (lod: Lod): Mesh =>
@@ -631,33 +637,20 @@ const cross = (l: number, t: number): Vec2[] => [
   [t, -t],
 ];
 
-/** Seven-segment digit as rectangles (u right, v up), cell h/2 wide × h tall. */
-function digitRects(d: number, h: number): Vec2[][] {
-  const seg = [
-    [0, 2, 1, 2],
-    [1, 1, 1, 2],
-    [1, 0, 1, 1],
-    [0, 0, 1, 0],
-    [0, 0, 0, 1],
-    [0, 1, 0, 2],
-    [0, 1, 1, 1],
-  ];
-  const on = ['1111110', '0110000', '1101101', '1111001'][d] ?? '1111110';
-  const t = 0.045 * h;
-  const out: Vec2[][] = [];
-  seg.forEach(([x0 = 0, y0 = 0, x1 = 0, y1 = 0], i) => {
-    if (on[i] !== '1') return;
-    const [ua, va] = [Math.min(x0, x1) * h * 0.5, Math.min(y0, y1) * h * 0.5];
-    const [ub, vb] = [Math.max(x0, x1) * h * 0.5, Math.max(y0, y1) * h * 0.5];
-    out.push([
-      [ua - t, va - t],
-      [ub + t, va - t],
-      [ub + t, vb + t],
-      [ua - t, vb + t],
-    ]);
+/** A 30 cm turret digit in smooth strokes, flat in the XY plane, centred on x = 0. */
+const stencil = (digit: string, weight: number, lod: Lod, color: Vec3): Mesh =>
+  text(digit, {
+    font: 'sans',
+    weight,
+    cap: 'square',
+    height: 0.3,
+    segments: lod === 0 ? 3 : 1,
+    origin: [0, 0, 0],
+    along: [1, 0, 0],
+    up: [0, 1, 0],
+    align: 'centre',
+    color,
   });
-  return out;
-}
 
 // ---------------------------------------------------------------- the asset
 
@@ -733,11 +726,10 @@ export const tiger_1 = defineAsset({
       },
     ],
   },
-  // LOD2 keeps the interleaved wheels, open belt, camo and markings (critique: no popping).
-  // Measured 68.9k / 17.4k / 3.41k: the Zimmerit is a strip now (11.1k tris of coating slab
+  // LOD2 keeps the interleaved wheels, closed belt, camo and markings (critique: no popping).
+  // Measured 67.0k / 17.2k / 1.5k: the Zimmerit is a strip (11.1k tris of coating slab
   // with flake cuts at LOD0, none at LOD1/2), not 14.4k tris of ridge boxes.
-  // LOD2: 3506 measured; the 96 triangles over the old 3500 are the tracks' outboard edges.
-  budget: { triangles: [74000, 19000, 3600] },
+  budget: { triangles: [74000, 19000, 1500] },
   // Armour 25–120 mm (top 25, sides 60–80, front 100–120): a 60 mm mean wall approximates the
   // hollow hull and turret for mass; an approximation, not a per-plate model.
   // The paint is a project strip (`custom`) over steel; tyres sit on `concrete` here and are rubber.
@@ -851,18 +843,17 @@ export const tiger_1 = defineAsset({
         // One link is finished in its own space (steel, polished grouser, mud pack, earth rubbed
         // into the plate) and laid round the belt: the same on every link of a side, so the run
         // clip wraps unseen (no height band: the links would run through it).
-        onGround(
-          trackMesh(lod, line, ty, (link) =>
-            tint(
-              reproject(restrip(tessellate(link, 10), STRIP_RULES)),
-              earth,
-              // Below LOD0 the slabs overlap at the bends: one even tone, so twins match exactly.
-              (p) => (lod === 0 ? 0.6 * fine([p[0] * 3, p[1], p[2] * 3]) : 0.3),
-            ),
+        trackMesh(lod, line, ty, (link) =>
+          tint(
+            reproject(restrip(tessellate(link, 10), STRIP_RULES)),
+            earth,
+            // Below LOD0 the slabs overlap at the bends: one even tone, so twins match exactly.
+            (p) => (lod === 0 ? 0.6 * fine([p[0] * 3, p[1], p[2] * 3]) : 0.3),
           ),
         ),
-        // Cored castings, ~30 kg a link (README): weighed as an 11.5 mm wall over the link's faces.
-        { motion: tread(line, ty, stationsOf(lod, line)[0]?.len ?? 0.13), shell: 0.0115 },
+        // Cored castings, ~30 kg a link (README): weighed as an 8.3 mm wall over the link's faces,
+        // its hinge pin's included.
+        { motion: tread(line, ty, stationsOf(lod, line)[0]?.len ?? 0.13), shell: 0.0083 },
       );
       // Final-drive housing and idler axle stub: what holds sprocket and idler to the hull.
       stubs.push(
@@ -906,7 +897,7 @@ export const tiger_1 = defineAsset({
         // LOD2 keeps the interleave as one low-poly disc per station, so the side never goes flat.
         const m =
           lod === 2
-            ? flip(farDisc(WHEEL_R, i % 2 === 0 ? 0.27 : 0.12))
+            ? flip(farDisc(WHEEL_R, i % 2 === 0 ? 0.27 : 0.12, FAR_PAINT, 0, i % 2 === 0))
             : flip(station(lod, i % 2 === 0));
         ctx.part(`wheel_${side}_${i}`, gear(m, WHEEL_R), { at, ...spin(0.8), ...wall });
       });
@@ -914,11 +905,12 @@ export const tiger_1 = defineAsset({
       const sm =
         lod === 2
           ? // Hub ends where the LOD0 hub does (y = −0.32), on the final-drive housing's face.
-            flip(farDisc(SPROCKET.r - 0.05, HORN_Y, 0.32 + HORN_Y))
+            flip(farDisc(SPROCKET.r - 0.05, HORN_Y, FAR_PAINT, 0.32 + HORN_Y))
           : flip(sprocket(lod, SPROCKET.r));
       ctx.part(`sprocket_${side}`, gear(sm, SPROCKET.r), { at: sAt, ...spin(0.8), ...wall });
       const iAt: Vec3 = [IDLER.x, ty, IDLER.z];
-      const im = lod === 2 ? flip(farDisc(IDLER.r, HORN_Y, 0.18)) : flip(idler(lod));
+      const im =
+        lod === 2 ? flip(farDisc(IDLER.r - 0.04, HORN_Y, FAR_PAINT, 0.18)) : flip(idler(lod));
       ctx.part(`idler_${side}`, gear(im, IDLER.r), { at: iAt, ...spin(0.9), ...wall });
     }
 
@@ -1019,15 +1011,6 @@ export const tiger_1 = defineAsset({
         );
       for (const s of [1, -1]) {
         hull.push(
-          box({
-            // Side-plate tenon standing on the nose: its foot sinks 3 cm into the nose plate.
-            size: [0.1, 0.08, 0.3],
-            at: [HULL_FRONT - 0.05, s * 1.57, 1.17],
-            color: dunkelgelb,
-          }),
-          // Front tow shackle lug: welded into the sloped lower nose plate (it used to stand
-          // 1.2 cm off it), same face 8 cm behind the hull front.
-          box({ size: [0.28, 0.07, 0.14], at: [HULL_FRONT - 0.218, s * 0.85, 0.72], color: steel }),
           box({ size: [0.16, 0.07, 0.14], at: [HULL_REAR + 0.04, s * 0.85, 0.82], color: steel }),
           lathe({
             profile: [
@@ -1156,7 +1139,7 @@ export const tiger_1 = defineAsset({
         ] as const)
           blocks.push(
             ...quads(
-              16,
+              12,
               (u, v) => [
                 s > 0 ? x1 + (x0 - x1) * u : x0 + (x1 - x0) * u,
                 s * (SIDE_Y + 0.004),
@@ -1190,6 +1173,13 @@ export const tiger_1 = defineAsset({
         merge([
           paintJob(merge(hull.slice(structure)), [0, 0, 0], { soot }),
           ...(blocks.length ? [flatQuads(paintJob(merge(blocks), [0, 0, 0], { soot }))] : []),
+          ...(lod > 0
+            ? [1, -1].map((s) =>
+                restrip(innerRows(line, FAR_SLABS, s * FAR_WEB_Y, FAR_SHADE), [
+                  { from: FAR_SHADE, strip: 'concrete' },
+                ]),
+              )
+            : []),
         ]),
       );
 
@@ -1202,16 +1192,6 @@ export const tiger_1 = defineAsset({
           at: [-0.2, s * (SIDE_Y + 0.085), PANNIER_Z - 0.025],
           color: dunkelgelb,
         }),
-        planar({
-          points: [
-            [2.62, s * 1.06, PANNIER_Z],
-            [3.3, s * 1.06, 1.05],
-            [3.3, s * 1.78, 1.05],
-            [2.62, s * 1.78, PANNIER_Z],
-          ],
-          color: dunkelgelb,
-          doubleSided: true,
-        }),
       );
       if (lod === 0)
         for (const x of [1.3, -0.2, -1.7])
@@ -1223,9 +1203,12 @@ export const tiger_1 = defineAsset({
             }),
           );
     }
-    fenders.push(...rearMudguards(rearSpec, -3.1));
+    fenders.push(...mudguards(PANNIER_Z, lod, dunkelgelb));
     // Fenders: splashed from below, their tops dusted with dried earth rather than buried in it.
-    ctx.part('fenders', paintJob(merge(fenders), [0, 0, 0], { mudStrength: 0.6 }));
+    // (Pressed sheet: they weigh as 6 mm, not as the hull's armour.)
+    ctx.part('fenders', paintJob(merge(fenders), [0, 0, 0], { mudStrength: 0.6 }), {
+      shell: 0.006,
+    });
 
     // ---- Particle sources: exhaust smoke, track dust ----
     for (const [side, s] of [
@@ -1344,6 +1327,8 @@ export const tiger_1 = defineAsset({
         }),
         box({ size: [0.35, 0.3, 0.2], at: [-2.85, 1.2, DECK], color: wood }),
       );
+      // (Here and not in `hull_detail`: the published hull length is the armoured box.)
+      for (const s of [1, -1]) tools.push(sidePlateNose(s, dunkelgelb, steel));
       // S-mine dischargers: five tubes round the deck edge.
       for (const [x, y] of [
         [2.3, 1.45],
@@ -1523,19 +1508,23 @@ export const tiger_1 = defineAsset({
         turret.push(box({ size: [0.12, 0.04, 0.08], at: [x, y, 0.85], color: paintDark }));
       // Pistol port (left) and escape hatch (right rear).
       const hatchA = 4.2;
+      const portA = 2.2;
       turret.push(
-        lathe({
-          profile: [
-            [0.1, 0],
-            [0.1, 0.03],
-            [0.06, 0.05],
-            [0, 0.05],
-          ],
-          segments: 10,
-          axis: 'y',
-          at: [-0.4, 1.3, 0.42],
-          color: paintDark,
-        }),
+        // Behind the turret number, square to the curved wall.
+        place(
+          lathe({
+            profile: [
+              [0.1, 0],
+              [0.1, 0.03],
+              [0.06, 0.05],
+              [0, 0.05],
+            ],
+            segments: 14,
+            axis: 'x',
+            color: paintDark,
+          }),
+          { at: [-0.2 + 1.325 * dmath.cos(portA), 1.325 * dmath.sin(portA), 0.42], yaw: portA },
+        ),
         // The flat hatch on the 1.33 m wall: its base sinks 2.5 cm at the centre so the rim
         // (2.3 cm sagitta out at its sides) still seats in the wall; it stands 5.5 cm proud.
         place(
@@ -1557,7 +1546,8 @@ export const tiger_1 = defineAsset({
         ),
       );
       // Spare track links on both turret sides (flat stretch behind the front corners).
-      const link = trackLink(0.13, true);
+      // Hung face to the wall, guide horns out (Bundesarchiv 101I-299-1805-10).
+      const link = place(trackLink(0.13, true), { pitch: Math.PI });
       for (const s of [1, -1]) {
         const a: Vec2 = [1.0, s * 1.15];
         const b: Vec2 = [-0.2 + 1.33 * dmath.cos(1.22), s * 1.33 * dmath.sin(1.22)];
@@ -1570,7 +1560,7 @@ export const tiger_1 = defineAsset({
           turret.push(
             applyAffine(
               link,
-              frame([0, 0, 1], u, out, [m[0] + out[0] * 0.05, m[1] + out[1] * 0.05, m[2]]),
+              frame([0, 0, 1], u, out, [m[0] + out[0] * 0.034, m[1] + out[1] * 0.034, m[2]]),
             ),
           );
         }
@@ -1580,38 +1570,28 @@ export const tiger_1 = defineAsset({
     // reading front-to-back on the left and back-to-front on the right. Painted on the Zimmerit:
     // each digit lies in the tangent plane of the wall facet under its centre (a supporting
     // plane of the convex plan, so the wall never pokes through), just proud of the 6 mm coat.
-    const onWall = (poly: readonly Vec2[], s: number, x: number, off: number, c: Vec3): Mesh => {
-      const xc = x - s * 0.075;
+    const onWall = (m: Mesh, s: number, x: number, off: number): Mesh => {
       const k = plan.findIndex((p, j) => {
         const q = plan[(j + 1) % plan.length] as Vec2;
-        return p[1] * s > 0 && q[1] * s > 0 && (p[0] - xc) * (q[0] - xc) <= 0;
+        return p[1] * s > 0 && q[1] * s > 0 && (p[0] - x) * (q[0] - x) <= 0;
       });
       const p = plan[k] as Vec2;
       const q = plan[(k + 1) % plan.length] as Vec2;
       const l = dmath.hypot(q[0] - p[0], q[1] - p[1]);
       const t: Vec2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-      const f = (xc - p[0]) / (q[0] - p[0]);
-      const w: Vec2 = [xc + t[1] * off, p[1] + (q[1] - p[1]) * f - t[0] * off];
-      return planar({
-        points: poly.map(
-          ([u, v]): Vec3 => [w[0] + t[0] * (u - 0.075), w[1] + t[1] * (u - 0.075), 0.3 + v],
-        ),
-        color: c,
-      });
+      const y = p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]);
+      return applyAffine(
+        m,
+        frame([t[0], t[1], 0], [0, 0, 1], [t[1], -t[0], 0], [x + t[1] * off, y - t[0] * off, 0.3]),
+      );
     };
     for (const s of [1, -1])
-      [3, 3, 2].forEach((d, i) => {
-        const x = s > 0 ? 0.05 - i * 0.22 : -0.39 + i * 0.22;
-        for (const rect of digitRects(d, 0.3)) {
-          const grow = rect.map(
-            ([u, v], k): Vec2 => [
-              u + (k === 0 || k === 3 ? -0.012 : 0.012),
-              v + (k < 2 ? -0.012 : 0.012),
-            ],
-          );
-          if (lod < 2) turret.push(onWall(grow, s, x, 0.0075, black));
-          turret.push(onWall(rect, s, x, 0.0085, white));
-        }
+      ['3', '3', '2'].forEach((d, i) => {
+        const x = s > 0 ? 0.08 - i * 0.24 : -0.4 + i * 0.24;
+        // The stencil's stroke (`weight` of the cap height), its outline 1.2 cm wider all round.
+        if (lod < 2) turret.push(onWall(stencil(d, 0.23, lod, black), s, x, 0.0055));
+        const face = lod < 2 ? stencil(d, 0.15, lod, white) : farDigit(d, 0.3, 0.12, white);
+        turret.push(onWall(face, s, x, 0.0065));
       });
     // Far: the wall's facets have corners only at the roof and the foot, so a quad 4 mm proud of
     // each facet carries the sprayed camouflage as one colour block.
@@ -1750,7 +1730,17 @@ export const tiger_1 = defineAsset({
       );
     if (lod === 0) {
       // Bolt heads round the plate face and the collar.
-      const bolt = box({ size: [0.02, 0.035, 0.035], color: steel });
+      const bolt = lathe({
+        profile: [
+          [0.021, -0.01],
+          [0.021, 0.008],
+          [0.013, 0.014],
+          [0, 0.015],
+        ],
+        segments: 8,
+        axis: 'x',
+        color: steel,
+      });
       // Seated on the face they hold: the rounded ends curve back, so outer bolts follow the
       // curve (turned to its normal) and every head sinks 5 mm.
       for (const y of [-0.85, -0.6, 0.6, 0.85]) {
@@ -1762,7 +1752,7 @@ export const tiger_1 = defineAsset({
       }
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        mParts.push(place(bolt, { at: [0.43, dmath.cos(a) * 0.19, dmath.sin(a) * 0.19 - 0.0175] }));
+        mParts.push(place(bolt, { at: [0.43, dmath.cos(a) * 0.19, dmath.sin(a) * 0.19] }));
       }
     }
     const gunAt = GUN_AT;

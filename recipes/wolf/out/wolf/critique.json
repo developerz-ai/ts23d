@@ -1,67 +1,135 @@
 {
   "asset": "wolf",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Fur cards now cover the back, flanks, chest and tail, so the outline is shaggy and wild; but the back slopes steeply from high shoulders to low hips and the long narrow muzzle stays, so 3/4 REAR and SIDE read hyena/coyote more than grey wolf.",
+      "reason": "The shaggy coat, saddle and hanging brush read as a wild canid in hero.png; the steep drop from high withers to low hips and the long thin muzzle still pull SIDE and 3/4 REAR toward hyena or coyote.",
       "fixes": [
-        "level the topline (raise the hips or lower the withers ~5 cm)",
-        "broaden the muzzle and skull"
+        "level the topline: raise the hips or lower the withers about 5 cm",
+        "broaden the skull and shorten the muzzle"
       ]
     },
     "proportions": {
       "score": 6,
-      "reason": "1.3 x 0.3 x 0.9 m fits the sourced box; chest deeper and ears smaller now, but the head is still small with a long thin snout and the forelegs thin under the heavy fur.",
+      "reason": "1.3 x 0.3 x 0.9 m fits the sourced box, but the head is small with a long narrow snout and the forelegs are thin under the coat.",
       "fixes": [
-        "skull width ~0.55 of skull length with a shorter, deeper muzzle",
+        "skull width about 0.55 of its length with a shorter, deeper muzzle",
         "thicker forearms"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Fur cards now shade as strands with no dark specks: grizzled dark saddle over buff flanks and a cream chest read as a grey wolf coat (hero.png). The shoulder scars are no longer white strokes but a soft grey smudge; a few pale grey blotches on the chest and shoulder read as smears, and the face is smooth.",
+      "reason": "Grizzled saddle over buff flanks and a grey chest read as winter fur, and nothing on it reads as paint any more: the pale stroke on the muzzle and the grey smudges on the shoulder are gone (hero.png, raking_detail.png). The forehead and muzzle stay smooth beside the coat.",
       "fixes": [
-        "remove the pale grey blotches on the chest and shoulder or break them into lighter guard-hair tips",
-        "short fur cards on the face and cheeks"
+        "short velvet cards carried onto the forehead and cheeks at a visible length"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Hair-flow fur cards, chest ruff and cheek fringe, eyes with lids, nose, lip line; the paws now split into toes with claws and a brow plane catches light over the eye, but the muzzle side is still one smooth plane.",
+      "reason": "Flow-laid cards, ruff and cheek fringe, lidded eyes, split toes with claws; the head is still one smooth wedge from the side and rest areas are few (0.049 against 0.25).",
       "fixes": [
-        "brow tufts and a darker lip margin",
-        "cheekbone and muzzle-side planes so the head stops reading as one smooth wedge"
+        "cheekbone and muzzle-side planes",
+        "longer calm patches of short fur on the flank"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Mud is graded, darkest at the toes and fading up the cannon (hero.png, legs); the scars are now paler grey regrowth but at hero distance read as a soft smudge rather than a parted line, and the ear shows only a pale crescent, not a clear nick.",
+      "score": 6,
+      "reason": "Mud graded from the toes up the cannon, damp belly and matted flank tell of weather; the old bite is now only a parting in the shoulder fur that nobody will notice at this distance, and the ear nick hardly shows.",
       "fixes": [
-        "make the scar parting visible: a thin dark skin line with fur lying away from it",
-        "a clear notch cut into one ear rim"
+        "a clear notch in the ear rim",
+        "clotted locks along the belly fringe"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 now carries the dark saddle and a coat value close to LOD0, with no pale slabs, and keeps the back fur cards; the paws are still round buns, a lighter flat facet shows on the hip and the face mask is paler than LOD0.",
+      "reason": "LOD2 keeps the outline (IoU 0.90 to 0.91), saddle and value; the paws are round buns and a pale slash shows where the far foreleg tube meets the shoulder (lods.png).",
       "fixes": [
-        "shaped paws at LOD2",
-        "darken the LOD2 hip facet and face mask to match LOD0",
-        "a few flank cards at LOD2"
+        "sink the far leg tubes into the body or match their first ring's normal and tone",
+        "shaped paws at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 107.2k / 28.9k / 3.9k tris, 4 / 4 / 2 draws; LOD0 trimmed to ~107k and LOD2 no longer pops in colour.",
+      "reason": "QA PASS at 107k / 28.9k / 3.9k, inside the creature band, no warnings.",
       "fixes": [
-        "adaptive cell size: finer on head and paws, coarser on flanks"
+        "spend finer cells on the head, coarser on the flanks"
       ]
     }
   },
   "renders": {
-    "hero.png": "4b62b545cf5603edf1b1e9a02091be4b54e23151a7a4ab7fc61b1ed0cca721d4",
-    "sheet.png": "b2d84ca991ea66a9dd9592b670f06b1581233d52eaff082be89d624db6ff59ae"
+    "hero.png": "af0d136b1ab87c2e222c361b13ecd669541c7419a8167653bad76c777e601310",
+    "sheet.png": "ae084717c4a615f1241c748a507b69b8e5ee5775da76d87d5ee77df30c89ff7c",
+    "raking.png": "a1c167fe44d37411109461a1576b3b077e0848c9d260a6a0e8787636b560f0a2",
+    "raking_detail.png": "e5c3dc61b51ec2094975b2e517a65f675ad88540059728f67f9e7656900535a7",
+    "lods.png": "ef5c2a14ccdcd54d047544521c7ee300efb92b73d803bd0748108b80f917e359",
+    "silhouette.png": "ffb7f909abfba404fdf995684eee89ccd5e0c6a894ae9645c57566e41ff1f026",
+    "value.png": "226a7fa101d7b277afb373bfec0a927ea1d8c2fe2ef0f17367816d6f7759e055",
+    "detail.png": "82e97616dd0cbdded2ca95111c7c8c2bdaef70bfa431c66c7806af11f26ce67c"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.897
+      },
+      {
+        "view": "side",
+        "iou": 0.901
+      },
+      {
+        "view": "3/4",
+        "iou": 0.91
+      }
+    ],
+    "focal": {
+      "peakPart": "fur",
+      "peak": [
+        216,
+        221
+      ],
+      "focalShare": 0.028,
+      "focalArea": 0.15,
+      "top": [
+        {
+          "part": "fur",
+          "share": 0.775
+        },
+        {
+          "part": "body",
+          "share": 0.197
+        },
+        {
+          "part": "head_fur",
+          "share": 0.021
+        }
+      ],
+      "declared": [
+        "head"
+      ]
+    },
+    "rest": {
+      "share": 0.049,
+      "spread": 0.33,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.164,
+      "bands": [
+        0.224,
+        0.31,
+        0.332,
+        0.34,
+        0.373
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.353,
+      "straightShare": 0.52,
+      "taper": -0.64,
+      "shape": "stable",
+      "declared": "friendly"
+    }
   }
 }

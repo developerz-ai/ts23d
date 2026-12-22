@@ -1,61 +1,120 @@
 {
   "asset": "rts_resource_depleted",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A dark quarry cut in the top with two snapped crystals standing, sheared stubs round the sides, spoil and the flag: the same node, harvested. The rock outline is still a smooth dome.",
+      "reason": "The same slabs with broken stubs and spoil: clearly the harvested state of the same rock; from the front it is a low dome with one stump.",
       "fixes": [
-        "fracture planes and a ledge on the outcrop",
-        "a sharper rim on the quarry cut"
+        "a wider gap where the main cluster stood"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "4.9 x 4.3 x 2.8 m; the spoil thrown out on the worked side widens it, scoop depth reads.",
+      "score": 7,
+      "reason": "Matches the full node's footprint, the tallest stub at a man's height.",
       "fixes": [
-        "scoop ~0.2 m deeper at the centre"
+        "drop the tallest stub to waist height so depletion reads from afar"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Irregular grey strata replace the stitch-line veins (sheet FRONT, SIDE); the hero shows the dark mottled rock, sheared prism stubs with flat pale fracture tops (no longer domed) and facet-shaded crystals.",
+      "score": 6,
+      "reason": "Broken faces are pale and stepped instead of flat discs, rock and salt separate; the crystal is still opaque amber.",
       "fixes": [
-        "salt and dust only in crevices and round the scoop rim"
+        "duller crystal with a milky fracture",
+        "brine stains on the slabs"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "The hero camera now looks down into the scoop: its pale scoured interior with a few thin dark gouge lines, snapped crystals with pale fracture tops standing in it, stubs, drill holes, spoil and shards all read (hero.png). The pick gouges are still faint hairlines rather than readable grooves.",
+      "reason": "Splintered stubs, shards in the cracks and a spoil heap; slab tops are plain and the spoil blocks are all of one size.",
       "fixes": [
-        "deeper, darker pick and drill gouges on the scoop walls so they read as grooves at hero distance"
+        "graded spoil from fist to block",
+        "cracks on the slab tops"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Spoil fans on the worked side, shards, and a pale dusty scoop interior tell a harvest story; the outer rock is unmarked and the pale strata streaks on the flanks (sheet FRONT, SIDE) read as banding, not dust.",
+      "score": 5,
+      "reason": "Spoil and shards tell of mining but there are no pick scars or dust where the crew stood.",
       "fixes": [
-        "dust on the rock round the scoop rim, fading outwards"
+        "pick scars on the scoop wall",
+        "a dust skirt under the spoil"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 rock now matches the near-black LOD0 value and keeps the stubs, crystals and flag; the spoil piles and scattered blocks still drop to one grey slab under the flag.",
+      "reason": "LOD2 keeps the dome, both stubs and the stake; the spoil is one low block and small amber pieces vanish.",
       "fixes": [
-        "keep the spoil as one or two low mounds at LOD2"
+        "two spoil blocks at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 8.2k / 1.9k / 266 tris, 3 / 3 / 3 draws.",
+      "reason": "QA PASS at 4.5k / 1.5k / 288, inside the prop band.",
       "fixes": [
-        "coarser SDF cell on the rock body"
+        "trim faces under the slabs"
       ]
     }
   },
   "renders": {
-    "hero.png": "69d537f07b7114653b3392dce576ae170bf594d1083a0db5b3f9746f6610e6a1",
-    "sheet.png": "d39065c3bae755929fb065ad9ddaba370547caf075178694c085b4a6d7fbd9b7"
+    "hero.png": "d71a83fc248caba7618cecd55c73bfb44addfe58e4e1a2aa8e05e13f7681f2ff",
+    "sheet.png": "c14a362bc6391e0b5bc46ab1f263e5f7b5bc39b77df2f5f89f7c1e05f214912c",
+    "raking.png": "47a56b61c6276f0c5d7c039f14ab8e2db7fc4925c9179ecde3e561ef3a0cc315",
+    "raking_detail.png": "b66a3b878d502aa73321eb7a9ba564e38a9ea2c735d5d55e92e8425c26d566f7",
+    "lods.png": "7f97c87a3dd16faf2eff433d2152abcb14683383d060a08b13eea622844dd44c",
+    "silhouette.png": "39abe3287f878ad3be39ddbff792fa1269a5589f5a6eb03fd9c7b30cee2ae876",
+    "value.png": "cb45aa4722a7f8a4a2d8e8760d9c842021cc1def968791b32634148ee3a38f49",
+    "detail.png": "cae48b7d31419b49a17290d7428f75119f12991f953ee58baf29f791a7754096"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.899
+      },
+      {
+        "view": "side",
+        "iou": 0.917
+      },
+      {
+        "view": "3/4",
+        "iou": 0.83
+      }
+    ],
+    "focal": {
+      "peakPart": "rock",
+      "peak": [
+        290,
+        243
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "rock",
+          "share": 0.808
+        },
+        {
+          "part": "crystal_stubs",
+          "share": 0.166
+        },
+        {
+          "part": "spoil",
+          "share": 0.026
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.673,
+      "spread": 0.696,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.247,
+      "straightShare": 0.612,
+      "taper": 0.82,
+      "shape": "stable"
+    }
   }
 }

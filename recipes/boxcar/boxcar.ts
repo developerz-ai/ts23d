@@ -17,20 +17,20 @@ import {
   type Lod,
   lathe,
   type Mesh,
-  materialVariant,
   merge,
   noOverlap,
   place,
   planar,
   type StripId,
   symmetric,
-  text,
-  tiled,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { brakeRigging, truckBrakes } from '../_lib/finish/aging.ts';
 import { tessellate } from '../_lib/finish/finish.ts';
-import { BAND, type Run, rustRuns, wearOf } from './wear.ts';
+import { enamelOn, HULL_ENAMEL } from '../_lib/hull/enamel.ts';
+import { type Face, paintLine, type Span, setLine } from './lettering.ts';
+import { BOARD_ROWS, boardedSide, boardPanel, covers, frameOf, type Member } from './sides.ts';
+import { type Run, rustRuns, wearOf } from './wear.ts';
 
 // ---------------------------------------------------------------- dimensions (metres)
 const GAUGE = 1.435;
@@ -49,6 +49,11 @@ const EAVE_Z = 3.8;
 const RIDGE_Z = 3.92;
 const WALK_TOP = 4.039; // 13 ft 3 in
 const COUPLER_Z = 0.876; // 34½ in
+/** Middle of the road name along a side, read from the car's centre (photo: a little toward the
+ *  end, over the marks and number). */
+const ROAD_CENTRE = -3.8;
+/** Clear of the tops of its letters. */
+const NAME_TOP = 2.95;
 const DOOR_W = 1.83;
 const DOOR_Z0 = 1.15;
 const DOOR_Z1 = 3.64;
@@ -63,7 +68,8 @@ export const DOOR_STOPS: readonly (readonly [number, number])[] = [
   [-(DOOR_W / 2 + DOOR_SLIDE + 0.1), -(DOOR_W / 2 + DOOR_SLIDE + 0.04)],
 ];
 const JOURNAL_Y = 0.925; // axle end = journal box inner face
-const BRACE = 0.03; // diagonal brace relief over the boards
+const BOARDS_Z0 = 1.18; // foot of the side boards
+const BOARD_H = (EAVE_Z - BOARDS_Z0) / BOARD_ROWS;
 const CARD: Vec3 = [0.72, 0.68, 0.55]; // a sun-yellowed car card
 
 const steel = hex('#a59f97'); // tints iron_cast: dark, sand-cast trucks and gear
@@ -81,25 +87,47 @@ const OXIDE_RED = '#74382a';
 const LETTER_WHITE = '#e8e2d2';
 
 /**
- * The steel ends' paint: the library's painted steel with its chips cut to a fifth and its tile
- * stretched to 1.5 m. At 0.2 chips on a 0.5 m tile the 2.9 m end wall read as rows of scattered
- * dark slots; a pressed steel end is one sheet, its wear the grime and rust in vertex colour.
+ * The painted steel: frame, ends, roof, door straps. Parts are built on the hull enamel's row and
+ * put on this strip at true scale by `enamelOn` (`steelwork`). A plain matte film in one tall band:
+ * the library's painted steel read as rows of dark slots on a 2.9 m end wall, and thirty years of
+ * wear are the grime and rust in vertex colour.
  */
-const END_STEEL = defineMaterial({
-  id: 'boxcar_end_steel',
+const CAR_STEEL = defineMaterial({
+  id: 'boxcar_steel',
   kind: 'metal',
-  scaleMetres: 1.5,
-  roughness: 0.45,
+  scaleMetres: 4,
+  roughness: 0.6,
   metalness: 1,
   albedo: '#eeeeee',
   albedo2: '#5a3b2a',
-  params: { paint: 1, paintRough: 0.5, chips: 0.04, streaks: 0.25, grime: 0.25, relief: 1 },
-  description: 'Boxcar steel end sheet: painted steel, few chips (vertex colour = paint).',
+  params: { paint: 1, paintRough: 0.6, chips: 0, cast: 0.3, relief: 1 },
+  description: 'Freight-car steelwork (vertex colour = paint): matte film, no flakes.',
 });
+/** Cast wheels, on the same terms: the library's cast iron pulled round a disc drew spokes of grit
+ *  from hub to flange. */
+const CAR_CAST = defineMaterial({
+  id: 'boxcar_cast',
+  kind: 'metal',
+  scaleMetres: 4,
+  roughness: 0.68,
+  metalness: 1,
+  albedo: '#6c6966',
+  albedo2: '#55372a',
+  params: { cast: 1, oxide: 0.2, chips: 0, relief: 1 },
+  description: 'Cast freight-car wheels: dark skin, dull oxide, one tall band.',
+});
+const STEEL = HULL_ENAMEL;
+const steelwork = (m: Mesh): Mesh => enamelOn(m, CAR_STEEL);
+
+/** Road name, marks and number: a bold roman near; far, a sans of the same weight. */
+const ROMAN: Face = { font: 'serif', weight: 0.13 };
+const SANS: Face = { font: 'sans', weight: 0.17 };
 
 interface Params {
   /** Large road name left of the door. */
   readonly road: string;
+  /** Its cap height, m: a long name is set smaller to clear the frame. */
+  readonly roadHeight: number;
   /** Reporting marks under it. */
   readonly marks: string;
   readonly number: string;
@@ -133,8 +161,15 @@ function bx(
   });
 }
 
-const rod = (from: Vec3, to: Vec3, w: number, color: Vec3 = iron, segments = 0): Mesh =>
-  beam({ from, to, width: w, color, strip: 'iron_rust', ...(segments ? { segments } : {}) });
+const rod = (
+  from: Vec3,
+  to: Vec3,
+  w: number,
+  color: Vec3 = iron,
+  segments = 0,
+  caps = true,
+): Mesh =>
+  beam({ from, to, width: w, color, strip: 'iron_rust', caps, ...(segments ? { segments } : {}) });
 
 /**
  * LOD2 lettering: a word's glyphs (100+ triangles a word) as one painted block per letter on the
@@ -192,7 +227,7 @@ function tread(lod: Lod, y: number): Mesh {
     });
   const s = Math.sign(y);
   const segs = [24, 14, 8][lod] ?? 8;
-  return lathe({
+  const disc = lathe({
     profile: [
       [0, y - s * (TREAD_W / 2)],
       [WHEEL_R, y - s * (TREAD_W / 2)],
@@ -204,6 +239,7 @@ function tread(lod: Lod, y: number): Mesh {
     color: wheelC,
     strip: 'iron_cast',
   });
+  return enamelOn(disc, CAR_CAST, [wheelC]);
 }
 
 /** Axle, flanges and hubs (spins with the treads). */
@@ -547,9 +583,11 @@ const usra = defineFamily({
       },
     ],
   },
-  // Measured 19.1k / 7.7k / 1.08k (boxcar_nw, the longer road name). LOD0 spends on brake rigging,
+  // Measured 19.0k / 7.6k / 1.06k (boxcar_nw, the longer road name). LOD0 spends on brake rigging,
   // the outer boards split for the grime gradient and the rust runs; LOD2 keeps the road name (a
   // block per letter), the roof sheets, the Howe-truss bracing and the door frame as flat strips.
+  // Project strips all weigh as `custom`: steelwork and wheels here; the boards set their own.
+  physics: { density: { custom: 7850 } },
   budget: { triangles: [21000, 8400, 1500] },
   // Truck bolster clears the body bolster: they bear only at the centre plate and side bearings.
   gaps: [
@@ -568,6 +606,7 @@ const usra = defineFamily({
   hero: { azDeg: -58, elDeg: 13 },
   defaults: {
     road: 'CLINCHFIELD',
+    roadHeight: 0.26,
     marks: 'C.C.& O.',
     number: '8024',
     paint: hex(MINERAL_RED),
@@ -578,9 +617,9 @@ const usra = defineFamily({
     const bevel = ctx.pick([0.012, 0.006, 0]);
     const paint = p.paint;
     const paintDark: Vec3 = [paint[0] * 0.78, paint[1] * 0.78, paint[2] * 0.78];
-    const wear = wearOf(ctx.rng.fork('age'), paint, XB);
+    const wear = wearOf(ctx.rng.fork('age'), paint, { z0: BOARDS_Z0, h: BOARD_H });
     /** Painted steel and boards: fade, grime from the rails (darkest at the sill), rust low. */
-    const dirt = (m: Mesh): Mesh => wear.painted(m);
+    const dirt = (m: Mesh): Mesh => wear.painted(steelwork(m));
     const runs: Run[] = [];
 
     // Trucks and spinning axles.
@@ -642,67 +681,32 @@ const usra = defineFamily({
     // Rolled channels and plate (≈ 12 mm), not solid bars: weighed as hollow shells.
     ctx.part('underframe', wear.gear(merge(uf)), { shell: 0.012 });
 
-    // Body: vertical boards between steel frame members; steel ends.
-    const bodyM: Mesh[] = [];
-    const innerM: Mesh[] = [];
-    const boardsZ0 = 1.18;
-    for (const s of [-1, 1]) {
-      // Boards face out: u = up, v = along (planks run along U → vertical boards).
-      const v: Vec3 = [s < 0 ? BODY_L : -BODY_L, 0, 0];
-      bodyM.push(
-        tiled({
-          origin: [s < 0 ? -XB : XB, s * SHEATH_Y, boardsZ0],
-          u: [0, 0, EAVE_Z - boardsZ0],
-          v,
-          color: paint,
-          // Same strip at every LOD (no colour pop); each side reads different boards.
-          strip: materialVariant('wood_painted', s < 0 ? 3 : 7),
-          vMetres: lod === 2 ? 2.6 : BAND,
-        }),
-      );
+    // Body: horizontal boards behind the steel frame; steel ends.
+    const side = { half: XB, y: SHEATH_Y, z0: BOARDS_Z0, z1: EAVE_Z };
+    const boards = merge([-1, 1].map((s) => boardedSide(side, s, lod, paint)));
+    const innerM = [-1, 1].map((s) =>
       // Inner sheathing face (the boards have thickness at the door and ends).
-      innerM.push(
-        bx(
-          -XB,
-          XB,
-          s * (SHEATH_Y - 0.045),
-          s * (SHEATH_Y - 0.002),
-          boardsZ0,
-          EAVE_Z,
-          paintDark,
-          'plain',
-        ),
-      );
-    }
-    for (const d of [-1, 1])
-      bodyM.push(bx(d * (XB - 0.05), d * XB, -SHEATH_Y, SHEATH_Y, 1.0, EAVE_Z, paint, END_STEEL));
-    // Split the full-height boards so the grime gradient has vertices to live on (the outside
-    // only: the inner faces are seen through an open door at most).
-    const bodyMesh = lod === 2 ? merge(bodyM) : tessellate(merge(bodyM), lod === 0 ? 0.45 : 0.9);
-    // Renewed boards: single planks back at the paint chip, 5 mm proud of their faded neighbours
-    // (behind the braces), where a car man let a new board in.
-    const planks: Mesh[] = [];
-    const plankRng = ctx.rng.fork('planks');
-    for (const s of [-1, 1])
-      for (let k = 0; k < (lod === 2 ? 0 : 3); k++) {
-        const d = plankRng.next() < 0.5 ? -1 : 1;
-        const x = d * plankRng.range(DOOR_W / 2 + 0.35, XB - 0.35);
-        planks.push(
-          box({
-            size: [0.135, 0.005, EAVE_Z - 0.2 - boardsZ0],
-            at: [x, s * (SHEATH_Y + 0.0025), boardsZ0],
-            color: paint,
-            strip: 'wood_painted',
-            omit: ['top', 'bottom'],
-          }),
-        );
-      }
-    // Boards and their inner face are sheathing timber (≈ 600 kg/m³), not untyped paint.
-    ctx.part(
-      'body',
-      merge([wear.painted(bodyMesh, { bands: true }), dirt(merge(innerM)), ...planks]),
-      { paint: 'body', density: 600 },
+      bx(
+        -XB,
+        XB,
+        s * (SHEATH_Y - 0.045),
+        s * (SHEATH_Y - 0.002),
+        BOARDS_Z0,
+        EAVE_Z,
+        paintDark,
+        'plain',
+      ),
     );
+    const ends = merge(
+      [-1, 1].map((d) =>
+        bx(d * (XB - 0.05), d * XB, -SHEATH_Y, SHEATH_Y, 1.0, EAVE_Z, paint, STEEL),
+      ),
+    );
+    // Boards and their inner face are sheathing timber (≈ 600 kg/m³), not untyped paint.
+    ctx.part('body', merge([wear.painted(boards, { boards: true }), dirt(merge(innerM))]), {
+      paint: 'body',
+      density: 600,
+    });
 
     // Outside steel framing: posts, diagonal braces leaning toward the door, top plate, end ribs.
     const fr: Mesh[] = [];
@@ -730,68 +734,60 @@ const usra = defineFamily({
       // planar wants its points counter-clockwise seen from the outside (±Y).
       const e1 = [b[0] - a[0], b[1] - a[1]];
       const out = (e1[1] ?? 0) * px - (e1[0] ?? 0) * pz; // (e1 × perp)·ŷ up to sign
-      return planar({ points: out * s > 0 ? pts : pts.reverse(), color, strip: 'steel_painted' });
+      return planar({ points: out * s > 0 ? pts : pts.reverse(), color, strip: STEEL });
     };
-    const panel = (XB - DOOR_W / 2 - 0.08) / 4;
-    const posts = [0, 1, 2, 3, 4].map((i) => XB - i * panel);
+    const frame = frameOf(XB, DOOR_W / 2, 1.0, EAVE_Z);
+    const posts = frame.posts.slice(0, -1).map((m) => m.a[0]);
     const postW = 0.09;
     for (const s of [-1, 1]) {
       const y0 = s * SHEATH_Y;
       const y1 = s * FRAME_Y;
       for (const d of [-1, 1]) {
-        for (const px of posts) {
-          const x = d * px;
-          if (lod < 2)
-            fr.push(bx(x - postW / 2, x + postW / 2, y0, y1, 1.0, EAVE_Z, paint, 'steel_painted'));
+        for (const { a, half } of frame.posts) {
+          const x = d * a[0];
+          const doorPost = a[0] < XB / 4;
+          if (lod < 2 || doorPost)
+            fr.push(bx(x - half, x + half, y0, y1, 1.0, EAVE_Z, paint, STEEL));
           // Far: the post as a shadow-toned strip on the boards, so the frame still reads.
-          else fr.push(flat([x, boardsZ0], [x, EAVE_Z - 0.16], postW, s, far));
+          else fr.push(flat([x, BOARDS_Z0], [x, EAVE_Z - 0.16], 2 * half, s, far));
         }
-        // Door posts.
-        fr.push(
-          bx(
-            d * (DOOR_W / 2 + 0.01),
-            d * (DOOR_W / 2 + 0.1),
-            y0,
-            y1,
-            1.0,
-            EAVE_Z,
-            paint,
-            'steel_painted',
-          ),
-        );
-        for (let i = 0; i < 4; i++) {
-          const xa = d * ((posts[i] ?? 0) - postW / 2);
-          const xb = d * ((posts[i + 1] ?? DOOR_W / 2) + postW / 2);
-          // Pressed hat-section braces, BRACE proud of the boards: low enough that the road
-          // name stencilled across them still reads from a three-quarter view.
-          const ym = s * (SHEATH_Y + 0.004 + BRACE / 2);
-          if (lod < 2)
+        // Pressed hat-section braces and flat end straps; far, shadow-toned strips (the
+        // diagonals are the side's biggest graphic).
+        const lean = (m: Member, proud: number): void => {
+          const [from, to] = [m.a, m.b].map(([x, z]): [number, number] => [d * x, z]);
+          if (!from || !to) return;
+          if (lod === 2) fr.push(flat(from, to, 0.09, s, far));
+          else {
+            const ym = s * (SHEATH_Y + proud / 2 - 0.001);
             fr.push(
               beam({
-                from: [xa, ym, 1.22],
-                to: [xb, ym, EAVE_Z - 0.12],
-                width: 0.075,
-                height: BRACE,
+                from: [from[0], ym, from[1]],
+                to: [to[0], ym, to[1]],
+                width: 2 * m.half,
+                height: proud,
                 color: paint,
-                strip: 'steel_painted',
+                strip: STEEL,
                 up: [0, s, 0],
               }),
             );
-          // Far: the Howe-truss diagonals as shadow-toned strips (the side's biggest graphic).
-          else fr.push(flat([xa, 1.22], [xb, EAVE_Z - 0.12], 0.09, s, far));
-        }
+          }
+        };
+        for (const m of frame.braces) lean(m, 0.032);
+        for (const m of frame.straps) lean(m, 0.012);
       }
-      fr.push(
-        bx(-XB, XB, y0, s * (FRAME_Y + 0.01), EAVE_Z - 0.16, EAVE_Z, paint, 'steel_painted', bevel),
-      ); // side plate
+      fr.push(bx(-XB, XB, y0, s * (FRAME_Y + 0.01), EAVE_Z - 0.16, EAVE_Z, paint, STEEL, bevel)); // side plate
       if (lod === 0) {
         // Rivet heads where braces meet posts and sills.
-        const rivet = cylinder({
-          radius: 0.014,
-          length: 0.012,
-          segments: 6,
+        const rivet = lathe({
+          profile: [
+            [0.015, -s * 0.006],
+            [0.012, s * 0.004],
+            [0, s * 0.008],
+          ],
+          segments: 5,
           axis: 'y',
           color: paint,
+          strip: STEEL,
         });
         const pts: Vec3[] = [];
         for (const d of [-1, 1])
@@ -823,7 +819,7 @@ const usra = defineFamily({
             1.0,
             EAVE_Z,
             paint,
-            'steel_painted',
+            STEEL,
           ),
         );
       if (lod < 2)
@@ -838,12 +834,15 @@ const usra = defineFamily({
               z - 0.05,
               z + 0.05,
               paint,
-              'steel_painted',
+              STEEL,
             ),
           );
         }
     }
-    ctx.part('body_framing', dirt(merge(fr)), { paint: 'body', shell: 0.008 });
+    // The steel end sheets go with the frame (¼ in plate), split so the grime gradient has
+    // vertices to live on.
+    const endSheets = lod === 2 ? ends : tessellate(ends, lod === 0 ? 0.6 : 0.9);
+    ctx.part('body_framing', dirt(merge([...fr, endSheets])), { paint: 'body', shell: 0.00635 });
 
     // Roof: low steel gable with seam caps; running board on saddles; laterals at the corners.
     const roofOv = 0.04;
@@ -857,7 +856,7 @@ const usra = defineFamily({
       planar({
         points,
         color: [paintDark[0] * k, paintDark[1] * k, paintDark[2] * k],
-        strip: 'steel_painted',
+        strip: STEEL,
       });
     const roofM: Mesh[] = [];
     for (let i = 0; i < sheets; i++) {
@@ -944,7 +943,7 @@ const usra = defineFamily({
     }
     // Locomotive smoke settles on the roof: darker, blotchy, heaviest toward the eaves.
     // Pressed-steel roof sheets (≈ 3 mm) over the carlines: a hollow shell, not a solid gable.
-    ctx.part('roof', wear.roof(merge(roofM)), {
+    ctx.part('roof', wear.roof(steelwork(merge(roofM))), {
       paint: 'body',
       shell: 0.004,
     });
@@ -952,7 +951,7 @@ const usra = defineFamily({
     const walkM: Mesh[] = [
       bx(-XB - 0.12, XB + 0.12, -0.255, 0.255, WALK_TOP - 0.045, WALK_TOP, walk, 'wood_weathered'),
     ];
-    const saddles = lod === 2 ? 3 : 11;
+    const saddles = lod === 2 ? 2 : 11;
     for (let i = 0; i < saddles; i++) {
       const x = -XB + 0.3 + ((BODY_L - 0.6) * i) / (saddles - 1);
       walkM.push(
@@ -999,39 +998,31 @@ const usra = defineFamily({
       const y0 = s * (FRAME_Y + 0.005);
       const y1 = s * (FRAME_Y + 0.05);
       const dm: Mesh[] = [
-        tiled({
-          origin: [s > 0 ? DOOR_W / 2 : -DOOR_W / 2, y1, DOOR_Z0],
-          u: [0, 0, DOOR_Z1 - DOOR_Z0],
-          v: [s > 0 ? -DOOR_W : DOOR_W, 0, 0],
-          color: paint,
-          strip: 'wood_painted',
-        }),
-        bx(
-          -DOOR_W / 2,
-          DOOR_W / 2,
-          y0,
-          y1 - s * 0.003,
-          DOOR_Z0,
-          DOOR_Z1,
-          paintDark,
-          'wood_painted',
+        // The door's boards stand upright.
+        boardPanel(
+          [s > 0 ? DOOR_W / 2 : -DOOR_W / 2, y1, DOOR_Z0],
+          [0, 0, DOOR_Z1 - DOOR_Z0],
+          [s > 0 ? -DOOR_W : DOOR_W, 0, 0],
+          13,
+          lod,
+          paint,
+          1,
         ),
+        bx(-DOOR_W / 2, DOOR_W / 2, y0, y1 - s * 0.003, DOOR_Z0, DOOR_Z1, paintDark, 'plain'),
       ];
       if (lod < 2) {
         for (const z of [DOOR_Z0, (DOOR_Z0 + DOOR_Z1) / 2 - 0.05, DOOR_Z1 - 0.1])
-          dm.push(
-            bx(-DOOR_W / 2, DOOR_W / 2, y1, y1 + s * 0.015, z, z + 0.1, paint, 'steel_painted'),
-          ); // steel straps
+          dm.push(bx(-DOOR_W / 2, DOOR_W / 2, y1, y1 + s * 0.015, z, z + 0.1, paint, STEEL)); // steel straps
         for (const x of [-DOOR_W / 2, DOOR_W / 2 - 0.08])
-          dm.push(bx(x, x + 0.08, y1, y1 + s * 0.015, DOOR_Z0, DOOR_Z1, paint, 'steel_painted'));
+          dm.push(bx(x, x + 0.08, y1, y1 + s * 0.015, DOOR_Z0, DOOR_Z1, paint, STEEL));
         // What carries the door: roller hangers up to the top rail and guide shoes down onto the
         // bottom track, bedded in the door frame and bearing 3 mm into the rails they run on.
         for (const x of [-0.6, 0.6]) {
           const ya = s * (FRAME_Y + 0.012);
           const yb = y1 + s * 0.02;
           dm.push(
-            bx(x - 0.06, x + 0.06, ya, yb, DOOR_Z1 - 0.1, DOOR_Z1 + 0.028, paint, 'steel_painted'),
-            bx(x - 0.06, x + 0.06, ya, yb, DOOR_Z0 - 0.028, DOOR_Z0 + 0.1, paint, 'steel_painted'),
+            bx(x - 0.06, x + 0.06, ya, yb, DOOR_Z1 - 0.1, DOOR_Z1 + 0.028, paint, STEEL),
+            bx(x - 0.06, x + 0.06, ya, yb, DOOR_Z0 - 0.028, DOOR_Z0 + 0.1, paint, STEEL),
           );
         }
       } else {
@@ -1042,7 +1033,7 @@ const usra = defineFamily({
             size: [x1 - x0, 0.012, z1 - z0],
             at: [(x0 + x1) / 2, y1 + s * 0.004, z0],
             color: dark,
-            strip: 'steel_painted',
+            strip: STEEL,
             omit: ['front', 'back', 'top', 'bottom'],
           });
         dm.push(
@@ -1055,6 +1046,7 @@ const usra = defineFamily({
       ctx.part(`door_${side}`, dirt(merge(dm)), {
         motion: { kind: 'slide', offset: [-DOOR_SLIDE, 0, 0], hz: 0.25, oneWay: true },
         paint: 'body',
+        density: 600,
       });
       // Bare-iron handle / latch: its own part, so it stays out of the paint slot.
       if (lod === 0)
@@ -1171,6 +1163,8 @@ const usra = defineFamily({
     // the sill, and from the rivets. LOD1 keeps the long runs; LOD2 keeps the grime in the paint.
     if (lod < 2) {
       const pick = ctx.rng.fork('runs');
+      // Runs stop short of the road name: one down a D's stem left a bracket.
+      const lettered = (x: number, s: number): boolean => x * s > 0;
       const long: Run[] = [];
       for (const s of [-1, 1]) {
         for (const x of [-(DOOR_W / 2 + 0.055), DOOR_W / 2 + 0.055])
@@ -1185,7 +1179,12 @@ const usra = defineFamily({
         for (let x = -(DOOR_W * 1.5); x < -(DOOR_W / 2 + 0.2); x += 0.3) {
           const at = x + pick.range(-0.06, 0.06);
           if (posts.some((q) => Math.abs(Math.abs(at) - q) < postW / 2 + 0.06)) continue;
-          long.push({ at: [at, s * SHEATH_Y, DOOR_Z1 + 0.03], s, floor: 1.3, reach: 1.7 });
+          long.push({
+            at: [at, s * SHEATH_Y, DOOR_Z1 + 0.03],
+            s,
+            floor: lettered(at, s) ? NAME_TOP : 1.3,
+            reach: 1.7,
+          });
         }
         if (lod > 0) continue;
         // Under the side plate, away from the door.
@@ -1193,7 +1192,12 @@ const usra = defineFamily({
           const at = x + pick.range(-0.2, 0.2);
           if (Math.abs(at) < DOOR_W * 1.6 && at < DOOR_W / 2 + 0.2) continue;
           if (posts.some((q) => Math.abs(Math.abs(at) - q) < postW / 2 + 0.06)) continue;
-          runs.push({ at: [at, s * SHEATH_Y, EAVE_Z - 0.16], s, floor: 1.4, reach: 0.9 });
+          runs.push({
+            at: [at, s * SHEATH_Y, EAVE_Z - 0.16],
+            s,
+            floor: lettered(at, s) ? NAME_TOP : 1.4,
+            reach: 0.9,
+          });
         }
         // Off the bottom door track onto the side sill.
         for (let x = -(DOOR_W * 1.5); x < DOOR_W / 2; x += 0.45)
@@ -1276,10 +1280,11 @@ const usra = defineFamily({
         const pa: Vec3 = [a[0] + n[0] * off, a[1] + n[1] * off, a[2]];
         const pb: Vec3 = [b[0] + n[0] * off, b[1] + n[1] * off, b[2]];
         const into = (p: Vec3): Vec3 => [p[0] - n[0] * sink, p[1] - n[1] * sink, p[2]];
-        lad.push(rod(pa, pb, 0.022, iron, lod === 0 ? 6 : 0));
+        lad.push(rod(pa, pb, 0.022, iron, lod === 0 ? 5 : 0, lod === 0));
         if (lod === 0) {
-          lad.push(rod(into(a), pa, 0.02, iron));
-          lad.push(rod(into(b), pb, 0.02, iron));
+          // Legs: one end in the wall, the other in the iron.
+          lad.push(rod(into(a), pa, 0.02, iron, 0, false));
+          lad.push(rod(into(b), pb, 0.02, iron, 0, false));
         }
       };
       for (const d of [-1, 1]) {
@@ -1382,31 +1387,10 @@ const usra = defineFamily({
       ctx.part('air_brake', wear.gear(merge(ab)), { shell: 0.006 });
     }
 
-    // Livery: road name left of the door, marks + number under it (both sides, read left→right).
-    // LOD2 keeps the road name as one greeked bar in a dull stencil tone (it does not vanish).
+    // Livery: road name, marks and number left of the door on both sides, every letter on the
+    // boards between posts and braces (lettering.ts); marks and number again high on the door.
     {
       const lm: Mesh[] = [];
-      /** |y| of the painted surface at x on a side: post faces or boards. A stencil pixel that
-       *  only grazes a brace (by less than `graze`) stays on the boards with its corner behind
-       *  the brace, instead of being lifted 65 mm off them to hang on the brace's edge. */
-      const braceZ0 = 1.22;
-      const braceZ1 = EAVE_Z - 0.12;
-      const face = (x: number, z: number, graze: number): number => {
-        const ax = Math.abs(x);
-        if (lod < 2 && posts.some((q) => Math.abs(ax - q) <= postW / 2)) return FRAME_Y;
-        if (ax >= DOOR_W / 2 + 0.01 && ax <= DOOR_W / 2 + 0.1) return FRAME_Y;
-        // Stencils run on across the diagonal braces, as on the real car (painted after erection).
-        const t = (z - braceZ0) / (braceZ1 - braceZ0);
-        if (lod < 2 && t >= 0 && t <= 1)
-          for (let i = 0; i < 4; i++) {
-            const xa = (posts[i] ?? 0) - postW / 2;
-            const xb = (posts[i + 1] ?? DOOR_W / 2) + postW / 2;
-            const xc = xa + (xb - xa) * t;
-            const hw = (0.0375 * dmath.hypot(xb - xa, braceZ1 - braceZ0)) / (braceZ1 - braceZ0);
-            if (Math.abs(ax - xc) <= hw - graze) return SHEATH_Y + 0.004 + BRACE;
-          }
-        return SHEATH_Y;
-      };
       // Far: each letter of the road name as a dull stencil block, the letter colour 60 % into
       // the body's: about what a stencil letter's strokes average to over the red around them
       // (a full-white bar was the brightest thing on the far car and read as a smear).
@@ -1415,34 +1399,54 @@ const usra = defineFamily({
         p.letter[1] + (paint[1] - p.letter[1]) * 0.6,
         p.letter[2] + (paint[2] - p.letter[2]) * 0.6,
       ];
-      for (const s of [-1, 1]) {
-        const dirX = s < 0 ? 1 : -1; // read left → right for a viewer on that side
-        const xl = -dirX * (XB + DOOR_W / 2) * 0.5; // centre of the left half
-        const put = (str: string, cx: number, base: number, h: number, maxWidth?: number): void => {
-          const m = text(str, {
-            origin: [cx, s * SHEATH_Y, base],
-            along: [dirX, 0, 0],
-            up: [0, 0, 1],
-            height: h,
+      const face = lod === 0 ? ROMAN : SANS;
+      const members = [...frame.posts, ...frame.braces, ...frame.straps];
+      // Reading coordinate of the left half: from the corner post (−XB) to the door post.
+      const field: Span = [-XB + 0.12, -DOOR_W / 2 - 0.12];
+      const lines = [
+        [p.road, 2.6, p.roadHeight],
+        [p.marks, 2.26, 0.17],
+        [p.number, 1.87, 0.24],
+      ] as const;
+      for (const s of [-1, 1])
+        for (const [str, base, height] of lod === 2 ? lines.slice(0, 1) : lines) {
+          const blocked = members.flatMap((m): Span[] => {
+            const c = covers(m, base, base + height);
+            return c ? [[-c[1], -c[0]]] : [];
+          });
+          const set = setLine({ str, height, field, blocked, centre: ROAD_CENTRE }, face);
+          const m = paintLine(set, face, {
+            origin: [0, s * SHEATH_Y, base],
+            dir: -s,
+            height,
             color: p.letter,
-            align: 'centre',
-            font: 'block',
-            ...(maxWidth ? { maxWidth } : {}),
-            // Painted over the proud posts and braces as on the real car.
-            surface: (u, v) => face(cx + dirX * u, base + v, (h / 7) * 0.15) - SHEATH_Y,
+            segments: 1,
           });
           lm.push(lod === 2 ? greeked(m, s, faint) : m);
-        };
-        put(p.road, xl, 3.0, 0.42, XB - DOOR_W / 2 - 0.5);
-        if (lod === 2) continue;
-        put(p.marks, xl, 2.43, 0.24);
-        put(p.number, xl, 1.92, 0.36);
-        if (lod === 0) {
-          put(p.marks, -xl, 3.29, 0.12);
-          put(p.number, -xl, 3.09, 0.12);
         }
-      }
       ctx.part('lettering', merge(lm), { paint: 'letter' });
+      if (lod === 0)
+        for (const [side, s] of [
+          ['l', 1],
+          ['r', -1],
+        ] as const) {
+          const small = (str: string, base: number): Mesh =>
+            paintLine(
+              setLine({ str, height: 0.11, field: [-0.7, 0.7], blocked: [], centre: 0 }, SANS),
+              SANS,
+              {
+                origin: [0, s * (FRAME_Y + 0.05), base],
+                dir: -s,
+                height: 0.11,
+                color: p.letter,
+                segments: 1,
+              },
+            );
+          ctx.part(`door_${side}_marks`, merge([small(p.marks, 3.14), small(p.number, 2.94)]), {
+            parent: `door_${side}`,
+            paint: 'letter',
+          });
+        }
     }
   },
 });
@@ -1462,6 +1466,12 @@ export const boxcar = usra.variant({
 export const boxcar_nw = usra.variant({
   name: 'boxcar_nw',
   description: 'USRA single-sheathed boxcar in Norfolk & Western lettering, oxide red.',
-  params: { road: 'NORFOLK & WESTERN', marks: 'N.& W.', number: '42574', paint: hex(OXIDE_RED) },
+  params: {
+    road: 'NORFOLK & WESTERN',
+    roadHeight: 0.2,
+    marks: 'N.& W.',
+    number: '42574',
+    paint: hex(OXIDE_RED),
+  },
   paint: { body: OXIDE_RED, letter: LETTER_WHITE },
 });

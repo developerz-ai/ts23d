@@ -52,7 +52,7 @@ export const fox = defineWildCreature(
     },
     budget: { triangles: [150000, 30000, 4000] },
     art: { focal: 'head', shape: 'friendly', grounded: true },
-    // Side-on enough for the brush, the stockings and the snowed back to read at once.
+    // Side-on enough for the brush, the stockings and the back to read at once.
     hero: { azDeg: -55, elDeg: 10 },
   },
   FOX_WILD,

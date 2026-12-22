@@ -1,62 +1,115 @@
 {
   "asset": "real_valley",
   "reviewer": "agent",
-  "overall": 7.9,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "The new hero looks up the valley over the meadow at the granite peak with its sheer face, walls rising on both sides; the domes and walls also read in FRONT. The headline peak reads more as a pointed horn than a rounded dome from this angle.",
+      "reason": "Half Dome is recognisable in the outline: the dome, the sheared face and the shoulder toward Tenaya Canyon.",
       "fixes": [
-        "nudge the hero azimuth so Half Dome reads as a dome with its shaved face in profile"
+        "z14 elevation tiles would sharpen the lip of the face"
       ]
     },
     "proportions": {
-      "score": 9,
-      "reason": "Real DEM relief; walls and domes at true height.",
+      "score": 8.5,
+      "reason": "Measured USGS elevation; the survey's summit matches Wikidata within 0.2 m, the mesh within 3 m (1,822 m tall against 1,825).",
       "fixes": [
-        "a true-relief view from Glacier Point to compare 1:1"
+        "z14 tiles for the north-west face"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Granite carries tone variation and streaking with green patches in hero.png; forest, meadow (dappled yellow-green) and grass separate, and the skirt now shows strata in the sheet.",
+      "score": 7,
+      "reason": "Granite, forest, meadow and river separate, and the section shows granite and valley fill. The fill's brown is flat and the contacts are drawn, not surveyed.",
       "fixes": [
-        "exfoliation sheets (lighter curved bands) on the domes"
+        "USGS geologic map for the contacts",
+        "bedding in the fill"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "The Merced now meanders through the meadow (hero.png, TOP) in a dark slate-blue channel; but it keeps one constant width with uniform pale edge lines, so it still half-reads as a winding road. Tree specks on the forest.",
+      "reason": "7,600 conifers, water streaks and pale sheets on the walls. No boulders, no waterfalls, no roads.",
       "fixes": [
-        "vary the channel width and break the pale bank lines into irregular gravel bars on the inside of the bends",
-        "a lighter blue-green water tone so it reads as water, not asphalt",
-        "tree impostors on the forest floor"
+        "Vernal and Nevada Falls",
+        "talus boulders under the walls"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Vertical dark/light streaks now run down the granite walls in TOP and 3/4 REAR.",
+      "reason": "Streaks, talus and dry meadows tell the season. Colour follows slope only, so some bare granite reads as forest.",
       "fixes": [
-        "concentrate the dark streaks below drainage lines instead of uniform striping"
+        "open land-cover data"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 is now smooth-shaded (no faceting) and forest, meadow and granite stay soft blocks; the Merced thins to a broken dark line and the forest loses its tree specks.",
+      "score": 7,
+      "reason": "Outline, meadows and river hold; at LOD2 the forest is a flat green and the walls lose their streaks. A small brown notch shows where soil meets the wall's foot at the cut edge.",
       "fixes": [
-        "keep the river as a continuous strip at LOD2"
+        "taper the soil layer to nothing under a cliff at the cut edge"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "140k / 38k / 3.6k triangles, one draw.",
+      "reason": "QA clean, 145k/39k/3.5k inside the terrain band, one draw.",
       "fixes": [
-        "a 512-cell variant for hero use"
+        "share vertices along the wall contacts at LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "8ee6f55fe41d77f6ec625f55757c3ec246e2dffec9334a7108b5325764af20b3",
-    "sheet.png": "f34ce4db63d45ba285cc76db89c8440017cf2aa6cd2d959b9d399eb83491729d"
+    "hero.png": "76ae213b1ac303c30483f3c1127d9db801608cf3961848e6fce0fb3acf0d9eeb",
+    "sheet.png": "2364aac703fb5da7610e06bcf50f2df8b67104d6c39847f1248091e9689c748a",
+    "raking.png": "01ed066f1bf8914d7eb529c4e2a248e188e194fda11cb17fd60300a67ff1f9f0",
+    "raking_detail.png": "a6480c31b97bbb36507de6f5785af45c355bb9f88974fa227dd2247b6df7b032",
+    "lods.png": "8687b9ff088ee3b16e0ba5d85490d57b020fd6d2565c7766ce401d218f2b7ab0",
+    "silhouette.png": "23db24283ed8d028fea1d24bb81c615d4f81e34874b90d7b0cc38cc9cf225bea",
+    "value.png": "e28f580870e8df1edc8493d393afac2b4bd7bb7ab711e6f0ef1ecac5994cb44c",
+    "detail.png": "6b758ff8965827b67832cfc431f65f63027c602e473cbaaa14af1779e7eba040"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.989
+      },
+      {
+        "view": "side",
+        "iou": 0.989
+      },
+      {
+        "view": "3/4",
+        "iou": 0.994
+      }
+    ],
+    "focal": {
+      "peakPart": "terrain",
+      "peak": [
+        597,
+        155
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "terrain",
+          "share": 0.791
+        },
+        {
+          "part": "forest",
+          "share": 0.209
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.376,
+      "spread": 0.787,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0,
+      "straightShare": 0.726,
+      "taper": 0.646,
+      "shape": "stable"
+    }
   }
 }

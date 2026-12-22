@@ -1,63 +1,135 @@
 {
   "asset": "rts_soldier",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Carbine at port arms with the left glove on the shroud, red crest, red pauldrons and radio pack with antenna; the legs now stand in an A-stance (sheet FRONT feet apart, no longer parallel pegs) and the helmet crest is turned off-axis, so the figure reads less like a mannequin. The head turn itself is small: the visor still faces straight out in FRONT.",
+      "reason": "Forward crest, pauldrons, pack with antenna and the carbine slanting across the chest name the trooper in black; front IoU is lower where LOD2 drops the pouches and tassets.",
       "fixes": [
-        "angle the antenna back a little so it separates from the crest in SIDE",
-        "a slightly larger head/torso turn so instances differ at RTS zoom"
+        "keep one pouch at LOD2"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "0.7 x 1.0 x 2.0 m chunky RTS figure at port arms; head and hands read at 64 px; boots are still long flat blocks in SIDE and hero.png.",
+      "score": 7,
+      "reason": "About seven heads on real bone lengths, shoulders 0.64 m over the plates, both arms the same length and both hands on the weapon (hero.png, sheet FRONT). The thighs are straight and the neck a little long under the helmet.",
       "fixes": [
-        "boots ~10% shorter with a raised toe"
+        "lower the helmet 1 cm",
+        "more calf and knee shape in the trousers"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Bone ceramic, olive canvas, brown leather, gunmetal carbine, and the face is now a shaded skin tone under the visor; ceramic and canvas still share one roughness.",
+      "reason": "Bone ceramic, olive cloth, leather, gunmetal and amber separate by value and roughness; cloth has little weave at this distance and reads plain.",
       "fixes": [
-        "rougher matte canvas versus satin ceramic"
+        "a stronger canvas weave on the suit"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Webbing, chest pouches, red stripe, knee pads, belt, radio pack with grille, pauldron chips; the limbs are still plain boxes with no folds or seams.",
+      "score": 7,
+      "reason": "Fingers round the grip and shroud, bloused trousers, heeled boots, elbow and knee caps, cuirass collar, webbing and cooling rings hold in raking_detail.png; the backpack is a plain box with slots.",
       "fixes": [
-        "8-sided limbs with knee/elbow folds at LOD0",
-        "panel lines on the chest plate"
+        "buckles on the pack straps",
+        "panel seams on the pack"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "The pauldron rims are chipped to pale metal in bites that read in hero.png and sheet 3/4 FRONT, on top of caked mud on boots and shins and scuffed knee guards; the chest plate, helmet and radio pack are still clean.",
+      "score": 6,
+      "reason": "Baked occlusion, muddy boots and chipped team paint on the pauldrons and pack flap; the chips on the pack flap are large torn patches rather than rubbed edges.",
       "fixes": [
-        "dust and scuffs on the chest plate and radio pack",
-        "a few scratches on the helmet shell"
+        "smaller chips along the pack flap's rim",
+        "dust on the thighs"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 (380 tris) keeps crest, pauldrons, carbine, pack, boot colour and team red; the pauldron chips are now LOD0 only, so at distance the pauldrons are clean solid red with no speckle. The switch is invisible at RTS zoom.",
+      "score": 7,
+      "reason": "LOD2 keeps crest, pauldrons, weapon and stance at 378 triangles; the pale knee and shin plates disappear, so the lower leg turns from bone to olive.",
       "fixes": [
-        "keep the antenna at LOD2"
+        "colour the front of the far shin bone"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 9.7k / 3.0k / 380 tris, 3 / 3 / 3 draws; LOD0 down from 11.4k.",
+      "reason": "QA PASS at 8.5k / 2.9k / 378, two proven grips; every triangle is on the figure's visible forms.",
       "fixes": [
-        "spend LOD0 triangles on limb cross-sections instead of carbine barrel rings"
+        "trim the LOD0 cooling rings"
       ]
     }
   },
   "renders": {
-    "hero.png": "abe816d47b643567ea47bc7be1df217a0c66595397222b2a1e1233e92591e7aa",
-    "sheet.png": "fe9b027c2b5a1ed5ff6828b11363508b26a9c537fdccbc325d7b66d6c2f97663"
+    "hero.png": "af0df3eed90231fb5fb56bf438a25150dbad6ab027cd19b63fdbb53dcb100366",
+    "sheet.png": "82af9f326e03fb979ff8636db12607ece9cc86dd669e69bf9923d347712c920c",
+    "raking.png": "cf02e283c300704871bf9eb4156266fa08605a9fad0e41b2847fcd00016f06d6",
+    "raking_detail.png": "bda4c9c31585fe1f3c065a49415965dc6bbcb296e2a1828a7ae9f8afa982cf52",
+    "lods.png": "fa5592496950b0167ed4128ddb72a38d3552b879bfed41ced0e60166dc5e4f90",
+    "silhouette.png": "139456e015349e88a894a10df15f843dc8485858dd697fd52eba7f4ba9625b56",
+    "value.png": "0909d141f5495b6d07bf8cb113db4a107e10f3a7d8b522f69ecace461a492854",
+    "detail.png": "57f749e742f58b619342e618007662278c2ba24b1fed569a0779cd2742bb9284"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.857
+      },
+      {
+        "view": "side",
+        "iou": 0.871
+      },
+      {
+        "view": "3/4",
+        "iou": 0.91
+      }
+    ],
+    "focal": {
+      "peakPart": "visor_frame",
+      "peak": [
+        397,
+        88
+      ],
+      "focalShare": 0.592,
+      "focalArea": 0.112,
+      "top": [
+        {
+          "part": "visor_frame",
+          "share": 0.213
+        },
+        {
+          "part": "rifle",
+          "share": 0.155
+        },
+        {
+          "part": "helmet_trim",
+          "share": 0.152
+        }
+      ],
+      "declared": [
+        "helmet",
+        "visor",
+        "crest"
+      ]
+    },
+    "rest": {
+      "share": 0.23,
+      "spread": 0.584,
+      "min": 0.2
+    },
+    "grounded": {
+      "rise": 0.19,
+      "bands": [
+        0.243,
+        0.295,
+        0.264,
+        0.313,
+        0.423
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.154,
+      "straightShare": 0.528,
+      "taper": 0.155,
+      "shape": "stable",
+      "declared": "stable"
+    }
   }
 }

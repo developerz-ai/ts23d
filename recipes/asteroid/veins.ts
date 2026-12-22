@@ -1,90 +1,113 @@
-// Ore veins as a fracture network: the faces of a 3D Voronoi cell pattern (~2.4 m cells) are the
-// rock's fracture planes, and ore fills some of them. Where the surface crosses a filled face it
-// draws a vein; where three cells meet the veins branch. A face is filled or barren by a hash of
-// its two cells, and the vein's width swells and pinches along it with value noise, so the
-// pattern reads as branching mineral veins of varying width, not great-circle stripes.
+// Ore veins: the fracture faces that are filled, drawn where they cut the surface. Each rock
+// triangle the vein crosses is clipped to the band between its two walls, so a vein has a clean edge
+// at any mesh density. (Painted into vertex colours 20 cm apart it was an orange smear.) The band
+// swells, pinches out and starts again along the crack.
 
-import type { Rng, Vec3 } from '@developerz.ai/ts23d';
-import { valueNoise } from '@developerz.ai/ts23d';
+import { type Mesh, MeshBuilder, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
+import { projectStripUV, trueBand } from '../_lib/terrain/strip-inset.ts';
+import type { FractureNetwork } from './fractures.ts';
+import { ORE } from './regolith.ts';
 
-/** 32-bit integer hash of three cell coordinates and a seed, 0..1. */
-function hash(x: number, y: number, z: number, seed: number): number {
-  let h = Math.imul(x, 0x8da6b343) ^ Math.imul(y, 0xd8163841) ^ Math.imul(z, 0xcb1ab31f) ^ seed;
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
-  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+interface Corner {
+  readonly p: Vec3;
+  readonly n: Vec3;
+  /** Distances over the vein's half-width there: [to its face, signed; past the face's end, where a
+   * third block begins]. The vein is where |s[0]| ≤ 1 and s[1] ≤ 1. */
+  readonly s: readonly [number, number];
 }
 
-/** Ore weight 0..1 at a surface point: 1 in a vein's core, fading through its halo. */
-export type Veins = (p: Vec3) => number;
+const between = (a: Corner, b: Corner, k: 0 | 1, wall: number): Corner => {
+  const t = (wall - a.s[k]) / (b.s[k] - a.s[k]);
+  const mix = (u: Vec3, v: Vec3): Vec3 => [
+    u[0] + (v[0] - u[0]) * t,
+    u[1] + (v[1] - u[1]) * t,
+    u[2] + (v[2] - u[2]) * t,
+  ];
+  return {
+    p: mix(a.p, b.p),
+    n: mix(a.n, b.n),
+    s: [a.s[0] + (b.s[0] - a.s[0]) * t, a.s[1] + (b.s[1] - a.s[1]) * t],
+  };
+};
+
+/** The part of a polygon on the inner side of the wall s[k] = `wall` (±1). */
+export function clip(poly: readonly Corner[], k: 0 | 1, wall: 1 | -1): Corner[] {
+  const inside = (c: Corner): boolean => c.s[k] * wall <= 1;
+  return poly.flatMap((a, i) => {
+    const b = poly[(i + 1) % poly.length] ?? a;
+    const out = inside(a) ? [a] : [];
+    return inside(a) === inside(b) ? out : [...out, between(a, b, k, wall)];
+  });
+}
 
 /**
- * The vein field. `cell` sets the fracture spacing (m), `fill` the fraction of fracture faces
- * holding ore, `width` the core half-width (m) before swelling, `halo` the soft edge (m).
+ * The veins on a rock mesh: `width` is the widest half-width, m; `tint` the ore's colour at a
+ * point. Bands sit `lift` m over the rock they are cut from.
  */
-export function fractureVeins(
+export function veinBands(
+  rock: Mesh,
+  cracks: FractureNetwork,
   rng: Rng,
-  o: { cell: number; fill: number; width: number; halo: number },
-): Veins {
-  const seed = rng.int(0, 0x7fffffff);
-  const swell = valueNoise(rng.fork('swell'), { scale: 1.4, octaves: 2 });
-  const bend = valueNoise(rng.fork('bend'), { scale: 2.2, octaves: 2 });
-  const site = (i: number, j: number, k: number): Vec3 => [
-    (i + 0.15 + 0.7 * hash(i, j, k, seed)) * o.cell,
-    (j + 0.15 + 0.7 * hash(i, j, k, seed ^ 0x51ed27)) * o.cell,
-    (k + 0.15 + 0.7 * hash(i, j, k, seed ^ 0x2a9b13)) * o.cell,
+  o: { readonly width: number; readonly lift: number; readonly tint: (p: Vec3) => Vec3 },
+): Mesh {
+  const swell = valueNoise(rng.fork('swell'), { scale: 1.1, octaves: 2 });
+  const b = new MeshBuilder();
+  const P = rock.positions;
+  const N = rock.normals;
+  const at = (m: Float32Array, v: number): Vec3 => [
+    m[v * 3] ?? 0,
+    m[v * 3 + 1] ?? 0,
+    m[v * 3 + 2] ?? 0,
   ];
-  return (p) => {
-    // A gentle warp so the fracture planes undulate instead of meeting as crisp polyhedra.
-    const w = 0.35 * o.cell * bend(p);
-    const q: Vec3 = [p[0] + w, p[1] - w * 0.6, p[2] + w * 0.4];
-    const ci = Math.floor(q[0] / o.cell);
-    const cj = Math.floor(q[1] / o.cell);
-    const ck = Math.floor(q[2] / o.cell);
-    // Nearest and second-nearest sites, with their cells.
-    let d1 = 1e9;
-    let d2 = 1e9;
-    let a: Vec3 = [0, 0, 0];
-    let b: Vec3 = [0, 0, 0];
-    let ia: Vec3 = [0, 0, 0];
-    let ib: Vec3 = [0, 0, 0];
-    for (let i = ci - 1; i <= ci + 1; i++)
-      for (let j = cj - 1; j <= cj + 1; j++)
-        for (let k = ck - 1; k <= ck + 1; k++) {
-          const s = site(i, j, k);
-          const dx = q[0] - s[0];
-          const dy = q[1] - s[1];
-          const dz = q[2] - s[2];
-          const d = dx * dx + dy * dy + dz * dz;
-          if (d < d1) {
-            d2 = d1;
-            b = a;
-            ib = ia;
-            d1 = d;
-            a = s;
-            ia = [i, j, k];
-          } else if (d < d2) {
-            d2 = d;
-            b = s;
-            ib = [i, j, k];
-          }
-        }
-    // Distance to the bisecting plane of the two nearest sites: the fracture face.
-    const n: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const nl = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
-    const m: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-    const dist = Math.abs(
-      ((q[0] - m[0]) * n[0] + (q[1] - m[1]) * n[1] + (q[2] - m[2]) * n[2]) / nl,
-    );
-    // The face is filled by a symmetric hash of its two cells.
-    const lo = ia[0] + ia[1] * 7 + ia[2] * 49 < ib[0] + ib[1] * 7 + ib[2] * 49 ? ia : ib;
-    const hi = lo === ia ? ib : ia;
-    const filled = hash(lo[0] * 3 + hi[0], lo[1] * 3 + hi[1], lo[2] * 3 + hi[2], seed ^ 0x7f4a7c15);
-    if (filled > o.fill) return 0;
-    // Swell and pinch along the vein: 0.25× to 1.6× the core width.
-    const half = o.width * Math.max(0.25, 0.9 + 0.9 * swell(p));
-    if (dist <= half) return 1;
-    const t = Math.min(1, (dist - half) / o.halo);
-    return 1 - t * t * (3 - 2 * t);
-  };
+  const half = (p: Vec3): number => o.width * Math.max(1e-3, Math.min(1, 0.6 + 1.1 * swell(p)));
+  for (let t = 0; t < rock.indices.length; t += 3) {
+    const v = [rock.indices[t] ?? 0, rock.indices[t + 1] ?? 0, rock.indices[t + 2] ?? 0];
+    const p = v.map((k) => at(P, k));
+    const mid = [0, 1, 2].map((c) => p.reduce((s, q) => s + (q[c] ?? 0), 0) / 3);
+    cracks.seek([mid[0] ?? 0, mid[1] ?? 0, mid[2] ?? 0]);
+    if (cracks.gap > 1.2) continue;
+    // Where three blocks meet, up to three veins share the triangle: each ends where the block it
+    // does not belong to begins, so they join instead of stopping short of each other.
+    const [i0, i1, i2] = [cracks.block, cracks.next, cracks.third];
+    for (const [near, far, other] of [
+      [i0, i1, i2],
+      [i0, i2, i1],
+      [i1, i2, i0],
+    ] as const) {
+      if (!cracks.filled(near, far)) continue;
+      // Where the vein goes on into neither neighbouring crack it thins out over half a metre.
+      const dead = !cracks.filled(near, other) && !cracks.filled(far, other);
+      const corners = v.map((k, i): Corner => {
+        const q = p[i] ?? [0, 0, 0];
+        const end = cracks.side(q, near, other);
+        const w = half(q) * (dead ? Math.max(0.04, Math.min(1, -end / 0.5)) : 1);
+        return {
+          p: q,
+          n: at(N, k),
+          s: [cracks.side(q, near, far) / w, end / w],
+        };
+      });
+      const band = clip(clip(clip(corners, 0, 1), 0, -1), 1, 1);
+      if (band.length < 3) continue;
+      fan(b, band, o);
+    }
+  }
+  return projectStripUV(b.build(), ORE, trueBand(0.5));
+}
+
+/** A clipped polygon as triangles, `lift` m over the rock. */
+function fan(
+  b: MeshBuilder,
+  band: readonly Corner[],
+  o: { readonly lift: number; readonly tint: (p: Vec3) => Vec3 },
+): void {
+  const ids = band.map((c) => {
+    return b.vertex({
+      p: [c.p[0] + c.n[0] * o.lift, c.p[1] + c.n[1] * o.lift, c.p[2] + c.n[2] * o.lift],
+      n: c.n,
+      uv: [0, 0],
+      color: o.tint(c.p),
+    });
+  });
+  for (let i = 1; i + 1 < ids.length; i++) b.tri(ids[0] ?? 0, ids[i] ?? 0, ids[i + 1] ?? 0);
 }

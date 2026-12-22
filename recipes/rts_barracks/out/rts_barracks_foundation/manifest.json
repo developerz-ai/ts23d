@@ -20,8 +20,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    8506,
-    3146,
+    8180,
+    2786,
     656
   ],
   "drawCalls": [
@@ -96,10 +96,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1103,
-      "actual": 0.1103,
+      "target": 0.11,
+      "actual": 0.11,
       "eligible": "convex-edges",
-      "area": 229.304,
+      "area": 235.0367,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -114,15 +114,15 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 87.4003
+          "area": 93.133
         }
       }
     },
     "moss": {
-      "target": 0.4363,
-      "actual": 0.4363,
+      "target": 0.4367,
+      "actual": 0.4367,
       "eligible": "ground-near & !down-facing ; ground-near & side-facing",
-      "area": 114.9075,
+      "area": 118.2527,
       "by": {
         "hall_masonry": {
           "target": 0.45,
@@ -137,15 +137,15 @@
         "hall_render": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 60.2006
+          "area": 63.5458
         }
       }
     },
     "mud": {
-      "target": 0.5351,
-      "actual": 0.5351,
+      "target": 0.5353,
+      "actual": 0.5353,
       "eligible": "ground-near & !up-facing ; ground-near & side-facing ; ground-near",
-      "area": 105.261,
+      "area": 107.0699,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -160,15 +160,15 @@
         "hall_timber": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 56.9246
+          "area": 58.7335
         }
       }
     },
     "dust": {
-      "target": 0.4804,
-      "actual": 0.4804,
+      "target": 0.4803,
+      "actual": 0.4803,
       "eligible": "up-facing",
-      "area": 242.2059,
+      "area": 241.658,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -183,12 +183,12 @@
         "hall_render": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 31.1711
+          "area": 30.6923
         },
         "hall_timber": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 33.3156
+          "area": 33.2465
         }
       }
     }

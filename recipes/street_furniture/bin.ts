@@ -88,6 +88,8 @@ export function bin(ctx: BuildContext): void {
               [r - d, z - d],
               [r + d, z],
               [r - d, z + d],
+              // The inside shows through the holes, across the bin.
+              [r - d, z - d],
             ],
       ),
     );

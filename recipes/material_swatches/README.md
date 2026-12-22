@@ -9,34 +9,36 @@
 <!-- /t3d:preview -->
 
 ## Identity
-Not a real-world object: a labelled board that shows every strip and cell of the shared
-procedural trim sheet (`paintTrimSheet`, `DEFAULT_SHEET`), each at true scale. It is the visual
-test of the material generator: if a strip's brick courses, plank widths or slate rows read
-wrong here, they read wrong on every asset.
+Not a real-world object: the material library as a sample wall, to choose a material from by eye. Every
+one of the 42 trim-sheet strips has a tile: a flat metre and a domed column, both at true scale under one
+light, over a plate with the strip's id exactly as code spells it (`strip: 'oak'`). It is also the visual
+test of the generator: a strip whose courses or planks read wrong here reads wrong on every asset.
+
+## How to read it
+| Tab on the plate | Family | Vertex colour |
+|---|---|---|
+| red | classic (`plain` … `concrete`) | greyscale strip: the colour comes from the vertices. The wall shows one tint a recipe would really use |
+| amber | library (`oak` … `plastic`) | brings its own colour: use `NATURAL` |
+| green | nature (`sand` … `lava`) | brings its own colour: use `NATURAL` |
+
+The back of the wall shows the decal and foliage cells (`cellRect('clock')`) the same way.
 
 ## Specs
 | Item | Value | Source |
 |---|---|---|
-| strip panel | one true-scale repeat wide (4 m classic/library/bark, 16 m ground, 32 m rock) × the strip's design height | `stripRect(id).metres`, `DEFAULT_SHEET` `scaleMetres` |
-| decal / foliage cell | 1 m | `src/material/trim-sheet.ts` |
-| strips | all 42 built-in strips (classic, library, nature) in sheet order | `STRIPS` |
-| test ball | Ø 0.36 m, one per strip, in front of its panel | design |
-| scale figure | 1.8 m | design |
+| flat sample | 1 × 1 m at true scale, the strip repeated in V as walls and floors do | `tiled`, `stripRect(id).metres` |
+| column | Ø 0.62 m, 1 m tall, domed head | design |
+| label | 14 cm capitals, one size everywhere (squeezed at most a fifth for the longest id) | design |
+| wall | 13.7 × 8.3 m, seven tiles by six, in sheet order | `STRIPS` |
 
 ## Parts
-Stepped plinths (`plinth_<row>`, darkened toward the ground), one panel per strip (`strip_<id>`),
-one ball per strip in the same strip (`ball_<id>`, LOD0: the strip on curvature, so roughness,
-metal and normal read on its highlight), labels (`label_<id>`: flush 5 × 7 letters on the plinth
-face, cap height 8 % of the panel width (0.32 m on a 4 m panel, so they read across the whole stand
-in the hero), at most 60 % of the face, shrunk to fit 90 % of the panel; one greeked quad at LOD1,
-none at LOD2; the front plinth face is 0.54 m tall so its labels match the rows behind), the rear plinth of decal and foliage cells
-(`cell_<id>`), and a 1.8 m `figure` at the front row for scale.
+`wall`, `strip_<id>` (flat and column), `label_<id>` (plate, tab, letters; a bar for the letters at LOD1,
+none at LOD2), `legend_0…2`, and on the back `board_<id>`, `cell_<id>` and their labels.
 
 ## Budget
-Budget why: a test card of all 42 trim-sheet strips at true scale (30 × 33 m), each with a label and a test ball; LOD1/2 are boxes only.
+Budget why: a sample wall of all 42 trim-sheet strips and 17 cells, each with a flat sample, a column and a lettered plate; LOD1/2 drop the letters and coarsen the columns.
 
-≈ 20k / 1.1k / 950 triangles (was 27k / 778 / 778): flush pixel labels cost a fraction of the old
-raised block letters, which pays for the 42 balls.
+≈ 23.5k / 1.4k / 0.6k triangles.
 
 ## Open questions
-None. Build with `--sheet embed` to see textures in a stock viewer.
+- At preview size (thumbnail, contact sheet) the letters are too small to read; use `hero.png`.

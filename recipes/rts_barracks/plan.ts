@@ -199,9 +199,29 @@ export function wallCells(stage: Stage, damage: Damage, rng: Rng): Bay[] {
       const b = list.find((x) => x.id === id);
       if (b)
         hole(b, Math.min(top - 2, holes.int(3, 5)), holes.int(0, 1), holes.range(1.4, 2), holes);
+      // No roof holds an unfinished wall's top course down over a breach: it falls through.
+      if (b && stage === 'scaffold')
+        for (let c = 0; c < COLS; c++)
+          for (let r = 1; r < ROWS; r++) {
+            const row = b.cells[r];
+            if (row && !b.cells[r - 1]?.[c]) row[c] = false;
+          }
     }
   }
   return list;
+}
+
+/** The outer top arris (centre) of column `c` of a bay as it stands; null where nothing is left. */
+export function columnArris(b: Bay, c: number): Vec3 | null {
+  let top = 0;
+  while (top < ROWS && b.cells[top]?.[c]) top++;
+  if (top === 0) return null;
+  const t = ((c + 0.5) * b.len) / COLS;
+  return [
+    b.origin[0] + b.dir[0] * t + (b.out[0] * WALL_T) / 2,
+    b.origin[1] + b.dir[1] * t + (b.out[1] * WALL_T) / 2,
+    PLINTH + top * COURSE,
+  ];
 }
 
 /** Height of a bay's tallest standing column, in rows (for LOD2 stacks). */

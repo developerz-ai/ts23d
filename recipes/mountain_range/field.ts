@@ -1,12 +1,13 @@
-// The mountain tile's height field: which window of an endless seeded alpine field the tile shows,
-// and its erosion. The field is a function of world position (tile point + `offset`), so a tile
-// next to this one (same seed, offset ± 2000 m) samples the same raw function along the shared cut.
-// Erosion runs on the tile plus a `MARGIN` all round and the tile is cropped out of it: every
-// tile point, the border row included, is an interior point of the erosion. (Eroding the tile
-// alone left its border row the one row thermal erosion never relaxes: the droplets' 8 m gouges
-// stood there as a saw-tooth along the skirt's top.) By default nothing then touches the boundary:
-// the mesh's edge is the eroded field itself; `edgeSoften` lowers thin crests at the cut for a
-// window whose cut runs along a knife ridge.
+// The mountain tile's height field: which window of an endless seeded alpine range the tile shows,
+// and how water and frost shaped it.
+//   1. `fieldHeight`: the range before erosion, a function of world position (tile point +
+//      `offset`): massifs of ridged noise either side of a flat-floored glacial trough.
+//   2. `tileField`: the massifs rise while running water cuts them (_lib/terrain/fluvial.ts), so
+//      gullies join, drain to the river and leave spurs and arêtes between them. Hard and soft beds
+//      stand at different slopes (cliff bands and ledges); the debris the cliffs shed lies as scree
+//      on the slopes below; a few droplets round the gully floors.
+// The tile is cropped out of a wider eroded grid, so its border row is an interior row of the
+// erosion like any other and the cut shows no edge effect.
 
 import {
   dmath,
@@ -20,11 +21,13 @@ import {
   thermalErosion,
   warp,
 } from '@developerz.ai/ts23d';
-import { despike } from '../_lib/terrain/ground.ts';
-import { boxBlur } from './snow.ts';
+import { carve, talus } from '../_lib/terrain/fluvial.ts';
+import { gridMap, ramp } from '../_lib/terrain/maps.ts';
+import { unitAt } from '../_lib/terrain/strata.ts';
+import { type Rock, stackFoot } from './geology.ts';
 
 /** Altitude (m above sea level) of z = 0. */
-export const DATUM = 1650;
+export const DATUM = 1560;
 const HALF = 1000;
 export const RECT = [-HALF, -HALF, HALF, HALF] as const;
 /** Grid cells across the tile (~7.8 m) and the extra cells eroded round it (250 m). */
@@ -32,31 +35,69 @@ const CELLS = 256;
 const MARGIN = 32;
 
 export interface FieldParams {
-  /** Unit direction of the main valley in plan (through the field's origin). */
+  /** Unit direction of the main valley in plan (through the field's origin), downstream. */
   readonly valley: readonly [number, number];
-  /** Valley floor and ridge relief, m. */
+  /** Altitude of the river where the valley passes the field's origin, m. */
   readonly floor: number;
+  /** Rise of the ridges over the floor, m. */
   readonly relief: number;
   /** Where the tile's centre sits in the field, m: which window of the range the tile shows. */
   readonly offset: readonly [number, number];
-  /** Hydraulic droplets on the 257² grid (~2 per point carves strongly). */
-  readonly droplets: number;
-  /**
-   * Cells (~7.8 m) in from the cut over which thin crests are lowered toward their blurred
-   * height (0: the border is the eroded field untouched). For a window whose cut runs along a
-   * knife crest: those crests stood on the skirt's top as thin teeth.
-   */
-  readonly edgeSoften?: number;
+  /** The rock it is cut from: hard units stand as cliffs, soft ones as ledges. */
+  readonly rock: Rock;
+}
+
+/** Half-width of the flat valley floor, m, and how far up the sides the trough shape reaches. */
+export const FLOOR = 95;
+const TROUGH = 620;
+/** Fall of the river along the valley, rise over run (2.5 % is a steep alpine valley river). */
+export const GRADE = 0.025;
+
+/** The valley's frame at a tile point: metres along it (downstream) and across its centre line. */
+export function valleyFrame(
+  rng: Rng,
+  p: Readonly<FieldParams>,
+): (x: number, y: number) => readonly [number, number] {
+  const [vx, vy] = p.valley;
+  const [ox, oy] = p.offset;
+  const bend = fbm(gradientNoise2(rng.fork('warp-x')), { scale: 900, octaves: 2 });
+  return (tx, ty) => {
+    const x = tx + ox;
+    const y = ty + oy;
+    const along = x * vx + y * vy;
+    return [along, -x * vy + y * vx - 300 * bend(along * 0.7, 0)];
+  };
+}
+
+/** The point of the valley's centre line `along` metres down it, in tile coordinates. */
+export function valleyPoint(
+  rng: Rng,
+  p: Readonly<FieldParams>,
+): (along: number) => [number, number] {
+  const [vx, vy] = p.valley;
+  const bend = fbm(gradientNoise2(rng.fork('warp-x')), { scale: 900, octaves: 2 });
+  return (along) => {
+    const side = 300 * bend(along * 0.7, 0);
+    return [along * vx - side * vy - p.offset[0], along * vy + side * vx - p.offset[1]];
+  };
+}
+
+/** The river's water level at a tile point: a plane falling downstream, z relative to `DATUM`. */
+export function riverLevel(p: Readonly<FieldParams>): (x: number, y: number) => number {
+  const [vx, vy] = p.valley;
+  const [ox, oy] = p.offset;
+  return (x, y) => p.floor - DATUM - GRADE * ((x + ox) * vx + (y + oy) * vy);
 }
 
 /**
- * The uneroded field in tile coordinates, z relative to `DATUM`: ridged multifractal (sharp
- * ridgelines, smooth lows), domain-warped so ranges fold, over a U-shaped glacial trough along
- * `valley` that meanders by up to 300 m, plus low fBm hills.
+ * The uneroded field in tile coordinates, z relative to `DATUM`: the river's plane on the flat
+ * floor, rising through the trough's sides to massifs of ridged multifractal noise (sharp
+ * ridgelines, smooth lows), domain-warped so ranges fold.
  */
 export function fieldHeight(rng: Rng, p: Readonly<FieldParams>): (x: number, y: number) => number {
-  const [vx, vy] = p.valley;
   const [ox, oy] = p.offset;
+  const frame = valleyFrame(rng, p);
+  const level = riverLevel(p);
   const wx = fbm(gradientNoise2(rng.fork('warp-x')), { scale: 900, octaves: 3 });
   const wy = fbm(gradientNoise2(rng.fork('warp-y')), { scale: 900, octaves: 3 });
   const range = warp(
@@ -65,15 +106,20 @@ export function fieldHeight(rng: Rng, p: Readonly<FieldParams>): (x: number, y: 
     wy,
     350,
   );
-  const hills = fbm(gradientNoise2(rng.fork('hills')), { scale: 700, octaves: 5 });
+  const hills = fbm(gradientNoise2(rng.fork('hills')), { scale: 260, octaves: 4 });
   return (tx, ty) => {
+    const across = Math.abs(frame(tx, ty)[1]);
+    const side = ramp(FLOOR, TROUGH, across);
+    // The floor dishes up 5 m to its edges; the river's own bed is cut later (river.ts).
+    const dish = 5 * dmath.pow(Math.min(1, across / FLOOR), 2);
     const x = tx + ox;
     const y = ty + oy;
-    const along = x * vx + y * vy;
-    const across = -x * vy + y * vx - 300 * wx(along * 0.7, 0);
-    const d = Math.min(1, dmath.pow(across / 450, 2));
-    const alt = p.floor + p.relief * range(x, y) * (0.2 + 0.8 * d) + 60 * hills(x, y) + 120 * d;
-    return alt - DATUM;
+    return (
+      level(tx, ty) +
+      dish +
+      side * (p.relief * range(x, y) + 90 * hills(x, y)) +
+      0.12 * Math.max(0, across - FLOOR) * (1 - side)
+    );
   };
 }
 
@@ -100,44 +146,53 @@ export function crop(g: TerrainGrid, margin: number): TerrainGrid {
   };
 }
 
+/** Passes of rising and cutting, and the share of the relief that rises during them. */
+const PASSES = 45;
+const RISING = 0.75;
+
 /**
- * The tile's working grid (256 cells, ~7.8 m), cropped from the eroded tile + margin: hydraulic
- * droplets (`droplets` per tile area) carve gullies and drop fans, thermal erosion caps cliffs at
- * 45°, single-point needles are clamped (twice: the second pass catches the neighbour the first
- * exposed).
+ * The tile's working grid (256 cells, ~7.8 m), cropped from the eroded tile + margin. `deposit`
+ * is the scree cover, 0..1.
  */
 export function tileField(rng: Rng, p: Readonly<FieldParams>): TerrainGrid {
   const pad = (HALF * MARGIN * 2) / CELLS;
-  const n = CELLS + 2 * MARGIN;
+  const frame = valleyFrame(rng, p);
+  const level = riverLevel(p);
   const wide = terrainGrid({
     rect: [RECT[0] - pad, RECT[1] - pad, RECT[2] + pad, RECT[3] + pad],
-    cells: n,
+    cells: CELLS + 2 * MARGIN,
     height: fieldHeight(rng, p),
   });
-  const droplets = Math.round((p.droplets * n * n) / (CELLS * CELLS));
-  let g = hydraulicErosion(wide, rng.fork('erosion'), { droplets });
-  g = thermalErosion(g, { talus: 1, iterations: 25 });
-  g = despike(despike(g, 8), 8);
-  const tile = crop(g, MARGIN);
-  return p.edgeSoften ? softenEdges(tile, p.edgeSoften) : tile;
-}
-
-/**
- * Crests near the cut lowered toward their ±4-cell blur, fully at the border and fading out
- * `band` cells in. Only lowers (min of the two), so a valley crossing the cut keeps its floor and
- * the skirt top stays a smooth profile instead of knife teeth.
- */
-export function softenEdges(g: TerrainGrid, band: number): TerrainGrid {
-  const soft = boxBlur(boxBlur(g.z, g.nx, g.ny, 4), g.nx, g.ny, 4);
-  const z = new Float64Array(g.z);
-  for (let j = 0; j < g.ny; j++)
-    for (let i = 0; i < g.nx; i++) {
-      const d = Math.min(i, j, g.nx - 1 - i, g.ny - 1 - j);
-      if (d >= band) continue;
-      const t = 1 - d / band;
-      const k = j * g.nx + i;
-      const h = z[k] ?? 0;
-      z[k] = h + (Math.min(h, soft[k] ?? h) - h) * t * t * (3 - 2 * t);
-    }
-  return { ...g, z };
+  // The massif over the river's plane: the part that rises and is cut.
+  const over = gridMap(wide, (x, y, k) => Math.max(0, (wide.z[k] ?? 0) - level(x, y) - 5));
+  const foot = stackFoot(rng, p.rock);
+  const feet = gridMap(wide, foot);
+  const grit = fbm(gradientNoise2(rng.fork('grit')), { scale: 90, octaves: 3 });
+  // Loose ground at the foot of the walls (moraine, old scree) lies at half the slope of rock: it
+  // lays aprons between the spurs, where bare rock to the floor broke into a row of even fingers.
+  const firm = gridMap(
+    wide,
+    (x, y) =>
+      (1 + 0.3 * grit(x, y)) * (0.5 + 0.5 * ramp(FLOOR, FLOOR + 230, Math.abs(frame(x, y)[1]))),
+  );
+  const cut = carve(
+    {
+      ...wide,
+      z: gridMap(wide, (x, y, k) => {
+        const o = over[k] ?? 0;
+        return (wide.z[k] ?? 0) - RISING * o + 5 * grit(x * 2.7, y * 2.7) * Math.min(1, o / 20);
+      }),
+    },
+    {
+      steps: PASSES,
+      incision: 0.11,
+      uplift: over.map((o) => (1.8 * RISING * o) / PASSES),
+      stand: (k, z) => unitAt(p.rock.units, z - (feet[k] ?? 0)).stand * (firm[k] ?? 1),
+      fixed: Uint8Array.from(gridMap(wide, (x, y) => (Math.abs(frame(x, y)[1]) < FLOOR ? 1 : 0))),
+    },
+  );
+  const shed = talus(cut, { cliff: 1.1, repose: 0.72, depth: 10 });
+  let g = hydraulicErosion(shed.grid, rng.fork('erosion'), { droplets: 50000 });
+  g = thermalErosion(g, { talus: 2.2, iterations: 4 });
+  return crop({ ...g, deposit: shed.cover }, MARGIN);
 }

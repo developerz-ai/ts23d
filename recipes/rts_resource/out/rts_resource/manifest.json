@@ -1,7 +1,7 @@
 {
   "name": "rts_resource",
   "kind": "prop",
-  "description": "Sunstone deposit: original RTS resource node, a salt-crusted basalt outcrop with glowing amber crystals and a team claim stake.",
+  "description": "Sunstone deposit: original RTS resource node, amber crystals burst up through tilted slabs of salt crust and basalt, with a team claim stake.",
   "tags": [
     "rts",
     "saltmarch",
@@ -20,9 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    7554,
-    1762,
-    262
+    4895,
+    1472,
+    287
+  ],
+  "trianglesCompiled": [
+    4897,
+    1474,
+    287
   ],
   "drawCalls": [
     3,
@@ -101,23 +106,15 @@
     }
   },
   "real": {
-    "length": 4.93,
-    "width": 3.78,
-    "height": 3.9
+    "length": 5.14,
+    "width": 4.04,
+    "height": 3.5
   },
   "measures": [],
   "sources": [
     "recipes/rts_faction/README.md (original design brief)",
     "docs/playbooks/nature/rocks.md"
   ],
-  "weather": {
-    "mud": {
-      "target": 0.6,
-      "actual": 0.6,
-      "eligible": "ground-near",
-      "area": 10.8845
-    }
-  },
   "qa": {
     "pass": true,
     "findings": []

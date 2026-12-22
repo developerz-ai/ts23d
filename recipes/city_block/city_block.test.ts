@@ -3,10 +3,24 @@
 // neighbours never share a facade colour, and the instanced export validates.
 
 import { describe, expect, it } from 'bun:test';
-import { cityPlan, compile, type Mesh, type Vec2 } from '@developerz.ai/ts23d';
+import {
+  cellRect,
+  cityPlan,
+  compile,
+  createRng,
+  dmath,
+  type Mesh,
+  stripRect,
+  type Vec2,
+} from '@developerz.ai/ts23d';
 import { sceneManifest, toInstancedGlb } from '@developerz.ai/ts23d/export';
 import { validateBytes } from 'gltf-validator';
+import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
+import { STREET_SIZE } from '../_lib/trees/street.ts';
 import { BUILDINGS, city_block, OSM, STYLE, scene } from './city_block.ts';
+import { distToLine } from './edges.ts';
+import { STREET_ASPHALT } from './materials.ts';
+import { plantTrees, VARIANTS } from './trees.ts';
 
 const c0 = compile(city_block, { lod: 0 });
 const part = (name: string): Mesh | null => c0.parts.find((p) => p.name === name)?.mesh ?? null;
@@ -153,30 +167,114 @@ describe('city_block from the pinned West Village extract', () => {
   });
 });
 
-describe('street trees across LODs', () => {
+describe('street trees', () => {
+  const plans = cityPlan(BUILDINGS, STYLE);
+  const pts = plans.flatMap((p) => p.ring);
+  const [xs, ys] = [pts.map((p) => p[0]), pts.map((p) => p[1])];
+  const extent = [
+    Math.min(...xs) - 4,
+    Math.min(...ys) - 4,
+    Math.max(...xs) + 4,
+    Math.max(...ys) + 4,
+  ] as const;
+  const site = { rings: plans.map((p) => p.ring), extent, roads: OSM.roads };
+  const planted = plantTrees(site, createRng(5));
+  /** Every planted trunk of a compiled block, with the highest leaf within 2.5 m of it. */
+  const standing = (lod: 0 | 1 | 2): { at: Vec2; top: number }[] => {
+    const c = compile(city_block, { lod });
+    const mesh = (name: string): Float32Array =>
+      c.parts.find((p) => p.name === name)?.mesh?.positions ?? new Float32Array();
+    const [wood, leaves] = [mesh('trees'), mesh('tree_leaves')];
+    const trunks: Vec2[] = [];
+    for (let i = 0; i < wood.length; i += 3) {
+      if ((wood[i + 2] ?? 1) > 1e-4) continue;
+      const p: Vec2 = [wood[i] ?? 0, wood[i + 1] ?? 0];
+      if (!trunks.some((t) => dmath.hypot(t[0] - p[0], t[1] - p[1]) < 2)) trunks.push(p);
+    }
+    return trunks.map((at) => {
+      let top = 0;
+      for (let i = 0; i < leaves.length; i += 3)
+        if (dmath.hypot((leaves[i] ?? 0) - at[0], (leaves[i + 1] ?? 0) - at[1]) < 2.5)
+          top = Math.max(top, leaves[i + 2] ?? 0);
+      return { at, top };
+    });
+  };
+
+  it('stand clear of every wall, carriageway and each other', () => {
+    expect(planted.length).toBeGreaterThan(40);
+    for (const [k, t] of planted.entries()) {
+      const p: Vec2 = [t.at.at[0], t.at.at[1]];
+      const reach = STREET_SIZE.radius * (t.at.scale[0] ?? 1);
+      for (const ring of site.rings)
+        expect(distToLine(p, [...ring, ring[0] ?? p])).toBeGreaterThan(reach);
+      for (const o of planted.slice(0, k))
+        expect(dmath.hypot(o.at.at[0] - p[0], o.at.at[1] - p[1])).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('no two alike side by side: species, turn, size and green all vary', () => {
+    expect(new Set(planted.map((t) => t.variant)).size).toBe(VARIANTS.length);
+    expect(new Set(planted.map((t) => JSON.stringify([t.at.yaw, t.at.scale, t.green]))).size).toBe(
+      planted.length,
+    );
+  });
+
+  it('leaves are cut-out cards on limbs, not solid lumps', () => {
+    for (const lod of [0, 1, 2] as const) {
+      const leaves = compile(city_block, { lod }).parts.find((p) => p.name === 'tree_leaves');
+      expect(leaves?.surface).toBe('cutout');
+      const cell = cellRect('foliage_birch');
+      const V = leaves?.mesh?.uvs ?? new Float32Array();
+      for (let i = 1; i < V.length; i += 2) expect(V[i] ?? 0).toBeGreaterThanOrEqual(cell.v0);
+    }
+  });
+
   // Failure first: LOD0 drew a side lobe's dice from the shared tree stream and LOD1 did not, so
   // every tree after the first lobed one changed height and crown between LOD0 and LOD1.
-  /** Each tree's crown apex height, keyed by its axis: the trunk's top (z 3.4) and the crown's
-   *  apex both lie exactly on it. */
-  const apexes = (lod: 0 | 1): string[] => {
-    const m = compile(city_block, { lod }).parts.find((p) => p.name === 'trees')?.mesh;
-    const P = m?.positions ?? new Float32Array();
-    const n = P.length / 3;
-    const out = new Map<string, number>();
-    for (let i = 0; i < n; i++) {
-      if (Math.abs((P[i * 3 + 2] ?? 0) - 3.4) > 1e-5) continue;
-      const [x, y] = [P[i * 3] ?? 0, P[i * 3 + 1] ?? 0];
-      let top = 0;
-      for (let j = 0; j < n; j++)
-        if (Math.abs((P[j * 3] ?? 0) - x) < 1e-4 && Math.abs((P[j * 3 + 1] ?? 0) - y) < 1e-4)
-          top = Math.max(top, P[j * 3 + 2] ?? 0);
-      if (top > 3.5) out.set(`${x.toFixed(3)},${y.toFixed(3)}`, top);
+  it('every tree keeps its place and height at every LOD', () => {
+    const apart = (a: Vec2, b: Vec2): number => dmath.hypot(a[0] - b[0], a[1] - b[1]);
+    const near = standing(0);
+    // Closer than this a taller neighbour's crown hangs over the trunk and would be measured instead.
+    const clear = near.filter((t) => near.every((o) => o === t || apart(o.at, t.at) > 8));
+    expect(near.length).toBeGreaterThan(40);
+    expect(clear.length).toBeGreaterThan(30);
+    for (const lod of [1, 2] as const) {
+      const far = standing(lod);
+      expect(far.length).toBe(near.length);
+      for (const t of near) expect(far.some((o) => apart(o.at, t.at) < 0.7)).toBe(true);
+      for (const t of clear) {
+        const same = far.find((o) => apart(o.at, t.at) < 0.7);
+        expect(Math.abs((same?.top ?? 0) - t.top)).toBeLessThan(1);
+      }
     }
-    return [...out].map(([k, z]) => `${k}:${z.toFixed(3)}`).sort();
-  };
-  it('every tree keeps its place and height from LOD0 to LOD1', () => {
-    const a = apexes(0);
-    expect(a.length).toBeGreaterThan(3);
-    expect(apexes(1)).toEqual(a);
+  });
+});
+
+describe('carriageways', () => {
+  it('show the asphalt at one scale: no face draws a band out into a streak', () => {
+    const m = part('streets');
+    const r = stripRect(STREET_ASPHALT);
+    if (!m) throw new Error('no streets');
+    let faces = 0;
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const at = [0, 1, 2].map((k) => {
+        const i = m.indices[t + k] ?? 0;
+        return [
+          m.positions[i * 3] ?? 0,
+          m.positions[i * 3 + 1] ?? 0,
+          m.uvs[i * 2 + 1] ?? 0,
+        ] as const;
+      });
+      const [a, b, c] = at;
+      if (!a || !b || !c || at.some((p) => p[2] < r.v0 || p[2] > r.v1)) continue;
+      const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+      if (Math.abs(det) < 0.02) continue;
+      const dv = ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / det;
+      const metres = Math.abs(((r.v1 - r.v0) * (1 - 2 * STRIP_INSET)) / dv);
+      expect(metres).toBeGreaterThan(3.9);
+      expect(metres).toBeLessThan(4.1);
+      faces++;
+    }
+    expect(faces).toBeGreaterThan(50);
   });
 });

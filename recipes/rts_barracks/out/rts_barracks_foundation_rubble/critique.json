@@ -1,62 +1,118 @@
 {
   "asset": "rts_barracks_foundation_rubble",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "A charred timber door frame now stands on the slab and the banner leans beside it, so FRONT and SIDE have two verticals; still mostly a thin strip of low heaps.",
+      "score": 6,
+      "reason": "A low slab with broken ring footings and a leaning torn banner; the outline is mostly a line and reads as a ruin only from above.",
       "fixes": [
-        "a standing footing pier ~1.5 m on one corner so the strip outline breaks at the other end too"
+        "keep one course of wall standing at a corner"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "15.5 x 18.0 x 3.5 m; rubble blocks now vary in size, the banner pole stands askew at a believable height.",
+      "score": 7,
+      "reason": "Same slab and footings as the site it was; the banner leans believably.",
       "fixes": [
-        "lower the banner tilt so it reads deliberate (10-15 deg) rather than about to fall out of the box"
+        "a standing wall stub to show the storey height"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Flagstone floor with readable joints and per-flag value; the fallen slates are now ash-grey and dusty brown in hero.png with only flecks of team red, and grey-black ash patches spread over the flags (sheet TOP), so the ruin reads burnt rather than painted.",
+      "score": 7,
+      "reason": "Split stones, char, dusty tarps and flags separate; the pale ash fan on the floor is broad and a little flat.",
       "fixes": [
-        "let the painted floor chevron under the heap take the same ash so it is not the brightest red on the plate"
+        "break the ash fan with grit"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "Door frame, broken slates, a few beams and blocks, stepped footing crowns; the heaps are still sparse and the flags between them bare.",
+      "reason": "Broken rim stones, a pallet slid against the footing, beams and torn tarps; much of the floor is empty.",
       "fixes": [
-        "gravel and small shards round each heap (lots of 5-10 cm pieces)",
-        "splintered beam ends"
+        "scattered tools and a crushed barrow"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Fallen slates are buried in ash and dust, ash and soot patches spread across the flags round the heap (sheet TOP), scorched blocks cap the footings; the rubble blocks are still crisp bevelled cubes with no chipped arrises.",
+      "reason": "Burnt first course, ash blown from the centre and torn team cloth tell of a raid.",
       "fixes": [
-        "chip one or two arrises per rubble block",
-        "gravel and small shards in the ash fan"
+        "scorch rings where the pallets burnt"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 now shows the fallen slates ash-grey and dusty brown with only small red flecks, matching LOD0, so the value no longer pops at the switch; footing rings are rounder; the painted floor chevron stays red at both LODs. The ash patches on the flags thin out at LOD2.",
+      "score": 6,
+      "reason": "LOD2 keeps slab, blocks and banner; rubble and beams thin out to a few boxes and the front steps disappear.",
       "fixes": [
-        "keep two or three ash patches on the LOD2 floor"
+        "keep the steps at LOD2",
+        "one far beam"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 8.5k / 2.6k / 472 tris, 2 / 2 / 2 draws; one trim material + team slot, LOD2 well under 1k. LOD0 down from 8.9k; renders unchanged apart from the renderer fix.",
+      "reason": "QA PASS at 9.4k / 1.8k / 436, well inside the band.",
       "fixes": [
-        "spend some of the LOD0 budget on the fixes above (chipped arrises, gravel, splintered ends) instead of more blocks"
+        "room for a denser LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "d1ab580bf8d3181dbe543c4994bd0a0292f704a1d3d1c8fd34ee9e048a1bf42c",
-    "sheet.png": "f54dadeadb486a030cedce6955e84142b3ed022b6fd45ecd76e709c01edcb94b"
+    "hero.png": "030d01fc08ed4cc051112fe6e1efe0173181e1ee56eb8c5d1b4afdb5eb7235ee",
+    "sheet.png": "7d4b98979dcb9282f0e87f3a24930828a6454c495463f21dbb6cff1ce15a4ef5",
+    "raking.png": "5b934d4ea7aeb4b2eea12085aad729636b90a1ff4aa818a006e0ed5df621b748",
+    "raking_detail.png": "95a470716cabff707a56f3b837ce7086f40a44564891b3396ec574dfc89cade4",
+    "lods.png": "54adb212cca2086392594de509fc22c2f62211efda84045d5fdee336253213b9",
+    "silhouette.png": "33806543e47f013519f92bff61064caee05014e3fc1e688a109d05659f3e1d20",
+    "value.png": "4404ce72c6cf22ba8ec4f7f4d5a12c1f744e87922fa6649bad5292f3705996f9",
+    "detail.png": "473806deb6da4af4b4f4254e32153ee6ea3dcfb2c911acbfed1251ba349d0676"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.83
+      },
+      {
+        "view": "side",
+        "iou": 0.797
+      },
+      {
+        "view": "3/4",
+        "iou": 0.951
+      }
+    ],
+    "focal": {
+      "peakPart": "floor",
+      "peak": [
+        445,
+        235
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "floor",
+          "share": 0.373
+        },
+        {
+          "part": "plinth",
+          "share": 0.115
+        },
+        {
+          "part": "tower_r",
+          "share": 0.113
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.41,
+      "spread": 0.712,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.4,
+      "straightShare": 0.749,
+      "taper": 0.782,
+      "shape": "stable"
+    }
   }
 }

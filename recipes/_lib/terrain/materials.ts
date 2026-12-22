@@ -1,0 +1,180 @@
+// The terrain tiles' materials, painted at map scale: one strip metre stands for `MAP` metres of
+// ground, so a strip row carries crags, beds and cobble banks tens of metres across. The library's
+// ground strips are painted at walking scale (a bed is 11 cm), and stretched over a 1,000 m cut
+// they are one blurred brown band. All are near-white: vertex colour says which rock or cover it is.
+
+import { defineMaterial, dmath, tex } from '@developerz.ai/ts23d';
+
+/** Ground metres per strip metre. */
+export const MAP = 32;
+
+/** Ground cover seen from the air: crags and hummocks 15–60 m, no direction, low contrast (the
+ * projection repeats, and a strong feature would show it). */
+const crag = tex.ridged({ size: 1.1, octaves: 4, seed: 101 });
+const hummock = tex.noise({ size: 1.6, octaves: 4, seed: 102 });
+const speck = tex.noise({ size: 0.3, octaves: 2, seed: 103 });
+const land = crag.mul(0.45).add(hummock.mul(0.35)).add(speck.mul(0.2)).clamp();
+
+/** One row = 128 m of ground, repeating every 1,024 m. */
+export const TERRAIN_GROUND = defineMaterial({
+  id: 'terrain_ground',
+  row: 0,
+  scaleMetres: 128 / MAP,
+  spanMetres: 1024 / MAP,
+  roughness: 0.92,
+  graph: tex.material({
+    height: land,
+    depth: 0.07,
+    albedo: land.remap(0.9, 1.04).mul(speck.remap(0.95, 1.03)).clamp(0, 1),
+    roughness: land.remap(0.96, 0.86),
+  }),
+  description: 'Ground from the air: crags and hummocks 15–60 m across; near-white, tinted.',
+  sources: ['https://en.wikipedia.org/wiki/Terrain_cartography'],
+});
+
+/** Metres of rock one row of a cut-wall material stands for. */
+export const WALL_ROW = 160;
+
+/** Beds of uneven thickness (10–28 m), recessed partings, vertical joints. */
+const beds = tex.strata({ thickness: 0.6, jitter: 0.9, ledge: 0.6, seed: 111 });
+const sway = tex.noise({ size: 6, octaves: 2, seed: 112 });
+const joints = tex.ridged({ size: 0.5, sizeV: 2.4, octaves: 2, seed: 113 }).smoothstep(0.86, 0.98);
+const grain = tex.noise({ size: 0.12, octaves: 3, seed: 114 });
+const bedH = beds.height.warp(sway, 0.16).mul(0.75).add(grain.mul(0.25)).sub(joints.mul(0.35));
+
+/** True scale up and along (`WALL_ROW`), repeating every 1,280 m. */
+export const TERRAIN_BEDS = defineMaterial({
+  id: 'terrain_beds',
+  row: 1,
+  scaleMetres: WALL_ROW / MAP,
+  spanMetres: 1280 / MAP,
+  roughness: 0.88,
+  graph: tex.material({
+    height: bedH.clamp(),
+    depth: 0.12,
+    albedo: beds.id
+      .warp(sway, 0.16)
+      .remap(0.62, 1)
+      .mul(bedH.remap(0.74, 1.08))
+      .mul(grain.remap(0.93, 1.04))
+      .clamp(0, 1),
+    roughness: grain.remap(0.94, 0.82),
+  }),
+  description:
+    'Layered rock in a cut: beds 5–25 m thick, dark partings, joints; near-white, tinted.',
+  sources: ['https://en.wikipedia.org/wiki/Bed_(geology)'],
+});
+
+/** 0..1 from two integers. */
+const hash = (a: number, b: number): number => {
+  let h = Math.imul(a + 3, 0x9e3779b1) ^ Math.imul(b + 5, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0x2c1b3c6d);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/**
+ * Massive rock breaks along long, nearly straight joints: steep ones 30–60 m apart, each leaning a
+ * little and ending somewhere up the wall, and flat sheeting joints under the surface. Drawn as
+ * lines, since noise ridges close into loops that read as worm tracks. Tiles along U.
+ */
+const WALL_U = 1280 / MAP;
+const JOINTS = 22;
+const steep = tex.fn((x, y) => {
+  const cell = (x / WALL_U) * JOINTS;
+  let near = 1;
+  for (let k = Math.floor(cell) - 1; k <= Math.floor(cell) + 1; k++) {
+    const id = ((k % JOINTS) + JOINTS) % JOINTS;
+    const lean = (hash(id, 1) - 0.5) * 0.35;
+    const at = k + 0.2 + 0.6 * hash(id, 2) + lean * y * 0.4;
+    const from = hash(id, 3) * 3 - 0.8;
+    const inside = y > from && y < from + 1.4 + 3 * hash(id, 4);
+    if (inside) near = Math.min(near, Math.abs(cell - at) * (WALL_U / JOINTS));
+  }
+  return Math.max(0, 1 - near / 0.07);
+}, 'steep_joints');
+const sheet = tex.fn((x, y) => {
+  const wave = 0.12 * dmath.sin((2 * Math.PI * x * 3) / WALL_U) + y;
+  let near = 1;
+  for (let k = 0; k < 4; k++) {
+    const cut = dmath.sin(2 * Math.PI * (x / WALL_U) * (2 + (k % 3)) + 6.3 * hash(k, 9));
+    if (cut > 0.25) near = Math.min(near, Math.abs(wave - (0.5 + 1.25 * k + 0.7 * hash(k, 8))));
+  }
+  return Math.max(0, 1 - near / 0.12);
+}, 'sheeting');
+const cloud = tex.noise({ size: 2.2, octaves: 3, seed: 123 });
+const massH = cloud
+  .mul(0.4)
+  .add(grain.mul(0.35))
+  .add(0.25)
+  .sub(steep.mul(0.35))
+  .sub(sheet.mul(0.2));
+
+/** The same scale as the beds. */
+export const TERRAIN_MASSIVE = defineMaterial({
+  id: 'terrain_massive',
+  row: 2,
+  scaleMetres: WALL_ROW / MAP,
+  spanMetres: 1280 / MAP,
+  roughness: 0.86,
+  graph: tex.material({
+    height: massH.clamp(),
+    depth: 0.1,
+    albedo: cloud
+      .remap(0.82, 1.02)
+      .mul(grain.remap(0.9, 1.05))
+      .mul(steep.remap(1, 0.6))
+      .mul(sheet.remap(1, 0.84))
+      .clamp(0, 1),
+    roughness: grain.remap(0.92, 0.8),
+  }),
+  description: 'Massive rock in a cut: steep joints and sheeting; near-white, tinted.',
+  sources: ['https://en.wikipedia.org/wiki/Joint_(geology)'],
+});
+
+/** Loose ground: house-sized blocks in fines, gravel and silt lenses lying flat. */
+const stones = tex.scatter({ size: 0.4, density: 0.22, radius: 0.4, shape: 'dome', seed: 131 });
+const lens = tex.noise({ size: 6, sizeV: 0.45, octaves: 4, seed: 132 });
+const till = lens.mul(0.55).add(stones.height.mul(0.25)).add(grain.mul(0.2));
+
+/** The same scale as the beds. */
+export const TERRAIN_TILL = defineMaterial({
+  id: 'terrain_till',
+  row: 3,
+  scaleMetres: WALL_ROW / MAP,
+  spanMetres: 1280 / MAP,
+  roughness: 0.95,
+  graph: tex.material({
+    height: till.clamp(),
+    depth: 0.05,
+    albedo: lens
+      .remap(0.6, 1.04)
+      .mul(grain.remap(0.9, 1.05))
+      .mul(stones.mask.remap(1, 1.14))
+      .clamp(0, 1),
+    roughness: grain.remap(0.98, 0.9),
+  }),
+  description: 'Loose ground in a cut: stones in fines, flat gravel lenses; near-white, tinted.',
+  sources: ['https://en.wikipedia.org/wiki/Till'],
+});
+
+/** Running water: long ripples with the current, broken by chop. */
+const chop = tex.noise({ size: 0.25, sizeV: 0.12, octaves: 3, seed: 141 });
+const run = tex.noise({ size: 1.6, sizeV: 0.2, octaves: 2, seed: 142 });
+const swell = chop.mul(0.55).add(run.mul(0.45));
+
+/** One row = the river's width whatever it is; U runs with the current, 256 m a repeat. */
+export const TERRAIN_WATER = defineMaterial({
+  id: 'terrain_water',
+  row: 4,
+  scaleMetres: 32 / MAP,
+  spanMetres: 256 / MAP,
+  roughness: 0.12,
+  graph: tex.material({
+    height: swell,
+    depth: 0.012,
+    albedo: swell.remap(0.86, 1.04).clamp(0, 1),
+    roughness: swell.remap(0.2, 0.08),
+  }),
+  description: 'River surface from the air: current ripples; near-white, tinted by depth.',
+  sources: ['https://physicallybased.info'],
+});

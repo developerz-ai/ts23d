@@ -1,7 +1,7 @@
 {
   "name": "loco_440",
   "kind": "vehicle",
-  "description": "Central Pacific No. 60 \"Jupiter\" 4-4-0 (1979 Golden Spike replica): balloon stack, brass steam dome and cylinders, Russia-iron boiler, box headlamp, blue slatted pilot, red spoked drivers with polished rods, lettered tender, track",
+  "description": "Central Pacific No. 60 \"Jupiter\" 4-4-0 (1979 Golden Spike replica): funnel stack, brass steam dome and cylinders, Russia-iron boiler, box headlamp, open-barred blue pilot, red spoked drivers with polished rods, lettered tender, track",
   "tags": [
     "rail",
     "steam",
@@ -18,9 +18,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    53972,
-    19444,
-    1556
+    62050,
+    19752,
+    1820
   ],
   "drawCalls": [
     19,
@@ -156,7 +156,7 @@
   "real": {
     "length": 17.4,
     "width": 2.8,
-    "height": 4.6
+    "height": 4.9
   },
   "measures": [
     {
@@ -187,9 +187,9 @@
       "measured": 1.24
     },
     {
-      "label": "funnel stack height (estimated from the reference photo)",
-      "spec": 1.6,
-      "measured": 1.6
+      "label": "funnel stack height (scaled from the side photo, lead wheels as ruler: README)",
+      "spec": 1.85,
+      "measured": 1.85
     }
   ],
   "sources": [

@@ -58,7 +58,7 @@ the joint in compression, the way a jack does, because that is the one that lift
 feet that stand still. `walker_mech.test.ts` proves it on the exported GLB, read back and sampled between the keys too:
 - a planted foot moves by its speed and nothing else (under 2 mm of drift), flat on the ground;
 - while one foot is in the air the centre of mass of the whole machine is over the other one, never closer than 10 cm to
-  the edge of what its cleats touch; with the battery bolted down it would be 16 cm outside, and the machine would fall;
+  the edge of what its cleats touch; with the battery bolted down it would be over 16 cm outside, and the machine would fall;
 - every ram's rod eye sits on its pin and no rod leaves its barrel or hits the bottom of it;
 - thighs, shins, feet, frame, battery and load keep at least 2 cm apart, at ten moments of the walk and at the bottom of
   the kneel (parts that share a pin interlock on purpose and are not counted).

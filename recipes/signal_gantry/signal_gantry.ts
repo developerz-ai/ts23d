@@ -22,6 +22,7 @@ import {
   type Mesh,
   merge,
   place,
+  planar,
   pointTriangleDistance,
   prism,
   type Vec2,
@@ -29,6 +30,7 @@ import {
   worldMeshes,
 } from '@developerz.ai/ts23d';
 import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
+import { HULL_ENAMEL } from '../_lib/hull/enamel.ts';
 import { type Bleed, footWear, rustBleeds, type Shade, shade, steelWear } from './wear.ts';
 
 const FT = 0.3048;
@@ -74,10 +76,11 @@ const red = hex('#b0261c');
 const white = hex('#ece9e0');
 const lens = hex('#ffcf7a');
 
-/** Authoring colour → material: painted steel lattice (chips show rust), weathered timber
+/** Authoring colour → material: painted steel lattice (a sound film: chips the size the library's
+ *  painted steel throws read as notches on a 5 cm lacing bar), weathered timber
  *  walkway, red/white painted signal arms; concrete keeps its classic strip. */
 const RULES: readonly StripRule[] = [
-  { from: steel, strip: 'steel_painted' },
+  { from: steel, strip: HULL_ENAMEL },
   { from: galv, strip: 'steel_galvanised' },
   { from: steelDark, strip: 'iron_rust', color: hex('#7a6e66') },
   { from: plank, strip: 'wood_weathered', color: hex('#c8bba8') },
@@ -290,14 +293,54 @@ function arm(kind: 'home' | 'distant', lod: Lod): { blade: Mesh; spectacle: Mesh
   return { blade: merge(blade), spectacle: merge(rg) };
 }
 
+/** Lacing bars up one face of a far post. */
+const FAR_BAYS = 12;
+
+/**
+ * Far lacing: one flat bar per bay, corner to corner, zigzag up each of the four faces (turned
+ * half a bay on neighbouring faces), each bar one outward quad. Bare corner angles read as four
+ * poles, not as a lattice post.
+ */
+function farLacing(y: number, top: number): Mesh {
+  const out: Mesh[] = [];
+  const bar = 0.07;
+  const rise = (top - FOOT_H) / FAR_BAYS;
+  const faces = [
+    { n: [1, 0], half: POST_W / 2, off: POST_D / 2, flip: 0 },
+    { n: [0, 1], half: POST_D / 2, off: POST_W / 2, flip: 1 },
+    { n: [-1, 0], half: POST_W / 2, off: POST_D / 2, flip: 0 },
+    { n: [0, -1], half: POST_D / 2, off: POST_W / 2, flip: 1 },
+  ] as const;
+  for (const { n, half, off, flip } of faces)
+    for (let k = 0; k < FAR_BAYS; k++) {
+      // Along the face, right-handed seen from outside: (−ny, nx).
+      const at = (s: number, z: number): Vec3 => [
+        n[0] * off - n[1] * s,
+        y + n[1] * off + n[0] * s,
+        z,
+      ];
+      const lean = (k + flip) % 2 ? half : -half;
+      const [z0, z1] = [FOOT_H + k * rise, FOOT_H + (k + 1) * rise];
+      const quad = [
+        at(-lean, z0),
+        at(-lean, z0 + bar * 1.4),
+        at(lean, z1),
+        at(lean, z1 - bar * 1.4),
+      ];
+      out.push(planar({ points: lean > 0 ? quad.reverse() : quad, color: steel, strip: 'iron' }));
+    }
+  return merge(out);
+}
+
 /**
  * Far post: an open frame (four corner angles, a batten across each Y face at the knee height and
- * the cap plate) instead of a solid column, so the posts stay see-through at distance like the lattice
- * they stand for.
+ * the cap plate) laced on its four faces, so the posts stay see-through at distance like the
+ * lattice they stand for.
  */
 function farPost(y: number, top: number): Mesh {
   // Cap plate across the head: the planar far girder lands on it, the deck bears on it.
   const out: Mesh[] = [
+    farLacing(y, top),
     box({
       size: [POST_D + 0.09, POST_W + 0.09, DECK_Z - 0.05 - top],
       at: [0, y, top],
@@ -378,7 +421,10 @@ const bridge = defineFamily({
       },
     ],
   },
-  budget: { triangles: [10000, 4400, 830] },
+  // LOD2: the lacing that makes a far post read as lattice is 192 triangles of it.
+  budget: { triangles: [10000, 4400, 950] },
+  // Project strips all weigh as `custom`: here that is the hull enamel, on steel.
+  physics: { density: { custom: 7850 } },
   // Low and close, from the front-left, looking up: the girder's front lattice and lower chord
   // (sooted black over each track against the faded charcoal between them), its knee braces and
   // the ladder and rods down the posts fill the frame, feet to semaphore arms.
@@ -389,7 +435,9 @@ const bridge = defineFamily({
   build(ctx, p) {
     const lod = ctx.lod;
     const hs = halfSpan(p.tracks);
-    const dirt = (m: Mesh): Mesh => grime(m, { ground: 1.2, groundStrength: 0.35 });
+    // Rules match by exact colour, so materials go on before any wear: a post foot darkened first
+    // stayed on the plain strip, and the post above it ran through every strip in between.
+    const dirt = (m: Mesh): Mesh => grime(restrip(m, RULES), { ground: 1.2, groundStrength: 0.35 });
     const weather = weatherer(ctx.rng.fork('weather'));
     const steelAt = {
       tracks: trackYs(p.tracks),

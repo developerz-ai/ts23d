@@ -103,3 +103,29 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
     SLOW,
   );
 });
+
+describe('the coat is fur, not paint', () => {
+  it(
+    'no white fleck on the back or the ears: the brightest topline card is still russet',
+    () => {
+      const a = compile(fox, { lod: 1 });
+      const { bones } = creaturePlan(FOX);
+      let white = 0;
+      let seen = 0;
+      for (const part of a.parts) {
+        if (part.name !== 'fur' || !part.mesh) continue;
+        const m = part.mesh;
+        for (let i = 0; i < m.positions.length / 3; i++) {
+          const [x, z] = [m.positions[i * 3] ?? 0, m.positions[i * 3 + 2] ?? 0];
+          if (x < bones.tailRoot[0] || x > bones.head.atlas[0] || z < bones.height * 0.84) continue;
+          seen++;
+          // Snow was blue-white; red fur has at most half as much blue as red.
+          if ((m.colors[i * 3 + 2] ?? 0) > 0.6 * (m.colors[i * 3] ?? 0)) white++;
+        }
+      }
+      expect(seen).toBeGreaterThan(500);
+      expect(white / seen).toBeLessThan(0.02);
+    },
+    SLOW,
+  );
+});

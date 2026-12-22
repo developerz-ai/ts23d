@@ -150,12 +150,13 @@ function bar(stations: readonly Station[], section: readonly Vec2[], feet: boole
     });
   });
   for (const [a, b, c] of tris) mb.tri(a, b, c);
-  const last = (stations.length - 1) * 2 * S;
-  for (let j = 1; feet && j + 1 < S; j++) {
-    mb.tri(0, 2 * j + 2, 2 * j);
-    mb.tri(last, last + 2 * j, last + 2 * j + 2);
-  }
-  return mb.build();
+  if (!feet) return mb.build();
+  const end = (first: number): Vec3[] => section.map((_, j) => pos[first + 2 * j] ?? [0, 0, 0]);
+  const ends = [end(0).reverse(), end((stations.length - 1) * 2 * S)];
+  return merge([
+    mb.build(),
+    ...ends.map((points) => planar({ points, color: BLACK, strip: ENAMEL })),
+  ]);
 }
 
 /** One pointed leaf lapped on the front of a branch: four faces off a raised midrib, a flat back. */

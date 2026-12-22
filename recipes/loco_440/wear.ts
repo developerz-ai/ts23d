@@ -1,5 +1,5 @@
 // Jupiter in steam: the marks a wood-burner picks up between wipe-downs, all in vertex colour so
-// every LOD carries them. Soot falls back from the balloon stack (stack mouth, smokebox top and
+// every LOD carries them. Soot falls back from the funnel stack (stack mouth, smokebox top and
 // front, along the boiler crown, the cab roof, the tender's wood), oil is flung from the hubs,
 // crank pins and rods, track dust rises from the rails onto the running gear, pilot and tender
 // trucks, and hard water leaves pale lime runs down the jacket. The crew keeps the brass bright,
@@ -16,6 +16,7 @@ import {
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
+import { enamelOn, hullEnamel } from '../_lib/hull/enamel.ts';
 import { BOILER_Z, BRASS, type Layout, RAIL_TOP, SMOKEBOX_R } from './shared.ts';
 
 const SOOT: Vec3 = [0.022, 0.02, 0.019];
@@ -35,6 +36,11 @@ const mix = (c: Vec3, to: Vec3, k: number): Vec3 => {
 };
 const near = (c: Vec3, to: Vec3): boolean =>
   Math.abs(c[0] - to[0]) + Math.abs(c[1] - to[1]) + Math.abs(c[2] - to[2]) < 0.02;
+
+/** How much of the track dust stays on a part: the crew wipes down what is painted and lined
+ *  (dust on Caledonian blue reads as a lavender paint, not as dust). */
+const keptOff = (name: string): number =>
+  name === 'pilot' || name === 'tender_body' ? 0.12 : name === 'frame' ? 0.3 : 0.6;
 
 type Tint = (p: Vec3, c: Vec3, n: Vec3) => Vec3;
 
@@ -163,7 +169,7 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
   const blotch = valueNoise(ctx.rng.fork('wear_blotch'), { scale: 0.7, octaves: 3 });
   const fine = valueNoise(ctx.rng.fork('wear_fine'), { scale: 0.09, octaves: 2 });
   const n01 = (f: (p: Vec3) => number, p: Vec3): number => clamp(0.5 + 0.5 * f(p));
-  const stackTop: Vec3 = [L.stackX, 0, L.stackBase + 1.6];
+  const stackTop: Vec3 = [L.stackX, 0, L.stackTop];
   const crown = BOILER_Z + SMOKEBOX_R;
 
   /** Oil thrown outward from the hub and crank pin; brake and rail dust on the rim. */
@@ -173,8 +179,12 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
     const hub = 1 - smooth(0.1, 0.5, rho);
     // Spatter rays: oil leaves the hub along the spokes.
     const ray = n01(fine, [dmath.atan2(p[2], p[0]) * 0.4, 0, rho * 0.3]);
-    let out = mix(c, OIL, 0.85 * hub + 0.45 * ray * (1 - smooth(0.3, 0.75, rho)));
-    out = mix(out, DUST, 0.6 * smooth(0.55, 0.85, rho / r) * (0.5 + 0.5 * ray));
+    let out = mix(
+      c,
+      OIL,
+      0.4 * hub * (0.4 + 0.6 * ray) + 0.18 * ray * (1 - smooth(0.3, 0.75, rho)),
+    );
+    out = mix(out, DUST, 0.14 * smooth(0.55, 0.85, rho / r) * (0.5 + 0.5 * ray));
     return out;
   };
 
@@ -194,7 +204,7 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
         const run = smooth(0.5, 0.72, n01(fine, [p[0] * 0.3, 0, 0]));
         const side =
           smooth(BOILER_Z + 0.55, BOILER_Z + 0.2, p[2]) * smooth(BOILER_Z - 0.6, BOILER_Z, p[2]);
-        out = mix(out, LIME, 0.7 * run * side);
+        out = mix(out, LIME, 0.12 * run * side);
       }
       // Tender: water slopped from the filler runs dark down the tank sides.
       if (name === 'tender_body' && Math.abs(n[1]) > 0.7) {
@@ -207,7 +217,7 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
       }
       // Track dust rising from the rails: thick on the trucks and pilot, gone by the boards.
       const top = 1.2 + 0.6 * b;
-      const dust = (1 - smooth(RAIL_TOP + 0.05, top, p[2])) * (0.55 + 0.3 * f);
+      const dust = (1 - smooth(RAIL_TOP + 0.05, top, p[2])) * (0.55 + 0.3 * f) * keptOff(name);
       out = mix(out, DUST, brass ? dust * 0.5 : dust);
       // Oil and coal-black grease low on the under-works, inboard of the wheels.
       if (name === 'frame' || name === 'lead_truck' || name === 'boiler_saddle')
@@ -248,21 +258,23 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
       return mix(out, SOOT, brass ? soot * 0.35 : soot);
     };
 
+  /** Every enamelled plate at true scale, before anything tints it. */
+  const coat = (m: Mesh): Mesh => enamelOn(m, hullEnamel(ctx.lod));
   const part = (name: string, mesh: Mesh | null, o?: PartOptions): void => {
     if (!mesh || o?.surface === 'glass' || name.startsWith('track_')) {
       ctx.part(name, mesh, o);
       return;
     }
     if (WHEEL.test(name)) {
-      ctx.part(name, ctx.lod === 2 ? mesh : tinted(mesh, [0, 0, 0], wheel), o);
+      ctx.part(name, ctx.lod === 2 ? coat(mesh) : tinted(coat(mesh), [0, 0, 0], wheel), o);
       return;
     }
     if (MOTION.test(name)) {
-      ctx.part(name, tinted(mesh, [0, 0, 0], motion), o);
+      ctx.part(name, tinted(coat(mesh), [0, 0, 0], motion), o);
       return;
     }
     const res = PLATES[name]?.[ctx.lod] ?? 0;
-    const fineMesh = res > 0 ? plated(mesh, res) : mesh;
+    const fineMesh = res > 0 ? plated(coat(mesh), res) : coat(mesh);
     const finish = FINISH[name];
     ctx.part(name, tinted(fineMesh, o?.at ?? [0, 0, 0], body(name)), {
       ...o,

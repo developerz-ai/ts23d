@@ -1,64 +1,60 @@
 {
   "asset": "water_tower",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Railroad water tank: six-sided roof with finial, stave tank with hoops, X-braced trestle on footings, spout with chain, float-gauge board: reads from every view.",
+      "reason": "Six-sided roof with finial, hooped tub, X-braced trestle, goose-neck spout and ladder: reads from every side.",
       "fixes": [
-        "pulley and cable on the float gauge"
+        "larger hoop lugs so the tub edge is not smooth"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "11.3 x 7.5 x 10.6 m including the spout; tank-to-trestle ratio matches the dossier; the central outlet core under the tank is still very thick (reads as a second tank in FRONT).",
+      "reason": "NRHP sizes within tolerance; the 10 ft core reads thick but is what the nomination records, and roof rise and hoop count are still photo estimates.",
       "fixes": [
-        "slim the centre outlet core ~30%"
+        "fix the roof rise from the HABS drawing"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The spout is now a dark rust-brown iron tube with its bands (it was a smooth brown wood-like tube), and the X-braces read as silver-grey weathered timber instead of warm tan with pale fringes (hero.png); the roof is weathered grey-brown. The staves are still one even brown with little per-stave value, and the spout is coarse and matte with no metal sheen.",
+      "score": 7.5,
+      "reason": "Full-length staves with dark seams and long grain, laid shingle courses, silvered fir and black hoops, close to the Beaumont photo beside it. The spout keeps a coarse woven grain.",
       "fixes": [
-        "per-stave value and width jitter",
-        "moss only on the shaded roof facets, soft-edged",
-        "finer rust grain and a slight metallic sheen on the spout"
+        "plain sheet iron on the spout"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Staves, hoops, joists, cap ring, ladder, float gauge, spout with counterweight and chain, finial.",
+      "reason": "Shingle butts cast lines, hoops with lugs, float gauge, strap plates, bolts, chain; post and brace ends are plain cuts.",
       "fixes": [
-        "turnbuckles on the X rods",
-        "bolts at trestle joints"
+        "splits and checks on the big posts"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Moss on the roof, dark wet streaks down the staves and silvered trestle timber give a plausible history; footings clean.",
+      "score": 6.5,
+      "reason": "Dark runs from the eave and the hoops, soaked chime, moss on the shaded roof, spill on the track-side posts.",
       "fixes": [
-        "moss on the shaded side of the footings",
-        "wet stain below the spout"
+        "silvering on the sun side of the tub"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps tank, roof, trestle with X braces, spout, the hoops as dark bands and the float-gauge board.",
+      "score": 7,
+      "reason": "Roof courses, tub colour, hoops and braces hold; the far tub is sixteen-sided and has three hoops for eight.",
       "fixes": [
-        "keep the spout chain at LOD2"
+        "keep five hoops at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 6.9k / 3.1k / 586 tris, 2 / 2 / 2 draws: lean for a scene prop.",
+      "reason": "QA PASS, 7.1k / 3.0k / 610 in a 20k class, 2 draws.",
       "fixes": [
-        "spend LOD0 triangles on stave edges rather than roof facets"
+        "trade tank rows for stave edges"
       ]
     }
   },
   "renders": {
-    "hero.png": "9e66555930d7000d29ac6dae41614aedafd7f7f995741ad7a0de1abf5cc42f21",
-    "sheet.png": "015a4aecd713363d95b433495dd3ef7655d7e5e530963f9a919b815bf484c68a"
+    "hero.png": "5b9df019549e0aec63d0fe8b8b235464903e5e06002dd4b23dcb4a486d421e25",
+    "sheet.png": "aad79a04ed2a74b7e70572636b622aecf6bab14a072bee4c7e82a60790e2c2a2"
   }
 }

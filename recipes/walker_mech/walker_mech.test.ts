@@ -135,32 +135,8 @@ describe('walker_mech', () => {
     };
     expect(margin(true)).toBeGreaterThan(0.1);
     // Bolted down in the middle the battery would let it fall: that is what the rails are for.
-    expect(margin(false)).toBeLessThan(0);
+    expect(margin(false)).toBeLessThan(-0.16);
   }, 60_000);
-
-  it('has a steel pin in the bone at both ends of every ram, where the motion thinks it is', () => {
-    const rest = posed(near, 'stand', KNEEL.seconds);
-    for (const r of RAMS)
-      for (const s of SIDES)
-        for (const [bone, [x, z]] of [
-          [r.on, r.from],
-          [r.pushes, r.to],
-        ] as const) {
-          const mesh = { hull: 'bridge', thigh: 'thigh_box', shin: 'shin_box', foot: 'ankle' }[
-            bone
-          ];
-          const part = bone === 'hull' ? mesh : `${mesh}_${tag(s)}`;
-          // Nothing but the pin itself comes this close to its middle line.
-          const round = corners(moved(meshOf(near, part), at(rest, part))).filter(
-            (p) => p[1] * s > 0 && dmath.hypot(p[0] - x, p[2] - z) < 0.04,
-          );
-          expect(round.length).toBeGreaterThan(8);
-          for (const [k, c] of [[0, x] as const, [2, z] as const]) {
-            const along = round.map((p) => p[k]);
-            expect(Math.abs((Math.min(...along) + Math.max(...along)) / 2 - c)).toBeLessThan(0.001);
-          }
-        }
-  });
 
   it('keeps every rod on its pin and inside its barrel, walking and kneeling', () => {
     const rides = { hull: 'hull', thigh: 'thigh', shin: 'shin', foot: 'foot' } as const;

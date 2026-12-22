@@ -12,9 +12,9 @@
 The operating replica at Golden Spike National Historical Park (O'Connor Engineering, Costa Mesa,
 1979), in the livery it has worn since the 1994 repaint: Jim Wilke's scheme from 1868–69 newspaper
 descriptions ("gleaming in blue and crimson with gold"), with the blue later refined from "Pepsi"
-blue to Caledonian blue. Signature features: black balloon stack, big box headlamp on scrolled
+blue to Caledonian blue. Signature features: black funnel stack with a wide mouth, big box headlamp on scrolled
 brackets, polished brass steam dome and brass-lagged cylinders, blue sand dome lettered "60",
-brass bell in a yoke, Russia-iron boiler with brass bands, blue slatted pilot with gold lining,
+brass bell in a yoke, Russia-iron boiler with brass bands, deep blue open-barred pilot with gold lining,
 blue wooden cab with vermilion window frames and roof, red spoked drivers with polished rods,
 riveted blue tender with a red "JUPITER" panel and a "C.P.R.R." coping band. The recipe is a family
 over the Whyte arrangement: frame, boiler and rods are laid out from `'4-4-0'`.
@@ -31,22 +31,21 @@ over the Whyte arrangement: frame, boiler and rods are laid out from `'4-4-0'`.
 | lead truck wheel diameter | 0.762 | typical for the type; not in the Jupiter infobox |
 | driver wheelbase | ≈ 2.44 | estimated from the side photo, drivers as ruler |
 | boiler barrel diameter | ≈ 1.24 | typical 49 in; matches the photo |
-| stack height | ≈ 1.6 | estimated from the side photo |
+| stack height (saddle to rim) / mouth | ≈ 1.85 / 1.5 | scaled from the side photo with the 0.762 m lead wheels as ruler (the first estimate, 1.6, used the drivers, which the rods half hide) |
 | engine + tender length | ≈ 17.4 | estimated from the side photo, drivers as ruler |
-| width / height | ≈ 2.8 / 4.6 | estimated from the front and side photos |
+| width / height over the ties | ≈ 2.8 / 4.9 | estimated from the front and side photos (4.6 over the rail, plus rail and ties) |
 
 ## Livery → material library
 | Surface | Strip | Vertex colour | Evidence |
 |---|---|---|---|
-| boiler jacket (Russia iron) | `steel_painted` under the `enamel` clear coat | `#5d6a7c` (blue-grey) | planished iron, oiled and lacquered: glossy, horizon highlights in every photo |
-| smokebox, stack | `iron_cast` | `#5a5a5c` + soot grime | graphite-black, sooted lip |
-| domes, bell, whistle, bands, cylinders, steam chests, handrails, lining, lettering | `brass` | `#f2cf86` (warm tint) | polished brass; tinted because the measured albedo reads cream in the studio render |
-| cab, pilot, headlamp case, tender frame | `wood_painted` | Caledonian blue `#2a44b8` | wooden cab and pilot slats |
-| tender tank, sand dome, truck frames | `steel_painted` | Caledonian blue | riveted iron tank (rivet rows in the tender photo) |
-| wheel centres, window frames, roof, panels, stripes | `steel_painted` / `wood_painted` | vermilion `#c92a22` | |
+| boiler jacket (Russia iron) | `hull_enamel` under the `enamel` clear coat | `#4a5058` (blue-grey) | planished iron, oiled and lacquered: glossy, horizon highlights in every photo |
+| smokebox, stack | `hull_enamel` | `#333335` + soot grime | graphite-black, sooted lip |
+| domes, bell, whistle, bands, cylinders, steam chests, handrails, lining, lettering | `brass` | `#f4d694` (warm tint) | polished brass; tinted because the measured albedo reads cream in the studio render |
+| cab, pilot, headlamp case, tender tank and frame, sand dome, truck frames | `hull_enamel` | Caledonian blue `#0b3da8` | varnished coach paint, no wood or chips showing in any photo; one film, so cab, dome and tank are one blue |
+| wheel centres, window frames, roof, panels, stripes | `hull_enamel` | vermilion `#cc1f18` | |
 | tyres, axles, bearings | `iron_cast` | natural | unpainted steel tyres |
 | side + main rods, crossheads, guides | `aluminium` | natural | bright polished steel; brushed aluminium is the closest library strip (chrome is too mirror-like) |
-| frames, saddle, firebox, lead truck | `steel_painted` | black `#2b2b2e` | |
+| frames, saddle, firebox, lead truck | `hull_enamel` | black `#2b2b2e` | |
 | ties | `wood_weathered` | natural | grey weathered ties at Promontory |
 | rails, tie plates, spikes | `iron_rust` | natural; railhead band `aluminium` | |
 | ballast | `stone` | `#b9b2a4` | light gravel |
@@ -70,7 +69,8 @@ over the Whyte arrangement: frame, boiler and rods are laid out from `'4-4-0'`.
 
 ## Modules
 `loco_440.ts` (family, specs, checks) · `shared.ts` (constants, livery → strips, layout, helpers) ·
-`wheels.ts` · `running-gear.ts` · `boiler.ts` · `fittings.ts` (headlamp, boards, pilot, pipework) ·
+`wheels.ts` · `running-gear.ts` · `boiler.ts` · `fittings.ts` (headlamp, boards, pipework) ·
+`pilot.ts` (seven open bars a side on a V shoe, lining, drawbar) ·
 `cab.ts` · `tender.ts` (tank, mitred flared coping, trucks) · `track.ts` · `wear.ts` (the engine
 in steam: soot falling back from the stack onto the smokebox, headlamp, boiler crown, cab roof and
 tender; oil flung from hubs, crank pins and rods; track dust rising onto the running gear, trucks
@@ -93,4 +93,4 @@ Hero camera: `hero: { azDeg: -52, elDeg: 13 }`, lower and more side-on than the 
 - The brief described the cab as red/maroon; every post-1994 photo shows a Caledonian-blue cab with
   vermilion frames and roof. The photos win; the 1979–1994 red scheme is not modelled.
 - Gold scrollwork on the tender, headlamp and sand dome is approximated by brass lining; the
-  lettering uses the library's 5 × 7 block font, not the replica's serif face.
+  lettering is the library's serif (bold roman), close to the replica's face but without its shading.

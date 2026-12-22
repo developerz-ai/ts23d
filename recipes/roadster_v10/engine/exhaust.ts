@@ -100,14 +100,16 @@ function sidePipe(lod: Lod, s: 1 | -1): Mesh {
                 ],
           segments: segs,
           axis: 'x',
-          color: C.natural,
-          strip: 'chrome',
+          color: lod === 2 ? C.heatShield : C.natural,
+          strip: lod === 2 ? 'steel_galvanised' : 'chrome',
           caps: false,
         }),
         [PIPE.x1, s * PIPE.y, PIPE.z],
       ),
       PIPE.x0,
-      PIPE.x0 - len * 0.8,
+      // Far there is no ring between the ends, so the blue would run the pipe's whole length: it
+      // stays on the front cone, and the run keeps the grey of the shield it stands for.
+      PIPE.x0 - (lod === 2 ? 0.06 : len * 0.8),
       PIPE.x1,
     ),
   ];

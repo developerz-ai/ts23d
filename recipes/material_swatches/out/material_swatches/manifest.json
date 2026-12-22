@@ -1,7 +1,7 @@
 {
   "name": "material_swatches",
   "kind": "prop",
-  "description": "All 42 trim-sheet strips (one true-scale repeat each) and every cell on labelled panels: the material library test card.",
+  "description": "The material library as a sample wall: all 42 trim-sheet strips, each on a flat metre and a domed column over its id, decal and foliage cells on the back.",
   "tags": [
     "material",
     "test-card"
@@ -17,9 +17,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    20084,
-    1068,
-    950
+    23530,
+    1360,
+    618
   ],
   "drawCalls": [
     3,

@@ -40,6 +40,7 @@ lots with rear yards (the light wells in the footprints), party walls without wi
 |---|---|---|
 | street, West 10th St | https://en.wikipedia.org/wiki/Greenwich_Village (West Village photos) | brick rowhouses, cornices, stoops |
 | Bleecker St | https://en.wikipedia.org/wiki/Bleecker_Street | shopfronts on the ground floor |
+| London plane | https://www.inaturalist.org/photos/132899755 | mottled olive and cream bark, broad crown |
 | aerial | https://www.openstreetmap.org/#map=19/40.7340/-74.0038 | footprints, rear yards |
 
 ## Parts the engine needs
@@ -48,11 +49,11 @@ lots with rear yards (the light wells in the footprints), party walls without wi
 LOD0, each upper window with its grime streak;
 decals on street faces and window-row bands elsewhere at LOD1; bands on every open face LOD2),
 `b<id>_street` (shopfronts with doors and awnings, stoops, fire escapes), `rooftop_<id>` (stair
-bulkheads, water tanks, vents: not part of the tagged height), `trees`, `streets` (asphalt,
+bulkheads, water tanks, vents: not part of the tagged height), `trees` (trunks and limbs), `tree_leaves` (cutout), `streets` (asphalt,
 kerbs, lane paint), `ground`. `scene()` exports the plan's windows as one mesh × N with
 EXT_mesh_gpu_instancing.
 
-## How the block is built (`block.ts`, `facade.ts`, `edges.ts`, `wear.ts`)
+## How the block is built (`block.ts`, `facade.ts`, `edges.ts`, `trees.ts`, `wear.ts`)
 The city kind's `cityPlan` gives heights, floors, seeds, neighbour-aware wall colours and window
 slots; the recipe builds the facades itself so it can LOD-gate them. A face counts as a street
 front when 3 m in front of it is open ground near a mapped carriageway or near the slab's rim
@@ -64,13 +65,14 @@ awning on three in four), a brownstone stoop up to a panelled door (row houses) 
 pay for the streaks). Water tanks stand on two in
 three of the buildings over 14 m; `real.height` includes the tallest tank. Streets: worn asphalt
 (`city_asphalt_worn`, `materials.ts`: a 4 m band with utility-cut patches in their own greys and
-oil blots 1–2 m across, mapped per face at true scale by `../_lib/terrain/strip-inset.ts`; the
-prism squeezed a whole carriageway onto one band), gutter-stained granite kerbs on both edges and
+faint oil blots, cut along the band's folds by `../_lib/trees/flat-ground.ts`: two long triangles
+per road drew the patches out into streaks), gutter-stained granite kerbs on both edges and
 a dashed centre line plus parking lines in greyed paint, each dash its own fade and one in five
-worn away, all cut at the crossings; the slab is 5 ft concrete flags with stained flags. Street trees are 8–11 m on a 0.54 m
-bole, a smooth 7-sided dome and a seeded side lobe, the crowns mapped planar per face onto the
-isotropic `moss` strip magnified 12× (leaf clumps ~0.3 m; `grass` on the lathe's U drew wood-grain
-streaks). Wear (`wear.ts`): street grime blackening the first storey to ~3.5 m,
+worn away, all cut at the crossings; the slab is 5 ft concrete flags with stained flags. The 58 street trees (`trees.ts`) are
+London planes and honey locusts about 7–11 m tall, New York's two commonest street trees: three of
+each are grown per LOD by `../_lib/trees/street.ts` (limbs, bark up the bole, cutout leaf sprays) and
+placed many times, each with its own turn, size and green, clear of walls and carriageways.
+Wear (`wear.ts`): street grime blackening the first storey to ~3.5 m,
 a broad soot band under the roof line and soot runs 0.5–1.3 m wide down the street faces, a soot
 streak run down the wall from three upper windows in four at LOD0, each its own: 0.6–3.2 m long,
 0.35–0.9 × the window wide under the sill tapering to a quarter at its foot, 60–97 % dark under
@@ -82,13 +84,16 @@ rear walls (and LOD1) use the same bonds painted over 2.7 m bands (`city_brick_f
 band (every face at LOD2, side and rear walls at LOD1) has vertex rows only at its foot and top,
 so it takes the wall's mean wear rather than the black of its grime and soot bands: far, each
 building keeps its brick, brownstone or stucco colour (tested).
-Budget 60k / 15k / 6k: LOD0 ≈ 50.5k, LOD1 ≈ 13.3k (street faces in 2.7 m bands, other faces one
-band with window rows as bands, decal windows, no stoops or fire escapes, single-dome trees),
-LOD2 ≈ 5.6k (massing, window rows as bands on every open face, trees as cones). The hero is a
+Budget 100k / 24k / 8k (scene band 500k / 120k / 15k): LOD0 ≈ 96.6k, LOD1 ≈ 21.5k (street faces in 2.7 m bands, other faces one
+band with window rows as bands, decal windows, no stoops or fire escapes),
+LOD2 ≈ 6.3k (massing, window rows as bands on every open face, trees as eight leaf cards on a
+three-sided trunk). The hero is a
 fixed street view down West 10th Street (`hero.eye`/`target`, ~75 m from the corner), so the
 facades' sill streaks and cornice soot, the storefronts, kerbs and lane paint fill the frame.
 
 ## Open questions and known gaps
+- The trees are merged into the block, not exported as instances: `scene()` still instances the windows
+  only, because `toInstancedGlb` writes one opaque material and leaf cards need alpha cut-out.
 - The city kind's own `cityBlock` (true-scale brick walls, glazed window boxes at LOD0, flat panes
   at LOD1, bands at LOD2) has no street-front detection, shopfronts, stoops, fire escapes, sash
   windows with sills, rooftop water tanks, varied roof finishes or wear; this recipe builds those
