@@ -103,6 +103,7 @@ jobs:
           UNITS: ${{ matrix.job.units }}
         run: |
           set -euo pipefail
+          rm -rf .ts23d # prove them here: never a pass that came with the checkout
           read -ra units <<< "$UNITS"
           bun run scripts/units.ts "${units[@]}"
       # Also when red: passes are not proven again on the next push, and a failure revokes an old pass.
@@ -111,6 +112,7 @@ jobs:
         with:
           name: units-${{ strategy.job-index }}
           path: .ts23d/units
+          overwrite: true # "re-run failed jobs" keeps the name
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 1
@@ -120,6 +122,7 @@ jobs:
         with:
           name: stale-renders-${{ strategy.job-index }}
           path: renders/stale
+          overwrite: true
           if-no-files-found: ignore
           retention-days: 3
 
@@ -127,6 +130,12 @@ jobs:
     needs: [plan, recipes]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.jobs != '[]' }}
     continue-on-error: true
+    # One at a time: two runs merging into the same snapshot would lose one's records. What is left:
+    # GitHub drops the middle one of three, so a revoked pass can come back when three runs of main
+    # end within seconds. It takes a folder that passes and fails on the same bytes, and that run is red.
+    concurrency:
+      group: remember-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

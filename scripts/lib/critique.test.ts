@@ -67,19 +67,22 @@ describe('critiqueViolations', () => {
 });
 
 describe('keepCritiques', () => {
-  it('carries critique.json into the fresh render only for assets still exported', async () => {
+  it('carries both attestations into the fresh render only for assets still exported', async () => {
     const root = await mkdtemp(join(tmpdir(), 'ts23d-keep-'));
     const out = join(root, 'out');
     const tmp = join(root, '.out-tmp');
     for (const a of ['crate', 'gone']) {
       await mkdir(join(out, a), { recursive: true });
       await writeFile(join(out, a, 'critique.json'), `{"asset":"${a}"}`);
+      await writeFile(join(out, a, 'review.json'), '{}');
     }
     await mkdir(join(tmp, 'crate'), { recursive: true });
     await writeFile(join(tmp, 'crate', 'manifest.json'), '{}');
-    expect(await keepCritiques(out, tmp)).toEqual(['crate/critique.json']);
+    expect(await keepCritiques(out, tmp)).toEqual(['crate/critique.json', 'crate/review.json']);
     expect(await readFile(join(tmp, 'crate', 'critique.json'), 'utf8')).toBe('{"asset":"crate"}');
-    expect(await Bun.file(join(tmp, 'gone', 'critique.json')).exists()).toBe(false);
+    expect(await readFile(join(tmp, 'crate', 'review.json'), 'utf8')).toBe('{}');
+    for (const f of ['critique.json', 'review.json'])
+      expect(await Bun.file(join(tmp, 'gone', f)).exists()).toBe(false);
     expect(await keepCritiques(join(root, 'none'), tmp).catch(() => 'threw')).toEqual([]);
   });
 });

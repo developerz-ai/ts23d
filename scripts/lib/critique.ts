@@ -69,7 +69,7 @@ export async function critiqueViolations(
 export async function keepCritiques(out: string, tmp: string): Promise<string[]> {
   const kept: string[] = [];
   if (!existsSync(out)) return kept; // first render: nothing to keep
-  const glob = new Bun.Glob('*/critique.json');
+  const glob = new Bun.Glob('*/{critique,review}.json');
   for await (const rel of glob.scan({ cwd: out, onlyFiles: true })) {
     const asset = rel.split('/')[0] ?? '';
     // Only for assets the recipe still exports (their folder was re-rendered into tmp).

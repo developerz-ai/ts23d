@@ -47,7 +47,8 @@ set -m
 bash -c '
   trap ":" TERM INT HUP
   if command -v mise >/dev/null 2>&1; then mise exec "bun@$(cat .bun-version)" -- bun run site:dev &
-  else bun run site:dev &
+  elif [[ $(bun --version 2>/dev/null) == "$(cat .bun-version)" ]]; then bun run site:dev &
+  else echo "dev needs bun $(cat .bun-version) on PATH; install mise or that bun, then re-run ./bin/dev" >&2; exit 1
   fi
   server=$!
   wait "$server"

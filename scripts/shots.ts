@@ -24,17 +24,29 @@ import { writeReadme } from './recipe-readmes.ts';
 /** Renders every output of `file` into `tmp`; resolves true when all of them succeeded. */
 export type Runner = (file: string, tmp: string) => Promise<boolean>;
 
-/** Render one folder's outputs atomically: temp dir → out/ on success, old out/ kept on failure. */
-export async function refresh(dir: string, file: string, run: Runner): Promise<boolean> {
+/** One hash over a folder's files and their paths. */
+export async function digest(dir: string): Promise<string> {
+  const h = new Bun.CryptoHasher('sha256');
+  const files = await Array.fromAsync(new Bun.Glob('**/*').scan({ cwd: dir, dot: true }));
+  for (const f of files.sort()) h.update(`\0${f}\0`).update(await Bun.file(join(dir, f)).bytes());
+  return h.digest('hex');
+}
+
+/**
+ * Render one folder's outputs atomically: temp dir → out/ on success, old out/ kept on failure.
+ * Returns the digest of what it installed, undefined when the render failed.
+ */
+export async function refresh(dir: string, file: string, run: Runner): Promise<string | undefined> {
   const out = join(dir, 'out');
   const tmp = tempOut(dir);
   await rm(tmp, { recursive: true, force: true });
   if (!(await run(file, tmp))) {
     await rm(tmp, { recursive: true, force: true });
-    return false;
+    return undefined;
   }
   // Committed critiques survive a refresh (the gate then judges whether they're stale).
   await keepCritiques(out, tmp);
+  const installed = await digest(tmp);
   // Whole-folder swap (drops assets the recipe no longer exports); out/ is only deleted once the new
   // one is in place.
   const old = join(dir, `.out-old-${process.pid}`);
@@ -43,7 +55,7 @@ export async function refresh(dir: string, file: string, run: Runner): Promise<b
   });
   await rename(tmp, out);
   await rm(old, { recursive: true, force: true });
-  return true;
+  return installed;
 }
 
 /** Render one folder and record the pass: what was just written is current, if its inputs held still. */
@@ -52,7 +64,7 @@ async function refreshUnit(u: Unit, inputs: string): Promise<boolean> {
   let cpu = 0;
   let rss = 0;
   let log = '';
-  const ok = await refresh(u.dir, u.file, async (file, tmp) => {
+  const installed = await refresh(u.dir, u.file, async (file, tmp) => {
     const p = Bun.spawn(['bun', 'run', 'scripts/shots-folder.ts', file, tmp], {
       stdout: 'pipe',
       stderr: 'pipe',
@@ -69,18 +81,21 @@ async function refreshUnit(u: Unit, inputs: string): Promise<boolean> {
     return code === 0;
   });
   const s = ((Bun.nanoseconds() - t0) / 1e9).toFixed(1);
-  if (!ok) {
+  if (installed === undefined) {
     console.error(
       `${log.slice(-3000)}\n✘ ${u.dir}: render failed after ${s}s, kept the previous out/`,
     );
     return false;
   }
-  // A new asset folder under out/ needs its row in the README's preview block.
-  if (await writeReadme(u.dir)) console.log(`✔ ${u.dir}/README.md preview`);
-  const result = { violations: [], warnings: [], rows: [] };
   const now = await unitKeys()(u);
-  const still = now.inputs === inputs;
-  await saveUnit(u.id, { key: still ? now.key : '', cpu: Math.round(cpu * 10) / 10, rss, result });
+  // A new asset folder under out/ needs its row in the README's preview block, which moves the key.
+  const readme = await writeReadme(u.dir);
+  if (readme) console.log(`✔ ${u.dir}/README.md preview`);
+  const { key } = readme ? await unitKeys()(u) : now;
+  // Looked at last: whatever the key saw under out/ is what was installed.
+  const still = now.inputs === inputs && (await digest(join(u.dir, 'out'))) === installed;
+  const result = { violations: [], warnings: [], rows: [] };
+  await saveUnit(u.id, { key: still ? key : '', cpu: Math.round(cpu * 10) / 10, rss, result });
   console.log(`✔ ${u.dir} ${s}s${still ? '' : ' (edited meanwhile: run shots again when done)'}`);
   return true;
 }

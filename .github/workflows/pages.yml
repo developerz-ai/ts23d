@@ -42,8 +42,11 @@ jobs:
         run: |
           set -euo pipefail
           tip="$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
-          # The run id also names the snapshot of passes that run saved.
-          run="$(gh run list --workflow ci.yml --commit "$SHA" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          # Of main's own runs (a fork's branch may be called main too) the one that finished last
+          # decides: a red Sunday run outweighs an earlier green push. Its id also names the snapshot
+          # of passes it saved.
+          run="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&branch=main&status=completed&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.updated_at) | last | select(.conclusion == "success") | .id')"
           if [ "$tip" = "$SHA" ] && [ -n "$run" ]; then echo deploy=true; else echo deploy=false; fi | tee -a "$GITHUB_OUTPUT"
           echo "run=$run" | tee -a "$GITHUB_OUTPUT"
       - if: steps.tip.outputs.deploy == 'true'
@@ -63,6 +66,8 @@ jobs:
           command -v cwebp >/dev/null || { echo "::error::cwebp missing after installing webp. fix: check the runner image's webp package"; exit 1; }
       - if: steps.tip.outputs.deploy == 'true'
         run: bun run site:build
+      - if: steps.tip.outputs.deploy == 'true'
+        run: rm -rf .ts23d # publish what ci recorded, nothing from the checkout
       - if: steps.tip.outputs.deploy == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

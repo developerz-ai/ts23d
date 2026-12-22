@@ -1,8 +1,9 @@
 // Where proven units are kept: `.ts23d/units/<kind>/<name>.json`, one record per unit, its last run. A
 // pass keeps its key; a failure keeps only what the unit cost, so it revokes an earlier pass of the
-// same key (here, and in CI when the records of a run are laid over the older ones). Never committed. CI carries the folder between runs in its own cache (a pull request reads
-// main's records and cannot write them) and publishes main's as `units.json` with the gallery, so
-// `bun run setup` starts a fresh clone with what main already proved.
+// same key (here, and in CI when the records of a run are laid over the older ones). Never committed.
+// CI carries the folder between runs in its own cache (a pull request reads main's records and
+// cannot write them) and publishes main's as `units.json` with the gallery, so `bun run setup` starts
+// a fresh clone with what main already proved.
 // A record also holds what the unit cost, which is how CI balances its jobs: no calibration.
 //   T3D_FRESH=1 (or `bun run verify --fresh`)   ignore every record; passes are still saved
 
@@ -17,6 +18,8 @@ export interface UnitRecord {
   readonly key: string;
   /** CPU seconds of its processes, every thread. */
   readonly cpu: number;
+  /** Seconds from start to end beside the units it shared the machine with. */
+  readonly wall?: number;
   /** Peak resident bytes. */
   readonly rss: number;
   readonly result: UnitResult;
@@ -33,6 +36,7 @@ function isRecord(v: unknown): v is UnitRecord {
     typeof r?.key === 'string' &&
     Number.isFinite(r.cpu) &&
     Number.isFinite(r.rss) &&
+    (r.wall === undefined || Number.isFinite(r.wall)) &&
     Array.isArray(r.result?.violations) &&
     Array.isArray(r.result?.warnings) &&
     Array.isArray(r.result?.rows)

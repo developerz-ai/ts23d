@@ -21,14 +21,23 @@ describe('planJobs', () => {
   });
 
   it('uses the fewest jobs that fit the target', () => {
-    expect(planJobs(todo(100, 100, 100), 90)).toHaveLength(1);
-    expect(planJobs(todo(300, 300, 300), 90)).toHaveLength(3);
+    expect(planJobs(todo(80, 80, 80, 80), 90)).toHaveLength(1);
+    expect(planJobs(todo(...new Array(12).fill(80)), 90)).toHaveLength(3);
   });
 
   it('a unit longer than the target sets the pace, it does not scatter the small ones', () => {
     const units = [{ id: 'gate:head', cpu: 120 }, ...todo(...new Array(15).fill(10))];
-    // 270 CPU seconds on four cores end well before the 120 s gate does.
+    // Fifteen 10 s units end on the other three cores well before the 120 s gate does.
     expect(planJobs(units, 90)).toHaveLength(1);
+  });
+
+  it('places by wall time, onto the core that frees up first', () => {
+    const long = { id: 'gate:long', cpu: 5, wall: 90 };
+    const jobs = planJobs([...todo(30, 30, 30, 30), long], 90);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.units.startsWith('gate:long ')).toBe(true);
+    // 14 s fit only beside the 76 s unit.
+    expect(planJobs(todo(90, 85, 80, 80, 79, 78, 77, 76, 14), 90)).toHaveLength(2);
   });
 
   it('stops at the job limit when the work does not fit', () => {
@@ -42,7 +51,12 @@ describe('planJobs', () => {
   });
 });
 
-it('a gate unit runs on one core, so it takes its CPU time however empty the job is', () => {
-  expect(jobSeconds([{ id: 'gate:head', cpu: 120 }])).toBe(120);
-  expect(jobSeconds([{ id: 'renders:head', cpu: 120 }])).toBe(30);
+it('a job lasts as long as its busiest core, not its CPU time over the cores', () => {
+  expect(jobSeconds(todo(120))).toBe(120);
+  expect(jobSeconds(todo(70, 70, 70, 70, 70))).toBe(140);
+  // A render that used several cores: what it took on a runner counts.
+  const render = { id: 'renders:rts_barracks', cpu: 569, wall: 300 };
+  expect(jobSeconds([render])).toBe(300);
+  // Four of them want 569 s from each of the four cores.
+  expect(jobSeconds([render, render, render, render])).toBe(569);
 });
