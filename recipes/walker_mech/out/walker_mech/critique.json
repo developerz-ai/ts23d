@@ -1,0 +1,117 @@
+{
+  "asset": "walker_mech",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "Cab in front, load between backward knees, battery on top: it is not a known machine and still explains itself.",
+      "fixes": [
+        "the roof guard and battery merge from the front; more air between them"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "An invented machine: only the logs, the grapple and the operator have real sizes, and those read right beside a 1.8 m figure.",
+      "fixes": [
+        "a visible operator to give scale"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Paint, chrome, rubber, bark and glass separate; the orange is even over large faces.",
+      "fixes": [
+        "fade the paint on the faces that look up"
+      ]
+    },
+    "detail": {
+      "score": 8,
+      "reason": "Every pin, ram, hose union and louvre is modelled; the battery sides and the cab interior are the plainest spots.",
+      "fixes": [
+        "switches and a belt in the cab, a cable from the bridge to the battery"
+      ]
+    },
+    "wear": {
+      "score": 6.5,
+      "reason": "Mud on the feet and rubbed plate edges, but the body is close to factory-new for a forest machine.",
+      "fixes": [
+        "scratches low on the shins, oil under the rams, dust on the hood"
+      ]
+    },
+    "lod": {
+      "score": 7,
+      "reason": "LOD2 keeps outline and colour blocks, but loses the louvres and the hazard stripes, and glass turns opaque.",
+      "fixes": [
+        "two dark bars on the far hazard panel"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 85.8k / 17.7k / 1.0k triangles and 28 draws: many, but each one is a moving pivot.",
+      "fixes": [
+        "merge the ram rods with their barrels in a variant that does not walk"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "2e7cae6f54131fa836c702380542a20d521f40dc4d82963d148eb85d2e191c48",
+    "sheet.png": "7a59d01460b6d19821934ced9c30b0cc338403b3bd9522551c1a0924decbc36f",
+    "raking.png": "a1458f2d0a64acf88b54161a124a67377f29e4b5fe576e976beee81d91952d25",
+    "raking_detail.png": "882524afd1bc864de9ede4f51bdc8a29e21b33a68b8c4f7bce70e8c20bf64b5c",
+    "lods.png": "08eab03a5ee53a609a1584a9f52f3baf762102a293cb36ee07133daa1ae7e576",
+    "silhouette.png": "a05769ae65409453bb910f579db866e7f33fcf89ed13e528d041064223c8ce6e",
+    "value.png": "d735ae895075974dd11b405a97dfd62a1a70a910270f675c7f927eb8a3ef2da3",
+    "detail.png": "1c653b800544deb8498641dd4a9f1f4aa9527b8ec44e27eea66036b0e4e52464"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.917
+      },
+      {
+        "view": "side",
+        "iou": 0.868
+      },
+      {
+        "view": "3/4",
+        "iou": 0.942
+      }
+    ],
+    "focal": {
+      "peakPart": "cab",
+      "peak": [
+        483,
+        120
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "cab_glass",
+          "share": 0.595
+        },
+        {
+          "part": "cab",
+          "share": 0.292
+        },
+        {
+          "part": "lamps",
+          "share": 0.093
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.322,
+      "spread": 0.759,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.181,
+      "straightShare": 0.576,
+      "taper": -0.031,
+      "shape": "stable"
+    }
+  }
+}

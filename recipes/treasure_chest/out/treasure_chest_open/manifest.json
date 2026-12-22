@@ -1,0 +1,129 @@
+{
+  "name": "treasure_chest_open",
+  "kind": "prop",
+  "description": "the same chest standing open: painted lid, till, bare oak inside",
+  "tags": [
+    "chest",
+    "treasure",
+    "medieval",
+    "oak",
+    "iron",
+    "openable"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    38528,
+    6210,
+    706
+  ],
+  "drawCalls": [
+    11,
+    11,
+    10
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    },
+    {
+      "name": "lid",
+      "parent": null
+    },
+    {
+      "name": "hasp_l",
+      "parent": "lid"
+    },
+    {
+      "name": "hasp_c",
+      "parent": "lid"
+    },
+    {
+      "name": "hasp_r",
+      "parent": "lid"
+    },
+    {
+      "name": "hasp_lock",
+      "parent": "lid"
+    },
+    {
+      "name": "ring_l_0",
+      "parent": null
+    },
+    {
+      "name": "ring_l_1",
+      "parent": null
+    },
+    {
+      "name": "ring_r_0",
+      "parent": null
+    },
+    {
+      "name": "ring_r_1",
+      "parent": null
+    },
+    {
+      "name": "till_lid",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "loot",
+      "kind": "spawn",
+      "parent": null
+    },
+    {
+      "name": "interact",
+      "kind": "interact",
+      "parent": null
+    },
+    {
+      "name": "padlock_l",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "padlock_c",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "padlock_r",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "carry_l",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "carry_r",
+      "kind": "attach",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "measures": [],
+  "sources": [
+    "https://st.museum-digital.de/object/126875",
+    "https://thomasguild.blogspot.com/2026/03/armoires-and-chests-from-halberstadt.html"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

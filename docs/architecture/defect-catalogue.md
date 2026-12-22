@@ -552,6 +552,8 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D663 | A door under 0.36 m wide failed at LOD0 only | its panel width went negative | `src/kinds/openings.test.ts` | shipped |
 | D664 | A tree with a negative `spread` built inside out at LOD2 | `spread` was never checked | `src/kinds/vegetation.test.ts` | shipped |
 | D665 | A hull with `flare: 2` had inverted sections, and a misspelt facade side fell on the right wall | plan options were never checked | `src/kinds/hull.test.ts`, `src/kinds/building.test.ts` | shipped |
+| D666 | A street lamp's lantern floated over its post at LOD2 with QA passing | shells inside one merged part are only checked at LOD0 | `recipes/street_furniture/street_furniture.test.ts` checks every LOD | shipped |
+| D667 | A plant was stretched up to 39 % to reach its declared size | the per-axis fit had no limit | the build refuses more than 10 %: `recipes/ground_cover/ground_cover.test.ts` | shipped |
 | D668 | A path-traced ray in the face of a bounding box missed its triangle | 0 ÷ 0 in the slab test culled the box | `src/render/path/bvh.test.ts` | shipped |
 | D669 | `threads: NaN` rendered a blank hero | the thread count was never checked | `src/render/path/path-hero.test.ts` | shipped |
 | D670 | `contactSheet({ cell: 0 })` wrote a PNG nothing can decode | image sizes were never checked | `src/render/options.test.ts` | shipped |
@@ -569,6 +571,8 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D682 | A new LOD0 lay beside an old manifest after a stopped `--watch` build | files were written one by one | an asset's files are put in place together: `src/cli/build-one.test.ts` | shipped |
 | D683 | A GLB carried the QA verdict of another revision | a helper process imported the recipe after a save | `src/cli/helpers.test.ts`, `src/cli/recipe-inputs.test.ts` | shipped |
 | D684 | The hero of `--lods 1` lost its LOD0 material when no helper ran | it was painted from the built LODs' sheet | `src/cli/build-one.test.ts` | shipped |
+| D685 | Holes ran along a sword's fuller where a cut met a corner | the cutter dropped corners lying exactly on a row border | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
+| D686 | Bark smeared round the logs at far LODs | the texture was enlarged across the grain only | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
 | D737 | A paid create was sent after the job's time was up | the clock was not read at dispatch | `src/neural/wire.test.ts` | shipped |
 | D738 | Settling a task deleted another run's claim under the same key | read and delete were two steps | `src/neural/pending-store.test.ts` | shipped |
 | D739 | A result was cached under the version of a program that had been replaced, or the hash of an edited script | identity was not checked again at the end | `src/neural/tool-identity.test.ts`, `examples/neural-server/test_blender.py` | shipped |
@@ -605,6 +609,10 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D821 | A replaced tool with the same version passed the check | only the version was compared | `examples/neural-server/test_program.py` | shipped |
 | D833 | A build deleted a stranger's `.name.123-0.tmp` in the output folder | drafts of a killed run were known by a pattern other tools use too | `src/cli/write-file.test.ts` | shipped |
 | D834 | A header such as `x-title: image` made a model impossible to pick | every short header value counted as a credential | `src/neural/secrets.test.ts` | shipped |
+| D838 | A third of new seeds of the ground plants refused to build | the size guard allows 10 % and a seed's spread often passes it | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D839 | A dogwood side shoot hung on its stem by a point for some seeds | it started too close to the far skin of the stem | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D840 | The walker's cab door cut into the cab when it opened | its pivot sat 14 and 34 mm off the hinge pins | `recipes/walker_mech/walker_mech.test.ts` | shipped |
+| D841 | The walker's grapple weighed 258 kg against the maker's 215 | sheet 12 mm thick instead of 10 | `recipes/walker_mech/walker_mech.test.ts` | shipped |
 | D846 | A sculpt lost a field's surface although its slope was declared | the mesher got the default slope, not the declared `lipschitz` | `src/primitives/sculpt-tree.test.ts` | shipped |
 | D847 | `extrudeSvg` accepted bevels that fold a thin arm, a wall or a tight corner | only shapes that turn inside out as a whole were refused | `src/primitives/svg-extrude.test.ts` | shipped |
 | D848 | A material whose texture graph failed could not be defined again once corrected | the failed definition kept its id | `src/material/graph-check.test.ts` | shipped |
@@ -614,6 +622,16 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D852 | Two heads with different chins shared one scalp | the cache key missed the chin height | `recipes/_lib/face/hair-beard.test.ts` | shipped |
 | D853 | A hull's stern section climbed over its own deck and came back down, so its waterline was cut at the wrong height | deadrise was checked amidships only, not where the hull gets shallow | `src/kinds/hull.test.ts` | shipped |
 | D854 | A corrected material could move to another row while older meshes still pointed at the first | a failed definition could be replaced by one with another `row` or `spanMetres` | `src/material/graph-check.test.ts` | shipped |
+| D879 | The exported walker floated 2.4 m up and its rods left their pins | clip translations were written as absolute places, the export adds the rest position again; the tests read the compiled tracks | `recipes/walker_mech/walker_mech.test.ts` samples the exported GLB | shipped |
+| D880 | A seat stuck out of the rear window | `connections` accepts any contact, glass included | `recipes/walker_mech/fit.test.ts` | shipped |
+| D881 | A slit beside a sloping window | the pane was grown away from the mean of its corners, not by its edges | `recipes/walker_mech/fit.test.ts` | shipped |
+| D882 | The axe's eye was invisible from behind | its loop was wound against its rows, so every face pointed inwards | `recipes/medieval_arms/medieval_arms.test.ts` | shipped |
+| D883 | The axe's strike socket hung in the air at LOD2 | the far edge lost its middle point | `recipes/medieval_arms/medieval_arms.test.ts` | shipped |
+| D884 | Rings floated beside the chest at LOD2, a hinge flickered at LOD1 | the eyes were dropped and the rings kept; a full barrel was drawn over the moving knuckle | `recipes/treasure_chest/treasure_chest.test.ts` | shipped |
+| D885 | The street lamp's basket was invisible from outside | its triangles were wound inwards | `recipes/street_furniture/assembled.test.ts` | shipped |
+| D886 | Daylight at the lamp's joints, slats and letters that hover at LOD1 and LOD2 | neighbouring rings with other side counts or heights; contact was checked at LOD0 alone | `recipes/street_furniture/assembled.test.ts` | shipped |
+| D887 | Seed heads of a grass jumped at the LOD switch | all culms shared one random stream with their spikelets | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D888 | A face near the border of a texture row disappeared | rows were picked with a coarser tolerance than the cut | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

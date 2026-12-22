@@ -1,0 +1,109 @@
+{
+  "asset": "grass_tuft",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8,
+      "reason": "A dense tuft, upright in the middle and arching outside, as a bunch grass grows.",
+      "fixes": [
+        "a few blades crossing the tuft"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Blade length and width inside the Kew range, at 35 cm.",
+      "fixes": [
+        "let the outermost blades run to the full 45 cm"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Keel, fine veins and pale sheaths show close up; some near blades are seen from behind and go grey.",
+      "fixes": [
+        "a lighter back face"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Ninety-six separate blades, twisted and tapered; the longest show their bends in the close-up.",
+      "fixes": [
+        "one more bend on the longest quarter"
+      ]
+    },
+    "wear": {
+      "score": 7,
+      "reason": "Straw blades at the foot and browned tips tell its age; nothing is bitten or broken.",
+      "fixes": [
+        "fold three blades sharply half-way"
+      ]
+    },
+    "lod": {
+      "score": 6.5,
+      "reason": "LOD2 keeps size and colour at 28 triangles, but the tuft is plainly thinner.",
+      "fixes": [
+        "darker filler triangles in the tuft's middle"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 910 / 96 / 28, one draw; no alpha needed for its outline.",
+      "fixes": [
+        "drop the hidden root segments of the inner blades"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "359ffede9fad88e7f47b7638b5ed1fcdf1b9c7fc5b9261c97f8a49f37826f096",
+    "sheet.png": "89ac114a55016281d8ba4d0a99bf16007a29f0fb69036fdb040bc209ac9a0b84",
+    "raking.png": "115fa6c1330f1faed3ddf7c8e45e356469f78f8095e93a6b551b942e0ef4170f",
+    "raking_detail.png": "13859100e3e647b0ce7dc7925b642e4317ce72ac4881660780981c5095a2b201",
+    "lods.png": "3870e84a0cee1803e242d72b1c19c767fe0aaf78b3e7e747b06b585ce43e7380",
+    "silhouette.png": "ab2a0b60a0515f41768291432f59df3758c1bf81eea4d443303e917be71438fa",
+    "value.png": "e227154b1623158db4d4ea22112b1268765a20fd3caa2d0ecfb1c383a314cc2b",
+    "detail.png": "dc4c661aa7fd1f48de64db807ab7c248521f5ec604eaf06db67711500f8e4876"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.44
+      },
+      {
+        "view": "side",
+        "iou": 0.562
+      },
+      {
+        "view": "3/4",
+        "iou": 0.512
+      }
+    ],
+    "focal": {
+      "peakPart": "blades",
+      "peak": [
+        402,
+        348
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "blades",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.216,
+      "spread": 0.664,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.535,
+      "straightShare": 0.289,
+      "taper": 0.869,
+      "shape": "aggressive"
+    }
+  }
+}

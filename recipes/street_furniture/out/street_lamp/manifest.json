@@ -1,0 +1,93 @@
+{
+  "name": "street_lamp",
+  "kind": "prop",
+  "description": "New York City Type B lamppost with the Central Park luminaire: fluted cast-iron column on a panelled pedestal, frosted acorn globe in a branching cast basket, black dome and acorn finial.",
+  "tags": [
+    "street-furniture",
+    "lamp",
+    "cast-iron",
+    "light",
+    "usa"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    4974,
+    1490,
+    296
+  ],
+  "drawCalls": [
+    2,
+    2,
+    2
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "lamp_light",
+      "kind": "light",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "real": {
+    "length": 0.4572,
+    "width": 0.4572,
+    "height": 3.40995
+  },
+  "measures": [
+    {
+      "label": "post to the cap top (108 1/4 in)",
+      "spec": 2.75,
+      "measured": 2.74955,
+      "source": "LP-022_1"
+    },
+    {
+      "label": "overall height (134 1/4 in)",
+      "spec": 3.41,
+      "measured": 3.40995,
+      "source": "LP-022_1 + LUM-005_1"
+    },
+    {
+      "label": "base (17 15/16 in)",
+      "spec": 0.4556,
+      "measured": 0.455676,
+      "source": "LP-022_1"
+    },
+    {
+      "label": "luminaire over the arches (18 in)",
+      "spec": 0.4572,
+      "measured": 0.459627,
+      "source": "LUM-005_1"
+    },
+    {
+      "label": "globe (14 in)",
+      "spec": 0.3556,
+      "measured": 0.3556,
+      "source": "LUM-005_1"
+    }
+  ],
+  "sources": [
+    "https://www.nyc.gov/html/dot/downloads/pdf/nycdot-street-lighting-standard-drawings.pdf"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

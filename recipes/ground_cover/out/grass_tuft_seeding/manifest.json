@@ -1,0 +1,64 @@
+{
+  "name": "grass_tuft_seeding",
+  "kind": "vegetation",
+  "description": "Orchard-grass tuft in seed, 68 cm: leafy crown under six stiff culms with clustered heads.",
+  "tags": [
+    "ground-cover",
+    "grass",
+    "plant",
+    "scatter",
+    "foliage"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    1612,
+    228,
+    34
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body_cutout",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [],
+  "surfaces": [
+    "cutout"
+  ],
+  "real": {
+    "length": 0.47,
+    "width": 0.5,
+    "height": 0.68
+  },
+  "measures": [
+    {
+      "label": "height",
+      "spec": 0.68,
+      "measured": 0.68,
+      "source": "https://static1.kew.org/data/grasses-db/www/imp02702.htm"
+    }
+  ],
+  "sources": [
+    "https://static1.kew.org/data/grasses-db/www/imp02702.htm",
+    "https://mdc.mo.gov/discover-nature/field-guide/orchard-grass"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}
