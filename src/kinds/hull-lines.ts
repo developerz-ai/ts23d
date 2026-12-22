@@ -72,6 +72,10 @@ const bad = (cause: string, fix: string): Ts23dError =>
 /** Boot-top height above the waterline: the option, else 0.3 m or half a low freeboard. */
 export const bootTop = (o: HullOptions): number => o.bootTop ?? Math.min(0.3, o.freeboard / 2);
 
+/** Height of the counter: where the keel line ends at the stern, above the waterline. */
+const counterTop = (o: HullOptions): number =>
+  ((o.stern ?? 'round') === 'round' ? 0.35 : 0.15) * o.freeboard;
+
 export function validateHull(o: HullOptions): void {
   const dims = [o.length, o.beam, o.draft, o.freeboard];
   if (!dims.every((v) => v > 0 && Number.isFinite(v)))
@@ -105,10 +109,13 @@ export function validateHull(o: HullOptions): void {
   const entrance = o.entrance ?? 2;
   if (!(entrance >= 0.5 && entrance <= 10))
     throw bad(`hull entrance is ${entrance}`, 'use 1.4 (sharp) … 3 (bluff)');
-  if (o.sheer && !o.sheer.every((s) => Number.isFinite(s) && o.freeboard + s > boot))
+  const [bow, aft] = o.sheer ?? [0, 0];
+  const deckOver = (rise: number, z: number): boolean =>
+    Number.isFinite(rise) && o.freeboard + rise > z;
+  if (!deckOver(bow, boot) || !deckOver(aft, Math.max(boot, counterTop(o))))
     throw bad(
-      `hull sheer is [${o.sheer.join(', ')}] on freeboard ${o.freeboard}`,
-      'give the rise at [bow, stern] in metres; the deck edge stays above the boot-top band',
+      `hull sheer is [${bow}, ${aft}] on freeboard ${o.freeboard}`,
+      `give the rise at [bow, stern] in metres; the deck edge stays above the boot-top band, and at the stern above the counter (${counterTop(o)} m)`,
     );
   const bulwark = o.bulwark ?? 0;
   if (!(bulwark >= 0 && Number.isFinite(bulwark)))
@@ -156,7 +163,7 @@ export function hullLines(o: HullOptions): HullLines {
     return 1;
   };
   const halfBreadth = (x: number): number => (o.beam / 2) * Math.max(0, plan(x));
-  const counter = round ? 0.35 * o.freeboard : 0.15 * o.freeboard;
+  const counter = counterTop(o);
   const keel = (x: number): number => {
     if (x > kf) {
       const u = Math.min(1, (x - kf) / (half - kf));

@@ -228,8 +228,11 @@ def _digest(url: str) -> str:
 
 def _shown(url: str) -> str:
     """`url` as a message names it: its path, its query or a password in it may sign the request."""
-    u = urllib.parse.urlsplit(url)
-    return f"{u.scheme}://{u.hostname}/…"
+    try:
+        u = urllib.parse.urlsplit(url)
+        return f"{u.scheme}://{u.hostname}/…"
+    except ValueError:
+        return "(not a URL)"
 
 
 def _reason(e: Exception) -> str:

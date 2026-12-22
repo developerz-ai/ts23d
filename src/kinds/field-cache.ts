@@ -4,6 +4,7 @@
 // three doubles, so the cached field returns the field's own bits and what was asked before can
 // only change how long an answer takes, never the answer.
 
+import { Ts23dError } from '../core/index.ts';
 import type { Field } from '../primitives/index.ts';
 
 const bits = new Float64Array(3);
@@ -20,6 +21,11 @@ const mix = (h: number, w: number): number => {
  * repeat; a mesher repeats them within one z layer, so size it to a layer's samples.
  */
 export function cachedField(f: Field, size = 12): Field {
+  if (!(Number.isInteger(size) && size >= 0 && size <= 24))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `cachedField size is ${size}`,
+      fix: 'give the power of two of its slots, a whole number from 0 to 24 (12 = 4,096 slots)',
+    });
   const mask = (1 << size) - 1;
   const at = new Float64Array(3 << size).fill(Number.NaN);
   const val = new Float64Array(1 << size);

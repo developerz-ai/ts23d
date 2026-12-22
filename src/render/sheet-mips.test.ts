@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { PaintedSheet } from '../material/index.ts';
 import { regionAt } from '../material/index.ts';
-import { sheetMips } from './sheet-mips.ts';
+import { chain, type Decode } from './mips.ts';
+import { SRGB, sheetMips } from './sheet-mips.ts';
 import { sample } from './texture.ts';
 
 /** A noisy sheet: rows and cells of every third region are cutouts, half their texels empty. */
@@ -28,17 +29,22 @@ describe('sheetMips', () => {
   for (const size of [64, 512, 1024])
     it(`${size}²: a few regions sample as they do in the whole chain`, () => {
       const sheet = noisy(size);
-      const parts = { ...sheet };
       const a = new Float32Array(4);
       const b = new Float32Array(4);
-      for (const map of ['albedo', 'orm'] as const) {
-        const whole = sheetMips(sheet, map);
+      const albedo: Decode = (c, v) => (c === 3 ? v / 255 : (SRGB[v] ?? 0));
+      const orm: Decode = (_c, v) => v / 255;
+      for (const [map, decode] of [
+        ['albedo', albedo],
+        ['orm', orm],
+      ] as const) {
+        // The map filtered in one piece, not by blocks.
+        const whole = chain(sheet[map], size, decode, map === 'albedo');
         for (const regions of [
           [33, 60],
           [6, 7],
           [87, 0, 33],
         ]) {
-          const some = sheetMips(parts, map, regions);
+          const some = sheetMips(sheet, map, regions);
           for (const r of regions)
             for (let k = 0; k < 150; k++) {
               const [fu, fv] = [(k * 0.618) % 1, (k * 0.755) % 1];

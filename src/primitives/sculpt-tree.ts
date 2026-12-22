@@ -123,6 +123,14 @@ export function compile(
 export const valueAt = (n: Node, p: Vec3): number =>
   n.solid ? solidAt(n.solid, p[0], p[1], p[2]) : n.field(p, Number.NEGATIVE_INFINITY);
 
+/** The steepest slope a field edit declares, groups included (0 without any). */
+export const declaredSlope = (edits: readonly SculptEdit[]): number =>
+  edits.reduce(
+    (m, e) =>
+      Math.max(m, 'group' in e ? declaredSlope(e.group) : 'field' in e ? (e.lipschitz ?? 0) : 0),
+    0,
+  );
+
 const pushesOf = (nodes: readonly Node[]): Push[] =>
   nodes.flatMap((n) => (n.push ? [n.push] : n.kids ? pushesOf(n.kids) : []));
 
@@ -133,18 +141,30 @@ const pushesOf = (nodes: readonly Node[]): Push[] =>
  */
 export function lipschitzExtra(nodes: readonly Node[]): number {
   const all = pushesOf(nodes);
+  // Every pair, so the common case comes first: too far apart along x (by a hair more than `meet`
+  // asks), on two flat arrays.
+  const x = Float64Array.from(all, (p) => p.c[0]);
+  const r = Float64Array.from(all, (p) => p.r * (1 + 1e-9));
   let most = 0;
-  for (const a of all) {
+  all.forEach((a, i) => {
+    const [ax, ar] = [x[i] ?? 0, r[i] ?? 0];
     let sum = 0;
-    for (const b of all) {
-      const [dx, dz] = [a.c[0] - b.c[0], a.c[2] - b.c[2]];
-      const dy =
-        a.mirror || b.mirror
-          ? Math.min(Math.abs(a.c[1] - b.c[1]), Math.abs(a.c[1] + b.c[1]))
-          : a.c[1] - b.c[1];
-      if (dmath.hypot(dx, dy, dz) <= (a.r + b.r) * (1 + 1e-9)) sum += b.extra;
+    for (let j = 0; j < all.length; j++) {
+      if (Math.abs(ax - (x[j] ?? 0)) > (ar + (r[j] ?? 0)) * (1 + 1e-9)) continue;
+      const b = all[j];
+      if (b && meet(a, b)) sum += b.extra;
     }
     most = Math.max(most, sum);
-  }
+  });
   return most;
+}
+
+/** Whether two influence spheres (or a mirror copy of one) touch. */
+function meet(a: Push, b: Push): boolean {
+  const [dx, dz] = [a.c[0] - b.c[0], a.c[2] - b.c[2]];
+  const dy =
+    a.mirror || b.mirror
+      ? Math.min(Math.abs(a.c[1] - b.c[1]), Math.abs(a.c[1] + b.c[1]))
+      : a.c[1] - b.c[1];
+  return dmath.hypot(dx, dy, dz) <= (a.r + b.r) * (1 + 1e-9);
 }

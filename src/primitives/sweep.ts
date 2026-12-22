@@ -47,13 +47,12 @@ function section(s: SweepOptions['section']): Section {
     const q = poly[(i + 1) % poly.length] ?? p;
     return a + p[0] * q[1] - q[0] * p[1];
   }, 0);
-  const size = Math.max(
-    ...poly.map((p) => dmath.hypot(p[0] - (poly[0]?.[0] ?? 0), p[1] - (poly[0]?.[1] ?? 0))),
-  );
+  const [x0, y0] = poly[0] ?? [0, 0];
+  const size = poly.reduce((m, p) => Math.max(m, dmath.hypot(p[0] - x0, p[1] - y0)), 0);
   if (!(Math.abs(area) > 1e-9 * size * size))
     invalid(
-      'sweep section encloses no area (its points lie on one line)',
-      'give a closed outline with width, or { radius, segments } for a round one',
+      'sweep section encloses no area (its points lie on one line, or it crosses itself and its halves cancel)',
+      'give a simple closed outline with width, or { radius, segments } for a round one',
     );
   const pts = area < 0 ? [...poly].reverse() : poly;
   const nrm = pts.map((p, i): Vec2 => {
@@ -148,7 +147,7 @@ export function sweep(o: SweepOptions): Mesh {
   }
   // A ring scaled to 0 is a pole (a tapered tip): its band keeps only the triangle reaching the
   // other ring, so no zero-area slivers (arcLengths already refuses repeated path points).
-  const reach = Math.max(...sec.pts.map(([x, y]) => dmath.hypot(x, y)));
+  const reach = sec.pts.reduce((m, [x, y]) => Math.max(m, dmath.hypot(x, y)), 0);
   const pole = (i: number): boolean => Math.abs((o.scale?.[i] ?? 1) * reach) <= POLE;
   for (let i = 0; i + 1 < P; i++) {
     if (pole(i) && pole(i + 1)) continue;

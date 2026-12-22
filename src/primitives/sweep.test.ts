@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, dmath, Ts23dError, triangleCount, type Vec3 } from '../core/index.ts';
+import { boundsOf, dmath, Ts23dError, triangleCount, type Vec2, type Vec3 } from '../core/index.ts';
 import { zeroArea } from './closed.ts';
 import { cylinder } from './lathe.ts';
 import { sweep } from './sweep.ts';
@@ -162,6 +162,30 @@ describe('sweep poles', () => {
 });
 
 describe('sweep input', () => {
+  const up: Vec3[] = [
+    [0, 0, 0],
+    [0, 0, 1],
+  ];
+
+  it('names a section that crosses itself: a bow tie has width, but its two halves cancel', () => {
+    const bow: Vec2[] = [
+      [0, 0],
+      [1, 1],
+      [0, 1],
+      [1, 0],
+    ];
+    expect(() => sweep({ section: bow, path: up, color: [1, 1, 1] })).toThrow(/cross/);
+  });
+
+  it('takes a section with more points than a call takes arguments', () => {
+    const n = 1_000_000;
+    const section = Array.from({ length: n }, (_, i): Vec2 => {
+      const a = (i / n) * 2 * Math.PI;
+      return [dmath.cos(a), dmath.sin(a)];
+    });
+    expect(sweep({ section, path: up, color: [1, 1, 1] }).indices.length).toBe(6 * n);
+  }, 60_000);
+
   const circle = { radius: 0.2, segments: 6 } as const;
   const NaN_ = Number.NaN;
 

@@ -25,6 +25,8 @@ const MAX_DEPTH = 14;
  * (dropping costs a hero sculpt some 5% more cubes; holding them all cost it hundreds of MB).
  */
 const CUBES_KEPT = 1 << 12;
+/** Likewise the nodes all its lists hold together (some 50 bytes each), where many edits overlap. */
+const NODES_KEPT = 1 << 18;
 /** The root cube's half-edge per metre of the longest side: probes reach past the bounds. */
 const ROOM = 0.75;
 /** How far the running value is guessed to stray from its value at the centre, per metre. */
@@ -216,13 +218,15 @@ export function prunedFold(
   const root = cube(c, half, null, full);
   let last = root;
   let cubes = 0;
+  let held = 0;
   return (p, rgb) => {
     if (!inside(root, p)) return fold(full, p, 0, rgb);
-    if (cubes >= kept) {
+    if (cubes >= kept || held >= NODES_KEPT) {
       root.eighths.fill(null);
       root.asked = 0;
       last = root;
       cubes = 0;
+      held = 0;
     }
     let q = inside(last, p) ? last : root;
     while (q.size > SHORT && q.depth < MAX_DEPTH) {
@@ -236,6 +240,7 @@ export function prunedFold(
         next = eighth(q, i);
         q.eighths[i] = next;
         cubes++;
+        held += next.size;
       }
       q = next;
     }

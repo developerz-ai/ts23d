@@ -108,7 +108,9 @@ function planned(
   });
   const body = piece.mesh;
   // LOD2 legs carry no baked cavity tone: darken them to the shaded value of the sculpted legs.
-  const tubes = lod === 2 ? legTubes(b, (q) => v3.mul(paint(q, spec.colours.coat), 0.82)) : null;
+  const { coat } = spec.colours;
+  const legs = (q: Vec3): Vec3 => (o.paint === false ? coat : v3.mul(paint(q, coat), 0.82));
+  const tubes = lod === 2 ? legTubes(b, legs) : null;
   const names = {
     body: `${p}body`,
     head: `${p}head`,
@@ -258,7 +260,9 @@ export interface CreatureDefinition extends Omit<AssetDefinition, 'kind' | 'buil
 }
 
 export function defineCreature(d: CreatureDefinition): Asset {
-  const { spec, options, extra, ...rest } = d;
+  const { spec: given, options, extra, ...rest } = d;
+  // A copy: the plan made here and every later build describe the same animal.
+  const spec = structuredClone(given);
   const plan = creaturePlan(spec);
   const { bones } = plan;
   // A fish hangs in the water: on the ground's rules a big one is a floating part.

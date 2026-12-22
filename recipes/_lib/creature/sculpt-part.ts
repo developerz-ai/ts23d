@@ -65,8 +65,8 @@ export function sculptPart(o: SculptPartOptions): SculptPart {
     return q;
   };
   // A mirrored sculpt answers the grid's twin points (y and −y) once, a meshed layer at a time.
-  const half = cachedField(s.field, 15);
-  const raw: Field = o.mirror ? (p) => half(fold(p)) : s.field;
+  const half = o.mirror ? cachedField(s.field, 15) : null;
+  const raw: Field = half ? (p) => half(fold(p)) : s.field;
   const colorAt = o.mirror ? (p: Vec3): Vec3 => s.colorAt(fold(p)) : s.colorAt;
   const rel = o.relief;
   const field: Field = rel

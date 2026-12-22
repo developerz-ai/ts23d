@@ -99,38 +99,45 @@ const finished = ({ film, print }: RenderJob): PathRender => ({
   linear: print.linear.slice(),
 });
 
-/** Path trace on this thread. */
-export function renderPath(asset: CompiledAsset, o: PathOptions = {}): PathRender {
+/** Traced on this thread. */
+function trace(asset: CompiledAsset, o: PathOptions): RenderJob {
   const job = setup(asset, o);
   runAlone(stepsOf(job));
-  return finished(job);
+  return job;
 }
 
-/** Path trace on `threads` workers (default: the machine's cores, at most 8); same bytes. */
-export async function renderPathThreaded(
-  asset: CompiledAsset,
-  o: PathOptions & { readonly threads?: number } = {},
-): Promise<PathRender> {
+type Threaded = PathOptions & { readonly threads?: number };
+
+/** Traced on `threads` workers. */
+function traceThreaded(asset: CompiledAsset, o: Threaded): Promise<RenderJob> {
   const cores = typeof navigator === 'undefined' ? 1 : (navigator.hardwareConcurrency ?? 1);
   const threads = whole('threads', o.threads ?? Math.min(8, cores), 1, 256, 'use threads: 4');
-  const job = await renderThreads(threads, () => {
+  return renderThreads(threads, () => {
     const j = setup(asset, o);
     return { ...j, data: shareAll(j.data) };
   });
-  return finished(job);
 }
+
+/** The picture alone: `encodePng` copies its pixels, so nothing else is copied out. */
+const png = ({ film, print }: RenderJob): Uint8Array =>
+  encodePng(film.width, film.height, print.rgba);
+
+/** Path trace on this thread. */
+export const renderPath = (asset: CompiledAsset, o: PathOptions = {}): PathRender =>
+  finished(trace(asset, o));
+
+/** Path trace on `threads` workers (default: the machine's cores, at most 8); same bytes. */
+export const renderPathThreaded = async (
+  asset: CompiledAsset,
+  o: Threaded = {},
+): Promise<PathRender> => finished(await traceThreaded(asset, o));
 
 /** The path-traced hero as PNG bytes. */
-export function pathHero(asset: CompiledAsset, o: PathOptions = {}): Uint8Array {
-  const r = renderPath(asset, o);
-  return encodePng(r.width, r.height, r.rgba);
-}
+export const pathHero = (asset: CompiledAsset, o: PathOptions = {}): Uint8Array =>
+  png(trace(asset, o));
 
 /** The path-traced hero as PNG bytes, traced on worker threads (the CLI's `--quality path`). */
-export async function pathHeroThreaded(
+export const pathHeroThreaded = async (
   asset: CompiledAsset,
-  o: PathOptions & { readonly threads?: number } = {},
-): Promise<Uint8Array> {
-  const r = await renderPathThreaded(asset, o);
-  return encodePng(r.width, r.height, r.rgba);
-}
+  o: Threaded = {},
+): Promise<Uint8Array> => png(await traceThreaded(asset, o));

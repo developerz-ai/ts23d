@@ -28,9 +28,10 @@ describe('a Kubeez generation is paid once', () => {
 
   test('a job past its deadline is resumed by the next run, then forgotten once kept', async () => {
     const pending = memoryPending();
-    const a = () => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 400 });
+    // Only the run that is to give up is short of time: a busy machine must not end the others.
+    const a = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
     const job = { task: 'image' as const, request: REQ };
-    const e = await err(runJob(a(), job));
+    const e = await err(runJob(a(400), job));
     expect(e.fix).toContain('run again to resume polling it (no new charge)');
     expect([...pending.map.values()]).toEqual(['g1']);
     kz.script.polls = [kz.ready()];
@@ -57,13 +58,13 @@ describe('a Kubeez generation is paid once', () => {
     const pending = memoryPending();
     const src = encodePng(2, 2, new Uint8Array(16).fill(9));
     const sha = sha256Hex(src);
-    const run = () =>
-      runJob(kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 400 }), {
+    const run = (ms = 40_000) =>
+      runJob(kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms }), {
         task: 'image',
         request: { ...REQ, control: [{ sha256: sha, mime: 'image/png' }] },
         inputs: new Map([[sha, src]]),
       });
-    await err(run());
+    await err(run(400));
     kz.script.polls = [kz.ready()];
     await run();
     expect([generated(), kz.seen.filter((s) => s.path === '/v1/upload/media').length]).toEqual([
@@ -182,9 +183,9 @@ describe('a Kubeez generation is paid once', () => {
   test('a generation this key cannot see is kept: another account may have paid for it', async () => {
     const pending = memoryPending();
     const job = { task: 'image' as const, request: REQ };
-    const run = (apiKey: string) =>
-      runJob(kubeezAdapter({ ...kz.options(), apiKey, pending, jobTimeoutMs: 400 }), job);
-    await err(run(KEY));
+    const run = (apiKey: string, ms = 40_000) =>
+      runJob(kubeezAdapter({ ...kz.options(), apiKey, pending, jobTimeoutMs: ms }), job);
+    await err(run(KEY, 400));
     kz.script.owner = KEY;
     const e = await err(run('sk_live_other'));
     expect(e.message).toContain('HTTP 404');

@@ -37,6 +37,7 @@ const bounds: [Vec3, Vec3] = [
 
 const REFUSED: Record<string, () => Mesh> = {
   'box at': () => box({ size: [1, 1, 1], at: bad, color }),
+  'short at': () => box({ size: [1, 1, 1], at: [0, 0] as unknown as Vec3, color }),
   'lathe at': () => lathe({ profile: TANK, segments: 8, at: bad, color }),
   'lathe creaseDeg': () => lathe({ profile: TANK, segments: 8, creaseDeg: Number.NaN, color }),
   'tiled uOffset': () => tiled({ ...face, uOffset: Number.NaN }),
@@ -95,8 +96,15 @@ describe('primitives refuse input that breaks geometry', () => {
 });
 
 it('a skirt emits no wall triangle without area where the terrain meets its base', () => {
-  for (const height of [(): number => 0, (x: number): number => x, (x: number): number => -x]) {
+  // Flat on the base: no wall. A slope off one edge: that edge none, the far one two quads, each
+  // side a triangle and a quad.
+  for (const [height, walls] of [
+    [(): number => 0, 0],
+    [(x: number): number => x, 10],
+    [(x: number): number => -x, 10],
+  ] as const) {
     const m = heightfield({ ...ground, height, skirt: 0 });
+    expect(m.indices.length / 3 - 2 * ground.cells[0] * ground.cells[1]).toBe(walls);
     for (let t = 0; t < m.indices.length; t += 3) {
       const [a, b, c] = [0, 1, 2].map((k) => {
         const v = (m.indices[t + k] ?? 0) * 3;

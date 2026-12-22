@@ -43,6 +43,17 @@ describe('face base + landmark warp', () => {
     );
   });
 
+  it('keeps the ears it was given: a character edited later moves neither mesh nor tips', () => {
+    const ears = { length: 1, tip: [0, 0, 0] as [number, number, number], out: 0 };
+    const head = faceHead(who({ ...HUMAN, ears }), createRng(1));
+    ears.length = 1.8;
+    ears.out = 25;
+    ears.tip[2] = 0.2;
+    const plain = faceHead(who(), createRng(1));
+    expect(head.earTips).toEqual(plain.earTips);
+    expect(head.mesh.p).toEqual(plain.mesh.p);
+  });
+
   it('decodes the CC0 base: quads index real vertices, mirror partners are mirrored', () => {
     const { mesh, mirror } = faceBase();
     const V = mesh.p.length / 3;

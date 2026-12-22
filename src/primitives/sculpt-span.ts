@@ -38,6 +38,8 @@ export const lipschitzSpan =
   (f: Field, lipschitz: number, size: number): SpanOf =>
   (c, a, out) => {
     const v = f(c);
+    // A formula that overflows here (a steep superellipsoid far off) says nothing of its cube.
+    if (!Number.isFinite(v)) return unbounded(c, a, out);
     const pad = spanPad(c, a, size);
     const reach = lipschitz * a * SQRT3;
     out.near = v - pad;

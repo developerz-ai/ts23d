@@ -54,6 +54,14 @@ describe('regionsSampled', () => {
     expect(regionsSampled(asset(edge))).toEqual([4, 5]);
   });
 
+  it('ends for a U too large to count in cells, at the cell such a U reads', () => {
+    const far = 1_125_899_906_842_624;
+    for (const u of [far, -far, far * 1_099_511_627_776]) {
+      const cell = asset([u, 0.95, u, 0.95, u, 0.95]);
+      expect(regionsSampled(cell)).toContain(regionAt(u, 0.95));
+    }
+  });
+
   it('holds the region of every point of every triangle', () => {
     const cases = [
       [0.1, -0.4, 0.2, -0.1, 0.3, 0.02],

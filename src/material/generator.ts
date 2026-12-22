@@ -81,8 +81,8 @@ export function paintStrips(
   for (const id of ids) {
     const r = recipe.strips[id] ?? DEFAULT_SHEET.strips[id] ?? FALLBACK;
     validateStrip(`strips.${id}`, r);
-    checkGraph(r);
     const rect = rectOf(id);
+    checkGraph(r, id, rect.metres);
     const h = Math.round((rect.v1 - rect.v0) * size);
     const c = createCanvas(size, h, rect.metres, r.scaleMetres, true);
     paintStrip(c, r, rng.fork(id).int(0, 0x7fffffff), `strips.${id}`);

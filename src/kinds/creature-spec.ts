@@ -265,7 +265,10 @@ export function checkCreature(s: CreatureSpec): CreatureSpec {
   for (const k of ['coat', 'nose', 'iris', 'keratin'] as const)
     if (!s.colours?.[k]) bad(`colours.${k} is missing`, `give colours.${k} as linear RGB 0..1`);
   for (const [k, c] of Object.entries(s.colours) as [string, unknown][])
-    if (c !== undefined && !(Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)))
+    if (
+      c !== undefined &&
+      !(Array.isArray(c) && c.length === 3 && [0, 1, 2].every((i) => Number.isFinite(c[i])))
+    )
       bad(
         `colours.${k} is ${Array.isArray(c) ? `[${c.join(', ')}]` : `'${String(c)}'`}, not three numbers`,
         `give colours.${k} as linear RGB 0..1: [0.4, 0.35, 0.3], or hex('#…') of an sRGB one`,

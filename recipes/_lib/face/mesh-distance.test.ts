@@ -20,7 +20,7 @@ const soup: Mesh = (() => {
     for (let v = 0; v < 3; v++)
       for (let k = 0; k < 3; k++) P.push((c[k] ?? 0) + rng.range(-r, r) * (t % 9 === 0 ? k : 1));
   }
-  P.push(...P.slice(0, 90)); // ten of them twice: the first listed wins
+  P.push(...P.slice(0, 90)); // ten of them twice
   const n = P.length / 3;
   return {
     positions: Float32Array.from(P),
@@ -84,6 +84,21 @@ describe('mesh distance', () => {
       expect(got.tri).toEqual(tri);
     });
   }
+
+  it('of a triangle listed twice the first is kept, unless its distance rounds up to a float', () => {
+    const one = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const G = trianglesOf(
+      Float32Array.from([...one, ...one]),
+      Uint32Array.from([0, 1, 2, 3, 4, 5]),
+    );
+    const kept = (origin: Vec3): number | undefined =>
+      band(G, Int32Array.of(0, 3), { origin, cell: 1, n: [1, 1, 1] }, 3).tri[0];
+    expect(kept([0, 0, -1])).toBe(0);
+    expect(Math.fround(Math.sqrt(2))).toBeLessThan(Math.sqrt(2));
+    expect(kept([-1, -1, 0])).toBe(0);
+    expect(Math.fround(Math.sqrt(5))).toBeGreaterThan(Math.sqrt(5));
+    expect(kept([-1, -2, 0])).toBe(3);
+  });
 
   it('distTo is the distance through the closest point’s weights', () => {
     for (let i = 0; i < 3000; i++) {

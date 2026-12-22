@@ -38,6 +38,12 @@ describe('nearestPoints', () => {
     }
   });
 
+  it('a hint past the points is no guess at all', () => {
+    const hint = Int32Array.of(1);
+    expect([...nearestPoints(Float64Array.of(1, 0, 0), [[0, 0, 0]], hint)]).toEqual([1]);
+    expect([...hint]).toEqual([0]);
+  });
+
   it('is the full scan to the bit, from any hint', () => {
     const points = cloud(300);
     points.push(...points.slice(0, 40)); // duplicates: ties

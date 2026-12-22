@@ -60,5 +60,23 @@ describe('defineCreature', () => {
     expect(bare.creases).toEqual(full.creases ?? []);
     const colours = (c: CompiledAsset) => c.parts.find((p) => p.name === 'body')?.mesh?.colors;
     expect(colours(bare)).not.toEqual(colours(full));
+    // Far off the lower legs are tubes with their own paint: flat as well.
+    const far = compile(defineCreature({ name: 'wolf', spec, options: { paint: false } }), {
+      lod: 2,
+    });
+    const shades = (c: Float32Array = new Float32Array()): Set<string> =>
+      new Set(Array.from({ length: c.length / 3 }, (_, i) => c.slice(i * 3, i * 3 + 3).join()));
+    const coat = Float32Array.from(spec.colours.coat).join();
+    expect(shades(colours(far)).has(coat)).toBe(true);
+    expect(shades(colours(far)).size).toBeLessThanOrEqual(3); // the coat, and what the sculpt colours
   }, 60_000);
+
+  it('keeps the animal it was given: a spec changed afterwards changes nothing', () => {
+    const spec = structuredClone(WOLF) as { -readonly [K in keyof CreatureSpec]: CreatureSpec[K] };
+    const wolf = defineCreature({ name: 'wolf', spec });
+    const before = compile(wolf, { lod: 2 });
+    spec.mass = -3;
+    spec.height *= 2;
+    expect(compile(wolf, { lod: 2 }).parts).toEqual(before.parts);
+  });
 });

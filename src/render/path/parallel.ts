@@ -67,8 +67,14 @@ type Hand = Worker & { ref?(): void; unref?(): void };
 
 /** Workers between renders; they do not keep the process alive. */
 const idle: Hand[] = [];
+/** Most of them kept: the crew of a render that does not say how many threads (path-hero.ts). */
+export const IDLE_MOST = 8;
 
 function rest(w: Hand): void {
+  if (idle.length >= IDLE_MOST) {
+    w.terminate();
+    return;
+  }
   w.onmessage = null;
   // One that dies here (its script did not load) must not be hired: it would never answer.
   w.onerror = () => {
@@ -79,12 +85,19 @@ function rest(w: Hand): void {
   idle.push(w);
 }
 
-const hire = (url: string, n: number): Hand[] =>
-  Array.from({ length: n }, () => {
-    const w: Hand = idle.pop() ?? new Worker(url);
-    w.ref?.();
-    return w;
-  });
+function start(url: string): Hand {
+  try {
+    return new Worker(url);
+  } catch (e) {
+    throw fail(e instanceof Error ? e.message : String(e));
+  }
+}
+
+function hire(url: string): Hand {
+  const w = idle.pop() ?? start(url);
+  w.ref?.();
+  return w;
+}
 
 /** Sends `job` to `w`; resolves when `w` has done its share. */
 const runOn = (w: Hand, job: CrewJob): Promise<void> =>
@@ -109,10 +122,11 @@ export async function renderThreads(threads: number, prepare: () => RenderJob): 
     runAlone(stepsOf(job));
     return job;
   }
-  const crew = hire(url, threads);
+  const crew: Hand[] = [];
   let job: RenderJob;
   let share: CrewJob;
   try {
+    while (crew.length < threads) crew.push(hire(url));
     job = prepare();
     share = { job, crew: crew.length, counters: stepCounters(stepsOf(job).length) };
   } catch (e) {

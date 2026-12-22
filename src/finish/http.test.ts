@@ -96,19 +96,15 @@ describe('httpFinish: failures', () => {
     expect(said('http://h.example/f')).toBe('none');
   });
 
-  it('an endpoint that repeats a header value is refused, whole or encoded', () => {
-    const open = (endpoint: string, value: string) => () =>
-      httpFinish({ endpoint, headers: { authorization: value } });
-    expect(open('https://h.example/k-12345678/f', 'Bearer k-12345678')).toThrow(/repeats/);
-    expect(open('https://h.example/a%2Bb%2F12345/f', 'a+b/12345')).toThrow(/repeats/);
-    expect(open('https://h.example/v1/ab', 'ab')).toThrow(/repeats/);
-    expect(open('https://h.example/v1/abc', 'ab')).not.toThrow();
-    expect(open('https://h.example/a%2Bb%2F1/f', 'a%2Bb%2F1')).toThrow(/repeats/);
-    const cookie = { cookie: 'theme=dark; sid=s-7654321' };
-    const at = (endpoint: string) => () => httpFinish({ endpoint, headers: cookie });
-    expect(at('https://h.example/s-7654321/f')).toThrow(/repeats/);
-    expect(at('https://h.example/dark/f')).not.toThrow(); // a word of many paths
-    expect(open('https://h.example/xabcd=efghy', 'Bearer abcd=efgh')).toThrow(/repeats/);
+  it('the address is named by its host alone, two of them there told apart: its path may hold a key', async () => {
+    const down = async () => Promise.reject(new Error('x'));
+    const at = (path: string) => httpFinish({ endpoint: `https://h.example/${path}`, fetch: down });
+    expect(at('k-1/f').id).toMatch(/^http:default@https:\/\/h\.example#[0-9a-f]{8}$/);
+    expect(at('k-1/f').id).not.toBe(at('k-2/f').id);
+    const model = at('k-12345678/f');
+    const e = await finishAsset(lod0, { ...SMALL, prompt: 'x', model }).catch((x: unknown) => x);
+    expect(String(e)).toContain('https://h.example: request failed');
+    expect(String(e)).not.toContain('k-12345678');
   });
 
   it('headers are taken once: what the caller changes later is not sent', async () => {

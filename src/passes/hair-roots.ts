@@ -107,10 +107,10 @@ export function poissonRoots(
   const grid = new Map<number, Root[]>();
   const key = (x: number, y: number, z: number): number => x + 100003 * (y + 100003 * z);
   const free = (d: Root, x: number, y: number, z: number): boolean => {
-    for (let i = x - 1; i <= x + 1; i++)
-      for (let j = y - 1; j <= y + 1; j++)
-        for (let k = z - 1; k <= z + 1; k++) {
-          const near = grid.get(key(i, j, k));
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (let k = -1; k <= 1; k++) {
+          const near = grid.get(key(x + i, y + j, z + k));
           if (!near) continue;
           for (const o of near)
             if (dmath.hypot(o.p[0] - d.p[0], o.p[1] - d.p[1], o.p[2] - d.p[2]) < Math.min(o.r, d.r))

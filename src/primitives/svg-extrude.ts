@@ -9,7 +9,7 @@
 // The drawing's origin (svg-doc.ts, default paper bottom centre) lands on `at`.
 // UVs: true metres on the strip; walls run U along the outline, V across the depth.
 
-import { dmath, type Mesh, MeshBuilder, type Vec2, type Vec3 } from '../core/index.ts';
+import { dmath, type Mesh, MeshBuilder, orient2d, type Vec2, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
 import { invalid, pointOf } from './check.ts';
 import { mirroredV, stripU, stripVMetres } from './strip-uv.ts';
@@ -21,7 +21,7 @@ export type SvgView = 'front' | 'side' | 'top';
 export interface ExtrudeSvgOptions extends SvgOptions {
   /** Thickness in metres along the view axis. */
   readonly depth: number;
-  /** Chamfer width in metres (0 = sharp). Keep it below half the thinnest stroke. */
+  /** Chamfer width in metres (0 = sharp): below half the thinnest stroke and the tightest corner radius. */
   readonly bevel?: number;
   readonly view?: SvgView;
   readonly at?: Vec3;
@@ -50,15 +50,26 @@ export function inset(loop: readonly Vec2[], d: number): Vec2[] {
   });
 }
 
-/** Length of the inset outline, edges that turned round counted negative: past the middle of a
- *  shape it comes out reflected, with its area still positive. */
-function keptLength(loop: readonly Vec2[], inner: readonly Vec2[]): number {
-  return loop.reduce((sum, p, i) => {
+/** Whether every edge of the inset outline still runs its own way: one that turned round lies past a
+ *  stroke's middle, or past the centre of a corner rounded tighter than the bevel. */
+const keptEdges = (loop: readonly Vec2[], inner: readonly Vec2[]): boolean =>
+  loop.every((p, i) => {
     const j = (i + 1) % loop.length;
     const [q, a, b] = [loop[j] ?? p, inner[i] ?? p, inner[j] ?? p];
-    const [ex, ey] = [q[0] - p[0], q[1] - p[1]];
-    return sum + ((b[0] - a[0]) * ex + (b[1] - a[1]) * ey) / (dmath.hypot(ex, ey) || 1);
-  }, 0);
+    return (b[0] - a[0]) * (q[0] - p[0]) + (b[1] - a[1]) * (q[1] - p[1]) >= 0;
+  });
+
+/** Whether two loops cross: a hole widened by the bevel into the outline, or into another hole. */
+function crossing(a: readonly Vec2[], b: readonly Vec2[]): boolean {
+  const apart = (p: Vec2, q: Vec2, r: Vec2, s: Vec2): boolean =>
+    orient2d(...p, ...q, ...r) * orient2d(...p, ...q, ...s) >= 0;
+  return a.some((p, i) => {
+    const q = a[(i + 1) % a.length] ?? p;
+    return b.some((r, j) => {
+      const s = b[(j + 1) % b.length] ?? r;
+      return !apart(p, q, r, s) && !apart(r, s, p, q);
+    });
+  });
 }
 
 /** Whether every inset loop kept its way round, and the holes left something between them. */
@@ -70,7 +81,8 @@ function keptShape(
   return (
     areas.reduce((sum, a) => sum + a, 0) > 0 &&
     // Turned on one axis (a bar) the area changes sign; on both (a square) the edges do.
-    loops.every((l, i) => (areas[i] ?? 0) * signedArea(l) > 0 && keptLength(l, inner[i] ?? l) > 0)
+    loops.every((l, i) => (areas[i] ?? 0) * signedArea(l) > 0 && keptEdges(l, inner[i] ?? l)) &&
+    !inner.some((l, i) => inner.slice(i + 1).some((m) => crossing(l, m)))
   );
 }
 
@@ -184,7 +196,7 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
     if (bevel > 0 && !keptShape(loops, inner))
       invalid(
         `extrudeSvg bevel ${bevel} m is wider than a shape of the drawing, so its chamfer turns inside out`,
-        'keep the bevel below half the thinnest stroke, or draw at a larger scale',
+        'keep the bevel below half the thinnest stroke or wall and below the radius of the tightest rounded corner, or draw at a larger scale',
       );
     const capRegion: Region = { outer: inner[0] ?? [], holes: inner.slice(1) };
     cap(capRegion, w1, true);

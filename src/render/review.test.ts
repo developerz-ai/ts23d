@@ -76,9 +76,8 @@ it('counts the triangles a GLB of each LOD would hold, not the dead ones the rec
   expect(String(pack.files.get('review.md'))).toContain('Triangles per LOD: 2 / 2 / 2');
 });
 
-it('reviews the LODs it is given without compiling them again, to the same bytes', () => {
-  const built: number[] = [];
-  const post = defineAsset({
+const post = (built: number[] = []) =>
+  defineAsset({
     name: 'post',
     kind: 'prop',
     budget: { triangles: [12, 12, 12] },
@@ -87,12 +86,30 @@ it('reviews the LODs it is given without compiling them again, to the same bytes
       ctx.part('body', box({ size: [0.2, 0.2, 1], color: [0.5, 0.35, 0.2] }));
     },
   });
+
+it('reviews the LODs it is given without compiling them again, to the same bytes', () => {
+  const built: number[] = [];
+  const asset = post(built);
   const o = { width: 64, height: 36 };
-  const own = reviewPack(post, o);
-  const lods = [compile(post, { lod: 2 }), compile(post, { lod: 0 })];
+  const own = reviewPack(asset, o);
+  const lods = ([2, 0, 1] as const).map((lod) => compile(asset, { lod }));
   built.length = 0;
-  const given = reviewPack(post, { ...o, lods });
-  expect(built).toEqual([1]);
+  const given = reviewPack(asset, { ...o, lods });
+  expect(built).toEqual([]);
   expect([...given.files.keys()]).toEqual([...own.files.keys()]);
   for (const [name, bytes] of own.files) expect(given.files.get(name)).toEqual(bytes);
+});
+
+it("refuses another asset's LODs, and a chain with one missing (its seed would be a guess)", () => {
+  const lods = ([0, 1, 2] as const).map((lod) => compile(post(), { lod }));
+  const crate = defineAsset({
+    name: 'crate',
+    kind: 'prop',
+    budget: { triangles: [12, 12, 12] },
+    build: (ctx) => ctx.part('body', box({ size: [1, 1, 1], color: [0.5, 0.35, 0.2] })),
+  });
+  expect(() => reviewPack(crate, { lods })).toThrow(/T3D_RENDER_OPTIONS.*'post'.*'crate'/);
+  expect(() => reviewPack(post(), { lods: lods.slice(0, 1) })).toThrow(
+    /T3D_RENDER_OPTIONS.*LOD1, LOD2/,
+  );
 });

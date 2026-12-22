@@ -9,6 +9,7 @@ import {
   dmath,
   encodePng,
   type Lod,
+  Ts23dError,
 } from '../core/index.ts';
 import { type PaintedSheet, type SheetRecipe, sheetFor } from '../material/index.ts';
 import { type BeautyOptions, renderBeauty } from './beauty.ts';
@@ -20,7 +21,7 @@ import { contactSheet, VIEWS } from './sheet.ts';
 import { previewSheet } from './sheet-tones.ts';
 
 export interface ReviewOptions {
-  /** `asset` as compiled already, any of its LODs; the ones missing are compiled here. */
+  /** `asset`'s three LODs as compiled already (with one seed); default: compiled here. */
   readonly lods?: readonly CompiledAsset[];
   readonly sheet?: PaintedSheet;
   /** Paint the asset's own sheet from this recipe (its size); `sheet` wins when both are set. */
@@ -60,10 +61,25 @@ export function detailWindows(detail: Uint32Array): { x: number; y: number }[] {
   }));
 }
 
+const LODS = [0, 1, 2] as const satisfies readonly Lod[];
+
+/** LOD0, 1 and 2 of `given`, refused unless all three are there and are `asset`'s. */
+function chainOf(asset: Asset, given: readonly CompiledAsset[]): readonly CompiledAsset[] {
+  const refuse = (cause: string): never => {
+    throw new Ts23dError('T3D_RENDER_OPTIONS', {
+      cause,
+      fix: 'pass lods: [0, 1, 2].map((lod) => compile(asset, { lod })) of the asset under review, or leave lods out',
+    });
+  };
+  const other = given.find((a) => a.name !== asset.name);
+  if (other) refuse(`lods holds '${other.name}', and the review is of '${asset.name}'`);
+  const missing = LODS.filter((lod) => !given.some((a) => a.lod === lod));
+  if (missing.length > 0) refuse(`lods lacks ${missing.map((lod) => `LOD${lod}`).join(', ')}`);
+  return LODS.flatMap((lod) => given.find((a) => a.lod === lod) ?? []);
+}
+
 export function reviewPack(asset: Asset, o: ReviewOptions = {}): ReviewPack {
-  const lods = ([0, 1, 2] as Lod[]).map(
-    (lod) => o.lods?.find((a) => a.lod === lod) ?? compile(asset, { lod }),
-  );
+  const lods = o.lods ? chainOf(asset, o.lods) : LODS.map((lod) => compile(asset, { lod }));
   const lod0 = lods[0] ?? compile(asset);
   const lod2 = lods[2] ?? lod0;
   const sheet = o.sheet ?? (o.sheetRecipe ? sheetFor(lods, o.sheetRecipe) : undefined);

@@ -7,7 +7,10 @@ import { type Field, sdf } from '../primitives/index.ts';
 
 const meshed = new WeakMap<Field, { readonly key: string; readonly mesh: Mesh }>();
 
-/** `field` meshed in `bounds` at `cell` metres, all one `color`. A field keeps its last meshing. */
+/**
+ * `field` meshed in `bounds` at `cell` metres, all one `color`. A field keeps its last meshing, so
+ * it must be pure: another shape is another function, never this one with its captures changed.
+ */
 export function rootSurface(
   field: Field,
   bounds: readonly [Vec3, Vec3],

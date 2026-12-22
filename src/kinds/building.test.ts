@@ -26,6 +26,8 @@ const build = (o: Partial<FacadeOptions>) =>
 describe('facade', () => {
   it('refuses a side that is not one (its openings silently went on the right wall)', () => {
     expect(() => build({ sides: ['north' as 'front'] })).toThrow(/T3D_RECIPE_INVALID.*'north'/);
+    const missing = undefined as unknown as 'front';
+    expect(() => build({ sides: [missing, 'front'] })).toThrow(/T3D_RECIPE_INVALID.*'undefined'/);
   });
 
   it('a narrow door with a kit builds at LOD0: a plain leaf where panels have no room', () => {

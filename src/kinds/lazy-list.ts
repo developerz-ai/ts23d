@@ -10,6 +10,8 @@ export function liveList<T>(read: () => readonly T[]): readonly T[] {
     has: (_, key) => Reflect.has(read(), key),
     ownKeys: () => Reflect.ownKeys(read()),
     getOwnPropertyDescriptor: (_, key) => Reflect.getOwnPropertyDescriptor(read(), key),
+    // Frozen, the empty array behind it would have to answer for itself: every read would throw.
+    preventExtensions: () => false,
   });
 }
 

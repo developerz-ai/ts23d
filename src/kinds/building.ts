@@ -55,10 +55,10 @@ export function facade(ctx: BuildContext, o: FacadeOptions): void {
       cause: `facade '${o.prefix}': windowRatio is ${ratio}`,
       fix: 'windowRatio is the window height as a share of the storey: 0.1–1 (default 0.6)',
     });
-  const stray = o.sides.find((s) => !SIDES.includes(s));
-  if (stray !== undefined)
+  const stray = o.sides.findIndex((s) => !SIDES.includes(s));
+  if (stray >= 0)
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `facade '${o.prefix}': '${String(stray)}' is not a side`,
+      cause: `facade '${o.prefix}': '${String(o.sides[stray])}' is not a side`,
       fix: `sides are ${SIDES.join(', ')} (front = +X, left = +Y)`,
     });
   const depth = 0.08;

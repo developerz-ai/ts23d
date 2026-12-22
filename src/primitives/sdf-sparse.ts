@@ -49,8 +49,9 @@ export function sampleSparse(l: SparseLattice, field: Field, lipschitz: number):
     const [ci, cj, ck] = [middle(i, i1), middle(j, j1), middle(k, k1)];
     const c = field(at(ci, cj, ck));
     const far = Math.abs(c) > reach;
-    // The middle of a whole block is one of its points: that sample is taken.
-    if (!far && ci === i + 2 && cj === j + 2 && ck === k + 2 && ci < nx && cj < ny && ck < nz) {
+    // The middle of a block is mostly one of its points: that sample is taken.
+    const whole = Number.isInteger(ci) && Number.isInteger(cj) && Number.isInteger(ck);
+    if (!far && whole && ci < nx && cj < ny && ck < nz) {
       const mid = ci + nx * (cj + ny * ck);
       if (!done[mid]) values[mid] = clear(c);
       done[mid] = 1;

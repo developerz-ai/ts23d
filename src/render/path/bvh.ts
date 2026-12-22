@@ -22,7 +22,7 @@ export interface Hit {
 
 export const newHit = (): Hit => ({ t: 0, tri: -1, b1: 0, b2: 0 });
 
-/** Hits within this factor of the closest tie with it: far above rounding, far below geometry. */
+/** Hits within this factor of the closest repeat the ray in order: above rounding, below geometry. */
 const TIE = 1 + 1e-9;
 /** Slack on a box's far side: a flat box must not lose a ray to rounding. */
 const SLACK = 1.0000001;

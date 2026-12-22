@@ -7,7 +7,9 @@ export function invalid(cause: string, fix: string): never {
   throw new Ts23dError('T3D_RECIPE_INVALID', { cause, fix });
 }
 
-const finite = (v: Vec3): boolean => v.every(Number.isFinite);
+// By index: `every` skips holes and says nothing of a coordinate left out.
+const finite = (v: readonly unknown[]): boolean =>
+  v.length === 3 && [0, 1, 2].every((k) => Number.isFinite(v[k]));
 
 /** Two edge vectors spanning a real parallelogram; returns |u|, |v| and the unit normal u×v. */
 export function spanOf(
@@ -50,8 +52,12 @@ export function profileOf<P extends readonly number[]>(
 ): readonly P[] {
   if (profile.length < min)
     invalid(`${what} has ${profile.length} point(s)`, `give at least ${min} points`);
-  const bad = profile.findIndex((p) => !p.every(Number.isFinite));
-  if (bad >= 0) invalid(`${what} point ${bad} has a NaN or Infinity`, 'pass finite metre values');
+  const bad = profile.findIndex((p) => p.length < 2 || !Array.from(p).every(Number.isFinite));
+  if (bad >= 0)
+    invalid(
+      `${what} point ${bad} has a NaN, an Infinity or no second number`,
+      'pass finite metre values',
+    );
   return profile;
 }
 
@@ -80,7 +86,7 @@ export function positive(what: string, n: number, example: string): number {
  */
 export function colorOf<O extends object>(what: string, o: O, known: Record<keyof O, true>): void {
   const c: unknown = (o as { color?: unknown }).color;
-  if (Array.isArray(c) && c.length === 3 && c.every(Number.isFinite)) return;
+  if (Array.isArray(c) && finite(c)) return;
   const stray = Object.keys(o).filter((k) => !Object.hasOwn(known, k));
   const got = c === undefined ? 'is missing' : `is ${JSON.stringify(c)}, not 3 finite numbers`;
   const named = stray.length ? ` (unknown option ${stray.map((k) => `'${k}'`).join(', ')})` : '';

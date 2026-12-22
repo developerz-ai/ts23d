@@ -29,30 +29,37 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * Math.min
 
 interface Scalp {
   readonly field: Field;
-  readonly box: [Vec3, Vec3];
+  /** Frozen: later builds of the head are handed the same one. */
+  readonly box: readonly [Vec3, Vec3];
 }
 
 /** The last head measured (its points copied) and what came of it: every LOD of a face warps the
  *  same base to the same bits. */
-let last: { readonly head: FaceHead; readonly p: Float64Array; readonly scalp: Scalp } | null =
-  null;
+let last: {
+  readonly head: FaceHead;
+  readonly neckZ: number;
+  readonly p: Float64Array;
+  readonly scalp: Scalp;
+} | null = null;
 
 /** The head and neck (not the shoulders) as a distance field, and its box. */
 export function scalpOf(head: FaceHead): Scalp {
   const { p, q } = head.mesh;
+  const neckZ = head.map(MIDLINE.menton)[2] - 0.09 * head.scale;
   const same =
     last !== null &&
     last.head.scale === head.scale &&
+    last.neckZ === neckZ &&
     last.head.mesh.q === q &&
     last.p.length === p.length &&
     last.p.every((v, i) => v === p[i]);
-  if (!last || !same) last = { head, p: p.slice(), scalp: measureScalp(head) };
+  if (!last || !same) last = { head, neckZ, p: p.slice(), scalp: measureScalp(head, neckZ) };
   return last.scalp;
 }
 
-function measureScalp(head: FaceHead): Scalp {
+/** The scalp of the part of the head above `neckZ`. */
+function measureScalp(head: FaceHead, neckZ: number): Scalp {
   const s = head.scale;
-  const neckZ = head.map(MIDLINE.menton)[2] - 0.09 * s;
   const q = head.mesh.q.filter((_, i, a) => {
     const f0 = i - (i % 4);
     for (let k = 0; k < 4; k++)
@@ -64,10 +71,10 @@ function measureScalp(head: FaceHead): Scalp {
   const [lo, hi] = f.bounds;
   return {
     field: f.field,
-    box: [
-      [lo[0] - 0.03, lo[1] - 0.03, lo[2]],
-      [hi[0] + 0.03, hi[1] + 0.03, hi[2] + 0.03],
-    ],
+    box: Object.freeze([
+      Object.freeze([lo[0] - 0.03, lo[1] - 0.03, lo[2]] as const),
+      Object.freeze([hi[0] + 0.03, hi[1] + 0.03, hi[2] + 0.03] as const),
+    ] as const),
   };
 }
 
@@ -186,7 +193,7 @@ export interface HairSculpt {
   readonly mesh: Mesh;
   /** The head with its hair mass (negative inside): what strand cards root on. */
   readonly field: Field;
-  readonly box: [Vec3, Vec3];
+  readonly box: readonly [Vec3, Vec3];
 }
 
 /** The sculpted hair (the cap under the strand cards, the far LOD's whole hair) and its field. */
@@ -196,7 +203,7 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
   const s = head.scale;
   const { field: scalp, box: head0 } = scalpOf(head);
   // Long hair falls past the neck: the box reaches the shoulders.
-  const box: [Vec3, Vec3] =
+  const box: readonly [Vec3, Vec3] =
     st.cut === 'long'
       ? [[head0[0][0] - 0.03 * s, head0[0][1] - 0.02 * s, head0[0][2] - 0.1 * s], head0[1]]
       : head0;

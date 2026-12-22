@@ -35,16 +35,21 @@ describe('opening', () => {
     }
   });
 
-  it('a door too small for panels is a plain leaf at LOD0, as at LOD1, not an error', () => {
+  it('a door keeps the panels it has room for: none is a plain leaf, not an error', () => {
     const door: OpeningOptions = { ...win, kind: 'door', width: 0.9, height: 2.1 };
     const panelled = triangleCount(opening(door)) - triangleCount(opening(door, 1));
-    expect(panelled).toBeGreaterThan(0);
-    // A 0.3 m cupboard door, a 0.6 m hatch: each used to fail inside `box`, at LOD0 only.
-    for (const size of [{ width: 0.3 }, { height: 0.6 }]) {
+    const [knob, panel] = [12, 10];
+    expect(panelled).toBe(knob + 4 * panel);
+    // A 0.3 m cupboard door, a 0.6 m hatch: each used to fail inside `box`, at LOD0 only. The hatch
+    // has room for the two lower panels; on a 0.22 m flap they would stand over its top.
+    for (const [size, panels] of [
+      [{ width: 0.3 }, 0],
+      [{ height: 0.6 }, 2],
+      [{ height: 0.22 }, 0],
+    ] as const) {
       const small = { ...door, ...size };
       const more = triangleCount(opening(small)) - triangleCount(opening(small, 1));
-      expect(more).toBeGreaterThan(0); // its knob
-      expect(more).toBeLessThan(panelled);
+      expect(more).toBe(knob + panels * panel);
     }
   });
 

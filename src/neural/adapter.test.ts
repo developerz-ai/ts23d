@@ -121,6 +121,9 @@ test('a listed model keeps what it is picked and keyed by, whatever the credenti
     licence: 'MIT, key weightsSha256',
     weightsSha256: 'a'.repeat(64),
   } as const;
+  expect(() => listedModels('http', [{ ...m, weightsSha256: 'weightsSha256' }])).toThrow(
+    /weights hash repeats/,
+  );
   const [listed] = listedModels('http', [m]);
   expect(listed).toEqual({ ...m, licence: 'MIT, key …' });
 });

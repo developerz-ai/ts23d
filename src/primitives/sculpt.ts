@@ -14,7 +14,7 @@ import { invalid } from './check.ts';
 import { editBounds, isAdd, type SculptEdit } from './sculpt-edit.ts';
 import { fullList } from './sculpt-fold.ts';
 import { prunedFold } from './sculpt-prune.ts';
-import { compile, lipschitzExtra } from './sculpt-tree.ts';
+import { compile, declaredSlope, lipschitzExtra } from './sculpt-tree.ts';
 import { sdf } from './sdf.ts';
 import type { DetailRegion } from './sdf-detail.ts';
 import type { BlendKernel, Field } from './sdf-ops.ts';
@@ -34,7 +34,10 @@ export interface SculptField {
   readonly colorAt: (p: Vec3) => Vec3;
   /** Edits' bounds grown by their blend radii. */
   readonly bounds: readonly [Vec3, Vec3];
-  /** Upper bound on |∇field|: 1.25 (shapes) plus the strokes' declared cost where most overlap. */
+  /**
+   * The slope to mesh it at: 1.25, or the steepest a field edit declares, plus the strokes' declared
+   * cost where most overlap. No proof: a field edit that declares no `lipschitz` may be steeper.
+   */
   readonly lipschitz: number;
 }
 
@@ -83,8 +86,8 @@ export function sculptField(
       return [rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0];
     },
     bounds,
-    // sdf's default for near-exact fields; strokes add their declared cost on top.
-    lipschitz: 1.25 + lipschitzExtra(nodes),
+    // sdf's default for near-exact fields, or what a field says of itself; strokes add to it.
+    lipschitz: Math.max(1.25, declaredSlope(edits)) + lipschitzExtra(nodes),
   };
 }
 

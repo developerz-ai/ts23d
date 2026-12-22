@@ -65,8 +65,11 @@ export interface ScalpCardOptions {
  *  too slow to query at every card step, its lattice nodes are shared by neighbouring cards. */
 function lattice(f: (p: Vec3) => number, cell: number): (p: Vec3) => number {
   const memo = new Map<number, number>();
-  // One number per node: ±2^16 cells a side (262 m at 4 mm), all under 2^53.
+  // One number per node: ±2^16 cells a side (262 m at 4 mm), all under 2^53. Past that two nodes
+  // would share one: those are asked every time.
   const node = (i: number, j: number, k: number): number => {
+    if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) >= 65536)
+      return f([i * cell, j * cell, k * cell]);
     const key = ((i + 65536) * 131072 + j + 65536) * 131072 + k + 65536;
     let v = memo.get(key);
     if (v === undefined) {

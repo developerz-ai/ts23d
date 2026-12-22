@@ -44,12 +44,15 @@ function mark({ uvs, indices }: Mesh, hit: Uint8Array): void {
     const u0 = Math.min(uvs[a] ?? 0, uvs[b] ?? 0, uvs[c] ?? 0) - HAIR;
     const u1 = Math.max(uvs[a] ?? 0, uvs[b] ?? 0, uvs[c] ?? 0) + HAIR;
     const c0 = Math.floor(u0 * SHEET_CELLS);
-    const c1 = Math.min(Math.floor(u1 * SHEET_CELLS), c0 + SHEET_CELLS - 1);
+    // Counted from c0: past 2^53 a cell number plus one is itself.
+    const cells = Math.min(Math.floor(u1 * SHEET_CELLS) - c0, SHEET_CELLS - 1);
     const r0 = clamp(Math.floor((v0 - CELL_V0) * SHEET_CELLS), 0, CELL_ROWS - 1);
     const r1 = clamp(Math.floor((v1 - CELL_V0) * SHEET_CELLS), 0, CELL_ROWS - 1);
     for (let r = r0; r <= r1; r++)
-      for (let k = c0; k <= c1; k++)
-        hit[STRIP_ROWS + r * SHEET_CELLS + (((k % SHEET_CELLS) + SHEET_CELLS) % SHEET_CELLS)] = 1;
+      for (let k = 0; k <= cells; k++)
+        hit[
+          STRIP_ROWS + r * SHEET_CELLS + ((((c0 + k) % SHEET_CELLS) + SHEET_CELLS) % SHEET_CELLS)
+        ] = 1;
   }
 }
 

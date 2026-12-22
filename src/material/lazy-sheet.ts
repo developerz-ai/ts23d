@@ -52,12 +52,13 @@ export function lazySheet(
 ): PaintedSheet {
   validateSheet(recipe);
   const size = recipe.size ?? 4096;
-  // The recipes as they are now: the house table is mutable.
+  // The recipes as they are now: the house tables and the caller's maps are mutable.
   const look: SheetRecipe = {
     ...recipe,
     strips: Object.fromEntries(
       STRIPS.map((id) => [id, recipe.strips[id] ?? DEFAULT_SHEET.strips[id]]),
     ),
+    cells: { ...DEFAULT_SHEET.cells, ...recipe.cells },
   };
   const maps = blankSheet(size);
   paintStrips(maps, recipe, strips as readonly StripId[]);

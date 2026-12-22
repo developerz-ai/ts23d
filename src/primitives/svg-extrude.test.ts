@@ -112,6 +112,27 @@ describe('extrudeSvg', () => {
     }
   });
 
+  it('refuses a bevel too wide for one arm or one wall, though the rest of the drawing has room', () => {
+    const cut = (d: string, bevel: number) =>
+      extrudeSvg(`<svg viewBox="0 0 30 30"><path d="${d}"/></svg>`, {
+        scale: 1,
+        depth: 9,
+        bevel,
+        color: WHITE,
+      });
+    // An L with a 2-unit arm; a frame whose left wall is 3 units and the others 10 or more.
+    for (const [d, most] of [
+      ['M0 0H12V2H6V10H0Z', 1],
+      ['M0 0H26V26H0Z M3 8V18H13V8Z', 1.5],
+    ] as const) {
+      expect(openEdges(cut(d, most - 0.1))).toBe(0);
+      expect(() => cut(d, most + 0.25)).toThrow('T3D_RECIPE_INVALID');
+    }
+    // A corner rounded to 1 unit: past its centre the chamfer folds over itself.
+    expect(openEdges(cut('M1 0H12V12H0V1A1 1 0 0 1 1 0Z', 0.9))).toBe(0);
+    expect(() => cut('M1 0H12V12H0V1A1 1 0 0 1 1 0Z', 1.4)).toThrow('T3D_RECIPE_INVALID');
+  });
+
   it('is watertight and wound outward, with and without a bevel, in every view', () => {
     for (const view of ['front', 'side', 'top'] as const)
       for (const bevel of [0, 0.01]) {

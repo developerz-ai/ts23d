@@ -8,7 +8,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `t3d new <name>` writes a dossier and a recipe that passes QA as it is; `t3d explain <code>` prints the cause and fix of any `T3D_*` code, QA codes included.
 - Gallery: every asset has its own page (facts, sources, build command, share image) that works without JavaScript, and the gallery has search. The first page loads 225 KB instead of 1.5 MB.
 - `lazyList` and `cachedField` for recipes that sculpt, and the creature option `paint: false`: the shape without its coat, for tests.
-- `reviewPack(asset, { lods })` takes LODs that are already compiled.
+- `reviewPack(asset, { lods })` takes the asset's three LODs when they are compiled already.
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
@@ -30,6 +30,8 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- A sculpt field edit's declared `lipschitz` now also sets the slope used for meshing; `extrudeSvg` refuses bevels that fold a thin arm, a thin wall or a tight corner; `defineCreature` keeps its own copy of the spec.
+- A material whose texture graph failed can be defined again under the same id once it is corrected.
 - `t3d build` puts an asset's files in place together at the end: a build that fails or is stopped before that leaves the last whole set. A GLB is written only after the shared trim sheet shows its rows.
 - Recipes that call `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` when built with the installed package; every runtime now gets the same copy of the library (D633).
 - `t3d concept` and `t3d neural run` buy only on the model they priced, and two runs filling one recipe buy each output once, whatever their `TS23D_HOME`.
@@ -51,9 +53,8 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - Primitives refuse NaN positions, negative blends, flat sweep sections and bevels wider than the shape; heightfield skirts emit no zero-area walls.
 
 ### Security
-- Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. A finish endpoint is a plain URL: secrets go in `headers`. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
+- Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. Errors and the provenance of a finished asset name the endpoint's host alone. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
 - The value of a header you configure is treated as a credential when it has eight characters or more, or when the header's name or scheme says so (`accept`, `user-agent` and the like never are); a server text with one too short to blank is withheld.
-- Every header value you configure is treated as a credential; a server text with one too short to blank is withheld.
 - API keys are no longer sent along a redirect, nor passed to Blender, CAD, Godot or model tools. Errors never show a refused server URL, a redirect's path or a key the server quotes, and `headers` are sent only over https or to this machine.
 - The local model server refuses requests from web pages, and downloads and replies have size limits.
 

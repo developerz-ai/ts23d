@@ -79,6 +79,7 @@ export function spatialVariance(
     0.2126 * (f.color[q * 3] ?? 0) +
     0.7152 * (f.color[q * 3 + 1] ?? 0) +
     0.0722 * (f.color[q * 3 + 2] ?? 0);
+  out.fill(0, y0 * W, y1 * W);
   for (let y = y0; y < y1; y++)
     for (let x = 0; x < W; x++) {
       if (!f.mask[y * W + x]) continue;

@@ -15,6 +15,13 @@ describe('lazyList', () => {
     expect(calls).toBe(2);
   });
 
+  it('cannot be frozen, and still reads after someone tried', () => {
+    const list = lazyList(() => [1, 2]);
+    expect(() => Object.freeze(list)).toThrow(TypeError);
+    expect(Object.keys(list)).toEqual(['0', '1']);
+    expect([...list]).toEqual([1, 2]);
+  });
+
   it('is an array to everyone, and made once, on the first read', () => {
     let calls = 0;
     const list = lazyList(() => {

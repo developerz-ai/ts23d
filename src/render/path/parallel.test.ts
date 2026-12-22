@@ -2,7 +2,7 @@
 // published dist/ (the bundled chunk sits at dist/, the worker at dist/render/path/worker.js).
 // A failing worker fails the render with a coded error: it never hangs it, nor the next one.
 
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { compile, defineAsset } from '../../core/index.ts';
 import type { PaintedSheet } from '../../material/index.ts';
 import { box } from '../../primitives/index.ts';
@@ -11,7 +11,7 @@ import { shareAll, sharedU8 } from '../shared.ts';
 import { sheetTextures } from '../texture.ts';
 import { newPrint } from './develop.ts';
 import { newFilm } from './film.ts';
-import { type RenderJob, renderThreads, workerUrl } from './parallel.ts';
+import { IDLE_MOST, type RenderJob, renderThreads, workerUrl } from './parallel.ts';
 import { makeSky } from './sky.ts';
 import { worldData } from './world.ts';
 
@@ -91,7 +91,7 @@ describe('renderThreads', () => {
     const Real = globalThis.Worker;
     const url = URL.createObjectURL(new Blob(['throw new Error("cannot load")']));
     const deaths: Promise<void>[] = [];
-    // As when the script fails to load: more members than any test here leaves waiting.
+    // As when the script fails to load: as many members as may wait, more than any test here leaves.
     globalThis.Worker = class extends Real {
       constructor() {
         super(url);
@@ -102,18 +102,64 @@ describe('renderThreads', () => {
       const refuse = (): RenderJob => {
         throw new RangeError('no such asset');
       };
-      await expect(renderThreads(12, refuse)).rejects.toThrow('no such asset');
+      await expect(renderThreads(IDLE_MOST, refuse)).rejects.toThrow('no such asset');
     } finally {
       globalThis.Worker = Real;
     }
     expect(deaths.length).toBeGreaterThan(0);
     await Promise.all(deaths);
-    expect((await pixels(12)).equals(await pixels(1))).toBe(true);
+    expect((await pixels(IDLE_MOST)).equals(await pixels(1))).toBe(true);
   });
 
   it('gives the same bytes whatever the crew, more members than tiles included', async () => {
     const alone = await pixels(1);
     expect(alone.some((b) => b !== alone[0])).toBe(true);
     for (const n of [2, 5]) expect((await pixels(n)).equals(alone)).toBe(true);
+  });
+
+  it('keeps no more workers waiting than a usual render needs, and ends the rest', async () => {
+    const ended = spyOn(globalThis.Worker.prototype, 'terminate');
+    try {
+      await pixels(IDLE_MOST + 4);
+      expect(ended).toHaveBeenCalledTimes(4);
+    } finally {
+      ended.mockRestore();
+    }
+  });
+
+  it('lets go of the workers it got when the system gives no more, with a coded error', async () => {
+    const Real = globalThis.Worker;
+    // Bun's workers say whether they keep the process alive.
+    type Held = new (url: string | URL) => Worker & { ref(): void; unref(): void };
+    const held = new Set<Worker>();
+    let made = 0;
+    globalThis.Worker = class extends (Real as unknown as Held) {
+      constructor(url: string | URL) {
+        if (++made > 1) throw new Error('no more threads');
+        super(url);
+      }
+      override ref(): void {
+        held.add(this);
+        super.ref();
+      }
+      override unref(): void {
+        held.delete(this);
+        super.unref();
+      }
+      override terminate(): void {
+        held.delete(this);
+        super.terminate();
+      }
+    };
+    try {
+      await expect(renderThreads(IDLE_MOST + 2, job)).rejects.toThrow(
+        /T3D_RENDER_OPTIONS.*no more threads/,
+      );
+    } finally {
+      globalThis.Worker = Real;
+    }
+    expect(made).toBe(2);
+    expect(held.size).toBe(0);
+    expect((await pixels(2)).equals(await pixels(1))).toBe(true);
   });
 });

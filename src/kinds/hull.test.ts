@@ -48,6 +48,7 @@ describe('hull', () => {
       [{ entrance: 0 }, 'entrance is 0'], // no bow: full beam at the stem
       [{ sheer: [-3, 0] }, 'sheer is [-3, 0]'], // the bow's deck under water
       [{ sheer: [Number.NaN, 0] }, 'sheer is [NaN, 0]'],
+      [{ freeboard: 2, sheer: [0, -1.6] }, 'sheer is [0, -1.6]'], // the counter above its deck
       [{ bulwark: -1 }, 'bulwark is -1'],
       [{ stern: 'square' as 'round' }, "stern 'square'"],
     ];

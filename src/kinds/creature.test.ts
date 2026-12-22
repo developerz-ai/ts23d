@@ -50,6 +50,8 @@ describe('creature spec: refuses the impossible first', () => {
       [{ height: 5 }, 'over 1.6× length'],
       [{ colours: { ...C, iris: undefined as unknown as Vec3 } }, 'colours.iris is missing'],
       [{ colours: { ...C, coat: '#aabbcc' as unknown as Vec3 } }, "colours.coat is '#aabbcc'"],
+      // biome-ignore lint/suspicious/noSparseArray: a hole is what is tested.
+      [{ colours: { ...C, coat: [0.4, , 0.25] as unknown as Vec3 } }, 'colours.coat is [0.4, '],
       [{ colours: { ...C, belly: [0.5, Number.NaN, 0.5] } }, 'colours.belly is [0.5, NaN, 0.5]'],
       [{ pattern: { kind: 'stripes' } as CreaturePattern }, 'pattern.scale is missing'],
       [

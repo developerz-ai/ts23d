@@ -80,4 +80,7 @@ it('a field that never ends stops at the animal’s height; an empty one has no 
   expect({ width: all.width, depth: all.depth }).toEqual(walked(b, () => -1));
   expect(all.width).toBeGreaterThanOrEqual(2 * b.height);
   expect(chestSection(b, () => 1)).toEqual({ width: 0, depth: 0, ratio: 0, swell: 0 });
+  // A height with no thousandth: no step to probe with, so nothing is measured (it never ended).
+  const speck = { ...b, height: Number.MIN_VALUE };
+  expect(chestSection(speck, () => 1).width).toBe(0);
 });

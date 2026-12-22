@@ -116,6 +116,43 @@ describe('pruned fold', () => {
     expect(fold(short, c, 0, null)).toBe(fold(full, c, 0, null));
   });
 
+  it('an edit whose value overflows at the centre of a cube is still asked elsewhere in it', () => {
+    const ball: SculptEdit = { shape: 'sphere', at: [2, 0, 0], size: 0.1 };
+    const slab: SculptEdit = {
+      shape: 'superellipsoid',
+      at: [0, 0, 0],
+      size: [1, 1, 1],
+      power: 2048,
+    };
+    const full = fullList(compile([ball, ball, slab], SKIN, false), SKIN);
+    const pruned = prunedFold(full, [
+      [-1.8, -1.8, -1.8],
+      [2.1, 1.8, 1.8],
+    ]);
+    const p: Vec3 = [0.75, 0, 0];
+    expect(fold(full, p, 0, null)).toBeLessThan(0);
+    for (let i = 0; i < 40; i++) expect(pruned(p, null)).toBe(fold(full, p, 0, null));
+  });
+
+  it('counts what its lists hold, not only its cubes: edits on one spot stay in every list', () => {
+    const heap = Array.from({ length: 1500 }, (_, i): SculptEdit => {
+      return { shape: 'sphere', at: [0, 0, 0], size: 0.5 + i * 1e-6 };
+    });
+    const full = fullList(compile(heap, SKIN, false), SKIN);
+    const box: [Vec3, Vec3] = [
+      [-0.5, -0.5, -0.5],
+      [0.5, 0.5, 0.5],
+    ];
+    const pruned = prunedFold(full, box);
+    Bun.gc(true);
+    const before = heapStats().heapSize + heapStats().extraMemorySize;
+    for (const p of clusters(createRng(4), box, 250)) pruned(p, null);
+    Bun.gc(true);
+    const after = heapStats().heapSize + heapStats().extraMemorySize;
+    pruned([0, 0, 0], null); // still alive when it was measured
+    expect((after - before) / 1_048_576).toBeLessThan(40);
+  }, 60_000);
+
   it('holds no more cubes than it may keep, and gives the same bits after dropping them', () => {
     const full = list(LIMB);
     const points = [...clusters(createRng(33), BOX, 600)];

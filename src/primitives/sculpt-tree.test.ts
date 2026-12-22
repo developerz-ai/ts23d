@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, type Mesh, Ts23dError } from '../core/index.ts';
+import { boundsOf, dmath, type Mesh, Ts23dError } from '../core/index.ts';
 import { openEdges } from './closed.ts';
-import { type SculptEdit, sculpt } from './sculpt.ts';
+import { type SculptEdit, sculpt, sculptField } from './sculpt.ts';
 import { BUSY, SKIN } from './sculpt-fixtures.ts';
 
 const fails = (f: () => unknown): Ts23dError => {
@@ -29,6 +29,25 @@ describe('sculpt tree', () => {
     expect(e.code).toBe('T3D_RECIPE_INVALID');
     expect(e.message).toContain('group 1');
     expect(e.fix).toContain("op: 'add'");
+  });
+
+  it('a field declared steep is meshed as steep: its surface is not skipped', () => {
+    const steep: SculptEdit = {
+      field: (p) => 100 * (dmath.hypot(p[0] - 1, p[1] - 1, p[2] - 1) - 0.2),
+      bounds: [
+        [0, 0, 0],
+        [8, 8, 8],
+      ],
+      lipschitz: 100,
+    };
+    expect(sculptField([steep], { color: SKIN }).lipschitz).toBe(100);
+    expect(sculptField([{ group: [steep] }], { color: SKIN }).lipschitz).toBe(100);
+    const m = sculpt({ edits: [steep], resolution: 0.25, color: SKIN });
+    expect(boundsOf(m).max[0]).toBeLessThan(1.5);
+    // Shapes and fields that declare less keep the bound the grid always had.
+    const { lipschitz: _, ...plain } = steep;
+    expect(sculptField([plain], { color: SKIN }).lipschitz).toBe(1.25);
+    expect(sculptField([{ ...plain, lipschitz: 1 }], { color: SKIN }).lipschitz).toBe(1.25);
   });
 
   it('a group trims only its own shapes', () => {

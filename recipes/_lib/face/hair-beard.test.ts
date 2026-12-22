@@ -99,6 +99,29 @@ describe('scalp field', () => {
     expect(scalpOf(head).field(p)).toBe(first.field(p));
   });
 
+  it('a head whose chin sits higher keeps less neck: it is measured anew', () => {
+    const first = scalpOf(head);
+    const up = (p: Vec3): Vec3 => {
+      const q = head.map(p);
+      return [q[0], q[1], q[2] + 0.04];
+    };
+    const short = scalpOf({ ...head, map: up });
+    expect(short).not.toBe(first);
+    // Eight centimetres under the chin the first head has a neck; this one was cut above it.
+    const chin = head.map(MIDLINE.menton);
+    const neck: Vec3 = [chin[0] - 0.05, 0, chin[2] - 0.08];
+    expect(first.field(neck)).toBeLessThan(0.005);
+    expect(short.field(neck)).toBeGreaterThan(0.02);
+  });
+
+  it('its box is not the caller’s to edit: it is every later build’s too', () => {
+    const { box } = scalpOf(head);
+    const low = box[0][2];
+    expect(() => Object.assign(box, [[9, 9, 9]])).toThrow();
+    expect(() => Object.assign(box[0], [9, 9, 9])).toThrow();
+    expect(scalpOf(head).box[0][2]).toBe(low);
+  });
+
   it('a head moved in place is another head', () => {
     const moved = faceHead(dwarf, createRng(1));
     const before = scalpOf(moved);

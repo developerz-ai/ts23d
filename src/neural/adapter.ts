@@ -165,10 +165,10 @@ export function listedModels(
   models: readonly NeuralModelInfo[],
 ): readonly NeuralModelInfo[] {
   for (const m of models)
-    if (!/^\P{Cc}+$/u.test(m.id) || holdsSecret(m.id))
+    if (!/^\P{Cc}+$/u.test(m.id) || holdsSecret(m.id) || holdsSecret(m.weightsSha256 ?? ''))
       failed(
-        `${adapter} lists a model whose id is not plain text, or repeats a credential of yours`,
-        'fix the id on the server: it is printed, and written into record.json',
+        `${adapter} lists a model whose id is not plain text, or whose id or weights hash repeats a credential of yours`,
+        'fix it on the server: both are printed, and written into record.json',
       );
   // What the server says in its own words is cleaned. Field names, the id (looked at above), the task
   // and the weights' hash are what a model is picked and keyed by.

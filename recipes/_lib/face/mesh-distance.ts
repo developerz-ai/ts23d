@@ -290,7 +290,8 @@ export function propagate(
 /**
  * Unsigned distance and closest triangle for every node within `reach` of the triangles listed in
  * `tris` (first-index offsets into the mesh's indices, `G` from `trianglesOf`); other nodes stay
- * +Infinity / -1. A tie goes to the triangle listed first.
+ * +Infinity / -1. A triangle takes a node it is nearer to than the distance stored there, which is
+ * rounded to a float: of two equally near the first listed stays, unless its distance rounded up.
  */
 export function band(
   G: Float64Array,

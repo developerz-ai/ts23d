@@ -3,7 +3,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
 import { sheetWith } from './asset-sheet.ts';
-import { defineMaterial, materialSnapshot, resetMaterials } from './define.ts';
+import { defineMaterial, materialOf, materialSnapshot, resetMaterials } from './define.ts';
 import { DEFAULT_SHEET } from './generator.ts';
 import { callerIn } from './graph-check.ts';
 import { tex } from './tex/index.ts';
@@ -50,6 +50,30 @@ describe('checking a material graph', () => {
   });
 });
 
+describe('a graph beside its definition', () => {
+  it('is checked in a copy of the recipe too: a restyled strip cannot carry a bad graph past it', () => {
+    const id = defineMaterial({ id: 'graph_copied', roughness: 0.5, graph: flat(3).graph });
+    const strips = { ...recipe.strips, [id]: { ...materialOf(id).recipe, roughness: 0.4 } };
+    expect(() => sheetWith([id], { ...recipe, strips })).toThrow(
+      /T3D_MATERIAL_INVALID: material 'graph_copied' \(defined at /,
+    );
+  });
+
+  it('can be corrected under the same id once it failed; a definition that stands cannot', () => {
+    const def = { id: 'graph_fixed', roughness: 0.5 } as const;
+    const id = defineMaterial({ ...def, graph: flat(3).graph });
+    const good = { ...def, row: 5, graph: flat(0.4).graph };
+    // Not painted yet: nobody knows it is bad, and two definitions of one name are a conflict.
+    expect(() => defineMaterial(good)).toThrow('T3D_MATERIAL_CONFLICT');
+    expect(() => sheetWith([id], recipe)).toThrow('T3D_MATERIAL_INVALID');
+    expect(defineMaterial(good)).toBe(id);
+    expect(() => sheetWith([id], recipe)).not.toThrow();
+    expect(() => defineMaterial({ ...def, graph: flat(0.6).graph })).toThrow(
+      'T3D_MATERIAL_CONFLICT',
+    );
+  });
+});
+
 describe('callerIn', () => {
   it("finds the first frame outside the folder of the top one, in each engine's format", () => {
     const v8 = `Error: x
@@ -61,6 +85,14 @@ describe('callerIn', () => {
     expect(callerIn(bare)).toBe('/p/assets/a.ts:3:4');
     const firefox = 'f@https://x.dev/lib/a.js:1:2\ng@https://x.dev/recipes/b.js:5:6';
     expect(callerIn(firefox)).toBe('https://x.dev/recipes/b.js:5:6');
+    // Package folders carry an `@`: Bun and pnpm store them as name@version.
+    const store = `Error: x
+    at checkLater (/w/node_modules/.bun/lib@1.2.0/src/graph-check.ts:24:16)
+    at defineMaterial (/w/node_modules/.bun/lib@1.2.0/src/define.ts:99:3)
+    at /work/repo@2/assets (old)/a.ts:7:20`;
+    expect(callerIn(store)).toBe('/work/repo@2/assets (old)/a.ts:7:20');
+    const scoped = 'f@https://x.dev/@lib/a.js:1:2\n@https://x.dev/repo@2/b.js:5:6';
+    expect(callerIn(scoped)).toBe('https://x.dev/repo@2/b.js:5:6');
     expect(callerIn('')).toBeUndefined();
   });
 });

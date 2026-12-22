@@ -130,7 +130,7 @@ function panels(o: OpeningOptions, w: number, h: number): Mesh[] {
       [0.15, h * 0.38],
       [0.15 + h * 0.38 + 0.15, h - 0.45 - h * 0.38],
     ] as const) {
-      if (!(pw > 0 && ph > 0)) continue; // a cupboard door or a hatch: a plain leaf
+      if (!(pw > 0 && ph > 0 && z0 + ph < h)) continue; // a cupboard door or a flap: a plain leaf
       out.push(
         box({
           size: [0.02, pw, ph],

@@ -2,7 +2,8 @@
 // ground for presentation scenes. Smooth normals by central differences; UVs tile in metres.
 // `cells` is the LOD knob — a recipe passes fewer cells at LOD 1/2. `skirt` drops walls from
 // the edges to a base height: a solid map tile / diorama block that stands on z = 0.
-//   triangles = 2 · cx · cy + (skirt ? 4 · (cx + cy) : 0)
+//   triangles = 2 · cx · cy + (skirt ? up to 4 · (cx + cy) : 0): a rim cell whose terrain lies on the
+//   base has no wall, one with a corner on it a single triangle
 
 import { type Mesh, MeshBuilder, normalize, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
@@ -13,6 +14,7 @@ export interface HeightfieldOptions {
   /** [minX, minY, maxX, maxY] in metres. */
   readonly rect: readonly [number, number, number, number];
   readonly cells: readonly [number, number];
+  /** Asked one cell past the rect too, for the rim's normals; not finite there = it ends at the rim. */
   readonly height: (x: number, y: number) => number;
   /** Vertex colour per point (e.g. darker in ruts, greener on slopes). */
   readonly color: Vec3 | ((x: number, y: number, z: number) => Vec3);
@@ -54,20 +56,28 @@ export function heightfield(o: HeightfieldOptions): Mesh {
       // Central differences: n ∝ [(hL − hR) / dx, (hD − hU) / dy, 2]. Scaled by min(dx, dy) so a
       // square grid multiplies by exactly 1 (D-normal on rectangular cells, same bytes on square).
       const m = Math.min(dx, dy);
+      // A height that ends at the rim goes on as it came: twice this point less the one before.
+      const [l, r, d, u] = [
+        o.height(x - dx, y),
+        o.height(x + dx, y),
+        o.height(x, y - dy),
+        o.height(x, y + dy),
+      ];
+      const or = (a: number, b: number): number => (Number.isFinite(a) ? a : 2 * z - b);
       const n = normalize([
-        (o.height(x - dx, y) - o.height(x + dx, y)) * (m / dx),
-        (o.height(x, y - dy) - o.height(x, y + dy)) * (m / dy),
+        (or(l, r) - or(r, l)) * (m / dx),
+        (or(d, u) - or(u, d)) * (m / dy),
         2 * m,
       ]);
       const color = typeof o.color === 'function' ? o.color(x, y, z) : o.color;
-      const u = (x - x0) / rect.metres;
+      const run = (x - x0) / rect.metres;
       grid.push({ p: [x, y, z], color });
       ids.push(
         b.vertex({
           p: [x, y, z],
           n,
           // V mirrors every band: continuous, so no triangle straddles a wrap and smears the strip.
-          uv: [rect.u0 + u * (rect.u1 - rect.u0), mirroredV(rect, y - y0, vm)],
+          uv: [rect.u0 + run * (rect.u1 - rect.u0), mirroredV(rect, y - y0, vm)],
           color,
         }),
       );

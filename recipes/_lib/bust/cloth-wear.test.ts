@@ -34,13 +34,11 @@ describe('garment wear', () => {
 });
 
 describe('garment sewing at LOD0', () => {
-  // The LOD0 layers, laid on the LOD1 skin: the same layers and cells (the elf's stitch count
-  // moves by a few), without the 2 mm skull a LOD0 skin takes seconds to sample.
   let sewn: { readonly name: string; readonly all: GarmentLayer[] }[];
   beforeAll(() => {
     sewn = busts.map(([name, b, layers]) => ({
       name,
-      all: layers(bustEdits(b, 2, 1).skin, 0),
+      all: layers(bustEdits(b, 2, 0).skin, 0),
     }));
   }, BUILD);
   for (const [name, repair] of [

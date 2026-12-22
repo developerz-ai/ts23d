@@ -47,8 +47,8 @@ export interface ChestSection {
 /** The widest cross-section along the ribcage, probed on the trunk field. */
 export function chestSection(b: Bones, f: Field = trunkField(b)): ChestSection {
   const rib = b.trunk[0];
-  if (!rib) return { depth: 0, width: 0, ratio: 0, swell: 0 };
   const step = b.height / 1000;
+  if (!rib || !(step > 0)) return { depth: 0, width: 0, ratio: 0, swell: 0 };
   // `exit`'s steps, and how many of them the widest line so far stayed inside the trunk.
   const ts = [0];
   while ((ts.at(-1) ?? 0) < b.height) ts.push((ts.at(-1) ?? 0) + step);

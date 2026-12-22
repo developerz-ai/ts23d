@@ -31,9 +31,10 @@ export interface SculptFieldEdit {
   readonly field: Field;
   readonly bounds: readonly [Vec3, Vec3];
   /**
-   * A proven upper bound on |∇field| (1 for an exact distance, a plane or a min/max of those).
+   * A proven upper bound on |∇field|: 1 for an exact distance, a plane `n · p − d` with |n| = 1 (else
+   * |n|) or a min/max of those.
    * Declared, the sculpt skips this field wherever that proves it cannot change the result;
-   * without it only `bounds` can. A bound that is too low cuts pieces off the shape.
+   * without it only `bounds` can. The mesher trusts it as well: too low cuts pieces off the shape.
    */
   readonly lipschitz?: number;
   readonly op?: 'add' | 'subtract' | 'intersect' | 'paint';

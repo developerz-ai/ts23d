@@ -63,6 +63,18 @@ describe('lazySheet', () => {
     expect(same(mine, want)).toBe(true);
   });
 
+  it("keeps the cells it was made with when the caller's map changes before they are painted", () => {
+    const cell = CELLS[0];
+    if (!cell) throw new Error('no cells');
+    const flat = (albedo: readonly [number, number, number]) =>
+      ({ kind: 'flat', scaleMetres: 1, roughness: 0.5, albedo }) as const;
+    const cells = { [cell]: flat([0.8, 0.1, 0.1]) };
+    const want = paintTrimSheet({ ...recipe, cells }, []);
+    const lazy = lazySheet({ ...recipe, cells }, []);
+    cells[cell] = flat([0.1, 0.1, 0.8]);
+    expect(same(lazy, want)).toBe(true);
+  });
+
   it('throws every time a region that cannot be painted is asked for, never a blank one', () => {
     const cell = CELLS[0];
     if (!cell) throw new Error('no cells');

@@ -46,7 +46,7 @@ export function nearestPoints(
     const [x, y, z] = flesh[f] ?? [0, 0, 0];
     const h = (hint[f] ?? 0) * 3;
     const [hx, hy, hz] = [(moved[h] ?? 0) - x, (moved[h + 1] ?? 0) - y, (moved[h + 2] ?? 0) - z];
-    let best = hx * hx + hy * hy + hz * hz;
+    let best = h >= 0 && h < n ? hx * hx + hy * hy + hz * hz : Number.POSITIVE_INFINITY;
     let at = -1;
     for (let i = 0; i < n; i += 3) {
       const dx = (moved[i] as number) - x;

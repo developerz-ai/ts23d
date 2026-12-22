@@ -85,12 +85,16 @@ describe('sparse sampling', () => {
     const count: Field = (p) => {
       const key = p.map((v) => Math.round(((v + 1.2) / H) * 2)).join();
       asked.set(key, (asked.get(key) ?? 0) + 1);
-      return lumpy(p);
+      // Moved up, so the surface reaches the cut-off last blocks along y.
+      return lumpy([p[0], p[1] - 0.45, p[2]]);
     };
-    sparse(count, 1.25, false);
-    // The centre of a block is one of its points: the call that tests the block is its sample.
-    expect(Math.max(...asked.values())).toBe(1);
-    expect(asked.size).toBeLessThan((N[0] * N[1] * N[2]) / 2);
+    for (const inner of [false, true]) {
+      asked.clear();
+      sparse(count, 1.25, inner);
+      // The centre of a block is one of its points: the call that tests the block is its sample.
+      expect(Math.max(...asked.values())).toBe(1);
+      expect(asked.size).toBeLessThan((N[0] * N[1] * N[2]) / 2);
+    }
   });
 
   it('meshes what sampling every point meshes, detail boxes included', () => {

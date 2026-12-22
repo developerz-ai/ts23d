@@ -3,6 +3,11 @@ import { createRng, dmath, type Vec3 } from '../core/index.ts';
 import { cachedField } from './field-cache.ts';
 
 describe('cachedField', () => {
+  it('refuses a table size that is not one: 32 made a single slot, −1 a native RangeError', () => {
+    for (const size of [32, -1, 2.5, Number.NaN])
+      expect(() => cachedField(() => 0, size)).toThrow(/T3D_RECIPE_INVALID.*size/);
+  });
+
   it('0 and −0 are two points: a field that tells them apart is not answered from the other', () => {
     const f = cachedField((p) => dmath.atan2(p[1], p[0]));
     expect(f([-1, 0, 0])).toBe(Math.PI);
