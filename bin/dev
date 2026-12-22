@@ -46,7 +46,9 @@ publish
 set -m
 bash -c '
   trap ":" TERM INT HUP
-  mise exec bun@$(cat .bun-version) -- bun run site:dev &
+  if command -v mise >/dev/null 2>&1; then mise exec "bun@$(cat .bun-version)" -- bun run site:dev &
+  else bun run site:dev &
+  fi
   server=$!
   wait "$server"
   status=$?
