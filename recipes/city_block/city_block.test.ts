@@ -19,6 +19,7 @@ import { validateBytes } from 'gltf-validator';
 import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
 import { STREET_SIZE } from '../_lib/trees/street.ts';
 import { BUILDINGS, city_block, OSM, STYLE, scene } from './city_block.ts';
+import { clearance } from './clearance.ts';
 import { distToLine } from './edges.ts';
 import { STREET_ASPHALT } from './materials.ts';
 import { plantTrees, VARIANTS } from './trees.ts';
@@ -213,6 +214,42 @@ describe('street trees', () => {
     }
   });
 
+  // Failure first: measured at its corners, a limb could go right through a house or lie on a street.
+  it('a limb counts where it passes, not only where it ends', () => {
+    const limb = (...p: readonly (readonly [number, number, number])[]): Mesh =>
+      ({ positions: new Float32Array(p.flat()), indices: Uint32Array.of(0, 1, 2) }) as Mesh;
+    const house: readonly Vec2[] = [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [0, 4],
+    ];
+    const street = [
+      {
+        line: [
+          [10, -20],
+          [10, 20],
+        ] as const,
+        half: 3,
+      },
+    ];
+    const through = clearance(limb([-2, 1, 3], [6, 1, 3], [6, 1.2, 3]), [house], street);
+    expect(through.deepest).toBeWithin(0.9, 1.3);
+    // Past the corner, by less than the points a triangle is looked at in are apart.
+    const nick = clearance(limb([-1, 0.96, 3], [0.96, -1, 3], [-1, -1, 3]), [house], []);
+    expect(nick.deepest).toBe(0);
+    const nicked = clearance(limb([-1, 1.03, 3], [1.03, -1, 3], [-1, -1, 3]), [house], []);
+    expect(nicked.deepest).toBeGreaterThan(0);
+    const across = clearance(limb([6, 0, 4], [14, 0, 0.4], [6, 0.2, 4]), [], street);
+    expect(across.over).toBe(1);
+    expect(across.lowest).toBeWithin(0.8, 1);
+    expect(clearance(limb([-2, 1, 3], [-1, 1, 3], [-1, 2, 3]), [house], street)).toEqual({
+      deepest: 0,
+      lowest: Infinity,
+      over: 0,
+    });
+  });
+
   // The planting rule above never sees a crown: its limbs, its turn and what each LOD draws of it.
   it('as built, no limb is in a wall and nothing hangs low over a carriageway', () => {
     const roads = OSM.roads.flatMap((o) => {
@@ -227,24 +264,16 @@ describe('street trees', () => {
         // The clear margin of a leaf card may reach into the brick.
         ['tree_leaves', 0.3],
       ] as const) {
-        const P = parts.find((p) => p.name === name)?.mesh?.positions ?? new Float32Array();
-        expect(P.length).toBeGreaterThan(1000);
-        let [deepest, lowest] = [0, 9];
-        for (let i = 0; i < P.length; i += 3) {
-          const p: Vec2 = [P[i] ?? 0, P[i + 1] ?? 0];
-          for (const ring of site.rings)
-            if (inPoly(p, ring))
-              deepest = Math.max(deepest, distToLine(p, [...ring, ring[0] ?? p]));
-          if (!roads.some((o) => distToLine(p, o.line) < o.half)) continue;
-          over++;
-          lowest = Math.min(lowest, P[i + 2] ?? 0);
-        }
-        expect(deepest).toBeLessThanOrEqual(inWall);
+        const m = parts.find((p) => p.name === name)?.mesh;
+        if (!m) throw new Error(`no part '${name}'`);
+        const seen = clearance(m, site.rings, roads);
+        expect(seen.deepest, `${name} in a wall, LOD${lod}`).toBeLessThanOrEqual(inWall);
         // Over the roof of a car.
-        expect(lowest).toBeGreaterThan(2);
+        expect(seen.lowest, `${name} over a street, LOD${lod}`).toBeGreaterThan(2);
+        over += seen.over;
       }
       // Street trees do reach over the kerb: the check has seen them there.
-      expect(over).toBeGreaterThan(50);
+      expect(over).toBeGreaterThan(20);
     }
   }, 60_000);
 

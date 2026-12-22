@@ -14,6 +14,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { assertOutward } from '@developerz.ai/ts23d/testing';
+import { clearance, frontAt } from '../_lib/rts/clearance.ts';
 import { HEAD } from '../_lib/rts/head.ts';
 import { armOf } from '../_lib/rts/skeleton.ts';
 import { carbine, HANDLE_R, HOLD_X, SHROUD } from './carbine.ts';
@@ -104,6 +105,8 @@ describe('rts_soldier armour', () => {
       /** The part's light at a share of its vertices, darkest first: 0.5 its median. */
       const luma = (name: string, share: number): number => {
         const c = parts.find((p) => p.name === name)?.mesh?.colors ?? [];
+        // (No part has no light: it would pass for a black one.)
+        if (c.length === 0) throw new Error(`no ${name} at LOD${lod}`);
         const all = Array.from(
           { length: c.length / 3 },
           (_, i) =>
@@ -138,9 +141,37 @@ describe('rts_soldier armour', () => {
   it('wears the breastplate to the collar far away, outside the body all the way up', () => {
     const parts = compile(rts_soldier, { lod: 2 }).parts;
     const front = (name: string, z: number): number =>
-      frontAt(parts.find((p) => p.name === name)?.mesh, z);
+      frontAt(parts.find((p) => p.name === name)?.mesh, 0, z);
     for (const z of [1.05, 1.15, 1.25, 1.3, 1.35, 1.4])
       expect(front('chest_stripe', z)).toBeGreaterThan(front('torso', z));
+  });
+
+  // Each was two quads that met on one ring at two heights over it, a slit between them.
+  it('closes the far breastplate and straps across the ring their halves meet on', () => {
+    const parts = compile(rts_soldier, { lod: 2 }).parts;
+    for (const [name, corners] of [
+      ['chest_stripe', 2],
+      ['webbing', 4],
+    ] as const) {
+      const p = parts.find((x) => x.name === name)?.mesh?.positions ?? [];
+      const met = new Set<string>();
+      for (let i = 0; i < p.length; i += 3)
+        if (Math.abs((p[i + 2] ?? 0) - 1.31) < 0.02)
+          met.add([0, 1, 2].map((c) => (p[i + c] ?? 0).toFixed(5)).join());
+      expect([name, met.size]).toEqual([name, corners]);
+    }
+  });
+
+  it('wears belt and straps outside the far cuirass over their whole width', () => {
+    const { parts } = compile(rts_soldier, { lod: 2 });
+    const body = parts.flatMap((p) => (p.name === 'torso' && p.mesh ? [p.mesh] : []));
+    for (const name of ['belt', 'webbing']) {
+      const m = parts.find((p) => p.name === name)?.mesh;
+      if (!m) throw new Error(`no far ${name}`);
+      const { least, looked } = clearance(m, body, 1.44);
+      expect(looked).toBeGreaterThan(50);
+      expect([name, least > 0.004]).toEqual([name, true]);
+    }
   });
 
   // The far shins were bare trousers: near, that is where the brightest plates are.
@@ -159,7 +190,7 @@ it('lights the crest as it stands: every face by its own direction, raked or not
       from[i * 3 + 1] ?? 0,
       from[i * 3 + 2] ?? 0,
     ];
-    let worst = 1;
+    let [worst, faces] = [1, 0];
     for (let t = 0; m && t < m.indices.length; t += 3) {
       const [i, j, k] = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
       const face = cross(
@@ -167,10 +198,13 @@ it('lights the crest as it stands: every face by its own direction, raked or not
         sub(at(m.positions, k), at(m.positions, i)),
       );
       if (len(face, [0, 0, 0]) < 1e-9) continue;
+      faces++;
       const n = normalize(face);
       for (const v of [i, j, k])
         worst = Math.min(worst, 1 - (len(n, at(m.normals, v)) * len(n, at(m.normals, v))) / 2);
     }
+    // (No crest, or one of slivers, has no face to be lit wrong.)
+    expect(faces).toBeGreaterThan(9);
     expect(worst).toBeGreaterThan(0.98);
   }
 });
@@ -195,23 +229,4 @@ function light(m: Mesh | null | undefined, pick: (nx: number, z: number) => bool
     n++;
   }
   return sum / n;
-}
-
-/** How far forward a mesh reaches on the midline at height `z`: the X where its triangles cross it. */
-function frontAt(m: Mesh | null | undefined, z: number): number {
-  let best = Number.NEGATIVE_INFINITY;
-  const at = (k: number): Vec3 => {
-    const i = (m?.indices[k] ?? 0) * 3;
-    return [m?.positions[i] ?? 0, m?.positions[i + 1] ?? 0, m?.positions[i + 2] ?? 0];
-  };
-  for (let t = 0; m && t < m.indices.length; t += 3) {
-    const [a, b, c] = [at(t), at(t + 1), at(t + 2)];
-    const d = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2]);
-    if (Math.abs(d) < 1e-12) continue;
-    const u = (-a[1] * (c[2] - a[2]) - (c[1] - a[1]) * (z - a[2])) / d;
-    const v = ((b[1] - a[1]) * (z - a[2]) + a[1] * (b[2] - a[2])) / d;
-    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6)
-      best = Math.max(best, a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]));
-  }
-  return best;
 }

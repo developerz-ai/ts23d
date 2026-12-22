@@ -7,7 +7,8 @@ import type { Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
 import type { QuadMesh } from './base.ts';
 
-function hit(o: Vec3, d: Vec3, p: Float64Array, a: number, b: number, c: number): number {
+/** How far along `d` from `o` the triangle `a b c` of the points `p` is crossed, or -1. */
+export function hit(o: Vec3, d: Vec3, p: Float64Array, a: number, b: number, c: number): number {
   const ax = p[a * 3] ?? 0;
   const ay = p[a * 3 + 1] ?? 0;
   const az = p[a * 3 + 2] ?? 0;

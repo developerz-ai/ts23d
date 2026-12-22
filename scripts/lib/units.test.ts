@@ -1,7 +1,7 @@
 // Naming recipe units on a command line: a typo is refused, and every folder yields both kinds.
 
 import { describe, expect, it } from 'bun:test';
-import { rm } from 'node:fs/promises';
+import { rm, symlink } from 'node:fs/promises';
 import { recipeFolders } from './files.ts';
 import { allUnits, KINDS, pickUnits, type Unit, unitKeys, unitsOf } from './units.ts';
 
@@ -60,6 +60,32 @@ describe('pickUnits', () => {
       await rm('tmp/units-pick', { recursive: true, force: true });
     }
   });
+});
+
+it('looks into a folder’s renders once, however many assets are named', () => {
+  const looks: string[] = [];
+  const assetsIn = (dir: string): string[] => {
+    looks.push(dir);
+    return dir === 'recipes/wolf' ? ['wolf_a', 'wolf_b', 'wolf_c'] : [];
+  };
+  const picked = pickUnits(all, ['wolf_a', 'wolf_b', 'wolf_c'], assetsIn);
+  expect(picked.map((u) => u.id)).toEqual(['gate:wolf', 'renders:wolf']);
+  expect(looks.toSorted()).toEqual(['recipes/t34', 'recipes/wolf']);
+});
+
+it('an `out` that is a file has no renders; one that cannot be read is an error', async () => {
+  const at = 'tmp/units-out';
+  const some = ['odd', 'shed'].map((n) => ({ ...unit('renders', n), dir: `${at}/${n}` }));
+  try {
+    await Bun.write(`${at}/odd/out`, 'a file');
+    await Bun.write(`${at}/shed/out/mower/hero.png`, '');
+    expect(pickUnits(some, ['mower']).map((u) => u.id)).toEqual(['renders:shed']);
+    await rm(`${at}/odd/out`);
+    await symlink('out', `${at}/odd/out`); // a link to itself
+    expect(() => pickUnits(some, ['mower'])).toThrow('ELOOP');
+  } finally {
+    await rm(at, { recursive: true, force: true });
+  }
 });
 
 it('a folder’s tests go to its gate, nested ones too; shared and generated ones to nobody', () => {

@@ -16,16 +16,21 @@ describe('joints', () => {
 
   it('bend to a finite joint when the ends meet, or are nearer than the bones can fold', () => {
     const a: Vec3 = [0.1, 0.2, 1];
+    // With no pole too: the joint came out on the first end, and the bone had no length.
     for (const [la, lb] of [
       [0.3, 0.2],
       [0.2, 0.3],
       [0.3, 0.3],
     ] as const)
-      for (const gap of [0, 1e-9, 0.02]) {
-        const j = bend(a, [0.1, 0.2, 1 - gap], la, lb, [0, 1, 0]);
-        // The first bone keeps its length; the second is off by what cannot be folded away.
-        expect(dmath.hypot(...sub(j, a))).toBeCloseTo(la, 6);
-      }
+      for (const gap of [0, 1e-9, 0.02])
+        for (const pole of [
+          [0, 1, 0],
+          [0, 0, 0],
+        ] as const) {
+          const j = bend(a, [0.1, 0.2, 1 - gap], la, lb, pole);
+          // The first bone keeps its length; the second is off by what cannot be folded away.
+          expect(dmath.hypot(...sub(j, a))).toBeCloseTo(la, 6);
+        }
   });
 
   it('bend somewhere, both bones whole, when the pole lies along the limb', () => {

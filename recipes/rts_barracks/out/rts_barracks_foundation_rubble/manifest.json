@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    11381,
-    2564,
-    644
+    11477,
+    2234,
+    708
   ],
   "drawCalls": [
     2,
@@ -107,10 +107,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1862,
-      "actual": 0.1862,
+      "target": 0.1884,
+      "actual": 0.1884,
       "eligible": "convex-edges",
-      "area": 383.766,
+      "area": 387.3948,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -125,17 +125,17 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 67.0818
+          "area": 67.6107
         },
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 144.8442
+          "area": 149.475
         },
         "hall_team_tarp": {
           "target": 0,
           "actual": 0,
-          "area": 11.3296
+          "area": 9.7987
         },
         "hall_team_floor": {
           "target": 0.1,
@@ -148,7 +148,7 @@
       "target": 0.4367,
       "actual": 0.4367,
       "eligible": "ground-near & !down-facing ; ground-near & side-facing",
-      "area": 117.8935,
+      "area": 118.2567,
       "by": {
         "hall_masonry": {
           "target": 0.45,
@@ -163,7 +163,7 @@
         "hall_render": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 63.1866
+          "area": 63.5498
         }
       }
     },
@@ -191,10 +191,10 @@
       }
     },
     "dust": {
-      "target": 0.4899,
-      "actual": 0.4899,
+      "target": 0.4898,
+      "actual": 0.4898,
       "eligible": "up-facing",
-      "area": 266.8894,
+      "area": 267.7262,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -209,12 +209,12 @@
         "hall_render": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 30.6126
+          "area": 30.8022
         },
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 36.9047
+          "area": 36.9402
         },
         "hall_timber": {
           "target": 0.3,
@@ -224,12 +224,12 @@
         "hall_char": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 4.5802
+          "area": 5.9387
         },
         "hall_team_tarp": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 5.344
+          "area": 4.5972
         },
         "hall_team_floor": {
           "target": 0.45,

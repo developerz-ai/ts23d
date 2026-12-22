@@ -19,6 +19,9 @@ const FAR_EACH = 3;
 const FAR_WIDER = 1.15;
 const FAR_DEEPER = 2.2;
 
+/** From here to its radius a scar fades out altogether, as a share of that. */
+const EDGE = 0.93;
+
 export interface Scar {
   readonly at: V;
   /** Out of the face. */
@@ -63,8 +66,11 @@ export function scarred(scars: readonly Scar[], p: Vec3, d: number): number {
     const q: V = [p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]];
     const far = dot(q, q);
     if (far > c.r * c.r) continue;
-    // A shard's own size: past it the plane lets go of the skin.
-    cut = Math.max(cut, dot(q, c.m) - 0.9 * step(0.55, 1, Math.sqrt(far) / c.r));
+    // A shard's own size: past it the plane lets go of the skin, and at its very edge of whatever still
+    // stands over it, so that the field runs on without a step.
+    const u = Math.sqrt(far) / c.r;
+    const flat = dot(q, c.m) - 0.9 * step(0.55, 1, u);
+    if (flat > cut) cut += (flat - cut) * (1 - step(EDGE, 1, u));
   }
   return cut;
 }

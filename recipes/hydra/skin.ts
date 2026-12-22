@@ -164,8 +164,11 @@ export const bodyRelief: Relief = (q) => {
 
 /** The chest faces forward, not up: ahead of the shoulders the skin turns to throat and belly
  *  whatever its angle round the trunk, as the necks' own undersides do above it. It runs on over
- *  the shoulders' inner faces: cut off at the trunk's end, it was a pale ball between two legs. */
-export const chestAngle = (p: Vec3, angle: number): number => {
+ *  the shoulders' inner faces: cut off at the trunk's end, it was a pale ball between two legs.
+ *  (The angle comes round again at the back: past a full turn it swung to the belly the long way,
+ *  and the two sides of the legs' seam took two colours.) */
+export const chestAngle = (p: Vec3, turned: number): number => {
+  const angle = turned - Math.floor(turned / (Math.PI * 2)) * Math.PI * 2;
   const front = smooth(clamp01((p[0] - 0.84) / 0.22));
   const inner = 1 - smooth(clamp01((Math.abs(p[1]) - 0.24) / 0.3));
   return angle + (Math.PI - angle) * front * inner;

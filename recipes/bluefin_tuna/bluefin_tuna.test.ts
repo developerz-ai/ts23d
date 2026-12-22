@@ -13,7 +13,7 @@ import {
 import { bodyChain, measureWave } from '../../src/qa/chain-wave.ts';
 import { bluefin_tuna, CLIPS, PLAN } from './bluefin_tuna.ts';
 import { scaleLossAt } from './colour.ts';
-import { finletStrips, finlets, pectoralTip } from './fins.ts';
+import { finlets, pectoralTip } from './fins.ts';
 import { SKIN } from './material.ts';
 import { FL, plainPoint, topZ, xOf, Z0 } from './shape.ts';
 
@@ -172,15 +172,25 @@ describe('materials', () => {
 });
 
 describe('detail by LOD', () => {
-  it('has nine dorsal and eight anal finlets up close, none at LOD2', () => {
-    expect(finlets(0).length).toBe(17);
-    expect(finlets(2).length).toBe(0);
+  it('has nine dorsal and eight anal finlets on every LOD, each apart from the next', () => {
+    // Failure first: far away each row was one yellow plank.
+    for (const lod of [0, 1, 2] as const) {
+      const rows = finlets(lod).map((m) => {
+        const x = m.positions.filter((_, i) => i % 3 === 0);
+        return { front: Math.max(...x), up: (m.positions[2] ?? 0) > Z0 };
+      });
+      expect(rows.length).toBe(17);
+      for (const up of [true, false]) {
+        const row = rows.filter((r) => r.up === up);
+        expect(row.length).toBe(up ? 9 : 8);
+        for (let i = 1; i < row.length; i++)
+          expect((row[i - 1]?.front ?? 0) - (row[i]?.front ?? 0)).toBeGreaterThan(0.02);
+      }
+    }
   });
-  it('keeps LOD2 to a few hundred triangles, finlets as one strip a side', () => {
+  it('keeps LOD2 to a few hundred triangles', () => {
     const c = compile(bluefin_tuna, { lod: 2 });
     expect(c.parts.reduce((t, p) => t + (p.mesh ? triangleCount(p.mesh) : 0), 0)).toBeLessThan(800);
-    expect(finletStrips(2).length).toBe(2);
-    expect(finletStrips(0).length).toBe(0);
   });
 });
 

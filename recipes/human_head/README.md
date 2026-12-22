@@ -5,15 +5,15 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.1k / 20.2k / 2.79k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.1k / 2.78k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
 A young adventurer: **measured human proportions** (ratios from a head scan, not textbook guesses)
 pushed slightly heroic — square jaw, a stronger chin — with **swept-back hair** and a
 **clipped beard and moustache** sculpted as locks, clear blue **socketed eyes**, **anatomical ears**,
-a **blue tunic** with folds, a **standing leather collar**, a **red mantle** over the shoulders and a
-**brass brooch** — cut as a collectible bust on a turned plinth.
+a **blue tunic** with folds over a linen shirt with a **slit stand collar**, a **red mantle** over the
+shoulders and a cord slung between **two brass brooches** — cut as a collectible bust on a turned plinth.
 
 ## Proportions (sourced; checked every build by `proportionCheck`)
 The head is the CC0 MakeHuman base (the gender-neutral anthropometric average) warped to the hero
@@ -68,44 +68,47 @@ dye that is paler on a ridge or a rubbed edge, darker in a valley and dusty on w
 ends as a sculptor's does: the clothes run in to the socle, with no sawn-off arm. The skin stops a
 finger under the neckline (`shows`). The folds and hems are declared as creases from the same lines
 (`../_lib/bust/drape/creases.ts`). Checks: `../_lib/bust/drape/outfits.test.ts` (no bare body
-under the clothes, no cut face), `sewing.test.ts` (folds that fall, real thread, far colours).
+under the clothes, no cut face, folds that fall, real thread, far colours) and
+`../_lib/bust/drape/worn-checks.ts` (skin and clothes as built: no skin through the cloth, a neck in the collar).
 
 | Piece | Strip (../_lib/bust/cloth-strips.ts) | What it carries |
 |---|---|---|
 | shirt | `bust_linen` | a stand collar with a slit neck, creases drawn in to the slit |
-| tunic | `bust_wool` | blue wool with a deep neckline and a placket, edged in gold braid between two cords; drag folds from the shoulders to the breastbone, held flat under the braid |
+| tunic | `bust_wool` | blue wool with a deep neckline and a placket, edged in a gold braid band, between two cords and with covered buttons at LOD0 and LOD1; drag folds from the shoulders to the breastbone, held flat under the braid |
 | mantle | `bust_wool` | 5 mm red wool over both shoulders, parting to the front, pipe folds down to the socle, rubbed pale edges |
-| cord and brooches | `bust_silk`, `brass` | a twisted cord slung between two brass brooches |
+| cord and brooches (LOD0 and LOD1) | `bust_wool`, `brass` | two twisted wool cords slung between two brass brooches |
 
 Face (2026-11): lid and nasolabial folds a fifth deeper (`forms.lines`), sun on nose, cheekbones
 and ears, a pale scar through the left brow's tail, the beard's cheek line fading over 1.8 cm.
 
 ## LODs and budget
-| LOD | Triangles | What changes |
-|---|---|---|
-| 0 | 68.1k (budget 72k) | head 6.6 mm, finer round the eyes, ears and mouth (22.8k), hair and beard cards 7.7k, clothes 30.4k |
-| 1 | 20.2k (20.5k) | head 11 mm with a finer box over the face (6.7k), cards 3.2k laid on a sculpted hair shell, clothes 7.4k |
-| 2 | 2.8k (3.5k) | one coarse head (26 mm) with the brow ridge and nose as masses that cell holds (`farFace`), the hair a sculpted shell with no cards, clothes 1.4k: the same garments on coarse grids |
+Triangle counts: the preview above. Budgets: `human_head.ts`. Head cells: `cells` in `build.ts`.
+
+| LOD | What changes |
+|---|---|
+| 0 | the full head, finer round the eyes, ears and mouth; hair and beard cards; every trim and stitch |
+| 1 | a coarser head with a finer box over the face; fewer cards, laid on a sculpted hair shell |
+| 2 | one coarse head, its face meshed at half that cell, with the brow ridge and orbits as masses it holds (`far` in `build.ts`); the hair a sculpted shell with no cards; the same garments on coarse grids, the braid their one trim |
 
 ## Hair
 Strand cards at LOD0 and LOD1 (`hair.ts`): swept back from a left side parting round a crown whorl,
 rooted on the skull inside the hairline and laid close (`../_lib/face/hair-stray.ts` drops the
 strays that stood off it like wire), over a sculpted cap painted a shaded hair brown. In front of the
 ears the hair comes down to the tragion as painted scalp under short locks combed down into the beard
-(`../_lib/face/sideburn.ts`), 7 mm of skin bare round each ear. The beard,
-moustache and brows are cards too, the brows in the hair's own colour; the upper lashes stand on the lid's margin (`../_lib/face/lashes.ts`). The scalp and chin under them are painted the same brown, held by
+(`../_lib/face/sideburn.ts`), 7 mm of skin bare round each ear. The beard and
+moustache are cards too. The brows are a part of their own: opaque hairs, one by one
+(`../_lib/face/brow-hairs.ts`), in the hair's own colour, at LOD0 and LOD1, along the edge of the brow shelf from over the inner corner of the eye to past the outer one (`../_lib/face/brow-line.ts`), closest over the inner third; from afar they are inked on the skin. The upper lashes lie along the lid from its margin up, 3.6 mm at the longest (`../_lib/face/lashes.ts`): LOD0 has them all, LOD1 the dark line at their roots, LOD2 neither. The scalp and chin under them are painted the same brown, held by
 `scalpCoverCheck` (D57). LOD2 is the cap alone, grown to the locks' height, in their shared tone.
 
 ## Known gaps
 The skin's detail is the shared tiling pore strip (`pores: true`: true-scale pores and micro-relief; freckles gathered over the bridge and cheekbones, `complexion.freckles` 0.35; clear skin off the nose and cheeks; the beard's cheek line fading into the stubble strip's cut hairs, `stubble: beardline`, D523; matte cheeks, a glossier
 T-zone, fine thin skin and lines round the eyes, wet lips) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the hero is a portrait camera (`../_lib/bust/hero.ts`); the cloth takes no finish (the
 linen and wool strips carry their own roughness); the mantle covers the shoulders and back only, so from the front it reads close to
-sleeves; the braid is a 4 mm-cell cord, lumpy up close; eyelashes are a painted lash line (cards
-at the lid margin need a finer root mesh than the 4 mm card surface); the face's planes are softer
-than a pro bust's.
+sleeves; the braid is a flat swept band, its lozenges vertex colour and its weave not modelled; the
+face's planes are softer than a pro bust's.
 
 ## Triangle budget
-Measured above (budget 72k / 20.5k / 3.1k) against the bust band of 60k / 12k / 1.5k (it was 90k / 29k / 3.6k). The head is meshed at a 6.6 mm cell (5.2 mm before), finer only round the eyes, ears and mouth; the garment cells grew by a fifth.
+Over the bust band of 60k / 12k / 1.5k at every LOD (the preview has the counts). The head is one sculpt, finer only round the eyes, ears and mouth; each garment is a grid of its own (`size` in `outfit.ts`).
 
-Budget why: uniform-cell sculpt (an iso-surface cannot thin its flat areas) plus the groomed hair, beard cards and four closed garment layers; LOD2 below a 2.6 cm head cell loses the brow and nose.
+Budget why: uniform-cell sculpt (an iso-surface cannot thin its flat areas) plus the groomed hair, beard cards and four closed garment layers; a far head cell coarser than the one in `build.ts` loses the brow and nose.
 

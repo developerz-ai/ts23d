@@ -115,7 +115,8 @@ export function hasp(o: { staple: number; tail: number; seed: number; lod: numbe
     tint: RUBBED_TINT,
     board: IRON_RUBBED,
   };
-  if (o.lod === 2) return strap({ ...common, path: outline(path), edges: () => [-0.017, 0.017] });
+  if (o.lod === 2)
+    return strap({ ...common, path: outline(path), edges: () => [-0.017, 0.017], loose: true });
   const [a, b] = [slotAt - SLOT.tall, slotAt + SLOT.tall];
   const piece = (from: number, to: number, edges: (d: number) => Vec2): Mesh =>
     strap({ ...common, path: clip(path, from, to), start: from, edges });
@@ -146,7 +147,14 @@ export function lockHasp(seed: number, lod: number): Mesh {
     board: IRON_RUBBED,
   };
   if (lod === 2)
-    return strap({ ...common, path: outline(path), edges: () => [-0.013, 0.013], step: 9, lod });
+    return strap({
+      ...common,
+      path: outline(path),
+      edges: () => [-0.013, 0.013],
+      step: 9,
+      lod,
+      loose: true,
+    });
   const body = strap({
     ...common,
     path,

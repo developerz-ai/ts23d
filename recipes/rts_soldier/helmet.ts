@@ -9,9 +9,11 @@ import {
   lathe,
   loft,
   type Mesh,
+  MeshBuilder,
   merge,
   place,
   prism,
+  stripRect,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -64,7 +66,25 @@ export function helmetShell(lod: Lod): Mesh {
     });
   // The rim turns in under itself, so the shell has a thickness from below.
   const rings = [...(lod < 2 ? [ring(0, 0.86)] : []), ...ups.map((u) => ring(u))];
-  return loft({ rings, color: BONE, capEnd: true });
+  const shell = loft({ rings, color: BONE, capEnd: true });
+  return lod === 2 ? merge([shell, lining(ring(0))]) : shell;
+}
+
+/** The far helmet's dark inside, from the brow back down to the nape, behind the face: without it one
+ *  looked through the neck guard on either side of the cheeks. */
+function lining(rim: readonly Vec3[]): Mesh {
+  const b = new MeshBuilder();
+  const { u0, v0, v1 } = stripRect('plain');
+  const n: Vec3 = [0.6, 0, -0.8];
+  const ids = rim.map((p) => b.vertex({ p, n, uv: [u0, (v0 + v1) / 2], color: IRON }));
+  const quad = (...q: readonly [number, number, number, number]): void => {
+    const [i, j, k, l] = q.map((c) => ids[c] ?? 0) as [number, number, number, number];
+    b.quad(i, j, k, l);
+  };
+  // The rim runs counter-clockwise from above; from below that is backwards.
+  quad(0, 5, 4, 1);
+  quad(1, 4, 3, 2);
+  return b.build();
 }
 
 /** Dark visor band and, prouder, its lit slit. */
@@ -163,7 +183,8 @@ function fin(
   const at = Array.from({ length: n + 1 }, (_, i) => i / n);
   const profile = [
     ...at.map((t) => mid(t, rise[0] + (rise[1] - rise[0]) * t)),
-    ...at.toReversed().map((t) => mid(t, -sink)),
+    // Far away its foot is one straight line, down inside the shell.
+    ...(lod === 2 ? [1, 0] : at.toReversed()).map((t) => mid(t, -sink)),
   ];
   return prism({ profile: profile.map(lean), depth, plane: 'xz', color });
 }

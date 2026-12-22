@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.2k / 3.91k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
-| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.3k / 3.94k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
-| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.86k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
+| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.3k / 3.99k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
+| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.4k / 3.92k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
+| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.87k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -49,9 +49,10 @@ Grindelwald valleys (U-shaped glacial troughs), the Zillertal Alps, Dolomites sc
 
 ## Parts the engine needs
 `terrain` (heightfield and four cut sides, open underneath), `forest` (conifer impostors: 3-sided spires,
-5 200 / 2 200; at LOD2 a closed canopy, `../_lib/terrain/canopy.ts`, up to 820
-triangles: bumpy crowns over a dark skirt, its edge where the woods end; tested. Separate far trees were
-dots on bare ground, then loose dark triangles as large as a ridge) and `river` (water, level from bank to bank): all static, one draw call. LOD by
+5 200 / 2 200; at LOD2 a continuous canopy, `../_lib/terrain/canopy.ts`, up to 820
+triangles: bumpy crowns over a dark skirt, open at its foot and buried in the terrain, its edge where the woods end; tested. Separate far trees were
+dots on bare ground, then loose dark triangles as large as a ridge; it keeps off the river by twice the height
+of its edge, or it closed over 25 to 52 % of the water) and `river` (water, level from bank to bank): all static, one draw call. LOD by
 grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside the terrain band).
 
 ## How it is made
@@ -75,7 +76,8 @@ grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
   stretched over the whole wall read as varnished wood.)
 - **River** (`../_lib/terrain/water.ts`): a meandering line, a bed cut into the ground for it, and a
   surface level across. The `riverShows` check fails the build when more than 1 % of the open water's area,
-  looked at every 2 m, lies under the ground as meshed at that LOD (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2).
+  looked at every 2 m, lies under the ground as meshed at that LOD (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2), or when
+  the forest lies over more than 1 % of it or hides more than 10 % from four sides, 45° up.
 - **Cover** (`cover.ts`, `snow.ts`): each vertex carries the mean colour of the ground it stands for.
   Snow is thresholded after averaging, so far snowfields keep their edge instead of fading to grey.
 

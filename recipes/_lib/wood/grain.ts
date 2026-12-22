@@ -13,7 +13,8 @@ const at = (m: Mesh, v: number, k: 0 | 1 | 2): number => m.positions[v * 3 + k] 
 
 /**
  * Of the triangles with one level edge and a height of `tall` metres or more (the sides of staves), the
- * share whose grain (U) climbs: along the level edge it does not move, because it runs square to it.
+ * share whose grain (U) climbs: along the level edge it does not move, because it runs square to it, and
+ * from there to the third corner it does.
  */
 export function uprightShare(m: Mesh, tall = 0): number {
   let [up, all] = [0, 0];
@@ -23,14 +24,16 @@ export function uprightShare(m: Mesh, tall = 0): number {
     if (Math.max(...z) - Math.min(...z) < Math.max(tall, 1e-4)) continue;
     const level = (
       [
-        [a, b],
-        [b, c],
-        [c, a],
+        [a, b, c],
+        [b, c, a],
+        [c, a, b],
       ] as const
     ).find(([p, q]) => Math.abs(at(m, p, 2) - at(m, q, 2)) < 1e-6);
     if (!level) continue;
     all++;
-    if (Math.abs((m.uvs[level[0] * 2] ?? 0) - (m.uvs[level[1] * 2] ?? 0)) < 1e-6) up++;
+    const [p, q, tip] = level.map((v) => m.uvs[v * 2] ?? 0);
+    const moves = (from = 0, to = 0): boolean => Math.abs(from - to) >= 1e-6;
+    if (!moves(p, q) && moves(p, tip)) up++;
   }
   return all === 0 ? 0 : up / all;
 }
@@ -56,8 +59,9 @@ export function boardsAt(m: Mesh, z: number): readonly (readonly [number, number
 
 /**
  * Metres of wood one texel covers across the strip, over the triangles `where` picks (by unit normal):
- * the coarsest of them. A sheet `size` texels high has rows of 32 at 2048, so a board painted into one
- * row is a blur from arm's length.
+ * the coarsest of them, Infinity where a face is smeared from one line of texels, or where there is no such
+ * face. A sheet `size` texels high has rows of 32 at 2048, so a board painted into one row is a blur from
+ * arm's length.
  */
 export function texelAcross(
   m: Mesh,
@@ -82,7 +86,7 @@ export function texelAcross(
       fx * fx + fy * fy + fz * fz,
     ];
     const g = Math.sqrt(Math.max(0, (p * p * ff - 2 * p * q * ef + q * q * ee) / (area * area)));
-    if (g > 1e-9) worst = Math.max(worst, 1 / (g * size));
+    worst = Math.max(worst, g > 1e-9 ? 1 / (g * size) : Infinity);
   }
-  return worst;
+  return worst > 0 ? worst : Infinity;
 }

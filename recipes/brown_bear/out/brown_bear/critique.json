@@ -56,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "fd3ffeec7c5528c5a07965d09f6b2e12d87a4a1ded8338fc131d4ad88cb26d76",
-    "sheet.png": "0fb671f899843761364531d1360eeefa3f4027ac1ed28e92053d05d273ddfe88",
-    "raking.png": "6cfca8d4fdeef6fc64dc32ec50fcae78abc826a107dcb4eee8fd6545fa1e5372",
-    "raking_detail.png": "8963b1c615ac88cb1d4fac61127c042070899c19746e04b91983dceadd77a313",
-    "lods.png": "d013f428fffa9a8c3cf6890c4a33fd180948505f0e9f71b3d25a615ad2bec154",
+    "hero.png": "0bfa1177ddefb4fcd3c65877103b63de817de1c322ff0c7e43696b3918c463c1",
+    "sheet.png": "4809e3f367cd1ad08be4267a723857b43fc457716290f68c35173cf0340a0f75",
+    "raking.png": "a5b4a8f38927564e2edc787ed7ee8f3fa6f99f9c566d29a49efcb21dfa364adc",
+    "raking_detail.png": "6110fc4704045e9a4531c2b0a395b776a34d2a384d5aaa59bb3fd732d59b7a7b",
+    "lods.png": "ebc44303c487f1dc9e78c6debf0fe82a860ea225c0cbec0fb726edbb95aad8a5",
     "silhouette.png": "6608975ae23c408d0ac5d4b05b60fc72875706d3e0f805836e18df7780ad3731",
-    "value.png": "005eac3e2cfb96a81b9d4ed7954d0a5a54a29fdb7095de88354960994d801463",
-    "detail.png": "0cc68dfaf4d62415f359b46660707d220f0240202c4ec9894aa5047817e93d84"
+    "value.png": "d6877186aa8df957bad84312c27089d7266b027d669168885b5068b53c3985db",
+    "detail.png": "1e8a27e4bdf2234dd120a2ca7a4b057c17be570799163adbeb6afe0db9d096d3"
   },
   "metrics": {
     "silhouette": [
@@ -83,23 +83,23 @@
     "focal": {
       "peakPart": "fur",
       "peak": [
-        347,
-        244
+        350,
+        245
       ],
-      "focalShare": 0.163,
+      "focalShare": 0.156,
       "focalArea": 0.178,
       "top": [
         {
           "part": "fur",
-          "share": 0.801
+          "share": 0.81
         },
         {
           "part": "head_fur",
-          "share": 0.156
+          "share": 0.151
         },
         {
           "part": "body",
-          "share": 0.031
+          "share": 0.03
         }
       ],
       "declared": [
@@ -107,17 +107,17 @@
       ]
     },
     "rest": {
-      "share": 0.031,
-      "spread": 0.298,
+      "share": 0.032,
+      "spread": 0.305,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.204,
+      "rise": 0.205,
       "bands": [
         0.207,
         0.217,
         0.214,
-        0.303,
+        0.304,
         0.369
       ]
     },

@@ -86,11 +86,28 @@ describe('gun front', () => {
 describe('gun mount', () => {
   for (const lod of [0, 1] as const)
     it(`LOD${lod}: the flange is closed behind, against the snout`, () => {
-      // Its back rim stood open at LOD1: from behind one looked into the sleeve.
-      const back = points(gun(lod)).filter(([x]) => Math.abs(x - 0.545) < 1e-4);
-      const radii = back.map(([, y, z]) => dmath.hypot(y, z));
-      expect(Math.max(...radii)).toBeGreaterThan(0.2);
-      expect(Math.min(...radii)).toBeLessThan(0.16);
+      // Its back rim stood open at LOD1: from behind one looked into the sleeve. Corners are not
+      // enough: all round, from the snout out to the rim, a face must look back.
+      const m = gun(lod);
+      const at = points(m);
+      const back: [Vec3, Vec3, Vec3][] = [];
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => at[m.indices[t + k] ?? 0]) as [Vec3, Vec3, Vec3];
+        if ([a, b, c].every(([x]) => Math.abs(x - 0.545) < 1e-4) && cross(a, b, c)[0] < 0)
+          back.push([a, b, c]);
+      }
+      const covered = (p: Vec3): boolean =>
+        back.some(([a, b, c]) =>
+          [cross(a, b, p), cross(b, c, p), cross(c, a, p)].every((n) => n[0] <= 1e-9),
+        );
+      const open: string[] = [];
+      // The coarse rim has eight sides, 19.6 cm to a flat.
+      for (const r of [0.16, 0.175, 0.19])
+        for (let deg = 3; deg < 360; deg += 7) {
+          const a = (deg * Math.PI) / 180;
+          if (!covered([0.545, r * dmath.cos(a), r * dmath.sin(a)])) open.push(`${r} m, ${deg}°`);
+        }
+      expect(open).toEqual([]);
     });
 
   for (const lod of [0, 1] as const)

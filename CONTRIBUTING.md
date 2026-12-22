@@ -1,6 +1,6 @@
 # Contributing
 
-**One command sets you up, one command is the gate.** `bun run verify` locally is exactly the `verify` job in CI (`scripts/ci-parity.test.ts` holds them together). Green here means green there.
+**One command sets you up, one command is the gate.** `bun run verify` locally is exactly the `verify` job in CI (`scripts/ci-parity.test.ts` holds them together). Green here means green there, with one exception: the [Python tests](#the-gate) of the model server.
 
 Most contributors are coding agents. These rules are written for them and apply to humans unchanged.
 
@@ -34,13 +34,15 @@ bun run verify --json                # for agents: { ok, failed, results, output
 | `docs` | Every relative or repository link (Markdown and HTML), path, command, flag, code and import in the docs, skills and README resolves against the code; other sites are not fetched | `bun run verify --only docs` |
 | `site` | The gallery builds | `bun run site:build` |
 | `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`, the shared `recipes/_*`), one process per core | `bun run test` |
-| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, and passes its own `*.test.ts` | `bun run recipes [name…]` |
+| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, passes its own `*.test.ts`, and compiles as in a visitor's browser: the gallery's worker in Node, without `Buffer`, `process` and `node:` modules, on a 500 KB stack (no Node: a note, and CI does it) | `bun run recipes [name…]` |
 | `renders` | The committed `recipes/*/out/` equal a fresh render, byte for byte; a difference leaves before / after / moved images in `renders/stale/` | `bun run renders [name…]` |
 | `pack` | Builds `dist/`, packs the tarball, installs it in an empty project, imports every `exports` subpath under Bun and Node, runs `t3d build`, holds the tarball to the size budget in `scripts/pack-budget.ts` | `bun run scripts/pack-smoke.ts` |
 
 The steps are `STEPS` in `scripts/verify.ts`. An unknown `--only` name exits 2.
 
 `recipes` and `renders` re-run only the folders whose code or files changed since they last passed. The key is a hash of the code that actually runs (each recipe bundled and tree-shaken, so a comment, a type or an unrelated kind does not count), the folder's files and the Bun version; builds are deterministic, so the same key means the same result ([`unit-key.ts`](scripts/lib/unit-key.ts)). `bun run verify --fresh` ignores stored passes; CI does so every Sunday.
+
+The model server (`examples/neural-server`) has Python tests of its own, which need [uv](https://docs.astral.sh/uv/) and no GPU, so they are not a step of `bun run verify`. After a change there run `uv run pytest` in that folder (about a minute). CI runs them on every pull request, and `verify` waits for them.
 
 Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps (lint, typecheck, boundaries, determinism, filesize, placeholders, conventions, docs); the full gate is CI's `verify` check, spread over jobs.
 

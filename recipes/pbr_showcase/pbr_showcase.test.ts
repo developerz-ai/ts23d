@@ -1,7 +1,15 @@
 // The board exists to be compared by eye. Failure first: on the old flat board the front row stood
 // in front of the back row and of its labels.
 import { describe, expect, it } from 'bun:test';
-import { type Bounds, boundsOf, compile, dmath, type Lod, type Mesh } from '@developerz.ai/ts23d';
+import {
+  type Bounds,
+  backViews,
+  boundsOf,
+  compile,
+  dmath,
+  type Lod,
+  type Mesh,
+} from '@developerz.ai/ts23d';
 import { CLEAR, type Exhibit, SOLID } from './exhibits.ts';
 import { pbr_showcase } from './pbr_showcase.ts';
 
@@ -74,6 +82,16 @@ describe('the PBR board', () => {
         expect(top - z).toBeWithin(0.001, 0.003);
       }
     }
+  });
+
+  it('shows no back of a face from any side: the heat-tinted tube has an inside', () => {
+    for (const lod of [0, 1, 2] as const)
+      for (const view of backViews(compile(pbr_showcase, { lod })))
+        expect({ lod, view: view.view, back: view.share > 0.0005 }).toEqual({
+          lod,
+          view: view.view,
+          back: false,
+        });
   });
 
   it('every see-through exhibit has its chequered card behind it', () => {

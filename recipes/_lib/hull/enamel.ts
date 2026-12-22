@@ -103,14 +103,15 @@ export function enamelOn(
     const n = cross(corners[0].p, corners[1].p, corners[2].p);
     const [nx, ny, nz] = [Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])];
     const lies = nz >= Math.max(nx, ny);
-    // Water on a plate that looks up runs down its slope: V climbs whichever way the plate does.
+    // Water on a plate that lies runs down its slope, on top of it or clinging under it: V climbs
+    // whichever way the plate does.
     const slope = rained && lies && nx > ny ? 0 : 1;
     const [ku, kv]: readonly [0 | 1, 0 | 1 | 2] = lies
       ? [slope === 0 ? 1 : 0, slope]
       : nx >= ny
         ? [1, 2]
         : [0, 2];
-    const falls = rained && lies && n[kv] > 0 && n[2] > 0;
+    const falls = rained && lies && n[kv] * n[2] > 0;
     const vs = corners.map((q) => q.p[kv]);
     const [lo, hi] = [Math.min(...vs), Math.max(...vs)];
     if (!rained && hi - lo <= band * (1 + SLACK))

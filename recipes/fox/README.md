@@ -54,8 +54,9 @@ upper limbs over **black paws**; vertical slit pupils.
 - The fur carries the wear (`cardWear`): each card takes it from the skin under its root and keeps
   0.8 of its length over caked mud. Leg landmarks
   through `options.body` (`recipes/_lib/creature/limb-marks.ts`): elbow point, carpal pad, patella,
-  the hock's point and Achilles cord, the toes split by grooves, the shafts drawn in either side of the
-  wrist and the hock (LOD0/1).
+  the hock's point and Achilles cord, the shafts drawn in either side of the wrist and the hock
+  (LOD0/1). The toes: split by grooves at LOD0; at LOD1, whose cells are wider than a groove, a core in
+  each toe instead, so the claws keep something to stand in.
 - Colour blocks painted before wear, at every LOD: the hind thigh and upper arm red (the kind's
   cream belly zone climbed over them); black stockings from just under the elbow and hock, the
   same height at LOD2 (the far leg tubes carry a ring where the colour turns).

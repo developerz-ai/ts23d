@@ -118,7 +118,7 @@ rim plane and the mid-sagittal plane (90° = facing straight forward). HEESY04 `
 
 | Rule | Measurable definition | Source | ts23d |
 |---|---|---|---|
-| Lid aperture faces the orbit | the normal of the eyelid opening points (90° − convergence) away from +X, in the horizontal plane: cat ≈ 25°, dog ≈ 40°, horse ≈ 65° | HEESY04 `[D]` | shipped: `face.orbit` per `family` turns the lids; rest gaze is half that angle (estimate from front portraits) |
+| Lid aperture faces the orbit | the normal of the eyelid opening points (90° − convergence) away from +X, in the horizontal plane: cat ≈ 25°, dog ≈ 40°, horse ≈ 65° | HEESY04 `[D]` | shipped: `face.orbit` per `family` turns the lids; the rest gaze of a head built from a measured profile (a `preset`, no beak) is half that angle (estimate from front portraits), of any other head the whole angle |
 | Pupil shape | vertical slit: ambush predators, mostly shoulder height < 0.42 m (cats, foxes, crocodiles); horizontal: grazing prey (horse, cow, deer, goat, sheep); round: tall active / pursuit predators (wolf, dog, tiger, lion) | BANKS15 `[S]` | shipped: `face.pupil` (your choice, not checked) |
 | Horizontal pupil stays level | grazing-prey eyes rotate (cyclovergence, up to ≈ 50°) to keep the pupil parallel to the ground when the head drops to graze | BANKS15 `[S]` | no check |
 | Eye size | eye axial length scales log-linearly with body mass, slope by class; birds and primates larger, other mammals smaller | Howland et al., Vision Res. 44 (2004), https://doi.org/10.1016/j.visres.2004.03.023 `[S]` | shipped: `eyeRadius = 0.0055 M^0.2` (exponent unsourced) |

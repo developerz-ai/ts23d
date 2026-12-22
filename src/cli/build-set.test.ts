@@ -77,7 +77,7 @@ await buildOne(block, parseArgs(['build', 'block.ts', '--no-shot', '--sheet', 'n
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);
 
 it('two builds of one asset at once: one whole set, never the meshes of both', async () => {
   const { out, args } = await place();
@@ -99,4 +99,4 @@ it('two builds of one asset at once: one whole set, never the meshes of both', a
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);

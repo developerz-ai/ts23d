@@ -1,18 +1,22 @@
 // The `gate` unit of one recipe folder: its neural cache, its dossier, a compile at LOD 0/1/2 with QA
-// and a byte-determinism check, the committed outputs, the critique, then the folder's own tests.
+// and a second one that must give the same bytes and materials whatever else the process holds
+// (strangers.ts), the committed outputs, the critique, then the folder's own tests.
 // Runs in a child process per folder (scripts/lib/unit-run.ts): a recipe's meshes and renders are
 // only freed when its process ends.
 
 import { loadAssets } from '../../src/cli/load.ts';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
-import { type CompiledAsset, compile, type Lod } from '../../src/core/index.ts';
+import { type Asset, type CompiledAsset, compile, type Lod } from '../../src/core/index.ts';
 import { toGlb } from '../../src/export/index.ts';
-import { runLodQa, runQa } from '../../src/qa/index.ts';
+import { materialsOf } from '../../src/material/index.ts';
+import { customIndex } from '../../src/material/slots.ts';
+import { clipOffsets, runLodQa, runQa } from '../../src/qa/index.ts';
 import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts';
-import type { Violation } from './files.ts';
+import { append, type Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
 import { neuralLicenceViolations } from './neural-licence.ts';
 import { applyQaBaseline, type Seen } from './qa-ratchet.ts';
+import { amongStrangers, rowClashes } from './strangers.ts';
 import type { UnitResult } from './units.ts';
 
 /** The committed out/<asset>/ must exist and describe what the recipe compiles to today. */
@@ -73,6 +77,48 @@ export function runTests(files: readonly string[]): Violation[] {
   ];
 }
 
+/** What is wrong with `a`, `asset` compiled alone: two materials of it on one row, or other bytes or
+ *  materials when it is compiled again beside other recipes' materials. */
+export function unsteady(asset: Asset, a: CompiledAsset, file: string): Violation[] {
+  const seen = (c: CompiledAsset): { glb: number | bigint; ids: string } => ({
+    glb: Bun.hash(toGlb(c)),
+    ids: materialsOf(c).join(', '),
+  });
+  const alone = seen(a);
+  const again = amongStrangers(() => seen(compile(asset, { lod: a.lod })));
+  const at = `${asset.name} LOD${a.lod}`;
+  const out: Violation[] = rowClashes(materialsOf(a), customIndex).map((clash) => ({
+    file,
+    line: 1,
+    message: `${at}: ${clash}`,
+    fix: 'give one of the two a row the asset leaves free: defineMaterial({ id, row: … })',
+  }));
+  if (again.ids !== alone.ids)
+    out.push({
+      file,
+      line: 1,
+      message: `${at} maps onto [${alone.ids}] alone and onto [${again.ids}] beside other recipes' materials`,
+      fix: "say what hand-written UVs map onto: mappedOnto(mesh, '<material id>')",
+    });
+  if (again.glb !== alone.glb)
+    out.push({
+      file,
+      line: 1,
+      message: `${at} is not byte-deterministic`,
+      fix: 'remove ambient state from build(): read ctx.rng/ctx.seed only',
+    });
+  return out;
+}
+
+/** What QA notices and cannot prove, as `t3d build` prints it: a warning, never a failure. */
+const advice = (file: string, lods: readonly CompiledAsset[]): Violation[] =>
+  clipOffsets(lods).map((f) => ({
+    file,
+    line: 1,
+    message: `${lods[0]?.name} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}`,
+    fix: f.fix,
+  }));
+
 /** Gate one recipe folder. */
 export async function gateFolder(
   dir: string,
@@ -83,10 +129,10 @@ export async function gateFolder(
   const warnings: Violation[] = [];
   const rows: { asset: string; triangles: number[] }[] = [];
   const baseline = await readBaseline();
-  violations.push(...(await neuralLicenceViolations(dir)));
+  append(violations, await neuralLicenceViolations(dir));
   // A broken cache would throw from the loader below: report it and skip this recipe's build.
   const cacheViolations = await neuralCacheViolations(dir);
-  violations.push(...cacheViolations);
+  append(violations, cacheViolations);
   if (cacheViolations.length > 0) return { violations, warnings, rows };
   if (!(await Bun.file(`${dir}/README.md`).exists()))
     violations.push({
@@ -111,30 +157,30 @@ export async function gateFolder(
       const a = compile(asset, { lod });
       lods.push(a);
       triangles.push(a.parts.reduce((s, p) => s + (p.mesh ? p.mesh.indices.length / 3 : 0), 0));
-      seen.push(...runQa(a).map((finding) => ({ at: `LOD${lod}`, finding })));
-      if (Bun.hash(toGlb(a)) !== Bun.hash(toGlb(compile(asset, { lod })))) {
-        violations.push({
-          file,
-          line: 1,
-          message: `${asset.name} LOD${lod} is not byte-deterministic`,
-          fix: 'remove ambient state from build(): read ctx.rng/ctx.seed only',
-        });
-      }
+      append(
+        seen,
+        runQa(a).map((finding) => ({ at: `LOD${lod}`, finding })),
+      );
+      append(violations, unsteady(asset, a, file));
     }
     // Cross-LOD gates: triangles fall LOD0 → LOD2, far pieces still touch (DEFAULT_LOD_GATES).
-    seen.push(...runLodQa(lods).map((finding) => ({ at: '', finding })));
+    append(
+      seen,
+      runLodQa(lods).map((finding) => ({ at: '', finding })),
+    );
     const qa = applyQaBaseline(file, asset.name, seen);
-    violations.push(...qa.enforced);
-    warnings.push(...qa.warned);
-    violations.push(...(await staleOutputs(dir, file, asset.name, triangles)));
+    append(violations, qa.enforced);
+    append(warnings, qa.warned);
+    append(warnings, advice(file, lods));
+    append(violations, await staleOutputs(dir, file, asset.name, triangles));
     const critique = await critiqueViolations(dir, file, asset.name);
-    violations.push(...critique.enforced);
-    warnings.push(...critique.warned);
+    append(violations, critique.enforced);
+    append(warnings, critique.warned);
     const cal = await calibratedCheck(dir, file, lods[0] ?? compile(asset), baseline);
-    violations.push(...cal.enforced);
-    warnings.push(...cal.warned);
+    append(violations, cal.enforced);
+    append(warnings, cal.warned);
     rows.push({ asset: asset.name, triangles });
   }
-  violations.push(...runTests(tests));
+  append(violations, runTests(tests));
   return { violations, warnings, rows };
 }

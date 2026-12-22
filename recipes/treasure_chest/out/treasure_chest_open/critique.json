@@ -47,31 +47,31 @@
     },
     "technical": {
       "score": 8.5,
-      "reason": "QA clean, 38.5k / 6.2k / 706 triangles, 11 draws because lid, lock and handles move.",
+      "reason": "QA clean, 38.5k / 6.2k / 650 triangles, 11 draws because lid, lock and handles move.",
       "fixes": [
         "merge the two handles when they are not needed as moving parts"
       ]
     }
   },
   "renders": {
-    "hero.png": "3f3c9ab217bab02d3c426c31b415dd5e4ef72e8fe0169a78b67b4c3a7921efb5",
-    "sheet.png": "44ad78c0c943d3b8c774cf324b667c67700a8fed84154d0582259f8ab91cac3b",
-    "raking.png": "de78d69578dad8026bf9943a163872207b55b7af07e1472353f992d3da33fe6f",
-    "raking_detail.png": "a4409431f3e498bb8f34738d0ec7eafae037159ecdfe02b01b06ffb0c633d8fb",
-    "lods.png": "d3f65ab822bd60687dd07c51b0d396637975c92f4534a57d5b23fd4e78e612db",
-    "silhouette.png": "2f3478be9769091db2ffba2769a99c41f8de72a168f64ae262219f3d28cd7735",
-    "value.png": "738aedb3305444c53936fc6ae3c0d9a449f1d67beb8ba474ef79bb759df8c2a6",
-    "detail.png": "04ec234d382bed41b8dbc2daad210dcb68d75c4e79649b98ffcf02650587270f"
+    "hero.png": "7c27c5c9518ebd0b1b1ed1cfcc3343cf948503db70c0b01c2ed182e0cf9e1c42",
+    "sheet.png": "9771e7fc924bf82d259c0c993b463cc4b1b4aca02be1d81177aadd83decb6adb",
+    "raking.png": "eef2685f23a1793997c996deb4b9273b79151753473964d245a6c03d524f5115",
+    "raking_detail.png": "cf697cd6c342ee3604609fd9a4328d89c0be9cca9e98196733e11a7f55839a78",
+    "lods.png": "d14a45271ffeb380673abec11a444d4e15c4a59a942bc9f669a24ee3dc17e434",
+    "silhouette.png": "88a3479b1556b53d99c72689ae91bd9b46532d636a398301173eb170dd660ee2",
+    "value.png": "00c4fd800040ea5e86d26c85f9c0e7b98aff145cce0fda1979d4a7084302064d",
+    "detail.png": "e11c0f7eb71e65854a450e0022d2879793c208f8d76534f367795aad47648871"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.988
+        "iou": 0.989
       },
       {
         "view": "side",
-        "iou": 0.935
+        "iou": 0.931
       },
       {
         "view": "3/4",
@@ -81,7 +81,7 @@
     "focal": {
       "peakPart": "box",
       "peak": [
-        354,
+        353,
         275
       ],
       "focalShare": 0,
@@ -89,27 +89,27 @@
       "top": [
         {
           "part": "box",
-          "share": 0.666
+          "share": 0.662
         },
         {
           "part": "straps",
-          "share": 0.125
+          "share": 0.129
         },
         {
           "part": "till_lid_board",
-          "share": 0.109
+          "share": 0.108
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.723,
-      "spread": 0.731,
+      "share": 0.725,
+      "spread": 0.729,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.333,
-      "straightShare": 0.787,
+      "acuteShare": 0.083,
+      "straightShare": 0.709,
       "taper": 0.371,
       "shape": "stable"
     }

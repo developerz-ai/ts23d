@@ -1,9 +1,9 @@
 // The sliding door's stops: the same block at both ends of the track, clear of the door's travel.
 // The wheels: flanges face outwards on both rails (the right ones were drawn from the inside).
 import { describe, expect, test } from 'bun:test';
-import { compile, massProperties } from '@developerz.ai/ts23d';
+import { compile, dmath, massProperties } from '@developerz.ai/ts23d';
 import { backsSeen } from '../_lib/backs.ts';
-import { boxcar, DOOR_SLIDE, DOOR_STOPS } from './boxcar.ts';
+import { boxcar, boxcar_nw, DOOR_SLIDE, DOOR_STOPS } from './boxcar.ts';
 
 const DOOR_W = 1.83;
 
@@ -65,5 +65,32 @@ describe('boxcar wheelsets', () => {
       expect(((N[i] ?? 0) * x + (N[i + 2] ?? 0) * z) / r).toBeGreaterThan(0);
     }
     expect(Math.min(...rims)).toBeGreaterThan(8);
+  });
+});
+
+describe('boxcar brake rigging', () => {
+  // The hand-brake rod from the B-end staff ran 1.7 cm deep through the turning flange.
+  test.each([
+    ['boxcar', boxcar],
+    ['boxcar_nw', boxcar_nw],
+  ] as const)('%s: every rod passes the flanges with 1 cm to spare', (_, car) => {
+    const m = compile(car, { lod: 0 }).parts.find((p) => p.name === 'air_brake')?.mesh;
+    if (!m) throw new Error('no air_brake');
+    /** 33 in wheel and its 1 in flange, on axles 5 ft 6 in apart under trucks 9.37 m apart. */
+    const [axleZ, flange] = [0.419, 0.419 + 0.025];
+    const axles = [-1, 1].flatMap((t) => [-1, 1].map((a) => (t * 9.37 + a * 1.676) / 2));
+    let nearest = Infinity;
+    for (let t = 0; t < m.indices.length; t++) {
+      const [a = 0, b = 0] = [m.indices[t], m.indices[t % 3 === 2 ? t - 2 : t + 1]];
+      for (let s = 0; s <= 400; s++) {
+        const [x = 0, y = 0, z = 0] = [0, 1, 2].map((k) => {
+          const [p = 0, q = 0] = [m.positions[a * 3 + k], m.positions[b * 3 + k]];
+          return p + ((q - p) * s) / 400;
+        });
+        if (Math.abs(y) < 0.65 || Math.abs(y) > 0.83) continue;
+        for (const axle of axles) nearest = Math.min(nearest, dmath.hypot(x - axle, z - axleZ));
+      }
+    }
+    expect(nearest).toBeGreaterThan(flange + 0.01);
   });
 });

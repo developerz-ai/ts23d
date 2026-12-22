@@ -223,6 +223,7 @@ export function region(S: Surface, spec: PanelSpec, q: Quality): Mesh {
     innerStride: spec.fineInside ? 1 : 2,
     flangeU,
     ...(spec.rims ? { rims: spec.rims } : {}),
+    ...(spec.lift ? { lift: spec.lift } : {}),
   });
 }
 
@@ -262,6 +263,9 @@ export interface BodyPanels {
 export function bodyPanels(S: Surface, q: Quality): BodyPanels {
   const arches = archEdges(0.0015, ARCH_ROWS[q.lod] ?? 4);
   const sh = U.shoulder;
+  // On a coarse skin a shut line between two fixed panels is thinner than their chords' error, which
+  // opened it to a finger's width: there they overlap instead.
+  const seam = q.lod === 0 ? GAP : -0.012;
   const hood = region(
     S,
     {
@@ -324,7 +328,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
     ),
     region(
       S,
-      { s0: aFf, s1: sHoodFront(), lo: () => sh, hi: () => 9.7, g: { s1: GAP, lo: GAP } },
+      { s0: aFf, s1: sHoodFront(), lo: () => sh, hi: () => 9.7, g: { s1: seam, lo: GAP } },
       q,
     ),
   ]);
@@ -343,7 +347,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
   const aRf = X_RA + ARCH_R;
   const sill = region(
     S,
-    { s0: aRf, s1: X_FA - ARCH_F, lo: () => U.lower, hi: () => U_MAX, g: { lo: GAP } },
+    { s0: aRf, s1: X_FA - ARCH_F, lo: () => U.lower, hi: () => U_MAX, g: { lo: seam } },
     q,
   );
   // Shut line to the trunk lid only; the deck and the quarter are one welded skin.
@@ -354,7 +358,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
         ? uPlus(S, s, U.valley, GAP / 2)
         : U.valley;
   const quarter = merge([
-    region(S, { s0: sTail(), s1: aRb, lo: qLo, hi: () => 9.7, g: { s0: GAP } }, q),
+    region(S, { s0: sTail(), s1: aRb, lo: qLo, hi: () => 9.7, g: { s0: seam } }, q),
     region(S, { s0: aRb, s1: aRf, lo: qLo, hi: (s) => archU(S, s) ?? U.lower, extra: archRows }, q),
     region(
       S,
@@ -396,7 +400,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
       s1: S_MAX,
       lo: () => 0,
       hi: () => U_MAX,
-      g: { s0: GAP },
+      g: { s0: seam },
       rims: { lo: false, s1: false },
       ownRows: true,
       // The hood valley runs concave into the nose: a coarse back would poke through the face.
@@ -412,7 +416,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
       s1: sTail(),
       lo: () => 0,
       hi: () => U_MAX,
-      g: { s1: GAP },
+      g: { s1: seam },
       rims: { lo: false, s0: false },
       ownRows: true,
       holes: [TAILLAMP],
@@ -420,6 +424,12 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
     q,
   );
   return { hood, cowl, fender, door, sill, quarter, deck, trunk, noseFascia, tailFascia };
+}
+
+/** The far car's nose, tail and quarter (left half): what its lamps and mouth lie on. */
+export function farSkin(S: Surface): Mesh {
+  const p = bodyPanels(S, quality(2, [1, 1, 1]));
+  return merge([p.noseFascia, p.tailFascia, p.quarter]);
 }
 
 export const cockpitEdgeU = (S: Surface, s: number): number => cockpitU(S, s, s);

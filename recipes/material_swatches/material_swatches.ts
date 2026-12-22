@@ -35,7 +35,7 @@ import {
 
 /** The wall: mid grey, so a sample is judged against neither black nor white. */
 const WALL = hex('#8b8d90');
-const PLATE = hex('#eeebe4');
+export const PLATE = hex('#eeebe4');
 const INK = hex('#17181a');
 
 /** One vertex colour per classic strip that a recipe would really use. */
@@ -60,7 +60,7 @@ export const FAMILIES = [
 export const TILE = { w: 1.94, h: 1.3, across: 7 } as const;
 const FLAT = 1;
 const COLUMN = { r: 0.31, h: 1 } as const;
-const PLATE_H = 0.215;
+export const PLATE_H = 0.215;
 /** Capital height every label is set in, front and back: one size, so none reads as less. */
 export const CAP = 0.14;
 const DEEP = 0.3;

@@ -119,39 +119,55 @@ export function dilateTexels(
   steps: number,
 ): void {
   const S = size;
-  const add: number[] = [];
+  const integer = img instanceof Uint8Array;
   const sum = new Float64Array(channels);
-  for (let s = 0; s < steps; s++) {
-    add.length = 0;
-    for (let t = 0; t < S * S; t++) {
-      if (filled[t]) continue;
+  /** The empty texels beside a covered one: every texel is looked at once, then only those beside
+   *  the ones the last step filled. */
+  let edge: number[] = [];
+  const beside = (t: number): boolean => {
+    const x = t % S;
+    return !!(
+      (x + 1 < S && filled[t + 1]) ||
+      (x > 0 && filled[t - 1]) ||
+      (t + S < S * S && filled[t + S]) ||
+      (t >= S && filled[t - S])
+    );
+  };
+  if (steps > 0) for (let t = 0; t < S * S; t++) if (!filled[t] && beside(t)) edge.push(t);
+  for (let s = 0; s < steps && edge.length > 0; s++) {
+    const values = new Float64Array(edge.length * channels);
+    for (let e = 0; e < edge.length; e++) {
+      const t = edge[e] ?? 0;
       const x = t % S;
-      const y = (t - x) / S;
       let n = 0;
       sum.fill(0);
-      for (const j of [
-        x + 1 < S ? t + 1 : -1,
-        x > 0 ? t - 1 : -1,
-        y + 1 < S ? t + S : -1,
-        y > 0 ? t - S : -1,
-      ]) {
-        if (j < 0 || !filled[j]) continue;
+      const take = (j: number): void => {
+        if (!filled[j]) return;
         for (let k = 0; k < channels; k++) sum[k] = (sum[k] ?? 0) + (img[j * channels + k] ?? 0);
         n++;
-      }
-      if (!n) continue;
-      add.push(t);
-      for (let k = 0; k < channels; k++) add.push((sum[k] ?? 0) / n);
+      };
+      if (x + 1 < S) take(t + 1);
+      if (x > 0) take(t - 1);
+      if (t + S < S * S) take(t + S);
+      if (t >= S) take(t - S);
+      for (let k = 0; k < channels; k++) values[e * channels + k] = (sum[k] ?? 0) / n;
     }
-    if (!add.length) break;
-    const integer = img instanceof Uint8Array;
-    for (let a = 0; a < add.length; a += channels + 1) {
-      const t = add[a] ?? 0;
+    for (let e = 0; e < edge.length; e++) {
+      const t = edge[e] ?? 0;
       for (let k = 0; k < channels; k++) {
-        const v = add[a + 1 + k] ?? 0;
+        const v = values[e * channels + k] ?? 0;
         img[t * channels + k] = integer ? Math.round(v) : v;
       }
       filled[t] = 1;
     }
+    const next = new Set<number>();
+    for (const t of edge) {
+      const x = t % S;
+      if (x + 1 < S && !filled[t + 1]) next.add(t + 1);
+      if (x > 0 && !filled[t - 1]) next.add(t - 1);
+      if (t + S < S * S && !filled[t + S]) next.add(t + S);
+      if (t >= S && !filled[t - S]) next.add(t - S);
+    }
+    edge = [...next];
   }
 }

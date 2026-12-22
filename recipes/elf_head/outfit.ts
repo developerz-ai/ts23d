@@ -120,7 +120,8 @@ export const ELF_OUTFIT: Outfit = {
     ];
     const hung = calm(folded(t, mirrored(drop)), (a) => capeTop(a) + 0.04, 0.16);
     const cloak: ClothSpec = {
-      top: (a) => capeTop(a) + 0.14,
+      // (Lower far off: over the turn of the shoulder the cape's few flat panels sag through it.)
+      top: (a) => Math.max(capeTop(a) + 0.14, t.pick([0, 0, 0.35])),
       bottom: () => 1,
       from: (k) => parting(0.42 + 0.58 * k) + deg(5),
       to: (k) => 2 * Math.PI - parting(0.42 + 0.58 * k) - deg(5),

@@ -22,11 +22,14 @@ describe('clawRoot', () => {
   // claw's root ring showed.
   it('sinks the root half a mesh cell on a coarse toe', () => {
     const semi = [0.048, 0.017, 0.027] as const;
-    const at = (cell: number) =>
-      clawRoot([...semi], [0, 0, 0], [0.024, 0, -0.006], [0.75, 0, -0.66], 0.01, cell);
-    const depth = (r: ReturnType<typeof at>): number => semi[1] - r.radius;
-    expect(depth(at(0.012))).toBeGreaterThanOrEqual(0.006);
-    expect(at(0.012).sunk).toBeGreaterThanOrEqual(at(0).sunk);
-    expect(at(0.004)).toEqual(at(0));
+    const at = (wide: number, cell: number) =>
+      clawRoot([...semi], [0, 0, 0], [0.024, 0, -0.006], [0.75, 0, -0.66], wide, cell);
+    // A claw as wide as its toe: the root keeps half a cell of flesh round it, not the usual 3 mm.
+    expect(semi[1] - at(0.05, 0).radius).toBeCloseTo(0.003, 9);
+    expect(semi[1] - at(0.05, 0.012).radius).toBeCloseTo(0.006, 9);
+    // A slim one keeps its width and goes further in: on fine cells it need not.
+    expect(at(0.01, 0).sunk).toBe(0);
+    expect(at(0.01, 0.012).sunk).toBeGreaterThan(0.005);
+    expect(at(0.01, 0.004)).toEqual(at(0.01, 0));
   });
 });

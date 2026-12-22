@@ -1,78 +1,73 @@
-// A pointed ear is what names an elf or a goblin from across a room: at LOD2 it keeps the outline
-// it has close up, seen from the front and from the side.
-
 import { describe, expect, it } from 'bun:test';
 import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
-import { elf_head } from '../../elf_head/elf_head.ts';
-import * as ELF from '../../elf_head/spec.ts';
-import { goblin_head } from '../../goblin_head/goblin_head.ts';
-import * as GOBLIN from '../../goblin_head/spec.ts';
-import { BUILD, built, part } from './bust-checks.ts';
-import { type EarGraft, type EarPoints, graftFrame } from './ear-graft.ts';
-import { dot, sub } from './kit.ts';
+import { topology } from '@developerz.ai/ts23d/testing';
+import { GRAFT as ELF, SK as ELF_SKULL } from '../../elf_head/spec.ts';
+import { GRAFT as GOBLIN, SK as GOBLIN_SKULL } from '../../goblin_head/spec.ts';
+import { farEars } from './far-ear.ts';
+import { cross, dot, sub } from './kit.ts';
 
-const GRID = 0.001;
+const SKIN: Vec3 = [0.6, 0.45, 0.35];
+const HOLLOW: Vec3 = [0.3, 0.2, 0.15];
+const ears = [
+  { name: 'elf', m: farEars(ELF_SKULL, ELF, SKIN, HOLLOW) },
+  { name: 'goblin', m: farEars(GOBLIN_SKULL, GOBLIN, SKIN, HOLLOW) },
+];
 
-/** How much of the ear `m` shows across `axis` (0: from the front, 1: from the side), m²: what lies
- *  on the ear's own leaf (within a centimetre of its plane, past its root), so neither the head
- *  behind it nor the hair over it counts. */
-function shows(m: Mesh, axis: 0 | 1, k: EarPoints, g: EarGraft): number {
-  const { f, length } = graftFrame(k, g);
-  const onEar = (p: Vec3): boolean => {
-    const d = sub(p, f.o);
-    const u = dot(d, f.u) / length;
-    return u > 0.25 && u < 1.2 && Math.abs(dot(d, f.w)) < 0.01 && Math.abs(dot(d, f.v)) < g.width;
-  };
-  const seen = new Set<number>();
-  const at = (i: number): Vec3 => [
-    m.positions[i * 3] ?? 0,
-    m.positions[i * 3 + 1] ?? 0,
-    m.positions[i * 3 + 2] ?? 0,
-  ];
-  const h = 1 - axis;
+/** The triangles of `m` on one side of the head. */
+const half = (m: Mesh, side: 1 | -1): Mesh => {
+  const kept: number[] = [];
   for (let t = 0; t < m.indices.length; t += 3) {
-    const [a, b, c] = [at(m.indices[t] ?? 0), at(m.indices[t + 1] ?? 0), at(m.indices[t + 2] ?? 0)];
-    const across = (p: Vec3): number => p[h] ?? 0;
-    const d = (across(b) - across(a)) * (c[2] - a[2]) - (across(c) - across(a)) * (b[2] - a[2]);
-    if (Math.abs(d) < 1e-12) continue;
-    const cells = (x: number, y: number, z: number): [number, number] => [
-      Math.ceil(Math.min(x, y, z) / GRID),
-      Math.floor(Math.max(x, y, z) / GRID),
-    ];
-    const [i0, i1] = cells(across(a), across(b), across(c));
-    const [j0, j1] = cells(a[2], b[2], c[2]);
-    for (let i = i0; i <= i1; i++)
-      for (let j = j0; j <= j1; j++) {
-        const [x, y] = [i * GRID - across(a), j * GRID - a[2]];
-        const s = (x * (c[2] - a[2]) - (across(c) - across(a)) * y) / d;
-        const r = ((across(b) - across(a)) * y - x * (b[2] - a[2])) / d;
-        if (s < 0 || r < 0 || s + r > 1) continue;
-        const p = [0, 1, 2].map(
-          (e) => (a[e] ?? 0) + ((b[e] ?? 0) - (a[e] ?? 0)) * s + ((c[e] ?? 0) - (a[e] ?? 0)) * r,
-        );
-        if (onEar([p[0] ?? 0, p[1] ?? 0, p[2] ?? 0])) seen.add(i * 4096 + j);
-      }
+    const tri = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+    if (tri.every((v) => (m.positions[v * 3 + 1] ?? 0) * side > 0)) kept.push(...tri);
   }
-  return seen.size * GRID * GRID;
-}
+  return { ...m, indices: Uint32Array.from(kept) };
+};
 
-describe('pointed ears at LOD2', () => {
-  for (const [name, asset, k, g] of [
-    ['goblin', goblin_head, GOBLIN.SK, GOBLIN.GRAFT],
-    ['elf', elf_head, ELF.SK, ELF.GRAFT],
-  ] as const)
-    it(
-      `fails on a spike or a lump for the ${name}'s ear: its outline keeps LOD0's area`,
-      () => {
-        const [near, far] = [part(built(asset, 0), 'head'), part(built(asset, 2), 'head')];
-        for (const axis of [0, 1] as const) {
-          const close = shows(near, axis, k, g);
-          // (There is an ear to compare with.)
-          expect(close).toBeGreaterThan(3e-4);
-          expect(shows(far, axis, k, g) / close).toBeGreaterThan(0.8);
-          expect(shows(far, axis, k, g) / close).toBeLessThan(1.25);
-        }
-      },
-      BUILD,
-    );
+describe('the far ears', () => {
+  it('are closed shells, turned outward, one on each side', () => {
+    for (const { name, m } of ears)
+      for (const side of [1, -1] as const) {
+        const ear = half(m, side);
+        // (The dish and the back met at the rims only: one saw into the ear at its tip.)
+        const { boundary, misoriented, volume } = topology(ear);
+        expect({ name, side, boundary, misoriented }).toEqual({
+          name,
+          side,
+          boundary: 0,
+          misoriented: 0,
+        });
+        expect(volume).toBeGreaterThan(1e-6);
+        expect(ear.indices.length).toBe(m.indices.length / 2);
+      }
+  });
+
+  it('has a root cap that covers its section once: no triangle lies over another, turned back', () => {
+    for (const { name, m } of ears) {
+      const ear = half(m, 1);
+      const at = (a: Float32Array, v: number): Vec3 => [
+        a[v * 3] ?? 0,
+        a[v * 3 + 1] ?? 0,
+        a[v * 3 + 2] ?? 0,
+      ];
+      const T = ear.indices;
+      let [flat, back] = [0, 0];
+      for (let t = 0; t < T.length; t += 3) {
+        const v = [T[t] ?? 0, T[t + 1] ?? 0, T[t + 2] ?? 0] as const;
+        const [n, n1, n2] = v.map((i) => at(m.normals, i));
+        // (The cap's corners all look one way, into the head.)
+        if (!n || !n1 || !n2 || dot(n, n1) < 0.9999 || dot(n, n2) < 0.9999) continue;
+        flat++;
+        const [a, b, c] = [at(m.positions, v[0]), at(m.positions, v[1]), at(m.positions, v[2])];
+        if (dot(cross(sub(b, a), sub(c, a)), n) <= 0) back++;
+      }
+      expect({ name, flat, back }).toEqual({ name, flat: 2, back: 0 });
+    }
+  });
+
+  it('a shell that lost a triangle is seen', () => {
+    for (const { m } of ears) {
+      const ear = half(m, 1);
+      expect(topology({ ...ear, indices: ear.indices.slice(3) }).boundary).toBeGreaterThan(0);
+    }
+  });
 });

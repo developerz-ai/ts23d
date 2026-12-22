@@ -20,6 +20,9 @@ import { wrapOnto } from './plate.ts';
 import { turned } from './turned.ts';
 import { wearer } from './wear.ts';
 
+/** The drum's steel as if it had no holes, for its mass: 14 gauge (1.9 mm), about 40 % open. ESTIMATE. */
+const SHEET = 0.0011;
+const STEEL = 7850;
 /** The lettering faces the three-quarter view. */
 const LETTER_YAW = (-38 * Math.PI) / 180;
 
@@ -115,10 +118,15 @@ export function bin(ctx: BuildContext): void {
     const [low, high] = SKIN;
     // Outside and, turned the other way, inside: the mouth is open to anyone taller than the bin.
     const inner = [high, low].map(([r, z]): Vec2 => [r - 0.001, z]);
-    ctx.part('drum', wear(merge([wall([low, high]), wall(inner)]), {}));
+    ctx.part('drum', wear(merge([wall([low, high]), wall(inner)]), {}), {
+      shell: SHEET / 2,
+      density: STEEL,
+    });
   } else
     ctx.part('drum', wear(skin(seg, lod === 0 ? 1 : 2), { splash: 0.2, splashStrength: 0.35 }), {
       surface: 'cutout',
+      shell: SHEET,
+      density: STEEL,
     });
   if (lod < 2) {
     const flat = text('Keep Our City Clean', {

@@ -37,6 +37,11 @@ export interface FamilyBiology {
   readonly tail: number;
   /** Allowed share of standing weight on the forelegs, [low, high]. */
   readonly foreShare: readonly [number, number];
+  /** How far the hock stands behind the hip ÷ trunk length, where `build.heel` does not say
+   *  (default 0.13, a dog standing stretched). */
+  readonly heel?: number;
+  /** Head ÷ head-body length (default the skeleton type's 0.22). */
+  readonly headLength?: number;
 }
 
 /** Quadruped mammals in general: the dog band (DOGW mean 0.604; animal-anatomy §9 0.55–0.66). */
@@ -63,6 +68,11 @@ export const FAMILIES: Readonly<Record<Family, FamilyBiology>> = {
     hoof: null,
     tail: 0.51,
     foreShare: MAMMAL_FORE_SHARE,
+    // A cat stands with its hocks under its hips (side photos); stretched as a dog, the short-faced
+    // head on a long trunk put 69 % of the weight on the forelegs.
+    heel: 0,
+    // Amur tiger: 0.40 m furred on 1.95 m (skull 0.33–0.38 m, Wikipedia: Siberian tiger).
+    headLength: 0.205,
   },
   // Bears: 5 / 5 plantigrade (animal-anatomy §2, practitioner consensus); tail 0.06–0.22 m on
   // 1.0–2.8 m HB ≈ 0.07 (Wikipedia: Brown bear).

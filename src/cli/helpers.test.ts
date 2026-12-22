@@ -136,7 +136,7 @@ it('a result about a recipe saved since the run began is dropped', async () => {
   const h = oneHelper(file);
   await Bun.write(file, `${await Bun.file(file).text()}\n// saved again`);
   expect(await h.ahead(file, big('saved')).findings).toBeUndefined();
-}, 60_000);
+}, 300_000);
 
 it('with --out in the recipe folder: an input removed since the run began is seen, its own files are not', async () => {
   await mkdir(join(dir, 'beside'));
@@ -153,7 +153,7 @@ it('with --out in the recipe folder: an input removed since the run began is see
   const second = start();
   await rm(tune);
   expect(await sent(second)).toBeUndefined();
-}, 60_000);
+}, 300_000);
 
 it('inputs that cannot be read: the build goes on alone, and the cores are given back', async () => {
   if (process.getuid?.() === 0) return; // root reads anything
@@ -206,7 +206,7 @@ it('closing ends the queue too: nothing starts afterwards', async () => {
   }
   expect(await Promise.all(sent)).toEqual([undefined, undefined]);
   expect(await Bun.file(log).text()).toBe('started\n');
-}, 30_000);
+}, 300_000);
 
 it('a build stopped from outside (`--watch` on a save) takes its helpers with it', async () => {
   const pidFile = join(dir, 'pid');

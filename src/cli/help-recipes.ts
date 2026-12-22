@@ -92,7 +92,7 @@ export const RECIPE_HELP = {
     summary: 'review pack: hero, sheet, close-ups, LOD strip, review.md to follow',
     usage: '<recipe.ts…> [flags]',
     detail:
-      'Writes <out>/<asset>/review/: hero.png, sheet.png, detail_1/2.png, lods.png, poses.png (skinned assets), review.json (image metrics with warnings) and review.md, the checklist to answer.',
+      'Writes <out>/<asset>/review/: hero.png, sheet.png, detail_1/2.png, lods.png, backs.png (faces an engine would not draw), poses.png (skinned assets), review.json (image metrics with warnings) and review.md, the checklist to answer.',
     flags: ['--out', ...CAMERA, '--sheet-size', '--require-neural'],
     examples: [
       [`${R} --out review`, 'READ review/t34/review/*.png, then follow review.md'],

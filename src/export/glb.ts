@@ -9,13 +9,13 @@
 // material on every LOD (texture-sets.ts). Zero dependencies and byte-deterministic.
 
 import type { CompiledAsset, Part } from '../core/index.ts';
-import { checkMeshAttributes } from '../core/index.ts';
+import { checkMeshAttributes, ROOT_PART } from '../core/index.ts';
 import { AUDIO_EMITTER, writeAudio } from './audio.ts';
 import { BinWriter, type Json } from './bin-writer.ts';
 import { animationsOf, type ClipTree, Z_UP_TO_Y_UP } from './clips.ts';
 import { concat, packGlb } from './container.ts';
 import { withCredits } from './credits.ts';
-import { checkGlow, checkLods, checkMeshArrays } from './glb-checks.ts';
+import { checkGlow, checkLods, checkMeshArrays, checkMoves } from './glb-checks.ts';
 import {
   GLB_ANIMATIONS_DEFAULT,
   type GlbOptions,
@@ -35,18 +35,20 @@ import {
 import { type GlowRule, glowMaterial, materialsFor } from './materials.ts';
 import { globRe, glowLayer, mergeToPivots } from './merge-pivots.ts';
 import { metadata } from './metadata.ts';
+import { morphingIn } from './morph-routes.ts';
 import { optimizeParts, summarize } from './optimize-parts.ts';
 import { splitWornParts } from './paint-wear.ts';
 import { materialExtensions } from './pbr.ts';
 import { finishPlan } from './pbr-plan.ts';
 import { writePhysics } from './physics.ts';
-import { parentTurns, skinnedToRoot } from './pivot-space.ts';
+import { parentTurns, rootAtRest, skinnedToRoot } from './pivot-space.ts';
 import { profiled } from './profile.ts';
 import { writeSkin } from './skin.ts';
 import { textureSetPlan } from './texture-sets.ts';
 import { sheetGltf } from './textures.ts';
 import { unitNormals } from './unit-normals.ts';
 import { MATERIALS_VARIANTS, paintPlan, unpaintParts } from './variants.ts';
+import { writtenAs } from './written-as.ts';
 
 export type { ExportWarning, GlbOptions, GlbResult, LodGlbResult } from './glb-options.ts';
 
@@ -108,14 +110,17 @@ function prepareUncached(input: CompiledAsset, o: GlbOptions, glow: readonly Glo
     (o.keepParts ? glowRes.findIndex((rs) => rs.some((r) => r.test(p.name))) : -1);
   // Painted parts store colour ÷ slot colour; the slot's material restores it (glow keeps its own).
   const asset = unpaintParts(optimized.asset, (p, i) => glowOf(p, i) >= 0);
-  return { asset, report: optimized.report, glowOf };
+  return { asset, report: optimized.report, glowOf, written: writtenAs(merged) };
 }
 
-export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {}): LodGlbResult {
-  checkLods(lods);
+export function exportLodGlb(given: readonly CompiledAsset[], o: GlbOptions = {}): LodGlbResult {
+  checkLods(given);
+  const plays = o.animations ?? GLB_ANIMATIONS_DEFAULT;
+  const lods = plays ? given : given.map(rootAtRest);
   const top = lods[0] as CompiledAsset;
   const glow = o.glow ?? top.glow ?? [];
   checkGlow(glow);
+  for (const l of lods) checkMoves(l, plays, o.keepParts === true);
   const preps = lods.map((l) => prepare(l, o, glow));
   const withSheet = o.sheet !== undefined;
   const mats = materialsFor(
@@ -150,14 +155,14 @@ export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {})
   // Each LOD tree: parts, then its joint nodes + skin (a skinned asset); clips key both.
   const skins: Json[] = [];
   const trees: ClipTree[] = [];
-  const roots = preps.map(({ asset, glowOf }, k) => {
+  const roots = preps.map(({ asset, glowOf, written }, k) => {
     const { root, index } = writeHierarchy(
       doc,
       asset,
       k === 0 ? asset.name : `${asset.name}_LOD${asset.lod}`,
       {
         withSheet,
-        animations: o.animations ?? GLB_ANIMATIONS_DEFAULT,
+        animations: plays,
         materialOf: (part, i) => {
           const own = sets.materialOf(part);
           if (own !== undefined) return own;
@@ -174,7 +179,15 @@ export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {})
       },
     );
     const joints = writeSkin(doc, skins, asset, root, index);
-    trees.push({ parts: index, joints, turns: parentTurns(lods[k] ?? asset, asset) });
+    const recipe = lods[k] ?? asset;
+    trees.push({
+      // The static root too: a clip may hold it at rest (checkMoves refuses the rest).
+      parts: new Map([...index].filter(([name]) => written.own.has(name) || name === ROOT_PART)),
+      morphs: morphingIn(recipe, written),
+      nodes: index,
+      joints,
+      turns: parentTurns(recipe, asset),
+    });
     return root;
   });
   for (const r of roots) {
@@ -207,10 +220,14 @@ export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {})
     ? writePhysics(
         doc,
         top,
-        roots[0] ?? 0,
-        roots[1] ?? doc.nodes.length,
+        {
+          root: roots[0] ?? 0,
+          end: roots[1] ?? doc.nodes.length,
+          joints: trees[0]?.joints ?? new Map(),
+          written: preps[0]?.written ?? writtenAs(top),
+          keepParts: o.keepParts === true,
+        },
         physOpts,
-        trees[0]?.joints,
       )
     : null;
   // Every accessor — the rest clip's included — must be written BEFORE the buffer is sealed.
@@ -219,7 +236,8 @@ export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {})
     doc,
     roots,
     trees,
-    (o.animations ?? GLB_ANIMATIONS_DEFAULT) ? (top.clips ?? []) : [],
+    plays ? (top.clips ?? []) : [],
+    o.lods ?? lods,
   );
   const geometry = bin.bytes();
   const sheet = o.sheet ? sheetGltf(o.sheet, bin.views, geometry.byteLength) : null;

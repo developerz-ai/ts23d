@@ -14,6 +14,11 @@ import { offset, py, rgb } from '../_lib/creature/texture-paint.ts';
 /** Seeds of the noise fields: change one and that effect re-rolls. */
 const SEED = { coat: 13, mud: 27, splash: 39, scar: 51, calm: 61 } as const;
 
+/** The muzzle's scar starts this far to the right of the midline, × the height. */
+const MUZZLE_EDGE = -0.006;
+/** The side each of `wolfCuts` was painted on: every texel to the right of this Y, metres. */
+export const cutSide = (k: number, h: number): number => (k < 3 ? 0 : MUZZLE_EDGE * h);
+
 /** Where the three rakes cross the right shoulder. */
 const rakesAt = (bone: (name: string) => RestBone, h: number): Vec3[] =>
   [-1, 0, 1].map((k) =>
@@ -135,6 +140,6 @@ for k, at in enumerate(${`[${scars.map(py).join(', ')}]`}):
     print('rake', scar(at, (0.86, 0.0, 0.5), 0.009 * h, (0.16 - 0.025 * k) * h, 0.006 * h, ${SEED.scar} + k, Y < 0))
 # Across the right side of the muzzle, from the bridge down towards the lip.
 muzzle = (tip[0] - 0.085 * h, -0.03 * h, tip[2] + 0.015 * h)
-print('muzzle', scar(muzzle, (0.7, 0.0, 0.7), 0.006 * h, 0.08 * h, 0.003 * h, ${SEED.scar + 9}, Y < -0.006 * h))
+print('muzzle', scar(muzzle, (0.7, 0.0, 0.7), 0.006 * h, 0.08 * h, 0.003 * h, ${SEED.scar + 9}, Y < ${MUZZLE_EDGE} * h))
 `;
 }

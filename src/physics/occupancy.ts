@@ -1,10 +1,10 @@
 // Union occupancy of overlapping solids by ray-interval integration: a grid of +Z rays through
 // the shells' footprint; per ray every crossing (exact top-left rule via orient2d, so a watertight
 // mesh is crossed exactly once per surface) updates that shell's winding; a point is solid when
-// ANY shell winds around it. Open shells use their own crossings where a ray balances, their convex
-// hull where it falls through a hole. Only the CORRECTION to the closed shells' exact integrals is
-// sampled: per interval (densest covering shell) − Σ (closed shell ρ · |winding|), so overlaps are
-// removed once and open shells added, while the bulk keeps exact moments. Deterministic.
+// ANY shell winds around it. Every shell is closed (rims.ts caps the open ones). Only the CORRECTION
+// to the shells' exact integrals is sampled: per interval (densest covering solid) − Σ (shell ρ ·
+// winding, as its integral counted it), so overlaps are removed once, while the bulk keeps exact
+// moments. Deterministic.
 
 import { orient2d, type Vec3 } from '../core/index.ts';
 import { emptyMoments, type Moments } from './moments.ts';
@@ -14,14 +14,17 @@ export type Tri = readonly [Vec3, Vec3, Vec3];
 export interface RasterShell {
   readonly tris: readonly Tri[];
   readonly rho: number;
-  /** Open shells: the closed stand-in for rays that fall through a hole. Absent = closed shell. */
-  readonly hull?: readonly Tri[];
+  /** Its faces look inwards, so its exact integral is counted with the sign turned. */
+  readonly insideOut?: boolean;
+  /** Filled by its caps, which is a guess: where a closed shell lies inside, that one's density counts
+   *  (a hoop is no disc through its barrel). */
+  readonly open?: boolean;
 }
 
-/** Add to the exact sum of the CLOSED shells' moments/volumes to get the union. */
+/** Add to the exact sum of the shells' moments/volumes to get the union. */
 export interface UnionCorrection {
   readonly moments: Moments;
-  /** m³; negative where closed shells overlap, positive for open shells' fill. */
+  /** m³; negative where shells overlap. */
   readonly volume: number;
   /** First-order estimate of |error| in `volume` (m³): correction jumps between neighbouring rays. */
   readonly error: number;
@@ -44,7 +47,7 @@ interface Prepared {
   readonly c: Vec3;
   /** +1 entering (normal faces −Z), −1 leaving; already CCW-normalised in xy. */
   readonly dir: number;
-  /** Shell index; `src + n` marks the shell's hull stand-in. */
+  /** Shell index. */
   readonly src: number;
 }
 
@@ -185,21 +188,16 @@ function addInterval(
   s[7] += y * fz;
 }
 
-/** Union of `shells` minus the exact sum of the closed ones, integrated along +Z rays. */
+/** Union of `shells` minus their exact sum, integrated along +Z rays. */
 export function unionCorrection(
   shells: readonly RasterShell[],
   cells = OCCUPANCY_CELLS,
   minCell = OCCUPANCY_MIN_CELL,
 ): UnionCorrection {
-  const n = shells.length;
   const tris: Prepared[] = [];
   shells.forEach((s, i) => {
     for (const t of s.tris) {
       const p = prepare(t, i);
-      if (p) tris.push(p);
-    }
-    for (const t of s.hull ?? []) {
-      const p = prepare(t, i + n);
       if (p) tris.push(p);
     }
   });
@@ -212,8 +210,7 @@ export function unionCorrection(
   );
   const { start, items } = binned(tris, g);
   const thick = new Float64Array(g.nx * g.ny);
-  const balance = new Int32Array(2 * n);
-  const wind = new Int32Array(2 * n);
+  const wind = new Int32Array(shells.length);
   const hits: { z: number; src: number; dir: number }[] = [];
   for (let j = 0; j < g.ny; j++)
     for (let i = 0; i < g.nx; i++) {
@@ -229,30 +226,26 @@ export function unionCorrection(
       }
       if (hits.length === 0) continue;
       hits.sort((a, b) => a.z - b.z || a.src - b.src || a.dir - b.dir);
-      for (const h of hits) balance[h.src] = (balance[h.src] ?? 0) + h.dir;
-      // A shell's own crossings when they balance; its hull's when the ray fell through a hole.
-      const use = (src: number): boolean =>
-        src < n ? !shells[src]?.hull || balance[src] === 0 : balance[src - n] !== 0;
       const active: number[] = [];
       let len = 0;
       let prev = 0;
       for (const h of hits) {
-        if (!use(h.src)) continue;
         if (active.length > 0 && h.z > prev) {
-          let rho = 0;
-          let closedRho = 0;
-          let closedDepth = 0;
+          let solid = 0;
+          let guess = 0;
+          let counted = 0;
+          let depth = 0;
           for (const s of active) {
-            const sh = shells[s % n];
-            rho = Math.max(rho, sh?.rho ?? 0);
-            if (s < n && !sh?.hull) {
-              const w = Math.abs(wind[s] ?? 0);
-              closedRho += w * (sh?.rho ?? 0);
-              closedDepth += w;
-            }
+            const sh = shells[s];
+            const w = (wind[s] ?? 0) * (sh?.insideOut ? -1 : 1);
+            if (sh?.open) guess = Math.max(guess, sh.rho);
+            else solid = Math.max(solid, sh?.rho ?? 0);
+            counted += w * (sh?.rho ?? 0);
+            depth += w;
           }
-          if (rho !== closedRho) addInterval(moments, x, y, prev, h.z, rho - closedRho, g);
-          len += (1 - closedDepth) * (h.z - prev);
+          const rho = solid > 0 ? solid : guess;
+          if (rho !== counted) addInterval(moments, x, y, prev, h.z, rho - counted, g);
+          len += (1 - depth) * (h.z - prev);
         }
         const was = wind[h.src] ?? 0;
         const now = was + h.dir;
@@ -262,7 +255,6 @@ export function unionCorrection(
         prev = h.z;
       }
       for (const s of active) wind[s] = 0;
-      for (const h of hits) balance[h.src] = 0;
       thick[cell] = len;
     }
   let volume = 0;

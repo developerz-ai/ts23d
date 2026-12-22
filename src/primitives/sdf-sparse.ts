@@ -7,7 +7,9 @@
 // Smaller blocks would ask less, but only under a true slope bound. Real fields break theirs (a
 // sculpted hair cap): the wide margin of a 4³ block keeps their surface. Where even that is not
 // enough, the sign changes beside a point nobody asked: from there the surface is followed point by
-// point through the blocks that were skipped. Only a piece that lies wholly inside one stays unseen.
+// point through the blocks that were skipped. That needs one change of sign to start from: a surface
+// that no sampled point and no middle of a block shows stays unseen, be it a bubble inside one block
+// or a thin sheet between the middles of many.
 
 import { invalid, positive } from './check.ts';
 import type { Field } from './sdf-ops.ts';
@@ -105,24 +107,32 @@ function follow(l: SparseLattice, ask: (x: number, y: number, z: number) => numb
   /** 0 is a point never read (inside a finer grid). */
   const apart = (a: number, b: number): boolean => a * b < 0;
   const next: number[] = [];
+  // Done as soon as it waits: a surface passes each point from up to six sides.
+  const queue = (id: number): void => {
+    if (done[id]) return;
+    done[id] = 1;
+    next.push(id);
+  };
+  const pair = (a: number, b: number): void => {
+    queue(a);
+    queue(b);
+  };
   for (let z = 0, id = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
       for (let x = 0; x < nx; x++, id++) {
         const v = values[id] ?? 0;
-        if (x + 1 < nx && apart(v, values[id + 1] ?? 0)) next.push(id, id + 1);
-        if (y + 1 < ny && apart(v, values[id + nx] ?? 0)) next.push(id, id + nx);
-        if (z + 1 < nz && apart(v, values[id + step[2]] ?? 0)) next.push(id, id + step[2]);
+        if (x + 1 < nx && apart(v, values[id + 1] ?? 0)) pair(id, id + 1);
+        if (y + 1 < ny && apart(v, values[id + nx] ?? 0)) pair(id, id + nx);
+        if (z + 1 < nz && apart(v, values[id + step[2]] ?? 0)) pair(id, id + step[2]);
       }
   for (let id = next.pop(); id !== undefined; id = next.pop()) {
-    if (done[id]) continue;
-    done[id] = 1;
     const at = [id % nx, Math.floor(id / nx) % ny, Math.floor(id / step[2])] as const;
     const v = ask(...at);
     values[id] = v;
     for (const [axis, n] of [nx, ny, nz].entries()) {
       const [c, s] = [at[axis] ?? 0, step[axis] ?? 1];
-      if (c > 0 && apart(v, values[id - s] ?? 0)) next.push(id - s);
-      if (c + 1 < n && apart(v, values[id + s] ?? 0)) next.push(id + s);
+      if (c > 0 && apart(v, values[id - s] ?? 0)) queue(id - s);
+      if (c + 1 < n && apart(v, values[id + s] ?? 0)) queue(id + s);
     }
   }
 }

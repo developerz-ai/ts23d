@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import { compileOnce } from '../src/cli/compile-cache.ts';
 import { box, defineAsset } from '../src/index.ts';
 import { digest, type Runner, refresh } from './shots.ts';
@@ -109,6 +110,43 @@ describe('shots in one process per folder', () => {
     expect(await knownOnly(out, listed)).toBe(false);
   });
 
+  it('a shot that fails QA goes on to the hero for a listed finding alone, else its exit code stands', async () => {
+    const out = join(root, 'after-shot');
+    const finding = { code: 'T3D_CONNECT_FAR', part: 'globe' };
+    const listed = { lamp: [{ ...finding, next: 'raise the globe' }] };
+    const manifest = (part: string): string =>
+      JSON.stringify({ name: 'lamp', qa: { pass: false, findings: [{ ...finding, part }] } });
+    const after = async (text: string | undefined): Promise<unknown> => {
+      const ran: string[] = [];
+      await rm(out, { recursive: true, force: true });
+      const cli: Cli = async ([cmd = '']) => {
+        ran.push(cmd);
+        if (cmd !== 'shot') return 0;
+        if (text !== undefined) await Bun.write(join(out, 'lamp', 'manifest.json'), text);
+        return 3;
+      };
+      return [await renderFolder('x.ts', out, cli, async () => {}, listed), ...ran];
+    };
+    expect(await after(manifest('globe'))).toEqual([0, 'shot', 'hero', 'blueprint', 'icon']);
+    // Another finding; a manifest cut short, or none that says anything; no manifest; no folder.
+    for (const text of [
+      manifest('foot'),
+      manifest('globe').slice(0, 40),
+      'null',
+      '{"name":"lamp"}',
+    ])
+      expect(await after(text)).toEqual([3, 'shot']);
+    expect(await after(undefined)).toEqual([3, 'shot']);
+    // Beside a lamp that is known, a second asset whose manifest was not finished, or not begun.
+    await Bun.write(join(out, 'lamp', 'manifest.json'), manifest('globe'));
+    expect(await knownOnly(out, listed)).toBe(true);
+    await Bun.write(join(out, 'post', 'manifest.json'), '{"name":"po');
+    expect(await knownOnly(out, listed)).toBe(false);
+    await rm(join(out, 'post', 'manifest.json'));
+    await Bun.write(join(out, 'post', 'hero.png'), '');
+    expect(await knownOnly(out, listed)).toBe(false);
+  });
+
   it('draws blueprint and icon while the hero is on its workers, never before', async () => {
     const log: string[] = [];
     let iconDone = (): void => {};
@@ -159,7 +197,9 @@ describe('shots in one process per folder', () => {
         (e: Error) => e.message,
       );
       expect(['no scene', 1]).toContain(code);
-      await Bun.sleep(1);
+      // The others would start from a `setImmediate` made before these two: not later than here.
+      await setImmediate();
+      await setImmediate();
       expect(log).toEqual(['shot', 'hero']);
     }
   });

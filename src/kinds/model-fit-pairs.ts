@@ -1,7 +1,7 @@
 // The inner step of model-fit.ts: which points of a model pair with which points of the plan's
 // flesh under a similarity, and the upright similarity that best maps one onto the other. Every
-// registration runs it some two hundred times over every (point, flesh sample) couple, so the
-// search is flat arrays with an early out; ties still go to the first point, as a plain scan's do.
+// registration runs it some two hundred times over every flesh sample, so the search looks only at
+// the points near enough along X to win; ties still go to the first point, as a plain scan's do.
 
 import { dmath, type Vec3 } from '../core/index.ts';
 import { applySimilarity, type Similarity, yawSimilarity } from '../primitives/index.ts';
@@ -42,20 +42,38 @@ export function nearestPoints(
 ): Float64Array {
   const out = new Float64Array(flesh.length);
   const n = moved.length;
+  // The points by X, and their X in that order.
+  const order = Int32Array.from({ length: n / 3 }, (_, i) => i * 3);
+  order.sort((a, b) => (moved[a] as number) - (moved[b] as number));
+  const xs = Float64Array.from(order, (i) => moved[i] as number);
   for (let f = 0; f < flesh.length; f++) {
     const [x, y, z] = flesh[f] ?? [0, 0, 0];
     const h = (hint[f] ?? 0) * 3;
     const [hx, hy, hz] = [(moved[h] ?? 0) - x, (moved[h + 1] ?? 0) - y, (moved[h + 2] ?? 0) - z];
     let best = h >= 0 && h < n ? hx * hx + hy * hy + hz * hz : Number.POSITIVE_INFINITY;
     let at = -1;
-    for (let i = 0; i < n; i += 3) {
-      const dx = (moved[i] as number) - x;
+    // From the first point whose X could still win (with room for the rounding) up, until one lies
+    // too far past: `best` only shrinks.
+    let lo = 0;
+    let hi = xs.length;
+    const from = x - Math.sqrt(best) * (1 + 1e-9) - Math.abs(x) * 1e-12;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((xs[mid] as number) < from) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let o = lo; o < order.length; o++) {
+      const dx = (xs[o] as number) - x;
       const near = dx * dx;
-      if (near > best) continue;
+      if (near > best) {
+        if (dx > 0) break;
+        continue;
+      }
+      const i = order[o] as number;
       const dy = (moved[i + 1] as number) - y;
       const dz = (moved[i + 2] as number) - z;
       const d = near + dy * dy + dz * dz;
-      if (d < best || (at < 0 && d === best)) {
+      if (d < best || (d === best && (at < 0 || i < at))) {
         best = d;
         at = i;
       }

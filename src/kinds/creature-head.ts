@@ -18,7 +18,7 @@ import type { Bones } from './creature-bones.ts';
 import { eyeRadius } from './creature-bones.ts';
 import { palette } from './creature-coat.ts';
 import { mixRgb, v3 } from './creature-curve.ts';
-import type { EyeSpec } from './creature-eye.ts';
+import type { EyeColours, EyeSpec } from './creature-eye.ts';
 import { orbitOf } from './creature-family.ts';
 import { type Block, blockOut, eyeGuess, seatEye } from './creature-head-block.ts';
 import { earHeight, fangs } from './creature-head-parts.ts';
@@ -28,12 +28,20 @@ import { skin } from './creature-skin.ts';
 import { jawEdits, neckStub, skullForms } from './creature-skull.ts';
 import { type CreatureSpec, faceOf } from './creature-spec.ts';
 
+/** The eye's colours as a recipe's `head` callback reads them. */
+export interface LayoutEyeColours extends EyeColours {
+  /** @deprecated The bare rim of the lids is `rim`. */
+  readonly wet: Vec3;
+  /** @deprecated The tear corner is the darkest part of the lids' `rim`. */
+  readonly caruncle: Vec3;
+}
+
 export interface HeadLayout extends Block {
   /** The mouth corner. */
   readonly corner: Vec3;
   /** Centre of the nose leather. */
   readonly nose: Vec3;
-  readonly eye: EyeSpec;
+  readonly eye: EyeSpec & { readonly colours: LayoutEyeColours };
   /** Ear root on the crown (left), or null without ears; ear height, metres (0 without). */
   readonly ear: Vec3 | null;
   readonly earHeight: number;
@@ -80,7 +88,7 @@ export function headLayout(b: Bones, s: CreatureSpec): HeadLayout {
     ? eyeGuess(block, profile, fwd - orbitOf({ ...s, face: preset ? { preset } : {} }) / 90)
     : [0, W * (0.4 - 0.14 * fwd), 0.14 * H];
   const centre = seatEye(block, guess, r, n);
-  const eye: EyeSpec = {
+  const eye: HeadLayout['eye'] = {
     centre,
     r,
     iris: r * 0.82,
@@ -101,6 +109,8 @@ export function headLayout(b: Bones, s: CreatureSpec): HeadLayout {
       iris: c.iris,
       pupil: [0.01, 0.01, 0.01],
       rim: c.nose,
+      wet: c.nose,
+      caruncle: c.nose,
     },
   };
   return { ...base, eye };

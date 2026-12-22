@@ -1,7 +1,7 @@
 {
   "asset": "signal_gantry_4",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -41,8 +41,8 @@
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "The far posts are laced now, so posts and girder both stay lattice and the switch is quiet (lods.png); the ladder drops out.",
+      "score": 7.5,
+      "reason": "The far posts are laced on all four faces and one sees the far faces through them (sheet.png, FAR LOD2), so posts and girder both stay lattice; six steep bars a face for sixteen crossed bays, so the lacing opens up at the switch, and the ladder drops out.",
       "fixes": [
         "keep the ladder stiles at LOD2"
       ]
@@ -56,7 +56,7 @@
     }
   },
   "renders": {
-    "hero.png": "ec614c0a2849d6a10a40380401fae6b8cce568d8281ba208fffb96ba9ad42574",
-    "sheet.png": "6ffe534640cd55a336483c2c6f7a5f7123efd59f0273e17c035c68385625acdc"
+    "hero.png": "338bc7b0613773a4c4288ecbb4d8cd912c6a631db6c168280aaa71b451f7d694",
+    "sheet.png": "1e0766f40071442fc1176862c959fff4b8afa16ca543d452a5b69bf0e721809e"
   }
 }

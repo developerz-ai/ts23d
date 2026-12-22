@@ -112,8 +112,10 @@ const plain = ({ locks: _locks, ...st }: CardHairStyle): CardHairStyle => st;
 export function styleCards(style: CardHairStyle, lod: number, rng: Rng): Mesh | null {
   const { stray, pointed, ...cards } = style;
   const grown = scalpCards({ ...cards, lod, rng });
-  const mesh = grown && stray ? withoutStrays(grown, stray) : grown;
-  return mesh && pointed ? pointedRoots(mesh) : mesh;
+  const allowed = (m: Mesh | null): Mesh | null => (m && stray ? withoutStrays(m, stray) : m);
+  const kept = allowed(grown);
+  // (Looked at again once drawn in: a root's corners have moved, and those are what ships.)
+  return kept && pointed ? allowed(pointedRoots(kept)) : kept;
 }
 
 /** Emit `part` (default 'hair') as cutout strand cards rooted on the style's cap. `scalpCards`

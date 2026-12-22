@@ -66,12 +66,27 @@ describe('the lids', () => {
   });
 
   it('ride clear of the ball and cover the top of the iris', () => {
-    // Its buried back edge aside, no vertex dips into the ball.
-    for (let i = 0; i < m.positions.length / 3; i++) {
-      const p = at(m, i);
-      expect(v3.len(v3.sub([p[0], Math.abs(p[1]), p[2]], EYE.centre))).toBeGreaterThan(
-        0.97 * EYE.r,
-      );
+    // Each of the ring's seven rows but the last, its back edge under the ball's skin, clears the
+    // eyeball itself, cornea and all, wherever between straight ahead and the opening it looks.
+    const ball = eyeball(EYE, 0);
+    const reach = (d: Vec3): number => {
+      let [best, r] = [-1, 0];
+      for (let i = 0; i < ball.positions.length / 3; i++) {
+        const q = at(ball, i);
+        const near = v3.dot(v3.norm(q), d);
+        if (near > best) [best, r] = [near, v3.len(q)];
+      }
+      return r;
+    };
+    for (const yaw of [0, 20, 40]) {
+      const [c, s] = [dmath.cos((yaw * Math.PI) / 180), dmath.sin((yaw * Math.PI) / 180)];
+      for (let i = 0; i < m.positions.length / 3; i++) {
+        if (i % 7 === 6) continue;
+        const p = at(m, i);
+        const [x, y, z] = v3.sub([p[0], Math.abs(p[1]), p[2]], EYE.centre);
+        const seen: Vec3 = [x * c + y * s, y * c - x * s, z];
+        expect(v3.len(seen)).toBeGreaterThan(reach(v3.norm(seen)) + 0.01 * EYE.r);
+      }
     }
     expect(opening({ ...EYE, tilt: 0 }, Math.PI / 2)[1] * EYE.r).toBeLessThan(EYE.iris);
   });
@@ -121,12 +136,16 @@ describe('the eyeball', () => {
     }
   });
 
-  it('a slit pupil stands upright, five times as tall as wide', () => {
-    const edge = ring(eyeball({ ...EYE, pupil: 'slit' }, 0), (r) => r < 0.02).filter(
-      ([th]) => th > 1e-3,
-    );
-    const along = (phi: number): number =>
-      edge.reduce((best, [th, f]) => (Math.abs(f - phi) < 0.05 ? th : best), 0);
-    expect(along(Math.PI / 2) / along(0)).toBeGreaterThan(5);
+  it('a slit pupil stands upright, five times as tall as wide, at both near LODs', () => {
+    // Fourteen sides had no corner at the top and bottom: from LOD0 to LOD1 the slit lost a third.
+    for (const lod of [0, 1] as const) {
+      const edge = ring(eyeball({ ...EYE, pupil: 'slit' }, lod), (r) => r < 0.02).filter(
+        ([th]) => th > 1e-3,
+      );
+      const along = (phi: number): number =>
+        edge.reduce((best, [th, f]) => (Math.abs(f - phi) < 0.05 ? th : best), 0);
+      expect(along(Math.PI / 2) / along(0)).toBeGreaterThan(5);
+      expect(along(-Math.PI / 2)).toBeCloseTo(along(Math.PI / 2), 5);
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng } from '../core/index.ts';
-import { gridWeld } from './grid-weld.ts';
+import { gridWeld, slotOf } from './grid-weld.ts';
 
 describe('gridWeld', () => {
   it('keeps points a cell apart separate and joins those in one cell, either sign', () => {
@@ -26,15 +26,24 @@ describe('gridWeld', () => {
     }
   });
 
-  it('spreads a regular grid over the table, whatever power of two its step is', () => {
-    // 65,536 points on multiples of 2^18: all in slot 0 by their low bits, two thousand million probes.
+  it('finds a slot for each point of a regular grid after a few, whatever power of two its step is', () => {
     const n = 256;
-    const p = new Float32Array(n * n * 3);
-    for (let i = 0; i < n * n; i++)
-      p.set([(i % n) * 262_144, Math.floor(i / n) * 262_144, 0], i * 3);
-    const t0 = process.cpuUsage();
-    expect(gridWeld(p, 1).first.length).toBe(n * n);
-    expect(process.cpuUsage(t0).user).toBeLessThan(500_000);
+    const size = 2 * n * n;
+    for (const step of [1, 1024, 262_144]) {
+      const p = new Float32Array(n * n * 3);
+      const taken = new Uint8Array(size);
+      let passed = 0;
+      for (let i = 0; i < n * n; i++) {
+        const [x, y] = [(i % n) * step, Math.floor(i / n) * step];
+        p.set([x, y, 0], i * 3);
+        let slot = slotOf(x, y, 0, size);
+        for (; taken[slot] && passed < 8 * n * n; slot = (slot + 1) % size) passed++;
+        taken[slot] = 1;
+      }
+      // By their low bits the points 2^18 apart all start at slot 0: two thousand million passed.
+      expect([step, passed < 8 * n * n]).toEqual([step, true]);
+      expect(gridWeld(p, 1).first.length).toBe(n * n);
+    }
   });
 
   it('holds for no points at all', () => {

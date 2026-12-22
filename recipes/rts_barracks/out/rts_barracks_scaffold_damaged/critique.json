@@ -47,7 +47,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 18k / 3.67k / 668, inside the building band.",
+      "reason": "QA PASS at 18k / 3.67k / 660, inside the building band.",
       "fixes": [
         "a splintered board at the foot of the breach"
       ]
@@ -55,7 +55,7 @@
   },
   "renders": {
     "hero.png": "a6f6cc76ca910966d9225a76272f21331cdfff94a1af8c991faf39ca1ecbe01a",
-    "sheet.png": "19ebb605f18fe59f5e18b14239e74b2339bdf85cfd89d9f359134934013e34c9"
+    "sheet.png": "5daf7fb2534467717d715be97202771a9e5f0b10db6a9591282211bd9d9d83f4"
   },
   "metrics": {
     "silhouette": [
@@ -65,11 +65,11 @@
       },
       {
         "view": "side",
-        "iou": 0.854
+        "iou": 0.846
       },
       {
         "view": "3/4",
-        "iou": 0.942
+        "iou": 0.938
       }
     ],
     "focal": {

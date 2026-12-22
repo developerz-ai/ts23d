@@ -482,9 +482,9 @@ export const dropship = defineAsset({
       { label: 'ramp width', axis: 'y', value: 2.8, parts: ['ramp'], source: 'design spec' },
     ],
   },
-  // Measured 28.5k / 6.8k / 2.09k by the QA gate (faired nose, hazard rings and hull number at every
-  // LOD). LOD0 pays 9k for plates cut on the paint's 0.5 m bands (true-scale enamel, no stretched
-  // chips) and for drawn numerals; the aircraft class allows 200k. The far enamel needs no cuts.
+  // Measured 22.3k / 6.8k / 2.08k (faired nose, hazard rings and hull number at every LOD). LOD0 pays
+  // 3k of them for plates cut where the paint's 1.6 m bands end, so that it stays at true scale; the
+  // aircraft class allows 200k. The far enamel needs no cuts.
   // A hollow airframe: 6 mm mean skin and structure in aluminium, 15 t (a V-22 is 15 t empty).
   // Project strips all weigh as `custom`: here that is the hull enamel.
   physics: { shell: 0.006, density: { custom: 2700, plain: 2700 } },
@@ -787,20 +787,21 @@ export const dropship = defineAsset({
         );
     }
     // Rolled plate: the outside runs forwards from the lip; at LOD0 the bore runs back to it first,
-    // 2 cm in, for whoever looks up the pipe.
+    // 2 cm in, for whoever looks up the pipe. Far, a shallow dark cone closes the mouth.
+    const lip: Vec2 = [0.38, -0.32];
     const skin: Vec2[] = [
-      [0.38, -0.32],
-      [0.34, -0.2],
+      lip,
+      ...(lod === 0 ? [[0.34, -0.2] as const] : []),
       [0.3, 0.05],
       [0.22, 0.3],
     ];
     const bore = skin.slice(1).map(([r, x]): Vec2 => [r - 0.02, x]);
-    const nozzle = lathe({
-      profile: lod === 0 ? [...bore.reverse(), ...skin] : skin,
-      segments: ctx.pick([14, 10, 6]),
-      color: METAL,
-      axis: 'x',
-    });
+    const turned = (profile: Vec2[], color: Vec3): Mesh =>
+      lathe({ profile, segments: ctx.pick([14, 10, 6]), color, axis: 'x' });
+    const nozzle =
+      lod === 0
+        ? turned([...bore.reverse(), ...skin], METAL)
+        : merge([turned(skin, METAL), turned([[0, -0.1], lip], DARK)]);
     for (const s of [-1, 1]) tail.push(place(nozzle, { at: [BOOM_END + 0.05, s * 0.36, 4.12] }));
     if (lod === 0)
       for (let i = 0; i < 5; i++) {

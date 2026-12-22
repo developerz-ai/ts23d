@@ -5,9 +5,12 @@
 
 import type { Mesh, StripId, Vec3 } from '@developerz.ai/ts23d';
 import { loft, merge } from '@developerz.ai/ts23d';
-import { add, beamBetween, len, lerp3, mul, sub, unit } from '../lib/geo.ts';
+import { add, beamBetween, cross, dot, len, lerp3, mul, sub, turned, unit } from '../lib/geo.ts';
 import { type ColorFn, normalAt, patch, type Surface } from '../lib/grid.ts';
 import { type Hole, holeG, holeRows, holeUc } from './panels.ts';
+
+/** How far off the surface `drape` looks for the skin, metres. */
+const REACH = 0.08;
 
 /** Point on the surface, pushed `d` metres inward along the normal. */
 export const inward = (S: Surface, s: number, u: number, d: number): Vec3 =>
@@ -60,7 +63,8 @@ export function pocket(
   const deep = a.map((p) =>
     add(lerp3(p, sub(c.p, mul(c.n, depth)), 0.18), mul(c.n, -depth * 0.82)),
   );
-  return loft({ rings: [a, deep], color, strip, capEnd: true });
+  // A tub: one looks into it.
+  return turned(loft({ rings: [a, deep], color, strip, capEnd: true }));
 }
 
 /** The hole's own surface region (lamp cover, lens), `d` behind the skin. */
@@ -87,6 +91,42 @@ export function cover(
     thickness: 0,
     lift: -d,
   });
+}
+
+/** A cover for the far car (`nu` columns) with its upper edge laid on `skin`, the mesh that is really
+ *  there, `proud` metres off it: a coarse skin cuts its corners, so a cover made on the surface
+ *  stands in the air and from above one looks in behind it. The rest stays out there: laid down too,
+ *  it sinks between the skin's corners. */
+export function drape(cover: Mesh, nu: number, skin: Mesh, proud: number): Mesh {
+  const at = (m: Mesh, i: number): Vec3 => [
+    m.positions[i * 3] ?? 0,
+    m.positions[i * 3 + 1] ?? 0,
+    m.positions[i * 3 + 2] ?? 0,
+  ];
+  const positions = new Float32Array(cover.positions);
+  for (let i = 0; i * 3 < positions.length; i += nu + 1) {
+    const n: Vec3 = [
+      cover.normals[i * 3] ?? 0,
+      cover.normals[i * 3 + 1] ?? 0,
+      cover.normals[i * 3 + 2] ?? 0,
+    ];
+    const from = add(at(cover, i), mul(n, REACH));
+    let near = Infinity;
+    for (let t = 0; t < skin.indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => at(skin, skin.indices[t + k] ?? 0)) as [
+        Vec3,
+        Vec3,
+        Vec3,
+      ];
+      const [u, v, w] = [sub(b, a), sub(c, a), sub(from, a)];
+      const facing = dot(cross(u, v), n);
+      if (facing < 1e-9) continue;
+      const [p, q] = [dot(cross(w, v), n) / facing, dot(cross(u, w), n) / facing];
+      if (p >= 0 && q >= 0 && p + q <= 1) near = Math.min(near, dot(cross(u, v), w) / facing);
+    }
+    if (near < 2 * REACH) positions.set(add(from, mul(n, proud - near)), i * 3);
+  }
+  return { ...cover, positions };
 }
 
 /** Point at fractional row `t` (0 … rows − 1) and fraction `f` across, on the ruled sheet

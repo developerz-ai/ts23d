@@ -31,13 +31,15 @@ it('warns on LOD popping and bad exposure, and stays quiet on a healthy asset', 
     triangles: [1, 1, 1],
     hero: { ...hero, mean: 0.05, nearBlack: 0.5 },
     views: [view(0.5)],
+    backs: [],
   }).map((w) => w.code);
   expect(bad).toEqual([
     'T3D_REVIEW_LOD_POPPING',
     'T3D_REVIEW_TOO_DARK',
     'T3D_REVIEW_CRUSHED_BLACKS',
   ]);
-  expect(warningsOf({ asset: 'x', triangles: [1, 1, 1], hero, views: [view(0.95)] })).toEqual([]);
+  const good = { asset: 'x', triangles: [1, 1, 1], hero, views: [view(0.95)], backs: [] };
+  expect(warningsOf(good)).toEqual([]);
 });
 
 it('builds the full pack: images, prompt and metrics', () => {
@@ -48,12 +50,37 @@ it('builds the full pack: images, prompt and metrics', () => {
     build: (ctx) => ctx.part('body', box({ size: [1, 1, 1], color: [0.5, 0.35, 0.2] })),
   });
   const pack = reviewPack(crate, { width: 96, height: 54, refs: 'recipes/crate/README.md' });
-  for (const f of ['hero.png', 'sheet.png', 'detail_1.png', 'lods.png', 'review.md', 'review.json'])
-    expect(pack.files.has(f)).toBe(true);
+  const images = ['hero.png', 'sheet.png', 'detail_1.png', 'lods.png', 'backs.png'];
+  for (const f of [...images, 'review.md', 'review.json']) expect(pack.files.has(f)).toBe(true);
+  expect(pack.metrics.backs.map((b) => [b.lod, b.views.length])).toEqual([
+    [0, 5],
+    [1, 5],
+    [2, 5],
+  ]);
   expect(pack.metrics.views.every((v) => v.lodIoU === 1)).toBe(true);
   const md = String(pack.files.get('review.md'));
   expect(md).toContain('recipes/crate/README.md');
   expect(md).toContain('VERDICT');
+  expect(md).toContain('every magenta patch is a hole');
+});
+
+it('warns of a side that is there from inside alone, and lists the three worst parts of a view', () => {
+  const lid = box({ size: [1, 1, 1], color: [0.5, 0.35, 0.2], omit: ['top'] });
+  const crates = defineAsset({
+    name: 'crates',
+    kind: 'prop',
+    budget: { triangles: [48, 48, 48] },
+    build(ctx) {
+      for (const i of [0, 1, 2, 3]) ctx.part(`crate_${i}`, lid, { at: [2 * i, 0, 0] });
+    },
+  });
+  const { metrics } = reviewPack(crates, { width: 96, height: 54 });
+  const top = metrics.backs[1]?.views.find((v) => v.view === 'TOP');
+  expect([top?.share, top?.parts.length]).toEqual([1, 3]);
+  const warned = metrics.warnings.filter((w) => w.code === 'T3D_REVIEW_BACKS');
+  for (const lod of [0, 1, 2])
+    for (const i of [0, 1, 2, 3])
+      expect(warned.some((w) => w.message.startsWith(`LOD${lod}: 'crate_${i}'`))).toBe(true);
 });
 
 it('counts the triangles a GLB of each LOD would hold, not the dead ones the recipe emitted', () => {

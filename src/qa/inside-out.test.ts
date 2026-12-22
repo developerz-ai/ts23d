@@ -234,4 +234,16 @@ describe('inside-out', () => {
     expect(insideOut(build([['ball', ball]]))).toEqual([]);
     expect(insideOut(build([['ball', inward(ball)]]))).toHaveLength(1);
   });
+
+  it('leaves an open shell whose back is declared covered, as `backs` does; a closed one never', () => {
+    // A valley: the next tile and the ground stand behind it. Turned, it would vanish from above.
+    const valley = inward(box({ size: [4, 4, 1], color: c, omit: ['top'] }));
+    const gaps = [{ parts: ['tile_*'] as const, why: 'the next tile stands here', open: true }];
+    expect(insideOut(build([['tile_a', valley]]))).toHaveLength(1);
+    expect(insideOut(build([['tile_a', valley]], { gaps }))).toEqual([]);
+    expect(insideOut(build([['other', valley]], { gaps }))).toHaveLength(1);
+    const slit = [{ parts: ['tile_*'] as const, why: 'an expansion joint' }];
+    expect(insideOut(build([['tile_a', valley]], { gaps: slit }))).toHaveLength(1);
+    expect(insideOut(build([['tile_a', inward(cube)]], { gaps }))).toHaveLength(1);
+  });
 });

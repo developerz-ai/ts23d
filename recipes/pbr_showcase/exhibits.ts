@@ -59,8 +59,9 @@ const ring = (name: string, seg: number): { readonly name: string; readonly mesh
     color: hex('#1b1b1e'),
   }),
 });
-/** A ball of radius `r` lowered into its ring until it rests, 2 mm pressed in, on the ring's inner
- *  edge: with its own steps, which lie up to 2 mm inside the true sphere. */
+/** A ball of radius `r` lowered into its ring until it rests on the ring's inner edge, 2 mm pressed
+ *  in: measured on the ball's own `n` steps, for between their corners they lie inside the true
+ *  sphere (a 17 cm ball by 0.4 mm at LOD0, 2 mm at LOD1, 6 mm at LOD2). */
 const seated = (r: number, n: number): Vec2[] => {
   const steps = ball(r, n);
   const k = steps.findIndex(([x]) => x >= RING_R);
@@ -231,11 +232,17 @@ export const SOLID: readonly Exhibit[] = [
       {
         name: 'heat_exhaust',
         mesh: lathe({
+          // Out along the outside, back along the inside: one looks into both ends.
           profile: [
             [0.07, -0.2],
             [0.085, -0.09],
             [0.085, 0.14],
             [0.1, 0.2],
+            [0.097, 0.2],
+            [0.082, 0.14],
+            [0.082, -0.09],
+            [0.067, -0.2],
+            [0.07, -0.2],
           ],
           segments: seg,
           axis: 'y',

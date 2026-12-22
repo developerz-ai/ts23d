@@ -3,7 +3,7 @@
 // closer together in front than behind. Low, but a face from any side, not a ball with a ball on it.
 
 import { add, dmath, type Lod, loft, type Mesh, scale, sub, type Vec3 } from '@developerz.ai/ts23d';
-import { kept, type Surface, st } from './limb.ts';
+import { flatOf, kept, type Surface, st } from './limb.ts';
 import { SKIN, SKIN_DARK } from './style.ts';
 
 const LIPS: Vec3 = [0.36, 0.13, 0.09];
@@ -90,7 +90,7 @@ export function head(lod: Lod): Mesh {
   return loft({ rings, color: (_, __, p) => tone(p), capStart: lod < 2, capEnd: true });
 }
 
-/** The head's surface without its features (chin up), for what is worn on it. */
+/** The head's surface without its features (chin up), for what is worn on the face. */
 export const headOn = (lod: Lod): Surface => ({
   stations: kept(
     ROWS.map((r) =>
@@ -101,7 +101,15 @@ export const headOn = (lod: Lod): Surface => ({
     lod,
   ),
   outside: [0, 1, 0],
+  // In front its columns stand close: sunk as deep as on eight sides, the visor's edges are inside it.
+  flat: flatOf(8),
 });
+
+/** The widest gap between two of its columns behind, degrees by LOD. */
+const BACK_GAP = [52, 70, 96] as const;
+/** `Surface.flat` at the back of the head, for the hair: its corners lie on its round, and the flat
+ *  between two of them well inside it. */
+export const headBack = (lod: Lod): number => 1 - dmath.cos(((BACK_GAP[lod] / 2) * Math.PI) / 180);
 /** Metres along `headOn(lod)` of a height `z` over the eyes. */
 export const headAlong = (lod: Lod, z: number): number =>
   z - (ROWS.find((r) => r.lod >= lod)?.z ?? 0) * K.tall;

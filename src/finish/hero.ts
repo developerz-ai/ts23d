@@ -88,8 +88,11 @@ export function heroTier(lod0: CompiledAsset, o: HeroOptions): HeroResult {
   const cage = o.cage ?? 8 * cell;
   const scene = finishScene(lod0, N, o.sheet);
   const tx = atlasTexels(scene);
-  const normal = new Uint8Array(N * N * 4);
-  for (let i = 0; i < N * N; i++) normal.set([128, 128, 255, 255], i * 4);
+  const normal = new Uint8Array(N * N * 4).fill(255);
+  for (let i = 0; i < N * N * 4; i += 4) {
+    normal[i] = 128;
+    normal[i + 1] = 128;
+  }
   const height = new Float32Array(N * N);
   const ao = new Float32Array(N * N).fill(1);
   const curv = new Float32Array(N * N);
@@ -115,7 +118,7 @@ export function heroTier(lod0: CompiledAsset, o: HeroOptions): HeroResult {
       });
       for (let i = 0; i < N * N; i++) {
         if (!b.covered[i] || tx.part[i] !== pi) continue;
-        normal.set(b.normal.subarray(i * 4, i * 4 + 4), i * 4);
+        for (let k = i * 4; k < i * 4 + 4; k++) normal[k] = b.normal[k] ?? 0;
         height[i] = b.height[i] ?? 0;
         ao[i] = b.ao[i] ?? 1;
         curv[i] = b.curvature[i] ?? 0;
@@ -201,7 +204,8 @@ function heroMaps(
   const height = new Uint8Array(N * N * 4);
   for (let i = 0; i < N * N; i++) {
     const g = Math.round(Math.max(0, Math.min(1, grey[i] ?? 0.5)) * 255);
-    height.set([g, g, g, 255], i * 4);
+    height.fill(g, i * 4, i * 4 + 3);
+    height[i * 4 + 3] = 255;
   }
   return {
     size: N,

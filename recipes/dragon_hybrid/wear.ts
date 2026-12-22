@@ -36,12 +36,19 @@ export function wingAt(bone: (name: string) => RestBone, h: number): (p: Vec3) =
     if (p[2] <= 0.72 * h) return 0;
     let off = Number.POSITIVE_INFINITY;
     for (const { head: a, tail: b } of axes) {
-      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
-      const ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]] as const;
-      const l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
-      const t = Math.min(1, Math.max(0, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l2));
-      const d = [ap[0] - t * ab[0], ap[1] - t * ab[1], ap[2] - t * ab[2]] as const;
-      off = Math.min(off, d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+      // Plain numbers, no vectors: the mend asks this of every texel of a side.
+      const abx = b[0] - a[0];
+      const aby = b[1] - a[1];
+      const abz = b[2] - a[2];
+      const apx = p[0] - a[0];
+      const apy = p[1] - a[1];
+      const apz = p[2] - a[2];
+      const l2 = abx * abx + aby * aby + abz * abz;
+      const t = Math.min(1, Math.max(0, (apx * abx + apy * aby + apz * abz) / l2));
+      const dx = apx - t * abx;
+      const dy = apy - t * aby;
+      const dz = apz - t * abz;
+      off = Math.min(off, dx * dx + dy * dy + dz * dz);
     }
     return sstep(0.3 * h, 0.4 * h, Math.sqrt(off));
   };

@@ -22,12 +22,14 @@ export const axis = (s: Stem, z: number): Vec3 => {
   return [s.bow * (dmath.sin(Math.PI * 0.62 * t) - 0.9 * dmath.pow(t, 3) * 0.93), 0, z];
 };
 
-const radius = (s: Stem, z: number): number => {
+/** Nearly even all the way up, a little slimmer under the crown. */
+const radius = (s: Stem, z: number): number =>
+  (s.dbh / 2) * (1 - 0.16 * Math.min(1, Math.max(0, z / s.top - 0.3)));
+
+/** How much wider the stem is where it stands in the sand. */
+const swollen = (z: number): number => {
   const foot = Math.max(0, 1 - z / FOOT);
-  // Nearly even all the way up, a little slimmer under the crown.
-  return (
-    (s.dbh / 2) * (1 + 0.85 * foot * foot) * (1 - 0.16 * Math.min(1, Math.max(0, z / s.top - 0.3)))
-  );
+  return 1 + 0.85 * foot * foot;
 };
 
 const PALE: Vec3 = [0.66, 0.6, 0.53];
@@ -65,6 +67,7 @@ export function stem(s: Stem, lod: Lod, rng: Rng): [Mesh, Mesh] {
     barkTube({
       path: all.map(({ z }) => axis(s, z)),
       radii: all.map(({ z, dark }) => radius(s, z) * (dark ? 0.93 : 1)),
+      swell: (_, i) => swollen(all[i]?.z ?? 0),
       sides: [12, 8, 5][lod] ?? 5,
       // Birch bark is painted pale with dark level marks: tinted grey, they are a coconut's leaf scars.
       strip: lod === 2 ? 'plain' : 'bark_birch',

@@ -6,6 +6,7 @@
 
 import {
   type Asset,
+  type CompiledAsset,
   coherence,
   compile,
   defineStyle,
@@ -92,11 +93,16 @@ export async function setAssets(set: AssetSet): Promise<Asset[]> {
   );
 }
 
+/** Members at LOD1: a set asked about again, with a newcomer, is not built again. */
+const members = new WeakMap<Asset, CompiledAsset>();
+function atLod1(a: Asset): CompiledAsset {
+  const c = members.get(a) ?? compile(a, { lod: 1 });
+  members.set(a, c);
+  return c;
+}
+
 /** Coherence findings of one set, measured at LOD1 (the recipes gate's `sets` pass). */
 export async function checkSet(set: AssetSet, extra: readonly Asset[] = []): Promise<Finding[]> {
   const assets = [...(await setAssets(set)), ...extra];
-  return coherence(
-    set.style,
-    assets.map((a) => compile(a, { lod: 1 })),
-  );
+  return coherence(set.style, assets.map(atLod1));
 }

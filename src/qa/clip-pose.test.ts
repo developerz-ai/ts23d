@@ -1,5 +1,5 @@
 // Sampling a clip: the keys around a time are found exactly, at every position in a track, and
-// fast enough that QA can pose very long clips frame by frame.
+// after a few reads, so that QA can pose very long clips frame by frame.
 
 import { describe, expect, it } from 'bun:test';
 import type { Clip } from '../core/index.ts';
@@ -31,8 +31,21 @@ describe('clipPose', () => {
 
   it('samples a very long track without scanning it each time', () => {
     const clip = ramp(200_000);
-    const start = process.cpuUsage();
-    for (let f = 0; f < 4000; f++) xAt(clip, 150_000 + f / 8);
-    expect(process.cpuUsage(start).user).toBeLessThan(500_000);
+    let reads = 0;
+    const tracks = clip.tracks.map((t) => ({
+      ...t,
+      times: new Proxy(t.times, {
+        get: (times, key) => {
+          reads++;
+          return Reflect.get(times, key, times);
+        },
+      }),
+    }));
+    // Eighteen halvings find a key among two hundred thousand.
+    for (const t of [0.5, 777.25, 150_000.5, 199_998.75]) {
+      reads = 0;
+      expect(xAt({ ...clip, tracks }, t)).toBeCloseTo(t * 2, 1);
+      expect(reads).toBeLessThan(40);
+    }
   });
 });

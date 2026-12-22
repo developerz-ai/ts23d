@@ -17,8 +17,10 @@
 // root: a group that never moves (no motion up to the root, no clip keying it; a `ctx.use` prefix
 // group) hands its geometry to the root, baked into world space, once any of it is skinned.
 // A part a clip keys morph weights on keeps its own node under the pivot it would merge into
-// (D555): the track still finds it by name, and its targets keep the order the keys are in. If a
-// clip turns, shifts or scales that part too it is a pivot like any other, with its own origin.
+// (D555): the track still finds it by name, and its targets keep the order the keys are in; so does
+// the `<part>_bare` cut from it. If a clip turns, shifts or scales that part too it is a pivot like
+// any other, with its own origin, and wears its own layer on its node. Morphs only share a mesh when
+// one key drives them all (morph-routes.ts).
 
 import {
   type CompiledAsset,
@@ -27,16 +29,17 @@ import {
   type Part,
   ROOT_PART,
   rotateZ,
-  type Surface,
-  type TextureSet,
   Ts23dError,
-  textureSetsOf,
   type Vec3,
+  type WorldTransform,
   worldTransforms,
 } from '../core/index.ts';
+import { type Layer, layerOf, layersIn } from './merge-layers.ts';
+import { morphDrivers } from './morph-routes.ts';
 import { splitWornParts } from './paint-wear.ts';
-import { AT_ROOT, intoPivot, stillIn } from './pivot-space.ts';
+import { AT_ROOT, clipKeyed, intoPivot, pivotRule, stillIn } from './pivot-space.ts';
 import { bindLoose } from './skin.ts';
+import { mergedFrom } from './written-as.ts';
 
 /** Merged layer parts that glow → index of the glow rule (read by the GLB writer). */
 export const glowLayer = new WeakMap<Part, number>();
@@ -49,22 +52,15 @@ export const globRe = (pattern: string): RegExp =>
       .replaceAll('*', '.*')
       .replaceAll('?', '.')}$`,
   );
-const SURFACES: readonly Surface[] = ['cutout', 'glass', 'translucent', 'ice', 'liquid', 'jelly'];
-
-/** One bucket of a pivot's geometry: its key and what the merged part carries for it. */
-interface Layer {
-  readonly key: string;
-  readonly props: Pick<Part, 'surface' | 'paint' | 'finish' | 'textures'>;
-  readonly glow?: number;
-}
-const texLayer = (set: TextureSet, cutout: boolean): string =>
-  `${cutout ? 'cutout_' : ''}tex_${set.name}`;
 
 export function mergeToPivots(
   compiled: CompiledAsset,
   glow: readonly (readonly string[])[] = [],
 ): CompiledAsset {
   const asset = splitWornParts(compiled);
+  const morphKeyed = clipKeyed(asset, true);
+  const driver = morphDrivers(compiled);
+  const recipe = new Set(compiled.parts.map((p) => p.name));
   // A recipe's rigid prop merging into a skinned body binds to its nearest bone (skin.ts).
   // The body's layers are separate meshes: a rigid prop rides its bone in whichever it lands.
   const skinned = new Set<string>();
@@ -75,41 +71,26 @@ export function mergeToPivots(
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   const xf = worldTransforms(asset.parts);
   const ROOT = ROOT_PART;
-  const keyed = (weights: boolean): ReadonlySet<string> =>
-    new Set(
-      (asset.clips ?? []).flatMap((c) =>
-        c.tracks.flatMap((t) =>
-          'part' in t && (t.path === 'weights') === weights ? [t.part] : [],
-        ),
-      ),
-    );
-  const [morphKeyed, moved] = [keyed(true), keyed(false)];
-  const isPivot = (p: Part): boolean =>
-    p.mesh === null ||
-    p.motion !== null ||
-    (morphKeyed.has(p.name) && moved.has(p.name) && p.name !== ROOT && !p.mesh.joints);
-  const pivotOf = (p: Part): string => {
+  const isPivot = pivotRule(asset);
+  const pivotAbove = (p: Part): Part | undefined => {
     let cur = p.parent ? byName.get(p.parent) : undefined;
     while (cur && !isPivot(cur)) cur = cur.parent ? byName.get(cur.parent) : undefined;
-    return cur?.name ?? ROOT;
+    return cur;
   };
+  const pivotOf = (p: Part): string => pivotAbove(p)?.name ?? ROOT;
+  // A clip that keys the part called like the static root makes it a pivot, and what merges into the
+  // root hangs on it (glb-checks.ts refuses that where it would move along).
+  const root = byName.get(ROOT);
+  const rootMoves = root !== undefined && isPivot(root);
+  const frameOf = (pivot: string): WorldTransform =>
+    pivot === ROOT && !rootMoves ? AT_ROOT : (xf.get(pivot) ?? AT_ROOT);
+  const nodeUnder = (pivot: string): string | null => (pivot === ROOT && !rootMoves ? null : pivot);
   // Buckets keyed by pivot + layer: opaque merges into the pivot's own mesh; each other layer in
   // use becomes one child `<pivot>_<layer>` so materials never mix in a primitive.
   const extra = new Map<string, Mesh[]>();
-  // A texture set wins over everything (core allows it no paint or finish, and it has no emissive
-  // map to glow with); glow wins over paint (a lit lens keeps its emissive material).
-  const layerOf = (p: Part, g: number): string =>
-    p.textures
-      ? texLayer(p.textures, p.surface === 'cutout')
-      : g >= 0
-        ? `glow_${g}`
-        : (p.surface ??
-          (p.paint !== undefined
-            ? `paint_${p.paint}`
-            : p.finish !== undefined
-              ? `finish_${p.finish}`
-              : 'opaque'));
-  const bucket = (pivot: string, layer: string, mesh: Mesh): void => {
+  const landed: { part: string; pivot: string; layer: string }[] = [];
+  const bucket = (part: string, pivot: string, layer: string, mesh: Mesh): void => {
+    landed.push({ part, pivot, layer });
     const k = `${pivot}|${layer}`;
     if (mesh.joints) skinned.add(pivot);
     const known = extra.get(k);
@@ -118,7 +99,7 @@ export function mergeToPivots(
   };
   // Pivots that never move (no motion up to the root, no clip keys them) and hold skinned
   // geometry: all of it goes to the root, where the bones are.
-  const ownNodes: { part: Part; layer: string; glow: number }[] = [];
+  const kept: { part: Part; pivot: string; layer: string }[] = [];
   const still = stillIn(asset);
   const lifted = new Set(
     asset.parts
@@ -126,47 +107,45 @@ export function mergeToPivots(
       .map(pivotOf)
       .filter((pivot) => pivot !== ROOT && still(pivot)),
   );
+  // Targets merge by name, and one weight drives a merged target: morphs share a mesh only if one
+  // key drives them all. A track on a pivot keys what merges into it; any other keeps a node.
+  const apart = (p: Part, pivot: string): boolean => {
+    if (morphKeyed.has(p.name)) return p.name !== ROOT || pivot !== ROOT;
+    if (!p.mesh?.morphs?.length) return false;
+    const whole = recipe.has(p.name) ? p : byName.get(p.parent ?? '');
+    const key = whole && driver(whole);
+    return key === undefined ? !!byName.get(pivot)?.mesh && morphKeyed.has(pivot) : key !== pivot;
+  };
   for (const p of asset.parts) {
     if (!p.mesh) continue;
     const layer = layerOf(p, glowOf(p.name));
     if (isPivot(p)) {
-      bucket(p.name, layer, p.mesh);
+      bucket(p.name, p.name, layer, p.mesh);
       continue;
     }
     const under = pivotOf(p);
     const pivot = lifted.has(under) ? ROOT : under;
     const t = xf.get(p.name) ?? AT_ROOT;
-    const pt = pivot === ROOT ? AT_ROOT : (xf.get(pivot) ?? AT_ROOT);
-    const mesh = intoPivot(p.mesh, t, pt);
-    if (morphKeyed.has(p.name) && p.name !== ROOT) {
-      const parent = pivot === ROOT ? null : pivot;
+    const mesh = intoPivot(p.mesh, t, frameOf(pivot));
+    if (apart(p, pivot)) {
+      const parent = nodeUnder(pivot);
       const part: Part = { name: p.name, mesh, at: [0, 0, 0], parent, yaw: 0, motion: null };
-      ownNodes.push({ part, layer, glow: glowOf(p.name) });
+      kept.push({ part, pivot, layer });
       continue;
     }
-    bucket(pivot, layer, mesh);
+    bucket(p.name, pivot, layer, mesh);
   }
-  const used = <T>(of: (p: Part) => T | undefined): T[] =>
-    [...new Set(asset.parts.flatMap((p) => of(p) ?? []))].sort();
-  const sets = [...textureSetsOf(asset.parts)].sort((a, b) => (a.name < b.name ? -1 : 1));
-  const tex = (set: TextureSet, cutout: boolean): Layer => ({
-    key: texLayer(set, cutout),
-    props: cutout ? { textures: set, surface: 'cutout' } : { textures: set },
-  });
-  // Every layer a pivot may split into, in the order its children are written.
-  const all: readonly Layer[] = [
-    ...SURFACES.map((surface) => ({ key: surface, props: { surface } })),
-    ...glow.map((_, g) => ({ key: `glow_${g}`, props: {}, glow: g })),
-    ...used((p) => p.paint).map((paint) => ({ key: `paint_${paint}`, props: { paint } })),
-    ...used((p) => p.finish).map((finish) => ({ key: `finish_${finish}`, props: { finish } })),
-    ...sets.flatMap((set) => [tex(set, false), tex(set, true)]),
-  ];
+  const { all, sets } = layersIn(asset, glow.length);
   // The pivot's own mesh: its trim-sheet opaque geometry; with none, its ONE opaque texture set
-  // (a fully textured body stays the node `body`, so skins, morph tracks and names hold).
+  // (a fully textured body stays the node `body`, so skins, morph tracks and names hold). A pivot
+  // whose morphs a clip keys always wears its own layer: the keys drive the targets on its node.
   const ownOf = (pivot: string): Layer | null => {
+    const p = byName.get(pivot);
+    if (p?.mesh && morphKeyed.has(pivot))
+      return all.find((l) => l.key === layerOf(p, glowOf(pivot))) ?? null;
     if (extra.has(`${pivot}|opaque`)) return { key: 'opaque', props: {} };
-    const own = sets.filter((s) => extra.has(`${pivot}|${texLayer(s, false)}`));
-    return own.length === 1 && own[0] ? tex(own[0], false) : null;
+    const own = sets.filter((s) => extra.has(`${pivot}|${s.key}`));
+    return own.length === 1 ? (own[0] ?? null) : null;
   };
   const meshOf = (pivot: string, layer: Layer | null): Mesh | null => {
     const meshes = layer ? extra.get(`${pivot}|${layer.key}`) : undefined;
@@ -186,22 +165,20 @@ export function mergeToPivots(
         motion: null,
         ...layer.props,
       };
-      if (layer.glow !== undefined) glowLayer.set(part, layer.glow);
-      parts.push(part);
+      add(part, layer.glow);
     }
   };
-  const body = ownOf(ROOT);
-  if (body)
-    parts.push({
-      name: ROOT,
-      mesh: meshOf(ROOT, body),
-      at: [0, 0, 0],
-      parent: null,
-      yaw: 0,
-      motion: null,
-      ...body.props,
-    });
-  layers(ROOT, null, body);
+  const add = (part: Part, glows: number | undefined): void => {
+    if (glows !== undefined) glowLayer.set(part, glows);
+    parts.push(part);
+  };
+  if (!rootMoves) {
+    const body = ownOf(ROOT);
+    const mesh = meshOf(ROOT, body);
+    const still = { at: [0, 0, 0], parent: null, yaw: 0, motion: null } as const;
+    if (mesh) add({ name: ROOT, mesh, ...still, ...body?.props }, body?.glow);
+    layers(ROOT, null, body);
+  }
   // A pivot under a static (merged) parent keeps its world transform under the nearest pivot.
   const reparented = (p: Part): Pick<Part, 'parent' | 'at' | 'yaw'> => {
     const parent = p.parent ? byName.get(p.parent) : undefined;
@@ -209,27 +186,37 @@ export function mergeToPivots(
     if (!parent || isPivot(parent)) return { parent: p.parent, at: p.at, yaw: p.yaw };
     const anchor = pivotOf(p);
     const w = xf.get(p.name) ?? AT_ROOT;
-    const a = anchor === ROOT ? AT_ROOT : (xf.get(anchor) ?? AT_ROOT);
+    const a = frameOf(anchor);
     const d: Vec3 = [
       w.origin[0] - a.origin[0],
       w.origin[1] - a.origin[1],
       w.origin[2] - a.origin[2],
     ];
-    return { parent: anchor === ROOT ? null : anchor, at: rotateZ(d, -a.yaw), yaw: w.yaw - a.yaw };
+    return { parent: nodeUnder(anchor), at: rotateZ(d, -a.yaw), yaw: w.yaw - a.yaw };
   };
   for (const p of asset.parts) {
     if (!isPivot(p)) continue;
     const own = ownOf(p.name);
     const { surface: _drop, paint: _slot, finish: _finish, textures: _set, ...rest } = p;
-    parts.push({ ...rest, ...reparented(p), mesh: meshOf(p.name, own), ...own?.props });
+    const mesh = meshOf(p.name, own);
+    add({ ...rest, ...reparented(p), mesh, ...own?.props }, mesh ? own?.glow : undefined);
     layers(p.name, p.name, own);
   }
-  for (const { part, layer, glow: g } of ownNodes) {
-    const kept: Part = { ...part, ...all.find((l) => l.key === layer)?.props };
-    if (g >= 0) glowLayer.set(kept, g);
-    parts.push(kept);
+  for (const { part, pivot, layer } of kept) {
+    const l = all.find((x) => x.key === layer);
+    // Beside a skin it rides its nearest bone, as it would merged.
+    add({ ...part, mesh: part.mesh && join([part.mesh], pivot), ...l?.props }, l?.glow);
   }
-  return { ...asset, parts: unique(parts) };
+  // What is kept apart only from its pivot's keys sits at the pivot's origin: no clip may turn it.
+  const own = new Set([
+    ...asset.parts.filter(isPivot).map((p) => p.name),
+    ...kept.flatMap(({ part }) => (morphKeyed.has(part.name) ? [part.name] : [])),
+  ]);
+  const into = new Map(kept.map(({ part }) => [part.name, part.name]));
+  for (const { part, pivot, layer } of landed)
+    into.set(part, layer === ownOf(pivot)?.key ? pivot : `${pivot}_${layer}`);
+  if (into.get(ROOT) === ROOT) own.add(ROOT);
+  return mergedFrom({ ...asset, parts: unique(parts) }, { own, into });
 }
 
 /** A generated `<pivot>_<layer>` node named like a recipe pivot: clips and engines would bind to
@@ -237,9 +224,14 @@ export function mergeToPivots(
 function unique(parts: readonly Part[]): Part[] {
   const seen = new Set<string>();
   for (const p of parts) {
+    if (seen.has(p.name) && p.name === ROOT_PART)
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `a clip keys the morph targets of the part '${ROOT_PART}', which needs a node of its own, and the merged static root of the file has that name too`,
+        fix: `rename the part '${ROOT_PART}' and the clip's target: '${ROOT_PART}' is the merged static root`,
+      });
     if (seen.has(p.name))
       throw new Ts23dError('T3D_RECIPE_INVALID', {
-        cause: `merging made two nodes named '${p.name}': a pivot of the recipe and a generated '<pivot>_<surface|glow_i|paint_x|finish_x|tex_x>' layer`,
+        cause: `merging made two nodes named '${p.name}': a pivot of the recipe and a generated '<pivot>_<opaque|surface|glow_i|paint_x|finish_x|tex_x>' layer`,
         fix: `rename the pivot '${p.name}' (e.g. '${p.name}_pivot'): '<pivot>_glass', '<pivot>_paint_<slot>' and the like are generated names`,
       });
     seen.add(p.name);

@@ -592,17 +592,14 @@ export function materials(lod: Lod, rng: Rng, raided = false): { piles: Mesh; ta
  * edge), the faction chevron sewn onto its face; `torn` shortens it.
  */
 export function banner(lod: Lod, at: Vec3, h: number, torn = false): { pole: Mesh; cloth: Mesh } {
-  const bx = at[0] + 0.14;
+  // Far, the crossbar lies against the pole and needs no bracket: 8 cm of brass, below a pixel.
+  const bx = at[0] + (lod === 2 ? 0.075 : 0.14);
   const bz = at[2] + h - 0.15;
   const p = merge([
     tube(lod, at, [at[0], at[1], at[2] + h], 0.07, 0.06, IRON),
-    box({
-      size: [0.2, 0.08, 0.08],
-      at: [at[0] + 0.07, at[1], bz - 0.04],
-      color: BRASS,
-      // LOD2: an 8 cm bracket's top and underside are below a pixel.
-      omit: lod === 2 ? ['top', 'bottom'] : [],
-    }),
+    ...(lod < 2
+      ? [box({ size: [0.2, 0.08, 0.08], at: [at[0] + 0.07, at[1], bz - 0.04], color: BRASS })]
+      : []),
     tube(lod, [bx, at[1] - 0.8, bz], [bx, at[1] + 0.8, bz], 0.04, 0.04, BRASS),
   ]);
   const len = torn ? 1.6 : 3.0;

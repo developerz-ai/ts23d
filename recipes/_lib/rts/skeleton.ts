@@ -71,8 +71,10 @@ function wristOf(h: Hold, side: 1 | -1): Vec3 {
 export function bend(a: Vec3, b: Vec3, la: number, lb: number, pole: Vec3): Vec3 {
   const d = sub(b, a);
   const gap = dmath.hypot(...d);
-  // Ends that meet give no line to bend from: the first bone goes straight to the pole.
-  if (gap < 1e-6) return add(a, scale(normalize(pole), la));
+  // Ends that meet give no line to bend from: the first bone goes straight to the pole, or forward
+  // where there is none.
+  if (gap < 1e-6)
+    return add(a, scale(dmath.hypot(...pole) > 1e-6 ? normalize(pole) : [1, 0, 0], la));
   // Nearer than the bones can fold, or further than they reach: as close as they come.
   const len = Math.min(Math.max(gap, Math.abs(la - lb)), (la + lb) * 0.999);
   const u = normalize(d);

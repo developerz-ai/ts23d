@@ -9,6 +9,7 @@ const CHECKLIST = [
   '**Clipping** — wheels through frames or fenders, rods through guides, brackets through roofs, branches through trunks.',
   '**Proportions vs reality** — compare overall length/width/height ratios and signature features with the reference dossier and its photos.',
   '**Open stacks and throats** — chimneys, funnels, exhausts, muzzles and pipes are OPEN (rim + dark inner throat), never capped.',
+  '**Backs of faces** — in backs.png every magenta patch is a hole in an engine, which draws a face from its front alone; the other images draw both sides and look whole. Name the part and the LOD.',
   '**Hidden detail** — detail buried inside another mass (a clock behind a roof, a hatch under a turret) is wasted triangles.',
   '**Silhouette at LOD2** — in lods.png, LOD2 keeps the outline and the big colour blocks; nothing pops, vanishes or shifts colour.',
   '**Texture stretching** — trim-sheet strips run along faces at a sensible scale: no smeared bricks, giant planks or streaked rivets.',
@@ -36,6 +37,7 @@ answering: ${files.filter((f) => f.endsWith('.png')).join(', ')}.
 ${refs ? `Reference dossier (specs, measures, photo links): \`${refs}\` — read it first.\n` : 'No reference dossier was found (expected recipes/<name>/README.md): judge against well-known photos of the real thing.\n'}
 - \`hero.png\` — 3/4 product shot, LOD0. · \`sheet.png\` — six orthographic views on a metre grid.
 - \`detail_*.png\` — 3× close-ups where the triangles are. · \`lods.png\` — LOD0 · LOD1 · LOD2, same camera.
+- \`backs.png\` — five views (columns) of LOD0, LOD1, LOD2 (rows), back faces magenta, the share and the worst part under each.
 
 Triangles per LOD: ${m.triangles.join(' / ')}.
 

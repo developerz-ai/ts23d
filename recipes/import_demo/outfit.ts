@@ -3,7 +3,7 @@
 // that covers the chest, the left shoulder and the back, its two edges pinned together on the
 // right shoulder by one brass brooch. The folds run across the chest from that pin.
 
-import { dmath, hex } from '@developerz.ai/ts23d';
+import { dmath, hex, type Mesh, MeshBuilder, stripRect } from '@developerz.ai/ts23d';
 import { LINEN, WOOL } from '../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../_lib/bust/drape/cloth.ts';
 import type { Form } from '../_lib/bust/drape/form.ts';
@@ -51,6 +51,26 @@ function planeAt(form: Form, above: (p: V) => number, a: number): number {
     else hi = mid;
   }
   return (lo + hi) / 2;
+}
+
+/** What closes the bust under the collar: the shirt over its shoulders, from the ring `k` on the form
+ *  to the neck. The scan brings no body, and between collar and shirt one looked into a hollow one. */
+function shoulders(form: Form, k: (a: number) => number, n: number): Mesh {
+  const b = new MeshBuilder();
+  const { u0, v0, v1 } = stripRect('plain');
+  const vertex = (p: V): number =>
+    b.vertex({ p, n: [0, 0, 1], uv: [u0, (v0 + v1) / 2], color: mul(DYED.linen, 0.45) });
+  const ring = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * 2 * Math.PI;
+    return form.at(a, k(a));
+  });
+  const mid = mul(
+    ring.reduce((m, p): V => [m[0] + p[0], m[1] + p[1], m[2] + p[2]], [0, 0, 0] as V),
+    1 / n,
+  );
+  const [hub, ids] = [vertex(mid), ring.map(vertex)];
+  for (let i = 0; i < n; i++) b.tri(hub, ids[i] ?? 0, ids[(i + 1) % n] ?? 0);
+  return b.build();
 }
 
 /** The outfit for a head whose collar lies on the plane `above(p) = 0`. */
@@ -166,6 +186,7 @@ export const demoOutfit = (above: (p: V) => number): Outfit => ({
     };
     const pieces: Piece[] = [
       { mesh: clothPatch(form, shirt), strip: LINEN },
+      { mesh: shoulders(form, (a) => collar(a) + 0.005, t.pick([32, 24, 8])), strip: LINEN },
       { mesh: clothPatch(form, tunic), strip: WOOL },
       { mesh: clothPatch(form, cloak), strip: WOOL },
     ];

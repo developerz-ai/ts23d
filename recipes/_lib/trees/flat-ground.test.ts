@@ -2,9 +2,10 @@
 // planar projection does it, gives a face that spans a fold almost no V at all, and the texture is
 // drawn out into planks across it.
 import { describe, expect, it } from 'bun:test';
-import { type Mesh, planar, stripRect } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, planar, stripRect } from '@developerz.ai/ts23d';
 import { projectStripUV, STRIP_INSET } from '../terrain/strip-inset.ts';
 import { flatGround } from './flat-ground.ts';
+import { openEdges } from './joint.ts';
 
 const BAND = 2;
 
@@ -80,6 +81,44 @@ describe('flat ground on a strip', () => {
   it('covers the outline exactly', () => {
     const [want, laid] = areas(outline, BAND);
     expect(laid).toBeCloseTo(want, 3);
+    // One whose edge is a millimetre from a fold, to the last bit or not, loses none of it.
+    for (const [y0, y1] of [
+      [-0.001, 0.5],
+      [7.999, 9],
+      [3.5, 4.001],
+      [7.5, 8.001],
+    ] as const) {
+      const [all, there] = areas(
+        [
+          [0, y0],
+          [10, y0],
+          [10, y1],
+          [0, y1],
+        ],
+        4,
+      );
+      expect(there, `from ${y0} to ${y1}`).toBeCloseTo(all, 3);
+    }
+  });
+
+  // Decided per polygon, a corner a hair past a fold was cut in one and not in its neighbour, whose shared
+  // side then had a corner more: a seam that light can show through, all along a spoke of the palm's sand.
+  it('cuts the shared side of two polygons alike, wherever its corners lie by a fold', () => {
+    for (const y of [1.9995, 2, 2.0004, 2.3, 3.9993]) {
+      const corner = [5, y] as const;
+      const two = [
+        [[0, 0], [6, 0.5], corner],
+        [[0, 0], corner, [1, 6.5]],
+      ] as const;
+      const m = flatGround(two, { z: 0, strip: 'soil', band: BAND, bigger: 1, color: [1, 1, 1] });
+      for (const [a, b] of openEdges(m)) {
+        // The middle of an open edge lies on the outline, never on the shared side.
+        const at = (c: number): number =>
+          ((m.positions[a * 3 + c] ?? 0) + (m.positions[b * 3 + c] ?? 0)) / 2;
+        const off = Math.abs(at(0) * y - at(1) * 5) / dmath.hypot(5, y);
+        expect(off, `corner at ${y}`).toBeGreaterThan(1e-3);
+      }
+    }
   });
 
   // An edge just past a fold was cut off as a sliver, and the slab's side wall stood clear of its top.
@@ -88,6 +127,12 @@ describe('flat ground on a strip', () => {
       [0, 4.000005],
       [-0.000005, 3.5],
       [0.5, 3.999995],
+      // Both edges within a hair of one fold.
+      [-0.0004, 0.0004],
+      [-0.0005, 0.0005],
+      [3.9996, 4.0004],
+      // A millimetre, the whole of what counts as on the fold: one place took it for off, the other for on.
+      [-0.001, 0.5],
     ] as const) {
       const strip = [
         [0, y0],

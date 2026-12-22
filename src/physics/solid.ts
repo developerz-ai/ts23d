@@ -1,12 +1,13 @@
-// Solid (non-hollow) mass of one part's shells. Closed shells keep their exact signed-volume
-// integrals; shells whose bounds overlap form a component, and a component of several (or any open
-// shell) adds the ray-sampled union correction (occupancy.ts), so merged overlapping solids count
-// once and open shells are filled. A lone manifold shell, or shells that never overlap, stay exact.
+// Solid (non-hollow) mass of one part's shells. An open shell is filled to its rims (rims.ts), so
+// every shell is closed and keeps its exact signed-volume integral, however it is turned; shells
+// whose bounds overlap form a component, and a component of several (or any shell that may overlap
+// itself) adds the ray-sampled union correction (occupancy.ts), so merged overlapping solids count
+// once. A lone manifold shell, or shells that never overlap, stay exact.
 
 import type { Mesh, Vec3 } from '../core/index.ts';
-import { cappedHull, pointsOf } from './hull-cap.ts';
 import { accumulate, addTetra, emptyMoments, type Moments } from './moments.ts';
 import { type Tri, unionCorrection } from './occupancy.ts';
+import { filled } from './rims.ts';
 import type { Shell } from './shells.ts';
 
 const vertexAt = (m: Mesh, i: number): Vec3 => [
@@ -36,22 +37,22 @@ interface Prepared {
   readonly signed: number;
   readonly lo: Vec3;
   readonly hi: Vec3;
-  /** Balanced (closed 2-cycle): its signed integral is exact. */
-  readonly closed: boolean;
+  /** Closed by caps across its rims, not by its own triangles. */
+  readonly open: boolean;
   /** Closed and manifold: cannot overlap itself. */
   readonly manifold: boolean;
   readonly rho: number;
 }
 
 function prepare(mesh: Mesh, s: Shell, rho: number): Prepared {
-  const tris: Tri[] = [];
+  const own = s.triangles.map((t): Tri => triangle(mesh, t));
+  const rims = s.rims.map((rim) => rim.map((i) => vertexAt(mesh, i)));
+  const tris = s.balanced ? own : filled(own, rims);
   const exact = emptyMoments();
   const lo: [number, number, number] = [Infinity, Infinity, Infinity];
   const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   let signed = 0;
-  for (const t of s.triangles) {
-    const tri = triangle(mesh, t);
-    tris.push(tri);
+  for (const tri of tris) {
     signed += addTetra(exact, ...tri, rho);
     for (const p of tri)
       for (const k of [0, 1, 2] as const) {
@@ -59,7 +60,7 @@ function prepare(mesh: Mesh, s: Shell, rho: number): Prepared {
         hi[k] = Math.max(hi[k], p[k]);
       }
   }
-  return { tris, exact, signed, lo, hi, closed: s.balanced, manifold: s.closed, rho };
+  return { tris, exact, signed, lo, hi, open: !s.balanced, manifold: s.closed, rho };
 }
 
 /** Bounds that overlap with positive volume (touching faces do not merge solids). */
@@ -103,12 +104,6 @@ function components(ps: readonly Prepared[]): number[][] {
   return [...groups.values()];
 }
 
-function hullOf(p: Prepared): Tri[] {
-  const h = cappedHull(pointsOf(new Float32Array(p.tris.flat(2))), 256);
-  const v = (i: number): Vec3 => h?.vertices[i] ?? [0, 0, 0];
-  return (h?.faces ?? []).map(([a, b, c]): Tri => [v(a), v(b), v(c)]);
-}
-
 /** Mass moments of `shells` of `mesh` filled solid, overlaps counted once. */
 export function solidMass(
   mesh: Mesh,
@@ -119,21 +114,16 @@ export function solidMass(
   const moments = emptyMoments();
   let [volume, error, open, inverted] = [0, 0, 0, 0];
   for (const p of ps) {
-    if (!p.closed) open++;
+    if (p.open) open++;
     else if (p.signed < 0) inverted++;
+    accumulate(moments, p.exact, p.signed < 0 ? -1 : 1);
+    volume += Math.abs(p.signed);
   }
-  for (const p of ps)
-    if (p.closed) {
-      accumulate(moments, p.exact, p.signed < 0 ? -1 : 1);
-      volume += Math.abs(p.signed);
-    }
   for (const group of components(ps)) {
     const members = group.flatMap((i) => ps[i] ?? []);
     if (members.length === 1 && members[0]?.manifold) continue;
     const corr = unionCorrection(
-      members.map((p) =>
-        p.closed ? { tris: p.tris, rho: p.rho } : { tris: p.tris, rho: p.rho, hull: hullOf(p) },
-      ),
+      members.map((p) => ({ tris: p.tris, rho: p.rho, insideOut: p.signed < 0, open: p.open })),
     );
     accumulate(moments, corr.moments);
     volume += corr.volume;

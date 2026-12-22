@@ -102,17 +102,54 @@ interface Station {
   readonly k: number;
 }
 
+const between = (p: Vec2, q: Vec2, t: number): Vec2 => [
+  p[0] + (q[0] - p[0]) * t,
+  p[1] + (q[1] - p[1]) * t,
+];
+
+/** The stretches (0..1) of a line where more than half the ground's own face shows: one far strip a
+ * crack ran straight on over the gravel and the blown salt that lay across it. */
+function shown(p: Vec2, q: Vec2, bare: (p: Vec2) => number): (readonly [number, number])[] {
+  const n = Math.max(2, Math.ceil(dmath.hypot(q[0] - p[0], q[1] - p[1]) / 0.2));
+  const over = Array.from({ length: n + 1 }, (_, i) => bare(between(p, q, i / n)) - 0.5);
+  const out: (readonly [number, number])[] = [];
+  let from = (over[0] ?? 0) > 0 ? 0 : undefined;
+  for (let i = 0; i < n; i++) {
+    const [a, c] = [over[i] ?? 0, over[i + 1] ?? 0];
+    if (a > 0 === c > 0) continue;
+    const t = (i + a / (a - c)) / n;
+    if (from === undefined) from = t;
+    else {
+      out.push([from, t]);
+      from = undefined;
+    }
+  }
+  if (from !== undefined) out.push([from, 1]);
+  return out;
+}
+
 /** The ridges as low two-sided roofs along the cracks; far (LOD1) one flat strip a run. */
 export function ridges(ctx: BuildContext, g: RidgeGround): Mesh {
   const rng = ctx.rng.fork('cracks');
   const run = valueNoise(rng.fork('run'), { scale: 0.8, octaves: 2 });
   const sway = valueNoise(rng.fork('sway'), { scale: 0.55, octaves: 2 });
   const { x0, x1, y0, y1 } = g.plate;
+  /** How much of the ground's own face shows at a point, 0..1. */
+  const bare = ([x, y]: Vec2): number => {
+    const at: Vec3 = [x, y, 0];
+    return Math.max(0, 1 - 1.5 * g.worn(at)) * (1 - g.taken(at)) * (1 - g.buried(at));
+  };
   const strength = ([x, y]: Vec2, grade: number): number => {
     const at: Vec3 = [x, y, 0];
     const edge = Math.min(x - x0, x1 - x, y - y0, y1 - y);
-    const kept = Math.max(0, 1 - 1.5 * g.worn(at)) * (1 - g.taken(at)) * (1 - g.buried(at));
-    return grade * kept * smooth(0.5, 1.4, edge) * smooth(-0.45, 0.15, run(at));
+    return grade * bare([x, y]) * smooth(0.5, 1.4, edge) * smooth(-0.45, 0.15, run(at));
+  };
+  /** A station `t` of the way from `a` to `c`. */
+  const station = (a: Station, c: Station, t: number, grade: number): Station => {
+    if (t === 0) return a;
+    if (t === 1) return c;
+    const p = between(a.p, c.p, t);
+    return { p, k: strength(p, grade) };
   };
   const b = new MeshBuilder();
   for (const [p, q] of cracks(rng, g.plate)) {
@@ -132,7 +169,10 @@ export function ridges(ctx: BuildContext, g: RidgeGround): Mesh {
     for (let i = 0; i < n; i++) {
       const [a, c] = [line[i], line[i + 1]];
       if (a && c && Math.max(a.k, c.k) > ctx.pick([0.1, 0.5, 1]))
-        roof(b, a, c, side, g, ctx.lod > 0);
+        if (ctx.lod === 0) roof(b, a, c, side, g, false);
+        else
+          for (const [from, to] of shown(a.p, c.p, bare))
+            roof(b, station(a, c, from, grade), station(a, c, to, grade), side, g, true);
     }
   }
   return b.build();

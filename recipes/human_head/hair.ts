@@ -217,7 +217,6 @@ export function humanCardHair(b: BustRecipe, lod: number): CardHairStyle {
     keep: ['hair_edge', 'hair_burn'],
     density: 1.2,
     length: 1.4,
-    segments: 4,
   });
   return { ...locks, layers: [...locks.layers, ...edge.layers] };
 }

@@ -24,7 +24,7 @@ export interface GrassParams {
 const rad = (d: number): number => (d * Math.PI) / 180;
 type Uv = ReturnType<typeof cellUv>;
 /** Spikelets borrow a straw blade cell. */
-const HEAD_CELL = BLADE_CELLS - 2;
+export const HEAD_CELL = BLADE_CELLS - 2;
 const HEAD: Vec3 = [0.82, 0.98, 0.62];
 /** Clumps of the panicle: height on the culm, side stalk (m), size (m). */
 const CLUMPS: readonly (readonly [number, number, number])[] = [
@@ -139,6 +139,8 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
     (a) => mul([1, 0.96, 0.86], 0.6 + 0.4 * a),
   );
   if (lod === 2) {
+    /** Where the straight far stem is as high as the bent near one at `t`: the bend bows off it. */
+    const onStem = (t: number): Vec3 => lerp(at(0), at(1), (t * (1 - 0.06 * t)) / 0.94);
     // Two clumps off either side of the stem, or one on every other culm (the budget): narrow and
     // leaning, where one wide kite over the whole head was a flat diamond.
     const clumps = [
@@ -149,7 +151,7 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
       const push = add(mul(out, 0.6 * Math.abs(off)), side, off);
       const heart = add(lerp(at(from), at(to), 0.5), push);
       const wide = mul(side, 0.012);
-      c.kite(at(from), heart, add(at(to), push), wide, (a, x) => uv(HEAD_CELL, a, x), HEAD);
+      c.kite(onStem(from), heart, add(at(to), push), wide, (a, x) => uv(HEAD_CELL, a, x), HEAD);
     }
     return;
   }

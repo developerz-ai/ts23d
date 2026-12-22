@@ -159,10 +159,9 @@ export const svg_showcase = defineAsset({
   build(ctx) {
     const lod = ctx.lod;
     ctx.part('plinth', plinth(lod));
-    if (lod < 2)
-      ctx.part('drawings', inlays(lod), {
-        connect: { as: 'rest', to: 'plinth', why: 'the inlays are let into the front face' },
-      });
+    ctx.part('drawings', inlays(lod), {
+      connect: { as: 'rest', to: 'plinth', why: 'the inlays are let into the front face' },
+    });
 
     const gear = extrudeSvg(GEAR, {
       scale: GEAR_SCALE,

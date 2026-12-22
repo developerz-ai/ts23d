@@ -80,8 +80,15 @@ it('follows every source file, by name and text, and no test', async () => {
   expect(await later()).not.toBe(edited);
 });
 
-it('names this checkout, in well under the time of one painted row', async () => {
-  const start = process.cpuUsage();
-  expect(await paintingCode(undefined, undefined, Date.now() + 1000)).toMatch(/^[0-9a-f]{64}$/);
-  expect(process.cpuUsage(start).user).toBeLessThan(2_000_000);
+it('names this checkout by its painters alone, each file read once', async () => {
+  const files = spyOn(Bun, 'file');
+  try {
+    expect(await paintingCode(undefined, undefined, Date.now() + 1000)).toMatch(/^[0-9a-f]{64}$/);
+    const read = files.mock.calls.map(([path]) => String(path));
+    expect(read.length).toBeGreaterThan(50);
+    expect(read.length).toBeLessThan(500);
+    expect(new Set(read).size).toBe(read.length);
+  } finally {
+    files.mockRestore();
+  }
 });

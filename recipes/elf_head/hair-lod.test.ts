@@ -5,11 +5,12 @@
 // and LOD2.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, type Vec3 } from '@developerz.ai/ts23d';
+import { compile, createRng, type Vec3 } from '@developerz.ai/ts23d';
 import { cardStandoff, hairLook, quantile } from '../_lib/bust/hair.ts';
-import { hairValue } from '../_lib/face/hair-cards.ts';
+import { hairValue, styleCards } from '../_lib/face/hair-cards.ts';
+import { ELF_BUST } from './build.ts';
 import { elf_head } from './elf_head.ts';
-import { FOOT, hairline } from './hair.ts';
+import { elfCardHair, FOOT, hairline } from './hair.ts';
 import { SK } from './spec.ts';
 
 const near = compile(elf_head, { lod: 1 });
@@ -61,3 +62,15 @@ const VIEWS: readonly Vec3[] = [
   [-1, 0.3, 0.5],
   [-0.2, 1, 0.4],
 ];
+
+describe('elf sideburns at LOD1', () => {
+  it('are short locks before both ears, not paint one LOD early', () => {
+    const style = elfCardHair(ELF_BUST, 1, () => 1);
+    const layers = style.layers.filter((l) => l.name === 'hair_burn');
+    const cards = styleCards({ ...style, layers }, 1, createRng(1));
+    const y = Array.from(cards?.positions ?? []).filter((_, i) => i % 3 === 1);
+    // (A dozen quads a side at least.)
+    expect(y.filter((v) => v > 0).length).toBeGreaterThan(24);
+    expect(y.filter((v) => v < 0).length).toBeGreaterThan(24);
+  });
+});

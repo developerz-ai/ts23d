@@ -18,6 +18,7 @@ import {
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { peak, without } from '../_lib/rts/far-marks.ts';
 import type { Hold } from '../_lib/rts/skeleton.ts';
 import {
   BRASS,
@@ -51,20 +52,17 @@ export function pick(add: Add, lod: Lod, h: Hold): void {
   // Local +X (the point) lies in the frontal plane, outward and down, so the head reads from the front.
   const bx: Vec3 = [0, h.axis[2], -h.axis[1]];
   const on = (m: Mesh): Mesh => applyAffine(m, frame(bx, cross(h.axis, bx), h.axis, h.at));
-  add(
-    'tool_handle',
-    on(
-      cylinder({
-        radius: h.r,
-        length: HEAD_AT + 0.03 - BUTT,
-        // Never 4-sided: a square handle measures Ø 2.5–3.6 cm by heading against the fist's
-        // 3.6 cm opening, so a scene that turns the worker broke the grip joint at LOD2 (D310).
-        segments: SEG(lod, 10, 6, 6),
-        at: [0, 0, (HEAD_AT + 0.03 + BUTT) / 2],
-        color: ASH,
-      }),
-    ),
-  );
+  const haft = cylinder({
+    radius: h.r,
+    length: HEAD_AT + 0.03 - BUTT,
+    // Never 4-sided: a square handle measures Ø 2.5–3.6 cm by heading against the fist's
+    // 3.6 cm opening, so a scene that turns the worker broke the grip joint at LOD2 (D310).
+    segments: SEG(lod, 10, 6, 6),
+    at: [0, 0, (HEAD_AT + 0.03 + BUTT) / 2],
+    color: ASH,
+  });
+  // Far away its upper end is inside the pick's head.
+  add('tool_handle', on(lod === 2 ? without(haft, ({ n }) => n[2] > 0.9) : haft));
   // One forging: a long tapering point, the eye round the haft, a short broad poll.
   const forged = sweep({
     section: [
@@ -96,15 +94,29 @@ export function pick(add: Add, lod: Lod, h: Hold): void {
     'tool_head',
     on(
       lod === 2
-        ? forged
+        ? // The cut end of its point is a centimetre across.
+          without(forged, ({ at }) => at.every((p) => p[0] > 0.24))
         : merge([forged, pebble(2, [0.062, 0.05, 0.075], [0, 0, HEAD_AT - 0.055], SLATE)]),
     ),
   );
-  if (lod < 2)
-    add(
-      'tool_gem',
-      on(ellipsoid(lod === 0 ? 1 : 2, [0, 0, HEAD_AT + 0.058], [0.024, 0.024, 0.04], SUNSTONE)),
-    );
+  const [g, z] = [0.024, HEAD_AT + 0.025];
+  add(
+    'tool_gem',
+    on(
+      lod === 2
+        ? peak(
+            [
+              [-g, -g, z],
+              [g, -g, z],
+              [g, g, z],
+              [-g, g, z],
+            ],
+            [0, 0, HEAD_AT + 0.098],
+            SUNSTONE,
+          )
+        : ellipsoid(lod === 0 ? 1 : 2, [0, 0, HEAD_AT + 0.058], [0.024, 0.024, 0.04], SUNSTONE),
+    ),
+  );
 }
 
 /** Half the pack's width: where its sides are (m). */
@@ -167,7 +179,28 @@ export function backpack(add: Add, lod: Lod, back: Vec3): void {
   const foot: Vec3 = [x - 0.115, 0.17, 0.94];
   const top: Vec3 = [x - 0.105, -0.21, 1.66];
   if (lod === 2) {
-    add('pack', shell);
+    // Without the faces on his back and under the lid, which nobody sees, for the canvas roll on it: its two slopes
+    // and its ends.
+    add(
+      'pack',
+      without(shell, ({ n }) => n[0] > 0.9 || n[2] > 0.9),
+    );
+    add(
+      'tarp_roll',
+      without(
+        prism({
+          profile: [
+            [x + 0.05, 1.41],
+            [x + 0.005, 1.5],
+            [x - 0.045, 1.4],
+          ],
+          depth: 0.4,
+          plane: 'xz',
+          color: TARP,
+        }),
+        ({ n }) => n[2] < -0.7,
+      ),
+    );
     // Far: the haft alone (its line over the shoulder is the side silhouette's).
     add('shovel', tube(lod, foot, top, 0.014, 0.014, ASH));
     return;

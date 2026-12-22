@@ -44,7 +44,7 @@ import {
   TOTAL,
 } from './shape.ts';
 import { bodyArc } from './skin.ts';
-import { dorsalAverage, dorsalColour, farBand, scaleSheet, scutes, trunkMesh } from './surface.ts';
+import { dorsalAverage, dorsalColour, scaleSheet, scutes, trunkMesh } from './surface.ts';
 
 const sk = { bones: PLAN.bones };
 const clip = (name: string) => {
@@ -61,9 +61,13 @@ const heads = (name: string, u: number): Vec3[] => {
 const restHeads: Vec3[] = RIG.spine.map(
   (n) => PLAN.bones.find((b) => b.name === n)?.head ?? ([0, 0, 0] as Vec3),
 );
+const bodies = new Map<number, Mesh>();
+/** The body at `lod`, compiled once: the near one takes seconds on a busy machine. */
 const body = (lod: 0 | 1 | 2): Mesh => {
-  const m = compile(king_cobra, { lod }).parts.find((p) => p.name === 'body')?.mesh;
+  const m =
+    bodies.get(lod) ?? compile(king_cobra, { lod }).parts.find((p) => p.name === 'body')?.mesh;
   if (!m) throw new Error('no body');
+  bodies.set(lod, m);
   return m;
 };
 
@@ -263,7 +267,8 @@ describe('sourced proportions', () => {
     for (let i = 2; i < m.positions.length; i += 3) low = Math.min(low, m.positions[i] ?? 0);
     expect(low).toBeGreaterThan(-0.004);
     expect(low).toBeLessThan(0.006);
-  });
+    // (The first to ask for the near body.)
+  }, 60_000);
   it('faces the belly forward on the raised neck, the back up on the ground', () => {
     expect(frameAt(0.5).d[2]).toBeLessThan(0.3);
     expect(frameAt(2.5).d[2]).toBeGreaterThan(0.95);
@@ -343,13 +348,21 @@ describe('LOD2 coil (D480)', () => {
     // The pattern's own far average is ≈ 0.1 linear; dusted at 0.9 the far coil's median was 0.21.
     expect(v[Math.floor(v.length / 2)] ?? 1).toBeLessThan(0.15);
   });
-  it('paints a few crossbands on every third far ring', () => {
-    // The far coil's dark olive (≈ 0.03 linear): a band ring must stand well clear of it.
-    const base: Vec3 = [0.03, 0.028, 0.015];
-    const s = 3.5 / 32;
-    const odd = farBand(base, 12 * s);
-    expect(farBand(base, 13 * s)).toEqual(base);
-    expect(luma(odd)).toBeGreaterThan(luma(base) * 3);
+  it('keeps crossbands and collar far away, each with an edge', () => {
+    // Failure first: colours shared from ring to ring left one blank brown tube, no edge on it.
+    const m = body(2);
+    const at = (v: number): string => m.positions.slice(v * 3, v * 3 + 3).join();
+    const lit = (v: number): number =>
+      luma([m.colors[v * 3] ?? 0, m.colors[v * 3 + 1] ?? 0, m.colors[v * 3 + 2] ?? 0]);
+    const edges = new Map<string, number[]>();
+    for (let i = 0; i < m.indices.length; i++) {
+      const [v, w] = [m.indices[i] ?? 0, m.indices[i - (i % 3) + ((i + 1) % 3)] ?? 0];
+      const key = [at(v), at(w)].sort().join('|');
+      edges.set(key, [...(edges.get(key) ?? []), (lit(v) + lit(w)) / 2]);
+    }
+    const hard = [...edges.values()].filter((l) => Math.max(...l) > 3 * Math.min(...l));
+    // Two edges a band and four faces a ring of the back, along 2.5 m of coil.
+    expect(hard.length).toBeGreaterThan(80);
   });
 });
 

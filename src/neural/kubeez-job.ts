@@ -39,6 +39,8 @@ export interface KubeezCall {
   readonly jobMs: number;
   readonly pollMs: number;
   readonly resolution?: string;
+  /** Fetch a generation that is there already, or throw: creating one is charged. */
+  readonly resumeOnly: boolean;
 }
 
 const RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'];
@@ -164,7 +166,7 @@ export async function runGeneration(
     recover: async () =>
       failed('kubeez image: an earlier create of it ended without an answer', lookUp),
     post,
-    resumeOnly: job.resumeOnly,
+    resumeOnly: c.resumeOnly,
     // Before it is sent (an upload failed) nothing was asked for.
     refused: (e) => !sent || refused(e),
   });

@@ -5,6 +5,7 @@
 // facing out of the surface).
 //   it('sheet wraps', () => assertTileable(sheet.albedo, { width: 4096, rows: [0, 64] }));
 
+import { Ts23dError } from '../core/index.ts';
 import { STRIP_H, STRIP_ROWS } from '../material/index.ts';
 import type { Finding } from '../qa/index.ts';
 import { failOn } from './compiled.ts';
@@ -92,25 +93,55 @@ export function assertTileable(img: Image, o: TileOptions = {}): number {
 
 export const rowsOf = (size: number): { h: number; pad: number } => {
   const h = Math.round(size * STRIP_H);
-  // A row of the strip's own always stays between its edges: what they are compared with.
-  return { h, pad: Math.min(Math.max(2, Math.round(h / 8)), Math.floor((h - 1) / 2)) };
+  // A row of the strip's own always stays between its edges: what they are compared with. Of two
+  // rows each is the other's.
+  const between = Math.floor((h - 1) / 2);
+  return { h, pad: Math.max(1, Math.min(Math.max(2, Math.round(h / 8)), between)) };
 };
 
 /**
- * Mean difference (0–255 levels a colour channel; alpha counts as a fourth) between pixel row `y` and
- * the row in [from, to) most like it, over every texel. A row is left as soon as it cannot win.
+ * Mean difference of pixel rows `a` and `b` over every texel, in levels (0–255) a channel: of the
+ * three colours, or of alpha where that is more. Past `most` it is left at whatever it has reached.
  */
-function nearest(px: Uint8Array, size: number, y: number, from: number, to: number): number {
+function apart(px: Uint8Array, size: number, a: number, b: number, most: number): number {
   const W = size * 4;
+  const p = px.subarray(a * W, (a + 1) * W);
+  const q = px.subarray(b * W, (b + 1) * W);
+  let colour = 0;
+  let alpha = 0;
+  for (let i = 0; i < W && Math.max(colour / 3, alpha) <= most * size; )
+    for (const end = Math.min(W, i + 256); i < end; i += 4) {
+      colour +=
+        Math.abs((p[i] ?? 0) - (q[i] ?? 0)) +
+        Math.abs((p[i + 1] ?? 0) - (q[i + 1] ?? 0)) +
+        Math.abs((p[i + 2] ?? 0) - (q[i + 2] ?? 0));
+      alpha += Math.abs((p[i + 3] ?? 0) - (q[i + 3] ?? 0));
+    }
+  return Math.max(colour / 3, alpha) / size;
+}
+
+/** One map of a sheet; `repeats` marks the rows equal to the row above, which tell nothing new. */
+interface Rows {
+  readonly px: Uint8Array;
+  readonly size: number;
+  readonly repeats: Uint8Array;
+}
+
+const rowsIn = (px: Uint8Array, size: number): Rows => ({
+  px,
+  size,
+  repeats: Uint8Array.from({ length: Math.floor(px.length / (size * 4)) }, (_, r) =>
+    r > 0 && apart(px, size, r, r - 1, 0) === 0 ? 1 : 0,
+  ),
+});
+
+/** How far row `y` is from the row in [from, to) most like it; more than `most` if none is nearer. */
+function nearest(m: Rows, y: number, from: number, to: number, most: number): number {
   let best = Number.POSITIVE_INFINITY;
-  for (let r = Math.max(0, from); r < Math.min(size, to); r++) {
-    let d = 0;
-    for (let i = 0; i < W && d < best; i += 256)
-      for (let k = i; k < Math.min(W, i + 256); k++)
-        d += Math.abs((px[y * W + k] ?? 0) - (px[r * W + k] ?? 0));
-    best = Math.min(best, d);
-  }
-  return best / (3 * size);
+  for (let r = from; r < to; r++)
+    if (r === from || !m.repeats[r])
+      best = Math.min(best, apart(m.px, m.size, y, r, Math.min(best, most)));
+  return best;
 }
 
 /**
@@ -125,26 +156,39 @@ export function assertNoBleed(
 ): void {
   const { size } = sheet;
   const { h, pad } = rowsOf(size);
+  if (h < 2)
+    throw new Ts23dError('T3D_ASSERT_INPUT', {
+      cause: `assertNoBleed: a sheet of ${size} px has ${h} pixel row a strip: no row of a strip's own to compare it with`,
+      fix: `check the sheet at ${2 / STRIP_H} px or more`,
+    });
   const tol = o.tolerance ?? 2;
   const found: Finding[] = [];
-  const maps = [
-    ['albedo', sheet.albedo],
-    ['normal', sheet.normal],
-    ['orm', sheet.orm],
-  ] as const;
+  const maps = (
+    [
+      ['albedo', sheet.albedo],
+      ['normal', sheet.normal],
+      ['orm', sheet.orm],
+    ] as const
+  ).flatMap(([name, px]) => (px ? [{ name, m: rowsIn(px, size) }] : []));
   for (let s = 0; s < (o.strips ?? STRIP_ROWS) && found.length < 12; s++)
-    for (const [name, px] of maps) {
-      if (!px) continue;
+    for (const { name, m } of maps) {
       const y0 = s * h;
+      // The strip beside each edge, the edge's first row, and the row inside next to it.
       const edges = [
-        [s - 1, y0],
-        [s + 1, y0 + h - pad],
+        [s - 1, y0, y0 + pad],
+        [s + 1, y0 + h - pad, y0 + h - pad - 1],
       ] as const;
-      for (const [other, from] of edges) {
-        if (other < 0 || (other + 1) * h > size) continue;
+      for (const [other, from, inside] of edges) {
+        if (other < 0 || (other + 1) * h > m.repeats.length) continue;
         for (let y = from; y < from + pad; y++) {
-          const own = nearest(px, size, y, y0 + pad, y0 + h - pad);
-          if (own <= tol || nearest(px, size, y, other * h, (other + 1) * h) > own / 2) continue;
+          // The one row inside mostly settles it, before all of them are read: a row like that one is
+          // the strip's own, and no more than half as far off is all that counts of the neighbour's.
+          const one = apart(m.px, size, y, inside, Number.POSITIVE_INFINITY);
+          if (one <= tol) continue;
+          const theirs = nearest(m, y, other * h, (other + 1) * h, one / 2);
+          if (theirs > one / 2) continue;
+          const own = Math.min(one, nearest(m, y, y0 + pad, y0 + h - pad, one));
+          if (own <= tol || theirs > own / 2) continue;
           found.push({
             gate: 'bleed',
             code: 'T3D_QA_BLEED',

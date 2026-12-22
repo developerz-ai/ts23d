@@ -14,6 +14,7 @@ import {
   type NeuralResult,
   type NeuralTask,
 } from '../core/index.ts';
+import { type NeuralResume, refuseResumeOnly } from './resume.ts';
 import { bytesHoldSecret, clean, cleanDeep, cleanValues, holdsSecret, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
@@ -57,12 +58,9 @@ export interface NeuralJob<T extends NeuralTask = NeuralTask> {
   readonly model?: string;
   /** Bytes of every input the request names, keyed by their sha256. */
   readonly inputs?: ReadonlyMap<string, Uint8Array>;
-  /** Set when `held` said the job is paid for: fetch that result, or throw. Never create anew. */
-  readonly resumeOnly?: boolean;
 }
 
-/** Paid outputs in hand that are not kept yet: running the same request again fetches them from the
- *  service at no charge, until `settle()` says they are kept. */
+/** Paid outputs in hand: a rerun fetches them at no charge until `settle()` says they are kept. */
 export interface NeuralReceipt {
   settle(): void;
   /** What to delete to buy the same request anew (files, for errors). */
@@ -89,10 +87,8 @@ export interface NeuralAdapter {
   readonly paid?: boolean;
   /** Credits `job` is expected to cost; nothing is sent. NaN = this job cannot be priced. */
   estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>;
-  /** True when running `job` would only fetch results this machine has already paid for (an earlier
-   *  run did not get to keep them), so it costs nothing. Anything less certain is false. That may
-   *  have changed when the job runs, so an adapter with `held` must obey `resumeOnly`. */
-  held?(job: NeuralJob): boolean | Promise<boolean>;
+  /** Unset = a job that was paid for already is priced like a new one. */
+  readonly resume?: NeuralResume;
   /** Credits left on the account (a free call). */
   balance?(): Promise<{ readonly balance: number }>;
 }
@@ -224,6 +220,7 @@ export async function runJob<T extends NeuralTask>(
   job: NeuralJob<T>,
   o: { readonly hold?: boolean } = {},
 ): Promise<NeuralRun<T>> {
+  refuseResumeOnly(adapter.id, job);
   for (const i of inputsOf(job.task, job.request)) {
     const bytes = job.inputs?.get(i.sha256);
     if (!bytes || sha256Hex(bytes) !== i.sha256)

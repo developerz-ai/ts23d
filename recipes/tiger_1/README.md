@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ tiger_1** in 3D](https://developerz-ai.github.io/ts23d/tiger_1/)<br>67k / 17.2k / 1.48k triangles | [![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png) | [![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png) |
+| [**▶ tiger_1** in 3D](https://developerz-ai.github.io/ts23d/tiger_1/)<br>67k / 17.2k / 1.5k triangles | [![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png) | [![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

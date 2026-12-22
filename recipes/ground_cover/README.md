@@ -89,5 +89,5 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 ## Open questions
 - Kew gives the width of a blade, not how many a tuft has: 78–96 is a count that looks like the photos,
   not a measured one.
-- Berries are drawn about five millimetres large, eighteen to a head where a real head has twenty to
-  thirty.
+- Berries are drawn at up to twice life size (the specs table), eighteen to a head where a real head has
+  twenty to thirty: at life size a head was not seen.

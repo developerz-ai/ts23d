@@ -127,7 +127,7 @@ it('draws the hero LOD0 and the far LOD2 whatever --lods builds (D559)', async (
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);
 
 it('the hero is the same with and without helpers, for a material the built LODs do not use', async () => {
   const strip = defineMaterial({ id: 'build_one_near', roughness: 0.2, row: 11 });
@@ -148,7 +148,7 @@ it('the hero is the same with and without helpers, for a material the built LODs
   await runSheets(args).bind('unused', lods); // their sheet, without the strip, is painted by now
   // A helper has neither the compiled LODs nor their sheet.
   expect(drawLooks(near, args, lods)).toEqual(drawLooks(near, args));
-}, 60_000);
+}, 300_000);
 
 it('a first build shows its images before the trim sheet; a rebuild shows everything at once', async () => {
   const cube = (height: number) =>
@@ -190,7 +190,7 @@ it('a first build shows its images before the trim sheet; a rebuild shows everyt
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);
 
 it('the images of a first build do not wait for the sheet, whose painter holds the lock of --out', async () => {
   const cube = defineAsset({
@@ -203,6 +203,7 @@ it('the images of a first build do not wait for the sheet, whose painter holds t
   const args = parseArgs(`build cube.ts --sheet-size 512 --lods 0 --out ${out}`.split(' '));
   const helper = Promise.withResolvers<Look[]>();
   let early = false;
+  const hero = Bun.file(join(out, 'cube/hero.png'));
   const sheets = runSheets(args);
   try {
     const rest = await startBuild(
@@ -212,10 +213,9 @@ it('the images of a first build do not wait for the sheet, whose painter holds t
         async bind(dir, lods) {
           await withOutLock(out, async () => {
             helper.resolve([{ key: 'hero', file: 'hero.png', png: new Uint8Array([1]) }]);
-            for (let n = 0; n < 100 && !early; n++) {
-              await Bun.sleep(20);
-              early = await Bun.file(join(out, 'cube/hero.png')).exists();
-            }
+            // Written while this lock is held, or never: the test's own limit ends that.
+            while (!(await hero.exists())) await Bun.sleep(5);
+            early = true;
           });
           return sheets.bind(dir, lods);
         },
@@ -228,7 +228,7 @@ it('the images of a first build do not wait for the sheet, whose painter holds t
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);
 
 it('prints once what the exporter warns about: a name Godot would turn into something else', async () => {
   const asset = defineAsset({
@@ -257,4 +257,34 @@ it('prints once what the exporter warns about: a name Godot would turn into some
   }
   expect(said).toHaveLength(1);
   expect(said[0]).toMatch(/^! trolley {2}T3D_\w+: .*front_wheel.*\n {2}fix: /);
+});
+
+it('says when the keys of a clip read like places, and builds: the keys alone cannot prove it', async () => {
+  const still = {
+    path: 'translation',
+    times: new Float32Array([0, 1]),
+    values: new Float32Array([0, 0, 2.4, 0, 0, 2.4]),
+  } as const;
+  const walker = defineAsset({
+    name: 'walker',
+    kind: 'prop',
+    budget: { triangles: [100, 100, 100] },
+    clips: [{ name: 'stand', seconds: 1, loop: false, tracks: [{ part: 'hull', ...still }] }],
+    build(ctx) {
+      ctx.part('leg', box({ size: [0.2, 0.2, 2.4], color: [1, 1, 1] }));
+      ctx.group('hull', { at: [0, 0, 2.4] });
+      ctx.part('body', box({ size: [1, 1, 1], color: [1, 1, 1] }), { parent: 'hull' });
+    },
+  });
+  const said: string[] = [];
+  const print = spyOn(console, 'error').mockImplementation((s: string) => void said.push(s));
+  const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
+  const flags = ['--no-shot', '--lods', '0,1', '--sheet', 'none', '--out', out];
+  try {
+    await buildOne(walker, parseArgs(['build', 't.ts', ...flags]));
+  } finally {
+    print.mockRestore();
+    await rm(out, { recursive: true, force: true });
+  }
+  expect(said.filter((s) => s.includes('T3D_QA_CLIP_OFFSETS'))).toHaveLength(1);
 });

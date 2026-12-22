@@ -27,7 +27,7 @@ import { eyeMesh, eyePoint, headMesh, tongueMesh } from './head.ts';
 import { frameAt, halfW, surfacePoint, TOTAL } from './shape.ts';
 import { bodyArc, skinBody } from './skin.ts';
 import type { CobraRig } from './solve.ts';
-import { HOOD_RINGS, scaleSheet, scutes, trunkMesh } from './surface.ts';
+import { farPattern, HOOD_RINGS, scaleSheet, scutes, trunkMesh } from './surface.ts';
 
 const LINKS = 32;
 const RIBS = HOOD_RINGS;
@@ -177,7 +177,7 @@ export const king_cobra = defineAsset({
         stiff(headMesh(lod)),
         stiff(eyeMesh(1, lod)),
         stiff(eyeMesh(-1, lod)),
-        body(trunkMesh(lod, jointS)),
+        lod === 2 ? farPattern(body(trunkMesh(lod, jointS)), jointS) : body(trunkMesh(lod, jointS)),
         ...(lod === 0 ? [body(scaleSheet()), body(scutes())] : []),
         ...tongueMesh(tonguePath, lod).map((m) => skinTo(m, PLAN, tongueBones, 0.01)),
       ]),

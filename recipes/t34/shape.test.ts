@@ -223,19 +223,46 @@ describe('T-34 hull', () => {
   for (const lod of [0, 1] as const)
     it(`LOD${lod}: every fuel drum lies in two brackets that stand on the side plate`, () => {
       const m = fuelDrums(lod, 14, green);
-      const brackets = shellsOf(m).filter(({ triangles }) => {
-        const all = triangles.flatMap((t) =>
+      const shells = shellsOf(m).map(({ triangles }) => {
+        const ps = triangles.flatMap((t) =>
           [0, 1, 2].map((k) => {
             const i = (m.indices[t * 3 + k] ?? 0) * 3;
             return [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0] as Vec3;
           }),
         );
-        const x = all.map((p) => p[0]);
-        if (Math.max(...x) - Math.min(...x) > 0.03) return false;
+        const span = [0, 1, 2].map((k): [number, number] => {
+          const v = ps.map((p) => p[k] ?? 0);
+          return [Math.min(...v), Math.max(...v)];
+        }) as [[number, number], [number, number], [number, number]];
+        return { ps, span, long: span[0][1] - span[0][0] };
+      });
+      const drums = shells.filter(({ long }) => long > 0.5);
+      expect(drums).toHaveLength(4);
+      const brackets = shells.filter(({ ps, long }) => {
         // Out from the plate: its foot is in it, its arm reaches a hand's width under the drum.
-        const off = all.map((p) => Math.abs(p[1]) - sideY(p[2]));
-        return Math.min(...off) < 0 && Math.max(...off) > 0.1;
+        const off = ps.map((p) => Math.abs(p[1]) - sideY(p[2]));
+        return long < 0.03 && Math.min(...off) < 0 && Math.max(...off) > 0.1;
       });
       expect(brackets).toHaveLength(8);
+      for (const { span } of drums) {
+        const [y, z] = [(span[1][0] + span[1][1]) / 2, (span[2][0] + span[2][1]) / 2];
+        // To the middle of a facet: the coarse drum has fourteen.
+        const r = ((span[2][1] - span[2][0]) / 2) * dmath.cos(Math.PI / 14);
+        const holding = brackets.filter((b) => {
+          if (b.span[0][0] < span[0][0] || b.span[0][1] > span[0][1]) return false;
+          // Along every edge of the bracket, not at its corners alone.
+          return b.ps.some((p, i) => {
+            const q = b.ps[i % 3 === 2 ? i - 2 : i + 1] ?? p;
+            return [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875].some(
+              (f) => dmath.hypot(p[1] + (q[1] - p[1]) * f - y, p[2] + (q[2] - p[2]) * f - z) < r,
+            );
+          });
+        });
+        // One to either side of the drum's middle.
+        const mid = (span[0][0] + span[0][1]) / 2;
+        expect(
+          holding.map((b) => Math.sign((b.span[0][0] + b.span[0][1]) / 2 - mid)).sort(),
+        ).toEqual([-1, 1]);
+      }
     });
 });

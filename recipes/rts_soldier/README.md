@@ -17,13 +17,18 @@ carbine** (cooling rings, brass muzzle collar, amber cell) carried low across th
 right hand on the grip by the hip, left hand under the shroud, both arms the same length and both hands
 closed round what they hold (joints `grip_r` and `grip_l` prove it).
 
-Every plate (`../_lib/rts/plate.ts`) breaks over a keel, with a chamfer round it rubbed paler than
-its face and a dark return under it; lames tuck under the one above, the knee cop comes to a point,
-leather ties run behind the shins. Its light is moulded (`moulded`): the pauldrons are lit as domes,
-the breast and the greaves as planes that turn softly. With one flat tone a quad they read as a raw
-block-out, and before that, bone panels on a bone shell, as lumps. Under the visor is a face in its
-shade: a mouth line between two lips, a chin. Far away jacket and plates are one bone body with the
-red breastplate on it up to the collar, and the greaves are the pale front of the shin.
+Near and at mid distance (LOD0, LOD1) every plate (`../_lib/rts/plate.ts`) breaks over a keel and has a
+dark return under it, and at LOD0 a chamfer round it, rubbed paler than its face; lames tuck under the
+one above, the knee cop comes to a point, leather ties run behind the shins. The light on them is
+moulded (`moulded`): the pauldrons are lit as domes, the breast and the greaves as planes that turn
+softly. With one flat tone a quad they read as a raw block-out, and before that, bone panels on a bone
+shell, as lumps. Under the visor is a face in its shade: a mouth line between two lips, a chin.
+
+Far away (LOD2) a plate is its face alone. Jacket and plates are one bone body; the red breastplate on it
+is two flat quads up to the collar, without keel, chamfer or return, and the thigh plates a quad with a
+back. A dark belt and straps lie on the body's own flats, the carbine keeps its lit cell, and the greaves
+are the front face of the shin and the gauntlets the forearm, painted edge to edge
+(`../_lib/rts/far-marks.ts`). The skull inside the helmet is left off to pay for them.
 
 The body is the shared figure (`../_lib/rts/figure.ts`): every limb a tube through measured stations, so
 shoulders, elbows, hips and knees are bends of one form and a sleeve grows out of the armhole instead of

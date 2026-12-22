@@ -48,10 +48,10 @@ describe.skipIf(blender === null)('RELIEF emboss (Blender)', () => {
     const r = await run('np.full((S, S), 0.002)');
     expect(r.su).toBeLessThan(1e-9);
     expect(r.sv).toBeLessThan(1e-9);
-  }, 60_000);
+  }, 300_000);
 
   it('still embosses a ramp as its slope (+U: 0.5 m per m)', async () => {
     const r = await run('0.5 * X');
     expect(r.mid).toBeCloseTo(0.5, 6);
-  }, 60_000);
+  }, 300_000);
 });

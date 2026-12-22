@@ -10,7 +10,9 @@
 import type { Asset, CompiledAsset, Part } from '../core/index.ts';
 import type { ClipTargets } from './clip-channels.ts';
 import { mergeToPivots } from './merge-pivots.ts';
+import { targetOrder } from './morph-routes.ts';
 import { optimizeParts } from './optimize-parts.ts';
+import { clipKeyed } from './pivot-space.ts';
 import { treadMorphs } from './tread-morphs.ts';
 
 export interface DrawFinding {
@@ -64,7 +66,14 @@ export function glbContents(l: CompiledAsset): GlbContents {
     triangles: report.trianglesAfter,
     run: asset.parts.some((p) => p.motion && p.motion.kind !== 'tread') || belts.size > 0,
     clipTargets: {
-      parts: new Map(asset.parts.map((p) => [p.name, morphs(p)])),
+      parts: new Map([
+        ...asset.parts.map((p) => [p.name, morphs(p)] as const),
+        // A group's weights go to the meshes its parts were written into.
+        ...[...clipKeyed(l, true)].flatMap((k) => {
+          const targets = targetOrder([l], k).length;
+          return targets > 0 ? [[k, targets] as const] : [];
+        }),
+      ]),
       bones: new Set((asset.skeleton?.bones ?? []).map((b) => b.name)),
     },
   };

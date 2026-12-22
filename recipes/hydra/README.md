@@ -36,7 +36,7 @@ Claw length, osteoderm size, horn and crest shapes have no borrowed number: they
 | Tail along its curve | 3.3 |
 | Back height at the shoulder | about 1.5 |
 | Neck arcs | 2.5 (head 0), 2.6 (3), 3.1 (1, 2 and 4) |
-| Neck girth and head size | 0.88 to 1.18 of the middle one; a root 2.8 × as thick as the nape |
+| Neck girth and head size | × 0.88 to × 1.18 of a nominal neck of size 1 (the middle neck, the leader's, is the 1.18, so the slimmest is ¾ of it); a root 2.8 × as thick as the nape |
 | Head heights | 2.1, 2.5, 3.0, 3.4 and 3.8: a quarter of a metre apart or more |
 | Head length (occiput to snout) | about 0.7 on a neck of size 1: 0.62 to 0.83 |
 Overall `real` is the model's box as first measured: it pins the design so later edits cannot drift

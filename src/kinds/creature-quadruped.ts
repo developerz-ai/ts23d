@@ -12,7 +12,7 @@ import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import { type Bones, feet, type HeadFrame, headToWorld, type Wing } from './creature-bones.ts';
 import { v3 } from './creature-curve.ts';
-import { footPlan } from './creature-family.ts';
+import { familyOf, footPlan } from './creature-family.ts';
 import { polygonArea, sizes, tailChain } from './creature-layout.ts';
 import { foreLeg, hindLeg, type LegFrame } from './creature-quadruped-legs.ts';
 import { tube } from './creature-skin.ts';
@@ -52,7 +52,7 @@ export function quadrupedBones(s: CreatureSpec): Bones {
   const tailRoot: Vec3 = [xh - 0.1 * T, 0, tailZ];
   const r = z.limbR;
   const coat = coatOf(s);
-  const { hock, heel } = s.build ?? {};
+  const { hock, heel = familyOf(s)?.heel } = s.build ?? {};
   const frame: LegFrame = {
     ...{ xw, xh, T, H, D, y: W * (s.build?.track ?? 0.34), r, fur: coat },
     ...(hock !== undefined ? { hock } : {}),
@@ -124,8 +124,12 @@ export function quadrupedBones(s: CreatureSpec): Bones {
       v3.lerp(v3.add(neckBase, off), neckEnd, 0.6),
       neckEnd,
     ],
-    // Thick: a wolf's neck is mostly muscle and mane (the ruff adds the rest).
-    (t) => Math.min(D * 0.34, W * 0.42) * (1 - t) + z.headWidth * 0.5 * t,
+    // Thick: a wolf's neck is mostly muscle and mane (the ruff adds the rest). Never wider than the
+    // chest before the skull: a cat's broad head swelled the ribcage it grows out of by 13 %.
+    (t) => {
+      const r = Math.min(D * 0.34, W * 0.42) * (1 - t) + z.headWidth * 0.5 * t;
+      return t < 1 ? Math.min(W / 2, r) : r;
+    },
   );
   const tailR = Math.max(0.25 * r, 0.42 * r * (s.build?.tailGirth ?? 1));
   const wings: Wing[] = s.skeleton === 'winged' ? [wingOf(s, xw, T, W, H, r)] : [];

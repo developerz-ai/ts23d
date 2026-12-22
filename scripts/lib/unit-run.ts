@@ -5,6 +5,7 @@
 import { availableParallelism } from 'node:os';
 import { workers } from './budget.ts';
 import { packPool } from './pool.ts';
+import { browserGate, NO_NODE, nodePath } from './unit-browser.ts';
 import { checkRenders } from './unit-renders.ts';
 import { fresh, readUnit, saveUnit, type UnitRecord } from './unit-store.ts';
 import { allUnits, type Unit, type UnitResult, unitKeys } from './units.ts';
@@ -46,10 +47,18 @@ async function child(
   return { code, out, err };
 }
 
-async function gate(u: Unit, spent: Spent): Promise<UnitResult> {
+async function gate(u: Unit, spent: Spent, node: string | null): Promise<UnitResult> {
   const p = await child(['bun', 'run', 'scripts/units.ts', '--child', JSON.stringify(u)], spent);
   const line = p.out.split('\n').find((l) => l.startsWith(RESULT_MARK));
-  if (p.code === 0 && line) return JSON.parse(line.slice(RESULT_MARK.length)) as UnitResult;
+  if (p.code === 0 && line) {
+    const result = JSON.parse(line.slice(RESULT_MARK.length)) as UnitResult;
+    if (result.violations.length > 0) return result;
+    const assets = result.rows.map((r) => r.asset);
+    const browser = await browserGate(u, assets, node);
+    spent.cpu += browser.cpu;
+    spent.rss = Math.max(spent.rss, browser.rss);
+    return { ...result, violations: browser.violations };
+  }
   const message = `the process of ${u.id} died (exit ${p.code}):\n${`${p.err}${p.out}`.slice(-1500)}`;
   const fix = `bun run recipes ${u.id}  and fix the recipe (exit 137 is the OOM killer: free memory, or make the recipe smaller)`;
   return { violations: [{ file: u.file, line: 1, message, fix }], warnings: [], rows: [] };
@@ -100,18 +109,26 @@ export interface ProveOptions {
   /** Told about each unit that ran, as it finishes. */
   readonly onDone?: (p: Proof) => void;
   readonly onPlan?: (reused: number, run: number) => void;
+  /** The Node that gates compile in as a browser would; null: there is none. Default: this machine's. */
+  readonly node?: string | null;
 }
 
 export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promise<Proof[]> {
   const keyOf = unitKeys();
+  const { node = nodePath() } = o;
+  /** A gate that passed without Node proves less: its pass counts only until there is one. */
+  const provenBy = (unit: Unit, key: string): string =>
+    node === null && unit.kind === 'gate' ? `${key} without Node` : key;
   const known = await Promise.all(
     units.map(async (unit) => {
       const [{ key }, last] = await Promise.all([keyOf(unit), readUnit(unit.id)]);
-      return { unit, key, last, hit: !fresh() && last?.key === key };
+      const hit = !fresh() && (last?.key === key || last?.key === provenBy(unit, key));
+      return { unit, key, last, hit };
     }),
   );
   const todo = known.filter((k) => !k.hit).sort((a, b) => (b.last?.cpu ?? 0) - (a.last?.cpu ?? 0));
   o.onPlan?.(known.length - todo.length, todo.length);
+  if (node === null && todo.some((k) => k.unit.kind === 'gate')) console.error(`! ${NO_NODE}`);
   const ran = await packPool(
     todo,
     {
@@ -122,12 +139,12 @@ export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promi
     async ({ unit, key }): Promise<Proof> => {
       const spent: Spent = { cpu: 0, rss: 0 };
       const t0 = Bun.nanoseconds();
-      const found = await RUN[unit.kind](unit, spent);
+      const found = await RUN[unit.kind](unit, spent, node);
       const why = await movedSince(unit, key);
       const result = why === undefined ? found : unproven(unit, found, why);
       const seconds = (Bun.nanoseconds() - t0) / 1e9;
       const record: UnitRecord = {
-        key,
+        key: provenBy(unit, key),
         cpu: Math.round(spent.cpu * 10) / 10,
         wall: Math.round(seconds * 10) / 10,
         rss: spent.rss,

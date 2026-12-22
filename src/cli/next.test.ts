@@ -37,6 +37,9 @@ it('a failed gate: the picture of what it means, else the build again', () => {
   expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'gaps' }])).toStartWith(
     'next: t3d gaps a.ts --out out ',
   );
+  expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'backs' }])).toBe(
+    'next: t3d review a.ts --out out   (READ review/backs.png, fix the recipe, build again)',
+  );
   expect(nextLine(args, argv, [], [{ file: 'b.ts', gate: 'measures' }])).toStartWith(
     'next: t3d blueprint b.ts --out out ',
   );

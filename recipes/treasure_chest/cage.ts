@@ -67,6 +67,8 @@ export function boxIron(rng: Rng, lod: number): Mesh {
     const top = i === 3 ? 0.254 : 0.397;
     const lift = outer && lod < 2 ? 0.0024 : 0;
     const [down, up] = wrap(y, top, back);
+    // Far, a strap is a sheet with no back, and of one under the floor only that would show.
+    const seen = lod === 2 ? ([down.slice(0, 2), up.slice(2)] as const) : ([down, up] as const);
     const common = {
       side: [0, 1, 0] as Vec3,
       thickness: STRAP.thickness,
@@ -76,8 +78,18 @@ export function boxIron(rng: Rng, lod: number): Mesh {
       tint: IRON_TINT,
     };
     out.push(
-      strap({ ...common, path: down, edges: flared(true, false), seed: seedOf(rng, `front_${i}`) }),
-      strap({ ...common, path: up, edges: flared(false, false), seed: seedOf(rng, `back_${i}`) }),
+      strap({
+        ...common,
+        path: seen[0],
+        edges: flared(true, false),
+        seed: seedOf(rng, `front_${i}`),
+      }),
+      strap({
+        ...common,
+        path: seen[1],
+        edges: flared(false, false),
+        seed: seedOf(rng, `back_${i}`),
+      }),
     );
     const h = STRAP.thickness + lift;
     if (lod === 2) return;
@@ -188,14 +200,17 @@ function endStraps(s: 1 | -1, rng: Rng, lod: number, nail: Nail): Mesh[] {
     const lift = outer && lod < 2 ? 0.0024 : 0;
     const top = 0.392 - r.range(0, 0.008);
     const h = STRAP.thickness + lift;
+    const down: Knot[] = [
+      { p: [x, y, top], n: [0, s, 0] },
+      { p: [x, y, BODY.bottom + 0.0035], n: [0, s, 0] },
+    ];
+    const under: Knot[] = [
+      { p: [x, y - s * 0.0035, BODY.bottom], n: [0, 0, -1], plain: true },
+      { p: [x, s * 0.375, BODY.bottom], n: [0, 0, -1] },
+    ];
     out.push(
       strap({
-        path: [
-          { p: [x, y, top], n: [0, s, 0] },
-          { p: [x, y, BODY.bottom + 0.0035], n: [0, s, 0] },
-          { p: [x, y - s * 0.0035, BODY.bottom], n: [0, 0, -1], plain: true },
-          { p: [x, s * 0.375, BODY.bottom], n: [0, 0, -1] },
-        ],
+        path: lod === 2 ? down : [...down, ...under],
         side: [1, 0, 0],
         edges: flared(true, false),
         thickness: STRAP.thickness,

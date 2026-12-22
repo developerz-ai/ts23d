@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'bun:test';
-import { createRng, type Mesh, type Vec3 } from '../core/index.ts';
+import { describe, expect, it, spyOn } from 'bun:test';
+import { createRng, dmath, type Mesh, type Vec3 } from '../core/index.ts';
 import { sdf } from './sdf.ts';
 import type { DetailRegion } from './sdf-detail.ts';
 import { type Field, sd } from './sdf-ops.ts';
@@ -104,7 +104,7 @@ describe('sparse sampling', () => {
     // The two grids really differ there, so mixing up their rules shows.
     const steep: Field = (p) => 8 * jump(p);
     expect(plain(steep, 1.25, false)).not.toEqual(plain(steep, 1.25, true));
-  });
+  }, 60_000);
 
   it('finds the surface of a field whose jumps add up inside one block', () => {
     // Each jump alone is one the bound allows for; together they lift the block's middle past it.
@@ -141,6 +141,36 @@ describe('sparse sampling', () => {
       expect(Math.max(...asked.values())).toBe(1);
       expect(asked.size).toBeLessThan((N[0] * N[1] * N[2]) / 2);
     }
+  });
+
+  it('queues a point to follow once, and none that is sampled already', () => {
+    const n = 33;
+    const at = (i: number, j: number, k: number): [number, number, number] => [i, j, k];
+    /** How many points `follow` queues (the one list this module pushes to), and how many it asks. */
+    const followed = (field: Field, inner: boolean) => {
+      const values = new Float32Array(n * n * n);
+      const done = new Uint8Array(values.length);
+      let asked = 0;
+      const ask: Field = (p) => {
+        if (push.mock.calls.length > 0) asked++;
+        return field(p);
+      };
+      const push = spyOn(Array.prototype, 'push');
+      try {
+        sampleSparse({ nx: n, ny: n, nz: n, h: 1, at, values, done, inner }, ask, 1.25);
+        return { asked, queued: push.mock.calls.reduce((sum, items) => sum + items.length, 0) };
+      } finally {
+        push.mockRestore();
+      }
+    };
+    // Every point beside six of the other sign, and every one sampled by its block.
+    const chess: Field = (p) => ((p[0] + p[1] + p[2]) % 2 ? 0.5 : -0.5);
+    for (const inner of [false, true])
+      expect(followed(chess, inner)).toEqual({ asked: 0, queued: 0 });
+    // Far steeper than its bound: blocks take a sign, and the surface is followed through them.
+    const steep = followed((p) => 40 * (dmath.hypot(p[0] - 16, p[1] - 16, p[2] - 16) - 9.3), false);
+    expect(steep.asked).toBeGreaterThan(100);
+    expect(steep.queued).toBe(steep.asked);
   });
 
   it('meshes what sampling every point meshes, detail boxes included', () => {

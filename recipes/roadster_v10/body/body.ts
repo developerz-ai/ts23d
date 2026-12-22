@@ -9,7 +9,17 @@ import { dmath, merge } from '@developerz.ai/ts23d';
 import { X_DOOR_FRONT } from '../dims.ts';
 import { PIPE_TIP } from '../engine/exhaust.ts';
 import { C } from '../lib/colors.ts';
-import { bothSides, DEG, mirrorY, mul, rotateAbout, shift, smooth, sub } from '../lib/geo.ts';
+import {
+  backed,
+  bothSides,
+  DEG,
+  mirrorY,
+  mul,
+  rotateAbout,
+  shift,
+  smooth,
+  sub,
+} from '../lib/geo.ts';
 import type { Surface } from '../lib/grid.ts';
 import { filmed, roadFilm } from '../lib/wear.ts';
 import { bodyPanels, quality, X_HOOD_REAR, X_TRUNK_FRONT } from './panels.ts';
@@ -80,6 +90,9 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
     return [c[0] * k, c[1] * k, c[2] * k];
   });
   const p = bodyPanels(S, q);
+  // Panels that open show their inside, in the closed car as well: its clips swing them. LOD0's are
+  // thick, the coarser ones single sheets.
+  const inside = (m: Mesh): Mesh => (ctx.lod > 0 ? backed(m) : m);
   const h = hinges(S);
   const ex = o.extras ?? {};
   // Far, a stripe is paint lifted over the coarser skin (`stripeOn`) and the cowl stands in its shut
@@ -98,7 +111,10 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
   ctx.part('nose_fascia', merge([bothSides(p.noseFascia), ...(ex.shell ?? [])]), { paint: 'body' });
   ctx.part('tail_fascia', bothSides(p.tailFascia), { paint: 'body' });
   // Hood: authored around its hinge at the cowl, nose lifting.
-  const hood = shift(merge([bothSides(p.hood), ...(ex.hood ?? [])]), sub([0, 0, 0], h.hood));
+  const hood = shift(
+    merge([inside(bothSides(p.hood)), ...(ex.hood ?? [])]),
+    sub([0, 0, 0], h.hood),
+  );
   const hoodRot = (m: Mesh): Mesh => rotateAbout(m, [0, 0, 0], HOOD_AXIS, o.open * HOOD_DEG * DEG);
   // A panel baked open swings shut: the opening sector, travelled back to closed.
   const swing = (axis: Vec3, degrees: number): Motion =>
@@ -125,7 +141,10 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
       ...seated,
     });
   }
-  const trunk = shift(merge([bothSides(p.trunk), ...(ex.trunk ?? [])]), sub([0, 0, 0], h.trunk));
+  const trunk = shift(
+    merge([inside(bothSides(p.trunk)), ...(ex.trunk ?? [])]),
+    sub([0, 0, 0], h.trunk),
+  );
   const trunkRot = (m: Mesh): Mesh =>
     rotateAbout(m, [0, 0, 0], [0, 1, 0], o.open * TRUNK_DEG * DEG);
   ctx.part('trunk_lid', trunkRot(trunk), {
@@ -144,7 +163,7 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
       paint: 'stripe',
       ...seated,
     });
-  const doorL = shift(merge([p.door, ...(ex.door ?? [])]), sub([0, 0, 0], h.door));
+  const doorL = shift(merge([inside(p.door), ...(ex.door ?? [])]), sub([0, 0, 0], h.door));
   const doorTrimL = tr.door?.length ? shift(merge(tr.door), sub([0, 0, 0], h.door)) : null;
   for (const side of [1, -1] as const) {
     const name = side > 0 ? 'door_l' : 'door_r';

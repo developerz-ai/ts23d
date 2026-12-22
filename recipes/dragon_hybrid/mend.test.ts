@@ -8,7 +8,7 @@ import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { bonesOf } from '../_lib/creature/hybrid/rest.ts';
 import { bodyMaps, standsOff } from '../_lib/creature/hybrid/scar-fixture.ts';
 import { dragon_hybrid } from './dragon_hybrid.ts';
-import { sailCentre } from './mend.ts';
+import { healMask, sailCentre } from './mend.ts';
 import { DRAKE } from './spec.ts';
 import { drakeCuts, wingAt } from './wear.ts';
 
@@ -16,6 +16,15 @@ const SLOW = 300_000;
 /** The scars as painted stood off by 1.38 or more; hair and scales alone reach 1.3. */
 const TRACE = 1.35;
 afterEach(() => clearNeuralSources());
+
+it('heals a place by how strongly it was painted: hardly at a hundredth, wholly from a fifth on', () => {
+  const at: Vec3 = [0, 0, 0];
+  const cut = { skin: { at, normal: at, half: 0.02, reach: 0.1, wobble: 0, seed: 1 } };
+  const by = (share: number) => healMask([cut], { where: () => share, wider: 1.2 })(at);
+  expect([by(1), by(0.2), by(0)]).toEqual([1, 1, 0]);
+  expect(by(0.01)).toBeGreaterThan(0);
+  expect(by(0.01)).toBeLessThan(0.01);
+});
 
 it(
   'no painted band is left on the hide or the membrane',

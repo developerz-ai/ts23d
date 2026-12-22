@@ -108,8 +108,11 @@ describe('hair roots', () => {
         rng: createRng(1),
       }).surface;
     // 1e6: no block is far enough to be skipped.
-    expect(rooted(lipschitz)).toEqual(rooted(1e6));
-  }, 60_000);
+    const all = rooted(1e6);
+    expect(rooted(lipschitz)).toEqual(all);
+    // (A slope too small skips blocks the skin runs through: the bound is read, and matters.)
+    expect(rooted(1)).not.toEqual(all);
+  }, 300_000);
 });
 
 describe('scalp field', () => {

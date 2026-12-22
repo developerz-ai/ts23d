@@ -26,8 +26,8 @@ import { combedDown } from './sideburn.ts';
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 /** The card style for `cardHair`: roots on the sculpted hair `h`, falls round `collide` (the
- *  whole bust) and stays above `floor` (what the bust stands on, z in the head's frame); null when
- *  the head is bald and beardless. */
+ *  whole bust) and is cut to end above `floor` (what the bust stands on, z in the head's frame);
+ *  null when the head is bald and beardless. */
 export function faceCardStyle(
   head: FaceHead,
   st: HairStyle,
@@ -246,8 +246,8 @@ export function faceCardStyle(
     pointed: true,
     ...(long ? { segments: 6 } : {}),
     // Hair off the scalp keeps to the head. A long lock can reach the throat, where only a beard
-    // belongs, and down a bust's back the floor; any lock can end up across the bare temple, or
-    // stand off the head as one loose thread, and one is enough to spoil a face.
+    // belongs, and down a bust's back the air under its foot; any lock can end up across the bare
+    // temple, or stand off the head as one loose thread, and one is enough to spoil a face.
     stray: (p, root) => {
       if (onBeard(root) || beardline(root) < 0.012 * s) return false;
       if (p[2] < floor || (long && face(p))) return true;

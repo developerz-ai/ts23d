@@ -6,6 +6,7 @@
 // their colour and their cut from the finer texels of sheet-cutouts.ts (D300).
 
 import type { Vec3 } from '../core/index.ts';
+import type { Layer } from './layer.ts';
 import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
 import { fill, projectAll } from './raster-fill.ts';
@@ -55,12 +56,13 @@ export function sheetLevel(
 /** Draw the opaque (or cutout) part `m` into `t`, lit from unit `light`. */
 export function drawSmooth(
   t: Target,
+  layer: Layer,
   cam: Camera,
   m: WorldPart,
   tones: SheetTones | undefined,
   light: Vec3,
 ): void {
-  const P = projectAll(cam.project, m.positions);
+  const P = projectAll(cam, m.positions);
   const N = m.normals;
   const C = m.colors;
   const U = m.uvs;
@@ -72,7 +74,7 @@ export function drawSmooth(
     const c = m.indices[i + 2] ?? 0;
     const size = cards?.size ?? tones?.size;
     const level = size ? sheetLevel(P, U, a, b, c, size, cards !== undefined) : 0;
-    fill(t.depth, t.width, t.height, P, a, b, c, (k, w0, w1, w2) => {
+    fill(layer, t.width, t.height, P, a, b, c, (k, w0, w1, w2) => {
       const u = (U[a * 2] ?? 0) * w0 + (U[b * 2] ?? 0) * w1 + (U[c * 2] ?? 0) * w2;
       const v = (U[a * 2 + 1] ?? 0) * w0 + (U[b * 2 + 1] ?? 0) * w1 + (U[c * 2 + 1] ?? 0) * w2;
       if (cards && !cardAt(cards, level, u, v, ALB)) return false;

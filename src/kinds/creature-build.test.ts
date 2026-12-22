@@ -5,8 +5,9 @@ import { describe, expect, it } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
 import { sculptField } from '../primitives/index.ts';
 import { blockOut } from './creature-body.ts';
+import { checkCreature } from './creature-check.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreatureSpec } from './creature-spec.ts';
 
 const BEAR: CreatureSpec = {
   skeleton: 'quadruped',

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'bun:test';
-import { box, compile, jointFit, type Mesh, worldMeshes } from '@developerz.ai/ts23d';
+import {
+  box,
+  compile,
+  cross,
+  dmath,
+  dot,
+  jointFit,
+  type Mesh,
+  sub,
+  type Vec3,
+  worldMeshes,
+} from '@developerz.ai/ts23d';
 import { ALL_LODS, assertQaPass } from '@developerz.ai/ts23d/testing';
 import { boardsAt, texelAcross } from '../_lib/wood/grain.ts';
 import { joint_demo, jointDemo } from './joint_demo.ts';
@@ -80,6 +91,84 @@ describe('joint_demo', () => {
     // The arm it replaced named nothing: a viewer saw a severed limb, not three joints.
     for (const [i, j] of joints.entries())
       expect(Math.abs((PLATES[i]?.x ?? 9) - j.at[0])).toBeLessThan(0.06);
+  });
+
+  it('letters every plate, proud of the paper', () => {
+    const m = compile(joint_demo, { lod: 0 }).parts.find((p) => p.name === 'stand_base')?.mesh;
+    if (!m) throw new Error('no base');
+    // Distance off the slope: from its foot, square to it.
+    const long = Math.sqrt(0.047 * 0.047 + 0.054 * 0.054);
+    const off = (v: number): number =>
+      (0.047 * ((m.positions[v * 3 + 2] ?? 0) - 0.006) -
+        0.054 * ((m.positions[v * 3 + 1] ?? 0) + 0.147)) /
+      long;
+    const tones = { ink: 0.05, paper: 0.7 } as const;
+    for (const { x, name } of PLATES) {
+      const on = Array.from({ length: m.positions.length / 3 }, (_, v) => v).filter(
+        (v) => Math.abs((m.positions[v * 3] ?? 9) - x) < 0.0641 && off(v) > 0.001,
+      );
+      const ink = on.filter((v) => (m.colors[v * 3 + 1] ?? 1) < tones.ink);
+      const paper = on.filter((v) => (m.colors[v * 3 + 1] ?? 0) > tones.paper);
+      expect(ink.length, name).toBeGreaterThan(8 * name.length);
+      expect(paper.length, name).toBeGreaterThan(3);
+      // Millimetres, or the two flicker through each other.
+      expect(Math.min(...ink.map(off)) - Math.max(...paper.map(off)), name).toBeGreaterThan(0.001);
+    }
+  });
+
+  it('shows no way into the arm at the far wrist, however the hand rolls', () => {
+    // Failure first: two open six-sided rims, 14 degrees apart, met only at a few points.
+    const c = compile(joint_demo, { lod: 2 });
+    const meshOf = (name: string): Mesh => {
+      const m = c.parts.find((p) => p.name === name)?.mesh;
+      if (!m) throw new Error(`no ${name}`);
+      return m;
+    };
+    const point = (m: Mesh, i: number): Vec3 => {
+      const v = (m.indices[i] ?? 0) * 3;
+      return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+    };
+    const [arm, hand] = [meshOf('forearm'), meshOf('hand_clamp')];
+    const axis = c.parts.find((p) => p.name === 'hand')?.at[2] ?? 0;
+    for (const roll of [-14, 0, 9, 14]) {
+      const [cos, sin] = [dmath.cos((roll * Math.PI) / 180), dmath.sin((roll * Math.PI) / 180)];
+      const still = Array.from(arm.indices, (_, i): Vec3 => {
+        const [x, y, z] = point(arm, i);
+        return [x - X.wrist, y, z - axis];
+      });
+      const rolled = Array.from(hand.indices, (_, i): Vec3 => {
+        const [x, y, z] = point(hand, i);
+        return [x, y * cos - z * sin, y * sin + z * cos];
+      });
+      const all = [...still, ...rolled];
+      for (let k = 0; k < 36; k++)
+        for (const lean of [-60, -30, 0, 30, 60])
+          for (const r of [0.034, 0.037]) {
+            const [a, s] = [(k * Math.PI) / 18, (lean * Math.PI) / 180];
+            const out: Vec3 = [0, dmath.cos(a), dmath.sin(a)];
+            const dir: Vec3 = [dmath.sin(s), -out[1] * dmath.cos(s), -out[2] * dmath.cos(s)];
+            const eye: Vec3 = [-dir[0], out[1] * r - dir[1], out[2] * r - dir[2]];
+            // The first face on the line of sight must look at the eye: a back is the inside of the arm.
+            let [near, facing] = [Infinity, 1];
+            for (let t = 0; t < all.length; t += 3) {
+              const [p, q, w] = [0, 1, 2].map((j) => sub(all[t + j] ?? eye, eye)) as [
+                Vec3,
+                Vec3,
+                Vec3,
+              ];
+              const [u, v, o] = [
+                dot(dir, cross(q, w)),
+                dot(dir, cross(w, p)),
+                dot(dir, cross(p, q)),
+              ];
+              if (!((u > 0 && v > 0 && o > 0) || (u < 0 && v < 0 && o < 0))) continue;
+              const d = dot(p, cross(q, w)) / (u + v + o);
+              if (d > 0 && d < near) [near, facing] = [d, dot(cross(sub(q, p), sub(w, p)), dir)];
+            }
+            if (near < Infinity && facing > 0)
+              throw new Error(`roll ${roll}: a hole at ${k * 10} degrees, leaning ${lean}`);
+          }
+    }
   });
 
   it('leaves the socket open in front of the peg, near and at LOD1', () => {

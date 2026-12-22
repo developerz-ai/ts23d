@@ -55,17 +55,17 @@
   },
   "renders": {
     "hero.png": "78200aba20bb32b624f8ff9e044dee5e3af3ff7b9f4daa80819477fb9e2254f5",
-    "sheet.png": "67bbd36d68c5558d7b4e6463efb98ca50f390c0eb1ead91663752c9ba95e77eb"
+    "sheet.png": "edec333a55a6ab7128d6f52ccd22e5a6e7effcca63ef242525e02d5fb426a6f3"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.944
+        "iou": 0.938
       },
       {
         "view": "side",
-        "iou": 0.931
+        "iou": 0.925
       },
       {
         "view": "3/4",

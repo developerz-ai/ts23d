@@ -98,8 +98,52 @@ export async function writeTogether(
 export const writeWhole = (path: string, content: Uint8Array | string): Promise<void> =>
   writeTogether([[path, content]]);
 
+/**
+ * Delete the file at `path` if it is `ours`. It is judged once more under a draft name (of `name`)
+ * that nobody else uses, and that very file is deleted: one put in its place meanwhile is not
+ * touched, and one that is not ours after all goes back, or stays under the draft name when its own
+ * was taken. (A program that writes into the file it already holds open cannot be kept out.)
+ */
+export async function removeIf(
+  path: string,
+  ours: (path: string) => Promise<boolean>,
+  name = basename(path),
+): Promise<void> {
+  if (!(await ours(path))) return;
+  const aside = join(dirname(path), draftName(name));
+  try {
+    await rename(path, aside);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return; // another run removed it just now
+    throw e;
+  }
+  if (!(await ours(aside))) await link(aside, path);
+  await rm(aside, { force: true });
+}
+
 /** What `link` says where a file system has no hard links (exFAT, some network drives). */
 const NO_LINKS = ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'];
+
+/** A draft of `path` that nobody had before, on the disk also after a power cut. */
+async function newDraft(path: string, content: Uint8Array | string): Promise<string> {
+  for (;;) {
+    const draft = draftOf(path);
+    const file = await open(draft, 'wx').catch((e: NodeJS.ErrnoException) => {
+      if (e.code !== 'EEXIST') throw e;
+    });
+    if (!file) continue; // process ids repeat: that one is another run's, dead or alive
+    try {
+      await file.writeFile(content);
+      await file.sync();
+      return draft;
+    } catch (e) {
+      await rm(draft, { force: true }).catch(() => {}); // `e` says what went wrong
+      throw e;
+    } finally {
+      await file.close();
+    }
+  }
+}
 
 /**
  * Write a file that must not exist yet, whole; false when it does exist. No other writer's file is
@@ -109,13 +153,13 @@ const NO_LINKS = ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'];
  */
 export async function writeNew(
   path: string,
-  content: string,
+  content: Uint8Array | string,
   linkFile: (from: string, to: string) => Promise<void> = link,
 ): Promise<boolean> {
   await outDir(dirname(path));
-  const draft = draftOf(path);
+  let draft: string | undefined;
   try {
-    await Bun.write(draft, content);
+    draft = await newDraft(path, content);
     try {
       await linkFile(draft, path); // unlike a rename, it never replaces a file that is there
     } catch (e) {
@@ -131,6 +175,6 @@ export async function writeNew(
     if ((e as { code?: unknown }).code === 'EEXIST') return false;
     throw refused(path, e);
   } finally {
-    await rm(draft, { force: true }).catch(() => {}); // a draft that cannot go is only litter
+    if (draft) await rm(draft, { force: true }).catch(() => {}); // one that cannot go is only litter
   }
 }

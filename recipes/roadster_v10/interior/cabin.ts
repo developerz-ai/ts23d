@@ -234,9 +234,9 @@ export function doorCard(S: Surface, lod: Lod): Mesh {
         along(
           lathe({
             profile: [
-              [0, 0.004],
-              [0.06, 0.004],
               [0.065, 0],
+              [0.06, 0.004],
+              [0, 0.004],
             ],
             segments: 24,
             axis: 'x',
@@ -289,7 +289,7 @@ export function rollHoops(lod: Lod, seatsY: number): Mesh {
       tube(
         [
           [x - 0.01, yc, top - 0.01],
-          [x - 0.18, yc, 1.04],
+          ...(lod === 2 ? [] : [[x - 0.18, yc, 1.04] as Vec3]),
           [x - 0.36, yc, 0.97],
         ],
         0.034,

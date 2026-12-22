@@ -78,6 +78,56 @@ describe('texture assertions — failure cases first', () => {
     expect(run(() => assertNoBleed(s))).toContain('albedo strip row 3: pixel row 48');
   });
 
+  it('assertNoBleed compares a row of a plain sheet with a few others, not with all of them', () => {
+    let rows = 0;
+    class Counted extends Uint8Array {
+      override subarray(begin?: number, end?: number) {
+        rows++;
+        return super.subarray(begin, end) as this;
+      }
+    }
+    // Two strips of a 4096² sheet, both one grey, their edges `off` levels darker: every row inside
+    // is as far from an edge as every other, so none can be left early.
+    const size = 4096;
+    const h = size * STRIP_H;
+    for (const off of [1, 3]) {
+      const albedo = new Counted(size * h * 2 * 4).fill(128);
+      for (let y = 0; y < 2 * h; y++)
+        if (y % h < h / 8 || y % h >= h - h / 8)
+          albedo.fill(128 - off, y * size * 4, (y + 1) * size * 4);
+      rows = 0;
+      const verdict = run(() => assertNoBleed({ size, albedo }, { strips: 2 }));
+      expect(verdict.includes('T3D_QA_BLEED')).toBe(off === 3);
+      expect(rows).toBeGreaterThan(0);
+      expect(rows).toBeLessThan(4 * 2 * h);
+    }
+  });
+
+  it('assertNoBleed compares the two rows of a 128 px strip, and refuses strips of one row', () => {
+    const size = 128;
+    const albedo = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) albedo.fill(y < 6 ? 30 : 128, y * size * 4, (y + 1) * size * 4);
+    expect(run(() => assertNoBleed({ size, albedo }))).toBe('passed');
+    albedo.fill(30, 6 * size * 4, 7 * size * 4);
+    expect(run(() => assertNoBleed({ size, albedo }))).toContain('albedo strip row 3: pixel row 6');
+    const small = run(() => assertNoBleed({ size: 64, albedo: new Uint8Array(64 * 64 * 4) }));
+    expect(small).toContain('T3D_ASSERT_INPUT');
+    expect(small).toContain('128');
+  });
+
+  it('assertNoBleed measures levels a channel, as `tolerance` says', () => {
+    // Every channel `by` levels off at the edge of strip 3, which is what strip 2 is painted with.
+    const edge = (by: number): SheetMaps => {
+      const s = sheet();
+      s.albedo.fill(200, 0);
+      s.albedo.fill(200 - by, 2 * H * SIZE * 4, (3 * H + 1) * SIZE * 4);
+      return { size: SIZE, albedo: s.albedo };
+    };
+    expect(run(() => assertNoBleed(edge(2)))).toBe('passed');
+    expect(run(() => assertNoBleed(edge(3)))).toContain('albedo strip row 3: pixel row 48');
+    expect(run(() => assertNoBleed(edge(3), { tolerance: 3 }))).toBe('passed');
+  });
+
   it('assertNoBleed fails a real sheet laid out one pixel row off', () => {
     const s = paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, []);
     const albedo = new Uint8Array(s.albedo);
@@ -118,8 +168,8 @@ describe('texture assertions — passing cases', () => {
     expect(run(() => assertNoBleed(lined))).toBe('passed');
   });
 
-  it('assertNoBleed passes a clean sheet of any size, down to rows of one pixel', () => {
-    for (const size of [512, 256, 128, 64]) {
+  it('assertNoBleed passes a clean sheet of any size, down to rows of two pixels', () => {
+    for (const size of [512, 256, 128]) {
       const albedo = new Uint8Array(size * size * 4).fill(128);
       expect([size, run(() => assertNoBleed({ size, albedo }))]).toEqual([size, 'passed']);
     }

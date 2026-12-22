@@ -140,7 +140,7 @@ describe('deform', () => {
     expect(rest).toBeGreaterThan(4);
     const pose = romPoses({ bones })[0];
     const d = pose ? poseDeform(m, { bones }, pose, weld) : null;
-    expect(d?.crossings ?? rest).toBeLessThan(rest / 2);
+    expect(d?.crossings).toBe(0);
   });
 
   it('a smooth 90° bend keeps most of its band volume and no new crossings', () => {

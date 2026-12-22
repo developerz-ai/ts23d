@@ -19,8 +19,17 @@ import {
   assertLodSilhouette,
 } from '@developerz.ai/ts23d/testing';
 import { Cards, cross, dot, fitOf, fitted, sub } from './cards.ts';
+import { HEAD_CELL } from './grass.ts';
 import * as plants from './ground_cover.ts';
-import { BERRY_HEAD, BLADE, FROND, FROND_CELLS, frond, frondOutline } from './strips.ts';
+import {
+  BERRY_HEAD,
+  BLADE,
+  BLADE_CELLS,
+  FROND,
+  FROND_CELLS,
+  frond,
+  frondOutline,
+} from './strips.ts';
 
 const all = Object.values(plants);
 const LODS = [0, 1, 2] as const;
@@ -177,6 +186,23 @@ describe.each(all.map((a) => [a.name, a] as const))('%s', (_, a) => {
   });
 });
 
+/** Metres from `p` to the nearest of a net of points on a triangle, 2 cm apart or closer on a far card. */
+function away(p: Vec3, t: readonly Vec3[]): number {
+  const [a, b, c] = t;
+  if (!a || !b || !c) return Infinity;
+  const [u, v] = [sub(b, a), sub(c, a)];
+  const n = Math.ceil(Math.max(dmath.norm(u), dmath.norm(v)) / 0.02);
+  let best = Infinity;
+  for (let i = 0; i <= n; i++)
+    for (let j = 0; i + j <= n; j++) {
+      const q = [0, 1, 2].map(
+        (k) => (a[k] ?? 0) + ((u[k] ?? 0) * i + (v[k] ?? 0) * j) / n - (p[k] ?? 0),
+      );
+      best = Math.min(best, dmath.hypot(q[0] ?? 0, q[1] ?? 0, q[2] ?? 0));
+    }
+  return best;
+}
+
 describe('the set', () => {
   it('has no two variants alike', () => {
     const shape = all.map((a) => meshOf(a, 0).positions.slice(0, 600).join());
@@ -252,6 +278,7 @@ describe('the set', () => {
       )?.mesh;
       if (!m) throw new Error('no leaves');
       let area = 0;
+      const [heads, twigs]: [Vec3[][], Vec3[][]] = [[], []];
       for (let t = 0; t < m.indices.length; t += 3) {
         const i = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
         const painted = i.every((v) => {
@@ -265,9 +292,20 @@ describe('the set', () => {
             m.positions[v * 3 + 2] ?? 0,
           ],
         );
-        if (painted && a && b && c) area += dmath.norm(cross(sub(b, a), sub(c, a))) / 2;
+        if (!a || !b || !c) continue;
+        (painted ? heads : twigs).push([a, b, c]);
+        if (painted) area += dmath.norm(cross(sub(b, a), sub(c, a))) / 2;
       }
       expect(area).toBeGreaterThan(0.04);
+      // As much white beside the bush would pass for a crop. Each head, two faces to a card, is held by a
+      // twig: on its 6 cm stalk at LOD1, laid on the leaves at LOD2.
+      for (let h = 0; h < heads.length; h += 2) {
+        const card = [...(heads[h] ?? []), ...(heads[h + 1] ?? [])];
+        const [x, y, z] = [0, 1, 2].map((k) => card.reduce((s, p) => s + (p[k] ?? 0) / 6, 0));
+        const heart: Vec3 = [x ?? 0, y ?? 0, z ?? 0];
+        const held = Math.min(...twigs.map((t) => away(heart, t)));
+        expect(held, `LOD${lod}, head ${h / 2}`).toBeLessThan(lod === 1 ? 0.09 : 0.035);
+      }
     }
   });
 
@@ -290,4 +328,50 @@ describe('the set', () => {
   it('grows the same plant every time', () => {
     assertDeterministic(plants.grass_tuft_seeding);
   }, 60_000);
+});
+
+describe('a far culm', () => {
+  // Failure first: the clumps hung on the bent stem's path, and far off the stem is one straight blade.
+  it('carries its clumps on the stem that is drawn', () => {
+    const m = meshOf(plants.grass_tuft_seeding, 2);
+    const r = stripRect(BLADE);
+    const at = (v: number): Vec3 => [
+      m.positions[v * 3] ?? 0,
+      m.positions[v * 3 + 1] ?? 0,
+      m.positions[v * 3 + 2] ?? 0,
+    ];
+    const cell = (v: number): number => {
+      const u = ((m.uvs[v * 2] ?? 0) - r.u0) / (r.u1 - r.u0);
+      return Math.floor((u - Math.floor(u)) * BLADE_CELLS);
+    };
+    const faces = Array.from({ length: m.indices.length / 3 }, (_, t) =>
+      [0, 1, 2].map((k) => m.indices[t * 3 + k] ?? 0).sort((a, b) => at(a)[2] - at(b)[2]),
+    );
+    // Each blade that stands up, as the line from the middle of its foot to its tip.
+    const stems = faces.flatMap(([a = 0, b = 0, c = 0]) => {
+      if (cell(a) === HEAD_CELL || at(c)[2] < 0.45) return [];
+      const [p, q] = [at(a), at(b)];
+      return [[[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2] as Vec3, at(c)] as const];
+    });
+    // The foot of each clump: the lowest corner of its lower triangle.
+    const feet = faces.flatMap(([a = 0, b = 0]) =>
+      cell(a) === HEAD_CELL && at(b)[2] - at(a)[2] > 0.02 && at(a)[2] < 0.62 ? [at(a)] : [],
+    );
+    expect(stems.length).toBeGreaterThanOrEqual(6);
+    expect(feet.length).toBeGreaterThanOrEqual(6);
+    let worst = 0;
+    for (const p of feet)
+      worst = Math.max(
+        worst,
+        Math.min(
+          ...stems.map(([foot, tip]) => {
+            const axis = sub(tip, foot);
+            const s = dot(sub(p, foot), axis) / dot(axis, axis);
+            const off = sub(p, foot);
+            return dmath.hypot(off[0] - s * axis[0], off[1] - s * axis[1], off[2] - s * axis[2]);
+          }),
+        ),
+      );
+    expect(worst).toBeLessThan(0.002);
+  });
 });

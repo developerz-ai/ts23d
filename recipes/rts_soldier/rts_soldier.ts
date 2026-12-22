@@ -32,7 +32,6 @@ import {
   wearOf,
 } from '../_lib/rts/finish.ts';
 import { faceShade } from '../_lib/rts/head.ts';
-import { fronted } from '../_lib/rts/limb.ts';
 import { type Hold, unitPose } from '../_lib/rts/skeleton.ts';
 import {
   BONE,
@@ -54,6 +53,7 @@ import {
 } from '../_lib/rts/style.ts';
 import { type Add, armour } from './armour.ts';
 import { carbine, HANDLE_R, HOLD_X, MUZZLE, SHROUD, shroudR } from './carbine.ts';
+import { farMarks } from './far.ts';
 import { crest, helmetShell, helmetTrim, visor } from './helmet.ts';
 import { pack, webbing } from './load.ts';
 
@@ -177,7 +177,7 @@ export const rts_soldier = defineAsset({
     add('rifle', pose(gun.body));
     // A part of its own: the grip joint measures the whole part it holds, and the receiver is no handle.
     add('rifle_shroud', pose(gun.shroud));
-    if (gun.cell) add('rifle_cell', pose(gun.cell));
+    add('rifle_cell', pose(gun.cell));
     if (gun.sling) add('rifle_sling', pose(gun.sling));
     ctx.joint('grip_r', { from: 'hand_r', to: 'rifle_grip', at: GRIP, axis: U, kind: 'grip' });
     ctx.joint('grip_l', {
@@ -199,13 +199,7 @@ export const rts_soldier = defineAsset({
       spreadDeg: 12,
       when: 'event',
     });
-    // Far away the greaves are the shins' own front (its canvas strip tints what it is given).
-    const pale = role(BONE, 'canvas').color ?? BONE;
-    if (lod === 2)
-      kit.post(
-        (n) => n.startsWith('shin_'),
-        (m) => fronted(m, pale),
-      );
+    if (lod === 2) farMarks(kit, pts);
     // Caked brine mud up the boots and shins, splashes on the knee guards; salt dust on the
     // shoulders, helmet and pack tops (after weathering, so nothing paints over them).
     kit.post(

@@ -3,6 +3,7 @@
 // draws them. Pure CPU, deterministic (fixed triangle order, strict depth test).
 
 import type { Bounds, Mesh, Vec3 } from '../core/index.ts';
+import type { Rect } from './slit-regions.ts';
 
 /** One side of the asset: looking along −sign·axis (sign +1 = the viewer sits on the + side). */
 export interface DepthView {
@@ -55,20 +56,34 @@ const firstInside = (w: number, slope: number, flat: number): number =>
 const lastInside = (w: number, slope: number, flat: number): number =>
   slope < -flat ? Math.ceil((EDGE - w) / slope) + 1 : Infinity;
 
-/** An empty view: nothing drawn yet. */
-function blank(bounds: Bounds, axis: 0 | 1 | 2, sign: 1 | -1, px: number): DepthView {
+/** A view without its pixels. */
+function frame(bounds: Bounds, axis: 0 | 1 | 2, sign: 1 | -1, px: number): DepthView {
   const [u, v] = OTHER[axis];
   const width = Math.max(1, Math.ceil((bounds.max[u] - bounds.min[u]) / px));
   const height = Math.max(1, Math.ceil((bounds.max[v] - bounds.min[v]) / px));
-  const depth = new Float32Array(width * height).fill(Infinity);
-  const part = new Int32Array(width * height).fill(-1);
+  const [depth, part] = [new Float32Array(0), new Int32Array(0)];
   return { axis, sign, u, v, width, height, px, min: bounds.min, max: bounds.max, depth, part };
 }
 
+/** The view with its pixels, nothing drawn yet. */
+const blank = (view: DepthView): DepthView => ({
+  ...view,
+  depth: new Float32Array(view.width * view.height).fill(Infinity),
+  part: new Int32Array(view.width * view.height).fill(-1),
+});
+
 /** Draws mesh number `pi` into `view` and, in the same pass, into `other`: the view from the
- *  opposite side, which sees the same pixels of every triangle. */
-function draw(m: Mesh, pi: number, view: DepthView, other: DepthView | undefined): void {
-  const { axis, u, v, width, height, px, min, max } = view;
+ *  opposite side, which sees the same pixels of every triangle. Only the pixels of `clip`, and
+ *  those to the last bit as the whole view has them. */
+function draw(
+  m: Mesh,
+  pi: number,
+  view: DepthView,
+  other: DepthView | undefined,
+  clip: Rect,
+): void {
+  const { axis, u, v, width, px, min, max } = view;
+  const { x0: left, x1: right, y0: top, y1: bottom } = clip;
   const P = m.positions;
   const I = m.indices;
   const n = P.length / 3;
@@ -99,8 +114,9 @@ function draw(m: Mesh, pi: number, view: DepthView, other: DepthView | undefined
     if (Math.abs(area) < 1e-9) continue; // edge-on: covers no pixel centre
     const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5));
     const x1 = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx) - 0.5));
-    const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5));
-    const y1 = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
+    const y0 = Math.max(top, Math.ceil(Math.min(ay, by, cy) - 0.5));
+    const y1 = Math.min(bottom, Math.floor(Math.max(ay, by, cy) - 0.5));
+    if (x1 < left || x0 > right) continue;
     // Edge functions are affine in (x, y): step them per pixel instead of re-deriving.
     const inv = 1 / area;
     const a0 = -(cy - by) * inv;
@@ -137,6 +153,11 @@ function draw(m: Mesh, pi: number, view: DepthView, other: DepthView | undefined
           w1 += a1;
         }
       }
+      if (end > right) end = right;
+      for (; x < left; x++) {
+        w0 += a0;
+        w1 += a1;
+      }
       const row = y * width;
       for (; x <= end; x++, w0 += a0, w1 += a1) {
         const w2 = 1 - w0 - w1;
@@ -165,28 +186,41 @@ export function depthView(
   sign: 1 | -1,
   px: number,
 ): DepthView {
-  const view = blank(bounds, axis, sign, px);
+  const view = blank(frame(bounds, axis, sign, px));
   meshes.forEach((m, pi) => {
-    draw(m, pi, view, undefined);
+    draw(m, pi, view, undefined, whole(view));
   });
   return view;
 }
 
-/** The sides named (default all six), in VIEW_NAMES order. */
+const whole = ({ width, height }: DepthView): Rect => ({
+  x0: 0,
+  y0: 0,
+  x1: width - 1,
+  y1: height - 1,
+});
+
+/** The sides named (default all six), in VIEW_NAMES order; with `regions`, only what it says of each
+ *  axis is drawn; a view it wants nothing of has no pixels. */
 export const depthViews = (
   meshes: readonly Mesh[],
   bounds: Bounds,
   px: number,
   sides: readonly string[] = VIEW_NAMES,
+  regions: (view: DepthView) => readonly Rect[] = (view) => [whole(view)],
 ): DepthView[] =>
   ([0, 1, 2] as const).flatMap((axis) => {
     const pair = ([-1, 1] as const)
       .filter((sign) => sides.includes(viewName({ axis, sign })))
-      .map((sign) => blank(bounds, axis, sign, px));
-    const [view, other] = pair;
+      .map((sign) => frame(bounds, axis, sign, px));
+    const near = pair[0] ? regions(pair[0]) : [];
+    if (near.length === 0) return pair;
+    const drawn = pair.map(blank);
+    const [view, other] = drawn;
     if (view)
-      meshes.forEach((m, pi) => {
-        draw(m, pi, view, other);
-      });
-    return pair;
+      for (const clip of near)
+        meshes.forEach((m, pi) => {
+          draw(m, pi, view, other, clip);
+        });
+    return drawn;
   });

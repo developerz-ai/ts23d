@@ -27,7 +27,7 @@
   "drawCalls": [
     3,
     3,
-    2
+    3
   ],
   "pivots": [
     {
@@ -184,7 +184,7 @@
       "target": 0.3,
       "actual": 0.3,
       "eligible": "up-facing",
-      "area": 0.7638,
+      "area": 0.7688,
       "by": {
         "delver": {
           "target": 0.3,
@@ -194,7 +194,7 @@
         "delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.555
+          "area": 0.56
         }
       }
     }

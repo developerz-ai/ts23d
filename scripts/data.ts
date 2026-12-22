@@ -5,16 +5,42 @@
 //   bun run data osm --bbox <minLon,minLat,maxLon,maxLat> --name <id> --out <file> [--source api|overpass]
 //   bun run data verify <wikidata-*.json…>                    re-hash cached raw responses
 
+import { Ts23dError } from '../src/core/index.ts';
 import { demCommand } from './data-dem.ts';
 import { osmCommand } from './data-osm.ts';
 import { type Fetch, verifyWikidata, wikidataCommand } from './data-wikidata.ts';
+import { optionProblem } from './lib/command.ts';
+
+/** What each subcommand reads; every option takes a value. */
+const OPTIONS: Readonly<Record<string, readonly string[]>> = {
+  wikidata: ['--out'],
+  dem: [
+    '--centre',
+    '--center',
+    '--size',
+    '--cells',
+    '--zoom',
+    '--name',
+    '--out',
+    '--license',
+    '--attribution',
+  ],
+  osm: ['--bbox', '--name', '--out', '--source'],
+  verify: [],
+};
 
 export async function run(argv: readonly string[], get: Fetch = fetch): Promise<string[]> {
-  const [cmd, ...rest] = argv;
+  const [cmd = '', ...rest] = argv;
+  // Before any request: a misspelled --out fetched the data and wrote it to the current folder.
+  const problem = Object.hasOwn(OPTIONS, cmd) ? optionProblem(rest, OPTIONS[cmd] ?? []) : undefined;
+  if (problem) {
+    const [cause = '', fix = ''] = problem.split('\n  fix: ');
+    throw new Ts23dError('T3D_CLI_USAGE', { cause: `data ${cmd}: ${cause}`, fix });
+  }
   if (cmd === 'wikidata') {
     const i = rest.indexOf('--out');
     const out = i >= 0 ? (rest[i + 1] ?? '.') : '.';
-    const qids = rest.filter((a, k) => !a.startsWith('--') && rest[k - 1] !== '--out');
+    const qids = rest.filter((a, k) => a !== '--out' && rest[k - 1] !== '--out');
     return wikidataCommand(qids, out, get);
   }
   if (cmd === 'dem') return demCommand(rest, get);

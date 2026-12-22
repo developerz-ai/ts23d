@@ -3,8 +3,9 @@
 // reports the same as `mesh-arrays` and `non-finite`; this is the export's own lock for callers
 // that skip QA).
 
-import { type CompiledAsset, type Mesh, Ts23dError } from '../core/index.ts';
+import { type CompiledAsset, type Mesh, type Part, ROOT_PART, Ts23dError } from '../core/index.ts';
 import type { GlowRule } from './materials.ts';
+import { clipMoved, pivotRule, stillIn } from './pivot-space.ts';
 
 export function checkGlow(rules: readonly GlowRule[]): void {
   for (const r of rules)
@@ -33,6 +34,44 @@ export function checkLods(lods: readonly CompiledAsset[]): void {
       cause: `exportLodGlb got '${preview.name}' compiled as variant '${preview.variant}'`,
       fix: 'export compile(asset, { lod }) without `variant`: the GLB carries every variant',
     });
+}
+
+/** Joints carry a skinned mesh and every reader ignores its node: no pivot can move one, and no clip
+ *  when the file `plays` them. */
+function checkSkinStill(asset: CompiledAsset, plays: boolean): void {
+  const still = stillIn(asset, plays ? clipMoved(asset) : new Set());
+  const moving = asset.parts.find((p) => p.mesh?.joints && !still(p.name));
+  if (moving)
+    throw new Ts23dError('T3D_SKIN_INVALID', {
+      cause: `skinned part '${moving.name}' in '${asset.name}' is moved or parented: a motion or a clip moves it or a parent of it`,
+      fix: 'keep skinned meshes static at the asset root: bones move them, not pivots (key the root bone)',
+    });
+}
+
+/** The part called like the merged static root moves only alone: in a file that plays clips, what
+ *  merges into the root would move along. */
+function checkRootStill(asset: CompiledAsset): void {
+  if (!clipMoved(asset).has(ROOT_PART)) return;
+  const byName = new Map(asset.parts.map((p) => [p.name, p]));
+  const isPivot = pivotRule(asset);
+  const stray = asset.parts.find((p) => {
+    // A skin goes to the root from any group that stays still, as this one does (checkSkinStill).
+    if (p.mesh?.joints) return true;
+    let up: Part | undefined = p.mesh ? p : undefined;
+    while (up?.parent && !isPivot(up)) up = byName.get(up.parent);
+    return up !== undefined && !isPivot(up);
+  });
+  if (stray)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `a clip moves the part '${ROOT_PART}' of '${asset.name}', and '${stray.name}' merges into the static root of that name and would move with it`,
+      fix: `rename the part '${ROOT_PART}': '${ROOT_PART}' is the merged static root`,
+    });
+}
+
+/** What the file cannot hold of the recipe's motions and, when it `plays` them, its clips. */
+export function checkMoves(asset: CompiledAsset, plays: boolean, keepParts: boolean): void {
+  checkSkinStill(asset, plays);
+  if (plays && !keepParts) checkRootStill(asset);
 }
 
 /**

@@ -49,10 +49,11 @@ function biped(s: CreatureSpec): Bones {
   };
   const arm = tube(
     [
-      [0, W * 0.5, H - 0.04 * H],
-      [-0.02 * H, W * 0.56, 0.7 * H],
-      [0.03 * H, W * 0.56, 0.45 * H],
-      [0.04 * H, W * 0.55, 0.38 * H],
+      // Out from the shoulder and clear of the flank: hanging against it, the arm was one long crease.
+      [0, W * 0.46, H - 0.05 * H],
+      [-0.02 * H, W * 0.5 + r * 2, 0.7 * H],
+      [0.03 * H, W * 0.5 + r * 2.8, 0.45 * H],
+      [0.04 * H, W * 0.5 + r * 2.9, 0.38 * H],
     ],
     (t) => r * (0.9 - 0.45 * t),
   );

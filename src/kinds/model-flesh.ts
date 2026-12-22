@@ -57,13 +57,20 @@ export function capsuleProjector(caps: readonly WeightBone[]) {
     let best = Infinity;
     let q: Vec3 = p;
     for (let i = 0; i < C.length; i += 9) {
-      const [ax, ay, az] = [C[i] as number, C[i + 1] as number, C[i + 2] as number];
-      const [ux, uy, uz] = [C[i + 3] as number, C[i + 4] as number, C[i + 5] as number];
+      // (One by one, not as arrays: a registration comes here some hundred million times.)
+      const ax = C[i] as number;
+      const ay = C[i + 1] as number;
+      const az = C[i + 2] as number;
+      const ux = C[i + 3] as number;
+      const uy = C[i + 4] as number;
+      const uz = C[i + 5] as number;
       const l2 = C[i + 6] as number;
       const along = (x - ax) * ux + (y - ay) * uy + (z - az) * uz;
       const t = l2 > 0 ? Math.min(1, Math.max(0, along / l2)) : 0;
       const r = (C[i + 7] as number) + (C[i + 8] as number) * t;
-      const [ox, oy, oz] = [ax + ux * t, ay + uy * t, az + uz * t];
+      const ox = ax + ux * t;
+      const oy = ay + uy * t;
+      const oz = az + uz * t;
       const d2 = (x - ox) * (x - ox) + (y - oy) * (y - oy) + (z - oz) * (z - oz);
       // Past the best so far, with room for the rounding: most capsules, without their root.
       if (d2 > (r + best) * (r + best) * (1 + 1e-9)) continue;

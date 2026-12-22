@@ -42,3 +42,25 @@ test('a place on the form is found again from its point, and lies on its surface
     expect(form.field(add(form.at(a, t), mul(form.normal(a, t), 0.01)))).toBeGreaterThan(0.005);
   }
 });
+
+test('the way down is the torso’s: a point up the neck is found at its root, not above it', () => {
+  const form = drapeForm(spec);
+  for (const [a, up] of [
+    [0, -0.035],
+    [1.4, -0.03],
+    [-2.6, -0.07],
+  ] as const) {
+    const at = form.locate(form.at(a, up));
+    expect(at.t).toBeGreaterThanOrEqual(0);
+    expect(at.t).toBeLessThan(1e-3);
+  }
+});
+
+test('the form ends at its socle: under that plane is outside, over it is inside', () => {
+  const form = drapeForm(spec);
+  // (The rays compare with the rim alone, 7 cm out: straight under the middle is nearer than that.)
+  expect(form.field([0, 0, 0.099])).toBeGreaterThan(0);
+  expect(form.field([0.03, -0.03, 0.06])).toBeGreaterThan(0.03);
+  expect(form.field([0, 0, 0.101])).toBeLessThan(0);
+  expect(form.field([0, 0, 0.18])).toBeLessThan(-0.05);
+});

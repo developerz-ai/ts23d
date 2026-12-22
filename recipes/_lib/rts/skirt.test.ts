@@ -4,11 +4,11 @@
 import { describe, expect, it } from 'bun:test';
 import { dmath, type Lod, type Mesh } from '@developerz.ai/ts23d';
 import { COAT, torso } from './body.ts';
+import { clearance } from './clearance.ts';
 import { limb, st } from './limb.ts';
 import { drape, skirt } from './skirt.ts';
 import { CLOTH } from './style.ts';
 
-const on = torso(0, 'coat', CLOTH).on;
 const coat = (lod: Lod): Mesh =>
   skirt({ lod, on: torso(lod, 'coat', CLOTH).on, ...COAT, color: CLOTH });
 
@@ -69,26 +69,47 @@ describe('skirt', () => {
         }
         return z;
       });
+      // A piece of the round with no cloth in it would pass for a hem 9 m up.
+      expect(Math.max(...hem)).toBeLessThan(0.9);
       expect(Math.max(...hem) - Math.min(...hem)).toBeGreaterThan(0.01);
     }
   });
 
-  it('an apron laid on it stays outside it, fold for fold', () => {
-    const flap = drape({
-      lod: 0,
-      on,
-      ...COAT,
-      round: [0.1, 0.7],
-      lift: 0.016,
-      rows: 5,
-      cols: 7,
-      color: CLOTH,
-    });
-    const [cloth, apron] = [ring(coat(0), 0.7, 0.75), ring(flap, 0.7, 0.75)];
-    expect(apron.length).toBeGreaterThan(5);
-    for (const [a, r] of apron) {
-      const under = cloth.flatMap(([b, q]) => (Math.abs(a - b) < 0.03 ? [q] : []));
-      if (under.length) expect(r).toBeGreaterThan(Math.min(...under));
+  it('an apron laid on it stays outside it, fold for fold, at both near LODs', () => {
+    for (const lod of [0, 1] as const) {
+      const flap = (lift: number): Mesh =>
+        drape({
+          lod,
+          on: torso(lod, 'coat', CLOTH).on,
+          ...COAT,
+          round: [0.1, 0.7],
+          down: [0.02, 0.9],
+          lift,
+          rows: 5,
+          cols: 7,
+          color: CLOTH,
+        });
+      // (The Delver's own flaps, stiffer and with fewer folds: rts_worker.test.ts.)
+      const { least, looked } = clearance(flap(0.016), [coat(lod)], 0.97);
+      expect(looked).toBeGreaterThan(500);
+      expect(least).toBeGreaterThan(0);
+      // Laid lower than the coat itself, it is inside.
+      expect(clearance(flap(-0.003), [coat(lod)], 0.97).least).toBeLessThan(0);
     }
+  });
+
+  it('a tall face is looked at up to the height asked for, wherever its middle is', () => {
+    // Failure first: its middle is over that height, and its lower edge, inside the coat, was let pass.
+    const face = {
+      positions: new Float32Array([0.1, -0.05, 0.8, 0.1, 0.05, 0.8, 0.1, 0, 2]),
+      normals: new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0]),
+      uvs: new Float32Array(6),
+      colors: new Float32Array(9),
+      indices: new Uint32Array([0, 1, 2]),
+    };
+    expect(clearance(face, [coat(1)], 0.97).least).toBeLessThan(0);
+    // What stands over it is bare of coat, and does not count.
+    const flap = { ...face, positions: face.positions.map((v, i) => (i % 3 === 0 ? 0.5 : v)) };
+    expect(clearance(flap, [coat(1)], 0.97).least).toBeGreaterThan(0.1);
   });
 });

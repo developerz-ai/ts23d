@@ -89,7 +89,8 @@ function tintOf(c: Vec3): [number, number, number] {
 function markOn(p: TreeParams, base: Vec3, tint: Vec3): Vec3 {
   const mark = p.barkMarks?.color ?? base;
   if (!isBark(p)) return mark;
-  const dark = Math.min(1, Math.max(...mark) / Math.max(...base, 1e-3));
+  const [of, on] = [Math.max(...mark), Math.max(...base)];
+  const dark = of < on ? of / on : 1;
   return [tint[0] * dark, tint[1] * dark, tint[2] * dark];
 }
 

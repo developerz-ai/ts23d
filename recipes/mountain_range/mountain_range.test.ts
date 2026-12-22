@@ -128,7 +128,7 @@ describe('mountain_range far forest', () => {
     }, 60_000);
   // Failure first: 165 broad stands were as many loose triangles, larger than a ridge.
   for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
-    it(`${asset.name}: the woods are a few closed canopies at LOD2, no loose triangle`, () => {
+    it(`${asset.name}: the woods are a few continuous canopies at LOD2, no loose triangle`, () => {
       const pieces = pieceSizes(forest(asset, 2));
       expect(pieces.length).toBeLessThanOrEqual(20);
       expect(pieces.at(-1)).toBeGreaterThanOrEqual(8);

@@ -115,4 +115,31 @@ describe('rubble', () => {
     expect(b.max[2]).toBeLessThan(1.8);
     expect(dmath.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1])).toBeGreaterThan(b.max[2] * 4);
   });
+  /** Corners of a stone, each once, lowest first. */
+  const corners = (m: Mesh): Vec3[] => {
+    const seen = new Map<string, Vec3>();
+    for (let i = 0; i < m.positions.length; i += 3) {
+      const p: Vec3 = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
+      seen.set(p.map((v) => Math.round(v * 1e4)).join(), p);
+    }
+    return [...seen.values()].sort((a, b) => a[2] - b[2]);
+  };
+  it('a stone that counts as carried has a stone under its middle', () => {
+    for (const lod of [0, 1, 2] as const)
+      for (let seed = 1; seed <= 40; seed++) {
+        const { laid } = rubble(lod, createRng(seed), [0, 0, 0], [1.2, 1.4, 2.4], 24, 0);
+        const ground = laid.filter((l) => l.tier === 0);
+        const air = laid.filter(
+          (l) => l.tier === 1 && !ground.some((g) => topAt(g.mesh, l.x, l.y) !== null),
+        );
+        expect([lod, seed, air.length]).toEqual([lod, seed, 0]);
+      }
+  });
+  it('LOD2: a stone has no underside, so none of its lower corners stands clear of the floor', () => {
+    let worst = 0;
+    for (let seed = 1; seed <= 40; seed++)
+      for (const l of rubble(2, createRng(seed), [0, 0, 0], [4, 6, 2.4], 20, PLINTH).laid)
+        if (l.tier === 0) worst = Math.max(worst, (corners(l.mesh)[3]?.[2] ?? 0) - PLINTH);
+    expect(worst).toBeLessThan(0.001);
+  });
 });

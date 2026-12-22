@@ -57,6 +57,9 @@ Close-ups: `beauty(compiled, { window })`.
 ## Mistakes
 - Wrinkles on a head whose jaw is the wrong size: masses first.
 - Eyes too high, ears too low, neck too thin, shoulders too narrow (a child or a doll).
+- A brow from pupil to outer corner, or a filled band under the hairs: a sticker. It starts over the inner corner of the eye, ends past the outer one, lies on the ridge's edge, is densest in the inner third and shows skin between the hairs (`browHairs` on `faceBrows` / `skullBrow`).
+- Hair rooted on a field the face was sculpted over: buried in every heavy brow. Root it on the built skin (`skinFront`), and look at the heaviest face of the set.
+- Lashes straight out of the face: wire past the far cheek in the hero. They lie along the lid, under 4 mm (`lashes`).
 - The same noise everywhere, so nothing is focal.
 - Perfect symmetry at LOD0: mirror the base, then add a scar or a hair part.
 

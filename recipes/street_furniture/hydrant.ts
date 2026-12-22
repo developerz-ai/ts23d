@@ -7,6 +7,7 @@ import {
   type BuildContext,
   dmath,
   type Mesh,
+  mappedOnto,
   merge,
   place,
   text,
@@ -248,8 +249,9 @@ export function hydrant(ctx: BuildContext): void {
           at: [FAR_FLAT * dmath.cos(STENCIL_YAW), FAR_FLAT * dmath.sin(STENCIL_YAW), 0],
         })
       : // Stencilled over the ribs: split fine enough to dip into each flute with the paint.
+        // `tessellate` forgets the strip its input was mapped onto.
         wrapOnto(
-          tessellate(eight, near ? 0.0135 : 1),
+          mappedOnto(tessellate(eight, near ? 0.0135 : 1), ENAMEL),
           BARREL_R - 0.0004,
           STENCIL_YAW,
           near ? (a) => 0.75 * ribs(a) : undefined,

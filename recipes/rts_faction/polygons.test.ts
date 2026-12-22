@@ -10,7 +10,7 @@ const CRUST = hex('#988e7c');
 const none: Field = () => 0;
 
 /** The ridges on a plain plate, covered or buried as asked, and the length of all its cracks. */
-function net(o: { taken?: Field; buried?: Field } = {}): { m: Mesh; all: number } {
+function net(o: { taken?: Field; buried?: Field } = {}, lod: 0 | 1 = 0): { m: Mesh; all: number } {
   const out: { m: Mesh; all: number }[] = [];
   const flat = defineAsset({
     name: 'flat',
@@ -25,7 +25,7 @@ function net(o: { taken?: Field; buried?: Field } = {}): { m: Mesh; all: number 
       out.push({ m, all });
     },
   });
-  compile(flat, { lod: 0 });
+  compile(flat, { lod });
   const [built] = out;
   if (!built) throw new Error('no ridges built');
   return built;
@@ -69,6 +69,32 @@ describe('salt polygons', () => {
       }
     expect(crest / all).toBeGreaterThan(0.33);
     expect(crest / all).toBeLessThan(0.8);
+  });
+
+  it('far, a crack that dips under gravel comes up again beyond it, and is not drawn across', () => {
+    // Bands of gravel 0.6 m wide, 2.4 m apart: many cracks have both their ends clear of them.
+    const band: Field = (p) => (p[0] - 2.4 * Math.floor(p[0] / 2.4) < 0.6 ? 1 : 0);
+    const covered = (m: Mesh): number => {
+      let n = 0;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const at = (k: number, c: number): number =>
+          m.positions[(m.indices[t + k] ?? 0) * 3 + c] ?? 0;
+        for (let i = 0; i <= 20; i++)
+          for (let j = 0; i + j <= 20; j++) {
+            const on = (c: number): number =>
+              at(0, c) + ((at(1, c) - at(0, c)) * i + (at(2, c) - at(0, c)) * j) / 20;
+            // (Its own width reaches a little way in at the ends of a slanting strip.)
+            const x = on(0) - 2.4 * Math.floor(on(0) / 2.4);
+            if (x > 0.25 && x < 0.35) n++;
+          }
+      }
+      return n;
+    };
+    const [open, gravel] = [net({}, 1).m, net({ taken: band }, 1).m];
+    expect(covered(open)).toBeGreaterThan(1000);
+    expect(covered(gravel)).toBeLessThan(0.02 * covered(open));
+    // What lies between two bands is still there.
+    expect(gravel.indices.length).toBeGreaterThan(0.5 * open.indices.length);
   });
 
   it('nothing stands under gravel or blown salt', () => {

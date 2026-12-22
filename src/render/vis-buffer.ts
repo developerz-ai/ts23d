@@ -7,6 +7,7 @@
 import { dmath } from '../core/index.ts';
 import type { PerspectiveCamera } from './camera.ts';
 import { narrow, type Span } from './coverage.ts';
+import { ONE_PLACE, opposed } from './facing.ts';
 import type { Scene } from './scene.ts';
 
 export interface VisBuffer {
@@ -102,6 +103,13 @@ export function rasteriseVis(
   const mip = new Uint8Array(s.triangles);
   const I = s.indices;
   const UV = s.uvs;
+  const apart = 1 - ONE_PLACE;
+  /** Two sides of one sheet, when their depths tie. */
+  const turned = (t: number, o: number): boolean => {
+    const at = (i: number): number => (I[i] ?? 0) * 3;
+    const [q, r] = [t * 3, o * 3];
+    return o >= 0 && opposed(P, at(q), at(q + 1), at(q + 2), P, at(r), at(r + 1), at(r + 2));
+  };
   for (let t = 0; t < s.triangles; t++) {
     if (skip?.[t]) continue;
     const a = I[t * 3] ?? 0;
@@ -145,6 +153,8 @@ export function rasteriseVis(
       s.surface[t] === 1,
     );
     mip[t] = m;
+    // Screen rows run down, so a front (counter-clockwise to the eye) has negative area.
+    const back = area > 0;
     const inv = 1 / area;
     // Affine edge functions, stepped per pixel.
     const A0 = (by - cy) * inv;
@@ -162,7 +172,10 @@ export function rasteriseVis(
         if (w0 < 0 || w1 < 0 || w2 < 0) continue;
         const z = w0 * qa + w1 * qb + w2 * qc;
         const i = y * W + x;
-        if (z <= (invw[i] ?? 0)) continue;
+        const near = invw[i] ?? 0;
+        if (z <= near * apart) continue;
+        // Of two sides in one place the one turned to the eye wins, whichever came first.
+        if (z * apart <= near && (turned(t, tri[i] ?? -1) ? back : z <= near)) continue;
         const pb = (w1 * qb) / z;
         const pc = (w2 * qc) / z;
         if (cut && alpha && !alpha(t, pb, pc, m)) continue;

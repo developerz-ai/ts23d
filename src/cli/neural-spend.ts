@@ -5,7 +5,8 @@
 // estimate, or not a finite number ≥ 0), the run stops (T3D_CLI_USAGE) unless --yes-spend was
 // given, so an agent never spends more than a small amount without the flag. Adapters without the
 // flag are free unless they carry an estimate. Estimates only; a cache hit costs 0, and so does a job
-// an earlier run paid for but could not keep (`held`): that one is then resumed or fails (`resumes`).
+// an earlier run paid for but could not keep, when the adapter has a way to fetch it that never buys
+// (`adapter.resume`): that is then the only way it is sent (`resumes`).
 
 import { Ts23dError } from '../core/index.ts';
 import type { NeuralAdapter, NeuralJob } from '../neural/index.ts';
@@ -53,7 +54,7 @@ export function spendGuard(o: {
           asked.add(adapter.id);
           o.log?.(`~ ${adapter.id} balance: ${(await adapter.balance()).balance} credits`);
         }
-        const held = (await adapter.held?.(job)) === true;
+        const held = (await adapter.resume?.held(job)) === true;
         if (held) paidFor.add(job);
         const n = held ? 0 : adapter.estimate ? await adapter.estimate(job) : Number.NaN;
         o.log?.(

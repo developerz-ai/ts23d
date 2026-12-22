@@ -14,7 +14,7 @@ import {
   type Vec3,
 } from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
-import { sweep, triangulate } from '../primitives/index.ts';
+import { planar, sweep, triangulate } from '../primitives/index.ts';
 import { dedupe, stripScale } from './faces.ts';
 import { bootTop, type HullLines, type HullOptions, hullLines, thetaAt } from './hull-lines.ts';
 import { emitBand, type Grid, normalsOf, skinQuad } from './hull-skin.ts';
@@ -129,6 +129,9 @@ export function hullMesh(o: HullOptions, lod: Lod = 0): HullMesh {
         arc.push([x, y, ln.deck(x) + (o.camber ?? o.beam / 50) * (1 - dmath.pow(y / yd, 2))]);
     }
     parts.push(transom(dedupe([...port.slice(0, -1), ...star, ...arc]), c.topsides));
+    // A stern so narrow that the bulwarks meet has no room between them, nor an inside to show.
+    const y = ln.halfBreadth(x) - tb;
+    if (hb > 0 && y > 0) parts.push(transomInside([x, y, ln.deck(x)], hb, c.bulwark ?? c.topsides));
   }
   const at = o.at ?? [0, 0, 0];
   return {
@@ -200,6 +203,19 @@ function transom(points: readonly Vec3[], color: Vec3): Mesh {
   for (const [i, j, k] of triangulate(points.map((p) => [p[1], p[2]])))
     b.tri(ids[i] ?? 0, ids[k] ?? 0, ids[j] ?? 0);
   return b.build();
+}
+
+/** What one sees of the transom from the deck: its plate between the bulwarks, facing forward. */
+function transomInside([x, y, z]: Vec3, hb: number, color: Vec3): Mesh {
+  return planar({
+    points: [
+      [x, -y, z],
+      [x, y, z],
+      [x, y, z + hb],
+      [x, -y, z + hb],
+    ],
+    color,
+  });
 }
 
 /** Add `name` (shell) and `name_deck` parts; returns the lines for placing deckhouses and fittings. */

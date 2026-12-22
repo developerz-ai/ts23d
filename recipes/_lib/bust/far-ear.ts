@@ -29,7 +29,8 @@ function shell(k: EarPoints, g: EarGraft, skin: V, hollow: V): Mesh {
     // (Out over the base ear's own root, which the near leaf blends into.)
     const front = lead - 0.003 - 0.008 * (1 - t) * Math.max(0, 1 - t);
     // (The leading rim stands up off the dish; the thickest of the back is behind the concha.)
-    const thick = 0.006 + 0.008 * Math.max(0, 1 - t);
+    // (At the tip the back runs out into the dish: one sharp end, not an open slot.)
+    const thick = i === AT.length - 1 ? 0 : 0.006 + 0.008 * Math.max(0, 1 - t);
     const mid = front + (edge - front) * 0.5;
     return {
       lead: at([u, front], 0.004),
@@ -70,6 +71,17 @@ function shell(k: EarPoints, g: EarGraft, skin: V, hollow: V): Mesh {
   };
   side(true);
   side(false);
+  // The root's end, inside the head: the leaf is a solid, not a pocket.
+  const [root] = rows;
+  if (root) {
+    const n = mul(f.u, -1) as Vec3;
+    const [a, b, c, d] = [root.lead, root.back, root.trail, root.dish].map((p) =>
+      mb.vertex({ p, n, uv: [0, 0], color: [skin[0], skin[1], skin[2]] }),
+    );
+    // (Split from the back to the dish, which lies in under the rims.)
+    mb.tri(a ?? 0, b ?? 0, d ?? 0);
+    mb.tri(b ?? 0, c ?? 0, d ?? 0);
+  }
   return mb.build();
 }
 

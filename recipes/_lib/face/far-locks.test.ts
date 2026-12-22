@@ -55,10 +55,24 @@ describe('far beard', () => {
       const ys: number[] = [];
       for (let i = 0; i < m.positions.length; i += 3)
         if (Math.abs((m.positions[i + 2] ?? 0) - z) < 0.012) ys.push(m.positions[i + 1] ?? 0);
-      return ys.length === 0 ? 0 : Math.max(...ys) - Math.min(...ys);
+      // (No vertex there is no point: the lock ends short of it.)
+      expect(ys.length).toBeGreaterThan(0);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    /** The lightest and the darkest red of the vertices from z0 up to z1. */
+    const reds = (z0: number, z1: number): [number, number] => {
+      const at: number[] = [];
+      for (let i = 0; i < m.positions.length; i += 3) {
+        const z = m.positions[i + 2] ?? 0;
+        if (z >= z0 && z <= z1) at.push(m.colors[i] ?? 0);
+      }
+      expect(at.length).toBeGreaterThan(0);
+      return [Math.max(...at), Math.min(...at)];
     };
     expect(wide(0.262)).toBeGreaterThan(0.025);
     expect(wide(0.2)).toBeLessThan(0.002);
+    // (Root colour all the way down, its darkest tip is no lighter than its lightest root.)
+    expect(reds(0.19, 0.205)[1]).toBeGreaterThan(reds(0.28, 0.32)[0] + 0.2);
     expect(m.indices.length / 3).toBeLessThanOrEqual(24);
   });
 

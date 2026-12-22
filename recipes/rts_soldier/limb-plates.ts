@@ -48,6 +48,19 @@ function elbowCop(lod: Lod, arm: Arm): Mesh {
   return applyAffine(boss, frame(side, cross(out, side), out, sum(arm.elbow, scale(out, 0.046))));
 }
 
+/** A sheet with a face on its other side too, a tenth of a millimetre under the first: on the same spot
+ *  the two striped each other wherever both sides are drawn, and further apart one looks in between. */
+const backed = (m: Mesh): Mesh =>
+  merge([
+    m,
+    {
+      ...m,
+      positions: m.positions.map((p, i) => p - 0.0001 * (m.normals[i] ?? 0)),
+      normals: m.normals.map((n) => -n),
+      indices: m.indices.map((_, i, all) => all[i - 2 * (i % 3) + 2] ?? 0),
+    },
+  ]);
+
 /** One side's tasset, knee cop, greave, elbow cop and gauntlet. */
 export function limbPlates(add: Add, lod: Lod, p: FigurePoints, k: 'l' | 'r'): void {
   const leg = p.on.legs[k];
@@ -77,14 +90,13 @@ export function limbPlates(add: Add, lod: Lod, p: FigurePoints, k: 'l' | 'r'): v
             color: BONE_DARK,
           }),
         ])
-      : cut({
-          ...thigh,
-          from: 0.035,
-          to: 0.245,
-          half: [0.85, 0.66],
-          // Far away it is one flat quad: it has to clear the round of the thigh.
-          lift: lod === 2 ? [0.044, 0.052] : [0.026, 0.036],
-        }),
+      : lod === 1
+        ? cut({ ...thigh, from: 0.035, to: 0.245, half: [0.85, 0.66], lift: [0.026, 0.036] })
+        : // Far away it is one flat quad, clear of the round of the thigh, and has a back: from across
+          // the other leg one saw through it.
+          backed(
+            cut({ ...thigh, from: 0.035, to: 0.245, half: [0.85, 0.66], lift: [0.044, 0.052] }),
+          ),
   );
   if (lod === 2) return;
   /** A leather band behind the limb: what holds the plate on. */

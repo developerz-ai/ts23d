@@ -2,8 +2,10 @@
 // an optional surface filter (alpha-tested cards drop out), and an any-hit query for shadow rays.
 // The answer is defined by the plain left-to-right walk: of hits at the same distance (coincident
 // faces, a shared edge) the one it meets first wins. `closest` looks into the nearer child first,
-// which visits far fewer nodes, and repeats the ray left to right only when two hits tie.
+// which visits far fewer nodes, and repeats the ray left to right only when two hits tie. The back
+// of a two-sided sheet gives way to its front (facing.ts), as in the rasters.
 
+import { ONE_PLACE, opposed } from '../facing.ts';
 import { type BvhData, LINK, linksOf, NODE, RIGHT } from './bvh-build.ts';
 
 /**
@@ -24,6 +26,8 @@ export const newHit = (): Hit => ({ t: 0, tri: -1, b1: 0, b2: 0 });
 
 /** Hits within this factor of the closest repeat the ray in order: above rounding, below geometry. */
 const TIE = 1 + 1e-9;
+/** A front within this factor of a nearer back may be the other side of one sheet. */
+const FRONT = 1 + ONE_PLACE;
 /** Slack on a box's far side: a flat box must not lose a ray to rounding. */
 const SLACK = 1.0000001;
 
@@ -81,14 +85,17 @@ export class PathBvh {
     const fy = 5 - ny;
     const fz = 7 - nz;
     const { box: B, link: L, tri: T, todo, near } = this;
-    const tie = inOrder ? 1 : TIE;
     let best = tmax;
-    /** Nothing past here matters: the closest hit so far, with room for ties, never past tmax. */
+    /** Nothing past here matters: the closest hit so far, with room for ties and, if that hit is
+     *  a back, for the front it gives way to; never past tmax. */
     let lim = tmax;
     let runnerUp = Infinity;
     let slot = -1;
     let b1 = 0;
     let b2 = 0;
+    /** The closest hit is a back, and how far the closest front is. */
+    let away = false;
+    let front = Infinity;
     let top = 0;
     let link = 0;
     let count = 0;
@@ -173,21 +180,34 @@ export class PathBvh {
         if (t <= 0 || t >= tmax || t > lim) continue;
         if (f && !f(this.id[s] ?? 0, u, v, s)) continue;
         if (any) return true;
+        // The determinant's sign is the winding: positive for a side turned to the ray.
+        if (det > 0 && t < front) front = t;
         if (t >= best) {
           if (t < runnerUp) runnerUp = t;
           continue;
         }
         if (slot >= 0) runnerUp = best;
         best = t;
-        lim = Math.min(tmax, t * tie);
+        lim = Math.min(tmax, t * (det > 0 ? (inOrder ? 1 : TIE) : FRONT));
         slot = s;
+        away = det < 0;
         b1 = u;
         b2 = v;
       }
       do {
         if (top === 0) {
-          if (!inOrder && slot >= 0 && runnerUp <= lim)
+          /** A back with a front in its place, which may be the other side of its own sheet. */
+          const pair = away && front <= best * FRONT;
+          if (!inOrder && slot >= 0 && (pair || runnerUp <= best * TIE))
             return this.walk(o, d, Math.min(tmax, lim * TIE), h, any, true, f);
+          if (pair) {
+            // Asked once more for that side alone: other fronts may lie in the same place.
+            const p = slot * 9;
+            const own: HitFilter = (i, u, v, s) =>
+              opposed(T, p, p + 3, p + 6, T, s * 9, s * 9 + 3, s * 9 + 6) && (!f || f(i, u, v, s));
+            if (this.walk(o, d, Math.min(tmax, best * FRONT * TIE), h, false, true, own))
+              return true;
+          }
           h.t = best;
           h.tri = slot < 0 ? -1 : (this.id[slot] ?? 0);
           h.b1 = b1;

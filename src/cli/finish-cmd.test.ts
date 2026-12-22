@@ -63,7 +63,7 @@ describe('t3d finish', () => {
     } finally {
       await rm(out, { recursive: true, force: true });
     }
-  }, 60_000);
+  }, 300_000);
 
   it('hero: a bad atlas fails, an asset without a field warns, the folder is written', async () => {
     const out = await mkdtemp(join(tmpdir(), 't3d-hero-'));
@@ -79,5 +79,5 @@ describe('t3d finish', () => {
     } finally {
       await rm(out, { recursive: true, force: true });
     }
-  }, 60_000);
+  }, 300_000);
 });

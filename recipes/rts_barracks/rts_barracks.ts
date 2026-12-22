@@ -44,7 +44,10 @@ import {
   teamShade,
 } from '../_lib/rts/style.ts';
 import { apron, EARTH } from './apron.ts';
-import { fallOf } from './fall.ts';
+import { BANKS, BLAST, BREACH_X, roofGap, SMOKE } from './blow.ts';
+import { fallOf, topAt } from './fall.ts';
+import { farFall } from './far-fall.ts';
+import { mound } from './mound.ts';
 import {
   type Bay,
   BROKEN_PLINTH,
@@ -52,11 +55,9 @@ import {
   COURSE,
   columnArris,
   type Damage,
-  DOOR_ROWS,
   EAVES,
   HALF_X,
   HALF_Y,
-  HOLES,
   PLINTH,
   ROWS,
   type Stage,
@@ -78,6 +79,7 @@ import {
   rafters,
   ridgeRoll,
   roofSlopes,
+  SLOPE_W,
   shoulder,
   TIMBER,
   tower,
@@ -99,7 +101,16 @@ import {
   ROPE,
 } from './timber.ts';
 import { plinth, WINDOW_LIGHT, walls } from './walls.ts';
-import { charredFrame, FACE, fallenSlabs, rubble, scaffoldWreck } from './wreck.ts';
+import {
+  charredFrame,
+  FACE,
+  fallenSlabs,
+  fallenSlates,
+  flungRafter,
+  lump,
+  rubble,
+  scaffoldWreck,
+} from './wreck.ts';
 import { hod, sheerLegs, slabChunks, yardHeaps } from './yard.ts';
 
 /** Materials: dressed stone, lime plaster, oak timber, tarred gate planks, weathered scaffold
@@ -129,6 +140,10 @@ const RULES: readonly Rule[] = [
   role(teamShade(0.8), 'slate'),
 ];
 
+/** Masonry is stone all through: a block whose own tone happens on hemp's or pine's is no rope. */
+const STONE = /^(walls|pilasters|debris|rubble)$/;
+const STONE_RULES = RULES.filter((r) => r.from === BONE || r.from === BONE_DARK);
+
 /** Parts that never touch the ground. */
 const UPSTAIRS = /^(roof|gable|oculus|rafters|lamp|floor|window|beacon)/;
 /** Wall courses each stage had before it was ruined. */
@@ -138,12 +153,6 @@ const COURSES: Record<Stage, number> = { foundation: 1, scaffold: 5, complete: R
 const FRESH_STONE: Vec3 = [0.62, 0.57, 0.46];
 /** Rising damp and lichen at a wall foot: dark olive-grey. */
 const DAMP: Vec3 = [0.24, 0.25, 0.19];
-
-/** The right slope's shell hole (strips 1–2 of 5), as world x. */
-const ROOF_HOLE: readonly [number, number] = [
-  -HALF_X - OVERHANG + ((HALF_X + OVERHANG) * 2 * 1) / 5,
-  -HALF_X - OVERHANG + ((HALF_X + OVERHANG) * 2 * 3) / 5,
-];
 
 /** Rain drips: off the eaves along both long walls (complete hall), and below each sill. */
 function dripSpots(
@@ -167,46 +176,34 @@ function dripSpots(
   ];
 }
 
-/** A soot fan over a burn: the scorch round the hole, then the smoke's stain widening up the
- *  wall above it. */
-const streak = (at: Vec3, r: number, k: number): GrimeZone[] => [
-  { at, radius: r, strength: k },
-  { at: [at[0], at[1], at[2] + r * 0.8], radius: r * 1.05, strength: k * 0.7 },
-  { at: [at[0], at[1], at[2] + r * 1.6], radius: r * 1.2, strength: k * 0.45 },
+/** Where a ruin burnt longest: soot climbs the walls near these, the rest broke clean. */
+const FIRES: readonly Vec3[] = [
+  [BREACH_X, -HALF_Y + 2, PLINTH],
+  [-3, 4, PLINTH],
 ];
 
 /**
- * Burnt tops: a tight, near-black soot patch over the broken top of every standing column (most
- * of them; the fire burnt out through the breaks) and round the rim of every shell hole, so the
- * soot sits on the breaks with clean stone between, not a grey cast over everything.
+ * Burnt tops of a ruin: near-black over the broken top of every column within reach of a fire, thinning
+ * with the distance; further off the breaks stay pale.
  */
-function burntTops(list: readonly Bay[], rng: Rng, ruin: boolean): GrimeZone[] {
+function burntTops(list: readonly Bay[], rng: Rng): GrimeZone[] {
   const out: GrimeZone[] = [];
-  for (const b of list) {
-    // A damaged building burnt only where it was hit; a ruin burnt everywhere.
-    const hit = ruin || (HOLES as readonly string[]).includes(b.id);
-    const w = b.len / COLS;
+  for (const b of list)
     for (let c = 0; c < COLS; c++) {
       let top = 0;
       for (let r = 0; r < ROWS; r++) if (b.cells[r]?.[c]) top = r + 1;
-      const t = (c + 0.5) * w;
-      const p = (z: number, o = WALL_T / 2): Vec3 => [
-        b.origin[0] + b.dir[0] * t + b.out[0] * o,
-        b.origin[1] + b.dir[1] * t + b.out[1] * o,
-        z,
+      if (top === 0) continue;
+      const t = ((c + 0.5) * b.len) / COLS;
+      // On the inner arris: the fire was inside.
+      const at: Vec3 = [
+        b.origin[0] + b.dir[0] * t - (b.out[0] * WALL_T) / 2,
+        b.origin[1] + b.dir[1] * t - (b.out[1] * WALL_T) / 2,
+        PLINTH + top * COURSE,
       ];
-      if (hit && top > 0 && top < ROWS && rng.next() < 0.75)
-        out.push({
-          at: p(PLINTH + top * COURSE),
-          radius: rng.range(1.0, 1.5),
-          strength: rng.range(0.95, 1),
-        });
-      // A hole: a missing cell with stone still standing above it.
-      for (let r = 0; r < top - 1; r++)
-        if (!b.cells[r]?.[c] && !(b.doorCols[c] && r < DOOR_ROWS))
-          out.push({ at: p(PLINTH + (r + 0.5) * COURSE), radius: 1.0, strength: 0.85 });
+      const near = Math.min(...FIRES.map((f) => dmath.hypot(f[0] - at[0], f[1] - at[1])));
+      if (near > 4.4) continue;
+      out.push({ at, radius: rng.range(0.8, 1.15), strength: 0.95 - near * 0.11 });
     }
-  }
   return out;
 }
 
@@ -217,8 +214,7 @@ function scorchZones(stage: Stage, damage: Damage): GrimeZone[] {
   if (damage === 'intact') return [];
   if (damage === 'rubble')
     return [
-      // The heap's heart and the standing corner, where the fire burnt longest.
-      { at: [FACE.x, -FACE.y, PLINTH + 3.6], radius: 1.4, strength: 0.9 },
+      // The hearts of the heap, where the fire burnt longest.
       { at: [1, -2, PLINTH], radius: 2.6, strength: 0.8 },
       { at: [-2, 3, PLINTH], radius: 2.2, strength: 0.75 },
     ];
@@ -229,12 +225,19 @@ function scorchZones(stage: Stage, damage: Damage): GrimeZone[] {
       { at: [-1.5, 2, PLINTH], radius: 1.8, strength: 0.7 },
       { at: [HALF_X, -HALF_Y, PLINTH], radius: 1.6, strength: 0.6 },
     ];
-  const at: Record<(typeof HOLES)[number], Vec3> = {
-    front_1: [FACE.x, -HALF_Y + 3, PLINTH + 2.2],
-    right_1: [HALF_X - 2.9, -FACE.y, PLINTH + 2.2],
-    right_3: [HALF_X - 6.7, -FACE.y, PLINTH + 2.2],
-  };
-  return HOLES.flatMap((h) => streak(at[h], 2.1, 0.92));
+  // The fire is in the heap inside. Its smoke blackened the walls behind it and the stones over its
+  // head on either side of the breach; the breach's own edges broke after, and are pale.
+  const [x, y] = BLAST.inside;
+  const high = stage === 'complete' ? EAVES : PLINTH + 4 * COURSE;
+  return [
+    { at: [x, y, PLINTH], radius: 2.2, strength: 0.9 },
+    { at: [x - 1, HALF_Y - WALL_T / 2, PLINTH + 2.4], radius: 4.6, strength: 0.93 },
+    { at: [-HALF_X + WALL_T / 2, -2.5, PLINTH + 2.6], radius: 4.2, strength: 0.93 },
+    { at: [x + 3.1, -FACE.y, high], radius: 1.5, strength: 0.85 },
+    { at: [x + 3.6, -FACE.y, high + 0.9], radius: 1.9, strength: 0.7 },
+    { at: [x - 2.6, -FACE.y, high], radius: 1.4, strength: 0.85 },
+    { at: [x - 2.9, -FACE.y, high + 0.9], radius: 1.8, strength: 0.7 },
+  ];
 }
 
 /** What the floor flags show per stage: trodden mud and mortar splash on a site, soot and ash
@@ -362,7 +365,7 @@ const hall = defineFamily({
             }
           : undefined;
       if (m && !UPSTAIRS.test(name)) yard.push(m);
-      kit.add(name, m && restrip(m, RULES), o, post);
+      kit.add(name, m && restrip(m, STONE.test(name) ? STONE_RULES : RULES), o, post);
     };
     /** Loose wreckage lies where it fell: resting contact, not a seated joint. */
     const LOOSE = { connect: { as: 'rest', why: 'loose rubble lies where it fell' } } as const;
@@ -370,7 +373,7 @@ const hall = defineFamily({
     const list = wallCells(stage, damage, ctx.rng.fork('walls'));
     const zones = [
       ...scorchZones(stage, damage),
-      ...(damage === 'intact' ? [] : burntTops(list, ctx.rng.fork('soot'), ruined)),
+      ...(ruined ? burntTops(list, ctx.rng.fork('soot')) : []),
     ];
     const raidedSite = stage === 'foundation' && damage === 'damaged';
     add('plinth', plinth(lod, raidedSite), {}, zones);
@@ -385,6 +388,10 @@ const hall = defineFamily({
       stage === 'scaffold' && !ruined,
       // Fire has been through a damaged hall: nobody keeps a lamp behind those windows.
       damage === 'intact',
+      damage === 'damaged',
+      // A site that is only damaged broke where the blow was; its other walls are just not up yet.
+      (b) =>
+        stage !== 'foundation' && (ruined || (damage === 'damaged' && b.id.startsWith('right_'))),
     );
     // Rising damp: a dark, green-tinged band up the wall foot, ragged at its top.
     const damp = (top: number) => (m: Mesh) =>
@@ -447,16 +454,34 @@ const hall = defineFamily({
         add('oculus_ring', g.oculus.ring);
         add('oculus', g.oculus.glass);
       }
-      const left = roofSlopes(lod, 1, [], ctx.rng.fork('roof_l'));
+      const left = roofSlopes(lod, 1, null, ctx.rng.fork('roof_l'));
       const charred: Mesh[] = [];
-      const right = roofSlopes(lod, -1, hit ? [1, 2] : [], ctx.rng.fork('roof_r'), charred);
+      const verge = -HALF_X - OVERHANG;
+      const gap = hit ? (v: number) => roofGap(v, SLOPE_W, verge) : null;
+      const right = roofSlopes(
+        lod,
+        -1,
+        gap,
+        ctx.rng.fork('roof_r'),
+        charred,
+        undefined,
+        // Shaken loose beside the gap: two runs caught half-way down, two that went to the eaves.
+        hit
+          ? [
+              { u: 7.6, from: 2.0, to: 4.6 },
+              { u: 9.0, from: 5.4, to: SLOPE_W },
+              { u: 8.25, from: 4.4, to: 6.3 },
+              { u: 1.15, from: 3.6, to: SLOPE_W },
+            ]
+          : [],
+      );
       // Scorch round the roof hole: the slates there are burnt dark.
       const burnt: GrimeZone[] = hit
         ? [
             {
-              at: [(ROOF_HOLE[0] + ROOF_HOLE[1]) / 2, -4, (EAVES + RIDGE) / 2],
-              radius: 4.4,
-              strength: 0.92,
+              at: [BREACH_X - 0.2, -3.6, (EAVES + RIDGE) / 2],
+              radius: 3.6,
+              strength: 0.9,
             },
           ]
         : [];
@@ -465,7 +490,7 @@ const hall = defineFamily({
       // Slates burnt black round the hole: their team paint is gone.
       if (charred.length) add('roof_burnt', merge(charred), {}, burnt);
       add('roof_ridge', ridgeRoll(lod), { paint: 'team' });
-      const r = hit ? rafters(lod, ROOF_HOLE) : null;
+      const r = hit ? rafters(lod, gap, ctx.rng.fork('rafters')) : null;
       if (r) add('rafters', r, {}, burnt);
       add('porch', porch(lod));
       add('porch_roof', porchRoof(lod, hit, ctx.rng.fork('porch')), { paint: 'team' });
@@ -580,37 +605,129 @@ const hall = defineFamily({
 
     if (damage === 'damaged') {
       const heap = ctx.rng.fork('debris');
-      const n = lod === 0 ? 16 : lod === 1 ? 7 : 2;
-      const heaps = [rubble(lod, heap, [HALF_X + 1.3, -HALF_Y + 3, 0], [0.6, 1.2, 0.5], n, 0)];
-      if (stage === 'foundation')
-        // Blocks thrown across the yard between the pallets.
-        heaps.push(
-          rubble(
-            lod,
-            heap.fork('scatter'),
-            [HALF_X + 2.6, 0, 0],
-            [0.8, 3, 0.3],
-            Math.max(2, n - 4),
-            0,
-          ),
+      const count = (near: number, mid: number, far: number): number =>
+        [near, mid, far][lod] ?? far;
+      const raid = stage === 'foundation';
+      const banks = merge(
+        BANKS.map((b, i) =>
+          mound(lod, heap.fork(`bank_${i}`), {
+            at: [b.at[0], b.at[1], 0],
+            r: b.r,
+            h: b.h,
+            color: GRIT,
+          }),
+        ),
+      );
+      const heaps = raid
+        ? [
+            // The corner of the slab went up: its stones lie across the floor behind it and in the yard.
+            rubble(
+              lod === 1 ? 1 : 0,
+              heap,
+              [4.1, -5.2, 0],
+              [3, 3, 0.6],
+              count(34, 14, 34),
+              FLOOR,
+              undefined,
+              {
+                way: Math.PI - 0.72,
+                open: 0.62,
+                reach: 6.4,
+              },
+            ),
+            rubble(
+              lod === 1 ? 1 : 0,
+              heap.fork('out'),
+              [5.3, -7.3, 0],
+              [2, 2, 0.6],
+              count(24, 10, 24),
+              0,
+              undefined,
+              {
+                way: -0.35,
+                open: 1.0,
+                reach: 2.6,
+              },
+            ),
+          ]
+        : [
+            rubble(
+              lod,
+              heap,
+              [...BLAST.foot, 0],
+              [1.6, 0.8, 0.9],
+              stage === 'complete' ? count(56, 15, 8) : count(40, 14, 7),
+              0,
+              undefined,
+              {
+                way: BLAST.way,
+                open: BLAST.open,
+                reach: 2.9,
+                bank: (x, y) => topAt(banks, x, y) ?? 0,
+              },
+            ),
+            rubble(
+              lod,
+              heap.fork('in'),
+              [...BLAST.inside, 0],
+              [1.8, 1.4, 0.9],
+              count(18, 7, stage === 'complete' ? 5 : 4),
+              PLINTH,
+            ),
+          ];
+      const pieces =
+        raid && lod === 2
+          ? // Far, the near fall summed up (far-fall.ts).
+            heaps.map((h, i) =>
+              farFall(
+                h.laid,
+                i === 0 ? FLOOR : 0,
+                heap.fork(`far_${i}`),
+                i === 0 ? 7 : 3,
+                i === 0 ? 6 : 4,
+              ),
+            )
+          : heaps.map((h) => h.stones);
+      if (!raid && lod < 2)
+        pieces.push(lump(lod, heap.fork('lump'), [BREACH_X + 2.5, -(HALF_Y + 1.25), 0], -0.45));
+      add('debris', merge(pieces), LOOSE, raid ? zones : []);
+      if (!raid)
+        // Mortar and broken bits: what the big stones lie bedded in, highest against the plinth.
+        add('grit', banks, LOOSE);
+      const beams = lod < 2 ? heaps.flatMap((h) => (h.beams ? [h.beams] : [])) : [];
+      const tiles =
+        stage === 'complete'
+          ? fallenSlates(lod, heap.fork('slates'), [BREACH_X + 0.4, -(HALF_Y + 0.7)], 3.6, 1.7)
+          : null;
+      if (tiles) {
+        add('fallen_slates', tiles.red, { ...LOOSE, paint: 'team' });
+        beams.push(tiles.burnt);
+      }
+      if (stage === 'complete' && lod < 2) {
+        // Two rafters went out with the wall and lie across the steps it broke in.
+        const face = -(HALF_Y + WALL_T / 2);
+        beams.push(
+          flungRafter([1.3, face - 1.75, 0], [0.45, face, PLINTH + 3 * COURSE], 1.1),
+          flungRafter([-0.35, face - 1.5, 0], [-0.75, face, PLINTH + COURSE], 1.5),
         );
-      add('debris', merge(heaps.map((h) => h.stones)), LOOSE, zones);
-      const beams = heaps.flatMap((h) => (h.beams ? [h.beams] : []));
+      }
       if (beams.length) add('debris_beams', merge(beams), LOOSE);
-      for (const [i, z] of zones.filter((_, k) => k % 3 === 0 || stage === 'foundation').entries())
+      const smoke = raid ? zones.map((z) => z.at) : SMOKE.slice(0, stage === 'complete' ? 7 : 4);
+      for (const [i, at] of smoke.entries())
         ctx.emitter(`smoke_${i}`, {
           kind: 'smoke',
-          at: z.at,
+          at,
           dir: [0, 0, 1],
           rate: 12,
           life: 3.5,
           size: [0.6, 3],
           when: 'always',
         });
-      const fireZ = stage === 'complete' ? EAVES : stage === 'scaffold' ? 3.2 : PLINTH;
+      // It burns in what came down inside; on a bare site, on the slab.
+      const [fx, fy] = raid ? [0, -HALF_Y + 1] : BLAST.inside;
       ctx.emitter('fire_0', {
         kind: 'fire',
-        at: [0, -HALF_Y + 1, fireZ],
+        at: [fx, fy, raid ? PLINTH : PLINTH + 0.5],
         rate: 30,
         life: 0.9,
         size: [0.5, 1.4],
@@ -621,16 +738,46 @@ const hall = defineFamily({
       const heap = ctx.rng.fork('rubble');
       const n = stage === 'complete' ? 1.6 : stage === 'scaffold' ? 1.3 : 0.9;
       const fall = fallOf(list, COURSES[stage], heap.fork('fall'));
-      // Far off a bare site needs its stones to read as a ruin at all; a hall has walls for that.
-      const many = (lod === 0 ? 70 : lod === 1 ? 30 : stage === 'foundation' ? 20 : 8) * n;
+      // Far, the near fall is laid and then summed up (far-fall.ts).
+      const fine = lod === 1 ? 1 : 0;
+      const many = (fine === 0 ? 74 : 30) * n;
       const spread: Vec3 = [HALF_X - 1, HALF_Y - 1, 1.3 * n];
       const piles = [
-        rubble(lod, heap, [0, 0, 0], spread, Math.round(many), FLOOR, fall.inside),
-        rubble(lod, heap.fork('out'), [0, 0, 0], spread, Math.round(many / 3), 0, fall.outside),
+        rubble(fine, heap, [0, 0, 0], spread, Math.round(many), FLOOR, fall.inside),
+        // Over the plinth's edge a wall falls outward: big stones at its foot, small ones rolled on.
+        ...fall.outside.map((at, i) =>
+          rubble(
+            fine,
+            heap.fork(`out_${i}`),
+            [at[0], at[1], 0],
+            [1.6, 0.8, 0.6],
+            Math.max(1, Math.round(many / 3 / fall.outside.length)),
+            0,
+            undefined,
+            {
+              way: (Math.sign(at[1]) * Math.PI) / 2 + heap.fork(`way_${i}`).range(-0.5, 0.5),
+              open: 1.1,
+              reach: 1.9,
+            },
+          ),
+        ),
       ];
-      add('rubble', merge(piles.map((p) => p.stones)), LOOSE, zones);
+      // What a far ruin has triangles for: a bare site's slab leaves the most.
+      const [banks, blocks, logs] =
+        stage === 'foundation' ? [14, 14, 6] : stage === 'scaffold' ? [11, 7, 2] : [10, 7, 2];
+      const stones =
+        lod < 2
+          ? piles.map((p) => p.stones)
+          : piles.map((p, i) =>
+              i === 0
+                ? farFall(p.laid, FLOOR, heap.fork('far'), banks, blocks)
+                : farFall(p.laid, 0, heap.fork(`far_${i}`), 1, 1),
+            );
+      add('rubble', merge(stones), LOOSE, zones);
       // Beams came down inside: outside there was only wall.
-      if (piles[0]?.beams) add('rubble_beams', piles[0].beams, LOOSE);
+      const far = lod === 2 ? (piles[0]?.logs ?? []).slice(-logs) : [];
+      if (far.length) add('rubble_beams', merge(far), LOOSE);
+      if (lod < 2 && piles[0]?.beams) add('rubble_beams', piles[0].beams, LOOSE);
       const fallen = fallenSlabs(lod, heap, FLOOR, stage === 'foundation' ? 'tarp' : 'roof');
       add('fallen_roof', fallen.slabs, { paint: 'team' });
       if (fallen.grit) add('grit', fallen.grit, LOOSE);
@@ -748,7 +895,8 @@ const hall = defineFamily({
           ...masonry,
           name: 'hall_render',
           seed: 74,
-          resolution: [0.9, 2.0, 0],
+          // A hall blown open spends its triangles on the breach, not on stains.
+          resolution: [finished && hurt ? 1.5 : 0.9, 2.0, 0],
           ground: 0,
           groundBand: 1.5,
           effects: {
@@ -808,7 +956,8 @@ const hall = defineFamily({
       {
         // Fallen roof pieces lie in the ash and dust of the collapse.
         painted: true,
-        wear: teamWearOf('hall_team_fallen', 77, [0.3, 0.6, 0], { chips: 0.35, dust: 0.6 }),
+        // Slate by slate: dust that ran across them made pink smears of the paint.
+        wear: teamWearOf('hall_team_fallen', 77, [0, 0, 0], { chips: 0, dust: 0.35 }),
         // Far: the team pieces stay whole colour blocks (the strategy camera's read of who owned it).
         pick: (n) => lod < 2 && n === 'fallen_roof' && stage !== 'foundation',
       },

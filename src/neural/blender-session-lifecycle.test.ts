@@ -218,13 +218,24 @@ describe('frames', () => {
     }
   });
 
-  test('32 MiB in 4 KiB chunks is linear', () => {
+  test('32 MiB in 4 KiB chunks is linear: every byte is copied once', () => {
     const bytes = encodeFrame({ text: 'y'.repeat(32 * 1024 * 1024) });
     const r = new FrameReader();
     let out: unknown;
-    const t0 = process.cpuUsage();
-    for (let at = 0; at < bytes.length; at += 4096) out = r.push(bytes.subarray(at, at + 4096));
-    expect(process.cpuUsage(t0).user).toBeLessThan(2_000_000); // recopying would move 128 GiB
+    // Counted by hand: a spy keeps every copy it sees, 128 GiB of them if each chunk recopied all.
+    const { set } = Uint8Array.prototype;
+    let copied = 0;
+    Uint8Array.prototype.set = function (this: Uint8Array, from: ArrayLike<number>, at?: number) {
+      copied += from.length;
+      if (copied > 2 * bytes.length) throw new RangeError('bytes are copied more than once');
+      set.call(this, from, at);
+    };
+    try {
+      for (let at = 0; at < bytes.length; at += 4096) out = r.push(bytes.subarray(at, at + 4096));
+    } finally {
+      Uint8Array.prototype.set = set;
+    }
+    expect(copied).toBe(bytes.length);
     expect((out as { text: string }).text.length).toBe(32 * 1024 * 1024);
   });
 

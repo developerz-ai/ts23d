@@ -185,11 +185,11 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   carry a stripe (`color` hooks: `bodyPaint(lod, false)`), so the stripes stay painted on the coat.
   The ruff's cards are cream (they read as grey straw at the skin's shaded value).
 - Whiskers: one tapered strand from each follicle spot on the pads, three over each brow.
-- LOD2 stripes are strips draped on the far hide as it is meshed (`far-stripes.ts`), seven triangles each,
+- LOD2 stripes are strips draped on the far hide as it is meshed (`far-stripes.ts`), at most seven triangles each,
   rooted in it at both ends and fading into the coat's colour there (tested; laid at one height over the
   smooth field, 13 hung up to 17 mm off its coarse cells): every
   second stripe of the near coat on its own line, twice as wide, from beside the spine to the
-  white edge. Painted into the far mesh's 8.6 cm cells a stripe came out as a fat band. A hundred
+  white edge. Painted into the far mesh's cells (8.6 cm then, 10 cm now) a stripe came out as a fat band. A hundred
   pointed locks (`far-coat.ts`) break the far outline at chest, belly and breeches, and the underside
   lies in its own shade.
 - Ears: a lobe 5.4 cm deep and 8 cm wide opening forward and a little out, a shallow hollow,

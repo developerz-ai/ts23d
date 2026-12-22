@@ -8,6 +8,7 @@ import {
   compile,
   dmath,
   type Mesh,
+  massProperties,
   sheetFor,
   stripRect,
   type Vec2,
@@ -156,6 +157,11 @@ describe('litter bin drum', () => {
       }
   });
 
+  it('weighs what one person can lift and empty, at every LOD: a drum of sheet, not a steel bar', () => {
+    for (const lod of [0, 1, 2] as const)
+      expect(massProperties(compile(street.litter_bin, { lod })).mass).toBeWithin(10, 20);
+  });
+
   it('lets daylight through close up and never outgrows its rim', () => {
     const near = compile(street.litter_bin, { lod: 0 });
     const drum = near.parts.find((p) => p.name === 'drum');
@@ -278,6 +284,13 @@ describe('far LODs', () => {
   it('keeps the white main size on the hydrant: a block of colour that must not pop', () => {
     const b = part(street.fire_hydrant, 'main_size');
     expect(b.max[2] - b.min[2]).toBeGreaterThan(0.1);
+  });
+
+  it('says which strip each part is painted from, so no other recipe on that row can claim it', () => {
+    for (const lod of [0, 1, 2] as const)
+      for (const p of compile(street.fire_hydrant, { lod }).parts)
+        if (p.mesh)
+          expect({ part: p.name, on: p.mesh.mapped?.length ?? 0 }).not.toMatchObject({ on: 0 });
   });
 });
 

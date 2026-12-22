@@ -1,6 +1,6 @@
-// Runs the bundled compile worker where Bun shows it only what a browser has: no Buffer, no process.
-// `bun no-node-child.ts <worker bundle> <requests.json>` prints one JSON line per answer. The files a
-// page would fetch are read from disk. Used by browser-compile.test.ts.
+// Runs the bundled compile worker with only what a browser's worker has: no Buffer, process, require
+// or global. `node no-node-child.mjs <worker URL> <requests.json>` prints one JSON line per request.
+// The files a page would fetch are read from disk. Bundled and started by ../browser-run.ts.
 
 import { readFileSync, writeSync } from 'node:fs';
 import type { BuildRequest, WorkerIn, WorkerOut } from './compile-protocol.ts';
@@ -10,6 +10,8 @@ const requests = JSON.parse(readFileSync(list, 'utf8')) as BuildRequest[];
 const g = globalThis as unknown as Record<string, unknown>;
 let hear: ((e: { data: WorkerIn }) => Promise<void>) | undefined;
 let answer: WorkerOut | undefined;
+/** Where the last error came from: the worker logs it, and posts only its message. */
+let stack = '';
 g['self'] = g;
 g['addEventListener'] = (_: string, f: typeof hear) => {
   hear = f;
@@ -17,14 +19,31 @@ g['addEventListener'] = (_: string, f: typeof hear) => {
 g['postMessage'] = (m: WorkerOut) => {
   answer = m;
 };
-g['fetch'] = async (url: string) => new Response(readFileSync(url));
-for (const name of ['Buffer', 'process', 'require', 'global']) delete g[name];
+/** What the worker reads of a reply. Not a Response: Node's own needs the Buffer that goes next. */
+g['fetch'] = async (url: string) => {
+  const bytes = new Uint8Array(readFileSync(url));
+  const text = async (): Promise<string> => new TextDecoder().decode(bytes);
+  return { ok: true, status: 200, text, arrayBuffer: async () => bytes.buffer };
+};
+console.error = (...said: unknown[]) => {
+  const error = said.find((s) => s instanceof Error);
+  if (error) stack = error.stack ?? '';
+};
+for (const name of ['Buffer', 'process', 'require', 'global', 'setImmediate', 'clearImmediate'])
+  delete g[name];
 
 await import(bundle);
 for (const [id, request] of requests.entries()) {
+  answer = undefined;
+  stack = '';
   await hear?.({ data: { id, request } });
-  const said = answer?.ok
-    ? { ok: true, triangles: (answer.answer as { triangles: number }).triangles }
-    : { ok: false, error: answer?.error ?? 'no answer' };
-  writeSync(1, `${JSON.stringify({ ...said, target: request.target, lod: request.lod })}\n`);
+  // Read through a call: the compiler takes `answer` for what was assigned above.
+  const said = ((): WorkerOut | undefined => answer)();
+  const line =
+    said?.id !== id
+      ? { error: said ? `it answered request ${said.id} instead` : 'the worker posted no answer' }
+      : said.ok
+        ? { triangles: (said.answer as { triangles: number }).triangles }
+        : { error: stack || said.error };
+  writeSync(1, `${JSON.stringify({ id, ...line })}\n`);
 }

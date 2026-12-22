@@ -112,6 +112,23 @@ export const coin = defineAsset({
     expect(mock.calls()).toBe(1);
   });
 
+  it('an adapter that says a job is paid for, but has no way to fetch it that never buys, is priced in full', async () => {
+    const f = join(dir, 'legacy', 'coin', 'coin.ts');
+    await Bun.write(f, PAID);
+    const { mock, config } = paid();
+    const image = config.neural.get('image');
+    if (!image) throw new Error('an image adapter was expected');
+    // The contract of an earlier version: `held` beside a `run` that buys when nothing is waiting.
+    const legacy: NeuralAdapter = {
+      ...image.adapter,
+      // @ts-expect-error it does not type-check either
+      held: () => true,
+    };
+    const old = resolveConfig({ neural: { image: legacy } });
+    await expect(neuralRun(f, old, false)).rejects.toThrow('estimated at 60 credits, above 50');
+    expect(mock.calls()).toBe(0);
+  });
+
   it('a job already paid for costs nothing: only what would be bought counts', async () => {
     const f = join(dir, 'resumed', 'coin', 'coin.ts');
     await Bun.write(f, PAID);
@@ -122,20 +139,23 @@ export const coin = defineAsset({
     const held = (job: { request: unknown }): boolean =>
       (job.request as { seed: number }).seed === 1;
     const lines: string[] = [];
-    // What was counted as nothing may only be resumed: by now another run may have fetched it.
-    const only: (boolean | undefined)[] = [];
-    const run: NeuralAdapter['run'] = (job) => {
-      only.push(job.resumeOnly);
-      return image.adapter.run(job);
-    };
+    // What was counted as nothing may only be fetched: by now another run may have taken it.
+    const ways: string[] = [];
+    const via =
+      (way: string): NeuralAdapter['run'] =>
+      (job) => {
+        ways.push(way);
+        return image.adapter.run(job);
+      };
+    const resume = { held, run: via('fetched') };
     const r = await neuralRun(
       f,
-      resolveConfig({ neural: { image: { ...image.adapter, held, run } } }),
+      resolveConfig({ neural: { image: { ...image.adapter, resume, run: via('bought') } } }),
       false,
       { log: (l) => void lines.push(l) },
     );
     expect([r.estimatedCredits, r.filled.length, mock.calls()]).toEqual([30, 2, 2]);
-    expect(only).toEqual([true, undefined]);
+    expect(ways).toEqual(['fetched', 'bought']);
     expect(lines.slice(1)).toEqual([
       '~ coin image on mock: paid for already, fetched again at no charge',
       '~ coin image on mock: about 30 credits',

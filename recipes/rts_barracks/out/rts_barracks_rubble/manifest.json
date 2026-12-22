@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    18909,
-    4386,
-    750
+    17477,
+    3396,
+    794
   ],
   "drawCalls": [
     2,
@@ -107,15 +107,15 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1919,
-      "actual": 0.1919,
+      "target": 0.1861,
+      "actual": 0.1861,
       "eligible": "convex-edges",
-      "area": 681.2095,
+      "area": 648.315,
       "by": {
         "hall_masonry": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 166.7305
+          "area": 151.7594
         },
         "hall_plinth": {
           "target": 0.12,
@@ -125,17 +125,17 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 110.3384
+          "area": 111.3333
         },
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 254.8626
+          "area": 246.1118
         },
         "hall_team_fallen": {
-          "target": 0.35,
-          "actual": 0.35,
-          "area": 16.8203
+          "target": 0,
+          "actual": 0,
+          "area": 6.6528
         },
         "hall_team_floor": {
           "target": 0.1,
@@ -145,15 +145,15 @@
       }
     },
     "moss": {
-      "target": 0.4393,
-      "actual": 0.4393,
+      "target": 0.4387,
+      "actual": 0.4387,
       "eligible": "ground-near & !down-facing ; ground-near & side-facing",
-      "area": 147.2927,
+      "area": 139.3062,
       "by": {
         "hall_masonry": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 77.9177
+          "area": 69.9332
         },
         "hall_plinth": {
           "target": 0.4,
@@ -163,20 +163,20 @@
         "hall_render": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 37.9115
+          "area": 37.9095
         }
       }
     },
     "mud": {
-      "target": 0.358,
-      "actual": 0.358,
+      "target": 0.3635,
+      "actual": 0.3635,
       "eligible": "ground-near & !up-facing ; ground-near & side-facing",
-      "area": 108.4045,
+      "area": 99.0591,
       "by": {
         "hall_masonry": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 76.941
+          "area": 67.5956
         },
         "hall_plinth": {
           "target": 0.5,
@@ -186,15 +186,15 @@
       }
     },
     "dust": {
-      "target": 0.4963,
-      "actual": 0.4963,
+      "target": 0.492,
+      "actual": 0.492,
       "eligible": "up-facing",
-      "area": 315.98,
+      "area": 317.3589,
       "by": {
         "hall_masonry": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 23.3429
+          "area": 28.8429
         },
         "hall_plinth": {
           "target": 0.5,
@@ -204,22 +204,22 @@
         "hall_render": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 33.6608
+          "area": 33.9613
         },
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 63.2715
+          "area": 61.9192
         },
         "hall_char": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 9.1776
+          "area": 9.4735
         },
         "hall_team_fallen": {
-          "target": 0.6,
-          "actual": 0.6,
-          "area": 8.7411
+          "target": 0.35,
+          "actual": 0.35,
+          "area": 5.3759
         },
         "hall_team_floor": {
           "target": 0.45,

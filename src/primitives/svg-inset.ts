@@ -3,6 +3,7 @@
 // two sides cross: either way the chamfer folds over itself and the cap cannot be filled.
 
 import { dmath, orient2d, type Vec2 } from '../core/index.ts';
+import { anyPair } from './any-pair.ts';
 import { contains, type Region, signedArea } from './svg-triangulate.ts';
 
 /** Offset a loop (material on its left) inward by d, mitred, the mitre capped at 3 d. */
@@ -53,79 +54,39 @@ function extent(points: readonly Vec2[], axis: 0 | 1): [number, number] {
   return [lo, hi];
 }
 
-/** How many pairs of `spans` overlap: for each end, the spans begun by then, less itself and the ones
- *  counted before. */
-function overlaps(spans: readonly (readonly [number, number])[]): number {
-  const from = Float64Array.from(spans, (s) => s[0]).sort();
-  const to = Float64Array.from(spans, (s) => s[1]).sort();
-  let [begun, pairs] = [0, 0];
-  for (const [ended, end] of to.entries()) {
-    while (begun < from.length && (from[begun] ?? end) <= end) begun++;
-    pairs += begun - ended - 1;
-  }
-  return pairs;
-}
-
-/** The axis on which fewer of `things` overlap: sweeping along it compares the fewest pairs. */
-function sweepAxis(things: readonly (readonly Vec2[])[]): 0 | 1 {
-  const on = (axis: 0 | 1): number => overlaps(things.map((t) => extent(t, axis)));
-  return on(0) <= on(1) ? 0 : 1;
-}
-
-/** Edges of all loops together, none meeting another it is not joined to. Only edges that overlap on
- *  one axis are compared: a plate with a thousand holes, or a comb with
- *  ten thousand teeth, has half a billion pairs. */
+/** Edges of all loops together, none meeting another it is not joined to. */
 function simple(loops: readonly (readonly Vec2[])[]): boolean {
-  const axis = sweepAxis(loops.flatMap((l) => l.map((a, i) => [a, l[(i + 1) % l.length] ?? a])));
-  const edges = loops
-    .flatMap((l, k) =>
-      l.map((a, i) => {
-        const b = l[(i + 1) % l.length] ?? a;
-        const [from, to] = [Math.min(a[axis], b[axis]), Math.max(a[axis], b[axis])];
-        return { a, b, k, i, n: l.length, from, to };
-      }),
-    )
-    .sort((e, f) => e.from - f.from);
-  for (const [x, e] of edges.entries())
-    for (let y = x + 1; y < edges.length; y++) {
-      const f = edges[y];
-      if (!f || f.from > e.to) break;
+  const edges = loops.flatMap((l, k) =>
+    l.map((a, i) => ({ a, b: l[(i + 1) % l.length] ?? a, k, i, n: l.length })),
+  );
+  return !anyPair(
+    edges,
+    ({ a, b }, axis) => [Math.min(a[axis], b[axis]), Math.max(a[axis], b[axis])],
+    (e, f) => {
       const joined = e.k === f.k && ((e.i + 1) % e.n === f.i || (f.i + 1) % f.n === e.i);
-      if (!joined && meet(e.a, e.b, f.a, f.b)) return false;
-    }
-  return true;
+      return !joined && meet(e.a, e.b, f.a, f.b);
+    },
+  );
 }
 
 /** Every hole inside the outline and outside the other holes, of loops that do not cross: one point
  *  tells. A thin outline can retreat past a hole, and a hole swallow a pointed one, whose corners the
  *  mitre cap holds back, without a crossing left to see. */
 function apart(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): boolean {
-  const points = holes.map((h, k) => ({ at: h[0] ?? ([Number.NaN, Number.NaN] as const), k }));
-  if (!points.every(({ at }) => contains(outer, at[0], at[1]))) return false;
-  // Along the axis on which the holes are apart, so that each meets the few points level with it.
-  const axis = sweepAxis(holes);
-  const across = axis === 0 ? 1 : 0;
-  points.sort((a, b) => a.at[axis] - b.at[axis]);
-  const from = (x: number): number => {
-    let [lo, hi] = [0, points.length];
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if ((points[mid]?.at[axis] ?? x) < x) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
-  return holes.every((h, k) => {
-    const [start, end] = extent(h, axis);
-    const [low, high] = extent(h, across);
-    for (let i = from(start); i < points.length; i++) {
-      const p = points[i];
-      if (!p || p.at[axis] > end) break;
-      const level = p.at[across] >= low && p.at[across] <= high;
-      if (level && p.k !== k && contains(h, p.at[0], p.at[1])) return false;
-    }
-    return true;
-  });
+  const all = holes.map((loop) => ({
+    loop,
+    at: loop[0] ?? ([Number.NaN, Number.NaN] as const),
+    box: [extent(loop, 0), extent(loop, 1)] as const,
+  }));
+  if (!all.every(({ at }) => contains(outer, at[0], at[1]))) return false;
+  type Hole = (typeof all)[number];
+  const holds = ({ box: [x, y], loop }: Hole, { at }: Hole): boolean =>
+    at[0] >= x[0] && at[0] <= x[1] && at[1] >= y[0] && at[1] <= y[1] && contains(loop, ...at);
+  return !anyPair(
+    all,
+    (h, axis) => h.box[axis],
+    (g, h) => holds(g, h) || holds(h, g),
+  );
 }
 
 /** The region inset by d (holes grow), or null where it has no room for that. */

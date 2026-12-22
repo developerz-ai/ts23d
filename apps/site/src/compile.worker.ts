@@ -160,6 +160,7 @@ self.addEventListener('message', async (e: MessageEvent<WorkerIn>) => {
     }
     post({ id, ok: true, answer }, transfer);
   } catch (error) {
+    console.error('ts23d: the compile worker failed', error); // the page gets no stack
     post({ id, ok: false, error: error instanceof Error ? error.message : String(error) });
   }
 });

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { scalpOf } from './hair.ts';
+import { createRng, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { CHARACTERS } from '../../face_demo/characters.ts';
+import { hairSculpt, scalpOf } from './hair.ts';
 import { hairCap } from './hair-cap.ts';
 import { hairlineOf } from './hairline.ts';
-import { faceHead } from './head.ts';
+import { type FaceHead, faceHead } from './head.ts';
 import { HUMAN } from './spec.ts';
 
 const tone = {
@@ -63,5 +64,86 @@ describe('hair cap', () => {
     for (const p of rim(m)) expect(field(p)).toBeLessThan(0.0015);
     const top = Array.from({ length: m.positions.length / 3 }, (_, i) => field(at(m, i)));
     expect(Math.max(...top)).toBeGreaterThan(0.009);
+  });
+
+  it('leaves no wedge open between its quads, on a flat grid cut slantwise', () => {
+    // Quads 1 cm wide; a lone one loses the wedges beside its cut, its neighbours cover them.
+    const n = 10;
+    const p = Array.from({ length: (n + 1) * (n + 1) }, (_, i) => [
+      0.01 * (i % (n + 1)),
+      0.01 * Math.floor(i / (n + 1)),
+      0,
+    ]).flat();
+    const q = Array.from({ length: n * n }, (_, i) => {
+      const a = i + Math.floor(i / n);
+      return [a, a + 1, a + n + 2, a + n + 1];
+    }).flat();
+    const flat = {
+      mesh: { p: Float64Array.from(p), q: Uint32Array.from(q) },
+      scale: 1,
+    } as unknown as FaceHead;
+    for (const [k, c] of [
+      [1, 0.045],
+      [2, 0.05],
+      [0.3, 0.062],
+    ] as const) {
+      const slant = (v: Vec3): number => (v[0] + k * v[1] - c) / dmath.hypot(1, k);
+      const m = hairCap(flat, () => 0.005, slant, [0, 0, 0], 0);
+      const over = (x: number, y: number): number => {
+        let hits = 0;
+        for (let t = 0; t < m.indices.length; t += 3) {
+          const [a, b, d] = [0, 1, 2].map((e) => at(m, m.indices[t + e] ?? 0));
+          if (!a || !b || !d) continue;
+          const side = (u: Vec3, v: Vec3): number =>
+            (v[0] - u[0]) * (y - u[1]) - (v[1] - u[1]) * (x - u[0]);
+          const s = [side(a, b), side(b, d), side(d, a)];
+          if (s.every((v) => v > 0) || s.every((v) => v < 0)) hits++;
+        }
+        return hits;
+      };
+      let inside = 0;
+      for (let x = 0.0004; x < 0.1; x += 0.0017)
+        for (let y = 0.0006; y < 0.1; y += 0.0017) {
+          const h = slant([x, y, 0]);
+          // (A quad that reaches less than 2 mm in is not hair.)
+          if (h < -0.002) expect([x, y, over(x, y)]).toEqual([x, y, 1]);
+          if (h > 1e-4) expect([x, y, over(x, y)]).toEqual([x, y, 0]);
+          if (h < -0.002) inside++;
+        }
+      expect(inside).toBeGreaterThan(150);
+      for (const v of rim(m)) if (v[0] > 1e-9 && v[1] > 1e-9) expect(slant(v)).toBeLessThan(1e-4);
+    }
+  });
+
+  it('keeps its rim on the scalp: a corner outside the line goes to where its quads cross it', () => {
+    // Slid down the line's own slope, a corner left the head on a tangent: 2 mm over the orc's skin,
+    // 8 over the elf's, and where the slope runs out on the dwarf's, 17 cm.
+    for (const [name, b] of Object.entries(CHARACTERS)) {
+      if (b.hair.cut === 'none') continue;
+      const own = faceHead(b.character, createRng(1).fork('face'));
+      const { field: skin } = scalpOf(own);
+      for (const levels of [0, 1]) {
+        const m = hairCap(own, () => 0, hairlineOf(own, b.hair), [0, 0, 0], levels);
+        const off = rim(m).map(skin);
+        expect(off.length).toBeGreaterThan(40);
+        expect([name, levels, Math.max(...off) < 0.001]).toEqual([name, levels, true]);
+      }
+    }
+  });
+});
+
+describe('the hair mass under the locks', () => {
+  it('rises to meet them over the crown, where they stand off a round skull', () => {
+    for (const name of ['human', 'elf', 'dwarf'] as const) {
+      const { character, hair } = CHARACTERS[name];
+      const bust = faceHead(character, createRng(1));
+      const top = (lod: number): number => {
+        const mesh = hairSculpt(bust, hair, lod)?.mesh;
+        return mesh ? mesh.positions.reduce((m, v, i) => (i % 3 === 2 ? Math.max(m, v) : m), 0) : 0;
+      };
+      // (On the same quads; the far cap has no locks over it. As low as that one, the slits between
+      // the locks looked into a hollow: black slivers.)
+      expect({ name, over: top(1) - top(2) > 0.0015 * bust.scale }).toEqual({ name, over: true });
+    }
   });
 });

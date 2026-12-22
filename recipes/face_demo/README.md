@@ -5,11 +5,11 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.1k / 16.5k / 4.08k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
-| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>69.6k / 16.3k / 4.39k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
+| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.8k / 16.5k / 4.08k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
+| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>70.3k / 16.3k / 4.39k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
 | [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>41.1k / 11.7k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
-| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>58.7k / 14.3k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
-| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>59.9k / 16.2k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
+| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.4k / 14.3k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
+| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.6k / 16.2k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
 <!-- /t3d:preview -->
 
 **One CC0 anatomical head (MakeHuman hm08), five original characters: a human, an orc, an elf, a
@@ -76,9 +76,12 @@ survive.
 
 | LOD | Skin | Hair |
 |---|---|---|
-| 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 18k triangles (head and neck only) | cap at 7.5 mm + dense cards (10k–26k) |
-| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 4.6k | cap at 12 mm + a quarter of the cards, twice as wide (1.2k–3.2k) |
-| 2 | the base topology, painted with the zones only (no mottle, blotches, marks or curvature tint: on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.8k with the face drawn out while the quadrics decide (`far-face.ts`: the mouth and sockets caved in) (at 0.9k the face broke into a handful of flat plates of different tone) | cap at 17 mm with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
+| 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 18k triangles (head and neck only) | cap cut from the head's own quads, split once (`hair-cap.ts`), + dense cards |
+| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 4.6k | cap on the head's quads as they are + a quarter of the cards, twice as wide |
+| 2 | the base topology, painted with the zones and the character's wear (sun, scars, grime, stubble), without mottle, blotches, moles, warts' tone or curvature tint (on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.8k with the face drawn out while the quadrics decide (`far-face.ts`: the mouth and sockets caved in) (at 0.9k the face broke into a handful of flat plates of different tone) | the same cap with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
+
+A long fall and a beard are not on the scalp: they are sculpted masses beside the cap, meshed at
+7.5, 13.5 and 17 mm (`hairSculpt` in `../_lib/face/hair.ts`).
 
 ## Materials
 Skin sits on eight strips of `recipes/_lib/face/skin-texture.ts` (mapped by `skin-strip.ts`, zones
@@ -107,7 +110,10 @@ hair, it is 0.8 of the mid tone (`SHADE`), close to the cards' own, so the hair 
 forehead lightest, a faint, broad flush along the cheekbone to the nose's wing (a path, not a
 round blob: discs read as rouge, D486), the nose and ears warm, the jaw and chin cooler, the sockets cool and
 dark; lips, brows, hair-coloured scalp under the hairline, the lid's fold in shadow above a dark
-lash line 3 mm wide on each upper lid, cavity darkening. Skin tones are linear albedo in skin's
+lash line 3 mm wide on each upper lid, cavity darkening. The brows are hairs on the built skin
+(`../_lib/face/brow-hairs.ts`) over a faint shade: upright at the head, sweeping out to a thin tail, on the edge of the
+ridge (`../_lib/face/brow-line.ts`: at its top where it overhangs, on the orc and the dwarf); the
+lashes lie along the lid. Skin tones are linear albedo in skin's
 measured range. The eyeballs carry the upper lid's shadow (`lidShadow`), so the white and the iris
 do not read as lit stickers. Card tones run dark at the root to light at the tip (0.42–1.18 of the
 hair colour) with the cards laid along the comb; a long cut's scalp cards are short shingles (its

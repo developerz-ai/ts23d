@@ -3,8 +3,10 @@
 // (camera-solve.ts). Split-part generation (finish/split-parts.ts) crops the concept per part with
 // them; masks are also what the silhouette sheet and per-part texture projection read.
 
-import type { CompiledAsset, Vec3 } from '../core/index.ts';
+import type { CompiledAsset } from '../core/index.ts';
+import { layerOf } from './layer.ts';
 import { type Camera, worldParts } from './raster.ts';
+import { fill, projectAll } from './raster-fill.ts';
 
 export interface PartMasks {
   readonly width: number;
@@ -21,34 +23,24 @@ export function partMasks(
   height: number,
 ): PartMasks {
   const ids = new Int16Array(width * height).fill(-1);
-  const depth = new Float32Array(width * height).fill(Infinity);
+  const layer = layerOf(new Float32Array(width * height).fill(Infinity));
   const meshes = worldParts(asset);
   meshes.forEach((m, id) => {
-    for (let i = 0; i < m.indices.length; i += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => {
-        const v = (m.indices[i + k] ?? 0) * 3;
-        return cam.project([m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0]);
-      }) as [Vec3, Vec3, Vec3];
-      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-      if (Math.abs(area) < 1e-12) continue;
-      const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
-      const x1 = Math.min(width - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
-      const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
-      const y1 = Math.min(height - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
-      for (let y = y0; y <= y1; y++)
-        for (let x = x0; x <= x1; x++) {
-          const [px, py] = [x + 0.5, y + 0.5];
-          const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) / area;
-          const w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) / area;
-          const w2 = 1 - w0 - w1;
-          if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-          const z = w0 * a[2] + w1 * b[2] + w2 * c[2];
-          const k = y * width + x;
-          if (z >= (depth[k] ?? Infinity)) continue;
-          depth[k] = z;
+    const P = projectAll(cam, m.positions);
+    for (let i = 0; i < m.indices.length; i += 3)
+      fill(
+        layer,
+        width,
+        height,
+        P,
+        m.indices[i] ?? 0,
+        m.indices[i + 1] ?? 0,
+        m.indices[i + 2] ?? 0,
+        (k) => {
           ids[k] = id;
-        }
-    }
+          return true;
+        },
+      );
   });
   return { width, height, ids, parts: meshes.map((m) => m.name) };
 }

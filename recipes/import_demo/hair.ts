@@ -35,8 +35,8 @@ const grows = withSideburn((q) => hairlineZ(q) - q[2], burn, 1);
 /** How far inside the hair a bust-space point is, metres (> 0 hair, ≤ 0 skin). */
 export const hairDepth = (p: Vec3): number => -grows(fromBust(p));
 
-/** The hair mask for the strip split (1 on the hair, past the hairline's soft edge). */
-export const hairMask = (p: Vec3): number => (hairDepth(p) > 0.004 ? 1 : 0);
+/** How deep in the hair the matte strip starts: past the hairline's soft edge. */
+const SOFT = 0.004;
 
 /** `head` with its hair repainted as a hair mass (positions, normals, UVs kept). */
 export function paintHair(head: Mesh, rng: Rng): Mesh {
@@ -64,8 +64,10 @@ export function paintHair(head: Mesh, rng: Rng): Mesh {
   return { ...head, colors };
 }
 
-/** `head` split into its skin and its hair: the triangles whose centre `hairMask` takes. */
-export function splitHair(head: Mesh): { readonly skin: Mesh; readonly hair: Mesh } {
+/** `head` split into its skin and its hair: the triangles whose centre lies `depth` metres and more
+ *  inside the hairline. (The far head is cut along the line itself, ./far.ts: split at 0 there, or
+ *  the triangles between the two lines change strip in a zigzag of their own.) */
+export function splitHair(head: Mesh, depth = SOFT): { readonly skin: Mesh; readonly hair: Mesh } {
   const P = head.positions;
   const I = head.indices;
   const skin: number[] = [];
@@ -74,7 +76,7 @@ export function splitHair(head: Mesh): { readonly skin: Mesh; readonly hair: Mes
     const c = [0, 0, 0];
     for (let k = 0; k < 3; k++)
       for (let e = 0; e < 3; e++) c[e] = (c[e] ?? 0) + (P[(I[t + k] ?? 0) * 3 + e] ?? 0) / 3;
-    (hairMask([c[0] ?? 0, c[1] ?? 0, c[2] ?? 0]) > 0.5 ? hair : skin).push(
+    (hairDepth([c[0] ?? 0, c[1] ?? 0, c[2] ?? 0]) > depth ? hair : skin).push(
       I[t] ?? 0,
       I[t + 1] ?? 0,
       I[t + 2] ?? 0,

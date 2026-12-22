@@ -14,7 +14,7 @@ import {
   exportLodGlb,
   soundFiles,
 } from '../export/index.ts';
-import { codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
+import { clipOffsets, codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import { drawLooks, type Look } from './looks.ts';
@@ -33,8 +33,11 @@ export function qaOf(asset: Asset, lods: readonly CompiledAsset[]): Finding[] {
   ];
 }
 
-/** What the exporter noticed, once each: advice for the engine at hand, never a failed build. */
-function printWarnings(asset: string, warnings: readonly ExportWarning[]): void {
+/** What QA cannot prove and what the exporter noticed, once each: advice, never a failed build. */
+function printWarnings(
+  asset: string,
+  warnings: readonly Pick<ExportWarning, 'code' | 'message' | 'fix'>[],
+): void {
   for (const [message, w] of new Map(warnings.map((x) => [x.message, x])))
     console.error(`! ${asset}  ${w.code}: ${message}\n  fix: ${w.fix}`);
 }
@@ -100,14 +103,14 @@ export async function startBuild(
   const warnings: ExportWarning[] = [];
   if (args.cmd === 'build' && args.lodFiles !== 'single')
     for (const a of lods) {
-      const out = exportGlb(a, glbOptions);
+      const out = exportGlb(a, { ...glbOptions, lods });
       glbs.push(add(`lod${a.lod}.glb`, out.glb));
       warnings.push(...(out.warnings ?? []));
     }
   const packed =
     args.cmd === 'build' && args.lodFiles !== 'split' ? exportLodGlb(lods, glbOptions) : undefined;
   const single = packed && add(`${asset.name}.glb`, packed.glb);
-  printWarnings(asset.name, [...warnings, ...(packed?.warnings ?? [])]);
+  printWarnings(asset.name, [...clipOffsets(lods), ...warnings, ...(packed?.warnings ?? [])]);
   const phys = packed?.physics;
   if (phys) {
     const [cx, cy, cz] = phys.mass.centerOfMass;

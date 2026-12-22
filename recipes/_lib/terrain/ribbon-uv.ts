@@ -43,18 +43,21 @@ export function ribbonUV(m: Mesh, strip: StripId, band: number, rng: Rng, map = 
   };
   // Each face lies in the plane it looks out of, turned so that it stands as low as it can.
   const planeOf = new Uint8Array(faces);
+  /** Which way along that axis it looks: over a sharp crest two faces lie on one place of the plane. */
+  const back = new Uint8Array(faces);
   for (let f = 0; f < faces; f++) {
     const at = (k: number, c: number): number => P[corner(f, k) * 3 + c] ?? 0;
     const n = [0, 1, 2].map((c) => {
       const [i, j] = [(c + 1) % 3, (c + 2) % 3];
-      return Math.abs(
+      return (
         (at(1, i) - at(0, i)) * (at(2, j) - at(0, j)) -
-          (at(1, j) - at(0, j)) * (at(2, i) - at(0, i)),
+        (at(1, j) - at(0, j)) * (at(2, i) - at(0, i))
       );
     });
-    const [x = 0, y = 0, z = 0] = n;
+    const [x = 0, y = 0, z = 0] = n.map(Math.abs);
     const axis = z >= x && z >= y ? 2 : x >= y ? 0 : 1;
     const [a, b] = [span(f, axis * 2), span(f, axis * 2 + 1)];
+    back[f] = (n[axis] ?? 0) < 0 ? 1 : 0;
     planeOf[f] = axis * 2 + (a[1] - a[0] <= b[1] - b[0] ? 0 : 1);
   }
   const next = neighbours(m);
@@ -73,6 +76,7 @@ export function ribbonUV(m: Mesh, strip: StripId, band: number, rng: Rng, map = 
         const f = next[(queue[q] ?? 0) * 3 + k] ?? -1;
         if (f < 0 || (ribbon[f] ?? 0) >= 0 || Math.floor((planeOf[f] ?? 0) / 2) !== plane >> 1)
           continue;
+        if (back[f] !== back[seed]) continue;
         const [a, b] = span(f, plane);
         if (Math.max(r.hi, b) - Math.min(r.lo, a) > band) continue;
         [r.lo, r.hi] = [Math.min(r.lo, a), Math.max(r.hi, b)];

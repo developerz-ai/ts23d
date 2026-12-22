@@ -5,7 +5,11 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import type { CompiledAsset, Mesh } from '@developerz.ai/ts23d';
 import { HUMAN_BUST } from '../../human_head/build.ts';
 import { human_head } from '../../human_head/human_head.ts';
-import { BUILD, built, expectDarkMouth, expectInkedFace, part } from './bust-checks.ts';
+import { HERO_OUTFIT } from '../../human_head/outfit.ts';
+import { bustEdits } from './bust.ts';
+import { BUILD, built, expectDarkMouth, expectInkedFace, front, part } from './bust-checks.ts';
+import { expectWorn } from './drape/worn-checks.ts';
+import { bustForm } from './draped.ts';
 import { eyeball } from './eye.ts';
 import * as HUMAN from './human/spec.ts';
 
@@ -17,6 +21,24 @@ describe('human bust', () => {
 
   it('fails on a mask without a mouth: lips, a dark line corner to corner and brows are inked', () => {
     expectInkedFace(far, HUMAN_BUST);
+  });
+  it('fails on skin through the shirt (D61) or no neck inside its collar', () => {
+    const form = bustForm(HUMAN_BUST, bustEdits(HUMAN_BUST, 2, 2).skin.field);
+    expect(
+      expectWorn('LOD2', part(far, 'head'), part(far, 'clothes'), form, HERO_OUTFIT),
+    ).toBeGreaterThan(12);
+  });
+  it('fails on a neck that comes out through the shirt under its open collar', () => {
+    // Looked at along rays from the front: the flared foot came through between two vertices.
+    const [head, clothes] = [part(far, 'head'), part(far, 'clothes')];
+    let [seen, bare] = [0, 0];
+    for (let y = -0.03; y <= 0.0301; y += 0.004)
+      for (let z = 0.19; z <= 0.2261; z += 0.004) {
+        seen++;
+        if (front(head, y, z) > front(clothes, y, z)) bare++;
+      }
+    expect(seen).toBeGreaterThan(100);
+    expect(bare).toBe(0);
   });
   it('the ink is the bust’s own colours, not the skin’s', () => {
     expectDarkMouth(far, HUMAN_BUST);

@@ -1,7 +1,7 @@
 // King cobra skin. LOD0 carries real scales: a lattice of low diamond plates over the back and flanks
 // (15 rows at midbody, each with its own colour, so the bands are crisp at scale size) and ventral
 // scutes across the belly and up the hood's front. LOD1 paints the same bands on the tube; LOD2 is
-// too coarse to sample a band, so it takes the pattern's average per stretch of body instead.
+// too coarse for them, so it paints fewer and broader ones, a colour a face (`farPattern`).
 
 import { dmath, hex, type Mesh, MeshBuilder, type Vec3 } from '@developerz.ai/ts23d';
 import {
@@ -18,6 +18,7 @@ import {
   stations,
   sub,
 } from '../_lib/body-plan-kit.ts';
+import { facePainted } from '../_lib/surface/face-paint.ts';
 import {
   dustAt,
   dusted,
@@ -91,7 +92,7 @@ export function dorsalColour(s: number, a: number, seed: number): Vec3 {
   return scale(c, tone);
 }
 
-/** Average of the dorsal pattern over a band pitch at s: what LOD2 shows instead of sampling it. */
+/** Average of the dorsal pattern over a band pitch at s: the far tube's ground colour, before its bands. */
 export function dorsalAverage(s: number, a: number): Vec3 {
   const n = 12;
   let c: Vec3 = [0, 0, 0];
@@ -126,23 +127,50 @@ export function ventralColour(s: number, across = 0): Vec3 {
 /** Stations of the hood ribs: even the farthest LOD keeps flesh on each of them. */
 export const HOOD_RINGS: readonly number[] = [0.125, 0.17, 0.225, 0.3];
 
-/** The far tube's dorsal value against the pattern's average (matched to the LOD0 coil). */
-const FAR_SHADE = 0.3;
+/** The far tube's values against the pattern's own (matched to the LOD0 snake): its back, bands, belly. */
+const FAR_SHADE = 0.26;
+const FAR_BAND = 0.3;
+const FAR_BELLY = 1;
 
-/** LOD2 ring spacing along the body (the skin's links, king_cobra.ts `jointS`). */
-const FAR_LINK = TOTAL / 32;
+/** Quads round the far tube: two over the back a side, two on the belly. */
+const FAR_SIDES = 6;
+/** The far ring that ends the dark throat collar, which starts on a link's ring. */
+const COLLAR_END = 0.49;
+const farRings = (joints: readonly number[]): number[] => {
+  const start = HEAD.length * 0.9;
+  return stations(
+    [start, ...HOOD_RINGS, COLLAR_END, ...joints.filter((s) => s > start), TOTAL - 0.004],
+    0.01,
+  );
+};
 
 /**
- * The far tube's crossbands: its rings sit one link (11 cm) apart, too coarse for the 7 cm band
- * pitch, so every third link ring from the neck to the tail's last tenth is painted pale and the
- * colour grades between them (every second one lit half the coil: it read mid-tan again): a few broad crossbands over the dark olive, so the coil keeps its
- * banded read at the switch (D480). Rings off a link (hood stations) stay the average.
+ * The far tube's pattern, one colour a face, painted on once it is skinned: pale crossbands over the
+ * dark olive, and the dark collar across the cream throat. Its rings sit one link (11 cm) apart, too
+ * coarse for the 7 cm pitch, so every second stretch between them is a band; as colours shared from
+ * ring to ring they averaged the snake to a blank brown tube.
  */
-export function farBand(c: Vec3, s: number): Vec3 {
-  const k = Math.round(s / FAR_LINK);
-  if (Math.abs(s - k * FAR_LINK) > 0.004 || k % 3 !== 0) return c;
-  const on = smooth(0.75, 0.95, s) * (1 - smooth(TOTAL * 0.8, TOTAL * 0.95, s));
-  return mixRgb(c, scale(COLOUR.band, 0.28), 0.85 * on);
+export function farPattern(m: Mesh, joints: readonly number[]): Mesh {
+  const us = farRings(joints);
+  const ring = FAR_SIDES + 1;
+  return facePainted(m, (_t, corners) => {
+    if (corners.some((v) => v >= us.length * ring)) return undefined;
+    const rows = corners.map((v) => Math.floor(v / ring));
+    const cols = corners.map((v) => v % ring);
+    const row = Math.min(...rows);
+    const side = Math.min(...cols);
+    const s = ((us[row] ?? 0) + (us[row + 1] ?? 0)) / 2;
+    const a = ((side + 0.5) / FAR_SIDES) * 2 * Math.PI;
+    if (sideOf(a) > 2)
+      return s > COLLAR_END - 0.06 && s < COLLAR_END
+        ? scale(ventralColour(0.47), FAR_BELLY)
+        : undefined;
+    const pale = s > 0.14 && row % 2 === 0;
+    const base = scale(dorsalAverage(s, a), FAR_SHADE);
+    const fade = 1 - 0.55 * smooth(TOTAL * 0.62, TOTAL * 0.8, s);
+    // Of the story marks only the broad dust: a small one would paint a whole stretch.
+    return marked(pale ? mixRgb(base, scale(COLOUR.band, FAR_BAND), fade) : base, s, a, true);
+  });
 }
 
 /** The tube under the scales: dark interscale skin at LOD0, painted bands at LOD1, averaged at LOD2. */
@@ -150,7 +178,7 @@ export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
   const start = HEAD.length * 0.9;
   const us =
     lod === 2
-      ? stations([start, ...HOOD_RINGS, ...joints.filter((s) => s > start), TOTAL - 0.004], 0.01)
+      ? farRings(joints)
       : stations(
           [
             // LOD0's tube lies under the scales: rings only where the body curves.
@@ -159,7 +187,7 @@ export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
           ],
           0.002,
         );
-  const sides = lod === 0 ? 20 : lod === 1 ? 14 : 6;
+  const sides = lod === 0 ? 20 : lod === 1 ? 14 : FAR_SIDES;
   const mesh = loft({
     us,
     sides,
@@ -168,29 +196,12 @@ export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
     point: (s, a) => surfacePoint(s, a, lod === 0 ? -Math.min(0.0006, 0.4 * halfW(s)) : 0),
     color: (_p, _n, s, a) => {
       if (lod === 0) return COLOUR.skin;
+      // The far back is painted face by face once it is skinned (`farPattern`); the belly shades from
+      // its cream middle into the dark edge of the hood and neck.
       if (lod === 2) {
-        // Six sides: only the bottom vertex is belly; averaged so no band lands whole, but the
-        // dark throat collar stays as a band across the raised neck.
-        // On the raised neck the one belly vertex is pulled a third toward the dorsal colour:
-        // shaded across the ring to its dark neighbours, a pure cream there washed the whole
-        // neck pale and lost the dark sides the LOD0 neck shows.
-        if (sideOf(a) > 2.5)
-          return marked(
-            mixRgb(
-              mixRgb(ventralAverage(s), COLOUR.hoodSpot, 0.7 * gauss(s - 0.5, 0.07)),
-              scale(dorsalAverage(s, a), FAR_SHADE),
-              // On the pile the belly lies on the ground or the turn below: shaded across the
-              // ring, its pale vertex lit the coil's lower half a pale tan (D480).
-              0.35 * (1 - smooth(0.8, 0.95, s)) + 0.8 * smooth(0.95, 1.15, s),
-            ),
-            s,
-            a,
-            true,
-          );
-        // Small story marks would paint a whole segment of a 20 cm ring: only the broad dust stays.
-        // A third of the average: the LOD0 scales' shadowed sides and the dark skin between
-        // them pull the flanks down further than the crown-lit average (the far coil read pale).
-        return marked(farBand(scale(dorsalAverage(s, a), FAR_SHADE), s), s, a, true);
+        const cream = scale(ventralAverage(s), FAR_BELLY);
+        const edge = mixRgb(cream, scale(COLOUR.dark, 1.5), 0.75);
+        return marked(sideOf(a) > 2.5 ? cream : edge, s, a, true);
       }
       if (sideOf(a) > 2.04) return ventralColour(s, (Math.PI - sideOf(a)) / 1.1);
       const c = dorsalColour(s, a, 1);

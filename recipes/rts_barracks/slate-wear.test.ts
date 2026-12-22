@@ -30,7 +30,7 @@ const clustered = (pts: readonly [number, number][]): boolean =>
 
 const weathered = (seed: number): [number, number][] => {
   const fates: [number, number][] = [];
-  roofSlopes(0, 1, [], createRng(seed), undefined, fates);
+  roofSlopes(0, 1, null, createRng(seed), undefined, fates);
   return fates;
 };
 
@@ -97,7 +97,7 @@ function openEdges(m: Mesh, fates: readonly [number, number][]): { open: number;
 describe('slates beside a gap', () => {
   it('fails a neighbour with its side face stripped', () => {
     const fates: [number, number][] = [];
-    const m = roofSlopes(0, 1, [], createRng(1), undefined, fates);
+    const m = roofSlopes(0, 1, null, createRng(1), undefined, fates);
     if (!m) throw new Error('no roof');
     const none: Mesh = { ...m, indices: new Uint32Array(0) };
     expect(openEdges(none, fates).open).toBeGreaterThan(0);
@@ -106,7 +106,7 @@ describe('slates beside a gap', () => {
   for (const seed of [1, 2, 3, 4])
     it(`seed ${seed}: every slate beside a gap keeps the side facing it`, () => {
       const fates: [number, number][] = [];
-      const m = roofSlopes(0, 1, [], createRng(seed), undefined, fates);
+      const m = roofSlopes(0, 1, null, createRng(seed), undefined, fates);
       if (!m) throw new Error('no roof');
       const r = openEdges(m, fates);
       expect(r.seen).toBeGreaterThan(0);

@@ -1,0 +1,80 @@
+// Which exported meshes a clip's morph weights drive, by one rule. A `weights` track is read per clip
+// and per LOD as weights of named targets: those of its part, or, on a group, those of the parts that
+// move with it, but for the ones the same clip keys themselves. One key names every target that part
+// or group has in any LOD, in the order the LODs first name them, LOD0 first; what a LOD dropped is
+// passed over, and what a mesh has beyond them stays at 0. Merging may put the targets in several
+// meshes, one per material, and cut a worn part in two: each gets the weights of those it holds.
+
+import type { Clip, CompiledAsset, Part } from '../core/index.ts';
+import { bareTwin } from './paint-wear.ts';
+import { clipKeyed } from './pivot-space.ts';
+import type { Written } from './written-as.ts';
+
+/** The group each part moves with: the first one above it, unless something moves on its own first. */
+function groupIn(asset: CompiledAsset): (p: Part) => string | undefined {
+  const byName = new Map(asset.parts.map((p) => [p.name, p]));
+  return (p) => {
+    let above = p.motion || !p.mesh ? undefined : byName.get(p.parent ?? '');
+    while (above?.mesh && !above.motion) above = byName.get(above.parent ?? '');
+    return above?.mesh === null ? above.name : undefined;
+  };
+}
+
+/**
+ * What a part's targets answer to over all clips: the part once a clip keys it, else its group once
+ * a clip keys that. Parts of one answer are driven together in every clip, and no others are.
+ */
+export function morphDrivers(asset: CompiledAsset): (p: Part) => string | undefined {
+  const keyed = clipKeyed(asset, true);
+  const groupOf = groupIn(asset);
+  return (p) => {
+    if (keyed.has(p.name)) return p.name;
+    const group = groupOf(p);
+    return group !== undefined && keyed.has(group) ? group : undefined;
+  };
+}
+
+/** A part of one LOD that has targets. */
+export interface Morphing {
+  readonly part: string;
+  /** The group it moves with. */
+  readonly group: string | undefined;
+  /** Names of its targets. */
+  readonly targets: readonly string[];
+  /** Exported parts whose meshes hold them. */
+  readonly into: readonly string[];
+}
+
+/** Every part of `recipe` with targets, in its order, and where they were written. */
+export function morphingIn(recipe: CompiledAsset, { into }: Written): Morphing[] {
+  const groupOf = groupIn(recipe);
+  const own = new Set(recipe.parts.map((p) => p.name));
+  return recipe.parts.flatMap((p): Morphing[] => {
+    const targets = p.mesh?.morphs?.map((m) => m.name) ?? [];
+    if (targets.length === 0) return [];
+    const halves = [p.name, bareTwin(p, own, into)];
+    const written = halves.flatMap((half) => (half === undefined ? [] : (into.get(half) ?? [])));
+    return [{ part: p.name, group: groupOf(p), targets, into: [...new Set(written)] }];
+  });
+}
+
+/** Of `all`, those a weights track on `name` drives in `clip`. */
+export function drivenIn(clip: Clip, name: string, all: readonly Morphing[]): Morphing[] {
+  const keyed = new Set(
+    clip.tracks.flatMap((t) => ('part' in t && t.path === 'weights' ? [t.part] : [])),
+  );
+  return all.filter((m) => m.part === name || (m.group === name && !keyed.has(m.part)));
+}
+
+/** The targets one key on the part or group `name` gives weights to, in their order. */
+export function targetOrder(lods: readonly CompiledAsset[], name: string): string[] {
+  const named = lods.flatMap((l) => {
+    const groupOf = groupIn(l);
+    return l.parts.flatMap((p) =>
+      p.mesh?.morphs?.length && (p.name === name || groupOf(p) === name)
+        ? p.mesh.morphs.map((m) => m.name)
+        : [],
+    );
+  });
+  return [...new Set(named)];
+}

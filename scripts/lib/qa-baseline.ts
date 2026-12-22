@@ -1,6 +1,6 @@
 // The QA ratchet's list (scripts/lib/qa-ratchet.ts): findings of `connections-far` and `inside-out`
 // on assets that shipped before those gates (2026-12-22), with what their owner should do next.
-// Only ever delete entries: an asset gets better, the list does not get longer.
+// Every one of them is mended: it is empty and stays so (qa-ratchet.test.ts).
 
 export interface QaException {
   readonly code: string;

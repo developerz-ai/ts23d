@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
 import { killedAfter, refusing } from './fixture-stopped.ts';
 import { clearDrafts, draftName } from './scratch.ts';
-import { outDir, writeNew, writeTogether, writeWhole } from './write-file.ts';
+import { outDir, removeIf, writeNew, writeTogether, writeWhole } from './write-file.ts';
 
 /** Another program holds the file open. */
 const IN_USE = Object.assign(new Error('in use'), { code: 'EBUSY' });
@@ -176,6 +176,47 @@ it('writeNew never touches a file that is there', async () => {
   expect(await writeNew(at, 'other')).toBe(false);
   expect(await readdir(join(dir, 'new'))).toEqual(['README.md']);
   expect(await readFile(at, 'utf8')).toBe('mine');
+});
+
+it('removeIf deletes the file it judged, never one put in its place meanwhile', async () => {
+  const at = await outDir(dir, 'judged');
+  const path = join(at, 'a.sheet');
+  const mine = async (p: string): Promise<boolean> => (await readFile(p, 'utf8')) === 'mine';
+  await writeFile(path, 'mine');
+  await removeIf(path, mine);
+  expect(await readdir(at)).toEqual([]);
+  // Theirs from the start; and theirs from the moment after ours was judged.
+  await writeFile(path, 'theirs');
+  await removeIf(path, mine);
+  let looks = 0;
+  await writeFile(path, 'mine');
+  await removeIf(path, async (p) => {
+    const was = await mine(p);
+    if (looks++ === 0) {
+      await rm(p);
+      await writeFile(p, 'theirs');
+    }
+    return was;
+  });
+  expect(looks).toBe(2);
+  expect(await readdir(at)).toEqual(['a.sheet']);
+  expect(await readFile(path, 'utf8')).toBe('theirs');
+  // Gone before it could be taken: another run removed it.
+  await removeIf(path, async (p) => {
+    await rm(p);
+    return true;
+  });
+  expect(await readdir(at)).toEqual([]);
+});
+
+it('writeNew passes over a draft name that is taken: process ids repeat, and that one is not ours', async () => {
+  const at = await outDir(dir, 'drafts');
+  const next = Number(/-(\d+)\.tmp$/.exec(draftName('a.ts'))?.[1]) + 1;
+  const theirs = [0, 1, 2].map((n) => `.t3d-a.ts.${process.pid}-${next + n}.tmp`);
+  for (const name of theirs) await writeFile(join(at, name), 'theirs');
+  expect(await writeNew(join(at, 'a.ts'), 'mine')).toBe(true);
+  expect((await readdir(at)).toSorted()).toEqual([...theirs, 'a.ts'].toSorted());
+  for (const name of theirs) expect(await readFile(join(at, name), 'utf8')).toBe('theirs');
 });
 
 it('writeNew on a drive without hard links: whole at once, and never over a file that is there', async () => {

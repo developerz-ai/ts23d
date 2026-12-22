@@ -72,6 +72,23 @@ describe('station_halt surfaces', () => {
       expect(seen).toEqual([]);
     });
 
+  it('both dials of the platform clock face away from its case', () => {
+    // Each faced the other: an engine drew a brown box.
+    const m = compile(station_halt, { lod: 0 }).parts.find((p) => p.name === 'clock')?.mesh;
+    if (!m) throw new Error('no clock');
+    const dials = { left: 0, right: 0 };
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const [a, b, c] = cornersOf(m, t);
+      const off = [a, b, c].map(({ p }) => p[1] - 1.2);
+      if (!off.every((y) => Math.abs(Math.abs(y) - 0.051) < 1e-4)) continue;
+      const out = cross(a.p, b.p, c.p)[1] * (off[0] ?? 0);
+      expect(out).toBeGreaterThan(0);
+      if ((off[0] ?? 0) > 0) dials.left++;
+      else dials.right++;
+    }
+    expect(dials).toEqual({ left: 2, right: 2 });
+  });
+
   it('the sheets lap at the same places on top of the canopy and under it', () => {
     const m = compile(station_halt, { lod: 2 }).parts.find((p) => p.name === 'canopy')?.mesh;
     if (!m) throw new Error('no canopy');

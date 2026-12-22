@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ real_valley** in 3D](https://developerz-ai.github.io/ts23d/real_valley/)<br>146k / 39.5k / 3.96k triangles | [![real_valley beauty render](out/real_valley/hero.png)](out/real_valley/hero.png) | [![real_valley contact sheet](out/real_valley/sheet.png)](out/real_valley/sheet.png) |
+| [**▶ real_valley** in 3D](https://developerz-ai.github.io/ts23d/real_valley/)<br>146k / 40k / 3.92k triangles | [![real_valley beauty render](out/real_valley/hero.png)](out/real_valley/hero.png) | [![real_valley contact sheet](out/real_valley/sheet.png)](out/real_valley/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -56,8 +56,8 @@ A second fetch on 2026-11-07 gave the same heights hash.
 
 ## Parts the engine needs
 `terrain` (the DEM as a heightfield with four cut sides down to z = 0, open underneath), `forest` (conifer
-impostors, 3-sided spires, 7 600 / 2 300; at LOD2 a closed canopy of up to 1 200 triangles,
-`../_lib/terrain/canopy.ts`; tested) and `river` (the Merced): all static, one draw call.
+impostors, 3-sided spires, 7 600 / 2 280; at LOD2 a continuous canopy of up to 1 200 triangles, its
+skirt open at the foot and buried in the terrain, that keeps off the river, `../_lib/terrain/canopy.ts`; tested) and `river` (the Merced): all static, one draw call.
 LOD by density: 240 / 120 / 32 cells (≈ 145 k / 39 k / 3.9 k triangles, inside the terrain band).
 
 - **Ground** (`cover.ts`): colour by slope, height and drainage. Granite walls with pale fresh sheets,
@@ -65,7 +65,8 @@ LOD by density: 240 / 120 / 32 cells (≈ 145 k / 39 k / 3.9 k triangles, inside
   above 2 420 m, conifer forest on the floor and the gentle rims, dry meadows on the flat floor.
 - **Merced** (`merced.ts`): 30–50 m wide in life. A bed ~2.5 m deep is cut along its course and the water
   lies level in it, with sand bars; the `riverShows` check fails the build if the ground covers more
-  than 1 % of the open water's area, looked at every 2 m, at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road).
+  than 1 % of the open water's area, looked at every 2 m, at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road), or
+  if the forest lies over it (73 % at LOD2 before) or hides more than 10 % from four sides, 45° up.
 - **Crags** (`../_lib/terrain/crags.ts`): steep bare granite carries its own strip of broken faces,
   laid on the face itself, not in plan, so the walls are as sharp as the floor.
 - **Cut sides** (`rock.ts`): massive granite, no beds; three intrusions with steep contacts; under the

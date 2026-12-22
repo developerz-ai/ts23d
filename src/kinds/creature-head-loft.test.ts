@@ -42,6 +42,21 @@ describe('headLoft', () => {
     expect(f([-0.01, 0, 0])).toBeGreaterThan(0);
   });
 
+  it('lies wholly inside its bounds, whichever way its sides lean: a jaw was planed flat by them', () => {
+    // The mesher clamps the field to the box, so what stands out of it is cut off.
+    for (const taper of [-0.3, 0, 0.3]) {
+      const leaning = headLoft(
+        HEAD.map((s) => ({ ...s, taper })),
+        0.008,
+      );
+      const [lo, hi] = leaning.bounds;
+      const along = (k: 0 | 2, i: number): number => lo[k] + ((hi[k] - lo[k]) * i) / 60;
+      for (let i = 0; i <= 60; i++)
+        for (let j = 0; j <= 60; j++)
+          expect(leaning.field([along(0, i), hi[1], along(2, j)])).toBeGreaterThan(0);
+    }
+  });
+
   it('is never steeper than the mesher assumes (1.25) in and round the head', () => {
     const rng = createRng(3);
     const h = 1e-5;

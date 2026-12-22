@@ -13,7 +13,12 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startBlenderSession, stopBlenderSession } from './blender-session.ts';
-import { endSession, takeSessionLock, waitForExit } from './blender-session-process.ts';
+import {
+  endSession,
+  sessionAlive,
+  takeSessionLock,
+  waitForExit,
+} from './blender-session-process.ts';
 import { type FakeTool, fakeBlenderSession } from './fake-tool.ts';
 import { procStartTime } from './proc-owner.ts';
 
@@ -178,13 +183,30 @@ describe('waiting for a hung session without /proc', () => {
   };
   const id = { pid: process.pid, token: 't', job: 'j' };
 
-  test('the grace is a deadline, however slow each probe is', async () => {
+  test('the grace is a deadline: a hung probe gets what is left of it, and no more', async () => {
+    const waits = async (ms: number) => {
+      let now = 0;
+      const probes: number[] = [];
+      const gone = await waitForExit(id, 'no-dir', ms, '/nonexistent', {
+        now: () => now,
+        sleep: async (n) => {
+          now += n;
+        },
+        alive: async (_id, _dir, _proc, probeMs = Number.NaN) => {
+          probes.push(probeMs);
+          now += probeMs; // it never answers: it takes all it is given
+          return true;
+        },
+      });
+      return { gone, probes, now };
+    };
+    expect(await waits(300)).toEqual({ gone: false, probes: [300], now: 300 });
+    expect(await waits(2_500)).toEqual({ gone: false, probes: [1_000, 1_000, 400], now: 2_500 });
+  });
+
+  test('a probe of a session that never answers ends by its own limit, and says busy', async () => {
     await withHungSession(async (dir) => {
-      const t0 = performance.now();
-      expect(await waitForExit(id, dir, 300, '/nonexistent')).toBe(false);
-      const took = performance.now() - t0;
-      expect(took).toBeGreaterThanOrEqual(250);
-      expect(took).toBeLessThan(4000); // six full probes would take six seconds
+      expect(await sessionAlive(id, dir, '/nonexistent', 50)).toBe(true);
     });
   });
 

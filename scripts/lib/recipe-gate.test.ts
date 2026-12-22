@@ -4,7 +4,8 @@ import { describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runTests, staleOutputs } from './recipe-gate.ts';
+import { append } from './files.ts';
+import { gateFolder, runTests, staleOutputs } from './recipe-gate.ts';
 
 async function outputs(files: readonly string[], tris = [12, 8, 4]): Promise<string> {
   const dir = join(await mkdtemp(join(tmpdir(), 'ts23d-recipes-')), 'crate');
@@ -16,6 +17,14 @@ async function outputs(files: readonly string[], tris = [12, 8, 4]): Promise<str
     );
   return dir;
 }
+
+it('takes a million findings, and nothing in the gate spreads a list of them into a call', async () => {
+  const all = [0];
+  append(all, new Array(1_000_000).fill(1));
+  expect(all).toHaveLength(1_000_001);
+  const gate = await Bun.file(join(import.meta.dir, 'recipe-gate.ts')).text();
+  expect(gate).not.toMatch(/\.push\(\.\.\./);
+});
 
 describe('staleOutputs', () => {
   it('reports a missing sheet.png beside hero.png and manifest.json', async () => {
@@ -66,4 +75,32 @@ describe('runTests', () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+});
+
+it('warns of a clip whose keys lie at the rest position, once, and fails nothing for it', async () => {
+  const dir = await outputs(['manifest.json', 'hero.png', 'sheet.png'], [12, 12, 12]);
+  const from = (path: string): string => JSON.stringify(join(import.meta.dir, '../../src', path));
+  const file = join(dir, 'lift.ts');
+  await writeFile(
+    file,
+    `import { defineAsset } from ${from('core/index.ts')};
+import { box } from ${from('primitives/index.ts')};
+const keys = { times: Float32Array.of(0), values: Float32Array.of(0, 0, 2) };
+export const lift = defineAsset({
+  name: 'crate',
+  kind: 'prop',
+  budget: { triangles: [99, 99, 99] },
+  clips: [
+    { name: 'up', seconds: 1, loop: true, tracks: [{ part: 'hull', path: 'translation', ...keys }] },
+  ],
+  build: (ctx) => {
+    ctx.part('post', box({ size: [0.2, 0.2, 2.1], color: [0.5, 0.5, 0.5] }));
+    ctx.part('hull', box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] }), { at: [0, 0, 2] });
+  },
+});
+`,
+  );
+  const { violations, warnings } = await gateFolder(dir, file, []);
+  expect(warnings.filter((w) => w.message.includes("clip 'up'"))).toHaveLength(1);
+  expect(violations.filter((v) => /clip|offsets/.test(v.message))).toEqual([]);
 });

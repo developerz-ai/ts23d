@@ -177,10 +177,10 @@ function sidewallRings(t: TyreSize, segments: number): Mesh {
   const ringAt = (r: number, h: number, w: number): Mesh =>
     lathe({
       profile: [
-        [r - w / 2, sw * 0.995],
-        [r - w / 4, sw * 0.995 + h],
-        [r + w / 4, sw * 0.995 + h],
         [r + w / 2, sw * 0.995],
+        [r + w / 4, sw * 0.995 + h],
+        [r - w / 4, sw * 0.995 + h],
+        [r - w / 2, sw * 0.995],
       ],
       segments,
       axis: 'y',
@@ -191,14 +191,16 @@ function sidewallRings(t: TyreSize, segments: number): Mesh {
   return ringAt(t.rim + t.side * 0.52, 0.0015, 0.006);
 }
 
-export function tyre(lod: Lod, t: TyreSize): Mesh {
+/** `lip`: how far out the rim's lip starts (y). The far tyre ends on it: the lip used to stand on its
+ *  own a finger off the bead. */
+export function tyre(lod: Lod, t: TyreSize, lip: number): Mesh {
   if (lod === 2)
     return lathe({
       profile: [
         [t.rim, -t.width * 0.45],
         [t.rim + t.side, -t.width * 0.43],
         [t.rim + t.side, t.width * 0.43],
-        [t.rim, t.width * 0.45],
+        [t.rim + 0.004, lip],
       ],
       segments: FAR_SEGMENTS,
       axis: 'y',

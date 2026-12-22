@@ -91,7 +91,8 @@ export function crown(
       const ak = a + (loose && k > 0 ? bond(k - 1) : bond(k));
       out.push(
         place(
-          crownStone(lod, mid, (Math.PI / n) * 0.965, loose ? rng.fork(`s${i}_${k}`) : null, k2),
+          // Side by side with no daylight between them: their own tones tell them apart.
+          crownStone(lod, mid, (Math.PI / n) * 0.999, loose ? rng.fork(`s${i}_${k}`) : null, k2),
           {
             at: [
               at[0] + dmath.cos(ak) * mid,

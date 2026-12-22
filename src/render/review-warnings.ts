@@ -2,6 +2,8 @@
 // and the fix. Warnings, not failures — the image metrics are proxies; the vision pass decides.
 // Codes are stable `T3D_REVIEW_*` (rows in docs/architecture/errors.md, so explain_error answers).
 
+import { BACKS_FIX, backFaults } from '../core/index.ts';
+import type { LodBacks } from './backs.ts';
 import type { ExposureStats, MaskStats } from './metrics.ts';
 
 export interface ViewMetrics {
@@ -25,6 +27,8 @@ export interface ReviewMetrics {
   readonly triangles: readonly number[];
   readonly hero: ExposureStats;
   readonly views: readonly ViewMetrics[];
+  /** Back faces seen per LOD and view, what `backs.png` shows in magenta. */
+  readonly backs: readonly LodBacks[];
   readonly warnings: readonly ReviewWarning[];
 }
 
@@ -52,6 +56,9 @@ export function warningsOf(m: Omit<ReviewMetrics, 'warnings'>): ReviewWarning[] 
         message: `${v.view}: LOD0↔LOD2 silhouette IoU ${f(v.lodIoU)} < ${t.lodIoU}`,
         fix: 'keep the LOD2 massing on the LOD0 silhouette — same outer envelope, fewer cuts (see lods.png)',
       });
+  for (const { lod, views } of m.backs)
+    for (const { message } of backFaults(views))
+      out.push({ code: 'T3D_REVIEW_BACKS', message: `LOD${lod}: ${message}`, fix: BACKS_FIX });
   const h = m.hero;
   if (h.span < t.heroSpanMin)
     out.push({

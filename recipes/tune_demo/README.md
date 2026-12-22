@@ -28,7 +28,7 @@ potter's stamp; `weather()` chips the lip bead and foot ring and settles dust on
 LOD: 40 / 20 profile stations at LOD0 / LOD1 and 36 / 18 sides; LOD2 has one station per feature
 (foot rim, stem, lower body, belly, shoulder, neck, lip roll) at 14 sides, closes the mouth, drops
 the pads, stamp, titulus, runs and chips, and keeps the soil, foot and lip colour as bands by
-height (≈ 4.75k / 1.34k / 288 triangles, inside the prop band).
+height. All three are inside the prop band.
 
 ## Specs
 | Dimension | Value (m) | Source |

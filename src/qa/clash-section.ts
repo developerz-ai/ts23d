@@ -1,19 +1,19 @@
 // Extra clash samples where a sweep is thin: sections of a static mesh through the band a thin
 // moving body fills (a rotor's disc, a door leaf's slide). Plain STEP sampling can step over a
 // 2 cm band; here every triangle that crosses the band is cut by planes ≤ 1 cm apart inside it
-// and each cut is sampled along its length, so whatever pierces the band lands samples in it.
+// and each cut is sampled along its length inside the sweep's box, so whatever pierces the band lands
+// samples in it.
 
 import type { Mesh, Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import { dot, type Volume } from './clash-sweep.ts';
+import { clipSegment } from './segment-contact.ts';
 
 /** Bands thicker than this are covered by the ordinary STEP sampling. */
 const THIN = 0.1;
 /** Plane spacing across the band, and sample spacing along each cut. */
 const GAP = 0.01;
 const ALONG = 0.02;
-
-type Band = NonNullable<Volume['band']>;
 
 const gap = (p: Vec3, q: Vec3): number => dmath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
 
@@ -30,8 +30,10 @@ function farthest(ends: readonly Vec3[]): readonly [Vec3?, Vec3?] {
   return best;
 }
 
-/** Section samples of `mesh` inside `band`, xyz after xyz; none for a band thick enough not to need them. */
-export function sectionSamples(mesh: Mesh, band: Band): number[] {
+/** Section samples of `mesh` in the band and box of a sweep, xyz after xyz; none for a band thick
+ *  enough not to need them. */
+export function sectionSamples(mesh: Mesh, { band, min, max }: Volume): number[] {
+  if (!band) return [];
   const width = band.hi - band.lo;
   if (!(width > 0) || width >= THIN) return [];
   const planes = Math.max(1, Math.ceil(width / GAP));
@@ -56,8 +58,10 @@ export function sectionSamples(mesh: Mesh, band: Band): number[] {
         const f = (level - da) / (db - da);
         ends.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
       }
-      const [p, q] = farthest(ends);
-      if (!p || !q) continue;
+      const [from, to] = farthest(ends);
+      const cut = from && to && clipSegment(from, to, min, max);
+      if (!cut) continue;
+      const [p, q] = cut;
       const n = Math.max(1, Math.ceil(gap(p, q) / ALONG));
       for (let s = 0; s <= n; s++) {
         const f = s / n;

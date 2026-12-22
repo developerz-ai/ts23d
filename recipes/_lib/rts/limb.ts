@@ -54,7 +54,16 @@ export interface Surface {
   readonly stations: readonly Station[];
   /** Where the first ring's outside faces (its front is +X). */
   readonly outside: Vec3;
+  /** How far inside its round the flats of the body lie as it is drawn, a share of the radius
+   *  (`flatOf` its sides): gear's edges sink that deep, or they end in the air over a flat. */
+  readonly flat: number;
 }
+
+/** A polygon inside its circle looks thinner the fewer its sides: a ring is drawn this much larger, to
+ *  the same mean radius. */
+const grown = (sides: number): number => 2 / (1 + dmath.cos(Math.PI / sides));
+/** `Surface.flat` of a limb drawn with `sides`: 4 % on eight, 7 % on six, 17 % on four. */
+export const flatOf = (sides: number): number => 1 - grown(sides) * dmath.cos(Math.PI / sides);
 
 /** The rings a LOD draws. */
 const drawn = (stations: readonly Station[], lod: Lod): readonly Station[] =>
@@ -158,6 +167,27 @@ export function onRing(p: Placed, a: number, lift = 0): Vec3 {
   return add(p.s.at, add(scale(p.front, x), scale(p.side, y)));
 }
 
+/** The point at angle `a` on a ring as `limb` draws it with `sides`: on the flat between two corners,
+ *  half a step off the axis, `lift` metres proud of it. */
+export function drawnAt(p: Placed, a: number, sides: number, lift = 0): Vec3 {
+  const step = (2 * Math.PI) / sides;
+  const drawn = (k: number): Vec3 =>
+    add(p.s.at, scale(sub(onRing(p, (k + 0.5) * step), p.s.at), grown(sides)));
+  /** Which way the flat from corner `k` to the next looks, in the plane of the ring. */
+  const facing = (k: number): Vec3 => {
+    const [from, along] = [sub(drawn(k), p.s.at), normalize(sub(drawn(k + 1), drawn(k)))];
+    return normalize(sub(from, scale(along, dot(from, along))));
+  };
+  /** A corner moved out until both flats that meet on it are `lift` further. */
+  const corner = (k: number): Vec3 => {
+    const [m, n] = [facing(k - 1), facing(k)];
+    return add(drawn(k), scale(add(m, n), lift / (1 + dot(m, n))));
+  };
+  const at = a / step - 0.5;
+  const k = Math.floor(at + 1e-9);
+  return between(corner(k), corner(k + 1), at - k);
+}
+
 export interface LimbOptions {
   readonly lod: Lod;
   readonly stations: readonly Station[];
@@ -174,8 +204,7 @@ export interface LimbOptions {
 /** Loft a limb through its stations. Rings a coarser LOD drops are skipped, never decimated. */
 export function limb(o: LimbOptions): Mesh {
   const placed = framed(drawn(o.stations, o.lod), o.front ?? [1, 0, 0], o.outside ?? [0, 1, 0]);
-  // A polygon inside its circle looks thinner the fewer its sides: grow it to the same mean radius.
-  const round = 2 / (1 + dmath.cos(Math.PI / o.segments));
+  const round = grown(o.segments);
   const rings = placed.map((p, i) =>
     Array.from({ length: o.segments }, (_, k) => {
       // Half a step off the axis: a flat faces front, so a four-sided far limb is not a diamond.
@@ -218,11 +247,4 @@ export function limbPair(o: Omit<LimbOptions, 'capStart' | 'capEnd'>, cut: numbe
   };
   const all = m.positions.length / 3;
   return [part(0, (ring + 1) * row), part(ring * row, all)];
-}
-
-/** Far cloth whose front is another colour: what was strapped on it near, at no triangle. */
-export function fronted(m: Mesh, color: Vec3): Mesh {
-  const colors = m.colors.slice();
-  for (let v = 0; v < colors.length; v += 3) if ((m.normals[v] ?? 0) > 0.4) colors.set(color, v);
-  return { ...m, colors };
 }

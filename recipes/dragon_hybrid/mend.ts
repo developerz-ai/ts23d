@@ -7,10 +7,11 @@
 import type { ChainedModel, Mesh, Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
 import { heal } from '../_lib/creature/hybrid/heal.ts';
-import { sstep, strokeAt } from '../_lib/creature/hybrid/noise.ts';
+import { sstep, strokeAt, strokesBox } from '../_lib/creature/hybrid/noise.ts';
 import { each, type Maps, mended } from '../_lib/creature/hybrid/paint.ts';
 import { bonesOf, type Cut } from '../_lib/creature/hybrid/rest.ts';
 import { smoothMesh } from '../_lib/creature/hybrid/smooth.ts';
+import { boxed } from '../_lib/creature/hybrid/surface.ts';
 import { drakeCuts, wingAt } from './wear.ts';
 
 export function mendDrake(built: ChainedModel): ChainedModel {
@@ -30,8 +31,10 @@ export function mendDrake(built: ChainedModel): ChainedModel {
           [0, 0, 1.5 * off],
           [-off, 0, 0],
         ],
-        wider: 1.2,
-        tone: 0.05 * h,
+        // Over the whole lip: divided back out it stands up to twice as bright as the hide beyond it,
+        // so it must neither show nor set the tone.
+        wider: 2.3,
+        tone: 0.04 * h,
       });
       unscar(maps, slashes, {
         where: right(wing),
@@ -67,12 +70,19 @@ const fromTear = (p: Vec3): number =>
 
 /** The middle of the right wing's skin, texel by texel, as the paint step took it. */
 export function sailCentre(maps: Maps, wing: (p: Vec3) => number): Vec3 {
-  const sum = [0, 0, 0, 0];
-  each(maps.skin, (_, p) => {
-    const w = p[1] < 0 ? wing(p) : 0;
-    for (const [k, c] of [...p, 1].entries()) sum[k] = (sum[k] ?? 0) + c * w;
-  });
-  const [x = 0, y = 0, z = 0, n = 1] = sum;
+  let [x, y, z, n] = [0, 0, 0, 0];
+  each(
+    maps.skin,
+    (_, p) => {
+      const w = p[1] < 0 ? wing(p) : 0;
+      if (w === 0) return;
+      x += p[0] * w;
+      y += p[1] * w;
+      z += p[2] * w;
+      n += w;
+    },
+    boxed({ y: [Number.NEGATIVE_INFINITY, 0] }),
+  );
   return [x / n, y / n, z / n];
 }
 
@@ -87,8 +97,23 @@ interface Patch {
 /** The lip divides back out (it was multiplied by 0.4); the skin inside takes the hide near by. */
 function unscar(maps: Maps, cuts: readonly Cut[], o: Patch): void {
   for (const { lip } of cuts)
-    maps.dab((p) => ({ shade: 1 / (1 - 0.6 * o.where(p) * strokeAt(lip, p)) }));
-  const mask = (p: Vec3) =>
-    o.where(p) > 0 ? Math.max(...cuts.map((c) => sstep(0, 0.2, strokeAt(c.skin, p, o.wider)))) : 0;
-  heal(maps, { mask, steps: o.steps, tone: o.tone });
+    maps.dab(
+      (p) => {
+        const painted = strokeAt(lip, p);
+        return painted === 0 ? null : { shade: 1 / (1 - 0.6 * o.where(p) * painted) };
+      },
+      strokesBox([lip]),
+    );
+  const within = strokesBox(cuts.map((c) => c.skin));
+  heal(maps, { mask: healMask(cuts, o), within, steps: o.steps, tone: o.tone });
 }
+
+/** 0..1: how much of a place is healed, by how strongly the cut was painted there: next to nothing at
+ *  a hundredth, where hide runs into wing, and all of it from a fifth on. (Healed by the painted
+ *  share itself, half a scar would keep a quarter.) */
+export const healMask =
+  (cuts: readonly Pick<Cut, 'skin'>[], o: Pick<Patch, 'where' | 'wider'>) =>
+  (p: Vec3): number => {
+    const painted = Math.max(...cuts.map((c) => strokeAt(c.skin, p, o.wider)));
+    return painted === 0 ? 0 : sstep(0, 0.2, Math.max(0, o.where(p)) * painted);
+  };

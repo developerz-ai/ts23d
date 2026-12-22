@@ -4,15 +4,23 @@
 // bone (its joint node in every LOD tree) or a part (its node, when the GLB still has it as a
 // pivot). Keys are relative to rest: rotation turns from the rest pose, translation offsets the
 // rest position in the frame of the parent the recipe gave the part, scale is absolute, `weights`
-// drives the node's morph targets. LOD trees share a sampler when their node's rest pose (or morph
-// count) is the same, so a clip is stored once per distinct rest in a single-file GLB; a LOD
+// drives the morph targets of the part or of a group's parts by name, in whichever meshes they were
+// written (morph-routes.ts). LOD trees share a sampler when their node's rest pose (or list of targets) is
+// the same, so a clip is stored once per distinct rest in a single-file GLB; a LOD
 // without the part's morph targets gets no weights key (clip-channels.ts: the rule the manifest's
 // `clips` follows too).
 
-import { type Clip, dmath, RUN_CLIP, type Track, Ts23dError } from '../core/index.ts';
+import {
+  type Clip,
+  type CompiledAsset,
+  dmath,
+  RUN_CLIP,
+  type Track,
+  Ts23dError,
+} from '../core/index.ts';
 import type { BinWriter, Json } from './bin-writer.ts';
-import { keysNode } from './clip-channels.ts';
 import type { GltfDoc } from './hierarchy.ts';
+import { drivenIn, type Morphing, targetOrder } from './morph-routes.ts';
 import { turned } from './pivot-space.ts';
 
 /** Authoring frame Z up, +X front → glTF Y up, +Z front: maps +X→+Z, +Z→+Y, +Y→+X. */
@@ -21,6 +29,10 @@ export const Z_UP_TO_Y_UP = [-0.5, -0.5, -0.5, 0.5];
 /** One LOD tree's named nodes: parts (pivots that survived merging) and joints. */
 export interface ClipTree {
   readonly parts: ReadonlyMap<string, number>;
+  /** The recipe's parts with morph targets, and the meshes those were written into. */
+  readonly morphs: readonly Morphing[];
+  /** Every exported part's node, generated ones too. */
+  readonly nodes: ReadonlyMap<string, number>;
   readonly joints: ReadonlyMap<string, number>;
   /** Parts whose parent in the file is turned against the recipe's (`parentTurns`), and by how much. */
   readonly turns: ReadonlyMap<string, number>;
@@ -74,21 +86,66 @@ function valuesOf(doc: GltfDoc, node: number, t: Track, yaw: number): Float32Arr
   return out;
 }
 
-function morphCount(doc: GltfDoc, node: number): number {
+/** Names of the morph targets on `node`'s mesh, in its order. */
+function targetsOn(doc: GltfDoc, node: number): readonly string[] {
   const mesh = doc.nodes[node]?.['mesh'];
   const m = typeof mesh === 'number' ? doc.meshes[mesh] : undefined;
-  return ((m?.['weights'] as number[] | undefined) ?? []).length;
+  return (m?.['extras'] as { targetNames?: readonly string[] } | undefined)?.targetNames ?? [];
 }
 
 /** What a track's absolute keys depend on at `node`: two LOD trees share a sampler only when equal. */
 function restKey(doc: GltfDoc, node: number, t: Track, yaw: number): string {
   const n = doc.nodes[node] ?? {};
   if (t.path === 'translation') return JSON.stringify([n['translation'] ?? null, yaw]);
-  if (t.path === 'rotation') return JSON.stringify(n['rotation'] ?? null);
-  return t.path === 'weights' ? String(morphCount(doc, node)) : '';
+  return t.path === 'rotation' ? JSON.stringify(n['rotation'] ?? null) : '';
 }
 
-function clipJson(doc: GltfDoc, c: Clip, trees: readonly ClipTree[]): Json {
+/**
+ * The nodes a `weights` track drives in one LOD, each with the keys for the targets it holds, in the
+ * order its mesh holds them. `order`: the targets a key gives weights to. None in a LOD that dropped
+ * them all (LOD-gated).
+ */
+function weightKeys(
+  doc: GltfDoc,
+  t: Track,
+  order: readonly string[],
+  driven: readonly Morphing[],
+  tree: ClipTree,
+): [number, Float32Array][] {
+  return [...new Set(driven.flatMap((m) => m.into))].flatMap((part): [number, Float32Array][] => {
+    const node = tree.nodes.get(part);
+    const held = node === undefined ? [] : targetsOn(doc, node);
+    const from = held.map((target) => order.indexOf(target));
+    if (node === undefined || !from.some((k) => k >= 0)) return [];
+    if (from.length === order.length && from.every((k, i) => k === i)) return [[node, t.values]];
+    const keys = Float32Array.from({ length: t.times.length * from.length }, (_, i) => {
+      const k = from[i % from.length] ?? -1;
+      return k < 0 ? 0 : (t.values[Math.floor(i / from.length) * order.length + k] ?? 0);
+    });
+    return [[node, keys]];
+  });
+}
+
+/** The targets a `weights` track keys, in the order of its values; [] when no LOD has any. */
+function keyedTargets(c: Clip, t: Track, lods: readonly CompiledAsset[]): readonly string[] {
+  const name = 'part' in t ? t.part : t.bone;
+  const stride = t.values.length / t.times.length;
+  const order = 'part' in t ? targetOrder(lods, name) : [];
+  if (order.length !== stride && !('part' in t && order.length === 0))
+    return unknown(
+      c.name,
+      `${stride} morph weights on '${name}', whose mesh has ${order.length} targets${order.length ? `: ${order.join(', ')}` : ''}`,
+      'give one weight per morph target of that part, in Mesh.morphs order (of a group: every target its parts name, first named first); LOD0 sets the order, and a LOD may drop some: a file of that LOD alone needs the others to read the keys by, toGlb(lod2, { lods: [lod0, lod1, lod2] })',
+    );
+  return order;
+}
+
+function clipJson(
+  doc: GltfDoc,
+  c: Clip,
+  trees: readonly ClipTree[],
+  lods: readonly CompiledAsset[],
+): Json {
   const samplers: Json[] = [];
   const channels: Json[] = [];
   for (const t of c.tracks) {
@@ -104,38 +161,30 @@ function clipJson(doc: GltfDoc, c: Clip, trees: readonly ClipTree[]): Json {
     if (found.length === 0)
       return unknown(
         c.name,
-        `${isBone ? 'bone' : 'part'} '${name}', which has no node in the GLB`,
+        `${isBone ? 'bone' : 'part'} '${name}', which has no node of its own in the GLB`,
         isBone
           ? 'key a bone of the skeleton'
           : 'make the part a pivot (ctx.group or a motion) so merging keeps its node',
       );
-    let nodes = found;
-    if (t.path === 'weights') {
-      const stride = t.values.length / t.times.length;
-      // A LOD that dropped the part's morphs (LOD-gated) gets no weights channel on it.
-      nodes = found.filter((n) => keysNode(t, morphCount(doc, n)));
-      const off = isBone ? found[0] : nodes.find((n) => morphCount(doc, n) !== stride);
-      if (off !== undefined)
-        unknown(
-          c.name,
-          `${stride} morph weights on '${name}', whose mesh has ${isBone ? 0 : morphCount(doc, off)} targets`,
-          'give one weight per morph target of that part, in Mesh.morphs order',
-        );
-    }
+    const order = t.path === 'weights' ? keyedTargets(c, t, lods) : null;
+    const weights =
+      order &&
+      new Map(trees.flatMap((r) => weightKeys(doc, t, order, drivenIn(c, name, r.morphs), r)));
+    const nodes = weights ? [...weights.keys()] : found;
     if (nodes.length === 0) continue;
     // One sampler per distinct rest pose: a pivot placed differently per LOD keys from its own.
     const input = doc.bin.accessor(t.times, 'SCALAR', undefined, true);
     const byRest = new Map<string, number>();
     for (const node of nodes) {
       const yaw = turns.get(node) ?? 0;
-      const key = restKey(doc, node, t, yaw);
+      const key = weights ? JSON.stringify(targetsOn(doc, node)) : restKey(doc, node, t, yaw);
       let sampler = byRest.get(key);
       if (sampler === undefined) {
         samplers.push({
           input,
           output: doc.bin.accessor(
-            valuesOf(doc, node, t, yaw),
-            t.path === 'rotation' ? 'VEC4' : t.path === 'weights' ? 'SCALAR' : 'VEC3',
+            weights?.get(node) ?? valuesOf(doc, node, t, yaw),
+            t.path === 'rotation' ? 'VEC4' : weights ? 'SCALAR' : 'VEC3',
           ),
           interpolation: 'LINEAR',
         });
@@ -148,12 +197,14 @@ function clipJson(doc: GltfDoc, c: Clip, trees: readonly ClipTree[]): Json {
   return { name: c.name, samplers, channels, extras: { seconds: c.seconds, loop: c.loop } };
 }
 
-/** Every animation of the file: rest, run (when parts move), declared clips; [] when none. */
+/** Every animation of the file: rest, run (when parts move), declared clips; [] when none. `lods`: the
+ *  asset's, in the file or not, whose targets a key gives weights to. */
 export function animationsOf(
   doc: GltfDoc,
   roots: readonly number[],
   trees: readonly ClipTree[],
   clips: readonly Clip[],
+  lods: readonly CompiledAsset[],
 ): Json[] {
   const run = doc.channels.length
     ? [{ name: RUN_CLIP, samplers: doc.samplers, channels: doc.channels }]
@@ -161,7 +212,7 @@ export function animationsOf(
   // A clip that keys nothing in this file (only morphs this LOD dropped) is left out: glTF
   // needs at least one channel per animation.
   const named = clips
-    .map((c) => clipJson(doc, c, trees))
+    .map((c) => clipJson(doc, c, trees, lods))
     .filter((a) => (a['channels'] as Json[]).length > 0);
   return run.length || named.length ? [restClip(doc.bin, roots), ...run, ...named] : [];
 }

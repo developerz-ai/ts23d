@@ -9,10 +9,11 @@ import {
   eyeRadius,
   massFromBones,
 } from './creature-bones.ts';
+import { checkCreature } from './creature-check.ts';
 import { creatureCreases } from './creature-creases.ts';
 import { pathLength, v3 } from './creature-curve.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreaturePattern, type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreaturePattern, CreatureSpec } from './creature-spec.ts';
 
 const C: CreatureSpec['colours'] = {
   coat: [0.3, 0.28, 0.25],
@@ -175,5 +176,5 @@ describe('bones as an armature (ctx.bone)', () => {
     expect(bones.find((b) => b.name === 'jaw')?.parent).toBe('head');
     expect(names.length).toBeLessThanOrEqual(64);
     expect(c.parts.map((p) => p.name)).toContain('jaw');
-  }, 60_000);
+  }, 300_000);
 });

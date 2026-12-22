@@ -24,6 +24,9 @@ export interface ReadabilityOptions {
 }
 
 const cache = new WeakMap<Asset, Map<string, { metrics: ArtMetrics; maps: ArtMaps }>>();
+/** What the metrics read, whatever the intent: an asset judged by several `art`s is drawn once. */
+type Views = Omit<Parameters<typeof measureArt>[0], 'art'>;
+const drawn = new WeakMap<Asset, Map<string, Views>>();
 const ids = new WeakMap<object, number>();
 let nextId = 0;
 
@@ -42,6 +45,22 @@ function renderKey(r: BeautyOptions = {}): string {
   );
 }
 
+/** `asset` compiled near and far, and its beauty render. */
+function viewsOf(asset: Asset, o: ReadabilityOptions): Views {
+  const key = `${o.seed ?? ''}|${renderKey(o.render)}`;
+  const per = drawn.get(asset) ?? new Map<string, Views>();
+  drawn.set(asset, per);
+  const seen = per.get(key);
+  if (seen) return seen;
+  const seed = o.seed !== undefined ? { seed: o.seed } : {};
+  const lod0 = compile(asset, { lod: 0, ...seed });
+  const lod2 = compile(asset, { lod: 2, ...seed });
+  const bo: BeautyOptions = { ...o.render, ...ART_RENDER };
+  const views = { lod0, lod2, beauty: renderBeauty(lod0, bo), camera: cameraFor(lod0, bo) };
+  per.set(key, views);
+  return views;
+}
+
 /** All five metrics for `asset` (cached per asset + options within a test run). */
 export function artMetrics(
   asset: Asset,
@@ -56,18 +75,8 @@ export function artMetrics(
   cache.set(asset, per);
   const hit = per.get(key);
   if (hit) return hit;
-  const seed = o.seed !== undefined ? { seed: o.seed } : {};
-  const lod0 = compile(asset, { lod: 0, ...seed });
-  const lod2 = compile(asset, { lod: 2, ...seed });
-  const bo: BeautyOptions = { ...o.render, ...ART_RENDER };
   const art = o.art ?? asset.art;
-  const out = measureArt({
-    lod0,
-    lod2,
-    beauty: renderBeauty(lod0, bo),
-    camera: cameraFor(lod0, bo),
-    ...(art ? { art } : {}),
-  });
+  const out = measureArt({ ...viewsOf(asset, o), ...(art ? { art } : {}) });
   per.set(key, out);
   return out;
 }

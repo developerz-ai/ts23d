@@ -204,7 +204,9 @@ export function elfCardHair(b: BustRecipe, lod: number, over: Field): CardHairSt
   const near = hugStyle(style, { ...o, keep: ['hair_base', 'hair_long', 'hair_top'] });
   // The crown's flat locks twice as dense: at a quarter its front showed the shaded cap.
   const crown = hugStyle(style, { ...o, keep: ['hair_crown'], density: 2 });
-  return { ...near, layers: [...near.layers, ...crown.layers] };
+  // The short locks before the ears, thinned: without them the burn was paint one LOD early.
+  const burn = hugStyle(style, { ...o, keep: ['hair_burn'], density: 0.5, width: 1.2 });
+  return { ...near, layers: [...near.layers, ...crown.layers, ...burn.layers] };
 }
 
 function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {

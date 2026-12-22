@@ -95,9 +95,11 @@ describe.each(['canid', 'ursid', 'felid'] as const)('the far head: %s', (family)
 
   it('looks: dark eyes in the orbits and dark leather at the end', () => {
     const dark = points(m).filter((_, i) => (m.colors[i * 3] ?? 1) < 0.05);
-    const near = (at: Vec3, r: number): boolean =>
-      dark.some((p) => v3.len(v3.sub([p[0], Math.abs(p[1]), p[2]], at)) < r);
-    expect(near(l.eye.centre, l.eye.r * 1.6)).toBe(true);
+    const near = (at: Vec3, r: number): boolean => dark.some((p) => v3.len(v3.sub(p, at)) < r);
+    // (Each side on its own: folded onto one, a single eye passed for both.)
+    const [x, y, z] = l.eye.centre;
+    expect(y).toBeGreaterThan(l.eye.r);
+    for (const side of [1, -1]) expect(near([x, side * y, z], l.eye.r * 1.6)).toBe(true);
     expect(near(l.nose, l.rt)).toBe(true);
     expect(Math.max(...dark.map((p) => p[0]))).toBeGreaterThan(0.97 * l.L);
   });
@@ -118,6 +120,41 @@ describe('a head without a measured profile', () => {
       ),
     ).toBeNull();
   });
+});
+
+describe('a head built for its shape only (`paint: false`)', () => {
+  const PATTERNED: CreatureSpec = { ...base, pattern: { kind: 'stripes', scale: 0.08 } };
+  const measured: CreatureSpec = { ...PATTERNED, family: 'canid', face: { preset: 'canid' } };
+  /** The colours on the far head part, its ears' too. */
+  const shades = (spec: CreatureSpec, paint: boolean): Vec3[] => {
+    const { parts } = compile(defineCreature({ name: 'flat', spec, options: { paint } }), {
+      lod: 2,
+    });
+    const c = parts.find((p) => p.name === 'head')?.mesh?.colors ?? new Float32Array();
+    const rgb = Array.from({ length: c.length / 3 }, (_, i) => c.slice(i * 3, i * 3 + 3).join());
+    return [...new Set(rgb)].map((t) => t.split(',').map(Number) as [number, number, number]);
+  };
+  const NOSE = base.colours.nose;
+  const EYE: Vec3 = [0.03, 0.025, 0.02];
+  const has = (all: readonly Vec3[], c: Vec3): boolean =>
+    all.some((q) => v3.len(v3.sub(q, c)) < 1e-6);
+
+  it('wears the flat coat, its nose and its two eyes, and no paint', () => {
+    expect(shades(measured, true).length).toBeGreaterThan(20);
+    const bare = shades(measured, false);
+    for (const c of [COAT, NOSE, EYE]) expect(has(bare, c)).toBe(true);
+    expect(bare.length).toBe(3);
+  }, 60_000);
+
+  it('sculpted, it has no eye spot: only the nose, running out into the coat', () => {
+    expect(has(shades(PATTERNED, true), COAT)).toBe(false);
+    const bare = shades(PATTERNED, false);
+    expect(has(bare, COAT)).toBe(true);
+    for (const c of bare) {
+      const t = (c[0] - NOSE[0]) / (COAT[0] - NOSE[0]);
+      expect(v3.len(v3.sub(c, v3.lerp(NOSE, COAT, t)))).toBeLessThan(1e-6);
+    }
+  }, 60_000);
 });
 
 describe('a head a recipe sculpts on', () => {

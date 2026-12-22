@@ -133,6 +133,18 @@ function blink(mesh: Mesh, e: EyeSpec, h: HeadFrame): Mesh {
   return { ...mesh, morphs: [...(mesh.morphs ?? []), sumMorphs('blink', morph(1), morph(-1))] };
 }
 
+/** The widest blend a fore wrist folds with. A stout pastern (short for its thickness) is all blend
+ *  band at the body's width, and a 115° swing fold flattened it to half its volume; a sole does not
+ *  fold that way. */
+function wristBlend(b: Bones): number {
+  const fore = b.legs.find((l) => l.name === 'fore');
+  const [wrist, paw] = [fore?.joints[2], fore?.joints[3]];
+  if (!fore || !wrist || !paw || b.stance === 'plantigrade') return Number.POSITIVE_INFINITY;
+  const long = dmath.norm([wrist[0] - paw[0], wrist[1] - paw[1], wrist[2] - paw[2]]);
+  const slim = long / (fore.radii[2] ?? long);
+  return long * (0.45 + 0.8 * Math.min(0.25, Math.max(0, slim - 1.75)));
+}
+
 export function creatureRig(
   b: Bones,
   bones: readonly Bone[],
@@ -151,7 +163,7 @@ export function creatureRig(
   const head = all.filter((i) => /^(head|neck_\d+|ear_[lr])$/.test(local(bones[i] as Bone)));
   const bare = Math.max(b.limbR, b.height * 0.05) * 0.5;
   // (More than a third over, and a fox's wrist folds flat.)
-  const blend = bare + Math.min(coat * 0.25, bare * 0.33);
+  const blend = Math.min(bare + Math.min(coat * 0.25, bare * 0.33), wristBlend(b));
   return {
     body: (mesh) => splitMid(skinWeights(mesh, flesh, { blend, only: body }), mids),
     head: (mesh, lod) =>

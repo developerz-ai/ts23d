@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    17989,
-    3670,
-    668
+    19947,
+    3804,
+    788
   ],
   "drawCalls": [
     2,
@@ -127,15 +127,15 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1144,
-      "actual": 0.1144,
+      "target": 0.1317,
+      "actual": 0.1317,
       "eligible": "convex-edges",
-      "area": 539.4253,
+      "area": 556.7255,
       "by": {
         "hall_masonry": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 256.5216
+          "area": 227.9996
         },
         "hall_plinth": {
           "target": 0.12,
@@ -145,12 +145,12 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 140.3496
+          "area": 141.1819
         },
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 24.5477
+          "area": 69.5376
         }
       }
     },
@@ -158,18 +158,18 @@
       "target": 0.7,
       "actual": 0.7,
       "eligible": "fasteners | below-fasteners",
-      "area": 4.1344
+      "area": 8.3439
     },
     "moss": {
-      "target": 0.4404,
-      "actual": 0.4404,
+      "target": 0.4399,
+      "actual": 0.4399,
       "eligible": "ground-near & !down-facing ; ground-near & side-facing",
-      "area": 163.4088,
+      "area": 156.3509,
       "by": {
         "hall_masonry": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 98.8277
+          "area": 91.7698
         },
         "hall_plinth": {
           "target": 0.4,
@@ -184,15 +184,15 @@
       }
     },
     "mud": {
-      "target": 0.539,
-      "actual": 0.539,
+      "target": 0.5384,
+      "actual": 0.5384,
       "eligible": "ground-near & !up-facing ; ground-near & side-facing ; ground-near",
-      "area": 143.4832,
+      "area": 135.6246,
       "by": {
         "hall_masonry": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 104.4445
+          "area": 96.5408
         },
         "hall_plinth": {
           "target": 0.5,
@@ -202,20 +202,20 @@
         "hall_timber": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 7.5752
+          "area": 7.6203
         }
       }
     },
     "dust": {
-      "target": 0.4865,
-      "actual": 0.4865,
+      "target": 0.484,
+      "actual": 0.484,
       "eligible": "up-facing",
-      "area": 271.9056,
+      "area": 290.0694,
       "by": {
         "hall_masonry": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 29.7437
+          "area": 32.4215
         },
         "hall_plinth": {
           "target": 0.5,
@@ -225,22 +225,22 @@
         "hall_render": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 32.4954
+          "area": 32.6882
         },
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 5.7684
+          "area": 17.7813
         },
         "hall_timber": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 30.16
+          "area": 30.4427
         },
         "hall_char": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 3.0433
+          "area": 6.0409
         }
       }
     }

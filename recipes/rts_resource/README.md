@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_resource** in 3D](https://developerz-ai.github.io/ts23d/rts_resource/)<br>4.85k / 1.45k / 284 triangles | [![rts_resource beauty render](out/rts_resource/hero.png)](out/rts_resource/hero.png) | [![rts_resource contact sheet](out/rts_resource/sheet.png)](out/rts_resource/sheet.png) |
-| [**▶ rts_resource_depleted** in 3D](https://developerz-ai.github.io/ts23d/rts_resource_depleted/)<br>4.71k / 1.45k / 283 triangles | [![rts_resource_depleted beauty render](out/rts_resource_depleted/hero.png)](out/rts_resource_depleted/hero.png) | [![rts_resource_depleted contact sheet](out/rts_resource_depleted/sheet.png)](out/rts_resource_depleted/sheet.png) |
+| [**▶ rts_resource** in 3D](https://developerz-ai.github.io/ts23d/rts_resource/)<br>4.85k / 1.45k / 300 triangles | [![rts_resource beauty render](out/rts_resource/hero.png)](out/rts_resource/hero.png) | [![rts_resource contact sheet](out/rts_resource/sheet.png)](out/rts_resource/sheet.png) |
+| [**▶ rts_resource_depleted** in 3D](https://developerz-ai.github.io/ts23d/rts_resource_depleted/)<br>4.71k / 1.45k / 299 triangles | [![rts_resource_depleted beauty render](out/rts_resource_depleted/hero.png)](out/rts_resource_depleted/hero.png) | [![rts_resource_depleted contact sheet](out/rts_resource_depleted/sheet.png)](out/rts_resource_depleted/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -23,7 +23,7 @@ harvested), so the facets still shade: a strong glow flattened them into yellow 
 
 `rts_resource_depleted` is the same seeded rock harvested: the main cluster snapped at half its height, the
 others and every needle sheared to stubs, each with a splintered, stepped break (never a flat sawn disc; tested).
-The core stands 22 cm lower, with rubble where the crystals stood and spoil heaped on the worked side. The salt is a layer of its own on each slab (`crust.ts`): 6–7 cm thick, thin at the edge and
+The core stands 22 cm lower, with rubble where the crystals stood and spoil heaped on the worked side. At LOD0 the salt is a layer of its own on each slab (`crust.ts`; farther off the slabs' tops are painted in its colour): 6–7 cm thick, thin at the edge and
 swollen behind it, snapped back in long breaks and short ones (8–38 cm; tested) so that the basalt shows,
 half of them in two. Even bites in a flat sheet looked like torn paper. Its grain is white bloom over silt with a buckled ridge here and
 there (`strips.ts`): outlined plates read as crazy paving. The basalt has gas holes; 57 texels to a

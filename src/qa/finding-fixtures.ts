@@ -73,3 +73,7 @@ export const wrist = (): CompiledAsset =>
       },
     }),
   );
+
+/** The cube with a coordinate of vertex 1 thrown to `to`. */
+export const thrown = (to: number) => (): CompiledAsset =>
+  swapped({ ...cube, positions: cube.positions.map((v, i) => (i === 4 ? to : v)) });

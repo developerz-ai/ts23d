@@ -58,7 +58,8 @@ on the mast, LOD0/1): `connect: { as: 'hinge' }` to the bearing, and the arm lis
   footing; riveted gusset plates at the girder's front nodes; galvanised hand rail; the ladder
   stands a quarter metre off the right post on stand-off brackets, its stiles to the ground;
   square-bar rungs. LOD2 posts are open frames (corner angles, battens, cap)
-  laced in a zigzag on all four faces, one quad a bar: bare angles read as four poles.
+  laced in a zigzag on all four faces, six bars a face, each with both its sides (the far faces show
+  through the open post): bare angles read as four poles.
 - Hero: a fixed low, close front-left view looking up (`hero.eye`/`target`): the girder's front
   lattice and lower chord with their soot, the knee braces, ladder and rods fill the frame.
 - The static steel already merges into one draw; the remaining draws are the moving arm pivots

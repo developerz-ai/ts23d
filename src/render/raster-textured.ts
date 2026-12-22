@@ -7,15 +7,17 @@
 import type { Mesh, Vec3 } from '../core/index.ts';
 import { uvTangents } from '../passes/index.ts';
 import { ALPHA_CUT } from './alpha-mips.ts';
+import { type Layer, takes, tieOf } from './layer.ts';
 import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
 import { SET_OUT, setSurface } from './set-shade.ts';
 import type { SetTextures } from './texture-sets.ts';
 import { footprintMip } from './vis-buffer.ts';
 
-/** Draw world-space `m` textured by `set`, lit from `light` (unit), z-tested into `t`. */
+/** Draw world-space `m` textured by `set`, lit from `light` (unit), z-tested into `t` by its `layer`. */
 export function drawTextured(
   t: Target,
+  layer: Layer,
   cam: Camera,
   m: Mesh,
   set: SetTextures,
@@ -36,6 +38,8 @@ export function drawTextured(
     Y[v] = p[1];
     Z[v] = p[2];
   }
+  const tie = tieOf(Z, m.positions);
+  const { depth, face, planes } = layer;
   const vtan = uvTangents(m);
   const N = m.normals;
   const C = m.colors;
@@ -53,6 +57,11 @@ export function drawTextured(
     const cy = Y[c] ?? 0;
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     if (Math.abs(area) < 1e-9) continue;
+    const [az, bz, cz] = [Z[a] ?? 0, Z[b] ?? 0, Z[c] ?? 0];
+    const back = area > 0;
+    const gx = ((by - cy) * az + (cy - ay) * bz + (ay - by) * cz) / area;
+    const gy = ((cx - bx) * az + (ax - cx) * bz + (bx - ax) * cz) / area;
+    let mine = 0;
     const ua = U[a * 2] ?? 0;
     const va = U[a * 2 + 1] ?? 0;
     const ub = U[b * 2] ?? 0;
@@ -83,9 +92,9 @@ export function drawTextured(
         const w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
         const w2 = 1 - w0 - w1;
         if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-        const z = w0 * (Z[a] ?? 0) + w1 * (Z[b] ?? 0) + w2 * (Z[c] ?? 0);
+        const z = w0 * az + w1 * bz + w2 * cz;
         const k = y * t.width + x;
-        if (z >= (t.depth[k] ?? Infinity)) continue;
+        if (!takes(layer, k, z, gx, gy, back, tie)) continue;
         let nx = (N[a * 3] ?? 0) * w0 + (N[b * 3] ?? 0) * w1 + (N[c * 3] ?? 0) * w2;
         let ny = (N[a * 3 + 1] ?? 0) * w0 + (N[b * 3 + 1] ?? 0) * w1 + (N[c * 3 + 1] ?? 0) * w2;
         let nz = (N[a * 3 + 2] ?? 0) * w0 + (N[b * 3 + 2] ?? 0) * w1 + (N[c * 3 + 2] ?? 0) * w2;
@@ -106,7 +115,9 @@ export function drawTextured(
           t.px[o + q] = toSrgb8((O[3 + q] ?? 1) * col * shade);
         }
         t.px[o + 3] = 255;
-        t.depth[k] = z;
+        if (mine === 0) mine = planes.push(gx, gy, back ? 1 : 0) / 3;
+        depth[k] = z;
+        face[k] = mine;
       }
     }
   }

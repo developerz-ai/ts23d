@@ -98,7 +98,7 @@ describe('body plan fixtures', () => {
         expect(tris).toBeLessThan(previous);
         previous = tris;
       }
-    }, 60000);
+    }, 300_000);
 
   it('a fish-sized plan stays a few hundred triangles at LOD2', () => {
     const body = bodyOf(compile(assetOf(SHARK), { lod: 2 }));

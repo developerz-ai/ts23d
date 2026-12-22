@@ -8,6 +8,9 @@ name: ci
 #             they were when it last passed is not (scripts/lib/unit-key.ts says why that is safe)
 #   recipes   those folders, over as many jobs as keep each short (scripts/ci-plan.ts); none at all
 #             when every folder still has its pass
+#   python    the model server's own tests (examples/neural-server), on every run: a minute beside jobs
+#             that take longer, so no pass is stored. The one job without a step in `bun run verify`: it
+#             needs uv, which a contributor may not have (scripts/ci-python.test.ts)
 #   remember  keeps this run's passes for the next one, and drops the pass of a folder that failed;
 #             losing them costs the next run time, so it never turns a run red
 #   verify    the one required check: green only when every other job is
@@ -81,7 +84,29 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # The slowest test files start first. Without timings the run is only longer.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ts23d/test-timings.json
+          key: test-timings-${{ github.run_id }}
+          restore-keys: test-timings-
       - run: bun run verify --only test
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.13.8 # what `t3d setup` installs (UV_VERSION in src/cli/setup-cmd.ts)
+          python-version: '3.12' # the runner's own
+          require-checksums: true
+          enable-cache: false # 22 small wheels: faster fetched than kept
+      - run: uv run --locked pytest -q
+        working-directory: examples/neural-server
 
   recipes:
     needs: plan
@@ -155,7 +180,7 @@ jobs:
           key: units-${{ github.run_id }}-${{ github.run_attempt }}
 
   verify:
-    needs: [plan, checks, test, recipes]
+    needs: [plan, checks, test, python, recipes]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

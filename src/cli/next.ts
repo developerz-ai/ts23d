@@ -1,5 +1,5 @@
 // The last line of a failed run: the one command to run next. After a slit it is the picture of the
-// slits, after a wrong size the measured drawing; otherwise the same command again, for the files
+// slits, after a back of a face that of the backs, after a wrong size the measured drawing; otherwise the same command again, for the files
 // that failed only. Human output (stderr); under --json every error carries its own `fix`.
 
 import type { Args } from './args.ts';
@@ -10,6 +10,7 @@ import { buildFlags } from './watch.ts';
 
 /** Gate → the command that shows what it means, and the file to look at. */
 const SHOWN: Readonly<Record<string, readonly [cmd: string, image: string]>> = {
+  backs: ['review', 'review/backs.png'],
   gaps: ['gaps', 'gaps/overlay.png'],
   joints: ['blueprint', 'blueprint.png'],
   measures: ['blueprint', 'blueprint.png'],

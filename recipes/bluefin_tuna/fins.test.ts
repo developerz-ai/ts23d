@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
-import { anal, dorsal2, finletStrips, finlets, upperLobe } from './fins.ts';
+import { anal, dorsal2, finlets, upperLobe } from './fins.ts';
 
 /** The worst agreement (dot) between a vertex normal and the mean of its faces' normals,
  *  over vertices off the two sharp edges (where the normal lies in the plate on purpose). */
@@ -62,7 +62,7 @@ describe('fin colours', () => {
   });
 
   it('the anal fin and the finlets are yellow: red and green together, blue well under both', () => {
-    for (const fin of [anal(0), anal(1), anal(2), ...finlets(0), ...finletStrips(2)]) {
+    for (const fin of [anal(0), anal(1), anal(2), ...finlets(0), ...finlets(2)]) {
       const [r = 0, g = 0, b = 0] = mean(fin);
       expect(r / g).toBeLessThan(1.7);
       expect(g / b).toBeGreaterThan(1.4);

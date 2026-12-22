@@ -36,6 +36,9 @@ interface Shard {
 /** Least depth of any corner of a crystal's foot in the rock, m. */
 const SUNK = 0.05;
 
+/** Shares of its width that a foot is tried at, until there is rock under every corner of it. */
+const NARROWER = [1, 0.7, 0.45, 0.25] as const;
+
 /** Least cosine between a crystal and the way out of the face it comes from: 65° off it. */
 const CLEAR = 0.42;
 
@@ -63,14 +66,20 @@ function shard(b: MeshBuilder, rock: Crossing, plan: Shard, rng: Rng): void {
     up: rng.range(0.62, 0.84),
   }));
   // A far crystal's foot is stout enough to stand for the clump round it.
-  const wide = n === 3 ? 2.1 : 0.85;
+  const stout = n === 3 ? 2.1 : 0.85;
+  /** How deep each corner of a foot so wide lies, where there is rock over or under it. */
+  const depths = (width: number): number[] =>
+    rim.flatMap((e) => {
+      const side = along(plan.foot, x, dmath.cos(e.a) * e.r * width);
+      return rock(along(side, y, dmath.sin(e.a) * e.r * width), plan.out, 3)?.d ?? [];
+    });
+  // On a narrow ridge a corner can stand beside the rock altogether: then the foot is too wide for it.
+  const share = NARROWER.find((k) => depths(stout * k).length === n);
+  if (share === undefined) return;
+  const wide = stout * share;
   // Its middle is in the rock; on a slope or a ridge a corner of it can still hang in the air. Then the
   // whole crystal goes deeper, by as much as it takes, and is that much longer.
-  const least = rim.map((e) => {
-    const side = along(plan.foot, x, dmath.cos(e.a) * e.r * wide);
-    return rock(along(side, y, dmath.sin(e.a) * e.r * wide), plan.out, 3)?.d ?? SUNK;
-  });
-  const more = Math.max(0, SUNK - Math.min(...least));
+  const more = Math.max(0, SUNK - Math.min(...depths(wide)));
   const s = { ...plan, foot: along(plan.foot, plan.out, -more), h: plan.h + more };
   const point = (a: number, r: number, h: number): V =>
     along(along(along(s.foot, x, dmath.cos(a) * r), y, dmath.sin(a) * r), s.dir, h);

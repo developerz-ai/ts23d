@@ -116,20 +116,53 @@ export function skinOf(ctx: BuildContext, head: FaceHead, c: Character, hair: Ha
   );
 }
 
+const TURN = 2 * Math.PI;
+/** Angles a triangle is looked at: across the largest far one (4 cm), a millimetre apart. */
+const LOOKS = 40;
+
 /** The skin without what the outfit hides (a finger's width under its edge stays). */
-export function bared(skin: Mesh, form: Form, o: Outfit): Mesh {
+export function bared(
+  skin: Mesh,
+  form: Pick<Form, 'locate' | 'length'>,
+  o: Pick<Outfit, 'shows'>,
+): Mesh {
   const P = skin.positions;
-  const shown = new Uint8Array(P.length / 3);
-  for (let v = 0; v < shown.length; v++) {
-    const p: Vec3 = [P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0];
-    const q = form.locate(p);
-    shown[v] = q.t * form.length(q.a) < o.shows(q.a) * form.length(q.a) + 0.014 ? 1 : 0;
-  }
+  /** Each vertex on the garment's chart: its angle and its way down. */
+  const chart = Array.from({ length: P.length / 3 }, (_, v) =>
+    form.locate([P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0]),
+  );
+  const shown = Uint8Array.from(chart, (q) =>
+    q.t * form.length(q.a) < o.shows(q.a) * form.length(q.a) + 0.014 ? 1 : 0,
+  );
+  // (A slit narrower than a triangle runs down between its corners: bare skin all the same. So the
+  // neckline is followed over the angles the triangle spans, against the triangle's top at each.)
+  const slit = (t: readonly [number, number, number]): boolean => {
+    const first = chart[t[0]]?.a ?? 0;
+    const corners = t.map((v): [number, number] => {
+      const q = chart[v] ?? { a: 0, t: 0 };
+      return [q.a - TURN * Math.round((q.a - first) / TURN), q.t];
+    });
+    const from = Math.min(...corners.map((q) => q[0]));
+    const over = Math.max(...corners.map((q) => q[0])) - from;
+    for (let k = 0; k <= LOOKS; k++) {
+      const a = from + (over * k) / LOOKS;
+      let top = Number.POSITIVE_INFINITY;
+      corners.forEach((p, i) => {
+        const q = corners[(i + 1) % 3] ?? p;
+        const [l, r] = p[0] < q[0] ? [p, q] : [q, p];
+        if (a < l[0] || a > r[0]) return;
+        const at = r[0] > l[0] ? (a - l[0]) / (r[0] - l[0]) : 0;
+        top = Math.min(top, l[1] + (r[1] - l[1]) * at);
+      });
+      if (o.shows(a - TURN * Math.round(a / TURN)) > top) return true;
+    }
+    return false;
+  };
   const T = skin.indices;
   const kept: number[] = [];
   for (let f = 0; f < T.length; f += 3) {
-    const t = [T[f] ?? 0, T[f + 1] ?? 0, T[f + 2] ?? 0];
-    if (t.some((v) => shown[v])) kept.push(...t);
+    const t = [T[f] ?? 0, T[f + 1] ?? 0, T[f + 2] ?? 0] as const;
+    if (t.some((v) => shown[v]) || slit(t)) kept.push(...t);
   }
   return compact(skin, kept);
 }

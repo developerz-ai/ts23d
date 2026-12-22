@@ -144,9 +144,11 @@ export function insideBy(poly: readonly [number, number][], x: number, y: number
   return d;
 }
 
-/** Ground contacts of a compiled asset: every vertex within `eps` of its lowest point. */
+/** Ground contacts of a compiled asset: every vertex within `eps` of its lowest point. Hair cards
+ *  carry nothing: a snake whose chin hair hung lowest stood on that alone. */
 export function groundPoints(a: CompiledAsset, eps = 0.02): [number, number][] {
-  const ms = [...worldMeshes(a.parts).values()];
+  const hair = new Set(a.parts.filter((p) => p.surface === 'cutout').map((p) => p.name));
+  const ms = [...worldMeshes(a.parts)].filter(([name]) => !hair.has(name)).map(([, m]) => m);
   let low = Infinity;
   for (const m of ms)
     for (let i = 2; i < m.positions.length; i += 3) low = Math.min(low, m.positions[i] ?? 0);
@@ -158,8 +160,10 @@ export function groundPoints(a: CompiledAsset, eps = 0.02): [number, number][] {
   return out;
 }
 
-/** QA check: centre of mass over the support polygon (the creature does not tip over). */
+/** QA check: centre of mass over the support polygon (the creature does not tip over; in the water
+ *  there is nothing to stand on). */
 export const balanced: Check = (a) => {
+  if (a.medium === 'water') return [];
   const com: Vec3 = massProperties(a).centerOfMass;
   const poly = hull2(groundPoints(a));
   const d = insideBy(poly, com[0], com[1]);

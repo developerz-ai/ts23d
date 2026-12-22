@@ -86,6 +86,22 @@ describe('enamelOn', () => {
     expect(stretchedShare(both, [HULL_ENAMEL])).toBe(0);
   });
 
+  it('does not count a triangle that runs off the paint into the next strip', () => {
+    // Its middle lies on the row, one corner half a row past it.
+    const r = stripRect('steel_painted');
+    const v = (rows: number): number => r.v0 + rows * (r.v1 - r.v0);
+    const tri = (top: number): Mesh => ({
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      colors: new Float32Array(9),
+      uvs: new Float32Array([0, v(0.5), 0.1, v(0.5), 0, v(top)]),
+      indices: new Uint32Array([0, 1, 2]),
+    });
+    expect(coveredShare(tri(1.4), ['steel_painted'])).toBe(0);
+    // To the row's very edge is still on it.
+    expect(coveredShare(tri(1), ['steel_painted'])).toBe(1);
+  });
+
   it('needs no cuts for the far film', () => {
     const far = built(() => enamelOn(hull(), HULL_ENAMEL_FAR, [PAINT]));
     expect(far.indices.length).toBe(hull().indices.length);

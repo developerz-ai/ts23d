@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
+  backViews,
   box,
   type Clip,
   type CompiledAsset,
@@ -17,6 +18,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { assertQaPass } from '@developerz.ai/ts23d/testing';
+import { backsSeen } from '../_lib/backs.ts';
 import { OPEN_DEG } from './open-clip.ts';
 import { BACK_STRAPS, BODY, HASPS, HINGE } from './plan.ts';
 import { treasure_chest, treasure_chest_open } from './treasure_chest.ts';
@@ -203,4 +205,14 @@ describe('treasure_chest', () => {
     expect(q.distance('hoard', 'box')).toBeGreaterThan(0.02);
     expect(q.penetration('hoard', 'box').depth).toBe(0);
   });
+});
+
+describe('the open chest from far', () => {
+  it('has a back on every hasp thrown over the lid, and no strap end past the floor', () => {
+    const far = compile(treasure_chest_open, { lod: 2 });
+    for (const v of backViews(far)) expect([v.view, v.share < 0.003]).toEqual([v.view, true]);
+    const seen = backsSeen(far, 0.002);
+    for (const [part, area] of seen)
+      if (/^hasp|^straps$/.test(part)) expect([part, area < 0.0002]).toEqual([part, true]);
+  }, 60_000);
 });

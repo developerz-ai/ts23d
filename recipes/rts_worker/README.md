@@ -26,7 +26,8 @@ waxed and stiffer, splits into two flaps that lie on it, and is dark with work f
 The sleeves crease at the elbow and end in a cuff under the gauntlet; the trousers are dark drill,
 muddy to mid-shin, so from the command view he is three values: red hat, olive coat, dark legs. Far
 away (LOD2) the skirt is a bell again, of 60 triangles, with the apron's bib and its two straps on
-it.
+it, and what he is known by stays as blocks of colour (`../_lib/rts/far-marks.ts`): lit goggles, hair and
+moustache, the pick's gem, the canvas roll, long gloves, belt and knee pads.
 
 ## Specs
 | Dimension | Value (m) | Source |

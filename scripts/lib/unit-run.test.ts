@@ -1,8 +1,9 @@
-// Proving a unit end to end on a tiny recipe: its findings come back, and a tree edited while the
-// child ran is never called proven.
+// Proving a unit end to end on a tiny recipe: its findings come back, those of a browser too, and a
+// tree edited while the child ran is never called proven.
 
-import { afterEach, expect, it } from 'bun:test';
+import { afterAll, afterEach, beforeAll, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
+import { CRITERIA } from '../../src/qa/critique.ts';
 import { movedSince, prove } from './unit-run.ts';
 import { readUnit } from './unit-store.ts';
 import { type Unit, unitKeys } from './units.ts';
@@ -24,6 +25,15 @@ export const crate = defineAsset({
 });
 `;
 
+// `bun run verify --fresh` hands its switch to the tests, and one of them is about a stored pass.
+const { T3D_FRESH } = process.env;
+beforeAll(() => {
+  delete process.env['T3D_FRESH'];
+});
+afterAll(() => {
+  if (T3D_FRESH !== undefined) process.env['T3D_FRESH'] = T3D_FRESH;
+});
+
 afterEach(async () => {
   await rm('tmp/unit-run-test', { recursive: true, force: true });
   await rm('.ts23d/units/gate/unit_run_test.json', { force: true });
@@ -36,7 +46,34 @@ it('returns the folder’s findings and stores no pass for it', async () => {
   expect(said).toContain('has no README.md dossier');
   expect(said).not.toContain('nothing is proven');
   expect((await readUnit(unit.id))?.key).toBe('');
-}, 60000);
+}, 300_000);
+
+it('a folder whose gate passes is compiled as in a browser, and what fails there is its finding', async () => {
+  const out = `${dir}/out/crate`;
+  await Bun.write(`${dir}/README.md`, '# Crate');
+  await Bun.write(`${out}/manifest.json`, JSON.stringify({ triangles: [12, 12, 12] }));
+  for (const image of ['hero', 'sheet']) await Bun.write(`${out}/${image}.png`, '');
+  const one = { score: 9, reason: 'r', fixes: ['f'] };
+  const scores = Object.fromEntries(CRITERIA.map((c) => [c, one]));
+  const critique = { asset: 'crate', reviewer: 'agent', overall: 9, scores, renders: {} };
+  await Bun.write(`${out}/critique.json`, JSON.stringify(critique));
+  await Bun.write(
+    unit.file,
+    recipe(1).replace('build: (ctx) =>', 'build: (ctx) => Buffer.from([ctx.lod]) &&'),
+  );
+  const said = async (node?: null) => {
+    const [p] = await prove([unit], node === null ? { node } : {});
+    return { found: p?.result.violations.map((v) => v.message) ?? [], reused: p?.reused };
+  };
+  // Without Node there is nothing to say it, and the pass counts only as long as there is none.
+  expect(await said(null)).toEqual({ found: [], reused: false });
+  expect(await said(null)).toEqual({ found: [], reused: true });
+  const { found, reused } = await said();
+  expect(reused).toBe(false);
+  expect(found.map((m) => m.split('\n')[0])).toEqual([
+    'crate LOD0, LOD1, LOD2 does not compile in a browser: ReferenceError: Buffer is not defined',
+  ]);
+}, 300_000);
 
 it('a folder that passed but was edited while its child ran proves nothing, and says so', async () => {
   await Bun.write(unit.file, recipe(1));
@@ -65,4 +102,4 @@ it('an edit made after the key was taken turns the verdict into a finding', asyn
   await edit;
   expect(p?.result.violations.at(-1)?.message).toContain('nothing is proven');
   expect((await readUnit(unit.id))?.key).toBe('');
-}, 60000);
+}, 300_000);

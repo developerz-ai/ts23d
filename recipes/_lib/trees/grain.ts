@@ -54,3 +54,30 @@ export function grainShare(m: Mesh, strip: StripId, along: Vec3): number {
   }
   return good / all;
 }
+
+/** Share (0..1, by area) of the bark on `m` drawn out along its grain over more than `times` its length. */
+export function drawnOut(m: Mesh, strip: StripId, times: number): number {
+  const band = stripRect(strip);
+  const at = (i: number): Vec3 => [
+    m.positions[i * 3] ?? 0,
+    m.positions[i * 3 + 1] ?? 0,
+    m.positions[i * 3 + 2] ?? 0,
+  ];
+  let [bad, all] = [0, 0];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [i, j, k] = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
+    const uv = (v: number, c: 0 | 1): number => m.uvs[v * 2 + c] ?? 0;
+    if ([i, j, k].some((v) => uv(v, 1) < band.v0 || uv(v, 1) > band.v1)) continue;
+    const [p, q] = [sub(at(j), at(i)), sub(at(k), at(i))];
+    const [u1, u2] = [uv(j, 0) - uv(i, 0), uv(k, 0) - uv(i, 0)];
+    const [v1, v2] = [uv(j, 1) - uv(i, 1), uv(k, 1) - uv(i, 1)];
+    // A row is painted at 1 m: metres of limb that one row's worth of V covers.
+    const metres = length(sub(scale(p, u2), scale(q, u1)));
+    const rows = Math.abs(u2 * v1 - u1 * v2) / (band.v1 - band.v0);
+    const w = length(cross(p, q)) / 2;
+    all += w;
+    // On one line of the row, or one texel, there is no length of bark to compare: all drawn out.
+    if (rows < 1e-9 || metres > times * rows) bad += w;
+  }
+  return bad / all;
+}

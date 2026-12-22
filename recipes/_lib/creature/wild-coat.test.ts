@@ -12,7 +12,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { boxed, withinBox } from './wild-box.ts';
 import { CARD_ASPECT, type CoatOptions, coatLayers, fitted } from './wild-coat.ts';
-import type { GroomLayer } from './wild-parts.ts';
+import { type GroomLayer, joinSkinned } from './wild-parts.ts';
 
 const UP: Vec3 = [0, 0, 1];
 const WRIST: Vec3 = [0, 0, 0.1];
@@ -100,6 +100,30 @@ describe('boxed: the coat inside the animal’s width', () => {
     // Inside it as stored, in 32 bits.
     expect(boxed(card(0.147, 0.006), { y: 0.148 }).positions[7]).toBeLessThanOrEqual(0.148);
     expect(boxed(card(-0.23, -0.006), { y: 0.232 }).positions[7]).toBeCloseTo(-0.232, 4);
+  });
+
+  it('drops a card pressed into a line: all of it past the side, it has no area left', () => {
+    /** Areas of a mesh's triangles, m². */
+    const areas = (m: Mesh): number[] =>
+      Array.from({ length: m.indices.length / 3 }, (_, t) => {
+        const [a, b, c] = [0, 1, 2].map((k) => {
+          const i = (m.indices[t * 3 + k] ?? 0) * 3;
+          return m.positions.slice(i, i + 3);
+        }) as [Float32Array, Float32Array, Float32Array];
+        const [u, v] = [b, c].map((q) => q.map((x, k) => x - (a[k] ?? 0)));
+        const side = (i: number, j: number): number =>
+          (u?.[i] ?? 0) * (v?.[j] ?? 0) - (u?.[j] ?? 0) * (v?.[i] ?? 0);
+        return dmath.hypot(side(1, 2), side(2, 0), side(0, 1)) / 2;
+      });
+    // Lying level, its three corners pressed onto the side differ in x alone; one that stands up as
+    // well keeps its face. Beside a card that stays, only that one is left, still whole.
+    const level = card(0.233, 0.006);
+    expect(boxed(level, { y: 0.232 }).indices.length).toBe(0);
+    const both = joinSkinned(joinSkinned(level, card(0.23, 0.006)), card(0.233, 0.006, 0.01));
+    const kept = boxed(both, { y: 0.232 });
+    expect(kept.indices.length).toBe(6);
+    expect(kept.positions.length).toBe(18);
+    expect(Math.min(...areas(kept))).toBeGreaterThan(1e-6);
   });
 
   it('still drops a lock that stands over the top', () => {

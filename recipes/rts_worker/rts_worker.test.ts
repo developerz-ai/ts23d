@@ -2,8 +2,19 @@
 // As he was, coat and trousers were one olive and the far chest was bare.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type Lod, type Mesh, sub, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  compile,
+  dmath,
+  insideSolid,
+  type Lod,
+  type Mesh,
+  sub,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { assertOutward } from '@developerz.ai/ts23d/testing';
+import { clearance, frontAt } from '../_lib/rts/clearance.ts';
+import { HEAD } from '../_lib/rts/head.ts';
+import { EYE_WHITE } from './headgear.ts';
 import { rts_worker } from './rts_worker.ts';
 import { CABLE_R, coil, PACK_SIDE } from './tools.ts';
 
@@ -22,6 +33,20 @@ const light = (m: Mesh): number => {
   return sum / (m.colors.length / 3);
 };
 
+/** Metres the plate's corners stand in front of the leg behind them, at the least. */
+function gapAlong(plate: Mesh, leg: Mesh): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < plate.positions.length; i += 3) {
+    const p: Vec3 = [
+      plate.positions[i] ?? 0,
+      plate.positions[i + 1] ?? 0,
+      plate.positions[i + 2] ?? 0,
+    ];
+    least = Math.min(least, p[0] - frontAt(leg, p[1], p[2]));
+  }
+  return least;
+}
+
 describe('rts_worker value groups', () => {
   for (const lod of [0, 1, 2] as const) {
     it(`LOD${lod}: trousers a good step darker than the coat`, () => {
@@ -34,6 +59,80 @@ describe('rts_worker value groups', () => {
       expect(Math.min(...z)).toBeLessThan(0.8);
     });
   }
+});
+
+describe('rts_worker under his hat', () => {
+  it('shades the eyes and brows as deep as the skin they lie on', () => {
+    // The brim darkened the head alone, and the whites of his eyes stood out of its shade.
+    const lit = (name: string): number => {
+      const m = part(0, name);
+      let most = 0;
+      for (let i = 0; i < m.positions.length; i += 3) {
+        const z = (m.positions[i + 2] ?? 0) - HEAD[2];
+        if (z < 0 || z > 0.034 || (m.positions[i] ?? 0) < HEAD[0] + 0.06) continue;
+        const c = [m.colors[i] ?? 0, m.colors[i + 1] ?? 0, m.colors[i + 2] ?? 0];
+        most = Math.max(most, 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0));
+      }
+      return most;
+    };
+    expect(lit('face')).toBeGreaterThan(0);
+    const [r, g, b] = EYE_WHITE;
+    // (Before, 0.85 of the paint, in baked contact shade alone; the skin there is at half its own.)
+    expect(lit('face')).toBeLessThan(0.72 * (0.2126 * r + 0.7152 * g + 0.0722 * b));
+  });
+
+  it('closes the hair into the head behind, where its flats are widest', () => {
+    for (const lod of [0, 1] as const) {
+      const [head, face] = [part(lod, 'head'), part(lod, 'face')];
+      /** The hair's lower edge behind: bearing and distance from the middle of the head. */
+      const edge: { a: number; r: number; at: Vec3 }[] = [];
+      for (let i = 0; i < face.positions.length; i += 3) {
+        const at: Vec3 = [
+          face.positions[i] ?? 0,
+          face.positions[i + 1] ?? 0,
+          face.positions[i + 2] ?? 0,
+        ];
+        const [x, y] = [at[0] - HEAD[0], at[1]];
+        if (x < -0.03 && Math.abs(at[2] - HEAD[2] + 0.06) < 0.004)
+          edge.push({ a: dmath.atan2(y, x), r: dmath.hypot(x, y), at });
+      }
+      expect(edge.length).toBeGreaterThan(8);
+      for (const { a } of edge) {
+        // Its foot: the innermost point on the same bearing.
+        const [foot] = edge.filter((p) => Math.abs(p.a - a) < 0.06).sort((p, q) => p.r - q.r);
+        expect([lod, foot && insideSolid(foot.at, head)]).toEqual([lod, true]);
+      }
+    }
+  });
+});
+
+describe('rts_worker clothes', () => {
+  it('LOD2: apron, straps, belt and knee pads lie outside him over their whole width', () => {
+    const [coat, shins] = [[part(2, 'torso')], [part(2, 'shin_l'), part(2, 'shin_r')]];
+    // (To the last ring of the coat: past it the straps end on the shoulders.)
+    for (const name of ['apron', 'belt']) {
+      const { least, looked } = clearance(part(2, name), coat, 1.44);
+      expect(looked).toBeGreaterThan(200);
+      expect([name, least > 0.004]).toEqual([name, true]);
+    }
+    for (const [k, shin] of shins.entries())
+      expect(gapAlong(part(2, `knee_pad_${k === 0 ? 'l' : 'r'}`), shin)).toBeGreaterThan(0.002);
+  });
+
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: no fold of the coat comes through the apron's flaps`, () => {
+      const coat = [part(lod, 'torso'), part(lod, 'coat_skirt')];
+      const { least, looked } = clearance(part(lod, 'apron'), coat, 0.97);
+      expect(looked).toBeGreaterThan(200);
+      expect(least).toBeGreaterThan(0.002);
+    }, 60_000);
+
+  it('has a collar as tall as it is cut, 35 mm, not pressed into the end of the coat', () => {
+    for (const lod of [0, 1] as const) {
+      const z = part(lod, 'collar').positions.filter((_, i) => i % 3 === 2);
+      expect(Math.max(...z) - Math.min(...z)).toBeGreaterThan(0.034);
+    }
+  });
 });
 
 it('no face of the Delver is turned inward, the ridge on his hat among them', () => {

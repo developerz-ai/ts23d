@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    17753,
-    3354,
-    638
+    17485,
+    3102,
+    630
   ],
   "drawCalls": [
     2,
@@ -102,15 +102,15 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1042,
-      "actual": 0.1042,
+      "target": 0.1048,
+      "actual": 0.1048,
       "eligible": "convex-edges",
-      "area": 565.7933,
+      "area": 496.2664,
       "by": {
         "hall_masonry": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 307.4373
+          "area": 237.0781
         },
         "hall_plinth": {
           "target": 0.12,
@@ -120,7 +120,7 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 140.3496
+          "area": 141.1819
         }
       }
     },
@@ -128,18 +128,18 @@
       "target": 0.7,
       "actual": 0.7,
       "eligible": "fasteners | below-fasteners",
-      "area": 11.2765
+      "area": 10.8115
     },
     "moss": {
-      "target": 0.4409,
-      "actual": 0.4409,
+      "target": 0.4402,
+      "actual": 0.4402,
       "eligible": "ground-near & !down-facing ; ground-near & side-facing",
-      "area": 172.9647,
+      "area": 160.4097,
       "by": {
         "hall_masonry": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 108.3836
+          "area": 95.8286
         },
         "hall_plinth": {
           "target": 0.4,
@@ -154,15 +154,15 @@
       }
     },
     "mud": {
-      "target": 0.5396,
-      "actual": 0.5396,
+      "target": 0.5387,
+      "actual": 0.5387,
       "eligible": "ground-near & !up-facing ; ground-near & side-facing ; ground-near",
-      "area": 151.1795,
+      "area": 138.6245,
       "by": {
         "hall_masonry": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 114.2703
+          "area": 101.7153
         },
         "hall_plinth": {
           "target": 0.5,
@@ -180,7 +180,7 @@
       "target": 0.4867,
       "actual": 0.4867,
       "eligible": "up-facing",
-      "area": 269.587,
+      "area": 269.7798,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -195,7 +195,7 @@
         "hall_render": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 32.4954
+          "area": 32.6882
         },
         "hall_timber": {
           "target": 0.3,

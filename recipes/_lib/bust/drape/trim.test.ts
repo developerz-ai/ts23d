@@ -108,4 +108,63 @@ describe('trims and fittings', () => {
     it(`${name}: every face looks outward (a renderer that culls back faces shows its inside)`, () => {
       expect(agrees(m)).toBeGreaterThan(0.97);
     });
+
+  it('a fitting on level cloth keeps its size: up is no direction along it', () => {
+    const table: OnCloth = (x, y) => ({ p: [x, y, 0], n: [0, 0, 1] });
+    const size = (m: Mesh): number[] =>
+      [0, 1, 2].map((k) => {
+        const x = m.positions.filter((_, i) => i % 3 === k);
+        return Math.max(...x) - Math.min(...x);
+      });
+    const made = {
+      buckle: buckle(table, [0, 0], {
+        turn: 0,
+        long: 0.03,
+        wide: 0.02,
+        bar: 0.002,
+        sides: 6,
+        color: grey(),
+      }),
+      leaf: leaf(table, [0, 0], {
+        turn: 0,
+        long: 0.03,
+        wide: 0.012,
+        high: 0.003,
+        steps: 8,
+        color: grey(),
+      }),
+      tooth: tooth(table, [0, 0], { long: 0.02, r: 0.003, lean: 0, sides: 8, color: grey() }),
+    };
+    for (const [name, m] of Object.entries(made)) {
+      const [x = 0, y = 0] = size(m).sort((a, b) => b - a);
+      expect([name, x > 0.017, y > 0.004]).toEqual([name, true, true]);
+      expect(agrees(m)).toBeGreaterThan(0.97);
+    }
+  });
+
+  it('refuses a chain whose links leave no way through', () => {
+    const links = (long: number): Mesh =>
+      chain({ on, path, n: 24, long, wire: 0.001, around: 8, sides: 5, color: grey });
+    for (const long of [0.0024, 0.001, 0]) expect(() => links(long)).toThrow('T3D_RECIPE_INVALID');
+    expect(links(0.0034).indices.length).toBeGreaterThan(0);
+  });
+
+  it('goes all the way round a closed curve: its last station runs on to its first', () => {
+    const ring = { on, path: round, closed: true, n: 4 };
+    const around: Record<string, Mesh> = {
+      stitches: stitches({ ...ring, long: 0.008, gap: 0.004, width: 0.001, color: grey() }),
+      studs: studs({ ...ring, r: 0.002, step: 0.02, sides: 6, color: grey() }),
+      chain: chain({ ...ring, long: 0.016, wire: 0.001, around: 8, sides: 5, color: grey }),
+    };
+    for (const [name, m] of Object.entries(around)) {
+      const quarters = [0, 0, 0, 0];
+      for (let i = 0; i < m.positions.length; i += 3) {
+        const a = dmath.atan2(m.positions[i + 1] ?? 0, m.positions[i] ?? 0) / (Math.PI / 2);
+        const q = Math.floor((a + 4) % 4);
+        quarters[q] = (quarters[q] ?? 0) + 1;
+      }
+      // As many in the last quarter as in the first, or near it.
+      expect([name, Math.min(...quarters) > 0.6 * Math.max(...quarters)]).toEqual([name, true]);
+    }
+  });
 });

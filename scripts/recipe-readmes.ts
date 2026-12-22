@@ -10,7 +10,7 @@
 // link in each block is absolute, so the relative image paths only matter on GitHub.
 
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { formatCount, Ts23dError } from '../src/core/index.ts';
 import { command } from './lib/command.ts';
 import { recipeFolders, type Violation } from './lib/files.ts';
@@ -118,8 +118,18 @@ export function withBlock(readme: string, block: string, file = 'README.md'): st
 async function trianglesIn(dir: string, asset: string): Promise<readonly number[]> {
   const file = Bun.file(join(dir, 'out', asset, 'manifest.json'));
   if (!(await file.exists())) return [];
-  const { triangles } = (await file.json()) as { triangles?: unknown };
-  return Array.isArray(triangles) && triangles.every((n) => typeof n === 'number') ? triangles : [];
+  const manifest: unknown = await file.json().catch(() => undefined);
+  const counts = (manifest as { triangles?: unknown } | null | undefined)?.triangles;
+  if (
+    Array.isArray(counts) &&
+    counts.length === 3 &&
+    counts.every((n) => Number.isInteger(n) && n >= 0)
+  )
+    return counts;
+  throw new Ts23dError('T3D_RECIPE_INVALID', {
+    cause: `${join(dir, 'out', asset, 'manifest.json')} holds no triangle count for each of three LODs`,
+    fix: `bun run shots ${basename(dir)}`,
+  });
 }
 
 /** The README text a recipe folder should have, or null when it has no README. */

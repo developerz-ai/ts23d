@@ -55,14 +55,14 @@
     }
   },
   "renders": {
-    "hero.png": "610c40e8b5ad6f7343dbbc089a1a4a85c9d73309872cab7030e02dc3084ca171",
-    "sheet.png": "076b2870a5d290de1288d1ab0e1e7e872fe13f7bf57d66d2ab5de3279bbcd7be",
-    "raking.png": "0d4f2b59e491a6e14d6641ae6cab291b54ba74b1a54ceadcc5c47bedc6bf7bb0",
-    "raking_detail.png": "25a36ede44dcc1f6a3c88a3ea31a2241c622a544bfc86d15cdd366d0c6a106af",
-    "lods.png": "3af32edb72c0d1ce68d77531e4d278025b7916961d16871ee1b9c8b985282fc4",
+    "hero.png": "178a4e8571a6f05c55b3d46bf0074e414562150a03e94e567c0df3bdb6bde688",
+    "sheet.png": "c8f059066576258243c71386bcef771607e414c50e0e76e07c14a90ae43373f9",
+    "raking.png": "94f40cd3216d06cfc6ccac4775667875178be639aaa28251ec6e769ff51247cd",
+    "raking_detail.png": "ed6ce3fe152da0c75476233991e925fe4d403d088bb286997537c0f038e8386f",
+    "lods.png": "10db2a9ae432a6c33931efbf0a67385b8f861a17e5d2b49d994202b49199ddc3",
     "silhouette.png": "8b30de7f6e20bb773415361420e6b69452bf18b8cf685f08ae99b1f5ecf35860",
-    "value.png": "1c1c4529276536275ba8cd7a5141cd210aee491ab4927f4ab038b36078e16545",
-    "detail.png": "28e6b72c1c087e1462c0a6f508225a4d0e22109e080b4b5403e7f35fdcde6e97"
+    "value.png": "1748197c709ff5984f885da1c909cd2a660f4efe0116e622f70a7bf627622880",
+    "detail.png": "e27033b2ed75da39db104c185616cce95a4aeb195d0fbd37e5c2c45defa881ca"
   },
   "metrics": {
     "silhouette": [
@@ -100,8 +100,8 @@
       "declared": []
     },
     "rest": {
-      "share": 0.54,
-      "spread": 0.662,
+      "share": 0.534,
+      "spread": 0.663,
       "min": 0.25
     },
     "shape": {

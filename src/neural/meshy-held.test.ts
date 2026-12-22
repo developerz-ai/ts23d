@@ -34,7 +34,7 @@ const adapter = (): MeshyAdapter =>
 const posts = (): number => api.seen.filter((s) => s.method === 'POST').length;
 const held = async (job: NeuralJob): Promise<unknown> => {
   const before = posts();
-  const answer = await adapter().held?.(job);
+  const answer = await adapter().resume?.held(job);
   expect(posts()).toBe(before);
   return answer;
 };
@@ -105,9 +105,21 @@ test('a job that may only be resumed creates nothing when a task of it is gone b
   pending.delete(anim);
   const before = posts();
   api.script.polls = [rigged];
-  const only = runJob(adapter(), { ...walk, resumeOnly: true });
+  const { resume, ...rest } = adapter();
+  if (!resume) throw new Error('meshy resumes');
+  const only = runJob({ ...rest, run: resume.run }, walk);
   await expect(only).rejects.toThrow(/meshy animation: .*nothing was sent/);
   expect(posts()).toBe(before);
+});
+
+test('the flag of an earlier version, which asked never to buy, is refused before anything is sent', async () => {
+  const old = { ...rig(), resumeOnly: true };
+  const before = posts();
+  for (const run of [() => runJob(adapter(), old), () => adapter().run(old)])
+    await expect(Promise.resolve().then(run)).rejects.toThrow(/T3D_NEURAL_FAILED.*resumeOnly/);
+  expect(posts()).toBe(before);
+  // On the way that never buys it asks for what happens anyway.
+  await expect(adapter().resume?.run(old)).rejects.toThrow('nothing was sent');
 });
 
 test('text to 3D: a held preview does not make the texture pass free', async () => {

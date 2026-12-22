@@ -54,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "75c97b7d32af495d3fd32893d11d703434ee051c131e655b5fd93e9689cf902a",
-    "sheet.png": "1b9249cdc58bc9366bba00f1970b3d2837ee3e68268c28264deac39eb5079578",
-    "raking.png": "54e61e08851221e0eb012710ed5c38434f161711bb553d526dc2c7993710412b",
-    "raking_detail.png": "f58c676e3a0e93dfad1a51a601afaf825ed7052edf9b884a8390193db43d8de2",
-    "lods.png": "4fa093c08f81b4b9da5d1565e82ebcdbbc1eb373a85a6433f2bf05b103630437",
+    "hero.png": "e0b6e43066372244ce275c1fec9b441b0070eac55eae3006762479030a889fdd",
+    "sheet.png": "09ed62c6c85fb9afc0e0b2daba36c01f6ef88bc2ceb8c41b89436a33c8cd5e87",
+    "raking.png": "1cecc523d4d89aadb33fa754552dbe1b1eb5515f6d8699812eae848d60eb228f",
+    "raking_detail.png": "841f55aa03b081c75cdd4e3e0ed872cf487ade2f96ae2ba247961f8efa74cddb",
+    "lods.png": "40549de81082e9ecb770fe0eaff89e96a8868227391c25c3f25f6f973d1a320b",
     "silhouette.png": "d420c094c75190f2091cf1ad8f527fcc4ad420a4b7882d2d044ba48cdbac35bd",
-    "value.png": "84f1271ff957c78bc5e64c4da6729f1761e1b7342d8fa2d9df08fe8b04af05a0",
-    "detail.png": "7f1c3ca9608378de64e9263fec7442ee248f130228027a1735eb82abb12617a5"
+    "value.png": "884034af9e1814eba6d3c3d6a43325321881d80a411bff399ec0ab5bdd919c9a",
+    "detail.png": "7e45714597230617bf452d95f500c9a3476dfc6c62c03da1d7bdcc3a6dfe0e5e"
   },
   "metrics": {
     "silhouette": [
@@ -84,20 +84,20 @@
         503,
         278
       ],
-      "focalShare": 0.252,
+      "focalShare": 0.253,
       "focalArea": 0.228,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.671
+          "share": 0.672
         },
         {
           "part": "skin",
-          "share": 0.252
+          "share": 0.253
         },
         {
           "part": "clothes",
-          "share": 0.068
+          "share": 0.067
         }
       ],
       "declared": [
@@ -105,8 +105,8 @@
       ]
     },
     "rest": {
-      "share": 0.46,
-      "spread": 0.634,
+      "share": 0.463,
+      "spread": 0.632,
       "min": 0.25
     },
     "grounded": {

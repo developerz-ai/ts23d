@@ -46,8 +46,9 @@ const WOOD: readonly [WoodDetail, WoodDetail, WoodDetail] = [
     longest: 1.3,
     sides: (r) => (r > 0.2 ? 10 : r > 0.09 ? 7 : r > 0.045 ? 5 : 3),
   },
-  { thinnest: 0.055, bend: 0.2, longest: 2.4, sides: (r) => (r > 0.15 ? 6 : 3) },
-  { thinnest: 0.21, bend: 1.5, longest: 9, sides: () => 3 },
+  { thinnest: 0.055, bend: 0.2, longest: 1.45, longFrom: 0.055, sides: (r) => (r > 0.15 ? 6 : 3) },
+  // The leader with the sides of its bole, so that the two meet ring to ring.
+  { thinnest: 0.21, bend: 1.5, longest: 9, sides: (r) => (r > 0.4 ? 6 : 3), openRoots: true },
 ];
 
 /** Grazed turf, worn to bare soil and leaf mould round the bole where cattle and people stand. */
@@ -64,6 +65,8 @@ const FLOOR: Floor = {
   wobble: 0.16,
 };
 
+/** Sides of the bole per LOD. */
+const SIDES = [20, 12, 6] as const;
 /** Bole rings below this index flare into the roots; from it up the trunk is at its DBH. */
 const FLARE_TOP = 3;
 const FLARE = [1.62, 1.3, 1.1, 1] as const;
@@ -90,7 +93,7 @@ function bole(plan: Plan, lod: 0 | 1 | 2, tone: (p: Vec3, n: Vec3) => Vec3): [Me
     barkTube({
       path: rings.map((i) => at[i]?.p ?? [0, 0, 0]),
       radii: rings.map((i) => at[i]?.r ?? 0),
-      sides: [20, 12, 6][lod] ?? 6,
+      sides: SIDES[lod],
       ...(lod === 2 ? farBark('bark_oak', tone) : { strip: 'bark_oak', color: tone }),
       swell: (angle, k) => swell(angle, rings[k] ?? 0),
       span,
@@ -139,6 +142,7 @@ export const oak = defineAsset({
           ? farBark('bark_oak', tone(pivot))
           : { strip: 'bark_oak', color: tone(pivot) }),
         origin: pivot,
+        bole: SIDES[lod],
       }),
       { parent: 'crown' },
     );

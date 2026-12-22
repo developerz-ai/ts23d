@@ -86,6 +86,8 @@ const HABITS: Readonly<Record<StreetSpecies, Habit>> = {
   },
 };
 
+/** Sides of the trunk near and mid. */
+const SIDES = [7, 4] as const;
 const WOOD: Readonly<Record<0 | 1, WoodDetail>> = {
   0: { thinnest: 0, bend: 0.3, longest: 2.2, sides: (r) => (r > 0.07 ? 5 : 3) },
   1: { thinnest: 0.055, bend: 0.4, longest: 9, sides: () => 3 },
@@ -187,11 +189,13 @@ export function streetTree(species: StreetSpecies, lod: Lod, rng: Rng): StreetTr
     barkTube({
       path: trunk.map((id) => tree.nodes[id]?.p ?? [0, 0, 0]),
       radii: trunk.map((id, i) => (i === 0 ? FOOT : (tree.nodes[id]?.r ?? 0.15))),
-      sides: lod === 0 ? 7 : 4,
+      sides: SIDES[lod],
       strip,
       color,
+      // What the leader stands in: seated inside an open rim, it would touch nothing.
+      caps: 'end',
     }),
-    limbWood(tree, fork, WOOD[lod], { strip, color }),
+    limbWood(tree, fork, WOOD[lod], { strip, color, bole: SIDES[lod] }),
   ]);
   const leaves =
     lod === 0

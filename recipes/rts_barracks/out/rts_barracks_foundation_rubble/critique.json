@@ -47,7 +47,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 11.4k / 2.56k / 644, well inside the band.",
+      "reason": "QA PASS at 11.4k / 2.56k / 636, well inside the band.",
       "fixes": [
         "room for a denser LOD2"
       ]
@@ -55,21 +55,21 @@
   },
   "renders": {
     "hero.png": "ee4712c1063a2f79a5f9808ec5b5552c58e2037fbbbb32064ffd6a8ccfa6148b",
-    "sheet.png": "264ceac035c16b7e284132d9e328fbd5dc179f84d3d36526643142313af502db"
+    "sheet.png": "6af0ea03e5c0c8dffbda30504c56ab5fa188e474844de0effee7ed8206063a5a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.841
+        "iou": 0.843
       },
       {
         "view": "side",
-        "iou": 0.845
+        "iou": 0.835
       },
       {
         "view": "3/4",
-        "iou": 0.961
+        "iou": 0.96
       }
     ],
     "focal": {
@@ -102,8 +102,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.357,
-      "straightShare": 0.678,
+      "acuteShare": 0.079,
+      "straightShare": 0.6,
       "taper": 0.852,
       "shape": "stable"
     }

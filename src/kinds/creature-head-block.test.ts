@@ -2,8 +2,9 @@
 // without its family, an animal of a few grams.
 
 import { describe, expect, it } from 'bun:test';
-import { dmath } from '../core/index.ts';
+import { compile, dmath } from '../core/index.ts';
 import type { DetailRegion } from '../primitives/index.ts';
+import { defineCreature } from './creature.ts';
 import { detailBoxes, headDetail } from './creature-detail.ts';
 import { headLayout } from './creature-head.ts';
 import { headStations, jawStations } from './creature-head-block.ts';
@@ -29,15 +30,24 @@ const layout = (s: Partial<CreatureSpec>) => {
 };
 
 describe('a measured head', () => {
-  it('at the shortest muzzle its sections still run nose-ward: the chin was set behind the lip', () => {
-    for (const preset of ['canid', 'felid', 'ursid', 'ungulate'] as const) {
-      const l = layout({ face: { preset, muzzle: 0.1 } });
-      if (!l.profile) throw new Error(`no profile for ${preset}`);
-      for (const stations of [headStations(l, l.profile), jawStations(l, l.profile)]) {
-        const xs = stations.map((s) => s.x);
-        expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  it('at a short muzzle, narrow or wide, its sections still run nose-ward, the lip past the chin', () => {
+    // The chin was set behind the lip; under a wide tip the nose's own section fell behind the bridge's.
+    for (const preset of ['canid', 'felid', 'ursid', 'ungulate'] as const)
+      for (const [muzzle, tip] of [
+        [0.1, undefined],
+        [0.1, 0.18],
+        [0.1, 0.3],
+        [0.2, 0.4],
+      ] as const) {
+        const l = layout({ face: { preset, muzzle, ...(tip ? { tip } : {}) } });
+        if (!l.profile) throw new Error(`no profile for ${preset}`);
+        const [head, jaw] = [headStations(l, l.profile), jawStations(l, l.profile)];
+        for (const stations of [head, jaw])
+          for (const [i, s] of stations.entries())
+            if (i > 0) expect(s.x).toBeGreaterThan(stations[i - 1]?.x ?? 0);
+        expect(head.at(-1)?.x).toBeGreaterThan(jaw.at(-1)?.x ?? l.L);
+        expect(head.at(-1)?.x).toBeLessThan(l.L);
       }
-    }
   });
 
   it('carries its eyes the same whether the spec names the family or only its head', () => {
@@ -45,6 +55,14 @@ describe('a measured head', () => {
       expect(layout({ face: { preset: name } }).eye.centre).toEqual(
         layout({ family: name }).eye.centre,
       );
+  });
+});
+
+describe('the layout a recipe’s `head` callback reads', () => {
+  it('still names the wet rim and the tear corner as 0.22.0 did: a recipe that read them threw', () => {
+    const { colours } = layout({ family: 'canid' }).eye;
+    expect(colours.wet).toEqual(base.colours.nose);
+    expect(colours.caruncle).toEqual(colours.rim);
   });
 });
 
@@ -97,9 +115,11 @@ describe('a small head', () => {
     }
   });
 
+  /** The thinnest side of any box. */
+  const open = (boxes: readonly DetailRegion[]): number =>
+    Math.min(...boxes.flatMap(({ bounds: [lo, hi] }) => hi.map((v, k) => v - (lo[k] ?? v))));
+
   it('gets no empty detail box where a form is smaller than the cells (LOD0 refused the animal)', () => {
-    const open = (boxes: readonly DetailRegion[]): number =>
-      Math.min(...boxes.flatMap(({ bounds: [lo, hi] }) => hi.map((v, k) => v - (lo[k] ?? v))));
     for (const preset of ['canid', 'felid', 'ursid', 'ungulate'] as const)
       for (const mass of [0.02, 0.2, 6]) {
         const l = sized(mass, { preset, muzzle: 0.1 });
@@ -107,8 +127,15 @@ describe('a small head', () => {
         expect(boxes.length).toBeGreaterThanOrEqual(2);
         expect(open(boxes)).toBeGreaterThan(0);
       }
-    // A mouse's paws, meshed at the kind's finest body cell and at one twice as coarse.
-    const mouse = bonesOf({ ...base, mass: 0.02, length: 0.09, height: 0.06 });
-    for (const res of [0.0025, 0.005]) expect(open(detailBoxes(mouse, res))).toBeGreaterThan(0);
   });
+
+  it('a mouse compiles at LOD0, its paws in fine boxes until the cells outgrow them', () => {
+    const mouse: CreatureSpec = { ...base, mass: 0.02, length: 0.09, height: 0.06 };
+    const boxes = detailBoxes(bonesOf(mouse), 0.0025);
+    expect(boxes).toHaveLength(4);
+    expect(open(boxes)).toBeGreaterThan(0);
+    expect(detailBoxes(bonesOf(mouse), 0.005)).toEqual([]);
+    const body = compile(defineCreature({ name: 'mouse', spec: mouse }), { lod: 0 }).parts;
+    expect(body.length).toBeGreaterThan(0);
+  }, 120_000);
 });

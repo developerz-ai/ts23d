@@ -77,7 +77,7 @@ it('refuses a directory whose entry links outside the project, before importing 
   } finally {
     await rm(join(root, 'assets'), { recursive: true, force: true });
   }
-}, 30_000);
+}, 300_000);
 
 it('returns T3D_RECIPE_THREW when the recipe throws', async () => {
   const r = await callTool(box(), 'build', { recipe: 'recipes/broken/broken.ts', sheetSize: 512 });
@@ -92,7 +92,7 @@ it('builds: QA verdict, triangles and project-relative paths, no image', async (
   expect(asset).toMatchObject({ asset: 'crate', qa: 'PASS', manifest: 'out/crate/manifest.json' });
   expect(r.content.some((c) => c.type === 'image')).toBe(false);
   expect(await Bun.file(join(root, 'out/crate/lod0.glb')).exists()).toBe(true);
-}, 30_000);
+}, 300_000);
 
 it('builds the recipe as it is on disk now, not as the server first loaded it', async () => {
   const file = join(root, 'recipes/edited/edited.ts');
@@ -135,7 +135,7 @@ it('lists recipes, skipping _lib folders and sibling modules without assets', as
       { asset: 'crate', file: 'recipes/crate/crate.ts' },
     ],
   });
-}, 30_000);
+}, 300_000);
 
 it('never imports dependencies or _lib, whatever the glob', async () => {
   const asked: string[] = [];

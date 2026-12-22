@@ -1,6 +1,7 @@
 // AI review pack: everything a vision-capable agent needs to judge an asset in one folder — hero,
-// contact sheet, two detail close-ups (where the triangles are), the LOD strip, review.md (the
-// checklist prompt) and review.json (model-free image metrics with threshold warnings).
+// contact sheet, two detail close-ups (where the triangles are), the LOD strip, the back faces an
+// engine would not draw, review.md (the checklist prompt) and review.json (model-free image metrics
+// with threshold warnings).
 
 import {
   type Asset,
@@ -12,6 +13,7 @@ import {
   Ts23dError,
 } from '../core/index.ts';
 import { type PaintedSheet, type SheetRecipe, sheetFor } from '../material/index.ts';
+import { backsSheet } from './backs.ts';
 import { type BeautyOptions, renderBeauty } from './beauty.ts';
 import { exportedTriangles, lodStrip } from './lod-strip.ts';
 import { exposure, maskIoU, maskStats, poolMask, silhouette, viewFrame } from './metrics.ts';
@@ -108,6 +110,8 @@ export function reviewPack(asset: Asset, o: ReviewOptions = {}): ReviewPack {
     height: Math.max(16, Math.round(480 * k)),
   };
   files.set('lods.png', lodStrip(lods, { ...base, ...panel }));
+  const { png, backs } = backsSheet(lods);
+  files.set('backs.png', png);
   const views = VIEWS.slice(0, 5).map((view) => {
     const frame = viewFrame(lod0, view);
     const a = silhouette(lod0, view, 256, frame);
@@ -126,8 +130,17 @@ export function reviewPack(asset: Asset, o: ReviewOptions = {}): ReviewPack {
     triangles: lods.map(exportedTriangles),
     hero: exposure(hero.rgba, hero.mask, hero.width),
     views,
+    backs,
   };
-  const metrics: ReviewMetrics = { ...partial, warnings: warningsOf(partial) };
+  const metrics: ReviewMetrics = {
+    ...partial,
+    // The warnings read every part; the file lists the three worst of a view.
+    backs: backs.map(({ lod, views }) => ({
+      lod,
+      views: views.map((v) => ({ ...v, parts: v.parts.slice(0, 3) })),
+    })),
+    warnings: warningsOf(partial),
+  };
   files.set('review.json', `${JSON.stringify(metrics, null, 2)}\n`);
   files.set('review.md', reviewPrompt(metrics, [...files.keys()], o.refs));
   return { files, metrics };

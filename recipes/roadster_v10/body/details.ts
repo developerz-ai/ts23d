@@ -10,6 +10,7 @@ import { C } from '../lib/colors.ts';
 import {
   add,
   along,
+  backed,
   beamBetween,
   bothSides,
   cross,
@@ -23,11 +24,12 @@ import {
   unit,
 } from '../lib/geo.ts';
 import { normalAt, patch, type Surface, skin } from '../lib/grid.ts';
-import { cover, edges, grille, inward, pocket } from './openings.ts';
+import { cover, drape, edges, grille, inward, pocket } from './openings.ts';
 
 const dimC = (c: Vec3): Vec3 => [c[0] * 0.5, c[1] * 0.5, c[2] * 0.5];
 
 import {
+  farSkin,
   GILLS,
   HOOD_VENT,
   holeG,
@@ -151,8 +153,10 @@ export function windscreen(S: Surface, lod: Lod): { glass: Mesh; frame: Mesh } {
   const top = P[ns] ?? [];
   // A-pillars and header: a moulded black surround; LOD0 adds the chrome bright strip.
   const sec = lod === 0 ? 0.036 : 0.04;
-  for (const j of [0, nu]) fr.push(tube(pillar(j), sec, C.black, 'plastic', segs, 2));
-  fr.push(tube(top, 0.04, C.black, 'plastic', segs, 2));
+  // Far, straight from one corner of the glass to the next, like the glass itself.
+  const per = lod === 2 ? 1 : 2;
+  for (const j of [0, nu]) fr.push(tube(pillar(j), sec, C.black, 'plastic', segs, per));
+  fr.push(tube(top, 0.04, C.black, 'plastic', segs, per));
   if (lod === 0) {
     for (const j of [0, nu])
       fr.push(
@@ -229,7 +233,9 @@ export function wipers(S: Surface, lod: Lod): Mesh {
 export function hoodVent(S: Surface, lod: Lod): Mesh {
   if (lod === 2) return merge([]);
   const h = HOOD_VENT;
-  const parts: Mesh[] = [pocket(S, h, 0.05, C.black, 'plastic', lod === 0 ? 10 : 4)];
+  // The tub hangs under the hood: raised, one sees it from below as well. Shut, its floor clears
+  // the strut tower's cap by a hair.
+  const parts: Mesh[] = [backed(pocket(S, h, 0.021, C.black, 'plastic', lod === 0 ? 10 : 4))];
   const n = lod === 0 ? 7 : 4;
   for (let k = 0; k < n; k++) {
     const s = h.sc - h.hs * 0.85 + (k / (n - 1)) * h.hs * 1.7;
@@ -262,7 +268,7 @@ export function mouth(S: Surface, lod: Lod): Mesh {
   const h = MOUTH;
   const parts: Mesh[] = [];
   // Far: the mouth is a black decal on the uncut fascia.
-  if (lod === 2) return cover(S, h, -0.002, C.black, 'plastic', 3);
+  if (lod === 2) return drape(cover(S, h, -0.002, C.black, 'plastic', 2), 2, farSkin(S), 0.004);
   // Duct walls (an open-ended pocket: the mouth runs to the centre line, mirrored).
   // Duct walls along the top and bottom edges, running back 9 cm (the right half mirrors).
   const e = edges(S, h, 0.008, lod === 0 ? 10 : 4);
@@ -415,8 +421,8 @@ export function fuelDoor(S: Surface): { flap: Mesh; ring: Mesh; hinge: Vec3; axi
   const e2 = unit(cross(n, e1));
   const ring = lathe({
     profile: [
-      [r - 0.004, 0],
       [r + 0.004, 0],
+      [r - 0.004, 0],
     ],
     segments: 32,
     axis: 'z',
@@ -426,6 +432,7 @@ export function fuelDoor(S: Surface): { flap: Mesh; ring: Mesh; hinge: Vec3; axi
   });
   const flapM = lathe({
     profile: [
+      [0, 0.0006],
       [r - 0.004, 0.0006],
       [r - 0.002, 0.0022],
       [0, 0.0022],
@@ -618,7 +625,6 @@ export const lerpN = lerp;
 // ---------------------------------------------------------------- door jambs
 /** Body-colour jamb faces behind both door shut lines (left), so the gaps close onto paint. */
 export function doorJambs(S: Surface, lod: Lod): Mesh {
-  const n = [8, 4, 2][lod] ?? 2;
   const out: Mesh[] = [];
   for (const [s, face] of [
     [X_DOOR_FRONT, -1],
@@ -627,21 +633,25 @@ export function doorJambs(S: Surface, lod: Lod): Mesh {
     const u0 = cockpitU(S, s, s);
     const outer: Vec3[] = [];
     const inner: Vec3[] = [];
-    for (let j = 0; j <= n; j++) {
-      const u = u0 + ((U.lower - u0) * j) / n;
-      const p = sub(S.row(s)(u), mul(normalAt(S, s, u), 0.013));
+    // The coarse ones bend where the panels do.
+    const us =
+      lod === 0
+        ? Array.from({ length: 9 }, (_, j) => u0 + ((U.lower - u0) * j) / 8)
+        : [u0, ...(lod === 1 ? [U.creaseIn] : []), U.shoulder, U.side, U.lower];
+    for (const u of us) {
+      // Coarse panels have no turned edge to stop against: the jamb runs up to the skin.
+      const p = sub(S.row(s)(u), mul(normalAt(S, s, u), lod === 0 ? 0.013 : 0.002));
       outer.push(p);
       inner.push([p[0], Math.min(p[1], 0.7), p[2]]);
     }
     // Rows outer → inner run −y; columns run down: cross gives +x, so flip for a −x face.
     const rowsJ = face > 0 ? [outer, inner] : [inner, outer];
-    out.push(
-      skin(
-        rowsJ,
-        rowsJ.map((r) => r.map((): Vec3 => [face, 0, 0])),
-        { color: mul(C.paint, 0.8), strip: 'plastic', thickness: 0.003 },
-      ),
+    const jamb = skin(
+      rowsJ,
+      rowsJ.map((r) => r.map((): Vec3 => [face, 0, 0])),
+      { color: mul(C.paint, 0.8), strip: 'plastic', thickness: lod === 2 ? 0 : 0.003 },
     );
+    out.push(lod === 2 ? backed(jamb) : jamb);
   }
   return merge(out);
 }
@@ -677,5 +687,6 @@ export function rearBlackout(S: Surface, lod: Lod): Mesh {
     thickness: 0,
     lift,
   });
-  return merge([valance, band]);
+  // Far, the valance's corner hangs below the quarter, where one sees it from behind.
+  return merge([lod === 2 ? backed(valance) : valance, band]);
 }

@@ -209,16 +209,20 @@ export const wheel = definePart({
     const yPad = yHub + hw * 0.05;
     const capR = ri * 0.15;
     if (lod === 2) {
-      // One dished disc from the lip to a flat hub: reads as a wheel face at distance.
+      // One closed dish from the axis out to the lip, which reads as a wheel face at distance, and
+      // back across the bore: from behind, an open dish is a hole.
+      const back = yPad + hw * 0.05;
       parts.push(
         lathe({
           profile: [
+            [0, yPad],
             [hubR, yPad],
             [ri - t, -yL],
+            [ri - t, back],
+            [0, back],
           ],
           segments: seg,
           axis: 'y',
-          caps: true,
           color: STEEL,
           strip: 'aluminium',
         }),

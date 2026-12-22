@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { cross, dmath, dot, type Mesh, normalize, sub, type Vec3 } from '@developerz.ai/ts23d';
-import { type Surface, st } from './limb.ts';
+import { flatOf, type Surface, st } from './limb.ts';
 import { panel } from './panel.ts';
 import { plate } from './plate.ts';
 import { BONE, BONE_EDGE, SEAM } from './style.ts';
@@ -12,6 +12,7 @@ import { BONE, BONE_EDGE, SEAM } from './style.ts';
 const POST: Surface = {
   stations: [st([0, 0, 0], 0.1, 0.1, 0.1), st([0, 0, 0.5], 0.1, 0.1, 0.1)],
   outside: [0, 1, 0],
+  flat: flatOf(8),
 };
 const shape = {
   lod: 0,

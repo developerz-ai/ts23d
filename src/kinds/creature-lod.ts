@@ -5,11 +5,11 @@
 // that part's own coordinates, for the hero bake (finish/hero.ts) to carry into normal, AO and
 // height maps.
 
-import { affine, type Lod, type Mesh, Ts23dError, type Vec3 } from '../core/index.ts';
+import { affine, dmath, type Lod, type Mesh, Ts23dError, type Vec3 } from '../core/index.ts';
 import { type BakeSource, withBakeSource } from '../passes/index.ts';
 import type { Field } from '../primitives/index.ts';
 import type { Bones } from './creature-bones.ts';
-import { smoothstep, v3 } from './creature-curve.ts';
+import { pathLength, smoothstep, v3 } from './creature-curve.ts';
 import type { Piece, Relief } from './creature-mesh.ts';
 import type { Surface } from './creature-spec.ts';
 import { relief } from './creature-surface.ts';
@@ -27,6 +27,27 @@ const HERO_CELL = { body: 3, head: 2.2 } as const;
 export function bodyRes(b: Bones): number {
   return Math.max(0.0025, b.limbR > 0 ? b.limbR * 0.165 : b.height * 0.06);
 }
+
+/** Skin the limbs say nothing about, m²: open wings, both faces of both; a bird's barrel on its thin
+ *  legs (with neck, tail and folded wings 1.7 × the ellipsoid; Thomsen's formula). */
+function besideLimbs(b: Bones): number {
+  const wings = b.wings.reduce((sum, w) => sum + (w.folded ? 0 : 4 * w.area), 0);
+  const [x, y, z] = (b.skeleton === 'bird' ? b.trunk[0]?.r : undefined) ?? [0, 0, 0];
+  const p = 1.6075;
+  const [a, c, d] = [x * y, x * z, y * z].map((v) => dmath.pow(v, p)) as [number, number, number];
+  return wings + 1.7 * 4 * Math.PI * dmath.pow((a + c + d) / 3, 1 / p);
+}
+
+/** Cells laid over that skin per LOD, at most: with head and coat the default budget of 150 000,
+ *  40 000 and 4 000 triangles holds it. */
+const SKIN_CELLS = [20_000, 5_800, 400] as const;
+
+/** The smallest cell the skin beside the limbs (and a serpent's long chain, far off) can pay for. */
+function paidFor(b: Bones, lod: Lod): number {
+  const chain = b.skeleton === 'serpent' && lod === 2 ? Math.PI * b.height * pathOf(b) * 0.45 : 0;
+  return Math.sqrt((besideLimbs(b) + chain) / SKIN_CELLS[lod]);
+}
+const pathOf = (b: Bones): number => pathLength(b.chain.map((n) => n.at));
 
 export interface CreatureCells {
   /** Body cell of the plain LOD (the relief's scale), the meshed body cell, the head cell. */
@@ -67,10 +88,8 @@ export function creatureCells(
   hero: boolean,
   cells: CreatureCellOptions = {},
 ): CreatureCells {
-  const res0 =
-    bodyRes(b) *
-    (b.legs.length > 0 ? LOD_SCALE : LOD_SCALE_LEGLESS)[lod] *
-    cellScale(cells.body, lod, 'body');
+  const grown = bodyRes(b) * (b.legs.length > 0 ? LOD_SCALE : LOD_SCALE_LEGLESS)[lod];
+  const res0 = Math.max(grown, paidFor(b, lod)) * cellScale(cells.body, lod, 'body');
   return {
     res0,
     res: res0 * (hero ? HERO_CELL.body : 1),

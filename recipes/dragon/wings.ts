@@ -83,6 +83,12 @@ function thumbClaw(lod: number): HornOptions {
   });
 }
 
+/** Whether a point of the arm is on that claw, not on the thumb's skin. */
+function isClaw(p: Vec3): boolean {
+  const thumb = v3.sub(W.thumb, W.wrist);
+  return v3.dot(v3.sub(p, W.wrist), thumb) > 0.95 * v3.dot(thumb, thumb);
+}
+
 /** Finger k's bone: tapering tube with a knuckle and an end cap (tubes: thin bones would need
  *  sub-centimetre sculpt cells). The leading finger ends in a horn spur. */
 function fingerMesh(k: number, lod: 0 | 1 | 2): Mesh {
@@ -226,7 +232,9 @@ export function wingMeshes(lod: 0 | 1 | 2): WingMeshes {
   return {
     arm: local(
       merge([
-        hided(armMesh(lod), wingCharts(lod, armPath(), armRadius)),
+        hided(armMesh(lod), wingCharts(lod, armPath(), armRadius, [W.wrist, W.thumb]), {
+          bare: isClaw,
+        }),
         ...[0, 1, 2, 3].map((k) => fingerMesh(k, lod)),
       ]),
     ),

@@ -1,9 +1,9 @@
 // The box a coat stays in: its cards may not grow the animal past its sourced width and height. Where
 // the body itself is all but as wide as the box, at the shoulder and the haunch, every hair leans out
 // of it by a few millimetres: those cards are pressed flat, as the coat lies there; a card over the top
-// is a stray lock and goes.
+// is a stray lock and goes, and so does one that lay past the side whole and was pressed into a line.
 
-import type { Mesh } from '@developerz.ai/ts23d';
+import { dmath, type Mesh } from '@developerz.ai/ts23d';
 
 /** Half-width and height, metres, in the asset frame. */
 export interface CoatBox {
@@ -19,7 +19,52 @@ export function boxed(cards: Mesh, box: CoatBox): Mesh {
   const positions = new Float32Array(cards.positions);
   for (let i = 1; i < positions.length; i += 3)
     positions[i] = Math.max(-y, Math.min(y, positions[i] ?? 0));
-  return withinBox({ ...cards, positions }, box.z === undefined ? {} : { z: box.z });
+  const pressed = { ...cards, positions };
+  const n = cards.indices.length / 3;
+  const lost = new Set<number>();
+  for (let t = 0; t < n; t++)
+    if (areaOf(pressed, t) < 1e-10 && areaOf(cards, t) >= 1e-10) lost.add(t);
+  const whole = lost.size === 0 ? pressed : only(pressed, (t) => !lost.has(t));
+  return withinBox(whole, box.z === undefined ? {} : { z: box.z });
+}
+
+/** Area of triangle `t`, m². */
+function areaOf(m: Mesh, t: number): number {
+  const P = m.positions;
+  const corner = (k: number): number => (m.indices[t * 3 + k] ?? 0) * 3;
+  const [a, b, c] = [corner(0), corner(1), corner(2)];
+  const d = (i: number, k: number): number => (P[i + k] ?? 0) - (P[a + k] ?? 0);
+  const n = (i: number, k: number): number => d(b, i) * d(c, k) - d(b, k) * d(c, i);
+  return dmath.hypot(n(1, 2), n(2, 0), n(0, 1)) / 2;
+}
+
+/** The triangles `keep` holds for, with the vertices they use, in the order they had. A skinned mesh
+ *  keeps its joints and weights. */
+function only(m: Mesh, keep: (t: number) => boolean): Mesh {
+  const held: number[] = [];
+  for (let t = 0; t < m.indices.length / 3; t++)
+    if (keep(t)) for (let k = 0; k < 3; k++) held.push(m.indices[t * 3 + k] ?? 0);
+  const used = [...new Set(held)].sort((a, b) => a - b);
+  const remap = new Map(used.map((v, i) => [v, i]));
+  const take = (src: Float32Array, k: number): Float32Array => {
+    const out = new Float32Array(used.length * k);
+    used.forEach((v, i) => {
+      out.set(src.subarray(v * k, v * k + k), i * k);
+    });
+    return out;
+  };
+  const joints = new Uint16Array(m.joints ? used.length * 4 : 0);
+  used.forEach((v, i) => {
+    if (m.joints) joints.set(m.joints.subarray(v * 4, v * 4 + 4), i * 4);
+  });
+  return {
+    positions: take(m.positions, 3),
+    normals: take(m.normals, 3),
+    uvs: take(m.uvs, 2),
+    colors: take(m.colors, 3),
+    indices: new Uint32Array(held.map((v) => remap.get(v) ?? 0)),
+    ...(m.joints && m.weights ? { joints, weights: take(m.weights, 4) } : {}),
+  };
 }
 
 /** Each vertex's connected piece (the lowest vertex index in it). */
@@ -49,7 +94,6 @@ function pieces(m: Mesh): Int32Array {
 /**
  * Drop every card (connected piece) with a vertex outside the box |y| ≤ `y`, z ≤ `z`: the coat
  * may not grow the animal past its sourced width and height, whatever a stray lock does.
- * A skinned mesh keeps its joints and weights.
  */
 export function withinBox(cards: Mesh, box: CoatBox): Mesh {
   const ids = pieces(cards);
@@ -63,37 +107,5 @@ export function withinBox(cards: Mesh, box: CoatBox): Mesh {
     )
       dropped.add(ids[v] ?? v);
   if (dropped.size === 0) return cards;
-  const remap = new Int32Array(n).fill(-1);
-  const keep: number[] = [];
-  for (let v = 0; v < n; v++)
-    if (!dropped.has(ids[v] ?? v)) {
-      remap[v] = keep.length;
-      keep.push(v);
-    }
-  const take = (src: Float32Array, k: number): Float32Array => {
-    const out = new Float32Array(keep.length * k);
-    keep.forEach((v, i) => {
-      for (let c = 0; c < k; c++) out[i * k + c] = src[v * k + c] ?? 0;
-    });
-    return out;
-  };
-  const indices: number[] = [];
-  for (let t = 0; t < cards.indices.length; t += 3) {
-    const a = remap[cards.indices[t] ?? 0] ?? -1;
-    if (a < 0) continue;
-    indices.push(a, remap[cards.indices[t + 1] ?? 0] ?? 0, remap[cards.indices[t + 2] ?? 0] ?? 0);
-  }
-  const joints = new Uint16Array(cards.joints ? keep.length * 4 : 0);
-  if (cards.joints)
-    keep.forEach((v, i) => {
-      for (let c = 0; c < 4; c++) joints[i * 4 + c] = cards.joints?.[v * 4 + c] ?? 0;
-    });
-  return {
-    positions: take(cards.positions, 3),
-    normals: take(cards.normals, 3),
-    uvs: take(cards.uvs, 2),
-    colors: take(cards.colors, 3),
-    indices: new Uint32Array(indices),
-    ...(cards.joints && cards.weights ? { joints, weights: take(cards.weights, 4) } : {}),
-  };
+  return only(cards, (t) => !dropped.has(ids[cards.indices[t * 3] ?? 0] ?? 0));
 }

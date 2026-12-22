@@ -1,7 +1,17 @@
 // The packaging contract the smoke test enforces: explicit exports and a clean tarball listing.
 
 import { expect, it } from 'bun:test';
-import { expectedExports, exportTargets, RUNTIME_FILES, tarballProblems } from './pack-smoke.ts';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import {
+  expectedExports,
+  exportTargets,
+  packageProblems,
+  RUNTIME_FILES,
+  tarballProblems,
+} from './pack-smoke.ts';
 
 const CLEAN = [
   'package.json',
@@ -42,6 +52,24 @@ it('rejects a listing missing CLAUDE.md or an exports target', () => {
   );
   expect(problems).toContain('CLAUDE.md (the agent brain AGENTS.md links to) is missing');
   expect(problems).toContain('exports target missing: dist/cli/index.js');
+});
+
+it('fails on a package with one dead relative link, naming the page and the line', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ts23d-pack-smoke-'));
+  try {
+    const packed = async (page: string): Promise<string[]> => {
+      for (const f of CLEAN)
+        await Bun.write(join(dir, 'package', f), f === 'CLAUDE.md' ? page : '');
+      const p = Bun.spawnSync(['tar', '-cf', '-', 'package'], { cwd: dir });
+      return packageProblems(gzipSync(p.stdout), TARGETS);
+    };
+    expect(await packed('[src](src/index.ts)\n[plan](docs/plans/one.md)\n')).toEqual([
+      'dead link: CLAUDE.md:2 docs/plans/one.md (the package has no docs/plans/one.md)',
+    ]);
+    expect(await packed('[src](src/index.ts) [web](https://example.com/one.md)\n')).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 it('accepts a clean listing', () => {

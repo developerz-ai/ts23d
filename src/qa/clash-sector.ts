@@ -7,8 +7,10 @@
 
 import type { Mesh, Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
-import { RING, SweepGrid } from './clash-raster.ts';
+import { SweepGrid } from './clash-raster.ts';
 import { AxisFrame, dot, shave, type Volume } from './clash-sweep.ts';
+import { TriangleBvh } from './contact-bvh.ts';
+import { nearestOnSegment } from './segment-contact.ts';
 import { CLASH_EPS } from './types.ts';
 
 /** What the grid must hold for a point to be swept: rings r0 … r1 of a slice, each with body in
@@ -19,7 +21,18 @@ interface Needs {
   readonly r1: number;
   readonly j0: number;
   readonly j1: number;
+  /** Bins a raster step spans there. */
+  readonly slack: number;
+  /** The point along the axis and from it, and the exact arc of rest angles that reach it. */
+  readonly a: number;
+  readonly r: number;
+  readonly from: number;
+  readonly to: number;
 }
+
+/** How far a chord of the exact arc may leave it, and what counts as meeting the skin, metres. */
+const SAGITTA = 0.001;
+const TOUCH = 0.0015;
 
 /**
  * The sector `mesh` sweeps rotating about `axis` through `pivot` by θ ∈ `range` (radians,
@@ -65,15 +78,50 @@ export function sectorVolume(
     const r = frame.radius(px, py, pz);
     if (a < lo + ea || a > hi - ea || r < CLASH_EPS) return null;
     // Deeper than CLASH_EPS radially: the point's ring and the rings ±CLASH_EPS must all be swept.
-    const r0 = Math.floor((r - CLASH_EPS) / RING);
-    const r1 = Math.floor((r + CLASH_EPS) / RING);
+    const r0 = Math.floor((r - CLASH_EPS) / grid.ring);
+    const r1 = Math.floor((r + CLASH_EPS) / grid.ring);
     if (r1 >= grid.rings) return null;
     // Rest angles φ − θ for θ ∈ [from, to] land on p; shrink the run by CLASH_EPS of arc.
     const phi = dmath.atan2(frame.up(px, py, pz), frame.across(px, py, pz));
     const tol = CLASH_EPS / r;
-    const j0 = Math.floor((phi - to + tol) / grid.width);
-    const j1 = Math.min(j0 + grid.bins - 1, Math.floor((phi - from - tol) / grid.width));
-    return j1 < j0 ? null : { slice: grid.slice(a), r0, r1, j0, j1 };
+    const [first, last] = [phi - to + tol, phi - from - tol];
+    if (last < first) return null;
+    // The raster's points lie up to a step apart: the skin at either end may be marked a step on.
+    const slack = Math.ceil(grid.stride / (r * grid.width));
+    const j0 = Math.floor(first / grid.width) - slack;
+    const j1 = Math.min(j0 + grid.bins - 1, Math.floor(last / grid.width) + slack);
+    return { slice: grid.slice(a), r0, r1, j0, j1, slack, a, r, from: first, to: last };
+  };
+  // The body at rest in the axis frame, for the exact question: does the arc that ends in the point
+  // meet its skin? The grid says in which bins to look; its cells are centimetres wide, and more on
+  // a wide leaf, and would accuse what stands clear by less.
+  let skin: TriangleBvh | undefined;
+  const meets = (n: Needs, r: number): boolean => {
+    skin ??= new TriangleBvh(
+      Float32Array.from({ length: va.length * 3 }, (_, i) => {
+        const v = Math.floor(i / 3);
+        return (i % 3 === 0 ? va[v] : i % 3 === 1 ? vx[v] : vy[v]) ?? 0;
+      }),
+      mesh.indices,
+    );
+    const body = skin;
+    // Chords that leave the arc by a millimetre at most.
+    const turn = Math.sqrt((8 * SAGITTA) / r);
+    let done = n.from;
+    return grid.any(n.slice, Math.floor(r / grid.ring), n.j0, n.j1, (j) => {
+      const start = Math.max(done, (j - n.slack) * grid.width);
+      const end = Math.min(n.to, (j + 1 + n.slack) * grid.width);
+      if (end < start) return false;
+      done = end;
+      const pieces = Math.max(1, Math.ceil((end - start) / turn));
+      const at = (i: number): Vec3 => {
+        const phi = start + ((end - start) * i) / pieces;
+        return [n.a, r * dmath.cos(phi), r * dmath.sin(phi)];
+      };
+      for (let i = 0; i < pieces; i++)
+        if (nearestOnSegment(at(i), at(i + 1), body, TOUCH, TOUCH, 1)) return true;
+      return false;
+    });
   };
   return {
     min: [pivot[0] - reach, pivot[1] - reach, pivot[2] - reach],
@@ -89,7 +137,7 @@ export function sectorVolume(
       const n = needs(px, py, pz);
       if (!n) return false;
       for (let k = n.r0; k <= n.r1; k++) if (!grid.any(n.slice, k, n.j0, n.j1)) return false;
-      return true;
+      return [n.r - CLASH_EPS, n.r, n.r + CLASH_EPS].every((r) => meets(n, r));
     },
   };
 }

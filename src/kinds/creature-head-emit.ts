@@ -42,6 +42,8 @@ export interface HeadParts {
   };
   readonly rig: CreatureRig;
   readonly density: number;
+  /** False: the shape alone, in the coat's flat colour (`CreatureOptions.paint`). */
+  readonly painted: boolean;
   /** Tone and paint of a sculpted piece (none when the creature is built for its shape only). */
   readonly look: (tone: ToneOptions, coat: (q: Vec3, c: Vec3) => Vec3) => Partial<PieceOptions>;
 }
@@ -51,7 +53,7 @@ const EYE_SPOT: Vec3 = [0.03, 0.025, 0.02];
 
 /** Head, head fur and jaw as parts; where the head stays bare (nose, lips, eyes, ears). */
 export function emitHead(ctx: BuildContext, q: HeadParts, strip?: StripId): HeadBare {
-  const { b, spec, he, hres, hero, names, rig, density, look } = q;
+  const { b, spec, he, hres, hero, names, rig, density, look, painted } = q;
   const lod = ctx.lod;
   const h = b.head;
   const l = he.layout;
@@ -67,15 +69,15 @@ export function emitHead(ctx: BuildContext, q: HeadParts, strip?: StripId): Head
   const bare = headBare(l, spec);
   const { centre, r } = l.eye;
   // LOD2: no eyeballs; a dark painted eye where the orbit is.
-  const colour =
-    lod === 2
-      ? (p: Vec3, col: Vec3): Vec3 =>
-          mixRgb(
-            hp(p, col),
-            EYE_SPOT,
-            smoothstep(r * 1.6, r * 0.9, v3.len(v3.sub([p[0], Math.abs(p[1]), p[2]], centre))),
-          )
-      : hp;
+  const spotted = (p: Vec3, col: Vec3): Vec3 =>
+    mixRgb(
+      hp(p, col),
+      EYE_SPOT,
+      smoothstep(r * 1.6, r * 0.9, v3.len(v3.sub([p[0], Math.abs(p[1]), p[2]], centre))),
+    );
+  // (What is not sculpted, the far loft and the ears, asks this one directly: `look` never sees it.)
+  const unpainted = (_p: Vec3, col: Vec3): Vec3 => col;
+  const colour = !painted ? unpainted : lod === 2 ? spotted : hp;
   const flat =
     lod === 2 && q.trunk
       ? farHead(b, spec, l, q.trunk, (p) => colour(p, spec.colours.coat), c.nose, strip)
@@ -97,11 +99,14 @@ export function emitHead(ctx: BuildContext, q: HeadParts, strip?: StripId): Head
     l,
     spec,
     lod,
-    {
-      // The crown's coat at the root, the ear's own colour above it.
-      back: (p, t) => mixRgb(colour(p, spec.colours.coat), c.tip, 0.9 * smoothstep(0.2, 0.55, t)),
-      inside: (_p, deep) => mixRgb(cup, v3.mul(c.tip, 0.6), 0.6 * deep),
-    },
+    painted
+      ? {
+          // The crown's coat at the root, the ear's own colour above it.
+          back: (p, t) =>
+            mixRgb(colour(p, spec.colours.coat), c.tip, 0.9 * smoothstep(0.2, 0.55, t)),
+          inside: (_p, deep) => mixRgb(cup, v3.mul(c.tip, 0.6), 0.6 * deep),
+        }
+      : { back: () => spec.colours.coat, inside: () => spec.colours.coat },
     strip,
   );
   // Fur grows on the skin and the ears, not on the lids or the teeth.

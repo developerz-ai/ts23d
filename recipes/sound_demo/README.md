@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>7.99k / 2.66k / 786 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
+| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>7.56k / 2.71k / 834 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -57,7 +57,7 @@ synthesised from what it is made of and how big it is, written as `<clip>.wav` b
 engine).
 
 ## Budget
-Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; ≈ 8k / 2.66k / 786 (the deck's nailed planks are 2.9k of LOD0).
+Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; ≈ 7.6k / 2.7k / 834 (the deck's nailed planks are 2.5k of LOD0).
 
 ## Open questions
 - Production 8 L V10 idle speed: sources quote 650–900 rpm; 800 chosen.

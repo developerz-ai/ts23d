@@ -4,8 +4,9 @@
 // Spins sweep a solid of revolution (clash-sweep.ts); sways sweep only the sector they travel,
 // resolved to millimetres (clash-sector.ts); slides use the moving mesh's bounds extended along the stroke (one
 // side only for `oneWay`); orbits, cranks and pistons carry the body's box along their real path
-// (clash-path.ts). Static parts are sampled every STEP, plus sections through any thin band the
-// sweep fills (clash-section.ts), so a 2 cm blade between two samples is still seen.
+// (clash-path.ts). Static parts are sampled every 10 cm at any size (clash-samples.ts), plus
+// sections through any thin band the sweep fills (clash-section.ts), so a 2 cm blade between two
+// samples is still seen.
 
 import {
   type Bounds,
@@ -19,18 +20,15 @@ import {
   worldTransforms,
 } from '../core/index.ts';
 import { pathVolume } from './clash-path.ts';
-import { sectionSamples } from './clash-section.ts';
+import { samplesNear } from './clash-samples.ts';
 import { sectorVolume } from './clash-sector.ts';
 import { shave, spinVolume, type Volume } from './clash-sweep.ts';
-import { samplePoints } from './geometry.ts';
 import { meshBounds } from './geometry-cache.ts';
+import { sweepable } from './stray.ts';
 import { CLASH_EPS, type Finding, type Gate } from './types.ts';
 
-/** Sample spacing on the static parts (m), and the face-interior lattice cap per triangle: 400
- *  points keep a 3.6 m panel triangle at ≤ 7 cm spacing, so a 10 cm rotor blade through its
- *  middle lands samples (a big triangle costs up to 400 inside-tests; most are below 10 cm). */
-const STEP = 0.1;
-const INTERIOR = 400;
+/** Samples in the sweep that are counted: past it the message says no more. */
+const ENOUGH = 100;
 
 /** `root` and every part below it: what its motion moves. */
 export function subtree(parts: readonly Part[], root: string): Set<string> {
@@ -70,25 +68,6 @@ const reaches = (b: Bounds, v: Volume): boolean =>
   b.max[1] >= v.min[1] &&
   b.max[2] >= v.min[2];
 
-/** The samples of a static part that lie in the box of the volume, xyz after xyz. */
-function samplesNear(mesh: Mesh, v: Volume): Float64Array {
-  const { min, max } = v;
-  const out: number[] = [];
-  for (const pts of [
-    samplePoints(mesh, STEP, 4, INTERIOR),
-    v.band ? sectionSamples(mesh, v.band) : [],
-  ])
-    for (let i = 0; i < pts.length; i += 3) {
-      const x = pts[i] ?? 0;
-      const y = pts[i + 1] ?? 0;
-      const z = pts[i + 2] ?? 0;
-      if (x < min[0] || x > max[0] || y < min[1] || y > max[1] || z < min[2] || z > max[2])
-        continue;
-      out.push(x, y, z);
-    }
-  return Float64Array.from(out);
-}
-
 export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
   const meshes = worldMeshes(asset.parts);
   const xf = worldTransforms(asset.parts);
@@ -99,6 +78,8 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
     const body = merge([...moving].flatMap((n) => meshes.get(n) ?? []));
     const t = xf.get(root.name);
     if (!t || body.indices.length === 0 || !root.motion || root.motion.kind === 'tread') continue;
+    // Out of any scale: `stray-vertex` (or `non-finite`) names the corner, and there is no sweep.
+    if (!sweepable(body, root, t.origin)) continue;
     const c = dmath.cos(t.yaw);
     const s = dmath.sin(t.yaw);
     const rot = (v: Vec3): Vec3 => [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]];
@@ -123,14 +104,14 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
     for (const [i, [name, mesh]] of still.entries()) {
       const pts = told?.[i] ?? samplesNear(mesh, vol);
       let hits = 0;
-      for (let k = 0; k < pts.length; k += 3)
+      for (let k = 0; k < pts.length && hits < ENOUGH; k += 3)
         if (vol.inside(pts[k] ?? 0, pts[k + 1] ?? 0, pts[k + 2] ?? 0)) hits++;
       if (hits > 0) {
         findings.push({
           gate: 'clashes',
           code: 'T3D_QA_CLASHES',
           part: name,
-          message: `'${name}' cuts into the swept ${root.motion.kind} of '${root.name}' (${hits} sample${hits === 1 ? '' : 's'} deeper than ${CLASH_EPS * 100} cm, or a quarter of a thinner body)`,
+          message: `'${name}' cuts into the swept ${root.motion.kind} of '${root.name}' (${hits < ENOUGH ? hits : `${ENOUGH} or more`} sample${hits === 1 ? '' : 's'} deeper than ${CLASH_EPS * 100} cm, or a quarter of a thinner body)`,
           fix: `move/trim '${name}' or '${root.name}' for running clearance; if they are meant to interlock (an axle through its bearing), list it: clearOf: ['${name}'] on '${root.name}'`,
         });
       }

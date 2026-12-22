@@ -22,14 +22,15 @@ const FOLD = 0.8;
 /** The least an edge keeps of its length: shorter, triangles collapse to slivers. */
 const KEEP = 0.35;
 
-/** A point as the passes see it: x, y, z, then its share of every bone. */
+/** A point as the passes see it: x, y, z, then, where they reach it, its share of every bone there. */
 type State = readonly number[];
 
 export function smoothMesh(mesh: Mesh, o: Smooth): Mesh {
-  const { ids, at } = welded(mesh);
-  const weight = at.map((p) => o.where(place(p)));
-  const all = neighbours(mesh, ids, at, weight, false);
-  const links = o.rim ? neighbours(mesh, ids, at, weight, true) : all;
+  const { ids, places } = welded(mesh);
+  const weight = places.map((p) => o.where(place(p)));
+  const all = neighbours(mesh, ids, places, weight, false);
+  const links = o.rim ? neighbours(mesh, ids, places, weight, true) : all;
+  const { at, bones } = shared(mesh, ids, places, links, weight);
   let now: readonly State[] = at;
   for (let n = passes(at, links, o.radius); n > 0; n--) {
     let next = step(now, links, weight, 0.5);
@@ -41,42 +42,69 @@ export function smoothMesh(mesh: Mesh, o: Smooth): Mesh {
       (all[i] ?? []).some((j) => far(then[i], then[j]) < KEEP * far(at[i], at[j]));
     now = next.map((p, i) => (weight[i] && crushed(i) ? (was[i] ?? p) : p));
   }
+  // As the mesh will hold it: a pull lost in the rounding to 32 bits is no move.
+  const moved = at.map((p, i) => place(now[i]).some((c, k) => Math.fround(c) !== p[k]));
   const positions = mesh.positions.slice();
-  for (const [v, id] of ids.entries()) if (weight[id]) positions.set(place(now[id]), v * 3);
+  for (const [v, id] of ids.entries()) if (moved[id]) positions.set(place(now[id]), v * 3);
   return {
     ...mesh,
     positions,
-    normals: turned(mesh, ids, now, weight),
-    ...skinned(mesh, ids, now, weight),
+    normals: turned(mesh, ids, now, weight, moved),
+    ...skinned(mesh, ids, now, bones, moved),
   };
 }
 
 interface Weld {
   /** Vertex → welded point (a UV seam splits one point into several vertices). */
   readonly ids: readonly number[];
-  readonly at: readonly State[];
+  readonly places: readonly State[];
 }
 
-function welded({ positions: P, joints, weights }: Mesh): Weld {
-  const bones = joints ? joints.reduce((most, j) => Math.max(most, j + 1), 0) : 0;
+function welded({ positions: P }: Mesh): Weld {
   const known = new Map<string, number>();
-  const at: number[][] = [];
+  const places: State[] = [];
   const ids: number[] = [];
   for (let v = 0; v < P.length / 3; v++) {
     const p = [P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0];
     const key = p.map((c) => Math.round(c * 1e5)).join();
-    const id = known.get(key) ?? at.length;
+    const id = known.get(key) ?? places.length;
     ids.push(id);
-    if (id < at.length) continue;
+    if (id < places.length) continue;
     known.set(key, id);
-    const share = new Array<number>(bones).fill(0);
-    for (let k = 0; k < 4 && joints; k++) {
-      const j = joints[v * 4 + k] ?? 0;
-      share[j] = (share[j] ?? 0) + (weights?.[v * 4 + k] ?? 0);
-    }
-    at.push([...p, ...share]);
+    places.push(p);
   }
-  return { ids, at };
+  return { ids, places };
+}
+
+/** The points the passes read (the weighted ones and their neighbours) with their bone shares, one
+ *  number per bone that holds any of them; every other point stays a bare place. */
+function shared(
+  { joints, weights }: Mesh,
+  ids: readonly number[],
+  places: readonly State[],
+  links: readonly number[][],
+  weight: readonly number[],
+): { at: readonly State[]; bones: readonly number[] } {
+  const read = weight.map((w, i) => w !== 0 || (links[i] ?? []).some((q) => weight[q]));
+  /** Welded point → the first vertex on it, whose bones it takes. */
+  const first = new Map<number, number>();
+  for (const [v, id] of ids.entries()) if (read[id] && !first.has(id)) first.set(id, v);
+  const own = (v: number): (readonly [number, number])[] =>
+    joints ? [0, 1, 2, 3].map((k) => [joints[v * 4 + k] ?? 0, weights?.[v * 4 + k] ?? 0]) : [];
+  const held = [...first.values()].flatMap((v) => own(v).flatMap(([j, w]) => (w ? [j] : [])));
+  const bones = [...new Set(held)].sort((a, b) => a - b);
+  const slot = new Map(bones.map((j, k) => [j, k]));
+  const at = places.map((p, id) => {
+    const v = first.get(id);
+    if (v === undefined) return p;
+    const share = new Array<number>(bones.length).fill(0);
+    for (const [j, w] of own(v)) {
+      const k = slot.get(j);
+      if (k !== undefined) share[k] = (share[k] ?? 0) + w;
+    }
+    return [...p, ...share];
+  });
+  return { at, bones };
 }
 
 /** The points each weighted point is pulled between: all its neighbours, or those along the rim. */
@@ -137,21 +165,24 @@ const step = (
     );
   });
 
-/** Fresh area-weighted normals where points moved; the file's own elsewhere. */
+/** Fresh area-weighted normals where a point or a face at it moved; the file's own elsewhere. */
 function turned(
   m: Mesh,
   ids: readonly number[],
   at: readonly State[],
   weight: readonly number[],
+  moved: readonly boolean[],
 ): Float32Array {
   const sums: Vec3[] = at.map(() => [0, 0, 0]);
+  const turns = moved.slice();
   eachFace(m, ids, (a, b, c) => {
+    if (moved[a] || moved[b] || moved[c]) for (const p of [a, b, c]) turns[p] = true;
     const n = facing(at, a, b, c);
     for (const p of [a, b, c]) sums[p] = mix(sums[p] ?? n, 1, n, 1);
   });
   const normals = m.normals.slice();
   for (const [v, id] of ids.entries()) {
-    const k = weight[id] ?? 0;
+    const k = turns[id] ? (weight[id] ?? 0) : 0;
     const n: Vec3 = sums[id] ?? [0, 0, 0];
     if (k === 0 || dot(n, n) === 0) continue;
     const was: Vec3 = [normals[v * 3] ?? 0, normals[v * 3 + 1] ?? 0, normals[v * 3 + 2] ?? 0];
@@ -165,20 +196,22 @@ function skinned(
   m: Mesh,
   ids: readonly number[],
   at: readonly State[],
-  weight: readonly number[],
+  bones: readonly number[],
+  moved: readonly boolean[],
 ): Pick<Mesh, 'joints' | 'weights'> {
   if (!m.joints || !m.weights) return {};
   const [joints, weights] = [m.joints.slice(), m.weights.slice()];
   for (const [v, id] of ids.entries()) {
-    if (!weight[id]) continue;
+    if (!moved[id]) continue;
     const top = (at[id] ?? [])
       .slice(3)
-      .map((w, j) => ({ w: Math.max(0, w), j }))
+      .flatMap((w, k) => (w > 0 ? [{ w, j: bones[k] ?? 0 }] : []))
       .sort((p, q) => q.w - p.w || p.j - q.j)
       .slice(0, 4);
     const sum = top.reduce((s, { w }) => s + w, 0) || 1;
-    for (const [k, { w, j }] of top.entries()) {
-      joints[v * 4 + k] = w > 0 ? j : 0;
+    for (let k = 0; k < 4; k++) {
+      const { w, j } = top[k] ?? { w: 0, j: 0 };
+      joints[v * 4 + k] = j;
       weights[v * 4 + k] = w / sum;
     }
   }

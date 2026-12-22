@@ -8,6 +8,7 @@ import {
   dmath,
   type Mesh,
   type Part,
+  ROOT_PART,
   type WorldTransform,
   worldTransforms,
 } from '../core/index.ts';
@@ -56,17 +57,72 @@ export function intoPivot(mesh: Mesh, part: WorldTransform, pivot: WorldTransfor
   };
 }
 
-/**
- * Whether the part or group named so never moves: no motion up to the root, no clip turning,
- * shifting or scaling it (a `weights` track moves no node).
- */
-export function stillIn(asset: CompiledAsset): (name: string) => boolean {
-  const byName = new Map(asset.parts.map((p) => [p.name, p]));
-  const keyed = new Set(
+/** The parts a clip takes away from their rest pose: keys that hold a part there move nothing. */
+export const clipMoved = (asset: CompiledAsset): Set<string> =>
+  new Set(
     (asset.clips ?? []).flatMap((c) =>
-      c.tracks.flatMap((t) => ('part' in t && t.path !== 'weights' ? [t.part] : [])),
+      c.tracks.flatMap((t) => {
+        if (!('part' in t) || t.path === 'weights') return [];
+        const rest = t.path === 'rotation' ? [0, 0, 0] : [t.path === 'scale' ? 1 : 0];
+        // Of a quaternion x, y and z: at rest they are 0, whatever the sign of w.
+        const held = t.path === 'rotation' ? (i: number) => i % 4 === 3 : () => false;
+        return t.values.every((v, i) => held(i) || v === rest[0]) ? [] : [t.part];
+      }),
     ),
   );
+
+/** The parts whose morph `weights` a clip keys, or those it turns, shifts or scales. The part called
+ *  like the static root is one of these only when it leaves its rest pose: what merges there would
+ *  hang on it. */
+export function clipKeyed(asset: CompiledAsset, weights: boolean): Set<string> {
+  const keyed = new Set(
+    (asset.clips ?? []).flatMap((c) =>
+      c.tracks.flatMap((t) => ('part' in t && (t.path === 'weights') === weights ? [t.part] : [])),
+    ),
+  );
+  if (!weights && keyed.has(ROOT_PART) && !clipMoved(asset).has(ROOT_PART)) keyed.delete(ROOT_PART);
+  return keyed;
+}
+
+const stills = new WeakMap<CompiledAsset, CompiledAsset>();
+
+/** The asset for a file that plays no clips: nothing moves the part called like the static root, so
+ *  it merges there with the rest. The same object each time, for what is remembered by asset. */
+export function rootAtRest(asset: CompiledAsset): CompiledAsset {
+  if (!clipKeyed(asset, false).has(ROOT_PART)) return asset;
+  const known = stills.get(asset);
+  if (known) return known;
+  const clips = (asset.clips ?? []).map((c) => ({
+    ...c,
+    tracks: c.tracks.filter((t) => !('part' in t && t.part === ROOT_PART) || t.path === 'weights'),
+  }));
+  const still = { ...asset, clips };
+  stills.set(asset, still);
+  return still;
+}
+
+/**
+ * What merging keeps as a node with geometry of its own: a group, a part with a motion, and a part a
+ * clip moves whose morphs are keyed too, or that is called like the static root. (Any other part a
+ * clip moves is refused: make it a group.)
+ */
+export function pivotRule(asset: CompiledAsset): (p: Part) => boolean {
+  const [morphKeyed, moved] = [clipKeyed(asset, true), clipKeyed(asset, false)];
+  return (p) =>
+    p.mesh === null ||
+    p.motion !== null ||
+    (moved.has(p.name) && (morphKeyed.has(p.name) || p.name === ROOT_PART) && !p.mesh.joints);
+}
+
+/**
+ * Whether the part or group named so never moves: no motion up to the root, no clip turning,
+ * shifting or scaling it (a `weights` track moves no node). `keyed`: the parts clips move.
+ */
+export function stillIn(
+  asset: CompiledAsset,
+  keyed: ReadonlySet<string> = clipKeyed(asset, false),
+): (name: string) => boolean {
+  const byName = new Map(asset.parts.map((p) => [p.name, p]));
   return (name) => {
     for (let q = byName.get(name); q; q = q.parent ? byName.get(q.parent) : undefined)
       if (q.motion !== null || keyed.has(q.name)) return false;

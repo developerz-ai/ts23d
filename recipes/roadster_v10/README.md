@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ roadster_v10** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10/)<br>154k / 22.6k / 3.18k triangles | [![roadster_v10 beauty render](out/roadster_v10/hero.png)](out/roadster_v10/hero.png) | [![roadster_v10 contact sheet](out/roadster_v10/sheet.png)](out/roadster_v10/sheet.png) |
-| [**▶ roadster_v10_open** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10_open/)<br>154k / 28.3k / 4.6k triangles | [![roadster_v10_open beauty render](out/roadster_v10_open/hero.png)](out/roadster_v10_open/hero.png) | [![roadster_v10_open contact sheet](out/roadster_v10_open/sheet.png)](out/roadster_v10_open/sheet.png) |
+| [**▶ roadster_v10** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10/)<br>155k / 24.6k / 3.19k triangles | [![roadster_v10 beauty render](out/roadster_v10/hero.png)](out/roadster_v10/hero.png) | [![roadster_v10 contact sheet](out/roadster_v10/sheet.png)](out/roadster_v10/sheet.png) |
+| [**▶ roadster_v10_open** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10_open/)<br>155k / 30.2k / 4.27k triangles | [![roadster_v10_open beauty render](out/roadster_v10_open/hero.png)](out/roadster_v10_open/hero.png) | [![roadster_v10_open contact sheet](out/roadster_v10_open/sheet.png)](out/roadster_v10_open/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -106,7 +106,7 @@ Liveries (paint slots `body` + `stripe`, clearcoat + metallic flake kept by ever
 - LOD2 wheels keep their signature: a rubber tyre standing out of the arch, a dark well and five
   bright blades with a lip round them (`wheels/far.test.ts` measures the dark between the blades and
   the tyre's tone against the liner).
-- Triangles (LOD0/1/2): 154k / 23k / 3.2k closed, 154k / 28k / 4.6k open, against the sports-car
+- Triangles (LOD0/1/2): 155k / 24.5k / 3.2k closed, 155k / 30k / 4.3k open, against the sports-car
   playbook's 40–100k / 8–20k / 800–1,500. The excess is deliberate and bounded by `budget`: a
   dressed V10 bay, cockpit, suspension, vented discs and two-skin opening panels (about 60k at
   LOD0) that the playbook's car does not carry. The skin is meshed at 5 / 10 / 24 cm chords with

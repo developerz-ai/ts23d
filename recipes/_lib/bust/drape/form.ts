@@ -36,7 +36,8 @@ export interface Form {
   readonly normal: (a: number, t: number) => V;
   /** `at` pushed `off` metres out along the normal. */
   readonly off: (a: number, t: number, off: number) => V;
-  /** The chart's coordinates of the surface point on the ray to `p`, and how far `p` is outside. */
+  /** The chart's coordinates of the surface point on the ray to `p`, and how far `p` is outside.
+   *  The torso alone: `t` stays in 0 … 1, and a point up the neck is found at its root. */
   readonly locate: (p: V) => { readonly a: number; readonly t: number; readonly out: number };
   /** The upright line the form stands round (x, y). */
   readonly axis: readonly [number, number];
@@ -191,14 +192,22 @@ export function drapeForm(o: FormSpec): Form {
     const k = Math.min(NT - 2, Math.floor(y));
     const wx = w(x - i);
     const wy = w(y - k);
-    const out: [number, number, number] = [0, 0, 0];
-    for (let m = 0; m < 4; m++)
+    // (Three sums, not an array of them: skin and hair ask for a bust's form some million times.)
+    let ox = 0;
+    let oy = 0;
+    let oz = 0;
+    for (let m = 0; m < 4; m++) {
+      const row = ((i + m - 1 + NA) % NA) * NT;
+      const wm = wx[m] ?? 0;
       for (let n = 0; n < 4; n++) {
-        const g = (wx[m] ?? 0) * (wy[n] ?? 0);
-        const v = (((i + m - 1 + NA) % NA) * NT + clamp(k + n - 1, 0, NT - 1)) * 3;
-        for (let c = 0; c < 3; c++) out[c] = (out[c] ?? 0) + g * (P[v + c] ?? 0);
+        const g = wm * (wy[n] ?? 0);
+        const v = (row + clamp(k + n - 1, 0, NT - 1)) * 3;
+        ox += g * (P[v] ?? 0);
+        oy += g * (P[v + 1] ?? 0);
+        oz += g * (P[v + 2] ?? 0);
       }
-    return out;
+    }
+    return [ox, oy, oz];
   };
   const lengthAt = (a: number): number => {
     const x = ((((a / TAU) % 1) + 1) % 1) * NA;
@@ -253,7 +262,8 @@ export function drapeForm(o: FormSpec): Form {
     length: lengthAt,
     field: (p) => {
       if (o.neck(p) > 0.02) return o.neck(p);
-      return locate(p).out;
+      // (The socle's plane closes it below: the rays only know the rim.)
+      return Math.max(locate(p).out, o.base.z - p[2]);
     },
   };
 }

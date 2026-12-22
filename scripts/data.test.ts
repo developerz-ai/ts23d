@@ -111,6 +111,24 @@ describe('bun run data', () => {
   });
 
   test('unknown command prints usage', async () => {
-    expect((await run(['nope'], fake({})))[0]).toContain('usage');
+    for (const argv of [['nope'], ['constructor'], ['constructor', '--out', 'x']])
+      expect((await run(argv, fake({})))[0]).toContain('usage');
+  });
+});
+
+describe('options', () => {
+  test('a wrong option stops the command before any request', async () => {
+    for (const [argv, says] of [
+      [['wikidata', 'Q8332', '--no-such-flag'], '--no-such-flag'],
+      [['wikidata', 'Q8332', '--out=recipes/example/data'], '--out'],
+      [['dem', '--centre', '37.7,-119.5', '--sizes', '4000'], '--sizes'],
+      [['osm', '--bbox', '-73.9,40.7,-73.8,40.8', '--name'], '--name'],
+    ] as const) {
+      const get = fake({});
+      const e = await run(argv, get).catch((x: unknown) => x);
+      expect(String(e)).toContain('T3D_CLI_USAGE');
+      expect(String(e)).toContain(says);
+      expect(get.urls).toEqual([]);
+    }
   });
 });
