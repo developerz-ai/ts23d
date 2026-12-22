@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { nodeExec, runTool, withWorkdir } from './tool-spawn.ts';
 
@@ -30,6 +30,21 @@ describe('nodeExec: a tool that leaves a process holding its pipes', () => {
     const p = await sh('sleep 8 & echo done; exit 0', 6_000);
     expect(p).toEqual({ code: 0, stdout: 'done\n', stderr: '', timedOut: false, missing: false });
   });
+});
+
+test('a helper the tool left running ends with it, though it holds no pipe', async () => {
+  const p = await sh('sleep 61.125 >/dev/null 2>&1 & echo $!; exit 0', 6_000);
+  expect(p.code).toBe(0);
+  const pid = Number(p.stdout);
+  const alive = (): boolean => {
+    try {
+      return /^\d+ \(sleep\) [^Z]/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; i < 100 && alive(); i++) await Bun.sleep(20);
+  expect([pid > 0, alive()]).toEqual([true, false]);
 });
 
 test('a chatty tool keeps only the tail of its output', async () => {

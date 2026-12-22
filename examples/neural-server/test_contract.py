@@ -3,6 +3,7 @@ src/neural/http-adapter.ts sends and expects; failure cases first."""
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -16,7 +17,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from plugins.base import Plugin
+from plugins.base import Output, Plugin, Result
 from registry import RegistryError, discover, enable, load_profile
 from server import VERSION, create_app
 
@@ -320,17 +321,39 @@ def test_a_web_page_cannot_start_a_job(client: TestClient) -> None:
     assert ok.status_code == 200
 
 
-def test_a_body_without_end_stops_at_the_cap(client: TestClient) -> None:
-    sent = 0
+def test_a_body_without_end_stops_at_the_cap(classes: dict[str, type[Plugin]]) -> None:
+    """Asked through ASGI itself: a test client hands over a finished body, which hides who reads on."""
+    app = create_app({"dummy-mesh": classes["dummy-mesh"]()}, max_input_bytes=1 << 20)
+    asked, sent = 0, []
 
-    def endless():
-        nonlocal sent
-        while sent < 64 << 20:
-            sent += 1 << 16
-            yield b" " * (1 << 16)
+    async def receive() -> dict:
+        nonlocal asked
+        asked += 1
+        assert asked < 1000, "the server never stops reading"
+        return {"type": "http.request", "body": b" " * (1 << 16), "more_body": True}
 
-    r = client.post("/v1/jobs", content=endless(), headers={"content-type": "application/json"})
-    assert r.status_code == 413 and "max_input_mb" in r.json()["error"]
+    async def send(message: dict) -> None:
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/v1/jobs",
+        "raw_path": b"/v1/jobs",
+        "query_string": b"",
+        "root_path": "",
+        "headers": [(b"content-type", b"application/json")],
+        "client": ("127.0.0.1", 1),
+        "server": ("127.0.0.1", 8190),
+    }
+    asyncio.run(app(scope, receive, send))
+    app.state.queue.close()
+    assert sent[0]["status"] == 413 and b"max_input_mb" in b"".join(m.get("body", b"") for m in sent)
+    # The cap for 1 MiB of inputs, as base64 in JSON, is 2.4 MB: 38 chunks, and a few read ahead.
+    assert asked < 45
 
 
 class Awkward(Plugin):
@@ -340,35 +363,68 @@ class Awkward(Plugin):
     sha = "a" * 64
 
     def weights_sha256(self) -> str:
+        type(self).hashed += 1
         return type(self).sha
 
+    hashed = 0
+    leaves: BaseException = RuntimeError("cannot unload")
+
     def run(self, job):
+        if job.request.get("params", {}).get("edit"):  # someone saves the model's script meanwhile
+            type(self).sha = "b" * 64
+            return Result([Output("model/gltf-binary", b"made by the new script")])
         raise SystemExit(2)  # a model's script that ends with sys.exit()
 
     def unload(self) -> None:
-        raise RuntimeError("cannot unload")
+        raise self.leaves
 
 
 @pytest.fixture()
 def awkward(classes: dict[str, type[Plugin]]):
-    Awkward.sha = "a" * 64
+    Awkward.sha, Awkward.hashed = "a" * 64, 0
     app = create_app({"awkward": Awkward(), "dummy-mesh": classes["dummy-mesh"]()})
     with TestClient(app) as c:
         yield c
 
 
-def test_neither_sys_exit_nor_a_failing_unload_ends_the_worker(awkward: TestClient) -> None:
+@pytest.mark.parametrize("leaves", [RuntimeError("cannot unload"), SystemExit(3)])
+def test_neither_sys_exit_nor_a_failing_unload_ends_the_worker(
+    awkward: TestClient, monkeypatch: pytest.MonkeyPatch, leaves: BaseException
+) -> None:
+    monkeypatch.setattr(Awkward, "leaves", leaves)
     s = wait(awkward, awkward.post("/v1/jobs", json=job("mesh", "awkward", {"seed": 1})).json()["id"])
     assert s["status"] == "failed" and "SystemExit" in s["error"]
     ok = awkward.post("/v1/jobs", json=job("mesh", "dummy-mesh", {"seed": 1})).json()["id"]
     assert wait(awkward, ok)["status"] == "done"
 
 
-def test_a_model_that_changed_since_the_start_is_refused(awkward: TestClient) -> None:
-    """The client caches under the listed sha256: other weights' output must not land there."""
-    Awkward.sha = "b" * 64
-    r = awkward.post("/v1/jobs", json=job("mesh", "awkward", {"seed": 1}))
-    assert r.status_code == 409 and "restart the server" in r.json()["error"]
+def test_a_result_of_a_model_that_changed_since_the_start_is_refused(awkward: TestClient) -> None:
+    """The client caches under the listed sha256: another script's output must not land there, also when
+    the edit came after the job was accepted."""
+    edit = job("mesh", "awkward", {"seed": 1, "params": {"edit": True}})
+    s = wait(awkward, awkward.post("/v1/jobs", json=edit).json()["id"])
+    assert s["status"] == "failed" and "outputs" not in s
+    assert "changed" in s["error"] and "restart the server" in s["error"]
+
+
+def test_accepting_a_job_does_not_hash_its_model(awkward: TestClient) -> None:
+    """For Blender that starts Blender: a burst of posts would start one each, beside the job queue."""
+    slow = [job("mesh", "awkward", {"seed": n}) for n in range(5)]
+    Awkward.hashed = 0
+    ids = [awkward.post("/v1/jobs", json=j).json()["id"] for j in slow]
+    for jid in ids:
+        wait(awkward, jid)
+    assert Awkward.hashed == 0  # these failed: nothing was made that a key could name
+
+
+def test_inline_blender_runs_only_in_a_process_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A step program's `script` step is code: not in the server's process, nor with its environment."""
+    from plugins import blender_tasks
+
+    monkeypatch.setattr(blender_tasks.importlib.util, "find_spec", lambda _: object())  # bpy is there
+    assert blender_tasks.BlenderSteps({}).available() is None
+    why = blender_tasks.BlenderSteps({"isolate": False}).available()
+    assert why and "isolate" in why
 
 
 def test_a_finished_job_keeps_its_outputs_not_its_inputs(client: TestClient) -> None:
@@ -388,6 +444,7 @@ def test_the_blender_step_plugin_hashes_every_script_it_runs() -> None:
     from plugins.blender_tasks import BLENDER_DIR, BlenderSteps
 
     hashed = {p.relative_to(BLENDER_DIR).as_posix() for p in BlenderSteps()._scripts()}
-    steps = {f"tasks/steps/{p.name}" for p in (BLENDER_DIR / "tasks" / "steps").glob("[!t]*.py")}
+    files = [p.name for p in (BLENDER_DIR / "tasks" / "steps").glob("*.py")]
+    steps = {f"tasks/steps/{name}" for name in files if not name.startswith("test_")}
     assert steps and steps <= hashed and "ts23d_job.py" in hashed
     assert not any("test_" in name for name in hashed)

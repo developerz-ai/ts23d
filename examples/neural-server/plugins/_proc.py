@@ -5,8 +5,9 @@ goes first on PATH so the repo's shell scripts find the same `python`. Output of
 is kept (last 40 lines) in the job error: the model's own words are the best fix hint.
 
 `execute` is how every plug-in starts a program: in its own process group, so running over time (or
-stopping the server, `kill_running`) ends all of it. Killing only the first process leaves a launch
-script's python holding the GPU, and the pipes, which the server would then wait on forever.
+stopping the server, `kill_running`) ends all of it, and so does the program's own end: what it left
+running in its group ends with it. Killing only the first process leaves a launch script's python
+holding the GPU, and the pipes, which the server would then wait on forever.
 `tool_env` is what the program sees: this environment without its credentials.
 """
 
@@ -23,19 +24,25 @@ from plugins.base import Job, Plugin, PluginError
 
 
 # The same rule as toolEnv in src/neural/tool-env.ts.
-_SAYS_SECRET = re.compile(r"TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY", re.I)
+_SAYS_SECRET = re.compile(
+    r"TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|CONN(ECTION)?_?STR|WEBHOOK", re.I
+)
 _SECRET_WORD = re.compile(r"(^|_)(KEY|KEYS|PASS|PAT|AUTH|COOKIE|DSN)(_|$)", re.I)
 _URL_WITH_PASSWORD = re.compile(r"^[a-z][a-z0-9+.-]*://[^/\s@]*:[^/\s@]*@", re.I)
+_KEYED_VALUE = re.compile(
+    r"(^|[;&?\s])(AccountKey|SharedAccessKey|SharedAccessSignature|password|pwd|sig)\s*=", re.I
+)
 
 _running: set[subprocess.Popen[str]] = set()
 
 
 def tool_env(keep: tuple[str, ...] = ()) -> dict[str, str]:
     """os.environ without credentials, except the names in `keep`."""
+    names, values = (_SAYS_SECRET, _SECRET_WORD), (_URL_WITH_PASSWORD, _KEYED_VALUE)
     return {
         k: v
         for k, v in os.environ.items()
-        if k in keep or not (_SAYS_SECRET.search(k) or _SECRET_WORD.search(k) or _URL_WITH_PASSWORD.search(v))
+        if k in keep or not (any(r.search(k) for r in names) or any(r.search(v) for r in values))
     }
 
 
@@ -80,6 +87,7 @@ def execute(
             ) from None
         raise
     finally:
+        _kill(p)
         _running.discard(p)
     return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 

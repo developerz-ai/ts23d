@@ -2,7 +2,8 @@
 // textures inside imported GLBs decode identically in Bun and in the browser (the gallery has no
 // node:zlib). Codes up to TABLE_BITS long, nearly all of them, are read by one table lookup; longer
 // ones bit by bit. The output stops at `max` bytes: 12 MB of deflate can hold 12 GB of zeros, and
-// the caller knows how many it needs. A bad stream throws T3D_IMPORT_UNSUPPORTED.
+// the caller knows how many it needs. More than that, and a stream that stops before its end mark,
+// is a bad stream, which throws T3D_IMPORT_UNSUPPORTED.
 
 import { Ts23dError } from '../core/index.ts';
 
@@ -148,20 +149,20 @@ function dynamic(b: Bits): [Huff, Huff] {
   return [huff(lens.subarray(0, hlit)), huff(lens.subarray(hlit))];
 }
 
-/** The inflated bytes of `z`, at most the first `max`. */
+/** The inflated bytes of `z`, refused when there are more than `max`. */
 export function inflate(z: Uint8Array, max = Number.POSITIVE_INFINITY): Uint8Array {
   if (z.length < 2 || ((z[0] as number) & 15) !== 8) fail('not a zlib deflate stream');
   const b = new Bits(z);
   let out = new Uint8Array(Math.min(max, Math.max(1024, z.length * 4)));
   let n = 0;
-  /** Room for `more` bytes, or as many as `max` leaves. */
   const room = (more: number): void => {
-    if (n + more <= out.length || out.length >= max) return;
+    if (n + more <= out.length) return;
+    if (n + more > max) fail(`holds more than ${max} bytes`);
     const g = new Uint8Array(Math.min(max, Math.max(out.length * 2, n + more)));
     g.set(out);
     out = g;
   };
-  for (let last = 0; !last && n < max; ) {
+  for (let last = 0; !last; ) {
     last = b.take(1);
     const type = b.take(2);
     if (type === 3) fail('reserved block type');
@@ -171,15 +172,14 @@ export function inflate(z: Uint8Array, max = Number.POSITIVE_INFINITY): Uint8Arr
       const len = (z[at - 4] ?? 0) | ((z[at - 3] ?? 0) << 8);
       if (at + len > z.length) fail('stored block runs past the end');
       room(len);
-      const some = Math.min(len, max - n);
-      out.set(z.subarray(at, at + some), n);
-      n += some;
+      out.set(z.subarray(at, at + len), n);
+      n += len;
       b.pos = at + len;
       b.hold = b.have = 0;
       continue;
     }
     const [lit, dist] = type === 2 ? dynamic(b) : [FIXED_LIT, FIXED_DIST];
-    while (n < max) {
+    for (;;) {
       const s = b.symbol(lit);
       if (s < 256) {
         if (n === out.length) room(1);
@@ -193,11 +193,7 @@ export function inflate(z: Uint8Array, max = Number.POSITIVE_INFINITY): Uint8Arr
       const d = (DIST_BASE[ds] ?? fail('bad distance code')) + b.take(DIST_EXTRA[ds] as number);
       if (d > n) fail('distance before the start');
       room(len);
-      const end = Math.min(n + len, max);
-      while (n < end) {
-        out[n] = out[n - d] as number;
-        n++;
-      }
+      for (const end = n + len; n < end; n++) out[n] = out[n - d] as number;
     }
   }
   return out.subarray(0, n);

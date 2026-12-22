@@ -73,6 +73,11 @@ describe('comfyAdapter', () => {
     const e = await runJob(a, { task: 'image', request: REQ }).catch((x: unknown) => x);
     expect(String(e)).toContain('asks for {{negative}}, {{toString}}');
     expect(queued).toBeUndefined();
+    // An object key is never filled in, so it asks for nothing.
+    const keyed = { ...WORKFLOW, '7': { inputs: { '{{note}}': 'x' } } };
+    const b = comfyAdapter({ url, workflow: keyed, outputs: ['9'], pollMs: 1 });
+    await runJob(b, { task: 'image', request: REQ });
+    expect(JSON.stringify(queued)).toContain('{{note}}');
     const params = { toString: 'x' };
     await runJob(a, { task: 'image', request: { ...REQ, negative: 'blur', params } });
     expect(JSON.stringify(queued)).toContain('blur, x');

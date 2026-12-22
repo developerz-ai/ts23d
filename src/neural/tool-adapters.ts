@@ -55,12 +55,13 @@ function fileToolAdapter(t: FileTool, o: ToolAdapterOptions): NeuralAdapter {
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
-  const base = async () => ({
-    tool: t.name,
-    exe: await toolExe(o.exe, `tools/bin/${t.name}`, t.name),
-    exec,
-    maxBytes: 1 << 20,
-  });
+  // One answer for the probe and for every job: the version in the key is this executable's, also
+  // when `t3d setup tools` puts another one in place meanwhile.
+  let exe: Promise<string> | undefined;
+  const base = async () => {
+    exe ??= toolExe(o.exe, `tools/bin/${t.name}`, t.name);
+    return { tool: t.name, exe: await exe, exec, maxBytes: 1 << 20 };
+  };
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
     listed ??= (async () => {
@@ -69,7 +70,7 @@ function fileToolAdapter(t: FileTool, o: ToolAdapterOptions): NeuralAdapter {
       return [toolModel(t.name, t.task, { name: t.name, version, licence: t.licence })];
     })();
     listed.catch(() => {
-      listed = undefined;
+      listed = exe = undefined;
     });
     return listed;
   };

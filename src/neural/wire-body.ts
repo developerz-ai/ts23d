@@ -1,7 +1,8 @@
 // Reading a reply's body without trusting its size: chunks are counted as they arrive, so a server
 // that streams without end (or a small gzip that is not small) stops at the cap instead of filling
 // memory. `serverSaid` turns a refusal's JSON body into one short line for the error, with every
-// credential the request carried blanked out: some services quote the key they refuse.
+// credential the request carried blanked out (`withoutKeys`): some services quote the key they
+// refuse.
 
 import type { WireReply } from './wire.ts';
 
@@ -55,6 +56,17 @@ function reasonOf(v: unknown): string | undefined {
   return [o['error'], nested, o['message'], o['detail']].find((x) => typeof x === 'string');
 }
 
+/** `text` with every value of the request's `headers` blanked, `Bearer <key>` whole or the key
+ *  alone. However short: a garbled quote is better than a key in a log. */
+export function withoutKeys(text: string, headers: Readonly<Record<string, string>>): string {
+  const keys = Object.values(headers).flatMap((h) => [h, ...h.split(' ').slice(1)]);
+  // Longest first, so a short value does not cut a longer one into pieces that stay.
+  return keys
+    .filter((k) => k !== '')
+    .sort((a, b) => b.length - a.length)
+    .reduce((t, k) => t.replaceAll(k, '…'), text);
+}
+
 /** ` (<what the server said>)`, or '' when the body says nothing readable. */
 export async function serverSaid(
   r: WireReply,
@@ -67,9 +79,6 @@ export async function serverSaid(
   } catch {
     return ''; // no JSON, or the connection dropped: the status is the error either way
   }
-  // `Bearer <key>` may be quoted whole or as the key alone; a value this short is no key.
-  for (const secret of Object.values(headers).flatMap((h) => [h, ...h.split(' ').slice(1)]))
-    if (secret.length >= 8) said = said?.replaceAll(secret, '…');
-  const line = said?.replace(/\s+/g, ' ').trim();
+  const line = said && withoutKeys(said, headers).replace(/\s+/g, ' ').trim();
   return line ? ` (${line.length > QUOTED ? `${line.slice(0, QUOTED)}…` : line})` : '';
 }

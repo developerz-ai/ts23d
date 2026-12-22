@@ -8,10 +8,12 @@ first match wins (profile table `[plugins.blender-cloth]` etc.):
   (neither)                      `import bpy` in this server's own env (its Python must match bpy's)
 Every way writes job.json beside the inputs and reads report.json, exactly like the TS adapter.
 weights_sha256 = sha256(Blender version + the task's script bytes): an upgrade or a script edit is a
-new cache key (the server refuses jobs once the scripts no longer match what it listed). Outputs: 'own' — "What you create with Blender is your sole property" (blender.org/
-about/license); these scripts call bpy, so they are GPL-2.0-or-later like Blender.
+new cache key (jobs.py refuses a result once the scripts no longer match what the server listed).
+Outputs: 'own' — "What you create with Blender is your sole property" (blender.org/about/license);
+these scripts call bpy, so they are GPL-2.0-or-later like Blender.
 Blender is not thread-safe and keeps one scene per process: isolate = true runs each job's load in a
-child process the server ends on unload.
+child process the server ends on unload. For the third way that is the only one accepted: a step
+program's `script` step is code, and must not run in the server or see its credentials.
 """
 
 from __future__ import annotations
@@ -20,7 +22,6 @@ import hashlib
 import importlib
 import importlib.util
 import json
-import multiprocessing
 import os
 import sys
 from pathlib import Path
@@ -49,11 +50,11 @@ class _BlenderTask(Plugin):
     def available(self) -> str | None:
         route, exe = self._route()
         if route == "inline":
-            return (
-                None
-                if importlib.util.find_spec("bpy")
-                else "no bpy here: pip install bpy (matching Python), or set `python`/`blender`"
-            )
+            if not importlib.util.find_spec("bpy"):
+                return "no bpy here: pip install bpy (matching Python), or set `python`/`blender`"
+            if not self.options.get("isolate", self.isolate):
+                return "bpy runs a program's own code: drop `isolate = false`, or set `python`/`blender`"
+            return None
         if exe is None or not os.access(exe, os.X_OK):
             return f"{route} '{exe}' is not an executable"
         return None
@@ -141,10 +142,9 @@ class _BlenderTask(Plugin):
         return self._outputs(work)
 
     def _inline(self, job: Job, files: dict[str, str]) -> None:
-        if multiprocessing.parent_process() is not None:
-            # Isolated: this process only runs Blender, whose `script` step is a program's own code.
-            for name in set(os.environ) - set(_proc.tool_env()):
-                del os.environ[name]
+        # This process is the job's own (`available`): it needs no credential of the server's.
+        for name in set(os.environ) - set(_proc.tool_env()):
+            del os.environ[name]
         if str(BLENDER_DIR) not in sys.path:
             sys.path.insert(0, str(BLENDER_DIR))
         common = importlib.import_module("tasks.common")

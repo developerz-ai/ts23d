@@ -3,7 +3,7 @@ plug-in, `run()` sends it the job, `unload()` ends the process. Freeing a big Py
 in-process does not return all of its VRAM (module globals, autotune caches, CUDA context: on an
 RTX 3090 ~6 GB stayed held after unloading Pixal3D and TRELLIS.2 then ran out of memory); ending
 the process always does. On by default for plug-ins that set `isolate = True`; a profile can
-override per plug-in with `isolate = false|true`. `abort()` ends a running job at once (the server
+override per plug-in with `isolate = false|true`. `abort()` ends a running job, or a load, at once (the server
 stops): SIGTERM, on which the child first ends the program its plug-in is running.
 """
 
@@ -93,7 +93,7 @@ class Isolated(Plugin):
         return value
 
     def abort(self) -> None:
-        if self.proc is not None:
+        if self.proc is not None and self.proc.is_alive():
             self.proc.terminate()
 
     def unload(self) -> None:

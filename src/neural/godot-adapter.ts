@@ -97,12 +97,13 @@ export function importerLines(
 export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
-  const base = async () => ({
-    tool: 'godot',
-    exe: await toolExe(o.exe, 'tools/bin/godot', 'godot'),
-    exec,
-    maxBytes: 1 << 20,
-  });
+  // One answer for the probe and for every job: the version in the key is this executable's, also
+  // when `t3d setup tools` puts another one in place meanwhile.
+  let exe: Promise<string> | undefined;
+  const base = async () => {
+    exe ??= toolExe(o.exe, 'tools/bin/godot', 'godot');
+    return { tool: 'godot', exe: await exe, exec, maxBytes: 1 << 20 };
+  };
   const script = sha256Hex(new TextEncoder().encode(GODOT_PROJECT + CHECK_GD));
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
@@ -124,7 +125,7 @@ export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
       ];
     })();
     listed.catch(() => {
-      listed = undefined;
+      listed = exe = undefined;
     });
     return listed;
   };

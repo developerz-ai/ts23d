@@ -107,9 +107,9 @@ export function uint(o: GltfJson, key: string, fallback?: number): number {
 
 /** Record `i` of `json[key]`, or T3D_IMPORT_GLB naming the dangling reference. */
 export function at(doc: GlbDoc, key: string, i: number): GltfJson {
-  const r = list(doc.json, key)[i];
+  const r = arr(doc.json, key)[i];
   if (!r || typeof r !== 'object') bad(`${key}[${i}] is referenced but missing`);
-  return r;
+  return r as GltfJson;
 }
 
 /** The bytes of bufferView `i` (buffer 0 = the BIN chunk; data: URIs decoded). */

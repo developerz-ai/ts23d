@@ -65,15 +65,15 @@ function blocks(h: Int32Array, w: Int32Array, d: Uint8Array, end: number): void 
 
 const known = new WeakMap<Uint8Array, string>();
 
-/** `sha256Hex`, remembered per array: only for bytes nobody writes to (files as loaded). */
-export function sha256Of(data: Uint8Array): string {
-  let sha = known.get(data);
-  if (sha === undefined) {
-    sha = sha256Hex(data);
-    known.set(data, sha);
-  }
+/** `sha256Hex`, and remembered for `sha256Of`: the check of bytes a caller hands in. */
+export function sha256Now(data: Uint8Array): string {
+  const sha = sha256Hex(data);
+  known.set(data, sha);
   return sha;
 }
+
+/** The hash of an array hashed before, else computed now: only for bytes nobody writes to. */
+export const sha256Of = (data: Uint8Array): string => known.get(data) ?? sha256Now(data);
 
 export function sha256Hex(data: Uint8Array): string {
   const h = new Int32Array([

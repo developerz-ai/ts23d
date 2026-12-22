@@ -29,8 +29,8 @@ import {
   type WireFetch,
   wireBytes,
   wireJson,
-  wirePoll,
 } from './wire.ts';
+import { wirePoll } from './wire-poll.ts';
 
 export interface ComfyAdapterOptions {
   /** ComfyUI root, e.g. 'http://127.0.0.1:8188'. */
@@ -68,10 +68,18 @@ export function fillWorkflow(v: unknown, vars: Readonly<Record<string, unknown>>
   return v;
 }
 
+/** Every string `fillWorkflow` would fill in (values, not object keys). */
+function strings(v: unknown): string[] {
+  if (typeof v === 'string') return [v];
+  return v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+}
+
 /** Placeholders of the workflow that `vars` has no value for. */
 function unfilled(workflow: unknown, vars: Readonly<Record<string, unknown>>): string[] {
-  const names = [...JSON.stringify(workflow).matchAll(PLACEHOLDER)].map((m) => m[1] ?? '');
-  return [...new Set(names)].filter((n) => !Object.hasOwn(vars, n) || vars[n] === undefined);
+  const names = strings(workflow).flatMap((s) => [...s.matchAll(PLACEHOLDER)].map((m) => m[1]));
+  return [...new Set(names)].filter(
+    (n): n is string => n !== undefined && (!Object.hasOwn(vars, n) || vars[n] === undefined),
+  );
 }
 
 interface ComfyEntry {
@@ -96,7 +104,7 @@ interface ComfyImage {
 }
 
 export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
-  const url = serverUrl(o.url, "'http://127.0.0.1:8188'");
+  const url = serverUrl(o.url, "'http://127.0.0.1:8188'", o.headers);
   if (o.outputs.length === 0)
     failed('comfyAdapter has no outputs', 'name the SaveImage node ids in outputs');
   const task: NeuralTask = o.task ?? 'image';
@@ -146,10 +154,12 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
         failed(`${url}/prompt answered no prompt_id`, 'check the workflow is in API format');
       const deadline = deadlineIn(jobMs);
       for (;;) {
-        const h = (await wirePoll(wire, `${url}/history/${pid}`, 'poll history')) as Record<
-          string,
-          ComfyEntry
-        > | null;
+        const h = (await wirePoll(
+          wire,
+          `${url}/history/${pid}`,
+          'poll history',
+          deadline,
+        )) as Record<string, ComfyEntry> | null;
         const entry = h?.[pid];
         if (entry?.status?.status_str === 'error')
           failed(
@@ -177,12 +187,13 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
             );
           return { result: taskResult(job.task, outputs), model, server: 'comfyui' };
         }
-        if (deadline.left() <= 0)
+        const left = deadline.left();
+        if (left <= 0)
           failed(
             `${url} prompt ${pid} not done within ${jobMs} ms`,
             `raise jobTimeoutMs (now ${jobMs})`,
           );
-        await pause(pollMs);
+        await pause(Math.min(pollMs, left));
       }
     },
   };

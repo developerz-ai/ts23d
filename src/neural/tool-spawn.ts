@@ -88,6 +88,7 @@ export const nodeExec: ToolExec = async (exe, args, o) => {
     }, o.timeoutMs);
     let grace: ReturnType<typeof setTimeout> | undefined;
     const finish = (code: number | null): void => {
+      kill(); // whatever the tool left running in its group, also when it holds no pipe
       clearTimeout(timer);
       clearTimeout(grace);
       untrack();
@@ -104,7 +105,6 @@ export const nodeExec: ToolExec = async (exe, args, o) => {
     child.on('exit', (code) => {
       clearTimeout(timer);
       grace = setTimeout(() => {
-        kill();
         child.stdout.destroy();
         child.stderr.destroy();
         finish(code);
@@ -203,8 +203,8 @@ export async function withWorkdir<T>(fn: (dir: string) => Promise<T>): Promise<T
   const { join } = await import('node:path');
   const dir = await mkdtemp(join(tmpdir(), 't3d-tool-'));
   const remove = (): void => rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
-  const forget = onReap(remove);
   let keep = keepJobs();
+  const forget = keep ? (): void => {} : onReap(remove);
   try {
     const out = await fn(dir);
     keep = false;

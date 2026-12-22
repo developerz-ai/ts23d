@@ -1,9 +1,9 @@
 // The HTTP plumbing every network adapter shares: one JSON request over fetch (injected or global)
 // with a deadline, a byte cap enforced while the body arrives, and the reply's content type
 // checked. HTTP 429 is retried while a `retryForMs` budget lasts, each wait the longer of
-// the exponential backoff and the server's Retry-After (seconds or an HTTP date); a Retry-After
-// past the budget fails at once. `wirePoll` also rides out short outages (GETs only: a POST may
-// have been acted on, so it is never repeated). A request with caller headers is not redirected:
+// the exponential backoff and the server's Retry-After (seconds or an HTTP date); a wait that would
+// use up the budget fails at once, so no request (a paid create) is sent when time is up. Nothing else
+// is asked again here: a POST may have been acted on (status polls: wire-poll.ts). A request with caller headers is not redirected:
 // fetch would hand an x-api-key to whatever host the redirect names. Network failures and HTTP
 // errors are T3D_NEURAL_FAILED with a fix naming the endpoint (or the caller's `statusFix` /
 // `downFix`); a reply of the wrong type or size is T3D_NEURAL_OUTPUT_INVALID. Errors never carry
@@ -11,8 +11,8 @@
 // AbortSignal and atob/btoa exist.
 
 import { isTs23dError, Ts23dError } from '../core/index.ts';
-import { readBody, serverSaid } from './wire-body.ts';
-import { invalid, isOutage, refusal, shown, unanswered } from './wire-errors.ts';
+import { readBody, serverSaid, withoutKeys } from './wire-body.ts';
+import { invalid, refusal, shown, unanswered } from './wire-errors.ts';
 
 export { failed, httpStatus } from './wire-errors.ts';
 
@@ -124,6 +124,15 @@ export const deadlineIn = (ms: number): Deadline => {
   return { left: () => until - Date.now() };
 };
 
+/** Where a redirect leads, as far as an error may say: its path or query may repeat the key. */
+function originOf(location: string | null, from: string): string {
+  try {
+    return location === null ? 'another address' : new URL(location, from).origin;
+  } catch {
+    return 'another address';
+  }
+}
+
 /** One request → body bytes and content type; `types` are the accepted content-type prefixes. */
 export async function wireBytes(
   o: WireOptions,
@@ -139,13 +148,14 @@ export async function wireBytes(
     if (!('retryAfterMs' in r)) return r;
     const left = until - Date.now();
     const asked = r.retryAfterMs;
-    if (o.retryForMs === undefined || left <= 0 || (asked !== undefined && asked > left))
+    const wait = Math.max(asked ?? 0, backoff);
+    if (wait >= left)
       refusal(
         429,
         `${what} ${shown(url)}: HTTP 429 rate limited${asked === undefined ? '' : ` (Retry-After ${Math.ceil(asked / 1000)} s)`}`,
         `wait and run again, or raise retryForMs (now ${o.retryForMs ?? 0})`,
       );
-    await (o.pause ?? pause)(Math.min(Math.max(asked ?? 0, backoff), left));
+    await (o.pause ?? pause)(wait);
     backoff = Math.min(backoff * 2, 30_000);
   }
 }
@@ -191,7 +201,7 @@ async function attempt(
   if ((res.status >= 300 && res.status < 400) || res.status === 0)
     refusal(
       res.status,
-      `${what} ${at}: HTTP ${res.status}, a redirect to ${shown(res.headers.get('location') ?? 'another address')}`,
+      `${what} ${at}: HTTP ${res.status}, a redirect to ${withoutKeys(originOf(res.headers.get('location'), url), headers)}`,
       'set the URL in the adapter to the final address: a request that carries your key is never redirected',
     );
   if (!res.ok) {
@@ -232,24 +242,6 @@ export async function wireJson(
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return invalid(`${what} ${shown(url)}: reply is not JSON`, 'the server must answer valid JSON');
-  }
-}
-
-/** Times a status poll is asked before an outage counts as one. */
-const POLL_TRIES = 5;
-
-/** `wireJson` for a job's status: the job runs on while its server restarts or a proxy hiccups, so
- *  a lost reply or an HTTP 5xx is asked again (backing off) before the job is given up. */
-export async function wirePoll(o: WireOptions, url: string, what: string): Promise<unknown> {
-  let wait = o.backoffMs ?? 1000;
-  for (let n = 1; ; n++) {
-    try {
-      return await wireJson(o, url, what);
-    } catch (e) {
-      if (n === POLL_TRIES || !isOutage(e)) throw e;
-    }
-    await (o.pause ?? pause)(wait);
-    wait = Math.min(wait * 2, 30_000);
   }
 }
 

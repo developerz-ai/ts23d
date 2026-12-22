@@ -128,6 +128,23 @@ describe.skipIf(process.platform === 'win32')('nodeExec children and signals', (
       expect(await gone(pid)).toBe(true);
     }));
 
+  it('Ctrl-C leaves the job directory when T3D_KEEP_JOBS=1 asks for it', () =>
+    withChild(
+      IN_WORKDIR,
+      async (proc, next, line) => {
+        const pid = await next();
+        const dir = await line();
+        try {
+          proc.kill('SIGINT');
+          await proc.exited;
+          expect([existsSync(dir), await gone(pid)]).toEqual([true, true]);
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      },
+      ['env', 'T3D_KEEP_JOBS=1'],
+    ));
+
   it('Ctrl-C removes the job directory of the tool it killed', () =>
     withChild(IN_WORKDIR, async (proc, next, line) => {
       await next();

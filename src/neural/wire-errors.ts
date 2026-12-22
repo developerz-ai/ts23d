@@ -46,6 +46,16 @@ export const outageFix = (site: string): Readonly<Record<number, string>> =>
     ]),
   );
 
-/** A URL as errors show it: a query may sign the request, a user name may come with a password. */
-export const shown = (url: string): string =>
-  url.replace(/^(\w+:\/\/)[^/@]*@/, '$1').replace(/\?.*$/s, '?…');
+/** A URL as errors show it: a query may sign the request, a user name may come with a password.
+ *  Built from the parsed parts, never cut out of the text: `http:me:password@host` is a URL too. */
+export function shown(url: string): string {
+  let u: URL | undefined;
+  try {
+    u = new URL(url);
+  } catch {
+    u = undefined;
+  }
+  // `me:password@host` parses too, as a URL of the scheme `me`.
+  if (!u || !/^https?:$/.test(u.protocol)) return '(not an http URL)';
+  return `${u.protocol}//${u.host}${u.pathname}${u.search === '' ? '' : '?…'}`;
+}

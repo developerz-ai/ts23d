@@ -29,6 +29,11 @@ export function memoryPending(): PendingStore & { readonly map: Map<string, stri
     delete: (k) => {
       map.delete(k);
     },
+    claim: (k, id) => {
+      if (map.has(k)) return false;
+      map.set(k, id);
+      return true;
+    },
   };
 }
 
@@ -61,26 +66,29 @@ export function filePending(
     }
   };
   const claim = (key: string, id: string): boolean => {
-    try {
-      put(key, id, fs.linkSync);
-      return true;
-    } catch (e) {
-      if (errno(e) === 'EEXIST') return false;
-      throw e;
-    }
+    let mine = true;
+    put(key, id, (from, to) => {
+      try {
+        fs.linkSync(from, to);
+      } catch (e) {
+        if (errno(e) !== 'EEXIST') throw e;
+        mine = false;
+      }
+    });
+    return mine;
   };
 
   const old = join(home, service, 'pending.json');
   let split = false;
   const splitOld = (): void => {
     if (split) return;
-    split = true;
     let text: string;
     try {
       text = fs.readFileSync(old, 'utf8');
     } catch (e) {
-      if (errno(e) === 'ENOENT') return;
-      throw e;
+      if (errno(e) !== 'ENOENT') throw e;
+      split = true;
+      return;
     }
     let entries: unknown;
     try {
@@ -88,16 +96,15 @@ export function filePending(
     } catch {
       entries = undefined;
     }
-    if (typeof entries !== 'object' || entries === null || Array.isArray(entries)) {
-      split = false;
+    if (typeof entries !== 'object' || entries === null || Array.isArray(entries))
       failed(
         `${old} is not a JSON object of request hash → ${service} task id`,
         'delete it (unfinished tasks are then created again and charged again)',
       );
-    }
     for (const [k, id] of Object.entries(entries as object))
       if (typeof id === 'string') claim(k, id);
     fs.rmSync(old, { force: true });
+    split = true; // only now: after a failure half way (a full disk) the rest is copied next time
   };
 
   return {

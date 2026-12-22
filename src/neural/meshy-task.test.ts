@@ -173,6 +173,29 @@ describe('meshy tasks: waiting', () => {
     expect(api.posts(PATH).length).toBe(posted);
   });
 
+  test('a wait that would use up the deadline ends the job: no create is sent at its end', async () => {
+    // The second create would succeed, and be charged, after the caller's time was up.
+    api.script.create = [busy];
+    const t = meshyTasks({
+      apiKey: 'msy_fake',
+      baseUrl: FAKE_API,
+      fetch: api.fetch,
+      backoffMs: 60,
+      pending: memoryPending(),
+    });
+    const e = await err(t.run(PATH, BODY, 'image-to-3d', deadlineIn(40)));
+    expect(e.message).toContain('until the job deadline');
+    await Bun.sleep(100);
+    expect(api.posts(PATH).length).toBe(1);
+  });
+
+  test('no create is sent once the time is up, however it was spent', async () => {
+    const late = { left: () => (api.seen.length > 0 ? -1 : 5000) }; // spent on the listing before it
+    const e = await err(slow().run(PATH, BODY, 'image-to-3d', late));
+    expect(e.message).toContain('nothing was created');
+    expect(api.posts(PATH).length).toBe(0);
+  });
+
   test('a Retry-After far past the deadline does not hold the job past it', async () => {
     api.script.polls = [{ body: { status: 'IN_PROGRESS' }, retryAfter: '86400' }];
     const e = await err(slow().run(PATH, BODY, 'image-to-3d', deadlineIn(60)));

@@ -126,13 +126,15 @@ describe('meshyAdapter: failures first', () => {
     // Only the memo "these bytes came from task i-1" stays (a later rig names the task).
     expect([...pending.map]).toEqual([[`glb:${sha256Hex(GLB)}`, 'i-1']]);
   });
-  test('a resumed task that is gone (404) → entry dropped, fix says a rerun creates a new one', async () => {
+  test('a resumed task this key cannot see (404) → kept: another account may have paid for it', async () => {
     const pending = memoryPending();
     await err(image(opts({ pending, jobTimeoutMs: 20 })));
     script.gone = ['i-1'];
     const e = await err(image(opts({ pending })));
-    expect([e.message.includes('404'), e.fix.includes('new task')]).toEqual([true, true]);
-    expect(pending.map.size).toBe(0);
+    expect(e.message).toContain('HTTP 404');
+    expect(e.fix).toContain('the API key that made it');
+    expect(e.fix).toContain('delete entry');
+    expect([...pending.map.values()]).toEqual(['i-1']);
   });
   test('rate-limit 429 past the deadline → T3D_NEURAL_FAILED "rate limited"', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'Rate limit exceeded' } });

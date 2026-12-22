@@ -29,7 +29,7 @@ import {
   withReceipt,
 } from './adapter.ts';
 import { makeRecord, type NeuralRecord } from './record.ts';
-import { sha256Hex, sha256Of } from './sha256.ts';
+import { sha256Hex, sha256Now } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
 
 /** ADR 014 §2: committed bytes per recipe (local outputs do not count). */
@@ -106,7 +106,7 @@ export function entryOf(record: NeuralRecord, files: ReadonlyMap<string, Uint8Ar
   const outputs = record.outputs.map((o): NeuralOutput => {
     const bytes = files.get(o.file);
     if (!bytes && o.local) return { bytes: NO_BYTES, mime: o.mime, sha256: o.sha256, absent: true };
-    if (!bytes || sha256Of(bytes) !== o.sha256)
+    if (!bytes || sha256Now(bytes) !== o.sha256)
       throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
         cause: `neural/${record.key.slice(0, 12)}…/${o.file} is ${bytes ? 'changed' : 'missing'}`,
         fix: 'delete that key directory and run `t3d neural run <recipe>` again',

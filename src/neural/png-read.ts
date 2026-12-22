@@ -6,16 +6,21 @@ import { Ts23dError } from '../core/index.ts';
 import type { Rgba } from '../material/index.ts';
 import { inflate } from './inflate.ts';
 
-/** Largest texture side an engine takes (D3D12, Vulkan and Metal limits). */
+/** Largest texture side an engine takes (D3D12, Vulkan and Metal limits), and most pixels read:
+ *  8192 × 8192 is 256 MB as RGBA. */
 const MAX_SIDE = 16384;
+const MAX_PIXELS = 8192 * 8192;
 
 const CH: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 export function readPng(bytes: Uint8Array, name: string): Rgba {
-  const bad = (cause: string): never => {
+  const bad = (
+    cause: string,
+    fix = 're-save the texture as an 8-bit, non-interlaced RGBA PNG',
+  ): never => {
     throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
       cause: `'${name}' baseColor PNG: ${cause}`,
-      fix: 're-save the texture as an 8-bit, non-interlaced RGBA PNG',
+      fix,
     });
   };
   const sig = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -48,8 +53,11 @@ export function readPng(bytes: Uint8Array, name: string): Rgba {
   if (!ch || depth !== 8 || lace)
     bad(`colour type ${type}, ${depth}-bit${lace ? ', interlaced' : ''}`);
   // The size comes from the file: it bounds what a small stream may unpack to.
-  if (w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE)
-    bad(`is ${w}×${h} pixels, 1 to ${MAX_SIDE} a side are read`);
+  if (w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PIXELS)
+    bad(
+      `is ${w}×${h} pixels; sides of 1 to ${MAX_SIDE} and ${MAX_PIXELS} pixels in all are read`,
+      'resize the texture to 8192 × 8192 pixels or less',
+    );
   const z = new Uint8Array(idat.reduce((s, c) => s + c.length, 0));
   let at = 0;
   for (const part of idat) {
@@ -81,32 +89,34 @@ export function readPng(bytes: Uint8Array, name: string): Rgba {
   return { width: w, height: h, data };
 }
 
-/** Undo the per-row filters (PNG §9): `raw` is a filter byte then `stride` bytes per row, and `c`
- *  bytes per pixel. Every filter adds what it predicts from the left, upper and upper-left bytes. */
+/** Undo the per-row filters (PNG §9) in place: `raw` is a filter byte then `stride` bytes per row,
+ *  and `c` bytes per pixel. Every filter adds what it predicts from the left, upper and upper-left
+ *  bytes. A row moves left over the filter bytes before it, so it never lands on one not yet read. */
 function unfilter(raw: Uint8Array, h: number, stride: number, c: number): Uint8Array {
-  const px = new Uint8Array(h * stride);
   for (let y = 0; y < h; y++) {
-    const from = y * (stride + 1);
-    const f = raw[from] as number;
+    let from = y * (stride + 1);
+    const f = raw[from++] as number;
     const row = y * stride;
-    px.set(raw.subarray(from + 1, from + 1 + stride), row);
-    if (f === 0) continue;
-    for (let i = row, x = 0; x < stride; x++, i++) {
-      const a = x >= c ? (px[i - c] as number) : 0;
-      const b = y > 0 ? (px[i - stride] as number) : 0;
+    if (f === 0) {
+      raw.copyWithin(row, from, from + stride);
+      continue;
+    }
+    for (let i = row, x = 0; x < stride; x++, i++, from++) {
+      const a = x >= c ? (raw[i - c] as number) : 0;
+      const b = y > 0 ? (raw[i - stride] as number) : 0;
       let add = 0;
       if (f === 1) add = a;
       else if (f === 2) add = b;
       else if (f === 3) add = (a + b) >> 1;
       else if (f === 4) {
-        const d = y > 0 && x >= c ? (px[i - stride - c] as number) : 0;
+        const d = y > 0 && x >= c ? (raw[i - stride - c] as number) : 0;
         const toA = Math.abs(b - d);
         const toB = Math.abs(a - d);
         const toD = Math.abs(a + b - d - d);
         add = toA <= toB && toA <= toD ? a : toB <= toD ? b : d;
       }
-      px[i] = (px[i] as number) + add;
+      raw[i] = (raw[from] as number) + add;
     }
   }
-  return px;
+  return raw.subarray(0, h * stride);
 }

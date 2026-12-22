@@ -31,8 +31,8 @@ import {
   toBase64,
   type WireFetch,
   wireJson,
-  wirePoll,
 } from './wire.ts';
+import { wirePoll } from './wire-poll.ts';
 
 export interface HttpAdapterOptions {
   /** Server root, e.g. 'http://127.0.0.1:8190'. */
@@ -94,7 +94,7 @@ function outputsOf(v: unknown, url: string): NeuralOutput[] {
 }
 
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
-  const url = serverUrl(o.url, "http('http://127.0.0.1:8190')");
+  const url = serverUrl(o.url, "http('http://127.0.0.1:8190')", o.headers);
   const pollMs = o.pollMs ?? 1000;
   const wire = {
     backoffMs: pollMs,
@@ -146,7 +146,7 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
       const deadline = deadlineIn(jobMs);
       let told: string | undefined;
       for (;;) {
-        const s = (await wirePoll(wire, `${url}/v1/jobs/${jid}`, 'poll job')) as Record<
+        const s = (await wirePoll(wire, `${url}/v1/jobs/${jid}`, 'poll job', deadline)) as Record<
           string,
           unknown
         > | null;
@@ -165,12 +165,13 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
           const server = typeof s?.['server'] === 'string' ? { server: s['server'] } : {};
           return { result, model, ...server };
         }
-        if (deadline.left() <= 0)
+        const left = deadline.left();
+        if (left <= 0)
           failed(
             `${url} job ${jid} not done within ${jobMs} ms (status ${String(status)})`,
             `raise jobTimeoutMs (now ${jobMs}) or check the server queue`,
           );
-        await pause(pollMs);
+        await pause(Math.min(pollMs, left));
       }
     },
   };

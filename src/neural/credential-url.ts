@@ -3,7 +3,8 @@
 // or password in the URL (it would surface in errors). Shared by the key router client, the
 // Kubeez and Meshy endpoints and `t3d doctor`, so all accept the same URLs. `serverUrl` checks the
 // root of a server the user names (http, ComfyUI, OpenAI-compatible): it becomes the adapter's id,
-// which every record.json repeats and git keeps, so nothing secret may be in it.
+// which every record.json repeats and git keeps, so nothing secret may be in it. A refused URL is
+// never echoed: where the password sits in one that does not parse cannot be told.
 
 import { failed } from './wire-errors.ts';
 
@@ -24,8 +25,13 @@ export function credentialUrlProblem(url: string | undefined): string | undefine
   return 'is not https (plain http is accepted only for localhost, 127.0.0.1 or [::1])';
 }
 
-/** `given` without trailing slashes, refused unless it is a plain http(s) root. */
-export function serverUrl(given: string | undefined, example: string): string {
+/** `given` without trailing slashes, refused unless it is a plain http(s) root, and one that may
+ *  carry a credential when the adapter sends `headers` there. */
+export function serverUrl(
+  given: string | undefined,
+  example: string,
+  headers: Readonly<Record<string, string>> = {},
+): string {
   if (!given) return failed('no server URL is set', `pass the server root, e.g. ${example}`);
   let u: URL | undefined;
   try {
@@ -33,13 +39,19 @@ export function serverUrl(given: string | undefined, example: string): string {
   } catch {
     u = undefined;
   }
-  const hidden = given.replace(/\/\/[^/]*@/, '//…@').replace(/[?#].*$/s, '…');
   if (!u || !/^https?:$/.test(u.protocol) || u.hostname === '')
-    return failed(`'${hidden}' is not an http(s) URL`, `pass the server root, e.g. ${example}`);
-  if (u.username !== '' || u.password !== '' || u.search !== '' || u.hash !== '')
+    return failed('the server URL is not an http(s) URL', `pass the server root, e.g. ${example}`);
+  // (`?` and `#` in the text: an empty query parses to '', yet swallows the paths added after it.)
+  if (u.username !== '' || u.password !== '' || /[?#]/.test(given))
     return failed(
-      `'${hidden}' carries a user name, a password or a query: the URL is written into record.json`,
+      'the server URL carries a user name, a password or a query, and it is written into record.json',
       'pass the plain server root, and the secret in `headers` (an authorization header read from process.env)',
+    );
+  const problem = Object.keys(headers).length > 0 ? credentialUrlProblem(given) : undefined;
+  if (problem !== undefined)
+    failed(
+      `the server URL ${problem}, and \`headers\` would go there readable by anyone on the way`,
+      'use https, or a tunnel to this machine (`ssh -L 8190:127.0.0.1:8190 <host>`, then http://127.0.0.1:8190), or drop `headers` if the server asks for none',
     );
   return given.replace(/\/+$/, '');
 }

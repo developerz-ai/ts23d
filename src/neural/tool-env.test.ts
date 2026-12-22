@@ -16,6 +16,10 @@ const CREDENTIALS = [
   'DB_PASSWORD',
   'SENTRY_DSN',
   'SSH_AUTH_SOCK',
+  'AZURE_STORAGE_CONNECTION_STRING',
+  'AzureWebJobsConnectionString',
+  'PG_CONN_STR',
+  'SLACK_WEBHOOK_URL',
 ];
 /** What Blender, Vulkan, Python and a display need: a filter that drops these breaks the tool. */
 const NEEDED = [
@@ -41,9 +45,25 @@ describe('toolEnv', () => {
     expect(toolEnv({ ...env, DATABASE_URL: 'postgres://me:pw@db/x' })).toEqual({});
   });
 
+  test('a connection string is withheld under any name: its value says it holds a key', () => {
+    for (const v of [
+      'DefaultEndpointsProtocol=https;AccountName=a;AccountKey=x==;EndpointSuffix=e',
+      'Endpoint=sb://b/;SharedAccessKeyName=n;SharedAccessKey=x',
+      'Server=db;User Id=me;Password=x;',
+      'Server=db;Uid=me;pwd=x',
+      'jdbc:sqlserver://db;user=me;password=x',
+      'https://a.blob.example/c?sv=1&sig=x',
+    ])
+      expect(toolEnv({ STORAGE: v })).toEqual({});
+  });
+
   test('what a tool needs to run is passed on unchanged', () => {
     const env = Object.fromEntries(NEEDED.map((k) => [k, `/v/${k}`]));
-    const url = { HTTPS_PROXY: 'http://proxy:3128', DOCS_URL: 'https://user@example.com/a:b' };
+    const url = {
+      HTTPS_PROXY: 'http://proxy:3128',
+      DOCS_URL: 'https://user@example.com/a:b?design=x',
+      XDG_DATA_DIRS: '/usr/share:/opt/password=/share',
+    };
     expect(toolEnv({ ...env, ...url, GONE: undefined })).toEqual({ ...env, ...url });
   });
 });

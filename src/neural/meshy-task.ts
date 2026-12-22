@@ -15,7 +15,7 @@ import { credentialUrlProblem } from './credential-url.ts';
 import { adoptTask, type MeshyTask, taskId } from './meshy-echo.ts';
 import { meshyNet } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
-import { createOnce, pendingFile } from './pending-create.ts';
+import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
 import { sha256Hex } from './sha256.ts';
 import {
@@ -29,9 +29,9 @@ import {
   type WireOptions,
   wireBytes,
   wireJson,
-  wirePoll,
 } from './wire.ts';
 import { outageFix } from './wire-errors.ts';
+import { timeToBuy, wirePoll } from './wire-poll.ts';
 
 export type { MeshyTask } from './meshy-echo.ts';
 
@@ -169,28 +169,31 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       store: store(),
       key,
       what: `meshy ${what}`,
-      note: async () => taskId((await newestTasks())[0]?.['id']) ?? '',
+      note: async () => {
+        const newest = await newestTasks();
+        timeToBuy(deadline, `meshy ${what}`, jobMs);
+        return taskId(newest[0]?.['id']) ?? '';
+      },
       recover: async (mark) =>
         adoptTask(await newestTasks(), mark, body, what, pendingFile(store(), key)),
       post,
       refused,
     }).catch(busy);
     for (;;) {
-      const s = (await wirePoll(api(), `${base}/${path}/${id}`, `poll ${what}`).catch(
+      const s = (await wirePoll(api(), `${base}/${path}/${id}`, `poll ${what}`, deadline).catch(
         (e: unknown) => {
-          if (resumed && httpStatus(e) === 404) {
-            store().delete(key);
+          // Gone, or another account's: which one cannot be told, so what was paid is not dropped.
+          if (resumed && httpStatus(e) === 404)
             failed(
-              `meshy ${what} ${id} (resumed) is gone: HTTP 404`,
-              'run again: a new task is created (and charged)',
+              `meshy ${what} ${id} of an earlier run is not found: HTTP 404`,
+              `run with the API key that made it (no new charge), or delete ${pendingFile(store(), key)} and run again (a new task is created, and charged)`,
             );
-          }
           return busy(e);
         },
       )) as MeshyTask | null;
       const status = s?.['status'];
       if (status === 'FAILED' || status === 'CANCELED') {
-        store().delete(key);
+        dropEntry(store(), key, id);
         const reason = (s?.['task_error'] as { message?: unknown } | null)?.message;
         failed(
           `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${String(reason ?? 'no reason given')}`,
@@ -258,7 +261,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       wireJson(wire(deadlineIn(shared.timeoutMs)).api(), `${base}/${path}`, what),
     download,
     forget: (steps) => {
-      for (const s of steps) store().delete(s.key);
+      for (const s of steps) dropEntry(store(), s.key, s.id);
     },
   };
 }

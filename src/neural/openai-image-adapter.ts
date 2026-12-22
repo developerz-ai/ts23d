@@ -42,7 +42,7 @@ export interface OpenAiImageOptions {
 }
 
 export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
-  const url = serverUrl(o.url, "'http://127.0.0.1:8080'").replace(/\/v1$/, '');
+  const url = serverUrl(o.url, "'http://127.0.0.1:8080'", o.headers).replace(/\/v1$/, '');
   const wire = {
     timeoutMs: o.timeoutMs ?? 300_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,

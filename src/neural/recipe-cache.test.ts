@@ -123,6 +123,23 @@ describe('recipe cache: misses (failure first)', () => {
     expect(c.entries().length).toBe(0);
     expect(NEURAL_CAP_BYTES).toBe(12 * 1024 * 1024);
   });
+  test('one byte array filled twice: each entry is checked on the bytes it holds then', async () => {
+    // Boxes of 1.25 m and 1.75 m: other bytes, the same number of them.
+    const make = async (seed: number) => {
+      const job = { task: 'mesh' as const, request: { ...REQ.mesh, seed } };
+      const { entry } = await neuralCache({ recipe: 'oak' }).fill(mockAdapter(), job);
+      return { record: entry.record, bytes: entry.outputs[0]?.bytes ?? new Uint8Array() };
+    };
+    const [one, two] = [await make(1), await make(3)];
+    expect(two.bytes.length).toBe(one.bytes.length);
+    const buffer = new Uint8Array(one.bytes);
+    const read = (m: typeof one) =>
+      entryOf(m.record, new Map([[m.record.outputs[0]?.file ?? '', buffer]]));
+    read(one);
+    buffer.set(two.bytes);
+    expect(read(two).outputs[0]?.sha256).toBe(two.record.outputs[0]?.sha256 ?? '');
+    expect(() => read(one)).toThrow('is changed');
+  });
   test('a tampered committed output → T3D_NEURAL_OUTPUT_INVALID', async () => {
     const c = neuralCache({ recipe: 'oak' });
     const { entry } = await c.fill(mockAdapter(), job('image'));

@@ -2,8 +2,8 @@
 // POST a marker (`?<note>@<pid>:<start time>`) is claimed under the request's hash; the task id
 // replaces it when the POST answers. A refusal removes the marker. A POST that ends without a clear
 // answer leaves it: the task may exist and be charged, so the next run asks `recover` before it
-// creates anything. A marker whose process still runs is another t3d creating this very task: that
-// is refused, not joined, and its result is resumed by the next run.
+// creates anything. A marker whose create still runs, here or in another t3d, is this very task in the
+// making: that is refused, not joined, and its result is resumed by the next run.
 
 import type { PendingStore } from './pending-store.ts';
 import { ownerAlive, thisOwner } from './proc-owner.ts';
@@ -16,12 +16,17 @@ export interface CreateOnce {
   readonly what: string;
   /** What to remember before the POST (letters, digits, `_`, `-`); `recover` gets it back. */
   note(): Promise<string>;
-  /** An earlier create ended without an answer: the id of its task, or undefined = create now. */
+  /** An earlier create ended without an answer: the id of its task, or undefined when it is known
+   *  that none was made (create now). Where that cannot be known it throws: the marker then stays
+   *  until a person settles it. */
   recover(note: string): Promise<string | undefined>;
   post(): Promise<string>;
   /** The error of `post` proves that nothing was created. */
   refused(e: unknown): boolean;
 }
+
+/** Entries this process is creating a task for right now. */
+const creating = new Set<string>();
 
 const MARK = /^\?([\w-]*)(?:@(\d+)(?::(\d+))?)?$/;
 
@@ -29,18 +34,34 @@ const MARK = /^\?([\w-]*)(?:@(\d+)(?::(\d+))?)?$/;
 export const pendingFile = (store: PendingStore, key: string): string =>
   store.where?.(key) ?? `entry ${key} of the pending store`;
 
+/** Forget `id` under `key`. Not whatever is there: another run may have settled this task already,
+ *  and a third may have claimed the key for a new one. */
+export function dropEntry(store: PendingStore, key: string, id: string): void {
+  if (store.get(key) === id) store.delete(key);
+}
+
+/** A store without `claim` knows this process only, where nothing runs between the two calls. */
+function claim(store: PendingStore, key: string, mark: string): boolean {
+  if (store.claim) return store.claim(key, mark);
+  if (store.get(key) !== undefined) return false;
+  store.set(key, mark);
+  return true;
+}
+
 export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: boolean }> {
   const { store, key } = o;
+  const entry = pendingFile(store, key);
   for (;;) {
     const have = store.get(key);
     const mark = MARK.exec(have ?? '');
     if (have !== undefined && !mark) return { id: have, resumed: true };
-    if (mark) {
+    if (have !== undefined && mark) {
       const [, note = '', pid, startTime] = mark;
       const owner = { pid: Number(pid), ...(startTime ? { startTime } : {}) };
-      if (pid && owner.pid !== process.pid && (await ownerAlive(owner)))
+      // Our own pid with nothing under way: an earlier create of this process that got no answer.
+      if (pid && (owner.pid === process.pid ? creating.has(entry) : await ownerAlive(owner)))
         failed(
-          `${o.what}: process ${pid} is creating this very task now`,
+          `${o.what}: this very task is being created now, by process ${pid}`,
           'wait for it, then run again: the task is resumed, not paid twice',
         );
       const id = await o.recover(note);
@@ -48,22 +69,21 @@ export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: 
         store.set(key, id);
         return { id, resumed: true };
       }
-      // Only the marker just judged: another process may have claimed the key meanwhile.
-      if (store.get(key) === have) store.delete(key);
+      dropEntry(store, key, have);
     }
     const me = await thisOwner();
     const mine = `?${await o.note()}@${me.pid}${me.startTime ? `:${me.startTime}` : ''}`;
-    if (store.claim) {
-      if (!store.claim(key, mine)) continue; // another process got there first: look again
-    } else store.set(key, mine);
-    let id: string;
+    if (!claim(store, key, mine)) continue; // another got there first: look again
+    creating.add(entry);
     try {
-      id = await o.post();
+      const id = await o.post();
+      store.set(key, id);
+      return { id, resumed: false };
     } catch (e) {
-      if (o.refused(e)) store.delete(key);
+      if (o.refused(e)) dropEntry(store, key, mine);
       throw e;
+    } finally {
+      creating.delete(entry);
     }
-    store.set(key, id);
-    return { id, resumed: false };
   }
 }

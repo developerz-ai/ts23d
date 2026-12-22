@@ -216,13 +216,14 @@ are kept for the last `keep_jobs`; their inputs are dropped as soon as they end.
 It binds 127.0.0.1 by default and has no authentication: put it behind your own proxy before exposing
 it. A job can be code (a Blender program's `script` step), so web pages are kept out: a request with
 an `Origin` header is refused (403; browsers send it, `t3d` does not), a job must be posted as
-`content-type: application/json` (415), and there is no `/docs`. A model whose weights or scripts
-changed since the server started is refused (409): restart the server, which lists the new hash.
+`content-type: application/json` (415), and there is no `/docs`. A result made by weights or scripts
+that changed since the server started fails its job: restart the server, which lists the new hash.
 
 Programs a plug-in starts (Blender, Godot, a model's own CLI) see the server's environment without
 its credentials (names like `*_TOKEN`, `*_API_KEY`, URLs with a password; model CLIs keep
 `HF_TOKEN`), run at most `timeout_s` (per plug-in, in the profile) and end with everything they
-started, also when the server stops.
+started, also when the server stops. Blender as a Python module (`import bpy`, no `blender` or
+`python` in the profile) runs only in its own process: `isolate = false` is refused there.
 
 ## Needs on the TypeScript side (not in this example)
 

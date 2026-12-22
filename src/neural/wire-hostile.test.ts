@@ -26,6 +26,11 @@ const server = Bun.serve({
         status: 307,
         headers: { location: `http://localhost:${other.port}/new?sig=abc` },
       });
+    if (path === '/moved-echo')
+      return new Response('', {
+        status: 308,
+        headers: { location: `/v2/${req.headers.get('x-api-key')}/jobs` },
+      });
     if (path === '/endless')
       return new Response(
         new ReadableStream({
@@ -63,12 +68,18 @@ const err = async (p: Promise<unknown>): Promise<Ts23dError> => {
 };
 
 describe('wire: a redirect', () => {
-  test('never carries the caller’s key to another host; the error names it, without its query', async () => {
+  test('never carries the caller’s key to another host; the error names that host', async () => {
     const e = await err(wireJson(withKey, at('/moved'), 'generate', { prompt: 'x' }));
     expect(elsewhere).toEqual([]);
     expect(e.code).toBe('T3D_NEURAL_FAILED');
-    expect(e.message).toContain(`HTTP 307, a redirect to http://localhost:${other.port}/new?…`);
+    expect(e.message).toContain(`HTTP 307, a redirect to http://localhost:${other.port}`);
     expect(e.fix).toContain('set the URL in the adapter');
+  });
+
+  test('that repeats the key in its path does not put it in the error', async () => {
+    const e = await err(wireJson(withKey, at('/moved-echo'), 'generate', {}));
+    expect(e.message).toEndWith(`HTTP 308, a redirect to ${server.url.origin}`);
+    expect(`${e.message}${e.fix}`).not.toContain(KEY);
   });
 
   test('is followed when no key is sent (a download behind a CDN)', async () => {
@@ -92,6 +103,12 @@ describe('wire: what a refusal says', () => {
     const e = await err(wireJson(quoting, at('/echo'), 'list'));
     expect(e.message).toEndWith('HTTP 401 (no such key: …)');
     expect(`${e.message}${e.fix}`).not.toContain(KEY);
+  });
+
+  test('a short key is blanked like a long one', async () => {
+    const short = { ...quoting, headers: { 'x-api-key': 'pw7', authorization: 'Bearer pw7' } };
+    const e = await err(wireJson(short, at('/echo'), 'list'));
+    expect(e.message).toEndWith('HTTP 401 (no such key: …)');
   });
 
   test('nothing where the caller did not ask for it, or the body is no JSON', async () => {

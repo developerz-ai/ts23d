@@ -121,8 +121,14 @@ interface Report {
 
 export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
   const mode = o.mode ?? 'blender';
-  const exeOf = async (): Promise<string> =>
-    mode === 'bpy' ? toolExe(o.exe, BPY_PYTHON, 'python3') : (o.exe ?? 'blender');
+  // One answer for the probe and for every job: the version in the key is this executable's, also
+  // when `t3d setup tools` puts another one in place meanwhile.
+  let exe: Promise<string> | undefined;
+  const exeOf = (): Promise<string> => {
+    exe ??=
+      mode === 'bpy' ? toolExe(o.exe, BPY_PYTHON, 'python3') : Promise.resolve(o.exe ?? 'blender');
+    return exe;
+  };
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 600_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
@@ -177,7 +183,7 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
       return out;
     })();
     listed.catch(() => {
-      listed = undefined;
+      listed = exe = undefined;
     });
     return listed;
   };

@@ -33,7 +33,6 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from jobs import GpuPolicy, JobQueue
@@ -95,8 +94,8 @@ def _inputs(body: dict[str, Any], request: dict[str, Any], max_bytes: int) -> di
 def create_app(
     plugins: dict[str, Plugin], keep: int = 32, max_input_bytes: int = 64 << 20, gpu: GpuPolicy | None = None
 ) -> FastAPI:
-    q = JobQueue(plugins, keep=keep, gpu=gpu)
     weights = {name: p.weights_sha256() for name, p in plugins.items()}
+    q = JobQueue(plugins, keep=keep, gpu=gpu, listed=weights)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -153,9 +152,6 @@ def create_app(
             raise HTTPException(400, f"model '{model}' runs '{p.task}', not '{task}'")
         if not isinstance(request, dict) or not isinstance(request.get("seed"), int):
             raise HTTPException(400, "request must be an object with an integer seed")
-        # The client keyed its cache with the listed weights: a result of other ones must not go there.
-        if weights[model] and await run_in_threadpool(p.weights_sha256) != weights[model]:
-            raise HTTPException(409, f"model '{model}' changed since this server started: restart the server")
         inputs = _inputs(body, request, max_input_bytes)
         return {"id": q.submit(task, model, request, inputs)}
 

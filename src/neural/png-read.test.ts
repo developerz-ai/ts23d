@@ -32,11 +32,24 @@ describe('untrusted PNGs', () => {
   test('a small file that unpacks to gigabytes stops at the size its header names', () => {
     const bomb = new Uint8Array(deflateSync(new Uint8Array(64 << 20), { level: 9 }));
     expect(bomb.length).toBeLessThan(100_000);
-    const out = inflate(bomb, 1000);
-    // Not a view of a 64 MB buffer either.
-    expect([out.length, out.buffer.byteLength]).toEqual([1000, 1000]);
-    const img = readPng(png(2, 2, 6, new Uint8Array(64 << 20)), 'x');
-    expect(img.data).toEqual(new Uint8Array(16));
+    const before = process.memoryUsage().arrayBuffers;
+    expect(() => inflate(bomb, 1000)).toThrow(/more than 1000 bytes/);
+    expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(1 << 20);
+    expect(() => readPng(png(2, 2, 6, new Uint8Array(19)), 'x')).toThrow(/more than 18 bytes/);
+  });
+
+  test('a stream without its end mark is a truncated file, though every pixel is there', () => {
+    const raw = new Uint8Array(18).fill(1);
+    const open = deflateSync(raw, { finishFlush: constants.Z_SYNC_FLUSH });
+    expect(() => inflate(new Uint8Array(open), 18)).toThrow(/ends early/);
+    expect(inflate(new Uint8Array(deflateSync(raw)), 18)).toEqual(raw);
+  });
+
+  test('sides within the limit can still be too many pixels: refused before any is unpacked', () => {
+    const wide = () => readPng(png(16384, 16384, 6, new Uint8Array(9)), 'x');
+    expect(wide).toThrow(/16384×16384 pixels/);
+    // A long strip is fine: here it is the data that is short.
+    expect(() => readPng(png(16384, 2, 6, new Uint8Array(9)), 'x')).toThrow(/data is short/);
   });
 
   test('a header that claims more than any engine takes, or is cut short, is refused', () => {
@@ -82,8 +95,10 @@ describe('inflate + readPng (pure TS, browser-safe)', () => {
     const z = new Uint8Array(
       deflateSync(skewed, { level: 9, strategy: constants.Z_HUFFMAN_ONLY, memLevel: 9 }),
     );
-    for (const max of [0, 1, 1023, 1024, 1025, skewed.length - 1, skewed.length, 1e9])
-      expect(Buffer.from(inflate(z, max)).equals(Buffer.from(skewed.subarray(0, max)))).toBe(true);
+    for (const max of [skewed.length, skewed.length + 1, 1e9, undefined])
+      expect(Buffer.from(inflate(z, max)).equals(Buffer.from(skewed))).toBe(true);
+    for (const max of [0, 1, 1023, 1024, 1025, skewed.length - 1])
+      expect(() => inflate(z, max)).toThrow(/more than/);
   });
   test('all five row filters on 1 to 4 bytes per pixel, and the palette with alpha', () => {
     // 3 × 5 pixels, row y with filter y; expected values worked out from the PNG formulas.

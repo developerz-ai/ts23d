@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type CreateOnce, createOnce } from './pending-create.ts';
-import { filePending } from './pending-store.ts';
+import { type CreateOnce, createOnce, dropEntry } from './pending-create.ts';
+import { filePending, memoryPending, type PendingStore } from './pending-store.ts';
 
 let home = '';
 beforeEach(() => {
@@ -48,6 +48,18 @@ describe('filePending', () => {
     ]);
   });
 
+  test('a split-up that failed is tried again: no paid task of the old file is forgotten', () => {
+    const old = join(home, 'meshy', 'pending.json');
+    const dir = join(home, 'meshy', 'pending');
+    mkdirSync(join(home, 'meshy'));
+    writeFileSync(old, JSON.stringify({ k: 'id-1' }));
+    writeFileSync(dir, 'in the way'); // stands for a full disk: no entry can be written
+    const s = store();
+    expect(() => s.get('k')).toThrow();
+    rmSync(dir);
+    expect([s.get('k'), existsSync(old)]).toEqual(['id-1', false]);
+  });
+
   test('claim lets one in; a file edited to hold no id is refused, naming it', () => {
     const s = store();
     expect([s.claim('k', 'a'), store().claim('k', 'b'), s.get('k')]).toEqual([true, false, 'a']);
@@ -84,6 +96,44 @@ describe('createOnce', () => {
     expect(await createOnce(task({ post }))).toEqual({ id: 'found-1', resumed: true });
   });
 
+  test('an entry is dropped only while it is the one meant: a new claim under its key stays', () => {
+    const s = store();
+    s.set('k', 'id-1');
+    dropEntry(s, 'k', 'id-1');
+    expect(s.get('k')).toBeUndefined();
+    s.claim('k', '?note@1');
+    dropEntry(s, 'k', 'id-1');
+    expect(s.get('k')).toBe('?note@1');
+  });
+
+  test('two equal requests in one process create one task: the second is told to wait', async () => {
+    for (const s of [store(), memoryPending(), { ...memoryPending(), claim: undefined }]) {
+      let posts = 0;
+      let answer = (_: string): void => {};
+      const create = () =>
+        createOnce(
+          task({
+            store: s as PendingStore,
+            post: () => {
+              posts++;
+              return new Promise((resolve) => {
+                answer = resolve;
+              });
+            },
+          }),
+        );
+      const first = create();
+      const second = await create().then(
+        () => 'created',
+        (e: unknown) => String(e),
+      );
+      answer('id-1');
+      expect(await first).toEqual({ id: 'id-1', resumed: false });
+      expect([posts, second]).toEqual([1, expect.stringContaining('is being created now')]);
+      expect(await create()).toEqual({ id: 'id-1', resumed: true });
+    }
+  });
+
   test('while another process creates the task it is refused, not created twice', async () => {
     const lib = join(import.meta.dir, 'pending-create.ts');
     const other = Bun.spawn(
@@ -103,7 +153,7 @@ describe('createOnce', () => {
     try {
       await other.stdout.getReader().read();
       await expect(createOnce(task())).rejects.toThrow(
-        `process ${other.pid} is creating this very task now`,
+        `is being created now, by process ${other.pid}`,
       );
     } finally {
       other.kill('SIGKILL');

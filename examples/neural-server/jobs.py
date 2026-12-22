@@ -4,8 +4,11 @@ CUDA memory returned. A plug-in that raises fails its job (message in `error`, t
 log) and is unloaded, so an out-of-memory job does not poison the next one; nothing a plug-in does
 (sys.exit in a model's script, an unload that raises) ends the worker, which would leave every
 later job queued forever. Outputs are checked against the task's mimes before the job is marked
-done. Finished jobs are kept for `keep` jobs, then dropped oldest first; their inputs are dropped at
-once. `close` ends the running job instead of leaving its Blender or model process behind.
+done, and the model against the hash the server listed (`listed`): the client keys its cache with
+that one, so what an edited script or an updated model made is refused. Finished jobs are kept for
+`keep` jobs, then dropped oldest first; their inputs are dropped at once. `close` ends the running
+job, or the load, instead of leaving its Blender or model process behind; the GPU lease is given back
+only when that process is gone.
 
 GPU plug-ins (`gpu = True`) also take the machine-wide lease (gpu.py: one model process per machine)
 before loading and wait for their `vram_gb` (+1 GB) and `ram_gb` (+4 GB) to be free, so two servers
@@ -30,7 +33,7 @@ from typing import Any
 from gpu import GpuBusy, GpuLease, wait_for_ram, wait_for_vram
 from isolated import Isolated
 from plugins import _proc
-from plugins.base import MIMES, Job, Plugin, Result, free_cuda
+from plugins.base import MIMES, Job, Plugin, PluginError, Result, free_cuda
 
 log = logging.getLogger("t3d-neural")
 
@@ -71,14 +74,18 @@ class GpuPolicy:
 
 
 class JobQueue:
+    stop_s = 30.0  # how long `close` waits for the job it ended
+
     def __init__(
         self,
         plugins: dict[str, Plugin],
         keep: int = 32,
         workroot: Path | None = None,
         gpu: GpuPolicy | None = None,
+        listed: dict[str, str | None] | None = None,
     ):
         self.plugins = plugins
+        self.listed = listed or {}
         self.keep = keep
         self.gpu = gpu or GpuPolicy()
         self.lease: GpuLease | None = None
@@ -118,8 +125,13 @@ class JobQueue:
         _proc.kill_running()
         if isinstance(self.resident, Isolated):
             self.resident.abort()
-        self.worker.join(timeout=30)
-        self._unload()
+        self.worker.join(timeout=self.stop_s)
+        if self.worker.is_alive():
+            # Nothing ends a load in this very process. Its memory is still taken, so the lease stays
+            # taken too: the kernel frees both when this process ends.
+            log.warning("the running job did not stop within %g s", self.stop_s)
+        else:
+            self._unload()
         shutil.rmtree(self.workroot, ignore_errors=True)
 
     def _unload(self) -> None:
@@ -130,7 +142,7 @@ class JobQueue:
                 log.info("unload %s", plugin.name)
                 plugin.unload()
                 free_cuda()
-        except Exception:
+        except (Exception, SystemExit):
             log.exception("unload %s failed: restart the server if its memory stays taken", plugin and plugin.name)
         finally:
             if lease is not None:
@@ -152,8 +164,8 @@ class JobQueue:
             wait_for_ram(p.ram_gb, self.gpu.wait_s, self.gpu.ram_margin_gb, wait)
             state.waiting = None
         log.info("load %s", p.name)
+        self.resident = p  # from here on `close` can end it, and a failed load is unloaded
         p.load()
-        self.resident = p
 
     def _loop(self) -> None:
         while True:
@@ -181,6 +193,12 @@ class JobQueue:
             state.status = "running"
             t1 = time.time()
             result = check_result(job.task, job.model, plugin.run(job))
+            listed = self.listed.get(job.model)
+            if listed and plugin.weights_sha256() != listed:
+                raise PluginError(
+                    f"{job.model} (its weights, scripts or program) changed after this server listed it: "
+                    "restart the server, then run again"
+                )
             state.timings.update(load_s=t1 - t0, run_s=time.time() - t1)
             state.result = result
             state.status = "done"

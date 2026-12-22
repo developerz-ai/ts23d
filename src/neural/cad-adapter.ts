@@ -126,7 +126,7 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
       return { models: [toolModel(id, 'cad', tool)], scripts };
     })();
     probed.catch(() => {
-      probed = undefined;
+      probed = exe = undefined;
     });
     return probed;
   };

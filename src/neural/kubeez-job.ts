@@ -5,7 +5,8 @@
 // resumed by the next one instead of paid again; poll GET /v1/generate/media/{id} until `completed`
 // with every outputs[].url set (the CDN may lag) or `failed`; download each PNG WITHOUT the API key
 // (the CDN is another host) and fit it to the asked width × height. Kubeez has no call that lists
-// generations: a create that ends without an answer says so, and only a person can look it up.
+// generations: a create that ends without an answer is not repeated, by this run or a later one,
+// until a person has looked it up and settled the entry.
 
 import { dmath, type NeuralOutput } from '../core/index.ts';
 import {
@@ -17,7 +18,7 @@ import {
 } from './adapter.ts';
 import { credentialUrlProblem } from './credential-url.ts';
 import type { LeaseScope } from './leased-fetch.ts';
-import { createOnce, pendingFile } from './pending-create.ts';
+import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
 import type { PendingStore } from './pending-store.ts';
 import { fitPng } from './png-fit.ts';
 import { sha256Hex } from './sha256.ts';
@@ -29,8 +30,8 @@ import {
   type WireOptions,
   wireBytes,
   wireJson,
-  wirePoll,
 } from './wire.ts';
+import { timeToBuy, wirePoll } from './wire-poll.ts';
 
 export interface KubeezCall {
   readonly base: string;
@@ -73,10 +74,15 @@ function multipart(bytes: Uint8Array, mime: string): { raw: Uint8Array; type: st
   return { raw, type: `multipart/form-data; boundary=${b}` };
 }
 
-async function upload(c: KubeezCall, bytes: Uint8Array, mime: string): Promise<string> {
+async function upload(
+  base: string,
+  api: WireOptions,
+  bytes: Uint8Array,
+  mime: string,
+): Promise<string> {
   const up = (await wireJson(
-    c.api,
-    `${c.base}/upload/media`,
+    api,
+    `${base}/upload/media`,
     'upload source image',
     multipart(bytes, mime),
   )) as { urls?: unknown } | null;
@@ -84,7 +90,7 @@ async function upload(c: KubeezCall, bytes: Uint8Array, mime: string): Promise<s
   return typeof url === 'string'
     ? url
     : failed(
-        `${c.base}/upload/media answered no urls[]`,
+        `${base}/upload/media answered no urls[]`,
         'retry the upload; check the file is a PNG/JPEG',
       );
 }
@@ -120,24 +126,31 @@ export async function runGeneration(
   // Named by what is sent, the sources by their bytes: an upload's URL is new every time.
   const named = { base: c.base, ask, sources: sources.map((s) => s.sha256) };
   const key = sha256Hex(new TextEncoder().encode(canonicalJson(named)));
+  const file = pendingFile(c.store, key);
+  const lookUp = `look at your generations on kubeez.com: if this image is there, write its generation id into ${file}; if not, delete ${file} and run again (a new image is made, and charged)`;
+  const deadline = deadlineIn(c.jobMs);
+  const api = (): WireOptions => ({ ...c.api, retryForMs: Math.max(0, deadline.left()) });
+  let sent = false;
   const post = async (): Promise<string> => {
     const urls: string[] = [];
-    for (const s of sources) urls.push(await upload(c, s.bytes, s.mime));
-    const posted = (await wireJson(c.api, `${c.base}/generate/media`, 'generate image', {
+    for (const s of sources) urls.push(await upload(c.base, api(), s.bytes, s.mime));
+    timeToBuy(deadline, 'kubeez image', c.jobMs);
+    sent = true;
+    const posted = (await wireJson(api(), `${c.base}/generate/media`, 'generate image', {
       ...ask,
       ...(urls.length ? { source_media_urls: urls } : {}),
     }).catch((e: unknown) => {
       if (refused(e)) throw e;
       return failed(
         `kubeez generate image ended without a reply (${e instanceof Error ? e.message : String(e)}): the image may be made and charged`,
-        'look at your generations on kubeez.com first; running again makes, and charges, a new one',
+        lookUp,
       );
     })) as { generation_id?: unknown } | null;
     const gid = posted?.generation_id;
     if (typeof gid !== 'string' || !/^[\w-]+$/.test(gid))
       return failed(
-        `${c.base}/generate/media answered no generation_id`,
-        'check the model id with t3d neural ls',
+        `${c.base}/generate/media answered no generation_id: the image may be made and charged`,
+        lookUp,
       );
     // A leased key: only the account that made the generation may poll it.
     return c.scope.used ? `${gid}@${encodeURIComponent(c.scope.used)}` : gid;
@@ -147,26 +160,30 @@ export async function runGeneration(
     key,
     what: 'kubeez image',
     note: async () => '',
-    recover: async () => undefined,
+    recover: async () =>
+      failed('kubeez image: an earlier create of it ended without an answer', lookUp),
     post,
-    refused,
+    // Before it is sent (an upload failed, the time is up) nothing was asked for.
+    refused: (e) => !sent || refused(e),
   });
   const [gid = '', account] = id.split('@');
   if (account) c.scope.pin = decodeURIComponent(account);
-  const deadline = deadlineIn(c.jobMs);
   for (;;) {
-    const s = (await wirePoll(c.api, `${c.base}/generate/media/${gid}`, 'poll generation').catch(
-      (e: unknown) => {
-        if (!resumed || httpStatus(e) !== 404) throw e;
-        c.store.delete(key);
-        return failed(
-          `kubeez generation ${gid} (resumed) is gone: HTTP 404`,
-          'run again: a new image is made (and charged)',
-        );
-      },
-    )) as Status;
+    const s = (await wirePoll(
+      c.api,
+      `${c.base}/generate/media/${gid}`,
+      'poll generation',
+      deadline,
+    ).catch((e: unknown) => {
+      if (!resumed || httpStatus(e) !== 404) throw e;
+      // Gone, or another account's: which one cannot be told, so what was paid is not dropped.
+      return failed(
+        `kubeez generation ${gid} of an earlier run is not found: HTTP 404`,
+        `run with the API key that made it (no new charge), or delete ${file} and run again (a new image is made, and charged)`,
+      );
+    })) as Status;
     if (s?.status === 'failed') {
-      c.store.delete(key);
+      dropEntry(c.store, key, id);
       failed(
         `kubeez generation ${gid} (${model}) failed: ${String(s.error_message ?? 'no reason given')}`,
         'change the prompt or model, then run t3d neural run again',
@@ -185,8 +202,7 @@ export async function runGeneration(
           mime: 'image/png',
         });
       }
-      const receipt = { settle: () => c.store.delete(key), where: pendingFile(c.store, key) };
-      return { outputs, receipt };
+      return { outputs, receipt: { settle: () => dropEntry(c.store, key, id), where: file } };
     }
     const left = deadline.left();
     if (left <= 0)
