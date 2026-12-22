@@ -38,7 +38,8 @@ async function importCost(file: string, deadline = DEADLINE): Promise<number> {
     killSignal: 'SIGKILL',
   });
   const out = await new Response(p.stdout).text();
-  const ms = /^import-cost ([\d.]+)$/m.exec(out)?.[1];
+  // The last one is ours: the recipe may print too.
+  const ms = [...out.matchAll(/^import-cost ([\d.]+)$/gm)].at(-1)?.[1];
   return (await p.exited) === 0 && ms !== undefined ? Number(ms) : Number.POSITIVE_INFINITY;
 }
 

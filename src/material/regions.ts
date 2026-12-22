@@ -14,6 +14,8 @@ export const REGIONS = STRIP_ROWS + CELL_ROWS * SHEET_CELLS;
 const CELL_V0 = STRIP_ROWS * STRIP_H;
 /** Far above the rounding of an interpolated UV, far below a texel. */
 const HAIR = 1e-6;
+/** Columns counted one by one end here: up to it the rounding of an interpolated U stays below HAIR. */
+const FAR_COLUMN = 1_048_576;
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
@@ -44,8 +46,8 @@ function mark({ uvs, indices }: Mesh, hit: Uint8Array): void {
     const u0 = Math.min(uvs[a] ?? 0, uvs[b] ?? 0, uvs[c] ?? 0) - HAIR;
     const u1 = Math.max(uvs[a] ?? 0, uvs[b] ?? 0, uvs[c] ?? 0) + HAIR;
     const [first, last] = [Math.floor(u0 * SHEET_CELLS), Math.floor(u1 * SHEET_CELLS)];
-    // Past 2^53 a cell number plus one is itself: such a U may land in any column.
-    const exact = Number.isSafeInteger(first) && Number.isSafeInteger(last);
+    // So far out the steps between numbers grow past HAIR: such a U may land in any column.
+    const exact = Math.max(-first, last) < FAR_COLUMN;
     const c0 = exact ? first : 0;
     const cells = exact ? Math.min(last - first, SHEET_CELLS - 1) : SHEET_CELLS - 1;
     const r0 = clamp(Math.floor((v0 - CELL_V0) * SHEET_CELLS), 0, CELL_ROWS - 1);

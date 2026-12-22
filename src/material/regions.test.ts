@@ -62,6 +62,13 @@ describe('regionsSampled', () => {
     }
   });
 
+  it('marks every column where a U is so large that interpolating it moves it', () => {
+    const u = 1_099_511_627_776;
+    const [b, c] = [0.3, 0.1];
+    const has = regionsSampled(asset([u, 0.95, u, 0.95, u, 0.95]));
+    expect(has).toContain(regionAt(u * (1 - b - c) + u * b + u * c, 0.95));
+  });
+
   it('marks every column when one corner is too far out to count from', () => {
     const far = 1e18;
     // Sampled at weights 1/4, 1/4 and 1/2 the two far corners cancel: U is 1/16 there.

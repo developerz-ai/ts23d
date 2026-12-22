@@ -3,7 +3,7 @@
 // two sides cross: either way the chamfer folds over itself and the cap cannot be filled.
 
 import { dmath, orient2d, type Vec2 } from '../core/index.ts';
-import { type Region, signedArea } from './svg-triangulate.ts';
+import { contains, type Region, signedArea } from './svg-triangulate.ts';
 
 /** Offset a loop (material on its left) inward by d, mitred, the mitre capped at 3 d. */
 export function inset(loop: readonly Vec2[], d: number): Vec2[] {
@@ -43,14 +43,28 @@ function meet(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
   return side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0;
 }
 
-/** Edges of all loops together, none meeting another it is not joined to. Only edges that share some x
- *  are compared: a plate with a thousand holes has half a billion pairs. */
+/** Smallest and largest coordinate of `points` on one axis. */
+function extent(points: readonly Vec2[], axis: 0 | 1): [number, number] {
+  let [lo, hi] = [Infinity, -Infinity];
+  for (const p of points) {
+    lo = Math.min(lo, p[axis]);
+    hi = Math.max(hi, p[axis]);
+  }
+  return [lo, hi];
+}
+
+/** Edges of all loops together, none meeting another it is not joined to. Only edges that share some
+ *  stretch of the outline's longer side are compared: a plate with a thousand holes, or a comb with
+ *  ten thousand teeth, has half a billion pairs. */
 function simple(loops: readonly (readonly Vec2[])[]): boolean {
+  const [[x0, x1], [y0, y1]] = [extent(loops[0] ?? [], 0), extent(loops[0] ?? [], 1)];
+  const axis = x1 - x0 >= y1 - y0 ? 0 : 1;
   const edges = loops
     .flatMap((l, k) =>
       l.map((a, i) => {
         const b = l[(i + 1) % l.length] ?? a;
-        return { a, b, k, i, n: l.length, from: Math.min(a[0], b[0]), to: Math.max(a[0], b[0]) };
+        const [from, to] = [Math.min(a[axis], b[axis]), Math.max(a[axis], b[axis])];
+        return { a, b, k, i, n: l.length, from, to };
       }),
     )
     .sort((e, f) => e.from - f.from);
@@ -69,15 +83,22 @@ export function insetRegion(r: Region, d: number): Region | null {
   const loops = [r.outer, ...r.holes];
   const inner = loops.map((l) => inset(l, d));
   if (!inner.every((l, i) => keepsEdges(loops[i] ?? l, l))) return null;
-  // A hole grown past the outline crosses nothing: the area left over tells.
-  if (!(inner.reduce((sum, l) => sum + signedArea(l), 0) > 0) || !simple(inner)) return null;
-  return { outer: inner[0] ?? [], holes: inner.slice(1) };
+  const [outer = [], ...holes] = inner;
+  if (!(signedArea(outer) > 0) || !simple(inner)) return null;
+  // A thin outline can retreat past a hole without crossing it: then no point of the hole is inside.
+  if (!holes.every(([p]) => p && contains(outer, p[0], p[1]))) return null;
+  return { outer, holes };
 }
 
 /** The largest bevel below `d` (which does not fit) that every region has room for, 3 digits; 0 for
  *  an outline that crosses itself. */
 export function largestBevel(regions: readonly Region[], d: number): number {
-  let [fits, not] = [0, d];
+  // No outline can be inset by half its width: a bevel far too wide starts the search there.
+  const half = (r: Region, axis: 0 | 1): number => {
+    const [lo, hi] = extent(r.outer, axis);
+    return (hi - lo) / 2;
+  };
+  let [fits, not] = [0, Math.min(d, ...regions.flatMap((r) => [half(r, 0), half(r, 1)]))];
   for (let i = 0; i < 40; i++) {
     const mid = (fits + not) / 2;
     if (regions.every((r) => insetRegion(r, mid))) fits = mid;

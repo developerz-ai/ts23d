@@ -28,7 +28,8 @@ export function credentialUrlProblem(
   if (u.username !== '' || u.password !== '')
     return 'carries a user name or password: put credentials in their own setting, not the URL';
   keepHeaders(headers);
-  if (holdsSecret(u.host)) return 'repeats a credential in its host name, which every error names';
+  if (Object.keys(headers).length > 0 && holdsSecret(u.host))
+    return 'repeats a credential in its host name, which every error names';
   if (u.protocol === 'https:') return undefined;
   if (u.protocol === 'http:' && LOOPBACK.test(u.hostname)) return undefined;
   return 'is not https (plain http is accepted only for localhost, 127.0.0.1 or [::1])';
@@ -80,6 +81,11 @@ export function serverUrl(
     failed(
       `the server URL ${problem}, and \`headers\` would go there readable by anyone on the way`,
       'use https, or a tunnel to this machine (`ssh -L 8190:127.0.0.1:8190 <host>`, then http://127.0.0.1:8190), or drop `headers` if the server asks for none',
+    );
+  if (Object.keys(headers).length > 0 && holdsSecret(given))
+    failed(
+      'the server URL repeats a credential from `headers`, and it is written into record.json',
+      'pass the plain server root, and the secret in `headers` alone',
     );
   return given.replace(/\/+$/, '');
 }

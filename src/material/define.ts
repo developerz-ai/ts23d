@@ -70,6 +70,9 @@ function same(a: MaterialDef, b: MaterialDef): boolean {
   );
 }
 
+const spanOf = (def: MaterialDef): number => def.spanMetres ?? SPAN;
+const rowOf = (def: MaterialDef): number => def.row ?? homeSlot(def.id, CUSTOM_STRIP_SLOTS);
+
 /**
  * Register a project material and return its strip id for `strip:` options.
  * @example
@@ -94,15 +97,16 @@ export function defineMaterial(def: MaterialDef): CustomStripId {
   const was = house[id];
   // A failed graph may be corrected in place. Its row and span stay: meshes compiled before the check
   // hold UVs into them.
-  const placed = prior?.row === def.row && prior?.spanMetres === def.spanMetres;
-  if (prior && !(placed && was && graphFailed(was, id, prior.spanMetres ?? SPAN)))
+  const placed = prior && rowOf(prior) === rowOf(def) && spanOf(prior) === spanOf(def);
+  if (prior && !(placed && was && graphFailed(was, id, spanOf(prior))))
     throw new Ts23dError('T3D_MATERIAL_CONFLICT', {
       cause: `material '${id}' is already defined differently`,
       fix: 'define each material once in a shared module and import it, or give the variant its own id',
     });
-  defined.set(id, def);
+  // A copy: what the caller changes in `def` later is no part of what was defined.
+  defined.set(id, { ...def });
   generation++;
-  pushCustom(id, def.spanMetres ?? SPAN, def.row ?? homeSlot(id, CUSTOM_STRIP_SLOTS));
+  pushCustom(id, spanOf(def), rowOf(def));
   house[id] = recipe;
   if (recipe.graph) checkLater(recipe.graph, id);
   return id as CustomStripId;

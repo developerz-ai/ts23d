@@ -185,10 +185,11 @@ export function hullLines(o: HullOptions): HullLines {
     const zd = deck(x);
     const zf = 1 - c;
     const y = halfBreadth(x) * (1 - flare + flare * zf * zf) * s;
-    return [y, zk + (zd - zk) * zf + dead * y * c];
+    // Never lifted by more than its depth: with that it rises all the way and ends at the deck.
+    return [y, zk + (zd - zk) * zf + Math.min(dead * y, Math.max(0, zd - zk)) * c];
   };
   // The deadrise lifts the section by its share of the half-breadth. Where that is more than the depth
-  // there, the section climbs over its own deck edge and comes back down, and `thetaAt` finds no one θ.
+  // there, `section` holds it at the deck: a flat shelf that nobody drew, so say it.
   for (let i = 0; i <= 64; i++) {
     const x = -half + (L * i) / 64;
     const depth = deck(x) - keel(x);

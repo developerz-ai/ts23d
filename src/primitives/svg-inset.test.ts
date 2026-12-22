@@ -3,7 +3,7 @@
 
 import { expect, it } from 'bun:test';
 import { dmath, type Vec2 } from '../core/index.ts';
-import { insetRegion } from './svg-inset.ts';
+import { insetRegion, largestBevel } from './svg-inset.ts';
 
 /** A plate of 40 × `rows` round holes of radius `r`, 10 apart and well clear of the plate's edge. */
 const plate = (rows: number, r: number) => ({
@@ -26,6 +26,43 @@ it('a thousand holes: every pair of 32,000 edges compared took over a minute', (
   const t0 = performance.now();
   expect(insetRegion(plate(25, 2), 0.1)?.holes).toHaveLength(1000);
   expect(performance.now() - t0).toBeLessThan(5000); // 0.06 s on a free core
+});
+
+it('a comb with ten thousand teeth: they share their x, not their y', () => {
+  const outer: Vec2[] = [[0, 0]];
+  for (let i = 0; i < 10_000; i++)
+    outer.push([9, i * 2], [9, i * 2 + 1], [5, i * 2 + 1], [5, i * 2 + 2]);
+  outer.push([0, 20_000]);
+  const t0 = performance.now();
+  expect(insetRegion({ outer, holes: [] }, 0.1)).not.toBeNull();
+  expect(performance.now() - t0).toBeLessThan(5000);
+});
+
+it('an outline that retreats past its hole is refused, though nothing crosses', () => {
+  const region = {
+    outer: [
+      [0, 0],
+      [20, -10],
+      [20, 10],
+    ] as Vec2[],
+    holes: [
+      [
+        [0.4, -0.1],
+        [0.4, 0.1],
+        [0.6, 0.1],
+        [0.6, -0.1],
+      ] as Vec2[],
+    ],
+  };
+  expect(insetRegion(region, 0.01)).not.toBeNull();
+  expect(insetRegion(region, 2)).toBeNull();
+});
+
+it('a bevel far beyond the drawing still gets the largest that fits named', () => {
+  const [region] = [plate(2, 4.5)];
+  const fits = largestBevel([region], 1e14);
+  expect(fits).toBeGreaterThan(0.45);
+  expect(insetRegion(region, fits)).not.toBeNull();
 });
 
 it('holes that grow into each other are refused', () => {

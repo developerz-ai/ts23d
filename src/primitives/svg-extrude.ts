@@ -22,8 +22,8 @@ export type SvgView = 'front' | 'side' | 'top';
 export interface ExtrudeSvgOptions extends SvgOptions {
   /** Thickness in metres along the view axis. */
   readonly depth: number;
-  /** Chamfer width in metres (0 = sharp). Must stay below every corner radius and half the thinnest
-   *  stroke; a wider one is refused with the largest that fits. */
+  /** Chamfer width in metres (0 = sharp). Must stay below the radius of every corner that
+   *  points outward and half the thinnest stroke; a wider one is refused with the largest that fits. */
   readonly bevel?: number;
   readonly view?: SvgView;
   readonly at?: Vec3;
@@ -42,7 +42,10 @@ function capsOf(regs: readonly Region[], bevel: number): readonly Region[] {
   if (bevel === 0) return regs;
   const caps = regs.map((r) => insetRegion(r, bevel));
   if (caps.every((r) => r !== null)) return caps;
-  const largest = largestBevel(regs, bevel);
+  const largest = largestBevel(
+    regs.filter((_, i) => caps[i] === null),
+    bevel,
+  );
   return invalid(
     `extrudeSvg bevel ${bevel} m is wider than the drawing has room for: at a corner radius that size or a stroke twice it, the chamfer folds over itself`,
     largest > 0
