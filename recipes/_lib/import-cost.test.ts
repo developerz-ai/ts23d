@@ -24,12 +24,14 @@ const AT_ONCE = 4;
 /** CPU ms a fresh process spends importing `file`, the library already loaded; Infinity when the
  *  import fails, ends the process itself or is still running at the deadline. */
 async function importCost(file: string, deadline = DEADLINE): Promise<number> {
+  // The recipe may print too, or end the process: only a line with this tag is the measurement.
+  const tag = crypto.randomUUID();
   const code = `
     await import(${JSON.stringify(resolve(RECIPES, '../src/index.ts'))});
     const before = process.cpuUsage();
     await import(${JSON.stringify(file)});
     const used = process.cpuUsage(before);
-    console.log('import-cost ' + (used.user + used.system) / 1000);
+    console.log('${tag} ' + (used.user + used.system) / 1000);
     process.exit(0);`;
   const p = Bun.spawn([process.execPath, '-e', code], {
     stdout: 'pipe',
@@ -38,8 +40,7 @@ async function importCost(file: string, deadline = DEADLINE): Promise<number> {
     killSignal: 'SIGKILL',
   });
   const out = await new Response(p.stdout).text();
-  // The last one is ours: the recipe may print too.
-  const ms = [...out.matchAll(/^import-cost ([\d.]+)$/gm)].at(-1)?.[1];
+  const ms = new RegExp(`^${tag} ([\\d.]+)$`, 'm').exec(out)?.[1];
   return (await p.exited) === 0 && ms !== undefined ? Number(ms) : Number.POSITIVE_INFINITY;
 }
 

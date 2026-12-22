@@ -78,6 +78,20 @@ function simple(loops: readonly (readonly Vec2[])[]): boolean {
   return true;
 }
 
+/** Every hole inside the outline and outside the other holes, of loops that do not cross: one point
+ *  tells. A thin outline can retreat past a hole, and a hole swallow a pointed one, whose corners the
+ *  mitre cap holds back, without a crossing left to see. */
+function apart(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): boolean {
+  const boxes = holes.map((h) => [extent(h, 0), extent(h, 1)] as const);
+  return holes.every(([p]) => {
+    if (!p || !contains(outer, p[0], p[1])) return false;
+    return boxes.every(([[x0, x1], [y0, y1]], j) => {
+      const near = p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
+      return !near || holes[j]?.[0] === p || !contains(holes[j] ?? [], p[0], p[1]);
+    });
+  });
+}
+
 /** The region inset by d (holes grow), or null where it has no room for that. */
 export function insetRegion(r: Region, d: number): Region | null {
   const loops = [r.outer, ...r.holes];
@@ -85,8 +99,7 @@ export function insetRegion(r: Region, d: number): Region | null {
   if (!inner.every((l, i) => keepsEdges(loops[i] ?? l, l))) return null;
   const [outer = [], ...holes] = inner;
   if (!(signedArea(outer) > 0) || !simple(inner)) return null;
-  // A thin outline can retreat past a hole without crossing it: then no point of the hole is inside.
-  if (!holes.every(([p]) => p && contains(outer, p[0], p[1]))) return null;
+  if (!apart(outer, holes)) return null;
   return { outer, holes };
 }
 

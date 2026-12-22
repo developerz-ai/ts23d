@@ -21,9 +21,9 @@ describe('credentialUrlProblem', () => {
     expect(credentialUrlProblem('https://h.example', headers)).toBeUndefined();
     // A call that sends no header is not judged by the key of another.
     expect(credentialUrlProblem('https://tenant-77aa30.h.example')).toBeUndefined();
-    expect(() => serverUrl('https://h.example/Tenant-77aa30', 'x', headers)).toThrow(
-      'repeats a credential',
-    );
+    expect(() =>
+      serverUrl('https://h.example/Root-55bb12', 'x', { 'x-api-key': 'Root-55bb12' }),
+    ).toThrow('repeats a credential');
     expect(credentialUrlProblem('ftp://router.example.com')).toContain('not https');
   });
   test('accepts https anywhere and http to loopback', () => {

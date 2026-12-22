@@ -82,6 +82,7 @@ export function serverUrl(
       `the server URL ${problem}, and \`headers\` would go there readable by anyone on the way`,
       'use https, or a tunnel to this machine (`ssh -L 8190:127.0.0.1:8190 <host>`, then http://127.0.0.1:8190), or drop `headers` if the server asks for none',
     );
+  keepHeaders(headers);
   if (Object.keys(headers).length > 0 && holdsSecret(given))
     failed(
       'the server URL repeats a credential from `headers`, and it is written into record.json',

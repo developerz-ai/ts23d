@@ -58,6 +58,24 @@ it('an outline that retreats past its hole is refused, though nothing crosses', 
   expect(insetRegion(region, 2)).toBeNull();
 });
 
+it('a hole that grows round a pointed neighbour is refused, though nothing crosses', () => {
+  const square = (r: number): Vec2[] => [
+    [-r, -r],
+    [r, -r],
+    [r, r],
+    [-r, r],
+  ];
+  const diamond: Vec2[] = [
+    [2, 0],
+    [3, 0.1],
+    [4, 0],
+    [3, -0.1],
+  ];
+  const region = { outer: square(11.25), holes: [square(1).reverse(), diamond] };
+  expect(insetRegion(region, 0.1)).not.toBeNull();
+  expect(insetRegion(region, 5)).toBeNull();
+});
+
 it('a bevel far beyond the drawing still gets the largest that fits named', () => {
   const [region] = [plate(2, 4.5)];
   const fits = largestBevel([region], 1e14);
