@@ -1,0 +1,66 @@
+{
+  "name": "fern_male",
+  "kind": "vegetation",
+  "description": "Male fern, 56 cm: thirteen arching fronds of lobed pinnae in a shuttlecock crown.",
+  "tags": [
+    "ground-cover",
+    "fern",
+    "plant",
+    "scatter",
+    "foliage",
+    "woodland"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    2735,
+    208,
+    36
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body_cutout",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [],
+  "surfaces": [
+    "cutout"
+  ],
+  "real": {
+    "length": 1.1,
+    "width": 1.18,
+    "height": 0.56
+  },
+  "measures": [
+    {
+      "label": "height",
+      "spec": 0.56,
+      "measured": 0.56,
+      "source": "https://biokic4.rc.asu.edu/sandbox/dev/taxa/index.php?tid=1788"
+    }
+  ],
+  "sources": [
+    "https://biokic4.rc.asu.edu/sandbox/dev/taxa/index.php?tid=1788",
+    "https://uwgb.edu/biodiversity-old/herbarium/pteridophytes/dryfil01.htm",
+    "https://en.wikipedia.org/wiki/Dryopteris_filix-mas"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "asset": "arming_sword",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8,
+      "reason": "Wheel pommel, short grip, down-curved guard and long taper name a late arming sword from the outline alone.",
+      "fixes": [
+        "give the guard tips a slightly larger flare so they survive at icon size"
+      ]
+    },
+    "proportions": {
+      "score": 8.5,
+      "reason": "Length, width at the guard and mass follow the museum record; the blueprint is green.",
+      "fixes": [
+        "check the pommel thickness against a side photo; the record gives none"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Leather, blade and hilt steel separate, but the blade is an even mid grey in the path-traced hero and does not flash like polished steel.",
+      "fixes": [
+        "lower the roughness of the fuller flanks and vary it along the blade"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Cord under the leather, peened tang, maker mark and bevels hold in third person; the guard ends are plain.",
+      "fixes": [
+        "file marks on the guard, a seam along the leather"
+      ]
+    },
+    "wear": {
+      "score": 7,
+      "reason": "Pits and edge nicks are there, but the pits on the pommel are evenly scattered dark spots, not grouped where a hand sweats.",
+      "fixes": [
+        "cluster the pits near the grip, leave the pommel face cleaner"
+      ]
+    },
+    "lod": {
+      "score": 8,
+      "reason": "Outline and colours hold at 140 triangles; the pommel turns into a visible polygon.",
+      "fixes": [
+        "two more segments on the far pommel"
+      ]
+    },
+    "technical": {
+      "score": 9,
+      "reason": "QA clean, one draw, 13.6k / 1.1k / 140 triangles.",
+      "fixes": [
+        "trim hidden triangles where the grip enters guard and pommel"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "a3eaad669c5e35142cd7d7d3b1285aaa886b0e2b06502b4e34bfdb889d940bdc",
+    "sheet.png": "0c7a1aace6fa132824fe836e67d55f0de4f9645e5de1353ba18d61e93a2bb755",
+    "raking.png": "a2aa67575efb1e085a7f880a126b28fa5de98b60da133eb20850e906fdfa3048",
+    "raking_detail.png": "8f10491fef5c0b643b319fe8436655cf8efaa63b177292917781cfbc167fe8dd",
+    "lods.png": "f07f72c4c37c4ea161bf2da7b27deda8cae04878c4a6a6e330c3c53ec58ce582",
+    "silhouette.png": "138c09bd53641dd920cc2eb2da888e481b4efd54399fc3801d08da8d21433757",
+    "value.png": "39ff4d9642200240605b4389e2d71bb3e31971ae413ce843e2d6295d8f390b23",
+    "detail.png": "ac115e85b9d87a295afb52c8ae5a68604b7012eaaca8048e3b91523469474b03"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.89
+      },
+      {
+        "view": "side",
+        "iou": 0.881
+      },
+      {
+        "view": "3/4",
+        "iou": 0.926
+      }
+    ],
+    "focal": {
+      "peakPart": "pommel",
+      "peak": [
+        97,
+        102
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "pommel",
+          "share": 0.961
+        },
+        {
+          "part": "grip",
+          "share": 0.035
+        },
+        {
+          "part": "guard",
+          "share": 0.004
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.698,
+      "spread": 0.627,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.278,
+      "straightShare": 0.908,
+      "taper": -0.201,
+      "shape": "stable"
+    }
+  }
+}

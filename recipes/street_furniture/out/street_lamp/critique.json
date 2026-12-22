@@ -1,0 +1,117 @@
+{
+  "asset": "street_lamp",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "Acorn globe in four crossing arches over a panelled pedestal: the Central Park lamppost beyond doubt, even as a black shape.",
+      "fixes": [
+        "open the arch crotch slightly so the crossing reads from the front"
+      ]
+    },
+    "proportions": {
+      "score": 8.5,
+      "reason": "Every radius and height is read off the city's drawings LP-022 and LUM-005; the 18 in arches and 14 in globe sit within 2 %.",
+      "fixes": [
+        "overlay PIC-007 on the column's taper and correct any drift"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Glowing obscuring globe against black iron separates well, but the iron is so dark that the painted leaves and panels only show in raking light; the globe is an even cream.",
+      "fixes": [
+        "raise the enamel's edge sheen on the ornament strip",
+        "brighten the globe toward its middle so it looks lit from inside"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Wreath, leaf coves, panels, vase and capital are all present as painted height; the lapped leaves on the basket are too shallow to see.",
+      "fixes": [
+        "model the wreath's leaf pairs as real relief",
+        "deepen the basket leaves"
+      ]
+    },
+    "wear": {
+      "score": 5.5,
+      "reason": "A little dust at the base and nothing else: no chips on the base ring, no streaks under the lantern, no insects or grime in the globe.",
+      "fixes": [
+        "rust and scuffs on the lower 30 cm",
+        "dirt gathered in the bottom of the globe",
+        "streaks below the capital"
+      ]
+    },
+    "lod": {
+      "score": 7.5,
+      "reason": "LOD2 keeps the lit globe, the four arches and the pedestal at 296 triangles; round arches turn into pointed ones and the ring over the column goes.",
+      "fixes": [
+        "one more station in each far arch"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 4,942 / 1,494 / 296, two draws because the globe is emissive; LOD0 sits at the top of the prop band.",
+      "fixes": [
+        "drop the two hidden rings under the cap plate"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "087ebe864261e818687fa3bd78129410a80c0d56b06353973814636fe8e5dd9a",
+    "sheet.png": "e0a0f111f09e5d56f0e38d5e3f1272592b2bf4f28b5e7fb026a39677a9d7c9a0",
+    "raking.png": "e1d6de6bc001021427594d0d6c81c79d137c89eef7ee2dd50241d54f0c3d94f0",
+    "raking_detail.png": "1b71a74013c99446b85b25297fd37d6a898391da4721481729fe7b8aa395c51b",
+    "lods.png": "fc485df76cbb47d9bbd2fb1d3aabdf542d8c1a37e516bda0ff2c25c60fe8a6e3",
+    "silhouette.png": "4ff69696d2fcd573021fb9c0eb4735d2c98ce2888f066ba8a4ed4c0ff37b9f31",
+    "value.png": "b3ed25fb7c3c5b0de75c856fa9eedef7256584c9348b8f872793ecc3d8227fbb",
+    "detail.png": "409a661406939c407453e8378d910b6e32abf8f6e935b5c717c1ed7906bd6876"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.796
+      },
+      {
+        "view": "side",
+        "iou": 0.936
+      },
+      {
+        "view": "3/4",
+        "iou": 0.952
+      }
+    ],
+    "focal": {
+      "peakPart": "lantern",
+      "peak": [
+        390,
+        107
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "lantern",
+          "share": 0.704
+        },
+        {
+          "part": "globe",
+          "share": 0.296
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.015,
+      "spread": 0.288,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.19,
+      "straightShare": 0.796,
+      "taper": -0.143,
+      "shape": "stable"
+    }
+  }
+}

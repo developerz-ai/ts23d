@@ -1,0 +1,121 @@
+{
+  "asset": "fire_hydrant",
+  "reviewer": "agent",
+  "overall": 7.4,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "Wide-brimmed ribbed bonnet, fluted barrel, two unequal outlets and pentagon nuts read in black as the A.P. Smith pattern.",
+      "fixes": [
+        "raise the brim's lower lip so its shadow line is crisper"
+      ]
+    },
+    "proportions": {
+      "score": 7.5,
+      "reason": "Height and both outlet widths match a measured NYC hydrant; barrel, brim and ring diameters are scaled from the maker's elevation.",
+      "fixes": [
+        "check the diameters against drawing 43250-Z if it can be had"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Bright aluminium paint against black enamel is right, and the stencil dips into the flutes; the caps are glossier than painted iron outdoors.",
+      "fixes": [
+        "rougher enamel on the caps",
+        "slight brush streaks in the aluminium"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Cap lobes, chains, neck steps and coupling lugs hold in the close-up; there are no cast letters, and the coupling lugs are lumpy.",
+      "fixes": [
+        "model the coupling as bolted half-rings with clear bolt heads",
+        "cast size marks on the bonnet"
+      ]
+    },
+    "wear": {
+      "score": 6,
+      "reason": "Rust tint on the coupling ring and some dust; no chipped paint on the nuts, which a wrench always bares.",
+      "fixes": [
+        "bare, bright metal on the three pentagon nuts",
+        "aluminium overspray on the neck",
+        "rust runs below the outlets"
+      ]
+    },
+    "lod": {
+      "score": 7,
+      "reason": "LOD2 keeps bonnet, barrel, both outlets and the white 8 at 285 triangles; the outlets look like bottles and the ribs go smooth.",
+      "fixes": [
+        "one more ring on each far outlet to give the cap its shoulder"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 4,753 / 799 / 285, one draw.",
+      "fixes": [
+        "halve the segments of the hidden outlet necks"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "2cad56a3573d5dec95ce2cd65d7d87e91272d2af012a5a0d49c303122a94afde",
+    "sheet.png": "25295edb4dca67b9a97bf027f0661b8cb10c5a3eec0d5453ca3682ed9d7b65c7",
+    "raking.png": "924c93d0e6edd7c603877ef0a3999e1d9629e9a87e709cf000803da6bba202cb",
+    "raking_detail.png": "006be46a39263d474814dc6e861cd1efee70d0537cb728c804340cfe5ea1e85a",
+    "lods.png": "383bb398f7993123dd3433f2d99538020040ff45eb745ea576ef608a71058aca",
+    "silhouette.png": "d2e1be6c5ac5c36135c79d4e05c1f5c756363efd6a73a2957d61a412cf158820",
+    "value.png": "0609dec25bbce4cb8464c495a022d7cd1169dd4fecfdd11e30a174d505e71a4d",
+    "detail.png": "94bf9518aa9a2ab64c9cc232d80a3c73ca68028e10edc10bb73bb57a284f84a5"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.926
+      },
+      {
+        "view": "side",
+        "iou": 0.919
+      },
+      {
+        "view": "3/4",
+        "iou": 0.937
+      }
+    ],
+    "focal": {
+      "peakPart": "main_size",
+      "peak": [
+        396,
+        322
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "main_size",
+          "share": 0.491
+        },
+        {
+          "part": "barrel",
+          "share": 0.412
+        },
+        {
+          "part": "bonnet",
+          "share": 0.097
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.285,
+      "spread": 0.508,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0,
+      "straightShare": 0.649,
+      "taper": 0.282,
+      "shape": "stable"
+    }
+  }
+}

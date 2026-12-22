@@ -1,0 +1,117 @@
+{
+  "asset": "treasure_chest_open",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "The raised domed lid over the open box reads at once.",
+      "fixes": [
+        "let one strap end stand proud of the lid edge"
+      ]
+    },
+    "proportions": {
+      "score": 8.5,
+      "reason": "Length, depth and height are the museum measurements; strap count follows the photo.",
+      "fixes": [
+        "the depth of the inner till is an estimate"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Oak and iron separate well in the hero; very close, the oak on the lid ends goes soft and shows its texels.",
+      "fixes": [
+        "a finer oak row for the lid ends"
+      ]
+    },
+    "detail": {
+      "score": 8,
+      "reason": "The painted lid, the till and the hinges are what you open it for; the floor is bare.",
+      "fixes": [
+        "a worn patch or a few scraps on the floor"
+      ]
+    },
+    "wear": {
+      "score": 7.5,
+      "reason": "Rust in the low spots, cracks and worn edges; dust is missing on the lid.",
+      "fixes": [
+        "dust between the straps on top"
+      ]
+    },
+    "lod": {
+      "score": 7.5,
+      "reason": "Outline and straps hold at 666 triangles; the oak grain is blurred at LOD2.",
+      "fixes": [
+        "average the oak at LOD2 the way the shield does its paint"
+      ]
+    },
+    "technical": {
+      "score": 8.5,
+      "reason": "QA clean, 38.4k / 6.0k / 666 triangles, 11 draws because lid, lock and handles move.",
+      "fixes": [
+        "merge the two handles when they are not needed as moving parts"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "c20a8ac3ec3c4213bac467d10b37050275c5a3cb42eeef6d8e5d7d7d771806ee",
+    "sheet.png": "63306d500e3912ef3fa3d1037cbcfdc61752eadcd1ce8a976cdca053a67f2f84",
+    "raking.png": "de78d69578dad8026bf9943a163872207b55b7af07e1472353f992d3da33fe6f",
+    "raking_detail.png": "a4409431f3e498bb8f34738d0ec7eafae037159ecdfe02b01b06ffb0c633d8fb",
+    "lods.png": "d3f65ab822bd60687dd07c51b0d396637975c92f4534a57d5b23fd4e78e612db",
+    "silhouette.png": "2f3478be9769091db2ffba2769a99c41f8de72a168f64ae262219f3d28cd7735",
+    "value.png": "738aedb3305444c53936fc6ae3c0d9a449f1d67beb8ba474ef79bb759df8c2a6",
+    "detail.png": "04ec234d382bed41b8dbc2daad210dcb68d75c4e79649b98ffcf02650587270f"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.988
+      },
+      {
+        "view": "side",
+        "iou": 0.935
+      },
+      {
+        "view": "3/4",
+        "iou": 0.992
+      }
+    ],
+    "focal": {
+      "peakPart": "box",
+      "peak": [
+        354,
+        275
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "box",
+          "share": 0.666
+        },
+        {
+          "part": "straps",
+          "share": 0.125
+        },
+        {
+          "part": "till_lid_board",
+          "share": 0.109
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.723,
+      "spread": 0.731,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.333,
+      "straightShare": 0.787,
+      "taper": 0.371,
+      "shape": "stable"
+    }
+  }
+}

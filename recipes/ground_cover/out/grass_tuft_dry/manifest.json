@@ -1,0 +1,64 @@
+{
+  "name": "grass_tuft_dry",
+  "kind": "vegetation",
+  "description": "Orchard-grass tuft gone to straw, 20 cm: blades fallen outward, a few still green.",
+  "tags": [
+    "ground-cover",
+    "grass",
+    "plant",
+    "scatter",
+    "foliage"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    864,
+    81,
+    34
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body_cutout",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [],
+  "surfaces": [
+    "cutout"
+  ],
+  "real": {
+    "length": 0.52,
+    "width": 0.5,
+    "height": 0.2
+  },
+  "measures": [
+    {
+      "label": "height",
+      "spec": 0.2,
+      "measured": 0.2,
+      "source": "https://static1.kew.org/data/grasses-db/www/imp02702.htm"
+    }
+  ],
+  "sources": [
+    "https://static1.kew.org/data/grasses-db/www/imp02702.htm",
+    "https://mdc.mo.gov/discover-nature/field-guide/orchard-grass"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

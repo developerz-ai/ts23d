@@ -1,0 +1,121 @@
+{
+  "asset": "litter_bin",
+  "reviewer": "agent",
+  "overall": 7.4,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "Tapered see-through drum, kicked-out straps, mid hoop and lettered band: a New York corner basket at a glance.",
+      "fixes": [
+        "let the hoop sag a few millimetres between straps"
+      ]
+    },
+    "proportions": {
+      "score": 7,
+      "reason": "Height and diameter come from a measured basket; bottom diameter, band, hoop and hole spacing are scaled from one photograph.",
+      "fixes": [
+        "find a DSNY drawing or a second measured basket and correct the estimates"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Painted steel with daylight through it, and a fitting perforated shadow; the green is even across band, straps and drum.",
+      "fixes": [
+        "vary the green by part: fresher band, chalkier straps",
+        "slightly rougher paint on the drum"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Lettering, rolled rim, straps with thickness and hoop hold in the close-up; the drum is one skin with no sheet edge, seam or weld.",
+      "fixes": [
+        "a lapped vertical seam in the drum",
+        "weld beads where the straps meet the hoop"
+      ]
+    },
+    "wear": {
+      "score": 6.5,
+      "reason": "Rust and dirt climb from the foot and rim dust is there; no dents, stickers, drips or litter stains.",
+      "fixes": [
+        "dent one strap and the rim",
+        "drips below the band",
+        "a scraped foot ring"
+      ]
+    },
+    "lod": {
+      "score": 6.5,
+      "reason": "Outline, straps and pale lettering line survive at 186 triangles, but the see-through drum turns solid: from mid distance the switch shows in the shadow too.",
+      "fixes": [
+        "a cutout drum at LOD2 with a coarser hole cell"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 3,986 / 1,255 / 186, two draws for the cutout drum; 1,694 triangles are letters.",
+      "fixes": [
+        "drop letter curve segments by one step"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "56f620afb4eae992f42d0cafacaf8acfbcb3d0e5907887fda102bf07f4d6303f",
+    "sheet.png": "71498f949d3c80ce4b13ca2b847cf1007915afbc22c26480b754262f22004213",
+    "raking.png": "3cc813104a0bd133ef7254b7a65ee4e8cb7b4e5191aba8f967601b825d3ff062",
+    "raking_detail.png": "e6f55b060756a81179acbee0cc612f6e9975c63d29f8d89fc5cb831df3837795",
+    "lods.png": "08cc6904fe97f005c5f38f9b8601836b68ab015b24f783e0483a0b5f890c0ba7",
+    "silhouette.png": "6077d932b1aaf5b52d6c13d2acb9be15bab315b950fa3967b86db55329d5d774",
+    "value.png": "b0ec7f28d561a0f121b54f50e7534a23c0704fca02cb55e72e8ead4911eec9dd",
+    "detail.png": "499b1cb4fb1425b393baac27df97f7185b6a3fbbb2685acdfa4601a1ee98394a"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.996
+      },
+      {
+        "view": "side",
+        "iou": 0.996
+      },
+      {
+        "view": "3/4",
+        "iou": 0.979
+      }
+    ],
+    "focal": {
+      "peakPart": "drum",
+      "peak": [
+        343,
+        169
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "drum",
+          "share": 0.85
+        },
+        {
+          "part": "frame",
+          "share": 0.1
+        },
+        {
+          "part": "lettering",
+          "share": 0.05
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.819,
+      "spread": 0.572,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.223,
+      "straightShare": 0.836,
+      "taper": -0.162,
+      "shape": "stable"
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "asset": "fern_male_young",
+  "reviewer": "agent",
+  "overall": 7.3,
+  "scores": {
+    "silhouette": {
+      "score": 8,
+      "reason": "Upright and open, a clearly younger plant than fern_male.",
+      "fixes": [
+        "vary the lean of the inner fronds more"
+      ]
+    },
+    "proportions": {
+      "score": 7.5,
+      "reason": "Inside the published ranges; the crown of scales is large for so small a plant.",
+      "fixes": [
+        "scale the crown with the frond length"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Same leaf and scale colours as the adult; undersides go grey.",
+      "fixes": [
+        "a yellower green for young fronds"
+      ]
+    },
+    "detail": {
+      "score": 7,
+      "reason": "Pinnae hold up close; the three croziers, its signature, are hard to find between the fronds.",
+      "fixes": [
+        "raise the croziers above the crown and give them pale scales"
+      ]
+    },
+    "wear": {
+      "score": 6,
+      "reason": "Spotless.",
+      "fixes": [
+        "one half-unrolled, one damaged frond"
+      ]
+    },
+    "lod": {
+      "score": 7,
+      "reason": "LOD2 keeps the upright fan at 30 triangles; the croziers and two fronds go.",
+      "fixes": [
+        "keep the tallest crozier as one card"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 1,490 / 128 / 30, one draw.",
+      "fixes": [
+        "spend forty triangles on thicker croziers"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "b2174194d2267e08d9b741ba4e899d9c18984b556f1eb4f179c0e517c9b3f07c",
+    "sheet.png": "b0d75962378fdd960754679c6da7e021caf747cfb391ccd8f8e98faaf1414222",
+    "raking.png": "33aefb94571a8ad57d1f6ecde315eec1bf7034d1d79234864187c03a67f3b8a1",
+    "raking_detail.png": "8261d59d0b09756757b21d41c5f685f5a289176400f4779050efc99e516c3742",
+    "lods.png": "42db4397f862bf92885c9ce8cdaf92a1039faffad4bfa75bf7d531c6afa5caed",
+    "silhouette.png": "6e27958be276ae7548360d7176dae7683aec7eaf15f35075840aebd37d489b52",
+    "value.png": "af1ddb40026d05f13e7d6eaea9d516d498f95ebddb9ebf2a667cc88bbbdd71a1",
+    "detail.png": "d2709adc7dd3a057ebcaf6bb85f38c98cca959fbb11dc895bef52d2d48e61e9a"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.641
+      },
+      {
+        "view": "side",
+        "iou": 0.504
+      },
+      {
+        "view": "3/4",
+        "iou": 0.697
+      }
+    ],
+    "focal": {
+      "peakPart": "fronds",
+      "peak": [
+        413,
+        228
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "fronds",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.718,
+      "spread": 0.444,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.287,
+      "straightShare": 0.417,
+      "taper": -0.335,
+      "shape": "friendly"
+    }
+  }
+}

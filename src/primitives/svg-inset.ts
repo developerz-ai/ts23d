@@ -82,13 +82,27 @@ function simple(loops: readonly (readonly Vec2[])[]): boolean {
  *  tells. A thin outline can retreat past a hole, and a hole swallow a pointed one, whose corners the
  *  mitre cap holds back, without a crossing left to see. */
 function apart(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): boolean {
-  const boxes = holes.map((h) => [extent(h, 0), extent(h, 1)] as const);
-  return holes.every(([p]) => {
-    if (!p || !contains(outer, p[0], p[1])) return false;
-    return boxes.every(([[x0, x1], [y0, y1]], j) => {
-      const near = p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
-      return !near || holes[j]?.[0] === p || !contains(holes[j] ?? [], p[0], p[1]);
-    });
+  const points = holes.map((h, k) => ({ at: h[0] ?? ([Number.NaN, Number.NaN] as const), k }));
+  if (!points.every(({ at }) => contains(outer, at[0], at[1]))) return false;
+  // Along x, so that a hole is compared with the points above and below it alone.
+  points.sort((a, b) => a.at[0] - b.at[0]);
+  const from = (x: number): number => {
+    let [lo, hi] = [0, points.length];
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((points[mid]?.at[0] ?? x) < x) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  return holes.every((h, k) => {
+    const [x0, x1] = extent(h, 0);
+    for (let i = from(x0); i < points.length; i++) {
+      const p = points[i];
+      if (!p || p.at[0] > x1) break;
+      if (p.k !== k && contains(h, p.at[0], p.at[1])) return false;
+    }
+    return true;
   });
 }
 

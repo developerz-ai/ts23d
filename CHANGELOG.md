@@ -5,6 +5,8 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ## [Unreleased]
 
 ### Added
+- Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield, each at its museum weight) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
+- Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, from the makers' and the city's drawings) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
 - `t3d new <name>` writes a dossier and a recipe that passes QA as it is; `t3d explain <code>` prints the cause and fix of any `T3D_*` code, QA codes included.
 - Gallery: every asset has its own page (facts, sources, build command, share image) that works without JavaScript, and the gallery has search. The first page loads 225 KB instead of 1.5 MB.
 - `lazyList` and `cachedField` for recipes that sculpt, and the creature option `paint: false`: the shape without its coat, for tests.

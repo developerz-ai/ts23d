@@ -1,0 +1,117 @@
+{
+  "asset": "round_shield",
+  "reviewer": "agent",
+  "overall": 7,
+  "scores": {
+    "silhouette": {
+      "score": 8,
+      "reason": "Disc, boss and grip read. The side metric reads MISS (0.778), but sampled 8 times finer or more it is 0.95: the disc edge-on is one or two samples wide.",
+      "fixes": [
+        "none in the asset; the metric needs finer sampling for thin shapes"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Diameter, plank thickness, hole and handle follow the published reconstruction.",
+      "fixes": [
+        "boss height has no published value; compare with a dated boss"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Pine, painted hide, iron and rawhide separate; the lost paint has hard, blocky edges on a 1024 sheet.",
+      "fixes": [
+        "soften the edge of the flakes and give them a lighter rim"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Planks of different width, stitches, rivets and a carved handle; the back is very plain between them.",
+      "fixes": [
+        "a strap or its nail holes on the back"
+      ]
+    },
+    "wear": {
+      "score": 7,
+      "reason": "Cuts, notches in the rim and flaking round the boss tell use; the back looks new.",
+      "fixes": [
+        "hand grease and scratches round the hole on the back"
+      ]
+    },
+    "lod": {
+      "score": 7.5,
+      "reason": "Colours match at every distance since the far paint is an average; the rim becomes a 16-gon.",
+      "fixes": [
+        "a few more rim corners at LOD2"
+      ]
+    },
+    "technical": {
+      "score": 9,
+      "reason": "QA clean, one draw, 14.3k / 2.1k / 316 triangles.",
+      "fixes": [
+        "the back planks could share edges"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "f7f77411e1b4c896bd399b21d9ec89afd27898c829c15a06b0d4f7ba262814eb",
+    "sheet.png": "f46a9d37b20fe164d48a66493cd857d4690a2dd92c5ff68623bd347e3119df19",
+    "raking.png": "132863638a90392f30c49ce6e29529b21cfd80f575d1d785c1d219b6b52edb29",
+    "raking_detail.png": "77015589c7f3ea7993ebfa1a7349c04f486471e748778b34a123448a03f5b223",
+    "lods.png": "d9f38b270129ba226132c1727f1ffa14c7b56e60e027d3f3a7ff5be0a6b5ec97",
+    "silhouette.png": "cbb6269346c02e49bf75620e8a0994e7ab9837ecbecb606beb75b8ce2a428e7d",
+    "value.png": "9b26866aa6b2ffe5c2a98254fc96a19e62919ea412590dd3a5acfa08adf088cd",
+    "detail.png": "9d1864c9296af33ec7e454bfb897814a2b939c6b2a551ee38ea759cdd0dbe21e"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.977
+      },
+      {
+        "view": "side",
+        "iou": 0.778
+      },
+      {
+        "view": "3/4",
+        "iou": 0.981
+      }
+    ],
+    "focal": {
+      "peakPart": "rim",
+      "peak": [
+        323,
+        94
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "board",
+          "share": 0.634
+        },
+        {
+          "part": "rim",
+          "share": 0.256
+        },
+        {
+          "part": "boss",
+          "share": 0.111
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.891,
+      "spread": 0.539,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.111,
+      "straightShare": 0.613,
+      "taper": -0.001,
+      "shape": "stable"
+    }
+  }
+}

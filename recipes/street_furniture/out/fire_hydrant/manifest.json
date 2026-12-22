@@ -1,0 +1,96 @@
+{
+  "name": "fire_hydrant",
+  "kind": "prop",
+  "description": "New York City fire hydrant, A.P. Smith S-series pattern of 1902: fluted black barrel, wide-brimmed ribbed aluminium bonnet, one 4 1/2 in and one 2 1/2 in outlet with chained caps, pentagon nuts.",
+  "tags": [
+    "street-furniture",
+    "hydrant",
+    "cast-iron",
+    "fire",
+    "usa"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    4753,
+    799,
+    285
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "outlet_steamer",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "outlet_hose",
+      "kind": "attach",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "real": {
+    "length": 0.3556,
+    "width": 0.381,
+    "height": 0.7874
+  },
+  "measures": [
+    {
+      "label": "overall height (31 in)",
+      "spec": 0.7874,
+      "measured": 0.7874,
+      "source": "measured NYC hydrant"
+    },
+    {
+      "label": "across the 4 1/2 in outlet (14 in)",
+      "spec": 0.3556,
+      "measured": 0.3556,
+      "source": "measured NYC hydrant"
+    },
+    {
+      "label": "across the 2 1/2 in outlet (15 in)",
+      "spec": 0.381,
+      "measured": 0.381,
+      "source": "measured NYC hydrant"
+    },
+    {
+      "label": "stencil height (4 to 6 in)",
+      "spec": 0.127,
+      "measured": 0.134941,
+      "source": "NYC DDC SB 21-002 62.12.3 (E)"
+    }
+  ],
+  "sources": [
+    "https://everythingprops.com/item/MkaEeOSpXt4Z1VtHLP4g",
+    "https://www.nyc.gov/assets/ddc/downloads/publications/infrastructure/WATERMAINSTDDWG-20240919.pdf",
+    "https://www.nyc.gov/assets/ddc/downloads/publications/infrastructure/SB_21-002_HYDRANTS_WITH%20ATTACHMENTS_SIGNED.pdf",
+    "http://www.uspvh.com/sites/uspvh.com/files/uploads/s-series_hydrant_maintenance_repair_manual.pdf",
+    "https://uspvh.com/products/legacy-products/fire-hydrants-us-pipe-smith/s-series-fire-hydrant/"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "asset": "park_bench",
+  "reviewer": "agent",
+  "overall": 7.6,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "Curved beaded H legs, seven slats on a dished seat line and the tie rod name the Central Park settee from any side.",
+      "fixes": [
+        "round the slat arrises a little more so the seat edge is softer in profile"
+      ]
+    },
+    "proportions": {
+      "score": 8.5,
+      "reason": "Leg outline traced from the maker's side elevation; length, depth, height and seat height within 2 % of the drawing.",
+      "fixes": [
+        "check the front slat's gap against section B-B: it reads wider than its neighbours in TOP"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Cumaru reads as weathered hardwood with silvered patches; the iron is black enamel, but its large faces are nearly featureless in raking light.",
+      "fixes": [
+        "add faint brush drag and casting grain to the enamel",
+        "pull the orange streaks of the wood down about 15 %"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Beaded leg edges, paired carriage bolts, hex nuts on the tie rod and anchor bolts hold up in the raking close-up; the grain has no relief.",
+      "fixes": [
+        "cut grain grooves into the slat height",
+        "add bolt countersinks"
+      ]
+    },
+    "wear": {
+      "score": 6,
+      "reason": "Dust on the feet and silvered wood only: no worn paint where hands and shoes rub, no rust under the bolts.",
+      "fixes": [
+        "bare metal on the front leg bead",
+        "rust runs under the anchor bolts",
+        "darker, polished seat slats in the middle"
+      ]
+    },
+    "lod": {
+      "score": 7.5,
+      "reason": "LOD2 keeps the legs' curve and all seven slats at 276 triangles; the foot pads and tie rod drop out.",
+      "fixes": [
+        "keep one thin box for the tie rod at LOD2"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 4,048 / 656 / 276, one draw; two thirds of LOD0 is in the beaded legs, where it shows.",
+      "fixes": [
+        "thin the leg bead's segments on its straight runs"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "328d9527b10f6022be93adbf1c168c6a5a34ddbe1606c9ae0e272a67a3a13129",
+    "sheet.png": "2d9d633c1af985a78350895ab7a6d77d88583eaaf7c0408f9d93463c2885b3a4",
+    "raking.png": "a5e3f70fe64ab866467cfd0d202b13d05b8fe30d4bc044f6fc2bbe0264b3e406",
+    "raking_detail.png": "ad099c84d515a72f5ee934e042c7c5be17be027d97dfb2a971fb735ec0cfeec7",
+    "lods.png": "37a0e29e788d8f468c51e34d480608296c819b7ec10e8eadfb0477240987b5f8",
+    "silhouette.png": "3c53dff4bf08fddc6f44958fb8cfd83caf5426a7e758d9da80b8708f14999e5e",
+    "value.png": "f08ed96d01131147dadd4d4cf2a563d6b48a2f07a9d46e2066c45bbec44c71cf",
+    "detail.png": "a97e05ebfe03eb2f9745154285f8c09a37574c3e9ce27df9e9cadb7baedb5088"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.669
+      },
+      {
+        "view": "side",
+        "iou": 0.89
+      },
+      {
+        "view": "3/4",
+        "iou": 0.806
+      }
+    ],
+    "focal": {
+      "peakPart": "slat_0",
+      "peak": [
+        312,
+        219
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "slat_0",
+          "share": 0.754
+        },
+        {
+          "part": "legs",
+          "share": 0.152
+        },
+        {
+          "part": "slat_4",
+          "share": 0.05
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.341,
+      "spread": 0.751,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.227,
+      "straightShare": 0.654,
+      "taper": -0.247,
+      "shape": "stable"
+    }
+  }
+}

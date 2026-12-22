@@ -1,0 +1,99 @@
+{
+  "name": "park_bench",
+  "kind": "prop",
+  "description": "Central Park settee, 6 ft: seven weathered cumaru slats bolted to two beaded cast-iron legs, tie rod, bolted feet. New York City, 1858 pattern still cast today.",
+  "tags": [
+    "street-furniture",
+    "bench",
+    "cast-iron",
+    "park",
+    "usa"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    4048,
+    656,
+    276
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "seat_0",
+      "kind": "seat",
+      "parent": null
+    },
+    {
+      "name": "seat_1",
+      "kind": "seat",
+      "parent": null
+    },
+    {
+      "name": "seat_2",
+      "kind": "seat",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "real": {
+    "length": 0.633412,
+    "width": 1.8288,
+    "height": 0.798513
+  },
+  "measures": [
+    {
+      "label": "length (6 ft)",
+      "spec": 1.829,
+      "measured": 1.8288,
+      "source": "sheet 6735-6"
+    },
+    {
+      "label": "overall depth (24 15/16 in)",
+      "spec": 0.633,
+      "measured": 0.630704,
+      "source": "sheet 6735-6"
+    },
+    {
+      "label": "overall height (31 7/16 in)",
+      "spec": 0.799,
+      "measured": 0.797125,
+      "source": "sheet 6735-6"
+    },
+    {
+      "label": "seat height (18 in)",
+      "spec": 0.457,
+      "measured": 0.455985,
+      "source": "sheet 6735-6"
+    }
+  ],
+  "sources": [
+    "https://klynchandsons.com/content/updated%20documents%202024/6735-6-2024.pdf",
+    "https://klynchandsons.com/central-park-settee/",
+    "https://centralparknyc.org/articles/central-park-benches"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

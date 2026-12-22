@@ -1,0 +1,104 @@
+{
+  "name": "arming_sword",
+  "kind": "prop",
+  "description": "knightly one-handed sword of about 1450 with a wheel pommel and a corded leather grip",
+  "tags": [
+    "weapon",
+    "sword",
+    "arming sword",
+    "medieval",
+    "steel",
+    "leather"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    13638,
+    1097,
+    140
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "hand",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "sheath",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "edge",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "tip",
+      "kind": "attach",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "real": {
+    "length": 0.943,
+    "width": 0.14,
+    "height": 0.026
+  },
+  "measures": [
+    {
+      "label": "overall length",
+      "spec": 0.943,
+      "measured": 0.943,
+      "source": "https://www.metmuseum.org/art/collection/search/27458"
+    },
+    {
+      "label": "width over the guard",
+      "spec": 0.14,
+      "measured": 0.141906,
+      "source": "https://www.metmuseum.org/art/collection/search/27458"
+    },
+    {
+      "label": "blade width",
+      "spec": 0.0453,
+      "measured": 0.045171,
+      "source": "https://images.metmuseum.org/CRDImages/aa/original/LC-14_25_1096-002.jpg"
+    },
+    {
+      "label": "pommel",
+      "spec": 0.059,
+      "measured": 0.05853,
+      "source": "https://images.metmuseum.org/CRDImages/aa/original/LC-14_25_1096-002.jpg"
+    }
+  ],
+  "sources": [
+    "https://www.metmuseum.org/art/collection/search/27458",
+    "https://images.metmuseum.org/CRDImages/aa/original/LC-14_25_1096-002.jpg"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "asset": "treasure_chest",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "Domed lid, bands and ring handles: a strapped chest at any size.",
+      "fixes": [
+        "let one strap end stand proud of the lid edge"
+      ]
+    },
+    "proportions": {
+      "score": 8.5,
+      "reason": "Length, depth and height are the museum measurements; strap count follows the photo.",
+      "fixes": [
+        "the depth of the inner till is an estimate"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Oak and iron separate well in the hero; very close, the oak on the lid ends goes soft and shows its texels.",
+      "fixes": [
+        "a finer oak row for the lid ends"
+      ]
+    },
+    "detail": {
+      "score": 8,
+      "reason": "Hand-made nails, hasps, lock plate, hinges and a till; holds in third person.",
+      "fixes": [
+        "tool marks on the strap ends"
+      ]
+    },
+    "wear": {
+      "score": 7.5,
+      "reason": "Rust in the low spots, cracks and worn edges; dust is missing on the lid.",
+      "fixes": [
+        "dust between the straps on top"
+      ]
+    },
+    "lod": {
+      "score": 7.5,
+      "reason": "Outline and straps hold at 666 triangles; the oak grain is blurred at LOD2.",
+      "fixes": [
+        "average the oak at LOD2 the way the shield does its paint"
+      ]
+    },
+    "technical": {
+      "score": 8.5,
+      "reason": "QA clean, 38.4k / 6.0k / 666 triangles, 11 draws because lid, lock and handles move.",
+      "fixes": [
+        "merge the two handles when they are not needed as moving parts"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "23f947e2849099b2359a1f48095344296a0917309382df2d568fcce796115935",
+    "sheet.png": "cdf9c39df4f2c18b6b84c7d483a037b2986645795d0428562f503dfbeebb2e01",
+    "raking.png": "de7817127870a85a7ffb6ee33da72990a36bc14b2cf25e906f35488d2b472527",
+    "raking_detail.png": "e9425247e7cb93af478bca29ea1668c0637f238997817dc8ddee586c9b423b30",
+    "lods.png": "668dd9c070cf94cabb5083684725b085fc5471286071c9b4086465d05aaef6b9",
+    "silhouette.png": "d29e42e3c7e5172d981f016526b6a885dea3d3a6db5fae17afc530ceb88bb0fa",
+    "value.png": "1011596da58839a15692a3ea73aac217d4565bc20103d77b12d63169e449c7d9",
+    "detail.png": "212e9f088194aa9158646e5f15d91443d94c7581837de16937f682f71fa60e81"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.97
+      },
+      {
+        "view": "side",
+        "iou": 0.944
+      },
+      {
+        "view": "3/4",
+        "iou": 0.99
+      }
+    ],
+    "focal": {
+      "peakPart": "lid_straps",
+      "peak": [
+        337,
+        137
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "lid_straps",
+          "share": 0.484
+        },
+        {
+          "part": "lid_plank",
+          "share": 0.42
+        },
+        {
+          "part": "straps",
+          "share": 0.046
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.576,
+      "spread": 0.76,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0,
+      "straightShare": 0.672,
+      "taper": 0.078,
+      "shape": "stable"
+    }
+  }
+}

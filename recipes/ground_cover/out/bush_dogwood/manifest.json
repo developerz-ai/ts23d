@@ -1,0 +1,71 @@
+{
+  "name": "bush_dogwood",
+  "kind": "vegetation",
+  "description": "Red-osier dogwood, 1.35 m: a leafy thicket on arching red stems, leaves in opposite pairs.",
+  "tags": [
+    "ground-cover",
+    "bush",
+    "shrub",
+    "plant",
+    "scatter",
+    "foliage"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    8540,
+    476,
+    58
+  ],
+  "drawCalls": [
+    2,
+    2,
+    2
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    },
+    {
+      "name": "body_cutout",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [],
+  "surfaces": [
+    "cutout",
+    "opaque"
+  ],
+  "real": {
+    "length": 1.75,
+    "width": 1.7,
+    "height": 1.35
+  },
+  "measures": [
+    {
+      "label": "height",
+      "spec": 1.35,
+      "measured": 1.35,
+      "source": "https://fs.usda.gov/wildflowers/plant-of-the-week/cornus_sericea.shtml"
+    }
+  ],
+  "sources": [
+    "https://fs.usda.gov/wildflowers/plant-of-the-week/cornus_sericea.shtml",
+    "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=207",
+    "https://snr.unl.edu/data/trees/identification/basictree.aspx?sid=32"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

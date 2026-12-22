@@ -1,0 +1,94 @@
+{
+  "name": "round_shield",
+  "kind": "prop",
+  "description": "Viking round shield: painted hide over pine planks, iron boss, stitched rawhide rim, bare back with one handle",
+  "tags": [
+    "weapon",
+    "shield",
+    "round shield",
+    "viking",
+    "medieval",
+    "wood",
+    "iron"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    14322,
+    2144,
+    316
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "hand",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "sling",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "boss_tip",
+      "kind": "attach",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "real": {
+    "length": 0.095,
+    "width": 0.89,
+    "height": 0.89
+  },
+  "measures": [
+    {
+      "label": "diameter",
+      "spec": 0.89,
+      "measured": 0.889649,
+      "source": "https://combatarchaeology.org/wp-content/uploads/2014/10/CA-article-Experimental-archaeology-1.pdf"
+    },
+    {
+      "label": "diameter, upright",
+      "spec": 0.89,
+      "measured": 0.889649,
+      "source": "https://combatarchaeology.org/wp-content/uploads/2014/10/CA-article-Experimental-archaeology-1.pdf"
+    },
+    {
+      "label": "handle",
+      "spec": 0.808,
+      "measured": 0.808,
+      "source": "https://combatarchaeology.org/wp-content/uploads/2014/10/CA-article-Experimental-archaeology-1.pdf"
+    }
+  ],
+  "sources": [
+    "https://combatarchaeology.org/wp-content/uploads/2014/10/CA-article-Experimental-archaeology-1.pdf",
+    "https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/weapons/shields/"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "name": "bearded_axe",
+  "kind": "prop",
+  "description": "Viking-age bearded axe: forged iron head with a welded steel edge on a riven ash haft",
+  "tags": [
+    "weapon",
+    "axe",
+    "bearded axe",
+    "viking",
+    "medieval",
+    "iron",
+    "wood"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    7010,
+    786,
+    158
+  ],
+  "drawCalls": [
+    1,
+    1,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "hand",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "hand_off",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "sheath",
+      "kind": "attach",
+      "parent": null
+    },
+    {
+      "name": "edge",
+      "kind": "attach",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "opaque"
+  ],
+  "real": {
+    "length": 0.8,
+    "width": 0.15,
+    "height": 0.032
+  },
+  "measures": [
+    {
+      "label": "head, back to edge",
+      "spec": 0.15,
+      "measured": 0.150045,
+      "source": "https://samlingar.shm.se/object/EF85D40C-3D32-4602-9FAE-095AE0113B0F"
+    },
+    {
+      "label": "haft",
+      "spec": 0.8,
+      "measured": 0.8012,
+      "source": "https://hurstwic.org/history/articles/manufacturing/text/viking_axe.htm"
+    }
+  ],
+  "sources": [
+    "https://samlingar.shm.se/object/EF85D40C-3D32-4602-9FAE-095AE0113B0F",
+    "https://hurstwic.org/history/articles/manufacturing/text/viking_axe.htm"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

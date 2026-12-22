@@ -28,6 +28,25 @@ it('a thousand holes: every pair of 32,000 edges compared took over a minute', (
   expect(performance.now() - t0).toBeLessThan(5000); // 0.06 s on a free core
 });
 
+it('a row of ten thousand holes: each is compared with those above and below it alone', () => {
+  const n = 10_000;
+  const outer: Vec2[] = [
+    [-5, -5],
+    [n * 3, -5],
+    [n * 3, 5],
+    [-5, 5],
+  ];
+  const holes = Array.from({ length: n }, (_, i): Vec2[] => [
+    [i * 3, 0],
+    [i * 3, 1],
+    [i * 3 + 1, 1],
+    [i * 3 + 1, 0],
+  ]);
+  const t0 = performance.now();
+  expect(insetRegion({ outer, holes }, 0.1)?.holes).toHaveLength(n);
+  expect(performance.now() - t0).toBeLessThan(5000); // 0.05 s on a free core; all pairs: 10 s
+});
+
 it('a comb with ten thousand teeth: they share their x, not their y', () => {
   const outer: Vec2[] = [[0, 0]];
   for (let i = 0; i < 10_000; i++)
