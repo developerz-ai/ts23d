@@ -16,17 +16,18 @@ import {
   taskResult,
 } from './adapter.ts';
 import { sha256Hex } from './sha256.ts';
+import { toolExe } from './tool-home.ts';
+import { readJobReport } from './tool-report.ts';
 import {
   nodeExec,
   probeVersion,
-  readOutput,
   runTool,
   type ToolExec,
   toolModel,
   withWorkdir,
   writeBytes,
 } from './tool-spawn.ts';
-import { failed } from './wire.ts';
+import { failed, invalid } from './wire-errors.ts';
 
 export const GODOT_PROJECT =
   'config_version=5\n\n[application]\n\nconfig/name="t3d-engine-check"\n';
@@ -74,7 +75,7 @@ func _initialize():
 `;
 
 export interface GodotAdapterOptions {
-  /** Godot 4.2+ editor binary; default `godot` on PATH. */
+  /** Godot 4.2+ editor binary; default the one `t3d setup tools` installed, else `godot` on PATH. */
   readonly exe?: string;
   /** Each of the two runs, ms. Default 300 000. */
   readonly timeoutMs?: number;
@@ -94,17 +95,22 @@ export function importerLines(
 }
 
 export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
-  const exe = o.exe ?? 'godot';
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
-  const base = { tool: 'godot', exe, exec, maxBytes: 1 << 20 };
+  const base = async () => ({
+    tool: 'godot',
+    exe: await toolExe(o.exe, 'tools/bin/godot', 'godot'),
+    exec,
+    maxBytes: 1 << 20,
+  });
   const script = sha256Hex(new TextEncoder().encode(GODOT_PROJECT + CHECK_GD));
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= probeVersion(
-      { ...base, args: ['--headless', '--version'], timeoutMs: 60_000 },
-      /^(\d+\.\d+(?:\.\d+)?\.[\w.]+)/m,
-    ).then((version) => {
+    listed ??= (async () => {
+      const version = await probeVersion(
+        { ...(await base()), args: ['--headless', '--version'], timeoutMs: 60_000 },
+        /^(\d+\.\d+(?:\.\d+)?\.[\w.]+)/m,
+      );
       const [major = 0, minor = 0] = version.split('.').map(Number);
       if (major < 4 || (major === 4 && minor < 2))
         failed(`Godot ${version} has no --import`, 'use Godot 4.2 or newer (t3d setup tools)');
@@ -116,7 +122,7 @@ export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
           scriptSha256: script,
         }),
       ];
-    });
+    })();
     listed.catch(() => {
       listed = undefined;
     });
@@ -135,14 +141,15 @@ export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
         await writeBytes(`${dir}/project.godot`, GODOT_PROJECT);
         await writeBytes(`${dir}/t3d_check.gd`, CHECK_GD);
         await writeBytes(`${dir}/asset.glb`, bytes);
+        const godot = await base();
         const imported = await runTool({
-          ...base,
+          ...godot,
           args: ['--headless', '--path', dir, '--import'],
           cwd: dir,
           timeoutMs,
         });
         await runTool({
-          ...base,
+          ...godot,
           args: [
             '--headless',
             '--path',
@@ -155,8 +162,9 @@ export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
           cwd: dir,
           timeoutMs,
         });
-        const raw = await readOutput(`${dir}/report.json`, o.maxBytes ?? 1 << 20, 'godot');
-        const report = JSON.parse(new TextDecoder().decode(raw)) as Record<string, unknown>;
+        const { report, problem } = await readJobReport(dir, o.maxBytes ?? 1 << 20, 'godot');
+        if (problem) return invalid(`godot: ${problem}`, 'run `t3d setup tools`, then run again');
+        if (!report) return failed('godot wrote no report.json', 'check the asset opens in Godot');
         const lines = importerLines(`${imported.stdout}\n${imported.stderr}`, dir);
         const full = { ...report, importErrors: lines.errors, importWarnings: lines.warnings };
         const sorted = Object.fromEntries(

@@ -1,9 +1,8 @@
-// Page-side compile client: asks the worker pool for GLB bytes (cached per request), then turns
-// bytes into a three.js scene. The main thread never runs the recipe compiler. A build nobody
-// needs any more (the visitor left a 20-second sculpt) can be cancelled.
+// Page-side compile client: asks the worker pool for GLB bytes, manifests and painted sheets, and
+// caches the answers. The main thread never runs the recipe compiler, and this module never loads
+// three.js (`load-built.ts` turns bytes into a scene), so a download costs only the worker. A build
+// nobody needs any more (the visitor left a 20-second sculpt) can be cancelled.
 
-import type { AnimationClip, Object3D } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ByteCache } from './byte-cache.ts';
 import type {
   Ask,
@@ -35,9 +34,13 @@ export type {
 export const LODS: readonly Lod[] = [0, 1, 2];
 
 const pool = new WorkerPool();
-const cache = new Map<string, { readonly id: number; readonly job: Promise<BuildResult> }>();
 
-/** Cache key: the entry file is only a hint for the worker, never part of the identity. */
+/** GLBs kept for a revisit or a download, least recent out: LOD0 of a heavy asset is over 30 MB. */
+const builds = new ByteCache<BuildResult>(96 * 1024 * 1024, (b) => b.glb.byteLength);
+/** Pool job ids of the builds still running, by cache key. */
+const running = new Map<string, number>();
+
+/** Cache key: asset names are unique, so the entry file is not part of the identity. */
 const targetKey = (t: Target): string =>
   t.kind === 'recipe' ? `recipe:${t.name}${t.neural ? '+models' : ''}` : JSON.stringify(t);
 
@@ -46,17 +49,17 @@ const keyOf = (r: BuildRequest): string =>
 
 const ask = (body: Ask) => pool.ask(body).answer;
 
-/** Every exported asset, as plain metadata. Recipes are imported in the worker only. */
-export const catalog = (): Promise<readonly CatalogEntry[]> =>
-  ask({ list: true }) as Promise<readonly CatalogEntry[]>;
+/** The assets of these entry modules, as plain metadata. Recipes are imported in the worker only. */
+export const catalog = (files: readonly string[]): Promise<readonly CatalogEntry[]> =>
+  ask({ list: files }) as Promise<readonly CatalogEntry[]>;
 
 const manifests = new Map<string, Promise<Manifest>>();
 
 /** The CLI's manifest for one asset (all three LODs compiled in the worker; no QA). */
-export function manifest(name: string, file?: string): Promise<Manifest> {
+export function manifest(name: string, file: string): Promise<Manifest> {
   let m = manifests.get(name);
   if (!m) {
-    m = ask({ manifest: name, ...(file ? { file } : {}) }) as Promise<Manifest>;
+    m = ask({ manifest: name, file }) as Promise<Manifest>;
     manifests.set(name, m);
     m.catch(() => manifests.delete(name));
   }
@@ -80,67 +83,27 @@ export const trimSheet = (size: SheetSize, of?: BuildRequest): Promise<Sheet> =>
     () => ask({ sheet: true, size, ...(of ? { of } : {}) }) as Promise<Sheet>,
   );
 
-/** Compile in the worker. Results are cached per request, so asking twice costs nothing. */
+/** Compile in the worker. Recent results are cached per request: asking twice costs nothing. */
 export function build(request: BuildRequest): Promise<BuildResult> {
   const key = keyOf(request);
-  const hit = cache.get(key);
-  if (hit) return hit.job;
-  const { id, answer } = pool.ask({ request });
-  const job = answer as Promise<BuildResult>;
-  cache.set(key, { id, job });
-  job.catch(() => cache.delete(key));
-  return job;
+  return builds.get(key, () => {
+    const { id, answer } = pool.ask({ request });
+    running.set(key, id);
+    return (answer as Promise<BuildResult>).finally(() => running.delete(key));
+  });
 }
 
 /** Stop a build still running in the pool (its promise rejects with `CancelledError`). */
 export function cancelBuild(request: BuildRequest): void {
-  const hit = cache.get(keyOf(request));
-  if (hit) pool.cancel(hit.id);
+  const id = running.get(keyOf(request));
+  if (id !== undefined) pool.cancel(id);
 }
 
 /**
- * A recipe build request; `file` (e.g. `dragon/dragon.ts`) lets the worker import just that, and
- * `neural` (a hybrid's committed model outputs) makes it build the model tier.
+ * A recipe build request: the asset `name` of the entry module `file` (e.g. `dragon/dragon.ts`);
+ * `neural` (its committed model outputs) makes it build the model tier.
  */
-export const recipe = (
-  name: string,
-  lod: Lod,
-  file?: string,
-  neural?: NeuralRef,
-): BuildRequest => ({
-  target: { kind: 'recipe', name, ...(file ? { file } : {}), ...(neural ? { neural } : {}) },
+export const recipe = (name: string, lod: Lod, file: string, neural?: NeuralRef): BuildRequest => ({
+  target: { kind: 'recipe', name, file, ...(neural ? { neural } : {}) },
   lod,
 });
-
-export interface Loaded {
-  readonly scene: Object3D;
-  /** Bind clips by name: `rest` comes first (so viewers open still), `run` plays the motion. */
-  readonly animations: readonly AnimationClip[];
-  /** The build actually shown (the un-animated one if the animated GLB failed to parse). */
-  readonly built: BuildResult;
-}
-
-const loader = new GLTFLoader();
-
-function parse(glb: Uint8Array): Promise<Pick<Loaded, 'scene' | 'animations'>> {
-  const buffer = glb.slice().buffer;
-  return new Promise((resolve, reject) => {
-    loader.parse(buffer, '', (g) => resolve({ scene: g.scene, animations: g.animations }), reject);
-  });
-}
-
-/**
- * Compile and load, degrading gracefully: if the animated GLB fails to parse, load the same asset
- * without baked clips rather than show nothing.
- */
-export async function loadBuilt(request: BuildRequest): Promise<Loaded> {
-  const built = await build(request);
-  try {
-    return { ...(await parse(built.glb)), built };
-  } catch (error) {
-    if (request.animations === false) throw error;
-    console.warn('ts23d: animated GLB failed to parse; loading it without clips', error);
-    const plain = await build({ ...request, animations: false });
-    return { ...(await parse(plain.glb)), built: plain };
-  }
-}

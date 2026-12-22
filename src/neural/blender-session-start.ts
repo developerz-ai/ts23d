@@ -3,20 +3,20 @@
 // ready.json carrying that token (or a report saying why it could not start), and record what
 // proves later that a pid is this Blender (blender-session-process.ts). The caller holds the name.
 
-import { blenderAdapter } from './blender-adapter.ts';
+import { BLENDER_SETUP_FIX, blenderAdapter } from './blender-adapter.ts';
 import { findLavapipe, SOFTWARE_GPU_ARGS, softwareGpuEnv } from './blender-gpu.ts';
 import { blenderJobArgs, blenderScriptsDir } from './blender-scripts.ts';
 import {
   newToken,
-  procStartTime,
   readJson,
   type SessionIdentity,
   type SessionLock,
   sleep,
 } from './blender-session-process.ts';
 import { privateDir, socketPath } from './blender-session-wire.ts';
+import { procStartTime } from './proc-owner.ts';
 import { sha256Hex } from './sha256.ts';
-import { setupFix } from './tool-spawn.ts';
+import { toolEnv } from './tool-env.ts';
 import { failed } from './wire.ts';
 
 export interface SessionFiles {
@@ -110,7 +110,7 @@ export async function spawnSession(
     cwd: dir,
     detached: true,
     stdio: ['ignore', log.fd, log.fd],
-    env: { ...process.env, ...(manifest ? softwareGpuEnv(manifest) : {}) },
+    env: { ...toolEnv(process.env), ...(manifest ? softwareGpuEnv(manifest) : {}) },
   });
   // Listen before anything awaits: a Blender that dies at once must not exit unheard.
   let exited: string | undefined;
@@ -156,7 +156,7 @@ export async function spawnSession(
     if (exited !== undefined) {
       const report = await readJson<{ error?: string }>(`${dir}/report.json`);
       const why = report?.error ?? (await logTail(dir));
-      if (exited.startsWith('could not start')) failed(`blender ${exited}`, setupFix('blender'));
+      if (exited.startsWith('could not start')) failed(`blender ${exited}`, BLENDER_SETUP_FIX);
       failed(`the Blender session did not start (${exited}): ${why}`, `read ${dir}/session.log`);
     }
     await sleep(POLL_MS);

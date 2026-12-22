@@ -20,12 +20,13 @@ import {
 } from '../neural/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
+import { fillSaved } from './neural-fill.ts';
 import { checkMeshInputs } from './neural-input.ts';
 import { absentInputNotice, absentInputs } from './neural-local.ts';
 import { type SpendGuard, spendGuard } from './neural-spend.ts';
-import { loadNeuralEntries, neuralDirOf, saveNeuralEntry } from './neural-store.ts';
-import { queuedAdapter } from './queue/index.ts';
+import { loadNeuralEntries, neuralDirOf } from './neural-store.ts';
 import { envelope, printError } from './report.ts';
+import { unknownWord } from './suggest.ts';
 
 export interface ListedModel {
   readonly task: NeuralTask;
@@ -188,32 +189,26 @@ export async function neuralRun(
         });
       break;
     }
-    await spend.check(
-      recipe,
-      jobs.flatMap((job) => {
-        const b = config.neural.get(job.task);
-        return b
-          ? [{ job: b.model && !job.model ? { ...job, model: b.model } : job, adapter: b.adapter }]
-          : [];
-      }),
-    );
-    let fresh = 0;
-    for (const job of jobs) {
+    const sends = jobs.flatMap((job) => {
       const b = config.neural.get(job.task);
-      if (!b) continue;
+      return b
+        ? [{ job: b.model && !job.model ? { ...job, model: b.model } : job, adapter: b.adapter }]
+        : [];
+    });
+    await spend.check(recipe, sends);
+    let fresh = 0;
+    for (const { job, adapter } of sends) {
       const overrides = checkMeshInputs(recipe, job, o.allowBadInput);
       notices.push(...overrides);
-      const model = job.model ?? b.model;
-      // One Blender, one local model at a time on this machine: a job that runs queues for it.
-      const filled = await cache.fill(queuedAdapter(b.adapter), model ? { ...job, model } : job);
-      const { cached } = filled;
-      // An allowed bad input is part of the output's history: record.json says so.
-      const entry =
-        overrides.length && !cached
-          ? { ...filled.entry, record: { ...filled.entry.record, overrides } }
-          : filled.entry;
-      const at = cached ? `${dir}/${entry.record.key}` : await saveNeuralEntry(dir, entry);
-      if (!cached) fresh++;
+      const { entry, at, cached } = await fillSaved({
+        recipe,
+        dir,
+        adapter,
+        job,
+        overrides,
+      });
+      if (cached) spend.unsent(job);
+      else fresh++;
       filledBy.set(entry.record.key, filledOf(entry, at, cached));
     }
     if (fresh === 0) break;
@@ -255,10 +250,14 @@ export async function neuralMain(
           );
       return 0;
     }
+    if (sub && sub !== 'run' && !sub.endsWith('.ts'))
+      throw unknownWord('command', sub, ['ls', 'run'], ['neural', ...positional]);
     if (sub !== 'run' || files.length === 0)
       throw new Ts23dError('T3D_CLI_USAGE', {
-        cause: `t3d neural ${sub ?? ''} is not a neural command`,
-        fix: 'use `t3d neural ls` or `t3d neural run <recipe.ts…> [--require-neural] [--allow-bad-input] [--yes-spend]`',
+        cause: `t3d neural ${sub === 'run' ? 'run needs at least one recipe file' : 'needs ls or run'}`,
+        fix: sub?.endsWith('.ts')
+          ? `t3d neural run ${positional.join(' ')}`
+          : 'use `t3d neural ls` or `t3d neural run <recipe.ts…> [--require-neural] [--allow-bad-input] [--yes-spend]`',
       });
     const runs: NeuralRunResult[] = [];
     const log = o.json ? {} : { log: (line: string) => console.log(line) };

@@ -1,7 +1,7 @@
 // game-starter: game code written from the build's contract alone. index.json lists the assets,
 // manifest.json gives the GLB path, the clips (name, seconds, loop, ground speed in m/s), sockets
 // and hitboxes; the GLB carries the meshes and animations under the same names. The asset walks
-// forward at the clip's own `speed`, so the feet do not slide. ?asset=wolf&clip=walk picks them.
+// forward at the clip's own `speed`, so the feet do not slide. ?asset=desk_lamp&clip=run picks them.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -51,7 +51,7 @@ const json = async (url) => {
 async function main() {
   const index = await json(`${MODELS}/index.json`);
   const names = (index.assets ?? []).map((a) => a.name);
-  const name = params.get('asset') ?? names.find((n) => n === 'wolf') ?? names[0];
+  const name = params.get('asset') ?? names[0];
   const manifest = await json(`${MODELS}/${name}/manifest.json`);
   const file = manifest.files.single ?? manifest.files.lods[0];
   const gltf = await new GLTFLoader().loadAsync(`${MODELS}/${name}/${file}`);
@@ -59,6 +59,7 @@ async function main() {
   model.traverse((o) => {
     if (o.userData?.ts23d?.collider) o.visible = false; // collider helpers (--physics)
     if (o.isMesh) o.castShadow = true;
+    if (o.isLight) o.intensity *= 0.01; // lamps are in candela; this sun is 2.4, not 100 000 lux
   });
   scene.add(model);
 

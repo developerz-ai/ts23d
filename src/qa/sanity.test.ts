@@ -11,15 +11,19 @@ import {
 } from './sanity.ts';
 
 const c: [number, number, number] = [0.5, 0.5, 0.5];
-const one = (mesh: Mesh) =>
-  compile(
-    defineAsset({
-      name: 'one',
-      kind: 'prop',
-      budget: { triangles: [999, 999, 999] },
-      build: (ctx) => ctx.part('thing', mesh),
-    }),
-  );
+const clean = compile(
+  defineAsset({
+    name: 'one',
+    kind: 'prop',
+    budget: { triangles: [999, 999, 999] },
+    build: (ctx) => ctx.part('thing', box({ size: [1, 1, 1], color: c })),
+  }),
+);
+/** `mesh` swapped in after compile: ctx.part refuses a broken one, and the gate stands alone. */
+const one = (mesh: Mesh): CompiledAsset => ({
+  ...clean,
+  parts: clean.parts.map((p) => ({ ...p, mesh })),
+});
 const flipped = (m: Mesh): Mesh => {
   const indices = new Uint32Array(m.indices);
   for (let t = 0; t < indices.length; t += 3) {

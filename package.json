@@ -184,6 +184,6 @@
   "trustedDependencies": [],
   "engines": {
     "bun": ">=1.5.0",
-    "node": ">=22"
+    "node": ">=22.3"
   }
 }

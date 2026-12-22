@@ -1,17 +1,86 @@
 /* Gallery: category chips and render cards. */
 
-.filters {
-  border: 0;
-  padding: 0;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) 1fr;
+  gap: 0.6rem 1rem;
+  align-items: center;
   margin-bottom: 1.25rem;
 }
 
+.find-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.find input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: 1rem var(--font-body);
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+}
+
+.find input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.results {
+  margin: 0;
+  font: 0.8125rem var(--font-mono);
+  color: var(--ink-muted);
+}
+
+.chips {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* On a phone the chips are one row to swipe: thirteen of them wrapped would push the cards off
+   the first screen. */
+@media (max-width: 640px) {
+  .find {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 2px var(--gutter) 0.4rem;
+    scrollbar-width: thin;
+  }
+
+  .chip {
+    flex: none;
+  }
+}
+
+.nothing {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--ink-muted);
+  border: 1px dashed var(--rule-strong);
+}
+
+.nothing p {
+  margin: 0 0 1rem;
+}
+
 .chip {
-  padding: 0.4rem 0.75rem;
+  padding: 0.45rem 0.75rem;
   font: 500 0.8125rem var(--font-mono);
   gap: 0.5rem;
 }
@@ -29,7 +98,6 @@
 
 .chip[aria-pressed="true"] .chip-n {
   color: inherit;
-  opacity: 0.75;
 }
 
 .grid {
@@ -92,6 +160,11 @@
   color: #3f5878;
 }
 
+.card-media.failed::after {
+  content: "no render yet";
+}
+
+/* Shown only when a committed build failed QA: a pass is the rule, not news. */
 .card-qa {
   position: absolute;
   top: 0.5rem;
@@ -100,16 +173,9 @@
   font: 600 0.625rem var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  background: rgb(255 255 255 / 0.8);
-  border: 1px solid currentcolor;
-}
-
-.card-qa.pass {
-  color: #2f6b2f;
-}
-
-.card-qa.fail {
   color: #b5380b;
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid currentcolor;
 }
 
 .card-body {
@@ -134,6 +200,11 @@
 .card-meta code {
   font-size: inherit;
   color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.card-meta span {
+  flex: none;
 }
 
 .card-cat {

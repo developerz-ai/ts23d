@@ -64,6 +64,11 @@ export class Post {
     this.composer.setSize(width, height);
   }
 
+  /** The buffer the scene is drawn into (shaders are linked for it, `shader-gate.ts`). */
+  get target(): WebGLRenderTarget {
+    return this.composer.readBuffer;
+  }
+
   render(): void {
     this.composer.render();
   }

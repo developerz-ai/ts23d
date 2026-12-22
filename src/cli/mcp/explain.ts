@@ -1,24 +1,18 @@
-// `explain_error`: a T3D_* code → its rows in docs/architecture/errors.md (cause, fix, where it is
-// thrown), read from the doc the package ships so the answer is the documented one, not a copy.
-// Every markdown table row whose first cell is the code counts; columns are named by the table's
-// own header, so library, CLI, finding and assertion tables all answer.
+// `t3d explain <code>` and the MCP tool `explain_error`: a T3D_* code → what the shipped docs say
+// about it, so the answer is the documented one, not a copy. Two docs hold the rows:
+// docs/architecture/errors.md (thrown codes, warnings; first cell = the code) and docs/idea/06-qa.md
+// (QA gates; first cell = the gate, and `floating-parts` is `T3D_QA_FLOATING_PARTS`). Columns are
+// named by each table's own header.
 
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { Ts23dError } from '../../core/index.ts';
+import { packageRoot } from '../package-root.ts';
+import { closest } from '../suggest.ts';
 
-const DOC = join('docs', 'architecture', 'errors.md');
-
-/** The package's errors doc: the nearest docs/ above this file (src/cli/mcp/, or the dist bundle). */
-export async function errorsDoc(from = import.meta.dir): Promise<string> {
-  for (let dir = from; ; dir = dirname(dir)) {
-    if (await Bun.file(join(dir, DOC)).exists()) return join(dir, DOC);
-    if (dirname(dir) === dir)
-      throw new Ts23dError('T3D_RECIPE_NOT_FOUND', {
-        cause: `no ${DOC} above ${from}`,
-        fix: 'reinstall @developerz.ai/ts23d (the package ships docs/); or read docs/architecture/errors.md on GitHub',
-      });
-  }
-}
+const DOCS = [
+  ['docs', 'idea', '06-qa.md'],
+  ['docs', 'architecture', 'errors.md'],
+] as const;
 
 export interface Explained {
   readonly code: string;
@@ -35,8 +29,15 @@ const cells = (row: string): string[] =>
     .split(/(?<!\\)\|/)
     .map((c) => c.trim());
 
+/** `T3D_QA_FLOATING_PARTS` → `floating-parts`; undefined for a code no gate owns. */
+const gateOf = (code: string): string | undefined =>
+  /^T3D_QA_([A-Z0-9_]+)$/.exec(code)?.[1]?.toLowerCase().replaceAll('_', '-');
+
 /** Every documented row for `code` in `doc` (markdown). */
 export function explainIn(doc: string, code: string): Explained[] {
+  const gate = gateOf(code);
+  const names = (cell = ''): boolean =>
+    cell === `\`${code}\`` || (gate !== undefined && cell.startsWith(`\`${gate}\``));
   const found: Explained[] = [];
   let section = '';
   let header: string[] = [];
@@ -51,14 +52,26 @@ export function explainIn(doc: string, code: string): Explained[] {
       header = row;
       continue;
     }
-    if (row[0] !== `\`${code}\``) continue;
+    if (!names(row[0])) continue;
     const columns: Record<string, string> = {};
     header.forEach((h, i) => {
-      if (i > 0 && row[i] !== undefined) columns[h] = row[i] ?? '';
+      const cell = row[i];
+      // The cell that only repeats the code says nothing about it.
+      if (i > 0 && cell !== undefined && cell !== `\`${code}\``) columns[h] = cell;
     });
-    found.push({ code, section, columns });
+    if (Object.keys(columns).length > 0) found.push({ code, section, columns });
   }
   return found;
+}
+
+/** Paragraphs of `doc` that name `code`: opt-in gates and a few warnings have no table row. */
+function mentionsIn(doc: string, code: string): Explained[] {
+  let section = '';
+  return doc.split('\n').flatMap((line) => {
+    if (line.startsWith('#')) section = line.replace(/^#+\s*/, '');
+    const says = !/^[|#]/.test(line) && line.includes(`\`${code}\``);
+    return says ? [{ code, section, columns: { Note: line.trim() } }] : [];
+  });
 }
 
 /** The documented rows for `code`; an unknown or malformed code is T3D_CLI_USAGE with the fix. */
@@ -68,11 +81,15 @@ export async function explain(code: string): Promise<Explained[]> {
       cause: `'${code}' is not a ts23d error code`,
       fix: 'pass the code as printed, e.g. T3D_PART_UNKNOWN (upper case, T3D_ prefix)',
     });
-  const rows = explainIn(await Bun.file(await errorsDoc()).text(), code);
-  if (rows.length === 0)
-    throw new Ts23dError('T3D_CLI_USAGE', {
-      cause: `${code} is not in docs/architecture/errors.md`,
-      fix: 'check the spelling against the error you saw; the printed `fix:` line is the authority for new codes',
-    });
-  return rows;
+  const root = packageRoot();
+  const docs = await Promise.all(DOCS.map((d) => Bun.file(join(root, ...d)).text()));
+  const rows = docs.flatMap((d) => explainIn(d, code));
+  if (rows.length > 0) return rows;
+  const mentions = docs.flatMap((d) => mentionsIn(d, code));
+  if (mentions.length > 0) return mentions;
+  const known = [...new Set(docs.join('\n').match(/T3D_[A-Z0-9_]*[A-Z0-9]/g) ?? [])].sort();
+  throw new Ts23dError('T3D_CLI_USAGE', {
+    cause: `${code} is not in docs/architecture/errors.md or docs/idea/06-qa.md`,
+    fix: `did you mean ${closest(code, known)}? For a code newer than the docs, the \`fix:\` printed with it is the authority`,
+  });
 }

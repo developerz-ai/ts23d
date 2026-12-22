@@ -91,7 +91,7 @@ it('serves a session over stdio: initialize, tools/list, build, shot image, erro
     msg(2, 'tools/list'),
     msg(3, 'tools/call', {
       name: 'build',
-      arguments: { recipe: 'recipes/crate/crate.ts', sheetSize: 512 },
+      arguments: { recipe: 'recipes/crate/crate.ts', sheetSize: 512, renders: false },
     }),
     msg(4, 'tools/call', { name: 'shot', arguments: { recipe: 'recipes/crate/crate.ts' } }),
     msg(5, 'tools/call', { name: 'shot', arguments: { recipe: 'recipes/missing.ts' } }),

@@ -15,6 +15,9 @@ import { canonicalJson, NEURAL_CONTRACT } from './adapter.ts';
 import { writeMeshGlb } from './glb-write.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
+import { DEFAULT_MAX_BYTES, type WireReply } from './wire.ts';
+import { readBody } from './wire-body.ts';
+import { shown } from './wire-errors.ts';
 
 export interface RefineRequest {
   readonly mesh: Mesh;
@@ -40,6 +43,8 @@ export interface RefineHttpInit {
 export interface RefineHttpReply {
   readonly ok: boolean;
   readonly status: number;
+  readonly headers?: WireReply['headers'];
+  readonly body?: WireReply['body'];
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
@@ -54,6 +59,8 @@ export interface RefineOptions {
   readonly offline?: boolean;
   /** Give up after this many ms (request + body). Default 600 000 (10 min). */
   readonly timeoutMs?: number;
+  /** Largest reply accepted, bytes. Default 64 MB. */
+  readonly maxBytes?: number;
   /** Injected for tests and custom transports; default the global fetch (aborted on timeout). */
   readonly fetch?: (url: string, init: RefineHttpInit) => Promise<RefineHttpReply>;
 }
@@ -119,7 +126,7 @@ export async function refine(req: RefineRequest, o: RefineOptions): Promise<Refi
   if (o.offline)
     throw new Ts23dError('T3D_REFINE_FAILED', {
       cause: `refine cache miss for key ${key.slice(0, 12)}… (model ${o.model}) while offline`,
-      fix: `run the build once on a machine with the ${o.model} server at ${o.endpoint} and a disk \`cache\` under recipes/<name>/neural/, then commit ${key}.glb there (ADR 014)`,
+      fix: `run the build once on a machine with the ${o.model} server at ${shown(o.endpoint)} and a disk \`cache\` under recipes/<name>/neural/, then commit ${key}.glb there (ADR 014)`,
     });
   const glb = await post(o, {
     method: 'POST',
@@ -145,29 +152,36 @@ async function post(o: RefineOptions, init: RefineHttpInit): Promise<Uint8Array>
       cause: `timeoutMs is ${ms}`,
       fix: 'pass timeoutMs as a positive number of milliseconds (default 600000)',
     });
+  const at = shown(o.endpoint);
+  const cap = o.maxBytes ?? DEFAULT_MAX_BYTES;
   const signal = AbortSignal.timeout(ms);
   const call = o.fetch ?? ((url: string, i: RefineHttpInit) => fetch(url, { ...i, signal }));
   const timedOut = new Promise<never>((_, reject) =>
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );
   let res: RefineHttpReply;
-  let glb: Uint8Array;
+  let glb: Uint8Array | undefined;
   try {
     [res, glb] = await Promise.race([
-      call(o.endpoint, init).then(async (r) => [r, new Uint8Array(await r.arrayBuffer())] as const),
+      call(o.endpoint, init).then(async (r) => [r, await readBody(r, cap)] as const),
       timedOut,
     ]);
   } catch (e) {
     throw new Ts23dError('T3D_REFINE_FAILED', {
       cause: signal.aborted
-        ? `${o.endpoint} did not answer within ${ms} ms`
-        : `no answer from ${o.endpoint} (${String(e)})`,
-      fix: `start your local model server at ${o.endpoint} (see docs/idea/21-import.md › Refine), raise the timeoutMs option (now ${ms}), or pass offline: true`,
+        ? `${at} did not answer within ${ms} ms`
+        : `no answer from ${at} (${String(e).replaceAll(o.endpoint, at)})`,
+      fix: `start your local model server at ${at} (see docs/idea/21-import.md › Refine), raise the timeoutMs option (now ${ms}), or pass offline: true`,
     });
   }
+  if (!glb)
+    throw new Ts23dError('T3D_REFINE_FAILED', {
+      cause: `${at} answered with more than ${cap} bytes`,
+      fix: 'ask the server for fewer triangles or smaller textures, or raise the maxBytes option',
+    });
   if (!res.ok || glb.byteLength < 12 || new DataView(glb.buffer).getUint32(0, true) !== 0x46546c67)
     throw new Ts23dError('T3D_REFINE_FAILED', {
-      cause: `${o.endpoint} answered ${res.status} with ${glb.byteLength} bytes that are not a GLB`,
+      cause: `${at} answered ${res.status} with ${glb.byteLength} bytes that are not a GLB`,
       fix: 'the server must return the refined mesh as model/gltf-binary; check its log',
     });
   return glb;

@@ -15,6 +15,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
+import { toolExe } from './tool-home.ts';
 import {
   nodeExec,
   probeVersion,
@@ -28,7 +29,7 @@ import {
 import { DEFAULT_MAX_BYTES, failed } from './wire.ts';
 
 export interface ToolAdapterOptions {
-  /** The executable; default its name on PATH. */
+  /** The executable; default the one `t3d setup tools` installed, else its name on PATH. */
   readonly exe?: string;
   /** One job, ms. Default 300 000. */
   readonly timeoutMs?: number;
@@ -51,16 +52,22 @@ interface FileTool {
 }
 
 function fileToolAdapter(t: FileTool, o: ToolAdapterOptions): NeuralAdapter {
-  const exe = o.exe ?? t.name;
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
-  const base = { tool: t.name, exe, exec, maxBytes: 1 << 20 };
+  const base = async () => ({
+    tool: t.name,
+    exe: await toolExe(o.exe, `tools/bin/${t.name}`, t.name),
+    exec,
+    maxBytes: 1 << 20,
+  });
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= probeVersion({ ...base, args: t.versionArgs, timeoutMs: 60_000 }, t.versionRe).then(
-      (version) => [toolModel(t.name, t.task, { name: t.name, version, licence: t.licence })],
-    );
+    listed ??= (async () => {
+      const call = { ...(await base()), args: t.versionArgs, timeoutMs: 60_000 };
+      const version = await probeVersion(call, t.versionRe);
+      return [toolModel(t.name, t.task, { name: t.name, version, licence: t.licence })];
+    })();
     listed.catch(() => {
       listed = undefined;
     });
@@ -80,7 +87,7 @@ function fileToolAdapter(t: FileTool, o: ToolAdapterOptions): NeuralAdapter {
         const outName = `out.${t.outExt}`;
         await writeBytes(`${dir}/${inName}`, bytes);
         const args = t.args(fieldsOf(job.request), inName, outName);
-        await runTool({ ...base, args, cwd: dir, timeoutMs });
+        await runTool({ ...(await base()), args, cwd: dir, timeoutMs });
         const out = await readOutput(`${dir}/${outName}`, maxBytes, t.name);
         return {
           result: taskResult(job.task, [{ bytes: out, mime: t.mime }]),

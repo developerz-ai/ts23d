@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import shlex
@@ -28,6 +29,7 @@ import subprocess
 import sys
 import tarfile
 import tomllib
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -96,6 +98,11 @@ class Ctx:
 
 def tail(log: Path, n: int = 20) -> str:
     return "\n".join(log.read_text(errors="replace").rstrip().splitlines()[-n:])
+
+
+def sha256_file(p: Path) -> str:
+    with p.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def gpu_arch() -> str:
@@ -206,44 +213,60 @@ def done(c: Ctx, s: dict[str, Any]) -> bool:
     return False
 
 
+def fetch(url: str, part: Path) -> None:
+    """Fill `part` with the file at `url`, going on from the bytes it already has."""
+    have = part.stat().st_size if part.exists() else 0
+    headers = {"User-Agent": "ts23d-setup", **({"Range": f"bytes={have}-"} if have else {})}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+            with part.open("ab" if have and r.status == 206 else "wb") as f:
+                start = f.tell()
+                shutil.copyfileobj(r, f, 1 << 20)
+                got = f.tell() - start
+            left = int(r.headers.get("Content-Length") or got) - got
+    except (OSError, http.client.HTTPException) as e:
+        raise StepError(f"download {url} failed: {e}", "check the network and rerun (the download resumes)") from e
+    if left > 0:
+        raise StepError(f"download {url} ended early, {left} bytes short", "rerun (the download resumes)")
+
+
 def download(c: Ctx, s: dict[str, Any]) -> None:
     dest = c.path(s["dest"])
     dl = c.home / "dl" / s["id"]
     dl.mkdir(parents=True, exist_ok=True)
     part, full = dl / "file.part", dl / "file"
     if not full.exists():
-        have = part.stat().st_size if part.exists() else 0
-        req = urllib.request.Request(
-            s["url"], headers={"User-Agent": "ts23d-setup", **({"Range": f"bytes={have}-"} if have else {})}
-        )
-        try:
-            with (
-                urllib.request.urlopen(req, timeout=60) as r,
-                part.open("ab" if have and r.status == 206 else "wb") as f,
-            ):
-                shutil.copyfileobj(r, f, 1 << 20)
-        except OSError as e:
-            raise StepError(
-                f"download {s['url']} failed: {e}", "check the network and rerun (the download resumes)"
-            ) from e
-        if "sha256" in s:
-            got = hashlib.sha256(part.read_bytes()).hexdigest()
-            if got != s["sha256"]:
+        pin = s.get("sha256")
+        # A run stopped after the last byte leaves a complete part; asking for more is HTTP 416.
+        if not (pin and part.exists() and sha256_file(part) == pin):
+            try:
+                fetch(s["url"], part)
+            except StepError as e:
+                if not isinstance(e.__cause__, urllib.error.HTTPError) or e.__cause__.code != 416:
+                    raise
                 part.unlink()
-                raise StepError(
-                    f"{s['url']}: sha256 {got} != pinned {s['sha256']}",
-                    "the upstream file changed: open an issue so the pin is reviewed",
-                )
+                fetch(s["url"], part)
+        if pin and (got := sha256_file(part)) != pin:
+            part.unlink()
+            raise StepError(
+                f"{s['url']}: sha256 {got} != pinned {pin}",
+                "the upstream file changed: open an issue so the pin is reviewed",
+            )
         part.rename(full)
     dest.parent.mkdir(parents=True, exist_ok=True)
     arch = s.get("archive", "none")
-    if arch == "none":
-        shutil.copyfile(full, dest)
-    elif arch == "zip" and "member" in s:
-        with zipfile.ZipFile(full) as z, z.open(s["member"]) as m, dest.open("wb") as f:
-            shutil.copyfileobj(m, f)
+    # `done` asks only whether dest exists: it appears complete, in one step, or not at all.
+    tmp = dest.with_name(dest.name + ".tmp")
+    if arch == "none" or (arch == "zip" and "member" in s):
+        if arch == "none":
+            shutil.copyfile(full, tmp)
+        else:
+            with zipfile.ZipFile(full) as z, z.open(s["member"]) as m, tmp.open("wb") as f:
+                shutil.copyfileobj(m, f)
+        if s.get("executable"):
+            tmp.chmod(0o755)
+        tmp.replace(dest)
     else:
-        tmp = dest.with_name(dest.name + ".tmp")
         shutil.rmtree(tmp, ignore_errors=True)
         if arch == "zip":
             with zipfile.ZipFile(full) as z:
@@ -254,8 +277,6 @@ def download(c: Ctx, s: dict[str, Any]) -> None:
         inner = [p for p in tmp.iterdir()]
         shutil.move(str(inner[0] if len(inner) == 1 and inner[0].is_dir() else tmp), str(dest))
         shutil.rmtree(tmp, ignore_errors=True)
-    if s.get("executable"):
-        dest.chmod(0o755)
     shutil.rmtree(dl, ignore_errors=True)
 
 

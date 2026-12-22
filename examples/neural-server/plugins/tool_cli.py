@@ -10,8 +10,8 @@ from __future__ import annotations
 import hashlib
 import re
 import shutil
-import subprocess
 
+from plugins import _proc
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 
@@ -35,9 +35,7 @@ class _FileTool(Plugin):
         )
 
     def version(self) -> str:
-        r = subprocess.run(
-            [self._exe() or self.tool, *self.version_args], capture_output=True, text=True, timeout=60, check=False
-        )
+        r = _proc.execute([self._exe() or self.tool, *self.version_args], 60)
         m = self.version_re.search(r.stdout + r.stderr)
         if not m:
             raise PluginError(f"{self.name}: {self._exe()} printed no version")
@@ -55,14 +53,7 @@ class _FileTool(Plugin):
         (job.workdir / f"in.{self.in_ext}").write_bytes(data)
         cmd = [self._exe() or self.tool, *self.args(job.request, f"in.{self.in_ext}", f"out.{self.out_ext}")]
         job.log.append(" ".join(cmd))
-        r = subprocess.run(
-            cmd,
-            cwd=job.workdir,
-            capture_output=True,
-            text=True,
-            timeout=float(self.options.get("timeout_s", 300)),
-            check=False,
-        )
+        r = _proc.execute(cmd, float(self.options.get("timeout_s", 300)), cwd=job.workdir)
         if r.returncode != 0:
             tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
             raise PluginError(f"{self.name}: exited {r.returncode}:\n{tail}")

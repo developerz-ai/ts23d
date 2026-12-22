@@ -58,11 +58,21 @@ export interface NeuralJob<T extends NeuralTask = NeuralTask> {
   readonly inputs?: ReadonlyMap<string, Uint8Array>;
 }
 
+/** Paid outputs in hand that are not kept yet: running the same request again fetches them from the
+ *  service at no charge, until `settle()` says they are kept. */
+export interface NeuralReceipt {
+  settle(): void;
+  /** What to delete to buy the same request anew (files, for errors). */
+  readonly where: string;
+}
+
 export interface NeuralRun<T extends NeuralTask = NeuralTask> {
   readonly result: NeuralResult<T>;
   readonly model: NeuralModelInfo;
   /** What the server said it is (`x-t3d-server` / its version field), when it said. */
   readonly server?: string;
+  /** Set by paid adapters. */
+  readonly receipt?: NeuralReceipt;
 }
 
 export interface NeuralAdapter {
@@ -165,10 +175,24 @@ export function pickModel(
   });
 }
 
-/** Checks inputs, runs the job, validates every output. Foreign throws become T3D_NEURAL_FAILED. */
+/** An error about paid outputs that are still held: say that trying again is free, and how not to. */
+export function withReceipt(e: unknown, run: Pick<NeuralRun, 'receipt'>): unknown {
+  if (!run.receipt || !isTs23dError(e)) return e;
+  return new Ts23dError(e.code, {
+    cause: e.message.slice(e.code.length + 2),
+    fix: `${e.fix}. The paid result is held: the same request fetches it again at no charge (to buy it anew, delete ${run.receipt.where})`,
+  });
+}
+
+/**
+ * Checks inputs, runs the job, validates every output. Foreign throws become T3D_NEURAL_FAILED.
+ * A paid run is settled once it is valid, unless `hold`: the caller then settles `run.receipt`
+ * when the outputs are kept.
+ */
 export async function runJob<T extends NeuralTask>(
   adapter: NeuralAdapter,
   job: NeuralJob<T>,
+  o: { readonly hold?: boolean } = {},
 ): Promise<NeuralRun<T>> {
   for (const i of inputsOf(job.task, job.request)) {
     const bytes = job.inputs?.get(i.sha256);
@@ -193,8 +217,13 @@ export async function runJob<T extends NeuralTask>(
       fix: `check the ${adapter.id} adapter and its server log`,
     });
   }
-  checkNeuralResult(job.task, run.result);
-  validateOutputs(job.task, job.request, run.result);
+  try {
+    checkNeuralResult(job.task, run.result);
+    validateOutputs(job.task, job.request, run.result);
+  } catch (e) {
+    throw withReceipt(e, run);
+  }
+  if (!o.hold) run.receipt?.settle();
   return run;
 }
 

@@ -1,6 +1,6 @@
 # 24 — The path-traced hero
 
-**What.** `t3d hero --quality path` (library: `pathHero`, `renderPathThreaded`) renders the same
+**What.** `bun run t3d hero --quality path` (library: `pathHero`, `renderPathThreaded`) renders the same
 3/4 studio shot as the raster beauty render, but with light that behaves physically: a CPU path
 tracer in `src/render/path/`, zero dependencies, no GPU, byte-deterministic.
 
@@ -38,9 +38,8 @@ naming the part, never a grey render.
 ears and nostrils glow in engines that support it.
 
 **Budget.** Committed heroes: 960×540, 16 spp + denoise (`HERO_PATH`). Measured on 4 threads:
-wolf 6.7 s of tracing, human_head ≈ 6 s, roadster_v10 (900k triangles) 13 s. Raise it only with
-a fresh shots-shard timing.
+wolf 6.7 s of tracing, human_head ≈ 6 s, roadster_v10 (900k triangles) 13 s.
 
-**Not yet.** HDRI environments, emissive (`glow`) parts as lights, sheen / anisotropy /
+**Not built.** HDRI environments, emissive (`glow`) parts as lights, sheen / anisotropy /
 iridescence lobes (raster only), refraction through thick glass (thin-slab only), a thickness
 texture for the transmission export (per-vertex thickness is baked, not yet written to the sheet).

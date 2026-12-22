@@ -1,5 +1,5 @@
 // The asset contract: what defineAsset takes (AssetDefinition), what build() receives
-// (BuildContext), budgets, real-world dimensions, measures, checks, and the compiled result.
+// (BuildContext), budgets, checks, glow, provenance, and the compiled result.
 
 import type { Clip } from './clip.ts';
 import type { Finishes, ResolvedFinish } from './finish.ts';
@@ -20,7 +20,8 @@ import type {
   SocketOptions,
   UseOptions,
 } from './part.ts';
-import type { AssetPhysics, RealMass } from './physics.ts';
+import type { AssetPhysics } from './physics.ts';
+import type { RealDimensions } from './real.ts';
 import type { Rng } from './rng.ts';
 import type { Armature, BoneOptions, LimitTolerance } from './skeleton.ts';
 import type { TextureBudget } from './texture-set.ts';
@@ -29,16 +30,26 @@ import type { WeatherCoverage } from './weather-coverage.ts';
 
 export type { HeroView } from './hero-view.ts';
 export type { IntendedCrease, IntendedGap } from './intended.ts';
+export type { Measure, RealDimensions } from './real.ts';
 
+/** What `build(ctx)` receives. Everything is added through it; what build returns is ignored. */
 export interface BuildContext {
+  /** 0 = hero detail, 1 = mid, 2 = far. Drop detail with it: `if (ctx.lod === 0) rivets(ctx)`. */
   readonly lod: Lod;
+  /** The seed `rng` started from: the asset's own, or the one `ctx.use` gave this instance. */
   readonly seed: number;
+  /** The only randomness allowed: same seed, same draws. `ctx.rng.fork('leaves')` per part. */
   readonly rng: Rng;
   /** The value for this LOD: `ctx.pick([24, 12, 6])` — segments, counts, sizes per detail level. */
   pick<T>(perLod: readonly [T, T, T]): T;
-  /** Add a named part. Names are the contract with the engine: `axle_*`, `door_*`, `rotor_*`. */
+  /**
+   * Add a named part: `ctx.part('lid', mesh, { at: [0, 0, 0.8], parent: 'crate' })`. The mesh is
+   * modelled round its pivot; `at` puts the pivot in the parent's space, metres. Names are the
+   * contract with the engine (`axle_*`, `door_*`, `rotor_*`): unique, snake_case. The part keeps
+   * the mesh itself, so do not edit it afterwards.
+   */
   part(name: string, mesh: Mesh | null, options?: PartOptions): void;
-  /** An empty pivot that other parts parent to. */
+  /** An empty pivot that other parts parent to; add it before them. It may move (`motion`). */
   group(name: string, options?: PartOptions): void;
   /** Declare a particle source (smoke, steam, dust, muzzle…) as a named node. */
   emitter(name: string, options: EmitterOptions): void;
@@ -61,12 +72,13 @@ export interface BuildContext {
   neural: NeuralReader;
 }
 
+/** What the asset may cost; `t3d build` fails above it. */
 export interface Budget {
-  /** Triangle ceiling per LOD; QA fails the build above it. */
+  /** Triangle ceiling for LOD0, LOD1 and LOD2; QA fails the build above it. */
   readonly triangles: readonly [number, number, number];
   /** Draw-call ceiling per LOD (integer ≥ 1); `t3d build` fails above it. Omitted: unchecked. */
   readonly draws?: number;
-  /** Bone cap for a skinned asset; default 64 when it has a skeleton (ADR 013). */
+  /** Bone cap for a skinned asset, an integer ≥ 1; default 64 when it has a skeleton (ADR 013). */
   readonly bones?: number;
   /**
    * Opt-in LOD0 hero texture set: one extra material at this size (ADR 012), baked from the
@@ -78,48 +90,13 @@ export interface Budget {
   readonly textureSets?: TextureBudget;
 }
 
-/** Real-world overall dimensions (metres) the QA `proportions` gate holds the model to. */
-export interface RealDimensions extends RealMass {
-  /** Along X (front-back). */
-  readonly length: number;
-  /** Along Y. */
-  readonly width: number;
-  /** Along Z. */
-  readonly height: number;
-  /** Allowed relative error per axis; default 0.05, at most 0.5. */
-  readonly tolerance?: number;
-  /** Required when `tolerance` is above the 0.05 default: why the box may be that loose. */
-  readonly why?: string;
-  /** Named spec-sheet dimensions checked against the model (QA `measures`). */
-  readonly measures?: readonly Measure[];
-}
-
-/**
- * One real-world dimension from a source, checked against the model at LOD0: the world-space
- * extent of `parts` (union of their bounds) along `axis`, or the distance between two parts'
- * centres. E.g. driver diameter = extent of `axle_driver_0` on Z; gauge = centre distance of the
- * two rail parts on Y; turret width = extent of `turret_body` on Y.
- */
-export interface Measure {
-  readonly label: string;
-  readonly value: number;
-  readonly axis: 'x' | 'y' | 'z';
-  /** Extent of these parts (prefix match: 'axle_driver_0' includes its wheels). */
-  readonly parts?: readonly string[];
-  /** Or: distance between the centres of exactly two parts along `axis`. */
-  readonly between?: readonly [string, string];
-  /** Allowed relative error; default 0.02, at most 0.5. */
-  readonly tolerance?: number;
-  /** Required when `tolerance` is above the 0.02 default: why this number may be that loose. */
-  readonly why?: string;
-  /** Where this number comes from (one of `sources`, or a page reference). */
-  readonly source?: string;
-}
-
 /** One problem a recipe's own check found. QA turns these into findings named `check`. */
 export interface CheckFinding {
+  /** What is wrong, with the measured numbers. */
   readonly message: string;
+  /** What to change. */
   readonly fix: string;
+  /** The part it is about. */
   readonly part?: string;
 }
 
@@ -165,23 +142,36 @@ export interface AssetMeta {
   readonly creators?: readonly string[];
 }
 
+/** What `defineAsset` takes. Required: `name`, `kind`, `budget`, `build`. */
 export interface AssetDefinition {
+  /** snake_case; the GLB file name and the root node. */
   readonly name: string;
+  /**
+   * What it is; QA and physics defaults follow it: 'prop', 'vehicle', 'building', 'structure',
+   * 'terrain', 'scene' (the last four never move), 'character', 'creature' (grown joints, seams).
+   */
   readonly kind: string;
+  /** One line for the gallery and the GLB's provenance. */
   readonly description?: string;
   /** Where the numbers came from: spec sheets, rosters, drawings, photos. Required for `real`. */
   readonly sources?: readonly string[];
+  /** Overall size and spec-sheet measures in metres, checked at LOD0 (±5%, measures ±2%). */
   readonly real?: RealDimensions;
+  /** Search words for the gallery. */
   readonly tags?: readonly string[];
   /** What holds the asset up; 'water': it touches no ground (default 'ground'). */
   readonly medium?: 'ground' | 'water';
+  /** Triangles per LOD, draws, bones, textures: a preset (`BUDGETS.prop`) or your own numbers. */
   readonly budget: Budget;
+  /** Integer the asset's `ctx.rng` starts from; default 1. */
   readonly seed?: number;
-  /** The recipe's own physical intent, enforced by QA (see Check). */
+  /** The recipe's own physical intent, enforced by QA: `checks: [touches('lamp', 'post')]`. */
   readonly checks?: readonly Check[];
   /** SPDX id or licence URL for the generated asset, e.g. 'CC0-1.0'. Written into the GLB. */
   readonly license?: string;
+  /** e.g. '© 2026 Jane Doe'. */
   readonly copyright?: string;
+  /** Names written into the GLB's provenance. */
   readonly creators?: readonly string[];
   /** Emissive part sets; `t3d build` writes them as glowing materials. */
   readonly glow?: readonly Glow[];
@@ -240,6 +230,10 @@ export interface AssetDefinition {
   readonly clips?: readonly Clip[];
   /** Default beauty camera (hero, review, critique): `{ azDeg, elDeg, fovDeg }` or `{ eye, target }`. */
   readonly hero?: HeroView;
+  /**
+   * Adds every part through `ctx`, once per LOD. Synchronous and repeatable: no await, no
+   * Math.random, no clock; load files at the top of the module.
+   */
   build(ctx: BuildContext): void;
 }
 

@@ -10,8 +10,7 @@ is a general, reusable principle.
 `[P]` = practitioner consensus I could not pin to one primary source; treat it as a strong default,
 not a fact. Numbers carry their source or are marked `[P]`.
 
-Current Cinderhorn renders reviewed for this note: `tmp/dragon/look_hero.png`, `look_side.png`,
-`look_rear.png` (2026-11-07). Recipe observations are tagged **(seen)**.
+Observations on the `recipes/dragon` renders of 2026-11-07 are tagged **(seen)**; the recipe has changed since.
 
 ---
 
@@ -277,9 +276,8 @@ Same sources and rules apply; brute-specific points:
 - `kinds/head` (`HEADS.orc` and the `HeadParams` knobs `brow`, `cheeks`, `jaw.muzzle/width/underbite`,
   `cranium`) already covers a brute head; a two-headed ogre = two `head()` calls placed on one neck
   sculpt group, each with its own overrides. `head-tone.ts` gives the painted tone.
-- Body: today there is no brute body kind (`kinds/planned.ts` `creature()` shipped (src/kinds/creature.ts), M4). Build it in a
-  recipe from `recipes/_lib/creature/` (`skin` chains for limbs, `sculptPart` for the torso) until the
-  kind ships: fat as **ellipsoid add edits with large blend** hanging below the muscle mass; folds as
+- Body: `creature()` with `skeleton: 'biped'`, or your own sculpt from `recipes/_lib/creature/` (`skin` chains for limbs, `sculptPart` for the
+  torso): fat as **ellipsoid add edits with large blend** hanging below the muscle mass; folds as
   **thin torus/capsule subtract edits with small blend** at the belt line, neck and wrists.
 - Bust gear: `head-armour.ts` (spiked pauldrons), `head-garb.ts` (vest/scarf) show the pattern for
   oversized gear; scale spike size to the frame, not to a human.
@@ -303,23 +301,15 @@ Same sources and rules apply; brute-specific points:
 | Glow focus | `glow` declaration on `eye_*` (already), optionally throat/runes. |
 | Checks | `real` + `measures` (allometry), `checks: [touches(...), clear(...), symmetric(...)]`, `ctx.joint` + QA `joints`, `floating-parts`, `clashes`; LOD gates `lodSilhouette`, `lodTriangles`. |
 
-### Checks that could enforce these (proposed, not shipped)
-1. **Silhouette readability at LOD2** — render the LOD2 black silhouette from side/front/top at ~128 px
-   and compare with LOD0 (IoU ≥ 0.9). `qa.silhouetteIoU` exists as a **planned** stub
-   (`src/qa/gates.ts`); `lodSilhouette` already guards the bounding box only.
-2. **Value contrast / gradient** — from the vertex colours, mean luminance of the top 25 % of height
-   minus the bottom 25 % ≥ some margin (VALVE-ART gradient); head-region local contrast ≥ body
-   contrast. Implementable as a recipe `Check` over the compiled mesh today.
-3. **Wing-root joint** — `ctx.joint('wing_root_l', …)` at the humerus head, so QA `joints` reports
-   `T3D_JOINT_GAP` / `T3D_JOINT_BURIED`; plus `touches('wing_l', 'body')` and a check that the
-   membrane's flank line lies on the body surface (point-to-surface distance ≤ 2 cm, via
-   `qa.inspect`/`pointTriangleDistance`).
-4. **Allometry** — `measures` for head length / body length (stylised band 0.15–0.2), tail length /
-   total, forearm girth ≥ upper-arm girth (brutes), hand length / head height (brutes ≥ 1).
-5. **Rhythm** — a recipe check that a spine/plate row's size sequence isn't flat (coefficient of
-   variation ≥ 0.2).
-6. **Area of rest** — fraction of LOD0 vertices with strong relief ≤ 60 %: cheap proxy for "not
-   everything detailed".
+### Checks
+| Principle | Check |
+|---|---|
+| Silhouette reads at LOD2 | `silhouetteReads`, `assertLodSilhouette` |
+| Contrast sits on the focal part, value rises from feet to head | `art: { focal }` + `assertArt` (`focalPoint`, `grounded`) |
+| Areas of rest | `restAreas` |
+| Wing root | `ctx.joint('wing_root_l', …)` at the humerus head, so QA `joints` reports a gap or a buried end; `touches('wing_l', 'body')`; `connect: { as: 'grown' }` |
+| Allometry | `checkCreature`; `measures` for head ÷ body length (stylised 0.15–0.2), tail ÷ total, forearm girth ≥ upper-arm girth and hand length ≥ head height on brutes |
+| Rhythm | your own recipe test: the coefficient of variation of a spine row's sizes is at least 0.2 |
 
 ---
 

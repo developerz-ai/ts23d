@@ -44,6 +44,16 @@ describe('importGlb: failures first', () => {
     };
     expect(code(() => importGlb(src(packGlb(json, new Uint8Array(12)))))).toBe('T3D_IMPORT_GLB');
   });
+  test('a list entry that is no object → T3D_IMPORT_GLB, not a TypeError', () => {
+    for (const primitives of [[null], ['x']]) {
+      const json = { asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }] };
+      const file = packGlb(
+        { ...json, nodes: [{ mesh: 0 }], meshes: [{ primitives }] },
+        new Uint8Array(4),
+      );
+      expect(code(() => importGlb(src(file)))).toBe('T3D_IMPORT_GLB');
+    }
+  });
   test('Draco-compressed → T3D_IMPORT_UNSUPPORTED', () => {
     const json = { asset: { version: '2.0' }, extensionsRequired: ['KHR_draco_mesh_compression'] };
     expect(code(() => importGlb(src(packGlb(json, new Uint8Array()))))).toBe(

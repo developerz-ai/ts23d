@@ -112,7 +112,12 @@ it('draws the hero LOD0 and the far LOD2 whatever --lods builds (D559)', async (
     // `build` (shots on by default) draws the hero from LOD0 too, whatever --lods builds.
     const hero = async (picked: string): Promise<Uint8Array> => {
       const dir = join(out, `build-${picked}`);
-      await buildOne(lodpick, parseArgs(['build', 'lodpick.ts', '--lods', picked, '--out', dir]));
+      // Small images: which LOD is drawn is the question, not how it looks.
+      const small = ['--size', '160x90', '--sheet-size', '512'];
+      await buildOne(
+        lodpick,
+        parseArgs(['build', 'lodpick.ts', '--lods', picked, '--out', dir, ...small]),
+      );
       return new Uint8Array(await Bun.file(join(dir, 'lodpick', 'hero.png')).arrayBuffer());
     };
     expect(await hero('1')).toEqual(await hero('0,1,2'));

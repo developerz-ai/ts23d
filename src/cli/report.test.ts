@@ -1,4 +1,5 @@
 import { expect, it } from 'bun:test';
+import { join } from 'node:path';
 import type { Finding } from '../qa/index.ts';
 import { envelope, findingLine, foldLods, jsonStdout, lodLabel } from './report.ts';
 
@@ -91,4 +92,15 @@ it('--json: a direct process.stdout.write goes to stderr too; the envelope stays
   }
   expect(err).toEqual(['recipe noise\n']);
   expect(out).toEqual(['{"ok":true,"data":2}\n', 'after\n']);
+});
+
+it('--json: what Bun prints natively (table, dir, group, count) goes to stderr too', () => {
+  const script = `import { envelope, jsonStdout } from ${JSON.stringify(join(import.meta.dir, 'report.ts'))};
+jsonStdout();
+console.table([{ a: 1 }]); console.dir({ b: 2 }); console.group('g'); console.count('c');
+console.groupEnd(); console.time('t'); console.timeEnd('t');
+envelope(true, 1);`;
+  const p = Bun.spawnSync(['bun', '-e', script], { stdout: 'pipe', stderr: 'pipe' });
+  expect(p.stdout.toString()).toBe('{"ok":true,"data":1}\n');
+  for (const said of ['b: 2', 'g', 'c: 1', 't: ']) expect(p.stderr.toString()).toContain(said);
 });

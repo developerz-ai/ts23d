@@ -5,8 +5,8 @@
 
 import { dmath } from '@developerz.ai/ts23d/core';
 import { estimateSeconds, isHeavy } from './lod-policy.ts';
+import type { Subject } from './subject.ts';
 import { clearMessage, endInMessage, type LoadingParts, loadingParts } from './viewer-fallback.ts';
-import type { Subject } from './viewer-load.ts';
 
 const q = <T extends Element>(root: ParentNode, sel: string): T | null =>
   root.querySelector<T>(sel);
@@ -61,13 +61,13 @@ export class Progress {
     this.busy.removeAttribute('aria-busy');
   }
 
-  /** Stop the bar and leave why `name` failed on screen in its place (no retry loop). */
+  /** Stop the bar and leave why `name` failed on screen in its place, with a "Try again" button. */
   fail(name: string, error: unknown): string {
     const why = error instanceof Error ? error.message : String(error);
     const message = `${name} failed to compile: ${why}`;
     console.error(`ts23d: ${message}`, error);
     this.stop();
-    endInMessage(this.parts, message);
+    endInMessage(this.parts, message, true);
     return message;
   }
 }

@@ -29,7 +29,7 @@ import { importRig } from './import-rig.ts';
 import { jointCentroids, type SkinnedPrimitive, skinPrimitive } from './import-skin.ts';
 import { importTextures, type TextureOptions } from './import-textures.ts';
 import { weldExact } from './import-weld.ts';
-import { sha256Hex } from './sha256.ts';
+import { sha256Of } from './sha256.ts';
 
 /** Bytes in hand (a `ctx.neural` output, a fetched file): hashed here, no cache entry needed. */
 export interface InlineModel {
@@ -69,18 +69,12 @@ export interface ImportedModel {
 /** Parsed models kept (LOD arrays + texture bytes each): the newest few, not every file ever read. */
 const MEMO_KEEP = 8;
 const memo = new Map<string, ImportedModel>();
-const hashes = new WeakMap<Uint8Array, string>();
 
 function resolve(source: ImportSource | InlineModel): ImportSource {
   if ('sha256' in source) return source;
-  let sha256 = hashes.get(source.bytes);
-  if (sha256 === undefined) {
-    sha256 = sha256Hex(source.bytes);
-    hashes.set(source.bytes, sha256);
-  }
   return {
     path: 'inline bytes',
-    sha256,
+    sha256: sha256Of(source.bytes),
     license: source.license,
     author: source.author,
     url: source.url ?? 'inline bytes',

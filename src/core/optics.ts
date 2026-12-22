@@ -4,6 +4,7 @@
 
 import { type Colour, fail, lin, range } from './finish.ts';
 import type { Surface } from './part.ts';
+import { checkKeys, didYouMean, type Keys } from './suggest.ts';
 import type { Vec3 } from './vec.ts';
 
 /** Surfaces that let light through (KHR_materials_transmission + _ior + _volume). */
@@ -17,11 +18,22 @@ export interface Optics {
   readonly thickness?: number;
   /** Colour white light becomes after `attenuationDistance` metres inside (Beer–Lambert). */
   readonly attenuationColour?: Colour;
+  /** Metres; 0 = no absorption. */
   readonly attenuationDistance?: number;
+  /** 0..1: 0 = clear, 0.2 = frosted. */
   readonly roughness?: number;
   /** Share of light transmitted 0..1. */
   readonly transmission?: number;
 }
+
+const KEYS: Keys<Optics> = {
+  ior: true,
+  thickness: true,
+  attenuationColour: true,
+  attenuationDistance: true,
+  roughness: true,
+  transmission: true,
+};
 
 export interface ResolvedOptics {
   readonly ior: number;
@@ -108,10 +120,11 @@ export function opticsOf(
     const o = s ? optics?.[s] : undefined;
     if (!s || !o)
       throw fail(
-        `optics.${k} in '${asset}' is not a see-through surface`,
+        `optics.${k} in '${asset}' is not a see-through surface${didYouMean(k, TRANSMISSIVE)}`,
         `use one of: ${TRANSMISSIVE.join(', ')}`,
       );
     const w = `'${asset}' optics.${s}`;
+    checkKeys(w, o, KEYS, { attenuationColor: 'attenuationColour', colour: 'attenuationColour' });
     range(`${w}.ior`, o.ior, 1, 3, 'water 1.33, ice 1.31, glass 1.5, diamond 2.42');
     range(
       `${w}.thickness`,

@@ -66,7 +66,7 @@ it('every recipe folder is one unit of each kind', async () => {
     );
 });
 
-it('a unit’s key covers its tests, and its inputs leave out the committed renders', async () => {
+it('a unit’s key covers its tests, and its inputs leave out what shots writes', async () => {
   const dir = 'tmp/units-test/recipes/crate';
   const u = {
     ...unit('gate', 'crate'),
@@ -86,6 +86,10 @@ it('a unit’s key covers its tests, and its inputs leave out the committed rend
     const rendered = await unitKeys()(u);
     expect(rendered.key).not.toBe(tested.key);
     expect(rendered.inputs).toBe(tested.inputs);
+    await Bun.write(`${dir}/README.md`, '# Crate');
+    const noted = await unitKeys()(u);
+    expect(noted.key).not.toBe(rendered.key);
+    expect(noted.inputs).toBe(tested.inputs);
   } finally {
     await rm('tmp/units-test', { recursive: true, force: true });
   }

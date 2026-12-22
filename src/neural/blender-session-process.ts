@@ -9,6 +9,14 @@
 // Recovery from a dead owner is therefore just the next link; there is nothing to steal.
 
 import { type SessionUnreachable, sessionRequest, socketPath } from './blender-session-wire.ts';
+import {
+  hasProc,
+  ownerAlive,
+  type ProcOwner,
+  procStartTime,
+  signalZero,
+  thisOwner,
+} from './proc-owner.ts';
 import { failed } from './wire.ts';
 
 const POLL_MS = 50;
@@ -29,10 +37,8 @@ export interface SessionLock {
   release(): Promise<void>;
 }
 
-interface LockOwner {
+interface LockOwner extends ProcOwner {
   readonly token: string;
-  readonly pid: number;
-  readonly startTime?: string;
   readonly released?: boolean;
 }
 
@@ -50,26 +56,6 @@ export async function readJson<T>(path: string): Promise<T | undefined> {
 export const newToken = async (): Promise<string> => {
   const { randomUUID } = await import('node:crypto');
   return randomUUID().replaceAll('-', '');
-};
-
-/** When `pid` started, in the kernel's ticks since boot; undefined when it (or /proc) is absent. */
-export async function procStartTime(pid: number, proc = '/proc'): Promise<string | undefined> {
-  const { readFile } = await import('node:fs/promises');
-  const stat = await readFile(`${proc}/${pid}/stat`, 'utf8').catch(() => undefined);
-  // The command name may hold spaces and parentheses: count from after its closing one.
-  return stat?.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
-}
-
-const hasProc = async (proc: string): Promise<boolean> =>
-  (await procStartTime(process.pid, proc)) !== undefined;
-
-const signalZero = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 /** True only for the very process this session started (a zombie has no arguments: false). */
@@ -154,11 +140,6 @@ export async function endSession(
   );
 }
 
-async function ownerAlive(o: LockOwner): Promise<boolean> {
-  if (await hasProc('/proc')) return (await procStartTime(o.pid)) === o.startTime;
-  return signalZero(o.pid);
-}
-
 const code = (e: unknown): string | undefined => (e as NodeJS.ErrnoException).code;
 
 /** The generations of `name`'s lock that exist, lowest first. */
@@ -185,8 +166,7 @@ export async function takeSessionLock(
   const root = dirname(dir);
   const file = (n: number): string => `${dir}.lock.${n}`;
   const token = await newToken();
-  const startTime = await procStartTime(process.pid);
-  const mine: LockOwner = { token, pid: process.pid, ...(startTime ? { startTime } : {}) };
+  const mine: LockOwner = { token, ...(await thisOwner()) };
   const draft = `${dir}.draft.${token}`;
   await writeFile(draft, JSON.stringify(mine), { mode: 0o600 });
   try {

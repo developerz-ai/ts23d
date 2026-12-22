@@ -2,10 +2,12 @@
 // holds the changed file; a new recipe folder builds; flags pass through to every rebuild.
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFlags, cliEntry, dependants, entriesOf, importGraph, startWatch } from './watch.ts';
+import { entriesOf } from './entries.ts';
+import { cliEntry } from './package-root.ts';
+import { buildFlags, dependants, importGraph, startWatch } from './watch.ts';
 
 let dir = '';
 const put = (rel: string, text: string): string => {
@@ -32,30 +34,107 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 function harness(results: number[] = []) {
   const builds: string[][] = [];
   const log: string[] = [];
+  const watched: string[] = [];
+  const closed: string[] = [];
+  let clock = 0;
   const w = startWatch([join(dir, 'assets')], {
     build: async (files) => {
       builds.push(files.map((f) => f.slice(dir.length + 1)));
       return results.shift() ?? 0;
     },
-    watch: () => ({ close() {} }),
+    watch: (d) => {
+      watched.push(d.slice(dir.length + 1));
+      return { close: () => void closed.push(d.slice(dir.length + 1)) };
+    },
     log: (l) => log.push(l),
+    // Each reading is 1.5 s after the last: a build takes exactly that.
+    now: () => (clock += 1500),
     debounceMs: 1,
   });
-  return { w, builds, log };
+  return { w, builds, log, watched, closed };
 }
 
 describe('t3d build --watch', () => {
   it('a failing build is reported and the watch goes on', async () => {
     const { w, builds, log } = harness([1, 0]);
     await w.first();
-    expect(log.some((l) => l.includes('exited 1') && l.includes('still watching'))).toBe(true);
+    expect(log).toContain('t3d watch: build exited 1 after 1.5 s; fix and save, still watching');
     w.changed([join(dir, 'assets/crate/crate.ts')]);
     await w.flush();
     expect(builds.at(-1)).toEqual(['assets/crate/crate.ts']);
+    expect(log.at(-1)).toBe('t3d watch: crate built in 1.5 s');
+    w.close();
+  });
+
+  it('a save during its own build stops that build and rebuilds once, whatever the saves', async () => {
+    const stopped: boolean[] = [];
+    let release = (): void => {};
+    const w = startWatch([join(dir, 'assets/crate/crate.ts')], {
+      build: (_files, stop) =>
+        new Promise((done) => {
+          const end = (): void => {
+            stopped.push(stop.aborted);
+            done(stop.aborted ? 143 : 0);
+          };
+          stop.addEventListener('abort', end, { once: true });
+          release = end;
+        }),
+      watch: () => ({ close() {} }),
+      log: () => {},
+      now: () => 0,
+      debounceMs: 1,
+    });
+    const first = w.first();
+    await Bun.sleep(0);
+    const file = join(dir, 'assets/crate/crate.ts');
+    w.changed([file]);
+    const second = w.flush();
+    while (stopped.length === 0) await Bun.sleep(0);
+    await Bun.sleep(0);
+    release();
+    await Promise.all([first, second]);
+    expect(stopped).toEqual([true, false]);
+    w.close();
+  });
+
+  it("a recipe's new model output rebuilds it, and only it", async () => {
+    const { w, builds, watched } = harness();
+    await w.first();
+    put('assets/wolf/neural/abc/record.json', '{}');
+    w.changed([join(dir, 'assets/wolf/neural')]);
+    await w.flush();
+    expect(builds.at(-1)).toEqual(['assets/wolf/wolf.ts']);
+    // From now on the folder itself is watched, for the next key.
+    expect(watched).toContain('assets/wolf/neural');
+    w.changed([join(dir, 'assets/wolf/neural/def')]);
+    await w.flush();
+    expect(builds).toHaveLength(3);
+    w.close();
+  });
+
+  it('a recipe folder removed and made again (a branch switch) is watched again', async () => {
+    const { w, watched, closed } = harness();
+    await w.first();
+    rmSync(join(dir, 'assets/crate'), { recursive: true });
+    w.changed([join(dir, 'assets/crate')]);
+    await w.flush();
+    expect(closed).toContain('assets/crate');
+    const before = watched.filter((d) => d === 'assets/crate').length;
+    put('assets/crate/crate.ts', 'export const c = 2;\n');
+    w.changed([join(dir, 'assets/crate')]);
+    await w.flush();
+    expect(watched.filter((d) => d === 'assets/crate')).toHaveLength(before + 1);
     w.close();
   });
 
   it('entries: <dir>/<n>/<n>.ts, never _lib, tests or style.ts', () => {
+    const e = entriesOf([join(dir, 'assets')]).map((f) => f.slice(dir.length + 1));
+    expect(e).toEqual(['assets/crate/crate.ts', 'assets/wolf/wolf.ts']);
+  });
+
+  it('entries: an editor lock file (a link to nowhere) and hidden files are not recipes', () => {
+    symlinkSync('user@host.1234', join(dir, 'assets/.#style.ts'));
+    symlinkSync('/nowhere/fox.ts', join(dir, 'assets/fox.ts'));
     const e = entriesOf([join(dir, 'assets')]).map((f) => f.slice(dir.length + 1));
     expect(e).toEqual(['assets/crate/crate.ts', 'assets/wolf/wolf.ts']);
   });

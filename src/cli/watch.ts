@@ -1,9 +1,10 @@
 // `t3d build --watch <recipes…|dir>`: build once, then rebuild on save. A change to any file in a
-// recipe's import graph (its own sibling modules, `_lib/` parts, the style bible) rebuilds exactly
-// the recipe entries that import it, debounced. Each rebuild is a child `t3d build` with the same
+// recipe's import graph (its own sibling modules, `_lib/` parts, the style bible) or in its neural/
+// folder rebuilds exactly the recipe entries it belongs to, debounced, and says how long it took. A
+// save while its recipe builds stops that build and starts over: nobody waits for an old shape
+// (outputs are written whole, write-file.ts, so a stopped build leaves no half file). Each rebuild is a child `t3d build` with the same
 // flags, so watch writes the same bytes as a plain build; a failing recipe prints its findings
-// and the watch goes on. A directory argument means its entries: `<dir>/<n>/<n>.ts` and
-// `<dir>/<n>.ts` (not `_*`, `*.test.ts`, `style.ts`, `index.ts`).
+// and the watch goes on. A directory argument means its entries (entries.ts).
 
 import {
   existsSync,
@@ -13,46 +14,11 @@ import {
   type WatchListener,
   watch,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { Ts23dError } from '../core/index.ts';
+import { entriesOf, isDir } from './entries.ts';
 import { SWITCHES, usage, VALUED } from './flags.ts';
-
-const SKIP = /(^_|\.test\.ts$|\.d\.ts$|^style\.ts$|^index\.ts$)/;
-
-/** Recipe entry files under `dir`, sorted. */
-export function recipeEntries(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  const out: string[] = [];
-  for (const name of readdirSync(dir).sort()) {
-    if (SKIP.test(name)) continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) {
-      const entry = join(p, `${name}.ts`);
-      if (existsSync(entry)) out.push(entry);
-    } else if (name.endsWith('.ts')) out.push(p);
-  }
-  return out;
-}
-
-const isDir = (p: string): boolean => existsSync(p) && statSync(p).isDirectory();
-
-/** Files and directories → recipe entry files (a directory expands to its entries). */
-export function entriesOf(paths: readonly string[]): string[] {
-  return paths.flatMap((p) => (isDir(p) ? recipeEntries(p) : [p]));
-}
-
-/** Each directory argument holding no recipe entry: building it would build nothing (D560). */
-export function emptyRecipeDirs(paths: readonly string[]): { dir: string; error: Ts23dError }[] {
-  return paths
-    .filter((p) => isDir(p) && recipeEntries(p).length === 0)
-    .map((dir) => ({
-      dir,
-      error: new Ts23dError('T3D_RECIPE_NOT_FOUND', {
-        cause: `directory '${dir}' holds no recipe: no <dir>/<name>/<name>.ts or <dir>/<name>.ts entry`,
-        fix: `point at a recipe file or the folder that holds them (e.g. recipes/), or add ${join(dir, '<name>', '<name>.ts')} exporting defineAsset({...})`,
-      }),
-    }));
-}
+import { cliEntry } from './package-root.ts';
 
 const transpiler = new Bun.Transpiler({ loader: 'ts' });
 
@@ -97,15 +63,20 @@ export function importGraph(entries: readonly string[]): Map<string, Set<string>
   return users;
 }
 
+/** The recipe's committed model outputs: not imported, but every build reads them (ADR 014). */
+const neuralOf = (entry: string): string => join(dirname(resolve(entry)), 'neural');
+
 /** The entries to rebuild for a set of changed files, in entry order. */
 export function dependants(
   graph: ReadonlyMap<string, ReadonlySet<string>>,
   entries: readonly string[],
   changed: Iterable<string>,
 ): string[] {
-  const hit = new Set<string>();
-  for (const f of changed) for (const e of graph.get(resolve(f)) ?? []) hit.add(e);
-  return entries.filter((e) => hit.has(resolve(e)));
+  const files = [...changed].map((f) => resolve(f));
+  const hit = new Set(files.flatMap((f) => [...(graph.get(f) ?? [])]));
+  return entries.filter(
+    (e) => hit.has(resolve(e)) || files.some((f) => `${f}${sep}`.startsWith(neuralOf(e) + sep)),
+  );
 }
 
 /** argv minus `build`, `--watch` and the positional files: the flags every rebuild repeats. */
@@ -123,62 +94,83 @@ export function buildFlags(argv: readonly string[]): { files: string[]; flags: s
 }
 
 export interface WatchDeps {
-  /** One child build of `files`; resolves to its exit code. */
-  readonly build: (files: readonly string[]) => Promise<number>;
+  /** One child build of `files`; resolves to its exit code. `stop` ends it early. */
+  readonly build: (files: readonly string[], stop: AbortSignal) => Promise<number>;
   readonly watch: (dir: string, on: WatchListener<string>) => { close(): void };
   readonly log: (line: string) => void;
+  readonly now: () => number;
   readonly debounceMs: number;
-}
-
-/**
- * The CLI entry a rebuild runs: `bin.ts` beside this file (source), `bin.js` (the published
- * dist/cli/), `cli/bin.js` (dist/ when bundled into a chunk), else the script Bun started with.
- */
-export function cliEntry(dir: string = import.meta.dir, main: string = Bun.main): string {
-  return (
-    [join(dir, 'bin.ts'), join(dir, 'bin.js'), join(dir, 'cli', 'bin.js')].find((f) =>
-      existsSync(f),
-    ) ?? main
-  );
 }
 
 const childBuild =
   (flags: readonly string[]) =>
-  async (files: readonly string[]): Promise<number> => {
+  async (files: readonly string[], stop: AbortSignal): Promise<number> => {
     const p = Bun.spawn([process.execPath, cliEntry(), 'build', ...files, ...flags], {
       stdio: ['ignore', 'inherit', 'inherit'],
+      signal: stop,
     });
     return p.exited;
   };
 
 /** A running watch: `changed(files)` is what the file watcher calls; `close()` stops it. */
 export function startWatch(paths: readonly string[], deps: WatchDeps) {
-  const roots = paths.filter((p) => existsSync(p) && statSync(p).isDirectory());
+  const roots = paths.filter(isDir);
   let entries = entriesOf(paths);
   let graph = importGraph(entries);
-  const watchers = new Map<string, { close(): void }>();
+  /** Folder → its watcher, and which folder that was: a branch switch removes and remakes them. */
+  const watchers = new Map<string, { readonly ino: number; close(): void }>();
   let pending = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Entries waiting for the build that runs now: saves during it end in one rebuild. */
+  let due = new Set<string>();
+  let current: { readonly files: readonly string[]; readonly stop: AbortController } | undefined;
   let running: Promise<void> = Promise.resolve();
 
   const rebuild = async (files: readonly string[]): Promise<void> => {
     if (!files.length) return;
-    deps.log(`t3d watch: building ${files.map((f) => basename(f, '.ts')).join(', ')}`);
-    const code = await deps.build(files);
-    if (code !== 0) deps.log(`t3d watch: build exited ${code}; fix and save, still watching`);
+    const stop = new AbortController();
+    current = { files, stop };
+    const names = files.map((f) => basename(f, '.ts')).join(', ');
+    deps.log(`t3d watch: building ${names}`);
+    const start = deps.now();
+    const code = await deps.build(files, stop.signal);
+    current = undefined;
+    if (stop.signal.aborted) return; // everything in it was saved again: the next build has it
+    const took = `${((deps.now() - start) / 1000).toFixed(1)} s`;
+    deps.log(
+      code === 0
+        ? `t3d watch: ${names} built in ${took}`
+        : `t3d watch: build exited ${code} after ${took}; fix and save, still watching`,
+    );
   };
   const subdirs = (r: string): string[] =>
     readdirSync(r)
       .map((n) => join(r, n))
-      .filter((p) => statSync(p).isDirectory());
+      .filter(isDir);
   const follow = (): void => {
-    const dirs = [...roots, ...roots.flatMap(subdirs), ...[...graph.keys()].map((f) => dirname(f))];
-    for (const dir of new Set(dirs.map((d) => resolve(d))))
-      if (!watchers.has(dir))
-        watchers.set(
-          dir,
-          deps.watch(dir, (_e, name) => name && changed([join(dir, name)])),
-        );
+    const dirs = [
+      ...roots.filter(isDir),
+      ...roots.filter(isDir).flatMap(subdirs),
+      ...entries.map(neuralOf),
+      ...[...graph.keys()].map((f) => dirname(f)),
+      ...watchers.keys(), // a folder that is gone is let go
+    ];
+    for (const dir of new Set(dirs.map((d) => resolve(d)))) {
+      const ino = isDir(dir) ? statSync(dir).ino : undefined;
+      if (watchers.get(dir)?.ino === ino) continue;
+      watchers.get(dir)?.close();
+      watchers.delete(dir);
+      if (ino === undefined) continue;
+      const w = deps.watch(dir, (_e, name) => name && changed([join(dir, name)]));
+      watchers.set(dir, { ino, close: () => w.close() });
+    }
+  };
+  const drain = async (): Promise<void> => {
+    while (due.size > 0) {
+      const files = entries.filter((e) => due.has(e) && existsSync(e));
+      due = new Set();
+      await rebuild(files);
+    }
   };
   const flush = (): Promise<void> => {
     clearTimeout(timer);
@@ -189,7 +181,9 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
     const hit = new Set([...dependants(graph, entries, now), ...fresh]);
     graph = importGraph(entries);
     follow();
-    running = running.then(() => rebuild(entries.filter((e) => hit.has(e) && existsSync(e))));
+    for (const e of hit) due.add(e);
+    if (current?.files.every((f) => hit.has(f))) current.stop.abort();
+    running = running.then(drain);
     return running;
   };
   const changed = (files: readonly string[]): void => {
@@ -199,7 +193,11 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   };
   follow();
   return {
-    first: (): Promise<void> => (running = running.then(() => rebuild(entries))),
+    first: (): Promise<void> => {
+      due = new Set(entries);
+      running = running.then(drain);
+      return running;
+    },
     changed,
     flush,
     close: (): void => {
@@ -227,6 +225,7 @@ export async function watchMain(argv: readonly string[]): Promise<number> {
     build: childBuild(flags),
     watch: (dir, on) => watch(dir, on),
     log: (line) => console.error(line),
+    now: () => performance.now(),
     debounceMs: 150,
   });
   await w.first();

@@ -55,6 +55,10 @@ export async function liveHeld(
   return out;
 }
 
-/** CPU tokens this process runs under (its own grant or an inherited one); undefined: unqueued. */
+/**
+ * CPU tokens this process runs under (its own grant or an inherited one); undefined: unqueued. The
+ * last one listed: a grant inherited from a parent that has since died stays in the environment
+ * ahead of the one this process took for itself.
+ */
 export const grantedCpu = (env: Readonly<MutableEnv> = process.env): number | undefined =>
-  parseHeld(env).find((h) => h.cls === 'cpu')?.weight;
+  parseHeld(env).findLast((h) => h.cls === 'cpu')?.weight;

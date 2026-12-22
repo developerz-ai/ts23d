@@ -90,8 +90,8 @@ checks: [touches('guard', 'blade'), touches('grip', 'guard'), touches('pommel', 
 ## Reuse
 `extrudeSvg` (blade and guard profiles from a drawing; `bevel` for edges), `latheSvg` (pommels),
 `sweep` (grip wrap, bowstring), `rivet_row`, `sculpt` (fantasy ornament). Characters holding them:
-`ctx.use` into a hand socket ([characters](../characters/characters-creatures.md)). Shared weapon
-modules go in `recipes/_lib/weapons/`.
+`ctx.use` into a hand socket ([characters](../characters/characters-creatures.md)). A weapon module two
+recipes share goes under `recipes/_lib/`.
 
 ## Sources
 - Royal Armouries collections: https://collections.royalarmouries.org/

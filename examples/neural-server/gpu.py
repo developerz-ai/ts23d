@@ -56,7 +56,8 @@ def free_mib() -> int | None:
 
 
 def lease_path() -> Path:
-    home = Path(os.environ.get("TS23D_HOME", Path.home() / ".ts23d"))
+    # Empty = unset, and `~/` is the home directory, as t3d reads it: both must meet at one lock.
+    home = Path(os.environ.get("TS23D_HOME") or "~/.ts23d").expanduser()
     d = home / "gpu"
     d.mkdir(parents=True, exist_ok=True)
     return d / "machine.lock"

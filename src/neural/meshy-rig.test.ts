@@ -9,9 +9,9 @@ import { readGlb } from './glb-read.ts';
 import { packGlb, writeMeshGlb } from './glb-write.ts';
 import { MESHY_RIG_MODEL, meshyAdapter } from './meshy-adapter.ts';
 import { FAKE_API, FAKE_CDN, type FakeReply, fakeMeshy } from './meshy-fake.ts';
-import { memoryPending } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
 import { glbTriangles, type MeshyAnimation, resolveClips } from './meshy-rig.ts';
+import { memoryPending } from './pending-store.ts';
 import { sha256Hex } from './sha256.ts';
 
 const api = fakeMeshy();

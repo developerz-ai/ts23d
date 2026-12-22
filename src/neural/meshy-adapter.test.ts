@@ -10,8 +10,8 @@ import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
 import { MESHY_TERMS, meshyAdapter } from './meshy-adapter.ts';
 import { FAKE_API, FAKE_CDN, type FakeReply, fakeMeshy } from './meshy-fake.ts';
-import { memoryPending } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
+import { memoryPending } from './pending-store.ts';
 import { neuralCache } from './recipe-cache.ts';
 import { recordJson } from './record.ts';
 import { sha256Hex } from './sha256.ts';
@@ -153,10 +153,28 @@ describe('meshyAdapter: failures first', () => {
     script.fileType = 'application/octet-stream';
     expect((await err(image(opts()))).code).toBe('T3D_NEURAL_OUTPUT_INVALID');
   });
-  test('a GLB over maxTriangles is refused', async () => {
-    script.polls = [done()];
-    const e = await err(image(opts(), { ...IMAGE_REQ, maxTriangles: 2 }));
+  test('a GLB over maxTriangles is refused; asking again fetches it, it is not bought twice', async () => {
+    const pending = memoryPending();
+    script.polls = [done(), done()];
+    const small = { ...IMAGE_REQ, maxTriangles: 2 };
+    const e = await err(image(opts({ pending }), small));
     expect([e.code, e.message.includes('cap 2')]).toEqual(['T3D_NEURAL_OUTPUT_INVALID', true]);
+    expect(e.fix).toContain('fetches it again at no charge');
+    await err(image(opts({ pending }), small));
+    expect(posts('v1/image-to-3d').length).toBe(1);
+  });
+  test('a result over the recipe cap is not bought again when it is asked with keep: local', async () => {
+    const pending = memoryPending();
+    script.polls = [done(), done()];
+    const job = { task: 'mesh' as const, request: IMAGE_REQ, inputs };
+    const cache = () => neuralCache({ recipe: 'wolf', capBytes: 10 });
+    const e = await err(cache().fill(meshyAdapter(opts({ pending })), job));
+    expect([e.message.includes('cap 10'), e.fix.includes("keep: 'local'")]).toEqual([true, true]);
+    expect(e.fix).toContain('at no charge');
+    await cache().fill(meshyAdapter(opts({ pending })), { ...job, keep: 'local' });
+    expect(posts('v1/image-to-3d').length).toBe(1);
+    // Kept now: only the memo "these bytes came from task i-1" is left.
+    expect([...pending.map.keys()]).toEqual([`glb:${sha256Hex(GLB)}`]);
   });
   test('SUCCEEDED without model_urls.glb, or an unsupported image type → T3D_NEURAL_FAILED', async () => {
     script.polls = [done(null)];

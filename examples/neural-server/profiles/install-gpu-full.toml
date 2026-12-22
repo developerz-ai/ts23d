@@ -1,5 +1,5 @@
-# `t3d setup gpu-full`: a 24 GB card (measured on an RTX 3090, sm_86). The core stack is the one
-# ~/workspace/lab/neural-models/SETUP.md proved on 2026-11-15: Python 3.12, torch 2.6.0+cu124, a
+# `t3d setup gpu-full`: a 24 GB card (measured on an RTX 3090, sm_86). The core stack was
+# proven on 2026-11-15: Python 3.12, torch 2.6.0+cu124, a
 # local CUDA 12.4.1 toolkit (no root), a gcc <= 13 shim, flash-attn 2.7.3 prebuilt wheel,
 # nvdiffrast / nvdiffrec / CuMesh / FlexGEMM / o-voxel / natten 0.21 built from pinned sources,
 # Pixal3D f7cf384 + TRELLIS.2 75fbf01. UniRig, UniMate and HairDeck are optional and untested:

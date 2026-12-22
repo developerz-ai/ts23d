@@ -1,11 +1,11 @@
 plan: 101-asset-realism-programme
 title: Asset realism programme — CPU-first, GPU-boosted
 roadmap: "Cross-cutting: M2 photoMatch (:96), M4 creature next (:120), M5 localGenerator (:138), Autonomy critique (:156), Gaps skinning (:249), Geometry maths (:258, :261), Real data OSM (:296)"
-status: in_progress
+status: complete       # closed 2026-12-22: 0.9.0 shipped it; what slice 17 left open moved to the roadmap
 owner: sebi
 worked_by: "claude (coordinator) + slice agents"
-percent: 88
-current_focus: "Wave 4 merged (#40). Slice 17: wolf fur cards, heads (scalp, skin, groom, orc), hybrid wolf head; then site CPU/GPU toggle, slice 18 docs, release 0.9.0"
+percent: 100
+current_focus: "none: closed"
 slices:
   - file: 01-core-contracts.md
     status: complete
@@ -56,11 +56,11 @@ slices:
     status: complete
     percent: 100
   - file: 17-flagships-showcase.md
-    status: in_progress
-    percent: 10
+    status: superseded   # wolf fur, heads round 1, gallery toggle: #41. The 8.5 target: docs/plans/roadmap.md
+    percent: 60
   - file: 18-docs-release.md
-    status: not_started
-    percent: 0
+    status: complete
+    percent: 100
   - file: 19-vdm-stamps.md
     status: complete
     percent: 100
@@ -80,5 +80,7 @@ evidence:
   - "https://github.com/developerz-ai/ts23d/pull/36 (waves 1+2, 0.7.0)"
   - "https://github.com/developerz-ai/ts23d/pull/38 (wave 3, 0.8.0)"
   - "https://github.com/developerz-ai/ts23d/pull/40 (wave 4)"
-notes: "Wave 2 results: wolf 6.1 calibrated (forms+fur+maps, QA PASS); human/elf/goblin rebuilt on CC0 MakeHuman base, orc not rebuilt; hair cards read as straw (follow-up); renderer alpha-mip bug fixed (D11). GPU: TRELLIS.2 + Pixal3D run on RTX 3090 (~/workspace/lab/neural-models/SETUP.md). Flagship floor arbiter = blind 3-agent panel median (golden brief/attest), calibrated metrics = inflation band 2.5 + ratchet; LOO Spearman 0.584 (floor 0.55, target 0.7 todo). Core bone type named Armature (Skeleton is the shipped kinds body-plan type). Wolf dossier photos were mislabelled; slice 05 owns recipes/wolf README + ref.json. Owner delegated all decisions (2026-11-15). Target: flagships >= 8.5 calibrated. Release after wave 2 and wave 5."
-last_updated: 2026-11-15
+  - "https://github.com/developerz-ai/ts23d/pull/41 (slice 17: wolf fur, heads round 1, gallery toggle)"
+  - "https://github.com/developerz-ai/ts23d/pull/42 (release 0.9.0)"
+notes: "Wave 2 results: wolf 6.1 calibrated (forms+fur+maps, QA PASS); human/elf/goblin rebuilt on CC0 MakeHuman base, orc not rebuilt; hair cards read as straw (follow-up); renderer alpha-mip bug fixed (D11). GPU: TRELLIS.2 + Pixal3D run on RTX 3090 (~/workspace/lab/neural-models/SETUP.md). Flagship floor arbiter = blind 3-agent panel median (golden brief/attest), calibrated metrics = inflation band 2.5 + ratchet; LOO Spearman 0.584 (floor 0.55, target 0.7 todo). Core bone type named Armature (Skeleton is the shipped kinds body-plan type). Wolf dossier photos were mislabelled; slice 05 owns recipes/wolf README + ref.json. Owner delegated all decisions (2026-11-15). Target: flagships >= 8.5 calibrated. Release after wave 2 and wave 5. Closed 2026-12-22: realistic animals moved to plan 2026/11/16/101 (model-first); the seven flagships still score below the 8.5 floor, which stays reported, not enforced."
+last_updated: 2026-12-22

@@ -12,8 +12,8 @@ on main (→ released, if asked).
 1. **Understand + falsify.** Request names a `/planx` plan → execute its slices in order and keep its
    `status.yml` current. Read the code the request touches. Docs and plans can be stale; check
    claims against the code before planning on them.
-2. **Hive only if it pays** (gold-standards hive-mind): broad search or path-separable scale. A change
-   you understand in one or two files — do it yourself.
+2. **Hive only if it pays:** broad search or path-separable scale. A change you understand in one or two
+   files: do it yourself.
 3. **Slice by path.** Each slice = an exclusive file set. Two agents needing one file are one slice.
    Keep an UNOWNED bucket for findings that land outside every slice.
 4. **Brief each agent with the WHY + the nine points:** exclusive files · who else is live on which

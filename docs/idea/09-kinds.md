@@ -2,20 +2,18 @@
 
 **A kind is a library of builders a recipe calls, not a class the recipe fills in.** `facade(ctx, {...})` adds parts to the caller's `ctx`; the recipe stays in charge of layout, naming and LOD. `kind: '…'` on `defineAsset` is a free string for metadata. Source: `src/kinds/`.
 
-Status as of 2026-11:
-
-| Kind | Builders | Status |
-|---|---|---|
-| Building / tower | `facade`, `setbacks` | Shipped |
-| | `roof` / `roofMesh` (gable, hip, pyramid, mansard, gambrel, shed; chimneys), `opening` (window/door kit), `facade({ kit })`, `mass` (true-scale masonry) | Shipped |
-| Vehicle | `axle`, `trackRun`, `whyteAxles`, `propeller` | Shipped |
-| | lofted bodies, fuselages, wings | Possible now with `loft`, `sweep`; no dedicated builder yet |
-| Vessel | `hull` / `hullMesh` / `hullLines` | Shipped |
-| Vegetation | `tree`, `trees` family, `treeReal`; presets `oak`, `pine`, `palm`, `birch`, `willow` | Shipped |
-| Character | `head` (orc, goblin, human, dwarf, elf via `HEADS`), `headParams`, `headEdits`, `checkHead` | Shipped (stylised busts) |
-| Creature | `creature`, `defineCreature`, `creaturePlan`, `checkCreature`, `creatureCreases`, `biology` | Shipped (quadruped, winged, biped, bird, fish, serpent; fish and serpent have no swim or slither clips: use `defineBodyPlan`); hybrids, exoskeletons, ethereals planned (M4) |
-| Scene | `ctx.use` (core), `heightfield` terrain with erosion and `terrainColor` | Shipped |
-| Families | `defineFamily` (core): variants of any kind | Shipped |
+| Kind | Builders |
+|---|---|
+| Building / tower | `facade`, `setbacks`, `roof`, `opening`, `mass`, `cityBlock` |
+| Vehicle | `axle`, `trackRun`, `tread`, `whyteAxles`, `propeller`. No fuselage, wing or car-body builder: `loft` and `sweep` |
+| Vessel | `hull`, `hullMesh`, `hullLines` |
+| Vegetation | `tree`, `trees` family, `treeReal`, five species |
+| Character | `head`, `HEADS` (orc, goblin, human, dwarf, elf), `headParams`, `checkHead`, `faceMorphs`, `headClips` |
+| Creature | `creature`, `defineCreature`, `checkCreature` (quadruped, winged, biped, bird) |
+| Bodies beyond four legs | `defineBodyPlan` + `swimClips`, `snakeClips`, `hydraClips`, `octopusClips` (use it for fish and serpents: `creature` gives them no swim or slither) |
+| Realistic body from a model | `modelChain` + `defineModelCreature`, `riggedChain` + `defineModelCharacter` ([guide](../guides/model-tier.md)) |
+| Exact solid | `cadPart` ([25](25-cad-tier.md)) |
+| Scene, terrain | `ctx.use`, `heightfield` with erosion and `terrainColor` |
 
 ## Building / tower
 
@@ -82,7 +80,7 @@ Every builder has a pure mesh form (`roofMesh(o, lod)`, `opening(o, lod)`, `mass
 | `treeReal(params)` | `real` dimensions for the `proportions` gate |
 | `SPECIES`: `oak`, `pine`, `palm`, `birch`, `willow` | Presets as data (`TreeParams`) |
 
-The `oak`, `pine` and `palm` recipes are about 18 lines each. Wind is a crown `sway` for now. Planned: per-vertex wind weights; LOD2 impostors as crossed billboards from the foliage cells (today's are crude).
+`recipes/oak`, `pine` and `palm` show a preset with a tree's own overrides. LOD2 is a set of impostor cards. Wind is one crown `sway`; the wind-weight pass is not built.
 
 ## Character
 
@@ -139,13 +137,11 @@ close) and `deform` (volume, stretch, self-crossing at every limit) check them; 
 pose strip (`render/pose-strip.ts`) shows the ROM extremes and gait frames. Heads: `faceMorphs`
 adds `blink` / `talk` / `breathe` targets and `headClips(part)` keys them (`head-clips.ts`).
 
-Stylised-to-plausible, not photoreal. Realistic animals go model-first (below).
+Stylised to plausible, not photoreal.
 
-### Model tier: the model is the surface, code is the animal (plan 2026/11/16/101)
+### Model tier: function reference
 
-A creature recipe may take its surface from an image-to-3D model and keep everything else code:
-sourced scale, skeleton, clips, mass, LOD budgets and QA. The mesh and its own textures stay whole
-as one textured part on every LOD (ADR 016); the code creature is the CPU fallback (ADR 014).
+How to run the chain: [model-tier guide](../guides/model-tier.md). This table says what each function does.
 
 | Call | File | Does |
 |---|---|---|
@@ -157,7 +153,7 @@ as one textured part on every LOD (ADR 016); the code creature is the CPU fallba
 | `modelClips(bones, prefix, drop)` | `model-clips.ts` | The creature's clips baked on the FITTED bones (`boneClips`): gait IK reads the fitted joints; `bite` and `blink` dropped (fused head) |
 | `reposeTarget(bones)` · `modelRig(…, { repose: true })` | `model-repose.ts` | The straightened, bilaterally symmetric rest (centre chains unrolled onto y = 0, left/right averaged, ≤ 25° per bone or `T3D_MODEL_SKELETON`): the asset's bones and clips. Blender binds in the fitted rest, then the `repose` step poses the mesh to `rig.target`: a head turned a few degrees is straightened, never mirrored |
 | `mirrorResidual(mesh, bones, height)` | `model-mirror.ts` | Before any mirror: the mesh's mirror image against itself per region; over 8 % of height on head, neck or trunk nothing is mirrored (`rig.symmetric` false, `rig.mirror` says where) |
-| `modelBody(ctx, { model, spec })` | `model-body.ts` | The part for the LOD being compiled: bones, one skinned textured part (`body_fur` on a furred spec, so the path tracer does not shade it as bare skin), density solved from `spec.mass`. After two passes the mesh is already registered and, if the program bound it, carries its own skin on the fitted bones (checked within 1 mm, else `T3D_MODEL_SKELETON`: re-run `t3d neural run`); otherwise TS binds |
+| `modelBody(ctx, { model, spec })` | `model-body.ts` | The part for the LOD being compiled: bones, one skinned textured part (`body_fur` on a furred spec, so the path tracer does not shade it as bare skin), density solved from `spec.mass`. After two passes the mesh is already registered and, if the program bound it, carries its own skin on the fitted bones (checked within 1 mm, else `T3D_MODEL_SKELETON`: re-run `bun run t3d neural run`); otherwise TS binds |
 | `defineModelCreature({ spec, model, … })` | `model-creature.ts` | The asset: model body when `model(ctx)` returns one, else `creature(ctx, spec)`; the clips follow whichever built |
 | `extra: ExtraChain[] \| (fit) => ExtraChain[]` on `modelChain`, `modelRig`, `modelBody` | `model-extra.ts`, `model-extra-clips.ts`, `model-extra-trace.ts` | Bone chains the plan lacks (wings, fins, a second tail, antennae). A chain is a name (`wing_l`), the plan bone it hangs from, n + 1 joints root to tip in the rest the mesh is bound in, one `JointLimit` per bone with a `source`, and an optional `motion` (`clip`, `hz`, per-bone `stroke`, `down`, `lag`, `idle`, `carry`, `source`). Its bones (`wing_l_0…`) follow the plan's in the fitted skeleton, so they go to Blender's `bind`, a `_l` / `_r` pair is made symmetric by `repose`, QA `deform` poses the skin at their limits and QA `model` wants their joints inside the mesh. Clips: the chain's own loop, ± `idle` with the breath, ± `carry` twice a stride in the gaits. `tracePath(mesh, from, to, { cell })` gives the centre line of a limb through the solid (deep flesh cheap, thin membrane dear) to put joints on. A skin with a bone that is neither the plan's nor declared: `T3D_MODEL_SKELETON` |
 
@@ -171,7 +167,7 @@ muzzle outline, one leg outline per foot: `T3D_MODEL_DOUBLED`), the surface hugg
 skeleton and every foot on the ground (`T3D_MODEL_FIT`); `skin`, `deform` and `gait` judge the
 weights and the motion as for any creature.
 
-Known limits (v1): the head is the model's, fused (no jaw, eye or lid parts); a turned head stays
+Known limits: the head is the model's, fused (no jaw, eye or lid parts); a turned head stays
 turned in every clip (`look` sweeps about it); the scale follows the dorsal line, so `real`
 length and height are the model's at that scale; limbs fused in the mesh (a tail pressed on the
 hocks) cannot deform apart and fail `deform`: re-roll the concept with the limbs clear.
@@ -180,9 +176,9 @@ armature and clips, untouched. Wings and other chains keep the plan's joints.
 
 ## Scene
 
-A scene is an asset whose `build` calls `ctx.use(other, { prefix, at, yaw, seed })`. No special kind is needed. Example (a street of varied houses): [02-dsl.md#composition-ctxuse](02-dsl.md#composition-ctxuse). Planned on top: layout helpers (street grids, scatter on a footprint) built on the split grammar.
+A scene is an asset whose `build` calls `ctx.use(other, { prefix, at, yaw, seed })`. No special kind is needed. Example (a street of varied houses): [02-dsl.md#composition-ctxuse](02-dsl.md#composition-ctxuse).
 
-Terrain for scenes and presentation dioramas: `heightfield({ rect: [x0, y0, x1, y1], cells: [nx, ny], height: (x, y) => z, color, strip? })`. `color` may be a function of `(x, y, z)` (ruts darker, slopes greener); `cells` is the LOD knob.
+Terrain: `heightfield({ rect: [x0, y0, x1, y1], cells: [nx, ny], height: (x, y) => z, color, strip? })`. `color` may be a function of `(x, y, z)` (ruts darker, slopes greener); `cells` is the LOD knob.
 
 ## Families and emitters
 

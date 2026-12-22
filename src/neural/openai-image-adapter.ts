@@ -14,6 +14,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
+import { serverUrl } from './credential-url.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -41,12 +42,15 @@ export interface OpenAiImageOptions {
 }
 
 export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
-  const url = o.url.replace(/\/+$/, '').replace(/\/v1$/, '');
-  if (!/^https?:\/\/[^/]/.test(url))
-    failed(`'${o.url}' is not an http(s) URL`, 'pass the API root, e.g. http://127.0.0.1:8080');
+  const url = serverUrl(o.url, "'http://127.0.0.1:8080'").replace(/\/v1$/, '');
   const wire = {
     timeoutMs: o.timeoutMs ?? 300_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
+    quoteErrors: true,
+    // Not asked again by itself: the endpoint may have run, and billed, the image.
+    ...(o.paid
+      ? { downFix: `check ${url} and its usage page: the image may have been made and billed` }
+      : {}),
     ...(o.headers ? { headers: o.headers } : {}),
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };

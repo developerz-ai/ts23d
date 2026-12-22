@@ -81,6 +81,13 @@ describe('local joint sections', () => {
     expect(codes(f)).toContain('T3D_JOINT_MISMATCH');
     expect(f.to?.width ?? 1).toBeLessThan(0.005);
   });
+  it('names the closest part when a side is misspelt', () => {
+    const c = compile(seated(0.0125), { lod: 0 });
+    const joint = c.joints?.[0] ?? (null as never);
+    const f = jointFit(c, { ...joint, to: `${joint.to}x` });
+    expect(f.findings[0]?.message).toContain(`'${joint.to}x' (did you mean '${joint.to}'?)`);
+  });
+
   it('compares a peg with its bore, not the whole plate', () => {
     const f = fit(seated(0.0125));
     expect(f.findings).toEqual([]);

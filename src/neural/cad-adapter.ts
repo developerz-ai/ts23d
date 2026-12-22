@@ -30,6 +30,8 @@ import {
   readCadScripts,
 } from './cad-scripts.ts';
 import { CAD_STEPS_CONTRACT } from './cad-steps.ts';
+import { firstExe, tierFile } from './tool-home.ts';
+import { readJobReport } from './tool-report.ts';
 import {
   checkProc,
   nodeExec,
@@ -86,29 +88,6 @@ interface Report {
   readonly error?: { readonly step?: unknown; readonly op?: unknown; readonly message?: unknown };
 }
 
-/** $TS23D_HOME (default ~/.ts23d; a leading `~/` is the home directory, as `t3d doctor` reads it)
- *  joined with `rel`, absolute. */
-export async function tierFile(rel: string): Promise<string> {
-  const { homedir } = await import('node:os');
-  const { join, resolve } = await import('node:path');
-  const env = globalThis.process?.env['TS23D_HOME'] || join(homedir(), '.ts23d');
-  const home = env === '~' ? homedir() : env.startsWith('~/') ? join(homedir(), env.slice(2)) : env;
-  return join(resolve(home), rel);
-}
-
-async function firstExe(list: readonly string[]): Promise<string> {
-  const { access } = await import('node:fs/promises');
-  for (const exe of list.slice(0, -1))
-    if (
-      await access(exe).then(
-        () => true,
-        () => false,
-      )
-    )
-      return exe;
-  return list.at(-1) ?? '';
-}
-
 export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): NeuralAdapter {
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
@@ -126,13 +105,9 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
     exec,
     timeoutMs: ms,
     maxBytes: 1 << 20,
+    setup: `${spec.setup}, or pass exe: '/path/to/${spec.backend === 'freecad' ? 'freecadcmd' : 'python'}' to the adapter`,
     ...(cwd ? { cwd } : {}),
   });
-  const missing = (where: string): never =>
-    failed(
-      `${spec.backend} not found at '${where}'`,
-      `${spec.setup}, or pass exe: '/path/to/${spec.backend === 'freecad' ? 'freecadcmd' : 'python'}' to the adapter`,
-    );
 
   // The probe: the model (kernel version + scripts' sha256) and the very script bytes it hashed.
   type Probe = { readonly models: readonly NeuralModelInfo[]; readonly scripts: CadScripts };
@@ -140,10 +115,10 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
   const probe = (): Promise<Probe> => {
     probed ??= (async () => {
       const scripts = await readCadScripts(await cadScriptsDir(o.scriptsDir), spec.backend);
-      const c = await call(spec.versionArgs, undefined, 120_000);
-      const proc = await exec(c.exe, c.args, c);
-      if (proc.missing) missing(c.exe);
-      const version = await probeVersion({ ...c, exec: async () => proc }, spec.versionRe);
+      const version = await probeVersion(
+        await call(spec.versionArgs, undefined, 120_000),
+        spec.versionRe,
+      );
       const scriptSha256 = scripts.sha256;
       const tool = { name: spec.backend, version, licence: spec.licence, scriptSha256 };
       const short = version.split(/\s+/)[0] ?? version;
@@ -198,8 +173,7 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
         const args = cadJobArgs(spec.backend, CAD_JOB_ENTRY, CAD_JOB_JSON);
         const c = await call(args, work);
         const proc = await exec(c.exe, args, c);
-        if (proc.missing) missing(c.exe);
-        const { bytes: reportBytes, report } = await readReport(work, maxBytes);
+        const { bytes, report, problem } = await readJobReport<Report>(work, maxBytes, 'cad');
         const err = report?.error;
         if (report && report.ok !== true && typeof err?.step === 'number')
           throw new Ts23dError('T3D_CAD_KERNEL', {
@@ -210,7 +184,7 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
           c,
           proc,
           report === undefined
-            ? `cad job wrote no report.json`
+            ? `cad job ${problem ? `wrote a bad report: ${problem}` : 'wrote no report.json'}`
             : report.ok === true
               ? undefined
               : `cad job: ${String(err?.message ?? 'report says not ok')}`,
@@ -220,7 +194,7 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
             bytes: await readOutput(`${work}/out.glb`, maxBytes, 'cad'),
             mime: 'model/gltf-binary',
           },
-          { bytes: reportBytes, mime: 'application/json' },
+          { bytes, mime: 'application/json' },
         ];
         return {
           result: taskResult(job.task, outputs),
@@ -249,22 +223,4 @@ export function cadAdapter(o: CadAdapterOptions = {}): NeuralAdapter {
     },
     o,
   );
-}
-
-/** report.json, its size checked against the cap before a byte is read; none when absent. */
-async function readReport(
-  work: string,
-  maxBytes: number,
-): Promise<{ readonly bytes: Uint8Array; readonly report?: Report }> {
-  const { stat } = await import('node:fs/promises');
-  const path = `${work}/report.json`;
-  if (!(await stat(path).catch(() => undefined))?.isFile()) return { bytes: new Uint8Array() };
-  const bytes = await readOutput(path, maxBytes, 'cad');
-  const notObject = { ok: false, error: { message: 'report.json is not a JSON object' } };
-  try {
-    const r: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return { bytes, report: typeof r === 'object' && r !== null ? (r as Report) : notObject };
-  } catch {
-    return { bytes, report: notObject };
-  }
 }

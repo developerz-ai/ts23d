@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
 import { kubeezAdapter } from './kubeez-adapter.ts';
+import { memoryPending } from './pending-store.ts';
 import type { WireFetch, WireReply } from './wire.ts';
 
 const ROUTER = 'https://router.test';
@@ -76,6 +77,7 @@ const opts = (f: WireFetch) => ({
   pollMs: 1,
   backoffMs: 1,
   fetch: f,
+  pending: memoryPending(),
 });
 
 describe('kubeezAdapter keyRouter: failures first', () => {
@@ -140,6 +142,21 @@ describe('kubeezAdapter keyRouter: the API', () => {
     expect(leases.slice(-3)).toEqual(['acct3', 'acct3', 'acct3']);
     const polls = f.kubeez.filter((k) => k.path === '/v1/generate/media/g1').map((k) => k.key);
     expect(polls).toEqual(['sk_live_acct3', 'sk_live_acct3', 'sk_live_acct3']);
+  });
+  test('a resumed generation is polled with the account that made it', async () => {
+    const pending = memoryPending();
+    const slow = fake([], 1_000_000);
+    const job = { task: 'image' as const, request: REQ };
+    await runJob(kubeezAdapter({ ...opts(slow.fetch), pending, jobTimeoutMs: 20 }), job).then(
+      () => expect.unreachable(),
+      () => undefined,
+    );
+    expect([...pending.map.values()]).toEqual(['g1@acct1']);
+    const next = fake([], 0);
+    await runJob(kubeezAdapter({ ...opts(next.fetch), pending }), job);
+    expect(next.kubeez.some((k) => k.path === '/v1/generate/media')).toBe(false);
+    const polls = next.kubeez.filter((k) => k.path === '/v1/generate/media/g1').map((k) => k.key);
+    expect(polls).toEqual(['sk_live_acct1']);
   });
   test('apiKey wins over keyRouter: the router is never called', async () => {
     const f = fake([]);

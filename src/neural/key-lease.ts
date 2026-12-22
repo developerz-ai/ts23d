@@ -11,13 +11,13 @@ import { credentialUrlProblem } from './credential-url.ts';
 import {
   defaultFetch,
   failed,
-  readCapped,
   retryAfterMs,
   type WireFetch,
   type WireInit,
   type WireReply,
   type WireSignal,
 } from './wire.ts';
+import { readBody } from './wire-body.ts';
 
 /** Where to lease from. Configured only when both `url` and `key` are non-empty. */
 export interface KeyRouterOptions {
@@ -153,7 +153,7 @@ export function keyLease(
           : (ROUTER_FIX[res.status] ?? `check the router log; HTTP ${res.status}`),
       );
     }
-    const lease = readLease(await readCapped(res, LEASE_MAX_BYTES), base);
+    const lease = readLease(await readBody(res, LEASE_MAX_BYTES), base);
     cached.set(lease.accountId, lease);
     return lease;
   };

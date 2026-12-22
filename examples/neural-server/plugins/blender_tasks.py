@@ -8,7 +8,7 @@ first match wins (profile table `[plugins.blender-cloth]` etc.):
   (neither)                      `import bpy` in this server's own env (its Python must match bpy's)
 Every way writes job.json beside the inputs and reads report.json, exactly like the TS adapter.
 weights_sha256 = sha256(Blender version + the task's script bytes): an upgrade or a script edit is a
-new cache key. Outputs: 'own' — "What you create with Blender is your sole property" (blender.org/
+new cache key (the server refuses jobs once the scripts no longer match what it listed). Outputs: 'own' — "What you create with Blender is your sole property" (blender.org/
 about/license); these scripts call bpy, so they are GPL-2.0-or-later like Blender.
 Blender is not thread-safe and keeps one scene per process: isolate = true runs each job's load in a
 child process the server ends on unload.
@@ -20,11 +20,12 @@ import hashlib
 import importlib
 import importlib.util
 import json
+import multiprocessing
 import os
-import subprocess
 import sys
 from pathlib import Path
 
+from plugins import _proc
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 BLENDER_DIR = Path(__file__).resolve().parents[2] / "blender"
@@ -37,7 +38,6 @@ class _BlenderTask(Plugin):
     licence = LICENCE
     isolate = True
     vram_gb = 0.0
-    step_files: tuple[str, ...] = ()
 
     def _route(self) -> tuple[str, Path | None]:
         if self.option_path("blender"):
@@ -69,7 +69,7 @@ class _BlenderTask(Plugin):
             if route == "blender"
             else [str(exe), "-I", "-c", VERSION_EXPR]
         )
-        out = subprocess.run(args, capture_output=True, text=True, timeout=120, check=False).stdout
+        out = _proc.execute(args, 120).stdout
         line = next((ln for ln in out.splitlines() if ln.startswith("Blender ")), "")
         if not line:
             raise PluginError(f"{self.name}: {exe} printed no Blender version")
@@ -80,8 +80,12 @@ class _BlenderTask(Plugin):
             BLENDER_DIR / "ts23d_job.py",
             BLENDER_DIR / "tasks" / "common.py",
             BLENDER_DIR / "tasks" / f"{self.task}.py",
-            *(BLENDER_DIR / "tasks" / "steps" / f"{name}.py" for name in self.step_files),
+            *self._step_scripts(),
         ]
+
+    def _step_scripts(self) -> list[Path]:
+        """More scripts the task imports: every one, or an edit would keep the old cache key."""
+        return []
 
     def weights_sha256(self) -> str | None:
         h = hashlib.sha256(f"blender {self._version()}\n".encode())
@@ -130,20 +134,17 @@ class _BlenderTask(Plugin):
             )
             cmd = [*head, "--", str(work / "job.json")]
             job.log.append(" ".join(cmd))
-            r = subprocess.run(
-                cmd,
-                cwd=work,
-                capture_output=True,
-                text=True,
-                timeout=float(self.options.get("timeout_s", 600)),
-                check=False,
-            )
+            r = _proc.execute(cmd, float(self.options.get("timeout_s", 600)), cwd=work)
             if r.returncode != 0 and not (work / "report.json").exists():
                 tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
                 raise PluginError(f"{self.name}: blender exited {r.returncode}:\n{tail}")
         return self._outputs(work)
 
     def _inline(self, job: Job, files: dict[str, str]) -> None:
+        if multiprocessing.parent_process() is not None:
+            # Isolated: this process only runs Blender, whose `script` step is a program's own code.
+            for name in set(os.environ) - set(_proc.tool_env()):
+                del os.environ[name]
         if str(BLENDER_DIR) not in sys.path:
             sys.path.insert(0, str(BLENDER_DIR))
         common = importlib.import_module("tasks.common")
@@ -194,23 +195,11 @@ class BlenderSteps(_BlenderTask):
     """An ordered step program (t3d-blender-steps/1) on a mesh → GLB with lod0..2 + a JSON report.
 
     The bake step uses the GPU when Cycles finds one: run it while no model is resident.
-    step_files mirrors BLENDER_STEP_FILES in src/neural/blender-adapter.ts (same order).
     """
 
     name = "blender-steps"
     task = "blender"
-    step_files = (
-        "__init__",
-        "state",
-        "io",
-        "clean",
-        "remesh",
-        "retopo",
-        "build",
-        "deform",
-        "uv",
-        "bake",
-        "bake_source",
-        "bind",
-        "lods",
-    )
+
+    def _step_scripts(self) -> list[Path]:
+        steps = (BLENDER_DIR / "tasks" / "steps").glob("*.py")
+        return sorted(p for p in steps if not p.name.startswith("test_"))

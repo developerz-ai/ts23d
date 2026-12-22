@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 
+from plugins import _proc
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 GODOT_PROJECT = """config_version=5
@@ -91,9 +92,7 @@ class Godot(Plugin):
         )
 
     def version(self) -> str:
-        r = subprocess.run(
-            [self._exe() or "godot", "--headless", "--version"], capture_output=True, text=True, timeout=60, check=False
-        )
+        r = _proc.execute([self._exe() or "godot", "--headless", "--version"], 60)
         m = re.search(r"^(\d+\.\d+(?:\.\d+)?\.[\w.]+)", r.stdout, re.M)
         if not m:
             raise PluginError(f"godot: {self._exe()} printed no version")
@@ -106,9 +105,7 @@ class Godot(Plugin):
     def _godot(self, job: Job, args: list[str]) -> subprocess.CompletedProcess[str]:
         cmd = [self._exe() or "godot", "--headless", "--path", str(job.workdir), *args]
         job.log.append(" ".join(cmd))
-        r = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=float(self.options.get("timeout_s", 300)), check=False
-        )
+        r = _proc.execute(cmd, float(self.options.get("timeout_s", 300)))
         if r.returncode != 0:
             tail = "\n".join((r.stdout + r.stderr).splitlines()[-40:])
             raise PluginError(f"godot exited {r.returncode}:\n{tail}")

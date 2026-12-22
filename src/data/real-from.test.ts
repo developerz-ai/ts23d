@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { Ts23dError } from '../core/index.ts';
+import { defineAsset, Ts23dError } from '../core/index.ts';
 import { crossCheck, quantity, realFrom } from './real-from.ts';
 import type { WikidataRecord } from './wikidata.ts';
 
@@ -61,6 +61,32 @@ describe('realFrom / crossCheck', () => {
     expect(r.sources[0]).toContain('Q243');
     expect(r.sources[0]).toContain('CC0-1.0');
     expect(r.measures[0]?.source).toBe(r.sources[0] ?? '');
+  });
+
+  test('a loose measure carries its why, or defineAsset would refuse the tolerance', () => {
+    const { measures } = realFrom(TOWER, {
+      map: {},
+      measures: [
+        {
+          from: 'height',
+          label: 'tip',
+          axis: 'z',
+          parts: ['mast'],
+          tolerance: 0.05,
+          why: 'the record counts the antennas',
+        },
+      ],
+    });
+    const real = { length: 125, width: 125, height: 330, measures };
+    const define = () =>
+      defineAsset({
+        name: 'tower',
+        kind: 'building',
+        budget: { triangles: [1, 1, 1] },
+        real,
+        build() {},
+      });
+    expect(define).not.toThrow();
   });
 
   test('cross-check reports conflicts beyond tolerance only', () => {

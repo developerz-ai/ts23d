@@ -8,7 +8,7 @@ follows when a person says "use ts23d and let's build a game".
 
 ```sh
 bun add -d @developerz.ai/ts23d
-bunx -p @developerz.ai/ts23d t3d init --engine godot --brief "a lone wolf hunts foxes in a winter forest"
+bun run t3d init --engine godot --brief "a lone wolf hunts foxes in a winter forest"
 ```
 
 `--engine` is `godot`, `unity`, `unreal`, `three` or `babylon`; left out, it is guessed from
@@ -20,8 +20,8 @@ skipped; `package.json` and `.mcp.json` only gain missing keys):
 |---|---|
 | `assets/PLAN.md` | the asset plan (step 2) |
 | `assets/style.ts` | the style bible: palette roles, bevels, wear (`defineStyle`) |
-| `t3d.config.ts` | optional model adapters (`t3d neural`); none = CPU only |
-| `.mcp.json` | a `ts23d` MCP server entry (`t3d mcp`), optional |
+| `t3d.config.ts` | optional model adapters (`bun run t3d neural`); none = CPU only |
+| `.mcp.json` | a `ts23d` MCP server entry (`bun run t3d mcp`), optional |
 | `package.json` | `assets` (build once), `assets:watch` (rebuild on save), `assets:plan` (check the plan) |
 | engine ignore files | Godot: `.ts23d/.gdignore`, `node_modules/.gdignore` so the editor does not import tool folders |
 
@@ -42,7 +42,7 @@ vehicles, terrain, fx sockets).
 
 `asset` is the recipe name (`assets/wolf/wolf.ts`) and the output folder; `tris` is the LOD0 cap for
 the plan's `Platform:`; `clips` are the animations the game code will play; `hooks` the sockets,
-hitboxes and pivots it binds to. `bun run assets:plan` (`t3d plan check`) reports, each with a code
+hitboxes and pivots it binds to. `bun run assets:plan` (`bun run t3d plan check`) reports, each with a code
 and a fix: a planned asset with no recipe, a recipe nobody planned, a build over its `tris`, a
 planned clip the build does not have. Exit 0 means plan, recipes and builds agree.
 
@@ -52,14 +52,14 @@ Write each recipe with the recipe loop (`.claude/skills/author-recipe/SKILL.md` 
 real references, `real` + `sources` + `measures`, block-out, QA PASS, then look.
 
 ```sh
-bun run assets:watch     # t3d build --watch assets --out <import folder> --profile <engine>
+bun run assets:watch     # runs `bun run t3d build --watch assets --out <import folder> --profile <engine>`
 ```
 
 Watch builds every recipe, then rebuilds on save only the recipes whose import graph holds the
 saved file: editing `assets/wolf/wolf.ts` rebuilds the wolf and every recipe that imports it (the
 fox built on the wolf's numbers), editing `assets/_lib/rivets.ts` rebuilds its users. Each rebuild
-is a normal `t3d build` (same bytes); a failing recipe prints its findings and the watch goes on.
-Read `<out>/<asset>/sheet.png` and `hero.png` after each build; `t3d review` / `t3d critique` for the
+is a normal `bun run t3d build` (same bytes); a failing recipe prints its findings and the watch goes on.
+Read `<out>/<asset>/sheet.png` and `hero.png` after each build; `bun run t3d review` / `bun run t3d critique` for the
 deeper look.
 
 ## 4. Integrate: the manifest is the contract

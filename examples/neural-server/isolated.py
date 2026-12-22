@@ -3,21 +3,31 @@ plug-in, `run()` sends it the job, `unload()` ends the process. Freeing a big Py
 in-process does not return all of its VRAM (module globals, autotune caches, CUDA context: on an
 RTX 3090 ~6 GB stayed held after unloading Pixal3D and TRELLIS.2 then ran out of memory); ending
 the process always does. On by default for plug-ins that set `isolate = True`; a profile can
-override per plug-in with `isolate = false|true`.
+override per plug-in with `isolate = false|true`. `abort()` ends a running job at once (the server
+stops): SIGTERM, on which the child first ends the program its plug-in is running.
 """
 
 from __future__ import annotations
 
 import multiprocessing as mp
+import os
+import signal
 import traceback
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
 
+from plugins import _proc
 from plugins.base import Job, Plugin, PluginError, Result
 
 
+def _on_term(*_: Any) -> None:
+    _proc.kill_running()
+    os._exit(143)
+
+
 def _child(path: str, cls_name: str, options: dict[str, Any], conn: Connection) -> None:
+    signal.signal(signal.SIGTERM, _on_term)
     try:
         from registry import _import
 
@@ -81,6 +91,10 @@ class Isolated(Plugin):
         if kind != "ok":
             raise PluginError(str(value))
         return value
+
+    def abort(self) -> None:
+        if self.proc is not None:
+            self.proc.terminate()
 
     def unload(self) -> None:
         if self.conn is not None:

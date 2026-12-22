@@ -78,7 +78,11 @@ export function arr(o: GltfJson, key: string): unknown[] {
 }
 
 /** `json[key]` as an array of records (missing → empty). */
-export const list = (o: GltfJson, key: string): GltfJson[] => arr(o, key) as GltfJson[];
+export function list(o: GltfJson, key: string): GltfJson[] {
+  const v = arr(o, key);
+  if (!v.every((x) => typeof x === 'object' && x !== null)) bad(`"${key}" holds a non-object`);
+  return v as GltfJson[];
+}
 
 /** `json[key]` as an array of indices (non-integers are malformed). */
 export function indices(o: GltfJson, key: string): number[] {

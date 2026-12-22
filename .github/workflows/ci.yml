@@ -71,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,site,pack
+      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,docs,site,pack
 
   test:
     runs-on: ubuntu-24.04

@@ -46,7 +46,7 @@ gives `real` for the proportions gate.
 | palm fronds | sway | own base axis | ±5–10°, 0.3–0.6 hz |
 | whole tree | sway | X | ±0.5–1° (strong wind) |
 
-Per-vertex wind weights are planned (roadmap); today crowns sway as a group.
+Crowns sway as one group; there are no per-vertex wind weights.
 
 ## Signature details
 1. Root flare: the trunk widens 1.5–2× into the ground with surface roots.
@@ -72,11 +72,14 @@ side of trunks via vertex colour.
 
 ## QA
 ```ts
-real: treeReal(params),           // height, crown width from the species preset
-checks: [touches('trunk', 'ground'), touches('crown', 'trunk')],
-budget: { triangles: [40000, 6000, 300] },
+import { type AssetDefinition, treeReal } from '@developerz.ai/ts23d';
+
+const size = { height: 22, spread: 24, dbh: 1.3 }; // sourced metres; pass the same numbers to tree(ctx, …)
+export const intent: Pick<AssetDefinition, 'real' | 'budget'> = {
+  real: treeReal(size), // height, crown width and a DBH measure
+  budget: { triangles: [40000, 6000, 300] },
+};
 ```
-Add `measures` for the DBH when you have a sourced value: `{ label: 'DBH', axis: 'y', value: 1.2, parts: ['trunk_dbh'] }`.
 
 ## Common mistakes
 - Lollipop trees: a straight cylinder with a sphere on top.

@@ -1,70 +1,69 @@
 # ts23d docs
 
-**These docs are versioned with the package:** the copy in `node_modules/@developerz.ai/ts23d/docs/` always matches the installed code, and works offline.
+**Find your task, open one page.** These docs ship with the package, so the copy in `node_modules/@developerz.ai/ts23d/docs/` matches your installed code. Each fact has one owning page;
+when a page and the code disagree, the code is right and the page is a defect.
 
-**One owning doc per fact.** The idea docs say what and why; ADRs record decisions and the options they rejected; the architecture docs say where things go. The code wins on any conflict. Open an issue when you find one.
+## Make an asset
 
-## Start here
-
-| If you want to… | Read |
+| I want to… | Open |
 |---|---|
-| Know what this is and isn't | [idea/01-vision.md](idea/01-vision.md) |
-| Write a recipe | [idea/02-dsl.md](idea/02-dsl.md) → [idea/09-kinds.md](idea/09-kinds.md) |
-| Drive it from an agent | [idea/05-agent-loop.md](idea/05-agent-loop.md) |
-| Decide if your asset fits | [idea/07-what-fits.md](idea/07-what-fits.md) · [landscape.md](landscape.md) |
-| Add code to the library | [architecture/README.md](architecture/README.md) · [../CONTRIBUTING.md](../CONTRIBUTING.md) |
-| Decode an error | [architecture/errors.md](architecture/errors.md) |
-| See what's built vs planned | [plans/roadmap.md](plans/roadmap.md) |
-| Release a version | [../PUBLISHING.md](../PUBLISHING.md) |
+| Build any asset, step by step | [author-recipe skill](../.claude/skills/author-recipe/SKILL.md) |
+| Know whether my asset fits | [07-what-fits](idea/07-what-fits.md) |
+| Look up a field, a `ctx` method, a primitive, a check | [02-dsl](idea/02-dsl.md) |
+| Know what to research for a forklift, a house, a tree… | [playbooks](playbooks/README.md) |
+| Use a builder for buildings, vehicles, hulls, trees, heads, creatures | [09-kinds](idea/09-kinds.md) |
+| Reuse a bolt, hinge, wheel, door | [parts kit](../recipes/_parts/README.md) · define one: [14-parts](idea/14-parts.md) |
+| Sculpt a rock, a bust, scales | [10-sculpting](idea/10-sculpting.md) |
+| Make a realistic animal or person | [model tier](guides/model-tier.md) |
+| Make an exact machined solid, or use a STEP file | [25-cad-tier](idea/25-cad-tier.md) |
+| Bring in a scan, a CC0 mesh or a rigged GLB | [21-import](idea/21-import.md) |
+| Use real dimensions, terrain or city footprints | [23-real-data](idea/23-real-data.md) |
 
-## Idea: what and why
+## Make it look right
 
-| Doc | Covers |
+| I want to… | Open |
 |---|---|
-| [01-vision.md](idea/01-vision.md) | The pitch, origin, principles, non-goals |
-| [02-dsl.md](idea/02-dsl.md) | `defineAsset`, the `ctx` API, composition with `ctx.use`, determinism rules |
-| [03-ir.md](idea/03-ir.md) | Mesh IR, parts, units, axes, LODs |
-| [04-materials.md](idea/04-materials.md) | Trim sheet, palettes, vertex colour, the procedural sheet painter, TSL / Godot shader sources |
-| [05-agent-loop.md](idea/05-agent-loop.md) | The write → build → shot → read loop, contact sheet layout |
-| [06-qa.md](idea/06-qa.md) | Gates: shipped vs planned |
-| [07-what-fits.md](idea/07-what-fits.md) | Fit matrix by asset category |
-| [08-neural-adapters.md](idea/08-neural-adapters.md) | Optional local-GPU models for organic shapes, image sources |
-| [09-kinds.md](idea/09-kinds.md) | Domain builders: building, vehicle, vessel, vegetation, creature, scene |
-| [10-sculpting.md](idea/10-sculpting.md) | How artists sculpt, mapped onto SDF edit lists; brushes, skin, FFD, forms |
-| [11-materials-authoring.md](idea/11-materials-authoring.md) | Node-graph material authoring vs the trim-sheet painter; curvature and edge wear |
-| [12-blender-bridge.md](idea/12-blender-bridge.md) | Optional headless Blender adapter: design, determinism, feasibility (planned) |
-| [13-asset-pipeline-research.md](idea/13-asset-pipeline-research.md) | Pro asset pipeline, trim sheets, texel density, CC0 libraries and licences |
-| [16-art-as-text.md](idea/16-art-as-text.md) | Art principles as measurable definitions, DSL words and checks |
-| [20-tuning.md](idea/20-tuning.md) | `t3d tune`: offline CMA-ES fitting of recipe params to measurable objectives |
-| [21-import.md](idea/21-import.md) | `importGlb`: scans and CC0 meshes in, cleaned, simplified, baked, licence-pinned |
-| [22-ai-finish.md](idea/22-ai-finish.md) | `t3d finish`: optional AI texture layer over the code's structure |
-| [23-real-data.md](idea/23-real-data.md) | Real data: Wikidata facts and DEM terrain, pinned by sha256 |
-| [24-path-tracer.md](idea/24-path-tracer.md) | The path-traced hero: deterministic CPU path tracer for critique and gallery renders |
-| [25-cad-tier.md](idea/25-cad-tier.md) | The CAD tier: exact B-rep solids (build123d, FreeCAD) as a typed step program, tessellated per LOD, `cadPart` with a code fallback |
-| [playbooks/](playbooks/README.md) | Class-by-class guidance for modelling real-world objects |
-| [research/skills-matrix.md](research/skills-matrix.md) | What 3D artists, architects and designers know, mapped onto ts23d tools and gaps; backs `.claude/skills/` |
-| [research/blender-leverage.md](research/blender-leverage.md) | What else headless Blender can do for generated meshes: tested options, ranked |
-| [research/cad-kernels.md](research/cad-kernels.md) | build123d vs FreeCAD on one flange: installs, triangles per tolerance, watertightness, cross-machine determinism, meshing rules |
-| [research/swim-and-tentacle-animation.md](research/swim-and-tentacle-animation.md) | Swimming, snake, neck and tentacle motion as sourced numbers and checks |
-| [research/](research/reading-list.md) | Free reading list and research notes (hair, surfaces, creatures, heads) |
+| Pick or make a material, texture graph, photo set | [materials](architecture/materials.md) · the idea behind it: [04-materials](idea/04-materials.md) |
+| Add rust, dirt, chips, dents | [18-weathering](idea/18-weathering.md) |
+| Judge silhouette, focal point, rest areas; understand a critique score | [16-art-as-text](idea/16-art-as-text.md) |
+| Read a contact sheet, use `inspect`, match a photo | [05-agent-loop](idea/05-agent-loop.md) |
+| Understand the path-traced hero | [24-path-tracer](idea/24-path-tracer.md) |
+| Paint a surface with an image model, bake hero textures | [22-ai-finish](idea/22-ai-finish.md) |
+| Fit recipe numbers to a drawing by search | [20-tuning](idea/20-tuning.md) |
+| Give it a sound | [17-sound](idea/17-sound.md) |
+| Know how studios do it, and which CC0 libraries are safe | [13-asset-pipeline](idea/13-asset-pipeline-research.md) |
 
-## Decisions
+## Fix a problem
 
-Index with status: [decisions/README.md](decisions/README.md).
-
-## Architecture: where things go
-
-| Doc | Covers |
+| I have… | Open |
 |---|---|
-| [architecture/README.md](architecture/README.md) | Module tiers and the import rule |
-| [architecture/adding-a-primitive.md](architecture/adding-a-primitive.md) | New geometry builder |
-| [architecture/adding-a-kind.md](architecture/adding-a-kind.md) | New domain builder |
-| [architecture/errors.md](architecture/errors.md) | Every `T3D_*` code: cause, fix |
+| A `T3D_*` code | `bun run t3d explain <code>`, or [errors](architecture/errors.md) |
+| A QA finding I do not understand | [06-qa](idea/06-qa.md) |
+| A test to write | [15-testing](idea/15-testing.md) |
+| An engine that imports it wrong | [glb-production](architecture/glb-production.md) |
+| A question about what glTF can carry | [gltf-capabilities](architecture/gltf-capabilities.md) |
+| A slow build | [performance](architecture/performance-audit.md) |
 
-## Other
+## Use it in a project
 
-| Doc | Covers |
+| I want to… | Open |
 |---|---|
-| [plans/roadmap.md](plans/roadmap.md) | M0–M6 milestones |
-| `plans/<YYYY>/<MM>/<DD>/<1NN>-<slug>/` | Execution plans written by `/planx` (overview, path-disjoint slices, `status.yml`); the roadmap still owns what ships |
-| [landscape.md](landscape.md) | Neutral survey of AI 3D generators (as of 2026-10) |
+| Supply a whole game with assets | [game-project guide](guides/game-project.md) |
+| Build a strategy-game set: team colours, build and damage states, icons | [19-rts-kit](idea/19-rts-kit.md) |
+| Plug in a model or service, understand the cache | [08-neural-adapters](idea/08-neural-adapters.md) |
+| Install or run Blender, a local model server or another tool | [12-blender-bridge](idea/12-blender-bridge.md) |
+| Drive it from JSON or MCP | [05-agent-loop](idea/05-agent-loop.md#machine-readable-output) |
+
+## Change ts23d itself
+
+| I want to… | Open |
+|---|---|
+| Set up, run the gate, open a PR | [CONTRIBUTING](../CONTRIBUTING.md) |
+| Know where code goes | [architecture](architecture/README.md) · [mesh and parts IR](idea/03-ir.md) |
+| Add a primitive or a kind | [adding-a-primitive](architecture/adding-a-primitive.md) · [adding-a-kind](architecture/adding-a-kind.md) |
+| Record a defect | [defect-catalogue](architecture/defect-catalogue.md) |
+| Know why something is the way it is | [decisions](decisions/README.md) · [01-vision](idea/01-vision.md) |
+| Pick the next piece of work | [roadmap](plans/roadmap.md); finished and running plans are under `plans/<YYYY>/<MM>/<DD>/` |
+| Release, or keep the repository healthy | [PUBLISHING](../PUBLISHING.md) · [maintenance](maintenance.md) · [changelog by version](changelog/README.md) |
+
+Background: [research](research/README.md) (sourced anatomy, motion, hair, Blender and CAD facts) · [landscape](landscape.md) (neutral survey of AI 3D generators).

@@ -20,11 +20,8 @@ export interface MediaEntry {
   readonly tags: readonly string[];
   readonly triangles: readonly number[];
   readonly drawCalls: readonly number[];
-  readonly pivots: number;
-  readonly moving: number;
   readonly emitters: number;
   readonly sockets: number;
-  readonly surfaces: readonly string[];
   readonly real: {
     readonly length: number;
     readonly width: number;
@@ -39,10 +36,9 @@ export interface MediaEntry {
   readonly liveries: number;
   /** Data attributions the licence asks to show (e.g. OpenStreetMap, ODbL), from the sources. */
   readonly data: readonly string[];
-  /** Beauty render (1600×900), a card-sized copy of it, and the contact sheet. Null if absent. */
+  /** Beauty render (1600×900) and a card-sized copy of it (800×450). Null if absent. */
   readonly hero: string | null;
   readonly card: string | null;
-  readonly sheet: string | null;
   /** URL of this asset's `MediaFacts`. */
   readonly facts: string;
 }
@@ -89,13 +85,37 @@ export interface MediaFacts {
   readonly sounds: readonly MediaSound[];
   readonly weather: readonly MediaWeather[];
   readonly joints: number;
+  /** Baked clips of the GLB, in file order. */
+  readonly clips: readonly MediaClip[];
+  /** The pivots that move: nodes an engine can drive itself. */
+  readonly pivots: readonly { readonly name: string; readonly motion: string }[];
   readonly critique: MediaCritique | null;
-  /** Extra committed images: blueprint, RTS icon / portrait / in-game shot. */
-  readonly images: Readonly<Partial<Record<MediaImage, string>>>;
+  /** Committed images beside the hero: contact sheet, blueprint, RTS icon / portrait / shot. */
+  readonly images: Readonly<Partial<Record<MediaImage, MediaPicture>>>;
 }
 
-export type MediaImage = 'blueprint' | 'icon' | 'portrait' | 'rts';
-export const MEDIA_IMAGES: readonly MediaImage[] = ['blueprint', 'icon', 'portrait', 'rts'];
+export interface MediaClip {
+  readonly name: string;
+  readonly loop: boolean;
+}
+
+export interface MediaPicture {
+  /** What the page shows (a WebP when the build could encode one). */
+  readonly src: string;
+  /** The committed PNG, full size. */
+  readonly full: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export type MediaImage = 'sheet' | 'blueprint' | 'icon' | 'portrait' | 'rts';
+export const MEDIA_IMAGES: readonly MediaImage[] = [
+  'sheet',
+  'blueprint',
+  'icon',
+  'portrait',
+  'rts',
+];
 
 /** One committed model output behind a model tier: `recipes/<folder>/neural/<key>/record.json`. */
 export interface MediaNeural {

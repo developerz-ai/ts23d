@@ -270,7 +270,7 @@ Free helpers on the adapter: `estimate(job)` (credits, from the table in §2), `
 (`GET v1/balance` → `{ balance, monthly_credits, permanent_credits, monthly_resets_at }`),
 `animations({ search, category })` (`GET v1/animations/library` → `[{ action_id, name, key,
 category, sub_category, preview_url }]`, unpaginated; categories `WalkAndRun`, `BodyMovements`,
-`DailyActions`, `Fighting`, `Dancing`). `t3d neural run` prints the balance and each estimate before
+`DailyActions`, `Fighting`, `Dancing`). `bun run t3d neural run` prints the balance and each estimate before
 sending and refuses a run estimated above 50 credits without `--yes-spend`.
 
 How the §1 rules are kept (`src/neural/meshy-task.ts`):
@@ -278,7 +278,7 @@ How the §1 rules are kept (`src/neural/meshy-task.ts`):
 | Rule | Mechanism |
 |---|---|
 | Never re-POST | Before a create the endpoint's newest task id is stored as a marker; the task id replaces it when the POST answers. A POST that ends in a timeout, dropped connection or 5xx leaves the marker: the next run lists the endpoint (`sort_by=-created_at`) and adopts the one newer task, posts only when there is none, and refuses when there are several. A 4xx is a refusal and clears the marker |
-| Resume by id | Stored ids are polled, never re-created; a job deadline (default 60 min) keeps the id |
+| Resume by id | One file per request in `$TS23D_HOME/meshy/pending/` (default `~/.ts23d`). Stored ids are polled, never re-created; a job deadline (default 60 min) keeps the id |
 | `FAILED` / `CANCELED` | Reported with `task_error.message` and "refunded"; the same request is not retried |
 | Two kinds of 429 | Both waited out inside the deadline (`meshy-net.ts`); past it the fix names the plan's concurrency |
 | Download at `SUCCEEDED` | Keyless, at once. A refused download (expired signature) keeps the pending id: the rerun resumes free. On a resumed task it means the files are gone (3 days): the id is dropped |

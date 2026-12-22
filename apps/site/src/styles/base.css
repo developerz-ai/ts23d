@@ -64,7 +64,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 4rem;
+  scroll-padding-top: 2.7rem;
 }
 
 body {
@@ -151,8 +151,9 @@ pre {
   top: 1rem;
 }
 
-/* The skip link's target takes focus so the next Tab starts in the content; it is not a control. */
-main:focus {
+/* Where a link lands (the content, a section, an asset's title) takes focus, so the next Tab starts
+   there and a screen reader reads it; none of these is a control, so none shows a ring. */
+[tabindex="-1"]:focus {
   outline: none;
 }
 
@@ -223,8 +224,7 @@ button:disabled {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.6rem var(--gutter);
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--paper);
   border-bottom: 1px solid var(--rule);
 }
 

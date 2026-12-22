@@ -3,6 +3,7 @@
 // key them stably for the build cache.
 
 import { Ts23dError } from './errors.ts';
+import { didYouMean } from './suggest.ts';
 
 /** A parameter value: a number, string, boolean or a fixed tuple of numbers (a Vec3, a size). */
 export type ParamValue = number | string | boolean | readonly number[];
@@ -75,20 +76,23 @@ export function resolveParams<P extends object>(
   const known = Object.keys(defaults);
   const spec = (schema ?? {}) as Readonly<Record<string, ParamSpec<unknown> | undefined>>;
   for (const [k, v] of Object.entries(overrides ?? {})) {
-    if (!known.includes(k)) {
-      const near = known.filter((n) => n.toLowerCase().startsWith(k.slice(0, 2).toLowerCase()));
+    if (!known.includes(k))
       fail(
         part,
         `unknown parameter '${k}'`,
-        `use one of: ${known.join(', ')}${near.length ? ` (did you mean '${near[0]}'?)` : ''}`,
+        `use one of: ${known.join(', ')}${didYouMean(k, known)}`,
       );
-    }
     if (v === undefined) continue;
     const want = typeOf((defaults as Record<string, unknown>)[k]);
     if (typeOf(v) !== want)
       fail(part, `'${k}' is ${show(v)}, expected a ${want}`, `pass a ${want}, like the default`);
   }
   const p = { ...defaults, ...stripUndefined(overrides) } as P;
+  // The build gets its own tuples: one that edits p.size must not edit the defaults.
+  for (const k of known) {
+    const v = (p as Record<string, unknown>)[k];
+    if (Array.isArray(v)) (p as Record<string, unknown>)[k] = [...v];
+  }
   for (const k of known) {
     const v = (p as Record<string, unknown>)[k];
     const s = spec[k];

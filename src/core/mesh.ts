@@ -4,6 +4,7 @@
 
 import { Ts23dError } from './errors.ts';
 import { type MappedMaterial, mappedOfAll } from './material-use.ts';
+import { checkPoint, show } from './units-check.ts';
 import type { Vec2, Vec3 } from './vec.ts';
 
 export interface Bounds {
@@ -80,13 +81,19 @@ export function checkMeshAttributes(m: Mesh, label: string): Mesh {
   return m;
 }
 
+/** One corner for `MeshBuilder.vertex`; corners that differ in any field are separate vertices. */
 export interface Vertex {
+  /** Position, metres in the part's space. */
   readonly p: Vec3;
+  /** Unit normal, pointing out of the surface. */
   readonly n: Vec3;
+  /** Where on the trim sheet it samples, 0..1 (`stripRect` gives a material's row). */
   readonly uv: Vec2;
+  /** Linear RGB 0..1 (`hex('#7a5530')`); multiplies the trim-sheet albedo. */
   readonly color: Vec3;
 }
 
+/** Collects vertices and triangles by hand; `build()` returns the mesh. */
 export class MeshBuilder {
   private readonly p: number[] = [];
   private readonly n: number[] = [];
@@ -94,14 +101,19 @@ export class MeshBuilder {
   private readonly c: number[] = [];
   private readonly idx: number[] = [];
 
+  /** Adds one vertex and returns its index, for `tri` and `quad`. */
   vertex(v: Vertex): number {
-    this.p.push(...v.p);
-    this.n.push(...v.n);
-    this.uv.push(...v.uv);
-    this.c.push(...v.color);
+    const { p, n, uv, color: c } = v;
+    // Plain length tests: this runs per vertex, and a short array would shift every later one.
+    if (!(p?.length === 3 && n?.length === 3 && uv?.length === 2 && c?.length === 3)) badVertex(v);
+    this.p.push(p[0], p[1], p[2]);
+    this.n.push(n[0], n[1], n[2]);
+    this.uv.push(uv[0], uv[1]);
+    this.c.push(c[0], c[1], c[2]);
     return this.p.length / 3 - 1;
   }
 
+  /** Adds one triangle, counter-clockwise as seen from the side its normal faces. */
   tri(a: number, b: number, c: number): this {
     this.idx.push(a, b, c);
     return this;
@@ -113,6 +125,13 @@ export class MeshBuilder {
   }
 
   build(): Mesh {
+    const verts = this.p.length / 3;
+    const bad = this.idx.findIndex((i) => !(i >= 0 && i < verts && Number.isInteger(i)));
+    if (bad >= 0)
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `MeshBuilder: triangle ${Math.floor(bad / 3)} uses vertex ${this.idx[bad]}, but there are ${verts}`,
+        fix: 'use the numbers vertex() returned: they count from 0',
+      });
     return {
       positions: new Float32Array(this.p),
       normals: new Float32Array(this.n),
@@ -123,6 +142,19 @@ export class MeshBuilder {
   }
 }
 
+function badVertex(v: Vertex): never {
+  const want = { p: 3, n: 3, uv: 2, color: 3 } as const;
+  const given = v as unknown as Readonly<Record<string, unknown>>;
+  const wrong = (['p', 'n', 'uv', 'color'] as const).find(
+    (k) => (given[k] as { length?: unknown } | undefined)?.length !== want[k],
+  );
+  throw new Ts23dError('T3D_RECIPE_INVALID', {
+    cause: `MeshBuilder.vertex: ${wrong} is ${show(given[wrong ?? 'p'])}, not ${want[wrong ?? 'p']} numbers`,
+    fix: 'pass { p: [x, y, z], n: [0, 0, 1], uv: [u, v], color: [r, g, b] }',
+  });
+}
+
+/** Triangles in the mesh. */
 export const triangleCount = (m: Mesh): number => m.indices.length / 3;
 
 /**
@@ -146,8 +178,10 @@ export function boundsOf(m: Mesh): Bounds {
   };
 }
 
-/** Bake a translation into a mesh (parts are authored in parent space, then offset). */
+/** A copy of the mesh moved by `by`, in metres. */
 export function translate(m: Mesh, by: Vec3): Mesh {
+  checkMeshInput('translate', m);
+  checkPoint('translate: by', by, 'translate(mesh, [0, 0, 1])');
   const positions = new Float32Array(m.positions);
   for (let i = 0; i < positions.length; i += 3) {
     positions[i] = (positions[i] ?? 0) + by[0];
@@ -157,7 +191,32 @@ export function translate(m: Mesh, by: Vec3): Mesh {
   return { ...m, positions };
 }
 
+/** What a function that takes a mesh was given instead: named here, not as a TypeError inside it. */
+export function checkMeshInput(call: string, m: unknown): void {
+  if (typeof m === 'object' && m !== null && 'positions' in m && 'indices' in m) return;
+  const got = Array.isArray(m)
+    ? `an array of ${m.length}`
+    : m instanceof Object
+      ? typeof m
+      : show(m);
+  throw new Ts23dError('T3D_RECIPE_INVALID', {
+    cause: `${call} got ${got} instead of a mesh`,
+    fix: Array.isArray(m)
+      ? `join them first: ${call}(merge([…]), …)`
+      : 'pass what a primitive, merge or MeshBuilder.build() returns (a helper without a `return` gives undefined)',
+  });
+}
+
+/** Joins meshes into one, in order; the inputs stay as they are. `merge([])` is an empty mesh. */
 export function merge(meshes: readonly Mesh[]): Mesh {
+  if (!Array.isArray(meshes))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: 'merge takes one array of meshes',
+      fix: 'put them in brackets: merge([a, b])',
+    });
+  meshes.forEach((m, i) => {
+    if (!m?.positions) checkMeshInput(`merge: item ${i}`, m);
+  });
   // Preallocated from summed lengths: no intermediate arrays, no spread (which overflows the
   // call stack on very large inputs).
   const sum = (f: (m: Mesh) => number): number => meshes.reduce((t, m) => t + f(m), 0);

@@ -88,7 +88,7 @@ checks: [clear('axle_*', 'body', 0.015), symmetric('_l', '_r', 'y')],
 
 ## Reuse
 `wheel` (`spokes: 10`, low profile: `rim` close to `diameter`), `axle`, `pipe` (exhaust), `loft` +
-`ringXY` for the body or `visualHull` from three SVG views. Planned: `seat` (bucket), `mirror`.
+`ringXY` for the body or `visualHull` from three SVG views. `seat` is a shipped part; build the mirrors.
 
 ## Sources
 - Tyre code: https://en.wikipedia.org/wiki/Tire_code

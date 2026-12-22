@@ -1,10 +1,15 @@
 import { afterAll, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Asset, defineAsset } from '../core/index.ts';
 import { readGlbChunks } from '../export/index.ts';
-import { builtinMaterialsOnly, defineMaterial } from '../material/index.ts';
+import {
+  builtinMaterialsOnly,
+  defineMaterial,
+  type MaterialDef,
+  materialSnapshot,
+} from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import { parseArgs } from './args.ts';
 import { buildOne } from './build-one.ts';
@@ -64,6 +69,7 @@ async function build(
   ]);
   const sheets = runSheets(args);
   for (const asset of order) await buildOne(asset, args, sheets);
+  await sheets.flush();
   return out;
 }
 
@@ -120,4 +126,51 @@ it('does not repaint a shared sheet holding a material this run cannot paint, an
   expect(Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')))).toBe(before);
   await Bun.write(owners, '{"size": 512, "rows": {"x": 3}}');
   await expect(build([plank], [], out)).rejects.toThrow('trim_sheet_owners.json');
+}, 60000);
+
+it('repaints the shared sheet when a material on it was edited since, and only then', async () => {
+  const put = materialSnapshot();
+  const painted = (def: Partial<MaterialDef>): Asset =>
+    crate('sheets_edit', defineMaterial({ id: 'sheets_edited', roughness: 0.9, row: 6, ...def }));
+  const orm = (out: string) => bytes(join(out, 'trim_sheet_orm.png')).then(Bun.hash);
+  const written = async (out: string): Promise<number> =>
+    (await stat(join(out, 'trim_sheet_orm.png'))).mtimeMs;
+  try {
+    const before = painted({});
+    const out = await build([before]);
+    const [first, at] = [await orm(out), await written(out)];
+    // Same material, another run: nothing to paint, nothing written.
+    await build([before], [], out);
+    expect(await written(out)).toBe(at);
+    put();
+    // The agent makes it smoother and builds again into the same folder.
+    const after = painted({ roughness: 0.2 });
+    await build([after], [], out);
+    expect(await uriOf(join(out, 'sheets_edit', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
+    expect(await orm(out)).not.toBe(first);
+    expect(await orm(out)).toBe(await orm(await build([after])));
+  } finally {
+    put();
+  }
+}, 60000);
+
+it('a run of many assets paints the shared sheet twice, not once per new material', async () => {
+  const more = [7, 8, 9].map((row) =>
+    crate(`sheets_m${row}`, defineMaterial({ id: `sheets_m${row}`, roughness: row / 10, row })),
+  );
+  const out = await fresh();
+  const args = parseArgs(['build', 'x.ts', '--no-shot', '--sheet-size', '512', '--out', out]);
+  const sheets = runSheets(args);
+  const stamps = new Set<number>();
+  for (const a of more) {
+    await buildOne(a, args, sheets);
+    stamps.add((await stat(join(out, 'trim_sheet_orm.png'))).ino);
+  }
+  expect(stamps.size).toBe(1); // painted for the first, claimed for the others
+  await sheets.flush();
+  const serial = await build([...more].reverse());
+  for (const map of ['albedo', 'normal', 'orm'])
+    expect(await bytes(join(out, `trim_sheet_${map}.png`))).toEqual(
+      await bytes(join(serial, `trim_sheet_${map}.png`)),
+    );
 }, 60000);

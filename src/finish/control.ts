@@ -88,8 +88,10 @@ export function controlViews(s: FinishScene, o: ControlOptions = {}): ControlVie
   for (const v of views) {
     h.update(JSON.stringify({ name: v.name, camera: v.camera }));
     h.update(v.albedo);
-    h.update(new Uint8Array(v.part.buffer, v.part.byteOffset, v.part.byteLength));
-    h.update(new Uint8Array(v.depth.buffer, v.depth.byteOffset, v.depth.byteLength));
+    // Every buffer a map is made of (control-maps.ts), or a cached image would replay for another.
+    for (const map of [v.part, v.depth, v.normal, v.uv])
+      h.update(new Uint8Array(map.buffer, map.byteOffset, map.byteLength));
+    if (v.beauty) h.update(v.beauty);
   }
   return {
     asset: s.asset.name,

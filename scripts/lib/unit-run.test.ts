@@ -45,16 +45,24 @@ it('a folder that passed but was edited while its child ran proves nothing, and 
   expect(await movedSince(unit, key)).toBeUndefined();
   await Bun.write(unit.file, recipe(2));
   expect(await movedSince(unit, key)).toContain('edited while it ran');
+  await Bun.write(unit.file, recipe(1));
+  await Bun.write(`${dir}/new.test.ts`, '');
+  const grown = async (): Promise<Unit[]> => [{ ...unit, tests: [`${dir}/new.test.ts`] }];
+  expect(await movedSince(unit, key, grown)).toContain('edited while it ran');
   await rm(unit.file);
   expect(await movedSince(unit, key)).toContain('could not be read again');
 });
 
-it('an edit made after the child started turns its verdict into a finding', async () => {
+it('an edit made after the key was taken turns the verdict into a finding', async () => {
   await Bun.write(unit.file, recipe(1));
-  const running = prove([unit]);
-  await Bun.sleep(300);
-  await Bun.write(unit.file, recipe(2));
-  const [p] = await running;
+  let edit: Promise<number> | undefined;
+  // `onPlan` comes after the keys and before the first child.
+  const [p] = await prove([unit], {
+    onPlan: () => {
+      edit = Bun.write(unit.file, recipe(2));
+    },
+  });
+  await edit;
   expect(p?.result.violations.at(-1)?.message).toContain('nothing is proven');
   expect((await readUnit(unit.id))?.key).toBe('');
 }, 60000);

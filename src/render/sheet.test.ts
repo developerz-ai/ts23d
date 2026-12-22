@@ -66,14 +66,13 @@ it('labels the sixth cell with the LOD it draws', () => {
 });
 
 it('refuses a part with short attribute arrays with a coded error, not a RangeError', () => {
-  const b = box({ size: [1, 1, 1], color: [1, 1, 1] });
-  const bad = compile(
-    defineAsset({
-      name: 'bad',
-      kind: 'prop',
-      budget: { triangles: [12, 12, 12] },
-      build: (ctx) => ctx.part('a', { ...b, normals: b.normals.slice(0, 12) }),
-    }),
-  );
+  const good = cube([1, 1, 1]);
+  // `compile` refuses it too; an asset put together by hand comes straight here.
+  const bad = {
+    ...good,
+    parts: good.parts.map((p) =>
+      p.mesh ? { ...p, name: 'a', mesh: { ...p.mesh, normals: p.mesh.normals.slice(0, 12) } } : p,
+    ),
+  };
   expect(() => contactSheet(bad, { cell: 32 })).toThrow(/T3D_RECIPE_INVALID.*'a'.*normals/);
 });

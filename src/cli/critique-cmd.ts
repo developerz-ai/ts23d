@@ -5,7 +5,6 @@
 // agent copies into critique.json bind its scores to the images that ship. calibrated.json holds
 // the measured metric vector and the calibrated scores, printed beside the committed claim.
 
-import { mkdir } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { type Asset, type CompiledAsset, encodePng, type Lod } from '../core/index.ts';
 import { DEFAULT_SHEET, sheetFor } from '../material/index.ts';
@@ -52,6 +51,7 @@ import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import type { RenderResult } from './render-cmds.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
+import { outDir, writeWhole } from './write-file.ts';
 
 export const sha256 = (b: Uint8Array): string =>
   new Bun.CryptoHasher('sha256').update(b).digest('hex');
@@ -201,7 +201,7 @@ async function calibrated(
   const tolerance = inflationTolerance(reviewer);
   const file = join(dir, 'calibrated.json');
   const doc = { asset: lod0.name, ...score, vector, ...(ref ? { ref } : {}) };
-  await Bun.write(file, `${JSON.stringify(doc, null, 2)}\n`);
+  await writeWhole(file, `${JSON.stringify(doc, null, 2)}\n`);
   const weakest = Object.entries(score.scores)
     .sort((a, b) => a[1] - b[1])
     .slice(0, 3)
@@ -226,8 +226,7 @@ export async function critiqueOne(
   args: Args,
   look: SheetSource,
 ): Promise<RenderResult> {
-  const dir = join(args.out, asset.name, 'critique');
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name, 'critique');
   const { images, lods, metrics } = critiqueImages(asset, args.render, look);
   const lod0 = lods[0] ?? compileOnce(asset);
   const sheet = sheetOf(look, lod0);
@@ -265,7 +264,7 @@ export async function critiqueOne(
   const files: string[] = [];
   for (const [name, bytes] of [...images, ...text]) {
     const path = join(dir, name);
-    await Bun.write(path, bytes);
+    await writeWhole(path, bytes);
     files.push(path);
   }
   const cal = await calibrated(lod0, dirname(resolve(recipe)), dir);

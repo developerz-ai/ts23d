@@ -99,7 +99,7 @@ Width in `real` excludes mirrors only if your model has none; otherwise use the 
 ## Reuse
 `wheel` (`spokes: 5` alloys, `tread: true`), `axle` kind builder, `door_handle` (flush pull),
 `hinge` hidden. Body: `loft` with `ringXY` sections from the drawing, or `visualHull` from
-side/top/front SVGs then `sculpt`. Planned: `seat`, `mirror`, `light_cluster`, `number_plate`.
+side/top/front SVGs then `sculpt`. `seat` is a shipped part; mirrors, light clusters and number plates are yours to build.
 
 ## Sources
 - Tyre code arithmetic: ISO 4000-1 / ETRTO; https://en.wikipedia.org/wiki/Tire_code

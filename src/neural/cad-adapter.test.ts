@@ -4,13 +4,14 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runJob } from './adapter.ts';
-import { cadAdapter, tierFile } from './cad-adapter.ts';
+import { cadAdapter } from './cad-adapter.ts';
 import { FLANGE_STEPS } from './cad-flange.ts';
 import { cadRequest } from './cad-steps.ts';
 import { type FakeTool, fakeTool } from './fake-tool.ts';
 import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
 import { makeRecord } from './record.ts';
+import { tierFile } from './tool-home.ts';
 
 const { request, program } = cadRequest({
   seed: 0,

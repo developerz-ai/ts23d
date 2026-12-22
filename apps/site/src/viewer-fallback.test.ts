@@ -27,7 +27,13 @@ const box = (text = ''): Box & { readonly classes: Set<string> } => {
 };
 
 const overlay = () => {
-  const parts = { root: box(), text: box('Compiling…'), bar: box(), time: box('3.1 s') };
+  const parts = {
+    root: box(),
+    text: box('Compiling…'),
+    bar: box(),
+    time: box('3.1 s'),
+    retry: box(),
+  };
   parts.root.hidden = true;
   return parts;
 };
@@ -74,8 +80,18 @@ describe('endInMessage', () => {
   });
 
   test('a missing text line or bar does not throw', () => {
-    const parts: LoadingParts = { root: box(), text: null, bar: null, time: null };
+    const parts: LoadingParts = { root: box(), text: null, bar: null, time: null, retry: null };
     expect(() => endInMessage(parts, 'x')).not.toThrow();
+  });
+
+  test('"Try again" shows only where trying again could help, and goes with the message', () => {
+    const parts = overlay();
+    endInMessage(parts, 'no WebGL');
+    expect(parts.retry.hidden).toBe(true);
+    endInMessage(parts, 'tiger_1 failed to compile', true);
+    expect(parts.retry.hidden).toBe(false);
+    clearMessage(parts);
+    expect(parts.retry.hidden).toBe(true);
   });
 
   test('clearMessage restores the progress look', () => {

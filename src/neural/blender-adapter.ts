@@ -24,6 +24,8 @@ import {
   taskResult,
 } from './adapter.ts';
 import { blenderJobArgs, blenderScriptsDir } from './blender-scripts.ts';
+import { toolExe } from './tool-home.ts';
+import { readJobReport } from './tool-report.ts';
 import {
   checkProc,
   filesSha256,
@@ -82,8 +84,15 @@ export const BLENDER_STEP_FILES = [
 /** Blender's licence; scripts calling bpy are published GPL-compatible (examples/blender). */
 export const BLENDER_LICENCE = 'GPL-2.0-or-later';
 
+/** The Python with bpy that `t3d setup tools` makes, under $TS23D_HOME. */
+const BPY_PYTHON = 'venv-bpy/.venv/bin/python';
+
+/** How to get a Blender: `t3d setup tools` installs the bpy module, not the application. */
+export const BLENDER_SETUP_FIX = `install Blender ${BLENDER_LTS.at(-1)} LTS (blender.org/download/lts) so \`blender\` is on PATH, or pass exe: '/path/to/blender' to the adapter; without the application run \`t3d setup tools\` (Blender as a Python module) and use blenderAdapter({ mode: 'bpy' })`;
+
 export interface BlenderAdapterOptions {
-  /** Blender executable (mode 'blender') or a Python with bpy installed (mode 'bpy'). */
+  /** Blender executable (mode 'blender', default `blender` on PATH) or a Python with bpy installed
+   *  (mode 'bpy', default the one `t3d setup tools` made, else `python3`). */
   readonly exe?: string;
   readonly mode?: 'blender' | 'bpy';
   /** Directory holding ts23d_job.py and tasks/; default: examples/blender of a repository
@@ -112,19 +121,21 @@ interface Report {
 
 export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
   const mode = o.mode ?? 'blender';
-  const exe = o.exe ?? (mode === 'bpy' ? 'python3' : 'blender');
+  const exeOf = async (): Promise<string> =>
+    mode === 'bpy' ? toolExe(o.exe, BPY_PYTHON, 'python3') : (o.exe ?? 'blender');
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 600_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
   const lines: readonly string[] = [...BLENDER_LINES, ...(o.allowVersions ?? [])];
   const id = `blender:${mode}`;
-  const call = (args: readonly string[], cwd?: string, ms = timeoutMs) => ({
+  const call = async (args: readonly string[], cwd?: string, ms = timeoutMs) => ({
     tool: 'blender',
-    exe,
+    exe: await exeOf(),
     args,
     exec,
     timeoutMs: ms,
     maxBytes: 1 << 20,
+    setup: BLENDER_SETUP_FIX,
     ...(cwd ? { cwd } : {}),
   });
   const scripts = (): Promise<string> => blenderScriptsDir(o.scriptsDir);
@@ -144,7 +155,7 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
           ? ['-I', '-c', "import bpy; print('Blender', bpy.app.version_string)"]
           : ['--factory-startup', '-noaudio', '--version'];
       const version = await probeVersion(
-        call(args, undefined, 120_000),
+        await call(args, undefined, 120_000),
         /Blender (\d+\.\d+\.\d+[^\n]*)/,
       );
       const line = /^\d+\.\d+/.exec(version)?.[0] ?? '';
@@ -178,6 +189,17 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
     async run(job) {
       const model = pickModel(id, await models(), job.task, job.model);
       const dir = await scripts();
+      // The model's hash names the scripts of the probe: a run on edited ones must not be stored
+      // under it (a later run with these very scripts would then reuse the wrong result).
+      const sameScripts = async (): Promise<void> => {
+        if ((await filesSha256(scriptsOf(dir, job.task), 'blender')) === model.tool?.scriptSha256)
+          return;
+        listed = undefined;
+        failed(
+          `the Blender scripts in ${dir} changed while the job was prepared or run`,
+          'run it again',
+        );
+      };
       return withWorkdir(async (work) => {
         const files: Record<string, string> = {};
         for (const i of inputsOf(job.task, job.request)) {
@@ -198,17 +220,21 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
         await writeBytes(`${work}/job.json`, JSON.stringify(spec));
         const entry = `${dir}/ts23d_job.py`;
         const args = blenderJobArgs(mode, entry, `${work}/job.json`, threads);
-        const c = call(args, work);
-        const proc = await exec(exe, args, c);
-        const report = proc.missing ? undefined : await readReport(work);
+        const c = await call(args, work);
+        await sameScripts();
+        const proc = await exec(c.exe, args, c);
+        await sameScripts();
+        const { report, problem } = await readJobReport<Report>(work, maxBytes, 'blender');
         // A report that says why beats an exit code; no report at all is a failure too.
         checkProc(
           c,
           proc,
           report === undefined
-            ? proc.code === 0
-              ? `blender ${job.task} wrote no report.json`
-              : undefined
+            ? problem
+              ? `blender ${job.task}: ${problem}`
+              : proc.code === 0
+                ? `blender ${job.task} wrote no report.json`
+                : undefined
             : report.ok === true
               ? undefined
               : `blender ${job.task}: ${String(report.error ?? 'report says not ok')}`,
@@ -245,15 +271,4 @@ function threadsOf(v: unknown): number {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 1024)
     failed(`params.threads is ${String(v)}`, 'pass a whole number of threads (0 = every core)');
   return v as number;
-}
-
-async function readReport(work: string): Promise<Report | undefined> {
-  const { readFile } = await import('node:fs/promises');
-  const text = await readFile(`${work}/report.json`, 'utf8').catch(() => undefined);
-  if (text === undefined) return undefined;
-  try {
-    return JSON.parse(text) as Report;
-  } catch {
-    return { ok: false, error: 'report.json is not JSON' };
-  }
 }

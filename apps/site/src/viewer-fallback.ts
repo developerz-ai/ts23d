@@ -15,12 +15,13 @@ export interface Box {
   readonly classList: { add(...tokens: string[]): void; remove(...tokens: string[]): void };
 }
 
-/** The viewer's loading overlay: the box itself, its text line, progress bar and timer. */
+/** The viewer's loading overlay: the box itself, its text line, progress bar, timer and retry. */
 export interface LoadingParts {
   readonly root: Box;
   readonly text: Box | null;
   readonly bar: Box | null;
   readonly time: Box | null;
+  readonly retry: Box | null;
 }
 
 /**
@@ -44,15 +45,17 @@ export const noWebGlLine = (name: string, hasHero: boolean): string =>
     : `WebGL is not available in this browser and ${name} has no committed render yet.`;
 
 /**
- * End the loading overlay in a message: the spinner and the bar go, the text stays visible. No
- * retry loop; a new compile (`Progress.start`) clears the state.
+ * End the loading overlay in a message: the spinner and the bar go, the text stays visible. Never a
+ * retry loop: `retry` offers the button when trying again could help. A new compile
+ * (`Progress.start`) clears the state.
  */
-export function endInMessage(parts: LoadingParts, message: string): void {
+export function endInMessage(parts: LoadingParts, message: string, retry = false): void {
   parts.root.hidden = false;
   parts.root.classList.add('failed');
   if (parts.text) parts.text.textContent = message;
   if (parts.bar) parts.bar.hidden = true;
   if (parts.time) parts.time.textContent = '';
+  if (parts.retry) parts.retry.hidden = !retry;
 }
 
 /** The loading overlay's parts in the page markup (`bar` is the whole track, not its fill). */
@@ -61,10 +64,12 @@ export const loadingParts = (root: HTMLElement): LoadingParts => ({
   text: root.querySelector<HTMLElement>('[data-loading-text]'),
   bar: root.querySelector<HTMLElement>('[data-progress-bar]')?.parentElement ?? null,
   time: root.querySelector<HTMLElement>('[data-loading-time]'),
+  retry: root.querySelector<HTMLElement>('[data-retry]'),
 });
 
 /** Undo `endInMessage` before a fresh compile. */
 export function clearMessage(parts: LoadingParts): void {
   parts.root.classList.remove('failed');
   if (parts.bar) parts.bar.hidden = false;
+  if (parts.retry) parts.retry.hidden = true;
 }

@@ -13,13 +13,9 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startBlenderSession, stopBlenderSession } from './blender-session.ts';
-import {
-  endSession,
-  procStartTime,
-  takeSessionLock,
-  waitForExit,
-} from './blender-session-process.ts';
+import { endSession, takeSessionLock, waitForExit } from './blender-session-process.ts';
 import { type FakeTool, fakeBlenderSession } from './fake-tool.ts';
+import { procStartTime } from './proc-owner.ts';
 
 let roots: string[] = [];
 let fakes: FakeTool[] = [];

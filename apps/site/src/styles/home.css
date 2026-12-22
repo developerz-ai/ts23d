@@ -1,15 +1,22 @@
-/* Home: the live showcase stage, section heads and "how it works". */
+/* Home: the stage (a beauty render, live on request), section heads and "how it works". */
 
 .showcase {
+  /* The stage is light in both schemes, so everything on it takes the light scheme's colours. */
   --ink: var(--studio-ink);
   --ink-muted: var(--studio-ink-muted);
+  --redline: #b5380b;
+  --focus: #b5380b;
+  --rule-strong: #5f7ea3;
+  --paper: #fff;
+  --paper-raised: #fff;
   position: relative;
   min-height: clamp(30rem, 78vh, 50rem);
   display: grid;
   align-items: end;
   overflow: hidden;
   color: var(--ink);
-  background: radial-gradient(ellipse 80% 90% at 62% 38%, var(--studio-hi), var(--studio-lo));
+  /* The backdrop the beauty renders are shot on, so a render's edges do not show. */
+  background: linear-gradient(#d2d6db, #dddfe1 45%, #dee0e2);
   border-bottom: 1px solid var(--rule-strong);
 }
 
@@ -19,26 +26,41 @@
 }
 
 .showcase-poster,
+.showcase-poster img,
 .showcase-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+}
+
+.showcase-poster,
+.showcase-canvas {
   transition: opacity 0.6s ease;
 }
 
-.showcase-poster {
-  /* The beauty render's subject sits centre; on wide screens push it right of the copy. */
-  object-position: 30% 50%;
+.showcase-poster img {
+  /* The whole asset, its edges melting into the stage: the render's backdrop is the same sweep. */
+  object-fit: contain;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 12% 88%, transparent),
+    linear-gradient(transparent, #000 12% 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 12% 88%, transparent),
+    linear-gradient(transparent, #000 12% 88%, transparent);
+  mask-composite: intersect;
 }
 
 @media (min-width: 900px) {
+  /* The copy sits on the left, so the asset takes the right; as tall as its width makes it, or the
+     mask would fade edges the image never reaches. */
   .showcase-poster {
-    left: 18%;
-    width: 82%;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%);
-    mask-image: linear-gradient(90deg, transparent, #000 22%);
+    inset: 50% 0 auto auto;
+    width: min(72%, 76rem);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    transform: translateY(-50%);
   }
 }
 
@@ -92,7 +114,6 @@
 .showcase .button:not(.primary) {
   background: rgb(255 255 255 / 0.65);
   color: var(--ink);
-  --paper-raised: #fff;
 }
 
 .showcase .button.primary {
@@ -107,30 +128,52 @@
 }
 
 .install {
-  margin: 0;
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px dashed var(--rule-strong);
+  background: rgb(255 255 255 / 0.7);
 }
 
 .install code {
-  display: inline-block;
-  padding: 0.35rem 0.6rem;
-  border: 1px dashed var(--rule-strong);
-  background: rgb(255 255 255 / 0.55);
+  padding: 0.45rem 0.7rem;
   font-size: 0.8125rem;
+  overflow-wrap: anywhere;
 }
 
-.showcase-label {
+.showcase-side {
   position: absolute;
   z-index: 1;
   right: var(--gutter);
   bottom: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: end;
+}
+
+.showcase .showcase-live {
+  padding: 0.5rem 0.85rem;
+  font-size: 0.8125rem;
+  background: rgb(255 255 255 / 0.88);
+  color: var(--studio-ink);
+}
+
+.showcase-live:disabled {
+  opacity: 1;
+}
+
+.showcase .showcase-live:hover:not(:disabled) {
+  color: #b5380b;
+}
+
+.showcase-label {
   display: grid;
   gap: 0.1rem;
   min-width: 15rem;
   padding: 0.6rem 0.85rem;
   text-decoration: none;
   color: var(--studio-ink);
-  background: rgb(255 255 255 / 0.72);
-  backdrop-filter: blur(6px);
+  background: rgb(255 255 255 / 0.88);
   border: 1px solid #5f7ea3;
   outline: 1px solid #9fb3cc;
   outline-offset: -5px;
@@ -166,7 +209,7 @@
 @media (max-width: 899px) {
   .showcase {
     min-height: 0;
-    grid-template-rows: 18rem auto auto;
+    grid-template-rows: 56.25vw auto auto;
   }
 
   .showcase-copy {
@@ -176,16 +219,22 @@
 
   .showcase-stage {
     bottom: auto;
-    height: 18rem;
+    height: 56.25vw;
   }
 
-  .showcase-label {
+  .showcase-side {
     position: relative;
     grid-row: 2;
     right: auto;
     bottom: auto;
+    margin: -2.75rem var(--gutter) 0;
+  }
+
+  .showcase-side > [data-slot] {
     justify-self: stretch;
-    margin: -1.5rem var(--gutter) 0;
+  }
+
+  .showcase-label {
     min-width: 0;
   }
 }
@@ -205,13 +254,13 @@
   margin-bottom: 1.25rem;
 }
 
-.section-head .section-note {
-  max-width: 44rem;
+.section-head h2 {
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
 }
 
-.count {
-  color: var(--redline);
-  margin-left: 0.25rem;
+.section-head .section-note {
+  max-width: 44rem;
 }
 
 /* ---------------------------------------------------------------- how it works */
@@ -272,7 +321,7 @@
 }
 
 .sheet-figure {
-  margin: 0;
+  margin: 0 0 0.75rem;
 }
 
 .sheet-figure img {
@@ -342,17 +391,15 @@
 /* A water asset on stage: the studio sweep becomes deep water, and the copy turns light to stay
    readable on it (the canvas is transparent, so this is the backdrop). */
 .showcase.underwater {
+  --redline: #ffc2a8;
+  --focus: #ffd166;
   --ink: #e6f4fa;
   --ink-muted: #b4d3e0;
   background: radial-gradient(ellipse 80% 90% at 62% 34%, #1d7a96, #04182a);
 }
 
 .showcase.underwater .button:not(.primary),
-.showcase.underwater .install code {
+.showcase.underwater .install {
   color: var(--studio-ink);
   background: rgb(255 255 255 / 0.88);
-}
-
-.showcase.underwater .eyebrow {
-  color: #ffc2a8;
 }

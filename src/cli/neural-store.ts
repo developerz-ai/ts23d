@@ -5,7 +5,7 @@
 // Local outputs (`local-<i>.*`, kept off git) are read only by `t3d neural run`, which sends them
 // to the next request; a build never reads them, so it is the same build on every machine.
 
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   entryOf,
@@ -64,7 +64,10 @@ export async function saveNeuralEntry(dir: string, e: NeuralEntry): Promise<stri
     ),
   );
   if (e.record.outputs.some((o) => o.local)) await ignoreLocal(dir);
-  await writeFile(join(at, 'record.json'), recordJson(e.record));
+  // Put in place whole: half a record (a full disk) would make every later load of the recipe fail.
+  const draft = join(at, '.record.json');
+  await writeFile(draft, recordJson(e.record));
+  await rename(draft, join(at, 'record.json'));
   return at;
 }
 

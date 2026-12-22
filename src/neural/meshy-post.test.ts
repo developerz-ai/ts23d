@@ -8,8 +8,8 @@ import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
 import { meshyAdapter } from './meshy-adapter.ts';
 import { FAKE_API, FAKE_CDN, fakeMeshy } from './meshy-fake.ts';
-import { memoryPending } from './meshy-net.ts';
 import { dataUri, MESHY_LIMITS, type MeshyOptions } from './meshy-params.ts';
+import { memoryPending } from './pending-store.ts';
 import { sha256Hex } from './sha256.ts';
 
 const api = fakeMeshy();

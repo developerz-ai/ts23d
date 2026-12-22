@@ -8,7 +8,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { isTs23dError } from '../../core/index.ts';
-import { onToolChild } from '../../neural/index.ts';
 import { CLASSES, loadConfig, type QueueClass, type QueueConfig } from './config.ts';
 import { addHeld, liveHeld, type MutableEnv, removeHeld } from './held.ts';
 import { type Alive, lineup, liveTicket } from './lineup.ts';
@@ -215,9 +214,12 @@ export async function withQueue<T>(
 ): Promise<T> {
   if (cls === undefined) return task();
   const grant = await acquire(cls, weight, o);
-  // Tools the task starts go on the ticket: an orphaned Blender keeps its slot.
-  const off = grant.queued ? onToolChild((pid) => void grant.addProc(pid)) : () => {};
+  let off = (): void => {};
   try {
+    // Tools the task starts go on the ticket: an orphaned Blender keeps its slot. Loaded here, not
+    // above: `t3d queue status` and a refused line must not pay for the library.
+    if (grant.queued)
+      off = (await import('../../neural/index.ts')).onToolChild((pid) => void grant.addProc(pid));
     return await task(grant);
   } finally {
     off();

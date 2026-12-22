@@ -43,7 +43,12 @@ describe('blenderAdapter: failures first', () => {
     const a = blenderAdapter({ exe: '/nonexistent/blender' });
     const e = await a.models().catch((x: unknown) => x);
     expect(String(e)).toContain('T3D_NEURAL_FAILED');
-    expect((e as { fix?: string }).fix).toContain('t3d setup tools');
+    const { fix } = e as { fix: string };
+    // `t3d setup tools` installs the bpy module, not the application: say how to use either.
+    expect(fix).toContain('blender.org/download/lts');
+    expect(fix).toContain(
+      "t3d setup tools` (Blender as a Python module) and use blenderAdapter({ mode: 'bpy' })",
+    );
   });
 
   test('a Blender outside the LTS lines is refused with allowVersions as the fix', async () => {
@@ -74,6 +79,30 @@ describe('blenderAdapter: failures first', () => {
     expect(String(e)).toContain('ValueError: boom');
     expect(String(e)).toContain('exited 3');
     expect(String(e)).toContain('Traceback: line 7');
+  });
+
+  test('a report.json that is no JSON object is a refusal, not a crash of the adapter', async () => {
+    for (const report of ['null', '[]', '{']) {
+      const f = fake(`printf '%s' '${report}' > "$d/report.json"`);
+      await expect(runJob(blenderAdapter({ exe: f.exe }), job)).rejects.toThrow(
+        /blender cloth: report\.json is not a JSON object/,
+      );
+    }
+  });
+
+  test('scripts edited while the job runs: no result under the old script hash', async () => {
+    const scripts = mkdtempSync(join(tmpdir(), 't3d-scripts-'));
+    try {
+      cpSync(join(import.meta.dir, '../../examples/blender'), scripts, { recursive: true });
+      const f = fake(
+        `echo '# edited' >> '${join(scripts, 'tasks/cloth.py')}'\ncp "$(dirname "$0")/out.glb" "$d/output-0.glb"\nprintf '%s' '${REPORT_OK}' > "$d/report.json"`,
+      );
+      await expect(
+        runJob(blenderAdapter({ exe: f.exe, scriptsDir: scripts }), job),
+      ).rejects.toThrow(/scripts in .* changed/);
+    } finally {
+      rmSync(scripts, { recursive: true, force: true });
+    }
   });
 
   test('a report naming a file outside the job dir is refused', async () => {

@@ -13,7 +13,13 @@ import {
   type NeuralTask,
   Ts23dError,
 } from '../core/index.ts';
-import { canonicalJson, NEURAL_CONTRACT, type NeuralModelInfo, type NeuralRun } from './adapter.ts';
+import {
+  canonicalJson,
+  NEURAL_CONTRACT,
+  type NeuralModelInfo,
+  type NeuralRun,
+  requestKey,
+} from './adapter.ts';
 import { sha256Hex } from './sha256.ts';
 
 export interface NeuralRecordOutput {
@@ -175,15 +181,21 @@ export function parseRecord(text: string, where: string): NeuralRecord {
   if (typeof m?.id !== 'string' || typeof m.licence !== 'string') bad('model needs id and licence');
   if (!Array.isArray(r.outputs) || r.outputs.length === 0) bad('outputs is empty');
   const task = r.task as NeuralTask;
+  if (typeof r.request !== 'object' || r.request === null || Array.isArray(r.request))
+    bad('request is not an object');
+  // Builds find the entry by requestKey: a record whose request was edited by hand (or by a merge)
+  // would serve one request's output for another.
+  if (requestKey(task, r.request as NeuralRequest) !== r.requestKey)
+    bad('its request does not hash to its requestKey: the record was edited');
   if (r.cad !== undefined)
     try {
       cadOfReport(new TextEncoder().encode(JSON.stringify(r.cad)));
     } catch (e) {
       bad(`cad ${e instanceof Error ? e.message : String(e)}`);
     }
-  for (const o of r.outputs as Partial<Record<keyof NeuralRecordOutput, unknown>>[])
+  for (const o of r.outputs as (Partial<Record<keyof NeuralRecordOutput, unknown>> | null)[])
     if (
-      typeof o.file !== 'string' ||
+      typeof o?.file !== 'string' ||
       !(o.local === undefined ? FILE : LOCAL_FILE).test(o.file) ||
       (o.local !== undefined && o.local !== true) ||
       typeof o.sha256 !== 'string' ||

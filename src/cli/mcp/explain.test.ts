@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
+import { join } from 'node:path';
 import { Ts23dError } from '../../core/index.ts';
-import { errorsDoc, explain, explainIn } from './explain.ts';
+import { explain, explainIn } from './explain.ts';
 
 const codeOf = async (p: Promise<unknown>): Promise<string | undefined> =>
   p.then(
@@ -13,8 +14,20 @@ it('refuses a malformed or undocumented code with a fix', async () => {
   expect(await codeOf(explain('T3D_NO_SUCH_CODE'))).toBe('T3D_CLI_USAGE');
 });
 
-it('fails with a code when no errors doc sits above the start directory', async () => {
-  expect(await codeOf(errorsDoc('/'))).toBe('T3D_RECIPE_NOT_FOUND');
+it('names the closest documented code for a typo', async () => {
+  const e = await explain('T3D_QA_FLOATNG').catch((x: unknown) => x);
+  expect(e instanceof Ts23dError && e.fix).toContain('T3D_QA_FLOATING_PARTS');
+});
+
+it('explains every QA code the docs name: the ones an agent sees most', async () => {
+  const doc = await Bun.file(join(import.meta.dir, '../../../docs/idea/06-qa.md')).text();
+  const codes = [...new Set(doc.match(/T3D_QA_[A-Z_]*[A-Z]/g))].filter((c) => c !== 'T3D_QA_X');
+  expect(codes.length).toBeGreaterThan(15);
+  const silent: string[] = [];
+  for (const code of codes) await explain(code).catch(() => silent.push(code));
+  expect(silent).toEqual([]);
+  const [row] = await explain('T3D_QA_FLOATING_PARTS');
+  expect(row?.columns['Fix line it prints']).toContain('Move it onto what holds it');
 });
 
 it('reads cause and fix from the shipped errors doc', async () => {

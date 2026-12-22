@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'bun:test';
+import { check, closest, resolve } from './docs-refs.ts';
+import { type DocFacts, docFacts, exportsOf } from './lib/docs-facts.ts';
+import { codeOf, linksOf, slugsOf } from './lib/docs-markdown.ts';
+
+const FILES: Record<string, string> = {
+  'docs/idea/qa.md': '# QA\n## Every `gate`, in order\n## Twice\n## Twice\n',
+  'src/index.ts': '',
+};
+const facts: DocFacts = {
+  exists: (path) => path in FILES,
+  headings: (path) => slugsOf(FILES[path] ?? ''),
+  near: (path) => (path.endsWith('/index.ts') ? 'did you mean src/index.ts?' : undefined),
+  scripts: new Set(['verify', 'shots', 'site:dev', 't3d']),
+  steps: new Set(['lint', 'recipes']),
+  commands: new Map([['shot', new Set(['--out', '--json'])]]),
+  codes: new Set(['T3D_QA_GAPS', 'T3D_CONFIG']),
+  exports: new Map([
+    ['', new Set(['box', 'toGlb'])],
+    ['testing', new Set(['assertClosed'])],
+  ]),
+  knows: (name) => ['box', 'toGlb', 'gearTooth'].includes(name),
+};
+const at = (text: string, file = 'docs/idea/dsl.md') => check({ file, text }, facts);
+
+describe('docs-refs: a reference that no longer resolves', () => {
+  it.each([
+    ['a link to a missing page', '[x](gone.md)', 'docs/idea/gone.md does not exist'],
+    ['a link to a missing heading', '[x](qa.md#gates)', 'docs/idea/qa.md has no heading #gates'],
+    [
+      'a GitHub link into this repository',
+      '[x](https://github.com/developerz-ai/ts23d/blob/main/docs/gone.md)',
+      'docs/gone.md does not exist',
+    ],
+    ['a repository path', 'see `src/gone/index.ts`', 'src/gone/index.ts does not exist'],
+    ['a package.json script', '`bun run shot`', 'no script "shot"'],
+    ['a gate step', '`bun run verify --only lint,build`', '`verify --only build`: not a gate step'],
+    ['a t3d command', '`t3d render x.ts`', '`t3d render`: no such command'],
+    ['a flag', '```sh\nt3d shot a.ts --watch --json\n```', 'shot takes no --watch'],
+    ['a command nobody can run as written', '`t3d shot a.ts`', 'not on the PATH'],
+    ['an error code', 'raises T3D_QA_HOLES', 'T3D_QA_HOLES is not a code'],
+    ['a code family', '`T3D_HAIR_*`', 'T3D_HAIR_* is not a code'],
+    [
+      'an import',
+      "```ts\nimport { box, assertClosed } from '@developerz.ai/ts23d';\n```",
+      'does not export assertClosed',
+    ],
+    ['a function', 'call `boxes(ctx)`', '`boxes` is nowhere in the code'],
+  ])('%s', (_, text, message) => {
+    const found = at(text);
+    expect(found.map((v) => v.message).join('\n')).toContain(message);
+    expect(found.every((v) => v.fix.length > 10)).toBe(true);
+  });
+
+  it('names its line, in prose and inside a block, and what to write instead', () => {
+    const text =
+      "one\n\n`src/gone/index.ts`\n\n```ts\n// two\nimport { assertClosed } from '@developerz.ai/ts23d';\n```";
+    expect(at(text).map((v) => [v.line, v.fix])).toEqual([
+      [3, 'did you mean src/index.ts?'],
+      [7, 'import it from @developerz.ai/ts23d/testing'],
+    ]);
+  });
+});
+
+describe('docs-refs: what is left alone', () => {
+  it.each([
+    [
+      'links that resolve',
+      '[a](qa.md#every-gate-in-order) [b](qa.md#twice-1) [c](https://x.org/y.md)',
+    ],
+    ['a link quoted as code', '`[x](gone.md)`'],
+    ['templates and ignored output', '`recipes/<name>/<name>.ts` `src/x.ts` `apps/site/dist/a.js`'],
+    [
+      'scripts and flags that exist',
+      '`bun run site:dev` · `bun run verify --only lint` · `bun run t3d shot a.ts --json`',
+    ],
+    ['flags after --', '`bun run t3d shot a.ts -- --watch`'],
+    ['the form without an install', '`bunx -p @developerz.ai/ts23d t3d shot a.ts`'],
+    ['what the CLI prints, and prose', '`t3d shot: waiting …` when t3d shot runs'],
+    ['a code family with members, an environment name', '`T3D_QA_*` `T3D_CONFIG` T3D_QA_<GATE>'],
+    ['names the code has', '`toGlb(asset)` `gearTooth`'],
+    ['a name the sentence says is not built', 'Not built: `variations(n)`.'],
+  ])('%s', (_, text) => {
+    expect(at(text)).toEqual([]);
+  });
+
+  it('a research page may name other software; the defect catalogue may quote a wrong command', () => {
+    expect(at('`bmesh_ops(x)`', 'docs/research/blender.md')).toEqual([]);
+    const quoted = '`t3d shot --watch` failed on `src/gone.ts`: T3D_QA_HOLES';
+    expect(at(quoted, 'docs/architecture/defect-catalogue.md').map((v) => v.message)).toEqual([
+      'T3D_QA_HOLES is not a code ts23d raises',
+    ]);
+  });
+});
+
+describe('docs-refs: reading', () => {
+  it('markdown: spans, blocks, longer fences, links, repeated headings', () => {
+    const text = 'a `b` [c](d)\n````md\n```ts\nx\n```\n````\n## A `B` & c\n';
+    expect(codeOf(text)).toEqual([
+      { code: 'b', line: 1, inline: true },
+      { code: 'B', line: 7, inline: true },
+      { code: '```ts\nx\n```', line: 3, inline: false },
+    ]);
+    expect(linksOf(text)).toEqual([{ target: 'd', line: 1 }]);
+    expect([...slugsOf(text)]).toEqual(['a-b--c']);
+  });
+
+  it('paths and suggestions', () => {
+    expect(resolve('docs/idea/a.md', '../../src/x.ts')).toBe('src/x.ts');
+    expect(closest('assertClosd', ['box', 'assertClosed', 'assertFlush'])).toStartWith('assert');
+  });
+
+  it('exports: the barrel parse finds what importing the module finds', async () => {
+    const real = Object.keys(await import('../src/index.ts'));
+    const parsed = exportsOf('src/index.ts');
+    expect(real.filter((name) => !parsed.has(name))).toEqual([]);
+  });
+
+  it('facts: flags from each command, steps, scripts t3d init writes, names outside src/', () => {
+    const live = docFacts();
+    expect(live.commands.get('build')?.has('--profile')).toBe(true);
+    expect(live.commands.get('build')?.has('--no-such-flag')).toBe(false);
+    expect(live.exports.get('')?.has('defineAsset')).toBe(true);
+    expect(live.exports.get('testing')?.has('assertClosed')).toBe(true);
+    expect(live.steps.has('conventions')).toBe(true);
+    expect(live.codes.has('T3D_QA_GAPS') && !live.codes.has('T3D_QA')).toBe(true);
+    expect(live.scripts.has('assets:watch')).toBe(true);
+    expect(live.exists('src/**/index.ts') && !live.exists('src/**/no-such-file.ts')).toBe(true);
+    expect(live.near('src/gone/boundaries.test.ts')).toBe(
+      'did you mean scripts/boundaries.test.ts?',
+    );
+    expect(live.knows('hex_bolt') && !live.knows('noSuchName' + 'Anywhere')).toBe(true);
+  });
+});

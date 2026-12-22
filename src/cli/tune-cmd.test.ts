@@ -63,9 +63,13 @@ describe('t3d tune', () => {
       '<svg viewBox="0 0 200 100"><rect width="200" height="100"/></svg>',
     );
     const file = join(dir, 'slab.ts');
-    expect(await run(['tune', file, '--evals', '24', '--seed', '2'])).toBe(0);
+    expect(await run(['tune', file, '--evals', '24', '--seed', '2', '--sheet-size', '512'])).toBe(
+      0,
+    );
     const first = readFileSync(join(dir, 'tune.json'), 'utf8');
-    expect(await run(['tune', file, '--evals', '24', '--seed', '2'])).toBe(0);
+    expect(await run(['tune', file, '--evals', '24', '--seed', '2', '--sheet-size', '512'])).toBe(
+      0,
+    );
     expect(readFileSync(join(dir, 'tune.json'), 'utf8')).toBe(first);
     const width = (JSON.parse(first) as { slab: { values: { width: number } } }).slab.values.width;
     expect(Math.abs(width - 2)).toBeLessThan(0.2);

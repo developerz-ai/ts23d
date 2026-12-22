@@ -1,7 +1,7 @@
-# Tuning: machine search over recipe knobs, committed as numbers
+# 20 — Tuning: machine search over recipe knobs, committed as numbers
 
 A recipe is code, and code has numbers someone guessed: a jaw width, a belly height, where a handle
-starts. An agent tunes them by eye, one render at a time. `t3d tune` does that part by search: the
+starts. An agent tunes them by eye, one render at a time. `bun run t3d tune` does that part by search: the
 recipe declares which numbers may move and what "better" means as a measurement; a black-box
 optimiser tries values, measures, and commits the best ones to `tune.json` beside the recipe.
 
@@ -20,10 +20,13 @@ optimiser tries values, measures, and commits the best ones to `tune.json` besid
 ## The DSL
 
 ```ts
-import saved from './tune.json'; // `t3d tune` writes it; starts as {}
+import { defineAsset, hex, lathe } from '@developerz.ai/ts23d';
+import saved from './tune.json'; // `bun run t3d tune` writes it; starts as {}
 
 export const amphora = defineAsset({
-  …,
+  name: 'amphora',
+  kind: 'prop',
+  budget: { triangles: [6000, 2000, 500] },
   tune: {
     params: {
       bellyR: { min: 0.08, max: 0.24, default: 0.2, step: 0.0005 },
@@ -34,6 +37,12 @@ export const amphora = defineAsset({
   },
   build(ctx) {
     const belly = ctx.tuned('bellyR'); // trial value → tune.json → default
+    const neck = ctx.tuned('neckZ');
+    ctx.part('body', lathe({
+      profile: [[0.05, 0], [belly, 0.45], [0.06, neck], [0.08, 1]],
+      segments: ctx.pick([48, 24, 12]),
+      color: hex('#a2583a'),
+    }));
   },
 });
 ```
@@ -86,19 +95,7 @@ search.
 
 ## Limits
 
-- One process, one trial at a time (≈ 10 ms per trial for the demo). Parallel trials via Bun
-  workers are planned; results would be collected in submission order to stay deterministic.
+- One process, one trial at a time (≈ 10 ms per trial for the demo).
 - CMA-ES needs roughly 10–100 × n evaluations; keep n ≤ ~12 knobs per run, or tune in stages.
 - A silhouette is scale-free by design; pair it with `measures` (or fixed dimensions in the recipe)
   when absolute size matters.
-
-## Next steps
-
-- **AI critics as objectives.** A vision model scores the renders ("reads as a wolf", appeal,
-  concept match) offline; its score is one more weighted objective, so tuning no longer needs an
-  agent reviewing every iteration. The committed result is still numbers.
-- **Inverse procedural modelling.** A local generator (`/neural`: TRELLIS, Hunyuan3D) turns an idea
-  or concept art into a rough mesh; the optimiser fits recipe params to its silhouettes and depth
-  maps → a clean, code-built, LOD-gated asset with the generated look.
-- **Learning from critique data.** `critique.json` + measured metrics across the gallery as a
-  dataset: a small model predicts scores and proposes the next knob to move or the next fix.

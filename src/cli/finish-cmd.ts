@@ -6,7 +6,6 @@
 // `t3d finish --hero` (heroFinishOne): the hero texture tier (ADR 012) → <out>/<asset>/hero/:
 //   hero_{albedo,orm,normal,height}.png · <asset>_hero.glb (LOD0 on ts23d_hero) · hero.json.
 
-import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Asset, compile, Ts23dError } from '../core/index.ts';
 import {
@@ -28,6 +27,7 @@ import type { ReviewWarning } from '../render/index.ts';
 import type { Args } from './args.ts';
 import type { RenderResult } from './render-cmds.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
+import { outDir, writeWhole } from './write-file.ts';
 
 /** Default request for the mock (an http model needs the user's own prompt). */
 export const MOCK_PROMPT = 'weathered, grime in the creases, light rust streaks, worn edges';
@@ -58,8 +58,7 @@ export async function finishOne(
       cause: '--model http without --prompt',
       fix: 'describe the surface: --prompt "weathered oak crate, soot, rust on the iron bands"',
     });
-  const dir = join(args.out, asset.name, 'finish');
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name, 'finish');
   const model = modelOf(args);
   const lod0 = compile(asset, { lod: 0 });
   const sheet = sheetOf(look, lod0);
@@ -103,7 +102,7 @@ export async function finishOne(
     qa: r.qa,
   };
   files.push([join(dir, 'finish.json'), `${JSON.stringify(report, null, 2)}\n`]);
-  for (const [path, bytes] of files) await Bun.write(path, bytes);
+  for (const [path, bytes] of files) await writeWhole(path, bytes);
   const shown = files.map(([p]) => p).filter((p) => !p.includes(`${join(dir, 'controls')}/`));
   return {
     name: `${asset.name} (finish ${model.id}, cache ${r.cache}, seen ${(r.stats.seen * 100).toFixed(0)}%)`,
@@ -145,8 +144,7 @@ export async function heroFinishOne(
       cause: `hero atlas ${atlas} is not 1024, 2048 or 4096`,
       fix: 'declare budget.heroTextures: { size: 2048 } or pass --atlas 2048',
     });
-  const dir = join(args.out, asset.name, 'hero');
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name, 'hero');
   const lod0 = compile(asset, { lod: 0 });
   const sheet = sheetOf(look, lod0);
   const r = heroTier(lod0, {
@@ -178,7 +176,7 @@ export async function heroFinishOne(
     findings: r.findings,
   };
   files.push([join(dir, 'hero.json'), `${JSON.stringify(report, null, 2)}\n`]);
-  for (const [path, bytes] of files) await Bun.write(path, bytes);
+  for (const [path, bytes] of files) await writeWhole(path, bytes);
   return {
     name: `${asset.name} (hero ${atlas}², field parts: ${baked.join(', ') || 'none'})`,
     files: files.map(([p]) => p),

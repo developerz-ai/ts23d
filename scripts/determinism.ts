@@ -14,6 +14,10 @@ import { report, tsFiles, type Violation } from './lib/files.ts';
 export const ALLOWED: readonly { path: string; why: string }[] = [
   { path: 'src/cli/', why: 'the CLI times builds and stamps reports; it emits no geometry' },
   {
+    path: 'src/core/seal-random.ts',
+    why: 'keeps the original Math.random only to put it back after sealing it for the length of a build',
+  },
+  {
     path: 'src/neural/blender-session-process.ts',
     why: 'session lock tokens and stop deadlines identify a live Blender process, not an asset',
   },

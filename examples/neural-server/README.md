@@ -2,8 +2,9 @@
 
 A small FastAPI server that runs AI models on **your own GPU** and answers ts23d's `http(…)`
 adapter (`src/neural/http-adapter.ts`). Every model is a plug-in file in `plugins/`; a TOML profile
-picks which run. It is an example: not in the npm package, not part of `bun run verify`, never
-called by a build. Only `t3d neural run` talks to it, and what it returns is validated and cached
+picks which run. It is an example: not in the npm package, never called by a build; `bun run verify`
+checks only that its task tables match the library's (`contract.test.ts`), so run its own tests
+after an edit. Only `t3d neural run` talks to it, and what it returns is validated and cached
 under `recipes/<name>/neural/` (ADR 014). Models and their licences are your choice (ADR 015).
 
 ## Quick start (no GPU)
@@ -210,8 +211,18 @@ plug-in that raises fails only its job. Models with their own environment (bpy, 
 The server refuses (HTTP 400/404/413, JSON `{ error }`): another contract, an unknown model, a task
 the model does not run, a request without an integer `seed`, input bytes that do not match their
 sha256, an input the request names but the body lacks, inputs over `max_input_mb`. Finished jobs
-are kept for the last `keep_jobs`. It binds 127.0.0.1 by default and has no authentication: put
-it behind your own proxy before exposing it.
+are kept for the last `keep_jobs`; their inputs are dropped as soon as they end.
+
+It binds 127.0.0.1 by default and has no authentication: put it behind your own proxy before exposing
+it. A job can be code (a Blender program's `script` step), so web pages are kept out: a request with
+an `Origin` header is refused (403; browsers send it, `t3d` does not), a job must be posted as
+`content-type: application/json` (415), and there is no `/docs`. A model whose weights or scripts
+changed since the server started is refused (409): restart the server, which lists the new hash.
+
+Programs a plug-in starts (Blender, Godot, a model's own CLI) see the server's environment without
+its credentials (names like `*_TOKEN`, `*_API_KEY`, URLs with a password; model CLIs keep
+`HF_TOKEN`), run at most `timeout_s` (per plug-in, in the profile) and end with everything they
+started, also when the server stops.
 
 ## Needs on the TypeScript side (not in this example)
 

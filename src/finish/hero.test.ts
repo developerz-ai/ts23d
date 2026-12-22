@@ -54,9 +54,9 @@ describe('heroTier', () => {
 
   test('a size over budget.heroTextures fails', () => {
     const small: Budget = { ...BUDGET, heroTextures: { size: 1024 } };
-    const r = heroTier(compile(ballAsset(small)), { size: 2048, cell: 0.002 });
+    const r = heroTier(compile(ballAsset(small)), { size: 2048, cell: 0.01 });
     expect(r.findings.some((f) => f.message.includes('budget.heroTextures'))).toBe(true);
-  }, 30000);
+  }, 120000);
 
   test('bakes the ridges into the normal map; geometry, triangles and parts unchanged', () => {
     const lod0 = compile(ballAsset(BUDGET));

@@ -5,7 +5,7 @@
 
 import { AudioListener, AudioLoader, type Camera, type Object3D, PositionalAudio } from 'three';
 import { loadFacts } from './facts.ts';
-import type { Item } from './items.ts';
+import type { Item } from './item.ts';
 import type { MediaSound } from './media-types.ts';
 
 export interface SoundStage {
@@ -44,11 +44,15 @@ export class SoundPanel {
     this.stop();
     this.section.hidden = true;
     if (!item.media?.sounds) return;
-    void loadFacts(item).then((f) => {
-      if (ticket !== this.token || !f?.sounds.length || !this.list) return;
-      this.list.replaceChildren(...f.sounds.map((s) => this.row(s)));
-      this.section.hidden = false;
-    });
+    loadFacts(item).then(
+      (f) => {
+        if (ticket !== this.token || !f?.sounds.length || !this.list) return;
+        this.list.replaceChildren(...f.sounds.map((s) => this.row(s)));
+        this.section.hidden = false;
+      },
+      // The page itself already says that the facts did not load (asset-page.ts).
+      (error: unknown) => console.error(`ts23d: no sound list for ${item.name}`, error),
+    );
   }
 
   stop(): void {

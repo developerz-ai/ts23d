@@ -72,6 +72,19 @@ describe('t3d server', () => {
     });
   });
 
+  test('stop never signals a process that only reuses the pid of a server from before a reboot', async () => {
+    const p = tierPaths(host().env);
+    const stranger = Bun.spawn(['sleep', '30'], { detached: true });
+    try {
+      await Bun.write(p.pidFile, JSON.stringify({ pid: stranger.pid, start: '1', port: 8190 }));
+      expect(await serverStop(p)).toEqual({ stopped: false });
+      expect(stranger.exitCode).toBeNull();
+      expect(stranger.signalCode).toBeNull();
+    } finally {
+      stranger.kill('SIGKILL');
+    }
+  });
+
   test('stop when not running is a no-op', async () => {
     expect(await serverStop(tierPaths(host().env))).toEqual({ stopped: false });
   });

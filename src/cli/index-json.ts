@@ -3,6 +3,8 @@
 
 import { join } from 'node:path';
 import type { AssetManifest } from './manifest.ts';
+import { withOutLock } from './out-lock.ts';
+import { writeWhole } from './write-file.ts';
 
 export interface IndexEntry {
   readonly name: string;
@@ -21,7 +23,7 @@ const entryOf = (m: AssetManifest): IndexEntry => ({
   name: m.name,
   qa: m.qa.pass ? 'PASS' : 'FAIL',
   triangles: m.triangles,
-  manifest: join(m.name, 'manifest.json'),
+  manifest: `${m.name}/manifest.json`,
 });
 
 /** Entries of an existing index.json; a file that is not one is regenerated from this run. */
@@ -53,8 +55,11 @@ export function mergeIndex(old: readonly IndexEntry[], built: readonly AssetMani
   return { ok: assets.every((a) => a.qa === 'PASS'), assets };
 }
 
+/** Merge this run's assets into <out>/index.json; two runs into one `out` both end up in it. */
 export async function writeIndex(out: string, built: readonly AssetManifest[]): Promise<void> {
   const path = join(out, 'index.json');
-  const merged = mergeIndex(await existing(path), built);
-  await Bun.write(path, `${JSON.stringify(merged, null, 2)}\n`);
+  await withOutLock(out, async () => {
+    const merged = mergeIndex(await existing(path), built);
+    await writeWhole(path, `${JSON.stringify(merged, null, 2)}\n`);
+  });
 }

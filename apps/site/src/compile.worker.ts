@@ -33,18 +33,19 @@ import { provideFor, withdrawFor } from './neural-load.ts';
 import { type Discovered, discover, importFile } from './recipe-modules.ts';
 
 const recipes = new Map<string, Asset>();
+/** Compiles kept for the next ask about the same asset (its sheet, its manifest), oldest first. */
 const compiled = new Map<string, CompiledAsset>();
+const KEEP = 4;
 
 const register = (list: readonly Discovered[]): void => {
   for (const d of list) recipes.set(d.asset.name, d.recipe);
 };
 
-/** The asset `name`: from its entry file when given, else from the whole catalog. */
-async function recipeNamed(name: string, file?: string): Promise<Asset> {
-  if (!recipes.has(name) && file) register(await importFile(file));
-  if (!recipes.has(name)) register(await discover());
+/** The asset `name`, exported by the entry module `file` (only that module is imported). */
+async function recipeNamed(name: string, file: string): Promise<Asset> {
+  if (!recipes.has(name)) register(await importFile(file));
   const asset = recipes.get(name);
-  if (!asset) throw new Error(`no recipe exports an asset named '${name}'`);
+  if (!asset) throw new Error(`recipes/${file} exports no asset named '${name}'`);
   return asset;
 }
 
@@ -62,8 +63,10 @@ function compiled0(asset: Asset, lod: Lod, models = false): CompiledAsset {
   const hit = compiled.get(key);
   if (hit) return hit;
   const c = compile(asset, { lod });
-  // Diorama bases are one-offs; only recipes are worth keeping.
+  // Diorama bases are one-offs; only recipes are worth keeping, and only the last few: a visitor
+  // browses many assets, and a heavy one is tens of megabytes of geometry.
   if (recipes.get(asset.name) === asset) compiled.set(key, c);
+  for (const old of compiled.keys()) if (compiled.size > KEEP) compiled.delete(old);
   return c;
 }
 
@@ -95,7 +98,7 @@ async function build(request: BuildRequest): Promise<BuildResult> {
   };
 }
 
-async function manifest(name: string, file?: string): Promise<Manifest> {
+async function manifest(name: string, file: string): Promise<Manifest> {
   withdrawFor(name);
   const asset = await recipeNamed(name, file);
   const lods = ([0, 1, 2] as const).map((lod) => compiled0(asset, lod));
@@ -135,7 +138,7 @@ self.addEventListener('message', async (e: MessageEvent<WorkerIn>) => {
     let answer: Answer;
     let transfer: Transferable[] = [];
     if ('list' in e.data) {
-      const found = await discover();
+      const found = await discover(e.data.list);
       register(found);
       answer = found.map(({ asset, file, family }) => ({ asset, file, family }));
     } else if ('manifest' in e.data) answer = await manifest(e.data.manifest, e.data.file);

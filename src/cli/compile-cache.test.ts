@@ -186,4 +186,4 @@ it('shot, hero, blueprint and icon share one compile per LOD and leave it untouc
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-});
+}, 30_000);

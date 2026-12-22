@@ -1,21 +1,15 @@
 # Characters and creatures playbook
 
-Humanoid busts and full bodies — human, orc, goblin, dwarf, elf — animals and fantasy
-creatures. Status: busts ship today via the `head` kind builder; full-body humans ship on the model tier ([`ranger`](../../../recipes/ranger/README.md)); whole-body animals ship via the
-`creature` kind ([`wolf`](../../../recipes/wolf/README.md)); bones as named parts, poses and fur
-cards are **planned for M4** ([roadmap](../../plans/roadmap.md#m4-creatures)). Reference recipes:
-[`human_head`](../../../recipes/human_head/README.md), [`orc_head`](../../../recipes/orc_head/README.md),
-[`goblin_head`](../../../recipes/goblin_head/README.md), and the flagship design dossier
-[`dragon`](../../../recipes/dragon/README.md). Original designs only — no characters, names or
-designs from any game, film or book. **Scale from head height** (the artist's unit) and real
-animal measurements for creatures.
+Humanoid busts and full bodies (human, orc, goblin, dwarf, elf), animals and fantasy creatures. Original designs only: no character, name or design from a game, film or book.
+**Scale from head height** for people and from sourced animal measurements for creatures.
 
-**Two routes (As of 2026-11).** Stylised busts, creatures and fantasy beasts: code (`head`, `sculpt`,
-`creature()`; sections above). Realistic animals and full-body humans: the **model tier**, because a body
-sculpted from code primitives did not read as an animal or a person (owner review 2026-11-16). Model-tier
-sections below; skills [creature-artist](../../../.claude/skills/creature-artist/SKILL.md) and
-[character-artist](../../../.claude/skills/character-artist/SKILL.md); step reference
-[examples/blender/README.md](../../../examples/blender/README.md).
+| You want | Route | Example |
+|---|---|---|
+| A stylised bust | code: `head` | [`human_head`](../../../recipes/human_head/README.md), [`orc_head`](../../../recipes/orc_head/README.md), [`goblin_head`](../../../recipes/goblin_head/README.md) |
+| A stylised animal or fantasy beast | code: `creature`, or `defineBodyPlan` for fish, snakes, many arms or necks | [`wolf`](../../../recipes/wolf/README.md), [`dragon`](../../../recipes/dragon/README.md), [`king_cobra`](../../../recipes/king_cobra/README.md) |
+| A realistic animal or a full-body person | the [model tier](../../guides/model-tier.md): a body sculpted from code did not read as either | [`wolf_hybrid`](../../../recipes/wolf_hybrid/README.md), [`ranger`](../../../recipes/ranger/README.md) |
+
+Workflow: [creature-artist](../../../.claude/skills/creature-artist/SKILL.md), [character-artist](../../../.claude/skills/character-artist/SKILL.md).
 
 ## Research
 Anthropometric data (ISO 7250-1 body measurements; national surveys such as ANSUR II for adult
@@ -62,12 +56,12 @@ and validated by `checkHead`.
 
 ## Part tree
 ```
-bust (today, `head` kind): bust (on z = 0), head, jaw (pivot at the hinge; sway), eye_l / eye_r
-                           (pivots at eyeball centres, looking +X)
-creature (shipped, `creature` kind): parts body, head (pivot at the atlas), jaw (child of head,
+bust (`head` kind): bust (on z = 0), head, jaw (pivot at the hinge; sway), eye_l / eye_r
+                    (pivots at eyeball centres, looking +X)
+creature (`creature` kind): parts body, head (pivot at the atlas), jaw (child of head,
      pivot at the hinge; LOD0/1), eye_l / eye_r, claws; an Armature via ctx.bone — spine_* (sacrum →
      withers), neck_*, head, jaw, tail_*, fore_l_* / fore_r_*, hind_l_* / hind_r_*, wing_l_* / wing_r_*
-humanoid body (planned): upper_arm_l → forearm_l → hand_l → finger_*; thigh_l → shin_l → foot_l
+humanoid body (model tier): one skinned part; bones are the rigger's own, no finger bones
 sockets: attach 'hand_r' (weapons via ctx.use), camera 'eyes', audio 'voice'
 ```
 
@@ -79,7 +73,7 @@ sockets: attach 'hand_r' (weapons via ctx.use), camera 'eyes', audio 'voice'
 | head (bust turn) | sway | Z at neck | ±60° |
 | wings / tail (creatures) | sway | per bone | design-specific; bake an idle |
 
-Full skinned animation is the engine's job; the asset ships the pose, bones and pivots.
+Creatures and model-tier bodies ship skinned, with baked clips (`idle`, `walk`, …); your engine picks and blends them.
 
 ## Signature details
 1. Planes before features: brow ridge, cheekbones, jaw angle, the box of the skull.
@@ -111,29 +105,36 @@ valley reads as glued blobs), each seated so `rise` × its thickness shows above
 Skin via vertex colour on `plain` or a custom skin material (`defineMaterial`), `leather` for
 clothing and creature hide, `canvas` cloth, `iron_cast` / `steel_galvanised` / `brass` armour and
 jewellery, `glass` eyes (cornea) over a coloured iris, `plastic` for teeth/tusk enamel (tinted
-ivory), bone via `plain` tinted. Hair and fur: cards (`cutout`) — planned as LOD-gated in M4.
+ivory), bone via `plain` tinted. Hair and fur: cards (`cutout`), at LOD0 and LOD1.
 
 ## LOD policy
 - LOD0: SDF sculpt at high resolution, eyes with lids, teeth, ear folds, `bakeAo`. Bust 20–60k;
   creature 60–150k.
 - LOD1: half resolution, teeth merged. 5–12k / 15–30k.
 - LOD2: silhouette features only. 500–1,500 / 1,500–4,000.
-Sculpt `resolution` is the LOD knob.
+- Model tier: 30 000 / 10 000 / 2 500–6 000.
+Sculpt `resolution` is the LOD knob; a model body gets its LODs from the Blender `lods` step.
 
 ## QA
 ```ts
-real: { length: 0.3, width: 0.45, height: 0.55, measures: [
-  { label: 'head height', axis: 'z', value: 0.23, parts: ['head'] },
-  { label: 'eye spacing', axis: 'y', value: 0.063, between: ['eye_l', 'eye_r'] },
-]},
-checks: [touches('head', 'bust'), symmetric('_l', '_r', 'y'), /* checkHead via kind */],
+import { type AssetDefinition, symmetric, touches } from '@developerz.ai/ts23d';
+
+export const intent: Pick<AssetDefinition, 'real' | 'checks'> = {
+  real: {
+    length: 0.3, width: 0.45, height: 0.55,
+    measures: [
+      { label: 'head height', axis: 'z', value: 0.23, parts: ['head'] },
+      { label: 'eye spacing', axis: 'y', value: 0.063, between: ['eye_l', 'eye_r'] },
+    ],
+  },
+  checks: [touches('head', 'bust'), symmetric('_l', '_r', 'y')],
+};
 ```
 Creatures: declare shoulder height, head length and wing span from the design dossier as `measures`
-so later sculpt edits cannot drift. Shipped for animals: the `creature` kind's allometry and
-wing-loading refusals, QA `balance`, `fore share` and `mass`, and per-`family` defaults (eye
-orbit, cloven hooves, digit counts with dewclaws, tail length). Checklist from
-[animal-anatomy](../../research/animal-anatomy.md) (judge on `t3d shot` / `blueprint` or write a
-recipe test; the items without a check above are **planned**, §9 there):
+so later sculpt edits cannot drift. The `creature` kind refuses impossible limb thickness and wing
+loading, checks balance and mass, and sets per-`family` defaults (eye orbit, cloven hooves, digit
+counts with dewclaws, tail length). Judge the rest on `bun run t3d shot` and `bun run t3d blueprint`, or write a
+recipe test ([animal-anatomy](../../research/animal-anatomy.md) has the numbers):
 - [ ] stance matches the family; hock and carpus heights inside its band (§2);
 - [ ] elbow at the brisket ± 5 % H; stifle forward, hock back (§1);
 - [ ] cloven hooves (two digits + dewclaws) on cattle, deer and pigs; one hoof on horses (§2);
@@ -142,53 +143,6 @@ recipe test; the items without a check above are **planned**, §9 there):
 - [ ] centre of mass gives the fore-limb share: dog ≈ 0.60, horse ≈ 0.58 (§4);
 - [ ] baked walk follows LH → LF → RH → RF with duty factor > 0.5; joints inside their range (§6–7).
 
-## Model tier: creature
-Quadruped on a model surface, our sourced skeleton and gait clips (kinds `modelChain` + `defineModelCreature`).
-Status (As of 2026-11): `recipes/wolf_hybrid` (idle, look, walk, trot), `recipes/bear_hybrid`
-(plantigrade; idle, look, walk) and `recipes/dragon_hybrid` (an invented drake; `register: 'joints'`, `take` with `'tail'`; idle,
-look, walk, flap) ship on it, QA PASS. What the plan lacks (wings, fins, a second tail) is an
-`extra` chain: the recipe gives its joints along the mesh (kinds `tracePath` finds the centre
-line of a spar), the plan bone it hangs from, a limit per bone and a `motion` (a clip of its
-own, `flap`, plus a small part in idle and the gaits); Blender `bind` weights the skin to those
-bones with the rest, QA `deform` poses it at their limits, and a skin with a bone that is
-neither the plan's nor declared is refused (`T3D_MODEL_SKELETON`). Planned: gallop, jaw and
-blink on a model body, a wing that folds.
-
-| Stage | What to do | Why / check |
-|---|---|---|
-| Research | Species sheet numbers ([animal-species-sheets](../../research/animal-species-sheets.md)) into the recipe's `CreatureSpec`; `real` + `sources` + `measures`; the model is registered to THESE numbers | `proportions` and `measures` gates |
-| Concept | Exact side profile, head straight, legs apart, tail clear, flat light, plain grey; READ it before any mesh call | A turned head and an invented far side gave a two-headed wolf; baked light stays in the albedo |
-| Mesh | `mesh` request on the concept sha256, `keep: 'local'`; `pixal3d` (165-187 s) or `trellis2` locally, Meshy hosted | raw outputs are 70-100 MB: never committed |
-| Proxy + fit | Blender proxy (~6 000 triangles) committed; TS registers it (`modelFit`) and fits the plan's skeleton (`fitSkeleton`); `rig: 'unirig'` optional | joints inside the mesh; mesh hugs the bones |
-| Steps | `clean` -> `unweb` (tail fused to hocks) -> `amputate` + `symmetrize` (profile models: keep the near half) -> `retopo` shell with `focus` on head and paws -> `uv` -> `bake` -> `bind` -> `repose` -> `lods` -> `export` | each op's trick: [creature-artist](../../../.claude/skills/creature-artist/SKILL.md) |
-| Look | `t3d blender review recipes/<name>/<name>.ts --out review`: clay, wire, weights, poses | adjust, look again |
-| Import | `importModel` -> ONE skinned textured part per LOD; `bite` and `blink` dropped | fused head: no jaw, no lids |
-| QA | `model` (`T3D_MODEL_TEXTURE`, `T3D_MODEL_SKELETON`, `T3D_MODEL_FIT`, `T3D_MODEL_DOUBLED`), `skin`, `deform`, `gait` | `drop: ['gallop']` when the skin cannot take it |
-
-Budget: triangles about 30 000 / 10 000 / 2 500-6 000; one texture set 2048 (albedo) with normal and ORM at
-1024; committed cache <= 12 MB. No GPU and no key: the code creature builds (CPU tier), with the look of a code
-sculpt, not a photographed animal. Measured Pixal3D wolf on Blender 5.3: 955 337 -> 29 994 triangles, 226 UV
-islands, no open edge on any LOD, 52 s.
-
-## Model tier: humanoid
-Rigged human on a model surface (kinds `riggedChain` + `defineModelCharacter`). Shipped:
-[`recipes/ranger`](../../../recipes/ranger/README.md) (As of 2026-11: QA PASS, 44 Meshy credits, 7 min 41 s,
-11.09 MB committed).
-
-| Stage | What to do | Why / check |
-|---|---|---|
-| Research | Stature, mass, segment shares (Drillis and Contini, ANSUR II) into `real` and a table of built versus sourced; say which rows the rig misses | the rig service places hip and ankle by its own template: honest misses, not gated |
-| Concept | Front view, A-pose, empty hands, flat light, plain grey, original design | limbs clear of the torso for the rigger; no baked shadows |
-| Mesh + rig | `mesh` (`pose: 'a-pose'`, <= 300 k triangles) then `rig` (`height`, library clips by name), both `keep: 'local'` | a hosted rig refuses over 380 000 triangles and non-humanoids (HTTP 422, not charged) |
-| Steps | `clean` -> `retopo` shell (`focus` head x4, hands x3) -> `uv` -> `bake` -> `bind` `from: 'source'` -> `lods` -> `export` | the model's skin and clips are kept; no `transform` on a rigged source |
-| Import | `importModel` closes a loop clip one frame short; `riggedBody` folds leaf bones no clip moves; clips renamed `idle`, `walk`, `jog` | `run` is reserved for part motions (ADR 013) |
-| QA | `model`, `skin`, `deform`, `gait` (in-place: skin of a foot <= 3 mm under the floor; `lift` the root) | the ranger's `idle` is lifted 6 mm |
-
-Honest limits (ranger): fingers are a closed paddle (no finger bones); hair is sculpted clumps; eyes painted,
-no blink or jaw; a jerkin skirt skinned to the thighs stretches on a high knee; the albedo has invented
-blotches. Planned: finger bones, jaw and blink, hair cards on a model head, AI motion with commercial-use
-weights. No GPU and no key: `mannequin` fallback (grey, no face, bones or clips): buildable, not the character.
-
 ## Common mistakes
 - Eyes too high (in the upper third) — the commonest beginner error.
 - Neck a cylinder from under the chin; ears at the top of the head.
@@ -196,8 +150,7 @@ weights. No GPU and no key: `mannequin` fallback (grey, no face, bones or clips)
 - Fantasy creatures that borrow from a famous IP design.
 - Prey animals with forward-facing eyes; one hoof on a cow or deer; a bear with four toes.
 - The generic quadruped tail (0.37 L) left on a bear, deer or boar (real ≈ 0.05–0.1 L): set `family`.
-- Realistic people or animals sculpted from code primitives: use the model tier above
-  ([08](../../idea/08-neural-adapters.md) for the adapters).
+- Realistic people or animals sculpted from code primitives: use the [model tier](../../guides/model-tier.md).
 - Model tier: a 3/4 or turned-head concept, a concept with cast shadows, mirroring a turned head instead of
   `repose`, collapsing the raw scan instead of the shell `retopo`, spending paid credits before reading the concept.
 

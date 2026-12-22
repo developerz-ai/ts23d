@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { isTs23dError, type Ts23dError } from '../../core/index.ts';
 import { usage } from '../flags.ts';
 import { envelope, printError } from '../report.ts';
+import { unknownWord } from '../suggest.ts';
 import { type Grant, withQueue } from './acquire.ts';
 import { CLASSES, loadConfig, type QueueClass } from './config.ts';
 import { lineup, liveTicket } from './lineup.ts';
@@ -21,6 +22,8 @@ import { age } from './wait-line.ts';
 
 const USAGE =
   't3d queue status [--json] · t3d queue clear --stale | --pid <n> | --all · t3d queue run [--cpu <n|all>] [--blender] [--gpu] -- <command…> · t3d queue hold -- <command…>';
+
+const SUBS = ['status', 'clear', 'run', 'hold'];
 
 const bad = (cause: string): Ts23dError => usage(cause, USAGE);
 
@@ -127,11 +130,12 @@ async function spawnHeld(command: readonly string[], grants: readonly Grant[]): 
   } catch (e) {
     throw bad(`cannot start '${command[0]}': ${e instanceof Error ? e.message : String(e)}`);
   }
-  for (const g of grants) await g.addProc(child.pid);
+  // Before anything is awaited: a signal in between would end t3d and leave the command running.
   const forward = (signal: NodeJS.Signals) => () => child.kill(signal);
-  const handlers = (['SIGINT', 'SIGTERM'] as const).map((s) => [s, forward(s)] as const);
+  const handlers = (['SIGINT', 'SIGTERM', 'SIGHUP'] as const).map((s) => [s, forward(s)] as const);
   for (const [s, h] of handlers) process.on(s, h);
   try {
+    for (const g of grants) await g.addProc(child.pid);
     const code = await child.exited;
     const signal = child.signalCode;
     return typeof signal === 'string' ? 128 + (constants.signals[signal] ?? 0) : code;
@@ -162,12 +166,10 @@ export async function queueMain(argv: readonly string[], json: boolean): Promise
       else console.log(`dropped ${dropped} ticket(s); no process was ended`);
       return 0;
     }
-    if (sub !== 'status' || rest.some((a) => a !== '--json'))
-      throw bad(
-        sub === undefined
-          ? 't3d queue needs a subcommand'
-          : `t3d queue does not know '${argv.filter((a) => a !== '--json').join(' ')}'`,
-      );
+    if (sub === undefined || sub.startsWith('-')) throw bad('t3d queue needs a subcommand');
+    if (sub !== 'status') throw unknownWord('command', sub, SUBS, ['queue', ...argv]);
+    const extra = rest.find((a) => a !== '--json');
+    if (extra !== undefined) throw bad(`t3d queue status takes no argument '${extra}'`);
     const status = await queueStatus(process.env);
     if (json) envelope(true, status);
     else printStatus(status);

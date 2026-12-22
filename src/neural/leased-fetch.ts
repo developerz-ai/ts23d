@@ -8,7 +8,8 @@
 // would forward the key header to another origin.
 
 import type { KeyLease, Lease, LeaseReportState } from './key-lease.ts';
-import { readCapped, retryAfterMs, type WireFetch, type WireInit, type WireReply } from './wire.ts';
+import { retryAfterMs, type WireFetch, type WireInit, type WireReply } from './wire.ts';
+import { readBody } from './wire-body.ts';
 
 /** Largest error body read to classify a 400, bytes. */
 const ERROR_MAX_BYTES = 64 * 1024;
@@ -30,7 +31,7 @@ async function verdict(
   }
   if (r.status !== 400) return { reply: r };
   // An oversized body is not read (or not kept): the wire fails a 400 on its status alone.
-  const kept = (await readCapped(r, ERROR_MAX_BYTES)) ?? new Uint8Array();
+  const kept = (await readBody(r, ERROR_MAX_BYTES)) ?? new Uint8Array();
   const reply: WireReply = {
     ok: r.ok,
     status: r.status,

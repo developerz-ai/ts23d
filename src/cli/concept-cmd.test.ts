@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'bun:test';
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { decodePng } from '../material/index.ts';
+import { DEFAULT_SHEET, decodePng } from '../material/index.ts';
 import { mockAdapter } from '../neural/index.ts';
 import { checkInputImage } from '../render/index.ts';
 import { concept, conceptMain, conceptSource, renderAdapter } from './concept-cmd.ts';
@@ -70,7 +70,7 @@ describe('t3d concept', () => {
 
   it('renderAdapter: the recipe on white, passing the input-image rules', async () => {
     const file = await crateFile('render');
-    const a = renderAdapter(file);
+    const a = renderAdapter(file, { ...DEFAULT_SHEET, size: 512 });
     const run = await a.run({
       task: 'image',
       request: { seed: 1, prompt: 'x', width: 96, height: 96, params: { lod: 2 } },

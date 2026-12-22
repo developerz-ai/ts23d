@@ -37,7 +37,9 @@ const usageOf = async (argv: string[]): Promise<Ts23dError> => {
 
 describe('t3d blender session: usage first', () => {
   test('unknown commands and flags, missing values', async () => {
-    expect((await usageOf(['frobnicate'])).message).toContain('unknown session command');
+    expect((await usageOf(['frobnicate'])).message).toContain(
+      'unknown command "frobnicate" for t3d blender session',
+    );
     expect((await usageOf(['status', '--mesh', 'x'])).message).toContain('unknown flag --mesh');
     expect((await usageOf(['start'])).message).toContain('needs --mesh');
     expect((await usageOf(['start', '--mesh'])).message).toContain('--mesh needs a value');

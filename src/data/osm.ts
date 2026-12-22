@@ -128,7 +128,13 @@ const AREA_KEYS = ['landuse', 'leisure', 'natural', 'amenity'] as const;
 
 /** Normalise a raw response into features (sorted by id, so the bytes are stable). */
 export function osmFeatures(raw: unknown, centre: GeoCentre): OsmFeatures {
-  const els = obj(raw)['elements'];
+  const { elements: els, remark } = obj(raw);
+  // Overpass answers 200 with whatever it had when a query times out, and says so here.
+  if (typeof remark === 'string' && /error|timed out/i.test(remark))
+    return bad(
+      `OSM response is partial: ${remark}`,
+      `retry later or with a smaller bbox: ${REPIN}`,
+    );
   if (!Array.isArray(els))
     return bad(
       'OSM response has no `elements` array (an error page or a truncated download?)',
@@ -148,8 +154,13 @@ export function osmFeatures(raw: unknown, centre: GeoCentre): OsmFeatures {
     const geom = e['geometry'];
     const pts: Vec2[] = Array.isArray(geom)
       ? geom.map((g) => {
-          const p = obj(g);
-          return lonLatToLocal(centre, Number(p['lon']), Number(p['lat']));
+          const { lon, lat } = obj(g);
+          if (typeof lon !== 'number' || typeof lat !== 'number')
+            return bad(
+              `way ${id} has a point without coordinates (a clipped \`out geom\`)`,
+              `fetch whole ways, without a clip box: ${REPIN}`,
+            );
+          return lonLatToLocal(centre, lon, lat);
         })
       : (Array.isArray(e['nodes']) ? e['nodes'] : []).map((n) => {
           const p = nodes.get(Number(n));

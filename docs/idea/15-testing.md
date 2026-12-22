@@ -1,4 +1,4 @@
-# 15 · Test helpers: agents catch errors with code
+# 15 — Test helpers: agents catch errors with code
 
 A coding agent can't eyeball every triangle. It can run `bun test`. `@developerz.ai/ts23d/testing`
 turns "does this look right?" into assertions that fail with a code, the measured value and a
@@ -22,26 +22,36 @@ import {
 import { t34 } from './t34.ts';
 
 describe('t34', () => {
-  it('passes the build QA', () => assertQaPass(t34));
+  it('passes the build QA', () => {
+    assertQaPass(t34);
+  });
   it('hull is watertight and wound outward', () => {
     assertClosed(t34, { parts: 'hull' });
     assertOutward(t34);
   });
-  it('armour is at least 1 mm', () =>
-    assertMinThickness(t34, 0.001, { parts: ['hull', 'turret_body'] }));
-  it('running gear is mirror-symmetric', () =>
-    assertSymmetric(t34, 'y', 0.01, { parts: ['wheel_*', 'idler_*', 'sprocket_*'] }));
+  it('armour is at least 1 mm', () => {
+    assertMinThickness(t34, 0.001, { parts: ['hull', 'turret_body'] });
+  });
+  it('running gear is mirror-symmetric', () => {
+    assertSymmetric(t34, 'y', 0.01, { parts: ['wheel_*', 'idler_*', 'sprocket_*'] });
+  });
   it('stands and does not tip', () => {
     assertUprightOnGround(t34, { lods: [0] });
     assertCentreOfMassInside(t34);
   });
-  it('turret traverses clear', () => assertPartMotionClear(t34, 'turret'));
-  it('LOD2 keeps the outline', () => assertLodSilhouette(t34, 0.85));
-  it('texel density is even', () => assertTexelDensity(t34, [200, 2000]));
+  it('turret traverses clear', () => {
+    assertPartMotionClear(t34, 'turret');
+  });
+  it('LOD2 keeps the outline', () => {
+    assertLodSilhouette(t34, 0.85);
+  });
+  it('texel density is even', () => {
+    assertTexelDensity(t34, [200, 2000]);
+  });
 });
 ```
 
-Every test in this block passes on the shipped `t34`. Write the failing case first: change one
+Keep the braces: a helper that returns its measurement is not a valid test return type. Write the failing case first: change one
 number and confirm the test goes red before you trust it.
 
 ## 3D: is the mesh sound?
@@ -68,7 +78,7 @@ part at a time; narrow the check with `parts: 'hull' | ['wheel_*']`.
 | `assertPartMotionClear(asset, part)` | That moving part's baked spin, sway or slide sweeps into another part. This is the QA `clashes` sweep with only that part moving. `assertMotionClear` checks every moving part |
 | `assertLodSilhouette(asset, minIoU)` | From any of the six axis views, the LOD2 silhouette (in LOD0's frame, 2× max-pooled) overlaps LOD0's below `minIoU`, i.e. the LOD pops |
 | `assertTexelDensity(asset, [lo, hi])` | A part's area-weighted texels per metre on the 4096² sheet falls outside the range. Parts with only vertex colour are skipped |
-| `assertBudget(asset)` | Triangles per LOD are over the asset's budget (already shipped) |
+| `assertBudget(asset)` | Triangles per LOD are over the asset's budget |
 
 ## 2D: contours and the trim sheet
 

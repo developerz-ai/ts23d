@@ -1,9 +1,11 @@
 """The job queue: FIFO, one worker thread, one plug-in resident at a time (a 24 GB card holds one
 big model). Before a job runs on a plug-in that is not resident, the resident one is unloaded and
 CUDA memory returned. A plug-in that raises fails its job (message in `error`, traceback in the
-log) and is unloaded, so an out-of-memory job does not poison the next one. Outputs are checked
-against the task's mimes before the job is marked done. Finished jobs are kept for `keep` jobs,
-then dropped oldest first.
+log) and is unloaded, so an out-of-memory job does not poison the next one; nothing a plug-in does
+(sys.exit in a model's script, an unload that raises) ends the worker, which would leave every
+later job queued forever. Outputs are checked against the task's mimes before the job is marked
+done. Finished jobs are kept for `keep` jobs, then dropped oldest first; their inputs are dropped at
+once. `close` ends the running job instead of leaving its Blender or model process behind.
 
 GPU plug-ins (`gpu = True`) also take the machine-wide lease (gpu.py: one model process per machine)
 before loading and wait for their `vram_gb` (+1 GB) and `ram_gb` (+4 GB) to be free, so two servers
@@ -26,6 +28,8 @@ from pathlib import Path
 from typing import Any
 
 from gpu import GpuBusy, GpuLease, wait_for_ram, wait_for_vram
+from isolated import Isolated
+from plugins import _proc
 from plugins.base import MIMES, Job, Plugin, Result, free_cuda
 
 log = logging.getLogger("t3d-neural")
@@ -83,6 +87,7 @@ class JobQueue:
         self.lock = threading.Lock()
         self.todo: queue.Queue[str | None] = queue.Queue()
         self.resident: Plugin | None = None
+        self.closing = False
         self.worker = threading.Thread(target=self._loop, name="t3d-neural-worker", daemon=True)
         self.worker.start()
 
@@ -108,19 +113,28 @@ class JobQueue:
         return line.index(jid) if jid in line else None
 
     def close(self) -> None:
+        self.closing = True
         self.todo.put(None)
+        _proc.kill_running()
+        if isinstance(self.resident, Isolated):
+            self.resident.abort()
         self.worker.join(timeout=30)
         self._unload()
+        shutil.rmtree(self.workroot, ignore_errors=True)
 
     def _unload(self) -> None:
-        if self.resident is not None:
-            log.info("unload %s", self.resident.name)
-            self.resident.unload()
-            self.resident = None
-            free_cuda()
-        if self.lease is not None:
-            self.lease.release()
-            self.lease = None
+        plugin, self.resident = self.resident, None
+        lease, self.lease = self.lease, None
+        try:
+            if plugin is not None:
+                log.info("unload %s", plugin.name)
+                plugin.unload()
+                free_cuda()
+        except Exception:
+            log.exception("unload %s failed: restart the server if its memory stays taken", plugin and plugin.name)
+        finally:
+            if lease is not None:
+                lease.release()
 
     def _make_resident(self, p: Plugin, state: JobState) -> None:
         if self.resident is p and p.resident:
@@ -149,7 +163,7 @@ class JobQueue:
                 if self.lease is not None:  # idle: give the card to other processes
                     self._unload()
                 continue
-            if jid is None:
+            if jid is None or self.closing:
                 return
             state = self.get(jid)
             if state is None:
@@ -176,13 +190,15 @@ class JobQueue:
             state.error = f"{e}; raise [server] gpu_wait_s or free the GPU"
             state.status = "failed"
             self._unload()
-        except Exception as e:  # a model's failure is the job's failure, never the server's
+        # SystemExit: a model's script may call sys.exit(); in a thread that would end the worker silently.
+        except (Exception, SystemExit) as e:  # a model's failure is the job's failure, never the server's
             log.exception("job %s %s failed", job.id, job.model)
             state.error = f"{type(e).__name__}: {e}"
             state.status = "failed"
             self._unload()
         finally:
             state.waiting = None
+            job.inputs = {}  # up to 64 MB each, and only the outputs are asked for from here on
             shutil.rmtree(job.workdir, ignore_errors=True)
 
     def _evict(self) -> None:

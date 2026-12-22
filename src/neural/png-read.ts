@@ -6,6 +6,9 @@ import { Ts23dError } from '../core/index.ts';
 import type { Rgba } from '../material/index.ts';
 import { inflate } from './inflate.ts';
 
+/** Largest texture side an engine takes (D3D12, Vulkan and Metal limits). */
+const MAX_SIDE = 16384;
+
 const CH: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 export function readPng(bytes: Uint8Array, name: string): Rgba {
@@ -27,6 +30,7 @@ export function readPng(bytes: Uint8Array, name: string): Rgba {
     const tag = String.fromCharCode(...bytes.subarray(o + 4, o + 8));
     const body = bytes.subarray(o + 8, o + 8 + len);
     if (tag === 'IHDR') {
+      if (body.length < 13) bad('its header is cut short');
       [w, h, depth, type, lace] = [
         dv.getUint32(o + 8),
         dv.getUint32(o + 12),
@@ -43,50 +47,66 @@ export function readPng(bytes: Uint8Array, name: string): Rgba {
   const ch = CH[type];
   if (!ch || depth !== 8 || lace)
     bad(`colour type ${type}, ${depth}-bit${lace ? ', interlaced' : ''}`);
+  // The size comes from the file: it bounds what a small stream may unpack to.
+  if (w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE)
+    bad(`is ${w}×${h} pixels, 1 to ${MAX_SIDE} a side are read`);
   const z = new Uint8Array(idat.reduce((s, c) => s + c.length, 0));
   let at = 0;
   for (const part of idat) {
     z.set(part, at);
     at += part.length;
   }
-  const raw = inflate(z);
   const c = ch ?? 4;
   const stride = w * c;
-  if (raw.length < h * (stride + 1)) bad('pixel data is short');
-  const px = new Uint8Array(w * h * c);
-  for (let y = 0; y < h; y++) {
-    const f = raw[y * (stride + 1)] ?? 0;
-    const row = y * stride;
-    for (let x = 0; x < stride; x++) {
-      const v = raw[y * (stride + 1) + 1 + x] ?? 0;
-      const a = x >= c ? (px[row + x - c] ?? 0) : 0;
-      const b = y ? (px[row - stride + x] ?? 0) : 0;
-      const d = y && x >= c ? (px[row - stride + x - c] ?? 0) : 0;
-      const p = a + b - d;
-      const pr =
-        Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - d)
-          ? a
-          : Math.abs(p - b) <= Math.abs(p - d)
-            ? b
-            : d;
-      px[row + x] = (v + ([0, a, b, (a + b) >> 1, pr][f] ?? 0)) & 255;
-    }
-  }
+  const size = h * (stride + 1);
+  const raw = inflate(z, size);
+  if (raw.length < size) bad('pixel data is short');
+  const px = unfilter(raw, h, stride, c);
+  if (type === 6) return { width: w, height: h, data: px };
   const data = new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) {
-    const s = i * c;
-    const k = px[s] ?? 0;
-    const rgba =
-      type === 6
-        ? [k, px[s + 1] ?? 0, px[s + 2] ?? 0, px[s + 3] ?? 255]
-        : type === 2
-          ? [k, px[s + 1] ?? 0, px[s + 2] ?? 0, 255]
-          : type === 4
-            ? [k, k, k, px[s + 1] ?? 255]
-            : type === 3
-              ? [pal[k * 3] ?? 0, pal[k * 3 + 1] ?? 0, pal[k * 3 + 2] ?? 0, trns[k] ?? 255]
-              : [k, k, k, 255];
-    data.set(rgba, i * 4);
+  for (let s = 0, o = 0; s < px.length; s += c, o += 4) {
+    const k = px[s] as number;
+    if (type === 3) {
+      data[o] = pal[k * 3] ?? 0;
+      data[o + 1] = pal[k * 3 + 1] ?? 0;
+      data[o + 2] = pal[k * 3 + 2] ?? 0;
+      data[o + 3] = trns[k] ?? 255;
+      continue;
+    }
+    data[o] = k;
+    data[o + 1] = type === 2 ? (px[s + 1] as number) : k;
+    data[o + 2] = type === 2 ? (px[s + 2] as number) : k;
+    data[o + 3] = type === 4 ? (px[s + 1] as number) : 255;
   }
   return { width: w, height: h, data };
+}
+
+/** Undo the per-row filters (PNG §9): `raw` is a filter byte then `stride` bytes per row, and `c`
+ *  bytes per pixel. Every filter adds what it predicts from the left, upper and upper-left bytes. */
+function unfilter(raw: Uint8Array, h: number, stride: number, c: number): Uint8Array {
+  const px = new Uint8Array(h * stride);
+  for (let y = 0; y < h; y++) {
+    const from = y * (stride + 1);
+    const f = raw[from] as number;
+    const row = y * stride;
+    px.set(raw.subarray(from + 1, from + 1 + stride), row);
+    if (f === 0) continue;
+    for (let i = row, x = 0; x < stride; x++, i++) {
+      const a = x >= c ? (px[i - c] as number) : 0;
+      const b = y > 0 ? (px[i - stride] as number) : 0;
+      let add = 0;
+      if (f === 1) add = a;
+      else if (f === 2) add = b;
+      else if (f === 3) add = (a + b) >> 1;
+      else if (f === 4) {
+        const d = y > 0 && x >= c ? (px[i - stride - c] as number) : 0;
+        const toA = Math.abs(b - d);
+        const toB = Math.abs(a - d);
+        const toD = Math.abs(a + b - d - d);
+        add = toA <= toB && toA <= toD ? a : toB <= toD ? b : d;
+      }
+      px[i] = (px[i] as number) + add;
+    }
+  }
+  return px;
 }

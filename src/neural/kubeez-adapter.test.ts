@@ -3,7 +3,9 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
-import { aspectOf, KUBEEZ_TERMS, kubeezAdapter } from './kubeez-adapter.ts';
+import { KUBEEZ_TERMS, kubeezAdapter } from './kubeez-adapter.ts';
+import { aspectOf } from './kubeez-job.ts';
+import { memoryPending } from './pending-store.ts';
 import { readPng } from './png-read.ts';
 import { neuralCache } from './recipe-cache.ts';
 import { recordJson } from './record.ts';
@@ -50,6 +52,7 @@ const server = Bun.serve({
     if (u.pathname === '/v1/generate/media') {
       const status = script.generate.shift() ?? 200;
       if (status === 429) return new Response('{"error":"rate_limit_exceeded"}', { status: 429 });
+      if (status === 502) return new Response('bad gateway', { status });
       if (status === 403) return Response.json({ detail: 'missing scope' }, { status: 403 });
       return Response.json({ generation_id: 'g1', status: 'pending' });
     }
@@ -70,7 +73,16 @@ beforeEach(() => {
   seen = [];
   script = { generate: [], polls: [], upload: 200 };
 });
-const opts = { apiKey: KEY, baseUrl: server.url.origin, pollMs: 1, backoffMs: 1 };
+const opts = {
+  apiKey: KEY,
+  baseUrl: server.url.origin,
+  pollMs: 1,
+  backoffMs: 1,
+  // Kept for this process only: no test writes to $TS23D_HOME.
+  get pending() {
+    return memoryPending();
+  },
+};
 const done = (url: string | null) => ({ status: 'completed', outputs: [{ url }] });
 const err = async (p: Promise<unknown>): Promise<Ts23dError> => {
   const e = await p.then(
@@ -110,6 +122,61 @@ describe('kubeezAdapter: failures first', () => {
     const a = kubeezAdapter({ ...opts, backoffMs: 5, jobTimeoutMs: 20 });
     const e = await err(runJob(a, { task: 'image', request: REQ }));
     expect([e.code, e.message.includes('429')]).toEqual(['T3D_NEURAL_FAILED', true]);
+  });
+});
+
+describe('kubeezAdapter: a generation is paid once', () => {
+  const generated = (): number => seen.filter((s) => s.path === '/v1/generate/media').length;
+  const cdn = () => done(`${server.url.origin}/cdn/out.png`);
+
+  test('a job past its deadline is resumed by the next run, then forgotten once kept', async () => {
+    const pending = memoryPending();
+    const a = () => kubeezAdapter({ ...opts, pending, jobTimeoutMs: 20 });
+    const job = { task: 'image' as const, request: REQ };
+    const e = await err(runJob(a(), job));
+    expect(e.fix).toContain('run again to resume polling it (no new charge)');
+    expect([...pending.map.values()]).toEqual(['g1']);
+    script.polls = [cdn()];
+    await runJob(a(), job);
+    expect([generated(), pending.map.size]).toEqual([1, 0]);
+    // Settled: the same request asked on purpose (its output was deleted) is a new generation.
+    script.polls = [cdn()];
+    await runJob(a(), job);
+    expect(generated()).toBe(2);
+  });
+
+  test('an image over the recipe cap is fetched again, not generated again', async () => {
+    const pending = memoryPending();
+    const a = kubeezAdapter({ ...opts, pending });
+    const job = { task: 'image' as const, request: REQ };
+    script.polls = [cdn(), cdn()];
+    const e = await err(neuralCache({ recipe: 'street', capBytes: 1 }).fill(a, job));
+    expect(e.fix).toContain('at no charge');
+    await neuralCache({ recipe: 'street' }).fill(a, job);
+    expect([generated(), pending.map.size]).toEqual([1, 0]);
+  });
+
+  test('a source image is named by its bytes: its new upload URL is not a new generation', async () => {
+    const pending = memoryPending();
+    const src = encodePng(2, 2, new Uint8Array(16).fill(9));
+    const sha = sha256Hex(src);
+    const run = () =>
+      runJob(kubeezAdapter({ ...opts, pending, jobTimeoutMs: 20 }), {
+        task: 'image',
+        request: { ...REQ, control: [{ sha256: sha, mime: 'image/png' }] },
+        inputs: new Map([[sha, src]]),
+      });
+    await err(run());
+    script.polls = [cdn()];
+    await run();
+    expect([generated(), seen.filter((s) => s.path === '/v1/upload/media').length]).toEqual([1, 1]);
+  });
+
+  test('a create without an answer says the image may be charged, before anything is repeated', async () => {
+    script.generate = [502];
+    const e = await err(runJob(kubeezAdapter(opts), { task: 'image', request: REQ }));
+    expect(e.message).toContain('may be made and charged');
+    expect(generated()).toBe(1);
   });
 });
 

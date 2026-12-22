@@ -3,7 +3,6 @@
 // An asset with a `team` paint slot and ≥ 2 variants also gets its team colour measured from the
 // RTS camera; under MIN_TEAM_SHARE of the silhouette is a warning with a fix.
 
-import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Asset, ErrorCode, Lod } from '../core/index.ts';
 import { icon, portrait, type ReviewWarning, rtsView, teamCoverage } from '../render/index.ts';
@@ -11,6 +10,7 @@ import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import { type RenderResult, variantOf } from './render-cmds.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
+import { outDir, writeWhole } from './write-file.ts';
 
 /** Team colour must cover at least this share of the 64-px RTS silhouette. */
 export const MIN_TEAM_SHARE = 0.08;
@@ -33,8 +33,7 @@ function teamPair(asset: Asset): [string, string] | undefined {
 }
 
 export async function iconOne(asset: Asset, args: Args, look: SheetSource): Promise<RenderResult> {
-  const dir = join(args.out, asset.name);
-  await mkdir(dir, { recursive: true });
+  const dir = await outDir(args.out, asset.name);
   const variant = variantOf(asset, args);
   const lod: Lod = 0;
   const lod0 = compileOnce(asset, { lod, ...(variant ? { variant } : {}) });
@@ -46,7 +45,7 @@ export async function iconOne(asset: Asset, args: Args, look: SheetSource): Prom
     [png('portrait'), portrait(lod0, { sheet, ...(focus ? { focus } : {}) })],
     [png('rts'), rtsView(lod0, { sheet })],
   ];
-  for (const [path, bytes] of files) await Bun.write(path, bytes);
+  for (const [path, bytes] of files) await writeWhole(path, bytes);
   const warnings: ReviewWarning[] = [];
   const pair = teamPair(asset);
   if (pair) {

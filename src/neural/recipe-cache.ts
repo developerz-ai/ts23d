@@ -26,9 +26,10 @@ import {
   requestKey,
   runJob,
   taskResult,
+  withReceipt,
 } from './adapter.ts';
 import { makeRecord, type NeuralRecord } from './record.ts';
-import { sha256Hex } from './sha256.ts';
+import { sha256Hex, sha256Of } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
 
 /** ADR 014 §2: committed bytes per recipe (local outputs do not count). */
@@ -105,7 +106,7 @@ export function entryOf(record: NeuralRecord, files: ReadonlyMap<string, Uint8Ar
   const outputs = record.outputs.map((o): NeuralOutput => {
     const bytes = files.get(o.file);
     if (!bytes && o.local) return { bytes: NO_BYTES, mime: o.mime, sha256: o.sha256, absent: true };
-    if (!bytes || sha256Hex(bytes) !== o.sha256)
+    if (!bytes || sha256Of(bytes) !== o.sha256)
       throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
         cause: `neural/${record.key.slice(0, 12)}…/${o.file} is ${bytes ? 'changed' : 'missing'}`,
         fix: 'delete that key directory and run `t3d neural run <recipe>` again',
@@ -148,7 +149,7 @@ export function neuralCache(o: {
     const what = `${o.recipe}: no cached ${task} output for request ${rk.slice(0, 12)}…${model ? ` (model ${model})` : ''}`;
     const fix =
       o.missingFix ??
-      `run \`${run}\` on a machine with a ${task} adapter (t3d.config.ts), then commit recipes/${o.recipe}/neural/`;
+      `run \`${run}\` on a machine with an adapter for ${task} (t3d.config.ts), then commit recipes/${o.recipe}/neural/`;
     if (o.requireNeural) throw new Ts23dError('T3D_NEURAL_MISSING', { cause: what, fix });
     // A model-first asset in a build: one error, not its CPU stand-in's QA findings.
     if (required && o.offline)
@@ -202,7 +203,7 @@ export function neuralCache(o: {
       const key = jobKey(job.task, job.request, model);
       const have = byKey.get(key);
       if (have) return { entry: have, cached: true };
-      const done = await runJob(adapter, { ...job, model: model.id });
+      const done = await runJob(adapter, { ...job, model: model.id }, { hold: true });
       const record = makeRecord({
         key,
         requestKey: requestKey(job.task, job.request),
@@ -222,11 +223,15 @@ export function neuralCache(o: {
       };
       const after = total() + size(entry);
       if (after > cap)
-        throw new Ts23dError('T3D_NEURAL_FAILED', {
-          cause: `${o.recipe}: neural cache would hold ${after} bytes, cap ${cap} (ADR 014)`,
-          fix: "ask for smaller outputs (size, width/height, maxTriangles), delete unused keys under neural/, or keep an output that only feeds a next request off git: ctx.neural(task, request, { keep: 'local' })",
-        });
+        throw withReceipt(
+          new Ts23dError('T3D_NEURAL_FAILED', {
+            cause: `${o.recipe}: neural cache would hold ${after} bytes, cap ${cap} (ADR 014)`,
+            fix: "ask for smaller outputs (size, width/height, maxTriangles), delete unused keys under neural/, or keep an output that only feeds a next request off git: ctx.neural(task, request, { keep: 'local' })",
+          }),
+          done,
+        );
       byKey.set(key, entry);
+      done.receipt?.settle();
       return { entry, cached: false };
     },
     entries: () => [...byKey.values()].sort((a, b) => (a.record.key < b.record.key ? -1 : 1)),

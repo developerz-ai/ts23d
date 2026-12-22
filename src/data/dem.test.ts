@@ -31,6 +31,10 @@ describe('DEM record', () => {
       'T3D_DATA_QID',
     );
     expect(() => encodeDem(BOX, heights.slice(1), META)).toThrow('T3D_DATA_DEM');
+    // A hole in the survey would be written as height 0 with a null offset.
+    const hole = Float64Array.from(heights, (h, k) => (k === 7 ? Number.NaN : h));
+    expect(() => encodeDem(BOX, hole, META)).toThrow('height 7 is NaN');
+    expect(() => encodeDem(BOX, heights, { ...META, step: 0 })).toThrow('T3D_DATA_DEM');
     const tall = Float64Array.from(heights, (h, k) => (k === 0 ? h + 9000 : h));
     expect(() => encodeDem(BOX, tall, { ...META, step: 0.1 })).toThrow('T3D_DATA_DEM');
   });

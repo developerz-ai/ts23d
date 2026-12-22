@@ -9,5 +9,5 @@ pre-commit:
 pre-push:
   commands:
     verify:
-      run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions
+      run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,docs
       skip: [merge, rebase]

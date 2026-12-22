@@ -296,3 +296,98 @@ def test_task_table_matches_the_typescript_contract() -> None:
     adapter = (src / "neural" / "adapter.ts").read_text()
     fields = re.search(r"for \(const k of \[([^\]]*)\]\)", adapter)
     assert fields and INPUT_FIELDS == tuple(re.findall(r"'([^']+)'", fields.group(1)))
+
+
+# --- a server other programs on the machine can reach ----------------------------------------------
+
+
+def test_a_web_page_cannot_start_a_job(client: TestClient) -> None:
+    """A browser posts `text/plain` to any address without asking; a rebound DNS name is even same-origin."""
+    text = json.dumps(job("mesh", "dummy-mesh", {"seed": 1}))
+    for headers in (
+        {"content-type": "text/plain", "origin": "https://evil.example"},
+        {"content-type": "application/json", "origin": "http://evil.example:8190", "host": "evil.example:8190"},
+        {"content-type": "text/plain"},
+        {},
+    ):
+        r = client.post("/v1/jobs", content=text, headers=headers)
+        assert r.status_code == (403 if "origin" in headers else 415), headers
+        assert r.json()["error"]
+    assert client.get("/v1/models", headers={"origin": "https://evil.example"}).status_code == 403
+    assert client.app.state.queue.jobs == {}  # nothing was queued
+    assert client.get("/docs").status_code == 404 and client.get("/openapi.json").status_code == 404
+    ok = client.post("/v1/jobs", content=text, headers={"content-type": "application/json; charset=utf-8"})
+    assert ok.status_code == 200
+
+
+def test_a_body_without_end_stops_at_the_cap(client: TestClient) -> None:
+    sent = 0
+
+    def endless():
+        nonlocal sent
+        while sent < 64 << 20:
+            sent += 1 << 16
+            yield b" " * (1 << 16)
+
+    r = client.post("/v1/jobs", content=endless(), headers={"content-type": "application/json"})
+    assert r.status_code == 413 and "max_input_mb" in r.json()["error"]
+
+
+class Awkward(Plugin):
+    name = "awkward"
+    task = "mesh"
+    licence = "MIT (test)"
+    sha = "a" * 64
+
+    def weights_sha256(self) -> str:
+        return type(self).sha
+
+    def run(self, job):
+        raise SystemExit(2)  # a model's script that ends with sys.exit()
+
+    def unload(self) -> None:
+        raise RuntimeError("cannot unload")
+
+
+@pytest.fixture()
+def awkward(classes: dict[str, type[Plugin]]):
+    Awkward.sha = "a" * 64
+    app = create_app({"awkward": Awkward(), "dummy-mesh": classes["dummy-mesh"]()})
+    with TestClient(app) as c:
+        yield c
+
+
+def test_neither_sys_exit_nor_a_failing_unload_ends_the_worker(awkward: TestClient) -> None:
+    s = wait(awkward, awkward.post("/v1/jobs", json=job("mesh", "awkward", {"seed": 1})).json()["id"])
+    assert s["status"] == "failed" and "SystemExit" in s["error"]
+    ok = awkward.post("/v1/jobs", json=job("mesh", "dummy-mesh", {"seed": 1})).json()["id"]
+    assert wait(awkward, ok)["status"] == "done"
+
+
+def test_a_model_that_changed_since_the_start_is_refused(awkward: TestClient) -> None:
+    """The client caches under the listed sha256: other weights' output must not land there."""
+    Awkward.sha = "b" * 64
+    r = awkward.post("/v1/jobs", json=job("mesh", "awkward", {"seed": 1}))
+    assert r.status_code == 409 and "restart the server" in r.json()["error"]
+
+
+def test_a_finished_job_keeps_its_outputs_not_its_inputs(client: TestClient) -> None:
+    photo = b"\0" * 1000
+    req = {"seed": 7, "image": {"sha256": sha(photo), "mime": "image/png"}}
+    jid = client.post("/v1/jobs", json=job("mesh", "dummy-mesh", req, {sha(photo): b64(photo)})).json()["id"]
+    assert wait(client, jid)["outputs"]
+    for _ in range(100):  # dropped right after the status turns `done`
+        if client.app.state.queue.jobs[jid].job.inputs == {}:
+            return
+        time.sleep(0.02)
+    raise AssertionError("the job still holds its inputs")
+
+
+def test_the_blender_step_plugin_hashes_every_script_it_runs() -> None:
+    """A script left out of the hash could be edited and the old result served for the new code."""
+    from plugins.blender_tasks import BLENDER_DIR, BlenderSteps
+
+    hashed = {p.relative_to(BLENDER_DIR).as_posix() for p in BlenderSteps()._scripts()}
+    steps = {f"tasks/steps/{p.name}" for p in (BLENDER_DIR / "tasks" / "steps").glob("[!t]*.py")}
+    assert steps and steps <= hashed and "ts23d_job.py" in hashed
+    assert not any("test_" in name for name in hashed)

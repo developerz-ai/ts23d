@@ -93,7 +93,7 @@ checks: [clear('wheel_f', 'frame', 0.01), clear('crank_*', 'frame', 0.005), touc
 ## Reuse
 `wheel` is car-shaped; build bicycle wheels with `lathe` (rim profile) + `beam` spokes (laced),
 `sweep` for tubes with mitred joints, `pipe` (hose mode) for cables, `hex_bolt` M5 for bosses.
-Planned: `bike_wheel`, `chain`.
+`wheel` and `chain` are shipped parts; spokes and sprockets are yours to build.
 
 ## Sources
 - ISO 5775 tyre/rim designations: https://en.wikipedia.org/wiki/ISO_5775

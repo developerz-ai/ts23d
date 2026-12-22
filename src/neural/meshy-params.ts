@@ -7,6 +7,7 @@
 // (target_formats); image_enhancement defaults off, because our inputs are our own concept images
 // and must keep their exact look. Inputs travel as data URIs, size-checked before any POST.
 
+import type { PendingStore } from './pending-store.ts';
 import type { WireFetch } from './wire.ts';
 import { failed, toBase64 } from './wire.ts';
 
@@ -77,19 +78,12 @@ export interface MeshyOptions {
   readonly jobTimeoutMs?: number;
   /** Wait between polls when the reply names no Retry-After, ms. Default 5000. */
   readonly pollMs?: number;
-  /** First 429 wait without Retry-After, ms, doubled up to 60 s. Default 5000. */
+  /** First 429 wait without Retry-After, ms, doubled up to 30 s. Default 5000. */
   readonly backoffMs?: number;
   readonly maxBytes?: number;
   readonly fetch?: WireFetch;
   /** Where created task ids wait to be resumed (default: a file under $TS23D_HOME/meshy). */
-  readonly pending?: MeshyPending;
-}
-
-/** Created-but-unfinished task ids by request hash, so a rerun polls instead of paying again. */
-export interface MeshyPending {
-  get(key: string): string | undefined;
-  set(key: string, id: string): void;
-  delete(key: string): void;
+  readonly pending?: PendingStore;
 }
 
 type Kind = 'boolean' | 'string';

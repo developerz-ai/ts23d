@@ -1,23 +1,30 @@
-// `t3d concept` argument parsing: `<recipe.ts|brief.md>… [--variants n] [--out dir] [--json]`
-// → conceptMain (concept-cmd.ts). Kept apart so concept-cmd.ts stays the command, not the flags.
+// `t3d concept <recipe.ts|brief.md>… [--variants n] [--out dir] [--yes-spend] [--json]`: the line →
+// conceptMain (concept-cmd.ts). Kept apart so concept-cmd.ts stays the command, not the flags.
 
 import { isTs23dError, Ts23dError } from '../core/index.ts';
 import { conceptMain } from './concept-cmd.ts';
 import { printError } from './report.ts';
+import { unknownWord } from './suggest.ts';
 
 export interface ConceptArgs {
   readonly files: readonly string[];
   readonly variants?: number;
   readonly out?: string;
+  readonly yesSpend: boolean;
 }
 
 export function parseConceptArgs(argv: readonly string[]): ConceptArgs {
   const files: string[] = [];
   let variants: number | undefined;
   let out: string | undefined;
+  let yesSpend = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] ?? '';
     if (a === '--json') continue;
+    if (a === '--yes-spend') {
+      yesSpend = true;
+      continue;
+    }
     if (a === '--variants') {
       const v = Number(argv[++i]);
       if (!Number.isInteger(v) || v < 1 || v > 64)
@@ -35,14 +42,17 @@ export function parseConceptArgs(argv: readonly string[]): ConceptArgs {
         });
       out = v;
     } else if (a.startsWith('-'))
-      throw new Ts23dError('T3D_CLI_USAGE', {
-        cause: `unknown flag ${a} for t3d concept`,
-        fix: 't3d concept <recipe.ts|brief.md> [--variants n] [--out dir] [--json]',
-      });
+      throw unknownWord(
+        'flag',
+        a,
+        ['--variants', '--out', '--yes-spend', '--json', '--help'],
+        ['concept', ...argv],
+      );
     else files.push(a);
   }
   return {
     files,
+    yesSpend,
     ...(variants === undefined ? {} : { variants }),
     ...(out === undefined ? {} : { out }),
   };

@@ -6,7 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { usage } from '../flags.ts';
-import { tierPaths } from '../tier-probe.ts';
+import { tierPaths } from '../tier-paths.ts';
 
 export const CLASSES = ['cpu', 'blender', 'gpu'] as const;
 /** Ordered: a process holding a class never waits for a lower one. */

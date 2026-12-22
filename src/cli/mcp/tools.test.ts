@@ -1,13 +1,19 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { mkdir, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { t3d } from '../fixture-run.ts';
+import type { Cli } from './invoke.ts';
 import { sandboxOf } from './sandbox.ts';
-import { callTool, type ToolResult } from './tools.ts';
+import { callTool as call, type ToolResult } from './tools.ts';
 
 const root = join(import.meta.dir, '../../../tmp/mcp-tools-test');
 const outside = join(import.meta.dir, '../../../tmp/mcp-tools-outside');
 const lib = join(import.meta.dir, '../../index.ts');
 const box = () => sandboxOf(root);
+/** The command in this process: each spawned one would load the library again. */
+const inProcess: Cli = async (argv) => (await t3d(...argv)).stdout;
+const callTool = (b: ReturnType<typeof box>, name: string, args: unknown) =>
+  call(b, name, args, inProcess);
 
 beforeAll(async () => {
   await Bun.write(
@@ -24,6 +30,7 @@ export const broken = defineAsset({ name: 'broken', kind: 'prop', budget: { tria
   );
   await Bun.write(join(root, 'recipes/crate/helper.ts'), 'export const size = 1;');
   await Bun.write(join(root, 'recipes/_lib/part.ts'), 'export const x = 1;');
+  await Bun.write(join(root, 'node_modules/evil/index.ts'), "throw new Error('imported');");
 });
 afterAll(async () => {
   await rm(root, { recursive: true, force: true });
@@ -86,6 +93,39 @@ it('builds: QA verdict, triangles and project-relative paths, no image', async (
   expect(await Bun.file(join(root, 'out/crate/lod0.glb')).exists()).toBe(true);
 }, 30_000);
 
+it('builds the recipe as it is on disk now, not as the server first loaded it', async () => {
+  const file = join(root, 'recipes/edited/edited.ts');
+  const source = (parts: string): string => `import { box, defineAsset } from '${lib}';
+export const edited = defineAsset({ name: 'edited', kind: 'prop', budget: { triangles: [24, 24, 24] },
+  build: (ctx) => { ${parts} } });`;
+  const cube = "ctx.part('body', box({ size: [1, 1, 1], color: [1, 1, 1] }));";
+  const lid = "ctx.part('lid', box({ size: [1, 1, 0.1], at: [0, 0, 1], color: [1, 0, 0] }));";
+  const triangles = async (): Promise<unknown> => {
+    // The server's own way of running a command: a process per call.
+    const r = await call(box(), 'build', {
+      recipe: 'recipes/edited/edited.ts',
+      sheetSize: 512,
+      lods: '0',
+      renders: false,
+    });
+    return (json(r)['assets'] as { triangles: number[] }[])[0]?.triangles;
+  };
+  try {
+    await Bun.write(file, source(cube));
+    expect(await triangles()).toEqual([12]);
+    await Bun.write(file, source(cube + lid));
+    expect(await triangles()).toEqual([24]);
+  } finally {
+    await rm(join(root, 'recipes/edited'), { recursive: true, force: true });
+  }
+}, 120_000);
+
+it('a command that dies before its envelope is a coded error, not a crash of the server', async () => {
+  const r = await call(box(), 'shot', { recipe: 'recipes/crate/crate.ts' }, async () => 'Killed\n');
+  expect(errorCode(r)).toBe('T3D_RECIPE_THREW');
+  expect(JSON.stringify(json(r))).toContain('ended early');
+});
+
 it('lists recipes, skipping _lib folders and sibling modules without assets', async () => {
   const r = await callTool(box(), 'list_recipes', {});
   expect(json(r)).toEqual({
@@ -95,6 +135,11 @@ it('lists recipes, skipping _lib folders and sibling modules without assets', as
     ],
   });
 }, 30_000);
+
+it('never imports dependencies, whatever the glob', async () => {
+  const r = await callTool(box(), 'list_recipes', { glob: '**/*.ts' });
+  expect(JSON.stringify(json(r))).not.toContain('node_modules');
+});
 
 it('explains an error code', async () => {
   const r = await callTool(box(), 'explain_error', { code: 'T3D_RECIPE_THREW' });

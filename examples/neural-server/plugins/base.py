@@ -52,6 +52,7 @@ TASKS = (
     "meshopt",
     "groom",
     "blender",
+    "cad",
 )
 # Mirrors NEURAL_MIMES in src/core/neural-task.ts: anything else is refused before it leaves.
 MIMES: dict[str, tuple[str, ...]] = {
@@ -69,9 +70,22 @@ MIMES: dict[str, tuple[str, ...]] = {
     "meshopt": ("model/gltf-binary",),
     "groom": ("model/gltf-binary", "application/json"),
     "blender": ("model/gltf-binary", "application/json", "image/png"),
+    "cad": ("model/gltf-binary", "application/json"),
 }
 # Request fields that name input files (inputsOf in src/neural/adapter.ts), in that order.
-INPUT_FIELDS = ("image", "video", "mesh", "garment", "body", "skeleton", "control", "images", "guides", "program")
+INPUT_FIELDS = (
+    "image",
+    "video",
+    "mesh",
+    "garment",
+    "body",
+    "skeleton",
+    "control",
+    "images",
+    "guides",
+    "program",
+    "files",
+)
 
 
 class PluginError(Exception):

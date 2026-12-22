@@ -34,6 +34,7 @@ import { type ReviewedSheet, reviewMarkdown } from './blender-review-md.ts';
 import { blenderSessionMain } from './blender-session-cmd.ts';
 import { usage } from './flags.ts';
 import { envelope, printError } from './report.ts';
+import { unknownWord } from './suggest.ts';
 
 type ReviewStep = Extract<BlenderStep, { op: 'review' }>;
 type BlenderReviewView = NonNullable<ReviewStep['views']>[number];
@@ -79,6 +80,7 @@ const VALUED = [
   '--pose',
   '--scripts',
 ];
+const FLAGS = [...VALUED, '--max-triangles', '--software-gpu', '--json', '--help'];
 const HOW =
   't3d blender review <recipe.ts> --out <dir>, or --mesh <glb> --program <json> --out <dir>; t3d blender session …';
 
@@ -90,7 +92,9 @@ function pose(v: string): BlenderPose {
 }
 
 function options(argv: readonly string[]): Options {
-  if (argv[0] !== 'review') throw usage(`unknown blender command "${argv[0] ?? ''}"`, `run ${HOW}`);
+  if (argv[0] === undefined) throw usage('t3d blender needs a command', `run ${HOW}`);
+  if (argv[0] !== 'review')
+    throw unknownWord('command', argv[0], ['review', 'session'], ['blender', ...argv]);
   const scripts = process.env['T3D_BLENDER_SCRIPTS'];
   const o: Options = {
     out: 'review',
@@ -112,10 +116,7 @@ function options(argv: readonly string[]): Options {
     }
     const v = argv[++i];
     if (![...VALUED, '--max-triangles'].includes(a))
-      throw usage(
-        `unknown flag ${a} for t3d blender review`,
-        `flags: ${VALUED.join(' ')} --software-gpu --json`,
-      );
+      throw unknownWord('flag', a, FLAGS, ['blender', ...argv]);
     if (v === undefined || v.startsWith('--')) throw usage(`${a} needs a value`, `run ${HOW}`);
     if (a === '--views') {
       const views = v.split(',');

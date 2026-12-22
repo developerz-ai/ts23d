@@ -21,10 +21,12 @@ import {
   saySteps,
   spawnLines,
 } from './setup-progress.ts';
+import { unknownWord } from './suggest.ts';
 import {
   biggestGpu,
   type Host,
   isSetupProfile,
+  noServerDir,
   PROFILES,
   probe,
   realHost,
@@ -112,8 +114,8 @@ export async function setup(
   const dir = serverDir(host);
   if (!dir)
     throw new Ts23dError('T3D_NEURAL_FAILED', {
-      cause: 'examples/neural-server (install.py) not found',
-      fix: serverDirFix,
+      cause: `t3d setup ${profile} cannot start: ${noServerDir(host)}`,
+      fix: serverDirFix(`setup ${profile}`),
     });
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(host.env)) if (v !== undefined) env[k] = v;
@@ -213,6 +215,11 @@ export async function setupMain(
 ): Promise<number> {
   try {
     const rest = argv.filter((a) => a !== '--json' && a !== '--dry-run');
+    const line = ['setup', ...argv];
+    const flag = rest.find((a) => a.startsWith('-'));
+    if (flag) throw unknownWord('flag', flag, ['--dry-run', '--json', '--help'], line);
+    if (rest.length === 1 && !isSetupProfile(rest[0]))
+      throw unknownWord('profile', rest[0] ?? '', Object.keys(PROFILES), line);
     const [profile, extra] = rest;
     if (!isSetupProfile(profile) || extra !== undefined)
       throw usage(

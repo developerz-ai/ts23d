@@ -90,7 +90,7 @@ describe('t3d blender review: failures first', () => {
     const fails = (argv: string[], re: RegExp) =>
       expect(blenderReview(argv, stub())).rejects.toThrow(re);
     await fails(['review'], /needs a recipe, or --mesh and --program/);
-    await fails(['bake'], /unknown blender command "bake"/);
+    await fails(['bake'], /unknown command "bake" for t3d blender/);
     await fails(['review', '--mesh', f.mesh], /needs a recipe, or --mesh and --program/);
     await fails(
       ['review', '--mesh', f.mesh, '--program', f.program, '--fast', '1'],

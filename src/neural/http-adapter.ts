@@ -6,7 +6,9 @@
 //                              position?, waiting?, outputs?: [{ mime, data: base64 }], score? }
 // A queued job's `waiting` (e.g. "gpu busy: pid 4242 pixal3d") and `position` go to `onWait`
 // each time they change, so a user sees why a job is not running (D54).
-// Every request has a deadline and a byte cap (wire.ts); the whole job has its own deadline.
+// Every request has a deadline and a byte cap (wire.ts); the whole job has its own deadline, and a
+// short outage while polling does not give it up (wirePoll). What the server says about a refusal
+// (`{ error }`) is in the error.
 
 import { isNeuralTask, NEURAL_TASKS, type NeuralOutput, type NeuralTask } from '../core/index.ts';
 import {
@@ -18,15 +20,18 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
+import { serverUrl } from './credential-url.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
+  deadlineIn,
   failed,
   fromBase64,
   pause,
   toBase64,
   type WireFetch,
   wireJson,
+  wirePoll,
 } from './wire.ts';
 
 export interface HttpAdapterOptions {
@@ -89,20 +94,18 @@ function outputsOf(v: unknown, url: string): NeuralOutput[] {
 }
 
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
-  const url = o.url.replace(/\/+$/, '');
-  if (!/^https?:\/\/[^/]/.test(url))
-    failed(
-      `'${o.url}' is not an http(s) URL`,
-      "pass the server root, e.g. http('http://127.0.0.1:8190')",
-    );
+  const url = serverUrl(o.url, "http('http://127.0.0.1:8190')");
+  const pollMs = o.pollMs ?? 1000;
   const wire = {
+    backoffMs: pollMs,
     timeoutMs: o.timeoutMs ?? 60_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
+    quoteErrors: true,
+    downFix: `start the model server at ${url} (\`t3d server start\` runs the reference one) and check its log`,
     ...(o.headers ? { headers: o.headers } : {}),
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   const jobMs = o.jobTimeoutMs ?? 1_800_000;
-  const pollMs = o.pollMs ?? 1000;
   const onWait = o.onWait ?? ((m: string) => console.error(m));
   checkWire(wire);
   checkWire({ timeoutMs: jobMs, maxBytes: pollMs + 1 });
@@ -140,10 +143,10 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
       const jid = posted?.id;
       if (typeof jid !== 'string' || !/^[\w.-]+$/.test(jid))
         failed(`${url}/v1/jobs answered no job id`, 'answer { id: "<job id>" } to POST /v1/jobs');
-      const deadline = AbortSignal.timeout(jobMs);
+      const deadline = deadlineIn(jobMs);
       let told: string | undefined;
       for (;;) {
-        const s = (await wireJson(wire, `${url}/v1/jobs/${jid}`, 'poll job')) as Record<
+        const s = (await wirePoll(wire, `${url}/v1/jobs/${jid}`, 'poll job')) as Record<
           string,
           unknown
         > | null;
@@ -162,7 +165,7 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
           const server = typeof s?.['server'] === 'string' ? { server: s['server'] } : {};
           return { result, model, ...server };
         }
-        if (deadline.aborted)
+        if (deadline.left() <= 0)
           failed(
             `${url} job ${jid} not done within ${jobMs} ms (status ${String(status)})`,
             `raise jobTimeoutMs (now ${jobMs}) or check the server queue`,
