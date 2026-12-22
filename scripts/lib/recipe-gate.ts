@@ -53,17 +53,20 @@ export async function staleOutputs(
 export function runTests(files: readonly string[]): Violation[] {
   if (files.length === 0) return [];
   const paths = files.map((f) => `./${f}`);
-  const p = Bun.spawnSync(['bun', 'test', '--timeout', '120000', ...paths], {
+  const p = Bun.spawnSync(['bun', 'test', '--only-failures', '--timeout', '120000', ...paths], {
     stdout: 'pipe',
     stderr: 'pipe',
     env: process.env,
   });
   if (p.exitCode === 0) return [];
+  const output = `${p.stdout}${p.stderr}`;
+  // bun prints `path/x.test.ts:` above that file's failures.
+  const red = files.find((f) => output.includes(`${f}:\n`) || output.includes(`${f}:\r\n`));
   return [
     {
-      file: files[0] ?? '',
+      file: red ?? files[0]?.slice(0, files[0].lastIndexOf('/')) ?? '',
       line: 1,
-      message: `recipe tests failed (exit ${p.exitCode}):\n${`${p.stdout}${p.stderr}`.slice(-3000)}`,
+      message: `recipe tests failed (exit ${p.exitCode}):\n${output.slice(-3000)}`,
       fix: `bun test ${paths.join(' ')}  and fix the failing recipe or test`,
     },
   ];

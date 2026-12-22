@@ -8,7 +8,7 @@ import type { Violation } from './files.ts';
 /** Binaries of this repo's devDependencies whose name is another package (or none) on npm. */
 const TOOLS = ['biome', 'tsc', 'lefthook', 'vite'];
 const BUNX = new RegExp(
-  `\\b(?:bunx|bun['", ]+x)['", ]+(?:--no-install['", ]+)?(${TOOLS.join('|')})\\b(?!@)`,
+  `\\b(?:bunx|bun['", ]+x)['", ]+(?:--no-install['", ]+)?(${TOOLS.join('|')})\\b`,
   'g',
 );
 

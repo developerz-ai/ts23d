@@ -44,6 +44,8 @@ describe('renderViolations', () => {
       { file: 'crate/icon.png', how: 'missing' },
       { file: 'crate/old.png', how: 'extra' },
     ]);
+    const [v] = await renderViolations(dir, 'crate.ts', made, stale);
+    expect(v?.fix).toContain(`delete ${join(dir, 'out/crate/old.png')}`);
   });
 
   it('is silent when only a critique sits beside equal renders', async () => {

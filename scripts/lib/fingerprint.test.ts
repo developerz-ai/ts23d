@@ -34,6 +34,8 @@ it('an asset gone from a compared folder is a difference; folders not run now ar
   const d = comparePrints(saved, { 't34/a/lod0': print('1') });
   expect(d.moved).toEqual([{ key: 't34/b/lod0', what: ['asset'] }]);
   expect(exitCode(d)).toBe(1);
+  // A full run printed every folder, so a deleted recipe shows.
+  expect(comparePrints(saved, { 't34/a/lod0': print('1') }, true).moved).toHaveLength(2);
 });
 
 it('reports the speed-up over the assets both trees have', () => {

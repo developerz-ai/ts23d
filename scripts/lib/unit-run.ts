@@ -47,7 +47,7 @@ async function child(
 }
 
 async function gate(u: Unit, spent: Spent): Promise<UnitResult> {
-  const p = await child(['bun', 'run', 'scripts/units.ts', '--child', u.id], spent);
+  const p = await child(['bun', 'run', 'scripts/units.ts', '--child', JSON.stringify(u)], spent);
   const line = p.out.split('\n').find((l) => l.startsWith(RESULT_MARK));
   if (p.code === 0 && line) return JSON.parse(line.slice(RESULT_MARK.length)) as UnitResult;
   const message = `the process of ${u.id} died (exit ${p.code}):\n${`${p.err}${p.out}`.slice(-1500)}`;

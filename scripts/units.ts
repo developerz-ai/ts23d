@@ -14,11 +14,9 @@ import { gateFolder } from './lib/recipe-gate.ts';
 import { type Proof, prove, RESULT_MARK } from './lib/unit-run.ts';
 import { allUnits, pickUnits, type Unit } from './lib/units.ts';
 
-/** `--child gate:<name>`: gate that folder in this process and print its result. */
-async function childMain(all: readonly Unit[], id: string): Promise<number> {
-  const [u] = pickUnits(all, [id]);
-  if (!u) throw new Error(`no unit ${id}. fix: bun run recipes <name>`);
-  console.log(RESULT_MARK + JSON.stringify(await gateFolder(u.dir, u.file, u.tests)));
+/** `--child <unit as JSON>`: gate that folder in this process and print its result. */
+async function childMain(unit: Unit): Promise<number> {
+  console.log(RESULT_MARK + JSON.stringify(await gateFolder(unit.dir, unit.file, unit.tests)));
   return 0;
 }
 
@@ -42,9 +40,9 @@ function printNotes(proofs: readonly Proof[], json: boolean): void {
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-  const all = await allUnits();
   const child = argv.indexOf('--child');
-  if (child !== -1) return childMain(all, argv[child + 1] ?? '');
+  if (child !== -1) return childMain(JSON.parse(argv[child + 1] ?? '') as Unit);
+  const all = await allUnits();
   const json = argv.includes('--json');
   if (argv.includes('--fresh')) process.env['T3D_FRESH'] = '1';
   let units: Unit[];

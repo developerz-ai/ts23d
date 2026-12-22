@@ -53,6 +53,16 @@ export function selectSteps(argv: readonly string[]): { steps: Step[] } | { erro
 export const commandOf = (step: Step, changed: boolean): string[] =>
   step.name === 'test' && changed ? [...step.cmd, '--changed=main'] : [...step.cmd];
 
+interface Flags {
+  readonly changed: boolean;
+  readonly fresh: boolean;
+  readonly json: boolean;
+}
+
+/** The command that repeats a failure: the same flags, or `--fresh` finds what a stored pass hides. */
+export const rerun = (names: readonly string[], f: Pick<Flags, 'changed' | 'fresh'>): string =>
+  `bun run verify --only ${names.join(',')}${f.changed ? ' --changed' : ''}${f.fresh ? ' --fresh' : ''}`;
+
 interface Done {
   readonly step: StepName;
   readonly ok: boolean;
@@ -75,8 +85,16 @@ async function runStep(step: Step, changed: boolean, capture: boolean): Promise<
   return { step: step.name, ok: code === 0, ms, output: `${out}${err}` };
 }
 
+/** What a green step still wants read: its `! …` lines (over-budget assets, for one). */
+export const notesIn = (output: string): string =>
+  output
+    .split('\n')
+    .filter((l) => l.startsWith('! '))
+    .join('\n');
+
 /** Quick steps at once, then the rest one by one; stops after the first group with a red step. */
-async function runSteps(steps: readonly Step[], changed: boolean, json: boolean): Promise<number> {
+async function runSteps(steps: readonly Step[], flags: Flags): Promise<number> {
+  const { changed, json } = flags;
   const quick = steps.filter((s) => s.quick);
   const groups = [quick, ...steps.filter((s) => !s.quick).map((s) => [s])];
   const results: Done[] = [];
@@ -86,7 +104,8 @@ async function runSteps(steps: readonly Step[], changed: boolean, json: boolean)
     const done = await Promise.all(
       group.map(async (s) => {
         const d = await runStep(s, changed, capture);
-        if (!json && capture && !d.ok) console.error(d.output.trimEnd());
+        const say = d.ok ? notesIn(d.output) : d.output.trimEnd();
+        if (!json && capture && say) console.error(say);
         return d;
       }),
     );
@@ -105,7 +124,7 @@ async function runSteps(steps: readonly Step[], changed: boolean, json: boolean)
       );
     else
       console.error(
-        `\n✗ verify failed at ${names.map((n) => `'${n}'`).join(', ')}. Re-run just that: bun run verify --only ${names.join(',')}`,
+        `\n✗ verify failed at ${names.map((n) => `'${n}'`).join(', ')}. Re-run just that: ${rerun(names, flags)}`,
       );
     return 1;
   }
@@ -127,8 +146,9 @@ async function main(argv: readonly string[]): Promise<number> {
   // Without this, `bunx` would fetch look-alike packages from npm and report on them.
   if (!existsSync('node_modules/.bin/biome'))
     return refuse('dependencies are not installed. fix: bun run setup', 2);
-  if (argv.includes('--fresh')) process.env['T3D_FRESH'] = '1';
-  const run = (): Promise<number> => runSteps(picked.steps, argv.includes('--changed'), json);
+  const flags = { changed: argv.includes('--changed'), fresh: argv.includes('--fresh'), json };
+  if (flags.fresh) process.env['T3D_FRESH'] = '1';
+  const run = (): Promise<number> => runSteps(picked.steps, flags);
   // The queue is the tree's own code: when that does not load, the gate must still run and say why.
   const queue = await import('../src/cli/queue/index.ts').catch(() => undefined);
   if (!queue) return run();

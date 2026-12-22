@@ -41,11 +41,13 @@ const FILES: Readonly<Record<Kind, readonly string[]>> = {
 /** Fetched textures and imports (named by their sha256): a recipe may paint with them. */
 const CACHES = ['textures', 'imports'].map((d) => `node_modules/.cache/ts23d/${d}`);
 
-export async function allUnits(kinds: readonly Kind[] = KINDS): Promise<Unit[]> {
-  const { folders } = await recipeFolders();
-  const tests = (await tsFiles('recipes')).filter(
-    (f) => f.endsWith('.test.ts') && f.split('/')[2] !== 'out',
-  );
+/** The units of these folders; a gate unit owns the tests anywhere in its folder but out/. */
+export function unitsOf(
+  folders: readonly { readonly dir: string; readonly file: string }[],
+  files: readonly string[],
+  kinds: readonly Kind[] = KINDS,
+): Unit[] {
+  const tests = files.filter((f) => f.endsWith('.test.ts') && f.split('/')[2] !== 'out');
   return kinds.flatMap((kind) =>
     folders.map(({ dir, file }) => ({
       id: `${kind}:${dir.slice('recipes/'.length)}`,
@@ -55,6 +57,10 @@ export async function allUnits(kinds: readonly Kind[] = KINDS): Promise<Unit[]> 
       tests: kind === 'gate' ? tests.filter((t) => t.startsWith(`${dir}/`)) : [],
     })),
   );
+}
+
+export async function allUnits(kinds: readonly Kind[] = KINDS): Promise<Unit[]> {
+  return unitsOf((await recipeFolders()).folders, await tsFiles('recipes'), kinds);
 }
 
 /**

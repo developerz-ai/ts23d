@@ -23,7 +23,8 @@ export interface Diff {
 
 const STAGES = ['compile', 'glb', 'qa'] as const;
 
-export function comparePrints(before: Prints, now: Prints): Diff {
+/** `all`: every folder was printed, so a folder missing from `now` is a difference too. */
+export function comparePrints(before: Prints, now: Prints, all = false): Diff {
   const moved: Diff['moved'] = [];
   const added: string[] = [];
   const seconds = {
@@ -34,7 +35,7 @@ export function comparePrints(before: Prints, now: Prints): Diff {
   let same = 0;
   const folders = new Set(Object.keys(now).map((k) => k.split('/')[0]));
   for (const key of Object.keys(before))
-    if (folders.has(key.split('/')[0]) && !now[key]) moved.push({ key, what: ['asset'] });
+    if ((all || folders.has(key.split('/')[0])) && !now[key]) moved.push({ key, what: ['asset'] });
   for (const key of Object.keys(now).sort()) {
     const a = before[key];
     const b = now[key];

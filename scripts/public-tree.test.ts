@@ -1,6 +1,6 @@
 // Guard: no tracked file names an internal host on our own domain or the internal setup mode (#21).
 import { describe, expect, it } from 'bun:test';
-import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 /**
@@ -74,7 +74,11 @@ describe('the guard itself', () => {
 });
 
 /** Why a symlink would be broken in someone else's clone; undefined when it is fine. */
-export function badLink(path: string, target: string, exists = existsSync): string | undefined {
+export function badLink(
+  path: string,
+  target: string,
+  exists: (path: string) => boolean,
+): string | undefined {
   if (isAbsolute(target)) return `${path} → ${target} (absolute: it exists on one machine)`;
   const to = normalize(join(dirname(path), target));
   if (to.startsWith('..')) return `${path} → ${target} (outside the repository)`;
@@ -86,11 +90,13 @@ describe('the public tree', () => {
     expect(badLink('bun', '/tmp/x/bun', () => true)).toContain('absolute');
     expect(badLink('a/b', '../../x', () => true)).toContain('outside');
     expect(badLink('a/b', 'gone', () => false)).toContain('missing');
-    const links = tracked().filter((f) =>
-      lstatSync(f, { throwIfNoEntry: false })?.isSymbolicLink(),
-    );
+    const files = tracked();
+    // In the index, not only on this disk; a folder link points at a prefix of tracked files.
+    const inTree = (to: string): boolean =>
+      files.includes(to) || files.some((f) => f.startsWith(`${to}/`));
+    const links = files.filter((f) => lstatSync(f, { throwIfNoEntry: false })?.isSymbolicLink());
     expect(links).toContain('AGENTS.md');
-    expect(links.flatMap((f) => badLink(f, readlinkSync(f)) ?? [])).toEqual([]);
+    expect(links.flatMap((f) => badLink(f, readlinkSync(f), inTree) ?? [])).toEqual([]);
   });
 
   it('names no internal host on our own domain', () => {

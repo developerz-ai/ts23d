@@ -1,7 +1,7 @@
 // The gate of one recipe folder: committed outputs must match the compile, and its tests must pass.
 
 import { describe, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runTests, staleOutputs } from './recipe-gate.ts';
@@ -46,17 +46,24 @@ describe('staleOutputs', () => {
 });
 
 describe('runTests', () => {
-  it('turns a failing test file into a finding, and runs nothing when there is none', async () => {
-    expect(runTests([])).toEqual([]);
-    const dir = await mkdtemp(join(tmpdir(), 'ts23d-recipe-tests-'));
-    const file = join(dir, 'red.test.ts');
-    await writeFile(
-      file,
-      "import { expect, it } from 'bun:test';\nit('x', () => expect(1).toBe(2));\n",
-    );
-    const v = runTests([file.replace(/^\//, '../'.repeat(process.cwd().split('/').length - 1))]);
-    expect(v).toHaveLength(1);
-    expect(v[0]?.message).toContain('recipe tests failed');
-    expect(v[0]?.fix).toContain('bun test');
+  it('names the failing file with its own error; passing files and no files are silent', async () => {
+    const dir = 'tmp/recipe-tests-test';
+    const file = async (name: string, body: string): Promise<string> => {
+      const text = `import { expect, it } from 'bun:test';\nit('x', () => ${body});\n`;
+      await Bun.write(`${dir}/${name}.test.ts`, text);
+      return `${dir}/${name}.test.ts`;
+    };
+    try {
+      const green = await file('green', 'expect(1).toBe(1)');
+      const red = await file('red', "{ throw new Error('the lid is off'); }");
+      expect(runTests([])).toEqual([]);
+      expect(runTests([green])).toEqual([]);
+      const v = runTests([green, red]);
+      expect(v).toMatchObject([{ file: red }]);
+      expect(v[0]?.message).toContain('the lid is off');
+      expect(v[0]?.fix).toContain(`bun test ./${green} ./${red}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

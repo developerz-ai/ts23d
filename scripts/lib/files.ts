@@ -47,7 +47,8 @@ export interface Violation {
 export function annotation(v: Violation): string {
   const esc = (s: string): string =>
     s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
-  return `::error file=${v.file},line=${v.line}::${esc(`${v.message}\nfix: ${v.fix}`)}`;
+  const file = esc(v.file).replaceAll(':', '%3A').replaceAll(',', '%2C');
+  return `::error file=${file},line=${v.line}::${esc(`${v.message}\nfix: ${v.fix}`)}`;
 }
 
 /** Print violations (or JSON) and return the exit code. */

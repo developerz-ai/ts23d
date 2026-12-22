@@ -105,7 +105,7 @@ async function main(argv: readonly string[]): Promise<number> {
     );
     return 2;
   }
-  const diff = comparePrints(before, now);
+  const diff = comparePrints(before, now, only.length === 0);
   if (argv.includes('--json')) console.log(JSON.stringify({ ok: exitCode(diff) === 0, ...diff }));
   else for (const l of printLines(diff)) console.log(l);
   return exitCode(diff);

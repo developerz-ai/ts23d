@@ -50,23 +50,31 @@ export async function movedFiles(committed: string, made: string): Promise<Moved
 export function diffImage(before: Image, after: Image): { png: Uint8Array; share: number } {
   const width = Math.max(before.width, after.width);
   const height = Math.max(before.height, after.height);
-  const data = new Uint8Array(width * 3 * height * 4);
-  const at = (img: Image, x: number, y: number): readonly number[] => {
-    if (x >= img.width || y >= img.height) return [0, 0, 0, 0];
-    const i = (y * img.width + x) * 4;
-    return Array.from(img.data.subarray(i, i + 4));
-  };
+  const row = width * 3 * 4;
+  const data = new Uint8Array(row * height);
   let moved = 0;
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      const [a, b] = [at(before, x, y), at(after, x, y)];
-      const same = a.every((v, k) => v === b[k]);
+      const left = y * row + x * 4;
+      const a = x < before.width && y < before.height ? (y * before.width + x) * 4 : -1;
+      const b = x < after.width && y < after.height ? (y * after.width + x) * 4 : -1;
+      let same = true;
+      let sum = 0;
+      for (let k = 0; k < 4; k++) {
+        const va = a < 0 ? 0 : (before.data[a + k] ?? 0);
+        const vb = b < 0 ? 0 : (after.data[b + k] ?? 0);
+        data[left + k] = va;
+        data[left + width * 4 + k] = vb;
+        if (va !== vb) same = false;
+        if (k < 3) sum += va;
+      }
       if (!same) moved++;
-      const grey = 170 + Math.round(((a[0] ?? 0) + (a[1] ?? 0) + (a[2] ?? 0)) / 9);
-      const panels = [a, b, same ? [grey, grey, grey, 255] : [230, 0, 0, 255]];
-      panels.forEach((p, k) => {
-        data.set(p, (y * width * 3 + k * width + x) * 4);
-      });
+      const third = left + width * 8;
+      const grey = 170 + Math.round(sum / 9);
+      data[third] = same ? grey : 230;
+      data[third + 1] = same ? grey : 0;
+      data[third + 2] = same ? grey : 0;
+      data[third + 3] = 255;
     }
   return { png: encodePng(width * 3, height, data), share: moved / (width * height) };
 }
@@ -100,12 +108,14 @@ export async function renderViolations(
     notes.push(`${m.file} (${(d.share * 100).toFixed(2)}% of pixels moved: ${path})`);
   }
   const name = dir.slice(dir.lastIndexOf('/') + 1);
+  const gone = moved.filter((m) => m.how === 'extra').map((m) => join(out, m.file));
+  const drop = gone.length > 0 ? ` and delete ${gone.join(' ')}` : '';
   return [
     {
       file,
       line: 1,
       message: `committed renders are stale: ${notes.join('; ')}`,
-      fix: `Read the diff images; a wanted change: bun run shots ${name}, then commit ${out}/ (from a red CI run: gh run download <run id> -p 'stale-renders-*' -D . and copy its ${out}/)`,
+      fix: `Read the diff images; a wanted change: bun run shots ${name}, then commit ${out}/ (from a red CI run: gh run download <run id> -p 'stale-renders-*' -D . , copy its ${out}/${drop})`,
     },
   ];
 }

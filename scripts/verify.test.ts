@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { commandOf, STEPS, selectSteps } from './verify.ts';
+import { commandOf, notesIn, rerun, STEPS, selectSteps } from './verify.ts';
 
 const VERIFY = resolve(import.meta.dir, 'verify.ts');
 
@@ -68,4 +68,17 @@ it('--changed narrows the test step and nothing else', () => {
       s.name === 'test' ? [...s.cmd, '--changed=main'] : [...s.cmd],
     );
   expect(STEPS.every((s) => !commandOf(s, false).includes('--changed=main'))).toBe(true);
+});
+
+it('the re-run hint keeps the flags that found the failure', () => {
+  expect(rerun(['recipes'], { changed: false, fresh: true })).toBe(
+    'bun run verify --only recipes --fresh',
+  );
+  expect(rerun(['lint', 'test'], { changed: true, fresh: false })).toBe(
+    'bun run verify --only lint,test --changed',
+  );
+});
+
+it('a green step’s notes are shown, its chatter is not', () => {
+  expect(notesIn('$ bun x\n! 10 over budget\n  details\n✔ done\n')).toBe('! 10 over budget');
 });
