@@ -156,10 +156,11 @@ export async function wireBytes(
   types: readonly string[] = ['application/json'],
 ): Promise<{ readonly bytes: Uint8Array; readonly type: string }> {
   const { deadline } = o;
+  const at = o.theirs ? saidAddress(url, shown(url)) : shown(url);
   const limited = ({ retryAfterMs: asked }: RateLimited): never =>
     refusal(
       429,
-      `${what} ${shown(url)}: HTTP 429 rate limited${asked === undefined ? '' : ` (Retry-After ${Math.ceil(asked / 1000)} s)`}`,
+      `${what} ${at}: HTTP 429 rate limited${asked === undefined ? '' : ` (Retry-After ${Math.ceil(asked / 1000)} s)`}`,
       deadline ? `wait, then ${raise(deadline)}` : 'wait and run again',
     );
   let backoff = o.backoffMs ?? 1000;
@@ -232,7 +233,8 @@ async function attempt(
         `${what} ${at}: not sent within ${ms} ms, no key was leased in time`,
         'run again',
       );
-    const why = said((e instanceof Error ? e.message : String(e)).replaceAll(url, at));
+    const text = (e instanceof Error ? e.message : String(e)).replaceAll(url, at);
+    const why = o.theirs ? 'the connection failed' : said(text); // it may name a signed address
     const cut = o.deadline && ms < o.timeoutMs ? raise(o.deadline) : undefined;
     return unanswered(
       `${what} ${at}: ${signal.aborted ? `no reply within ${ms} ms` : why}`,

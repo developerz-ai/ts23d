@@ -170,7 +170,8 @@ export function listedModels(
         `${adapter} lists a model whose id is not plain text, or repeats a credential of yours`,
         'fix the id on the server: it is printed, and written into record.json',
       );
-  return models.map((m) => ({ ...cleanDeep(m), id: m.id }));
+  // Its id was looked at, and its task is one of ours: a blanked one could not be picked.
+  return models.map((m) => ({ ...cleanDeep(m), id: m.id, task: m.task }));
 }
 
 /** Pick `id` (or the first model for `task`) from what an adapter offers. */

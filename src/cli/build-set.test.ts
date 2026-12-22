@@ -68,7 +68,7 @@ await buildOne(block, parseArgs(['build', 'block.ts', '--no-shot', '--sheet', 'n
     expect(mixed['lod0.glb']).not.toBe(whole['lod0.glb'] ?? '');
     expect(mixed['lod1.glb']).toBe(whole['lod1.glb'] ?? '');
     expect(Object.keys(mixed)).not.toContain('manifest.json');
-    expect(Object.keys(mixed).some((f) => f.startsWith('.manifest.json.'))).toBe(true);
+    expect(Object.keys(mixed).some((f) => f.startsWith('.t3d-manifest.json.'))).toBe(true);
     // The next build takes over its lock and leaves neither its drafts nor the old meshes.
     await buildOne(block(2), args);
     expect(Object.keys(await seen())).toEqual(Object.keys(whole));

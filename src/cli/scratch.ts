@@ -8,8 +8,8 @@ import { join } from 'node:path';
 
 let drafts = 0;
 /** A name of its own for a draft of `name`. */
-export const draftName = (name: string): string => `.${name}.${process.pid}-${drafts++}.tmp`;
-const DRAFT = /^\..+\.(\d+)-\d+\.tmp$/;
+export const draftName = (name: string): string => `.t3d-${name}.${process.pid}-${drafts++}.tmp`;
+const DRAFT = /^\.t3d-.+\.(\d+)-\d+\.tmp$/;
 
 /** The lock of a whole folder. */
 export const FOLDER_LOCK = '.t3d.lock';

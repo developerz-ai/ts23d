@@ -188,7 +188,7 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
             }
           if (outputs.length === 0)
             failed(
-              `${url} prompt ${pid} finished without an image from node ${o.outputs.join(', ')} (nodes with output: ${Object.keys(entry.outputs).join(', ') || 'none'})`,
+              `${url} prompt ${pid} finished without an image from node ${o.outputs.join(', ')} (nodes with output: ${said(Object.keys(entry.outputs).join(', ')) || 'none'})`,
               'name the ids of the SaveImage nodes in outputs',
             );
           return { result: taskResult(job.task, outputs), model, server: 'comfyui' };

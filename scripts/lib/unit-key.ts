@@ -11,6 +11,7 @@
 // import; honouring it would drop a module whose edit does change the output.
 
 import { Glob } from 'bun';
+import { isScratch } from '../../src/cli/scratch.ts';
 import { pool } from './pool.ts';
 
 /** Bump when the meaning of a stored result changes. */
@@ -41,7 +42,7 @@ export async function codeHash(entry: string, root = process.cwd()): Promise<str
  * progress. Everything else under the committed out/ is, whatever its name.
  */
 const skipped = (f: string): boolean =>
-  /\/\.t3d[^/]*\.lock$|\/\.[^/]+\.\d+-\d+\.tmp(\/|$)/.test(f) ||
+  f.split('/').some(isScratch) ||
   (!/^recipes\/[^/]+\/out\//.test(f) && /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/.test(f));
 
 /** `path sha256` of every data file under `dir`, hidden ones too, sorted. */

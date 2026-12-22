@@ -36,6 +36,12 @@ describe('a registered credential', () => {
       '… … … large-image me',
     );
   });
+  test('is not a short word under a header that names no credential: it is a word of many texts', () => {
+    keepHeaders({ 'x-title': 'image', 'x-mode': 'task' });
+    expect(said('an image task')).toBe('an image task');
+    expect(plainId('image')).toBe('image');
+  });
+
   test('that is short is not blanked: where a server says it, all it says is withheld', () => {
     keepHeaders({ 'x-api-key': 'ic3', cookie: 'sid=s7' });
     for (const s of ['key ic3', 'job-IC3;', '"ic3"', 'sid=s7']) expect(said(s)).toBe(quote(s, 5)); // whole, however short the quote may be

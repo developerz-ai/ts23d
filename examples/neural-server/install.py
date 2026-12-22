@@ -33,6 +33,7 @@ import sys
 import tarfile
 import tomllib
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -225,6 +226,20 @@ def _digest(url: str) -> str:
     return hashlib.sha256(url.encode()).hexdigest()
 
 
+def _shown(url: str) -> str:
+    """`url` as an error names it: its query, or a password in it, may sign the request."""
+    u = urllib.parse.urlsplit(url)
+    return f"{u.scheme}://{u.hostname}{u.path}"
+
+
+def _reason(e: Exception) -> str:
+    """Why a download failed, without the address a redirect led to."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    why = getattr(e, "reason", None)
+    return type(why if isinstance(why, Exception) else e).__name__
+
+
 def fetch(url: str, part: Path, pinned: bool) -> None:
     """Fill `part` with the file at `url`, going on from the bytes it has when they are sure to be of the
     same file: `pinned` (its sha256 is checked afterwards), or this URL still has the ETag they came with."""
@@ -234,7 +249,7 @@ def fetch(url: str, part: Path, pinned: bool) -> None:
         was = json.loads(note.read_text())
     except (OSError, ValueError):
         was = None
-    if not isinstance(was, dict) or was.get("url") != url:  # an ETag tells versions of one URL apart
+    if not isinstance(was, dict) or was.get("url") != _digest(url):  # an ETag tells versions of one URL apart
         was = {}
     etag, whole = was.get("etag", ""), was.get("size")
     have = part.stat().st_size if part.exists() and (pinned or etag) else 0
@@ -258,20 +273,20 @@ def fetch(url: str, part: Path, pinned: bool) -> None:
                 if r.status != 206:
                     new = r.headers.get("ETag") or ""
                     new = "" if new.startswith("W/") else new
-                    note.write_text(json.dumps({"url": url, "at": _digest(r.geturl()), "etag": new, "size": size}))
+                    note.write_text(json.dumps({"url": _digest(url), "at": _digest(r.geturl()), "etag": new, "size": size}))
                 shutil.copyfileobj(r, f, 1 << 20)
                 got = f.tell()
     except urllib.error.HTTPError as e:
         if have and e.code == 416:  # nothing after `have`: the part is no beginning of this file
             raise StartAgain from None
-        raise StepError(f"download {url} failed: {e}", "check the URL answers, then rerun") from e
+        raise StepError(f"download {_shown(url)} failed: {_reason(e)}", "check the URL answers, then rerun") from e
     except (OSError, http.client.HTTPException) as e:
-        raise StepError(f"download {url} failed: {e}", "check the network and rerun (the download resumes)") from e
+        raise StepError(f"download {_shown(url)} failed: {_reason(e)}", "check the network and rerun (the download resumes)") from e
     left = int(size or got) - got
     if left < 0:
         raise StartAgain
     if left > 0:
-        raise StepError(f"download {url} ended early, {left} bytes short", "rerun (the download resumes)")
+        raise StepError(f"download {_shown(url)} ended early, {left} bytes short", "rerun (the download resumes)")
 
 
 def fetch_whole(url: str, part: Path, pinned: bool) -> None:
@@ -285,7 +300,7 @@ def fetch_whole(url: str, part: Path, pinned: bool) -> None:
     except StartAgain:
         part.unlink(missing_ok=True)
         raise StepError(
-            f"download {url}: the server sent a part of the file where all of it was asked for",
+            f"download {_shown(url)}: the server sent a part of the file where all of it was asked for",
             "check the URL and any proxy in between, then rerun",
         ) from None
 

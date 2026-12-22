@@ -169,8 +169,16 @@ def test_a_signed_address_is_not_written_down(url: str, tmp_path: Path) -> None:
     assert Handler.ranges[-1] == f"bytes={len(BODY) // 2}-"
 
 
+def test_an_error_and_the_note_never_hold_a_signed_address():
+    url = "https://me:pw@cdn.example/a/tool.bin?X-Signature=abc"
+    assert install._shown(url) == "https://cdn.example/a/tool.bin"
+    e = install.urllib.error.URLError(OSError("cannot reach " + url))
+    assert install._reason(e) == "OSError"
+    assert "abc" not in install._digest(url)
+
+
 def test_a_note_that_says_nothing_is_no_note(url: str, tmp_path: Path) -> None:
-    for note in ("null", "[]", "{", '{"url": "%s", "etag": "x"}' % url):
+    for note in ("null", "[]", "{", '{"url": "%s", "etag": "x"}' % install._digest(url)):
         c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
         half(c, step)
         (tmp_path / "dl/t/file.from").write_text(note)

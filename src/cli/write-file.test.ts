@@ -100,11 +100,12 @@ await writeTogether(${JSON.stringify(set('new'))}, ${JSON.stringify(voucher)});`
     'lod0.glb',
     'lod1.glb',
   ]);
-  // Only drafts of a process that has ended are litter.
+  // Only drafts of a process that has ended are litter, and only those t3d made.
   const mine = draftName('lod0.glb');
-  await writeFile(join(at, mine), 'being written');
+  const theirs = '.checkpoint.4000000-0.tmp';
+  for (const f of [mine, theirs]) await writeFile(join(at, f), 'being written');
   await clearDrafts(at);
-  expect((await readdir(at)).filter((f) => f.startsWith('.'))).toEqual([mine]);
+  expect((await readdir(at)).filter((f) => f.startsWith('.'))).toEqual([theirs, mine].sort());
   await writeTogether(set('newer'), voucher);
   expect(await readFile(voucher, 'utf8')).toBe('newer');
 }, 60_000);

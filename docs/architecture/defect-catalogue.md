@@ -574,6 +574,8 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D819 | Another request's Meshy task was adopted, or a lost one bought again | one matching field was enough; an empty list counted as proof | `src/neural/meshy-echo.test.ts`, `src/neural/meshy-task.test.ts` | shipped |
 | D820 | A model's own output put its token into the server log | the child wrote to the terminal directly | `examples/neural-server/test_isolated.py` | shipped |
 | D821 | A replaced tool with the same version passed the check | only the version was compared | `examples/neural-server/test_program.py` | shipped |
+| D833 | A build deleted a stranger's `.name.123-0.tmp` in the output folder | drafts of a killed run were known by a pattern other tools use too | `src/cli/write-file.test.ts` | shipped |
+| D834 | A header such as `x-title: image` made a model impossible to pick | every short header value counted as a credential | `src/neural/secrets.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

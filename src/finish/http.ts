@@ -77,14 +77,14 @@ const decoded = (s: string): string => {
   }
 };
 
-/** Whether the endpoint repeats a header's value, or the key behind its scheme (`Bearer …`). A
- *  short one counts where it stands alone. */
+/** Whether the endpoint repeats a header's value or a part of it (the key behind `Bearer`, a cookie's
+ *  session), as it stands or decoded. A short one counts where it stands alone. */
 function repeats(endpoint: string, headers: Readonly<Record<string, string>>): boolean {
-  const url = decoded(endpoint);
-  const words = new Set(url.split(/[^\w.~-]+/));
+  const urls = [endpoint, decoded(endpoint)];
+  const words = new Set(urls.flatMap((u) => u.split(/[^\w.~%-]+/)));
   return Object.values(headers)
-    .flatMap((v) => [v.trim(), v.trim().split(/\s+/).at(-1) ?? ''])
-    .some((v) => v !== '' && (v.length < 8 ? words.has(v) : url.includes(v)));
+    .flatMap((v) => [v.trim(), ...v.split(/[\s;,=]+/)])
+    .some((v) => v !== '' && (v.length < 8 ? words.has(v) : urls.some((u) => u.includes(v))));
 }
 
 /** Refuses an endpoint that is no plain URL, without quoting it: it may hold a password. */
@@ -108,10 +108,25 @@ function checkEndpoint(endpoint: string, headers: Readonly<Record<string, string
     refuse(`endpoint ${problem}, and \`headers\` would go there`, 'use an https endpoint');
 }
 
-/** What went wrong, by its code or name: the message of a transport may quote what was sent. */
+const CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EPIPE',
+  'ETIMEDOUT',
+  // as Bun names them
+  'ConnectionRefused',
+  'ConnectionClosed',
+  'FailedToOpenSocket',
+]);
+
+/** What went wrong, by a code that is one: a transport's own words may quote what was sent. */
 function reason(e: unknown): string {
-  if (!(e instanceof Error)) return 'no reason given';
-  return 'code' in e && typeof e.code === 'string' ? e.code : e.name;
+  const code = e instanceof Error && 'code' in e ? e.code : undefined;
+  return typeof code === 'string' && CODES.has(code) ? code : 'no reason given';
 }
 
 export function httpFinish(o: HttpFinishOptions): FinishModel {

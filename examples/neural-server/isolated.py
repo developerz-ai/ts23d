@@ -145,6 +145,11 @@ def _log_output(name: str, out: IO[bytes]) -> None:
     token its weights are fetched with. Of a progress bar the last state counts."""
     with out:
         while line := out.readline(1 << 16):
+            if not line.endswith(b"\n") and len(line) == 1 << 16:  # a token could be cut in two here
+                while (rest := out.readline(1 << 16)) and not rest.endswith(b"\n"):
+                    pass
+                log.info("%s: (a line of more than 64 KB)", name)
+                continue
             text = _proc.without_credentials(line.decode(errors="replace").rstrip().rsplit("\r", 1)[-1])
             if text:
                 log.info("%s: %s", name, text[:2000])

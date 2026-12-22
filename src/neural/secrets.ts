@@ -14,7 +14,9 @@ import { saysSecret } from './tool-env.ts';
 const LONG = 8;
 const WITHHELD = "(the server's message is withheld: it holds a credential too short to blank)";
 const SCHEME = /^(bearer|basic|token|digest|key|apikey)\s+(.+)$/i;
-/** Headers that hold no credential. Any other one a caller sets counts as one, whatever its name. */
+/** Headers that hold no credential. Any other one a caller sets may, whatever its name: a value of
+ *  eight characters or more counts as one, a shorter one where the name or the scheme says so (the
+ *  `demo` of an `x-title` is a word of many texts and ids). */
 const HARMLESS = new Set([
   'accept',
   'accept-charset',
@@ -83,15 +85,15 @@ export function keepHeaders(headers: Readonly<Record<string, string>>): void {
   for (const [name, given] of Object.entries(headers)) {
     if (HARMLESS.has(name.toLowerCase())) continue;
     const value = given.trim();
-    keepSecret(value);
+    const cookie = /cookie/i.test(name);
     const [, scheme = '', key = ''] = SCHEME.exec(value) ?? [];
+    if (value.length >= LONG || cookie || scheme || saysSecret(name)) keepSecret(value);
     keepSecret(key);
     if (/^basic$/i.test(scheme)) {
       const user = decoded(key);
       keepSecret(user);
       keepSecret(user.slice(user.indexOf(':') + 1));
     }
-    const cookie = /^cookie$/i.test(name);
     for (const part of (key || value).split(/[\s;,]+/)) {
       const at = part.indexOf('=');
       for (const p of [part, part.slice(at + 1)])

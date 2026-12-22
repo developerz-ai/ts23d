@@ -37,7 +37,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ### Security
 - API keys are no longer sent along a redirect, nor passed to Blender, CAD, Godot or model tools.
 - Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. A finish endpoint is a plain URL: secrets go in `headers`. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
-- Every header value you configure is treated as a credential; a server text with one too short to blank is withheld.
+- The value of a header you configure is treated as a credential when it has eight characters or more, or when the header's name or scheme says so (`accept`, `user-agent` and the like never are); a server text with one too short to blank is withheld.
 - The local model server refuses requests from web pages, and downloads and replies have size limits.
 
 ## [0.22.0] - 2026-12-07
