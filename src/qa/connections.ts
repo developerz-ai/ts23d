@@ -189,6 +189,7 @@ export function connectionFindings(report: ConnectionReport): Finding[] {
   return out;
 }
 
-/** The gate: LOD0 only (far LODs drop the detail that connects). */
+/** The gate: LOD0 only (far LODs drop the detail that connects; connections-far.ts asks that what
+ *  they keep still touches). */
 export const connections: Gate = (asset) =>
   asset.lod === 0 ? connectionFindings(connectionReport(asset)) : [];

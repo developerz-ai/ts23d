@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { dmath, terrainGrid } from '@developerz.ai/ts23d';
-import { alongRiver, meander, valleyPath } from './river.ts';
+import { alongRiver, meander, smoothPath, valleyPath } from './river.ts';
 
 const straight: [number, number][] = [
   [0, 0],
@@ -35,6 +35,29 @@ describe('meander', () => {
   });
 });
 
+describe('smoothPath', () => {
+  it('leaves both ends where they are, whatever the stride', () => {
+    for (const every of [1, 2, 3, 5]) {
+      const line = Array.from({ length: 9 }, (_, i): [number, number] => [10 * i, 0]);
+      const out = smoothPath(line, every);
+      expect(out[0]).toEqual([0, 0]);
+      expect(out.at(-1)).toEqual([80, 0]);
+      for (let i = 1; i < out.length; i++)
+        expect((out[i]?.[0] ?? 0) - (out[i - 1]?.[0] ?? 0)).toBeGreaterThan(5);
+    }
+  });
+  it('takes the steps out of a course found on a grid', () => {
+    const stairs = Array.from({ length: 21 }, (_, i): [number, number] => [
+      10 * Math.ceil(i / 2),
+      10 * Math.floor(i / 2),
+    ]);
+    // Off the diagonal: 7 m on the stairs.
+    const off = (q: readonly [number, number]): number => Math.abs(q[0] - q[1]) / Math.sqrt(2);
+    expect(Math.max(...stairs.map(off))).toBeGreaterThan(7);
+    expect(Math.max(...smoothPath(stairs, 1).slice(3, -3).map(off))).toBeLessThan(4.1);
+  });
+});
+
 describe('alongRiver', () => {
   it('reads the level at the nearest point of the course, straight between points', () => {
     const level = alongRiver(
@@ -52,6 +75,10 @@ describe('alongRiver', () => {
 });
 
 describe('valleyPath', () => {
+  it('refuses to look for a source further off than the tile reaches', () => {
+    const g = terrainGrid({ rect: [0, 0, 100, 100], cells: 10, height: () => 5 });
+    expect(() => valleyPath(g, 200)).toThrow(/no border point is 200 m/);
+  });
   it('keeps to the valley floor instead of crossing the ridge between its ends', () => {
     // A valley along y = 200 sin(x/300) with 1:2 sides, falling toward +X.
     const floor = (x: number): number => 200 * dmath.sin(x / 300);

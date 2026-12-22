@@ -90,6 +90,9 @@ function onto(line: readonly Station[], p: Vec3): Vec3 {
   return at;
 }
 
+/** Width of the leader's root to the bole it stands in: a six-sided bole is 0.87 across its flats. */
+const ROOTED = 0.7;
+
 /** An inscribed polygon is narrower than its circle: a coarse tube is widened to look as thick. */
 const fuller = (sides: number): number =>
   sides >= 8 ? 1 : Math.PI / (sides * dmath.sin(Math.PI / sides));
@@ -120,7 +123,8 @@ export function limbWood(tree: Skeleton, after: number, w: WoodDetail, style: Wo
     out.push(
       barkTube({
         path: kept.map((s) => s.p),
-        radii: kept.map((s) => s.r * fuller(sides)),
+        // The leader starts inside the bole: widened there, its corners came out through the bark.
+        radii: kept.map((s, i) => s.r * (k === 0 && i === 0 ? ROOTED : fuller(sides))),
         sides,
         strip: style.strip,
         color: style.color,

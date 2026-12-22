@@ -25,6 +25,8 @@ export interface PivotGeometry {
   readonly pivot: string;
   /** Collider node prefix: the pivot, or a part that asked for its own shape. */
   readonly label: string;
+  /** The parts whose geometry this is, in part order. */
+  readonly parts: readonly string[];
   readonly mesh: Mesh;
   /** The same geometry per source part (compound colliders split along these). */
   readonly pieces: readonly Mesh[];
@@ -50,8 +52,9 @@ export function pivotGeometry(asset: CompiledAsset): PivotGeometry[] {
     while (cur && !isPivot(cur)) cur = cur.parent ? byName.get(cur.parent) : undefined;
     return cur?.name ?? BODY;
   };
-  const buckets = new Map<string, Mesh[]>([[BODY, []]]);
-  for (const p of asset.parts) if (isPivot(p)) buckets.set(p.name, []);
+  const bucket = () => ({ parts: [] as string[], meshes: [] as Mesh[] });
+  const buckets = new Map([[BODY, bucket()]]);
+  for (const p of asset.parts) if (isPivot(p)) buckets.set(p.name, bucket());
   const own: PivotGeometry[] = [];
   for (const p of asset.parts) {
     if (!p.mesh || p.mesh.indices.length === 0) continue;
@@ -61,14 +64,25 @@ export function pivotGeometry(asset: CompiledAsset): PivotGeometry[] {
     const mesh = local(p.mesh, xf.get(p.name) ?? AT_ROOT, pt);
     // A non-pivot part naming a shape gets its own collider on its pivot.
     if (!isPivot(p) && p.collider !== undefined && p.collider !== 'auto')
-      own.push({ pivot, label: p.name, mesh, pieces: [mesh], collider: p.collider });
-    else buckets.get(pivot)?.push(mesh);
+      own.push({
+        pivot,
+        label: p.name,
+        parts: [p.name],
+        mesh,
+        pieces: [mesh],
+        collider: p.collider,
+      });
+    else {
+      const b = buckets.get(pivot);
+      b?.parts.push(p.name);
+      b?.meshes.push(mesh);
+    }
   }
   const out: PivotGeometry[] = [];
-  for (const [pivot, meshes] of buckets) {
+  for (const [pivot, { parts, meshes }] of buckets) {
     if (meshes.length === 0) continue;
     const collider = byName.get(pivot)?.collider ?? 'auto';
-    out.push({ pivot, label: pivot, mesh: merge(meshes), pieces: meshes, collider });
+    out.push({ pivot, label: pivot, parts, mesh: merge(meshes), pieces: meshes, collider });
   }
   out.push(...own);
   return out;

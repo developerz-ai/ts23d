@@ -94,6 +94,22 @@ test('a chain is held only when every task of it is', async () => {
   expect(posts()).toBe(before);
 });
 
+test('a job that may only be resumed creates nothing when a task of it is gone by then', async () => {
+  const walk = rig({ clips: ['Walk'] });
+  await lost(walk);
+  api.script.polls = [rigged];
+  await lost(walk);
+  expect(await held(walk)).toBe(true);
+  // Another run fetched the animation and kept it.
+  const [, anim = ''] = [...pending.map.keys()].filter((k) => !k.startsWith('glb:'));
+  pending.delete(anim);
+  const before = posts();
+  api.script.polls = [rigged];
+  const only = runJob(adapter(), { ...walk, resumeOnly: true });
+  await expect(only).rejects.toThrow(/meshy animation: .*nothing was sent/);
+  expect(posts()).toBe(before);
+});
+
 test('text to 3D: a held preview does not make the texture pass free', async () => {
   const cup = text('a cup');
   await lost(cup);

@@ -45,7 +45,7 @@ const SHAPES: Readonly<Record<'erect' | 'round', EarShapeOf>> = {
       [0.96, 0.155],
       [1, 0.05],
     ],
-    wrap: [100, 45],
+    wrap: [78, 42],
     wall: [0.06, 0.16],
   },
 };
@@ -54,7 +54,7 @@ const SHAPES: Readonly<Record<'erect' | 'round', EarShapeOf>> = {
 const GRID = [
   [14, 12],
   [8, 6],
-  [4, 4],
+  [5, 4],
 ] as const;
 
 /** The outline's half-width at `t`: Catmull-Rom through its points, so the edge has no corners. */

@@ -1,7 +1,7 @@
 {
   "asset": "bush_dogwood_fruiting",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -26,9 +26,9 @@
     },
     "detail": {
       "score": 7.5,
-      "reason": "Eighteen berries a head on their own rays; from close up they are visibly eight-sided.",
+      "reason": "White berry heads stand clear of the leaves on the high outer shoots, eighteen berries on red rays; each berry is a little larger than life. Still a sparse crop for a dogwood in fruit.",
       "fixes": [
-        "one subdivision on berries of the nearest heads"
+        "twice as many heads, a few of them lower down"
       ]
     },
     "wear": {
@@ -39,11 +39,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Far, leaves are leaves instead of squares; the berries, hard to find even near by, are gone.",
+      "score": 7,
+      "reason": "The far berries are round white clusters lying on the leaves, no longer chips of paper. Two or three show from any side, and at the left one twig card and its head stand edge-on as a thin line.",
       "fixes": [
-        "a pale dab per berry head at LOD2",
-        "larger, whiter berry heads at LOD0"
+        "turn the edge-on rim card a little"
       ]
     },
     "technical": {
@@ -55,60 +54,60 @@
     }
   },
   "renders": {
-    "hero.png": "16c31611fc01bc13811beeda668527f8363f7046612f7a7bda327120daf7efc0",
-    "sheet.png": "e6d59ce59760d2e9fd66dcd1a415556a6cbd040cd0af358d0196d0de56768ac3",
-    "raking.png": "619a34994cff45eb1d0764ec06b59509b6577c0fb9cc1eb7f9afa5ac859a39aa",
-    "raking_detail.png": "7bd38722c21262482e881bc34104a6ca5f3bbe03ce4d43d6f1cf11d3ee248a7c",
-    "lods.png": "50a9d795ea0a515d380a56c1cbadcabb85cd78ef65fc56d6d2bc43273ddb3b2f",
-    "silhouette.png": "c9bfc65022b2db81d172c053703effde5bd4e5e3dc607531ea68205cdefe69ee",
-    "value.png": "a1bd2ca3b1bf9cb19f25cb03e5344ed522512d2da42269adfdcb8e86998ac2fe",
-    "detail.png": "07cd8fbc2a2441975aa8c436ab55313eab5bf2b6f9b1f0b1c51ce4eef14280bc"
+    "hero.png": "44287c9e87eaa70997596b3c280d988dc08b4e092090eefcae9ea22327b56f5f",
+    "sheet.png": "4b0582d4a169d63a81d8d6089738e3f1d29dbcf37f3ca55b7a82cb6ec44d6aa2",
+    "raking.png": "b153510e9a3410171870533cd69288aa40ef9a8d096d473cbeb2a0dd5a17d11a",
+    "raking_detail.png": "adf2949068edd829af6881fc7b0df273375096c39ad58cc47fc551c0d2414df4",
+    "lods.png": "065d39c00d4dad78f18c396f62008039a222d1abc1618f0f4eae54d4b77e1af0",
+    "silhouette.png": "e11ecb9d96233bc3997250dd45e2d9554569b621446c718658327c51a50f4ba1",
+    "value.png": "d34fef902e2da266e0dece80423375e4b0f12cddefb66070c3d024e97f29016e",
+    "detail.png": "647639f97eced28890a4467ccdc73fb81e3d398992a67d0081821898f4c3bc5a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.753
+        "iou": 0.728
       },
       {
         "view": "side",
-        "iou": 0.744
+        "iou": 0.679
       },
       {
         "view": "3/4",
-        "iou": 0.788
+        "iou": 0.676
       }
     ],
     "focal": {
       "peakPart": "leaves",
       "peak": [
-        531,
-        240
+        530,
+        244
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "leaves",
-          "share": 0.936
+          "share": 0.898
         },
         {
           "part": "stems",
-          "share": 0.064
+          "share": 0.102
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.319,
-      "spread": 0.582,
+      "share": 0.301,
+      "spread": 0.578,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.312,
-      "straightShare": 0.571,
-      "taper": -0.026,
-      "shape": "stable"
+      "acuteShare": 0.47,
+      "straightShare": 0.375,
+      "taper": -0.066,
+      "shape": "aggressive"
     }
   }
 }

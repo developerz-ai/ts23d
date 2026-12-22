@@ -5,115 +5,108 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Gabled hall between two coned drum towers with a pitched porch and banners reads from every side; IoU is close to full.",
+      "reason": "Gabled hall between two coned drum towers with a pitched porch and banners reads from every side of the sheet.",
       "fixes": [
         "break the long eaves line with a dormer or chimney"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "A 3.5 m gate for a 1.95 m trooper, 5.1 m eaves and storey-high windows are consistent across the sheet.",
+      "score": 7.5,
+      "reason": "A 3.5 m gate, 5.1 m eaves and storey-high windows agree; the coned tower roofs are toy-like.",
       "fixes": [
-        "slightly taller plinth steps"
+        "a slight bell to the tower roofs"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Stone, oak, slate and plaster separate; the windows are six panes in a deep stone reveal, no two alike, and read as lamplit rooms instead of stickers (hero.png). Pilasters carry a stretched vertical grain.",
+      "reason": "The red now drifts from batch to batch, with brown clay and grey stone replacements and green at the eaves (hero.png), so the roof is no longer one sheet of paint; one or two grey slates read blue. Pilasters carry a stretched vertical grain.",
       "fixes": [
-        "re-project the pilasters' strip"
+        "re-project the pilasters' strip",
+        "warm the bluest slates"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Quoins, sills, casements, a traceried oculus, lapped slates and tower joints hold in raking_detail.png; the gable plaster and long walls between bays are plain.",
+      "reason": "Quoins, sills, casements, a traceried oculus and lapped slates hold up close (raking_detail.png), field stones and tufts cross the rim; the long walls between bays are plain.",
       "fixes": [
-        "tie plates or pegs on the timber frame",
-        "a downpipe or two"
+        "pegs or tie plates on the timber frame"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Slipped and lost slates, damp foot, rain streaks and road-splashed banners; even all round, with no special trouble spots.",
+      "reason": "Slipped, lost and mended slates, moss, a damp foot and a trodden rim tell of age; the odd slates are spread evenly, not gathered where water sits.",
       "fixes": [
-        "moss on the north slope",
+        "cluster the moss under the towers and in the porch valley",
         "wear at the gate threshold"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps roof, towers, porch and lit windows; the timber frame, oculus and stone courses vanish and the panes are plain amber cards.",
+      "reason": "LOD2 keeps roof, towers, porch, lit windows and the same rim, but the roof is plain red again and the frame, oculus and courses go.",
       "fixes": [
-        "paint the frame and oculus into the far gable",
-        "split the far window by value"
+        "paint the frame and oculus into the far gable"
       ]
     },
     "technical": {
-      "score": 6,
-      "reason": "QA PASS at 34.8k / 6.5k / 654, under its ratchet but still 1.7 times the building band.",
+      "score": 6.5,
+      "reason": "QA PASS at 34.2k / 6.45k / 614, a little lighter than before with the ground and tones added, still 1.7 times the building band.",
       "fixes": [
         "fewer slate triangles on the rear slope"
       ]
     }
   },
   "renders": {
-    "hero.png": "5f0156f4c3d0e94cd9f4dd9f59d2f8d198fe9910d07655f29fd5c425e0541dd5",
-    "sheet.png": "97197e0a88d7e1ff140003d244204b4052c85e2a4d439065e9b5a94825cf45fd",
-    "raking.png": "5b0decaf2139e0380c335399521d5ce06b2b335557761ca9ac0a397880745cc2",
-    "raking_detail.png": "e85b895a081b18acbd3a372fc4a0ace8d92a4278c7d210b727e78f2590733bcf",
-    "lods.png": "5cced804a887a3743fd705a160caffd36c8eba595a689a86885eb5a2efb484f0",
-    "silhouette.png": "1d68a114c3ed6f4584a0a486d3b612c4d3442ab945ca9089a69f0bed6f3ddf7d",
-    "value.png": "4ce05ddbb44da8c6a256edacd294584bd11d8476dbc4b09a9bcaa1a44acc670f",
-    "detail.png": "6df3dfaf30c46289192c8d4cf3a7d3d53e16e466b27e3b5beb40dc40232efa27"
+    "hero.png": "7891d474d7b48c856a2b78f08201f840d2a5de50bacd9a3a739db8159bfbedca",
+    "sheet.png": "e3d22eea10dda181de1951c908f9f7fb1603bf51020e89929396e4dd6011ada5"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.982
+        "iou": 0.97
       },
       {
         "view": "side",
-        "iou": 0.988
+        "iou": 0.987
       },
       {
         "view": "3/4",
-        "iou": 0.97
+        "iou": 0.967
       }
     ],
     "focal": {
-      "peakPart": "walls",
+      "peakPart": "apron",
       "peak": [
-        300,
-        321
+        599,
+        328
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
+          "part": "apron",
+          "share": 0.467
+        },
+        {
           "part": "walls",
-          "share": 0.269
+          "share": 0.096
         },
         {
-          "part": "pilasters",
-          "share": 0.227
-        },
-        {
-          "part": "tower_r",
-          "share": 0.117
+          "part": "plinth",
+          "share": 0.065
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.371,
-      "spread": 0.65,
+      "share": 0.422,
+      "spread": 0.663,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.103,
-      "straightShare": 0.771,
-      "taper": 0.832,
+      "acuteShare": 0.248,
+      "straightShare": 0.742,
+      "taper": 0.859,
       "shape": "stable"
     }
   }

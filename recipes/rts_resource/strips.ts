@@ -1,19 +1,27 @@
 // The deposit's two rocks at their real grain, near-white so the vertex colour sets the tone. Salt:
-// the crust of a dried flat, broken into plates a hand wide by raised, dirty seams, sugary between
-// them. Basalt: dense and dark, with the small round holes gas left in it. (Both used the library's
+// the crust of a dried flat, white bloom over silt with a buckled ridge here and there. Basalt: dense and dark, with the small round holes gas left in it. (Both used the library's
 // cast concrete, a row of it drawn out over slabs a metre and a half across: blurred streaks.)
 
 import { defineMaterial, tex } from '@developerz.ai/ts23d';
+import { crystalInside } from '../_lib/surface/crystal.ts';
 
 /** Metres of rock one row stands for: a texel is 1.4 cm. */
 export const GRAIN = 0.45;
 
 const SQUARE = { scaleMetres: GRAIN, spanMetres: 64 * GRAIN } as const;
 
-const seam = tex.cells({ size: 0.2, jitter: 0.9, out: 'edge', seed: 81 }).smoothstep(0.14, 0.02);
-const plate = tex.cells({ size: 0.2, jitter: 0.9, out: 'id', seed: 81 });
+// Not plates: a slab a metre and a half across held dozens of outlined cells, which read as crazy
+// paving. Salt that dries is patchy: white bloom over buff silt, in blots of every size, with a raised
+// pale ridge here and there where it buckled, never closing into a net.
+const blot = tex.noise({ size: 0.3, octaves: 4, seed: 81 });
+const bloom = blot.smoothstep(0.38, 0.6);
 const sugar = tex.noise({ size: 0.035, octaves: 2, seed: 82 });
 const dirt = tex.noise({ size: 0.17, octaves: 3, seed: 83 });
+const ridge = tex
+  .cells({ size: 0.36, jitter: 1, out: 'edge', seed: 84 })
+  .warp(dirt, 0.12)
+  .smoothstep(0.09, 0.01)
+  .mul(tex.noise({ size: 0.26, octaves: 2, seed: 88 }).smoothstep(0.45, 0.62));
 
 export const SALT_CRUST = defineMaterial({
   id: 'sunstone_salt',
@@ -21,17 +29,18 @@ export const SALT_CRUST = defineMaterial({
   ...SQUARE,
   roughness: 0.85,
   graph: tex.material({
-    height: dirt.mul(0.4).add(sugar.mul(0.25)).add(seam.mul(0.35)).clamp(),
-    depth: 0.008,
-    albedo: dirt
-      .remap(0.8, 1.02)
-      .mul(plate.remap(0.88, 1.04))
-      .mul(sugar.remap(0.86, 1.08))
-      .mul(seam.remap(1, 0.66))
+    height: bloom.mul(0.3).add(sugar.mul(0.25)).add(ridge.mul(0.45)).clamp(),
+    depth: 0.012,
+    albedo: bloom
+      .remap(0.62, 0.98)
+      .mul(dirt.remap(0.84, 1.08))
+      .mul(sugar.remap(0.84, 1.1))
+      .add(ridge.mul(0.16))
       .clamp(0, 1),
     roughness: sugar.remap(0.92, 0.72),
   }),
-  description: 'Salt crust: hand-sized plates between dirty raised seams; near-white, tinted.',
+  description:
+    'Salt crust: white bloom in blots over buff silt, buckled ridges; near-white, tinted.',
   sources: ['https://en.wikipedia.org/wiki/Salt_pan_(geology)'],
 });
 
@@ -52,4 +61,17 @@ export const BASALT_FACE = defineMaterial({
   }),
   description: 'Broken basalt: chipped faces with gas holes; near-white, tinted.',
   sources: ['https://en.wikipedia.org/wiki/Basalt'],
+});
+
+/** Sunstone's faces, U along the crystal; a row is as wide as the widest face. */
+export const SUNSTONE_FACE = defineMaterial({
+  id: 'sunstone_crystal',
+  row: 7, // 6 is `hull_enamel`'s, which stands beside it in rts_faction
+  scaleMetres: 0.6,
+  spanMetres: 4.8,
+  roughness: 0.12,
+  graph: crystalInside(91),
+  description:
+    'Crystal: milky veils, healed fractures, growth lines, glassy faces; near-white, tinted.',
+  sources: ['https://en.wikipedia.org/wiki/Crystal_habit'],
 });

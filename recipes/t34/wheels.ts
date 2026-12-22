@@ -33,6 +33,8 @@ interface Web {
   readonly rim: number;
   readonly hub: number;
   readonly n: number;
+  /** Edges of one sector's rim: the ring round the web has `n × steps` sides. */
+  readonly steps: number;
   readonly y: number;
   /** Hole centre (radius), and its half sizes along and across the radius. */
   readonly at: number;
@@ -40,23 +42,29 @@ interface Web {
 }
 
 /**
- * One sector of the web round its hole, turned `n` times: the outline (4 points on the rim, one
- * down each side, 4 on the hub) is stitched to a hole point for point, and the hole has a wall
- * `depth` deep, so light falls into it. Faces +Y.
+ * The turn, in sectors, that lays the corners of a web's rim on those of the ring round it (a
+ * lathe's first corner is at +Z): two circles cut into other chords leave slits between them.
+ */
+const inStep = (n: number, steps: number): number => (((n / 4 - 0.5) * steps) % 1) / steps;
+
+/**
+ * One sector of the web round its hole, turned `n` times: the outline (`steps` edges on the rim,
+ * one point down each side, as many on the hub) is stitched to a hole point for point, and the
+ * hole has a wall `depth` deep, so light falls into it. Faces +Y.
  */
 function pierced(w: Web, depth: number, color: Vec3): Mesh {
   const a = Math.PI / w.n;
   const polar = (r: number, t: number): Vec2 => [r * dmath.cos(t), r * dmath.sin(t)];
-  const thirds = [-1, -1 / 3, 1 / 3, 1];
+  const across = Array.from({ length: w.steps + 1 }, (_, i) => (2 * i) / w.steps - 1);
   const outline: Vec2[] = [
-    ...thirds.map((f) => polar(w.rim, f * a)),
+    ...across.map((f) => polar(w.rim, f * a)),
     polar(w.at, a),
-    ...thirds.map((f) => polar(w.hub, -f * a)),
+    ...across.map((f) => polar(w.hub, -f * a)),
     polar(w.at, -a),
   ];
-  // The outline starts at the rim's near corner: 54 degrees back from the radius on an even ten.
+  // The outline starts at the rim's near corner, half the rim's points back from the radius.
   const hole = outline.map((_, i): Vec2 => {
-    const t = (i / outline.length - 0.15) * Math.PI * 2;
+    const t = ((i - w.steps / 2) / outline.length) * Math.PI * 2;
     return [w.at + w.hole[0] * dmath.cos(t), w.hole[1] * dmath.sin(t)];
   });
   const b = new MeshBuilder();
@@ -80,7 +88,7 @@ function pierced(w: Web, depth: number, color: Vec3): Mesh {
       at(k, w.y, inward),
     );
   });
-  return round(b.build(), w.n);
+  return round(b.build(), w.n, inStep(w.n, w.steps));
 }
 
 /** `n` copies of a mesh turned about the axle. */
@@ -99,7 +107,7 @@ function rib(y: number, [r0, r1]: Vec2, [h0, h1]: Vec2, color: Vec3): Mesh {
       [r1, y + h1, s * top],
       [r0, y + h0, s * top],
     ];
-    return face(s > 0 ? loop.reverse() : loop);
+    return face(s < 0 ? loop.reverse() : loop);
   };
   return merge([
     side(1),
@@ -185,14 +193,17 @@ function outerHalf(lod: Lod, s: Spider, paint: Vec3): Mesh {
   const y = HALF - WEB;
   const web: Web = {
     rim,
-    hub: s.hub,
+    // Under the cap's flange, whose few sides cut inside its own circle.
+    hub: s.hub * 0.9,
     n: s.n,
+    steps: 3,
     y,
     at: s.hub + (rim - s.hub) * 0.57,
     hole: s.hole,
   };
+  const turn = inStep(web.n, web.steps);
   const near = lod === 0;
-  const segments = near ? s.n * 3 : 16;
+  const segments = near ? web.n * web.steps : 16;
   const turned = (profile: Vec2[], color: Vec3, sides = segments): Mesh =>
     lathe({ profile, segments: sides, axis: 'y', color, caps: false });
   const parts = [
@@ -225,7 +236,7 @@ function outerHalf(lod: Lod, s: Spider, paint: Vec3): Mesh {
       12,
     ),
     hubCap(s.hub, y, near ? 16 : 8, paint),
-    round(rib(y, [s.hub - 0.006, rim + 0.004], [0.028, 0.02], paint), s.n, 0.5),
+    round(rib(y, [s.hub - 0.006, rim + 0.004], [0.028, 0.02], paint), s.n, 0.5 + turn),
   ];
   if (near) {
     parts.push(
@@ -256,7 +267,7 @@ function outerHalf(lod: Lod, s: Spider, paint: Vec3): Mesh {
       turned(
         [
           [rim, y],
-          [s.hub, y],
+          [web.hub, y],
         ],
         paint,
       ),
@@ -269,6 +280,7 @@ function outerHalf(lod: Lod, s: Spider, paint: Vec3): Mesh {
           color: black,
         }),
         s.n,
+        turn,
       ),
     );
   }
@@ -296,7 +308,16 @@ export const idlerWheel = (lod: Lod, r: number, paint: Vec3): Mesh =>
 /** Rear drive sprocket: two discs joined by six rollers that engage the guide horns. */
 export function sprocket(lod: Lod, r: number, paint: Vec3): Mesh {
   const near = lod === 0;
-  const segments = near ? 24 : 12;
+  const web: Web = {
+    rim: r - 0.02,
+    hub: 0.1,
+    n: 6,
+    steps: 4,
+    y: 0.13,
+    at: 0.2,
+    hole: [0.05, 0.05],
+  };
+  const segments = near ? web.n * web.steps : 12;
   const disc = (y: number, solid: boolean): Mesh =>
     lathe({
       profile: [
@@ -310,7 +331,6 @@ export function sprocket(lod: Lod, r: number, paint: Vec3): Mesh {
       color: paint,
       caps: false,
     });
-  const web: Web = { rim: r - 0.02, hub: 0.1, n: 6, y: 0.13, at: 0.2, hole: [0.05, 0.05] };
   const parts = [
     disc(0.1, !near),
     disc(-0.1, true),

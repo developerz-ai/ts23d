@@ -49,21 +49,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 70.4k / 15.6k / 1.45k inside the band, 19 draws.",
+      "reason": "QA PASS, 70.5k / 15.6k / 1.45k inside the band, 19 draws.",
       "fixes": [
         "merge the road wheels to one draw a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "909668d1e1a1d8e6364287683bef15b4cae67f5bcd01d197b5c7496ba1644ac5",
-    "sheet.png": "49456006a85ca1e2e4c82da092addc8711e939bcda46935bf6a7284ef10908da",
-    "raking.png": "2c11620b1d6905ec7c0574592c0a58a09a1c2f8334de08fdc2fea9cf34785c37",
-    "raking_detail.png": "88a5bd10166ca2050417ad62dfd1c5148b7e5e206464bce5066c1caf4859e5ff",
-    "lods.png": "207c62a007a95fa289bb13e90b8696e5be08007e08c83b755d494ef7ebbc4962",
+    "hero.png": "fa59d8c81d2679db5c5a18387f5a5a6a2fe9e9fcb60ab79121b875486edfaf47",
+    "sheet.png": "33b3898f7ca04f016cb45a03b909f25f138375b0549d8fc1ca63cd64e9d80d97",
+    "raking.png": "84c912af4603635ff308a13f094ef64f7011d24f138da8d58893550aaf3d7b1b",
+    "raking_detail.png": "9b1a7816f3d4a71e3157039bf879b1e0398aa2890cd3e6d40d8f4cb2ee94cb1a",
+    "lods.png": "a8f11e2685ddbf40e60b0f87457974700f040c2ce98ee2ef88ef872b19071080",
     "silhouette.png": "6281022e7539081947a03097d61133f9a09c31cb00444853bc1d997a908ad94d",
-    "value.png": "e075be24d75572781d7c57527e06d753c84b05d96c3c595cb00df6e9e0ebfff2",
-    "detail.png": "91dd244f3c80065003e26a33dc1f398b89ba1410d6707e7ba851dc997266ff9c"
+    "value.png": "831935506ce0dd00f41983aa457b2cb994b3c942d6a9ffafd814db8b49b58690",
+    "detail.png": "b23bb3b408b41ef4a16c21a1d71bdb3b6719caffa1f908b1a6ac757b4f4dcc0f"
   },
   "metrics": {
     "silhouette": [
@@ -83,7 +83,7 @@
     "focal": {
       "peakPart": "fittings",
       "peak": [
-        212,
+        213,
         108
       ],
       "focalShare": 0,
@@ -91,22 +91,22 @@
       "top": [
         {
           "part": "fittings",
-          "share": 0.455
+          "share": 0.456
         },
         {
           "part": "hull",
-          "share": 0.16
+          "share": 0.159
         },
         {
           "part": "turret_body",
-          "share": 0.116
+          "share": 0.119
         }
       ],
       "declared": []
     },
     "rest": {
       "share": 0.447,
-      "spread": 0.814,
+      "spread": 0.815,
       "min": 0.25
     },
     "shape": {

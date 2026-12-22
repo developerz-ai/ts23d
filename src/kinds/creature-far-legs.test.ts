@@ -144,6 +144,34 @@ describe('farLegs: the far legs keep their colour blocks', () => {
     }
   });
 
+  it('a paw has toes: its front edge is parted, and dark between them (a round clog was not)', () => {
+    for (const l of b.legs) {
+      const [sx, sy, sz] = l.footSize;
+      const front: { y: number; x: number; red: number }[] = [];
+      for (let i = 0; i < m.positions.length; i += 3) {
+        const [x, y, z] = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
+        // The paw's widest ring, forward of its middle.
+        if (
+          y > 0 &&
+          z > sz * 0.15 &&
+          z < sz * 0.5 &&
+          x - l.foot[0] > sx * 0.5 &&
+          x - l.foot[0] < sx * 1.5
+        )
+          front.push({ y: y - l.foot[1], x: x - l.foot[0], red: m.colors[i] ?? 1 });
+      }
+      const middle = front.filter((p) => Math.abs(p.y) < 0.1 * sy);
+      const toes = front.filter((p) => Math.abs(p.y) > 0.2 * sy);
+      expect(middle.length).toBeGreaterThan(0);
+      expect(toes.length).toBeGreaterThanOrEqual(2);
+      const tip = Math.max(...toes.map((p) => p.x));
+      expect(tip - Math.max(...middle.map((p) => p.x))).toBeGreaterThan(0.1 * sy);
+      expect(Math.max(...middle.map((p) => p.red))).toBeLessThan(
+        0.6 * Math.max(...toes.map((p) => p.red)),
+      );
+    }
+  });
+
   it('paws are rounded spindles resting on the ground inside the foot’s footprint', () => {
     let low = Infinity;
     for (let i = 2; i < m.positions.length; i += 3) low = Math.min(low, m.positions[i] ?? 0);

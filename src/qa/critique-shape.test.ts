@@ -81,6 +81,17 @@ describe('contour + simplify', () => {
     expect(c.length).toBeGreaterThan(200);
     expect(simplify(c, 1.3)).toHaveLength(4);
   });
+  it('traces the largest blob, not the one a loose pixel or an antenna tip puts first', () => {
+    const pixel = draw(
+      (x, y) => (x > 0.2 && x < 0.8 && y > 0.2 && y < 0.8) || (x < 0.01 && y < 0.01),
+    );
+    expect(contour(pixel)).toEqual(contour(square));
+    // The tip of a whip antenna, cut off from its body by a row it falls between.
+    const tip = (x: number, y: number): boolean => Math.abs(x - 0.5) < 0.01 && y > 0.04 && y < 0.1;
+    const disc = (x: number, y: number): boolean => dmath.hypot(x - 0.5, y - 0.55) < 0.35;
+    expect(contour(draw((x, y) => tip(x, y) || disc(x, y)))).toEqual(contour(draw(disc)));
+    expect(shapeStats(pixel).straightShare).toBe(shapeStats(square).straightShare);
+  });
   it('returns nothing for an empty mask', () => {
     expect(contour(draw(() => false))).toEqual([]);
   });

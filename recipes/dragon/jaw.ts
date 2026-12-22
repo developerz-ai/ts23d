@@ -4,10 +4,18 @@
 // flattened sides. Features: masseter bulge behind, chin boss, throat skin under it, lip ridge.
 // Then the tongue (forked) on the floor and the lower teeth seated on the gum.
 
-import { type Field, type Mesh, merge, place, type SculptEdit } from '@developerz.ai/ts23d';
+import {
+  type Field,
+  type Mesh,
+  merge,
+  place,
+  type SculptEdit,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { mixRgb, smoothstep } from '../_lib/creature/curve.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { type SkinNode, skin } from '../_lib/creature/skin.ts';
+import { hided, jawCharts } from './charts.ts';
 import { C } from './palette.ts';
 import { SK } from './skeleton.ts';
 import { lowerTeeth, teethMesh } from './teeth.ts';
@@ -138,6 +146,9 @@ export function jawMesh(lod: 0 | 1 | 2): { mesh: Mesh; field: Field } {
     tone: { reach: 0.05 },
   });
   const teeth = teethMesh(lowerTeeth(lod, SK.head.hinge[0], jawWidth), lod);
+  // The gums, the trough and the tongue look up or inward: no scales there.
+  const outer = (p: Vec3, n: Vec3): boolean => n[2] < 0.3 && n[1] * p[1] > -0.01;
+  const hide = hided(bone.mesh, jawCharts(lod), { bare: (p, n) => !outer(p, n) });
   const open = (SK.head.open * Math.PI) / 180;
-  return { mesh: place(merge([bone.mesh, teeth]), { pitch: open }), field: bone.field };
+  return { mesh: place(merge([hide, teeth]), { pitch: open }), field: bone.field };
 }

@@ -111,9 +111,10 @@ in `extensionsUsed` only, never required: viewers without it ignore it.
   write the WAVs beside the GLB (external is friendlier: an engine imports them as its own sound
   assets, and the GLB stays small). Embedded buffers are not written.
 - Each source becomes a `positional` emitter on its node (`refDistance`, `maxDistance`, `gain`);
-  `when: 'always'` sets `autoplay`, a looping clip sets `loop`. The draft renamed some keys and engines
-  read either, so a node lists its `emitters` and also names one `emitter`, and a source carries
-  `autoplay` and `autoPlay`.
+  `when: 'always'` sets `autoplay`. `loop` follows the clip unless the emitter says otherwise
+  (`ctx.emitter(…, { clip, loop: false })`); a sound on a moving part (`sound.onMotion`) never loops.
+  The draft renamed some keys and engines read either, so a node lists its `emitters` and also names
+  one `emitter`, and a source carries `autoplay` and `autoPlay`.
 - What starts a sound rides `emitter.extras.trigger`: `always`, `moving`, `event` (game code) or
   `motion` (plays with the part's baked motion clip — a door creak on its sway).
 - Only the LOD0 tree carries emitters, so an `MSFT_lod` swap never doubles a sound.

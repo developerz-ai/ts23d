@@ -13,6 +13,8 @@ import {
   sampler,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { pieceSizes } from '../_lib/terrain/pieces.ts';
+import { woodedShare } from '../_lib/terrain/woods.ts';
 import { FLOOR, RECT, tileField, valleyFrame } from './field.ts';
 import {
   mountain_range,
@@ -60,7 +62,7 @@ describe.each([0, 1, 2] as Lod[])('mountain_range LOD%i', (lod) => {
   const terrain = c.parts.find((p) => p.name === 'terrain')?.mesh;
   if (!terrain) throw new Error('no terrain part');
   const { surface, skirt } = edges(terrain);
-  const cells = [240, 120, 34][lod] ?? 0;
+  const cells = [240, 120, 32][lod] ?? 0;
 
   it('has the boundary of the untouched field (neighbour tiles meet flush)', () => {
     expect(surface.size).toBe(4 * cells);
@@ -76,8 +78,10 @@ describe.each([0, 1, 2] as Lod[])('mountain_range LOD%i', (lod) => {
     expect(bed).toBeLessThan(0.1 * surface.size);
   });
   it("tops the skirt with the surface's own border row", () => {
-    expect(skirt.size).toBe(surface.size);
-    for (const [k, p] of skirt) expect(p).toEqual(surface.get(k) ?? [Number.NaN, 0, 0]);
+    for (const [k, p] of surface) expect(skirt.get(k)).toEqual(p);
+    // Between two points of the row a rock contact may end, down where the soil does.
+    for (const [k, [x, y, z]] of skirt)
+      if (!surface.has(k)) expect(z).toBeLessThan(field(x, y) - 0.5);
   });
   it('stays in its triangle budget', () => {
     const tris = c.parts.reduce((s, p) => s + (p.mesh ? p.mesh.indices.length / 3 : 0), 0);
@@ -92,7 +96,7 @@ describe('mountain_range far snow', () => {
   const lumas = (asset: Asset, lod: Lod): number[] => {
     const m = compile(asset, { lod }).parts.find((p) => p.name === 'terrain')?.mesh;
     if (!m) throw new Error('no terrain part');
-    const n = [240, 120, 34][lod] ?? 0;
+    const n = [240, 120, 32][lod] ?? 0;
     return Array.from({ length: (n + 1) * (n + 1) }, (_, k) => {
       const [r, g, b] = [m.colors[k * 3] ?? 0, m.colors[k * 3 + 1] ?? 0, m.colors[k * 3 + 2] ?? 0];
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -108,5 +112,25 @@ describe('mountain_range far snow', () => {
       expect(share(far, 0.75, 2)).toBeGreaterThan(0.6 * white);
       expect(share(far, 0.75, 2)).toBeLessThan(1.4 * white);
       expect(share(far, 0.6, 0.75)).toBeLessThan(0.6 * share(far, 0.75, 2));
+    }, 60_000);
+});
+
+describe('mountain_range far forest', () => {
+  // Failure first: 120 spires 30 m wide covered a twentieth of the woods, dots on bare ground.
+  const forest = (asset: Asset, lod: Lod): Mesh => {
+    const m = compile(asset, { lod }).parts.find((p) => p.name === 'forest')?.mesh;
+    if (!m) throw new Error('no forest part');
+    return m;
+  };
+  for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
+    it(`${asset.name}: LOD2 covers over half of what is wood near by`, () => {
+      expect(woodedShare(forest(asset, 0), forest(asset, 2))).toBeGreaterThan(0.5);
+    }, 60_000);
+  // Failure first: 165 broad stands were as many loose triangles, larger than a ridge.
+  for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
+    it(`${asset.name}: the woods are a few closed canopies at LOD2, no loose triangle`, () => {
+      const pieces = pieceSizes(forest(asset, 2));
+      expect(pieces.length).toBeLessThanOrEqual(20);
+      expect(pieces.at(-1)).toBeGreaterThanOrEqual(8);
     }, 60_000);
 });

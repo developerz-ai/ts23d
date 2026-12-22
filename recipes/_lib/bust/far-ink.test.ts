@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '@developerz.ai/ts23d';
-import { slice } from './far-ink.ts';
+import type { FarInk } from './face-forms.ts';
+import { inked, slice } from './far-ink.ts';
+import type { V } from './kit.ts';
 
 describe('a shape drawn on a far mesh', () => {
   const quad: Mesh = {
@@ -37,5 +39,19 @@ describe('a shape drawn on a far mesh', () => {
         () => false,
       ),
     ).toBe(quad);
+  });
+
+  it('fails on a wedge: a long triangle that only passes through a shape is not inked', () => {
+    // Its centre lies in the band 0.6 < x < 0.75 (an uncut brow's end), its corners far outside.
+    const band = (p: readonly [number, number, number]): V | undefined =>
+      p[0] > 0.6 && p[0] < 0.75 ? [0, 0, 0] : undefined;
+    const ends = (cuts: FarInk['cuts']): number => {
+      const m = inked(quad, { cuts, colour: band });
+      return m.colors.filter((c) => c === 0).length / 9;
+    };
+    expect(ends([])).toBe(0);
+    // Cut along both its edges, the band is inked: whole, and nothing else.
+    const cuts = [0.6, 0.75].map((x) => ({ phi: (p: V) => p[0] - x, within: () => true }));
+    expect(ends(cuts)).toBeGreaterThanOrEqual(2);
   });
 });

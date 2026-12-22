@@ -15,6 +15,7 @@ import {
   place,
   prism,
   sweep,
+  type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { Hold } from '../_lib/rts/skeleton.ts';
@@ -106,6 +107,30 @@ export function pick(add: Add, lod: Lod, h: Hold): void {
     );
 }
 
+/** Half the pack's width: where its sides are (m). */
+export const PACK_SIDE = 0.15;
+/** Radius of the cable. */
+export const CABLE_R = 0.0125;
+
+/** The cable's way round its coil, about the middle of the pack's right side: each turn lies flat for
+ *  three quarters, then climbs onto the one before. */
+export function coil(lod: Lod): { readonly path: Vec3[]; readonly turns: number } {
+  const turns = lod === 0 ? 2.5 : 1;
+  const n = SEG(lod, 30, 12, 8);
+  const path = Array.from({ length: n + 1 }, (_, i): Vec3 => {
+    const t = (i / n) * turns;
+    const over = lod === 0 ? Math.floor(t) + Math.max(0, (t % 1) * 4 - 3) : 0;
+    const a = t * Math.PI * 2;
+    // Pressed 4 mm into the side: the cable is a five-sided tube.
+    return [
+      dmath.cos(a) * 0.07,
+      -(PACK_SIDE + CABLE_R - 0.004) - over * 2.1 * CABLE_R,
+      dmath.sin(a) * 0.075,
+    ];
+  });
+  return { path, turns };
+}
+
 /** The tool pack: a frame pack close on the back, a team lid, and what is lashed round it. */
 export function backpack(add: Add, lod: Lod, back: Vec3): void {
   const x = back[0] - 0.085;
@@ -114,10 +139,15 @@ export function backpack(add: Add, lod: Lod, back: Vec3): void {
       [x + 0.085, 1.03],
       [x + 0.085, 1.39],
       [x - 0.08, 1.37],
-      [x - 0.1, 1.1],
-      [x - 0.07, 1.03],
+      // Its lower back corner is cut off near; far away that is two pixels.
+      ...((lod < 2
+        ? [
+            [x - 0.1, 1.1],
+            [x - 0.07, 1.03],
+          ]
+        : [[x - 0.095, 1.04]]) satisfies Vec2[]),
     ],
-    depth: 0.3,
+    depth: 2 * PACK_SIDE,
     plane: 'xz',
     color: SLATE,
   });
@@ -164,25 +194,18 @@ export function backpack(add: Add, lod: Lod, back: Vec3): void {
       color: BRASS,
     }),
   ];
-  const n = SEG(lod, 30, 12, 8);
   body.push(
     sweep({
-      section: { radius: 0.0125, segments: SEG(lod, 5, 4, 3) },
-      path: Array.from({ length: n + 1 }, (_, i): Vec3 => {
-        const a = (i / n) * Math.PI * (lod === 0 ? 5 : 2);
-        return [
-          x - 0.005 + dmath.cos(a) * 0.07,
-          -0.165 - (i / n) * 0.03,
-          1.2 + dmath.sin(a) * 0.075,
-        ];
-      }),
+      section: { radius: CABLE_R, segments: SEG(lod, 5, 4, 3) },
+      path: coil(lod).path.map((p): Vec3 => [x - 0.005 + p[0], p[1], 1.2 + p[2]]),
       color: CABLE,
       caps: true,
     }),
   );
   if (lod === 0)
     body.push(
-      cylinder({ radius: 0.022, length: 0.03, segments: 8, at: [x, 0.195, 1.35], color: IRON }),
+      // Its cap, 2 mm into the canister.
+      cylinder({ radius: 0.022, length: 0.03, segments: 8, at: [x, 0.195, 1.348], color: IRON }),
       pebble(0, [0.05, 0.13, 0.12], [x - 0.105, 0.07, 1.12], LEATHER),
       pebble(0, [0.05, 0.13, 0.12], [x - 0.105, -0.075, 1.12], LEATHER),
     );

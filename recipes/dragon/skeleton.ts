@@ -60,7 +60,7 @@ export const SK = {
     [1.92, 0, 2.95],
     [2.2, 0, 3.18],
   ] as Vec3[],
-  neckR: [0.55, 0.42, 0.33, 0.29, 0.27],
+  neckR: [0.55, 0.42, 0.335, 0.3, 0.285],
   /** Head: joint at the neck end; jaw hinge; eye; nose tip. */
   head: {
     joint: [2.2, 0, 3.18] as Vec3,

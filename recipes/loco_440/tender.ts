@@ -131,9 +131,11 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
     bx(xf - 0.1, xr + 0.05, -BODY_W / 2, BODY_W / 2, zb, zt, F.blue),
     bx(xf + 0.25, xf, -0.25, 0.25, tz + 0.02, tz + 0.17, F.castIron),
   ];
+  // Far, the axle boxes hang on nothing but the bolster: it reaches both.
+  const half = lod === 2 ? 0.4 : 0.2;
   for (const x of trucks)
     m.push(
-      bx(x - 0.2, x + 0.2, -0.5, 0.5, RAIL_TOP + TENDER_R - 0.02, tz + 0.02, F.blue),
+      bx(x - half, x + half, -0.5, 0.5, RAIL_TOP + TENDER_R - 0.02, tz + 0.02, F.blue),
       ...[0.45, -0.45].flatMap((dx) =>
         [1, -1].map((s) => support(lod, x + dx, RAIL_TOP + TENDER_R, s, 0.45)),
       ),

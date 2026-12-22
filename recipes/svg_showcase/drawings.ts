@@ -1,6 +1,7 @@
 // Every drawing on the board, as inline SVG: what an artist (or an agent) can type. Paste any of them
-// into a browser to see the input; the plinth's front shows the same drawings as inlays under the
-// solids they became.
+// into a browser to see the input: a shape with holes is one path filled even-odd, or the browser would
+// paint the holes solid. The plinth's front shows the same drawings as inlays under the solids they
+// became.
 
 import { dmath } from '@developerz.ai/ts23d';
 
@@ -15,12 +16,13 @@ const tooth = (i: number): string => {
 const holes = [0, 1, 2, 3]
   .map((i) => {
     const a = Math.PI / 4 + (i * Math.PI) / 2;
-    return `<circle cx="${(26 * dmath.cos(a)).toFixed(3)}" cy="${(26 * dmath.sin(a)).toFixed(3)}" r="7"/>`;
+    const [x, y] = [26 * dmath.cos(a) - 7, 26 * dmath.sin(a)];
+    return `M${x.toFixed(3)} ${y.toFixed(3)} a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z`;
   })
-  .join('');
+  .join(' ');
 export const GEAR = `<svg viewBox="-50 -50 100 100">
-  <path d="${Array.from({ length: TEETH }, (_, i) => tooth(i)).join(' ')} Z"/>
-  <path d="M-4 -11.31 L-4 -16.5 L4 -16.5 L4 -11.31 A12 12 0 1 1 -4 -11.31 Z"/>${holes}
+  <path fill-rule="evenodd" d="${Array.from({ length: TEETH }, (_, i) => tooth(i)).join(' ')} Z
+           M-4 -11.31 L-4 -16.5 L4 -16.5 L4 -11.31 A12 12 0 1 1 -4 -11.31 Z ${holes}"/>
 </svg>`;
 /** The bottom tooth's flat tip, below the gear's centre, in drawing units. */
 export const GEAR_FOOT = 48 * dmath.cos(0.09);
@@ -36,7 +38,7 @@ export const AMPHORA = `<svg viewBox="0 0 30 100">
  * carries what only a drawing gives cheaply: wheel arches and windows cut clean through the block.
  */
 export const CAR_SIDE = `<svg viewBox="-210 0 420 160">
-  <path d="M-196 138 L-196 92 C-196 74 -188 66 -172 64 L-130 60 C-114 32 -90 11 -50 10 L8 10
+  <path fill-rule="evenodd" d="M-196 138 L-196 92 C-196 74 -188 66 -172 64 L-130 60 C-114 32 -90 11 -50 10 L8 10
            C44 11 62 30 84 57 L156 65 C186 70 197 84 197 106 L197 138 L166 138
            A44 44 0 1 0 84 138 L-84 138 A44 44 0 1 0 -166 138 Z
            M-102 58 L-31 58 L-31 26 L-54 26 C-80 27 -92 40 -102 58 Z

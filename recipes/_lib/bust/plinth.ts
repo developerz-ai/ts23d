@@ -36,7 +36,7 @@ export function plinth(
   ];
   return lathe({
     profile: ctx.lod === 2 ? far : profile,
-    segments: ctx.pick([64, 32, 8]),
+    segments: ctx.pick([64, 26, 8]),
     color: o.color,
     strip: o.strip ?? 'stone',
   });

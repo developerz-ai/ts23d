@@ -222,9 +222,9 @@ describe('frames', () => {
     const bytes = encodeFrame({ text: 'y'.repeat(32 * 1024 * 1024) });
     const r = new FrameReader();
     let out: unknown;
-    const t0 = performance.now();
+    const t0 = process.cpuUsage();
     for (let at = 0; at < bytes.length; at += 4096) out = r.push(bytes.subarray(at, at + 4096));
-    expect(performance.now() - t0).toBeLessThan(2000); // recopying would move 128 GiB
+    expect(process.cpuUsage(t0).user).toBeLessThan(2_000_000); // recopying would move 128 GiB
     expect((out as { text: string }).text.length).toBe(32 * 1024 * 1024);
   });
 

@@ -30,6 +30,8 @@ export interface SweepOptions {
 
 interface Section {
   readonly pts: readonly Vec2[];
+  /** The way round it, metres (a round one's circle). */
+  readonly girth: number;
   /** Outward 2D vertex normals. */
   readonly nrm: readonly Vec2[];
 }
@@ -44,7 +46,8 @@ function section(s: SweepOptions['section']): Section {
       const a = (k / c.segments) * Math.PI * 2;
       nrm.push([dmath.cos(a), dmath.sin(a)]);
     }
-    return { pts: nrm.map(([x, y]) => [x * c.radius, y * c.radius]), nrm };
+    const pts = nrm.map(([x, y]): Vec2 => [x * c.radius, y * c.radius]);
+    return { pts, nrm, girth: 2 * Math.PI * c.radius };
   }
   const poly = profileOf('sweep section', s as readonly Vec2[], 3);
   const area = poly.reduce((a, p, i) => {
@@ -69,7 +72,11 @@ function section(s: SweepOptions['section']): Section {
     const l = dmath.hypot(x, y) || 1;
     return [x / l, y / l];
   });
-  return { pts, nrm };
+  const girth = pts.reduce((sum, p, i) => {
+    const q = pts[(i + 1) % pts.length] ?? p;
+    return sum + dmath.hypot(q[0] - p[0], q[1] - p[1]);
+  }, 0);
+  return { pts, nrm, girth };
 }
 
 /** Twice the area of the fan triangle centre → rim[a] → rim[b]. */
@@ -107,7 +114,7 @@ export function sweep(o: SweepOptions): Mesh {
   const rect = stripRect(o.strip ?? 'plain');
   const du = (rect.u1 - rect.u0) / rect.metres;
   const reach = sec.pts.reduce((m, [x, y]) => Math.max(m, dmath.hypot(x, y)), 0);
-  const widest = 2 * Math.PI * reach * (o.scale ?? [1]).reduce((m, k) => Math.max(m, k));
+  const widest = sec.girth * (o.scale ?? [1]).reduce((m, k) => Math.max(m, k));
   const row = o.uv === 'row' ? rowUv(rect, o.strip ?? 'plain', arc, S, widest) : null;
   const twist = ((o.twist ?? 0) * Math.PI) / 180;
   const b = new MeshBuilder();

@@ -1,7 +1,7 @@
 {
   "asset": "goblin_head",
   "reviewer": "agent",
-  "overall": 6.3,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -26,9 +26,9 @@
     },
     "detail": {
       "score": 6.5,
-      "reason": "Raw edges whipped with twine, horn toggles laced over the chest, a knot with frayed tails, warts and teeth. The gum line has pale specks.",
+      "reason": "Lashes set the yellow eyes in. Raw edges whipped with twine, horn toggles laced over the chest, a knot with frayed tails, warts and teeth. The hairs on the dome are bent like staples.",
       "fixes": [
-        "darken the lip line behind the teeth"
+        "lay the dome's hairs along the skull"
       ]
     },
     "wear": {
@@ -39,36 +39,35 @@
       ]
     },
     "lod": {
-      "score": 5,
-      "reason": "The far bust keeps the scarf, vest and brow; the notched ears become plain spikes, the mouth is gone and the vest's edge fades into the shirt in a smear.",
+      "score": 7,
+      "reason": "The broad notched ears, mouth, brows and yellow eyes are all there at LOD2, with the scarf and vest. The teeth are gone and the scarf's lower edge washes out.",
       "fixes": [
-        "ink the mouth on the far mesh as the other busts do",
-        "one notch in the far ear"
+        "two teeth as flat triangles on the mouth's line"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "57.2k / 13.4k / 3.3k, 5 draws, QA clean at every LOD.",
+      "reason": "57.5k / 13.3k / 3.3k, 5 draws, QA clean at every LOD; LOD2 has ten triangles to spare.",
       "fixes": [
         "fewer triangles in the scarf's hidden turn"
       ]
     }
   },
   "renders": {
-    "hero.png": "9d8c6e6d7b5b419aa766869b0029e9e3e2672a1968980ba4b61b0b4831ebd57f",
-    "sheet.png": "61870f7c9ad8f6c1011d60b99070b5327dd6c7945edbb621c027e1d0934aa702",
-    "raking.png": "5572fc9900f2709dbc4490ff77930922c3eeacbbe6f042f7154b7c7b05eaf7ad",
-    "raking_detail.png": "ecf8aacd9fec93a5ad4872a2450e1300ee1bddc3cee8c5a73bd3425bd7c47f1f",
-    "lods.png": "552d7396939b6a4678585e0aca5b41ab3fe5ef4094182bc8459c6f574f0e8adc",
-    "silhouette.png": "19ed7580d79737c177cb8c2c57bca9c2f4192422e41bc5461e787da6284e6988",
-    "value.png": "3d1f41e66172029c0b47488f6c0e8027f9ae5092908f6d29c9581568449c34e5",
-    "detail.png": "d442399f7d16513145a11120f24b8d18261b92f0623e5c25c58c4345b137eb07"
+    "hero.png": "dd79c94861801b4b709f3d7b7d84939fcdcb1db6a8cc3e81f2621dde533b5a93",
+    "sheet.png": "74a47b3e7786b7deef4f8d407da410474b8300c4f12b8ed7bb1e8ca3080e66d0",
+    "raking.png": "98b352ee2c2e99cb1e13cd29968e729f224769210c0906cbba1e814b0b22d9ad",
+    "raking_detail.png": "7b5facfe7359b318339c3c88983973df96912103c948ded6924858fb60578ff0",
+    "lods.png": "ca07b9775d7fbf09542b7e38dfa714fe62b79d34a71023871ce545ae21696fc9",
+    "silhouette.png": "e97a6fe99486af45fc1e9f2fd3bc82e021672f0c21cf5a04d4ec66f446bcfdc4",
+    "value.png": "70846be43bdb54e5fed84b734ad7714d61be0cd4f2d40808a5a09f39fc866244",
+    "detail.png": "69994e839393152f61b3c21c6d2c68dae75a3abce21bd0070856d3834e7415ae"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.95
+        "iou": 0.969
       },
       {
         "view": "side",
@@ -76,7 +75,7 @@
       },
       {
         "view": "3/4",
-        "iou": 0.947
+        "iou": 0.96
       }
     ],
     "focal": {
@@ -86,7 +85,7 @@
         189
       ],
       "focalShare": 0.734,
-      "focalArea": 0.65,
+      "focalArea": 0.648,
       "top": [
         {
           "part": "head",
@@ -116,7 +115,7 @@
         0.262,
         0.323,
         0.367,
-        0.418,
+        0.417,
         0.579
       ]
     },

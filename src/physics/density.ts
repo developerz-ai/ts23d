@@ -84,15 +84,20 @@ export function triangleStrip(uvs: Float32Array, indices: Uint32Array, t: number
   return id === 'decal' && u >= 0.5 ? 'foliage' : id;
 }
 
-/** Densities the asset's own materials declare (`defineMaterial`), by sheet row. */
-export function ownDensities(asset: CompiledAsset): ReadonlyMap<number, number> {
-  const out = new Map<number, number>();
-  for (const { id, row } of asset.materials ?? []) {
-    const { density } = materialOf(id as StripId);
-    if (density !== undefined) out.set(STRIPS.length + row, density);
-  }
-  return out;
+/** A project material (`defineMaterial`) as mass sees it: `density` as it declares it, if it does. */
+export interface OwnMaterial {
+  readonly id: string;
+  readonly density: number | undefined;
 }
+
+/** The asset's own materials, by sheet row. */
+export const ownMaterials = (asset: CompiledAsset): ReadonlyMap<number, OwnMaterial> =>
+  new Map(
+    (asset.materials ?? []).map(({ id, row }) => [
+      STRIPS.length + row,
+      { id, density: materialOf(id as StripId).density },
+    ]),
+  );
 
 /** Sheet row of triangle `t`, by its UV centroid. */
 export const triangleRow = (uvs: Float32Array, indices: Uint32Array, t: number): number => {

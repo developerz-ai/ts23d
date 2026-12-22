@@ -228,3 +228,38 @@ export function expectDarkMouth(far: CompiledAsset, b: BustRecipe): void {
   }
   expect(line / (cheek / Math.max(1, n))).toBeLessThan(0.75);
 }
+
+/** Skin round the far eyes that faces back into the head, m²: folded, torn lids. */
+function tornLids(m: Mesh, b: BustRecipe): number {
+  const e = b.eye.centre;
+  const at = (i: number): Vec3 => [
+    m.positions[i * 3] ?? 0,
+    m.positions[i * 3 + 1] ?? 0,
+    m.positions[i * 3 + 2] ?? 0,
+  ];
+  let area = 0;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [p, q, r] = [0, 1, 2].map((k) => at(m.indices[t + k] ?? 0)) as [Vec3, Vec3, Vec3];
+    const c = [0, 1, 2].map((k) => ((p[k] ?? 0) + (q[k] ?? 0) + (r[k] ?? 0)) / 3);
+    if (dmath.hypot((c[0] ?? 0) - e[0], (c[1] ?? 0) - e[1], (c[2] ?? 0) - e[2]) > 0.03) continue;
+    const u: Vec3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    const w: Vec3 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    const n: Vec3 = [
+      u[1] * w[2] - u[2] * w[1],
+      u[2] * w[0] - u[0] * w[2],
+      u[0] * w[1] - u[1] * w[0],
+    ];
+    const l = dmath.hypot(n[0], n[1], n[2]) || 1;
+    if (n[0] / l < -0.1) area += l / 2;
+  }
+  return area;
+}
+
+/** The far lids are whole. With the eyeball's bore cut through a wall thinner than the far cell,
+ *  8 cm² of the elf's and the goblin's skin stood folded inside out beside the eyes. */
+export function expectWholeLids(far: CompiledAsset, b: BustRecipe): void {
+  const head = part(far, 'head');
+  expect(tornLids(head, b) * 1e4).toBeLessThan(1);
+  // (The same lids turned inside out are caught.)
+  expect(tornLids({ ...head, indices: head.indices.toReversed() }, b) * 1e4).toBeGreaterThan(8);
+}

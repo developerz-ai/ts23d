@@ -114,4 +114,17 @@ describe('talus', () => {
     });
     expect(Math.max(...talus(hill, { cliff: 1.1, repose: 0.72, depth: 10 }).cover)).toBe(0);
   });
+  it('sheds the same from a cliff when the ground and its grid are turned a quarter', () => {
+    // Cells of 5 × 10 m: the load used to count a cell's width across X, whichever way the cliff looked.
+    const shed = (nx: number, ny: number, height: (x: number, y: number) => number): number => {
+      const g = { rect: [0, 0, 300, 300] as const, nx, ny, z: new Float64Array(nx * ny) };
+      const z = gridMap(g, height);
+      const { cover } = talus({ ...g, z }, { cliff: 1.1, repose: 0.72, depth: 10 });
+      return cover.reduce((sum, c) => sum + c, 0);
+    };
+    const face = (d: number): number => Math.max(0, Math.min(100, 2 * (150 - d))) - 0.1 * d;
+    const east = shed(61, 31, (x) => face(x));
+    expect(east).toBeGreaterThan(20);
+    expect(shed(31, 61, (_x, y) => face(y))).toBeCloseTo(east, 6);
+  });
 });

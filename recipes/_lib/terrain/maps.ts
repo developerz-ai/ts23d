@@ -79,7 +79,7 @@ export function coverAt(
   return (x, y) => {
     const s = white(x, y);
     const k = radius > 1 ? ramp(0.3, 0.7, s) : s;
-    const dark = canopy ? 0.6 * trees(x, y) : 0;
+    const dark = canopy ? 0.9 * ramp(0.1, 0.6, trees(x, y)) : 0;
     const at = (c: 0 | 1 | 2): number => {
       const v = rgb[c](x, y);
       const land = v + ((canopy?.[c] ?? v) - v) * dark;

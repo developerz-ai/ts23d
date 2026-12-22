@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, creaturePlan, dmath, gaitFindings, type Vec3 } from '@developerz.ai/ts23d';
+import { clawRoots } from '../_lib/creature/claw-fixtures.ts';
+import { cover, farLocks, onLeg, standing, waistOf } from '../_lib/creature/coat-fixtures.ts';
 import { BEAR, brown_bear, MASS_CONFLICTS, REAL, WIKIDATA_MASS } from './brown_bear.ts';
 
 const SLOW = 120_000;
@@ -64,4 +66,55 @@ describe('the bear’s ears', () => {
     },
     SLOW,
   );
+});
+
+describe('the coat covers the hide (LOD0)', () => {
+  it(
+    'half as much again on flank and shoulder (once before, with skin between the cards)',
+    () => {
+      const flank = (p: Vec3): boolean =>
+        p[0] > -0.6 && p[0] < 0.7 && p[2] > 0.66 && p[2] < 0.99 && Math.abs(p[1]) > 0.02;
+      expect(cover(brown_bear, flank)).toBeGreaterThan(1.4);
+    },
+    SLOW,
+  );
+});
+
+describe('the lower legs', () => {
+  const { bones } = creaturePlan(BEAR);
+  const H = bones.height;
+
+  it(
+    'wear hair that stands on the hide down to the wrist and heel (0.58 and 0.53 before)',
+    () => {
+      for (const { joints } of bones.legs)
+        expect(standing(brown_bear, onLeg(joints, [0.15 * H, 0.26 * H], 0.14 * H))).toBeGreaterThan(
+          0.8,
+        );
+    },
+    SLOW,
+  );
+
+  it(
+    'narrow above the wrist and the heel (0.94 on the foreleg before: a pillar)',
+    () => {
+      for (const { joints } of bones.legs) expect(waistOf(brown_bear, joints)).toBeLessThan(0.9);
+    },
+    SLOW,
+  );
+
+  it('break the far outline with locks on chest and belly, not the back alone', () => {
+    expect(farLocks(brown_bear, (p) => p[0] > 0.65 && p[2] < 0.8 * H)).toBeGreaterThan(20);
+    expect(farLocks(brown_bear, (p) => Math.abs(p[0]) < 0.35 && p[2] < 0.6 * H)).toBeGreaterThan(
+      20,
+    );
+  });
+});
+
+describe('the claws at LOD1', () => {
+  it('are rooted in the toes, the outer ones too (they hung 24 mm clear of the paw)', () => {
+    const roots = clawRoots(brown_bear, 1);
+    expect(roots.length).toBeGreaterThanOrEqual(20);
+    expect(Math.max(...roots)).toBeLessThan(0);
+  });
 });

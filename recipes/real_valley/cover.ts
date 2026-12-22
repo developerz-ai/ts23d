@@ -1,7 +1,8 @@
 // What the eye finds on Yosemite's ground, as one colour per point of the survey's own grid:
 // granite wherever it is steep (pale fresh sheets, dark weathered ones, black water streaks down
 // the walls), talus at their feet, conifer forest on the floor and the gentle rims, dry meadows on
-// the flat floor, sand bars along the Merced. No land-cover data: colour follows slope and height.
+// the flat floor, sand bars along the Merced. No land-cover data: colour follows
+// slope, height, drainage and the distance to the river, broken up by noise.
 
 import {
   dmath,

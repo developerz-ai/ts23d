@@ -186,9 +186,9 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
     m.push(
       lath({
         profile: [
-          [0.6, 0],
-          [0.6, -0.04],
           [0, -0.04],
+          [0.6, -0.04],
+          [0.6, 0],
         ],
         segments: segs * 2,
         axis: 'x',
@@ -209,9 +209,9 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
         ),
         lath({
           profile: [
-            [0.08, 0],
-            [0.08, -0.04],
             [0, -0.05],
+            [0.08, -0.04],
+            [0.08, 0],
           ],
           segments: 12,
           axis: 'x',
@@ -236,6 +236,7 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
       m.push(
         bx(xf + ROOF.front, xr - ROOF.rear, s * 1.33, s * 1.4, z + H - 0.12, z + H + 0.02, F.red),
       );
-  ctx.part('cab', merge(m), { parent: 'locomotive' });
+  // Boards 6 cm thick under the enamel, which weighs as the iron it covers elsewhere.
+  ctx.part('cab', merge(m), { parent: 'locomotive', density: 650, shell: T / 2 });
   if (glass.length) ctx.part('cab_glass', merge(glass), { parent: 'locomotive', surface: 'glass' });
 }

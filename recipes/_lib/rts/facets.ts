@@ -55,13 +55,12 @@ function clip(loop: readonly Vec3[], p: Plane, rim: Vec3[]): Vec3[] {
     const b = loop[(i + 1) % loop.length] as Vec3;
     const [da, db] = [dot(p.n, a) - p.d, dot(p.n, b) - p.d];
     if (da <= EPS) out.push(a);
-    if (da < -EPS !== db < -EPS && Math.abs(da - db) > EPS) {
-      const t = da / (da - db);
-      if (t > EPS && t < 1 - EPS) {
-        const c = add(a, scale(sub(b, a), t));
-        out.push(c);
-        rim.push(c);
-      }
+    // A corner is made wherever an edge goes from one side to the other, by the same measure that
+    // drops its far end: a corner on the plane stays as it is.
+    if ((da > EPS && db < -EPS) || (da < -EPS && db > EPS)) {
+      const c = add(a, scale(sub(b, a), da / (da - db)));
+      out.push(c);
+      rim.push(c);
     }
     if (Math.abs(da) <= EPS) rim.push(a);
   }
@@ -89,6 +88,8 @@ export function cut(half: Vec3, planes: readonly Plane[]): Facet[] {
   );
   const box = axes.flatMap((ax, k) => [1, -1].map((s) => ({ n: scale(ax, s), d: half[k] ?? 1 })));
   for (const p of [...box, ...planes]) {
+    // A plane that only touches the solid takes nothing off: a cap there would double the face it is on.
+    if (!faces.some((f) => f.loop.some((q) => dot(p.n, q) - p.d > EPS))) continue;
     const rim: Vec3[] = [];
     const next = faces
       .map((f) => ({ n: f.n, loop: distinct(clip(f.loop, p, rim)) }))

@@ -46,6 +46,7 @@ import {
   TOWER,
   WALL_T,
 } from './plan.ts';
+import { coneSlates, isMended, MEAN_TONE, slateTones } from './slate-tone.ts';
 import { bareCourse, wearOdds, windPatches } from './slate-wear.ts';
 
 export const PITCH = (26 * Math.PI) / 180;
@@ -98,11 +99,22 @@ function onPlane(pl: Plane, m: Mesh, u: number, v: number, w: number, tilt = 0):
   return applyAffine(m, frame(pl.u, d, n, at));
 }
 
-/** The deck between u0..u1 (a slab DECK thick, its underside on the plane). */
-const deck = (pl: Plane, u0: number, u1: number, v0: number, v1: number, k: number): Mesh =>
+/** LOD2 lays no slates: its deck is as thick as boards and lapped slates, or the wall tops show through. */
+const FAR_DECK = DECK + 2.5 * SLATE.t;
+
+/** The deck between u0..u1 (a slab `t` thick, its underside on the plane). */
+const deck = (
+  pl: Plane,
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  k: number,
+  t = DECK,
+): Mesh =>
   onPlane(
     pl,
-    box({ size: [u1 - u0, v1 - v0, DECK], at: [0, 0, 0], color: teamShade(k), strip: 'slate' }),
+    box({ size: [u1 - u0, v1 - v0, t], at: [0, 0, 0], color: teamShade(k), strip: 'slate' }),
     (u0 + u1) / 2,
     (v0 + v1) / 2,
     0,
@@ -178,6 +190,8 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
       : ['bottom', ...(before ? (['back'] as const) : []), ...(after ? (['front'] as const) : [])];
   // Wind damage in patches along the exposed edges, not an even sprinkle (D593).
   const patches = windPatches(rng.fork('wind'), pl.ul, pl.vl);
+  const colour = slateTones(rng.fork('tone'));
+  let odd = 0;
   // Present u runs (between holes) for the per-course strips.
   const cuts = [0, ...holes.flat(), pl.ul];
   const runs: [number, number][] = [];
@@ -189,7 +203,8 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
     const tl = dmath.asin(Math.min(0.2, (SLATE.t + 0.006) / Math.max(len, 0.2)));
     const w = SLATE.t / 2 - 0.003 + DECK;
     if (lod === 1) {
-      const kk = slateTone(rng, v1, pl.vl, k === 0);
+      // A course's mean, and how far its slates drift from it.
+      const kk = slateTone(rng, v1, pl.vl, k === 0) * MEAN_TONE * rng.range(0.92, 1.16);
       for (const [a, b] of runs)
         out.push(
           onPlane(
@@ -209,6 +224,30 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
             k === n - 1 ? 0 : tl,
           ),
         );
+      // Two in five of the mended and mossy slates of LOD0, their faces alone, on the same spots.
+      for (let u0 = k % 2 === 0 ? 0 : -SLATE.width / 2; u0 < pl.ul; u0 += SLATE.width) {
+        const [a, b] = [Math.max(0, u0), Math.min(pl.ul, u0 + SLATE.width)];
+        const mid = (a + b) / 2;
+        const own = colour(mid, v1, pl.vl, 0.85);
+        if (b - a < 0.08 || inHole(mid) || nearHole(a, b) || !isMended(own)) continue;
+        if (odd++ % 5 > 1) continue;
+        out.push(
+          onPlane(
+            pl,
+            box({
+              size: [b - a - 0.02, len, SLATE.t + 0.012],
+              at: [0, 0, -SLATE.t / 2],
+              color: own,
+              strip: 'slate',
+              omit: ['bottom', 'front', 'back', 'left', 'right'],
+            }),
+            mid,
+            (v0 + v1) / 2,
+            w,
+            k === n - 1 ? 0 : tl,
+          ),
+        );
+      }
       continue;
     }
     if (lod === 2) continue;
@@ -244,9 +283,7 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
             CHARRED_SLATE[1] * (0.7 + kk * 0.4),
             CHARRED_SLATE[2] * (0.7 + kk * 0.4),
           ]
-        : aged
-          ? teamShade(kk * rng.range(0.55, 0.7))
-          : teamShade(kk);
+        : colour(mid, v1, pl.vl, aged ? kk * rng.range(0.55, 0.7) : kk);
       // Broken edge slates: shorter, skewed on their nail, sliding toward the hole; an aged one
       // has slipped a few centimetres.
       const short = broken ? rng.range(0.55, 0.95) : aged ? rng.range(0.86, 0.94) : 1;
@@ -316,8 +353,8 @@ export function roofSlopes(
     // LOD2: the deck alone, in two value bands (faded upper, darker lower).
     if (lod === 2) {
       out.push(
-        deck(pl, a, b, 0, SLOPE_W * 0.55, 0.93),
-        deck(pl, a, b, SLOPE_W * 0.55, SLOPE_W, 0.78),
+        deck(pl, a, b, 0, SLOPE_W * 0.55, 0.95 * MEAN_TONE, FAR_DECK),
+        deck(pl, a, b, SLOPE_W * 0.55, SLOPE_W, 0.82 * MEAN_TONE, FAR_DECK),
       );
     } else out.push(deck(pl, a, b, 0, SLOPE_W, 0.45));
   }
@@ -417,13 +454,14 @@ function oculus(lod: Lod, lit: boolean): { ring: Mesh; glass: Mesh } {
   const facing = (m: Mesh): Mesh => place(m, { at, pitch: Math.PI / 2 });
   const ring = facing(
     lathe({
+      // From the outer edge in: the other way round every face looks into the stone.
       profile: [
-        [0.6, 0],
-        [0.6, 0.13],
-        [0.66, 0.18],
-        [0.78, 0.15],
-        [0.84, 0.05],
         [0.84, 0],
+        [0.84, 0.05],
+        [0.78, 0.15],
+        [0.66, 0.18],
+        [0.6, 0.13],
+        [0.6, 0],
       ],
       segments: n,
       color: BONE_DARK,
@@ -576,6 +614,22 @@ function drumDetail(lod: Lod, at: Vec3, s: 1 | -1, height: number): Mesh[] {
   return out;
 }
 
+/** Sides of a tower's drum. LOD2: an octagon; from there the drum and its cone are a few pixels across. */
+const drumSides = (lod: Lod): number => SEG(lod, 22, 14, 8);
+
+/**
+ * Where something leaning on the stub of a tower, `height` high, touches it in direction `a` (radians):
+ * the distance from the tower's axis and the height of its footing's shoulder (far: of its rim).
+ */
+export function shoulder(lod: Lod, height: number, a: number): Vec2 {
+  const [r, z] = lod === 2 ? [TOWER.r, height] : [TOWER.r + 0.2, height - 0.1];
+  const side = (2 * Math.PI) / drumSides(lod);
+  // From the middle of the flat it meets; a lathe's first corner is at −90°.
+  const from = a + Math.PI / 2;
+  const off = from - Math.floor(from / side) * side - side / 2;
+  return [(r * dmath.cos(side / 2)) / dmath.cos(off), z];
+}
+
 /**
  * A rear drum tower of `height` (m above ground) at side s; capped with a team cone if `cap`.
  * Without a cone its top is a hollow wall ring crowned per `crowned` (a course being laid, or
@@ -590,8 +644,7 @@ export function tower(
   rng: Rng,
 ): { drum: Mesh; cap: Mesh | null; beacon: Mesh | null } {
   const at: Vec3 = [TOWER.x, s * TOWER.y, 0];
-  // LOD2: an octagon; at crowd distance the drum and its team cone are a few pixels across.
-  const segs = SEG(lod, 22, 14, 8);
+  const segs = drumSides(lod);
   const r = TOWER.r;
   // Coursed masonry in the profile itself: every 0.5 m course is chamfered back 2.5 cm at its
   // bed joint (LOD0), so the drum reads as laid blocks under raking light, not a pipe. LOD1 is
@@ -599,15 +652,15 @@ export function tower(
   const courses: Vec2[] = [];
   const top = cap ? height - 0.4 : height;
   if (lod === 0)
-    for (let z = 1.5; z < top - 0.2; z += 0.5)
+    // (The last joint is in the shadow of the eaves.)
+    for (let z = 1.5; z < top - (cap ? 0.7 : 0.2); z += 0.5)
       courses.push([r, z - 0.03], [r - 0.025, z], [r, z + 0.02]);
   const head: Vec2[] = cap
     ? [
         [r, top],
         [r + 0.15, height - 0.35],
         [r + 0.15, height],
-        // LOD2: no top disc, the cone's own base closes the drum.
-        ...(lod === 2 ? [] : ([[0.001, height]] as Vec2[])),
+        // No top disc: the cone's own base closes the drum.
       ]
     : [
         [r, height],
@@ -615,12 +668,11 @@ export function tower(
         [r - 0.45, height - 0.45],
         [0.001, height - 0.45],
       ];
-  // LOD2: no hidden bottom disc, the plinth ring as one taper.
+  // It stands on the ground: no underside. LOD2: the plinth ring as one taper.
   const profile: Vec2[] =
     lod === 2
       ? [[r + 0.2, 0], ...(height > 1.2 ? ([[r, 1.0]] as Vec2[]) : []), ...head]
       : [
-          [0.001, 0],
           [r + 0.2, 0],
           [r + 0.2, Math.min(0.9, height - 0.1)],
           ...(height > 1.2 ? ([[r, 1.0]] as Vec2[]) : []),
@@ -631,18 +683,27 @@ export function tower(
   const detail = cap && lod < 2 ? drumDetail(lod, at, s, height) : [];
   const drum = merge([ring, ...detail, ...(cap ? [] : crown(lod, at, r, height, crowned, rng))]);
   if (!cap) return { drum, cap: null, beacon: null };
-  const cone = lathe({
-    profile: [
-      [0.001, 0],
-      [r + 0.45, 0],
-      [r + 0.35, 0.25],
-      [0.001, 2.6],
-    ],
+  // Courses of slates up close; far, one cone in their mean tone.
+  const eaves: Vec2 = [r + 0.35, 0.25];
+  const rings: readonly Vec2[] =
+    lod === 0
+      ? [0, 0.17, 0.34, 0.5, 0.65, 0.8].map((t): Vec2 => [eaves[0] * (1 - t), 0.25 + 2.35 * t])
+      : lod === 1
+        ? [eaves]
+        : [];
+  // Let 2 cm down over the drum's edge, which closes it.
+  const foot: Vec3 = [at[0], at[1], height - 0.02];
+  const plain = lathe({
+    profile: [[0, 0], [r + 0.45, 0], ...rings, [0, 2.6]],
     segments: segs,
-    at: [at[0], at[1], height],
-    color: TEAM,
+    at: foot,
+    color: teamShade(MEAN_TONE),
     strip: 'slate',
   });
+  const cone =
+    lod === 0
+      ? coneSlates(plain, foot, segs, [0, ...rings.map(([, z]) => z), 2.6], rng.fork('cone'))
+      : plain;
   const beacon =
     lod < 2
       ? merge([
@@ -650,7 +711,7 @@ export function tower(
           cylinder({
             radius: 0.28,
             length: 0.1,
-            segments: SEG(lod, 12, 8, 4),
+            segments: SEG(lod, 12, 6, 4),
             at: [at[0], at[1], height + 2.3],
             color: BRASS,
           }),
@@ -668,7 +729,7 @@ export function tower(
               [0.22, 0.4],
               [0.001, 0.55],
             ],
-            segments: SEG(lod, 12, 8, 4),
+            segments: SEG(lod, 12, 6, 4),
             at: [at[0], at[1], height + 3.3],
             color: GLOW,
           }),
@@ -693,12 +754,12 @@ export function porch(lod: Lod): Mesh {
   const x = HALF_X + 2.0;
   const parts: Mesh[] = [1, -1].map((s) =>
     lod === 2
-      ? // Square far away, its ends buried in the ground and under the beam.
+      ? // Square far away, its foot buried in the ground; its head is deeper than the beam on it.
         box({
           size: [0.42, 0.42, postH],
           at: [x, s * PORCH.post, 0],
           color: TIMBER,
-          omit: ['top', 'bottom'],
+          omit: ['bottom'],
         })
       : cylinder({
           radius: 0.24,
@@ -777,7 +838,13 @@ export function gate(lod: Lod): { leaves: Mesh; surround: Mesh | null } {
   const h = DOOR_ROWS * COURSE;
   const x = HALF_X - 0.08;
   const leaves: Mesh[] = [1, -1].map((s) =>
-    box({ size: [0.14, GATE_HALF, h], at: [x, (s * GATE_HALF) / 2, PLINTH], color: DOOR }),
+    box({
+      size: [0.14, GATE_HALF, h],
+      at: [x, (s * GATE_HALF) / 2, PLINTH],
+      color: DOOR,
+      // Far: it stands in the wall on the plinth, so its foot and head are never seen.
+      omit: lod === 2 ? ['top', 'bottom'] : [],
+    }),
   );
   if (lod === 0)
     for (const s of [1, -1]) {

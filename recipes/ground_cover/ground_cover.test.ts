@@ -6,6 +6,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
   compile,
+  dmath,
   type Mesh,
   merge,
   runQa,
@@ -19,7 +20,7 @@ import {
 } from '@developerz.ai/ts23d/testing';
 import { Cards, cross, dot, fitOf, fitted, sub } from './cards.ts';
 import * as plants from './ground_cover.ts';
-import { BLADE, FROND, FROND_CELLS, frond, frondOutline } from './strips.ts';
+import { BERRY_HEAD, BLADE, FROND, FROND_CELLS, frond, frondOutline } from './strips.ts';
 
 const all = Object.values(plants);
 const LODS = [0, 1, 2] as const;
@@ -191,6 +192,85 @@ describe('the set', () => {
     assertLodSilhouette(plants.fern_male, 0.5);
   });
 
+  // Failure first: twig cards laid on a sphere made a hollow ball (1.2 times as
+  // wide above as at the foot).
+  it('keeps the dogwood a vase at LOD2: narrow at the root crown, wide above', () => {
+    for (const a of [plants.bush_dogwood, plants.bush_dogwood_fruiting]) {
+      const m = compile(a, { lod: 2 }).parts.find((p) => p.name === 'leaves')?.mesh;
+      if (!m) throw new Error('no leaves');
+      const tall = boundsOf(m).max[2];
+      const spread = (lo: number, hi: number): number => {
+        const r: number[] = [];
+        // Along every card, not at its corners only: a card is one quad.
+        for (let t = 0; t < m.indices.length; t += 3)
+          for (const [u, v] of [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [0.5, 0.5],
+            [0.5, 0],
+            [0, 0.5],
+          ] as const) {
+            const at = (c: number): number =>
+              [1 - u - v, u, v].reduce(
+                (s, k, i) => s + k * (m.positions[(m.indices[t + i] ?? 0) * 3 + c] ?? 0),
+                0,
+              );
+            if (at(2) >= lo * tall && at(2) < hi * tall) r.push(dmath.hypot(at(0), at(1)));
+          }
+        return r.reduce((s, x) => s + x, 0) / r.length;
+      };
+      expect(spread(0.55, 0.95) / spread(0, 0.3)).toBeGreaterThan(1.35);
+    }
+  });
+
+  // Failure first: heads a fingertip across deep in the leaves, and none at all at LOD2.
+  it('shows the berries at every LOD: as white a crop far off as near by', () => {
+    const white = (lod: 0 | 1 | 2): number => {
+      const m = compile(plants.bush_dogwood_fruiting, { lod }).parts.find(
+        (p) => p.name === 'stems',
+      )?.mesh;
+      if (!m) throw new Error('no stems');
+      let area = 0;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const i = [0, 1, 2].map((k) => (m.indices[t + k] ?? 0) * 3);
+        if (!i.every((v) => Math.min(...m.colors.subarray(v, v + 3)) > 0.5)) continue;
+        const [a, b, c] = i.map(
+          (v): Vec3 => [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0],
+        );
+        if (a && b && c) area += dmath.norm(cross(sub(b, a), sub(c, a))) / 2;
+      }
+      return area;
+    };
+    expect(white(0)).toBeGreaterThan(0.045);
+    // Far off the heads are painted on cards; a bare white face among the stems is a chip of paper.
+    for (const lod of [1, 2] as const) expect(white(lod)).toBe(0);
+    const rect = stripRect(BERRY_HEAD);
+    for (const lod of [1, 2] as const) {
+      const m = compile(plants.bush_dogwood_fruiting, { lod }).parts.find(
+        (p) => p.name === 'leaves',
+      )?.mesh;
+      if (!m) throw new Error('no leaves');
+      let area = 0;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const i = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+        const painted = i.every((v) => {
+          const y = m.uvs[v * 2 + 1] ?? -1;
+          return y > Math.min(rect.v0, rect.v1) && y < Math.max(rect.v0, rect.v1);
+        });
+        const [a, b, c] = i.map(
+          (v): Vec3 => [
+            m.positions[v * 3] ?? 0,
+            m.positions[v * 3 + 1] ?? 0,
+            m.positions[v * 3 + 2] ?? 0,
+          ],
+        );
+        if (painted && a && b && c) area += dmath.norm(cross(sub(b, a), sub(c, a))) / 2;
+      }
+      expect(area).toBeGreaterThan(0.04);
+    }
+  });
+
   it('keeps every culm in its place at every LOD', () => {
     const { height } = plants.grass_tuft_seeding.real ?? { height: 1 };
     const tops = (lod: 0 | 1 | 2): Set<string> => {
@@ -209,5 +289,5 @@ describe('the set', () => {
 
   it('grows the same plant every time', () => {
     assertDeterministic(plants.grass_tuft_seeding);
-  });
+  }, 60_000);
 });

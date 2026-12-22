@@ -14,7 +14,8 @@ export interface StyleMetrics {
   readonly name: string;
   /** Share of surface area whose colour sits within the style's ΔE of a palette colour. */
   readonly palette: number;
-  /** Trim-sheet pixels per metre (area-weighted median over triangles). */
+  /** Trim-sheet pixels per metre (area-weighted median over triangles). Fur and leaf cards count only
+   *  where there is nothing else: each shows a whole picture, whatever its size. */
   readonly texelDensity: number;
   /** Median chamfer width, metres (0: no bevels). */
   readonly bevel: number;
@@ -58,9 +59,11 @@ interface Tri {
   readonly colour: Vec3;
   readonly uvArea: number;
   readonly altitude: number;
+  /** Of a cutout part: a card with a whole picture on it. */
+  readonly card: boolean;
 }
 
-function triangles(m: Mesh, out: Tri[], edges: Map<string, number[]>): void {
+function triangles(m: Mesh, card: boolean, out: Tri[], edges: Map<string, number[]>): void {
   const P = m.positions;
   const p = (i: number): Vec3 => [P[i * 3] ?? 0, P[i * 3 + 1] ?? 0, P[i * 3 + 2] ?? 0];
   const key = (v: Vec3): string => v.map((c) => Math.round(c * 1e4)).join(',');
@@ -87,6 +90,7 @@ function triangles(m: Mesh, out: Tri[], edges: Map<string, number[]>): void {
       colour: [col(0), col(1), col(2)],
       uvArea,
       altitude: (2 * area) / longest,
+      card,
     });
     const ks = [a, b, c].map(key);
     for (let e = 0; e < 3; e++) {
@@ -104,7 +108,8 @@ function triangles(m: Mesh, out: Tri[], edges: Map<string, number[]>): void {
 export function styleMetrics(asset: CompiledAsset, style: Style): StyleMetrics {
   const tris: Tri[] = [];
   const edges = new Map<string, number[]>();
-  for (const part of asset.parts) if (part.mesh) triangles(part.mesh, tris, edges);
+  for (const part of asset.parts)
+    if (part.mesh) triangles(part.mesh, part.surface === 'cutout', tris, edges);
   const total = tris.reduce((s, t) => s + t.area, 0) || 1;
   const pal: Lab[] = Object.values(style.palette).map((h) => labOfLinear(hex(h)));
   let inside = 0;
@@ -112,6 +117,7 @@ export function styleMetrics(asset: CompiledAsset, style: Style): StyleMetrics {
   let v2Sum = 0;
   const off = new Map<string, { rgb: Vec3; area: number }>();
   const density: [number, number][] = [];
+  const onCards: [number, number][] = [];
   for (const t of tris) {
     const lab = labOfLinear(t.colour);
     const near = Math.min(...pal.map((p) => ciede2000(lab, p, KL)));
@@ -125,7 +131,8 @@ export function styleMetrics(asset: CompiledAsset, style: Style): StyleMetrics {
     const v = lightnessOf(t.colour);
     vSum += v * t.area;
     v2Sum += v * v * t.area;
-    if (t.uvArea > 0) density.push([Math.sqrt(t.uvArea / t.area) * TRIM_SHEET_SIZE, t.area]);
+    if (t.uvArea > 0)
+      (t.card ? onCards : density).push([Math.sqrt(t.uvArea / t.area) * TRIM_SHEET_SIZE, t.area]);
   }
   const chamfers: [number, number][] = [];
   const cosLo = dmath.cos((CREASE[1] * Math.PI) / 180);
@@ -154,7 +161,7 @@ export function styleMetrics(asset: CompiledAsset, style: Style): StyleMetrics {
   return {
     name: asset.name,
     palette: inside / total,
-    texelDensity: weightedMedian(density),
+    texelDensity: weightedMedian(density.length > 0 ? density : onCards),
     bevel: weightedMedian(chamfers),
     wear: Math.min(1, weathered / total),
     valueMean: mean,

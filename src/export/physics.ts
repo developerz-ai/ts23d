@@ -112,6 +112,9 @@ export function writePhysics(
     const parent = g.pivot === BODY ? root : nodeOf.get(g.pivot);
     if (parent === undefined) continue;
     const pieces = colliderPieces(g, body === 'static', o.maxHullVertices ?? HULL_MAX_VERTICES);
+    const unreal = o.conventions?.includes('unreal')
+      ? renderMeshOf(doc, g, nodeOf, parent, end)
+      : g.label;
     pieces.forEach(({ mesh, fit }, k) => {
       const c = fit.collider;
       const suffix = pieces.length > 1 ? `_${k}` : '';
@@ -142,7 +145,7 @@ export function writePhysics(
       attach(doc, parent, doc.nodes.length - 1);
       for (const engine of o.conventions ?? []) {
         // Unreal counts per render mesh: two colliders of one pivot may share it.
-        const target = engine === 'unreal' ? (renderMeshOf(doc, parent, end) ?? g.label) : g.label;
+        const target = engine === 'unreal' ? unreal : g.label;
         const index = engine === 'unreal' ? (ucx.get(target) ?? 0) : k;
         if (engine === 'unreal') ucx.set(target, index + 1);
         attach(doc, parent, writeConventionNode(doc, engine, target, index, c, mesh));

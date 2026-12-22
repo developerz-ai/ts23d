@@ -43,6 +43,8 @@ const ball = (r: number, n: number): Vec2[] =>
 
 /** A turned rubber ring a ball sits in: a ball on a flat step would touch it at one point. */
 const RING_H = 0.03;
+/** Radius of its inner edge, the highest, which carries the ball. */
+const RING_R = 0.085;
 const ring = (name: string, seg: number): { readonly name: string; readonly mesh: Mesh } => ({
   name: `${name}_ring`,
   mesh: lathe({
@@ -50,17 +52,22 @@ const ring = (name: string, seg: number): { readonly name: string; readonly mesh
       [0.06, 0],
       [0.1, 0],
       [0.1, RING_H],
-      [0.085, RING_H + 0.004],
+      [RING_R, RING_H + 0.004],
       [0.06, 0.012],
     ],
     segments: seg,
     color: hex('#1b1b1e'),
   }),
 });
-/** A ball of radius `r` lowered into its ring until it rests on the ring's inner edge. */
+/** A ball of radius `r` lowered into its ring until it rests, 2 mm pressed in, on the ring's inner
+ *  edge: with its own steps, which lie up to 2 mm inside the true sphere. */
 const seated = (r: number, n: number): Vec2[] => {
-  const lift = RING_H + 0.004 - (r - Math.sqrt(r * r - 0.085 * 0.085)) - 0.002;
-  return ball(r, n).map(([x, z]): Vec2 => [x, z + lift]);
+  const steps = ball(r, n);
+  const k = steps.findIndex(([x]) => x >= RING_R);
+  const [low, high] = [steps[k - 1] ?? [0, 0], steps[k] ?? [r, r]];
+  const under = low[1] + ((high[1] - low[1]) * (RING_R - low[0])) / (high[0] - low[0]);
+  const lift = RING_H + 0.004 - 0.002 - under;
+  return steps.map(([x, z]): Vec2 => [x, z + lift]);
 };
 
 const paint = (slot: keyof typeof PAINTS, words: string): Exhibit => ({

@@ -15,6 +15,8 @@ export const HALF_Y = 7;
 export const PLINTH = 0.6;
 export const PLINTH_OUT = 0.5;
 export const WALL_T = 0.5;
+/** Chamfer round a block's outward face; LOD0 alone has it. */
+export const ARRIS = 0.035;
 export const COURSE = 0.5;
 export const ROWS = 9; // 4.5 m eaves above the plinth
 export const EAVES = PLINTH + ROWS * COURSE;

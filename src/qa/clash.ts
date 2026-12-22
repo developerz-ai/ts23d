@@ -112,16 +112,19 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
           : m.kind === 'sway' && (m.oneWay ? peak : 2 * peak) < Math.PI * 2
             ? sectorVolume(body, t.origin, rot(m.axis), m.oneWay ? [0, peak] : [-peak, peak])
             : spinVolume(body, t.origin, rot(m.axis));
-    const still = [...meshes].flatMap(([name, mesh]) =>
-      moving.has(name) || root.clearOf?.includes(name) || !reaches(meshBounds(mesh), vol)
-        ? []
-        : [{ name, pts: samplesNear(mesh, vol) }],
+    const still = [...meshes].filter(
+      ([name, mesh]) =>
+        !moving.has(name) && !root.clearOf?.includes(name) && reaches(meshBounds(mesh), vol),
     );
-    if (vol.expect) for (const { pts } of still) vol.expect(pts);
-    for (const { name, pts } of still) {
+    // A volume that wants to know all it will be asked is told first, and the samples are kept for
+    // it; the others see one part's at a time.
+    const told = vol.expect && still.map(([, mesh]) => samplesNear(mesh, vol));
+    for (const pts of told ?? []) vol.expect?.(pts);
+    for (const [i, [name, mesh]] of still.entries()) {
+      const pts = told?.[i] ?? samplesNear(mesh, vol);
       let hits = 0;
-      for (let i = 0; i < pts.length; i += 3)
-        if (vol.inside(pts[i] ?? 0, pts[i + 1] ?? 0, pts[i + 2] ?? 0)) hits++;
+      for (let k = 0; k < pts.length; k += 3)
+        if (vol.inside(pts[k] ?? 0, pts[k + 1] ?? 0, pts[k + 2] ?? 0)) hits++;
       if (hits > 0) {
         findings.push({
           gate: 'clashes',

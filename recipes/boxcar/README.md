@@ -16,7 +16,8 @@ outside steel framing reads at any distance. `boxcar` is Clinchfield (C.C.& O.) 
 Bettendorf (NARA photo below); `boxcar_nw` is a Norfolk & Western car (same body, other livery).
 
 Signature features: horizontal wood sheathing with the steel posts and diagonal braces OUTSIDE it
-(braces lean toward the door in the three inner bays; flat crossed straps in the end bay), a 6 ft sliding door hung on a bottom track, a low steel roof with a
+(braces lean toward the door in the three inner bays; the end bay has two separate flat straps, from
+the corner up to the first post's head and down to its foot), a 6 ft sliding door hung on a bottom track, a low steel roof with a
 wooden running board, grab-iron ladders at diagonally opposite corners, a vertical brake staff with
 a horizontal wheel at roof level on the B end, knuckle couplers, cast-steel side-frame trucks.
 
@@ -45,7 +46,7 @@ a horizontal wheel at roof level on the B end, knuckle couplers, cast-steel side
 
 ## Parts the engine needs
 `truck_a`, `truck_b` (pivots; engines yaw them on curves) · `axle_a_0` … `axle_b_1` (spin about Y,
-children `*_wheel_l/_r`) · `door_l`, `door_r` (slide one way toward −X, `oneWay`) · `coupler_a`, `coupler_b` (+X / −X).
+children `*_wheel_l/_r`) · `door_l`, `door_r` (slide one way toward −X, `oneWay`; children `door_*_irons`, `door_*_handle`, `door_*_marks`) · `coupler_a`, `coupler_b` (+X / −X).
 
 ## Open questions
 - The ORER row (B&M 71000) carries 8 ft 7 in inside height; another page claims 9 ft. The ORER value
@@ -57,7 +58,8 @@ children `*_wheel_l/_r`) · `door_l`, `door_r` (slide one way toward −X, `oneW
 ## Materials
 Painted sheathing and door (`boxcar_boards`, `sides.ts`: 19 horizontal boards a side, vertical on the
 door, a sound film of car colour with nearly no flakes), silver-grey running board and saddles (`wood_weathered`), painted steel frame, ends and roof
-(`boxcar_steel`: a matte film in one 4 m band, at true scale), sand-cast trucks, wheels and bolsters (`iron_cast`), and rusty hardware: grab
+(`boxcar_steel`: a matte film in one 4 m band, at true scale), sand-cast trucks, bolsters, axles, flanges and hubs (`iron_cast`),
+the wheels' treads and faces (`boxcar_cast` at LOD0 and LOD1, `iron_cast` at LOD2), and rusty hardware: grab
 irons, couplers, brake gear (`iron_rust`). The numbers and sources are in
 `docs/architecture/materials.md`.
 
@@ -66,8 +68,9 @@ On the photo the road name is not painted across the frame: the shop opened it u
 so that every letter stands whole on the boards between posts and braces. `setLine` does the same:
 it takes the spans the frame covers at the line's height, places the letters in order in the gaps
 left and eases each group off its post; a line that cannot fit is an error. Bold roman (LOD0), sans
-at LOD1, one dull block a letter at LOD2. Road name, marks and number stand left of the door; marks
-and number again on the door.
+at LOD1, one dull block a letter at LOD2. Road name, marks and number stand left of the door, the
+marks and number again on the door. LOD0 has all of it, LOD1 drops the lettering on the door, and
+LOD2 keeps the road name alone.
 
 ## Liveries (paint slots + `KHR_materials_variants`)
 Two paint slots: `body` (sheathing, steel framing, ends, roof, doors) and `letter` (road name, marks,

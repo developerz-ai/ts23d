@@ -60,25 +60,46 @@ describe('flat ground on a strip', () => {
     expect(hi).toBeCloseTo(BAND, 3);
   });
 
-  it('covers the outline exactly', () => {
-    const m = flatGround([outline], {
-      z: 0,
-      strip: 'soil',
-      band: BAND,
-      bigger: 1,
-      color: [1, 1, 1],
-    });
-    let area = 0;
+  /** Metres² of the outline, and of the ground laid for it. */
+  const areas = (poly: readonly (readonly [number, number])[], band: number): [number, number] => {
+    const m = flatGround([poly], { z: 0, strip: 'soil', band, bigger: 1, color: [1, 1, 1] });
+    let laid = 0;
     for (let t = 0; t < m.indices.length; t += 3) {
       const [a = 0, b = 0, c = 0] = m.indices.slice(t, t + 3);
       const x = (i: number): number => m.positions[i * 3] ?? 0;
       const y = (i: number): number => m.positions[i * 3 + 1] ?? 0;
-      area += ((x(b) - x(a)) * (y(c) - y(a)) - (x(c) - x(a)) * (y(b) - y(a))) / 2;
+      laid += ((x(b) - x(a)) * (y(c) - y(a)) - (x(c) - x(a)) * (y(b) - y(a))) / 2;
     }
-    const want = outline.reduce((s, p, i) => {
-      const q = outline[(i + 1) % outline.length] ?? p;
+    const want = poly.reduce((s, p, i) => {
+      const q = poly[(i + 1) % poly.length] ?? p;
       return s + (p[0] * q[1] - q[0] * p[1]) / 2;
     }, 0);
-    expect(area).toBeCloseTo(want, 3);
+    return [want, laid];
+  };
+
+  it('covers the outline exactly', () => {
+    const [want, laid] = areas(outline, BAND);
+    expect(laid).toBeCloseTo(want, 3);
+  });
+
+  // An edge just past a fold was cut off as a sliver, and the slab's side wall stood clear of its top.
+  it('reaches an edge a hair past a fold, or a hair before one', () => {
+    for (const [y0, y1] of [
+      [0, 4.000005],
+      [-0.000005, 3.5],
+      [0.5, 3.999995],
+    ] as const) {
+      const strip = [
+        [0, y0],
+        [1, y0],
+        [1, y1],
+        [0, y1],
+      ] as const;
+      const m = flatGround([strip], { z: 0, strip: 'soil', band: 4, bigger: 1, color: [1, 1, 1] });
+      const ys = m.positions.filter((_, i) => i % 3 === 1);
+      expect(Math.max(...ys)).toBeCloseTo(y1, 6);
+      expect(Math.min(...ys)).toBeCloseTo(y0, 6);
+      expect(m.indices.length / 3).toBe(2);
+    }
   });
 });

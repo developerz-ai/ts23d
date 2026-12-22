@@ -13,8 +13,11 @@ import {
   BUILD,
   built,
   edgeNoise,
+  expectDarkMouth,
   expectFacePlanes,
+  expectInkedFace,
   expectTrueSleeves,
+  expectWholeLids,
   part,
 } from './bust-checks.ts';
 import { bustForm } from './draped.ts';
@@ -29,6 +32,15 @@ describe('goblin bust', () => {
 
   it('fails on a melted far face (D551): LOD2 keeps the sockets, nose and lips LOD1 has', () => {
     expectFacePlanes(near, far, GOBLIN_BUST);
+  });
+
+  it('fails on a goblin without a mouth at LOD2: lips, a dark line and brows are inked', () => {
+    expectInkedFace(far, GOBLIN_BUST);
+    expectDarkMouth(far, GOBLIN_BUST);
+  });
+
+  it('fails on torn skin beside the far eyes', () => {
+    expectWholeLids(far, GOBLIN_BUST);
   });
 
   it('fails on blotchy LOD1 paint (D552): the 1 cm vertices filter the paint, not sample it', () => {

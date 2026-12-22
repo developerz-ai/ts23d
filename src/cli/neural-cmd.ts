@@ -209,6 +209,7 @@ export async function neuralRun(
         recipe,
         dir,
         overrides,
+        resumeOnly: spend.resumes(job),
       });
       if (cached) spend.unsent(job);
       // New to this round, whoever made it: a request that waits for it can appear now.

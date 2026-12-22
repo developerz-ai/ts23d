@@ -30,7 +30,7 @@ Two steps, so that no exhibit hides another or a label (`pbr_showcase.test.ts` c
 quarter): the see-through exhibits stand in front, each before a chequered card it can bend
 (`card_<id>`); the opaque ones stand on a step higher than the front ones are tall. Each label
 (`label_<id>`, LOD0/1) is a plate on the riser under its exhibit: what it looks like, then the extension
-that does it. Balls sit in rubber rings. `stand` is one dark charcoal block, so glass, ice and gloss
+that does it. Balls sit in rubber rings. `plinth` is one dark charcoal block, so glass, ice and gloss
 highlights read against it; a 1 m `ruler` lies on the front edge.
 
 ## Budget
@@ -42,7 +42,5 @@ No moving parts.
 - The beauty render approximates transmission in screen space (opaque-only buffer + refraction
   offset over the volume thickness); engines ray-march or use a transmission pass, so thick
   glass reads differently there.
-- `hero.png` (path traced) shows the heat-tinted tube plain grey: the path tracer does not render
-  iridescence. The rasterised `t3d hero` and KHR-aware viewers show it purple to blue.
 - glTF iridescence without a thickness texture uses the maximum thickness, so the tube shows one
   tint shifting with angle, not the gradient of a real exhaust.

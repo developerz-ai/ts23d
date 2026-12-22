@@ -23,6 +23,8 @@ export interface CreateOnce {
   post(): Promise<string>;
   /** The error of `post` proves that nothing was created. */
   refused(e: unknown): boolean;
+  /** Resume the task that is there, or fail: the caller was told that this costs nothing. */
+  readonly resumeOnly?: boolean | undefined;
 }
 
 /** Entries this process is creating a task for right now. */
@@ -64,6 +66,12 @@ export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: 
     const have = store.get(key);
     const mark = MARK.exec(have ?? '');
     if (have !== undefined && !mark) return { id: have, resumed: true };
+    // `heldId` had an id a moment ago. Whoever fetched its result took the entry along.
+    if (o.resumeOnly)
+      failed(
+        `${o.what}: it was priced at nothing because an earlier run had paid for it, and that task is not waiting any more (${entry}); nothing was sent`,
+        'run again: the job is priced like a new one, unless its output is saved by now',
+      );
     if (have !== undefined && mark) {
       const [, note = '', pid, startTime, when] = mark;
       const owner = { pid: Number(pid), ...(startTime ? { startTime } : {}) };

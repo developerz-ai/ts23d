@@ -30,6 +30,8 @@ import {
 import { fieldGrade, meanDishMud, wheelDirt } from '../_lib/finish/afv.ts';
 import { paintOn, unitNoise } from '../_lib/finish/field.ts';
 import { tessellate } from '../_lib/finish/finish.ts';
+import { enamelOn } from '../_lib/hull/enamel.ts';
+import { HULL_RAINED } from '../_lib/hull/rained.ts';
 import {
   Kit,
   type Rule,
@@ -42,6 +44,7 @@ import {
 import {
   BONE,
   BONE_DARK,
+  BONE_EDGE,
   BRASS,
   chevron,
   chevronPlan,
@@ -61,10 +64,12 @@ import {
 import { boltSide } from './bolt.ts';
 import { hullDressing, turretBolts } from './dressing.ts';
 import { gun, housing, MUZZLE } from './gun.ts';
+import { DECK, fenderUndersides, uncovered, upperHull } from './hull.ts';
 import { STEEL_STRIP, STEEL_TINT } from './metal.ts';
 import { type Add, runningGear, TRACK_W, TRACK_Y } from './running.ts';
 
-const DECK = 1.42; // hull roof height
+/** Half the width of the hull between the tracks. */
+const BELLY = 0.975;
 const TURRET_X = -0.25;
 const TURRET_TOP = 2.2;
 /** Turret plan scale (RTS exaggeration: the turret is the unit's read from the strategy camera). */
@@ -90,7 +95,7 @@ const CRUST: Vec3 = [0.8, 0.72, 0.56];
 /** The hull paints: bone, slate and the team plates go onto the matte armour paint at true scale
  *  (`paintOn`), a whole film: wear is laid where it belongs (mud from the ground up, dust on the
  *  deck, soot at the stacks, chips on plate edges). */
-const PAINTS: readonly Vec3[] = [BONE, BONE_DARK, SLATE, TEAM, teamShade(0.95)];
+const PAINTS: readonly Vec3[] = [BONE, BONE_EDGE, BONE_DARK, SLATE, TEAM, teamShade(0.95)];
 /** Materials: bare steel fittings, brass, rubber, ash shafts; the track links keep their own
  *  rusted-iron strip. */
 const RULES: readonly Rule[] = [
@@ -152,32 +157,19 @@ function farChevron(at: Vec3, len: number, span: number, arm: number): Mesh {
 }
 
 function hull(add: Add, lod: Lod): void {
-  // Upper hull over the tracks: chevron glacis, flat deck, sloped rear plate.
-  const upper = prism({
-    profile: [
-      [2.62, 0.93],
-      [1.55, DECK],
-      [-2.3, DECK],
-      [-2.62, 1.12],
-      [-2.62, 0.93],
-    ],
-    depth: (TRACK_Y + TRACK_W / 2 + 0.03) * 2,
-    plane: 'xz',
-    color: BONE,
-  });
-  // Lower hull between the tracks.
+  // Lower hull between the tracks; the upper one closes it, so far off it has no lid.
   const lower = prism({
     profile: [
       [2.42, 0.42],
-      [2.62, 0.95],
+      [2.46, 0.95],
       [-2.62, 0.95],
       [-2.5, 0.42],
     ],
-    depth: 1.95,
+    depth: BELLY * 2,
     plane: 'xz',
     color: SLATE,
   });
-  add('hull', merge([upper, lower]));
+  add('hull', merge([upperHull(lod), uncovered(lod, lower, 0.95)]));
   add('hull_dress', hullDressing(lod, DECK));
   // Chevron prow plate across the glacis foot (plan V, pointing forward).
   const prow = prism({
@@ -197,10 +189,8 @@ function hull(add: Add, lod: Lod): void {
   add('prow', place(prow, { at: [0, 0, 0.66] }));
   // Engine deck: one big team panel behind the turret (outside its swept circle).
   // Team marks sit 8 mm proud of the deck: under the turret's swept circle, never z-fighting.
-  add('deck_panel', pebble(lod, [0.7, 1.9, 0.05], [-1.88, 0, DECK - 0.042], TEAM), {
-    paint: 'team',
-    density: PLATE,
-  });
+  const panel = pebble(lod, [0.7, 1.9, 0.05], [-1.88, 0, DECK - 0.042], TEAM);
+  add('deck_panel', uncovered(lod, panel, DECK - 0.042), { paint: 'team', density: PLATE });
   // Fender chevrons: team stripes on the front fender tops (top-visible).
   for (const [s, y] of [
     ['l', TRACK_Y],
@@ -278,7 +268,7 @@ function hull(add: Add, lod: Lod): void {
     );
     return;
   }
-  const detail: Mesh[] = [];
+  const detail: Mesh[] = [fenderUndersides(BELLY, SLATE)];
   // Engine grille slats, stowage bins on the fenders, tow hooks, headlamps.
   for (let i = 0; i < (lod === 0 ? 7 : 3); i++)
     detail.push(
@@ -394,13 +384,17 @@ function turret(ctx: BuildContext, add: Add): void {
   // The roof: one team plate, inset from the edge.
   add(
     'turret_roof',
-    prism({
-      profile: TURRET_PLAN.map(([x, y]): Vec2 => [x * 0.74 * K, y * 0.74 * K]),
-      depth: 0.05,
-      plane: 'xy',
-      centred: false,
-      color: TEAM,
-    }),
+    uncovered(
+      lod,
+      prism({
+        profile: TURRET_PLAN.map(([x, y]): Vec2 => [x * 0.74 * K, y * 0.74 * K]),
+        depth: 0.05,
+        plane: 'xy',
+        centred: false,
+        color: TEAM,
+      }),
+      0,
+    ),
     {
       parent: 'turret',
       at: [0, 0, top - 0.01],
@@ -521,7 +515,7 @@ export const rts_tank = defineAsset({
     'recipes/rts_faction/README.md (original design brief)',
     'docs/playbooks/vehicles/afv.md (light-tank ranges)',
   ],
-  // LOD0/1 measured 30.5k / 8.1k: hull dressing plus the 25 / 60 cm cut of the plates near the
+  // LOD0/1 measured 30.0k / 7.8k: hull dressing plus the 25 / 60 cm cut of the plates near the
   // ground, so chips, mud and soot have vertices, and the team plates cut for their wear. Trimmed
   // where the RTS camera never looks (D596, was 37.5k / 9.4k): 20-sided road wheels with bolts on
   // their outer face only, 10-sided at LOD1, the hull's wear cells at 32 cm. LOD2 (590) stays at
@@ -531,8 +525,9 @@ export const rts_tank = defineAsset({
   variants: TEAM_VARIANTS,
   // Saltmarch lamps glow at 1.2 across the RTS set: lit amber, not blown to white.
   glow: [{ parts: ['headlamps', 'sensor'], color: GLOW, strength: 1.2 }],
-  // Measured: the pebble hull's rounded taper reads 'friendly'; hull + gun hold the contrast.
-  art: { focal: ['hull', 'gun_barrel', 'turret'], shape: 'friendly' },
+  // A tank stands square: on its own outline it measures blocky (straight share 0.65). It was declared
+  // 'friendly' on a reading of the antenna's loose pixels. Hull + gun hold the contrast.
+  art: { focal: ['hull', 'gun_barrel', 'turret'], shape: 'stable' },
   checks: [symmetric('wheel_l_', 'wheel_r_', 'y')],
   gaps: [
     { parts: ['hull', 'track_*'], why: 'running clearance: the tracks run under the fenders' },
@@ -554,19 +549,20 @@ export const rts_tank = defineAsset({
     }));
     const dress = (name: string, m: Mesh, opts?: PartOptions): Mesh => {
       if (FINISHED.test(name)) return m;
-      const painted = paintOn(
-        // The big plates near the ground are cut to 25 cm (the hull to 60 cm at LOD1 too), so
+      const cut =
+        // The big plates near the ground are cut to 27 cm (the hull to 70 cm at LOD1 too), so
         // the mud's ragged upper edge and the soot have vertices to end on.
         tessellate(
           restrip(m, RULES),
           name === 'hull'
-            ? ([0.25, 0.6, 10][lod] ?? 10)
+            ? ([0.27, 0.7, 10][lod] ?? 10)
             : SPLASHED.test(name) && lod === 0
-              ? 0.25
+              ? 0.27
               : 10,
-        ),
-        PAINTS,
-      );
+        );
+      // Rain runs and faded clouds up close; far off, the even armour paint both average to.
+      const painted =
+        lod === 2 ? paintOn(cut, PAINTS) : enamelOn(cut, HULL_RAINED, PAINTS, lod === 1 ? 3 : 1);
       // The engine-deck team panel takes the stacks' soot (a darkening the slot keeps; full soot
       // is bare and stays black in every livery); lenses glow; other team plates stay clean here.
       if (name === 'deck_panel') return grade(painted, { soot });
@@ -653,7 +649,7 @@ export const rts_tank = defineAsset({
         wear: {
           ...base('brinehound_hull', 61),
           // 32 cm cells: chips still land on every plate edge, 2.2k triangles under 22 cm (D596).
-          resolution: [0.32, 0.6, 0],
+          resolution: [0.32, 0.64, 0],
           ground: 0,
           fasteners: exhaust,
           effects: { chips, ...(lod < 2 ? { rust: SOOT_STAIN } : {}) },

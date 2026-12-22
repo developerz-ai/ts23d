@@ -53,7 +53,18 @@ const BATTEN: Vec3 = [0.36, 0.25, 0.14];
  */
 export function bareCourse(w: number, l: number): Mesh[] {
   return [
-    box({ size: [w - 0.02, l, 0.004], color: SARKING, strip: 'oak' }),
-    box({ size: [w + 0.04, 0.05, 0.025], color: BATTEN, strip: 'oak' }),
+    // Only what shows: the boards' face, and the batten without its back and its ends.
+    box({
+      size: [w - 0.02, l, 0.004],
+      color: SARKING,
+      strip: 'oak',
+      omit: ['bottom', 'front', 'back', 'left', 'right'],
+    }),
+    box({
+      size: [w + 0.04, 0.05, 0.025],
+      color: BATTEN,
+      strip: 'oak',
+      omit: ['bottom', 'front', 'back'],
+    }),
   ];
 }

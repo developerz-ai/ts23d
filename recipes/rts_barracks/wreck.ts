@@ -11,6 +11,7 @@ import {
   type Mesh,
   merge,
   place,
+  prism,
   type Rng,
   sweep,
   translate,
@@ -19,11 +20,13 @@ import {
 } from '@developerz.ai/ts23d';
 import { brokenBlock } from '../_lib/rts/facets.ts';
 import { BONE_DARK, TEAM, teamShade } from '../_lib/rts/style.ts';
+import { onPlinth, topAt } from './fall.ts';
 import { mound } from './mound.ts';
 import { HALF_X, HALF_Y, PLINTH, PLINTH_OUT, WALL_T } from './plan.ts';
 import {
   ASH_GREY,
   bar,
+  bearing,
   CHAR,
   CHAR_SLATE,
   cross,
@@ -38,12 +41,15 @@ import {
   unit,
 } from './timber.ts';
 
-/** A stone already laid: its plan centre, size and top, and whether another one rests on it. */
+/** A stone already laid: its plan centre, size and top, how many lie under it, and whether another one
+ *  rests on it. */
 interface Laid {
   readonly x: number;
   readonly y: number;
   readonly s: number;
   readonly top: number;
+  readonly mesh: Mesh;
+  readonly tier: number;
   carries: boolean;
 }
 
@@ -52,15 +58,16 @@ interface Laid {
  * planes; a plain box far away).
  */
 function shard(lod: Lod, rng: Rng, w: number, d: number, h: number, color: Vec3): Mesh {
-  if (lod === 2) return box({ size: [w, d, h], at: [0, 0, 0], color, strip: 'concrete' });
+  if (lod === 2)
+    return box({ size: [w, d, h], at: [0, 0, 0], color, strip: 'concrete', omit: ['bottom'] });
   const tone = (k: number): Vec3 => [color[0] * k, color[1] * k, color[2] * k];
   return brokenBlock({
     rng,
     size: [w, d, h],
     // A pebble shows two or three breaks; more is below a pixel.
     cuts: w > 0.25 ? 4 : 2,
-    // A worn arris is a few pixels wide on the big stones only.
-    rim: lod === 0 && w > 0.6 ? 0.025 : 0,
+    // A worn arris costs four stones' triangles: only the few largest have one.
+    rim: lod === 0 && w > 1.05 ? 0.025 : 0,
     strip: 'concrete',
     color: (_, n, onRim) => {
       const split = Math.max(Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])) < 0.999;
@@ -69,12 +76,28 @@ function shard(lod: Lod, rng: Rng, w: number, d: number, h: number, color: Vec3)
   });
 }
 
+/** A chip of stone `g` wide and `d` deep: a splinter with its ridge off the middle by `lean`. */
+const chip = (g: number, d: number, lean: number, color: Vec3): Mesh =>
+  prism({
+    profile: [
+      [-g / 2, 0],
+      [g / 2, 0],
+      [g * lean, g * 0.6],
+    ],
+    plane: 'xz',
+    depth: d,
+    color,
+    strip: 'concrete',
+  });
+
 /**
  * Rubble: `n` broken blocks (0.3–1.1 × a full block) in heaps round `centre` within `spread`, laid the
  * way a fall settles: the big stones first in the middle of a heap, smaller ones out to its foot and
- * bedded in the hollows on top, each on a stone that carries nothing yet (never a cairn), plus gravel
+ * bedded in the hollows on top, each on a stone that carries nothing yet (never a cairn; `tiers` counts
+ * what lies under each), plus gravel
  * and shards round its foot. The charred beams (LOD0/1), one leaning up onto the heap, come apart from
- * the stones so that wear never pales them.
+ * the stones so that wear never pales them. `at`: the middles of the heaps, where the caller knows what
+ * fell where; without it they are spread round `centre`.
  */
 export function rubble(
   lod: Lod,
@@ -83,18 +106,24 @@ export function rubble(
   spread: Vec3,
   n: number,
   floor: number,
-): { stones: Mesh; beams: Mesh | null } {
+  at?: readonly Vec2[],
+): { stones: Mesh; beams: Mesh | null; tiers: readonly number[] } {
   const out: Mesh[] = [];
   const burnt: Mesh[] = [];
   const laid: Laid[] = [];
   // A heap about every two metres each way of a wide fall; a small one is a single heap.
-  const heaps = Math.max(1, Math.round((spread[0] * spread[1]) / 6));
-  const hearts = Array.from({ length: heaps }, (_, i): Vec2 => {
+  const heaps = at?.length || Math.max(1, Math.round((spread[0] * spread[1]) / 6));
+  const strewn = Array.from({ length: heaps }, (_, i): Vec2 => {
     const a = (i / heaps) * Math.PI * 2 + rng.range(-0.5, 0.5);
     const k = heaps === 1 ? 0 : rng.range(0.45, 0.8);
     return [centre[0] + dmath.cos(a) * spread[0] * k, centre[1] + dmath.sin(a) * spread[1] * k];
   });
+  const hearts = at?.length ? at : strewn;
   const base = Math.ceil(n * 0.62);
+  const held = (v: number, half: number): number => {
+    const m = half + PLINTH_OUT - 0.3;
+    return floor > 0 ? Math.max(-m, Math.min(m, v)) : v;
+  };
   for (let i = 0; i < n; i++) {
     const heart = hearts[i % heaps] ?? [centre[0], centre[1]];
     // How far out in its own heap this stone lies: 0 the first, 1 the last of the bottom layer.
@@ -110,7 +139,9 @@ export function rubble(
       BONE_DARK[1] * k,
       BONE_DARK[2] * k,
     ]);
-    const free = laid.filter((l) => !l.carries && l.s > s * 0.9 && l.top - floor < spread[2]);
+    const free = laid.filter(
+      (l) => l.tier === 0 && !l.carries && l.s > s * 0.9 && l.top - floor < spread[2],
+    );
     const on = upper ? (free[rng.int(0, Math.max(0, free.length - 1))] ?? null) : null;
     if (on) on.carries = true;
     const tilt = on || floor > 0 ? 0.3 : 0.06;
@@ -119,9 +150,10 @@ export function rubble(
       ? on.s * rng.range(0.1, 0.35)
       : far === 0
         ? 0
-        : 0.35 + 1.25 * far * rng.range(0.7, 1.15);
-    const x = (on ? on.x : heart[0]) + dmath.cos(a) * reach;
-    const y = (on ? on.y : heart[1]) + dmath.sin(a) * reach;
+        : (0.35 + 1.25 * far * rng.range(0.7, 1.15)) * (at && floor === 0 ? 0.55 : 1);
+    // A stone of a heap on the plinth has the plinth under its middle, never the air beside it.
+    const x = held((on ? on.x : heart[0]) + dmath.cos(a) * reach, HALF_X);
+    const y = held((on ? on.y : heart[1]) + dmath.sin(a) * reach, HALF_Y);
     const m = place(chunk, {
       at: [x, y, 0],
       yaw: rng.range(0, Math.PI),
@@ -131,33 +163,43 @@ export function rubble(
     });
     // Bedded deep enough that a tilted, broken piece still sits on a face, not a corner.
     const bed = Math.max(0.1, h * 0.5);
-    const done = settle(m, on ? on.top - bed : floor - (floor > 0 ? 0.12 * h + 0.03 : PRESS));
-    laid.push({ x, y, s, top: boundsOf(done).max[2], carries: false });
+    // The broken stone below is lower at its edge than at its crown: lie on what is there.
+    const under = on ? Math.min(on.top, topAt(on.mesh, x, y) ?? floor + bed) : floor;
+    const done = settle(m, on ? under - bed : floor - (floor > 0 ? 0.12 * h + 0.03 : PRESS));
+    laid.push({
+      x,
+      y,
+      s,
+      top: boundsOf(done).max[2],
+      mesh: done,
+      tier: on ? on.tier + 1 : 0,
+      carries: false,
+    });
     out.push(done);
   }
   if (lod === 0)
-    // Gravel and shards round the heap's foot, bedded a centimetre into the floor.
-    for (let i = 0; i < Math.round(n * 1.4); i++) {
+    // Gravel and shards round every heap's foot, bedded a centimetre into the floor.
+    for (let i = 0; i < Math.round(n * (at ? 2.4 : 1.4)); i++) {
       const g = rng.range(0.07, 0.22);
       const k = rng.range(0.55, 1.0);
       const a = rng.range(0, Math.PI * 2);
       const r = rng.range(0.6, 1.25);
-      // Inside the plinth edge when the heap is on it (floor > 0).
-      const lim = (v: number, m: number): number => (floor > 0 ? Math.max(-m, Math.min(m, v)) : v);
+      const heart = at?.[i % heaps];
+      const [gx, gy] = heart
+        ? [heart[0] + dmath.cos(a) * r * 1.5, heart[1] + dmath.sin(a) * r * (floor > 0 ? 1.5 : 0.8)]
+        : [centre[0] + dmath.cos(a) * spread[0] * r, centre[1] + dmath.sin(a) * spread[1] * r];
+      // What rolled off the plinth, or up against it, is not in this heap.
+      if (at && onPlinth(gx, gy, 0.25) !== floor > 0) continue;
       out.push(
         settle(
           place(
-            shard(lod, rng, g, g * rng.range(0.6, 1), g * 0.6, [
+            chip(g, g * rng.range(0.6, 1), rng.range(-0.3, 0.3), [
               BONE_DARK[0] * k,
               BONE_DARK[1] * k,
               BONE_DARK[2] * k,
             ]),
             {
-              at: [
-                lim(centre[0] + dmath.cos(a) * spread[0] * r, HALF_X + PLINTH_OUT - 0.3),
-                lim(centre[1] + dmath.sin(a) * spread[1] * r, HALF_Y + PLINTH_OUT - 0.3),
-                0,
-              ],
+              at: [held(gx, HALF_X), held(gy, HALF_Y), 0],
               yaw: rng.range(0, Math.PI),
               roll: rng.range(-0.15, 0.15),
             },
@@ -200,7 +242,11 @@ export function rubble(
       burnt.push(bar(foot, [top.x, top.y, top.top + 0.06], 0.22, 0.22, CHAR));
     }
   }
-  return { stones: merge(out), beams: burnt.length ? merge(burnt) : null };
+  return {
+    stones: merge(out),
+    beams: burnt.length ? merge(burnt) : null,
+    tiers: laid.map((l) => l.tier),
+  };
 }
 
 /** The near pieces' weathered mean: dark red under 60 % salt-ash dust and bare chips. */
@@ -369,8 +415,22 @@ export function fallenLift(
 export function scaffoldWreck(lod: Lod, rng: Rng, cornerTop: number): Mesh {
   const [fx, fy] = [HALF_X + WALL_T / 2, HALF_Y + WALL_T / 2];
   const out: Mesh[] = [
-    fallenLift(lod, [fx + 2.0, -6.0, 0], [fx, -6.0, cornerTop], 1.5, 0.9, rng.fork('front')),
-    fallenLift(lod, [3.75, -(fy + 1.6), 0], [3.75, -fy, cornerTop], 1.4, 1.1, rng.fork('side')),
+    fallenLift(
+      lod,
+      [fx + 2.0, -6.0, 0],
+      bearing(lod, [fx, -6.0, cornerTop]),
+      1.5,
+      0.9,
+      rng.fork('front'),
+    ),
+    fallenLift(
+      lod,
+      [3.75, -(fy + 1.6), 0],
+      bearing(lod, [3.75, -fy, cornerTop]),
+      1.4,
+      1.1,
+      rng.fork('side'),
+    ),
   ];
   const n = lod === 2 ? 2 : lod === 1 ? 5 : 9;
   for (let i = 0; i < n; i++) {

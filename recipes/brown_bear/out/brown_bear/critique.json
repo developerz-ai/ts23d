@@ -5,31 +5,32 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Hump, dished face, round ears and plantigrade feet read as a brown bear at once. The rump ends in a flat, square edge seen from above.",
+      "reason": "A brown bear at once: hump, steep forehead, short deep muzzle, shaggy to the wrists. From above the rump still ends square.",
       "fixes": [
         "round the buttocks from above"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Head a quarter of the body, legs thick, stance wide: matches the side photos. The muzzle is a touch long.",
+      "reason": "Broad head on a thick neck; the forelegs draw in over the wrist and the hind legs over the heel, where they were pillars.",
       "fixes": [
-        "muzzle 0.31 of the head"
+        "a little more weight in the forearms"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Brown fur with lit tips over dark legs. The shoulder and forelegs are thin on fur: short cards stand off the skin like grains of rice.",
+      "score": 7,
+      "reason": "Long brown locks run down over elbow and stifle into dark close hair with brown in it. In raking light smooth skin shows in patches on the shoulder and back; muzzle and feet are smooth.",
       "fixes": [
-        "longer locks on shoulder and forearm"
+        "velvet on the bridge of the muzzle",
+        "a second guard layer over the shoulder"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "Small dark lidded eyes, nose pad, five clawed toes. The ears are plain cups and the chest under the jaw is a dark lump.",
+      "reason": "Small eyes in dark fur, nose pad, five clawed toes. The near ear reads as a hood, thin at the rim, and the eye catches a grey highlight.",
       "fixes": [
-        "hair in the ears",
-        "softer throat ruff"
+        "thick hair along the ear rim",
+        "a darker cornea reflection"
       ]
     },
     "wear": {
@@ -40,65 +41,65 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the mass and the head; the hump is lost in a filled back and the coat is one brown.",
+      "score": 6.5,
+      "reason": "LOD2 is shaggy all round now, belly and chest included, over a shaded underside. The legs are straight dark tubes on long flat feet, and a few locks on the back read as chips.",
       "fixes": [
-        "hold the dip behind the hump at LOD2"
+        "a wrist and a heel at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 122k / 28.6k / 3.03k.",
+      "reason": "QA PASS at 148k / 29.2k / 3.79k.",
       "fixes": [
-        "spend the spare 900 triangles of LOD2 on the hump"
+        "LOD0 is close to its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "263c688c47bda1ae615b69b73920827a8b21297b570084d1b5bdb1d0f4323f67",
-    "sheet.png": "3103bacac5aeca216a76662f7b19a2d9b267a90e2fa354b2c34aba54a0ebe008",
-    "raking.png": "40db66947c5fb2c56ba807bfe08eab06bfe543220cd789c17178fcf9c0d02a79",
-    "raking_detail.png": "959fdeae369e078923a3e9874bd8cd5c468e3708f71c9f0c3e876647809990a5",
-    "lods.png": "22eab495bd533224155a95f7d6c28cd05b71b2894aa18c21c2f0166a3a75af0a",
-    "silhouette.png": "999151abc74ffbd2dc06437824df8878898b88c1308ab4a4cd63f68f3e97fa08",
-    "value.png": "8ae3f136e0cfb872d0a2f77c5e4f6b35f0a7f74d0b55d018f5b170065758b766",
-    "detail.png": "6cf6228b07069f431de1178bbf5f4663a94ee3b8ec86dd96ad37ed14dcdd732b"
+    "hero.png": "fd3ffeec7c5528c5a07965d09f6b2e12d87a4a1ded8338fc131d4ad88cb26d76",
+    "sheet.png": "0fb671f899843761364531d1360eeefa3f4027ac1ed28e92053d05d273ddfe88",
+    "raking.png": "6cfca8d4fdeef6fc64dc32ec50fcae78abc826a107dcb4eee8fd6545fa1e5372",
+    "raking_detail.png": "8963b1c615ac88cb1d4fac61127c042070899c19746e04b91983dceadd77a313",
+    "lods.png": "d013f428fffa9a8c3cf6890c4a33fd180948505f0e9f71b3d25a615ad2bec154",
+    "silhouette.png": "6608975ae23c408d0ac5d4b05b60fc72875706d3e0f805836e18df7780ad3731",
+    "value.png": "005eac3e2cfb96a81b9d4ed7954d0a5a54a29fdb7095de88354960994d801463",
+    "detail.png": "0cc68dfaf4d62415f359b46660707d220f0240202c4ec9894aa5047817e93d84"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.914
+        "iou": 0.912
       },
       {
         "view": "side",
-        "iou": 0.927
+        "iou": 0.945
       },
       {
         "view": "3/4",
-        "iou": 0.927
+        "iou": 0.923
       }
     ],
     "focal": {
-      "peakPart": "head_fur",
+      "peakPart": "fur",
       "peak": [
-        555,
-        114
+        347,
+        244
       ],
-      "focalShare": 0.19,
-      "focalArea": 0.161,
+      "focalShare": 0.163,
+      "focalArea": 0.178,
       "top": [
         {
           "part": "fur",
-          "share": 0.7
+          "share": 0.801
         },
         {
           "part": "head_fur",
-          "share": 0.171
+          "share": 0.156
         },
         {
           "part": "body",
-          "share": 0.097
+          "share": 0.031
         }
       ],
       "declared": [
@@ -106,25 +107,25 @@
       ]
     },
     "rest": {
-      "share": 0.045,
-      "spread": 0.348,
+      "share": 0.031,
+      "spread": 0.298,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.223,
+      "rise": 0.204,
       "bands": [
-        0.189,
         0.207,
-        0.213,
-        0.304,
-        0.364
+        0.217,
+        0.214,
+        0.303,
+        0.369
       ]
     },
     "shape": {
-      "acuteShare": 0.357,
-      "straightShare": 0.455,
-      "taper": -0.466,
-      "shape": "aggressive",
+      "acuteShare": 0.195,
+      "straightShare": 0.416,
+      "taper": -0.545,
+      "shape": "friendly",
       "declared": "stable"
     }
   }

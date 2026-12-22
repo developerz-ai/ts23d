@@ -23,9 +23,9 @@ import {
   weather,
 } from '@developerz.ai/ts23d';
 import { BRONZE } from './bronze.ts';
+import { deck, T } from './deck.ts';
 import { crateMesh, DOOR, doorFrame, doorLeaf } from './exhibits.ts';
 
-const DECK = hex('#d8d2c6');
 const STEEL = hex('#5d6266');
 const FRAME_PAINT = hex('#2e3b45');
 const BELL = hex('#e6dccd');
@@ -38,7 +38,6 @@ const OIL = hex('#14110e');
 const SOAK = hex('#3a2c1e');
 const LEAD = hex('#1c1c1e');
 const IRON = hex('#2c2b29');
-const T = 0.1; // deck top
 
 // The clips: pure functions of their options, rendered once at module load.
 const creak = sound.mechanism({
@@ -125,15 +124,15 @@ const BELL_PROFILE: readonly (readonly [number, number])[] = [
   [0.001, 0.25],
 ];
 
-/** LOD2 bell: the outside run only, crown to lip and in to the sound-bow. */
+/** LOD2 bell: the outside run only, from the sound-bow out round the lip and up to the crown. */
 const BELL_FAR: readonly (readonly [number, number])[] = [
-  [0.001, 0.25],
-  [0.06, 0.245],
-  [0.093, 0.19],
-  [0.1, 0.14],
-  [0.138, 0.04],
-  [0.15, 0],
   [0.128, 0],
+  [0.15, 0],
+  [0.138, 0.04],
+  [0.1, 0.14],
+  [0.093, 0.19],
+  [0.06, 0.245],
+  [0.001, 0.25],
 ];
 
 /**
@@ -520,15 +519,7 @@ export const sound_demo = defineAsset({
   hero: { azDeg: -32, elDeg: 27 },
   budget: { triangles: [8000, 3000, 1200] },
   build(ctx) {
-    ctx.part(
-      'deck',
-      box({
-        size: [1.2, 3.4, T],
-        color: DECK,
-        strip: 'wood_weathered',
-        bevel: ctx.pick([0.01, 0.005, 0]),
-      }),
-    );
+    ctx.part('deck', deck(ctx.lod, ctx.rng.fork('deck')));
     door(ctx, -1.2);
     bellStand(ctx, -0.35);
     const box3: readonly [number, number, number] = [0.8, 0.6, 0.6];

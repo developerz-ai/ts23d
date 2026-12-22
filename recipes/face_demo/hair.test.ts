@@ -3,10 +3,9 @@
 
 import { describe, expect, it } from 'bun:test';
 import { type BuildContext, createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { CLOTHED, PLINTH_TOP } from '../_lib/face/bust.ts';
+import { bustCards, PLINTH_TOP } from '../_lib/face/bust.ts';
 import { hairSculpt, scalpOf } from '../_lib/face/hair.ts';
 import { type CardHairStyle, cardHair } from '../_lib/face/hair-cards.ts';
-import { faceCardStyle } from '../_lib/face/hair-strands.ts';
 import { withoutStrays } from '../_lib/face/hair-stray.ts';
 import { faceHead } from '../_lib/face/head.ts';
 import { LEFT, MIDLINE } from '../_lib/face/landmarks.ts';
@@ -20,20 +19,12 @@ const s = head.scale;
 const lobe = head.map(LEFT.earLobe);
 /** What the plinth stands on, in the head's frame. */
 const floor = BASE_Z - PLINTH_TOP;
+const form = torsoForm(head, character.race.body.shoulders, outfit.inset);
 
 function elfStyle(): CardHairStyle {
   const cap = hairSculpt(head, hair, 0);
-  // The dressed bust as `buildFaceBust` has it: what the fall slides over.
-  const form = torsoForm(head, character.race.body.shoulders, outfit.inset);
-  const style =
-    cap &&
-    faceCardStyle(
-      head,
-      hair,
-      cap,
-      (p) => Math.min(cap.field(p), form.field(p) - CLOTHED * s),
-      floor,
-    );
+  // As `buildFaceBust` has it: the dressed bust it slides over, the floor it ends above.
+  const style = cap && bustCards(head, CHARACTERS.elf, cap, form);
   if (!style) throw new Error('the elf has no hair');
   return style;
 }
@@ -98,7 +89,9 @@ describe('face_elf long hair', () => {
     // hair. (None is long enough for the floor any more: the rule still refuses a point under it.)
     expect(front).toBeGreaterThan(0);
     const occ = head.map(MIDLINE.occiput);
-    expect(stray([occ[0], 0, floor - 0.002], occ)).toBe(true);
+    // Under the middle of the body, which ends there: only the floor tells the two points apart.
+    const foot = (dz: number): boolean => stray([form.axis[0], 0, floor + dz], occ);
+    expect([foot(0.002), foot(-0.002)]).toEqual([false, true]);
     expect(kept / all).toBeGreaterThan(0.98);
   }, 120_000);
 });

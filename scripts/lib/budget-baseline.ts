@@ -1,7 +1,8 @@
 // The triangle-band ratchet: assets over their class band (scripts/lib/budget-bands.ts) on
 // 2026-11-19, with the counts they shipped then and what their owner should do next. Listed assets
 // warn while they do not grow; an asset fixed (inside its band, or a README `Budget why:` line)
-// must be deleted here. Only ever delete entries: scripts/budget-bands.test.ts freezes the list.
+// must be deleted here. The list only shrinks: delete an entry or lower its counts, never add or raise
+// one. scripts/budget-bands.test.ts freezes it.
 
 import type { Triple } from './budget-bands.ts';
 
@@ -13,18 +14,6 @@ export interface BaselineEntry {
 }
 
 export const BUDGET_BASELINE: Readonly<Record<string, BaselineEntry>> = {
-  asteroid: {
-    triangles: [17000, 1356, 148],
-    next: 'LOD0 only: write why a rock that fills the screen needs it, or reduce to 10k',
-  },
-  asteroid_b: {
-    triangles: [15705, 1473, 140],
-    next: 'LOD0 only: write why a rock that fills the screen needs it, or reduce to 10k',
-  },
-  asteroid_c: {
-    triangles: [17523, 1485, 148],
-    next: 'LOD0 only: write why a rock that fills the screen needs it, or reduce to 10k',
-  },
   boxcar: {
     triangles: [18534, 7330, 1040],
     next: 'reduce LOD2 to 800 (trucks as blocks)',

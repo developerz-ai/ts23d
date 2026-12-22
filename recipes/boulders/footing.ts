@@ -178,7 +178,7 @@ function tufts(ctx: BuildContext, rng: Rng, l: number, w: number): Mesh {
   for (let t = 0; t < count; t++) {
     const a = rng.range(0, Math.PI * 2);
     const far = rng.range(0.0, 0.1);
-    const root: Vec3 = [dmath.cos(a) * (l / 2 + far), dmath.sin(a) * (w / 2 + far), 0.02];
+    const root = [dmath.cos(a) * (l / 2 + far), dmath.sin(a) * (w / 2 + far)] as const;
     const blades = ctx.pick([15, 6, 0]);
     for (let k = 0; k < blades; k++) {
       const yaw = rng.range(0, Math.PI * 2);
@@ -186,7 +186,8 @@ function tufts(ctx: BuildContext, rng: Rng, l: number, w: number): Mesh {
       const lean = h * rng.range(0.25, 0.75);
       const wide = rng.range(0.006, 0.01) * (ctx.lod === 1 ? 2 : 1);
       const [dx, dy] = [dmath.cos(yaw), dmath.sin(yaw)];
-      const foot: Vec3 = [root[0] + dx * 0.025, root[1] + dy * 0.025, root[2] - 0.03];
+      // From the floor up through the bank of soil: under it, the set would stand on its grass.
+      const foot: Vec3 = [root[0] + dx * 0.025, root[1] + dy * 0.025, 0];
       const tone = mix(BLADE, STRAW, rng.next());
       // A blade is seen from either side, so it has a front and a back, each with its own normals.
       for (const face of [1, -1] as const) {

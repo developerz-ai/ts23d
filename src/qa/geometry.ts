@@ -22,11 +22,11 @@ export class TriangleGrid {
   }
 
   /** Least distance from any of the points (xyz after xyz) to the surface, searched out to
-   *  `radius`; Infinity when all are farther. */
+   *  `radius` (0 asks for contact alone); Infinity when all are farther. */
   nearestOf(points: Float64Array, radius: number): number {
     let best = radius;
     let found = false;
-    for (let i = 0; i < points.length && best > 0; i += 3) {
+    for (let i = 0; i < points.length && !(found && best === 0); i += 3) {
       const d = this.bvh.nearest(points[i] ?? 0, points[i + 1] ?? 0, points[i + 2] ?? 0, best);
       if (d === Infinity) continue;
       best = d;

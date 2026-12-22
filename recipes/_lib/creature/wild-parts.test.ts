@@ -1,11 +1,11 @@
-// wild-parts.ts: `withinBox` drops whole cards (connected pieces), whatever order a triangle lists
+// wild-box.ts: `withinBox` drops whole cards (connected pieces), whatever order a triangle lists
 // its corners in, and never emits an index past the kept vertices (failure first: a triangle
 // listed [2, 1, 0] used to split into two pieces and leave a dangling 0xffffffff index).
 
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '@developerz.ai/ts23d';
 import { lifted } from './wild.ts';
-import { withinBox } from './wild-parts.ts';
+import { withinBox } from './wild-box.ts';
 
 /** Triangles over the given points (unit normals, flat UVs and colours). */
 function mesh(points: readonly (readonly [number, number, number])[], tris: number[]): Mesh {

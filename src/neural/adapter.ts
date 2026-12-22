@@ -57,6 +57,8 @@ export interface NeuralJob<T extends NeuralTask = NeuralTask> {
   readonly model?: string;
   /** Bytes of every input the request names, keyed by their sha256. */
   readonly inputs?: ReadonlyMap<string, Uint8Array>;
+  /** Set when `held` said the job is paid for: fetch that result, or throw. Never create anew. */
+  readonly resumeOnly?: boolean;
 }
 
 /** Paid outputs in hand that are not kept yet: running the same request again fetches them from the
@@ -88,7 +90,8 @@ export interface NeuralAdapter {
   /** Credits `job` is expected to cost; nothing is sent. NaN = this job cannot be priced. */
   estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>;
   /** True when running `job` would only fetch results this machine has already paid for (an earlier
-   *  run did not get to keep them), so it costs nothing. Anything less certain is false. */
+   *  run did not get to keep them), so it costs nothing. Anything less certain is false. That may
+   *  have changed when the job runs, so an adapter with `held` must obey `resumeOnly`. */
   held?(job: NeuralJob): boolean | Promise<boolean>;
   /** Credits left on the account (a free call). */
   balance?(): Promise<{ readonly balance: number }>;

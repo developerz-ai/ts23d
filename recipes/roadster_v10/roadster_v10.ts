@@ -97,7 +97,7 @@ function trunkTub(lod: Lod): Mesh {
     bx([-2.04, -0.6, 0.46], [-1.98, 0.6, 0.9], C.liner, 'plastic'),
     bx([-1.38, -0.6, 0.46], [-1.36, 0.6, 0.88], C.liner, 'plastic'),
     // Drip channel under the lid's front shut line.
-    bx([-1.345, -0.64, 0.86], [-1.3, 0.64, 0.9], C.liner, 'plastic'),
+    bx([-1.365, -0.64, 0.86], [-1.3, 0.64, 0.9], C.liner, 'plastic'),
   ];
   // Side liners run out to the quarters' inner flange (0.607 m): no slit beside the open lid.
   for (const s of [1, -1])
@@ -280,6 +280,8 @@ const roadster = defineFamily({
       doorClearOf: ['door_jambs', 'quarter_l', 'quarter_r'],
       trunkClearOf: TRUNK_CLEAR,
     });
+    // What lies on the skin is lifted a few millimetres over its far chords, by design.
+    const film = lod === 0 ? {} : { connect: { as: 'rest' as const } };
     // Static body trim: splitter, screen surround, wipers, gills, mouth, badges, plate.
     const ws = windscreen(S, lod);
     const g = gills(S, lod);
@@ -293,8 +295,10 @@ const roadster = defineFamily({
         badges(S, lod),
         rearPlate(S, lod),
       ]),
+      // The black-out band is a film lifted over the coarser far skin (`rearBlackout`).
+      film,
     );
-    if (lod < 2) ctx.part('road_film', spatter.shell);
+    if (lod < 2) ctx.part('road_film', spatter.shell, film);
     ctx.part('windscreen_frame', ws.frame);
     ctx.part('door_jambs', bothSides(doorJambs(S, lod)), { paint: 'body' });
     if (lod < 2) ctx.part('wipers', wipers(S, lod));

@@ -23,9 +23,9 @@ const plate = (rows: number, r: number) => ({
 });
 
 it('a thousand holes: every pair of 32,000 edges compared took over a minute', () => {
-  const t0 = performance.now();
+  const t0 = process.cpuUsage();
   expect(insetRegion(plate(25, 2), 0.1)?.holes).toHaveLength(1000);
-  expect(performance.now() - t0).toBeLessThan(5000); // 0.06 s on a free core
+  expect(process.cpuUsage(t0).user).toBeLessThan(5_000_000); // 0.06 s on a free core
 });
 
 it('a row and a column of ten thousand holes: each is compared with the few level with it', () => {
@@ -51,9 +51,9 @@ it('a row and a column of ten thousand holes: each is compared with the few leve
     holes: Array.from({ length: n }, (_, i) => square(0, i * 3)),
   };
   for (const region of [row, column]) {
-    const t0 = performance.now();
+    const t0 = process.cpuUsage();
     expect(insetRegion(region, 0.1)?.holes).toHaveLength(n);
-    expect(performance.now() - t0).toBeLessThan(5000); // 0.05 s on a free core; all pairs: 10 s
+    expect(process.cpuUsage(t0).user).toBeLessThan(5_000_000); // 0.05 s on a free core; all pairs: 10 s
   }
 });
 
@@ -62,9 +62,9 @@ it('a comb with ten thousand teeth: they share their x, not their y', () => {
   for (let i = 0; i < 10_000; i++)
     outer.push([9, i * 2], [9, i * 2 + 1], [5, i * 2 + 1], [5, i * 2 + 2]);
   outer.push([0, 20_000]);
-  const t0 = performance.now();
+  const t0 = process.cpuUsage();
   expect(insetRegion({ outer, holes: [] }, 0.1)).not.toBeNull();
-  expect(performance.now() - t0).toBeLessThan(5000);
+  expect(process.cpuUsage(t0).user).toBeLessThan(5_000_000);
 });
 
 it('an outline that retreats past its hole is refused, though nothing crosses', () => {

@@ -11,8 +11,8 @@ import {
   triangleCount,
 } from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
-import { box } from '../primitives/index.ts';
-import { duplicateTriangles, runQa } from '../qa/index.ts';
+import { beam, box } from '../primitives/index.ts';
+import { runQa } from '../qa/index.ts';
 import { type RoofMeshOptions, roof, roofInfo, roofMesh } from './roof.ts';
 import { type RoofType, ridgeHeight, roofShape } from './roof-shape.ts';
 
@@ -199,16 +199,22 @@ describe('roof', () => {
   });
 
   it('draws every crease once, also one that ends on a centre line (-0 and 0 are one place)', () => {
-    for (const type of ['gable', 'hip', 'gambrel', 'mansard'] as const) {
-      const house = defineAsset({
-        name: 'house',
-        kind: 'building',
-        budget: { triangles: [20000, 6000, 800] },
-        build: (ctx) => ctx.part('roof', roofMesh({ ...base, type }, ctx.lod)),
-      });
-      for (const lod of [0, 1] as Lod[])
-        expect(duplicateTriangles(compile(house, { lod }))).toEqual([]);
-    }
+    // Ridges, hips and knees of each shape.
+    for (const [type, creases] of [
+      ['gable', 1],
+      ['hip', 5],
+      ['gambrel', 3],
+      ['mansard', 13],
+    ] as const)
+      for (const lod of [0, 1] as Lod[]) {
+        const tris = (caps: boolean): number =>
+          triangleCount(roofMesh({ ...base, type, caps }, lod));
+        const segments = lod === 0 ? 8 : 5;
+        const one = triangleCount(
+          beam({ from: [0, 0, 0], to: [1, 0, 0], width: 0.1, segments, color: base.color }),
+        );
+        expect([type, lod, (tris(true) - tris(false)) / one]).toEqual([type, lod, creases]);
+      }
   });
 
   it('passes QA on a house at every LOD (attached, chimney clears the slope)', () => {

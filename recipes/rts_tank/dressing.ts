@@ -16,12 +16,9 @@ import {
 } from '@developerz.ai/ts23d';
 import { BONE, BRASS, IRON, SLATE, tube } from '../_lib/rts/style.ts';
 import { boltUp } from './bolt.ts';
+import { BEVEL, CREASE, FOOT, HALF_W } from './hull.ts';
 
-/** Glacis line in XZ: front foot (2.62, 0.93) → deck crease (1.55, 1.42). */
-const FOOT = { x: 2.62, z: 0.93 } as const;
-const CREASE = { x: 1.55, z: 1.42 } as const;
 const GLACIS = dmath.atan2(CREASE.z - FOOT.z, FOOT.x - CREASE.x);
-const HALF_W = 1.485;
 /** Ash tool shafts. */
 const SHAFT: Vec3 = [0.3, 0.2, 0.1];
 
@@ -63,23 +60,13 @@ export function hullDressing(lod: Lod, deck: number): Mesh | null {
   // Two applique plates, a 6 cm shut-line between them down the centre.
   for (const s of [1, -1])
     out.push(onGlacis(0.42, s * 0.72, [slope * 0.72, 1.38, 0.045], BONE, lod === 0 ? 0.012 : 0));
-  // Weld beads: the deck crease and the deck's side edges.
-  out.push(tube(lod, [CREASE.x, -HALF_W, deck], [CREASE.x, HALF_W, deck], 0.018, 0.018, SLATE));
-  for (const s of [1, -1])
-    out.push(
-      tube(
-        lod,
-        [-2.3, s * HALF_W, deck - 0.01],
-        [CREASE.x, s * HALF_W, deck - 0.01],
-        0.016,
-        0.016,
-        SLATE,
-      ),
-    );
+  // A weld bead across the deck's crease; the side edges are ground to a bevel (hull.ts).
+  const flat = HALF_W - BEVEL;
+  out.push(tube(lod, [CREASE.x, -flat, deck], [CREASE.x, flat, deck], 0.018, 0.018, SLATE));
   if (lod === 1) return merge(out);
   // Spare links hung across the glacis foot (they double as extra armour).
   for (let i = 0; i < 4; i++)
-    out.push(onGlacis(0.82, -0.45 + i * 0.3, [0.24, 0.26, 0.06], IRON, 0.008, 'iron_rust'));
+    out.push(onGlacis(0.78, -0.45 + i * 0.3, [0.24, 0.26, 0.06], IRON, 0.008, 'iron_rust'));
   for (const s of [1, -1]) {
     // Engine-deck hatches beside the team panel, with bolt rows.
     out.push(

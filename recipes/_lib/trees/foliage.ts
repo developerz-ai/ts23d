@@ -43,8 +43,8 @@ export interface LeafDetail {
   readonly flat: boolean;
 }
 
-/** Lowest point any spray may reach, metres above the ground (the crown sways). */
-const CLEAR = 0.6;
+/** Lowest point any part of a spray may reach, metres above the ground (the crown sways). */
+export const CLEAR = 0.6;
 
 export function foliage(
   tree: Skeleton,
@@ -82,9 +82,14 @@ export function foliage(
       const shade = r.range(1 - leaf.vary, 1);
       const flip = r.next() < 0.5;
       const long = leaf.size[0] * size;
-      // Sprays near the ground are shortened, never pushed into it.
-      const room = (node.p[2] - CLEAR) / Math.max(1e-6, -dir[2] * long);
-      const len = dir[2] < 0 ? long * Math.min(1, Math.max(0.3, room)) : long;
+      // Sprays near the ground are shortened, and left out where not even a third would fit: how far one
+      // hangs below its own middle line is at most its half width and its arch.
+      const arch = detail.flat ? 0 : leaf.bend * long;
+      const level = Math.sqrt(Math.max(0, 1 - dir[2] * dir[2]));
+      const room = node.p[2] - CLEAR - level * (0.5 * leaf.size[1] * size + arch);
+      const fits = dir[2] < 0 ? Math.min(1, room / Math.max(1e-6, -dir[2] * long)) : 1;
+      if (room < 0 || fits < 0.3) continue;
+      const len = long * fits;
       const centre = add(node.p, scale(dir, len * 0.6));
       const facing = outward(masses, light, centre);
       const tint = hue[massOf(masses, centre).mass] ?? [1, 1, 1];

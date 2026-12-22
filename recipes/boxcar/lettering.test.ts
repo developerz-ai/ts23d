@@ -1,11 +1,11 @@
 // The road name stands whole on the boards. Failure first: painted straight across the frame it
 // broke at every post and brace ("CLIN(HFI ELD", "NORF( LK & WESTERM").
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, measureText } from '@developerz.ai/ts23d';
+import { boundsOf, compile, createRng, measureText, type Vec3 } from '@developerz.ai/ts23d';
 import { boxcar, boxcar_nw } from './boxcar.ts';
 import { type Face, type Line, type Span, setLine } from './lettering.ts';
-import { covers, frameOf } from './sides.ts';
-import { BOARD_TONES } from './wear.ts';
+import { boardPanel, covers, frameOf } from './sides.ts';
+import { BOARD_TONES, wearOf } from './wear.ts';
 
 const ROMAN: Face = { font: 'serif', weight: 0.13 };
 const HALF = 12.573 / 2;
@@ -108,6 +108,28 @@ describe('boxcar boards', () => {
     // A board back at the paint chip among neighbours faded to two thirds of it was 2.1 times.
     const tones = Object.values(BOARD_TONES);
     expect(Math.max(...tones) / Math.min(...tones)).toBeLessThan(1.5);
+  });
+
+  it('wear those tones: one a board, from soaked to renewed', () => {
+    // Under the rain wash and with the rails far below, a board's tone is all that sets it apart.
+    const [paint, n, h]: readonly [Vec3, number, number] = [[0.5, 0.2, 0.1], 40, 0.05];
+    const side = boardPanel([3, 1.33, 0], [-2, 0, 0], [0, 0, n * h], n, 0, paint, 1);
+    const worn = (boards: boolean): Float32Array =>
+      wearOf(createRng(2), paint, { z0: 0, h }).painted(side, { boards, ground: -10 }).colors;
+    const [toned, plain] = [worn(true), worn(false)];
+    const boards = new Map<number, number[]>();
+    for (let t = 0; t < side.indices.length; t += 3) {
+      const ids = [0, 1, 2].map((k) => side.indices[t + k] ?? 0);
+      const z = ids.reduce((sum, i) => sum + (side.positions[i * 3 + 2] ?? 0) / 3, 0);
+      const k = Math.floor(z / h);
+      const of = ids.map((i) => (toned[i * 3] ?? 0) / (plain[i * 3] ?? 1));
+      boards.set(k, [...(boards.get(k) ?? []), ...of]);
+    }
+    expect(boards.size).toBe(n);
+    for (const of of boards.values()) expect(Math.max(...of) - Math.min(...of)).toBeLessThan(1e-5);
+    const tones = [...boards.values()].map((of) => of[0] ?? 0);
+    expect(Math.max(...tones)).toBeCloseTo(BOARD_TONES.renewed, 5);
+    expect(Math.min(...tones)).toBeCloseTo(BOARD_TONES.soaked, 5);
   });
 
   it('run along the car, as sheathed (NARA photo), not up it', () => {

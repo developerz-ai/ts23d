@@ -1,15 +1,14 @@
-// Scales and plates — the secondary/tertiary surface: at LOD0 the scales are VDM stamps
-// (stamps.ts); this module keeps the zones they read (belly, dorsal, armour), a cellular (Worley)
-// pattern for the LOD1 scale paint, and the belly plates (relief at LOD0); the belly,
-// throat and tail underside carry transverse plates (ochre, dark seams) like a croc's ventral
-// scutes. Colour zones too: crimson back, ember flank, cream belly, darker toward the ground.
-// Pure functions of position (hash, not rng: the same point always gets the same scale).
+// Colour zones and belly plates. The scales and the plates' seams are on the sheet (hide.ts, laid on by
+// charts.ts); this module says where the belly, the back and the armoured places are, counts the
+// transverse plates down the throat, belly and tail underside (like a croc's ventral scutes) and
+// paints the hide: crimson back, ember flank, cream belly, ragged dark saddles, darker toward the
+// ground. Pure functions of position (hash, not rng: the same point always gets the same tone).
 
 import type { Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
 import { mixRgb, smoothstep, v3 } from '../_lib/creature/curve.ts';
 import type { Relief } from '../_lib/creature/sculpt-part.ts';
-import { neckPath, tailPath, tailRadius } from './lines.ts';
+import { neckPath, tailPath, tailRadius, trunkLine } from './lines.ts';
 import { C } from './palette.ts';
 import { socketsRegion } from './shoulder.ts';
 
@@ -64,6 +63,10 @@ function scaleAt(p: Vec3, size: number, seed: number): { dome: number; id: numbe
   return { dome: smoothstep(0, 0.45, edge), id: c.id };
 }
 
+/** Length of a belly plate and of one under the tail, metres. */
+export const PLATE = 0.16;
+export const TAIL_PLATE = 0.13;
+
 /** Transverse plate profile along `u` metres: 0 at the seams, 1 on the plate. */
 function plateAt(u: number, pitch: number): number {
   const f = u / pitch - Math.floor(u / pitch);
@@ -86,6 +89,18 @@ export function nearest(path: readonly Vec3[], p: Vec3): { t: number; d: number;
   return best;
 }
 
+const TRUNK = trunkLine().path;
+/** Metres from the head to each node of the trunk's line. */
+const METRES = [0];
+for (const [i, p] of TRUNK.slice(1).entries())
+  METRES.push((METRES[i] ?? 0) + v3.len(v3.sub(p, TRUNK[i] ?? p)));
+
+function metresAlong(p: Vec3): number {
+  const x = nearest(TRUNK, p).t * (TRUNK.length - 1);
+  const i = Math.min(TRUNK.length - 2, Math.floor(x));
+  return (METRES[i] ?? 0) + ((METRES[i + 1] ?? 0) - (METRES[i] ?? 0)) * (x - i);
+}
+
 const NECK = neckPath();
 const TAIL = tailPath();
 
@@ -106,31 +121,13 @@ export function bellyOf(p: Vec3): { w: number; u: number } {
     smoothstep(0.42, 0.25, Math.abs(rel[1]) / (n.d || 1)) *
     smoothstep(0.02, 0.12, n.t);
   // Plates along the torso run across X; along the neck they run across its length.
-  return throat > torso ? { w: throat, u: n.t * 2.6 } : { w: torso, u: x };
+  // One count from the jaw to the tail's root: throat and belly plates meet on the chest.
+  return { w: Math.max(throat, torso), u: metresAlong(p) };
 }
 
 const SEED = 7;
-/** Scale sizes (metres): chunky stylised scales, larger on the body than on the tail. */
+/** Scale sizes (metres) of the sockets' relief: chunky stylised scales. */
 const BODY_SCALE = 0.12;
-const TAIL_SCALE = 0.095;
-
-/** Seam darkening and per-scale tint, kept subtle: the scales are read, not counted. */
-function scaleTint(c: Vec3, dome: number, id: number, k: number): Vec3 {
-  const m = 1 - k + k * (0.72 + 0.28 * dome) * (0.95 + 0.1 * id);
-  return [c[0] * m, c[1] * m, c[2] * m];
-}
-
-/**
- * The stamped scales' own paint (LOD0): plates, not spots. A narrow near-black gap where two
- * scales meet, each plate one even colour lifting only slightly toward its keel. The subtle tint
- * before left the hide one flat red at the hero's distance; a wide seam fading to an ember crown
- * then read as round leopard spots. A scale is 20 px there: the gap is what draws it.
- */
-function stampTint(c: Vec3, h: number, k: number): Vec3 {
-  const seam = (1 - smoothstep(0.06, 0.24, h)) * k;
-  const crown = smoothstep(0.3, 0.95, h) * k;
-  return mixRgb(mixRgb(c, C.ember, crown * 0.12), C.scaleSeam, seam * 0.85);
-}
 
 /** How much of the top of the body a point is on: torso back and the neck's crest side. */
 export function dorsalOf(p: Vec3): number {
@@ -153,7 +150,7 @@ export function armourOf(p: Vec3): number {
  * The scale hierarchy at a body point: big plates on the back, shoulders and thighs, medium
  * scales on the flanks (an area of rest: low contrast), tiny ones in the band between the belly
  * plates and the flank and in folds. Returns the dome (0 seam … 1 crown), the scale id and how
- * strongly to paint it. Only the layers a point needs are evaluated.
+ * strongly it stands. Only the layers a point needs are evaluated.
  */
 function scaleHierarchy(p: Vec3, belly: number): { dome: number; id: number; k: number } {
   const big = Math.max(dorsalOf(p), armourOf(p));
@@ -179,8 +176,8 @@ function scaleHierarchy(p: Vec3, belly: number): { dome: number; id: number; k: 
 }
 
 /**
- * Belly-plate relief (LOD0). The scales are VDM stamps (stamps.ts), except on the wing sockets:
- * they are fitted parts the stamps keep off, so they keep the cellular scale relief they fit with.
+ * Belly-plate relief (LOD0), and round the wing sockets a cellular one: the socket is a fitted part
+ * whose rim the stamps keep off, and on smooth skin that rim is one 40 cm crease.
  */
 export function bodyRelief(): Relief {
   const amp = 0.009;
@@ -189,13 +186,22 @@ export function bodyRelief(): Relief {
     amp,
     at: (p) => {
       const b = bellyOf(p);
-      const plate = b.w > 0 ? b.w * (plateAt(b.u, 0.16) - 0.5) : 0;
+      const plate = b.w > 0 ? b.w * (plateAt(b.u, PLATE) - 0.5) : 0;
       const ws = smoothstep(0.12, 0, socket(p)) * (1 - b.w);
       if (ws === 0) return amp * plate;
       const s = scaleHierarchy(p, b.w);
       return amp * (plate + ws * (s.dome - 0.5) * Math.min(1, s.k + 0.3));
     },
   };
+}
+
+/** Saddle bands: 0 between, 1 in the middle of one; ragged, and fading out above the elbows. */
+function saddleAt(p: Vec3): number {
+  const side: Vec3 = [p[0], Math.abs(p[1]), p[2]];
+  const rag = worley(side[0] / 0.3, side[1] / 0.3, side[2] / 0.3, SEED + 21).id - 0.5;
+  const u = metresAlong(p) / 0.62 + 0.28 * rag;
+  const band = Math.abs(u - Math.floor(u) - 0.5) * 2;
+  return 0.8 * smoothstep(0.55, 0.3, band) * smoothstep(0.75, 1.5, p[2] + 0.35 * rag);
 }
 
 /** Value gradient feet → head: darker and desaturated low, lighter and richer toward the head. */
@@ -211,28 +217,18 @@ export function heightGrade(c: Vec3, p: Vec3): Vec3 {
   ];
 }
 
-/** Stamp paint key (stamps.ts): relative height `h` (crown 1 … seam 0) and its weight `k`. */
-export type StampShade = (p: Vec3) => { readonly h: number; readonly k: number };
-
-export function bodyPaint(lod: number, shade?: StampShade): (p: Vec3, c: Vec3) => Vec3 {
+export function bodyPaint(): (p: Vec3, c: Vec3) => Vec3 {
   return (p, c) => {
     // Countershading: dark crimson spine, ember flanks, cream belly plates.
-    let col = mixRgb(c, C.back, dorsalOf(p) * 0.9);
+    const top = dorsalOf(p);
+    let col = mixRgb(c, C.ember, 0.45 * (1 - top));
+    // Dark saddles from the spine down the flanks, uneven: a value pattern that holds far away.
+    col = mixRgb(col, C.backDeep, Math.max(top * 0.75, saddleAt(p)));
     const b = bellyOf(p);
     if (b.w > 0) {
-      const plate = plateAt(b.u, 0.16);
+      const plate = plateAt(b.u, PLATE);
       col = mixRgb(col, mixRgb(C.bellySeam, C.belly, 0.3 + 0.7 * plate), b.w);
     }
-    const st = lod === 0 ? shade?.(p) : undefined;
-    // LOD1 carries the scales in colour (cells), and so does LOD0 where no stamp fits (the spine);
-    // elsewhere LOD0 tints the stamps: dark seams, light crowns.
-    const cells = lod === 1 ? 0.6 : lod === 0 && p[2] > 1.3 ? 1 - (st?.k ?? 1) : 0;
-    if (cells > 0 && b.w < 1) {
-      const s = scaleHierarchy(p, b.w);
-      const w = (1 - b.w) * s.k * cells;
-      col = lod === 1 ? scaleTint(col, s.dome, s.id, w) : stampTint(col, s.dome, w);
-    }
-    if (st && st.k > 0) col = stampTint(col, st.h, Math.min(1, st.k));
     return heightGrade(col, p);
   };
 }
@@ -252,12 +248,12 @@ export function tailRelief(): Relief {
     amp,
     at: (p) => {
       const b = tailBelly(p);
-      return b.w > 0 ? amp * b.w * (plateAt(b.u, 0.13) - 0.5) : 0;
+      return b.w > 0 ? amp * b.w * (plateAt(b.u, TAIL_PLATE) - 0.5) : 0;
     },
   };
 }
 
-export function tailPaint(lod: number, shade?: StampShade): (p: Vec3, c: Vec3) => Vec3 {
+export function tailPaint(): (p: Vec3, c: Vec3) => Vec3 {
   return (p, c) => {
     const n = nearest(TAIL, p);
     const top = (p[2] - n.at[2]) / tailRadius(n.t);
@@ -266,13 +262,7 @@ export function tailPaint(lod: number, shade?: StampShade): (p: Vec3, c: Vec3) =
     let col = mixRgb(c, C.back, smoothstep(-0.1, 0.6, top) * (0.6 + 0.35 * band));
     const b = tailBelly(p);
     if (b.w > 0)
-      col = mixRgb(col, mixRgb(C.bellySeam, C.belly, 0.35 + 0.65 * plateAt(b.u, 0.13)), b.w);
-    if (lod === 1 && b.w < 1) {
-      const s = scaleAt(p, TAIL_SCALE, SEED + 11);
-      col = scaleTint(col, s.dome, s.id, (1 - b.w) * 0.6 * (1 - smoothstep(0.85, 0.95, n.t)));
-    }
-    const st = lod === 0 ? shade?.(p) : undefined;
-    if (st && st.k > 0) col = stampTint(col, st.h, Math.min(1, st.k));
+      col = mixRgb(col, mixRgb(C.bellySeam, C.belly, 0.35 + 0.65 * plateAt(b.u, TAIL_PLATE)), b.w);
     return heightGrade(col, p);
   };
 }

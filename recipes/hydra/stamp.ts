@@ -41,7 +41,7 @@ export function stamp(unit: Mesh, at: Vec3, axis: Vec3, scale: number, spin = 0)
 }
 
 /** A mesh authored in a local frame, moved into the asset frame (columns x, y, z at `at`). */
-export function inFrame(mesh: Mesh, at: Vec3, x: Vec3, y: Vec3, z: Vec3): Mesh {
+export function inFrame(mesh: Mesh, at: Vec3, x: Vec3, y: Vec3, z: Vec3, size = 1): Mesh {
   const positions = new Float32Array(mesh.positions.length);
   const normals = new Float32Array(mesh.normals.length);
   for (let i = 0; i < positions.length; i += 3) {
@@ -52,7 +52,7 @@ export function inFrame(mesh: Mesh, at: Vec3, x: Vec3, y: Vec3, z: Vec3): Mesh {
     ];
     const [e, f, g] = [mesh.normals[i] ?? 0, mesh.normals[i + 1] ?? 0, mesh.normals[i + 2] ?? 1];
     for (const k of [0, 1, 2] as const) {
-      positions[i + k] = at[k] + x[k] * a + y[k] * b + z[k] * d;
+      positions[i + k] = at[k] + (x[k] * a + y[k] * b + z[k] * d) * size;
       normals[i + k] = x[k] * e + y[k] * f + z[k] * g;
     }
   }

@@ -20,6 +20,7 @@ import {
   withBakeSource,
 } from '@developerz.ai/ts23d';
 import { featureStrokes } from '../face/features.ts';
+import { lashes } from '../face/lashes.ts';
 import { type Forms, HERO_FORMS, muscleStrokes, planeStrokes } from '../face/planes.ts';
 import { eyeZone, lipZone, scalpZone, tZone } from '../face/skin-strip.ts';
 import { type Complexion, complexionZones } from '../face/skin-zones.ts';
@@ -316,15 +317,20 @@ function anatomy(b: BustRecipe, stage: number, lod: number, s?: Surface): Sculpt
       ...(b.body ? b.body(stage, s) : torsoEdits(b.l, b.torso, { neck: false })),
       ...skullStage(b, lod),
       // The orbit: room for the eyeball (the base's own pocket seals shut once the lids close
-      // in to a cell) and the snug bore behind its equator the socket joint measures.
-      {
-        shape: 'sphere',
-        at: b.eye.centre,
-        size: b.eye.r * 1.03,
-        op: 'subtract',
-        blend: b.eye.r * 0.1,
-      },
-      orbitBore({ eye: b.eye.centre, eyeR: b.eye.r }),
+      // in to a cell) and the snug bore behind its equator the socket joint measures. (A far face
+      // of its own has none: face-forms.ts `orbitEdits`.)
+      ...(lod === 2 && b.far
+        ? []
+        : [
+            {
+              shape: 'sphere' as const,
+              at: b.eye.centre,
+              size: b.eye.r * 1.03,
+              op: 'subtract' as const,
+              blend: b.eye.r * 0.1,
+            },
+            orbitBore({ eye: b.eye.centre, eyeR: b.eye.r }),
+          ]),
       ...(stage >= 2 ? planeStrokes(k, H, f) : []),
       ...(stage >= 3 ? muscleStrokes(k, H, f) : []),
       ...(stage >= 4 ? featureStrokes(k, H, f) : []),
@@ -353,10 +359,16 @@ function farFace(b: BustRecipe, skin: Surface): SculptEdit[] {
   if (!b.skull || !b.far) return [];
   const k = skullLandmarks(skullOf(b.skull, b.spec));
   const { lashes: _lashes, brows: _brows, ...zones } = b.zones ?? { lips: b.spec.lips };
+  // (Half the flush: a cheek is one or two vertices here, and at full strength a blotch.)
+  const half = (c: V = b.spec.skin): V => [
+    (c[0] + b.spec.skin[0]) / 2,
+    (c[1] + b.spec.skin[1]) / 2,
+    (c[2] + b.spec.skin[2]) / 2,
+  ];
   return [
     ...b.far(skin),
     ...(b.zones
-      ? zoneEdits(k, b.spec.H, { flush: b.spec.skin, socket: b.spec.skin, ...zones })
+      ? zoneEdits(k, b.spec.H, { socket: b.spec.skin, ...zones, flush: half(b.zones.flush) })
       : []),
   ];
 }
@@ -406,6 +418,20 @@ function inside(m: Mesh, solid: Field): boolean {
   for (let i = 0; i < P.length; i += 3)
     if (solid([P[i] ?? 0, P[i + 1] ?? 0, P[i + 2] ?? 0]) > 0) return false;
   return true;
+}
+
+/** The lashes on the built head (../face/lashes.ts), in the lash line's colour, for a bust that
+ *  gives one; from afar they are less than a pixel. */
+function lashesOn(ctx: BuildContext, b: BustRecipe, head: Mesh): Mesh | undefined {
+  const line = b.zones?.lashes;
+  if (!line || ctx.lod === 2) return undefined;
+  const { centre, r } = b.eye;
+  const eyes = [centre, [centre[0], -centre[1], centre[2]] as V].map((c) => ({ centre: c, r }));
+  return lashes(head, eyes, {
+    color: [line[0] * 0.5, line[1] * 0.5, line[2] * 0.5],
+    count: ctx.pick([22, 0, 0]),
+    steps: ctx.pick([18, 8, 0]),
+  });
 }
 
 /** Hero tier (ADR 012): LOD0 head and bust cells grow by these; the field's detail is baked. */
@@ -538,6 +564,8 @@ export function buildBust(
       src ? withBakeSource(part, src) : part,
       face ? { parent: 'face', ...(b.finish ? { finish: b.finish } : {}) } : undefined,
     );
+    const hairs = name === 'head' ? lashesOn(ctx, b, m) : undefined;
+    if (hairs) ctx.part('lashes', withFace('lashes', hairs, rig), { parent: 'face' });
   }
   // A bust with far forms gets a far eye too (D615): a ball at 0.6 of its radius, so four
   // vertices stand on its bold iris, seated in the far orbit.
@@ -546,10 +574,12 @@ export function buildBust(
     cell: farEye ? b.eye.r * 0.6 : ctx.pick([0.002, 0.0036, 0.01]),
     finish: 'cornea',
     // (Out of the coarse lids a little; LOD2's face box holds its sockets at half its cell, D551.)
-    proud: lod === 0 || farEye ? 0 : cell * 0.15,
+    proud: lod === 0 ? 0 : farEye ? b.eye.r * 0.12 : cell * 0.15,
     lidShadow: farEye ? 0.3 : 0.55,
     far: farEye,
     // The orbit's seat resolves at LOD0 only (coarser cells close a 1 cm-radius hollow).
     ...(lod === 0 ? { socketIn: 'head' } : {}),
+    // (Named: the lashes stand closer to the ball than its orbit does.)
+    ...(lod < 2 && b.zones?.lashes ? { host: 'head' } : {}),
   });
 }

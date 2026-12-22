@@ -158,10 +158,11 @@ export function bandCut(
     if (!cuts || cuts.planes.length === 0) return [ears(outline)];
     const k = cuts.axis;
     const edges = [Number.NEGATIVE_INFINITY, ...cuts.planes, Infinity];
-    return edges
-      .slice(1)
-      .map((hi, i) =>
-        ears(outline.filter((q) => q.p[k] >= (edges[i] ?? 0) - ON && q.p[k] <= hi + ON)),
-      );
+    return edges.slice(1).map((hi, i) => {
+      const lo = edges[i] ?? 0;
+      // What only lies on a band's lower plane belongs to the band below it, or it is laid twice.
+      if (outline.every((q) => q.p[k] <= lo + ON)) return [];
+      return ears(outline.filter((q) => q.p[k] >= lo - ON && q.p[k] <= hi + ON));
+    });
   });
 }

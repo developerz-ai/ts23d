@@ -1,9 +1,12 @@
 // Bark grain runs along the limb. Failure case first: the library's `sweep`, right for planks, lays the
 // bark strips a quarter turn round, which drew their fissures as rings about every trunk.
 import { describe, expect, it } from 'bun:test';
-import { type Mesh, stripRect, sweep, type Vec3 } from '@developerz.ai/ts23d';
-import { type BarkTube, barkTube } from './bark.ts';
+import { dmath, type Mesh, stripRect, sweep, type Vec3 } from '@developerz.ai/ts23d';
+import { DEFAULT_SHEET, paintedRegions, regionAt, sheetFor } from '@developerz.ai/ts23d/material';
+import { STRIP_INSET } from '../terrain/strip-inset.ts';
+import { type BarkTube, barkTube, farBark } from './bark.ts';
 import { grainShare } from './grain.ts';
+import { openJoint } from './joint.ts';
 
 const UP: Vec3 = [0, 0, 1];
 const path: readonly Vec3[] = [0, 0.4, 1.1, 2, 3.2, 4].map((z) => [0.02 * z, 0, z]);
@@ -23,6 +26,24 @@ describe('bark grain on a vertical trunk', () => {
     expect(grainShare(rings, 'bark_oak', UP)).toBeLessThan(0.05);
   });
 
+  it('one line of the strip drawn out over the whole trunk fails, though its grain runs up it', () => {
+    const m = tube();
+    const middle = (stripRect('bark_oak').v0 + stripRect('bark_oak').v1) / 2;
+    const uvs = m.uvs.map((v, i) => (i % 2 === 1 ? middle : v));
+    expect(grainShare({ ...m, uvs }, 'bark_oak', UP)).toBe(0);
+  });
+
+  it('a band drawn out over four metres fails too', () => {
+    const post = tube({
+      path: [
+        [0, 0, 0],
+        [0, 0, 4],
+      ],
+      radii: [0.5, 0.5],
+    });
+    expect(grainShare(post, 'bark_oak', UP)).toBe(0);
+  });
+
   for (const strip of ['bark_oak', 'bark_pine', 'bark_birch'] as const)
     it(`${strip}: runs up it, tapered and leaning`, () => {
       expect(grainShare(tube({ strip }), strip, UP)).toBeGreaterThan(0.98);
@@ -31,6 +52,38 @@ describe('bark grain on a vertical trunk', () => {
   it("u: 'along' turns it round on purpose", () => {
     expect(grainShare(tube({ u: 'along' }), 'bark_oak', UP)).toBeLessThan(0.05);
   });
+});
+
+describe('two parts of one trunk', () => {
+  // The oak and pine, far: roots to 1.2 m, a bole of another slope from there.
+  const bent: readonly Vec3[] = [
+    [0, 0, 0],
+    [0.06, 0, 1.2],
+    [0.09, 0, 7.6],
+  ];
+  const wide = [0.6, 0.5, 0.4];
+
+  it('each on a path of its own fails: light shows between them', () => {
+    const [roots, bole] = [
+      tube({ path: bent.slice(0, 2), radii: wide.slice(0, 2) }),
+      tube({ path: bent.slice(1), radii: wide.slice(1) }),
+    ];
+    expect(openJoint(roots, bole)).toBeGreaterThan(0.01);
+  });
+
+  for (const atScale of [false, true])
+    it(`cut from one path they share a ring${atScale ? ', at true scale too' : ''}`, () => {
+      const part = (span: readonly [number, number]): Mesh =>
+        tube({ path: bent, radii: wide, span, atScale });
+      const [roots, bole] = [part([0, 1]), part([1, 2])];
+      expect(openJoint(roots, bole)).toBe(0);
+      // The bark runs on over the ring: its last row below is its first row above.
+      const row = 13 * 2;
+      const [below, above] = [roots.uvs.slice(-row), bole.uvs.slice(0, row)];
+      below.forEach((t, i) => {
+        expect(t).toBeCloseTo(above[i] ?? -1, 6);
+      });
+    });
 });
 
 describe('bark bands', () => {
@@ -54,9 +107,69 @@ describe('bark bands', () => {
     }
   });
 
+  // A step of 0.85 of a band left the next face 0.15 of one, and drew it out six times.
+  it('no step along the bark is left with a sliver of it, whatever the rings', () => {
+    const r = stripRect('bark_oak');
+    const band = 1 - 2 * STRIP_INSET;
+    for (const step of [0.05, 0.2, 0.35, 0.5, 0.62, 0.7, 0.8].map((s) => s * band)) {
+      const even = Array.from({ length: 40 }, (_, i): Vec3 => [0, 0, i * step]);
+      const m = tube({ path: even, radii: even.map(() => 0.4) });
+      for (let ring = 0; ring + 1 < even.length; ring++) {
+        const shown = Math.abs(v(m, (ring + 1) * 13) - v(m, ring * 13)) / (r.v1 - r.v0);
+        expect(step / shown).toBeLessThan(2);
+      }
+    }
+  });
+
+  it('at true scale, no face is longer than the bark one band shows', () => {
+    const spread = path.map((p): Vec3 => [p[0], p[1], p[2] * 2]);
+    const far = tube({ path: spread, atScale: true });
+    const r = stripRect('bark_oak');
+    const band = 1 - 2 * STRIP_INSET;
+    for (let t = 0; t < far.indices.length; t += 3) {
+      const ids = [0, 1, 2].map((k) => far.indices[t + k] ?? 0);
+      const [z, f] = [ids.map((i) => far.positions[i * 3 + 2] ?? 0), ids.map((i) => v(far, i))];
+      const tall = Math.max(...z) - Math.min(...z);
+      const shown = (Math.max(...f) - Math.min(...f)) / (r.v1 - r.v0);
+      expect(tall).toBeLessThan(1.15 * band);
+      expect(tall / shown).toBeLessThan(2);
+    }
+  });
+
   it('a thin limb meets itself at the back: the first and last column show the same bark', () => {
     const m = tube({ radii: radii.map((k) => k * 0.2), sides: 5 });
     for (let ring = 0; ring < path.length; ring++)
       expect(m.uvs[ring * 6 * 2]).toBeCloseTo(m.uvs[(ring * 6 + 5) * 2] ?? -1, 6);
   });
+});
+
+describe('bark far off', () => {
+  const SIZE = 1024;
+  /** Mean colour of the painted part of a strip, linear. */
+  const mean = (strip: 'bark_oak' | 'bark_pine' | 'plain'): Vec3 => {
+    const r = stripRect(strip);
+    const { albedo } = paintedRegions(sheetFor([], { ...DEFAULT_SHEET, size: SIZE }), [
+      regionAt(0.5, (r.v0 + r.v1) / 2),
+    ]);
+    const pad = (r.v1 - r.v0) * STRIP_INSET;
+    const sum: [number, number, number] = [0, 0, 0];
+    let n = 0;
+    for (let y = Math.ceil((r.v0 + pad) * SIZE); y < (r.v1 - pad) * SIZE; y++)
+      for (let x = 0; x < SIZE; x++, n++)
+        for (const k of [0, 1, 2] as const) {
+          const c = (albedo[(y * SIZE + x) * 4 + k] ?? 0) / 255;
+          sum[k] += c <= 0.04045 ? c / 12.92 : dmath.pow((c + 0.055) / 1.055, 2.4);
+        }
+    return [sum[0] / n, sum[1] / n, sum[2] / n];
+  };
+
+  for (const strip of ['bark_oak', 'bark_pine'] as const)
+    it(`${strip}: the flat colour is what the painted bark averages to`, () => {
+      const [want, row] = [mean(strip), mean('plain')];
+      const flat = farBark(strip, () => [1, 1, 1]);
+      expect(flat.strip).toBe('plain');
+      const got = flat.color([0, 0, 0], UP);
+      for (const k of [0, 1, 2] as const)
+        expect((got[k] * row[k]) / want[k]).toBeWithin(0.93, 1.07);
+    });
 });

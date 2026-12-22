@@ -10,9 +10,10 @@ import {
   stripRect,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { along, type Body, cross, dot, len, norm, type V } from './body.ts';
-import { meshCrossing } from './crystals.ts';
+import type { Body } from './body.ts';
+import type { Crossing } from './crossing.ts';
 import { REGOLITH } from './regolith.ts';
+import { along, cross, dot, len, norm, type V } from './vec.ts';
 
 const TONES = [hex('#7d7468'), hex('#665d54'), hex('#8c806f'), hex('#5c554f')] as const;
 
@@ -55,7 +56,7 @@ const FACES = [
   [9, 8, 1],
 ] as const;
 
-export function looseBoulders(ctx: BuildContext, body: Body, rock: Mesh): Mesh {
+export function looseBoulders(ctx: BuildContext, body: Body, rock: Mesh, crossing: Crossing): Mesh {
   const rng = ctx.rng.fork('boulders');
   const strip = stripRect(REGOLITH);
   const b = new MeshBuilder();
@@ -76,13 +77,13 @@ export function looseBoulders(ctx: BuildContext, body: Body, rock: Mesh): Mesh {
     if (n[2] > 0.8 || at[2] > crown) continue;
     if (body.pockets.some((p) => len(p.at[0] - at[0], p.at[1] - at[1], p.at[2] - at[2]) < 1.3))
       continue;
-    const hit = meshCrossing(rock, at, n, 1.5);
-    if (hit === undefined) continue;
+    const hit = crossing(at, n, 1.5);
+    if (!hit) continue;
     const r = i < 5 ? draw.range(0.3, 0.46) : draw.range(0.1, 0.26);
     const t = norm(cross(n, Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
     const s = cross(n, t);
     const [a, c, h] = [draw.range(0.95, 1.5), draw.range(0.7, 1.1), draw.range(0.55, 0.85)];
-    const foot = along(along(at, n, hit), n, r * h * 0.35);
+    const foot = along(along(at, n, hit.d), n, r * h * 0.35);
     const pts = CORNERS.map((q): V => {
       const k = (r / G) * draw.range(0.5, 1.12);
       return along(along(along(foot, t, q[0] * k * a), s, q[1] * k * c), n, q[2] * k * h);
@@ -92,7 +93,7 @@ export function looseBoulders(ctx: BuildContext, body: Body, rock: Mesh): Mesh {
       const [p0, p1, p2] = f.map((k) => pts[k] ?? foot);
       if (!p0 || !p1 || !p2) continue;
       // Faces wholly under the rock's skin are never seen.
-      if ([p0, p1, p2].every((p) => dot(along(p, at, -1), n) < hit - 0.03)) continue;
+      if ([p0, p1, p2].every((p) => dot(along(p, at, -1), n) < hit.d - 0.03)) continue;
       const nf = norm(cross(along(p1, p0, -1), along(p2, p0, -1)));
       const k = 0.85 + 0.3 * draw.next();
       const ids = [p0, p1, p2].map((p) =>

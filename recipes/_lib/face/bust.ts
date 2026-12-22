@@ -16,17 +16,19 @@ import {
   type Vec3,
   weather,
 } from '@developerz.ai/ts23d';
+import type { Form } from '../bust/drape/form.ts';
 import { type Outfit, sewn } from '../bust/drape/tailor.ts';
 import { type EyeSpec, eyes } from '../bust/eye.ts';
 import { surface } from '../bust/kit.ts';
 import { plinth } from '../bust/plinth.ts';
 import { browHairs } from './brow-hairs.ts';
 import { bared, browTone, onPores, skinOf } from './bust-skin.ts';
-import { type HairStyle, hairSculpt, scalpOf } from './hair.ts';
-import { cardHair } from './hair-cards.ts';
+import { type HairSculpt, type HairStyle, hairSculpt, scalpOf } from './hair.ts';
+import { type CardHairStyle, cardHair } from './hair-cards.ts';
 import { faceCardStyle } from './hair-strands.ts';
 import { type FaceHead, faceHead } from './head.ts';
 import { LEFT, mirrorY } from './landmarks.ts';
+import { lashes } from './lashes.ts';
 import { onFineStrip } from './skin-strip.ts';
 import type { Character } from './spec.ts';
 import { teethRows } from './teeth.ts';
@@ -45,7 +47,7 @@ export interface FaceBust {
 export const PLINTH_TOP = 0.05;
 const SOCLE = 0.135;
 /** How far an outfit stands off the form, about: what hair falls round. */
-export const CLOTHED = 0.016;
+const CLOTHED = 0.016;
 
 /** The brows as hairs on the near LODs' skin (the far LOD's are paint). */
 function brows(ctx: BuildContext, head: FaceHead, b: FaceBust): Mesh | undefined {
@@ -75,6 +77,33 @@ function brows(ctx: BuildContext, head: FaceHead, b: FaceBust): Mesh | undefined
     rng: ctx.rng.fork('brows'),
   });
   return onFineStrip(hairs, 'plain', 1);
+}
+
+/** The lashes on the built skin (./lashes.ts); from afar they are less than a pixel. */
+function lashesOn(ctx: BuildContext, skin: Mesh, head: FaceHead): Mesh | undefined {
+  if (ctx.lod === 2) return undefined;
+  const eyes = [LEFT.eye, mirrorY(LEFT.eye)].map((at) => ({
+    centre: head.map(at),
+    r: 0.0128 * head.sizeAt(at),
+  }));
+  return lashes(skin, eyes, {
+    color: LASH,
+    count: ctx.pick([22, 0, 0]),
+    steps: ctx.pick([18, 8, 0]),
+  });
+}
+const LASH: Vec3 = [0.018, 0.012, 0.009];
+
+/** The strand cards of a bust's hair. Long hair drapes over the clothes: it needs the whole bust to
+ *  fall round, and what the plinth stands on to end above. */
+export function bustCards(
+  head: FaceHead,
+  b: FaceBust,
+  hair: HairSculpt,
+  form: Form,
+): CardHairStyle | null {
+  const round = (p: Vec3): number => Math.min(hair.field(p), form.field(p) - CLOTHED * head.scale);
+  return faceCardStyle(head, b.hair, hair, round, BASE_Z - PLINTH_TOP);
 }
 
 export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
@@ -125,12 +154,13 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
       ...(name === 'skin' ? { finish: name } : {}),
     });
   }
+  // (A part of their own: open sheets in the skin, the eyeball's seat could not be measured.)
+  const lash = parts['skin'] && lashesOn(ctx, parts['skin'], head);
+  if (lash) ctx.part('lashes', up(lash));
   const brow = brows(ctx, head, b);
   if (brow) ctx.part('brows', up(brow));
   if (hair) {
-    // Long hair drapes over the clothes: it needs the whole bust to fall round.
-    const round = (p: Vec3): number => Math.min(hair.field(p), form.field(p) - CLOTHED * s);
-    const style = faceCardStyle(head, b.hair, hair, round, -lift[2]);
+    const style = bustCards(head, b, hair, form);
     if (style) cardHair(ctx, style, 'hair_strands', { move: up });
   }
   // The plinth: turned stone that has stood about (chipped arrises, dust on its ledges, damp

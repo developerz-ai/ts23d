@@ -164,6 +164,7 @@ export async function runGeneration(
     recover: async () =>
       failed('kubeez image: an earlier create of it ended without an answer', lookUp),
     post,
+    resumeOnly: job.resumeOnly,
     // Before it is sent (an upload failed) nothing was asked for.
     refused: (e) => !sent || refused(e),
   });

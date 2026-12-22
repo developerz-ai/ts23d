@@ -51,7 +51,14 @@ export interface MeshyTasks {
   readonly jobMs: number;
   readonly store: () => PendingStore;
   /** Create (or resume) one task and poll it to SUCCEEDED, within `deadline`. */
-  run(path: string, body: object, what: string, deadline: Deadline): Promise<MeshyDone>;
+  run(
+    path: string,
+    body: object,
+    what: string,
+    deadline: Deadline,
+    /** Only resume a task that is there already: creating one throws. */
+    resumeOnly?: boolean,
+  ): Promise<MeshyDone>;
   /** The task `run` would resume for this body: already created, nothing more to pay. */
   held(path: string, body: object): string | undefined;
   /** Authenticated GET of an API path (library, balance): costs no credits. */
@@ -129,6 +136,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     body: object,
     what: string,
     deadline: Deadline,
+    resumeOnly?: boolean,
   ): Promise<MeshyDone> {
     const { net, api } = wire(deadline);
     const busy = (e: unknown): never => {
@@ -175,6 +183,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       },
       post,
       refused,
+      resumeOnly,
     }).catch(busy);
     for (;;) {
       const s = (await wirePoll(api, `${base}/${path}/${id}`, `poll ${what}`, deadline).catch(

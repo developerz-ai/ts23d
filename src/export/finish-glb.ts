@@ -6,7 +6,7 @@
 // theirs. Nodes, geometry accessors, animations, physics and audio are untouched; provenance goes
 // to `extras.ts23d.<key>` (`finish` / `hero`). Byte-deterministic.
 
-import { Ts23dError } from '../core/index.ts';
+import { isTs23dError, Ts23dError } from '../core/index.ts';
 import { readGlb } from '../neural/index.ts';
 import type { Json } from './bin-writer.ts';
 import { concat, packGlb, records } from './container.ts';
@@ -37,10 +37,19 @@ const invalid = (cause: string): never => {
   });
 };
 
-/** Split a GLB into its JSON and BIN chunks; a damaged file throws T3D_IMPORT_GLB (`readGlb`). */
+/**
+ * Split a GLB into its JSON and BIN chunks. Anything else throws T3D_FINISH_INVALID, this layer's
+ * code, with what the reader found and its fix.
+ */
 export function readGlbChunks(glb: Uint8Array): { json: Json; bin: Uint8Array } {
-  const { json, bin } = readGlb(glb);
-  return { json, bin: bin ?? new Uint8Array() };
+  try {
+    const { json, bin } = readGlb(glb);
+    return { json, bin: bin ?? new Uint8Array() };
+  } catch (e) {
+    if (!isTs23dError(e)) throw e;
+    const cause = e.message.slice(e.code.length + 2);
+    throw new Ts23dError('T3D_FINISH_INVALID', { cause, fix: e.fix });
+  }
 }
 
 /** Mesh indices reachable from the scene's root nodes (LOD0; MSFT_lod alternates sit outside). */

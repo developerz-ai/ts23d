@@ -4,8 +4,8 @@
 // the face and of the segment to the three sides (Ericson, Real-Time Collision Detection §5.1.9),
 // so a rod through the middle of an open sheet is found however long the rod or large the
 // triangle: nothing is stepped over. Long oblique segments are cut into pieces, each walking the
-// triangle tree only near that piece; the pieces cover the segment, so the cut changes the cost
-// and never the answer.
+// triangle tree only near that piece. The pieces cover the segment, so the cut never changes
+// whether there is contact; where several points touch, it may change which of them is reported.
 
 import type { Vec3 } from '../core/index.ts';
 import { type BvhNodes, STACK_DEPTH } from './bvh-build.ts';
@@ -45,7 +45,9 @@ export function clipSegment(p: Vec3, q: Vec3, lo: Vec3, hi: Vec3): readonly [Vec
     const d = (q[k] ?? 0) - from;
     const below = (lo[k] ?? 0) - from;
     const above = (hi[k] ?? 0) - from;
-    if (Math.abs(d) < 1e-12) {
+    // Only one that does not move at all along this axis is parallel to the slab: any other, however
+    // short, may start outside and end inside.
+    if (d === 0) {
       if (below > 0 || above < 0) return null;
       continue;
     }

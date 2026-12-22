@@ -97,12 +97,12 @@ function gripHand(lod: Lod, r: number, color: Vec3): Mesh {
   if (lod === 1) return merge([palm, curl(lod, r, 0, 5, 0.092, color)]);
   // Four fingers, the middle one crossing the grip plane; the little finger a touch shorter.
   const fingers = [-0.0345, -0.0115, 0.0115, 0.0345].map((z, i) =>
-    curl(lod, r, z + 0.004, i === 0 ? 5 : 6, FINGER.tall, color),
+    curl(lod, r, z + 0.004, i === 0 ? 4 : 5, FINGER.tall, color),
   );
   // The thumb: from the wrist's far side forward over the first finger.
   const t = r + FINGER.thick;
   const thumb = sweep({
-    section: { radius: 1, segments: 6 },
+    section: { radius: 1, segments: 5 },
     path: [
       [-HAND.back + 0.01, y + 0.012, 0.022],
       [-r - 0.022, 0.004, 0.05],
@@ -142,7 +142,7 @@ export function freeHand(lod: Lod, elbow: Vec3, wrist: Vec3, side: 1 | -1, color
   });
   if (lod > 0) return palm;
   const thumb = sweep({
-    section: { radius: 1, segments: 6 },
+    section: { radius: 1, segments: 5 },
     path: [at(0.02, 0.03), at(0.06, 0.056), at(0.1, 0.058)],
     scale: [0.015, 0.0145, 0.009],
     color,

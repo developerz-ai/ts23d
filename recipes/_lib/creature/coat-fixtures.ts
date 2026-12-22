@@ -1,0 +1,142 @@
+// What a coat's tests measure on the built animal: how many times over its cards cover the hide they
+// lie on, how much of that stands clear of the skin, and how a leg's section changes down its length.
+// Painted skin between narrow cards, cards sunk under it and legs like tubes are what made the animals
+// read as clay, and neither a count of cards nor of triangles sees them.
+
+import {
+  type Asset,
+  compile,
+  dmath,
+  type Mesh,
+  triBvh,
+  type Vec3,
+  worldMeshes,
+} from '@developerz.ai/ts23d';
+
+const built = new WeakMap<Asset, ReadonlyMap<string, Mesh>>();
+
+/** The near animal's parts by name, in the world (built once for all a test asks of it). */
+function near(asset: Asset): ReadonlyMap<string, Mesh> {
+  const parts = built.get(asset) ?? new Map(worldMeshes(compile(asset, { lod: 0 }).parts));
+  built.set(asset, parts);
+  return parts;
+}
+
+const at = (m: Mesh, i: number): Vec3 => [
+  m.positions[i * 3] ?? 0,
+  m.positions[i * 3 + 1] ?? 0,
+  m.positions[i * 3 + 2] ?? 0,
+];
+
+/** Area of the triangles whose middle lies in `inside`, m². */
+function area(m: Mesh | undefined, inside: (p: Vec3) => boolean): number {
+  let sum = 0;
+  for (let t = 0; m && t < m.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => at(m, m.indices[t + k] ?? 0)) as [Vec3, Vec3, Vec3];
+    const mid: Vec3 = [
+      (a[0] + b[0] + c[0]) / 3,
+      (a[1] + b[1] + c[1]) / 3,
+      (a[2] + b[2] + c[2]) / 3,
+    ];
+    if (!inside(mid)) continue;
+    const [u, v] = [b, c].map((q): Vec3 => [q[0] - a[0], q[1] - a[1], q[2] - a[2]]) as [Vec3, Vec3];
+    sum +=
+      dmath.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) /
+      2;
+  }
+  return sum;
+}
+
+/** Card area ÷ hide area of the near animal (LOD0) where `inside` holds, parts by name. */
+export function cover(asset: Asset, inside: (p: Vec3) => boolean): number {
+  const parts = near(asset);
+  return area(parts.get('fur'), inside) / area(parts.get('body'), inside);
+}
+
+/** Hair closer over the skin than this, metres, reads as skin: the mesh of one cuts into the other. */
+const CLEAR = 0.0008;
+
+/** `cover`, of the cards that stand clear of the hide alone. The short cards of a leg were rooted 2 mm
+ *  deep and rose 2.6 mm to their tips: they counted as cover and nobody ever saw them. */
+export function standing(asset: Asset, inside: (p: Vec3) => boolean): number {
+  const parts = near(asset);
+  const hide = parts.get('body');
+  if (!hide) return 0;
+  const skin = triBvh(hide);
+  const clear = (p: Vec3): boolean => skin.distance(p) > CLEAR && skin.winding(p) < 0.5;
+  return area(parts.get('fur'), (p) => inside(p) && clear(p)) / area(hide, inside);
+}
+
+/** Width (y) and depth (x) of the left leg's hide between the heights, on `slices` levels upward.
+ *  `axis`: the x of the leg's own axis at a height, so the other legs stay out of it. */
+export function sections(
+  asset: Asset,
+  axis: (z: number) => number,
+  [lo, hi]: readonly [number, number],
+  slices: number,
+): { z: number; width: number; depth: number }[] {
+  const hide = near(asset).get('body');
+  const step = (hi - lo) / slices;
+  const box = Array.from({ length: slices }, () => [Infinity, -Infinity, Infinity, -Infinity]);
+  for (let i = 0; hide && i < hide.positions.length / 3; i++) {
+    const [x, y, z] = at(hide, i);
+    const b = box[Math.floor((z - lo) / step)];
+    if (!b || y < 0.004 || Math.abs(x - axis(z)) > (hi - lo) * 0.45) continue;
+    b[0] = Math.min(b[0] ?? x, x);
+    b[1] = Math.max(b[1] ?? x, x);
+    b[2] = Math.min(b[2] ?? y, y);
+    b[3] = Math.max(b[3] ?? y, y);
+  }
+  return box.map(([x0 = 0, x1 = 0, y0 = 0, y1 = 0], i) => ({
+    z: lo + (i + 0.5) * step,
+    width: y1 - y0,
+    depth: x1 - x0,
+  }));
+}
+
+/** How many of the far animal's locks (LOD2, a triangle each) stand where `inside` holds. */
+export function farLocks(asset: Asset, inside: (p: Vec3) => boolean): number {
+  const fur = new Map(worldMeshes(compile(asset, { lod: 2 }).parts)).get('fur');
+  let n = 0;
+  for (let t = 0; fur && t < fur.indices.length; t += 3) {
+    const [a, b] = [at(fur, fur.indices[t] ?? 0), at(fur, fur.indices[t + 1] ?? 0)];
+    if (inside([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2])) n++;
+  }
+  return n;
+}
+
+/** One leg's joints, trunk → ground: shoulder or hip, elbow or stifle, wrist or hock, foot. */
+export type LegJoints = readonly Vec3[];
+
+/** The x of a leg's axis at a height, below its elbow or stifle. */
+export function legAxis([, a, b, c]: LegJoints): (z: number) => number {
+  return (z) => {
+    if (!a || !b || !c) return 0;
+    const [u, v] = z > b[2] ? [a, b] : [b, c];
+    const t = Math.min(1, Math.max(0, (u[2] - z) / (u[2] - v[2] || 1)));
+    return u[0] + (v[0] - u[0]) * t;
+  };
+}
+
+/** Inside a slab of the lower legs: heights lo..hi, `reach` metres either way of the leg's axis. */
+export function onLeg(
+  joints: LegJoints,
+  [lo, hi]: readonly [number, number],
+  reach: number,
+): (p: Vec3) => boolean {
+  const axis = legAxis(joints);
+  return (p) =>
+    p[2] > lo && p[2] < hi && Math.abs(p[1]) > 0.004 && Math.abs(p[0] - axis(p[2])) < reach;
+}
+
+/** Narrowest of the shaft above a wrist or hock ÷ widest of the joint itself, across the leg: 1 is
+ *  a tube, a bone with a joint at its end is under 0.85. */
+export function waistOf(asset: Asset, joints: LegJoints): number {
+  const [, a, b, c] = joints;
+  if (!a || !b || !c) return 1;
+  const up = b[2] + (a[2] - b[2]) * 0.5;
+  const cuts = sections(asset, legAxis(joints), [c[2], up], 14);
+  const shaft = cuts.filter((s) => s.z > b[2] + (a[2] - b[2]) * 0.15).map((s) => s.width);
+  const joint = cuts.filter((s) => s.z < b[2] + (a[2] - b[2]) * 0.12).map((s) => s.width);
+  return Math.min(...shaft) / Math.max(...joint);
+}

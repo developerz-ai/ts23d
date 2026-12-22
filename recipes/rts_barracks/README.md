@@ -5,15 +5,15 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_barracks** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks/)<br>34.8k / 6.52k / 654 triangles | [![rts_barracks beauty render](out/rts_barracks/hero.png)](out/rts_barracks/hero.png) | [![rts_barracks contact sheet](out/rts_barracks/sheet.png)](out/rts_barracks/sheet.png) |
-| [**▶ rts_barracks_damaged** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_damaged/)<br>33.5k / 6.77k / 842 triangles | [![rts_barracks_damaged beauty render](out/rts_barracks_damaged/hero.png)](out/rts_barracks_damaged/hero.png) | [![rts_barracks_damaged contact sheet](out/rts_barracks_damaged/sheet.png)](out/rts_barracks_damaged/sheet.png) |
-| [**▶ rts_barracks_foundation** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_foundation/)<br>8.18k / 2.79k / 656 triangles | [![rts_barracks_foundation beauty render](out/rts_barracks_foundation/hero.png)](out/rts_barracks_foundation/hero.png) | [![rts_barracks_foundation contact sheet](out/rts_barracks_foundation/sheet.png)](out/rts_barracks_foundation/sheet.png) |
-| [**▶ rts_barracks_foundation_damaged** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_foundation_damaged/)<br>12.5k / 3.01k / 778 triangles | [![rts_barracks_foundation_damaged beauty render](out/rts_barracks_foundation_damaged/hero.png)](out/rts_barracks_foundation_damaged/hero.png) | [![rts_barracks_foundation_damaged contact sheet](out/rts_barracks_foundation_damaged/sheet.png)](out/rts_barracks_foundation_damaged/sheet.png) |
-| [**▶ rts_barracks_foundation_rubble** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_foundation_rubble/)<br>9.39k / 1.83k / 436 triangles | [![rts_barracks_foundation_rubble beauty render](out/rts_barracks_foundation_rubble/hero.png)](out/rts_barracks_foundation_rubble/hero.png) | [![rts_barracks_foundation_rubble contact sheet](out/rts_barracks_foundation_rubble/sheet.png)](out/rts_barracks_foundation_rubble/sheet.png) |
-| [**▶ rts_barracks_rubble** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_rubble/)<br>18.1k / 3.6k / 720 triangles | [![rts_barracks_rubble beauty render](out/rts_barracks_rubble/hero.png)](out/rts_barracks_rubble/hero.png) | [![rts_barracks_rubble contact sheet](out/rts_barracks_rubble/sheet.png)](out/rts_barracks_rubble/sheet.png) |
-| [**▶ rts_barracks_scaffold** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_scaffold/)<br>17.6k / 3.35k / 610 triangles | [![rts_barracks_scaffold beauty render](out/rts_barracks_scaffold/hero.png)](out/rts_barracks_scaffold/hero.png) | [![rts_barracks_scaffold contact sheet](out/rts_barracks_scaffold/sheet.png)](out/rts_barracks_scaffold/sheet.png) |
-| [**▶ rts_barracks_scaffold_damaged** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_scaffold_damaged/)<br>18.8k / 3.66k / 644 triangles | [![rts_barracks_scaffold_damaged beauty render](out/rts_barracks_scaffold_damaged/hero.png)](out/rts_barracks_scaffold_damaged/hero.png) | [![rts_barracks_scaffold_damaged contact sheet](out/rts_barracks_scaffold_damaged/sheet.png)](out/rts_barracks_scaffold_damaged/sheet.png) |
-| [**▶ rts_barracks_scaffold_rubble** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_scaffold_rubble/)<br>17.7k / 3.46k / 680 triangles | [![rts_barracks_scaffold_rubble beauty render](out/rts_barracks_scaffold_rubble/hero.png)](out/rts_barracks_scaffold_rubble/hero.png) | [![rts_barracks_scaffold_rubble contact sheet](out/rts_barracks_scaffold_rubble/sheet.png)](out/rts_barracks_scaffold_rubble/sheet.png) |
+| [**▶ rts_barracks** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks/)<br>34.2k / 6.45k / 614 triangles | [![rts_barracks beauty render](out/rts_barracks/hero.png)](out/rts_barracks/hero.png) | [![rts_barracks contact sheet](out/rts_barracks/sheet.png)](out/rts_barracks/sheet.png) |
+| [**▶ rts_barracks_damaged** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_damaged/)<br>32.2k / 6.76k / 830 triangles | [![rts_barracks_damaged beauty render](out/rts_barracks_damaged/hero.png)](out/rts_barracks_damaged/hero.png) | [![rts_barracks_damaged contact sheet](out/rts_barracks_damaged/sheet.png)](out/rts_barracks_damaged/sheet.png) |
+| [**▶ rts_barracks_foundation** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_foundation/)<br>8.59k / 2.9k / 496 triangles | [![rts_barracks_foundation beauty render](out/rts_barracks_foundation/hero.png)](out/rts_barracks_foundation/hero.png) | [![rts_barracks_foundation contact sheet](out/rts_barracks_foundation/sheet.png)](out/rts_barracks_foundation/sheet.png) |
+| [**▶ rts_barracks_foundation_damaged** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_foundation_damaged/)<br>11k / 3.11k / 676 triangles | [![rts_barracks_foundation_damaged beauty render](out/rts_barracks_foundation_damaged/hero.png)](out/rts_barracks_foundation_damaged/hero.png) | [![rts_barracks_foundation_damaged contact sheet](out/rts_barracks_foundation_damaged/sheet.png)](out/rts_barracks_foundation_damaged/sheet.png) |
+| [**▶ rts_barracks_foundation_rubble** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_foundation_rubble/)<br>11.4k / 2.56k / 644 triangles | [![rts_barracks_foundation_rubble beauty render](out/rts_barracks_foundation_rubble/hero.png)](out/rts_barracks_foundation_rubble/hero.png) | [![rts_barracks_foundation_rubble contact sheet](out/rts_barracks_foundation_rubble/sheet.png)](out/rts_barracks_foundation_rubble/sheet.png) |
+| [**▶ rts_barracks_rubble** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_rubble/)<br>18.9k / 4.39k / 750 triangles | [![rts_barracks_rubble beauty render](out/rts_barracks_rubble/hero.png)](out/rts_barracks_rubble/hero.png) | [![rts_barracks_rubble contact sheet](out/rts_barracks_rubble/sheet.png)](out/rts_barracks_rubble/sheet.png) |
+| [**▶ rts_barracks_scaffold** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_scaffold/)<br>17.8k / 3.35k / 638 triangles | [![rts_barracks_scaffold beauty render](out/rts_barracks_scaffold/hero.png)](out/rts_barracks_scaffold/hero.png) | [![rts_barracks_scaffold contact sheet](out/rts_barracks_scaffold/sheet.png)](out/rts_barracks_scaffold/sheet.png) |
+| [**▶ rts_barracks_scaffold_damaged** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_scaffold_damaged/)<br>18k / 3.67k / 668 triangles | [![rts_barracks_scaffold_damaged beauty render](out/rts_barracks_scaffold_damaged/hero.png)](out/rts_barracks_scaffold_damaged/hero.png) | [![rts_barracks_scaffold_damaged contact sheet](out/rts_barracks_scaffold_damaged/sheet.png)](out/rts_barracks_scaffold_damaged/sheet.png) |
+| [**▶ rts_barracks_scaffold_rubble** in 3D](https://developerz-ai.github.io/ts23d/rts_barracks_scaffold_rubble/)<br>19.5k / 4.27k / 730 triangles | [![rts_barracks_scaffold_rubble beauty render](out/rts_barracks_scaffold_rubble/hero.png)](out/rts_barracks_scaffold_rubble/hero.png) | [![rts_barracks_scaffold_rubble contact sheet](out/rts_barracks_scaffold_rubble/sheet.png)](out/rts_barracks_scaffold_rubble/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -38,8 +38,10 @@ quoins and a string course at sill level), lime mortar runs below a wall going u
 soot goes on after weathering (`soot()`): near-black patches on broken wall tops, hole rims, tower
 crowns; slates round the roof hole burnt black (`roof_burnt`, no team paint); fallen roof pieces
 charred, every other one burnt through, ash lying on them; a charred door frame stands in a ruined
-gate. **A hall on fire has no lamp in it**: its windows and oculus are dark glass, one light in four
-knocked out, never an amber pane beside a burnt wall. A raided site has its slab corner broken into
+gate. **A hall on fire has no lamp in it**: its windows and oculus are dark glass (the parts
+keep their names, `windows` and `oculus`, and leave the glow list), never an amber pane beside a burnt wall.
+At LOD0 each light of a casement has one chance in four to show only black, as if knocked out; LOD1 and
+LOD2 draw one dark face a window. A raided site has its slab corner broken into
 tilted pieces (pale fresh fractures, snapped formwork) with the earth thrown out round it; its torn
 plinth is on the rough `cliff` strip, split into ~1.4 m triangles (LOD0) and projected per face at
 true scale, so the bare rim where the flags stop reads as fractured stone (the prism's 10 m fan had
@@ -47,7 +49,10 @@ smeared the strip and the wear into a stretched grey there).
 
 **Team paint wears too** (the slot is `TEAM_PAINT_WORN`: wear triangles export unpainted, so every
 livery recolours the paint and keeps the wear; `teamWearOf` in `../_lib/rts/finish.ts`, the same
-vocabulary as the units). Roofs weather per slate, never per triangle (`roof.ts`, LOD0): 3.5 %
+vocabulary as the units). Roofs weather per slate, never per triangle (`roof.ts`, LOD0): the red drifts from batch to batch and slate
+to slate, one slate in eighteen was replaced with brown clay or grey stone and moss creeps up from the eaves
+(`slate-tone.ts`; the tower cones are laid in the same slates, and LOD1 keeps two in five of the odd ones on the
+same spots); 3.5 %
 of the slates are gone (the dark sarking shows) and 5 % are old ones slipped a few centimetres on
 their nails, salt-bleached grey-brown, lichened or rain-blackened (bare colours, kept in every
 livery); each slate's edges sit a step darker so every course shadows the next. Fallen roof pieces
@@ -59,8 +64,17 @@ within 4 points of the near one). Banners hang frayed into tongues
 30 cm deep (50 cm torn), their lower half darkened by rain splash and road dirt.
 
 **What lies about lies on something** (`wreck.ts`, `timber.ts`, `yard.ts`, `mound.ts`):
+- The yard is ground (`apron.ts`): one low sheet of trodden earth, 3 cm at the plinth and nothing at its
+  rim, reaches under everything outside the plinth in every state. Its rim (`rim.ts`) is worked out once for
+  all three LODs: from foot to foot, eased at the corners, swollen round each foot, wandering and crumbling
+  in between, inside the box round the outermost feet. The earth is its own strip laid round the hall
+  (`earth.ts`): trodden dark by the wall, pale dust and small stones at the rim. Field stones and tufts of dry
+  grass lie across the line (`litter.ts`, LOD0).
 - Rubble is split stone (`../_lib/rts/facets.ts`: dressed faces, pale fracture planes, worn arrises) in
-  heaps, big blocks in the middle and small ones at the foot, one on another at most, never a cairn.
+  heaps, big blocks in the middle and small ones at the foot, one on another at most, never a cairn. The
+  heaps lie at the foot of the wall columns that are gone, a stride inside and here and there over the
+  edge (`fall.ts`), with gravel round them; a stone lies on the face under it, not on the highest corner.
+- Oak waits for its roof under a team tarp, its ends open to the air.
 - A drum tower's top course is cut to the ring (voussoirs with finger-wide joints, `crown.ts`); a broken
   one has lost corners.
 - Charred beams are their own part in burnt oak: the stone's chip pass had painted them pale.

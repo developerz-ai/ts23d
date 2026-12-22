@@ -5,10 +5,11 @@ game code are out. Pick an item, plan it with `/planx`, and delete its line in t
 
 ## Next: quality of what exists
 
-- [ ] Flagships (wolf, amur_tiger, dragon, four heads) at a blind-panel score of 8.5, then enforce the floor (`FLOOR_ENFORCED` in `scripts/lib/critique.ts`). Heads sit at 4.3–5.6, animals near 7
-- [ ] The criteria under 8 that the `recipes` step prints: 72 of the 76 committed assets have at least one. Fix the asset, then judge again; the score itself never fails the gate
+- [ ] What six sweeps left open: faces an engine does not draw, heads, animals, far LODs, creature defaults, package links ([plan](2026/12/22/101-after-the-sweeps/overview.md))
+- [ ] Flagships (wolf, amur_tiger, dragon, four heads) at a blind-panel score of 8.5, then enforce the floor (`FLOOR_ENFORCED` in `scripts/lib/critique.ts`). The heads sit at 5.8–6.5, the others at 6.5–6.6
+- [ ] The criteria under 8 that the `recipes` step prints: 92 of the 93 committed assets have at least one. Fix the asset, then judge again; the score itself never fails the gate
 - [ ] Critique calibration: leave-one-asset-out Spearman 0.584 (floor 0.55, target 0.7); golden rows with reference photos and with `wearBroad` / `wearPlaced`
-- [ ] A gate against names Godot acts on (`_wheel`, `-col`); own clips named so Godot loops them
+- [ ] Clips that loop in Godot without renaming them (the exporter only warns about names Godot acts on)
 - [ ] Every pivot in every LOD (`lodPivots` as a default gate)
 - [ ] Identical geometry shares one `meshes[]` entry
 - [ ] Opt-out for parts that really float (aircraft in flight, hanging signs)

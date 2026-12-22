@@ -5,7 +5,9 @@
 // each once.
 //
 // Smaller blocks would ask less, but only under a true slope bound. Real fields break theirs (a
-// sculpted hair cap): the wide margin of a 4³ block keeps their surface.
+// sculpted hair cap): the wide margin of a 4³ block keeps their surface. Where even that is not
+// enough, the sign changes beside a point nobody asked: from there the surface is followed point by
+// point through the blocks that were skipped. Only a piece that lies wholly inside one stays unseen.
 
 import { invalid, positive } from './check.ts';
 import type { Field } from './sdf-ops.ts';
@@ -35,14 +37,22 @@ const BLOCK = 4;
 const HALF = BLOCK * Math.sqrt(3) * 0.5;
 
 /**
- * The `lipschitz` to declare for a field that also jumps by up to `jump` metres (a mesh whose sign
- * flips past an open edge, a mass that ends in a wall): no slope bounds that, but a block has to be
- * told apart from the surface over its half-diagonal only. `slope`: the bound between the jumps.
+ * The `lipschitz` to declare for a field that also jumps (a mesh whose sign flips past an open edge,
+ * a mass that ends in a wall): no slope bounds that, but a block has to be told apart from the
+ * surface over its half-diagonal only. `slope`: the bound between the jumps.
+ *
+ * `jump`: the most, in metres, by which two points of one block can differ beyond `slope` × their
+ * distance. That is the SUM of the jumps a straight line across 4³ cells can meet, not the largest:
+ * two walls of 20 in a block are 40. Sign flips of one distance field do not add up (it is as far
+ * from zero on either side): there it is the largest flip.
  */
 export function slopeWithJump(jump: number, resolution: number, slope = 1.25): number {
   positive('slopeWithJump resolution', resolution, 'the cell the field is meshed at, 0.004');
   if (!(jump >= 0 && Number.isFinite(jump)))
-    invalid(`slopeWithJump jump is ${jump}`, 'give the largest step of the field, metres ≥ 0');
+    invalid(
+      `slopeWithJump jump is ${jump}`,
+      'give what the jumps of the field add up to across one block, metres ≥ 0',
+    );
   return slope + Math.max(0, jump - resolution) / (HALF * resolution);
 }
 
@@ -82,4 +92,37 @@ export function sampleSparse(l: SparseLattice, field: Field, lipschitz: number):
   };
   for (let k = 0; k < nz - 1; k += BLOCK)
     for (let j = 0; j < ny - 1; j += BLOCK) for (let i = 0; i < nx - 1; i += BLOCK) block(i, j, k);
+  follow(l, (x, y, z) => clear(field(at(x, y, z))));
+}
+
+/**
+ * Asks every point that took its block's sign and has a neighbour of the other one, and on from
+ * there: a surface lies between them. Under a true bound there is none.
+ */
+function follow(l: SparseLattice, ask: (x: number, y: number, z: number) => number): void {
+  const { nx, ny, nz, values, done } = l;
+  const step = [1, nx, nx * ny] as const;
+  /** 0 is a point never read (inside a finer grid). */
+  const apart = (a: number, b: number): boolean => a * b < 0;
+  const next: number[] = [];
+  for (let z = 0, id = 0; z < nz; z++)
+    for (let y = 0; y < ny; y++)
+      for (let x = 0; x < nx; x++, id++) {
+        const v = values[id] ?? 0;
+        if (x + 1 < nx && apart(v, values[id + 1] ?? 0)) next.push(id, id + 1);
+        if (y + 1 < ny && apart(v, values[id + nx] ?? 0)) next.push(id, id + nx);
+        if (z + 1 < nz && apart(v, values[id + step[2]] ?? 0)) next.push(id, id + step[2]);
+      }
+  for (let id = next.pop(); id !== undefined; id = next.pop()) {
+    if (done[id]) continue;
+    done[id] = 1;
+    const at = [id % nx, Math.floor(id / nx) % ny, Math.floor(id / step[2])] as const;
+    const v = ask(...at);
+    values[id] = v;
+    for (const [axis, n] of [nx, ny, nz].entries()) {
+      const [c, s] = [at[axis] ?? 0, step[axis] ?? 1];
+      if (c > 0 && apart(v, values[id - s] ?? 0)) next.push(id - s);
+      if (c + 1 < n && apart(v, values[id + s] ?? 0)) next.push(id + s);
+    }
+  }
 }

@@ -22,7 +22,7 @@ import type { Arm } from '../_lib/rts/skeleton.ts';
 import { BONE, BONE_DARK, LEATHER, SEG } from '../_lib/rts/style.ts';
 import type { Add, Cut } from './armour.ts';
 
-/** A faceted cop on the point of the elbow: opposite the way the arm bends. */
+/** A round cop on the point of the elbow: opposite the way the arm bends. */
 function elbowCop(lod: Lod, arm: Arm): Mesh {
   const out = normalize(sub(arm.elbow, between(arm.shoulder, arm.wrist, 0.5)));
   const side = normalize(cross(out, sub(arm.wrist, arm.shoulder)));
@@ -33,15 +33,16 @@ function elbowCop(lod: Lod, arm: Arm): Mesh {
             [0.054, -0.032],
             [0.049, 0],
             [0.04, 0.008],
-            [0.022, 0.024],
-            [0, 0.028],
+            [0.022, 0.0245],
+            [0, 0.027],
           ]
         : [
             [0.052, -0.032],
-            [0, 0.026],
+            [0.044, 0.007],
+            [0.026, 0.022],
+            [0, 0.0255],
           ],
-    segments: 8,
-    faceted: true,
+    segments: SEG(lod, 12, 8, 8),
     color: BONE,
   });
   return applyAffine(boss, frame(side, cross(out, side), out, sum(arm.elbow, scale(out, 0.046))));
@@ -51,7 +52,15 @@ function elbowCop(lod: Lod, arm: Arm): Mesh {
 export function limbPlates(add: Add, lod: Lod, p: FigurePoints, k: 'l' | 'r'): void {
   const leg = p.on.legs[k];
   const cut = (o: Cut): Mesh =>
-    plate({ lod, on: leg, rows: 1, cols: lod === 2 ? 1 : 2, color: BONE, ...o });
+    plate({
+      lod,
+      on: leg,
+      rows: 1,
+      cols: lod === 2 ? 1 : 2,
+      color: BONE,
+      moulded: lod === 2 ? 0 : 0.35,
+      ...o,
+    });
   // Two hinged lames over the front and outside of the thigh, the lower tucked under the upper.
   const thigh = { centre: 0.72, keel: 0.014 } as const;
   add(
@@ -117,7 +126,7 @@ export function limbPlates(add: Add, lod: Lod, p: FigurePoints, k: 'l' | 'r'): v
         rows: 1,
         color: BONE_DARK,
       }),
-      ...(lod === 0 ? [tie(leg, 0.46, 0.006), tie(leg, 0.62, 0.005)] : []),
+      ...(lod === 0 ? [tie(leg, 0.46, 0.006), tie(leg, 0.62, -0.002)] : []),
     ]),
   );
   add(`elbow_${k}`, elbowCop(lod, p.arms[k]));
@@ -149,6 +158,7 @@ export function limbPlates(add: Add, lod: Lod, p: FigurePoints, k: 'l' | 'r'): v
               rows: 1,
               cols: 4,
               color: BONE,
+              moulded: 0.6,
             }),
           ]
         : []),

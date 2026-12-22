@@ -13,6 +13,7 @@ import { cad } from './cad.ts';
 import { chainCross } from './chain-cross.ts';
 import { runChecks } from './checks.ts';
 import { clashes } from './clash.ts';
+import { clipOffsets } from './clip-offsets.ts';
 import { connections } from './connections.ts';
 import { deform } from './deform.ts';
 import { floatingParts } from './floating.ts';
@@ -174,6 +175,7 @@ export const DEFAULT_GATES: readonly Gate[] = [
   spinCentre,
   weatherGate,
   skin,
+  clipOffsets,
   deform,
   gait,
   swim,

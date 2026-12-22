@@ -46,8 +46,8 @@ rows); `--sheet-size 2048` and the site can keep using it.
 PNGs are about 4× the 2048² ones (≈ 14 MB vs 3.6 MB). A strip is painted to both edges of its row,
 because UVs map the whole row: a margin of repeated texels (1/8 of a row) smeared a quarter of
 every tiled band and kept nothing out. Rows are powers of two tall and aligned, so box-filtered mips
-never mix two strips; a bilinear sample at the very edge reads half the next row's texel, with a
-margin or without.
+keep strips apart down to one texel a row, mip 6 of the 4096² sheet, and mix them from mip 7 on. A
+bilinear sample at the very edge reads half the next row's texel, with a margin or without.
 
 **Compatibility.** Every strip's V rect and the U scale moved (1/32 → 1/64 rows, 2 m → 4 m), so
 every asset's UVs change once; geometry and triangle counts do not. Recompile; committed outputs

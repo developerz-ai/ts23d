@@ -60,6 +60,23 @@ export function stretchedShare(m: Mesh, strips: readonly StripId[], limit = 1.3)
   return bad / all;
 }
 
+/** Share of a mesh's area (0..1) that lies on `strips`: a panel that fell off its paint shows here. */
+export function coveredShare(m: Mesh, strips: readonly StripId[]): number {
+  const rects = strips.map((id) => stripRect(id));
+  let [all, on] = [0, 0];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const q = cornersOf(m, t);
+    const mid = (q[0].uv[1] + q[1].uv[1] + q[2].uv[1]) / 3;
+    const area = dmath.norm(cross(q[0].p, q[1].p, q[2].p)) / 2;
+    all += area;
+    if (rects.some((r) => mid > r.v0 && mid < r.v1)) on += area;
+  }
+  return on / all;
+}
+
+/** Closer than this to a strip's border (share of a row), a corner counts as lying on it. */
+const ON = 1e-3;
+
 /**
  * Triangles whose corners sit on different strips, so the texture between them runs through every
  * material in between. The usual cause: colours matched to a strip by `restrip` after wear had
@@ -71,7 +88,9 @@ export function acrossStrips(m: Mesh): number {
   let n = 0;
   for (let t = 0; t < m.indices.length; t += 3) {
     const vs = cornersOf(m, t).map((q) => q.uv[1] / rowH);
-    if (Math.max(...vs) * rowH < 0.875 && Math.max(...vs) - Math.min(...vs) > 1.001) n++;
+    const [lo, hi] = [Math.min(...vs), Math.max(...vs)];
+    // A corner on the border belongs to either strip.
+    if (hi * rowH < 0.875 && hi > Math.floor(lo + ON) + 1 + ON) n++;
   }
   return n;
 }

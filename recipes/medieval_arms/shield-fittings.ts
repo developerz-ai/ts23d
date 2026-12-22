@@ -131,10 +131,10 @@ function clench(y: number, rng: Rng): Mesh {
     [0.0115, 0.0012, 0.0004],
   ].map(([u = 0, w = 0, h = 0]): Stitch[] =>
     [
-      [w, -0.001],
-      [w * 0.7, h],
-      [-w * 0.7, h],
       [-w, -0.001],
+      [-w * 0.7, h],
+      [w * 0.7, h],
+      [w, -0.001],
     ].map(([v = 0, up = 0]) => ({ p: [v, u, up], m: [u + 0.3, v + up + 0.02] })),
   );
   const lying = place(quilt(rows), { yaw: rng.range(-0.25, 0.25) + (y > 0 ? Math.PI : 0) });

@@ -25,6 +25,9 @@ export interface FlatGround {
   readonly color: Vec3;
 }
 
+/** Metres past a fold that are not worth a cut; the strip's own padding takes them. */
+const HAIR = 1e-3;
+
 /** The part of a convex polygon with `side`·(y − at) ≥ 0. */
 function cut(poly: readonly Vec2[], at: number, side: 1 | -1): Vec2[] {
   const out: Vec2[] = [];
@@ -51,9 +54,13 @@ export function flatGround(polys: readonly (readonly Vec2[])[], o: FlatGround): 
   const mb = new MeshBuilder();
   for (const poly of polys) {
     const ys = poly.map((p) => p[1]);
-    for (let n = Math.floor(Math.min(...ys) / o.band); n * o.band < Math.max(...ys); n++) {
-      const piece = cut(cut(poly, n * o.band, 1), (n + 1) * o.band, -1);
-      if (piece.length < 3 || area(piece) < 1e-5) continue;
+    // An edge a hair past a fold stays with the band it ends: cut there, it would be a sliver.
+    const [low, high] = [Math.min(...ys) + HAIR, Math.max(...ys) - HAIR];
+    for (let n = Math.floor(low / o.band); n * o.band < high; n++) {
+      const [from, to] = [n * o.band, (n + 1) * o.band];
+      const above = from > low ? cut(poly, from, 1) : poly;
+      const piece = to < high ? cut(above, to, -1) : above;
+      if (piece.length < 3 || area(piece) < 1e-9) continue;
       const ids = piece.map(([x, y]) => {
         const t = y / o.band - n;
         const v = STRIP_INSET + (n % 2 === 0 ? t : 1 - t) * (1 - 2 * STRIP_INSET);

@@ -16,9 +16,10 @@ import { type HornOptions, horn, hornNodes } from '../_lib/creature/horn.ts';
 import { skinTube } from '../_lib/creature/lowpoly.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { skin, tube } from '../_lib/creature/skin.ts';
+import { hided, tailCharts } from './charts.ts';
 import { tailPath, tailRadius } from './lines.ts';
 import { C, HORN } from './palette.ts';
-import { tailPaint, tailRelief } from './scales.ts';
+import { TAIL_PLATE, tailBelly, tailPaint, tailRelief } from './scales.ts';
 import { TAIL_PIVOT } from './skeleton.ts';
 import { spineMesh } from './spines.ts';
 import { tailStamps } from './stamps.ts';
@@ -107,7 +108,14 @@ function tailLowpoly(): Mesh {
 export function tailMesh(lod: 0 | 1 | 2): Mesh {
   const [px, py, pz] = TAIL_PIVOT;
   const toPivot = (m: Mesh): Mesh => place(m, { at: [-px, -py, -pz] });
-  if (lod === 2) return merge([toPivot(tailLowpoly()), spineMesh(lod, 'tail')]);
+  const hide = (m: Mesh): Mesh =>
+    hided(m, tailCharts(lod), {
+      plates: (p) => {
+        const b = tailBelly(p);
+        return { w: b.w, u: b.u / TAIL_PLATE };
+      },
+    });
+  if (lod === 2) return merge([toPivot(hide(tailLowpoly())), spineMesh(lod, 'tail')]);
   const form = tailEdits(lod);
   const scales = tailStamps(lod, sculptField(form, { color: C.flank }).field);
   const main = sculptPart({
@@ -115,10 +123,10 @@ export function tailMesh(lod: 0 | 1 | 2): Mesh {
     res: [0.052, 0.125][lod] ?? 0.125,
     color: C.flank,
     tone: { reach: 0.1, ground: 0.5 },
-    paint: tailPaint(lod, scales.shade),
+    paint: tailPaint(),
     ...(lod === 0 ? { relief: tailRelief() } : {}),
   });
-  return merge([toPivot(main.mesh), spineMesh(lod, 'tail')]);
+  return merge([toPivot(hide(main.mesh)), spineMesh(lod, 'tail')]);
 }
 
 /** Tail tip in world space (for checks and sockets). */

@@ -98,6 +98,23 @@ describe('cutToBoard', () => {
   it('keeps the whole surface when an edge lies on a row border, whatever the rounding', () => {
     for (const by of [0.0255, 0.0085 * 3, 0.0085 + 0.017, 0.0255 - 1e-9, 0.0255 + 1e-9])
       expect(area(cutToBoard(wall(0, 0.0021), FINE, lifted(by)))).toBeCloseTo(0.3 * 0.0021, 9);
+    // On a wide row (0.4 m) a face a fifth of a micron under the border is on it, not lost between two.
+    const under = (p: Vec3): Vec2 => [p[0], 0.4 - 2e-7 + p[1] * 1e-6];
+    expect(area(cutToBoard(wall(0, 0.1), COARSE, under, [1, 4]))).toBeCloseTo(0.03, 8);
+  });
+
+  it('puts on every row it crosses the whole piece that lies there', () => {
+    const m = cutToBoard(wall(-0.02, 0.021), FINE, lifted(0.0255));
+    const y = (i: number): number => (m.positions[(m.indices[i] ?? 0) * 3 + 1] ?? 0) + 0.0255;
+    const got = [0, 0, 0, 0, 0, 0];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const row = Math.floor((y(t) + y(t + 1) + y(t + 2)) / 3 / FINE.band);
+      got[row] = (got[row] ?? 0) + area({ ...m, indices: m.indices.slice(t, t + 3) });
+    }
+    // The wall runs from 5.5 to 46.5 mm of the board: a part of the first row and of the last.
+    [0.003, 0.0085, 0.0085, 0.0085, 0.0085, 0.004].forEach((tall, row) => {
+      expect(got[row], `row ${row}`).toBeCloseTo(0.3 * tall, 8);
+    });
   });
 
   it('gives a face that lies along a border to the one row it is in', () => {

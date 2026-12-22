@@ -19,17 +19,27 @@ import { STRIP_INSET } from './strip-inset.ts';
 /** Ground metres across the usable part of one row of the ground material. */
 const BAND = 128 * (1 - 2 * STRIP_INSET);
 
-/** A surface mesh laid on the ground material in plan, true to its scale both ways. */
-export function groundUV(m: Mesh): Mesh {
+/**
+ * A `heightfield` surface laid on the ground material in plan, at one scale both ways. V runs up and
+ * down the material's row by turns, and it turns on a row of the mesh: a triangle that reached over a
+ * turn got nearly the same V at both ends, a streak right across the tile. So the material is drawn at
+ * the scale nearest to life at which a whole number of rows fills it.
+ */
+export function groundUV(
+  m: Mesh,
+  cells: readonly [number, number],
+  rect: readonly [number, number, number, number],
+): Mesh {
   const r = stripRect(TERRAIN_GROUND);
   const uvs = new Float32Array(m.uvs.length);
+  const deep = (rect[3] - rect[1]) / cells[1];
+  const band = deep * Math.max(1, Math.round(BAND / deep));
+  const span = (1024 * band) / BAND;
   for (let i = 0; i < m.positions.length / 3; i++) {
     const x = m.positions[i * 3] ?? 0;
-    const y = m.positions[i * 3 + 1] ?? 0;
-    // V runs up and down the row by turns, so no triangle straddles a wrap.
-    const t = y / BAND;
+    const t = ((m.positions[i * 3 + 1] ?? 0) - rect[1]) / band;
     const f = t - 2 * Math.floor(t / 2);
-    uvs[i * 2] = r.u0 + (x / 1024) * (r.u1 - r.u0);
+    uvs[i * 2] = r.u0 + (x / span) * (r.u1 - r.u0);
     uvs[i * 2 + 1] =
       r.v0 + (r.v1 - r.v0) * (STRIP_INSET + (f <= 1 ? f : 2 - f) * (1 - 2 * STRIP_INSET));
   }

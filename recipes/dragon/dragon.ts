@@ -2,8 +2,9 @@
 // This entry wires the body-part modules into the engine contract (parts, pivots, baked motion),
 // declares the budgets, the design-spec dimensions and the LOD policy. Every module sculpts its
 // piece in stages (block-out → planes → features → secondary → tone); see README.md.
-//   body.ts  torso + neck.ts + legs.ts + tail stump, claws, back spines; stamps.ts VDM scales,
+//   body.ts  torso + neck.ts + legs.ts + tail stump, claws, back spines; stamps.ts swells,
 //            scales.ts belly plates + paint
+//   hide.ts  the scale and scute strips · charts.ts lays them along neck, trunk, legs, tail, wings
 //   head.ts  skull, horns.ts, teeth.ts · jaw.ts (bite pivot) · eyes.ts (aim pivots)
 //   wings.ts bones + membrane panels (flap pivots) · tail.ts (swish pivot)
 //   field.ts wear: ash, soot, cinder mud, scars, the snapped horn tip, the torn wing edge

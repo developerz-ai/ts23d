@@ -147,7 +147,8 @@ export const SCAVENGER: Outfit = {
         const k = 2 * u - 1;
         return [deg(64 * k), 0.24 + 0.19 * (1 - k * k)];
       };
-      const over = faceOf(form, { lift: 0.0105 * s });
+      // (Closer at LOD1: its hood is flat between fewer rows, and the cord hung 2 mm clear of it.)
+      const over = faceOf(form, { lift: t.pick([0.0105, 0.0075, 0.0075]) * s });
       const pts = Array.from(
         { length: t.pick([48, 22, 8]) },
         (_, i, all = t.pick([48, 22, 8])): V => {

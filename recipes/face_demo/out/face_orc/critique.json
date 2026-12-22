@@ -1,7 +1,7 @@
 {
   "asset": "face_orc",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -40,42 +40,42 @@
     },
     "lod": {
       "score": 6,
-      "reason": "The crest, tusks, jerkin and lames keep their shapes and colours at LOD2; the chain and teeth drop out and a small orange fleck shows on the far mantle.",
+      "reason": "The crest, tusks, jerkin and the shoulder's one lame keep their shapes and colours at LOD2, the lame close on the mantle; the chain and teeth drop out and a small orange fleck of the jerkin shows through the far mantle.",
       "fixes": [
-        "find the fleck on the far mantle"
+        "raise the far mantle 2 mm where the fleck shows"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "Inside the budget at every LOD in 4 draws, QA clean.",
+      "reason": "59.8k / 16.2k / 3.4k in 4 draws, QA clean.",
       "fixes": [
         "the mantle's 170 columns could be 120"
       ]
     }
   },
   "renders": {
-    "hero.png": "82e29905998b5522eaf4fdf61d01ef43d75d063660b30e1b2731d244d4da97a2",
-    "sheet.png": "ee9fd5372e7a60e2ad45d7f5c20a1a5b376bf07d2ae095473fab5cef0425791f",
-    "raking.png": "dac2868d2dcf2599b7e5292872eadefe106e8e8fc239198d1e2435dc31904036",
-    "raking_detail.png": "989fd6974710f06d7284dbd7e9512c29330d3c3ab3a601203f08b498a2ea9443",
-    "lods.png": "5ce8e0f3a3e04aec272e9ee35d3bd3dff48d7b59f7648f8aed98500b7894e9e2",
-    "silhouette.png": "e55fae46d7885c03e8e1d33525ffb448130ac50854fdde5cf75e47730af2b699",
-    "value.png": "e895fa7594f721162abd7e6873d8cf1d743c2d8345d03f5d40ad9b1210074f13",
-    "detail.png": "31f1534fbe05164d96ffb000d85a6aaeffb05cc24192dfe3ff791edbdff13463"
+    "hero.png": "e2d8f2b43e7ce3ddeda1c062a1a29a0fa043e8b4f874ee58fb910c6187b6b29e",
+    "sheet.png": "a472e0ccefb1e40d8116cfa54dcbee44b98518bf8bc55705de021a7be4c34c7c",
+    "raking.png": "83a9b3fbcfac701750d7caeba24f84781dc38e7cbe6a6f6f24236766c279f880",
+    "raking_detail.png": "4550d20d6f5795306e6e5ebac697f95ed20cff7d229ad3f3b2e1e193288f27aa",
+    "lods.png": "0b04ca12b89473b53a2185676960d92c42ad7ec8bddbb94022ad6eb446b2f051",
+    "silhouette.png": "1359b206115cf4090f2b3b458b5e25221498ba2f40f217020dbe552b5c56380b",
+    "value.png": "e3e0836459bfaf6326a852919fd34e558f97c9e0e9d4d839f3aef9b860f66cc4",
+    "detail.png": "ae0ab8bb104556a23a4971ee62007a9fe3e6ab19580f13fd289c0035ba635526"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.96
+        "iou": 0.949
       },
       {
         "view": "side",
-        "iou": 0.924
+        "iou": 0.912
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.936
       }
     ],
     "focal": {
@@ -84,8 +84,8 @@
         379,
         63
       ],
-      "focalShare": 0.31,
-      "focalArea": 0.546,
+      "focalShare": 0.307,
+      "focalArea": 0.545,
       "top": [
         {
           "part": "hair_strands",
@@ -93,11 +93,11 @@
         },
         {
           "part": "skin",
-          "share": 0.31
+          "share": 0.307
         },
         {
           "part": "clothes",
-          "share": 0.128
+          "share": 0.13
         }
       ],
       "declared": [
@@ -110,13 +110,13 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.28,
+      "rise": 0.279,
       "bands": [
         0.258,
         0.307,
-        0.421,
+        0.42,
         0.441,
-        0.47
+        0.469
       ]
     },
     "shape": {

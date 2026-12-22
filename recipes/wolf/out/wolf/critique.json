@@ -1,103 +1,105 @@
 {
   "asset": "wolf",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A wolf at a glance from every side: level back, straight waist from above, blunt-eared wedge of a head, hanging brush. The legs stand a little stiff and parallel.",
+      "reason": "A wolf from every side, broken by hair at mane, chest, breeches and brush, and now down the backs of the legs. It stands stiff, its legs parallel.",
       "fixes": [
         "break the stance: one hind foot back"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Head, muzzle and ears sit where the portraits put them; the waist is 0.89 of the ribs. The trunk still reads long against the legs from the side.",
+      "score": 6,
+      "reason": "Head, ears and chest sit where the portraits put them; wrist and hock stand out of slimmer shafts. The trunk reads long against the legs and the back dips behind the withers.",
       "fixes": [
         "shorter loin or longer cannon"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Grey saddle, tawny flank, cream chest and legs separate as in the photos. Close up the coat is cards over a smooth painted skin, and the muzzle is bare paint.",
+      "score": 7.5,
+      "reason": "One coat from neck to pastern: the long hair runs out over elbow and stifle into close mixed hair, without a hem. The feet themselves are smooth mud.",
       "fixes": [
-        "a second, finer undercoat on the shoulder and muzzle"
+        "short hair over the toes"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Almond eyes with dark rims, nose pad with nostrils, thin ear shells with a pale cup, split toes. The ears carry almost no hair.",
+      "score": 6,
+      "reason": "Amber eyes with dark rims, nostrils, split toes, a feather behind the forearm. The muzzle is all but bare, the ears are clean shells and the claws are large cones.",
       "fixes": [
-        "long tufts out of the ear cups"
+        "tufts out of the ear cups",
+        "claws a third shorter"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Muddy paws and a matted haunch, quiet at hero distance.",
+      "reason": "Mud on the paws and a matted haunch, quiet at hero distance.",
       "fixes": [
         "mud clotted in the belly fringe"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the outline, the topline and shaped legs on real paws; its coat is two flat greys.",
+      "score": 6.5,
+      "reason": "LOD2 has a ragged outline on back, chest, belly and tail and a shaded underside. Its flank is a smooth grey-brown wall and its legs are pale plain tubes, cleaner than the near ones.",
       "fixes": [
-        "a harder saddle edge at LOD2"
+        "a darker, streaked far leg",
+        "fur in the far flank’s texture"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 110k / 28.9k / 3.77k, two draws at LOD2.",
+      "reason": "QA PASS at 137k / 29.9k / 3.8k.",
       "fixes": [
-        "LOD1 is near its ceiling"
+        "LOD1 is at its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "59692089c2eb338cc7983022501c3b53515245fd602e020019e4cc50bb5c42f0",
-    "sheet.png": "633051363fcf243f70d7ef91d5816bbed68a3c378fac562b88d5c6e955cd734d",
-    "raking.png": "723d4ed34acd1ea4702ace0d4b82ebed307092cb8ea824d2fc7d865ef5c48b2f",
-    "raking_detail.png": "296ae3a02a2daca5bf702c31e24773e5a68f095193b7f0dc16ebec42c6a9df4f",
-    "lods.png": "0623c428eb2ffcd0fa12d069e69461be570269299ef85e032c24337970c78858",
-    "silhouette.png": "a3174496ee7ba00810585d4dd4174fe3d11f7a0f16691e66be471d259083b0a3",
-    "value.png": "7f52927d4143c7929b0167d8d31efad5d3e6ba00c1f5d132eecbcd2010f2a9da",
-    "detail.png": "07c56d4e2f782902a974bd6682e85b9943d193e0bef2564d122ec00294860a76"
+    "hero.png": "dd21440948716c0e667df3839a6fb5247c483dfdc0eebd32157962c314e4d86e",
+    "sheet.png": "a249f338925f8b9ce1fe308788cecc8719af30dcaf810002f3c46cb95bbac79c",
+    "raking.png": "13c7306e5e9e82777a0bc242a4fdf89e152d868427e6f04f41a2792df4e6c51e",
+    "raking_detail.png": "4837d04730e46e34f30e4dac512f425a0e137588f1eb6d65e0a44842a2d2580d",
+    "lods.png": "59316f212c597c29fd4ad86cbdb0b166624b4f04442e166aba2eaa09f563c05c",
+    "silhouette.png": "49cca3e6832f1a9f067c836476488eaf5d5c67d39b51b5f31a0ddf1d18732c78",
+    "value.png": "7ecc8bf9b7d92ee58e452a419ff956d20157461b32151799e881ad12be1c8385",
+    "detail.png": "2b053d03970842e3160e641f16033da9c767b628aaf0acfac3eef173ff298b78"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.897
+        "iou": 0.886
       },
       {
         "view": "side",
-        "iou": 0.935
+        "iou": 0.938
       },
       {
         "view": "3/4",
-        "iou": 0.923
+        "iou": 0.916
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        219,
-        220
+        215,
+        221
       ],
-      "focalShare": 0.1,
-      "focalArea": 0.132,
+      "focalShare": 0.043,
+      "focalArea": 0.127,
       "top": [
         {
           "part": "fur",
-          "share": 0.712
+          "share": 0.893
         },
         {
           "part": "body",
-          "share": 0.178
+          "share": 0.052
         },
         {
           "part": "head_fur",
-          "share": 0.075
+          "share": 0.04
         }
       ],
       "declared": [
@@ -105,25 +107,25 @@
       ]
     },
     "rest": {
-      "share": 0.036,
-      "spread": 0.295,
+      "share": 0.01,
+      "spread": 0.195,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.14,
+      "rise": 0.123,
       "bands": [
-        0.275,
-        0.334,
-        0.373,
-        0.369,
-        0.397
+        0.287,
+        0.342,
+        0.368,
+        0.366,
+        0.398
       ]
     },
     "shape": {
-      "acuteShare": 0.407,
-      "straightShare": 0.512,
-      "taper": -0.613,
-      "shape": "stable",
+      "acuteShare": 0.321,
+      "straightShare": 0.477,
+      "taper": -0.629,
+      "shape": "aggressive",
       "declared": "friendly"
     }
   }

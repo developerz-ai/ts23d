@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.2k / 13.4k / 3.28k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.5k / 13.3k / 3.29k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -68,7 +68,7 @@ under the clothes, no cut face), `sewing.test.ts` (folds that fall, real thread,
 ## LODs and budget
 | LOD | Triangles | What changes |
 |---|---|---|
-| 0 | 57.2k (budget 58k) | head 6 mm, finer round the eyes, ears and mouth (29.1k), clothes 18.7k, hair cards 1.0k |
+| 0 | 57.5k (budget 58k) | head 6 mm, finer round the eyes, ears and mouth (29.1k), clothes 18.7k, hair cards 1.0k |
 | 1 | 13.4k (14.5k) | head 11.6 mm with a finer box over the face (4.6k), clothes 5.2k, a few hair cards |
 | 2 | 3.3k (3.3k) | head 19 mm; the ears as tapered blades that cell can hold (`farEars`); clothes 1.1k on coarse grids, no lacing; the crown wisps and ear tufts as a few wide cards |
 
@@ -88,6 +88,6 @@ base mesh's and stays straight (the stoop is carried by the raised shoulders and
 mouth's grin is the base's parted lips widened ×1.6, not a re-sculpted smile.
 
 ## Triangle budget (As of 2026-12-22)
-About 57.2k / 13.4k / 3.3k (budget 58k / 14.5k / 3.3k) against the bust band of 60k / 12k / 1.5k: LOD0 fits. The head is meshed at a 6 mm cell, finer only round the eyes, ears and mouth.
+About 57.5k / 13.3k / 3.3k (budget 58k / 14.5k / 3.3k) against the bust band of 60k / 12k / 1.5k: LOD0 fits. The head is meshed at a 6 mm cell, finer only round the eyes, ears and mouth.
 
-Budget why: LOD1 carries a shirt, a two-piece vest, a twice-wound scarf and the long ears; LOD2 keeps the ear blades, which a head cell over 2 cm folds, and they name the race.
+Budget why: LOD1 carries a shirt, a two-piece vest, a twice-wound scarf and the long ears; LOD2 builds the ears as notched leaves on the near ears' own outline (`../_lib/bust/far-ear.ts`: a 2 cm cell sculpts a spike there), for they name the race; its mouth, lips and brows are cut into the far mesh in flat colour (`../_lib/bust/far-ink.ts`).

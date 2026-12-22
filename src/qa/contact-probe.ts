@@ -85,12 +85,13 @@ export class Probe {
   near(box: Bounds, reach: number): Probe {
     const made = new Probe(this.shell);
     made.bvhCache = localBvh(
-      this.shell.mesh.positions,
       this.bvh,
       box.min.map((v) => v - reach),
       box.max.map((v) => v + reach),
     );
-    if (this.shell.solid) made.solidCache = this.solid;
+    // A small one is asked triangle by triangle (`insideAt`): no index to share.
+    if (this.shell.solid && this.shell.mesh.positions.length > SMALL * 9)
+      made.solidCache = this.solid;
     return made;
   }
 

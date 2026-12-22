@@ -43,6 +43,23 @@ describe('pickUnits', () => {
     expect(() => dirs('face_*')).toThrow(/no recipe unit/);
     expect(() => dirs('../wolf')).toThrow(/no recipe unit/);
   });
+
+  it('an asset is the name of a folder in out/: no path to one, no file, no other spelling', async () => {
+    const at = 'tmp/units-pick/shed';
+    const some = [{ ...unit('renders', 'shed'), dir: at }, unit('renders', 't34')];
+    const dirs = (word: string): string[] => pickUnits(some, [word]).map((u) => u.dir);
+    try {
+      await Bun.write(`${at}/out/t34/hero.png`, '');
+      await Bun.write(`${at}/out/mower/hero.png`, '');
+      await Bun.write(`${at}/out/notes.md`, '');
+      expect(dirs('mower')).toEqual([at]);
+      expect(dirs('t34')).toEqual(['recipes/t34']); // the folder, though `shed` has one too
+      for (const word of ['.', '..', './mower', 'mower/', 'mower/.', 'notes.md', 'Mower', ''])
+        expect(() => dirs(word), `'${word}'`).toThrow(/no recipe unit/);
+    } finally {
+      await rm('tmp/units-pick', { recursive: true, force: true });
+    }
+  });
 });
 
 it('a folder’s tests go to its gate, nested ones too; shared and generated ones to nobody', () => {

@@ -6,6 +6,7 @@
 // rubble keeps wall stubs, heaps, charred beams and fallen team slabs, so ownership still reads.
 
 import {
+  box,
   defineFamily,
   dmath,
   type GrimeZone,
@@ -42,6 +43,8 @@ import {
   TEAM_VARIANTS,
   teamShade,
 } from '../_lib/rts/style.ts';
+import { apron, EARTH } from './apron.ts';
+import { fallOf } from './fall.ts';
 import {
   type Bay,
   BROKEN_PLINTH,
@@ -75,6 +78,7 @@ import {
   rafters,
   ridgeRoll,
   roofSlopes,
+  shoulder,
   TIMBER,
   tower,
   WOOD,
@@ -85,7 +89,6 @@ import {
   ASH,
   ASH_GREY,
   BARROW,
-  bar,
   CHAR,
   CHAR_SLATE,
   GRIT,
@@ -125,6 +128,11 @@ const RULES: readonly Rule[] = [
   role(TEAM, 'plastic'),
   role(teamShade(0.8), 'slate'),
 ];
+
+/** Parts that never touch the ground. */
+const UPSTAIRS = /^(roof|gable|oculus|rafters|lamp|floor|window|beacon)/;
+/** Wall courses each stage had before it was ruined. */
+const COURSES: Record<Stage, number> = { foundation: 1, scaffold: 5, complete: ROWS };
 
 /** Fresh fracture of the dressed stone: what a knocked rubble arris shows. */
 const FRESH_STONE: Vec3 = [0.62, 0.57, 0.46];
@@ -305,6 +313,13 @@ function floorStains(stage: Stage, damage: Damage): Stain[] {
   return site;
 }
 
+/** Height of a tower's footing before its drum goes up. */
+const FOOTING = 0.9;
+const DEG = Math.PI / 180;
+
+/** Beacons and the gate's lamp: lit whatever has happened to the hall. */
+const LAMPS = { parts: ['beacon_*', 'lamp_glow'], color: GLOW, strength: 1.2 } as const;
+
 const hall = defineFamily({
   kind: 'building',
   description:
@@ -314,7 +329,7 @@ const hall = defineFamily({
     'recipes/rts_faction/README.md (original design brief)',
     'docs/playbooks/buildings/house.md (storey and door scale)',
   ],
-  // LOD0/1 measured ≤ 49k / 8.6k: weather() tessellates the gables, towers and porch (60 cm /
+  // LOD0/1 measured ≤ 34.2k / 6.8k: weather() tessellates the gables, towers and porch (60 cm /
   // 2 m) so moss, chips and streaks have vertices. LOD2 stays at the crowd budget.
   budget: { triangles: [52000, 9500, 1200] },
   paint: TEAM_PAINT_WORN,
@@ -322,15 +337,14 @@ const hall = defineFamily({
   // Saltmarch lamps glow at 1.2 across the RTS set: lit amber, not blown to white. Windows are
   // lamplit rooms behind glass (D594): the glow is the same all over a pane, so it stays low and
   // lets each light's own tone and the tracery's shadow show.
-  glow: [
-    { parts: ['windows', 'oculus'], color: WINDOW_LIGHT, strength: 0.45 },
-    { parts: ['beacon_*', 'lamp_glow'], color: GLOW, strength: 1.2 },
-  ],
+  glow: [{ parts: ['windows', 'oculus'], color: WINDOW_LIGHT, strength: 0.45 }, LAMPS],
   defaults: { stage: 'complete' as Stage, damage: 'intact' as Damage },
   build(ctx, p) {
     const lod = ctx.lod;
     const { stage, damage } = p;
     const kit = new Kit();
+    /** What may stand or lie outside the plinth: the apron reaches out under all of it. */
+    const yard: Mesh[] = [];
     /** Restrip onto real materials, then scorch (so the scorch never hides a role colour). */
     const add = (
       name: string,
@@ -347,6 +361,7 @@ const hall = defineFamily({
               return burn.length ? soot(y, burn) : y;
             }
           : undefined;
+      if (m && !UPSTAIRS.test(name)) yard.push(m);
       kit.add(name, m && restrip(m, RULES), o, post);
     };
     /** Loose wreckage lies where it fell: resting contact, not a seated joint. */
@@ -378,7 +393,7 @@ const hall = defineFamily({
     if (w.trim) add('pilasters', w.trim, {}, zones, damp(PLINTH + 1.0));
     if (w.frames) add('window_frames', w.frames, {}, zones);
     if (w.windows) add('windows', w.windows);
-    if (w.dark) kit.add('windows_dark', onStrip(w.dark, 'plastic'));
+    if (w.dark) kit.add('windows', onStrip(w.dark, 'plastic'));
     ctx.socket('rally', { kind: 'spawn', at: [HALF_X + 7, 0, 0], dir: [1, 0, 0] });
     ctx.socket('door', { kind: 'interact', at: [HALF_X + 0.4, 0, PLINTH] });
 
@@ -388,7 +403,7 @@ const hall = defineFamily({
       [1, 'l'],
       [-1, 'r'],
     ] as const) {
-      const full = stage === 'complete' ? 7.2 : stage === 'scaffold' ? 3.4 : 0.9;
+      const full = stage === 'complete' ? 7.2 : stage === 'scaffold' ? 3.4 : FOOTING;
       const broken = damage === 'damaged' && s === -1 && stage === 'complete';
       const h = ruined ? Math.min(full, s === -1 ? 2.6 : 1.2) : broken ? 5.2 : full;
       const capped = stage === 'complete' && !ruined && !broken;
@@ -430,7 +445,7 @@ const hall = defineFamily({
       if (g.frame) add('gable_frame', g.frame);
       if (g.oculus) {
         add('oculus_ring', g.oculus.ring);
-        add(hit ? 'oculus_dark' : 'oculus', g.oculus.glass);
+        add('oculus', g.oculus.glass);
       }
       const left = roofSlopes(lod, 1, [], ctx.rng.fork('roof_l'));
       const charred: Mesh[] = [];
@@ -557,7 +572,9 @@ const hall = defineFamily({
       // The site's vertical: sheer-legs over the −Y footing (knocked over in a raid).
       add('sheer_legs', sheerLegs(lod, raided), raided ? LOOSE : {});
       add('hod', hod(lod, [-1, -(HALF_Y + 2.4), 0], 1.49));
-      kit.add('yard_heaps', yardHeaps(lod, ctx.rng.fork('heaps'), raided));
+      const heaps = yardHeaps(lod, ctx.rng.fork('heaps'), raided);
+      if (heaps) yard.push(heaps);
+      kit.add('yard_heaps', heaps && place(heaps, { at: [0, 0, EARTH - 0.01] }));
       if (raided) add('slab_chunks', slabChunks(lod, ctx.rng.fork('chunks')), LOOSE);
     }
 
@@ -602,17 +619,18 @@ const hall = defineFamily({
     }
     if (ruined) {
       const heap = ctx.rng.fork('rubble');
-      const n = stage === 'complete' ? 1 : stage === 'scaffold' ? 0.6 : 0.25;
-      const pile = rubble(
-        lod,
-        heap,
-        [0, 0, 0],
-        [HALF_X - 1, HALF_Y - 1, 2.4 * n],
-        Math.round((lod === 0 ? 70 : lod === 1 ? 30 : 12) * n) + 2,
-        FLOOR,
-      );
-      add('rubble', pile.stones, LOOSE, zones);
-      if (pile.beams) add('rubble_beams', pile.beams, LOOSE);
+      const n = stage === 'complete' ? 1.6 : stage === 'scaffold' ? 1.3 : 0.9;
+      const fall = fallOf(list, COURSES[stage], heap.fork('fall'));
+      // Far off a bare site needs its stones to read as a ruin at all; a hall has walls for that.
+      const many = (lod === 0 ? 70 : lod === 1 ? 30 : stage === 'foundation' ? 20 : 8) * n;
+      const spread: Vec3 = [HALF_X - 1, HALF_Y - 1, 1.3 * n];
+      const piles = [
+        rubble(lod, heap, [0, 0, 0], spread, Math.round(many), FLOOR, fall.inside),
+        rubble(lod, heap.fork('out'), [0, 0, 0], spread, Math.round(many / 3), 0, fall.outside),
+      ];
+      add('rubble', merge(piles.map((p) => p.stones)), LOOSE, zones);
+      // Beams came down inside: outside there was only wall.
+      if (piles[0]?.beams) add('rubble_beams', piles[0].beams, LOOSE);
       const fallen = fallenSlabs(lod, heap, FLOOR, stage === 'foundation' ? 'tarp' : 'roof');
       add('fallen_roof', fallen.slabs, { paint: 'team' });
       if (fallen.grit) add('grit', fallen.grit, LOOSE);
@@ -636,6 +654,11 @@ const hall = defineFamily({
           when: 'always',
         });
     }
+    // The ground all of that stands on.
+    const ground = apron(lod, ctx.rng.fork('apron'), yard, raidedSite ? BROKEN_PLINTH : undefined);
+    kit.add('apron', ground.earth);
+    if (ground.litter) kit.add('yard_litter', ground.litter);
+
     // Measured wear: chipped arrises, damp and moss up the plinth and wall foot, salt dust on
     // ledges, rain streaks off the eaves and under the sills; ruins and raids add rubble dust; a
     // building site has mud and mortar slopped round its foot.
@@ -807,16 +830,37 @@ const hall = defineFamily({
   },
 });
 
-/** Foundation ruin's vertical: a pallet stood on edge against the −Y tower footing, baulks
- *  leaning beside it. */
+/**
+ * Foundation ruin's vertical: a pallet stood up against the −Y tower's footing and baulks leaning beside
+ * it, on the ground outside the slab. Each lies on the footing's shoulder in its own direction.
+ */
 function leaningPallet(lod: Lod, rng: Rng): Mesh {
-  const x0 = TOWER.x + 2.0;
-  const y = -TOWER.y;
-  // Its foot 95 cm out, its head on the footing's rim at 0.95 m: 45° or so.
-  const lean = dmath.atan2(0.88, 0.9);
-  const parts: Mesh[] = [place(pallet(lod, rng), { at: [x0 + 0.5, y, 0.5], pitch: lean })];
-  for (const dy of lod === 2 ? [0.9] : [0.8, 1.05, -0.85])
-    parts.push(bar([x0 + 1.6, y + dy, 0.11], [x0 + 0.02, y + dy * 0.9, 0.82], 0.22, 0.22, WOOD));
+  /** `m` lies along +X on z = 0; its low corner is at x = `end`, and what meets the stone at z = `under`. */
+  const lean = (m: Mesh, end: number, under: number, direction: number, steep: number): Mesh => {
+    const [a, tilt] = [direction * DEG, steep * DEG];
+    const [c, s] = [dmath.cos(tilt), dmath.sin(tilt)];
+    const [r, z] = shoulder(lod, FOOTING, a);
+    // Up the slope from the foot to the stone, then back down to the middle of `m`.
+    const out = r + ((z - under * c) / s) * c - under * s - end * c;
+    const at: Vec3 = [TOWER.x + dmath.cos(a) * out, -TOWER.y + dmath.sin(a) * out, end * s];
+    return place(m, { at, pitch: tilt, yaw: a });
+  };
+  // Near, the pallet stands on its last bearer and its boards, 10 cm up, meet the stone; far it is a slab.
+  const parts = [
+    lod === 2
+      ? lean(pallet(lod, rng), 0.7, 0, -48, 55)
+      : lean(pallet(lod, rng), 0.65, 0.1, -48, 55),
+  ];
+  for (const [direction, steep] of lod === 2
+    ? [[-72, 62]]
+    : [
+        [-72, 62],
+        [-79, 72],
+        [-24, 66],
+      ])
+    parts.push(
+      lean(box({ size: [1.7, 0.22, 0.22], color: WOOD }), 0.85, 0, direction ?? 0, steep ?? 0),
+    );
   return merge(parts);
 }
 
@@ -837,6 +881,8 @@ export const rts_barracks = hall.variant({
 export const rts_barracks_damaged = hall.variant({
   name: 'rts_barracks_damaged',
   params: { damage: 'damaged' },
+  // The same panes, with nobody's light behind them.
+  glow: [LAMPS],
   real: { length: 15.78, width: 18.25, height: 11.05, measures: [GATE] },
 });
 export const rts_barracks_rubble = hall.variant({

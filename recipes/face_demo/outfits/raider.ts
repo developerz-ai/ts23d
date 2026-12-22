@@ -113,7 +113,9 @@ export const RAIDER: Outfit = {
         bottom: (a) => v1 + 0.05 * (1 - dmath.pow((a - deg(88)) / half, 2)) - 0.02,
         from: () => deg(88) - half,
         to: () => deg(88) + half,
-        lift: (_a, k) => (0.031 - 0.0035 * i + 0.022 * Math.max(0, k - v0)) * s,
+        // (The far one stands on the mantle itself: the lames that carried it are gone.)
+        lift: (_a, k) =>
+          ((t.lod === 2 ? 0.0205 : 0.031) - 0.0035 * i + 0.022 * Math.max(0, k - v0)) * s,
         thick: 0.0042 * s,
         tuck: 0.009 * s,
         color: dyed(t, `lame${i}`, { color: mul(DARK, 1.5), dust: 0.1, edge: 0.8, soil: 0 }),

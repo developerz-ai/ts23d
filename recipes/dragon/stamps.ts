@@ -1,16 +1,16 @@
-// VDM detail (the creature sculptor's stamp brushes): the scales on the body and tail and the
-// ringed collars at every horn root are placed VDM stamps, not noise. Anchors are Poisson-disk
-// darts on the block-out field (vdm-scatter), framed by its gradient, tips turned tailward by a
-// flow (down the neck, back along the torso, down the legs, out along the tail), thinned off the
-// belly plates (those stay relief, scales.ts) and graded big on the back and shoulders → small
-// in the belly band. LOD policy: full stamps at LOD0, the big dorsal ones and horn collars at
-// reduced depth at LOD1, none at LOD2 (the scale paint carries them). Seeded with fixed createRng
-// streams: the body modules have no ctx, and the same seed is the same stamp set.
+// VDM detail (the creature sculptor's stamp brushes): low swells under the hide on the body and tail,
+// so its rows ride over muscle and not over a balloon, and the ringed collars at every horn root.
+// The scales themselves are on the sheet (hide.ts): as 16 mm stamps on a 5.7 cm grid they were soft
+// blobs. Anchors are Poisson-disk darts on the block-out field (vdm-scatter), framed by its gradient,
+// turned tailward by a flow (down the neck, back along the torso, down the legs, out along the tail),
+// thinned off the belly plates and graded big on the back and shoulders → small in the belly band.
+// LOD policy: all at LOD0, the big dorsal ones and the horn collars at reduced depth at LOD1, none at
+// LOD2. Seeded with fixed createRng streams: the body modules have no ctx, and the same seed is the
+// same stamp set.
 // Imports the VDM API by path until the library barrel exports it (coordinator: switch to
 // '@developerz.ai/ts23d' then).
 
 import {
-  compileVdm,
   createRng,
   type Field,
   hornBase,
@@ -31,12 +31,12 @@ import { socketsRegion } from './shoulder.ts';
 const NECK = neckPath();
 const TAIL = tailPath();
 
-/** Scale stamps: one keeled scale each (two seeded variants); neighbours overlap into shingles. */
+/** The swells: one keeled scale shape each (two seeded variants), overlapping. */
 const PATCH = [
   scalePatch({ rows: 1, cols: 1, seed: 11 }),
   scalePatch({ rows: 1, cols: 1, seed: 12, keel: 0.4 }),
 ];
-/** Body scale footprint (metres) before the size grade: chunky stylised scales, ~5 cells across. */
+/** Footprint of a swell on the body (metres) before the size grade, ~5 cells across. */
 const BODY = 0.26;
 
 /** Tailward flow on the body: down the neck, back along the torso, down the legs. */
@@ -63,32 +63,11 @@ function bodySize(p: Vec3): number {
   return (1 + 0.45 * big) * (1 - 0.35 * band) * (1 - 0.35 * low);
 }
 
-/** Stamp edits plus the paint key they leave: crown 1 … seam 0 (`h`), and its weight `k`. */
 export interface Stamped {
   readonly edits: SculptEdit[];
-  readonly shade: (p: Vec3) => { readonly h: number; readonly k: number };
 }
 
-/** The stamps' own height at p (no field needed: their displacement of a zero field). */
-function shadeOf(
-  list: readonly SculptVdm[],
-  depth: (p: Vec3) => number,
-  zone: (p: Vec3) => number,
-  fold: boolean,
-): Stamped['shade'] {
-  const fs = list.map((e) => compileVdm(e, 'shade', false).apply);
-  return (p0) => {
-    // The body sculpt folds |y| (stamps authored on the left); the tail does not.
-    const p: Vec3 = fold ? [p0[0], Math.abs(p0[1]), p0[2]] : p0;
-    const k = zone(p);
-    if (k <= 0) return { h: 0, k: 0 };
-    let h = 0;
-    for (const f of fs) h = Math.max(h, -f(p, 0));
-    return { h: Math.min(1, h / depth(p)), k };
-  };
-}
-
-const NONE: Stamped = { edits: [], shade: () => ({ h: 0, k: 0 }) };
+const NONE: Stamped = { edits: [] };
 
 const edits = (places: VdmPlace[], depthK: number): SculptVdm[] =>
   PATCH.map((vdm, i) => ({
@@ -116,7 +95,7 @@ export function bodyStamps(lod: number, field: Field): Stamped {
     rng: createRng(19).fork('body-scales'),
     scale: BODY,
     spacing: BODY * 0.66,
-    depth: 0.016,
+    depth: 0.006,
     flow: bodyFlow,
     zone,
     size: bodySize,
@@ -126,14 +105,7 @@ export function bodyStamps(lod: number, field: Field): Stamped {
   const off = places.filter((q) => q.at[1] > q.scale * Math.SQRT1_2);
   // LOD1: only the big dorsal/shoulder scales, at half depth (its 8.5 cm cells hold nothing finer).
   const kept = lod === 0 ? off : off.filter((q) => q.scale > BODY * 1.25);
-  const list = edits(kept, lod === 0 ? 1 : 0.5);
-  // Along the spine no stamp fits; "no scale" is not "seam", so the paint is told to look away
-  // there (scales.ts draws cells instead) or the strip goes one bald dark band.
-  const beside = (p: Vec3): number => {
-    const r = BODY * bodySize(p) * Math.SQRT1_2;
-    return zone(p) * smoothstep(0.9 * r, 1.7 * r, Math.abs(p[1]));
-  };
-  return { edits: list, shade: shadeOf(list, (p) => 0.016 * bodySize(p), beside, true) };
+  return { edits: edits(kept, lod === 0 ? 1 : 0.5) };
 }
 
 /** Tail scale stamps in world space (the tail sculpt is authored in world, then moved). */
@@ -152,7 +124,7 @@ export function tailStamps(lod: number, field: Field): Stamped {
     rng: createRng(19).fork('tail-scales'),
     scale: 0.2,
     spacing: 0.13,
-    depth: 0.012,
+    depth: 0.005,
     flow: (p) => {
       const n = nearest(TAIL, p);
       const k = Math.min(TAIL.length - 2, Math.floor(n.t * (TAIL.length - 1)));
@@ -162,8 +134,7 @@ export function tailStamps(lod: number, field: Field): Stamped {
     size,
     attempts: 9000,
   });
-  const list = edits(places, 1);
-  return { edits: list, shade: shadeOf(list, (p) => 0.012 * size(p), zone, false) };
+  return { edits: edits(places, 1) };
 }
 
 /** Ringed collars where every horn leaves the skull (left; the head mirrors). */

@@ -214,7 +214,12 @@ export async function concept(
         images.push({ key, cached: true, dir: join(ndir, key) });
         continue;
       }
-      const { entry, at, cached } = await fillSaved({ ...s, recipe, dir: ndir });
+      const { entry, at, cached } = await fillSaved({
+        ...s,
+        recipe,
+        dir: ndir,
+        resumeOnly: spend.resumes(s.job),
+      });
       if (cached) spend.unsent(s.job);
       images.push({ key: entry.record.key, cached, dir: at });
     }

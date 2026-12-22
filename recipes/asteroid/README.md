@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>17k / 1.36k / 148 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
-| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>15.7k / 1.47k / 140 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
-| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>17.5k / 1.49k / 148 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
+| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>15.8k / 1.38k / 390 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
+| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>14.4k / 1.3k / 353 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
+| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>15.7k / 1.33k / 372 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -36,33 +36,45 @@ One fracture network (`fractures.ts`: the faces of a warped 3D Voronoi pattern o
 everything that breaks along it, so the features agree with each other.
 1. **Rock** (`body.ts`): an ellipsoid core and three smooth-unioned lobes, displaced, with corners taken off
    by 16 flat chips. Each block of the network stands up to 16 cm proud or shy of the next; empty
-   fractures are open grooves, as wide as a mesh cell (narrower ones came out scalloped). At LOD0 a finer
-   network breaks each block's skin into desk-sized tilted facets that meet in creases.
+   fractures are open grooves, as wide as a mesh cell (narrower ones came out scalloped). Eighty flat
+   **scars** (`scars.ts`), where shards came away, lap over the whole body at every LOD, and at LOD0 a finer
+   network breaks what lies between into desk-sized facets. The mesher rounds creases off, which left smooth
+   clay in the middle; `../_lib/terrain/sharpen.ts` moves its vertices back onto them for no triangle.
+   Tested: metres of crease per square metre of rock, 6 at LOD0 (3 before), 1.4 at LOD2 (0.5 before).
+   LOD2 keeps every third scar, wider and twice as deep, so that they bite its outline, and gives each plane
+   a value of its own (`plane-tones.ts`; tested): in one brown they were a smooth lump.
 2. **Craters** (`body.ts`): a bowl half its radius deep, a raised rim and ejecta thinning out to twice the
    radius. The youngest is the mid-sized one facing the hero camera, with a pale floor and rays.
-3. **Ore veins** (`veins.ts`, LOD0/1): 40 % of the fractures are filled. The rock's own triangles are clipped
+3. **Ore veins** (`veins.ts`): 40 % of the fractures are filled. The rock's own triangles are clipped
    to the band between the fracture's two walls, so a vein lies on the surface, joins others
-   where blocks meet and thins out where the ore ends. At LOD0 the wide ones darken into
-   iron stain at their edges; thin ones and LOD1 take the mean colour. LOD2 paints them.
-4. **Crystals** (`crystals.ts`): 11 / 5 / 2 to a cluster, each a six- (LOD1: five-) sided prism with a pointed
+   where blocks meet and thins out where the ore ends; what two veins share there is drawn once. At LOD0 the wide ones darken into
+   iron stain at their edges; thin ones and the far LODs take the mean colour. LOD2 draws
+   a few whole veins, spread round the body, as unbroken seams wider than life (tested; picked piece by piece
+   they were 30 to 66 loose splinters).
+4. **Crystals** (`crystals.ts`), opaque with their depth
+   painted in (`../_lib/surface/crystal.ts`; a glass surface was a colourless ghost wherever nothing refracts): 11 / 5 / 2 to a cluster, each a six- (LOD1: five-) sided prism with a pointed
    end, each facet its own value; at LOD2 a three-sided spike. Every one is rooted in the rock **as meshed at that LOD**: a ray finds
-   the mesh, not the field, which a far mesh cuts metres off.
+   the mesh, not the field, which a far mesh cuts metres off, and a far spike goes down until its whole foot is in it (tested). The pockets are chosen once for all LODs
+   (three clusters of `asteroid_c` jumped 6–8 m at the switch; tested).
 5. **Loose boulders** (`boulders.ts`): angular blocks, two in three in or beside a crater; none on the crown.
 6. **Colour**: each block its own shade, dust on up-facing ground, dark cracks, iron stain along the veins.
    Materials in `regolith.ts`, painted at life size: 54 texels to a metre of rock (26 before; tested), laid
-   in ribbons that never fold (`../_lib/terrain/ribbon-uv.ts`). Baked AO at LOD0/1; LOD2 is darkened to match. The field is grown 6 cm at LOD1
-   and 0.66 m at LOD2, about what coarse cells shave off, so the outline keeps its size.
+   in ribbons that never fold (`../_lib/terrain/ribbon-uv.ts`). Baked AO at LOD0/1; LOD2 is darkened to match. The field is grown 3 cm at LOD1
+   and 20 cm at LOD2, about what coarse cells shave off, so the outline keeps its size.
 
 A free body: no flat cut. Each LOD rests on its own lowest vertex, sunk 3 cm into z = 0.
-≈ 17 k / 1.4 k / 0.15 k triangles per variant: LOD1 and LOD2 inside the rock class's band.
+≈ 16 k / 1.4 k / 0.4 k triangles per variant.
+
+Budget why: a 10 m rock that a mining ship parks against and drills. LOD0 (15–16k) carries broken faces 25 cm across, vein geometry and four crystal clusters over 240 m² of skin; LOD2 (at most 400) is what a pilot picks a target by, and at the band's 150 the crags and the gold were gone.
 
 ## Parts the engine needs
-`rock` (the mass; also usable as a collider at LOD2), `ore_veins` (LOD0/1), `ore_crystals` (glow), interact sockets
+`rock` (the mass; also usable as a collider at LOD2), `ore_veins`, `ore_crystals` (glow), interact sockets
 `mine_point_0…3` (at each cluster, facing into the rock, `data: { resource, yield }`), emitter
 `dust` (`event`, for mining debris).
 
 ## Open questions
 - `real` is not declared: the size of a procedural rock is a design choice, not a spec, and the
   noise moves its extents by ±10 %. The budget is measured per seed instead.
-- No in-library "surface point along a ray" helper exists, so the recipe bisects its own field to
-  seat the crystals. A `sdfSurface(field, from, dir)` helper would make this reusable.
+- Two helpers here would suit the library: the surface point of a field along a ray (`body.ts` bisects its own
+  for the craters and pockets), and a ray's crossing with a mesh (`meshCrossing`, which seats the crystals and
+  boulders on the rock as drawn).

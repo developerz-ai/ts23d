@@ -13,8 +13,9 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { smoothstep, spline } from '../_lib/creature/curve.ts';
-import { blob, tubeMesh } from '../_lib/creature/lowpoly.ts';
+import { tubeMesh } from '../_lib/creature/lowpoly.ts';
 import { type SkinNode, skin } from '../_lib/creature/skin.ts';
+import { type FootSize, farPaw } from './far-paws.ts';
 import { C } from './palette.ts';
 import { pawEdits } from './paws.ts';
 import { SK } from './skeleton.ts';
@@ -54,19 +55,20 @@ function foreLeg(lod: number): SculptEdit[] {
     ...(lod < 2 ? [skin(foreChain(lod === 0 ? 5 : 3), { blend: 0.05 })] : []),
     // Deltoid / shoulder point: the front of the shoulder joint.
     { shape: 'ellipsoid', at: [0.585, 0.137, 0.66], size: [0.07, 0.06, 0.08], blend: 0.05 },
-    // Triceps: the big mass behind the upper arm, shoulder blade to the elbow.
+    // Triceps: the big mass behind the upper arm, shoulder blade to the elbow, running out into the
+    // forearm (short and blunt, it stood on the shoulder as a ball).
     {
       shape: 'ellipsoid',
-      at: [0.47, 0.142, 0.555],
-      size: [0.095, 0.058, 0.13],
-      rotate: [0, -32, 0],
-      blend: 0.09,
+      at: [0.465, 0.14, 0.54],
+      size: [0.09, 0.055, 0.16],
+      rotate: [0, -26, 0],
+      blend: 0.11,
     },
     // Forearm: extensors in front-outside, flexors behind; heavy, tapering to the wrist.
     {
       shape: 'ellipsoid',
-      at: [0.44, 0.137, 0.33],
-      size: [0.084, 0.075, 0.155],
+      at: [0.44, 0.137, 0.335],
+      size: [0.084, 0.075, 0.165],
       rotate: [0, -14, 0],
       blend: 0.05,
     },
@@ -166,37 +168,42 @@ export function legsLowpoly(paint: (p: Vec3, c: Vec3) => Vec3, trunk: Field): Me
     tubeMesh(
       // The top node (shoulder, hip) tucked inside the trunk: at full width the tube's flat top
       // stood proud of the far body as a pale slab on the shoulder and hip (D480).
-      nodes.map((n, i) => ({ at: n.at, r: n.r * (i === 0 ? 0.7 : 1.12) })),
+      // The last one tapers inside the paw.
+      nodes.map((n, i) => ({
+        at: n.at,
+        r: n.r * (i === 0 ? 0.7 : i === nodes.length - 1 ? 0.8 : 1.12),
+      })),
       {
         // Eight sides: six read as a faceted stick beside the sculpted trunk.
         sides: 8,
         colors: nodes.map((n) => paint([n.at[0], n.at[1] + n.r, n.at[2]], C.orange)),
       },
     );
-  const pawBlob = (c: Vec3, r: Vec3): Mesh =>
-    blob([c[0], c[1], r[2]], r, {
-      rings: 3,
-      sides: 6,
-      color: paint([c[0], c[1] + r[1], 0.05], C.orange),
-    });
+  const paw = (at: Vec3, size: FootSize, chain: SkinNode[]): Mesh[] => {
+    const [end, above] = [chain[chain.length - 1], chain[chain.length - 2]];
+    const coat = (p: Vec3): Vec3 => paint(p, C.orange);
+    return end && above ? [farPaw([at[0] + 0.02, at[1], 0], size, end, above, coat)] : [];
+  };
+  const [fore, hind] = [foreChain(1), hindChain(1)];
   const left = merge([
-    tube(foreChain(1)),
-    tube(hindChain(1)),
-    pawBlob([f.paw[0] + 0.02, f.paw[1], 0], [0.085, 0.075, 0.05]),
-    pawBlob([h.paw[0] + 0.02, h.paw[1], 0], [0.08, 0.065, 0.048]),
+    tube(fore),
+    tube(hind),
+    ...paw(f.paw, [0.088, 0.075, 0.082], fore),
+    ...paw(h.paw, [0.083, 0.066, 0.078], hind),
   ]);
   // One colour per ring painted the leg's white inner face orange (and the far legs, seen
   // from inside, dark): every vertex takes the coat at its own point instead.
   const grown = underSkin(left, trunk);
   const both = merge([grown, place(grown, { scale: [1, -1, 1] })]);
-  const colors = new Float32Array(both.colors.length);
-  for (let i = 0; i < colors.length; i += 3)
-    colors.set(
-      paint(
-        [both.positions[i] ?? 0, both.positions[i + 1] ?? 0, both.positions[i + 2] ?? 0],
-        C.orange,
-      ),
-      i,
-    );
+  const colors = new Float32Array(both.colors);
+  for (let i = 0; i < colors.length; i += 3) {
+    const p: Vec3 = [
+      both.positions[i] ?? 0,
+      both.positions[i + 1] ?? 0,
+      both.positions[i + 2] ?? 0,
+    ];
+    // (The paws are painted by their corners already, the gap between the toes darker.)
+    if (p[2] > 0.13) colors.set(paint(p, C.orange), i);
+  }
   return { ...both, colors };
 }

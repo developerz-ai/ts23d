@@ -68,7 +68,7 @@ model and `dragon.test.ts` holds them (`bun test recipes/dragon`).
 | Mass | ~7 t: ~7 m³ of flesh at ~1000 kg/m³ (water; reptile tissue ≈ 1000–1100) | volume × density from the compiled LOD2 mesh (`biology.ts`) |
 | Legs | bone ≈ 0.4 × flesh diameter → humerus + femur circumference ~1.26 m predicts ~26 t carrying mass, ~3.7× the actual 7 t (Campione & Evans quadruped scaling, bone circumference ∝ mass^0.36) — the legs are deliberately overbuilt (×1.3–1.5 thick lower limbs, flat pads) | Campione & Evans 2012, [BMC Biology 10:60](https://doi.org/10.1186/1741-7007-10-60) |
 | Wing loading | ~15 m² of membrane for ~7 t → ~4,500 N/m², ~20× a giant pterosaur's (~150–250 N/m²). **Stylised exaggeration: it does not fly**; a flying 7 t animal would need ~300 m² | Witton & Habib 2010, [PLoS ONE 5(11) e13982](https://doi.org/10.1371/journal.pone.0013982) |
-| Scales | VDM stamps (`stamps.ts`): one keeled scale per stamp, Poisson-scattered on the block-out, tips turned tailward by a flow (neck → torso → legs, out along the tail), overlapping into shingles; hierarchy: big plates on back, shoulders and thighs; medium on the flanks (an area of rest, low contrast); tiny in the band between belly plates and flank; transverse ventral plates up the throat and under the tail (croc / monitor scutes); elongated along the body | croc/monitor photos above; Valve Dota 2 art guide ("areas of rest") |
+| Scales | Pointed, keeled scales in overlapping ranks on their own strip (`hide.ts`), laid along the animal by `charts.ts`: tailward down the neck and trunk, down the legs, out along the tail and the wing arms, a whole number round every limb (18 round neck and trunk, 9 and 10 round the legs). So they grade by themselves: 9 to 11 cm wide on the neck, about 20 cm on the chest, 5 to 10 cm on the shanks, finer on the muzzle; transverse ventral plates up the throat, along the belly and under the tail (croc / monitor scutes) | croc/monitor photos above; Valve Dota 2 art guide ("areas of rest") |
 | Horns | log-spiral sweeps (curvature ∝ e^(k·t)) growing from bony bosses ~1.45× their base radius, roots buried ≥ 0.5 × radius, skin colour creeping up the root, growth rings near the base | horn growth (ibex/bighorn); `_lib/creature/horn.ts` |
 | Eyes | deep orbit under a brow overhang, heavy upper and scaled lower lid, vertical slit pupil, forward-ish gaze | monitor / croc eyes |
 
@@ -103,14 +103,14 @@ model and `dragon.test.ts` holds them (`bun test recipes/dragon`).
 
 | LOD | Sculpt cell (body / head) | Keeps | Drops |
 |---|---|---|---|
-| 0 | 5.7 cm / 1.6 cm | VDM scale stamps (graded by size, tips tailward, seams painted), horn-root collars, belly plate seams, horn rings, full tooth rows, membrane tendons; along the spine, where no stamp fits, painted cells | — |
-| 1 | 15 cm / 5.4 cm | every mass, horns (tubes), spines, claws, every other tooth (larger); the big dorsal scale stamps and horn collars at reduced depth, scale paint | rings, small teeth, veins, small scale stamps |
-| 2 | 25 cm / 16 cm | silhouette: torso sculpt, tube legs / wing bones / tail, horns, fangs | all secondary forms |
+| 0 | 5.7 cm / 1.6 cm | the hide on the sheet, low swells under it (VDM stamps, 6 mm), horn-root collars, horn rings, full tooth rows, membrane tendons | — |
+| 1 | 15 cm / 5.4 cm | every mass, the hide (14 scales round the trunk), horns (tubes), spines, claws, every other tooth (larger), the big dorsal swells and horn collars at reduced depth | rings, small teeth, veins, small swells |
+| 2 | 25 cm / 16 cm | silhouette: torso sculpt, tube legs / wing bones / tail, horns, fangs; the hide with half as many scales round (each has to fit on a 25 cm triangle), the saddles | all secondary forms |
 
 Thin parts (horns, claws, teeth, finger bones) are tubes at every LOD — a sculpt would need
 sub-centimetre cells; the torso, head and jaw are sculpts.
 
-Budget: 150k / 30k / 4k triangles, the creature band (measured 149.1k / 28.0k / 3.97k); see
+Budget: 150k / 30k / 4k triangles, the creature band (measured 148.9k / 28.0k / 3.97k); see
 `dragon.ts`. The wing-finger spur is a banded tube (it was a 6 mm sculpt: 3 k triangles a wing).
 
 ## Proportions (`pose.ts`)
@@ -135,15 +135,17 @@ between the second and third fingers and the left wing's in two (vertices pulled
 membrane slab stays closed). No ash: drifts of it on the back were painted on a skin with a
 vertex every 5.7 cm and came out as blurred grey smears over every surface that faces up. The far mesh takes only the broad layers (`worn(…, far)`).
 
-Scales: the stamped scales' paint is `stampTint` (scales.ts): plates, not spots — a narrow
-near-black gap where two scales meet and each plate one even colour lifting only slightly toward
-its keel (a wide seam fading to an ember crown read as round leopard spots), over the whole back, flanks, neck, legs and tail
-(the earlier ±14 % tint left the hide one flat red at the hero's distance). The tail root is as
+Scales: the seam is drawn by the sheet, dark on both sides of the edge (a hard step from one scale to the
+next saw-toothed), each scale shaded where it slides under its neighbour and lit toward its tip. They
+were 26 cm stamps in the mesh with the seam painted on vertices 5.7 cm apart: four vertices across a
+scale have no edge to draw, so they read as soft leopard blobs, and smaller stamps as smaller blobs.
+The paint under the hide only carries zones: ember flanks and ragged dark saddles from the spine
+(`saddleAt`), which hold at LOD2. The tail root is as
 thick as the hips (`tailR` 0.52 → 0.5 → 0.43) and the spade 1.6 × its earlier span (blade
 0.95 m, flukes 0.8 m), so the tail's end reads from the side and 3/4, not only from above.
 Hero camera `{ azDeg: -42, elDeg: 9 }`: the raked, burnt right flank and the jaw to the lens.
 
-Known gaps (2026-11-19): the pose stretches the lower legs' sculpt and scale stamps by 26 %
+Known gaps (2026-11-19): the pose stretches the lower legs' sculpt and scales by 26 %
 rather than re-sculpting them longer, and it does not narrow them; the head cell cannot go past
-1.6 cm (horn collars and nostrils alias into seams at 1.7); no stamped scale rows on the neck
-and no raised membrane veins (two painted tendons a panel, as wide as its columns).
+1.6 cm (horn collars and nostrils alias into seams at 1.7); where a leg's rows
+meet the trunk's a line of scales is cut through; no raised membrane veins (two painted tendons a panel, as wide as its columns).

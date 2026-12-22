@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'bun:test';
 import { type CompiledAsset, compile, defineAsset, type Vec3 } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
-import { floatingParts } from './floating.ts';
+import { floatingParts, touching } from './floating.ts';
+import { TriangleGrid } from './geometry.ts';
 
 const c: Vec3 = [0.5, 0.5, 0.5];
 
@@ -184,5 +185,23 @@ describe('floating-parts: following the chain fix', () => {
     expect(floatingParts(lamp(0, true)).map((f) => f.part)).toEqual(['base', 'pole']);
     expect(floatingParts(lamp(0.15, false)).map((f) => f.part)).toEqual(['pole']);
     expect(floatingParts(lamp(0.15, true))).toEqual([]);
+  });
+});
+
+describe('touching', () => {
+  it('is not fooled by a vertex on the support that no triangle uses', () => {
+    const support = box({ size: [1, 1, 0.1], color: c });
+    const above = box({ size: [0.2, 0.2, 0.2], at: [0, 0, 0.6], color: c });
+    const stray = {
+      ...above,
+      positions: Float32Array.from([...above.positions, 0, 0, 0.1]),
+      normals: Float32Array.from([...above.normals, 0, 0, 1]),
+      uvs: Float32Array.from([...above.uvs, 0, 0]),
+      colors: Float32Array.from([...above.colors, 0.5, 0.5, 0.5]),
+    };
+    expect(touching(above, support, new TriangleGrid(support))).toBe(false);
+    expect(touching(stray, support, new TriangleGrid(support))).toBe(false);
+    const on = box({ size: [0.2, 0.2, 0.2], at: [0, 0, 0.1], color: c });
+    expect(touching(on, support, new TriangleGrid(support))).toBe(true);
   });
 });

@@ -13,18 +13,23 @@ import {
   type CardHairStyle,
   hugStyle,
   skullHairline,
+  skullSideburn,
 } from '../_lib/face/hair-cards.ts';
 import { scalpLayers } from '../_lib/face/hair-scalp.ts';
+import { combedDown, withSideburn } from '../_lib/face/sideburn.ts';
 import { C, H, L, SK } from './spec.ts';
 
-/** Where the hair grows on the skull: trichion 4.6 cm above the glabella, the nape line 2 cm up,
- *  1.6 cm of skin round each long ear (lobe → top → helix tip): the base never swallows an ear. */
-export const hairline: Field = skullHairline(SK, {
+/** The long hair's line on the skull: trichion 4.6 cm above the glabella, the nape line 2 cm up,
+ *  1.5 cm of skin round each long ear (lobe → top → helix tip): the cap never swallows an ear. */
+const combed: Field = skullHairline(SK, {
   front: 0.046,
   nape: 0.02,
-  ear: 0.016,
+  ear: 0.015,
   temple: 0.008,
 });
+const burn = skullSideburn(SK, 0.007);
+/** Where the hair grows: the long hair, and short hair down in front of the ears. */
+export const hairline: Field = withSideburn(combed, burn, 1);
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -91,7 +96,7 @@ function capLines(hair: Surface): V[][] {
         const d: V = [dmath.cos(e), dmath.sin(e) * dmath.sin(phi), dmath.sin(e) * dmath.cos(phi)];
         pts.push(hair.on([c[0] + d[0] * 0.1, c[1] + d[1] * 0.1, c[2] + d[2] * 0.1]));
       }
-      return pts.filter((p) => hairline(p) < -0.012);
+      return pts.filter((p) => combed(p) < -0.012);
     })
     .filter((l) => l.length >= 4);
 }
@@ -117,7 +122,7 @@ export const hairBaseEdits = (scalp: Field, lod: number): SculptEdit[] => {
   // cards, at 0.7 it showed through the parting as a pale flat disc).
   const mass: SculptEdit = {
     // 6 mm inside the hairline: the cap's edge lies under the cards.
-    ...hairMass(scalp, thick, (p) => hairline(p) + 0.006, box, lod === 2 ? FAR_TONE : CAP, 0.03),
+    ...hairMass(scalp, thick, (p) => combed(p) + 0.006, box, lod === 2 ? FAR_TONE : CAP, 0.03),
     blend: 0.006,
   };
   if (lod === 2) return [mass, ...farFall()];
@@ -207,7 +212,13 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
   const { skin } = bustHairFields(b, lod);
   // No lock in front of the ears below the brow: a solid there pushes them back behind the ears.
   const shield: Field = (p) =>
-    Math.max(SK.tragion[0] + 0.012 - p[0], Math.abs(p[1]) - SHIELD, p[2] - (SK.glabella[2] + 0.03));
+    Math.max(
+      SK.tragion[0] + 0.012 - p[0],
+      Math.abs(p[1]) - SHIELD,
+      p[2] - (SK.glabella[2] + 0.03),
+      // (Not where the short hair in front of the ears lies on the skin.)
+      0.004 - Math.max(burn(p), skin(p) - 0.004),
+    );
   const collide: Field = (p) => Math.min(skin(p), shield(p), over(p));
   const bounds: [V, V] = [
     [L.back - 0.05, -0.15, L.mz - 0.05],
@@ -218,7 +229,7 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
     field: skin,
     bounds,
     cell: 0.004,
-    comb,
+    comb: combedDown(comb, combed, burn, 1),
     pointed: true,
     // Standing off the head and the clothes, or across the bare temple or the cheek.
     stray: (p) =>
@@ -237,7 +248,7 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
       {
         name: 'hair_base',
         kind: 'mass',
-        region: hairline,
+        region: combed,
         density: 5000,
         length: (p: Vec3) => long(p) * 0.55,
         width: 0.026,
@@ -255,7 +266,7 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
       {
         name: 'hair_long',
         kind: 'hair',
-        region: hairline,
+        region: combed,
         // Wide locks lying on one another: fewer and half again as wide as strands would be,
         // so the fall reads as a mass with a few breaks, not as separate strings.
         density: 3000,
@@ -277,7 +288,7 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
       {
         name: 'hair_top',
         kind: 'hair',
-        region: (p: Vec3) => Math.max(hairline(p), SK.euryon[2] - p[2]),
+        region: (p: Vec3) => Math.max(combed(p), SK.euryon[2] - p[2]),
         density: 1500,
         length: (p: Vec3) => long(p) * 0.95,
         width: 0.03,
@@ -299,7 +310,7 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
         name: 'hair_crown',
         kind: 'hair',
         region: (p: Vec3) =>
-          Math.max(hairline(p), Math.abs(p[1]) - 0.042, SK.euryon[2] + 0.005 - p[2]),
+          Math.max(combed(p), Math.abs(p[1]) - 0.042, SK.euryon[2] + 0.005 - p[2]),
         // (Dense and a little wider: at 3 200 the crown's gaps showed the cap as a bald whorl.)
         density: 5600,
         length: 0.07,
@@ -317,14 +328,18 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
         fly: 0,
       },
       ...scalpLayers({
-        hairline,
-        crown: hairline,
+        hairline: combed,
+        burn,
+        crown: combed,
         front,
         length: () => 0.05,
         s: 1,
         long: true,
         tint: pale,
-      }).filter((l) => l.name === 'hair_edge'),
+      })
+        .filter((l) => l.name === 'hair_edge' || l.name === 'hair_burn')
+        // (Fewer in front of the ears: under the long hair, short locks need no pile.)
+        .map((l) => (l.name === 'hair_burn' ? { ...l, density: l.density * 0.65 } : l)),
       // (No flyaways: at this length a strand with no clump to hold it arcs out past the
       // shoulders as a stray lock.)
     ],

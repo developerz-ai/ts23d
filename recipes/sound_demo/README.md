@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>5.09k / 2.45k / 546 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
+| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>7.99k / 2.66k / 786 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -22,6 +22,8 @@ synthesised from what it is made of and how big it is, written as `<clip>.wav` b
   just below the lip. It swings and rings (`sound.impact({ material: 'brass', shape: 'hollow',
   size: 0.3 })`, modal synthesis; brass is the table's nearest copper alloy). Verdigris runs wash
   down from the crown and bloom along the lip.
+- **Deck** (`deck.ts`): 24 separate planks across, 4 mm gaps over a dark frame, each its own board,
+  nailed at the bearers (LOD0).
 - **Wooden crate** — a battened pine crate (`exhibits.ts`: plank faces over a dark core, lid boards,
   edge battens, nail heads, mud splashed up the lower boards; LOD2 keeps the corner battens and
   the top and bottom battens as darker quads), with a positional knock for game
@@ -55,7 +57,7 @@ synthesised from what it is made of and how big it is, written as `<clip>.wav` b
 engine).
 
 ## Budget
-Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; ≈ 5.1k / 2.45k / 546 (was 5.3k / 2.9k / 1.1k).
+Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; ≈ 8k / 2.66k / 786 (the deck's nailed planks are 2.9k of LOD0).
 
 ## Open questions
 - Production 8 L V10 idle speed: sources quote 650–900 rpm; 800 chosen.

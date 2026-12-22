@@ -3,8 +3,16 @@
 // crosshead. Pins are read from the built crank meshes, not the recipe's constants, so a rod
 // animated as a slide (up-and-down while the pins go round) fails by tens of centimetres.
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, type Vec3, worldMeshes, worldTransforms } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  compile,
+  massProperties,
+  type Vec3,
+  worldMeshes,
+  worldTransforms,
+} from '@developerz.ai/ts23d';
 import { assertFollows } from '@developerz.ai/ts23d/testing';
+import { backsSeen } from '../_lib/backs.ts';
 import { loco_440 } from './loco_440.ts';
 
 const lod0 = compile(loco_440, { lod: 0 });
@@ -22,6 +30,25 @@ function pin(wheelset: string, side: string, rod: string): Vec3 {
 }
 
 const opts = { lods: [0, 1] as const, tolerance: 0.002 };
+
+describe('loco_440 as an engine draws it', () => {
+  // Every flange on one side, all twelve truck wheels' plates, the rear cylinder heads and the
+  // backhead were lathes read backwards: red wheels with nothing between hub and rim.
+  for (const [lod, most] of [
+    [0, 0.015],
+    [1, 0.015],
+    [2, 0.1],
+  ] as const)
+    it(`LOD${lod}: no part shows the back of its faces`, () => {
+      const shown = [...backsSeen(compile(loco_440, { lod }), 0.02)].filter(([, m2]) => m2 > most);
+      expect(shown).toEqual([]);
+    });
+
+  it('has a wooden cab: about a tonne, not four and a half', () => {
+    const cab = massProperties(lod0).parts.find((p) => p.name === 'cab')?.mass ?? 0;
+    expect(cab).toBeWithin(800, 1400);
+  });
+});
 
 describe('loco_440 rods stay on their pins', () => {
   it('has driven wheelsets to check', () => expect(drivers.length).toBeGreaterThanOrEqual(2));

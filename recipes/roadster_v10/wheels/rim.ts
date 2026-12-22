@@ -145,11 +145,11 @@ function spokeArm(s: RimSize, lod: Lod, offset: number): Mesh {
 }
 
 /** The hub disc the spokes root into, with lug seats. */
-function hub(s: RimSize, segments: number): Mesh {
+function hub(s: RimSize, segments: number, inner = Infinity): Mesh {
   const y = faceY(s, 0.07);
   return lathe({
     profile: [
-      [0.06, y - 0.07],
+      [0.06, Math.min(y - 0.07, inner)],
       [0.08, y - 0.05],
       [0.084, y - 0.012],
       [0.078, y + 0.001],
@@ -268,8 +268,11 @@ function farRim(s: RimSize): Mesh {
   return merge([
     disc(
       [
-        [0, hw - 0.07],
+        // Up to the spokes at the hub: 3 cm deeper, the dark disc hung in the wheel on nothing.
+        [0, hw - 0.036],
         [well, hw - 0.05],
+        // Out to the lip, so no slit opens between the spokes from the side.
+        [well, hw + 0.002],
       ],
       WELL_DARK,
     ),
@@ -292,7 +295,10 @@ export function rim(lod: Lod, s: RimSize): Mesh {
   if (lod === 2) return farRim(s);
   // The hub is a third of the rim's radius: it holds its circle on a third of the segments.
   const parts: Mesh[] =
-    lod === 0 ? [barrel(s, segs), hub(s, 28), innerBarrel(s, segs)] : [lip(s, segs), hub(s, 10)];
+    lod === 0
+      ? [barrel(s, segs), hub(s, 28), innerBarrel(s, segs)]
+      : // No axle flange at LOD1: the hub reaches in to the brake disc's hat itself.
+        [lip(s, segs), hub(s, 10, -0.03)];
   const spoke = merge([-1, 1].map((o) => spokeArm(s, lod, o)));
   for (let k = 0; k < SPOKES; k++)
     parts.push(rotateAbout(spoke, [0, 0, 0], [0, 1, 0], (k / SPOKES) * Math.PI * 2 + Math.PI / 2));

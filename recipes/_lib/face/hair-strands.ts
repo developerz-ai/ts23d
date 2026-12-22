@@ -13,22 +13,18 @@ import {
   slopeWithJump,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { beardlineOf, type HairSculpt, hairlineOf } from './hair.ts';
+import { type HairSculpt, lockColour } from './hair.ts';
 import { beardBody, beardLayers, moustacheOf } from './hair-beard.ts';
 import type { CardHairStyle } from './hair-cards.ts';
 import type { HairStyle } from './hair-lines.ts';
 import { scalpLayers } from './hair-scalp.ts';
 import { belowTheFace } from './hair-stray.ts';
+import { beardlineOf, capLineOf, hairlineOf, sideburnOf } from './hairline.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
+import { combedDown } from './sideburn.ts';
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
-
 /** The card style for `cardHair`: roots on the sculpted hair `h`, falls round `collide` (the
  *  whole bust) and stays above `floor` (what the bust stands on, z in the head's frame); null when
  *  the head is bald and beardless. */
@@ -47,7 +43,11 @@ export function faceCardStyle(
   const earTop = head.map(LEFT.earTop);
   const sub = head.map(MIDLINE.subnasale);
   const mouth = head.map(MIDLINE.stomionSup);
-  const hairline = st.cut === 'none' ? (): number => 1 : hairlineOf(head, st.cut);
+  const [capline, hairline] =
+    st.cut === 'none'
+      ? [(): number => 1, (): number => 1]
+      : [capLineOf(head, st.cut), hairlineOf(head, st)];
+  const burn = st.cut === 'short' || st.cut === 'long' ? sideburnOf(head, beard) : undefined;
   const beardline = beard ? beardlineOf(head) : (): number => 1;
   const tache = beard ? moustacheOf(head) : (): number => 1;
   const cheek = head.map(LEFT.cheek);
@@ -123,11 +123,23 @@ export function faceCardStyle(
     };
     // 1 over the forehead and the temples, 0 from the ears back.
     const front = (p: Vec3): number => clamp01((p[0] - tragion[0]) / (0.02 * s));
-    const grown: Field = long ? (p) => Math.max(hairline(p), nearEar(p)) : hairline;
+    const grown: Field = long ? (p) => Math.max(capline(p), nearEar(p)) : capline;
     // (The long top locks keep 7 cm off an ear: combed down onto it, one was pushed out by the
     // collision and stood straight out of the temple past the silhouette.)
     const crown: Field = (p) => Math.max(grown(p), earTop[2] + 0.035 * s - p[2], nearEar(p, 0.07));
-    layers.push(...scalpLayers({ hairline, grown, crown, front, length, s, long, tint: warm }));
+    layers.push(
+      ...scalpLayers({
+        hairline: capline,
+        grown,
+        crown,
+        front,
+        length,
+        s,
+        long,
+        tint: warm,
+        ...(burn ? { burn } : {}),
+      }),
+    );
     if (long) {
       // The fall: long locks from the sides and back, draped over the shoulders.
       // Rooted behind the ears only: a fall from the temples would hang in front of the face.
@@ -225,9 +237,9 @@ export function faceCardStyle(
     bounds: h.box,
     cell: 0.004 * s,
     lipschitz: slopeWithJump(h.jump, 0.004 * s),
-    comb,
+    comb: burn ? combedDown(comb, capline, burn, s) : comb,
     collide,
-    color: mix(st.root, st.tip, 0.35),
+    color: lockColour(st),
     layers,
     // The lock style (D461): narrow clumped locks over the base layer's dark mass cards.
     locks: {},

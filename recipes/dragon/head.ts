@@ -23,6 +23,7 @@ import { mixRgb, smoothstep, v3 } from '../_lib/creature/curve.ts';
 import { blob } from '../_lib/creature/lowpoly.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { type SkinNode, skin } from '../_lib/creature/skin.ts';
+import { headCharts, hided } from './charts.ts';
 import { EYE_R } from './eyes.ts';
 import {
   bossBounds,
@@ -340,17 +341,22 @@ export function headMeshes(lod: 0 | 1 | 2): HeadMeshes {
     const q: Vec3 = [p[0], Math.abs(p[1]), p[2]];
     return Math.min(bossRegions(0)(q), socketRegion(0, 1)(q));
   };
+  const charts = headCharts(lod);
+  // The palate and the gums look down: no scales there.
+  const hide = (m: Mesh): Mesh => hided(m, charts, { bare: (_, n) => n[2] < -0.4 });
   const skull = sculptPart(lod === 2 ? common : { ...common, cut: { field: holes, keep: 'out' } });
   const piece = (field: Field, box: [Vec3, Vec3], cell: number): Mesh =>
-    sculptPart({
-      ...common,
-      res: Math.min(common.res, cell),
-      cut: { field, keep: 'in' },
-      clip: box,
-      snap: false,
-    }).mesh;
+    hide(
+      sculptPart({
+        ...common,
+        res: Math.min(common.res, cell),
+        cut: { field, keep: 'in' },
+        clip: box,
+        snap: false,
+      }).mesh,
+    );
   const pair = <T>(f: (side: 1 | -1) => T): [T, T] => [f(1), f(-1)];
-  const head = merge([skull.mesh, minorHorns(lod), teethMesh(upperTeeth(lod), lod)]);
+  const head = merge([hide(skull.mesh), minorHorns(lod), teethMesh(upperTeeth(lod), lod)]);
   return {
     head,
     horns: mainHorns(lod),

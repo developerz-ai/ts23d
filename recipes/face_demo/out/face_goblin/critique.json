@@ -1,7 +1,7 @@
 {
   "asset": "face_goblin",
   "reviewer": "agent",
-  "overall": 6.3,
+  "overall": 6.2,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -48,21 +48,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "40.8k / 11.8k / 2.8k, half the class's near budget, 3 draws, QA clean.",
+      "reason": "41.1k / 11.7k / 2.8k, half the class's near budget, 3 draws, QA clean.",
       "fixes": [
         "spend the spare LOD0 on skin relief"
       ]
     }
   },
   "renders": {
-    "hero.png": "b9fe5b8202bc427d84126cf4778e15f38a61ed68b9ae11d092b27248b8c729c8",
-    "sheet.png": "b596b9ad3e692dd0ac680811c7f6e43371ef497137fd27c57e01b15f415e48d2",
-    "raking.png": "ee32050dd92b9a2baaff3b65b03011309deb38c3d9af3949dec30ab9a18f2929",
-    "raking_detail.png": "84d36f02096887b92d22b8bb0f1e79965c51b6da06993afd872457a30fd8f457",
-    "lods.png": "935c93ff59460713df9fde98e1ded38638ba3068c29c029d4b5b0da36ee750fa",
+    "hero.png": "e7cf6d55fba64ff7fe2f1a493e0baa2a9bb1a1ac2cc231ea3bfc37710ea489ff",
+    "sheet.png": "54f5899282cde8906038fdeee54a3a06799cfc30885612a95dd12c598dbb71b0",
+    "raking.png": "6e2cdedee659d17c2ee23b19752deedfa3db253d033af1743fce1563d238d578",
+    "raking_detail.png": "4a4498cb363f4aee50ff5fc7536aabc6535940c3837a1eff6d26faf93fda3538",
+    "lods.png": "fea79880109a006b9fae7dfb453a4f372714db9db4dc7c4b5a0c9d6a0bd0517f",
     "silhouette.png": "8f0276895a5327d2d4990d24b77fcbacddb2ef2fd097cc07caf0652aa8c9cb0c",
-    "value.png": "898616f1400bce8f2c66eb97ab7d4da27e28f9ed20545ae532edb6d8dab2692e",
-    "detail.png": "cb546891ae89aa80dee5493278dfc1af4049f2b791dffb8a1cb9ac26460c179e"
+    "value.png": "95684e08b46104564797bdbef461db14ad4865611cbcfa04465cf0da6063a0ae",
+    "detail.png": "b095a5bf5949a4c5982348101509b957c73929630f0eb317d60339857a6f1b92"
   },
   "metrics": {
     "silhouette": [
@@ -82,19 +82,19 @@
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        413,
-        428
+        414,
+        434
       ],
-      "focalShare": 0.371,
-      "focalArea": 0.49,
+      "focalShare": 0.37,
+      "focalArea": 0.488,
       "top": [
         {
           "part": "clothes",
-          "share": 0.621
+          "share": 0.622
         },
         {
           "part": "skin",
-          "share": 0.371
+          "share": 0.37
         },
         {
           "part": "teeth",
@@ -106,17 +106,17 @@
       ]
     },
     "rest": {
-      "share": 0.702,
+      "share": 0.703,
       "spread": 0.617,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.314,
+      "rise": 0.313,
       "bands": [
         0.314,
         0.35,
         0.352,
-        0.421,
+        0.418,
         0.592
       ]
     },

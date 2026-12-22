@@ -1,11 +1,11 @@
 {
   "asset": "rts_soldier",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Crest, laminated shoulders, pack with antenna and slanting carbine name the trooper; the plates now break the outline at shoulder, elbow and knee.",
+      "reason": "Crest, laminated shoulders, pack with antenna and slanting carbine name the trooper from every side.",
       "fixes": [
         "keep one pouch at LOD2"
       ]
@@ -20,65 +20,65 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Bone plates over a dark jacket, leather, gunmetal and team red separate at the size it is seen; the ceramic is one even tone per plate.",
+      "reason": "Bone plates over a dark jacket, leather, gunmetal and team red separate at the size it is seen, and the shoulder domes take one clean highlight (hero.png); the ceramic is one even tone per plate.",
       "fixes": [
         "a slight value step between lames"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Keeled plates with pale chamfers, tucked lames, a pointed knee, riveted cheek guards and shin ties hold in raking_detail.png; the back under the pack is bare jacket and the pack a box.",
+      "score": 6,
+      "reason": "Creased sleeves, rounded elbow cops, tucked lames and a mouth in the visor's shade; the creases are shallow at hero size, the belly lames are broad and the pack is a box.",
       "fixes": [
-        "a back plate",
+        "a deeper crease at the elbow",
         "panel seams on the pack"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Mud to the shins and chipped pack flap; the plates themselves are hardly marked, and the chips on the flap are large torn patches.",
+      "score": 5,
+      "reason": "Mud to the shins and a chipped pack flap; the plates themselves are hardly marked and the chips on the flap are large torn patches.",
       "fixes": [
         "scuffs along the knee keel and the cuffs",
         "smaller chips on the flap"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "At 380 triangles the crest, red shoulders and weapon hold, but the layered armour becomes one bone body and the lower legs turn olive.",
+      "score": 7,
+      "reason": "LOD2 keeps crest, red shoulders, breastplate and pale shins in 380 triangles; the face is a bare wedge and the carbine a plank.",
       "fixes": [
-        "colour the front of the far shin bone"
+        "shade the far face under the visor"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 8.7k / 2.8k / 380, two proven grips.",
+      "score": 7,
+      "reason": "QA PASS at 9.0k / 2.8k / 380, two proven grips.",
       "fixes": [
         "trim the LOD0 cooling rings"
       ]
     }
   },
   "renders": {
-    "hero.png": "57eadf0c66331530904c3d299eaf6dd8388c212ee83576e480c9ac179ed650e4",
-    "sheet.png": "763995c0d33d3651bc76f87be4099504f8877e9423b6743eaf099f7372945c0c",
-    "raking.png": "c70d5e3492c73ca34c1c485f4386b7f17860e1ccb8518b1f68a17c42c477b32c",
-    "raking_detail.png": "62bde6fa0d8abcc517431b7e4faf37776d660824b98810d19ecc2c64f21e3369",
-    "lods.png": "545f4fda0c1682906bd5a4194bdc69a9c48025482d74b5b1b0850b5e37b5348b",
-    "silhouette.png": "fa9ce80dba3a85dbc1a7a811ffd382c1137dff7131e214e4b04dde647f37e8fe",
-    "value.png": "cddab4f5188ef730e6683ba79829af48fcf56120e73c9ef7f432eab6b8b46087",
-    "detail.png": "183953b9bfa9c2ec1cc9f94ace509b086754dabd27a2735da87c983b0961cbea"
+    "hero.png": "e50c754d15d98ca0c07b3d547f50087e37d1159c0321dcdf86e5653ff52f33e4",
+    "sheet.png": "d1c46a0e3b7430da2f81a09c62a45e61cb04880d4746a7467692debaa291675c",
+    "raking.png": "b95ce349b9db73b5b79f5c1c71560ffa0719dc217129c72d350c2c080cf2237b",
+    "raking_detail.png": "a0c0a0747bf11fef60f6c874e8d36b4b40e5aa956017cdcb3e39265455d31e92",
+    "lods.png": "23ba769088b71be331ad21bd4c4bbc8e4863173abc0c0520c21ff672ce2aa132",
+    "silhouette.png": "d2254e48fe0e222922224d61b3def08f7a33b54a36ca8e2ff172abe34eca4ebe",
+    "value.png": "8169fd86052dd9775ddf7737166c2d7e6986f0f3e5a31f917227750aea386b17",
+    "detail.png": "f3205236838c15fbaedd336293c1386b0d9d8b20cfc28747bc5684e681a54fc8"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.854
+        "iou": 0.859
       },
       {
         "view": "side",
-        "iou": 0.864
+        "iou": 0.855
       },
       {
         "view": "3/4",
-        "iou": 0.906
+        "iou": 0.912
       }
     ],
     "focal": {
@@ -87,20 +87,20 @@
         397,
         89
       ],
-      "focalShare": 0.555,
-      "focalArea": 0.114,
+      "focalShare": 0.566,
+      "focalArea": 0.113,
       "top": [
         {
           "part": "visor_frame",
-          "share": 0.201
+          "share": 0.2
         },
         {
           "part": "helmet_trim",
-          "share": 0.164
+          "share": 0.166
         },
         {
           "part": "rifle",
-          "share": 0.152
+          "share": 0.151
         }
       ],
       "declared": [
@@ -110,24 +110,24 @@
       ]
     },
     "rest": {
-      "share": 0.22,
-      "spread": 0.596,
+      "share": 0.223,
+      "spread": 0.58,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.176,
+      "rise": 0.173,
       "bands": [
-        0.247,
-        0.292,
-        0.26,
-        0.304,
-        0.417
+        0.246,
+        0.287,
+        0.261,
+        0.301,
+        0.412
       ]
     },
     "shape": {
-      "acuteShare": 0.155,
-      "straightShare": 0.537,
-      "taper": 0.101,
+      "acuteShare": 0.164,
+      "straightShare": 0.535,
+      "taper": 0.09,
       "shape": "stable",
       "declared": "stable"
     }

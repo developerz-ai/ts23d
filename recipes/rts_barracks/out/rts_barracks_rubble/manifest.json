@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    18050,
-    3596,
-    720
+    18909,
+    4386,
+    750
   ],
   "drawCalls": [
     2,
@@ -107,10 +107,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1549,
-      "actual": 0.1549,
+      "target": 0.1919,
+      "actual": 0.1919,
       "eligible": "convex-edges",
-      "area": 549.3041,
+      "area": 681.2095,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -125,17 +125,17 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 125.3115
+          "area": 110.3384
         },
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 113.0068
+          "area": 254.8626
         },
         "hall_team_fallen": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 11.7976
+          "area": 16.8203
         },
         "hall_team_floor": {
           "target": 0.1,
@@ -186,10 +186,10 @@
       }
     },
     "dust": {
-      "target": 0.5025,
-      "actual": 0.5025,
+      "target": 0.4963,
+      "actual": 0.4963,
       "eligible": "up-facing",
-      "area": 274.3625,
+      "area": 315.98,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -209,17 +209,17 @@
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 27.116
+          "area": 63.2715
         },
         "hall_char": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 6.8341
+          "area": 9.1776
         },
         "hall_team_fallen": {
           "target": 0.6,
           "actual": 0.6,
-          "area": 5.6226
+          "area": 8.7411
         },
         "hall_team_floor": {
           "target": 0.45,

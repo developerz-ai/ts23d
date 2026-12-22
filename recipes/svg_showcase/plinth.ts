@@ -8,6 +8,7 @@ import {
   type Lod,
   type Mesh,
   merge,
+  svgShape,
   text,
   tiled,
   type Vec3,
@@ -116,12 +117,14 @@ export function inlays(lod: Lod): Mesh {
         ]
       : [];
   const car = 0.00036;
+  const profile = AT.amphora + 0.018;
+  const axis = profile + svgShape(AMPHORA, { scale: 0.0012 }).min[0];
   return merge([
     flat(GEAR, AT.gear, 0.0012),
     ...says('extrudeSvg', AT.gear),
-    // The half profile, and the axis it is spun about.
-    flat(AMPHORA, AT.amphora + 0.018, 0.0012),
-    box({ size: [0.003, 0.002, 0.13], at: [x, AT.amphora - 0.004, mid - 0.065], color: MAPLE }),
+    // The half profile, and against its straight left edge the axis it is spun about.
+    flat(AMPHORA, profile, 0.0012),
+    box({ size: [0.003, 0.002, 0.13], at: [x, axis - 0.001, mid - 0.065], color: MAPLE }),
     ...says('latheSvg', AT.amphora),
     flat(CAR_FRONT, AT.car - 0.155, car),
     flat(CAR_SIDE, AT.car - 0.02, car),

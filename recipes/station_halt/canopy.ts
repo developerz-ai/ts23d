@@ -1,9 +1,12 @@
 // The platform canopy's roof (platform photo): corrugated sheets on the outer part of the slope,
 // ribs down the fall, and a band of patent glazing against the wall. Near, the glazing bars, the
-// lap rolls and the lead flashing are solids; far, the same three bands on six quads.
+// lap rolls and the lead flashing are solids; far, only glass and sheets are left, a quad of each on
+// both skins, with the four edges that close the slab.
 
 import {
+  applyAffine,
   box,
+  frame,
   hex,
   type Lod,
   type Mesh,
@@ -35,30 +38,28 @@ const GLAZED = 0.36;
 const deckZ = (o: CanopyRoof, x: number): number =>
   o.wall[1] + ((o.front[1] - o.wall[1]) * (x - o.wall[0])) / (o.front[0] - o.wall[0]);
 
-export function canopyRoof(o: CanopyRoof, lod: Lod): Mesh {
+export function canopyRoof(o: CanopyRoof, lod: Lod): { deck: Mesh; glass: Mesh } {
   const mid = o.wall[0] + (o.front[0] - o.wall[0]) * GLAZED;
   const out: Mesh[] = [];
-  const skin = (x0: number, x1: number, up: boolean, color: Vec3, strip: StripId): void => {
+  const skin = (x0: number, x1: number, up: boolean, color: Vec3, strip: StripId): Mesh => {
     const drop = up ? 0 : o.thick;
     const [z0, z1] = [deckZ(o, x0) - drop, deckZ(o, x1) - drop];
     // U along the platform, V along the fall: the ribs run down the slope.
-    out.push(
-      tiled({
-        origin: [x0, up ? o.halfY : -o.halfY, z0],
-        u: [0, up ? -2 * o.halfY : 2 * o.halfY, 0],
-        v: [x1 - x0, 0, z1 - z0],
-        color,
-        strip,
-        vMetres: 4,
-        // Vertices for the soot to fade over.
-        segments: lod === 0 ? 12 : 1,
-      }),
-    );
+    return tiled({
+      origin: [x0, up ? o.halfY : -o.halfY, z0],
+      u: [0, up ? -2 * o.halfY : 2 * o.halfY, 0],
+      v: [x1 - x0, 0, z1 - z0],
+      color,
+      strip,
+      vMetres: 4,
+      // The underside runs the other way: start it where its laps lie under those on top.
+      uOffset: up ? 0 : -2 * o.halfY,
+      // Vertices for the soot to fade over.
+      segments: lod === 0 ? 12 : 1,
+    });
   };
-  for (const up of [true, false]) {
-    skin(o.wall[0], mid, up, GLAZING, 'glass');
-    skin(mid, o.front[0], up, IRON, CANOPY);
-  }
+  const glass = merge([true, false].map((up) => skin(o.wall[0], mid, up, GLAZING, 'glass')));
+  for (const up of [true, false]) out.push(skin(mid, o.front[0], up, IRON, CANOPY));
   // Slab edges: the four sides that close it.
   const [xw, zw] = o.wall;
   const [xf, zf] = o.front;
@@ -74,8 +75,10 @@ export function canopyRoof(o: CanopyRoof, lod: Lod): Mesh {
     ];
     out.push(planar({ points: s < 0 ? pts : pts.reverse(), color: LEAD }));
   }
+  // Its ends, and the sheets' heads, seen through the glass.
   for (const [x, z, s] of [
     [xw, zw, -1],
+    [mid, deckZ(o, mid), -1],
     [xf, zf, 1],
   ] as const) {
     const pts: Vec3[] = [
@@ -86,7 +89,7 @@ export function canopyRoof(o: CanopyRoof, lod: Lod): Mesh {
     ];
     out.push(planar({ points: s > 0 ? pts : pts.reverse(), color: LEAD }));
   }
-  if (lod === 2) return merge(out);
+  if (lod === 2) return { deck: merge(out), glass };
   // Glazing bars at the sheets' width, seated 1 cm in the glass, top and underside.
   const bars = Math.round((2 * o.halfY) / (SHEET * (lod === 0 ? 1 : 2)));
   const fall = (o.front[1] - o.wall[1]) / (o.front[0] - o.wall[0]);
@@ -114,7 +117,7 @@ export function canopyRoof(o: CanopyRoof, lod: Lod): Mesh {
       LEAD,
     ),
   );
-  return merge(out);
+  return { deck: merge(out), glass };
 }
 
 /** A bar lying down the slope from x0 to x1, `w` wide about y, its foot at z0 over x0. */
@@ -129,8 +132,6 @@ function slopedBar(
   color: Vec3,
 ): Mesh {
   const m = box({ size: [x1 - x0, w, h], at: [(x0 + x1) / 2, y, 0], color });
-  const positions = new Float32Array(m.positions);
-  for (let i = 0; i < positions.length; i += 3)
-    positions[i + 2] = (positions[i + 2] ?? 0) + z0 + fall * ((positions[i] ?? 0) - x0);
-  return { ...m, positions };
+  // Sheared down the slope: its ends stay upright.
+  return applyAffine(m, frame([1, 0, fall], [0, 1, 0], [0, 0, 1], [0, 0, z0 - fall * x0]));
 }

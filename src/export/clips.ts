@@ -3,15 +3,17 @@
 // part's baked Motion, hierarchy.ts) and every declared `Clip` (ADR 013). A clip's track keys a
 // bone (its joint node in every LOD tree) or a part (its node, when the GLB still has it as a
 // pivot). Keys are relative to rest: rotation turns from the rest pose, translation offsets the
-// rest position, scale is absolute, `weights` drives the node's morph targets. LOD trees share a
-// sampler when their node's rest pose (or morph count) is the same, so a clip is stored once per
-// distinct rest in a single-file GLB; a LOD without the part's morph targets gets no weights key
-// (clip-channels.ts: the rule the manifest's `clips` follows too).
+// rest position in the frame of the parent the recipe gave the part, scale is absolute, `weights`
+// drives the node's morph targets. LOD trees share a sampler when their node's rest pose (or morph
+// count) is the same, so a clip is stored once per distinct rest in a single-file GLB; a LOD
+// without the part's morph targets gets no weights key (clip-channels.ts: the rule the manifest's
+// `clips` follows too).
 
 import { type Clip, dmath, RUN_CLIP, type Track, Ts23dError } from '../core/index.ts';
 import type { BinWriter, Json } from './bin-writer.ts';
 import { keysNode } from './clip-channels.ts';
 import type { GltfDoc } from './hierarchy.ts';
+import { turned } from './pivot-space.ts';
 
 /** Authoring frame Z up, +X front → glTF Y up, +Z front: maps +X→+Z, +Z→+Y, +Y→+X. */
 export const Z_UP_TO_Y_UP = [-0.5, -0.5, -0.5, 0.5];
@@ -20,6 +22,8 @@ export const Z_UP_TO_Y_UP = [-0.5, -0.5, -0.5, 0.5];
 export interface ClipTree {
   readonly parts: ReadonlyMap<string, number>;
   readonly joints: ReadonlyMap<string, number>;
+  /** Parts whose parent in the file is turned against the recipe's (`parentTurns`), and by how much. */
+  readonly turns: ReadonlyMap<string, number>;
 }
 
 function restClip(bin: BinWriter, roots: readonly number[]): Json {
@@ -36,12 +40,13 @@ const unknown = (clip: string, what: string, fix: string): never => {
   throw new Ts23dError('T3D_PART_UNKNOWN', { cause: `clip '${clip}' keys ${what}`, fix });
 };
 
-/** Keys turned into the node's absolute local values. */
-function valuesOf(doc: GltfDoc, node: number, t: Track): Float32Array {
+/** Keys turned into the node's absolute local values; `yaw` takes offsets into its parent's frame. */
+function valuesOf(doc: GltfDoc, node: number, t: Track, yaw: number): Float32Array {
   const n = doc.nodes[node] ?? {};
   if (t.path === 'translation') {
     const rest = (n['translation'] as number[] | undefined) ?? [0, 0, 0];
-    return t.values.map((v, i) => v + (rest[i % 3] ?? 0));
+    const offsets = yaw === 0 ? t.values : turned(t.values, yaw);
+    return offsets.map((v, i) => v + (rest[i % 3] ?? 0));
   }
   if (t.path !== 'rotation') return t.values;
   const rest = n['rotation'] as number[] | undefined;
@@ -76,9 +81,9 @@ function morphCount(doc: GltfDoc, node: number): number {
 }
 
 /** What a track's absolute keys depend on at `node`: two LOD trees share a sampler only when equal. */
-function restKey(doc: GltfDoc, node: number, t: Track): string {
+function restKey(doc: GltfDoc, node: number, t: Track, yaw: number): string {
   const n = doc.nodes[node] ?? {};
-  if (t.path === 'translation') return JSON.stringify(n['translation'] ?? null);
+  if (t.path === 'translation') return JSON.stringify([n['translation'] ?? null, yaw]);
   if (t.path === 'rotation') return JSON.stringify(n['rotation'] ?? null);
   return t.path === 'weights' ? String(morphCount(doc, node)) : '';
 }
@@ -89,9 +94,12 @@ function clipJson(doc: GltfDoc, c: Clip, trees: readonly ClipTree[]): Json {
   for (const t of c.tracks) {
     const isBone = 'bone' in t;
     const name = isBone ? t.bone : t.part;
+    const turns = new Map<number, number>();
     const found = trees.flatMap((tr) => {
       const id = isBone ? tr.joints.get(name) : tr.parts.get(name);
-      return id === undefined ? [] : [id];
+      if (id === undefined) return [];
+      if (!isBone) turns.set(id, tr.turns.get(name) ?? 0);
+      return [id];
     });
     if (found.length === 0)
       return unknown(
@@ -119,13 +127,14 @@ function clipJson(doc: GltfDoc, c: Clip, trees: readonly ClipTree[]): Json {
     const input = doc.bin.accessor(t.times, 'SCALAR', undefined, true);
     const byRest = new Map<string, number>();
     for (const node of nodes) {
-      const key = restKey(doc, node, t);
+      const yaw = turns.get(node) ?? 0;
+      const key = restKey(doc, node, t, yaw);
       let sampler = byRest.get(key);
       if (sampler === undefined) {
         samplers.push({
           input,
           output: doc.bin.accessor(
-            valuesOf(doc, node, t),
+            valuesOf(doc, node, t, yaw),
             t.path === 'rotation' ? 'VEC4' : t.path === 'weights' ? 'SCALAR' : 'VEC3',
           ),
           interpolation: 'LINEAR',

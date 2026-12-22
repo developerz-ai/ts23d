@@ -39,10 +39,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline and bands hold; the far walls are smooth where the near ones are ribbed.",
+      "score": 7.3,
+      "reason": "A closed canopy fills the far valley and leaves the river open; it reads as forest. The red beds are gone: the far massif is one pink-grey.",
       "fixes": [
-        "ribs in LOD2's vertex colour"
+        "the beds' colour in LOD2's cliffs"
       ]
     },
     "technical": {
@@ -55,11 +55,11 @@
   },
   "renders": {
     "hero.png": "15254b4e12396a83da7311b56f5df4dede2a2c6445595ce1d6d7abaab43e771b",
-    "sheet.png": "8b7a3a9d7097fd525830f253dc5e2f681957e9807ff4552d9f74c722c4839d80",
+    "sheet.png": "b62b28d1fe859277f0424c3e587eaae0021d15f45b4bc67ca87906aa2897d78c",
     "raking.png": "639d19021239d8cb97823466fb59c219ff713ffa1cae96d59cd403a5332f4c5d",
     "raking_detail.png": "fba4bc66047815f86c875fbf46994857f6791e5a879ffc9fddf498d123169e90",
-    "lods.png": "b75eaea623aed0201a179d202f469999c2be9b172c3bfe9992796d7419385304",
-    "silhouette.png": "7c07c8d9366cc8b981dbc3c4ae4e3d52f60d4d79ca2e16b8841f077284660978",
+    "lods.png": "adb49629e8a96785823dc681c6ea88b833bff1e90405ed1a2f7efef1c31a1b77",
+    "silhouette.png": "b255e86fc938974d12b1633e133520310a72a0536353c72c6d869e2f9852e6f3",
     "value.png": "a874189bc4678e71c06ba685647272e1f17e91078136fba63888d5f356e5f84b",
     "detail.png": "e589caeedbfcee185ae196d3c42675a05a53b71ddd11914012d56d481bf44fb4"
   },
@@ -67,15 +67,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.968
+        "iou": 0.971
       },
       {
         "view": "side",
-        "iou": 0.966
+        "iou": 0.968
       },
       {
         "view": "3/4",
-        "iou": 0.987
+        "iou": 0.984
       }
     ],
     "focal": {

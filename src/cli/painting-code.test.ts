@@ -1,7 +1,8 @@
 // The name of the code that paints: another text, another name; a file touched while this process
 // runs has no name at all, because the code that is running is not the code on disk.
 
-import { afterAll, beforeAll, expect, it } from 'bun:test';
+import { afterAll, beforeAll, expect, it, spyOn } from 'bun:test';
+import { rmSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,6 +42,31 @@ it('is undefined when a file was saved, added or removed after the process start
   expect(await after(() => rm(join(root, 'src/extra.ts')))).toBeUndefined();
 });
 
+it('is undefined when a file changes, goes, or cannot be read while it is hashed', async () => {
+  const real = Bun.file;
+  const during = async (change: (path: string) => void): Promise<string | undefined> => {
+    await put('paint.ts', 'export const b = 2;');
+    await Bun.sleep(150);
+    const started = Date.now();
+    await Bun.sleep(5);
+    // Between the look at the file and the reading of it.
+    const spy = spyOn(Bun, 'file').mockImplementation(((path: string) => {
+      if (String(path).endsWith('paint.ts')) change(path);
+      return real(path);
+    }) as typeof Bun.file);
+    try {
+      return await paintingCode(root, ['src'], started);
+    } finally {
+      spy.mockRestore();
+    }
+  };
+  expect(await during(() => {})).toBeString();
+  expect(await during((path) => writeFileSync(path, 'export const b = 9;'))).toBeUndefined();
+  expect(await during((path) => rmSync(path))).toBeUndefined();
+  expect(await paintingCode(root, ['no-such-folder'])).toBeUndefined();
+  await put('paint.ts', 'export const b = 2;');
+});
+
 it('follows every source file, by name and text, and no test', async () => {
   await put('paint.ts', 'export const b = 2;');
   const first = await later();
@@ -55,7 +81,7 @@ it('follows every source file, by name and text, and no test', async () => {
 });
 
 it('names this checkout, in well under the time of one painted row', async () => {
-  const start = performance.now();
+  const start = process.cpuUsage();
   expect(await paintingCode(undefined, undefined, Date.now() + 1000)).toMatch(/^[0-9a-f]{64}$/);
-  expect(performance.now() - start).toBeLessThan(2000);
+  expect(process.cpuUsage(start).user).toBeLessThan(2_000_000);
 });

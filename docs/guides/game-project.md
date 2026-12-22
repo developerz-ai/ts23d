@@ -80,7 +80,7 @@ Every profile writes standard glTF 2.0; the profile only picks defaults. The lay
 |---|---|---|---|---|---|
 | Godot 4 | `models/` | `godot` | `<pivot>-convcolonly` (convex), `<pivot>-colonly` (trimesh) → CollisionShape3D | instance `lod0.glb` (Godot generates mesh LODs) or lod0/1/2 under VisibilityRange | [import hints](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/node_type_customization.html) |
 | Unity | `Assets/Models/ts23d/` | `unity` | KHR_physics_rigid_bodies; no Unity name convention | lod0/1/2.glb into a LOD Group | [glTFast](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@latest) |
-| Unreal | `SourceArt/ts23d/` (import with Interchange) | `unreal` | `UCX_<pivot>_NN` convex hulls | lod0 as the mesh, lod1/2 into LOD slots | [collision naming](https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-static-mesh-pipeline-in-unreal-engine) |
+| Unreal | `SourceArt/ts23d/` (import with Interchange) | `unreal` | `UCX_<render mesh>_NN` convex hulls | lod0 as the mesh, lod1/2 into LOD slots | [collision naming](https://dev.epicgames.com/documentation/en-us/unreal-engine/fbx-static-mesh-pipeline-in-unreal-engine) |
 | three.js | `public/models/` | `web` | helper nodes carry `extras.ts23d.collider`: hide them | GLTFLoader draws LOD0 of the MSFT_lod file | [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) |
 | Babylon.js | `public/models/` | `web` | as three.js | the glTF loader reads MSFT_lod | [glTF loader](https://doc.babylonjs.com/features/featuresDeepDive/importers/glTF) |
 

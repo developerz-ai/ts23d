@@ -24,11 +24,39 @@ const PX = 0.005;
 /** One stray pixel on a shared edge is rounding; this many together is a visible patch. */
 const MIN_PIXELS = 8;
 
+interface Looked {
+  readonly inspector: ReturnType<typeof inspect>;
+  readonly names: readonly string[];
+  readonly from: (side: Side) => ReturnType<typeof depthView>;
+}
+const looked = new WeakMap<Parameters<Check>[0], Looked>();
+
+/** The whole asset, drawn once per side for all the checks that look from there. */
+function look(asset: Parameters<Check>[0]): Looked {
+  const hit = looked.get(asset);
+  if (hit) return hit;
+  const world = [...worldMeshes(asset.parts)];
+  const meshes = world.map(([, mesh]) => mesh);
+  const views = new Map<Side, ReturnType<typeof depthView>>();
+  const from = (side: Side): ReturnType<typeof depthView> => {
+    const axis = ({ X: 0, Y: 1, Z: 2 } as const)[side[1] as 'X' | 'Y' | 'Z'];
+    const view =
+      views.get(side) ??
+      depthView(meshes, boundsOf(merge(meshes)), axis, side[0] === '+' ? 1 : -1, PX);
+    views.set(side, view);
+    return view;
+  };
+  const made = { inspector: inspect(asset), names: world.map(([name]) => name), from };
+  looked.set(asset, made);
+  return made;
+}
+
 /** No part matching `selector` can be seen from `side` (rest pose, orthographic). */
 export const hidden =
   (selector: string, side: Side): Check =>
   (asset) => {
-    const inside = new Set(inspect(asset).parts(selector));
+    const { inspector, names, from } = look(asset);
+    const inside = new Set(inspector.parts(selector));
     // Far LODs may drop a part; one missing up close is a typo or a rename, not a hidden part.
     if (inside.size === 0)
       return asset.lod > 0
@@ -39,11 +67,7 @@ export const hidden =
               fix: `name a part of '${asset.name}', or drop the check`,
             },
           ];
-    const world = [...worldMeshes(asset.parts)];
-    const names = world.map(([name]) => name);
-    const meshes = world.map(([, mesh]) => mesh);
-    const axis = ({ X: 0, Y: 1, Z: 2 } as const)[side[1] as 'X' | 'Y' | 'Z'];
-    const view = depthView(meshes, boundsOf(merge(meshes)), axis, side[0] === '+' ? 1 : -1, PX);
+    const view = from(side);
     const seen = new Map<string, { pixels: number; nearest: number; at: Vec3 }>();
     for (let row = 0; row < view.height; row++)
       for (let col = 0; col < view.width; col++) {

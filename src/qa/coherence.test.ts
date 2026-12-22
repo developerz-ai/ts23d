@@ -57,6 +57,27 @@ describe('coherence', () => {
     expect(robustZ([1, 1, 1, 1, 5], 0.1).map((z) => Math.round(z))).toEqual([0, 0, 0, 0, 27]);
   });
 
+  it('measures the scale of the strips, not of fur and leaf cards: more cards do not move it', () => {
+    const furred = (cards: number) =>
+      compile(
+        defineAsset({
+          name: 'furred',
+          kind: 'prop',
+          budget: { triangles: [5000, 1500, 300] },
+          build(ctx) {
+            const cube = box({ size: [1, 1, 1], color: [0.3, 0.3, 0.3] });
+            const card = { ...cube, uvs: cube.uvs.map((u) => u * 9) };
+            ctx.part('hide', cube);
+            for (let i = 0; i < cards; i++) ctx.part(`fur_${i}`, card, { surface: 'cutout' });
+          },
+        }),
+        { lod: 0 },
+      );
+    const [bare, coated] = [furred(0), furred(3)].map((a) => styleMetrics(a, style).texelDensity);
+    expect(bare).toBeGreaterThan(0);
+    expect(coated).toBe(bare ?? 0);
+  });
+
   it('checks the declared ranges: wear and value key', () => {
     const strict = defineStyle({
       ...style,

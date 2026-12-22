@@ -5,112 +5,106 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "The stepped corner, the gate's charred frame and the jagged tower stub make a strong broken outline.",
+      "reason": "The stepped corner, the gate's charred frame and the jagged stub make a strong broken outline.",
       "fixes": [
         "a second wall stub at the rear"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "The standing corner and tower match the intact hall's courses; the heap is small for a whole roof and four walls.",
+      "reason": "The standing corner and tower match the intact hall's courses; the heaps are small for four walls and a roof.",
       "fixes": [
-        "half as much rubble again"
+        "a higher heap in the rear corner"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Pale split stone, black oak, burnt slate with ash thinning off it: each reads as itself; no more white rectangles on the slabs.",
+      "score": 6.5,
+      "reason": "Pale split stone, black oak and a worn sheet of earth, dark by the wall and pale at a crumbling rim read as themselves; the fallen roof pieces are smeared pink and grey (hero.png).",
       "fixes": [
-        "a few warm brick-red dust tones in the heap"
+        "whole slates with ash on their edges instead of a wash across them"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Blocks in heaps with dressed and broken faces, voussoirs with knocked corners, a sagging lintel.",
+      "reason": "Heaps lie at the foot of each lost wall, inside and over the plinth edge (sheet TOP), with dressed and broken faces.",
       "fixes": [
         "roof battens among the slates"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Soot on every broken top, ash fan and grit drifts: it burnt, then fell.",
+      "score": 7.5,
+      "reason": "Soot on every broken top and rubble under the gaps: it burnt, then fell, and one sees which way.",
       "fixes": [
         "rain streaks through the soot"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps corner, frame, stub and stepped crown; soot goes, so the far ruin is a tone lighter, and the heap thins to a few boxes.",
+      "reason": "LOD2 keeps corner, frame, stub and rim; soot goes, so the far ruin is a tone lighter.",
       "fixes": [
         "darken the far wall tops"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 18.1k / 3.6k / 720, inside the building band.",
+      "score": 7.5,
+      "reason": "QA PASS at 18.9k / 4.39k / 750, inside the building band.",
       "fixes": [
-        "pebbles could go one LOD earlier"
+        "chips could go one LOD earlier"
       ]
     }
   },
   "renders": {
-    "hero.png": "1e0ce88c8905f592c4154249dfd4b215e6cfe1bbad73f7aff7e55ea9da9a0afe",
-    "sheet.png": "e0d8622961b4e714e08467ba8bf1f86d1c6a988dbd229a5d6c97d293bbef1147",
-    "raking.png": "c4df3295576b566b516a1f80e6f379c6842e28c765a734c251d2ca7e3f45febc",
-    "raking_detail.png": "f4d83a33005f098abfb060a01daa6e4779cf9a6e78a1ca25b261d55fdccf3e1f",
-    "lods.png": "8df25bfe4adc841d39436df4939f8a9c0f6629fb824a5ca547cab9057bc06250",
-    "silhouette.png": "166a53c6e37c72b24fd13891ab5125ae0983a26ba2f42ead4263932c98a1332b",
-    "value.png": "b35307037c9310fbc1a900c456551724e9d83f26901e25d688be75ac3878452a",
-    "detail.png": "71793abbe8924cf92484ca067edb5583dcaafd6dea634f91638364bb4449ae33"
+    "hero.png": "78200aba20bb32b624f8ff9e044dee5e3af3ff7b9f4daa80819477fb9e2254f5",
+    "sheet.png": "67bbd36d68c5558d7b4e6463efb98ca50f390c0eb1ead91663752c9ba95e77eb"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.939
+        "iou": 0.944
       },
       {
         "view": "side",
-        "iou": 0.891
+        "iou": 0.931
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.926
       }
     ],
     "focal": {
       "peakPart": "rubble",
       "peak": [
-        556,
-        177
+        512,
+        147
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "rubble",
-          "share": 0.17
-        },
-        {
-          "part": "burnt_frame",
-          "share": 0.152
+          "part": "apron",
+          "share": 0.305
         },
         {
           "part": "plinth",
-          "share": 0.151
+          "share": 0.219
+        },
+        {
+          "part": "rubble",
+          "share": 0.178
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.435,
-      "spread": 0.695,
+      "share": 0.43,
+      "spread": 0.694,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.071,
-      "straightShare": 0.755,
-      "taper": 0.497,
+      "acuteShare": 0.053,
+      "straightShare": 0.73,
+      "taper": 0.543,
       "shape": "stable"
     }
   }

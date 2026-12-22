@@ -17,7 +17,6 @@ const HAIR = 1e-9;
  *  left to the tree. */
 const RUN = 16;
 const FEW = 24;
-const nearby = new Float32Array(FEW * 9);
 
 export class Approach {
   private readonly probe: Probe;
@@ -32,6 +31,8 @@ export class Approach {
   private bz = Infinity;
   private free = 0;
   private side: boolean | null = null;
+  /** The triangles `ahead` looked up: this walk's own, for two may take turns. */
+  private readonly nearby = new Float32Array(FEW * 9);
   /** How many triangles of `nearby` hold all the skin within reach of the coming points; −1 when
    *  the tree must be asked. */
   private few = -1;
@@ -68,7 +69,7 @@ export class Approach {
     }
     const all = Math.sqrt(far) + this.reach + 2 * HAIR;
     if (this.from(x, y, z) + all < this.free) return end;
-    this.few = this.probe.bvh.collect(x, y, z, all, nearby);
+    this.few = this.probe.bvh.collect(x, y, z, all, this.nearby);
     if (this.few === 0) this.ball(x, y, z, all);
     return end;
   }
@@ -82,7 +83,7 @@ export class Approach {
     const moved = this.from(x, y, z);
     if (moved + reach + HAIR < this.free) return Infinity;
     if (this.few >= 0) {
-      const d = nearestOf(nearby, this.few, x, y, z);
+      const d = nearestOf(this.nearby, this.few, x, y, z);
       this.ball(x, y, z, Math.min(d, reach));
       return d <= reach ? d : Infinity;
     }

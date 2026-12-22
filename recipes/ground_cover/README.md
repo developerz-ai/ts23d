@@ -6,7 +6,7 @@
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
 | [**▶ bush_dogwood** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood/)<br>8.54k / 476 / 58 triangles | [![bush_dogwood beauty render](out/bush_dogwood/hero.png)](out/bush_dogwood/hero.png) | [![bush_dogwood contact sheet](out/bush_dogwood/sheet.png)](out/bush_dogwood/sheet.png) |
-| [**▶ bush_dogwood_fruiting** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood_fruiting/)<br>9.55k / 374 / 52 triangles | [![bush_dogwood_fruiting beauty render](out/bush_dogwood_fruiting/hero.png)](out/bush_dogwood_fruiting/hero.png) | [![bush_dogwood_fruiting contact sheet](out/bush_dogwood_fruiting/sheet.png)](out/bush_dogwood_fruiting/sheet.png) |
+| [**▶ bush_dogwood_fruiting** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood_fruiting/)<br>9.55k / 396 / 60 triangles | [![bush_dogwood_fruiting beauty render](out/bush_dogwood_fruiting/hero.png)](out/bush_dogwood_fruiting/hero.png) | [![bush_dogwood_fruiting contact sheet](out/bush_dogwood_fruiting/sheet.png)](out/bush_dogwood_fruiting/sheet.png) |
 | [**▶ fern_male** in 3D](https://developerz-ai.github.io/ts23d/fern_male/)<br>2.73k / 208 / 36 triangles | [![fern_male beauty render](out/fern_male/hero.png)](out/fern_male/hero.png) | [![fern_male contact sheet](out/fern_male/sheet.png)](out/fern_male/sheet.png) |
 | [**▶ fern_male_young** in 3D](https://developerz-ai.github.io/ts23d/fern_male_young/)<br>1.49k / 128 / 30 triangles | [![fern_male_young beauty render](out/fern_male_young/hero.png)](out/fern_male_young/hero.png) | [![fern_male_young contact sheet](out/fern_male_young/sheet.png)](out/fern_male_young/sheet.png) |
 | [**▶ grass_tuft** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft/)<br>910 / 96 / 28 triangles | [![grass_tuft beauty render](out/grass_tuft/hero.png)](out/grass_tuft/hero.png) | [![grass_tuft contact sheet](out/grass_tuft/sheet.png)](out/grass_tuft/sheet.png) |
@@ -35,7 +35,7 @@ variants through `defineFamily`, and each is cheap enough to scatter by the hund
 | fern blade | pinnate-pinnatifid, narrowed at the base, 20–30 pairs | 24 pairs (young 20) | same; [UW-Green Bay](https://uwgb.edu/biodiversity-old/herbarium/pteridophytes/dryfil01.htm) |
 | dogwood height | 3–9 ft (0.9–2.7 m) | 1.35 m; fruiting 1.0 m | [US Forest Service](https://fs.usda.gov/wildflowers/plant-of-the-week/cornus_sericea.shtml) |
 | dogwood leaf | 5–13 × 2.5–6 cm, opposite, ovate | 6–12.4 × 3–6.2 cm | [Virginia Tech](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=207), [UNL](https://snr.unl.edu/data/trees/identification/basictree.aspx?sid=32) |
-| dogwood fruit | white, 6–8.5 mm, in flat heads | 8.6–10.6 mm | same |
+| dogwood fruit | white, 6–8.5 mm, in flat heads | 11.4–14 mm, so that a head shows | same |
 
 Overall spread and height of each variant are chosen inside these ranges (the sources give ranges,
 not one specimen) and held by `real`. A plant grows from its own lengths and angles and is then
@@ -70,7 +70,7 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 | `fern_male` | 2,735 | 208 | 36 |
 | `fern_male_young` | 1,490 | 128 | 30 |
 | `bush_dogwood` | 8,540 | 476 | 58 |
-| `bush_dogwood_fruiting` | 9,548 | 374 | 52 |
+| `bush_dogwood_fruiting` | 9,548 | 396 | 60 |
 
 - The plants playbook sets flowers at 300–2,000 and shrubs at 3–10k (LOD0), 50–800 (LOD1), 4–40
   (LOD2). The bush's far LOD is over that by its stems (every fourth: three, or two of the
@@ -78,12 +78,16 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 - **Grass** never uses alpha for its outline: every blade is geometry, so no mip level thins it.
 - **Fern** LOD0 hangs each pinna as its own cut card; the lower LODs fold a painted half-frond
   with as many pinnae (24, young 20). LOD2 keeps six fronds, or five of the young fern's eight.
-- **Bush** LOD0 sets every leaf; LOD1 and LOD2 use the library's `foliage_broadleaf` twig cell.
+- **Bush** LOD0 sets every leaf; LOD1 and LOD2 use the library's `foliage_broadleaf` twig cell. LOD2 stands
+  the twigs round an inverted cone, the vase a dogwood grows into (on a sphere they made a hollow ball;
+  tested). The berry heads sit clear of the leaves on the outermost high shoots; far off each
+  is a round cluster painted on a card (`gc_dogwood_berries`), six of them at LOD2, seated on the top twigs
+  (cones of three faces were white chips of paper; tested).
 - The four strips in `strips.ts` are painted here because the sheet has no grass-blade, fern or
   single-leaf cell.
 
 ## Open questions
 - Kew gives the width of a blade, not how many a tuft has: 78–96 is a count that looks like the photos,
   not a measured one.
-- Berries are drawn about two millimetres large, eighteen to a head where a real head has twenty to
+- Berries are drawn about five millimetres large, eighteen to a head where a real head has twenty to
   thirty.

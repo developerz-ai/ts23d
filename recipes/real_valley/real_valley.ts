@@ -18,6 +18,7 @@ import {
   readDem,
   readWikidata,
 } from '@developerz.ai/ts23d/data';
+import { canopy } from '../_lib/terrain/canopy.ts';
 import { cragged } from '../_lib/terrain/crags.ts';
 import { conifers, drawnHeight, groundUV } from '../_lib/terrain/ground.ts';
 import { cellSize, coverAt } from '../_lib/terrain/maps.ts';
@@ -47,7 +48,7 @@ const DEEP = hex('#3f6e66');
 const SHALLOW = hex('#5f8772');
 
 /** Cells and wall columns per contact, by LOD (LOD2 inside the 4 k terrain band). */
-const CELLS = [240, 120, 34] as const;
+const CELLS = [240, 120, 32] as const;
 const STRIDE = [4, 4, 2] as const;
 
 function build(ctx: BuildContext): void {
@@ -72,6 +73,8 @@ function build(ctx: BuildContext): void {
       height,
       color: coverAt(grid, cover, radius, ctx.lod === 2 ? CONIFER : undefined),
     }),
+    [cells, cells],
+    grid.rect,
   );
   const drawn = drawnHeight(surface, [cells, cells], grid.rect);
   ctx.part(
@@ -79,20 +82,30 @@ function build(ctx: BuildContext): void {
     cutBlock(surface, [cells, cells], yosemite(rng, survey, FLOOR), {
       stride: STRIDE[ctx.lod],
       far: ctx.lod === 2,
-      dress: (m) => (ctx.lod === 2 ? m : cragged(m, rng.fork('crags'))),
+      dress: (m) => cragged(m, rng.fork('crags'), ctx.lod === 2),
     }),
   );
   ctx.part(
     'forest',
-    conifers(
-      grid,
-      drawn,
-      sampler(grid, cover.forest),
-      ctx.pick([7600, 2300, 130]),
-      { height: [28, 52], radius: ctx.pick([7, 10, 26]) },
-      CONIFER,
-      rng.fork('trees'),
-    ),
+    ctx.lod === 2
+      ? canopy({
+          grid,
+          ground: drawn,
+          forest: sampler(grid, cover.forest),
+          triangles: 1200,
+          tall: [26, 78],
+          color: CONIFER,
+          rng: rng.fork('trees'),
+        })
+      : conifers(
+          grid,
+          drawn,
+          sampler(grid, cover.forest),
+          ctx.lod === 0 ? 7600 : 2300,
+          { height: [28, 52], radius: ctx.lod === 0 ? 7 : 10 },
+          CONIFER,
+          rng.fork('trees'),
+        ),
     { connect: { as: 'rest', why: 'impostor spires stand in the ground on their base ring' } },
   );
   ctx.part(

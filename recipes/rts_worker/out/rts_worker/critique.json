@@ -1,7 +1,7 @@
 {
   "asset": "rts_worker",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -11,96 +11,96 @@
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "The soldier's believable body in looser cloth; the chest is broad and flat above the belt and the shoulders square.",
+      "score": 6,
+      "reason": "The soldier's body in looser cloth; the chest is broad and flat above the belt, the shoulders square and the neck long.",
       "fixes": [
         "slope the shoulders",
         "narrow the coat at the belt"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Canvas, waxed apron, leather, oak and a shiny hat read apart, but coat and trousers are close in value and the upper body is one olive mass.",
+      "score": 7,
+      "reason": "Red hat, olive coat, brown apron and dark trousers are clear value groups now; coat and sleeves are still one flat cloth.",
       "fixes": [
-        "a darker or cooler trouser"
+        "a lighter, sun-faded shoulder"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "The skirt hangs in uneven folds to a ragged hem and the split apron lies on it (hero.png); above the belt the coat and the bib are plain, with no folds, seams, buttons or neck strap.",
+      "reason": "Sleeves crease at the elbow and end in a cuff, the skirt hangs in uneven folds; the coat's chest has no seam, button or placket and the bib hangs on nothing near.",
       "fixes": [
-        "a strap to hold the bib up",
+        "a neck strap for the near bib",
         "a placket and shoulder seams on the coat"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Mud up the trousers, dust on the shoulders and pack; the apron, which should be the dirtiest thing he owns, is clean.",
+      "reason": "Mud to mid-shin, dust on the shoulders, an apron darkened from the belly down; the darkening is an even gradient, with no hand marks.",
       "fixes": [
-        "dark working stains down the apron",
-        "frayed hem"
+        "wiped hand marks on the apron"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps hat, pack and pick, but the coat is a bell again and the face a blank wedge.",
+      "reason": "LOD2 keeps hat, pack, pick, bib and dark legs at 378 triangles; the coat is a bell and the face a blank wedge.",
       "fixes": [
-        "two folds in the far skirt"
+        "two folds in the far skirt",
+        "a far moustache"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 8.6k / 2.8k / 370, two grip joints.",
+      "score": 7,
+      "reason": "QA PASS at 8.8k / 2.8k / 378, two grip joints.",
       "fixes": [
         "fewer triangles in the shovel and tarp"
       ]
     }
   },
   "renders": {
-    "hero.png": "c56e0c78bf29c6b2b99a6922f2b158405694846086b360b374a53a65cc57a284",
-    "sheet.png": "a9f8d6c962f8e5efe4f1d86fca9ca9abf62d04a1656b309602f3f5c478b20d9d",
-    "raking.png": "20b7419c5d59e171b474fefa763ed8eceb1886dd87d2376611be87233a65b17e",
-    "raking_detail.png": "2ebe32ec4de76ee7049e4d61e6a4f62c2f887e3864661c6b6e86c1367e18807e",
-    "lods.png": "26febc3221bedaf15dce1eac712ea4be819b4383a7973eb79b30763dc028efca",
-    "silhouette.png": "ad4fffc1c831974d10194785d28e07c41ed4d0647112b099fc48b506c7fad3f5",
-    "value.png": "c6c806aaa356b44efa9d99e5ffb4ded7159b6e28603765ff4e2d4716127105ae",
-    "detail.png": "ce6868a741146e3600d593a36418c83d2d062fcc525c557724cea795cf508dc0"
+    "hero.png": "44b2902f6400fe7432d22dd2229e1edb95bc1360a72232e1eb5e05851096006b",
+    "sheet.png": "7a0cbabaf4360c51cce994f079d7e3731670ed976e92d54dd7513fd39ac3a3be",
+    "raking.png": "fc715ed6853a102c823efb2460c77798088b28d255941b639263d64c14c8422b",
+    "raking_detail.png": "7edc1fbc67b630ec9d74baed2ecc7adcbe17b6162de8f82c2fdfb79f2b49174c",
+    "lods.png": "f98127c71b89e291aae9880709b1592802ca64d259c56d033deb4dcb11b4a10a",
+    "silhouette.png": "122d713ecb1db0f1b725e4cbcca9557226c169b2f58f08382ceb8dcfcbde6e80",
+    "value.png": "ac11b11025cd2cea93f968510ad4aaf2c2e5e5514d14f3e9596511d5e165c5f2",
+    "detail.png": "b9d6a7ad37651910ac6370853a37c953f5d5d978198f66073aa4ccf7faa0fbe5"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.857
+        "iou": 0.861
       },
       {
         "view": "side",
-        "iou": 0.858
+        "iou": 0.861
       },
       {
         "view": "3/4",
-        "iou": 0.891
+        "iou": 0.885
       }
     ],
     "focal": {
       "peakPart": "cap",
       "peak": [
         404,
-        54
+        55
       ],
-      "focalShare": 0.336,
+      "focalShare": 0.362,
       "focalArea": 0.047,
       "top": [
         {
-          "part": "tarp_roll",
-          "share": 0.241
+          "part": "cap",
+          "share": 0.219
         },
         {
-          "part": "cap",
-          "share": 0.193
+          "part": "tarp_roll",
+          "share": 0.183
         },
         {
           "part": "goggle_strap",
-          "share": 0.126
+          "share": 0.124
         }
       ],
       "declared": [
@@ -109,24 +109,24 @@
       ]
     },
     "rest": {
-      "share": 0.202,
-      "spread": 0.572,
+      "share": 0.201,
+      "spread": 0.574,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.142,
+      "rise": 0.175,
       "bands": [
-        0.224,
-        0.197,
-        0.243,
-        0.264,
-        0.332
+        0.201,
+        0.159,
+        0.231,
+        0.26,
+        0.325
       ]
     },
     "shape": {
-      "acuteShare": 0.235,
-      "straightShare": 0.53,
-      "taper": -0.053,
+      "acuteShare": 0.208,
+      "straightShare": 0.51,
+      "taper": -0.073,
       "shape": "stable",
       "declared": "stable"
     }

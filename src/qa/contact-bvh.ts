@@ -144,6 +144,13 @@ export class TriangleBvh {
 
   /** Triangles whose boxes overlap [lo, hi], ascending (deterministic). */
   within(lo: readonly number[], hi: readonly number[]): number[] {
+    const { order } = this.nodes;
+    return this.slotsIn(lo, hi).map((i) => order[i] ?? 0);
+  }
+
+  /** The places in the tree of the triangles whose boxes overlap [lo, hi], in the order of the
+   *  triangles' numbers. */
+  slotsIn(lo: readonly number[], hi: readonly number[]): number[] {
     const out: number[] = [];
     const { tri: T, box: B, count, link, order } = this.nodes;
     if (order.length === 0) return out;
@@ -178,26 +185,27 @@ export class TriangleBvh {
           overlaps(T[q + 1] ?? 0, T[q + 4] ?? 0, T[q + 7] ?? 0, y0, y1) &&
           overlaps(T[q + 2] ?? 0, T[q + 5] ?? 0, T[q + 8] ?? 0, z0, z1)
         )
-          out.push(order[i] ?? 0);
+          out.push(i);
       }
     }
-    return out.sort((a, b) => a - b);
+    return out.sort((a, b) => (order[a] ?? 0) - (order[b] ?? 0));
   }
 }
 
-/** A tree of only the triangles whose boxes overlap [lo, hi]: the same distances for points there,
- *  from a shallower walk. */
+/** A tree of only the triangles whose boxes overlap [lo, hi], from a shallower walk. It knows
+ *  nothing of a triangle just outside: for the distances of the whole tree, grow the box round the
+ *  points by the largest radius they will be asked with. */
 export function localBvh(
-  positions: Float32Array,
   whole: TriangleBvh,
   lo: readonly number[],
   hi: readonly number[],
 ): TriangleBvh {
-  const near = whole.within(lo, hi);
-  if (near.length * 2 > whole.nodes.order.length) return whole;
+  const { tri, order } = whole.nodes;
+  const near = whole.slotsIn(lo, hi);
+  if (near.length * 2 > order.length) return whole;
   const soup = new Float32Array(near.length * 9);
-  near.forEach((t, i) => {
-    soup.set(positions.subarray(t * 9, t * 9 + 9), i * 9);
+  near.forEach((s, i) => {
+    soup.set(tri.subarray(s * 9, s * 9 + 9), i * 9);
   });
   return new TriangleBvh(soup);
 }

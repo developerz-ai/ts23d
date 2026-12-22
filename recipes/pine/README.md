@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ pine** in 3D](https://developerz-ai.github.io/ts23d/pine/)<br>13.6k / 4.86k / 398 triangles | [![pine beauty render](out/pine/hero.png)](out/pine/hero.png) | [![pine contact sheet](out/pine/sheet.png)](out/pine/sheet.png) |
+| [**▶ pine** in 3D](https://developerz-ai.github.io/ts23d/pine/)<br>14k / 5.12k / 392 triangles | [![pine beauty render](out/pine/hero.png)](out/pine/hero.png) | [![pine contact sheet](out/pine/sheet.png)](out/pine/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -35,24 +35,26 @@ between them**, not a solid cone and not a bare frame.
 | bole, upper bark | https://www.inaturalist.org/photos/60121356 | grey plates giving way to orange |
 
 ## Parts the engine needs
-`trunk`, `roots`, `snags` (dead limbs on the bole, LOD0/1), `crown` (sway group, 2° @ 0.4 Hz about X) ›
+`trunk`, `roots`, `stubs` (dead limbs on the bole, LOD0/1), `crown` (sway group, 2° @ 0.4 Hz about X) ›
 `branches`, `leaves` (cutout needles), plus `ground` (needle litter).
 
 ## How it is built (LOD policy)
 - **Pads first** (`tree.ts`): 14 flat needle pads in three broken tiers, a flat top and the lowest pads
   on two sides only. A crooked limb is laid to each from below and finer wood grows into the pads
   (`../_lib/trees/skeleton.ts`), leaving the inner limbs bare. One plan per seed for every LOD.
-- **Two barks**: grey-brown fissured plates (`bark_oak`) up to about 9 m, torn into tongues at their
-  upper edge, over the flaking orange bark (`bark_pine`) of the upper bole and limbs. The grain runs
-  up the bole on both, at every LOD (`pine.test.ts`).
-- **Dead wood** (`snags`): an old pine prunes itself. Most lower limbs have snapped to blunt knots a hand
+- **Two barks**: grey-brown fissured plates (`bark_oak`) up to about 9 m, at LOD0 and LOD1 torn into
+  tongues at their upper edge, over the flaking orange bark (`bark_pine`) of the upper bole and limbs. The
+  grain runs up the bole on both, at true scale (`pine.test.ts`). LOD2 is flat colour, the mean of each
+  bark, changing over between 6.6 and 9 m: one band drawn out over the whole bole was pinstripes. Roots
+  and trunk are cut from one tube, so they meet in one ring at every LOD (tested).
+- **Dead wood** (`stubs`): an old pine prunes itself. Most lower limbs have snapped to blunt knots a hand
   or two long; two still hang on, crooked and drooping, with a few twigs (tested: no straight spikes).
 - **Needles**: cutout sprays on the `foliage_needles` cell; LOD1 fewer and larger. **LOD2**
   (`far-needles.ts`) scatters eight painted needle clumps through each pad. The sheet's needle cell is
   hair-thin strokes, and an engine's box mips cut away over half of it by the third level; the clumps'
   tapering tufts keep at least 75 % (tested). 32 px silhouette IoU ≥ 0.85 against LOD0 (tested).
 - **Ground**: an irregular patch of matt red-brown litter; LOD2 flat colour.
-- Budget 40k / 8k / 400: 13.6k / 4.9k / 398 triangles.
+- Budget 40k / 8k / 400: 14k / 5.1k / 392 triangles.
 - **Hero**: `hero: { elDeg: 4 }`, low, so the underside of the pads and their orange limbs face the lens.
 
 ## Open questions

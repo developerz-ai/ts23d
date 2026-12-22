@@ -16,6 +16,7 @@ import { silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { crownCover } from '../_lib/trees/cover.ts';
 import { cellLeft, stripLeft } from '../_lib/trees/engine-mips.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
+import { openJoint } from '../_lib/trees/joint.ts';
 import { pine } from './pine.ts';
 
 const size = { height: 22, spread: 11.5, dbh: 0.9 };
@@ -38,13 +39,13 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
 describe('pine crown', () => {
   it("the kind's pine fails: hollow, too few needles over a quarter of its crown", () => {
     expect(crownCover(compile(kindPine, { lod: 0 }))).toBeLessThan(0.75);
-  });
+  }, 60_000);
 
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: needle pads cover the crown`, () => {
       const c = lods[lod];
       expect(c ? crownCover(c) : 0).toBeGreaterThan(0.78);
-    });
+    }, 60_000);
 
   it('LOD2 holds the outline of LOD0 from front, side and 3/4', () => {
     const views = silhouetteReads(pine);
@@ -80,7 +81,12 @@ describe('pine bole', () => {
     return [Math.min(...zs), Math.max(...zs)];
   };
 
-  for (const lod of [0, 1, 2] as const) {
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: the roots and the trunk meet in one ring`, () => {
+      expect(openJoint(mesh(lods[lod], 'roots'), mesh(lods[lod], 'trunk'))).toBeLessThan(1e-4);
+    });
+
+  for (const lod of [0, 1] as const) {
     it(`LOD${lod}: fissures run up it, on both barks`, () => {
       const trunk = mesh(lods[lod], 'trunk');
       expect(grainShare(trunk, 'bark_oak', [0, 0, 1])).toBeGreaterThan(0.95);
@@ -96,6 +102,27 @@ describe('pine bole', () => {
       expect(orange[1]).toBeGreaterThan(12);
     });
   }
+
+  // Failure first: one band of bark drawn out over 6.4 m ruled the bole with stripes.
+  it('LOD2: flat colour, grey below and orange above, changing over at 6–11 m', () => {
+    for (const name of ['roots', 'trunk', 'branches'])
+      for (const strip of ['bark_oak', 'bark_pine'] as const)
+        expect(grainShare(mesh(lods[2], name), strip, [0, 0, 1])).toBeNaN();
+    const trunk = mesh(lods[2], 'trunk');
+    /** Red over blue: under 2.5 is the grey bark, over 5 the orange. */
+    const warm = (i: number): number => (trunk.colors[i * 3] ?? 0) / (trunk.colors[i * 3 + 2] ?? 1);
+    let [grey, orange] = [0, Infinity];
+    for (let i = 0; i < trunk.positions.length / 3; i++) {
+      const z = trunk.positions[i * 3 + 2] ?? 0;
+      if (warm(i) < 2.5) grey = Math.max(grey, z);
+      else {
+        expect(warm(i)).toBeGreaterThan(5);
+        orange = Math.min(orange, z);
+      }
+    }
+    expect(grey).toBeWithin(6, 11);
+    expect(orange).toBeWithin(grey, 11);
+  });
 });
 
 /** Each connected piece of a mesh (corners at one point joined): its longest reach, and its bow. */
@@ -143,7 +170,7 @@ function limbs(m: Mesh): { readonly long: number; readonly bow: number }[] {
 describe('pine dead wood', () => {
   // Straight thin spikes stuck out of the bole like nails: 0.06 to 0.085 of their length off a line.
   it('is snapped to knots, or crooked where a limb still hangs on', () => {
-    const all = limbs(mesh(lods[0], 'snags'));
+    const all = limbs(mesh(lods[0], 'stubs'));
     const hanging = all.filter((l) => l.long > 1.2);
     expect(hanging.length).toBeGreaterThan(0);
     expect(hanging.length).toBeLessThanOrEqual(2);

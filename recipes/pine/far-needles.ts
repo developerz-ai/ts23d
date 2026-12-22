@@ -116,7 +116,7 @@ export function farNeedles(pads: readonly Mass[], light: CrownLight, rng: Rng, o
         0.7 * m.r[1] * ring * dmath.sin(yaw),
         0.55 * m.r[2] * z,
       ]);
-      const size = m.r[0] * r.range(1.04, 1.24);
+      const size = m.r[0] * r.range(1.12, 1.32);
       const facing = outward(pads, light, c);
       const lean: Vec3 = [
         0.45 * ring * dmath.cos(yaw) + r.range(-0.2, 0.2),

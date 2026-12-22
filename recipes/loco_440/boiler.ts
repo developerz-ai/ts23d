@@ -254,7 +254,8 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
               [0, STACK_H],
             ]
           : [
-              [0.3, 0],
+              // The far smokebox is six-sided: its flat top lies 3 cm under the round one's.
+              [0.3, -0.035],
               [0.28, 0.5],
               [mouth, 1.45],
               [mouth + 0.02, STACK_H - 0.02],

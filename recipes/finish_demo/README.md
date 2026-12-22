@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.62k / 1.45k / 296 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
+| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.8k / 1.45k / 296 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -23,7 +23,8 @@ without changing any part, pivot or dimension.
   +X −Y corner batten's top split off by a knock and hanging skewed, mud splashed up the bottom of
   every face, chipped battens and a dusty lid.
 - **Oak cask** — 0.8 m tall, head Ø 0.48 m, bilge Ø 0.57 m (`props.ts`): 28 staves as flat facets,
-  each its own tone of seasoned (grey-brown) oak; the head recessed 25 mm inside the chime, mapped planar onto the oak strip as
+  each one board of `long_boards` (`../_lib/wood/long-boards.ts`) with its grain up the stave and no
+  board end in the middle, in its own tone of seasoned (grey-brown) oak; the head recessed 25 mm inside the chime, mapped planar onto the oak strip as
   four straight boards (grain along Y, three dark joints at LOD0/1; the lathe's round-the-axis U
   drew a swirl); four
   iron hoops with two rivets at each lap (LOD0); a bung in the bilge stave facing the viewer, wine
@@ -57,7 +58,7 @@ bun run t3d finish recipes/finish_demo/finish_demo.ts --model mock \
 [`finish/compare.png`](finish/compare.png): before (the compiled base colour) | after (mock finish),
 same simple light. [`finish/finish_albedo.png`](finish/finish_albedo.png): the 1024² atlas.
 [`finish/finish.json`](finish/finish.json): provenance, 55 % of texels seen directly, zero mask leak,
-palette drift ΔE 2.5–6 (bound 25), QA clean.
+palette drift ΔE 2.1–6.2 (bound 25), QA clean.
 
 ## Parts the engine needs
 `pallet`, `crate`, `cask` — static props, one pivot each.

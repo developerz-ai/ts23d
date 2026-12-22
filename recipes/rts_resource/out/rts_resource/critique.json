@@ -1,7 +1,7 @@
 {
   "asset": "rts_resource",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -18,31 +18,32 @@
       ]
     },
     "materials": {
-      "score": 7.5,
-      "reason": "Salt crust in hand-sized plates with dirty seams, dark pitted basalt under it, and amber crystals: three materials at a glance. The crystals are a little plastic.",
+      "score": 7.7,
+      "reason": "Blotched salt on dark pitted basalt, and amber with veils and fractures inside: the crystals no longer look moulded. In the hero light they are still one even orange.",
       "fixes": [
-        "inner fractures or a paler core in the crystals"
+        "a paler tip or a darker root to the crystals"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Plates, chipped rims and rubble hold up close; the claim stake is plain.",
+      "score": 7.7,
+      "reason": "The crust is a swollen layer, thin at its edge, broken in long and short runs, some of it in two: salt, not torn paper. The claim stake is plain.",
       "fixes": [
-        "a lashing and a stencil on the stake"
+        "crumbs of salt at the foot of the slabs",
+        "a lashing on the stake"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Dirt in the seams, mud at the foot, shards knocked off by the crew.",
+      "reason": "The crust has broken away along the edges, mud lies at the foot and shards are knocked off by the crew.",
       "fixes": [
         "footprints or tool marks on the worked side"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline and colour blocks hold; the salt's plates go and leave flat pale slabs.",
+      "score": 6.8,
+      "reason": "Outline and value hold, and the core no longer comes up through the far slabs. They are still plain pale petals: the broken edge of the crust is a near LOD's.",
       "fixes": [
-        "a value step per slab at LOD2"
+        "a dark rim on the far slabs"
       ]
     },
     "technical": {
@@ -54,63 +55,59 @@
     }
   },
   "renders": {
-    "hero.png": "a0ad8ebd3ee41f5042bda52196d5f684878c6817d1a848212c0df26dbeee9e50",
-    "sheet.png": "1e1a7236e998786ae6961d68d507564f69099f43fb44ff35d69789e0b84f145b",
-    "raking.png": "8149608d5cc8fd9789c5550091b0746aa14fc73fa7f667714a6bf885c1c26fc1",
-    "raking_detail.png": "8d6a6ac64a0228945722a9bcf0b1bbd3ef826c4493a160f0ad3c9cbd59356b85",
-    "lods.png": "01a594b89dd4ad77b1b4ab435b113ca9b8b623495f341d509cab061bf3f2e609",
-    "silhouette.png": "ef765f78b9fd563a516242e96d28a7d2a13f6e67ceba78c04fc4ea6c8709deff",
-    "value.png": "1774fcbcf8068bcb9d17cb9d6b40e2768f86630ba8049f80d0fb085aa81feefa",
-    "detail.png": "e502af5b8a9fe35a9a66cf9d03659f1a494b54831b9f132fe978bb992f6f66b9"
+    "hero.png": "610c40e8b5ad6f7343dbbc089a1a4a85c9d73309872cab7030e02dc3084ca171",
+    "sheet.png": "076b2870a5d290de1288d1ab0e1e7e872fe13f7bf57d66d2ab5de3279bbcd7be",
+    "raking.png": "0d4f2b59e491a6e14d6641ae6cab291b54ba74b1a54ceadcc5c47bedc6bf7bb0",
+    "raking_detail.png": "25a36ede44dcc1f6a3c88a3ea31a2241c622a544bfc86d15cdd366d0c6a106af",
+    "lods.png": "3af32edb72c0d1ce68d77531e4d278025b7916961d16871ee1b9c8b985282fc4",
+    "silhouette.png": "8b30de7f6e20bb773415361420e6b69452bf18b8cf685f08ae99b1f5ecf35860",
+    "value.png": "1c1c4529276536275ba8cd7a5141cd210aee491ab4927f4ab038b36078e16545",
+    "detail.png": "28e6b72c1c087e1462c0a6f508225a4d0e22109e080b4b5403e7f35fdcde6e97"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.787
+        "iou": 0.792
       },
       {
         "view": "side",
-        "iou": 0.757
+        "iou": 0.751
       },
       {
         "view": "3/4",
-        "iou": 0.805
+        "iou": 0.777
       }
     ],
     "focal": {
       "peakPart": "rock",
       "peak": [
-        381,
-        338
+        328,
+        328
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "rock",
-          "share": 0.702
+          "share": 0.842
         },
         {
           "part": "crystals",
-          "share": 0.284
-        },
-        {
-          "part": "spoil",
-          "share": 0.008
+          "share": 0.158
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.652,
-      "spread": 0.696,
+      "share": 0.54,
+      "spread": 0.662,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.143,
-      "straightShare": 0.494,
-      "taper": 0.858,
+      "acuteShare": 0.148,
+      "straightShare": 0.489,
+      "taper": 0.859,
       "shape": "friendly"
     }
   }

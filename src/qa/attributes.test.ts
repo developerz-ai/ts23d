@@ -21,6 +21,12 @@ describe('normal-length', () => {
     );
   });
 
+  it('tells to rebuild a zero normal, whose face may be sound', () => {
+    const [f] = unitNormals(swapped({ ...cube, normals: scaled(0) }));
+    expect(f?.fix).toContain('rebuild a zero one from its faces');
+    expect(f?.fix).toContain('drop a face only when it has no area');
+  });
+
   it('flags a single bad one, and none that no triangle uses', () => {
     const one = cube.normals.map((v, i) => (i < 3 ? 0 : v));
     expect(unitNormals(swapped({ ...cube, normals: one }))[0]?.message).toContain(
@@ -58,7 +64,8 @@ describe('uv-range', () => {
   it('lets U tile, V reach the edge, and a part tile its own texture set', () => {
     const u = cube.uvs.map((x, i) => (i % 2 === 0 ? x * 40 : x));
     expect(uvRange(swapped({ ...cube, uvs: u }))).toEqual([]);
-    expect(uvRange(swapped(v((x) => (x > 0.5 ? 1 : 0))))).toEqual([]);
+    const top = stripRect('plain').v1;
+    expect(uvRange(swapped(v((x) => (x > 0.5 * top ? 1 : 0))))).toEqual([]);
     const albedo = encodePng(4, 4, new Uint8Array(64).fill(128));
     const own = compile(
       defineAsset({
@@ -68,12 +75,13 @@ describe('uv-range', () => {
         build: (ctx) =>
           ctx.part(
             'body',
-            v((x) => x * 6),
+            v((x) => 3 + x),
             { textures: { name: 'own', albedo } },
           ),
       }),
     );
     expect(uvRange(own)).toEqual([]);
+    expect(uvRange(swapped(v((x) => 3 + x)))).toHaveLength(1);
   });
 });
 
@@ -98,6 +106,12 @@ describe('strip-crossing', () => {
     expect(stripCrossing(swapped(moved((v) => v + steel.v0)))).toEqual([]);
     const u = cube.uvs.map((x, i) => (i % 2 === 0 ? x * 40 : x));
     expect(stripCrossing(swapped({ ...cube, uvs: u }))).toEqual([]);
+  });
+
+  it('reads a V a hair off the sheet as its edge, as `uv-range` does', () => {
+    const below = swapped(moved((v) => (v > 0.5 * plain.v1 ? 0.5 * plain.v1 : -0.03 * plain.v1)));
+    expect(uvRange(below)).toEqual([]);
+    expect(stripCrossing(below)).toEqual([]);
   });
 
   it('flags a triangle that runs from a strip into the cells', () => {
@@ -138,6 +152,29 @@ describe('duplicate-triangles', () => {
     expect(duplicateTriangles(build([['ream', merge(ream)]]))).toEqual([]);
     const twice = merge([...ream, ...ream.slice(0, 10)]);
     expect(duplicateTriangles(build([['ream', twice]]))[0]?.message).toContain('120 of 840');
+  });
+
+  it('tells two sheets 0.04 mm apart from one drawn twice, near the origin and 10 m from it', () => {
+    const sheet = (x: number, z: number): Mesh => ({
+      ...cube,
+      positions: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0], (v, i) =>
+        i % 3 === 0 ? v + x : i % 3 === 2 ? z : v,
+      ),
+      normals: Float32Array.from([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      uvs: new Float32Array(6),
+      colors: new Float32Array(9).fill(0.5),
+      indices: new Uint32Array([0, 1, 2]),
+    });
+    for (const x of [0, 10]) {
+      expect(duplicateTriangles(build([['pair', merge([sheet(x, 0), sheet(x, 4e-5)])]]))).toEqual(
+        [],
+      );
+      expect(duplicateTriangles(build([['pair', merge([sheet(x, 0), sheet(x, 2e-5)])]]))).toEqual(
+        [],
+      );
+      const [f] = duplicateTriangles(build([['pair', merge([sheet(x, 1), sheet(x, 1)])]]));
+      expect(f?.message).toContain('1 of 2 triangles lie on another');
+    }
   });
 
   it("still finds a copy beside a NaN, which is non-finite's to report", () => {

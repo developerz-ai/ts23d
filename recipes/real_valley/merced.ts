@@ -6,10 +6,24 @@ import { fbm, gradientNoise2, type Rng, sampler, type TerrainGrid } from '@devel
 import { alongRiver, meander, smoothPath, valleyPath } from '../_lib/terrain/river.ts';
 import type { River } from '../_lib/terrain/water.ts';
 
+/** Straight out over the tile's nearest edge: the river is cut off there, on both its banks. */
+function beyond(g: TerrainGrid, [x, y]: readonly [number, number]): [number, number] {
+  const [x0, y0, x1, y1] = g.rect;
+  const near = Math.min(x - x0, x1 - x, y - y0, y1 - y);
+  if (near === x - x0) return [x0 - PAST, y];
+  if (near === x1 - x) return [x1 + PAST, y];
+  return [x, near === y - y0 ? y0 - PAST : y1 + PAST];
+}
+/** How far the course goes on past the edge, m: over half its greatest width, whatever its slant. */
+const PAST = 90;
+
 export function merced(rng: Rng, g: TerrainGrid): River {
   const at = sampler(g);
   const low = Math.min(...g.z);
-  const path = meander(smoothPath(valleyPath(g, 2000), 3), {
+  const course = smoothPath(valleyPath(g, 2000), 3);
+  const [first, last] = [course[0], course[course.length - 1]];
+  if (!first || !last) throw new RangeError('merced: no way down the valley was found in the DEM');
+  const path = meander([beyond(g, first), ...course, beyond(g, last)], {
     amplitude: (x, y) => 60 * Math.max(0, Math.min(1, (low + 35 - at(x, y)) / 20)),
     wavelength: 620,
     step: 30,

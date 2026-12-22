@@ -2,11 +2,23 @@
 // after the ground grime had darkened the column feet, so 120 triangles ran through every strip of
 // the sheet; and the brick strip shown whole lost the bed joint at each wall row.
 import { describe, expect, it } from 'bun:test';
-import { compile, grime, hex, lathe, stripRect } from '@developerz.ai/ts23d';
+import {
+  compile,
+  defineAsset,
+  dmath,
+  grime,
+  hex,
+  lathe,
+  merge,
+  stripRect,
+} from '@developerz.ai/ts23d';
+import { backsSeen } from '../_lib/backs.ts';
 import { restrip } from '../_lib/finish/finish.ts';
+import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { acrossStrips, stretchedShare } from '../_lib/hull/stretch.ts';
 import { BRICK } from './brickwork.ts';
-import { JOINERY } from './materials.ts';
+import { canopyRoof } from './canopy.ts';
+import { CANOPY, JOINERY, SHEET } from './materials.ts';
 import { station_halt } from './station_halt.ts';
 
 const lods = [0, 1, 2] as const;
@@ -27,6 +39,59 @@ describe('station_halt surfaces', () => {
     const dirt = { ground: 0.7, groundStrength: 0.3 };
     expect(acrossStrips(restrip(grime(post, dirt), rules))).toBeGreaterThan(0);
     expect(acrossStrips(grime(restrip(post, rules), dirt))).toBe(0);
+  });
+
+  it('every face of the canopy roof is lit by its own slope, the sheared bars too', () => {
+    const o = { wall: [0, 4.2], front: [3, 3.4], halfY: 6, thick: 0.06 } as const;
+    const roof = defineAsset({
+      name: 'canopy_roof',
+      kind: 'prop',
+      budget: { triangles: [2000, 2000, 2000] },
+      build: (ctx) => ctx.part('roof', merge(Object.values(canopyRoof(o, ctx.lod)))),
+    });
+    for (const lod of lods) {
+      const m = compile(roof, { lod }).parts[0]?.mesh;
+      if (!m) throw new Error('no roof');
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [a, b, c] = cornersOf(m, t);
+        const n = cross(a.p, b.p, c.p);
+        const along = n[0] * a.n[0] + n[1] * a.n[1] + n[2] * a.n[2];
+        expect(along / dmath.norm(n)).toBeGreaterThan(0.999);
+      }
+    }
+  });
+
+  for (const lod of lods)
+    it(`LOD${lod}: the canopy's glazing is glass, and nothing shows the back of its faces`, () => {
+      const station = compile(station_halt, { lod });
+      const glass = station.parts.find((p) => p.name === 'canopy_glass');
+      expect(glass?.surface).toBe('glass');
+      expect(glass?.mesh?.indices.length).toBeGreaterThanOrEqual(12);
+      // Through the glass one sees the slab's far edges from behind, a strip 10 cm high.
+      const seen = [...backsSeen(station, 0.03)].filter(([, m2]) => m2 > 0.1);
+      expect(seen).toEqual([]);
+    });
+
+  it('the sheets lap at the same places on top of the canopy and under it', () => {
+    const m = compile(station_halt, { lod: 2 }).parts.find((p) => p.name === 'canopy')?.mesh;
+    if (!m) throw new Error('no canopy');
+    const r = stripRect(CANOPY);
+    const laps = new Map<boolean, Set<number>>([
+      [true, new Set()],
+      [false, new Set()],
+    ]);
+    for (let i = 0; i < m.positions.length / 3; i++) {
+      const v = m.uvs[i * 2 + 1] ?? 0;
+      if (v < r.v0 || v > r.v1) continue;
+      const up = (m.normals[i * 3 + 2] ?? 0) > 0;
+      const along = (((m.uvs[i * 2] ?? 0) - r.u0) / (r.u1 - r.u0)) * r.metres;
+      // Where this corner stands from the nearest lap, along +Y on both faces.
+      const lap = (((up ? -1 : 1) * along - (m.positions[i * 3 + 1] ?? 0)) / SHEET) % 1;
+      laps.get(up)?.add(Math.round(((lap + 1) % 1) * 50) % 50);
+    }
+    const [top, under] = [laps.get(true), laps.get(false)];
+    expect(top?.size).toBe(1);
+    expect([...(under ?? [])]).toEqual([...(top ?? [])]);
   });
 
   for (const lod of lods)

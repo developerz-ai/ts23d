@@ -30,12 +30,41 @@ const DIRS: readonly P[] = [
   [1, -1],
 ];
 
-/** Moore-neighbour trace of the outer boundary of the blob holding the top-left-most pixel. */
+/** First pixel (row by row) of the largest 8-connected blob, −1 for an empty mask. A loose pixel or
+ *  an antenna tip above the body is a blob too, and says nothing about the shape. */
+function largestBlob({ size, data }: Mask): number {
+  const seen = new Uint8Array(data.length);
+  let best = -1;
+  let most = 0;
+  for (let first = 0; first < data.length; first++) {
+    if (seen[first] || (data[first] ?? 0) < 0.5) continue;
+    seen[first] = 1;
+    const blob = [first];
+    for (let k = 0; k < blob.length; k++) {
+      const i = blob[k] ?? 0;
+      for (const [dx, dy] of DIRS) {
+        const x = (i % size) + dx;
+        const y = Math.floor(i / size) + dy;
+        const n = y * size + x;
+        if (x < 0 || y < 0 || x >= size || y >= size || seen[n] || (data[n] ?? 0) < 0.5) continue;
+        seen[n] = 1;
+        blob.push(n);
+      }
+    }
+    if (blob.length > most) {
+      most = blob.length;
+      best = first;
+    }
+  }
+  return best;
+}
+
+/** Moore-neighbour trace of the outer boundary of the largest blob. */
 export function contour(m: Mask): P[] {
   const { size, data } = m;
   const on = (x: number, y: number): boolean =>
     x >= 0 && y >= 0 && x < size && y < size && (data[y * size + x] ?? 0) >= 0.5;
-  const s = data.findIndex((v) => v >= 0.5);
+  const s = largestBlob(m);
   if (s < 0) return [];
   const start: P = [s % size, Math.floor(s / size)];
   let cur = start;

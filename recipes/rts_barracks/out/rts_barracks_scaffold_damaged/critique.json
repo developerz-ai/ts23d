@@ -19,17 +19,16 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Split stone, char and pine read apart; no block hangs over the breach any more.",
+      "reason": "Poles, ladder and fallen stones stand on a worn sheet of earth, dark by the wall and pale at a crumbling rim; split stone, char and pine read apart (hero.png).",
       "fixes": [
         "soot on the poles by the breach"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "The hanging deck is real boards on battens and the loose pole rests on the wall's top edge; two poles and a plank cross at one point on the ground.",
+      "reason": "The hanging deck is real boards on battens and stones lie under the breach; two poles and a plank cross at one point.",
       "fixes": [
-        "spread the fallen poles' feet",
-        "a snapped lashing"
+        "spread the fallen poles' feet"
       ]
     },
     "wear": {
@@ -41,77 +40,71 @@
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps notch, decks and two blocks but shows the scaffold almost intact: the hanging deck and leaning poles are dropped.",
+      "reason": "LOD2 keeps notch, decks and rim but shows the scaffold almost intact: hanging deck and leaning poles are dropped.",
       "fixes": [
         "keep the hanging deck as one far slab"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 18.8k / 3.7k / 644, inside the building band.",
+      "score": 7.5,
+      "reason": "QA PASS at 18k / 3.67k / 668, inside the building band.",
       "fixes": [
-        "fewer rim triangles on the heap"
+        "a splintered board at the foot of the breach"
       ]
     }
   },
   "renders": {
-    "hero.png": "83edddcc31ecad1c8df7f90e69c6a16bf1042ece7ca89539418d280347ea3aed",
-    "sheet.png": "73d8846755ef225c3d645b18b4cd69b3493c1c09ac6d737a94ed42a873104466",
-    "raking.png": "012b00a0723ece89aaa3dcdeeec74b2a1e83ed5e2a0c8ae54a25c38ba688eb14",
-    "raking_detail.png": "c07f3a5bdc99918ef7e4273e37f2bed324fb8890a9e3b06a298beed2b0715d37",
-    "lods.png": "2c72dbd57091b4ab3a4d8ffa424cc3c7b563dbe56e495561c7137e1ca30a6162",
-    "silhouette.png": "e0502391b786da542f6fa36f1737ce43625a99ae67c3972d7708870d428257e7",
-    "value.png": "24250f730abe266bf6c7865b1e857efa0e3f5bff5d0270073922485822135497",
-    "detail.png": "ca8f3b9e042a2b9bdac001c69d21002d4b2db0c7fd2bffccc5d58ee5126210e4"
+    "hero.png": "a6f6cc76ca910966d9225a76272f21331cdfff94a1af8c991faf39ca1ecbe01a",
+    "sheet.png": "19ebb605f18fe59f5e18b14239e74b2339bdf85cfd89d9f359134934013e34c9"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.758
+        "iou": 0.94
       },
       {
         "view": "side",
-        "iou": 0.817
+        "iou": 0.854
       },
       {
         "view": "3/4",
-        "iou": 0.94
+        "iou": 0.942
       }
     ],
     "focal": {
       "peakPart": "scaffold_decks",
       "peak": [
-        639,
-        154
+        638,
+        152
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "scaffold_decks",
-          "share": 0.45
+          "share": 0.316
+        },
+        {
+          "part": "apron",
+          "share": 0.227
         },
         {
           "part": "scaffold",
-          "share": 0.158
-        },
-        {
-          "part": "banner_r",
-          "share": 0.118
+          "share": 0.142
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.359,
-      "spread": 0.746,
+      "share": 0.43,
+      "spread": 0.761,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.285,
-      "straightShare": 0.74,
-      "taper": 0.716,
+      "acuteShare": 0.229,
+      "straightShare": 0.752,
+      "taper": 0.756,
       "shape": "stable"
     }
   }

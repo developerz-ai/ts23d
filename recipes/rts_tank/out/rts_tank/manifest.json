@@ -20,8 +20,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    30452,
-    8176,
+    30000,
+    7784,
     600
   ],
   "drawCalls": [
@@ -226,30 +226,30 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.0663,
-      "actual": 0.0663,
+      "target": 0.0621,
+      "actual": 0.0621,
       "eligible": "convex-edges",
-      "area": 77.8198,
+      "area": 70.1832,
       "by": {
         "brinehound_hull": {
           "target": 0.05,
           "actual": 0.05,
-          "area": 25.6369
+          "area": 20.4266
         },
         "brinehound_kit": {
           "target": 0.05,
           "actual": 0.05,
-          "area": 18.0283
+          "area": 17.2446
         },
         "brinehound_turret": {
           "target": 0.05,
           "actual": 0.05,
-          "area": 29.0745
+          "area": 29.1274
         },
         "brinehound_team": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 5.0801
+          "area": 3.3846
         }
       }
     },
@@ -257,7 +257,7 @@
       "target": 0.5,
       "actual": 0.5,
       "eligible": "fasteners | below-fasteners",
-      "area": 0.2166
+      "area": 0.2138
     },
     "dust": {
       "target": 0.1,

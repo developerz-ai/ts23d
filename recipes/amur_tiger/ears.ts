@@ -127,10 +127,13 @@ export function earMesh(lod: 0 | 1 | 2, notch = false): Mesh {
   if (lod === 2) {
     // Far LOD: a flattened blob in the ear's frame (a coarse sculpt would tear the thin pinna).
     const c = v3.add(EAR.base, v3.mul(EAR.up, EAR.height * 0.3));
-    const m = blob([0, 0, 0], [EAR.thick * 1.6, EAR.width, EAR.height * 0.68], {
+    // Thin, pale only in the middle of its face: as deep as it was wide and pale all over the front, it
+    // read as a white ball.
+    const m = blob([0, 0, 0], [EAR.thick * 0.8, EAR.width * 1.05, EAR.height * 0.68], {
       rings: 3,
-      sides: 6,
-      color: (n) => (n[0] < 0 ? C.earBack : C.earInside),
+      sides: 8,
+      color: (n) =>
+        n[0] < -0.1 ? C.earBack : mixRgb(C.orange, C.earInside, smoothstep(0.75, 0.95, n[0])),
     });
     return applyAffine(m, frame(EAR.face, EAR.side, EAR.up, c));
   }

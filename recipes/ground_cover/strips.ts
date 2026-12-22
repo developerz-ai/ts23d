@@ -180,3 +180,44 @@ export const LEAF = defineMaterial({
   description: 'Red-osier dogwood leaves along U: ovate, veins arching to the tip, alpha cut.',
   sources: ['https://en.wikipedia.org/wiki/Cornus_sericea'],
 });
+
+export const BERRY_CELLS = 10;
+const B = {
+  white: hex('#f4f6f3'),
+  shade: hex('#b9c2bd'),
+  stalk: hex('#8f3a34'),
+  gap: hex('#5d6d45'),
+} as const;
+
+/** A head of the dogwood's fruit seen from above, one round cluster to a cell: berries packed on a
+ * spiral, each a small ball lit from the top, its rim scalloped by them and not cut by a circle. */
+const berryHead: CellPaint = (a, v, n, cell) => {
+  const [x, y] = [2 * a - 1, 2 * v - 1];
+  const count = 19;
+  const size = 0.2;
+  let [near, lit] = [9, 0];
+  for (let k = 0; k < count; k++) {
+    const r = 0.76 * Math.sqrt((k + 0.4) / count);
+    const t = k * 2.399963 + cell * 1.7;
+    const [bx, by] = [x - r * dmath.cos(t), y - r * dmath.sin(t)];
+    const d = dmath.hypot(bx, by) / size;
+    if (d < near) [near, lit] = [d, clamp(0.72 - 0.25 * d * d + (0.3 * (by - bx * 0.4)) / size)];
+  }
+  const ball = near < 1;
+  const col = ball ? mix(B.shade, B.white, lit) : mix(B.gap, B.stalk, n.fine);
+  // Gaps inside the head stay closed; outside, the last berries' own edges cut it.
+  const cut = Math.max((1 - near) * size * 0.5, (0.62 - dmath.hypot(x, y)) * 0.5);
+  return { color: col, inside: cut, relief: ball ? 1 - 0.6 * near * near : 0, rough: 0.45 };
+};
+export const BERRY_HEAD = defineMaterial({
+  id: 'gc_dogwood_berries',
+  row: 10,
+  kind: 'flat',
+  scaleMetres: 0.075,
+  // Square cells: a row's usable part is three quarters of it.
+  spanMetres: 0.5625,
+  roughness: 0.45,
+  paint: cellPainter(BERRY_CELLS, berryHead),
+  description: 'Heads of white dogwood berries from above, one to a cell, alpha cut.',
+  sources: ['https://en.wikipedia.org/wiki/Cornus_sericea'],
+});

@@ -94,7 +94,8 @@ const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
 /** Noise in [−1, 1] at a ground point (the recipe's seeded field). */
 type Noise = (p: Vec3) => number;
 
-function colourAt(f: Floor, noise: Noise, p: Vec3): Vec3 {
+/** `out`: how far out `p` lies, 1 on the outline. */
+function colourAt(f: Floor, noise: Noise, p: Vec3, out: number): Vec3 {
   const n = Math.min(0.999, Math.max(0, 0.5 + 0.8 * noise(p)));
   const x = n * (f.mix.length - 1);
   const i = Math.floor(x);
@@ -102,7 +103,7 @@ function colourAt(f: Floor, noise: Noise, p: Vec3): Vec3 {
   const b = f.mix[i + 1] ?? a;
   const t = x - i;
   const c = lerp3(a, b, t * t * (3 - 2 * t));
-  const e = Math.min(1, Math.max(0, (dmath.hypot(p[0], p[1]) / f.radius - 0.5) / 0.45));
+  const e = Math.min(1, Math.max(0, (out - 0.5) / 0.45));
   return lerp3(c, f.rim, e * e);
 }
 
@@ -110,12 +111,14 @@ export function floorPatch(f: Floor, lod: 0 | 1 | 2, noise: Noise): Mesh {
   const n = f.sides[lod];
   // Same area at every LOD (a coarser polygon is pushed out), so the far silhouette keeps it.
   const R = f.radius * Math.sqrt((Math.PI * 2) / (n * dmath.sin((Math.PI * 2) / n)));
+  /** Metres from the middle to the outline, towards the unit vector (x, y). A slow walk through the field:
+   *  a faster one jumps from point to point and hooks the rim. */
+  const reach = (x: number, y: number): number => R * (1 + f.wobble * noise([x * 0.9, y * 0.9, 3]));
   const points = Array.from({ length: n }, (_, k): Vec3 => {
     const a = (k / n) * Math.PI * 2;
     const [x, y] = [dmath.cos(a), dmath.sin(a)];
-    // A slow walk through the field: a faster one jumps from point to point and hooks the rim.
-    const w = 1 + f.wobble * noise([x * 0.9, y * 0.9, 3]);
-    return [x * R * w, y * R * w, 0.005];
+    const r = reach(x, y);
+    return [x * r, y * r, 0.005];
   });
   // Far off the grain is gone: the strip's body tone on the plain row, no texture to stretch.
   if (lod === 2) {
@@ -140,7 +143,9 @@ export function floorPatch(f: Floor, lod: 0 | 1 | 2, noise: Noise): Mesh {
   const colors = new Float32Array(m.colors);
   for (let i = 0; i < m.positions.length / 3; i++) {
     const p: Vec3 = [m.positions[i * 3] ?? 0, m.positions[i * 3 + 1] ?? 0, 0];
-    colors.set(colourAt(f, noise, p), i * 3);
+    const r = dmath.hypot(p[0], p[1]);
+    const out = r > 1e-6 ? r / reach(p[0] / r, p[1] / r) : 0;
+    colors.set(colourAt(f, noise, p, out), i * 3);
   }
   // Tessellating copies the mesh without the name of its material.
   return mappedOnto({ ...m, colors }, strip);

@@ -52,15 +52,16 @@ export const TERRAIN_CRAG = defineMaterial({
   sources: ['https://en.wikipedia.org/wiki/Joint_(geology)'],
 });
 
-/** Steeper than this (cosine of the slope, about 37°) and bare, a face is a crag. */
-const STEEP = 0.8;
+/** Steeper than this (cosine of the slope, about 37°) and bare, a face is a crag; a far mesh, whose
+ * coarse cells lay every slope back, counts from about 26°. */
+const STEEP = [0.8, 0.9] as const;
 
 /** Rock by its colour: neither green with plants nor white with snow. */
 const bare = (c: Vec3): boolean =>
   c[1] < 1.08 * Math.max(c[0], c[2]) && Math.min(c[0], c[1], c[2]) < 0.6;
 
 /** `surface` (metres) with its steep bare triangles on `TERRAIN_CRAG`; the rest stays as it was. */
-export function cragged(surface: Mesh, rng: Rng): Mesh {
+export function cragged(surface: Mesh, rng: Rng, far = false): Mesh {
   const [rock, rest]: [number[], number[]] = [[], []];
   const [I, P, C] = [surface.indices, surface.positions, surface.colors];
   for (let t = 0; t < I.length; t += 3) {
@@ -70,7 +71,7 @@ export function cragged(surface: Mesh, rng: Rng): Mesh {
     const [wx, wy, wz] = [at(2, 0) - at(0, 0), at(2, 1) - at(0, 1), at(2, 2) - at(0, 2)];
     const n: Vec3 = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
     const mean = (c: number): number => v.reduce((s, k) => s + (C[k * 3 + c] ?? 0) / 3, 0);
-    const steep = n[2] < STEEP * dmath.hypot(n[0], n[1], n[2]);
+    const steep = n[2] < STEEP[far ? 1 : 0] * dmath.hypot(n[0], n[1], n[2]);
     (steep && bare([mean(0), mean(1), mean(2)]) ? rock : rest).push(...v);
   }
   const part = (ids: readonly number[]): Mesh => ({ ...surface, indices: Uint32Array.from(ids) });

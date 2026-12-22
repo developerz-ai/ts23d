@@ -7,6 +7,9 @@
 // pale cap); it batches with the cloth, so it costs no draw.
 
 import { type Mesh, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
+import { LEFT } from '../_lib/face/landmarks.ts';
+import { segDist } from '../_lib/face/relief.ts';
+import { sideburn, withSideburn } from '../_lib/face/sideburn.ts';
 import { fromBust, hairlineZ } from './scan-head.ts';
 
 const clamp = (v: number): number => Math.min(1, Math.max(0, v));
@@ -20,11 +23,17 @@ const ROOT: Vec3 = [0.022, 0.014, 0.009];
 const MID: Vec3 = [0.11, 0.068, 0.036];
 const SUN: Vec3 = [0.26, 0.16, 0.08];
 
+const { tragion, earTop } = LEFT;
+/** The hair in front of the ears: the scanner's own line runs straight over them (hm08 frame). */
+const burn = sideburn({
+  tragion,
+  s: 1,
+  ear: (q) => 0.007 - segDist([q[0], Math.abs(q[1]), q[2]], tragion, earTop),
+});
+const grows = withSideburn((q) => hairlineZ(q) - q[2], burn, 1);
+
 /** How far inside the hair a bust-space point is, metres (> 0 hair, ≤ 0 skin). */
-export const hairDepth = (p: Vec3): number => {
-  const q = fromBust(p);
-  return q[2] - hairlineZ(q);
-};
+export const hairDepth = (p: Vec3): number => -grows(fromBust(p));
 
 /** The hair mask for the strip split (1 on the hair, past the hairline's soft edge). */
 export const hairMask = (p: Vec3): number => (hairDepth(p) > 0.004 ? 1 : 0);

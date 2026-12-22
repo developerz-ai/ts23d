@@ -9,6 +9,7 @@ import {
   type Lod,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   type Rng,
   stripRect,
   type Vec3,
@@ -18,13 +19,25 @@ import {
 const COURSE = 0.2;
 const BAND = 4;
 
-export const SHINGLES = defineMaterial({
-  id: 'water_tower_shingles',
+const SPLIT = {
   kind: 'slate',
-  scaleMetres: BAND * COURSE,
   roughness: 0.88,
   params: { course: COURSE, length: 0.14, gap: 0.006, thick: 0.012, variation: 0.35 },
   description: 'Split wooden shingles (vertex colour = wood): 0.2 m courses, random narrow widths.',
+} as const;
+
+export const SHINGLES = defineMaterial({
+  ...SPLIT,
+  id: 'water_tower_shingles',
+  scaleMetres: BAND * COURSE,
+});
+
+/** The far roof's rows are 1.3 m tall: more courses to the strip, so they keep their size. */
+const FAR_BAND = 12;
+export const SHINGLES_FAR = defineMaterial({
+  ...SPLIT,
+  id: 'water_tower_shingles_far',
+  scaleMetres: FAR_BAND * COURSE,
 });
 
 export interface Side {
@@ -48,7 +61,8 @@ const lift = (p: Vec3, n: Vec3, h: number): Vec3 => [
 /** The courses of one side, laid on its plane. */
 export function shingleSide(rng: Rng, s: Side, lod: Lod, color: Vec3): Mesh {
   const b = new MeshBuilder();
-  const r = stripRect(SHINGLES);
+  const strip = lod === 2 ? SHINGLES_FAR : SHINGLES;
+  const r = stripRect(strip);
   const mid = lerp(s.a, s.b, 0.5);
   const fall = dmath.hypot(s.apex[0] - mid[0], s.apex[1] - mid[1], s.apex[2] - mid[2]);
   const eave = dmath.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
@@ -68,9 +82,9 @@ export function shingleSide(rng: Rng, s: Side, lod: Lod, color: Vec3): Mesh {
     const [ua, ub] = [lerp(s.a, s.apex, t1), lerp(s.b, s.apex, t1)];
     const width = eave * (1 - t0);
     const runs = lod === 0 ? Math.max(1, Math.round(width / 1.4)) : 1;
-    // The strip's two middle courses: its first and last are half smear.
-    const [v0, v1] =
-      lod === 0 ? [(1 + (k % 2)) / BAND, (2 + (k % 2)) / BAND] : [1 / BAND, 3 / BAND];
+    // The strip's middle courses: its first and last are half smear.
+    const v0 = lod === 0 ? (1 + (k % 2)) / BAND : 1 / 4;
+    const v1 = v0 + ([1 / BAND, 2 / BAND, fall / rows / (FAR_BAND * COURSE)] as const)[lod];
     const shift = rng.range(0, 4);
     const v = (f: number): number => r.v0 + f * (r.v1 - r.v0);
     for (let i = 0; i < runs; i++) {
@@ -105,5 +119,5 @@ export function shingleSide(rng: Rng, s: Side, lod: Lod, color: Vec3): Mesh {
       b.quad(...down);
     }
   }
-  return b.build();
+  return mappedOnto(b.build(), strip);
 }

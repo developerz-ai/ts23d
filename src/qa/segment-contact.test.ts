@@ -3,13 +3,27 @@
 import { describe, expect, it } from 'bun:test';
 import type { Vec3 } from '../core/index.ts';
 import { TriangleBvh } from './contact-bvh.ts';
-import { nearestOnSegment, pieceFor } from './segment-contact.ts';
+import { clipSegment, nearestOnSegment, pieceFor } from './segment-contact.ts';
 
 /** One triangle in the plane z = 0: (0,0) (4,0) (0,4). */
 const T = [0, 0, 0, 4, 0, 0, 0, 4, 0];
 /** `nearestOnSegment` over every triangle of `tris`. */
 const near = (p: Vec3, q: Vec3, eps = 0.005, reach = 0.02, tris: readonly number[] = T) =>
   nearestOnSegment(p, q, new TriangleBvh(Float32Array.from(tris)), eps, reach, 0.25);
+
+describe('clipSegment', () => {
+  it('clips a segment however short: only one that does not move at all is parallel', () => {
+    const [p, q]: [Vec3, Vec3] = [
+      [-4e-13, 0.5, 0.5],
+      [4e-13, 0.5, 0.5],
+    ];
+    const cut = clipSegment(p, q, [0, 0, 0], [1, 1, 1]);
+    expect(cut?.[0][0]).toBeCloseTo(0, 15);
+    expect(cut?.[1]).toEqual(q);
+    expect(clipSegment(p, p, [0, 0, 0], [1, 1, 1])).toBeNull();
+    expect(clipSegment(q, q, [0, 0, 0], [1, 1, 1])).toEqual([q, q]);
+  });
+});
 
 describe('nearestOnSegment', () => {
   it('finds nothing for a segment that stays beyond reach, or crosses the plane off the face', () => {

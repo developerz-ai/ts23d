@@ -24,7 +24,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { carve, talus } from '../_lib/terrain/fluvial.ts';
 import { gridMap, ramp } from '../_lib/terrain/maps.ts';
-import { unitAt } from '../_lib/terrain/strata.ts';
+import { unitsUp } from '../_lib/terrain/strata.ts';
 import { type Rock, stackFoot } from './geology.ts';
 
 /** Altitude (m above sea level) of z = 0. */
@@ -186,6 +186,7 @@ export function tileField(rng: Rng, p: Readonly<FieldParams>): TerrainGrid {
       (1 + 0.7 * (massive[k] ?? 0)) *
       (0.5 + 0.5 * ramp(FLOOR, FLOOR + 230, Math.abs(frame(x, y)[1]))),
   );
+  const unitAt = unitsUp(p.rock.units);
   const cut = carve(
     {
       ...wide,
@@ -204,7 +205,7 @@ export function tileField(rng: Rng, p: Readonly<FieldParams>): TerrainGrid {
         (_x, _y, k) => 0.11 * (1 + 1.2 * (crushed[k] ?? 0)) * (1 - 0.75 * (massive[k] ?? 0)),
       ),
       uplift: over.map((o) => (1.8 * RISING * o) / PASSES),
-      stand: (k, z) => unitAt(p.rock.units, z - (feet[k] ?? 0)).stand * (firm[k] ?? 1),
+      stand: (k, z) => unitAt(z - (feet[k] ?? 0)).stand * (firm[k] ?? 1),
       fixed: Uint8Array.from(gridMap(wide, (x, y) => (Math.abs(frame(x, y)[1]) < FLOOR ? 1 : 0))),
     },
   );

@@ -1,116 +1,110 @@
 {
   "asset": "rts_barracks_foundation_damaged",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The broken corner, toppled legs and rubble along the front change the outline of the site; still low from the side.",
+      "reason": "The broken corner, toppled legs and rubble along the front change the outline; still low from the side.",
       "fixes": [
         "a standing splintered post"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Blocks and pallets keep their size when thrown about; the two rubble heaps are almost as large as the steps.",
+      "reason": "Blocks and pallets keep their size when thrown about; the rubble lies in one row as if laid there.",
       "fixes": [
-        "smaller second heap"
+        "throw stones on to the slab and further out"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Split stone, burnt beams, torn slab and thrown earth each read as themselves; the black scorch cut-outs are gone and everything stands on the ground line.",
+      "reason": "The torn tarp and tipped pallet lie on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png); split stone, burnt beams and slab read apart.",
       "fixes": [
-        "scorch darkening on the stones nearest the blast"
+        "scorch on the earth round the broken corner"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Tilted slab pieces with pale fractures, a tipped pallet with its block, a crumpled tarp with folds, snapped boards.",
+      "score": 6.5,
+      "reason": "Tilted slab pieces with pale fractures, a tipped pallet and a crumpled tarp; the soil heaps are single lumps with carved lines.",
       "fixes": [
-        "torn setting-out line trailing on the ground"
+        "broken clods on the heaps"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "One can tell where the shell fell and what it threw; the floor beyond it is barely touched.",
+      "score": 6.5,
+      "reason": "One can tell where the shell fell, but the floor beside the crater is swept clean.",
       "fixes": [
-        "cracks running in from the broken corner"
+        "grit and cracks running in from the broken corner"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps the bite, tarp, pallets and two blocks; the front rubble shrinks from two heaps to two boxes.",
+      "reason": "LOD2 keeps the bite, tarp, pallets and rim; the front rubble shrinks to two boxes.",
       "fixes": [
         "four far blocks in two groups"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 12.5k / 3.0k / 778, inside the band.",
+      "score": 7.5,
+      "reason": "QA PASS at 11k / 3.11k / 676, inside the band.",
       "fixes": [
-        "LOD2 is near its ceiling: drop the far setting-out post"
+        "a second torn board by the pallet"
       ]
     }
   },
   "renders": {
-    "hero.png": "f9cdc1722682f4229514dfcbac8b4ed1709f21b458d02ed79feb6745898d309c",
-    "sheet.png": "5e430c1a8265fffde06397743253954eefe6c876e5eb084d70ba558a1992f484",
-    "raking.png": "a1d931b7aa567baed456336b9501e64d3b468dad05af866c72cfc4de3da21164",
-    "raking_detail.png": "20c8643c2fa2b0a94456e5952dc4b54a146664a16b1541c54a17973a5fadbf00",
-    "lods.png": "13dc050a87c87112c19f76a5d5d3c5286850795ef304218daea780ffbfe8cff0",
-    "silhouette.png": "661f540e66a521ad9bfdf4bc9ca11bed8fe09f17cb1a99fb05d90c2e7853dbd2",
-    "value.png": "ed4b204c5c968411af45e049c218a7304d36b59b7f867cce7ed8b87e325722a7",
-    "detail.png": "f3081fb79e758a5793bebcd7bd2e8f5d46bfad372b2a0734cc042c62d25e76ed"
+    "hero.png": "947acf28421ad8c06d4e684de6d11b1909cab672b4396abe0de270d1e9ed5b85",
+    "sheet.png": "a0115e3f53a10ea7b4fd13d52763ed2591f9f276f7339d5ffbc01ade73f835a1"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.902
+        "iou": 0.892
       },
       {
         "view": "side",
-        "iou": 0.857
+        "iou": 0.816
       },
       {
         "view": "3/4",
-        "iou": 0.889
+        "iou": 0.915
       }
     ],
     "focal": {
       "peakPart": "tarps",
       "peak": [
-        135,
-        189
+        284,
+        331
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "materials",
-          "share": 0.193
-        },
-        {
-          "part": "debris",
-          "share": 0.154
+          "part": "apron",
+          "share": 0.376
         },
         {
           "part": "tarps",
-          "share": 0.139
+          "share": 0.179
+        },
+        {
+          "part": "debris",
+          "share": 0.095
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.359,
-      "spread": 0.659,
+      "share": 0.464,
+      "spread": 0.686,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.195,
-      "straightShare": 0.751,
-      "taper": 0.64,
+      "acuteShare": 0.164,
+      "straightShare": 0.771,
+      "taper": 0.784,
       "shape": "stable"
     }
   }
