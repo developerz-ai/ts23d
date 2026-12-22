@@ -3,7 +3,7 @@
 // that shifted or mis-scaled the box fails here before it reaches a render.
 
 import { describe, expect, test } from 'bun:test';
-import { compile, type Mesh, sampler } from '@developerz.ai/ts23d';
+import { compile, createRng, type Mesh, sampler } from '@developerz.ai/ts23d';
 import {
   crossCheck,
   decodeDem,
@@ -14,6 +14,7 @@ import {
 import { pieceSizes } from '../_lib/terrain/pieces.ts';
 import { woodedShare } from '../_lib/terrain/woods.ts';
 import glacierPointJson from './data/wikidata-Q3108318.json';
+import { merced } from './merced.ts';
 import { DATUM, DEM, HALF_DOME, real_valley } from './real_valley.ts';
 
 const grid = decodeDem(DEM);
@@ -70,3 +71,18 @@ test('the far forest covers over half of what is wood near by', () => {
   expect(pieces.length).toBeLessThanOrEqual(20);
   expect(pieces.at(-1)).toBeGreaterThanOrEqual(8);
 }, 60_000);
+
+// A browser's stack holds fewer arguments than Bun's: `Math.min(...heights)` of this very tile broke
+// the gallery's page. Bun gives up a little later, so it is asked about a finer survey.
+test('the river is found on a survey of any fineness, not only one that fits into a call', () => {
+  const { nx, ny, rect, z } = decodeDem(DEM);
+  const FINER = 6;
+  const wide = (nx - 1) * FINER + 1;
+  const high = (ny - 1) * FINER + 1;
+  const fine = Float64Array.from({ length: wide * high }, (_, i) => {
+    const x = Math.round((i % wide) / FINER);
+    return (z[Math.round(Math.floor(i / wide) / FINER) * nx + x] ?? 0) - DATUM;
+  });
+  const river = merced(createRng(1), { nx: wide, ny: high, rect, z: fine });
+  expect(river.path.length).toBeGreaterThan(20);
+});
