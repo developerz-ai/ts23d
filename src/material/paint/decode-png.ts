@@ -63,7 +63,14 @@ export function decodePng(bytes: Uint8Array, bad: PngFailure = cellImage): Rgba 
   }
   const ch = CHANNELS[type];
   if (!ch || width === 0 || height === 0) bad(`colour type ${type} or empty image`);
-  const raw = new Uint8Array(inflateSync(Buffer.concat(idat)));
+  // By hand, not `Buffer.concat`: recipes also compile in a browser, which has no Buffer.
+  const packed = new Uint8Array(idat.reduce((n, part) => n + part.length, 0));
+  let end = 0;
+  for (const part of idat) {
+    packed.set(part, end);
+    end += part.length;
+  }
+  const raw = new Uint8Array(inflateSync(packed));
   const B = depth / 8;
   const bpp = ch * B;
   const stride = width * bpp;

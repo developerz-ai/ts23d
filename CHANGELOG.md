@@ -70,6 +70,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- Gallery: the three hybrids (`dragon_hybrid`, `bear_hybrid`, `wolf_hybrid`) compile in the browser again. Their recipes unpack model textures, which needed `Buffer` and `node:zlib`; the site has an unpacker of its own now.
 - `keepParts`: the children of a skinned part keep their place, and Unreal `UCX_` hulls name their own part's mesh.
 - Clips: keys that move a part under a turned, static parent, or a part riding a bone, go in the right direction in the exported file, and a part with keyed morphs turns about its own origin.
 - `readGlbChunks` answers every unreadable file with `T3D_FINISH_INVALID`; NaN colours, skin weights and morph deltas are refused, JSON nested deeper than 512 levels too.
