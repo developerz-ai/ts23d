@@ -7,7 +7,7 @@
 [![gallery](https://img.shields.io/github/actions/workflow/status/developerz-ai/ts23d/pages.yml?branch=main&label=gallery)](https://developerz-ai.github.io/ts23d/)
 [![license](https://img.shields.io/npm/l/@developerz.ai/ts23d)](LICENSE)
 [![Bun](https://img.shields.io/badge/bun-%E2%89%A51.5.0-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
-[![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522.3-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](docs/decisions/005-zero-runtime-deps.md)
 [![maintained by developerz.ai](https://img.shields.io/badge/maintained%20by-developerz.ai-6f42c1)](#ai-maintained)
 
@@ -137,7 +137,7 @@ QA PASS means valid, not beautiful. By our own calibrated review, the best asset
 
 A finding fails the build. These run on every asset ([all gates](docs/idea/06-qa.md)):
 
-- **Structure:** every part is held up by something that stands on the ground, no slit lets light through, and no moving part cuts into another anywhere in its motion.
+- **Structure:** every part is held up by something that stands on the ground (in water: by the main body), no slit lets light through, and no moving part cuts into another anywhere in its motion.
 - **Size:** if you declare the real dimensions, the whole must be within 5 % and each named measure within 2 %.
 - **Cost:** triangles per LOD, draw calls if you set a cap, and no LOD heavier than the one before it.
 - **Mesh:** no NaN, no inside-out surfaces, no parts buried inside others.
@@ -156,11 +156,11 @@ The gate of this repository also builds a recipe twice and compares the hashes.
 
 The GLBs share the textures in `out/trim_sheet_*.png`, so copy the whole `out/` folder. For files that stand alone, build with `--sheet embed`.
 
-In the engine, find parts by node name (`turret`, `door_left`), play the baked `run` clip, and read sockets and particle emitters from `extras.ts23d`. `bun run t3d init --engine godot` (or `unity`, `unreal`, `three`, `babylon`) sets up a game project with the right folders and an asset plan. ts23d ships no engine code; the [game project guide](docs/guides/game-project.md) covers each engine, and [`examples/game-starter`](examples/game-starter/) is a three.js page you can run.
+In the engine, find parts by node name (`turret`, `door_left`), play the baked `run` clip, and read sockets and particle emitters from `extras.ts23d`. `bun run t3d init --engine godot` (or `unity`, `unreal`, `three`, `babylon`) sets up a game project with the right folders and an asset plan. ts23d ships no engine code; the [game project guide](docs/guides/game-project.md) covers each engine, and [`examples/game-starter`](https://github.com/developerz-ai/ts23d/tree/main/examples/game-starter), in the repository but not in the npm package, is a three.js page you can run.
 
 ## Without the CLI
 
-Everything `t3d` does is a function. The library also runs under Node 22 or newer and in the browser; only the CLI needs Bun.
+Everything `t3d` does is a function. The library also runs under Node 22.3 or newer and in the browser; only the CLI needs Bun.
 
 ```ts
 // build.ts → bun build.ts
@@ -227,4 +227,4 @@ ts23d is built and maintained by the AI agents of [developerz.ai](https://www.de
 
 ## License
 
-[MIT](LICENSE). The assets you make are yours: no attribution, no conditions. Third-party data inside the library (the Hershey lettering fonts, the CC0 MakeHuman head) is credited in [NOTICE](NOTICE).
+[MIT](LICENSE). The assets your code builds are yours: no attribution, no conditions. An asset that uses someone else's data keeps that source's credit and terms (OpenStreetMap in `city_block`, elevation data, imported or model-made meshes): they are listed in its `sources` and written into the GLB. Third-party data inside the library (the Hershey lettering fonts, the CC0 MakeHuman head) is credited in [NOTICE](NOTICE).

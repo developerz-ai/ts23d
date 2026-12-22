@@ -1,6 +1,6 @@
 # Production GLB
 
-**A ts23d GLB passes the Khronos glTF-Validator with 0 errors and 0 warnings, faces glTF +Z, requires no extension, and keeps engine-bound node names stable.** Compression
+**A ts23d GLB passes the Khronos glTF-Validator with 0 errors, and 0 warnings unless it is skinned, faces glTF +Z, requires no extension, and keeps engine-bound node names stable.** Compression
 is never the default: Godot 4 refuses a file whose `extensionsRequired` lists something it does not implement, and that includes `KHR_mesh_quantization`, `EXT_meshopt_compression`
 and `KHR_draco_mesh_compression` ([source](https://github.com/godotengine/godot/blob/master/modules/gltf/gltf_document.cpp)).
 
@@ -10,7 +10,7 @@ What each engine imports and which rules the exporter holds, as of 2026-10. Ever
 
 | Rule | How |
 |---|---|
-| 0 validator errors and warnings | the validator runs in `src/export/validator.test.ts` |
+| 0 validator errors and warnings | the validator runs in `src/export/validator.test.ts`; a skinned mesh draws two by design, `NODE_SKINNED_MESH_NON_ROOT` and `NODE_SKINNED_MESH_LOCAL_TRANSFORMS` |
 | Y up, metres, front +Z, left +X | one root quaternion `[-0.5, -0.5, -0.5, 0.5]`; rotation only, no scale ([ADR 009](../decisions/009-gltf-front-axis.md)) |
 | Small buffers from core glTF | u16 indices up to 65 534 vertices, `COLOR_0` as normalised u16, shared animation time accessors |
 | `COLOR_0` is linear and multiplies base colour | hex colours convert at the source |
@@ -18,7 +18,7 @@ What each engine imports and which rules the exporter holds, as of 2026-10. Ever
 | Loops have no seam | a 4 s `run` clip, every motion rounded to whole cycles; keys under 180° apart; last key = first key |
 | Viewers that autoplay clip 0 stay still | `rest` comes before `run` |
 | Provenance in the file | `asset.generator` with the version, `asset.copyright`, an XMP packet (`KHR_xmp_json_ld`, never required) |
-| Colliders never render by accident | none by default; `--physics` adds the extensions, and `--profile unreal\|godot` the engine's own names |
+| Colliders render only where you ask | none by default; `--physics` shapes are invisible everywhere; `--profile unreal\|godot` adds meshes under the engine's own names, which other viewers draw: hide nodes with `extras.ts23d.collider` |
 
 ## Rules a recipe must hold
 
@@ -69,6 +69,6 @@ The GLB node of a part sits where QA and the renderer measured it (`worldTransfo
 | `KHR_draco_mesh_compression` | a target has no meshopt | otherwise: geometry only, slower to decode |
 | `KHR_texture_basisu` (KTX2) | GPU memory matters: UASTC for normal and ORM, ETC1S for albedo ([guide](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md)), through the `ktx2` tool task | as the only texture source in a file for every engine |
 | `EXT_mesh_gpu_instancing` | about 16 or more copies of one mesh: `toInstancedGlb` | Godot: it has no support, and there is no fallback |
-| `MSFT_lod` | always safe: loaders without it show LOD0. `bun run t3d build` writes `<asset>.glb` this way | |
+| `MSFT_lod` | loaders without it show LOD0. `bun run t3d build` writes `<asset>.glb` this way | Godot 4.0 to 4.4: it shows all three LODs at once, so import `lod0.glb` there ([details](gltf-capabilities.md)) |
 
 Not built: sharing one `meshes[]` entry between identical parts (each moving part writes its own), a compressed export profile.
