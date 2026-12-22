@@ -50,6 +50,13 @@ describe('pathHero', () => {
     expect(() => renderPath(boxAsset('opaque', [1, 1, 1]), { spp: 1.5 })).toThrow(/spp/);
   });
 
+  it('refuses a thread count it cannot honour (NaN used to render a blank picture)', async () => {
+    for (const threads of [0, -1, 1.5, Number.NaN, 1e6])
+      await expect(renderPathThreaded(boxAsset('opaque', [1, 1, 1]), { threads })).rejects.toThrow(
+        /T3D_RENDER_OPTIONS.*threads/,
+      );
+  });
+
   it('white furnace: a white Lambert box under a uniform white sky renders radiance 1', () => {
     const r = renderPath(boxAsset('opaque', [1, 1, 1]), {
       width: 24,

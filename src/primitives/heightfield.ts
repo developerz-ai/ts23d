@@ -2,17 +2,19 @@
 // ground for presentation scenes. Smooth normals by central differences; UVs tile in metres.
 // `cells` is the LOD knob — a recipe passes fewer cells at LOD 1/2. `skirt` drops walls from
 // the edges to a base height: a solid map tile / diorama block that stands on z = 0.
-//   triangles = 2 · cx · cy + (skirt ? 4 · (cx + cy) : 0)
+//   triangles = 2 · cx · cy + (skirt ? up to 4 · (cx + cy) : 0): a rim cell whose terrain lies on the
+//   base has no wall, one with a corner on it a single triangle
 
 import { type Mesh, MeshBuilder, normalize, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
-import { count, invalid } from './check.ts';
+import { count, finiteNumber, invalid } from './check.ts';
 import { mirroredV, stripVMetres } from './strip-uv.ts';
 
 export interface HeightfieldOptions {
   /** [minX, minY, maxX, maxY] in metres. */
   readonly rect: readonly [number, number, number, number];
   readonly cells: readonly [number, number];
+  /** Asked one cell past the rect too, for the rim's normals; not finite there = it ends at the rim. */
   readonly height: (x: number, y: number) => number;
   /** Vertex colour per point (e.g. darker in ruts, greener on slopes). */
   readonly color: Vec3 | ((x: number, y: number, z: number) => Vec3);
@@ -32,6 +34,7 @@ export function heightfield(o: HeightfieldOptions): Mesh {
     );
   const nx = count('heightfield cells[0]', o.cells[0], 1, 4096);
   const ny = count('heightfield cells[1]', o.cells[1], 1, 4096);
+  finiteNumber('heightfield skirt', o.skirt ?? 0, 'the z the walls go down to, e.g. skirt: 0');
   const dx = (x1 - x0) / nx;
   const dy = (y1 - y0) / ny;
   const rect = stripRect(o.strip ?? 'plain');
@@ -45,23 +48,37 @@ export function heightfield(o: HeightfieldOptions): Mesh {
       const x = x0 + i * dx;
       const y = y0 + j * dy;
       const z = o.height(x, y);
+      if (!Number.isFinite(z))
+        invalid(
+          `heightfield height(${x}, ${y}) is ${z}`,
+          'return a finite height over the whole rect (guard divisions by zero)',
+        );
       // Central differences: n ∝ [(hL − hR) / dx, (hD − hU) / dy, 2]. Scaled by min(dx, dy) so a
       // square grid multiplies by exactly 1 (D-normal on rectangular cells, same bytes on square).
       const m = Math.min(dx, dy);
-      const n = normalize([
-        (o.height(x - dx, y) - o.height(x + dx, y)) * (m / dx),
-        (o.height(x, y - dy) - o.height(x, y + dy)) * (m / dy),
-        2 * m,
-      ]);
+      // A height that ends at the rim goes on as it came: twice the step on the side that has one.
+      const [l, r, d, u] = [
+        o.height(x - dx, y),
+        o.height(x + dx, y),
+        o.height(x, y - dy),
+        o.height(x, y + dy),
+      ];
+      const fall = (a: number, b: number): number =>
+        Number.isFinite(a)
+          ? a - (Number.isFinite(b) ? b : 2 * z - a)
+          : Number.isFinite(b)
+            ? 2 * z - b - b
+            : 0;
+      const n = normalize([fall(l, r) * (m / dx), fall(d, u) * (m / dy), 2 * m]);
       const color = typeof o.color === 'function' ? o.color(x, y, z) : o.color;
-      const u = (x - x0) / rect.metres;
+      const run = (x - x0) / rect.metres;
       grid.push({ p: [x, y, z], color });
       ids.push(
         b.vertex({
           p: [x, y, z],
           n,
           // V mirrors every band: continuous, so no triangle straddles a wrap and smears the strip.
-          uv: [rect.u0 + u * (rect.u1 - rect.u0), mirroredV(rect, y - y0, vm)],
+          uv: [rect.u0 + run * (rect.u1 - rect.u0), mirroredV(rect, y - y0, vm)],
           color,
         }),
       );
@@ -118,13 +135,24 @@ function skirt(
       const ca = o.skirtColor ?? a?.color ?? zero;
       const cb = o.skirtColor ?? c?.color ?? zero;
       const [sa, sb] = [Math.sign(az - base), Math.sign(bz - base)];
+      // Terrain that lies on the base has no wall there: zero-area triangles otherwise.
+      if (sa === 0 && sb === 0) {
+        run += step;
+        continue;
+      }
       const ta = v([ax, ay, az], nrm, run, ca, sa > 0);
       const tb = v([bx, by, bz], nrm, run + step, cb, sb > 0);
       const ba = v([ax, ay, base], nrm, run, ca, sa < 0);
       const bb = v([bx, by, base], nrm, run + step, cb, sb < 0);
-      if (sa * sb >= 0) {
-        if (sa + sb >= 0) b.quad(ba, bb, tb, ta);
+      if (sa * sb > 0) {
+        if (sa > 0) b.quad(ba, bb, tb, ta);
         else b.quad(ta, tb, bb, ba);
+      } else if (sa * sb === 0) {
+        // One end on the base: the wall is a triangle.
+        if (sa > 0) b.tri(ba, tb, ta);
+        else if (sb > 0) b.tri(ba, bb, tb);
+        else if (sa < 0) b.tri(ta, bb, ba);
+        else b.tri(ta, tb, bb);
       } else {
         // The terrain crosses the base inside this cell: one triangle each side of the crossing.
         const t = (base - az) / (bz - az);

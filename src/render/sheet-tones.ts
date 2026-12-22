@@ -12,91 +12,81 @@ import {
   DEFAULT_SHEET,
   liveSheet,
   type PaintedSheet,
+  paintedRegions,
+  REGIONS,
+  regionAt,
+  SHEET_CELLS,
   STRIP_H,
   STRIP_ROWS,
   sheetFor,
 } from '../material/index.ts';
-import { chain, type Mip, SHEET_CELLS, SRGB, sample, sheetRegion } from './texture.ts';
-
-/** Cells per sheet row (1/16 of the sheet each), in the rows above the strips. */
-const CELLS = SHEET_CELLS;
-const CELL_ROWS = Math.round((1 - STRIP_ROWS * STRIP_H) * CELLS);
+import type { Mip } from './mips.ts';
+import { SRGB, sheetMips } from './sheet-mips.ts';
+import { regionTall, sample } from './texture.ts';
 
 export interface SheetTones {
-  /** Linear RGB per strip row, 3 floats each. */
-  readonly strips: Float32Array;
-  /** Linear RGB per cell, row-major from the first cell row, 3 floats each. */
-  readonly cells: Float32Array;
-  /** The sheet the means came from: its albedo alpha is the cutout mask. */
-  readonly sheet: PaintedSheet;
-  /** Linear albedo (alpha-weighted, coverage-keeping) mip chain of `sheet`. */
+  /** Edge of the sheet in texels. */
+  readonly size: number;
+  /** Mean linear RGB per region of the sheet (`regionAt`), 3 floats each. */
+  readonly means: Float32Array;
+  /** The sheet's albedo bytes: its alpha is the cutout mask. */
+  readonly texels: Uint8Array;
+  /** Linear albedo (alpha-weighted, coverage-keeping) mip chain of the sheet. */
   readonly albedo: readonly Mip[];
 }
 
-/** Alpha-weighted mean linear colour of texels [x0, x1) × [y0, y1) into out[o..o+2]; white when empty. */
-function mean(
-  s: PaintedSheet,
-  x0: number,
-  x1: number,
-  y0: number,
-  y1: number,
-  out: Float32Array,
-  o: number,
-): void {
-  let r = 0;
-  let g = 0;
-  let b = 0;
+/** Alpha-weighted mean linear colour of region `r` into out[3r…3r+2]; white when empty. */
+function mean(texels: Uint8Array, size: number, r: number, out: Float32Array): void {
+  const cell = r - STRIP_ROWS;
+  const [cx, cy] = [cell % SHEET_CELLS, Math.floor(cell / SHEET_CELLS)];
+  const v0 = cell < 0 ? r * STRIP_H : STRIP_ROWS * STRIP_H + cy / SHEET_CELLS;
+  // Texel bounds are floored fractions of the sheet, so a small hand-built sheet works too.
+  const at = (f: number): number => Math.min(size, Math.floor(f * size + 1e-6));
+  const [x0, x1] = cell < 0 ? [0, size] : [at(cx / SHEET_CELLS), at((cx + 1) / SHEET_CELLS)];
+  const y1 = at(v0 + (cell < 0 ? STRIP_H : 1 / SHEET_CELLS));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
   let w = 0;
-  for (let y = y0; y < y1; y++)
-    for (let i = (y * s.size + x0) * 4; i < (y * s.size + x1) * 4; i += 4) {
-      const a = s.albedo[i + 3] ?? 0;
-      r += (SRGB[s.albedo[i] ?? 0] ?? 0) * a;
-      g += (SRGB[s.albedo[i + 1] ?? 0] ?? 0) * a;
-      b += (SRGB[s.albedo[i + 2] ?? 0] ?? 0) * a;
+  for (let y = at(v0); y < y1; y++)
+    for (let i = (y * size + x0) * 4; i < (y * size + x1) * 4; i += 4) {
+      const a = texels[i + 3] ?? 0;
+      red += (SRGB[texels[i] ?? 0] ?? 0) * a;
+      green += (SRGB[texels[i + 1] ?? 0] ?? 0) * a;
+      blue += (SRGB[texels[i + 2] ?? 0] ?? 0) * a;
       w += a;
     }
-  out[o] = w > 0 ? r / w : 1;
-  out[o + 1] = w > 0 ? g / w : 1;
-  out[o + 2] = w > 0 ? b / w : 1;
+  out[r * 3] = w > 0 ? red / w : 1;
+  out[r * 3 + 1] = w > 0 ? green / w : 1;
+  out[r * 3 + 2] = w > 0 ? blue / w : 1;
 }
 
-const cache = new WeakMap<PaintedSheet, SheetTones>();
+const ALL = Array.from({ length: REGIONS }, (_, r) => r);
+const cache = new WeakMap<
+  PaintedSheet,
+  { readonly means: Float32Array; readonly done: Set<number> }
+>();
 
-/** The 88 mean colours of `sheet` (one pass over its albedo, cached per sheet). */
-export function sheetTones(sheet: PaintedSheet): SheetTones {
-  const hit = cache.get(sheet);
-  if (hit) return hit;
-  const n = sheet.size;
-  const strips = new Float32Array(STRIP_ROWS * 3);
-  const cells = new Float32Array(CELL_ROWS * CELLS * 3);
-  // Texel bounds are floored fractions of the sheet, so a small hand-built sheet works too.
-  const at = (f: number): number => Math.min(n, Math.floor(f * n + 1e-6));
-  for (let r = 0; r < STRIP_ROWS; r++)
-    mean(sheet, 0, n, at(r * STRIP_H), at((r + 1) * STRIP_H), strips, r * 3);
-  for (let c = 0; c < CELL_ROWS * CELLS; c++) {
-    const cx = (c % CELLS) / CELLS;
-    const cy = STRIP_ROWS * STRIP_H + Math.floor(c / CELLS) / CELLS;
-    mean(sheet, at(cx), at(cx + 1 / CELLS), at(cy), at(cy + 1 / CELLS), cells, c * 3);
+/** What the contact sheet reads of `sheet`, at least where `regions` lie (default: all of it). */
+export function sheetTones(sheet: PaintedSheet, regions: readonly number[] = ALL): SheetTones {
+  const { size } = sheet;
+  const texels = paintedRegions(sheet, regions).albedo;
+  const mine = cache.get(sheet) ?? { means: new Float32Array(REGIONS * 3), done: new Set() };
+  cache.set(sheet, mine);
+  for (const r of regions) {
+    if (mine.done.has(r)) continue;
+    mean(texels, size, r, mine.means);
+    mine.done.add(r);
   }
-  const albedo = chain(sheet.albedo, n, (c, v) => (c === 3 ? v / 255 : (SRGB[v] ?? 0)), true);
-  const t = { strips, cells, sheet, albedo };
-  cache.set(sheet, t);
-  return t;
+  return { size, means: mine.means, texels, albedo: sheetMips(sheet, 'albedo', regions) };
 }
 
 /** Mean linear albedo of the strip row or cell holding (u, v) into out[0..2]: U wraps, V clamps. */
 export function toneAt(t: SheetTones, u: number, v: number, out: Float32Array): void {
-  const r = Math.max(0, Math.floor(v / STRIP_H));
-  let from = t.strips;
-  let o = r * 3;
-  if (r >= STRIP_ROWS) {
-    const cr = Math.min(CELL_ROWS - 1, Math.floor((v - STRIP_ROWS * STRIP_H) * CELLS));
-    from = t.cells;
-    o = (cr * CELLS + Math.floor((u - Math.floor(u)) * CELLS)) * 3;
-  }
-  out[0] = from[o] ?? 1;
-  out[1] = from[o + 1] ?? 1;
-  out[2] = from[o + 2] ?? 1;
+  const o = regionAt(u, v) * 3;
+  out[0] = t.means[o] ?? 1;
+  out[1] = t.means[o + 1] ?? 1;
+  out[2] = t.means[o + 2] ?? 1;
 }
 
 const TAP = new Float32Array(4);
@@ -114,8 +104,8 @@ export function albedoAt(
   out: Float32Array,
 ): void {
   const L = Math.max(0, Math.min(t.albedo.length - 1, level));
-  const s = t.albedo[L]?.size ?? t.sheet.size;
-  if (sheetRegion(u, v).tall * s < 2) {
+  const s = t.albedo[L]?.size ?? t.size;
+  if (regionTall(v) * s < 2) {
     toneAt(t, u, v, out);
     return;
   }
@@ -135,10 +125,10 @@ const CUT = 128;
  * scale a card texel is about a pixel, and a point sample keeps the card's alpha coverage.
  */
 export function cutAt(t: SheetTones, u: number, v: number): boolean {
-  const n = t.sheet.size;
+  const n = t.size;
   const x = Math.floor((u - Math.floor(u)) * n) % n;
   const y = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
-  return (t.sheet.albedo[(y * n + x) * 4 + 3] ?? 255) < CUT;
+  return (t.texels[(y * n + x) * 4 + 3] ?? 255) < CUT;
 }
 
 const PREVIEW = { ...DEFAULT_SHEET, size: 512 } as const;

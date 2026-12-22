@@ -2,10 +2,9 @@
 // project a part's vertices once, walk each triangle's covered pixel centres in a fixed order,
 // z-test, and hand the visitor the pixel's barycentric weights. Every camera here is affine
 // (orthographic, or the blueprint's oblique projection), so screen-space barycentrics ARE the
-// perspective-correct attribute weights: no 1/w divide is needed. Also the exact linear → sRGB
-// byte encode by table search, so a per-pixel colour costs no `pow`.
+// perspective-correct attribute weights: no 1/w divide is needed.
 
-import { dmath } from '../core/index.ts';
+import { narrow, type Span } from './coverage.ts';
 
 /** Screen x, y and depth per vertex, as the camera projects them. */
 export interface Projected {
@@ -41,6 +40,8 @@ export function projectAll(
  */
 export type Visit = (k: number, w0: number, w1: number, w2: number) => boolean;
 
+const span: Span = { x1: 0, y0: 0, y1: 0 };
+
 /** Rasterise triangle (a, b, c) of `p` into a `width` × `height` depth buffer. */
 export function fill(
   depth: Float32Array,
@@ -60,44 +61,37 @@ export function fill(
   const cy = p.Y[c] ?? 0;
   const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
   if (Math.abs(area) < 1e-9) return;
+  const lx = Math.min(ax, bx, cx);
+  const hx = Math.max(ax, bx, cx);
+  const ly = Math.min(ay, by, cy);
+  const hy = Math.max(ay, by, cy);
+  span.x1 = Math.min(width - 1, Math.ceil(hx));
+  span.y0 = Math.max(0, Math.floor(ly));
+  span.y1 = Math.min(height - 1, Math.ceil(hy));
+  if (!narrow(span, lx, hx, ly, hy, area)) return;
+  const { x1: maxX, y0: minY, y1: maxY } = span;
+  const minX = Math.max(0, Math.floor(lx));
   const az = p.Z[a] ?? 0;
   const bz = p.Z[b] ?? 0;
   const cz = p.Z[c] ?? 0;
-  const minX = Math.max(0, Math.floor(Math.min(ax, bx, cx)));
-  const maxX = Math.min(width - 1, Math.ceil(Math.max(ax, bx, cx)));
-  const minY = Math.max(0, Math.floor(Math.min(ay, by, cy)));
-  const maxY = Math.min(height - 1, Math.ceil(Math.max(ay, by, cy)));
+  /** The winding: a weight is negative when its numerator has the other sign (no divide needed). */
+  const wind = area > 0 ? 1 : -1;
   for (let y = minY; y <= maxY; y++) {
     const py = y + 0.5;
     for (let x = minX; x <= maxX; x++) {
       const px = x + 0.5;
-      const w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area;
-      const w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area;
+      const n0 = (bx - px) * (cy - py) - (by - py) * (cx - px);
+      if (n0 * wind < 0) continue;
+      const n1 = (cx - px) * (ay - py) - (cy - py) * (ax - px);
+      if (n1 * wind < 0) continue;
+      const w0 = n0 / area;
+      const w1 = n1 / area;
       const w2 = 1 - w0 - w1;
-      if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+      if (w2 < 0) continue;
       const z = w0 * az + w1 * bz + w2 * cz;
       const k = y * width + x;
       if (z >= (depth[k] ?? Infinity)) continue;
       if (visit(k, w0, w1, w2)) depth[k] = z;
     }
   }
-}
-
-/** T[k] (k = 1…255): the least linear value whose sRGB byte is k, i.e. the decode of k − ½. */
-const T = new Float64Array(256).map((_, k) => {
-  const s = (k - 0.5) / 255;
-  return k === 0 ? -Infinity : s <= 0.04045 ? s / 12.92 : dmath.pow((s + 0.055) / 1.055, 2.4);
-});
-
-/** Linear 0–1 → sRGB byte, rounded to nearest (what `round(255 · encode(v))` gives), by search. */
-export function srgb8(v: number): number {
-  if (!(v >= (T[1] ?? 0))) return 0;
-  let lo = 1;
-  let hi = 255;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (v >= (T[mid] ?? 0)) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
 }

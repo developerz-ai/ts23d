@@ -6,7 +6,7 @@
 // under them (`cardStandoff`), and what a look from outside meets over the hairline (`hairLook`:
 // the share of it on the cards, its mean colour), so LOD1/LOD2 hair can be held to LOD0's.
 
-import { dmath, type Field, type Part, type SculptEdit } from '@developerz.ai/ts23d';
+import { cachedField, dmath, type Field, type Part, type SculptEdit } from '@developerz.ai/ts23d';
 import { distTo } from '../face/mesh-distance.ts';
 import { chain, clayOn, cross, norm, type Surface, sub, taper, type V } from './kit.ts';
 
@@ -100,13 +100,14 @@ export function hairMass(
 ): SculptEdit {
   const h: Field = typeof thick === 'number' ? () => thick : thick;
   return {
-    field: (p) => {
+    // (Mirrored, it is asked for p and its image, and for both again on the other side.)
+    field: cachedField((p) => {
       const r = region(p);
       if (r > 0) return Math.max(scalp(p), r);
       const t = Math.min(1, -r / fade);
       const w = t * t * (3 - 2 * t);
       return scalp(p) - h(p) * w - 0.0004;
-    },
+    }, 14),
     bounds,
     color,
     blend: 0.002,

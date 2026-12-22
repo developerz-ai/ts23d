@@ -6,8 +6,9 @@
 // each cell plus the label and score in the pixel font.
 
 import type { CompiledAsset, Vec3 } from '../core/index.ts';
-import { encodePng } from '../core/index.ts';
+import { encodePng, Ts23dError } from '../core/index.ts';
 import { drawText } from './font.ts';
+import { checkPixels } from './options.ts';
 import { partMasks } from './part-masks.ts';
 import { orthoCamera, type View, worldParts } from './raster.ts';
 
@@ -54,7 +55,12 @@ export function silhouetteSheet(
   variants: readonly SilhouetteVariant[],
   o: { readonly cell?: number; readonly cols?: number; readonly view?: keyof typeof VIEWS } = {},
 ): SilhouetteSheet {
-  const cell = o.cell ?? 192;
+  const cell = checkPixels('concept sheet cell', o.cell ?? 192, 16, 2048, 'pass cell: 192');
+  if (variants.length === 0)
+    throw new Ts23dError('T3D_RENDER_OPTIONS', {
+      cause: 'a concept sheet of no variants has nothing to compare',
+      fix: 'pass at least one compiled variant: { label, asset: compile(asset, { seed }) }',
+    });
   const cols = Math.max(1, Math.min(o.cols ?? 4, variants.length));
   const rows = Math.ceil(variants.length / cols);
   const view = VIEWS[o.view ?? 'side'];

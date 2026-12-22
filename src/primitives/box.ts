@@ -4,7 +4,7 @@
 import { type Mesh, MeshBuilder, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
 import { bevelBox } from './bevel-box.ts';
-import { colorOf, invalid, positive } from './check.ts';
+import { colorOf, invalid, pointOf, positive } from './check.ts';
 
 export interface BoxOptions {
   /** Width (X), depth (Y), height (Z) in metres. */
@@ -45,7 +45,7 @@ export function box(o: BoxOptions): Mesh {
   const w = positive('box width size[0]', o.size[0], eg);
   const d = positive('box depth size[1]', o.size[1], eg);
   const h = positive('box height size[2]', o.size[2], eg);
-  const [cx, cy, cz] = o.at ?? [0, 0, 0];
+  const [cx, cy, cz] = pointOf('box at', o.at ?? [0, 0, 0]);
   const half: Vec3 = [w / 2, d / 2, h / 2];
   const centre: Vec3 = [cx, cy, cz + h / 2];
   const bevel = o.bevel ?? 0;

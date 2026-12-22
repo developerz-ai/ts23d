@@ -72,6 +72,10 @@ const bad = (cause: string, fix: string): Ts23dError =>
 /** Boot-top height above the waterline: the option, else 0.3 m or half a low freeboard. */
 export const bootTop = (o: HullOptions): number => o.bootTop ?? Math.min(0.3, o.freeboard / 2);
 
+/** Height of the counter: where the keel line ends at the stern, above the waterline. */
+const counterTop = (o: HullOptions): number =>
+  ((o.stern ?? 'round') === 'round' ? 0.35 : 0.15) * o.freeboard;
+
 export function validateHull(o: HullOptions): void {
   const dims = [o.length, o.beam, o.draft, o.freeboard];
   if (!dims.every((v) => v > 0 && Number.isFinite(v)))
@@ -95,6 +99,27 @@ export function validateHull(o: HullOptions): void {
       `hull bootTop is ${boot} with freeboard ${o.freeboard}`,
       'the boot-top band sits above the waterline and below the deck edge: 0 < bootTop < freeboard',
     );
+  const stern = o.stern ?? 'round';
+  if (stern !== 'round' && stern !== 'transom')
+    throw bad(`hull stern '${String(stern)}' is unknown`, "use 'round' or 'transom'");
+  const flare = o.flare ?? 0.06;
+  // From 1 up the waterline breadth is nothing or crosses to the other side.
+  if (!(flare >= -0.5 && flare < 1))
+    throw bad(`hull flare is ${flare}`, 'use 0 … 0.3; below 0 is tumblehome, down to -0.5');
+  const entrance = o.entrance ?? 2;
+  if (!(entrance >= 0.5 && entrance <= 10))
+    throw bad(`hull entrance is ${entrance}`, 'use 1.4 (sharp) … 3 (bluff)');
+  const [bow, aft] = o.sheer ?? [0, 0];
+  const deckOver = (rise: number, z: number): boolean =>
+    Number.isFinite(rise) && o.freeboard + rise > z;
+  if (!deckOver(bow, boot) || !deckOver(aft, Math.max(boot, counterTop(o))))
+    throw bad(
+      `hull sheer is [${bow}, ${aft}] on freeboard ${o.freeboard}`,
+      `give the rise at [bow, stern] in metres; the deck edge stays above the boot-top band, and at the stern above the counter (${counterTop(o)} m)`,
+    );
+  const bulwark = o.bulwark ?? 0;
+  if (!(bulwark >= 0 && Number.isFinite(bulwark)))
+    throw bad(`hull bulwark is ${bulwark}`, 'give its height above the deck in metres, 0 for none');
   const camber = o.camber ?? o.beam / 50;
   if (!(camber >= 0 && camber <= o.beam / 4))
     throw bad(`hull camber is ${camber}`, 'use 0 … beam / 4 metres (beam / 50 is typical)');
@@ -138,7 +163,7 @@ export function hullLines(o: HullOptions): HullLines {
     return 1;
   };
   const halfBreadth = (x: number): number => (o.beam / 2) * Math.max(0, plan(x));
-  const counter = round ? 0.35 * o.freeboard : 0.15 * o.freeboard;
+  const counter = counterTop(o);
   const keel = (x: number): number => {
     if (x > kf) {
       const u = Math.min(1, (x - kf) / (half - kf));
@@ -160,8 +185,21 @@ export function hullLines(o: HullOptions): HullLines {
     const zd = deck(x);
     const zf = 1 - c;
     const y = halfBreadth(x) * (1 - flare + flare * zf * zf) * s;
-    return [y, zk + (zd - zk) * zf + dead * y * c];
+    // Never lifted by more than its depth: with that it rises all the way and ends at the deck.
+    return [y, zk + (zd - zk) * zf + Math.min(dead * y, Math.max(0, zd - zk)) * c];
   };
+  // The deadrise lifts the section by its share of the half-breadth. Where that is more than the depth
+  // there, `section` holds it at the deck: a flat shelf that nobody drew, so say it.
+  for (let i = 0; i <= 64; i++) {
+    const x = -half + (L * i) / 64;
+    const depth = deck(x) - keel(x);
+    // At the stem both are nothing, up to rounding.
+    if (dead * halfBreadth(x) > depth + 1e-9)
+      throw bad(
+        `hull deadriseDeg ${o.deadriseDeg ?? 5} lifts the section at x = ${x.toFixed(1)} m by ${(dead * halfBreadth(x)).toFixed(2)} m, over its depth of ${depth.toFixed(2)} m`,
+        'use less deadriseDeg, a narrower transomWidth, or a stern deck higher above the counter (sheer, freeboard)',
+      );
+  }
   return { L, halfBreadth, deck, keel, section };
 }
 

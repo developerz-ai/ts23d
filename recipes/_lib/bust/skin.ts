@@ -94,9 +94,14 @@ export interface SkinOptions {
 }
 
 /** `m` with each vertex coloured by the mean of `paint` over its faces' centres; a vertex inside
- *  a `scalp` line keeps its own colour (the hair's: a mean with the skin past the hairline would
- *  read as bare scalp, D57). */
-function faceAveraged(m: Mesh, paint: (p: V) => V, scalp: readonly ScalpPaint[]): Mesh {
+ *  a `scalp` line takes the paint at its own point, `at(v)` (the hair's: a mean with the skin
+ *  past the hairline would read as bare scalp, D57). */
+function faceAveraged(
+  m: Mesh,
+  paint: (p: V) => V,
+  scalp: readonly ScalpPaint[],
+  at: (v: number) => V,
+): Mesh {
   const P = m.positions;
   const sum = new Float64Array(m.colors.length);
   const n = new Float64Array(P.length / 3);
@@ -115,9 +120,9 @@ function faceAveraged(m: Mesh, paint: (p: V) => V, scalp: readonly ScalpPaint[])
   const colors = new Float32Array(m.colors.length);
   for (let v = 0; v < n.length; v++) {
     const p: V = [P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0];
-    const own = !n[v] || scalp.some((s) => s.line(p) < 0.004);
+    const own = !n[v] || scalp.some((s) => s.line(p) < 0.004) ? paint(at(v)) : null;
     for (let e = 0; e < 3; e++)
-      colors[v * 3 + e] = own ? (m.colors[v * 3 + e] ?? 0) : (sum[v * 3 + e] ?? 0) / (n[v] ?? 1);
+      colors[v * 3 + e] = own ? (own[e] ?? 0) : (sum[v * 3 + e] ?? 0) / (n[v] ?? 1);
   }
   return { ...m, colors };
 }
@@ -237,6 +242,13 @@ export function skinMesh(edits: readonly SculptEdit[], cell: number, o: SkinOpti
     return [clamp(c[0] * lift), clamp(c[1] * lift), clamp(c[2] * lift)];
   };
   const lipschitz = s.lipschitz + (amp > 0 ? 0.35 : 0);
+  // A far mesh is painted from its faces: here it only leaves its vertices' points (`x, y, z` in
+  // full precision) for the few that keep their own colour.
+  const points: number[] = [];
+  const mark = (p: V): V => {
+    points.push(p[0], p[1], p[2]);
+    return T.skin;
+  };
   const mesh = sdf({
     field,
     bounds: o.within
@@ -254,13 +266,18 @@ export function skinMesh(edits: readonly SculptEdit[], cell: number, o: SkinOpti
         ]
       : s.bounds,
     resolution: cell,
-    color: paint,
+    color: o.far ? mark : paint,
     ...(sym ? { symmetry: 'y' as const } : {}),
     // The sculpt's own bound (strokes raise it), plus the pores' slope.
     lipschitz,
     ...(o.detail ? { detail: o.detail } : {}),
   });
-  const toned = o.far ? faceAveraged(mesh, paint, o.scalp ?? []) : mesh;
+  const pointOf = (v: number): V => [
+    points[v * 3] ?? 0,
+    points[v * 3 + 1] ?? 0,
+    points[v * 3 + 2] ?? 0,
+  ];
+  const toned = o.far ? faceAveraged(mesh, paint, o.scalp ?? [], pointOf) : mesh;
   const mapped = o.strip ? onSkin(toned, o.strip) : toned;
   // The field it was meshed from, for the hero bake (ADR 012; bust.ts passes it on when opted in).
   return withBakeSource(mapped, { field, lipschitz, color: paint });

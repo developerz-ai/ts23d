@@ -15,6 +15,9 @@ export interface NeckSection {
   readonly c: V;
   /** Plan distance from `c` to the outline at plan angle θ (atan2(y, x − c.x)), metres. */
   readonly radius: (theta: number) => number;
+  /** Plan distance outside the outline (< 0 inside), before any growth. Its last answer is kept:
+   *  every neckline and collar of an outfit asks for the same point in turn. */
+  readonly beyond: (dx: number, y: number) => number;
   /** The seam plane: signed distance above it (≥ 0 = head side). */
   readonly seam: Field;
 }
@@ -95,16 +98,22 @@ function section(ring: V[], z: (x: number) => number, seam: Field, r0: number): 
     const a = table[i] ?? r0;
     return a + ((table[i + 1] ?? a) - a) * (u - i);
   };
-  return { ring, c: [cx, 0, z(cx)], radius, seam };
+  let [lastX, lastY, last] = [Number.NaN, Number.NaN, 0];
+  const beyond = (dx: number, y: number): number => {
+    if (!(Object.is(dx, lastX) && Object.is(y, lastY))) {
+      last = dmath.hypot(dx, y) - radius(dmath.atan2(y, dx));
+      lastX = dx;
+      lastY = y;
+    }
+    return last;
+  };
+  return { ring, c: [cx, 0, z(cx)], radius, beyond, seam };
 }
 
 /** Plan distance outside the neck's outline grown by `grow` metres (< 0 inside; ≈ metres for
  *  a round outline, scaled 0.8 so a lumpy one stays within slope 1). */
 export function outsideNeck(n: NeckSection, grow: number): Field {
-  return (p) => {
-    const dx = p[0] - n.c[0];
-    return (dmath.hypot(dx, p[1]) - n.radius(dmath.atan2(p[1], dx)) - grow) * 0.8;
-  };
+  return (p) => (n.beyond(p[0] - n.c[0], p[1]) - grow) * 0.8;
 }
 
 /** A garment's neckline: ≤ 0 below the seam (`drop` metres under it) or outside the neck's

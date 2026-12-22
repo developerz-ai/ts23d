@@ -6,6 +6,13 @@ const T = new Float64Array(3);
 const B = new Float64Array(3);
 const N = new Float64Array(3);
 
+/** `a` = (x, y, z); an element write each, where `set` and `fill` cost a native call. */
+export function put3(a: Float64Array, x: number, y: number, z: number): void {
+  a[0] = x;
+  a[1] = y;
+  a[2] = z;
+}
+
 export const dot3 = (a: ArrayLike<number>, b: ArrayLike<number>): number =>
   (a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0);
 

@@ -101,7 +101,7 @@ export function resolve(
   const inv = 1 / n;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      backdrop(x / width, y / height, bg);
+      let open = false;
       let r = 0;
       let g = 0;
       let b = 0;
@@ -119,6 +119,9 @@ export function resolve(
           const i = Y * W + X;
           const t = vis.tri[i] ?? -1;
           if (t < 0) {
+            // Three `pow`s: only for a pixel that shows some of it.
+            if (!open) backdrop(x / width, y / height, bg);
+            open = true;
             const l = floorLight(floor, ctx.cam, X + 0.5, Y + 0.5);
             r += (bg[0] ?? 0) * l;
             g += (bg[1] ?? 0) * l;

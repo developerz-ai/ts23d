@@ -3,11 +3,13 @@
 // painted for an asset that maps onto it shows it (`sheetFor`). Any number of materials may be
 // defined, and many may name one row: rows are held per asset, and two on one row in the SAME
 // asset is the conflict (found while it compiles, core/material-use.ts). Redefining an id with
-// the same definition is a no-op; a different one is a conflict (ids are process-wide names).
+// the same definition is a no-op; a different one is a conflict (ids are process-wide names), but
+// for a material whose graph failed its check: the corrected one takes its place.
 // `materialOf` answers what any strip is (built-in or defined) for docs, review and tests;
 // `textureSources` / `stripCredits` serve the CC0 image strips (fetch list, GLB credits).
 
 import { Ts23dError } from '../core/index.ts';
+import { checkLater, graphFailed } from './graph-check.ts';
 import { MATERIAL_LIBRARY } from './library.ts';
 import { type MaterialDef, toStripRecipe } from './material-def.ts';
 import { NATURE_LIBRARY } from './nature.ts';
@@ -34,6 +36,8 @@ import {
 } from './trim-sheet.ts';
 
 const defined = new Map<string, MaterialDef>();
+/** Metres along U a definition spans when it does not say. */
+const SPAN = 4;
 let generation = 0;
 
 /**
@@ -66,6 +70,9 @@ function same(a: MaterialDef, b: MaterialDef): boolean {
   );
 }
 
+const spanOf = (def: MaterialDef): number => def.spanMetres ?? SPAN;
+const rowOf = (def: MaterialDef): number => def.row ?? homeSlot(def.id, CUSTOM_STRIP_SLOTS);
+
 /**
  * Register a project material and return its strip id for `strip:` options.
  * @example
@@ -85,17 +92,23 @@ export function defineMaterial(def: MaterialDef): CustomStripId {
       fix: `pick another id (e.g. '${id}_custom'), or restyle the built-in via paintTrimSheet({ ...DEFAULT_SHEET, strips: { ...DEFAULT_SHEET.strips, ${id}: … } })`,
     });
   const prior = defined.get(id);
-  if (prior) {
-    if (same(prior, def)) return id as CustomStripId;
+  if (prior && same(prior, def)) return id as CustomStripId;
+  const house = HOUSE_STRIPS as Record<string, StripRecipe>;
+  const was = house[id];
+  // A failed graph may be corrected in place. Its row and span stay: meshes compiled before the check
+  // hold UVs into them.
+  const placed = prior && rowOf(prior) === rowOf(def) && spanOf(prior) === spanOf(def);
+  if (prior && !(placed && was && graphFailed(was, id, spanOf(prior))))
     throw new Ts23dError('T3D_MATERIAL_CONFLICT', {
       cause: `material '${id}' is already defined differently`,
       fix: 'define each material once in a shared module and import it, or give the variant its own id',
     });
-  }
-  defined.set(id, def);
+  // A copy: what the caller changes in `def` later is no part of what was defined.
+  defined.set(id, { ...def });
   generation++;
-  pushCustom(id, def.spanMetres ?? 4, def.row ?? homeSlot(id, CUSTOM_STRIP_SLOTS));
-  (HOUSE_STRIPS as Record<string, StripRecipe>)[id] = recipe;
+  pushCustom(id, spanOf(def), rowOf(def));
+  house[id] = recipe;
+  if (recipe.graph) checkLater(recipe.graph, id);
   return id as CustomStripId;
 }
 

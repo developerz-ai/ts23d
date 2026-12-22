@@ -16,7 +16,7 @@ import { exportControlMaps } from './control-maps.ts';
 import type { FinishModel, FinishRequest } from './types.ts';
 
 export interface HttpFinishOptions {
-  /** A plain URL: it is written into the cache key and the asset's provenance. */
+  /** A plain URL. Errors name its host; the model id and the provenance add a fingerprint of it. */
   readonly endpoint: string;
   /** Model name sent to the server and recorded in the cache key + provenance. */
   readonly model?: string;
@@ -69,23 +69,11 @@ export function requestBody(req: FinishRequest, model: string | undefined): stri
   });
 }
 
-const decoded = (s: string): string => {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-};
-
-/** Whether the endpoint repeats a header's value or a part of it (the key behind `Bearer`, a cookie's
- *  session), as it stands or decoded. A short one counts where it stands alone. */
-function repeats(endpoint: string, headers: Readonly<Record<string, string>>): boolean {
-  const urls = [endpoint, decoded(endpoint)];
-  const words = new Set(urls.flatMap((u) => u.split(/[^\w.~%-]+/)));
-  return Object.values(headers)
-    .flatMap((v) => [v.trim(), ...v.split(/[\s;,=]+/)])
-    .some((v) => v !== '' && (v.length < 8 ? words.has(v) : urls.some((u) => u.includes(v))));
-}
+/** The endpoint as errors, the cache key and the provenance name it: its host, and in the last two a
+ *  fingerprint that tells two addresses there apart. Never its path: that may hold a key. */
+const hostOf = (endpoint: string): string => new URL(endpoint).origin;
+const nameOf = (endpoint: string): string =>
+  `${hostOf(endpoint)}#${sha256Hex(new TextEncoder().encode(endpoint)).slice(0, 8)}`;
 
 /** Refuses an endpoint that is no plain URL, without quoting it: it may hold a password. */
 function checkEndpoint(endpoint: string, headers: Readonly<Record<string, string>>): void {
@@ -98,14 +86,17 @@ function checkEndpoint(endpoint: string, headers: Readonly<Record<string, string
       'endpoint is not an http(s) URL',
       'pass e.g. --endpoint http://127.0.0.1:8188/ts23d-finish',
     );
-  const kept = 'and it is written into the cache and the provenance';
-  const fix = 'pass the plain address, and the secret in `headers` alone';
   if (u?.username || u?.password || /[?#]/.test(endpoint))
-    refuse(`endpoint carries a user name, a password or a query, ${kept}`, fix);
-  if (repeats(endpoint, headers)) refuse(`endpoint repeats the value of a header, ${kept}`, fix);
-  const problem = Object.keys(headers).length > 0 && credentialUrlProblem(endpoint);
+    refuse(
+      'endpoint carries a user name, a password or a query',
+      'pass the plain address, and the secret in `headers` alone',
+    );
+  const problem = Object.keys(headers).length > 0 && credentialUrlProblem(endpoint, headers);
   if (problem)
-    refuse(`endpoint ${problem}, and \`headers\` would go there`, 'use an https endpoint');
+    refuse(
+      `endpoint ${problem}, and \`headers\` would go there`,
+      'use an https endpoint without a secret in it',
+    );
 }
 
 const CODES = new Set([
@@ -133,6 +124,7 @@ export function httpFinish(o: HttpFinishOptions): FinishModel {
   // Checked and sent as one: what the caller changes later goes nowhere.
   const { endpoint, headers } = { endpoint: o.endpoint, headers: { ...o.headers } };
   checkEndpoint(endpoint, headers);
+  const at = hostOf(endpoint);
   const ms = o.timeoutMs ?? TIMEOUT_MS;
   if (!(Number.isFinite(ms) && ms > 0))
     throw new Ts23dError('T3D_FINISH_INVALID', {
@@ -140,7 +132,7 @@ export function httpFinish(o: HttpFinishOptions): FinishModel {
       fix: 'pass timeoutMs as a positive number of milliseconds (default 300000)',
     });
   return {
-    id: `http:${o.model ?? 'default'}@${endpoint}`,
+    id: `http:${o.model ?? 'default'}@${nameOf(endpoint)}`,
     licence: o.licence ?? 'per the model / provider terms (not declared: set licence)',
     async run(req) {
       const body = requestBody(req, o.model);
@@ -152,8 +144,8 @@ export function httpFinish(o: HttpFinishOptions): FinishModel {
       const late = (): never =>
         fail(
           `no reply within ${ms} ms`,
-          endpoint,
-          `check the finish server at ${endpoint} is up, or raise timeoutMs (now ${ms})`,
+          at,
+          `check the finish server at ${at} is up, or raise timeoutMs (now ${ms})`,
         );
       const res = await Promise.race([
         go(endpoint, {
@@ -164,23 +156,23 @@ export function httpFinish(o: HttpFinishOptions): FinishModel {
         }),
         timedOut,
       ]).catch((e: unknown) =>
-        signal.aborted ? late() : fail(`request failed (${reason(e)})`, endpoint),
+        signal.aborted ? late() : fail(`request failed (${reason(e)})`, at),
       );
       if (res.status >= 300 && res.status < 400)
         fail(
           `HTTP ${res.status}, a redirect`,
-          endpoint,
+          at,
           'set the endpoint to the final address: the images and `headers` are not sent on',
         );
-      if (!res.ok) fail(`HTTP ${res.status}`, endpoint);
+      if (!res.ok) fail(`HTTP ${res.status}`, at);
       const reply = (await Promise.race([res.json(), timedOut]).catch(() =>
-        signal.aborted ? late() : fail('reply is not JSON', endpoint),
+        signal.aborted ? late() : fail('reply is not JSON', at),
       )) as { images?: unknown } | null;
       const images = reply?.images;
       if (!Array.isArray(images) || !images.every((s) => typeof s === 'string'))
-        fail('reply has no "images" array of base64 strings', endpoint);
+        fail('reply has no "images" array of base64 strings', at);
       if (images.length !== req.views.views.length)
-        fail(`reply has ${images.length} images for ${req.views.views.length} views`, endpoint);
+        fail(`reply has ${images.length} images for ${req.views.views.length} views`, at);
       return (images as string[]).map((s) => new Uint8Array(Buffer.from(s, 'base64')));
     },
   };

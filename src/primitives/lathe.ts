@@ -9,7 +9,7 @@
 
 import { dmath, type Mesh, MeshBuilder, type Vec2, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
-import { colorOf, count, invalid, positive, profileOf } from './check.ts';
+import { colorOf, count, finiteNumber, invalid, pointOf, positive, profileOf } from './check.ts';
 import { facets } from './lathe-facets.ts';
 import { mirroredV, stripU, stripVMetres } from './strip-uv.ts';
 
@@ -65,6 +65,7 @@ const KEYS: Record<keyof LatheOptions, true> = {
 function checkLathe(o: LatheOptions): void {
   colorOf('lathe', o, KEYS);
   count('lathe segments', o.segments, 3, 1024);
+  finiteNumber('lathe creaseDeg', o.creaseDeg ?? 50, 'creaseDeg: 50');
   profileOf('lathe profile', o.profile, 2);
   if (distinct(o.profile).length < 2)
     invalid(
@@ -81,7 +82,7 @@ export function lathe(opts: LatheOptions): Mesh {
   checkLathe(opts);
   const o: LatheOptions = { ...opts, profile: distinct(opts.profile) };
   const axis = o.axis ?? 'z';
-  const [ox, oy, oz] = o.at ?? [0, 0, 0];
+  const [ox, oy, oz] = pointOf('lathe at', o.at ?? [0, 0, 0]);
   const rect = stripRect(o.strip ?? 'plain');
   const b = new MeshBuilder();
   const mirrored = axis !== 'z';

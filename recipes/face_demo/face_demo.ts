@@ -4,7 +4,7 @@
 // character age / weight / seeded asymmetry. Base topology survives every warp, so the faces keep
 // clean edge loops round eyes and mouth and have no blob seams. Dossier: recipes/face_demo/README.md.
 
-import { type Asset, defineAsset } from '@developerz.ai/ts23d';
+import { type Asset, defineAsset, lazyList } from '@developerz.ai/ts23d';
 import { portrait } from '../_lib/bust/hero.ts';
 import { buildFaceBust, type FaceBust } from '../_lib/face/bust.ts';
 import { faceCreases } from '../_lib/face/creases.ts';
@@ -63,7 +63,8 @@ function faceBust(name: string, race: string, b: FaceBust, eyeSpacing: number): 
     // A portrait: head and shoulders fill the frame (the default orbit leaves the face a thumbnail).
     hero: portrait(height),
     // Intended folds (lids, lips, ears, hair locks) from the same warped landmarks and lines.
-    creases: faceCreases(b),
+    // (Made on first read, by a compile: importing the recipe must stay cheap.)
+    creases: lazyList(() => faceCreases(b)),
     build(ctx) {
       buildFaceBust(ctx, b);
     },

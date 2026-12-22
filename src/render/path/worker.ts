@@ -1,18 +1,20 @@
-// A path-tracer worker thread: receives one TileJob (shared world + film), claims tiles until the
-// shared counter runs out, then reports 'done' (or the error text). See parallel.ts.
+// A path-tracer worker thread: receives a CrewJob (shared world, film and picture), does its share
+// of every step with the rest of the crew, then reports 'done' (or the error text) and waits for
+// the next one. See parallel.ts.
 
-import { runJob, type TileJob } from './parallel.ts';
+import { type CrewJob, stepsOf } from './parallel.ts';
+import { runTogether } from './steps.ts';
 
 interface Port {
-  onmessage: ((e: MessageEvent<TileJob>) => void) | null;
+  onmessage: ((e: MessageEvent<CrewJob>) => void) | null;
   postMessage(m: string): void;
 }
 
 const port = globalThis as unknown as Port;
 
-port.onmessage = (e: MessageEvent<TileJob>) => {
+port.onmessage = ({ data: { job, crew, counters } }: MessageEvent<CrewJob>) => {
   try {
-    runJob(e.data);
+    runTogether(stepsOf(job), counters, crew);
     port.postMessage('done');
   } catch (err) {
     port.postMessage(err instanceof Error ? err.message : String(err));

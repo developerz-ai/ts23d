@@ -24,10 +24,14 @@ export const shapes = {
   sphere: (x: number, y: number, z: number, r: number): number =>
     Math.sqrt(x * x + y * y + z * z) - r,
   ellipsoid(x: number, y: number, z: number, rx: number, ry: number, rz: number): number {
-    const k0 = Math.sqrt(dmath.pow(x / rx, 2) + dmath.pow(y / ry, 2) + dmath.pow(z / rz, 2));
-    const k1 = Math.sqrt(
-      dmath.pow(x / (rx * rx), 2) + dmath.pow(y / (ry * ry), 2) + dmath.pow(z / (rz * rz), 2),
-    );
+    const ux = x / rx;
+    const uy = y / ry;
+    const uz = z / rz;
+    const vx = x / (rx * rx);
+    const vy = y / (ry * ry);
+    const vz = z / (rz * rz);
+    const k0 = Math.sqrt(ux * ux + uy * uy + uz * uz);
+    const k1 = Math.sqrt(vx * vx + vy * vy + vz * vz);
     return k1 === 0 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1;
   },
   /** Box of half extents (hx, hy, hz) with edges rounded by `r`. */
@@ -67,7 +71,8 @@ export const shapes = {
     // One sphere swallows the other: the bigger sphere is the shape.
     if (b * b >= 1) {
       const top = r2 > r1;
-      return Math.sqrt(qx * qx + dmath.pow(top ? z - h : z, 2)) - (top ? r2 : r1);
+      const dz = top ? z - h : z;
+      return Math.sqrt(qx * qx + dz * dz) - (top ? r2 : r1);
     }
     const a = Math.sqrt(1 - b * b);
     const k = -b * qx + a * z;
@@ -157,11 +162,10 @@ export const sd = {
       const py = p[1] - a[1];
       const pz = p[2] - a[2];
       const h = bb > 0 ? clamp01((px * bx + py * by + pz * bz) / bb) : 0;
-      return (
-        Math.sqrt(
-          dmath.pow(px - bx * h, 2) + dmath.pow(py - by * h, 2) + dmath.pow(pz - bz * h, 2),
-        ) - r
-      );
+      const qx = px - bx * h;
+      const qy = py - by * h;
+      const qz = pz - bz * h;
+      return Math.sqrt(qx * qx + qy * qy + qz * qz) - r;
     };
   },
   cone:

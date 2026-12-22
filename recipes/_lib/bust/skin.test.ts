@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { createRng, dmath, type Field, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  createRng,
+  dmath,
+  type Field,
+  type Mesh,
+  type SculptEdit,
+  sculptField,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { skinMesh } from './skin.ts';
 
 const TONE = {
@@ -133,5 +141,78 @@ describe('bust skin painter', () => {
     // way at most). A bruise is darker than that, and bluer.
     expect(darkest).toBeGreaterThan(0.7);
     expect(bluest).toBeLessThan(1.12);
+  });
+
+  it('far: a vertex inside the scalp line keeps its own paint, the rest take their faces’ mean', () => {
+    const line: Field = (p) => 0.03 - p[2];
+    const ball = { shape: 'sphere' as const, at: [0, 0, 0] as Vec3, size: R };
+    const build = (far: boolean): Mesh =>
+      skinMesh([ball], 0.02, {
+        rng: createRng(3),
+        tone: TONE,
+        bumps: 0.0005,
+        speckle: 0.6,
+        scalp: [{ line, color: [0.05, 0.03, 0.02] }],
+        far,
+      });
+    const [near, far] = [build(false), build(true)];
+    expect(far.positions).toEqual(near.positions);
+    const at = (m: Mesh, v: number): number[] => [...m.colors.slice(v * 3, v * 3 + 3)];
+    const same = { in: 0, out: 0 };
+    const seen = { in: 0, out: 0 };
+    for (let v = 0; v < near.positions.length / 3; v++) {
+      const k = 0.03 - (near.positions[v * 3 + 2] ?? 0) < 0.004 ? 'in' : 'out';
+      seen[k]++;
+      if (at(far, v).join() === at(near, v).join()) same[k]++;
+    }
+    expect(seen.in).toBeGreaterThan(50);
+    expect(seen.out).toBeGreaterThan(50);
+    expect(same).toEqual({ in: seen.in, out: 0 });
+  });
+
+  it('far: that mean is the paint’s at the centres of the vertex’s faces', () => {
+    // On a flat top nothing is shaded, and off the skin's own colour nothing is tinted: the paint
+    // there is the sculpt's colour, which this test samples for itself.
+    const edits: SculptEdit[] = [
+      { shape: 'roundBox', at: [0, 0, 0], size: [0.3, 0.3, 0.1], color: [0.1, 0.5, 0.9] },
+      {
+        ...{ shape: 'sphere', at: [0.03, 0, 0.05], size: 0.03, op: 'paint', blend: 0.06 },
+        color: [0.1, 0.9, 0.2],
+      },
+    ];
+    const m = skinMesh(edits, 0.02, { rng: createRng(3), tone: TONE, far: true });
+    const { colorAt } = sculptField(edits, { color: TONE.skin, mirror: 'y' });
+    const at = (v: number): Vec3 => [
+      m.positions[v * 3] ?? 0,
+      m.positions[v * 3 + 1] ?? 0,
+      m.positions[v * 3 + 2] ?? 0,
+    ];
+    const sums = new Map<number, { r: number; g: number; b: number; n: number }>();
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const tri = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+      const [a, b, c] = tri.map(at) as [Vec3, Vec3, Vec3];
+      const centre = [0, 1, 2].map((k) => ((a[k] ?? 0) + (b[k] ?? 0) + (c[k] ?? 0)) / 3);
+      const paint = colorAt(centre as [number, number, number]);
+      for (const v of tri) {
+        const s = sums.get(v) ?? { r: 0, g: 0, b: 0, n: 0 };
+        sums.set(v, { r: s.r + paint[0], g: s.g + paint[1], b: s.b + paint[2], n: s.n + 1 });
+      }
+    }
+    let [flat, off, own] = [0, 0, 0];
+    for (const [v, { r, g, b, n }] of sums) {
+      const p = at(v);
+      if (p[2] < 0.0499 || Math.max(Math.abs(p[0]), Math.abs(p[1])) > 0.1) continue;
+      flat++;
+      const mean = [r / n, g / n, b / n];
+      const here = colorAt(p);
+      for (const k of [0, 1, 2] as const) {
+        off = Math.max(off, Math.abs((m.colors[v * 3 + k] ?? 0) - (mean[k] ?? 0)));
+        own = Math.max(own, Math.abs(here[k] - (mean[k] ?? 0)));
+      }
+    }
+    expect(flat).toBeGreaterThan(50);
+    expect(off).toBeLessThan(1e-5);
+    // (The vertex's own paint would not pass for the mean.)
+    expect(own).toBeGreaterThan(0.01);
   });
 });

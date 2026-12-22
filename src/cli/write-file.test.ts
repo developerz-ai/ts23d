@@ -105,7 +105,9 @@ await writeTogether(${JSON.stringify(set('new'))}, ${JSON.stringify(voucher)});`
   const theirs = '.checkpoint.4000000-0.tmp';
   for (const f of [mine, theirs]) await writeFile(join(at, f), 'being written');
   await clearDrafts(at);
-  expect((await readdir(at)).filter((f) => f.startsWith('.'))).toEqual([theirs, mine].sort());
+  expect((await readdir(at)).filter((f) => f.startsWith('.')).sort()).toEqual(
+    [theirs, mine].sort(),
+  );
   await writeTogether(set('newer'), voucher);
   expect(await readFile(voucher, 'utf8')).toBe('newer');
 }, 60_000);

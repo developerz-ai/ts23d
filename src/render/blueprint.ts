@@ -23,7 +23,8 @@ import {
   PAPER,
 } from './blueprint-panel.ts';
 import { drawText, fitScale } from './font.ts';
-import { drawAsset, line, orthoCamera, type Target } from './raster.ts';
+import { checkPixels } from './options.ts';
+import { drawAsset, fillPixels, line, orthoCamera, type Target } from './raster.ts';
 import { bounds } from './sheet.ts';
 
 export const BLUEPRINT_VIEWS: readonly OrthoView[] = [
@@ -33,7 +34,7 @@ export const BLUEPRINT_VIEWS: readonly OrthoView[] = [
 ];
 
 export interface BlueprintOptions {
-  /** Panel width in px (the sheet is two panels wide). Default 800. */
+  /** Panel width in px, 200–4096 (the sheet is two panels wide). Default 800. */
   readonly panel?: number;
   /** Joint verdicts, name → fits. Default: measured here with `jointFit` (as QA \`joints\` does). */
   readonly joints?: Readonly<Record<string, boolean>>;
@@ -47,7 +48,7 @@ export const blueprint = (asset: CompiledAsset, o: BlueprintOptions = {}): Uint8
 
 /** The blueprint's RGBA pixels (tests and tools that post-process the image). */
 export function blueprintImage(asset: CompiledAsset, o: BlueprintOptions = {}): Canvas {
-  const pw = o.panel ?? 800;
+  const pw = checkPixels('blueprint panel', o.panel ?? 800, 200, 4096, 'pass panel: 800');
   const ph = Math.round(pw * 0.7);
   const head = 52;
   const sb = bounds(asset);
@@ -78,7 +79,7 @@ export function blueprintImage(asset: CompiledAsset, o: BlueprintOptions = {}): 
   const height = head + ph * 2 + foot;
   const px = new Uint8Array(width * height * 4);
   const sheet: Canvas = { px, width, height };
-  for (let i = 0; i < width * height; i++) px.set([...PAPER, 255], i * 4);
+  fillPixels(px, PAPER);
   const panels = [
     ...BLUEPRINT_VIEWS.map((view) =>
       orthoPanel({
@@ -130,7 +131,7 @@ function isoPanel(
     width: size,
     height: size,
   };
-  for (let i = 0; i < size * size; i++) t.px.set([...PAPER, 255], i * 4);
+  fillPixels(t.px, PAPER);
   const fit = (extent * size) / ph;
   const cam = orthoCamera({ label: '', dir: [-1, 0.8, -0.6], up: [0, 0, 1] }, centre, fit, size);
   const [minor, step] = gridSteps(size / (fit * 1.15));

@@ -70,11 +70,14 @@ interface Sim {
 interface Brush {
   readonly dx: Int32Array;
   readonly dy: Int32Array;
+  /** The same offsets as steps through the grid. */
+  readonly step: Int32Array;
   readonly w: Float64Array;
+  readonly radius: number;
 }
 
 /** Cell offsets within the radius, weights falling off linearly, summing to 1. */
-function makeBrush(radius: number): Brush {
+function makeBrush(radius: number, nx: number): Brush {
   const dx: number[] = [];
   const dy: number[] = [];
   const w: number[] = [];
@@ -91,7 +94,9 @@ function makeBrush(radius: number): Brush {
   return {
     dx: Int32Array.from(dx),
     dy: Int32Array.from(dy),
+    step: Int32Array.from(dx, (x, n) => (dy[n] ?? 0) * nx + x),
     w: Float64Array.from(w, (v) => v / sum),
+    radius,
   };
 }
 
@@ -140,11 +145,16 @@ function droplet(s: Sim, b: Brush, x0: number, y0: number): void {
       put(h, s.dep, k + nx + 1, amount * u * v);
     } else {
       const amount = Math.min((cap - sediment) * s.erodeK, -dh);
+      // Only a brush that reaches over the edge has cells to leave out.
+      const r = b.radius;
+      const whole = i >= r && j >= r && i < nx - r && j < ny - r;
       for (let n = 0; n < b.w.length; n++) {
-        const ci = i + (b.dx[n] ?? 0);
-        const cj = j + (b.dy[n] ?? 0);
-        if (ci < 0 || cj < 0 || ci >= nx || cj >= ny) continue;
-        const cell = cj * nx + ci;
+        if (!whole) {
+          const ci = i + (b.dx[n] ?? 0);
+          const cj = j + (b.dy[n] ?? 0);
+          if (ci < 0 || cj < 0 || ci >= nx || cj >= ny) continue;
+        }
+        const cell = k + (b.step[n] ?? 0);
         const take = Math.min(h[cell] ?? 0, amount * (b.w[n] ?? 0));
         h[cell] = (h[cell] ?? 0) - take;
         sediment += take;
@@ -207,7 +217,7 @@ export function hydraulicErosion(g: TerrainGrid, rng: Rng, o: ErosionOptions = {
       const sim: Sim = {
         ...{ h, flow, dep, nx, ny, life, inertia, capK, minCap, erodeK, depositK, evap, gravity },
       };
-      const brush = makeBrush(radius);
+      const brush = makeBrush(radius, nx);
       for (let n = 0; n < drops; n++)
         droplet(sim, brush, starts[n * 2] ?? 0, starts[n * 2 + 1] ?? 0);
       return [h, flow, dep];

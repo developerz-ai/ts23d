@@ -47,16 +47,17 @@ export interface GroupBrush {
 /** Exact distance to a round cone: sphere ra at a, sphere rb at b, tangent cone between
  *  (Quílez, "round cone, arbitrary orientation"). */
 export function roundConeField(a: V, b: V, ra: number, rb: number): Field {
-  const ba = sub(b, a);
-  const l2 = dot(ba, ba);
+  const [ax, ay, az] = a;
+  const [bx, by, bz] = sub(b, a);
+  const l2 = bx * bx + by * by + bz * bz;
   const rr = ra - rb;
   const a2 = l2 - rr * rr;
   const il2 = 1 / l2;
-  const [bx, by, bz] = ba;
+  const slope = Math.sign(rr) * rr * rr;
   return (p) => {
-    const px = p[0] - a[0];
-    const py = p[1] - a[1];
-    const pz = p[2] - a[2];
+    const px = p[0] - ax;
+    const py = p[1] - ay;
+    const pz = p[2] - az;
     const y = px * bx + py * by + pz * bz;
     const z = y - l2;
     const qx = px * l2 - bx * y;
@@ -65,9 +66,9 @@ export function roundConeField(a: V, b: V, ra: number, rb: number): Field {
     const x2 = qx * qx + qy * qy + qz * qz;
     const y2 = y * y * l2;
     const z2 = z * z * l2;
-    const k = Math.sign(rr) * rr * rr * x2;
-    if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - rb;
-    if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - ra;
+    const k = slope * x2;
+    if ((z > 0 ? a2 * z2 : -(a2 * z2)) > k) return Math.sqrt(x2 + z2) * il2 - rb;
+    if ((y > 0 ? a2 * y2 : -(a2 * y2)) < k) return Math.sqrt(x2 + y2) * il2 - ra;
     return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - ra;
   };
 }
@@ -80,12 +81,32 @@ export function cone2(a: V, b: V, ra: number, rb: number, o: Brush = {}): Sculpt
   const pad = r + 1e-3;
   return {
     field: roundConeField(a, b, ra, rb),
+    lipschitz: 1,
     bounds: [
       [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.min(a[2], b[2]) - pad],
       [Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad, Math.max(a[2], b[2]) + pad],
     ],
     ...o,
   };
+}
+
+/**
+ * Whether nothing in the ball at `o` of `balls` (centre, radius) is nearer to `p` than `best`:
+ * |p − c| − R ≥ best. Strokes ask this for every sample of a sculpt, so it is settled on squares,
+ * and the root is taken only where rounding could tip the answer.
+ */
+function beyond(balls: Float64Array, o: number, p: V, best: number): boolean {
+  const x = p[0] - (balls[o] ?? 0);
+  const y = p[1] - (balls[o + 1] ?? 0);
+  const z = p[2] - (balls[o + 2] ?? 0);
+  const r = balls[o + 3] ?? 0;
+  const q = x * x + y * y + z * z;
+  const t = best + r;
+  if (t > 0) {
+    if (q > t * t * (1 + 1e-9)) return true;
+    if (q < t * t * (1 - 1e-9)) return false;
+  }
+  return Math.sqrt(q) - r >= best;
 }
 
 /** A clay strip / draw-skin: round cones through `pts` with a radius per point, as one group
@@ -124,7 +145,10 @@ export function chain(
   const { join: _join, ...brush } = o;
   if (segs.length === 0) return { shape: 'sphere', at: pts[0] ?? [0, 0, 0], size: r(0), ...brush };
   // Chunks of 6 segments under one bounding sphere: far chunks cost one distance.
-  const chunks: Array<{ c: V; R: number; s: typeof segs }> = [];
+  const fields: Field[] = segs.map((s) => s.f);
+  const balls = new Float64Array(segs.length * 4);
+  for (const [i, s] of segs.entries()) balls.set([...s.c, s.R], i * 4);
+  const rings: number[] = [];
   for (let i = 0; i < segs.length; i += 6) {
     const part = segs.slice(i, i + 6);
     const c = mul(
@@ -132,16 +156,18 @@ export function chain(
       1 / part.length,
     );
     const R = Math.max(...part.map((s) => len(sub(s.c, c)) + s.R));
-    chunks.push({ c, R, s: part });
+    rings.push(...c, R);
   }
+  const chunks = Float64Array.from(rings);
+  const n = fields.length;
   const field: Field = (p) => {
     let best = Number.POSITIVE_INFINITY;
-    for (const ch of chunks) {
-      if (dmath.hypot(p[0] - ch.c[0], p[1] - ch.c[1], p[2] - ch.c[2]) - ch.R >= best) continue;
-      for (const s of ch.s) {
-        const dc = dmath.hypot(p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]) - s.R;
-        if (dc >= best) continue;
-        const d = s.f(p);
+    for (let i = 0, c = 0; i < n; i += 6, c += 4) {
+      if (beyond(chunks, c, p, best)) continue;
+      const end = Math.min(n, i + 6);
+      for (let j = i; j < end; j++) {
+        if (beyond(balls, j * 4, p, best)) continue;
+        const d = fields[j]?.(p) ?? best;
         if (d < best) best = d;
       }
     }
@@ -150,6 +176,7 @@ export function chain(
   const pad = 1e-3;
   return {
     field,
+    lipschitz: 1, // the least of exact distances
     bounds: [
       [lo[0] - pad, lo[1] - pad, lo[2] - pad],
       [hi[0] + pad, hi[1] + pad, hi[2] + pad],
@@ -247,6 +274,7 @@ export function scrape(at: V, n: V, reach: number, blend: number): SculptEdit {
     field: side
       ? (p) => Math.max(plane(p[0], p[1], p[2]), plane(p[0], -p[1], p[2]))
       : (p) => plane(p[0], p[1], p[2]),
+    lipschitz: 1,
     bounds: [
       [at[0] - reach, -y0 - reach, at[2] - reach],
       [at[0] + reach, y0 + reach, at[2] + reach],

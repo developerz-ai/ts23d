@@ -2,7 +2,7 @@
 // (README.md: which animal lends each part, with numbers; everything else is a design value).
 // A body plan: trunk, tail, four mirrored legs, five necks each carrying a sculpted head and jaw.
 
-import { bodyPlan, defineBodyPlan, hydraClips } from '@developerz.ai/ts23d';
+import { bodyPlan, defineBodyPlan, hydraClips, lazyList } from '@developerz.ai/ts23d';
 import {
   BODY_CREASES,
   HEAD_IDS,
@@ -38,13 +38,16 @@ export const hydra = defineBodyPlan({
   // LOD0 spends its triangles on heads and feet; the scales live in the strip, not the rings.
   budget: { triangles: [165000, 46000, 7500] },
   creases: [...BODY_CREASES, ...Array.from({ length: NECKS }, (_, k) => headCreases(k)).flat()],
-  clips: hydraClips(HYDRA_PLAN, {
-    necks: NECK_IDS,
-    heads: HEAD_IDS,
-    jaws: JAW_IDS,
-    legs: [...LEG_FEET],
-    seed: 5,
-  }),
+  // (Baked on first read, by a compile: importing the recipe must stay cheap.)
+  clips: lazyList(() =>
+    hydraClips(HYDRA_PLAN, {
+      necks: NECK_IDS,
+      heads: HEAD_IDS,
+      jaws: JAW_IDS,
+      legs: [...LEG_FEET],
+      seed: 5,
+    }),
+  ),
   detail: (ctx, _plan, kit) => {
     hydraHeads(ctx, kit);
     hydraFeet(ctx, kit);

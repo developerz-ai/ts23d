@@ -10,6 +10,7 @@ import { writeMeshGlb } from '../neural/index.ts';
 import { type FlowSeed, hairCards, hairFlow } from '../passes/index.ts';
 import { sdf } from '../primitives/index.ts';
 import { type GroomField, type GroomGuide, type GroomOp, isStrandOp, opMask } from './groom-ops.ts';
+import { rootSurface } from './root-surface.ts';
 
 export interface GuideLayer {
   /** Negative where hair grows (the hairline field). */
@@ -48,12 +49,7 @@ const CELL = { u0: 0, u1: 1, v0: 0, v1: 1, metres: 1 };
 
 /** Guides from the scalp: centre lines of folded (3-column) sparse cards, root first. */
 export function scalpGuides(o: ScalpGuideOptions): ScalpGuides {
-  const root = sdf({
-    field: o.field,
-    bounds: o.bounds,
-    resolution: o.cell,
-    color: () => [1, 1, 1],
-  });
+  const root = rootSurface(o.field, o.bounds, o.cell, [1, 1, 1]);
   const L = o.layer;
   const cards = hairCards({
     surface: root,

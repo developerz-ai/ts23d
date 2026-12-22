@@ -4,11 +4,12 @@
 
 import { type CompiledAsset, encodePng } from '../core/index.ts';
 import type { PaintedSheet } from '../material/index.ts';
+import { checkPixels } from './options.ts';
 import { drawAsset, orthoCamera, type Target, type View } from './raster.ts';
 import { bounds, tonesFor } from './sheet.ts';
 
 export interface ThumbnailOptions {
-  /** Output edge in pixels (square). Default 512. */
+  /** Output edge in pixels (square), 16–2048. Default 512. */
   readonly size?: number;
   readonly view?: View;
   /** The painted trim sheet: base colour as in the contact sheet (`SheetOptions.sheet`). */
@@ -18,7 +19,7 @@ export interface ThumbnailOptions {
 const HERO: View = { label: 'HERO', dir: [-1, 0.75, -0.45], up: [0, 0, 1] };
 
 export function thumbnail(asset: CompiledAsset, o: ThumbnailOptions = {}): Uint8Array {
-  const size = o.size ?? 512;
+  const size = checkPixels('thumbnail size', o.size ?? 512, 16, 2048, 'pass size: 512');
   const big = size * 3;
   const t: Target = {
     px: new Uint8Array(big * big * 4),

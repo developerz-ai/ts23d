@@ -11,9 +11,10 @@
 
 import { dmath, type Mesh, MeshBuilder, type Vec2, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
-import { invalid } from './check.ts';
+import { invalid, pointOf } from './check.ts';
 import { mirroredV, stripU, stripVMetres } from './strip-uv.ts';
 import { type SvgOptions, svgShape } from './svg-doc.ts';
+import { insetRegion, largestBevel } from './svg-inset.ts';
 import { fillRegion, type Region, regions } from './svg-triangulate.ts';
 
 export type SvgView = 'front' | 'side' | 'top';
@@ -21,7 +22,8 @@ export type SvgView = 'front' | 'side' | 'top';
 export interface ExtrudeSvgOptions extends SvgOptions {
   /** Thickness in metres along the view axis. */
   readonly depth: number;
-  /** Chamfer width in metres (0 = sharp). Keep it below half the thinnest stroke. */
+  /** Chamfer width in metres (0 = sharp). Must stay below the radius of every corner that
+   *  points outward and half the thinnest stroke; a wider one is refused with the largest that fits. */
   readonly bevel?: number;
   readonly view?: SvgView;
   readonly at?: Vec3;
@@ -35,23 +37,25 @@ export interface ExtrudeSvgOptions extends SvgOptions {
 const toWorld = (view: SvgView, u: number, v: number, w: number): Vec3 =>
   view === 'front' ? [w, u, v] : view === 'side' ? [u, -w, v] : [u, v, w];
 
-/** Offset a loop (material on its left) inward by d, mitred, the mitre capped at 3 d. */
-export function inset(loop: readonly Vec2[], d: number): Vec2[] {
-  const n = loop.length;
-  return loop.map((p, i) => {
-    const a = loop[(i + n - 1) % n] ?? p;
-    const b = loop[(i + 1) % n] ?? p;
-    const l0 = dmath.hypot(p[0] - a[0], p[1] - a[1]) || 1;
-    const l1 = dmath.hypot(b[0] - p[0], b[1] - p[1]) || 1;
-    const n0: Vec2 = [-(p[1] - a[1]) / l0, (p[0] - a[0]) / l0];
-    const n1: Vec2 = [-(b[1] - p[1]) / l1, (b[0] - p[0]) / l1];
-    const k = Math.min(3, 1 / Math.max(1e-6, (1 + n0[0] * n1[0] + n0[1] * n1[1]) / 2));
-    return [p[0] + ((n0[0] + n1[0]) / 2) * d * k, p[1] + ((n0[1] + n1[1]) / 2) * d * k];
-  });
+/** The regions' caps: inset by `bevel`, or a refusal naming the largest one there is room for. */
+function capsOf(regs: readonly Region[], bevel: number): readonly Region[] {
+  if (bevel === 0) return regs;
+  const caps = regs.map((r) => insetRegion(r, bevel));
+  if (caps.every((r) => r !== null)) return caps;
+  const largest = largestBevel(
+    regs.filter((_, i) => caps[i] === null),
+    bevel,
+  );
+  return invalid(
+    `extrudeSvg bevel ${bevel} m is wider than the drawing has room for: at a corner radius that size or a stroke twice it, the chamfer folds over itself`,
+    largest > 0
+      ? `use bevel: ${largest} or less, or draw at a larger scale`
+      : 'the outline crosses or touches itself: draw it as separate closed shapes, or use bevel: 0',
+  );
 }
 
 export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
-  if (!(o.depth > 0))
+  if (!(o.depth > 0 && Number.isFinite(o.depth)))
     invalid(`extrudeSvg depth is ${o.depth}`, 'use a thickness > 0 m (e.g. depth: 0.05)');
   const bevel = o.bevel ?? 0;
   if (!(bevel >= 0) || bevel >= o.depth / 2)
@@ -65,7 +69,7 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
       'draw closed shapes (end paths with Z) with area',
     );
   const [w0, w1] = view === 'top' ? [0, o.depth] : [-o.depth / 2, o.depth / 2];
-  const [ax, ay, az] = o.at ?? [0, 0, 0];
+  const [ax, ay, az] = pointOf('extrudeSvg at', o.at ?? [0, 0, 0]);
   const strip = o.strip ?? 'plain';
   const rect = stripRect(strip);
   const vm = stripVMetres(strip);
@@ -154,10 +158,11 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
       run += len;
     }
   };
-  for (const r of regs) {
+  const caps = capsOf(regs, bevel);
+  regs.forEach((r, i) => {
     const loops = [r.outer, ...r.holes];
-    const inner = loops.map((l) => (bevel > 0 ? inset(l, bevel) : [...l]));
-    const capRegion: Region = { outer: inner[0] ?? [], holes: inner.slice(1) };
+    const capRegion = caps[i] ?? r;
+    const inner = [capRegion.outer, ...capRegion.holes];
     cap(capRegion, w1, true);
     cap(capRegion, w0, false);
     loops.forEach((l, k) => {
@@ -166,6 +171,6 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
       band(l, w0 + bevel, l, w1 - bevel, bevel);
       if (bevel > 0) band(l, w1 - bevel, li, w1, o.depth - bevel);
     });
-  }
+  });
   return mappedOnto(b.build(), strip);
 }

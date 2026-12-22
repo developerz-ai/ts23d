@@ -2,12 +2,13 @@
 // pixel owns its seed and its slot, so tiles can run anywhere and merge by index), jitters each
 // sample inside its pixel with the sampler's first dimensions, and stores two layers per pixel:
 // the asset's radiance (with its albedo / normal guides and luminance variance for the denoiser) and the studio floor's
-// shadow-catcher ratio with the shares of samples that saw floor and backdrop. compose() puts
-// them together: asset + backdrop × (floor share × shadow + backdrop share).
+// shadow-catcher ratio with the shares of samples that saw floor and backdrop. develop.ts puts
+// them together.
 
 import { dmath } from '../../core/index.ts';
 import type { PerspectiveCamera } from '../camera.ts';
 import { fromSrgb } from '../lighting.ts';
+import { sharedF32, sharedU8 } from '../shared.ts';
 import { type Accum, type TraceParams, traceSample } from './integrator.ts';
 import { pixelSeed, sample4 } from './sampler.ts';
 import type { World } from './world.ts';
@@ -46,47 +47,40 @@ export function backdrop(nx: number, ny: number, out: Float64Array): void {
   out[2] = fromSrgb(0.94 - 0.12 * fall);
 }
 
+/** An empty film, in shared memory: worker threads write their tiles straight into it. */
 export const newFilm = (width: number, height: number): Film => ({
   width,
   height,
-  color: new Float32Array(width * height * 3),
-  albedo: new Float32Array(width * height * 3),
-  normal: new Float32Array(width * height * 3),
-  variance: new Float32Array(width * height),
-  shadow: new Float32Array(width * height),
-  floor: new Float32Array(width * height),
-  back: new Float32Array(width * height),
-  mask: new Uint8Array(width * height),
+  color: sharedF32(width * height * 3),
+  albedo: sharedF32(width * height * 3),
+  normal: sharedF32(width * height * 3),
+  variance: sharedF32(width * height),
+  shadow: sharedF32(width * height),
+  floor: sharedF32(width * height),
+  back: sharedF32(width * height),
+  mask: sharedU8(width * height),
 });
-
-/** Linear RGB of the finished image from the (denoised) asset layer and shadow ratios. */
-export function compose(f: Film, color: Float32Array, shadow: Float32Array): Float32Array {
-  const out = new Float32Array(f.width * f.height * 3);
-  const bg = new Float64Array(3);
-  for (let y = 0; y < f.height; y++)
-    for (let x = 0; x < f.width; x++) {
-      const i = y * f.width + x;
-      backdrop(x / f.width, y / f.height, bg);
-      const off = (f.floor[i] ?? 0) * (shadow[i] ?? 1) + (f.back[i] ?? 0);
-      for (let k = 0; k < 3; k++) out[i * 3 + k] = (color[i * 3 + k] ?? 0) + (bg[k] ?? 0) * off;
-    }
-  return out;
-}
 
 /**
  * Per-pixel variance for a 1-sample film, where no pixel can measure its own: the luminance
  * spread over its 3 × 3 neighbourhood of asset pixels (each one an independent sample of nearly
  * the same surface; SVGF's spatial estimate). Real detail in the window counts as noise too, so it
- * errs toward smoothing, as one sample must. 0 where the asset is absent or alone.
+ * errs toward smoothing, as one sample must. 0 where the asset is absent or alone. Writes rows
+ * y0…y1 of `out` (default: all of a new layer).
  */
-export function spatialVariance(f: Film): Float32Array {
+export function spatialVariance(
+  f: Film,
+  out: Float32Array = new Float32Array(f.width * f.height),
+  y0 = 0,
+  y1 = f.height,
+): Float32Array {
   const { width: W, height: Hh } = f;
-  const out = new Float32Array(W * Hh);
   const l = (q: number): number =>
     0.2126 * (f.color[q * 3] ?? 0) +
     0.7152 * (f.color[q * 3 + 1] ?? 0) +
     0.0722 * (f.color[q * 3 + 2] ?? 0);
-  for (let y = 0; y < Hh; y++)
+  out.fill(0, y0 * W, y1 * W);
+  for (let y = y0; y < y1; y++)
     for (let x = 0; x < W; x++) {
       if (!f.mask[y * W + x]) continue;
       let n = 0;

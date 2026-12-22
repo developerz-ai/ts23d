@@ -196,6 +196,6 @@ describe('httpFinish', () => {
     });
     const r = await finishAsset(lod0, { ...SMALL, prompt: 'rust', model: good });
     expect(r.findings).toEqual([]);
-    expect(r.provenance.model).toBe('http:default@http://127.0.0.1:9/finish');
+    expect(r.provenance.model).toBe('http:default@http://127.0.0.1:9#567e91a6');
   });
 });

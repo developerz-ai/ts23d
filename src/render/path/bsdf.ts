@@ -6,7 +6,7 @@
 
 import { dmath } from '../../core/index.ts';
 import { ggxD, schlick, smithV } from '../brdf.ts';
-import { basis, dot3, fromLocal, toLocal } from './frame.ts';
+import { basis, dot3, fromLocal, put3, toLocal } from './frame.ts';
 import { ggxAlbedo } from './ggx-table.ts';
 import type { Surf } from './surf.ts';
 
@@ -48,8 +48,8 @@ const ab = new Float64Array(2);
 /** Plain Lambert lobes with the surface's albedo (floor, skin exit points). */
 export function lambertLobes(s: Surf, l: Lobes): void {
   l.mode = MODE.lambert;
-  l.kd.set(s.albedo);
-  l.ms.fill(0);
+  put3(l.kd, s.albedo[0] ?? 0, s.albedo[1] ?? 0, s.albedo[2] ?? 0);
+  put3(l.ms, 0, 0, 0);
   l.ps = 0;
   l.pc = 0;
   l.cc = 0;
@@ -125,14 +125,16 @@ export function evalBsdf(
   const ndl = dot3(s.n, wi);
   const ndv = Math.max(1e-4, dot3(s.n, wo));
   const pd = 1 - l.ps - l.pc;
-  f.fill(0);
   if (l.mode === MODE.foliage) {
     const c = Math.abs(ndl) / Math.PI;
     const w = ndl > 0 ? 1 - l.kt : l.kt;
     for (let k = 0; k < 3; k++) f[k] = (l.kd[k] ?? 0) * w * c;
     return (ndl > 0 ? 1 - l.kt : l.kt) * c;
   }
-  if (ndl <= 0 || dot3(s.ng, wi) <= 0) return 0;
+  if (ndl <= 0 || dot3(s.ng, wi) <= 0) {
+    put3(f, 0, 0, 0);
+    return 0;
+  }
   const cosPdf = ndl / Math.PI;
   for (let k = 0; k < 3; k++) f[k] = (l.kd[k] ?? 0) * cosPdf;
   let pdf = pd * cosPdf;

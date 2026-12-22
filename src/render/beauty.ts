@@ -8,7 +8,7 @@
 
 import { type CompiledAsset, encodePng } from '../core/index.ts';
 import type { PaintedSheet } from '../material/index.ts';
-import { checkSheetFor, DEFAULT_SHEET, sheetFor } from '../material/index.ts';
+import { checkSheetFor, DEFAULT_SHEET, regionsSampled, sheetFor } from '../material/index.ts';
 import { ALPHA_CUT } from './alpha-mips.ts';
 import { frameOrbit, lookAt, type PerspectiveCamera, scaled, zoomWindow } from './camera.ts';
 import { depthMap } from './depth-map.ts';
@@ -93,7 +93,7 @@ export function renderBeauty(asset: CompiledAsset, opts: BeautyOptions = {}): Be
   const scene = sceneOf(asset);
   const sheet: PaintedSheet = o.sheet ?? sheetFor(asset, DEFAULT_2048);
   checkSheetFor(sheet, asset);
-  const tex = sheetTextures(sheet);
+  const tex = sheetTextures(sheet, regionsSampled(asset));
   const rig = studioRig(v.azDeg);
   const texel = new Float32Array(4);
   const alpha = (t: number, b1: number, b2: number, mip = 2): boolean => {

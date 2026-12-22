@@ -19,7 +19,9 @@ import {
 } from '../core/index.ts';
 import { decodePng, type Rgba } from '../material/index.ts';
 import { toSrgb8 } from './lighting.ts';
-import { chain, SRGB } from './texture.ts';
+import { chain } from './mips.ts';
+import { share, sharedU8 } from './shared.ts';
+import { SRGB } from './sheet-mips.ts';
 
 /** One level of an 8-bit mip chain, RGBA. */
 export interface Mip8 {
@@ -56,7 +58,7 @@ const DECODE: Readonly<Record<TextureMap, (c: number, v: number) => number>> = {
   orm: (_c, v) => v / 255,
 };
 const ENCODE: Readonly<Record<TextureMap, (c: number, v: number) => number>> = {
-  albedo: (c, v) => (c === 3 ? unit8(v) : toSrgb8(Math.max(0, v))),
+  albedo: (c, v) => (c === 3 ? unit8(v) : toSrgb8(v)),
   normal: (_c, v) => unit8(v * 0.5 + 0.5),
   orm: (_c, v) => unit8(v),
 };
@@ -90,9 +92,9 @@ function mapMips(bytes: Uint8Array, map: TextureMap, where: string): readonly Mi
   const img = decode(bytes, `${where} ${map}`);
   const cutout = map === 'albedo' && pngHeader(bytes)?.alpha === true;
   const enc = ENCODE[map];
-  const out: Mip8[] = [{ size: img.width, data: img.data }];
+  const out: Mip8[] = [{ size: img.width, data: share(img.data) }];
   for (const m of chain(img.data, img.width, DECODE[map], cutout).slice(1)) {
-    const data = new Uint8Array(m.data.length);
+    const data = sharedU8(m.data.length);
     for (let i = 0; i < data.length; i++) data[i] = enc(i & 3, m.data[i] ?? 0);
     out.push({ size: m.size, data });
   }

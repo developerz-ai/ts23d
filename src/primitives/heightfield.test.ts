@@ -14,6 +14,26 @@ it('samples the height function on a grid with upward normals', () => {
   expect(m.normals[2]).toBeGreaterThan(0.9);
 });
 
+it('asks past the rect for its rim normals, and does without a height that ends there', () => {
+  const o = { rect: [0, 0, 1, 1], cells: [4, 4], color: [1, 1, 1] } as const;
+  const ends = (x: number, y: number): number =>
+    x < 0 || y < 0 || x > 1 || y > 1 ? Number.NaN : x;
+  const m = heightfield({ ...o, height: ends });
+  const whole = heightfield({ ...o, height: (x) => x });
+  for (const [i, n] of whole.normals.entries()) expect(m.normals[i]).toBeCloseTo(n, 6);
+});
+
+it('has a normal at a rim where no neighbour has a height either', () => {
+  // One cell over [0.1, 1]: the probe back from the far rim rounds to just below 0.1.
+  const m = heightfield({
+    rect: [0.1, 0.1, 1, 1],
+    cells: [1, 1],
+    color: [1, 1, 1],
+    height: (x, y) => (x < 0.1 || y < 0.1 || x > 1 || y > 1 ? Number.NaN : 0),
+  });
+  expect([...m.normals].every(Number.isFinite)).toBe(true);
+});
+
 it('rejects a flipped or empty rect and zero / fractional cells', () => {
   const ok = { height: () => 0, color: [1, 1, 1] as const };
   for (const rect of [

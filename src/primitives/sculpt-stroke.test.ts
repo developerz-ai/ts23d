@@ -8,7 +8,6 @@ import {
   type SculptStroke,
   type StrokeBrush,
 } from './sculpt-stroke.ts';
-import { compile, fold } from './sculpt-tree.ts';
 import { shapes } from './sdf-ops.ts';
 
 const SKIN: Vec3 = [0.6, 0.5, 0.4];
@@ -126,47 +125,28 @@ describe('sculpt strokes', () => {
     expect(f.lipschitz).toBeCloseTo(1.25 + 2 * one, 12);
   });
 
-  it('sparse fold is bit-identical with strokes and the cubic kernel, in groups too', () => {
-    const edits: SculptEdit[] = [
-      BALL,
-      {
-        shape: 'roundCone',
-        at: [0.05, 0, 0.05],
-        to: [0.14, 0.02, 0.1],
-        size: [0.03, 0.012],
-        blend: 0.02,
-      },
-      {
-        shape: 'superellipsoid',
-        at: [-0.06, 0.04, 0],
-        size: [0.03, 0.02, 0.04],
-        power: 5,
-        blend: 0.01,
-        kernel: 'quad',
-      },
-      stroke('crease'),
-      {
-        group: [
-          BALL,
-          stroke('inflate', 0.02),
-          { shape: 'sphere', at: [0, 0, 0.1], size: 0.04, op: 'subtract', blend: 0.01 },
-        ],
-        blend: 0.015,
-      },
-      stroke('flatten'),
-      { shape: 'sphere', at: [0, 0.05, -0.08], size: 0.03, op: 'subtract', blend: 0.012 },
-    ];
-    const nodes = compile(edits, SKIN, true, 'sculpt', 'cubic');
-    const rng = createRng(9);
-    const a = new Float64Array(3);
-    const b = new Float64Array(3);
-    for (let i = 0; i < 20000; i++) {
-      const p: Vec3 = [rng.range(-0.2, 0.2), rng.range(-0.2, 0.2), rng.range(-0.2, 0.2)];
-      expect(fold(nodes, p, null, SKIN, true)).toBe(fold(nodes, p, null, SKIN, false));
-      fold(nodes, p, a, SKIN, true);
-      fold(nodes, p, b, SKIN, false);
-      expect([...a]).toEqual([...b]);
-    }
+  it('only strokes that can meet add up: a far one, or one on the other side, does not', () => {
+    const cost = (e: SculptStroke): number => compileStroke(e, 'x', false).extra;
+    const at = (x: number, y: number, depth: number): SculptStroke => ({
+      stroke: 'inflate',
+      path: [
+        [x, y, 0],
+        [x + 0.01, y, 0],
+      ],
+      radius: 0.01,
+      depth,
+    });
+    const slope = (edits: SculptEdit[], mirror?: 'y'): number =>
+      sculptField([BALL, ...edits], { color: SKIN, ...(mirror ? { mirror } : {}) }).lipschitz;
+    const [near, twin, far] = [at(0, 0.05, 0.002), at(0.012, 0.05, 0.003), at(0, -0.05, 0.004)];
+    expect(slope([near, twin, far])).toBeCloseTo(1.25 + cost(near) + cost(twin), 12);
+    // Mirrored, the far one also acts where the others are; inside a group a stroke counts too.
+    const all = cost(near) + cost(twin) + cost(far);
+    expect(slope([near, twin, far], 'y')).toBeCloseTo(1.25 + all, 12);
+    expect(slope([near, { group: [BALL, twin] }])).toBeCloseTo(1.25 + cost(near) + cost(twin), 12);
+    // The bound still holds where they pile up.
+    const f = sculptField([BALL, near, twin, far], { color: SKIN, mirror: 'y' });
+    expect(probeLipschitz(f.field, BOUNDS, f.lipschitz).ok).toBe(true);
   });
 
   it("kernel 'cubic' changes the field only inside the blend band", () => {

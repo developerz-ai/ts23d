@@ -232,3 +232,16 @@ it('special values match ECMAScript: zeros keep their sign, NaN and infinities p
   expect(dmath.hypot(3, 4)).toBe(5);
   expect(dmath.hypot(2, 3, 6)).toBe(7);
 });
+
+it('hypot is the plain sum of squares in every call form, special values included', () => {
+  const odd = [0, -0, 1e-320, -3, 1e154, 1e155, Infinity, -Infinity, NaN, 0.1, 7];
+  for (const x of odd)
+    for (const y of odd)
+      for (const z of odd) {
+        expect(Object.is(dmath.hypot(x, y), Math.sqrt(x * x + y * y))).toBe(true);
+        const three = Math.sqrt(x * x + y * y + z * z);
+        expect(Object.is(dmath.hypot(x, y, z), three)).toBe(true);
+        expect(Object.is(dmath.hypot(x, y, z, 0), three)).toBe(true);
+        expect(Object.is(dmath.hypot(x, y, undefined, z), three)).toBe(true);
+      }
+});

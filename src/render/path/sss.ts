@@ -17,7 +17,7 @@ import { dmath } from '../../core/index.ts';
 import type { V3 } from '../lighting.ts';
 import { type Hit, newHit } from './bvh.ts';
 import { CLS } from './classes.ts';
-import { axes, basis, dot3 } from './frame.ts';
+import { axes, basis, dot3, put3 } from './frame.ts';
 import type { Surf } from './surf.ts';
 import type { World } from './world.ts';
 
@@ -203,8 +203,8 @@ export function probeExit(
   exit.tri = h.tri;
   exit.b1 = h.b1;
   exit.b2 = h.b2;
-  po.set(o);
-  pd.set(dir);
+  put3(po, o[0] ?? 0, o[1] ?? 0, o[2] ?? 0);
+  put3(pd, dir[0] ?? 0, dir[1] ?? 0, dir[2] ?? 0);
   const pj = (pick[j] ?? 0) / total;
   // Area-measure pdf at the exit: |cos| floored at 0.3 so a grazing face cannot blow up.
   const cosJ = Math.max(0.3, Math.abs(cosE[j] ?? 1));

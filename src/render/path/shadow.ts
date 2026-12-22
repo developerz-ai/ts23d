@@ -54,9 +54,16 @@ function strandAt(
   return true;
 }
 
+/** Most strands a ray can cross before every channel is under DARK, white fibres (74), and room. */
+const MOST = 80;
+/** The strands the current ray has crossed, by slot, and √albedo per channel of each. */
+const slots = new Int32Array(MOST);
+const roots = new Float64Array(MOST * 3);
+
 /**
  * The shadow-ray query of a world. `opaqueAt` is the camera's alpha test (foliage cards keep it:
- * leaves are opaque to light). Deterministic: the BVH visits a ray's triangles in a fixed order.
+ * leaves are opaque to light). Deterministic: a product of floats depends on its order, so the
+ * strands are multiplied in the tree's slot order, whatever order the ray met them in.
  */
 export function shadowPass(
   bvh: PathBvh,
@@ -66,22 +73,42 @@ export function shadowPass(
   opaqueAt: HitFilter,
 ): ShadowPass {
   const c = new Float32Array(4);
-  let tr: Float64Array = new Float64Array(3);
-  const stops: HitFilter = (t, b1, b2) => {
+  let n = 0;
+  /** What is left of white light behind the strands met so far, brightest channel last checked. */
+  const left = new Float64Array(3);
+  const stops: HitFilter = (t, b1, b2, slot) => {
     const k = cls[t];
     if (k === CLS.thin) return false;
-    if (k !== CLS.hair) return opaqueAt(t, b1, b2);
+    if (k !== CLS.hair) return opaqueAt(t, b1, b2, slot);
     if (!strandAt(scene, tex, t, b1, b2, c)) return false;
-    let left = 0;
+    let at = n;
+    while (at > 0 && (slots[at - 1] ?? 0) > slot) at--;
+    slots.copyWithin(at + 1, at, n);
+    roots.copyWithin((at + 1) * 3, at * 3, n * 3);
+    slots[at] = slot;
+    n++;
+    let most = 0;
     for (let i = 0; i < 3; i++) {
-      const a = Math.max(0, Math.min(1, c[i] ?? 0));
-      tr[i] = (tr[i] ?? 0) * FIBRE * Math.sqrt(a);
-      left = Math.max(left, tr[i] ?? 0);
+      const r = Math.sqrt(Math.max(0, Math.min(1, c[i] ?? 0)));
+      roots[at * 3 + i] = r;
+      left[i] = (left[i] ?? 0) * FIBRE * r;
+      most = Math.max(most, left[i] ?? 0);
     }
-    return left < DARK;
+    // Clearly dark in any order; a product within rounding of DARK is settled in slot order.
+    return most < DARK * 0.999;
   };
   return (o, d, t) => {
-    tr = t;
-    return !bvh.occluded(o, d, Infinity, stops);
+    n = 0;
+    left.fill(1);
+    if (bvh.occluded(o, d, Infinity, stops)) return false;
+    for (let s = 0; s < n; s++) {
+      let most = 0;
+      for (let i = 0; i < 3; i++) {
+        t[i] = (t[i] ?? 0) * FIBRE * (roots[s * 3 + i] ?? 0);
+        most = Math.max(most, t[i] ?? 0);
+      }
+      if (most < DARK) return false;
+    }
+    return true;
   };
 }

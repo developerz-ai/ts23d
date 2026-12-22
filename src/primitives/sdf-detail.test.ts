@@ -11,6 +11,7 @@ import { nonManifoldEdges, openEdges, zeroArea } from './closed.ts';
 import { sculpt } from './sculpt.ts';
 import { sdf } from './sdf.ts';
 import type { DetailRegion } from './sdf-detail.ts';
+import { sampleGrid } from './sdf-grid.ts';
 import { type Field, sd } from './sdf-ops.ts';
 import { valueNoise } from './value-noise.ts';
 
@@ -72,6 +73,28 @@ const inBox = (m: Mesh, lo: Vec3, hi: Vec3): number => {
 };
 
 describe('sdf detail regions', () => {
+  it('asks the field for no point twice', () => {
+    const asked = new Map<string, number>();
+    let calls = 0;
+    const field: Field = (p) => {
+      calls++;
+      const key = p.map((x) => Math.round(x * 1e6)).join(' ');
+      asked.set(key, (asked.get(key) ?? 0) + 1);
+      return dmath.hypot(p[0], p[1], p[2]) - 1;
+    };
+    const box: DetailRegion = {
+      bounds: [
+        [0.4, -0.5, -0.5],
+        [1.1, 0.5, 0.5],
+      ],
+      factor: 4,
+    };
+    sampleGrid(field, B, 0.05, 1.25, false, [box]);
+    expect(asked.size).toBeGreaterThan(20000);
+    // Only the middle of a coarse block that a detail box covers falls on one of its fine points.
+    expect((calls - asked.size) / calls).toBeLessThan(0.002);
+  });
+
   it('rejects boxes that overlap, touch, leave the bounds or use another factor', () => {
     const ball = sd.sphere([0, 0, 0], 1);
     const box = (lo: Vec3, hi: Vec3, factor: 2 | 4 = 2): DetailRegion => ({

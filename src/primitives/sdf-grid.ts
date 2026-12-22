@@ -1,15 +1,14 @@
-// Samples a signed-distance field on a cubic grid for the meshers. The field is clipped to the
-// bounds box (max with the box's own distance), and the grid has a one-cell positive border, so
-// every surface comes out closed. Sparse: one coarse sample per 4³-cell block (BLOCK); a block
-// whose centre is farther from the surface than `lipschitz` × its half-diagonal cannot hold any of
-// it, so its points take that sign without evaluating the field (a head at 4 mm meshes in ~1 s).
+// Samples a signed-distance field on a cubic grid for the meshers, asking it only near the surface
+// (sdf-sparse.ts). The field is clipped to the bounds box (max with the box's own distance), and
+// the grid has a one-cell positive border, so every surface comes out closed.
 // `detail` boxes add finer grids inside (sdf-detail.ts), meshed by surface-nets-detail.ts.
 
 import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import { invalid } from './check.ts';
-import { type DetailGrid, type DetailRegion, sampleDetail } from './sdf-detail.ts';
+import { type DetailGrid, type DetailRegion, sampleDetail, snapDetail } from './sdf-detail.ts';
 import type { Field } from './sdf-ops.ts';
+import { sampleSparse } from './sdf-sparse.ts';
 
 export interface Grid {
   /** Points per axis. */
@@ -28,7 +27,6 @@ export interface Grid {
 
 /** Grid points above this are refused (≈ 80 MB of samples). */
 export const MAX_POINTS = 1 << 24;
-const BLOCK = 4;
 
 export function sampleGrid(
   raw: Field,
@@ -89,54 +87,24 @@ export function sampleGrid(
   };
   const origin: Vec3 = [lo[0] - h, symmetricY ? -(m + 1) * h : lo[1] - h, lo[2] - h];
   const values = new Float32Array(nx * ny * nz);
-  const exact = new Uint8Array(nx * ny * nz);
-  const [kx, ky, kz] = [
-    Math.ceil((nx - 1) / BLOCK),
-    Math.ceil((ny - 1) / BLOCK),
-    Math.ceil((nz - 1) / BLOCK),
-  ];
-  const coarse = new Float32Array(kx * ky * kz);
+  const done = new Uint8Array(nx * ny * nz);
+  // Inside a detail box the finer grid is meshed instead: the coarse points strictly inside it are
+  // never read, so they are not sampled (the box's own faces are: both levels meet there).
+  const boxes = snapDetail({ nx, ny, nz, origin, h }, detail);
+  for (const { at, end } of boxes)
+    for (let z = at[2] + 1; z < end[2]; z++)
+      for (let y = at[1] + 1; y < end[1]; y++)
+        done.fill(1, at[0] + 1 + nx * (y + ny * z), end[0] + nx * (y + ny * z));
   const p: [number, number, number] = [0, 0, 0];
-  const floor = h * 0.01;
-  const reach = lipschitz * BLOCK * h * Math.sqrt(3) * 0.5 + h;
-  for (let k = 0; k < kz; k++)
-    for (let j = 0; j < ky; j++)
-      for (let i = 0; i < kx; i++) {
-        p[0] = origin[0] + (i + 0.5) * BLOCK * h;
-        p[1] = origin[1] + (j + 0.5) * BLOCK * h;
-        p[2] = origin[2] + (k + 0.5) * BLOCK * h;
-        const v = field(p);
-        coarse[i + kx * (j + ky * k)] = v;
-        if (Math.abs(v) > reach) continue;
-        // Near the surface: every point of this block (faces included) is sampled exactly.
-        for (let z = k * BLOCK; z <= Math.min(nz - 1, (k + 1) * BLOCK); z++)
-          for (let y = j * BLOCK; y <= Math.min(ny - 1, (j + 1) * BLOCK); y++)
-            for (let x = i * BLOCK; x <= Math.min(nx - 1, (i + 1) * BLOCK); x++)
-              exact[x + nx * (y + ny * z)] = 1;
-      }
-  for (let z = 0; z < nz; z++)
-    for (let y = 0; y < ny; y++)
-      for (let x = 0; x < nx; x++) {
-        const id = x + nx * (y + ny * z);
-        if (exact[id]) {
-          p[0] = origin[0] + x * h;
-          p[1] = yAt(y);
-          p[2] = origin[2] + z * h;
-          const f = field(p);
-          // A sample (near) zero puts vertices of several cells on one grid point: marching cubes
-          // then emits slivers. Keep |value| ≥ 1% of a cell (moves the surface ≤ h / 100).
-          values[id] = Math.abs(f) >= floor ? f : f < 0 ? -floor : floor;
-        } else {
-          const b =
-            Math.min(kx - 1, Math.floor(x / BLOCK)) +
-            kx *
-              (Math.min(ky - 1, Math.floor(y / BLOCK)) +
-                ky * Math.min(kz - 1, Math.floor(z / BLOCK)));
-          values[id] = coarse[b] ?? 1;
-        }
-      }
+  const at = (i: number, j: number, k: number): typeof p => {
+    p[0] = origin[0] + i * h;
+    p[1] = yAt(j);
+    p[2] = origin[2] + k * h;
+    return p;
+  };
+  sampleSparse({ nx, ny, nz, h, at, values, done, inner: false }, field, lipschitz);
   const coarse0 = { nx, ny, nz, origin, h, values, field };
-  if (detail.length === 0) return { ...coarse0, detail: [] };
+  if (boxes.length === 0) return { ...coarse0, detail: [] };
   const yZero = symmetricY ? (f: number): number => f * (m + 1) : null;
-  return { ...coarse0, detail: sampleDetail(coarse0, detail, lipschitz, MAX_POINTS, yZero) };
+  return { ...coarse0, detail: sampleDetail(coarse0, boxes, lipschitz, MAX_POINTS, yZero) };
 }

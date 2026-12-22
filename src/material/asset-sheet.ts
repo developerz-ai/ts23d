@@ -2,13 +2,14 @@
 // maps onto (D299). The custom rows used to belong to the process, so two recipes with a material
 // on the same row could not be loaded together and fourteen rows served every recipe at once.
 // `materialsOf` (asset-materials.ts) says which materials an asset maps onto; `sheetFor` paints
-// them. The built-in rows are painted once per recipe and size and copied; only an asset's own
-// rows are painted for it, and a row's texels do not depend on its neighbours, so the bytes equal
-// a whole `paintTrimSheet(recipe, ids)`.
+// them. The built-in rows are painted once per recipe and size, each when something first needs it
+// (lazy-sheet.ts), and copied; only an asset's own rows are painted for it, and a row's texels do
+// not depend on its neighbours, so the bytes equal a whole `paintTrimSheet(recipe, ids)`.
 
 import { Ts23dError } from '../core/index.ts';
 import { type Compiled, listOf, materialsOf } from './asset-materials.ts';
-import { paintStrips, paintTrimSheet, sheetMaterials } from './generator.ts';
+import { sheetMaterials } from './generator.ts';
+import { lazySheet } from './lazy-sheet.ts';
 import { DEFAULT_SHEET } from './paint/default-sheet.ts';
 import type { PaintedSheet, SheetRecipe } from './paint/types.ts';
 import { CELLS, STRIPS, type StripId } from './trim-sheet.ts';
@@ -30,7 +31,8 @@ interface Base {
 const bases = new Map<string, Base>();
 const BASES_KEPT = 4;
 const BASES_BYTES = 256 * 1024 * 1024;
-const bytesOf = (s: PaintedSheet): number => s.albedo.length + s.normal.length + s.orm.length;
+/** Three RGBA8 maps (not `s.albedo.length`: reading a map paints the whole of it). */
+const bytesOf = (s: PaintedSheet): number => s.size * s.size * 4 * 3;
 
 function evictBases(): void {
   let bytes = 0;
@@ -58,7 +60,7 @@ function baseOf(recipe: SheetRecipe): Base {
     bases.set(key, hit);
     return hit;
   }
-  const base: Base = { look, sheet: paintTrimSheet(recipe, []) };
+  const base: Base = { look, sheet: lazySheet(recipe, []) };
   bases.set(key, base);
   evictBases();
   return base;
@@ -78,15 +80,7 @@ export function sheetWith(
   if (strips.length === 0) return base.sheet;
   const look = [...strips, ...stripLook(recipe, strips)];
   if (base.last && same(base.last.look, look)) return base.last.sheet;
-  const from = base.sheet;
-  const sheet: PaintedSheet = {
-    size: from.size,
-    albedo: from.albedo.slice(),
-    normal: from.normal.slice(),
-    orm: from.orm.slice(),
-    strips,
-  };
-  paintStrips(sheet, recipe, strips as readonly StripId[]);
+  const sheet = lazySheet(recipe, strips, base.sheet);
   base.last = { look, sheet };
   return sheet;
 }

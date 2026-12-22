@@ -3,7 +3,8 @@
 // bytes) or null on a cache miss; then `creature(ctx, spec)` builds as before. Clips depend on
 // which one built (the fitted skeleton is only known inside `build`), and core reads an asset's
 // `clips` and `creases` after its build: the clip list starts as the plan's, the crease list as
-// the model body's, and each build rewrites both in place, so a compile always sees the clips and creases of the body it built.
+// the model body's, and each build points both at its own (lazy-list.ts), so a compile always sees
+// the clips and creases of the body it built.
 
 import type {
   Asset,
@@ -20,6 +21,7 @@ import { balanced, foreShareCheck } from './creature-biology.ts';
 import { creatureClips } from './creature-clips.ts';
 import { creatureCreases } from './creature-creases.ts';
 import type { CreatureSpec } from './creature-spec.ts';
+import { lazyList, liveList } from './lazy-list.ts';
 import {
   type ModelBodyInfo,
   type ModelBodyOptions,
@@ -54,12 +56,10 @@ export function defineModelCreature(d: ModelCreatureDefinition): Asset {
   const { spec, options, model, body, extra, clips: more = [], ...rest } = d;
   const prefix = options?.prefix ?? '';
   const { bones } = creaturePlan(spec);
-  const coded = creatureClips(bones, spec, prefix);
-  const live: Clip[] = [...coded, ...more];
-  const set = (clips: readonly Clip[]): void => {
-    live.length = 0;
-    live.push(...clips, ...more);
-  };
+  // (Clips and creases are made when it compiles: a recipe's import only names the animal. They
+  // follow the body last built, so the asset holds lists that read the current one.)
+  const coded = lazyList(() => creatureClips(bones, spec, prefix));
+  let clips: readonly Clip[] = lazyList(() => [...coded, ...more]);
   // Balance and fore share judge the code creature's sculpted masses; a model body is judged by
   // QA `model` (ground contact, skeleton inside the mesh).
   const codeOnly =
@@ -75,29 +75,26 @@ export function defineModelCreature(d: ModelCreatureDefinition): Asset {
     radius: 2 * Math.max(spec.length, spec.height),
     why: "model-built surface (ADR 016): its relief is the model's, not two code forms pushed together",
   };
-  const creases: IntendedCrease[] = [];
-  const declare = (modelled: boolean): void => {
-    creases.length = 0;
-    creases.push(...creatureCreases(spec, prefix), ...(modelled ? [surface] : []));
-    creases.push(...(d.creases ?? []));
-  };
-  declare(true);
+  const folds = lazyList(() => creatureCreases(spec, prefix));
+  const declared = (modelled: boolean): readonly IntendedCrease[] =>
+    lazyList(() => [...folds, ...(modelled ? [surface] : []), ...(d.creases ?? [])]);
+  let creases = declared(true);
   return defineAsset({
     ...rest,
     kind: 'creature',
-    creases,
+    creases: liveList(() => creases),
     checks: [...[balanced, ...foreShareCheck(spec, bones)].map(codeOnly), ...(d.checks ?? [])],
     art: d.art ?? { grounded: true },
-    clips: live,
+    clips: liveList(() => clips),
     build(ctx) {
       const got = model(ctx);
-      declare(got !== null);
+      creases = declared(got !== null);
       if (got) {
         const info = modelBody(ctx, { model: got, spec, prefix, ...body });
-        set(info.clips);
+        clips = [...info.clips, ...more];
         extra?.(ctx, { model: info });
       } else {
-        set(coded);
+        clips = lazyList(() => [...coded, ...more]);
         const info = creature(ctx, spec, options);
         extra?.(ctx, { creature: info });
       }

@@ -10,7 +10,7 @@ import { SET_OUT, setSurface } from '../set-shade.ts';
 import { sample } from '../texture.ts';
 import type { Hit } from './bvh.ts';
 import { CLS } from './classes.ts';
-import { dot3 } from './frame.ts';
+import { dot3, put3 } from './frame.ts';
 import type { World } from './world.ts';
 
 export interface Surf {
@@ -82,7 +82,7 @@ export function surfAt(w: World, h: Hit, o: ArrayLike<number>, d: ArrayLike<numb
   s.ng[2] = gz;
   let nl = dmath.hypot(s.n[0] ?? 0, s.n[1] ?? 0, s.n[2] ?? 0);
   if (!(nl > 0)) {
-    s.n.set(s.ng);
+    put3(s.n, gx, gy, gz);
     nl = 1;
   }
   if ((s.n[0] ?? 0) * gx + (s.n[1] ?? 0) * gy + (s.n[2] ?? 0) * gz < 0) nl = -nl;

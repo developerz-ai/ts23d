@@ -56,6 +56,11 @@ export function opening(o: OpeningOptions, lod: Lod = 0): Mesh {
       cause: `${o.kind} opening is ${w} × ${h} m`,
       fix: 'give a clear width and height > 0.2 m (sash ≈ 0.9 × 1.6, door ≈ 0.9 × 2.1)',
     });
+  if (!Object.hasOwn(YAW, o.facing))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `${o.kind} opening faces '${String(o.facing)}'`,
+      fix: `use one of ${Object.keys(YAW).join(', ')} (front = +X, left = +Y)`,
+    });
   const r = o.depth ?? 0.12;
   const s = o.surround ?? 0.1;
   const trim = o.trim ?? [0.78, 0.75, 0.68];
@@ -115,7 +120,7 @@ function sash(o: OpeningOptions, w: number, h: number, lod: Lod): Mesh[] {
   return out;
 }
 
-/** Four raised fielded panels on a door leaf (LOD0). */
+/** Four raised fielded panels on a door leaf (LOD0), those it has room for, and its knob. */
 function panels(o: OpeningOptions, w: number, h: number): Mesh[] {
   const out: Mesh[] = [];
   const pw = (w - 0.36) / 2;
@@ -124,7 +129,8 @@ function panels(o: OpeningOptions, w: number, h: number): Mesh[] {
     for (const [z0, ph] of [
       [0.15, h * 0.38],
       [0.15 + h * 0.38 + 0.15, h - 0.45 - h * 0.38],
-    ] as const)
+    ] as const) {
+      if (!(pw > 0 && ph > 0 && z0 + ph < h)) continue; // a cupboard door or a flap: a plain leaf
       out.push(
         box({
           size: [0.02, pw, ph],
@@ -133,6 +139,7 @@ function panels(o: OpeningOptions, w: number, h: number): Mesh[] {
           omit: ['back'],
         }),
       );
+    }
   // Knob on the lock side.
   out.push(
     box({ size: [0.06, 0.06, 0.06], at: [0.08, w / 2 - 0.12, h * 0.48], color: [0.7, 0.6, 0.3] }),

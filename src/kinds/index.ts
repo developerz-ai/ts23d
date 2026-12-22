@@ -113,6 +113,7 @@ export {
   type Stance,
   type Surface as CreatureSurface,
 } from './creature-spec.ts';
+export { cachedField } from './field-cache.ts';
 export { GAITS, gaitTiming } from './gait.ts';
 export { gaitClip } from './gait-bake.ts';
 export { type GroomCardOptions, type GroomCards, groomCards } from './groom-cards.ts';
@@ -184,6 +185,7 @@ export {
   hullMesh,
 } from './hull.ts';
 export { hullLines } from './hull-lines.ts';
+export { lazyList } from './lazy-list.ts';
 export { type MassOptions, mass } from './mass.ts';
 export { bindModel } from './model-bind.ts';
 export {

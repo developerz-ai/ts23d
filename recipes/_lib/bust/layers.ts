@@ -12,6 +12,7 @@
 import {
   type BuildContext,
   bakeAo,
+  cachedField,
   dmath,
   type Field,
   faceMorphs,
@@ -284,12 +285,14 @@ export function outermostColours(m: Mesh, sources: readonly GarmentLayer[]): Mes
  * cell a row of spikes (D616).
  */
 export function edgedColours(m: Mesh, sources: readonly GarmentLayer[]): Mesh {
-  const fields = sources.map((l) =>
-    sculptField(
+  const fields = sources.map((l) => {
+    const s = sculptField(
       l.edits.filter((e) => !('op' in e && e.op === 'paint')),
       { color: l.color, mirror: 'y' },
-    ),
-  );
+    );
+    // (Cached: the garment found on top is asked again where its face lies.)
+    return { ...s, field: cachedField(s.field) };
+  });
   const step = (2 * PROBE) / PROBE_STEPS;
   const along = (p: V, n: V, t: number): V => [p[0] + n[0] * t, p[1] + n[1] * t, p[2] + n[2] * t];
   /** Garment `i` along the normal at `p`: its least field value, and where its outer face is

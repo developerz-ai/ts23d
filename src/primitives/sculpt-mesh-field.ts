@@ -110,22 +110,20 @@ function buildBrick(mesh: Mesh, o: MeshFieldOptions): MeshBrick {
 function lipschitzClamp(d: Float32Array, dims: readonly number[], cell: number): void {
   const [nx = 1, ny = 1] = dims;
   const strides = [1, nx, nx * ny];
+  /** Hold every sample but the first (or last) of each line along an axis to its neighbour. */
+  const sweep = (st: number, n: number, back: boolean): void => {
+    const line = st * n;
+    for (let i = 0; i < d.length; i += line)
+      for (let j = 0; j < line - st; j++) {
+        const id = back ? i + line - st - 1 - j : i + st + j;
+        const held = d[back ? id + st : id - st] ?? 0;
+        d[id] = Math.max(held - cell, Math.min(held + cell, d[id] ?? 0));
+      }
+  };
   for (let pass = 0; pass < 2; pass++)
     for (let a = 0; a < 3; a++) {
-      const st = strides[a] ?? 1;
-      const n = dims[a] ?? 1;
-      for (let id = 0; id < d.length; id++) {
-        const c = Math.floor(id / st) % n;
-        if (c === 0) continue;
-        const prev = d[id - st] ?? 0;
-        d[id] = Math.max(prev - cell, Math.min(prev + cell, d[id] ?? 0));
-      }
-      for (let id = d.length - 1; id >= 0; id--) {
-        const c = Math.floor(id / st) % n;
-        if (c === n - 1) continue;
-        const next = d[id + st] ?? 0;
-        d[id] = Math.max(next - cell, Math.min(next + cell, d[id] ?? 0));
-      }
+      sweep(strides[a] ?? 1, dims[a] ?? 1, false);
+      sweep(strides[a] ?? 1, dims[a] ?? 1, true);
     }
 }
 

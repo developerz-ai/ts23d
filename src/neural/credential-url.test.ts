@@ -16,6 +16,14 @@ describe('credentialUrlProblem', () => {
     expect(p).not.toContain('hunter2');
     expect(credentialUrlProblem('router.example.com')).toBe('is not a URL');
     expect(credentialUrlProblem(undefined)).toBe('is not a URL');
+    const headers = { 'x-api-key': 'Tenant-77aa30' };
+    expect(credentialUrlProblem('https://tenant-77aa30.h.example', headers)).toContain('host name');
+    expect(credentialUrlProblem('https://h.example', headers)).toBeUndefined();
+    // A call that sends no header is not judged by the key of another.
+    expect(credentialUrlProblem('https://tenant-77aa30.h.example')).toBeUndefined();
+    expect(() =>
+      serverUrl('https://h.example/Root-55bb12', 'x', { 'x-api-key': 'Root-55bb12' }),
+    ).toThrow('repeats a credential');
     expect(credentialUrlProblem('ftp://router.example.com')).toContain('not https');
   });
   test('accepts https anywhere and http to loopback', () => {

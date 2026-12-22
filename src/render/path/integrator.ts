@@ -10,6 +10,7 @@ import { dmath } from '../../core/index.ts';
 import { lambertLobes, MODE, newLobes, prepare, sampleBsdf } from './bsdf.ts';
 import { type Hit, newHit } from './bvh.ts';
 import { CLS } from './classes.ts';
+import { put3 } from './frame.ts';
 import { sampleSphere } from './hair.ts';
 import { directLight, escapedLight, lightLe, lightPdf, mis, scatter } from './nee.ts';
 import { sample4 } from './sampler.ts';
@@ -73,10 +74,10 @@ function addClamped(acc: Float64Array, c: Float64Array, depth: number): void {
 
 function floorSurf(w: World, t: number): void {
   for (let k = 0; k < 3; k++) s.p[k] = (o[k] ?? 0) + (d[k] ?? 0) * t;
-  s.ng.set([0, 0, 1]);
-  s.n.set([0, 0, 1]);
-  s.t.fill(0);
-  s.albedo.fill(w.floorAlbedo);
+  put3(s.ng, 0, 0, 1);
+  put3(s.n, 0, 0, 1);
+  put3(s.t, 0, 0, 0);
+  put3(s.albedo, w.floorAlbedo, w.floorAlbedo, w.floorAlbedo);
   s.cls = CLS.pbr;
   s.tri = -1;
 }
@@ -92,9 +93,9 @@ export function traceSample(
   bg: ArrayLike<number>,
   a: Accum,
 ): void {
-  o.set(eye as Float64Array);
-  d.set(dir as Float64Array);
-  tp.fill(1);
+  put3(o, eye[0] ?? 0, eye[1] ?? 0, eye[2] ?? 0);
+  put3(d, dir[0] ?? 0, dir[1] ?? 0, dir[2] ?? 0);
+  put3(tp, 1, 1, 1);
   let prevPdf = 0;
   // Still on the camera's straight line (only see-through surfaces so far): shows the backdrop.
   let primary = true;
@@ -126,7 +127,8 @@ export function traceSample(
         return;
       }
       if (primary) {
-        vis.fill(0);
+        vis[0] = 0;
+        vis[1] = 0;
         directLight(w, s, lobes, false, wo, tp, u[0] ?? 0, u[1] ?? 0, u[2] ?? 0, wt, vis);
         const ratio = (vis[0] ?? 0) > 0 ? (vis[1] ?? 0) / (vis[0] ?? 1) : 1;
         for (let k = 0; k < 3; k++)
@@ -150,7 +152,7 @@ export function traceSample(
           a.normal[k] = (a.normal[k] ?? 0) + (s.n[k] ?? 0);
         }
       }
-      sample4(seed, g + 2, index, q);
+      if (s.cls === CLS.thin || s.cls === CLS.skin) sample4(seed, g + 2, index, q);
       shapeVertex(w, q);
     }
     sample4(seed, g + 1, index, v);
@@ -162,13 +164,15 @@ export function traceSample(
       // Straight on: the light sampled at the vertex before still owns this direction (prevPdf).
       if (pdf === THROUGH) continue;
     } else {
-      add.fill(0);
+      put3(add, 0, 0, 0);
       directLight(w, s, lobes, hair, wo, tp, u[0] ?? 0, u[1] ?? 0, u[2] ?? 0, add);
       addClamped(a.rad, add, depth);
+      // The last vertex: a way on from here would never be followed.
+      if (depth === p.maxDepth) return;
     }
     primary = false;
     counted = thin;
-    if (thin) d.set(rd);
+    if (thin) put3(d, rd[0] ?? 0, rd[1] ?? 0, rd[2] ?? 0);
     else if (hair) {
       pdf = sampleSphere(v[1] ?? 0, v[2] ?? 0, d);
       scatter(s, lobes, true, wo, d, wt);
@@ -213,7 +217,7 @@ function thinVertex(w: World, rad: Float64Array, depth: number): number {
   );
   const m2 = (1 - c) * (1 - c);
   const pT = trans * (1 - (f0 + (1 - f0) * (m2 * m2 * (1 - c))));
-  add.fill(0);
+  put3(add, 0, 0, 0);
   directLight(w, s, lobes, false, wo, tp, u[0] ?? 0, u[1] ?? 0, u[2] ?? 0, add);
   const pdf = sampleBsdf(s, lobes, wo, v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, rd, wt);
   if (pdf > 0) escapedLight(w, s, rd, wt, pdf, tp, add);
@@ -274,6 +278,6 @@ function shapeVertex(w: World, r: Float64Array): void {
     for (let k = 0; k < 3; k++) wo[k] = s.n[k] ?? 0;
   } else
     for (let k = 0; k < 3; k++) tp[k] = ((tp[k] ?? 0) * (wt[k] ?? 0) * (s.albedo[k] ?? 0)) / keep;
-  s.albedo.fill(1);
+  put3(s.albedo, 1, 1, 1);
   lambertLobes(s, lobes);
 }

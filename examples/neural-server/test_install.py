@@ -171,7 +171,10 @@ def test_a_signed_address_is_not_written_down(url: str, tmp_path: Path) -> None:
 
 def test_an_error_and_the_note_never_hold_a_signed_address():
     url = "https://me:pw@cdn.example/a/tool.bin?X-Signature=abc"
-    assert install._shown(url) == "https://cdn.example/a/tool.bin"
+    assert install._shown(url) == "https://cdn.example/…"
+    assert install._shown("https://[::1/x") == "(not a URL)"
+    plan = install.cmds(ctx(Path("/tmp")), {"id": "t", "kind": "download", "url": url, "dest": "x"})
+    assert "X-Signature" not in str(plan) and "tool.bin" not in str(plan)
     e = install.urllib.error.URLError(OSError("cannot reach " + url))
     assert install._reason(e) == "OSError"
     assert "abc" not in install._digest(url)

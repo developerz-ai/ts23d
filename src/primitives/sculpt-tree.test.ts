@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, createRng, type Mesh, Ts23dError, type Vec3 } from '../core/index.ts';
+import { boundsOf, dmath, type Mesh, Ts23dError } from '../core/index.ts';
 import { openEdges } from './closed.ts';
-import { type SculptEdit, sculpt } from './sculpt.ts';
-import { compile, fold } from './sculpt-tree.ts';
-
-const SKIN: Vec3 = [0.4, 0.6, 0.3];
-const RED: Vec3 = [0.9, 0.1, 0.1];
+import { type SculptEdit, sculpt, sculptField } from './sculpt.ts';
+import { BUSY, SKIN } from './sculpt-fixtures.ts';
 
 const fails = (f: () => unknown): Ts23dError => {
   try {
@@ -16,54 +13,6 @@ const fails = (f: () => unknown): Ts23dError => {
   }
   throw new Error('expected a Ts23dError');
 };
-
-/** A busy sculpt: every shape and op, blends, rotations, mirror overrides, nested groups. */
-const BUSY: SculptEdit[] = [
-  { shape: 'ellipsoid', at: [0, 0, 0.12], size: [0.09, 0.08, 0.11] },
-  { shape: 'ellipsoid', at: [0.04, 0, 0.06], size: [0.07, 0.075, 0.05], blend: 0.03 },
-  {
-    shape: 'roundBox',
-    at: [0.07, 0.03, 0.15],
-    size: [0.04, 0.05, 0.02],
-    round: 0.005,
-    rotate: [0, 20, 10],
-    blend: 0.01,
-  },
-  {
-    shape: 'sphere',
-    at: [0.07, 0.03, 0.125],
-    size: 0.018,
-    op: 'subtract',
-    blend: 0.008,
-    color: RED,
-  },
-  {
-    group: [
-      { shape: 'sphere', at: [0.064, 0.03, 0.125], size: 0.016 },
-      { shape: 'roundBox', at: [0.064, 0.03, 0.105], size: [0.05, 0.05, 0.04], op: 'subtract' },
-    ],
-    blend: 0.003,
-    color: [0.9, 0.85, 0.7],
-  },
-  {
-    shape: 'cone',
-    at: [0.09, 0, 0.09],
-    size: [0.022, 0.008, 0.04],
-    rotate: [0, 70, 0],
-    blend: 0.012,
-  },
-  {
-    shape: 'capsule',
-    at: [0.106, -0.028, 0.05],
-    to: [0.106, 0.028, 0.05],
-    size: 0.009,
-    op: 'subtract',
-    blend: 0.006,
-  },
-  { shape: 'torus', at: [0.0, 0.0, 0.24], size: [0.03, 0.006], blend: 0.004, mirror: false },
-  { shape: 'sphere', at: [0.077, 0.03, 0.127], size: 0.006, op: 'paint', blend: 0.002, color: RED },
-  { shape: 'ellipsoid', at: [0, 0, 0.1], size: [0.12, 0.12, 0.2], op: 'intersect', blend: 0.01 },
-];
 
 describe('sculpt tree', () => {
   it('throws T3D_RECIPE_INVALID with a fix for a group with nothing to carve from', () => {
@@ -82,18 +31,33 @@ describe('sculpt tree', () => {
     expect(e.fix).toContain("op: 'add'");
   });
 
-  it('sparse evaluation is bit-identical to evaluating every edit (distance and colour)', () => {
-    const nodes = compile(BUSY, SKIN, true);
-    const rng = createRng(4);
-    const a = new Float64Array(3);
-    const b = new Float64Array(3);
-    for (let i = 0; i < 20000; i++) {
-      const p: Vec3 = [rng.range(-0.15, 0.2), rng.range(-0.15, 0.15), rng.range(-0.05, 0.3)];
-      expect(fold(nodes, p, null, SKIN, true)).toBe(fold(nodes, p, null, SKIN, false));
-      fold(nodes, p, a, SKIN, true);
-      fold(nodes, p, b, SKIN, false);
-      expect([...a]).toEqual([...b]);
+  it('a field declared steep is meshed as steep: its surface is not skipped', () => {
+    const steep: SculptEdit = {
+      field: (p) => 100 * (dmath.hypot(p[0] - 1, p[1] - 1, p[2] - 1) - 0.2),
+      bounds: [
+        [0, 0, 0],
+        [4, 4, 4],
+      ],
+      lipschitz: 100,
+    };
+    expect(sculptField([steep], { color: SKIN }).lipschitz).toBe(100);
+    expect(sculptField([{ group: [steep] }], { color: SKIN }).lipschitz).toBe(100);
+    const m = sculpt({ edits: [steep], resolution: 0.05, color: SKIN });
+    // The whole ball, not a piece of it: closed, and out to its radius on every side.
+    expect(openEdges(m)).toBe(0);
+    for (const k of [0, 1, 2] as const) {
+      expect(boundsOf(m).max[k]).toBeGreaterThan(1.1);
+      expect(boundsOf(m).max[k]).toBeLessThan(1.3);
+      expect(boundsOf(m).min[k]).toBeLessThan(0.9);
     }
+    // Paint moves no surface: however steep, it costs the mesher nothing.
+    const ball: SculptEdit = { shape: 'sphere', at: [1, 1, 1], size: 0.2 };
+    const paint: SculptEdit = { ...steep, op: 'paint', color: [1, 0, 0] };
+    expect(sculptField([ball, paint], { color: SKIN }).lipschitz).toBe(1.25);
+    // Shapes and fields that declare less keep the bound the grid always had.
+    const { lipschitz: _, ...plain } = steep;
+    expect(sculptField([plain], { color: SKIN }).lipschitz).toBe(1.25);
+    expect(sculptField([{ ...plain, lipschitz: 1 }], { color: SKIN }).lipschitz).toBe(1.25);
   });
 
   it('a group trims only its own shapes', () => {
