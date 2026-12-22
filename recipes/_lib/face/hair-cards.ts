@@ -23,13 +23,15 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { type BustRecipe, bustEdits, bustScalp } from '../bust/bust.ts';
-import { type Stray, withoutStrays } from './hair-stray.ts';
+import { pointedRoots, type Stray, withoutStrays } from './hair-stray.ts';
 import { segDist } from './relief.ts';
 import type { SkullLandmarks } from './skull.ts';
 
 export type CardHairStyle = Omit<ScalpCardOptions, 'lod' | 'rng'> & {
   /** Where no card may lie: one with a vertex there is not grown (hair-stray.ts). */
   readonly stray?: Stray;
+  /** Draw each card's root end in to a point (hair-stray.ts `pointedRoots`). */
+  readonly pointed?: boolean;
 };
 
 export interface CardHairOptions {
@@ -107,9 +109,10 @@ const plain = ({ locks: _locks, ...st }: CardHairStyle): CardHairStyle => st;
 
 /** `scalpCards` of a style, its strays left out. */
 export function styleCards(style: CardHairStyle, lod: number, rng: Rng): Mesh | null {
-  const { stray, ...cards } = style;
-  const mesh = scalpCards({ ...cards, lod, rng });
-  return mesh && stray ? withoutStrays(mesh, stray) : mesh;
+  const { stray, pointed, ...cards } = style;
+  const grown = scalpCards({ ...cards, lod, rng });
+  const mesh = grown && stray ? withoutStrays(grown, stray) : grown;
+  return mesh && pointed ? pointedRoots(mesh) : mesh;
 }
 
 /** Emit `part` (default 'hair') as cutout strand cards rooted on the style's cap. `scalpCards`

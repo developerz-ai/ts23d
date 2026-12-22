@@ -1,10 +1,10 @@
 {
   "asset": "rts_resource",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
+      "score": 7.5,
       "reason": "A fan of tall crystals bursting from a ring of tilted slabs with a claim pennant: readable at once and different from every other prop in the set.",
       "fixes": [
         "one more tall crystal at LOD2 on the +Y side"
@@ -18,34 +18,31 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Flat facets take light and the feet darken where they enter the rock, so the crystals belong to it; they are opaque amber, closer to resin than to a stone lit from within, and the salt slabs are plain grey-beige planes.",
+      "score": 7.5,
+      "reason": "Salt crust in hand-sized plates with dirty seams, dark pitted basalt under it, and amber crystals: three materials at a glance. The crystals are a little plastic.",
       "fixes": [
-        "a translucent or gradient core in the crystal",
-        "crust texture and brine stains on the slabs"
+        "inner fractures or a paler core in the crystals"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Pointed crowns with uneven facets, needles round the root, split blocks and loose shards; the slab tops are large and empty (raking_detail.png).",
+      "reason": "Plates, chipped rims and rubble hold up close; the claim stake is plain.",
       "fixes": [
-        "hairline cracks and pits on the slab tops",
-        "small needles in more of the cracks"
+        "a lashing and a stencil on the stake"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Chipped slab edges and spilled shards only: no tool marks, dust or trodden ground since the old gouges were removed.",
+      "score": 6.5,
+      "reason": "Dirt in the seams, mud at the foot, shards knocked off by the crew.",
       "fixes": [
-        "pick scars on the worked side",
-        "salt dust in the cracks"
+        "footprints or tool marks on the worked side"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the tall leader, slabs, stake and value, but the silhouette loses several mid crystals (silhouette.png) and the front cluster shrinks to one.",
+      "score": 6.5,
+      "reason": "Outline and colour blocks hold; the salt's plates go and leave flat pale slabs.",
       "fixes": [
-        "trade two far slab faces for a second mid crystal"
+        "a value step per slab at LOD2"
       ]
     },
     "technical": {
@@ -57,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "ab21b11ff0ba8e6d9e9c6aeb02360617c4843e3ef6d0e289004e455435d589f0",
-    "sheet.png": "2f577b31f69ff526ebbed64a1411e108cc1981c08dc46645162fdb04a58a78b1",
-    "raking.png": "5c391cb512ea03b279c64eb4979ed0bef300071239e3c4a96919a2c771fdf449",
-    "raking_detail.png": "d93a9a430a41e5f68ceb80478e47b87999883beae5c388ef28d63f6fc9604bc8",
-    "lods.png": "93df1b07f5538a8aff0e4b9221dffe6dc24afce06949ad97e2298caf271eaf84",
-    "silhouette.png": "5fe312af90806496dc7a64c5be579ef1339c15e15daae9811a27fbd7315e2b3c",
-    "value.png": "395d295d8ed723ddb104f43326646aecc2f975c8fc2af9825ec6951cc6ad0fb1",
-    "detail.png": "eaa346b305d10c49f670107f8c21f9792abf123d1cd7beffbdc0859258e2f6a8"
+    "hero.png": "a0ad8ebd3ee41f5042bda52196d5f684878c6817d1a848212c0df26dbeee9e50",
+    "sheet.png": "1e1a7236e998786ae6961d68d507564f69099f43fb44ff35d69789e0b84f145b",
+    "raking.png": "8149608d5cc8fd9789c5550091b0746aa14fc73fa7f667714a6bf885c1c26fc1",
+    "raking_detail.png": "8d6a6ac64a0228945722a9bcf0b1bbd3ef826c4493a160f0ad3c9cbd59356b85",
+    "lods.png": "01a594b89dd4ad77b1b4ab435b113ca9b8b623495f341d509cab061bf3f2e609",
+    "silhouette.png": "ef765f78b9fd563a516242e96d28a7d2a13f6e67ceba78c04fc4ea6c8709deff",
+    "value.png": "1774fcbcf8068bcb9d17cb9d6b40e2768f86630ba8049f80d0fb085aa81feefa",
+    "detail.png": "e502af5b8a9fe35a9a66cf9d03659f1a494b54831b9f132fe978bb992f6f66b9"
   },
   "metrics": {
     "silhouette": [
@@ -74,47 +71,47 @@
       },
       {
         "view": "side",
-        "iou": 0.754
+        "iou": 0.757
       },
       {
         "view": "3/4",
-        "iou": 0.791
+        "iou": 0.805
       }
     ],
     "focal": {
       "peakPart": "rock",
       "peak": [
-        383,
-        333
+        381,
+        338
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "rock",
-          "share": 0.657
+          "share": 0.702
         },
         {
           "part": "crystals",
-          "share": 0.312
+          "share": 0.284
         },
         {
           "part": "spoil",
-          "share": 0.023
+          "share": 0.008
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.622,
-      "spread": 0.7,
+      "share": 0.652,
+      "spread": 0.696,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.125,
-      "straightShare": 0.505,
-      "taper": 0.861,
-      "shape": "stable"
+      "acuteShare": 0.143,
+      "straightShare": 0.494,
+      "taper": 0.858,
+      "shape": "friendly"
     }
   }
 }

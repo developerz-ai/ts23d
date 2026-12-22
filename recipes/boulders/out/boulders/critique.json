@@ -1,11 +1,11 @@
 {
   "asset": "boulders",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 7,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Four different outlines: a standing block, a stepped slab, a round core-stone and a split boulder.",
+      "reason": "Four different outlines: a standing block, a stepped slab, a chipped core-stone with a plate left on top and a split boulder.",
       "fixes": [
         "a second lump on the slab so it is not so thin from afar"
       ]
@@ -18,33 +18,31 @@
       ]
     },
     "materials": {
-      "score": 6.5,
-      "reason": "Granite with lichen, moss and damp feet; the ground is now coarse earth, not planks. The dark flecks are too large and too regular close up.",
+      "score": 7,
+      "reason": "Reads as granite from two metres: fine crystals, rain streaks, lichen, moss and damp feet. Nose to the rock the crystals are soft blots, and the ground is earth with faint dashes.",
       "fixes": [
-        "smaller biotite flecks with clustered spacing",
-        "a second, finer strip for close views"
+        "a texture set of its own for close views"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Each break tells how the rock split; the edges are clean but round and soft.",
+      "score": 7,
+      "reason": "Each break tells how the rock split; the core-stone has flat chipped faces and angular plates, no longer dough in a hood. Edges are still rounded over a mesh cell.",
       "fixes": [
-        "chips along the fresh edges",
-        "tighter edge radius at LOD0"
+        "chips along the fresh edges"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Moss on the north side and in joints, lichen on top, none on fresh faces, grass in the lee.",
+      "score": 7.5,
+      "reason": "Rain streaks down the sides, moss on the north side and in joints, lichen on top, none on fresh faces, grass in the lee.",
       "fixes": [
-        "rain streaks under the core-stone's lip"
+        "soil washed up the windward foot"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "Seen from the front the outline still misses the pack's bound (IoU 0.83 at 32 px, bound 0.85), because the slab and the split block are only a pixel or two there; side and 3/4 pass (0.88, 0.91). The aprons are closed; the shell's lip, the slab's steps and the big boulder's split are gone.",
+      "score": 6.5,
+      "reason": "The outline holds from every side now (IoU 0.89 to 0.93), but the far rocks are rounder, the split is a dent and the grass is gone.",
       "fixes": [
-        "paint the shell's lip and the joints into LOD2's colour"
+        "paint the joints into LOD2's colour"
       ]
     },
     "technical": {
@@ -56,34 +54,34 @@
     }
   },
   "renders": {
-    "hero.png": "fd3a6250bd048b66d2220a038e611f8181cad42bbf41f3406c007e2d28089407",
-    "sheet.png": "1b651671a6a490348acf28ba39f74e72dbd2b20c0e1b5929ea441bc9613b7b70",
-    "raking.png": "418478025bfa3c4e91545b33324b2383d03f52ec92e82590a8d4a5c063cc2d87",
-    "raking_detail.png": "1133d927895cc63088d0c7b7f69c53306708ad2b52f4dd1a288ac0967a311dc8",
-    "lods.png": "cff5f207775e6f274e320e0bf9dc5850461acb3a24a9589f7883efb28b54d502",
-    "silhouette.png": "8fb9d12936f49fd2842509c7e7a7924f8afe999e45ad240904777c9016702651",
-    "value.png": "db89a36c8cd8abfc86bd02499aaa9a0d94ec14da438faeef6d3f7ffb55497b19",
-    "detail.png": "1ce174b5061d7b0e93ddf58f4d60781dbc46571fbbdd9a39df5ed11b75ea856d"
+    "hero.png": "d49a91c533f44982979b908c5e495280de4cc2729f33f45d508745ddecab21c1",
+    "sheet.png": "e9511f57c8b66857c1ccd37150d50b75059bdbe2e28696427bedf827cefc5950",
+    "raking.png": "ee6de13b1ce7b509e9bd0e47f783723e5b40a1a89ac6ed367e64fbbf068528e6",
+    "raking_detail.png": "b7ea4d8d27bf6264f5186c41eea7280f5c415d3d73fefa3f48fdf20f0f427e04",
+    "lods.png": "85aa3568b80956df2adbf5269a67e7a1c7069709eaed154cd7ae317795f19a56",
+    "silhouette.png": "eae6871fd609d1de9fdfbbf9bb9f499cf4465f702e1262ae85c0cc77d28eea07",
+    "value.png": "3fe8ca1371329dec028b7d58be5a3e0279201122218d7ecdec999bc2713ba3a1",
+    "detail.png": "a3fc2139003eff9aa8a60d2547f707a8390117f655c2ad6a4a3615f419065a8a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.831
+        "iou": 0.9
       },
       {
         "view": "side",
-        "iou": 0.88
+        "iou": 0.886
       },
       {
         "view": "3/4",
-        "iou": 0.905
+        "iou": 0.934
       }
     ],
     "focal": {
       "peakPart": "boulder_3",
       "peak": [
-        640,
+        642,
         145
       ],
       "focalShare": 0,
@@ -91,29 +89,29 @@
       "top": [
         {
           "part": "boulder_3",
-          "share": 0.351
-        },
-        {
-          "part": "boulder_2",
-          "share": 0.315
+          "share": 0.533
         },
         {
           "part": "boulder_1",
-          "share": 0.257
+          "share": 0.335
+        },
+        {
+          "part": "soil_1",
+          "share": 0.083
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.405,
-      "spread": 0.627,
+      "share": 0.494,
+      "spread": 0.631,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.481,
-      "straightShare": 0.586,
-      "taper": 0.448,
-      "shape": "aggressive"
+      "acuteShare": 0.426,
+      "straightShare": 0.597,
+      "taper": 0.485,
+      "shape": "stable"
     }
   }
 }

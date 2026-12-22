@@ -2,9 +2,9 @@
 // skeleton's landmarks (scapula from the shoulder joint up to the withers, pelvis from hip and
 // croup). Anatomy after Evans & de Lahunta, Miller's Anatomy of the Dog (4th ed.): scapula and
 // its spine, supra/infraspinatus, triceps long head, latissimus dorsi, serratus ventralis,
-// brachiocephalicus, splenius, trapezius, pectorals, gluteals, tensor fasciae
-// latae, biceps femoris, semitendinosus; bony landmarks:
-// withers, ischial tuberosity, manubrium. Sizes × the allometric limb radius `r`.
+// brachiocephalicus, splenius, trapezius, pectorals, external oblique, longissimus, gluteals,
+// tensor fasciae latae, biceps femoris, semitendinosus; bony landmarks: withers, ischial
+// tuberosity, manubrium. Sizes × the allometric limb radius `r`.
 
 import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
@@ -154,7 +154,35 @@ export function trunkMuscles(b: Bones): FibreMuscle[] {
       dir(0.8, 0.5, -0.2),
     ),
     mu('pectoral_deep', sternum, at(E, 0.15, -0.05, 0.9), [r * 0.9, r * 0.5], dir(0.1, 0.4, -1)),
-    // Trunk.
+    // Trunk. External oblique: the body wall, from the last ribs to the point of the hip; without
+    // it the flank fell in between the latissimus and the thigh. A sheet: it fades out on all sides
+    // (blended like the rest, its upper edge stood out of the back as a shelf).
+    {
+      ...mu(
+        'obliquus_externus',
+        side(b, xr - rx * 0.25, zr - rz * 0.1, r * 0.2),
+        [coxae[0] - r * 0.6, coxae[1], coxae[2] - r * 1.3],
+        [D * 0.25, r * 0.6],
+        L,
+        false,
+        0.5,
+      ),
+      blend: r,
+    },
+    // Longissimus: the long back muscle beside the spine, withers to croup: broad and low (narrow
+    // and high it left a valley down either side of a fox's back).
+    {
+      ...mu(
+        'longissimus',
+        [xr - rx * 0.1, W * 0.3, top - r * 0.5],
+        [coxae[0] - r * 0.4, W * 0.32, croup - r * 0.35],
+        [r * 1.5, r * 0.55],
+        dir(0, 0.45, 1),
+        false,
+        0.2,
+      ),
+      blend: r,
+    },
     // Hindquarter.
     mu(
       'gluteal_middle',

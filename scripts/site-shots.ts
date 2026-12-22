@@ -9,6 +9,7 @@
 
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { command } from './lib/command.ts';
 import { Cdp, chrome, type Json } from './site-shots-cdp.ts';
 
 export interface Shot {
@@ -229,6 +230,7 @@ async function take(cdp: Cdp, base: string, shot: Shot, out: string): Promise<st
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--assets', '--base', '--height', '--measure', '--only', '--out']);
   const opts = parseArgs(process.argv.slice(2));
   const server = opts.base ? null : await serve();
   const base = opts.base ?? server?.base ?? '';

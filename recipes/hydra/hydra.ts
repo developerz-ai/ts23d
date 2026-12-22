@@ -3,18 +3,13 @@
 // A body plan: trunk, tail, four mirrored legs, five necks each carrying a sculpted head and jaw.
 
 import { bodyPlan, defineBodyPlan, hydraClips, lazyList } from '@developerz.ai/ts23d';
-import {
-  BODY_CREASES,
-  HEAD_IDS,
-  HYDRA_SPEC,
-  JAW_IDS,
-  LEG_FEET,
-  NECK_IDS,
-  NECKS,
-} from './anatomy.ts';
+import { BODY_CREASES, HYDRA_SPEC, LEG_FEET } from './anatomy.ts';
+import { hydraArmour } from './armour.ts';
+import { NECKS } from './design.ts';
+import { hydraFeet } from './feet.ts';
 import { headCreases, hydraHeads } from './head.ts';
-import { hydraArmour, hydraFeet } from './limbs.ts';
 import { SCALES } from './material.ts';
+import { HEAD_IDS, JAW_IDS, NECK_IDS } from './necks.ts';
 
 export const HYDRA_PLAN = bodyPlan(HYDRA_SPEC);
 

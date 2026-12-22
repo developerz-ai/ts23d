@@ -14,16 +14,16 @@ export interface BaselineEntry {
 
 export const BUDGET_BASELINE: Readonly<Record<string, BaselineEntry>> = {
   asteroid: {
-    triangles: [17583, 1681, 320],
-    next: 'reduce LOD1/2 to 1.5k/150 (SDF cells)',
+    triangles: [17000, 1356, 148],
+    next: 'LOD0 only: write why a rock that fills the screen needs it, or reduce to 10k',
   },
   asteroid_b: {
-    triangles: [16821, 1806, 308],
-    next: 'reduce LOD1/2 to 1.5k/150 (SDF cells)',
+    triangles: [15705, 1473, 140],
+    next: 'LOD0 only: write why a rock that fills the screen needs it, or reduce to 10k',
   },
   asteroid_c: {
-    triangles: [17608, 1874, 312],
-    next: 'reduce LOD1/2 to 1.5k/150 (SDF cells)',
+    triangles: [17523, 1485, 148],
+    next: 'LOD0 only: write why a rock that fills the screen needs it, or reduce to 10k',
   },
   boxcar: {
     triangles: [18534, 7330, 1040],

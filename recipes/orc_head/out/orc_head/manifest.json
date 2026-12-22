@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    115128,
-    29638,
-    4372
+    115536,
+    29990,
+    4396
   ],
   "drawCalls": [
     4,
@@ -90,7 +90,7 @@
     {
       "label": "eye spacing (pupil to pupil)",
       "spec": 0.076,
-      "measured": 0.075483,
+      "measured": 0.075514,
       "source": "spec.ts: the base IPD (0.26 H) at eyes.spacing 1.0 on the 0.30 m head"
     }
   ],

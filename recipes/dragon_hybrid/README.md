@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dragon_hybrid** in 3D](https://developerz-ai.github.io/ts23d/dragon_hybrid/) | [![dragon_hybrid beauty render](out/dragon_hybrid/hero.png)](out/dragon_hybrid/hero.png) | [![dragon_hybrid contact sheet](out/dragon_hybrid/sheet.png)](out/dragon_hybrid/sheet.png) |
+| [**▶ dragon_hybrid** in 3D](https://developerz-ai.github.io/ts23d/dragon_hybrid/)<br>30k / 10k / 5k triangles | [![dragon_hybrid beauty render](out/dragon_hybrid/hero.png)](out/dragon_hybrid/hero.png) | [![dragon_hybrid contact sheet](out/dragon_hybrid/sheet.png)](out/dragon_hybrid/sheet.png) |
 <!-- /t3d:preview -->
 
 **The surface is an image-to-3D model's dragon, kept whole with its own textures on three LODs:
@@ -23,6 +23,7 @@ The pattern is [wolf_hybrid](../wolf_hybrid/README.md)'s and [bear_hybrid](../be
 | `steps.ts` | The Blender program, built from the fitted rig; every step with its reason |
 | `wings.ts` | The wing bones, found on the proxy mesh (shoulder, wrist, finger, tip), their limits and the `flap` design values |
 | `wear.ts` | What the maps get after the bake: light and the wings' dapple out, keratin horns, roughness, soot, dust, scars on hide and membrane, their grooves in the normal map (run by [_lib/creature/texture-paint.ts](../_lib/creature/texture-paint.ts)) |
+| `mend.ts` | What the maps and the wings get after the import: scars out, the tears' sawn rims drawn into rips (kit: [_lib/creature/hybrid](../_lib/creature/hybrid/)) |
 | `dragon_hybrid.ts` | `defineModelCreature`: box, budget, the design-measures check |
 | `neural/<key>/` | Model and Blender outputs + `record.json`; the raw mesh is `local-0.glb` (git-ignored) |
 
@@ -175,7 +176,17 @@ they never cross a UV seam, and all three LODs sample the same maps.
 | Scars | on the right side, the hero's: three claw rakes across the flank (up to 48 cm long, 4.5 cm wide), two across the haunch, one across the neck; pale smooth skin in a groove 1 cm deep in the normal map, a dark lip each side |
 | Wing | three slashes healed pale across the right wing's membrane (up to 83 cm), through the leather: they show on both faces; the hems darker in patches |
 
-The hero camera stands on that side: `hero: { azDeg: -60, elDeg: 12 }` (`dragon_hybrid.ts`).
+## Mend (`mend.ts`)
+
+On the finished maps and mesh, run in TypeScript at import, so it needs no new model run (the paint step's text is its cache key, so
+it still paints the scars).
+
+| Fix | What |
+|---|---|
+| Scars | all nine healed with hide or leather from beside them: the rakes read as pink tape, and the wing's slashes, whose plane lies almost along the membrane, ran over it like contour lines. Contrast 3.3–7.4 before, at most 1.3 after (`mend.test.ts`) |
+| Tears | the two notches were cut along a sine and read as a saw; their rims are drawn out into one rip each, on every LOD |
+
+The hero camera stands on the right side: `hero: { azDeg: -60, elDeg: 12 }` (`dragon_hybrid.ts`).
 
 ## Result (2026-11-19)
 
@@ -187,8 +198,8 @@ What the renders show (read after the build):
 
 | View | Seen |
 |---|---|
-| `hero.png` (right ¾) | reads as a dragon: horned head sooted dark, pale belly plates, clawed feet, two membrane wings with spars and thumb claws spread a body length across; the deep ragged tear in the near wing's hem and three pale slashes across its membrane; pale scars on the neck, flank and haunch; dusty feet and tail |
-| `sheet.png` side | level stand, four feet on the ground, the tail resting low; the tear, the slashes and the flank scars |
+| `hero.png` (right ¾) | reads as a dragon: horned head sooted dark, pale belly plates, clawed feet, two membrane wings with spars and thumb claws spread a body length across; the deep rip in the near wing's hem; dusty feet and tail |
+| `sheet.png` side | level stand, four feet on the ground, the tail resting low; the rip in the wing |
 | `sheet.png` front, top | symmetric; the wings half spread, 5.0 m tip to tip |
 | limit poses (`t3d review`, `poses.png`) | at the shoulder's + 32° a wing stands in the V the generator drew, at − 10° a little under the rest; the membrane stays on the back and the arm, no fold through the body |
 

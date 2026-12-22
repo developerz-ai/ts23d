@@ -81,7 +81,7 @@ export interface BustRecipe {
    *  shoulders rise over that plane bends it up there, so the shoulders stay in `bust`. */
   readonly split?: Field;
   /** Hard extras as their own parts (brooch, earrings…); `skin` is the full stage-2 anatomy
-   *  (a dressed bust's is the whole body, not the one cut away under its outfit: layers.ts). */
+   *  (a dressed bust's is the whole body, not the one cut away under its outfit: draped.ts). */
   readonly extras?: (ctx: BuildContext, skin: Surface) => Record<string, Mesh>;
   /** Skin on the shared pore strip (../face/skin-strip.ts): pore relief and a roughness that
    *  follows it, glossier on the T-zone of a skull-stage head. Default: the `plain` strip. */
@@ -270,10 +270,11 @@ function mouthBox(k: ReturnType<typeof skullLandmarks>): DetailRegion {
 /** The far LOD's face mask (sdf-detail.ts): one box from the chin to over the brows and out past
  *  the outer eye corners, meshed at half the head's cell, so the planes a game artist's hand-made
  *  LOD keeps hold: the brow over the sockets, the nose, the lips. At the head's own 2–2.6 cm cell
- *  they melted into an egg with the eyeballs bulging out of it (D551). LOD1's 1 cm cell keeps
- *  them already (a band over the eyes there cost ~1 000 triangles for 1–2 mm of socket). */
+ *  they melted into an egg with the eyeballs bulging out of it (D551), and at LOD1's 1 cm cell the
+ *  lips are half a cell thick: the mouth was a lump and the lids stood open, so LOD1's face was the
+ *  worst of the three. */
 export function farFaceDetail(b: BustRecipe, lod: number): DetailRegion[] {
-  if (!b.skull || lod !== 2) return [];
+  if (!b.skull || lod === 0) return [];
   const k = skullLandmarks(skullOf(b.skull, b.spec));
   const R = b.eye.r;
   const wy = Math.abs(k.exocanthion[1]) + R * 0.6;
@@ -347,7 +348,7 @@ function anatomy(b: BustRecipe, stage: number, lod: number, s?: Surface): Sculpt
 /** The far LOD's face (it is sculpted to stage 2: no features, no zones): the recipe's `far`
  *  forms, then the skin's tone zones without the lash dabs, so the lips, the sockets' shade and
  *  the flush are there for the vertices to average. Without them LOD2 was a skin-coloured mask
- *  (D614); layers.ts `inked` draws the mouth and the brows crisp on the mesh (D615). */
+ *  (D614); far-ink.ts `inked` draws the mouth and the brows crisp on the mesh (D615). */
 function farFace(b: BustRecipe, skin: Surface): SculptEdit[] {
   if (!b.skull || !b.far) return [];
   const k = skullLandmarks(skullOf(b.skull, b.spec));
@@ -411,12 +412,12 @@ function inside(m: Mesh, solid: Field): boolean {
 export const HERO_CELL = { head: 2.2, bust: 1.5 } as const;
 
 /** `hero`: a lighter LOD0 whose skin parts carry their field for the hero bake (finish/hero.ts).
- *  `skin`: the anatomy handed to `extras` in place of the built one (layers.ts). `hidden`: the
+ *  `skin`: the anatomy handed to `extras` in place of the built one (draped.ts). `hidden`: the
  *  body an outfit hides (≤ 0 = hidden), cut out of the built skin: the torso's masses are cut by
  *  it already, but the skull stage brings a neck and shoulders of its own, meshed whole under the
  *  clothes (D584). `covered`: the garments' solids (≤ 0 inside); a `bust` part left wholly
  *  inside them by that cut (a tall collar over the whole seam) is not built at all. `farHead`:
- *  a pass over LOD2's finished head mesh (layers.ts inks the mouth and brows into it, D615). */
+ *  a pass over LOD2's finished head mesh (far-ink.ts inks the mouth and brows into it, D615). */
 export function buildBust(
   ctx: BuildContext,
   b: BustRecipe,
@@ -494,7 +495,7 @@ export function buildBust(
             rng,
             ...look,
             bumps: lod === 0 ? 0.0002 : 0,
-            ...(lod === 0 && b.skull ? { detail: faceDetail(b) } : {}),
+            ...(b.skull ? { detail: lod === 0 ? faceDetail(b) : farFaceDetail(b, lod) } : {}),
             // (LOD1's 1 cm vertices average the paint over their faces, as LOD2's do, D552.)
             ...(lod === 1 ? { far: true } : {}),
             clip: (p) => -seam(p) - lap,

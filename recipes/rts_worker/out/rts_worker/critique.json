@@ -1,84 +1,84 @@
 {
   "asset": "rts_worker",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Hard hat, bulky pack with shovel and the pick across the body say worker from any side and cannot be mistaken for the soldier.",
+      "reason": "Hard hat, bulky pack with shovel, pick across the body and a skirted coat say worker from any side.",
       "fixes": [
         "a wider brim at LOD2"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "The same believable body as the soldier: seven heads, elbows and knees that bend, sleeves set into the shoulder; the coat hides the waist and the torso is a little tubular from the front.",
+      "reason": "The soldier's believable body in looser cloth; the chest is broad and flat above the belt and the shoulders square.",
       "fixes": [
-        "narrow the coat at the belt",
-        "slope the shoulders more"
+        "slope the shoulders",
+        "narrow the coat at the belt"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Waxed apron, canvas coat, leather gauntlets, wood and iron read apart; coat and trousers are close in value and hue, so the middle of the figure is one olive-brown block.",
+      "score": 6,
+      "reason": "Canvas, waxed apron, leather, oak and a shiny hat read apart, but coat and trousers are close in value and the upper body is one olive mass.",
       "fixes": [
-        "trousers a step darker or bluer than the coat"
+        "a darker or cooler trouser"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Moustache, brow, ears, goggles, gauntlet cuffs, belt pouches, rolled tarp and coil are all formed; the face planes are simple and the eyes sit in shadow.",
+      "score": 6,
+      "reason": "The skirt hangs in uneven folds to a ragged hem and the split apron lies on it (hero.png); above the belt the coat and the bib are plain, with no folds, seams, buttons or neck strap.",
       "fixes": [
-        "lighter eye whites",
-        "a chin strap on the hat"
+        "a strap to hold the bib up",
+        "a placket and shoulder seams on the coat"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Dusty boots, dark knee pads and occlusion in the folds; apron and coat are almost clean for a miner and the hat's scratches are hard to find.",
+      "score": 6,
+      "reason": "Mud up the trousers, dust on the shoulders and pack; the apron, which should be the dirtiest thing he owns, is clean.",
       "fixes": [
-        "salt handprints and stains on the apron",
-        "worn edges on the pack corners"
+        "dark working stains down the apron",
+        "frayed hem"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps hat, pack lid, shovel, pick and coat skirt at 370 triangles, and the hat now has a brim and a crown; the apron's bib merges into the coat.",
+      "score": 6,
+      "reason": "LOD2 keeps hat, pack and pick, but the coat is a bell again and the face a blank wedge.",
       "fixes": [
-        "keep the bib's colour as a face block"
+        "two folds in the far skirt"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 8.1k / 2.6k / 370, two proven grips.",
+      "reason": "QA PASS at 8.6k / 2.8k / 370, two grip joints.",
       "fixes": [
-        "drop the cable coil's inner faces"
+        "fewer triangles in the shovel and tarp"
       ]
     }
   },
   "renders": {
-    "hero.png": "a42da70384fc3b8c21ca47a58a6d226fb234b8598f0db6a3de754a594816e8c5",
-    "sheet.png": "21df192706267790e5a7c0ce0ab045609f844a80797e5f829379939ee9cc42d5",
-    "raking.png": "dd626259cf10ae92807c7193560f5ea79a76f3d5d0779983c8c11b5562278200",
-    "raking_detail.png": "e3a6c10f5921785378909c7756c95a1fa40a72b7ef70ae2257164f8c5a5e73c1",
-    "lods.png": "f72ce59f869daf9571b646c8c75931bb8900bfff6747097b94870f0feb02968b",
-    "silhouette.png": "2609c8c36888deaa26bcf22323ade7089fd4280b0516b5dcd8436bd0a10498a2",
-    "value.png": "e2bc812b6edc6599f97d1269fb8ed337e3f8e4ed167da1012993b0d5ff9e277b",
-    "detail.png": "d09e737e46fbba034f02ba30c6b14b22691f9b57aa896d1971dd5c2d4f3ed707"
+    "hero.png": "c56e0c78bf29c6b2b99a6922f2b158405694846086b360b374a53a65cc57a284",
+    "sheet.png": "a9f8d6c962f8e5efe4f1d86fca9ca9abf62d04a1656b309602f3f5c478b20d9d",
+    "raking.png": "20b7419c5d59e171b474fefa763ed8eceb1886dd87d2376611be87233a65b17e",
+    "raking_detail.png": "2ebe32ec4de76ee7049e4d61e6a4f62c2f887e3864661c6b6e86c1367e18807e",
+    "lods.png": "26febc3221bedaf15dce1eac712ea4be819b4383a7973eb79b30763dc028efca",
+    "silhouette.png": "ad4fffc1c831974d10194785d28e07c41ed4d0647112b099fc48b506c7fad3f5",
+    "value.png": "c6c806aaa356b44efa9d99e5ffb4ded7159b6e28603765ff4e2d4716127105ae",
+    "detail.png": "ce6868a741146e3600d593a36418c83d2d062fcc525c557724cea795cf508dc0"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.863
+        "iou": 0.857
       },
       {
         "view": "side",
-        "iou": 0.861
+        "iou": 0.858
       },
       {
         "view": "3/4",
-        "iou": 0.894
+        "iou": 0.891
       }
     ],
     "focal": {
@@ -87,20 +87,20 @@
         404,
         54
       ],
-      "focalShare": 0.341,
+      "focalShare": 0.336,
       "focalArea": 0.047,
       "top": [
         {
           "part": "tarp_roll",
-          "share": 0.242
+          "share": 0.241
         },
         {
           "part": "cap",
-          "share": 0.197
+          "share": 0.193
         },
         {
           "part": "goggle_strap",
-          "share": 0.132
+          "share": 0.126
         }
       ],
       "declared": [
@@ -109,24 +109,24 @@
       ]
     },
     "rest": {
-      "share": 0.225,
-      "spread": 0.601,
+      "share": 0.202,
+      "spread": 0.572,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.141,
+      "rise": 0.142,
       "bands": [
         0.224,
-        0.203,
-        0.25,
-        0.263,
-        0.336
+        0.197,
+        0.243,
+        0.264,
+        0.332
       ]
     },
     "shape": {
-      "acuteShare": 0.243,
-      "straightShare": 0.508,
-      "taper": -0.052,
+      "acuteShare": 0.235,
+      "straightShare": 0.53,
+      "taper": -0.053,
       "shape": "stable",
       "declared": "stable"
     }

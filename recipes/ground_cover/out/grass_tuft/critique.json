@@ -1,10 +1,10 @@
 {
   "asset": "grass_tuft",
   "reviewer": "agent",
-  "overall": 7.5,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
+      "score": 7.5,
       "reason": "A dense tuft, upright in the middle and arching outside, as a bunch grass grows.",
       "fixes": [
         "a few blades crossing the tuft"
@@ -40,9 +40,9 @@
     },
     "lod": {
       "score": 6.5,
-      "reason": "LOD2 keeps size and colour at 28 triangles, but the tuft is plainly thinner.",
+      "reason": "LOD2 is a third as many blades, wider; the mass and the colour hold, the fine arching tips go.",
       "fixes": [
-        "darker filler triangles in the tuft's middle"
+        "one bent blade at LOD2"
       ]
     },
     "technical": {
@@ -54,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "359ffede9fad88e7f47b7638b5ed1fcdf1b9c7fc5b9261c97f8a49f37826f096",
-    "sheet.png": "89ac114a55016281d8ba4d0a99bf16007a29f0fb69036fdb040bc209ac9a0b84",
-    "raking.png": "115fa6c1330f1faed3ddf7c8e45e356469f78f8095e93a6b551b942e0ef4170f",
-    "raking_detail.png": "13859100e3e647b0ce7dc7925b642e4317ce72ac4881660780981c5095a2b201",
-    "lods.png": "3870e84a0cee1803e242d72b1c19c767fe0aaf78b3e7e747b06b585ce43e7380",
+    "hero.png": "0e94fa8e6ced2a71ce9e93ec5c9b2cabd2fb140875556b7bf76fca468005d23c",
+    "sheet.png": "3b3fbb4e8e23e57c03b4225510445ff68a279d9caaf927fa432cc38dd3a5cf26",
+    "raking.png": "d45025d4860f576e685d54c37c6350bc670067b5df6c8f87aac5a87114aab006",
+    "raking_detail.png": "246ff14df0b0e965d0c39ce7aa1722d9c4f47e30235f1805dac580dafb094980",
+    "lods.png": "3c6e820cf4893c7bfda43e29c36be795ba0a2be4a27be7ad380e6ab115a15c9b",
     "silhouette.png": "ab2a0b60a0515f41768291432f59df3758c1bf81eea4d443303e917be71438fa",
-    "value.png": "e227154b1623158db4d4ea22112b1268765a20fd3caa2d0ecfb1c383a314cc2b",
-    "detail.png": "dc4c661aa7fd1f48de64db807ab7c248521f5ec604eaf06db67711500f8e4876"
+    "value.png": "0de2052ff92fae020571c5b8ae59e7bbf9bc7d18b489dd3eb8c459650aec58be",
+    "detail.png": "22fdaf771256ad7ab61f197199a3e41160551756368c6f0db713f9d98a7ea5f5"
   },
   "metrics": {
     "silhouette": [

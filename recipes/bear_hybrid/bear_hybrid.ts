@@ -17,6 +17,7 @@ import {
   hex,
 } from '@developerz.ai/ts23d';
 import { type ClawOptions, clawMesh } from './claws.ts';
+import { mendBear } from './mend.ts';
 import { BEAR, REAL } from './spec.ts';
 import { BUDGET } from './steps.ts';
 import { bearModel } from './surface.ts';
@@ -132,7 +133,8 @@ export const bear_hybrid = defineModelCreature({
   // the belly's fringe and the mud on the legs.
   hero: { azDeg: -50, elDeg: 12 },
   model: (ctx) => {
-    built = bearModel(ctx);
+    const raw = bearModel(ctx);
+    built = raw && mendBear(raw);
     return built;
   },
   extra: (ctx, info) => {

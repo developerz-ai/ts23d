@@ -57,7 +57,7 @@ const FLOOR: Floor = {
   ground: groundStrip('oak_turf', 4, {
     tones: ['#46562b', '#586a35', '#6c7c44'],
     bits: { tone: '#7f7446', share: 0.2 },
-    painted: 2,
+    painted: 1.1,
   }),
   mix: [hex('#c0a184'), hex('#d8cdae'), hex('#eef2dc'), hex('#ffffff')],
   rim: hex('#f4f8e6'),

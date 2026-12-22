@@ -25,6 +25,8 @@ export class FractureNetwork {
   readonly #half: number;
   readonly #sites: Float64Array;
   readonly #seed: number;
+  /** Distances to the 27 blocks round a point, m (`facet`). */
+  readonly #near = new Float64Array(27);
   readonly #fill: number;
   readonly #bend: (p: Vec3) => number;
 
@@ -101,6 +103,42 @@ export class FractureNetwork {
       len += (sb - sa) * (sb - sa);
     }
     return (dot / (Math.sqrt(len) || 1)) * this.#cell;
+  }
+
+  /**
+   * Height (m) of the broken face over `p`: each block's is a plane tilted up to `steep` (rise over
+   * run) its own way. Every block whose middle is less than `blend` m farther than the nearest one's
+   * has its share: a jump from one plane to the next would tear the field, and chips of rock would
+   * float off the skin. (Sharing between the nearest three only jumped where a fourth came as near.)
+   */
+  facet(p: Vec3, steep: number, blend: number): number {
+    const q = this.#bent(p);
+    const [n, S, near] = [this.#n, this.#sites, this.#near];
+    const at = (v: number): number => Math.min(n - 2, Math.max(1, Math.floor(v) + this.#half));
+    const first = ((at(q[2]) - 1) * n + at(q[1]) - 1) * n + at(q[0]) - 1;
+    let least = Infinity;
+    for (let k = 0; k < 27; k++) {
+      const s = first + (Math.floor(k / 9) * n + (Math.floor(k / 3) % 3)) * n + (k % 3);
+      const dx = q[0] - (S[s * 3] ?? 0);
+      const dy = q[1] - (S[s * 3 + 1] ?? 0);
+      const dz = q[2] - (S[s * 3 + 2] ?? 0);
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) * this.#cell;
+      near[k] = d;
+      if (d < least) least = d;
+    }
+    let [sum, weight] = [0, 0];
+    for (let k = 0; k < 27; k++) {
+      const t = ((near[k] ?? 0) - least) / blend;
+      if (t >= 1) continue;
+      const s = first + (Math.floor(k / 9) * n + (Math.floor(k / 3) % 3)) * n + (k % 3);
+      let h = 0;
+      for (let c = 0; c < 3; c++)
+        h += (this.draw(s, 10 + c) - 0.5) * ((q[c] ?? 0) - (S[s * 3 + c] ?? 0));
+      const w = 1 - t * t * (3 - 2 * t);
+      sum += w * h;
+      weight += w;
+    }
+    return (2 * steep * this.#cell * sum) / weight;
   }
 
   /** Whether the face between two blocks is filled with ore (the same asked from either side). */

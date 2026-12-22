@@ -1,7 +1,7 @@
 {
   "name": "joint_demo",
   "kind": "prop",
-  "description": "Teaching asset: a sun-browned arm on a rusting iron stand, its fist closed round a nicked arming sword; arm, hand and sword come from separate modules, connected by checked joints",
+  "description": "Teaching asset: a bench model of an arm with its four joints named and coloured, blue half to orange half: a peg in a sawn-open socket, two flush flanges, and a split clamp gripping a bar",
   "tags": [
     "demo",
     "joints"
@@ -17,33 +17,54 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    4718,
-    1484,
-    300
+    4841,
+    1410,
+    290
+  ],
+  "trianglesCompiled": [
+    4850,
+    1410,
+    290
   ],
   "drawCalls": [
-    1,
-    1,
-    1
+    2,
+    2,
+    2
   ],
   "pivots": [
     {
       "name": "body",
       "parent": null
+    },
+    {
+      "name": "hand",
+      "parent": null,
+      "motion": "sway"
     }
   ],
   "emitters": [],
   "sockets": [],
   "joints": [
     {
+      "name": "shoulder",
+      "from": "upper_arm",
+      "to": "stand_socket",
+      "kind": "socket",
+      "at": [
+        0.098,
+        0,
+        0.3
+      ]
+    },
+    {
       "name": "elbow",
       "from": "upper_arm",
       "to": "forearm",
       "kind": "flush",
       "at": [
-        0.3,
+        0.32,
         0,
-        1
+        0.3
       ]
     },
     {
@@ -52,111 +73,57 @@
       "to": "hand",
       "kind": "flush",
       "at": [
-        0.56,
+        0.515,
         0,
-        1
+        0.3
       ]
     },
     {
       "name": "grip",
-      "from": "hand",
-      "to": "sword",
+      "from": "hand_clamp",
+      "to": "bar",
       "kind": "grip",
       "at": [
-        0.63,
-        0.0325,
-        1
+        0.605,
+        0,
+        0.3
       ]
     }
   ],
   "surfaces": [
     "opaque"
   ],
+  "clips": [
+    {
+      "name": "run",
+      "seconds": 4,
+      "loop": true,
+      "speed": 0
+    }
+  ],
   "real": {
-    "length": 0.88,
-    "width": 0.36,
-    "height": 1.85
+    "length": 0.84,
+    "width": 0.27,
+    "height": 0.45
   },
   "measures": [
     {
-      "label": "forearm length",
-      "spec": 0.26,
-      "measured": 0.26,
-      "source": "NASA MSIS"
+      "label": "elbow flange, Ø 110 mm",
+      "spec": 0.11,
+      "measured": 0.11,
+      "source": "design"
     },
     {
-      "label": "grip length",
-      "spec": 0.14,
-      "measured": 0.14,
-      "source": "arming sword"
-    },
-    {
-      "label": "blade length",
-      "spec": 0.76,
-      "measured": 0.76,
-      "source": "arming sword"
-    },
-    {
-      "label": "guard span",
-      "spec": 0.18,
-      "measured": 0.18,
-      "source": "arming sword"
+      "label": "bar length",
+      "spec": 0.3,
+      "measured": 0.3,
+      "source": "design"
     }
   ],
   "sources": [
-    "https://msis.jsc.nasa.gov/sections/section03.htm",
-    "https://en.wikipedia.org/wiki/Arming_sword"
+    "ISO 4017 / ISO 4032 (hex bolts and nuts M8, M10: recipes/_parts/metric.ts)",
+    "docs/idea/02-dsl.md (ctx.joint: flush, socket, grip)"
   ],
-  "weather": {
-    "chips": {
-      "target": 0.1165,
-      "actual": 0.1165,
-      "eligible": "convex-edges",
-      "area": 0.2153,
-      "by": {
-        "stand_base": {
-          "target": 0,
-          "actual": 0,
-          "area": 0.1526
-        },
-        "stand_post": {
-          "target": 0.4,
-          "actual": 0.4,
-          "area": 0.0627
-        }
-      }
-    },
-    "scratches": {
-      "target": 0.12,
-      "actual": 0.12,
-      "eligible": "side-facing",
-      "area": 0.0273
-    },
-    "rust": {
-      "target": 0.3,
-      "actual": 0.3,
-      "eligible": "fasteners ; ground-near",
-      "area": 0.0646,
-      "by": {
-        "stand_base": {
-          "target": 0.3,
-          "actual": 0.3,
-          "area": 0.0144
-        },
-        "stand_post": {
-          "target": 0.3,
-          "actual": 0.3,
-          "area": 0.0502
-        }
-      }
-    },
-    "dust": {
-      "target": 1,
-      "actual": 1,
-      "eligible": "up-facing",
-      "area": 0.1344
-    }
-  },
   "qa": {
     "pass": true,
     "findings": []

@@ -1,95 +1,95 @@
-// The asteroid's three materials. Regolith: near-white (vertex colour sets the carbonaceous tone) rubble of
-// cobbles in a fine dusty matrix, with bright nickel-iron flecks — what close-up images of
-// rubble-pile asteroids (Itokawa, Bennu, Ryugu) show: boulders and cobbles at every scale, no
-// tiled gravel pattern. Square 1.6 cm texels (a 1 m band, 64 m of U) carry cobbles and clusters
-// of grains; isotropic and low-contrast, so the projection's axis switches do not show.
+// The asteroid's three materials. Regolith: near-white (vertex colour sets the carbonaceous tone)
+// rubble as close-up images of rubble-pile asteroids (Itokawa, Bennu, Ryugu) show it: stones and
+// gravel in dust, bright nickel-iron flecks. It is painted at life size: one row stands for half a
+// metre, a texel for 1.5 cm. (A row of one metre held 22 blurred texels of it: smooth clay.) Anything
+// larger than a hand is geometry or vertex colour, so ribbons of it can lie anywhere (ribbon-uv.ts).
 
 import { defineMaterial, tex } from '@developerz.ai/ts23d';
 
-/** Cobbles and pebbles lying in the dust, two sizes, each its own shade. */
-const cobbles = tex.scatter({
-  size: 0.42,
-  density: 0.3,
-  radius: 0.42,
-  jitter: 1,
+/** Metres of rock one row of regolith stands for. */
+export const GRAIN = 0.5;
+
+/** Stones lying in the dust, hand-size down to gravel: sparse, turned every way, each its own shade. */
+const stones = tex.scatter({
+  size: 0.17,
+  density: 0.42,
+  radius: 0.36,
+  shape: 'flat',
+  aspect: 1.5,
   rotate: true,
-  aspect: 1.3,
+  jitter: 1,
   seed: 61,
 });
-const pebbles = tex.scatter({
-  size: 0.16,
-  density: 0.4,
+const gravel = tex.scatter({
+  size: 0.062,
+  density: 0.5,
   radius: 0.4,
-  jitter: 1,
+  aspect: 1.4,
   rotate: true,
-  aspect: 1.2,
+  jitter: 1,
   seed: 62,
 });
+const dust = tex.noise({ size: 0.13, octaves: 4, seed: 64 });
 /** Nickel-iron grains: sparse bright specks. */
-const metal = tex.cells({ size: 0.5, jitter: 1, out: 'f1', seed: 63 }).smoothstep(0.1, 0.03);
-const dust = tex.noise({ size: 0.9, octaves: 4, seed: 64 });
-const grit = tex.noise({ size: 0.1, octaves: 2, seed: 65 });
+const metal = tex.cells({ size: 0.24, jitter: 1, out: 'f1', seed: 63 }).smoothstep(0.09, 0.03);
+const grit = tex.noise({ size: 0.028, octaves: 2, seed: 65 });
 const height = dust
-  .mul(0.4)
-  .add(cobbles.height.mul(0.35))
-  .add(pebbles.height.mul(0.15))
+  .mul(0.35)
+  .add(stones.height.mul(0.4))
+  .add(gravel.height.mul(0.15))
   .add(grit.mul(0.1))
   .clamp();
 
 export const REGOLITH = defineMaterial({
   id: 'asteroid_regolith',
-  // Square texels: a strip row is 64 texels tall, so a 1 m band (V mirrored band to band, so
-  // no seam) holds 64 a metre up the rock, and 64 m of U holds 64 a metre across. A 4 m band
-  // over 8 m of U held 16 a metre up and 512 across: every feature smeared into horizontal
-  // streaks (terrace banding).
-  scaleMetres: 1,
-  spanMetres: 64,
+  // Square texels: a row is 64 texels tall and 4096 long.
+  scaleMetres: GRAIN,
+  spanMetres: 64 * GRAIN,
   roughness: 0.92,
   row: 5,
   graph: tex.material({
     height,
-    depth: 0.05,
-    // Low contrast on purpose: box-projected SDF UVs switch axis triangle by triangle, and any
-    // strong feature would show the switch as a jagged outline. Tone lives in vertex colour. No
-    // edge network either: cracks round every cobble read as crazed mud.
+    depth: 0.01,
     albedo: dust
-      .remap(0.84, 1)
-      .mul(cobbles.id.remap(0.8, 1.1).mul(cobbles.mask).add(cobbles.mask.invert()))
-      .mul(pebbles.id.remap(0.86, 1.1).mul(pebbles.mask).add(pebbles.mask.invert()))
-      .mul(grit.remap(0.94, 1.03))
-      .add(metal.mul(0.25))
+      .remap(0.76, 0.98)
+      .mul(stones.id.remap(0.72, 1.16).mul(stones.mask).add(stones.mask.invert()))
+      .mul(gravel.id.remap(0.78, 1.12).mul(gravel.mask).add(gravel.mask.invert()))
+      .mul(grit.remap(0.8, 1.1))
+      .add(metal.mul(0.3))
       .clamp(0, 1),
     // Metal grains are smoother and glint under a raking sun.
     roughness: metal.remap(0.95, 0.3),
   }),
   description:
-    'Rubble-pile regolith: angular cobbles in a dusty matrix with nickel-iron flecks; near-white so vertex colour tints it.',
+    'Rubble-pile regolith at life size: stones and gravel in dust, nickel-iron flecks; near-white so vertex colour tints it.',
   sources: [
     'https://en.wikipedia.org/wiki/25143_Itokawa',
     'https://en.wikipedia.org/wiki/101955_Bennu',
   ],
 });
 
-/** Native metal in stony gangue: hackly, torn metal with dark stone between its shreds. */
-const shreds = tex.ridged({ size: 0.12, octaves: 4, gain: 0.6, seed: 71 });
-const native = tex.noise({ size: 0.16, octaves: 3, seed: 72 }).smoothstep(0.36, 0.52);
+/** Native metal in stony gangue: grains and stringers of metal, dark stone between them. */
+const native = tex.noise({ size: 0.07, octaves: 3, seed: 72 }).smoothstep(0.42, 0.56);
+const stringers = tex.ridged({ size: 0.11, octaves: 3, seed: 71 }).smoothstep(0.62, 0.8);
+const lode = native.mul(0.75).add(stringers).clamp();
 
 /** Ore: near-white, tinted by vertex colour; metal and gangue mixed. */
 export const ORE = defineMaterial({
   id: 'asteroid_ore',
   row: 6,
-  scaleMetres: 0.5,
-  spanMetres: 16,
-  roughness: 0.4,
+  scaleMetres: 0.3,
+  spanMetres: 19.2,
+  roughness: 0.5,
   metalness: 1,
   graph: tex.material({
-    height: shreds.mul(0.6).add(native.mul(0.4)).clamp(),
-    depth: 0.03,
-    albedo: shreds.remap(0.6, 1.05).mul(native.remap(0.4, 1)).clamp(0, 1),
-    roughness: native.remap(0.62, 0.3),
-    metalness: native,
+    height: lode.mul(0.7).add(grit.mul(0.3)),
+    depth: 0.006,
+    albedo: lode.remap(0.2, 0.95).mul(grit.remap(0.8, 1.08)).clamp(0, 1),
+    // Torn metal scatters what it mirrors: smoother, it shone like foil.
+    roughness: lode.remap(0.85, 0.46),
+    metalness: lode,
   }),
-  description: 'Nickel-iron ore: hackly metal shreds in stony gangue; near-white, tinted.',
+  description: 'Nickel-iron ore: metal grains and stringers in stony gangue; near-white, tinted.',
   sources: ['https://en.wikipedia.org/wiki/Native_metal'],
 });
 

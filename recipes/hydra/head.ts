@@ -19,8 +19,10 @@ import {
 } from '@developerz.ai/ts23d';
 import { loft } from '../_lib/body-plan-kit.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
-import { HYDRA_SPEC, headFrame, JAW_HINGE, JAW_REST, NECKS } from './anatomy.ts';
+import { HYDRA_SPEC } from './anatomy.ts';
+import { NECKS } from './design.ts';
 import { pinKeratinAt } from './material.ts';
+import { headFrame, JAW_HINGE, JAW_REST } from './necks.ts';
 import {
   bossEdit,
   hornMeshes,

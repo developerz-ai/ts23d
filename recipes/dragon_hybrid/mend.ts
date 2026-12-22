@@ -1,0 +1,94 @@
+// What the drake's maps and membranes get after the import (_lib/creature/hybrid/): the Blender
+// paint step (wear.ts) left tape-pink bands across the flank, the haunch and the neck, and three
+// slashes whose plane lies almost along the wing, so they ran over the leather like contour lines.
+// All nine come out. The two tears were cut with a sine for a ragged edge, which reads as a saw:
+// their rims are drawn out into one rip each.
+
+import type { ChainedModel, Mesh, Vec3 } from '@developerz.ai/ts23d';
+import { dmath } from '@developerz.ai/ts23d';
+import { heal } from '../_lib/creature/hybrid/heal.ts';
+import { sstep, strokeAt } from '../_lib/creature/hybrid/noise.ts';
+import { each, type Maps, mended } from '../_lib/creature/hybrid/paint.ts';
+import { bonesOf, type Cut } from '../_lib/creature/hybrid/rest.ts';
+import { smoothMesh } from '../_lib/creature/hybrid/smooth.ts';
+import { drakeCuts, wingAt } from './wear.ts';
+
+export function mendDrake(built: ChainedModel): ChainedModel {
+  if (!built.rig) return built;
+  const [h, bone] = [built.rig.height, bonesOf(built.rig)];
+  const wing = wingAt(bone, h);
+  const model = mended(
+    built.model,
+    (maps) => {
+      const { hide, wing: slashes } = drakeCuts(bone, h, sailCentre(maps, wing));
+      const right = (part: (p: Vec3) => number) => (p: Vec3) => (p[1] < 0 ? part(p) : 0);
+      const off = 0.1 * h;
+      unscar(maps, hide, {
+        where: right((p) => 1 - wing(p)),
+        steps: [
+          [off, 0, 0.75 * off],
+          [0, 0, 1.5 * off],
+          [-off, 0, 0],
+        ],
+        wider: 1.2,
+        tone: 0.05 * h,
+      });
+      unscar(maps, slashes, {
+        where: right(wing),
+        // Back along the open membrane first: across it lie the red spars.
+        steps: [
+          [-1.2 * off, 0, 0],
+          [-0.6 * off, 0, -0.6 * off],
+          [off, 0, 0],
+        ],
+        // The slashes graze the leather: their feathered edge is three times as wide as on the hide.
+        wider: 1.6,
+        tone: 0.05 * h,
+      });
+    },
+    (mesh: Mesh) =>
+      smoothMesh(mesh, {
+        where: (p) => wing(p) * (1 - sstep(0.4 * h, 0.6 * h, fromTear(p))),
+        radius: 0.12 * h,
+        rim: true,
+      }),
+  );
+  return { ...built, model };
+}
+
+/** Where the Blender program cut the two tears into the trailing edges (steps.ts TEARS; its log in
+ *  neural/: "tear -1 at", "tear 1 at"), metres. */
+const TEARS: readonly Vec3[] = [
+  [-0.498, -0.59, 1.653],
+  [-0.554, 0.687, 1.677],
+];
+const fromTear = (p: Vec3): number =>
+  Math.min(...TEARS.map((t) => dmath.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2])));
+
+/** The middle of the right wing's skin, texel by texel, as the paint step took it. */
+export function sailCentre(maps: Maps, wing: (p: Vec3) => number): Vec3 {
+  const sum = [0, 0, 0, 0];
+  each(maps.skin, (_, p) => {
+    const w = p[1] < 0 ? wing(p) : 0;
+    for (const [k, c] of [...p, 1].entries()) sum[k] = (sum[k] ?? 0) + c * w;
+  });
+  const [x = 0, y = 0, z = 0, n = 1] = sum;
+  return [x / n, y / n, z / n];
+}
+
+interface Patch {
+  readonly where: (p: Vec3) => number;
+  readonly steps: readonly Vec3[];
+  /** How far past the painted skin the patch reaches. */
+  readonly wider: number;
+  readonly tone: number;
+}
+
+/** The lip divides back out (it was multiplied by 0.4); the skin inside takes the hide near by. */
+function unscar(maps: Maps, cuts: readonly Cut[], o: Patch): void {
+  for (const { lip } of cuts)
+    maps.dab((p) => ({ shade: 1 / (1 - 0.6 * o.where(p) * strokeAt(lip, p)) }));
+  const mask = (p: Vec3) =>
+    o.where(p) > 0 ? Math.max(...cuts.map((c) => sstep(0, 0.2, strokeAt(c.skin, p, o.wider)))) : 0;
+  heal(maps, { mask, steps: o.steps, tone: o.tone });
+}

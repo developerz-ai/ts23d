@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/) | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
+| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>90.9k / 27.5k / 3.87k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
 <!-- /t3d:preview -->
 
 *Vulpes vulpes*. The grey wolf's **canid family member** (plan 101 slice 16): `spec.ts` hands the
@@ -28,7 +28,7 @@ upper limbs over **black paws**; vertical slit pupils.
 | Tail | 0.30–0.555 m, "longer than half the body length" | **0.42** | same |
 | Mass | 2.2–14 kg, vixens 15–20 % lighter | **7.5** declared, ±30 % (`real.mass`) | same |
 | Skull | males 129–167 mm | head **0.17** incl. fur; furred width 0.56 × length with a cheek ruff (`face.cheek 0.16`), muzzle half the head | same |
-| Ears | 77–125 mm | **0.11** (`face.earLength` restated in the face override, which replaces the family member's; before, the ear fell back to the kind's 0.38 × head = 6 cm), `earWidth 1.0` (thin shells to a sharp tip) | same |
+| Ears | 77–125 mm | **0.095** (in side portraits the ear stands 0.46 of the head's length out of the crown fur; `face.earLength` restated in the face override, which replaces the family member's; before, the ear fell back to the kind's 0.38 × head = 6 cm), `earWidth 1.0` (thin shells to a sharp tip) | same |
 | Coated box | — | 1.20 × 0.18 × 0.56 m (nose → level brush, paws → ear tips; measured off the posed model; no card passes 9.2 cm off the midline: `FOX_WILD.box`) | — |
 
 ## Photos (by view)
@@ -63,16 +63,15 @@ upper limbs over **black paws**; vertical slit pupils.
 - Density set directly: body cell × 1.6 (7.5 mm), head × 1.5 (4.3 mm) (`options.cells`): 84 k
   triangles at LOD0 (was 96 k, before that 147 k), the difference spent on cards; the far mesh
   finer than the kind's default (× 0.9, × 0.8); the kind's fur at 2 600 undercoat / 170 guard
-  cards per m² (`spec.fur`). Triangles 87 k / 28 k / 3.9 k (band 150 k / 30 k / 4 k).
+  cards per m² (`spec.fur`). Triangles as measured above (band 150 k / 30 k / 4 k).
 - Winter story: thaw mud caked on the paws and graded up the stockings' feet to the wrists (higher,
   the black stockings went a dusty brown), wet clumped fur up the stockings' tops and under the belly,
-  matted flanks, the right ear nicked shallowly (`nickDepth` 0.14 of the ear: at the default 0.32 the
-  thin shell was cut to a stalk under its tip). No snow and no muzzle scar: frosted cards on the back,
+  matted flanks. No snow and no muzzle scar: frosted cards on the back,
   brush and ears read as flecks of white paint and the bite as a pale ribbon; snow in a coat is loose
   grains, finer than a card (test: no white card on the topline).
-- Face (`recipes/_lib/creature/wild-head.ts`): brow shelf, cheekbone and the hollow under each eye
-  (`facePlanes`, through `options.head`), a dark lid rim, and a velvet of short face cards
-  (`faceFur`, 16 000 per m², 0.8–2 cm, joined into the kind's `head_fur`).
+- Face: the kind's measured canid head with almond lids and a dark rim, and a velvet of short face
+  cards (`faceFur` in `recipes/_lib/creature/wild-head.ts`, 16 000 per m², 0.7–1.8 cm, joined into
+  the kind's `head_fur`).
 - Coat: 9 000 short cards per m² over the trunk, shoulders and thighs (tone 0.8 → 1.28 root to
   tip) and 1 700 clumped pale-tipped guard locks per m²; locks 1.9 cm across painted along the
   hair's lie under them (`locks`); the brush's fullness is 6 cm card fur standing

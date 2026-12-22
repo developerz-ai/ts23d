@@ -1,7 +1,7 @@
 {
   "name": "human_head",
   "kind": "character",
-  "description": "Stylised human hero bust: measured human proportions pushed heroic, swept-back hair and clipped beard as sculpted locks, socketed eyes, blue tunic with leather collar, red mantle and brass brooch",
+  "description": "Stylised human hero bust: measured human proportions pushed heroic, swept-back hair and clipped beard, socketed eyes, linen shirt, blue tunic edged in gold braid, red mantle corded between two brass brooches",
   "tags": [
     "character",
     "fantasy",
@@ -20,14 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    63140,
-    18360,
-    3152
+    67280,
+    20110,
+    2804
   ],
   "drawCalls": [
     5,
     5,
-    5
+    4
   ],
   "pivots": [
     {
@@ -110,7 +110,7 @@
     {
       "label": "eye spacing (pupil to pupil)",
       "spec": 0.063,
-      "measured": 0.062603,
+      "measured": 0.062642,
       "source": "adult interpupillary distance mean 63.4 mm (Dodgson 2004); ANSUR II male 64.6 mm"
     }
   ],

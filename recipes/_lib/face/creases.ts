@@ -6,19 +6,20 @@
 
 import { createRng, type IntendedCrease, type Vec3 } from '@developerz.ai/ts23d';
 import { creaseCurve } from '../bust/creases.ts';
+import { clothCreases } from '../bust/drape/creases.ts';
 import { faceBase } from './base.ts';
 import type { FaceBust } from './bust.ts';
 import { PLINTH_TOP } from './bust.ts';
 import { regionsOf } from './crease-regions.ts';
 import { hairCreases } from './creases-hair.ts';
 import { earMask } from './ears.ts';
-import { collarCorner } from './garment.ts';
-import { CUT_Z, faceHead } from './head.ts';
+import { faceHead } from './head.ts';
 import { LEFT, MIDLINE, mirrorY } from './landmarks.ts';
+import { BASE_Z, torsoForm } from './torso-form.ts';
 
 export function faceCreases(b: FaceBust): IntendedCrease[] {
   const head = faceHead(b.character, createRng(1));
-  const dz = PLINTH_TOP - CUT_Z;
+  const dz = PLINTH_TOP - BASE_Z;
   const up = (p: Vec3): Vec3 => [p[0], p[1], p[2] + dz];
   const L = (k: keyof typeof LEFT): Vec3 => up(head.map(LEFT[k]));
   const R = (k: keyof typeof LEFT): Vec3 => up(head.map(mirrorY(LEFT[k])));
@@ -28,14 +29,6 @@ export function faceCreases(b: FaceBust): IntendedCrease[] {
   const fold = (name: string, part: string, pts: Vec3[], r: number, why: string): void => {
     out.push(...creaseCurve(name, part, pts, r * s, why));
   };
-  if (b.garment)
-    out.push({
-      name: 'collar_corner',
-      part: 'collar',
-      at: up(collarCorner(head, b.garment)),
-      radius: 0.02 * s,
-      why: "the collar's mitred corner at the bottom of its V",
-    });
   for (const [side, P] of [
     ['l', L],
     ['r', R],
@@ -98,6 +91,13 @@ export function faceCreases(b: FaceBust): IntendedCrease[] {
     0.012,
     'under the lower lip',
   );
+  fold(
+    'nose_root',
+    'skin',
+    [-0.015, 0, 0.015].map((y): Vec3 => [M('nasion')[0], y * s, M('nasion')[2]]),
+    0.016,
+    'the root of the nose, sunk under the brow (deep under a brute’s)',
+  );
   // Neck folds: the nuchal furrow, the submental fold under the jaw, the neck's sides.
   fold(
     'nuchal_furrow',
@@ -152,14 +152,9 @@ export function faceCreases(b: FaceBust): IntendedCrease[] {
       0.025 * s,
       'inside of the mouth and the nostrils, behind the lips and the nose wings (never seen)',
     ),
-    ...regionsOf(
-      'armpit',
-      'skin',
-      pick((v) => Math.abs(bp(v, 1)) > 0.13 && bp(v, 2) < CUT_Z + 0.07),
-      0.025 * s,
-      'armpit fold where the arm is sawn off',
-    ),
   );
+  const form = torsoForm(head, b.character.race.body.shoulders, b.outfit.inset);
+  out.push(...clothCreases(b.outfit, form, s, { move: up }));
   out.push(...hairCreases(b, { head, up, L, R, M, s, fold, pick, at }));
   return out;
 }

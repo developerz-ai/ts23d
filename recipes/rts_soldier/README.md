@@ -5,17 +5,22 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_soldier** in 3D](https://developerz-ai.github.io/ts23d/rts_soldier/) | [![rts_soldier beauty render](out/rts_soldier/hero.png)](out/rts_soldier/hero.png) | [![rts_soldier contact sheet](out/rts_soldier/sheet.png)](out/rts_soldier/sheet.png) |
+| [**▶ rts_soldier** in 3D](https://developerz-ai.github.io/ts23d/rts_soldier/)<br>8.74k / 2.77k / 380 triangles | [![rts_soldier beauty render](out/rts_soldier/hero.png)](out/rts_soldier/hero.png) | [![rts_soldier contact sheet](out/rts_soldier/sheet.png)](out/rts_soldier/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
 The Saltmarch Accord's rifleman (style guide: [`../rts_faction/README.md`](../rts_faction/README.md)).
 Signature features: a domed bone helmet with a **forward chevron crest** (team), a dark visor housing
-with an **amber slit**, a ceramic cuirass strapped over a quilted suit, **team pauldrons** hung from
-the shoulders, a team chest stripe and pack flap, ammunition pouches on the belt, and the boxy **sunlance
+with an **amber slit** and a riveted guard on each cheek, bone ceramic plates strapped over a dark arming
+jacket, laminated **team pauldrons** on the shoulders, a team breastplate and pack flap, ammunition pouches on the belt, and the boxy **sunlance
 carbine** (cooling rings, brass muzzle collar, amber cell) carried low across the body at **port arms**:
 right hand on the grip by the hip, left hand under the shroud, both arms the same length and both hands
 closed round what they hold (joints `grip_r` and `grip_l` prove it).
+
+Every plate (`../_lib/rts/plate.ts`) is a few flat planes that break over a keel, with a chamfer round it
+rubbed paler than its face and a dark return under it; lames tuck under the one above, the knee cop comes
+to a point, leather ties run behind the shins. Bone plates on a bone shell, each one smooth swelling, read as
+lumps: nothing told plate from body. Far away jacket and plates are one bone body again.
 
 The body is the shared figure (`../_lib/rts/figure.ts`): every limb a tube through measured stations, so
 shoulders, elbows, hips and knees are bends of one form and a sleeve grows out of the armhole instead of

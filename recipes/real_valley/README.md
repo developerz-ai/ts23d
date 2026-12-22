@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ real_valley** in 3D](https://developerz-ai.github.io/ts23d/real_valley/) | [![real_valley beauty render](out/real_valley/hero.png)](out/real_valley/hero.png) | [![real_valley contact sheet](out/real_valley/sheet.png)](out/real_valley/sheet.png) |
+| [**▶ real_valley** in 3D](https://developerz-ai.github.io/ts23d/real_valley/)<br>145k / 39.4k / 3.45k triangles | [![real_valley beauty render](out/real_valley/hero.png)](out/real_valley/hero.png) | [![real_valley contact sheet](out/real_valley/sheet.png)](out/real_valley/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -65,6 +65,8 @@ LOD by density: 240 / 120 / 34 cells (≈ 145 k / 39 k / 3.5 k triangles, inside
 - **Merced** (`merced.ts`): 30–50 m wide in life. A bed ~2.5 m deep is cut along its course and the water
   lies level in it, with sand bars; the `riverShows` check fails the build if the ground covers more
   than 1 % of it at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road).
+- **Crags** (`../_lib/terrain/crags.ts`, LOD0/1): steep bare granite carries its own strip of broken faces,
+  laid on the face itself, not in plan, so the walls are as sharp as the floor.
 - **Cut sides** (`rock.ts`): massive granite, no beds; three intrusions with steep contacts; under the
   meadows the glacial trough and its fill of silt, sand and gravel, drawn 280 m deep.
 

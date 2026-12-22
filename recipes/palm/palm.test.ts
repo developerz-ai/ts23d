@@ -8,13 +8,16 @@ import {
   createRng,
   defineAsset,
   dmath,
+  stripRect,
   tree,
   treeReal,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { artMetrics } from '@developerz.ai/ts23d/testing';
+import { stripLeft } from '../_lib/trees/engine-mips.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
 import { frondCards, planFronds } from './crown.ts';
+import { FAR_FROND } from './far-frond.ts';
 import { hands } from './nuts.ts';
 import { CROWN, palm } from './palm.ts';
 
@@ -84,15 +87,26 @@ describe('palm fronds', () => {
       expect((f.rib.at(-1)?.[2] ?? 0) - bud[2]).toBeLessThan(-2);
   });
 
-  it('far, each frond is one folded card of eight triangles, in its own colour', () => {
+  it('far, each frond is one folded comb in its own colour, never a plain blade', () => {
     const m = frondCards(fronds, bud);
-    expect(m.indices.length / 3).toBe(8 * fronds.length);
-    // Eight vertices a card: two folds of (edge, midrib, edge), the bud and the tip.
-    const red = (k: number): number => m.colors[k * 8 * 3] ?? 0;
-    const green = (k: number): number => m.colors[k * 8 * 3 + 1] ?? 0;
-    // A dead frond stays brown (red over green); a tint on the painted cell could only turn it dark green.
-    expect(red(fronds.length - 1)).toBeGreaterThan(green(fronds.length - 1));
+    expect(m.indices.length / 3).toBeLessThanOrEqual(12 * fronds.length);
+    const r = stripRect(FAR_FROND);
+    for (let i = 1; i < m.uvs.length; i += 2) {
+      expect(m.uvs[i] ?? 0).toBeGreaterThanOrEqual(r.v0);
+      expect(m.uvs[i] ?? 1).toBeLessThanOrEqual(r.v1);
+    }
+    // The first frond is a green spear, the last one dead: red over green.
+    const n = m.colors.length;
+    expect(m.colors[0] ?? 0).toBeLessThan(m.colors[1] ?? 0);
+    expect(m.colors[n - 3] ?? 0).toBeGreaterThan(m.colors[n - 2] ?? 0);
   });
+
+  it('LOD2 keeps its leaf area at the box mips an engine builds', () => {
+    for (const left of stripLeft(compile(palm, { lod: 2 }))) {
+      expect(left).toBeGreaterThan(0.75);
+      expect(left).toBeLessThan(1.2);
+    }
+  }, 60_000);
 
   // Half a 32 px palm's crown is its outline, so one pixel costs about 1 %: 0.85, the bar the broad
   // crowns hold, is out of reach here. The palm before this one scored 0.64 from the side.

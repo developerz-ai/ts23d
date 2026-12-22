@@ -8,7 +8,6 @@ import { elf_head } from '../../elf_head/elf_head.ts';
 import {
   BUILD,
   built,
-  expectClothSection,
   expectDarkMouth,
   expectFacePlanes,
   expectInkedFace,
@@ -28,9 +27,6 @@ describe('elf bust', () => {
   });
   it('fails on grey sleeves (D578): garment UVs hold the strip’s scale on every triangle', () => {
     expectTrueSleeves(near);
-  });
-  it('fails on a dark arm cut (D579): the sawn section is the cloth it cuts, in shade', () => {
-    expectClothSection(near, ELF_BUST);
   });
   it('fails on a mask without a mouth: lips, a dark line corner to corner and brows are inked', () => {
     expectInkedFace(far, ELF_BUST);

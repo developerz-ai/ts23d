@@ -83,7 +83,7 @@ function jawPaint(p: readonly [number, number, number], c: readonly [number, num
     : mixRgb(fur, C.whiteShade, smoothstep(M - 0.02, M - 0.07, p[2]) * 0.7);
 }
 
-export const JAW_RES = [0.006, 0.013, 0.03] as const;
+export const JAW_RES = [0.0072, 0.013, 0.03] as const;
 
 /** The jaw about its hinge, opened by HEAD.open and pitched with the head. */
 export function jawMesh(lod: 0 | 1 | 2): Mesh {

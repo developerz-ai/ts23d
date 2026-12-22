@@ -1,15 +1,15 @@
 // The coconut palm's crown: fronds set round the bud at the golden angle, youngest upright in the
 // middle, oldest hanging against the stem. One plan (`planFronds`) serves every LOD: LOD0/1 draw each
-// frond as a swept midrib with its leaflets, LOD2 as one folded card of the painted frond along the same
+// frond as a swept midrib with its leaflets, LOD2 as one folded card of the painted comb along the same
 // midrib, so nothing moves when the LOD switches. Every midrib starts on the bud, inside the stem top.
 
 import {
   add,
-  cellRect,
   cross,
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   merge,
   normalize,
   type Rng,
@@ -18,7 +18,9 @@ import {
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { cellUv } from '../_lib/surface/cells.ts';
 import { barkTube } from '../_lib/trees/bark.ts';
+import { FAR_FROND, FROND_CELLS, outline } from './far-frond.ts';
 
 export interface Frond {
   /** Midrib from the bud to the tip, evenly spaced. */
@@ -105,10 +107,6 @@ function station(rib: readonly Vec3[], t: number): { p: Vec3; way: Vec3; side: V
   return { p: add(a, scale(sub(b, a), x - i)), way, side, up: normalize(cross(way, side)) };
 }
 
-/** Leaflet length along a frond: none on the stalk, longest before the middle, short at the tip. */
-const outline = (t: number): number =>
-  t < 0.16 ? 0 : dmath.pow(dmath.sin(Math.PI * (0.16 + 0.8 * ((t - 0.16) / 0.84))), 0.6);
-
 const BUTT: Vec3 = [0.3, 0.24, 0.13];
 
 /** Midribs as tapering tubes, broad and brown where their bases wrap the bud. */
@@ -140,6 +138,9 @@ export function midribs(fronds: readonly Frond[], lod: 0 | 1, origin: Vec3): Mes
 /** A point on the `plain` row: leaflets carry their colour in their vertices. */
 const PLAIN: Vec2 = [0.5, 0.004];
 
+/** How far a leaflet leans towards the frond's tip per metre it reaches out sideways. */
+const rakeAt = (t: number): number => 0.55 + 0.9 * t;
+
 /** Leaflets as narrow kites, broken over at a third of their length and drooping from there. */
 export function leaflets(
   fronds: readonly Frond[],
@@ -154,7 +155,7 @@ export function leaflets(
       const s = station(f.rib, t);
       const long = f.leaflet * outline(t);
       // Leaflets rake forward, more towards the tip, and alternate a little so the comb is not ruled.
-      const rake = 0.55 + 0.9 * t + 0.08 * (((k * 7) % 5) / 4 - 0.5);
+      const rake = rakeAt(t) + 0.08 * (((k * 7) % 5) / 4 - 0.5);
       for (const hand of [1, -1]) {
         const out = add(scale(s.side, hand), scale(s.way, rake));
         const flat = normalize(add(out, scale(s.up, 0.35 - 0.5 * f.hang)));
@@ -191,36 +192,32 @@ export function leaflets(
   return mb.build();
 }
 
-/** The painted frond's own green, divided out of the tint so a far frond keeps its leaflets' colour. */
-const PAINTED: Vec3 = [0.12, 0.22, 0.05];
-const FOLDS = [0.3, 0.72] as const;
+/** Folds of a far frond: the ones that bow most, neither spears nor hanging, get a third. */
+const FOLDS: readonly (readonly number[])[] = [
+  [0.3, 0.72],
+  [0.24, 0.54, 0.8],
+];
+const BOWED: readonly [number, number] = [6, 21];
+/** The strip's mean brightness, divided out of the tint. */
+const PAINTED = 0.84;
 
 /**
  * Far LOD: one card a frond from the bud to its tip, folded along the midrib and bent with it, eight
- * triangles. Starting short of the bud left the crown hollow round the stem. A tint can only
- * darken the painted green, so yellow and brown fronds are plain blades in their own colour, narrower
- * by the gaps between their leaflets.
+ * or twelve triangles, both halves on the painted comb of far-frond.ts. Starting short of the bud left the
+ * crown hollow round the stem.
  */
 export function frondCards(fronds: readonly Frond[], origin: Vec3): Mesh {
-  const cell = cellRect('foliage_palm');
+  const uv = cellUv(FAR_FROND, FROND_CELLS);
   const mb = new MeshBuilder();
-  for (const f of fronds) {
-    const tint = [0, 1, 2].map((k) => (f.color[k] ?? 0) / (PAINTED[k] ?? 1));
-    const green = Math.max(...tint) < 1.6;
-    const color: Vec3 = green
-      ? [Math.min(1, tint[0] ?? 1), Math.min(1, tint[1] ?? 1), Math.min(1, tint[2] ?? 1)]
-      : scale(f.color, 0.85);
-    const lay = (p: Vec3, n: Vec3, x: number, y: number): number =>
-      mb.vertex({
-        p: sub(p, origin),
-        n,
-        uv: green ? [cell.u0 + (cell.u1 - cell.u0) * x, cell.v0 + (cell.v1 - cell.v0) * y] : PLAIN,
-        color,
-      });
-    const rows = FOLDS.map((t) => {
+  for (const [i, f] of fronds.entries()) {
+    const color = scale(f.color, 1 / PAINTED);
+    const lay = (p: Vec3, n: Vec3, along: number, across: number): number =>
+      mb.vertex({ p: sub(p, origin), n, uv: uv(i, along, across), color });
+    const folds = FOLDS[i >= BOWED[0] && i < BOWED[1] ? 1 : 0] ?? [];
+    const rows = folds.map((t) => {
       const s = station(f.rib, t);
-      const reach = f.leaflet * Math.max(0.45, outline(t)) * (green ? 0.82 : 0.5);
       const drop = f.hang * 1.2;
+      const reach = f.leaflet / dmath.hypot(1, rakeAt(t));
       const edge = (hand: number): Vec3 =>
         add(
           s.p,
@@ -228,31 +225,31 @@ export function frondCards(fronds: readonly Frond[], origin: Vec3): Mesh {
         );
       const lean = (hand: number): Vec3 => normalize(add(s.up, scale(s.side, hand * 0.9 * f.hang)));
       return [
-        lay(edge(-1), lean(-1), 0.12, t),
-        lay(s.p, s.up, 0.5, t),
-        lay(edge(1), lean(1), 0.88, t),
+        lay(edge(-1), lean(-1), t, 1),
+        lay(s.p, s.up, t, 0),
+        lay(edge(1), lean(1), t, 1),
       ] as const;
     });
-    const [first] = rows;
-    if (first) {
-      const bud = station(f.rib, 0);
-      const root = lay(bud.p, bud.up, 0.5, 0);
-      mb.tri(root, first[0], first[1]);
-      mb.tri(root, first[1], first[2]);
-    }
+    const end = (t: number): number => {
+      const s = station(f.rib, t);
+      return lay(s.p, s.up, t, 0);
+    };
+    const [first, last] = [rows[0], rows[rows.length - 1]];
+    if (!first || !last) continue;
+    const bud = end(0);
+    mb.tri(bud, first[0], first[1]);
+    mb.tri(bud, first[1], first[2]);
     for (let k = 0; k + 1 < rows.length; k++) {
-      const [a, b, c] = rows[k] ?? [0, 0, 0];
-      const [d, e, g] = rows[k + 1] ?? [0, 0, 0];
+      const [a, b, c] = rows[k] ?? first;
+      const [d, e, g] = rows[k + 1] ?? last;
       mb.tri(a, e, b);
       mb.tri(a, d, e);
       mb.tri(b, g, c);
       mb.tri(b, e, g);
     }
-    const [a, b, c] = rows[rows.length - 1] ?? [0, 0, 0];
-    const s = station(f.rib, 1);
-    const tip = lay(s.p, s.up, 0.5, 1);
-    mb.tri(a, tip, b);
-    mb.tri(b, tip, c);
+    const tip = end(1);
+    mb.tri(last[0], tip, last[1]);
+    mb.tri(last[1], tip, last[2]);
   }
-  return mb.build();
+  return mappedOnto(mb.build(), FAR_FROND);
 }

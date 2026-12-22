@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/) | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
+| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>96.6k / 21.5k / 6.29k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
 <!-- /t3d:preview -->
 
 One small, attributable block of real city: the West Village between West 10th Street, Bleecker,

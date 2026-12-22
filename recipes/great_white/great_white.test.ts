@@ -23,9 +23,11 @@ import {
   L,
   MOUTH,
   T_DORSAL,
+  T_EYE,
   T_PECTORAL,
   topZ,
   undersideZ,
+  widthAt,
   X_MOUTH,
   xOf,
 } from './anatomy.ts';
@@ -178,18 +180,22 @@ describe('close-up detail', () => {
     expect([...c.positions]).toEqual([...d.positions]);
   });
 
-  it('rings the pupil with its pale band at LOD0 (no ring of the eye fell inside it)', () => {
-    const c = eyeMesh(1, 0).colors;
-    const [r, g, b] = COLOUR.pupilRing;
-    let ring = 0;
-    for (let i = 0; i < c.length; i += 3)
-      if (
-        Math.abs((c[i] ?? 0) - r) < 1e-6 &&
-        Math.abs((c[i + 1] ?? 0) - g) < 1e-6 &&
-        Math.abs((c[i + 2] ?? 0) - b) < 1e-6
-      )
-        ring++;
-    expect(ring).toBeGreaterThan(0);
+  it('has a black eye: nothing in it or on its lid is lighter than the skin round it', () => {
+    const lum = (c: ArrayLike<number>, i: number) =>
+      0.2126 * (c[i] ?? 0) + 0.7152 * (c[i + 1] ?? 0) + 0.0722 * (c[i + 2] ?? 0);
+    const skin = lum(COLOUR.backDark, 0);
+    for (const lod of [0, 1, 2] as const) {
+      const c = eyeMesh(1, lod).colors;
+      for (let i = 0; i < c.length; i += 3) expect(lum(c, i)).toBeLessThan(skin);
+    }
+  });
+
+  it('has a conical snout: from tip to eye the sides stay near a straight cone', () => {
+    // As a dome it was 2.3 times as wide as the cone a fifth of the way back; rounding the tip
+    // off a cone costs 1.63 there and next to nothing by the eye.
+    const cone = widthAt(T_EYE);
+    for (const k of [0.2, 0.35, 0.5, 0.65, 0.8])
+      expect(widthAt(T_EYE * k) / (cone * k)).toBeLessThan(1.85 - 0.85 * k);
   });
 
   it('shows the upper teeth below the lip with the mouth at rest', () => {

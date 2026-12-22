@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/) | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
-| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/) | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
-| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/) | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
+| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>17k / 1.36k / 148 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
+| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>15.7k / 1.47k / 140 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
+| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>17.5k / 1.49k / 148 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -36,22 +36,25 @@ One fracture network (`fractures.ts`: the faces of a warped 3D Voronoi pattern o
 everything that breaks along it, so the features agree with each other.
 1. **Rock** (`body.ts`): an ellipsoid core and three smooth-unioned lobes, displaced, with corners taken off
    by 16 flat chips. Each block of the network stands up to 16 cm proud or shy of the next; empty
-   fractures are open grooves, as wide as a mesh cell (narrower ones came out scalloped).
+   fractures are open grooves, as wide as a mesh cell (narrower ones came out scalloped). At LOD0 a finer
+   network breaks each block's skin into desk-sized tilted facets that meet in creases.
 2. **Craters** (`body.ts`): a bowl half its radius deep, a raised rim and ejecta thinning out to twice the
    radius. The youngest is the mid-sized one facing the hero camera, with a pale floor and rays.
 3. **Ore veins** (`veins.ts`, LOD0/1): 40 % of the fractures are filled. The rock's own triangles are clipped
-   to the band between the fracture's two walls, so a vein is a clean-edged strip that lies on the
-   surface, joins others where blocks meet and thins out where the ore ends. LOD2 paints them.
-4. **Crystals** (`crystals.ts`): 11 / 5 / 3 to a cluster, each a six- (LOD2: three-) sided prism with a pointed
-   end, each facet its own value. Every one is rooted in the rock **as meshed at that LOD**: a ray finds
+   to the band between the fracture's two walls, so a vein lies on the surface, joins others
+   where blocks meet and thins out where the ore ends. At LOD0 the wide ones darken into
+   iron stain at their edges; thin ones and LOD1 take the mean colour. LOD2 paints them.
+4. **Crystals** (`crystals.ts`): 11 / 5 / 2 to a cluster, each a six- (LOD1: five-) sided prism with a pointed
+   end, each facet its own value; at LOD2 a three-sided spike. Every one is rooted in the rock **as meshed at that LOD**: a ray finds
    the mesh, not the field, which a far mesh cuts metres off.
 5. **Loose boulders** (`boulders.ts`): angular blocks, two in three in or beside a crater; none on the crown.
 6. **Colour**: each block its own shade, dust on up-facing ground, dark cracks, iron stain along the veins.
-   Materials in `regolith.ts`. Baked AO at LOD0/1; LOD2 is darkened to match. LOD2's field is grown 0.3 m, which is what its
-   coarse cells shave off, so the outline keeps its size.
+   Materials in `regolith.ts`, painted at life size: 54 texels to a metre of rock (26 before; tested), laid
+   in ribbons that never fold (`../_lib/terrain/ribbon-uv.ts`). Baked AO at LOD0/1; LOD2 is darkened to match. The field is grown 6 cm at LOD1
+   and 0.66 m at LOD2, about what coarse cells shave off, so the outline keeps its size.
 
 A free body: no flat cut. Each LOD rests on its own lowest vertex, sunk 3 cm into z = 0.
-≈ 17.7 k / 1.8 k / 0.31 k triangles per variant.
+≈ 17 k / 1.4 k / 0.15 k triangles per variant: LOD1 and LOD2 inside the rock class's band.
 
 ## Parts the engine needs
 `rock` (the mass; also usable as a collider at LOD2), `ore_veins` (LOD0/1), `ore_crystals` (glow), interact sockets

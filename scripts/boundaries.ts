@@ -3,6 +3,7 @@
 // read: an import written in a comment or quoted in a message string is not an import.
 
 import { posix } from 'node:path';
+import { command } from './lib/command.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
 import { ROOT_TIER, TIERS } from './lib/tiers.ts';
 
@@ -142,6 +143,7 @@ export function checkFile(file: string, source: string): Violation[] {
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   // Tests aren't shipped and may use any tier to build fixtures; src/types holds ambient
   // declarations, not a module.
   const files = (await tsFiles('src')).filter(

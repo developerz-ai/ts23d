@@ -14,6 +14,7 @@ import {
   defineModelCreature,
   dmath,
 } from '@developerz.ai/ts23d';
+import { mendWolf } from './mend.ts';
 import { REAL, WOLF } from './spec.ts';
 import { TRIANGLES } from './steps.ts';
 import { wolfModel } from './surface.ts';
@@ -87,6 +88,8 @@ const sourced: Check = (a) => {
   });
 };
 
+const mended = (m: ReturnType<typeof wolfModel>) => m && mendWolf(m);
+
 export const wolf_hybrid = defineModelCreature({
   name: 'wolf_hybrid',
   description:
@@ -108,5 +111,5 @@ export const wolf_hybrid = defineModelCreature({
   },
   checks: [sourced],
   art: { focal: 'head', shape: 'friendly', grounded: true },
-  model: wolfModel,
+  model: (ctx) => mended(wolfModel(ctx)),
 });

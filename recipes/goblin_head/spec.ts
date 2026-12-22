@@ -41,24 +41,7 @@ export const C = {
   mouth: hex('#3a1010'),
   hairRoot: hex('#b0a890'),
   hairTip: hex('#f0ece0'),
-  shirt: hex('#d8ccaa'),
-  shirtDark: hex('#a89c7a'),
-  vest: hex('#6a4428'),
-  vestDark: hex('#3e2614'),
-  scarf: hex('#9a3020'),
-  hood: hex('#4a5a34'),
-  brass: hex('#c9a24a'),
   plinth: hex('#3a3634'),
-  /** Wear: grime in the linen, dark sweat-stained leather, a newer patch, pale waxed thread,
-   *  road dust, the scarf's sun-faded folds and its muddy ends, a horn toggle. */
-  grime: hex('#7d7052'),
-  vestSweat: hex('#2e1c10'),
-  patch: hex('#8a5a34'),
-  thread: hex('#d2c39a'),
-  dust: hex('#a8987a'),
-  scarfFaded: hex('#b4553c'),
-  scarfMud: hex('#4a2a1c'),
-  horn: hex('#cdbf9a'),
 };
 
 const R = {

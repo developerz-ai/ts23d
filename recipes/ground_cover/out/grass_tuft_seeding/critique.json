@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft_seeding",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,9 +41,9 @@
     },
     "lod": {
       "score": 6.5,
-      "reason": "Culms and heads survive at 34 triangles, but each head is one plain diamond.",
+      "reason": "The far heads are one or two narrow clumps leaning off the stem, no longer one flat diamond, but still plain blades without spikelets.",
       "fixes": [
-        "two offset kites per far head to hint at the clumps"
+        "a painted panicle in the strip for the far heads"
       ]
     },
     "technical": {
@@ -55,28 +55,28 @@
     }
   },
   "renders": {
-    "hero.png": "dfe2ee77be8c1b0cf04f27d706d49a05756189f8e5161f7bb4ccd0f89afd7d9a",
-    "sheet.png": "a19f4bc6fa7df9020e546d7f606557615708a97235b581c0311b1493bf0c4181",
-    "raking.png": "4419a689d2aff54dd0fad228e3c4ec01c720cad6d849b948702c3ff07904b9e1",
-    "raking_detail.png": "c1e71f71cf10742f02806351a3f3cb6147ce08827f0f42e7a450483fa2eec008",
-    "lods.png": "10cefd1d556036fb3fa2bfb7d93d033765fde1cd889a35e3618825e2882e6fd7",
-    "silhouette.png": "b399344d24ad2893b8edf4150e4ef1dd8543a1be7553cf84288c2173d350f5bd",
-    "value.png": "a8f2e163c1540dc41cfc6a42b9c6865c0bedd16e25a7b658809b33686bb40190",
-    "detail.png": "83de89afb67c3aacece3391f58bc98734ff15addac6695ea0175d5c7109ddec7"
+    "hero.png": "11153269a9957d6421fb5373d300bcadb89d30f0eadd9159921d8c594f19be0c",
+    "sheet.png": "86bb7d3f94b8b93a4915c6d0b740de80440bb7a95865cd01695c94a8dca8476f",
+    "raking.png": "d8a7550c75d2dd4d36e5c82b6c3d2c6544a9fbcc0bbac657e9b7ba42cb31ad99",
+    "raking_detail.png": "a26d3f449bfcf27cbbbf76de90946e851c7b857c928da936c0c92c44ff91419e",
+    "lods.png": "0b18f1fcdd9140e18465fb16ddb6da7109c6696f14c58976a824b92ff7c701a9",
+    "silhouette.png": "c522c828712e812e2481b8c49c6d65bb933c3d8e08e6a06f3353035202eb6fbb",
+    "value.png": "8562f35b5add7682cde1ed6e8f3ff3e2e20da4bf68dbbf1fb3e195eba596bbaf",
+    "detail.png": "b83790a68e7d4146e18b383d43e5f3bc1178c2ff85f648193609d9393c4aa961"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.481
+        "iou": 0.478
       },
       {
         "view": "side",
-        "iou": 0.395
+        "iou": 0.414
       },
       {
         "view": "3/4",
-        "iou": 0.4
+        "iou": 0.417
       }
     ],
     "focal": {

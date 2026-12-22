@@ -1,13 +1,13 @@
 {
   "asset": "mountain_range_c",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Two snowy massifs face each other over a winding river: reads at once as an alpine valley.",
+      "reason": "Peaks and shoulders of different sizes either side of a winding valley; no fish bones.",
       "fixes": [
-        "one dominant peak"
+        "a broader summit among the points"
       ]
     },
     "proportions": {
@@ -19,16 +19,16 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Grey gneiss folded and dipping on the cut sides, clean white snow, milky river. The snowfields are flat white without any relief of their own.",
+      "reason": "Grey gneiss, snow in the hollows, forest and river separate well; cliffs are sharp.",
       "fixes": [
-        "a faint blue shade and wind crust on the snow"
+        "lichen and water streaks on the gneiss"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Spurs, side gullies and a gravel-lined river; nothing smaller than a mesh cell.",
+      "score": 7.5,
+      "reason": "Uneven spurs, side valleys with their own woods, broken rock faces.",
       "fixes": [
-        "scatter boulders and gravel bars"
+        "glacier-smoothed slabs low on the walls"
       ]
     },
     "wear": {
@@ -40,9 +40,9 @@
     },
     "lod": {
       "score": 6.5,
-      "reason": "The large snowfields keep their place and most of their edge at LOD2; the outline and river hold.",
+      "reason": "Outline, snow and forest hold; the far walls are smooth.",
       "fixes": [
-        "a baked cover texture for LOD2"
+        "ribs in LOD2's vertex colour"
       ]
     },
     "technical": {
@@ -54,59 +54,59 @@
     }
   },
   "renders": {
-    "hero.png": "df31923e55c88118ab175cec08c2e52b21f04b798c21bbb262014f0c68ba35c8",
-    "sheet.png": "f7760dc9214afb8f1444bad8a9ef26a5925b80fbe13aa2eecacb52923e189464",
-    "raking.png": "d3f5a1bac4084721c158a46aa9eb7a38a579914e32d365c379616d08ee79b704",
-    "raking_detail.png": "4895d1bbc12db45a1b82b93ed3e4c81d3e05e16d0d73d5cf99c7823ef4ab14b1",
-    "lods.png": "f25ca12e5843a66c287c7c177b4519de9d94e0d51c7a4939f30a3befa219e298",
-    "silhouette.png": "52f867cb77915a929c72bf1b2a5660018850d4acc37e8442a459b38d3a41109d",
-    "value.png": "16a3801b4cad124886d3ae1f66b52d8983504bad1428cf651e5688d2f9cc4d9f",
-    "detail.png": "dc7016b22a4fa19a1b7b0db5f7edb02e2a3d2513b89f382beede66c2d8cfda3c"
+    "hero.png": "f068a2acdfb490315e01150cd24b175633fd014c9800f96dcaac6f8d3a4b86e2",
+    "sheet.png": "d452f87b4325ccadc761867e96fe1733fe9dbdef8d3c3268b3fc8c4f501eb250",
+    "raking.png": "2325f45857485c94c4a9af15988dfcd7669744b1d24843178780e7569839d208",
+    "raking_detail.png": "5df12117a9b273f07a01f1587d45a6ca0afbd3790eef607e7346785ce1ffe99f",
+    "lods.png": "c67427f8160b7f7a5a5c79d72efe16accf29c24116c39a95b154b07598912296",
+    "silhouette.png": "f6787b6be45c7d0e8a5c6d2d8719bc7bc71b7174210857efed62108d1f45840a",
+    "value.png": "996cd5cef606cc1924be65126ae32672e5b00b01f787e392a23230e665577407",
+    "detail.png": "6be5850a2f204634fac3bb6703911f02838e6ab0d3f754b39d637b75e1fd233a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.968
+        "iou": 0.969
       },
       {
         "view": "side",
-        "iou": 0.98
+        "iou": 0.96
       },
       {
         "view": "3/4",
-        "iou": 0.992
+        "iou": 0.987
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        175,
-        174
+        177,
+        183
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.978
+          "share": 0.976
         },
         {
           "part": "forest",
-          "share": 0.022
+          "share": 0.024
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.29,
-      "spread": 0.789,
+      "share": 0.287,
+      "spread": 0.795,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.083,
-      "straightShare": 0.72,
-      "taper": 0.691,
+      "acuteShare": 0.026,
+      "straightShare": 0.7,
+      "taper": 0.531,
       "shape": "stable"
     }
   }

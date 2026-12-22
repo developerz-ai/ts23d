@@ -36,10 +36,7 @@ export const C = {
   hairRoot: hex('#8a5620'),
   hairTip: hex('#f6d27e'),
   tunic: hex('#2f5a3a'),
-  tunicDark: hex('#1a3420'),
   cloak: hex('#2a4a5a'),
-  cloakDark: hex('#16303c'),
-  trim: hex('#c8a858'),
   silver: hex('#d8dce0'),
   plinth: hex('#3a3634'),
 };

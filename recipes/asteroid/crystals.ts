@@ -97,6 +97,12 @@ function shard(b: MeshBuilder, s: Shard, rng: Rng): void {
   rim.forEach((e, i) => {
     const f = rim[(i + 1) % n] ?? e;
     const tone = 0.62 + 0.62 * rng.next();
+    // Three sides are a far crystal: one spike from the rock to its tip, a triangle a side, stout
+    // enough to stand for the clump round it.
+    if (n === 3) {
+      face([point(e.a, 2.1 * e.r, 0), point(f.a, 2.1 * f.r, 0), tip], [0, 0, s.h], tone);
+      return;
+    }
     const [a0, a1] = [point(e.a, e.r * 0.85, 0), point(f.a, f.r * 0.85, 0)];
     face([a0, a1, point(f.a, f.r, f.h), point(e.a, e.r, e.h)], [0, 0, f.h, e.h], tone);
     face(

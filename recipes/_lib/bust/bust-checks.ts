@@ -1,5 +1,5 @@
 // What the bust tests measure on a compiled head (not exported): the face's relief, paint noise,
-// UV stretch, the sawn section and the far face's ink. bust.test.ts (goblin), bust-elf.test.ts and
+// UV stretch and the far face's ink. bust.test.ts (goblin), bust-elf.test.ts and
 // bust-human.test.ts read them: one head per file, so three heads build side by side.
 
 import { expect } from 'bun:test';
@@ -13,7 +13,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { skullLandmarks, skullOf } from '../face/skull.ts';
-import { type BustRecipe, SECTION } from './bust.ts';
+import type { BustRecipe } from './bust.ts';
 import { farInk } from './face-forms.ts';
 
 /** Time a suite's `beforeAll` may take to build, ms: heads take seconds, and a busy machine triples
@@ -180,25 +180,6 @@ export function expectFacePlanes(near: CompiledAsset, far: CompiledAsset, b: Bus
  *  strip's scale: a coarse mip, the sheet's rows bled into grey patches down the sleeves. */
 export const expectTrueSleeves = (near: CompiledAsset): void =>
   expect(stretched(part(near, 'clothes'))).toBeLessThan(0.005);
-
-/** D579: the old plug was SECTION itself, a near-black neutral (AO took it to within 0.035 of
- *  it); the darkest cloth in shade, the goblin vest's brown, stands 0.1 off. */
-export function expectClothSection(near: CompiledAsset, b: BustRecipe): void {
-  const saw = b.saw;
-  if (!saw) throw new Error('the fixture bust has no saw');
-  const m = part(near, 'clothes');
-  let face = 0;
-  for (let i = 0; i < m.positions.length; i += 3) {
-    if (
-      Math.abs(saw([m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0])) > 0.001
-    )
-      continue;
-    face++;
-    const [r = 0, g = 0, b2 = 0] = [m.colors[i], m.colors[i + 1], m.colors[i + 2]];
-    expect(dmath.hypot(r - SECTION[0], g - SECTION[1], b2 - SECTION[2])).toBeGreaterThan(0.07);
-  }
-  expect(face).toBeGreaterThan(4);
-}
 
 /** D614: a mouth's line corner to corner, lips and brows, each inked in flat triangles. */
 export function expectInkedFace(far: CompiledAsset, b: BustRecipe): void {

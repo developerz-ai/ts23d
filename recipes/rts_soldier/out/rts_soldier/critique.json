@@ -1,105 +1,105 @@
 {
   "asset": "rts_soldier",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Forward crest, pauldrons, pack with antenna and the carbine slanting across the chest name the trooper in black; front IoU is lower where LOD2 drops the pouches and tassets.",
+      "reason": "Crest, laminated shoulders, pack with antenna and slanting carbine name the trooper; the plates now break the outline at shoulder, elbow and knee.",
       "fixes": [
         "keep one pouch at LOD2"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "About seven heads on real bone lengths, shoulders 0.64 m over the plates, both arms the same length and both hands on the weapon (hero.png, sheet FRONT). The thighs are straight and the neck a little long under the helmet.",
+      "reason": "Seven heads on real bone lengths and both hands on the weapon; the neck is long under the helmet and the legs are thin for the load above them.",
       "fixes": [
         "lower the helmet 1 cm",
-        "more calf and knee shape in the trousers"
+        "more calf under the greaves"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Bone ceramic, olive cloth, leather, gunmetal and amber separate by value and roughness; cloth has little weave at this distance and reads plain.",
+      "reason": "Bone plates over a dark jacket, leather, gunmetal and team red separate at the size it is seen; the ceramic is one even tone per plate.",
       "fixes": [
-        "a stronger canvas weave on the suit"
+        "a slight value step between lames"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Fingers round the grip and shroud, bloused trousers, heeled boots, elbow and knee caps, cuirass collar, webbing and cooling rings hold in raking_detail.png; the backpack is a plain box with slots.",
+      "reason": "Keeled plates with pale chamfers, tucked lames, a pointed knee, riveted cheek guards and shin ties hold in raking_detail.png; the back under the pack is bare jacket and the pack a box.",
       "fixes": [
-        "buckles on the pack straps",
+        "a back plate",
         "panel seams on the pack"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Baked occlusion, muddy boots and chipped team paint on the pauldrons and pack flap; the chips on the pack flap are large torn patches rather than rubbed edges.",
+      "reason": "Mud to the shins and chipped pack flap; the plates themselves are hardly marked, and the chips on the flap are large torn patches.",
       "fixes": [
-        "smaller chips along the pack flap's rim",
-        "dust on the thighs"
+        "scuffs along the knee keel and the cuffs",
+        "smaller chips on the flap"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps crest, pauldrons, weapon and stance at 378 triangles; the pale knee and shin plates disappear, so the lower leg turns from bone to olive.",
+      "score": 6,
+      "reason": "At 380 triangles the crest, red shoulders and weapon hold, but the layered armour becomes one bone body and the lower legs turn olive.",
       "fixes": [
         "colour the front of the far shin bone"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 8.5k / 2.9k / 378, two proven grips; every triangle is on the figure's visible forms.",
+      "reason": "QA PASS at 8.7k / 2.8k / 380, two proven grips.",
       "fixes": [
         "trim the LOD0 cooling rings"
       ]
     }
   },
   "renders": {
-    "hero.png": "af0df3eed90231fb5fb56bf438a25150dbad6ab027cd19b63fdbb53dcb100366",
-    "sheet.png": "82af9f326e03fb979ff8636db12607ece9cc86dd669e69bf9923d347712c920c",
-    "raking.png": "cf02e283c300704871bf9eb4156266fa08605a9fad0e41b2847fcd00016f06d6",
-    "raking_detail.png": "bda4c9c31585fe1f3c065a49415965dc6bbcb296e2a1828a7ae9f8afa982cf52",
-    "lods.png": "fa5592496950b0167ed4128ddb72a38d3552b879bfed41ced0e60166dc5e4f90",
-    "silhouette.png": "139456e015349e88a894a10df15f843dc8485858dd697fd52eba7f4ba9625b56",
-    "value.png": "0909d141f5495b6d07bf8cb113db4a107e10f3a7d8b522f69ecace461a492854",
-    "detail.png": "57f749e742f58b619342e618007662278c2ba24b1fed569a0779cd2742bb9284"
+    "hero.png": "57eadf0c66331530904c3d299eaf6dd8388c212ee83576e480c9ac179ed650e4",
+    "sheet.png": "763995c0d33d3651bc76f87be4099504f8877e9423b6743eaf099f7372945c0c",
+    "raking.png": "c70d5e3492c73ca34c1c485f4386b7f17860e1ccb8518b1f68a17c42c477b32c",
+    "raking_detail.png": "62bde6fa0d8abcc517431b7e4faf37776d660824b98810d19ecc2c64f21e3369",
+    "lods.png": "545f4fda0c1682906bd5a4194bdc69a9c48025482d74b5b1b0850b5e37b5348b",
+    "silhouette.png": "fa9ce80dba3a85dbc1a7a811ffd382c1137dff7131e214e4b04dde647f37e8fe",
+    "value.png": "cddab4f5188ef730e6683ba79829af48fcf56120e73c9ef7f432eab6b8b46087",
+    "detail.png": "183953b9bfa9c2ec1cc9f94ace509b086754dabd27a2735da87c983b0961cbea"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.857
+        "iou": 0.854
       },
       {
         "view": "side",
-        "iou": 0.871
+        "iou": 0.864
       },
       {
         "view": "3/4",
-        "iou": 0.91
+        "iou": 0.906
       }
     ],
     "focal": {
       "peakPart": "visor_frame",
       "peak": [
         397,
-        88
+        89
       ],
-      "focalShare": 0.592,
-      "focalArea": 0.112,
+      "focalShare": 0.555,
+      "focalArea": 0.114,
       "top": [
         {
           "part": "visor_frame",
-          "share": 0.213
-        },
-        {
-          "part": "rifle",
-          "share": 0.155
+          "share": 0.201
         },
         {
           "part": "helmet_trim",
+          "share": 0.164
+        },
+        {
+          "part": "rifle",
           "share": 0.152
         }
       ],
@@ -110,24 +110,24 @@
       ]
     },
     "rest": {
-      "share": 0.23,
-      "spread": 0.584,
+      "share": 0.22,
+      "spread": 0.596,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.19,
+      "rise": 0.176,
       "bands": [
-        0.243,
-        0.295,
-        0.264,
-        0.313,
-        0.423
+        0.247,
+        0.292,
+        0.26,
+        0.304,
+        0.417
       ]
     },
     "shape": {
-      "acuteShare": 0.154,
-      "straightShare": 0.528,
-      "taper": 0.155,
+      "acuteShare": 0.155,
+      "straightShare": 0.537,
+      "taper": 0.101,
       "shape": "stable",
       "declared": "stable"
     }

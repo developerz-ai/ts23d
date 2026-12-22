@@ -9,6 +9,7 @@ import { readPages } from './changelog.ts';
 import { brandChecks } from './conventions-brand.ts';
 import { citationSources, defectCitations } from './conventions-defects.ts';
 import { changelogDocs } from './conventions-docs.ts';
+import { command } from './lib/command.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
 import { lookAlikeSources, lookAlikes } from './lib/look-alikes.ts';
 import { recipeLayout } from './lib/recipe-layout.ts';
@@ -259,6 +260,7 @@ export async function scopedSources(): Promise<Source[]> {
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   const src = await Promise.all((await tsFiles('src')).filter((f) => !isTest(f)).map(read));
   const scripts = await Promise.all((await tsFiles('scripts')).filter((f) => !isTest(f)).map(read));
   const allRecipes = await Promise.all((await tsFiles('recipes')).map(read));

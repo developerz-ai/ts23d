@@ -18,6 +18,7 @@ import {
   readDem,
   readWikidata,
 } from '@developerz.ai/ts23d/data';
+import { cragged } from '../_lib/terrain/crags.ts';
 import { conifers, drawnHeight, groundUV } from '../_lib/terrain/ground.ts';
 import { cellSize, coverAt } from '../_lib/terrain/maps.ts';
 import { riverShows } from '../_lib/terrain/river-shows.ts';
@@ -78,6 +79,7 @@ function build(ctx: BuildContext): void {
     cutBlock(surface, [cells, cells], yosemite(rng, survey, FLOOR), {
       stride: STRIDE[ctx.lod],
       far: ctx.lod === 2,
+      dress: (m) => (ctx.lod === 2 ? m : cragged(m, rng.fork('crags'))),
     }),
   );
   ctx.part(

@@ -15,6 +15,7 @@ import { type CompiledAsset, compile, type Lod } from '../src/core/index.ts';
 import { toGlb } from '../src/export/index.ts';
 import { runLodQa, runQa } from '../src/qa/index.ts';
 import { workers } from './lib/budget.ts';
+import { command } from './lib/command.ts';
 import { recipeFolders } from './lib/files.ts';
 import { comparePrints, exitCode, type Print, type Prints, printLines } from './lib/fingerprint.ts';
 import { pool } from './lib/pool.ts';
@@ -111,4 +112,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return exitCode(diff);
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+if (import.meta.main) {
+  await command(import.meta, ['--save', '--one', '--json']);
+  process.exitCode = await main(process.argv.slice(2));
+}

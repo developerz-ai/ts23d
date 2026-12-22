@@ -1,65 +1,129 @@
 {
   "asset": "face_dwarf",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "Hair locks break the cap outline, the moustache sits on the lip and the beard reads in every view; the temple flyaway is gone, but in hero.png the beard still hangs as two separate clumps (jaw and chin) with a gap between them.",
+      "score": 7.5,
+      "reason": "The full beard now joins the hair at the jaw with no gap and reads as one spade from the front and the side; broad quilted shoulders finish it.",
       "fixes": [
-        "fill the beard between the cheek and chin clumps so it reads as one mass",
-        "clip the few strands that stick out at the nape in SIDE"
+        "let the moustache tips break the beard's outline"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "The nose is broader and a brow scar shows; the face still reads young and smooth for a dwarf (shallow nasolabial folds, no lid sag).",
+      "reason": "Broad nose, ruddy cheeks and a low brow say dwarf; the head is still a man's height on the bust.",
       "fixes": [
-        "deeper nasolabial folds and lid sag as displacement"
+        "shorten the face 5 %"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The collar is a real olive band with a clean hem, the skin carries pores and broken rose mottling, and the stubble under the beard edge reads as a filled shadow. The beard now shows finer strand texture with more value range and darker roots, and the scalp hair has fewer pale flat card patches, though neither shows a sheen band in hero.png. The skin grain is more even but pores read a little weaker than before; the eyebrows are flat brown slabs; the tunic is still a flat ribbed red with an airbrushed pale wash over the shoulders, though the rib now runs unbroken across the near shoulder in hero.png.",
+      "score": 6,
+      "reason": "Madder wool, leather, brass and hair separate. The beard is one brown with little light and dark, and the rib of the wool is coarse.",
       "fixes": [
-        "a wool strip with fibre noise on the tunic instead of the flat rib",
-        "lower the airbrushed shoulder fade so the red reads as dyed wool",
-        "a visible sheen band on the beard and hair so they stop reading matte"
+        "tone the beard from dark at the chin to pale at the tips"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Moustache, beard with finer strands, hair locks, pores and a denser stubble edge hold in hero.png; the face still has no age wrinkles (crow's feet, forehead lines) at the portrait distance and the tunic has no seams, folds or hem.",
+      "score": 7,
+      "reason": "Quilted channels, a studded yoke with two rows of stitching and two buckled straps: the best made of the five outfits. The beard's locks are straight and even.",
       "fixes": [
-        "LOD0 wrinkle displacement (forehead lines, crow's feet) driven by age",
-        "seams and a few folds on the tunic"
+        "two plaits or a ring in the beard"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Wind-reddened nose and cheeks, pale scar marks on the brow and nose bridge in FRONT, and collar grime and sun-faded shoulders now show on the tunic; the beard and hair are clean and unkempt only by card noise.",
+      "score": 5,
+      "reason": "The leather is paler at its edge; no scorch or soot on a smith's coat.",
       "fixes": [
-        "dirt at the tunic hem and a few grey hairs in the beard"
+        "scorch marks and soot on the yoke"
       ]
     },
     "lod": {
-      "score": 5,
-      "reason": "FAR LOD2 face is smooth and the eyes and nose hold; the far beard is now notched with a moustache, but it is far shorter than the chest-length LOD0 beard and a lighter tan, so it reads as a fist held at the mouth; the hair is still a plain cap.",
+      "score": 4.5,
+      "reason": "The far beard is a smooth flap of clay with a jagged notch, and the straps and studs are gone. Coat and yoke keep their colours.",
       "fixes": [
-        "lengthen the LOD2 beard to match the LOD0 silhouette (to the chest) and match its brown",
-        "keep a few locks on the LOD2 hair cap"
+        "a far beard of three tapered locks in two tones"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA clean; 78.3k / 16.3k / 3.8k tris, 4 / 4 / 3 draws; heavy for a bust.",
+      "score": 8,
+      "reason": "77.2k / 16.5k / 4.0k in 4 draws, QA clean; LOD1 is right at its limit.",
       "fixes": [
-        "coarser beard cell at LOD1 and fewer beard cards at LOD0"
+        "fewer moustache cards at LOD1"
       ]
     }
   },
   "renders": {
-    "hero.png": "1c83821c8948a0bfcab0d0ec398ade2363709bc839840eaeae032ed62d036139",
-    "sheet.png": "0814eed6d3d4682cbbb3fd97ddc83ccf3752eb41c135359c04a079d801ba469c"
+    "hero.png": "4213ca549648950bef646e7d0f97d78c7caed840d9c1c42e3bc78cbf45eba4b5",
+    "sheet.png": "7c1ad705ff6513ea6df398e56e9bcaf45fe10c61c6d6cd6cb384c15f68c894d2",
+    "raking.png": "f89e25f82044cbaf3496034a2c8fbc4582509186730660b025801bd19d2386b1",
+    "raking_detail.png": "33381b236fd4a918ee98bbdf470d669fc2b47fa6ecf47cf7d48dfbdcb7328069",
+    "lods.png": "66a32ee178a64762f65f91371520385e49d429a2e32eb4ab5613b200efd9079e",
+    "silhouette.png": "5feb21f331a157a40f08c650ba7f307ae0636e660374b075c6c5a514bf314374",
+    "value.png": "f47ab628e7e43f02f41aa76eb1c63792a0768ca974bc9600ca484bb3615ab644",
+    "detail.png": "ca7db7b62a913bed73828b708c8d0ae90fde151a9154afb452a2f871f37d2493"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.932
+      },
+      {
+        "view": "side",
+        "iou": 0.93
+      },
+      {
+        "view": "3/4",
+        "iou": 0.939
+      }
+    ],
+    "focal": {
+      "peakPart": "hair_strands",
+      "peak": [
+        503,
+        278
+      ],
+      "focalShare": 0.278,
+      "focalArea": 0.245,
+      "top": [
+        {
+          "part": "hair_strands",
+          "share": 0.647
+        },
+        {
+          "part": "skin",
+          "share": 0.278
+        },
+        {
+          "part": "clothes",
+          "share": 0.065
+        }
+      ],
+      "declared": [
+        "skin"
+      ]
+    },
+    "rest": {
+      "share": 0.463,
+      "spread": 0.64,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.259,
+      "bands": [
+        0.233,
+        0.312,
+        0.351,
+        0.468,
+        0.415
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.315,
+      "straightShare": 0.441,
+      "taper": 0.281,
+      "shape": "aggressive"
+    }
   }
 }

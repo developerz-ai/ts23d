@@ -13,6 +13,7 @@ import { rename, rm } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { workers } from './lib/budget.ts';
+import { command } from './lib/command.ts';
 import { keepCritiques } from './lib/critique.ts';
 import { packPool } from './lib/pool.ts';
 import { tempOut } from './lib/unit-renders.ts';
@@ -120,4 +121,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return done.every(Boolean) ? 0 : 1;
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+if (import.meta.main) {
+  await command(import.meta, ['--force']);
+  process.exitCode = await main(process.argv.slice(2));
+}

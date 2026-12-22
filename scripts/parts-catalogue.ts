@@ -12,6 +12,7 @@ import {
   type ParamInfo,
   type PartInfo,
 } from '../src/index.ts';
+import { command } from './lib/command.ts';
 
 const DIR = 'recipes/_parts';
 
@@ -87,6 +88,7 @@ export async function writeCatalogue(
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--check']);
   const { PARTS, catalogue } = await import('../recipes/_parts/index.ts');
   const rows = catalogue();
   if (process.argv.includes('--check')) {

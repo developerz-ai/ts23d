@@ -8,6 +8,7 @@
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ts23dError } from '../src/core/index.ts';
+import { command } from './lib/command.ts';
 
 export const REPO = 'https://github.com/developerz-ai/ts23d';
 export const NPM = 'https://www.npmjs.com/package/@developerz.ai/ts23d/v';
@@ -204,6 +205,7 @@ export async function writePages(changelog: string, cwd = process.cwd()): Promis
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--check']);
   const changelog = await Bun.file('CHANGELOG.md').text();
   if (process.argv.includes('--check')) {
     const found = drift(changelog, await readPages());

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/) | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
+| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>116k / 30k / 4.4k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { createRng, sculptField, sdf, slopeWithJump, type Vec3 } from '@developerz.ai/ts23d';
+import { createRng, dmath, sculptField, sdf, slopeWithJump, type Vec3 } from '@developerz.ai/ts23d';
 import { hairSculpt, scalpOf } from './hair.ts';
 import { beardBody, moustacheOf } from './hair-beard.ts';
 import { faceHead } from './head.ts';
@@ -142,5 +142,21 @@ describe('scalp field', () => {
     const before = scalpOf(moved);
     moved.mesh.p[2] = (moved.mesh.p[2] ?? 0) + 0.01;
     expect(scalpOf(moved)).not.toBe(before);
+  });
+
+  it('fails on daylight through the beard from the side: hair hangs along the whole jaw', () => {
+    const pog = head.map(MIDLINE.pogonion);
+    const men = head.map(MIDLINE.menton);
+    const jaw = head.map(LEFT.jawline);
+    const near = body(0);
+    // With one lock at the chin and one at the jaw's angle, nothing hung between them.
+    for (let k = 0.05; k <= 1; k += 0.05) {
+      const p: Vec3 = [
+        pog[0] - 0.012 * s + (jaw[0] - pog[0] + 0.012 * s) * k,
+        Math.abs(jaw[1]) * 0.95 * dmath.sin((k * Math.PI) / 2),
+        men[2] + (jaw[2] - men[2]) * k - 0.035 * s,
+      ];
+      expect([k.toFixed(2), near(p) < 0]).toEqual([k.toFixed(2), true]);
+    }
   });
 });

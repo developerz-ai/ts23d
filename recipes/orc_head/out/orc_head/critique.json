@@ -1,132 +1,67 @@
 {
   "asset": "orc_head",
-  "reviewer": "agent-panel",
-  "overall": 5.6,
+  "reviewer": "agent",
+  "overall": 6.5,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "panel-1: Clearly an armoured orc warrior bust: spiked dome pauldrons, topknot, swept ears, lower tusks and a hulking trapezius read in every black view. Side view is a lumpy pear where the skull, traps and pauldron merge, and the beard's blocky rectangle flattens the jaw line in front. | panel-2: Strong, readable outline: spiked pauldrons, topknot, pointed ears, tusks and a wide neckless mass say armoured orc in every view. The front outline is a clear cross shape. Weak points: the topknot is a thick bent hose rather than hair, the tusks do not break the outline in front view, and the side view is a round ball with the face barely projecting. | panel-3: Front silhouette is instantly an orc warlord: wide spiked pauldrons, topknot, pointed ears, massive trapezius. The side view weakens it: head and torso merge into one pear/egg blob with no jaw-to-neck break, and the tusks barely break the outline.",
+      "score": 7.5,
+      "reason": "Spiked pauldrons, topknot, tusks and a mass of neck and shoulder: the clearest outline of the busts.",
       "fixes": [
-        "Separate the jaw from the traps in side view with a deeper under-jaw shadow line and a forward-thrust lower jaw",
-        "Taper the beard to a point or braids so it breaks the rectangular front block",
-        "Make the ears larger and angled outward so they clear the skull outline",
-        "Rebuild the topknot as a bound tail of strands with a flared end",
-        "Lengthen and splay the tusks so they clear the cheeks in front view",
-        "Push the brow and jaw forward in profile so the face projects past the chest",
-        "Push the lower jaw forward and down so an underbite and jaw corner separate head from trapezius in side view",
-        "Lengthen the tusks so they clear the upper lip and read in silhouette",
-        "Flatten the back of the torso and add a shoulder-blade plane so the side reads as a body, not an egg"
+        "thin the topknot: it reads as a bent hose"
       ]
     },
     "proportions": {
-      "score": 5.5,
-      "reason": "panel-1: Good orc mass: no visible neck, huge traps, heavy brow. But the cranium is a tall narrow egg rising above a smallish face, the nose is a soft blob, the eyes sit high and tiny under the brow, and the lower jaw (which carries the tusks) is not wide or protruding enough; tusks look stuck on rather than rooted in an underbite. Pauldrons are large relative to the shoulder they sit on. | panel-2: Heavy jaw, wide skull and bull neck fit an orc, and the pauldrons are a believable size. Errors: the eyes are tiny glowing dots set high and close with no visible eyeball or lids, the nose is a soft lump, the ear is a thin vertical blade with no concha, the skull is a smooth egg merging into a spherical torso with no trapezius, clavicle or pectoral forms, and the lower teeth sit as a row of pegs on the lip. The pauldrons float beside the body without straps to the torso. | panel-3: Heavy brow, wide nose and huge trapezius are on-model for an orc, but the cranium is a smooth tall dome that is too small at the back, the ears are tiny and placed high above the eye line, eyes are tiny glowing slits sunk without lids, and the tusks root in the lip corners rather than the lower jaw.",
+      "score": 7,
+      "reason": "Heavy brow, wide jaw and small eyes hold together; the head sits low in the shoulders.",
       "fixes": [
-        "Lower and widen the cranium; push the brow ridge forward as a heavy shelf",
-        "Widen and protrude the mandible so tusks emerge from a clear underbite",
-        "Define the nose with a broad flattened bridge and flared nostrils",
-        "Scale the pauldrons down ~10% or widen the deltoids under them",
-        "Model real eyeballs in deep orbits under the brow; keep the glow as emissive iris only",
-        "Sculpt nostrils and a broad nose with alar wings",
-        "Give the ears thickness, a concha and a notched rim",
-        "Add trapezius, clavicles and pectoral planes to the torso mass",
-        "Seat the teeth in a lower gum line; attach pauldrons with visible straps and buckles to the harness",
-        "Widen the jaw and cheekbones and lower the cranium height for a brutish wide-low skull",
-        "Move ears down to brow-to-nose height and enlarge them",
-        "Seat the tusks in a protruding lower jaw with visible gums",
-        "Give the eyes modelled lids under the brow shelf instead of emissive dots"
+        "bring the ears up to the eye line"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "panel-1: Best material separation of the set: steel pauldrons reflect with a proper highlight and rust bleeding at rivets, bone spikes and tusks read as ivory, leather belt is brown and matte, skin has a mottled green with some sheen. Weak spots: the fur cape is smooth clay with no hair, the beard is dense but flat, and the topknot hair is a smooth rubbery tube. | panel-2: Best material read of the set: steel pauldrons are metallic with highlights and rust patches, bone spikes and tusks are matte ivory, leather strap is brown with a metal buckle, skin is mottled green. Skin is uniformly rough with a cloth-like grain, the topknot and the fur mantle read as brown clay, and the rust is orange decals rather than pitted metal. | panel-3: Steel pauldrons read as metal with specular, rivets and rust bleed; bone spikes and tusks separate as ivory; the leather belt and fur mantle read by hue. Skin is a uniform olive with odd pale vertical streaks on the face; the beard is a dark noisy curtain; the topknot looks like brown plastic.",
+      "score": 6.5,
+      "reason": "Worn plate, fur, leather and skin separate well; the iron has a true dark sheen. The beard is a flat dark fringe.",
       "fixes": [
-        "Give the cape fur cards or a fur shell with a ragged edge instead of a smooth draped slab",
-        "Make the topknot a braided strand set with roughness variation, not a smooth tube",
-        "Add skin roughness variation and subtle warmer tint at lips, ears and knuckles of the face",
-        "Add specular variation to skin and a pore normal in place of the woven grain",
-        "Give the topknot and fur mantle strand cards or a fur normal with anisotropy",
-        "Raise rust roughness and add height so it pits the steel; add edge wear highlights on plate rims",
-        "Yellow the tusk roots and add fine cracks",
-        "Replace the pale face streaks with deliberate war paint or scars with edges",
-        "Give the topknot strand clumping and a leather wrap instead of a smooth tube",
-        "Add skin colour zoning (darker brow and knuckles of the face, warmer lips and ears)",
-        "Raise roughness on the fur mantle and add tip highlights"
+        "two tones in the beard"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "panel-1: Pauldrons have rivets, layered lames, banding and spikes; belt has a buckle; a bone-bead necklace and warpaint streak add interest. The face is softer: few wrinkles, little scarring relief, teeth are small pegs, and ears lack inner structure. The fur cape and back are underdeveloped. | panel-2: Rivets on the plates, layered lames, a buckle, a bone-bead necklace, strand beard, brow hairs and facial scars give real density, and the detail map is busy across the armour. Close up the back is weak: the topknot is a smooth tube with fused finger-like strands, the fur mantle is a draped sheet with drip-shaped ends, the skin is featureless on skull and back, and the beard is straight vertical cards with a hard top edge on the cheeks. | panel-3: Best detail of the set: riveted layered pauldrons, bone-bead necklace, buckle, belt, teeth row, brow wrinkles. Still missing scars, skin pores, ear structure, stitching on the leather and fur strand definition.",
+      "score": 7,
+      "reason": "Rivets, rolled plate rims, a torn baldric, beads, scars and teeth. The beard's locks are straight.",
       "fixes": [
-        "Sculpt brow furrows, nose-bridge creases and a raised scar across the face",
-        "Model gums and a fuller lower tooth row with the tusks set in sockets",
-        "Add straps and buckles holding the pauldrons to the torso",
-        "Detail the inner ear and add a ring or notch",
-        "Add wrinkles at the brow, nose and neck folds and veins on the skull",
-        "Replace the mantle with layered fur tufts and a stitched leather edge",
-        "Blend the beard into the cheeks with shorter cards and stubble; vary card direction",
-        "Add dents, scratches and a rolled edge to the pauldron plates",
-        "Add scars across brow and cheek, nicks in the ears and ear rings",
-        "Stitch the belt and add a strap holding each pauldron",
-        "Sculpt fur clumps on the mantle edge"
+        "break the beard into clumps"
       ]
     },
     "wear": {
-      "score": 5.5,
-      "reason": "panel-1: Some history: rust stains under rivets, scuffed steel, warpaint smear, ragged cape edge. Skin is too clean and evenly coloured, the steel is still mostly mirror-polished, and there are no dents or chipped edges on the armour. | panel-2: Rust on the pauldrons, pale scars across the cheek and brow, stained teeth and a ragged mantle tell some history. The rust sits in flat mid-panel patches rather than under rivets and in plate overlaps, the steel has no dents or cuts, the leather is clean, and both pauldrons wear nearly the same. | panel-3: Rust bleeding from rivets and a ragged mantle give the armour some history. Skin and tusks are clean, armour has no dents or scratches, and the face streaks look like texture error rather than story.",
+      "score": 6.5,
+      "reason": "Rust, scratches and a torn strap: the best worn of the set.",
       "fixes": [
-        "Add dents and edge chipping to pauldron rims and dull the steel in recesses",
-        "Put battle scars, dirt and sweat sheen on the face and shoulders",
-        "Stain and fray the belt edges and dirty the bone beads",
-        "Drive rust from rivets, plate overlaps and lower edges with streaks running down",
-        "Add sword nicks and dents to one pauldron and a broken spike tip",
-        "Darken and crack the leather strap at the buckle holes",
-        "Add grime in skin folds and a chipped tusk",
-        "Dent and scratch the pauldrons, especially the leading edges",
-        "Chip a tusk and stain the tusk bases",
-        "Add dirt and dried blood in skin folds and under the beard"
+        "dirt in the fur"
       ]
     },
     "lod": {
-      "score": 4.5,
-      "reason": "panel-1: LOD2 keeps the outline, pauldrons, spikes and topknot well, but the beard collapses into a smooth brown sack hanging off the chin, the eyes become flat orange hexagons, and the ears nearly vanish. The face identity shifts at mid distance. | panel-2: LOD2 keeps the main blocks (green body, grey pauldrons, spikes, topknot) so the far outline holds. But the beard turns into a smooth dark brown bib that looks like a bag hung from the chin, the eyes become oversized orange hexagons, the ears shrink to stubs, the pauldron lames, rust, belt and necklace vanish, and the tusks become thin spikes at a different angle. The face would pop visibly on the switch. | panel-3: LOD2 keeps the outline and pauldrons, but the beard becomes a solid brown blob covering the mouth like a muzzle, eyes become flat octagons, the brow and wrinkles vanish and the fur mantle is gone. Clear pop on the face at the switch.",
+      "score": 5,
+      "reason": "The far beard is a flat brown plate stuck on the chin and the far tusks are thorns; armour and fur hold.",
       "fixes": [
-        "Build the LOD2 beard as a tapered shell with a few strand cards, matching LOD0 value",
-        "Keep a rounded eye shape with a darker socket at LOD2",
-        "Preserve ear volume in the LOD2 mesh",
-        "Shape the LOD2 beard shell to the LOD0 beard outline with a ragged lower edge and matching colour",
-        "Keep eye glow the same screen size as LOD0",
-        "Keep ear length and tusk angle at LOD2",
-        "Keep the leather strap and rust tint as vertex colour at LOD2",
-        "Replace LOD2 beard blob with a tapered, jagged beard card shape matching LOD0 colour",
-        "Keep the brow shelf and eye sockets as geometry so eyes sit under the brow",
-        "Keep a simplified mantle silhouette at LOD2"
+        "shape the far beard as a wedge with a darker root"
       ]
     },
     "technical": {
-      "score": 5,
-      "reason": "panel-1: QA clean, but 115k triangles at LOD0 is heavy for a bust; density map shows a lot spent on armour rings and beard strands while the face stays soft. LOD1 at 30k is still large; LOD2 at 4.4k holds the outline but not the beard. | panel-2: QA is clean, but 115k triangles at LOD0 is heavy for a bust, roughly double the other heads, with much of it in beard cards and smooth pauldron domes while the skull, torso and topknot stay unsculpted. LOD2 at 4.4k is the highest of the set and still loses the beard shape and ears. | panel-3: QA clean, but 115k tris at LOD0 is very heavy for a bust; much is in the beard strands and smooth pauldron rings. LOD1 30k and LOD2 4.4k are steep but acceptable.",
+      "score": 7,
+      "reason": "115.5k / 30.0k / 4.4k in budget; LOD2 has four triangles to spare.",
       "fixes": [
-        "Cut beard strand count and pauldron ring segments; spend the saved budget on facial planes",
-        "Target LOD1 around 15-20k",
-        "Remove hidden interior faces under the pauldrons and cape",
-        "Cut beard card count and pauldron dome segments; aim for 60-70k at LOD0",
-        "Move saved triangles to eyes, nose, ears and torso anatomy",
-        "Add a LOD2 colour-block and silhouette match check for the beard and ears",
-        "Reduce beard strand count and pauldron ring segments; target ~60k at LOD0",
-        "Spend saved triangles on face forms (jaw, lids, ears)"
+        "thin the hidden torso under the pauldrons"
       ]
     }
   },
   "renders": {
-    "hero.png": "49a718b6ed8d0368261cf917293ae17f48ce6ba338d07433bf5006583c9b797a",
-    "sheet.png": "7a1c15f46e0f9d163e6241b05e348d33d892f81b1281948d0150f9e9aac07f02",
-    "raking.png": "dcc3d0440eede31cac4fcaf3af13e95f70291d70c4bf081314b21de6ce315d72",
-    "raking_detail.png": "ea76616afafd398341d8377f73c44563de1efc2859de99e020ac14e94fa0f74a",
-    "lods.png": "425a98110662fa65fde8d8b9c36309384ade1f49e6f16fff280a37a3b534b78d",
-    "silhouette.png": "2dbe1418cb46bfd8074a7beb8219a4015c06154329b0413d807e7b8ae565ae25",
-    "value.png": "27c94bd9b616c1ceacdc53c263e61624902f85cb3c68e55cee92b3f69a305ec9",
-    "detail.png": "298df810c3ccce93fd8392829c94d9910494ea3bddfb899c4524b4cf6670dc59"
+    "hero.png": "ed65e9e6571522d8097e010268446b076678e5b1de0468309de5f42c5ed0212c",
+    "sheet.png": "bce0e0c93699511002a1026fdbaade28921d7ffa6f09753b5ce989d5cc1b3730",
+    "raking.png": "4afae5893fc6c09fb729d8da935bda4fdb07ede2ea819497e6e9e3e85f24f510",
+    "raking_detail.png": "7f515fa7df1983e68825eb04826c870e74562f70cf9c23f592efcf269f76e68d",
+    "lods.png": "ac85a2274111920e7442a016e105916457f8ef4f0b5eb0005849c98f28922a51",
+    "silhouette.png": "d843d58a1ea10d3852b8126bb9b7a9227bd003e1720276d60b8b0fbfad092f31",
+    "value.png": "d09238d50e907809ac9dbf6f4cb863dc6db2b772fbe57bc80d292db6a0c72f22",
+    "detail.png": "fc5e093f96507afb26452ee31daa22afb752e0984ae95fecda77f1fe0170c1bb"
   },
   "metrics": {
     "silhouette": [
@@ -136,7 +71,7 @@
       },
       {
         "view": "side",
-        "iou": 0.93
+        "iou": 0.931
       },
       {
         "view": "3/4",
@@ -149,7 +84,7 @@
         201,
         288
       ],
-      "focalShare": 0.151,
+      "focalShare": 0.152,
       "focalArea": 0.286,
       "top": [
         {
@@ -158,11 +93,11 @@
         },
         {
           "part": "head",
-          "share": 0.151
+          "share": 0.152
         },
         {
           "part": "spikes",
-          "share": 0.08
+          "share": 0.078
         }
       ],
       "declared": [
@@ -175,10 +110,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.226,
+      "rise": 0.23,
       "bands": [
-        0.224,
-        0.233,
+        0.221,
+        0.234,
         0.326,
         0.365,
         0.385
@@ -190,48 +125,5 @@
       "taper": 0.44,
       "shape": "friendly"
     }
-  },
-  "panel": {
-    "reviews": [
-      {
-        "reviewer": "panel-1",
-        "overall": 5.6,
-        "scores": {
-          "silhouette": 7,
-          "proportions": 5.5,
-          "materials": 6,
-          "detail": 6,
-          "wear": 5.5,
-          "lod": 4.5,
-          "technical": 5
-        }
-      },
-      {
-        "reviewer": "panel-2",
-        "overall": 5.8,
-        "scores": {
-          "silhouette": 7,
-          "proportions": 6,
-          "materials": 6.5,
-          "detail": 6,
-          "wear": 5.5,
-          "lod": 4.5,
-          "technical": 5
-        }
-      },
-      {
-        "reviewer": "panel-3",
-        "overall": 5.4,
-        "scores": {
-          "silhouette": 6.6,
-          "proportions": 5,
-          "materials": 5.8,
-          "detail": 5.6,
-          "wear": 5.4,
-          "lod": 4,
-          "technical": 5.2
-        }
-      }
-    ]
   }
 }

@@ -4,6 +4,7 @@
 // a render or a shipped number (src/, recipes/, the gallery, examples; tests too): its last bit
 // differs between CPUs and C library versions. `dmath` from src/core is the same bits everywhere.
 
+import { command } from './lib/command.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
 
 /**
@@ -263,6 +264,7 @@ const entropyChecked = (f: string): boolean =>
   (f.startsWith('src/') || f.startsWith('recipes/')) && !f.endsWith('.test.ts') && !isAllowed(f);
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   const files = (await Promise.all(LIBM_ROOTS.map((r) => tsFiles(r.slice(0, -1))))).flat();
   const violations = (
     await Promise.all(

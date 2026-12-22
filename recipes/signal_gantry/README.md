@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/) | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
-| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/) | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
+| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>8.98k / 3.87k / 944 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
+| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.3k / 5.35k / 1.43k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

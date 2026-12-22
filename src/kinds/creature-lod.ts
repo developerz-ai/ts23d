@@ -9,6 +9,7 @@ import { affine, type Lod, type Mesh, Ts23dError, type Vec3 } from '../core/inde
 import { type BakeSource, withBakeSource } from '../passes/index.ts';
 import type { Field } from '../primitives/index.ts';
 import type { Bones } from './creature-bones.ts';
+import { smoothstep, v3 } from './creature-curve.ts';
 import type { Piece, Relief } from './creature-mesh.ts';
 import type { Surface } from './creature-spec.ts';
 import { relief } from './creature-surface.ts';
@@ -20,7 +21,7 @@ const LOD_SCALE_LEGLESS = [1, 2, 3.5] as const;
 const HEAD_RES = [0.017, 0.033, 0.11] as const;
 
 /** Cell growth of the hero LOD0 over plain LOD0 (triangles fall ≈ with the square). */
-export const HERO_CELL = { body: 3, head: 2.2, eye: 1.5 } as const;
+const HERO_CELL = { body: 3, head: 2.2 } as const;
 
 /** Body sculpt cell at LOD0, metres. */
 export function bodyRes(b: Bones): number {
@@ -83,6 +84,34 @@ export function creatureCells(
 
 /** Sculpts are near-exact distances; relief and strokes stretch them (sphere-trace bound). */
 const LIPSCHITZ = 2;
+
+/**
+ * The body's relief at an LOD. LOD0: the skin's own, gone over the feet and the tail's tip: its
+ * depth follows the body's cell, and 11 mm of it tore open a bear's toes, 17 mm thick and meshed at
+ * half that cell (a paw's hair is short besides), as 2 mm pinched a fox's tail tip off into a
+ * button. LOD2: coarse cells cut convex curves short, so the
+ * shell grows back by ⅕ cell, fading to nothing at the soles so the feet stay on z = 0.
+ */
+export function bodyRelief(
+  b: Bones,
+  surface: Surface,
+  lod: number,
+  { res, res0 }: Pick<CreatureCells, 'res' | 'res0'>,
+): Relief | null {
+  if (lod === 1) return null;
+  if (lod === 2) {
+    const amp = res * 0.2;
+    return { amp, at: (q) => amp * smoothstep(0, res, q[2]) };
+  }
+  const skin = relief(surface, res0, Math.max(res0 * 4, b.height * 0.04), 7);
+  const foot = Math.max(0, ...b.legs.map((l) => l.footSize[2]));
+  if (!skin) return null;
+  const [end, before] = [b.tail[b.tail.length - 1], b.tail[b.tail.length - 2]];
+  const thin = (q: Vec3): number =>
+    (foot > 0 ? smoothstep(foot * 1.3, foot * 2.6, q[2]) : 1) *
+    (end && before ? smoothstep(before.r, before.r * 3, v3.len(v3.sub(q, end.at))) : 1);
+  return { amp: skin.amp, at: (q) => skin.at(q) * thin(q) };
+}
 
 /** The relieved field sculptPiece would mesh: relief only near the surface. */
 export function relieved(f: Field, r: Relief | null): Field {

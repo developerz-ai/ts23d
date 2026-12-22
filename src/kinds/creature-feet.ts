@@ -179,6 +179,8 @@ const BURIED = 0.003;
  * toe: a fox's 2 cm paw buries its claws as surely as a bear's, at any chest width, limb
  * thickness or sculpt cell. A knuckle thinner than 4 mm (semi-axis) buries three quarters of it
  * instead, so the root keeps a positive radius (a negative one turned the claw inside out, D345).
+ * `cell`: the toe's mesh cell, metres. Its flat faces cut inside the ellipsoid, on a bear's 12 mm
+ * cells deeper than `BURIED`, so the root sinks half a cell at least.
  */
 export function clawRoot(
   semi: Vec3,
@@ -186,9 +188,10 @@ export function clawRoot(
   t: Vec3,
   dir: Vec3,
   wide: number,
+  cell = 0,
 ): { base: Vec3; radius: number; sunk: number } {
   const thin = Math.min(semi[1], semi[2]);
-  const bury = Math.min(BURIED, thin * 0.75);
+  const bury = Math.min(Math.max(BURIED, cell / 2), thin * 0.75);
   const radius = Math.min(wide, thin - bury);
   const u = v3.norm(v3.cross(dir, [0, 0, 1]));
   const w = v3.cross(dir, u);
@@ -214,6 +217,7 @@ export function clawMesh(
   b: Bones,
   lod: 0 | 1 | 2,
   colors: readonly [Vec3, Vec3, Vec3],
+  cell = 0,
 ): Mesh | null {
   if (lod === 2) return null;
   const parts: Mesh[] = [];
@@ -228,7 +232,7 @@ export function clawMesh(
     toes(b, l).forEach((t, i) => {
       const out = v3.norm([t[0] - l.foot[0], t[1] - l.foot[1], 0]);
       const dir: Vec3 = v3.norm([out[0], out[1], bird ? -0.35 : -0.9]);
-      const root = bird ? null : clawRoot(semi, ks[i] ?? t, t, dir, sz * 0.17);
+      const root = bird ? null : clawRoot(semi, ks[i] ?? t, t, dir, sz * 0.17, cell);
       parts.push(
         keratin({
           base: root ? root.base : v3.add(t, v3.mul(out, -sz * 0.1)),
@@ -246,7 +250,7 @@ export function clawMesh(
     for (const d of dewclaws(l)) {
       const dir = v3.norm([0.4, -0.25, -1]);
       const tip = v3.add(d.at, [d.r * 0.05, -d.r * 0.12, -d.r * 0.22]);
-      const root = clawRoot([d.r * 0.42, d.r * 0.42, d.r * 0.6], d.at, tip, dir, sz * 0.16);
+      const root = clawRoot([d.r * 0.42, d.r * 0.42, d.r * 0.6], d.at, tip, dir, sz * 0.16, cell);
       parts.push(
         keratin({
           base: root.base,

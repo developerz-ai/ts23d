@@ -59,8 +59,9 @@ export const HEAD = {
 export const SK = {
   /** Torso masses: ellipsoid centre + radii (ribcage, loin, pelvis). */
   chest: { at: [0.4, 0, 0.7] as Vec3, r: [0.3, 0.148, 0.25] as Vec3 },
-  ribs: { at: [0.06, 0, 0.71] as Vec3, r: [0.34, 0.15, 0.225] as Vec3 },
-  loin: { at: [-0.34, 0, 0.73] as Vec3, r: [0.27, 0.13, 0.178] as Vec3 },
+  ribs: { at: [0.06, 0, 0.71] as Vec3, r: [0.34, 0.166, 0.225] as Vec3 },
+  /** From above a cat's waist is four fifths of its ribs: skin and winter coat hang over it. */
+  loin: { at: [-0.34, 0, 0.73] as Vec3, r: [0.3, 0.172, 0.178] as Vec3 },
   pelvis: { at: [-0.62, 0, 0.75] as Vec3, r: [0.25, 0.14, 0.17] as Vec3 },
   /** Dorsal line (top of the back) withers → tail root. */
   spine: [

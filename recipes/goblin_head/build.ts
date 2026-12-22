@@ -1,21 +1,19 @@
-// Goblin bust assembly: the shared dressed-bust builder (../_lib/bust/layers.ts) with the goblin
-// spec, features (grin, teeth, worried brow, warts), wispy hair and outfit. The skin parts (`head`,
-// `bust`: pore strip, `skin` finish) are built without the body the outfit hides; the garments are
-// their own closed solids, one per material strip (clothes.ts: linen shirt, leather vest, wool
-// hood and scarf), merged as the `clothes` part under the same `face` node
-// (they breathe with the chest). Parts: `head`, `bust` (split under the scarf), `clothes`,
-// `toggle`, `teeth` (LOD0/1), `hair`, `eye_l` / `eye_r`, `plinth`. LOD2 keeps the ears (features.ts), the garments
-// in their colours and a few wisps of hair.
+// Goblin bust assembly: the shared dressed bust (../_lib/bust/draped.ts) with the goblin spec,
+// features (grin, teeth, worried brow, warts), wispy hair and outfit (outfit.ts). The skin parts
+// (`head`, `bust`: pore strip, `skin` finish) end a finger under the neckline; everything worn is one
+// `clothes` part under the same `face` node, so it breathes with the chest. Parts: `head`, `bust`
+// (split under the scarf), `clothes`, `teeth` (LOD0/1), `brows`, `hair`, `eye_l` / `eye_r`, `plinth`.
+// LOD2 keeps the ears (features.ts), the garments in their colours and a few wisps of hair.
 
-import { type BuildContext, hex, sculpt } from '@developerz.ai/ts23d';
+import { type BuildContext, hex } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
-import { buildDressedBust } from '../_lib/bust/layers.ts';
+import { browPart, buildDraped } from '../_lib/bust/draped.ts';
 import { armCut, neckSeam } from '../_lib/bust/torso.ts';
 import { cardHair, farStyle } from '../_lib/face/hair-cards.ts';
-import { hiddenBody, outfitEdits, outfitLayers, toggleEdits } from './clothes.ts';
 import { farEars, featureEdits, goblinTeeth } from './features.ts';
 import { goblinCardHair, hairBaseEdits } from './hair.ts';
-import { C, CHARACTER, EAR, EYE, L, LT, NECK, SPEC, TORSO } from './spec.ts';
+import { GOBLIN_OUTFIT } from './outfit.ts';
+import { C, CHARACTER, EAR, EYE, L, LT, NECK, SK, SPEC, TORSO } from './spec.ts';
 import { bodyEdits } from './torso.ts';
 
 const SEAM = neckSeam(LT).field;
@@ -47,7 +45,7 @@ export const GOBLIN_BUST: BustRecipe = {
   // A wider curvature stencil (the skull's mesh field rings in 4 mm); a warty hide's speckle.
   paint: { stencil: 0.006, speckle: 0.2 },
   plinth: { radius: 0.1, color: C.plinth },
-  cells: { head: [0.006, 0.01, 0.021], bust: [0.01, 0.012, 0.026] },
+  cells: { head: [0.006, 0.0116, 0.0192], bust: [0.01, 0.0135, 0.026] },
   pores: true,
   finish: 'skin',
   // The parts split at the neck seam, bent up over the shoulders: the shoulder cloth above the
@@ -64,41 +62,18 @@ export const GOBLIN_BUST: BustRecipe = {
   // The teeth: their own part, finer than the head's cell (features.ts `goblinTeeth`).
   extras: (ctx) => (ctx.lod < 2 ? { teeth: goblinTeeth(ctx.lod) } : {}),
   hair: hairBaseEdits,
-  outfit: outfitEdits,
+  outfit: () => [],
 };
 
 export function buildGoblin(ctx: BuildContext): void {
   const lod = ctx.lod;
-  const skin = buildDressedBust(ctx, GOBLIN_BUST, {
-    layers: outfitLayers,
-    hidden: hiddenBody,
+  const { skin } = buildDraped(ctx, GOBLIN_BUST, {
+    outfit: GOBLIN_OUTFIT,
     body: bodyEdits,
     // The far LOD keeps its ears as blades the coarse cell can hold.
     built: { hair: (_scalp, l) => (l === 2 ? farEars(GOBLIN_BUST.cells.head[2]) : []) },
-    // Years on the road: dust settled on what faces up, the leather scuffed where it is handled.
-    wear: {
-      options: {
-        name: 'clothes',
-        age: 0.6,
-        resolution: 0,
-        under: [0.62, 0.47, 0.33],
-        effects: {
-          dust: { amount: 0.25, strength: 0.35, color: [0.5, 0.44, 0.34] },
-          chips: { amount: 0.04, strength: 0.5 },
-        },
-      },
-    },
   });
-  if (lod < 2)
-    ctx.part(
-      'toggle',
-      sculpt({
-        edits: toggleEdits(skin),
-        resolution: ctx.pick([0.002, 0.004, 0.01]),
-        color: C.horn,
-      }),
-      { parent: 'face' },
-    );
+  browPart(ctx, GOBLIN_BUST, SK, skin, C.hairRoot, { thick: 0.0042, long: 0.013, count: 90 });
   // Far LOD: the crown wisps and ear tufts stay as a handful of wide cards.
   cardHair(ctx, goblinCardHair(GOBLIN_BUST, lod), 'hair', {
     far: (style) => ({

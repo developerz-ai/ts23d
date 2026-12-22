@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ bluefin_tuna** in 3D](https://developerz-ai.github.io/ts23d/bluefin_tuna/) | [![bluefin_tuna beauty render](out/bluefin_tuna/hero.png)](out/bluefin_tuna/hero.png) | [![bluefin_tuna contact sheet](out/bluefin_tuna/sheet.png)](out/bluefin_tuna/sheet.png) |
+| [**▶ bluefin_tuna** in 3D](https://developerz-ai.github.io/ts23d/bluefin_tuna/)<br>39k / 9.02k / 768 triangles | [![bluefin_tuna beauty render](out/bluefin_tuna/hero.png)](out/bluefin_tuna/hero.png) | [![bluefin_tuna contact sheet](out/bluefin_tuna/sheet.png)](out/bluefin_tuna/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -34,6 +34,10 @@ Percentages of fork length (FL) from four South African *T. t. thynnus* of 2.15 
 | eye | 2.4 % | 2.6 % | same |
 | first dorsal spines | 12 to 14 | 13 | [FishBase](https://fishbase.se/summary/147) |
 | finlets dusky yellow edged black, median keel black | colour | as stated | same |
+| first dorsal | "yellow or blue" | grey-blue membrane with a yellow cast | [Florida Museum](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna/) |
+| second dorsal | "red or brown" | russet, darker at the root, on every LOD | same |
+| anal fin and finlets | "yellow, edged with black" | as stated | same |
+| lower sides | "alternating colorless lines and rows of dots" | as stated | same |
 
 **Estimated, not sourced:** body width (84 % of depth, from photos), finlet counts 9 dorsal and 8 anal (the
 FAO synopsis gives 7 to 9 free rays for the sister form, and no opened source gives this subspecies'
@@ -73,17 +77,17 @@ skinned, one draw. Bones `spine_0..15`, `caudal_upper_*`, `caudal_lower_*`, `pec
 ## Open questions
 - No opened source gives this species' body width, caudal span or finlet counts: they are the estimates
   above.
-- The illustration's first dorsal is yellow; FishBase and the FAO text describe it as dusky. Kept dusky with
-  a yellow cast.
+- The illustration's first dorsal is yellow, FishBase and the FAO text call it dusky, the Florida Museum yellow
+  or blue. Kept dusky with a yellow cast.
 
 ## Surface, wear and LOD (2026-11 quality pass)
 | Feature | How | Why |
 |---|---|---|
-| one strip, four bands | `tuna_skin` (`material.ts`): corselet (metal, 0.34), flank (metal, 0.12, mirror silver), fin membrane (0.42), frayed margin (0.68); replaces `tuna_metal` and `tuna_fin`, freeing a custom sheet row | the flank read as flat grey paint |
-| colour | an iridescent violet-blue band between back and silver, stronger pale bars and dots on the lower flank, a darker lateral line, a dark caudal keel | photos above |
+| one strip, four bands | `tuna_skin` (`material.ts`): corselet (metal, 0.46), flank (metal, 0.4), fin membrane (0.42), frayed margin (0.68); replaces `tuna_metal` and `tuna_fin`, freeing a custom sheet row | at 0.12 the flank mirrored the studio's horizon as a hard line along the body |
+| colour | an iridescent violet-blue band between back and silver, pale lines alternating with rows of dots on the lower flank, a darker lateral line, a dark caudal keel | photos above |
 | corselet | the thick-scaled band round the pectoral base, duller and a grey-blue tint against the polished flank | a signature of *Thunnus* |
 | fin rays | second dorsal, anal and caudal carry 12 to 16 low ray ridges up close (each face swells by a share of its own thickness, fading toward the tip), drawn as fine dark lines too; the thin trailing margin paler | flat plates |
-| wear | deeper frayed nicks along the median fins' trailing edges (pale, on the rough band), five wider net scratches on the flank, two rubbed patches of lost scales on the hero (-Y) side (grey, on the dull band) | pristine |
+| wear | deeper frayed nicks along the median fins' trailing edges (pale, on the rough band), one net scratch a side, two rubbed patches of lost scales on the hero (-Y) side (grey, on the dull band) | pristine |
 | snout | the top profile a little fuller over the first 13 % of the length | read pointed |
 | hero | camera at -62°, 14° (`hero` in the recipe): nearer side-on, so the worn flank, fins and keel face the lens | the default 3/4 looked nose-on |
 | gill cover | the operculum groove twice as deep | shallow line |

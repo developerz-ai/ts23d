@@ -1,13 +1,13 @@
 {
   "asset": "palm",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "A full round crown of arching fronds, spears upright, old ones hanging, on a slim bowed stem. Silhouette reads MISS at LOD2 (0.79 to 0.82 against 0.85): combs of leaflets a pixel wide do not survive as blades.",
+      "score": 7.5,
+      "reason": "A full round crown of arching fronds, the oldest hanging, on a slim bowed stem. LOD2 IoU 0.79 to 0.82, as low as thin fronds give.",
       "fixes": [
-        "a denser far-frond cell with a comb edge instead of plain blades"
+        "one broken frond to upset the symmetry"
       ]
     },
     "proportions": {
@@ -40,10 +40,10 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps every frond in its place and colour and the stem's mean tone; close by, the yellow fronds are plain blades.",
+      "score": 7.5,
+      "reason": "By eye near and far are hard to tell apart, though the pixel match is only 0.79 to 0.82: every far frond, green, yellow or dead, has leaflets, and an engine's mips keep them. The leaf scars and the nuts go.",
       "fixes": [
-        "paint a yellow and a brown frond cell so they keep their leaflets"
+        "a hint of the nut cluster at LOD2"
       ]
     },
     "technical": {
@@ -55,28 +55,28 @@
     }
   },
   "renders": {
-    "hero.png": "0ee2a12e0769fd265de0646752a2438f4412b542b2b4fc3350cbc13318e25031",
-    "sheet.png": "6a7679dab9887caff01b5ae08a370b73024a55d3de14716dacc1d0fe26141e7f",
-    "raking.png": "27936ce4426f27cfd083362b340a224812c2e107cb702d54858fb50c4e54e860",
-    "raking_detail.png": "030f607c4e0ceedad9049b83a53c2901f0ed0ed2948d36eb885145c09fd8baf0",
-    "lods.png": "05c71ec1cd28ffe7858c411a68f8054eea05e7a9d970c2eb7702432c9cca97f6",
-    "silhouette.png": "57079803eaf491f76bd22fc131b46e84aaade5a8a018467e526f72950ab19d29",
-    "value.png": "b609615eda7ff03f85ca219740809281b2183a159477f9d1493ac45d84b8cf89",
-    "detail.png": "70a8d3a38a082f11338a009219c8abd5b917add8dcdab52a461a4e8b1a6cbf3b"
+    "hero.png": "b1f7bb8acffddb524b9b3cf82058f5c5a6496b9b53244edde9cd61ccb0629713",
+    "sheet.png": "4d9426a890e9aca429b5d8c2ad3e3fb58cc78695f17f42be1178c568a31279c3",
+    "raking.png": "f52e82f737427124c2082cf03e0f4e52cfe70f61b5dfd70c2ea7959158c41f06",
+    "raking_detail.png": "9d001180f3b4a55121203aa73d7cab8b54f6a959846bb8f670a6884c4054d55a",
+    "lods.png": "5352259a02dff56874995017f798ae6b123fd1a4e1e46b4d43869a9db56d6557",
+    "silhouette.png": "31f5a69701ad8b95d52b52970a5a07803b99487512deba9f031d43936170545c",
+    "value.png": "a150ad1eb80eed95373c4c5bfd6e0d6b396c76e72c6da214135d7d141298d165",
+    "detail.png": "ae59c17e2fbfd985087e86078665b055f62718c5597b948484ce6d8ef21973bd"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.786
+        "iou": 0.79
       },
       {
         "view": "side",
-        "iou": 0.801
+        "iou": 0.793
       },
       {
         "view": "3/4",
-        "iou": 0.815
+        "iou": 0.82
       }
     ],
     "focal": {
@@ -90,15 +90,15 @@
       "top": [
         {
           "part": "ground",
-          "share": 0.309
+          "share": 0.32
         },
         {
           "part": "roots",
-          "share": 0.273
+          "share": 0.281
         },
         {
           "part": "leaves",
-          "share": 0.27
+          "share": 0.251
         }
       ],
       "declared": []

@@ -1,8 +1,7 @@
 // Goblin torso: the shared parametric bust torso (../_lib/bust/torso.ts) with the goblin's
 // stoop: a hump of upper back behind the neck's root, so the head hangs forward of the
 // shoulders instead of standing on a pole. `keep` cuts the body away where the outfit hides it
-// (the garments are closed solids of their own, clothes.ts): the built skin keeps only what can
-// show.
+// (../_lib/bust/draped.ts): the built skin keeps only what can show.
 
 import type { Field, SculptEdit } from '@developerz.ai/ts23d';
 import { ell, scrape, type V } from '../_lib/bust/kit.ts';

@@ -12,6 +12,7 @@ import {
   treeReal,
 } from '@developerz.ai/ts23d';
 import { silhouetteReads } from '@developerz.ai/ts23d/testing';
+import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { crownCover } from '../_lib/trees/cover.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
 import { oak } from './oak.ts';
@@ -72,4 +73,11 @@ describe('oak bole', () => {
     it(`LOD${lod}: bark fissures run up the trunk`, () => {
       expect(grainShare(mesh(lods[lod], 'trunk'), 'bark_oak', [0, 0, 1])).toBeGreaterThan(0.95);
     });
+});
+
+describe('oak turf', () => {
+  // A row painted at 2 m gave it 16 texels a metre: a blurred green disc.
+  it('is painted with over 25 texels a metre', () => {
+    expect(texelsPerMetre(mesh(lods[0], 'ground'))).toBeGreaterThan(25);
+  });
 });

@@ -1,7 +1,6 @@
 // Geometry a wild animal carries beyond the creature kind's sculpt (wolf, fox, bear share it):
 // whiskers as thin tapered tubes from the whisker pads and over the brows, a second, denser layer
-// of short coat cards over the regions the kind's sparse guard hair leaves as painted skin, and a
-// healed nick pinched into one ear's rear rim. Cards are bound with the kind's own skinning
+// of short coat cards over the regions the kind's sparse guard hair leaves as painted skin. Cards are bound with the kind's own skinning
 // (`info.rig.pieces`: rigid per card at its root), so the gait and deform gates see one animal.
 
 import {
@@ -412,39 +411,4 @@ export function whiskers(l: Head, h: Frame, lod: Lod, rng: Rng, o: WhiskerOption
     }
   }
   return b.build();
-}
-
-/**
- * A healed nick in one ear's rear rim: the rim vertices near the notch are pulled forward into
- * the ear (no triangle is cut, so the shell stays closed). `side` 1 = left (+Y), −1 = right.
- */
-export function earNick(head: Mesh, l: Head, h: Frame, side: 1 | -1, depth = 0.32): Mesh {
-  if (!l.ear || l.earHeight <= 0) return head;
-  const n = head.positions.length / 3;
-  const at = (v: number): Vec3 =>
-    unpitched(h, [
-      head.positions[v * 3] ?? 0,
-      head.positions[v * 3 + 1] ?? 0,
-      head.positions[v * 3 + 2] ?? 0,
-    ]);
-  const lo = l.ear[2] + l.earHeight * 0.5;
-  const hi = l.ear[2] + l.earHeight * 0.72;
-  // The notch sits on the rearmost rim vertex of the band.
-  let rim: Vec3 | null = null;
-  for (let v = 0; v < n; v++) {
-    const p = at(v);
-    if (p[1] * side <= 0 || p[2] < lo || p[2] > hi) continue;
-    if (!rim || p[0] < rim[0]) rim = p;
-  }
-  if (!rim) return head;
-  const radius = l.earHeight * 0.17;
-  const positions = new Float32Array(head.positions);
-  for (let v = 0; v < n; v++) {
-    const p = at(v);
-    const d = dmath.hypot(p[0] - rim[0], p[2] - rim[2]);
-    if (p[1] * side <= 0 || d >= radius || Math.abs(p[1] - rim[1]) > radius * 2) continue;
-    const push = l.earHeight * depth * dmath.pow(1 - d / radius, 2);
-    positions.set(pitched(h, [p[0] + push, p[1], p[2]]), v * 3);
-  }
-  return { ...head, positions };
 }

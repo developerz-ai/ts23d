@@ -16,7 +16,7 @@ import { footPlan } from './creature-family.ts';
 import { polygonArea, sizes, tailChain } from './creature-layout.ts';
 import { foreLeg, hindLeg, type LegFrame } from './creature-quadruped-legs.ts';
 import { tube } from './creature-skin.ts';
-import type { CreatureSpec } from './creature-spec.ts';
+import { type CreatureSpec, coatOf } from './creature-spec.ts';
 
 const deg = Math.PI / 180;
 
@@ -51,7 +51,7 @@ export function quadrupedBones(s: CreatureSpec): Bones {
   const xh = xw - 0.9 * T;
   const tailRoot: Vec3 = [xh - 0.1 * T, 0, tailZ];
   const r = z.limbR;
-  const coat = s.coat ?? ((s.surface ?? 'fur') === 'fur' ? 0.02 : 0);
+  const coat = coatOf(s);
   const { hock, heel } = s.build ?? {};
   const frame: LegFrame = {
     ...{ xw, xh, T, H, D, y: W * (s.build?.track ?? 0.34), r, fur: coat },
@@ -62,14 +62,20 @@ export function quadrupedBones(s: CreatureSpec): Bones {
     foreLeg(z.stance, frame, footPlan(s, z.stance, 'fore')),
     hindLeg(z.stance, frame, footPlan(s, z.stance, 'hind')),
   ];
-  // Topline heights: withers, the dip behind them, the croup.
+  // Topline heights: withers, the dip behind them, the croup. The model-tier hybrids fit their
+  // mesh to these bones and to every trunk mass's place, length and height, and their Blender
+  // steps are cached under that fit: creature-plan.test.ts pins them. Widths are free. The level
+  // back a viewer sees is the flesh over them (longissimus, creature-muscle-map.ts).
   const dip = H - 0.05 * H;
   const croup = H - 0.042 * H;
   const dl = D * tuck;
+  // Seen from above the body wall runs from the last ribs to the point of the hip with little
+  // waist, less the fuller the belly (`tuck`): 0.44 W on a greyhound, 0.52 W on a barrel.
+  const loin = W * (0.37 + 0.155 * tuck);
   const dp = D * 0.72;
   // Bones first (creature-muscles.ts lays the muscles over them): the ribcage a deep, narrow
-  // superellipsoid (exponent 2.5: flat-sided like ribs under skin, not a barrel), the loin a
-  // slimmer tucked ellipsoid, the pelvis a block under the croup. Tight blends (creature-body.ts).
+  // superellipsoid (exponent 2.2: flat-sided like ribs under skin, not a barrel), the loin the
+  // body wall behind it, the pelvis a block under the croup. Tight blends (creature-body.ts).
   const trunk: Bones['trunk'][number][] = [
     // Ribcage: pitched so the sternum runs forward-down and the front-top stays clear for the
     // neck to rise out of.
@@ -81,12 +87,16 @@ export function quadrupedBones(s: CreatureSpec): Bones {
       rotate: [0, 11, 0] as Vec3,
       power: 2.2,
     },
-    // Loin: runs forward under the ribs so its top meets them tangentially; narrower than the
-    // chest, its floor the tucked waist.
-    { at: [xw - 0.52 * T, 0, dip - dl / 2] as Vec3, r: [0.34 * T, W * 0.38, dl / 2] as Vec3 },
+    // Loin: runs forward under the ribs so its top meets them tangentially, straight-sided
+    // (exponent 2.6) to the pelvis, its floor the tucked waist.
+    {
+      at: [xw - 0.52 * T, 0, dip - dl / 2] as Vec3,
+      r: [0.34 * T, loin, dl / 2] as Vec3,
+      power: 2.6,
+    },
     {
       at: [xh + 0.03 * T, 0, croup - dp / 2] as Vec3,
-      r: [0.2 * T, W * 0.35, dp / 2] as Vec3,
+      r: [0.2 * T, W * 0.42, dp / 2] as Vec3,
       power: 2.2,
     },
   ];

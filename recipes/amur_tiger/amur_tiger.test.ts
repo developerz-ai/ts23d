@@ -27,9 +27,11 @@ import {
 import { bodyField } from './body.ts';
 import { gazeYaw } from './eyes.ts';
 import { EYE } from './face.ts';
+import { farStripes } from './far-stripes.ts';
 import { headMeshes } from './head.ts';
 import { foreToes, hindToes } from './paws.ts';
 import { HEAD, REAL } from './skeleton.ts';
+import { farStripeLines } from './stripes.ts';
 import { UPPER_CANINE } from './teeth.ts';
 
 const SLOW = 240_000;
@@ -37,6 +39,42 @@ const within = (v: number, real: number, tol: number): void => {
   expect(v).toBeGreaterThan(real * (1 - tol));
   expect(v).toBeLessThan(real * (1 + tol));
 };
+
+describe('the trunk from above', () => {
+  it('the waist is at least four fifths of the ribs (it was an hourglass at 0.7)', () => {
+    const f = bodyField(1);
+    /** Widest half-width of the trunk, above the legs, over a stretch of the back. */
+    const wide = (x: number): number => {
+      let y = 0.4;
+      const solid = (at: number): boolean => {
+        for (let z = 0.6; z < 0.95; z += 0.01) if (f([x, at, z]) < 0) return true;
+        return false;
+      };
+      while (y > 0 && !solid(y)) y -= 0.002;
+      return y;
+    };
+    const span = (a: number, b: number): number[] =>
+      Array.from({ length: 9 }, (_, i) => wide(a + ((b - a) * i) / 8));
+    const waist = Math.min(...span(-0.45, 0.05));
+    const ribs = Math.max(...span(0, 0.25));
+    expect(waist / ribs).toBeGreaterThan(0.8);
+  });
+});
+
+describe('the far coat', () => {
+  it('carries narrow stripes on both sides: over ten a side, none wider than 9 cm', () => {
+    const lines = farStripeLines(5);
+    for (const side of [1, -1]) {
+      const mine = lines.filter((l) => l.side === side);
+      expect(mine.length).toBeGreaterThan(10);
+      for (const l of mine) expect(2 * Math.max(...l.points.map((q) => q.w))).toBeLessThan(0.09);
+    }
+    // Laid outside the coat, facing out.
+    const m = farStripes(bodyField(2), 0.02);
+    for (let i = 0; i < m.positions.length; i += 3)
+      expect((m.positions[i + 1] ?? 0) * (m.normals[i + 1] ?? 0)).toBeGreaterThan(-1e-3);
+  });
+});
 
 describe('real numbers', () => {
   it('fails on an impossible limb: a 1 cm bone circumference carries grams, not a tiger', () => {

@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/) | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
-| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/) | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
+| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>18.5k / 7.33k / 1.04k triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
+| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>19k / 7.6k / 1.06k triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

@@ -2,10 +2,8 @@
 //  - `forecourt`: where the garrison has worn the salt flat (flat.ts) dark, a gravel road from the
 //    gate out through the wall, a gravel hardstand, two track ruts from the hardstand back to the
 //    road, an oil stain under the tank;
-//  - `perimeter`: a chest-high wall (1.2 m: plinth course, dressed salt blocks, capstones) along two
-//    edges, open where the road leaves, a sandbag post either side of that gap; brine grime and
-//    splash darken the plinth and the bottom bags (D592), blown salt banks against its foot;
 //  - `stores`: fuel drums and crates stacked by the park (parts kit).
+// The wall round it is perimeter.ts.
 // All static, all on the trim sheet: one draw with the scene's static body.
 
 import {
@@ -22,30 +20,29 @@ import {
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
+import { resample, spline } from '../_lib/creature/curve.ts';
 import { smooth, tint, unitNoise } from '../_lib/finish/field.ts';
-import { pebble } from '../_lib/rts/style.ts';
 import { barrel, crate } from '../_parts/index.ts';
-import { drift, PLATE, ragged, saltbush, saltFlat, sheet } from './flat.ts';
+import { drift, saltbush } from './drifts.ts';
+import { PLATE, ragged, saltFlat, sheet } from './flat.ts';
 
 /** Salt dust carried onto the gravel's edges. */
 const SALT_DUST = hex('#b3aa97');
 const GRAVEL = hex('#8f8676');
 const RUT = hex('#6f6656');
+const PRINT = hex('#675d4f');
 const OIL = hex('#2a2622');
-const BLOCK = hex('#cfc4a8');
-const CAP = hex('#a99d82');
-const SACK = hex('#8f8466');
 /** Far-LOD stand-ins for the parts kit's drum (painted steel) and crate (pine). */
 const DRUM = hex('#7a2a22');
 const CRATE = hex('#e8e0d0');
 
 const { x1: X1, y1: Y1 } = PLATE;
 /** Road from the gate (+X) through the wall: centre line y = 0. */
-const ROAD = { x0: -2.6, x1: X1 - 0.35, half: 1.5 } as const;
+export const ROAD = { x0: -2.6, x1: X1 - 0.35, half: 1.5 } as const;
 /** Tank hardstand centre and half sizes. */
 export const PARK = { x: 7.4, y: -6.8, hx: 3.9, hy: 2.3 } as const;
 /** The wall's inner line. */
-const WALL = { x: 13.1, y: -11.2 } as const;
+export const WALL = { x: 13.1, y: -11.2 } as const;
 
 /** Distance from p to segment a–b in plan. */
 function toSegment(p: Vec3, a: Vec2, b: Vec2): number {
@@ -93,6 +90,40 @@ function ribbon(path: readonly Vec2[], off: number, w: number, z: number, color:
   return merge(quads);
 }
 
+/** Pitch of the track's links (m). */
+const LINK = 0.16;
+
+/** One rut: pressed salt, not laid earth, with the bars its links printed; it fades at the road. */
+function rut(ctx: BuildContext, off: number): Mesh[] {
+  const end = TRACK_WAY[TRACK_WAY.length - 1] as Vec2;
+  const faded = (m: Mesh, most: number): Mesh =>
+    tint(m, SALT_DUST, (p) =>
+      Math.max(most, 0.9 * (1 - smooth(1.2, 3.2, dmath.hypot(p[0] - end[0], p[1] - end[1])))),
+    );
+  const way = spline(
+    TRACK_WAY.map(([x, y]): Vec3 => [x, y, 0]),
+    ctx.pick([5, 2, 1]),
+  );
+  const line = way.map((p): Vec2 => [p[0], p[1]]);
+  const bed = faded(ribbon(line, off, 0.46, 0.006, RUT), 0.3);
+  if (ctx.lod > 0) return [bed];
+  // Grouser prints a link apart, some of them already scuffed out.
+  const rng = ctx.rng.fork(`prints_${off}`);
+  const total = line.slice(1).reduce((s, p, i) => {
+    const a = line[i] ?? p;
+    return s + dmath.hypot(p[0] - a[0], p[1] - a[1]);
+  }, 0);
+  const n = Math.floor(total / LINK);
+  const dense = resample(way, 2 * n + 1).map((p): Vec2 => [p[0], p[1]]);
+  const prints: Mesh[] = [];
+  for (let i = 1; i + 1 < dense.length; i += 2) {
+    if (rng.next() < 0.2) continue;
+    const [a, b] = [dense[i] ?? end, dense[i + 1] ?? end];
+    prints.push(faded(ribbon([a, b], off, rng.range(0.34, 0.44), 0.009, PRINT), 0.1));
+  }
+  return [bed, ...prints];
+}
+
 /** Where the garrison walks and drives: 0 untouched salt … 1 trodden dark. */
 function worn(p: Vec3): number {
   const spot = (x: number, y: number, rx: number, ry: number): number =>
@@ -116,13 +147,16 @@ function worn(p: Vec3): number {
   );
 }
 
-/** The hall's plinth, its towers, and the deposit's rock: ground something stands on. */
+/** The hall's plinth, its towers, the deposit's rock and the gravel: ground something lies on. */
 function taken(p: Vec3): number {
   const inHall = p[0] < -2.4 && p[0] > -13.6 && Math.abs(p[1]) < 7.7;
   const inTower = dmath.hypot(p[0] + 13, Math.abs(p[1]) - 7) < 2.2;
   const inRock = dmath.hypot(p[0] - 7.2, p[1] - 8.3) < 1.9;
   const inWall = p[0] > WALL.x - 0.3 || p[1] < WALL.y + 0.3;
-  return inHall || inTower || inRock || inWall ? 1 : 0;
+  // Under laid gravel: a ridge half trodden out stood up through it in white shards.
+  const inPad = Math.abs(p[0] - PARK.x) < PARK.hx && Math.abs(p[1] - PARK.y) < PARK.hy;
+  const inRoad = p[0] > ROAD.x0 && Math.abs(p[1]) < ROAD.half;
+  return inHall || inTower || inRock || inWall || inPad || inRoad ? 1 : 0;
 }
 
 export function forecourt(ctx: BuildContext): void {
@@ -176,111 +210,8 @@ export function forecourt(ctx: BuildContext): void {
         (p) => 0.75 * (1 - smooth(0.25, 1, dmath.hypot(p[0] - PARK.x + 1.6, p[1] - PARK.y) / 1.1)),
       ),
       // Two ruts where it drives in and out: tracks 0.46 m wide at 2.45 m centres.
-      ...(ctx.lod < 2
-        ? [1.225, -1.225].map((off) =>
-            // Pressed salt, not laid earth, and it fades where the tracks reach the road.
-            tint(ribbon(TRACK_WAY, off, 0.46, 0.006, RUT), SALT_DUST, (p) => {
-              const end = TRACK_WAY[TRACK_WAY.length - 1] as Vec2;
-              return 0.85 * (1 - smooth(1.2, 2.8, dmath.hypot(p[0] - end[0], p[1] - end[1])));
-            }),
-          )
-        : []),
+      ...(ctx.lod < 2 ? [1.225, -1.225].flatMap((off) => rut(ctx, off)) : []),
     ]),
-  );
-}
-
-/** Perimeter courses (m): plinth, dressed block, capstone; the cap's top is the wall height. */
-const WALL_COURSES = { plinth: 0.32, block: 0.74, cap: 0.14 } as const;
-/** Brine grime: what splash and standing water leave on the plinth course. */
-const WALL_GRIME = hex('#4f4a40');
-
-/** A wall from a to b (plan): a plinth course, dressed blocks 2.4 m long, a darker capstone. */
-function wall(ctx: BuildContext, a: Vec2, b: Vec2): Mesh {
-  const len = dmath.hypot(b[0] - a[0], b[1] - a[1]);
-  const yaw = dmath.atan2(b[1] - a[1], b[0] - a[0]);
-  const n = Math.max(1, Math.round(len / 2.4));
-  const piece = len / n;
-  const out: Mesh[] = [];
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const at: Vec3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0];
-    // Bevelled blocks at LOD0 only; LOD1 keeps the two courses plain, LOD2 one box.
-    const edge = ctx.lod === 0 ? 0 : 2;
-    const { plinth, block: body, cap } = WALL_COURSES;
-    const block =
-      ctx.lod === 2
-        ? [
-            box({
-              size: [piece, 0.5, plinth + body + cap],
-              color: BLOCK,
-              strip: 'concrete',
-              omit: ['bottom'],
-            }),
-          ]
-        : [
-            pebble(edge, [piece - 0.02, 0.52, plinth], [0, 0, 0], BLOCK, 'concrete'),
-            pebble(
-              edge,
-              [piece - 0.04, 0.46, body + 0.01],
-              [0, 0, plinth - 0.01],
-              BLOCK,
-              'concrete',
-            ),
-            pebble(edge, [piece - 0.01, 0.56, cap], [0, 0, plinth + body - 0.01], CAP, 'concrete'),
-          ];
-    out.push(place(merge(block), { at, yaw }));
-  }
-  return merge(out);
-}
-
-/** A sandbag post: an arc of bags three courses high, open toward the compound. */
-function sandbags(ctx: BuildContext, centre: Vec2, facing: number): Mesh {
-  if (ctx.lod === 2)
-    return place(box({ size: [0.5, 2.6, 0.6], color: SACK, strip: 'canvas', omit: ['bottom'] }), {
-      at: [centre[0], centre[1], 0],
-      yaw: facing,
-    });
-  const rng = ctx.rng.fork(`bags_${centre[0]}_${centre[1]}`);
-  const out: Mesh[] = [];
-  for (let course = 0; course < 3; course++) {
-    const count = 6 - course;
-    for (let k = 0; k < count; k++) {
-      // Running bond: each course sits half a bag along from the one below.
-      const t = (k + 0.5 * (course % 2) - (count - 1) / 2 - (course % 2 ? 0.25 : 0)) * 0.52;
-      const a = t / 1.9;
-      const bag = pebble(
-        ctx.lod === 0 ? 0 : 2,
-        [0.3, 0.5, 0.19],
-        [0, 0, 0],
-        rng.jitter(SACK, 0.06),
-        'canvas',
-      );
-      out.push(
-        place(bag, {
-          at: [1.9 * (dmath.cos(a) - 1), 1.9 * dmath.sin(a), course * 0.18],
-          yaw: a + rng.range(-0.06, 0.06),
-        }),
-      );
-    }
-  }
-  return place(merge(out), { at: [centre[0], centre[1], 0], yaw: facing });
-}
-
-export function perimeter(ctx: BuildContext): void {
-  const gap = ROAD.half + 0.9;
-  const blotch = unitNoise(valueNoise(ctx.rng.fork('wall_grime'), { scale: 1.6, octaves: 2 }));
-  const built = merge([
-    wall(ctx, [WALL.x, WALL.y], [WALL.x, -gap]),
-    wall(ctx, [WALL.x, gap], [WALL.x, Y1 - 0.9]),
-    wall(ctx, [1.2, WALL.y], [WALL.x - 0.5, WALL.y]),
-    sandbags(ctx, [WALL.x - 1.5, -gap - 0.9], 0),
-    sandbags(ctx, [WALL.x - 1.5, gap + 0.9], 0),
-  ]);
-  // Splash and brine wick up from the flat: full at the foot, gone by the plinth's top, patchy.
-  const h = WALL_COURSES.plinth;
-  ctx.part(
-    'perimeter',
-    tint(built, WALL_GRIME, (p) => (1 - smooth(0, h, p[2])) * (0.7 + 0.3 * blotch(p))),
   );
 }
 

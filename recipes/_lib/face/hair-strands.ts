@@ -17,6 +17,7 @@ import { beardlineOf, type HairSculpt, hairlineOf } from './hair.ts';
 import { beardBody, beardLayers, moustacheOf } from './hair-beard.ts';
 import type { CardHairStyle } from './hair-cards.ts';
 import type { HairStyle } from './hair-lines.ts';
+import { scalpLayers } from './hair-scalp.ts';
 import { belowTheFace } from './hair-stray.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
@@ -63,6 +64,8 @@ export function faceCardStyle(
   const onBeard = (p: Vec3): boolean =>
     beardline(p) < 0.004 * s || body(p) < 0.006 * s || tache(p) < 0.004 * s;
   const face = belowTheFace(head);
+  // Ahead of here the skin beside the hairline is the face's: the temple and in front of the ear.
+  const temple = head.map(LEFT.tragion)[0] - 0.004 * s;
   const comb = (p: Vec3, n: Vec3): Vec3 => {
     if (onBeard(p)) {
       // Moustache out and down from under the nose; the beard straight down, a little forward.
@@ -83,10 +86,12 @@ export function faceCardStyle(
     return [
       -(long ? 1.1 - 0.35 * t : 0.95 - 0.35 * t) * (1 - 0.6 * top) - 0.7 * ear,
       // Long hair is combed back off the parting; a short cut is pushed to the side.
-      Math.sign(away) * (0.12 * (1 - t) + (long ? 0.6 : 0.9) * top),
+      // (Easing through the parting itself, where hair falls to neither side: a hard switch
+      // left a bare stripe two fingers wide down the crown.)
+      (away / dmath.hypot(away, 0.007 * s)) * (0.12 * (1 - t) + (long ? 0.22 : 0.4) * top),
       // Up off the forehead first (the cap's front edge faces forward: a comb with no rise
       // there would lay the fringe down over the eyes), then back and down.
-      0.6 * clamp01(1 - 3.5 * t) - 0.1 - 0.8 * t - (long ? 0.55 : 0.35) * side * (1 - 0.5 * ear),
+      0.3 * clamp01(1 - 3.5 * t) - 0.1 - 0.8 * t - (long ? 0.55 : 0.35) * side * (1 - 0.5 * ear),
     ];
   };
   const warm: Vec3 = [1.1, 1.02, 0.88];
@@ -116,108 +121,13 @@ export function faceCardStyle(
         dmath.hypot(p[0] - a[0] - ab[0] * k, p[1] - a[1] - ab[1] * k, p[2] - a[2] - ab[2] * k)
       );
     };
+    // 1 over the forehead and the temples, 0 from the ears back.
+    const front = (p: Vec3): number => clamp01((p[0] - tragion[0]) / (0.02 * s));
     const grown: Field = long ? (p) => Math.max(hairline(p), nearEar(p)) : hairline;
     // (The long top locks keep 7 cm off an ear: combed down onto it, one was pushed out by the
     // collision and stood straight out of the temple past the silhouette.)
     const crown: Field = (p) => Math.max(grown(p), earTop[2] + 0.035 * s - p[2], nearEar(p, 0.07));
-    layers.push(
-      {
-        name: 'hair_base',
-        // The under layer itself: the lock style's dark mass cells, no under-layer of its own.
-        kind: 'mass',
-        region: hairline,
-        density: long ? 3700 : 5200,
-        length: (p) => length(p) * 0.75,
-        width: 0.026 * s,
-        lift: long ? 0.02 : 0.025,
-        bend: 0.9,
-        droop: 0.08,
-        roll: 0.05,
-        fold: 0,
-        // The under layer: dark at the root, so the mass has depth under the locks. (Root to tip
-        // within a card, not card against card: a spread between neighbours reads as straw.)
-        tone: [0.6, 0.85],
-        hug: 1,
-      },
-      {
-        name: 'hair_mid',
-        kind: 'hair',
-        region: grown,
-        density: long ? 3700 : 5000,
-        length,
-        width: (long ? 0.02 : 0.018) * s,
-        // (Laid along the comb, little roll: cards turned every which way off the cap read as
-        // chopped straw at portrait distance; lying in one flow they read as combed hair.)
-        lift: long ? 0.035 : 0.045,
-        bend: 0.85,
-        droop: 0.1,
-        roll: 0.1,
-        fold: 0.55,
-        clump: 3,
-        tone: [0.62, 1],
-        tint: warm,
-        hug: 1,
-        under: 0,
-        fly: 0,
-      },
-      {
-        name: 'hair_top',
-        kind: 'hair',
-        region: crown,
-        density: long ? 900 : 1500,
-        length: (p) => length(p) * 1.15,
-        width: (long ? 0.015 : 0.013) * s,
-        lift: 0.05,
-        bend: 0.8,
-        droop: 0.12,
-        roll: 0.14,
-        fold: 0.6,
-        clump: 2,
-        tone: [0.7, 1.08],
-        tint: warm,
-        // (Hugging the cap: at 0.85 a long top lock rooted where the crown turns down ran on
-        // straight and stood out of the temple past the silhouette.)
-        hug: 1,
-        under: 0,
-        // (No lifted flyaways: a top lock's own length, lifted, stood straight out of the temple
-        // past the silhouette. The short `hair_fly` strands break the outline instead.)
-        fly: 0,
-      },
-      // Short fine strands on the edge band: the hair grows out of the skin, no cap edge.
-      {
-        name: 'hair_edge',
-        kind: 'wisp',
-        // (Dense enough to hide the mass's edge at the brow, flat enough not to bristle: 60 000
-        // of them lifted off the skin stood round the head like a wreath.)
-        region: (p) => Math.max(hairline(p) - 0.003 * s, -hairline(p) - 0.016 * s),
-        density: 24000,
-        length: 0.034 * s,
-        width: 0.012 * s,
-        lift: 0.025,
-        bend: 0.8,
-        droop: 0.05,
-        roll: 0.2,
-        fold: 0,
-        tone: [0.7, 0.95],
-        hug: 1,
-      },
-      {
-        name: 'hair_fly',
-        kind: 'wisp',
-        region: hairline,
-        density: long ? 0 : 50,
-        // (Short and close: at 5 cm, lifted, they read as whiskers out of the temples.)
-        length: 0.026 * s,
-        width: 0.01 * s,
-        lift: 0.06,
-        bend: 0.6,
-        roll: 0.4,
-        fold: 0,
-        tone: [0.9, 1.12],
-        tint: warm,
-        hug: 0.7,
-      },
-    );
+    layers.push(...scalpLayers({ hairline, grown, crown, front, length, s, long, tint: warm }));
     if (long) {
       // The fall: long locks from the sides and back, draped over the shoulders.
       // Rooted behind the ears only: a fall from the temples would hang in front of the face.
@@ -229,7 +139,8 @@ export function faceCardStyle(
         kind: 'hair',
         region: low,
         density: 2400,
-        length: (p) => (0.2 + 0.07 * clamp01((p[2] - earTop[2]) / (0.05 * s))) * s,
+        // (Down to the shoulder blades and no further: below them the bust turns under.)
+        length: (p) => Math.min(0.21 * s, Math.max(0.05 * s, p[2] - floor - 0.13 * s)),
         width: 0.026 * s,
         lift: 0.04,
         bend: 0.9,
@@ -252,6 +163,9 @@ export function faceCardStyle(
         Math.max(
           dmath.hypot((p[0] - c[0]) / 0.034, p[1] / 0.093, (p[2] - c[2]) / 0.128) / s - 1,
           p[2] - nape[2],
+          // (Its top only: lower down the mass is inside the clothes, and locks rooted there were
+          // pushed out through them in a crumpled heap.)
+          nape[2] - 0.07 * s - p[2],
         );
       layers.push({
         name: 'hair_curtain',
@@ -317,10 +231,16 @@ export function faceCardStyle(
     layers,
     // The lock style (D461): narrow clumped locks over the base layer's dark mass cards.
     locks: {},
-    // A long lock can reach the throat, where only a beard belongs, and down a bust's back the
-    // floor.
-    ...(long
-      ? { segments: 6, stray: (p, root) => p[2] < floor || (face(p) && !onBeard(root)) }
-      : {}),
+    pointed: true,
+    ...(long ? { segments: 6 } : {}),
+    // Hair off the scalp keeps to the head. A long lock can reach the throat, where only a beard
+    // belongs, and down a bust's back the floor; any lock can end up across the bare temple, or
+    // stand off the head as one loose thread, and one is enough to spoil a face.
+    stray: (p, root) => {
+      if (onBeard(root) || beardline(root) < 0.012 * s) return false;
+      if (p[2] < floor || (long && face(p))) return true;
+      if (p[0] > temple && hairline(p) > 0.006 * s) return true;
+      return Math.min(h.field(p), collide(p)) > (long ? 0.022 : 0.012) * s;
+    },
   };
 }

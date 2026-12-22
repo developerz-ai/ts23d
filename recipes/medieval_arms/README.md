@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ arming_sword** in 3D](https://developerz-ai.github.io/ts23d/arming_sword/) | [![arming_sword beauty render](out/arming_sword/hero.png)](out/arming_sword/hero.png) | [![arming_sword contact sheet](out/arming_sword/sheet.png)](out/arming_sword/sheet.png) |
-| [**▶ bearded_axe** in 3D](https://developerz-ai.github.io/ts23d/bearded_axe/) | [![bearded_axe beauty render](out/bearded_axe/hero.png)](out/bearded_axe/hero.png) | [![bearded_axe contact sheet](out/bearded_axe/sheet.png)](out/bearded_axe/sheet.png) |
-| [**▶ round_shield** in 3D](https://developerz-ai.github.io/ts23d/round_shield/) | [![round_shield beauty render](out/round_shield/hero.png)](out/round_shield/hero.png) | [![round_shield contact sheet](out/round_shield/sheet.png)](out/round_shield/sheet.png) |
+| [**▶ arming_sword** in 3D](https://developerz-ai.github.io/ts23d/arming_sword/)<br>13.6k / 1.1k / 140 triangles | [![arming_sword beauty render](out/arming_sword/hero.png)](out/arming_sword/hero.png) | [![arming_sword contact sheet](out/arming_sword/sheet.png)](out/arming_sword/sheet.png) |
+| [**▶ bearded_axe** in 3D](https://developerz-ai.github.io/ts23d/bearded_axe/)<br>7.01k / 786 / 194 triangles | [![bearded_axe beauty render](out/bearded_axe/hero.png)](out/bearded_axe/hero.png) | [![bearded_axe contact sheet](out/bearded_axe/sheet.png)](out/bearded_axe/sheet.png) |
+| [**▶ round_shield** in 3D](https://developerz-ai.github.io/ts23d/round_shield/)<br>14.4k / 2.17k / 316 triangles | [![round_shield beauty render](out/round_shield/hero.png)](out/round_shield/hero.png) | [![round_shield contact sheet](out/round_shield/sheet.png)](out/round_shield/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

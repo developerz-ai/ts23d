@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ eiffel_tower** in 3D](https://developerz-ai.github.io/ts23d/eiffel_tower/) | [![eiffel_tower beauty render](out/eiffel_tower/hero.png)](out/eiffel_tower/hero.png) | [![eiffel_tower contact sheet](out/eiffel_tower/sheet.png)](out/eiffel_tower/sheet.png) |
+| [**▶ eiffel_tower** in 3D](https://developerz-ai.github.io/ts23d/eiffel_tower/)<br>144k / 19.6k / 792 triangles | [![eiffel_tower beauty render](out/eiffel_tower/hero.png)](out/eiffel_tower/hero.png) | [![eiffel_tower contact sheet](out/eiffel_tower/sheet.png)](out/eiffel_tower/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

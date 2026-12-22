@@ -2,7 +2,13 @@
 // tapering lock chains from warped landmarks that blend into one volume, for the beard locks to
 // lie on (a beard is a mass before it is locks) — and its card layers: beard, cheeks, moustache.
 
-import type { CardLayer, Field, SculptEdit, Vec3 } from '@developerz.ai/ts23d';
+import {
+  type CardLayer,
+  dmath,
+  type Field,
+  type SculptEdit,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { lock } from '../bust/hair.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
@@ -17,14 +23,14 @@ export function beardBody(head: FaceHead, root: Vec3, tip: Vec3, lod: number): S
   const jaw = head.map(LEFT.jawline);
   const out: SculptEdit[] = [];
   const n = lod === 2 ? 4 : 8;
-  const chain = (a: Vec3, r0: number): void => {
+  const chain = (a: Vec3, r0: number, long = 0.13): void => {
     const pts: Vec3[] = [];
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       pts.push([
         a[0] + 0.01 * s * t - 0.02 * s * t * t,
         a[1] * (1 - 0.55 * t),
-        a[2] - 0.13 * s * t,
+        a[2] - long * s * t,
       ]);
     }
     out.push(...lock(pts, r0 * s, 0.01 * s, root, tip, { mirror: false, belly: 0.004 * s }));
@@ -35,9 +41,24 @@ export function beardBody(head: FaceHead, root: Vec3, tip: Vec3, lod: number): S
   // stuck to the chin): a broad dark root mass along the jaw, the spade's body tapering down,
   // and three lock tips (centre lowest) whose notches between them break the outline.
   if (lod === 2) out.push(...farSpade(head, root, tip));
-  else
-    for (const side of [1, -1])
-      chain([jaw[0], side * Math.abs(jaw[1]) * 0.9, jaw[2] - 0.004 * s], 0.024);
+  // (Along the whole jaw, shorter toward the ear: with one lock at the chin and one at the jaw's
+  // angle, daylight showed between them from the side. The far spade fills the front.)
+  for (const side of [1, -1])
+    for (const [k, r0, long] of [
+      [0.3, 0.026, 0.122],
+      [0.62, 0.025, 0.108],
+      [1, 0.024, 0.088],
+    ] as const)
+      if (lod < 2 || k > 0.5)
+        chain(
+          [
+            pog[0] - 0.012 * s + (jaw[0] - pog[0] + 0.012 * s) * k,
+            side * Math.abs(jaw[1]) * 0.95 * dmath.sin((k * Math.PI) / 2),
+            men[2] + (jaw[2] - men[2]) * k - 0.002 * s,
+          ],
+          r0,
+          long,
+        );
   // The moustache's body: a lock each side from under the nose, over the upper lip, down past
   // the mouth's corner, lying ON the lip (cards hugging the head's 4.5 mm field lay under the
   // lips' bulge, and the upper lip showed bare between the nose and the beard).
@@ -79,7 +100,11 @@ function farSpade(head: FaceHead, root: Vec3, tip: Vec3): SculptEdit[] {
   const men = head.map(MIDLINE.menton);
   const jaw = head.map(LEFT.jawline);
   const wy = Math.abs(jaw[1]);
-  const mid: Vec3 = [(root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2, (root[2] + tip[2]) / 2];
+  const mid: Vec3 = [
+    root[0] + (tip[0] - root[0]) * 0.35,
+    root[1] + (tip[1] - root[1]) * 0.35,
+    root[2] + (tip[2] - root[2]) * 0.35,
+  ];
   const x = pog[0] - 0.014 * s;
   const out: SculptEdit[] = [
     {

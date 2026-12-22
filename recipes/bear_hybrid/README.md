@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ bear_hybrid** in 3D](https://developerz-ai.github.io/ts23d/bear_hybrid/) | [![bear_hybrid beauty render](out/bear_hybrid/hero.png)](out/bear_hybrid/hero.png) | [![bear_hybrid contact sheet](out/bear_hybrid/sheet.png)](out/bear_hybrid/sheet.png) |
+| [**▶ bear_hybrid** in 3D](https://developerz-ai.github.io/ts23d/bear_hybrid/)<br>29.9k / 9.92k / 5k triangles | [![bear_hybrid beauty render](out/bear_hybrid/hero.png)](out/bear_hybrid/hero.png) | [![bear_hybrid contact sheet](out/bear_hybrid/sheet.png)](out/bear_hybrid/sheet.png) |
 <!-- /t3d:preview -->
 
 **The surface is an image-to-3D model's bear, kept whole with its own textures on three LODs; code
@@ -23,6 +23,7 @@ The pattern is [wolf_hybrid](../wolf_hybrid/README.md)'s.
 | `steps.ts` | The Blender program, built from the fitted rig; every step with its reason |
 | `wear.ts` | What this bear's maps get: light out, ears, the coat's locks in the normal map, roughness, mud, scars, rubbed coat (run by [_lib/creature/texture-paint.ts](../_lib/creature/texture-paint.ts): per-texel positions, masks, seeded noise, de-light, repaint, relief; shared with wolf_hybrid, dragon_hybrid and ranger) |
 | `claws.ts` | Code-built claws grown from the model's toe ends, bound to the paw bones |
+| `mend.ts` | What the maps and the chest get after the import: scars out, the torn fold between the forelegs filled and haired (kit: [_lib/creature/hybrid](../_lib/creature/hybrid/)) |
 | `bear_hybrid.ts` | `defineModelCreature`: real box, budget, the sourced-measures check, the claws |
 | `neural/<key>/` | Model and Blender outputs + `record.json`; the raw mesh is `local-0.glb` (git-ignored) |
 
@@ -106,6 +107,16 @@ same maps, so LOD 2 keeps all of it. The story: a bear that fishes a muddy river
 | Scars | three claw rakes across the right shoulder (the hero's side; to 27 cm long, 3 cm wide, a groove 6 mm deep in the normal map, a dark lip each side), one older cut on the left flank, a nick over the muzzle | |
 | Rubbed coat | right hip and rump thin and a little greasy; a patch on the right flank rubbed towards the grey skin, ragged-edged, its relief planed | 2.7 % and 0.9 % of the coat |
 
+## Mend (`mend.ts`)
+
+On the finished maps and mesh, run in TypeScript at import, so it needs no new model run (the paint step's text is its cache key, so
+it still paints the scars).
+
+| Fix | What |
+|---|---|
+| Scars | the three shoulder rakes and the flank cut healed with coat from beside them: they read as mauve ribbons. Contrast against the coat 1.4–1.8 before, at most 1.3 after (`mend.test.ts`) |
+| Chest | the ragged fold of bald orange skin between the forelegs smoothed into a full brisket on every LOD, skin weights averaged with the positions, and long hair laid over it |
+
 ## Claws (`claws.ts`)
 
 Five per paw (Wikipedia: Brown bear), fore 6 cm, hind 3.5 cm, grown from the toe ends found on the
@@ -130,8 +141,8 @@ What the renders show (read after the build):
 
 | View | Seen |
 |---|---|
-| `hero.png` (¾) | reads as a brown bear: heavy forequarter, hump, dished face; brown ears; curved claws stand off the toes; the back, hump and throat break into locks on the outline; legs black with wet mud to the wrists and hocks, a pale crust in patches above; three pink-grey claw scars across the shoulder; a thin grey patch on the flank |
-| `sheet.png` side, rear | level stand, all four paws flat on the ground; the belly's fringe hangs ragged and dark; LOD 2 holds the outline, the mud, the scars and the colour blocks |
+| `hero.png` (¾) | reads as a brown bear: heavy forequarter, hump, dished face; brown ears; curved claws stand off the toes; the back, hump and throat break into locks on the outline; legs black with wet mud to the wrists and hocks, a pale crust in patches above; a full, haired chest; a thin grey patch on the flank |
+| `sheet.png` side, rear | level stand, all four paws flat on the ground; the belly's fringe hangs ragged and dark; LOD 2 holds the outline, the mud and the colour blocks |
 | `sheet.png` front, top | the head is carried cocked a little to its left, not square |
 
 Honest limits: the coat is a painted surface, not fur cards (the locks on the outline are 3–6 cm of

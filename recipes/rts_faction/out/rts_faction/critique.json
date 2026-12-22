@@ -1,68 +1,67 @@
 {
   "asset": "rts_faction",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Hall, wall, tank, squad, workers and glowing deposit each hold their own shape on one plate; outline IoU is nearly full.",
+      "reason": "Hall with two towers, tank on its stand, squad on the road and the crystal deposit read as a base at thumbnail size.",
       "fixes": [
-        "raise the deposit or wall corner to lead the eye"
+        "something tall in the empty rear corner"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "One scale across hall, tank and people: a trooper fits the gate and the tank fits its park.",
+      "score": 7,
+      "reason": "People, doors, tank and wall agree in scale; the towers' roofs are toy-like cones.",
       "fixes": [
-        "a slightly wider road for the tank"
+        "a slight bell to the tower roofs"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The yard is a cracked salt pan with raised ridges, drifts, a gravel road, pressed ruts and scrub, broken off in a ragged edge: ground that belongs to the deposit and the walls, no longer a grey slab.",
+      "reason": "The yard is pale crusted ground whose low ridges show by their shade and not as white lines; stone, slate-red tile, canvas and paint separate. The gravel is a dark even carpet with a clean edge.",
       "fixes": [
-        "brine sheen in the low cells",
-        "more value difference between fresh and old salt"
+        "gravel scattered past the road's edge"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Figures hold up at this distance with clear roles; drums, crates and sandbags dress the park. The left side of the hall is bare.",
+      "score": 8,
+      "reason": "Track prints, broken salt ridges, drifts, sandbags, drums, shingles with gaps and lit windows reward a closer look (raking_detail.png).",
       "fixes": [
-        "a rack or cart beside the hall"
+        "a few stores by the hall door"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Trodden paths to the gate and deposit, ruts to the road, mud on the tank and splash on the wall.",
+      "reason": "Trodden ground, brine-stained wall foot, missing tiles, muddy hull; the hall's walls are cleaner than the ground they stand in.",
       "fixes": [
-        "boot-trodden dust on the steps"
+        "splash along the plinth"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps every unit and team plane, but the salt ridges are gone, so the ground flattens to one tone at the switch.",
+      "score": 7,
+      "reason": "LOD2 keeps every building and unit in place at 4.0k; the ridges and prints go and the ground turns to one plain sheet.",
       "fixes": [
-        "bake the ridges into the far ground's vertex colour"
+        "keep the ground's light and dark patches at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 126k / 33.8k / 4.0k, inside the scene band; ground adds no draw call.",
+      "reason": "QA PASS at 129k / 33.4k / 4.0k inside the scene band.",
       "fixes": [
-        "46 draws at LOD0 come from unit pivots: merge the wheels at LOD1"
+        "LOD1 sits within 2 % of its budget"
       ]
     }
   },
   "renders": {
-    "hero.png": "99245e528addd19a6c22335c28272bd3c0858c1e22acb6fc15d3885e5bf542f4",
-    "sheet.png": "5c1276d6cd46a0297acbdbb7c5f819873229a05654f95c30bc0145aac6237b4b",
-    "raking.png": "7b029a599a3c2344bef563645bdfb5e13cdd33a7f937c64c0aa16d9cda5045c6",
-    "raking_detail.png": "797494de4bac9cc45a231a4cff99a172d6439e3ed3fa28ec270d2e3263b3509d",
-    "lods.png": "cc00c635bfffcf65d1c1554a5c279d364f89bd8d4a34d206ded43cd4b12c90a0",
-    "silhouette.png": "d95dafdafc2fc535ccf4380cff0a2ac8d177c06874d3d2ebade6cb828d28bce2",
-    "value.png": "62a56934fd37329a63736bf7931fed2f10ceef77775b1756160db6682d05eb2e",
-    "detail.png": "9e0ea8a0aed74723f0b6d7ebde83162cc8177ec07aca1aca38c6ce82e45ee70f"
+    "hero.png": "144524a5364b385ef2434aa71a962d31b63831e14dc921bb8e0d1ba2fa246c26",
+    "sheet.png": "f11d5a2beb63f1233294a38ddf032d1c091bc83c2bc648f2d2010453f4158907",
+    "raking.png": "4ad224ddb6e585103d48f9f0e1014ea90740d3bbbd5c9e1aa5e8e948b1a70860",
+    "raking_detail.png": "cea8455d417c137816b1ec4a2230ceeb18c56906db7799337cdcd82ebafbebbf",
+    "lods.png": "eb03db6fdf805d40d277d493efce640ffcf84ee2006a3ac0466319878272f1fd",
+    "silhouette.png": "328ac238bebf9bf4aff55dc7943b263ffef9d0cafa487170e9251919cd920d2a",
+    "value.png": "37edca4f4f8a8cd6ae7e5d184af072ac2d85aecf4a3a1e2e216428acfccfc3d5",
+    "detail.png": "765153dad4b817cd95754bd0a3912adc3d6f335f2b35803164e3e706113433c5"
   },
   "metrics": {
     "silhouette": [
@@ -72,7 +71,7 @@
       },
       {
         "view": "side",
-        "iou": 0.988
+        "iou": 0.995
       },
       {
         "view": "3/4",
@@ -82,36 +81,36 @@
     "focal": {
       "peakPart": "ground",
       "peak": [
-        506,
-        247
+        508,
+        246
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ground",
-          "share": 0.594
+          "share": 0.577
         },
         {
           "part": "hall_plinth",
-          "share": 0.17
+          "share": 0.161
         },
         {
-          "part": "perimeter",
-          "share": 0.039
+          "part": "deposit_rock",
+          "share": 0.066
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.301,
-      "spread": 0.676,
+      "share": 0.354,
+      "spread": 0.7,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.889,
-      "straightShare": 0.936,
-      "taper": 0.82,
+      "acuteShare": 0.551,
+      "straightShare": 0.823,
+      "taper": 0.819,
       "shape": "aggressive"
     }
   }

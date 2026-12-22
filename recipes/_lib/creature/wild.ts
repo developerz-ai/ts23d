@@ -2,8 +2,7 @@
 // and holds every part the kind emits until the animal is finished, then: repaints the coat in
 // world space (the recipe's `base` colour blocks, then wear: mud, damp, settled dust or snow,
 // matted streaks, scars — wild-paint.ts), darkens toward the ground with `grime`, grows a second
-// dense layer of short coat cards into the kind's `fur` part, pinches a nick into one ear and adds
-// whiskers (wild-parts.ts). With `cardWear` the cards carry the wear too: each painted from the
+// dense layer of short coat cards into the kind's `fur` part and adds whiskers (wild-parts.ts). With `cardWear` the cards carry the wear too: each painted from the
 // skin under its root and shortened where mud cakes, matting clumps or a scar parts the coat
 // (wild-marks.ts). Wolf, fox and bear share it; each recipe passes its own story.
 
@@ -27,7 +26,6 @@ import { wearKeep } from './wild-marks.ts';
 import { lockPaint, mix, wearPaint } from './wild-paint.ts';
 import {
   coatCards,
-  earNick,
   type GroomLayer,
   groom,
   joinSkinned,
@@ -128,8 +126,6 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
     let mesh = h.mesh;
     const part = h.name.slice(prefix.length);
     if (mesh && !eyes.has(h.name)) {
-      if (h.name === info.parts.head && wild.nick && lod < 2)
-        mesh = earNick(mesh, info.head, info.bones.head, wild.nick, wild.nickDepth);
       // With `cardWear` a card takes its coat colour and locks where each vertex lies (the
       // coat's own tone along it) and the wear from under its root; else every vertex all of it.
       const cards = keep && (part === 'fur' || part === 'head_fur');

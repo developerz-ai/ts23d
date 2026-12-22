@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ parts_catalogue** in 3D](https://developerz-ai.github.io/ts23d/parts_catalogue/) | [![parts_catalogue beauty render](out/parts_catalogue/hero.png)](out/parts_catalogue/hero.png) | [![parts_catalogue contact sheet](out/parts_catalogue/sheet.png)](out/parts_catalogue/sheet.png) |
+| [**▶ parts_catalogue** in 3D](https://developerz-ai.github.io/ts23d/parts_catalogue/)<br>62.4k / 20.4k / 3.48k triangles | [![parts_catalogue beauty render](out/parts_catalogue/hero.png)](out/parts_catalogue/hero.png) | [![parts_catalogue contact sheet](out/parts_catalogue/sheet.png)](out/parts_catalogue/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

@@ -70,13 +70,15 @@ const CUTS: Readonly<Record<Cut, readonly Station[]>> = {
     st([0.004, 0, 1.45], 0.108, 0.114, 0.148, { sq: 0.25 }),
     st([0.004, 0, 1.495], 0.082, 0.09, 0.096),
   ],
-  // A padded coat: skirt flared to mid-thigh, gathered at the belt, full in the chest.
+  // A padded coat: skirt to mid-thigh, gathered at the belt, full in the chest. Near, the rings under
+  // the belt only carry the skirt's cloth (skirt.ts); far they are the skirt.
   coat: [
-    st([0, 0, 0.72], 0.182, 0.18, 0.232, { sq: 0.15, fold: 0.045 }),
-    st([0, 0, 0.8], 0.168, 0.17, 0.216, { sq: 0.15, fold: 0.035, lod: 0 }),
-    st([0, 0, 0.9], 0.148, 0.152, 0.192, { sq: 0.2, fold: 0.02, lod: 1 }),
+    st([0, 0, 0.72], 0.17, 0.168, 0.212, { sq: 0.15 }),
+    st([0, 0, 0.8], 0.16, 0.16, 0.202, { sq: 0.15, lod: 0 }),
+    st([0, 0, 0.9], 0.146, 0.148, 0.186, { sq: 0.2, lod: 1 }),
     st([0, 0, 1.0], 0.13, 0.12, 0.162, { sq: 0.25 }),
-    st([0.004, 0, 1.06], 0.142, 0.13, 0.176, { sq: 0.25, fold: 0.02, lod: 0 }),
+    // Bloused over the belt it is gathered under.
+    st([0.004, 0, 1.055], 0.15, 0.138, 0.184, { sq: 0.25, lod: 0 }),
     st([0.01, 0, 1.18], 0.156, 0.14, 0.196, { sq: 0.3, lod: 1 }),
     st([0.012, 0, 1.31], 0.154, 0.14, 0.206, { sq: 0.3 }),
     st([0.008, 0, 1.39], 0.136, 0.134, 0.192, { sq: 0.25, lod: 1 }),
@@ -85,17 +87,24 @@ const CUTS: Readonly<Record<Cut, readonly Station[]>> = {
   ],
 };
 
-export const torso = (lod: Lod, cut: Cut, color: Vec3): { mesh: Mesh; on: Surface } => ({
-  mesh: limb({
-    lod,
-    stations: CUTS[cut],
-    segments: SEG(lod, 20, 12, 6),
-    color,
-    capStart: lod < 2 || cut === 'coat',
-    capEnd: true,
-  }),
-  on: { stations: kept(CUTS[cut], lod), outside: [0, 1, 0] },
-});
+/** The coat's skirt hangs from its belt to its hem: metres along the torso's stations. */
+export const COAT = { belt: 0.28, hem: 0 } as const;
+
+export const torso = (lod: Lod, cut: Cut, color: Vec3): { mesh: Mesh; on: Surface } => {
+  const skirted = cut === 'coat' && lod < 2;
+  return {
+    mesh: limb({
+      lod,
+      // Under the skirt the torso ends one ring below the belt.
+      stations: skirted ? CUTS.coat.filter((s) => s.at[2] >= 0.89) : CUTS[cut],
+      segments: SEG(lod, 20, 12, 6),
+      color,
+      capStart: lod < 2 || cut === 'coat',
+      capEnd: true,
+    }),
+    on: { stations: kept(CUTS[cut], lod), outside: [0, 1, 0] },
+  };
+};
 
 /** A sleeve starts out sideways: its outside is up there and swings outward over the shoulder. */
 const UP: Vec3 = [0, 0, 1];

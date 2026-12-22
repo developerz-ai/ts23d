@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ loco_440** in 3D](https://developerz-ai.github.io/ts23d/loco_440/) | [![loco_440 beauty render](out/loco_440/hero.png)](out/loco_440/hero.png) | [![loco_440 contact sheet](out/loco_440/sheet.png)](out/loco_440/sheet.png) |
+| [**▶ loco_440** in 3D](https://developerz-ai.github.io/ts23d/loco_440/)<br>62k / 19.8k / 1.82k triangles | [![loco_440 beauty render](out/loco_440/hero.png)](out/loco_440/hero.png) | [![loco_440 contact sheet](out/loco_440/sheet.png)](out/loco_440/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

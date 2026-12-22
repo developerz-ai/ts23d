@@ -9,6 +9,7 @@
 //   … --fresh                     run them even if nothing changed · --json for agents
 
 import { formatCount } from '../src/core/index.ts';
+import { command } from './lib/command.ts';
 import { report } from './lib/files.ts';
 import { gateFolder } from './lib/recipe-gate.ts';
 import { type Proof, prove, RESULT_MARK } from './lib/unit-run.ts';
@@ -80,4 +81,7 @@ async function main(argv: readonly string[]): Promise<number> {
   );
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+if (import.meta.main) {
+  await command(import.meta, ['--child', '--fresh', '--json']);
+  process.exitCode = await main(process.argv.slice(2));
+}

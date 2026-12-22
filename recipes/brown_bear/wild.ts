@@ -10,7 +10,7 @@ import { BEAR } from './spec.ts';
 /**
  * A boar bear at the end of the salmon run: river mud to the elbows and hocks and smeared along
  * the belly, wet fur above it, the shoulder rubbed pale and thin on its marking tree, old fight
- * scars raked across the muzzle and the right shoulder, the coat on the flanks and breeches
+ * scars raked across the muzzle, the coat on the flanks and breeches
  * matted. The coat itself is groom.ts.
  */
 export const BEAR_WILD: Wild = {
@@ -32,8 +32,8 @@ export const BEAR_WILD: Wild = {
     const side = -(shoulder[1] + 0.12);
     return {
       seed: 36341,
-      // Old scars on a dark coat: the fur parted to the dark grey-brown skin along each rake, a
-      // shade under the coat (a grey-pink #a98678 read as pale painted bars on the chest).
+      // Old scars across the muzzle: the fur parted to the dark grey-brown skin along each rake, a
+      // shade under the coat. (Raked over the shoulder too, they read as bald patches.)
       scarColour: hex('#4a3a31'),
       // River clay: wet and near-black on the paws, drying to a dark grey-brown up the forearms
       // and shanks, splashed to the belly fringe. Darker than the legs' own brown at its edge: a
@@ -56,7 +56,7 @@ export const BEAR_WILD: Wild = {
           at: [shoulder[0] - 0.02, side, shoulder[2] + 0.16],
           radius: 0.3,
           colour: hex('#8c6c4a'),
-          strength: 0.5,
+          strength: 0.2,
         },
         // River mud smeared along the belly and up the brisket where it lay in the shallows.
         {
@@ -67,20 +67,6 @@ export const BEAR_WILD: Wild = {
         },
       ],
       scars: [
-        {
-          a: [shoulder[0] + 0.16, side, shoulder[2] + 0.02],
-          b: [shoulder[0] - 0.04, side, shoulder[2] - 0.16],
-          width: 0.02,
-          axis: 1,
-          reach: 0.14,
-        },
-        {
-          a: [shoulder[0] + 0.2, side, shoulder[2] - 0.05],
-          b: [shoulder[0] + 0.04, side, shoulder[2] - 0.2],
-          width: 0.015,
-          axis: 1,
-          reach: 0.14,
-        },
         {
           a: onHead([l.lc + muzzle * 0.05, -l.rt * 0.9, l.zt + l.rt]),
           b: onHead([l.lc + muzzle * 0.75, -l.rt * 0.25, l.zt + l.rt]),

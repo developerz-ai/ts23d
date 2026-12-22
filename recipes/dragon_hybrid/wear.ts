@@ -10,6 +10,8 @@
 
 import type { Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
+import { sstep } from '../_lib/creature/hybrid/noise.ts';
+import type { Cut } from '../_lib/creature/hybrid/rest.ts';
 import { offset, py, rgb } from '../_lib/creature/texture-paint.ts';
 
 export interface RestBone {
@@ -25,25 +27,110 @@ const unit = (v: Vec3): Vec3 => {
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 
+const TRUNK = ['spine_0', 'spine_1', 'spine_2', 'neck_0', 'neck_1', 'head', 'tail_0', 'tail_1'];
+
+/** 0..1: the wings, as the paint body finds them: what stands off the trunk, above the back. */
+export function wingAt(bone: (name: string) => RestBone, h: number): (p: Vec3) => number {
+  const axes = TRUNK.map(bone);
+  return (p) => {
+    if (p[2] <= 0.72 * h) return 0;
+    let off = Number.POSITIVE_INFINITY;
+    for (const { head: a, tail: b } of axes) {
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
+      const ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]] as const;
+      const l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+      const t = Math.min(1, Math.max(0, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l2));
+      const d = [ap[0] - t * ab[0], ap[1] - t * ab[1], ap[2] - t * ab[2]] as const;
+      off = Math.min(off, d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    }
+    return sstep(0.3 * h, 0.4 * h, Math.sqrt(off));
+  };
+}
+
+const flankAt = (bone: (name: string) => RestBone, h: number): Vec3[] =>
+  [-1, 0, 1].map((k) =>
+    offset(bone('spine_1').head, [(0.3 + k * 0.075) * h, -0.14 * h, (k * 0.02 - 0.1) * h]),
+  );
+const haunchAt = (bone: (name: string) => RestBone, h: number): Vec3 =>
+  offset(bone('hind_r_0').head, [-0.08 * h, -0.1 * h, 0.12 * h]);
+
+/** The neck's scar: where it lies, and the plane that cuts it. */
+function neckScar(bone: (name: string) => RestBone, h: number): { at: Vec3; normal: Vec3 } {
+  const [n0, n1] = [bone('neck_0'), bone('neck_1')];
+  const along = unit([n1.tail[0] - n0.head[0], 0, n1.tail[2] - n0.head[2]]);
+  return {
+    at: [(n0.head[0] + n1.tail[0]) / 2, -0.1 * h, (n0.head[2] + n1.tail[2]) / 2],
+    normal: unit([along[0] * 0.8 + 0.2, 0, along[2] * 0.8 - 0.55]),
+  };
+}
+
+/** The slashes' plane. The right wing's span (root to tip) and the body's long axis: they run
+ *  across the membrane on a diagonal; `slab` wants the normal of the plane that cuts them. */
+function slashNormal(bone: (name: string) => RestBone): Vec3 {
+  const [root, tip] = [bone('wing_r_0').head, bone('wing_r_2').tail];
+  const span = unit([tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]]);
+  return unit([0.8 * span[0] + 0.6, 0.8 * span[1], 0.8 * span[2]]);
+}
+
+/** The scars the paint body cuts, for mend.ts to take back out. `sail`: the middle of the right
+ *  wing's skin, which the slashes are laid out from. */
+export function drakeCuts(
+  bone: (name: string) => RestBone,
+  h: number,
+  sail: Vec3,
+): { readonly hide: Cut[]; readonly wing: Cut[] } {
+  const cut = (
+    at: Vec3,
+    normal: Vec3,
+    half: number,
+    reach: number,
+    wobble: number,
+    seed: number,
+  ) => {
+    const skin = { at, normal, half: half * h, reach: reach * h, wobble: wobble * h, seed };
+    return { skin, lip: { ...skin, half: 2.3 * skin.half, reach: 1.05 * skin.reach } };
+  };
+  const [haunch, neck, n] = [haunchAt(bone, h), neckScar(bone, h), slashNormal(bone)];
+  return {
+    hide: [
+      ...flankAt(bone, h).map((at, k) =>
+        cut(at, [0.8, 0, 0.6], 0.014, 0.3 - 0.04 * k, 0.01, SEED.scar + k),
+      ),
+      ...[0, 1].map((k) =>
+        cut(
+          offset(haunch, [k * 0.08 * h, 0, k * 0.02 * h]),
+          [0.75, 0, 0.66],
+          0.013,
+          0.26 - 0.04 * k,
+          0.01,
+          SEED.scar + 5 + k,
+        ),
+      ),
+      cut(neck.at, neck.normal, 0.014, 0.2, 0.008, SEED.scar + 9),
+    ],
+    wing: [-1, 0, 1].map((k) =>
+      cut(
+        offset(sail, [k * 0.11 * h * n[0], k * 0.11 * h * n[1], k * 0.11 * h * n[2]]),
+        n,
+        0.013,
+        0.52 - 0.07 * Math.abs(k),
+        0.014,
+        SEED.wing + k,
+      ),
+    ),
+  };
+}
+
 /** The paint body (Python, after KIT and RELIEF). `bone` reads the asset's rest skeleton. */
 export function drakePaint(bone: (name: string) => RestBone, height: number): string {
   const h = height;
   const head = bone('head');
-  const loin = bone('spine_1');
-  const flank: Vec3 = offset(loin.head, [0.3 * h, -0.14 * h, -0.1 * h]);
-  const scars = [-1, 0, 1].map((k) => offset(flank, [k * 0.075 * h, 0, k * 0.02 * h]));
-  const haunch: Vec3 = offset(bone('hind_r_0').head, [-0.08 * h, -0.1 * h, 0.12 * h]);
-  const [n0, n1] = [bone('neck_0'), bone('neck_1')];
-  const throat: Vec3 = [(n0.head[0] + n1.tail[0]) / 2, -0.1 * h, (n0.head[2] + n1.tail[2]) / 2];
-  const along = unit([n1.tail[0] - n0.head[0], 0, n1.tail[2] - n0.head[2]]);
-  // The right wing's plane: its span (root to tip) and the body's long axis. The slashes run
-  // across the membrane on a diagonal; `slab` wants the normal of the plane that cuts them.
-  const [root, tip] = [bone('wing_r_0').head, bone('wing_r_2').tail];
-  const span = unit([tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]]);
-  const slash = unit([0.8 * span[0] + 0.6, 0.8 * span[1], 0.8 * span[2]]);
-  const trunk = ['spine_0', 'spine_1', 'spine_2', 'neck_0', 'neck_1', 'head', 'tail_0', 'tail_1']
-    .map((n) => bone(n))
-    .map((b) => `(${py(b.head)}, ${py(b.tail)})`);
+  const scars = flankAt(bone, h);
+  const haunch = haunchAt(bone, h);
+  const n0 = bone('neck_0');
+  const neck = neckScar(bone, h);
+  const slash = slashNormal(bone);
+  const trunk = TRUNK.map((n) => bone(n)).map((b) => `(${py(b.head)}, ${py(b.tail)})`);
   return `
 h = ${h}
 # 1. The generator's light: blotches 16 cm x h wide pulled to the hide's value over 55 cm x h.
@@ -119,7 +206,7 @@ for k, at in enumerate(${`[${scars.map(py).join(', ')}]`}):
 for k in range(2):
     at = (${haunch[0].toFixed(4)} + k * 0.08 * h, ${haunch[1].toFixed(4)}, ${haunch[2].toFixed(4)} + k * 0.02 * h)
     print('haunch', scar(at, (0.75, 0.0, 0.66), 0.013 * h, (0.26 - 0.04 * k) * h, 0.01 * h, ${SEED.scar + 5} + k, hide))
-print('neck', scar(${py(throat)}, ${py(unit([along[0] * 0.8 + 0.2, 0, along[2] * 0.8 - 0.55]))}, 0.014 * h, 0.2 * h, 0.008 * h, ${SEED.scar + 9}, hide))
+print('neck', scar(${py(neck.at)}, ${py(neck.normal)}, 0.014 * h, 0.2 * h, 0.008 * h, ${SEED.scar + 9}, hide))
 # 7. The right wing's membrane: three slashes healed pale, through the leather (both faces).
 sail = wing * (Y < 0)
 centre = tuple(float(np.sum(c * sail) / np.sum(sail)) for c in (X, Y, Z))

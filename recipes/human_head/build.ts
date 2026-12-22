@@ -1,27 +1,24 @@
-// Human bust assembly: the shared dressed-bust builder (../_lib/bust/layers.ts) with the human
-// spec, hair, beard (LOD0 hair: the Blender groom, groom.ts) and outfit. The skin parts (`head`,
-// `bust`: pore strip, `skin` finish) are built without the body the outfit hides; the garments
-// are their own closed solids, one per layer (clothes.ts): `clothes` (linen shirt, wool tunic,
-// braid) and the wool `mantle`, under the same `face` node (they breathe with the chest). Parts: `head`, `bust`
-// (split under the collar), `clothes`, `mantle`, `brooch`, `hair`, `eye_l` / `eye_r`, `plinth`.
-// LOD2 keeps the orbit, brow and cheekbones as masses its face box holds, the mouth and brows
-// inked on its mesh, and the garments' colours.
+// Human bust assembly: the shared dressed bust (../_lib/bust/draped.ts) with the human spec, card
+// hair and beard (hair.ts) and outfit (outfit.ts). The skin parts (`head`, `bust`: pore strip, `skin`
+// finish) end a finger under the neckline; everything worn is one `clothes` part under the same
+// `face` node, so it breathes with the chest. Parts: `head`, `bust` (split under the collar),
+// `clothes`, `brows`, `hair`, `eye_l` / `eye_r`, `plinth`. LOD2 keeps the orbit, brow and cheekbones
+// as masses its face box holds, the mouth and brows inked on its mesh, and the garments' colours.
 
-import { type BuildContext, hex, sculpt } from '@developerz.ai/ts23d';
+import { type BuildContext, hex } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
+import { browPart, buildDraped } from '../_lib/bust/draped.ts';
 import { structureEdits } from '../_lib/bust/face-forms.ts';
 import { mix } from '../_lib/bust/hair.ts';
 import { neckEdits } from '../_lib/bust/human/neck.ts';
 import { C, CHARACTER, EAR, EYE, L, SK, SPEC, STRUCTURE } from '../_lib/bust/human/spec.ts';
 import { creaseOn } from '../_lib/bust/kit.ts';
-import { buildDressedBust } from '../_lib/bust/layers.ts';
 import { armCut } from '../_lib/bust/torso.ts';
-import { groomHair } from '../_lib/face/hair-groom.ts';
+import { cardHair } from '../_lib/face/hair-cards.ts';
 import { HERO_FORMS } from '../_lib/face/planes.ts';
 import type { Character } from '../_lib/face/spec.ts';
-import { brooch, hiddenBody, outfitEdits, outfitLayers } from './clothes.ts';
-import { HUMAN_GROOM } from './groom.ts';
 import { beardline, hairBaseEdits, hairline, humanCardHair } from './hair.ts';
+import { HERO_OUTFIT } from './outfit.ts';
 import { bodyEdits, TORSO } from './torso.ts';
 
 /** The scalp paint: a third of the way root → tip, in shade. */
@@ -112,38 +109,14 @@ export const HUMAN_BUST: BustRecipe = {
   far: (skin) =>
     structureEdits(SK, EYE, SPEC.H, skin, { ...STRUCTURE, brow: 0.012, depth: 1.3, rim: 0 }, 2),
   hair: hairBaseEdits,
-  outfit: outfitEdits,
-  extras: (ctx, skin) => ({
-    brooch: sculpt({
-      edits: brooch(skin),
-      resolution: ctx.pick([0.0026, 0.0042, 0.008]),
-      color: C.brass,
-      strip: 'brass',
-    }),
-  }),
+  outfit: () => [],
 };
 
 export function buildHuman(ctx: BuildContext): void {
-  buildDressedBust(ctx, HUMAN_BUST, {
-    layers: outfitLayers,
-    // The far LOD's colour blocks end on the garments' edges (D616).
-    farEdges: true,
-    hidden: hiddenBody,
-    body: bodyEdits,
-    // Weeks on the road: dust settled on the mantle's shoulders, the wool bleached on top.
-    wear: {
-      layers: ['mantle', 'far'],
-      options: {
-        name: 'mantle',
-        age: 0.5,
-        resolution: 0,
-        // (Thin: at a 1 cm vertex spacing heavy dust reads as pale blotches.)
-        effects: { dust: { amount: 0.3, strength: 0.2, color: [0.55, 0.47, 0.38] } },
-      },
-      // An even film on what faces up, as on the elf's cloak: scattered, it read as pale blotches.
-      even: true,
-    },
-  });
-  // LOD0: the cached Blender groom (groom.ts); LOD1, LOD2 and a cache miss: the card hair.
-  groomHair(ctx, 'human_head', humanCardHair(HUMAN_BUST, ctx.lod), HUMAN_GROOM);
+  // (The far beard has no cards over its paint: a shade darker, as the locks are in their gaps.)
+  const far = { line: beardline, color: mix(SCALP, [0, 0, 0], 0.35), soft: 0.01 };
+  const built = ctx.lod === 2 ? { scalp: [{ line: hairline, color: SCALP }, far] } : {};
+  const { skin } = buildDraped(ctx, HUMAN_BUST, { outfit: HERO_OUTFIT, body: bodyEdits, built });
+  browPart(ctx, HUMAN_BUST, SK, skin, mix(C.hairRoot, C.hairTip, 0.12));
+  cardHair(ctx, humanCardHair(HUMAN_BUST, ctx.lod), 'hair', { far: false });
 }

@@ -4,8 +4,9 @@
 // them, wider; LOD2 a fifth, mostly as single triangles: solid shapes that no mip level can thin away.
 
 import { type BuildContext, dmath, type Mesh, type Rng, type Vec3 } from '@developerz.ai/ts23d';
+import { cellUv } from '../_lib/surface/cells.ts';
 import { add, Cards, cross, fitted, lerp, mul, type Rib, settle, unit } from './cards.ts';
-import { BLADE, BLADE_CELLS, cellUv } from './strips.ts';
+import { BLADE, BLADE_CELLS } from './strips.ts';
 
 export interface GrassParams {
   /** Spread (X, Y) and height, metres. */
@@ -138,7 +139,18 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
     (a) => mul([1, 0.96, 0.86], 0.6 + 0.4 * a),
   );
   if (lod === 2) {
-    c.kite(at(0.76), at(0.9), at(1.03), mul(side, 0.02), (a, x) => uv(HEAD_CELL, a, x), HEAD);
+    // Two clumps off either side of the stem, or one on every other culm (the budget): narrow and
+    // leaning, where one wide kite over the whole head was a flat diamond.
+    const clumps = [
+      [0.8, 1.04, 0.012],
+      [0.68, 0.87, -0.022],
+    ] as const;
+    for (const [from, to, off] of clumps.slice(0, i % 2 ? 1 : 2)) {
+      const push = add(mul(out, 0.6 * Math.abs(off)), side, off);
+      const heart = add(lerp(at(from), at(to), 0.5), push);
+      const wide = mul(side, 0.012);
+      c.kite(at(from), heart, add(at(to), push), wide, (a, x) => uv(HEAD_CELL, a, x), HEAD);
+    }
     return;
   }
   for (const [k, [t, reach, size]] of CLUMPS.entries()) {

@@ -1,6 +1,7 @@
 // The preview block at the top of every recipe dossier (recipes/<name>/README.md): a link that opens
-// each asset live in the gallery, its beauty render and its contact sheet, so a visitor browsing the
-// repo on GitHub sees the asset before the research. Written from the renders on disk (`bun run
+// each asset live in the gallery, its triangles, its beauty render and its contact sheet, so a visitor
+// browsing the repo on GitHub sees the asset before the research. The counts come from the manifest:
+// copied into the text by hand they were out of date after every rework. Written from the renders on disk (`bun run
 // shots` makes them); the check also fails on a linked render git does not track, because GitHub
 // would show a broken image: commit the renders with the README.
 //   bun run readmes           rewrite the block in every recipe README
@@ -10,7 +11,8 @@
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { Ts23dError } from '../src/core/index.ts';
+import { formatCount, Ts23dError } from '../src/core/index.ts';
+import { command } from './lib/command.ts';
 import { recipeFolders, type Violation } from './lib/files.ts';
 
 export const GALLERY = 'https://developerz-ai.github.io/ts23d/';
@@ -29,21 +31,28 @@ export function assetsIn(dir: string): string[] {
     .sort();
 }
 
-/** One table row: the gallery link, then each committed render (a blank cell when one is missing). */
-function row(asset: string, has: (file: string) => boolean): string {
+/** One table row: the gallery link and the triangles per LOD, then each committed render (a blank cell
+ *  when one is missing). */
+function row(asset: string, has: (file: string) => boolean, triangles: readonly number[]): string {
   const cell = (file: string, alt: string): string => {
     const path = `out/${asset}/${file}`;
     return has(path) ? `[![${asset} ${alt}](${path})](${path})` : ' ';
   };
   const link = `[**▶ ${asset}** in 3D](${GALLERY}${encodeURIComponent(asset)}/)`;
-  return `| ${link} | ${cell('hero.png', 'beauty render')} | ${cell('sheet.png', 'contact sheet')} |`;
+  const counts = triangles.length ? `<br>${triangles.map(formatCount).join(' / ')} triangles` : '';
+  return `| ${link}${counts} | ${cell('hero.png', 'beauty render')} | ${cell('sheet.png', 'contact sheet')} |`;
 }
 
 /**
  * The block for these assets, or '' when there are none. `has` answers whether a path relative to
- * the README exists, so the block never links a render that is not committed.
+ * the README exists, so the block never links a render that is not committed; `trianglesOf` gives an
+ * asset's counts per LOD.
  */
-export function previewBlock(assets: readonly string[], has: (file: string) => boolean): string {
+export function previewBlock(
+  assets: readonly string[],
+  has: (file: string) => boolean,
+  trianglesOf: (asset: string) => readonly number[] = () => [],
+): string {
   if (assets.length === 0) return '';
   return [
     OPEN,
@@ -51,7 +60,7 @@ export function previewBlock(assets: readonly string[], has: (file: string) => b
     '',
     '| Live 3D | Beauty render | Contact sheet |',
     '|---|---|---|',
-    ...assets.map((a) => row(a, has)),
+    ...assets.map((a) => row(a, has, trianglesOf(a))),
     CLOSE,
   ].join('\n');
 }
@@ -105,6 +114,14 @@ export function withBlock(readme: string, block: string, file = 'README.md'): st
   return `${rest.slice(0, cut)}\n\n${block}\n\n${rest.slice(cut).replace(/^\n+/, '')}`;
 }
 
+/** The triangles per LOD in an asset's committed manifest; none without one. */
+async function trianglesIn(dir: string, asset: string): Promise<readonly number[]> {
+  const file = Bun.file(join(dir, 'out', asset, 'manifest.json'));
+  if (!(await file.exists())) return [];
+  const { triangles } = (await file.json()) as { triangles?: unknown };
+  return Array.isArray(triangles) && triangles.every((n) => typeof n === 'number') ? triangles : [];
+}
+
 /** The README text a recipe folder should have, or null when it has no README. */
 export async function expected(
   dir: string,
@@ -112,7 +129,15 @@ export async function expected(
   const file = join(dir, 'README.md');
   if (!existsSync(file)) return null;
   const now = await Bun.file(file).text();
-  const block = previewBlock(assetsIn(dir), (p) => existsSync(join(dir, p)));
+  const assets = assetsIn(dir);
+  const counts = new Map(
+    await Promise.all(assets.map(async (a) => [a, await trianglesIn(dir, a)] as const)),
+  );
+  const block = previewBlock(
+    assets,
+    (p) => existsSync(join(dir, p)),
+    (a) => counts.get(a) ?? [],
+  );
   return { file, text: withBlock(now, block, file), now };
 }
 
@@ -139,7 +164,8 @@ export const readmePreviews = (stale: readonly string[]): Violation[] =>
   stale.map((file) => ({
     file,
     line: 1,
-    message: 'recipe README preview block (gallery link, hero, contact sheet) is not current',
+    message:
+      'recipe README preview block (gallery link, triangles, hero, contact sheet) is not current',
     fix: 'bun run readmes',
   }));
 
@@ -188,6 +214,7 @@ export async function readmeFindings(): Promise<Violation[]> {
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--check']);
   if (process.argv.includes('--check')) {
     const found = await readmeFindings();
     for (const v of found) console.error(`✘ ${v.file}: ${v.message} — fix: ${v.fix}`);

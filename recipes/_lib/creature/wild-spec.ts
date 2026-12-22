@@ -1,6 +1,6 @@
 // What a recipe hands `defineWildCreature` (wild.ts): the animal's wear story, colour blocks the
-// far mesh loses, its coat and groom layers, locks, the box no card may leave, whiskers, an ear
-// nick, the coat's sheen and whether the fur cards carry the wear themselves (`cardWear`).
+// far mesh loses, its coat and groom layers, locks, the box no card may leave, whiskers, the
+// coat's sheen and whether the fur cards carry the wear themselves (`cardWear`).
 
 import type { CreatureInfo, Lod, Vec3 } from '@developerz.ai/ts23d';
 import type { CardKeep } from './wild-marks.ts';
@@ -55,11 +55,6 @@ export interface Wild {
    */
   readonly box?: { readonly y?: number; readonly z?: number };
   readonly whiskers?: WhiskerOptions;
-  /** Nick one ear: 1 = left, −1 = right. */
-  readonly nick?: 1 | -1;
-  /** How far the nick cuts in, × the ear height (default 0.32; a thin, narrow ear wants less, or
-   *  the tip above the notch is left on a stalk). */
-  readonly nickDepth?: number;
   /**
    * Sheen of the coat (KHR_materials_sheen on body, head and jaw): the soft rim a fur coat shows
    * against the light, in the guard hairs' tip colour, linear and faint (≈ 0.1: a strong sheen

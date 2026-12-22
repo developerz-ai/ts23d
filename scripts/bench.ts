@@ -8,7 +8,10 @@ import { compile, type Lod } from '../src/core/index.ts';
 import { mergeToPivots, toGlb } from '../src/export/index.ts';
 import { runQa } from '../src/qa/index.ts';
 import { type BenchRow, benchTable, readmeRows } from './lib/bench-table.ts';
+import { command } from './lib/command.ts';
 import { recipeFolders } from './lib/files.ts';
+
+await command(import.meta, ['--json', '--write']);
 
 const rows: BenchRow[] = [];
 // Recipe entry files only: shared helpers under recipes/ export no asset.

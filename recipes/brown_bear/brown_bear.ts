@@ -4,12 +4,11 @@
 // round ears, a short thick neck, the shoulder hump, a barrel body with no tuck — at the bear's
 // sourced numbers (README.md). Wikidata Q36341 (CC0) pins a mass; Wikipedia gives the ranges.
 
-import { CREATURE_MATERIALS, defineMaterial, type Vec3 } from '@developerz.ai/ts23d';
+import { CREATURE_MATERIALS, defineMaterial } from '@developerz.ai/ts23d';
 import { citeWikidata } from '@developerz.ai/ts23d/data';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
-import { bearHead } from './head.ts';
-import { BEAR, BEAR_DATA, EAR, MASS_CONFLICTS, REAL, WIKIDATA_MASS } from './spec.ts';
+import { BEAR, BEAR_DATA, MASS_CONFLICTS, REAL, WIKIDATA_MASS } from './spec.ts';
 import { BEAR_WILD } from './wild.ts';
 
 export { BEAR, BEAR_DATA, BEAR_WILD, MASS_CONFLICTS, REAL, WIKIDATA_MASS };
@@ -31,24 +30,15 @@ export const brown_bear = defineWildCreature(
       'recipes/brown_bear/README.md (dossier, photos per view)',
     ],
     spec: BEAR,
-    // The recipe's own ears (head.ts): the root in the crown fur and the hollow's rim are folds.
-    creases: [1, -1].map((side) => ({
-      name: `ear_${side > 0 ? 'l' : 'r'}`,
-      part: 'head',
-      at: [EAR.at[0], EAR.at[1] * side, EAR.at[2]] as Vec3,
-      radius: EAR.r * 1.5,
-      why: 'the ear disc rising out of the crown fur and the hollow inside it',
-    })),
     // Cells set directly: 24 mm on the body and 11 mm on the head (the defaults, 21 and 8.5 mm,
     // spent 36 k triangles on a head the groom covers in cards); the far mesh a little finer
     // than the default, so the head keeps its dome and ears at the switch.
     options: {
       strip: FUR,
       cells: { body: [1.15, 1, 0.9], head: [1.3, 1, 0.8] },
-      head: bearHead,
       // Plantigrade landmarks under the long coat: elbow point, wrist and carpal pad, patella,
       // the heel and broad hock, five split toes.
-      body: limbMarks({ bone: 0.85 }),
+      body: limbMarks({ bone: 0.85, hollow: 0 }),
     },
     real: {
       length: 2.22,

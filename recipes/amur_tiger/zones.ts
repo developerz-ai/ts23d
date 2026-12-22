@@ -104,7 +104,11 @@ export function whiteOf(p: Vec3): number {
   const edge = lerpTable(WHITE_LINE, x);
   // The edge wanders a little (fur, not paint).
   const wob = 0.018 * dmath.sin(x * 23 + 1.3) + 0.01 * dmath.sin(x * 61);
-  const trunk = smoothstep(edge + 0.03 + wob, edge - 0.03 + wob, z);
+  // The outside of the shoulder and haunch is orange down to the leg: the belly's white, let past
+  // the leg's own zone, lay on the upper arm as a pale smear.
+  const limb =
+    smoothstep(0.1, 0.15, y) * Math.max(smoothstep(0.26, 0.36, x), smoothstep(-0.42, -0.52, x));
+  const trunk = smoothstep(edge + 0.03 + wob, edge - 0.03 + wob, z) * (1 - limb);
   const lw = legWhite(p);
   const w = trunk * (1 - lw.leg) + lw.w * lw.leg;
   // Throat and the front of the chest.

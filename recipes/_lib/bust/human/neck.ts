@@ -1,6 +1,6 @@
 // The human hero's neck, thickened over the skull stage's (../../face/skull.ts): the base's neck
 // is 110 mm across under an 85 mm front, a column the head balances on (D575). Clay laid on the
-// built skin, never on the skull itself (the hair groom's cache is keyed on the scalp's mesh):
+// built skin, never on the skull itself:
 // each side of the neck from under the ear down to the shoulder's slope (the sternocleidomastoid
 // and the scalenes under it), and the trapezius from the nape out to the shoulder, so the neck
 // widens into the shoulders instead of standing on them. face-check.ts `measureNeck` holds it.
