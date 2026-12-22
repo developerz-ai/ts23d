@@ -185,8 +185,14 @@ export const spinCentre: Gate = (asset: CompiledAsset): Finding[] => {
     if (whole && misses(whole) && off.length === 0) {
       // Every round mesh on it stands right: what is off is a rim in pieces, none of them round.
       const pieces = drawn.filter((d) => !d.round).map((d) => d.q);
-      const loose = pieces.filter((q) => !pieces.some((up) => up !== p && up.name === q.parent));
-      const names = loose.map((q) => (q === p ? `the mesh of '${q.name}'` : `'${q.name}'`));
+      // One that hangs on a piece would go with the part: then the meshes alone move.
+      const carry = pieces.some((q) => turning(tree, q).some((d) => rounds.some((r) => r.q === d)));
+      const loose = carry
+        ? pieces
+        : pieces.filter((q) => !pieces.some((up) => up !== p && up.name === q.parent));
+      const names = loose.map((q) =>
+        carry || q === p ? `the mesh of '${q.name}'` : `'${q.name}'`,
+      );
       return loose.length === 0
         ? []
         : [

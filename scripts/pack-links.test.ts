@@ -14,6 +14,8 @@ const TRACKED = places([
   'recipes/t34/README.md',
   'recipes/t34/out/t34/hero.png',
   'recipes/t34/out/t34/manifest.json',
+  'recipes/t34/out/hero shot.png',
+  'recipes/t34/out/icons.svg/a.svg',
 ]);
 const SOURCE = { repo: 'o/r', tag: 'v1.2.3' };
 const FILE = 'recipes/t34/README.md';
@@ -33,6 +35,11 @@ describe('a link to what the package leaves out', () => {
       '[out](https://github.com/o/r/tree/v1.2.3/recipes/t34/out/t34)',
     ],
     [
+      'a folder with the name of an image',
+      '[icons](out/icons.svg/)',
+      '[icons](https://github.com/o/r/tree/v1.2.3/recipes/t34/out/icons.svg)',
+    ],
+    [
       'an image that is itself a link',
       '[![h](out/t34/hero.png)](out/t34/manifest.json)',
       `[![h](${RAW}/recipes/t34/out/t34/hero.png)](${BLOB}/recipes/t34/out/t34/manifest.json)`,
@@ -42,7 +49,17 @@ describe('a link to what the package leaves out', () => {
       `<a href="../../CONTRIBUTING.md"><img alt='a' src=out/t34/hero.png></a>`,
       `<a href="${BLOB}/CONTRIBUTING.md"><img alt='a' src=${RAW}/recipes/t34/out/t34/hero.png></a>`,
     ],
+    [
+      'an address, never the words of a tooltip',
+      '<img title="![h](out/t34/hero.png) and [1]: x" src="out/t34/hero.png"> [c](<../../CONTRIBUTING.md>)',
+      `<img title="![h](out/t34/hero.png) and [1]: x" src="${RAW}/recipes/t34/out/t34/hero.png"> [c](<${BLOB}/CONTRIBUTING.md>)`,
+    ],
     ['angle brackets', '[c](<../../CONTRIBUTING.md>)', `[c](<${BLOB}/CONTRIBUTING.md>)`],
+    [
+      'a reference in angle brackets',
+      '[c][1]\n\n[1]: <out/hero shot.png>',
+      `[c][1]\n\n[1]: <${RAW}/recipes/t34/out/hero%20shot.png>`,
+    ],
     [
       'a reference',
       '[c][1]\n\n[1]: ../../CONTRIBUTING.md',

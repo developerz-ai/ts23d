@@ -60,10 +60,10 @@ export function boxOf(s: Surface, texels: Iterable<number>): Box {
   return { lo: [x0, y0, z0], hi: [x1, y1, z1] };
 }
 
-/** One number per cell of a grid: a creature is under ±2048 cells from the origin on every axis. */
+/** One number per cell of a grid: a creature is under ±65 536 cells from the origin on every axis. */
 export const cellKey = (x: number, y: number, z: number): number =>
   ((x + SPAN / 2) * SPAN + y + SPAN / 2) * SPAN + z + SPAN / 2;
-const SPAN = 4096;
+const SPAN = 131_072;
 
 export const RUN = 64;
 

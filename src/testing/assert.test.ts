@@ -161,6 +161,34 @@ describe('testing assertions', () => {
     );
   });
 
+  it('hash a far LOD whose clip gives weights in the order of LOD0', () => {
+    const names = ['lips', 'brow'];
+    const times = new Float32Array([0, 1]);
+    const face = defineAsset({
+      name: 'face',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      clips: [
+        {
+          name: 'smile',
+          seconds: 1,
+          loop: false,
+          tracks: [
+            { part: 'face', path: 'weights', times, values: new Float32Array([0, 0, 1, 0.5]) },
+          ],
+        },
+      ],
+      build(ctx) {
+        const mesh = box({ size: [1, 1, 1], color: c });
+        const order = ctx.lod === 0 ? names : names.toReversed();
+        const morphs = order.map((name) => ({ name, positions: mesh.positions.map(() => 0.1) }));
+        ctx.part('face', { ...mesh, morphs });
+      },
+    });
+    expect(code(() => assertDeterministic(face, { lods: [2] }))).toBe('passed');
+    expect(snapshotHash(face, { lod: 2, glb: { animations: true } })).toMatch(/^[0-9a-f]{16}$/);
+  });
+
   it('hashBytes is stable and sensitive', () => {
     expect(hashBytes(new Uint8Array([1, 2, 3]))).toBe(hashBytes(new Uint8Array([1, 2, 3])));
     expect(hashBytes(new Uint8Array([1, 2, 3]))).not.toBe(hashBytes(new Uint8Array([1, 2, 4])));

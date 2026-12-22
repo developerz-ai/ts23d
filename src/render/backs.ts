@@ -1,8 +1,8 @@
 // `backs.png` of the review pack: the sheet's five views (columns) at every LOD (rows) as an engine
 // culls them. Fronts are grey, a back is magenta, one declared open (`gaps … open: true`) is blue;
-// under each panel stand the share of backs and the part with most of them. Our other renders draw
-// both sides of a face, so this is the one picture that shows such a hole. The pixels are those the
-// `backs` gate counts (`core/backs.ts`).
+// under each panel stand the share of undeclared backs and the part with most of them. Our other
+// renders draw both sides of a face, so this is the one picture that shows what a game leaves out.
+// The pixels are those the `backs` gate counts (`core/backs.ts`).
 
 import {
   BACKS_LIMIT,
@@ -13,6 +13,7 @@ import {
   encodePng,
   type Lod,
   SHEET_EYES,
+  Ts23dError,
 } from '../core/index.ts';
 import { drawText, fitScale, textWidth } from './font.ts';
 import { fillPixels } from './raster.ts';
@@ -67,8 +68,9 @@ function drawMap(px: Uint8Array, width: number, m: BackMap, left: number, top: n
   }
 }
 
-const caption = (v: BackView): string => {
-  const [worst] = v.parts;
+/** The share of faults and the part with most of them; with no fault, the largest declared open. */
+export const caption = (v: BackView): string => {
+  const worst = v.parts.find((p) => p.why === undefined) ?? v.parts[0];
   const share = `${(v.share * 100).toFixed(1)}%`;
   return worst ? `${share} ${worst.part}${worst.why === undefined ? '' : ' (OPEN)'}` : share;
 };
@@ -78,6 +80,11 @@ export function backsSheet(lods: readonly CompiledAsset[]): {
   readonly png: Uint8Array;
   readonly backs: readonly LodBacks[];
 } {
+  if (lods.length === 0)
+    throw new Ts23dError('T3D_RENDER_OPTIONS', {
+      cause: 'backsSheet got no LOD to draw',
+      fix: 'pass compile(asset, { lod }) results, best first: backsSheet([lod0, lod1, lod2])',
+    });
   const width = CELL * SHEET_EYES.length;
   const row = CELL + FOOT;
   const height = row * lods.length;

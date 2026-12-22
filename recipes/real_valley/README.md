@@ -65,8 +65,9 @@ LOD by density: 240 / 120 / 32 cells (≈ 145 k / 39 k / 3.9 k triangles, inside
   above 2 420 m, conifer forest on the floor and the gentle rims, dry meadows on the flat floor.
 - **Merced** (`merced.ts`): 30–50 m wide in life. A bed ~2.5 m deep is cut along its course and the water
   lies level in it, with sand bars; the `riverShows` check fails the build if the ground covers more
-  than 1 % of the open water's area, looked at every 2 m, at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road), or
-  if the forest lies over it (73 % at LOD2 before) or hides more than 10 % from four sides, 45° up.
+  than 1 % of the open water's area at any LOD, measured by cutting the ground's triangles out of the water's (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road), or
+  if the forest lies over it (73 % at LOD2 before) or hides more than 10 % of it on the mean of four
+  views from 45° up, each looked at every 2 m.
 - **Crags** (`../_lib/terrain/crags.ts`): steep bare granite carries its own strip of broken faces,
   laid on the face itself, not in plan, so the walls are as sharp as the floor.
 - **Cut sides** (`rock.ts`): massive granite, no beds; three intrusions with steep contacts; under the

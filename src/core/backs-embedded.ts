@@ -153,6 +153,23 @@ function apart(b: Body, s: number, t: number): boolean {
   return shared === 2;
 }
 
+/** The axis along which the fewest spans lo … hi, three to a triangle, lie over each other. */
+function axisOf(lo: Float64Array, hi: Float64Array): number {
+  const n = lo.length / 3;
+  const pairs = [0, 1, 2].map((k) => {
+    const [from, to] = [lo, hi].map((v) => v.filter((_, i) => i % 3 === k).sort());
+    // For every end, how many have begun by then.
+    let begun = 0;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      while (begun < n && (from?.[begun] ?? 0) <= (to?.[i] ?? 0)) begun++;
+      sum += begun;
+    }
+    return sum;
+  });
+  return pairs.indexOf(Math.min(...pairs));
+}
+
 /** The body made of the triangles at `first` (their first index) keeps clear of itself, and its
  *  volume is positive: it is wound outward. `ids`: the place of each vertex. */
 export function embeddedOutward(m: Mesh, ids: Int32Array, first: readonly number[]): boolean {
@@ -169,16 +186,18 @@ export function embeddedOutward(m: Mesh, ids: Int32Array, first: readonly number
     }
   const over = (s: number, t: number, k: number): boolean =>
     (lo[t * 3 + k] ?? 0) <= (hi[s * 3 + k] ?? 0) && (lo[s * 3 + k] ?? 0) <= (hi[t * 3 + k] ?? 0);
-  // Along Z in order, a triangle meets only those that begin before it ends.
+  // In order along one axis, a triangle meets only those that begin before it ends: the axis where the
+  // fewest do. A flat lid is all in one place along its own.
+  const k = axisOf(lo, hi);
   const order = Array.from({ length: count }, (_, i) => i).sort(
-    (s, t) => (lo[s * 3 + 2] ?? 0) - (lo[t * 3 + 2] ?? 0),
+    (s, t) => (lo[s * 3 + k] ?? 0) - (lo[t * 3 + k] ?? 0),
   );
   for (let i = 0; i < count; i++) {
     const s = order[i] ?? 0;
     for (let j = i + 1; j < count; j++) {
       const t = order[j] ?? 0;
-      if ((lo[t * 3 + 2] ?? 0) > (hi[s * 3 + 2] ?? 0)) break;
-      if (over(s, t, 0) && over(s, t, 1) && !apart(b, s, t)) return false;
+      if ((lo[t * 3 + k] ?? 0) > (hi[s * 3 + k] ?? 0)) break;
+      if (over(s, t, (k + 1) % 3) && over(s, t, (k + 2) % 3) && !apart(b, s, t)) return false;
     }
   }
   return true;

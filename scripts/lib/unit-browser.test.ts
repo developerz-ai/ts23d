@@ -78,7 +78,8 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
   }, 60_000);
 
   it('is none of these when it needs nothing but the language, and says what the run cost', async () => {
-    const run = await gate('new Uint8Array(8).fill(1);');
+    // What a recipe prints is no answer, whatever it looks like.
+    const run = await gate("new Uint8Array(8).fill(1); console.log('{');");
     expect(run.violations).toEqual([]);
     expect([run.cpu > 0, run.rss > 1e6]).toEqual([true, true]);
   }, 60_000);

@@ -41,6 +41,7 @@ breaks themselves stay pale. Slates round the open roof are burnt black (`roof_b
 fallen roof pieces are splintered boards with their slates still nailed on, every other one burnt through;
 a charred door frame stands in a ruined gate. **A hall on fire has no lamp in it**: its windows and oculus are dark glass (the parts
 keep their names, `windows` and `oculus`, and leave the glow list), never an amber pane beside a burnt wall.
+Outside, the lamp at the gate (`lamp_glow`, LOD0 and LOD1) and the beacon on the tower that still stands stay lit.
 At LOD0 each light of a casement has one chance in four to show only black, as if knocked out; LOD1 and
 LOD2 draw one dark face a window. A raided site has its slab corner broken into
 tilted pieces (pale fresh fractures, snapped formwork) with the earth thrown out round it; its torn
@@ -104,7 +105,7 @@ within 4 points of the near one). Banners hang frayed into tongues
 
 | | intact | damaged | rubble |
 |---|---|---|---|
-| **complete** | `rts_barracks` | `rts_barracks_damaged`: one breach in the −Y wall, the roof open above it (snapped rafters), the tower beside it broken, a fan of debris, torn banner; smoke ×8, fire | `rts_barracks_rubble`: wall stubs, heap, charred beams, fallen team roof slabs, smouldering |
+| **complete** | `rts_barracks` | `rts_barracks_damaged`: one breach in the −Y wall, the roof open above it (snapped rafters), the tower beside it broken, a fan of debris, torn banner; smoke ×8 (seven round the breach and the roof, one off the broken tower), one fire | `rts_barracks_rubble`: wall stubs, heap, charred beams, fallen team roof slabs, smouldering |
 | **scaffold** | `rts_barracks_scaffold`: walls ~5 courses, scaffold + team tarp, floor inlay, build dust | `_scaffold_damaged` | `_scaffold_rubble` |
 | **foundation** | `rts_barracks_foundation`: plinth, first course, team-tarped block pallets, timber, survey banner | `_foundation_damaged`: blast scorch, scattered blocks, smoke | `_foundation_rubble` |
 

@@ -240,9 +240,20 @@ describe('street trees', () => {
     expect(nick.deepest).toBe(0);
     const nicked = clearance(limb([-1, 1.03, 3], [1.03, -1, 3], [-1, -1, 3]), [house], []);
     expect(nicked.deepest).toBeGreaterThan(0);
+    const post: readonly Vec2[] = [
+      [0.02, 0.01],
+      [0.03, 0.01],
+      [0.03, 0.02],
+      [0.02, 0.02],
+    ];
+    const under = clearance(limb([0, 0, 3], [0.08, 0, 3], [0, 0.05, 3]), [post], []);
+    expect(under.deepest).toBeGreaterThan(0);
     const across = clearance(limb([6, 0, 4], [14, 0, 0.4], [6, 0.2, 4]), [], street);
     expect(across.over).toBe(1);
     expect(across.lowest).toBeWithin(0.8, 1);
+    // At the kerb, x = 13, its edge is 1.99 m up; the nearest of points 10 cm apart was over 2 m.
+    const dip = clearance(limb([6, 0, 3.74], [14, 0, 1.74], [6, 0.125, 3.74]), [], street);
+    expect(dip.lowest).toBeCloseTo(1.99, 6);
     expect(clearance(limb([-2, 1, 3], [-1, 1, 3], [-1, 2, 3]), [house], street)).toEqual({
       deepest: 0,
       lowest: Infinity,

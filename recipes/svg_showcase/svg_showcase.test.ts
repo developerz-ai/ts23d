@@ -129,6 +129,16 @@ describe('the inlays far off', () => {
     // One sheet, clear of the veneer (0.2505 m) and facing out.
     expect(far.max[0] - far.min[0]).toBeLessThan(1e-6);
     expect(far.min[0]).toBeGreaterThan(0.252);
+    // By the order of its corners, as an engine culls it.
+    const m = compile(svg_showcase, { lod: 2 }).parts.find((p) => p.name === 'drawings')?.mesh;
+    const at = (i: number, k: 1 | 2): number => m?.positions[(m.indices[i] ?? 0) * 3 + k] ?? 0;
+    let back = 0;
+    for (let t = 0; t < (m?.indices.length ?? 0); t += 3) {
+      const [y1, z1] = [at(t + 1, 1) - at(t, 1), at(t + 1, 2) - at(t, 2)];
+      const [y2, z2] = [at(t + 2, 1) - at(t, 1), at(t + 2, 2) - at(t, 2)];
+      if (y1 * z2 - z1 * y2 <= 0) back++;
+    }
+    expect(back).toBe(0);
   });
 });
 

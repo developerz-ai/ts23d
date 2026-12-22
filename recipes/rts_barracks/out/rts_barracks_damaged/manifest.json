@@ -149,10 +149,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1174,
-      "actual": 0.1174,
+      "target": 0.1176,
+      "actual": 0.1176,
       "eligible": "convex-edges",
-      "area": 1227.8611,
+      "area": 1229.3388,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -172,7 +172,7 @@
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 77.784
+          "area": 79.2617
         }
       }
     },
@@ -229,10 +229,10 @@
       }
     },
     "dust": {
-      "target": 0.494,
-      "actual": 0.494,
+      "target": 0.4941,
+      "actual": 0.4941,
       "eligible": "up-facing",
-      "area": 353.379,
+      "area": 353.3531,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -252,12 +252,12 @@
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 20.1338
+          "area": 20.416
         },
         "hall_timber": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 29.3997
+          "area": 29.0916
         },
         "hall_char": {
           "target": 0.35,

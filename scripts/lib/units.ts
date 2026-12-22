@@ -30,8 +30,9 @@ export interface UnitResult {
 
 /** What a kind runs besides the recipe itself: its child's entry and scripts loaded by path. */
 const DRIVERS: Readonly<Record<Kind, readonly string[]>> = {
-  // The site's worker is not listed: a change there would prove every recipe again. Its own test
-  // (apps/site/src/browser-compile.test.ts) runs then, and CI runs every unit on Sundays.
+  // The site's worker and its globs are not listed: a change there would prove every recipe again.
+  // The site's own test (apps/site/src/browser-compile.test.ts) runs then, and finds a recipe that
+  // the globs leave out; CI runs every unit on Sundays.
   gate: [
     'scripts/lib/recipe-gate.ts',
     'scripts/lib/unit-browser.ts',
@@ -84,7 +85,8 @@ export function pickUnits(
   const names = words.filter((w) => !KINDS.some((k) => k === w));
   const pool = kinds.length > 0 ? all.filter((u) => kinds.includes(u.kind)) : all;
   if (names.length === 0) return [...pool];
-  const folders = new Set(all.map((u) => u.dir));
+  // What needs no look into any folder's renders: one of them may be broken.
+  const plain = new Set(all.flatMap((u) => [u.id, u.dir.slice('recipes/'.length)]));
   const listed = new Map<string, readonly string[]>();
   const assets = (dir: string): readonly string[] => {
     const known = listed.get(dir) ?? assetsIn(dir);
@@ -92,9 +94,7 @@ export function pickUnits(
     return known;
   };
   const hits = (u: Unit, n: string): boolean =>
-    u.id === n ||
-    u.dir === `recipes/${n}` ||
-    (!folders.has(`recipes/${n}`) && assets(u.dir).includes(n));
+    u.id === n || u.dir === `recipes/${n}` || (!plain.has(n) && assets(u.dir).includes(n));
   const unknown = names.filter((n) => !all.some((u) => hits(u, n)));
   if (unknown.length > 0)
     throw new Error(

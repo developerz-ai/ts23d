@@ -183,6 +183,20 @@ describe('open shells', () => {
     }
   });
 
+  it('far from the origin a thin box keeps its thickness, and a flat sheet gets none', () => {
+    const lidless = without(boxMesh([3, 3, 0.001]), 'top');
+    const sheet = without(lidless, 'front', 'back', 'left', 'right');
+    for (const axis of [0, 1] as const) {
+      const weigh = (m: Mesh): number => {
+        const positions = m.positions.map((v, i) => (i % 3 === axis ? v + 4096 : v));
+        return massProperties(asset({ ...m, positions })).mass;
+      };
+      expect(Math.abs(weigh(lidless) - 9), `${axis}`).toBeLessThan(0.02);
+      // Out there 32 bits hold steps of half a millimetre, which bend a tilted sheet.
+      for (const [how, q] of TURNS) expect(weigh(turned(sheet, q)), `${axis} ${how}`).toBe(0);
+    }
+  });
+
   it('a hoop is not a disc through the post it is on: a solid keeps its own material', () => {
     const post = boxMesh([0.4, 0.4, 1], [0, 0, 0], 'oak');
     const hoop = without(boxMesh([0.6, 0.6, 0.4], [0, 0, 0.1], 'iron'), 'top', 'bottom');

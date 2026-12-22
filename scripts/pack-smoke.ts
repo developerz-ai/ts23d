@@ -20,9 +20,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isTs23dError, Ts23dError } from '../src/core/index.ts';
 import { command } from './lib/command.ts';
-import { tarFiles } from './lib/tar.ts';
+import { type TarFile, tarFiles } from './lib/tar.ts';
 import { TIERS } from './lib/tiers.ts';
-import { pack, pagesIn } from './pack.ts';
+import { mustBeNew, pack, pagesIn, saveNew } from './pack.ts';
 import { budgetProblems, PACK_BUDGET } from './pack-budget.ts';
 import { deadLinks } from './pack-links.ts';
 
@@ -68,15 +68,19 @@ export function tarballProblems(files: readonly string[], targets: readonly stri
 }
 
 /** Everything wrong with a packed tarball: its listing, its weight, its pages' links; empty = fine. */
-export function packageProblems(tgz: Uint8Array, targets: readonly string[]): string[] {
-  const entries = tarFiles(tgz).map((f) => ({ path: f.path, size: f.bytes.length }));
-  const { pages, shipped } = pagesIn(tgz);
+export function packageProblems(
+  files: readonly TarFile[],
+  packedBytes: number,
+  targets: readonly string[],
+): string[] {
+  const entries = files.map((f) => ({ path: f.path, size: f.bytes.length }));
+  const { pages, shipped } = pagesIn(files);
   return [
     ...tarballProblems(
       entries.map((e) => e.path),
       targets,
     ),
-    ...budgetProblems(entries, tgz.length),
+    ...budgetProblems(entries, packedBytes),
     ...deadLinks(pages, shipped).map(
       (l) => `dead link: ${l.file}:${l.line} ${l.target} (the package has no ${l.to})`,
     ),
@@ -219,9 +223,9 @@ async function smoke(keep?: string): Promise<void> {
     if (keys.join() !== expectedExports().join())
       fail('4 tarball', `exports keys ${keys.join(', ')} ≠ ${expectedExports().join(', ')}`);
     const bytes = await Bun.file(tarball).bytes();
-    const problems = packageProblems(bytes, exportTargets(pkg.exports));
-    if (problems.length > 0) fail('4 tarball', problems.join('\n'));
     const files = tarFiles(bytes);
+    const problems = packageProblems(files, bytes.length, exportTargets(pkg.exports));
+    if (problems.length > 0) fail('4 tarball', problems.join('\n'));
     const unpacked = files.reduce((s, f) => s + f.bytes.length, 0);
     console.log(
       `✔ (4) tarball: ${files.length} files, ${(bytes.length / 1e6).toFixed(2)} MB packed / ${(unpacked / 1e6).toFixed(2)} MB unpacked (budget ${PACK_BUDGET.packedBytes / 1e6} / ${PACK_BUDGET.unpackedBytes / 1e6} MB), no neural outputs/tests/maps/demo PNGs, 0 dead links (${links} on ${pages} pages point at GitHub), CLAUDE.md, NOTICE, bin + worker`,
@@ -269,7 +273,7 @@ async function smoke(keep?: string): Promise<void> {
     await Bun.write(join(app, 'tsconfig.json'), JSON.stringify(TSCONFIG, null, 2));
     sh('3 tsc', [join(ROOT, 'node_modules/.bin/tsc'), '-p', 'tsconfig.json'], app);
     console.log('✔ (3) tsc: published types check with skipLibCheck false, no DOM lib');
-    if (keep) await Bun.write(keep, bytes);
+    if (keep) await saveNew(keep, bytes);
     console.log(`✔ pack smoke: ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -281,9 +285,10 @@ if (import.meta.main) {
   const at = process.argv.indexOf('--keep');
   const keep = at < 0 ? undefined : process.argv[at + 1];
   try {
-    if (at > 0 && !keep) fail('0 arguments', '--keep needs a file: --keep ts23d.tgz');
-    if (keep) await rm(keep, { force: true }); // an earlier one was not tested now
-    await smoke(keep);
+    if (at > 0 && (!keep || keep.startsWith('-')))
+      fail('0 arguments', '--keep needs a file: --keep ts23d.tgz');
+    if (keep) await mustBeNew(resolve(keep));
+    await smoke(keep && resolve(keep));
   } catch (e) {
     if (!isTs23dError(e)) throw e;
     console.error(`${e.message}\n  fix: ${e.fix}`);

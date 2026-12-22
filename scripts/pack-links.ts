@@ -60,8 +60,8 @@ const IMAGE = /\.(?:png|jpe?g|webp|gif|svg)$/i;
 
 function addressOf(to: string, { repo, tag }: Source, tracked: ReadonlySet<string>): string {
   const path = encodeURI(to);
-  if (IMAGE.test(to)) return `https://raw.githubusercontent.com/${repo}/${tag}/${path}`;
   const folder = [...tracked].some((f) => f.startsWith(`${to}/`));
+  if (IMAGE.test(to) && !folder) return `https://raw.githubusercontent.com/${repo}/${tag}/${path}`;
   return `https://github.com/${repo}/${folder ? 'tree' : 'blob'}/${tag}/${path}`;
 }
 

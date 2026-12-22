@@ -92,22 +92,39 @@ function startOf({ grid, forest, triangles }: CanopyOptions): number {
   return Math.max(0, Math.floor(dmath.log(pitch / FINEST) / dmath.log(COARSER)));
 }
 
+interface Wood {
+  readonly tris: readonly Tri[];
+  /** Its border, edge by edge. */
+  readonly rim: readonly (readonly [Node, Node])[];
+}
+
 /** The far forest: canopy and skirt, at the finest lattice its triangles allow. */
 export function canopy(o: CanopyOptions): Mesh {
   const seed = o.rng.int(0, 0x7fffffff);
-  let pitch = FINEST;
-  for (let k = o.triangles > 0 ? startOf(o) : 0; k > 0; k--) pitch *= COARSER;
-  let tris: Tri[] = [];
-  let rim: (readonly [Node, Node])[] = [];
+  const cutTo = (steps: number): Wood => {
+    let pitch = FINEST;
+    for (let k = 0; k < steps; k++) pitch *= COARSER;
+    const tris = copsesDropped(
+      woods(lattice(o, pitch, seed), LOW * o.tall[0]).filter((t) => offWater(o, t)),
+    );
+    return { tris, rim: border(tris) };
+  };
+  const fits = ({ tris, rim }: Wood): boolean => tris.length + 2 * rim.length <= o.triangles;
+  let wood: Wood = { tris: [], rim: [] };
   // (For no triangles at all there is no lattice to look for.)
-  if (o.triangles > 0)
-    do {
-      pitch *= COARSER;
-      tris = copsesDropped(
-        woods(lattice(o, pitch, seed), LOW * o.tall[0]).filter((t) => offWater(o, t)),
-      );
-      rim = border(tris);
-    } while (tris.length + 2 * rim.length > o.triangles);
+  if (o.triangles > 0) {
+    let steps = startOf(o);
+    do wood = cutTo(++steps);
+    while (!fits(wood));
+    // Where a river takes most of the wood, the estimate starts so coarse that no node may stand on what
+    // is left.
+    while (wood.tris.length === 0 && steps > 1) {
+      const finer = cutTo(--steps);
+      if (!fits(finer)) break;
+      wood = finer;
+    }
+  }
+  const { tris, rim } = wood;
   clearOf(o.ground, tris, 0.25 * o.tall[0]);
   const top = (n: Node): Vec3 => [n.x, n.y, o.ground(n.x, n.y) + n.tall];
   const normals = new Map<string, Vec3>();

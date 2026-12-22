@@ -186,7 +186,9 @@ export const HEAD_PRESETS: Readonly<
 export const stanceOf = (s: CreatureSpec): Stance =>
   s.stance ?? (hooved(s) ? 'unguligrade' : ANATOMY[s.skeleton].stance);
 const hooved = (s: CreatureSpec): boolean =>
-  s.skeleton === 'quadruped' && !!s.family && !!FAMILIES[s.family]?.hoof;
+  (s.skeleton === 'quadruped' || s.skeleton === 'winged') &&
+  !!s.family &&
+  !!FAMILIES[s.family]?.hoof;
 
 /** Coat thickness, metres (default 2 cm of fur, none on other skins). */
 export const coatOf = (s: CreatureSpec): number =>

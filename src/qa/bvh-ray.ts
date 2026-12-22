@@ -42,7 +42,9 @@ export function rayMeets(b: Bounds, p: Vec3, d: Vec3, skin: number): boolean {
 export const boxTree = (boxes: readonly Bounds[]): BvhNodes =>
   buildBvh(Float32Array.from(boxes.flatMap((b) => [...b.min, ...b.max, ...b.min])));
 
-/** The first box of the tree, by number, that the ray meets grown by `skin` and `ask` says yes to. */
+/** The number of a box that `ask` says yes to, the first the walk through the tree comes to: not the
+ *  nearest. Only boxes near the ray are asked about, grown by `skin`, some of them beside it: `ask`
+ *  decides for itself whether its box is met. */
 export function boxMet(
   { box, count, link, order }: BvhNodes,
   p: Vec3,

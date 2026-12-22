@@ -3,7 +3,7 @@
 
 import { expect, it } from 'bun:test';
 import { box, compile, defineAsset, type Surface } from '@developerz.ai/ts23d';
-import { backsSeen } from './backs.ts';
+import { backOf, backsSeen } from './backs.ts';
 
 const crate = (omit: readonly ('front' | 'back' | 'left' | 'right')[], surface?: Surface) =>
   compile(
@@ -42,4 +42,10 @@ it('finds it on a part that says it is opaque too', () => {
 it('finds nothing where every part is a cutout or a pane', () => {
   for (const surface of ['cutout', 'glass'] as const)
     expect(backsSeen(crate(['front'], surface), 0.01).size).toBe(0);
+});
+
+it('refuses a part that is not there: it shows no back, and passed every limit', () => {
+  expect(() => backOf(crate(['front']), 'crat', 0.01)).toThrow("crate has no mesh 'crat' at LOD0");
+  expect(backOf(crate(['front']), 'crate', 0.01)).toBeGreaterThan(0.5);
+  expect(backOf(crate([]), 'crate', 0.01)).toBe(0);
 });

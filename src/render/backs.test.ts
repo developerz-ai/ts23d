@@ -5,7 +5,7 @@ import { expect, it } from 'bun:test';
 import { type CompiledAsset, compile, defineAsset, type IntendedGap } from '../core/index.ts';
 import { decodePng } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
-import { backsSheet } from './backs.ts';
+import { backsSheet, caption } from './backs.ts';
 import { textWidth } from './font.ts';
 
 /** A crate whose lid is missing at LOD2 alone. */
@@ -64,6 +64,19 @@ it('paints a declared opening blue', () => {
   const { png, backs } = backsSheet(crate([{ parts: ['body'], why: 'stacked', open: true }]));
   expect([pixels(png, 2, TOP, magenta), backs[2]?.views[TOP]?.share]).toEqual([0, 0]);
   expect(pixels(png, 2, TOP, blue)).toBeGreaterThan(150_000);
+});
+
+it('names the worst fault under a panel, not a larger back that may show', () => {
+  const at = [0, 0, 0] as const;
+  const joint = { part: 'joint', share: 0.3, area: 1, at, why: 'the next wall' };
+  const lid = { part: 'lid', share: 0.05, area: 1, at };
+  expect(caption({ view: 'TOP', share: 0.05, parts: [joint, lid] })).toBe('5.0% lid');
+  expect(caption({ view: 'TOP', share: 0, parts: [joint] })).toBe('0.0% joint (OPEN)');
+  expect(caption({ view: 'TOP', share: 0, parts: [] })).toBe('0.0%');
+});
+
+it('refuses a sheet of nothing', () => {
+  expect(() => backsSheet([])).toThrow(/T3D_RENDER_OPTIONS.*no LOD/);
 });
 
 it('writes the same bytes twice', () => {

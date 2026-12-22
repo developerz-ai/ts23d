@@ -116,27 +116,30 @@ describe('shots in one process per folder', () => {
     const listed = { lamp: [{ ...finding, next: 'raise the globe' }] };
     const manifest = (part: string): string =>
       JSON.stringify({ name: 'lamp', qa: { pass: false, findings: [{ ...finding, part }] } });
-    const after = async (text: string | undefined): Promise<unknown> => {
+    const after = async (text: string | undefined, exit = 1): Promise<unknown> => {
       const ran: string[] = [];
       await rm(out, { recursive: true, force: true });
       const cli: Cli = async ([cmd = '']) => {
         ran.push(cmd);
         if (cmd !== 'shot') return 0;
         if (text !== undefined) await Bun.write(join(out, 'lamp', 'manifest.json'), text);
-        return 3;
+        return exit;
       };
       return [await renderFolder('x.ts', out, cli, async () => {}, listed), ...ran];
     };
     expect(await after(manifest('globe'))).toEqual([0, 'shot', 'hero', 'blueprint', 'icon']);
+    // 1 is what a QA finding exits with; any other code is another failure, whatever the manifest says.
+    expect(await after(manifest('globe'), 3)).toEqual([3, 'shot']);
     // Another finding; a manifest cut short, or none that says anything; no manifest; no folder.
     for (const text of [
       manifest('foot'),
       manifest('globe').slice(0, 40),
       'null',
       '{"name":"lamp"}',
+      '{"name":"lamp","qa":{"pass":false,"findings":[null]}}',
     ])
-      expect(await after(text)).toEqual([3, 'shot']);
-    expect(await after(undefined)).toEqual([3, 'shot']);
+      expect(await after(text)).toEqual([1, 'shot']);
+    expect(await after(undefined)).toEqual([1, 'shot']);
     // Beside a lamp that is known, a second asset whose manifest was not finished, or not begun.
     await Bun.write(join(out, 'lamp', 'manifest.json'), manifest('globe'));
     expect(await knownOnly(out, listed)).toBe(true);

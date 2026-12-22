@@ -85,8 +85,14 @@ function areFlat(tris: readonly Tri[]): boolean {
   const [through] = tris[0] ?? [];
   if (!through) return true;
   const normal = covered(tris);
-  const far = tris.reduce((m, t) => t.reduce((n, p) => Math.max(n, ...p.map(Math.abs)), m), 0);
-  const off = (GRID + ROUNDING * far) * length(normal);
+  // Each axis is rounded by its own coordinate: a plate far along X is as thin in Z as at home.
+  const far = (k: 0 | 1 | 2): number =>
+    tris.reduce((m, t) => t.reduce((n, p) => Math.max(n, Math.abs(p[k])), m), 0);
+  const rounding = ([0, 1, 2] as const).reduce<number>(
+    (s, k) => s + Math.abs(normal[k]) * far(k),
+    0,
+  );
+  const off = GRID * length(normal) + ROUNDING * rounding;
   // No normal at all is not flat: that is what the walls of a tube add up to.
   return (
     off > 0 && tris.every((t) => t.every((p) => Math.abs(dot(sub(p, through), normal)) <= off))

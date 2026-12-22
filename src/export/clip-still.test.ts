@@ -32,6 +32,7 @@ describe('a file without animations', () => {
     { how: 'skinned' },
     { how: 'swaying' },
     { how: 'grouped' },
+    { how: 'grouped, skinned' },
   ];
   for (const r of rigs)
     it(`holds a ${r.how} part called ${r.name ?? 'actor'}, whatever a clip would do to it`, () => {
@@ -63,6 +64,16 @@ it('takes a clip that holds `body` where it rests, among other static parts or s
           }),
         ).toThrow(how === 'static' ? 'T3D_RECIPE_INVALID' : 'T3D_SKIN_INVALID');
       }
+});
+
+it('bakes a skinned part into the root under a group whose keys leave it at rest', () => {
+  for (const look of Object.values(LOOKS))
+    for (const path of ['translation', 'rotation', 'scale'] as const) {
+      const asset = rig({ how: 'grouped, skinned', look, paths: [path] });
+      const track = { part: 'actor', path, times: TIMES, values: new Float32Array(HELD[path]) };
+      const held = { ...asset, clips: [{ ...NOTHING, tracks: [track] }] };
+      expect(off(held, { ...look.glb, animations: true })).toBeLessThan(1e-4);
+    }
 });
 
 it('merges a skinned part beside a keyed `body` that does not move', () => {

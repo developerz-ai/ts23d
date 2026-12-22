@@ -1,0 +1,62 @@
+// What a swinging body holds (clashes gate). A sway's sweep is known by its skin (clash-sector.ts),
+// and what stands deep in the body turns within it: the skin never comes there. So the samples are
+// asked at rest too, whether they lie in the moving body.
+
+import type { Bounds, CompiledAsset, Mesh } from '../core/index.ts';
+import { assetShells, type Shell } from './connections-shells.ts';
+import { meshBounds, solidIndex, triangleGrid } from './geometry-cache.ts';
+import { senseOf } from './shell-sense.ts';
+import { CLASH_EPS } from './types.ts';
+
+/** The point lies in the box, `deep` from its faces or more. */
+const boxed = ({ min, max }: Bounds, deep: number, x: number, y: number, z: number) =>
+  x > min[0] + deep &&
+  x < max[0] - deep &&
+  y > min[1] + deep &&
+  y < max[1] - deep &&
+  z > min[2] + deep &&
+  z < max[2] - deep;
+
+/** The box `b`, its sides moved in by `deep` (out when negative), is still one and meets `at`. */
+const meet = (b: Bounds, at: Bounds, deep: number): boolean =>
+  [0, 1, 2].every((k) => {
+    const [lo, hi] = [(b.min[k] ?? 0) + deep, (b.max[k] ?? 0) - deep];
+    return lo <= hi && lo <= (at.max[k] ?? 0) && hi >= (at.min[k] ?? 0);
+  });
+
+/** What the `moving` parts hold of a part that stands still: tells whether a point of it lies in
+ *  their bodies as they stand, farther than CLASH_EPS from the skin. A closed body turned inside
+ *  out is a hollow; an open one has no inside. Undefined when none is thick enough beside it. */
+export function heldBy(
+  asset: CompiledAsset,
+  moving: ReadonlySet<string>,
+): (still: Mesh) => ((x: number, y: number, z: number) => boolean) | undefined {
+  const bodies = assetShells(asset).filter((s) => s.closed && moving.has(s.part));
+  const senses = new Map<Shell, number>();
+  const senseFor = (s: Shell): number => {
+    const known = senses.get(s) ?? senseOf(s);
+    senses.set(s, known);
+    return known;
+  };
+  return (still) => {
+    const at = meshBounds(still);
+    const near = bodies.filter((s) => meet(s.bounds, at, -CLASH_EPS));
+    // What is deep in a body is deep in its box: bolts and plates are never asked.
+    const thick = near.filter((s) => meet(s.bounds, at, CLASH_EPS));
+    if (thick.length === 0) return undefined;
+    return (x, y, z) => {
+      let deep = 0;
+      for (const s of thick)
+        if (boxed(s.bounds, CLASH_EPS, x, y, z) && solidIndex(s.mesh).insideAt(x, y, z))
+          deep += senseFor(s);
+      return (
+        deep > 0 &&
+        near.every(
+          (s) =>
+            !boxed(s.bounds, -CLASH_EPS, x, y, z) ||
+            triangleGrid(s.mesh).nearest([x, y, z], CLASH_EPS) === Infinity,
+        )
+      );
+    };
+  };
+}

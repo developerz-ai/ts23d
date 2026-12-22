@@ -17,7 +17,8 @@ import {
 } from '../core/index.ts';
 import { dot, shave, type Volume } from './clash-sweep.ts';
 
-/** Poses per cycle: 48, or more where the line would leave the true way by over a millimetre. */
+/** Poses per cycle: 48, or more where the line would leave the true way by over a millimetre, or a
+ *  quarter of a thinner body. */
 const MIN_POSES = 48;
 const MAX_POSES = 4096;
 const SAGITTA = 0.001;
@@ -39,8 +40,9 @@ function carried({ rotation, offset }: Pose, p: Vec3): Vec3 {
   return [q[0] + offset[0], q[1] + offset[1], q[2] + offset[2]];
 }
 
-/** Poses round one cycle, near enough for `corners` to go straight from one to the next. */
-function posesOf(motion: BakedMotion, corners: readonly Vec3[]): Pose[] {
+/** Poses round one cycle, near enough for `corners` to go straight from one to the next, `most`
+ *  metres off their way at the farthest. */
+function posesOf(motion: BakedMotion, corners: readonly Vec3[], most: number): Pose[] {
   // One cycle of the clip: the time of a whole turn at the baked (rounded) rate.
   const cycle = LOOP_SECONDS / Math.abs(cyclesOf(rateOf(motion)));
   const round = (n: number): Pose[] =>
@@ -58,7 +60,7 @@ function posesOf(motion: BakedMotion, corners: readonly Vec3[]): Pose[] {
     });
   }
   // Twice the poses, a quarter of the bend.
-  const n = Math.ceil(MIN_POSES * Math.sqrt(bend / SAGITTA));
+  const n = Math.ceil(MIN_POSES * Math.sqrt(bend / most));
   return n > MIN_POSES ? round(Math.min(MAX_POSES, n)) : poses;
 }
 
@@ -112,7 +114,9 @@ export function pathVolume(mesh: Mesh, origin: Vec3, yaw: number, motion: BakedM
   const eps = [0, 1, 2].map((k) => shave((hi[k] ?? 0) - (lo[k] ?? 0)));
   const inLo = lo.map((v, k) => v + (eps[k] ?? 0));
   const inHi = hi.map((v, k) => v - (eps[k] ?? 0));
-  const poses = posesOf(motion, corners);
+  const thin = Math.min(...[0, 1, 2].map((k) => (hi[k] ?? 0) - (lo[k] ?? 0)));
+  // A sheet has no thickness: a tenth of a millimetre is as fine as it gets.
+  const poses = posesOf(motion, corners, Math.min(SAGITTA, Math.max(thin, 4e-4) / 4));
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (const pose of poses)

@@ -45,15 +45,27 @@ function resample({ path, width }: River, step: number): Stop[] {
   if (end && run - (out[out.length - 1]?.run ?? 0) > 1e-6) out.push({ at: end, run });
   /** The bends to keep between two stops: the one furthest off the straight way, and so on either side. Of
    * those numbered `from` up to `to`: they lie in the order of the course, and so do the stops. */
-  const kept = (p: Stop, q: Stop, from: number, to: number): Stop[] => {
-    let [far, most, n] = [undefined as Stop | undefined, 0, 0];
-    for (let k = from; k < to; k++) {
-      const b = bends[k];
-      if (!b || b.run <= p.run + 1e-6 || b.run >= q.run - 1e-6) continue;
-      const off = offLine(b.at, p.at, q.at) - width(b.at[0], b.at[1]) / 2;
-      if (off > most) [far, most, n] = [b, off, k];
+  const kept = (first: Stop, last: Stop, start: number, end: number): Stop[] => {
+    const found: Stop[] = [];
+    // (Work still to do, the next on top: calling itself, it ran out of stack on a course of tight turns.)
+    const open = [{ p: first, q: last, from: start, to: end }];
+    for (let job = open.pop(); job; job = open.pop()) {
+      const { p, q, from, to } = job;
+      let [far, most, n] = [undefined as Stop | undefined, 0, 0];
+      for (let k = from; k < to; k++) {
+        const b = bends[k];
+        if (!b || b.run <= p.run + 1e-6 || b.run >= q.run - 1e-6) continue;
+        const off = offLine(b.at, p.at, q.at) - width(b.at[0], b.at[1]) / 2;
+        if (off > most) [far, most, n] = [b, off, k];
+      }
+      // Nothing between p and q is off the way: q is next. (The last stop is the caller's.)
+      if (!far) {
+        if (q !== last) found.push(q);
+        continue;
+      }
+      open.push({ p: far, q, from: n + 1, to }, { p, q: far, from, to: n });
     }
-    return far ? [...kept(p, far, from, n), far, ...kept(far, q, n + 1, to)] : [];
+    return found;
   };
   let from = 0;
   return out.flatMap((p, i) => {

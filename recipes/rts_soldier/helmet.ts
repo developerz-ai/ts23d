@@ -17,6 +17,7 @@ import {
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { without } from '../_lib/rts/far-marks.ts';
 import { HEAD, HEAD_R, headAlong, headOn } from '../_lib/rts/head.ts';
 import { panel, spotOn } from '../_lib/rts/panel.ts';
 import { plate } from '../_lib/rts/plate.ts';
@@ -190,9 +191,12 @@ function fin(
 }
 
 /** The team crest: a forward-raked fin whose tail sweeps off the back of the helmet. */
-export const crest = (lod: Lod): Mesh =>
-  fin(lod, lod === 2 ? 0.035 : 0.01, [0.085, 0.045], 0.03, TEAM, ([x, z]) => {
+export const crest = (lod: Lod): Mesh => {
+  const whole = fin(lod, lod === 2 ? 0.035 : 0.01, [0.085, 0.045], 0.03, TEAM, ([x, z]) => {
     // Rake: the taller it stands, the further forward it leans.
     const h = dmath.hypot(x - CENTRE[0], z - CENTRE[2]) - (HEAD_R[2] + AIR);
     return h > 0.02 && z > CENTRE[2] ? [x + 0.5 * h * (x > CENTRE[0] ? 1 : -0.6), z] : [x, z];
   });
+  // Far away its foot, which rises forward inside the helmet, pays for the front of the carbine.
+  return lod === 2 ? without(whole, ({ n }) => n[2] < -0.8 && n[0] > 0) : whole;
+};

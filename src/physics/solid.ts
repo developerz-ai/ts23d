@@ -6,7 +6,7 @@
 
 import type { Mesh, Vec3 } from '../core/index.ts';
 import { accumulate, addTetra, emptyMoments, type Moments } from './moments.ts';
-import { type Tri, unionCorrection } from './occupancy.ts';
+import { type Tri, type UnionCorrection, unionCorrection } from './occupancy.ts';
 import { filled } from './rims.ts';
 import type { Shell } from './shells.ts';
 
@@ -104,6 +104,34 @@ function components(ps: readonly Prepared[]): number[][] {
   return [...groups.values()];
 }
 
+/** The correction for the overlaps of `members`. A ray stands for a whole cell, so on pieces thinner
+ *  than one it can take away more than there is. The union is never less than one of its shells:
+ *  where the rays say so, it is the heaviest of them. */
+function overlapOf(members: readonly Prepared[]): UnionCorrection {
+  const c = unionCorrection(
+    members.map((p) => ({ tris: p.tris, rho: p.rho, insideOut: p.signed < 0, open: p.open })),
+  );
+  // What an open shell encloses gives way to a closed one, which may be lighter.
+  const closed = Math.min(...members.map((p) => (p.open ? Infinity : p.rho)));
+  const swap = emptyMoments();
+  let heaviest = emptyMoments();
+  let [sum, largest] = [0, 0];
+  members.forEach((p, i) => {
+    const sign = p.signed < 0 ? -1 : 1;
+    const once = 1 / (c.peaks[i] ?? 1);
+    const alone = emptyMoments();
+    accumulate(alone, p.exact, sign * once * (p.open && closed < p.rho ? closed / p.rho : 1));
+    if (alone.mass > heaviest.mass) heaviest = alone;
+    accumulate(swap, p.exact, -sign);
+    sum += Math.abs(p.signed);
+    largest = Math.max(largest, Math.abs(p.signed) * once);
+  });
+  const volume = Math.max(c.volume, largest - sum);
+  if (c.moments.mass - swap.mass >= heaviest.mass) return { ...c, volume };
+  accumulate(swap, heaviest);
+  return { ...c, moments: swap, volume };
+}
+
 /** Mass moments of `shells` of `mesh` filled solid, overlaps counted once. */
 export function solidMass(
   mesh: Mesh,
@@ -122,9 +150,7 @@ export function solidMass(
   for (const group of components(ps)) {
     const members = group.flatMap((i) => ps[i] ?? []);
     if (members.length === 1 && members[0]?.manifold) continue;
-    const corr = unionCorrection(
-      members.map((p) => ({ tris: p.tris, rho: p.rho, insideOut: p.signed < 0, open: p.open })),
-    );
+    const corr = overlapOf(members);
     accumulate(moments, corr.moments);
     volume += corr.volume;
     error += corr.error;

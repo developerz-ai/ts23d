@@ -104,22 +104,27 @@ export function spread(pieces: readonly Piece[], most: number, broad: number, le
   const have = sides.map(() => 0);
   let left = most;
   for (;;) {
-    const gain = (v: (typeof rest)[number]): number =>
-      v.shown.reduce((sum, a, i) => {
-        const short = Math.max(0, (sides[i]?.due ?? 0) - (have[i] ?? 0));
-        // More than is due counts against a vein: one side would glitter.
-        return sum + (sides[i]?.weight ?? 1) * Math.min(a, short) - 0.5 * Math.max(0, a - short);
-      }, 0) / cost(v.pieces);
-    rest = rest.filter((v) => cost(v.pieces) > 0 && cost(v.pieces) <= left && gain(v) > 0);
-    const [first] = rest;
+    // Cost and gain of every seam as this round finds them: cutting seams against each other is dear.
+    const round = rest.flatMap((seam) => {
+      const price = cost(seam.pieces);
+      if (price <= 0 || price > left) return [];
+      const gain =
+        seam.shown.reduce((sum, a, i) => {
+          const short = Math.max(0, (sides[i]?.due ?? 0) - (have[i] ?? 0));
+          // More than is due counts against a vein: one side would glitter.
+          return sum + (sides[i]?.weight ?? 1) * Math.min(a, short) - 0.5 * Math.max(0, a - short);
+        }, 0) / price;
+      return gain > 0 ? [{ seam, price, gain }] : [];
+    });
+    const [first] = round;
     if (!first) return taken;
-    const best = rest.reduce((a, b) => (gain(b) > gain(a) ? b : a), first);
-    left -= cost(best.pieces);
+    const { seam: best, price } = round.reduce((a, b) => (b.gain > a.gain ? b : a), first);
+    left -= price;
     for (const { drawn, own } of best.pieces) laid.set(drawn, [...(laid.get(drawn) ?? []), own]);
     taken.push(...best.pieces);
     best.shown.forEach((a, i) => {
       have[i] = (have[i] ?? 0) + a;
     });
-    rest = rest.filter((v) => v !== best);
+    rest = round.flatMap(({ seam }) => (seam === best ? [] : [seam]));
   }
 }

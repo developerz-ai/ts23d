@@ -53,9 +53,12 @@ describe('optionProblem', () => {
     expect(optionProblem(['Q42', '--out=here'], known)).toMatch(/--out <value>/);
     expect(optionProblem(['--out'], known)).toMatch(/--out has no value/);
     expect(optionProblem(['--out', '--bbox', '1,2'], known)).toMatch(/--out has no value/);
+    for (const typo of ['--typo', '-t', '--', '-'])
+      expect(optionProblem(['--out', typo], known)).toMatch(/--out has no value/);
   });
   it('takes the next word as the value, a minus in front included', () => {
     expect(optionProblem(['--bbox', '-73.9,40.7,-73.8,40.8', '--out', 'x'], known)).toBeUndefined();
+    expect(optionProblem(['--bbox', '-.5,1,2,3'], known)).toBeUndefined();
   });
 });
 

@@ -44,7 +44,14 @@ import {
   TOTAL,
 } from './shape.ts';
 import { bodyArc } from './skin.ts';
-import { dorsalAverage, dorsalColour, scaleSheet, scutes, trunkMesh } from './surface.ts';
+import {
+  dorsalAverage,
+  dorsalColour,
+  farPattern,
+  scaleSheet,
+  scutes,
+  trunkMesh,
+} from './surface.ts';
 
 const sk = { bones: PLAN.bones };
 const clip = (name: string) => {
@@ -363,6 +370,30 @@ describe('LOD2 coil (D480)', () => {
     const hard = [...edges.values()].filter((l) => Math.max(...l) > 3 * Math.min(...l));
     // Two edges a band and four faces a ring of the back, along 2.5 m of coil.
     expect(hard.length).toBeGreaterThan(80);
+  });
+  it('keeps the dark collar across the underside of the throat, pale skin on either side of it', () => {
+    const joints = Array.from({ length: 32 }, (_, i) => (i / 32) * 3.5);
+    const tube = trunkMesh(2, joints);
+    // The paint splits corners but keeps the faces in their order: the tube tells where each one is.
+    const painted = farPattern(tube, joints);
+    const ring = 7;
+    const light: number[] = [];
+    for (let t = 0; t < tube.indices.length; t += 3) {
+      const corners = [0, 1, 2].map((k) => tube.indices[t + k] ?? 0);
+      // Of six sides round the tube the third and fourth look down.
+      const side = Math.min(...corners.map((v) => v % ring));
+      if (side !== 2 && side !== 3) continue;
+      const row = Math.min(...corners.map((v) => Math.floor(v / ring)));
+      for (const k of [0, 1, 2]) {
+        const c = (painted.indices[t + k] ?? 0) * 3;
+        light[row] = Math.max(light[row] ?? 0, luma(painted.colors.subarray(c, c + 3) as never));
+      }
+    }
+    // The raised front: the first eleven rows.
+    const dark = light
+      .slice(1, 11)
+      .flatMap((l, i) => (3 * l < Math.min(light[i] ?? 0, light[i + 2] ?? 0) ? [i + 1] : []));
+    expect(dark).toHaveLength(1);
   });
 });
 

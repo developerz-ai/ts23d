@@ -12,6 +12,16 @@ it('takes a long, finely drawn course in its stride', () => {
   // (Far under a second; it was twenty.)
 }, 5_000);
 
+it('keeps every bend between two stops, in the order of the course', () => {
+  const n = 1000;
+  const path = Array.from(
+    { length: n },
+    (_, i): Point => [i, i && i < n - 1 ? 1 - 2 * (i % 2) : 0],
+  );
+  const rows = riverRows({ path, width: () => 1, level: () => 0 }, 4 * n);
+  expect(rows.map((r) => r.at[0])).toEqual(path.map(([x]) => x));
+});
+
 it('keeps a bend that the way from stop to stop would leave out of the water', () => {
   const path: Point[] = [
     [0, 0],

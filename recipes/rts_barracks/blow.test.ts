@@ -8,7 +8,7 @@ import { BLAST, BREACH_X, roofGap } from './blow.ts';
 import { topAt } from './fall.ts';
 import { mound } from './mound.ts';
 import { COLS, HALF_X, ROWS, TOWER, wallCells } from './plan.ts';
-import { PITCH, RIDGE } from './roof.ts';
+import { PITCH, RIDGE, rafters } from './roof.ts';
 import * as hall from './rts_barracks.ts';
 import { coneSlates, slateTones } from './slate-tone.ts';
 import { ashlar } from './stone.ts';
@@ -17,12 +17,17 @@ import { rubble } from './wreck.ts';
 /** Courses standing from the plinth, column by column along the −Y wall, and blocks missing elsewhere. */
 function plan(seed: number): { readonly right: number[]; readonly elsewhere: number } {
   const list = wallCells('complete', 'damaged', createRng(seed));
+  // The gate's bays lack the doorway's own cells: every bay is held against the hall before the blow.
+  const whole = wallCells('complete', 'intact', createRng(seed));
   const right: number[] = [];
   let elsewhere = 0;
   for (const b of list) {
     if (b.id.startsWith('right_'))
       for (let c = 0; c < COLS; c++) right.push(b.cells.filter((row) => row[c]).length);
-    else if (!b.door) elsewhere += b.cells.flat().filter((on) => !on).length;
+    else {
+      const was = whole.find((w) => w.id === b.id)?.cells.flat() ?? [];
+      elsewhere += b.cells.flat().filter((on, i) => on !== was[i]).length;
+    }
   }
   return { right, elsewhere };
 }
@@ -31,6 +36,7 @@ describe('the breach', () => {
   for (const seed of [1, 5, 9])
     it(`seed ${seed}: one funnel, open to the eaves, and no other wall short of a stone`, () => {
       const { right, elsewhere } = plan(seed);
+      expect(wallCells('complete', 'intact', createRng(seed)).some((b) => b.door)).toBe(true);
       expect(elsewhere).toBe(0);
       const low = right.indexOf(Math.min(...right));
       expect(right[low]).toBeLessThan(3);
@@ -51,6 +57,29 @@ const partOf = (name: 'rts_barracks' | 'rts_barracks_damaged', part: string, lod
 };
 
 describe('stone', () => {
+  it('gives a block one tone however tall its band is: no seam along the diagonal of a side', () => {
+    // The footing of a tower: one band from the ground to 0.9 m.
+    const m = lathe({
+      profile: [
+        [1.8, 0],
+        [1.8, 0.9],
+      ],
+      segments: 8,
+      at: [0, 0, 0],
+      color: [1, 1, 1],
+      strip: 'concrete',
+    });
+    const laid = ashlar(m, [0, 0, 0], 1.8, 8, createRng(3));
+    const sides = new Map<number, Set<number>>();
+    for (let t = 0; t < laid.indices.length; t += 3) {
+      const ids = [0, 1, 2].map((k) => (laid.indices[t + k] ?? 0) * 3);
+      const mean = (k: number) => ids.reduce((s, v) => s + (laid.positions[v + k] ?? 0), 0) / 3;
+      const side = Math.floor((dmath.atan2(mean(1), mean(0)) / Math.PI + 1.5) * 4);
+      sides.set(side, (sides.get(side) ?? new Set()).add(laid.colors[ids[0] ?? 0] ?? 0));
+    }
+    expect(sides.size).toBe(8);
+    for (const tones of sides.values()) expect(tones.size).toBe(1);
+  });
   it('has a crisp arris: the joint is far darker than the face beside it', () => {
     const m = partOf('rts_barracks', 'walls', 0);
     const value = (i: number): number => (m.colors[i * 3] ?? 0) + (m.colors[i * 3 + 1] ?? 0);
@@ -226,28 +255,24 @@ describe('the stones that flew', () => {
   it('lie on the bank under them, sunk a hand at most', () => {
     const bank = mound(1, createRng(7), { at: [hx, hy, 0], r: [2.9, 1.2], h: 1, color: [1, 1, 1] });
     const high = (x: number, y: number): number => topAt(bank, x, y) ?? 0;
-    const { stones, laid } = rubble(
-      1,
-      createRng(4),
-      [hx, hy, 0],
-      [1.6, 0.8, 0.9],
-      12,
-      0,
-      undefined,
-      {
-        ...fan,
-        bank: high,
-      },
-    );
+    const { laid } = rubble(1, createRng(4), [hx, hy, 0], [1.6, 0.8, 0.9], 12, 0, undefined, {
+      ...fan,
+      bank: high,
+    });
     const [first] = laid;
     if (!first) throw new Error('no stones');
-    // The first and largest stone: above the bank, and not in the air over it.
-    expect(topAt(stones, first.x, first.y) ?? 0).toBeGreaterThan(high(first.x, first.y) + 0.1);
+    // The first and largest stone by itself: above the bank, and not in the air over it.
+    const { positions } = first.mesh;
+    expect(topAt(first.mesh, first.x, first.y) ?? 0).toBeGreaterThan(high(first.x, first.y) + 0.1);
+    // Its underside against the bank below, all over it: the bank falls away from its middle.
+    const under = { ...first.mesh, positions: positions.map((v, k) => (k % 3 === 2 ? -v : v)) };
     let low = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < stones.positions.length; i += 3) {
-      const [x = 0, y = 0, z = 0] = stones.positions.slice(i, i + 3);
-      if (dmath.hypot(x - first.x, y - first.y) < first.s / 2) low = Math.min(low, z - high(x, y));
-    }
+    for (let i = -10; i <= 10; i++)
+      for (let j = -10; j <= 10; j++) {
+        const [x, y] = [first.x + (i / 20) * first.s, first.y + (j / 20) * first.s];
+        const z = topAt(under, x, y);
+        if (z !== null) low = Math.min(low, -z - high(x, y));
+      }
     expect(low).toBeLessThan(0);
     expect(low).toBeGreaterThan(-0.5);
   });
@@ -266,6 +291,18 @@ describe('the open roof', () => {
 });
 
 describe('the open roof at every LOD', () => {
+  it('breaks each rafter at one place near and further off: only the splinters go', () => {
+    const gap = (v: number) => roofGap(v, 8.4, -HALF_X - 0.6);
+    const [near, far] = ([0, 1] as const).map((lod) => rafters(lod, gap, createRng(5)));
+    if (!near || !far) throw new Error('no rafters');
+    const corners = (m: Mesh): string[] =>
+      Array.from({ length: m.positions.length / 3 }, (_, i) =>
+        m.positions.slice(i * 3, i * 3 + 3).join(),
+      );
+    const all = new Set(corners(near));
+    expect(all.size).toBeGreaterThan(new Set(corners(far)).size);
+    expect(corners(far).filter((c) => !all.has(c))).toEqual([]);
+  });
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: the strip under the ridge is whole, the slope below it is open`, () => {
       const roof = compile(hall.rts_barracks_damaged, { lod }).parts.find(

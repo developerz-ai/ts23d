@@ -3,11 +3,15 @@
 
 import { afterAll, expect, it } from 'bun:test';
 import { compile, defineAsset, type Mesh } from '../../src/core/index.ts';
-import { builtinMaterialsOnly, defineMaterial } from '../../src/material/index.ts';
+import {
+  builtinMaterialsOnly,
+  CREATURE_MATERIALS,
+  defineMaterial,
+} from '../../src/material/index.ts';
 import { customIds, customIndex } from '../../src/material/slots.ts';
 import { box } from '../../src/primitives/index.ts';
 import { unsteady } from './recipe-gate.ts';
-import { amongStrangers, rowClashes } from './strangers.ts';
+import { amongStrangers, lateMaterials, rowClashes } from './strangers.ts';
 
 afterAll(builtinMaterialsOnly());
 
@@ -44,6 +48,12 @@ it('passes an asset with materials of its own, or none, and forgets the stranger
   expect(wrong('none', () => plain('oak'))).toEqual([]);
   expect(amongStrangers(() => customIds().length)).toBeGreaterThan(before.length);
   expect(customIds()).toEqual(before);
+});
+
+it('names a material that only building defines, but for the library’s own', () => {
+  const [own, other] = [CREATURE_MATERIALS.fur_clumps.id, 'strangers_moss'];
+  expect(lateMaterials(['strangers_granite'], ['strangers_granite', own, other])).toEqual([other]);
+  expect(lateMaterials([other], [other])).toEqual([]);
 });
 
 it('fails: names two materials one asset holds on the same row, and nothing for one per row', () => {

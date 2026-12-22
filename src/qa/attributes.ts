@@ -3,7 +3,15 @@
 // smears the sheet's edge row over the part, a triangle across two strips smears every material in
 // between, and triangles drawn twice cost twice and show nothing.
 
-import { type CompiledAsset, dmath, type Mesh, type Part } from '../core/index.ts';
+import {
+  type CompiledAsset,
+  cross,
+  dmath,
+  dot,
+  type Mesh,
+  type Part,
+  type Vec3,
+} from '../core/index.ts';
 import { STRIP_H, STRIP_ROWS } from '../material/index.ts';
 import type { Finding, Gate } from './types.ts';
 
@@ -115,13 +123,17 @@ const REPEATS = 0.02;
 const SAME = 1e-6;
 /** Side of the cells the triangles' middles are sorted into, in lengths of SAME. */
 const CELL = 8;
-/** A way square to no face anyone builds: how far a triangle's corners reach along it from its middle,
- *  summed, tells triangles round one middle apart, whichever corner they start at. */
-const ASIDE = [0.42, 0.71, 0.565] as const;
+/** Two ways square to no face anyone builds: how far a triangle's corners reach along them from its
+ *  middle, summed, tells triangles round one middle apart, whichever corner they start at. Two, for
+ *  in a plane square to one of them nothing reaches along that one. */
+const ASIDE = [
+  [0.42, 0.71, 0.565],
+  [0.61, -0.36, 0.706],
+] as const;
 /** Steps of that sum, in lengths of SAME, and how far a copy's may be off: three corners and the
  *  middle, each by one length on every axis. */
 const STEP = 128;
-const OFF = (6 * (ASIDE[0] + ASIDE[1] + ASIDE[2])) / STEP;
+const OFF = (6 * ASIDE.flat().reduce((sum, v) => sum + Math.abs(v), 0)) / STEP;
 
 /** How many triangles lie on one before them, corner on corner to within `most`, facing the same
  *  way. */
@@ -150,6 +162,18 @@ function repeats({ indices: I, positions: P }: Mesh, most: number): number {
       Math.abs((P[p + 2] ?? 0) - (P[q + 2] ?? 0)) <= most
     );
   };
+  /** The way a triangle faces, as long as twice its area. */
+  const facing = (t: number): Vec3 => {
+    const [a = 0, b = 0, c = 0] = [0, 1, 2].map((k) => (I[t + k] ?? 0) * 3);
+    const edge = (to: number): Vec3 => [
+      (P[to] ?? 0) - (P[a] ?? 0),
+      (P[to + 1] ?? 0) - (P[a + 1] ?? 0),
+      (P[to + 2] ?? 0) - (P[a + 2] ?? 0),
+    ];
+    return cross(edge(b), edge(c));
+  };
+  /** A sliver thinner than `most` matches one on the far side of its long edge, corner on corner. */
+  const opposed = (s: number, t: number): boolean => dot(facing(s), facing(t)) < 0;
   // From any corner on, in order: the back of a two-sided card is not a repeat.
   const sameFace = (s: number, t: number): boolean => {
     for (let r = 0; r < 3; r++)
@@ -158,7 +182,7 @@ function repeats({ indices: I, positions: P }: Mesh, most: number): number {
         onePoint(s + 1, t + ((r + 1) % 3)) &&
         onePoint(s + 2, t + ((r + 2) % 3))
       )
-        return true;
+        return !opposed(s, t);
     return false;
   };
   /** The middles, in cells, and how near a copy's lies: the cell next door is asked where it can
@@ -185,8 +209,14 @@ function repeats({ indices: I, positions: P }: Mesh, most: number): number {
               if (twin((s - 1) * 3, t)) return true;
     return false;
   };
-  const aside = (v: number): number =>
-    ASIDE[0] * (P[v] ?? 0) + ASIDE[1] * (P[v + 1] ?? 0) + ASIDE[2] * (P[v + 2] ?? 0);
+  /** How far three corners reach from their middle along a way, summed. */
+  const reach = ([i, j, k]: (typeof ASIDE)[number], p: number, q: number, r: number): number => {
+    const a = i * (P[p] ?? 0) + j * (P[p + 1] ?? 0) + k * (P[p + 2] ?? 0);
+    const b = i * (P[q] ?? 0) + j * (P[q + 1] ?? 0) + k * (P[q + 2] ?? 0);
+    const c = i * (P[r] ?? 0) + j * (P[r + 1] ?? 0) + k * (P[r + 2] ?? 0);
+    const m = (a + b + c) / 3;
+    return Math.abs(a - m) + Math.abs(b - m) + Math.abs(c - m);
+  };
   let twice = 0;
   for (let t = 0; t < n * 3; t += 3) {
     // Two corners on one point: no face to repeat.
@@ -200,15 +230,12 @@ function repeats({ indices: I, positions: P }: Mesh, most: number): number {
     mid[t] = x;
     mid[t + 1] = y;
     mid[t + 2] = z;
-    const [pa, qa, ra] = [aside(p), aside(q), aside(r)];
-    const ma = (pa + qa + ra) / 3;
-    const w = (Math.abs(pa - ma) + Math.abs(qa - ma) + Math.abs(ra - ma)) / (STEP * most);
+    const w = (reach(ASIDE[0], p, q, r) + reach(ASIDE[1], p, q, r)) / (STEP * most);
     if (seen(t, x, y, z, w)) twice++;
-    else {
-      const at = slot(Math.floor(x), Math.floor(y), Math.floor(z), Math.floor(w));
-      before[t / 3] = last[at] ?? 0;
-      last[at] = t / 3 + 1;
-    }
+    // A copy too: the next one may lie near it and not near the first.
+    const at = slot(Math.floor(x), Math.floor(y), Math.floor(z), Math.floor(w));
+    before[t / 3] = last[at] ?? 0;
+    last[at] = t / 3 + 1;
   }
   return twice;
 }

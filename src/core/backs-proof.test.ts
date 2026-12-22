@@ -95,12 +95,39 @@ describe('showsNoBack', () => {
       [0.1, 0],
     ]);
     const rod = cylinder({ radius: 0.1, length: 2, segments: 16, color });
-    for (const m of [cube(1), pot, pipe, rod, merge([cube(1), rod, pot, cube(1, [1, 0, 0])])]) {
+    for (const m of [cube(1), pot, pipe, rod, merge([cube(1), rod, pot, cube(1, [0.9, 0, 0])])]) {
       expect(showsNoBack([m], WIDE)).toBe(true);
       expect(backPixels(m)).toBe(0);
     }
     expect(showsNoBack([cube(1), pot, pipe], WIDE)).toBe(true);
     expect(showsNoBack([cube(1), turned(pot)], WIDE)).toBe(false);
+  });
+
+  it('proves nothing where bodies share an edge: a pair of faces may join one turned inside out', () => {
+    const [A, B, C, D, E, F]: Vec3[] = [
+      [0, 0, 0],
+      [0, 0, 1],
+      [2, 0, 0],
+      [0, 2, 0],
+      [-1, 0, 0],
+      [0, -1, 0],
+    ];
+    // ABCD is wound outward, ABEF inward and smaller; the four faces at AB come first, in the order
+    // that pairs a face of one with a face of the other.
+    const faces = [A, B, D, A, F, B, A, C, B, A, B, E, A, D, C, B, C, D, A, E, F, B, F, E];
+    const m: Mesh = {
+      positions: Float32Array.from(faces.flatMap((v) => v ?? [])),
+      normals: new Float32Array(72),
+      uvs: new Float32Array(48),
+      colors: new Float32Array(72).fill(0.5),
+      indices: new Uint32Array(24).map((_, k) => k),
+    };
+    expect(backPixels(m)).toBeGreaterThan(1000);
+    expect(showsNoBack([m], WIDE)).toBe(false);
+    // Nothing wrong with these two, but the proof cannot tell: the picture says so.
+    const pair = merge([cube(1), cube(1, [1, 0, 0])]);
+    expect(showsNoBack([pair], WIDE)).toBe(false);
+    expect(backPixels(pair)).toBe(0);
   });
 
   it('proves nothing where rounding is no small thing beside the picture, or a corner is lost', () => {

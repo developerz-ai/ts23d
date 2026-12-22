@@ -97,6 +97,34 @@ describe('union occupancy (D22: overlapping solids in one part count once)', () 
     expect(solo(open)?.volume).toBeCloseTo(0.125, 6);
   });
 
+  it('thin pieces on a coarse grid weigh no less than the largest of them, whichever way they lie', () => {
+    // One lies inside the other, so the larger is all there is. A ray through both stands for a cell
+    // many times as wide as they are thick.
+    const lidless = (m: Mesh): Mesh => ({ ...m, indices: m.indices.slice(0, 24) });
+    const cases: [string, Mesh, Mesh, number][] = [
+      ['open plates', lidless(boxMesh([1, 0.002, 1])), boxMesh([0.9, 0.001, 0.8]), 0.002],
+      ['closed plates', boxMesh([1, 0.002, 1]), boxMesh([0.9, 0.001, 0.8]), 0.002],
+      ['rods', boxMesh([1, 0.002, 0.002]), boxMesh([0.9, 0.001, 0.001]), 0.000004],
+    ];
+    for (const [what, outer, inner, volume] of cases)
+      for (const turn of [0, 0.1, Math.PI / 4, 1.2]) {
+        const p = massProperties(
+          asset([yawed(outer, turn), yawed(inner, turn)], { density: 1000 }),
+        );
+        const all = volume + (solo(inner)?.volume ?? 0);
+        expect(p.mass, `${what} ${turn}`).toBeGreaterThan(999 * volume);
+        expect(p.mass, `${what} ${turn}`).toBeLessThan(1001 * all);
+        expect(p.parts[0]?.volume ?? 0, `${what} ${turn}`).toBeGreaterThan(0.999 * volume);
+        for (const c of p.centerOfMass) expect(Math.abs(c), `${what} ${turn}`).toBeLessThan(0.02);
+      }
+  });
+
+  it('a shell that lies twice in one place still counts once there', () => {
+    // They share an edge, so this is one shell that lies twice where the small box is.
+    const twice = merge([cube([0, 0, 0]), boxMesh([0.8, 0.8, 1], [-0.1, -0.1, 0], 'iron')]);
+    expect(Math.abs((solo(twice)?.volume ?? 0) - 1)).toBeLessThan(0.02);
+  });
+
   it('the correction is zero for one closed shell and is deterministic', () => {
     const tris = (m: Mesh) =>
       Array.from(

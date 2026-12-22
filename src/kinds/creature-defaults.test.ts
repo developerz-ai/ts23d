@@ -62,6 +62,10 @@ describe('what the defaults rest on', () => {
       expect(paws.legs.every((l) => l.hoof === null)).toBe(true);
     }
     expect(bonesOf(FIRST.felid).stance).toBe('digitigrade');
+    // A winged horse is a horse: its feet are its family's, not its wings'.
+    const pegasus = bonesOf({ ...FIRST.equid, skeleton: 'winged' });
+    expect(pegasus.legs.map((l) => l.hoof)).toEqual(bonesOf(FIRST.equid).legs.map((l) => l.hoof));
+    expect(bonesOf({ ...FIRST.felid, skeleton: 'winged' }).stance).toBe('digitigrade');
   });
 
   it('past a wolf’s skin the coat has as many cards, larger; a density given is laid as given', () => {

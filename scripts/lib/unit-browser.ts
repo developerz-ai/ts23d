@@ -46,11 +46,10 @@ export async function browserGate(
   });
   /** An asset's LODs by what they fail with: a module that does not load fails all three alike. */
   const failed = new Map<string, string[]>();
-  for (const { asset, lod, error } of run.compiled) {
+  for (const { asset, lod, tier, error } of run.compiled) {
     if (error === undefined) continue;
-    const what = `does not compile in a browser: ${error}`;
-    const lods = failed.get(`${asset}\0${what}`) ?? [];
-    failed.set(`${asset}\0${what}`, [...lods, `LOD${lod}`]);
+    const key = `${asset}\0does not compile in a browser${tier ? ` (${tier})` : ''}: ${error}`;
+    failed.set(key, [...(failed.get(key) ?? []), `LOD${lod}`]);
   }
   const violations = [...failed].map(([key, lods]): Violation => {
     const [asset, what] = key.split('\0');

@@ -2,10 +2,17 @@
 // stood beside the plinth on nothing at all.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, type Lod, type Mesh, type Vec3, worldMeshes } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  compile,
+  type Lod,
+  type Mesh,
+  type Vec3,
+  worldMeshes,
+} from '@developerz.ai/ts23d';
 import { EARTH } from './apron.ts';
 import { onPlinth, topAt } from './fall.ts';
-import { HALF_X, HALF_Y, PLINTH_OUT } from './plan.ts';
+import { HALF_X, HALF_Y, PLINTH, PLINTH_OUT } from './plan.ts';
 import * as hall from './rts_barracks.ts';
 import { PRESS } from './timber.ts';
 
@@ -60,7 +67,11 @@ function pieces(m: Mesh): Vec3[][] {
     join(m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0);
   }
   const out = new Map<number, Vec3[]>();
-  for (let i = 0; i < n; i++) out.set(find(i), [...(out.get(find(i)) ?? []), p(i)]);
+  for (let i = 0; i < n; i++) {
+    const points = out.get(find(i));
+    if (points) points.push(p(i));
+    else out.set(find(i), [p(i)]);
+  }
   return [...out.values()];
 }
 
@@ -90,7 +101,51 @@ function clearance(lod: Lod, asset: (typeof STATES)[number], lift = 0): [number,
   return [count, worst];
 }
 
+/** What stands on the yard by itself, however high it was put. */
+const PROPS =
+  /^(banner_pole_[lr]|materials|sheer_legs|hod|yard_heaps|scaffold|scaffold_wreck|wreck)$/;
+type Bounds = ReturnType<typeof boundsOf>;
+const touch = (a: Bounds, b: Bounds): boolean =>
+  [0, 1, 2].every(
+    (k) => (a.min[k] ?? 0) < (b.max[k] ?? 0) + 0.02 && (b.min[k] ?? 0) < (a.max[k] ?? 0) + 0.02,
+  );
+
+/**
+ * The props of a yard, and those with a piece that neither stands on the earth or the plinth nor touches
+ * one that does, piece by piece. `lift` raises the named one (the failure case).
+ */
+function adrift(lod: Lod, asset: (typeof STATES)[number], lift?: string): [string[], string[]] {
+  const parts = [...worldMeshes(compile(asset, { lod }).parts)];
+  const earth = parts.find(([name]) => name === 'apron')?.[1] as Mesh;
+  const props = parts.filter(([name]) => PROPS.test(name));
+  const loose = props.filter(([name, m]) => {
+    // The scaffold's decks are a part of their own, and stones lie ready on them.
+    const decks = parts.find(([part]) => part === `${name}_decks`)?.[1];
+    let left = [...pieces(m), ...(decks ? pieces(decks) : [])].map((points) => {
+      const at = points.map(([x, y, z]): Vec3 => [x, y, z + (name === lift ? 0.3 : 0)]);
+      const stands = at.some(
+        ([x, y, z]) => z < (onPlinth(x, y, 0.05) ? PLINTH : (topAt(earth, x, y) ?? -1)) + 0.02,
+      );
+      return { stands, box: boundsOf({ ...m, positions: new Float32Array(at.flat()) }) };
+    });
+    let held = left.filter((p) => p.stands);
+    while (held.length) {
+      left = left.filter((p) => !held.includes(p));
+      const last = held;
+      held = left.filter((p) => last.some((q) => touch(p.box, q.box)));
+    }
+    return left.length > 0;
+  });
+  return [props.map(([name]) => name), loose.map(([name]) => name)];
+}
+
 describe('the yard', () => {
+  it('sees each prop of a site that was raised clear of the earth, past any cutoff', () => {
+    const [props] = adrift(1, hall.rts_barracks_foundation);
+    expect(props.length).toBeGreaterThan(3);
+    for (const name of props)
+      expect(adrift(1, hall.rts_barracks_foundation, name)[1]).toEqual([name]);
+  });
   it('sees what stands 4 cm over the earth it is above', () => {
     expect(clearance(0, hall.rts_barracks_scaffold, 0.04)[1]).toBeGreaterThan(0.02);
   });
@@ -108,6 +163,7 @@ describe('the yard', () => {
         const [count, high] = clearance(lod, asset);
         expect(count).toBeGreaterThan(3);
         expect(high).toBeLessThan(0.02);
+        expect(adrift(lod, asset)[1]).toEqual([]);
       }, 60_000);
   it('leaves no hole where the raid blew the corner off the slab', () => {
     // The corner's bite, a hand clear of its edge: ground, or a piece of the slab lying on it.

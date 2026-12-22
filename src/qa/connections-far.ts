@@ -72,8 +72,8 @@ function closest(group: readonly Shell[], held: readonly Shell[]): Near | null {
 const gapTo = (group: readonly Shell[], others: readonly Shell[]): number =>
   others.length > 0 ? (closest(group, others)?.d ?? Infinity) : Infinity;
 
-/** Tells whether a gap is the design: LOD0 has it between the two parts as well. Up to CONTACT_EPS,
- *  a shut line: something bridged a wider one at LOD0, and is gone. Without LOD0 nobody can tell,
+/** Tells whether a gap is the design: LOD0 has it between the two parts as well. Up to CONTACT_EPS
+ *  in both, a shut line: something bridged a wider one at LOD0, and is gone. Without LOD0 nobody can tell,
  *  and it is left alone. */
 function gapsOf(near: CompiledAsset | undefined): (n: Near) => boolean {
   let parts: Map<string, Shell[]> | undefined;
@@ -87,7 +87,7 @@ function gapsOf(near: CompiledAsset | undefined): (n: Near) => boolean {
     const key = [from.part, to.part].sort().join('\n');
     const was = known.get(key) ?? gapBetween(a, b);
     known.set(key, was);
-    return was >= SAME * d;
+    return was < Infinity && was >= SAME * d;
   };
 }
 
@@ -156,7 +156,9 @@ function looseClusters(
     const beside = new Map<number, Near[]>();
     for (const n of fresh.flatMap((s) => gaps.get(s) ?? [])) {
       const id = cluster.get(n.from) ?? 0;
-      beside.set(id, [...(beside.get(id) ?? []), n]);
+      const list = beside.get(id);
+      if (list) list.push(n);
+      else beside.set(id, [n]);
     }
     const joins = new Set<Loose>();
     left = left.map(({ id, group, near }): Loose => {
@@ -186,7 +188,9 @@ function farIssues(
   const shown = assetShells(asset).filter((s) => s.area > 1e-9 && !free.has(s.part));
   const cutout = cutouts(asset);
   const cutoutNear = cutouts(lod0);
-  const built = new Set(lod0?.parts.flatMap((p) => (cutoutNear.has(p.name) ? [] : [p.name])));
+  const built = new Set(
+    lod0?.parts.flatMap((p) => (p.mesh && !cutoutNear.has(p.name) ? [p.name] : [])),
+  );
   const isCard = (s: Shell): boolean => cutout.has(s.part) && !built.has(s.part);
   const cards = shown.filter(isCard);
   const live = shown.filter((s) => !isCard(s));

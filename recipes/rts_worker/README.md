@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>8.81k / 2.8k / 378 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
+| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>8.81k / 2.8k / 376 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

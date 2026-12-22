@@ -1,14 +1,20 @@
 // The gate of one recipe folder: committed outputs must match the compile, and its tests must pass.
 
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { builtinMaterialsOnly } from '../../src/material/index.ts';
+import { CRITERIA } from '../../src/qa/critique.ts';
 import { append } from './files.ts';
 import { gateFolder, runTests, staleOutputs } from './recipe-gate.ts';
 
+const root = await mkdtemp(join(tmpdir(), 'ts23d-recipes-'));
+afterAll(() => rm(root, { recursive: true, force: true }));
+afterAll(builtinMaterialsOnly());
+
 async function outputs(files: readonly string[], tris = [12, 8, 4]): Promise<string> {
-  const dir = join(await mkdtemp(join(tmpdir(), 'ts23d-recipes-')), 'crate');
+  const dir = join(await mkdtemp(join(root, 'x-')), 'crate');
   await mkdir(join(dir, 'out', 'crate'), { recursive: true });
   for (const f of files)
     await writeFile(
@@ -78,7 +84,12 @@ describe('runTests', () => {
 });
 
 it('warns of a clip whose keys lie at the rest position, once, and fails nothing for it', async () => {
-  const dir = await outputs(['manifest.json', 'hero.png', 'sheet.png'], [12, 12, 12]);
+  const dir = await outputs(['manifest.json', 'hero.png', 'sheet.png'], [24, 24, 24]);
+  const one = { score: 9, reason: 'r', fixes: ['f'] };
+  const scores = Object.fromEntries(CRITERIA.map((c) => [c, one]));
+  const critique = { asset: 'crate', reviewer: 'agent', overall: 9, scores, renders: {} };
+  await writeFile(join(dir, 'out', 'crate', 'critique.json'), JSON.stringify(critique));
+  await writeFile(join(dir, 'README.md'), '# Crate');
   const from = (path: string): string => JSON.stringify(join(import.meta.dir, '../../src', path));
   const file = join(dir, 'lift.ts');
   await writeFile(
@@ -102,5 +113,29 @@ export const lift = defineAsset({
   );
   const { violations, warnings } = await gateFolder(dir, file, []);
   expect(warnings.filter((w) => w.message.includes("clip 'up'"))).toHaveLength(1);
-  expect(violations.filter((v) => /clip|offsets/.test(v.message))).toEqual([]);
+  expect(violations).toEqual([]);
+});
+
+it('refuses a material that is defined while the asset builds: no check compares it with the others', async () => {
+  const dir = await outputs(['manifest.json', 'hero.png', 'sheet.png'], [12, 12, 12]);
+  const from = (path: string): string => JSON.stringify(join(import.meta.dir, '../../src', path));
+  const file = join(dir, 'crate.ts');
+  await writeFile(
+    file,
+    `import { defineAsset } from ${from('core/index.ts')};
+import { defineMaterial } from ${from('material/index.ts')};
+import { box } from ${from('primitives/index.ts')};
+const paint = () => defineMaterial({ id: 'recipe_gate_late', roughness: 0.5 });
+export const crate = defineAsset({
+  name: 'crate',
+  kind: 'prop',
+  budget: { triangles: [12, 12, 12] },
+  build: (ctx) => ctx.part('box', box({ size: [1, 1, 1], color: [1, 1, 1], strip: paint() })),
+});
+`,
+  );
+  const { violations } = await gateFolder(dir, file, []);
+  expect(violations.map((v) => v.message)).toContainEqual(
+    expect.stringContaining("material 'recipe_gate_late' is defined while an asset builds"),
+  );
 });

@@ -107,10 +107,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1884,
-      "actual": 0.1884,
+      "target": 0.1886,
+      "actual": 0.1886,
       "eligible": "convex-edges",
-      "area": 387.3948,
+      "area": 387.9096,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -130,7 +130,7 @@
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 149.475
+          "area": 149.9898
         },
         "hall_team_tarp": {
           "target": 0,
@@ -194,7 +194,7 @@
       "target": 0.4898,
       "actual": 0.4898,
       "eligible": "up-facing",
-      "area": 267.7262,
+      "area": 267.8269,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -214,7 +214,7 @@
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 36.9402
+          "area": 37.0409
         },
         "hall_timber": {
           "target": 0.3,

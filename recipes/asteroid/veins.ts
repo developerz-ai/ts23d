@@ -61,12 +61,14 @@ export function veinBands(
     m[v * 3 + 1] ?? 0,
     m[v * 3 + 2] ?? 0,
   ];
+  // (With no triangle left, `most` is 0 and still far: nothing is drawn.)
+  const isFar = o.most !== undefined;
   const half = (p: Vec3): number =>
-    o.width * (o.most ? 1 : Math.max(1e-3, Math.min(1, 0.6 + 1.1 * swell(p))));
+    o.width * (isFar ? 1 : Math.max(1e-3, Math.min(1, 0.6 + 1.1 * swell(p))));
   const whole: Piece[] = [];
   // Far, planes are metres wide and stand off the finer field: the way out is the mesh's own, one for all
   // the planes that meet at a corner, or a band would change its width in a step from each to the next.
-  const way = o.most ? cornerNormals(rock) : o.out;
+  const way = isFar ? cornerNormals(rock) : o.out;
   for (let t = 0; t < rock.indices.length; t += 3) {
     const v = [rock.indices[t] ?? 0, rock.indices[t + 1] ?? 0, rock.indices[t + 2] ?? 0];
     const p = v.map((k) => at(P, k));
@@ -103,7 +105,7 @@ export function veinBands(
         return [cracks.side(q, near, far) / w, end / w];
       });
       // Lifted and lit one way at a corner, or the band would part along every edge.
-      return { p: q, n: o.most ? n1 : at(N, k), s };
+      return { p: q, n: isFar ? n1 : at(N, k), s };
     });
     const drawn: number[] = [];
     veins.forEach(([near, far], own) => {
@@ -111,7 +113,7 @@ export function veinBands(
       if (band.length < 3) return;
       const vein = [near, far].sort((a, c) => a - c).join();
       const piece: Piece = { vein, own, band, drawn };
-      if (o.most) whole.push(piece);
+      if (isFar) whole.push(piece);
       // Every corner of a whole band is on its edge: tinted there, the ore would be all stain.
       else if ((widest[own] ?? 0) <= o.split) fan(b, piece, o, MEAN_EDGE);
       else fan(b, piece, o);

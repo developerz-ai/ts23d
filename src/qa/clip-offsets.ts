@@ -9,7 +9,6 @@
 // its rest distance.
 
 import { type CompiledAsset, dmath, type Track, trackTarget, type Vec3 } from '../core/index.ts';
-import type { LodGate } from './lods.ts';
 import type { Finding } from './types.ts';
 
 /** How far from rest a key may lie and still be taken for a place, as a share of the rest distance:
@@ -43,8 +42,8 @@ function arePlaces(values: Float32Array, rest: Vec3): boolean {
 interface Placed {
   readonly kind: 'bone' | 'part';
   readonly name: string;
-  readonly rest: Vec3;
-  readonly lods: number[];
+  /** Its rest position in each LOD where they do. */
+  readonly rests: { readonly lod: number; readonly rest: Vec3 }[];
 }
 
 /** The targets of the clip whose keys read as places, by name. */
@@ -56,28 +55,35 @@ function placedIn(lods: readonly CompiledAsset[], clip: string): Placed[] {
       if (!rest || !arePlaces(t.values, rest)) continue;
       const { kind, name } = trackTarget(t);
       const known = out.get(`${kind} ${name}`);
-      if (known) known.lods.push(asset.lod);
-      else out.set(`${kind} ${name}`, { kind, name, rest, lods: [asset.lod] });
+      if (known) known.rests.push({ lod: asset.lod, rest });
+      else out.set(`${kind} ${name}`, { kind, name, rests: [{ lod: asset.lod, rest }] });
     }
   return [...out.values()];
 }
 
-/** One line of advice for each clip, however many of its tracks it is about. Not a gate. */
-export const clipOffsets: LodGate = (lods): Finding[] =>
-  [...new Set(lods.flatMap((a) => (a.clips ?? []).map((c) => c.name)))].flatMap((clip) => {
+/** One line of advice for each clip, however many of its tracks it is about, over all LODs of an
+ *  asset or one alone. Not a gate. */
+export function clipOffsets(asset: CompiledAsset | readonly CompiledAsset[]): Finding[] {
+  const lods = 'parts' in asset ? [asset] : asset;
+  return [...new Set(lods.flatMap((a) => (a.clips ?? []).map((c) => c.name)))].flatMap((clip) => {
     const placed = placedIn(lods, clip);
     const [first] = placed;
-    if (!first) return [];
-    const { kind, name, rest } = first;
-    const where = first.lods.length < lods.length ? `LOD${first.lods.join(', LOD')}: ` : '';
+    const rest = first?.rests[0]?.rest;
+    if (!first || !rest) return [];
+    const { kind, name, rests } = first;
+    const where = rests.length < lods.length ? `LOD${rests.map((r) => r.lod).join(', LOD')}: ` : '';
+    const at = ([x, y, z]: Vec3): string => `[${[x, y, z].map((v) => +v.toFixed(3)).join(', ')}]`;
+    const apart = new Set(rests.map((r) => at(r.rest))).size > 1;
+    const places = apart ? rests.map((r) => `${at(r.rest)} in LOD${r.lod}`).join(', ') : at(rest);
     const more = placed.length > 1 ? ` (and ${placed.length - 1} more, each by its own)` : '';
     return [
       {
         gate: 'clip-offsets',
         code: 'T3D_QA_CLIP_OFFSETS',
         ...(kind === 'part' ? { part: name } : {}),
-        message: `${where}clip '${clip}' keeps ${kind} '${name}' about ${dmath.hypot(rest[0], rest[1], rest[2]).toFixed(2)} m from where it rests${more}: its keys all lie next to its rest position [${rest.map((v) => +v.toFixed(3)).join(', ')}], and keys are offsets from there`,
-        fix: `if they are meant as places, subtract the rest position from every key, so a '${name}' that stays put has [0, 0, 0]; if it is to stand that far off through the whole clip, they are right as they are`,
+        message: `${where}clip '${clip}' keeps ${kind} '${name}' about ${dmath.hypot(rest[0], rest[1], rest[2]).toFixed(2)} m from where it rests${more}: its keys all lie next to its rest position ${places}, and keys are offsets from there`,
+        fix: `${apart ? `'${name}' rests elsewhere in each LOD, let every LOD place it alike first; ` : ''}if they are meant as places, subtract the rest position from every key, so a '${name}' that stays put has [0, 0, 0]; if it is to stand that far off through the whole clip, they are right as they are`,
       },
     ];
   });
+}

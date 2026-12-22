@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { compile, defineAsset, dmath, encodePng, type Mesh, merge } from '../core/index.ts';
+import {
+  compile,
+  defineAsset,
+  dmath,
+  encodePng,
+  type Mesh,
+  merge,
+  type Vec3,
+} from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
 import { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
@@ -129,6 +137,8 @@ describe('strip-crossing', () => {
   });
 });
 
+type Axes = readonly [Vec3, Vec3];
+
 describe('duplicate-triangles', () => {
   it('flags a body merged twice and a face drawn twice', () => {
     const twice = duplicateTriangles(build([['body', merge([cube, cube])]]));
@@ -195,9 +205,17 @@ describe('duplicate-triangles', () => {
       expect(both(at(8e-7), at(0))).toBe(1);
       expect(both(at(0), at(3e-6))).toBe(0);
     }
+    // The second of three is a copy of the first, and the third of the second.
+    const row = [0, 7.5e-7, 1.5e-6].map((d) => face([d, 0], [1 + d, 0], [d, 1]));
+    const [f] = duplicateTriangles(swapped(merge(row)));
+    expect(f?.message).toContain('2 of 3 triangles');
     // 5 µm wide, 1 m long: narrow, but a face.
     const needle = face([0, 0], [1, 0], [1, 5e-6]);
     expect(both(needle, needle)).toBe(1);
+    // Slivers on either side of one long edge, thinner than what counts as one point there.
+    const sliver = (y: number): Mesh => face([0, 0], [1000, 0], [1, y]);
+    expect(both(sliver(4e-4), sliver(-4e-4))).toBe(0);
+    expect(both(sliver(4e-4), sliver(4e-4))).toBe(1);
     // Two corners on one point have no face, once or twice.
     const [p, q]: readonly [readonly [number, number], readonly [number, number]] = [
       [0, 0],
@@ -212,11 +230,21 @@ describe('duplicate-triangles', () => {
   });
 
   it('compares no triangle with all others round the same middle, of any size or turn', () => {
-    const reads = (n: number, size: number, turn: number): number => {
+    // In the plane of the ground, and square to the way their corners are told apart along.
+    const flat: Axes = [
+      [1, 0, 0],
+      [0, 1, 0],
+    ];
+    const askew: Axes = [
+      [0.8607, -0.5091, 0],
+      [0.2876, 0.4863, -0.8249],
+    ];
+    const reads = (n: number, size: number, turn: number, [u, v]: Axes): number => {
       const corners = Array.from({ length: n * 3 }, (_, i) => {
         const [t, k] = [Math.floor(i / 3) / n, i % 3];
         const [r, a] = [1 - size * t, ((k + turn * t) * 2 * Math.PI) / 3];
-        return [r * dmath.cos(a), r * dmath.sin(a), 0];
+        const [x, y] = [r * dmath.cos(a), r * dmath.sin(a)];
+        return [0, 1, 2].map((j) => x * (u[j] ?? 0) + y * (v[j] ?? 0));
       });
       let count = 0;
       const indices = new Proxy(
@@ -239,11 +267,12 @@ describe('duplicate-triangles', () => {
       expect(duplicateTriangles({ ...asset, parts })).toEqual([]);
       return count;
     };
-    for (const [size, turn] of [
-      [0.9, 0],
-      [0, 0.9],
-    ] as const)
-      expect(reads(800, size, turn)).toBeLessThan(3 * reads(400, size, turn));
+    for (const axes of [flat, askew])
+      for (const [size, turn] of [
+        [0.9, 0],
+        [0, 0.9],
+      ] as const)
+        expect(reads(800, size, turn, axes)).toBeLessThan(3 * reads(400, size, turn, axes));
   });
 
   it("still finds a copy beside a NaN, which is non-finite's to report", () => {

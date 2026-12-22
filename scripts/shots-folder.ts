@@ -81,7 +81,7 @@ export async function renderFolder(
   try {
     const before = await inTurn(lines.slice(0, hero), cli);
     // `shot` wrote its files and exits 1 on any QA finding, also on one the ratchet knows.
-    if (before !== 0 && !(await knownOnly(out, baseline))) return before;
+    if (before !== 0 && !(before === 1 && (await knownOnly(out, baseline)))) return before;
     const away = busy().then(() => 0);
     let failed = false;
     // Noted by the hero itself, before anyone who waits for it goes on.
@@ -111,7 +111,10 @@ async function qaIn(path: string): Promise<Pick<AssetManifest, 'name' | 'qa'> | 
   try {
     const m = (await Bun.file(path).json()) as Partial<AssetManifest> | null;
     const { name, qa } = m ?? {};
-    return typeof name === 'string' && typeof qa?.pass === 'boolean' && Array.isArray(qa.findings)
+    return typeof name === 'string' &&
+      typeof qa?.pass === 'boolean' &&
+      Array.isArray(qa.findings) &&
+      qa.findings.every((f: unknown) => typeof f === 'object' && f !== null)
       ? { name, qa }
       : undefined;
   } catch {

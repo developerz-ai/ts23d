@@ -28,7 +28,7 @@ export function flagProblem(argv: readonly string[], flags: readonly string[]): 
   return `unknown flag ${name}\n  fix: ${near ? `did you mean ${near}? ` : ''}known: ${known}`;
 }
 
-/** The same for options that each take the next word, whatever it opens with (a longitude may open with a minus). */
+/** The same for options that each take the next word; of those with a minus only a number is one (a longitude). */
 export function optionProblem(
   argv: readonly string[],
   options: readonly string[],
@@ -38,7 +38,7 @@ export function optionProblem(
     if (!word.startsWith('-')) continue;
     if (!options.includes(word)) return flagProblem([word], options);
     const value = argv[++i];
-    if (value === undefined || options.includes(value))
+    if (value === undefined || /^-(?![\d.])/.test(value))
       return `${word} has no value\n  fix: ${word} <value>`;
   }
   return undefined;

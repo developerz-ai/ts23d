@@ -17,7 +17,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { assertQaPass } from '@developerz.ai/ts23d/testing';
-import { backsSeen } from '../_lib/backs.ts';
+import { backOf } from '../_lib/backs.ts';
 import { HILT } from './hilt.ts';
 import { arming_sword, bearded_axe, round_shield } from './medieval_arms.ts';
 import { SHIELD } from './shield-board.ts';
@@ -201,6 +201,6 @@ describe('the shield’s stitching', () => {
   it('shows its thread, not the back of it: every stitch was sewn inside out', () => {
     const near = compile(round_shield, { lod: 0 });
     for (const v of backViews(near)) expect([v.view, v.share < 0.004]).toEqual([v.view, true]);
-    expect(backsSeen(near, 0.0008).get('rim') ?? 0).toBeLessThan(0.00005);
+    expect(backOf(near, 'rim', 0.0008)).toBeLessThan(0.00005);
   }, 60_000);
 });

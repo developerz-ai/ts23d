@@ -17,6 +17,7 @@
 
 import type { NeuralTask } from '../core/index.ts';
 import {
+  checkInputs,
   fieldsOf,
   type NeuralAdapter,
   type NeuralJob,
@@ -173,6 +174,7 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
     job: NeuralJob<T>,
     tasks: MeshyTasks,
   ): Promise<NeuralRun<T>> => {
+    checkInputs(job);
     const model = pickModel('meshy', await models(), job.task, job.model);
     const out = await runOf(job, model.id, deadlineIn(t.jobMs))(tasks);
     const credits = out.steps.reduce((n, s) => n + s.credits, 0);

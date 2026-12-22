@@ -95,6 +95,28 @@ describe('a Kubeez generation is paid once', () => {
     expect([generated(), pending.map.size]).toEqual([1, 0]);
   });
 
+  test('a request with a source image never fetches the result of the same one without', async () => {
+    const pending = memoryPending();
+    const adapter = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
+    await err(runJob(adapter(400), { task: 'image', request: REQ }));
+    kz.script.polls = [kz.ready()];
+    const src = encodePng(2, 2, new Uint8Array(16).fill(9));
+    const request = { ...REQ, control: [{ sha256: sha256Hex(src), mime: 'image/png' as const }] };
+    const other = new Map([[sha256Hex(src), encodePng(2, 2, new Uint8Array(16).fill(8))]]);
+    for (const inputs of [undefined, other]) {
+      const job = { task: 'image' as const, request, ...(inputs ? { inputs } : {}) };
+      for (const ask of ['run', 'held'] as const) {
+        const e = await err(Promise.resolve().then(async () => adapter().resume?.[ask](job)));
+        const said = [e.code, e.message];
+        expect(said).toEqual(['T3D_RECIPE_INVALID', expect.stringContaining('bytes')]);
+      }
+    }
+    expect([generated(), pending.map.size]).toEqual([1, 1]);
+    // Without the source it is that very request.
+    await adapter().resume?.run({ task: 'image', request: REQ });
+    expect(generated()).toBe(1);
+  });
+
   test('a source image is named by its bytes: its new upload URL is not a new generation', async () => {
     const pending = memoryPending();
     const src = encodePng(2, 2, new Uint8Array(16).fill(9));

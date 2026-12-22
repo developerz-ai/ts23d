@@ -71,7 +71,7 @@ export function codeOf(text: string): readonly Code[] {
 }
 
 const OPEN = /\]\(\s*/g;
-const REFERENCE = /^\[[^\]]+\]:[ \t]*<?([^\s>]+)/gm;
+const REFERENCE = /^\[[^\]]+\]:[ \t]*(?:<([^<>\n]+)|([^\s<>]+))/gm;
 const TAG = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
 /** One HTML attribute, read whole: a value that quotes `href=` is no link. It may go without quotes. */
 const ATTRIBUTE = /\s([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
@@ -110,13 +110,15 @@ export function targetsOf(text: string): Target[] {
     if (r.block === undefined) rows[r.line - 1] = r.text.replace(SPAN, blank);
   const prose = rows.join('\n').replace(/<!--.*?-->/gs, blank);
   const found: { target: string; at: number; start: number }[] = [];
-  for (const m of prose.matchAll(OPEN)) {
+  // What an attribute says is no markdown: a tooltip may show how a link is written.
+  const markdown = prose.replace(TAG, (tag) => tag.replace(ATTRIBUTE, blank));
+  for (const m of markdown.matchAll(OPEN)) {
     const from = m.index + m[0].length;
-    const target = targetAt(prose, from);
-    if (target) found.push({ target, at: m.index, start: from + (prose[from] === '<' ? 1 : 0) });
+    const target = targetAt(markdown, from);
+    if (target) found.push({ target, at: m.index, start: from + (markdown[from] === '<' ? 1 : 0) });
   }
-  for (const m of prose.matchAll(REFERENCE)) {
-    const target = m[1] ?? '';
+  for (const m of markdown.matchAll(REFERENCE)) {
+    const target = m[1] ?? m[2] ?? '';
     found.push({ target, at: m.index, start: m.index + m[0].length - target.length });
   }
   for (const tag of prose.matchAll(TAG))

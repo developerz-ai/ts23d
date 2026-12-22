@@ -155,7 +155,10 @@ describe('the far gold', () => {
     it(`${a.name}: shows a seam on every side, about as much as near by`, () => {
       const [near, far] = [part(a, 0, 'ore_veins'), part(a, 2, 'ore_veins')];
       for (const [name, side] of Object.entries(SIDES)) {
-        const share = shown(far, side) / shown(near, side);
+        const due = shown(near, side);
+        // (With no gold on either rock the share is no number, and no number is out of range.)
+        if (!(due > 0)) throw new Error(`${name}: no gold near by to compare with`);
+        const share = shown(far, side) / due;
         if (share < 0.55 || share > 1.8)
           throw new Error(`${name}: ${(100 * share).toFixed(0)} % of the gold it shows near by`);
       }

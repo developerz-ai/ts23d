@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { backViews, compile, type Lod } from '@developerz.ai/ts23d';
-import { backsSeen } from '../_lib/backs.ts';
+import { backOf } from '../_lib/backs.ts';
 import { rts_resource, rts_resource_depleted } from './rts_resource.ts';
 
 const ASSETS = { rts_resource, rts_resource_depleted };
@@ -18,6 +18,6 @@ describe('no hole where an engine draws one side of a face', () => {
     it(`${name} LOD${lod}: ${part}`, () => {
       const asset = compile(ASSETS[name], { lod });
       for (const v of backViews(asset)) expect([v.view, v.share < 0.005]).toEqual([v.view, true]);
-      expect((backsSeen(asset, 0.01).get(part) ?? 0) * 1e4).toBeLessThan(most);
+      expect(backOf(asset, part, 0.01) * 1e4).toBeLessThan(most);
     }, 60_000);
 });

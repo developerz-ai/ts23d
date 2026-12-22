@@ -1,7 +1,7 @@
 // Tarballs read and changed as bytes, in both formats a long path is written in.
 
 import { expect, it } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { tarFiles, withTexts } from './tar.ts';
@@ -24,7 +24,8 @@ async function packed<T>(
     for (const [path, text] of Object.entries(FILES)) {
       const at = join(dir, 'package', path);
       await mkdir(dirname(at), { recursive: true });
-      await writeFile(at, text, { mode: path === 'c.md' ? 0o775 : 0o664 });
+      await writeFile(at, text);
+      await chmod(at, path === 'c.md' ? 0o775 : 0o664); // whatever the umask
     }
     const p = Bun.spawnSync(['tar', `--format=${format}`, '-czf', 'p.tgz', 'package'], {
       cwd: dir,

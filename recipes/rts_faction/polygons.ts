@@ -109,7 +109,7 @@ const between = (p: Vec2, q: Vec2, t: number): Vec2 => [
 
 /** The stretches (0..1) of a line where more than half the ground's own face shows: one far strip a
  * crack ran straight on over the gravel and the blown salt that lay across it. */
-function shown(p: Vec2, q: Vec2, bare: (p: Vec2) => number): (readonly [number, number])[] {
+export function shown(p: Vec2, q: Vec2, bare: (p: Vec2) => number): (readonly [number, number])[] {
   const n = Math.max(2, Math.ceil(dmath.hypot(q[0] - p[0], q[1] - p[1]) / 0.2));
   const over = Array.from({ length: n + 1 }, (_, i) => bare(between(p, q, i / n)) - 0.5);
   const out: (readonly [number, number])[] = [];
@@ -117,7 +117,18 @@ function shown(p: Vec2, q: Vec2, bare: (p: Vec2) => number): (readonly [number, 
   for (let i = 0; i < n; i++) {
     const [a, c] = [over[i] ?? 0, over[i + 1] ?? 0];
     if (a > 0 === c > 0) continue;
-    const t = (i + a / (a - c)) / n;
+    let t = (i + a / (a - c)) / n;
+    if (bare(between(p, q, t)) === 0) {
+      // A sharp edge of the cover lies elsewhere between the two: an end left under it has no width,
+      // and a short stretch would vanish between two of them. So it ends on the side that shows.
+      let hidden = t;
+      t = (a > 0 ? i : i + 1) / n;
+      for (let k = 0; k < 5; k++) {
+        const middle = (t + hidden) / 2;
+        if (bare(between(p, q, middle)) > 0.5) t = middle;
+        else hidden = middle;
+      }
+    }
     if (from === undefined) from = t;
     else {
       out.push([from, t]);

@@ -41,7 +41,7 @@ import { splitWornParts } from './paint-wear.ts';
 import { materialExtensions } from './pbr.ts';
 import { finishPlan } from './pbr-plan.ts';
 import { writePhysics } from './physics.ts';
-import { parentTurns, rootAtRest, skinnedToRoot } from './pivot-space.ts';
+import { atRest, parentTurns, skinnedToRoot } from './pivot-space.ts';
 import { profiled } from './profile.ts';
 import { writeSkin } from './skin.ts';
 import { textureSetPlan } from './texture-sets.ts';
@@ -116,7 +116,7 @@ function prepareUncached(input: CompiledAsset, o: GlbOptions, glow: readonly Glo
 export function exportLodGlb(given: readonly CompiledAsset[], o: GlbOptions = {}): LodGlbResult {
   checkLods(given);
   const plays = o.animations ?? GLB_ANIMATIONS_DEFAULT;
-  const lods = plays ? given : given.map(rootAtRest);
+  const lods = plays ? given : given.map(atRest);
   const top = lods[0] as CompiledAsset;
   const glow = o.glow ?? top.glow ?? [];
   checkGlow(glow);

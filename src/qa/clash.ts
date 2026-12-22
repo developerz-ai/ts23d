@@ -2,9 +2,10 @@
 // rotor, a sliding crosshead) is swept through its whole motion; any other part whose surface goes
 // deeper than CLASH_EPS into that swept volume fails — wheel vs fender, prop vs cowling, rod vs frame.
 // Spins sweep a solid of revolution (clash-sweep.ts); sways sweep only the sector they travel,
-// resolved to millimetres (clash-sector.ts); slides use the moving mesh's bounds extended along the stroke (one
-// side only for `oneWay`); orbits, cranks and pistons carry the body's box along their real path
-// (clash-path.ts). Static parts are sampled every 10 cm at any size (clash-samples.ts), plus
+// resolved to millimetres (clash-sector.ts), and what they hold at rest (clash-held.ts); slides use
+// the moving mesh's bounds extended along the stroke (one side only for `oneWay`); orbits, cranks
+// and pistons carry the body's box along their real path (clash-path.ts). Static parts are sampled
+// every 10 cm, farther apart beside a sweep more than 150 m across (clash-samples.ts), plus
 // sections through any thin band the sweep fills (clash-section.ts), so a 2 cm blade between two
 // samples is still seen.
 
@@ -19,6 +20,7 @@ import {
   worldMeshes,
   worldTransforms,
 } from '../core/index.ts';
+import { heldBy } from './clash-held.ts';
 import { pathVolume } from './clash-path.ts';
 import { samplesNear } from './clash-samples.ts';
 import { sectorVolume } from './clash-sector.ts';
@@ -72,6 +74,8 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
   const meshes = worldMeshes(asset.parts);
   const xf = worldTransforms(asset.parts);
   const findings: Finding[] = [];
+  // Hair and leaves are rooted in what they grow from: only the skin that sweeps them counts.
+  const cards = new Set(asset.parts.flatMap((p) => (p.surface === 'cutout' ? [p.name] : [])));
   // A tread runs round inside its own outline: nothing to sweep.
   for (const root of asset.parts.filter((p) => p.motion && p.motion.kind !== 'tread')) {
     const moving = subtree(asset.parts, root.name);
@@ -99,13 +103,17 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
     );
     // A volume that wants to know all it will be asked is told first, and the samples are kept for
     // it; the others see one part's at a time.
+    const holds = m.kind === 'sway' && still.length > 0 ? heldBy(asset, moving) : undefined;
     const told = vol.expect && still.map(([, mesh]) => samplesNear(mesh, vol));
     for (const pts of told ?? []) vol.expect?.(pts);
     for (const [i, [name, mesh]] of still.entries()) {
       const pts = told?.[i] ?? samplesNear(mesh, vol);
+      const held = cards.has(name) ? undefined : holds?.(mesh);
       let hits = 0;
-      for (let k = 0; k < pts.length && hits < ENOUGH; k += 3)
-        if (vol.inside(pts[k] ?? 0, pts[k + 1] ?? 0, pts[k + 2] ?? 0)) hits++;
+      for (let k = 0; k < pts.length && hits < ENOUGH; k += 3) {
+        const [x, y, z] = [pts[k] ?? 0, pts[k + 1] ?? 0, pts[k + 2] ?? 0];
+        if (vol.inside(x, y, z) || held?.(x, y, z)) hits++;
+      }
       if (hits > 0) {
         findings.push({
           gate: 'clashes',

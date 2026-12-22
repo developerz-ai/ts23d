@@ -5,7 +5,7 @@
 // passed over, and what a mesh has beyond them stays at 0. Merging may put the targets in several
 // meshes, one per material, and cut a worn part in two: each gets the weights of those it holds.
 
-import type { Clip, CompiledAsset, Part } from '../core/index.ts';
+import type { Clip, CompiledAsset, Part, Track } from '../core/index.ts';
 import { bareTwin } from './paint-wear.ts';
 import { clipKeyed } from './pivot-space.ts';
 import type { Written } from './written-as.ts';
@@ -66,15 +66,34 @@ export function drivenIn(clip: Clip, name: string, all: readonly Morphing[]): Mo
   return all.filter((m) => m.part === name || (m.group === name && !keyed.has(m.part)));
 }
 
-/** The targets one key on the part or group `name` gives weights to, in their order. */
+/** The targets one key on the part or group `name` gives weights to, in their order: LOD0's first. */
 export function targetOrder(lods: readonly CompiledAsset[], name: string): string[] {
-  const named = lods.flatMap((l) => {
-    const groupOf = groupIn(l);
-    return l.parts.flatMap((p) =>
-      p.mesh?.morphs?.length && (p.name === name || groupOf(p) === name)
-        ? p.mesh.morphs.map((m) => m.name)
-        : [],
-    );
-  });
+  const named = [...lods]
+    .sort((a, b) => a.lod - b.lod)
+    .flatMap((l) => {
+      const groupOf = groupIn(l);
+      return l.parts.flatMap((p) =>
+        p.mesh?.morphs?.length && (p.name === name || groupOf(p) === name)
+          ? p.mesh.morphs.map((m) => m.name)
+          : [],
+      );
+    });
   return [...new Set(named)];
 }
+
+/** Weights a key of `t` holds. */
+export const weightsPerKey = (t: Track): number => t.values.length / t.times.length;
+
+/** Whether a file of this LOD alone needs its LOD0 to play the clips (`GlbOptions.lods`): a key gives
+ *  several weights to targets this LOD has, and LOD0 says which is whose. */
+export const needsLod0 = (c: CompiledAsset): boolean =>
+  c.lod !== 0 &&
+  (c.clips ?? []).some((clip) =>
+    clip.tracks.some(
+      (t) =>
+        'part' in t &&
+        t.path === 'weights' &&
+        weightsPerKey(t) > 1 &&
+        targetOrder([c], t.part).length > 0,
+    ),
+  );

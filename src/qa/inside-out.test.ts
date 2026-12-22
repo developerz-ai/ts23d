@@ -233,6 +233,9 @@ describe('inside-out', () => {
     const ball = lathe({ profile, segments: 64, caps: false, color: c });
     expect(insideOut(build([['ball', ball]]))).toEqual([]);
     expect(insideOut(build([['ball', inward(ball)]]))).toHaveLength(1);
+    // Open all the same: a back that is declared covered may show, however small the hole.
+    const gaps = [{ parts: ['ball'] as const, why: 'the lamp fills it', open: true }];
+    expect(insideOut(build([['ball', inward(ball)]], { gaps }))).toEqual([]);
   });
 
   it('leaves an open shell whose back is declared covered, as `backs` does; a closed one never', () => {

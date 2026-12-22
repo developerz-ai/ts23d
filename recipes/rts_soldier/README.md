@@ -19,7 +19,7 @@ closed round what they hold (joints `grip_r` and `grip_l` prove it).
 
 Near and at mid distance (LOD0, LOD1) every plate (`../_lib/rts/plate.ts`) breaks over a keel and has a
 dark return under it, and at LOD0 a chamfer round it, rubbed paler than its face; lames tuck under the
-one above, the knee cop comes to a point, leather ties run behind the shins. The light on them is
+one above, the knee cop comes to a point. At LOD0 leather ties run behind the shins. The light on them is
 moulded (`moulded`): the pauldrons are lit as domes, the breast and the greaves as planes that turn
 softly. With one flat tone a quad they read as a raw block-out, and before that, bone panels on a bone
 shell, as lumps. Under the visor is a face in its shade: a mouth line between two lips, a chin.

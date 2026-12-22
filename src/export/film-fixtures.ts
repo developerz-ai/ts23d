@@ -1,7 +1,7 @@
 // Two films of one clip, for tests: `filmed` plays an exported GLB from the file alone (nodes, keys,
-// morph targets, skins) and `played` plays the compiled recipe's own part tree. Both give every
-// drawn vertex in the asset's frame, so whatever the export merged, split, renamed or hung elsewhere,
-// the two clouds must be the same at every moment. Not exported publicly.
+// morph targets, skins) and `played` plays the compiled recipe's own part tree. Both give the corners
+// and the middle of every triangle in the asset's frame, so whatever the export merged, split,
+// renamed or hung elsewhere, the two clouds must be the same at every moment. Not exported publicly.
 
 import {
   type Clip,
@@ -35,6 +35,7 @@ interface Node extends Pose {
 }
 interface Primitive {
   readonly attributes: Readonly<Record<string, number>>;
+  readonly indices: number;
   readonly targets?: readonly { readonly POSITION: number }[];
 }
 interface Drawn {
@@ -124,6 +125,27 @@ function shorts(json: Json, bin: Uint8Array, index: number | undefined): Uint16A
   return new Uint16Array(bin.slice(from, from + (view?.byteLength ?? 0)).buffer);
 }
 
+/** Vertex numbers of a primitive: 16 bits each, or 32 where there are more than fit. */
+function corners(json: Json, bin: Uint8Array, index: number): ArrayLike<number> {
+  const acc = (json['accessors'] as { bufferView: number; componentType: number }[])[index];
+  const view = (json['bufferViews'] as { byteOffset: number; byteLength: number }[])[
+    acc?.bufferView ?? -1
+  ];
+  const from = view?.byteOffset ?? 0;
+  const { buffer } = bin.slice(from, from + (view?.byteLength ?? 0));
+  return acc?.componentType === 5125 ? new Uint32Array(buffer) : new Uint16Array(buffer);
+}
+
+/** The corners and the middle of every triangle: a face is missed though its corners stay. */
+const faces = (at: readonly Vec3[], indices: ArrayLike<number>): Vec3[] => {
+  const out: Vec3[] = [];
+  for (let t = 0; t + 2 < indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k): Vec3 => at[indices[t + k] ?? -1] ?? [NaN, NaN, NaN]);
+    if (a && b && c) out.push(a, b, c, times(add(add(a, b), c), 1 / 3));
+  }
+  return out;
+};
+
 /** One moment of a file's animation: which one, when, and in which LOD (0 = the scene's). */
 export interface Moment {
   readonly clip: string;
@@ -161,7 +183,7 @@ export function standing(file: Chunks, name: string, at: Moment): Vec3 {
   return world([0, 0, 0]);
 }
 
-/** Every vertex one LOD of the file draws. */
+/** Every triangle one LOD of the file draws. */
 export function filmed(file: Chunks, at: Moment): Vec3[] {
   const { json, bin } = file;
   const { nodes, worlds } = posedTree(file, at);
@@ -170,12 +192,12 @@ export function filmed(file: Chunks, at: Moment): Vec3[] {
     const drawn = ((json['meshes'] ?? []) as Drawn[])[node?.mesh ?? -1];
     const skin = ((json['skins'] ?? []) as Skin[])[node?.skin ?? -1];
     const bind = skin ? floats(json, bin, skin.inverseBindMatrices, 16) : [];
-    return (drawn?.primitives ?? []).flatMap(({ attributes, targets }) => {
+    return (drawn?.primitives ?? []).flatMap(({ attributes, targets, indices }) => {
       const rest = floats(json, bin, attributes['POSITION'] ?? -1, 3);
       const deltas = (targets ?? []).map((t) => floats(json, bin, t.POSITION, 3));
       const joints = skin ? shorts(json, bin, attributes['JOINTS_0']) : [];
       const shares = skin ? shorts(json, bin, attributes['WEIGHTS_0']) : [];
-      return Array.from({ length: rest.length / 3 }, (_, v): Vec3 => {
+      const points = Array.from({ length: rest.length / 3 }, (_, v): Vec3 => {
         const p = morphed(rest, deltas, node?.weights ?? [], v);
         // The node of a skinned mesh does not carry it: only its joints do.
         if (!skin) return world(p);
@@ -190,11 +212,12 @@ export function filmed(file: Chunks, at: Moment): Vec3[] {
           [0, 0, 0],
         );
       });
+      return faces(points, corners(json, bin, indices));
     });
   });
 }
 
-/** Every vertex of the recipe's own parts at `time` of `clip`: keys on parts, bones at rest. `lods`:
+/** Every triangle of the recipe's own parts at `time` of `clip`: keys on parts, bones at rest. `lods`:
  *  all of the asset's, whose targets the clip gives weights to in the order they are first named. */
 export function played(
   asset: CompiledAsset,
@@ -241,9 +264,10 @@ export function played(
     if (!mesh) return [];
     const deltas = (mesh.morphs ?? []).map((m) => m.positions);
     const weights = weightsOf(part);
-    return Array.from({ length: mesh.positions.length / 3 }, (_, v) =>
+    const points = Array.from({ length: mesh.positions.length / 3 }, (_, v) =>
       world(part, morphed(mesh.positions, deltas, weights, v)),
     );
+    return faces(points, mesh.indices);
   });
 }
 

@@ -103,6 +103,21 @@ describe('texture assertions — failure cases first', () => {
     }
   });
 
+  it('assertNoBleed reads the strips it is asked about, not the whole sheet', () => {
+    let rows = 0;
+    class Counted extends Uint8Array {
+      override subarray(begin?: number, end?: number) {
+        rows++;
+        return super.subarray(begin, end) as this;
+      }
+    }
+    const albedo = new Counted(SIZE * SIZE * 4).fill(128);
+    expect(run(() => assertNoBleed({ size: SIZE, albedo }, { strips: 2 }))).toBe('passed');
+    expect(rows).toBeGreaterThan(0);
+    // Two strips and the one beside them, each row against two others.
+    expect(rows).toBeLessThan(4 * 3 * H);
+  });
+
   it('assertNoBleed compares the two rows of a 128 px strip, and refuses strips of one row', () => {
     const size = 128;
     const albedo = new Uint8Array(size * size * 4);

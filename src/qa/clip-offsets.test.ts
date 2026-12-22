@@ -43,6 +43,12 @@ const advice = (track: Track): readonly string[] =>
   clipOffsets([walker([track])]).map((f) => f.message);
 
 describe('clip-offsets', () => {
+  it('takes one LOD as well as all of them', () => {
+    const lod = walker([{ part: 'hull', ...keys(...from(REST, ...BOB)) }]);
+    expect(clipOffsets(lod)).toHaveLength(1);
+    expect(clipOffsets(lod)).toEqual(clipOffsets([lod]));
+  });
+
   it('tells of a part whose keys are places: it would play 2.4 m too high', () => {
     const [f] = clipOffsets([walker([{ part: 'hull', ...keys(...from(REST, ...BOB)) }])]);
     expect(f?.code).toBe('T3D_QA_CLIP_OFFSETS');
@@ -95,6 +101,16 @@ describe('clip-offsets', () => {
     expect(clipOffsets(chain(REST, REST)).map((x) => x.message)).toEqual([
       expect.stringMatching(/^clip 'walk'/),
     ]);
+  });
+
+  it('gives the rest position of every LOD where they differ', () => {
+    const both = ([0, 1] as const).map((lod) =>
+      walker([{ part: 'hull', ...keys([0, 0, 2.4]) }], lod, [0, 0, 3]),
+    );
+    const [f, ...more] = clipOffsets(both);
+    expect(more).toEqual([]);
+    expect(f?.message).toContain('its rest position [0.3, 0, 2.4] in LOD0, [0, 0, 3] in LOD1');
+    expect(f?.fix).toContain('let every LOD place it alike first');
   });
 
   it('has nothing to say of offsets: a bob, a long journey, a move that starts at zero', () => {

@@ -4,6 +4,7 @@
 import { afterAll, afterEach, beforeAll, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { CRITERIA } from '../../src/qa/critique.ts';
+import { nodePath } from './unit-browser.ts';
 import { movedSince, prove } from './unit-run.ts';
 import { readUnit } from './unit-store.ts';
 import { type Unit, unitKeys } from './units.ts';
@@ -69,6 +70,19 @@ it('a folder whose gate passes is compiled as in a browser, and what fails there
   // Without Node there is nothing to say it, and the pass counts only as long as there is none.
   expect(await said(null)).toEqual({ found: [], reused: false });
   expect(await said(null)).toEqual({ found: [], reused: true });
+  // In CI such a pass counts for nothing: there it is a finding that Node is missing.
+  const ci = process.env['CI'];
+  try {
+    process.env['CI'] = 'true';
+    expect(await said(null)).toEqual({
+      found: [expect.stringContaining('CI found no Node')],
+      reused: false,
+    });
+  } finally {
+    if (ci === undefined) delete process.env['CI'];
+    else process.env['CI'] = ci;
+  }
+  if (nodePath() === null) return; // (unit-browser.test.ts fails on that in CI)
   const { found, reused } = await said();
   expect(reused).toBe(false);
   expect(found.map((m) => m.split('\n')[0])).toEqual([

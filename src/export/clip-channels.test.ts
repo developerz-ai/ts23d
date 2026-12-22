@@ -64,4 +64,23 @@ describe('which clips a LOD file keeps', () => {
     expect(wave !== undefined && clipPlays(wave, glbContents(skinned).clipTargets)).toBe(true);
     expect(inFile(toGlb(skinned, { animations: true }))).toContain('wave');
   });
+
+  it('offers no generated node of a merged part: a clip cannot key the panes as the part', () => {
+    const lit = defineAsset({
+      name: 'car',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build(ctx) {
+        ctx.part('body_glass', box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] }));
+        ctx.part('pane', box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] }), { surface: 'glass' });
+        ctx.group('door');
+      },
+    });
+    const { clipTargets } = glbContents(compile(lit));
+    const keyable = ['body', 'body_glass', 'door'].map((part) =>
+      clipPlays(clip('open', [track({ part }, 'rotation')]), clipTargets),
+    );
+    // The root itself may be held at rest by a clip.
+    expect(keyable).toEqual([true, false, true]);
+  });
 });

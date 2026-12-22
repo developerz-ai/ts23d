@@ -61,7 +61,7 @@ it('builds the full pack: images, prompt and metrics', () => {
   const md = String(pack.files.get('review.md'));
   expect(md).toContain('recipes/crate/README.md');
   expect(md).toContain('VERDICT');
-  expect(md).toContain('every magenta patch is a hole');
+  expect(md).toContain('every magenta patch is a surface an engine leaves out');
 });
 
 it('warns of a side that is there from inside alone, and lists the three worst parts of a view', () => {

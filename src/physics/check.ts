@@ -55,7 +55,7 @@ export function massFindings(asset: CompiledAsset, props: MassProperties): MassF
   return [
     {
       gate: 'mass',
-      message: `T3D_MASS_MISMATCH: computed ${(got / 1000).toFixed(2)} t vs real ${(want / 1000).toFixed(2)} t (${(err * 100).toFixed(0)} %, ±${(tol * 100).toFixed(0)} %)${props.openShells ? `; ${props.openShells} open shell(s) filled to their rims` : ''}`,
+      message: `T3D_MASS_MISMATCH: computed ${(got / 1000).toFixed(2)} t vs real ${(want / 1000).toFixed(2)} t (${(err * 100).toFixed(0)} %, ±${(tol * 100).toFixed(0)} %)${props.openShells ? `; ${props.openShells} open shell(s): a skin where \`shell\` gives a wall, else filled to the rims` : ''}`,
       fix: heavy
         ? 'solid volumes are too heavy: hollow hulls with `physics: { shell: 0.08 }` (wall metres) or per part `{ shell }`, or fix densities via `physics.density` — never set physics.mass to pass'
         : 'too light: check densities (`plain` counts as 1000 kg/m³ — map it with physics.density), thicken `shell`, or close open shells',

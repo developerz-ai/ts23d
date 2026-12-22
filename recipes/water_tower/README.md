@@ -29,8 +29,8 @@ period type Berg describes).
 | roof boards | two thicknesses of 1 in boards, paper between, shingles over | Berg, *Buildings and Structures of American Railroads* (1893), on the Cincinnati Southern's 50,000-gal tank; read in a search engine's excerpt of the scan's text, https://www.e-rara.ch/zut/content/pagetext/31998710 (the page itself did not open to us) |
 | housing round the pipe | sheathed inside and outside with 1 in boards, 6 in of air between | same excerpt, there for a box about 7 ft square; for Beaumont's core an ESTIMATE |
 | iron of the spout and outlet | 3 mm (1/8 in) sheet | ESTIMATE |
-| capacity | 50,000 US gal | same (6.706² π/4 × 4.267 m = 150.7 m³ ≈ 39,800 gal of staves at the inside; the quoted figure is nominal) |
-| roof | six-sided, wooden shingles | same |
+| capacity | 50,000 US gal | NRHP nomination 93000843, §7 (the figure is nominal: a cylinder of the outside diameter holds 6.706² π/4 × 4.267 m = 150.7 m³ ≈ 39,800 gal, and the inside less) |
+| roof | six-sided, wooden shingles | NRHP nomination 93000843, §7 |
 | spout | goose-neck delivery spout projecting over the track | Berg, *Buildings and Structures of American Railroads* (1893) p. 116, quoted in the nomination |
 | roof rise, finial, hoop count | ≈ 1.05 m rise, 8 heavy hoops | ESTIMATE, scaled from the photo (tank height as ruler); the photo's hoop count is not legible, 8 keeps the staves the dominant read |
 | spout length / rest angle | 3.4 m, 25° up | ESTIMATE (D&RGW tank practice, railroads procgen recipe station_prop_water_tank_wood) |

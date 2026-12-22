@@ -8,7 +8,7 @@
 // user's: a file is removed only when it opens with this store's mark, and a finished one only when
 // it is, byte for byte, what was written. What is damaged or edited stays, and so does its name.
 
-import { lstat, readdir, stat, utimes } from 'node:fs/promises';
+import { lstat, readdir, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SHEET_MAPS } from '../export/index.ts';
 import type { SheetRecipe } from '../material/index.ts';
@@ -45,11 +45,14 @@ const DAY_MS = 86_400_000;
 const DRAFT = /^\.t3d-([0-9a-f]{32}-[0-9a-f]{32}\.sheet)\.\d+-\d+\.tmp$/;
 const short = (x: unknown): string => sha256(JSON.stringify(x)).slice(0, 32);
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+/** How long the file of a head is, as the head says. */
+const lengthOf = (found: NonNullable<ReturnType<typeof headIn>>): number =>
+  found.head.bytes.reduce((sum, n) => sum + n, found.at);
 
-/** The first `most` bytes of a file; none when there is no file to read. */
+/** The first `most` bytes of a file; none when there is no file to read. A link is somebody else's. */
 async function bytesOf(path: string, most: number): Promise<Uint8Array> {
   try {
-    return (await stat(path)).isFile()
+    return (await lstat(path)).isFile()
       ? await Bun.file(path).slice(0, most).bytes()
       : new Uint8Array();
   } catch {
@@ -80,7 +83,7 @@ export async function sheetStore(
   const wholeAt = async (path: string, name: string): Promise<Pngs | undefined> => {
     const found = await headOf(path);
     if (!found) return undefined;
-    const size = found.head.bytes.reduce((sum, n) => sum + n, found.at);
+    const size = lengthOf(found);
     if (size > CAP_BYTES || size !== Bun.file(path).size) return undefined;
     return unpack(await bytesOf(path, size), name);
   };
@@ -106,7 +109,9 @@ export async function sheetStore(
   const prune = async (): Promise<void> => {
     let bytes = 0;
     for (const { name, size } of await files(SHEET_FILE)) {
-      if (!(await noteOf(name))) continue;
+      // One that was cut or grew is no sheet: it is not removed, and takes no room from those that are.
+      const found = await headOf(join(dir, name));
+      if (found?.head.name !== name || lengthOf(found) !== size) continue;
       bytes += size;
       if (bytes > capBytes)
         await removeIf(join(dir, name), async (path) => !!(await wholeAt(path, name)));

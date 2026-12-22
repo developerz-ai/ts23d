@@ -209,6 +209,33 @@ it('removeIf deletes the file it judged, never one put in its place meanwhile', 
   expect(await readdir(at)).toEqual([]);
 });
 
+it('removeIf passes over a draft name that is taken: a file of that name stays whole', async () => {
+  const at = await outDir(dir, 'aside');
+  await writeFile(join(at, 'a.sheet'), 'mine');
+  const next = Number(/-(\d+)\.tmp$/.exec(draftName('a.sheet'))?.[1]) + 1;
+  const theirs = [0, 1, 2].map((n) => `.t3d-a.sheet.${process.pid}-${next + n}.tmp`);
+  for (const name of theirs) await writeFile(join(at, name), 'theirs');
+  await removeIf(join(at, 'a.sheet'), async (p) => (await readFile(p, 'utf8')) === 'mine');
+  expect((await readdir(at)).toSorted()).toEqual(theirs.toSorted());
+  for (const name of theirs) expect(await readFile(join(at, name), 'utf8')).toBe('theirs');
+});
+
+it('removeIf on a drive without hard links puts back what is not its own', async () => {
+  const at = await outDir(dir, 'back');
+  const path = join(at, 'a.sheet');
+  const noLink = () => Promise.reject(Object.assign(new Error('no links here'), { code: 'EPERM' }));
+  await writeFile(path, 'mine');
+  let looks = 0;
+  const once = async (p: string): Promise<boolean> => {
+    if (looks++ > 0) return false;
+    await writeFile(p, 'theirs');
+    return true;
+  };
+  await removeIf(path, once, 'a.sheet', noLink);
+  expect(await readdir(at)).toEqual(['a.sheet']);
+  expect(await readFile(path, 'utf8')).toBe('theirs');
+});
+
 it('writeNew passes over a draft name that is taken: process ids repeat, and that one is not ours', async () => {
   const at = await outDir(dir, 'drafts');
   const next = Number(/-(\d+)\.tmp$/.exec(draftName('a.ts'))?.[1]) + 1;

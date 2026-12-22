@@ -66,6 +66,8 @@ export interface BackMap extends BackView {
 
 /** Longer side of the picture, pixels: 1 % of a lone post 12 pixels wide is still 57 of them. */
 const SIZE = 480;
+/** The smallest size taken, pixels. */
+const LEAST = 16;
 /** The largest picture drawn, pixels: 8192 × 8192. */
 const MOST_PIXELS = 67_108_864;
 /** Empty rim round the asset, pixels. */
@@ -108,15 +110,17 @@ interface Solid {
   readonly why: string | undefined;
 }
 
-/** The parts that have a back, which are the opaque ones, and why it may show where that is said. */
+/** The parts that have a back, which are the opaque ones, and why it may show where that is said:
+ *  those last, for of two backs in one place the picture keeps the first. */
 function solids(asset: CompiledAsset): Solid[] {
   const world = worldMeshes(asset.parts);
   const open = (asset.gaps ?? []).filter((g) => g.open);
-  return asset.parts.flatMap(({ name, surface = 'opaque' }) => {
+  const all = asset.parts.flatMap(({ name, surface = 'opaque' }) => {
     const mesh = world.get(name);
     const why = open.find((g) => g.parts.some((s) => names(s, name)))?.why;
     return mesh && surface === 'opaque' ? [{ name, mesh, why }] : [];
   });
+  return [...all.filter((p) => p.why === undefined), ...all.filter((p) => p.why !== undefined)];
 }
 
 /** The middle pixel, in reading order, of the `count` that show the back of each mesh. */
@@ -151,6 +155,7 @@ interface Picture {
 }
 
 function pictureOf(parts: readonly Solid[], eye: Eye, o: PictureSize): Picture {
+  const size = o.size ?? SIZE;
   const ahead = unit(eye.dir);
   const right = unit(cross(ahead, eye.up));
   const up = cross(right, ahead);
@@ -160,14 +165,15 @@ function pictureOf(parts: readonly Solid[], eye: Eye, o: PictureSize): Picture {
   const [x0, x1] = rangeOf(X);
   const [y0, y1] = rangeOf(Y);
   const [z0, z1] = rangeOf(Z);
-  const px = o.px ?? (Math.max(x1 - x0, y1 - y0) / ((o.size ?? SIZE) - 2 * RIM) || 1);
+  const px = o.px ?? (Math.max(x1 - x0, y1 - y0) / (size - 2 * RIM) || 1);
   // An edge that falls on a whole pixel stays there: rounding must not add a column.
   const across = (span: number): number => Math.max(1, Math.ceil(span / px - 1e-6)) + 2 * RIM;
   const width = across(x1 - x0);
   const height = across(y1 - y0);
-  if (!(px > 0 && px < Infinity && width * height <= MOST_PIXELS))
+  const sized = o.px !== undefined || (size >= LEAST && size < Infinity);
+  if (!(sized && px > 0 && px < Infinity && width * height <= MOST_PIXELS))
     throw new Ts23dError('T3D_RENDER_OPTIONS', {
-      cause: `a picture of ${width} × ${height} pixels, each ${px} m wide (size ${o.size ?? SIZE}${o.px === undefined ? '' : `, px ${o.px}`})`,
+      cause: `a picture of ${width} × ${height} pixels, each ${px} m wide (size ${size}${o.px === undefined ? '' : `, px ${o.px}`})`,
       fix: 'pass size: 480 (pixels along the longer side, 16 or more), or px: 0.01 (metres a pixel, a few hundred of them across the asset)',
     });
   for (const a of X) for (let i = 0; i < a.length; i++) a[i] = ((a[i] ?? 0) - x0) / px + RIM;
@@ -204,11 +210,13 @@ function counted(parts: readonly Solid[], eye: Eye, picture: Picture): BackMap {
   const depth = f.front;
   const back = new Uint8Array(width * height);
   let seen = 0;
+  let undeclared = 0;
   for (let k = 0; k < back.length; k++) {
     if (f.back[k] !== Infinity) {
       const i = f.owner[k] ?? 0;
       count[i] = (count[i] ?? 0) + 1;
       back[k] = parts[i]?.why === undefined ? 1 : 2;
+      if (back[k] === 1) undeclared++;
       depth[k] = f.back[k] ?? 0;
     }
     if (depth[k] !== Infinity) seen++;
@@ -233,7 +241,7 @@ function counted(parts: readonly Solid[], eye: Eye, picture: Picture): BackMap {
   });
   return {
     view: eye.label,
-    share: shown.reduce((s, p) => s + (p.why === undefined ? p.share : 0), 0),
+    share: undeclared / (seen || 1),
     parts: shown.sort((a, b) => b.share - a.share),
     width,
     height,

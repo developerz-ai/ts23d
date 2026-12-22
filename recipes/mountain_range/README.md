@@ -75,9 +75,10 @@ grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
   lines, textured at true scale, with soil on top and gravel in the trough. (One strata texture
   stretched over the whole wall read as varnished wood.)
 - **River** (`../_lib/terrain/water.ts`): a meandering line, a bed cut into the ground for it, and a
-  surface level across. The `riverShows` check fails the build when more than 1 % of the open water's area,
-  looked at every 2 m, lies under the ground as meshed at that LOD (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2), or when
-  the forest lies over more than 1 % of it or hides more than 10 % from four sides, 45° up.
+  surface level across. The `riverShows` check fails the build when more than 1 % of the open water's area
+  lies under the ground as meshed at that LOD, measured by cutting the ground's triangles out of the water's (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2), or when
+  the forest lies over more than 1 % of it or hides more than 10 % on the mean of four views from 45° up,
+  each looked at every 2 m.
 - **Cover** (`cover.ts`, `snow.ts`): each vertex carries the mean colour of the ground it stands for.
   Snow is thresholded after averaging, so far snowfields keep their edge instead of fading to grey.
 

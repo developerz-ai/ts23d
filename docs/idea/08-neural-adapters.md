@@ -50,7 +50,7 @@ interface NeuralAdapter {
   models(): Promise<readonly NeuralModelInfo[]>;  // { id, task, licence, weightsSha256?, vramGb? }
   run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>>; // { result, model, server? }
   readonly paid?: boolean;                        // a billed service: bun run t3d neural run prices every job
-  estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>; // credits; NaN → needs --yes-spend
+  estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>; // credits; NaN → needs --yes-spend, also without `paid`
   readonly resume?: {                             // fetches what an earlier run paid for and could not keep
     held(job: NeuralJob): boolean | Promise<boolean>; // true: priced at 0 and sent to the `run` below, never to the one above
     run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>>; // fetch it or throw; never buy

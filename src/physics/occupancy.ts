@@ -28,6 +28,9 @@ export interface UnionCorrection {
   readonly volume: number;
   /** First-order estimate of |error| in `volume` (m³): correction jumps between neighbouring rays. */
   readonly error: number;
+  /** Per shell, how often it winds round one point at most (≥ 1): its own union is no smaller than
+   *  its integral over that. */
+  readonly peaks: readonly number[];
 }
 
 /** Grid density: at most this many cells across the larger footprint side (fewer for light
@@ -202,7 +205,8 @@ export function unionCorrection(
     }
   });
   const moments = emptyMoments();
-  if (tris.length === 0) return { moments, volume: 0, error: 0 };
+  const peaks = shells.map(() => 1);
+  if (tris.length === 0) return { moments, volume: 0, error: 0, peaks };
   const g = gridOf(
     tris,
     Math.min(cells, Math.max(48, Math.round(4 * Math.sqrt(tris.length)))),
@@ -242,6 +246,7 @@ export function unionCorrection(
             else solid = Math.max(solid, sh?.rho ?? 0);
             counted += w * (sh?.rho ?? 0);
             depth += w;
+            if (w > (peaks[s] ?? 1)) peaks[s] = w;
           }
           const rho = solid > 0 ? solid : guess;
           if (rho !== counted) addInterval(moments, x, y, prev, h.z, rho - counted, g);
@@ -272,5 +277,5 @@ export function unionCorrection(
       if (i === 0) error += Math.abs(l) * (A / 2);
       if (j === 0) error += Math.abs(l) * (A / 2);
     }
-  return { moments, volume, error };
+  return { moments, volume, error, peaks };
 }

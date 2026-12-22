@@ -47,6 +47,20 @@ export const TARP: Vec3 = [0.42, 0.4, 0.3];
 const HEAD_AT = 0.6;
 const BUTT = -0.27;
 
+/** `m` with its end beyond `x` drawn into one point: the end's own faces go, its sides close on it. */
+function pointed(m: Mesh, x: number): Mesh {
+  const end = Array.from({ length: m.positions.length / 3 }, (_, i) => i * 3).filter(
+    (v) => (m.positions[v] ?? 0) > x,
+  );
+  const positions = m.positions.slice();
+  for (const k of [0, 1, 2]) {
+    const middle = end.reduce((s, v) => s + (m.positions[v + k] ?? 0), 0) / end.length;
+    for (const v of end) positions[v + k] = middle;
+  }
+  // A face with no way it looks has shrunk to a line or a dot.
+  return without({ ...m, positions }, ({ n }) => dmath.norm(n) < 0.5);
+}
+
 /** The pick on the right hand's hold: haft along its axis, the point turned out past the shoulder. */
 export function pick(add: Add, lod: Lod, h: Hold): void {
   // Local +X (the point) lies in the frontal plane, outward and down, so the head reads from the front.
@@ -94,8 +108,7 @@ export function pick(add: Add, lod: Lod, h: Hold): void {
     'tool_head',
     on(
       lod === 2
-        ? // The cut end of its point is a centimetre across.
-          without(forged, ({ at }) => at.every((p) => p[0] > 0.24))
+        ? pointed(forged, 0.24)
         : merge([forged, pebble(2, [0.062, 0.05, 0.075], [0, 0, HEAD_AT - 0.055], SLATE)]),
     ),
   );
@@ -179,27 +192,24 @@ export function backpack(add: Add, lod: Lod, back: Vec3): void {
   const foot: Vec3 = [x - 0.115, 0.17, 0.94];
   const top: Vec3 = [x - 0.105, -0.21, 1.66];
   if (lod === 2) {
-    // Without the faces on his back and under the lid, which nobody sees, for the canvas roll on it: its two slopes
-    // and its ends.
+    // Without the faces on his back and under the lid, which nobody sees, for the canvas roll on it: whole, for it
+    // hangs over both ends of the lid.
     add(
       'pack',
       without(shell, ({ n }) => n[0] > 0.9 || n[2] > 0.9),
     );
     add(
       'tarp_roll',
-      without(
-        prism({
-          profile: [
-            [x + 0.05, 1.41],
-            [x + 0.005, 1.5],
-            [x - 0.045, 1.4],
-          ],
-          depth: 0.4,
-          plane: 'xz',
-          color: TARP,
-        }),
-        ({ n }) => n[2] < -0.7,
-      ),
+      prism({
+        profile: [
+          [x + 0.05, 1.41],
+          [x + 0.005, 1.5],
+          [x - 0.045, 1.4],
+        ],
+        depth: 0.4,
+        plane: 'xz',
+        color: TARP,
+      }),
     );
     // Far: the haft alone (its line over the shoulder is the side silhouette's).
     add('shovel', tube(lod, foot, top, 0.014, 0.014, ASH));

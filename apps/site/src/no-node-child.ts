@@ -1,11 +1,12 @@
 // Runs the bundled compile worker with only what a browser's worker has: no Buffer, process, require
-// or global. `node no-node-child.mjs <worker URL> <requests.json>` prints one JSON line per request.
-// The files a page would fetch are read from disk. Bundled and started by ../browser-run.ts.
+// or global. `node no-node-child.mjs <worker URL> <requests.json> <answers>` adds one JSON line per
+// request to the file `answers`: a recipe may print what it likes. The files a page would fetch are
+// read from disk. Bundled and started by ../browser-run.ts.
 
-import { readFileSync, writeSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import type { BuildRequest, WorkerIn, WorkerOut } from './compile-protocol.ts';
 
-const [bundle = '', list = ''] = process.argv.slice(2);
+const [bundle = '', list = '', answers = ''] = process.argv.slice(2);
 const requests = JSON.parse(readFileSync(list, 'utf8')) as BuildRequest[];
 const g = globalThis as unknown as Record<string, unknown>;
 let hear: ((e: { data: WorkerIn }) => Promise<void>) | undefined;
@@ -45,5 +46,5 @@ for (const [id, request] of requests.entries()) {
       : said.ok
         ? { triangles: (said.answer as { triangles: number }).triangles }
         : { error: stack || said.error };
-  writeSync(1, `${JSON.stringify({ id, ...line })}\n`);
+  appendFileSync(answers, `${JSON.stringify({ id, ...line })}\n`);
 }

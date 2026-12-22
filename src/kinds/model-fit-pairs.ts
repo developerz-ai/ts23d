@@ -52,11 +52,11 @@ export function nearestPoints(
     const [hx, hy, hz] = [(moved[h] ?? 0) - x, (moved[h + 1] ?? 0) - y, (moved[h + 2] ?? 0) - z];
     let best = h >= 0 && h < n ? hx * hx + hy * hy + hz * hz : Number.POSITIVE_INFINITY;
     let at = -1;
-    // From the first point whose X could still win (with room for the rounding) up, until one lies
-    // too far past: `best` only shrinks.
+    // From the first point whose X could still win (with room for the rounding, and for a distance
+    // whose square is nought) up, until one lies too far past: `best` only shrinks.
     let lo = 0;
     let hi = xs.length;
-    const from = x - Math.sqrt(best) * (1 + 1e-9) - Math.abs(x) * 1e-12;
+    const from = x - Math.sqrt(best) * (1 + 1e-9) - Math.abs(x) * 1e-12 - 1e-150;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
       if ((xs[mid] as number) < from) lo = mid + 1;

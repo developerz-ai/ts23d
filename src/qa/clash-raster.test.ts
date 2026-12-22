@@ -48,7 +48,7 @@ describe('SweepGrid', () => {
     const { rings } = grid;
     for (let s = 0; s < 96; s++) for (let r = 0; r < rings; r++) grid.want(s, r, -4, 4);
     expect(grid.any(48, Math.floor(99.95 / grid.ring), -4, 4)).toBe(true);
-    expect(grid.any(48, rings / 2, -4, 4)).toBe(false);
+    expect(grid.any(48, Math.floor(rings / 2), -4, 4)).toBe(false);
     // A kilobyte a cell: all were asked about, and one in fifty holds body.
     expect(grid.held).toBeLessThan((96 * rings * grid.bins) / 8 / 20);
   });

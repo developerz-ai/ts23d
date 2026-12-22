@@ -20,7 +20,7 @@ export function donors(
   skip: Uint8Array,
   steps: readonly Vec3[],
 ): Int32Array {
-  if (texels.length === 0) return new Int32Array();
+  if (texels.length === 0 || steps.length === 0) return new Int32Array(texels.length).fill(-1);
   const grid = new SkinGrid(s, skip, reached(s, texels, steps));
   // The texel before mostly lay beside this one, so what it found is nearly the nearest here too.
   const before = steps.map(() => -1);
@@ -39,11 +39,13 @@ export function donors(
   });
 }
 
-/** The box of all places the steps lead to, and as far round it as they may still land. */
+/** The box of all places the steps lead to, and as far round it as they may still land, in whole cells. */
 function reached(s: Surface, texels: readonly number[], steps: readonly Vec3[]): Box {
   const { lo, hi } = boxOf(s, texels);
-  const least = (k: 0 | 1 | 2) => Math.min(...steps.map((d) => lo[k] + d[k] - CELL * RINGS));
-  const most = (k: 0 | 1 | 2) => Math.max(...steps.map((d) => hi[k] + d[k] + CELL * RINGS));
+  const least = (k: 0 | 1 | 2) =>
+    (cellOf(Math.min(...steps.map((d) => lo[k] + d[k]))) - RINGS) * CELL;
+  const most = (k: 0 | 1 | 2) =>
+    (cellOf(Math.max(...steps.map((d) => hi[k] + d[k]))) + RINGS + 1) * CELL;
   return { lo: [least(0), least(1), least(2)], hi: [most(0), most(1), most(2)] };
 }
 
@@ -55,34 +57,40 @@ interface Cell {
   readonly texels: number[];
 }
 
-/** The whole texels of a box by cell, the filled cells by column (one X and Y). */
+/** The filled cells of one X: the first Y, and for each Y from there on (one more ends the last)
+ *  where its cells start. */
+interface Row {
+  readonly from: number;
+  readonly start: Int32Array;
+}
+
+/** The whole texels of a box by cell. The filled cells lie sorted by X, Y and Z, and only an X that has
+ *  one has a row: two steps may lead a long way apart, with no skin in between. */
 class SkinGrid {
   /** The squared distance to what `nearest` found last. */
   squared = Number.POSITIVE_INFINITY;
   readonly #cells: readonly Cell[];
-  /** The columns' first X and Y, how many lie along each, and where each one's cells start. */
-  readonly #x: number;
-  readonly #y: number;
-  readonly #wide: number;
-  readonly #deep: number;
-  readonly #columns: Int32Array;
+  readonly #rows = new Map<number, Row>();
   /** Per cell: where its texels start in `#at`, and the box they fill, 6 numbers. */
   readonly #start: Int32Array;
   readonly #bounds: Float32Array;
   readonly #at: Float32Array;
 
   constructor(s: Surface, skip: Uint8Array, box: Box) {
-    this.#x = cellOf(box.lo[0]);
-    this.#y = cellOf(box.lo[1]);
-    this.#wide = cellOf(box.hi[0]) - this.#x + 1;
-    this.#deep = cellOf(box.hi[1]) - this.#y + 1;
-    const column = (c: Cell): number => (c.x - this.#x) * this.#deep + c.y - this.#y;
-    this.#cells = filled(s, skip, box).sort((a, b) => column(a) - column(b) || a.z - b.z);
-    this.#columns = new Int32Array(this.#wide * this.#deep + 1);
-    for (const c of this.#cells)
-      this.#columns[column(c) + 1] = 1 + (this.#columns[column(c) + 1] ?? 0);
-    for (let n = 1; n < this.#columns.length; n++)
-      this.#columns[n] = (this.#columns[n] ?? 0) + (this.#columns[n - 1] ?? 0);
+    const cells = filled(s, skip, box).sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z);
+    this.#cells = cells;
+    for (let first = 0; first < cells.length; ) {
+      const { x, y: from } = cells[first] ?? { x: 0, y: 0 };
+      let end = first;
+      while (cells[end]?.x === x) end++;
+      const start = new Int32Array((cells[end - 1]?.y ?? from) - from + 2);
+      for (let k = 0, c = first; k < start.length; k++) {
+        while (c < end && (cells[c]?.y ?? 0) < from + k) c++;
+        start[k] = c;
+      }
+      this.#rows.set(x, { from, start });
+      first = end;
+    }
     this.#start = new Int32Array(this.#cells.length + 1);
     this.#bounds = new Float32Array(this.#cells.length * 6);
     this.#at = new Float32Array(this.#cells.reduce((n, c) => n + c.texels.length, 0) * 3);
@@ -99,24 +107,19 @@ class SkinGrid {
    *  distance to one that does, if one is known: no cell further off is opened. */
   nearest(x: number, y: number, z: number, limit: number): number {
     const at = this.#at;
-    const [bounds, start, columns] = [this.#bounds, this.#start, this.#columns];
+    const [bounds, start] = [this.#bounds, this.#start];
     const reach = Math.min(RINGS, Math.ceil(Math.sqrt(limit) / CELL));
     const [cx, cy, cz] = [cellOf(x), cellOf(y), cellOf(z)];
-    const [y0, y1] = [
-      Math.max(cy - reach - this.#y, 0),
-      Math.min(cy + reach - this.#y, this.#deep - 1),
-    ];
-    const [x0, x1] = [
-      Math.max(cx - reach - this.#x, 0),
-      Math.min(cx + reach - this.#x, this.#wide - 1),
-    ];
     let best = Number.POSITIVE_INFINITY;
     let found = -1;
     let cell = -1;
-    for (let i = x0; i <= x1; i++) {
-      // The cells of neighbouring columns follow one another.
-      const end = columns[i * this.#deep + y1 + 1] ?? 0;
-      for (let c = columns[i * this.#deep + y0] ?? 0; c < end; c++) {
+    for (let i = cx - reach; i <= cx + reach; i++) {
+      const row = this.#rows.get(i);
+      if (!row) continue;
+      // The cells of neighbouring Y follow one another.
+      const last = Math.min(cy + reach - row.from + 1, row.start.length - 1);
+      const end = last > 0 ? (row.start[last] ?? 0) : 0;
+      for (let c = row.start[Math.max(cy - reach - row.from, 0)] ?? end; c < end; c++) {
         const dx = outside(x, bounds[c * 6] ?? 0, bounds[c * 6 + 3] ?? 0);
         const dy = outside(y, bounds[c * 6 + 1] ?? 0, bounds[c * 6 + 4] ?? 0);
         const dz = outside(z, bounds[c * 6 + 2] ?? 0, bounds[c * 6 + 5] ?? 0);

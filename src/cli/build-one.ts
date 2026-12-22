@@ -12,6 +12,7 @@ import {
   type ExportWarning,
   exportGlb,
   exportLodGlb,
+  needsLod0,
   soundFiles,
 } from '../export/index.ts';
 import { clipOffsets, codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
@@ -41,6 +42,18 @@ function printWarnings(
   for (const [message, w] of new Map(warnings.map((x) => [x.message, x])))
     console.error(`! ${asset}  ${w.code}: ${message}\n  fix: ${w.fix}`);
 }
+
+/**
+ * The LODs a file's clips are read by: a key gives one weight per morph target of the whole chain, in
+ * the order LOD0 names them, and a far LOD may have dropped some. So a build of some LODs compiles
+ * the others too when a clip gives several; they are not written, drawn or checked.
+ */
+const chainOf = (asset: Asset, lods: readonly CompiledAsset[]): readonly CompiledAsset[] =>
+  lods.some(needsLod0)
+    ? ([0, 1, 2] as const).map(
+        (lod) => lods.find((l) => l.lod === lod) ?? compileOnce(asset, { lod }),
+      )
+    : lods;
 
 /** Work another process may be doing for this build already; undefined: it could not, do it here. */
 export interface Ahead {
@@ -90,6 +103,7 @@ export async function startBuild(
   };
   const glbOptions = {
     animations: args.animations,
+    ...(args.animations ? { lods: chainOf(asset, lods) } : {}),
     ...(bound ? { sheet: bound.binding } : {}),
     ...(args.physics ? { physics: true } : {}),
     ...(args.profile ? { profile: args.profile } : {}),
@@ -103,7 +117,7 @@ export async function startBuild(
   const warnings: ExportWarning[] = [];
   if (args.cmd === 'build' && args.lodFiles !== 'single')
     for (const a of lods) {
-      const out = exportGlb(a, { ...glbOptions, lods });
+      const out = exportGlb(a, glbOptions);
       glbs.push(add(`lod${a.lod}.glb`, out.glb));
       warnings.push(...(out.warnings ?? []));
     }

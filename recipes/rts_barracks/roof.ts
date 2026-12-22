@@ -459,7 +459,8 @@ export function roofSlopes(
     // Two or three slates hang off the hole's edge on their last nail.
     for (let i = 0; i < 3; i++) {
       const v = 1.2 + i * 2.1;
-      const [a] = gap(v) ?? [0, 0];
+      const [a] = gap(v) ?? [];
+      if (a === undefined) continue;
       out.push(
         onPlane(
           pl,
@@ -547,7 +548,9 @@ export function rafters(lod: Lod, gap: Gap | null, rng: Rng): Mesh | null {
           0,
         ),
       );
-      if (snapped && lod === 0) out.push(onPlane(pl, splinters(rng), 0, len + 0.1, 0));
+      // (From a stream of their own: the next rafter breaks at the same place on every LOD.)
+      if (snapped && lod === 0)
+        out.push(onPlane(pl, splinters(rng.fork(`splinters_${i}`)), 0, len + 0.1, 0));
     }
   }
   out.push(box({ size: [HALF_X * 2, 0.24, 0.3], at: [0, 0, RIDGE - 0.3], color: WOOD }));

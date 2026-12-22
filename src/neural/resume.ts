@@ -8,7 +8,8 @@ import { failed } from './wire-errors.ts';
 /** The way to a result that was paid for and not kept. A job costs nothing only when `held` says so,
  *  and then goes to this `run`, never to the adapter's own, which may buy. */
 export interface NeuralResume {
-  /** True when `run` would only fetch what an earlier run paid for. Anything less certain is false. */
+  /** True when `run` would only fetch what an earlier run paid for. Anything less certain is false;
+   *  a job without the bytes of its inputs may be refused. */
   held(job: NeuralJob): boolean | Promise<boolean>;
   /** Fetch that result, or throw: another run may have taken it since. Never buy anything. */
   run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>>;

@@ -27,8 +27,8 @@ export interface ReviewMetrics {
   readonly triangles: readonly number[];
   readonly hero: ExposureStats;
   readonly views: readonly ViewMetrics[];
-  /** Back faces seen per LOD and view, what `backs.png` shows in magenta. */
-  readonly backs: readonly LodBacks[];
+  /** Back faces seen per LOD and view, what `backs.png` shows in magenta; absent: not counted. */
+  readonly backs?: readonly LodBacks[];
   readonly warnings: readonly ReviewWarning[];
 }
 
@@ -56,7 +56,7 @@ export function warningsOf(m: Omit<ReviewMetrics, 'warnings'>): ReviewWarning[] 
         message: `${v.view}: LOD0↔LOD2 silhouette IoU ${f(v.lodIoU)} < ${t.lodIoU}`,
         fix: 'keep the LOD2 massing on the LOD0 silhouette — same outer envelope, fewer cuts (see lods.png)',
       });
-  for (const { lod, views } of m.backs)
+  for (const { lod, views } of m.backs ?? [])
     for (const { message } of backFaults(views))
       out.push({ code: 'T3D_REVIEW_BACKS', message: `LOD${lod}: ${message}`, fix: BACKS_FIX });
   const h = m.hero;

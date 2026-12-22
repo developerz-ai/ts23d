@@ -73,6 +73,15 @@ it('looks into a folder’s renders once, however many assets are named', () => 
   expect(looks.toSorted()).toEqual(['recipes/t34', 'recipes/wolf']);
 });
 
+it('a full id or a folder looks into no renders: another folder’s may be broken', () => {
+  const broken = (dir: string): string[] => {
+    throw new Error(`${dir}/out cannot be read`);
+  };
+  for (const word of ['gate:wolf', 'wolf'])
+    expect(pickUnits(all, [word], broken).map((u) => u.id)).toContain('gate:wolf');
+  expect(() => pickUnits(all, ['wolf_a'], broken)).toThrow('cannot be read');
+});
+
 it('an `out` that is a file has no renders; one that cannot be read is an error', async () => {
   const at = 'tmp/units-out';
   const some = ['odd', 'shed'].map((n) => ({ ...unit('renders', n), dir: `${at}/${n}` }));

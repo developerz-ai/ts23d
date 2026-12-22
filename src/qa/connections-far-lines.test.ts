@@ -40,6 +40,8 @@ describe('connections-far, shut lines', () => {
     expect(at(cabinet(0.012, 0.003), 1).map((f) => f.message)).toEqual([
       expect.stringContaining("2 pieces of 'door', 'handle'"),
     ]);
+    // It stood 5 cm off, on a hinge that is gone: that was no shut line, and 12 mm is none now.
+    expect(at(cabinet(0.012, 0.05), 1)).toHaveLength(1);
   });
 
   it('knows a line so narrow that LOD0 counts it as touching, on a door drawn thinner there', () => {

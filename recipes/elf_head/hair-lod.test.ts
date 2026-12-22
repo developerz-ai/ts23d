@@ -5,7 +5,7 @@
 // and LOD2.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, createRng, type Vec3 } from '@developerz.ai/ts23d';
+import { compile, createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
 import { cardStandoff, hairLook, quantile } from '../_lib/bust/hair.ts';
 import { hairValue, styleCards } from '../_lib/face/hair-cards.ts';
 import { ELF_BUST } from './build.ts';
@@ -65,12 +65,21 @@ const VIEWS: readonly Vec3[] = [
 
 describe('elf sideburns at LOD1', () => {
   it('are short locks before both ears, not paint one LOD early', () => {
+    /** Vertices of hair ahead of the tragion on each side, within 3 cm of its height. */
+    const ahead = (m: Mesh | null | undefined): [number, number] => {
+      const n: [number, number] = [0, 0];
+      for (let i = 0; i < (m?.positions.length ?? 0); i += 3) {
+        const [x = 0, y = 0, z = 0] = m?.positions.slice(i, i + 3) ?? [];
+        if (x > SK.tragion[0] && Math.abs(z - SK.tragion[2]) < 0.03) n[y > 0 ? 0 : 1]++;
+      }
+      return n;
+    };
+    for (const n of ahead(near.parts.find((p) => p.name === 'hair')?.mesh))
+      expect(n).toBeGreaterThan(12);
+    // They alone are there: the rest of the hair keeps behind the ears.
     const style = elfCardHair(ELF_BUST, 1, () => 1);
-    const layers = style.layers.filter((l) => l.name === 'hair_burn');
-    const cards = styleCards({ ...style, layers }, 1, createRng(1));
-    const y = Array.from(cards?.positions ?? []).filter((_, i) => i % 3 === 1);
-    // (A dozen quads a side at least.)
-    expect(y.filter((v) => v > 0).length).toBeGreaterThan(24);
-    expect(y.filter((v) => v < 0).length).toBeGreaterThan(24);
+    const layers = style.layers.filter((l) => l.name !== 'hair_burn');
+    for (const n of ahead(styleCards({ ...style, layers }, 1, createRng(1))))
+      expect(n).toBeLessThan(3);
   });
 });

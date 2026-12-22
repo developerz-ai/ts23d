@@ -130,6 +130,10 @@ describe('two veins on flat rock', () => {
     expect(most).toBe(1);
     expect(over(m, 0.013, 0.113)).toBe(1);
   });
+  it('are not drawn at all when no triangle is left for them', () => {
+    expect(bands(rock, 0.1, 0.1, 1e-3, 200).indices.length).toBeGreaterThan(0);
+    for (const none of [0, -30]) expect(bands(rock, 0.1, 0.1, 1e-3, none).indices.length).toBe(0);
+  });
   it('leave their ground to each other where one is too small to draw', () => {
     // The first vein crosses only the triangle's very tip: less ore than is worth a triangle.
     expect(over(bands(tip, 5.9, 0.4, 0.1), 0.003, 5.65)).toBe(1);

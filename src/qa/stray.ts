@@ -9,7 +9,8 @@ import type { Finding, Gate } from './types.ts';
 /** Farthest a vertex may lie from the asset's origin, metres: 32-bit coordinates step by 1 mm there,
  *  as coarse as the gaps QA judges. A landscape 30 km across fits. */
 const FAR = 16_384;
-/** Farthest what turns may reach from its pivot, metres. */
+/** Farthest what turns may reach from its pivot, metres, along its axis as well: the sweep is cut in
+ *  4,096 slabs there (clash-sweep.ts), which are a quarter of a metre deep by then. */
 const SWING = 1000;
 
 /** What slides goes nowhere near its pivot, and a tread stays in its own outline. */
@@ -71,6 +72,9 @@ export const strayVertices: Gate = (asset): Finding[] => {
         });
     if (!wild && mover === undefined) return [];
     const { vertex, away } = found;
+    const skipped = movers.some(
+      (m) => farthestVertex(mesh, xf.get(m)?.origin ?? [0, 0, 0]).away > SWING,
+    );
     const at = [0, 1, 2].map((k) => +(mesh.positions[vertex * 3 + k] ?? 0).toPrecision(6));
     const from = wild ? 'the origin' : `the pivot of '${mover}', which it moves with`;
     return [
@@ -79,7 +83,7 @@ export const strayVertices: Gate = (asset): Finding[] => {
         code: 'T3D_QA_STRAY_VERTEX',
         part,
         message: `vertex ${vertex} of '${part}' lies at [${at.join(', ')}], ${metres(away)} m from ${from} (at most ${wild ? FAR : SWING})`,
-        fix: `units are metres: look for a value in millimetres, a scale applied twice or a division by almost nothing where '${part}' is built${mover ? '; clashes are not judged for what moves until it is gone' : ''}`,
+        fix: `units are metres: look for a value in millimetres, a scale applied twice or a division by almost nothing where '${part}' is built${wild ? '' : `; what is meant to turn there, far along the axis, wants its pivot beside it`}${skipped ? '; clashes are not judged for what moves until it is gone' : ''}`,
       },
     ];
   });

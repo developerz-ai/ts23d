@@ -2,7 +2,7 @@
 // one 0.5 m band of the paint strip over themselves, which drew every chip as a long black dash.
 import { describe, expect, it } from 'bun:test';
 import { backViews, compile, type Lod } from '@developerz.ai/ts23d';
-import { backsSeen } from '../_lib/backs.ts';
+import { backOf } from '../_lib/backs.ts';
 import { HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
 import { HULL_RAINED } from '../_lib/hull/rained.ts';
 import { coveredShare, stretchedShare } from '../_lib/hull/stretch.ts';
@@ -42,6 +42,6 @@ describe('the exhaust pipes', () => {
     it(`LOD${lod}: one looks into a pipe, not through its skin`, () => {
       const c = compile(dropship, { lod });
       for (const v of backViews(c)) expect([v.view, v.share < 0.002]).toEqual([v.view, true]);
-      expect(backsSeen(c, 0.04).get('tail_boom') ?? 0).toBeLessThan(0.02);
+      expect(backOf(c, 'tail_boom', 0.04)).toBeLessThan(0.02);
     }, 60_000);
 });

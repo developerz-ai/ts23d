@@ -73,8 +73,9 @@ export function showsItsBack(s: Shell, all: readonly Shell[], boxes: BvhNodes): 
 }
 
 /** The parts whose backs are no fault: cutout sheets are drawn from both sides, and what a recipe
- *  declares `open` is covered in use, by the ground or the next module. */
-function excused(asset: CompiledAsset): Set<string> {
+ *  declares `open` is covered in use, by the ground or the next module. For open shells: a closed
+ *  one has no side to cover. */
+export function excused(asset: CompiledAsset): Set<string> {
   const covered = (asset.gaps ?? []).flatMap((g) => (g.open ? g.parts.map((s) => glob(s)) : []));
   return new Set(
     asset.parts.flatMap(({ name, surface }) =>

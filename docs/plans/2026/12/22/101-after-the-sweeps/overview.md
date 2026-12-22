@@ -62,7 +62,8 @@ Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
 
 | What | Where to start |
 |---|---|
-| A dressed head takes 10 to 14 s at LOD1 to compile, 20 s and more in a browser; the gallery promises 8 | profile `recipes/elf_head/elf_head.ts`; the estimate is `SCULPT_SECONDS` in `apps/site/src/lod-policy.ts` |
+| A dressed head compiles in 4 to 8 s at LOD1, half as long again in a browser | in `elf_head` most of it is the distance grid of the skull (`recipes/_lib/face/mesh-exact.ts`) and the skin (`recipes/_lib/bust/skin.ts`) |
+| A `winged` animal of 450 kg with all defaults has 4,344 triangles at LOD2, over the default budget of 4,000 | `src/kinds/creature-defaults.test.ts` |
 | The browser gate compiles but paints no texture sheet: a material that needs `Buffer` only while painting passes | one small sheet per asset in `apps/site/browser-run.ts`, once its cost is known |
 | The npm package is 0.3 MB below its limit: the next large asset stops a release | `scripts/pack-budget.ts` |
 | Large bare surfaces: boxcars, tanks, station front, city streets, dropship | the judge's fourth cause, about half a point on six assets |
@@ -71,6 +72,8 @@ Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
 | A pipe that is both slit and bent passes `inside-out` | `src/qa/inward.ts` |
 | Far lacing of both signal gantries is half as dense since it is drawn from both sides | 6 triangles of 950 are free |
 | `rts_tank` is open under its fenders at LOD2, seen from straight below | needs 4 triangles, 0 are free |
+| Two overlapping closed boxes that share exactly one corner count twice; a rod thinner than a grid cell with one inside can get an inertia a hair under zero | `src/physics/shells.ts`, `src/physics/solid.ts` |
+| Corner cases of the bust helpers that no bust meets: a stitch follows the chord of a coarse curve, `openEdge` with step 0 never ends, a slit under 1 mm in the neckline drops skin, a hair cap's corner averages two cuts | the last review of #112 lists ten with numbers; `recipes/_lib/bust/drape/`, `recipes/_lib/face/` |
 | Unknown names in `face.ears` and `surface` of the creature kind are accepted in silence | `src/kinds/creature-check.ts` |
 
 ## Done when

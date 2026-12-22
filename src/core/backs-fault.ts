@@ -38,7 +38,7 @@ export function backFaults(views: readonly BackView[]): BackFault[] {
         part: p.part,
         message: `'${p.part}' shows its back: ${pct(p.share)} of the asset in ${view.view}${small}, at (${p.at.map((v) => v.toFixed(2)).join(', ')}) m${
           also.length ? `; too much in ${also.join(', ')} as well` : ''
-        }. An engine draws no backs: there is a hole there, which our renders do not show`,
+        }. An engine draws no backs: there one sees through it, to a far wall or nothing, which our renders do not show`,
       };
     });
 }

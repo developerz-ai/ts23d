@@ -2,7 +2,7 @@
 // The wheels: flanges face outwards on both rails (the right ones were drawn from the inside).
 import { describe, expect, test } from 'bun:test';
 import { compile, dmath, massProperties } from '@developerz.ai/ts23d';
-import { backsSeen } from '../_lib/backs.ts';
+import { backOf, backsSeen } from '../_lib/backs.ts';
 import { boxcar, boxcar_nw, DOOR_SLIDE, DOOR_STOPS } from './boxcar.ts';
 
 const DOOR_W = 1.83;
@@ -32,7 +32,7 @@ describe('boxcar as an engine draws it', () => {
 
   // Together the rivets of one side are a square decimetre: under the limit above.
   test('LOD0: the rivets on both sides dome outward', () => {
-    const shown = backsSeen(compile(boxcar, { lod: 0 }), 0.01).get('body_framing') ?? 0;
+    const shown = backOf(compile(boxcar, { lod: 0 }), 'body_framing', 0.01);
     expect(shown).toBeLessThan(0.003);
   });
 });
@@ -91,6 +91,8 @@ describe('boxcar brake rigging', () => {
         for (const axle of axles) nearest = Math.min(nearest, dmath.hypot(x - axle, z - axleZ));
       }
     }
+    // A rod does run beside the flanges: with none there, nothing was measured.
+    expect(nearest).toBeLessThan(1);
     expect(nearest).toBeGreaterThan(flange + 0.01);
   });
 });

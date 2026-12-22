@@ -42,4 +42,9 @@ describe('review warnings', () => {
     );
     expect(of(0.3)[0]?.fix).toContain('doubleSided: true');
   });
+
+  it('has nothing to say of backs in a review made before they were counted', () => {
+    const { backs: _none, ...older } = metrics(0.5);
+    expect(warningsOf(older).map((w) => w.code)).not.toContain('T3D_REVIEW_BACKS');
+  });
 });

@@ -120,26 +120,31 @@ function apart(px: Uint8Array, size: number, a: number, b: number, most: number)
   return Math.max(colour / 3, alpha) / size;
 }
 
-/** One map of a sheet; `repeats` marks the rows equal to the row above, which tell nothing new. */
+/** One map of a sheet. */
 interface Rows {
   readonly px: Uint8Array;
   readonly size: number;
-  readonly repeats: Uint8Array;
+  readonly count: number;
+  /** Row `r` equals the row above and tells nothing new. Found out when first asked. */
+  readonly repeats: (r: number) => boolean;
 }
 
-const rowsIn = (px: Uint8Array, size: number): Rows => ({
-  px,
-  size,
-  repeats: Uint8Array.from({ length: Math.floor(px.length / (size * 4)) }, (_, r) =>
-    r > 0 && apart(px, size, r, r - 1, 0) === 0 ? 1 : 0,
-  ),
-});
+function rowsIn(px: Uint8Array, size: number): Rows {
+  const count = Math.floor(px.length / (size * 4));
+  const known = new Map<number, boolean>();
+  const repeats = (r: number): boolean => {
+    const is = known.get(r) ?? (r > 0 && apart(px, size, r, r - 1, 0) === 0);
+    known.set(r, is);
+    return is;
+  };
+  return { px, size, count, repeats };
+}
 
 /** How far row `y` is from the row in [from, to) most like it; more than `most` if none is nearer. */
 function nearest(m: Rows, y: number, from: number, to: number, most: number): number {
   let best = Number.POSITIVE_INFINITY;
   for (let r = from; r < to; r++)
-    if (r === from || !m.repeats[r])
+    if (r === from || !m.repeats(r))
       best = Math.min(best, apart(m.px, m.size, y, r, Math.min(best, most)));
   return best;
 }
@@ -179,7 +184,7 @@ export function assertNoBleed(
         [s + 1, y0 + h - pad, y0 + h - pad - 1],
       ] as const;
       for (const [other, from, inside] of edges) {
-        if (other < 0 || (other + 1) * h > m.repeats.length) continue;
+        if (other < 0 || (other + 1) * h > m.count) continue;
         for (let y = from; y < from + pad; y++) {
           // The one row inside mostly settles it, before all of them are read: a row like that one is
           // the strip's own, and no more than half as far off is all that counts of the neighbour's.

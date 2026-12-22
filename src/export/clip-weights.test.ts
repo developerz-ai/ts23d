@@ -8,6 +8,7 @@ import { clipOf, cube, GREY, LOOKS, type Look, morphing } from './film-rig-fixtu
 import { readGlbChunks } from './finish-glb.ts';
 import { toGlb, toLodGlb } from './glb.ts';
 import { CLIPS, LISTS, mask } from './mask-fixtures.ts';
+import { needsLod0 } from './morph-routes.ts';
 
 const LODS: readonly Lod[] = [0, 1, 2];
 /** Between two keys: every weight has a value of its own there. */
@@ -88,6 +89,29 @@ describe('a part whose targets a clip keys, beside others', () => {
     );
   });
 
+  it("leaves the name of its layer to a static pane beside a nested 'body' of glass", () => {
+    const { tracks } = clipOf('body', ['weights']);
+    const c = compile(
+      defineAsset({
+        name: 'face',
+        kind: 'prop',
+        budget: { triangles: [999, 999, 999] },
+        clips: [{ ...act, tracks }],
+        build(ctx) {
+          ctx.part('pane', cube(0.5, GREY), { at: [0, 0, -1], surface: 'glass' });
+          // Nobody keys it, and it hangs on nothing: it merges, though a 'body' somewhere is keyed.
+          ctx.part('tag', morphing(cube(0.1, GREY)), { at: [0, 0, 2], surface: 'glass' });
+          ctx.group('stand', { at: [1, 2, 0.5], yaw: 0.4 });
+          ctx.part('body', morphing(cube(0.2, GREY)), { parent: 'stand', surface: 'glass' });
+        },
+      }),
+    );
+    const glb = toGlb(c, { animations: true });
+    const nodes = readGlbChunks(glb).json['nodes'] as { name: string }[];
+    expect(nodes.map((n) => n.name)).toEqual(['face', 'body_glass', 'stand', 'body']);
+    expect(strays(glb, [c], [{ ...act, tracks }], [c])).toEqual([]);
+  });
+
   it('turns about its own origin or is refused, when its parent is what keeps it apart', () => {
     const turn = clipOf('leaf', ['rotation']);
     const asset = defineAsset({
@@ -111,16 +135,48 @@ describe('a part whose targets a clip keys, beside others', () => {
   });
 });
 
-it('says how many weights a key needs, over all LODs, and where the order comes from', () => {
+describe('a file without LOD0, whose order the weights are in', () => {
   const look = LOOKS['plain'] as Look;
-  const lists = LISTS['one target fewer in each LOD'] as (typeof LISTS)[string];
-  const lods = LODS.map((lod) => compile(mask({ look, lists, clips: CLIPS }), { lod }));
-  // On its own, without the LODs that name them, nobody can tell which weight is whose.
-  expect(() => toGlb(lods[1] as CompiledAsset, { animations: true })).not.toThrow();
-  expect(() => toGlb(lods[2] as CompiledAsset, { animations: true })).toThrow(
-    expect.objectContaining({
-      message: expect.stringMatching(/T3D_PART_UNKNOWN.*3 morph .* 'mask'.*2 targets: up, side/),
-      fix: expect.stringContaining('{ lods: [lod0, lod1, lod2] }'),
-    }),
-  );
+  const lodsOf = (what: string): CompiledAsset[] => {
+    const lists = LISTS[what] as (typeof LISTS)[string];
+    return LODS.map((lod) => compile(mask({ look, lists, clips: CLIPS }), { lod }));
+  };
+  const on = { animations: true } as const;
+
+  it('is refused where a key has several weights, also when their number fits', () => {
+    for (const what of ['another order in each LOD', 'one target fewer in each LOD']) {
+      const [near, mid, far] = lodsOf(what);
+      if (!near || !mid || !far) throw new Error('three LODs');
+      const refused = expect.objectContaining({
+        message: expect.stringMatching(/T3D_RECIPE_INVALID.*3 morph weights on 'mask'.*LOD0/),
+        fix: expect.stringContaining('{ lods: [lod0, lod2] }'),
+      });
+      expect(() => toGlb(far, on)).toThrow(refused);
+      expect(() => toGlb(far, { ...on, lods: [mid, far] })).toThrow(refused);
+      expect(() => toLodGlb([mid, far], on)).toThrow(refused);
+      // In any order, and with no clips there is nothing to know.
+      expect(toGlb(far, { ...on, lods: [far, near] })).toEqual(
+        toGlb(far, { ...on, lods: [near, far] }),
+      );
+      expect(() => toGlb(far)).not.toThrow();
+      expect([near, mid, far].map(needsLod0)).toEqual([false, true, true]);
+    }
+  });
+
+  it('is written alone where no key has two weights, or the LOD has no targets', () => {
+    const [, , bare] = lodsOf('one part with none, then both');
+    if (!bare) throw new Error('three LODs');
+    expect(needsLod0(bare)).toBe(false);
+    expect(() => toGlb(bare, on)).not.toThrow();
+  });
+
+  it('says which targets there are when a key has more weights than all LODs name', () => {
+    const [near] = lodsOf('the same in every LOD');
+    if (!near) throw new Error('LOD0');
+    const parts = near.parts.filter((p) => p.name !== 'lid');
+    const clips = (near.clips ?? []).filter((c) => c.name === 'blink');
+    expect(() => toGlb({ ...near, parts, clips }, on)).toThrow(
+      /T3D_PART_UNKNOWN.*3 morph weights on 'mask', whose mesh has 2 targets: up, out/,
+    );
+  });
 });

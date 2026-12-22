@@ -52,6 +52,50 @@ describe('donors', () => {
     expect(donors(s, [], skip, [[0, 0, 0.05]])).toHaveLength(0);
   });
 
+  it('copies nothing where no step is given, and leaves the maps as they are', () => {
+    const s = surfaceOf(flank(1), SIZE);
+    const { texels, skip } = band(s);
+    expect(donors(s, texels, skip, [])).toEqual(new Int32Array(texels.length).fill(-1));
+  });
+
+  it('looks only where there is skin, however far apart its steps lead', () => {
+    const s = surfaceOf(flank(1), SIZE);
+    const { texels, skip } = band(s);
+    const near = donors(s, texels.slice(0, 1), skip, [[0, 0, 0]]);
+    const far: Vec3 = [1000, 1000, 0];
+    expect(donors(s, texels.slice(0, 1), skip, [[0, 0, 0], far])).toEqual(near);
+    expect(near[0]).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reaches as far to every side: six whole cells past the one a step leads to', () => {
+    // Two patches of a sheet, the second 6.7 cm further on: over six centimetres, in the sixth cell.
+    const patch = (x: number, u: number) => ({
+      at: [x, 0, 0, x + 0.0005, 0, 0, x + 0.0005, 0, 0.0005, x, 0, 0.0005],
+      uv: [u, 0.6, u + 0.02, 0.6, u + 0.02, 0.58, u, 0.58],
+    });
+    const two = [patch(0.001, 0.2), patch(0.068, 0.7)];
+    const s = surfaceOf(
+      {
+        positions: new Float32Array(two.flatMap(({ at }) => at)),
+        normals: new Float32Array(24).fill(1),
+        uvs: new Float32Array(two.flatMap(({ uv }) => uv)),
+        colors: new Float32Array(24).fill(1),
+        indices: new Uint32Array([0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6]),
+      },
+      SIZE,
+    );
+    const skip = new Uint8Array(s.tri.length);
+    const texels: number[] = [];
+    each(s, (t, p) => {
+      if (p[0] > 0.03) return;
+      texels.push(t);
+      skip[t] = 1;
+    });
+    expect(texels.length).toBeGreaterThan(0);
+    for (const t of donors(s, texels, skip, [[0, 0, 0]]))
+      expect(point(s, Math.max(t, 0))[0]).toBeCloseTo(0.068, 2);
+  });
+
   it('takes the nearest whole texel of all, whether a step lands or stops short of the skin', () => {
     const s = surfaceOf(flank(1), SIZE);
     const { texels, skip } = band(s);

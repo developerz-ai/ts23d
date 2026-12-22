@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { tarFiles } from './lib/tar.ts';
 import {
   expectedExports,
   exportTargets,
@@ -61,12 +62,30 @@ it('fails on a package with one dead relative link, naming the page and the line
       for (const f of CLEAN)
         await Bun.write(join(dir, 'package', f), f === 'CLAUDE.md' ? page : '');
       const p = Bun.spawnSync(['tar', '-cf', '-', 'package'], { cwd: dir });
-      return packageProblems(gzipSync(p.stdout), TARGETS);
+      const tgz = gzipSync(p.stdout);
+      return packageProblems(tarFiles(tgz), tgz.length, TARGETS);
     };
     expect(await packed('[src](src/index.ts)\n[plan](docs/plans/one.md)\n')).toEqual([
       'dead link: CLAUDE.md:2 docs/plans/one.md (the package has no docs/plans/one.md)',
     ]);
     expect(await packed('[src](src/index.ts) [web](https://example.com/one.md)\n')).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it('--keep takes a file that is not there: another is left alone, before anything runs', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ts23d-pack-smoke-'));
+  try {
+    const mine = join(dir, 'README.md');
+    await Bun.write(mine, 'my own notes');
+    const smoke = [process.execPath, join(import.meta.dir, 'pack-smoke.ts'), '--keep', mine];
+    const p = Bun.spawnSync(smoke, { timeout: 5000 }); // the smoke itself takes longer
+    expect([p.exitCode, p.stderr.toString()]).toEqual([
+      1,
+      expect.stringContaining('README.md is there already'),
+    ]);
+    expect(await Bun.file(mine).text()).toBe('my own notes');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

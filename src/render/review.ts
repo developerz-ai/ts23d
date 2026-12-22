@@ -40,7 +40,7 @@ export interface ReviewOptions {
 export interface ReviewPack {
   /** File name (inside the review folder) → contents. */
   readonly files: ReadonlyMap<string, Uint8Array | string>;
-  readonly metrics: ReviewMetrics;
+  readonly metrics: Required<ReviewMetrics>;
 }
 
 /** Two zoom windows centred on the densest cells of the hero's 16 × 9 detail grid, ≥ 4 cells apart. */
@@ -132,7 +132,7 @@ export function reviewPack(asset: Asset, o: ReviewOptions = {}): ReviewPack {
     views,
     backs,
   };
-  const metrics: ReviewMetrics = {
+  const metrics: Required<ReviewMetrics> = {
     ...partial,
     // The warnings read every part; the file lists the three worst of a view.
     backs: backs.map(({ lod, views }) => ({

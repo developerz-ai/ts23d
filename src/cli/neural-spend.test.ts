@@ -29,15 +29,17 @@ export const ${name} = defineAsset({
 
   it('a paid adapter that cannot price a job (no estimate, NaN, Infinity) sends nothing without --yes-spend', async () => {
     const cases = [
-      ['nopr', {}],
-      ['nanp', { estimate: () => Number.NaN }],
-      ['infp', { estimate: () => Number.POSITIVE_INFINITY }],
+      ['nopr', { paid: true }],
+      ['nanp', { paid: true, estimate: () => Number.NaN }],
+      ['infp', { paid: true, estimate: () => Number.POSITIVE_INFINITY }],
+      // Written before the flag: that it prices jobs is what says they cost something.
+      ['oldp', { estimate: () => Number.NaN, resume: undefined }],
     ] as const;
     for (const [name, extra] of cases) {
       const f = join(dir, name, `${name}.ts`);
       await Bun.write(f, ONE(name));
       const mock = mockAdapter();
-      const config = resolveConfig({ neural: { image: { ...mock, paid: true, ...extra } } });
+      const config = resolveConfig({ neural: { image: { ...mock, ...extra } } });
       const lines: string[] = [];
       await expect(neuralRun(f, config, false, { log: (l) => void lines.push(l) })).rejects.toThrow(
         /T3D_CLI_USAGE: .*cannot be priced.*image on mock/,

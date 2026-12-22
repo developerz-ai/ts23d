@@ -4,16 +4,18 @@
 // working tree are only read, so there is nothing to put back when this fails.
 // scripts/pack-smoke.ts installs and uses this very output, in the gate and before a release, and
 // release.yml publishes the file it kept: npm runs no script for a tarball and sends its bytes as they
-// are. `--out` is removed first and written last: a failure leaves no file, an earlier one's neither.
+// are. `--out` names a file that is not there: nothing is deleted or written over, and it is written
+// last, so a failure leaves none.
 //   bun run scripts/pack.ts --out ts23d.tgz
 
-import { mkdtemp, rm } from 'node:fs/promises';
+import { lstat, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { writeNew } from '../src/cli/write-file.ts';
 import { isTs23dError, Ts23dError } from '../src/core/index.ts';
 import { command } from './lib/command.ts';
 import type { DocPage } from './lib/docs-markdown.ts';
-import { tarFiles, withTexts } from './lib/tar.ts';
+import { type TarFile, tarFiles, withTexts } from './lib/tar.ts';
 import { deadLinks, isPage, mendLinks, type PageLink, places } from './pack-links.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
@@ -26,8 +28,10 @@ const listed = (links: readonly PageLink[]): string =>
   links.map((l) => `  ${l.file}:${l.line}  ${l.target} → ${l.to}`).join('\n');
 
 /** The pages of a tarball, and all it holds. */
-export function pagesIn(tgz: Uint8Array): { pages: DocPage[]; shipped: ReadonlySet<string> } {
-  const files = tarFiles(tgz);
+export function pagesIn(files: readonly TarFile[]): {
+  readonly pages: DocPage[];
+  readonly shipped: ReadonlySet<string>;
+} {
   const text = new TextDecoder();
   return {
     pages: files
@@ -42,8 +46,9 @@ export function mendTarball(
   tgz: Uint8Array,
   tracked: Iterable<string>,
 ): { readonly tgz: Uint8Array; readonly links: number; readonly pages: number } {
-  const { pages, shipped } = pagesIn(tgz);
-  const manifest = tarFiles(tgz).find((f) => f.path === 'package.json')?.bytes;
+  const files = tarFiles(tgz);
+  const { pages, shipped } = pagesIn(files);
+  const manifest = files.find((f) => f.path === 'package.json')?.bytes;
   const pkg = JSON.parse(new TextDecoder().decode(manifest)) as {
     version?: string;
     repository?: { url?: string };
@@ -68,7 +73,7 @@ export function mendTarball(
     mended.filter((m) => m.text !== m.page.text).map((m) => [m.page.file, m.text] as const),
   );
   const out = withTexts(tgz, texts);
-  const again = pagesIn(out);
+  const again = pagesIn(tarFiles(out));
   const left = deadLinks(again.pages, again.shipped);
   if (left.length > 0)
     fail(
@@ -87,24 +92,45 @@ function run(cmd: string[], cwd: string): string {
   );
 }
 
-/** Pack the repository at `root` into the file `out`. */
+const taken = (out: string): never =>
+  fail(
+    `${out} is there already, and may be anybody's; it was left as it is`,
+    'name a file that is not there, or delete that one yourself',
+  );
+
+/** Stops when there is anything at `out`: before the work that would go there. */
+export async function mustBeNew(out: string): Promise<void> {
+  if (await lstat(out).catch(() => undefined)) taken(out);
+}
+
+/** Writes `out` whole, never over a file that appeared meanwhile. */
+export async function saveNew(out: string, bytes: Uint8Array): Promise<void> {
+  if (!(await writeNew(out, bytes))) taken(out);
+}
+
+/** Pack the repository at `root` into the file `out`, which must not exist yet. */
 export async function pack(
   out: string,
   root = ROOT,
 ): Promise<{ readonly links: number; readonly pages: number }> {
-  await rm(out, { force: true });
+  await mustBeNew(out);
   const work = await mkdtemp(join(tmpdir(), 'ts23d-pack-'));
   try {
     const printed = run(['bun', 'pm', 'pack', '--destination', work, '--quiet'], root);
     const name = printed.trim().split('\n').at(-1) ?? '';
     if (!name.endsWith('.tgz')) fail('bun pm pack printed no .tgz path', 'run it and read why');
     // What is not committed yet counts (the gate runs before the commit); what git ignores does not.
-    const tracked = run(['git', 'ls-files', '-z', '-co', '--exclude-standard'], root).split('\0');
+    // Nor does what is deleted: git lists it until the deletion is committed.
+    const list = (...which: string[]): string[] =>
+      run(['git', 'ls-files', '-z', ...which], root)
+        .split('\0')
+        .filter((f) => f !== '');
+    const gone = new Set(list('-d'));
     const { tgz, ...told } = mendTarball(
       await Bun.file(resolve(work, name)).bytes(),
-      tracked.filter((f) => f !== ''),
+      list('-co', '--exclude-standard').filter((f) => !gone.has(f)),
     );
-    await Bun.write(out, tgz);
+    await saveNew(out, tgz);
     return told;
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -113,9 +139,11 @@ export async function pack(
 
 if (import.meta.main) {
   await command(import.meta, ['--out']);
-  const out = process.argv[process.argv.indexOf('--out') + 1];
-  if (!process.argv.includes('--out') || !out) {
-    console.error('✗ pack: --out needs a file\n  fix: bun run scripts/pack.ts --out ts23d.tgz');
+  const [flag, out, ...more] = process.argv.slice(2);
+  if (flag !== '--out' || !out || out.startsWith('-') || more.length > 0) {
+    console.error(
+      '✗ pack: it takes --out and one file\n  fix: bun run scripts/pack.ts --out ts23d.tgz',
+    );
     process.exit(2);
   }
   try {

@@ -145,7 +145,7 @@ describe('spin-centre', () => {
   });
 
   it('finds a rim made of pieces that turns beside its hub: no piece of it is round alone', () => {
-    const rim = (off: number, at: Vec3 = [0, 0, 0], hubbed = true): CompiledAsset => {
+    const rim = (off: number, at: Vec3 = [0, 0, 0], hubbed = true, nut = false): CompiledAsset => {
       const whole = disc([off, 0, 0]);
       const x = (i: number): number => whole.positions[(whole.indices[i] ?? 0) * 3] ?? 0;
       const side = (right: boolean) =>
@@ -168,6 +168,7 @@ describe('spin-centre', () => {
                 parent: 'hub',
                 at,
               });
+            if (nut) ctx.part('nut', hub, { parent: 'side_true' });
           },
         }),
       );
@@ -179,6 +180,10 @@ describe('spin-centre', () => {
     expect(f?.fix).toContain("move 'side_true', 'side_false' by [-0.02, 0, 0] m");
     expect(spinCentre(rim(0.02, [-0.02, 0, 0]))).toEqual([]);
     expect(spinCentre(rim(0))).toEqual([]);
+    // A nut in the middle that hangs on one of them stands right, and would go with the part.
+    expect(spinCentre(rim(0.02, [0, 0, 0], false, true))[0]?.fix).toContain(
+      "move the mesh of 'side_true', the mesh of 'side_false' by [-0.02, 0, 0] m",
+    );
     // With no hub to say otherwise, the pivot does.
     expect(spinCentre(rim(0.02, [0, 0, 0], false))[0]?.fix).toContain("move the pivot of 'hub' by");
   });

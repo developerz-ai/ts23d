@@ -20,7 +20,7 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    17477,
+    17501,
     3396,
     794
   ],
@@ -107,10 +107,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1861,
-      "actual": 0.1861,
+      "target": 0.1865,
+      "actual": 0.1865,
       "eligible": "convex-edges",
-      "area": 648.315,
+      "area": 650.2765,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -130,7 +130,7 @@
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 246.1118
+          "area": 248.0733
         },
         "hall_team_fallen": {
           "target": 0,
@@ -186,10 +186,10 @@
       }
     },
     "dust": {
-      "target": 0.492,
-      "actual": 0.492,
+      "target": 0.4919,
+      "actual": 0.4919,
       "eligible": "up-facing",
-      "area": 317.3589,
+      "area": 318.0071,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -209,7 +209,7 @@
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 61.9192
+          "area": 62.5674
         },
         "hall_char": {
           "target": 0.35,

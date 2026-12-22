@@ -172,6 +172,17 @@ describe('sheetStore', () => {
     expect([await s.find(row('a')), await s.find(row('c'))]).toEqual([pngs(0), pngs(3)]);
   });
 
+  it('a file that is longer than its head says takes no room from the sheets', async () => {
+    const s = await store('painter-1', 3 * 3500);
+    await s.keep(pngs(3), 'base', row('grown'));
+    const [grown = ''] = await readdir(dir);
+    for (const n of [1, 2]) await s.keep(pngs(n), 'base', row(`${n}`));
+    await appendFile(join(dir, grown), new Uint8Array(100_000));
+    expect(await notes(() => s.keep(pngs(4), 'base', row('4')))).toEqual([]);
+    for (const n of [1, 2, 4]) expect(await s.find(row(`${n}`))).toEqual(pngs(n));
+    expect(await Bun.file(join(dir, grown)).exists()).toBe(true); // changed by somebody: left alone
+  });
+
   it('over its cap it removes whole sheets and its own old drafts, and nothing else that is there', async () => {
     const s = await store('painter-1', 100); // under the size of one sheet: each is too many
     const names = async (): Promise<string[]> => (await readdir(dir)).toSorted();
@@ -220,6 +231,22 @@ describe('sheetStore', () => {
     }
     expect(await contents(dir)).toEqual(before);
     expect(await Bun.file(elsewhere).exists()).toBe(true);
+  });
+
+  it('a link is somebody else’s, though it leads to the very sheet: not read, not touched', async () => {
+    const s = await store();
+    await s.keep(pngs(1), 'base', row('a'));
+    const [name = ''] = await readdir(dir);
+    const moved = join(root, 'moved.sheet');
+    await rename(join(dir, name), moved);
+    await symlink(moved, join(dir, name));
+    await utimes(moved, 1000, 1000);
+    expect([await s.find(row('a')), await s.near(), await s.holds(row('a'), pngs(1))]).toEqual([
+      undefined,
+      undefined,
+      false,
+    ]);
+    expect((await stat(moved)).mtimeMs).toBe(1_000_000);
   });
 
   it('a folder that cannot be written costs time, not the build', async () => {

@@ -43,7 +43,7 @@ import {
 } from './timber.ts';
 
 /** The yard beside the long walls is narrow: a throw runs out along the wall, and ends at its edge. */
-const YARD = { edge: 8.7, spread: [1.35, 0.6] } as const;
+export const YARD = { edge: 8.7, spread: [1.35, 0.6] } as const;
 const inYard = (y: number, half: number): number =>
   Math.max(-YARD.edge + half, Math.min(YARD.edge - half, y));
 
@@ -259,7 +259,7 @@ export function rubble(
     if (on && seat !== null) on.carries = true;
     laid.push({
       x,
-      y,
+      y: y + boundsOf(done).min[1] - boundsOf(dropped).min[1],
       s,
       top: boundsOf(done).max[2],
       mesh: done,
@@ -337,10 +337,17 @@ export function rubble(
       // Outside, no end of it lies past the yard.
       const { min, max } = boundsOf(m);
       const over = Math.max(0, max[1] - YARD.edge - 0.2) + Math.min(0, min[1] + YARD.edge + 0.2);
-      burnt.push(
-        floor > 0 ? settle(m, floor - 0.06) : translate(settle(m, floor - PRESS), [0, -over, 0]),
-      );
-      logs.push(settle(place(log, pose), floor - 0.06));
+      if (floor > 0) {
+        burnt.push(settle(m, floor - 0.06));
+        logs.push(settle(place(log, pose), floor - 0.06));
+      } else {
+        const down = floor - PRESS - min[2];
+        for (const [mesh, to] of [
+          [m, burnt],
+          [place(log, pose), logs],
+        ] as const)
+          to.push(translate(mesh, [0, -over, down]));
+      }
     }
     // One beam leaning up onto the tallest piece of the heap.
     const top = laid.reduce(
@@ -367,18 +374,18 @@ export function rubble(
   };
 }
 
-/** A piece of wall that came down in one: two courses still bonded, on the ground on its back. */
-export function lump(lod: Lod, rng: Rng, at: Vec3, yaw: number): Mesh {
+/** The blocks of `lump` as they were laid: still bonded, so no daylight through a joint. */
+export function bonded(lod: Lod, rng: Rng): Mesh[] {
   const [t, h] = [WALL_T * 0.9, 0.5];
   // Blocks as [start, length] along each course; the upper course breaks joint over the lower.
   const rows: readonly (readonly Vec2[])[] = [
     [
-      [0, 0.95],
+      [0, 0.97],
       [0.97, 0.72],
     ],
     [[0.36, 0.95]],
   ];
-  const parts = rows.flatMap((row, r) =>
+  return rows.flatMap((row, r) =>
     row.map(([from, len]) => {
       const k = rng.range(0.74, 0.92);
       const skin: Vec3 = [BONE_DARK[0] * k, BONE_DARK[1] * k, BONE_DARK[2] * k];
@@ -386,7 +393,7 @@ export function lump(lod: Lod, rng: Rng, at: Vec3, yaw: number): Mesh {
         lod === 0
           ? brokenBlock({
               rng,
-              size: [len, h - 0.015, t],
+              size: [len, h, t],
               cuts: 1,
               rim: 0.02,
               strip: 'concrete',
@@ -399,12 +406,17 @@ export function lump(lod: Lod, rng: Rng, at: Vec3, yaw: number): Mesh {
                       skin[2] * (onRim ? 0.92 : 1),
                     ],
             })
-          : box({ size: [len, h - 0.015, t], at: [0, 0, -t / 2], color: skin, strip: 'concrete' });
+          : box({ size: [len, h, t], at: [0, 0, -t / 2], color: skin, strip: 'concrete' });
       return translate(block, [from + len / 2 - 0.85, (r - 0.5) * h, 0]);
     }),
   );
+}
+
+/** A piece of wall that came down in one: two courses still bonded, on the ground on its back. */
+export function lump(lod: Lod, rng: Rng, at: Vec3, yaw: number): Mesh {
   // Tipped off the heap's flank, one edge in the ground.
-  return settle(place(merge(parts), { at, yaw, roll: 0.5, pitch: 0.12 }), at[2] - PRESS);
+  const tipped = place(merge(bonded(lod, rng)), { at, yaw, roll: 0.5, pitch: 0.12 });
+  return settle(tipped, at[2] - PRESS);
 }
 
 /**
@@ -449,8 +461,8 @@ export function fallenSlates(
   heart: Vec2,
   along: number,
   out: number,
-): { red: Mesh; burnt: Mesh } | null {
-  if (lod === 2) return null;
+): { red: Mesh | null; burnt: Mesh | null } {
+  if (lod === 2) return { red: null, burnt: null };
   const red: Mesh[] = [];
   const burnt: Mesh[] = [];
   const n = lod === 0 ? 26 : 8;
@@ -468,7 +480,7 @@ export function fallenSlates(
     });
     (char ? burnt : red).push(settle(slate, -PRESS));
   }
-  return red.length && burnt.length ? { red: merge(red), burnt: merge(burnt) } : null;
+  return { red: red.length ? merge(red) : null, burnt: burnt.length ? merge(burnt) : null };
 }
 
 /** Recolour a box by its faces: tops `k`, sides and undersides darker (dirt, soot, shadow). */
@@ -484,7 +496,7 @@ function undersides(m: Mesh, top: number, under: number): Mesh {
  * still nailed on, slates lost from its edges, the rest askew. `red`: the faction's paint; the boards,
  * and every slate of a `burnt` piece, are nobody's any more.
  */
-function roofPiece(
+export function roofPiece(
   lod: Lod,
   rng: Rng,
   w: number,
@@ -500,7 +512,7 @@ function roofPiece(
     bare.push(
       box({
         size: [l, d / boards + 0.012, 0.09],
-        at: [x, -d / 2 + ((i + 0.5) * d) / boards, -0.1],
+        at: [x, -d / 2 + ((i + 0.5) * d) / boards, BOARDS - 0.09],
         color: burnt ? CHAR : BOARD,
         omit: ['bottom'],
       }),
@@ -515,8 +527,9 @@ function roofPiece(
       const rim = k === 0 || k === rows - 1 || i === 0 || i === n - 1;
       if (lod === 0 && rng.next() < (rim ? 0.4 : 0.12)) continue;
       const tone = rng.range(0.34, 0.7);
+      const long = 0.6 * (rim ? rng.range(0.6, 1) : 1);
       const slate = box({
-        size: [width - 0.02, 0.6 * (rim ? rng.range(0.6, 1) : 1), 0.03],
+        size: [width - 0.02, long, 0.03],
         at: [0, 0, -0.015],
         color: burnt
           ? [CHAR_SLATE[0] * 2 * tone, CHAR_SLATE[1] * 2 * tone, CHAR_SLATE[2] * 2 * tone]
@@ -526,9 +539,14 @@ function roofPiece(
       });
       (burnt ? bare : red).push(
         place(slate, {
-          at: [-w / 2 + (i + 0.5) * width + (lod === 0 && k % 2 ? 0.2 : 0), y, 0.035],
+          at: [
+            -w / 2 + (i + 0.5) * width + (lod === 0 && k % 2 ? 0.2 : 0),
+            y,
+            // Its lower edge pressed 2 mm into the boards, whatever its length.
+            BOARDS - 0.002 + 0.015 + (long / 2) * dmath.sin(TIP),
+          ],
           // Its butt rides on the course below.
-          roll: 0.07,
+          roll: TIP,
           yaw: lod === 0 ? rng.range(-0.12, 0.12) * (rim ? 2 : 1) : 0,
         }),
       );
@@ -537,6 +555,9 @@ function roofPiece(
   return { red, bare };
 }
 
+/** The top of a fallen piece's boards in its own frame, and how far its slates are tipped, radians. */
+export const BOARDS = -0.01;
+const TIP = 0.07;
 /** Sarking boards, dry and dusty. */
 const BOARD: Vec3 = [0.23, 0.14, 0.08];
 

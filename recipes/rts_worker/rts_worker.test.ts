@@ -33,8 +33,9 @@ const light = (m: Mesh): number => {
   return sum / (m.colors.length / 3);
 };
 
-/** Metres the plate's corners stand in front of the leg behind them, at the least. */
-function gapAlong(plate: Mesh, leg: Mesh): number {
+/** Metres the plate's corners stand in front of the leg behind them, at the least; the leg in as many
+ *  parts as the plate spans. */
+function gapAlong(plate: Mesh, leg: readonly Mesh[]): number {
   let least = Number.POSITIVE_INFINITY;
   for (let i = 0; i < plate.positions.length; i += 3) {
     const p: Vec3 = [
@@ -42,7 +43,9 @@ function gapAlong(plate: Mesh, leg: Mesh): number {
       plate.positions[i + 1] ?? 0,
       plate.positions[i + 2] ?? 0,
     ];
-    least = Math.min(least, p[0] - frontAt(leg, p[1], p[2]));
+    const front = Math.max(...leg.map((m) => frontAt(m, p[1], p[2])));
+    // No leg behind a corner is no clearance: the plate hangs beside him.
+    least = Math.min(least, Number.isFinite(front) ? p[0] - front : -1);
   }
   return least;
 }
@@ -108,15 +111,20 @@ describe('rts_worker under his hat', () => {
 
 describe('rts_worker clothes', () => {
   it('LOD2: apron, straps, belt and knee pads lie outside him over their whole width', () => {
-    const [coat, shins] = [[part(2, 'torso')], [part(2, 'shin_l'), part(2, 'shin_r')]];
+    const coat = [part(2, 'torso')];
     // (To the last ring of the coat: past it the straps end on the shoulders.)
     for (const name of ['apron', 'belt']) {
       const { least, looked } = clearance(part(2, name), coat, 1.44);
       expect(looked).toBeGreaterThan(200);
       expect([name, least > 0.004]).toEqual([name, true]);
     }
-    for (const [k, shin] of shins.entries())
-      expect(gapAlong(part(2, `knee_pad_${k === 0 ? 'l' : 'r'}`), shin)).toBeGreaterThan(0.002);
+    for (const k of ['l', 'r']) {
+      const [pad, leg] = [part(2, `knee_pad_${k}`), [part(2, `shin_${k}`), part(2, `thigh_${k}`)]];
+      expect(gapAlong(pad, leg)).toBeGreaterThan(0.002);
+      // Hung beside the leg it clears nothing.
+      const beside = pad.positions.map((v, i) => (i % 3 === 1 ? v + 0.3 : v));
+      expect(gapAlong({ ...pad, positions: beside }, leg)).toBe(-1);
+    }
   });
 
   for (const lod of [0, 1] as const)
@@ -133,6 +141,18 @@ describe('rts_worker clothes', () => {
       expect(Math.max(...z) - Math.min(...z)).toBeGreaterThan(0.034);
     }
   });
+});
+
+it('LOD2: the canvas roll has an underside where it hangs over the ends of the lid', () => {
+  const [roll, lid] = [part(2, 'tarp_roll'), part(2, 'pack_lid')];
+  const wide = (m: Mesh): number => Math.max(...m.positions.filter((_, i) => i % 3 === 1));
+  expect(wide(roll)).toBeGreaterThan(wide(lid) + 0.02);
+  let under = 0;
+  for (let t = 0; t < roll.indices.length; t += 3) {
+    const v = (roll.indices[t] ?? 0) * 3;
+    if ((roll.normals[v + 2] ?? 0) < -0.7) under++;
+  }
+  expect(under).toBeGreaterThan(0);
 });
 
 it('no face of the Delver is turned inward, the ridge on his hat among them', () => {

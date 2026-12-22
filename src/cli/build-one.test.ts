@@ -213,9 +213,11 @@ it('the images of a first build do not wait for the sheet, whose painter holds t
         async bind(dir, lods) {
           await withOutLock(out, async () => {
             helper.resolve([{ key: 'hero', file: 'hero.png', png: new Uint8Array([1]) }]);
-            // Written while this lock is held, or never: the test's own limit ends that.
-            while (!(await hero.exists())) await Bun.sleep(5);
-            early = true;
+            // Written while this lock is held, or never: then half a minute ends the wait, and the lock.
+            for (let n = 0; n < 6000 && !early; n++) {
+              await Bun.sleep(5);
+              early = await hero.exists();
+            }
           });
           return sheets.bind(dir, lods);
         },

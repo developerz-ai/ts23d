@@ -175,7 +175,9 @@ function dry(banks: (x: number, y: number) => number, a: Point, b: Point, c: Poi
   const clear = banks(mid[0], mid[1]);
   if (clear <= 0) return false;
   const reach = Math.max(...[a, b, c].map((p) => dmath.hypot(p[0] - mid[0], p[1] - mid[1])));
-  if (clear >= reach || reach < 0.5) return true;
+  if (clear >= reach) return true;
+  // (No answer at this size either: water a hand wide may lie between the places asked at.)
+  if (reach < 0.5) return false;
   const half = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
   const [ab, bc, ca] = [half(a, b), half(b, c), half(c, a)];
   return (

@@ -9,14 +9,14 @@ import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { type Asset, type CompiledAsset, compile, type Lod } from '../../src/core/index.ts';
 import { toGlb } from '../../src/export/index.ts';
 import { materialsOf } from '../../src/material/index.ts';
-import { customIndex } from '../../src/material/slots.ts';
+import { customIds, customIndex } from '../../src/material/slots.ts';
 import { clipOffsets, runLodQa, runQa } from '../../src/qa/index.ts';
 import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts';
 import { append, type Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
 import { neuralLicenceViolations } from './neural-licence.ts';
 import { applyQaBaseline, type Seen } from './qa-ratchet.ts';
-import { amongStrangers, rowClashes } from './strangers.ts';
+import { amongStrangers, lateMaterials, rowClashes } from './strangers.ts';
 import type { UnitResult } from './units.ts';
 
 /** The committed out/<asset>/ must exist and describe what the recipe compiles to today. */
@@ -142,6 +142,7 @@ export async function gateFolder(
       fix: `write ${dir}/README.md from the template in recipes/README.md (specs + sources first)`,
     });
   const loaded = await loadAssets(file);
+  const defined = customIds();
   // The committed neural cache (ADR 014), offline, as `t3d build` sees it: hybrids build their
   // cached variant here too, so the committed out/ and this gate agree.
   await provideRecipeNeural(
@@ -181,6 +182,13 @@ export async function gateFolder(
     append(warnings, cal.warned);
     rows.push({ asset: asset.name, triangles });
   }
+  for (const id of lateMaterials(defined, customIds()))
+    violations.push({
+      file,
+      line: 1,
+      message: `material '${id}' is defined while an asset builds, where nothing compares it with another recipe's of that id`,
+      fix: 'define it at the top level of its module: const MOSS = defineMaterial({ … })',
+    });
   append(violations, runTests(tests));
   return { violations, warnings, rows };
 }

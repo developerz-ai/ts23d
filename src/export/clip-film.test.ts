@@ -93,6 +93,24 @@ it('every LOD of one file plays its own recipe LOD, also the one without targets
   }
 });
 
+it('the film misses a face whose corners are all still there', () => {
+  const look = LOOKS['plain'] as Look;
+  const c = compile(rig({ look, paths: ['weights'], how: 'static' }));
+  const file = readGlbChunks(toGlb(c, { animations: true }));
+  const holed = {
+    ...c,
+    parts: c.parts.map((p) =>
+      p.name === 'badge' && p.mesh
+        ? { ...p, mesh: { ...p.mesh, indices: p.mesh.indices.slice(3) } }
+        : p,
+    ),
+  };
+  const [whole, less] = [c, holed].map((a) => played(a, clipOf('actor', ['weights']), 0.7));
+  const film = filmed(file, { clip: 'act', time: 0.7 });
+  expect(apart(film, whole ?? [])).toBeLessThan(1e-4);
+  expect(apart(film, less ?? [])).toBeGreaterThan(0.02);
+});
+
 it('a clip on a merged part never moves a generated node of the same name', () => {
   const asset = defineAsset({
     name: 'car',

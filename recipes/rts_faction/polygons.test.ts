@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, defineAsset, dmath, hex, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { CREST, cracks, type Field, ridges } from './polygons.ts';
+import { CREST, cracks, type Field, ridges, shown } from './polygons.ts';
 
 const PLATE = { x0: 0, x1: 24, y0: 0, y1: 24 } as const;
 const CRUST = hex('#988e7c');
@@ -95,6 +95,18 @@ describe('salt polygons', () => {
     expect(covered(gravel)).toBeLessThan(0.02 * covered(open));
     // What lies between two bands is still there.
     expect(gravel.indices.length).toBeGreaterThan(0.5 * open.indices.length);
+  });
+
+  it('far, a short stretch between two sharp-edged covers keeps both its ends in the open', () => {
+    // On a crack 1 m long, looked at every 0.2 m: the run at 0.34 to 0.46 m is met by one sample.
+    const bare = ([x]: readonly [number, number]): number =>
+      (x > 0.08 && x < 0.34) || (x > 0.46 && x < 0.72) ? 0 : 1;
+    const runs = shown([0, 0], [1, 0], bare);
+    expect(runs).toHaveLength(3);
+    for (const [from, to] of runs) expect([bare([from, 0]), bare([to, 0])]).toEqual([1, 1]);
+    const [from, to] = runs[1] ?? [0, 0];
+    expect(from).toBeCloseTo(0.34, 1);
+    expect(to - from).toBeGreaterThan(0.1);
   });
 
   it('nothing stands under gravel or blown salt', () => {

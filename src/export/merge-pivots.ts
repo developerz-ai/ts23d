@@ -107,6 +107,12 @@ export function mergeToPivots(
       .map(pivotOf)
       .filter((pivot) => pivot !== ROOT && still(pivot)),
   );
+  // A part called like the static root is the root's own only where it merges there: under a group
+  // it says nothing of the static geometry.
+  const over = root && pivotOf(root);
+  const inRoot = rootMoves || over === ROOT || (over !== undefined && lifted.has(over));
+  const ownerOf = (pivot: string): Part | undefined =>
+    pivot === ROOT && !inRoot ? undefined : byName.get(pivot);
   // Targets merge by name, and one weight drives a merged target: morphs share a mesh only if one
   // key drives them all. A track on a pivot keys what merges into it; any other keeps a node.
   const apart = (p: Part, pivot: string): boolean => {
@@ -114,7 +120,7 @@ export function mergeToPivots(
     if (!p.mesh?.morphs?.length) return false;
     const whole = recipe.has(p.name) ? p : byName.get(p.parent ?? '');
     const key = whole && driver(whole);
-    return key === undefined ? !!byName.get(pivot)?.mesh && morphKeyed.has(pivot) : key !== pivot;
+    return key === undefined ? !!ownerOf(pivot)?.mesh && morphKeyed.has(pivot) : key !== pivot;
   };
   for (const p of asset.parts) {
     if (!p.mesh) continue;
@@ -140,7 +146,7 @@ export function mergeToPivots(
   // (a fully textured body stays the node `body`, so skins, morph tracks and names hold). A pivot
   // whose morphs a clip keys always wears its own layer: the keys drive the targets on its node.
   const ownOf = (pivot: string): Layer | null => {
-    const p = byName.get(pivot);
+    const p = ownerOf(pivot);
     if (p?.mesh && morphKeyed.has(pivot))
       return all.find((l) => l.key === layerOf(p, glowOf(pivot))) ?? null;
     if (extra.has(`${pivot}|opaque`)) return { key: 'opaque', props: {} };

@@ -1039,6 +1039,56 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1156 | One dropped request leaves a page of the gallery without its asset | a failed fetch was final | `apps/site/src/again.test.ts` | shipped |
 | D1157 | Four assets failed on their gallery page while every gate was green | gates ran only in Bun, which has `Buffer`, `node:zlib` and a deeper stack than a browser's worker | `scripts/lib/unit-browser.test.ts`, `apps/site/src/browser-compile.test.ts` | shipped |
 | D1158 | The gallery's unpacker took streams that zlib refuses | incomplete code trees, a window of 64 KiB and 287 literal codes were not checked | `apps/site/src/shims/inflate.test.ts` | shipped |
+| D1159 | Of two backs in one place, the order of the parts decides whether one counts | the first one drawn won, even if it was declared open | `src/qa/backs.test.ts` | shipped |
+| D1160 | `backs` accepts a picture size of NaN, or of 0 on an empty asset | a fallback value hid it from the check | `src/qa/backs.test.ts` | shipped |
+| D1161 | The third of three shifted copies is missed | copies were counted but not remembered | `src/qa/attributes.test.ts` | shipped |
+| D1162 | A body of 0.2 mm on an orbit of 30 cm hits what it never touches | its path was followed to 1 mm only | `src/qa/clash-path.test.ts` | shipped |
+| D1163 | The top of a tree hangs unnoticed when LOD0 has an empty group with the card's name | the name of the group counted as something built | `src/qa/connections-far-cards.test.ts` | shipped |
+| D1164 | Advice on clips names one rest position although the LODs differ | only the first was kept | `src/qa/clip-offsets.test.ts` | shipped |
+| D1165 | A far part is said to have skipped its clashes when it did not | the text followed the wrong limit | `src/qa/stray.test.ts` | shipped |
+| D1166 | A packed page could link to a deleted file | git lists a tracked file until its deletion is committed | `scripts/pack.test.ts` | shipped |
+| D1167 | A tooltip that shows a Markdown link was rewritten as one | attribute values were read as Markdown | `scripts/pack-links.test.ts` | shipped |
+| D1168 | A failed shot counted as good when its manifest held a known finding | the list was asked after any exit code | `scripts/shots.test.ts` | shipped |
+| D1169 | Two recipes could define one material id differently inside `build()` | the shared check only loads recipes | `scripts/lib/recipe-gate.test.ts` | shipped |
+| D1170 | The sheet store followed a link and changed the timestamp of a file elsewhere | direct lookups did not check for links | `src/cli/sheet-store.test.ts` | shipped |
+| D1171 | The hint after a failed gate named a picture that is not there | its path left out the output and asset folders | `src/cli/next.test.ts` | shipped |
+| D1172 | Gold is drawn although no triangle is left for it | a cap of zero was read as no cap | `recipes/asteroid/veins.test.ts` | shipped |
+| D1173 | A branch dips under 2 m over a road and passes | it was looked at in points 10 cm apart | `recipes/city_block/city_block.test.ts` | shipped |
+| D1174 | The manifest can list a clip on a merged part whose name a generated layer took | generated nodes counted as targets of clips | `src/export/clip-channels.test.ts` | shipped |
+| D1175 | A readability sweep over 360 cameras keeps some 500 MB of pictures | the cache had no limit | `src/testing/readability.test.ts` | shipped |
+| D1176 | A winged horse stands on paws | the default of hooves covered only `quadruped` | `src/kinds/creature-defaults.test.ts` | shipped |
+| D1177 | The second of two tied points wins | the square of a tiny distance rounds to zero | `src/kinds/model-fit-pairs.test.ts` | shipped |
+| D1178 | One sees into the far rifle from the front | its front was cut away as lying inside the shroud, which is narrower | `recipes/rts_soldier/backs.test.ts` | shipped |
+| D1179 | The far canvas roll is open underneath beyond the lid | its whole underside was left out, not just the hidden part | `recipes/rts_worker/rts_worker.test.ts` | shipped |
+| D1180 | Daylight through a fallen lump of wall that still hangs together | its blocks were cut 15 to 20 mm short | `recipes/rts_barracks/wreck.test.ts` | shipped |
+| D1181 | Fallen slates hang 9 mm over their boards | one height for every length of slate | `recipes/rts_barracks/wreck.test.ts` | shipped |
+| D1182 | A short far ridge between two covers closes up | its ends landed under the covers | `recipes/rts_faction/polygons.test.ts` | shipped |
+| D1183 | A test on the backs of a part passes when the part is gone or renamed | a part that is not there shows no back | `recipes/_lib/backs.test.ts` | shipped |
+| D1184 | A far LOD exported alone can play the wrong morph weights | their order was read from that LOD | `src/export/clip-weights.test.ts` | shipped |
+| D1185 | A static pane takes the name of a nested glass `body`, and the export fails | the layer of the part stood for that of the root | `src/export/clip-weights.test.ts` | shipped |
+| D1186 | A skin under a group with keys at rest, or not in the file, lands in the wrong place | the check and the merge had different rules for what moves | `src/export/clip-still.test.ts` | shipped |
+| D1187 | Two thin open boxes, one in the other at 45°, weigh less than nothing | the overlap was sampled in whole cells and taken off unchecked | `src/physics/occupancy.test.ts` | shipped |
+| D1188 | A thin plate weighs nothing four kilometres from the origin | the allowance for rounding along X counted for Z too | `src/physics/open-shells.test.ts` | shipped |
+| D1189 | No wood on the one dry island of a drowned tile | the search started at a lattice with no node on it | `recipes/_lib/terrain/canopy.test.ts` | shipped |
+| D1190 | The lip of a healed scar stands bright at its ends | the mask covered the reach of the skin, and the lip runs 5 % further | `recipes/dragon_hybrid/mend.test.ts` | shipped |
+| D1191 | A diagonal colour seam on the footing of a tower | its course was taken triangle by triangle | `recipes/rts_barracks/blow.test.ts` | shipped |
+| D1192 | A far block stands 24 cm off the stone it stands for | its place was noted before the stone was pushed off the plinth | `recipes/rts_barracks/wreck.test.ts` | shipped |
+| D1193 | The pick has a hollow tip | its end was cut away with the hidden faces | `recipes/rts_worker/backs.test.ts` | shipped |
+| D1194 | Rafters break at different places near and far | their splinters drew from the same random stream | `recipes/rts_barracks/blow.test.ts` | shipped |
+| D1195 | Two donor steps a kilometre apart ask for 40 GB | the grid held every column between them | `recipes/_lib/creature/hybrid/donor.test.ts` | shipped |
+| D1196 | `--out` and `--keep` deleted whatever file they named | the path was cleared before packing | `scripts/pack.test.ts`, `scripts/pack-smoke.test.ts` | shipped |
+| D1197 | Pruning the sheet store could overwrite a file under a draft name used again | the name was not claimed first | `src/cli/write-file.test.ts` | shipped |
+| D1198 | The CPU tier of an asset could fail on its page behind a green gate | only the model tier was compiled | `apps/site/src/browser-compile.test.ts` | shipped |
+| D1199 | CI accepted a gate pass recorded without Node | the reuse of passes did not look at CI | `scripts/lib/unit-run.test.ts` | shipped |
+| D1200 | `t3d build --lods 2` refused a valid clip with several weights | the far LOD does not name all targets | `src/cli/build-lods.test.ts` | shipped |
+| D1201 | A job without a price ran without `--yes-spend` | only adapters with the `paid` flag were stopped | `src/cli/neural-spend.test.ts` | shipped |
+| D1202 | A resumed job with missing input returned the image of another request | the source was dropped before the key was made | `src/neural/kubeez-job.test.ts` | shipped |
+| D1203 | A damaged cache file pushed out healthy sheets | its size counted though it could not be removed | `src/cli/sheet-store.test.ts` | shipped |
+| D1204 | A body that looks inward passes `backs` where it shares an edge with another | the faces at that edge were paired by their order | `src/core/backs-proof.test.ts` | shipped |
+| D1205 | A view with exactly 1 % of backs fails | shares were added up as floats | `src/core/backs.test.ts` | shipped |
+| D1206 | A post whose head stands inside a swinging leaf passes `clashes` | only the skin of the leaf was tested | `src/qa/clash-held.test.ts` | shipped |
+| D1207 | A gap of 12 mm at LOD1 is excused although nothing held the piece at LOD0 | an infinite gap counted as a declared one | `src/qa/connections-far-lines.test.ts` | shipped |
+| D1208 | Two slivers that face opposite ways count as one drawn twice | their facing was not looked at | `src/qa/attributes.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

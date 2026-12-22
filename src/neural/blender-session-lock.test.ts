@@ -1,5 +1,5 @@
 // The session name lock under contention, and how long waiting for a hung session may take.
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import {
   chmodSync,
   existsSync,
@@ -205,9 +205,15 @@ describe('waiting for a hung session without /proc', () => {
   });
 
   test('a probe of a session that never answers ends by its own limit, and says busy', async () => {
-    await withHungSession(async (dir) => {
-      expect(await sessionAlive(id, dir, '/nonexistent', 50)).toBe(true);
-    });
+    const timers = spyOn(globalThis, 'setTimeout');
+    try {
+      await withHungSession(async (dir) => {
+        expect(await sessionAlive(id, dir, '/nonexistent', 50)).toBe(true);
+      });
+      expect(timers.mock.calls.map(([, ms]) => ms)).toEqual([50]); // not its usual second
+    } finally {
+      timers.mockRestore();
+    }
   });
 
   test('a session that cannot be proven is reported, not signalled', async () => {

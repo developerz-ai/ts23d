@@ -20,7 +20,7 @@ import {
 } from '../core/index.ts';
 import type { BinWriter, Json } from './bin-writer.ts';
 import type { GltfDoc } from './hierarchy.ts';
-import { drivenIn, type Morphing, targetOrder } from './morph-routes.ts';
+import { drivenIn, type Morphing, targetOrder, weightsPerKey } from './morph-routes.ts';
 import { turned } from './pivot-space.ts';
 
 /** Authoring frame Z up, +X front → glTF Y up, +Z front: maps +X→+Z, +Z→+Y, +Y→+X. */
@@ -129,13 +129,19 @@ function weightKeys(
 /** The targets a `weights` track keys, in the order of its values; [] when no LOD has any. */
 function keyedTargets(c: Clip, t: Track, lods: readonly CompiledAsset[]): readonly string[] {
   const name = 'part' in t ? t.part : t.bone;
-  const stride = t.values.length / t.times.length;
+  const stride = weightsPerKey(t);
   const order = 'part' in t ? targetOrder(lods, name) : [];
+  // Their number may fit and their order not: without LOD0 nobody can tell which weight is whose.
+  if (order.length > 0 && stride > 1 && lods.every((l) => l.lod !== 0))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `clip '${c.name}' keys ${stride} morph weights on '${name}' in the order LOD0 names their targets, and the file was asked for without LOD0`,
+      fix: 'pass LOD0 along, it adds nothing to the file: toGlb(lod2, { lods: [lod0, lod2] })',
+    });
   if (order.length !== stride && !('part' in t && order.length === 0))
     return unknown(
       c.name,
       `${stride} morph weights on '${name}', whose mesh has ${order.length} targets${order.length ? `: ${order.join(', ')}` : ''}`,
-      'give one weight per morph target of that part, in Mesh.morphs order (of a group: every target its parts name, first named first); LOD0 sets the order, and a LOD may drop some: a file of that LOD alone needs the others to read the keys by, toGlb(lod2, { lods: [lod0, lod1, lod2] })',
+      'give one weight per morph target of that part, in Mesh.morphs order (of a group: every target its parts name, first named first); LOD0 sets the order, and a LOD may drop some',
     );
   return order;
 }

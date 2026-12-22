@@ -138,6 +138,25 @@ describe('stray-vertex', () => {
     expect(reads(80)).toBeLessThan(3 * reads(40));
   });
 
+  it('says that a sweep is skipped only where it is', () => {
+    const wheel = (at: Vec3, reach: number): CompiledAsset =>
+      compile(
+        defineAsset({
+          name: 'far',
+          kind: 'prop',
+          budget: { triangles: [99, 99, 99] },
+          build: (ctx) => {
+            const mesh = box({ size: [2, 2, 2], at: [reach, 0, 0], color });
+            ctx.part('wheel', mesh, { at, motion: { kind: 'spin', axis: [0, 0, 1], rps: 1 } });
+          },
+        }),
+      );
+    const skipped = 'clashes are not judged';
+    expect(strayVertices(wheel([17_000, 0, 0], 0))[0]?.fix).not.toContain(skipped);
+    expect(strayVertices(wheel([17_000, 0, 0], 1100))[0]?.fix).toContain(skipped);
+    expect(strayVertices(wheel([0, 0, 0], 1100))[0]?.fix).toContain(skipped);
+  });
+
   it('asks every motion that carries a part, as the clash sweep does', () => {
     /** Something 1,100 m off on a pivot of its own, carried by a turning arm, a slide or a belt. */
     const carried = (motion: BakedMotion, wall = false): CompiledAsset =>
@@ -158,6 +177,7 @@ describe('stray-vertex', () => {
     const [f, ...more] = strayVertices(carried({ kind: 'spin', axis: [0, 0, 1], rps: 1 }));
     expect(more).toEqual([]);
     expect(f?.message).toContain("1101 m from the pivot of 'arm'");
+    expect(f?.fix).toContain('wants its pivot beside it');
     // What slides goes nowhere near its pivot: it is swept, and nothing is stray.
     const slide: BakedMotion = { kind: 'slide', offset: [0, 3, 0], hz: 1 };
     expect(strayVertices(carried(slide))).toEqual([]);

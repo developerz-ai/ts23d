@@ -699,10 +699,8 @@ const hall = defineFamily({
         stage === 'complete'
           ? fallenSlates(lod, heap.fork('slates'), [BREACH_X + 0.4, -(HALF_Y + 0.7)], 3.6, 1.7)
           : null;
-      if (tiles) {
-        add('fallen_slates', tiles.red, { ...LOOSE, paint: 'team' });
-        beams.push(tiles.burnt);
-      }
+      if (tiles?.red) add('fallen_slates', tiles.red, { ...LOOSE, paint: 'team' });
+      if (tiles?.burnt) beams.push(tiles.burnt);
       if (stage === 'complete' && lod < 2) {
         // Two rafters went out with the wall and lie across the steps it broke in.
         const face = -(HALF_Y + WALL_T / 2);

@@ -1,14 +1,14 @@
 // Gate `inside-out`: a body whose faces all look inward, winding and normals alike, so
 // `normals-winding` sees them agree. This file judges closed bodies, inward.ts open ones (a tube, a
 // rib, a casting with an open end). Our own renders draw a face from both sides and hide it; the
-// exported material is one-sided (cutouts alone are not), so an engine shows the far wall instead
-// of the skin. The signed volume tells: it is negative. A cavity (the bore of a
+// exported material is one-sided (cutouts alone are not; a sheet built `doubleSided` has a second
+// set of faces), so an engine shows the far wall instead of the skin. The signed volume tells: it is negative. A cavity (the bore of a
 // hollow ball, a bubble a sculpt leaves inside) looks inward too, and rightly so: it lies inside
 // another body.
 
 import type { CompiledAsset } from '../core/index.ts';
 import { assetShells, type Shell } from './connections-shells.ts';
-import { inwardOpen } from './inward.ts';
+import { excused, inwardOpen } from './inward.ts';
 import { within } from './shell-nesting.ts';
 import { oriented, senseOf } from './shell-sense.ts';
 import type { Finding, Gate } from './types.ts';
@@ -30,8 +30,11 @@ export const insideOut: Gate = (asset: CompiledAsset): Finding[] => {
     else if (!s.closed) open.push(s);
   }
   const hosts = [...bodies.keys()].sort((a, b) => a.volume - b.volume);
+  const fine = excused(asset);
   const inward = [...bodies].flatMap(([s, sense]) =>
-    sense < 0 && oriented(s) && !isCavity(s, hosts, bodies) ? [s] : [],
+    sense < 0 && (s.closed || !fine.has(s.part)) && oriented(s) && !isCavity(s, hosts, bodies)
+      ? [s]
+      : [],
   );
   const found = new Map<string, { bodies: number; tris: number; first: Shell }>();
   for (const s of [...inward, ...inwardOpen(asset, open, shells)]) {

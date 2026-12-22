@@ -13,7 +13,7 @@ import {
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { peak, without } from '../_lib/rts/far-marks.ts';
+import { peak } from '../_lib/rts/far-marks.ts';
 import { BRASS, GLOW, IRON, LEATHER, SLATE, tube } from '../_lib/rts/style.ts';
 
 /** Grip radius: what the right fist closes round. */
@@ -34,8 +34,9 @@ export interface Carbine {
   /** The barrel shroud, what the left hand holds. */
   readonly shroud: Mesh;
   readonly grip: Mesh;
-  /** The glowing cell, and the sling: near LODs only. */
+  /** The glowing cell: far away too, it tells the weapon. */
   readonly cell: Mesh;
+  /** Near LODs only. */
   readonly sling: Mesh | null;
 }
 
@@ -98,8 +99,7 @@ export function carbine(lod: Lod): Carbine {
   );
   if (lod === 2)
     return {
-      // Its front end is inside the shroud.
-      body: without(plate(FAR, 0.05, IRON), ({ n }) => n[0] > 0.9),
+      body: plate(FAR, 0.05, IRON),
       shroud,
       grip,
       cell: peak(

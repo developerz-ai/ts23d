@@ -26,11 +26,14 @@ export function ashlar(m: Mesh, at: Vec3, r: number, segs: number, rng: Rng): Me
     ];
     const ps = ids.map((v) => read(m.positions, v));
     const out = ps.map((p) => dmath.hypot(p[0] - at[0], p[1] - at[1]));
-    const [x, y, z] = [0, 1, 2].map((k) => ps.reduce((s, p) => s + (p[k] ?? 0), 0) / 3) as [
-      number,
+    const [x, y] = [0, 1].map((k) => ps.reduce((s, p) => s + (p[k] ?? 0), 0) / 3) as [
       number,
       number,
     ];
+    // Halfway up its band, which both triangles of a side share: their own middles lie a third apart,
+    // on a tall band in two courses.
+    const zs = ps.map((p) => p[2]);
+    const z = (Math.min(...zs) + Math.max(...zs)) / 2;
     // Tops and the inside of an open drum are nobody's course.
     const face = Math.min(...out) > r - 0.04;
     const course = Math.floor((z - at[2]) / 0.5);

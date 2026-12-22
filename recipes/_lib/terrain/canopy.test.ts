@@ -144,6 +144,23 @@ describe('canopy', () => {
     expect(m.indices.length / 3).toBeGreaterThan(300);
   });
 
+  it('finds the one dry island of a drowned wood, however coarse it starts', () => {
+    // By the area of the wood the search began at a pitch of a kilometre, and no node stood on it.
+    const m = canopy({
+      grid: { ...grid, rect: [-5000, -5000, 5000, 5000] },
+      ground: () => 0,
+      forest: () => 1,
+      banks: (x, y) => 110 - dmath.hypot(x, y + 4850),
+      triangles: 600,
+      tall: [14, 24],
+      color: [0.1, 0.2, 0.1],
+      rng: createRng(5),
+    });
+    const n = m.indices.length / 3;
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(600);
+  }, 60_000);
+
   it('is nothing at all for no triangles', () => {
     // Failure first: it looked for a lattice coarse enough for ever.
     for (const triangles of [0, -1]) {

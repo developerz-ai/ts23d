@@ -60,6 +60,16 @@ for (const [why, spoil, says] of [
     'neither the package nor the repository holds:\n  README.md:4  docs/gone.md → docs/gone.md',
   ],
   [
+    'a link to a file that git tracks and that is gone',
+    async () => {
+      await write('docs/old.md', 'x');
+      Bun.spawnSync(['git', 'add', 'docs/old.md'], { cwd: root });
+      await rm(join(root, 'docs/old.md'));
+      await write('README.md', `${PAGE}[old](docs/old.md)\n`);
+    },
+    'README.md:4  docs/old.md → docs/old.md',
+  ],
+  [
     'a link to a file git ignores',
     async () => {
       await write('secret/key.md', 'x');
@@ -81,13 +91,26 @@ for (const [why, spoil, says] of [
   it(`stops on ${why}: says so, leaves no tarball to publish, touches no file`, async () => {
     await spoil();
     const before = await tree();
-    await writeFile(out, 'the tarball of an earlier version');
     const said = await pack(out, root).then(() => 'packed', messageOf);
     expect(said).toContain('T3D_RELEASE');
     expect(said).toContain(says);
     expect(await Bun.file(out).exists()).toBe(false);
     expect(await tree()).toEqual(before);
   }, 60_000);
+
+it('writes over nothing and deletes nothing: whatever is at --out stays, there from the start or since', async () => {
+  const mine = join(work, 'README.md');
+  await writeFile(mine, 'my own notes');
+  const taken = /T3D_RELEASE.*README\.md is there already.*\n.*name a file that is not there/s;
+  expect(await pack(mine, root).then(() => 'packed', messageOf)).toMatch(taken);
+  // Made while it packs: `prepack` is the last thing that runs before.
+  await rm(mine);
+  const prepack = `echo 'my own notes' > ${JSON.stringify(mine)}`;
+  await write('package.json', manifest({ scripts: { prepack } }));
+  expect(await pack(mine, root).then(() => 'packed', messageOf)).toMatch(taken);
+  expect(await Bun.file(mine).text()).toBe('my own notes\n');
+  expect((await readdir(work)).filter((f) => f.startsWith('.t3d-'))).toEqual([]);
+}, 60_000);
 
 it('packs what bun pm pack packs, with the links mended at the version’s tag, and leaves the tree alone', async () => {
   const before = await tree();
@@ -167,11 +190,45 @@ describe('release.yml', () => {
   });
 });
 
-it('npm publish of the folder is refused: its pages still have the dead links', async () => {
+it('npm refuses to publish the folder, whose pages have the dead links, and takes the tarball', async () => {
   const { scripts } = (await Bun.file(join(import.meta.dir, '../package.json')).json()) as {
     scripts: Record<string, string>;
   };
-  const p = Bun.spawnSync(['sh', '-c', scripts['prepublishOnly'] ?? 'true']);
-  expect(p.exitCode).toBe(1);
-  expect(p.stderr.toString()).toContain('scripts/pack.ts --out');
+  const { prepublishOnly = '' } = scripts;
+  await write('package.json', manifest({ scripts: { prepublishOnly } }));
+  await pack(out, root);
+  // A dry run sends nothing; and there is no registry at that address.
+  const publish = (what: string) => {
+    const flags = '--dry-run --provenance=false --fetch-retries=0 --registry=http://127.0.0.1:9';
+    const p = Bun.spawnSync(['npm', 'publish', what, ...flags.split(' ')], {
+      cwd: work,
+      env: { PATH: process.env['PATH'] ?? '', HOME: work },
+    });
+    return { code: p.exitCode, said: `${p.stdout}${p.stderr}` };
+  };
+  const folder = publish('./repo');
+  expect(folder.said).toContain('fix: bun run scripts/pack.ts --out');
+  expect(folder.code).toBe(1);
+  expect(publish('./demo.tgz')).toEqual({ code: 0, said: expect.stringContaining('+ demo@1.2.3') });
+}, 60_000);
+
+it('stops at an --out without a file, and at anything it does not read', async () => {
+  const before = await readdir(work);
+  for (const words of [
+    [],
+    ['--out'],
+    ['--out', '--out'],
+    ['--out', '--out', out],
+    ['--out', out, out],
+  ]) {
+    const p = Bun.spawnSync([process.execPath, join(import.meta.dir, 'pack.ts'), ...words], {
+      cwd: work,
+    });
+    expect([words, p.exitCode, p.stderr.toString()]).toEqual([
+      words,
+      2,
+      expect.stringContaining('fix: bun run scripts/pack.ts --out ts23d.tgz'),
+    ]);
+  }
+  expect(await readdir(work)).toEqual(before);
 });

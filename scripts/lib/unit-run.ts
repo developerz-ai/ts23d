@@ -122,7 +122,8 @@ export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promi
   const known = await Promise.all(
     units.map(async (unit) => {
       const [{ key }, last] = await Promise.all([keyOf(unit), readUnit(unit.id)]);
-      const hit = !fresh() && (last?.key === key || last?.key === provenBy(unit, key));
+      const proofs = process.env['CI'] ? [key] : [key, provenBy(unit, key)]; // CI must have Node
+      const hit = !fresh() && last !== undefined && proofs.includes(last.key);
       return { unit, key, last, hit };
     }),
   );

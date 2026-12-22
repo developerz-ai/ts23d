@@ -104,16 +104,23 @@ function unscar(maps: Maps, cuts: readonly Cut[], o: Patch): void {
       },
       strokesBox([lip]),
     );
-  const within = strokesBox(cuts.map((c) => c.skin));
+  const within = strokesBox(cuts.map((c) => c.lip));
   heal(maps, { mask: healMask(cuts, o), within, steps: o.steps, tone: o.tone });
 }
 
-/** 0..1: how much of a place is healed, by how strongly the cut was painted there: next to nothing at
+/** 0..1: how much of a place is healed, by how strongly the cut, its skin or the lip that runs on past
+ *  its ends, was painted there: next to nothing at
  *  a hundredth, where hide runs into wing, and all of it from a fifth on. (Healed by the painted
  *  share itself, half a scar would keep a quarter.) */
 export const healMask =
-  (cuts: readonly Pick<Cut, 'skin'>[], o: Pick<Patch, 'where' | 'wider'>) =>
+  (cuts: readonly Cut[], o: Pick<Patch, 'where' | 'wider'>) =>
   (p: Vec3): number => {
-    const painted = Math.max(...cuts.map((c) => strokeAt(c.skin, p, o.wider)));
+    const painted = Math.max(
+      ...cuts.flatMap(({ skin, lip }) => [
+        strokeAt(skin, p, o.wider),
+        // As wide a band as round the skin: the lip's own half is wider already.
+        strokeAt(lip, p, (o.wider * skin.half) / lip.half),
+      ]),
+    );
     return painted === 0 ? 0 : sstep(0, 0.2, Math.max(0, o.where(p)) * painted);
   };

@@ -24,6 +24,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- **Breaking for `toGlb`:** an animated GLB of LOD1 or LOD2 alone needs `lods` with LOD0 when a clip gives several morph weights to a part; `needsLod0(compiled)` tells. Their order was guessed from the LOD in hand, and a wrong guess moved the wrong features. `t3d build` passes it by itself.
 - **Breaking for `compile()` and `keepParts`:** static parts of these assets have new names or are gone. In a merged export nothing changes: every pivot, socket, emitter and clip of 0.22.0 is there under its name.
   | Asset | Part in 0.22.0 | Now |
   |---|---|---|
@@ -89,6 +90,14 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - Breaking for tune scripts: `StripOptions.sheet` is a function from the preview to its sheet.
 - Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library imports under Node ≥ 22.3.
 - README, docs, skills and `llms.txt` are about half as long, use one command form (`bun run t3d …`) for clones and installed projects, and a gate step fails on a repository link, path, command, flag, code or import that does not exist.
+- `t3d build --lods 2` builds assets whose clips give several morph weights.
+- `t3d neural run` and `t3d concept` stop at any job whose adapter gives no usable price, also without the `paid` flag; `--yes-spend` runs it. A pending result is only taken for the very same input.
+- Skinned parts under a group whose clip is not in the file, or holds it at rest, stand where the recipe puts them.
+- QA: `clashes` finds what stands more than 1 cm deep inside a swinging body; declare it with `clearOf` if it is meant to be there. `connections-far` no longer excuses a gap that was wider than 2 cm at LOD0. `clipOffsets` takes one compiled asset or an array of LODs.
+- After a failed gate, `t3d build` names the full path of the picture to look at, such as `out/<asset>/review/backs.png`.
+- Testing: `artMetrics` keeps the last eight measurements of an asset and compiles once a seed; `assertNoBleed` reads only the strips it is asked about. `ReviewMetrics.backs` is optional.
+- For contributors: `scripts/pack.ts --out` and `scripts/pack-smoke.ts --keep` refuse a path that exists.
+- For contributors: a recipe's gate refuses a material that only `build()` defines. Define it at the top of the file.
 - For contributors: every recipe's gate also compiles it as a visitor's browser does (V8, no `Buffer` or `node:` modules, a stack of 500 KB). It needs Node; without it the gate says so, and CI does the check.
 - For contributors: CI runs the model server's Python tests on every pull request, and a release publishes the very tarball that its check job installed and used, compared by its sha256.
 - For contributors: the test suite uses a quarter less CPU and starts its slowest files first; the recipes gate proves that an asset's bytes and materials do not depend on what other recipes define.
@@ -96,12 +105,16 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- Overlapping thin pieces in one part could get a negative mass; they now weigh at least as much as the heaviest of them.
 - Clips: morph weights keyed on a painted, worn or glass part, or on a group, play in the exported file; the four big heads did not blink. A keyed part beside a skinned body follows its bone, and a part's collider moves with it. In a file with animations, a clip that moves a skinned part, or a part called `body` with other parts merged into it, is refused; weights on a group cover the targets of all its materials, weights on a part only its own.
 - Clips: morph weights play in every LOD by target name, also where a LOD drops or reorders targets, and a part keyed in one clip still follows its group in the others. `toGlb` takes `lods` for a file that holds one LOD.
 - `--physics` with `keepParts`: every static part has an Unreal hull of its own.
 - Gallery: the three hybrids (`dragon_hybrid`, `bear_hybrid`, `wolf_hybrid`) compile in the browser again. Their recipes unpack model textures, which needed `Buffer` and `node:zlib`; the site has an unpacker of its own now.
 - The hybrids' first compile is several times faster with the same bytes (`dragon_hybrid` 30 s → 7 s): their maps are mended only where something is mended.
 - `roadster_v10`: hood, trunk lid and doors of the closed car show their insides at LOD1 and LOD2 when its clips open them.
+- Gallery: sculpted heads appear in about half the time (`orc_head` compiles in 4 s instead of 11): the page no longer derives a list that only QA reads. A request that got no answer is sent again.
+- RTS set: no open end on the far rifle, pick or canvas roll, no daylight through fallen masonry, fallen slates lie on their boards, and rafters break at the same place on every LOD.
+- A `winged` creature of a hoofed family gets that family's hooves by default.
 - Gallery: `real_valley` compiles in the browser again. It passed every height of its tile as arguments of one call, more than a browser's stack holds.
 - QA: `stray-vertex` accepts what slides far from its pivot, `connections-far` lets a card hold its neighbours only when it is held itself, `inside-out` respects `open: true`, and `spin-centre` says to move the rim when the hub stands right.
 - Links on the npm package's pages work: a link to a file the package leaves out (renders, plans, contributor pages) opens it on GitHub at the installed version's tag.

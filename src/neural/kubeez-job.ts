@@ -11,6 +11,7 @@
 import { dmath, type NeuralOutput } from '../core/index.ts';
 import {
   canonicalJson,
+  checkInputs,
   fieldsOf,
   inputsOf,
   type NeuralJob,
@@ -94,6 +95,7 @@ async function upload(
 
 /** What is sent for `job`, and the pending-store key that names it. */
 function asked(c: Pick<KubeezCall, 'base' | 'resolution'>, model: string, job: NeuralJob<'image'>) {
+  checkInputs(job); // a source left out would name the request without it, and fetch its result
   const r = fieldsOf(job.request);
   const width = Number(r['width']);
   const height = Number(r['height']);

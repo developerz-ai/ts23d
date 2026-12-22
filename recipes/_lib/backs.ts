@@ -33,3 +33,11 @@ export function backsSeen(asset: CompiledAsset, pixel: number): Map<string, numb
       worst.set(part, Math.max(worst.get(part) ?? 0, area));
   return worst;
 }
+
+/** Square metres of back that `part` shows in its worst view. A part that is not there shows none, so a
+ * renamed one would pass every limit: here it throws. */
+export function backOf(asset: CompiledAsset, part: string, pixel: number): number {
+  if (!asset.parts.some((p) => p.name === part && p.mesh))
+    throw new Error(`${asset.name} has no mesh '${part}' at LOD${asset.lod}`);
+  return backsSeen(asset, pixel).get(part) ?? 0;
+}

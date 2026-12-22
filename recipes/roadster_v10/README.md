@@ -111,7 +111,9 @@ Liveries (paint slots `body` + `stripe`, clearcoat + metallic flake kept by ever
   dressed V10 bay, cockpit, suspension, vented discs and two-skin opening panels (about 60k at
   LOD0) that the playbook's car does not carry. The skin is meshed at 5 / 10 / 24 cm chords with
   analytic normals; panels sharing a shut line share their row stations, and both turn their
-  flange along the normal at the line, so gaps stay 4.5 mm at every LOD.
+  flange along the normal at the line, so the shut lines of everything that opens stay 4.5 mm at
+  every LOD. The seams between two fixed panels are 4.5 mm at LOD0 only: at LOD1 and LOD2 the panels
+  overlap by 12 mm there, or their coarse chords would open the seam to a finger's width.
 
 Budget why: an opening-panel hero car: a dressed V10 bay, cockpit, suspension, vented discs and two-skin doors, clamshell hood and trunk lid (about 60k at LOD0) on top of a 95k body inside the sports-car band; the open variant shows that interior at every LOD.
 

@@ -52,9 +52,9 @@ function places(P: Float32Array, extent: Vec3): Int32Array | null {
 }
 
 /** Bodies of the mesh as lists of triangles (first corners): neighbours share an edge they run
- *  opposite ways. Null when some edge has no such partner: the mesh is open there. Where several
- *  bodies share an edge, each finds its own in the order of the triangles; any pairing would do,
- *  for what is proved holds for the bodies it makes. */
+ *  opposite ways. Null when an edge has not exactly two faces. With one the mesh is open there; with
+ *  more, which two belong together cannot be told from their order, and a wrong pair joins a body
+ *  turned inside out to a larger one that hides it from the volume. */
 function closedBodies(I: Mesh['indices'], ids: Int32Array): number[][] | null {
   const n = ids.length;
   const link = new Map<number, number>();
@@ -64,8 +64,8 @@ function closedBodies(I: Mesh['indices'], ids: Int32Array): number[][] | null {
     link.set(t, r);
     return r;
   };
-  /** Edges a → b still without a partner b → a: the triangles they belong to. */
-  const single = new Map<number, number[]>();
+  /** The triangle that runs along each edge a → b. */
+  const runs = new Map<number, number>();
   let open = 0;
   const all: number[] = [];
   for (let t = 0; t < I.length; t += 3) {
@@ -79,14 +79,12 @@ function closedBodies(I: Mesh['indices'], ids: Int32Array): number[][] | null {
       [b, c],
       [c, a],
     ] as const) {
-      const partners = single.get(q * n + p);
-      const other = partners?.shift();
-      if (other === undefined) {
-        const mine = single.get(p * n + q);
-        if (mine) mine.push(t);
-        else single.set(p * n + q, [t]);
-        open++;
-      } else {
+      // Of three faces at an edge, two run along it the same way.
+      if (runs.has(p * n + q)) return null;
+      runs.set(p * n + q, t);
+      const other = runs.get(q * n + p);
+      if (other === undefined) open++;
+      else {
         open--;
         link.set(root(t), root(other));
       }

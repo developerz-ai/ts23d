@@ -214,5 +214,8 @@ describe('the open chest from far', () => {
     const seen = backsSeen(far, 0.002);
     for (const [part, area] of seen)
       if (/^hasp|^straps$/.test(part)) expect([part, area < 0.0002]).toEqual([part, true]);
+    const foot = (part: string): number =>
+      Math.min(...meshOf(far, part).positions.filter((_, i) => i % 3 === 2));
+    expect(foot('straps')).toBeGreaterThan(foot('box'));
   }, 60_000);
 });

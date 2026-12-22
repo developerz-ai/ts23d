@@ -189,6 +189,28 @@ describe('artMetrics cache', () => {
     expect(artMetrics(t, { render: { elDeg: 60 } })).not.toBe(low);
     expect(artMetrics(t, { render: { elDeg: 5 } })).toBe(low);
   }, 300_000);
+
+  it('builds an asset once a seed, however many intents and cameras ask, and keeps few pictures', () => {
+    let builds = 0;
+    const block = asset('block', (ctx) => {
+      builds++;
+      ctx.part('body', box({ size: [2, 1, 2], color: grey }));
+    });
+    const calm = artMetrics(block, { art: { restShare: 0.2 }, seed: 1 });
+    expect(artMetrics(block, { art: { restShare: 0.9 }, seed: 1 })).not.toBe(calm);
+    expect(builds).toBe(2);
+    const first = artMetrics(block, { seed: 1, render: { azDeg: 0 } });
+    for (let azDeg = 10; azDeg <= 100; azDeg += 10)
+      artMetrics(block, { seed: 1, render: { azDeg } });
+    expect(builds).toBe(2);
+    expect(artMetrics(block, { seed: 1, render: { azDeg: 100 } })).toBe(
+      artMetrics(block, { seed: 1, render: { azDeg: 100 } }),
+    );
+    // Drawn again, and the same to the last digit.
+    const again = artMetrics(block, { seed: 1, render: { azDeg: 0 } });
+    expect(again).not.toBe(first);
+    expect(again.metrics).toEqual(first.metrics);
+  }, 300_000);
 });
 
 describe('assertArt', () => {

@@ -182,6 +182,49 @@ describe('backs seen', () => {
     }
   });
 
+  it('counts a back that is not declared open, whichever of two in one place comes first', () => {
+    const plate = box({
+      size: [1, 1, 0.1],
+      color,
+      omit: ['top', 'left', 'right', 'front', 'back'],
+    });
+    const gaps = [
+      { parts: ['said'] as const, why: 'the next module stands here', open: true as const },
+    ];
+    for (const parts of [
+      { said: plate, plain: plate },
+      { plain: plate, said: plate },
+    ])
+      expect(backMap(built(parts, gaps), TOP).share).toBe(1);
+  });
+
+  it('adds pixels, not shares: ten parts of 0.1 % each are the 1 % that may show', () => {
+    const sheet = (x: number, y: number, w: number, h: number, up: boolean): Mesh => {
+      const points: [number, number, number][] = [
+        [x, y, 0],
+        [x + w, y, 0],
+        [x + w, y + h, 0],
+        [x, y + h, 0],
+      ];
+      return planar({ points: up ? points : points.toReversed(), color });
+    };
+    const strips = Array.from({ length: 10 }, (_, i) => sheet(0.99, i / 10, 0.01, 0.1, false));
+    const a = built({
+      floor: sheet(0, 0, 0.99, 1, true),
+      ...Object.fromEntries(strips.map((m, i) => [`strip_${i}`, m])),
+    });
+    const top = backMap(a, TOP, { px: 0.01 });
+    expect(top.parts.map((p) => p.share)).toEqual(Array(10).fill(0.001));
+    expect(top.share).toBe(0.01);
+    expect(backFaults([top])).toEqual([]);
+  });
+
+  it('refuses a size that is no size, of an empty asset too', () => {
+    for (const a of [built({ body: cube }), { ...built({ body: cube }), parts: [] }])
+      for (const size of [0, 15, -480, Number.NaN, Infinity])
+        expect(() => backMap(a, TOP, { size })).toThrow('T3D_RENDER_OPTIONS');
+  });
+
   it('refuses a picture with no pixel, or with too many', () => {
     const a = built({ body: cube });
     for (const o of [

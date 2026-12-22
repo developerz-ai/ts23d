@@ -122,7 +122,9 @@ export function drape(cover: Mesh, nu: number, skin: Mesh, proud: number): Mesh 
       const facing = dot(cross(u, v), n);
       if (facing < 1e-9) continue;
       const [p, q] = [dot(cross(w, v), n) / facing, dot(cross(u, w), n) / facing];
-      if (p >= 0 && q >= 0 && p + q <= 1) near = Math.min(near, dot(cross(u, v), w) / facing);
+      const far = dot(cross(u, v), w) / facing;
+      // (A face behind the eye is another side of the body, however near.)
+      if (p >= 0 && q >= 0 && p + q <= 1 && far >= 0) near = Math.min(near, far);
     }
     if (near < 2 * REACH) positions.set(add(from, mul(n, proud - near)), i * 3);
   }

@@ -160,6 +160,18 @@ export function inputsOf<T extends NeuralTask>(task: T, request: NeuralRequest<T
   return out;
 }
 
+/** Refuses a job with an input that has no bytes, or others than its request names. */
+export function checkInputs(job: Pick<NeuralJob, 'task' | 'request' | 'inputs'>): void {
+  for (const i of inputsOf(job.task, job.request)) {
+    const bytes = job.inputs?.get(i.sha256);
+    if (!bytes || sha256Hex(bytes) !== i.sha256)
+      throw fault('T3D_RECIPE_INVALID', {
+        cause: `${job.task} input ${i.sha256.slice(0, 12)}… has ${bytes ? 'different' : 'no'} bytes`,
+        fix: 'pass the bytes of every input in job.inputs, keyed by their sha256',
+      });
+  }
+}
+
 /** Models as a server lists them, safe to print and to record: an id that repeats a credential is
  *  refused (a blanked one would name nothing), any other text is cleaned. */
 export function listedModels(
@@ -221,14 +233,7 @@ export async function runJob<T extends NeuralTask>(
   o: { readonly hold?: boolean } = {},
 ): Promise<NeuralRun<T>> {
   refuseResumeOnly(adapter.id, job);
-  for (const i of inputsOf(job.task, job.request)) {
-    const bytes = job.inputs?.get(i.sha256);
-    if (!bytes || sha256Hex(bytes) !== i.sha256)
-      throw fault('T3D_RECIPE_INVALID', {
-        cause: `${job.task} input ${i.sha256.slice(0, 12)}… has ${bytes ? 'different' : 'no'} bytes`,
-        fix: 'pass the bytes of every input in job.inputs, keyed by their sha256',
-      });
-  }
+  checkInputs(job);
   if (!adapter.tasks.includes(job.task))
     throw fault('T3D_NEURAL_FAILED', {
       cause: `${adapter.id} does not run '${job.task}' (it runs ${adapter.tasks.join(', ')})`,

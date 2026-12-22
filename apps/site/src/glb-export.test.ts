@@ -1,10 +1,20 @@
 import { describe, expect, test } from 'bun:test';
-import { compile, toGlb, triangleCount } from '@developerz.ai/ts23d';
+import {
+  box,
+  type Clip,
+  type CompiledAsset,
+  compile,
+  defineAsset,
+  type Lod,
+  type Mesh,
+  toGlb,
+  triangleCount,
+} from '@developerz.ai/ts23d';
 import { readGlbChunks } from '@developerz.ai/ts23d/export';
 import { sound_demo } from '../../../recipes/sound_demo/sound_demo.ts';
 import { t34 } from '../../../recipes/t34/t34.ts';
 import { wolf } from '../../../recipes/wolf/wolf.ts';
-import { exportOptions, nodeParts } from './glb-export.ts';
+import { exportOptions, glbOf, nodeParts } from './glb-export.ts';
 
 type Node = { readonly name?: string };
 const nodeNames = (glb: Uint8Array): string[] =>
@@ -80,5 +90,60 @@ describe('exportOptions', () => {
       keepParts: true,
       sounds: false,
     });
+  });
+});
+
+describe('glbOf', () => {
+  const smile: Clip = {
+    name: 'smile',
+    seconds: 1,
+    loop: false,
+    tracks: [
+      {
+        part: 'face',
+        path: 'weights',
+        times: new Float32Array([0, 1]),
+        values: new Float32Array([0, 0, 1, 0.25]),
+      },
+    ],
+  };
+  /** A face whose far LOD names its two targets the other way round. */
+  const face = defineAsset({
+    name: 'face',
+    kind: 'prop',
+    budget: { triangles: [99, 99, 99] },
+    clips: [smile],
+    build(ctx) {
+      const mesh = box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] });
+      const names = ctx.lod === 0 ? ['lips', 'brow'] : ['brow', 'lips'];
+      const morphs = names.map((name) => ({ name, positions: mesh.positions.map(() => 0.1) }));
+      const shaped: Mesh = { ...mesh, morphs };
+      ctx.part('face', shaped);
+    },
+  });
+  const [near, , far] = ([0, 1, 2] as Lod[]).map((lod) => compile(face, { lod })) as [
+    CompiledAsset,
+    CompiledAsset,
+    CompiledAsset,
+  ];
+  let asked = 0;
+  const lod0 = (): CompiledAsset => {
+    asked++;
+    return near;
+  };
+
+  test('a far LOD of a face plays the weights in the order of its LOD0', () => {
+    expect(() => toGlb(far, exportOptions({}))).toThrow(/T3D_RECIPE_INVALID.*LOD0/);
+    const glb = glbOf(far, {}, lod0);
+    expect(glb).toEqual(toGlb(far, { ...exportOptions({}), lods: [near, far] }));
+    expect(asked).toBe(1);
+  });
+
+  test('LOD0 is compiled for nothing else', () => {
+    asked = 0;
+    expect(glbOf(near, {}, lod0)).toEqual(toGlb(near, exportOptions({})));
+    glbOf(far, { animations: false }, lod0);
+    glbOf(compile(sound_demo, { lod: 2 }), {}, lod0);
+    expect(asked).toBe(0);
   });
 });

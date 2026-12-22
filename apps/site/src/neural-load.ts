@@ -19,20 +19,26 @@ import type { NeuralRef } from './compile-protocol.ts';
 
 const provided = new Map<string, Promise<void>>();
 
-async function fetched(url: string): Promise<Response> {
-  const res = await again(() => fetch(url));
-  if (!res.ok) throw new Error(`model output ${url} could not be fetched (HTTP ${res.status})`);
-  return res;
+/** What `read` makes of the answer to `url`. (Read inside the retry: a connection can drop half way
+ * through a file of megabytes, long after its headers came.) */
+async function fetched<T>(url: string, read: (res: Response) => Promise<T>): Promise<T> {
+  const got = await again(async () => {
+    const res = await fetch(url);
+    return res.ok ? { body: await read(res) } : { status: res.status };
+  });
+  if ('status' in got)
+    throw new Error(`model output ${url} could not be fetched (HTTP ${got.status})`);
+  return got.body;
 }
 
 async function load(asset: string, ref: NeuralRef): Promise<void> {
   const entries = await Promise.all(
     ref.dirs.map(async (dir) => {
       const where = `${dir}record.json`;
-      const record = parseRecord(await (await fetched(where)).text(), where);
+      const record = parseRecord(await fetched(where, (r) => r.text()), where);
       const files = new Map<string, Uint8Array>();
       for (const o of record.outputs.filter((x) => !x.local))
-        files.set(o.file, new Uint8Array(await (await fetched(`${dir}${o.file}`)).arrayBuffer()));
+        files.set(o.file, new Uint8Array(await fetched(`${dir}${o.file}`, (r) => r.arrayBuffer())));
       return entryOf(record, files);
     }),
   );

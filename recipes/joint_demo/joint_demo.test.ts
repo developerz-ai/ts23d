@@ -165,7 +165,8 @@ describe('joint_demo', () => {
               const d = dot(p, cross(q, w)) / (u + v + o);
               if (d > 0 && d < near) [near, facing] = [d, dot(cross(sub(q, p), sub(w, p)), dir)];
             }
-            if (near < Infinity && facing > 0)
+            // Every line of sight here runs into the wrist: one that meets nothing goes through a hole too.
+            if (near === Infinity || facing > 0)
               throw new Error(`roll ${roll}: a hole at ${k * 10} degrees, leaning ${lean}`);
           }
     }

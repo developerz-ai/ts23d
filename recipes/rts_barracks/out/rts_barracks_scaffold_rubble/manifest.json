@@ -21,7 +21,7 @@
   },
   "triangles": [
     18061,
-    3466,
+    3468,
     788
   ],
   "drawCalls": [
@@ -107,10 +107,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1739,
-      "actual": 0.1739,
+      "target": 0.174,
+      "actual": 0.174,
       "eligible": "convex-edges",
-      "area": 600.7834,
+      "area": 601.2275,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -130,7 +130,7 @@
         "hall_rubble": {
           "target": 0.32,
           "actual": 0.32,
-          "area": 194.077
+          "area": 194.5211
         },
         "hall_team_fallen": {
           "target": 0,
@@ -191,10 +191,10 @@
       }
     },
     "dust": {
-      "target": 0.4886,
-      "actual": 0.4886,
+      "target": 0.4885,
+      "actual": 0.4885,
       "eligible": "up-facing",
-      "area": 313.6377,
+      "area": 313.7581,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -214,7 +214,7 @@
         "hall_rubble": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 49.1014
+          "area": 49.2218
         },
         "hall_timber": {
           "target": 0.3,

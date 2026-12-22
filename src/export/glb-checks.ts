@@ -48,12 +48,13 @@ function checkSkinStill(asset: CompiledAsset, plays: boolean): void {
     });
 }
 
-/** The part called like the merged static root moves only alone: in a file that plays clips, what
- *  merges into the root would move along. */
+/** A part called like the merged static root moves only alone: what merges into the root would move
+ *  along. (`compile` refuses a group or a motion of that name, a clip may still move such a part.) */
 function checkRootStill(asset: CompiledAsset): void {
-  if (!clipMoved(asset).has(ROOT_PART)) return;
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   const isPivot = pivotRule(asset);
+  const root = byName.get(ROOT_PART);
+  if (!root || !isPivot(root) || stillIn(asset)(ROOT_PART)) return;
   const stray = asset.parts.find((p) => {
     // A skin goes to the root from any group that stays still, as this one does (checkSkinStill).
     if (p.mesh?.joints) return true;
@@ -63,15 +64,16 @@ function checkRootStill(asset: CompiledAsset): void {
   });
   if (stray)
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `a clip moves the part '${ROOT_PART}' of '${asset.name}', and '${stray.name}' merges into the static root of that name and would move with it`,
+      cause: `a clip or a motion moves the part '${ROOT_PART}' of '${asset.name}', and '${stray.name}' merges into the static root of that name and would move with it`,
       fix: `rename the part '${ROOT_PART}': '${ROOT_PART}' is the merged static root`,
     });
 }
 
-/** What the file cannot hold of the recipe's motions and, when it `plays` them, its clips. */
+/** What the file cannot hold of the recipe's motions and, when it `plays` them, its clips (without
+ *  them the asset comes here `atRest`). */
 export function checkMoves(asset: CompiledAsset, plays: boolean, keepParts: boolean): void {
   checkSkinStill(asset, plays);
-  if (plays && !keepParts) checkRootStill(asset);
+  if (!keepParts) checkRootStill(asset);
 }
 
 /**

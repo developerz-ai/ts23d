@@ -86,15 +86,22 @@ export function clipKeyed(asset: CompiledAsset, weights: boolean): Set<string> {
 
 const stills = new WeakMap<CompiledAsset, CompiledAsset>();
 
-/** The asset for a file that plays no clips: nothing moves the part called like the static root, so
- *  it merges there with the rest. The same object each time, for what is remembered by asset. */
-export function rootAtRest(asset: CompiledAsset): CompiledAsset {
-  if (!clipKeyed(asset, false).has(ROOT_PART)) return asset;
+/** The asset for a file that plays no clips: nothing moves the part called like the static root, or
+ *  what a skin hangs on, so both merge there with the rest. The same object each time, for what is
+ *  remembered by asset. */
+export function atRest(asset: CompiledAsset): CompiledAsset {
+  const byName = new Map(asset.parts.map((p) => [p.name, p]));
+  const bound = new Set([ROOT_PART]);
+  for (const p of asset.parts)
+    for (let q = p.mesh?.joints ? p : undefined; q; q = byName.get(q.parent ?? ''))
+      bound.add(q.name);
+  const keyed = clipKeyed(asset, false);
+  if (![...bound].some((name) => keyed.has(name))) return asset;
   const known = stills.get(asset);
   if (known) return known;
   const clips = (asset.clips ?? []).map((c) => ({
     ...c,
-    tracks: c.tracks.filter((t) => !('part' in t && t.part === ROOT_PART) || t.path === 'weights'),
+    tracks: c.tracks.filter((t) => !('part' in t && bound.has(t.part)) || t.path === 'weights'),
   }));
   const still = { ...asset, clips };
   stills.set(asset, still);
@@ -116,16 +123,17 @@ export function pivotRule(asset: CompiledAsset): (p: Part) => boolean {
 
 /**
  * Whether the part or group named so never moves: no motion up to the root, no clip turning,
- * shifting or scaling it (a `weights` track moves no node). `keyed`: the parts clips move.
+ * shifting or scaling it away from its rest pose (a `weights` track moves no node). `moved`: the
+ * parts clips do that to.
  */
 export function stillIn(
   asset: CompiledAsset,
-  keyed: ReadonlySet<string> = clipKeyed(asset, false),
+  moved: ReadonlySet<string> = clipMoved(asset),
 ): (name: string) => boolean {
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   return (name) => {
     for (let q = byName.get(name); q; q = q.parent ? byName.get(q.parent) : undefined)
-      if (q.motion !== null || keyed.has(q.name)) return false;
+      if (q.motion !== null || moved.has(q.name)) return false;
     return true;
   };
 }

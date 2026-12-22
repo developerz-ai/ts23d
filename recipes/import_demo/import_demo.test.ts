@@ -85,10 +85,8 @@ describe('import_demo', () => {
   });
 
   it('fails on a second zigzag: the far hair’s strip starts on the line the head is cut along', () => {
-    const cut = inkedHead(farHead(headLod(2)));
-    /** Triangles in front of the ears that lie in the hair with every corner, yet on the skin's strip. */
-    const lost = (depth?: number): number => {
-      const { skin: m } = splitHair(cut, depth);
+    /** Triangles in front of the ears that lie in the hair with every corner, yet are skin. */
+    const lost = (m: Mesh): number => {
       let n = 0;
       for (let t = 0; t < m.indices.length; t += 3)
         if (
@@ -101,10 +99,12 @@ describe('import_demo', () => {
           n++;
       return n;
     };
-    // (One lies along the line itself.)
-    expect(lost(0)).toBeLessThanOrEqual(1);
+    // The head that ships. (One lies along the line itself.)
+    const head = compile(import_demo, { lod: 2 }).parts.find((p) => p.name === 'head')?.mesh;
+    if (!head) throw new Error('no far head');
+    expect(lost(head)).toBeLessThanOrEqual(1);
     // (Split 4 mm inside it, as the near head is, narrow triangles along the line stayed skin.)
-    expect(lost()).toBeGreaterThan(lost(0) + 2);
+    expect(lost(splitHair(inkedHead(farHead(headLod(2)))).skin)).toBeGreaterThan(3);
   });
 
   it('fails on a zigzag hairline at LOD2: no triangle lies across it', () => {

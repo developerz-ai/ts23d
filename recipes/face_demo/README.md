@@ -110,10 +110,10 @@ hair, it is 0.8 of the mid tone (`SHADE`), close to the cards' own, so the hair 
 forehead lightest, a faint, broad flush along the cheekbone to the nose's wing (a path, not a
 round blob: discs read as rouge, D486), the nose and ears warm, the jaw and chin cooler, the sockets cool and
 dark; lips, brows, hair-coloured scalp under the hairline, the lid's fold in shadow above a dark
-lash line 3 mm wide on each upper lid, cavity darkening. The brows are hairs on the built skin
+lash line 3 mm wide on each upper lid, cavity darkening. At LOD0 and LOD1 the brows are hairs on the built skin
 (`../_lib/face/brow-hairs.ts`) over a faint shade: upright at the head, sweeping out to a thin tail, on the edge of the
-ridge (`../_lib/face/brow-line.ts`: at its top where it overhangs, on the orc and the dwarf); the
-lashes lie along the lid. Skin tones are linear albedo in skin's
+ridge (`../_lib/face/brow-line.ts`: at its top where it overhangs, on the orc and the dwarf). At LOD2 they
+are paint alone, and a character without hair has no brow hairs at any LOD. The lashes lie along the lid. Skin tones are linear albedo in skin's
 measured range. The eyeballs carry the upper lid's shadow (`lidShadow`), so the white and the iris
 do not read as lit stickers. Card tones run dark at the root to light at the tip (0.42–1.18 of the
 hair colour) with the cards laid along the comb; a long cut's scalp cards are short shingles (its
@@ -147,7 +147,7 @@ Anatomy and proportions: `docs/research/head-analysis.md` (measured scan ratios)
 planes → features; raking light to judge forms).
 
 ## Triangle budget (As of 2026-12-22)
-Human 58.7k / 14.3k / 3.8k, orc 59.9k / 16.2k / 3.4k, goblin 41.1k / 11.7k / 2.8k, elf 69.6k / 16.3k / 4.4k, dwarf 79.1k / 16.5k / 4.1k against the bust band of 60k / 12k / 1.5k. The skin is the imported base's head and neck at 18k / 4.6k / 1.8k (`recipes/_lib/face/base-lod.ts`); the clothes are grids with thickness and trims, coarser at each LOD; the hair mass under the cards is coarse. Goblin fits LOD0 and LOD1, human and orc LOD0. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
+The table at the top has each bust's counts; the bust band is 60k / 12k / 1.5k. The skin is the imported base's head and neck at 18k / 4.6k / 1.8k (`recipes/_lib/face/base-lod.ts`); the clothes are grids with thickness and trims, coarser at each LOD; the hair mass under the cards is coarse. Goblin fits LOD0 and LOD1, human LOD0; the orc is just over it. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
 
 Budget why: elf and dwarf carry the long fall and the full beard as strand cards (16k–26k at LOD0); at LOD2 the sculpted hair mass folds below a 1.7 cm cell, so 0.8–1.6k of it stays as the far hair, the far skin keeps 1.8k triangles so the face is not a few flat plates, and each outfit stays its own garments at every LOD.
 

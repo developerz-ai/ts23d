@@ -13,6 +13,15 @@ const CLOCK = String.raw`(?:performance|Date)\.now\(\)|Bun\.nanoseconds\(\)|proc
 const NO_CODE =
   /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`|(?<=[=(,:!&|?{};[]\s*)\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//g;
 const blank = (s: string): string => s.replace(/[^\n]/g, ' ');
+/** `text` with blanks for what does not run; an expression in a template does. */
+const running = (text: string): string =>
+  text.replace(NO_CODE, (s) =>
+    s.startsWith('`')
+      ? s.replace(/\\[\s\S]|\$\{([^{}]*)\}|[^\n]/g, (c, inner?: string) =>
+          inner === undefined ? blank(c) : `  ${running(inner)} `,
+        )
+      : blank(s),
+  );
 
 /** What a local holds: a point in time, or a time that passed. */
 type Holds = 'time' | 'elapsed';
@@ -42,22 +51,29 @@ function inside(text: string, open: number): string {
   return '';
 }
 
-const STEP = /\b(?:const|let|var)\s+(\w+)(?:\s*:[^=;]+)?\s*=\s*([^;]*);|(?<![\w$.])expect(?=\()/g;
+const STEP =
+  /\b(?:const|let|var)\s+(\w+)(?:\s*:[^=;]+)?\s*=\s*([^;]*);|(?<![\w$.])expect(?=\()|\bfunction\b[^(]*\(([^()]*)\)|(?:\(([^()]*)\)(?:\s*:[^=(){};]+)?|(?<![\w$.])(\w+))\s*=>/g;
 const LIMIT = /^\s*\.\s*(?:toBeLess\w*|not\s*\.\s*toBeGreater\w*)/;
 
 export function clockLimits(s: Source): Violation[] {
-  const code = s.text.replace(NO_CODE, blank);
+  const code = running(s.text);
   const locals = new Map<string, Holds>();
   const found: Violation[] = [];
   STEP.lastIndex = 0;
   for (let m = STEP.exec(code); m; m = STEP.exec(code)) {
-    const [, name, value = ''] = m;
+    const [, name, value = '', ...taken] = m;
     if (name !== undefined) {
       const what = value.includes('{') ? undefined : holds(value, locals);
       locals.delete(name); // the same name in another test is another local
       if (what) locals.set(name, what);
       // A function's body holds locals and assertions of its own.
       STEP.lastIndex = m.index + m[0].length - value.length - 1;
+      continue;
+    }
+    const parameters = taken.find((p) => p !== undefined);
+    if (parameters !== undefined) {
+      // Like a new local: from here on the name is another one, though it may come back later.
+      for (const p of parameters.match(/\w+/g) ?? []) locals.delete(p);
       continue;
     }
     const open = m.index + m[0].length;

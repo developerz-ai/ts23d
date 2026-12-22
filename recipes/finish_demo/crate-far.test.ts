@@ -19,12 +19,21 @@ const SIDES = [
 ] as const;
 type Side = (typeof SIDES)[number];
 
+/** Which way a triangle looks along an axis, by the order of its corners `v`, as an engine culls it: its
+ * normals may say otherwise. */
+function looks(m: Mesh, v: readonly number[], axis: number): number {
+  const [j, k] = [(axis + 1) % 3, (axis + 2) % 3];
+  const edge = (to: number, c: number): number =>
+    (m.positions[(v[to] ?? 0) + c] ?? 0) - (m.positions[(v[0] ?? 0) + c] ?? 0);
+  return edge(1, j) * edge(2, k) - edge(1, k) * edge(2, j);
+}
+
 /** The light (0..1) of the outermost face at a place on a side, or nothing where it is open. */
 function light(m: Mesh, side: Side, [a, z]: Vec2): number | undefined {
   let [far, value] = [-Infinity, 0];
   for (let t = 0; t < m.indices.length; t += 3) {
     const v = [0, 1, 2].map((k) => (m.indices[t + k] ?? 0) * 3);
-    if ((m.normals[(v[0] ?? 0) + side.out] ?? 0) * side.sign < 0.5) continue;
+    if (looks(m, v, side.out) * side.sign <= 0) continue;
     const [p, q, r] = v.map(
       (i): Vec3 => [
         m.positions[i + side.along] ?? 0,
@@ -76,6 +85,21 @@ describe('the crate far away', () => {
         expect(mean(m, side, brace(side.half, 0)) / boards).toBeLessThan(0.75);
       });
   }
+
+  it('LOD2 keeps the two joints between the boards of each side, darker than the boards', () => {
+    const m = crateMesh(2, SIZE);
+    const seam = 0.01;
+    const board = (Z - 2 * FRAME - 2 * seam) / 3;
+    for (const side of SIDES)
+      for (const joint of [1, 2]) {
+        const z = FRAME + joint * board + (joint - 0.5) * seam;
+        // On the half of the side where the brace does not cross this joint.
+        const reach = (joint === 1 ? 1 : -1) * (side.half - FRAME);
+        const row = (dz: number): Vec2[] => steps(0.2 * reach, 0.9 * reach).map((a) => [a, z + dz]);
+        const boards = (mean(m, side, row(-seam)) + mean(m, side, row(seam))) / 2;
+        expect(mean(m, side, row(0)) / boards).toBeLessThan(0.75);
+      }
+  });
 
   it('LOD2 keeps the lettering as a bar as dark as the letters are together', () => {
     const front = SIDES[3];

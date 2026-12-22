@@ -18,6 +18,7 @@ describe('clockLimits', () => {
       'const t0 = Bun.nanoseconds();const t1 = Bun.nanoseconds();expect((t1 - t0) / 1e6).toBeLessThan(5);',
       'const a = process.hrtime.bigint();const b = Number(process.hrtime.bigint() - a);const ms = b / 1e6;expect(ms).toBeLessThan(5);',
       'const ms = () => performance.now() - t0; expect(ms()).toBeLessThan(5);',
+      `const s = \`took \${expect(Date.now() - start).toBeLessThan(5)}\`;`,
       "it('x', async () => { const t = performance.now(); await run(); const took = performance.now() - t; expect(took).toBeLessThan(5); });",
     ])
       expect(lines(text), text).toHaveLength(1);
@@ -29,6 +30,8 @@ describe('clockLimits', () => {
       '/* expect(Date.now() - start)\n .toBeLessThan(5) */',
       "const s = 'expect(Date.now() - start).toBeLessThan(5)';",
       'const s = `\nexpect(Date.now() - start).toBeLessThan(5)`;',
+      `const s = \`\\\${expect(Date.now() - start).toBeLessThan(5)}\`;`,
+      `const s = \`\${'expect(Date.now() - start).toBeLessThan(5)'}\`;`,
     ])
       expect(lines(text), text).toEqual([]);
     // A quote in a comment or a regular expression opens no string.
@@ -43,6 +46,9 @@ describe('clockLimits', () => {
       'expect(performance.now() - t0).not.toBeLessThan(40);',
       'expect(Math.abs(Date.now() - at)).toBeLessThan(60_000);',
       'const took = Date.now() - t0;const other = () => { const took = 3;expect(took).toBeLessThan(5); };',
+      'const took = Date.now() - t0;[1].forEach((took) => expect(took).toBeLessThan(5));',
+      'const took = Date.now() - t0;[1].forEach(took => expect(took).toBeLessThan(5));',
+      'const took = Date.now() - t0;function f(a: number, took = 1) { expect(took).toBeLessThan(5); }',
       'const took = Date.now() - t0;expect(row.took).toBeLessThan(5);',
       'const now = Date.now();expect(note.at).toBeLessThan(now);',
       'const n = count(Date.now());expect(n - 1).toBeLessThan(5);',
