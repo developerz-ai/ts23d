@@ -1,20 +1,38 @@
 name: Bug
-description: Something compiles wrong, crashes, or breaks determinism.
+description: Something builds wrong, crashes, or gives different bytes on two machines.
 labels: [bug]
 body:
   - type: textarea
     id: recipe
-    attributes: { label: Minimal recipe (TypeScript), render: ts }
-    validations: { required: true }
+    attributes:
+      label: Smallest recipe that shows it (TypeScript)
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: steps
+    attributes:
+      label: Command you ran
+      placeholder: bun run t3d build assets/lamp/lamp.ts
+    validations:
+      required: true
   - type: textarea
     id: expected
-    attributes: { label: Expected }
-    validations: { required: true }
+    attributes:
+      label: Expected
+    validations:
+      required: true
   - type: textarea
     id: actual
-    attributes: { label: Actual (error code + fix line, or contact sheet) }
-    validations: { required: true }
+    attributes:
+      label: Actual
+      description: Paste the T3D_ code and its fix line, or attach sheet.png or hero.png.
+    validations:
+      required: true
   - type: input
     id: version
-    attributes: { label: '@developerz.ai/ts23d version + bun --version' }
-    validations: { required: true }
+    attributes:
+      label: Versions
+      description: The output of `bun run t3d --version` and `bun --version`, and your operating system.
+    validations:
+      required: true

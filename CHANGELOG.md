@@ -10,6 +10,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- Recipes that call `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` when built with the installed package; every runtime now gets the same copy of the library (D633).
 - `bun run verify --only lint` was green on a clone without `node_modules`: `bunx biome` had run an unrelated npm package (D629).
 
 ## [0.22.0] - 2026-12-07

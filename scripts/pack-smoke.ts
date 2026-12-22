@@ -61,13 +61,15 @@ export function tarballProblems(files: readonly string[], targets: readonly stri
   return problems;
 }
 
-const RECIPE = `import { box, defineAsset } from '${NAME}';
+/** Its own material too: the CLI and the recipe must share one library copy, hence one registry (D633). */
+const RECIPE = `import { box, defineAsset, defineMaterial } from '${NAME}';
+defineMaterial({ id: 'smoke_paint', roughness: 0.4 });
 export const stack = defineAsset({
   name: 'stack',
   kind: 'prop',
   budget: { triangles: [24, 24, 24] },
   build: (ctx) => {
-    ctx.part('base', box({ size: [1, 1, 0.5], color: [0.5, 0.4, 0.3] }));
+    ctx.part('base', box({ size: [1, 1, 0.5], color: [0.5, 0.4, 0.3], strip: 'smoke_paint' }));
     ctx.part('top', box({ size: [0.6, 0.6, 0.4], at: [0, 0, 0.5], color: [0.3, 0.4, 0.5] }));
   },
 });

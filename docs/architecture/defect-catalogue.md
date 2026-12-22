@@ -519,6 +519,8 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D630 | A symlink `bun` into one machine's `/tmp` was committed at the repo root for five weeks | `git add -A` took an agent's scratch link; nothing looked at tracked links | every tracked symlink must resolve inside the repo: `scripts/public-tree.test.ts` | shipped |
 | D631 | CI shards drifted up to 2× apart, and 82 test files had no cost | shard costs were two committed files someone had to re-measure | a unit's stored pass carries what it cost, and CI plans from it: `scripts/ci-plan.test.ts` | shipped |
 | D632 | On 2027-01-15 a date in the code would have failed 72 of 76 assets (281 critique scores under 8) with no change to any of them | a judgement score was scheduled to become a hard gate; a green build then depended on writing 8 | the gate fails an asset without a valid critique, today and undated, and prints scores: `scripts/lib/critique.test.ts` | shipped |
+| D633 | With the installed package, every recipe that calls `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` (15 of the shipped recipes, npm 0.22.0) | the CLI ran from `dist/` while the `bun` export condition sent the recipe's import to `src/`: two library copies, two material registries | no `bun` condition, and the packed-consumer recipe defines a material: `scripts/pack-smoke.ts` | shipped |
+| D634 | The asset-request issue form was not offered on GitHub, with blank issues turned off | its YAML did not parse, and nothing read the forms | forms are parsed and held to GitHub's keys: `scripts/issue-forms.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).
