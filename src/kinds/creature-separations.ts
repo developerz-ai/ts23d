@@ -17,7 +17,8 @@ function onSurface(f: (p: Vec3) => number, x: number, z: number, far: number): V
   return null;
 }
 
-export function separations(b: Bones, before: readonly SculptEdit[]): SculptStroke[] {
+/** `bared` 0..1 scales the grooves: how much of the muscle the coat lets show. */
+export function separations(b: Bones, before: readonly SculptEdit[], bared = 1): SculptStroke[] {
   const m = new Map(trunkMuscles(b).map((q) => [q.name, q]));
   const tri = m.get('triceps_long');
   const bic = m.get('biceps_femoris');
@@ -35,7 +36,7 @@ export function separations(b: Bones, before: readonly SculptEdit[]): SculptStro
     depth: number,
   ): SculptStroke | null => {
     const path = pts.map((p) => onSurface(f, p[0], p[2], far)).filter((p): p is Vec3 => p !== null);
-    return path.length >= 2 ? { stroke: 'crease', path, radius, depth } : null;
+    return path.length >= 2 ? { stroke: 'crease', path, radius, depth: depth * bared } : null;
   };
   // Caudal border of the triceps: behind its belly, from the scapula's caudal angle to the elbow.
   const back = (t: number): Vec3 => v3.add(v3.lerp(tri.from, tri.to, t), [-tri.width * 0.9, 0, 0]);

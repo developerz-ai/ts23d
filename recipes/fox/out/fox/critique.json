@@ -1,108 +1,105 @@
 {
   "asset": "fox",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Tall ears, narrow muzzle, black stockings and the long white-tipped brush name the fox from every view.",
+      "score": 7,
+      "reason": "Big ears, needle muzzle, level brush with a white tip: a fox in every view. The barrel is heavy for a red fox and the neck runs into it without a break.",
       "fixes": [
-        "shorten the ears a little: they are the largest thing about the head"
+        "slimmer chest from the side",
+        "a narrower throat"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Length, brush and leg proportions sit well beside the photographs; the ears are tall and the forehead bulges over the eyes.",
+      "score": 6,
+      "reason": "Head, ears and brush measure right; trunk deep and legs short beside the photos, nearer a stout dog.",
       "fixes": [
-        "lower the brow bulge",
-        "ears 10 % shorter and wider at the base"
+        "chest depth 0.5 of the shoulder height"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "With the white flecks and pink frost gone the coat is one russet pile with darker guard hair, cream underside and black legs (hero.png); fur reads as fur. Ear backs and face are smooth and slightly waxy.",
+      "score": 6,
+      "reason": "Rust, cream and black blocks are right and the brush is good. On the flank the cards lie flush over a mottled painted skin.",
       "fixes": [
-        "velvet cards on the ear backs",
-        "less sheen on the face"
+        "more lift on the flank cards",
+        "finer value noise in place of the broad mottling"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Dense pile, clumped guard locks, brush, lidded eyes with a slit pupil, whiskers; the ear shell's rim is lumpy and a few long cards stand off the withers (raking_detail.png).",
+      "reason": "Slit pupils in dark almond lids, black stockings, white muzzle and cheek. Forehead and bridge are smooth.",
       "fixes": [
-        "smooth the ear rim",
-        "shorten the stray guard cards on the topline"
+        "denser velvet on the forehead"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Pale clay on the paws fading up the stockings and matted flanks; removing the snow and the muzzle scar took the most obvious story with it and nothing replaced it.",
+      "reason": "Clay on the paws and wrists, damp belly.",
       "fixes": [
-        "damp clumps along the belly fringe",
-        "burrs or a torn lock in the brush"
+        "mud up one flank"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps outline, stockings and tail tip with a clean russet body; a pale slash shows at the far shoulder where the leg tube enters the body, and the nose is a cone.",
+      "reason": "LOD2 holds the ears, stockings, white tip and leg shape; the flank is one flat red.",
       "fixes": [
-        "match the leg tube's first ring to the body's normal and tone",
-        "blunt the far muzzle"
+        "a darker back at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 86.6k / 27.8k / 3.9k, inside the band, no warnings.",
+      "reason": "QA PASS at 90.9k / 27.5k / 3.87k.",
       "fixes": [
-        "fewer cards under the belly where nobody looks"
+        "LOD2 is close to its ceiling: fewer cards on the brush"
       ]
     }
   },
   "renders": {
-    "hero.png": "31f6acebf01b751b07009e146577e4d2187a740b4842b952ff8abe7d5ddfbf85",
-    "sheet.png": "d80a104d72a0c985b61c6e22578d6b8a42bf62bb029f453cbc28eafeb29e6eee",
-    "raking.png": "2e8994fe93db059b4d17bf03b39ff78cfadd824adfd19abe2b36e1779b8482b2",
-    "raking_detail.png": "00b1f5f1e39493fbd0a08e777abd61d7a658d3853a491d056bc544b6c4815f8a",
-    "lods.png": "860bd6ca98b94a18bdc238994cf43e765fce76afa72f3ab0c0730b959d454038",
-    "silhouette.png": "20843a58fd52c183a35fbc5f56b401b749e689430c6a5aa88afb374938d685b7",
-    "value.png": "df92cb3004adb1e69d351abfc7761216cdefd24dae10717d657ac89728494767",
-    "detail.png": "837441c228f550c403d313f2e32e355186e20ccbdc6c95c9673ca58bc9d1d1e6"
+    "hero.png": "5fc3cde573b2680f1fa81fc0e89c667139ec025d77b00d97d03c619ed7f56eee",
+    "sheet.png": "f4223c1b48221ca78033613965f30108f20f6917e57cf2d392cbf95e12530382",
+    "raking.png": "e2c76ce453daca974c51877013050214e3a2521bc22466361f986c8f48816c35",
+    "raking_detail.png": "276c7a55ab479a251f9b5143abe6d9a83c5fb75f192327780c9bcde2d13b0eb5",
+    "lods.png": "ec6a7b619f7d09761d6aa560326ca1a2e4fe638d69df20446e6d873213478525",
+    "silhouette.png": "2c7946ca450366460e2aa5732f8d5066a3330c13ffd99f05ad81b3f5b5a06a5e",
+    "value.png": "e5207a27e939fca1370a8168523d7480fb5de25887fb4a5c9f5e51be099bc313",
+    "detail.png": "881f14199071d01d2f1893d7c1ed24991d8b947ab3f263f1ab0dc63fd4d34abb"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.892
+        "iou": 0.905
       },
       {
         "view": "side",
-        "iou": 0.885
+        "iou": 0.919
       },
       {
         "view": "3/4",
-        "iou": 0.89
+        "iou": 0.918
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
         153,
-        185
+        192
       ],
-      "focalShare": 0.006,
-      "focalArea": 0.132,
+      "focalShare": 0.077,
+      "focalArea": 0.122,
       "top": [
         {
           "part": "fur",
-          "share": 0.864
+          "share": 0.8
         },
         {
           "part": "body",
-          "share": 0.131
+          "share": 0.123
         },
         {
           "part": "head_fur",
-          "share": 0.005
+          "share": 0.047
         }
       ],
       "declared": [
@@ -110,25 +107,25 @@
       ]
     },
     "rest": {
-      "share": 0.075,
-      "spread": 0.382,
+      "share": 0.048,
+      "spread": 0.353,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.196,
+      "rise": 0.215,
       "bands": [
-        0.216,
-        0.235,
-        0.321,
-        0.349,
-        0.355
+        0.224,
+        0.239,
+        0.331,
+        0.364,
+        0.377
       ]
     },
     "shape": {
-      "acuteShare": 0.377,
-      "straightShare": 0.47,
-      "taper": -0.518,
-      "shape": "aggressive",
+      "acuteShare": 0.309,
+      "straightShare": 0.539,
+      "taper": -0.589,
+      "shape": "stable",
       "declared": "friendly"
     }
   }

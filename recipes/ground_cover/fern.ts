@@ -11,11 +11,11 @@ import {
   type Rng,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { cellUv } from '../_lib/surface/cells.ts';
 import { add, Cards, cross, dot, fitted, lerp, mul, type Rib, settle, sub, unit } from './cards.ts';
 import {
   BLADE,
   BLADE_CELLS,
-  cellUv,
   FROND,
   FROND_CELLS,
   FROND_PAIRS,

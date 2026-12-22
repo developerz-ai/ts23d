@@ -1,8 +1,8 @@
 // Stylised elf bust — an original design in the fantasy-MMO idiom (no specific character): the
 // measured human proportions made slender (narrow jaw, pointed chin, high cheekbones, refined
 // nose, almond eyes) with long pointed ears built on human ear anatomy (helix, antihelix, concha,
-// tragus, lobe) and the helix drawn out to a swept point; long pale-gold hair as sculpted locks
-// falling behind the ears; green gold-trimmed tunic with a high collar, teal cloak, silver clasp;
+// tragus, lobe) and the helix drawn out to a swept point; long pale-gold hair
+// falling behind the ears; a moss-green silk tunic, a gold-corded capelet and a silver leaf clasp;
 // a turned plinth. Sculpted by the shared bust library; dossier: recipes/elf_head/README.md.
 
 import { defineAsset, headClips } from '@developerz.ai/ts23d';
@@ -21,7 +21,7 @@ export const elf_head = defineAsset({
   name: 'elf_head',
   kind: 'character',
   description:
-    'Stylised elf bust: slender face, high cheekbones, almond eyes, long swept pointed ears with real ear structure, long hair as sculpted locks, gold-trimmed tunic, teal cloak, silver clasp',
+    'Stylised elf bust: slender face, high cheekbones, almond eyes, long swept pointed ears with real ear structure, long golden hair, green silk tunic, slate-blue capelet with a pointed gold-corded hem, silver leaf clasp',
   tags: ['character', 'fantasy', 'elf', 'bust', 'sculpt'],
   license: 'CC0-1.0',
   sources: [
@@ -29,7 +29,7 @@ export const elf_head = defineAsset({
     'docs/research/head-analysis.md (human anchor ratios, Lee Perry-Smith scan, CC BY 3.0)',
   ],
   // Design spec (an invented character): overall size as built; the measure is the eye spacing.
-  // (Width is the cloaked shoulders, sawn off at the shoulder point; length nose tip → the hair's fall.)
+  // (Width is over the capelet on the shoulders; length nose tip → the hair's fall.)
   real: {
     length: 0.283,
     width: 0.316,

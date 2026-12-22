@@ -3,9 +3,9 @@
 // nasolabial folds (races with lines), a long nose's root, each ear's midline and rims; the
 // nuchal furrow and the armpits; the bust cut's rim.
 
-import type { Field, IntendedCrease } from '@developerz.ai/ts23d';
+import type { IntendedCrease } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
-import { creaseAt, creaseCurve, edgeCreases, MAX_CREASE } from './creases.ts';
+import { creaseAt, creaseCurve, MAX_CREASE } from './creases.ts';
 import { type EarSpec, earFrame } from './ear.ts';
 import { type HeadSpec, HUMAN, type Landmarks } from './head.ts';
 import { at } from './kit.ts';
@@ -165,20 +165,4 @@ export function torsoCreases(
       ),
     );
   return out;
-}
-
-/** The bust's cut: the socle rim where the flanks meet the flat base. */
-export function cutCreases(body: Field, cutZ: number, part = 'bust'): IntendedCrease[] {
-  return edgeCreases(
-    'cut_rim',
-    part,
-    body,
-    (p) => p[2] - (cutZ + 0.004),
-    [
-      [-0.4, -0.4, cutZ - 0.01],
-      [0.4, 0.4, cutZ + 0.02],
-    ],
-    0.025,
-    'the bust cut: the flanks turning onto the flat base on the plinth',
-  );
 }

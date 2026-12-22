@@ -10,6 +10,7 @@
 // scratches against trees.
 
 import type { Vec3 } from '@developerz.ai/ts23d';
+import type { Cut } from '../_lib/creature/hybrid/rest.ts';
 import { offset, py, rgb } from '../_lib/creature/texture-paint.ts';
 
 export interface RestBone {
@@ -20,20 +21,47 @@ export interface RestBone {
 /** Seeds of the noise fields: change one and that effect re-rolls. */
 const SEED = { coat: 11, mud: 23, splash: 37, rub: 41, scar: 53, lock: 67 } as const;
 
+/** Three rakes across the right shoulder (the side the hero shot shows), 4.5 cm apart, cut by
+ *  planes leaning back; one long cut on the left flank. */
+function scarsAt(bone: (name: string) => RestBone, h: number): { rakes: Vec3[]; old: Vec3 } {
+  const rake = offset(bone('fore_r_0').head, [-0.04 * h, -0.1 * h, -0.08 * h]);
+  return {
+    rakes: [-1, 0, 1].map((k) => offset(rake, [k * 0.045 * h, 0, k * 0.015 * h])),
+    old: offset(bone('spine_1').head, [0.2 * h, 0.2 * h, -0.2 * h]),
+  };
+}
+
+/** The scars the paint body cuts, for mend.ts to take back out: the rakes, then the flank's. */
+export function bearCuts(bone: (name: string) => RestBone, h: number): Cut[] {
+  const { rakes, old } = scarsAt(bone, h);
+  const stroke = (at: Vec3, normal: Vec3, half: number, reach: number, seed: number) => ({
+    at,
+    normal,
+    half: half * h,
+    reach: reach * h,
+    wobble: 0.01 * h,
+    seed: SEED.scar + seed,
+  });
+  const lean: Vec3 = [0.86, 0, 0.5];
+  const slant: Vec3 = [0.55, 0, -0.83];
+  return [
+    ...rakes.map((at, k) => ({
+      skin: stroke(at, lean, 0.015, 0.27 - 0.04 * k, k),
+      lip: stroke(at, lean, 0.036, 0.28 - 0.04 * k, k),
+    })),
+    { skin: stroke(old, slant, 0.012, 0.2, 5), lip: stroke(old, slant, 0.026, 0.21, 5) },
+  ];
+}
+
 /** The paint body (Python, after KIT and RELIEF). `bone` reads the asset's rest skeleton. */
 export function bearPaint(bone: (name: string) => RestBone, height: number): string {
   const h = height;
   const head = bone('head');
-  const shoulder = bone('fore_r_0').head;
   const flank = bone('spine_1');
   const hip = bone('hind_r_0').head;
   const croup = bone('spine_0').head;
   const paws = ['fore_l', 'fore_r', 'hind_l', 'hind_r'].map((l) => bone(`${l}_3`).head);
-  // Three rakes across the right shoulder (the side the hero shot shows), 4.5 cm apart, cut by
-  // planes leaning back; one long cut on the left flank.
-  const rake: Vec3 = offset(shoulder, [-0.04 * h, -0.1 * h, -0.08 * h]);
-  const scars = [-1, 0, 1].map((k) => offset(rake, [k * 0.045 * h, 0, k * 0.015 * h]));
-  const old: Vec3 = offset(flank.head, [0.2 * h, 0.2 * h, -0.2 * h]);
+  const { rakes: scars, old } = scarsAt(bone, h);
   // The patch rubbed bare: the right flank behind the ribs, at the height a trunk is leant on.
   const bare: Vec3 = offset(flank.head, [0.1 * h, -0.3 * h, -0.2 * h]);
   const seg = (n: string) => `(${py(bone(n).head)}, ${py(bone(n).tail)})`;

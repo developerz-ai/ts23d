@@ -1,63 +1,119 @@
 {
   "asset": "hydra",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Five necks rise and fan out with spiked crests and differently horned heads, and the dorsal spines are now large enough to read along the back in SIDE and hero.png.",
+      "reason": "Five necks fanned from one pair of shoulders with five different heads: a hydra at any size.",
       "fixes": [
-        "vary neck lengths and poses so the heads do not fan symmetrically in FRONT"
+        "cross two necks so the fan is less even"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "The trunk is now a rounded barrel in TOP with shoulders and hips and a taper into the tail; legs sit under the body and carry it.",
+      "score": 6,
+      "reason": "The green ball is gone: the necks rise from one pale scaled chest that runs shoulder to shoulder. It still swells as a round breast, the necks are tubes of nearly one width and the legs splay like a table's.",
       "fixes": [
-        "deepen the chest under the neck root in SIDE so the necks grow out of mass"
+        "flatten the breast into a keel",
+        "thicken each neck at its root",
+        "elbows under the shoulders"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Olive skin with darker dorsal saddles, a visible scale pattern on necks and flanks in hero.png, pale horns and dark claws, lighter belly; skin, horn and claw still share one sheen.",
+      "score": 6,
+      "reason": "Glossy scales, dark saddles and a horn-coloured underside read as reptile; the scale pattern is one size everywhere.",
       "fixes": [
-        "separate keratin roughness for horns and claws",
-        "scale normal on the back so scales catch raking light"
+        "larger scales on the back, finer on the necks"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Crest spikes along every neck, open mouths with teeth, horns, claws and belly scutes hold at third person.",
+      "score": 6,
+      "reason": "Horned and crested heads with teeth and tongues are the best part; where neck meets shoulder the surfaces simply cross, with no fold or web.",
       "fixes": [
-        "scale rows on the flanks",
-        "tongues and gums in the open mouths"
+        "skin folds between the neck roots"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Darker feet and one pink scar patch on the flank; no chipped horn or scarred neck visible.",
+      "reason": "Mud on the feet and a pink bitten flank that reads as a stain.",
       "fixes": [
-        "mud on the feet and lower belly",
-        "a chipped horn and a scarred neck"
+        "a rougher, darker edge to the bite"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps all five necks, horns and the outline; heads simplify without popping.",
+      "score": 7,
+      "reason": "LOD2 keeps all five heads and the colour at 7.0k.",
       "fixes": [
-        "keep the dorsal saddle colour bands at LOD2"
+        "rounder far jaws"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "161k / 39k / 7k triangles (from 210k), 2 draws; still above a ~120k hero-creature LOD0.",
+      "reason": "QA PASS at 161k / 38.6k / 7.0k.",
       "fixes": [
-        "cut neck and tail ring counts so LOD0 lands near 120k"
+        "LOD0 is heavy for what shows: thin the necks' rings"
       ]
     }
   },
   "renders": {
-    "hero.png": "8ddde7eb64d9078dac53dd56da04db0012ff2c957928ccb6d45900e63d1a7be6",
-    "sheet.png": "d464df34bc82d7c6b721e1f0bb4dab4da966951249ee1032b0ddb3fc005a94a8"
+    "hero.png": "81b966ab48e807a5db649bf9e78bbc271020c92485c4c80fc46cc50d1f891788",
+    "sheet.png": "ed848bb91f1150f78a75abd60f5a42e925817acf19f78de6b9a3fb9f5ad337b5",
+    "raking.png": "cac3bea0036c91f5ac0789a5ef68baf688cef90b2fdcfe690cd8e4ccfd584597",
+    "raking_detail.png": "e107f034fb095163d161949729b72f4c4e163fdaa83c04623919082567289e30",
+    "lods.png": "0613d43b8fdcde8dfc6b9a75d746e4fcf54f3e4f7808c0336b7ef8c63bb37234",
+    "silhouette.png": "b95d73f30ff537f3ecdc0d2feef2d1eb21d5e609ec6f204090907657a93f6fd3",
+    "value.png": "69229b014fabd78d127ba08d5d0c8472debeeebf45282d2bbf246a967ad369f3",
+    "detail.png": "01faa50dd0ad8bc0d33defa390d4a778d2310def009b7c371d67dc484e347b53"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.947
+      },
+      {
+        "view": "side",
+        "iou": 0.928
+      },
+      {
+        "view": "3/4",
+        "iou": 0.94
+      }
+    ],
+    "focal": {
+      "peakPart": "jaws",
+      "peak": [
+        401,
+        95
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "jaws",
+          "share": 0.309
+        },
+        {
+          "part": "heads",
+          "share": 0.218
+        },
+        {
+          "part": "spines",
+          "share": 0.18
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.14,
+      "spread": 0.435,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.395,
+      "straightShare": 0.368,
+      "taper": 0.737,
+      "shape": "aggressive"
+    }
   }
 }

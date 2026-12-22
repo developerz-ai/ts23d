@@ -23,6 +23,11 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- Every recipe README states its measured triangles per LOD, generated with the preview, so the numbers are never out of date.
+- All eight dressed busts wear clothes cut on the body, with thickness, hems, folds, stitching and trims, and end in the socle; hair lies on the scalp, pupils are round, far faces keep brow, nose and lips. `human_head` uses card hair instead of a cached Blender groom.
+- Animals built with the creature kind have heads from measured profiles, almond lids, thin ears, a nose with nostrils, a straight waist and fur on the crown. **Breaking:** `HeadBare.ears` (a height) is now `HeadBare.ear` (`root`, `tip`, `half`, `face`). New exports: `headComb`, `inCup`, `isBareSkin`, `onEar`.
+- wolf, fox, brown_bear, amur_tiger, hydra, dragon, bluefin_tuna, great_white and the three hybrids: new coats, faces, colours and far meshes. `joint_demo` is a bench model of the socket, flush and grip joints; the RTS soldier wears flat plates, the worker a coat that hangs in folds.
+- Asteroids, boulders, the sunstone deposit and the terrain tiles: rock painted at life size, with broken faces, on ribbons that never fold; mountain spurs are unevenly spaced. Asteroid LOD1 and LOD2 fit the rock budget.
 - GLB export is up to twice as fast, and `t3d build` prints what the exporter warns about: with `--profile godot` that includes node and clip names Godot's importer would act on.
 - QA runs about 3× faster over eleven large recipes (oak 14×, pine 13×, city_block 9×), with the same findings. A missing part in `measures`, `connect.to` or a check selector suggests the closest name.
 - `t3d build` keeps painted trim sheets between runs: a repeat build paints nothing, and a first build shows its images before the sheet, in about half the time.
@@ -30,7 +35,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `steel_painted` is a whole, clean paint film: wear it with `weather()`. `sand` lies flat.
 - `assertNoBleed` fails a strip that holds its neighbour's texels; it no longer asks for a repeated margin.
 - `extrudeSvg` refuses a bevel the drawing has no room for and names the largest that fits; `sweep` refuses a path that doubles straight back.
-- For contributors: `bun run shots`, `renders` and `recipes` also take an asset's name (`face_elf`), and a shoot draws the small images while the hero is traced.
+- For contributors: every maintainer script answers `--help` and refuses a flag it does not know (`--flag=value` too, with the spelling that works) (`bun run shots --help` used to render the whole gallery); `bun run shots`, `renders` and `recipes` also take an asset's name (`face_elf`), and a shoot draws the small images while the hero is traced.
 - The npm package leaves out finished plans, old changelogs and the defect catalogue.
 - Assets rebuilt or refined after a fresh look at every render, with honest scores in each `critique.json`:
   - Trees: oak, Scots pine and coconut palm have filled crowns grown from leaf masses and bark that runs up the trunk; the city block has real street trees.
@@ -59,7 +64,11 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ### Fixed
 - A sculpt field edit's declared `lipschitz` now also sets the slope used for meshing; `extrudeSvg` refuses bevels that fold a thin arm, a thin wall or a tight corner; `defineCreature` keeps its own copy of the spec.
 - A material whose texture graph failed can be defined again under the same id once it is corrected.
+- Creature kind: far forelegs no longer pinch off under the chest, big round ears pass QA, animals of a few grams build with their eyes in place, and a head preset alone seats the eyes as its family does.
 - Weathered wood shows fine splits instead of dark smudges, and every board joint is drawn evenly.
+- Contact sheets and thumbnails cut leaves, hair and fur from the full-size sheet, so far LODs show leaves instead of squares.
+- Palm and pine: far foliage keeps its area under an engine's own mips.
+- Coat relief no longer tears an animal's toes open.
 - `roof` draws every ridge cap once, and the edge of a `hull` deck wears planks only.
 - Face busts: hair roots on a closed head. Up to a third of the cards grew unseen inside the skull, and some came out through the throat or forehead. Long hair can no longer lie over the throat.
 - GLB export refuses NaN, out-of-range indices and unusable sound settings with a `T3D_*` error instead of writing a broken file; normals are unit length and unused joints are 0; damaged GLBs no longer hang or crash the finish step.

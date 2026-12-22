@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ material_swatches** in 3D](https://developerz-ai.github.io/ts23d/material_swatches/) | [![material_swatches beauty render](out/material_swatches/hero.png)](out/material_swatches/hero.png) | [![material_swatches contact sheet](out/material_swatches/sheet.png)](out/material_swatches/sheet.png) |
+| [**▶ material_swatches** in 3D](https://developerz-ai.github.io/ts23d/material_swatches/)<br>23.5k / 1.36k / 618 triangles | [![material_swatches beauty render](out/material_swatches/hero.png)](out/material_swatches/hero.png) | [![material_swatches contact sheet](out/material_swatches/sheet.png)](out/material_swatches/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

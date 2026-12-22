@@ -21,7 +21,7 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    65654,
+    65510,
     12886,
     740
   ],
@@ -212,15 +212,15 @@
   "hitboxes": [
     {
       "bone": "spine_0",
-      "radius": 0.20677,
-      "height": 0.048639,
-      "coverage": 0.9536
+      "radius": 0.193124,
+      "height": 0.061934,
+      "coverage": 0.9695
     },
     {
       "bone": "spine_1",
-      "radius": 0.122886,
-      "height": 0.087586,
-      "coverage": 0.9766
+      "radius": 0.125106,
+      "height": 0.085356,
+      "coverage": 0.9761
     },
     {
       "bone": "spine_15",
@@ -296,14 +296,14 @@
     },
     {
       "bone": "jaw_lower_0",
-      "radius": 0.314029,
-      "height": 0.164057,
-      "coverage": 0.983
+      "radius": 0.313911,
+      "height": 0.164119,
+      "coverage": 0.9816
     },
     {
       "bone": "jaw_upper_0",
-      "radius": 0.260905,
-      "height": 0.042537,
+      "radius": 0.26092,
+      "height": 0.042484,
       "coverage": 0.9656
     }
   ],

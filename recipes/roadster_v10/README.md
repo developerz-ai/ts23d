@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ roadster_v10** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10/) | [![roadster_v10 beauty render](out/roadster_v10/hero.png)](out/roadster_v10/hero.png) | [![roadster_v10 contact sheet](out/roadster_v10/sheet.png)](out/roadster_v10/sheet.png) |
-| [**▶ roadster_v10_open** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10_open/) | [![roadster_v10_open beauty render](out/roadster_v10_open/hero.png)](out/roadster_v10_open/hero.png) | [![roadster_v10_open contact sheet](out/roadster_v10_open/sheet.png)](out/roadster_v10_open/sheet.png) |
+| [**▶ roadster_v10** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10/)<br>154k / 22.6k / 3.06k triangles | [![roadster_v10 beauty render](out/roadster_v10/hero.png)](out/roadster_v10/hero.png) | [![roadster_v10 contact sheet](out/roadster_v10/sheet.png)](out/roadster_v10/sheet.png) |
+| [**▶ roadster_v10_open** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10_open/)<br>154k / 28.3k / 4.48k triangles | [![roadster_v10_open beauty render](out/roadster_v10_open/hero.png)](out/roadster_v10_open/hero.png) | [![roadster_v10_open contact sheet](out/roadster_v10_open/sheet.png)](out/roadster_v10_open/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

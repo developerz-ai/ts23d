@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ palm** in 3D](https://developerz-ai.github.io/ts23d/palm/) | [![palm beauty render](out/palm/hero.png)](out/palm/hero.png) | [![palm contact sheet](out/palm/sheet.png)](out/palm/sheet.png) |
+| [**▶ palm** in 3D](https://developerz-ai.github.io/ts23d/palm/)<br>16.5k / 4.06k / 390 triangles | [![palm beauty render](out/palm/hero.png)](out/palm/hero.png) | [![palm contact sheet](out/palm/sheet.png)](out/palm/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -42,12 +42,14 @@ fibre sheath, coconuts), `leaves` (leaflets), plus `ground` (sand).
   fronds grow from: no post above the crown (`palm.test.ts`). LOD2 is flat colour, LOD0's mean.
 - **Fronds** (`crown.ts`): 25 live and 3 dead fronds up to 4.8 m long, spears upright in the middle, the
   oldest yellowing and hanging below. Every LOD draws the same plan: folded leaflets at LOD0, fewer
-  and wider at LOD1, one folded card from bud to tip at LOD2 (eight triangles).
+  and wider at LOD1, one folded card from bud to tip at LOD2 (eight or twelve triangles) on
+  the painted leaflet comb of `far-frond.ts`: near-white, so green, yellow and dead fronds all keep their
+  leaflets, and tapered, so an engine's mips keep their area (tested).
 - **Coconuts** (`nuts.ts`): four hands on stalks between the frond bases, green-yellow to brown.
 - **Ground**: an irregular patch of matt coral sand on its own strip (the library `sand` strip is wind
   ripples, which read as planks at this size); LOD2 flat colour.
-- 32 px silhouette IoU of LOD2 against LOD0: 0.79 / 0.80 / 0.82 (0.74 / 0.64 / 0.74 before).
-- Budget 25k / 6k / 400: 16.5k / 4.1k / 330 triangles.
+- 32 px silhouette IoU of LOD2 against LOD0: 0.79 / 0.79 / 0.82.
+- Budget 25k / 6k / 400: 16.5k / 4.1k / 390 triangles.
 - **Hero**: `hero: { elDeg: 3 }`, looking up under the frond bases.
 
 ## Open questions

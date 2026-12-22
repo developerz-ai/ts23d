@@ -25,9 +25,8 @@ export const COLOUR = {
   belly: hex('#ecebe4'),
   scar: hex('#b49a98'),
   copepod: hex('#8a6434'),
-  lid: hex('#6b747a'),
-  iris: hex('#3e5062'),
-  pupilRing: hex('#8d9aa6'),
+  lid: hex('#20262a'),
+  iris: hex('#16202b'),
   mouth: hex('#6e2f35'),
   gum: hex('#c98488'),
   gumDeep: hex('#8e464c'),
@@ -38,12 +37,15 @@ export const COLOUR = {
   tip: hex('#17191c'),
 } as const;
 
+// The snout is a cone with a small round tip: its sides run straight from 5 cm behind the tip to
+// the eye. Fuller there, the head was an ogive and read as a dome from the front.
 const halfWidth = profile([
   [0, 0],
-  [0.006, 0.046],
-  [0.02, 0.126],
-  [0.05, 0.21],
-  [0.09, 0.272],
+  [0.003, 0.022],
+  [0.01, 0.052],
+  [0.03, 0.126],
+  [0.06, 0.216],
+  [0.09, 0.27],
   [0.14, 0.315],
   [0.2, 0.37],
   [0.28, 0.41],
@@ -58,11 +60,12 @@ const halfWidth = profile([
 ]);
 const halfTop = profile([
   [0, 0],
-  [0.006, 0.032],
-  [0.02, 0.084],
-  [0.05, 0.148],
-  [0.09, 0.205],
-  [0.14, 0.26],
+  [0.003, 0.018],
+  [0.01, 0.038],
+  [0.03, 0.079],
+  [0.06, 0.134],
+  [0.09, 0.183],
+  [0.14, 0.252],
   [0.2, 0.335],
   [0.28, 0.405],
   [0.35, 0.44],
@@ -76,8 +79,9 @@ const halfTop = profile([
 ]);
 const halfBelow = profile([
   [0, 0],
-  [0.006, 0.02],
-  [0.02, 0.05],
+  [0.003, 0.014],
+  [0.01, 0.028],
+  [0.03, 0.062],
   [0.05, 0.09],
   [0.09, 0.135],
   [0.14, 0.215],

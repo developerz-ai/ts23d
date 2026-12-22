@@ -82,14 +82,17 @@ describe('family spec: refuses nonsense first', () => {
 });
 
 describe('eyes face the family orbit angle (Heesy 2004)', () => {
-  it('lid opening and rest gaze turn 90° − convergence off +X: cat 25°, dog 40°, horse 66°', () => {
+  // The orbit is anatomy, the gaze a pose: in front portraits of wolves and bears both pupils look at
+  // the camera, so a measured head at rest looks halfway in from its orbits. Along them it was
+  // wall-eyed.
+  it('the lids open 90° − convergence off +X (cat 25°, dog 40°, horse 66°), the gaze half that', () => {
     const cat: CreatureSpec = { ...DOG, family: 'felid', mass: 5, length: 0.46, height: 0.24 };
     for (const [s, want] of [
       [cat, 90 - 65.4],
       [DOG, 90 - 50.4],
       [HORSE, 90 - 24.4],
     ] as const) {
-      expect(Math.abs(gazeYaw(s) - want)).toBeLessThan(1);
+      expect(Math.abs(gazeYaw(s) - want / 2)).toBeLessThan(1);
       expect(headLayout(bonesOf(s), s).eye.aperture).toBeCloseTo(want, 6);
     }
   });
@@ -102,7 +105,7 @@ describe('eyes face the family orbit angle (Heesy 2004)', () => {
     });
     expect(horse.eye.centre[1] / horse.W).toBeGreaterThan(forward.eye.centre[1] / forward.W);
     // An explicit face.orbit overrides the family.
-    expect(Math.abs(gazeYaw({ ...HORSE, face: { orbit: 65 } }) - 25)).toBeLessThan(1);
+    expect(Math.abs(gazeYaw({ ...HORSE, face: { orbit: 65 } }) - 25 / 2)).toBeLessThan(1);
   });
 });
 

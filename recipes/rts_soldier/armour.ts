@@ -1,50 +1,24 @@
-// The Warden's armour and load: plates laid on the figure's own surfaces (panel.ts), so the cuirass
-// bands wrap the belly, the pauldrons cap the shoulders, the tassets hang over the thighs and the
-// greaves run down the shins, whatever stance the figure drew. LOD2 keeps what the RTS camera
-// reads: pauldrons, chest stripe, tassets, pack and its team flap.
+// The Warden's armour: ceramic plates strapped over a dark arming jacket (plate.ts), laid on the
+// figure's own surfaces, so the breastplate wraps the ribs and the pauldrons cap the shoulders,
+// whatever stance the figure drew; the plates on arms and legs are limb-plates.ts.
+// Every plate is a few planes over a keel with a chamfered edge; dark jacket shows between them. LOD2
+// keeps what the RTS camera reads: pauldrons, chest plate, tassets.
 
-import {
-  box,
-  cylinder,
-  type Lod,
-  type Mesh,
-  merge,
-  normalize,
-  type PartOptions,
-  place,
-  prism,
-  scale,
-  sub,
-  add as sum,
-  type Vec3,
-} from '@developerz.ai/ts23d';
+import { type Lod, type Mesh, merge, type PartOptions } from '@developerz.ai/ts23d';
 import { sleeveOn } from '../_lib/rts/body.ts';
 import type { FigurePoints } from '../_lib/rts/figure.ts';
-import { between } from '../_lib/rts/limb.ts';
-import { hoop, panel, spotOn, strap } from '../_lib/rts/panel.ts';
+import type { Surface } from '../_lib/rts/limb.ts';
+import { hoop } from '../_lib/rts/panel.ts';
+import { type PlateOptions, plate } from '../_lib/rts/plate.ts';
 import type { Arm } from '../_lib/rts/skeleton.ts';
-import {
-  BONE,
-  BONE_DARK,
-  BRASS,
-  CLOTH,
-  ellipsoid,
-  IRON,
-  LEATHER,
-  mirrorY,
-  pebble,
-  SEG,
-  SLATE,
-  TEAM,
-  teamShade,
-  tube,
-} from '../_lib/rts/style.ts';
+import { BONE, BONE_DARK, BONE_EDGE, mirrorY, SEG, TEAM, teamShade } from '../_lib/rts/style.ts';
+import { limbPlates } from './limb-plates.ts';
 
 export type Add = (name: string, m: Mesh, opts?: PartOptions) => void;
 
 const TEAMED: PartOptions = { paint: 'team' };
 /** Metres along the torso's stations of a height over the ground (they start at its waist). */
-const up = (z: number): number => z - 0.985;
+export const up = (z: number): number => z - 0.985;
 
 /**
  * The shoulder a pauldron is made for: an arm hanging a little out, the same on both sides (the plate
@@ -56,272 +30,121 @@ const PAULDRON_ARM: Arm = {
   wrist: [0.02, 0.29, 0.9],
 };
 
-/** One shoulder plate of the stack, `from`..`to` down the arm. */
-const shoulderPlate = (
-  lod: Lod,
-  from: number,
-  to: number,
-  half: readonly [number, number],
-  lift: readonly [number, number],
-  color: Vec3,
-): Mesh =>
-  panel({
-    lod,
-    on: sleeveOn(lod, PAULDRON_ARM, 1, 1),
-    from,
-    to,
-    half,
-    centre: Math.PI / 2,
-    lift,
-    rows: SEG(lod, 5, 3, 2),
-    cols: SEG(lod, 8, 5, 2),
-    color,
+/** One plate of a stack: where it lies and what it is made of; the rest is shared. */
+export type Cut = Pick<PlateOptions, 'from' | 'to' | 'half' | 'lift'> & Partial<PlateOptions>;
+
+/** The left pauldron: a team-colour cap over a team lame, and a bone lame under both. */
+function pauldron(lod: Lod): { team: Mesh; lame: Mesh } {
+  const on = sleeveOn(lod, PAULDRON_ARM, 1, 1);
+  const lame = (o: Cut): Mesh =>
+    plate({
+      lod,
+      on,
+      centre: Math.PI / 2,
+      rows: 1,
+      cols: SEG(lod, 6, 4, 2),
+      color: TEAM,
+      edge: TEAM,
+      under: teamShade(0.3),
+      ...o,
+    });
+  const cap = lame({
+    from: 0.035,
+    to: lod === 2 ? 0.205 : 0.13,
+    half: lod === 2 ? [1.2, 1.5] : [1.05, 1.3],
+    lift: [0.03, 0.05],
+    keel: 0.012,
+    rows: SEG(lod, 3, 2, 2),
   });
+  const second: Cut = {
+    from: 0.118,
+    to: 0.182,
+    half: [1.3, 1.3],
+    lift: [0.034, 0.042],
+    keel: 0.008,
+  };
+  const last: Cut = {
+    from: 0.17,
+    to: 0.228,
+    half: [1.35, 1.25],
+    lift: [0.018, 0.024],
+    keel: 0.006,
+  };
+  return {
+    team: lod === 2 ? cap : merge([cap, lame(second)]),
+    lame: lame({ ...last, color: BONE_DARK, edge: BONE_EDGE }),
+  };
+}
+
+/** The breast in team colour and, near, the belly lames under it; all on the front of the torso. */
+function breast(lod: Lod, on: Surface): { team: Mesh; bone: Mesh[] } {
+  const cut = (o: Cut): Mesh =>
+    plate({ lod, on, rows: 1, cols: SEG(lod, 4, 2, 2), color: BONE, ...o });
+  const red = { color: teamShade(0.92), edge: TEAM, under: teamShade(0.3) };
+  const chest = cut({
+    ...red,
+    from: up(lod === 2 ? 1.0 : 1.185),
+    // Far away it stops at the ring where the breast turns in: one flat quad stays on the plate.
+    to: up(lod === 2 ? 1.31 : 1.41),
+    half: [0.26, 0.44],
+    lift: [0.022, 0.018],
+    keel: lod === 2 ? 0 : 0.014,
+    rows: SEG(lod, 3, 2, 1),
+  });
+  if (lod === 2) return { team: chest, bone: [] };
+  // Three lames down the belly, each tucked under the one above; the middle of each is red.
+  const lames = (lod === 0 ? [1.13, 1.068, 1.006] : [1.09]).map((z, i) => ({
+    from: up(lod === 0 ? z : 1.01),
+    to: up(z + (lod === 0 ? 0.07 : 0.1)),
+    lift: [0.02 - 0.003 * i, 0.014 - 0.003 * i] as const,
+  }));
+  const flank = (s: 1 | -1): Mesh[] => [
+    // A breast plate either side, cut away under the arm.
+    cut({
+      from: up(1.19),
+      to: up(1.4),
+      half: [0.5, 0.36],
+      centre: s * 0.92,
+      lift: [0.02, 0.012],
+      keel: 0.012,
+      rows: SEG(lod, 2, 1, 1),
+      cols: SEG(lod, 4, 2, 2),
+    }),
+    ...lames.map((l) =>
+      cut({ ...l, half: [0.5, 0.5], centre: s * 0.84, cols: 2, color: BONE_DARK }),
+    ),
+  ];
+  return {
+    team: merge([chest, ...lames.map((l) => cut({ ...l, ...red, half: [0.28, 0.28], cols: 2 }))]),
+    bone: [...flank(1), ...flank(-1)],
+  };
+}
 
 export function armour(add: Add, lod: Lod, p: FigurePoints): void {
   const torso = p.on.torso;
-  // Pauldrons: a team-colour cap and, under it, a bone lame.
-  const cap = shoulderPlate(lod, 0.04, 0.185, [1.2, 1.35], [0.028, 0.044], TEAM);
-  add('pauldron_l', cap, TEAMED);
-  add('pauldron_r', mirrorY(cap), TEAMED);
-  // The team stripe down the breastplate, from the collar to the belt.
-  add(
-    'chest_stripe',
-    panel({
-      lod,
-      on: torso,
-      from: up(1.0),
-      // Far away it stops at the ring where the breast turns in: one flat quad stays on the plate.
-      to: up(lod === 2 ? 1.31 : 1.41),
-      half: [0.24, 0.42],
-      lift: [0.02, 0.016],
-      rows: SEG(lod, 5, 3, 1),
-      cols: SEG(lod, 4, 2, 1),
-      color: teamShade(0.92),
-    }),
-    TEAMED,
-  );
-  // Tassets: a plate hanging over the front and outside of each thigh.
-  for (const k of ['l', 'r'] as const) {
-    const on = p.on.legs[k];
-    add(
-      `tasset_${k}`,
-      panel({
-        lod,
-        on,
-        from: 0.035,
-        to: 0.24,
-        half: [0.85, 0.72],
-        centre: 0.72,
-        lift: [0.024, 0.034],
-        rows: SEG(lod, 3, 2, 1),
-        cols: SEG(lod, 6, 4, 1),
-        color: BONE,
-      }),
-    );
-    if (lod === 2) continue;
-    const arm = p.arms[k];
-    // Knee cop and shin guard; the shin guard starts under the cop and stops over the blouse.
-    add(
-      `greave_${k}`,
-      merge([
-        panel({
-          lod,
-          on,
-          from: 0.4,
-          to: 0.53,
-          half: [0.85, 0.85],
-          centre: 0.08,
-          lift: 0.012,
-          dome: 0.026,
-          rows: SEG(lod, 4, 2, 1),
-          cols: SEG(lod, 6, 4, 1),
-          color: BONE,
-        }),
-        panel({
-          lod,
-          on,
-          from: 0.525,
-          to: 0.715,
-          half: [1.05, 0.62],
-          centre: 0.08,
-          lift: [0.01, 0.012],
-          dome: 0.008,
-          rows: SEG(lod, 3, 1, 1),
-          cols: SEG(lod, 6, 4, 1),
-          color: BONE_DARK,
-        }),
-      ]),
-    );
-    // Elbow cop on the point of the elbow: opposite the way the arm bends.
-    const out = normalize(sub(arm.elbow, between(arm.shoulder, arm.wrist, 0.5)));
-    const tip = sum(arm.elbow, scale(out, 0.03));
-    add(`elbow_${k}`, ellipsoid(lod === 0 ? 1 : 2, tip, [0.036, 0.036, 0.044], BONE));
-    // Gauntlet: a flared cuff over the last third of the forearm.
-    add(
-      `gauntlet_${k}`,
-      hoop({
-        lod,
-        on: p.on.arms[k],
-        from: 0.47,
-        to: 0.6,
-        lift: [0.017, 0.01],
-        segments: SEG(lod, 12, 8, 4),
-        color: BONE_DARK,
-      }),
-    );
-  }
+  const shoulder = pauldron(lod);
+  add('pauldron_l', shoulder.team, TEAMED);
+  add('pauldron_r', mirrorY(shoulder.team), TEAMED);
+  const front = breast(lod, torso);
+  add('chest_stripe', front.team, TEAMED);
+  for (const k of ['l', 'r'] as const) limbPlates(add, lod, p, k);
   if (lod === 2) return;
-  const lame = shoulderPlate(lod, 0.165, 0.222, [1.6, 1.5], [0.024, 0.034], BONE_DARK);
-  const plate = (z0: number, z1: number, centre: number, half: number, lift: number): Mesh =>
-    panel({
-      lod,
-      on: torso,
-      from: up(z0),
-      to: up(z1),
-      half: [half, half * 0.96],
-      centre,
-      lift,
-      rows: SEG(lod, 3, 1, 1),
-      cols: SEG(lod, 5, 3, 1),
-      color: BONE_DARK,
-    });
   add(
     'chest_plates',
     merge([
-      lame,
-      mirrorY(lame),
-      // Breast plates either side of the stripe, two belly lames under them, a raised collar.
-      plate(1.2, 1.37, 0.92, 0.42, 0.013),
-      plate(1.2, 1.37, -0.92, 0.42, 0.013),
-      ...(lod === 0 ? [plate(1.09, 1.14, 0, 1.35, 0.008), plate(1.03, 1.08, 0, 1.35, 0.008)] : []),
+      shoulder.lame,
+      mirrorY(shoulder.lame),
+      ...front.bone,
+      // The gorget: a raised collar the helmet's neck guard turns over.
       hoop({
         lod,
         on: torso,
-        from: up(1.468),
+        from: up(1.45),
         to: up(1.505),
         lift: [0.004, 0.018],
         segments: SEG(lod, 16, 10, 6),
-        color: BONE_DARK,
+        color: BONE,
       }),
     ]),
-  );
-}
-
-/** Belt, pouches, shoulder straps. */
-export function webbing(add: Add, lod: Lod, p: FigurePoints): void {
-  if (lod === 2) return;
-  const torso = p.on.torso;
-  const belt = hoop({
-    lod,
-    on: torso,
-    from: 0.004,
-    to: 0.048,
-    lift: [0.018, 0.018],
-    segments: SEG(lod, 18, 12, 6),
-    color: LEATHER,
-  });
-  const worn = (a: number, along: number, lift: number, m: Mesh): Mesh => {
-    const s = spotOn(torso, along, a, lift);
-    return place(m, { at: s.at, yaw: s.yaw });
-  };
-  const pouch = pebble(lod === 0 ? 0 : 2, [0.045, 0.075, 0.095], [0, 0, -0.075], LEATHER);
-  const flap = box({ size: [0.05, 0.079, 0.03], at: [0, 0, -0.006], color: LEATHER });
-  const stud = box({ size: [0.006, 0.014, 0.014], at: [0.027, 0, -0.004], color: BRASS });
-  const carried = lod === 0 ? merge([pouch, flap, stud]) : pouch;
-  add(
-    'belt',
-    merge([
-      belt,
-      worn(0, 0.026, 0.018, box({ size: [0.016, 0.06, 0.05], at: [0, 0, -0.025], color: BRASS })),
-      ...[0.52, 1.02, -0.52, -1.02].map((a) => worn(a, 0.026, 0.034, carried)),
-    ]),
-  );
-  // Over each shoulder: from the belt behind, across the trapezius, down the breast to the belt.
-  const run = strap({
-    on: torso,
-    path: [
-      [up(1.05), 2.6],
-      [up(1.24), 2.52],
-      [up(1.38), 2.32],
-      [up(1.45), 1.95],
-      [up(1.468), 1.4],
-      [up(1.44), 0.98],
-      [up(1.36), 0.64],
-      [up(1.2), 0.5],
-      [up(1.04), 0.44],
-    ],
-    width: 0.034,
-    thick: 0.024,
-    color: LEATHER,
-  });
-  add('webbing', merge([run, mirrorY(run)]));
-}
-
-/** The power pack on the shoulder blades: shell, vents, bedroll and a whip antenna raked back. */
-export function pack(add: Add, lod: Lod, back: Vec3): void {
-  const x = back[0] - 0.05;
-  // Side profile: hollowed for the back, its lid sloping down behind.
-  const shell = prism({
-    profile: [
-      [x + 0.075, 1.07],
-      [x + 0.075, 1.37],
-      [x - 0.075, 1.35],
-      [x - 0.09, 1.12],
-      [x - 0.06, 1.07],
-    ],
-    depth: 0.27,
-    plane: 'xz',
-    color: SLATE,
-  });
-  const body: Mesh[] = [shell];
-  if (lod < 2)
-    body.push(
-      cylinder({
-        radius: 0.055,
-        length: 0.34,
-        segments: SEG(lod, 12, 8, 4),
-        axis: 'y',
-        at: [x - 0.005, 0, 1.025],
-        color: CLOTH,
-      }),
-      tube(1, [x - 0.03, 0.1, 1.36], [x - 0.09, 0.1, 1.9], 0.007, 0.003, IRON),
-    );
-  if (lod === 0) {
-    for (const y of [-0.09, 0.09])
-      body.push(
-        cylinder({
-          radius: 0.058,
-          length: 0.022,
-          segments: 12,
-          axis: 'y',
-          at: [x - 0.005, y, 1.025],
-          color: LEATHER,
-        }),
-      );
-    for (let i = 0; i < 4; i++)
-      body.push(
-        box({
-          size: [0.014, 0.18, 0.018],
-          at: [x - 0.086 + i * 0.003, 0, 1.16 + i * 0.042],
-          color: IRON,
-        }),
-      );
-  }
-  add('pack', merge(body));
-  add(
-    'pack_flap',
-    prism({
-      profile: [
-        [x + 0.085, 1.355],
-        [x + 0.085, 1.395],
-        [x - 0.095, 1.372],
-        [x - 0.095, 1.315],
-      ],
-      depth: 0.3,
-      plane: 'xz',
-      color: TEAM,
-    }),
-    TEAMED,
   );
 }

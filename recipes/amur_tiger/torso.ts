@@ -72,7 +72,7 @@ export function features(lod: number): SculptEdit[] {
     // Ribcage side: the widest point behind the shoulder.
     { shape: 'ellipsoid', at: [0.12, 0.07, 0.67], size: [0.28, 0.088, 0.18], blend: 0.1 },
     // Loose primordial belly fold hanging between the legs (more toward the hind legs).
-    { shape: 'ellipsoid', at: [-0.3, 0, 0.52], size: [0.22, 0.105, 0.07], blend: 0.1 },
+    { shape: 'ellipsoid', at: [-0.3, 0, 0.52], size: [0.22, 0.12, 0.07], blend: 0.15 },
     // Gluteals: the rump's round masses either side of the sacrum.
     {
       shape: 'ellipsoid',

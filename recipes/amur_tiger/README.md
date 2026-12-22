@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/) | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
+| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>148k / 29.9k / 2.99k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
 <!-- /t3d:preview -->
 
 *Panthera tigris altaica* (now *P. t. tigris*, mainland lineage): the largest living cat and the
@@ -120,7 +120,7 @@ mask against black stripes and amber eyes).
 | Body union volume (voxelised field, no double count) | 0.272 m³ | — | test: × density inside 180–306 kg |
 | Limb allometry (Campione & Evans 2012) | humerus + femur ≈ 236 mm → 264 kg | 243 kg | test 0.6–1.6 × |
 | Compile time (this machine) | LOD0 7.9 s · LOD1 1.6 s · LOD2 0.2 s | — | — |
-| Triangles | 144.7k / 29.7k / 3.0k | budget 150k / 30k / 3k | QA |
+| Triangles | as measured above | budget 150k / 30k / 3k | QA |
 
 **Density.** The sculpted surface is the coat, not the skin. The gate fills the mesh with
 `EFFECTIVE_DENSITY` = 1050 − (1050 − 100) × 0.02 m × 14.5 m⁻¹ ≈ 775 kg/m³: mammal flesh
@@ -142,8 +142,10 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   muzzle's front stay sculpted relief + vertex paint on the `plain` strip (the library `fur`
   strip's brown albedo mutes the orange).
 - Whiskers are tapered strands at LOD0/1; LOD2 has none (the pads keep the dark spot rows).
-- Stripe edges stair-step at the 1.3 cm body cell (vertex colour); LOD2 carries six soft broad
-  bands, not the stripes (its faces are 8 cm).
+- Stripe edges stair-step at the 1.5 cm body cell (vertex colour), softened by the undercoat; LOD2
+  carries every second stripe, as a strip laid on the coat (`far-stripes.ts`), and none on the legs
+  or over the spine.
+- The tail and the ears carry no cards (they are parts of their own, and the coat is one part).
 - Face planes: forehead, cheek, bridge, brow and cheekbone blends tightened by about a quarter
   (2026-11-19); the change is slight at hero distance. LOD2 leg tubes are 8-sided; the far budget
   (3 000) leaves no room for colour rings or rounder paws; each tube's top node (shoulder, hip)
@@ -171,8 +173,9 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   the nose; the right ear (the hero's side) carries a notch (`earEdits(lod, true)`: a
   bite 3.4 cm across subtracted from the outer rim). The far mesh takes only the broad layers
   (`worn(…, far)`): flecks and scars alias on 8 cm cells.
-- Coat: strand cards over the painted sculpt (`fur` part, cutout): a short undercoat on the trunk
-  and upper legs (tone 0.82 → 1.24), clumped guard hair on the nape, throat, chest, belly fringe,
+- Coat: strand cards over the painted sculpt (`fur` part, cutout): a dense short undercoat on the trunk
+  and legs (2 300 cards per m², each a quarter lighter or darker than the skin it grows from: at
+  760 in the skin's own value the hide read as orange plastic), clumped guard hair on the nape, throat, chest, belly fringe,
   elbows and breeches, short and close along the back (a smooth topline); the cheek ruff's
   locks, crown fur and the face's velvet on the head (`head_fur`). A card rooted in a stripe
   used to be black for its whole length and lie across the stripe: a floating scratch. Now the
@@ -180,13 +183,14 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   carry a stripe (`color` hooks: `bodyPaint(lod, false)`), so the stripes stay painted on the coat.
   The ruff's cards are cream (they read as grey straw at the skin's shaded value).
 - Whiskers: one tapered strand from each follicle spot on the pads, three over each brow.
-- LOD2 stripes are six soft, vertical, authored bands (`farStripe`), at full strength in the
-  stripe's near-black (at 0.8 they read orange-brown on orange), each two cells wide with an
-  edge a cell soft: the far mesh's 8 cm cells cannot carry 2 cm stripes, sampling them gave
-  random dark triangles, and so did eight slanted bands a cell wide. No leg bands at LOD2.
+- LOD2 stripes are strips laid 1.2 cm over the coat (`far-stripes.ts`), eight triangles each: every
+  second stripe of the near coat on its own line, twice as wide, from beside the spine to the
+  white edge. Painted into the far mesh's 8.6 cm cells a stripe came out as a fat band.
 - Ears: a lobe 5.4 cm deep and 8 cm wide opening forward and a little out, a shallow hollow,
   orange fur round the pale furnishings and black only at the very edge: both ears read as
   rounded ears from a 3/4 camera (the 3.4 cm plate was a disc face-on and a spike edge-on).
+- Waist: from above, 0.85 of the ribs (it was 0.7, an hourglass): the loin is 17 cm to a side, the
+  loose belly skin and the winter coat over it.
 - Proportions: brisket ≈ 3 cm deeper and 3 cm longer, its keel moved 2 cm back so the side outline
   drops behind the elbow (`torso.ts`), head × 1.13. The white beard is tucked back under the
   mandible and the chin 1 cm shorter (`jaw.ts`): forward to the chin it read as a pale plate.

@@ -18,19 +18,17 @@
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Granite, forest, meadow and river separate, and the section shows granite and valley fill. The fill's brown is flat and the contacts are drawn, not surveyed.",
+      "score": 7.5,
+      "reason": "Pale granite, mottled and sharp on the walls now, against dark forest and dry meadows.",
       "fixes": [
-        "USGS geologic map for the contacts",
-        "bedding in the fill"
+        "more contrast between fresh and weathered sheets"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "7,600 conifers, water streaks and pale sheets on the walls. No boulders, no waterfalls, no roads.",
+      "reason": "Half Dome and its shoulder read at once and the walls hold their grain; the face is stepped by the survey's 15 m spacing.",
       "fixes": [
-        "Vernal and Nevada Falls",
-        "talus boulders under the walls"
+        "z14 survey tiles for the face"
       ]
     },
     "wear": {
@@ -56,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "76ae213b1ac303c30483f3c1127d9db801608cf3961848e6fce0fb3acf0d9eeb",
-    "sheet.png": "2364aac703fb5da7610e06bcf50f2df8b67104d6c39847f1248091e9689c748a",
-    "raking.png": "01ed066f1bf8914d7eb529c4e2a248e188e194fda11cb17fd60300a67ff1f9f0",
-    "raking_detail.png": "a6480c31b97bbb36507de6f5785af45c355bb9f88974fa227dd2247b6df7b032",
-    "lods.png": "8687b9ff088ee3b16e0ba5d85490d57b020fd6d2565c7766ce401d218f2b7ab0",
+    "hero.png": "e134c22fecf047b8696019d6f8f76a58a89438f67687c53406db9109093547d5",
+    "sheet.png": "4f960e28adef0b00d0cdbdc440148332cf1af7a2b8b44d7797af8d4ac5b7632a",
+    "raking.png": "0b9f66d867848f0e668e881d03bb073025d8f24a84e7540362647cead78d323b",
+    "raking_detail.png": "eb5f89b4bdae505da91ae6c9d1e00f1b87cfa3b59592af676f7eca27ec5a7301",
+    "lods.png": "b9ee6abd518984e60db05a4d1807d499ca365507e79af8bfa8b2a39b7799ee6f",
     "silhouette.png": "23db24283ed8d028fea1d24bb81c615d4f81e34874b90d7b0cc38cc9cf225bea",
-    "value.png": "e28f580870e8df1edc8493d393afac2b4bd7bb7ab711e6f0ef1ecac5994cb44c",
-    "detail.png": "6b758ff8965827b67832cfc431f65f63027c602e473cbaaa14af1779e7eba040"
+    "value.png": "3ae22ef99c0bcde6fd5f983f4023bb286f38e01273f3a270282a893415bb35a7",
+    "detail.png": "3bee64e2408f199548ac372d64b77d5bd90e12c4d3286e14e4c967fe5727777e"
   },
   "metrics": {
     "silhouette": [
@@ -83,26 +81,30 @@
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        597,
-        155
+        399,
+        280
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.791
+          "share": 0.779
         },
         {
           "part": "forest",
-          "share": 0.209
+          "share": 0.22
+        },
+        {
+          "part": "river",
+          "share": 0.001
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.376,
-      "spread": 0.787,
+      "share": 0.375,
+      "spread": 0.789,
       "min": 0.25
     },
     "shape": {

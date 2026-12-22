@@ -4,8 +4,8 @@
 // neighbour. When that mip is too coarse to hold two texel rows of the strip, the sample is the
 // row's (or cell's) MEAN linear albedo instead: exact, noise-free, independent of U (strips tile
 // along U) and what the texture converges to at a distance. Means and mips are alpha-weighted, so
-// a cutout strip or leaf cell gives the colour of its visible texels. The silhouette of a cutout
-// card is the per-pixel alpha test `cutAt` against the sheet's own texels (D300).
+// a cutout strip or leaf cell gives the colour of its visible texels. A cutout card takes both its
+// silhouette and its colour from finer texels instead (sheet-cutouts.ts, D300).
 
 import type { CompiledAsset } from '../core/index.ts';
 import {
@@ -20,7 +20,9 @@ import {
   STRIP_ROWS,
   sheetFor,
 } from '../material/index.ts';
+import { ALPHA_CUT } from './alpha-mips.ts';
 import type { Mip } from './mips.ts';
+import { type Cutouts, cutFrom } from './sheet-cutouts.ts';
 import { SRGB, sheetMips } from './sheet-mips.ts';
 import { regionTall, sample } from './texture.ts';
 
@@ -29,10 +31,10 @@ export interface SheetTones {
   readonly size: number;
   /** Mean linear RGB per region of the sheet (`regionAt`), 3 floats each. */
   readonly means: Float32Array;
-  /** The sheet's albedo bytes: its alpha is the cutout mask. */
-  readonly texels: Uint8Array;
   /** Linear albedo (alpha-weighted, coverage-keeping) mip chain of the sheet. */
   readonly albedo: readonly Mip[];
+  /** What cutout cards are cut from; absent when the pictured assets have none. */
+  readonly cards?: Cutouts;
 }
 
 /** Alpha-weighted mean linear colour of region `r` into out[3r…3r+2]; white when empty. */
@@ -68,7 +70,11 @@ const cache = new WeakMap<
 >();
 
 /** What the contact sheet reads of `sheet`, at least where `regions` lie (default: all of it). */
-export function sheetTones(sheet: PaintedSheet, regions: readonly number[] = ALL): SheetTones {
+export function sheetTones(
+  sheet: PaintedSheet,
+  regions: readonly number[] = ALL,
+  cards?: Cutouts,
+): SheetTones {
   const { size } = sheet;
   const texels = paintedRegions(sheet, regions).albedo;
   const mine = cache.get(sheet) ?? { means: new Float32Array(REGIONS * 3), done: new Set() };
@@ -78,7 +84,8 @@ export function sheetTones(sheet: PaintedSheet, regions: readonly number[] = ALL
     mean(texels, size, r, mine.means);
     mine.done.add(r);
   }
-  return { size, means: mine.means, texels, albedo: sheetMips(sheet, 'albedo', regions) };
+  const albedo = sheetMips(sheet, 'albedo', regions);
+  return { size, means: mine.means, albedo, ...(cards ? { cards } : {}) };
 }
 
 /** Mean linear albedo of the strip row or cell holding (u, v) into out[0..2]: U wraps, V clamps. */
@@ -116,22 +123,30 @@ export function albedoAt(
   out[2] = TAP[2] ?? 1;
 }
 
-/** Alpha byte under which a cutout texel is dropped (glTF `alphaCutoff` 0.5). */
-const CUT = 128;
+const LEAF = new Float32Array(4);
 
 /**
- * True where a cutout card is cut away at (u, v): the nearest texel's alpha is under the cut.
- * U wraps, V clamps, as the hero samples the sheet. Nearest, not filtered: at the contact sheet's
- * scale a card texel is about a pixel, and a point sample keeps the card's alpha coverage.
+ * Linear albedo of a cutout card at (u, v) from mip `level` of its own texels into out[0..2]; false
+ * where the card is cut away, by the hero's test.
  */
-export function cutAt(t: SheetTones, u: number, v: number): boolean {
-  const n = t.size;
-  const x = Math.floor((u - Math.floor(u)) * n) % n;
-  const y = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
-  return (t.texels[(y * n + x) * 4 + 3] ?? 255) < CUT;
+export function cardAt(
+  c: Cutouts,
+  level: number,
+  u: number,
+  v: number,
+  out: Float32Array,
+): boolean {
+  sample(c.albedo, level, u, v, LEAF);
+  if ((LEAF[3] ?? 1) < ALPHA_CUT) return false;
+  out[0] = LEAF[0] ?? 1;
+  out[1] = LEAF[1] ?? 1;
+  out[2] = LEAF[2] ?? 1;
+  return true;
 }
 
 const PREVIEW = { ...DEFAULT_SHEET, size: 512 } as const;
+/** The hero's sheet, which cutout cards are cut from in every picture. */
+const HERO = { ...DEFAULT_SHEET, size: 2048 } as const;
 const preview = liveSheet(PREVIEW);
 
 /**
@@ -143,4 +158,6 @@ const preview = liveSheet(PREVIEW);
  * agree byte for byte.
  */
 export const previewSheet = (assets?: CompiledAsset | readonly CompiledAsset[]): PaintedSheet =>
-  assets ? sheetFor(assets, PREVIEW) : preview.current().sheet;
+  assets
+    ? cutFrom(sheetFor(assets, PREVIEW), () => sheetFor(assets, HERO))
+    : preview.current().sheet;

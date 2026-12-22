@@ -5,6 +5,7 @@
 // `files` leaves them out, and a link to a file that does not ship only makes bundlers warn.
 
 import { rm } from 'node:fs/promises';
+import { command } from './lib/command.ts';
 import { TIERS } from './lib/tiers.ts';
 
 const STATIC_SPECIFIER = /(from\s+(['"])\.{1,2}\/[^'"]+)\.ts\2/g;
@@ -57,4 +58,7 @@ async function build(): Promise<void> {
   console.log(`✔ build: ${result.outputs.length} files → dist/`);
 }
 
-if (import.meta.main) await build();
+if (import.meta.main) {
+  await command(import.meta);
+  await build();
+}

@@ -34,8 +34,8 @@ export interface TorsoSpec {
  * The carved bust's arm cut (≤ 0 = kept): each arm sawn off through the deltoid a finger outside
  * the shoulder point, the saw leaning in toward the socle, leaving a flat oval face — how a stone
  * or bronze bust ends. No arm stub hangs beside the chest for a cloak to balloon round, and the
- * shoulder keeps its own roundness above the cut (a wide soft cut read as a box). Garments are
- * sawn by the same field (layers.ts `cut`), so cloth and body share the face.
+ * shoulder keeps its own roundness above the cut (a wide soft cut read as a box). (A dressed bust
+ * has no such face: its clothes run in to the socle, draped.ts.)
  */
 export function armCut(l: Landmarks, t: TorsoSpec): Field {
   const y0 = t.shoulders + (t.armCut ?? 0.012);

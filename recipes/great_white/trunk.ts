@@ -59,8 +59,9 @@ function trunkPoint(t: number, raw: number, lod: Lod): Vec3 {
   return [p[0], y, c + z + pocket];
 }
 
+const EYE_ANGLE = 1.2;
 export const eyeCentre = (side: 1 | -1): Vec3 => {
-  const p = plainPoint(T_EYE, 1.2);
+  const p = plainPoint(T_EYE, EYE_ANGLE);
   return [p[0], p[1] * side, p[2]];
 };
 
@@ -101,22 +102,27 @@ export function trunkMesh(plan: BodyPlan, lod: Lod): Mesh {
   });
 }
 
-/** Eye: a glossy black ball seated in its dent, a dark blue-grey iris ring round the black pupil,
- *  and the eyelid's thick rim of skin round it (the white shark has no nictitating membrane). */
+/** Eye: a glossy black ball seated in its dent, an iris a shade off black round the pupil, and the
+ *  eyelid's rim of darker skin (the white shark has no nictitating membrane). From any distance it
+ *  is one black disc: a pale band round the pupil made it a button. */
 export function eyeMesh(side: 1 | -1, lod: Lod): Mesh {
   const c = eyeCentre(side);
-  const out = norm(sub(c, [c[0], 0, axisZ(T_EYE)]));
-  const centre = add(c, scale(out, -0.024));
+  // Square to the skin, which slopes in to the snout: aimed straight out from the axis, the ball
+  // stood proud in front and drowned behind.
+  const along = sub(plainPoint(T_EYE - 0.004, EYE_ANGLE), plainPoint(T_EYE + 0.004, EYE_ANGLE));
+  const round = sub(plainPoint(T_EYE, EYE_ANGLE + 0.02), plainPoint(T_EYE, EYE_ANGLE - 0.02));
+  const n = norm(cross(along, round));
+  const outward = n[1] * plainPoint(T_EYE, EYE_ANGLE)[1] < 0 ? -1 : 1;
+  const out: Vec3 = [n[0] * outward, Math.abs(n[1]) * side, n[2] * outward];
+  // Sunk in its dent near; on the coarser trunks, which have none, it has to stand out of the skin.
+  const centre = add(c, scale(out, lod === 0 ? -0.029 : -0.024));
   const R = 0.031;
   const [rings, sides] = lod === 0 ? [10, 18] : lod === 1 ? [4, 8] : [2, 4];
   // Ball poles along the outward axis, so the iris and pupil are rings about it.
   const u0 = norm(Math.abs(out[2]) > 0.9 ? [1, 0, 0] : cross(out, [0, 0, 1]));
   const v0 = cross(out, u0);
-  // Up close, two rings inside the pale band round the pupil (u 0.16–0.2): the even rings skip it.
-  const us =
-    lod === 0 ? stations([...even(0.06, 0.94, rings), 0.165, 0.195]) : even(0.06, 0.94, rings);
   const ball = loft({
-    us,
+    us: even(0.06, 0.94, rings),
     sides,
     strip: 'plastic',
     point: (u, a) => {
@@ -124,9 +130,8 @@ export function eyeMesh(side: 1 | -1, lod: Lod): Mesh {
       const ring = add(scale(u0, dmath.cos(a)), scale(v0, dmath.sin(a)));
       return add(centre, add(scale(out, R * dmath.cos(th)), scale(ring, R * dmath.sin(th))));
     },
-    // Pupil, a thin pale ring round it, the blue-grey iris, then the dark sclera under the lid.
-    color: (_p, _n, u) =>
-      u < 0.16 ? COLOUR.eye : u < 0.2 ? COLOUR.pupilRing : u < 0.34 ? COLOUR.iris : COLOUR.eye,
+    // Pupil, iris, then the dark sclera under the lid.
+    color: (_p, _n, u) => (u > 0.18 && u < 0.34 ? COLOUR.iris : COLOUR.eye),
   });
   if (lod === 2) return ball;
   // The lid: a soft ring of skin hugging the visible rim of the ball.
@@ -139,7 +144,7 @@ export function eyeMesh(side: 1 | -1, lod: Lod): Mesh {
       const rim = add(scale(u0, dmath.cos(th)), scale(v0, dmath.sin(th)));
       const at = add(centre, add(scale(out, R * 0.62), scale(rim, R * 0.84)));
       const r = 0.0075;
-      return add(at, add(scale(rim, r * dmath.cos(a)), scale(out, r * 0.8 * dmath.sin(a))));
+      return add(at, add(scale(rim, r * dmath.cos(a)), scale(out, r * 0.5 * dmath.sin(a))));
     },
     color: () => COLOUR.lid,
   });

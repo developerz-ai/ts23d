@@ -1,64 +1,129 @@
 {
   "asset": "face_orc",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "Mohawk, tusks and heavy shoulders read as an orc; the head sits upright, not hunched.",
+      "score": 7.5,
+      "reason": "Crest, brow shelf, tusks and lapped shoulder armour on one side read as an orc from every side.",
       "fixes": [
-        "push the trapezius higher and the head forward (hunched stance)"
+        "hunch: head 2 cm forward and lower"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "A heavier brow shelf and a flatter, wider nose read as an orc face, and the tusks now rise from the lower jaw in front of the upper lip in FRONT and hero.png instead of hanging from the upper jaw; the eyes still sit high under the brow shelf.",
+      "reason": "Heavy jaw, flat nose and a thick neck hold together. The brow shelf is a straight plank in SIDE and the eyes are small under it.",
       "fixes": [
-        "lower the eyes under the brow shelf and widen the jaw"
+        "break the brow shelf's edge over the nose"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Smooth grey collar band, matte scalp, green skin with pores and mottling that is now even with no streaking, tusks grading from a darker root at a thin gum line to a pale tip, and a green lower lip a little darker than the chin. The crest has a little more strand variation but is still a dark grey mass of flat cards with no sheen in hero.png. Green still washes onto the tunic shoulders above the collar, the tunic is a flat ribbed brown, though the rib now runs unbroken across the near shoulder in hero.png.",
+      "score": 6,
+      "reason": "Hide, iron and bone separate. The skin is an even green with a plastic sheen on the brow and temple in hero.png.",
       "fixes": [
-        "end the skin colour at the collar so no green bleeds onto the tunic shoulders",
-        "a leather or wool strip on the tunic instead of the flat rib"
+        "mottle the skin and roughen the brow"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Upward lower tusks, a crooked gappy row of small stained teeth over a dark mouth slit, cheek scar, crest and pores in FRONT and hero.png; at 4x the teeth are tiny pegs and the mouth corners carry a few green and red speckles; the chin scar is faint and soft-edged; no skin wrinkles.",
+      "reason": "A chain between two bosses, a string of teeth, studded lames, a buckled harness and a cut fringe, all sitting on the hide. The scars are flat smears.",
       "fixes": [
-        "clean the green/red speckles at the mouth corners and make the lower teeth a little larger so they read at hero size",
-        "LOD0 wrinkle displacement on brow and cheeks",
-        "give the chin scar a raised pale edge so it reads at FRONT size"
+        "raise the scars' edges"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Cheek scar reads as a dark-edged grey scar, a second diagonal scar now crosses the chin, tusk roots are stained, the skin is blotchy, and collar grime and sun-faded shoulders show on the tunic; both tusk tips are whole.",
+      "score": 5,
+      "reason": "The hide is darker in its folds and paler at its edges; the iron has no rust and the tusks no stain at the gum.",
       "fixes": [
-        "a chipped tusk tip",
-        "dirt in the tunic folds"
+        "rust at the studs, grime where the strap rubs"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "FAR LOD2 face is now smooth with even vertex colour, the eyes and nose hold, and the faceted patchwork is gone; tusks, mohawk and the tunic hold.",
+      "reason": "The crest, tusks, jerkin and lames keep their shapes and colours at LOD2; the chain and teeth drop out and a small orange fleck shows on the far mantle.",
       "fixes": [
-        "keep the mohawk as a few spikes at LOD2 instead of a smooth fin"
+        "find the fleck on the far mantle"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA clean; 56.4k / 12.5k / 3.2k tris, 4 / 4 / 3 draws.",
+      "score": 8,
+      "reason": "Inside the budget at every LOD in 4 draws, QA clean.",
       "fixes": [
-        "cheaper crest at LOD1"
+        "the mantle's 170 columns could be 120"
       ]
     }
   },
   "renders": {
-    "hero.png": "07370aa6180eafef3e2c91996cf4db7f70ad8ab4254e618c13c911722285751d",
-    "sheet.png": "fc86d503dc076ce9fd10efce838c2a5321e18e8ed3cc01ade99a6d66ac27d262"
+    "hero.png": "82e29905998b5522eaf4fdf61d01ef43d75d063660b30e1b2731d244d4da97a2",
+    "sheet.png": "ee9fd5372e7a60e2ad45d7f5c20a1a5b376bf07d2ae095473fab5cef0425791f",
+    "raking.png": "dac2868d2dcf2599b7e5292872eadefe106e8e8fc239198d1e2435dc31904036",
+    "raking_detail.png": "989fd6974710f06d7284dbd7e9512c29330d3c3ab3a601203f08b498a2ea9443",
+    "lods.png": "5ce8e0f3a3e04aec272e9ee35d3bd3dff48d7b59f7648f8aed98500b7894e9e2",
+    "silhouette.png": "e55fae46d7885c03e8e1d33525ffb448130ac50854fdde5cf75e47730af2b699",
+    "value.png": "e895fa7594f721162abd7e6873d8cf1d743c2d8345d03f5d40ad9b1210074f13",
+    "detail.png": "31f1534fbe05164d96ffb000d85a6aaeffb05cc24192dfe3ff791edbdff13463"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.96
+      },
+      {
+        "view": "side",
+        "iou": 0.924
+      },
+      {
+        "view": "3/4",
+        "iou": 0.949
+      }
+    ],
+    "focal": {
+      "peakPart": "hair_strands",
+      "peak": [
+        379,
+        63
+      ],
+      "focalShare": 0.31,
+      "focalArea": 0.546,
+      "top": [
+        {
+          "part": "hair_strands",
+          "share": 0.473
+        },
+        {
+          "part": "skin",
+          "share": 0.31
+        },
+        {
+          "part": "clothes",
+          "share": 0.128
+        }
+      ],
+      "declared": [
+        "skin"
+      ]
+    },
+    "rest": {
+      "share": 0.642,
+      "spread": 0.663,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.28,
+      "bands": [
+        0.258,
+        0.307,
+        0.421,
+        0.441,
+        0.47
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.156,
+      "straightShare": 0.478,
+      "taper": 0.313,
+      "shape": "friendly"
+    }
   }
 }

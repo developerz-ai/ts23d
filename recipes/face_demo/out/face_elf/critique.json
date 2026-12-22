@@ -1,67 +1,130 @@
 {
   "asset": "face_elf",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.3,
   "scores": {
     "silhouette": {
-      "score": 6,
-      "reason": "Pointed ears show and the tail is tied, but the hair still reads as straw in outline: stray strands stick out sideways at the temples in FRONT and hero.png, long straight cards cross the near shoulder, and the tail is a solid smooth tube in hero.png; the shading change did not touch any of this.",
+      "score": 7,
+      "reason": "Long ears, standing collar and hair down the back read as an elf. The mantle's shoulders are as broad as the man's.",
       "fixes": [
-        "clip flyaways so none stick out sideways at the temples",
-        "split the tail into several locks so it is not a solid tube"
+        "narrow the mantle 2 cm each side"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Elf face with almond tilt, long ears and a slim jaw reads by eye.",
+      "reason": "A slim jaw, tilted eyes and a long neck hold together. The brow and the inner eye corners pinch, so the face looks cross.",
       "fixes": [
-        "lengthen the ear tip 1 cm"
+        "lift the inner brow 2 mm"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Freckles cluster over the nose bridge and cheekbones and are now smaller and more even, the lids are a cool thin grey fold, the ear rim carries a soft pink warmth, and the V-neck trim is a crisp gold band. The hair is less saturated with darker roots at the hairline, so it reads less like yellow straw, but it is still matte with no sheen band in hero.png and the card edges are still blocky at 3x. The eyebrows are flat mustard-yellow slabs with no hair texture; the tunic is a flat ribbed green whose rib now runs unbroken across the near shoulder in hero.png.",
+      "score": 5.5,
+      "reason": "Gold cord, silver leaf and green wool separate well. The hair is the weak part: a matt straw colour with a pale rim at grazing angles, and the band round the tail is a smooth tube.",
       "fixes": [
-        "brow strip with hair-direction strokes and a darker blond so the brows stop reading as painted slabs",
-        "a hair sheen band bright enough to read in hero.png",
-        "a wool or silk strip on the tunic instead of the flat rib"
+        "darker roots to paler tips along each lock",
+        "split the tail's band into strands"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Hair locks, ears, tunic trim; the eyes now sit under a shadowed upper lid with a lash line in hero.png; no lip line or parting.",
+      "score": 6.5,
+      "reason": "The wrapped robe, its cord along every edge, the leaf clasp and the open collar with its lining are real pieces. The folds in the mantle are soft and few.",
       "fixes": [
-        "a defined lip line and brow",
-        "a parting in the hair",
-        "seams on the tunic"
+        "two sharper folds from the clasp over the shoulder"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Freckles now read in FRONT and hero.png, and collar grime and sun-faded shoulders show on the tunic; the cheekbone scar is still a soft pale blotch rather than a line.",
+      "score": 5,
+      "reason": "Nearly clean; only the fold valleys and the socle carry any age.",
       "fixes": [
-        "shape the cheekbone scar as a thin line with a slightly raised edge",
-        "a little fraying at the tunic hem"
+        "road dust on the mantle's shoulders"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "FAR LOD2 face is now smooth with even vertex colour, the eyes and nose hold, and the faceted patchwork is gone; the ears and the tied tail read, but the hair is a plain smooth cap.",
+      "reason": "Collar, cord and mantle survive at LOD2; the hair is a smooth cap with a stub of a tail and small dark specks show on the far shoulder.",
       "fixes": [
-        "keep a few locks on the LOD2 hair cap",
-        "average the trim colour so it does not smear across the tunic"
+        "a broad far fall behind the neck, as elf_head has"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA clean; 65.8k / 14.4k / 3.8k tris, 4 / 4 / 3 draws; many stray hair cards.",
+      "score": 8,
+      "reason": "Inside the budget at every LOD, 4 draws, QA clean.",
       "fixes": [
-        "fewer, wider hair cards at LOD0"
+        "spend the 8k spare LOD0 triangles on the tail"
       ]
     }
   },
   "renders": {
-    "hero.png": "9bff78a3843de9e7b6219b6bd017691b30052c52b78115a6efc1673144c0895d",
-    "sheet.png": "39a592fc99b69d668f3838ab8f1bcf2a193d91005eeaa906e01449b48e93d8cb"
+    "hero.png": "a72548b8f93c6f9db11ba678c3ff287b907d910fa6689c587977d005df8e1beb",
+    "sheet.png": "7badeb84f1d029c24da8279768d2b9770e1ad5dfecee00123188601b23c1d91c",
+    "raking.png": "7a77b474c9e2b4ca9c19f04f96c3e0c68495ee48a9bf87dc093b7eacf86464f0",
+    "raking_detail.png": "d3e6af518a043e48f362be2035028f7a4f0aeda7cb3a9f19b30621893441d834",
+    "lods.png": "05670b21409053d022fbe195f97bf659c9c9ac64454a0642b8eebb464e9e36a3",
+    "silhouette.png": "851f8b6ea98dd60c03dfa01fb82ca2b9e3721958d87aff8a6a2d9a898d04a465",
+    "value.png": "24dccf79ef04d9f96a0c74161acca5e9455f0bff5043b9b00f57ab3c2218930b",
+    "detail.png": "714eaf1127e4942af1c107759df10b71435dcc9839d9dbe2904f6d628fc7420e"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.947
+      },
+      {
+        "view": "side",
+        "iou": 0.937
+      },
+      {
+        "view": "3/4",
+        "iou": 0.951
+      }
+    ],
+    "focal": {
+      "peakPart": "hair_strands",
+      "peak": [
+        327,
+        224
+      ],
+      "focalShare": 0.167,
+      "focalArea": 0.388,
+      "top": [
+        {
+          "part": "clothes",
+          "share": 0.39
+        },
+        {
+          "part": "hair_strands",
+          "share": 0.37
+        },
+        {
+          "part": "skin",
+          "share": 0.167
+        }
+      ],
+      "declared": [
+        "skin"
+      ]
+    },
+    "rest": {
+      "share": 0.683,
+      "spread": 0.612,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.304,
+      "bands": [
+        0.248,
+        0.332,
+        0.465,
+        0.543,
+        0.447
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.422,
+      "straightShare": 0.445,
+      "taper": 0.286,
+      "shape": "aggressive"
+    }
   }
 }

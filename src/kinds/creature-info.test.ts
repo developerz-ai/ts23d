@@ -4,12 +4,12 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, createRng, dmath, type Mesh, place, Ts23dError } from '../core/index.ts';
-import { sculptField } from '../primitives/index.ts';
 import { type CreatureInfo, type CreatureOptions, defineCreature } from './creature.ts';
 import { v3 } from './creature-curve.ts';
+import { earMesh } from './creature-ears.ts';
 import { headLayout } from './creature-head.ts';
 import { creatureHeadFur } from './creature-head-fur.ts';
-import { EAR_UP, earEdits } from './creature-head-parts.ts';
+import { earFrame } from './creature-head-parts.ts';
 import { bonesOf } from './creature-skeleton.ts';
 import { type CreatureSpec, checkCreature } from './creature-spec.ts';
 
@@ -99,21 +99,25 @@ describe('grooming with the kind’s rig', () => {
 });
 
 describe('face.earWidth', () => {
-  /** Width of the left ear blade at half its height, metres (sampled across the blade). */
+  /** Width of the left ear at half its height, metres. */
   const earSpan = (earWidth?: number): number => {
     const spec: CreatureSpec = {
       ...WOLF,
       face: { ears: 'erect', ...(earWidth ? { earWidth } : {}) },
     };
     const l = headLayout(bonesOf(spec), spec);
-    const f = sculptField(earEdits(l, spec, 0.004, false), { color: [1, 1, 1] }).field;
-    const mid = v3.add(l.ear ?? [0, 0, 0], v3.mul(EAR_UP, 0.5 * l.earHeight));
-    // The blade faces forward-out; its width runs along up × face.
-    const face = v3.norm([1, 0.45, 0]);
-    const side = v3.norm(v3.cross(EAR_UP, face));
-    let inside = 0;
-    for (let i = -400; i <= 400; i++) if (f(v3.add(mid, v3.mul(side, i * 0.0005))) < 0) inside++;
-    return inside * 0.0005;
+    const grey = (): [number, number, number] => [1, 1, 1];
+    const P = earMesh(l, spec, 0, { back: grey, inside: grey })?.positions ?? [];
+    const { up, side } = earFrame();
+    let [lo, hi] = [0, 0];
+    for (let i = 0; i < P.length; i += 3) {
+      if ((P[i + 1] ?? 0) < 0) continue;
+      const d = v3.sub([P[i] ?? 0, P[i + 1] ?? 0, P[i + 2] ?? 0], l.ear ?? [0, 0, 0]);
+      if (Math.abs(v3.dot(d, up) - 0.5 * l.earHeight) > 0.06 * l.earHeight) continue;
+      lo = Math.min(lo, v3.dot(d, side));
+      hi = Math.max(hi, v3.dot(d, side));
+    }
+    return hi - lo;
   };
 
   it('refuses a width outside 0.5..2, naming the field', () => {
@@ -167,7 +171,7 @@ describe('options.head and options.body: a recipe sculpts its own forms', () => 
       {
         shape: 'ellipsoid',
         at: [0.4 * l.lc, 0, 0.5 * l.H],
-        size: [0.3 * l.lc, 0.3 * l.W, 0.5 * l.H],
+        size: [0.3 * l.lc, 0.3 * l.W, 0.7 * l.H],
         blend: 0.1 * l.L,
       },
     ],

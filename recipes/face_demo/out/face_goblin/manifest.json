@@ -21,9 +21,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    36820,
-    9054,
-    2196
+    40771,
+    11818,
+    2791
   ],
   "drawCalls": [
     3,
@@ -58,7 +58,7 @@
     {
       "label": "eye spacing (pupil to pupil)",
       "spec": 0.058988,
-      "measured": 0.057893,
+      "measured": 0.057959,
       "source": "base IPD 61.6 mm (MakeHuman hm08) × race eye spacing × head scale"
     }
   ],
@@ -72,19 +72,19 @@
       "target": 0.35,
       "actual": 0.35,
       "eligible": "convex-edges",
-      "area": 0.0469
+      "area": 0.0453
     },
     "mud": {
       "target": 0.4,
       "actual": 0.4,
       "eligible": "ground-near & side-facing",
-      "area": 0.01
+      "area": 0.0095
     },
     "dust": {
       "target": 0.5,
       "actual": 0.5,
       "eligible": "up-facing",
-      "area": 0.0311
+      "area": 0.0493
     }
   },
   "qa": {

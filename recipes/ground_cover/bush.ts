@@ -18,8 +18,9 @@ import {
   sweep,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { cellUv } from '../_lib/surface/cells.ts';
 import { add, Cards, cross, dot, fitted, lerp, mul, settle, sub, unit } from './cards.ts';
-import { cellUv, LEAF, LEAF_CELLS } from './strips.ts';
+import { LEAF, LEAF_CELLS } from './strips.ts';
 
 export interface BushParams {
   /** Spread (X, Y) and height, metres. */

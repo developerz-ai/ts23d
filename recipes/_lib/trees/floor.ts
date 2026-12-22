@@ -9,6 +9,7 @@ import {
   dmath,
   hex,
   type Mesh,
+  mappedOnto,
   planar,
   tex,
   type Vec2,
@@ -23,10 +24,7 @@ export interface GroundLook {
   readonly tones: readonly [string, string, string];
   /** Scattered bits (shell, twigs, dead blades): colour and share of the ground, 0..1. */
   readonly bits: { readonly tone: string; readonly share: number };
-  /**
-   * Metres one strip band is painted at. A band has 24 usable texel rows on the hero's 2048 sheet, and
-   * grain finer than four of them smears into planks along U: the grain is a tenth of the band.
-   */
+  /** Metres one strip row is painted at: a texel is a thirty-second of it on the hero's 2048 sheet. */
   readonly painted: number;
 }
 
@@ -39,18 +37,21 @@ export interface Ground {
 }
 
 export function groundStrip(id: string, row: number, look: GroundLook): Ground {
-  const body = tex.noise({ size: look.painted * 0.1, octaves: 1, seed: 11 });
-  const lumps = tex.noise({ size: look.painted * 0.28, octaves: 1, seed: 12 });
-  const height = body.mul(0.65).add(lumps.mul(0.35));
+  // Square texels (a row is 64 texels tall and 4096 long): on eight rows' length they were eight times
+  // finer along U than across it, and any grain finer than a tenth of the row smeared into planks.
+  const fine = tex.noise({ size: look.painted * 0.05, octaves: 1, seed: 11 });
+  const tufts = tex.cells({ size: look.painted * 0.09, jitter: 1, out: 'id', seed: 14 });
+  const lumps = tex.noise({ size: look.painted * 0.28, octaves: 2, seed: 12 });
+  const height = fine.mul(0.4).add(tufts.mul(0.3)).add(lumps.mul(0.3));
   const bits = tex
-    .noise({ size: look.painted * 0.08, octaves: 1, seed: 13 })
+    .noise({ size: look.painted * 0.055, octaves: 1, seed: 13 })
     .smoothstep(0.86 - 0.5 * look.bits.share, 0.92 - 0.4 * look.bits.share);
   const [low, mid, high] = look.tones;
   const strip = defineMaterial({
     id,
     row,
     scaleMetres: look.painted,
-    spanMetres: 8 * look.painted,
+    spanMetres: Math.min(64, 64 * look.painted),
     roughness: 0.96,
     graph: tex.material({
       height,
@@ -58,9 +59,9 @@ export function groundStrip(id: string, row: number, look: GroundLook): Ground {
       depth: 0.003 * look.painted,
       albedo: height
         .ramp([
-          [0.25, low],
+          [0.3, low],
           [0.5, mid],
-          [0.75, high],
+          [0.7, high],
         ])
         .mix(look.bits.tone, bits),
       roughness: height.remap(0.98, 0.93),
@@ -141,5 +142,6 @@ export function floorPatch(f: Floor, lod: 0 | 1 | 2, noise: Noise): Mesh {
     const p: Vec3 = [m.positions[i * 3] ?? 0, m.positions[i * 3 + 1] ?? 0, 0];
     colors.set(colourAt(f, noise, p), i * 3);
   }
-  return { ...m, colors };
+  // Tessellating copies the mesh without the name of its material.
+  return mappedOnto({ ...m, colors }, strip);
 }

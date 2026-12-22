@@ -40,12 +40,13 @@ export const SKIN = defineMaterial({
       .fn((_xm, ym, c) => pick(ym, c.metresV, [0.9, 0.97, 0.95, 0.88]), 'tone')
       .add(big.mul(band((b) => (b === 0 ? 0.08 : 0))))
       .clamp(0, 1),
-    // Corselet 0.34, polished flank 0.12 (a mirror-silver side that reflects the studio),
+    // Corselet 0.46, wet silver flank 0.4 (at 0.12 and still at 0.25 it mirrored the studio's
+    // horizon as a hard line from gill to tail, and the duller corselet stood in it like a pane),
     // fin membrane 0.42, frayed margin 0.68.
     roughness: tex
-      .fn((_xm, ym, c) => pick(ym, c.metresV, [0.34, 0.12, 0.42, 0.68]), 'rough')
+      .fn((_xm, ym, c) => pick(ym, c.metresV, [0.46, 0.4, 0.42, 0.68]), 'rough')
       .add(fine.mul(band((b) => (b === 1 ? 0.06 : 0))))
-      .add(big.mul(band((b) => (b === 0 ? 0.12 : 0)))),
+      .add(big.mul(band((b) => (b === 0 ? 0.08 : 0)))),
     metalness: band((b) => (b < 2 ? 1 : 0)),
   }),
   description:

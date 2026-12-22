@@ -11,6 +11,7 @@
 
 import { checkLicence, type ImportCredit, type Mesh, simplify } from '@developerz.ai/ts23d';
 import { BASE_SOURCE } from './base.ts';
+import { faceFirst } from './far-face.ts';
 
 /** The base mesh's credit, as an import declares it. */
 export const BASE_CREDIT: ImportCredit = {
@@ -20,13 +21,18 @@ export const BASE_CREDIT: ImportCredit = {
 };
 
 /** Skin triangles per LOD: LOD0 from the subdivided base, LOD1 and LOD2 from the base itself. */
-// (LOD2 at 1 500: the far face is shaded per facet, and at 920 the cheek, brow and jaw broke into
+// (LOD2 at 1 840: the far face is shaded per facet, and at 920 the cheek, brow and jaw broke into
 // a handful of flat plates of different tone.)
-export const SKIN_TRIS = [25300, 5360, 1500] as const;
+// (Head and neck only: under an outfit the shoulders and the chest are not built.)
+export const SKIN_TRIS = [18000, 4600, 1840] as const;
+/** In front of the ears, head frame. */
+const FACE_X = 0.03;
 
 /** The painted, shaded skin at `lod`: QEM-simplified to SKIN_TRIS (vertex colour weighs in the
  *  error, so the lips, brows and lid lines keep their edges). */
 export function baseLod(skin: Mesh, lod: number): Mesh {
   checkLicence(BASE_CREDIT);
-  return simplify(skin, { targetTris: SKIN_TRIS[lod] ?? 1000 }).mesh;
+  const targetTris = SKIN_TRIS[lod] ?? 1000;
+  const thin = (m: Mesh): Mesh => simplify(m, { targetTris }).mesh;
+  return lod < 2 ? thin(skin) : faceFirst(skin, FACE_X, thin);
 }

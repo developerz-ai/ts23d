@@ -1,7 +1,7 @@
 {
   "asset": "oak",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -19,17 +19,18 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Bark fissures run up the bole and limbs, sun and shade read in the crown and the turf is matt. The leaves are plain ovals from the birch cell, not lobed.",
+      "reason": "Bark fissures run up the bole and limbs, sun and shade read in the crown, and the turf has a grain now instead of a blur. The leaves are plain ovals from the birch cell, and the green is even over the whole crown.",
       "fixes": [
-        "add a lobed oak cell to the foliage sheet and use it here"
+        "a lobed oak cell in the sheet",
+        "yellower tips on the sunny side"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Limbs, twigs and leaf sprays hold up close (raking_detail.png). The bole is a smooth cylinder with painted fissures.",
+      "reason": "Close up the twigs, leaves and bark hold. The turf is still a flat disc without a blade of grass standing.",
       "fixes": [
-        "displace the lower bole with buttress ridges at LOD0",
-        "acorns on a few outer sprays"
+        "grass tufts round the rim and the bole",
+        "a few acorns or a dead limb"
       ]
     },
     "wear": {
@@ -42,10 +43,10 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps outline, colour and trunk, but its painted leaves are several times larger, which shows if the switch comes too near.",
+      "score": 6.5,
+      "reason": "Outline and colour hold (IoU 0.91 to 0.92) and leaves are leaves, not squares, but each is about a metre long at LOD2: one spray stands for a whole leaf mass.",
       "fixes": [
-        "a finer far-foliage cell with many small leaves"
+        "a foliage cell of small leaves for the far LOD"
       ]
     },
     "technical": {
@@ -57,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "8d76fa6bfbbcb345893cb8ac9fa5925944a2c4cae1dcb4b3796dad6531adeed5",
-    "sheet.png": "74b830eed5f17431bf8972c8ec6dd35fe3add29d29d384cea462a832caec1ffe",
-    "raking.png": "3ccee372ef482a47b3471d76a54c87295aa4c1d7f38139e350eb85c2171a61b4",
-    "raking_detail.png": "92af4592fcb016070d50b626357a116e09490d5568a5f2884b91f51743efc512",
-    "lods.png": "08091fd0c1c65d59f411da7711ade8ef1ca1a27c332b6e095019c165aa109f13",
+    "hero.png": "0602a573ee0032b14391d8b61a260d074b56a2b729155439b31967398a8f8cba",
+    "sheet.png": "d4670fba94bf5910d979664d286f41282c6339845b1406ba1c136ddcdbbf2420",
+    "raking.png": "06708b043bafc66196763f36d9d547d7762a8186fbf3415ebe79e02cebe174b5",
+    "raking_detail.png": "963528213194ee8e47a42ef71ba8797d020660b0e6466711a9eb8d9837854d33",
+    "lods.png": "e494fd75e65b7a5321f9d0dd9d2c00551b353bb5af6f29ec54170b100c8c7ffc",
     "silhouette.png": "7118ffe6d69d7cf3d1b9d1aa33d371f596266dbe664c025f4bf00395556cae5e",
-    "value.png": "b0873fb230cac7f0348e55d747a55619d02857bab3008d70230ce0f99961ecf6",
-    "detail.png": "2dc0e2096f2fed5fc4c1c9352bbdfe0d28bf0ba2f1b84702ffbf72d333c7344b"
+    "value.png": "c3fc035b64afeb4ab108dfff8a34d6a6358d081352822e6a39e7ec41cc76ddc5",
+    "detail.png": "982cb452d38f2f155db073fc0240ced050212552a1c9f7a1a266fbe9cafdd2c4"
   },
   "metrics": {
     "silhouette": [
@@ -103,7 +104,7 @@
     },
     "rest": {
       "share": 0.256,
-      "spread": 0.652,
+      "spread": 0.651,
       "min": 0.25
     },
     "shape": {

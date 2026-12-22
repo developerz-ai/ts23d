@@ -1,44 +1,30 @@
 // The elf bust's intended creases, from the geometry that sculpts them (../_lib/bust/creases.ts):
-// lids, nose wings, lip line, ears; each long lock and front ribbon lock; the hairline; the two
-// collar rolls; the cloak's edge; the clasp. Every region ≤ 3 cm. Anything else QA `connections`
+// lids, nose wings, lip line, ears; each long lock and front ribbon lock; the hairline.
+// (The clothes declare the folds they drew.) Every region ≤ 3 cm. Anything else QA `connections`
 // finds is a seam to blend.
 
-import { type IntendedCrease, lazyList, sculptField } from '@developerz.ai/ts23d';
-import { cutCreases, torsoCreases } from '../_lib/bust/anatomy-creases.ts';
+import { type IntendedCrease, lazyList } from '@developerz.ai/ts23d';
+import { torsoCreases } from '../_lib/bust/anatomy-creases.ts';
 import { bustEdits, bustScalp } from '../_lib/bust/bust.ts';
-import { creaseAt, creaseCurve, edgeCreases, ringCreases } from '../_lib/bust/creases.ts';
+import { creaseCurve, edgeCreases } from '../_lib/bust/creases.ts';
+import { clothCreases } from '../_lib/bust/drape/creases.ts';
+import { bustForm } from '../_lib/bust/draped.ts';
 import { graftLine } from '../_lib/bust/ear-graft.ts';
-import { spline, surface, type V } from '../_lib/bust/kit.ts';
-import { neckSeam } from '../_lib/bust/torso.ts';
+import { spline, surface } from '../_lib/bust/kit.ts';
 import { skullCreases } from '../_lib/face/skull-creases.ts';
 import { ELF_BUST } from './build.ts';
-import {
-  capeRegion,
-  cloakRegion,
-  cloakSurface,
-  collarRing,
-  neckOf,
-  outfitCreases,
-  PARTS,
-} from './clothes.ts';
 import { frontLocks, hairline, longLocks } from './hair.ts';
-import { GRAFT, H, L, SK, SPEC, TORSO } from './spec.ts';
-import { bodyEdits } from './torso.ts';
+import { ELF_OUTFIT } from './outfit.ts';
+import { GRAFT, H, L, SK } from './spec.ts';
 
 function creases(): IntendedCrease[] {
   const { skin } = bustEdits(ELF_BUST, 2, 0);
   const scalp = bustScalp(ELF_BUST, 0);
-  const body = sculptField(bodyEdits(), {
-    color: SPEC.skin,
-    mirror: 'y',
-  }).field;
   const hair = surface((p) => scalp(p) - 0.007);
-  const ring = collarRing(skin.field);
-  const upper = ring.map((p): V => [p[0], p[1] * 1.04, p[2] + 0.012]);
-  const seam = neckSeam(L);
   return [
-    // Every garment edge the cloth tailoring (clothes.ts) stands off the layer beneath.
-    ...outfitCreases(skin),
+    ...clothCreases(ELF_OUTFIT, bustForm(ELF_BUST, skin.field), ELF_BUST.spec.H / 0.23, {
+      skin: ['head', 'bust'],
+    }),
     ...skullCreases(SK, H),
     // The fine bridge of the nose where it leaves the brow: a ridge between two steep flanks.
     ...creaseCurve(
@@ -60,7 +46,7 @@ function creases(): IntendedCrease[] {
       'the ear’s leaf: its rolled helix, antihelix and concha',
       true,
     ),
-    ...torsoCreases(L, TORSO),
+    ...torsoCreases(L),
     ...longLocks(7, hair).flatMap(({ ctrl }, i) =>
       ['head', 'bust'].flatMap((part) =>
         creaseCurve(
@@ -95,51 +81,6 @@ function creases(): IntendedCrease[] {
       ],
       0.02,
       'edge of the hair mass',
-    ),
-    ...PARTS.flatMap((part) => [
-      ...ringCreases(
-        `collar_${part}`,
-        part,
-        ring,
-        0.025,
-        'gold-trimmed collar roll on the neck seam',
-      ),
-      ...ringCreases(`collar_top_${part}`, part, upper, 0.025, 'the collar’s upper roll'),
-    ]),
-    ...['bust', 'clothes'].flatMap((part) =>
-      edgeCreases(
-        `cloak_edge_${part}`,
-        part,
-        body,
-        cloakRegion,
-        [
-          [-0.3, -0.35, 0.08],
-          [0.3, 0.35, L.mz],
-        ],
-        0.025,
-        'the cloak’s edge standing 12 mm off the tunic',
-      ),
-    ),
-    // The cape's leaf-cut hem where it lies on the hanging cloak, clear of the body.
-    ...edgeCreases(
-      'cape_on_cloak',
-      'clothes',
-      cloakSurface(skin),
-      capeRegion(neckOf(skin.field)),
-      [
-        [-0.3, -0.35, 0.08],
-        [0.3, 0.35, L.mz],
-      ],
-      0.025,
-      'the shoulder cape’s hem on the cloak',
-    ),
-    ...cutCreases(body, TORSO.cutZ),
-    ...creaseAt(
-      'clasp',
-      'clasp',
-      [L.gx - 0.12 * H, 0, seam.at[2] - 0.03],
-      0.012,
-      'the leaf clasp’s rim',
     ),
   ];
 }

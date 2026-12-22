@@ -66,11 +66,4 @@ export const SHOWCASE: Readonly<
       licence: 'own',
     },
   },
-  human_head: {
-    groom: {
-      model: 'blender-groom',
-      adapter: 'blender (Blender 5.3.0, bpy, headless)',
-      licence: 'own',
-    },
-  },
 };

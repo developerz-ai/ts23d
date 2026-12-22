@@ -32,7 +32,8 @@ import {
   UPPER_TIP,
   upperLobe,
 } from './fins.ts';
-import { eye, FL, T_TAIL, tOf, trunk, xOf, Z0 } from './shape.ts';
+import { FL, T_TAIL, tOf, xOf, Z0 } from './shape.ts';
+import { eye, trunk } from './trunk.ts';
 
 const LINKS = 16;
 const BIAS = 1.3;
@@ -104,11 +105,12 @@ export const bluefin_tuna = defineAsset({
   kind: 'creature',
   medium: 'water',
   description:
-    'Atlantic bluefin tuna, 2 m fork length: fusiform body, polished metallic blue back over silver flank with an iridescent band, lateral line and duller corselet, rayed fins, yellow finlets, short pectorals, crescent tail with caudal keels; frayed fin margins and a few net scratches.',
+    'Atlantic bluefin tuna, 2 m fork length: fusiform body, polished metallic blue back over silver flank with an iridescent band, lateral line and duller corselet, rayed fins, a red-brown second dorsal, yellow finlets edged black, short pectorals, crescent tail with caudal keels; frayed fin margins and a net scratch a side.',
   tags: ['creature', 'fish', 'tuna', 'marine', 'animated', 'swim'],
   sources: [
     'https://www.fao.org/4/ap889e/ap889e.pdf',
     'https://doi.org/10.1098/rsos.190203',
+    'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna/',
     'https://commons.wikimedia.org/wiki/File:Bluefin-big.jpg',
   ],
   creases: [

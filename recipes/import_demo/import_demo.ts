@@ -2,7 +2,7 @@
 // "we can never sculpt faces as well as a scan": import a licensed mesh (here a CC0 stand-in scan,
 // ./scan.ts), clean it (weld, winding, holes, specks), QEM-simplify it to three LOD budgets, put
 // its albedo into vertex colour on the shared trim sheet, and attach it with a checked neck joint
-// to a code-built bust (torso, tunic, mantle, collar, brooch and plinth from the bust library).
+// to a code-built bust (shirt, tunic, a cloak pinned on the shoulder, collar and plinth).
 // The own-texture path (baked albedo + normal map, one extra draw call) is `bun scripts/import.ts
 // textured`. Dossier: ./README.md · design: docs/idea/21-import.md · ADR 011.
 
@@ -16,7 +16,7 @@ export const import_demo = defineAsset({
   name: 'import_demo',
   kind: 'prop',
   description:
-    'Hybrid bust: an imported, cleaned and QEM-simplified head scan (CC0 stand-in) on a code-built torso with tunic, mantle, collar and brooch, joined by a checked neck joint',
+    'Hybrid bust: an imported, cleaned and QEM-simplified head scan (CC0 stand-in) on a code-built bust in a linen shirt, wool tunic and pinned cloak, joined by a checked neck joint',
   tags: ['import', 'scan', 'bust', 'hybrid', 'lod'],
   license: 'CC0-1.0',
   sources: [

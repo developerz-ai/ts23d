@@ -26,8 +26,9 @@ const D8 = [
 export interface FluvialOptions {
   /** Passes: more passes carve deeper and longer gullies. */
   readonly steps: number;
-  /** Incision per pass: metres of cut per metre of √area at slope 1, before the implicit damping. */
-  readonly incision: number;
+  /** Incision per pass: metres of cut per metre of √area at slope 1, before the implicit damping;
+   * one for the whole grid, or one per point (crushed rock is cut faster than sound rock). */
+  readonly incision: number | Float64Array;
   /** Ground raised per pass at each point, m: 0 lets the massif wear down, more keeps its relief. */
   readonly uplift: Float64Array;
   /** Steepest slope (rise over run) the rock at grid point `k`, height `z`, stands at. */
@@ -181,7 +182,8 @@ export function carve(g: TerrainGrid, o: FluvialOptions): TerrainGrid {
       if (r === k) continue;
       const run = d.run[k] ?? 1;
       const base = z[r] ?? 0;
-      const f = (o.incision * Math.sqrt((area[k] ?? 1) * cellArea)) / run;
+      const bite = typeof o.incision === 'number' ? o.incision : (o.incision[k] ?? 0);
+      const f = (bite * Math.sqrt((area[k] ?? 1) * cellArea)) / run;
       const cut = (h + f * base) / (1 + f);
       z[k] = Math.min(cut, base + o.stand(k, h) * run);
     }

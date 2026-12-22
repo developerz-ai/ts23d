@@ -54,18 +54,18 @@
       "maps": {
         "albedo": {
           "size": 2048,
-          "bytes": 5696124
+          "bytes": 7580287
         },
         "normal": {
           "size": 1024,
-          "bytes": 1829086
+          "bytes": 2325409
         },
         "orm": {
           "size": 1024,
-          "bytes": 1477813
+          "bytes": 1736908
         }
       },
-      "bytes": 9003023,
+      "bytes": 11642604,
       "credit": "ts23d bear_hybrid recipe (Z-Image concept, Pixal3D mesh, UniRig joints, Blender steps) — MIT — neural cache (blender final on mesh e71dc19fbf62)"
     }
   ],
@@ -270,9 +270,9 @@
     },
     {
       "bone": "spine_2",
-      "radius": 0.209814,
-      "height": 0.237821,
-      "coverage": 0.955
+      "radius": 0.222425,
+      "height": 0.226432,
+      "coverage": 0.9648
     },
     {
       "bone": "scapula_l",
@@ -282,7 +282,7 @@
     },
     {
       "bone": "scapula_r",
-      "radius": 0.098115,
+      "radius": 0.098114,
       "height": 0,
       "coverage": 0.973
     },
@@ -294,9 +294,9 @@
     },
     {
       "bone": "head",
-      "radius": 0.166427,
-      "height": 0.097698,
-      "coverage": 0.9717
+      "radius": 0.166463,
+      "height": 0.097662,
+      "coverage": 0.9712
     },
     {
       "bone": "tail_0",
@@ -312,15 +312,15 @@
     },
     {
       "bone": "fore_l_0",
-      "radius": 0.200811,
-      "height": 0.121423,
-      "coverage": 0.9612
+      "radius": 0.203856,
+      "height": 0.131219,
+      "coverage": 0.9549
     },
     {
       "bone": "fore_l_1",
-      "radius": 0.159248,
-      "height": 0.139052,
-      "coverage": 0.9746
+      "radius": 0.159218,
+      "height": 0.134365,
+      "coverage": 0.9745
     },
     {
       "bone": "fore_l_2",
@@ -336,15 +336,15 @@
     },
     {
       "bone": "fore_r_0",
-      "radius": 0.270095,
-      "height": 0.062348,
-      "coverage": 0.958
+      "radius": 0.272897,
+      "height": 0.058301,
+      "coverage": 0.9586
     },
     {
       "bone": "fore_r_1",
-      "radius": 0.146952,
-      "height": 0.12419,
-      "coverage": 0.9675
+      "radius": 0.146734,
+      "height": 0.12318,
+      "coverage": 0.9604
     },
     {
       "bone": "fore_r_2",
@@ -408,13 +408,13 @@
     },
     {
       "bone": "fore_l_0_mid",
-      "radius": 0.115646,
+      "radius": 0.115582,
       "height": 0,
       "coverage": 0.9545
     },
     {
       "bone": "fore_l_1_mid",
-      "radius": 0.290676,
+      "radius": 0.292017,
       "height": 0,
       "coverage": 0.9724
     },
@@ -426,15 +426,15 @@
     },
     {
       "bone": "fore_r_0_mid",
-      "radius": 0.171112,
+      "radius": 0.171246,
       "height": 0,
       "coverage": 1
     },
     {
       "bone": "fore_r_1_mid",
-      "radius": 0.228497,
+      "radius": 0.227833,
       "height": 0,
-      "coverage": 0.9722
+      "coverage": 0.9676
     },
     {
       "bone": "fore_r_2_mid",

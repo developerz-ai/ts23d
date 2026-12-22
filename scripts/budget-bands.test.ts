@@ -122,9 +122,9 @@ describe('bandOf', () => {
  *  raised past these fails here (D349). When you lower or delete a baseline entry, lower or delete
  *  its row here too, so the ratchet holds what you reached. */
 const RECORDED: Readonly<Record<string, readonly number[]>> = {
-  asteroid: [18772, 2036, 360],
-  asteroid_b: [17768, 1980, 320],
-  asteroid_c: [19608, 2076, 356],
+  asteroid: [17000, 1356, 148],
+  asteroid_b: [15705, 1473, 140],
+  asteroid_c: [17523, 1485, 148],
   boxcar: [19098, 7500, 1112],
   boxcar_nw: [19274, 7680, 1112],
   cargo_container_scifi: [16862, 6950, 736],

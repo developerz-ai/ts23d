@@ -18,13 +18,16 @@ import {
 } from '@developerz.ai/ts23d';
 import { brokenBlock } from '../_lib/rts/facets.ts';
 import { MUD } from '../_lib/rts/finish.ts';
+import { ribbonUV } from '../_lib/terrain/ribbon-uv.ts';
+import { sliced } from '../_lib/terrain/slice.ts';
+import { trueBand } from '../_lib/terrain/strip-inset.ts';
+import { BASALT_FACE, GRAIN, SALT_CRUST } from './strips.ts';
 
 const BASALT = hex('#46444a');
 const BASALT_EDGE = hex('#84807c');
 /** The faction's salt (rts_faction/flat.ts), a value down: it lies under crystals that must lead. */
 const SALT = hex('#b8ae99');
 const SALT_EDGE = hex('#ded6c4');
-export const STRIP = 'concrete';
 
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 =>
   add(a, scale(sub(b, a), Math.min(1, Math.max(0, t))));
@@ -51,15 +54,31 @@ export function grounded(m: Mesh): Mesh {
   return { ...m, positions };
 }
 
+/** The triangles whose first corner's normal passes `test`, and the rest. */
+function parted(m: Mesh, test: (n: Vec3) => boolean): readonly [Mesh, Mesh] {
+  const [yes, no]: [number[], number[]] = [[], []];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const tri = [...m.indices.subarray(t, t + 3)];
+    const i = (tri[0] ?? 0) * 3;
+    const n: Vec3 = [m.normals[i] ?? 0, m.normals[i + 1] ?? 0, m.normals[i + 2] ?? 0];
+    (test(n) ? yes : no).push(...tri);
+  }
+  return [
+    { ...m, indices: Uint32Array.from(yes) },
+    { ...m, indices: Uint32Array.from(no) },
+  ];
+}
+
 /** One split block; `crust` puts salt on the face that was the ground. */
 function block(lod: Lod, rng: Rng, size: Vec3, cuts: number, crust: boolean): Mesh {
   const k = rng.range(0.8, 1.2);
-  return brokenBlock({
+  const stone = brokenBlock({
     rng,
     size,
     cuts: lod === 2 ? Math.min(cuts, 2) : cuts,
     rim: lod === 0 && Math.max(...size) > 0.8 ? 0.035 : 0,
-    strip: STRIP,
+    // Mapped below, at the grain of each rock.
+    strip: 'plain',
     color: (_, n, onRim) => {
       // Far slabs show more top for their sides than near ones: their salt is a value down, so the
       // rock keeps its mean at the switch.
@@ -70,6 +89,16 @@ function block(lod: Lod, rng: Rng, size: Vec3, cuts: number, crust: boolean): Me
     // The underside is in the ground or on the core.
     skip: (f) => f.n[2] < -0.9,
   });
+  // Far, a texel of grain is finer than a pixel: the flat tones carry it.
+  if (lod === 2) return stone;
+  const band = trueBand(GRAIN);
+  const [top, sides] = parted(stone, (n) => crust && n[2] > 0.8);
+  // Only the pale crust near by is worth the cuts; a dark side takes the row magnified.
+  const salt = lod === 0 ? sliced(top, band) : top;
+  return merge([
+    ribbonUV(salt, SALT_CRUST, band, rng.fork('salt')),
+    ribbonUV(sides, BASALT_FACE, band, rng.fork('basalt')),
+  ]);
 }
 
 /**
@@ -151,7 +180,7 @@ export function rubble(lod: Lod, rng: Rng, depleted: boolean): Mesh {
     return [dmath.cos(a) * d * 1.1, dmath.sin(a) * d * 0.9];
   };
   // Far: a stone or two, each a stone, not one mound standing for all of them.
-  throwOut('talus', lod === 0 ? 13 : lod === 1 ? 8 : 2, round, 0.46);
+  throwOut('talus', lod === 0 ? 11 : lod === 1 ? 8 : 2, round, 0.46);
   if (depleted)
     throwOut(
       'spoil',

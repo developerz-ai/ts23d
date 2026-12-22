@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft_dry",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,10 +41,11 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the colour and spread at 34 triangles, but as a few broad folded blades.",
+      "score": 5.5,
+      "reason": "Far, the hundred thin arching blades become ten broad straps that fold once: colour and spread hold, the texture of dry grass does not (IoU 0.45 to 0.54).",
       "fixes": [
-        "twice the blades at half the width"
+        "more, narrower far blades",
+        "a painted fan of fine blades for LOD2"
       ]
     },
     "technical": {
@@ -56,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "45f9f06308854efe7d294d7a81980de6357541371068400ac2a2f7d0fb5af5f9",
-    "sheet.png": "4f2b083e6720a1dad85ae188444223bd5f0b9d6bacee1c82d0ab4d27721ffd5d",
-    "raking.png": "3bb7fbd3297289023330956b0b85c457888f740e50db2ef3c515b91c29e3f6d6",
-    "raking_detail.png": "5829453c82845697dcd7dfc551b4c8af1b77a31d9f27a8ee01da50609470f022",
-    "lods.png": "6be785523856654b463d49301d9818561db148ca9fe479c5d88ab8e11d940cce",
+    "hero.png": "89016428381b3ee249ee352f045fcfb4d303b7ba4939ceeb013da16aefa18431",
+    "sheet.png": "0edc252b7abc3b66169e3a32a228f797f334272974c006b0da308a65f462d590",
+    "raking.png": "c76d461f082f7c42bf68174a9bc58b4a9fb29b72e4a67053ccfdcfd4beff9d67",
+    "raking_detail.png": "e4c246c9d511c1fe4937dd478243bb8dfbb3ba32a0f6f75c03100b2c50155e74",
+    "lods.png": "9dae4052e76f6a17d0eb1e52e90c320ca9356bcce8bd4b7f62414a85d52fc244",
     "silhouette.png": "97d9fe30604748732508b405eebbdda3233e64e3fa0fd0c19a5e2867024ec9f0",
-    "value.png": "0cd0c68376f135200cf0b22b2cae443b888ccb219a6a78189285b347f0b8e034",
-    "detail.png": "b8f633c088c46786edd33afaa64f307517919a69ecf9e189b3cbcb57be6f487b"
+    "value.png": "dfb0a97ed6ea9c5247b2a4b208d76cdf2b0eac0339d72bc085f55320925be24d",
+    "detail.png": "1a4a4ace43cd1f5f19e294250b440fe99db9e9bd33e346583e264aa20482bb92"
   },
   "metrics": {
     "silhouette": [

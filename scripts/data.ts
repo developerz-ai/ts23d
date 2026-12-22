@@ -36,7 +36,11 @@ export async function run(argv: readonly string[], get: Fetch = fetch): Promise<
 
 if (import.meta.main) {
   try {
-    for (const line of await run(process.argv.slice(2))) console.log(line);
+    const argv = process.argv.slice(2);
+    const lines = await run(argv);
+    for (const line of lines) console.log(line);
+    // (Not `command()`: a --bbox may open with a minus.) Usage nobody asked for is a refusal.
+    if (lines[0]?.startsWith('usage') && !/^(--help|-h)$/.test(argv[0] ?? '')) process.exitCode = 2;
   } catch (e) {
     const fix = (e as { fix?: string }).fix;
     console.error(`${(e as Error).message}${fix ? `\nfix: ${fix}` : ''}`);

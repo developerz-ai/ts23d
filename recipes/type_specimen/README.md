@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ type_specimen** in 3D](https://developerz-ai.github.io/ts23d/type_specimen/) | [![type_specimen beauty render](out/type_specimen/hero.png)](out/type_specimen/hero.png) | [![type_specimen contact sheet](out/type_specimen/sheet.png)](out/type_specimen/sheet.png) |
+| [**▶ type_specimen** in 3D](https://developerz-ai.github.io/ts23d/type_specimen/)<br>27.9k / 8.76k / 198 triangles | [![type_specimen beauty render](out/type_specimen/hero.png)](out/type_specimen/hero.png) | [![type_specimen contact sheet](out/type_specimen/sheet.png)](out/type_specimen/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

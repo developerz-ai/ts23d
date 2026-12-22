@@ -20,8 +20,9 @@ export const REAL = {
   mass: 7.5,
   /** Male skull 129–167 mm; the furred head ≈ +1 cm. */
   head: 0.17,
-  /** Ears 7.7–12.5 cm: big for the head, the fox's mark beside a wolf or coyote. */
-  ear: 0.11,
+  /** Ears 7.7–12.5 cm: big for the head, the fox's mark beside a wolf or coyote. The lower middle:
+   *  in side portraits the ear stands 0.46 of the head's length out of the crown fur. */
+  ear: 0.095,
 } as const;
 
 export const FOX: CreatureSpec = familyMember(WOLF, {
@@ -33,8 +34,8 @@ export const FOX: CreatureSpec = familyMember(WOLF, {
   head: REAL.head,
   ear: REAL.ear,
   colours: {
-    coat: hex('#b6552a'),
-    back: hex('#9a4824'),
+    coat: hex('#b66232'),
+    back: hex('#94502c'),
     belly: hex('#d4b597'),
     // Rusty upper limbs, black paws: the "stockings" start below the elbow and hock.
     legs: hex('#2b211c'),
@@ -42,7 +43,7 @@ export const FOX: CreatureSpec = familyMember(WOLF, {
     tip: hex('#1d1714'),
     tailTip: hex('#efe9df'),
     nose: hex('#141110'),
-    iris: hex('#c88a22'),
+    iris: hex('#a8691c'),
     keratin: hex('#2a2420'),
   },
   overrides: {

@@ -39,10 +39,11 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The white berries, its one difference from the plain bush, are gone from LOD1 on, so the variant turns into its sister.",
+      "score": 6.5,
+      "reason": "Far, leaves are leaves instead of squares; the berries, hard to find even near by, are gone.",
       "fixes": [
-        "a white-dotted kite per head at LOD1 and three pale ones at LOD2"
+        "a pale dab per berry head at LOD2",
+        "larger, whiter berry heads at LOD0"
       ]
     },
     "technical": {
@@ -54,14 +55,14 @@
     }
   },
   "renders": {
-    "hero.png": "e4f2696ae24fcfa7356c234c6bd953f8ff5fc4393482969cca9d8465e665d366",
-    "sheet.png": "1c534f2908943b08f395fbc60372d496219048121f4c507eb71aebeb77bb928b",
-    "raking.png": "3e0aad64fed58ccd70699fe0cbfdd21ff4d49fe6266361e3dde198aa79c073ad",
-    "raking_detail.png": "38c873867ebe886b19a6e1aab226074a3624d908260fc3b243a88b90b228a68e",
-    "lods.png": "37dc32ad3658f927bb9272bdfe72e1c88190dbdf9421d188ffa03b0d034ba110",
+    "hero.png": "16c31611fc01bc13811beeda668527f8363f7046612f7a7bda327120daf7efc0",
+    "sheet.png": "e6d59ce59760d2e9fd66dcd1a415556a6cbd040cd0af358d0196d0de56768ac3",
+    "raking.png": "619a34994cff45eb1d0764ec06b59509b6577c0fb9cc1eb7f9afa5ac859a39aa",
+    "raking_detail.png": "7bd38722c21262482e881bc34104a6ca5f3bbe03ce4d43d6f1cf11d3ee248a7c",
+    "lods.png": "50a9d795ea0a515d380a56c1cbadcabb85cd78ef65fc56d6d2bc43273ddb3b2f",
     "silhouette.png": "c9bfc65022b2db81d172c053703effde5bd4e5e3dc607531ea68205cdefe69ee",
-    "value.png": "1b6f768632ee9bc050a37904c51980aab8ae16bfa90005f9229b8abed30ceb7f",
-    "detail.png": "e016fee4c0258c01b4bf323722f607a8a3c1c24033fd7db713618df138efae89"
+    "value.png": "a1bd2ca3b1bf9cb19f25cb03e5344ed522512d2da42269adfdcb8e86998ac2fe",
+    "detail.png": "07cd8fbc2a2441975aa8c436ab55313eab5bf2b6f9b1f0b1c51ce4eef14280bc"
   },
   "metrics": {
     "silhouette": [
@@ -81,7 +82,7 @@
     "focal": {
       "peakPart": "leaves",
       "peak": [
-        532,
+        531,
         240
       ],
       "focalShare": 0,

@@ -1,95 +1,18 @@
-// The planes of a mammal's face over the creature kind's head block-out (wolf, fox, bear share
-// it): the kind's head reads as one soft blob from muzzle to crown, so these forms break it into
-// the planes an artist blocks first — a brow ridge shelving over each eye, the cheekbone
-// (zygomatic arch) running back under it, the hollow between the eye and the muzzle — and paint
-// the eye a dark rim, so it reads as an almond and not as a dot; and a velvet of short face cards
-// (`faceFur`) so the face between the kind's guard hairs is not painted plastic. Head-local
-// (+X to the nose, origin at the atlas, left = +Y; the sculpt mirrors them), sized from the eye.
+// The velvet of a mammal's face (`Wild.groom` head layers, head-local: +X to the nose, origin at the
+// atlas): short cards over the skull, muzzle and ears, so the face between the kind's sparse guard
+// hairs reads as fur and not as painted plastic. Wolf and fox share it; the bear grooms its own.
 
 import {
   type CreatureInfo,
-  dmath,
+  headComb,
+  isBareSkin,
   type Lod,
-  type SculptEdit,
+  onEar,
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { smooth } from './wild-paint.ts';
+import { grizzle, smooth } from './wild-paint.ts';
 import type { GroomLayer } from './wild-parts.ts';
-
-type Head = CreatureInfo['head'];
-
-export interface FacePlanes {
-  /** Brow ridge proud of the socket, × the eyeball radius (default 0.9). */
-  readonly brow?: number;
-  /** Cheekbone proud of the face, × the eyeball radius (default 0.75). */
-  readonly cheek?: number;
-  /** Depth of the hollow in front of and under the eye, × the eyeball radius (default 0.5). */
-  readonly hollow?: number;
-  /** The dark rim painted round the eye (lid margin and the fur ring), linear RGB; null = none. */
-  readonly rim?: Vec3 | null;
-  /** Rim size, × the eyeball radius (default 1.5). */
-  readonly rimSize?: number;
-  /**
-   * The length every other number multiplies, metres (default the eyeball radius). A small eye
-   * on a big head (a bear's) sizes the planes off the head instead: forms under two sculpt cells
-   * fold into creases and never read.
-   */
-  readonly unit?: number;
-  /** Sculpt the brow, cheekbone and hollow (default true); false paints the rim only. */
-  readonly forms?: boolean;
-}
-
-/** The face's planes as sculpt edits, in the order the head's own forms take them. */
-export function facePlanes(l: Head, o: FacePlanes = {}): SculptEdit[] {
-  const [ex, ey, ez] = l.eye.centre;
-  const r = o.unit ?? l.eye.r;
-  const brow = (o.brow ?? 0.9) * r;
-  const cheek = (o.cheek ?? 0.75) * r;
-  const hollow = (o.hollow ?? 0.5) * r;
-  const out: SculptEdit[] = [];
-  if (o.forms !== false)
-    out.push(
-      // Brow ridge: a shelf over the eye, longer than it is tall, sloping down toward the stop.
-      {
-        shape: 'ellipsoid',
-        at: [ex - 0.3 * r, ey * 0.92, ez + 1.05 * r],
-        size: [2 * r, 1.1 * r, brow],
-        rotate: [0, 12, -8],
-        blend: 0.7 * r,
-      },
-      // Cheekbone: the zygomatic arch running back from under the eye toward the ear.
-      {
-        shape: 'ellipsoid',
-        at: [ex - 1.9 * r, ey * 1.02 + 0.2 * r, ez - 1.15 * r],
-        size: [2.6 * r, cheek, 0.7 * r],
-        rotate: [0, -6, 4],
-        blend: 0.8 * r,
-      },
-      // The hollow between the eye and the muzzle: the plane change under the stop.
-      {
-        shape: 'ellipsoid',
-        at: [ex + 1.6 * r, ey * 1.08 + 0.35 * r, ez - 0.55 * r],
-        size: [1.3 * r, hollow + 0.25 * r, 0.75 * r],
-        op: 'subtract',
-        blend: 0.6 * r,
-      },
-    );
-  if (o.rim !== null) {
-    const s = (o.rimSize ?? 1.5) * l.eye.r;
-    // The rim: lid margin and the ring of short dark fur round the eye, stretched to an almond
-    // toward the nose (the canthus line), so the eye reads at the hero's distance.
-    out.push({
-      shape: 'ellipsoid',
-      at: [ex + 0.25 * l.eye.r, ey, ez],
-      size: [s * 1.25, s, s * 0.8],
-      op: 'paint',
-      blend: 0.4 * l.eye.r,
-      color: o.rim ?? [0.03, 0.025, 0.022],
-    });
-  }
-  return out;
-}
 
 export interface FaceFur {
   /** Cards per m² of face (LOD0; LOD1 grows none: the kind's own head cards carry it there). */
@@ -98,13 +21,14 @@ export interface FaceFur {
   readonly length: readonly [number, number];
   /** Card width, metres. */
   readonly width: number;
+  /** How far each hair's value strays from the skin under it (default 0.22, ± share). */
+  readonly grizzle?: number;
 }
 
 /**
- * A velvet of short cards over the face (a `Wild.groom` head layer, head-local), off the kind's
- * bare skin (nose leather, eye rims, lips): the kind's own head cards are sparse guard hairs, so
- * between them the face read as smooth painted plastic. Combed back from the nose and out over
- * the cheeks, so the hair's lie draws the face's planes.
+ * Two layers off the kind's bare skin (nose leather, eye rims, lips): the velvet itself, combed back
+ * from the nose and out over the cheeks so the hair's lie draws the face's planes, and longer
+ * grizzled locks over the forehead, crown and cheeks. The ears wear the kind's own nap.
  */
 export function faceFur(
   info: CreatureInfo,
@@ -112,32 +36,45 @@ export function faceFur(
   o: FaceFur,
 ): { head: GroomLayer[]; comb: (p: Vec3) => Vec3 } {
   const l = info.head;
-  const skin = info.bare;
-  const d = (p: Vec3, q: Vec3): number =>
-    dmath.hypot(p[0] - q[0], Math.abs(p[1]) - Math.abs(q[1]), p[2] - q[2]);
-  const bare = (p: Vec3): boolean =>
-    d(p, skin.nose) < skin.noseR * 1.5 ||
-    d(p, skin.eye) < skin.eyeR * 1.35 ||
-    (p[0] > skin.muzzle && Math.abs(p[2] - skin.lips) < skin.noseR * 0.5) ||
-    (skin.ears !== undefined && p[2] > skin.ears);
-  const comb = (p: Vec3): Vec3 => [-1, Math.sign(p[1]) * 0.35, -0.1];
+  const bare = (p: Vec3): boolean => isBareSkin(info.bare, p);
+  const comb = (p: Vec3): Vec3 =>
+    headComb(info.bare, p, [-1, Math.sign(p[1]) * (0.35 + 0.25 * crownward(p)), -0.1]);
+  /** 0 on the muzzle … 1 behind the eyes. */
+  const crownward = (p: Vec3): number => smooth(l.lc * 1.05, l.lc * 0.55, p[0]);
   if (lod !== 0) return { head: [], comb };
   const [muzzle, crown] = o.length;
+  const velvet = {
+    width: o.width,
+    bend: 0.6,
+    droop: 0.02,
+    cells: strandCells('fur_clumps', 'fur'),
+    sink: 0.0015,
+    segments: 2,
+    color: grizzle(o.grizzle ?? 0.22),
+  };
   return {
     head: [
       {
+        ...velvet,
         name: 'face-velvet',
-        density: (p) => (bare(p) ? 0 : o.density),
-        length: (p) => muzzle + (crown - muzzle) * smooth(l.lc * 1.1, l.lc * 0.4, p[0]),
-        width: o.width,
-        lift: 0.3,
-        bend: 0.6,
-        droop: 0.02,
-        roll: 0.3,
-        cells: strandCells('fur_clumps', 'fur'),
-        tone: [0.72, 1.3],
-        sink: 0.002,
-        segments: 2,
+        density: (p) => (bare(p) ? 0 : o.density * (1 - onEar(info.bare, p))),
+        length: (p) => muzzle + (crown - muzzle) * crownward(p),
+        lift: 0.42,
+        roll: 0.4,
+        // Lit tips on roots at the skin's own value: a dark root shows its square end as a chip.
+        tone: [0.9, 1.4],
+      },
+      {
+        ...velvet,
+        name: 'face-locks',
+        density: (p) => (bare(p) ? 0 : 0.35 * o.density * crownward(p) * (1 - onEar(info.bare, p))),
+        length: () => crown * 1.35,
+        width: o.width * 1.3,
+        lift: 0.36,
+        roll: 0.7,
+        clump: 3,
+        cells: strandCells('fur_clumps', 'guard'),
+        tone: [0.9, 1.45],
       },
     ],
     comb,

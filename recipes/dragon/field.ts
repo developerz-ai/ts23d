@@ -1,7 +1,7 @@
 // Cinderhorn after a century of fights and fire (world frame): the wear a pristine sculpt lacks.
-//   wear    ash from its own breath settled grey on the back, crest and wing tops; soot baked
+//   wear    soot baked
 //           black round the nostrils and the corners of the mouth; the feet, the belly's edge and
-//           the dragging tail caked with cinder mud; three claw rakes healed pale across the right
+//           the dragging tail caked with cinder mud; three claw rakes healed dark across the right
 //           flank, a cut across the snout and one down the right side of the neck
 //   horn    the right main horn's tip snapped off: the mesh beyond a slanted break plane is
 //           pressed flat onto it, showing the pale core
@@ -20,8 +20,6 @@ const hinge = SK.head.hinge;
 
 export const WEAR: WearSpec = {
   seed: 77,
-  // Pale wood ash lying in drifts on the back, crest and wing tops: grey on crimson.
-  settle: { colour: [0.5, 0.47, 0.44], strength: 0.62, above: 1.7, patch: 0.42 },
   // Cinder mud: black and wet on the claws and the dragging tail, a grey ash crust drying up
   // the shanks, splashed to the knees and the belly plates' edge.
   mud: { top: 0.42, colour: [0.3, 0.27, 0.25], strength: 0.9 },
@@ -58,8 +56,9 @@ export const WEAR: WearSpec = {
     // An old burn on the right flank: scales scorched matt black, grey at the edge.
     { at: [-0.35, -0.72, 1.75], radius: 0.5, colour: [0.07, 0.06, 0.055], strength: 0.7 },
   ],
-  // Healed scale-less skin: a dull rose a few steps above the crimson, not white.
-  scarColour: [0.72, 0.42, 0.36],
+  // Healed scale-less skin: the hide it grew back into, darker and a little greyer. A pale rose
+  // lay on the scales as ribbons.
+  scarColour: (c) => mix([c[0] * 0.5, c[1] * 0.5, c[2] * 0.5], [0.2, 0.12, 0.1], 0.35),
   scars: [
     // Old bites and claw marks on the right flank: short slashes at odd angles, each a hand or
     // two long (three long parallel rakes read as exposed ribs).

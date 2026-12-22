@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dragon** in 3D](https://developerz-ai.github.io/ts23d/dragon/) | [![dragon beauty render](out/dragon/hero.png)](out/dragon/hero.png) | [![dragon contact sheet](out/dragon/sheet.png)](out/dragon/sheet.png) |
+| [**▶ dragon** in 3D](https://developerz-ai.github.io/ts23d/dragon/)<br>149k / 28k / 3.96k triangles | [![dragon beauty render](out/dragon/hero.png)](out/dragon/hero.png) | [![dragon contact sheet](out/dragon/sheet.png)](out/dragon/sheet.png) |
 <!-- /t3d:preview -->
 
 An ORIGINAL creature in the chunky hand-painted fantasy idiom (MOBA / MMO hero scale): a
@@ -103,7 +103,7 @@ model and `dragon.test.ts` holds them (`bun test recipes/dragon`).
 
 | LOD | Sculpt cell (body / head) | Keeps | Drops |
 |---|---|---|---|
-| 0 | 5.7 cm / 1.6 cm | VDM scale stamps (graded by size, tips tailward, seams painted), horn-root collars, belly plate seams, horn rings, full tooth rows, membrane veins | — |
+| 0 | 5.7 cm / 1.6 cm | VDM scale stamps (graded by size, tips tailward, seams painted), horn-root collars, belly plate seams, horn rings, full tooth rows, membrane tendons; along the spine, where no stamp fits, painted cells | — |
 | 1 | 15 cm / 5.4 cm | every mass, horns (tubes), spines, claws, every other tooth (larger); the big dorsal scale stamps and horn collars at reduced depth, scale paint | rings, small teeth, veins, small scale stamps |
 | 2 | 25 cm / 16 cm | silhouette: torso sculpt, tube legs / wing bones / tail, horns, fangs | all secondary forms |
 
@@ -123,16 +123,17 @@ proportion there; no module holds a posed coordinate.
 
 ## Wear (`field.ts`)
 Everything here is sized to read in the hero (the body is ≈ 75 px per metre there):
-pale wood ash lying in drifts on the back, crest and wing tops; soot baked black round the
+soot baked black round the
 nostrils and the corners of the mouth and blown back in a fan down the throat and the cream
 chest plates; an old burn scorched matt black on the right flank; cinder mud wet and black on
 the claws and the dragging tail, a grey ash crust with a ragged edge up the shanks, splashed to
 the knees; five old bites and claw marks healed across the right flank as short slashes at odd
-angles (6 → 8 cm of scale-less skin, 0.2–0.3 m long: three long parallel rakes read as exposed
-ribs), a cut across the snout and one down the right of the neck; the right main horn's last half
+angles (6 → 8 cm of scale-less skin, 0.2–0.3 m long, half as bright as the hide round it: three
+long parallel rakes read as exposed ribs, and a pale rose as ribbons), a cut across the snout and one down the right of the neck; the right main horn's last half
 snapped off on a slanted break and the left one's tip chipped (its last sixth); the right wing's trailing edge torn in a V
 between the second and third fingers and the left wing's in two (vertices pulled in, the
-membrane slab stays closed). The far mesh takes only the broad layers (`worn(…, far)`).
+membrane slab stays closed). No ash: drifts of it on the back were painted on a skin with a
+vertex every 5.7 cm and came out as blurred grey smears over every surface that faces up. The far mesh takes only the broad layers (`worn(…, far)`).
 
 Scales: the stamped scales' paint is `stampTint` (scales.ts): plates, not spots — a narrow
 near-black gap where two scales meet and each plate one even colour lifting only slightly toward
@@ -145,4 +146,4 @@ Hero camera `{ azDeg: -42, elDeg: 9 }`: the raked, burnt right flank and the jaw
 Known gaps (2026-11-19): the pose stretches the lower legs' sculpt and scale stamps by 26 %
 rather than re-sculpting them longer, and it does not narrow them; the head cell cannot go past
 1.6 cm (horn collars and nostrils alias into seams at 1.7); no stamped scale rows on the neck
-and no raised membrane veins (painted only).
+and no raised membrane veins (two painted tendons a panel, as wide as its columns).

@@ -30,7 +30,7 @@ this repository: the package ships no scripts.
 ## Loop
 | Step | Do | Done when |
 |---|---|---|
-| 1 Research | `bun run t3d new <name>` writes the dossier and a recipe that already passes QA. Fill the dossier first: spec table (manufacturer sheet, museum page, drawing) and real photos per view (template: [`recipes/README.md`](../../../recipes/README.md)). Link photos, never commit them. Invented things get a design dossier with real-world scale anchors | one variant chosen, every number sourced, a photo per view |
+| 1 Research | `bun run t3d new <name>` writes the dossier and a recipe that already passes QA. Fill the dossier first: spec table (manufacturer sheet, museum page, drawing) and real photos per view (template: [`recipes/README.md`](../../../recipes/README.md)). Link photos, never commit them. Invented things get a design dossier with real-world scale anchors. Leave measured triangle counts out: `bun run shots` writes them into the README's preview | one variant chosen, every number sourced, a photo per view |
 | 2 Masses | Big volumes at true scale, `real` + 4–8 `measures` from the dossier, then `bun run t3d build <recipe> --no-shot --sheet none` (same QA, no images: seconds) | QA PASS |
 | 3 Look | `bun run t3d build <recipe>` → READ `sheet.png` and `hero.png`; `bun run t3d blueprint <recipe>` → READ `blueprint.png` | silhouette right in all six views; every measure green; the 1.8 m figure says the scale is right |
 | 4 Detail | LOD0 dense, LOD1 lean, LOD2 outline only: `ctx.lod`, `ctx.pick([a, b, c])`. Build a piece once, `place` it N times, `merge` | budgets met, QA PASS |

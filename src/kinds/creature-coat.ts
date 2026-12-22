@@ -9,6 +9,7 @@ import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import { type Bones, headToWorld } from './creature-bones.ts';
 import { arcT, mixRgb, smoothstep, v3 } from './creature-curve.ts';
+import { HEAD_PROFILES } from './creature-head-profiles.ts';
 import { type BodyCoord, marks } from './creature-pattern.ts';
 import { type CreatureColours, type CreatureSpec, faceOf } from './creature-spec.ts';
 
@@ -187,6 +188,9 @@ function forelineMask(joints: readonly Vec3[], radii: readonly number[]): (p: Ve
   };
 }
 
+/** The mouth line's and the eye's height on the face, the units its colour zones are written in. */
+const [MOUTH, EYE] = [-0.47, 0.28];
+
 /** Head paint (head-local points: +X along the skull, origin at the atlas). The back of the skull
  *  takes the body's paint at the same world point, so the coat runs on over the neck seam. */
 export function headPaint(b: Bones, s: CreatureSpec): Paint {
@@ -198,6 +202,11 @@ export function headPaint(b: Bones, s: CreatureSpec): Paint {
   const rt = (f.tip ?? 0.1) * h.length;
   const zm = -0.1 * h.height - rt * 0.55;
   const body = b.legs.length > 0 || b.neck.length > 0 ? bodyPaint(b, s, h.length * 0.01) : null;
+  // The markings hang on the mouth line and the eye: a measured head (creature-head-profiles.ts)
+  // carries its eye higher over the mouth than the generic wedge, and its zones stretch with it.
+  const eye = f.preset && !h.beak ? HEAD_PROFILES[f.preset].eye[2] * h.length : null;
+  const height = (z: number): number =>
+    eye === null ? z / (h.height / 2) : MOUTH + ((z - zm) / eye) * (EYE - MOUTH);
   return (p, given) => {
     if (!same(given, s.colours.coat)) return given;
     const col = face(p);
@@ -205,7 +214,7 @@ export function headPaint(b: Bones, s: CreatureSpec): Paint {
     return w > 0 && body ? mixRgb(col, body(headToWorld(h, p), given), w) : col;
   };
   function face(p: Vec3): Vec3 {
-    const v = p[2] / (h.height / 2);
+    const v = height(p[2]);
     let col = mixRgb(c.coat, c.back, smoothstep(0.1, 0.8, v));
     // Muzzle mask: the front and the lower lips pale; the bridge keeps the coat.
     const front = smoothstep(lc * 0.8, lc * 1.05, p[0]);
@@ -235,8 +244,10 @@ export function headPaint(b: Bones, s: CreatureSpec): Paint {
         smoothstep(lc * 0.75, lc * 0.88, p[0]) * smoothstep(h.length, h.length - rt, p[0]);
       col = mixRgb(col, c.nose, run * smoothstep(rt * 0.2, rt * 0.07, Math.abs(p[2] - zm)));
     }
-    // Cheek fur behind the mouth corner: pale up to the eye line (canid/felid cheek ruff).
-    const cheek = smoothstep(lc * 1.05, lc * 0.7, p[0]) * smoothstep(-0.05, -0.35, v);
+    // Cheek fur behind the mouth corner: pale up to the eye line (canid/felid cheek ruff; on a
+    // measured head to just under the eye, as in the portraits).
+    const under = eye === null ? smoothstep(-0.05, -0.35, v) : smoothstep(0.2, -0.12, v);
+    const cheek = smoothstep(lc * 1.05, lc * 0.7, p[0]) * under;
     col = mixRgb(col, c.belly, cheek * smoothstep(h.width * 0.25, h.width * 0.42, Math.abs(p[1])));
     // Ears: dark backs and rims toward the tips.
     col = mixRgb(col, c.tip, smoothstep(h.height * 0.6, h.height * 1.1, p[2]) * 0.85);

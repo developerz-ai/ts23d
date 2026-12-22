@@ -306,13 +306,6 @@ export const rbox = (
   o: Brush & { readonly rotate?: V } = {},
 ): SculptEdit => ({ shape: 'roundBox', at, size, round, ...o });
 
-/** `rotate` (deg, X→Y→Z) taking local +Z (a cone's axis) onto direction `d`. */
-export function alongZ(d: V): V {
-  const u = norm(d);
-  const tilt = dmath.acos(Math.max(-1, Math.min(1, u[2])));
-  return [0, (tilt * 180) / Math.PI, (dmath.atan2(u[1], u[0]) * 180) / Math.PI];
-}
-
 /** A local frame: origin + orthonormal axes (u, v, w), built from a main axis and a hint. */
 export interface Frame {
   readonly o: V;

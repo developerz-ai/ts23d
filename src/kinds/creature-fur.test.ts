@@ -137,9 +137,14 @@ describe('creatureHeadFur', () => {
     eyeR: 0.012,
     lips: -0.03,
     muzzle: 0.15,
-    ears: 0.05,
+    ear: {
+      root: [0.07, 0.04, 0.045] as Vec3,
+      tip: [0.05, 0.06, 0.15] as Vec3,
+      half: 0.03,
+      face: [0.9, 0.4, 0] as Vec3,
+    },
   };
-  test('fails closed at LOD2; leaves nose, eyes and above the ear roots bare', () => {
+  test('fails closed at LOD2; leaves nose and eyes bare, and grows fur over the crown', () => {
     expect(creatureHeadFur(head.mesh, WOLF, bare, { lod: 2, rng: createRng(1) })).toBeNull();
     const m = creatureHeadFur(head.mesh, WOLF, bare, {
       lod: 0,
@@ -166,6 +171,7 @@ describe('creatureHeadFur', () => {
       }
     for (let i = 0; i < P.length / 3; i++) if (!first.has(find(i))) first.set(find(i), i);
     expect(first.size).toBeGreaterThan(10);
+    let crown = 0;
     for (const v of first.values()) {
       const i = v * 3;
       const r: Vec3 = [
@@ -174,7 +180,9 @@ describe('creatureHeadFur', () => {
         ((P[i + 2] ?? 0) + (P[i + 5] ?? 0)) / 2,
       ];
       expect(dmath.hypot(r[0] - 0.25, r[1], r[2])).toBeGreaterThan(0.02);
-      expect(r[2]).toBeLessThan(0.05);
+      // Above the ears' roots, between them: bald on every animal while the ears' height was the limit.
+      if (r[2] > 0.05 && Math.abs(r[1]) < 0.03) crown++;
     }
+    expect(crown).toBeGreaterThan(5);
   });
 });

@@ -4,7 +4,7 @@
 // parked on its hardstand with its track ruts leading back to the road, fuel drums and crates are
 // stacked by the park, two Delvers work the claimed sunstone deposit. Every unit is the real asset
 // via ctx.use, so the scene is the roster's scale and colour check: one team slot repaints all of
-// it. The ground, road, ruts, wall, sandbags and props are this recipe's own (ground.ts).
+// it. The ground, road, ruts, wall, sandbags and props are this recipe's own (ground.ts, perimeter.ts).
 // Style guide: README.md; shared code: ../_lib/rts.
 
 import { defineAsset } from '@developerz.ai/ts23d';
@@ -14,7 +14,8 @@ import { rts_resource } from '../rts_resource/rts_resource.ts';
 import { rts_soldier } from '../rts_soldier/rts_soldier.ts';
 import { rts_tank } from '../rts_tank/rts_tank.ts';
 import { rts_worker } from '../rts_worker/rts_worker.ts';
-import { forecourt, PARK, perimeter, stores } from './ground.ts';
+import { forecourt, PARK, stores } from './ground.ts';
+import { perimeter } from './perimeter.ts';
 
 export const rts_faction = defineAsset({
   name: 'rts_faction',

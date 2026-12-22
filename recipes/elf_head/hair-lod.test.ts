@@ -7,9 +7,9 @@
 import { describe, expect, it } from 'bun:test';
 import { compile, type Vec3 } from '@developerz.ai/ts23d';
 import { cardStandoff, hairLook, quantile } from '../_lib/bust/hair.ts';
-import { type CardHairStyle, earClear, hairValue } from '../_lib/face/hair-cards.ts';
+import { hairValue } from '../_lib/face/hair-cards.ts';
 import { elf_head } from './elf_head.ts';
-import { farHair, hairline } from './hair.ts';
+import { FOOT, hairline } from './hair.ts';
 import { SK } from './spec.ts';
 
 const near = compile(elf_head, { lod: 1 });
@@ -18,18 +18,23 @@ const mm = (m: number): number => Math.round(m * 10000) / 10;
 const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const skull: Vec3 = [(SK.glabella[0] + SK.occiput[0]) / 2, 0, SK.euryon[2]];
 
-describe('elf hair at LOD2 (D585)', () => {
-  // Before: p90 86 mm, p99 131 mm — a fan of 11 cm wide slabs standing off the skull.
-  it('lies on the shell and hangs down the back', () => {
-    const d = cardStandoff(far);
-    expect(mm(quantile(d, 0.9))).toBeLessThan(55);
-    expect(mm(quantile(d, 0.99))).toBeLessThan(90);
+describe('elf hair at LOD2 (D585, D588)', () => {
+  // Before: p90 86 mm, p99 131 mm — a fan of 11 cm wide slabs standing off the skull; laid flat,
+  // the slabs were wire at its outline and lay over the ears.
+  it('is the shell and its fall, with no card to stand off the head or lie over an ear', () => {
+    expect(far.parts.map((p) => p.name)).not.toContain('hair');
   });
 
-  it('covers the scalp with locks', () => {
+  it('covers the scalp in the hair’s colour, and hangs behind the neck to the collar', () => {
     const look = hairLook(far, { centre: skull, line: hairline });
     expect(look.rays).toBeGreaterThan(150);
-    expect(look.cards).toBeGreaterThan(0.7);
+    const [r, g, b] = look.color;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b * 1.4);
+    const back = hairValue(far, [SK.occiput[0], 0, FOOT + 0.07], [-1, 0, 0]);
+    const skin = hairValue(far, [SK.glabella[0], 0, SK.glabella[2] + 0.02], [1, 0, 0]);
+    // Gold hair, not the fair skin of a bare nape.
+    expect(back[2] / back[0]).toBeLessThan((skin[2] / skin[0]) * 0.8);
   });
 });
 
@@ -39,42 +44,6 @@ describe('elf hair at LOD1 (D586)', () => {
     const d = cardStandoff(near);
     expect(mm(quantile(d, 0.99))).toBeLessThan(60);
     expect(mm(quantile(d, 1))).toBeLessThan(100);
-  });
-});
-
-describe('elf far hair and the ears (D588)', () => {
-  // A style of one lock layer growing everywhere: farHair alone decides where it may root.
-  const style: CardHairStyle = {
-    field: () => 1,
-    bounds: [
-      [-1, -1, -1],
-      [1, 1, 1],
-    ],
-    cell: 0.004,
-    comb: () => [-1, 0, 0],
-    color: [0.5, 0.4, 0.2],
-    layers: [
-      { name: 'hair_long', kind: 'hair', region: () => -1, density: 1, length: 0.1, width: 0.02 },
-    ],
-  };
-  // Before: the far locks kept the near hairline's 1.6 cm round the ear, and hugging the head
-  // they lay down over the blade. The ring 1.7–2.9 cm round each ear holds scalp the hairline
-  // lets hair grow on: no far lock may root there.
-  it('roots no lock within 3 cm of either ear', () => {
-    const region = farHair(style).layers[0]?.region;
-    expect(region).toBeDefined();
-    const inner = earClear(SK, 0.017);
-    const outer = earClear(SK, 0.029);
-    let scalp = 0;
-    for (let x = -0.08; x <= 0.06; x += 0.004)
-      for (let y = -0.13; y <= 0.13; y += 0.004)
-        for (let z = 0.36; z <= 0.52; z += 0.004) {
-          const p: Vec3 = [x, y, z];
-          if (inner(p) > 0 || outer(p) < 0) continue;
-          if (hairline(p) < 0) scalp++;
-          expect(region?.(p) ?? -1).toBeGreaterThan(0);
-        }
-    expect(scalp).toBeGreaterThan(100);
   });
 });
 

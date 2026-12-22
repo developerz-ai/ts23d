@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/) | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
+| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>72.2k / 19.8k / 3.61k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -44,30 +44,34 @@ a soft orbit, lids 2.4 mm thick, high cheekbones (D570–D572; `recipes/_lib/bus
 `spec.ts` (2026-11: the mid-face 3 % shorter, a thinner upper lid, ears held 13° out so the tips
 break the hair's outline, shoulders ×0.78 of the base's and 0.15 m half-span), `torso.ts` (the
 shared torso, its arms cut a finger outside the shoulder point as a classical bust's are),
-`hair.ts` (card hair: parted cap in the hair's root colour in shade (at the mid gold it showed through the crown as a pale scalp whorl), long locks, a dense crown layer (5.6k/m², darker toward the root), a whorl layer over the cap lines' pole above the forehead and outline layers; `farHair` for LOD2),
-`clothes.ts` (the outfit as layers) and `creases.ts` (the intended folds as ≤ 3 cm regions from
+`hair.ts` (card hair: parted cap in the hair's root colour in shade (at the mid gold it showed through the crown as a pale scalp whorl), long locks, a dense crown layer (5.6k/m², darker toward the root), a whorl layer over the cap lines' pole above the forehead and outline layers; at LOD2 the sculpted mass alone, with three broad locks behind the neck),
+`outfit.ts` (the clothes) and `creases.ts` (the intended folds as ≤ 3 cm regions from
 the same geometry) on the shared bust library `../_lib/bust/`. Eye `socket` joints as on every bust.
 
-## Outfit: one closed solid per material (2026-11)
-The garments are no longer sculpted into the skin. `outfitLayers` (`clothes.ts`) returns each layer
-with its trim-sheet strip; `build.ts` meshes each on that strip, fairs it, settles road dust on
-the wool as an even tan film on what faces up (`wear.even`, `../_lib/bust/layers.ts`: the
-`weather` pass's patches read as noise on a garment this small) and merges them per part under the `face` node, so they breathe
-with the chest. The skin under them is cut away (`hiddenBody`).
+## Outfit
+The clothes are cut like clothes, not sculpted (`outfit.ts` on the shared drape kit,
+`../_lib/bust/drape/`): a smooth form is read off the torso, each garment is a sheet laid on it
+between lines drawn in angle and drop, with real thickness, a rolled hem, folds drawn as lines and
+dye that is paler on a ridge or a rubbed edge, darker in a valley and dusty on what faces up. Trims
+(bindings, cords, stitches, fittings) are swept along lines on the garment they sit on. The bust
+ends as a sculptor's does: the clothes run in to the socle, with no sawn-off arm. The skin stops a
+finger under the neckline (`shows`). The folds and hems are declared as creases from the same lines
+(`../_lib/bust/drape/creases.ts`). Checks: `../_lib/bust/drape/outfits.test.ts` (no bare body
+under the clothes, no cut face), `sewing.test.ts` (folds that fall, real thread, far colours).
 
-| Layer | Part | Strip / finish | What it carries |
-|---|---|---|---|
-| tunic | `tunic` | `bust_silk` (`SILK`, ../_lib/bust/cloth-strips.ts: fine weave, roughness 0.42), no finish | silk tunic, neckline band, wrap panel, handled-dark blotches |
-| cloak | `clothes` | `bust_wool` (`WOOL`: coarse twill, roughness 0.94), no finish | 8 mm wool, neck edge rolled 1.4 cm out from the tunic's, pipe folds, a darker felt shoulder cape with a leaf-cut hem, pale rubbed front edges, mud toward the base |
-| braid | `clothes` | `brass` | gold braid as raised geometry at a 4 mm cell (it stair-stepped as vertex paint): the wrap's edge with a row of beads, the cloak's front edges |
-| `clasp` | own part | `chrome` | silver leaf clasp |
+| Piece | Strip (../_lib/bust/cloth-strips.ts) | What it carries |
+|---|---|---|
+| tunic | `bust_silk` | moss-green silk, a gold-worked band between two cords at the neckline |
+| cloak | `bust_wool` | a darker cloak under the capelet, falling in pipe folds to the socle |
+| capelet | `bust_wool` | slate-blue wool, its hem cut in nine shallow points, corded in gold round the neck, down both fronts and along the points; the turned hem sewn down with a running stitch (LOD0) |
+| clasp | `chrome` | a silver leaf with two smaller ones and a green stone |
 
 ## LODs and budget
 | LOD | Triangles | What changes |
 |---|---|---|
-| 0 | ≈ 68.6k (budget 74k) | head 6.4 mm (finer boxes round the eyes, ears and mouth): head ≈ 28k, bust ≈ 2.7k, hair cards ≈ 13k, tunic ≈ 8.4k, cloak and braid ≈ 11k |
-| 1 | ≈ 18.9k (20k) | head 11 mm (≈ 5.2k), hair cards ≈ 1.4k; the same three garment layers (≈ 8.5k) |
-| 2 | ≈ 3.0k (3.4k) | head 22 mm; the long fair hair as wide cards in the LOD0 tones (`farHair`), combed over the LOD1 head; tunic and cloak in ONE sculpt on `canvas` at a 2.6 cm cell with flat colour blocks (no braid) |
+| 0 | 72.2k (budget 74k) | head 6.4 mm (finer boxes round the eyes, ears and mouth) 26.1k, hair cards 14.9k, clothes 24.2k |
+| 1 | 19.8k (20k) | head 11 mm with a finer box over the face (6.4k), hair cards 1.6k, clothes 8.9k |
+| 2 | 3.6k (3.65k) | head 21 mm; the long hair is the sculpted mass and three broad locks to the collar, no cards; clothes 1.3k on coarse grids, no trims |
 
 ## Palette (sRGB)
 | Role | Hex |
@@ -75,19 +79,18 @@ with the chest. The skin under them is cut away (`hiddenBody`).
 | skin / warm / cool / crevice / lips | `#e8c4a4` / `#f2d0ae` / `#c4a296` / `#7a4a44` / `#c47a76` |
 | eyes: sclera / iris | `#f0ece6` / `#3a8a6a` |
 | hair root → tip | `#8a5620` → `#f6d27e` (golden, D525) |
-| tunic / cloak / cape / braid (`brass`) / clasp (`chrome`) | `#2f5a3a` / `#3f7a6a` / `#1f3f3a` / `#e8c878` / `#d8dce0` |
-| wear: frayed wool / mud | `#8aa39a` / `#4a4a3a` |
+| tunic / capelet (the cloak at 0.6 of it) / gold / clasp | `#2f5a3a` / `#2a4a5a` / `#cead69` / `#d8dce0` |
 
 ## Known gaps
 The face is softer than a hero elf from a pro sculptor; the hair is strand cards in the lock style (`locks`, D461; LOD0 ≈ 13k
 triangles: dark mass cards under narrow clumped locks 1.8 cm across in tones 0.8–1.04 of the hair
 colour, so the fall reads as a mass of straight strands; the longest lock is 24.5 cm, to the shoulders); the skin's detail is the shared tiling pore strip
 (`pores: true`: true-scale pores and micro-relief; `complexion: { freckles: 0.85, fine: true }`: freckles gathered over the bridge and cheekbones on `face_skin_freckled`, the coarse pores only on the nose and the cheeks' centres, the clear strip `face_skin_clear` elsewhere, D520; a glossier T-zone, fine thin skin and lines round the eyes, wet lips; `translucent`: thin ear rims and tips painted a red-orange glow, D522) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a
-per-face texture; the braid is a 4 mm-cell cord, lumpy up close; the cloak's hem lies below the bust's cut, so its fraying shows only as the ragged, muddy
-band at the base; the cut arms give the bust square shoulders under the cloak.
+per-face texture. The crown's
+short locks end in dark tips, and a shallow shade lies under each cheekbone.
 
-## Triangle budget (As of 2026-11-19)
-About 68.6k / 18.9k / 3.0k (budget 74k / 20k / 3.4k) against the bust band of 60k / 12k / 1.5k (it was 100k / 29k / 3.4k). The head is one sculpt meshed at a 6.4 mm cell (4.8 mm before; the two render alike at 2.6 x the hero's distance), with finer boxes only round the eyes, ears and mouth; the garment cells grew by a fifth.
+## Triangle budget (As of 2026-12-22)
+About 72.2k / 19.8k / 3.6k (budget 74k / 20k / 3.65k) against the bust band of 60k / 12k / 1.5k. The head is one sculpt meshed at a 6.4 mm cell, with finer boxes only round the eyes, ears and mouth.
 
-Budget why: uniform-cell sculpt (an iso-surface cannot thin its flat areas) plus 13k of long hair cards and three closed garment layers; LOD2 below a 2.2 cm head cell folds the ears and nose.
+Budget why: uniform-cell sculpt (an iso-surface cannot thin its flat areas) plus 14.9k of long hair cards and three garments with their trims; LOD2 below a 2.2 cm head cell folds the ears and nose.
 

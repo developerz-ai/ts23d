@@ -13,6 +13,7 @@ import { decodePng, type Rgba } from '../src/material/index.ts';
 import { checkLicence, type ImportCredit } from '../src/neural/index.ts';
 import { type VdmStamp, vdmStamp } from '../src/primitives/vdm.ts';
 import { sha256 } from './import-cache.ts';
+import { command } from './lib/command.ts';
 
 const MAGIC = 'T3DVDM1\n';
 
@@ -143,4 +144,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+if (import.meta.main) {
+  await command(import.meta, ['--license', '--author', '--url', '--allow-nc', '--amp', '--res']);
+  process.exitCode = await main(process.argv.slice(2));
+}

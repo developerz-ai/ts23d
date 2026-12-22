@@ -4,14 +4,17 @@
 // swells, pinches out and starts again along the crack.
 
 import {
+  cross,
   dmath,
   type Mesh,
   MeshBuilder,
   type Rng,
+  sub,
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
-import { projectStripUV, trueBand } from '../_lib/terrain/strip-inset.ts';
+import { ribbonUV } from '../_lib/terrain/ribbon-uv.ts';
+import { trueBand } from '../_lib/terrain/strip-inset.ts';
 import type { FractureNetwork } from './fractures.ts';
 import { ORE } from './regolith.ts';
 
@@ -39,25 +42,32 @@ const between = (a: Corner, b: Corner, k: 0 | 1, wall: number): Corner => {
   };
 };
 
-/** The part of a polygon on the inner side of the wall s[k] = `wall` (±1). */
-export function clip(poly: readonly Corner[], k: 0 | 1, wall: 1 | -1): Corner[] {
-  const inside = (c: Corner): boolean => c.s[k] * wall <= 1;
+/** The part of a polygon where s[k] · `wall` ≤ `at`: `wall` is the side (±1), `at` how far out it stands. */
+export function clip(poly: readonly Corner[], k: 0 | 1, wall: 1 | -1, at = 1): Corner[] {
+  const inside = (c: Corner): boolean => c.s[k] * wall <= at;
   return poly.flatMap((a, i) => {
     const b = poly[(i + 1) % poly.length] ?? a;
     const out = inside(a) ? [a] : [];
-    return inside(a) === inside(b) ? out : [...out, between(a, b, k, wall)];
+    return inside(a) === inside(b) ? out : [...out, between(a, b, k, wall * at)];
   });
 }
 
 /**
  * The veins on a rock mesh: `width` is the widest half-width, m; `tint` the ore's colour at a
- * point. Bands sit `lift` m over the rock they are cut from.
+ * point, `edge` 0 in the middle of its band to 1 at the side. Bands sit `lift` m over the rock they are cut from.
  */
 export function veinBands(
   rock: Mesh,
   cracks: FractureNetwork,
   rng: Rng,
-  o: { readonly width: number; readonly lift: number; readonly tint: (p: Vec3) => Vec3 },
+  o: {
+    readonly width: number;
+    readonly lift: number;
+    readonly tint: (p: Vec3, edge: number) => Vec3;
+    /** Bands with a half-width over this, m, are cut down their middle, so that their colour can change
+     * towards the edges; a thinner one takes its mean colour, and half the triangles. */
+    readonly split: number;
+  },
 ): Mesh {
   const swell = valueNoise(rng.fork('swell'), { scale: 1.1, octaves: 2 });
   const b = new MeshBuilder();
@@ -98,11 +108,31 @@ export function veinBands(
         };
       });
       const band = clip(clip(clip(corners, 0, 1), 0, -1), 1, 1);
-      if (band.length < 3) continue;
-      fan(b, band, drawn, o);
+      if (Math.max(...p.map(half)) <= o.split) {
+        // Every corner of a whole band is on its edge: tinted there, the ore would be all stain.
+        const flat = band.map((c): Corner => ({ ...c, s: [MEAN_EDGE, c.s[1]] }));
+        if (flat.length >= 3) fan(b, flat, drawn, o);
+        continue;
+      }
+      for (const side of [1, -1] as const) {
+        const half = clip(band, 0, side, 0);
+        if (half.length >= 3) fan(b, half, drawn, o);
+      }
     }
   }
-  return projectStripUV(b.build(), ORE, trueBand(0.5));
+  return ribbonUV(b.build(), ORE, trueBand(0.3), rng.fork('grain'));
+}
+
+/** Where across a band its colour is the band's mean (0 the middle, 1 the edge). */
+const MEAN_EDGE = 0.6;
+
+/** A wall through a corner leaves a hair of a triangle nobody sees, m². */
+const OFFCUT = 1e-5;
+
+function area(a?: Corner, b?: Corner, c?: Corner): number {
+  if (!a || !b || !c) return 0;
+  const n = cross(sub(b.p, a.p), sub(c.p, a.p));
+  return dmath.norm(n) / 2;
 }
 
 /** A clipped polygon as triangles, `lift` m over the rock. Two veins can cut a triangle to the same
@@ -111,12 +141,12 @@ function fan(
   b: MeshBuilder,
   band: readonly Corner[],
   drawn: Set<string>,
-  o: { readonly lift: number; readonly tint: (p: Vec3) => Vec3 },
+  o: { readonly lift: number; readonly tint: (p: Vec3, edge: number) => Vec3 },
 ): void {
   const spot = (i: number): string => (band[i]?.p ?? []).map((v) => Math.round(v * 1e4)).join();
   const fresh = band.slice(2).flatMap((_, k) => {
     const key = [spot(0), spot(k + 1), spot(k + 2)].sort().join(' ');
-    if (drawn.has(key)) return [];
+    if (drawn.has(key) || area(band[0], band[k + 1], band[k + 2]) < OFFCUT) return [];
     drawn.add(key);
     return [k + 1];
   });
@@ -126,7 +156,7 @@ function fan(
       p: [c.p[0] + c.n[0] * o.lift, c.p[1] + c.n[1] * o.lift, c.p[2] + c.n[2] * o.lift],
       n: c.n,
       uv: [0, 0],
-      color: o.tint(c.p),
+      color: o.tint(c.p, Math.abs(c.s[0])),
     });
   });
   for (const i of fresh) b.tri(ids[0] ?? 0, ids[i] ?? 0, ids[i + 1] ?? 0);

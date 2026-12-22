@@ -12,7 +12,7 @@ import { type Field, type SculptEdit, sculptField } from '../primitives/index.ts
 import type { Bones } from './creature-bones.ts';
 import { v3 } from './creature-curve.ts';
 import { trunkMuscles } from './creature-muscle-map.ts';
-import type { CreatureSpec } from './creature-spec.ts';
+import { type CreatureSpec, coatOf } from './creature-spec.ts';
 
 const DEG = 180 / Math.PI;
 
@@ -128,13 +128,22 @@ export function seat(m: FibreMuscle, base: Field, definition: number): FibreMusc
  */
 export const softBlend = (b: Bones): number => Math.min(0.032, b.height * 0.04);
 
+/** What LOD2 keeps: the sheets that shape the topline and the waist. Without them the back sagged and
+ *  the waist drew in as the animal walked away. */
+const FAR = new Set(['longissimus', 'obliquus_externus', 'latissimus', 'trapezius', 'withers']);
+
 /** Every muscle of the body as sculpt edits, seated on the `base` masses (bones only when
  *  `build.muscle` is 0). */
-export function muscleEdits(b: Bones, s: CreatureSpec, base: readonly SculptEdit[]): SculptEdit[] {
+export function muscleEdits(
+  b: Bones,
+  s: CreatureSpec,
+  base: readonly SculptEdit[],
+  lod = 0,
+): SculptEdit[] {
   const k = muscleDefinition(s);
-  const ms = trunkMuscles(b).filter((m) => m.bone || k > 0);
+  const ms = trunkMuscles(b).filter((m) => (m.bone || k > 0) && (lod < 2 || FAR.has(m.name)));
   if (ms.length === 0) return [];
   const f = sculptField(base, { color: [0, 0, 0] }).field;
   const fold: Field = (p) => f([p[0], Math.abs(p[1]), p[2]]);
-  return ms.map((m) => pairedEdit(seat(m, fold, k), k, softBlend(b)));
+  return ms.map((m) => pairedEdit(seat(m, fold, k), k, softBlend(b) + 0.25 * coatOf(s)));
 }

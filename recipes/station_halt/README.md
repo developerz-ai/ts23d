@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/) | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
+| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.4k / 6.02k / 504 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

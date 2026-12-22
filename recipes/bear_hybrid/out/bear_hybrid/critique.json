@@ -1,64 +1,127 @@
 {
   "asset": "bear_hybrid",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Unmistakable grizzly: shoulder hump, dished face, round ears, heavy forelegs, short tail; the hump reads against the back line in SIDE.",
+      "reason": "Hump, heavy forequarter, dished face and flat paws: a brown bear at once.",
       "fixes": [
-        "break the outline with a few fur clumps on the hump and belly so it is not a smooth hull"
+        "carry the head square"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Ears now sit at a plausible size and the head, hump and leg masses match a grizzly photo by eye at 1.7 m.",
+      "reason": "Generated proportions sit well beside photographs; the back is broad and level.",
       "fixes": [
-        "thicken the forearms ~5% at the wrist for a heavier adult paw"
+        "a deeper belly between the legs"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The coat reads as grizzled fur and claws are pale keratin, but the closer hero.png exposes baked lighting in the albedo (a dark shadow band behind the hump, bright top-lit back), a stretched pale smear on the chest under the neck, and the claw scars are a flat lilac-pink like paint.",
+      "score": 6,
+      "reason": "Deep clumped fur over most of the body; the shoulder and the bald grey patch on the flank are smooth beside it, and the skin under the chin is orange (hero.png).",
       "fixes": [
-        "de-light the albedo (divide out the baked top light and the shadow band behind the hump)",
-        "repair the stretched texture on the chest under the neck",
-        "scars as darker, hairless pinkish-grey skin lines with fur parted round them, not lilac paint"
+        "fur over the throat",
+        "shrink the flank patch"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Claws on each paw and fur grain hold in the closer hero, but the outline is still a smooth hull with no fur clumps on the back, belly fringe or legs, and the face has little plane structure.",
+      "reason": "Curved claws, ears, small eyes and a full chest where a torn flap hung; the coat's locks are paint and lumps, not strands.",
       "fixes": [
-        "a strand/shell or card pass on the back, belly fringe and backs of the forelegs so the outline breaks into fur clumps",
-        "sharper brow and muzzle planes in the Blender step (eye sockets, lip line)"
+        "longer locks on the brisket's outline"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Three claw scars on the shoulder and dark, wet lower legs tell a life outdoors; the dark legs end in a hard line like boots and the scars read painted.",
+      "score": 6,
+      "reason": "Wet black legs and a crust above them tell of the river; the mauve ribbons are gone and nothing replaced them.",
       "fixes": [
-        "feather the wet-leg darkening upward with clumped fur instead of a hard boot line",
-        "a rubbed patch on the flank and matted belly fur"
+        "a torn ear"
       ]
     },
     "lod": {
       "score": 8,
-      "reason": "FAR LOD2 is nearly indistinguishable from LOD0 at that distance: outline, colour blocks and scars hold.",
+      "reason": "LOD2 holds the outline, the mud and the colour blocks.",
       "fixes": [
-        "drop LOD2 to ~3k triangles; the far view does not need 5k"
+        "keep the claws a separate light row"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; 30k / 10k / 5k triangles over 2 draws with idle, look and walk clips.",
+      "score": 7,
+      "reason": "QA PASS at 29.9k / 9.9k / 5.0k; the GLB is 12.9 MB.",
       "fixes": [
-        "spend the LOD2 savings on the face at LOD0 (eye sockets, lips)"
+        "smaller maps for the far mesh"
       ]
     }
   },
   "renders": {
-    "hero.png": "e2ee63f126d9fab5b9b0e2fa98adf10610a34799f3f6a3e6cdbf70e91fbd4588",
-    "sheet.png": "1e7e44a91059233e4fa39b85a64fcdff47e4ea4f819d1d8b1384245f72e85c26"
+    "hero.png": "7fd992e812e443434aafc5da089c3bd0b9920ebe1737c6ed12abc2ead04f99fb",
+    "sheet.png": "84048a5ed4ec94c718eb6ad9d96a212fc204e5d60acb7dcee06b7556439aac44",
+    "raking.png": "ef2b7f4adc0b8b6d28d7409e6f556bea60b603c3788ad4be25b7a81c53c42ef2",
+    "raking_detail.png": "96c83396e3252ecce4f1cbee53773c659ffb8feaf3faa248a8bcadc7b3813446",
+    "lods.png": "eb9790f0c0cdd310e50d0344059f3327b7d916c6e8506eca275c948409e277e4",
+    "silhouette.png": "e8549a73e134ebdf7cbd3886b9bb8dfc6507bcfc221ce4eb0800efddb60df059",
+    "value.png": "567e87566861a64ba51d8cedb24d41604d64ef05a1380f5eb5b6f76dabb314c8",
+    "detail.png": "cf85a3c2c8020323592041b4fb19ba731534a6a15da630043a0287d532f5c293"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.996
+      },
+      {
+        "view": "side",
+        "iou": 0.997
+      },
+      {
+        "view": "3/4",
+        "iou": 0.996
+      }
+    ],
+    "focal": {
+      "peakPart": "body_fur",
+      "peak": [
+        279,
+        80
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "body_fur",
+          "share": 0.993
+        },
+        {
+          "part": "claws",
+          "share": 0.007
+        }
+      ],
+      "declared": [
+        "head"
+      ]
+    },
+    "rest": {
+      "share": 0.683,
+      "spread": 0.584,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.196,
+      "bands": [
+        0.195,
+        0.238,
+        0.253,
+        0.292,
+        0.364
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.222,
+      "straightShare": 0.508,
+      "taper": -0.428,
+      "shape": "stable",
+      "declared": "friendly"
+    }
   }
 }

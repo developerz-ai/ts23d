@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/) | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
+| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>28.5k / 6.76k / 2.09k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

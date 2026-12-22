@@ -56,6 +56,15 @@ export interface WearSpec {
   readonly scarColour?: Vec3 | ((coat: Vec3) => Vec3);
 }
 
+/** A card's colour from its root: the skin's, a share lighter or darker hair by hair (`spread` ±).
+ *  Fur painted exactly like the skin under it shows no grain and reads as a smooth hide. */
+export const grizzle =
+  (spread: number, seed = 5): ((p: Vec3, skin: Vec3) => Vec3) =>
+  (p, skin) => {
+    const k = 1 + spread * (2 * noise3(p[0] * 330, p[1] * 330, p[2] * 330, seed) - 1);
+    return [skin[0] * k, skin[1] * k, skin[2] * k];
+  };
+
 export type WearPaint = (p: Vec3, n: Vec3, c: Vec3) => Vec3;
 
 export const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [

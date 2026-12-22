@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { BANDS, type Band, bandOf, type Triple } from './lib/budget-bands.ts';
 import { type BaselineEntry, BUDGET_BASELINE } from './lib/budget-baseline.ts';
+import { command } from './lib/command.ts';
 import { report, type Violation } from './lib/files.ts';
 
 /** One committed asset: what it ships per LOD and what its folder README says. */
@@ -157,6 +158,7 @@ export async function budgetBandChecks(root = process.cwd()): Promise<BandFindin
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   const { enforced, warned } = await budgetBandChecks();
   warnBands(warned);
   process.exitCode = report('budget-bands', enforced, process.argv.includes('--json'));

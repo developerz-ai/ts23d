@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ king_cobra** in 3D](https://developerz-ai.github.io/ts23d/king_cobra/) | [![king_cobra beauty render](out/king_cobra/hero.png)](out/king_cobra/hero.png) | [![king_cobra contact sheet](out/king_cobra/sheet.png)](out/king_cobra/sheet.png) |
+| [**▶ king_cobra** in 3D](https://developerz-ai.github.io/ts23d/king_cobra/)<br>58.9k / 9.25k / 584 triangles | [![king_cobra beauty render](out/king_cobra/hero.png)](out/king_cobra/hero.png) | [![king_cobra contact sheet](out/king_cobra/sheet.png)](out/king_cobra/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

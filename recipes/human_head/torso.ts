@@ -1,8 +1,7 @@
 // Human torso: the shared parametric bust torso (../_lib/bust/torso.ts) 15 % narrower in the
 // shoulders than the shared human bust's (0.172 m half-span, mass 0.42: at 0.2 / 0.55 the mantled
-// deltoids were 3.3 head widths apart), its arms sawn off by the shared arm cut a finger inside the
-// shoulder point, so the mantle falls from the shoulder instead of ballooning round a deltoid. `keep` cuts the body away where the outfit hides it (the garments are closed solids of
-// their own, clothes.ts): the built skin keeps only what can show.
+// deltoids were 3.3 head widths apart). `keep` cuts the body away where the outfit hides it
+// (../_lib/bust/draped.ts): the built skin keeps only what can show.
 
 import type { Field, SculptEdit } from '@developerz.ai/ts23d';
 import { L, TORSO as SHARED } from '../_lib/bust/human/spec.ts';

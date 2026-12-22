@@ -1,23 +1,25 @@
-// Elf bust assembly: the shared dressed-bust builder (../_lib/bust/layers.ts) with the elf spec,
-// long hair and outfit. The skin parts (`head`, `bust`: pore strip, `skin` finish) are built
-// without the body the outfit hides; the garments are their own closed solids, one per material
-// strip (clothes.ts): silk tunic, wool cloak and cape, gold braid, merged as `tunic` and
-// `clothes` under the same `face` node (they breathe with the chest). Parts: `head`, `bust`
-// (split under the collar), `tunic`, `clothes`, `clasp`, `hair`, `eye_l` / `eye_r`, `plinth`.
-// LOD2 keeps the long fair hair as a few wide cards and the garments in their colours.
+// Elf bust assembly: the shared dressed bust (../_lib/bust/draped.ts) with the elf spec, long hair
+// (hair.ts) and outfit (outfit.ts). The skin parts (`head`, `bust`: pore strip, `skin` finish) end a
+// finger under the neckline; everything worn is one `clothes` part under the same `face` node, so it
+// breathes with the chest. Parts: `head`, `bust` (split under the collar), `clothes`, `brows`,
+// `hair`, `eye_l` / `eye_r`, `plinth`. At LOD2 the long hair is the sculpted mass alone.
 
-import { type BuildContext, type Field, hex, type SculptEdit, sculpt } from '@developerz.ai/ts23d';
+import { type BuildContext, type Field, hex, type SculptEdit } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
+import { browPart, buildDraped } from '../_lib/bust/draped.ts';
 import { earGraft, farEar } from '../_lib/bust/ear-graft.ts';
 import { structureEdits } from '../_lib/bust/face-forms.ts';
 import { mix } from '../_lib/bust/hair.ts';
-import { buildDressedBust } from '../_lib/bust/layers.ts';
+import type { V } from '../_lib/bust/kit.ts';
 import { armCut } from '../_lib/bust/torso.ts';
 import { cardHair } from '../_lib/face/hair-cards.ts';
-import { clasp, hiddenBody, outfitEdits, outfitLayers } from './clothes.ts';
-import { CAP, elfCardHair, farHair, hairBaseEdits, hairline } from './hair.ts';
+import { CAP, elfCardHair, FAR_TONE, hairBaseEdits, hairline } from './hair.ts';
+import { ELF_OUTFIT } from './outfit.ts';
 import { C, CHARACTER, EAR, EYE, GRAFT, L, NECK, SK, SPEC, STRUCTURE, TORSO } from './spec.ts';
 import { bodyEdits } from './torso.ts';
+
+/** How far the capelet stands off the form: what the hair falls over. */
+const OVER = 0.023;
 
 /** The scalp paint under the cards: the cap's gold in deeper shade (a parting reads as depth). */
 export const SCALP = mix(CAP, [0, 0, 0], 0.3);
@@ -56,8 +58,8 @@ export const ELF_BUST: BustRecipe = {
   translucent: hex('#e07a5c'),
   // The scalp under the cards: the cap's shadowed gold, never skin (D57).
   scalp: [{ line: hairline, color: SCALP }],
-  plinth: { radius: 0.12, color: C.plinth },
-  cells: { head: [0.0064, 0.011, 0.024], bust: [0.01, 0.012, 0.03] },
+  plinth: { radius: 0.132, color: C.plinth },
+  cells: { head: [0.0064, 0.011, 0.021], bust: [0.01, 0.012, 0.03] },
   pores: true,
   finish: 'skin',
   body: () => bodyEdits(),
@@ -72,15 +74,7 @@ export const ELF_BUST: BustRecipe = {
   // (Without the lateral rim's plane: at that cell the cut opened the orbit's side.)
   far: (skin) => structureEdits(SK, EYE, SPEC.H, skin, { ...STRUCTURE, rim: 0 }, 2),
   hair: hairBaseEdits,
-  outfit: outfitEdits,
-  extras: (ctx, skin) => ({
-    clasp: sculpt({
-      edits: clasp(skin),
-      resolution: ctx.pick([0.002, 0.0032, 0.006]),
-      color: C.silver,
-      strip: 'chrome',
-    }),
-  }),
+  outfit: () => [],
 };
 
 /** The built skin's hair edits: the far LOD adds the ears as blades its 2.4 cm cell can hold
@@ -96,27 +90,21 @@ export function builtHair(scalp: Field, lod: number): SculptEdit[] {
 }
 
 export function buildElf(ctx: BuildContext): void {
-  buildDressedBust(ctx, ELF_BUST, {
-    layers: outfitLayers,
-    // The far LOD's colour blocks end on the garments' edges (D616).
-    farEdges: true,
-    hidden: hiddenBody,
+  const { skin, form } = buildDraped(ctx, ELF_BUST, {
+    outfit: ELF_OUTFIT,
     body: bodyEdits,
-    built: { hair: builtHair },
-    // A season on the road: dust settled on the wool's shoulders and the cape's top.
-    wear: {
-      layers: ['cloak', 'far'],
-      options: {
-        name: 'cloak',
-        age: 0.4,
-        resolution: 0,
-        effects: { dust: { amount: 0.45, strength: 0.4, color: [0.62, 0.54, 0.4] } },
-      },
-      // (An even film on what faces up, in the road's own tan: as scattered grey patches it
-      // read as texture noise.)
-      even: true,
+    // (The far head has no cards: its scalp paint is the hair itself, not the shade under it.)
+    built: {
+      hair: builtHair,
+      ...(ctx.lod === 2
+        ? { scalp: [{ line: (p: V) => hairline(p) - 0.006, color: FAR_TONE }] }
+        : {}),
     },
   });
-  // Far LOD: the long fair hair stays as a few wide cards in the near LODs' colours.
-  cardHair(ctx, elfCardHair(ELF_BUST, Math.min(ctx.lod, 1)), 'hair', { far: farHair });
+  browPart(ctx, ELF_BUST, SK, skin, mix(C.hairRoot, C.cavity, 0.55), {
+    thick: 0.003,
+    long: 0.0085,
+  });
+  const over = (p: V): number => form.field(p) - OVER;
+  cardHair(ctx, elfCardHair(ELF_BUST, ctx.lod, over), 'hair', { far: false });
 }

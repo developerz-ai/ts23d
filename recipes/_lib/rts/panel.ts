@@ -25,10 +25,11 @@ import { between, framed, limb, onRing, type Placed, type Station, type Surface 
 const BAND = 0.5;
 
 const FRONT: Vec3 = [1, 0, 0];
-const place = (s: Surface): Placed[] => framed(s.stations, FRONT, s.outside);
+/** A body's stations with their axes: what gear on it is measured from. */
+export const framedOn = (s: Surface): Placed[] => framed(s.stations, FRONT, s.outside);
 
 /** The ring of a framed body `along` metres from its start, between its two neighbours. */
-function ringAt(placed: readonly Placed[], along: number): Placed {
+export function ringAt(placed: readonly Placed[], along: number): Placed {
   const j = placed.findIndex((p) => p.along >= along);
   const hi = placed[j < 0 ? placed.length - 1 : j] as Placed;
   const lo = placed[Math.max(0, (j < 0 ? placed.length - 1 : j) - 1)] as Placed;
@@ -63,7 +64,7 @@ export interface Spot {
 
 /** The surface of a body `along` metres up its centre line at angle `a`, `lift` metres proud. */
 export function spotOn(on: Surface, along: number, a: number, lift = 0): Spot {
-  const p = ringAt(place(on), along);
+  const p = ringAt(framedOn(on), along);
   const at = onRing(p, a, lift);
   const out = normalize(sub(onRing(p, a, lift + 0.1), onRing(p, a, lift)));
   return { at, out, yaw: dmath.atan2(out[1], out[0]) };
@@ -92,7 +93,7 @@ export interface PanelOptions {
  * into it (LOD0/1; far away the face alone, which nothing sees behind).
  */
 export function panel(o: PanelOptions): Mesh {
-  const placed = place(o.on);
+  const placed = framedOn(o.on);
   const [l0, l1] = typeof o.lift === 'number' ? [o.lift, o.lift] : o.lift;
   const point = (r: number, c: number, proud: boolean): Vec3 => {
     const t = r / o.rows;
@@ -182,7 +183,7 @@ export interface HoopOptions {
 
 /** A band all the way round a limb or waist (belt, cuff, collar), its edges turned into the body. */
 export function hoop(o: HoopOptions): Mesh {
-  const placed = place(o.on);
+  const placed = framedOn(o.on);
   const station = (along: number, lift: number): Station => {
     const s = ringAt(placed, along).s;
     const [f, b, out, i] = s.r;

@@ -1,13 +1,13 @@
 {
   "asset": "asteroid",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
-      "score": 6.5,
-      "reason": "A lumpy rock with two crystal crowns; the big basin only reads from the front.",
+      "score": 7,
+      "reason": "A lumpy, broken body with crystals standing off it; the edge is angular now, not a smooth potato.",
       "fixes": [
-        "break the oval with one large missing block"
+        "one deep bite to name the variant"
       ]
     },
     "proportions": {
@@ -19,18 +19,16 @@
     },
     "materials": {
       "score": 6.5,
-      "reason": "Crystals have facets of their own value and the ore glints; the rock is dark and even, close to clay.",
+      "reason": "Dark stony rubble with grit in it, and the ore lies in the rock with stained edges instead of a cut-out gold band. Close up the ore's metal and gangue mix is a little like camouflage.",
       "fixes": [
-        "raise the rock's contrast between blocks",
-        "sharper regolith grain"
+        "finer, more directional metal in the ore"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "The basin has a rim, veins follow the cracks. From the hero view few veins show and the lower half is plain; one boulder clump looks like dice.",
+      "reason": "Desk-sized facets and creases break the skin that was smooth clay; the bowls of the craters are still soft.",
       "fixes": [
-        "fill two more cracks on the camera side",
-        "vary the loose boulders' shapes"
+        "small craters and grooves inside the big ones"
       ]
     },
     "wear": {
@@ -41,11 +39,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "The outline now holds at the switch (IoU 0.88 or better on every axis) and every crystal stands in the rock, but LOD2 has no craters and paints the veins as soft brown patches.",
+      "score": 6,
+      "reason": "Outline (IoU 0.87 to 0.91), colour and crystals hold at the switch, but the far body is a plain faceted lump without a vein.",
       "fixes": [
-        "keep the largest basin at LOD2 as a dish",
-        "a small baked texture for LOD2"
+        "a hint of the veins at LOD2"
       ]
     },
     "technical": {
@@ -57,64 +54,64 @@
     }
   },
   "renders": {
-    "hero.png": "4fc0602edad1c85b0d3c49528a91ab903faa830dbf4d5bd40acd9f6226e02ef2",
-    "sheet.png": "09d3ff2aa4b56e0d8a96f0288952c5b939d055f2a041f8be58ec4f5147bead32",
-    "raking.png": "b47c78f42f3d50e3b822973ec71bdcd11914ca3fe44f29cc4ee3f690631b10dc",
-    "raking_detail.png": "0c18fd24670f2072ab9618f5fe7f2a2c972b13e5027c1df18b678d2352e9f1a5",
-    "lods.png": "ca5ba9dc8868c417dd9b1124bd83053af06b3df5986cc9791e49ab42e9f5cf1e",
-    "silhouette.png": "57043add759285084243263b8b14489c77ec97a52492c1852b53098fd2b71033",
-    "value.png": "22f753c78d6ef14ddb13d7bd2a5719d94d471c36f1e83e286693696d4176e041",
-    "detail.png": "3873881f81d5fa131da9b1a2bd0c446a3018de4058cf9124364927e7150e80c6"
+    "hero.png": "b9b4092df2132136f23f504e5409744c2c08bbcce40274e19eee6d331fbd5fb0",
+    "sheet.png": "c6b9fce3c3c1336109706683892e428868f4f05a49baf75b32e63f7f7280b27f",
+    "raking.png": "c5f0bab4164c053ae3c37c5c9e0ca4184e392e2d1aebb4641485b7eecfa59c31",
+    "raking_detail.png": "6512dd482452c6820e9016cee6815d718150664ec6fa6321c235673c442056c7",
+    "lods.png": "232cc4a040dbfa885b9d365df909e9de6b15cf2aeda0c074092c5fcc2a2eea6f",
+    "silhouette.png": "e1dbb492bcc04d27a6fc3416a1cc030348df3970baff484f5bf829097228c729",
+    "value.png": "42f36690c3e0fef3f9b123846a57e7ae2d6c06ace7ada9ec3ad53b015e2b60f8",
+    "detail.png": "b6005ca9291a2000f174d6949ddf4bf2a20d8eec0157e103ee8ce9e5d4cdf7ed"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.892
+        "iou": 0.906
       },
       {
         "view": "side",
-        "iou": 0.93
+        "iou": 0.873
       },
       {
         "view": "3/4",
-        "iou": 0.945
+        "iou": 0.904
       }
     ],
     "focal": {
       "peakPart": "ore_crystals",
       "peak": [
-        212,
-        168
+        584,
+        186
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ore_crystals",
-          "share": 0.592
+          "share": 0.625
         },
         {
           "part": "rock",
-          "share": 0.347
+          "share": 0.367
         },
         {
           "part": "ore_veins",
-          "share": 0.061
+          "share": 0.009
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.655,
-      "spread": 0.592,
+      "share": 0.644,
+      "spread": 0.562,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.468,
-      "straightShare": 0.364,
-      "taper": 0.087,
-      "shape": "aggressive"
+      "acuteShare": 0.241,
+      "straightShare": 0.432,
+      "taper": 0.062,
+      "shape": "friendly"
     }
   }
 }

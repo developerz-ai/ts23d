@@ -274,7 +274,7 @@ export interface FarInk {
  * mouth as a dark line through them from corner to corner, the brows as bands along the ridge,
  * each a shape of its own on the skull's landmarks, in the frontal (y, z) plane. Vertex paint
  * alone cannot hold them: LOD2's face vertices stand 1.1–1.3 cm apart and average their faces'
- * paint, so a 4 mm line is gone and the lips are a faint blush. layers.ts `inked` slices the
+ * paint, so a 4 mm line is gone and the lips are a faint blush. far-ink.ts `inked` slices the
  * mesh along these outlines and fills them.
  */
 export function farInk(

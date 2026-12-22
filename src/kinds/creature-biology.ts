@@ -25,7 +25,7 @@ import { massProperties } from '../physics/index.ts';
 import { BONE_FRACTION, type Bones, massFromBones } from './creature-bones.ts';
 import { familyOf, MAMMAL_FORE_SHARE } from './creature-family.ts';
 import { CANID_CHEST_RATIO, chestSection, neckJoin, trunkField } from './creature-sections.ts';
-import type { CreatureSpec } from './creature-spec.ts';
+import { type CreatureSpec, coatOf } from './creature-spec.ts';
 
 /** Allowed band of limb-implied mass ÷ declared mass (C&E's 95% band is about ×0.5–×2). */
 export const ALLOMETRY_BAND = [0.5, 2.5] as const;
@@ -52,7 +52,7 @@ export function limbMass(b: Bones): number | null {
 
 export function effectiveDensity(s: CreatureSpec): number {
   const flesh = s.skeleton === 'bird' ? 750 : 1050;
-  const coat = s.coat ?? ((s.surface ?? 'fur') === 'fur' ? 0.02 : 0);
+  const coat = coatOf(s);
   // Flesh volume, then the furred volume around it: Vc = Vf + A(Vc)·coat, with the surface of an
   // animal shape A ≈ 9.05 · V^(2/3) (measured on the tiger: 14.5 m⁻¹ at 0.23 m³). Fixed point.
   const vf = s.mass / flesh;

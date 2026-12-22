@@ -1,105 +1,103 @@
 {
   "asset": "amur_tiger",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Heavy head, deep chest, long body and hooked tail read as a tiger in every view.",
+      "reason": "Heavy head, deep chest, level back and hooked tail; from above the waist is straight, no longer an hourglass.",
       "fixes": [
         "raise the head a little: the hero pose hangs it below the shoulder"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "2.2 m of head and body on a 1 m stance matches the sourced male; hind legs are slightly thin beside the forequarters.",
+      "reason": "2.2 m of head and body on a 1 m stance matches the sourced male; the hind legs are slightly thin beside the forequarters.",
       "fixes": [
         "fuller thighs"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Stripes run on through the coat, white ruff and belly separate well; the three chalk-white rakes on the shoulder and the pink strokes on the nose and brow are gone. The body fur is short and reads smooth, almost painted, on the flank.",
+      "reason": "Paler ochre with hair-by-hair value and lifted cards: the hide reads as short fur at hero distance. In raking light the shoulder is still smooth paint, and tail and ears have no fur.",
       "fixes": [
-        "longer undercoat cards on the flank",
-        "break the flank's orange with finer value noise"
+        "cards on the tail and in the ear cups"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Ruff locks, whiskers, teeth, brow spots and stripes hold in raking_detail.png; the ear interior is a flat glossy disc.",
+      "reason": "Ruff locks, whiskers, brow spots and stripes that run on through the coat. The white brow spots sit on the head like beads.",
       "fixes": [
-        "fur cards in the ear hollow"
+        "flatten the brow spots into the fur"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Dark damp paws graded up the legs and a notched ear; the healed rakes are now partings a shade darker than the coat and need a close look to find.",
+      "reason": "Dark damp paws graded up the legs and a notched ear; the healed rakes need a close look to find.",
       "fixes": [
         "mud clotted in the belly fringe"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 holds mass and colour with six broad bands; the bands are far wider than the stripes they stand for and the legs lose theirs.",
+      "reason": "LOD2 carries a dozen narrow tapered stripes a side in place of six fat bands; none on the legs, tail or over the spine.",
       "fixes": [
-        "nine narrower bands",
-        "two leg bands at LOD2"
+        "two leg bands and tail rings at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 145k / 29.7k / 3.0k, inside the band.",
+      "reason": "QA PASS at 148k / 29.9k / 2.99k, inside the band.",
       "fixes": [
         "LOD0 is close to its ceiling: coarser cells on the belly"
       ]
     }
   },
   "renders": {
-    "hero.png": "ec4d2640101276b52157ac381157c53219fdb8e196f7b0c304e63bb2fd0cf498",
-    "sheet.png": "c5965de6f2f7fae952040b8d4179330fb2d030dfb35856cc40bfaa485e31360c",
-    "raking.png": "4d2144425690ba914e3939929568d7dd6d0d8c1a2dd85be80b938b62524c919c",
-    "raking_detail.png": "44197efdafb9f4d0af505eceea801aa9368c2a177bc3fc5f09c80fc4acffc350",
-    "lods.png": "73950a9f34e56582d565e805b680c7b14b28ad286690a503b4858aefdfa734d6",
-    "silhouette.png": "1a7baf028050d20034a68104c0b432a0257e53f23dde357a2c845ce289df5ec5",
-    "value.png": "f385c7d976f3565a768861256918bcbb179ff5855b313c9d2f29c5b9e4729aa6",
-    "detail.png": "08a3286bb7f7be53c061e9d636d014699999ee6f9abdd1db7ce981778be4e1e1"
+    "hero.png": "a55a111becdfff000e9eaf0e0f1e1574279f47b1e394e6abff5ba266ef9b3f80",
+    "sheet.png": "621690c2d797274734197600f5145319686d16145551dd1c8da082137d1147f4",
+    "raking.png": "77c556937d8e1ff061056aea444fc98c4357153525a224109ee370c6ae7395ee",
+    "raking_detail.png": "9f3ac3e66edda4e24dd5212dec573d39ee84f81e2a2c207cefb803dbc579d635",
+    "lods.png": "1e14351ffbc6ceb0f457ce6c48af7837d1748a84c616210b96fae1d15ce964c6",
+    "silhouette.png": "88d2bf621791febac8f195db0272f16474c3a5d1361f81a016822949566b9f07",
+    "value.png": "31c5acc624557edf27985c6e4818cec31bf698ee1774293807224fbc71a56331",
+    "detail.png": "d9210abd273c85ec4c7d8dbc32414e15503b46259f41d1f96c922aebe17d78b3"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.955
+        "iou": 0.943
       },
       {
         "view": "side",
-        "iou": 0.911
+        "iou": 0.914
       },
       {
         "view": "3/4",
-        "iou": 0.946
+        "iou": 0.949
       }
     ],
     "focal": {
-      "peakPart": "head",
+      "peakPart": "head_fur",
       "peak": [
-        531,
-        189
+        534,
+        180
       ],
-      "focalShare": 0.606,
-      "focalArea": 0.213,
+      "focalShare": 0.507,
+      "focalArea": 0.212,
       "top": [
         {
           "part": "head_fur",
-          "share": 0.313
-        },
-        {
-          "part": "head",
-          "share": 0.293
+          "share": 0.347
         },
         {
           "part": "fur",
-          "share": 0.204
+          "share": 0.308
+        },
+        {
+          "part": "head",
+          "share": 0.16
         }
       ],
       "declared": [
@@ -107,25 +105,25 @@
       ]
     },
     "rest": {
-      "share": 0.369,
-      "spread": 0.556,
+      "share": 0.111,
+      "spread": 0.452,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.223,
+      "rise": 0.24,
       "bands": [
-        0.307,
-        0.315,
-        0.362,
-        0.433,
-        0.47
+        0.31,
+        0.326,
+        0.353,
+        0.436,
+        0.495
       ]
     },
     "shape": {
-      "acuteShare": 0.045,
-      "straightShare": 0.498,
-      "taper": -0.484,
-      "shape": "friendly",
+      "acuteShare": 0.024,
+      "straightShare": 0.524,
+      "taper": -0.492,
+      "shape": "stable",
       "declared": "friendly"
     }
   }

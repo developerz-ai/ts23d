@@ -104,10 +104,14 @@ const STRIPES: readonly Stripe[] = (() => {
 const cover = (d: number, w: number, aa: number): number =>
   w <= 0 ? 0 : smoothstep(w + aa, Math.max(0, w - aa), d);
 
+/** Where a stripe's middle runs at descent `s`, before any fork. */
+const centreAt = (a: number, st: SideStripe, s: number): number =>
+  a + st.slant * s + st.bend * s * s + st.wobA * dmath.sin(st.wobF * s + st.wobP);
+
 /** One side-stripe's coverage at (x, descent). */
 function stripeAt(a: number, st: SideStripe, x: number, s: number, aa: number): number {
   if (s < st.start - 0.05 || s > st.reach + 0.05) return 0;
-  const centre = a + st.slant * s + st.bend * s * s + st.wobA * dmath.sin(st.wobF * s + st.wobP);
+  const centre = centreAt(a, st, s);
   // Taper: full from the start, thinning over the last third of the reach; soft start.
   const taper =
     smoothstep(st.reach, st.reach - 0.3, s) * smoothstep(st.start - 0.05, st.start + 0.1, s);
@@ -139,36 +143,50 @@ function lowerBound(x: number): number {
   return lo;
 }
 
-/**
- * The far LOD's stripes: six broad authored bands, shoulder to croup. The far mesh's cells are
- * 8 cm, four times a real stripe's width: sampling the LOD0 pattern there gave random dark
- * triangles that changed at the switch, and so did eight bands a cell wide. Each band here is
- * two cells wide with an edge a cell soft, and vertical (a slant across an axis-aligned grid
- * stair-steps), so every band covers whole rows of vertices and fades over the next.
- */
-const FAR_BANDS = [-0.74, -0.48, -0.22, 0.04, 0.3, 0.54] as const;
+/** A point down a stripe: along the back, height, half-width (metres). */
+export interface StripePoint {
+  readonly x: number;
+  readonly z: number;
+  readonly w: number;
+}
 
-function farStripe(x: number, s: number): number {
-  if (s > 1.1) return 0;
-  let c = 0;
-  for (const x0 of FAR_BANDS) c = Math.max(c, cover(Math.abs(x - x0), 0.06, 0.045));
-  // Thinning into the white belly, as the stripes they stand for do. Full strength: at 0.8 over
-  // an edge a cell soft, the vertices read orange-brown on orange, not the near coat's black
-  // (D480).
-  return c * smoothstep(1.1, 0.8, s);
+/**
+ * The far LOD's stripes: every second one of the near coat's, on its own line, widened to hold the
+ * dark its neighbours leave out. Points from beside the spine to the white edge; far-stripes.ts lays them
+ * on the coat as strips, for the far mesh's cells are four stripes wide (painted into them, a
+ * stripe came out as a fat band or as random triangles).
+ */
+export function farStripeLines(steps: number): { side: 1 | -1; points: StripePoint[] }[] {
+  return STRIPES.filter((_, k) => k % 2 === 0).flatMap((q) =>
+    ([1, -1] as const).map((side) => {
+      const st = q.side[side === 1 ? 0 : 1];
+      const [from, to] = [Math.max(0.09, st.start), Math.min(1.05, st.reach)];
+      const points = Array.from({ length: steps }, (_, i): StripePoint => {
+        const s = from + ((to - from) * i) / (steps - 1);
+        const x = centreAt(q.x, st, s);
+        const top = lerpTable(TOP_LINE, x);
+        // Widest a third of the way down, a point at the belly.
+        const t = i / (steps - 1);
+        const w =
+          st.w * 1.8 * (0.75 + 0.5 * dmath.sin(Math.PI * Math.min(1, t * 1.4))) * (1 - t * t);
+        return { x, z: top - s * Math.max(0.05, top - whiteEdge(x)), w };
+      });
+      return { side, points };
+    }),
+  );
 }
 
 /** Trunk / neck stripes at a body point (0..1). */
 export function bodyStripe(p: Vec3, lod: number): number {
   const [x, y, z] = p;
-  if (x < -0.95 || x > 0.8) return 0;
+  // The far coat's stripes are strips laid on it (far-stripes.ts).
+  if (lod === 2 || x < -0.95 || x > 0.8) return 0;
   const top = lerpTable(TOP_LINE, x);
   const edge = whiteEdge(x);
   const s = (top - z) / Math.max(0.05, top - edge);
   if (s < -0.1 || s > 1.3) return 0;
   // Legs below the trunk are leg stripes' business.
   if (z < 0.42) return 0;
-  if (lod === 2) return farStripe(x, Math.max(0, s));
   const side = y >= 0 ? 0 : 1;
   const aa = AA[lod as 0 | 1 | 2] ?? 0.02;
   const i = lowerBound(x);

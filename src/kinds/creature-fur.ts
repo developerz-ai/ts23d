@@ -16,6 +16,10 @@ import type { Family } from './creature-family.ts';
 import type { CreatureSpec } from './creature-spec.ts';
 import type { FurLie } from './creature-surface.ts';
 
+/** Cards weigh as a 0.2 mm keratin sheet (the coat's bulk is in the body's `coat` already) and
+ *  never collide: open sheets have no volume to give the mass or the collider. */
+export const HAIR_PHYSICS = { shell: 0.0002, density: 1300, collider: 'none' } as const;
+
 export type FurZoneName = 'mane' | 'throat' | 'cheeks' | 'elbows' | 'breeches' | 'tail';
 
 /** A region where the coat is long: a sphere (or the tail chain) in world space. */
@@ -152,7 +156,7 @@ export interface FurOptions {
   readonly rng: Rng;
   /** The body's SDF (negative inside): cards follow the curvature and stay out of the skin. */
   readonly field?: (p: Vec3) => number;
-  /** Undercoat cards per m² at LOD0 (default 1800) and guard hairs per m² (default 520). */
+  /** Undercoat cards per m² at LOD0 (default 1740) and guard hairs per m² (default 520). */
   readonly density?: number;
   readonly guard?: number;
 }
@@ -176,16 +180,16 @@ export function layers(
   len: (p: Vec3, n: Vec3) => number,
   guardBoost: (p: Vec3) => number,
 ): CardZone[] {
-  // LOD1: a quarter of the cards, 1.5× wider — wider still and a card's strands squash into a chip.
+  // LOD1: a quarter of the cards, half as wide again: wider still and a card's strands squash into a chip.
   const k = o.lod === 0 ? 1 : 0.25;
-  const wide = o.lod === 0 ? 1 : 1.5;
+  const wide = o.lod === 0 ? 1 : 1.47;
   // Buried just enough to hide the root; with a deeper sink a card lying at ~15° only clears the
   // skin near its tip and shows as a fleck.
   const sink = Math.min(0.0025, 0.003 * scale);
   return [
     {
       name: 'undercoat',
-      density: () => (o.density ?? 1800) * k,
+      density: () => (o.density ?? 1740) * k,
       length: (p, n) => Math.min(0.025 * scale, len(p, n) * 0.6),
       // ≤ ⅓ of its length wide: the atlas cell is ~11:1, a squarer card squashes it into a chip.
       width: 0.0075 * scale * wide,

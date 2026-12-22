@@ -120,7 +120,7 @@ export function earPaint(p: Vec3, _c: Vec3): Vec3 {
   return col;
 }
 
-export const EAR_RES = [0.0046, 0.009, 0.02] as const;
+export const EAR_RES = [0.0054, 0.009, 0.02] as const;
 
 /** Left ear in the head-local frame; `notch` bites its outer rim (one ear only, by the caller). */
 export function earMesh(lod: 0 | 1 | 2, notch = false): Mesh {

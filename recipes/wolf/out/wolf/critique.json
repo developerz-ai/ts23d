@@ -1,72 +1,67 @@
 {
   "asset": "wolf",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The shaggy coat, saddle and hanging brush read as a wild canid in hero.png; the steep drop from high withers to low hips and the long thin muzzle still pull SIDE and 3/4 REAR toward hyena or coyote.",
+      "reason": "A wolf at a glance from every side: level back, straight waist from above, blunt-eared wedge of a head, hanging brush. The legs stand a little stiff and parallel.",
       "fixes": [
-        "level the topline: raise the hips or lower the withers about 5 cm",
-        "broaden the skull and shorten the muzzle"
+        "break the stance: one hind foot back"
       ]
     },
     "proportions": {
-      "score": 6,
-      "reason": "1.3 x 0.3 x 0.9 m fits the sourced box, but the head is small with a long narrow snout and the forelegs are thin under the coat.",
+      "score": 7,
+      "reason": "Head, muzzle and ears sit where the portraits put them; the waist is 0.89 of the ribs. The trunk still reads long against the legs from the side.",
       "fixes": [
-        "skull width about 0.55 of its length with a shorter, deeper muzzle",
-        "thicker forearms"
+        "shorter loin or longer cannon"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Grizzled saddle over buff flanks and a grey chest read as winter fur, and nothing on it reads as paint any more: the pale stroke on the muzzle and the grey smudges on the shoulder are gone (hero.png, raking_detail.png). The forehead and muzzle stay smooth beside the coat.",
+      "score": 6,
+      "reason": "Grey saddle, tawny flank, cream chest and legs separate as in the photos. Close up the coat is cards over a smooth painted skin, and the muzzle is bare paint.",
       "fixes": [
-        "short velvet cards carried onto the forehead and cheeks at a visible length"
+        "a second, finer undercoat on the shoulder and muzzle"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Flow-laid cards, ruff and cheek fringe, lidded eyes, split toes with claws; the head is still one smooth wedge from the side and rest areas are few (0.049 against 0.25).",
+      "reason": "Almond eyes with dark rims, nose pad with nostrils, thin ear shells with a pale cup, split toes. The ears carry almost no hair.",
       "fixes": [
-        "cheekbone and muzzle-side planes",
-        "longer calm patches of short fur on the flank"
+        "long tufts out of the ear cups"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Mud graded from the toes up the cannon, damp belly and matted flank tell of weather; the old bite is now only a parting in the shoulder fur that nobody will notice at this distance, and the ear nick hardly shows.",
+      "reason": "Muddy paws and a matted haunch, quiet at hero distance.",
       "fixes": [
-        "a clear notch in the ear rim",
-        "clotted locks along the belly fringe"
+        "mud clotted in the belly fringe"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the outline (IoU 0.90 to 0.91), saddle and value; the paws are round buns and a pale slash shows where the far foreleg tube meets the shoulder (lods.png).",
+      "score": 6,
+      "reason": "LOD2 keeps the outline, the topline and shaped legs on real paws; its coat is two flat greys.",
       "fixes": [
-        "sink the far leg tubes into the body or match their first ring's normal and tone",
-        "shaped paws at LOD2"
+        "a harder saddle edge at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 107k / 28.9k / 3.9k, inside the creature band, no warnings.",
+      "reason": "QA PASS at 110k / 28.9k / 3.77k, two draws at LOD2.",
       "fixes": [
-        "spend finer cells on the head, coarser on the flanks"
+        "LOD1 is near its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "af0d136b1ab87c2e222c361b13ecd669541c7419a8167653bad76c777e601310",
-    "sheet.png": "ae084717c4a615f1241c748a507b69b8e5ee5775da76d87d5ee77df30c89ff7c",
-    "raking.png": "a1c167fe44d37411109461a1576b3b077e0848c9d260a6a0e8787636b560f0a2",
-    "raking_detail.png": "e5c3dc61b51ec2094975b2e517a65f675ad88540059728f67f9e7656900535a7",
-    "lods.png": "ef5c2a14ccdcd54d047544521c7ee300efb92b73d803bd0748108b80f917e359",
-    "silhouette.png": "ffb7f909abfba404fdf995684eee89ccd5e0c6a894ae9645c57566e41ff1f026",
-    "value.png": "226a7fa101d7b277afb373bfec0a927ea1d8c2fe2ef0f17367816d6f7759e055",
-    "detail.png": "82e97616dd0cbdded2ca95111c7c8c2bdaef70bfa431c66c7806af11f26ce67c"
+    "hero.png": "59692089c2eb338cc7983022501c3b53515245fd602e020019e4cc50bb5c42f0",
+    "sheet.png": "633051363fcf243f70d7ef91d5816bbed68a3c378fac562b88d5c6e955cd734d",
+    "raking.png": "723d4ed34acd1ea4702ace0d4b82ebed307092cb8ea824d2fc7d865ef5c48b2f",
+    "raking_detail.png": "296ae3a02a2daca5bf702c31e24773e5a68f095193b7f0dc16ebec42c6a9df4f",
+    "lods.png": "0623c428eb2ffcd0fa12d069e69461be570269299ef85e032c24337970c78858",
+    "silhouette.png": "a3174496ee7ba00810585d4dd4174fe3d11f7a0f16691e66be471d259083b0a3",
+    "value.png": "7f52927d4143c7929b0167d8d31efad5d3e6ba00c1f5d132eecbcd2010f2a9da",
+    "detail.png": "07c56d4e2f782902a974bd6682e85b9943d193e0bef2564d122ec00294860a76"
   },
   "metrics": {
     "silhouette": [
@@ -76,33 +71,33 @@
       },
       {
         "view": "side",
-        "iou": 0.901
+        "iou": 0.935
       },
       {
         "view": "3/4",
-        "iou": 0.91
+        "iou": 0.923
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        216,
-        221
+        219,
+        220
       ],
-      "focalShare": 0.028,
-      "focalArea": 0.15,
+      "focalShare": 0.1,
+      "focalArea": 0.132,
       "top": [
         {
           "part": "fur",
-          "share": 0.775
+          "share": 0.712
         },
         {
           "part": "body",
-          "share": 0.197
+          "share": 0.178
         },
         {
           "part": "head_fur",
-          "share": 0.021
+          "share": 0.075
         }
       ],
       "declared": [
@@ -110,24 +105,24 @@
       ]
     },
     "rest": {
-      "share": 0.049,
-      "spread": 0.33,
+      "share": 0.036,
+      "spread": 0.295,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.164,
+      "rise": 0.14,
       "bands": [
-        0.224,
-        0.31,
-        0.332,
-        0.34,
-        0.373
+        0.275,
+        0.334,
+        0.373,
+        0.369,
+        0.397
       ]
     },
     "shape": {
-      "acuteShare": 0.353,
-      "straightShare": 0.52,
-      "taper": -0.64,
+      "acuteShare": 0.407,
+      "straightShare": 0.512,
+      "taper": -0.613,
       "shape": "stable",
       "declared": "friendly"
     }

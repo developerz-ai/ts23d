@@ -12,20 +12,22 @@ import {
   type CreatureInfo,
   defineMaterial,
   dmath,
+  headComb,
+  isBareSkin,
   type Lod,
+  onEar,
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { smooth } from '../_lib/creature/wild-paint.ts';
+import { grizzle, smooth } from '../_lib/creature/wild-paint.ts';
 import type { GroomLayer } from '../_lib/creature/wild-parts.ts';
-import { earDisc } from './head.ts';
 
 // The cutout strand atlas every card maps into (the kind registers it only when it grows cards).
 defineMaterial(CREATURE_MATERIALS.fur_clumps);
 
 /** The shoulder hump on the topline (the spec's `build.topline` point and the mane's centre):
  *  `at` 0 = croup → 1 = withers, `rise` ÷ shoulder height. */
-export const HUMP = { at: 0.88, rise: 0.07 } as const;
+export const HUMP = { at: 0.86, rise: 0.045 } as const;
 
 const dist = (p: Vec3, q: Vec3): number =>
   dmath.hypot(p[0] - q[0], Math.abs(p[1]) - Math.abs(q[1]), p[2] - q[2]);
@@ -118,7 +120,8 @@ export function bearGroom(
   const body: GroomLayer[] = [
     {
       name: 'undercoat',
-      density: (p) => 640 * k * sole(p),
+      color: grizzle(0.28),
+      density: (p) => 1350 * k * sole(p),
       length: (p) => 0.022 + 0.022 * leg(p),
       width: 0.016 * wide,
       lift: 0.28,
@@ -126,14 +129,15 @@ export function bearGroom(
       droop: 0.03,
       roll: 0.3,
       cells: fur,
-      tone: [0.93, 1.22],
+      tone: [0.88, 1.3],
       sink: 0.003,
       segments: 2,
     },
     {
       name: 'guard',
+      color: grizzle(0.25, 7),
       density: (p, n) =>
-        230 *
+        330 *
         k *
         sole(p) *
         (0.25 + 0.75 * leg(p)) *
@@ -173,12 +177,7 @@ export function bearGroom(
   ];
   // Head-local: +X to the nose, origin at the atlas.
   const l = info.head;
-  // The kind's own map of bare skin (nose leather, eye rims, lips).
-  const skin = info.bare;
-  const bare = (p: Vec3): boolean =>
-    dist(p, skin.nose) < skin.noseR * 1.4 ||
-    dist(p, skin.eye) < skin.eyeR * 1.5 ||
-    (p[0] > skin.muzzle && Math.abs(p[2] - skin.lips) < skin.noseR * 0.45);
+  const bare = (p: Vec3): boolean => isBareSkin(info.bare, p);
   // The cheek ruff below the eye line, and all round the back of the skull: the long fur that
   // carries the head into the neck (without it the skull ends in a hard collar).
   const ruff = (p: Vec3): number =>
@@ -186,8 +185,7 @@ export function bearGroom(
       smooth(l.lc, l.lc * 0.25, p[0]) * smooth(l.eye.centre[2], l.zm, p[2]),
       smooth(l.lc * 0.45, l.lc * 0.1, p[0]),
     );
-  const disc = earDisc(l);
-  const ear = (p: Vec3): number => smooth(disc.r * 1.25, disc.r * 0.85, dist(p, disc.at));
+  const ear = (p: Vec3): number => onEar(info.bare, p);
   const head: GroomLayer[] = [
     {
       name: 'face',
@@ -202,7 +200,7 @@ export function bearGroom(
       droop: 0.02,
       roll: 0.3,
       cells: fur,
-      tone: [0.78, 1.3],
+      tone: [0.9, 1.3],
       sink: 0.0025,
       segments: 2,
     },
@@ -224,6 +222,7 @@ export function bearGroom(
     },
   ];
   // Back from the nose, flaring out and down over the cheeks; short and close on the ears.
-  const comb = (p: Vec3): Vec3 => [-1, Math.sign(p[1]) * (0.2 + 0.5 * ruff(p)), -0.2 * ruff(p)];
+  const comb = (p: Vec3): Vec3 =>
+    headComb(info.bare, p, [-1, Math.sign(p[1]) * (0.2 + 0.5 * ruff(p)), -0.2 * ruff(p)]);
   return { body, head, comb, box };
 }

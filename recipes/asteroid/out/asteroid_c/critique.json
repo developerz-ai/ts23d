@@ -1,7 +1,7 @@
 {
   "asset": "asteroid_c",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -19,17 +19,16 @@
     },
     "materials": {
       "score": 6.5,
-      "reason": "Good separation; the wide vein shows its texture streaking.",
+      "reason": "Stony rubble with grit; veins with stained edges. The ore's mottling is coarse close up.",
       "fixes": [
-        "cap the vein width in veins.ts"
+        "finer, more directional metal in the ore"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Blocks and craters read well. One very wide vein by the main cluster is a flat gold sheet, and the dark top hides some clutter.",
+      "reason": "Broken blocks and creases replace the loaf's smooth crust; some long faces are still soft.",
       "fixes": [
-        "cap the vein width",
-        "thin the boulders in the top crater"
+        "small craters and grooves on the long faces"
       ]
     },
     "wear": {
@@ -40,11 +39,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "The outline now holds at the switch (IoU 0.88 or better on every axis) and every crystal stands in the rock, but LOD2 has no craters and paints the veins as soft brown patches.",
+      "score": 6,
+      "reason": "Outline (IoU 0.88 to 0.90), colour and crystals hold at the switch; the far body is a plain faceted loaf without a vein.",
       "fixes": [
-        "keep the largest basin at LOD2 as a dish",
-        "a small baked texture for LOD2"
+        "a hint of the veins at LOD2"
       ]
     },
     "technical": {
@@ -56,64 +54,64 @@
     }
   },
   "renders": {
-    "hero.png": "96d2619bb2c864cfaab0496d15faa0a48fe7f54593d4b6b2e526108a2b4ea3c7",
-    "sheet.png": "a36ed1a0a0c35bebf4ada8facb0120f6f8c371c121aa24b504a125685aac61ed",
-    "raking.png": "5007d35625bfa78131a844c138ac6570d730bae7e58667f3a69d229378dcf93b",
-    "raking_detail.png": "349b106eccd5b60e9562b88d9c540c443e9d377787301ea29d724ad7387863a9",
-    "lods.png": "9a56d9543e0aeb0bca59743c2e536559eddf9e165fe4dd78c0142335deebd189",
-    "silhouette.png": "7ffd1effca62a9c1a8b115236dfbc0ac830a287fdd44ff33f3392fa0c9f2ebab",
-    "value.png": "7d6f1c0320615abab2716fda9c70b64032a4b234a77f3b3fe84c012999427951",
-    "detail.png": "77a102d4e0ea5d68488c291512f977870b0959e14a828db373c78f0b493d13f3"
+    "hero.png": "3ab980a66180d6420877f7817be1ab9bb8d2bb8609742ca0b93bad408662beee",
+    "sheet.png": "365324586a7a6b3b5e754f414e88ad5ff03b280c6583a6be74f7629c99e6dc6b",
+    "raking.png": "9f600461f177554480d2bb6454833322b91ca9dd405a26914d08ef703a8fad10",
+    "raking_detail.png": "27c71406a3b9f014e46316872f409d3cd2420231f15234fd70f196d33e30a5fd",
+    "lods.png": "3d1d875cd857f86df2841ac0c96873383ea78900919e7afde5ed7868fcf0d79e",
+    "silhouette.png": "4ed2bd43c64df8ae8d812fe0fd84d939b59032e7b688436423cf98638abbd3c0",
+    "value.png": "e3aa84733661677e4fed77e43b288b1a25502e2cb97769adf3b4f98e4b9b959d",
+    "detail.png": "ea5d1f2941b9ba43f9a51b8e85054c67206f196f3cb4e6dc620f17c2e24139d7"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.882
+        "iou": 0.875
       },
       {
         "view": "side",
-        "iou": 0.905
+        "iou": 0.881
       },
       {
         "view": "3/4",
-        "iou": 0.891
+        "iou": 0.897
       }
     ],
     "focal": {
       "peakPart": "ore_crystals",
       "peak": [
-        560,
-        144
+        549,
+        140
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ore_crystals",
-          "share": 0.556
+          "share": 0.665
         },
         {
           "part": "rock",
-          "share": 0.352
+          "share": 0.246
         },
         {
           "part": "ore_veins",
-          "share": 0.092
+          "share": 0.089
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.592,
-      "spread": 0.574,
+      "share": 0.622,
+      "spread": 0.558,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.444,
-      "straightShare": 0.394,
-      "taper": 0.183,
-      "shape": "aggressive"
+      "acuteShare": 0.239,
+      "straightShare": 0.38,
+      "taper": 0.3,
+      "shape": "friendly"
     }
   }
 }

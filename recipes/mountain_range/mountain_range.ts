@@ -19,6 +19,7 @@ import {
   hex,
   sampler,
 } from '@developerz.ai/ts23d';
+import { cragged } from '../_lib/terrain/crags.ts';
 import { conifers, drawnHeight, groundUV } from '../_lib/terrain/ground.ts';
 import { cellSize, coverAt } from '../_lib/terrain/maps.ts';
 import { meander } from '../_lib/terrain/river.ts';
@@ -122,7 +123,12 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
   const drawn = drawnHeight(surface, [cells, cells], grid.rect);
   ctx.part(
     'terrain',
-    cutBlock(surface, [cells, cells], rock, { stride: STRIDE[ctx.lod], far: ctx.lod === 2 }),
+    cutBlock(surface, [cells, cells], rock, {
+      stride: STRIDE[ctx.lod],
+      far: ctx.lod === 2,
+      // Far, a block of crag is finer than a pixel.
+      dress: (m) => (ctx.lod === 2 ? m : cragged(m, rng.fork('crags'))),
+    }),
   );
   // Static like the ground, so they share its one draw; each spire and the water rest on it.
   ctx.part(
@@ -168,7 +174,7 @@ export const mountainRange = defineFamily<Params>({
   defaults: {
     valley: [1, 0],
     floor: 1720,
-    relief: 1350,
+    relief: 1500,
     offset: [0, 0],
     rock: LIMESTONE,
     treeline: 2000,
@@ -190,7 +196,7 @@ export const VARIANTS = {
       valley: [0.8, 0.6],
       offset: [400, 500],
       rock: DOLOMITE,
-      snowline: 2050,
+      snowline: 1990,
       river: 32,
       bend: 640,
     },

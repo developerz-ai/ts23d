@@ -17,6 +17,7 @@ import {
   sub,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { crystal } from './crystals.ts';
 import { rts_resource, rts_resource_depleted } from './rts_resource.ts';
 
@@ -162,5 +163,15 @@ describe('far rock value', () => {
       const ratio = meanLuma(rock(2)) / meanLuma(rock(0));
       expect(ratio).toBeGreaterThan(0.85);
       expect(ratio).toBeLessThan(1.15);
+    });
+});
+
+describe('the slabs up close', () => {
+  // One row of the library's concrete lay stretched over a slab: 8 texels a metre, blurred streaks.
+  for (const asset of [rts_resource, rts_resource_depleted])
+    it(`${asset.name}: the rock is painted with over 45 texels a metre`, () => {
+      const m = compile(asset, { lod: 0 }).parts.find((p) => p.name === 'rock')?.mesh;
+      if (!m) throw new Error('no rock');
+      expect(texelsPerMetre(m)).toBeGreaterThan(45);
     });
 });

@@ -1,7 +1,7 @@
 {
   "name": "goblin_head",
   "kind": "character",
-  "description": "Stylised goblin bust: huge notched leaf ears, long hooked nose, toothy grin, big amber eyes under heavy lids, worried brow, warts, wispy hair, linen shirt, leather vest, hood and knotted scarf",
+  "description": "Stylised goblin bust: huge notched leaf ears, long hooked nose, toothy grin, big amber eyes under heavy lids, worried brow, warts, wispy hair, sacking shirt, laced hide vest and knotted red scarf",
   "tags": [
     "character",
     "fantasy",
@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    57106,
-    13956,
-    3022
+    57240,
+    13414,
+    3278
   ],
   "drawCalls": [
     5,
@@ -110,7 +110,7 @@
     {
       "label": "eye spacing (pupil to pupil)",
       "spec": 0.063,
-      "measured": 0.062974,
+      "measured": 0.062919,
       "source": "interpupil 0.331 H (human 0.265 × 1.25) × 0.19 m"
     }
   ],
@@ -118,20 +118,6 @@
     "recipes/goblin_head/README.md (design dossier: proportions, exaggerations, palette)",
     "docs/research/head-analysis.md (human anchor ratios, Lee Perry-Smith scan, CC BY 3.0)"
   ],
-  "weather": {
-    "chips": {
-      "target": 0.04,
-      "actual": 0.04,
-      "eligible": "convex-edges",
-      "area": 0.1432
-    },
-    "dust": {
-      "target": 0.25,
-      "actual": 0.25,
-      "eligible": "up-facing",
-      "area": 0.0721
-    }
-  },
   "qa": {
     "pass": true,
     "findings": []

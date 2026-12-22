@@ -6,16 +6,19 @@
 import {
   dmath,
   type Lod,
+  lathe,
   loft,
   type Mesh,
   merge,
+  place,
   prism,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { HEAD, HEAD_R, headAlong, headOn } from '../_lib/rts/head.ts';
-import { panel } from '../_lib/rts/panel.ts';
-import { BONE, BONE_DARK, GLOW, IRON, SEG, TEAM } from '../_lib/rts/style.ts';
+import { panel, spotOn } from '../_lib/rts/panel.ts';
+import { plate } from '../_lib/rts/plate.ts';
+import { BONE, BONE_DARK, BRASS, GLOW, IRON, SEG, TEAM } from '../_lib/rts/style.ts';
 
 /** The shell stands this far off the skull. */
 const AIR = 0.026;
@@ -85,7 +88,7 @@ export function visor(lod: Lod): { frame: Mesh | null; slit: Mesh } {
   };
 }
 
-/** Brow ridge over the visor and the crest's rail along the midline. */
+/** The band riveted round the shell over the visor, the crest's rail, and a guard on each cheek. */
 export const helmetTrim = (lod: Lod): Mesh =>
   merge([
     panel({
@@ -100,7 +103,42 @@ export const helmetTrim = (lod: Lod): Mesh =>
       color: BONE_DARK,
     }),
     fin(lod, 0.012, [0.016, 0.014], 0.05, BONE_DARK),
+    ...(lod === 0 ? [cheek(lod, 1), cheek(lod, -1)] : []),
   ]);
+
+/** The cheek guard: a keeled plate hung over the shell's side, on the rivet it swings from. */
+function cheek(lod: Lod, side: 1 | -1): Mesh {
+  const on = headOn(lod);
+  const hung = side * 1.5;
+  const at = spotOn(on, headAlong(lod, 0.026), hung, 0.05);
+  const rivet = lathe({
+    profile: [
+      [0.01, -0.01],
+      [0.01, 0.004],
+      [0.006, 0.007],
+      [0, 0.007],
+    ],
+    segments: 6,
+    faceted: true,
+    color: BRASS,
+  });
+  return merge([
+    plate({
+      lod,
+      on,
+      from: headAlong(lod, -0.078),
+      to: headAlong(lod, 0.044),
+      half: [0.3, 0.46],
+      centre: hung,
+      lift: [0.04, 0.036],
+      keel: 0.01,
+      rows: 1,
+      cols: 4,
+      color: BONE,
+    }),
+    place(place(rivet, { pitch: Math.PI / 2 }), { yaw: at.yaw, at: at.at }),
+  ]);
+}
 
 /** A fin standing on the shell's midline, `rise` tall in front and behind, `sink` m into it. */
 function fin(

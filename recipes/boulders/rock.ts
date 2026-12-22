@@ -103,26 +103,50 @@ function slab(m: Kit): Shape {
   };
 }
 
-/** Core-stone: rounded by rot, an outer shell 8 cm thick still clinging to its back and top. */
+/**
+ * Core-stone: rounded by rot, then broken. What is left of its outer sheet, 7 cm thick, clings to the
+ * back and the top as angular plates, each snapped along straight lines; the core has lost corners.
+ */
 function core(m: Kit): Shape {
   const mass = m.worn(
     sd.smoothUnion(
-      0.35,
-      sd.ellipsoid([0, 0, 0.52], [0.8, 0.55, 0.76]),
-      sd.box([0.03, 0, 0.42], [1.12, 0.74, 1.0], 0.4),
+      0.2,
+      sd.ellipsoid([0, 0, 0.5], [0.82, 0.57, 0.78]),
+      sd.box([0.03, 0, 0.42], [1.2, 0.8, 1.06], 0.2),
     ),
   );
-  const SHELL = 0.085;
-  const edge = plane([0.12, 0.02, 0.86], [0.82, -0.5, 0.12]);
-  const wave = (p: Vec3): number => edge(p) + 0.09 * m.pits([p[1], p[2], p[0]]);
+  const chips = [
+    plane([0.6, -0.2, 0.62], [1, -0.35, 0.45]),
+    plane([0.2, -0.47, 0.66], [0.25, -1, 0.5]),
+    plane([-0.42, -0.42, 0.34], [-0.8, -1, 0.12]),
+    plane([0.62, 0.2, 0.22], [1, 0.4, -0.35]),
+    plane([-0.62, 0.1, 0.8], [-1, 0.1, 0.8]),
+  ];
+  const stone = hewn(m, mass, chips, 0.012);
+  const SHEET = 0.07;
+  // Two plates: a large one over the back and crown, a lower one that ends further back.
+  const plates = [
+    [plane([-0.1, 0, 0.86], [1, -0.2, 0.05]), plane([-0.2, -0.05, 0.9], [-0.25, -1, 0.1])],
+    [plane([0.34, 0.14, 0.6], [1, -0.5, 0.35]), plane([0.1, 0.16, 0.62], [0.12, -1, 0.35])],
+  ].map(
+    ([a, b]): Field =>
+      (p) => {
+        const rough = 0.03 * m.pits([p[1], p[2], p[0]]) + 0.012 * m.grain(p);
+        return Math.max(a?.(p) ?? 0, b?.(p) ?? 0) + rough;
+      },
+  );
+  const edge = (p: Vec3): number => Math.min(...plates.map((f) => f(p)));
   return {
     field: (p) => {
-      const d = mass(p);
-      return smin(d + SHELL, smax(d, wave(p), m.k), 0.015);
+      const d = stone(p);
+      return smin(d + SHEET, smax(d, edge(p), m.k), 0.012);
     },
-    joint: (p) => (mass(p) < -SHELL * 0.45 ? 1 - Math.min(1, Math.max(0, wave(p)) / 0.05) : 0),
+    joint: (p) => (stone(p) < -SHEET * 0.45 ? 1 - Math.min(1, Math.max(0, edge(p)) / 0.035) : 0),
     fresh: (p) =>
-      0.7 * Math.max(0, Math.min(1, (wave(p) - 0.02) / 0.1)) * (mass(p) < -0.05 ? 1 : 0),
+      Math.max(
+        0.8 * onFace(chips.slice(0, 2), p),
+        0.5 * Math.max(0, 1 - edge(p) / 0.3) * (stone(p) < -0.045 ? 1 : 0),
+      ),
     pits: m.pits,
   };
 }

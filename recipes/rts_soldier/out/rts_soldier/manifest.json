@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    8488,
-    2940,
-    378
+    8744,
+    2772,
+    380
   ],
   "drawCalls": [
     3,
@@ -118,7 +118,7 @@
     {
       "label": "pauldron span: 0.51 m across the shoulders (ANSUR II) + 6.5 cm of sleeve and plate a side",
       "spec": 0.64,
-      "measured": 0.631945,
+      "measured": 0.6352,
       "source": "recipes/rts_faction/README.md (original design brief)"
     }
   ],
@@ -127,48 +127,48 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1543,
-      "actual": 0.1543,
+      "target": 0.1407,
+      "actual": 0.1407,
       "eligible": "convex-edges",
-      "area": 3.1771,
+      "area": 2.9419,
       "by": {
         "warden_team": {
-          "target": 0.24,
-          "actual": 0.24,
-          "area": 0.3064
+          "target": 0.12,
+          "actual": 0.12,
+          "area": 0.3734
         },
         "warden_crest": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 0.1983
+          "area": 0.231
         },
         "warden": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 2.6724
+          "area": 2.3375
         }
       }
     },
     "dust": {
-      "target": 0.2896,
-      "actual": 0.2896,
+      "target": 0.2794,
+      "actual": 0.2794,
       "eligible": "up-facing",
-      "area": 0.9591,
+      "area": 1.0424,
       "by": {
         "warden_team": {
-          "target": 0.22,
-          "actual": 0.22,
-          "area": 0.1248
+          "target": 0.16,
+          "actual": 0.16,
+          "area": 0.1532
         },
         "warden": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5768
+          "area": 0.537
         },
         "warden_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.2575
+          "area": 0.3522
         }
       }
     },
@@ -176,18 +176,18 @@
       "target": 0.3,
       "actual": 0.3,
       "eligible": "touched",
-      "area": 0.3431
+      "area": 0.4228
     },
     "mud": {
       "target": 0.7,
       "actual": 0.7,
       "eligible": "ground-near",
-      "area": 0.8588,
+      "area": 0.8703,
       "by": {
         "warden": {
           "target": 0.7,
           "actual": 0.7,
-          "area": 0.3807
+          "area": 0.3922
         },
         "warden_kit": {
           "target": 0.7,

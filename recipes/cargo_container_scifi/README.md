@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ cargo_container_scifi** in 3D](https://developerz-ai.github.io/ts23d/cargo_container_scifi/) | [![cargo_container_scifi beauty render](out/cargo_container_scifi/hero.png)](out/cargo_container_scifi/hero.png) | [![cargo_container_scifi contact sheet](out/cargo_container_scifi/sheet.png)](out/cargo_container_scifi/sheet.png) |
+| [**▶ cargo_container_scifi** in 3D](https://developerz-ai.github.io/ts23d/cargo_container_scifi/)<br>16.1k / 6.71k / 170 triangles | [![cargo_container_scifi beauty render](out/cargo_container_scifi/hero.png)](out/cargo_container_scifi/hero.png) | [![cargo_container_scifi contact sheet](out/cargo_container_scifi/sheet.png)](out/cargo_container_scifi/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

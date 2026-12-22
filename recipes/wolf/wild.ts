@@ -4,13 +4,13 @@
 import { hex, type Vec3 } from '@developerz.ai/ts23d';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { faceFur } from '../_lib/creature/wild-head.ts';
-import { mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
+import { grizzle, mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
 import { WOLF } from '../_lib/creature/wolf-spec.ts';
 
 /**
  * The wolf's season outdoors: thaw mud caked on the paws and splashed up the cannons, wet darker
  * fur to the hocks and under the belly, the flank and breeches matted into clumps, the coat parted
- * over an old bite across the right shoulder, the right ear nicked. At LOD2 the coarse cells lose the saddle: it is painted back as one dark block.
+ * over an old bite across the right shoulder. At LOD2 the coarse cells lose the saddle: it is painted back as one dark block.
  */
 export const WOLF_WILD: Wild = {
   wear: (info) => {
@@ -23,16 +23,16 @@ export const WOLF_WILD: Wild = {
       seed: 41,
       // Thaw mud caked on the paws, graded up to the wrists and hocks, splashed to the elbows; grey-brown clay, paler than
       // the wet fur above it, so the band reads as mud and not as a darker leg.
-      mud: { top: H * 0.32, colour: hex('#6e5c48'), strength: 0.92 },
+      mud: { top: H * 0.2, colour: hex('#6e5c48'), strength: 0.92 },
       // Wet to the wrists and hocks only (to the elbows it dyed the whole leg one dark sock).
-      damp: { top: H * 0.32, belly: H * 0.62, strength: 0.4 },
+      damp: { top: H * 0.22, belly: H * 0.5, strength: 0.25 },
       matted: {
         zones: [
           { at: [(shoulder[0] + hip[0]) / 2, 0.1, H * 0.66], radius: H * 0.24 },
           { at: [hip[0] - 0.03, 0.1, H * 0.6], radius: H * 0.2 },
           { at: [shoulder[0] + 0.02, 0.1, H * 0.55], radius: H * 0.16 },
         ],
-        strength: 0.6,
+        strength: 0.4,
         width: 0.02,
       },
       patches: [
@@ -42,7 +42,7 @@ export const WOLF_WILD: Wild = {
           at: [hip[0] - 0.02, -0.14, H * 0.6],
           radius: H * 0.2,
           colour: hex('#7e6c55'),
-          strength: 0.85,
+          strength: 0.45,
           far: false,
         },
         {
@@ -59,13 +59,13 @@ export const WOLF_WILD: Wild = {
           at: [shoulder[0] - 0.04, -0.1, H * 0.5],
           radius: H * 0.2,
           colour: hex('#3e3328'),
-          strength: 0.8,
+          strength: 0.35,
         },
         {
           at: [(shoulder[0] + hip[0]) / 2, -0.11, H * 0.5],
           radius: H * 0.24,
           colour: hex('#3e3328'),
-          strength: 0.75,
+          strength: 0.3,
         },
       ],
       // Healed bites under the winter coat: the hair grows back a little greyer than the coat round it
@@ -121,15 +121,13 @@ export const WOLF_WILD: Wild = {
       // it as checkers. Its coat is painted as the animal's blocks instead: the dark grizzled
       // saddle over the back and down the upper flanks, the shaded tawny lower flanks, the cream
       // underside and chest, the legs darkening to the mud on the paws.
-      // The saddle: the near coat's dark grizzle (back × 0.5) over the back and halfway down the
-      // flanks, the same reach as at LOD0 (at back × 0.68 over the top only, the far wolf read
-      // as one pale tan: D482).
-      // Below it the tawny flank and thigh at the shade the near cards give them (× 0.38: at
-      // × 0.6 the far thigh's flat side read as a pale slab).
+      // The saddle: the near coat's dark grizzle (back × 0.5) over the back and the top of the
+      // flanks, the same reach as at LOD0. Below it the tawny flank and thigh at the shade the near
+      // cards give them.
       let k = mix(
-        shade(col.coat, 0.38),
+        shade(col.coat, 0.5),
         shade(back, 0.5),
-        smooth(-0.6, 0.15, n[2]) * smooth(H * 0.42, H * 0.66, p[2]),
+        smooth(-0.3, 0.45, n[2]) * smooth(H * 0.55, H * 0.78, p[2]),
       );
       // The cream underside, shaded as the near belly fringe reads (× 0.7 the far groin and inner
       // thighs, flat cells facing down and back, read as a pale slab behind the hip).
@@ -154,7 +152,7 @@ export const WOLF_WILD: Wild = {
       // The legs take their tawny below the elbow and stifle only: from the body down, the far
       // leg tubes' flat tops in the leg colour read as pale slabs on hip and shoulder (D482).
       const leg = smooth(H * 0.46, H * 0.3, p[2]) * smooth(0.02, 0.05, Math.abs(p[1]));
-      k = mix(k, shade(legs, 0.38), leg);
+      k = mix(k, shade(legs, 0.44), leg);
       // The brush: the saddle's grizzle over its paint (its own pale tawny on the far tube's
       // flat faces read as a pale slab behind the hip), the dark tip still showing through.
       const brush = mix(shade(back, 0.5), [c[0] * 0.7, c[1] * 0.7, c[2] * 0.7], 0.4);
@@ -175,11 +173,16 @@ export const WOLF_WILD: Wild = {
       );
     return {
       density: 3300,
-      length: (p) => 0.026 + 0.012 * smooth(H * 0.5, H * 0.8, p[2]),
+      // The legs wear a short close coat, a centimetre at the wrist.
+      length: (p) =>
+        0.011 + 0.015 * smooth(H * 0.3, H * 0.5, p[2]) + 0.012 * smooth(H * 0.5, H * 0.8, p[2]),
       width: 0.0085,
-      // Flanks, shoulders, haunches and the upper legs: the smooth painted skin between the
-      // kind's guard-hair zones. Not the underside (the fringe hangs there) nor the cannons.
-      where: (p, n) => smooth(H * 0.3, H * 0.44, p[2]) * smooth(-0.35, 0.05, n[2]),
+      // The whole animal down to the paws, chest and breeches included; only the belly between the
+      // legs is left to its fringe.
+      where: (p, n) =>
+        smooth(H * 0.05, H * 0.1, p[2]) *
+        Math.max(smooth(-0.35, 0.05, n[2]), smooth(0.25, 0.6, Math.abs(n[0]))),
+      color: grizzle(0.24),
       // Shadowed roots, lit tips: each card a lock standing in the coat.
       tone: [0.78, 1.3],
       // Guard hair in clumped locks over the same skin, pale-tipped (the agouti band).
@@ -190,18 +193,16 @@ export const WOLF_WILD: Wild = {
   },
   // A velvet of short cards over the face, so it reads as fur and not as painted plastic.
   groom: (info, lod) =>
-    faceFur(info, lod, { density: 9000, length: [0.016, 0.032], width: 0.0065 }),
+    faceFur(info, lod, { density: 9000, length: [0.013, 0.03], width: 0.0055, grizzle: 0.3 }),
   // Locks 3.2 cm across (2.5 body cells), 6× as long, along the coat's lie.
-  locks: { size: 0.032, strength: 0.5, seed: 41 },
+  locks: { size: 0.032, strength: 0.4, seed: 41 },
   // The sourced 0.29 m coated width: no lock past 0.148 m off the midline.
   box: { y: 0.148 },
-  whiskers: { count: 12, length: 0.085, radius: 0.0011, colour: [0.82, 0.8, 0.74] },
+  whiskers: { count: 12, length: 0.075, radius: 0.0006, colour: [0.05, 0.045, 0.04], brow: 0 },
   // The cards carry the wear: each painted from the skin under its root (a matted streak darkens
   // whole cards, a clump), mud-clotted short on the paws, the paler regrowth along the scars a
   // third as long as the coat round it. Matted cards stay full length: shortened, they stood as stubs.
   cardWear: { mud: 0.55, scar: 0.3 },
-  // The right ear: the side the hero shows.
-  nick: -1,
   // Pale guard-hair tips catching the light.
   sheen: [0.12, 0.11, 0.09],
 };

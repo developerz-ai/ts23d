@@ -3,13 +3,12 @@
 // photos per view). Everything else — skeleton landmarks, digitigrade legs, allometric limb
 // thickness, head with seated eyes and grown ears, coat zones, creases, densities, balance — is
 // the kind's job. The spec (the dossier as data) is recipes/_lib/creature/wolf-spec.ts, shared with
-// the fox and the bear; the season outdoors is wild.ts, the head's own forms head.ts.
+// the fox and the bear; the season outdoors is wild.ts.
 
 import { CREATURE_MATERIALS, defineMaterial } from '@developerz.ai/ts23d';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
 import { WOLF_REAL as REAL, WOLF } from '../_lib/creature/wolf-spec.ts';
-import { wolfHead } from './head.ts';
 import { WOLF_WILD } from './wild.ts';
 
 export { REAL, WOLF, WOLF_WILD };
@@ -37,11 +36,10 @@ export const wolf = defineWildCreature(
     // × 0.75): a head of 1 000 triangles keeps its wedge and ears at the switch.
     options: {
       strip: FUR,
-      cells: { body: [1.6, 1.05, 0.85], head: [1.3, 1, 0.75] },
-      head: wolfHead,
+      cells: { body: [1.6, 1.05, 0.9], head: [1.3, 1, 0.75] },
       // Elbow point, carpal pad, patella, the hock's point and Achilles cord, split toes: a lean
       // runner's legs show their bones through the short leg coat (1 × read as smooth tubes).
-      body: limbMarks({ bone: 1.35, hollow: 1.6, toes: 1.4 }),
+      body: limbMarks({ bone: 1.2, hollow: 0.5, toes: 1.4 }),
     },
     // Overall box measured off the posed skeleton (nose → hanging tail, paws → ear tips). Width is
     // the coated width: the README's 0.27 m is the body; winter guard hair (60–70 mm mid-back, up to 110–130 mm on the mane;

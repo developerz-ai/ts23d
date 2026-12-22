@@ -127,7 +127,13 @@ export function bodyStamps(lod: number, field: Field): Stamped {
   // LOD1: only the big dorsal/shoulder scales, at half depth (its 8.5 cm cells hold nothing finer).
   const kept = lod === 0 ? off : off.filter((q) => q.scale > BODY * 1.25);
   const list = edits(kept, lod === 0 ? 1 : 0.5);
-  return { edits: list, shade: shadeOf(list, (p) => 0.016 * bodySize(p), zone, true) };
+  // Along the spine no stamp fits; "no scale" is not "seam", so the paint is told to look away
+  // there (scales.ts draws cells instead) or the strip goes one bald dark band.
+  const beside = (p: Vec3): number => {
+    const r = BODY * bodySize(p) * Math.SQRT1_2;
+    return zone(p) * smoothstep(0.9 * r, 1.7 * r, Math.abs(p[1]));
+  };
+  return { edits: list, shade: shadeOf(list, (p) => 0.016 * bodySize(p), beside, true) };
 }
 
 /** Tail scale stamps in world space (the tail sculpt is authored in world, then moved). */

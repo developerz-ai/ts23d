@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ wolf_hybrid** in 3D](https://developerz-ai.github.io/ts23d/wolf_hybrid/) | [![wolf_hybrid beauty render](out/wolf_hybrid/hero.png)](out/wolf_hybrid/hero.png) | [![wolf_hybrid contact sheet](out/wolf_hybrid/sheet.png)](out/wolf_hybrid/sheet.png) |
+| [**▶ wolf_hybrid** in 3D](https://developerz-ai.github.io/ts23d/wolf_hybrid/)<br>30k / 10k / 5k triangles | [![wolf_hybrid beauty render](out/wolf_hybrid/hero.png)](out/wolf_hybrid/hero.png) | [![wolf_hybrid contact sheet](out/wolf_hybrid/sheet.png)](out/wolf_hybrid/sheet.png) |
 <!-- /t3d:preview -->
 
 **The surface is an image-to-3D model's wolf, kept whole with its own textures on three LODs; code
@@ -24,6 +24,8 @@ vertex colour), which lost the model's look: see "Why the blend went" below.
 | `surface.ts` | The five-request chain, the mesh request, the clips dropped |
 | `steps.ts` | The Blender program, built from the fitted rig; every step with its reason |
 | `wear.ts` | What this wolf's maps get after the bake: light and orange cast out, haunch stripes and bake holes repainted, roughness, mud, scars (run by [_lib/creature/texture-paint.ts](../_lib/creature/texture-paint.ts)) |
+| `mend.ts` | What this wolf's maps get after the import: scars out, fur over the smooth chest and flanks, clefts between the toes |
+| [`_lib/creature/hybrid/`](../_lib/creature/hybrid/) | The kit `mend.ts` paints with, shared with bear_hybrid and dragon_hybrid: which texel lies where on the body, clone-stamp healing, hair laid along a flow, mesh smoothing |
 | `wolf_hybrid.ts` | `defineModelCreature`: real box, budget, the sourced-measures check |
 | `neural/<key>/` | Model and Blender outputs + `record.json`; the raw mesh is `local-0.glb` (git-ignored) |
 
@@ -101,6 +103,20 @@ samples the same maps. The story: a wolf that has crossed a peat bog, with a riv
 | Mud | wet and black to the pasterns (relief planed to 30 %), a paler cracked crust to the wrists and hocks, flecks a centimetre across up the legs, the belly and the chest, thinning out upwards; the crust and flecks carry their own grain in the normal map | 14 % of the coat crusted, 10 % flecked, 7 % wet |
 | Scars | three healed rakes across the right shoulder (to 13 cm, 1.4 cm wide) and one across the right side of the muzzle: grey-pink skin in a groove 3 mm deep in the normal map, a darker lip each side. The right side is the one the hero shot shows | |
 
+The scars are taken out again after the import: at any distance the pink rakes read as strips of tape. The
+paint step still makes them, because its program text is the cache key of the Blender output.
+
+## Mend (`mend.ts`)
+
+On the finished maps, run in TypeScript at import, so it needs no new model run. Healing copies clean coat from beside the scar, colour
+and normal map together, and matches its tone to the scar's edge.
+
+| Fix | What |
+|---|---|
+| Scars | the three shoulder rakes and the muzzle cut healed: contrast against the coat beside them 1.4–3.4 before, at most 1.3 after (`mend.test.ts`) |
+| Coat | hair laid over the chest, the flanks' lower half and the legs, along the way it lies on a wolf, colour and normal map: the generator drew them as smooth swirls that lit up as wet clay |
+| Toes | dark clefts between four toes on each paw, which was one smooth shoe |
+
 ## Clips
 
 `idle`, `look`, `walk`, `trot` from the creature kind's gait system on the fitted bones.
@@ -121,7 +137,7 @@ What the renders show (`out/wolf_hybrid/`, read after the build):
 
 | View | Seen |
 |---|---|
-| `hero.png` (¾) | one straight head, four separate legs, a grey saddle over tawny flanks and a pale chest; legs black with wet mud to the pasterns and crusted above, flecks up the chest; three rakes on the shoulder and a cut on the muzzle; reads as a wolf that lives outdoors |
+| `hero.png` (¾) | one straight head, four separate legs, a grey saddle over tawny flanks and a pale chest; legs black with wet mud to the pasterns and crusted above, flecks up the chest; long hair on the chest; reads as a wolf that lives outdoors |
 | critique `raking.png` | the haunches are smooth muscle (the rib-like ridges are gone but for a faint trace mid-thigh); the pits under the mane are closed |
 | `sheet.png` front, top | head centred and forward, body straight, no mirror seam |
 | pose strip (`t3d review`) | walk and trot frames move as a wolf; at the hip's limits the tail's upper part leans with the thigh it lies on ("The tail on the thighs") |
@@ -131,8 +147,8 @@ Honest limits: the belly is smooth and plastic (the concept never showed it); th
 painted surface with a ripple pattern, not fur cards (the locks on the outline are 2 cm of
 geometry, not strands); the tail swings only ± 11°; de-lighting is a band filter, not an inverse
 render: the saddle's own black-and-white grizzle is kept as the generator drew it, and the
-haunches, repainted over the stripes, are plainer than the rest of the coat; the scars are paint
-and a normal-map groove, the ears are whole.
+haunches, repainted over the stripes, are plainer than the rest of the coat; the toes are paint and
+normal map on a paw that is one form, the ears are whole.
 
 Three near-misses on the way, each fixed at its cause: scapula tops outside the skin (the joint
 mapping now pulls them under it), a hip edge stretching ×4.1–4.2 on LOD 1 and 2 (density ×2 round

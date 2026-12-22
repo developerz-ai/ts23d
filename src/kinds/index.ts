@@ -96,7 +96,14 @@ export {
   furChains,
   furZones,
 } from './creature-fur.ts';
-export { creatureHeadFur, type HeadBare } from './creature-head-fur.ts';
+export {
+  creatureHeadFur,
+  type HeadBare,
+  headComb,
+  inCup,
+  isBareSkin,
+  onEar,
+} from './creature-head-fur.ts';
 export { rigBones } from './creature-limits.ts';
 export type { CreatureCellOptions, CreatureCellScale } from './creature-lod.ts';
 export type { CreatureRig } from './creature-rig.ts';

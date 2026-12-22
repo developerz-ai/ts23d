@@ -1,6 +1,7 @@
 // Guard: no placeholder output. Agents elide code ("// ...", "rest of the code", "same as above")
 // and it compiles, so a pattern list catches what review misses. Planned work uses notImplemented().
 
+import { command } from './lib/command.ts';
 import { report, tsFiles, type Violation } from './lib/files.ts';
 
 const FIX = 'write the real code, or throw notImplemented() and name the gap in the PR body';
@@ -53,6 +54,7 @@ export function checkSource(file: string, source: string): Violation[] {
 const SELF = new Set(['scripts/placeholders.ts', 'scripts/placeholders.test.ts']);
 
 if (import.meta.main) {
+  await command(import.meta, ['--json']);
   const roots = ['src', 'scripts', 'recipes', 'examples', 'apps/site/src'];
   const files = (await Promise.all(roots.map((r) => tsFiles(r))))
     .flat()

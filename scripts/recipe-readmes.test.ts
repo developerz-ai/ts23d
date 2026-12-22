@@ -34,6 +34,13 @@ describe('previewBlock', () => {
     expect(b).toContain('[![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png)');
   });
 
+  it('states the triangles per LOD the manifest measured, and nothing without a manifest', () => {
+    const counts = { fox: [90862, 27496, 3866] } as Record<string, number[]>;
+    const b = previewBlock(['fox', 'owl'], all, (a) => counts[a] ?? []);
+    expect(b).toContain(`(${GALLERY}fox/)<br>90.9k / 27.5k / 3.87k triangles |`);
+    expect(b).toContain(`(${GALLERY}owl/) |`);
+  });
+
   it('leaves a blank cell instead of a broken image when one render is not committed', () => {
     const b = previewBlock(['boxcar'], (p) => p.endsWith('sheet.png'));
     expect(b).not.toContain('hero.png');

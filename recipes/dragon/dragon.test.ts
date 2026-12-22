@@ -22,6 +22,27 @@ import { bodyStamps, hornCollars } from './stamps.ts';
 
 const SLOW = 180_000;
 
+describe('hide', () => {
+  it(
+    'is crimson where it faces up: no grey smears on the back',
+    () => {
+      const body = compile(dragon, { lod: 0 }).parts.find((p) => p.name === 'body')?.mesh;
+      const [P, N, K] = [body?.positions ?? [], body?.normals ?? [], body?.colors ?? []];
+      let [grey, all] = [0, 0];
+      for (let i = 0; i < P.length; i += 3) {
+        if ((P[i + 2] ?? 0) < 1.9 || (N[i + 2] ?? 0) < 0.6) continue;
+        const c = [K[i] ?? 0, K[i + 1] ?? 0, K[i + 2] ?? 0];
+        all++;
+        // Ash: as much green and blue as red to within a half.
+        if (Math.min(...c) > 0.5 * Math.max(...c)) grey++;
+      }
+      expect(all).toBeGreaterThan(500);
+      expect(grey / all).toBeLessThan(0.03);
+    },
+    SLOW,
+  );
+});
+
 describe('biology', () => {
   it('fails on an impossible limb: a 1 cm circumference carries grams, not tonnes', () => {
     expect(massFromLimbs(10)).toBeLessThan(1);

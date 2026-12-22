@@ -162,8 +162,20 @@ export const bodyRelief: Relief = (q) => {
   return barrel + shoulder + hip + spine + ribs + scute - 0.008 * biteAt(q.p);
 };
 
+/** The chest faces forward, not up: ahead of the shoulders the skin turns to throat and belly
+ *  whatever its angle round the trunk, as the necks' own undersides do above it. It runs on over
+ *  the shoulders' inner faces: cut off at the trunk's end, it was a pale ball between two legs. */
+export const chestAngle = (p: Vec3, angle: number): number => {
+  const front = smooth(clamp01((p[0] - 0.84) / 0.22));
+  const inner = 1 - smooth(clamp01((Math.abs(p[1]) - 0.24) / 0.3));
+  return angle + (Math.PI - angle) * front * inner;
+};
+
 export const bodyTint: Tint = (q) =>
-  scarred(baseColour(q.p, q.angle, q.s, 0.17, 0, q.lod), q.lod === 2 ? 0 : biteAt(q.p));
+  scarred(
+    baseColour(q.p, chestAngle(q.p, q.angle), q.s, 0.17, 0, q.lod),
+    q.lod === 2 ? 0 : biteAt(q.p),
+  );
 
 export const tailRelief: Relief = (q) => {
   return (
@@ -202,4 +214,5 @@ export const legRelief: Relief = (q) => {
   return 0.03 * bump(q.u, 0.18, 0.2) + 0.016 * bump(q.u, 0.55, 0.12) * Math.abs(dmath.cos(q.angle));
 };
 
-export const legTint: Tint = (q) => baseColour(q.p, q.angle + 0.7, q.s, 40, 0.06, q.lod);
+export const legTint: Tint = (q) =>
+  baseColour(q.p, chestAngle(q.p, q.angle + 0.7), q.s, 40, 0.06, q.lod);

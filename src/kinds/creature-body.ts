@@ -19,7 +19,7 @@ import { legEdits } from './creature-limbs.ts';
 import { muscleEdits, softBlend } from './creature-muscles.ts';
 import { separations } from './creature-separations.ts';
 import { blade, blob, type SkinNode, skin } from './creature-skin.ts';
-import type { CreatureSpec } from './creature-spec.ts';
+import { type CreatureSpec, coatOf } from './creature-spec.ts';
 
 /** Trunk blend: mammals × the mass's mean radius (0.3: ribcage, loin and pelvis stay separate
  *  forms the muscles bridge), other plans × the smaller cross radius as before. */
@@ -80,6 +80,27 @@ export function planes(_b: Bones): SculptEdit[] {
   return [];
 }
 
+/** Flesh across the midline where the legs hang off either side of it: the brisket from shoulder
+ *  to shoulder, the rump from hip to hip. Without them both ends of the trunk are hollow between
+ *  two bulging limbs. */
+function bridges(b: Bones, D: number, coat: number): SculptEdit[] {
+  const joint = (name: string): Vec3 | undefined => b.legs.find((l) => l.name === name)?.joints[0];
+  const [S, Hp] = [joint('fore'), joint('hind')];
+  const r = b.limbR;
+  if (!S || !Hp) return [];
+  const across = (at: Vec3, wide: number, tall: number): SculptEdit => ({
+    shape: 'ellipsoid',
+    at: [at[0], 0, at[2]],
+    size: [r * 1.15, at[1] + wide * r, tall],
+    blend: Math.max(r * 0.5 + coat, 1.4 * softBlend(b)),
+    kernel: 'cubic',
+  });
+  return [
+    across([S[0] + r * 0.1, S[1], S[2] + 0.02 * D], 0.45, 0.33 * D),
+    across([Hp[0] - r * 0.55, Hp[1], Hp[2] - 0.02 * D], 0.5, 0.3 * D),
+  ];
+}
+
 /** Mammal features on the trunk: muscles and bony landmarks (LOD0/1), croup → tail, ruff. */
 function trunkFeatures(
   b: Bones,
@@ -90,7 +111,7 @@ function trunkFeatures(
   const [chest, , pelvis] = b.trunk;
   if (!chest || !pelvis || !mammal(b)) return [];
   const D = chest.r[2] * 2;
-  const out: SculptEdit[] = lod < 2 ? muscleEdits(b, s, base) : [];
+  const out: SculptEdit[] = [...bridges(b, D, coatOf(s)), ...muscleEdits(b, s, base, lod)];
   const tr = b.tail[0];
   if (tr)
     // Croup → tail root: the stump runs on past the root inside the tail, so it leaves
@@ -214,7 +235,7 @@ export function bodyEdits(
   extra?: readonly SculptEdit[],
 ): SculptEdit[] {
   const masses = blockOut(b);
-  const legs = legEdits(b, lod, hoof);
+  const legs = legEdits(b, lod, hoof, coatOf(s));
   const out: SculptEdit[] = [
     ...masses,
     ...planes(b),
@@ -227,7 +248,9 @@ export function bodyEdits(
     ...legs,
   ];
   // Separations between the muscles, pressed into the finished masses (LOD0: finer than LOD1's cell).
-  if (lod === 0) out.push(...separations(b, out));
+  // A deep coat lies over them: gone under a bear's 4.5 cm.
+  const bared = 1 - coatOf(s) / 0.045;
+  if (lod === 0 && bared > 0) out.push(...separations(b, out, bared));
   for (const w of b.wings) out.push(...wingEdits(w, res, wing));
   for (const f of b.fins) {
     const r = f.nodes[0]?.r ?? 0.02;

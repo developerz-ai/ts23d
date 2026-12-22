@@ -1,8 +1,8 @@
 // Stylised goblin bust — an original design: the measured human proportions bent goblin (bigger
 // vault, eyes ×1.45 and wider set under heavy lids, a long hooked nose, a wide toothy grin, sharp
 // small chin, huge notched leaf ears built on human ear anatomy), a worried brow, warts and pale
-// wisps of hair; a skinny neck on bony shoulders in a linen shirt, open leather vest, hood worn
-// down and a knotted red scarf; a turned plinth. Sculpted by the shared bust library (stages
+// wisps of hair; a skinny neck on bony shoulders in a sacking shirt, a hide vest laced through horn
+// toggles and a knotted red scarf; a turned plinth. Sculpted by the shared bust library (stages
 // block-out → planes → features → lines); dossier: recipes/goblin_head/README.md.
 
 import { defineAsset, headClips } from '@developerz.ai/ts23d';
@@ -19,7 +19,7 @@ export const goblin_head = defineAsset({
   name: 'goblin_head',
   kind: 'character',
   description:
-    'Stylised goblin bust: huge notched leaf ears, long hooked nose, toothy grin, big amber eyes under heavy lids, worried brow, warts, wispy hair, linen shirt, leather vest, hood and knotted scarf',
+    'Stylised goblin bust: huge notched leaf ears, long hooked nose, toothy grin, big amber eyes under heavy lids, worried brow, warts, wispy hair, sacking shirt, laced hide vest and knotted red scarf',
   tags: ['character', 'fantasy', 'goblin', 'bust', 'sculpt'],
   license: 'CC0-1.0',
   sources: [

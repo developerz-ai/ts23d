@@ -1,8 +1,8 @@
 // Scots pine (Pinus sylvestris), old and open-grown: 22 m tall on a 0.9 m bole that is grey-brown and
 // fissured below and flakes to orange-red above, bare to 13 m, under broken tiers of flat needle pads on
 // crooked orange limbs. The plan (tree.ts) places the pads and grows the wood into them; every LOD draws
-// that plan: LOD0 bent needle sprays on every shoot, LOD1 fewer and larger ones, LOD2 a few sprays per
-// pad. recipes/pine/README.md.
+// that plan: LOD0 bent needle sprays on every shoot, LOD1 fewer and larger ones, LOD2 a few painted
+// clumps (far-needles.ts) per pad. recipes/pine/README.md.
 
 import {
   type BuildContext,
@@ -13,17 +13,18 @@ import {
   type Mesh,
   merge,
   type Rng,
+  scale,
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
 import { barkTone, barkTube } from '../_lib/trees/bark.ts';
 import { cellSpray } from '../_lib/trees/cards.ts';
-import { farCrown } from '../_lib/trees/far.ts';
 import { type Floor, floorPatch, groundStrip } from '../_lib/trees/floor.ts';
 import { foliage } from '../_lib/trees/foliage.ts';
 import { rootedReal } from '../_lib/trees/real.ts';
 import { limbLine } from '../_lib/trees/skeleton.ts';
 import { limbWood, type WoodDetail } from '../_lib/trees/wood.ts';
+import { farNeedles } from './far-needles.ts';
 import { LIGHT, type Plan, planPine, SIZE } from './tree.ts';
 
 /** Skeleton and pad seed. */
@@ -134,36 +135,71 @@ function tear(m: Mesh, top: Vec3): Mesh {
   return { ...m, positions };
 }
 
-/** What is left of limbs the bole shed: thin, crooked, barkless, weathered silver, ending in points. */
-function snags(plan: Plan, lod: Lod, rng: Rng): Mesh {
-  const bones = (plan.tree.limbs()[0] ?? []).slice(6, plan.fork - 1);
-  return merge(
-    [0, 1, 2, 3, 4].map((k) => {
-      const n = plan.tree.nodes[bones[k] ?? 0] ?? { p: [0, 0, 8] as Vec3, r: 0.3 };
-      const metres = n.r + rng.range(0.5, 1.5);
-      const line = limbLine(
+/**
+ * Dead wood on the clear bole. An old pine sheds its lower limbs: most have snapped to a thick, blunt
+ * knot a hand or two long; two that still hang on droop, turn up at the end and keep a few twigs.
+ */
+function deadWood(plan: Plan, lod: Lod, rng: Rng): Mesh {
+  const bones = (plan.tree.limbs()[0] ?? []).slice(5, plan.fork);
+  const at = (k: number): { p: Vec3; r: number } =>
+    plan.tree.nodes[bones[k % bones.length] ?? 0] ?? { p: [0, 0, 8], r: 0.3 };
+  const limb = (path: readonly Vec3[], radii: readonly number[], blunt: boolean): Mesh =>
+    barkTube({
+      path,
+      radii,
+      sides: lod === 0 ? 5 : 3,
+      strip: 'wood_weathered',
+      color: (p) => scale([0.8, 0.76, 0.7], 0.75 + 0.25 * Math.min(1, dmath.hypot(p[0], p[1]))),
+      u: 'along',
+      caps: blunt ? 'both' : 'start',
+    });
+  const out: Mesh[] = [];
+  for (let k = 0; k < 6; k++) {
+    const n = at(k);
+    const r = rng.fork(`knot_${k}`);
+    const thick = r.range(0.045, 0.075);
+    const way = { yaw: 40 + k * 137.5, slope: r.range(-8, 25), rise: 0, steps: 2, crook: 6 };
+    const line = limbLine({ from: n.p, ...way, metres: n.r + r.range(0.1, 0.26) }, r);
+    out.push(limb([n.p, ...line], [thick * 1.5, thick * 1.1, thick], true));
+  }
+  for (const [k, yaw] of [
+    [2, 235],
+    [5, 20],
+  ] as const) {
+    const n = at(k);
+    const r = rng.fork(`limb_${k}`);
+    const metres = n.r + r.range(1.5, 1.9);
+    const line = limbLine({ from: n.p, yaw, slope: -16, rise: 34, metres, steps: 6, crook: 16 }, r);
+    const path = [n.p, ...line];
+    out.push(
+      limb(
+        path,
+        path.map((_, i) => 0.062 * (1 - i / (path.length - 1))),
+        false,
+      ),
+    );
+    for (const [j, hand] of [
+      [3, 1],
+      [4, -1],
+      [5, 1],
+    ] as const) {
+      const from = path[j] ?? n.p;
+      const twig = limbLine(
         {
-          from: n.p,
-          yaw: 200 + k * 137.5,
-          slope: rng.range(-12, 14),
-          rise: -10,
-          metres,
-          steps: 4,
-          crook: 13,
+          from,
+          yaw: yaw + hand * 55,
+          slope: 5,
+          rise: 25,
+          metres: 0.7 - 0.08 * j,
+          steps: 3,
+          crook: 18,
         },
-        rng,
+        r,
       );
-      return barkTube({
-        path: [n.p, ...line],
-        radii: [0.055, 0.05, 0.036, 0.022, 0],
-        sides: lod === 0 ? 5 : 3,
-        strip: 'wood_weathered',
-        color: () => [0.92, 0.9, 0.86],
-        u: 'along',
-        caps: 'start',
-      });
-    }),
-  );
+      out.push(limb([from, ...twig], [0.022, 0.016, 0.01, 0], false));
+    }
+  }
+  return merge(out);
 }
 
 export const pine = defineAsset({
@@ -191,7 +227,7 @@ export const pine = defineAsset({
     const [roots, trunk] = bole(plan, lod, noise);
     ctx.part('roots', roots);
     ctx.part('trunk', trunk);
-    if (lod < 2) ctx.part('snags', snags(plan, lod, rng.fork('snags')));
+    if (lod < 2) ctx.part('snags', deadWood(plan, lod, rng.fork('snags')));
     ctx.group('crown', {
       at: pivot,
       motion: { kind: 'sway', axis: [1, 0, 0], degrees: 2, hz: 0.4 },
@@ -208,7 +244,7 @@ export const pine = defineAsset({
     );
     const leaves =
       lod === 2
-        ? farCrown(masses, LIGHT, { uv: LEAF.uv, round: 6, grow: 1.28 }, rng, pivot)
+        ? farNeedles(masses, LIGHT, rng.fork('far'), pivot)
         : foliage(
             tree,
             masses,

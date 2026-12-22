@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/) | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
+| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>5.09k / 2.45k / 546 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

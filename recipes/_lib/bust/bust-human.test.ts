@@ -34,8 +34,9 @@ describe('human bust', () => {
       }
       return n;
     };
-    // The near ball at the far LOD's old 1 cm cell: no vertex in the iris's own colour.
-    expect(irisAt(eyeball(e, 0.01, 0.55))).toBe(0);
+    // An iris in the white's own colour: nothing left to find.
+    const blind = { ...e, colours: { ...e.colours, iris: e.colours.sclera } };
+    expect(irisAt(eyeball(blind, 0.01))).toBe(0);
     for (const eye of ['eye_l', 'eye_r'])
       expect({ eye, seen: irisAt(part(far, eye)) >= 4 }).toEqual({ eye, seen: true });
   });

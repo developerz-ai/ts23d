@@ -20,6 +20,7 @@ import {
   wearOf,
 } from '../_lib/rts/finish.ts';
 import { type Hold, unitPose } from '../_lib/rts/skeleton.ts';
+import { shadeFolds } from '../_lib/rts/skirt.ts';
 import {
   BOOT,
   BRASS,
@@ -34,7 +35,8 @@ import {
   teamShade,
 } from '../_lib/rts/style.ts';
 import { chinStrap, features, goggles, hardHat, hatRidge } from './headgear.ts';
-import { type Add, ASH, backpack, CABLE, pick, TARP, WAXED, workwear } from './tools.ts';
+import { type Add, ASH, backpack, CABLE, pick, TARP } from './tools.ts';
+import { COLLAR, WAXED, workwear } from './workwear.ts';
 
 /** The pick carried across the body: grip low by the right hip, shaft up to the left shoulder. */
 const HANDLE_R = 0.018;
@@ -56,6 +58,7 @@ const RULES: readonly Rule[] = [
   role(IRON, 'iron_cast'),
   role(LEATHER, 'leather'),
   role(WAXED, 'canvas'),
+  role(COLLAR, 'canvas'),
   role(BRASS, 'brass'),
   role(ASH, 'oak'),
   role(CABLE, 'rubber'),
@@ -166,6 +169,11 @@ export const rts_worker = defineAsset({
     kit.post(
       (n) => /^(torso|arm_[lr]_upper|pack|tarp_roll|straps|shovel)$/.test(n),
       (m) => topDust(m, 1.15, DUST, 0.6),
+    );
+    // The folds' valleys lie in their own shade, near and at mid distance.
+    kit.post(
+      (n) => /^(coat_skirt|apron)$/.test(n),
+      (m) => (lod === 2 ? m : shadeFolds(m)),
     );
     // Measured wear: scuffed edges (dented pack corners, a chipped pick head), mud up the boots.
     const bare = new Set(['head', 'neck', 'goggles', 'tool_gem', 'face']);
