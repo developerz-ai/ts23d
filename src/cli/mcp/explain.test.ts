@@ -1,6 +1,9 @@
 import { expect, it } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Ts23dError } from '../../core/index.ts';
+import { packageRoot } from '../package-root.ts';
 import { explain, explainIn } from './explain.ts';
 
 const codeOf = async (p: Promise<unknown>): Promise<string | undefined> =>
@@ -12,6 +15,23 @@ const codeOf = async (p: Promise<unknown>): Promise<string | undefined> =>
 it('refuses a malformed or undocumented code with a fix', async () => {
   expect(await codeOf(explain('rm -rf'))).toBe('T3D_CLI_USAGE');
   expect(await codeOf(explain('T3D_NO_SUCH_CODE'))).toBe('T3D_CLI_USAGE');
+});
+
+it('one doc missing from the package: the other still answers, else the fix is to reinstall', async () => {
+  const root = await mkdtemp(join(tmpdir(), 't3d-explain-'));
+  try {
+    const doc = await Bun.file(join(packageRoot(), 'docs/architecture/errors.md')).text();
+    await Bun.write(join(root, 'docs/architecture/errors.md'), doc);
+    expect((await explain('T3D_PART_UNKNOWN', root))[0]?.section).toBe('Library codes');
+    const e = await explain('T3D_NO_SUCH_CODE', root).catch((x: unknown) => x);
+    expect(e instanceof Ts23dError && [e.code, e.message, e.fix]).toEqual([
+      'T3D_CLI_USAGE',
+      expect.stringContaining('docs/idea/06-qa.md cannot be read'),
+      expect.stringContaining('bun add'),
+    ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 it('names the closest documented code for a typo', async () => {

@@ -1,0 +1,130 @@
+// Saving a model output when it is not easy: several runs at once, a full cap, a folder that cannot
+// be written, a home that cannot hold a lock. Nothing is lost, bought twice or half there.
+
+import { afterAll, describe, expect, it } from 'bun:test';
+import { chmod, readdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { encodePng, isTs23dError, type NeuralTask } from '../core/index.ts';
+import {
+  mockAdapter,
+  type NeuralAdapter,
+  type NeuralJob,
+  type NeuralRun,
+  requestKey,
+} from '../neural/index.ts';
+import { resolveConfig } from './config.ts';
+import { coin as coinIn, paid } from './fixture-paid.ts';
+import { neuralRun } from './neural-cmd.ts';
+import { fillSaved } from './neural-fill.ts';
+
+const dir = join(import.meta.dir, '../../tmp/cli-neural-save-test');
+afterAll(() => rm(dir, { recursive: true, force: true }));
+const coin = (folder: string, name: string) => coinIn(dir, folder, name);
+
+describe('saving a model output', () => {
+  it('files that cannot be put in place: one purchase, and the rerun saves it', async () => {
+    if (process.getuid?.() === 0) return; // root writes anywhere
+    const c = await coin('retry', 'peso');
+    const p = paid(5, c.neural);
+    const { image } = Object.fromEntries(p.config.neural);
+    if (!image) throw new Error('the config binds image');
+    // What the service holds for a task that was paid and never fetched to the end.
+    const held = new Map<string, unknown>();
+    const adapter: NeuralAdapter = {
+      ...image.adapter,
+      async run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>> {
+        const key = requestKey(job.task, job.request);
+        const kept = held.get(key) as NeuralRun<T> | undefined;
+        const run = kept ?? (await image.adapter.run(job));
+        held.set(key, run);
+        const settle = (): void => {
+          run.receipt?.settle();
+          held.delete(key);
+        };
+        return { ...run, receipt: { settle, where: 'pending/abc' } };
+      },
+    };
+    const config = resolveConfig({ neural: { image: adapter } });
+    await Bun.write(join(c.neural, 'README'), '');
+    await chmod(c.neural, 0o500);
+    try {
+      await expect(neuralRun(c.file, config, false)).rejects.toThrow('could not be saved');
+      expect([p.bought, p.settled, held.size]).toEqual([['heads'], [], 1]);
+    } finally {
+      await chmod(c.neural, 0o700);
+    }
+    const again = await neuralRun(c.file, config, false);
+    expect(p.bought).toEqual(['heads', 'tails']);
+    expect(p.settled).toEqual([1, 2]);
+    expect(held.size).toBe(0);
+    expect(again.missing).toEqual([]);
+    expect((await readdir(c.neural)).filter((f) => f.startsWith('.'))).toEqual([]);
+  });
+
+  it('without a lock nothing paid is sent: another run could buy the same', async () => {
+    const c = await coin('nolock', 'yen');
+    const p = paid(5, c.neural);
+    const before = process.env['TS23D_HOME'];
+    process.env['TS23D_HOME'] = join(c.file, 'home'); // under a file: it cannot be made
+    try {
+      await expect(neuralRun(c.file, p.config, false)).rejects.toThrow('no lock could be made');
+    } finally {
+      if (before === undefined) delete process.env['TS23D_HOME'];
+      else process.env['TS23D_HOME'] = before;
+    }
+    expect(p.bought).toEqual([]);
+  });
+
+  it('runs of a free adapter at once all end well, with one whole entry per request', async () => {
+    const c = await coin('free', 'real');
+    const mock = mockAdapter();
+    const image: NeuralAdapter = {
+      ...mock,
+      run: async (job) => {
+        await Bun.sleep(30); // all are past the look at the disk
+        return mock.run(job);
+      },
+    };
+    const config = resolveConfig({ neural: { image } });
+    const runs = await Promise.all(
+      Array.from({ length: 8 }, () => neuralRun(c.file, config, true)),
+    );
+    expect(runs.flatMap((r) => r.missing)).toEqual([]);
+    expect(runs.flatMap((r) => r.filled.filter((f) => !f.cached))).toHaveLength(2);
+    expect(await readdir(c.neural)).toHaveLength(2);
+  });
+
+  it('two outputs saved at once cannot both take the last room under the cap', async () => {
+    const c = await coin('cap', 'euro');
+    // Noise does not compress: 7 MB of the 12 a recipe may commit.
+    const [w, h] = [1320, 1320];
+    const px = new Uint8Array(w * h * 4);
+    for (let i = 0, x = 1; i < px.length; i++) {
+      x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + i;
+      px[i] = x >>> 13;
+    }
+    const bytes = encodePng(w, h, px);
+    expect(bytes.length).toBeGreaterThan(6.5 * 1024 * 1024);
+    const mock = mockAdapter();
+    const adapter: NeuralAdapter = {
+      ...mock,
+      run: async (job) => ({
+        ...(await mock.run(job)),
+        result: { outputs: [{ bytes, mime: 'image/png' }] } as never,
+      }),
+    };
+    const fill = (seed: number) =>
+      fillSaved({
+        recipe: 'euro',
+        dir: c.neural,
+        adapter,
+        job: { task: 'image', request: { seed, prompt: 'noise', width: w, height: h } },
+      }).then(
+        () => 'saved',
+        (e: unknown) => (isTs23dError(e) ? e.message : e),
+      );
+    const done = await Promise.all([fill(1), fill(2)]);
+    expect(done.toSorted()).toEqual([expect.stringContaining('cap 12582912'), 'saved']);
+    expect(await readdir(c.neural)).toHaveLength(1);
+  }, 60_000);
+});

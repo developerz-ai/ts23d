@@ -13,7 +13,7 @@ import { oneOf, usage } from './flags.ts';
 import { versionOf } from './help.ts';
 import { planTemplate } from './plan-template.ts';
 import { envelope } from './report.ts';
-import { unknownWord } from './suggest.ts';
+import { shellLine, unknownWord } from './suggest.ts';
 
 export interface InitResult {
   readonly engine: Engine;
@@ -95,7 +95,7 @@ function options(argv: readonly string[]): {
     else
       throw usage(
         `t3d init takes flags only, got "${a}"`,
-        ENGINES.some((e) => e === a) ? `t3d init --engine ${a}` : `t3d init --dir ${a}`,
+        ENGINES.some((e) => e === a) ? `t3d init --engine ${a}` : shellLine(['init', '--dir', a]),
       );
   }
   return o;

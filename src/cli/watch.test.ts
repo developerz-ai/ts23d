@@ -2,12 +2,13 @@
 // holds the changed file; a new recipe folder builds; flags pass through to every rebuild.
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { entriesOf } from './entries.ts';
 import { cliEntry } from './package-root.ts';
-import { buildFlags, dependants, importGraph, startWatch } from './watch.ts';
+import { importGraph } from './recipe-inputs.ts';
+import { buildFlags, dependants, startWatch } from './watch.ts';
 
 let dir = '';
 const put = (rel: string, text: string): string => {
@@ -109,6 +110,51 @@ describe('t3d build --watch', () => {
     w.changed([join(dir, 'assets/wolf/neural/def')]);
     await w.flush();
     expect(builds).toHaveLength(3);
+    w.close();
+  });
+
+  it('a model output edited in place rebuilds its recipe, and only it (a real watcher)', async () => {
+    put('assets/wolf/neural/abc/record.json', '{}');
+    put('assets/crate/neural/abc/record.json', '{}');
+    const builds: string[][] = [];
+    let built = (): void => {};
+    const w = startWatch([join(dir, 'assets')], {
+      build: async (files) => {
+        builds.push(files.map((f) => f.slice(dir.length + 1)));
+        built();
+        return 0;
+      },
+      watch: (d, on) => watch(d, on),
+      log: () => {},
+      now: () => 0,
+      debounceMs: 20,
+    });
+    try {
+      await w.first();
+      const again = new Promise<void>((r) => {
+        built = r;
+      });
+      writeFileSync(join(dir, 'assets/wolf/neural/abc/record.json'), '{"a":1}');
+      await again;
+      expect(builds.slice(1)).toEqual([['assets/wolf/wolf.ts']]);
+    } finally {
+      w.close();
+    }
+  });
+
+  it('a folder nothing imports from any more is let go', async () => {
+    const { w, watched, closed } = harness();
+    await w.first();
+    expect(watched).toContain('assets/_lib');
+    put('elsewhere/part.ts', 'export const r = 1;\n');
+    const legs = "import { r } from '../../elsewhere/part.ts';\nexport const l = r;\n";
+    w.changed([put('assets/wolf/legs.ts', legs)]);
+    await w.flush();
+    expect(watched).toContain('elsewhere');
+    put('assets/wolf/legs.ts', 'export const l = 1;\n');
+    w.changed([join(dir, 'assets/wolf/legs.ts')]);
+    await w.flush();
+    expect(closed).toEqual(['elsewhere']);
     w.close();
   });
 

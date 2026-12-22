@@ -90,7 +90,7 @@ export const noServerDir = (host: Host): string =>
 
 /** The lines that get them and then run `t3d <then>`. */
 export const serverDirFix = (then: string): string =>
-  `git clone --depth 1 https://github.com/developerz-ai/ts23d && export TS23D_SERVER_DIR="$PWD/ts23d/examples/neural-server" && bun run t3d ${then}`;
+  `git clone --depth 1 https://github.com/developerz-ai/ts23d && export TS23D_SERVER_DIR="$PWD/ts23d/examples/neural-server" && cd ts23d && bun run t3d ${then}`;
 
 /** stdout+stderr of a command that exited 0; undefined when missing or failing. */
 export async function probe(

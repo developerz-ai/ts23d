@@ -136,9 +136,38 @@ it('lists recipes, skipping _lib folders and sibling modules without assets', as
   });
 }, 30_000);
 
-it('never imports dependencies, whatever the glob', async () => {
-  const r = await callTool(box(), 'list_recipes', { glob: '**/*.ts' });
-  expect(JSON.stringify(json(r))).not.toContain('node_modules');
+it('never imports dependencies or _lib, whatever the glob', async () => {
+  const asked: string[] = [];
+  const cli: Cli = async (argv) => {
+    asked.push(...argv);
+    return '{"ok":true,"data":[]}\n';
+  };
+  await call(box(), 'list_recipes', { glob: '**/*.ts' }, cli);
+  expect(asked).toEqual([
+    'list',
+    ...['broken/broken', 'crate/crate', 'crate/helper'].map((f) => join(root, `recipes/${f}.ts`)),
+    '--json',
+  ]);
+});
+
+it('lists more recipes than one command line holds', async () => {
+  const names = Array.from({ length: 400 }, (_, i) => `r${i}_${'long'.repeat(20)}`);
+  await Promise.all(names.map((n) => Bun.write(join(root, `many/${n}.ts`), '')));
+  const lengths: number[] = [];
+  const cli: Cli = async (argv) => {
+    lengths.push(argv.join(' ').length);
+    const files = argv.slice(1, -1);
+    return JSON.stringify({ ok: true, data: files.map((file) => ({ asset: 'a', file })) });
+  };
+  try {
+    const r = json(await call(box(), 'list_recipes', { glob: 'many/*.ts' }, cli));
+    const listed = (r['recipes'] as { file: string }[]).map((x) => x.file);
+    expect(listed).toEqual(names.map((n) => `many/${n}.ts`).sort());
+    expect(lengths.length).toBeGreaterThan(1);
+    expect(Math.max(...lengths)).toBeLessThan(32_767); // Windows' whole line
+  } finally {
+    await rm(join(root, 'many'), { recursive: true, force: true });
+  }
 });
 
 it('explains an error code', async () => {

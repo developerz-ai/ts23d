@@ -3,23 +3,26 @@
 // starts when the build starts and compiles the recipe again: on a heavy asset that costs a few
 // seconds of another core and saves as much of the agent's waiting. Only on cores the machine queue
 // has free (queue/spare.ts), and never for an asset the last build showed to be small. A helper that
-// fails costs time only: the build then does that part itself, and reports what goes wrong there.
+// fails costs time only: the build then does that part itself, and reports what goes wrong there. So
+// does one whose recipe was saved since this run began: it may have judged another revision.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Asset } from '../core/index.ts';
 import type { Args } from './args.ts';
 import type { Ahead } from './build-one.ts';
 import { wantsLooks } from './looks.ts';
 import { cliEntry } from './package-root.ts';
 import { PART, type PartName, type PartResult } from './part.ts';
 import { spareCpu } from './queue/index.ts';
+import { changedSince } from './recipe-inputs.ts';
 
 /** LOD0 triangles under which a second process costs more than it saves. */
 const SMALL = 8000;
 
 export interface Helpers {
   /** Start the parts of one asset; `stop` ends them (its build failed). */
-  ahead(file: string, asset: string): Ahead & { stop(): void };
+  ahead(file: string, asset: Asset): Ahead & { stop(): void };
   /** Keep a build that waits for its helpers; resolves when the next one may start. */
   keep(build: Promise<void>): Promise<void>;
   /** Resolves when every kept build is done. */
@@ -42,11 +45,16 @@ function lastTriangles(out: string, asset: string): number | undefined {
 
 /** Helpers on `size` cores; `argv` is the build's own line, which every part parses again. */
 export function helpersOn(size: number, args: Args, argv: readonly string[], one = false): Helpers {
+  // Before this run loads any recipe; file times lag the clock by a few milliseconds.
+  const since = Date.now() - 50;
   const running = new Set<Bun.Subprocess<'ignore', 'pipe', 'ignore'>>();
   const waiting: (() => void)[] = [];
   const kept = new Set<Promise<void>>();
+  let closed = false;
   const endAll = (): void => {
+    closed = true;
     for (const p of running) p.kill();
+    for (const wake of waiting.splice(0)) wake();
   };
   // Stopped from outside (`--watch` starts over on a save): the helpers must not go on alone.
   const onTerm = (): void => {
@@ -62,23 +70,24 @@ export function helpersOn(size: number, args: Args, argv: readonly string[], one
     stop: AbortSignal,
   ): Promise<PartResult | undefined> => {
     while (running.size >= size) await new Promise<void>((r) => waiting.push(r));
-    if (stop.aborted) {
+    if (closed || stop.aborted) {
       waiting.shift()?.(); // the core it was woken for goes to the next in line
       return undefined;
     }
-    const p = Bun.spawn([process.execPath, cliEntry(), PART, part, file, asset, ...argv], {
-      stdio: ['ignore', 'pipe', 'ignore'],
-      signal: stop,
-    });
-    running.add(p);
+    let p: Bun.Subprocess<'ignore', 'pipe', 'ignore'> | undefined;
     try {
+      p = Bun.spawn([process.execPath, cliEntry(), PART, part, file, asset, ...argv], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        signal: stop,
+      });
+      running.add(p);
       const [text, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
-      if (code !== 0) return undefined;
+      if (code !== 0 || changedSince(file, since)) return undefined;
       return (JSON.parse(text) as { data: PartResult }).data;
     } catch {
-      return undefined; // no whole envelope: the build does the part itself
+      return undefined; // not started, or no whole envelope: the build does the part itself
     } finally {
-      running.delete(p);
+      if (p) running.delete(p);
       waiting.shift()?.();
     }
   };
@@ -92,11 +101,12 @@ export function helpersOn(size: number, args: Args, argv: readonly string[], one
       : ['looks', 'qa'];
   const parts = order.slice(0, args.cmd === 'shot' && one ? 1 : size);
   return {
-    ahead(file, asset) {
+    ahead(file, { name, budget }) {
       const stop = new AbortController();
-      const small = (lastTriangles(args.out, asset) ?? SMALL) < SMALL;
+      // Never built: what it may weigh at most.
+      const small = (lastTriangles(args.out, name) ?? budget.triangles[0]) < SMALL;
       const start = (part: PartName) =>
-        parts.includes(part) && !small ? run(part, file, asset, stop.signal) : undefined;
+        parts.includes(part) && !small ? run(part, file, name, stop.signal) : undefined;
       const looks = start('looks')?.then((r) =>
         r?.looks?.map(({ key, file: f, base64 }) => ({
           key,

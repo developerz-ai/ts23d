@@ -47,9 +47,9 @@ function overview(): string {
     'flags, detail and examples: t3d <command> --help',
     ...(Object.keys(GROUPS) as Group[]).map((g) => `\n${group(g)}`),
     '',
-    'every command: --json (one envelope on stdout) · --help · t3d --version',
+    'every command: --json (one envelope on stdout; t3d mcp speaks MCP there) · --help · t3d --version',
     EXIT,
-    'first asset: t3d new crate → t3d build recipes/crate/crate.ts → READ out/crate/sheet.png',
+    'first asset: t3d new crate → the build line it prints → READ out/crate/sheet.png',
   ].join('\n');
 }
 

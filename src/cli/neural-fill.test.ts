@@ -3,70 +3,20 @@
 // `t3d neural run` and `t3d concept`, which both spend through fillSaved.
 
 import { afterAll, describe, expect, it } from 'bun:test';
-import { existsSync, readdirSync } from 'node:fs';
 import { cp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
-import { mockAdapter, type NeuralAdapter, type NeuralJob, requestKey } from '../neural/index.ts';
+import { mockAdapter, type NeuralAdapter, requestKey } from '../neural/index.ts';
 import { concept, conceptMain, conceptSource } from './concept-cmd.ts';
-import { type LoadedConfig, resolveConfig } from './config.ts';
+import { resolveConfig } from './config.ts';
+import { coin as coinIn, paid } from './fixture-paid.ts';
 import { neuralRun } from './neural-cmd.ts';
 
 const dir = join(import.meta.dir, '../../tmp/cli-neural-fill-test');
 afterAll(() => rm(dir, { recursive: true, force: true }));
 const lib = join(import.meta.dir, '../index.ts');
 
-/** A recipe with two image requests; the same `name` in another folder makes the same requests. */
-async function coin(folder: string, name: string): Promise<{ file: string; neural: string }> {
-  const at = join(dir, folder, name);
-  await Bun.write(
-    join(at, `${name}.ts`),
-    `import { box, defineAsset } from '${lib}';
-export const ${name} = defineAsset({
-  name: '${name}',
-  kind: 'prop',
-  budget: { triangles: [12, 12, 12] },
-  build: (ctx) => {
-    const a = ctx.neural('image', { seed: 1, prompt: 'heads', width: 4, height: 4 });
-    const b = ctx.neural('image', { seed: 2, prompt: 'tails', width: 4, height: 4 });
-    ctx.part('body', box({ size: [1, 1, a && b ? 1 : 0.5], color: [0.5, 0.5, 0.5] }));
-  },
-});
-`,
-  );
-  return { file: join(at, `${name}.ts`), neural: join(at, 'neural') };
-}
-
-interface Paid {
-  readonly config: LoadedConfig;
-  /** Prompts bought, in order. */
-  readonly bought: string[];
-  /** Records on disk when each paid task was forgotten. */
-  readonly settled: number[];
-}
-
-/** A paid adapter at `credits` a job; `before` runs inside each job, before its result is there. */
-function paid(credits: number, neural: string, before?: (job: NeuralJob) => Promise<void>): Paid {
-  const mock = mockAdapter();
-  const bought: string[] = [];
-  const settled: number[] = [];
-  const image: NeuralAdapter = {
-    ...mock,
-    paid: true,
-    estimate: () => credits,
-    async run(job) {
-      bought.push(String((job.request as { prompt?: string }).prompt));
-      await before?.(job);
-      const run = await mock.run(job);
-      const settle = (): void => {
-        const keys = existsSync(neural) ? readdirSync(neural) : [];
-        settled.push(keys.filter((k) => existsSync(join(neural, k, 'record.json'))).length);
-      };
-      return { ...run, receipt: { settle, where: '~/.ts23d/mock/pending/abc' } };
-    },
-  };
-  return { config: resolveConfig({ neural: { image } }), bought, settled };
-}
+const coin = (folder: string, name: string) => coinIn(dir, folder, name);
 
 describe('t3d neural run pays once', () => {
   it('does not buy what another run filled after this one read the cache', async () => {
@@ -117,6 +67,54 @@ describe('t3d neural run pays once', () => {
   });
 });
 
+describe('t3d neural run follows a chain another run filled', () => {
+  it('finds the request behind an output saved while it was about to send', async () => {
+    const recipe = async (folder: string) => {
+      const file = join(dir, folder, 'chain', 'chain.ts');
+      await Bun.write(
+        file,
+        `import { box, defineAsset } from '${lib}';
+export const chain = defineAsset({
+  name: 'chain',
+  kind: 'prop',
+  budget: { triangles: [12, 12, 12] },
+  build: (ctx) => {
+    const a = ctx.neural('image', { seed: 1, prompt: 'first', width: 4, height: 4 });
+    if (a) ctx.neural('image', { seed: 2, prompt: 'second', width: 4, height: 4 });
+    ctx.part('body', box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] }));
+  },
+});
+`,
+      );
+      return { file, neural: join(dir, folder, 'chain/neural') };
+    };
+    const [other, mine] = [await recipe('chain-other'), await recipe('chain-mine')];
+    const mock = resolveConfig({ neural: { image: mockAdapter() } });
+    await neuralRun(other.file, mock, false);
+    const first = async (): Promise<string> => {
+      for (const key of await readdir(other.neural))
+        if ((await Bun.file(join(other.neural, key, 'record.json')).text()).includes('first'))
+          return key;
+      throw new Error('the first output is there');
+    };
+    const key = await first();
+    const p = paid(5, mine.neural);
+    const { image } = Object.fromEntries(p.config.neural);
+    if (!image) throw new Error('the config binds image');
+    // The other run saves `first` between this one's look at the disk and its fill.
+    const adapter: NeuralAdapter = {
+      ...image.adapter,
+      async estimate() {
+        await cp(join(other.neural, key), join(mine.neural, key), { recursive: true });
+        return 5;
+      },
+    };
+    const r = await neuralRun(mine.file, resolveConfig({ neural: { image: adapter } }), false);
+    expect(p.bought).toEqual(['second']);
+    expect(r.filled.map((f) => f.cached)).toEqual([true, false]);
+  });
+});
+
 describe('t3d concept spends like t3d neural run', () => {
   const write = (folder: string): Promise<number> =>
     Bun.write(
@@ -150,6 +148,26 @@ describe('t3d concept spends like t3d neural run', () => {
     // Everything is cached now: nothing to price, nothing to allow.
     expect(await conceptMain([file], { json: true, config: p.config })).toBe(0);
     expect(p.bought.length).toBe(2);
+  });
+
+  it('an output of another model is not an answer: the one it would buy is priced', async () => {
+    const file = await brief('models');
+    const source = join(dir, 'models/crate/concept.ts');
+    const text = await Bun.file(source).text();
+    await Bun.write(source, text.replace('export const CONCEPT_MODEL', 'const MODEL'));
+    // Filled on the first model; then t3d.config.ts moves to another one, and it is dear.
+    const free = resolveConfig({ neural: { image: mockAdapter() } });
+    expect(await conceptMain([file], { json: true, config: free })).toBe(0);
+    const p = paid(30, join(dir, 'models/crate/neural'));
+    const { image } = Object.fromEntries(p.config.neural);
+    if (!image) throw new Error('the config binds image');
+    const other: NeuralAdapter = {
+      ...image.adapter,
+      models: async () => (await image.adapter.models()).map((m) => ({ ...m, id: `new-${m.id}` })),
+    };
+    const config = resolveConfig({ neural: { image: other } });
+    await expect(concept(file, config)).rejects.toThrow('estimated at 60 credits, above 50');
+    expect(p.bought).toEqual([]);
   });
 
   it('two briefs in one command share one limit', async () => {

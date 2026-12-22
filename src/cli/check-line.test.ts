@@ -2,6 +2,7 @@
 
 import { expect, it } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
+import { parseArgs } from './args.ts';
 import { checkLine, idleFlags } from './check-line.ts';
 
 const refusal = (argv: string[]): Ts23dError | undefined => {
@@ -22,6 +23,9 @@ const WRONG: readonly [line: string, says: string, right: string][] = [
   ['toString a.ts', 'unknown command "toString"', 't3d '],
   ['a.ts --out x', 'is a path, not a command', 't3d build a.ts --out x'],
   ['--json build a.ts', 'starts with --json', 't3d build a.ts --json'],
+  ['--out models build a.ts', 'starts with --out', 't3d build a.ts --out models'],
+  ['--out build --json shot a.ts', 'starts with --out', 't3d shot a.ts --out build --json'],
+  ['--lods 0 a.ts', 'starts with --lods', 't3d build a.ts --lods 0'],
   ['shot a.ts --otu x', 'unknown flag --otu for t3d shot', 't3d shot a.ts --out x'],
   ['hero a.ts --watch', '--watch works with t3d build only', 't3d build a.ts --watch'],
   ['blueprint --out x', 'needs at least one recipe file', 't3d blueprint recipes/'],
@@ -38,7 +42,9 @@ for (const [line, says, right] of WRONG)
         .exec(e?.fix ?? '')?.[1]
         ?.trim()
         .split(' ') ?? [];
-    if (line !== 'toString a.ts') expect(refusal(shown)).toBeUndefined();
+    if (line === 'toString a.ts') return;
+    expect(refusal(shown)).toBeUndefined();
+    expect(() => parseArgs(shown)).not.toThrow();
   });
 
 it('leaves right lines, and commands with a parser of their own, alone', () => {

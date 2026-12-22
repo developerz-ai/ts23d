@@ -10,7 +10,7 @@ import { recipeEntries } from './entries.ts';
 import { usage } from './flags.ts';
 import { type BuiltStats, checkPlan, type PlanFinding, parsePlan } from './plan-template.ts';
 import { envelope, qaFailed } from './report.ts';
-import { unknownWord } from './suggest.ts';
+import { shellLine, unknownWord } from './suggest.ts';
 
 export interface PlanReport {
   readonly plan: string;
@@ -53,7 +53,7 @@ export function planCheck(argv: readonly string[]): PlanReport {
   if (argv[0] !== 'check')
     throw usage(
       argv[0] === undefined ? 't3d plan needs a command' : `unknown plan command "${argv[0]}"`,
-      `t3d plan check${argv[0]?.endsWith('.md') ? ` ${argv[0]}` : ''}`,
+      shellLine(['plan', 'check', ...(argv[0]?.endsWith('.md') ? [argv[0]] : [])]),
     );
   const o = options(argv);
   const candidates = [...new Set(ENGINES.map((e) => join(engineLayout(e).recipes, 'PLAN.md')))];

@@ -4,6 +4,7 @@
 // (QA gates; first cell = the gate, and `floating-parts` is `T3D_QA_FLOATING_PARTS`). Columns are
 // named by each table's own header.
 
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ts23dError } from '../../core/index.ts';
 import { packageRoot } from '../package-root.ts';
@@ -75,18 +76,31 @@ function mentionsIn(doc: string, code: string): Explained[] {
 }
 
 /** The documented rows for `code`; an unknown or malformed code is T3D_CLI_USAGE with the fix. */
-export async function explain(code: string): Promise<Explained[]> {
+export async function explain(code: string, root = packageRoot()): Promise<Explained[]> {
   if (!/^T3D_[A-Z0-9_]+$/.test(code))
     throw new Ts23dError('T3D_CLI_USAGE', {
       cause: `'${code}' is not a ts23d error code`,
       fix: 'pass the code as printed, e.g. T3D_PART_UNKNOWN (upper case, T3D_ prefix)',
     });
-  const root = packageRoot();
-  const docs = await Promise.all(DOCS.map((d) => Bun.file(join(root, ...d)).text()));
+  const gone: string[] = [];
+  const docs = await Promise.all(
+    DOCS.map((d) => {
+      const file = join(root, ...d);
+      return readFile(file, 'utf8').catch(() => {
+        gone.push(file);
+        return '';
+      });
+    }),
+  );
   const rows = docs.flatMap((d) => explainIn(d, code));
   if (rows.length > 0) return rows;
   const mentions = docs.flatMap((d) => mentionsIn(d, code));
   if (mentions.length > 0) return mentions;
+  if (gone.length > 0)
+    throw new Ts23dError('T3D_CLI_USAGE', {
+      cause: `cannot look up ${code}: ${gone.join(' and ')} cannot be read`,
+      fix: 'install the package again: bun add -d @developerz.ai/ts23d (in a checkout: restore the file)',
+    });
   const known = [...new Set(docs.join('\n').match(/T3D_[A-Z0-9_]*[A-Z0-9]/g) ?? [])].sort();
   throw new Ts23dError('T3D_CLI_USAGE', {
     cause: `${code} is not in docs/architecture/errors.md or docs/idea/06-qa.md`,

@@ -44,7 +44,8 @@ function parse(argv: readonly string[]): Parsed {
   const command = argv[0] ?? '';
   const line = ['blender', 'session', ...argv];
   if (command === '') throw usage('t3d blender session needs a command', HOW);
-  if (!COMMANDS.includes(command)) throw unknownWord('command', command, COMMANDS, line);
+  if (!COMMANDS.includes(command))
+    throw unknownWord('command', command, COMMANDS, line, undefined, line.length - argv.length);
   const allowed = ['--name', ...(VALUED[command] ?? [])];
   const flags = new Map<string, string>();
   let software = false;

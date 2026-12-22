@@ -2,13 +2,14 @@
 // material, so a later run never paints over a row an earlier run's GLBs still map onto (D340).
 // `texels` is a hash of what was painted (per project row, `base` for the built-in rest), so a run
 // can tell an up-to-date sheet from one whose material was edited since: the ids alone cannot, and
-// GLBs kept showing the old colours. A row without texels is claimed but not painted yet.
+// GLBs kept showing the old colours. A row without texels was written by a version that did not
+// record them: what it shows is not known.
 
 import { join } from 'node:path';
 import type { Ts23dError } from '../core/index.ts';
 import { type PaintedSheet, STRIP_H, STRIP_ROWS, STRIPS } from '../material/index.ts';
 import { usage } from './flags.ts';
-import { writeWhole } from './write-file.ts';
+import type { FileToWrite } from './write-file.ts';
 
 const FILE = 'trim_sheet_owners.json';
 
@@ -20,9 +21,12 @@ export interface Owners {
   readonly texels: ReadonlyMap<string, string>;
 }
 
+/** Bytes of one strip row in one map of a `size`² sheet. */
+export const rowBytes = (size: number): number => Math.round(size * STRIP_H) * size * 4;
+
 /** Hashes of `sheet`'s texels: one per project row in `rows`, and `base` for all built-in ones. */
 export function texelsOf(sheet: PaintedSheet, rows: readonly number[]): Map<string, string> {
-  const rowBytes = Math.round(sheet.size * STRIP_H) * sheet.size * 4;
+  const bytes = rowBytes(sheet.size);
   const maps = [sheet.albedo, sheet.normal, sheet.orm];
   const hash = (from: number, to?: number, seed = 0n): bigint =>
     maps.reduce(
@@ -31,10 +35,10 @@ export function texelsOf(sheet: PaintedSheet, rows: readonly number[]): Map<stri
     );
   const text = (h: bigint): string => h.toString(16);
   // The project rows sit between the built-in strips and the cells.
-  const base = hash(STRIP_ROWS * rowBytes, undefined, hash(0, STRIPS.length * rowBytes));
+  const base = hash(STRIP_ROWS * bytes, undefined, hash(0, STRIPS.length * bytes));
   return new Map([
     ['base', text(base)],
-    ...rows.map((r) => [String(r), text(hash(r * rowBytes, (r + 1) * rowBytes))] as const),
+    ...rows.map((r) => [String(r), text(hash(r * bytes, (r + 1) * bytes))] as const),
   ]);
 }
 
@@ -69,8 +73,8 @@ export async function readOwners(out: string): Promise<Owners> {
   return { size, rows: byRow, texels: new Map(hashes) };
 }
 
-export async function writeOwners(out: string, o: Owners): Promise<void> {
+export function ownersFile(out: string, o: Owners): FileToWrite {
   const rows = Object.fromEntries([...o.rows].sort((a, b) => a[0] - b[0]));
   const texels = Object.fromEntries([...o.texels].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
-  await writeWhole(join(out, FILE), `${JSON.stringify({ size: o.size, rows, texels }, null, 2)}\n`);
+  return [join(out, FILE), `${JSON.stringify({ size: o.size, rows, texels }, null, 2)}\n`];
 }

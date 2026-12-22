@@ -27,7 +27,9 @@ export function nextLine(
   // A path that names no recipe: the same command on the one it most likely means.
   if (failed.length > 0 && failed.every((f) => f.error.code === 'T3D_RECIPE_NOT_FOUND')) {
     const meant = failed.flatMap((f) => nearestRecipe(f.file) ?? []);
-    return meant.length ? `next: ${shellLine([args.cmd, ...new Set(meant), ...flags])}` : undefined;
+    const again = [...new Set([...meant, ...red.map((r) => r.file)])];
+    if (again.length === 0) return undefined;
+    return `next: ${red.length ? 'fix the recipe, then ' : ''}${shellLine([args.cmd, ...again, ...flags])}`;
   }
   const files = [...new Set([...failed, ...red].map((f) => f.file))];
   if (files.length === 0) return undefined;

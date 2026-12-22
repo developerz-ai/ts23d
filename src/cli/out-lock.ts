@@ -18,6 +18,9 @@ const realOf = (out: string): string => {
   }
 };
 
+/** Folders already said to be without a lock: once a run is enough. */
+const unlocked = new Set<string>();
+
 /** Run `task` while no other process holds `out`. Never nest two for one `out`. */
 export const withOutLock = <T>(out: string, task: () => Promise<T>): Promise<T> =>
   withLock(
@@ -29,6 +32,14 @@ export const withOutLock = <T>(out: string, task: () => Promise<T>): Promise<T> 
           `another t3d run has held ${out} for ${GIVE_UP_MS / 60_000} minutes`,
           'end it (t3d queue status shows who runs), or write elsewhere: --out <dir>',
         ),
+      // One build alone is the usual case, and it needs no lock.
+      noLock: (why) => {
+        if (unlocked.has(out)) return;
+        unlocked.add(out);
+        console.error(
+          `note: no lock on ${out} (${why}): do not build into it twice at once, or set TS23D_HOME to a folder you can write`,
+        );
+      },
     },
     task,
   );

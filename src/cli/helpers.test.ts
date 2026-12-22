@@ -1,11 +1,12 @@
 // Helper processes change when a build ends, never what it writes: the same bytes with and without
-// them, results in line order, a failing recipe reported once; and a helper that cannot work costs
-// time only.
+// them, results in line order, a failing recipe reported once; and a helper that cannot work, or
+// that may have seen another revision of the recipe, costs time only.
 
 import { afterAll, expect, it } from 'bun:test';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { type Asset, defineAsset } from '../core/index.ts';
 import { parseArgs } from './args.ts';
 import { buildEach } from './build-run.ts';
 import { type Helpers, helpersOn } from './helpers.ts';
@@ -22,7 +23,7 @@ const recipe = async (name: string, row: number, lid: string): Promise<string> =
     file,
     `import { box, defineAsset, defineMaterial } from '${lib}';
 const m = defineMaterial({ id: 'helpers_${name}', roughness: 0.${row}, row: ${row} });
-export const ${name} = defineAsset({ name: '${name}', kind: 'prop', budget: { triangles: [24, 24, 24] },
+export const ${name} = defineAsset({ name: '${name}', kind: 'prop', budget: { triangles: [9000, 24, 24] }, // over the size a helper is started for
   build(ctx) {
     ctx.part('body', box({ size: [1, 1, 1], color: [0.6, 0.3, 0.2], strip: m }));
     ${lid}
@@ -40,15 +41,30 @@ const files = [
   await recipe('sound', 6, ''),
 ];
 
+/** What helpers sent and the build used: `<asset> looks`, `<asset> qa`. */
+function noting(h: Helpers, used: string[]): Helpers {
+  return {
+    ...h,
+    ahead(file, asset) {
+      const a = h.ahead(file, asset);
+      const note = <T>(part: string, sent?: Promise<T | undefined>) =>
+        sent?.then((r) => {
+          if (r) used.push(`${asset.name} ${part}`);
+          return r;
+        });
+      const [looks, findings] = [note('looks', a.looks), note('qa', a.findings)];
+      return { ...a, ...(looks ? { looks } : {}), ...(findings ? { findings } : {}) };
+    },
+  };
+}
+
 async function build(out: string, helpers?: (argv: string[]) => Helpers) {
   const argv = ['build', ...files, '--out', out, '--sheet-size', '512', '--size', '96x54'];
   const args = parseArgs(argv);
   const sheets = runSheets(args);
   const with_ = helpers?.(argv);
   try {
-    const r = await buildEach(args, sheets, with_);
-    await sheets.flush();
-    return r;
+    return await buildEach(args, sheets, with_);
   } finally {
     with_?.close();
   }
@@ -63,10 +79,21 @@ async function tree(root: string): Promise<Record<string, string>> {
   return out;
 }
 
+const plain = join(dir, 'plain');
+let reference: ReturnType<typeof build> | undefined;
+/** The build without helpers, made once by whichever test asks first. */
+const alone = (): ReturnType<typeof build> => {
+  reference ??= build(plain);
+  return reference;
+};
+
 it('the same bytes, order and findings with two helpers as with none', async () => {
-  const [plain, helped] = [join(dir, 'plain'), join(dir, 'helped')];
-  const a = await build(plain);
-  const b = await build(helped, (argv) => helpersOn(2, parseArgs(argv), argv));
+  const helped = join(dir, 'helped');
+  const a = await alone();
+  const used: string[] = [];
+  const b = await build(helped, (argv) => noting(helpersOn(2, parseArgs(argv), argv), used));
+  // Else the build did everything itself, and the comparison says nothing.
+  expect(used.toSorted()).toEqual(['loose looks', 'loose qa', 'sound looks', 'sound qa']);
   expect(b.built.map((x) => [x.m.name, x.m.qa.pass])).toEqual([
     ['loose', false],
     ['sound', true],
@@ -82,11 +109,60 @@ it('the same bytes, order and findings with two helpers as with none', async () 
 it('a helper that ends without a result costs time only: the build does the part itself', async () => {
   const out = join(dir, 'fallback');
   // The parts get a line the parser refuses, so every helper exits without an envelope.
-  const r = await build(out, (argv) => helpersOn(2, parseArgs(argv), ['build', '--nope']));
+  await alone();
+  const used: string[] = [];
+  const r = await build(out, (argv) =>
+    noting(helpersOn(2, parseArgs(argv), ['build', '--nope']), used),
+  );
+  expect(used).toEqual([]);
   expect(r.built.map((x) => x.m.name)).toEqual(['loose', 'sound']);
   expect(r.built[0]?.m.qa.findings.length).toBeGreaterThan(0);
-  expect(await tree(out)).toEqual(await tree(join(dir, 'plain')));
+  expect(await tree(out)).toEqual(await tree(plain));
 }, 120_000);
+
+const big = (name: string): Asset =>
+  defineAsset({ name, kind: 'prop', budget: { triangles: [9000, 24, 24] }, build: () => {} });
+const oneHelper = (file: string, more: string[] = []) => {
+  const argv = ['build', file, '--out', join(dir, 'one'), '--no-shot', ...more];
+  return helpersOn(1, parseArgs(argv), argv);
+};
+
+it('a result about a recipe saved since the run began is dropped', async () => {
+  const file = await recipe('saved', 7, '');
+  await Bun.sleep(80); // file times are not finer than this run's own start
+  const before = oneHelper(file);
+  expect(await before.ahead(file, big('saved')).findings).toBeDefined();
+  const h = oneHelper(file);
+  await Bun.write(file, `${await Bun.file(file).text()}\n// saved again`);
+  expect(await h.ahead(file, big('saved')).findings).toBeUndefined();
+}, 60_000);
+
+it('a small asset gets no helper, on its first build either', () => {
+  const small = defineAsset({ ...big('small'), budget: { triangles: [600, 24, 24] } });
+  const { findings, looks } = oneHelper(files[0] ?? '').ahead(files[0] ?? '', small);
+  expect([findings, looks]).toEqual([undefined, undefined]);
+});
+
+it('a helper that cannot be started costs time only', async () => {
+  // One argument over what any system takes.
+  const h = oneHelper(files[2] ?? '', ['--prompt', 'x'.repeat(4_000_000)]);
+  expect(await h.ahead(files[2] ?? '', big('sound')).findings).toBeUndefined();
+});
+
+it('closing ends the queue too: nothing starts afterwards', async () => {
+  const file = join(dir, 'late.ts');
+  const log = join(dir, 'late.log');
+  await Bun.write(
+    file,
+    `import { appendFileSync } from 'node:fs';\nappendFileSync('${log}', 'started\\n');\nawait Bun.sleep(60_000);`,
+  );
+  const h = oneHelper(file);
+  const sent = [h.ahead(file, big('a')).findings, h.ahead(file, big('b')).findings];
+  while (!(await Bun.file(log).exists())) await Bun.sleep(20);
+  h.close();
+  expect(await Promise.all(sent)).toEqual([undefined, undefined]);
+  expect(await Bun.file(log).text()).toBe('started\n');
+}, 30_000);
 
 it('a build stopped from outside (`--watch` on a save) takes its helpers with it', async () => {
   const pidFile = join(dir, 'pid');
@@ -102,13 +178,11 @@ it('a build stopped from outside (`--watch` on a save) takes its helpers with it
       `import { parseArgs } from '${join(import.meta.dir, 'args.ts')}';
 import { helpersOn } from '${join(import.meta.dir, 'helpers.ts')}';
 const argv = ['build', '${stuck}', '--out', '${dir}'];
-await helpersOn(1, parseArgs(argv), argv).ahead('${stuck}', 'stuck').looks;`,
+const asset = { name: 'stuck', budget: { triangles: [9000, 24, 24] } };
+await helpersOn(1, parseArgs(argv), argv).ahead('${stuck}', asset).looks;`,
     ],
     { stdio: ['ignore', 'ignore', 'inherit'] },
   );
-  const text = async (): Promise<string> =>
-    (await Bun.file(pidFile).exists()) ? Bun.file(pidFile).text() : '';
-  while ((await text()) === '') await Bun.sleep(20);
   const alive = (pid: number): boolean => {
     try {
       return process.kill(pid, 0);
@@ -116,9 +190,20 @@ await helpersOn(1, parseArgs(argv), argv).ahead('${stuck}', 'stuck').looks;`,
       return false;
     }
   };
-  const helper = Number(await text());
-  expect(alive(helper)).toBe(true);
-  parent.kill('SIGTERM');
-  expect(await parent.exited).toBe(143);
-  while (alive(helper)) await Bun.sleep(20); // the test's own timeout fails it
+  let helper = 0;
+  try {
+    for (let i = 0; i < 500 && helper === 0; i++) {
+      await Bun.sleep(20);
+      if (await Bun.file(pidFile).exists()) helper = Number(await Bun.file(pidFile).text());
+    }
+    expect(helper).toBeGreaterThan(0);
+    expect(alive(helper)).toBe(true);
+    parent.kill('SIGTERM');
+    expect(await parent.exited).toBe(143);
+    for (let i = 0; i < 500 && alive(helper); i++) await Bun.sleep(20);
+    expect(alive(helper)).toBe(false);
+  } finally {
+    parent.kill('SIGKILL');
+    if (helper > 0 && alive(helper)) process.kill(helper, 'SIGKILL');
+  }
 }, 30_000);

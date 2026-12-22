@@ -134,6 +134,9 @@ describe('plan check on disk', () => {
 
   it('a wrong subcommand or no plan is a usage error', () => {
     expect(() => planCheck(['lint'])).toThrow(/unknown plan command/);
+    expect(() => planCheck(['my plan.md'])).toThrow(
+      expect.objectContaining({ fix: "t3d plan check 'my plan.md'" }),
+    );
     expect(() => planCheck(['check', 'nope/PLAN.md'])).toThrow(/no plan/);
   });
 });

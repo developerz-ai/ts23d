@@ -208,7 +208,8 @@ export async function neuralRun(
         overrides,
       });
       if (cached) spend.unsent(job);
-      else fresh++;
+      // New to this round, whoever made it: a request that waits for it can appear now.
+      if (!cache.entries().some((e) => e.record.key === entry.record.key)) fresh++;
       filledBy.set(entry.record.key, filledOf(entry, at, cached));
     }
     if (fresh === 0) break;

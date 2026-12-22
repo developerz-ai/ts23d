@@ -170,6 +170,23 @@ const isLibrary = (folder: string): boolean => folder.startsWith('_') || folder 
 
 const DEFAULT_GLOBS = ['recipes/*/*.ts', 'assets/**/*.ts'];
 
+/** Characters of paths on one command line: Windows takes 32 767 in all, the others far more. */
+const LINE = 24_000;
+
+function lines(files: readonly string[]): string[][] {
+  const out: string[][] = [];
+  let room = 0;
+  for (const f of files) {
+    if (f.length + 1 > room) {
+      out.push([]);
+      room = LINE;
+    }
+    out.at(-1)?.push(f);
+    room -= f.length + 1;
+  }
+  return out;
+}
+
 async function listRecipes(box: Sandbox, cli: Cli, args: ArgMap): Promise<ToolResult> {
   const globs = typeof args['glob'] === 'string' ? [args['glob']] : DEFAULT_GLOBS;
   const files = new Set<string>();
@@ -178,8 +195,9 @@ async function listRecipes(box: Sandbox, cli: Cli, args: ArgMap): Promise<ToolRe
       if (!f.endsWith('.test.ts') && !f.split(/[/\\]/).some(isLibrary))
         files.add(confine(box, f, 'recipe', [box.root]));
   if (files.size === 0) return { content: [text({ recipes: [], globs })] };
-  const envelope = await invoke(['list', ...[...files].sort()], box.root, cli);
-  const items = itemsOf(envelope.data);
+  const items: ReturnType<typeof itemsOf> = [];
+  for (const some of lines([...files].sort()))
+    items.push(...itemsOf((await invoke(['list', ...some], box.root, cli)).data));
   const recipes = items
     .filter((x): x is { asset: string; file: string } => !isFailed(x))
     .map((x) => ({ asset: x.asset, file: shown(box, x.file) }));

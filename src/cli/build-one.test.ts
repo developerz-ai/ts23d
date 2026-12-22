@@ -1,10 +1,12 @@
 import { expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { box, compile, cylinder, defineAsset, readGlbChunks } from '../index.ts';
+import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
 import { parseArgs } from './args.ts';
-import { buildOne, qaOf } from './build-one.ts';
+import { buildOne, qaOf, startBuild } from './build-one.ts';
+import { drawLooks } from './looks.ts';
+import { runSheets } from './run-sheets.ts';
 
 /** LOD2 with more segments than LOD0: per-LOD gates pass, the chain does not. */
 const inverted = defineAsset({
@@ -124,4 +126,62 @@ it('draws the hero LOD0 and the far LOD2 whatever --lods builds (D559)', async (
   } finally {
     await rm(out, { recursive: true, force: true });
   }
+}, 60_000);
+
+it('a build stopped before its end changes nothing: no new LOD beside an old manifest', async () => {
+  const block = (height: number) =>
+    defineAsset({
+      name: 'block',
+      kind: 'prop',
+      budget: { triangles: [12, 12, 12] },
+      build: (ctx) => ctx.part('body', box({ size: [1, 1, height], color: [1, 1, 1] })),
+    });
+  const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
+  const args = parseArgs(['build', 'block.ts', '--no-shot', '--sheet', 'none', '--out', out]);
+  const seen = async (): Promise<Record<string, string>> => {
+    const files = (await readdir(join(out, 'block'))).sort();
+    const hash = async (f: string) => Bun.hash(await Bun.file(join(out, 'block', f)).bytes());
+    return Object.fromEntries(
+      await Promise.all(files.map(async (f) => [f, (await hash(f)).toString(16)] as const)),
+    );
+  };
+  try {
+    await buildOne(block(1), args);
+    const whole = await seen();
+    // Where `--watch` ends a build on a save, or its images fail.
+    const { promise, reject } = Promise.withResolvers<undefined>();
+    const rest = await startBuild(block(2), args, undefined, { looks: promise });
+    const ended = rest();
+    await Bun.sleep(20);
+    expect(await seen()).toEqual(whole);
+    reject(new RangeError('stopped'));
+    await expect(ended).rejects.toThrow('stopped');
+    expect(await seen()).toEqual(whole);
+    await buildOne(block(2), args);
+    expect(Object.keys(await seen())).toEqual(Object.keys(whole));
+    expect(await seen()).not.toEqual(whole);
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+});
+
+it('the hero is the same with and without helpers, for a material the built LODs do not use', async () => {
+  const strip = defineMaterial({ id: 'build_one_near', roughness: 0.2, row: 11 });
+  const near = defineAsset({
+    name: 'near',
+    kind: 'prop',
+    budget: { triangles: [12, 12, 12] },
+    build: (ctx) =>
+      ctx.part(
+        'body',
+        box({ size: [1, 1, 1], color: [0.7, 0.3, 0.2], strip: ctx.lod === 0 ? strip : 'oak' }),
+      ),
+  });
+  const args = parseArgs(
+    'build near.ts --lods 1 --size 160x90 --sheet-size 512 --sheet embed'.split(' '),
+  );
+  const lods = [compile(near, { lod: 1 })];
+  const { painted } = await runSheets(args).bind('unused', lods);
+  // A helper has neither the compiled LODs nor their sheet.
+  expect(drawLooks(near, args, lods, painted)).toEqual(drawLooks(near, args));
 }, 60_000);

@@ -45,6 +45,18 @@ it('a failed gate: the picture of what it means, else the build again', () => {
   );
 });
 
+it('a mistyped path beside a red asset: the retry names both', () => {
+  const missing = { file: join(dir, 'wofl/wofl.ts'), error: error('T3D_RECIPE_NOT_FOUND') };
+  const red = [{ file: 'b.ts', gate: 'gaps' }];
+  expect(nextLine(args, ['build', missing.file, 'b.ts'], [missing], red)).toBe(
+    `next: fix the recipe, then t3d build ${join(dir, 'wolf/wolf.ts')} b.ts`,
+  );
+  const lost = { ...missing, file: join(dir, 'qqqqqqqqqq/zzzzzzzzzz.ts') };
+  expect(nextLine(args, ['build', lost.file, 'b.ts'], [lost], red)).toBe(
+    'next: fix the recipe, then t3d build b.ts',
+  );
+});
+
 it('a throw beside a red asset: both files, each once', () => {
   const threw = { file: 'a.ts', asset: 'a', error: error('T3D_RECIPE_THREW') };
   expect(

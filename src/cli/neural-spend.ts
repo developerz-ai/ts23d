@@ -32,7 +32,8 @@ export function spendGuard(o: {
 }): SpendGuard {
   let total = 0;
   const asked = new Set<string>();
-  const estimates = new Map<NeuralJob, number>();
+  // Weak: a job carries its input images, and a command may fill many recipes.
+  const estimates = new WeakMap<NeuralJob, number>();
   return {
     total: () => total,
     unsent(job) {

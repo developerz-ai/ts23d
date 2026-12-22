@@ -21,19 +21,13 @@ import {
   Ts23dError,
 } from '../core/index.ts';
 import { type SheetRecipe, sheetFor } from '../material/index.ts';
-import {
-  type NeuralAdapter,
-  type NeuralJob,
-  type NeuralModelInfo,
-  type NeuralRun,
-  neuralCache,
-} from '../neural/index.ts';
+import type { NeuralAdapter, NeuralJob, NeuralModelInfo, NeuralRun } from '../neural/index.ts';
 import { renderBeauty, silhouetteSheet } from '../render/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
-import { fillSaved } from './neural-fill.ts';
+import { fillSaved, savedEntry } from './neural-fill.ts';
 import { type SpendGuard, spendGuard } from './neural-spend.ts';
-import { loadNeuralEntries, neuralDirOf } from './neural-store.ts';
+import { neuralDirOf } from './neural-store.ts';
 import { envelope, printError } from './report.ts';
 
 export const RENDER_MODEL: NeuralModelInfo = {
@@ -196,14 +190,13 @@ export async function concept(
     const jobs = Object.values(mod)
       .filter(isImageRequest)
       .map((request) => ({ task: 'image' as const, request, ...(model ? { model } : {}) }));
-    const cache = neuralCache({ recipe, entries: await loadNeuralEntries(ndir) });
     const { adapter } = binding;
+    const missing: typeof jobs = [];
+    for (const job of jobs) if (!(await savedEntry({ dir: ndir, adapter, job }))) missing.push(job);
     const spend = o.spend ?? spendGuard({ yesSpend: false, ...(o.log ? { log: o.log } : {}) });
     await spend.check(
       recipe,
-      jobs
-        .filter((j) => cache.get('image', j.request, j).fallback)
-        .map((job) => ({ job, adapter })),
+      missing.map((job) => ({ job, adapter })),
     );
     for (const job of jobs) {
       const { entry, at, cached } = await fillSaved({ recipe, dir: ndir, adapter, job });

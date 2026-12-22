@@ -32,6 +32,7 @@ function frameIn(e: unknown, file: string): string | undefined {
   const folder = dirname(abs);
   const stack = e instanceof Error ? (e.stack ?? '') : '';
   for (const line of stack.split('\n')) {
+    if (!/^\s*at /.test(line)) continue; // the message may name a file of its own
     const at = line.indexOf(folder + sep);
     const m = at < 0 ? null : /^(.+?\.[cm]?[jt]sx?)(:\d+:\d+)/.exec(line.slice(at));
     if (m?.[1] && m[2] && isRecipeCode(m[1])) return `${shown(m[1])}${m[2]}`;

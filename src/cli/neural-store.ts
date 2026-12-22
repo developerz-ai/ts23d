@@ -1,15 +1,16 @@
 // The disk side of the recipe neural cache: recipes/<name>/neural/<key>/{output-<i>.*, record.json}
 // beside the recipe file (ADR 014). Loading re-checks every record and file hash (committed bytes
-// are untrusted); saving writes outputs first and record.json last, so a key directory without a
-// record is ignored as unfinished. `provideRecipeNeural` is what a build calls before compiling.
+// are untrusted); saving puts a key's folder in place in one step. `provideRecipeNeural` is what a
+// build calls before compiling.
 // Local outputs (`local-<i>.*`, kept off git) are read only by `t3d neural run`, which sends them
 // to the next request; a build never reads them, so it is the same build on every machine.
 
-import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   entryOf,
   type NeuralEntry,
+  type NeuralRecord,
   neuralCache,
   parseRecord,
   provideNeural,
@@ -37,37 +38,71 @@ export async function loadNeuralEntries(
   dir: string,
   o: { readonly local?: boolean } = {},
 ): Promise<NeuralEntry[]> {
-  const keys = (await readdir(dir).catch(() => [] as string[])).filter((k) => KEY.test(k)).sort();
   const out: NeuralEntry[] = [];
-  for (const key of keys) {
-    const at = join(dir, key);
-    const text = await readFile(join(at, 'record.json'), 'utf8').catch(() => undefined);
-    if (text === undefined) continue;
-    const record = parseRecord(text, join(at, 'record.json'));
-    const files = new Map<string, Uint8Array>();
-    for (const out of record.outputs) {
-      if (out.local && o.local === false) continue;
-      const bytes = await readFile(join(at, out.file)).catch(() => undefined);
-      if (bytes) files.set(out.file, new Uint8Array(bytes));
-    }
-    out.push(entryOf(record, files));
+  for (const key of await keysIn(dir)) {
+    const entry = await loadNeuralEntry(dir, key, o);
+    if (entry) out.push(entry);
   }
   return out;
 }
 
+const keysIn = async (dir: string): Promise<string[]> =>
+  (await readdir(dir).catch(() => [] as string[])).filter((k) => KEY.test(k)).sort();
+
+const recordOf = async (dir: string, key: string): Promise<NeuralRecord | undefined> => {
+  const file = join(dir, key, 'record.json');
+  const text = await readFile(file, 'utf8').catch(() => undefined);
+  return text === undefined ? undefined : parseRecord(text, file);
+};
+
+/** One entry, checked; undefined when there is none, or an unfinished one. */
+export async function loadNeuralEntry(
+  dir: string,
+  key: string,
+  o: { readonly local?: boolean } = {},
+): Promise<NeuralEntry | undefined> {
+  const record = await recordOf(dir, key);
+  if (!record) return undefined;
+  const files = new Map<string, Uint8Array>();
+  for (const out of record.outputs) {
+    if (out.local && o.local === false) continue;
+    const bytes = await readFile(join(dir, key, out.file)).catch(() => undefined);
+    if (bytes) files.set(out.file, new Uint8Array(bytes));
+  }
+  return entryOf(record, files);
+}
+
+/** Bytes of every committed output under `dir`, by the files' own sizes (local ones do not count). */
+export async function committedBytes(dir: string): Promise<number> {
+  let bytes = 0;
+  for (const key of await keysIn(dir))
+    for (const out of (await recordOf(dir, key))?.outputs ?? [])
+      if (!out.local)
+        bytes += (await stat(join(dir, key, out.file)).catch(() => undefined))?.size ?? 0;
+  return bytes;
+}
+
+let drafts = 0;
+
+/**
+ * Write an entry's folder beside its place and rename it in: a reader, another writer of the same
+ * key and `t3d build --watch` see all of it or nothing.
+ */
 export async function saveNeuralEntry(dir: string, e: NeuralEntry): Promise<string> {
   const at = join(dir, e.record.key);
-  await mkdir(at, { recursive: true });
-  await Promise.all(
-    e.record.outputs.map((o, i) =>
-      writeFile(join(at, o.file), e.outputs[i]?.bytes ?? new Uint8Array()),
-    ),
-  );
-  if (e.record.outputs.some((o) => o.local)) await ignoreLocal(dir);
-  // Put in place whole: half a record (a full disk) would make every later load of the recipe fail.
-  const draft = join(at, '.record.json');
-  await writeFile(draft, recordJson(e.record));
-  await rename(draft, join(at, 'record.json'));
+  const draft = join(dir, `.${e.record.key.slice(0, 12)}.${process.pid}-${drafts++}`);
+  try {
+    await mkdir(draft, { recursive: true });
+    if (e.record.outputs.some((o) => o.local)) await ignoreLocal(dir);
+    for (const [i, o] of e.record.outputs.entries())
+      await writeFile(join(draft, o.file), e.outputs[i]?.bytes ?? new Uint8Array());
+    await writeFile(join(draft, 'record.json'), recordJson(e.record));
+    await rm(at, { recursive: true, force: true });
+    await rename(draft, at);
+  } catch (e) {
+    await rm(draft, { recursive: true, force: true }).catch(() => {}); // `e` says what went wrong
+    throw e;
+  }
   return at;
 }
 

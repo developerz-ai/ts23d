@@ -6,12 +6,13 @@
 
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { type Asset, compile, Ts23dError } from '../core/index.ts';
-import { DEFAULT_SHEET, type PaintedSheet, sheetFor } from '../material/index.ts';
+import { Ts23dError } from '../core/index.ts';
+import { DEFAULT_SHEET, sheetFor } from '../material/index.ts';
 import {
   convergenceTable,
   loadMasks,
   reportMd,
+  type StripOptions,
   type TuneResult,
   tune,
   tuneJson,
@@ -28,12 +29,14 @@ export interface TuneRun {
   readonly strips: readonly string[];
 }
 
-/** The strip's trim sheet when --sheet-size asks for another than the renderer's own 2048². */
-function stripSheet(asset: Asset, r: TuneResult, args: Args): { sheet?: PaintedSheet } {
-  if (args.sheetSize === 2048) return {};
-  const shown = [r.before, r.after].map(({ values }) => compile(asset, { lod: 0, tuned: values }));
-  return { sheet: sheetFor(shown, { ...DEFAULT_SHEET, size: args.sheetSize }) };
-}
+/**
+ * The previews' trim sheets when --sheet-size asks for another than the renderer's own 2048². One
+ * each: a tuned value may pick between two materials on one row, which no sheet holds together.
+ */
+const stripSheet = (args: Args): StripOptions =>
+  args.sheetSize === 2048
+    ? {}
+    : { sheet: (shown) => sheetFor(shown, { ...DEFAULT_SHEET, size: args.sheetSize }) };
 
 /** Tune every `tune`-declaring asset in `file`; a failure removes the placeholder tune.json this
  *  run created, so no stray `{}` is left beside the recipe. */
@@ -72,7 +75,7 @@ export async function tuneFile(file: string, args: Args): Promise<TuneRun> {
       const suffix = assets.length > 1 ? `-${asset.name}` : '';
       const strip = `tune-strip${suffix}.png`;
       const report = join(dir, `tune-report${suffix}.md`);
-      writeFileSync(join(dir, strip), tuneStrip(asset, r, masks, stripSheet(asset, r, args)));
+      writeFileSync(join(dir, strip), tuneStrip(asset, r, masks, stripSheet(args)));
       writeFileSync(report, reportMd(r, strip));
       strips.push(join(dir, strip));
       reports.push(report);

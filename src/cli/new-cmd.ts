@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { usage } from './flags.ts';
 import { envelope } from './report.ts';
 import { shellLine, unknownWord } from './suggest.ts';
-import { writeWhole } from './write-file.ts';
+import { writeNew } from './write-file.ts';
 
 export interface NewResult {
   readonly recipe: string;
@@ -57,10 +57,13 @@ Which variant (maker, model, year) and why. The 3–5 features that make it this
 What the sources disagree on, and which value was chosen.
 `;
 
+/** What the starter imports: an asset of one of these names is exported as `<name>_asset`. */
+const IMPORTS = ['box', 'defineAsset', 'grime', 'hex', 'merge', 'touches'];
+
 export const starter = (
   name: string,
 ): string => `// ${title(name)}: the starter shape of \`t3d new\` (a lidded Euro container). Sizes and sources: README.md.
-import { box, defineAsset, grime, hex, merge, touches } from '@developerz.ai/ts23d';
+import { ${IMPORTS.join(', ')} } from '@developerz.ai/ts23d';
 
 const BLUE = hex('#3d6680');
 const GREY = hex('#5a5f63');
@@ -72,7 +75,7 @@ const WIDTH = 0.4;
 const HEIGHT = 0.32;
 const LID = 0.02;
 
-export const ${name} = defineAsset({
+export const ${IMPORTS.includes(name) ? `${name}_asset` : name} = defineAsset({
   name: '${name}',
   kind: 'prop',
   description: 'lidded 600 × 400 mm Euro container',
@@ -101,8 +104,12 @@ export const ${name} = defineAsset({
 
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 
+/** Reserved in a module, which Bun's transpiler does not say: the recipe would not load. */
+const RESERVED = ['await', 'implements', 'interface', 'package', 'static', 'yield'];
+
 /** `export const <name>` must parse: `new` or `class` do not. */
 function isIdentifier(name: string): boolean {
+  if (RESERVED.includes(name)) return false;
   try {
     new Bun.Transpiler({ loader: 'ts' }).transformSync(`export const ${name} = 1;`);
     return true;
@@ -147,23 +154,15 @@ function options(argv: readonly string[]): { name: string; dir: string } {
 export async function newRecipe(argv: readonly string[]): Promise<NewResult> {
   const { name, dir } = options(argv);
   const recipe = join(dir, name, `${name}.ts`);
-  if (existsSync(recipe))
-    throw usage(
-      `${recipe} exists`,
-      `build it: ${shellLine(['build', recipe])}, or pick another name`,
-    );
+  const exists = () =>
+    usage(`${recipe} exists`, `build it: ${shellLine(['build', recipe])}, or pick another name`);
+  if (existsSync(recipe)) throw exists();
   const created: string[] = [];
   const kept: string[] = [];
-  for (const [path, text] of [
-    [join(dir, name, 'README.md'), dossier(name)],
-    [recipe, starter(name)],
-  ] as const) {
-    if (existsSync(path)) kept.push(path);
-    else {
-      await writeWhole(path, text);
-      created.push(path);
-    }
-  }
+  const readme = join(dir, name, 'README.md');
+  ((await writeNew(readme, dossier(name))) ? created : kept).push(readme);
+  if (!(await writeNew(recipe, starter(name)))) throw exists(); // an editor made it meanwhile
+  created.push(recipe);
   return { recipe, created, kept, next: shellLine(['build', recipe]) };
 }
 

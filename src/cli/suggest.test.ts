@@ -13,6 +13,8 @@ it('quotes what a shell would split or expand', () => {
   expect(shellLine(['build', 'my crate/a.ts', "it's.ts", '$HOME/a.ts', 'recipes/t34/t34.ts'])).toBe(
     "t3d build 'my crate/a.ts' 'it'\\''s.ts' '$HOME/a.ts' recipes/t34/t34.ts",
   );
+  // A folder named `~` stays that folder when the line is pasted back.
+  expect(shellLine(['init', '--dir', '~/models'])).toBe("t3d init --dir '~/models'");
 });
 
 it('shows the whole line put right, and lists the known words when they are few', () => {

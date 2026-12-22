@@ -9,7 +9,8 @@ import { closest, miss } from './suggest.ts';
 const SKIP = /(^[._]|\.test\.ts$|\.d\.ts$|^style\.ts$|^index\.ts$)/;
 
 /** False for a link that points nowhere too (an editor's lock file, `.#wolf.ts`). */
-export const isDir = (p: string): boolean => existsSync(p) && statSync(p).isDirectory();
+export const isDir = (p: string): boolean =>
+  statSync(p, { throwIfNoEntry: false })?.isDirectory() === true;
 
 /** Recipe entry files under `dir`, sorted. */
 export function recipeEntries(dir: string): string[] {

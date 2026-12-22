@@ -2,69 +2,17 @@
 // recipe's import graph (its own sibling modules, `_lib/` parts, the style bible) or in its neural/
 // folder rebuilds exactly the recipe entries it belongs to, debounced, and says how long it took. A
 // save while its recipe builds stops that build and starts over: nobody waits for an old shape
-// (outputs are written whole, write-file.ts, so a stopped build leaves no half file). Each rebuild is a child `t3d build` with the same
-// flags, so watch writes the same bytes as a plain build; a failing recipe prints its findings
-// and the watch goes on. A directory argument means its entries (entries.ts).
+// (an asset's files are put in place together at its end, build-one.ts, so a stopped build leaves
+// the last whole one). Each rebuild is a child `t3d build` with the same flags, so watch writes the
+// same bytes as a plain build; a failing recipe prints its findings and the watch goes on. A directory argument means its entries (entries.ts).
 
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  type WatchListener,
-  watch,
-} from 'node:fs';
+import { existsSync, readdirSync, statSync, type WatchListener, watch } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { Ts23dError } from '../core/index.ts';
 import { entriesOf, isDir } from './entries.ts';
 import { SWITCHES, usage, VALUED } from './flags.ts';
 import { cliEntry } from './package-root.ts';
-
-const transpiler = new Bun.Transpiler({ loader: 'ts' });
-
-/** Relative imports of one file, resolved to absolute paths that exist. */
-function localImports(file: string): string[] {
-  let src: string;
-  try {
-    src = readFileSync(file, 'utf8');
-  } catch {
-    return [];
-  }
-  let found: { path: string }[];
-  try {
-    found = transpiler.scanImports(src);
-  } catch {
-    return []; // a half-saved file: its child build reports the parse error
-  }
-  return found
-    .filter((i) => i.path.startsWith('.'))
-    .map((i) => resolve(dirname(file), i.path))
-    .flatMap(
-      (p) =>
-        [p, `${p}.ts`, join(p, 'index.ts')].find((c) => existsSync(c) && statSync(c).isFile()) ??
-        [],
-    );
-}
-
-/** Every absolute file → the entries (absolute) whose import graph holds it. */
-export function importGraph(entries: readonly string[]): Map<string, Set<string>> {
-  const users = new Map<string, Set<string>>();
-  for (const entry of entries.map((e) => resolve(e))) {
-    const todo = [entry];
-    const seen = new Set<string>();
-    while (todo.length) {
-      const f = todo.pop() ?? '';
-      if (seen.has(f)) continue;
-      seen.add(f);
-      users.set(f, (users.get(f) ?? new Set()).add(entry));
-      todo.push(...localImports(f));
-    }
-  }
-  return users;
-}
-
-/** The recipe's committed model outputs: not imported, but every build reads them (ADR 014). */
-const neuralOf = (entry: string): string => join(dirname(resolve(entry)), 'neural');
+import { importGraph, neuralOf } from './recipe-inputs.ts';
 
 /** The entries to rebuild for a set of changed files, in entry order. */
 export function dependants(
@@ -147,20 +95,29 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
     readdirSync(r)
       .map((n) => join(r, n))
       .filter(isDir);
+  const notDraft = (d: string): boolean => !basename(d).startsWith('.');
   const follow = (): void => {
     const dirs = [
       ...roots.filter(isDir),
       ...roots.filter(isDir).flatMap(subdirs),
       ...entries.map(neuralOf),
+      // Each output's own folder: a record edited in place, or checked out again. A name that
+      // starts with a dot is one being written.
+      ...entries.map(neuralOf).filter(isDir).flatMap(subdirs).filter(notDraft),
       ...[...graph.keys()].map((f) => dirname(f)),
-      ...watchers.keys(), // a folder that is gone is let go
     ];
-    for (const dir of new Set(dirs.map((d) => resolve(d)))) {
-      const ino = isDir(dir) ? statSync(dir).ino : undefined;
-      if (watchers.get(dir)?.ino === ino) continue;
-      watchers.get(dir)?.close();
+    const wanted = new Map<string, number>();
+    for (const dir of dirs.map((d) => resolve(d))) {
+      const s = statSync(dir, { throwIfNoEntry: false });
+      if (s?.isDirectory()) wanted.set(dir, s.ino);
+    }
+    for (const [dir, w] of watchers) {
+      if (wanted.get(dir) === w.ino) continue; // gone, made again, or no longer imported from
+      w.close();
       watchers.delete(dir);
-      if (ino === undefined) continue;
+    }
+    for (const [dir, ino] of wanted) {
+      if (watchers.has(dir)) continue;
       const w = deps.watch(dir, (_e, name) => name && changed([join(dir, name)]));
       watchers.set(dir, { ino, close: () => w.close() });
     }

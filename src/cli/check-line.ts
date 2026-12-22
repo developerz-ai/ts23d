@@ -27,14 +27,15 @@ const MEANT: Readonly<Record<string, string>> = {
 };
 
 function badCommand(cmd: string, argv: readonly string[]): Ts23dError {
-  const rest = argv.slice(1);
   if (cmd.startsWith('-')) {
-    const at = rest.findIndex((a) => COMMANDS.includes(a));
-    const known = rest[at] ?? 'build';
-    const others = at < 0 ? rest : rest.filter((_, i) => i !== at);
+    // The leading flags, each with its value, go behind the rest of the line.
+    let at = 0;
+    while (argv[at]?.startsWith('-')) at += VALUED.includes(argv[at] ?? '') ? 2 : 1;
+    const [flags, rest] = [argv.slice(0, at), argv.slice(at)];
+    const known = COMMANDS.includes(rest[0] ?? '') ? rest : ['build', ...rest];
     return usage(
       `the line starts with ${cmd}, not with a command`,
-      `put the command first: ${shellLine([known, ...others, cmd])}`,
+      `put the command first: ${shellLine([...known, ...flags])}`,
     );
   }
   if (/[/\\]|\.ts$/.test(cmd))

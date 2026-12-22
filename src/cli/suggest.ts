@@ -41,18 +41,17 @@ export function closest(word: string, candidates: readonly string[]): string {
 /** `t3d <argv…>` as typed in a shell: arguments with spaces or shell characters are quoted. */
 export const shellLine = (argv: readonly string[]): string =>
   ['t3d', ...argv]
-    .map((a) => (/^[\w@%+=:,./~-]+$/.test(a) ? a : `'${a.replaceAll("'", "'\\''")}'`))
+    .map((a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replaceAll("'", "'\\''")}'`))
     .join(' ');
 
-/** `line` with its first `wrong` replaced by `right`. */
-const corrected = (line: readonly string[], wrong: string, right: string): string => {
-  const at = line.indexOf(wrong);
-  return shellLine(at < 0 ? line : [...line.slice(0, at), right, ...line.slice(at + 1)]);
-};
+/** `line` with its word `at` replaced by `right`. */
+const corrected = (line: readonly string[], at: number, right: string): string =>
+  shellLine(at < 0 ? line : [...line.slice(0, at), right, ...line.slice(at + 1)]);
 
 /**
  * The usage error for `word`, a `what` (flag, command…) that `t3d <line…>` does not know: names
- * the closest known one (or `near`) and shows the line with it.
+ * the closest known one (or `near`) and shows the line with it. `at`: where the word stands, when
+ * an earlier one may be the same (`t3d blender session session`).
  */
 export function unknownWord(
   what: string,
@@ -60,12 +59,13 @@ export function unknownWord(
   known: readonly string[],
   line: readonly string[],
   near = closest(word, known),
+  at = line.indexOf(word),
 ): Ts23dError {
   // A subcommand's error names all the words before it: `t3d blender session frobnicate`.
-  const before = what === 'command' ? line.slice(0, Math.max(0, line.indexOf(word))) : [line[0]];
+  const before = what === 'command' ? line.slice(0, Math.max(0, at)) : [line[0]];
   const cmd = before.join(' ');
   return usage(
     `unknown ${what} ${what === 'flag' ? word : `"${word}"`}${cmd ? ` for t3d ${cmd}` : ''}`,
-    `did you mean ${near}? ${corrected(line, word, near)}   (${known.length <= 12 ? `known: ${known.join(' ')}` : `t3d ${cmd ? `${cmd} ` : ''}--help lists them`})`,
+    `did you mean ${near}? ${corrected(line, at, near)}   (${known.length <= 12 ? `known: ${known.join(' ')}` : `t3d ${cmd ? `${cmd} ` : ''}--help lists them`})`,
   );
 }

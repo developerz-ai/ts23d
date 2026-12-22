@@ -48,6 +48,12 @@ it('finds the frame in a path with spaces, and in a sibling module of the recipe
   expect(isTs23dError(e) && e.fix).toMatch(/my #1 crate%20\/legs\.ts:2:\d+$/);
 });
 
+it('a file the message names is not the throw site', () => {
+  const e = new Error('x');
+  e.stack = `Error: bad row in ${dir}/data.ts:7:1\n    at build (${dir}/r.ts:9:2)`;
+  expect(recipeThrew(e, join(dir, 'r.ts'), 'x').fix).toContain('/r.ts:9:2');
+});
+
 it('a frame in a dependency is not the recipe, even inside its folder', () => {
   const e = new Error('x');
   e.stack = `Error: x\n    at f (${dir}/node_modules/dep/i.ts:1:1)\n    at build (${dir}/r.ts:9:2)`;

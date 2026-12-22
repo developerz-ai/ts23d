@@ -24,9 +24,9 @@ export interface TierPaths {
   readonly hfHome: string;
 }
 
-/** `~/x` as a full path. */
+/** `~` or `~/x` as a full path (the same rule as neural/tool-home.ts). */
 export const expandHome = (p: string): string =>
-  p.startsWith('~/') ? join(homedir(), p.slice(2)) : p;
+  p === '~' ? homedir() : p.startsWith('~/') ? join(homedir(), p.slice(2)) : p;
 
 export function tierPaths(env: Readonly<Record<string, string | undefined>>): TierPaths {
   const home = resolve(expandHome(env['TS23D_HOME'] || join(homedir(), '.ts23d')));

@@ -32,7 +32,7 @@ export async function buildEach(
   const failed = await walk(args, async (asset, file) => {
     const at = count++;
     const start = performance.now();
-    const ahead = helpers?.ahead(file, asset.name);
+    const ahead = helpers?.ahead(file, asset);
     const rest = await startBuild(asset, args, sheets, ahead).catch((e: unknown) => {
       ahead?.stop();
       throw e;
@@ -63,13 +63,9 @@ export async function buildAll(args: Args, argv: readonly string[]): Promise<num
   // Each asset is painted its own sheet after it compiles (its materials are known then: D299).
   const sheets = paints ? runSheets(args) : undefined;
   const files = entriesOf(args.files).length;
-  const { built, failed } = await withHelpers(args, argv, files, async (helpers) => {
-    try {
-      return await buildEach(args, sheets, helpers);
-    } finally {
-      await sheets?.flush();
-    }
-  });
+  const { built, failed } = await withHelpers(args, argv, files, (helpers) =>
+    buildEach(args, sheets, helpers),
+  );
   if (!args.json) failed.forEach(printFailed);
   if (built.length)
     await writeIndex(

@@ -2,22 +2,27 @@
 // project materials it maps onto: `sheetFor`), so what one asset looks like never depends on which
 // other recipes the run loaded (D299). `bind` says how an asset's GLBs reference it:
 //   --sheet embed     the asset's sheet inside each GLB
-//   --sheet external  <out>/trim_sheet_*.png, shared by the run's assets while their materials fit
-//                     on one sheet (it holds all of them); an asset with a material on a row an
-//                     earlier asset of the run holds gets <out>/<asset>/trim_sheet_*.png instead.
-//                     sheet-owners.ts records what the shared sheet shows, so a LATER run into the
-//                     same --out never repaints a row an earlier run's GLBs still show (D340), and
-//                     repaints it when a material it holds was edited; an asset that would need the
-//                     shared sheet repainted with a material this run cannot paint gets its own too
-// The shared sheet is painted when its first material needs it, then once more at the end of the run
-// (`flush`) whatever number of later assets added a row. `sheetOf` lets a render command take either
-// a painted sheet or the recipe to paint the asset's.
+//   --sheet external  <out>/trim_sheet_*.png, shared by the assets in --out while their materials
+//                     fit on one sheet; an asset with a material on a row another asset there holds
+//                     gets <out>/<asset>/trim_sheet_*.png instead. sheet-owners.ts records what the
+//                     shared sheet shows, so no run repaints a row another asset's GLBs show (D340)
+// One rule keeps the shared sheet true for any number of runs, stopped anywhere: under the lock of
+// --out an asset's own rows are laid over the sheet that is there, every other row keeps the texels
+// it has, and only then may a GLB that needs those rows be written. `sheetOf` lets a render command
+// take either a painted sheet or the recipe to paint the asset's.
 
 import { join } from 'node:path';
-import { type CompiledAsset, isTs23dError } from '../core/index.ts';
-import { SHEET_MAPS, type SheetBinding, sheetFileName, sheetPngs } from '../export/index.ts';
+import { type CompiledAsset, encodePng, isTs23dError } from '../core/index.ts';
+import {
+  SHEET_MAPS,
+  type SheetBinding,
+  type SheetMap,
+  sheetFileName,
+  sheetPngs,
+} from '../export/index.ts';
 import {
   DEFAULT_SHEET,
+  decodePng,
   materialOf,
   materialsOf,
   type PaintedSheet,
@@ -28,9 +33,10 @@ import {
   stripRow,
 } from '../material/index.ts';
 import type { Args } from './args.ts';
+import { usage } from './flags.ts';
 import { withOutLock } from './out-lock.ts';
-import { type Owners, readOwners, texelsOf, writeOwners } from './sheet-owners.ts';
-import { outDir, writeWhole } from './write-file.ts';
+import { type Owners, ownersFile, readOwners, rowBytes, texelsOf } from './sheet-owners.ts';
+import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** A painted sheet to use as given, or the recipe (size) to paint each asset's own from. */
 export type SheetSource = PaintedSheet | SheetRecipe;
@@ -45,20 +51,19 @@ export interface BoundSheet {
   readonly binding: SheetBinding;
   /** The asset's own sheet, painted: what its hero shows. */
   readonly painted: PaintedSheet;
+  /** The PNGs of a sheet of its own, to write with its GLBs; none when it shares one. */
+  readonly files: readonly FileToWrite[];
 }
 
 export interface RunSheets {
-  /** Paint one asset's sheet and bind its GLBs in `dir`; writes the PNGs the binding names. */
+  /** Paint one asset's sheet and bind its GLBs in `dir`. The shared sheet shows it on return. */
   bind(dir: string, lods: readonly CompiledAsset[]): Promise<BoundSheet>;
-  /** Paint the shared sheet with the rows added since it was written. Call once, after the run. */
-  flush(): Promise<void>;
 }
 
-async function writeSheet(dir: string, sheet: PaintedSheet): Promise<void> {
-  const pngs = sheetPngs(sheet);
-  await outDir(dir);
-  for (const map of SHEET_MAPS) await writeWhole(join(dir, sheetFileName(map)), pngs[map]);
-}
+type Pngs = Readonly<Record<SheetMap, Uint8Array>>;
+
+const sheetFiles = (dir: string, pngs: Pngs): FileToWrite[] =>
+  SHEET_MAPS.map((map) => [join(dir, sheetFileName(map)), pngs[map]]);
 
 /** Whether this process can paint `id` (a later run may not load the recipe that defined it). */
 function paintable(id: string): boolean {
@@ -77,70 +82,78 @@ async function sheetExists(out: string): Promise<boolean> {
   return true;
 }
 
-export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunSheets {
-  const recipe: SheetRecipe = { ...DEFAULT_SHEET, size: args.sheetSize };
-  /** This run painted the shared sheet: rows added from now on wait for `flush`. */
-  let wrote = false;
-  let pending = false;
-
-  const paintShared = async (rows: ReadonlyMap<number, string>): Promise<void> => {
-    const ids = [...rows.values()];
-    const sheet = sheetWith(ids, recipe);
-    await writeSheet(args.out, sheet);
-    const texels = texelsOf(sheet, [...rows.keys()]);
-    await writeOwners(args.out, { size: args.sheetSize, rows, texels });
+/** `painted` with `rows` as the sheet in `out` shows them. */
+async function overDisk(
+  out: string,
+  painted: PaintedSheet,
+  rows: readonly number[],
+): Promise<Pngs> {
+  const bytes = rowBytes(painted.size);
+  const map = async (m: SheetMap): Promise<Uint8Array> => {
+    const file = join(out, sheetFileName(m));
+    const changed = (why: string): never => {
+      throw usage(
+        `${file} is not the ${painted.size}² sheet t3d wrote (${why})`,
+        `delete ${out} and build every asset in it again`,
+      );
+    };
+    const { width, height, data } = decodePng(await Bun.file(file).bytes(), changed);
+    if (width !== painted.size || height !== painted.size) changed(`${width}×${height}`);
+    const texels = new Uint8Array(painted[m]);
+    for (const r of rows) texels.set(data.subarray(r * bytes, (r + 1) * bytes), r * bytes);
+    return encodePng(painted.size, painted.size, texels);
   };
+  return { albedo: await map('albedo'), normal: await map('normal'), orm: await map('orm') };
+}
 
-  /** Give the asset its rows on the shared sheet; undefined, or why it cannot have them. */
+export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunSheets {
+  const { out, sheetSize: size } = args;
+  const recipe: SheetRecipe = { ...DEFAULT_SHEET, size };
+
+  /** Put the asset's rows on the shared sheet; undefined, or why it cannot have them. */
   const share = async (ids: readonly string[], painted: PaintedSheet) => {
-    const exists = await sheetExists(args.out);
-    const prior: Owners = await readOwners(args.out);
+    const prior: Owners = await readOwners(out);
     if (ids.some((id) => (prior.rows.get(stripRow(id)) ?? id) !== id))
       return 'a material of it holds a trim-sheet row another asset in this --out holds';
     const mine = texelsOf(painted, ids.map(stripRow));
-    const rows = new Map(prior.rows);
-    for (const id of ids) rows.set(stripRow(id), id);
-    // A sheet from before owners were recorded counts as this size: only growth repaints it.
-    const fits = exists && (prior.size || args.sheetSize) === args.sheetSize;
-    const grown = rows.size > prior.rows.size;
-    const edited = [...mine].some(([k, h]) => (prior.texels.get(k) ?? h) !== h);
-    const unknown = [...mine.keys()].some((k) => !prior.texels.has(k));
-    if (fits && !grown && !edited && !unknown) return undefined;
-    const missing = [...rows.values()].find((id) => !paintable(id));
-    if (missing !== undefined) {
-      // Nothing says the sheet is out of date, only that its texels were never recorded.
-      if (fits && !grown && !edited) return undefined;
-      return `the shared sheet holds '${missing}', which this run does not define, and would have to be painted again`;
+    const exists = await sheetExists(out);
+    // A sheet from before owners were recorded counts as this size.
+    const fits = exists && (prior.size || size) === size;
+    if (fits && [...mine].every(([k, texels]) => prior.texels.get(k) === texels)) return undefined;
+    const others = new Map(prior.rows);
+    for (const id of ids) others.delete(stripRow(id));
+    const rows = new Map([...others, ...ids.map((id) => [stripRow(id), id] as const)]);
+    let pngs: Pngs;
+    let texels = new Map([...prior.texels, ...mine]);
+    if (others.size === 0) pngs = sheetPngs(painted);
+    else if (fits) pngs = await overDisk(out, painted, [...others.keys()]);
+    else {
+      // No texels of this size to keep: every row has to be painted.
+      const missing = [...others.values()].find((id) => !paintable(id));
+      if (missing !== undefined)
+        return `the shared sheet holds '${missing}', which this run does not define, and would have to be painted again`;
+      const whole = sheetWith([...rows.values()], recipe);
+      pngs = sheetPngs(whole);
+      texels = texelsOf(whole, [...rows.keys()]);
     }
-    if (wrote && fits && !edited) {
-      // Claimed now, so no other run takes the row; without texels it reads as not painted yet.
-      await writeOwners(args.out, { size: args.sheetSize, rows, texels: prior.texels });
-      pending = true;
-      return undefined;
-    }
-    await paintShared(rows);
-    wrote = true;
+    // The record last: a run stopped before it leaves a row that reads as not painted yet.
+    await writeTogether([...sheetFiles(out, pngs), ownersFile(out, { size, rows, texels })]);
     return undefined;
   };
 
   return {
     async bind(dir, lods) {
       const painted = sheetFor(lods, recipe);
-      if (args.sheet === 'embed') return { binding: painted, painted };
-      await outDir(args.out);
-      const why = await withOutLock(args.out, () => share(materialsOf(lods), painted));
+      if (args.sheet === 'embed') return { binding: painted, painted, files: [] };
+      await outDir(out);
+      const why = await withOutLock(out, () => share(materialsOf(lods), painted));
       if (why === undefined)
-        return { binding: { external: true, prefix: '../trim_sheet' }, painted };
+        return { binding: { external: true, prefix: '../trim_sheet' }, painted, files: [] };
       console.error(
         `${lods[0]?.name ?? dir}: ${why}; its sheet is written beside its GLBs (${join(dir, 'trim_sheet_*.png')})`,
       );
-      await writeSheet(dir, painted);
-      return { binding: { external: true, prefix: 'trim_sheet' }, painted };
-    },
-    async flush() {
-      if (!pending) return;
-      pending = false;
-      await withOutLock(args.out, async () => paintShared((await readOwners(args.out)).rows));
+      const files = sheetFiles(dir, sheetPngs(painted));
+      return { binding: { external: true, prefix: 'trim_sheet' }, painted, files };
     },
   };
 }

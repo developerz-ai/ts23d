@@ -3,7 +3,7 @@ import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
-import { outDir, writeWhole } from './write-file.ts';
+import { outDir, writeNew, writeTogether, writeWhole } from './write-file.ts';
 
 const dir = await mkdtemp(join(tmpdir(), 't3d-write-'));
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -37,4 +37,44 @@ it('a write that fails leaves the old file whole and no draft', async () => {
   await writeWhole(join(at, 'a.txt'), 'new');
   expect(await readFile(join(at, 'a.txt'), 'utf8')).toBe('new');
   expect((await readdir(at)).sort()).toEqual(['a.txt', 'b.txt']);
+});
+
+it('a replacement that fails leaves the old bytes, and no draft', async () => {
+  const at = await outDir(dir, 'replace');
+  // A name as long as a file system takes: the draft beside it has a longer one.
+  const long = join(at, 'a'.repeat(250));
+  await writeFile(long, 'old');
+  expect(await refusal(writeWhole(long, 'new'))).toContain('T3D_CLI_USAGE');
+  expect(await readFile(long, 'utf8')).toBe('old');
+  expect(await readdir(at)).toHaveLength(1);
+});
+
+it('files that belong together: one that cannot be written keeps them all back', async () => {
+  const at = await outDir(dir, 'together');
+  await writeFile(join(at, 'lod0.glb'), 'old');
+  const files = [
+    [join(at, 'lod0.glb'), 'new'],
+    [join(at, 'a'.repeat(250)), 'new'],
+  ] as const;
+  expect(await refusal(writeTogether(files))).toContain('T3D_CLI_USAGE');
+  expect(await readFile(join(at, 'lod0.glb'), 'utf8')).toBe('old');
+  expect(await readdir(at)).toEqual(['lod0.glb']);
+});
+
+it('a folder that lets nobody in: the error names the file, not the clean-up', async () => {
+  if (process.getuid?.() === 0) return; // root goes anywhere
+  const at = await outDir(dir, 'shut');
+  await chmod(at, 0o000);
+  try {
+    expect(await refusal(writeWhole(join(at, 'a.glb'), 'x'))).toMatch(/T3D_CLI_USAGE.*a\.glb/);
+  } finally {
+    await chmod(at, 0o700);
+  }
+});
+
+it('writeNew never touches a file that is there', async () => {
+  const at = join(dir, 'new/README.md');
+  expect(await writeNew(at, 'mine')).toBe(true);
+  expect(await writeNew(at, 'other')).toBe(false);
+  expect(await readFile(at, 'utf8')).toBe('mine');
 });

@@ -70,7 +70,7 @@ export const TOOL_HELP = {
     summary: "fill a recipe's model outputs (run), list configured models (ls)",
     usage: 'ls | run <recipe.ts…> [flags]',
     detail:
-      'run sends every request the recipe makes and the cache lacks to the adapter t3d.config.ts names, and writes recipes/<name>/neural/<key>/; hits print as =. Up to 5 rounds follow a chain (image → mesh → Blender → rig). Paid adapters print estimated credits first. Builds never call a model.',
+      'run sends every request the recipe makes and the cache lacks to the adapter t3d.config.ts names, and writes recipes/<name>/neural/<key>/; hits print as =. Up to 5 rounds follow a chain (image → mesh → rig → Blender steps). Paid adapters print estimated credits first. Builds never call a model.',
     flags: ['--require-neural', '--yes-spend', '--allow-bad-input'],
     examples: [
       ['ls', 'which models the adapters offer'],

@@ -14,7 +14,7 @@ import { drawLooks, type Look } from './looks.ts';
 import { type AssetManifest, manifestOf } from './manifest.ts';
 import { foldLods } from './report.ts';
 import type { RunSheets } from './run-sheets.ts';
-import { outDir, writeWhole } from './write-file.ts';
+import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** Per-LOD gates folded across LODs, then the LOD-chain gates and the draw-call budget. */
 export function qaOf(asset: Asset, lods: readonly CompiledAsset[]): Finding[] {
@@ -32,10 +32,11 @@ export interface Ahead {
 }
 
 /**
- * Compile one asset, bind its trim sheet and write its GLBs and sounds; resolves to the rest of the
- * build (QA, images, manifest), so a run of many assets can start the next one meanwhile. Assets
- * must be started one after another: which rows of a shared sheet an asset gets depends on the ones
- * before it.
+ * Compile one asset, bind its trim sheet and make its GLBs and sounds; resolves to the rest of the
+ * build (QA, images, manifest, then every file at once: a build stopped halfway, as `--watch` does
+ * on a save, leaves the last whole one), so a run of many assets can start the next one meanwhile.
+ * Assets must be started one after another: which rows of a shared sheet an asset gets depends on
+ * the ones before it.
  */
 export async function startBuild(
   asset: Asset,
@@ -47,11 +48,12 @@ export async function startBuild(
   // After the compile: a recipe that throws leaves no empty folder behind.
   const dir = await outDir(args.out, asset.name);
   const known = ahead.findings ? undefined : qaOf(asset, lods);
-  // The asset's own sheet (its materials are known now); external mode writes its PNGs here.
+  // The asset's own sheet: its materials are known now.
   const bound = await sheets?.bind(dir, lods);
-  // Manifest paths are relative to `dir`; `write` returns the relative name.
-  const write = async (name: string, bytes: Uint8Array | string): Promise<string> => {
-    await writeWhole(join(dir, name), bytes);
+  const files: FileToWrite[] = [...(bound?.files ?? [])];
+  // Manifest paths are relative to `dir`; `add` returns the relative name.
+  const add = (name: string, bytes: Uint8Array | string): string => {
+    files.push([join(dir, name), bytes]);
     return name;
   };
   const glbOptions = {
@@ -64,13 +66,13 @@ export async function startBuild(
   // Clips the GLBs' KHR_audio_emitter entries reference, beside them (and for shot: to listen to).
   const sounds: string[] = [];
   for (const s of args.sounds && lods[0] ? soundFiles(lods[0]) : [])
-    sounds.push(await write(s.file, s.bytes));
+    sounds.push(add(s.file, s.bytes));
   const glbs: string[] = [];
   if (args.cmd === 'build' && args.lodFiles !== 'single')
-    for (const a of lods) glbs.push(await write(`lod${a.lod}.glb`, toGlb(a, glbOptions)));
+    for (const a of lods) glbs.push(add(`lod${a.lod}.glb`, toGlb(a, glbOptions)));
   const packed =
     args.cmd === 'build' && args.lodFiles !== 'split' ? exportLodGlb(lods, glbOptions) : undefined;
-  const single = packed && (await write(`${asset.name}.glb`, packed.glb));
+  const single = packed && add(`${asset.name}.glb`, packed.glb);
   const phys = packed?.physics;
   if (phys) {
     const [cx, cy, cz] = phys.mass.centerOfMass;
@@ -80,7 +82,7 @@ export async function startBuild(
   }
   return async () => {
     const looks = (await ahead.looks) ?? drawLooks(asset, args, lods, bound?.painted);
-    for (const l of looks) await write(l.file, l.png);
+    for (const l of looks) add(l.file, l.png);
     const findings = [...(known ?? (await ahead.findings) ?? qaOf(asset, lods))];
     // The default `mass` gate may already report these; add only what it didn't.
     for (const f of phys?.findings ?? [])
@@ -104,7 +106,8 @@ export async function startBuild(
       packed?.coverage ?? [],
       { animations: args.animations },
     );
-    await write('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
+    add('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
+    await writeTogether(files);
     return manifest;
   };
 }

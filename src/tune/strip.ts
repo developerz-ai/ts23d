@@ -18,7 +18,8 @@ const EMPTY = [246, 246, 244] as const;
 export interface StripOptions {
   /** Panel edge in pixels. Default 256. */
   readonly panel?: number;
-  readonly sheet?: PaintedSheet;
+  /** Paints each preview's trim sheet; default: the renderer's own, 2048². */
+  readonly sheet?: (shown: CompiledAsset) => PaintedSheet;
 }
 
 export function tuneStrip(
@@ -55,12 +56,13 @@ export function tuneStrip(
           put(col * P + x, row * P + y, a && b ? BOTH : a ? MODEL : b ? REF : EMPTY);
         }
     });
-    const look = renderBeauty(compiled(values, 0), {
+    const shown = compiled(values, 0);
+    const look = renderBeauty(shown, {
       width: P - 4,
       height: P - 4,
       supersample: 1,
       frameFrom: frame,
-      ...(o.sheet ? { sheet: o.sheet } : {}),
+      ...(o.sheet ? { sheet: o.sheet(shown) } : {}),
     });
     for (let y = 0; y < P - 4; y++)
       for (let x = 0; x < P - 4; x++) {
