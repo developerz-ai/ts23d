@@ -53,7 +53,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - Primitives refuse NaN positions, negative blends, flat sweep sections and bevels wider than the shape; heightfield skirts emit no zero-area walls.
 
 ### Security
-- Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. Errors and the provenance of a finished asset name the endpoint's host alone. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
+- Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. Errors name the endpoint's host alone; the provenance adds a fingerprint of the address. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
 - The value of a header you configure is treated as a credential when it has eight characters or more, or when the header's name or scheme says so (`accept`, `user-agent` and the like never are); a server text with one too short to blank is withheld.
 - API keys are no longer sent along a redirect, nor passed to Blender, CAD, Godot or model tools. Errors never show a refused server URL, a redirect's path or a key the server quotes, and `headers` are sent only over https or to this machine.
 - The local model server refuses requests from web pages, and downloads and replies have size limits.

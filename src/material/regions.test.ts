@@ -62,6 +62,15 @@ describe('regionsSampled', () => {
     }
   });
 
+  it('marks every column when one corner is too far out to count from', () => {
+    const far = 1e18;
+    // Sampled at weights 1/4, 1/4 and 1/2 the two far corners cancel: U is 1/16 there.
+    const has = regionsSampled(asset([-far, 0.95, far, 0.95, 0.125, 0.95]));
+    expect(has).toContain(regionAt(0.0625, 0.95));
+    expect(has).toContain(regionAt(0.125, 0.95));
+    expect(has).toContain(regionAt(0.95, 0.95));
+  });
+
   it('holds the region of every point of every triangle', () => {
     const cases = [
       [0.1, -0.4, 0.2, -0.1, 0.3, 0.02],

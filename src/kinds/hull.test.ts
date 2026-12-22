@@ -49,6 +49,10 @@ describe('hull', () => {
       [{ sheer: [-3, 0] }, 'sheer is [-3, 0]'], // the bow's deck under water
       [{ sheer: [Number.NaN, 0] }, 'sheer is [NaN, 0]'],
       [{ freeboard: 2, sheer: [0, -1.6] }, 'sheer is [0, -1.6]'], // the counter above its deck
+      [
+        { stern: 'transom', freeboard: 2, sheer: [0, -1.6], deadriseDeg: 20 },
+        'deadriseDeg 20 lifts the section', // over its own deck, 0.1 m above the counter
+      ],
       [{ bulwark: -1 }, 'bulwark is -1'],
       [{ stern: 'square' as 'round' }, "stern 'square'"],
     ];

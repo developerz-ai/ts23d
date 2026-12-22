@@ -92,7 +92,10 @@ export function defineMaterial(def: MaterialDef): CustomStripId {
   if (prior && same(prior, def)) return id as CustomStripId;
   const house = HOUSE_STRIPS as Record<string, StripRecipe>;
   const was = house[id];
-  if (prior && !(was && graphFailed(was, id, prior.spanMetres ?? SPAN)))
+  // A failed graph may be corrected in place. Its row and span stay: meshes compiled before the check
+  // hold UVs into them.
+  const placed = prior?.row === def.row && prior?.spanMetres === def.spanMetres;
+  if (prior && !(placed && was && graphFailed(was, id, prior.spanMetres ?? SPAN)))
     throw new Ts23dError('T3D_MATERIAL_CONFLICT', {
       cause: `material '${id}' is already defined differently`,
       fix: 'define each material once in a shared module and import it, or give the variant its own id',

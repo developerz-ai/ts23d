@@ -123,11 +123,16 @@ export function compile(
 export const valueAt = (n: Node, p: Vec3): number =>
   n.solid ? solidAt(n.solid, p[0], p[1], p[2]) : n.field(p, Number.NEGATIVE_INFINITY);
 
-/** The steepest slope a field edit declares, groups included (0 without any). */
+/** The steepest slope a field edit declares, groups included (0 without any). Paint moves no surface. */
 export const declaredSlope = (edits: readonly SculptEdit[]): number =>
   edits.reduce(
     (m, e) =>
-      Math.max(m, 'group' in e ? declaredSlope(e.group) : 'field' in e ? (e.lipschitz ?? 0) : 0),
+      'op' in e && e.op === 'paint'
+        ? m
+        : Math.max(
+            m,
+            'group' in e ? declaredSlope(e.group) : 'field' in e ? (e.lipschitz ?? 0) : 0,
+          ),
     0,
   );
 

@@ -9,19 +9,21 @@
 // The drawing's origin (svg-doc.ts, default paper bottom centre) lands on `at`.
 // UVs: true metres on the strip; walls run U along the outline, V across the depth.
 
-import { dmath, type Mesh, MeshBuilder, orient2d, type Vec2, type Vec3 } from '../core/index.ts';
+import { dmath, type Mesh, MeshBuilder, type Vec2, type Vec3 } from '../core/index.ts';
 import { mappedOnto, type StripId, stripRect } from '../material/index.ts';
 import { invalid, pointOf } from './check.ts';
 import { mirroredV, stripU, stripVMetres } from './strip-uv.ts';
 import { type SvgOptions, svgShape } from './svg-doc.ts';
-import { fillRegion, type Region, regions, signedArea } from './svg-triangulate.ts';
+import { insetRegion, largestBevel } from './svg-inset.ts';
+import { fillRegion, type Region, regions } from './svg-triangulate.ts';
 
 export type SvgView = 'front' | 'side' | 'top';
 
 export interface ExtrudeSvgOptions extends SvgOptions {
   /** Thickness in metres along the view axis. */
   readonly depth: number;
-  /** Chamfer width in metres (0 = sharp): below half the thinnest stroke and the tightest corner radius. */
+  /** Chamfer width in metres (0 = sharp). Must stay below every corner radius and half the thinnest
+   *  stroke; a wider one is refused with the largest that fits. */
   readonly bevel?: number;
   readonly view?: SvgView;
   readonly at?: Vec3;
@@ -35,54 +37,17 @@ export interface ExtrudeSvgOptions extends SvgOptions {
 const toWorld = (view: SvgView, u: number, v: number, w: number): Vec3 =>
   view === 'front' ? [w, u, v] : view === 'side' ? [u, -w, v] : [u, v, w];
 
-/** Offset a loop (material on its left) inward by d, mitred, the mitre capped at 3 d. */
-export function inset(loop: readonly Vec2[], d: number): Vec2[] {
-  const n = loop.length;
-  return loop.map((p, i) => {
-    const a = loop[(i + n - 1) % n] ?? p;
-    const b = loop[(i + 1) % n] ?? p;
-    const l0 = dmath.hypot(p[0] - a[0], p[1] - a[1]) || 1;
-    const l1 = dmath.hypot(b[0] - p[0], b[1] - p[1]) || 1;
-    const n0: Vec2 = [-(p[1] - a[1]) / l0, (p[0] - a[0]) / l0];
-    const n1: Vec2 = [-(b[1] - p[1]) / l1, (b[0] - p[0]) / l1];
-    const k = Math.min(3, 1 / Math.max(1e-6, (1 + n0[0] * n1[0] + n0[1] * n1[1]) / 2));
-    return [p[0] + ((n0[0] + n1[0]) / 2) * d * k, p[1] + ((n0[1] + n1[1]) / 2) * d * k];
-  });
-}
-
-/** Whether every edge of the inset outline still runs its own way: one that turned round lies past a
- *  stroke's middle, or past the centre of a corner rounded tighter than the bevel. */
-const keptEdges = (loop: readonly Vec2[], inner: readonly Vec2[]): boolean =>
-  loop.every((p, i) => {
-    const j = (i + 1) % loop.length;
-    const [q, a, b] = [loop[j] ?? p, inner[i] ?? p, inner[j] ?? p];
-    return (b[0] - a[0]) * (q[0] - p[0]) + (b[1] - a[1]) * (q[1] - p[1]) >= 0;
-  });
-
-/** Whether two loops cross: a hole widened by the bevel into the outline, or into another hole. */
-function crossing(a: readonly Vec2[], b: readonly Vec2[]): boolean {
-  const apart = (p: Vec2, q: Vec2, r: Vec2, s: Vec2): boolean =>
-    orient2d(...p, ...q, ...r) * orient2d(...p, ...q, ...s) >= 0;
-  return a.some((p, i) => {
-    const q = a[(i + 1) % a.length] ?? p;
-    return b.some((r, j) => {
-      const s = b[(j + 1) % b.length] ?? r;
-      return !apart(p, q, r, s) && !apart(r, s, p, q);
-    });
-  });
-}
-
-/** Whether every inset loop kept its way round, and the holes left something between them. */
-function keptShape(
-  loops: readonly (readonly Vec2[])[],
-  inner: readonly (readonly Vec2[])[],
-): boolean {
-  const areas = inner.map(signedArea);
-  return (
-    areas.reduce((sum, a) => sum + a, 0) > 0 &&
-    // Turned on one axis (a bar) the area changes sign; on both (a square) the edges do.
-    loops.every((l, i) => (areas[i] ?? 0) * signedArea(l) > 0 && keptEdges(l, inner[i] ?? l)) &&
-    !inner.some((l, i) => inner.slice(i + 1).some((m) => crossing(l, m)))
+/** The regions' caps: inset by `bevel`, or a refusal naming the largest one there is room for. */
+function capsOf(regs: readonly Region[], bevel: number): readonly Region[] {
+  if (bevel === 0) return regs;
+  const caps = regs.map((r) => insetRegion(r, bevel));
+  if (caps.every((r) => r !== null)) return caps;
+  const largest = largestBevel(regs, bevel);
+  return invalid(
+    `extrudeSvg bevel ${bevel} m is wider than the drawing has room for: at a corner radius that size or a stroke twice it, the chamfer folds over itself`,
+    largest > 0
+      ? `use bevel: ${largest} or less, or draw at a larger scale`
+      : 'the outline crosses or touches itself: draw it as separate closed shapes, or use bevel: 0',
   );
 }
 
@@ -190,15 +155,11 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
       run += len;
     }
   };
-  for (const r of regs) {
+  const caps = capsOf(regs, bevel);
+  regs.forEach((r, i) => {
     const loops = [r.outer, ...r.holes];
-    const inner = loops.map((l) => (bevel > 0 ? inset(l, bevel) : [...l]));
-    if (bevel > 0 && !keptShape(loops, inner))
-      invalid(
-        `extrudeSvg bevel ${bevel} m is wider than a shape of the drawing, so its chamfer turns inside out`,
-        'keep the bevel below half the thinnest stroke or wall and below the radius of the tightest rounded corner, or draw at a larger scale',
-      );
-    const capRegion: Region = { outer: inner[0] ?? [], holes: inner.slice(1) };
+    const capRegion = caps[i] ?? r;
+    const inner = [capRegion.outer, ...capRegion.holes];
     cap(capRegion, w1, true);
     cap(capRegion, w0, false);
     loops.forEach((l, k) => {
@@ -207,6 +168,6 @@ export function extrudeSvg(svg: string, o: ExtrudeSvgOptions): Mesh {
       band(l, w0 + bevel, l, w1 - bevel, bevel);
       if (bevel > 0) band(l, w1 - bevel, li, w1, o.depth - bevel);
     });
-  }
+  });
   return mappedOnto(b.build(), strip);
 }

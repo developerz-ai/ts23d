@@ -56,19 +56,20 @@ export function heightfield(o: HeightfieldOptions): Mesh {
       // Central differences: n ∝ [(hL − hR) / dx, (hD − hU) / dy, 2]. Scaled by min(dx, dy) so a
       // square grid multiplies by exactly 1 (D-normal on rectangular cells, same bytes on square).
       const m = Math.min(dx, dy);
-      // A height that ends at the rim goes on as it came: twice this point less the one before.
+      // A height that ends at the rim goes on as it came: twice the step on the side that has one.
       const [l, r, d, u] = [
         o.height(x - dx, y),
         o.height(x + dx, y),
         o.height(x, y - dy),
         o.height(x, y + dy),
       ];
-      const or = (a: number, b: number): number => (Number.isFinite(a) ? a : 2 * z - b);
-      const n = normalize([
-        (or(l, r) - or(r, l)) * (m / dx),
-        (or(d, u) - or(u, d)) * (m / dy),
-        2 * m,
-      ]);
+      const fall = (a: number, b: number): number =>
+        Number.isFinite(a)
+          ? a - (Number.isFinite(b) ? b : 2 * z - a)
+          : Number.isFinite(b)
+            ? 2 * z - b - b
+            : 0;
+      const n = normalize([fall(l, r) * (m / dx), fall(d, u) * (m / dy), 2 * m]);
       const color = typeof o.color === 'function' ? o.color(x, y, z) : o.color;
       const run = (x - x0) / rect.metres;
       grid.push({ p: [x, y, z], color });

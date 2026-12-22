@@ -63,7 +63,8 @@ export function detailWindows(detail: Uint32Array): { x: number; y: number }[] {
 
 const LODS = [0, 1, 2] as const satisfies readonly Lod[];
 
-/** LOD0, 1 and 2 of `given`, refused unless all three are there and are `asset`'s. */
+/** LOD0, 1 and 2 of `given`, refused unless all three are there under `asset`'s name. The name is all
+ *  a compiled asset says of its recipe: to pass those of this recipe and seed is the caller's part. */
 function chainOf(asset: Asset, given: readonly CompiledAsset[]): readonly CompiledAsset[] {
   const refuse = (cause: string): never => {
     throw new Ts23dError('T3D_RENDER_OPTIONS', {

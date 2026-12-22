@@ -16,7 +16,7 @@ import { exportControlMaps } from './control-maps.ts';
 import type { FinishModel, FinishRequest } from './types.ts';
 
 export interface HttpFinishOptions {
-  /** A plain URL. Errors and the provenance name its host alone. */
+  /** A plain URL. Errors name its host; the model id and the provenance add a fingerprint of it. */
   readonly endpoint: string;
   /** Model name sent to the server and recorded in the cache key + provenance. */
   readonly model?: string;
@@ -91,9 +91,12 @@ function checkEndpoint(endpoint: string, headers: Readonly<Record<string, string
       'endpoint carries a user name, a password or a query',
       'pass the plain address, and the secret in `headers` alone',
     );
-  const problem = Object.keys(headers).length > 0 && credentialUrlProblem(endpoint);
+  const problem = Object.keys(headers).length > 0 && credentialUrlProblem(endpoint, headers);
   if (problem)
-    refuse(`endpoint ${problem}, and \`headers\` would go there`, 'use an https endpoint');
+    refuse(
+      `endpoint ${problem}, and \`headers\` would go there`,
+      'use an https endpoint without a secret in it',
+    );
 }
 
 const CODES = new Set([

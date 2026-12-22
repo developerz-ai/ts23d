@@ -22,14 +22,14 @@ const DEADLINE = 30_000;
 const AT_ONCE = 4;
 
 /** CPU ms a fresh process spends importing `file`, the library already loaded; Infinity when the
- *  import fails or is still running at the deadline. */
+ *  import fails, ends the process itself or is still running at the deadline. */
 async function importCost(file: string, deadline = DEADLINE): Promise<number> {
   const code = `
     await import(${JSON.stringify(resolve(RECIPES, '../src/index.ts'))});
     const before = process.cpuUsage();
     await import(${JSON.stringify(file)});
     const used = process.cpuUsage(before);
-    console.log((used.user + used.system) / 1000);
+    console.log('import-cost ' + (used.user + used.system) / 1000);
     process.exit(0);`;
   const p = Bun.spawn([process.execPath, '-e', code], {
     stdout: 'pipe',
@@ -38,9 +38,8 @@ async function importCost(file: string, deadline = DEADLINE): Promise<number> {
     killSignal: 'SIGKILL',
   });
   const out = await new Response(p.stdout).text();
-  return (await p.exited) === 0
-    ? Number(out.trim().split('\n').at(-1) ?? Number.NaN)
-    : Number.POSITIVE_INFINITY;
+  const ms = /^import-cost ([\d.]+)$/m.exec(out)?.[1];
+  return (await p.exited) === 0 && ms !== undefined ? Number(ms) : Number.POSITIVE_INFINITY;
 }
 
 /** The files over budget, `AT_ONCE` measured at a time. */
@@ -64,13 +63,21 @@ beforeAll(() => {
   write('shared.mjs', 'const t = process.cpuUsage(); while (process.cpuUsage(t).user < 3e5);');
   write('one.mjs', "import './shared.mjs';");
   write('two.mjs', "import './shared.mjs';");
+  write('quits.mjs', 'process.exit(0);');
   write('hangs.mjs', 'setInterval(() => {}, 1000); await new Promise(() => {});');
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 it('charges each entry the whole of a module it shares with another', async () => {
-  for (const name of ['one.mjs', 'two.mjs'])
-    expect(await importCost(join(dir, name))).toBeGreaterThan(250);
+  for (const name of ['one.mjs', 'two.mjs']) {
+    const ms = await importCost(join(dir, name));
+    expect(ms).toBeGreaterThan(250);
+    expect(ms).toBeLessThan(Number.POSITIVE_INFINITY);
+  }
+}, 60_000);
+
+it('an import that ends the process itself is no quick one', async () => {
+  expect(await importCost(join(dir, 'quits.mjs'))).toBe(Number.POSITIVE_INFINITY);
 }, 60_000);
 
 it('ends an import that never settles, and counts it as slow', async () => {

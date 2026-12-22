@@ -62,10 +62,13 @@ describe('a graph beside its definition', () => {
   it('can be corrected under the same id once it failed; a definition that stands cannot', () => {
     const def = { id: 'graph_fixed', roughness: 0.5 } as const;
     const id = defineMaterial({ ...def, graph: flat(3).graph });
-    const good = { ...def, row: 5, graph: flat(0.4).graph };
+    const good = { ...def, graph: flat(0.4).graph };
     // Not painted yet: nobody knows it is bad, and two definitions of one name are a conflict.
     expect(() => defineMaterial(good)).toThrow('T3D_MATERIAL_CONFLICT');
     expect(() => sheetWith([id], recipe)).toThrow('T3D_MATERIAL_INVALID');
+    // Meshes compiled before the check hold UVs into its row: a correction stays there.
+    expect(() => defineMaterial({ ...good, row: 5 })).toThrow('T3D_MATERIAL_CONFLICT');
+    expect(() => defineMaterial({ ...good, spanMetres: 0.7 })).toThrow('T3D_MATERIAL_CONFLICT');
     expect(defineMaterial(good)).toBe(id);
     expect(() => sheetWith([id], recipe)).not.toThrow();
     expect(() => defineMaterial({ ...def, graph: flat(0.6).graph })).toThrow(

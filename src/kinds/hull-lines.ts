@@ -187,6 +187,18 @@ export function hullLines(o: HullOptions): HullLines {
     const y = halfBreadth(x) * (1 - flare + flare * zf * zf) * s;
     return [y, zk + (zd - zk) * zf + dead * y * c];
   };
+  // The deadrise lifts the section by its share of the half-breadth. Where that is more than the depth
+  // there, the section climbs over its own deck edge and comes back down, and `thetaAt` finds no one θ.
+  for (let i = 0; i <= 64; i++) {
+    const x = -half + (L * i) / 64;
+    const depth = deck(x) - keel(x);
+    // At the stem both are nothing, up to rounding.
+    if (dead * halfBreadth(x) > depth + 1e-9)
+      throw bad(
+        `hull deadriseDeg ${o.deadriseDeg ?? 5} lifts the section at x = ${x.toFixed(1)} m by ${(dead * halfBreadth(x)).toFixed(2)} m, over its depth of ${depth.toFixed(2)} m`,
+        'use less deadriseDeg, a narrower transomWidth, or a stern deck higher above the counter (sheer, freeboard)',
+      );
+  }
   return { L, halfBreadth, deck, keel, section };
 }
 

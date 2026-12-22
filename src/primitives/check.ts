@@ -52,7 +52,7 @@ export function profileOf<P extends readonly number[]>(
 ): readonly P[] {
   if (profile.length < min)
     invalid(`${what} has ${profile.length} point(s)`, `give at least ${min} points`);
-  const bad = profile.findIndex((p) => p.length < 2 || !Array.from(p).every(Number.isFinite));
+  const bad = profile.findIndex((p) => !p || p.length < 2 || !Array.from(p).every(Number.isFinite));
   if (bad >= 0)
     invalid(
       `${what} point ${bad} has a NaN, an Infinity or no second number`,

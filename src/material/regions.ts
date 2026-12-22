@@ -43,9 +43,11 @@ function mark({ uvs, indices }: Mesh, hit: Uint8Array): void {
     if (v1 < CELL_V0) continue;
     const u0 = Math.min(uvs[a] ?? 0, uvs[b] ?? 0, uvs[c] ?? 0) - HAIR;
     const u1 = Math.max(uvs[a] ?? 0, uvs[b] ?? 0, uvs[c] ?? 0) + HAIR;
-    const c0 = Math.floor(u0 * SHEET_CELLS);
-    // Counted from c0: past 2^53 a cell number plus one is itself.
-    const cells = Math.min(Math.floor(u1 * SHEET_CELLS) - c0, SHEET_CELLS - 1);
+    const [first, last] = [Math.floor(u0 * SHEET_CELLS), Math.floor(u1 * SHEET_CELLS)];
+    // Past 2^53 a cell number plus one is itself: such a U may land in any column.
+    const exact = Number.isSafeInteger(first) && Number.isSafeInteger(last);
+    const c0 = exact ? first : 0;
+    const cells = exact ? Math.min(last - first, SHEET_CELLS - 1) : SHEET_CELLS - 1;
     const r0 = clamp(Math.floor((v0 - CELL_V0) * SHEET_CELLS), 0, CELL_ROWS - 1);
     const r1 = clamp(Math.floor((v1 - CELL_V0) * SHEET_CELLS), 0, CELL_ROWS - 1);
     for (let r = r0; r <= r1; r++)

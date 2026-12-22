@@ -107,6 +107,13 @@ describe('httpFinish: failures', () => {
     expect(String(e)).not.toContain('k-12345678');
   });
 
+  it('a credential in the host name is refused: errors and the provenance name the host', () => {
+    const at = (host: string) => () =>
+      httpFinish({ endpoint: `https://${host}/f`, headers: { 'x-api-key': 'Tenant-77aa31' } });
+    expect(at('tenant-77aa31.h.example')).toThrow('T3D_FINISH_INVALID');
+    expect(at('h.example')).not.toThrow();
+  });
+
   it('headers are taken once: what the caller changes later is not sent', async () => {
     const seen: string[] = [];
     const headers: Record<string, string> = {};

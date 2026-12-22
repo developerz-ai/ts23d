@@ -36,14 +36,24 @@ describe('sculpt tree', () => {
       field: (p) => 100 * (dmath.hypot(p[0] - 1, p[1] - 1, p[2] - 1) - 0.2),
       bounds: [
         [0, 0, 0],
-        [8, 8, 8],
+        [4, 4, 4],
       ],
       lipschitz: 100,
     };
     expect(sculptField([steep], { color: SKIN }).lipschitz).toBe(100);
     expect(sculptField([{ group: [steep] }], { color: SKIN }).lipschitz).toBe(100);
-    const m = sculpt({ edits: [steep], resolution: 0.25, color: SKIN });
-    expect(boundsOf(m).max[0]).toBeLessThan(1.5);
+    const m = sculpt({ edits: [steep], resolution: 0.05, color: SKIN });
+    // The whole ball, not a piece of it: closed, and out to its radius on every side.
+    expect(openEdges(m)).toBe(0);
+    for (const k of [0, 1, 2] as const) {
+      expect(boundsOf(m).max[k]).toBeGreaterThan(1.1);
+      expect(boundsOf(m).max[k]).toBeLessThan(1.3);
+      expect(boundsOf(m).min[k]).toBeLessThan(0.9);
+    }
+    // Paint moves no surface: however steep, it costs the mesher nothing.
+    const ball: SculptEdit = { shape: 'sphere', at: [1, 1, 1], size: 0.2 };
+    const paint: SculptEdit = { ...steep, op: 'paint', color: [1, 0, 0] };
+    expect(sculptField([ball, paint], { color: SKIN }).lipschitz).toBe(1.25);
     // Shapes and fields that declare less keep the bound the grid always had.
     const { lipschitz: _, ...plain } = steep;
     expect(sculptField([plain], { color: SKIN }).lipschitz).toBe(1.25);

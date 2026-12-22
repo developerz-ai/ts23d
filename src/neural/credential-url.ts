@@ -7,13 +7,17 @@
 // never echoed: where the password sits in one that does not parse cannot be told. `sentHeaders`
 // takes the caller's headers once, so that the ones checked here are the ones sent.
 
-import { keepHeaders, keepUrl } from './secrets.ts';
+import { holdsSecret, keepHeaders, keepUrl } from './secrets.ts';
 import { failed } from './wire-errors.ts';
 
 const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
 
-/** Why `url` may not carry a credential, or undefined when it may. Never echoes the URL. */
-export function credentialUrlProblem(url: string | undefined): string | undefined {
+/** Why `url` may not carry a credential (that of `headers`, say), or undefined when it may. Never
+ *  echoes the URL. */
+export function credentialUrlProblem(
+  url: string | undefined,
+  headers: Readonly<Record<string, string>> = {},
+): string | undefined {
   keepUrl(url ?? '');
   let u: URL;
   try {
@@ -23,6 +27,8 @@ export function credentialUrlProblem(url: string | undefined): string | undefine
   }
   if (u.username !== '' || u.password !== '')
     return 'carries a user name or password: put credentials in their own setting, not the URL';
+  keepHeaders(headers);
+  if (holdsSecret(u.host)) return 'repeats a credential in its host name, which every error names';
   if (u.protocol === 'https:') return undefined;
   if (u.protocol === 'http:' && LOOPBACK.test(u.hostname)) return undefined;
   return 'is not https (plain http is accepted only for localhost, 127.0.0.1 or [::1])';

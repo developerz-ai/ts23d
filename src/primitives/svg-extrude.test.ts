@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { boundsOf, dmath, type Mesh, Ts23dError } from '../core/index.ts';
-import { nonManifoldEdges, openEdges, windingFlips } from './closed.ts';
+import { nonManifoldEdges, openEdges, windingFlips, zeroArea } from './closed.ts';
 import { extrudeSvg } from './svg-extrude.ts';
 import { latheSvg } from './svg-lathe.ts';
 import { earClip, fillRegion, regions, signedArea } from './svg-triangulate.ts';
@@ -15,6 +15,16 @@ const GEAR = `<svg viewBox="-50 -50 100 100"><path d="${Array.from({ length: 12 
     `${(r * dmath.cos(a + da)).toFixed(3)} ${(r * dmath.sin(a + da)).toFixed(3)}`;
   return `${i === 0 ? 'M' : 'L'}${p(40, -0.12)} L${p(48, -0.08)} L${p(48, 0.08)} L${p(40, 0.12)}`;
 }).join(' ')} Z"/><circle r="14"/><circle cx="25" r="5"/><circle cx="-25" r="5"/></svg>`;
+
+const failure = (f: () => unknown): Ts23dError => {
+  try {
+    f();
+  } catch (e) {
+    if (e instanceof Ts23dError) return e;
+    throw e;
+  }
+  throw new Error('expected a Ts23dError');
+};
 
 /** Signed volume (> 0 when wound outward). */
 const volume = (m: Mesh): number => {
@@ -131,6 +141,35 @@ describe('extrudeSvg', () => {
     // A corner rounded to 1 unit: past its centre the chamfer folds over itself.
     expect(openEdges(cut('M1 0H12V12H0V1A1 1 0 0 1 1 0Z', 0.9))).toBe(0);
     expect(() => cut('M1 0H12V12H0V1A1 1 0 0 1 1 0Z', 1.4)).toThrow('T3D_RECIPE_INVALID');
+  });
+
+  /** A 1 m square with corners of radius 0.1 m, an H with a 0.1 m bar, a thin ring. */
+  const ROUNDED =
+    '<svg viewBox="0 0 100 100"><path d="M10 0 H90 A10 10 0 0 1 100 10 V90 A10 10 0 0 1 90 100 H10 A10 10 0 0 1 0 90 V10 A10 10 0 0 1 10 0 Z"/></svg>';
+  const H =
+    '<svg viewBox="0 0 100 100"><path d="M0 0 H30 V45 H70 V0 H100 V100 H70 V55 H30 V100 H0 Z"/></svg>';
+  const RING = '<svg viewBox="0 0 100 100"><path d="M0 0 H100 V100 H0 Z M8 8 V92 H92 V8 Z"/></svg>';
+
+  it('refuses a bevel the outline has no room for, naming the largest that works', () => {
+    for (const [svg, room] of [
+      [ROUNDED, 0.1],
+      [H, 0.05],
+      [RING, 0.04],
+    ] as const) {
+      const make = (bevel: number): Mesh =>
+        extrudeSvg(svg, { size: 1, depth: 1, bevel, color: WHITE });
+      for (const bevel of [room, room * 1.05, room * 3]) {
+        const e = failure(() => make(bevel));
+        expect(e.code).toBe('T3D_RECIPE_INVALID');
+        const largest = Number(/bevel: ([\d.e-]+)/.exec(e.fix)?.[1]);
+        expect(largest).toBeGreaterThan(room * 0.95);
+        expect(largest).toBeLessThan(room);
+        const m = make(largest);
+        expect([openEdges(m), nonManifoldEdges(m), windingFlips(m), zeroArea(m)]).toEqual([
+          0, 0, 0, 0,
+        ]);
+      }
+    }
   });
 
   it('is watertight and wound outward, with and without a bevel, in every view', () => {
