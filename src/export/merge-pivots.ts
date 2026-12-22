@@ -17,7 +17,8 @@
 // root: a group that never moves (no motion up to the root, no clip keying it; a `ctx.use` prefix
 // group) hands its geometry to the root, baked into world space, once any of it is skinned.
 // A part a clip keys morph weights on keeps its own node under the pivot it would merge into
-// (D555): the track still finds it by name, and its targets keep the order the keys are in.
+// (D555): the track still finds it by name, and its targets keep the order the keys are in. If a
+// clip turns, shifts or scales that part too it is a pivot like any other, with its own origin.
 
 import {
   type CompiledAsset,
@@ -36,8 +37,6 @@ import {
 import { splitWornParts } from './paint-wear.ts';
 import { AT_ROOT, intoPivot, stillIn } from './pivot-space.ts';
 import { bindLoose } from './skin.ts';
-
-const isPivot = (p: Part): boolean => p.mesh === null || p.motion !== null;
 
 /** Merged layer parts that glow → index of the glow rule (read by the GLB writer). */
 export const glowLayer = new WeakMap<Part, number>();
@@ -76,6 +75,19 @@ export function mergeToPivots(
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   const xf = worldTransforms(asset.parts);
   const ROOT = ROOT_PART;
+  const keyed = (weights: boolean): ReadonlySet<string> =>
+    new Set(
+      (asset.clips ?? []).flatMap((c) =>
+        c.tracks.flatMap((t) =>
+          'part' in t && (t.path === 'weights') === weights ? [t.part] : [],
+        ),
+      ),
+    );
+  const [morphKeyed, moved] = [keyed(true), keyed(false)];
+  const isPivot = (p: Part): boolean =>
+    p.mesh === null ||
+    p.motion !== null ||
+    (morphKeyed.has(p.name) && moved.has(p.name) && p.name !== ROOT && !p.mesh.joints);
   const pivotOf = (p: Part): string => {
     let cur = p.parent ? byName.get(p.parent) : undefined;
     while (cur && !isPivot(cur)) cur = cur.parent ? byName.get(cur.parent) : undefined;
@@ -106,10 +118,6 @@ export function mergeToPivots(
   };
   // Pivots that never move (no motion up to the root, no clip keys them) and hold skinned
   // geometry: all of it goes to the root, where the bones are.
-  const tracks = (asset.clips ?? []).flatMap((c) => c.tracks);
-  const morphKeyed = new Set(
-    tracks.flatMap((t) => ('part' in t && t.path === 'weights' ? [t.part] : [])),
-  );
   const ownNodes: { part: Part; layer: string; glow: number }[] = [];
   const still = stillIn(asset);
   const lifted = new Set(

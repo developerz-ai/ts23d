@@ -1,7 +1,7 @@
 {
   "asset": "rts_resource_depleted",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -19,30 +19,30 @@
     },
     "materials": {
       "score": 7.5,
-      "reason": "Salt plates, pitted basalt and broken amber read apart; the stubs are a little plastic.",
+      "reason": "Blotched salt crust, pitted basalt and broken amber with depth in it read apart.",
       "fixes": [
         "dull, dusty faces on the old breaks"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Splintered stubs, plates and thrown-out spoil; the pit itself is plain dark rock.",
+      "score": 6.8,
+      "reason": "Broken crust, splintered stubs and thrown-out spoil; a few stones now lie in the pit, but they are as dark as its floor and it still reads as a hole.",
       "fixes": [
-        "drill marks and dust in the pit"
+        "pale salt crumbs and dust in the pit"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Spoil on the worked side, dirt in the seams, shards about.",
+      "reason": "Spoil on the worked side, crust broken off the slabs, shards about.",
       "fixes": [
         "wheel ruts to the spoil heap"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline and value hold; the salt's plates go.",
+      "score": 6.8,
+      "reason": "Outline and value hold and the front slab is whole again; the far slabs are plain pale petals.",
       "fixes": [
-        "a value step per slab at LOD2"
+        "a dark rim on the far slabs"
       ]
     },
     "technical": {
@@ -54,63 +54,63 @@
     }
   },
   "renders": {
-    "hero.png": "9c3c650964c86931df381d4cde0c4be4681561516d8972d20cf39a40f9d5bb08",
-    "sheet.png": "8946390b8d3cc9b1a2be57a0f1ea22634e83e07e4509b7853802c64375dcf82f",
-    "raking.png": "12e135b81abfecfa9b82341de97df52519f1e17cbfb29ba2ea684adbc67084d4",
-    "raking_detail.png": "c5eef15d3f1f6b379fe1580d243e6039fbc15c320b31c85b335bc2a3ee18cf24",
-    "lods.png": "eea5a2af113d09d7e9369a271e2698ed571cbff2dd93100fd4576408c65c60c3",
-    "silhouette.png": "e7268eef95f56bbc84f9a4215eade666251c28b67b8349c75429027c770c23cf",
-    "value.png": "8e9144562b70b557c80369e68e490f465d61793aa325d282bfe5a11c9b3d106e",
-    "detail.png": "0646c3a887b12da82ca3b711453e6c3d04815cbb1bd2d99699ca4ccca589671f"
+    "hero.png": "1b2958d0c98d49926c322d83f80a64871056c83cd0abc72d22b4f8e57dc8155c",
+    "sheet.png": "d8dc63bf3d56808ed08c5a885fa3c26a31647c94daa05ec9276039631b62ffd5",
+    "raking.png": "f85971102b844c5c1fab8973f61a818420afcc168bf7bbec54dcadb7ce3774b4",
+    "raking_detail.png": "efc2c7b2b609097a2c47d8adecc16542f87fb5bdb5b7a1e99b8a874f8fa64ba6",
+    "lods.png": "9dd69c11ae05f1dbbabe8353521d1601aa309d730f38144b47f380d5c47a1336",
+    "silhouette.png": "413960b18efe64f058e0d6b245b909892382df4344b9ea97ca900274f14aa0f1",
+    "value.png": "5053b630009706a7047180fc68835a6988d7d00e632fc3e31edb330c0f60f7c1",
+    "detail.png": "db52a1504e76b3ba61746e37da7882d07abc3bbca0dea7bed11e8bb118bfce58"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.899
+        "iou": 0.91
       },
       {
         "view": "side",
-        "iou": 0.921
+        "iou": 0.898
       },
       {
         "view": "3/4",
-        "iou": 0.85
+        "iou": 0.823
       }
     ],
     "focal": {
       "peakPart": "rock",
       "peak": [
-        290,
-        242
+        384,
+        290
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "rock",
-          "share": 0.826
+          "share": 0.991
         },
         {
           "part": "crystal_stubs",
-          "share": 0.151
+          "share": 0.007
         },
         {
           "part": "spoil",
-          "share": 0.023
+          "share": 0.002
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.675,
-      "spread": 0.693,
+      "share": 0.545,
+      "spread": 0.68,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.266,
-      "straightShare": 0.588,
-      "taper": 0.811,
+      "straightShare": 0.577,
+      "taper": 0.812,
       "shape": "stable"
     }
   }

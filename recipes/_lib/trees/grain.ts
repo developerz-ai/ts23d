@@ -15,9 +15,13 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 
+/** Metres of surface one row may be drawn out over (it is painted at 1 m): beyond, bark is stripes. */
+const DRAWN_OUT = 3;
+
 /**
- * Share (0..1, by area) of the faces on `strip` whose grain lies within 20° of `along`. Faces square
- * to `along` (cut ends) have no such direction and are left out; NaN when nothing is on the strip.
+ * Share (0..1, by area) of the faces on `strip` whose grain lies within 20° of `along` and is not drawn
+ * out of a sliver of the row, or of a single line of it. Faces square to `along` (cut ends) have no such
+ * direction and are left out; NaN when nothing is on the strip.
  */
 export function grainShare(m: Mesh, strip: StripId, along: Vec3): number {
   const band = stripRect(strip);
@@ -40,9 +44,13 @@ export function grainShare(m: Mesh, strip: StripId, along: Vec3): number {
     if (length(n) < 1e-12 || Math.abs(dot(normalize(n), axis)) > 0.9) continue;
     // Along the surface, the way in which U stands still: the direction V grows in.
     const grain = sub(scale(p, tc[0] - ta[0]), scale(q, tb[0] - ta[0]));
+    const rows = Math.abs(
+      ((tc[0] - ta[0]) * (tb[1] - ta[1]) - (tb[0] - ta[0]) * (tc[1] - ta[1])) / (band.v1 - band.v0),
+    );
     const w = length(n) / 2;
     all += w;
-    if (length(grain) > 1e-12 && Math.abs(dot(normalize(grain), axis)) > 0.94) good += w;
+    if (length(grain) < 1e-12 || length(grain) > DRAWN_OUT * rows) continue;
+    if (Math.abs(dot(normalize(grain), axis)) > 0.94) good += w;
   }
   return good / all;
 }

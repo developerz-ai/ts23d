@@ -9,6 +9,7 @@ import {
   defineAsset,
   encodePng,
   merge,
+  type Vec3,
 } from '../core/index.ts';
 import { skinWeights, weightBonesOf } from '../passes/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
@@ -19,7 +20,9 @@ import { chainCross } from './chain-cross.ts';
 import { radial, rigged, swimmer, swing } from './chain-fixtures.ts';
 import { checkSelectors } from './check-selectors.ts';
 import { clashes } from './clash.ts';
+import { clipOffsets } from './clip-offsets.ts';
 import { connections } from './connections.ts';
+import { connectionsFar } from './connections-far.ts';
 import { deform } from './deform.ts';
 import { build, c, cabinet, cube, flip, swapped, wrist } from './finding-fixtures.ts';
 import { floatingParts } from './floating.ts';
@@ -204,6 +207,20 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
         }),
       ),
   ],
+  [
+    clipOffsets,
+    () => {
+      const at: Vec3 = [0, 0, 2];
+      const track = { part: 'body', path: 'translation', times: [0], values: at } as const;
+      const keys = {
+        times: Float32Array.from(track.times),
+        values: Float32Array.from(track.values),
+      };
+      return build([['body', cube, { at }]], {
+        clips: [{ name: 'idle', seconds: 1, loop: true, tracks: [{ ...track, ...keys }] }],
+      });
+    },
+  ],
   [deform, () => arm(150, smooth)],
   [gait, () => rig(walk(0.3))],
   [swim, () => swimmer({ stride: 0.3 })],
@@ -253,7 +270,7 @@ describe('finding codes', () => {
   });
 
   it('lod gates: lod-triangles, check selectors', () => {
-    expect(DEFAULT_LOD_GATES).toEqual([lodTriangles, checkSelectors]);
+    expect(DEFAULT_LOD_GATES).toEqual([lodTriangles, checkSelectors, connectionsFar]);
     const growing: Asset = defineAsset({
       name: 'growing',
       kind: 'prop',
@@ -264,5 +281,15 @@ describe('finding codes', () => {
       },
     });
     wellFormed(lodTriangles([0, 1, 2].map((lod) => compile(growing, { lod: lod as 0 | 1 | 2 }))));
+    const parting: Asset = defineAsset({
+      name: 'parting',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build: (ctx) => {
+        const at: Vec3 = [0, 0, ctx.lod === 0 ? 1 : 1.1];
+        ctx.part('body', merge([cube, box({ size: [1, 1, 1], at, color: c })]));
+      },
+    });
+    wellFormed(connectionsFar([0, 1].map((lod) => compile(parting, { lod: lod as 0 | 1 }))));
   });
 });

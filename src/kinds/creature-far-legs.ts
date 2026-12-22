@@ -3,13 +3,14 @@
 // keep their outline at a few hundred triangles. A ring goes wherever the outline or the coat's
 // colour turns. The sleeve starts under the trunk's skin and no point of it that lies in the trunk
 // comes out through it (a bare tube end stood out of the shoulder as a pale slash). It ends inside
-// a domed paw, flat on the ground.
+// the paw that grows out of it (creature-far-paw.ts).
 
 import { dmath, type Mesh, MeshBuilder, merge, place, type Vec3 } from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
 import { type Field, sculptField, transportFrames } from '../primitives/index.ts';
 import type { Bones, Limb } from './creature-bones.ts';
-import { smoothstep, v3 } from './creature-curve.ts';
+import { v3 } from './creature-curve.ts';
+import { farPaw } from './creature-far-paw.ts';
 import { legForms, limbNodes } from './creature-limbs.ts';
 
 /** Sides of a far leg (6 read as a faceted stick against the sculpted trunk). */
@@ -166,50 +167,21 @@ function sleeve(rings: readonly Ring[]): Mesh {
   return b.build();
 }
 
-/** A far paw: as long and wide as the foot, highest over the heel where the leg stands in it and
- *  sloping to the toes, its underside pressed flat on the ground (the flat is the support polygon),
- *  one colour per ring heel → toes. */
-function pawMesh(l: Limb, paint: (p: Vec3) => Vec3): Mesh {
-  const [sx, sy, sz] = l.footSize;
-  const [rx, ry] = [sx, sy * 1.08];
-  const c: Vec3 = [l.foot[0] + sx * 0.02, l.foot[1], sz * 0.3];
-  const uv = plainUv();
-  const [rings, sides] = [6, 10];
-  const b = new MeshBuilder();
-  const rows: number[][] = [];
-  for (let i = 0; i <= rings; i++) {
-    const th = (i / rings) * Math.PI;
-    const s = dmath.sin(th);
-    const x = c[0] - rx * dmath.cos(th);
-    const crest = sz * (1.1 - 0.5 * smoothstep(-0.25, 0.8, -dmath.cos(th))) - c[2];
-    const color = v3.mul(paint([x, c[1] + ry * s, sz * 0.5]), 0.85);
-    const row: number[] = [];
-    for (let j = 0; j <= sides; j++) {
-      const ph = (j / sides) * Math.PI * 2;
-      const up = dmath.sin(ph);
-      const rz = up > 0 ? crest : c[2] * 1.4;
-      const n = v3.norm([-dmath.cos(th) / rx, (s * dmath.cos(ph)) / ry, (s * up) / rz]);
-      const z = c[2] + rz * Math.sqrt(s) * up;
-      const p: Vec3 = [x, c[1] + ry * s * dmath.cos(ph), Math.max(0, z)];
-      row.push(b.vertex({ p, n: z < 0 ? [0, 0, -1] : n, uv, color }));
-    }
-    rows.push(row);
-  }
-  for (let i = 0; i < rings; i++)
-    for (let j = 0; j < sides; j++) {
-      const [a, d] = [rows[i]?.[j] ?? 0, rows[i]?.[j + 1] ?? 0];
-      const [e, f] = [rows[i + 1]?.[j] ?? 0, rows[i + 1]?.[j + 1] ?? 0];
-      if (i > 0) b.tri(a, d, e);
-      if (i < rings - 1) b.tri(d, f, e);
-    }
-  return b.build();
-}
-
-/** The far legs, both sides, painted. `trunk`: the LOD2 body sculpt they grow out of. */
-export function farLegs(b: Bones, paint: (p: Vec3) => Vec3, trunk?: Field): Mesh | null {
+/** The far legs, both sides, painted. `trunk`: the LOD2 body sculpt they grow out of. `flat`: `paint`
+ *  alone, without a darker tone of its own. */
+export function farLegs(
+  b: Bones,
+  paint: (p: Vec3) => Vec3,
+  trunk?: Field,
+  flat = false,
+): Mesh | null {
   if (b.legs.length === 0) return null;
   const left = merge(
-    b.legs.flatMap((l) => [sleeve(keep(ringsOf(b, l, paint, trunk))), pawMesh(l, paint)]),
+    b.legs.flatMap((l) => {
+      const rings = keep(ringsOf(b, l, paint, trunk));
+      const ankle = l.radii[l.radii.length - 1] ?? l.footSize[1];
+      return [sleeve(rings), farPaw(l, ankle, paint, flat)];
+    }),
   );
   return merge([left, place(left, { scale: [1, -1, 1] })]);
 }

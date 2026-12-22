@@ -88,7 +88,7 @@ function planned(
   // LOD2 legs carry no baked cavity tone: darken them to the shaded value of the sculpted legs.
   const { coat } = spec.colours;
   const legs = (q: Vec3): Vec3 => (o.paint === false ? coat : v3.mul(paint(q, coat), 0.82));
-  const tubes = lod === 2 ? farLegs(b, legs, piece.field) : null;
+  const tubes = lod === 2 ? farLegs(b, legs, piece.field, o.paint === false) : null;
   const names = {
     body: `${p}body`,
     head: `${p}head`,
@@ -115,7 +115,11 @@ function planned(
       });
   }
 
-  const headParts: HeadParts = { b, spec, he, hres, hero, names, rig, density: bio.density, look };
+  const trunk = o.head ? null : piece.field;
+  const headParts: HeadParts = {
+    ...{ b, spec, he, hres, hero, trunk, names, rig, look },
+    density: bio.density,
+  };
   const bare = emitHead(ctx, headParts, o.strip);
   for (const bone of arm) ctx.bone(bone.name, bone);
 

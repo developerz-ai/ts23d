@@ -195,7 +195,8 @@ export function carve(g: TerrainGrid, o: FluvialOptions): TerrainGrid {
 export interface TalusOptions {
   /** Slope (rise over run) a face sheds debris from. */
   readonly cliff: number;
-  /** Steepest slope debris lies on (its angle of repose: 0.7 ≈ 35°). */
+  /** Slope debris lies on (its angle of repose: 0.7 ≈ 35°). It thins out over the last of it and is
+   * gone at `OVER` times this slope: stones wedge a little steeper than a loose heap stands. */
   readonly repose: number;
   /** Thickest apron, m. */
   readonly depth: number;
@@ -203,6 +204,8 @@ export interface TalusOptions {
 
 /** Metres of cliff that shed enough to cover one point of ground below. */
 const SHED = 22;
+/** The steepest ground that holds any debris, over the angle of repose. */
+const OVER = 1.15;
 
 /**
  * Debris shed by every face steeper than `cliff`, by its height, and spread downhill over all lower
@@ -216,6 +219,8 @@ export function talus(
   const { nx, ny } = g;
   const [sx, sy] = cellSize(g);
   const n = nx * ny;
+  // A point's own width, whichever way the cliff in it looks.
+  const wide = Math.sqrt(sx * sy);
   const runs = D8.map(([a, b]) => dmath.hypot(a * sx, b * sy));
   const order = Array.from({ length: n }, (_, k) => k).sort(
     (a, b) => (g.z[b] ?? 0) - (g.z[a] ?? 0) || a - b,
@@ -237,10 +242,10 @@ export function talus(
       steep = Math.max(steep, s);
     });
     const face = Math.max(0, Math.min(1, (steep - o.cliff) / 0.3));
-    let q = (load[k] ?? 0) + (face * steep * sx) / SHED;
+    let q = (load[k] ?? 0) + (face * steep * wide) / SHED;
     // Under the repose angle the ground holds debris, more of it the gentler it is.
-    const rest = Math.max(0, Math.min(1, (o.repose * 1.15 - steep) / (o.repose * 0.6)));
-    const laid = steep < o.repose * 1.15 ? Math.min(q, 0.25 + 0.75 * rest) : 0;
+    const rest = Math.max(0, Math.min(1, (o.repose * OVER - steep) / (o.repose * 0.6)));
+    const laid = steep < o.repose * OVER ? Math.min(q, 0.25 + 0.75 * rest) : 0;
     cover[k] = laid;
     q -= laid;
     if (sum > 0)

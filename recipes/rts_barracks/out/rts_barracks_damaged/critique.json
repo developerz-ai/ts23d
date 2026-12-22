@@ -1,46 +1,46 @@
 {
   "asset": "rts_barracks_damaged",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "The torn roof, headless tower and rubble at the foot change the outline clearly while it stays the same hall.",
+      "score": 7.5,
+      "reason": "Torn roof, headless tower and rubble change the outline of the same hall; one clean white slot of sky still shows at the back wall.",
       "fixes": [
-        "let one rafter break the ridge line"
+        "a burnt batten across the see-through slot"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Same plan and storey heights as the intact hall; the holes are man-high.",
+      "score": 7,
+      "reason": "Same plan and storeys as the intact hall; the heap below is far too small for the hole above it.",
       "fixes": [
-        "a larger breach by the gate"
+        "three times the fallen stone, and slates among it"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Every pane and the oculus are dark glass, so nothing glows beside the burnt wall any more; charred beams are black wood and the rubble pale split stone.",
+      "reason": "Burnt slates grade into mended, mossy and red ones and the panes are dark; charred oak and pale split stone separate (hero.png).",
       "fixes": [
-        "soot on the glass and frames round the breaches"
+        "soot on the frames round the breaches"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Exposed rafters, burnt slates, voussoirs with lost corners and split blocks with dressed and fractured faces; the inside of the hall is empty.",
+      "reason": "Exposed rafters, burnt slates and split blocks with dressed and fractured faces; the inside of the hall is empty.",
       "fixes": [
         "a fallen rafter and slates on the hall floor"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Soot fans round each hole, torn banner, knocked tower: a clear story. The burnt band at the roof edge is even.",
+      "reason": "Soot fans, torn banner and knocked tower tell a clear story; the burnt band along the roof edge is even.",
       "fixes": [
         "heavier soot above the breaches"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps the roof gap, dark windows and tower stub; soot, rafters and burnt slates vanish and the rubble is two boxes.",
+      "reason": "LOD2 keeps the gap, dark windows, stub and rim; soot, rafters and burnt slates vanish and the sky slot stands out more.",
       "fixes": [
         "darken the far wall round the holes",
         "two far rafters"
@@ -48,70 +48,64 @@
     },
     "technical": {
       "score": 6,
-      "reason": "QA PASS at 33.5k / 6.8k / 842, under its ratchet but above the building band.",
+      "reason": "QA PASS at 32.2k / 6.76k / 830: LOD1 sits 8 triangles under its ratchet and all three are above the building band.",
       "fixes": [
         "share the slate budget with the intact hall"
       ]
     }
   },
   "renders": {
-    "hero.png": "8996767cab19cf053eeeeac7c0082b06534fa1e3a697db48cd0cdd1c0c5eccdf",
-    "sheet.png": "a75702c7e0bcbdf5730161c0d3478c2c06e0f38062063b1cd1a8aa9b51657d6a",
-    "raking.png": "998f6dde5168b3542802f5050afdfb5637115b2299556102b486902f714f1bbd",
-    "raking_detail.png": "baae0c4e34b00ea3b7994c46cb174418bbd15bc0f6b67713d9bae1bbe03c6683",
-    "lods.png": "b2eefb273bde99fab372f9836995dd640212892c50ea08180a8bd3b99f35483a",
-    "silhouette.png": "9af374e65c3de0965acad05cdc8693b2d43d670c19e52d26a4abfd45019607c9",
-    "value.png": "4e4d1eed83913ce208d7490507a45b4f00deae63d13fbcea61cfdf22a1a4fc45",
-    "detail.png": "c713370cc7009ac286310a9410325b1cb4761683c6a109562faa7b8a5aed93b6"
+    "hero.png": "9b91cf5c4226da77249d0a9951bcf558e7becc56ce0a60b426de02a9c9e1e2fa",
+    "sheet.png": "6b37fd53cacd13b03e31c5f5d55136e99cb108bc5767ddf44d77cf850685ab51"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.964
+        "iou": 0.959
       },
       {
         "view": "side",
-        "iou": 0.951
+        "iou": 0.989
       },
       {
         "view": "3/4",
-        "iou": 0.964
+        "iou": 0.968
       }
     ],
     "focal": {
-      "peakPart": "debris",
+      "peakPart": "apron",
       "peak": [
-        407,
-        358
+        591,
+        324
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
+          "part": "apron",
+          "share": 0.5
+        },
+        {
           "part": "plinth",
-          "share": 0.225
+          "share": 0.123
         },
         {
           "part": "debris",
-          "share": 0.178
-        },
-        {
-          "part": "walls",
-          "share": 0.171
+          "share": 0.093
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.32,
-      "spread": 0.664,
+      "share": 0.368,
+      "spread": 0.677,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.402,
-      "straightShare": 0.762,
-      "taper": 0.857,
+      "acuteShare": 0.424,
+      "straightShare": 0.83,
+      "taper": 0.87,
       "shape": "stable"
     }
   }

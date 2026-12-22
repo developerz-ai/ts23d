@@ -100,14 +100,22 @@ function sheet(origin: Vec3, u: Vec3, v: Vec3, cell: number, color: Vec3): Mesh 
   return merge(out);
 }
 /** A hex bolt head: its rim and outer face (`top` is where that face lies on `axis`); the face
- *  against the plate is never seen. */
-const hexHead = (axis: 'y' | 'z', top: number): Mesh =>
+ *  against the plate is never seen. Drawn up the axis on either side, or a negative `top` turns it
+ *  inside out. */
+export const hexHead = (axis: 'y' | 'z', top: number): Mesh =>
   lathe({
-    profile: [
-      [0.014, -top],
-      [0.014, top],
-      [0, top],
-    ],
+    profile:
+      top > 0
+        ? [
+            [0.014, -top],
+            [0.014, top],
+            [0, top],
+          ]
+        : [
+            [0, top],
+            [0.014, top],
+            [0.014, -top],
+          ],
     segments: 6,
     axis,
     color: METAL,

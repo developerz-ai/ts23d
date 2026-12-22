@@ -2,7 +2,7 @@
 // one is a miss, another painter's is never found, and what the texels say decides, not the source.
 
 import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdtemp, readdir, rm, stat, utimes } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat, symlink, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -15,7 +15,7 @@ import {
   stripRow,
   tex,
 } from '../material/index.ts';
-import { encodeSheet } from './sheet-paint.ts';
+import { type EncodedSheet, encodeSheet } from './sheet-paint.ts';
 import { type Pngs, type SheetStore, sheetStore } from './sheet-store.ts';
 
 const root = await mkdtemp(join(tmpdir(), 't3d-sheets-'));
@@ -97,6 +97,42 @@ describe('sheetStore', () => {
     expect([await s.find(row('a')), await s.find(row('c'))]).toEqual([pngs(0), pngs(3)]);
   });
 
+  it('over its cap it removes sheets and its own old drafts, and nothing else that is there', async () => {
+    const s = await store('painter-1', 100); // under the size of one sheet: each is too many
+    await s.keep(pngs(1), 'base', row('a'));
+    const hash = 'ab'.repeat(16);
+    const elsewhere = `${dir}-elsewhere`;
+    const theirs = [
+      'manual-backup/hero.png',
+      'albedo.png',
+      '.hidden/notes.txt',
+      '.12-0/orm.png', // no name of ours
+      `${hash}-${hash}/hero.png`, // one of ours, with no note
+      `${hash}-${'cd'.repeat(16)}/sheet.json`, // …with a note that is none
+      '.sheet.12-0.tmp/hero.png',
+      '.sheet.12-1.tmp/albedo.png', // a draft from just now: it may be somebody's
+    ];
+    for (const f of theirs) await Bun.write(join(dir, f), 'x'.repeat(500));
+    // One of ours that somebody put a file into: it stays whole.
+    await s.keep(pngs(2), 'base', row('b'));
+    const [b = ''] = (await readdir(dir)).filter(
+      (n) => /^[0-9a-f]{32}-/.test(n) && !n.startsWith(hash),
+    );
+    await Bun.write(join(dir, b, 'why.txt'), 'mine');
+    await Bun.write(join(elsewhere, 'albedo.png'), 'x'.repeat(500));
+    await symlink(elsewhere, join(dir, `${'cd'.repeat(16)}-${hash}`));
+    await Bun.write(join(dir, '.sheet.12-2.tmp/orm.png'), 'cut short');
+    for (const name of await readdir(dir))
+      if (!name.startsWith('.sheet.12-1')) await utimes(join(dir, name), 1000, 1000);
+    const before = await readdir(dir, { recursive: true });
+    await s.keep(pngs(3), 'base', row('c'));
+    const gone = '.sheet.12-2.tmp';
+    expect((await readdir(dir, { recursive: true })).toSorted()).toEqual(
+      before.filter((f) => !f.startsWith(gone)).toSorted(),
+    );
+    expect(await readdir(elsewhere)).toEqual(['albedo.png']);
+  });
+
   it('a folder that cannot be written costs time, not the build', async () => {
     await Bun.write(dir, 'a file where the folder should be');
     const s = await store();
@@ -106,8 +142,10 @@ describe('sheetStore', () => {
 });
 
 describe('encodeSheet', () => {
-  const equal = (a: Pngs, b: Pngs): boolean =>
-    (['albedo', 'normal', 'orm'] as const).every((m) => Buffer.compare(a[m], b[m]) === 0);
+  const equal = async (one: EncodedSheet, other: EncodedSheet): Promise<boolean> => {
+    const [a, b] = [await one.pngs(), await other.pngs()];
+    return (['albedo', 'normal', 'orm'] as const).every((m) => Buffer.compare(a[m], b[m]) === 0);
+  };
   /** A material whose look is a constant its graph closes over: its source never changes. */
   const lacquer = (roughness: number): string =>
     defineMaterial({
@@ -135,13 +173,13 @@ describe('encodeSheet', () => {
     const over = await get([id]);
     const found = await get([id]);
     expect(painted).toBe(2);
-    expect([equal(over.pngs, whole.pngs), equal(found.pngs, whole.pngs)]).toEqual([true, true]);
+    expect([await equal(over, whole), await equal(found, whole)]).toEqual([true, true]);
     expect([over.texels, found.texels]).toEqual([whole.texels, whole.texels]);
     // And back: the row the kept sheet has and this one has not is blank again.
     await rm(dir, { recursive: true });
     const bare = await encodeSheet(sheetWith([], recipe), []);
     await get([id]);
-    expect(equal((await get([])).pngs, bare.pngs)).toBe(true);
+    expect(await equal(await get([]), bare)).toBe(true);
   });
 
   it("a graph's captured constant was edited: a new sheet, though its source text is the same", async () => {
@@ -154,10 +192,10 @@ describe('encodeSheet', () => {
     restore();
     shine = 0.9;
     const edited = await get();
-    expect(equal(edited.pngs, dull.pngs)).toBe(false);
+    expect(await equal(edited, dull)).toBe(false);
     const id = 'store_lacquer';
     const whole = await encodeSheet({ ...paintTrimSheet(recipe, [id]) }, [stripRow(id)]);
-    expect(equal(edited.pngs, whole.pngs)).toBe(true);
+    expect(await equal(edited, whole)).toBe(true);
   });
 
   it('a built-in row someone replaced is neither looked up nor kept', async () => {
@@ -167,10 +205,9 @@ describe('encodeSheet', () => {
     const mine = await encodeSheet(sheetWith([], { ...recipe, strips } as SheetRecipe), [], {
       store: s,
     });
-    expect(equal(mine.pngs, kept.pngs)).toBe(false);
+    expect(await equal(mine, kept)).toBe(false);
     expect((await readdir(dir)).length).toBe(1);
-    expect(
-      equal((await encodeSheet(sheetWith([], recipe), [], { store: s })).pngs, kept.pngs),
-    ).toBe(true);
+    const again = await encodeSheet(sheetWith([], recipe), [], { store: s });
+    expect(await equal(again, kept)).toBe(true);
   });
 });

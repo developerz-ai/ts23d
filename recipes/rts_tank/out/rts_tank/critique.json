@@ -1,71 +1,63 @@
 {
   "asset": "rts_tank",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "The cast gun housing gives the turret a face: shoulders, stepped sleeve and brass brake read in SIDE and TOP, and the chevron prow still names the faction (silhouette.png PASS).",
+      "score": 7.5,
+      "reason": "The cast gun housing gives the turret a face: shoulders, stepped sleeve and brass brake read in SIDE and TOP, and the chevron prow names the faction. The rear half of the turret is one plain wedge.",
       "fixes": [
-        "a stowage basket on the bustle: the rear half of the turret is still one plain wedge"
+        "a stowage basket on the bustle"
       ]
     },
     "proportions": {
-      "score": 7.5,
-      "reason": "6.1 x 3.1 m with an oversized turret and gun for the strategy camera; the housing is big but balanced by the long hull.",
+      "score": 7,
+      "reason": "6.1 x 3.1 m with an oversized turret and gun for the strategy camera, balanced by the long hull; the road wheels are a little small for the track run.",
       "fixes": [
         "road wheels 5 % bigger so they fill the track run"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Bone paint without the black dashes, bright steel bolts, brass, amber and dark links are clearly different. The large hull planes are one even matte tone.",
+      "reason": "Bone paint with faded clouds and faint rain runs beside bright bolts, brass and dark links; the pale rubbed bevel gives the hull a value step it lacked (hero.png). The turret is still nearly one tone.",
       "fixes": [
-        "a slight value step between hull, turret casting and applique plates",
-        "roughness variation on the bone paint"
+        "stronger runs under the turret roof edge",
+        "a value step between turret casting and hull"
       ]
     },
     "detail": {
-      "score": 7.5,
-      "reason": "Trunnion caps, ten-bolt flange, gland nut, bore, coaxial gun and hex bolts hold up in a close-up; hubs sit flush. The rear is weak: solid-topped exhaust stacks, a tow cable that reads as two sticks, faceted bins.",
+      "score": 7,
+      "reason": "The deck and glacis meet the sides over a 5 cm bevel that catches the light, and the glacis ends in a nose plate instead of a blade (hero.png, sheet 3/4 FRONT). The exhaust stacks are solid and the tow cable is two sticks.",
       "fixes": [
         "open the exhaust stacks with a dark bore",
-        "tow cable as a curved loop with eyes",
-        "lids and latches on the rear bins"
+        "a real tow cable and a stowage box on the bare deck"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Soot fan, mud line and chipped team roof work from the strategy camera; close up the roof's bare patches are large flat shapes with cut edges.",
+      "reason": "Soot fan, mud line and runs into the mud read as one story, and the bevel looks rubbed; close up the roof has large flat bare patches with cut edges.",
       "fixes": [
         "smaller chips crowding the roof's edge instead of patches in the middle"
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "The far tank keeps the housing, sleeve, brass brake, lamps and a closed track in 600 triangles; the headlamp marks and mud line get flatter.",
+      "score": 7,
+      "reason": "The far tank keeps the bevel, housing, brass brake, lamps and a closed track in 600 triangles, but loses the mud line on the hull side, so it turns cleaner with distance.",
       "fixes": [
         "carry the skirt's mud value up the hull's lower edge at LOD2"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA PASS, 30.5k / 8.2k / 600 triangles inside the recipe's budget, 23 / 9 / 7 draws; LOD0 is generous for an RTS unit.",
+      "score": 7.5,
+      "reason": "QA PASS, 30.0k / 7.8k / 600: the bevel paid for itself out of the hidden underside; 23 / 9 / 7 draws.",
       "fixes": [
-        "one wheel draw a side at LOD0",
-        "coarser wear cells on the hull"
+        "one wheel draw a side at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "88b4671400ceda7aee8a25cb50fd8b46d262002a7e87ba29d5aa77f4108c4ba3",
-    "sheet.png": "1a84bed9a4ea3b98c0c56cd93f48b68868f3e852576bf4f97e7a3fc1a9d0a685",
-    "raking.png": "adff15ee7e08695ea3fbacee93590b94a3692d3f75b9cfe3d9966fa2f1986aa0",
-    "raking_detail.png": "dc0c7bc3933fe900259c863847e3b9f7871e3c8e748f98dc81ae43e94c80b2d1",
-    "lods.png": "b131f2eaad1b145264c7f45f05fb71f3054fe57c8b14d196318c44be6f068a25",
-    "silhouette.png": "97a8606774793036c6e9477c00192d846f25cc466378cdf05004022446cc0f4e",
-    "value.png": "8637ca2e2d0696c47320a8c1d8377141c88ea6e5075d4da50b2104109867269a",
-    "detail.png": "0cc10fa9544df199c61115ad8e76827b88e14d1a24cf2c546f8def37318b7359"
+    "hero.png": "18fc37ba440a2c01a301748b94ce760680bb4488c3bf0c2bf7ac5a997621d500",
+    "sheet.png": "80e78c531b8ee6e12ec5b2f1ff9f591887ca40962b436a1bf575651a1e6570d8"
   },
   "metrics": {
     "silhouette": [
@@ -75,33 +67,33 @@
       },
       {
         "view": "side",
-        "iou": 0.944
+        "iou": 0.939
       },
       {
         "view": "3/4",
-        "iou": 0.979
+        "iou": 0.977
       }
     ],
     "focal": {
       "peakPart": "hull_dress",
       "peak": [
-        533,
-        254
+        536,
+        255
       ],
-      "focalShare": 0.788,
-      "focalArea": 0.71,
+      "focalShare": 0.782,
+      "focalArea": 0.685,
       "top": [
         {
           "part": "hull_dress",
-          "share": 0.311
+          "share": 0.352
+        },
+        {
+          "part": "hull",
+          "share": 0.219
         },
         {
           "part": "turret_body",
-          "share": 0.233
-        },
-        {
-          "part": "turret_roof",
-          "share": 0.137
+          "share": 0.131
         }
       ],
       "declared": [
@@ -111,16 +103,16 @@
       ]
     },
     "rest": {
-      "share": 0.485,
-      "spread": 0.774,
+      "share": 0.484,
+      "spread": 0.755,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.058,
-      "straightShare": 0.4,
+      "acuteShare": 0.081,
+      "straightShare": 0.655,
       "taper": 0.835,
-      "shape": "friendly",
-      "declared": "friendly"
+      "shape": "stable",
+      "declared": "stable"
     }
   }
 }

@@ -229,7 +229,8 @@ function reservoirs(lod: Lod): Mesh {
       lod === 0 ? 16 : 8,
     ),
   );
-  if (lod === 0) {
+  // Its hose, which is also what holds it: LOD1 has it too.
+  if (lod < 2)
     parts.push(
       tube(
         [
@@ -240,10 +241,11 @@ function reservoirs(lod: Lod): Mesh {
         0.014,
         C.hoseBlack,
         'rubber',
-        6,
-        3,
+        lod === 0 ? 6 : 3,
+        lod === 0 ? 3 : 1,
       ),
     );
+  if (lod === 0) {
     // Fill-level lines moulded on the bottles.
     for (const z of [wb[2] + 0.06, wb[2] + 0.15])
       parts.push(

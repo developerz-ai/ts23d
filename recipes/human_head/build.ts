@@ -116,7 +116,12 @@ export function buildHuman(ctx: BuildContext): void {
   // (The far beard has no cards over its paint: a shade darker, as the locks are in their gaps.)
   const far = { line: beardline, color: mix(SCALP, [0, 0, 0], 0.35), soft: 0.01 };
   const built = ctx.lod === 2 ? { scalp: [{ line: hairline, color: SCALP }, far] } : {};
-  const { skin } = buildDraped(ctx, HUMAN_BUST, { outfit: HERO_OUTFIT, body: bodyEdits, built });
-  browPart(ctx, HUMAN_BUST, SK, skin, mix(C.hairRoot, C.hairTip, 0.12));
+  const { skin } = buildDraped(ctx, HUMAN_BUST, {
+    outfit: HERO_OUTFIT,
+    body: bodyEdits,
+    built,
+    farNeck: 0.012,
+  });
+  browPart(ctx, HUMAN_BUST, SK, skin, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1));
   cardHair(ctx, humanCardHair(HUMAN_BUST, ctx.lod), 'hair', { far: false });
 }

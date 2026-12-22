@@ -16,7 +16,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { drainage, drained } from '../_lib/terrain/fluvial.ts';
 import { boxBlur, type Cover, cellSize, gridMap, ramp } from '../_lib/terrain/maps.ts';
-import { type Geology, unitAt } from '../_lib/terrain/strata.ts';
+import { type Geology, unitsUp } from '../_lib/terrain/strata.ts';
 
 const FOREST = hex('#2f4527');
 const FOREST_DRY = hex('#4a5a30');
@@ -43,13 +43,15 @@ export interface CoverInput {
 }
 
 /** How much ground falling toward +Y (north) faces away from the sun, −1..1. */
-function northness(g: TerrainGrid): Float64Array {
+export function northness(g: TerrainGrid): Float64Array {
   const soft = boxBlur(g.z, g.nx, g.ny, 1);
   const [, sy] = cellSize(g);
   return gridMap(g, (_x, _y, k) => {
-    const up = Math.min(g.nx * g.ny - 1, k + g.nx);
-    const down = Math.max(0, k - g.nx);
-    return Math.max(-1, Math.min(1, (((soft[down] ?? 0) - (soft[up] ?? 0)) / (2 * sy)) * 1.6));
+    // The first and last rows have no neighbour on one side: they stand in for it themselves.
+    const up = k + g.nx < soft.length ? k + g.nx : k;
+    const down = k >= g.nx ? k - g.nx : k;
+    const run = ((up - down) / g.nx) * sy;
+    return Math.max(-1, Math.min(1, (((soft[down] ?? 0) - (soft[up] ?? 0)) / run) * 1.6));
   });
 }
 
@@ -72,6 +74,7 @@ export function groundCover(rng: Rng, o: CoverInput): Cover {
   const mix = (to: Vec3, w: number): void => {
     for (let k = 0; k < 3; k++) c[k] = (c[k] ?? 0) + ((to[k] ?? 0) - (c[k] ?? 0)) * w;
   };
+  const unitAt = unitsUp(o.geology.units);
   const forest = gridMap(g, (x, y, k) => {
     const z = g.z[k] ?? 0;
     const s = slope[k] ?? 0;
@@ -79,7 +82,7 @@ export function groundCover(rng: Rng, o: CoverInput): Cover {
     const alt = z + o.datum + 200 * (north[k] ?? 0) + 90 * p;
     const convex = z - (wide[k] ?? z);
     // Rock of the unit that crops out here, weathered toward one lichen grey.
-    const rock = unitAt(o.geology.units, z - o.geology.foot(x, y)).color;
+    const rock = unitAt(z - o.geology.foot(x, y)).color;
     const grey = 0.3 * rock[0] + 0.5 * rock[1] + 0.2 * rock[2];
     for (let i = 0; i < 3; i++) c[i] = (rock[i] ?? 0) * 0.72 + grey * 0.28;
     // Plants hold on what is not steep; higher up they give way to stony ground.

@@ -14,7 +14,7 @@ import { rts_resource } from '../rts_resource/rts_resource.ts';
 import { rts_soldier } from '../rts_soldier/rts_soldier.ts';
 import { rts_tank } from '../rts_tank/rts_tank.ts';
 import { rts_worker } from '../rts_worker/rts_worker.ts';
-import { forecourt, PARK, stores } from './ground.ts';
+import { forecourt, HALL, PARK, stores } from './ground.ts';
 import { perimeter } from './perimeter.ts';
 
 export const rts_faction = defineAsset({
@@ -33,7 +33,7 @@ export const rts_faction = defineAsset({
     forecourt(ctx);
     perimeter(ctx);
     stores(ctx);
-    ctx.use(rts_barracks, { prefix: 'hall', at: [-8, 0, 0] });
+    ctx.use(rts_barracks, { prefix: 'hall', at: [...HALL, 0] });
     // The Brinehound parked on its hardstand, nose to the road gate.
     ctx.use(rts_tank, { prefix: 'tank', at: [PARK.x, PARK.y, 0] });
     // Three Wardens in a wedge on the gate road, facing out, each his own stance and glance

@@ -43,6 +43,7 @@ export function faceFur(
   const crownward = (p: Vec3): number => smooth(l.lc * 1.05, l.lc * 0.55, p[0]);
   if (lod !== 0) return { head: [], comb };
   const [muzzle, crown] = o.length;
+  const grain = grizzle(o.grizzle ?? 0.22);
   const velvet = {
     width: o.width,
     bend: 0.6,
@@ -50,7 +51,12 @@ export function faceFur(
     cells: strandCells('fur_clumps', 'fur'),
     sink: 0.0015,
     segments: 2,
-    color: grizzle(o.grizzle ?? 0.22),
+    // The muzzle's fur is short, pale and close: at the crown's lit tips its hairs stood on the cream
+    // as white dashes.
+    color: (p: Vec3, skin: Vec3): Vec3 => {
+      const k = 0.86 + 0.14 * crownward(p);
+      return grain(p, [skin[0] * k, skin[1] * k, skin[2] * k]);
+    },
   };
   return {
     head: [

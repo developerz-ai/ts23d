@@ -23,6 +23,7 @@ import {
   planar,
   type StripId,
   symmetric,
+  type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { brakeRigging, truckBrakes } from '../_lib/finish/aging.ts';
@@ -279,14 +280,15 @@ function wheelset(lod: Lod): Mesh {
   ];
   for (const s of [1, -1]) {
     const yi = s * (WHEEL_Y - TREAD_W / 2);
+    const flange: Vec2[] = [
+      [WHEEL_R - 0.02, yi - s * 0.03],
+      [WHEEL_R + FLANGE, yi - s * 0.025],
+      [WHEEL_R + FLANGE, yi - s * 0.002],
+      [WHEEL_R - 0.02, yi - s * 0.002],
+    ];
     parts.push(
       lathe({
-        profile: [
-          [WHEEL_R - 0.02, yi - s * 0.03],
-          [WHEEL_R + FLANGE, yi - s * 0.025],
-          [WHEEL_R + FLANGE, yi - s * 0.002],
-          [WHEEL_R - 0.02, yi - s * 0.002],
-        ],
+        profile: s < 0 ? flange.reverse() : flange,
         segments: segs,
         axis: 'y',
         color: wheelC,
@@ -778,12 +780,14 @@ const usra = defineFamily({
       fr.push(bx(-XB, XB, y0, s * (FRAME_Y + 0.01), EAVE_Z - 0.16, EAVE_Z, paint, STEEL, bevel)); // side plate
       if (lod === 0) {
         // Rivet heads where braces meet posts and sills.
+        const dome: Vec2[] = [
+          [0.015, -s * 0.006],
+          [0.012, s * 0.004],
+          [0, s * 0.008],
+        ];
         const rivet = lathe({
-          profile: [
-            [0.015, -s * 0.006],
-            [0.012, s * 0.004],
-            [0, s * 0.008],
-          ],
+          // Mirrored, a profile is read backwards, or its lathe turns inside out.
+          profile: s < 0 ? dome.reverse() : dome,
           segments: 5,
           axis: 'y',
           color: paint,
@@ -1000,9 +1004,9 @@ const usra = defineFamily({
       const dm: Mesh[] = [
         // The door's boards stand upright.
         boardPanel(
-          [s > 0 ? DOOR_W / 2 : -DOOR_W / 2, y1, DOOR_Z0],
+          [s > 0 ? -DOOR_W / 2 : DOOR_W / 2, y1, DOOR_Z0],
           [0, 0, DOOR_Z1 - DOOR_Z0],
-          [s > 0 ? -DOOR_W : DOOR_W, 0, 0],
+          [s > 0 ? DOOR_W : -DOOR_W, 0, 0],
           13,
           lod,
           paint,
@@ -1010,17 +1014,18 @@ const usra = defineFamily({
         ),
         bx(-DOOR_W / 2, DOOR_W / 2, y0, y1 - s * 0.003, DOOR_Z0, DOOR_Z1, paintDark, 'plain'),
       ];
+      const irons: Mesh[] = [];
       if (lod < 2) {
         for (const z of [DOOR_Z0, (DOOR_Z0 + DOOR_Z1) / 2 - 0.05, DOOR_Z1 - 0.1])
-          dm.push(bx(-DOOR_W / 2, DOOR_W / 2, y1, y1 + s * 0.015, z, z + 0.1, paint, STEEL)); // steel straps
+          irons.push(bx(-DOOR_W / 2, DOOR_W / 2, y1, y1 + s * 0.015, z, z + 0.1, paint, STEEL)); // steel straps
         for (const x of [-DOOR_W / 2, DOOR_W / 2 - 0.08])
-          dm.push(bx(x, x + 0.08, y1, y1 + s * 0.015, DOOR_Z0, DOOR_Z1, paint, STEEL));
+          irons.push(bx(x, x + 0.08, y1, y1 + s * 0.015, DOOR_Z0, DOOR_Z1, paint, STEEL));
         // What carries the door: roller hangers up to the top rail and guide shoes down onto the
         // bottom track, bedded in the door frame and bearing 3 mm into the rails they run on.
         for (const x of [-0.6, 0.6]) {
           const ya = s * (FRAME_Y + 0.012);
           const yb = y1 + s * 0.02;
-          dm.push(
+          irons.push(
             bx(x - 0.06, x + 0.06, ya, yb, DOOR_Z1 - 0.1, DOOR_Z1 + 0.028, paint, STEEL),
             bx(x - 0.06, x + 0.06, ya, yb, DOOR_Z0 - 0.028, DOOR_Z0 + 0.1, paint, STEEL),
           );
@@ -1048,6 +1053,12 @@ const usra = defineFamily({
         paint: 'body',
         density: 600,
       });
+      // Its straps, hangers and shoes slide with the boards but weigh as steel.
+      if (lod < 2)
+        ctx.part(`door_${side}_irons`, dirt(merge(irons)), {
+          parent: `door_${side}`,
+          paint: 'body',
+        });
       // Bare-iron handle / latch: its own part, so it stays out of the paint slot.
       if (lod === 0)
         ctx.part(
@@ -1276,7 +1287,8 @@ const usra = defineFamily({
       const lad: Mesh[] = [];
       // `sink`: how far behind `a`/`b` the wall the legs bolt through lies (they end 1 cm in it).
       const grab = (a: Vec3, b: Vec3, n: Vec3, sink: number): void => {
-        const off = 0.07;
+        // LOD1 has no legs: the iron lies on the wall instead of hanging 7 cm off it.
+        const off = lod === 0 ? 0.07 : 0.015 - sink;
         const pa: Vec3 = [a[0] + n[0] * off, a[1] + n[1] * off, a[2]];
         const pb: Vec3 = [b[0] + n[0] * off, b[1] + n[1] * off, b[2]];
         const into = (p: Vec3): Vec3 => [p[0] - n[0] * sink, p[1] - n[1] * sink, p[2]];

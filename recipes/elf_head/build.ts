@@ -4,11 +4,12 @@
 // breathes with the chest. Parts: `head`, `bust` (split under the collar), `clothes`, `brows`,
 // `hair`, `eye_l` / `eye_r`, `plinth`. At LOD2 the long hair is the sculpted mass alone.
 
-import { type BuildContext, type Field, hex, type SculptEdit } from '@developerz.ai/ts23d';
+import { type BuildContext, type Field, hex } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
 import { browPart, buildDraped } from '../_lib/bust/draped.ts';
-import { earGraft, farEar } from '../_lib/bust/ear-graft.ts';
+import { earGraft } from '../_lib/bust/ear-graft.ts';
 import { structureEdits } from '../_lib/bust/face-forms.ts';
+import { farEars } from '../_lib/bust/far-ear.ts';
 import { mix } from '../_lib/bust/hair.ts';
 import type { V } from '../_lib/bust/kit.ts';
 import { armCut } from '../_lib/bust/torso.ts';
@@ -77,31 +78,28 @@ export const ELF_BUST: BustRecipe = {
   outfit: () => [],
 };
 
-/** The built skin's hair edits: the far LOD adds the ears as blades its 2.4 cm cell can hold
- *  (features, and with them the cartilage graft, are not sculpted there: the pointed ear, the
- *  elf's signature, was missing at LOD2). */
-export function builtHair(scalp: Field, lod: number): SculptEdit[] {
-  return [
-    ...hairBaseEdits(scalp, lod),
-    ...(lod === 2
-      ? farEar(SK, GRAFT, ELF_BUST.cells.head[2], { root: 0.8, tip: 0.5, color: C.skin })
-      : []),
-  ];
-}
+/** The far LOD's hairline: the built one, off the ears. A cell thick there, they stand out of the
+ *  7 mm it keeps clear. */
+export const farHairline: Field = (p) =>
+  Math.max(
+    hairline(p),
+    Math.min(
+      Math.abs(p[1]) - Math.abs(SK.tragion[1]) - 0.002,
+      SK.tragion[0] + 0.012 - p[0],
+      SK.earTip[2] + 0.01 - p[2],
+    ),
+  );
 
 export function buildElf(ctx: BuildContext): void {
   const { skin, form } = buildDraped(ctx, ELF_BUST, {
     outfit: ELF_OUTFIT,
     body: bodyEdits,
+    farEars: () => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35)),
     // (The far head has no cards: its scalp paint is the hair itself, not the shade under it.)
-    built: {
-      hair: builtHair,
-      ...(ctx.lod === 2
-        ? { scalp: [{ line: (p: V) => hairline(p) - 0.006, color: FAR_TONE }] }
-        : {}),
-    },
+    built:
+      ctx.lod === 2 ? { scalp: [{ line: (p: V) => farHairline(p) - 0.006, color: FAR_TONE }] } : {},
   });
-  browPart(ctx, ELF_BUST, SK, skin, mix(C.hairRoot, C.cavity, 0.55), {
+  browPart(ctx, ELF_BUST, SK, skin, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1), {
     thick: 0.003,
     long: 0.0085,
   });

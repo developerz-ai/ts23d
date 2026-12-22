@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createRng, dmath, sculptField, sdf, slopeWithJump, type Vec3 } from '@developerz.ai/ts23d';
+import { createRng, dmath, scalpGuides, sculptField, type Vec3 } from '@developerz.ai/ts23d';
 import { hairSculpt, scalpOf } from './hair.ts';
 import { beardBody, moustacheOf } from './hair-beard.ts';
+import { faceCardStyle } from './hair-strands.ts';
 import { faceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 import { DWARF } from './races.ts';
@@ -86,17 +87,28 @@ describe('face beard', () => {
 });
 
 describe('hair roots', () => {
-  it('mesh every sample of the field: its sign jumps at the edges of the skin', () => {
-    const hair = hairSculpt(head, { cut: 'short', beard: 'full', root, tip }, 1);
-    if (!hair) throw new Error('no hair');
-    const cell = 0.004 * s;
-    const bound = slopeWithJump(hair.jump, cell);
-    const at = (lipschitz: number) =>
-      sdf({ field: hair.field, bounds: hair.box, resolution: cell, color: root, lipschitz });
+  it('lie on every sample of the field: its sign jumps at the edges of the skin', () => {
+    const st = { cut: 'short', beard: 'full', root, tip } as const;
+    const hair = hairSculpt(head, st, 1);
+    // The style a bust's cards and guides are grown from, as it comes.
+    const style = hair && faceCardStyle(head, st, hair, hair.field, Number.NEGATIVE_INFINITY);
+    if (!style) throw new Error('no hair');
+    const [layer] = style.layers;
+    if (!layer) throw new Error('no layer');
+    const { field, bounds, cell, comb, lipschitz } = style;
+    const rooted = (slope: number | undefined) =>
+      scalpGuides({
+        field,
+        bounds,
+        cell,
+        comb,
+        ...(slope === undefined ? {} : { lipschitz: slope }),
+        layer: { region: layer.region, density: 200, length: layer.length },
+        segments: 1,
+        rng: createRng(1),
+      }).surface;
     // 1e6: no block is far enough to be skipped.
-    const all = at(1e6);
-    expect(at(1.25).positions).not.toEqual(all.positions);
-    expect(at(bound)).toEqual(all);
+    expect(rooted(lipschitz)).toEqual(rooted(1e6));
   }, 60_000);
 });
 

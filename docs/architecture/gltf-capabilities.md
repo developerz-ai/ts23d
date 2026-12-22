@@ -89,8 +89,9 @@ a socket with `data: { bone }` rides that joint (props in a hand, a saddle on th
 
 Morph targets are sparse POSITION accessors (only moved vertices are stored), named in
 `extras.targetNames`, default weight 0. Clips (export/clips.ts) follow `rest` and `run`: keys are
-relative to rest (rotation turns from the rest pose, translation offsets it, `weights` drive a
-part's morphs); one sampler serves every LOD tree. QA `skin` fails sums off 1 by > 1e-3, anything
+relative to rest (rotation turns from the rest pose, translation offsets it in the frame of the
+parent the recipe gave the part, whatever merging hangs it on, `weights` drive a part's morphs); one
+sampler serves every LOD tree. QA `skin` fails sums off 1 by > 1e-3, anything
 but 4 influences, joints outside the skeleton, bones that drive nothing, skinned parts under a
 moving pivot, bones over `budget.bones` (default 64). The manifest lists `skeleton`, `clips`
 (name, seconds, loop, root speed m/s) and `hitboxes` (bone, radius, cap distance, coverage ≥ 95 %).
@@ -288,7 +289,8 @@ plastic (ABS) 1050, leather 860, canvas 600 (effective), ice 917, snow 300, sand
 gravel 1700, mud 1700, rock strata 2300, cliff 2700, moss 400, grass 300, bark (oak/pine/birch) 500, lava 2800, asphalt 2300. `plain` is untyped paint: 1000 (water) as the honest unknown;
 map it per recipe, `physics: { density: { plain: 7850 } }`. A project material gives its own,
 `defineMaterial({ …, density: 7850 })`, else 1000. Order: the part's `density`, the recipe's, the
-material's, the table. Table: `src/physics/density.ts`.
+material's, the table. A recipe names a project material by its id (`density: { teak_deck: 650 }`) or
+all of them as `custom`; the id wins. Table: `src/physics/density.ts`.
 
 Friction (static / dynamic, dry, engineeringtoolbox.com "Friction and Friction Coefficients") and
 restitution (typical rigid-body values, approximate): steel 0.74 / 0.57 / 0.5, cast iron 1.1 / 0.15,

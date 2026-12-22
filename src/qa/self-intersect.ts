@@ -143,10 +143,23 @@ export class SelfCrossings {
   /** The pairs that cross at rest, or with the vertices at `posed`, as triangle numbers
    *  a, b, a, b, … */
   at(posed?: Float32Array): number[] {
-    const nodes = posed ? refitBvh(this.nodes, posed, this.indices) : this.nodes;
-    const { order, tri } = nodes;
-    const { ids } = this;
+    const { order } = this.nodes;
     const out: number[] = [];
+    this.each(posed, (i, j) => out.push(order[i] ?? 0, order[j] ?? 0));
+    return out;
+  }
+
+  /** How many pairs cross, without a list of them. */
+  count(posed?: Float32Array): number {
+    let n = 0;
+    this.each(posed, () => n++);
+    return n;
+  }
+
+  private each(posed: Float32Array | undefined, visit: (i: number, j: number) => void): void {
+    const nodes = posed ? refitBvh(this.nodes, posed, this.indices) : this.nodes;
+    const { tri } = nodes;
+    const { ids } = this;
     eachPair(nodes, (i, j) => {
       const a = ids[j * 3];
       const b = ids[j * 3 + 1];
@@ -155,9 +168,8 @@ export class SelfCrossings {
         const id = ids[k];
         if (id === a || id === b || id === c) return;
       }
-      if (trianglesCross(tri, i * 9, j * 9)) out.push(order[i] ?? 0, order[j] ?? 0);
+      if (trianglesCross(tri, i * 9, j * 9)) visit(i, j);
     });
-    return out;
   }
 }
 

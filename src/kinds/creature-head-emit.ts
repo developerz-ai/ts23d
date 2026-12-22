@@ -4,12 +4,14 @@
 
 import { type BuildContext, dmath, type Mesh, merge, place, type Vec3 } from '../core/index.ts';
 import type { StripId } from '../material/index.ts';
+import type { Field } from '../primitives/index.ts';
 import { type Bones, headToWorld } from './creature-bones.ts';
 import { headPaint, palette } from './creature-coat.ts';
 import { mixRgb, smoothstep, v3 } from './creature-curve.ts';
 import { headDetail } from './creature-detail.ts';
 import { earMesh } from './creature-ears.ts';
 import { eyeball } from './creature-eye.ts';
+import { farHead } from './creature-far-head.ts';
 import { HAIR_PHYSICS, headLie } from './creature-fur.ts';
 import type { headEdits } from './creature-head.ts';
 import { creatureHeadFur, type HeadBare, headBare } from './creature-head-fur.ts';
@@ -28,6 +30,9 @@ export interface HeadParts {
   /** Head sculpt cell, metres; hero tier on. */
   readonly hres: number;
   readonly hero: boolean;
+  /** The body's field, whose neck a measured far head grows out of; null where a recipe sculpts forms
+   *  of its own on the head (`options.head`): only the sculpt carries those. */
+  readonly trunk: Field | null;
   readonly names: {
     readonly head: string;
     readonly headFur: string;
@@ -59,6 +64,7 @@ export function emitHead(ctx: BuildContext, q: HeadParts, strip?: StripId): Head
   };
   const tone = { reach: hres * 5, lie: headLie };
   const hp = headPaint(b, spec);
+  const bare = headBare(l, spec);
   const { centre, r } = l.eye;
   // LOD2: no eyeballs; a dark painted eye where the orbit is.
   const colour =
@@ -70,13 +76,21 @@ export function emitHead(ctx: BuildContext, q: HeadParts, strip?: StripId): Head
             smoothstep(r * 1.6, r * 0.9, v3.len(v3.sub([p[0], Math.abs(p[1]), p[2]], centre))),
           )
       : hp;
-  const piece = sculptPiece({
-    ...base,
-    edits: lod === 2 ? [...he.edits, ...he.jaw] : he.edits,
-    ...look(tone, colour),
-    detail: lod === 0 ? headDetail(l, hres) : [],
-  });
-  const skin = piece.mesh;
+  const flat =
+    lod === 2 && q.trunk
+      ? farHead(b, spec, l, q.trunk, (p) => colour(p, spec.colours.coat), c.nose, strip)
+      : null;
+  const piece = flat
+    ? null
+    : sculptPiece({
+        ...base,
+        edits: lod === 2 ? [...he.edits, ...he.jaw] : he.edits,
+        ...look(tone, colour),
+        detail: lod === 0 ? headDetail(l, hres) : [],
+      });
+  // (One of the two is always there.)
+  const skin = flat ?? piece?.mesh;
+  if (!skin) return bare;
   // The cup is pale fur at its rim and dark skin in its pit; the back carries the head's paint.
   const cup = mixRgb(c.belly, [0, 0, 0], 0.15);
   const ears = earMesh(
@@ -92,20 +106,18 @@ export function emitHead(ctx: BuildContext, q: HeadParts, strip?: StripId): Head
   );
   // Fur grows on the skin and the ears, not on the lids or the teeth.
   const furred = ears ? merge([skin, ears]) : skin;
-  const lids = lod < 2 ? lidMesh(l.eye, lod === 0 ? 0 : 1, piece.field, piece.color, strip) : null;
+  const lids =
+    piece && lod < 2 ? lidMesh(l.eye, lod === 0 ? 0 : 1, piece.field, piece.color, strip) : null;
   const bareParts = [lids, he.teeth].filter((m): m is Mesh => m !== null);
   const local = bareParts.length > 0 ? merge([furred, ...bareParts]) : furred;
   const mesh = rig.head(place(local, { pitch: h.pitch }), lod);
-  ctx.part(names.head, heroTag(mesh, hero, pitchedSource(piece, h.pitch, [0, 0, 0], skin)), {
-    at: h.atlas,
-    density,
-  });
-  const bare = headBare(l, spec);
+  const tagged = piece ? heroTag(mesh, hero, pitchedSource(piece, h.pitch, [0, 0, 0], skin)) : mesh;
+  ctx.part(names.head, tagged, { at: h.atlas, density });
   if (spec.cards !== false) {
     const fur = creatureHeadFur(furred, spec, bare, {
       lod,
       rng: ctx.rng.fork('head-fur'),
-      field: piece.field,
+      ...(piece ? { field: piece.field } : {}),
       ...spec.fur,
     });
     if (fur)

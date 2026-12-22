@@ -175,11 +175,11 @@ function lampPost(lod: Lod): { post: Mesh; glass: Mesh } {
     strip: 'glass',
   });
   if (lod === 2)
-    // Far: the post's ends sit on the platform and in the lantern, the lantern's top under its
-    // cap: no faces there.
+    // Far: the post stands on the platform and runs up through the lantern into its cap (it
+    // carries both), the lantern's top is under the cap: no faces there.
     return {
       post: merge([
-        box({ size: [0.12, 0.12, 2.7], color: chocolate, omit: ['bottom', 'top'] }),
+        box({ size: [0.12, 0.12, 3.16], color: chocolate, omit: ['bottom', 'top'] }),
         box({ size: [0.4, 0.4, 0.2], at: [0, 0, 3.14], color: chocolate }),
       ]),
       glass: box({
@@ -628,16 +628,17 @@ export const station_halt = defineAsset({
     });
 
     // ---- canopy: corrugated sheets and a glazed band (canopy.ts), valance, columns.
+    const canopy = canopyRoof(
+      {
+        wall: [B_X1, CAN_Z_WALL + 0.08],
+        front: [CAN_X1, CAN_Z_FRONT + 0.06],
+        halfY: CAN_Y,
+        thick: 0.1,
+      },
+      lod,
+    );
     const cn: Mesh[] = [
-      canopyRoof(
-        {
-          wall: [B_X1, CAN_Z_WALL + 0.08],
-          front: [CAN_X1, CAN_Z_FRONT + 0.06],
-          halfY: CAN_Y,
-          thick: 0.1,
-        },
-        lod,
-      ),
+      canopy.deck,
       // Eaves girder on the column heads.
       box({
         size: [0.16, 2 * CAN_Y, 0.2],
@@ -708,6 +709,7 @@ export const station_halt = defineAsset({
       { density: 600 },
       canopyWear(ctx.rng.fork('canopy-wear'), { wallX: B_X1, edgeX: CAN_X1 }),
     );
+    part('canopy_glass', canopy.glass, { surface: 'glass', shell: 0.006 });
 
     const colTop = canZ(COL_X) - 0.24;
     const colSegs = ctx.pick([12, 8, 5]);

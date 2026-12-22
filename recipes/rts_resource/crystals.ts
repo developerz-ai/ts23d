@@ -9,15 +9,19 @@ import {
   hex,
   type Lod,
   type Mesh,
+  mappedOnto,
   merge,
   normalize,
   place,
   type Rng,
   scale,
+  stripRect,
   sub,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { cut, type Facet, facets, type Plane, plane } from '../_lib/rts/facets.ts';
+import { STRIP_INSET, trueBand } from '../_lib/terrain/strip-inset.ts';
+import { SUNSTONE_FACE } from './strips.ts';
 
 /** Deep in the rock, the body of the crystal, its lit point, and a fresh break. */
 const DEEP = hex('#4a1c05');
@@ -86,29 +90,55 @@ export function crystal(lod: Lod, r: number, h: number, state: CrystalState, rng
   const solid = (extra: Plane): Facet[] => cut(box, [...planes, extra]);
   const level = (f: Facet, up: 1 | -1): boolean => f.n[2] * up > 0.999;
   // The band shows up close, on the big ones.
-  if (lod > 0 || r < 0.12)
-    return facets(solid({ n: [0, 0, -1], d: -root }), {
-      rim: 0,
-      color: tone,
-      strip: 'plastic',
-      skip: (f) => level(f, -1),
-    });
+  if (lod > 0 || r < 0.16)
+    return faced(
+      facets(solid({ n: [0, 0, -1], d: -root }), {
+        rim: 0,
+        color: tone,
+        strip: SUNSTONE_FACE,
+        skip: (f) => level(f, -1),
+      }),
+      rng,
+    );
   const foot = cut(box, [...planes, { n: [0, 0, 1], d: waist }, { n: [0, 0, -1], d: -root }]);
-  return merge([
-    facets(foot, {
-      rim: 0,
-      color: tone,
-      strip: 'plastic',
-      skip: (f) => level(f, 1) || level(f, -1),
-    }),
-    facets(solid({ n: [0, 0, -1], d: -waist }), {
-      rim: r * 0.16,
-      color: tone,
-      strip: 'plastic',
-      skip: (f) => level(f, -1),
-    }),
-  ]);
+  return faced(
+    merge([
+      facets(foot, {
+        rim: 0,
+        color: tone,
+        strip: SUNSTONE_FACE,
+        skip: (f) => level(f, 1) || level(f, -1),
+      }),
+      facets(solid({ n: [0, 0, -1], d: -waist }), {
+        rim: r * 0.16,
+        color: tone,
+        strip: SUNSTONE_FACE,
+        skip: (f) => level(f, -1),
+      }),
+    ]),
+    rng,
+  );
 }
+
+/** Lays the inside (strips.ts) on a crystal along +Z: along each face, whole across it. */
+function faced(m: Mesh, rng: Rng): Mesh {
+  const rect = stripRect(SUNSTONE_FACE);
+  const uvs = new Float32Array(m.uvs.length);
+  const start = rng.fork('inside').next();
+  for (let v = 0; v < m.positions.length / 3; v++) {
+    const at = (a: Float32Array, k: number): number => a[v * 3 + k] ?? 0;
+    const [nx, ny] = [at(m.normals, 0), at(m.normals, 1)];
+    const l = dmath.hypot(nx, ny) || 1;
+    // Across the face: square to its way out, level. No face is wider than the row.
+    const across = (at(m.positions, 1) * nx - at(m.positions, 0) * ny) / l;
+    const share = Math.min(1, Math.max(0, 0.5 + across / BAND));
+    uvs[v * 2] = rect.u0 + (at(m.positions, 2) / rect.metres + start) * (rect.u1 - rect.u0);
+    uvs[v * 2 + 1] = rect.v0 + (STRIP_INSET + share * (1 - 2 * STRIP_INSET)) * (rect.v1 - rect.v0);
+  }
+  return mappedOnto({ ...m, uvs }, SUNSTONE_FACE);
+}
+/** Metres across the painted part of the strip's row. */
+const BAND = trueBand(0.6);
 
 /** Yaw and pitch that tilt +Z onto direction d. */
 export const aim = (d: Vec3): { yaw: number; pitch: number } => {
@@ -157,9 +187,17 @@ export function cluster(lod: Lod, c: Cluster, state: CrystalState, rng: Rng): Me
     );
   }
   if (lod === 0)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       const seed = rng.fork(`needle_${i}`);
-      grow(seed.range(0.34, 0.6), seed.range(0.035, 0.06), 0.7, c.h * 0.11, 'whole', seed);
+      grow(
+        seed.range(0.34, 0.6),
+        seed.range(0.035, 0.06),
+        0.7,
+        c.h * 0.11,
+        // The crew that sheared the big ones took these with them.
+        state === 'whole' ? 'whole' : 'stub',
+        seed,
+      );
     }
   return merge(out);
 }

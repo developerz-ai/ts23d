@@ -21,8 +21,8 @@ afterAll(builtinMaterialsOnly());
 const sheet = paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, []);
 const CELL = 64;
 
-const asset = (build: Parameters<typeof defineAsset>[0]['build']): CompiledAsset =>
-  compile(defineAsset({ name: 'a', kind: 'prop', budget: { triangles: [99, 99, 99] }, build }));
+const asset = (build: Parameters<typeof defineAsset>[0]['build'], name = 'a'): CompiledAsset =>
+  compile(defineAsset({ name, kind: 'prop', budget: { triangles: [99, 99, 99] }, build }));
 
 const oakBox = asset((ctx) =>
   ctx.part('wood', box({ size: [1, 1, 1], color: [1, 1, 1], strip: 'oak' })),
@@ -105,25 +105,21 @@ describe('contact sheet base colour (D297)', () => {
     );
   });
 
-  it('keeps the untextured output pixel for pixel when `sheet` is omitted', () => {
-    const mixed = compile(
-      defineAsset({
-        name: 'mixed',
-        kind: 'prop',
-        budget: { triangles: [100, 100, 100] },
-        build: (ctx) => {
-          ctx.part('wood', box({ size: [1, 1, 1], color: [1, 1, 1], strip: 'oak' }));
-          ctx.part('pane', box({ size: [0.2, 2, 2], color: [0.5, 0.7, 0.9] }), {
-            parent: 'wood',
-            surface: 'glass',
-          });
-        },
-      }),
-    );
-    // Hashes of the decoded pixels from the renderer before D297 (vertex colour only).
+  const mixed = asset((ctx) => {
+    ctx.part('wood', box({ size: [1, 1, 1], color: [1, 1, 1], strip: 'oak' }));
+    ctx.part('pane', box({ size: [0.2, 2, 2], color: [0.5, 0.7, 0.9] }), {
+      parent: 'wood',
+      surface: 'glass',
+    });
+  }, 'mixed');
+
+  it('keeps the contact sheet of before D297 pixel for pixel when `sheet` is omitted', () => {
     expect(sha(decodePng(contactSheet(mixed, { cell: 64 })).data)).toBe(
       '39c35267491b13d33c2b9ea7f3861052586025d5debfb429c6195aa0ce583fe2',
     );
+  });
+
+  it('pins the thumbnail without a sheet, in the framing it has today', () => {
     expect(sha(decodePng(thumbnail(mixed, { size: 48 })).data)).toBe(
       'ddeda0c4676eb3b41e1afea14b57e8afdea9c8208fb411ad2129232ba6e744bf',
     );

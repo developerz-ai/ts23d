@@ -175,7 +175,7 @@ const LAYOUTS: Readonly<Record<Engine, EngineLayout>> = {
     out: 'SourceArt/ts23d',
     ignore: [],
     naming: `${FILES}; import lod0.glb with Interchange into /Game/ts23d/<asset>`,
-    colliders: '--physics: UCX_<pivot>_NN convex hulls → simple collision',
+    colliders: '--physics: UCX_<render mesh>_NN convex hulls → simple collision',
     lods: 'lod0.glb as the mesh (Nanite optional), lod1/lod2 into LOD slots',
     clips: `${CLIPS}; each clip becomes an AnimSequence on the imported skeleton`,
     docs: [

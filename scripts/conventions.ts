@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { budgetBandChecks, warnBands } from './budget-bands.ts';
 import { readPages } from './changelog.ts';
 import { brandChecks } from './conventions-brand.ts';
+import { clockLimits, clockSources } from './conventions-clock.ts';
 import { citationSources, defectCitations } from './conventions-defects.ts';
 import { changelogDocs } from './conventions-docs.ts';
 import { command } from './lib/command.ts';
@@ -277,6 +278,7 @@ if (import.meta.main) {
   const violations = [
     ...src.flatMap(bareErrors),
     ...brandChecks([...src, ...scripts]),
+    ...(await clockSources()).flatMap(clockLimits),
     ...[...src, ...scripts].filter((s) => !s.file.endsWith('/index.ts')).flatMap(missingHeader),
     ...errorsDoc(src, await read('docs/architecture/errors.md')),
     ...[...recipes, ...src.filter((s) => s.file.startsWith('src/kinds/'))].flatMap(decimatesCode),

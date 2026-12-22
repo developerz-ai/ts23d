@@ -9,6 +9,7 @@ import { box } from '../primitives/index.ts';
 import { BinWriter } from './bin-writer.ts';
 import { readGlbChunks } from './finish-glb.ts';
 import { toGlb, toLodGlb } from './glb.ts';
+import { toInstancedGlb } from './instancing.ts';
 
 const c: [number, number, number] = [0.6, 0.5, 0.4];
 
@@ -39,6 +40,23 @@ const plain = compile(
 );
 
 describe('GLB writer inputs', () => {
+  it('refuses a NaN colour, skin weight or morph delta: quantised or sparse, it became a 0', () => {
+    const cube = box({ size: [1, 1, 1], color: c });
+    const n = cube.positions.length / 3;
+    const bad = (length: number): Float32Array => new Float32Array(length).fill(NaN, 4, 5);
+    const skin = { joints: new Uint16Array(n * 4), weights: bad(n * 4) };
+    for (const [what, mesh] of [
+      ['colour', { ...cube, colors: bad(n * 3) }],
+      ['skin weight', { ...cube, ...skin }],
+      ["morph 'jaw' delta", { ...cube, morphs: [{ name: 'jaw', positions: bad(n * 3) }] }],
+    ] as const) {
+      const says = new RegExp(`T3D_RECIPE_INVALID.*${what} NaN at vertex 1`);
+      const parts = plain.parts.map((p) => ({ ...p, mesh }));
+      expect(() => toGlb({ ...plain, parts })).toThrow(says);
+      expect(() => toInstancedGlb({ name: 'yard', base: mesh, sets: [] })).toThrow(says);
+    }
+  });
+
   it('refuses NaN or Infinity in accessor data', () => {
     const bin = new BinWriter();
     expect(() => bin.accessor(new Float32Array([0, Number.NaN, 0]), 'VEC3')).toThrow(

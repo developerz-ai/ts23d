@@ -6,22 +6,28 @@ import {
   box,
   hex,
   type Mesh,
+  merge,
   place,
   prism,
-  stripRect,
   text,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { cutToBoard } from '../_lib/surface/sheet-map.ts';
 import { hexHead } from '../_parts/hex_bolt.ts';
 import { METRIC } from '../_parts/metric.ts';
 import { GRIP_X } from './clamp.ts';
 import { PEG, X } from './links.ts';
+import { OAK_FACE, oakEnd } from './oak.ts';
 import { CAST, FROM, type Lod, openTube, painted, solid, TO, turned, type Wear } from './turned.ts';
 
 const PAPER = hex('#e6e4dc');
 const INK = hex('#1d2329');
-const OAK = hex('#e2bd8a');
+/** Oiled oak, no two boards the same shade. */
+const OAK = hex('#a57d50');
+const SHADES: readonly Vec3[] = [OAK, hex('#96693f'), hex('#b28b5c')];
+/** Workshop dirt lies in the joints: the eased arrises keep this share of the board's tone. */
+const GRIMED = 0.3;
 
 /** The base in section (y, z): a flat bench block with its front edge sloped back 50 degrees. */
 const TOP = 0.06;
@@ -63,30 +69,144 @@ export function stand(ctx: BuildContext, z: number, wear: Wear): void {
   ctx.part('stand_socket', solid(housing(z, lod, wear)));
 }
 
-/** The oak block, its grain running the block's length (a prism's own UVs run round it). */
+/** Where one board of the block ends and the next begins, in y: the front one carries the slope. */
+const JOINTS = [-0.15, -0.036, 0.04, 0.12] as const;
+const OAK_END = oakEnd(JOINTS.map((y) => y - JOINTS[0]));
+/** How far the arrises along a joint are planed off (m): the groove a finger feels. */
+const EASED = 0.0032;
+
+/**
+ * The bench block: three oak boards jointed edge to edge, each with its own grain and shade, the arris
+ * at every joint eased off so that it shows. (One slab wore the strip's floor boards, joints and all.)
+ */
 function plinth(lod: Lod): Mesh {
-  const m = place(
-    prism({
-      profile: lod === 2 ? FAR : SECTION,
-      plane: 'yz',
-      depth: X1 - X0,
-      centred: false,
-      color: OAK,
-      strip: 'oak',
+  const whole = lod === 2 ? FAR : SECTION;
+  return merge(
+    JOINTS.slice(1).map((to, i) => {
+      const from = JOINTS[i] ?? to;
+      const cut = whole.filter(([y, z]) => y > from && y < to && z > 0);
+      const [left, right] = [i === 0, i === JOINTS.length - 2];
+      const e = lod === 2 ? 0 : EASED;
+      const profile: Vec2[] = [
+        [from, 0],
+        [to, 0],
+        ...(right
+          ? []
+          : ([
+              [to, TOP - e],
+              [to - e, TOP],
+            ] as Vec2[])),
+        ...(right && lod === 2
+          ? ([[to, TOP]] as Vec2[])
+          : right
+            ? ([[to, TOP - 0.004]] as Vec2[])
+            : []),
+        ...cut,
+        ...(left
+          ? lod === 2
+            ? []
+            : ([[from, 0.003]] as Vec2[])
+          : ([
+              [from + e, TOP],
+              [from, TOP - e],
+            ] as Vec2[])),
+      ];
+      const board = place(
+        prism({
+          profile,
+          plane: 'yz',
+          depth: X1 - X0,
+          centred: false,
+          color: SHADES[i] ?? OAK,
+          strip: 'oak',
+        }),
+        { at: [X0, 0, 0] },
+      );
+      return grained(lod === 2 ? shown(board, from, to) : grimed(board), lod, i);
     }),
-    { at: [X0, 0, 0] },
   );
-  const row = stripRect('oak');
-  const uvs = m.uvs.slice();
-  for (let v = 0; v < uvs.length / 2; v++) {
-    const [x, y, z] = [0, 1, 2].map((k) => m.positions[v * 3 + k] ?? 0) as [number, number, number];
-    const end = Math.abs(m.normals[v * 3] ?? 0) > 0.5;
-    // Across the grain: round the block from the foot of its slope to the back edge.
-    const across = end ? z / 0.3 : (y + z + 0.15) / 0.36;
-    uvs[v * 2] = row.u0 + ((end ? y : x) / row.metres) * (row.u1 - row.u0);
-    uvs[v * 2 + 1] = row.v0 + (0.04 + 0.92 * across) * (row.v1 - row.v0);
+}
+
+/** Metres down the plank and across it where each board was cut from it: no two alike. */
+const CUT_FROM: readonly Vec2[] = [
+  [0, 0],
+  [0.37, 0.004],
+  [0.71, 0.05],
+];
+
+/** Board `i` with its grain along X, up the slope and on over the top; its ends show the rings. */
+function grained(m: Mesh, lod: Lod, i: number): Mesh {
+  const [along, start] = CUT_FROM[i] ?? [0, 0];
+  const across = lod === 0 ? start : 0;
+  const from = i === 0 ? FOOT[0] + RISE.y - LONG : (JOINTS[i] ?? 0);
+  const split = (ends: boolean): Mesh => {
+    const kept: number[] = [];
+    for (let t = 0; t < m.indices.length; t += 3)
+      if (Math.abs(m.normals[(m.indices[t] ?? 0) * 3] ?? 0) > 0.9 === ends)
+        kept.push(...m.indices.slice(t, t + 3));
+    return { ...m, indices: Uint32Array.from(kept) };
+  };
+  // Far: one row holds the whole board, so nothing is cut.
+  const spread: Vec2 = (
+    [
+      [1, 1],
+      [2, 2.3],
+      [4, 4.6],
+    ] as const
+  )[lod];
+  const faces = cutToBoard(
+    split(false),
+    OAK_FACE,
+    ([x, y, z], n) => [
+      along + x - X0,
+      // The underside lies on the bench: a sliver of the board does for it, uncut.
+      n[2] < 0 && z < 1e-6
+        ? (y - from) / 9
+        : across +
+          (i === 0 && y < FOOT[0] + RISE.y ? Math.max(0, y - FOOT[0]) / UP.y : y - from) +
+          // Down the back edge the board goes on.
+          (y > JOINTS[3] - 1e-6 ? TOP - z : 0),
+    ],
+    spread,
+  );
+  const ends = cutToBoard(
+    split(true),
+    OAK_END,
+    ([, y, z]) => [y - JOINTS[0], z],
+    lod === 0 ? [1, 1] : [1, 2],
+  );
+  return merge([faces, ends]);
+}
+
+/** The board with dirt on its eased arrises: the narrow faces that slope down into a joint. */
+function grimed(m: Mesh): Mesh {
+  const colors = new Float32Array(m.colors);
+  for (let v = 0; v < m.positions.length; v += 3) {
+    const [y, z] = [m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+    const [ny, nz] = [Math.abs(m.normals[v + 1] ?? 0), m.normals[v + 2] ?? 0];
+    const beside = JOINTS.slice(1, -1).some((j) => Math.abs(y - j) < EASED + 1e-6);
+    if (!beside || z < TOP - EASED - 1e-6 || ny < 0.5 || nz < 0.5) continue;
+    for (let k = 0; k < 3; k++) colors[v + k] = (colors[v + k] ?? 0) * GRIMED;
   }
-  return { ...m, uvs };
+  return { ...m, colors };
+}
+
+/** A far board without the faces nobody sees: its underside, and where it meets the next one. */
+function shown(m: Mesh, from: number, to: number): Mesh {
+  const hidden = (t: number): boolean => {
+    const at = (axis: 1 | 2, v: number): boolean =>
+      [0, 1, 2].every(
+        (k) => Math.abs((m.positions[(m.indices[t + k] ?? 0) * 3 + axis] ?? 0) - v) < 1e-6,
+      );
+    return at(2, 0) || (from > JOINTS[0] && at(1, from)) || (to < JOINTS[3] && at(1, to));
+  };
+  const kept = Array.from({ length: m.indices.length / 3 }, (_, i) => i * 3).filter(
+    (t) => !hidden(t),
+  );
+  return {
+    ...m,
+    indices: Uint32Array.from(kept.flatMap((t) => [...m.indices.slice(t, t + 3)])),
+  };
 }
 
 /** The slope, bottom to top: its foot, its length and its direction in (y, z). */

@@ -46,6 +46,7 @@ function pauldron(lod: Lod): { team: Mesh; lame: Mesh } {
       color: TEAM,
       edge: TEAM,
       under: teamShade(0.3),
+      moulded: 1,
       ...o,
     });
   const cap = lame({
@@ -79,19 +80,22 @@ function pauldron(lod: Lod): { team: Mesh; lame: Mesh } {
 /** The breast in team colour and, near, the belly lames under it; all on the front of the torso. */
 function breast(lod: Lod, on: Surface): { team: Mesh; bone: Mesh[] } {
   const cut = (o: Cut): Mesh =>
-    plate({ lod, on, rows: 1, cols: SEG(lod, 4, 2, 2), color: BONE, ...o });
+    plate({ lod, on, rows: 1, cols: SEG(lod, 4, 2, 2), color: BONE, moulded: 0.6, ...o });
   const red = { color: teamShade(0.92), edge: TEAM, under: teamShade(0.3) };
+  const front = { ...red, half: [0.26, 0.44], lift: [0.022, 0.018] } as const;
+  if (lod === 2) {
+    // Two flat quads that meet at the ring where the breast turns in: one across it cuts into the body.
+    const quad = (from: number, to: number, half: readonly [number, number]): Mesh =>
+      cut({ ...front, from: up(from), to: up(to), half, cols: 1, keel: 0 });
+    return { team: merge([quad(1.0, 1.31, [0.26, 0.4]), quad(1.31, 1.41, [0.4, 0.44])]), bone: [] };
+  }
   const chest = cut({
-    ...red,
-    from: up(lod === 2 ? 1.0 : 1.185),
-    // Far away it stops at the ring where the breast turns in: one flat quad stays on the plate.
-    to: up(lod === 2 ? 1.31 : 1.41),
-    half: [0.26, 0.44],
-    lift: [0.022, 0.018],
-    keel: lod === 2 ? 0 : 0.014,
-    rows: SEG(lod, 3, 2, 1),
+    ...front,
+    from: up(1.185),
+    to: up(1.41),
+    keel: 0.014,
+    rows: SEG(lod, 3, 2, 2),
   });
-  if (lod === 2) return { team: chest, bone: [] };
   // Three lames down the belly, each tucked under the one above; the middle of each is red.
   const lames = (lod === 0 ? [1.13, 1.068, 1.006] : [1.09]).map((z, i) => ({
     from: up(lod === 0 ? z : 1.01),

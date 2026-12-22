@@ -4,7 +4,7 @@
 import { afterAll, describe, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { mockAdapter } from '../neural/index.ts';
+import { mockAdapter, type NeuralAdapter } from '../neural/index.ts';
 import { resolveConfig } from './config.ts';
 import { neuralMain, neuralRun } from './neural-cmd.ts';
 
@@ -122,13 +122,20 @@ export const coin = defineAsset({
     const held = (job: { request: unknown }): boolean =>
       (job.request as { seed: number }).seed === 1;
     const lines: string[] = [];
+    // What was counted as nothing may only be resumed: by now another run may have fetched it.
+    const only: (boolean | undefined)[] = [];
+    const run: NeuralAdapter['run'] = (job) => {
+      only.push(job.resumeOnly);
+      return image.adapter.run(job);
+    };
     const r = await neuralRun(
       f,
-      resolveConfig({ neural: { image: { ...image.adapter, held } } }),
+      resolveConfig({ neural: { image: { ...image.adapter, held, run } } }),
       false,
       { log: (l) => void lines.push(l) },
     );
     expect([r.estimatedCredits, r.filled.length, mock.calls()]).toEqual([30, 2, 2]);
+    expect(only).toEqual([true, undefined]);
     expect(lines.slice(1)).toEqual([
       '~ coin image on mock: paid for already, fetched again at no charge',
       '~ coin image on mock: about 30 credits',

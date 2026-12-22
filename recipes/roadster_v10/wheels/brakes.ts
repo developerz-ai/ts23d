@@ -302,9 +302,9 @@ export function caliper(lod: Lod, o: CaliperOptions): Mesh {
     // Outer face logo plate: a raised hexagon (original emblem), white.
     const plate = lathe({
       profile: [
-        [0, 0.0016],
-        [0.011, 0.0016],
         [0.012, 0],
+        [0.011, 0.0016],
+        [0, 0.0016],
       ],
       segments: 6,
       faceted: true,

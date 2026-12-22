@@ -9,6 +9,8 @@ import {
   cachedField,
   type Field,
   faceMorphs,
+  type Mesh,
+  merge,
   type SculptEdit,
 } from '@developerz.ai/ts23d';
 import { browHairs } from '../face/brow-hairs.ts';
@@ -53,6 +55,11 @@ export interface Draped {
   readonly body: (keep?: Field) => SculptEdit[];
   /** What the built skin changes in the recipe (a far LOD's own hair or face edits). */
   readonly built?: Partial<BustRecipe>;
+  /** How much further down under the clothes the far LOD's neck runs, metres: a coarse cell rounds
+   *  its cut edge back, out of a loose collar's reach. */
+  readonly farNeck?: number;
+  /** The far LOD's ears, joined to its head: a leaf its cell cannot hold (./far-ear.ts). */
+  readonly farEars?: () => Mesh;
 }
 
 /** Builds the bust and its clothes; returns the whole anatomy and the form, for hair to fall round. */
@@ -64,9 +71,10 @@ export function buildDraped(
   const lod = ctx.lod;
   const skin = bustEdits(b, 2, lod).skin;
   const form = bustForm(b, skin.field);
+  const far = lod === 2 ? (d.farNeck ?? 0) : 0;
   const hidden = cachedField((p: V) => {
     const q = form.locate(p);
-    return (d.outfit.shows(q.a) - q.t) * form.length(q.a) + UNDER;
+    return (d.outfit.shows(q.a) - q.t) * form.length(q.a) + UNDER + far;
   }, 14);
   // The far head's mouth and brows, drawn on its mesh (D615), for a bust with far forms. (The lips
   // 0.7 of the way from the skin to their zone's colour: flat, the full colour was brighter than
@@ -93,7 +101,10 @@ export function buildDraped(
       hidden,
       // (On the form and below the neckline: bare skin lies on the form too.)
       covered: (p) => Math.max(form.field(p) - 0.004, hidden(p) - 2 * UNDER),
-      ...(ink ? { farHead: (m) => inked(m, ink) } : {}),
+      farHead: (m) => {
+        const head = ink ? inked(m, ink) : m;
+        return d.farEars ? merge([head, d.farEars()]) : head;
+      },
     },
   );
   const clothes = sewn(

@@ -13,6 +13,7 @@ import { dmath } from '@developerz.ai/ts23d';
 import { add, chain, crease, type Surface, spline, taper, type V } from '../_lib/bust/kit.ts';
 import { browLayers, withBrowComb } from '../_lib/face/brows.ts';
 import type { CardHairStyle } from '../_lib/face/hair-cards.ts';
+import { keepLarge } from '../_lib/face/lod2.ts';
 import { C } from './palette.ts';
 import { skinMesh } from './skin.ts';
 import { H, SK } from './spec.ts';
@@ -142,11 +143,13 @@ export function hairKnot(ctx: BuildContext, skull: Surface): Mesh {
     edits.push(...lock(spline(ctrl, 16), r, 0.0022, r * 0.25, 3));
   }
   // 4.4 mm at LOD0 so the bun's wound turns and the leather wraps read as themselves.
-  return skinMesh(edits, ctx.pick([0.0044, 0.009, 0.022]), {
+  const knot = skinMesh(edits, ctx.pick([0.0044, 0.009, 0.022]), {
     rng: ctx.rng.fork('hair'),
     color: C.hairRoot,
     mirror: false,
   });
+  // (A lock's thin end falls apart at a coarse cell: what broke off hung in the air behind the neck.)
+  return lod === 0 ? knot : keepLarge(knot, 0.05);
 }
 
 /** One tail lock's control path: out of the wraps, back low over the crown, down to the nape. */

@@ -1,7 +1,7 @@
 {
   "asset": "asteroid_c",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -18,17 +18,17 @@
       ]
     },
     "materials": {
-      "score": 6.5,
-      "reason": "Stony rubble with grit; veins with stained edges. The ore's mottling is coarse close up.",
+      "score": 7.3,
+      "reason": "Stony rubble with grit, stained blocks, gold seams and veined crystals; the seam along the back leads the eye. The ore's mottling is coarse close up.",
       "fixes": [
         "finer, more directional metal in the ore"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Broken blocks and creases replace the loaf's smooth crust; some long faces are still soft.",
+      "score": 7.5,
+      "reason": "Broken blocks, ledges and creases along the whole loaf; the round grey end is the last smooth part.",
       "fixes": [
-        "small craters and grooves on the long faces"
+        "a scar or two across the round end"
       ]
     },
     "wear": {
@@ -39,78 +39,78 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "Outline (IoU 0.88 to 0.90), colour and crystals hold at the switch; the far body is a plain faceted loaf without a vein.",
+      "score": 6.8,
+      "reason": "The far loaf is bitten along its edge and its planes differ in value; the gold is short seams, whole but not joined to each other as near by.",
       "fixes": [
-        "a hint of the veins at LOD2"
+        "one long far seam along the back"
       ]
     },
     "technical": {
-      "score": 6.5,
-      "reason": "QA clean. About 17.7k/1.8k/0.31k triangles: still over the rock band, under its recorded ratchet.",
+      "score": 7,
+      "reason": "QA clean, 15.7k/1.3k/0.4k triangles, over the rock band at LOD0 and LOD2 for a reason the README gives.",
       "fixes": [
         "coarser cells away from craters and cracks"
       ]
     }
   },
   "renders": {
-    "hero.png": "3ab980a66180d6420877f7817be1ab9bb8d2bb8609742ca0b93bad408662beee",
-    "sheet.png": "365324586a7a6b3b5e754f414e88ad5ff03b280c6583a6be74f7629c99e6dc6b",
-    "raking.png": "9f600461f177554480d2bb6454833322b91ca9dd405a26914d08ef703a8fad10",
-    "raking_detail.png": "27c71406a3b9f014e46316872f409d3cd2420231f15234fd70f196d33e30a5fd",
-    "lods.png": "3d1d875cd857f86df2841ac0c96873383ea78900919e7afde5ed7868fcf0d79e",
-    "silhouette.png": "4ed2bd43c64df8ae8d812fe0fd84d939b59032e7b688436423cf98638abbd3c0",
-    "value.png": "e3aa84733661677e4fed77e43b288b1a25502e2cb97769adf3b4f98e4b9b959d",
-    "detail.png": "ea5d1f2941b9ba43f9a51b8e85054c67206f196f3cb4e6dc620f17c2e24139d7"
+    "hero.png": "2f0fb903674c206c69d1c99d59be82b9b1595638c44407c6049444b2dc2b5d47",
+    "sheet.png": "33bc016667b7b01112efa1f28f884ceea07ce0bd9c5ba9608263a2093125dad9",
+    "raking.png": "35088ae26f95731c9c5d40dda8c63765c3c5848d2afcb6317931bf3f19c6379c",
+    "raking_detail.png": "c278a0b46449f0f22556d28e5a0f6942e404d286354f93c79ee2690f21b507f5",
+    "lods.png": "9d74dc27bd00d7fc5318a24b3660d829555f93cddae99855c069fa413a52f794",
+    "silhouette.png": "97f6ee85792506aa0b0a21479ae3cd332e1d6290a55002ff595f395c225dc4cd",
+    "value.png": "b7741c45ca5e5d65c7984094a5a14e0550f0199c85e51c076191d1f16548ac2b",
+    "detail.png": "04ee3b10144f614a7c819884b013602561548f50ca8f7eccdc24b730a444f9b0"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.875
+        "iou": 0.89
       },
       {
         "view": "side",
-        "iou": 0.881
+        "iou": 0.903
       },
       {
         "view": "3/4",
-        "iou": 0.897
+        "iou": 0.882
       }
     ],
     "focal": {
-      "peakPart": "ore_crystals",
+      "peakPart": "rock",
       "peak": [
-        549,
-        140
+        221,
+        121
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "ore_crystals",
-          "share": 0.665
+          "part": "rock",
+          "share": 0.625
         },
         {
-          "part": "rock",
-          "share": 0.246
+          "part": "ore_crystals",
+          "share": 0.193
         },
         {
           "part": "ore_veins",
-          "share": 0.089
+          "share": 0.182
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.622,
-      "spread": 0.558,
+      "share": 0.543,
+      "spread": 0.59,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.239,
-      "straightShare": 0.38,
-      "taper": 0.3,
+      "acuteShare": 0.177,
+      "straightShare": 0.414,
+      "taper": 0.147,
       "shape": "friendly"
     }
   }

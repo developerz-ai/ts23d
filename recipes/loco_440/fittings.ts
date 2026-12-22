@@ -34,8 +34,9 @@ import {
 export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
   const { lod, segs, smokeFront } = L;
   const lampZ = BOILER_Z + SMOKEBOX_R + 0.02;
-  // Out in front of the smokebox, clear of the stack's cone (side photo).
-  const cx = smokeFront + 0.27;
+  // Out in front of the smokebox: the stack's funnel reaches over the smokebox door at the height of
+  // the lamp's roof (side photo), and the roof stands 3 cm clear of it.
+  const cx = smokeFront + 0.38;
   const m: Mesh[] = [
     // Platform on the smokebox top, the lamp case, its hipped roof.
     bx(cx - 0.42, cx + 0.36, -0.55, 0.55, lampZ - 0.14, lampZ - 0.06, F.blue),
@@ -230,8 +231,9 @@ export function buildBoards(ctx: BuildContext, L: Layout): void {
     // Stanchions: foot 1 cm into the jacket at its true radius there (wagon-top taper, smokebox),
     // knob on the handrail line (QA connections: feet set at the full barrel radius on the
     // equator stood clear of the jacket 27 cm up, knobs off the sloping rail).
-    if (lod === 0)
-      for (let i = 0; i < 5; i++) {
+    if (lod < 2)
+      // LOD1 keeps the outer two, without their knobs: a rail on nothing hangs in the air.
+      for (const i of lod === 0 ? [0, 1, 2, 3, 4] : [0, 4]) {
         const x = cabFront + 0.3 + ((smokeFront - 0.25 - cabFront - 0.3) * i) / 4;
         const foot = Math.sqrt(dmath.pow(jacketRadius(L, x), 2) - 0.27 * 0.27) - 0.01;
         const t = (x - (cabFront - 0.02)) / (smokeFront - 0.2 - (cabFront - 0.02));
@@ -241,9 +243,12 @@ export function buildBoards(ctx: BuildContext, L: Layout): void {
             from: [x, s * foot, BOILER_Z + 0.27],
             to: [x, s * rail, BOILER_Z + 0.3],
             width: 0.022,
-            segments: 6,
+            segments: lod === 0 ? 6 : 3,
             ...F.brass,
           }),
+        );
+        if (lod > 0) continue;
+        m.push(
           lath({
             profile: [
               [0.028, -0.02],

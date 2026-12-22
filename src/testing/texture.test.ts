@@ -62,6 +62,22 @@ describe('texture assertions — failure cases first', () => {
     expect(run(() => assertNoBleed(s))).toContain('albedo strip row 3: pixel row 48');
   });
 
+  it('assertNoBleed reads every column of a row, and its alpha', () => {
+    // A 4096² sheet with two strips: the second's first row copies the first's in 7 columns of 8.
+    const size = 4096;
+    const h = size * STRIP_H;
+    const albedo = new Uint8Array(size * h * 2 * 4).fill(128);
+    albedo.fill(30, 0, h * size * 4);
+    for (let x = 0; x < size; x++)
+      if (x % 8 !== 0) albedo.fill(30, (h * size + x) * 4, (h * size + x) * 4 + 4);
+    const part = run(() => assertNoBleed({ size, albedo }, { strips: 2 }));
+    expect(part).toContain(`albedo strip row 1: pixel row ${h}`);
+    // One colour all over: only the cutout of strip 2 runs into strip 3.
+    const s = sheet();
+    for (let i = 2 * H * SIZE; i < (3 * H + 1) * SIZE; i++) s.albedo[i * 4 + 3] = 0;
+    expect(run(() => assertNoBleed(s))).toContain('albedo strip row 3: pixel row 48');
+  });
+
   it('assertNoBleed fails a real sheet laid out one pixel row off', () => {
     const s = paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, []);
     const albedo = new Uint8Array(s.albedo);
@@ -100,6 +116,13 @@ describe('texture assertions — passing cases', () => {
     const lined = sheet();
     lined.albedo.fill(30, 3 * H * SIZE * 4, (3 * H + 1) * SIZE * 4);
     expect(run(() => assertNoBleed(lined))).toBe('passed');
+  });
+
+  it('assertNoBleed passes a clean sheet of any size, down to rows of one pixel', () => {
+    for (const size of [512, 256, 128, 64]) {
+      const albedo = new Uint8Array(size * size * 4).fill(128);
+      expect([size, run(() => assertNoBleed({ size, albedo }))]).toEqual([size, 'passed']);
+    }
   });
 
   it('a periodic strip tiles; a clean sheet has no bleed and plausible values', () => {

@@ -50,7 +50,8 @@ export const FOX: CreatureSpec = familyMember(WOLF, {
     // The fox's slim face and big ears, vertical slit pupils (Wikipedia: Red fox, "Senses").
     face: {
       preset: 'canid',
-      muzzle: 0.5,
+      // Nose to stop in side portraits, a little under half the head (at 0.5 it read as a long snout).
+      muzzle: 0.46,
       // Cheek fur flares the winter face into a wedge: broad behind the eyes, the muzzle fine.
       width: 0.56,
       cheek: 0.16,
@@ -74,7 +75,7 @@ export const FOX: CreatureSpec = familyMember(WOLF, {
     coat: 0.026,
     // A fox's coat is an even pile: more of the kind's short undercoat cards, a third of its
     // long guard locks (at the wolf's 520 per m² they stood off this small body as stray wires).
-    fur: { density: 2600, guard: 170 },
+    fur: { density: 2600, guard: 150 },
     pose: { head: 10, neck: 36, tail: 'level' },
   },
 });

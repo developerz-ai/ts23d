@@ -3,9 +3,10 @@
 // coat's sheen and whether the fur cards carry the wear themselves (`cardWear`).
 
 import type { CreatureInfo, Lod, Vec3 } from '@developerz.ai/ts23d';
+import type { CoatOptions } from './wild-coat.ts';
 import type { CardKeep } from './wild-marks.ts';
 import type { Locks, WearSpec } from './wild-paint.ts';
-import type { CoatOptions, GroomLayer, WhiskerOptions } from './wild-parts.ts';
+import type { GroomLayer, WhiskerOptions } from './wild-parts.ts';
 
 export interface BasePoint {
   /** World point and normal of the vertex, its colour so far. */

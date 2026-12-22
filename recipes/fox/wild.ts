@@ -1,9 +1,11 @@
 // The fox's winter outdoors (`Wild`, recipes/_lib/creature/wild.ts): mud on the stockings, wet belly
 // fur, the colour blocks the kind's zones miss, the coat layers.
 
-import { hex } from '@developerz.ai/ts23d';
+import { hex, type Vec3 } from '@developerz.ai/ts23d';
+import { farOutline, farShade } from '../_lib/creature/far-locks.ts';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { faceFur } from '../_lib/creature/wild-head.ts';
+import { legHair } from '../_lib/creature/wild-legs.ts';
 import { grizzle, mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
 import { FOX } from './spec.ts';
 
@@ -51,6 +53,7 @@ export const FOX_WILD: Wild = {
     );
     const [back, belly] = [col.back ?? col.coat, col.belly ?? col.coat];
     const rump = info.bones.tailRoot[0];
+    const under = farShade(H, 0.45);
     // The white tip: the last fifth of the brush, every LOD (the far mesh's cells lost it).
     const tail = info.bones.tail;
     const girth = Math.max(...tail.map((t) => t.r), 0.01);
@@ -70,6 +73,8 @@ export const FOX_WILD: Wild = {
         const chest = smooth(0.35, 0.8, n[0]) * smooth(H * 0.5, H * 0.62, p[2]);
         k = mix(k, belly, chest * smooth(H * 1.0, H * 0.85, p[2]) * 0.85);
         c = mix(k, c, 0.2 + 0.8 * smooth(rump + 0.01, rump - 0.03, p[0]));
+        const s = p[0] > rump ? under(p, n) : 1;
+        c = [c[0] * s, c[1] * s, c[2] * s];
       }
       // Outward-facing skin of the upper limb: red like the flank, not the belly's cream.
       const out = smooth(-0.1, 0.35, n[1] * Math.sign(p[1]));
@@ -93,31 +98,52 @@ export const FOX_WILD: Wild = {
     );
     const brush = (p: readonly [number, number, number]): number =>
       along([p[0], 0, p[2]]) * smooth(0.012, 0, Math.abs(p[1]) - girth);
+    const { rise, feather } = legHair(
+      info.bones.legs.map((l) => l.joints),
+      { height: H, radius: info.bones.limbR, edge: [0.26, 0.6] },
+      29,
+    );
+    const at = (name: string): number =>
+      info.bones.legs.find((l) => l.name === name)?.joints[0]?.[0] ?? 0;
+    const outline = farOutline({ height: H, shoulder: at('fore'), hip: at('hind') });
+    const paw = (p: Vec3): number => smooth(H * 0.02, H * 0.13, p[2]);
+    // Black guard hair over brown wool: a stocking of one black has no hair in it.
+    const [fine, coarse] = [grizzle(0.2), grizzle(0.85, 31)];
     return {
       // Dense and short: a fox's coat is a soft even pile, not a few guard hairs on bare skin.
-      density: 9000,
+      density: 16000,
+      segments: 1,
       // The brush: guard hair three times the body's, standing off the tail all round.
-      length: (p) => 0.007 + 0.013 * smooth(H * 0.35, H * 0.5, p[2]) + 0.04 * brush(p),
-      width: 0.0055,
+      length: (p) => 0.007 + 0.005 * paw(p) + 0.008 * rise(p) + 0.04 * brush(p),
+      // Half its length across, so the cards close over the hide.
+      width: 0.01,
       // Trunk, chest and limbs, short and close on the stockings.
       where: (p, n) =>
         Math.max(
           brush(p),
-          smooth(H * 0.05, H * 0.1, p[2]) *
-            (0.6 + 0.4 * smooth(H * 0.35, H * 0.5, p[2])) *
-            Math.max(smooth(-0.35, 0.05, n[2]), smooth(0.25, 0.6, Math.abs(n[0]))),
+          smooth(H * 0.025, H * 0.06, p[2]) *
+            Math.max(smooth(-0.7, -0.2, n[2]), smooth(0.25, 0.6, Math.abs(n[0]))),
         ),
-      color: grizzle(0.2),
+      color: (p, skin) => mix(coarse(p, skin), fine(p, skin), Math.max(rise(p), brush(p))),
       tone: [0.8, 1.28],
       // Longer guard hair in clumped locks, pale at the tips: the winter coat's loft.
-      guard: { density: 1700, length: 0.034, width: 0.008, tone: [0.76, 1.4] },
-      // Far: a fringe along the back and the brush's ragged edge.
+      // On the stockings no more than their own close pile, but for the feather behind them.
+      guard: {
+        density: 1900,
+        length: (p) =>
+          Math.max(
+            0.008 + 0.006 * paw(p) + Math.max(0.02 * rise(p), 0.012 * feather(p)),
+            0.034 * brush(p),
+          ),
+        width: 0.015,
+        tone: [0.76, 1.4],
+      },
+      // Far: wherever a lock stands in the outline, and the brush's ragged edge.
       far: {
-        density: 700,
-        length: 0.035,
-        width: 0.02,
-        where: (p, n) =>
-          Math.max(brush(p) * 0.8, smooth(0.3, 0.75, n[2]) * smooth(H * 0.86, H * 0.95, p[2])),
+        density: 1500,
+        length: 0.042,
+        width: 0.021,
+        where: (p, n) => Math.max(brush(p) * 0.8, outline(p, n), feather(p) * 0.8),
       },
     };
   },
@@ -128,7 +154,7 @@ export const FOX_WILD: Wild = {
   whiskers: { count: 12, length: 0.05, radius: 0.00045, colour: [0.07, 0.06, 0.055], brow: 0 },
   // The cards carry the wear: each painted from the skin under its root, clotted short in the
   // clay on the paws.
-  cardWear: { mud: 0.55 },
+  cardWear: { mud: 0.8 },
   sheen: [0.14, 0.08, 0.05],
   // The cards back at the coat's value in the path-traced hero: the strand texture averages about
   // 0.9 of the coat (D481; the renderer's strand shading, once 0.7 of a matte surface, is fixed in

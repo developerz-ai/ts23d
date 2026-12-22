@@ -12,6 +12,7 @@ import {
   expectFacePlanes,
   expectInkedFace,
   expectTrueSleeves,
+  expectWholeLids,
 } from './bust-checks.ts';
 
 describe('elf bust', () => {
@@ -24,6 +25,9 @@ describe('elf bust', () => {
 
   it('fails on a melted far face (D551): LOD2 keeps the sockets, nose and lips LOD1 has', () => {
     expectFacePlanes(near, far, ELF_BUST);
+  });
+  it('fails on torn skin beside the far eyes', () => {
+    expectWholeLids(far, ELF_BUST);
   });
   it('fails on grey sleeves (D578): garment UVs hold the strip’s scale on every triangle', () => {
     expectTrueSleeves(near);

@@ -11,8 +11,9 @@ import {
   type StripId,
   sheetFor,
   stripRect,
+  type Vec3,
 } from '@developerz.ai/ts23d';
-import { ARMOUR_PAINT } from './field.ts';
+import { ARMOUR_PAINT, paintOn } from './field.ts';
 
 /** Share of a material's texels that are bare metal, read off the sheet an asset ships with. */
 function bareShare(strip: StripId): number {
@@ -38,4 +39,31 @@ describe('armour paint', () => {
   it('counts bare metal where a strip is bare metal', () =>
     expect(bareShare('brass')).toBeGreaterThan(0.9));
   it('shows no bare metal anywhere', () => expect(bareShare(ARMOUR_PAINT)).toBe(0));
+});
+
+describe('paintOn', () => {
+  const GREEN: Vec3 = [0.1, 0.12, 0.05];
+  const BRASS: Vec3 = [0.5, 0.4, 0.1];
+  /** Share of a mesh's vertices whose V lies in the armour paint's row of the sheet. */
+  const painted = ({ uvs }: { uvs: Float32Array }): number => {
+    const { v0, v1 } = stripRect(ARMOUR_PAINT);
+    let n = 0;
+    for (let i = 1; i < uvs.length; i += 2) if ((uvs[i] ?? 0) > v0 && (uvs[i] ?? 0) < v1) n++;
+    return n / (uvs.length / 2);
+  };
+  const plate = box({ size: [0.4, 0.3, 0.02], color: GREEN });
+
+  it('moves a plate that names no strip onto the paint, at its true scale', () => {
+    expect(painted(plate)).toBe(0);
+    const { uvs } = paintOn(plate, [GREEN]);
+    expect(painted({ uvs })).toBe(1);
+    // 0.4 m of plate takes 0.4 m of paint: U runs over the strip's own metres.
+    const { u0, u1, metres } = stripRect(ARMOUR_PAINT);
+    const us = [...uvs].filter((_, i) => i % 2 === 0);
+    expect(((Math.max(...us) - Math.min(...us)) / (u1 - u0)) * metres).toBeCloseTo(0.4, 4);
+  });
+
+  it('leaves what is painted another colour on its own strip', () => {
+    expect(paintOn(plate, [BRASS]).uvs).toEqual(plate.uvs);
+  });
 });

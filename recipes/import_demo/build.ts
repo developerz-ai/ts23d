@@ -23,8 +23,10 @@ import { type EyeSpec, eyes } from '../_lib/bust/eye.ts';
 import { CUT_Z, L, TORSO } from '../_lib/bust/human/spec.ts';
 import { plinth } from '../_lib/bust/plinth.ts';
 import { torsoEdits } from '../_lib/bust/torso.ts';
+import { lashes } from '../_lib/face/lashes.ts';
 import { onFineStrip, onSkin, SKIN_MATTE, SKIN_ROW } from '../_lib/face/skin-strip.ts';
 import { collarMesh } from './collar.ts';
+import { farHead, inkedHead } from './far.ts';
 import { paintHair, splitHair } from './hair.ts';
 import { neckAtSeam } from './neck.ts';
 import { DYED, demoOutfit } from './outfit.ts';
@@ -66,7 +68,7 @@ export function buildImportDemo(ctx: BuildContext, mode: 'sheet' | 'own'): void 
           seamZ: SEAM_Z,
           color: DYED.linen,
         },
-        ctx.pick([64, 40, 12]),
+        ctx.pick([64, 40, 10]),
         ctx.pick([12, 8, 3]),
       ),
       LINEN,
@@ -95,13 +97,6 @@ export function buildImportDemo(ctx: BuildContext, mode: 'sheet' | 'own'): void 
     lod < 2 ? bakeAo(m, { samples: ctx.pick([14, 9, 6]), radius: 0.08, strength: 0.45 }, all) : m;
   for (const [name, m] of Object.entries(meshes)) ctx.part(name, ao(m));
   ctx.part('plinth', stone.plinth);
-  // The scan's skin on the shared pore strip (micro relief, its own roughness) under a sheen.
-  // The scan's cropped hair repainted as a hair mass, on the matte strip (./hair.ts).
-  if (mode === 'sheet') {
-    const split = splitHair(ao(paintHair(head, ctx.rng.fork('hair'))));
-    ctx.part('head', onSkin(split.skin), { finish: 'skin' });
-    ctx.part('hair', onFineStrip(split.hair, SKIN_MATTE, SKIN_ROW));
-  } else ctx.part('head', head);
   const eye: EyeSpec = {
     centre: toBust(HM08.eye),
     r: 0.0128,
@@ -117,10 +112,31 @@ export function buildImportDemo(ctx: BuildContext, mode: 'sheet' | 'own'): void 
       caruncle: [0.8, 0.5, 0.5],
     },
   };
+  // The scan's skin on the shared pore strip (micro relief, its own roughness) under a sheen.
+  // The scan's cropped hair repainted as a hair mass, on the matte strip (./hair.ts).
+  if (mode === 'sheet') {
+    const painted = paintHair(lod === 2 ? farHead(head) : head, ctx.rng.fork('hair'));
+    const split = splitHair(lod === 2 ? inkedHead(painted) : ao(painted));
+    const skin = onSkin(split.skin);
+    const hairs =
+      lod < 2
+        ? lashes(skin, [eye, { ...eye, centre: [eye.centre[0], -eye.centre[1], eye.centre[2]] }], {
+            color: [0.018, 0.012, 0.009],
+            count: ctx.pick([22, 0, 0]),
+            steps: ctx.pick([18, 8, 0]),
+          })
+        : undefined;
+    ctx.part('head', skin, { finish: 'skin' });
+    if (hairs) ctx.part('lashes', hairs);
+    ctx.part('hair', onFineStrip(split.hair, SKIN_MATTE, SKIN_ROW));
+  } else ctx.part('head', head);
   eyes(ctx, eye, {
-    cell: ctx.pick([0.0017, 0.0034, 0.012]),
+    // (The far ball a bold iris on a few vertices, a little proud of the thinned lids.)
+    cell: ctx.pick([0.0017, 0.0034, eye.r * 0.6]),
     finish: 'cornea',
-    lidShadow: 0.55,
+    lidShadow: lod === 2 ? 0.3 : 0.55,
+    proud: lod === 2 ? eye.r * 0.15 : 0,
+    far: lod === 2,
   });
   // The scan's neck plugs into the collar on the seam plane (and on into the torso's neck).
   ctx.joint('neck', {

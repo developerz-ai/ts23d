@@ -16,6 +16,7 @@ import {
   assertLodSilhouette,
   assertUprightOnGround,
 } from '@developerz.ai/ts23d/testing';
+import { clawRoots } from '../_lib/creature/claw-fixtures.ts';
 import { REAL, WOLF, wolf } from './wolf.ts';
 
 const SLOW = 120_000;
@@ -128,4 +129,12 @@ describe('stance and outline', () => {
     SLOW,
   );
   it('LOD2 keeps the LOD0 outline', () => void assertLodSilhouette(wolf, 0.85), SLOW);
+});
+
+describe('the claws at LOD1', () => {
+  it('are rooted in the toes, the outer ones too (they hung 3.9 mm clear of the paw)', () => {
+    const roots = clawRoots(wolf, 1);
+    expect(roots.length).toBeGreaterThanOrEqual(18);
+    expect(Math.max(...roots)).toBeLessThan(0);
+  });
 });

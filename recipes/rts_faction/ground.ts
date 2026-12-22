@@ -41,6 +41,8 @@ const { x1: X1, y1: Y1 } = PLATE;
 export const ROAD = { x0: -2.6, x1: X1 - 0.35, half: 1.5 } as const;
 /** Tank hardstand centre and half sizes. */
 export const PARK = { x: 7.4, y: -6.8, hx: 3.9, hy: 2.3 } as const;
+/** Middle of the hall in plan. */
+export const HALL: Vec2 = [-8, 0];
 /** The wall's inner line. */
 export const WALL = { x: 13.1, y: -11.2 } as const;
 
@@ -148,7 +150,7 @@ function worn(p: Vec3): number {
 }
 
 /** The hall's plinth, its towers, the deposit's rock and the gravel: ground something lies on. */
-function taken(p: Vec3): number {
+export function taken(p: Vec3): number {
   const inHall = p[0] < -2.4 && p[0] > -13.6 && Math.abs(p[1]) < 7.7;
   const inTower = dmath.hypot(p[0] + 13, Math.abs(p[1]) - 7) < 2.2;
   const inRock = dmath.hypot(p[0] - 7.2, p[1] - 8.3) < 1.9;
@@ -159,21 +161,35 @@ function taken(p: Vec3): number {
   return inHall || inTower || inRock || inWall || inPad || inRoad ? 1 : 0;
 }
 
+/** Ground no ridge of the salt shows on: what is taken, and the earth the hall lays round itself
+ *  (`hall_apron`: 1 m deep before the porch, 2 m at the sides and round the rear towers). */
+const covered = (p: Vec3): number => {
+  const [u, v] = [Math.abs((p[0] - HALL[0] - 1) / 8.3), Math.abs((p[1] - HALL[1]) / 9.8)];
+  const tower = dmath.hypot(p[0] - HALL[0] + 5, Math.abs(p[1] - HALL[1]) - 7);
+  return u * u * u + v * v * v < 1 || tower < 3.2 ? 1 : taken(p);
+};
+
+/** The hall's front plinth line. */
+const FOOT = -3 + 0.32;
+/** Salt blown against the hall's plinth and the inside of the perimeter: name, from, to, reach (m).
+ *  A bank lies on the left of its run (drifts.ts), so each runs with its wall on the right. */
+export const DRIFTS: readonly (readonly [string, Vec2, Vec2, number])[] = [
+  ['hall_l', [FOOT, 7.3], [FOOT, 2.4], 0.7],
+  ['hall_r', [FOOT, -2.4], [FOOT, -7.3], 0.7],
+  ['hall_side', [-11, 7.32], [-3.2, 7.32], 0.8],
+  ['hall_far', [-3.2, -7.32], [-11, -7.32], 0.8],
+  ['wall_x', [WALL.x - 0.26, 3.4], [WALL.x - 0.26, Y1 - 1.2], 0.75],
+  ['wall_y', [2.2, WALL.y + 0.26], [WALL.x - 0.8, WALL.y + 0.26], 0.6],
+];
+
 export function forecourt(ctx: BuildContext): void {
   const fine = unitNoise(valueNoise(ctx.rng.fork('gravel_dust'), { scale: 0.7, octaves: 2 }));
   const fray = unitNoise(valueNoise(ctx.rng.fork('gravel_edge'), { scale: 0.9, octaves: 2 }));
-  const foot = -3 + 0.32;
   ctx.part(
     'ground',
     merge([
-      saltFlat(ctx, worn, taken),
-      // Salt blown against the hall's plinth and the inside of the perimeter.
-      drift(ctx, 'hall_l', [foot, 2.4], [foot, 7.3], 0.7),
-      drift(ctx, 'hall_r', [foot, -7.3], [foot, -2.4], 0.7),
-      drift(ctx, 'hall_side', [-11, 7.32], [-3.2, 7.32], 0.8),
-      drift(ctx, 'hall_far', [-3.2, -7.32], [-11, -7.32], 0.8),
-      drift(ctx, 'wall_x', [WALL.x - 0.26, Y1 - 1.2], [WALL.x - 0.26, 3.4], 0.75),
-      drift(ctx, 'wall_y', [2.2, WALL.y + 0.26], [WALL.x - 0.8, WALL.y + 0.26], 0.6),
+      saltFlat(ctx, worn, covered),
+      ...DRIFTS.map(([key, a, b, deep]) => drift(ctx, key, a, b, deep)),
     ]),
   );
   const bush = saltbush(

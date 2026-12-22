@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ treasure_chest** in 3D](https://developerz-ai.github.io/ts23d/treasure_chest/)<br>38.5k / 6.21k / 702 triangles | [![treasure_chest beauty render](out/treasure_chest/hero.png)](out/treasure_chest/hero.png) | [![treasure_chest contact sheet](out/treasure_chest/sheet.png)](out/treasure_chest/sheet.png) |
-| [**▶ treasure_chest_open** in 3D](https://developerz-ai.github.io/ts23d/treasure_chest_open/)<br>38.5k / 6.21k / 706 triangles | [![treasure_chest_open beauty render](out/treasure_chest_open/hero.png)](out/treasure_chest_open/hero.png) | [![treasure_chest_open contact sheet](out/treasure_chest_open/sheet.png)](out/treasure_chest_open/sheet.png) |
+| [**▶ treasure_chest** in 3D](https://developerz-ai.github.io/ts23d/treasure_chest/)<br>38.5k / 6.21k / 710 triangles | [![treasure_chest beauty render](out/treasure_chest/hero.png)](out/treasure_chest/hero.png) | [![treasure_chest contact sheet](out/treasure_chest/sheet.png)](out/treasure_chest/sheet.png) |
+| [**▶ treasure_chest_open** in 3D](https://developerz-ai.github.io/ts23d/treasure_chest_open/)<br>38.5k / 6.21k / 714 triangles | [![treasure_chest_open beauty render](out/treasure_chest_open/hero.png)](out/treasure_chest_open/hero.png) | [![treasure_chest_open contact sheet](out/treasure_chest_open/sheet.png)](out/treasure_chest_open/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

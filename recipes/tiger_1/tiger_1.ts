@@ -1110,11 +1110,13 @@ export const tiger_1 = defineAsset({
           )
         : null;
     // Balkenkreuz on both pannier sides (white edges, black cross), kept to LOD2; painted on the
-    // 6 mm Zimmerit, so it stands just proud of the coat face.
+    // 6 mm Zimmerit, so it stands just proud of the coat face. The coat is modelled at LOD0 only:
+    // at LOD1 the paint comes 4 mm nearer the steel, or it hangs in the air.
+    const bare = lod === 1 ? 0.004 : 0;
     for (const s of [1, -1]) {
       hull.push(
-        sideDecal(cross(0.26, 0.1), s, -0.9, s * (SIDE_Y + 0.008), 1.48, white),
-        sideDecal(cross(0.23, 0.06), s, -0.9, s * (SIDE_Y + 0.0095), 1.48, black),
+        sideDecal(cross(0.26, 0.1), s, -0.9, s * (SIDE_Y + 0.008 - bare), 1.48, white),
+        sideDecal(cross(0.23, 0.06), s, -0.9, s * (SIDE_Y + 0.0095 - bare), 1.48, black),
       );
     }
     // Far: the plates are too coarse to carry the sprayed bands in their corners, so each
@@ -1589,9 +1591,9 @@ export const tiger_1 = defineAsset({
       ['3', '3', '2'].forEach((d, i) => {
         const x = s > 0 ? 0.08 - i * 0.24 : -0.4 + i * 0.24;
         // The stencil's stroke (`weight` of the cap height), its outline 1.2 cm wider all round.
-        if (lod < 2) turret.push(onWall(stencil(d, 0.23, lod, black), s, x, 0.0055));
+        if (lod < 2) turret.push(onWall(stencil(d, 0.23, lod, black), s, x, 0.0055 - bare));
         const face = lod < 2 ? stencil(d, 0.15, lod, white) : farDigit(d, 0.3, 0.12, white);
-        turret.push(onWall(face, s, x, 0.0065));
+        turret.push(onWall(face, s, x, 0.0065 - bare));
       });
     // Far: the wall's facets have corners only at the roof and the foot, so a quad 4 mm proud of
     // each facet carries the sprayed camouflage as one colour block.

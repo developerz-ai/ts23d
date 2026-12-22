@@ -25,7 +25,10 @@ import {
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { farShade } from '../_lib/creature/far-locks.ts';
 import { recolour } from '../_lib/creature/wild.ts';
+import { fitted } from '../_lib/creature/wild-coat.ts';
+import { legHair } from '../_lib/creature/wild-legs.ts';
 import { wearKeep } from '../_lib/creature/wild-marks.ts';
 import {
   grizzle,
@@ -38,6 +41,7 @@ import {
 import { type GroomLayer, groom, strands } from '../_lib/creature/wild-parts.ts';
 import { bodyPaint } from './coat.ts';
 import { whiskerSpots } from './face.ts';
+import { farCoat } from './far-coat.ts';
 import { C } from './palette.ts';
 import { HEAD, HEAD_PITCH, HEAD_PIVOT, HEAD_SCALE, headToWorld, SK } from './skeleton.ts';
 import { bodyStripe, legStripe } from './stripes.ts';
@@ -53,6 +57,10 @@ defineMaterial(CREATURE_MATERIALS.fur_clumps);
 export const HAIR = { shell: 0.0002, density: 1300, collider: 'none' } as const;
 
 const sh = SK.fore.shoulder;
+
+const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/** The brown skin that shows through a healed rake: a hue, laid on at the lightness of the coat there. */
+const SCAR_SKIN: Vec3 = [0.3, 0.17, 0.12];
 
 export const WEAR: WearSpec = {
   seed: 1931,
@@ -71,8 +79,13 @@ export const WEAR: WearSpec = {
     width: 0.022,
   },
   // Healed over: the hair grows back thin on brown skin, so a rake is a parting a shade darker and duller
-  // than the coat it crosses, stripe or orange. Pale pink skin read as chalk drawn on the shoulder.
-  scarColour: (c) => mix([c[0] * 0.72, c[1] * 0.72, c[2] * 0.72], [0.3, 0.17, 0.12], 0.4),
+  // than the coat it crosses, stripe or orange. Pale pink skin read as chalk drawn on the shoulder, and
+  // one brown for both came out 3.4 times as light as a stripe.
+  scarColour: (c) => {
+    const k = (0.65 * lum(c)) / lum(SCAR_SKIN);
+    const skin: Vec3 = [SCAR_SKIN[0] * k, SCAR_SKIN[1] * k, SCAR_SKIN[2] * k];
+    return mix([c[0] * 0.72, c[1] * 0.72, c[2] * 0.72], skin, 0.4);
+  },
   scars: [
     // Three claw rakes down the right shoulder (projected along Y onto whatever faces out).
     ...[0, 1, 2].map((k) => ({
@@ -97,9 +110,11 @@ const wear = wearPaint(WEAR);
 /** The cards carry the wear (they take their colour from the worn skin under their roots):
  *  clotted short in the mud, parted along the rakes and cuts. Matted cards stay full length:
  *  shortened, they stood off the coat as dark stubs. */
-const keep = wearKeep(WEAR, { mud: 0.55, scar: 0.12 });
+const keep = wearKeep(WEAR, { mud: 0.8, scar: 0.12 });
 /** The far mesh's wear: the broad layers only (flecks and scars alias on 8 cm cells). */
 const wearFar = wearPaint(WEAR, true);
+/** The shade under the far trunk, which the near coat has from its own depth. */
+const under = farShade(0.95, 0.5);
 
 /** Hair by hair a quarter lighter or darker: coloured like the skin under it, the coat showed no grain
  *  and read as orange plastic. */
@@ -133,7 +148,11 @@ const headLocks = lockPaint(() => [-dmath.cos(HEAD_PITCH), 0, dmath.sin(HEAD_PIT
 export function worn(mesh: Mesh, at: Vec3 = [0, 0, 0], far = false, locks?: 'body' | 'head'): Mesh {
   const locked = far || !locks ? null : locks === 'body' ? bodyLocks : headLocks;
   const paint = far ? wearFar : wear;
-  const m = recolour(mesh, at, (p, n, c) => paint(p, n, locked ? locked(p, c) : c));
+  const m = recolour(mesh, at, (p, n, c) => {
+    const k = far && locks === 'body' ? under(p, n) : 1;
+    const [r, g, b] = paint(p, n, locked ? locked(p, c) : c);
+    return [r * k, g * k, b * k];
+  });
   return at[0] === 0 && at[1] === 0 && at[2] === 0
     ? grime(m, { ground: 0.3, groundStrength: 0.22 })
     : m;
@@ -144,11 +163,15 @@ const dist = (p: Vec3, q: Vec3): number =>
 const ball = (p: Vec3, at: Vec3, r: number): number =>
   Math.max(0, 1 - dmath.pow(dist(p, at) / r, 2));
 
-/** The body's coat cards (LOD0 and LOD1; the far mesh carries none). */
+/** The dossier's box: 0.47 m ruff to ruff. The skin of the shoulder is that wide itself: the coat lies
+ *  3 mm over it (pressed onto 0.232 m the cards went under the skin and the shoulder was bald). */
+const BOX = { y: 0.238, z: 1.03 };
+
+/** The body's coat cards. */
 export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
-  if (lod === 2) return null;
+  if (lod === 2) return farCoat(body, hairFlow(body, LIE), rng, BOX);
   const k = lod === 0 ? 1 : 0.16;
-  const wide = lod === 0 ? 1 : 1.6;
+  const wide = lod === 0 ? 1 : 1.25;
   // Long-fur zones: nape mane, throat and chest, elbows, breeches.
   const nape = (p: Vec3): number => ball(p, [0.6, 0, 0.9], 0.2);
   const chest = (p: Vec3): number => ball(p, [0.68, 0, 0.6], 0.2);
@@ -156,11 +179,15 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const breeches = (p: Vec3): number => ball(p, [-0.76, 0.1, 0.6], 0.2);
   const fringe = (p: Vec3, n: Vec3): number =>
     smooth(-0.3, -0.75, n[2]) * smooth(0.42, 0.5, p[2]) * smooth(0.62, 0.52, p[2]);
-  // Short tight fur from the wrists and hocks down; none on the paws.
-  const leg = (p: Vec3): number => smooth(0.14, 0.36, p[2]);
+  // Close fur down the legs, its edge wandering, and a feather behind the forearm and the shank.
+  const { rise: leg, feather } = legHair(
+    [FORE_CHAIN, HIND_CHAIN],
+    { height: 0.95, radius: 0.08, edge: [0.12, 0.42] },
+    43,
+  );
   // …and none round the tail root: the tail sways there.
   const paw = (p: Vec3): number =>
-    smooth(0.09, 0.14, p[2]) * smooth(0.12, 0.2, dist(p, SK.tailRoot));
+    smooth(0.03, 0.07, p[2]) * smooth(0.12, 0.2, dist(p, SK.tailRoot));
   const long = (p: Vec3, n: Vec3): number =>
     Math.max(nape(p), chest(p) * 0.9, elbow(p) * 0.7, breeches(p) * 0.8, fringe(p, n));
   // The up-facing back, withers to croup.
@@ -171,9 +198,10 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'undercoat',
-      density: (p) => (lod === 0 ? 2300 : 135) * paw(p),
-      length: (p) => 0.013 + 0.015 * leg(p),
-      width: 0.0088 * wide,
+      density: (p) => (lod === 0 ? 3380 : 135) * paw(p),
+      length: (p) => 0.012 + 0.006 * smooth(0.05, 0.13, p[2]) + 0.012 * leg(p),
+      // Half its length across: narrower, the painted hide showed between the cards on the shoulder.
+      width: 0.0145,
       lift: 0.36,
       bend: 0.62,
       droop: 0.03,
@@ -182,7 +210,8 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
       // Shadowed roots, lit tips: each card a lock in the pile.
       tone: [0.9, 1.42],
       sink: 0.002,
-      segments: 2,
+      // One quad: 3 cm of hair lying flat shows no bend, and twice the cards close over the hide.
+      segments: 1,
       // A card rooted in a stripe is black for its whole length and lies along the body, across
       // the stripe: it carried the black out over the orange as a scratch. In a stripe the cards
       // take the ground colour past the stripe's core, so the stripe stays painted on the coat.
@@ -194,8 +223,10 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
       density: (p, n) => 130 * k * paw(p) * (0.5 + 5 * long(p, n)) * (1 - 0.6 * topline(p, n)),
       // Short and close along the back (40–50 mm lying flat: a smooth topline, not quills).
       length: (p, n) =>
-        (0.04 + 0.055 * long(p, n)) * (0.35 + 0.65 * leg(p)) * (1 - 0.45 * topline(p, n)),
-      width: 0.016 * wide,
+        (0.04 + 0.055 * long(p, n)) *
+        (0.4 + 0.6 * Math.max(leg(p), feather(p))) *
+        (1 - 0.45 * topline(p, n)),
+      width: 0.024,
       lift: 0.3,
       bend: 0.68,
       droop: 0.16,
@@ -211,8 +242,8 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
     },
   ];
   const flow = hairFlow(body, LIE);
-  // The dossier's box: 0.47 m ruff to ruff; no lock past 0.235 m off the midline.
-  const cards = groom(body, flow, layers, rng, { y: 0.232, z: 1.03 });
+  const cut = layers.flatMap((z) => fitted(z, wide));
+  const cards = groom(body, flow, cut, rng, BOX);
   return cards && cardWear(cards, { keep });
 }
 
@@ -231,7 +262,7 @@ function headLocal(p: Vec3): Vec3 {
 export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
   if (lod === 2) return null;
   const k = lod === 0 ? 1 : 0.16;
-  const wide = lod === 0 ? 1 : 1.6;
+  const wide = lod === 0 ? 1 : 1.25;
   const E = HEAD.eye;
   // Behind the eyes only: the face, lips, teeth and mouth stay bare of cards.
   const behind = (q: Vec3): number => smooth(E[0] - 0.035, E[0] - 0.075, q[0]);
@@ -249,7 +280,7 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
       name: 'crown',
       density: (p) => (lod === 0 ? 8000 : 200) * behind(headLocal(p)),
       length: 0.021,
-      width: 0.0062 * wide,
+      width: 0.0088 * wide,
       color: GRAIN,
       lift: 0.42,
       bend: 0.6,
@@ -264,7 +295,7 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
       name: 'ruff',
       density: (p) => 1300 * k * smooth(0.2, 0.7, cheek(headLocal(p))),
       length: (p) => 0.04 + 0.045 * cheek(headLocal(p)),
-      width: 0.014 * wide,
+      width: 0.022 * wide,
       lift: 0.42,
       bend: 0.55,
       droop: 0.12,
@@ -290,7 +321,7 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
       name: 'face',
       density: (p) => (lod === 0 ? 12000 : 400) * faceFur(headLocal(p)),
       length: 0.012,
-      width: 0.0045 * wide,
+      width: 0.0058 * wide,
       color: GRAIN,
       lift: 0.42,
       bend: 0.6,

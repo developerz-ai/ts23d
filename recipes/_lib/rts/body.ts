@@ -4,23 +4,38 @@
 // the same tables are handed to the gear, whose plates and straps lie on them.
 
 import type { Lod, Mesh, Vec3 } from '@developerz.ai/ts23d';
-import { between, kept, limb, limbPair, type Station, type Surface, st } from './limb.ts';
+import {
+  between,
+  kept,
+  limb,
+  limbPair,
+  type Station,
+  type Surface,
+  st,
+  type Valley,
+  valleysOf,
+} from './limb.ts';
 import type { Arm, Leg } from './skeleton.ts';
 import { SEG, SKIN } from './style.ts';
 
-/** Loose canvas trousers, hip to boot top; the knee ring is where thigh and shin part. */
+/** A ring of a crease (near only): the crest of a fold, or with `dark` the valley beside it. */
+const crease = (at: Vec3, f: number, b: number, o: number, dark = 0): Station =>
+  st(at, f, b, o, { lod: 0, fold: 0.03, valley: dark });
+
+/** Loose canvas trousers, hip to boot top; the knee ring is where thigh and shin part. The cloth
+ *  gathers over and under the knee and where it is bloused. */
 const legStations = ({ hip: h, knee: k, ankle: a }: Leg): Station[] => [
   st([h[0], h[1] * 0.8, h[2] + 0.05], 0.07, 0.08, 0.055),
   st(between(h, k, 0.08), 0.1, 0.112, 0.088, { i: 0.09 }),
   st(between(h, k, 0.38), 0.094, 0.098, 0.088, { lod: 1 }),
-  st(between(h, k, 0.7), 0.082, 0.08, 0.077, { lod: 0, fold: 0.02 }),
-  st(between(h, k, 0.9), 0.076, 0.07, 0.07, { lod: 0, fold: 0.05 }),
-  st(k, 0.074, 0.066, 0.068),
-  st(between(k, a, 0.12), 0.066, 0.074, 0.067, { lod: 0, fold: 0.05 }),
+  crease(between(h, k, 0.82), 0.083, 0.082, 0.08),
+  crease(between(h, k, 0.91), 0.07, 0.062, 0.066, 0.62),
+  st(k, 0.078, 0.07, 0.073),
+  crease(between(k, a, 0.1), 0.064, 0.063, 0.062, 0.62),
   st(between(k, a, 0.32), 0.064, 0.084, 0.069, { lod: 1 }),
-  st(between(k, a, 0.52), 0.068, 0.078, 0.069, { lod: 0, fold: 0.04 }),
+  crease(between(k, a, 0.5), 0.06, 0.068, 0.061, 0.55),
   st(between(k, a, 0.62), 0.077, 0.084, 0.076, { lod: 1, fold: 0.07 }),
-  st(between(k, a, 0.7), 0.074, 0.079, 0.073, { lod: 0, fold: 0.07 }),
+  crease(between(k, a, 0.7), 0.074, 0.079, 0.073),
   // Tucked into the boot (bloused above it up close, a plain taper far away).
   st(between(k, a, 0.76), 0.052, 0.058, 0.052),
 ];
@@ -31,14 +46,19 @@ export function trouserLeg(
   leg: Leg,
   side: 1 | -1,
   color: Vec3,
-): { thigh: Mesh; shin: Mesh; on: Surface } {
+): { thigh: Mesh; shin: Mesh; on: Surface; valleys: Valley[] } {
   const stations = legStations(leg);
   const outside: Vec3 = [0, side, 0];
   const [thigh, shin] = limbPair(
     { lod, stations, segments: SEG(lod, 14, 8, 4), color, outside },
     KNEE,
   );
-  return { thigh, shin, on: { stations: kept(stations, lod), outside } };
+  return {
+    thigh,
+    shin,
+    on: { stations: kept(stations, lod), outside },
+    valleys: valleysOf(stations),
+  };
 }
 
 /** The trousers' seat, crotch to waist (the coat cut hides it and leaves it out). */
@@ -128,13 +148,17 @@ const sleeveStations = (
   st([s[0], s[1] - side * 0.025, s[2] + 0.012], 0.072 * k, 0.075 * k, 0.05, { i: 0.08, lod: 1 }),
   st(between(s, e, 0.1), 0.071 * k, 0.073 * k, 0.066 * k, { i: 0.06 }),
   st(between(s, e, 0.42), 0.061 * k, 0.065 * k, 0.06 * k, { i: 0.056, lod: 1 }),
-  st(between(s, e, 0.74), 0.054 * k, 0.057 * k, 0.053 * k, { lod: 0, fold: 0.04 }),
-  st(between(s, e, 0.92), 0.054 * k, 0.055 * k, 0.052 * k, { lod: 0, fold: 0.05 }),
-  st(e, 0.052 * k, 0.051 * k, 0.05 * k),
-  st(between(e, w, 0.1), 0.055 * k, 0.053 * k, 0.052 * k, { lod: 0, fold: 0.05 }),
-  st(between(e, w, 0.28), 0.056 * k, 0.055 * k, 0.054 * k, { lod: 0, fold: 0.03 }),
+  crease(between(s, e, 0.75), 0.064 * k, 0.066 * k, 0.063 * k),
+  crease(between(s, e, 0.87), 0.043 * k, 0.045 * k, 0.043 * k, 0.62),
+  st(e, 0.056 * k, 0.055 * k, 0.054 * k),
+  crease(between(e, w, 0.13), 0.047 * k, 0.045 * k, 0.045 * k, 0.62),
+  crease(between(e, w, 0.27), 0.063 * k, 0.062 * k, 0.06 * k),
   st(between(e, w, 0.55), 0.048 * k, 0.05 * k, 0.047 * k, { lod: 1 }),
-  st(between(e, w, 0.98), 0.036, 0.036, 0.036),
+  // The cuff: buttoned in, then a band as stiff as a hand is wide, turned in on the wrist.
+  crease(between(e, w, 0.8), 0.042, 0.042, 0.041, 0.6),
+  crease(between(e, w, 0.835), 0.05, 0.05, 0.049),
+  crease(between(e, w, 0.985), 0.047, 0.047, 0.046),
+  st(between(e, w, 0.99), 0.034, 0.034, 0.034),
 ];
 
 /** The sleeve on an arm; `full` > 1 pads it. */
@@ -144,29 +168,26 @@ export function sleeve(
   side: 1 | -1,
   color: Vec3,
   full: number,
-): { upper: Mesh; fore: Mesh; on: Surface } {
+): { upper: Mesh; fore: Mesh; on: Surface; valleys: Valley[] } {
+  const stations = sleeveStations(arm, side, full);
   const [upper, fore] = limbPair(
     {
       lod,
-      stations: sleeveStations(arm, side, full),
+      stations,
       segments: SEG(lod, 12, 8, 4),
       color,
       outside: UP,
     },
     ELBOW,
   );
-  return { upper, fore, on: sleeveOn(lod, arm, side, full) };
+  return { upper, fore, on: sleeveOn(lod, arm, side, full), valleys: valleysOf(stations) };
 }
 
 /** Collar to jaw, leaning forward as a neck does. */
 export const neck = (lod: Lod): Mesh =>
   limb({
     lod,
-    segments: SEG(lod, 10, 7, 4),
+    segments: SEG(lod, 9, 7, 4),
     color: SKIN,
-    stations: [
-      st([0, 0, 1.46], 0.064, 0.07, 0.07),
-      st([0.01, 0, 1.53], 0.055, 0.058, 0.057, { lod: 0 }),
-      st([0.018, 0, 1.6], 0.056, 0.062, 0.058),
-    ],
+    stations: [st([0, 0, 1.46], 0.064, 0.07, 0.07), st([0.018, 0, 1.6], 0.056, 0.062, 0.058)],
   });

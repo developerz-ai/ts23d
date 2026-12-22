@@ -40,7 +40,7 @@ import { splitWornParts } from './paint-wear.ts';
 import { materialExtensions } from './pbr.ts';
 import { finishPlan } from './pbr-plan.ts';
 import { writePhysics } from './physics.ts';
-import { skinnedToRoot } from './pivot-space.ts';
+import { parentTurns, skinnedToRoot } from './pivot-space.ts';
 import { profiled } from './profile.ts';
 import { writeSkin } from './skin.ts';
 import { textureSetPlan } from './texture-sets.ts';
@@ -173,7 +173,8 @@ export function exportLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {})
             : paint.primitiveExtensions(part.paint),
       },
     );
-    trees.push({ parts: index, joints: writeSkin(doc, skins, asset, root, index) });
+    const joints = writeSkin(doc, skins, asset, root, index);
+    trees.push({ parts: index, joints, turns: parentTurns(lods[k] ?? asset, asset) });
     return root;
   });
   for (const r of roots) {

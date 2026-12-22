@@ -140,13 +140,15 @@ function cheek(lod: Lod, side: 1 | -1): Mesh {
   ]);
 }
 
-/** A fin standing on the shell's midline, `rise` tall in front and behind, `sink` m into it. */
+/** A fin standing on the shell's midline, `rise` tall in front and behind, `sink` m into it; `lean`
+ *  moves its outline before it is cut from the plate, so its edges are lit as they stand. */
 function fin(
   lod: Lod,
   sink: number,
   rise: readonly [number, number],
   depth: number,
   color: Vec3,
+  lean: (p: Vec2) => Vec2 = (p) => p,
 ): Mesh {
   const n = SEG(lod, 9, 5, 3);
   // Along the midline from over the brow (0) across the crown to the back of the skull (1).
@@ -163,18 +165,13 @@ function fin(
     ...at.map((t) => mid(t, rise[0] + (rise[1] - rise[0]) * t)),
     ...at.toReversed().map((t) => mid(t, -sink)),
   ];
-  return prism({ profile, depth, plane: 'xz', color });
+  return prism({ profile: profile.map(lean), depth, plane: 'xz', color });
 }
 
 /** The team crest: a forward-raked fin whose tail sweeps off the back of the helmet. */
-export const crest = (lod: Lod): Mesh => {
-  const f = fin(lod, lod === 2 ? 0.035 : 0.01, [0.085, 0.045], 0.03, TEAM);
-  // Rake: the taller it stands, the further forward it leans.
-  const positions = new Float32Array(f.positions);
-  for (let i = 0; i < positions.length; i += 3) {
-    const [x, z] = [positions[i] ?? 0, positions[i + 2] ?? 0];
+export const crest = (lod: Lod): Mesh =>
+  fin(lod, lod === 2 ? 0.035 : 0.01, [0.085, 0.045], 0.03, TEAM, ([x, z]) => {
+    // Rake: the taller it stands, the further forward it leans.
     const h = dmath.hypot(x - CENTRE[0], z - CENTRE[2]) - (HEAD_R[2] + AIR);
-    if (h > 0.02 && z > CENTRE[2]) positions[i] = x + 0.5 * h * (x > CENTRE[0] ? 1 : -0.6);
-  }
-  return { ...f, positions };
-};
+    return h > 0.02 && z > CENTRE[2] ? [x + 0.5 * h * (x > CENTRE[0] ? 1 : -0.6), z] : [x, z];
+  });

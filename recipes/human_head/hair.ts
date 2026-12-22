@@ -17,27 +17,32 @@ import {
   type CardHairStyle,
   hugStyle,
   skullHairline,
+  skullSideburn,
 } from '../_lib/face/hair-cards.ts';
 import { scalpLayers } from '../_lib/face/hair-scalp.ts';
+import { combedDown, withSideburn } from '../_lib/face/sideburn.ts';
 
 /** The torso (neck, trapezius) the hair and beard must stop short of. */
 const neck: Field = sculptField(torsoEdits(L, TORSO), { color: C.skin, mirror: 'y' }).field;
 
 /** Where the hair grows on the skull: trichion 4.6 cm above the glabella, receding temples, the
- *  nape line 2.4 cm above the nape landmark, 1.2 cm of skin round each ear. */
+ *  nape line 2.4 cm above the nape landmark, 7 mm of skin round each ear. */
 const scalpLine: Field = skullHairline(SK, {
   front: 0.046,
   nape: 0.024,
-  ear: 0.012,
+  ear: 0.007,
   temple: 0.012,
 });
 
-/** Hairline: the skull line, and 12 mm short of the neck and trapezius so the nape edge never
- *  folds into them. */
-export const hairline: Field = (p) => Math.max(scalpLine(p), 0.012 - neck(p));
+/** The combed hair's line: the skull's, and 12 mm short of the neck and trapezius so the nape edge
+ *  never folds into them. */
+const combed: Field = (p) => Math.max(scalpLine(p), 0.012 - neck(p));
+const burn = skullSideburn(SK, 0.007, 0.022);
+/** Hairline: the combed hair's, and down in front of the ears. */
+export const hairline: Field = withSideburn(combed, burn, 1);
 
-/** The cap sits 8 mm inside the hairline: its edge is under the hairline cards, not on show. */
-const capline: Field = (p) => hairline(p) + 0.008;
+/** The cap sits 8 mm inside the combed hair's line: its edge is under the hairline cards. */
+const capline: Field = (p) => combed(p) + 0.008;
 
 export const beardline: Field = (p) => {
   // The beard: below the cheek line, in front of the ears, outside a mouth hole.
@@ -208,7 +213,12 @@ export function humanCardHair(b: BustRecipe, lod: number): CardHairStyle {
   if (lod === 0) return style;
   const keep = ['hair_base', 'hair_mid', 'hair_top', 'beard', 'moustache'];
   const locks = hugStyle(style, { keep, density: 2.8, segments: 6 });
-  const edge = hugStyle(style, { keep: ['hair_edge'], density: 1.2, length: 1.4, segments: 4 });
+  const edge = hugStyle(style, {
+    keep: ['hair_edge', 'hair_burn'],
+    density: 1.2,
+    length: 1.4,
+    segments: 4,
+  });
   return { ...locks, layers: [...locks.layers, ...edge.layers] };
 }
 
@@ -223,7 +233,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
     field: skin,
     bounds: box,
     cell: 0.004,
-    comb,
+    comb: combedDown(comb, combed, burn, 1),
     collide: skin,
     color: mix(C.hairRoot, C.hairTip, 0.3),
     pointed: true,
@@ -235,8 +245,9 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
         : lips(p) < 0,
     layers: [
       ...scalpLayers({
-        hairline,
-        crown: (p) => Math.max(hairline(p), SK.euryon[2] + 0.015 - p[2]),
+        hairline: combed,
+        burn,
+        crown: (p) => Math.max(combed(p), SK.euryon[2] + 0.015 - p[2]),
         front: (p) => clamp01((p[0] - back) / (front - back)),
         length,
         s: 1,

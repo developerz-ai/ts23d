@@ -35,10 +35,10 @@ export const brown_bear = defineWildCreature(
     // than the default, so the head keeps its dome and ears at the switch.
     options: {
       strip: FUR,
-      cells: { body: [1.15, 1, 0.9], head: [1.3, 1, 0.8] },
+      cells: { body: [1.15, 1, 0.78], head: [1.3, 1, 1] },
       // Plantigrade landmarks under the long coat: elbow point, wrist and carpal pad, patella,
       // the heel and broad hock, five split toes.
-      body: limbMarks({ bone: 0.85, hollow: 0 }),
+      body: limbMarks({ bone: 0.85, hollow: 0, waist: 0.8 }),
     },
     real: {
       length: 2.22,

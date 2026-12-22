@@ -1,0 +1,33 @@
+plan: 101-after-the-sweeps
+title: After the sweeps — back faces, heads, animals, far LODs
+roadmap: "Next: quality of what exists; M4: Creatures"
+status: not_started
+owner: developerz.ai
+worked_by: ""
+percent: 0
+current_focus: ""
+slices:
+  - file: 01-backs-view.md
+    status: not_started
+    percent: 0
+  - file: 02-one-sided-faces.md
+    status: not_started
+    percent: 0
+  - file: 03-heads.md
+    status: not_started
+    percent: 0
+  - file: 04-animals.md
+    status: not_started
+    percent: 0
+  - file: 05-far-lods.md
+    status: not_started
+    percent: 0
+  - file: 06-creature-kind.md
+    status: not_started
+    percent: 0
+  - file: 07-package-and-python.md
+    status: not_started
+    percent: 0
+evidence: []
+notes: ""
+last_updated: 2026-12-22

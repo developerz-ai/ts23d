@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ hydra** in 3D](https://developerz-ai.github.io/ts23d/hydra/)<br>161k / 38.6k / 7.05k triangles | [![hydra beauty render](out/hydra/hero.png)](out/hydra/hero.png) | [![hydra contact sheet](out/hydra/sheet.png)](out/hydra/sheet.png) |
+| [**▶ hydra** in 3D](https://developerz-ai.github.io/ts23d/hydra/)<br>162k / 38.9k / 7.09k triangles | [![hydra beauty render](out/hydra/hero.png)](out/hydra/hero.png) | [![hydra contact sheet](out/hydra/sheet.png)](out/hydra/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Brief
@@ -21,7 +21,7 @@ so the body stays planted and the heads do the work.
 | Trunk and sprawling-to-semi-erect stance, heavy limbs | Komodo dragon (*Varanus komodoensis*) | low heavy trunk, five clawed toes, tail as a counterbalance | tail about as long as the body | [Wikipedia: Komodo dragon](https://en.wikipedia.org/wiki/Komodo_dragon) ("a tail as long as its body") |
 | Tail share | Nile crocodile (*Crocodylus niloticus*) | laterally strong tail near half of total length | 40 to 50 % across sources; this design 53 % of trunk + tail (a little over, on purpose: it balances five necks) | [SANBI](https://biodiversityadvisor.sanbi.org/search/detail/80956) (40 %), [A-Z Animals](https://a-z-animals.com/animals/nile-crocodile/) (about 48 to 50 %, computed from its figures) |
 | Skull: long snout, brow, belly scutes | Nile crocodile | head length about 0.14 of total length in the living animal | not applied to this body: here each head serves one long neck, see below | [Warner 2015, KZN thesis](https://researchspace.ukzn.ac.za/bitstream/10413/13305/1/Warner_Jonathan_K._2015.pdf) (search excerpt only, not opened) |
-| Neck length | Giraffe (*Giraffa*) | the longest neck on a living land animal | up to 2.4 m; necks here 2.8 to 3.2 m along the arc, a deliberate 15 to 30 % past it | [Wikipedia: Giraffe](https://en.wikipedia.org/wiki/Giraffe) |
+| Neck length | Giraffe (*Giraffa*) | the longest neck on a living land animal | up to 2.4 m; necks here 2.5 to 3.1 m along the arc, up to 30 % past it on purpose | [Wikipedia: Giraffe](https://en.wikipedia.org/wiki/Giraffe) |
 | Neck bone count | *Mamenchisaurus* | many cervicals give a believable bend | 19 cervicals; 10 bones per neck here, each standing for about two (plus a head and a jaw bone) | `docs/research/swim-and-tentacle-animation.md` section 3 [TW13] |
 | Neck flexibility | Ostrich | per-joint limits, stiff base and flexible middle | dorsal up to 25.6 degrees per vertebra | same document [C13] |
 | Teeth | Komodo dragon | serrated, recurved, about 60 teeth | teeth up to 2.5 cm in the real animal; this animal is scaled up, so its teeth are longer (design) | Wikipedia: Komodo dragon |
@@ -35,14 +35,19 @@ Claw length, osteoderm size, horn and crest shapes have no borrowed number: they
 | Trunk, chest to hip, along the spine | 2.9 (2.8 built: the chest sits under the neck roots; half a metre ahead of them its end was a green ball the necks grew round) |
 | Tail along its curve | 3.3 |
 | Back height at the shoulder | about 1.5 |
-| Neck arcs | 2.8 to 3.2 |
-| Head length (occiput to snout) | about 0.7 |
-Overall `real` is the model's measured box: it pins the design so later edits cannot drift. It is
+| Neck arcs | 2.5 (head 0), 2.6 (3), 3.1 (1, 2 and 4) |
+| Neck girth and head size | 0.88 to 1.18 of the middle one; a root 2.8 × as thick as the nape |
+| Head heights | 2.1, 2.5, 3.0, 3.4 and 3.8: a quarter of a metre apart or more |
+| Head length (occiput to snout) | about 0.7 on a neck of size 1: 0.62 to 0.83 |
+Overall `real` is the model's box as first measured: it pins the design so later edits cannot drift
+(the present necks stand 4 % taller and 3 % narrower, inside its 5 %). It is
 not a measurement of any animal.
 
 ## Shape language
-Heavy, low, wide body; five necks as a fan of S-curves, each with its own height and reach so the
-silhouette is a hand, not a comb. Each head differs: swept horns, a nose horn with brow spikes, a
+Heavy, low, wide body; five necks as a fan of S-curves, each with its own height, reach and weight
+(`NECK_POSES`, `size`): a heavy leader high in the middle, a short thick one kept low on one flank, a
+long slim one reaching out on the other, and two between. Five necks 11 % apart in length and alike in
+everything else read as hoses. Each head differs: swept horns, a nose horn with brow spikes, a
 sagittal crest, a spiked frill, curled horns. Dorsal spines and osteoderms run head to tail.
 
 ## Motion (clips from `hydraClips`; every timing is a design value, doc section 3)
@@ -76,6 +81,7 @@ The neck folds are the least satisfying of these: they are geometry that could s
 | Feature | How | Why |
 |---|---|---|
 | scales | `hydra_scales` strip (`material.ts`): overlapping 6 × 4.5 cm scales in true metres, crowns glossy (0.36), grooves rough (0.78); `uvBands` per chain keep them square round thick and thin sections | the old per-vertex scale relief cost 176 k triangles and still read as one smooth olive |
+| claws | 0.135 of the foot's size long, 0.08 across at the root, as thick as the toe (were 0.2 long and 0.054 across) | needles; a digging claw that carries weight is short and thick (design value) |
 | keratin | horns, claws, teeth and spines on their own `hydra_keratin` strip: U a root-to-tip ramp, rough fibrous roots (0.62) to polished tips (0.2), fine growth ridges | horn shared the skin's roughness |
 | dorsal saddles | dark crossbands at a 0.62 m pitch, broken by noise, as on a monitor | uniform olive back |
 | mud | `mudAt`: wet dark mud on the feet, caked up the shins to the knee and drying to a pale crust at its ragged top edge, a broad band under the belly and chest | it lives in a river marsh; the old thin dusting did not read at hero distance |

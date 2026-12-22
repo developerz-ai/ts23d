@@ -3,7 +3,7 @@ import { createRng, type Mesh, type Vec3 } from '../core/index.ts';
 import { sdf } from './sdf.ts';
 import type { DetailRegion } from './sdf-detail.ts';
 import { type Field, sd } from './sdf-ops.ts';
-import { sampleSparse } from './sdf-sparse.ts';
+import { sampleSparse, slopeWithJump } from './sdf-sparse.ts';
 import { valueNoise } from './value-noise.ts';
 
 /** A lumpy solid with thin fins, a slit and pitting: slopes up to its declared bound. */
@@ -43,6 +43,7 @@ function plain(field: Field, lipschitz: number, inner: boolean): Float32Array {
   const mid = (b: number, n: number): number =>
     inner ? (b * 4 + Math.min(n - 1, b * 4 + 4)) / 2 : b * 4 + 2;
   const out: number[] = [];
+  const asked: boolean[] = [];
   for (let k = 0; k < N[2]; k++)
     for (let j = 0; j < N[1]; j++)
       for (let i = 0; i < N[0]; i++) {
@@ -52,8 +53,33 @@ function plain(field: Field, lipschitz: number, inner: boolean): Float32Array {
           ),
         );
         const near = centres.some((c) => Math.abs(c) <= reach);
+        asked.push(near);
         out.push(floor(near ? field(at(i, j, k)) : (centres.at(inner ? 0 : -1) ?? 0)));
       }
+  // Then the surface is followed into the blocks left out: a wave of points beside another sign.
+  const at3 = (id: number) => [
+    id % N[0],
+    Math.floor(id / N[0]) % N[1],
+    Math.floor(id / N[0] / N[1]),
+  ];
+  for (let wave = [0]; wave.length > 0; ) {
+    const signs = out.map((v) => v < 0);
+    wave = asked.flatMap((was, id) => {
+      if (was) return [];
+      const c = at3(id);
+      const beside = [1, N[0], N[0] * N[1]].some(
+        (s, k) =>
+          ((c[k] ?? 0) > 0 && signs[id - s] !== signs[id]) ||
+          ((c[k] ?? 0) + 1 < (N[k] ?? 0) && signs[id + s] !== signs[id]),
+      );
+      return beside ? [id] : [];
+    });
+    for (const id of wave) {
+      const [i = 0, j = 0, k = 0] = at3(id);
+      out[id] = floor(field(at(i, j, k)));
+      asked[id] = true;
+    }
+  }
   return Float32Array.from(out);
 }
 
@@ -78,6 +104,26 @@ describe('sparse sampling', () => {
     // The two grids really differ there, so mixing up their rules shows.
     const steep: Field = (p) => 8 * jump(p);
     expect(plain(steep, 1.25, false)).not.toEqual(plain(steep, 1.25, true));
+  });
+
+  it('finds the surface of a field whose jumps add up inside one block', () => {
+    // Each jump alone is one the bound allows for; together they lift the block's middle past it.
+    const fields: [jump: number, f: (x: number) => number][] = [
+      [20, (x) => (x < 0.5 ? -1 : x < 1.5 ? 19 : 39)],
+      [7, (x) => (x < 1.25 ? -1 : x < 1.75 ? 6 : 12)],
+      [20, (x) => (x < 0.5 ? -99 : x < 1.5 ? 19 : 39)],
+    ];
+    const n = 9;
+    const at = (i: number, j: number, k: number): [number, number, number] => [i - 4, j, k];
+    for (const [jump, f] of fields)
+      for (const inner of [false, true]) {
+        const values = new Float32Array(n * n * n);
+        const done = new Uint8Array(values.length);
+        const l = { nx: n, ny: n, nz: n, h: 1, at, values, done, inner };
+        sampleSparse(l, (p) => f(p[0]), slopeWithJump(jump, 1));
+        const wrong = [...values].flatMap((v, id) => (v < 0 === f((id % n) - 4) < 0 ? [] : [id]));
+        expect([jump, inner, wrong]).toEqual([jump, inner, []]);
+      }
   });
 
   it('asks for no point twice, and leaves out most of the grid', () => {
@@ -121,6 +167,7 @@ describe('sparse sampling', () => {
       for (const lipschitz of [2, 5])
         expect(mesh(lumpy, lipschitz, detail)).toEqual(mesh(lumpy, 1e6, detail));
     const steep = (p: Vec3): number => 8 * lumpy(p);
-    expect(mesh(steep, 1.25, [])).not.toEqual(mesh(steep, 1e6, []));
+    // Steeper than its bound: the blocks left out are entered from where the surface leaves the others.
+    expect(mesh(steep, 1.25, [])).toEqual(mesh(steep, 1e6, []));
   });
 });

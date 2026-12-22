@@ -25,6 +25,29 @@ export const pointTriDist = (
 
 const len2 = (x: number, y: number, z: number): number => x * x + y * y + z * z;
 
+/** Squared sine of the angle at a corner under which a triangle has no face to speak of: a millionth
+ *  of a radian, ten times what 32-bit corners on a line miss it by. */
+const FOLDED = 1e-12;
+
+/** Squared distance from p to the segment ab, or to its one point. */
+function segDist2(
+  px: number,
+  py: number,
+  pz: number,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+): number {
+  const [dx, dy, dz] = [bx - ax, by - ay, bz - az];
+  const l = len2(dx, dy, dz);
+  const t = l > 0 ? ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / l : 0;
+  const s = Math.min(1, Math.max(0, t));
+  return len2(px - (ax + dx * s), py - (ay + dy * s), pz - (az + dz * s));
+}
+
 /** `pointTriDist` before its square root: what a nearest-triangle search compares (the QA hot
  *  path; √ keeps order, so the root of the least square is the least distance, bit for bit). */
 export function pointTriDist2(
@@ -60,7 +83,8 @@ export function pointTriDist2(
   const d4 = acx * bpx + acy * bpy + acz * bpz;
   if (d3 >= 0 && d4 <= d3) return len2(bpx, bpy, bpz);
   const vc = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+  // d1 − d3 is the side's length squared: 0 where two corners are one, which has no such side.
+  if (vc <= 0 && d1 >= 0 && d3 <= 0 && d1 > d3) {
     const t = d1 / (d1 - d3);
     return len2(px - (ax + abx * t), py - (ay + aby * t), pz - (az + abz * t));
   }
@@ -80,7 +104,15 @@ export function pointTriDist2(
     const t = (d4 - d3) / (d4 - d3 + (d5 - d6));
     return len2(px - (bx + (cx - bx) * t), py - (by + (cy - by) * t), pz - (bz + (cz - bz) * t));
   }
-  const den = 1 / (va + vb + vc);
+  const area = va + vb + vc;
+  // Folded onto a line: the shares below would be rounding over rounding. Its sides are all of it.
+  if (!(area > FOLDED * len2(abx, aby, abz) * len2(acx, acy, acz)))
+    return Math.min(
+      segDist2(px, py, pz, ax, ay, az, bx, by, bz),
+      segDist2(px, py, pz, ax, ay, az, cx, cy, cz),
+      segDist2(px, py, pz, bx, by, bz, cx, cy, cz),
+    );
+  const den = 1 / area;
   const v = vb * den;
   const w = vc * den;
   return len2(

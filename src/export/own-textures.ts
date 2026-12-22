@@ -10,7 +10,7 @@
 import { Ts23dError } from '../core/index.ts';
 import { GlbBin, type GltfJson, packGlb, readAccessor, readGlb } from '../neural/index.ts';
 import { uvTangents } from '../passes/index.ts';
-import { records } from './container.ts';
+import { checkJson, records } from './container.ts';
 
 export interface OwnTextureSet {
   /** Part (node) name, exactly as compiled: every LOD tree's node of this name. */
@@ -24,6 +24,7 @@ export interface OwnTextureSet {
 
 export function withOwnTextures(glb: Uint8Array, sets: readonly OwnTextureSet[]): Uint8Array {
   const doc = readGlb(glb);
+  checkJson(doc.json);
   const json: GltfJson = structuredClone(doc.json);
   const bin = new GlbBin();
   bin.view(doc.bin ?? new Uint8Array());

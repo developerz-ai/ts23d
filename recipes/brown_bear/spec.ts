@@ -23,8 +23,9 @@ export const REAL = {
   /** Male skull 31.5–45.5 cm (Russian bears); nose leather and the occiput's fur add ≈ 4.5 cm
    *  to the top of that range. */
   head: 0.5,
-  /** Ear ≈ 12–14 cm with its fur (estimate from photos, unverified). */
-  ear: 0.14,
+  /** Ear ≈ 12 cm from its root in the skull, about half of it clear of the crown (estimate from side
+   *  and front portraits, README), and as wide as it is tall. */
+  ear: 0.12,
 } as const;
 
 /** Wikidata's single mass (500 kg, no qualifier) is the top of the male average: within 25 %. */
@@ -48,7 +49,7 @@ export const BEAR: CreatureSpec = familyMember(WOLF, {
     muzzle: hex('#755638'),
     tip: hex('#3a281b'),
     nose: hex('#141110'),
-    iris: hex('#5e3a1c'),
+    iris: hex('#4a2a12'),
     // Horn-brown claws, darker than the pale tips older photos show (they read on muddy paws).
     keratin: hex('#8a7a64'),
   },
@@ -64,7 +65,7 @@ export const BEAR: CreatureSpec = familyMember(WOLF, {
       ...FAMILY_PRESETS.ursid.face,
       // Up to 27.7 cm across the zygomata on a 45 cm skull, + ~2.5 cm of cheek fur a side.
       width: 0.8,
-      muzzle: 0.33,
+      muzzle: 0.3,
       // A deep blunt muzzle end with a broad nose pad (≈ 8 cm).
       tip: 0.155,
       stop: 0.3,
@@ -72,6 +73,7 @@ export const BEAR: CreatureSpec = familyMember(WOLF, {
       // Round furred shells on the skull's upper corners.
       ears: 'round',
       earLength: REAL.ear / REAL.head,
+      earWidth: 1.15,
     },
     build: {
       ...FAMILY_PRESETS.ursid.build,

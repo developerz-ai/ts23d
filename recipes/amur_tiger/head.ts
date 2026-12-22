@@ -6,8 +6,10 @@
 
 import type { Field, Mesh, SculptEdit } from '@developerz.ai/ts23d';
 import { merge, place } from '@developerz.ai/ts23d';
+import { v3 } from '../_lib/creature/curve.ts';
+import { blob } from '../_lib/creature/lowpoly.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
-import { faceFeatures, facePlanes } from './face.ts';
+import { EYE, faceFeatures, facePlanes } from './face.ts';
 import { headPaint } from './mask.ts';
 import { C } from './palette.ts';
 import { ruffMasses, ruffTufts } from './ruff.ts';
@@ -24,7 +26,7 @@ export function blockOut(): SculptEdit[] {
     // Occiput: the back of the skull and the neck's insertion.
     { shape: 'ellipsoid', at: [0.0, 0, 0.055], size: [0.075, 0.08, 0.085], blend: 0.04 },
     // Forehead between and above the eyes.
-    { shape: 'ellipsoid', at: [0.172, 0, 0.096], size: [0.08, 0.096, 0.064], blend: 0.05 },
+    { shape: 'ellipsoid', at: [0.162, 0, 0.108], size: [0.084, 0.094, 0.072], blend: 0.05 },
     // Cheeks: zygomatic arch + masseter, the head's widest point (mirrored).
     {
       shape: 'ellipsoid',
@@ -76,6 +78,21 @@ export function headEdits(lod: number): SculptEdit[] {
   ];
 }
 
+/** How far the far shell grows back, metres (its coarse cells cut convex curves short). */
+const FAR_GROW = 0.008;
+
+/** The far head's eyes: its cells close the orbits, and without a dark eye the face went blank. Each
+ *  a low knob on the skin over the ball it stands for. */
+function farEyes(skin: Field): Mesh[] {
+  // Out and a little forward, as the orbit opens: straight ahead the ray left through the muzzle.
+  const out = v3.norm([0.4, 1, 0.35]);
+  let at = EYE.centre;
+  for (let i = 0; i < 60 && skin(at) < FAR_GROW; i++) at = v3.add(at, v3.mul(out, 0.001));
+  const r = EYE.r;
+  const left = blob(at, [r * 0.4, r * 0.95, r * 0.7], { rings: 3, sides: 5, color: C.pupil });
+  return [left, place(left, { scale: [1, -1, 1] })];
+}
+
 export const HEAD_RES = [0.0066, 0.013, 0.044] as const;
 
 export interface HeadMeshes {
@@ -93,8 +110,8 @@ export function headMeshes(lod: 0 | 1 | 2): HeadMeshes {
     mirror: true,
     paint: headPaint(lod),
     tone: { reach: lod === 0 ? 0.02 : 0.035, strength: 0.75, edge: 0.15 },
-    ...(lod === 2 ? { relief: { amp: 0.008, at: () => 0.008 } } : {}),
+    ...(lod === 2 ? { relief: { amp: FAR_GROW, at: () => FAR_GROW } } : {}),
   });
-  const local = merge([s.mesh, upperTeeth(lod)]);
+  const local = merge([s.mesh, upperTeeth(lod), ...(lod === 2 ? farEyes(s.field) : [])]);
   return { mesh: place(local, { pitch: HEAD_PITCH, scale: HEAD_SCALE }), field: s.field };
 }

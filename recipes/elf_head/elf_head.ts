@@ -11,7 +11,7 @@ import { portrait } from '../_lib/bust/hero.ts';
 import { proportionCheck } from '../_lib/face/proportions.ts';
 import { scalpCoverCheck } from '../_lib/face/scalp-check.ts';
 import { skinFinish } from '../_lib/face/skin-strip.ts';
-import { buildElf, ELF_BUST, SCALP } from './build.ts';
+import { buildElf, ELF_BUST, farHairline, SCALP } from './build.ts';
 import { ELF_CREASES } from './creases.ts';
 import { hairline } from './hair.ts';
 import { C, ELF_PROPORTIONS, SK } from './spec.ts';
@@ -68,7 +68,14 @@ export const elf_head = defineAsset({
   checks: [
     proportionCheck('elf_head', SK, () => bustEdits(ELF_BUST, 2, 1).skin.field, ELF_PROPORTIONS),
     // No bare skin under the hair (D57): the scalp inside the hairline is the cap's gold.
-    scalpCoverCheck({ part: 'head', line: hairline, hair: SCALP, skin: C.skin }),
+    // (LOD2's ears are a cell thick, past the ring the near hairline keeps clear of them.)
+    (a) =>
+      scalpCoverCheck({
+        part: 'head',
+        line: a.lod === 2 ? farHairline : hairline,
+        hair: SCALP,
+        skin: C.skin,
+      })(a),
   ],
   build(ctx) {
     buildElf(ctx);

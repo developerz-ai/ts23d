@@ -39,15 +39,15 @@
       ]
     },
     "lod": {
-      "score": 5,
-      "reason": "The far beard is a flat brown plate stuck on the chin and the far tusks are thorns; armour and fur hold.",
+      "score": 6,
+      "reason": "The far beard tapers and splits into locks under the jaw; it is still one near-black tone, and the far tusks are thorns. Armour and fur hold.",
       "fixes": [
-        "shape the far beard as a wedge with a darker root"
+        "a lighter tone at the beard's points"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "115.5k / 30.0k / 4.4k in budget; LOD2 has four triangles to spare.",
+      "reason": "115.5k / 30.0k / 4.4k in budget, QA clean; LOD2 has 28 triangles to spare.",
       "fixes": [
         "thin the hidden torso under the pauldrons"
       ]
@@ -55,11 +55,11 @@
   },
   "renders": {
     "hero.png": "ed65e9e6571522d8097e010268446b076678e5b1de0468309de5f42c5ed0212c",
-    "sheet.png": "bce0e0c93699511002a1026fdbaade28921d7ffa6f09753b5ce989d5cc1b3730",
+    "sheet.png": "7950c9ca2474b8237e708cc53a3e74960edc20f99b8fab5bb9a0a8e8cf28be6c",
     "raking.png": "4afae5893fc6c09fb729d8da935bda4fdb07ede2ea819497e6e9e3e85f24f510",
     "raking_detail.png": "7f515fa7df1983e68825eb04826c870e74562f70cf9c23f592efcf269f76e68d",
-    "lods.png": "ac85a2274111920e7442a016e105916457f8ef4f0b5eb0005849c98f28922a51",
-    "silhouette.png": "d843d58a1ea10d3852b8126bb9b7a9227bd003e1720276d60b8b0fbfad092f31",
+    "lods.png": "d5480eba587b1d87f17328bd7536c94043d4036b5e915046ab5b1d1f2aa91218",
+    "silhouette.png": "a294b4bd32e3fabe68f9a3062088f7e441e5bee2d9bdf6db667ea8c812a5531d",
     "value.png": "d09238d50e907809ac9dbf6f4cb863dc6db2b772fbe57bc80d292db6a0c72f22",
     "detail.png": "fc5e093f96507afb26452ee31daa22afb752e0984ae95fecda77f1fe0170c1bb"
   },
@@ -71,7 +71,7 @@
       },
       {
         "view": "side",
-        "iou": 0.931
+        "iou": 0.921
       },
       {
         "view": "3/4",

@@ -6,7 +6,7 @@
 import type { CardLayer, Field, Vec3 } from '@developerz.ai/ts23d';
 
 export interface ScalpHair {
-  /** Where hair grows (≤ 0), and where only long locks do (default the same). */
+  /** Where the cap's hair grows (≤ 0), and where only long locks do (default the same). */
   readonly hairline: Field;
   readonly grown?: Field;
   /** Where the crown's longer locks root. */
@@ -15,6 +15,8 @@ export interface ScalpHair {
   readonly front: Field;
   /** A lock's length at its root, metres. */
   readonly length: Field;
+  /** The hair in front of the ears (./sideburn.ts). */
+  readonly burn?: Field;
   /** Head scale. */
   readonly s: number;
   /** Long hair, drawn back: fewer, broader locks. */
@@ -24,7 +26,7 @@ export interface ScalpHair {
 }
 
 export function scalpLayers(o: ScalpHair): CardLayer[] {
-  const { hairline, front, length, s, tint } = o;
+  const { hairline, front, length, s, tint, burn } = o;
   const long = o.long === true;
   const grown = o.grown ?? hairline;
   const k = (p: Vec3): number => Math.min(1, Math.max(0, -hairline(p) / (0.02 * s)));
@@ -113,5 +115,28 @@ export function scalpLayers(o: ScalpHair): CardLayer[] {
       under: 0,
       fly: 0,
     },
+    // In front of the ears: short pointed locks lying down the cheek, their roots up under the
+    // temple's hair.
+    ...(burn
+      ? [
+          {
+            name: 'hair_burn',
+            kind: 'hair' as const,
+            region: (p: Vec3) => Math.max(burn(p), -hairline(p) - 0.01 * s),
+            density: 15000,
+            length: (p: Vec3) => (0.013 + 0.35 * Math.min(0.02, Math.max(0, -burn(p)))) * s,
+            width: 0.0095 * s,
+            lift: 0.03,
+            bend: 0.9,
+            droop: 0,
+            roll: 0.05,
+            fold: 0,
+            tone: [0.6, 0.92] as const,
+            hug: 1,
+            under: 0,
+            fly: 0,
+          },
+        ]
+      : []),
   ];
 }

@@ -37,6 +37,10 @@ export interface PlateOptions {
   readonly peak?: number;
   /** Width of the chamfer (m). Near only. Default 6 mm. */
   readonly rim?: number;
+  /** How far the face is lit as one curved shell, broken only at its keel and its edge: 1 a moulded
+   *  dome, 0 (default) every quad its own flat facet, which on two or three quads reads as a raw
+   *  block-out. In between, planes that turn softly. */
+  readonly moulded?: number;
   readonly rows: number;
   /** Even, so a column falls on the keel. */
   readonly cols: number;
@@ -76,38 +80,67 @@ export function plate(o: PlateOptions): Mesh {
   const b = new MeshBuilder();
   const rect = stripRect('plain');
   /** One flat piece, wound to face `away`, its own two axes for UVs. */
-  const flat = (pts: readonly Vec3[], away: Vec3, color: Vec3): void => {
+  const flat = (
+    pts: readonly Vec3[],
+    away: Vec3,
+    color: Vec3,
+    lit?: (i: number) => Vec3 | undefined,
+  ): void => {
     const [p0 = away, p1 = away, p2 = away, p3 = p1] = pts;
     const n0 = pts.length === 4 ? cross(sub(p2, p0), sub(p3, p1)) : cross(sub(p1, p0), sub(p2, p0));
     const flip = dot(n0, away) < 0;
     const n = normalize(flip ? scale(n0, -1) : n0);
     const u = normalize(sub(p1, p0));
     const w = cross(n, u);
-    const ids = pts.map((p) => {
+    const ids = pts.map((p, i) => {
       const d = sub(p, p0);
       const v = 0.5 + Math.max(-0.45, Math.min(0.45, 1.96 * dot(d, w)));
       const uv: [number, number] = [
         rect.u0 + dot(d, u) / spanOf('plain'),
         rect.v0 + v * (rect.v1 - rect.v0),
       ];
-      return b.vertex({ p, n, uv, color });
+      return b.vertex({ p, n: lit?.(i) ?? n, uv, color });
     });
     const [i = 0, ...rest] = flip ? [ids[0] ?? 0, ...ids.slice(1).reverse()] : ids;
     for (let k = 0; k + 1 < rest.length; k++) b.tri(i, rest[k] ?? 0, rest[k + 1] ?? 0);
   };
   /** Four corners as one facet, or as two where they are too twisted to share a normal. */
-  const facet = (q: readonly [Vec3, Vec3, Vec3, Vec3], away: Vec3, color: Vec3): void => {
+  const facet = (
+    q: readonly [Vec3, Vec3, Vec3, Vec3],
+    away: Vec3,
+    color: Vec3,
+    lit?: readonly Vec3[],
+    round = 1,
+  ): void => {
     const [n1, n2] = [
       normalize(cross(sub(q[1], q[0]), sub(q[2], q[0]))),
       normalize(cross(sub(q[2], q[0]), sub(q[3], q[0]))),
     ];
+    const mean = normalize(add(n1, n2));
+    const own = dot(mean, away) < 0 ? scale(mean, -1) : mean;
+    const soft = (i: number): Vec3 | undefined => {
+      const n = lit?.[i];
+      return n && normalize(add(scale(own, 1 - round), scale(n, round)));
+    };
     if (dot(n1, n2) > 0.7) {
-      flat(q, away, color);
+      flat(q, away, color, soft);
       return;
     }
     const turn = dot(add(n1, n2), away) < 0 ? -1 : 1;
-    flat([q[0], q[1], q[2]], scale(n1, turn), color);
-    flat([q[0], q[2], q[3]], scale(n2, turn), color);
+    flat([q[0], q[1], q[2]], scale(n1, turn), color, soft);
+    flat([q[0], q[2], q[3]], scale(n2, turn), color, (i) => soft(i === 0 ? 0 : i + 1));
+  };
+  /** The shell's own normal at a place, taken on the side of the keel (and of a peak) that `to` is. */
+  const shellNormal = (p: Spot, to: Spot, away: Vec3): Vec3 => {
+    const [dt, ds] = [to[0] < p[0] ? -0.04 : 0.04, to[1] < p[1] ? -0.04 : 0.04];
+    const here = point(p, 0);
+    const n = normalize(
+      cross(
+        scale(sub(point([p[0] + dt, p[1]], 0), here), dt < 0 ? -1 : 1),
+        scale(sub(point([p[0], p[1] + ds], 0), here), ds < 0 ? -1 : 1),
+      ),
+    );
+    return dot(n, away) < 0 ? scale(n, -1) : n;
   };
   const out = sub(point([0.5, 0], 0), mid.s.at);
   for (let r = 0; r < o.rows; r++)
@@ -122,7 +155,11 @@ export function plate(o: PlateOptions): Mesh {
       ] as const;
       const q = corners.map((p) => point(p, 0)) as [Vec3, Vec3, Vec3, Vec3];
       const ring = ringAt(placed, o.from + ((o.to - o.from) * (t0 + t1)) / 2).s.at;
-      facet(q, sub(scale(add(q[0], q[2]), 0.5), ring), o.color);
+      const away = sub(scale(add(q[0], q[2]), 0.5), ring);
+      const middle: Spot = [(t0 + t1) / 2, (s0 + s1) / 2];
+      const round = o.moulded ?? 0;
+      const lit = round > 0 ? corners.map((p) => shellNormal(p, middle, away)) : undefined;
+      facet(q, away, o.color, lit, round);
     }
   if (o.lod === 2) return b.build();
 

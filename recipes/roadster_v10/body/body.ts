@@ -82,6 +82,9 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
   const p = bodyPanels(S, q);
   const h = hinges(S);
   const ex = o.extras ?? {};
+  // Far, a stripe is paint lifted over the coarser skin (`stripeOn`) and the cowl stands in its shut
+  // lines with no hinge built: gaps of a few millimetres by design.
+  const seated = ctx.lod === 0 ? {} : { connect: { as: 'rest' as const } };
   // Static panels as separate named parts (damage models, decals and QA bind to them).
   const pair = (name: string, m: Mesh): void => {
     ctx.part(`${name}_l`, m, { paint: 'body' });
@@ -90,7 +93,7 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
   pair('fender', p.fender);
   pair('sill', p.sill);
   pair('quarter', p.quarter);
-  ctx.part('cowl', bothSides(p.cowl), { paint: 'body' });
+  ctx.part('cowl', bothSides(p.cowl), { paint: 'body', ...seated });
   ctx.part('rear_deck', bothSides(p.deck), { paint: 'body' });
   ctx.part('nose_fascia', merge([bothSides(p.noseFascia), ...(ex.shell ?? [])]), { paint: 'body' });
   ctx.part('tail_fascia', bothSides(p.tailFascia), { paint: 'body' });
@@ -115,10 +118,11 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
     });
   const st = o.stripes;
   if (st) {
-    ctx.part('body_stripes', st.shell, { paint: 'stripe' });
+    ctx.part('body_stripes', st.shell, { paint: 'stripe', ...seated });
     ctx.part('hood_stripes', hoodRot(shift(st.hood, sub([0, 0, 0], h.hood))), {
       parent: 'hood',
       paint: 'stripe',
+      ...seated,
     });
   }
   const trunk = shift(merge([bothSides(p.trunk), ...(ex.trunk ?? [])]), sub([0, 0, 0], h.trunk));
@@ -138,6 +142,7 @@ export function body(ctx: BuildContext, S: Surface, o: BodyOptions): Hinges {
     ctx.part('trunk_lid_stripes', trunkRot(shift(st.trunk, sub([0, 0, 0], h.trunk))), {
       parent: 'trunk_lid',
       paint: 'stripe',
+      ...seated,
     });
   const doorL = shift(merge([p.door, ...(ex.door ?? [])]), sub([0, 0, 0], h.door));
   const doorTrimL = tr.door?.length ? shift(merge(tr.door), sub([0, 0, 0], h.door)) : null;

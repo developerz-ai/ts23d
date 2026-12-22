@@ -3,8 +3,12 @@
 // where the front or back wall it butts against had been knocked down.
 
 import { describe, expect, it } from 'bun:test';
-import { createRng, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { boundsOf, compile, createRng, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { cornersOf, cross } from '../_lib/hull/bands.ts';
+import { topAt } from './fall.ts';
 import { type Bay, bays, EAVES, HALF_X, HALF_Y, ROWS, WALL_T, wallCells } from './plan.ts';
+import { gables, porch } from './roof.ts';
+import { rts_barracks, rts_barracks_damaged } from './rts_barracks.ts';
 import { CORNERS, quoinRows, walls } from './walls.ts';
 
 /** Triangle centroids of `m` whose unit normal is within ~8° of `dir`. */
@@ -233,6 +237,63 @@ describe('lamps behind the glass', () => {
     // Six lights a window; one flat tone was one card of colour.
     expect(tones(w.windows).size).toBeGreaterThan(w.sills.length * 4);
   });
+});
+
+describe('the gable and the porch', () => {
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: the moulding round the oculus faces out`, () => {
+      const m = gables(lod, true).oculus?.ring;
+      if (!m) throw new Error('no oculus');
+      const b = boundsOf(m);
+      const z0 = (b.min[2] + b.max[2]) / 2;
+      let [inward, seen] = [0, 0];
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [p, q, r] = cornersOf(m, t).map((c) => c.p) as [Vec3, Vec3, Vec3];
+        // (Inside 64 cm there is iron tracery too, whose bars have a back.)
+        if (Math.max(...[p, q, r].map((v) => dmath.hypot(v[1], v[2] - z0))) < 0.64) continue;
+        seen++;
+        const n = cross(p, q, r);
+        const c = [0, 1, 2].map(
+          (k) => ((p[k] ?? 0) + (q[k] ?? 0) + (r[k] ?? 0)) / 3,
+        ) as unknown as Vec3;
+        // The middle of the moulding's own section, beside this face.
+        const away = dmath.hypot(c[1], c[2] - z0) || 1;
+        const core: Vec3 = [
+          b.min[0] + 0.07,
+          (c[1] / away) * 0.72,
+          z0 + ((c[2] - z0) / away) * 0.72,
+        ];
+        if (n[0] * (c[0] - core[0]) + n[1] * (c[1] - core[1]) + n[2] * (c[2] - core[2]) < 0)
+          inward++;
+      }
+      expect(inward).toBe(0);
+      expect(seen).toBeGreaterThan(60);
+    });
+  it('LOD2: no porch post stands open beside the beam it carries', () => {
+    const m = porch(2);
+    // Posts 42 cm deep, the beam 30: what of the head stuck out had no top.
+    for (const y of [2.1, -2.1])
+      for (const dx of [-0.18, 0, 0.18])
+        expect([y, dx, topAt(m, HALF_X + 2 + dx, y)]).not.toContain(null);
+  });
+});
+
+describe('a hall on fire', () => {
+  it('keeps the names of its panes, and none of them glows', () => {
+    const of = (a: typeof rts_barracks) => {
+      const { parts, glow } = compile(a, { lod: 0 });
+      const lit = (glow ?? []).flatMap((g) => g.parts);
+      return ['windows', 'oculus'].map((n) => [parts.some((p) => p.name === n), lit.includes(n)]);
+    };
+    expect(of(rts_barracks)).toEqual([
+      [true, true],
+      [true, true],
+    ]);
+    expect(of(rts_barracks_damaged)).toEqual([
+      [true, false],
+      [true, false],
+    ]);
+  }, 60_000);
 });
 
 describe('a breach in an unroofed wall', () => {

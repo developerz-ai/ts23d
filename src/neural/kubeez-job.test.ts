@@ -49,6 +49,25 @@ describe('a Kubeez generation is paid once', () => {
     expect(generated()).toBe(2);
   });
 
+  test('a job that may only be resumed is never generated: not when another run took it, nor after a lost answer', async () => {
+    const pending = memoryPending();
+    const a = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
+    const job = { task: 'image' as const, request: REQ };
+    await err(runJob(a(400), job));
+    expect(await a().held?.(job)).toBe(true);
+    // Priced at nothing; then another recipe with the same request fetches and keeps the image.
+    kz.script.polls = [kz.ready()];
+    await runJob(a(), job);
+    const gone = await err(runJob(a(), { ...job, resumeOnly: true }));
+    expect(gone.message).toContain('nothing was sent');
+    expect(gone.fix).toContain('priced like a new one');
+    expect([generated(), pending.map.size]).toEqual([1, 0]);
+    kz.script.generate = [502];
+    await err(runJob(a(), job));
+    expect((await err(runJob(a(), { ...job, resumeOnly: true }))).message).toContain('was sent');
+    expect([generated(), pending.map.size]).toEqual([2, 1]);
+  });
+
   test('an image over the recipe cap is fetched again, not generated again', async () => {
     const pending = memoryPending();
     const a = kubeezAdapter({ ...kz.options(), pending });

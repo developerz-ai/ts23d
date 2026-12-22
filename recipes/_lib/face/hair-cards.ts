@@ -25,6 +25,7 @@ import {
 import { type BustRecipe, bustEdits, bustScalp } from '../bust/bust.ts';
 import { pointedRoots, type Stray, withoutStrays } from './hair-stray.ts';
 import { segDist } from './relief.ts';
+import { sideburn } from './sideburn.ts';
 import type { SkullLandmarks } from './skull.ts';
 
 export type CardHairStyle = Omit<ScalpCardOptions, 'lod' | 'rng'> & {
@@ -153,6 +154,10 @@ export interface HairlineShape {
   /** How far the temples recede: the line climbs this much at the sides of the forehead, metres. */
   readonly temple?: number;
 }
+
+/** The hair in front of the ears of a skull (./sideburn.ts), `ear` metres clear of them. */
+export const skullSideburn = (k: SkullLandmarks, ear: number, down = 0): Field =>
+  sideburn({ tragion: k.tragion, s: 1, ear: earClear(k, ear), down });
 
 /** Hairline (≤ 0 where hair grows) from skull landmarks: forehead → crown → nape, temples
  *  receding, never within `ear` of an ear (lobe → top → helix tip), mirrored across Y. */

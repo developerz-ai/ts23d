@@ -8,8 +8,11 @@ import { dmath, type Mesh, type Vec3 } from '../core/index.ts';
 const cache = new WeakMap<Mesh, Map<string, Float64Array>>();
 
 /**
- * Vertices, points along every edge every `step` metres (catches crossing members) and each
- * triangle's centroid, xyz after xyz. With `maxInterior > 0`, triangles whose longest edge exceeds
+ * The vertices that triangles use, points along every edge (catches crossing members) and each
+ * triangle's centroid, xyz after xyz. An edge is cut into ⌊length ÷ step⌋ equal pieces, at most
+ * `maxPerEdge`: points stand `step` to twice `step` apart, one shorter than twice `step` has only
+ * its ends (0.19 m at a step of 0.1), and one longer than `maxPerEdge` steps is sampled as thinly
+ * as the cap says. With `maxInterior > 0`, triangles whose longest edge exceeds
  * `step` also get a barycentric lattice at spacing `step`, at most `maxInterior` points each: a
  * rotor through the middle of a big panel touches no edge. Cost: up to `maxInterior` extra points
  * per big triangle, so only gates that need face interiors (clashes) ask for them.
@@ -65,7 +68,11 @@ function sampleMesh(m: Mesh, step: number, maxPerEdge: number, maxInterior: numb
   const P = m.positions;
   const I = m.indices;
   const out = new Points(P.length + I.length * 2);
-  for (let i = 0; i + 2 < P.length; i += 3) out.add(P[i] ?? 0, P[i + 1] ?? 0, P[i + 2] ?? 0);
+  // A vertex no triangle uses is no surface: it draws nothing, wherever it lies.
+  const used = new Uint8Array(P.length / 3);
+  for (const v of I) used[v] = 1;
+  for (let v = 0; v < used.length; v++)
+    if (used[v]) out.add(P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0);
   /** Points inside the edge from a to b; returns its length. */
   const edge = (a: number, b: number): number => {
     const x = P[a] ?? 0;

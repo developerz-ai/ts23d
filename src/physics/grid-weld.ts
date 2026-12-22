@@ -22,8 +22,11 @@ export function gridWeld(positions: Float32Array, cells: number): GridWeld {
   const first: number[] = [];
   for (let i = 0; i < n; i++) {
     const [x, y, z] = [at[i * 3] ?? 0, at[i * 3 + 1] ?? 0, at[i * 3 + 2] ?? 0];
-    let slot =
-      (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (size - 1);
+    // Mixed twice: a regular grid is all multiples of its step, and one that is a power of two leaves
+    // every low bit, the ones that pick the slot, at zero.
+    let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+    let slot = (h ^ (h >>> 15)) & (size - 1);
     for (;;) {
       const id = table[slot] ?? -1;
       if (id < 0) {

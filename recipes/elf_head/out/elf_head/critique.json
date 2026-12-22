@@ -1,7 +1,7 @@
 {
   "asset": "elf_head",
   "reviewer": "agent",
-  "overall": 5.8,
+  "overall": 6.0,
   "scores": {
     "silhouette": {
       "score": 6.5,
@@ -19,15 +19,16 @@
     },
     "materials": {
       "score": 5.5,
-      "reason": "Slate wool, moss silk, gold cord and silver separate, and the gold cord is even now, not lumpy. The hair's dark tips read as flecks on the crown.",
+      "reason": "Slate wool, moss silk, gold cord and silver separate. Hair and brows share one gold. In hero.png the locks at the crown's edge are dark flecks.",
       "fixes": [
         "fade the tips of the crown's short locks"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "The corded, stitched, pointed hem and the leaf clasp are crisp. In SIDE the clasp still stands 2 cm off the chest.",
+      "score": 6.5,
+      "reason": "Dark lashes round green eyes give the face a look; the corded, stitched, pointed hem and the leaf clasp are crisp. Four or five thin locks cross the ear's lower half, and in SIDE the clasp stands 2 cm off the chest.",
       "fixes": [
+        "keep the front locks off the ear",
         "tilt the leaf onto the tunic below it"
       ]
     },
@@ -39,66 +40,66 @@
       ]
     },
     "lod": {
-      "score": 4.5,
-      "reason": "The weakest of the set: the far eyes sit in smudged grey sockets, the ear root is pink and the hair is a flat orange cap; the capelet and its colour hold.",
+      "score": 6.5,
+      "reason": "Leaf ears with the near outline, whole green eyes and a clean mouth. The hair is an orange cap, redder than the near hair, and two dark dents show on the capelet's shoulder.",
       "fixes": [
-        "shade the far sockets in skin tone, not grey",
-        "bring the far hair to the near hair's gold"
+        "bring the far hair to the near hair's gold",
+        "smooth the far capelet's shoulder"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "Within the budgets, 5 draws, QA clean at every LOD; LOD2 has 40 triangles to spare.",
+      "reason": "73.9k / 19.9k / 3.5k within the budgets, 5 draws, QA clean at every LOD.",
       "fixes": [
         "merge the far cloak under the capelet"
       ]
     }
   },
   "renders": {
-    "hero.png": "280ae2bc8ef26128723239811f87be676d47468c34aa66b91f469fe1f0b6ed22",
-    "sheet.png": "3827c5372beb3905b181128f862dff9916632000a9749aa93638901903b588b6",
-    "raking.png": "fca0e116f3dd090509e0b97edf1f6f057d9c655555456bbbf534217f213dbd72",
-    "raking_detail.png": "85922a5295005390aa6328f78c679f1f9f310683da9c91bdfe99a31268f5034a",
-    "lods.png": "91817228266b722f49dd2b9762245b439989a175d169ef1c3ea3ed86503bb052",
-    "silhouette.png": "ab04458d2fc85007f10cfa0f934745b75e05ad616a6bc176066ba726b49e3e21",
-    "value.png": "d8ee99c308d33d47b6fd7eabedc9cc2b12c2b030dd2fa21d91d5ca1126e11bc3",
-    "detail.png": "e312293f6c34314c852d9fac37bcdbe40b4ed66315637d1bdc659b0c4b13dbc1"
+    "hero.png": "225e8edbeb371a1f38f23f568e3c31be4a8ac6d92b2fec84d3c2c4c03d62755b",
+    "sheet.png": "3b259f788e0ea80545ac3c9b7c8d4d4bd7ed984b31b50adc2bd36306633bcd3f",
+    "raking.png": "c402f942a74bb7d3caf4ffa8ec7295471227dc7f7490776443b17c73b233821d",
+    "raking_detail.png": "4e579154cc9555da86883e9d771b583626aaf3ec9eefaeab9a3bf4da64a25514",
+    "lods.png": "c7e620f7724e75d8c0394e8079c2579f66b757876ed5299f3d3b1b08963f2659",
+    "silhouette.png": "ab742fb499d15ee74fa16e06532218c1832e9fc33d2f68174aacd25658730678",
+    "value.png": "f796d399b0f8e3fc5a2fea8265aed915336f23c77126031b33f25ea92d1d87c0",
+    "detail.png": "614e1be34ea2c035441dd1d5a3a5fc201071ea5efa95ee876393d5108aef9828"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.939
-      },
-      {
-        "view": "side",
         "iou": 0.936
       },
       {
+        "view": "side",
+        "iou": 0.939
+      },
+      {
         "view": "3/4",
-        "iou": 0.948
+        "iou": 0.952
       }
     ],
     "focal": {
-      "peakPart": "clothes",
+      "peakPart": "hair",
       "peak": [
-        300,
-        328
+        307,
+        308
       ],
-      "focalShare": 0.184,
-      "focalArea": 0.508,
+      "focalShare": 0.149,
+      "focalArea": 0.473,
       "top": [
         {
           "part": "hair",
-          "share": 0.44
+          "share": 0.553
         },
         {
           "part": "clothes",
-          "share": 0.349
+          "share": 0.298
         },
         {
           "part": "head",
-          "share": 0.184
+          "share": 0.149
         }
       ],
       "declared": [
@@ -106,24 +107,24 @@
       ]
     },
     "rest": {
-      "share": 0.579,
-      "spread": 0.633,
+      "share": 0.586,
+      "spread": 0.642,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.213,
+      "rise": 0.197,
       "bands": [
-        0.311,
-        0.435,
-        0.485,
-        0.545,
+        0.312,
+        0.434,
+        0.491,
+        0.512,
         0.47
       ]
     },
     "shape": {
-      "acuteShare": 0.271,
-      "straightShare": 0.475,
-      "taper": 0.235,
+      "acuteShare": 0.172,
+      "straightShare": 0.465,
+      "taper": 0.23,
       "shape": "friendly",
       "declared": "friendly"
     }

@@ -1,7 +1,7 @@
 {
   "asset": "rts_faction",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -19,55 +19,57 @@
     },
     "materials": {
       "score": 7,
-      "reason": "The yard is pale crusted ground whose low ridges show by their shade and not as white lines; stone, slate-red tile, canvas and paint separate. The gravel is a dark even carpet with a clean edge.",
+      "reason": "The hall's roof carries mended and mossy slates and its trodden earth runs into the yard without a seam (hero.png); the gravel is a dark even carpet with a clean edge and one or two slates read blue.",
       "fixes": [
-        "gravel scattered past the road's edge"
+        "gravel scattered past the road's edge",
+        "warm the bluest slates",
+        "a ragged toe on the salt banked against the hall"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Track prints, broken salt ridges, drifts, sandbags, drums, shingles with gaps and lit windows reward a closer look (raking_detail.png).",
+      "score": 7.5,
+      "reason": "Track prints, broken salt ridges, drifts, sandbags, drums, lit windows and grass reward a closer look (raking_detail.png); salt banks against the hall front, and the ground before its door is bare.",
       "fixes": [
         "a few stores by the hall door"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Trodden ground, brine-stained wall foot, missing tiles, muddy hull; the hall's walls are cleaner than the ground they stand in.",
+      "reason": "Trodden ground, missing and replaced slates, a muddy hull with rubbed edges; the hall's walls are cleaner than the ground they stand in.",
       "fixes": [
         "splash along the plinth"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps every building and unit in place at 4.0k; the ridges and prints go and the ground turns to one plain sheet.",
+      "reason": "LOD2 keeps every building and unit in place at 4.1k; ridges, prints and mended slates go and the ground turns to one plain sheet.",
       "fixes": [
         "keep the ground's light and dark patches at LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 129k / 33.4k / 4.0k inside the scene band.",
+      "score": 7,
+      "reason": "QA PASS at 129k / 33.4k / 4.15k inside the scene band. The slab under it is closed at every LOD.",
       "fixes": [
-        "LOD1 sits within 2 % of its budget"
+        "LOD1 sits close to its budget"
       ]
     }
   },
   "renders": {
-    "hero.png": "144524a5364b385ef2434aa71a962d31b63831e14dc921bb8e0d1ba2fa246c26",
-    "sheet.png": "f11d5a2beb63f1233294a38ddf032d1c091bc83c2bc648f2d2010453f4158907",
-    "raking.png": "4ad224ddb6e585103d48f9f0e1014ea90740d3bbbd5c9e1aa5e8e948b1a70860",
-    "raking_detail.png": "cea8455d417c137816b1ec4a2230ceeb18c56906db7799337cdcd82ebafbebbf",
-    "lods.png": "eb03db6fdf805d40d277d493efce640ffcf84ee2006a3ac0466319878272f1fd",
-    "silhouette.png": "328ac238bebf9bf4aff55dc7943b263ffef9d0cafa487170e9251919cd920d2a",
-    "value.png": "37edca4f4f8a8cd6ae7e5d184af072ac2d85aecf4a3a1e2e216428acfccfc3d5",
-    "detail.png": "765153dad4b817cd95754bd0a3912adc3d6f335f2b35803164e3e706113433c5"
+    "hero.png": "226b4033a9e02b3b296ee08ea752abf152f7c8a3afa15d5dc73d33b73923f1c3",
+    "sheet.png": "c381bb607f095a8ef07e853415bd7f6cacbc428743f54e32181739788c4539e2",
+    "raking.png": "1c4331c5bffc138735c048dc08df9d6307c93dbc83676acddcf607f95f4ee5ba",
+    "raking_detail.png": "a3fa597677d78723e2dc67897aef4120afabf474962b62d4ec48f0f3cb6d6a62",
+    "lods.png": "068455e5de0cfac7d3201e64e4cb68e7c8673d1472930cb57048ed6906f9f391",
+    "silhouette.png": "3547227782598cd044706a2932cc42fb65f40d698e71da87af6a96f3d2db245b",
+    "value.png": "bc1d504d1f696803499c75b68816f1222c613b8fb842033dc4d23978428ef2d8",
+    "detail.png": "1fd03979b79974409f7ab020d114dd80d163aac86da1831e462412bfb09595ad"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.985
+        "iou": 0.981
       },
       {
         "view": "side",
@@ -79,38 +81,38 @@
       }
     ],
     "focal": {
-      "peakPart": "ground",
+      "peakPart": "deposit_rock",
       "peak": [
-        508,
-        246
+        532,
+        250
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ground",
-          "share": 0.577
-        },
-        {
-          "part": "hall_plinth",
-          "share": 0.161
+          "share": 0.45
         },
         {
           "part": "deposit_rock",
-          "share": 0.066
+          "share": 0.115
+        },
+        {
+          "part": "hall_plinth",
+          "share": 0.108
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.354,
-      "spread": 0.7,
+      "share": 0.375,
+      "spread": 0.704,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.551,
-      "straightShare": 0.823,
-      "taper": 0.819,
+      "straightShare": 0.82,
+      "taper": 0.82,
       "shape": "aggressive"
     }
   }

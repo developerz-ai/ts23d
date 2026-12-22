@@ -1,17 +1,17 @@
 {
   "asset": "rts_barracks_scaffold",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Half-height walls inside a pole scaffold with a hoist, ladder and banner: unmistakably a building site.",
+      "reason": "Half-height walls inside a pole scaffold with a hoist, ladder and banner: a building site at once.",
       "fixes": [
         "a taller hoist"
       ]
     },
     "proportions": {
-      "score": 8,
+      "score": 7.5,
       "reason": "Decks at 3.2 m, 2 m bays and a ladder a man can climb.",
       "fixes": [
         "guard rails at waist height on the side deck"
@@ -19,51 +19,43 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Weathered poles, fresh pine boards, hemp and pale stone separate; pilasters show a stretched rusty stain.",
+      "reason": "Weathered poles, fresh pine, hemp and pale stone stand on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png); pilasters show a stretched rusty stain.",
       "fixes": [
         "re-project the pilasters' strip"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "The decks are now separate boards that break over the putlogs, with lashings, braces, putlogs and blocks waiting; the hoist rope ends in a plain peg.",
+      "reason": "Decks of separate boards with lashings, braces and putlogs; the hoist rope ends in a plain peg.",
       "fixes": [
-        "a pulley wheel",
-        "toe boards"
+        "a pulley wheel and toe boards"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Mortar runs, mud on the pole feet and trodden flags; the boards are all equally clean.",
+      "score": 6.5,
+      "reason": "Mortar runs, mud on the pole feet and a trodden yard; the boards are all equally clean.",
       "fixes": [
-        "mortar droppings on the boards",
         "one older grey board in five"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps poles, decks, walls, tarp and banner; ladder, braces and rails vanish.",
+      "reason": "LOD2 keeps poles, decks, walls, tarp, banner and rim; ladder, braces and rails vanish.",
       "fixes": [
         "one far rail"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 17.6k / 3.4k / 610, inside the building band.",
+      "score": 7.5,
+      "reason": "QA PASS at 17.8k / 3.35k / 638, inside the building band.",
       "fixes": [
         "wall blocks behind the scaffold could be plainer"
       ]
     }
   },
   "renders": {
-    "hero.png": "09d774826ea30cb8b9bd62ef9ffd6c3ba834e36eebd7f2667dbdf190047de6e8",
-    "sheet.png": "8dc2781355df3dc47045697c19dd5a61832fa2be6db547d55f1d1f386d790c6f",
-    "raking.png": "09af3599464a902caad330dac3abe964a3b3e65f29e402d6d8faa36071c90537",
-    "raking_detail.png": "cfbbfb1282797eb0414c51125e8425e432448e99197bbc6b5325b75e60c8a059",
-    "lods.png": "0fa311707ad2d80e60909b426aad941570b71ff650f64d9d262c3ff8b834345b",
-    "silhouette.png": "bddce9700fd2f3e6aec0f3b603d4ca232813fb32c1d4f0a8af3b197d7c10ddda",
-    "value.png": "06597b6eb0d4988c2bd0a33e8938bec041910a0e0d56295f50ee09f183945e51",
-    "detail.png": "1d1856c26911826960735a3e4436dfd52f63753840d020dc59a3f8dad5fb7528"
+    "hero.png": "78e67a4dfec0b60bfc14e993450327bc0a9479ef80302efa4d44e09bbde11164",
+    "sheet.png": "7a9fae58bef364a5484ea51f8dc8d0dd47080a73fc5a60d4e9f34c37af1136fb"
   },
   "metrics": {
     "silhouette": [
@@ -73,47 +65,47 @@
       },
       {
         "view": "side",
-        "iou": 0.807
+        "iou": 0.859
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.954
       }
     ],
     "focal": {
-      "peakPart": "scaffold_decks",
+      "peakPart": "apron",
       "peak": [
-        204,
-        204
+        465,
+        350
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "scaffold_decks",
-          "share": 0.485
+          "share": 0.334
+        },
+        {
+          "part": "apron",
+          "share": 0.212
         },
         {
           "part": "scaffold",
-          "share": 0.2
-        },
-        {
-          "part": "walls",
-          "share": 0.138
+          "share": 0.176
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.368,
-      "spread": 0.764,
+      "share": 0.433,
+      "spread": 0.775,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.53,
-      "straightShare": 0.791,
-      "taper": 0.686,
-      "shape": "aggressive"
+      "acuteShare": 0.375,
+      "straightShare": 0.839,
+      "taper": 0.749,
+      "shape": "stable"
     }
   }
 }

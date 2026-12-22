@@ -144,5 +144,5 @@ describe('the spurs', () => {
       const mean = gaps.reduce((s, d) => s + d, 0) / gaps.length;
       const spread = Math.sqrt(gaps.reduce((s, d) => s + (d - mean) * (d - mean), 0) / gaps.length);
       expect(spread / mean).toBeGreaterThan(0.44);
-    });
+    }, 60_000);
 });

@@ -31,6 +31,8 @@ import {
   topDust,
   wearOf,
 } from '../_lib/rts/finish.ts';
+import { faceShade } from '../_lib/rts/head.ts';
+import { fronted } from '../_lib/rts/limb.ts';
 import { type Hold, unitPose } from '../_lib/rts/skeleton.ts';
 import {
   BONE,
@@ -51,7 +53,7 @@ import {
   teamShade,
 } from '../_lib/rts/style.ts';
 import { type Add, armour } from './armour.ts';
-import { carbine, HANDLE_R, MUZZLE, SHROUD, shroudR } from './carbine.ts';
+import { carbine, HANDLE_R, HOLD_X, MUZZLE, SHROUD, shroudR } from './carbine.ts';
 import { crest, helmetShell, helmetTrim, visor } from './helmet.ts';
 import { pack, webbing } from './load.ts';
 
@@ -78,13 +80,11 @@ const RULES: readonly Rule[] = [
 const GRIP: Vec3 = [0.25, -0.185, 0.985];
 const D: Vec3 = normalize([0, 0.74, 0.67]);
 const U: Vec3 = [0, -D[2], D[1]];
-/** The gun's local frame at port arms: x → D, y → the side that faces forward, z → U. */
+/** The gun's local frame at port arms: +X → D, +Y → rearward (the side against the chest), +Z → U. */
 const PORT = frame(D, cross(U, D), U, GRIP);
 /** A carbine-local point at port arms. */
 export const onPort = (p: Vec3): Vec3 =>
   sum(GRIP, sum(sum(scale(D, p[0]), scale(cross(U, D), p[1])), scale(U, p[2])));
-/** Where along the shroud (carbine-local x) the left glove holds it. */
-const HOLD_X = 0.335;
 /** What the hands close round: the pistol grip, and the shroud from below. */
 export const HOLDS: { readonly r: Hold; readonly l: Hold } = {
   r: { at: GRIP, axis: U, r: HANDLE_R, reach: [1, 0, 0] },
@@ -175,6 +175,7 @@ export const rts_soldier = defineAsset({
     const pose = (m: Mesh): Mesh => applyAffine(m, PORT);
     add('rifle_grip', pose(gun.grip));
     add('rifle', pose(gun.body));
+    // A part of its own: the grip joint measures the whole part it holds, and the receiver is no handle.
     add('rifle_shroud', pose(gun.shroud));
     if (gun.cell) add('rifle_cell', pose(gun.cell));
     if (gun.sling) add('rifle_sling', pose(gun.sling));
@@ -198,6 +199,13 @@ export const rts_soldier = defineAsset({
       spreadDeg: 12,
       when: 'event',
     });
+    // Far away the greaves are the shins' own front (its canvas strip tints what it is given).
+    const pale = role(BONE, 'canvas').color ?? BONE;
+    if (lod === 2)
+      kit.post(
+        (n) => n.startsWith('shin_'),
+        (m) => fronted(m, pale),
+      );
     // Caked brine mud up the boots and shins, splashes on the knee guards; salt dust on the
     // shoulders, helmet and pack tops (after weathering, so nothing paints over them).
     kit.post(
@@ -218,6 +226,11 @@ export const rts_soldier = defineAsset({
     kit.post(
       (n) => /^(torso|chest_plates|pack)$/.test(n),
       (m) => band(m, { top: 1.42, full: 1.12, color: MUD, k: 0.5 }, 0.08),
+    );
+    // The visor throws its shade on the face under it.
+    kit.post(
+      (n) => n === 'head',
+      (m) => faceShade(m, -0.026),
     );
     // Measured wear on everything but skin, lenses and team plates: chipped ceramic edges,
     // salt dust on the tops, brine mud up the boots.

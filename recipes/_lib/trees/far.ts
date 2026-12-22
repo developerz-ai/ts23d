@@ -42,7 +42,7 @@ export function farCrown(
       const high: Vec3 = [lit[0] * r0, lit[1] * g0, lit[2] * b0];
       leafCard(mb, {
         uv: o.uv,
-        root: sub(sub(centre, scale(dir, 0.5)), origin),
+        root: sub(sub(centre, scale(dir, 0.5 * o.grow)), origin),
         dir: scale(dir, o.grow),
         side,
         width: width * o.grow,

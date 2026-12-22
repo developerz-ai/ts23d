@@ -255,14 +255,6 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
         clamp(clamp(-kv * 2.4) * 0.55 + neck * (far ? 0.3 : 0.2 + 0.25 * grit(p))) * W.grime,
       );
     }
-    if (o.hairline && o.hair) {
-      const h = o.hairline(p);
-      // (From the line inward: the scalp seen between the edge locks. Past the line a tint
-      // showed as a brown blotch on the forehead.)
-      const in01 = clamp((0.001 * s - h) / (0.009 * s));
-      const root: Vec3 = [o.hair[0] * 0.75, o.hair[1] * 0.75, o.hair[2] * 0.75];
-      c = mix(c, root, in01 * in01 * (3 - 2 * in01) * 0.94);
-    }
     for (const mk of o.marks ?? []) {
       const t = clamp(1.5 - d(p, mk.at) / mk.r);
       c = mix(c, [c[0] * mk.tone, c[1] * mk.tone * 0.86, c[2] * mk.tone * 0.74], t);
@@ -281,6 +273,12 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
     // A little more chroma than the mixes leave: blended zones drift toward grey.
     const grey = (c[0] + c[1] + c[2]) / 3;
     const sat = (x: number): number => clamp((grey + (x - grey) * 1.18) * lift);
-    return [sat(c[0]), sat(c[1]), sat(c[2])];
+    const skin: Vec3 = [sat(c[0]), sat(c[1]), sat(c[2])];
+    if (!o.hairline || !o.hair) return skin;
+    // Last, over the blood in the skin: under its glow and chroma the hair's paint went orange.
+    // (From the line inward: the scalp seen between the edge locks. Past the line a tint showed as
+    // a brown blotch on the forehead.)
+    const in01 = clamp((0.001 * s - o.hairline(p)) / (0.007 * s));
+    return mix(skin, o.hair, in01 * in01 * (3 - 2 * in01) * 0.94);
   };
 }

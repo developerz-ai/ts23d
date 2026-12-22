@@ -38,22 +38,12 @@ export class RestSkin {
   readonly sk: Armature;
   readonly weld: Int32Array;
   readonly ibm: Float32Array;
-  private crossed: number[] | null = null;
 
   constructor(mesh: Mesh, sk: Armature, weld: Int32Array) {
     this.mesh = mesh;
     this.sk = sk;
     this.weld = weld;
     this.ibm = inverseBind(sk);
-  }
-
-  /** Crossing pairs at rest whose two triangles are both in the zone. */
-  crossingsIn(zone: Uint8Array): number {
-    this.crossed ??= new SelfCrossings(this.mesh.positions, this.mesh.indices, this.weld).at();
-    let n = 0;
-    for (let i = 0; i < this.crossed.length; i += 2)
-      if (zone[this.crossed[i] ?? 0] && zone[this.crossed[i + 1] ?? 0]) n++;
-    return n;
   }
 }
 
@@ -103,7 +93,6 @@ export class JointBand {
   /** The zone's triangles as a mesh of their own, and which of the skin's they are. */
   private readonly part: Mesh;
   private readonly crossings: SelfCrossings;
-  private readonly inZone: Uint8Array;
   private readonly zone: number;
   /** Vertices of the band's triangles in `part`, three each, and the edges' rest lengths. */
   private readonly band: Uint32Array;
@@ -170,11 +159,9 @@ export class JointBand {
       if ((own[v] ?? -1) < 0) own[v] = from.push(v) - 1;
       return own[v] ?? 0;
     };
-    this.inZone = new Uint8Array(T.length / 3);
     const zone: number[] = [];
     for (let t = 0; t < T.length / 3; t++) {
       if (!(away(T[t * 3] ?? 0) < reach * ZONE)) continue;
-      this.inZone[t] = 1;
       for (let c = 0; c < 3; c++) zone.push(renumber(T[t * 3 + c] ?? 0));
     }
     this.zone = zone.length / 3;
@@ -231,9 +218,10 @@ export class JointBand {
   }
 
   private newCrossings(posed: Float32Array): number {
-    const now = this.crossings.at(posed).length / 2;
+    const now = this.crossings.count(posed);
     if (now === 0) return 0;
-    if (this.restCrossings < 0) this.restCrossings = this.skin.crossingsIn(this.inZone);
+    // Asked only of a joint that crosses something, of its own zone, and once for all its poses.
+    if (this.restCrossings < 0) this.restCrossings = this.crossings.count();
     return Math.max(0, now - this.restCrossings);
   }
 }

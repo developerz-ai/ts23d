@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '../core/index.ts';
-import { surfaceSamples } from './geometry.ts';
+import { surfaceSamples, TriangleGrid } from './geometry.ts';
 
 /** One 3 × 2 m right triangle in the YZ plane at x = 0. */
 const tri: Mesh = {
@@ -15,7 +15,21 @@ const inBand = (pts: ReadonlyArray<readonly number[]>): number =>
   pts.filter((p) => Math.abs((p[1] ?? 0) - 0.5) < 0.05 && Math.abs((p[2] ?? 0) - 0.5) < 0.05)
     .length;
 
+describe('TriangleGrid', () => {
+  it('finds contact at radius 0, and no more than contact', () => {
+    const grid = new TriangleGrid(tri);
+    expect(grid.nearestOf(Float64Array.from([0, 3, 0]), 0)).toBe(0);
+    expect(grid.nearestOf(Float64Array.from([5, 5, 5, 0, 3, 0]), 0)).toBe(0);
+    expect(grid.nearestOf(Float64Array.from([0.001, 3, 0]), 0)).toBe(Infinity);
+  });
+});
+
 describe('surfaceSamples', () => {
+  it('samples no vertex that no triangle uses', () => {
+    const stray = { ...tri, positions: Float32Array.from([...tri.positions, 9, 9, 9]) };
+    expect(surfaceSamples(stray, 0.1, 4)).toEqual(surfaceSamples(tri, 0.1, 4));
+  });
+
   it('leaves face interiors empty without an interior cap', () => {
     expect(inBand(surfaceSamples(tri, 0.1, 4))).toBe(0);
   });

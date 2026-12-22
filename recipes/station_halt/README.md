@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.4k / 6.02k / 504 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
+| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.4k / 6.02k / 534 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -39,7 +39,7 @@ benches against the wall, oil/gas lamps and a black running-in name board.
 | model of the type | https://www.bachmann.co.uk/product/gwr-standard-station---chocolate-and-cream/44-1019 | the standard design, based on Toddington |
 
 ## Parts the engine needs
-`platform`, `building`, `roof`, `canopy` (static) · `lamp_*` (glow) · sockets `bench_*` (seat),
+`platform`, `building`, `roof`, `canopy`, `canopy_glass` (static) · `lamp_*` (glow) · sockets `bench_*` (seat),
 `door_*` (interact) · emitters `chimney_*` (smoke).
 
 ## Modelling notes (2026-11 quality passes)
@@ -54,7 +54,10 @@ benches against the wall, oil/gas lamps and a black running-in name board.
   made the wall look boarded. Each row starts at its own brick.
 - Canopy (`canopy.ts`): corrugated sheets with the ribs down the fall and a band of patent glazing
   against the wall with cream bars, a lead flashing and a roll between the two, as in the
-  along-the-platform photo; far, the same bands on six quads.
+  along-the-platform photo; the glazing is a part of its own that exports as glass
+  (`canopy_glass`). LOD2 keeps the glass and the sheets, a quad of each on both skins, the four edges
+  that close the slab and the sheets' heads behind the glass, and drops the bars, the flashing and
+  the roll.
 - Joinery (`station_joinery`): chocolate and cream on a sound film, nearly no flakes.
 - Lettering: heavy white sans capitals on the running-in board; `station_board_name` rasterises the
   same letters for the far board, so both LODs carry one face.
@@ -70,7 +73,7 @@ benches against the wall, oil/gas lamps and a black running-in name board.
   The two stacks go plain. The
   far windows and doors keep only their face, 3 mm off the brick, which pays for it.
 - Hero: the default 3/4 orbit at 12° elevation, low enough to see under the canopy.
-- Triangles: 11.4k / 6.0k / 504 (budget 11.5k / 6.2k / 550).
+- Triangles: 11.4k / 6.0k / 534 (budget 11.5k / 6.2k / 550).
 
 ## Open questions
 - Toddington's canopy is cantilevered from the wall on brackets; this model carries its front edge on

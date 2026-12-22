@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>148k / 29.9k / 2.99k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
+| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>149k / 29.4k / 2.98k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
 <!-- /t3d:preview -->
 
 *Panthera tigris altaica* (now *P. t. tigris*, mainland lineage): the largest living cat and the
@@ -148,7 +148,8 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
 - The tail and the ears carry no cards (they are parts of their own, and the coat is one part).
 - Face planes: forehead, cheek, bridge, brow and cheekbone blends tightened by about a quarter
   (2026-11-19); the change is slight at hero distance. LOD2 leg tubes are 8-sided; the far budget
-  (3 000) leaves no room for colour rings or rounder paws; each tube's top node (shoulder, hip)
+  (3 000) leaves no room for colour rings; the paws widen out of the leg with a dark gap between the toes
+  (`far-paws.ts`), and the far head carries two dark knobs for eyes; each tube's top node (shoulder, hip)
   is 0.7 of the limb's radius, tucked inside the trunk (at full width the flat top stood proud of
   the far body as a pale slab on the shoulder and hip); every tube vertex takes the coat at
   its own point (white inner faces), where one colour per ring painted whole segments dark.
@@ -162,7 +163,7 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
 
 ## Field wear and coat cards (`field.ts`)
 - The cards carry the wear: grown off the worn skin (each takes the colour under its root), they
-  keep 0.55 of their length in the mud and 0.12 on the rakes and cuts (matted cards stay full length: shortened, they stood as dark stubs),
+  keep 0.8 of their length in the mud and 0.12 on the rakes and cuts (matted cards stay full length: shortened, they stood as dark stubs),
   parted to the healed skin (`cardWear` with `wearKeep`, body coat and head ruff alike).
 - Wear (world-space layers from `recipes/_lib/creature/wild-paint.ts`, so body, tail, head and claws take
   the same stain): thaw mud caked wet and dark on the paws, graded up the toes and pasterns to
@@ -174,8 +175,9 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   bite 3.4 cm across subtracted from the outer rim). The far mesh takes only the broad layers
   (`worn(…, far)`): flecks and scars alias on 8 cm cells.
 - Coat: strand cards over the painted sculpt (`fur` part, cutout): a dense short undercoat on the trunk
-  and legs (2 300 cards per m², each a quarter lighter or darker than the skin it grows from: at
-  760 in the skin's own value the hide read as orange plastic), clumped guard hair on the nape, throat, chest, belly fringe,
+  and legs (3 380 cards per m², 3 cm long, 1.8 cm down the legs, and 14.5 mm wide, each a quarter lighter or darker than the skin it grows
+  from: at 760 in the skin's own value the hide read as orange plastic, at 2 300 of 8.8 mm they covered
+  0.4 of it), clumped guard hair on the nape, throat, chest, belly fringe,
   elbows and breeches, short and close along the back (a smooth topline); the cheek ruff's
   locks, crown fur and the face's velvet on the head (`head_fur`). A card rooted in a stripe
   used to be black for its whole length and lie across the stripe: a floating scratch. Now the
@@ -183,9 +185,13 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   carry a stripe (`color` hooks: `bodyPaint(lod, false)`), so the stripes stay painted on the coat.
   The ruff's cards are cream (they read as grey straw at the skin's shaded value).
 - Whiskers: one tapered strand from each follicle spot on the pads, three over each brow.
-- LOD2 stripes are strips laid 1.2 cm over the coat (`far-stripes.ts`), eight triangles each: every
+- LOD2 stripes are strips draped on the far hide as it is meshed (`far-stripes.ts`), seven triangles each,
+  rooted in it at both ends and fading into the coat's colour there (tested; laid at one height over the
+  smooth field, 13 hung up to 17 mm off its coarse cells): every
   second stripe of the near coat on its own line, twice as wide, from beside the spine to the
-  white edge. Painted into the far mesh's 8.6 cm cells a stripe came out as a fat band.
+  white edge. Painted into the far mesh's 8.6 cm cells a stripe came out as a fat band. A hundred
+  pointed locks (`far-coat.ts`) break the far outline at chest, belly and breeches, and the underside
+  lies in its own shade.
 - Ears: a lobe 5.4 cm deep and 8 cm wide opening forward and a little out, a shallow hollow,
   orange fur round the pale furnishings and black only at the very edge: both ears read as
   rounded ears from a 3/4 camera (the 3.4 cm plate was a disc face-on and a spike edge-on).

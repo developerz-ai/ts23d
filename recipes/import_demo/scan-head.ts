@@ -25,7 +25,7 @@ export const HM08 = {
   centre: [0.05, 0, 0.73],
 } as const satisfies Record<string, Vec3>;
 
-const TONE = {
+export const TONE = {
   base: [0.56, 0.37, 0.27],
   flush: [0.62, 0.34, 0.29],
   lips: [0.5, 0.27, 0.25],

@@ -17,6 +17,7 @@ export {
 export { checkSelectors } from './check-selectors.ts';
 export { clear, noOverlap, runChecks, selectorsOf, symmetric, touches } from './checks.ts';
 export { clashes } from './clash.ts';
+export { clipOffsets } from './clip-offsets.ts';
 export {
   coherence,
   coherenceFindings,
@@ -41,6 +42,7 @@ export {
   connectionOf,
   type Declared,
 } from './connections-declare.ts';
+export { connectionsFar } from './connections-far.ts';
 export { connectionsOverlay, OVERLAY_VIEWS, type OverlayOptions } from './connections-overlay.ts';
 export {
   BOUND_RENDERS,

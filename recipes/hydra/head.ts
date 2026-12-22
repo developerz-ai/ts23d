@@ -22,7 +22,7 @@ import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { HYDRA_SPEC } from './anatomy.ts';
 import { NECKS } from './design.ts';
 import { pinKeratinAt } from './material.ts';
-import { headFrame, JAW_HINGE, JAW_REST } from './necks.ts';
+import { headFrame, JAW_HINGE, JAW_REST, toWorld } from './necks.ts';
 import {
   bossEdit,
   hornMeshes,
@@ -378,7 +378,7 @@ function buildHead(k: number, lod: number): HeadMeshes {
   const res = RES[lod] ?? 0.075;
   const lip = LIP_BLEND[lod] ?? 0.04;
   const f = headFrame(k);
-  const put = (m: Mesh): Mesh => inFrame(m, f.at, f.x, f.y, f.z);
+  const put = (m: Mesh): Mesh => inFrame(m, f.at, f.x, f.y, f.z, f.size);
   const mottle = (p: Vec3, c: Vec3): Vec3 => {
     if (lod === 2) return c;
     const n = noise3([p[0] * 22 + k * 3, Math.abs(p[1]) * 22, p[2] * 22]);
@@ -470,11 +470,7 @@ export function hydraHeads(ctx: BuildContext, kit: Kit): void {
 export function headCreases(k: number): IntendedCrease[] {
   const s = style(k);
   const f = headFrame(k);
-  const at = (p: Vec3): Vec3 => [
-    f.at[0] + f.x[0] * p[0] + f.y[0] * p[1] + f.z[0] * p[2],
-    f.at[1] + f.x[1] * p[0] + f.y[1] * p[1] + f.z[1] * p[2],
-    f.at[2] + f.x[2] * p[0] + f.y[2] * p[1] + f.z[2] * p[2],
-  ];
+  const at = (p: Vec3): Vec3 => toWorld(f, p);
   const paired = (name: string, p: Vec3, radius: number, why: string): IntendedCrease[] =>
     ([1, -1] as const).map((side) => ({
       name: `${name}_${k}_${side > 0 ? 'l' : 'r'}`,
@@ -518,7 +514,10 @@ function ornamentFolds(o: Ornament, k: number, at: (p: Vec3) => Vec3): IntendedC
     fold(`${name}_r`, [p[0], -p[1], p[2]], radius, why),
   ];
   if (o === 'crest')
-    return [fold('crest_web', [0.02, 0, 0.27], 0.14, 'skin webbing between the crest spikes')];
+    return [
+      fold('crest_web_back', [-0.07, 0, 0.21], 0.12, 'skin webbing between the rear crest spikes'),
+      fold('crest_web_front', [0.1, 0, 0.26], 0.12, 'skin webbing between the front crest spikes'),
+    ];
   if (o === 'frill')
     return [
       ...both('frill_web', [-0.13, 0.12, 0.21], 0.12, 'skin webbing between the frill spikes'),

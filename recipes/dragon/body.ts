@@ -6,7 +6,7 @@
 //   planes     flattened flanks, the belly line, a level back
 //   features   pectorals, ribcage + costal arch, hip bones, sacrum, tail-root muscles
 //   creases    flank fold behind the ribs, the thigh crease, the pectoral line, serratus, navel
-// Scales are VDM stamps (stamps.ts); belly plates come from scales.ts as relief + paint.
+// The hide (scales, belly plates) is laid on the finished mesh by charts.ts; stamps.ts swells it.
 
 import {
   type Field,
@@ -20,11 +20,12 @@ import { spline } from '../_lib/creature/curve.ts';
 import { hit } from '../_lib/creature/probe.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { skin, tube } from '../_lib/creature/skin.ts';
+import { bodyCharts, hided, type Skin } from './charts.ts';
 import { clawMesh, legEdits, legsLowpoly } from './legs.ts';
 import { tailRadius } from './lines.ts';
 import { neckEdits } from './neck.ts';
 import { C } from './palette.ts';
-import { bodyPaint, bodyRelief } from './scales.ts';
+import { bellyOf, bodyPaint, bodyRelief, PLATE } from './scales.ts';
 import {
   shoulderEdits,
   socketBounds,
@@ -266,8 +267,17 @@ export interface BodyMeshes {
   readonly sockets: readonly [Mesh, Mesh];
 }
 
+const SKIN: Skin = {
+  plates: (p) => {
+    const b = bellyOf(p);
+    return { w: b.w, u: b.u / PLATE };
+  },
+};
+
 export function bodyMesh(lod: 0 | 1 | 2): BodyMeshes {
-  // Scale stamps (stamps.ts) anchored on the plain body field, after every form edit.
+  const charts = bodyCharts(lod);
+  const hide = (m: Mesh): Mesh => hided(m, charts, SKIN);
+  // The swells under the hide (stamps.ts), anchored on the plain body field after every form edit.
   const scales = bodyStamps(lod, bodyField(lod));
   const common = {
     edits: [...bodyEdits(lod), ...scales.edits],
@@ -275,27 +285,29 @@ export function bodyMesh(lod: 0 | 1 | 2): BodyMeshes {
     color: C.flank,
     mirror: true,
     tone: { reach: 0.12, ground: 0.6 },
-    paint: bodyPaint(lod, scales.shade),
+    paint: bodyPaint(),
     ...(lod === 0 ? { relief: bodyRelief() } : {}),
   };
   const spines = spineMesh(lod, 'body');
   if (lod === 2) {
     const main = sculptPart(common);
     return {
-      body: merge([main.mesh, legsLowpoly(), spines]),
-      sockets: [socketLowpoly(1), socketLowpoly(-1)],
+      body: merge([hide(merge([main.mesh, legsLowpoly()])), spines]),
+      sockets: [hide(socketLowpoly(1)), hide(socketLowpoly(-1))],
     };
   }
   const main = sculptPart({ ...common, cut: { field: socketsRegion(0), keep: 'out' } });
   const socket = (side: 1 | -1): Mesh =>
-    sculptPart({
-      ...common,
-      cut: { field: socketRegion(0.02, side), keep: 'in' },
-      clip: socketBounds(side),
-      snap: false,
-    }).mesh;
+    hide(
+      sculptPart({
+        ...common,
+        cut: { field: socketRegion(0.02, side), keep: 'in' },
+        clip: socketBounds(side),
+        snap: false,
+      }).mesh,
+    );
   return {
-    body: merge([main.mesh, clawMesh(lod), spines]),
+    body: merge([hide(main.mesh), clawMesh(lod), spines]),
     sockets: [socket(1), socket(-1)],
   };
 }

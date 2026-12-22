@@ -5,7 +5,7 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Tall bare bole under a broken crown of flat pads with sky between them; dead limbs are now stubs and two crooked branches. LOD2 IoU 0.88 to 0.90.",
+      "reason": "Tall bare bole under a broken crown of flat pads with sky between them; dead limbs are now stubs and two crooked branches. LOD2 IoU 0.88 to 0.91.",
       "fixes": [
         "one pad set well apart from the rest"
       ]
@@ -19,7 +19,7 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Grey fissured plates below, orange flaking bark above, as on the real tree. The needles are darker and bluer than a sunlit pine.",
+      "reason": "Grey fissured plates below, orange flaking bark above, as on the real tree, now at one scale all the way up. The needles are darker and bluer than a sunlit pine.",
       "fixes": [
         "repaint the needles cell lighter and more yellow-green"
       ]
@@ -41,42 +41,42 @@
     },
     "lod": {
       "score": 7.5,
-      "reason": "The far pads are painted needle clumps that keep their area at an engine's mips; the crown reads the same, a little smoother and paler than LOD0.",
+      "reason": "The far pads are painted needle clumps that keep their area at an engine's mips, and the far bole goes softly from grey to orange instead of in pinstripes. Seen close, that bole is smooth as a pipe and its top is a small ledge under the crown.",
       "fixes": [
         "a touch more contrast inside each far clump"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean: 13.3k / 4.7k / 370 triangles, 3 draws.",
+      "reason": "QA clean: 14k / 5.1k / 392 triangles, 3 draws.",
       "fixes": [
         "spend part of the unused LOD0 budget on bark relief"
       ]
     }
   },
   "renders": {
-    "hero.png": "457c71525e01c9b097940e8fd6b3caacaca0650669ace2d72d584c3f0bc55985",
-    "sheet.png": "46e6030767dea003de0e41dda03509ccae2721d20ab872c0386f2a0dc8eec6c5",
-    "raking.png": "48d9b53c6f3f4c1ace54b9292c588935853e812a11c81a698447dad524f0a4f7",
-    "raking_detail.png": "fec700a3a71cf63b3ddd72e7a7900e7aa14a92b17260a1e4b5897f64ca5bfd45",
-    "lods.png": "de9ca87e4e46127fcb6b015e52463a40280fe5121a367c4b814b60cd8882af91",
-    "silhouette.png": "ef2b643b78cb4bbe4c4e4dbe606968c3b8e21cd3e5842043d749badaec8e2064",
-    "value.png": "95728288dae75ab1a36074cad8e81036c47a9387caf8f6cc7dfd80cd07be1d9e",
-    "detail.png": "ee1abcd1d555a94aa263c08bbc698bac3ae9f09abea094064d12641ae8eb81c6"
+    "hero.png": "6dd0b9a2e6af46913432262e653588719d3f972a08bf228da67532e66cd4acdb",
+    "sheet.png": "2fa61fbab4a73e2ae39ab6cc6acd544643ec949b2949171058577b8623dd8dd5",
+    "raking.png": "d81b481f6c01329442df146e570e5b8c1472394a71680ed27752d0e77a568b21",
+    "raking_detail.png": "ec4cd7c86e2ff02e84b1bf2697316b413c08c5e4acbef557c698ada6b75a5c35",
+    "lods.png": "7cd51b8d62b2069040ea33b928f6e62502368828cbe8b2721c46d63c315fe26f",
+    "silhouette.png": "1ce1bdbf59ff6ffd857b2365e12531f8906fdba9bbb375594becc872185e92a1",
+    "value.png": "7d4c237bbeb3e6957ee6f36eb86a1c215adeba19a4b923f85dc9251afbcad1ff",
+    "detail.png": "69e5996240be2b4f2e5e2611bc24ff76f459ebd4afbe943983a2f5bd3e6efb0e"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.883
+        "iou": 0.881
       },
       {
         "view": "side",
-        "iou": 0.882
+        "iou": 0.89
       },
       {
         "view": "3/4",
-        "iou": 0.901
+        "iou": 0.908
       }
     ],
     "focal": {

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>122k / 28.6k / 3.03k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
+| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>148k / 29.2k / 3.79k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
 <!-- /t3d:preview -->
 
 *Ursus arctos arctos*. The grey wolf's **ursid family member** (plan 101 slice 16):
@@ -27,9 +27,9 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
 | Tail | 0.06–0.22 m | **0.12** | same |
 | Mass | 80–600 kg; Eurasian males average 350–500 kg | **400** declared, ±30 % | same; [Wikipedia: Eurasian brown bear](https://en.wikipedia.org/wiki/Eurasian_brown_bear) |
 | Mass (Wikidata) | 500 kg, no qualifier | cross-checked ±25 % (`MASS_CONFLICTS` empty) | [Wikidata Q36341](https://www.wikidata.org/wiki/Q36341) P2067, `data/wikidata-Q36341.json` |
-| Skull | males 315–455 mm long, zygomatic width 175–277 mm | head **0.50** incl. nose leather and occiput fur (the top of the range + 4.5 cm), furred width **0.8** × length (277 mm of zygomata + cheek fur), muzzle 0.33 of the head with a blunt 0.155 tip; the dished forehead is the kind's ursid profile, measured off portraits | Wikipedia: Brown bear |
+| Skull | males 315–455 mm long, zygomatic width 175–277 mm | head **0.50** incl. nose leather and occiput fur (the top of the range + 4.5 cm), furred width **0.8** × length (277 mm of zygomata + cheek fur), muzzle 0.30 of the head with a blunt 0.155 tip; the steep forehead, wide cheeks and short deep muzzle are the kind's ursid profile, measured off [a side](https://commons.wikimedia.org/wiki/File:Brown_bear_(Ursus_arctos),_Viiksimo,_Kainuu_region,_Finland_(42863701371).jpg) and [a front portrait](https://commons.wikimedia.org/wiki/File:Eurasian_brown_bear_(Ursus_arctos_arctos)_adult_female_head.jpg) | Wikipedia: Brown bear |
 | Fore claws | 50–60 mm, 70–100 mm along the curve | kind default length, horn-brown keratin (`#8a7a64`: the pale default vanished on muddy paws) | same |
-| Ears | ≈ 12–14 cm with their fur (estimate from photos, unverified) | the kind's round furred shells on the skull's upper corners, `face.earLength` 13.5 cm | photos |
+| Ears | ≈ 12–14 cm with their fur (estimate from photos, unverified) | the kind's round furred shells low on the skull's upper corners: **0.12** from the root in the skull, about half of it clear of the crown, as wide as tall (`earWidth 1.15`) (at 14 cm on a lower crown they stood up like a wolf's) | photos |
 | Coated box | — | 2.22 × 0.71 × 1.30 m (measured off the posed model) | — |
 
 ## Photos (by view)
@@ -58,19 +58,21 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   foot 5–7 mm in the walk clip (gate 1 mm), so the shoulder stays 1.10 m; limbs past 1.17 × lose
   more than 40 % of the far leg tube's volume at the wrist (QA `deform`); head-body under 2.05 m
   is more than 3 × the wolf's bulk (`familyMember` refuses it).
-- The head is the kind's ursid profile (steep stop, dished bridge, short blunt muzzle, small
-  deep-set eyes) with nothing of the recipe's own. `BEAR_WILD.base` repaints the face the coat's
-  brown with a tan muzzle (the kind's pale cheek and brow zones made the whole head one tan).
+- The head is the kind's ursid profile (level crown, a forehead that drops steeply over the
+  eyes, short deep muzzle, small eyes) with nothing of the recipe's own. `BEAR_WILD.base` repaints the face the coat's
+  brown with a tan muzzle, dark fur round the eyes and brown fur in the ears (the kind's pale cheek and brow zones made the whole head one tan).
 - Shoulder height is an estimate from photos (the sources give the range's top only).
 
 ## Coat and field wear (`groom.ts`, `BEAR_WILD` in `wild.ts`, through `recipes/_lib/creature/wild.ts`)
-- The groom's locks carry the wear (`cardWear`): grown off the worn skin, they keep 0.5 of their
+- The groom's locks carry the wear (`cardWear`): grown off the worn skin, they keep 0.8 of their
   length in the river clay and 0.12 on the scars (parted to the skin); matted locks stay full length (shortened, they stood as dark stubs).
   Plantigrade leg landmarks under the coat through `options.body` (`limb-marks.ts`, 0.85 × size):
-  elbow point, broad wrist and carpal pad, patella, the heel and broad hock, five split toes.
+  elbow point, broad wrist and carpal pad, patella, the heel and broad hock, five split toes, the shaft drawn in above the wrist and the heel.
 - The spec sets `cards: false`: the kind's even card coat spent 54 000 triangles and left the
-  flanks bare. `groom.ts` places every lock: a short undercoat (640 per m²), clumped guard hair
-  that is long on the back, breeches, belly fringe and the back of the forelegs, a mane lying
+  flanks bare. `groom.ts` places every lock: a short undercoat (1 250 per m², 24 mm wide), clumped
+  guard hair (400 per m², 38 mm wide) that is long on the back, breeches, belly fringe and the back of the forelegs (1.7 times over the flank, tested; once at 16 and 22 mm, with painted skin
+  between; on short hair a card is split in two and rooted shallow, `wild-coat.ts`; close hair with brown among the black
+  down to the feet, the long hair ending over a wandering edge, `wild-legs.ts`), a mane lying
   back over the hump (lift 0.36; the guard locks 0.25: stood further off, the topline bristled),
   face fur (4 000 per m², 2.2 cm velvet on the muzzle to 5.2 cm on the crown: at 2 600 and 1.6 cm
   the face read as smooth plastic; 6 000 took LOD0 to 120 k,
@@ -87,8 +89,8 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   the coat's lie (`locks`).
 - Triangles as measured above (band 150 k / 30 k / 4 k): body cell
   24 mm, head 11 mm (`options.cells`); the far mesh is finer than the kind's default and painted
-  as blocks (grizzled back and hump, brown flank, darker underside, near-black legs) with a few
-  dozen big locks on the hump, back and breeches and only the broad wear layers.
+  as blocks (grizzled back and hump, brown flank, darker underside, near-black legs) with some 750
+  pointed locks 5.5 cm wide (`far-locks.ts`: hump, back, chest, belly, breeches, behind the legs) and only the broad wear layers.
 - Story: river clay wet and near-black on the paws, graded up the forearms and shanks in a dark
   grey-brown (a paler clay on near-black legs read as chalky blotches) and splashed to the belly
   fringe, wet matted fur up the legs and along the belly fringe, wet mud smeared along the belly,

@@ -36,6 +36,7 @@ import {
   ROD_Y,
   SIDES,
   SPEED,
+  sided,
   support,
   TREAD_W,
 } from './shared.ts';
@@ -252,7 +253,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
         // mouth (QA connections: the open rim only met the cylinder's end along a line).
         m.push(
           lath({
-            profile: [
+            profile: sided(k, [
               [0.2, -k * 0.012],
               [0.23, -k * 0.012],
               [0.23, 0],
@@ -260,7 +261,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
               [0.12, k * 0.05],
               [0.06, k * 0.09],
               [0, k * 0.09],
-            ],
+            ]),
             segments: segs,
             axis: 'x',
             at: [cylX + dx, y, CYL_Z],

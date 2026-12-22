@@ -30,7 +30,8 @@ import {
   tube,
 } from '../_lib/rts/style.ts';
 import { type Cluster, cluster, crystal } from './crystals.ts';
-import { CRACKS, grounded, rock, rubble } from './outcrop.ts';
+import { grounded } from './grounded.ts';
+import { CRACKS, rock, rubble } from './outcrop.ts';
 
 /** A side cluster in the crack at bearing `deg`, leaning out of it. */
 const inCrack = (deg: number, n: number, h: number): Cluster => {
@@ -200,7 +201,7 @@ export const rts_resource_depleted = deposit.variant({
   real: { length: 5.14, width: 4.25, height: 2.72 },
   // Mined out: the sheared stubs smoulder dimmer than a whole cluster.
   glow: [{ parts: ['crystal_stubs'], color: SUNSTONE, strength: 0.08 }],
-  // From the worked (−Y) side and high, so the lens looks down into the quarried scoop: its
-  // dark pick gouges against the pale spoil dust on the rim; the claim stake stands to the right.
+  // From the worked (−Y) side and high: the snapped main cluster and the stubs in their cracks, the
+  // spoil in front of them; the claim stake stands to the right.
   hero: { azDeg: -120, elDeg: 50 },
 });

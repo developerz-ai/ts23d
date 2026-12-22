@@ -1,11 +1,12 @@
 // Sheets kept between runs, as a build sees them: nothing painted twice, and never another sheet
 // than the one painting would give, whatever happened to the files in --out.
 
-import { afterAll, describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it, spyOn } from 'bun:test';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Asset, compile, defineAsset, encodePng } from '../core/index.ts';
+import * as png from '../core/png.ts';
 import { toGlb } from '../export/index.ts';
 import { builtinMaterialsOnly, decodePng, defineMaterial, STRIPS } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
@@ -105,6 +106,44 @@ describe('with sheets kept between runs', () => {
     await run([rock, wood], clean, dir);
     expect(await pngs(clean)).toEqual(await pngs(await build([rock, wood])));
   }, 60000);
+
+  it("another asset's row that was edited on disk stays, though the sheet of both is kept", async () => {
+    const [out, warm, dir] = [await fresh(), await fresh(), await fresh()];
+    const wood = crate('sheets_w8', defineMaterial({ id: 'sheets_w8', roughness: 0.2, row: 8 }));
+    await run([rock, wood], warm, dir); // granite and wood as they are painted: kept together
+    await run([rock], out, dir);
+    const file = join(out, 'trim_sheet_orm.png');
+    const { width, height, data } = decodePng(await bytes(file));
+    const granite = [(ROW + 4) * rowBytes(width), (ROW + 5) * rowBytes(width)] as const;
+    data.fill(9, ...granite);
+    await Bun.write(file, encodePng(width, height, data));
+    expect((await run([wood], out, dir)).wrote).toBe(true);
+    const now = decodePng(await bytes(file)).data;
+    expect(new Set(now.subarray(...granite))).toEqual(new Set([9]));
+    const painted = decodePng(await bytes(join(warm, 'trim_sheet_orm.png'))).data;
+    const wooden = [(ROW + 8) * rowBytes(width), (ROW + 9) * rowBytes(width)] as const;
+    expect(Buffer.compare(now.subarray(...wooden), painted.subarray(...wooden))).toBe(0);
+    expect(await run([wood], out, dir)).toEqual(nothing);
+  }, 60000);
+
+  it('without a store an unchanged build paints, and encodes nothing', async () => {
+    const out = await build([rock]);
+    const before = await pngs(out);
+    const args = parseArgs(['build', 'x.ts', '--no-shot', '--sheet-size', '512', '--out', out]);
+    const encoded = spyOn(png, 'encodePng');
+    try {
+      await buildOne(rock, args, runSheets(args));
+      expect(encoded).toHaveBeenCalledTimes(0);
+      await buildOne(crate('sheets_plain', 'oak'), args, runSheets(args));
+      await buildOne(wooden(), args, runSheets(args));
+      expect(encoded).toHaveBeenCalledTimes(3); // the spy sees them when there is something new
+    } finally {
+      encoded.mockRestore();
+    }
+    expect(await pngs(out)).not.toEqual(before);
+  }, 60000);
+  const wooden = () =>
+    crate('sheets_w9', defineMaterial({ id: 'sheets_w9', roughness: 0.2, row: 9 }));
 
   it('new painting code with the same result leaves the files alone', async () => {
     const [out, dir] = [await fresh(), await fresh()];

@@ -19,6 +19,8 @@ const slope = (rise: number, color: Vec3): Mesh =>
       height: (_x, y) => rise * y,
       color: () => color,
     }),
+    [50, 50],
+    [-200, -200, 200, 200],
   );
 /** Share of the triangles on the crag strip. */
 function onCrag(m: Mesh): number {

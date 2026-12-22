@@ -18,6 +18,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { BONE_DARK, IRON, SLATE } from '../_lib/rts/style.ts';
+import { LOOSE } from './apron.ts';
 import { mound } from './mound.ts';
 import { HALF_X, HALF_Y, PLINTH, PLINTH_OUT, TOWER } from './plan.ts';
 import { ASH, bar, MORTAR, PLANK, POLE, PRESS, ROPE, settle } from './timber.ts';
@@ -122,7 +123,14 @@ export function hod(lod: Lod, pile: Vec3, top: number): Mesh | null {
 export function yardHeaps(lod: Lod, rng: Rng, raided: boolean): Mesh | null {
   if (lod === 2) return null;
   const heap = (x: number, y: number, r: number, h: number, color: Vec3): Mesh =>
-    mound(lod, rng, { at: [x, y, 0], r: [r, r * rng.range(0.7, 0.95)], h, color });
+    mound(lod, rng, {
+      at: [x, y, 0],
+      r: [r, r * rng.range(0.7, 0.95)],
+      h,
+      color,
+      // It runs out into the earth it lies on.
+      edge: LOOSE,
+    });
   const out: Mesh[] = [
     heap(HALF_X + 3.7, 5.3, 0.8, 0.2, GROUND_MUD),
     heap(-2.6, -(HALF_Y + 2.7), 0.85, 0.24, GROUND_MUD),

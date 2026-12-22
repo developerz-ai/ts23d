@@ -39,6 +39,8 @@ export interface Fill extends Send {
   readonly dir: string;
   /** Input-image findings sent anyway: part of the output's history, so record.json has them. */
   readonly overrides?: readonly string[];
+  /** The job was counted as paid for already (`SpendGuard.resumes`): never buy it. */
+  readonly resumeOnly?: boolean;
 }
 
 export interface Filled {
@@ -88,7 +90,9 @@ const pinned = (f: Fill, hold: (r: NeuralReceipt) => void): NeuralAdapter => ({
   ...queuedAdapter(f.adapter),
   models: async () => [f.model],
   async run(job) {
-    const run = await queuedAdapter(f.adapter).run(job);
+    const run = await queuedAdapter(f.adapter).run(
+      f.resumeOnly ? { ...job, resumeOnly: true } : job,
+    );
     const { receipt } = run;
     if (swapped(f.model, run.model))
       throw failed(

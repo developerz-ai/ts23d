@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
 import { parseArgs } from './args.ts';
 import { buildOne, qaOf, startBuild } from './build-one.ts';
-import { drawLooks } from './looks.ts';
+import { drawLooks, type Look } from './looks.ts';
+import { withOutLock } from './out-lock.ts';
 import { runSheets } from './run-sheets.ts';
 
 /** LOD2 with more segments than LOD0: per-LOD gates pass, the chain does not. */
@@ -186,6 +187,44 @@ it('a first build shows its images before the trim sheet; a rebuild shows everyt
     expect(await hero()).toEqual(before);
     expect((await atSheet(2)).length).toBeGreaterThan(3);
     expect(await hero()).not.toEqual(before);
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+}, 60_000);
+
+it('the images of a first build do not wait for the sheet, whose painter holds the lock of --out', async () => {
+  const cube = defineAsset({
+    name: 'cube',
+    kind: 'prop',
+    budget: { triangles: [12, 12, 12] },
+    build: (ctx) => ctx.part('body', box({ size: [1, 1, 1], color: [1, 1, 1] })),
+  });
+  const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
+  const args = parseArgs(`build cube.ts --sheet-size 512 --lods 0 --out ${out}`.split(' '));
+  const helper = Promise.withResolvers<Look[]>();
+  let early = false;
+  const sheets = runSheets(args);
+  try {
+    const rest = await startBuild(
+      cube,
+      args,
+      {
+        async bind(dir, lods) {
+          await withOutLock(out, async () => {
+            helper.resolve([{ key: 'hero', file: 'hero.png', png: new Uint8Array([1]) }]);
+            for (let n = 0; n < 100 && !early; n++) {
+              await Bun.sleep(20);
+              early = await Bun.file(join(out, 'cube/hero.png')).exists();
+            }
+          });
+          return sheets.bind(dir, lods);
+        },
+      },
+      { looks: helper.promise },
+    );
+    expect(early).toBe(true);
+    await rest();
+    expect((await readdir(join(out, 'cube'))).filter((f) => f.startsWith('.'))).toEqual([]);
   } finally {
     await rm(out, { recursive: true, force: true });
   }

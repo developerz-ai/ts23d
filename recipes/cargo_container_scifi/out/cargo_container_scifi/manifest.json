@@ -166,7 +166,7 @@
       "target": 0.15,
       "actual": 0.15,
       "eligible": "convex-edges",
-      "area": 201.2158,
+      "area": 201.2887,
       "by": {
         "door_r": {
           "target": 0.15,
@@ -181,7 +181,7 @@
         "container": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 182.5885
+          "area": 182.6614
         }
       }
     },
@@ -207,7 +207,7 @@
       "target": 0.08,
       "actual": 0.08,
       "eligible": "convex-edges & side-facing",
-      "area": 140.0967,
+      "area": 140.1534,
       "by": {
         "door_r": {
           "target": 0.08,
@@ -222,7 +222,7 @@
         "container": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 122.1842
+          "area": 122.2409
         }
       }
     },

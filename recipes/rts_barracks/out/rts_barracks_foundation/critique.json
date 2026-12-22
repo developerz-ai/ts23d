@@ -5,112 +5,107 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Sheer-legs, banner and two ring footings give the flat slab a readable outline from the front; from the side it is mostly a line.",
+      "reason": "Sheer-legs, banner and two ring footings give the slab an outline from the front; from the side it is mostly a line.",
       "fixes": [
         "one taller stack of blocks"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "The slab, ring footings and pallets match the finished hall and a man's reach.",
+      "score": 7.5,
+      "reason": "Slab, ring footings and pallets match the finished hall and a man's reach.",
       "fixes": [
         "one pallet stacked a course higher"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Flagstones, dressed blocks, canvas, oak and earth separate; the spoil is now low heaps that pale to dust instead of black patches.",
+      "reason": "The site stands on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png), without the ruled cuts and spikes it had; flagstones, blocks, canvas and oak separate.",
       "fixes": [
-        "damp mortar darker than dry"
+        "damp, darker earth round the mortar tub"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Pallets made of boards, stickered timber, setting-out lines, tub, barrow and hod; tower stones are cut to the ring. The tarps are stiff boxes.",
+      "reason": "Pallets of boards, setting-out lines, tub, barrow and hod, stones and tufts across the rim; tarps are stiff boxes and the soil heaps smooth lumps.",
       "fixes": [
-        "sag and folds in the pallet tarps"
+        "sag in the pallet tarps",
+        "broken clods on the heaps"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Mud and mortar tones on the flags, spoil by the work: a site in use, but tidy.",
+      "score": 6.5,
+      "reason": "Mortar on the flags and a trodden yard: in use, but tidy.",
       "fixes": [
-        "footprints or a barrow track pressed into the spoil"
+        "barrow tracks pressed into the earth"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps slab, chevron, footings, legs, pallets and banner; heaps, tub and barrow go without a pop.",
+      "reason": "LOD2 keeps slab, chevron, legs, pallets, banner and the same rim in 32 steps; heaps, tub and barrow go.",
       "fixes": [
         "keep one heap at LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 8.2k / 2.8k / 656, well inside the building band.",
+      "score": 7.5,
+      "reason": "QA PASS at 8.59k / 2.9k / 496, well inside the building band.",
       "fixes": [
         "spend a few hundred triangles on the tarps"
       ]
     }
   },
   "renders": {
-    "hero.png": "19a5f6742ecaf94fd47894b4f0c4a74975529cbda84c5f6eb5aad3755abedf30",
-    "sheet.png": "8c1625a6455d9681413c3bf07e1a1d75126c30127d1c60266934dc1aaf237701",
-    "raking.png": "6076ee1d901f225cea9bab22d526475703f72ce06cf92c5ded7c7d7cdf09a108",
-    "raking_detail.png": "52ed4693d536e9bbf313a65dfeb4731f189ab31dd79228d621dfffea4a9835c4",
-    "lods.png": "8dfbc7d2ef1311f0b70b95f677b12c86a8440de43a65986cb43de8db84a703e4",
-    "silhouette.png": "a05ac606fc6d7044669c249a36fe5cbfc06a69ebc89e21ecb6774dcc514666ba",
-    "value.png": "5db5640e36a38bc28af6c72202620c73d76741454f94adf5b69e856a807fbef8",
-    "detail.png": "bff687cdaa68d9fa5209864f0bf48121c262c93f6714bd14a92cea74fc9994f1"
+    "hero.png": "ef989b74ff25db95495e20d7acf4d286d1385a97ef3640d327fb8d5097cf40f3",
+    "sheet.png": "b903c25ba20c075b606caffcf2304c2966340edc17520acb3c893ff428412d53"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.952
+        "iou": 0.949
       },
       {
         "view": "side",
-        "iou": 0.914
+        "iou": 0.912
       },
       {
         "view": "3/4",
-        "iou": 0.905
+        "iou": 0.904
       }
     ],
     "focal": {
       "peakPart": "tarps",
       "peak": [
-        134,
-        215
+        127,
+        205
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "materials",
-          "share": 0.349
+          "part": "apron",
+          "share": 0.307
         },
         {
-          "part": "tower_r",
-          "share": 0.19
+          "part": "materials",
+          "share": 0.247
         },
         {
           "part": "tarps",
-          "share": 0.146
+          "share": 0.131
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.37,
-      "spread": 0.666,
+      "share": 0.461,
+      "spread": 0.675,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.112,
-      "straightShare": 0.739,
-      "taper": 0.722,
+      "acuteShare": 0.162,
+      "straightShare": 0.742,
+      "taper": 0.821,
       "shape": "stable"
     }
   }

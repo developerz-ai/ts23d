@@ -138,7 +138,8 @@ function column(id: StripId, color: Vec3, y: number, z: number, lod: Lod): Mesh 
   );
 }
 
-/** Text on a plate: set in the CAP height, squeezed only if it would not fit; a bar at LOD1. */
+/** Text on a plate: set in the CAP height, squeezed only if it would not fit; a bar at LOD1, 4 mm clear
+ *  of the plate as the tab is (in its plane, depth testing hatches it); nothing at LOD2. */
 function words(s: string, at: Vec3, along: Vec3, span: number, lod: Lod): Mesh[] {
   if (lod === 2) return [];
   if (lod === 0)
@@ -157,7 +158,8 @@ function words(s: string, at: Vec3, along: Vec3, span: number, lod: Lod): Mesh[]
   const w = Math.min(span, measureText(s, { height: CAP, font: 'sans' }));
   return [
     tiled({
-      origin: at,
+      // Outward is along × up.
+      origin: [at[0] + along[1] * 0.004, at[1], at[2]],
       u: [along[0] * w, along[1] * w, 0],
       v: [0, 0, CAP * 0.8],
       color: hex('#6a6862'),
@@ -230,18 +232,16 @@ export const material_swatches = defineAsset({
               omit: ['back'],
             })
           : tiled({ origin: [x, y0, z], u: [0, w, 0], v: [0, 0, PLATE_H], color });
+      // A sheet of its real 2 cm near; far, one face that lies on the wall.
+      const deep = lod === 0 ? 0.02 : 0.004;
       const plate = [
-        sheet(0.02, y + 0.07, TILE.w - 0.14, PLATE),
-        sheet(0.024, y + 0.07, 0.09, tab),
+        sheet(deep, y + 0.07, TILE.w - 0.14, PLATE),
+        sheet(deep + 0.004, y + 0.07, 0.09, tab),
       ];
-      if (lod < 2)
-        ctx.part(
-          `label_${id}`,
-          merge([
-            ...plate,
-            ...words(id, [0.02, y + 0.21, z + 0.062], [0, 1, 0], TILE.w - 0.33, lod),
-          ]),
-        );
+      ctx.part(
+        `label_${id}`,
+        merge([...plate, ...words(id, [deep, y + 0.21, z + 0.062], [0, 1, 0], TILE.w - 0.33, lod)]),
+      );
     });
     // The legend on the plinth: what each tab colour means.
     FAMILIES.forEach((f, i) => {

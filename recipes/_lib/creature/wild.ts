@@ -2,7 +2,7 @@
 // and holds every part the kind emits until the animal is finished, then: repaints the coat in
 // world space (the recipe's `base` colour blocks, then wear: mud, damp, settled dust or snow,
 // matted streaks, scars — wild-paint.ts), darkens toward the ground with `grime`, grows a second
-// dense layer of short coat cards into the kind's `fur` part and adds whiskers (wild-parts.ts). With `cardWear` the cards carry the wear too: each painted from the
+// dense layer of short coat cards into the kind's `fur` part (wild-coat.ts) and adds whiskers (wild-parts.ts). With `cardWear` the cards carry the wear too: each painted from the
 // skin under its root and shortened where mud cakes, matting clumps or a scar parts the coat
 // (wild-marks.ts). Wolf, fox and bear share it; each recipe passes its own story.
 
@@ -19,21 +19,15 @@ import {
   grime,
   hairFlow,
   type Mesh,
+  onEar,
   type PartOptions,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { boxed } from './wild-box.ts';
+import { coatCards } from './wild-coat.ts';
 import { wearKeep } from './wild-marks.ts';
-import { lockPaint, mix, wearPaint } from './wild-paint.ts';
-import {
-  coatCards,
-  type GroomLayer,
-  groom,
-  joinSkinned,
-  pitched,
-  unpitched,
-  whiskers,
-  withinBox,
-} from './wild-parts.ts';
+import { lockPaint, mix, smooth, wearPaint } from './wild-paint.ts';
+import { type GroomLayer, groom, joinSkinned, pitched, unpitched, whiskers } from './wild-parts.ts';
 import type { Wild } from './wild-spec.ts';
 
 export type { BasePoint, Wild } from './wild-spec.ts';
@@ -100,8 +94,17 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
     const coat = base ? base({ p, n, c, lod, part }) : c;
     return lock && part !== 'claws' ? lock(p, coat) : coat;
   };
+  // The far head carries no mane over the seam: its rear half turns into the body's coat there, or it
+  // sits on the neck as a ball of another colour.
+  const nape = (p: Vec3): number => {
+    const { atlas } = info.bones.head;
+    const q = unpitched(frame, [p[0] - atlas[0], p[1] - atlas[1], p[2] - atlas[2]]);
+    return smooth(info.head.lc * 0.6, info.head.lc * 0.1, q[0]) * (1 - onEar(info.bare, q));
+  };
   const paint = (p: Vec3, n: Vec3, c: Vec3, part: string): Vec3 => {
-    const coat = coatAt(p, n, c, part);
+    const own = coatAt(p, n, c, part);
+    const seam = lod === 2 && part === 'head' ? nape(p) : 0;
+    const coat = seam > 0 ? mix(own, coatAt(p, n, c, 'body'), seam) : own;
     // Claws stay keratin under a film of dirt: caked whole they vanish into the paw.
     if (part === 'claws') return mix(coat, wear(p, n, coat), 0.3);
     return wear(p, n, coat);
@@ -178,10 +181,9 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
         coat = null;
       }
       // A lock hanging off a pastern lies on the ground; it does not pass through it.
-      if (part === 'fur') mesh = onGround(wild.box ? withinBox(mesh, wild.box) : mesh);
+      if (part === 'fur') mesh = onGround(wild.box ? boxed(mesh, wild.box) : mesh);
       // The head's own cards sit in its frame, on the midline: the width holds there too.
-      if (part === 'head_fur' && wild.box?.y !== undefined)
-        mesh = withinBox(mesh, { y: wild.box.y });
+      if (part === 'head_fur' && wild.box?.y !== undefined) mesh = boxed(mesh, { y: wild.box.y });
       // Painted already (grown off the painted head): joined after this part's own paint.
       if (part === 'head_fur' && headFur) {
         mesh = joinSkinned(mesh, headFur);
@@ -203,7 +205,7 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
   }
   // `cards: false` on the spec, or the far LOD's locks: the layer is the animal's only fur part.
   if (coat)
-    ctx.part(`${prefix}fur`, lifted(onGround(wild.box ? withinBox(coat, wild.box) : coat), lift), {
+    ctx.part(`${prefix}fur`, lifted(onGround(wild.box ? boxed(coat, wild.box) : coat), lift), {
       surface: 'cutout',
       ...HAIR,
     });

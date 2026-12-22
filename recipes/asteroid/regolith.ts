@@ -5,6 +5,7 @@
 // larger than a hand is geometry or vertex colour, so ribbons of it can lie anywhere (ribbon-uv.ts).
 
 import { defineMaterial, tex } from '@developerz.ai/ts23d';
+import { crystalInside } from '../_lib/surface/crystal.ts';
 
 /** Metres of rock one row of regolith stands for. */
 export const GRAIN = 0.5;
@@ -93,9 +94,6 @@ export const ORE = defineMaterial({
   sources: ['https://en.wikipedia.org/wiki/Native_metal'],
 });
 
-/** Growth lines across a crystal's faces, nearly smooth. */
-const growth = tex.noise({ size: 0.05, sizeV: 0.6, octaves: 2, seed: 81 });
-
 /** Crystal faces: near-white, tinted; glassy, so facets mirror the sky apart from each other. */
 export const CRYSTAL = defineMaterial({
   id: 'asteroid_crystal',
@@ -103,12 +101,8 @@ export const CRYSTAL = defineMaterial({
   scaleMetres: 0.4,
   spanMetres: 4,
   roughness: 0.14,
-  graph: tex.material({
-    height: growth,
-    depth: 0.0006,
-    albedo: growth.remap(0.95, 1),
-    roughness: growth.remap(0.2, 0.1),
-  }),
-  description: 'Crystal faces with faint growth lines, glassy; near-white, tinted.',
+  graph: crystalInside(81),
+  description:
+    'Crystal: milky veils, healed fractures, growth lines, glassy faces; near-white, tinted.',
   sources: ['https://en.wikipedia.org/wiki/Crystal_habit'],
 });

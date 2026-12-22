@@ -1,13 +1,13 @@
 {
   "asset": "rts_barracks_scaffold_rubble",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Two fallen lifts lean on the standing corner beside the jagged tower stub: a clear, specific ruin.",
+      "score": 7,
+      "reason": "Two fallen lifts lean on the standing corner beside the jagged stub: a clear ruin, but the lifts mirror each other.",
       "fixes": [
-        "break the symmetry: one lift lower than the other"
+        "one lift lower than the other"
       ]
     },
     "proportions": {
@@ -19,14 +19,14 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Poles, pine, char, stone and burnt slate separate well.",
+      "reason": "Poles, pine, char and burnt slate separate well on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png).",
       "fixes": [
         "greyer, sooted boards on the lifts"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Standards bear on the wall with ledgers, lashings and boards still on them, a jumble along the wall foot, split rubble inside; the boards lie too parallel.",
+      "score": 6.5,
+      "reason": "Rubble lies along the lost walls and the standards bear on the wall with lashings still on; the boards lie too parallel for a collapse.",
       "fixes": [
         "fan the boards on the lifts"
       ]
@@ -40,77 +40,71 @@
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps both pairs of poles, the corner, stub and red roof pieces; the boards on the lifts go, so they turn from solid to thin lines.",
+      "reason": "LOD2 keeps both pairs of poles, corner, stub, rim and red roof pieces; the boards on the lifts go, so they turn to thin lines.",
       "fixes": [
         "one far board on each lift"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 17.7k / 3.5k / 680, inside the building band.",
+      "score": 7,
+      "reason": "QA PASS at 19.5k / 4.27k / 730, inside the building band with 2 % to spare at LOD0.",
       "fixes": [
-        "trim pebbles inside the hall"
+        "trim chips inside the hall"
       ]
     }
   },
   "renders": {
-    "hero.png": "3059435bc8a7e7e8cd4275a8ee97dbad431ddb8d13834bdb6c89e870cc60de84",
-    "sheet.png": "622f475275fd81246b2e96a1dbbde31925d190b12c5d693b2d4bee37aec824f4",
-    "raking.png": "5674a872c4bcf4e06c96e22040bcbf024f742dc7a8d5072dcbbd7a16c40ffd63",
-    "raking_detail.png": "f1f390902b67319a9726a407a49eebe03be74a27d505d3ee179fcfe3ededf5f6",
-    "lods.png": "ee214f8cda4b50b6cb90c8460b0afff4a9712a39a2f39825587033644401bac1",
-    "silhouette.png": "a5ce4fe3839b148656f7dc1f5ed351fd6cf347d955979f0ccfe2cae897dbab29",
-    "value.png": "9c871c635cd6f0af297f2c03b9e3f5d3bd0ad382fa06a878c0acabe4b82eaf0d",
-    "detail.png": "0714f4b00d27fc6fa681e455de724607b89474dab8b1dbcef2bfed7ee0dbe379"
+    "hero.png": "a0af43d101a0db6cd9cbede80d189be5eaab73482582bc8383f449263306e3b4",
+    "sheet.png": "9a9fe4eedac184aab42768a50cff2bd2457dfd91d2f99f57b89bb74ff1fe6566"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.934
+        "iou": 0.931
       },
       {
         "view": "side",
-        "iou": 0.934
+        "iou": 0.925
       },
       {
         "view": "3/4",
-        "iou": 0.93
+        "iou": 0.951
       }
     ],
     "focal": {
       "peakPart": "scaffold_wreck",
       "peak": [
-        237,
-        234
+        230,
+        237
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "scaffold_wreck",
-          "share": 0.562
+          "share": 0.358
+        },
+        {
+          "part": "apron",
+          "share": 0.238
         },
         {
           "part": "walls",
-          "share": 0.144
-        },
-        {
-          "part": "tower_l",
-          "share": 0.066
+          "share": 0.084
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.356,
-      "spread": 0.684,
+      "share": 0.374,
+      "spread": 0.685,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.216,
-      "straightShare": 0.69,
-      "taper": 0.63,
+      "acuteShare": 0.228,
+      "straightShare": 0.614,
+      "taper": 0.67,
       "shape": "stable"
     }
   }

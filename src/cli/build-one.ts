@@ -22,7 +22,6 @@ import { type AssetManifest, manifestOf } from './manifest.ts';
 import { withOutLock } from './out-lock.ts';
 import { foldLods } from './report.ts';
 import type { RunSheets } from './run-sheets.ts';
-import { clearDrafts } from './scratch.ts';
 import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** Per-LOD gates folded across LODs, then the LOD-chain gates and the draw-call budget. */
@@ -69,7 +68,7 @@ export async function startBuild(
     const images = looks.map((l): FileToWrite => [join(dir, l.file), l.png]);
     files.push(...images); // with the rest at the end too: another build may have been first
     if (first)
-      await withOutLock(args.out, async () => {
+      await withOutLock(dir, async () => {
         if (!existsSync(join(dir, 'manifest.json'))) await writeTogether(images);
       });
     return looks;
@@ -142,11 +141,9 @@ export async function startBuild(
       { animations: args.animations },
     );
     const voucher = join(dir, add('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`));
-    // Two builds of one asset, in this process or another: one whole set, then the other.
-    await withOutLock(args.out, async () => {
-      await clearDrafts(dir);
-      await writeTogether(files, voucher);
-    });
+    // Two builds of one asset, in this process or another: one whole set, then the other. The lock
+    // of the asset's own folder: the one of --out is held for as long as the shared sheet is painted.
+    await withOutLock(dir, () => writeTogether(files, voucher));
     return manifest;
   };
 }

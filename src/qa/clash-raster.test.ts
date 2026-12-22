@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, dmath, merge } from '../core/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
+import { SweepGrid } from './clash-raster.ts';
 import { sectorVolume } from './clash-sector.ts';
 
 const grey: [number, number, number] = [0.5, 0.5, 0.5];
@@ -31,7 +32,44 @@ const debris = {
 };
 const quarter = () => sectorVolume(door, [0, 0, 0], [0, 0, 1], [0, Math.PI / 2]);
 
+describe('SweepGrid', () => {
+  it('holds bits for the cells the body touches, not for all that were asked about', () => {
+    // The rim of a gate 100 m wide: one long thin triangle at the far end of its reach.
+    const grid = new SweepGrid({
+      a: Float64Array.from([0, 2, 0]),
+      x: Float64Array.from([99.9, 99.9, 100]),
+      y: Float64Array.from([0, 0, 0]),
+      indices: new Uint32Array([0, 1, 2]),
+      lo: 0,
+      hi: 2,
+      rMax: 100,
+    });
+    for (let s = 0; s < 96; s++) for (let r = 0; r < 10_000; r++) grid.want(s, r, -4, 4);
+    expect(grid.any(48, 9_990, -4, 4)).toBe(true);
+    expect(grid.any(48, 5_000, -4, 4)).toBe(false);
+    // 1 KB a cell: 960,000 cells were asked about, about a thousand hold body.
+    expect(grid.held).toBeLessThan(4_000_000);
+  });
+});
+
 describe('sector volume', () => {
+  it('sweeps a leaf without holes, however wide it is', () => {
+    for (const wide of [1, 4, 6, 20, 60]) {
+      const leaf = box({ size: [wide, 0.05, 2], at: [wide / 2, 0, 0], color: grey });
+      const v = sectorVolume(leaf, [0, 0, 0], [0, 0, 1], [0, Math.PI / 2]);
+      // Along the bisector of its quarter turn, at every height.
+      const at = Float64Array.from({ length: 600 }, (_, i) => {
+        const k = Math.floor(i / 3);
+        return i % 3 === 2 ? 0.1 + 0.009 * k : wide * (0.1 + 0.004 * k) * Math.SQRT1_2;
+      });
+      v.expect?.(at);
+      let swept = 0;
+      for (let i = 0; i < at.length; i += 3)
+        if (v.inside(at[i] ?? 0, at[i + 1] ?? 0, at[i + 2] ?? 0)) swept++;
+      expect([wide, swept]).toEqual([wide, 200]);
+    }
+  });
+
   it('sweeps the quarter turn the leaf opens through, and nothing behind it', () => {
     const v = quarter();
     const probe = Float64Array.from([0.4, 0.4, 1, 0.4, -0.4, 1, -0.4, 0.4, 1, 0.8, 0.8, 1]);

@@ -10,6 +10,7 @@ import {
   type PartOptions,
   place,
   prism,
+  type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { FigurePoints } from '../_lib/rts/figure.ts';
@@ -89,8 +90,13 @@ export function pack(add: Add, lod: Lod, back: Vec3): void {
       [x + 0.075, 1.07],
       [x + 0.075, 1.37],
       [x - 0.075, 1.35],
-      [x - 0.09, 1.12],
-      [x - 0.06, 1.07],
+      // Its lower back corner is cut off near; far away that is two pixels.
+      ...((lod < 2
+        ? [
+            [x - 0.09, 1.12],
+            [x - 0.06, 1.07],
+          ]
+        : [[x - 0.085, 1.08]]) satisfies Vec2[]),
     ],
     depth: 0.27,
     plane: 'xz',

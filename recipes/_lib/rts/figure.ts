@@ -20,7 +20,7 @@ import { boot } from './boots.ts';
 import { type Kit, type Rule, restrip, role } from './finish.ts';
 import { freeHand, heldHand } from './hands.ts';
 import { HEAD, HEAD_R, head } from './head.ts';
-import type { Surface } from './limb.ts';
+import { creased, type Surface, type Valley } from './limb.ts';
 import {
   type Arm,
   armOf,
@@ -37,6 +37,8 @@ import { RUBBER } from './style.ts';
 export interface FigureOptions {
   /** Trousers and sleeves. */
   readonly suit: Vec3;
+  /** Trousers of another cloth than the sleeves. */
+  readonly trousers?: Vec3;
   /** Torso garment: its cut, colour and material (ceramic `plastic` armour, `canvas` padding…). */
   readonly torso: { readonly cut: Cut; readonly color: Vec3; readonly strip: StripId };
   readonly boots: Vec3;
@@ -84,25 +86,32 @@ export const turnHead = (m: Mesh, yaw: number): Mesh =>
 export function figure(kit: Kit, lod: Lod, o: FigureOptions): FigurePoints {
   const rules: readonly Rule[] = [
     role(o.suit, 'canvas'),
+    ...(o.trousers ? [role(o.trousers, 'canvas')] : []),
     role(o.torso.color, o.torso.strip),
     role(o.boots, 'leather'),
     role(o.hands, 'leather'),
     role(RUBBER, 'rubber'),
   ];
   const pose = o.pose ?? DEFAULT_POSE;
-  const add = (name: string, m: Mesh): void => kit.add(name, restrip(m, rules));
+  const add = (name: string, m: Mesh, valleys: readonly Valley[] = []): void =>
+    kit.add(
+      name,
+      restrip(m, rules),
+      undefined,
+      lod === 0 && valleys.length > 0 ? (worn) => creased(worn, valleys) : undefined,
+    );
 
   const leg = (key: 'l' | 'r', side: 1 | -1): { leg: Leg; on: Surface } => {
     const joints = legOf(side, pose);
-    const cloth = trouserLeg(lod, joints, side, o.suit);
+    const cloth = trouserLeg(lod, joints, side, o.trousers ?? o.suit);
     add(`boot_${key}`, boot(lod, joints.ankle, joints.toe, o.boots));
-    add(`shin_${key}`, cloth.shin);
-    add(`thigh_${key}`, cloth.thigh);
+    add(`shin_${key}`, cloth.shin, cloth.valleys);
+    add(`thigh_${key}`, cloth.thigh, cloth.valleys);
     return { leg: joints, on: cloth.on };
   };
   const [legL, legR] = [leg('l', 1), leg('r', -1)];
 
-  if (o.torso.cut === 'cuirass') add('pelvis', seat(lod, o.suit));
+  if (o.torso.cut === 'cuirass') add('pelvis', seat(lod, o.trousers ?? o.suit));
   const chest = torso(lod, o.torso.cut, o.torso.color);
   add('torso', chest.mesh);
   if (o.torso.cut === 'coat' && lod < 2)
@@ -116,8 +125,8 @@ export function figure(kit: Kit, lod: Lod, o: FigureOptions): FigurePoints {
     const hidden =
       lod === 2 && hold ? sum(joints.wrist, scale(squared(hold).reach, 0.075)) : joints.wrist;
     const cloth = sleeve(lod, { ...joints, wrist: hidden }, side, o.suit, o.sleeves ?? 1);
-    add(`arm_${key}_upper`, cloth.upper);
-    add(`arm_${key}_fore`, cloth.fore);
+    add(`arm_${key}_upper`, cloth.upper, cloth.valleys);
+    add(`arm_${key}_fore`, cloth.fore, cloth.valleys);
     add(
       `hand_${key}`,
       hold

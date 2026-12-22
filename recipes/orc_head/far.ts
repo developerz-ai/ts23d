@@ -2,11 +2,12 @@
 // cell (D549: a 9 cm dome meshed at a 3.2 cm cell came out as torn shards, the spikes as lumps
 // and the card beard as a perforated patch): each pauldron a closed revolved dome with its rim
 // and one solid lame band, each bone spike a revolved cone in its iron collar, the beard one
-// sculpted mass in the beard's colour, parted round the tusks.
+// sculpted mass in the beard's colour, parted round the tusks, that ends in separate locks.
 
 import { createRng, dmath, type Field, type Mesh, merge, sculpt } from '@developerz.ai/ts23d';
 import { add, mul, norm, sub, type V } from '../_lib/bust/kit.ts';
 import { plateProfile, revolvePlate } from '../_lib/bust/plates.ts';
+import { farLocks } from '../_lib/face/far-locks.ts';
 import { cap, capPoint, LAME_R, lameAxis, SPIKES, spikeEnd } from './fittings.ts';
 import { beardRegion } from './hair.ts';
 import { C, PLATE_STRIP } from './palette.ts';
@@ -117,7 +118,8 @@ export function farSpikes(s: number): Mesh {
 
 /** The far beard: the card beard's volume as one mass in its mean colour. A shell 1.7 cm proud
  *  of the finished `face` over the beard's own region (chin and jaw, parted round the tusks, clear
- *  of the lips) and the fall hanging from the chin to the chest, its tips lighter. */
+ *  of the lips) and the fall hanging from the chin to the chest in five locks, the middle one
+ *  lowest, their points lighter (../_lib/face/far-locks.ts). */
 export function farBeard(face: Field): Mesh {
   const chin = SK.menton;
   const tone = (t: number): V => [
@@ -126,7 +128,7 @@ export function farBeard(face: Field): Mesh {
     C.hairRoot[2] + (C.hairTip[2] - C.hairRoot[2]) * t,
   ];
   const fall: V = [chin[0] + 0.004, 0, chin[2] - 0.022];
-  return sculpt({
+  const shell = sculpt({
     edits: [
       {
         group: [
@@ -147,18 +149,22 @@ export function farBeard(face: Field): Mesh {
           },
         ],
       },
-      { shape: 'ellipsoid', at: fall, size: [0.05, 0.068, 0.05], blend: 0.016 },
-      {
-        shape: 'ellipsoid',
-        at: [fall[0], 0, fall[2] - 0.04],
-        size: [0.07, 0.09, 0.03],
-        op: 'paint',
-        color: tone(0.5),
-        blend: 0.03,
-      },
+      { shape: 'ellipsoid', at: fall, size: [0.042, 0.06, 0.03], blend: 0.016 },
     ],
-    resolution: 0.03,
+    resolution: 0.037,
     color: tone(0.12),
     strip: 'plain',
   });
+  const locks = [
+    [0, 0.112, 0.024],
+    [0.032, 0.094, 0.022],
+    [0.061, 0.066, 0.019],
+  ].flatMap(([y = 0, long = 0, r = 0]) =>
+    (y === 0 ? [1] : [1, -1]).map((side) => ({
+      from: [fall[0] + 0.012 - y * 0.5, side * y, chin[2] + 0.004] as V,
+      to: [fall[0] + 0.012 - y * 0.6, side * y * 0.92, chin[2] - long] as V,
+      r,
+    })),
+  );
+  return merge([shell, farLocks(locks, tone(0.1), tone(0.55))]);
 }

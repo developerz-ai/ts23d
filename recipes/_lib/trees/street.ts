@@ -39,6 +39,8 @@ const HEIGHT = 9.5;
 const PROUD = 0.4;
 /** Clear bole over the sidewalk. */
 const BOLE = 2.9;
+/** Radius of the trunk at the ground and at the top of its bole, metres. */
+const [FOOT, GIRTH] = [0.26, 0.17];
 
 interface Habit {
   /** Leaf masses: how many, distance out, height, radius, flatness (metres). */
@@ -124,8 +126,35 @@ export function streetTree(species: StreetSpecies, lod: Lod, rng: Rng): StreetTr
     heart: [0, 0, 0.62 * HEIGHT],
     reach: [RADIUS, RADIUS, 0.42 * HEIGHT],
   };
-  const tree = new Skeleton([0, 0, 0]);
   const lean = shake.range(-0.12, 0.12);
+  const noise = valueNoise(rng.fork('bark'), { scale: 0.5, octaves: 1 });
+  const { strip, tint } = habit.bark;
+  const color = barkTone({
+    low: [tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8],
+    high: tint,
+    z0: 0,
+    z1: 1.6,
+    noise,
+  });
+  // Near, the sprays stand out past the masses they grow in; far cards have to be told to.
+  const full = masses.map((m): Mass => ({ c: m.c, r: [m.r[0], m.r[1], m.r[2] + PROUD] }));
+  if (lod === 2) {
+    // A post and two clumps: nothing of the grown wood shows, so none is grown.
+    const wood = barkTube({
+      path: [
+        [0, 0, 0],
+        [lean, 0, BOLE],
+        [0, 0, 6],
+      ],
+      radii: [FOOT, GIRTH, 0],
+      sides: 3,
+      strip,
+      color,
+    });
+    const far = { uv: FINE, round: 3, grow: 1.05, tint: habit.far };
+    return { wood, leaves: farCrown(halves(full), light, far, rng, [0, 0, 0]) };
+  }
+  const tree = new Skeleton([0, 0, 0]);
   const bole = tree.limb(0, [
     [0, 0, 0.25],
     [lean * 0.4, 0, 1.5],
@@ -152,35 +181,18 @@ export function streetTree(species: StreetSpecies, lod: Lod, rng: Rng): StreetTr
     rng.fork('reach'),
   );
   tree.relax(1, fork + 1);
-  tree.girth(0.17, 2.2);
-  const noise = valueNoise(rng.fork('bark'), { scale: 0.5, octaves: 1 });
-  const { strip, tint } = habit.bark;
-  const color = barkTone({
-    low: [tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8],
-    high: tint,
-    z0: 0,
-    z1: 1.6,
-    noise,
-  });
+  tree.girth(GIRTH, 2.2);
   const trunk = (tree.limbs()[0] ?? []).slice(0, fork + 1);
-  const bones = lod === 2 ? [trunk[0] ?? 0, fork] : trunk;
-  const bolePath = bones.map((id) => tree.nodes[id]?.p ?? ([0, 0, 0] as const));
-  const wood: Mesh[] = [
+  const wood = merge([
     barkTube({
-      path: lod === 2 ? [...bolePath, [0, 0, 6]] : bolePath,
-      radii: [
-        0.26,
-        ...bones.slice(1).map((id) => tree.nodes[id]?.r ?? 0.15),
-        ...(lod === 2 ? [0] : []),
-      ],
-      sides: [7, 4, 3][lod] ?? 3,
+      path: trunk.map((id) => tree.nodes[id]?.p ?? [0, 0, 0]),
+      radii: trunk.map((id, i) => (i === 0 ? FOOT : (tree.nodes[id]?.r ?? 0.15))),
+      sides: lod === 0 ? 7 : 4,
       strip,
       color,
     }),
-  ];
-  if (lod < 2) wood.push(limbWood(tree, fork, WOOD[lod === 0 ? 0 : 1], { strip, color }));
-  // Near, the sprays stand out past the masses they grow in; far cards have to be told to.
-  const full = masses.map((m): Mass => ({ c: m.c, r: [m.r[0], m.r[1], m.r[2] + PROUD] }));
+    limbWood(tree, fork, WOOD[lod], { strip, color }),
+  ]);
   const leaves =
     lod === 0
       ? foliage(
@@ -192,12 +204,6 @@ export function streetTree(species: StreetSpecies, lod: Lod, rng: Rng): StreetTr
           rng.fork('leaves'),
           [0, 0, 0],
         )
-      : farCrown(
-          lod === 1 ? full : halves(full),
-          light,
-          { uv: FINE, round: 3, grow: lod === 1 ? 1.2 : 1.05, tint: habit.far },
-          rng,
-          [0, 0, 0],
-        );
-  return { wood: merge(wood), leaves };
+      : farCrown(full, light, { uv: FINE, round: 3, grow: 1.2, tint: habit.far }, rng, [0, 0, 0]);
+  return { wood, leaves };
 }

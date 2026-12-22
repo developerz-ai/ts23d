@@ -4,12 +4,13 @@
 // goggles (headgear.ts), a frame pack with a team lid and a sunstone pick held in both fists (tools.ts;
 // a grip joint per hand). From the RTS camera the coat's bell, the pack and the hat say "worker".
 
-import { defineAsset, normalize, type Vec3 } from '@developerz.ai/ts23d';
+import { defineAsset, hex, normalize, type Vec3 } from '@developerz.ai/ts23d';
 import { FIGURE_SHADE, figure, turnHead } from '../_lib/rts/figure.ts';
 import {
   band,
   CAKED,
   DUST,
+  GRIME,
   Kit,
   MUD,
   type Rule,
@@ -19,6 +20,7 @@ import {
   topDust,
   wearOf,
 } from '../_lib/rts/finish.ts';
+import { faceShade } from '../_lib/rts/head.ts';
 import { type Hold, unitPose } from '../_lib/rts/skeleton.ts';
 import { shadeFolds } from '../_lib/rts/skirt.ts';
 import {
@@ -49,6 +51,9 @@ const LEFT: Hold = {
 };
 /** The quilted coat: a paler, yellower canvas than the trousers. */
 const COAT: Vec3 = [CLOTH[0] * 1.15, CLOTH[1] * 1.0, CLOTH[2] * 0.72];
+
+/** Work trousers: dark drill under the pale coat, so the two halves of him part at any distance. */
+const DRILL: Vec3 = hex('#46423a');
 
 /** Materials: hard-hat plastic, painted pack shell, cast-iron tools, oak handles, brass, cable. */
 const RULES: readonly Rule[] = [
@@ -111,6 +116,7 @@ export const rts_worker = defineAsset({
     const add: Add = (name, m, opts) => kit.add(name, restrip(m, RULES), opts);
     const pts = figure(kit, lod, {
       suit: CLOTH,
+      trousers: DRILL,
       torso: { cut: 'coat', color: COAT, strip: 'canvas' },
       boots: BOOT,
       hands: LEATHER,
@@ -154,14 +160,19 @@ export const rts_worker = defineAsset({
       size: [0.05, 0.3],
       when: 'event',
     });
-    // Caked brine mud to the knees (he kneels on the pads), salt dust over the shoulders, the
+    // The apron is what he wipes his hands on: dark from the belly down.
+    kit.post(
+      (n) => n === 'apron',
+      (m) => band(m, { top: 1.3, full: 0.95, color: GRIME, k: 0.55 }, 0.1),
+    );
+    // Caked brine mud up the shins (he kneels on the pads), salt dust over the shoulders, the
     // pack and the tarp: after weathering, so nothing paints over them.
     kit.post(
       (n) => /^(boot|shin|knee_pad)_/.test(n),
       (m) =>
         // Pale dried mud to mid-shin, wet and dark at the soles.
         band(
-          band(m, { top: 0.56, full: 0.14, color: CAKED, k: 0.9 }, 0.06),
+          band(m, { top: 0.4, full: 0.1, color: CAKED, k: 0.8 }, 0.06),
           { top: 0.12, full: 0.02, color: MUD, k: 0.75 },
           0.02,
         ),
@@ -169,6 +180,11 @@ export const rts_worker = defineAsset({
     kit.post(
       (n) => /^(torso|arm_[lr]_upper|pack|tarp_roll|straps|shovel)$/.test(n),
       (m) => topDust(m, 1.15, DUST, 0.6),
+    );
+    // The brim shades his eyes.
+    kit.post(
+      (n) => n === 'head',
+      (m) => faceShade(m, 0.036),
     );
     // The folds' valleys lie in their own shade, near and at mid distance.
     kit.post(

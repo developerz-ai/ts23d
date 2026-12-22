@@ -82,6 +82,11 @@ async function sheetExists(out: string): Promise<boolean> {
   return true;
 }
 
+const filesIn = async (out: string): Promise<Pngs> => {
+  const file = (m: SheetMap) => Bun.file(join(out, sheetFileName(m))).bytes();
+  return { albedo: await file('albedo'), normal: await file('normal'), orm: await file('orm') };
+};
+
 /** The maps of the sheet in `out`. */
 async function mapsIn(out: string, size: number): Promise<Maps> {
   const map = async (m: SheetMap): Promise<Uint8Array> => {
@@ -131,9 +136,13 @@ export function runSheets(
     const rows = new Map([...others, ...ids.map((id) => [stripRow(id), id] as const)]);
     let sheet: EncodedSheet;
     if (others.size === 0 || fits) {
-      const recorded = [...others.keys()].map((r) => [r, prior.texels.get(String(r))] as const);
       const theirs = others.size
-        ? { rows: new Map(recorded), maps: () => mapsIn(out, size) }
+        ? {
+            rows: [...others.keys()],
+            recorded: prior.texels,
+            files: () => filesIn(out),
+            maps: () => mapsIn(out, size),
+          }
         : undefined;
       sheet = await encodeSheet(painted, mine, { store, theirs, say });
     } else {
@@ -144,8 +153,9 @@ export function runSheets(
       const whole = sheetWith([...rows.values()], recipe);
       sheet = await encodeSheet(whole, [...rows.keys()], { store, say });
     }
-    const { pngs, texels } = sheet;
+    const { texels } = sheet;
     if (fits && same(texels, prior.texels)) return undefined;
+    const pngs = await sheet.pngs();
     // The record first says of every row about to change that what it shows is not known, or that the
     // whole sheet is about to, and last what is there: a run stopped between leaves rows that are
     // painted again, never a false record.
@@ -163,7 +173,7 @@ export function runSheets(
       const painted = sheetFor(lods, recipe);
       const ids = materialsOf(lods);
       const own = async (): Promise<Pngs> =>
-        (await encodeSheet(painted, ids.map(stripRow), { store, say })).pngs;
+        (await encodeSheet(painted, ids.map(stripRow), { store, say })).pngs();
       if (args.sheet === 'embed') {
         provideSheetPngs(painted, await own());
         return { binding: painted, files: [] };

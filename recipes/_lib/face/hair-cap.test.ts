@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { hairlineOf, scalpOf } from './hair.ts';
+import { scalpOf } from './hair.ts';
 import { hairCap } from './hair-cap.ts';
+import { hairlineOf } from './hairline.ts';
 import { faceHead } from './head.ts';
 import { HUMAN } from './spec.ts';
 
@@ -16,7 +17,7 @@ const head = faceHead(
   { race: HUMAN, age: 0, weight: 0, asym: 0, tone, eyes: { iris: [0.3, 0.4, 0.5] } },
   createRng(1),
 );
-const line = hairlineOf(head, 'short');
+const line = hairlineOf(head, { cut: 'short' });
 const { field } = scalpOf(head);
 
 /** Thick as the hair is over the crown, rising from nothing at the line (hair.ts). */

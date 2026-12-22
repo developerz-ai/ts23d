@@ -85,13 +85,17 @@ const box = (c: V, r: number): [V, V] => [
 ];
 
 /** The orbit and the lids: bowl, lid shells, the aperture, the ball's seat, the lash line. */
-export function orbitEdits(k: FacePoints, e: EyeSpec, s: Structure): SculptEdit[] {
+export function orbitEdits(k: FacePoints, e: EyeSpec, s: Structure, far = false): SculptEdit[] {
   const [ex, ey, ez] = e.centre;
   const R = e.r;
   const rl = R + e.lid;
   const gap = aperture(k, e);
   const ball = (p: V): number => dmath.hypot(p[0] - ex, p[1] - ey, p[2] - ez);
   const around = box(e.centre, rl + 0.006);
+  // (At the far LOD a plain oval, no smaller than its cell and no wider than its ball of a few
+  // facets: the lids' own almond closed over half the eye and left shards of skin at its corner.)
+  const open = (p: V): number =>
+    far ? (dmath.hypot((p[1] - ey) / 0.8, (p[2] - ez) / 0.62) - R) * 0.62 : gap(p[1], p[2]);
   return [
     // The bowl: the puffy base skin in front of the ball taken back to the lids' own surface, so
     // the brow above, the nose's side and the cheek below stand round the eye.
@@ -116,7 +120,7 @@ export function orbitEdits(k: FacePoints, e: EyeSpec, s: Structure): SculptEdit[
     },
     // The aperture: cut square through the lids, so their margins show their thickness.
     {
-      field: (p) => Math.max(gap(p[1], p[2]), ball(p) - rl - e.lid * 0.3, ex + R * 0.3 - p[0]),
+      field: (p) => Math.max(open(p), ball(p) - rl - e.lid * 0.3, ex + R * 0.3 - p[0]),
       bounds: around,
       op: 'subtract',
       blend: e.lid * 0.12,
@@ -135,8 +139,20 @@ export function orbitEdits(k: FacePoints, e: EyeSpec, s: Structure): SculptEdit[
       color: s.lash,
     },
     // The ball's seat again (the lids were solid): room for the ball, and the bore behind it.
-    { shape: 'sphere', at: e.centre, size: R * 1.03, op: 'subtract', blend: R * 0.05 },
-    orbitBore({ eye: e.centre, eyeR: R }),
+    // (Not at the far LOD: there the orbit's outer wall is thinner than a cell, and the seat broke
+    // through it as torn skin beside the eye. The ball sits in solid flesh.)
+    ...(far
+      ? []
+      : [
+          {
+            shape: 'sphere' as const,
+            at: e.centre,
+            size: R * 1.03,
+            op: 'subtract' as const,
+            blend: R * 0.05,
+          },
+          orbitBore({ eye: e.centre, eyeR: R }),
+        ]),
   ];
 }
 
@@ -247,7 +263,7 @@ export function structureEdits(
 ): SculptEdit[] {
   const eye: EyeSpec =
     lod === 0 ? e : { ...e, lid: Math.max(e.lid, 0.005), upper: e.upper * 0.5, lower: 0 };
-  return [...boneEdits(k, e, H, skin, s), ...orbitEdits(k, eye, s)];
+  return [...boneEdits(k, e, H, skin, s), ...orbitEdits(k, eye, s, lod === 2)];
 }
 
 /** The landmarks the far ink is drawn from (a skull's, left side). */

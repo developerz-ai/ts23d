@@ -23,6 +23,8 @@ export const SHROUD = { x0: 0.26, x1: 0.58, z: 0.105, r0: 0.03, r1: 0.027 } as c
 /** Shroud radius at local x. */
 export const shroudR = (x: number): number =>
   SHROUD.r0 + ((SHROUD.r1 - SHROUD.r0) * (x - SHROUD.x0)) / (SHROUD.x1 - SHROUD.x0);
+/** Where along the shroud the left glove holds it. */
+export const HOLD_X = 0.335;
 /** The muzzle, where the flash starts. */
 export const MUZZLE: Vec3 = [0.72, 0, SHROUD.z];
 
@@ -82,12 +84,15 @@ export function carbine(lod: Lod): Carbine {
     // Far away both ends are inside the receiver and the fist.
     caps: lod < 2,
   });
+  // Far away shroud and barrel are one taper to the muzzle, as thick in the left fist as near.
+  const [grasp, muzzle] = [shroudR(HOLD_X), 0.017];
+  const root = grasp + ((grasp - muzzle) * (HOLD_X - SHROUD.x0)) / (MUZZLE[0] - HOLD_X);
   const shroud = tube(
     lod,
     [SHROUD.x0, 0, SHROUD.z],
     [lod === 2 ? MUZZLE[0] : SHROUD.x1, 0, SHROUD.z],
-    SHROUD.r0,
-    lod === 2 ? 0.017 : SHROUD.r1,
+    lod === 2 ? root : SHROUD.r0,
+    lod === 2 ? muzzle : SHROUD.r1,
     SLATE,
   );
   if (lod === 2) return { body: plate(FAR, 0.05, IRON), shroud, grip, cell: null, sling: null };
@@ -120,7 +125,8 @@ export function carbine(lod: Lod): Carbine {
       sweep({
         section: { radius: 0.004, segments: 4 },
         path: [
-          [0.022, 0, 0.0],
+          // From inside the grip.
+          [0.012, 0, 0.002],
           [0.05, 0, -0.012],
           [0.08, 0, 0.01],
           [0.082, 0, 0.05],

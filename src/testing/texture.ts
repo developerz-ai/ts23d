@@ -92,25 +92,25 @@ export function assertTileable(img: Image, o: TileOptions = {}): number {
 
 export const rowsOf = (size: number): { h: number; pad: number } => {
   const h = Math.round(size * STRIP_H);
-  return { h, pad: Math.max(2, Math.round(h / 8)) };
+  // A row of the strip's own always stays between its edges: what they are compared with.
+  return { h, pad: Math.min(Math.max(2, Math.round(h / 8)), Math.floor((h - 1) / 2)) };
 };
 
 /**
- * Mean difference (0–255 levels) between pixel row `y` and the row in [from, to) most like it, over
- * 512 texels of the row: enough to know a row by.
+ * Mean difference (0–255 levels a colour channel; alpha counts as a fourth) between pixel row `y` and
+ * the row in [from, to) most like it, over every texel. A row is left as soon as it cannot win.
  */
 function nearest(px: Uint8Array, size: number, y: number, from: number, to: number): number {
-  const step = Math.max(1, Math.floor(size / 512)) * 4;
   const W = size * 4;
   let best = Number.POSITIVE_INFINITY;
   for (let r = Math.max(0, from); r < Math.min(size, to); r++) {
     let d = 0;
-    for (let i = 0; i < W; i += step)
-      for (let k = 0; k < 3; k++)
-        d += Math.abs((px[y * W + i + k] ?? 0) - (px[r * W + i + k] ?? 0));
-    best = Math.min(best, d / ((3 * W) / step));
+    for (let i = 0; i < W && d < best; i += 256)
+      for (let k = i; k < Math.min(W, i + 256); k++)
+        d += Math.abs((px[y * W + k] ?? 0) - (px[r * W + k] ?? 0));
+    best = Math.min(best, d);
   }
-  return best;
+  return best / (3 * size);
 }
 
 /**
@@ -140,7 +140,8 @@ export function assertNoBleed(
         [s - 1, y0],
         [s + 1, y0 + h - pad],
       ] as const;
-      for (const [other, from] of edges)
+      for (const [other, from] of edges) {
+        if (other < 0 || (other + 1) * h > size) continue;
         for (let y = from; y < from + pad; y++) {
           const own = nearest(px, size, y, y0 + pad, y0 + h - pad);
           if (own <= tol || nearest(px, size, y, other * h, (other + 1) * h) > own / 2) continue;
@@ -152,6 +153,7 @@ export function assertNoBleed(
           });
           break;
         }
+      }
     }
   failOn(
     'trim sheet bleed',

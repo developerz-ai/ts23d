@@ -180,7 +180,10 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
     animations: (q) => meshyAnimations(t, q),
     async run(job) {
       const model = pickModel('meshy', await models(), job.task, job.model);
-      const out = await runOf(job, model.id, deadlineIn(t.jobMs))(t);
+      const tasks: MeshyTasks = job.resumeOnly
+        ? { ...t, run: (path, body, what, deadline) => t.run(path, body, what, deadline, true) }
+        : t;
+      const out = await runOf(job, model.id, deadlineIn(t.jobMs))(tasks);
       const credits = out.steps.reduce((n, s) => n + s.credits, 0);
       const server = `meshy task ${out.steps.map((s) => s.id).join(' + ')}; consumed_credits ${credits}`;
       const receipt = {

@@ -10,10 +10,12 @@ import {
   type JointLimit,
   type LimitTolerance,
   type Mesh,
+  merge,
 } from '../core/index.ts';
+import { box } from '../primitives/index.ts';
 import { deformFindings, MID_SUFFIX, poseDeform, romPoses } from './deform.ts';
 import { arm, elbow, smooth, tube } from './motion-fixtures.ts';
-import { weldIds } from './self-intersect.ts';
+import { SelfCrossings, weldIds } from './self-intersect.ts';
 
 // Smooth weights, except the forearm's far end (x > 1.5) left rigid on `upper`.
 const torn = (m: Mesh, bones: Bone[]): Mesh => {
@@ -127,6 +129,18 @@ describe('deform', () => {
     expect(p.map((x) => x.label)).toEqual(['lower +90°']);
     const q = p[0]?.rotation.get(`lower${MID_SUFFIX}`) ?? [0, 0, 0, 1];
     expect((2 * dmath.acos(q[3]) * 180) / Math.PI).toBeCloseTo(45, 6);
+  });
+
+  it('counts no pair that crosses at rest already: a pin through the elbow', () => {
+    const bones = elbow(1);
+    const pin = box({ size: [0.05, 0.05, 1], at: [1, 0, -0.5], color: [0.5, 0.5, 0.5] });
+    const m = smooth(merge([tube(2, 0.15), pin]), bones);
+    const weld = weldIds(m.positions);
+    const rest = new SelfCrossings(m.positions, m.indices, weld).count();
+    expect(rest).toBeGreaterThan(4);
+    const pose = romPoses({ bones })[0];
+    const d = pose ? poseDeform(m, { bones }, pose, weld) : null;
+    expect(d?.crossings ?? rest).toBeLessThan(rest / 2);
   });
 
   it('a smooth 90° bend keeps most of its band volume and no new crossings', () => {

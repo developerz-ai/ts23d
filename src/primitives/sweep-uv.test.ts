@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import type { Mesh, Vec3 } from '../core/index.ts';
+import type { Mesh, Vec2, Vec3 } from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
+import { stripVMetres } from './strip-uv.ts';
 import { sweep } from './sweep.ts';
 
 const C: Vec3 = [0.5, 0.4, 0.3];
@@ -52,6 +53,43 @@ describe("sweep uv: 'row'", () => {
           expect(Math.abs(v - uv(m, i - 1, 0)[1])).toBeGreaterThan(0.2 * (rect.v1 - rect.v0));
       }
     }
+  });
+
+  it('shows most of the strip on a face longer than it, wherever the one before it ended', () => {
+    const rect = stripRect('bark_oak');
+    const band = stripVMetres('bark_oak');
+    const span = (steps: readonly number[]): number[] => {
+      const at = [0, ...steps].map(
+        (_, i): Vec3 => [0, 0, steps.slice(0, i).reduce((z, s) => z + s * band, 0)],
+      );
+      const m = sweep({
+        section: { radius: 0.2, segments: S },
+        path: at,
+        color: C,
+        strip: 'bark_oak',
+        uv: 'row',
+      });
+      return steps.map(
+        (_, i) => Math.abs(uv(m, i + 1, 0)[1] - uv(m, i, 0)[1]) / (rect.v1 - rect.v0),
+      );
+    };
+    expect(span([0.8, 2])[1]).toBeGreaterThan(0.75);
+    for (const first of [0.2, 0.45, 0.5, 0.7, 0.9])
+      for (const long of [1, 1.5, 4]) expect(span([first, long])[1]).toBeGreaterThan(0.49);
+  });
+
+  it('wraps the strip by the size of the section, not by how far it lies from the path', () => {
+    const square = (x: number): Vec2[] => [
+      [x, 0],
+      [x + 0.5, 0],
+      [x + 0.5, 0.5],
+      [x, 0.5],
+    ];
+    const turns = (x: number): number => {
+      const m = sweep({ section: square(x), path, color: C, strip: 'bark_oak', uv: 'row' });
+      return (m.uvs[4 * 2] ?? 0) - (m.uvs[0] ?? 0);
+    };
+    expect(turns(10)).toBe(turns(0));
   });
 
   it('moves no vertex and no triangle', () => {

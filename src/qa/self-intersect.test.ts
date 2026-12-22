@@ -59,9 +59,11 @@ describe('SelfCrossings', () => {
     const want = brute(rest);
     expect(want.length).toBeGreaterThan(20);
     expect(named(s.at())).toEqual(want);
+    expect(s.count()).toBe(want.length);
     // The tree keeps the rest pose's order: only its boxes follow.
     const posed = tangle(150);
     expect(named(s.at(posed))).toEqual(brute(posed));
+    expect(s.count(posed)).toBe(brute(posed).length);
     expect(named(s.at())).toEqual(want);
   });
 });

@@ -1,7 +1,7 @@
 {
   "asset": "mountain_range",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -40,10 +40,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline and colour blocks hold; the far walls are smooth where the near ones are ribbed.",
+      "score": 7.6,
+      "reason": "The far woods are closed, bumpy canopies with a dark edge on the same slopes, and river and meadows stay open between them. The thin strips of trees up the gullies are gone, and the canopy is one dark green.",
       "fixes": [
-        "ribs in LOD2's vertex colour"
+        "a lighter green towards the treeline"
       ]
     },
     "technical": {
@@ -56,11 +56,11 @@
   },
   "renders": {
     "hero.png": "ff4cdd3d080df9975e1edb65b073d0f597b3622995f2bd10a89975f6a0464bd4",
-    "sheet.png": "e5692a78884789f43d020ece81ebb5208c7d001cbdd275ea51f8fe26dab20af3",
+    "sheet.png": "a75c718a5f619faa7d48cad9cf0015460c31d07f39e89c80d00ce1f9c01c2d14",
     "raking.png": "cdcc89c29e4a7b8a778ca77965363aec88ebdc9e3d1f4506c6d438a94130b041",
     "raking_detail.png": "623b5f98dcd35edd356f830a8c681628849c13a486b0396a9893fa441b6e87a3",
-    "lods.png": "7886a587aa2769e1b3bbb3b894179bce1178f157e8d89657c134b883b35436f1",
-    "silhouette.png": "8604f9cf1999cea4dade0741eff96e6cdfe492f792e02a29679a47001c37379e",
+    "lods.png": "ca5be78768763a19445643bf974d3ab374b3ffda061c49c522de99a11b955bcb",
+    "silhouette.png": "00898acf1cf79f61b4f42147812694b313022a0efab55c62aaf9f480e2625173",
     "value.png": "3c52b55f2036527a8589f31ac60033b7e5b1254607124ef82c7fbbc3eb7ce581",
     "detail.png": "c492abac984be0c7e61386096a16e68c93a61fcf323847090d4229d82d3918a7"
   },
@@ -68,11 +68,11 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.976
+        "iou": 0.972
       },
       {
         "view": "side",
-        "iou": 0.973
+        "iou": 0.972
       },
       {
         "view": "3/4",

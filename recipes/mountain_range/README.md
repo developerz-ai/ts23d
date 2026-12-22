@@ -5,16 +5,16 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.1k / 3.85k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
-| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>136k / 38.2k / 3.84k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
-| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38k / 3.74k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
+| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.2k / 3.91k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
+| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.3k / 3.94k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
+| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.86k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
 A game-map terrain tile, not a landmark: one glacial (U-shaped) valley crossing a 2 × 2 km block,
 flanked by ridged massifs whose summits carry snow. What makes it read as *alpine* rather than
 "noise hills": **ridges and gullies that belong together** (the massifs rise while running water cuts them, so
-every gully joins a bigger one and drains to the river), **cliff bands where the rock is hard and
+every gully joins a bigger one and drains to the river or off the tile), **cliff bands where the rock is hard and
 scree at their feet**, a **meandering river in a bed of its own**, and **altitude zonation**: conifer
 forest on the valley floor, alpine meadow above the treeline, bare rock on anything steep, snow on
 the gentle and sheltered ground above the snowline. The block's cut sides are a geological section:
@@ -37,7 +37,7 @@ All values are general alpine figures cited from prior knowledge, **not re-fetch
 | climatic snowline (Alps, summer; lower on north faces, early season) | 2600–3200 m; patches to ~2300 m in June | 2150 / 1990 / 1980 m (a spring look: these summits are low) | unsourced, approximate |
 | angle of repose of scree / talus | 30–40° (≈ 34° typical) | deep scree (cover over half) lies on 9.5 / 10.4 / 8.3 % of the tile, under the cliffs that shed it | unsourced, approximate |
 | slope where bare rock dominates | > ~40° | `cover.ts` | unsourced, approximate |
-| slope above which snow rarely holds | ~50–55° | snow thins from 37° to none at 51° (`snow.ts`) | unsourced, approximate |
+| slope above which snow rarely holds | ~50–55° | snow thins from 37° to none at 51°; the limits climb with height, to 46° and 60° on flanks 450 m above the snowline, where wind packs it (`snow.ts`) | unsourced, approximate |
 | typical valley-side slope | 25–35° | measured: median 40° / 35° / 38°, p95 66° / 69° / 68° | unsourced, approximate |
 
 Units: metres, Z up. z = altitude − 1560 m (the `DATUM`), so the tile stands on z = 0 with a
@@ -48,14 +48,18 @@ To be added (no web access in this session). Look-alikes to compare against: the
 Grindelwald valleys (U-shaped glacial troughs), the Zillertal Alps, Dolomites screes for debris fans.
 
 ## Parts the engine needs
-`terrain` (heightfield and cut sides, one closed block), `forest` (conifer impostors: 3-sided spires,
-5 200 / 2 200 / 120) and `river` (water, level from bank to bank): all static, one draw call. LOD by
-grid density: 240 / 120 / 34 cells (≈ 137 k / 38 k / 3.9 k triangles, inside the terrain band).
+`terrain` (heightfield and four cut sides, open underneath), `forest` (conifer impostors: 3-sided spires,
+5 200 / 2 200; at LOD2 a closed canopy, `../_lib/terrain/canopy.ts`, up to 820
+triangles: bumpy crowns over a dark skirt, its edge where the woods end; tested. Separate far trees were
+dots on bare ground, then loose dark triangles as large as a ridge) and `river` (water, level from bank to bank): all static, one draw call. LOD by
+grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside the terrain band).
 
 ## How it is made
 - **Relief** (`field.ts`, `../_lib/terrain/fluvial.ts`): massifs of ridged noise rise either side of a
-  flat trough while stream-power erosion cuts them; each cell drains to its lowest neighbour, hollows
-  are filled first, so no gully ends in a pit. Hard units stand steeper than soft ones, which is
+  flat trough while stream-power erosion cuts them. Each cell drains to the neighbour below it with the
+  steepest way down, give or take 30 % for the grain of the rock, so water does not run dead straight; it ends
+  at the river's floor or the border of the ground that is eroded. Hollows are filled first, so no gully ends
+  in a pit. Hard units stand steeper than soft ones, which is
   where the cliff bands come from. Cliffs then shed debris that comes to rest as scree below them.
   Faults, where the rock is crushed, take the big gullies, and massive buttresses between them shed water
   without one, so spurs stand at uneven distances (tested; hardness that varied at one scale spaced them
@@ -64,14 +68,14 @@ grid density: 240 / 120 / 34 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
 - **Rock** (`geology.ts`): one stack of units per variant, tilted, folded and faulted. The same stack
   colours the cliffs, sets how steep they stand and is drawn on the cut sides, so a band seen on the
   wall is the band seen on the mountain.
-- **Crags** (`../_lib/terrain/crags.ts`, LOD0/1): steep bare rock carries its own strip of broken faces, laid on the
+- **Crags** (`../_lib/terrain/crags.ts`, every LOD): steep bare rock carries its own strip of broken faces, laid on the
   face itself; the ground material lies in plan and was drawn out down every cliff.
 - **Cut sides** (`../_lib/terrain/strata.ts`): each unit is its own strip of wall between two contact
   lines, textured at true scale, with soil on top and gravel in the trough. (One strata texture
   stretched over the whole wall read as varnished wood.)
 - **River** (`../_lib/terrain/water.ts`): a meandering line, a bed cut into the ground for it, and a
-  surface level across. The `riverShows` check fails the build when more than 1 % of the water lies
-  under the ground as meshed at that LOD (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2).
+  surface level across. The `riverShows` check fails the build when more than 1 % of the open water's area,
+  looked at every 2 m, lies under the ground as meshed at that LOD (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2).
 - **Cover** (`cover.ts`, `snow.ts`): each vertex carries the mean colour of the ground it stands for.
   Snow is thresholded after averaging, so far snowfields keep their edge instead of fading to grey.
 

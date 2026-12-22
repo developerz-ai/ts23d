@@ -27,7 +27,7 @@ export const PILOT = {
 const SHOE = { half: 1.14, thick: 0.07, top: 0.17 } as const;
 
 /** |y| of bar `i` of `n` where it meets the beam. */
-export const barY = (i: number, n: number): number =>
+const barY = (i: number, n: number): number =>
   PILOT.inner + ((PILOT.outer - PILOT.inner) * i) / (n - 1);
 
 /** A gold line down a bar's face from `a` to `b`, `n` the face's normal, with its spear points. */
@@ -48,14 +48,14 @@ function lining(a: Vec3, b: Vec3, n: Vec3, near: boolean): Mesh[] {
   const face = (points: Vec3[]): Mesh => planar({ points, ...F.brass });
   const w = 0.007;
   const [t0, t1] = [0.05, l - 0.05];
-  const out = [face([at(t0, w), at(t0, -w), at(t1, -w), at(t1, w)].reverse())];
+  const out = [face([at(t0, w), at(t0, -w), at(t1, -w), at(t1, w)])];
   // Spear points: a short one at the top, a long one at the foot.
   if (near)
     for (const [t, up, down] of [
       [t0, 0.02, 0.03],
       [t1, 0.07, 0.035],
     ] as const)
-      out.push(face([at(t - up, 0), at(t, -0.018), at(t + down, 0), at(t, 0.018)].reverse()));
+      out.push(face([at(t - up, 0), at(t, -0.018), at(t + down, 0), at(t, 0.018)]));
   return out;
 }
 

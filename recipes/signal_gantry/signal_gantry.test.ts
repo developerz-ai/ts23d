@@ -3,7 +3,7 @@
 // while a bounding-box check called it landed.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, runQa } from '@developerz.ai/ts23d';
+import { boundsOf, compile, runQa } from '@developerz.ai/ts23d';
 import { acrossStrips } from '../_lib/hull/stretch.ts';
 import { signal_gantry, signal_gantry_4 } from './signal_gantry.ts';
 
@@ -44,26 +44,41 @@ describe('signal_gantry posts', () => {
           if (p.mesh) expect([p.name, lod, acrossStrips(p.mesh)]).toEqual([p.name, lod, 0]);
   });
 
-  it('are laced at every LOD: a level cut anywhere up a post meets steel inside its corners', () => {
-    // LOD2's posts were four bare angles: nothing between them but one batten.
-    for (const lod of [0, 1, 2] as const) {
-      const m = compile(signal_gantry, { lod }).parts.find((p) => p.name === 'post_l')?.mesh;
-      if (!m) throw new Error('no post');
-      const at = (t: number, k: number): number => m.positions[(m.indices[t] ?? 0) * 3 + k] ?? 0;
-      for (let z = 0.6; z < 8; z += 0.2) {
-        let laced = 0;
-        for (let t = 0; t < m.indices.length; t += 3) {
-          const zs = [at(t, 2), at(t + 1, 2), at(t + 2, 2)];
-          if (Math.min(...zs) > z || Math.max(...zs) < z) continue;
-          // A lacing bar crosses the face: it spans far more of X or Y than a corner angle does.
-          const wide = [0, 1].some((k) => {
-            const v = [at(t, k), at(t + 1, k), at(t + 2, k)];
-            return Math.max(...v) - Math.min(...v) > 0.25;
-          });
-          if (wide) laced++;
+  // LOD2's posts were four bare angles: nothing between them but one batten.
+  for (const asset of [signal_gantry, signal_gantry_4])
+    for (const lod of [0, 1, 2] as const)
+      it(`${asset.name} LOD${lod}: both posts are laced on all four faces, all the way up`, () => {
+        const { parts } = compile(asset, { lod });
+        for (const name of ['post_l', 'post_r']) {
+          const m = parts.find((p) => p.name === name)?.mesh;
+          if (!m) throw new Error(`no ${name}`);
+          const b = boundsOf(m);
+          for (const [across, along] of [
+            [0, 1],
+            [1, 0],
+          ] as const)
+            for (const side of [-1, 1]) {
+              const face = side < 0 ? -b.min[across] : b.max[across];
+              /** Heights the lacing bars of this face span: far wider than a corner angle's leg. */
+              const bars: (readonly [number, number])[] = [];
+              for (let t = 0; t < m.indices.length; t += 3) {
+                const v = [0, 1, 2].map((k) => {
+                  const i = (m.indices[t + k] ?? 0) * 3;
+                  return [0, 1, 2].map((q) => m.positions[i + q] ?? 0);
+                });
+                const range = (q: number): [number, number] => {
+                  const of = v.map((p) => p[q] ?? 0);
+                  return [Math.min(...of), Math.max(...of)];
+                };
+                const flat = v.every((p) => side * (p[across] ?? 0) > face - 0.1);
+                const [lo, hi] = range(along);
+                if (flat && hi - lo > 0.25) bars.push(range(2));
+              }
+              for (let z = 0.6; z < 8; z += 0.2) {
+                const laced = bars.some(([lo, hi]) => lo <= z && z <= hi);
+                expect([name, across, side, z, laced]).toEqual([name, across, side, z, true]);
+              }
+            }
         }
-        expect([lod, z, laced > 0]).toEqual([lod, z, true]);
-      }
-    }
-  });
+      });
 });

@@ -40,28 +40,28 @@
     },
     "lod": {
       "score": 7.5,
-      "reason": "Samples keep their place and colour; labels go at LOD2 and the domes turn into points.",
+      "reason": "Samples, white plates and family tabs keep their place and colour; the letters go at LOD2 and the domes turn into points.",
       "fixes": [
         "two dome rings at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 23.5k/1.4k/0.6k; most of LOD0 is lettering.",
+      "reason": "QA clean, 23.5k/1.4k/0.8k; most of LOD0 is lettering.",
       "fixes": [
         "cheaper letters at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "adfbbc3401dcb841a09b70f00da336df101aa4bc60eb1c0455088f8c1c3ad028",
-    "sheet.png": "fa399aa17875cd3ffd84f5c1cc8152d4cc5235b816d8fc5dfbabab28ce6877d3",
-    "raking.png": "237b314761e8563fe3e79e11a097249ba0fc0cd42807e49d27d9f4e773062228",
-    "raking_detail.png": "df1bcb9eb3d17a4f2f478ceb5cac964c71e2f37c7790b0aab8e678723ec0d147",
-    "lods.png": "7f27263988eec7371383df3df54e68bb706f6351ebbddff72c9a4720b3e2b9f3",
+    "hero.png": "e4de6729456a8f63d6b026dff8de8956a5b432dae8d785f239e20233be96bd35",
+    "sheet.png": "16dc18c027d3a07bfe0f0528679160f8fa4ae6f592fc47501eab0d7e7c330b57",
+    "raking.png": "ca0deddf333f906c39609b85a641fd03bbc254e592c4fe507c4b302f737ba3b4",
+    "raking_detail.png": "ecd6cd29ce849dc5e0529c03a9d09a62a9d892355819b09da828a013ef5bb07d",
+    "lods.png": "d1e77d7a6e995a07750fda3656b666faa1a084f3d9e1dce1b069591720c62cc7",
     "silhouette.png": "2789485f2d13dc43dc30d1bc938682b0fcd5c612263fb6f84598f56fffd99bc6",
-    "value.png": "25986f03ddb425f6a6322f89922d41db9d949532f3e4fe23a901d9cae20de341",
-    "detail.png": "b2986092ff71a42accbd6567003137b5753278e7fc679e360b5b7b5b26b508dc"
+    "value.png": "e9fe8983ae1d90e038f43e0a9df9f2cad6dda2126b65b095ed264613e7cb8086",
+    "detail.png": "213ac277aff9b09acf1827b0a9a174b80c655499ece6b755026773e87a5c7a41"
   },
   "metrics": {
     "silhouette": [
@@ -79,10 +79,10 @@
       }
     ],
     "focal": {
-      "peakPart": "label_rubber",
+      "peakPart": "label_bark_oak",
       "peak": [
-        630,
-        203
+        625,
+        316
       ],
       "focalShare": 0,
       "focalArea": 0,
@@ -92,11 +92,11 @@
           "share": 0.233
         },
         {
-          "part": "label_rubber",
-          "share": 0.035
+          "part": "label_bark_oak",
+          "share": 0.036
         },
         {
-          "part": "label_bark_oak",
+          "part": "label_rubber",
           "share": 0.035
         }
       ],

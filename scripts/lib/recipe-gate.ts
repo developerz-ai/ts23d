@@ -12,6 +12,7 @@ import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts
 import type { Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
 import { neuralLicenceViolations } from './neural-licence.ts';
+import { applyQaBaseline, type Seen } from './qa-ratchet.ts';
 import type { UnitResult } from './units.ts';
 
 /** The committed out/<asset>/ must exist and describe what the recipe compiles to today. */
@@ -105,17 +106,12 @@ export async function gateFolder(
   for (const asset of loaded) {
     const triangles: number[] = [];
     const lods: CompiledAsset[] = [];
+    const seen: Seen[] = [];
     for (const lod of [0, 1, 2] as Lod[]) {
       const a = compile(asset, { lod });
       lods.push(a);
       triangles.push(a.parts.reduce((s, p) => s + (p.mesh ? p.mesh.indices.length / 3 : 0), 0));
-      for (const f of runQa(a))
-        violations.push({
-          file,
-          line: 1,
-          message: `${asset.name} LOD${lod} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}`,
-          fix: f.fix,
-        });
+      seen.push(...runQa(a).map((finding) => ({ at: `LOD${lod}`, finding })));
       if (Bun.hash(toGlb(a)) !== Bun.hash(toGlb(compile(asset, { lod })))) {
         violations.push({
           file,
@@ -125,14 +121,11 @@ export async function gateFolder(
         });
       }
     }
-    // Cross-LOD gates: triangles fall LOD0 → LOD2 (DEFAULT_LOD_GATES).
-    for (const f of runLodQa(lods))
-      violations.push({
-        file,
-        line: 1,
-        message: `${asset.name} ${f.gate}${f.part ? ` [${f.part}]` : ''}: ${f.message}`,
-        fix: f.fix,
-      });
+    // Cross-LOD gates: triangles fall LOD0 → LOD2, far pieces still touch (DEFAULT_LOD_GATES).
+    seen.push(...runLodQa(lods).map((finding) => ({ at: '', finding })));
+    const qa = applyQaBaseline(file, asset.name, seen);
+    violations.push(...qa.enforced);
+    warnings.push(...qa.warned);
     violations.push(...(await staleOutputs(dir, file, asset.name, triangles)));
     const critique = await critiqueViolations(dir, file, asset.name);
     violations.push(...critique.enforced);

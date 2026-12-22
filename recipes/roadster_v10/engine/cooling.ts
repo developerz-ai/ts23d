@@ -100,8 +100,8 @@ function fanBlades(lod: Lod, r: number): Mesh {
     // Swept, twisted blade as a strip of quads from hub to tip.
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      // Rooted 5 mm inside the 45 mm motor hub.
-      const rr = 0.04 + (r - 0.05) * t;
+      // Rooted 5 mm inside the 45 mm motor hub; the far hub has five sides, 9 mm flatter.
+      const rr = (lod === 0 ? 0.04 : 0.034) + (r - 0.05) * t;
       const sweep = 0.35 * t * t;
       const chord = 0.28 - 0.08 * t;
       const pitch = 0.5 - 0.25 * t;
@@ -150,9 +150,9 @@ function fans(lod: Lod): Mesh {
       shift(
         lathe({
           profile: [
-            [r + 0.008, 0.05],
-            [r + 0.008, -0.01],
             [r + 0.02, -0.02],
+            [r + 0.008, -0.01],
+            [r + 0.008, 0.05],
           ],
           segments: segs,
           axis: 'x',

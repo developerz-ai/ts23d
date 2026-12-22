@@ -40,6 +40,7 @@ export function connectionOf(asset: Pick<CompiledAsset, 'kind'>, part: Part): De
 export type ConnectCode =
   | 'T3D_CONNECT_ISLAND'
   | 'T3D_CONNECT_POINT'
+  | 'T3D_CONNECT_FAR'
   | 'T3D_CONNECT_GLUED'
   | 'T3D_CONNECT_CREASE'
   | 'T3D_CONNECT_POKE'

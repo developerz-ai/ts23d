@@ -10,6 +10,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { lock } from '../bust/hair.ts';
+import type { FarLock } from './far-locks.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 
@@ -135,6 +136,28 @@ function farSpade(head: FaceHead, root: Vec3, tip: Vec3): SculptEdit[] {
     out.push(...lock(pts, 0.016 * s, 0.007 * s, mid, tip, { mirror: false, seg: 2 }));
   }
   return out;
+}
+
+/** The far beard's locks (./far-locks.ts): five down its front, the middle one longest, their
+ *  points past the spade's end. */
+export function farBeardLocks(head: FaceHead): FarLock[] {
+  const s = head.scale;
+  const pog = head.map(MIDLINE.pogonion);
+  const men = head.map(MIDLINE.menton);
+  const x = pog[0] - 0.004 * s;
+  return [
+    [0, 0.15, 0.018],
+    [0.024, 0.13, 0.017],
+    [0.046, 0.1, 0.015],
+  ].flatMap(([y = 0, long = 0, r = 0]) =>
+    (y === 0 ? [1] : [1, -1]).map(
+      (side): FarLock => ({
+        from: [x - y * 0.35 * s, side * y * s, men[2] - 0.02 * s],
+        to: [x - (0.01 + y * 0.4) * s, side * y * 0.9 * s, men[2] - long * s],
+        r: r * s,
+      }),
+    ),
+  );
 }
 
 /** The moustache's roots (≤ 0 inside): the upper lip between the nose and the mouth, in front,

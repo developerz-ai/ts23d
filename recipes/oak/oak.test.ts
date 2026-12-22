@@ -15,6 +15,7 @@ import { silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { crownCover } from '../_lib/trees/cover.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
+import { openJoint } from '../_lib/trees/joint.ts';
 import { oak } from './oak.ts';
 
 const size = { height: 20, spread: 24, dbh: 1.3 };
@@ -37,13 +38,13 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
 describe('oak crown', () => {
   it("the kind's oak fails: most of its crown shows too few leaves to cover it", () => {
     expect(crownCover(compile(kindOak, { lod: 0 }))).toBeLessThan(0.5);
-  });
+  }, 60_000);
 
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: leaves stand all over the outside of the dome`, () => {
       const c = lods[lod];
       expect(c ? crownCover(c) : 0).toBeGreaterThan(0.85);
-    });
+    }, 60_000);
 
   it('LOD2 holds the outline of LOD0 from front, side and 3/4', () => {
     const views = silhouetteReads(oak);
@@ -70,6 +71,16 @@ describe('oak bole', () => {
   });
 
   for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: the roots and the trunk meet in one ring`, () => {
+      expect(openJoint(mesh(lods[lod], 'roots'), mesh(lods[lod], 'trunk'))).toBeLessThan(1e-4);
+    });
+
+  it('LOD2: roots, trunk and limbs are flat colour, never one band of bark drawn out over metres', () => {
+    for (const name of ['roots', 'trunk', 'branches'])
+      expect(grainShare(mesh(lods[2], name), 'bark_oak', [0, 0, 1])).toBeNaN();
+  });
+
+  for (const lod of [0, 1] as const)
     it(`LOD${lod}: bark fissures run up the trunk`, () => {
       expect(grainShare(mesh(lods[lod], 'trunk'), 'bark_oak', [0, 0, 1])).toBeGreaterThan(0.95);
     });

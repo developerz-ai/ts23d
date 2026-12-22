@@ -3,17 +3,22 @@
 // section and V along it: laid the other way the fissures draw rings about every trunk.
 //
 // V cannot repeat (the next strip lies there), so along the path it runs up and down the band like a
-// folding rule. Every fold falls on a ring, so no face shows one, and a face longer than a band
-// shows the whole band stretched.
+// folding rule. Every fold falls on a ring, so no face shows one. A face longer than a band shows it
+// stretched: all of it from a fold, at least half from anywhere else.
 
 import type { Vec2 } from '../core/index.ts';
 import type { StripId, UvRect } from '../material/index.ts';
 import { stripV, stripVMetres } from './strip-uv.ts';
 
-/** The next ring's place on the folding rule: at most one band on, and never a sliver short of a fold. */
+/**
+ * The next ring's place on the folding rule: `bands` on, but over no fold and never a sliver short of
+ * one. A face with no room for that before the fold turns back at its ring if there is more behind.
+ */
 function nextFold(at: number, bands: number): number {
-  const fold = Math.floor(at + 1e-6) + 1;
-  return at + bands > fold - 0.1 ? fold : at + bands;
+  const last = Math.floor(at + 1e-6);
+  const [behind, ahead] = [at - last, last + 1 - at];
+  if (bands > ahead + 0.1 && behind > ahead) return bands > behind - 0.1 ? last : at - bands;
+  return bands > ahead - 0.1 ? last + 1 : at + bands;
 }
 
 /**

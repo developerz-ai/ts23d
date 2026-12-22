@@ -14,7 +14,7 @@ export interface Stem {
 }
 
 /** Height where the foot's swelling has gone: breast height is above it. */
-export const FOOT = 1.1;
+const FOOT = 1.1;
 
 /** The stem's axis: it leans out low and grows back upright, in the XZ plane. */
 export const axis = (s: Stem, z: number): Vec3 => {
@@ -34,41 +34,49 @@ const PALE: Vec3 = [0.66, 0.6, 0.53];
 /** What the scarred bark averages to: far off its marks would stretch into metre-long blotches. */
 const FAR: Vec3 = [0.3, 0.27, 0.235];
 
-/** The stem from `z0` to `z1`; scars (LOD0) every `scar` metres, uneven by the seed. */
-export function stem(s: Stem, z0: number, z1: number, lod: Lod, rng: Rng): Mesh {
-  const zs: number[] = [z0];
-  const cut: boolean[] = [false];
-  if (lod === 2) zs.push(...[0.35, 0.7, 1].map((t) => z0 + (z1 - z0) * t));
-  else {
-    // Scars crowd together as the palm slows with age.
-    const gap = (z: number): number => (lod === 0 ? 0.2 - 0.07 * (z / s.top) : 0.9);
-    for (let z = z0; ; ) {
-      const next = z + gap(z) * rng.range(0.85, 1.15);
-      if (next > z1 - 0.1) break;
-      if (lod === 0) {
-        zs.push(next - 0.035, next);
-        cut.push(false, true);
-      } else zs.push(next);
-      z = next;
-    }
-    zs.push(z1);
+/** Rings from `z0` to `z1`, `dark` ones the scars (LOD0), uneven by the seed. */
+function rings(
+  s: Stem,
+  z0: number,
+  z1: number,
+  lod: Lod,
+  rng: Rng,
+): { z: number; dark: boolean }[] {
+  const plain = (z: number): { z: number; dark: boolean } => ({ z, dark: false });
+  if (lod === 2) return [0, 0.35, 0.7, 1].map((t) => plain(z0 + (z1 - z0) * t));
+  const out = [plain(z0)];
+  // Scars crowd together as the palm slows with age.
+  const gap = (z: number): number => (lod === 0 ? 0.2 - 0.07 * (z / s.top) : 0.9);
+  for (let z = z0; ; ) {
+    z += gap(z) * rng.range(0.85, 1.15);
+    if (z > z1 - 0.1) break;
+    if (lod === 0) out.push(plain(z - 0.035), { z, dark: true });
+    else out.push(plain(z));
   }
-  const dark = new Set(zs.filter((_, i) => cut[i]));
-  return barkTube({
-    path: zs.map((z) => axis(s, z)),
-    radii: zs.map((z, i) => radius(s, z) * (cut[i] ? 0.93 : 1)),
-    sides: [12, 8, 5][lod] ?? 5,
-    // Birch bark is painted pale with dark level marks: tinted grey, they are a coconut's leaf scars.
-    strip: lod === 2 ? 'plain' : 'bark_birch',
-    color: (p) => {
-      const scar = dark.has(
-        zs.reduce((a, z) => (Math.abs(z - p[2]) < Math.abs(a - p[2]) ? z : a), 0),
-      );
-      const wet = 0.72 + 0.28 * Math.min(1, p[2] / 2.5);
-      return scale(lod === 2 ? FAR : PALE, (scar ? 0.55 : 1) * wet);
-    },
-    caps: z1 >= s.top ? 'end' : 'none',
-  });
+  return [...out, plain(z1)];
+}
+
+/** The swollen foot and the stem above it, cut from one tube in the ring at `FOOT`. */
+export function stem(s: Stem, lod: Lod, rng: Rng): [Mesh, Mesh] {
+  const foot = rings(s, 0, FOOT, lod, rng.fork('foot'));
+  const all = [...foot, ...rings(s, FOOT, s.top, lod, rng.fork('stem')).slice(1)];
+  const joint = foot.length - 1;
+  const tube = (span: readonly [number, number], caps: 'end' | 'none'): Mesh =>
+    barkTube({
+      path: all.map(({ z }) => axis(s, z)),
+      radii: all.map(({ z, dark }) => radius(s, z) * (dark ? 0.93 : 1)),
+      sides: [12, 8, 5][lod] ?? 5,
+      // Birch bark is painted pale with dark level marks: tinted grey, they are a coconut's leaf scars.
+      strip: lod === 2 ? 'plain' : 'bark_birch',
+      color: (p) => {
+        const near = all.reduce((a, b) => (Math.abs(b.z - p[2]) < Math.abs(a.z - p[2]) ? b : a));
+        const wet = 0.72 + 0.28 * Math.min(1, p[2] / 2.5);
+        return scale(lod === 2 ? FAR : PALE, (near.dark ? 0.55 : 1) * wet);
+      },
+      span,
+      caps,
+    });
+  return [tube([0, joint], 'none'), tube([joint, all.length - 1], 'end')];
 }
 
 /** The sheath of brown fibre round the bud and the stem's last hand's breadths. */

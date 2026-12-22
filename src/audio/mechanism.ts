@@ -61,8 +61,9 @@ export function mechanism(o: MechanismOptions): SoundClip {
   const loop = o.loop ?? LOOPS.has(o.kind);
   const seed = o.seed ?? 1;
   const rng = createRng(seed);
-  const fade = loop ? Math.min(FADE, seconds) : 0;
-  const n = Math.round((seconds + fade) * SAMPLE_RATE);
+  // In samples, each rounded once: the crossfade takes back exactly what it added.
+  const fade = loop ? Math.round(Math.min(FADE, seconds) * SAMPLE_RATE) : 0;
+  const n = Math.round(seconds * SAMPLE_RATE) + fade;
   const t = (i: number): number => i / SAMPLE_RATE;
   // A swell over the clip for one-shots (a door opening speeds up, then slows to a stop).
   const swell = (u: number): number =>
@@ -137,7 +138,7 @@ export function mechanism(o: MechanismOptions): SoundClip {
     renderStrike(out, thud, Math.round(rng.range(0.03, 0.05) * SAMPLE_RATE), 1, seed + 3);
     shape(out, (u) => Math.sqrt(Math.max(0, 1 - u / seconds)));
   }
-  if (loop) out = loopify(out, Math.round(fade * SAMPLE_RATE));
+  if (loop) out = loopify(out, fade);
   else fadeOut(out, Math.round(END * SAMPLE_RATE));
   normalize(out, 0.8);
   // rpm's default follows speed; whine reads rpm / teeth, other kinds ignore them.

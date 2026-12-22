@@ -52,8 +52,10 @@ export function pocket(
   color: Vec3,
   strip: StripId = 'plastic',
   n = 20,
+  /** How far under the skin the pocket's mouth lies: 8 mm behind a panel with turned edges. */
+  under = 0.008,
 ): Mesh {
-  const a = outline(S, h, 0.008, n, 1.0);
+  const a = outline(S, h, under, n, 1.0);
   const c = holeCentre(S, h);
   const deep = a.map((p) =>
     add(lerp3(p, sub(c.p, mul(c.n, depth)), 0.18), mul(c.n, -depth * 0.82)),

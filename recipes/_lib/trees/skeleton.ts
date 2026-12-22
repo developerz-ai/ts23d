@@ -64,7 +64,8 @@ export class Skeleton {
     const live = new Set(o.buds.keys());
     // Every pass is one ring of growth; the crown radius over the step bounds how many it can take.
     for (let pass = 0; pass < 160 && live.size > 0; pass++) {
-      const pull = new Map<number, Vec3>();
+      /** Which way the buds nearest to a node pull it, and how far off the furthest of them is, squared. */
+      const pull = new Map<number, { readonly sum: Vec3; readonly far: number }>();
       for (const b of live) {
         const bud = o.buds[b];
         const n = near[b];
@@ -78,25 +79,28 @@ export class Skeleton {
           continue;
         }
         const to = normalize(sub(bud, this.nodes[n.id]?.p ?? bud));
-        pull.set(n.id, add(pull.get(n.id) ?? [0, 0, 0], to));
+        const { sum, far } = pull.get(n.id) ?? { sum: [0, 0, 0] as const, far: 0 };
+        pull.set(n.id, { sum: add(sum, to), far: Math.max(far, n.d) });
       }
       seen = this.nodes.length;
-      for (const [id, sum] of pull) {
+      for (const [id, { sum, far }] of pull) {
         const node = this.nodes[id];
         if (!node) continue;
         const side: Vec3 = [rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)];
         const way = normalize(
           add(add(normalize(sum), scale(side, o.wander)), [0, 0, o.lift] as const),
         );
-        const p = add(node.p, scale(way, o.step));
-        const again = node.children.some(
-          (c) => dist2(p, this.nodes[c]?.p ?? node.p) < 0.09 * o.step * o.step,
+        // Never past the last bud that asked for it: the next pass would come back over the same wood.
+        const p = add(node.p, scale(way, Math.min(o.step, Math.sqrt(far))));
+        // Pulled evenly from all sides it goes nowhere; and what grows where a twig already is, grows double.
+        const again = [node, ...node.children.map((c) => this.nodes[c] ?? node)].some(
+          (n) => dist2(p, n.p) < 0.09 * o.step * o.step,
         );
         if (!again) {
           this.add(id, p);
           continue;
         }
-        // Buds pulling opposite ways would regrow one segment for ever: go straight for the nearest.
+        // Buds pulling opposite ways would regrow one segment for ever, or none: go straight for the nearest.
         let [to, gap] = [p, Infinity];
         for (const b of live) {
           const n = near[b];

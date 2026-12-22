@@ -1,11 +1,11 @@
 // The cut sides of a terrain tile. Failure first: one texture row stretched over a 1,000 m wall
 // (32 texels, blurred brown: varnished wood); a border under the block's base; a contact line that
-// leaves a gap in the wall.
+// leaves a gap in the wall; soil beside a crest that crosses over the border and faces inward.
 
 import { describe, expect, it } from 'bun:test';
 import { dmath, heightfield, hex, type Mesh, stripRect } from '@developerz.ai/ts23d';
 import { TERRAIN_BEDS, WALL_ROW } from './materials.ts';
-import { cutBlock, type Geology, unitAt } from './strata.ts';
+import { cutBlock, type Geology, unitsUp } from './strata.ts';
 
 const RED = hex('#aa3322');
 const GREY = hex('#888888');
@@ -98,17 +98,113 @@ describe('cutBlock', () => {
         const x = m.positions[k * 3] ?? 0;
         top.set(x, Math.max(top.get(x) ?? -Infinity, m.positions[k * 3 + 2] ?? 0));
       }
-    expect(top.size).toBe(N + 1);
-    for (let i = 0; i <= N; i++)
-      expect(top.get(s.positions[i * 3] ?? 0)).toBe(s.positions[i * 3 + 2] ?? 0);
+    for (let i = 0; i <= N; i++) {
+      const x = s.positions[i * 3] ?? 0;
+      expect(top.get(x)).toBe(s.positions[i * 3 + 2] ?? 0);
+      top.delete(x);
+    }
+    // What is left are the ends of contacts between two columns: under the soil, so well under the border.
+    const cell = 2000 / N;
+    for (const [x, z] of top) {
+      const i = Math.floor((x + 1000) / cell);
+      const t = (x + 1000) / cell - i;
+      const at = (k: number): number => s.positions[k * 3 + 2] ?? 0;
+      expect(z).toBeLessThan(at(i) + (at(i + 1) - at(i)) * t - 1);
+    }
   });
 });
 
-describe('unitAt', () => {
+describe('cutBlock under a rough border', () => {
+  /** A block 1 m to a cell whose south border has these heights, and its south wall as triangles. */
+  const cutUnder = (
+    heights: readonly number[],
+    g: Partial<Geology>,
+    stride: number,
+  ): [number, number][][] => {
+    const n = heights.length - 1;
+    const m = cutBlock(
+      heightfield({
+        rect: [0, 0, n, n],
+        cells: [n, n],
+        height: (x) => heights[Math.round(x)] ?? 0,
+        color: [0.5, 0.5, 0.5],
+      }),
+      [n, n],
+      { ...rock, foot: () => 0, bedrock: () => Infinity, ...g },
+      { stride },
+    );
+    return south(m).map((v) =>
+      v.map((k): [number, number] => [m.positions[k * 3] ?? 0, m.positions[k * 3 + 2] ?? 0]),
+    );
+  };
+  const twice = ([a, b, c]: [number, number][]): number =>
+    ((b?.[0] ?? 0) - (a?.[0] ?? 0)) * ((c?.[1] ?? 0) - (a?.[1] ?? 0)) -
+    ((b?.[1] ?? 0) - (a?.[1] ?? 0)) * ((c?.[0] ?? 0) - (a?.[0] ?? 0));
+
+  it.each([
+    ['a crest between two columns', [100, 100, 200, 100, 100], 4],
+    ['a notch between two columns', [200, 200, 60, 200, 200], 4],
+    ['a cliff', [40, 40, 40, 300, 300], 4],
+    ['a border close over the base', [10, 10, 110], 2],
+  ] as const)('faces out and covers the wall once: %s', (_, heights, stride) => {
+    const wall = cutUnder(heights, {}, stride);
+    for (const t of wall) expect(twice(t)).toBeGreaterThan(-1e-4);
+    const under = heights.slice(1).reduce((sum, h, i) => sum + (h + (heights[i] ?? 0)) / 2, 0);
+    expect(wall.reduce((sum, t) => sum + twice(t) / 2, 0)).toBeCloseTo(under, 2);
+  });
+
+  it('draws a course that shows only between two columns', () => {
+    // Beds that climb 100 m from one column to the next cross a 22 m wall of rock inside the cell: with
+    // only their ends clamped to the wall, those that show in its middle were not there.
+    const units: Geology['units'] = [
+      { thickness: 10, color: RED, stand: 1 },
+      { thickness: 10, color: GREY, stand: 1 },
+    ];
+    const wall = cutUnder([30, 30], { units, foot: (x) => 100 * x }, 1);
+    const over = (x: number, z: number): number =>
+      wall.filter((t) =>
+        [0, 1, 2].every((k) => {
+          const a = t[k] ?? [0, 0];
+          const b = t[(k + 1) % 3] ?? [0, 0];
+          return (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0;
+        }),
+      ).length;
+    // Every contact is a line of slope 100: points on either side of one lie on different triangles.
+    for (const [x, z] of [
+      [0.72, 17],
+      [0.31, 4],
+      [0.13, 11],
+    ] as const)
+      expect(over(x, z)).toBe(1);
+    const steep = wall.flatMap((t) =>
+      t.flatMap((a, k) => {
+        const b = t[(k + 1) % 3] ?? a;
+        const run = b[0] - a[0];
+        return run > 1e-6 && Math.abs((b[1] - a[1]) / run - 100) < 0.01 ? [a[1] - 100 * a[0]] : [];
+      }),
+    );
+    // Contacts every 10 m, from those that leave at the wall's far foot to those over its near top.
+    expect(new Set(steep.map((h) => Math.round(h))).size).toBeGreaterThanOrEqual(11);
+    expect(wall.reduce((sum, t) => sum + twice(t) / 2, 0)).toBeCloseTo(30, 4);
+  });
+
+  it('keeps the thin end of a course that runs out', () => {
+    // The second unit is 5 mm thick at the left column, where the wall's rock ends, and 1 m at the right.
+    const wall = cutUnder(
+      [98.005, 99],
+      { units: [{ thickness: 90, color: RED, stand: 1 }], soil: () => 8, base: 0 },
+      1,
+    );
+    expect(wall.reduce((sum, t) => sum + twice(t) / 2, 0)).toBeCloseTo((98.005 + 99) / 2, 4);
+  });
+});
+
+describe('unitsUp', () => {
   it('names the unit at a height, and repeats the stack above and below', () => {
-    expect(unitAt(rock.units, 10).color).toBe(RED);
-    expect(unitAt(rock.units, 100).color).toBe(GREY);
-    expect(unitAt(rock.units, 160).color).toBe(RED);
-    expect(unitAt(rock.units, -10).color).toBe(GREY);
+    const unitAt = unitsUp(rock.units);
+    expect(unitAt(10).color).toBe(RED);
+    expect(unitAt(100).color).toBe(GREY);
+    expect(unitAt(160).color).toBe(RED);
+    expect(unitAt(-10).color).toBe(GREY);
   });
 });

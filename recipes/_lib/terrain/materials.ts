@@ -178,3 +178,25 @@ export const TERRAIN_WATER = defineMaterial({
   description: 'River surface from the air: current ripples; near-white, tinted by depth.',
   sources: ['https://physicallybased.info'],
 });
+
+/** Woods seen from the air: crowns 12–20 m across in clumps, shoulder to shoulder, dark between them. */
+const crowns = tex.scatter({ size: 0.5, density: 0.96, radius: 0.55, shape: 'dome', seed: 151 });
+const clumps = tex.noise({ size: 1.8, octaves: 2, seed: 152 });
+const tops = crowns.height.mul(0.8).add(clumps.mul(0.2));
+
+/** The ground's scale: one row = 128 m, repeating every 1,024 m. */
+export const TERRAIN_CANOPY = defineMaterial({
+  id: 'terrain_canopy',
+  row: 7,
+  scaleMetres: 128 / MAP,
+  spanMetres: 1024 / MAP,
+  roughness: 0.95,
+  graph: tex.material({
+    height: tops.clamp(),
+    depth: 0.16,
+    albedo: tops.remap(0.42, 1.06).mul(clumps.remap(0.86, 1.06)).clamp(0, 1),
+    roughness: 0.95,
+  }),
+  description: 'Woods from the air: crowns shoulder to shoulder, dark gaps; near-white, tinted.',
+  sources: ['https://en.wikipedia.org/wiki/Canopy_(biology)'],
+});

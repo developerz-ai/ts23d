@@ -160,17 +160,20 @@ interface Link {
  *  by chain, i, j, i, j, … into `links`. */
 function judged(links: readonly Link[]): Int32Array {
   const out: number[] = [];
-  const chains = (links.at(-1)?.chain ?? -1) + 1;
-  for (let a = 0; a < chains; a++)
-    for (let b = a + 1; b < chains; b++)
-      links.forEach((x, i) => {
-        if (x.chain !== a) return;
-        links.forEach((y, j) => {
-          if (y.chain !== b) return;
+  const chains: Array<Array<readonly [number, Link]>> = [];
+  links.forEach((l, i) => {
+    const own = chains[l.chain] ?? [];
+    chains[l.chain] = own;
+    own.push([i, l]);
+  });
+  chains.forEach((one, a) => {
+    for (const other of chains.slice(a + 1))
+      for (const [i, x] of one)
+        for (const [j, y] of other) {
           const rest = segmentDistance([x.bone.head, x.bone.tail], [y.bone.head, y.bone.tail]);
           if (rest >= (x.radius + y.radius) * REST_CLEARANCE) out.push(i, j);
-        });
-      });
+        }
+  });
   return Int32Array.from(out);
 }
 

@@ -44,7 +44,7 @@ describe('inside-out', () => {
   it('finds one turned body among sound ones, beside them or half sunk in one', () => {
     for (const z of [1, 0.9]) {
       const [f] = insideOut(build([['body', merge([cube, inward(small([0, 0, z]))])]]));
-      expect(f?.message).toContain('a closed body (12 triangles)');
+      expect(f?.message).toContain('a body (12 triangles)');
     }
   });
 
@@ -62,7 +62,7 @@ describe('inside-out', () => {
     // Another inward body is no host: both are wrong.
     expect(
       insideOut(build([['ball', merge([inward(cube), inward(small([0, 0, 0.4]))])]]))[0]?.message,
-    ).toContain('2 closed bodies');
+    ).toContain('2 bodies');
   });
 
   it('knows a bore drawn as a part of its own, flush with the mouth of its barrel', () => {
@@ -110,19 +110,102 @@ describe('inside-out', () => {
     }
   });
 
+  it('flags an open tube drawn inside out inside a merged part: a rib, an axe eye', () => {
+    const tube = lathe({
+      profile: [
+        [0.05, 0],
+        [0.05, 0.3],
+      ],
+      segments: 12,
+      caps: false,
+      at: [0, 0, 1],
+      color: c,
+    });
+    expect(insideOut(build([['axe', merge([cube, tube])]]))).toEqual([]);
+    const found = insideOut(build([['axe', merge([cube, inward(tube)])]]));
+    expect(found.map((f) => f.code)).toEqual(['T3D_QA_INSIDE_OUT']);
+    expect(found[0]?.message).toContain('a body (24 triangles) drawn inside out');
+  });
+
+  it('knows a lining: the wall it lines stands behind it, in its own mesh or another part', () => {
+    const wall = (r: number): Mesh =>
+      lathe({
+        profile: [
+          [r, 0],
+          [r, 0.5],
+        ],
+        segments: 16,
+        caps: false,
+        color: c,
+      });
+    const lining = inward(wall(0.28));
+    expect(insideOut(build([['bin', merge([wall(0.3), lining])]]))).toEqual([]);
+    expect(
+      insideOut(
+        build([
+          ['bin', wall(0.3)],
+          ['liner', lining],
+        ]),
+      ),
+    ).toEqual([]);
+    expect(insideOut(build([['liner', lining]]))).toHaveLength(1);
+  });
+
+  it('judges no shallow dish: either side of it may be the one meant', () => {
+    const dish = (deep: number): Mesh =>
+      lathe({
+        profile: [
+          [0.5, 0],
+          [0.3, deep * 0.6],
+          [0, deep],
+        ],
+        segments: 16,
+        caps: false,
+        color: c,
+      });
+    expect(insideOut(build([['dish', inward(dish(0.05))]]))).toEqual([]);
+    expect(insideOut(build([['cup', inward(dish(0.6))]]))).toHaveLength(1);
+  });
+
+  it('judges no curved card that is drawn from both sides', () => {
+    const half = lathe({
+      profile: [
+        [0.3, 0],
+        [0.3, 0.5],
+      ],
+      segments: 16,
+      caps: false,
+      color: c,
+    });
+    const arch = { ...half, indices: half.indices.slice(0, 48) };
+    // Its back alone is an arch drawn from the inside; with its face in place, a card.
+    expect(insideOut(build([['back', inward(arch)]]))).toHaveLength(1);
+    expect(
+      insideOut(
+        build([
+          ['face', arch],
+          ['back', inward(arch)],
+        ]),
+      ),
+    ).toEqual([]);
+    expect(insideOut(build([['arch', merge([arch, inward(arch)])]]))).toEqual([]);
+    expect(insideOut(build([['arch', inward(arch), { surface: 'cutout' }]]))).toEqual([]);
+  });
+
   it('judges no open sheet: it has no inside', () => {
     expect(
       insideOut(build([['sheet', inward({ ...cube, indices: cube.indices.slice(0, 6) })]])),
     ).toEqual([]);
   });
 
-  /** A tarp of n × n quads that sags in the middle, face up: under 2 % of its edges are open. */
-  const tarp = (n: number): Mesh => {
+  /** A tarp of n × n quads that sags in the middle, face up; from 67 on under 2 % of its edges are
+   *  open. */
+  const tarp = (n: number, sag: number): Mesh => {
     const m = new MeshBuilder();
     for (let j = 0; j <= n; j++)
       for (let i = 0; i <= n; i++) {
         const [x, y] = [i / n, j / n];
-        const z = -0.4 * (x * (1 - x) + y * (1 - y));
+        const z = -2 * sag * (x * (1 - x) + y * (1 - y));
         m.vertex({ p: [x, y, z], n: [0, 0, 1], uv: [0, 0], color: c });
       }
     for (let j = 0; j < n; j++)
@@ -134,7 +217,12 @@ describe('inside-out', () => {
   };
 
   it('judges no fine sheet either, whose rim is a small share of its edges', () => {
-    expect(insideOut(build([['tarp', tarp(80)]]))).toEqual([]);
+    expect(insideOut(build([['tarp', tarp(80, 0.05)]]))).toEqual([]);
+  });
+
+  it('judges a bowl by its depth, however fine its mesh', () => {
+    for (const n of [20, 60, 80])
+      expect(insideOut(build([['bowl', tarp(n, 0.2)]]))).toHaveLength(1);
   });
 
   it('still judges a body with a small hole in it', () => {

@@ -5,28 +5,28 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "A bench arm on an oak block with a bar in its clamp: a teaching model at a glance, each joint standing over its own name plate (hero.png).",
+      "reason": "A bench arm on an oak block with a bar in its clamp: a teaching model at a glance, each joint over its own name plate (hero.png).",
       "fixes": [
         "let one joint stand open by a few centimetres so its halves separate in outline"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "0.84 x 0.27 x 0.45 m, M8 and M10 fasteners, a 110 mm flange and a 32 mm bar all sit right with each other; the housing is a little small for its post.",
+      "reason": "0.84 x 0.27 x 0.45 m, M8 and M10 fasteners, a 110 mm flange and a 32 mm bar sit right with each other; the housing is a little small for its post.",
       "fixes": [
         "a deeper housing"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Painted steel in two code colours, bare aluminium tube, oak, rubber feet and brass-free bolts separate cleanly; the tubes show one long straight highlight edge where the lathe's facets meet (raking_detail.png).",
+      "score": 7.5,
+      "reason": "The base is oak now: arches and straight rings along each of its three boards, sharp at arm's length, and growth rings with drying checks on the sawn ends (hero.png, sheet 3/4 REAR). The bare tubes show one straight facet edge.",
       "fixes": [
         "more sides on the two bare tubes"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Sawn-open socket with red cut faces, bolted flanges with nuts behind, split clamp, engraved plates; the plates are clean boards with no screws and the post is plain.",
+      "reason": "Sawn-open socket with red cut faces, bolted flanges with nuts behind, split clamp, plates with a clean font; the plates have no screws and the post is plain.",
       "fixes": [
         "two screws a plate",
         "a cast radius where the post meets its foot"
@@ -34,35 +34,29 @@
     },
     "wear": {
       "score": 6,
-      "reason": "Paint rubbed off the chamfered rims and nothing else: the block, plates and post are new.",
+      "reason": "Paint rubbed off the chamfered rims and dirt in the board joints; the block, plates and post are otherwise new.",
       "fixes": [
         "finger grime round the clamp and ring stains on the oak"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the arm, both colours and the bar at 290 triangles; the socket closes and the drum turns six-sided, the plates go.",
+      "score": 6.5,
+      "reason": "LOD2 keeps the arm, both colours, the bar and a grained block in 300 triangles; the socket closes, the drum turns six-sided, the plates go and the far grain on the slope is soft.",
       "fixes": [
         "one blank pale strip for the four plates at LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 4.8k / 1.4k / 290, one draw for the stand and one for the turning hand; four checked joints of all three kinds.",
+      "score": 7.5,
+      "reason": "QA PASS at 4.95k / 1.46k / 300, one draw for the stand and one for the turning hand; LOD0 and LOD2 sit close to their budgets.",
       "fixes": [
-        "spend the last triangles on the tubes"
+        "win back LOD2 headroom in the post"
       ]
     }
   },
   "renders": {
-    "hero.png": "c3e82ecf8dbb55707e96914a4440c75f9c60e353484758ce274bfcda69faba66",
-    "sheet.png": "1c88a9239e86dad3f2fe28386881a999ba1201e9fcaf8f46e8db94e661171cea",
-    "raking.png": "ee74353aa7d841481f7f99abef1e41028fef260b1f8b64c1968dc7a5435ed318",
-    "raking_detail.png": "1664fd5333b9b1ce61606a72c2a9773c66fcb94c77610edaf09230f9acc240e2",
-    "lods.png": "780fc32fd2c45e34b0132af36fdb291d93954a21a16b272690ef1464b4be32cd",
-    "silhouette.png": "3a64fe6fe1b0d56022c72d26b17230c602b5f506bbad4c5852cd60cd729d293b",
-    "value.png": "5eb064699bf3f9fbd444c4a39a3f241a7be9879cfa70d7dfd594747f4388aee1",
-    "detail.png": "8735be88f81887cca8653f3e61b2058a672e3bbb522f3a86869701bd694f7430"
+    "hero.png": "268f771cd3fb2c99268ae99f815a70b16c22f8d34a1851ccddf5c1bd5f5c5bb0",
+    "sheet.png": "f57bbb8c4c0eaababc6cb3767a6e67f15e5b9cc8ceca8dcb880c21546b03e2c1"
   },
   "metrics": {
     "silhouette": [
@@ -82,23 +76,23 @@
     "focal": {
       "peakPart": "stand_base",
       "peak": [
-        607,
-        346
+        599,
+        351
       ],
       "focalShare": 0,
       "focalArea": 0.05,
       "top": [
         {
           "part": "stand_base",
-          "share": 0.911
-        },
-        {
-          "part": "upper_arm",
-          "share": 0.047
+          "share": 0.725
         },
         {
           "part": "forearm",
-          "share": 0.042
+          "share": 0.165
+        },
+        {
+          "part": "upper_arm",
+          "share": 0.11
         }
       ],
       "declared": [
@@ -106,8 +100,8 @@
       ]
     },
     "rest": {
-      "share": 0.698,
-      "spread": 0.705,
+      "share": 0.62,
+      "spread": 0.723,
       "min": 0.25
     },
     "shape": {

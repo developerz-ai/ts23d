@@ -5,7 +5,7 @@
 // estimate, or not a finite number ≥ 0), the run stops (T3D_CLI_USAGE) unless --yes-spend was
 // given, so an agent never spends more than a small amount without the flag. Adapters without the
 // flag are free unless they carry an estimate. Estimates only; a cache hit costs 0, and so does a job
-// an earlier run paid for but could not keep (`held`).
+// an earlier run paid for but could not keep (`held`): that one is then resumed or fails (`resumes`).
 
 import { Ts23dError } from '../core/index.ts';
 import type { NeuralAdapter, NeuralJob } from '../neural/index.ts';
@@ -23,6 +23,8 @@ export interface SpendGuard {
     recipe: string,
     jobs: readonly { readonly job: NeuralJob; readonly adapter: NeuralAdapter }[],
   ): Promise<void>;
+  /** `job` was counted as nothing because it is paid for already: it may only be resumed. */
+  resumes(job: NeuralJob): boolean;
   /** A checked job was not sent after all (another run filled it meanwhile): its estimate back. */
   unsent(job: NeuralJob): void;
 }
@@ -35,8 +37,10 @@ export function spendGuard(o: {
   const asked = new Set<string>();
   // Weak: a job carries its input images, and a command may fill many recipes.
   const estimates = new WeakMap<NeuralJob, number>();
+  const paidFor = new WeakSet<NeuralJob>();
   return {
     total: () => total,
+    resumes: (job) => paidFor.has(job),
     unsent(job) {
       total -= estimates.get(job) ?? 0;
       estimates.delete(job);
@@ -50,6 +54,7 @@ export function spendGuard(o: {
           o.log?.(`~ ${adapter.id} balance: ${(await adapter.balance()).balance} credits`);
         }
         const held = (await adapter.held?.(job)) === true;
+        if (held) paidFor.add(job);
         const n = held ? 0 : adapter.estimate ? await adapter.estimate(job) : Number.NaN;
         o.log?.(
           `~ ${recipe} ${job.task} on ${adapter.id}: ${held ? 'paid for already, fetched again at no charge' : `about ${priced(n) ? n : '?'} credits`}`,

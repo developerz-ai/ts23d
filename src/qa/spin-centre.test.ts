@@ -41,6 +41,51 @@ describe('spin-centre', () => {
     expect(spinCentre(fan(0))).toEqual([]);
   });
 
+  it('finds a small wheel that wobbles beside a big one that does not', () => {
+    const axle = (off: number, big = 0, own = false): CompiledAsset =>
+      compile(
+        defineAsset({
+          name: 'pair',
+          kind: 'prop',
+          budget: { triangles: [999, 999, 999] },
+          build: (ctx) => {
+            ctx.group('axle', { at: [0, 0, 0.3], ...spin([0, 1, 0]) });
+            ctx.part('big', disc([big, 0, 0]), { parent: 'axle' });
+            const at: Vec3 = [off, 0.3, 0];
+            const small = cylinder({
+              radius: 0.2,
+              length: 0.1,
+              segments: 24,
+              axis: 'y',
+              at: own ? [0, 0, 0] : at,
+              color: c,
+            });
+            ctx.part('small', small, {
+              parent: 'axle',
+              ...(own ? { at, ...spin([0, 1, 0]) } : {}),
+            });
+          },
+        }),
+      );
+    const [f, ...more] = spinCentre(axle(0.01));
+    expect(more).toEqual([]);
+    expect(f?.part).toBe('small');
+    expect(f?.message).toContain("'small' is round but spins about a line 1 cm beside its centre");
+    expect(f?.fix).toContain("'small' by [-0.01, 0, 0] m");
+    expect(spinCentre(axle(0))).toEqual([]);
+    // Both off by the same: the axle is, and it is said once.
+    expect(spinCentre(axle(0.01, 0.01))).toHaveLength(1);
+    // A crank pin stands far off its shaft, and is meant to.
+    expect(spinCentre(axle(0.1))).toEqual([]);
+    // One that turns about its own centre too is judged there: a gear in a wobble drive.
+    expect(spinCentre(axle(0.01, 0, true))).toEqual([]);
+  });
+
+  it('tells to move what hangs on a group back when its pivot moves', () => {
+    const [f] = spinCentre(wheel([0.015, 0, 0]));
+    expect(f?.fix).toContain('all that hangs on it back by as much');
+  });
+
   it('says how far, however small the wheel: a watch gear 0.04 mm off', () => {
     const gear = cylinder({ radius: 0.0015, length: 0.0002, segments: 32, axis: 'z', color: c });
     const off = { ...gear, positions: gear.positions.map((v, i) => (i % 3 === 0 ? v + 4e-5 : v)) };

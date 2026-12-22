@@ -51,21 +51,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 73.7k / 16.2k / 1.46k inside the 150k / 25k / 1.5k band, 19 draws.",
+      "reason": "QA PASS, 73.8k / 16.3k / 1.46k inside the 150k / 25k / 1.5k band, 19 draws.",
       "fixes": [
         "merge the ten road wheels to one draw a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "d4cbf3cc017f68f782f2fc9db87178dcf45811acb6539e1bb994bf1c7243a12c",
-    "sheet.png": "cc0b98b28a2e9bbaa7affc3544a892b7904fb38cd3a839c4eecce8da56494e6a",
-    "raking.png": "5877ceba57dc4e4dda02199e1abdce1a8efa886d07ccac8ab126fcecb467cb04",
-    "raking_detail.png": "a14604078c75b8d979079b79e066545ba24eafd74b4ad3ad5675a095568b0486",
-    "lods.png": "c63c371058c71ea200a5e811961ba15bed94c8aecdf587ae3e97758893b0aa8b",
+    "hero.png": "7b6c7eee3eb608770665a26664d9e2da3b09e133794fee8c11009714d25fb3fa",
+    "sheet.png": "55902fc218db09ff152031412754b5e037458934e8e831577bd71e03c5af5b5f",
+    "raking.png": "9d1ef28a88f3ab4367c1d8a0f3178bc55c9ba7ce2acc85202d2965778d95b9a1",
+    "raking_detail.png": "44aa724462a29add7834816ea72745e19aa66c4ab846d4ba77d5f6e5753506a3",
+    "lods.png": "6784e8df64fdfdf06372715fdd574ea6af26033fad8b81b56514910d523d17ea",
     "silhouette.png": "cdf68229a6a7e45b3ca826fe0a33ff4ef3c4989e694bd834a3db82acd312a714",
-    "value.png": "493e076e3db8649f3cf94b9934e4481a82c0924be5528d052e98492d4ca8e734",
-    "detail.png": "bd6f85415348a487d6e26d01504cb5b3ae5ccdb0b627a533ce878eb79f7cd02c"
+    "value.png": "6fbe1774b4419e9676943c5a5514057e9593d3e599a80421e5c319f061f6456e",
+    "detail.png": "85801e791caedddb2fba1551da353cafa914febd4aeda95c72b4968ac1b8579d"
   },
   "metrics": {
     "silhouette": [
@@ -97,11 +97,11 @@
         },
         {
           "part": "fittings",
-          "share": 0.326
+          "share": 0.328
         },
         {
           "part": "hull",
-          "share": 0.138
+          "share": 0.136
         }
       ],
       "declared": []

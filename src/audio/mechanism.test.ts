@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { magnitudeAt, rms, seamJump } from './analyze.ts';
+import { SAMPLE_RATE } from './clip.ts';
 import { mechanism } from './mechanism.ts';
 import { ui } from './ui.ts';
 import { encodeWav } from './wav.ts';
@@ -73,6 +74,11 @@ describe('sound.mechanism clicks', () => {
       const seam = Math.abs((x[0] ?? 0) - (x[x.length - 1] ?? 0));
       expect(seam).toBeLessThanOrEqual(largestStep(x));
     }
+  });
+
+  it('gives a loop the samples it asked for, wherever its seconds fall between two', () => {
+    const { samples } = mechanism({ kind: 'hiss', material: 'steel', duration: 0.05001 });
+    expect(samples.length).toBe(Math.round(0.05001 * SAMPLE_RATE));
   });
 
   it('ends every one-shot in silence, however it rings', () => {

@@ -8,7 +8,8 @@ import type { Outfit } from '../bust/drape/tailor.ts';
 import { baseLod } from './base-lod.ts';
 import { clipCap } from './clip.ts';
 import { compact } from './compact.ts';
-import { beardlineOf, type HairStyle, hairlineOf } from './hair.ts';
+import { type HairStyle, scalpTone } from './hair.ts';
+import { beardlineOf, hairlineOf } from './hairline.ts';
 import { CUT_Z, type FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 import { paintSkin, type SkinWear } from './paint.ts';
@@ -56,10 +57,10 @@ function wearOf(head: FaceHead, c: Character, hair: HairStyle): SkinWear | undef
   };
 }
 
-/** The brows' colour: a shade of the hair, and of the skin's own crevices. */
+/** The brows' colour: the hair's own, near its roots, with a little of the skin's crevices. (At half
+ *  its value, a third of it skin, brows were dark stickers, and brown ones on a blond head.) */
 export function browTone(c: Character, hair: HairStyle): Vec3 {
-  const [r, k] = [hair.root, c.tone.cavity];
-  return [(r[0] * 0.6 + k[0]) * 0.42, (r[1] * 0.6 + k[1]) * 0.42, (r[2] * 0.6 + k[2]) * 0.42];
+  return mid(mid(hair.root, hair.tip, 0.12), c.tone.cavity, 0.1);
 }
 
 const mid = (a: Vec3, b: Vec3, t: number): Vec3 => [
@@ -95,10 +96,10 @@ export function skinOf(ctx: BuildContext, head: FaceHead, c: Character, hair: Ha
         : // (A shade of the hair, not its colour: golden hair painted golden brows, two mustard
           // smears on a fair face.)
           mid(browTone(c, hair), c.tone.base, ctx.lod === 2 ? 0 : 0.55),
-    hair: hair.root,
+    hair: scalpTone(hair, ctx.lod),
     age: c.age,
     ...(wear ? { wear } : {}),
-    ...(hair.cut === 'none' ? {} : { hairline: hairlineOf(head, hair.cut) }),
+    ...(hair.cut === 'none' ? {} : { hairline: hairlineOf(head, hair) }),
     ...(ctx.lod < 2 ? { marks } : { far: true }),
     rng: ctx.rng.fork('paint'),
   });

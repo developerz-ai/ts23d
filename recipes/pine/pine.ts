@@ -17,7 +17,7 @@ import {
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
-import { barkTone, barkTube } from '../_lib/trees/bark.ts';
+import { type BarkTube, barkTone, barkTube, farBark } from '../_lib/trees/bark.ts';
 import { cellSpray } from '../_lib/trees/cards.ts';
 import { type Floor, floorPatch, groundStrip } from '../_lib/trees/floor.ts';
 import { foliage } from '../_lib/trees/foliage.ts';
@@ -50,7 +50,7 @@ const WOOD: readonly [WoodDetail, WoodDetail, WoodDetail] = [
     sides: (r) => (r > 0.12 ? 8 : r > 0.05 ? 5 : 3),
   },
   { thinnest: 0.045, bend: 0.12, longest: 2.4, sides: (r) => (r > 0.12 ? 6 : 3) },
-  { thinnest: 0.12, bend: 0.8, longest: 9, sides: () => 3 },
+  { thinnest: 0.12, bend: 1.05, longest: 9, sides: () => 3 },
 ];
 
 /** Needle litter: rust-brown, thinning to dry heath at the rim. */
@@ -93,44 +93,58 @@ function bole(plan: Plan, lod: Lod, noise: (p: Vec3) => number): [Mesh, Mesh] {
   });
   const young = barkTone({ low: [0.5, 0.72, 0.95], high: [1, 1, 1], z0: 5.5, z1: 11.5, noise });
   const last = at.length - 1;
-  const rings = (from: number, to: number): number[] =>
-    lod === 2 ? [from, to] : at.map((_, i) => i).slice(from, to + 1);
-  /** `thin` sets a tube back under the bark that lies over it, metres. */
-  const tube = (
-    ids: readonly number[],
-    strip: 'bark_oak' | 'bark_pine',
-    color: (p: Vec3, n: Vec3) => Vec3,
-    thin = 0,
-  ): Mesh =>
+  /** The tube through bole rings `ids`; `thin` sets it back under the bark that lies over it, metres. */
+  const tube = (ids: readonly number[], look: Partial<BarkTube>, thin = 0): Mesh =>
     barkTube({
       path: ids.map((i) => at[i]?.p ?? [0, 0, 0]),
       radii: ids.map((i) => (at[i]?.r ?? 0) - thin),
       sides,
-      strip,
-      color,
+      strip: 'bark_oak',
+      color: old,
       swell: (angle, k) => swell(angle, ids[k] ?? 0),
-      caps: ids.includes(last) ? 'both' : 'none',
+      ...look,
     });
-  const roots = tube(rings(0, FLARE_TOP), 'bark_oak', old);
-  const plates = tube(rings(FLARE_TOP, PLATES), 'bark_oak', old);
-  if (lod === 2) return [roots, merge([plates, tube([PLATES, last], 'bark_pine', young)])];
-  const upper = tube(rings(PLATES - 3, last), 'bark_pine', young, 0.018);
-  return [roots, merge([tear(plates, at[PLATES]?.p ?? [0, 0, 0]), upper])];
+  if (lod === 2) {
+    const [grey, orange] = [farBark('bark_oak', old), farBark('bark_pine', young)];
+    const change = at[PLATES]?.p[2] ?? 0;
+    const far: Partial<BarkTube> = {
+      strip: 'plain',
+      color: (p, n) => (p[2] < change ? grey : orange).color(p, n),
+    };
+    const ids = [0, FLARE_TOP, PLATES - 1, PLATES + 1, last];
+    return [
+      tube(ids, { ...far, span: [0, 1] }),
+      tube(ids, { ...far, span: [1, ids.length - 1], caps: 'end' }),
+    ];
+  }
+  const rings = at.map((_, i) => i);
+  const grey = rings.slice(0, PLATES + 1);
+  const plates = tube(grey, { atScale: true, span: [FLARE_TOP, PLATES] });
+  const under = { strip: 'bark_pine', color: young, atScale: true, caps: 'both' } as const;
+  return [
+    tube(grey, { atScale: true, span: [0, FLARE_TOP] }),
+    merge([tear(plates, at[PLATES]?.p ?? [0, 0, 0]), tube(rings.slice(PLATES - 3), under, 0.018)]),
+  ];
 }
 
+/** Metres below the top of the grey bark that move with its torn edge: more than twice the longest tongue,
+ * so no ring is pulled past the next. */
+const TORN = 2.5;
+
 /**
- * The top ring of the grey bark pulled up and down into tongues and tucked in under the orange, so the
- * old bark ends the way it flakes off and not in a painted line.
+ * The top of the grey bark pulled up and down into tongues, its last ring tucked in under the orange, so
+ * the old bark ends the way it flakes off and not in a painted line.
  */
 function tear(m: Mesh, top: Vec3): Mesh {
   const positions = new Float32Array(m.positions);
   for (let i = 0; i < positions.length; i += 3) {
-    if (Math.abs((positions[i + 2] ?? 0) - top[2]) > 0.05) continue;
+    const below = top[2] - (positions[i + 2] ?? 0);
+    if (below > TORN) continue;
     const [x, y] = [(positions[i] ?? 0) - top[0], (positions[i + 1] ?? 0) - top[1]];
     const a = dmath.atan2(y, x);
-    const k = 1 - 0.03 / dmath.hypot(x, y);
-    const tongue = 0.7 * dmath.sin(3 * a + 1) + 0.45 * dmath.sin(7 * a);
-    positions.set([top[0] + x * k, top[1] + y * k, top[2] + tongue], i);
+    const tongue = (0.7 * dmath.sin(3 * a + 1) + 0.45 * dmath.sin(7 * a)) * (1 - below / TORN);
+    const k = Math.abs(below) < 0.05 ? 1 - 0.03 / dmath.hypot(x, y) : 1;
+    positions.set([top[0] + x * k, top[1] + y * k, (positions[i + 2] ?? 0) + tongue], i);
   }
   return { ...m, positions };
 }
@@ -227,17 +241,20 @@ export const pine = defineAsset({
     const [roots, trunk] = bole(plan, lod, noise);
     ctx.part('roots', roots);
     ctx.part('trunk', trunk);
-    if (lod < 2) ctx.part('snags', deadWood(plan, lod, rng.fork('snags')));
+    if (lod < 2) ctx.part('stubs', deadWood(plan, lod, rng.fork('snags')));
     ctx.group('crown', {
       at: pivot,
       motion: { kind: 'sway', axis: [1, 0, 0], degrees: 2, hz: 0.4 },
       clearOf: ['trunk', 'roots'],
     });
+    const limbs = barkTone(
+      { low: [1, 1, 1], high: [0.95, 0.95, 0.95], z0: 13, z1: 21, noise },
+      pivot,
+    );
     ctx.part(
       'branches',
       limbWood(tree, fork, WOOD[lod], {
-        strip: 'bark_pine',
-        color: barkTone({ low: [1, 1, 1], high: [0.95, 0.95, 0.95], z0: 13, z1: 21, noise }, pivot),
+        ...(lod === 2 ? farBark('bark_pine', limbs) : { strip: 'bark_pine', color: limbs }),
         origin: pivot,
       }),
       { parent: 'crown' },

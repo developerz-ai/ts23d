@@ -31,8 +31,8 @@ describe('clipPose', () => {
 
   it('samples a very long track without scanning it each time', () => {
     const clip = ramp(200_000);
-    const start = performance.now();
+    const start = process.cpuUsage();
     for (let f = 0; f < 4000; f++) xAt(clip, 150_000 + f / 8);
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(process.cpuUsage(start).user).toBeLessThan(500_000);
   });
 });

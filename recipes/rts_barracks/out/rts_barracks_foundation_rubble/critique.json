@@ -1,11 +1,11 @@
 {
   "asset": "rts_barracks_foundation_rubble",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
-      "score": 6,
-      "reason": "A low slab with broken ring footings and a leaning torn banner; the outline is mostly a line and reads as a ruin only from above.",
+      "score": 6.5,
+      "reason": "Heaps along the lost walls, a leaning torn banner, and a pallet and baulks propped against the tower footing; low, and best read from above.",
       "fixes": [
         "keep one course of wall standing at a corner"
       ]
@@ -14,104 +14,97 @@
       "score": 7,
       "reason": "Same slab and footings as the site it was; the banner leans believably.",
       "fixes": [
-        "a standing wall stub to show the storey height"
+        "a wall stub to show the storey height"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Split stones, char, dusty tarps and flags separate; the pale ash fan on the floor is broad and a little flat.",
+      "reason": "Split stones, char and dusty tarps separate and the ruin lies on a worn sheet of earth, dark by the wall and pale at a crumbling rim; the pale ash fan on the floor is flat.",
       "fixes": [
         "break the ash fan with grit"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Broken rim stones, a pallet slid against the footing, beams and torn tarps; much of the floor is empty.",
+      "score": 6.5,
+      "reason": "Stones lie in heaps along the walls that fell, with chips round them (sheet TOP); the middle holds beams and torn tarps only.",
       "fixes": [
         "scattered tools and a crushed barrow"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Burnt first course, ash blown from the centre and torn team cloth tell of a raid.",
+      "reason": "Burnt first course, blown ash and torn team cloth tell of a raid.",
       "fixes": [
         "scorch rings where the pallets burnt"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps slab, blocks and banner; rubble and beams thin out to a few boxes and the front steps disappear.",
+      "reason": "LOD2 keeps slab, blocks, rim and banner; heaps thin out to single boxes and the front steps disappear.",
       "fixes": [
-        "keep the steps at LOD2",
-        "one far beam"
+        "keep the steps at LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 9.4k / 1.8k / 436, well inside the band.",
+      "score": 7.5,
+      "reason": "QA PASS at 11.4k / 2.56k / 644, well inside the band.",
       "fixes": [
         "room for a denser LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "030d01fc08ed4cc051112fe6e1efe0173181e1ee56eb8c5d1b4afdb5eb7235ee",
-    "sheet.png": "7d4b98979dcb9282f0e87f3a24930828a6454c495463f21dbb6cff1ce15a4ef5",
-    "raking.png": "5b934d4ea7aeb4b2eea12085aad729636b90a1ff4aa818a006e0ed5df621b748",
-    "raking_detail.png": "95a470716cabff707a56f3b837ce7086f40a44564891b3396ec574dfc89cade4",
-    "lods.png": "54adb212cca2086392594de509fc22c2f62211efda84045d5fdee336253213b9",
-    "silhouette.png": "33806543e47f013519f92bff61064caee05014e3fc1e688a109d05659f3e1d20",
-    "value.png": "4404ce72c6cf22ba8ec4f7f4d5a12c1f744e87922fa6649bad5292f3705996f9",
-    "detail.png": "473806deb6da4af4b4f4254e32153ee6ea3dcfb2c911acbfed1251ba349d0676"
+    "hero.png": "ee4712c1063a2f79a5f9808ec5b5552c58e2037fbbbb32064ffd6a8ccfa6148b",
+    "sheet.png": "264ceac035c16b7e284132d9e328fbd5dc179f84d3d36526643142313af502db"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.83
+        "iou": 0.841
       },
       {
         "view": "side",
-        "iou": 0.797
+        "iou": 0.845
       },
       {
         "view": "3/4",
-        "iou": 0.951
+        "iou": 0.961
       }
     ],
     "focal": {
-      "peakPart": "floor",
+      "peakPart": "wreck",
       "peak": [
-        445,
-        235
+        119,
+        204
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
+          "part": "wreck",
+          "share": 0.254
+        },
+        {
+          "part": "apron",
+          "share": 0.177
+        },
+        {
           "part": "floor",
-          "share": 0.373
-        },
-        {
-          "part": "plinth",
-          "share": 0.115
-        },
-        {
-          "part": "tower_r",
-          "share": 0.113
+          "share": 0.153
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.41,
-      "spread": 0.712,
+      "share": 0.406,
+      "spread": 0.714,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.4,
-      "straightShare": 0.749,
-      "taper": 0.782,
+      "acuteShare": 0.357,
+      "straightShare": 0.678,
+      "taper": 0.852,
       "shape": "stable"
     }
   }

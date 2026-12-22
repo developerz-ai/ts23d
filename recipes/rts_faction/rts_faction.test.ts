@@ -5,7 +5,15 @@
 // it. Failure first: a buried team part must fail the check.
 
 import { describe, expect, it } from 'bun:test';
-import { type Asset, box, compile, defineAsset, hex } from '@developerz.ai/ts23d';
+import {
+  type Asset,
+  box,
+  compile,
+  defineAsset,
+  hex,
+  type Mesh,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { teamCoverage } from '@developerz.ai/ts23d/render';
 import { assertArt, assertJointsFit, silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { TEAMS } from '../_lib/rts/style.ts';
@@ -24,6 +32,8 @@ import { rts_resource, rts_resource_depleted } from '../rts_resource/rts_resourc
 import { rts_soldier } from '../rts_soldier/rts_soldier.ts';
 import { rts_tank } from '../rts_tank/rts_tank.ts';
 import { rts_worker } from '../rts_worker/rts_worker.ts';
+import { DRIFTS, HALL } from './ground.ts';
+import { rts_faction } from './rts_faction.ts';
 
 /** Team share of the silhouette from the RTS camera (red vs blue livery), LOD2 unless given. */
 const teamShare = (a: Asset, lod: 0 | 2 = 2): number =>
@@ -118,4 +128,56 @@ describe('grip joints at any heading', () => {
       it(`${a.name} turned ${yaw.toFixed(2)} rad: the fist fits the handle at every LOD`, () => {
         assertJointsFit(turned(a, yaw));
       });
+});
+
+describe('the ground round the hall', () => {
+  // The hall brought its own earth, and the ridges of the salt under it stood up through it as shards.
+  it('no salt ridge comes up through the earth the hall lies on', () => {
+    for (const lod of [0, 1] as const) {
+      const parts = compile(rts_faction, { lod }).parts;
+      const mesh = (name: string): Mesh => {
+        const m = parts.find((p) => p.name === name)?.mesh;
+        if (!m) throw new Error(`no ${name} at LOD${lod}`);
+        return m;
+      };
+      const [salt, earth] = [mesh('ground'), mesh('hall_apron')];
+      const at = (m: Mesh, i: number): Vec3 => [
+        m.positions[i * 3] ?? 0,
+        m.positions[i * 3 + 1] ?? 0,
+        m.positions[i * 3 + 2] ?? 0,
+      ];
+      const hall = (k: number): Vec3 => {
+        const p = at(earth, earth.indices[k] ?? 0);
+        return [p[0] + HALL[0], p[1] + HALL[1], p[2]];
+      };
+      /** Height of the hall's earth over a point, or null beside it. */
+      const over = ([x, y]: Vec3): number | null => {
+        for (let t = 0; t < earth.indices.length; t += 3) {
+          const [a, b, c] = [hall(t), hall(t + 1), hall(t + 2)];
+          const d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+          if (Math.abs(d) < 1e-9) continue;
+          const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / d;
+          const v = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / d;
+          if (u >= 0 && v >= 0 && u + v <= 1) return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+        }
+        return null;
+      };
+      /** On a bank of blown salt: that one lies on the earth. */
+      const banked = ([x, y]: Vec3): boolean =>
+        DRIFTS.some(([, a, b, deep]) => {
+          const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+          const l = Math.sqrt(dx * dx + dy * dy);
+          const [along, out] = [
+            ((x - a[0]) * dx + (y - a[1]) * dy) / l,
+            ((y - a[1]) * dx - (x - a[0]) * dy) / l,
+          ];
+          return along > -0.01 && along < l + 0.01 && out > -0.01 && out < 1.3 * deep;
+        });
+      // The far ridges are strips 12 mm high that may end on the rim, where the earth is as thin as dust.
+      const shards = Array.from({ length: salt.positions.length / 3 }, (_, i) =>
+        at(salt, i),
+      ).filter((p) => p[2] > 0.004 && !banked(p) && p[2] > (over(p) ?? 1) + 0.015);
+      expect(shards.map((p) => p.map((v) => v.toFixed(2)).join())).toEqual([]);
+    }
+  }, 60000);
 });

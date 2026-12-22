@@ -6,7 +6,13 @@
 
 import type { CompiledAsset, Mesh, Part, Quat, Vec3 } from '../core/index.ts';
 import { worldMesh, worldTransforms } from '../core/index.ts';
-import { densityOf, ownDensities, triangleRow, triangleStrip } from './density.ts';
+import {
+  densityOf,
+  type OwnMaterial,
+  ownMaterials,
+  triangleRow,
+  triangleStrip,
+} from './density.ts';
 import { eigenSym, type Mat3, quatFromAxes } from './linalg.ts';
 import {
   accumulate,
@@ -23,10 +29,10 @@ import { solidMass, triangle } from './solid.ts';
 type AssetPhysics = NonNullable<CompiledAsset['physics']>;
 
 interface Densities {
-  /** `physics.density`: what the recipe says per strip. */
+  /** `physics.density`: what the recipe says per strip, or per project material by its id. */
   readonly recipe: AssetPhysics['density'];
-  /** What the asset's own materials declare, by sheet row. */
-  readonly own: ReadonlyMap<number, number>;
+  /** The asset's own materials, by sheet row. */
+  readonly own: ReadonlyMap<number, OwnMaterial>;
 }
 
 export interface PartMass {
@@ -59,37 +65,29 @@ export interface MassProperties {
   readonly volumeError: number;
 }
 
-/** What most of the triangles' area is, of whatever `of` tells them apart by. */
-function dominant<K extends string | number>(
-  m: Mesh,
-  tris: readonly number[],
-  of: (t: number) => K,
-  none: K,
-): K {
-  const area = new Map<K, number>();
+/** The strip most of the triangles' area is on, and its sheet row where that is a project material's:
+ *  two of those are two materials, though both are 'custom'. */
+function dominant(m: Mesh, tris: readonly number[]): { strip: string; row: number } {
+  const area = new Map<string, { strip: string; row: number; a: number }>();
   for (const t of tris) {
-    const s = of(t);
-    area.set(s, (area.get(s) ?? 0) + triangleArea(...triangle(m, t)));
+    const strip = triangleStrip(m.uvs, m.indices, t);
+    const row = strip === 'custom' ? triangleRow(m.uvs, m.indices, t) : -1;
+    const key = row < 0 ? strip : `${strip} ${row}`;
+    const on = area.get(key) ?? { strip, row, a: 0 };
+    area.set(key, on);
+    on.a += triangleArea(...triangle(m, t));
   }
-  let best = none;
-  let most = -1;
-  for (const [s, a] of [...area].sort(([x], [y]) => (x < y ? -1 : 1)))
-    if (a > most) [best, most] = [s, a];
+  let best = { strip: 'plain', row: -1, a: -1 };
+  for (const [, on] of [...area].sort(([x], [y]) => (x < y ? -1 : 1))) if (on.a > best.a) best = on;
   return best;
 }
 
-const dominantStrip = (m: Mesh, tris: readonly number[]): string =>
-  dominant(m, tris, (t) => triangleStrip(m.uvs, m.indices, t), 'plain');
-
-/** kg/m³ of a shell: the recipe's word for its strip, else its project material's own, else the table. */
+/** kg/m³ of a shell: the recipe's word for its project material or its strip, else the material's own,
+ *  else the table. */
 function shellDensity(m: Mesh, tris: readonly number[], by: Densities): number {
-  const strip = dominantStrip(m, tris);
-  if (strip === 'custom' && by.recipe?.['custom'] === undefined && by.own.size > 0) {
-    const custom = tris.filter((t) => triangleStrip(m.uvs, m.indices, t) === 'custom');
-    const row = dominant(m, custom, (t) => triangleRow(m.uvs, m.indices, t), -1);
-    return by.own.get(row) ?? densityOf(strip);
-  }
-  return densityOf(strip, by.recipe);
+  const { strip, row } = dominant(m, tris);
+  const own = by.own.get(row);
+  return (own && by.recipe?.[own.id]) ?? by.recipe?.[strip] ?? own?.density ?? densityOf(strip);
 }
 
 /** Hollow shell: area × wall, capped at the solid it encloses when closed. */
@@ -115,7 +113,7 @@ function partMass(
   part: Part,
   mesh: Mesh,
   phys: AssetPhysics | undefined,
-  own: ReadonlyMap<number, number>,
+  own: ReadonlyMap<number, OwnMaterial>,
   into: Moments,
 ): PartMass {
   const wall = part.shell ?? phys?.shell;
@@ -147,7 +145,7 @@ function partMass(
     mass: sum.mass,
     volume,
     volumeError,
-    strip: dominantStrip(mesh, all),
+    strip: dominant(mesh, all).strip,
     openShells,
     invertedShells,
   };
@@ -165,7 +163,7 @@ function sheetMoments(meshes: readonly Mesh[]): Moments {
 export function massProperties(asset: CompiledAsset, phys = asset.physics): MassProperties {
   const world = worldTransforms(asset.parts);
   const total = emptyMoments();
-  const own = ownDensities(asset);
+  const own = ownMaterials(asset);
   const parts: PartMass[] = [];
   const meshes: Mesh[] = [];
   for (const p of asset.parts) {

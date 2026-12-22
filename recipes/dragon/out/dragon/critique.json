@@ -1,7 +1,7 @@
 {
   "asset": "dragon",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -12,40 +12,40 @@
     },
     "proportions": {
       "score": 6,
-      "reason": "Deep chest and low stance carry the mass; the neck runs into the head with no jaw muscle, the legs are short tubes at the elbow and the wings are small for the body.",
+      "reason": "Deep chest and low stance carry the mass; the neck runs into the head with no jaw muscle, the forearms are as thick at the wrist as at the elbow and the wings are small for the body.",
       "fixes": [
         "cheek and jaw muscle",
         "wrists narrower than forearms"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "One crimson hide from nose to tail now that the grey smears are gone; scales read as raised plates, but with soft blurred edges, more like cobbles than keratin.",
+      "score": 7,
+      "reason": "Pointed scales with a dark seam cover neck, chest, thighs and wing arms and grade from muzzle to chest (raking_detail.png); on the neck they line up into a regular net and every scale has the same gloss.",
       "fixes": [
-        "a crisp edge round each scale",
-        "glossier crowns"
+        "vary scale size within a row",
+        "glossier crowns on the back"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "Sagging membranes with tendons, dorsal spines, rows of teeth and ringed horns; at the wing's root a few small dark holes show and the flank behind the elbow is a jumble.",
+      "reason": "Tendoned membranes, ringed horns, teeth and throat plates; where the rows of the foreleg meet those of the trunk a line of scales is cut through, and the thigh has a small swirl.",
       "fixes": [
-        "clean the scale stamps at the shoulder socket",
-        "folds where the membrane meets the flank"
+        "a fold of skin at the armpit to hide the change of rows"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Sooty nose, dusty feet, a snapped horn and torn hems; the healed scars are dark marks nobody will notice.",
+      "score": 5,
+      "reason": "Sooty nose, dusty feet, a snapped horn and torn hems; the healed scars are lost among the scales.",
       "fixes": [
         "one bold broken plate on the shoulder"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 holds the outline, but the legs are plain red tubes without the scales' value pattern and the far tail tip is a wire.",
+      "score": 7,
+      "reason": "LOD2 keeps the scales, twice as large, and the dark saddles on body and legs; the forelegs are straight tubes with one hard corner at the shoulder and the tail tip is a wire.",
       "fixes": [
-        "two-tone legs at LOD2"
+        "round the far shoulder",
+        "a wider far tail tip"
       ]
     },
     "technical": {
@@ -57,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "904a5eba63d5718181c4a2cdf3df431aac1537774105eae0d85be532453a8b4f",
-    "sheet.png": "f553a4509cf625254cdb6776893e20d1ed3ccf4e122e9a1c5491bbce7d2e5723",
-    "raking.png": "3353818aab87ebc66df2b17652bd1792229a5d24bf714ce9d3f8c11fc25f94a7",
-    "raking_detail.png": "1cb217dc2efbeb51bf0ce262a06b9f26d733bcf19ac7a9f450881ef82334a480",
-    "lods.png": "ead9fb51615ebef1bf0c87daff9b4a51674c3a28e0fb3b40c5bb6f0c622a660e",
-    "silhouette.png": "68a3acc8c37b43127770a436f425098a9ed973cec091fcc484912c24115cf27f",
-    "value.png": "cb505bcda01a3c364f36b6e95764324c2f3b1856e5c7f05f73fee4171ff558be",
-    "detail.png": "ac274b50efb1480e15120441f4e08052874bb5f298ececff54a59e8c6ed76dd8"
+    "hero.png": "c8693dc3264250948667e194159edbb21b2a9c1d0ae70ab7f1e987c3a5c8ed2f",
+    "sheet.png": "3a5959d023aac61115ad897a087fb0fd792bcc29118c9d15a07dc8b663f7c4e2",
+    "raking.png": "b9539684febfd89b484be18bc53bc182c1a33705bbad87ce15793c4a235a1a6b",
+    "raking_detail.png": "e053af3a434c69db0dab0db574ec57a4f7b80bf4787195d20db8cb1a0682d32c",
+    "lods.png": "9e5e9ca016ebeb281b584cffd57e354fb9ff06b6b0587ba98ea4f7a27c4df299",
+    "silhouette.png": "accfa484deac62050088d05a85562e2ae95e510ef065310ce8c05868392394f1",
+    "value.png": "77d03330da856272f87a42e0b181391c6b1014e58147012c3c92f85d93adc79e",
+    "detail.png": "b79b8b9cb9cefddef121bed7a93b5fa24ad22e1e212e793ff312a80f5ad7c4cd"
   },
   "metrics": {
     "silhouette": [
@@ -78,52 +78,52 @@
       },
       {
         "view": "3/4",
-        "iou": 0.893
+        "iou": 0.895
       }
     ],
     "focal": {
       "peakPart": "head",
       "peak": [
-        570,
-        112
+        561,
+        110
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "head",
-          "share": 0.274
+          "share": 0.239
         },
         {
           "part": "body",
-          "share": 0.17
+          "share": 0.173
         },
         {
           "part": "jaw",
-          "share": 0.126
+          "share": 0.138
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.288,
-      "spread": 0.643,
+      "share": 0.382,
+      "spread": 0.652,
       "min": 0.25
     },
     "grounded": {
-      "rise": -0.019,
+      "rise": -0.021,
       "bands": [
-        0.273,
-        0.226,
-        0.24,
-        0.22,
-        0.257
+        0.262,
+        0.228,
+        0.233,
+        0.213,
+        0.249
       ]
     },
     "shape": {
-      "acuteShare": 0.313,
-      "straightShare": 0.249,
-      "taper": 0.348,
+      "acuteShare": 0.309,
+      "straightShare": 0.257,
+      "taper": 0.346,
       "shape": "aggressive"
     }
   }

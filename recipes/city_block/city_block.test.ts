@@ -10,6 +10,7 @@ import {
   createRng,
   dmath,
   type Mesh,
+  ROAD_WIDTH,
   stripRect,
   type Vec2,
 } from '@developerz.ai/ts23d';
@@ -212,6 +213,41 @@ describe('street trees', () => {
     }
   });
 
+  // The planting rule above never sees a crown: its limbs, its turn and what each LOD draws of it.
+  it('as built, no limb is in a wall and nothing hangs low over a carriageway', () => {
+    const roads = OSM.roads.flatMap((o) => {
+      const width = ROAD_WIDTH[o.highway];
+      return width ? [{ line: o.line, half: width / 2 }] : [];
+    });
+    for (const lod of [0, 1, 2] as const) {
+      const { parts } = compile(city_block, { lod });
+      let over = 0;
+      for (const [name, inWall] of [
+        ['trees', 0],
+        // The clear margin of a leaf card may reach into the brick.
+        ['tree_leaves', 0.3],
+      ] as const) {
+        const P = parts.find((p) => p.name === name)?.mesh?.positions ?? new Float32Array();
+        expect(P.length).toBeGreaterThan(1000);
+        let [deepest, lowest] = [0, 9];
+        for (let i = 0; i < P.length; i += 3) {
+          const p: Vec2 = [P[i] ?? 0, P[i + 1] ?? 0];
+          for (const ring of site.rings)
+            if (inPoly(p, ring))
+              deepest = Math.max(deepest, distToLine(p, [...ring, ring[0] ?? p]));
+          if (!roads.some((o) => distToLine(p, o.line) < o.half)) continue;
+          over++;
+          lowest = Math.min(lowest, P[i + 2] ?? 0);
+        }
+        expect(deepest).toBeLessThanOrEqual(inWall);
+        // Over the roof of a car.
+        expect(lowest).toBeGreaterThan(2);
+      }
+      // Street trees do reach over the kerb: the check has seen them there.
+      expect(over).toBeGreaterThan(50);
+    }
+  }, 60_000);
+
   it('no two alike side by side: species, turn, size and green all vary', () => {
     expect(new Set(planted.map((t) => t.variant)).size).toBe(VARIANTS.length);
     expect(new Set(planted.map((t) => JSON.stringify([t.at.yaw, t.at.scale, t.green]))).size).toBe(
@@ -256,6 +292,7 @@ describe('carriageways', () => {
     const r = stripRect(STREET_ASPHALT);
     if (!m) throw new Error('no streets');
     let faces = 0;
+    let area = 0;
     for (let t = 0; t < m.indices.length; t += 3) {
       const at = [0, 1, 2].map((k) => {
         const i = m.indices[t + k] ?? 0;
@@ -263,11 +300,15 @@ describe('carriageways', () => {
           m.positions[i * 3] ?? 0,
           m.positions[i * 3 + 1] ?? 0,
           m.uvs[i * 2 + 1] ?? 0,
+          m.positions[i * 3 + 2] ?? 0,
         ] as const;
       });
       const [a, b, c] = at;
-      if (!a || !b || !c || at.some((p) => p[2] < r.v0 || p[2] > r.v1)) continue;
+      // The tops lie 4 cm up; paint and kerbs stand higher, the bare edges below.
+      if (!a || !b || !c || at.some((p) => Math.abs(p[3] - 0.04) > 1e-5)) continue;
+      expect(at.every((p) => p[2] >= r.v0 && p[2] <= r.v1)).toBe(true);
       const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+      area += det / 2;
       if (Math.abs(det) < 0.02) continue;
       const dv = ((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / det;
       const metres = Math.abs(((r.v1 - r.v0) * (1 - 2 * STRIP_INSET)) / dv);
@@ -275,6 +316,7 @@ describe('carriageways', () => {
       expect(metres).toBeLessThan(4.1);
       faces++;
     }
+    expect(area).toBeGreaterThan(2400);
     expect(faces).toBeGreaterThan(50);
   });
 });

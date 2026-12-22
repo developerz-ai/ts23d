@@ -1,6 +1,7 @@
 // Input checks of the GLB writer: glow rules, the LOD list of a single-file export, and mesh
-// attribute arrays that must match their vertex count before merging reads them (QA reports the
-// same as `mesh-arrays`; this is the export's own lock for callers that skip QA).
+// attribute arrays that must match their vertex count and be finite before merging reads them (QA
+// reports the same as `mesh-arrays` and `non-finite`; this is the export's own lock for callers
+// that skip QA).
 
 import { type CompiledAsset, type Mesh, Ts23dError } from '../core/index.ts';
 import type { GlowRule } from './materials.ts';
@@ -59,4 +60,17 @@ export function checkMeshArrays(m: Mesh, label: string): void {
       cause: `${label} has a triangle on vertex ${top}, but only ${verts} vertices`,
       fix: 'offset the indices by the vertices already in the mesh when joining two by hand, or join them with merge()',
     });
+  checkFinite(label, 'colour', m.colors, 3);
+  if (m.weights) checkFinite(label, 'skin weight', m.weights, 4);
+  for (const t of m.morphs ?? []) checkFinite(label, `morph '${t.name}' delta`, t.positions, 3);
+}
+
+/** What the file stores quantised or sparse: BinWriter never sees a NaN there, which became a 0. */
+function checkFinite(label: string, what: string, data: Float32Array, stride: number): void {
+  for (let i = 0; i < data.length; i++)
+    if (!Number.isFinite(data[i] ?? 0))
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `${label} has a ${what} ${data[i]} at vertex ${Math.floor(i / stride)}`,
+        fix: 'look for a divide by zero or a zero-length normalize in the maths of that mesh',
+      });
 }

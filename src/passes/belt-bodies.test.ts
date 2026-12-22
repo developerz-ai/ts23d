@@ -37,3 +37,15 @@ it('visits every vertex within reach once, and none beyond it', () => {
     expect(found.sort((a, b) => a - b)).toEqual(want);
   }
 });
+
+it('visits a vertex once however far out it lies: there, neighbouring cells share a number', () => {
+  for (const at of [
+    [0, 0, 1e6],
+    [-3, 5e8, 1e6],
+  ] as const) {
+    const grid = new VertexGrid(at, 1);
+    const found: number[] = [];
+    grid.near(at[0], at[1], at[2], 0.5, (v) => found.push(v));
+    expect(found).toEqual([0]);
+  }
+});

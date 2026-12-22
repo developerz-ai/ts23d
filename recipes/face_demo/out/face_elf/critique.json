@@ -18,8 +18,8 @@
       ]
     },
     "materials": {
-      "score": 5.5,
-      "reason": "Gold cord, silver leaf and green wool separate well. The hair is the weak part: a matt straw colour with a pale rim at grazing angles, and the band round the tail is a smooth tube.",
+      "score": 6,
+      "reason": "Gold cord, silver leaf and green wool separate well; hair, brows and the short hair in front of the ear are one gold. The hair is matt and the band round the tail a smooth tube.",
       "fixes": [
         "darker roots to paler tips along each lock",
         "split the tail's band into strands"
@@ -41,34 +41,35 @@
     },
     "lod": {
       "score": 6,
-      "reason": "Collar, cord and mantle survive at LOD2; the hair is a smooth cap with a stub of a tail and small dark specks show on the far shoulder.",
+      "reason": "Collar, cord and mantle survive at LOD2 and the hair is one gold from the cap to the ear; it still ends in a ledge, and two small green flecks show on the far mantle.",
       "fixes": [
-        "a broad far fall behind the neck, as elf_head has"
+        "bring the far cap down to the sideburn",
+        "find the flecks on the mantle"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "Inside the budget at every LOD, 4 draws, QA clean.",
+      "score": 7.5,
+      "reason": "69.3k / 16.3k / 4.4k, 4 draws, QA clean; LOD2 has five triangles to spare.",
       "fixes": [
-        "spend the 8k spare LOD0 triangles on the tail"
+        "trim the far collar's lining"
       ]
     }
   },
   "renders": {
-    "hero.png": "a72548b8f93c6f9db11ba678c3ff287b907d910fa6689c587977d005df8e1beb",
-    "sheet.png": "7badeb84f1d029c24da8279768d2b9770e1ad5dfecee00123188601b23c1d91c",
-    "raking.png": "7a77b474c9e2b4ca9c19f04f96c3e0c68495ee48a9bf87dc093b7eacf86464f0",
-    "raking_detail.png": "d3e6af518a043e48f362be2035028f7a4f0aeda7cb3a9f19b30621893441d834",
-    "lods.png": "05670b21409053d022fbe195f97bf659c9c9ac64454a0642b8eebb464e9e36a3",
-    "silhouette.png": "851f8b6ea98dd60c03dfa01fb82ca2b9e3721958d87aff8a6a2d9a898d04a465",
-    "value.png": "24dccf79ef04d9f96a0c74161acca5e9455f0bff5043b9b00f57ab3c2218930b",
-    "detail.png": "714eaf1127e4942af1c107759df10b71435dcc9839d9dbe2904f6d628fc7420e"
+    "hero.png": "9dc5ad0e7041cbf473f701cd29ec95be7efab8dfb7fa51b5afc89f9db4270637",
+    "sheet.png": "b4175f097dfbd073431e7145fff40e047230408aaece3eeacd9fdbb370d35ff1",
+    "raking.png": "2dcde54bdc4540546fa84b496ae47fec4365d7e4442f7a8a0a293b35b194996d",
+    "raking_detail.png": "8af14d369364afbb83c4abf252afc841d25db0fff0491bfa3b7abdb76c9beff5",
+    "lods.png": "0ef433c04f1a7e74df9a55452ae677609dd32484efa2523a772d18dd2b39a88e",
+    "silhouette.png": "5916abf3167210e19eb5bd9fced8a4628739596c78f154c5e7a6e2f7d0ece768",
+    "value.png": "78bbeadf067a125e6812d80edc93ab04127e8dc7005d9891f8af6449281dbebe",
+    "detail.png": "3c3cd0d272eca77305c676e1232987eee0d0dae6c83429e593720cf5e94fee99"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.947
+        "iou": 0.946
       },
       {
         "view": "side",
@@ -76,29 +77,29 @@
       },
       {
         "view": "3/4",
-        "iou": 0.951
+        "iou": 0.949
       }
     ],
     "focal": {
       "peakPart": "hair_strands",
       "peak": [
         327,
-        224
+        242
       ],
-      "focalShare": 0.167,
-      "focalArea": 0.388,
+      "focalShare": 0.105,
+      "focalArea": 0.367,
       "top": [
         {
-          "part": "clothes",
-          "share": 0.39
+          "part": "hair_strands",
+          "share": 0.554
         },
         {
-          "part": "hair_strands",
-          "share": 0.37
+          "part": "clothes",
+          "share": 0.265
         },
         {
           "part": "skin",
-          "share": 0.167
+          "share": 0.105
         }
       ],
       "declared": [
@@ -106,24 +107,24 @@
       ]
     },
     "rest": {
-      "share": 0.683,
-      "spread": 0.612,
+      "share": 0.671,
+      "spread": 0.602,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.304,
+      "rise": 0.293,
       "bands": [
         0.248,
-        0.332,
-        0.465,
-        0.543,
-        0.447
+        0.331,
+        0.463,
+        0.521,
+        0.445
       ]
     },
     "shape": {
-      "acuteShare": 0.422,
-      "straightShare": 0.445,
-      "taper": 0.286,
+      "acuteShare": 0.444,
+      "straightShare": 0.437,
+      "taper": 0.313,
       "shape": "aggressive"
     }
   }

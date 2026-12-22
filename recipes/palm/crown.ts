@@ -57,7 +57,7 @@ export function planFronds(bud: Vec3, o: CrownSize, rng: Rng): Frond[] {
   return Array.from({ length: total }, (_, k): Frond => {
     const r = rng.fork(`frond_${k}`);
     const dead = k >= o.live;
-    const age = Math.min(1, k / (o.live - 1));
+    const age = Math.min(1, k / Math.max(1, o.live - 1));
     const yaw = ((k * GOLDEN + r.range(-9, 9)) * Math.PI) / 180;
     // Out of the bud almost upright, level by two thirds of its life, then sinking below the crown.
     const lift = dead ? r.range(-62, -50) : 84 - 104 * dmath.pow(age, 1.15) + r.range(-4, 4);
@@ -109,14 +109,27 @@ function station(rib: readonly Vec3[], t: number): { p: Vec3; way: Vec3; side: V
 
 const BUTT: Vec3 = [0.3, 0.24, 0.13];
 
+/** The points of a midrib its tube bends at. */
+const bends = (f: Frond, lod: 0 | 1): number[] =>
+  f.rib
+    .map((_, i) => i)
+    .filter((i) => lod === 0 || i % 3 === 0 || i === 1 || i === f.rib.length - 1);
+
+/** The midrib as its tube is drawn: the points it skips lie on the straight between its bends. */
+function drawnRib(f: Frond, lod: 0 | 1): Vec3[] {
+  const ids = bends(f, lod);
+  return f.rib.map((p, i) => {
+    const [a, b] = [ids.findLast((k) => k <= i) ?? i, ids.find((k) => k >= i) ?? i];
+    const [from, to] = [f.rib[a], f.rib[b]];
+    return a === b || !from || !to ? p : add(from, scale(sub(to, from), (i - a) / (b - a)));
+  });
+}
+
 /** Midribs as tapering tubes, broad and brown where their bases wrap the bud. */
 export function midribs(fronds: readonly Frond[], lod: 0 | 1, origin: Vec3): Mesh {
-  const keep = lod === 0 ? 1 : 3;
   return merge(
     fronds.map((f) => {
-      const ids = f.rib
-        .map((_, i) => i)
-        .filter((i) => i % keep === 0 || i === 1 || i === f.rib.length - 1);
+      const ids = bends(f, lod);
       const last = f.rib.length - 1;
       return barkTube({
         path: ids.map((i) => sub(f.rib[i] ?? origin, origin)),
@@ -141,18 +154,21 @@ const PLAIN: Vec2 = [0.5, 0.004];
 /** How far a leaflet leans towards the frond's tip per metre it reaches out sideways. */
 const rakeAt = (t: number): number => 0.55 + 0.9 * t;
 
+/** Pairs of leaflets a frond, and their width over life. */
+const COMB = [
+  { pairs: 48, broad: 1.3 },
+  { pairs: 18, broad: 2.8 },
+] as const;
+
 /** Leaflets as narrow kites, broken over at a third of their length and drooping from there. */
-export function leaflets(
-  fronds: readonly Frond[],
-  pairs: number,
-  broad: number,
-  origin: Vec3,
-): Mesh {
+export function leaflets(fronds: readonly Frond[], lod: 0 | 1, origin: Vec3): Mesh {
+  const { pairs, broad } = COMB[lod];
   const mb = new MeshBuilder();
   for (const f of fronds) {
+    const rib = drawnRib(f, lod);
     for (let k = 0; k < pairs; k++) {
       const t = 0.17 + (0.82 * (k + 0.5)) / pairs;
-      const s = station(f.rib, t);
+      const s = station(rib, t);
       const long = f.leaflet * outline(t);
       // Leaflets rake forward, more towards the tip, and alternate a little so the comb is not ruled.
       const rake = rakeAt(t) + 0.08 * (((k * 7) % 5) / 4 - 0.5);

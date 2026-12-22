@@ -8,7 +8,12 @@ import {
   createRng,
   defineAsset,
   dmath,
+  dot,
+  length,
+  type Mesh,
+  scale,
   stripRect,
+  sub,
   tree,
   treeReal,
   type Vec3,
@@ -16,7 +21,8 @@ import {
 import { artMetrics } from '@developerz.ai/ts23d/testing';
 import { stripLeft } from '../_lib/trees/engine-mips.ts';
 import { grainShare } from '../_lib/trees/grain.ts';
-import { frondCards, planFronds } from './crown.ts';
+import { openJoint } from '../_lib/trees/joint.ts';
+import { frondCards, leaflets, midribs, planFronds } from './crown.ts';
 import { FAR_FROND } from './far-frond.ts';
 import { hands } from './nuts.ts';
 import { CROWN, palm } from './palm.ts';
@@ -51,11 +57,18 @@ function post(c: CompiledAsset): number {
   for (let i = 0; i < P.length; i += 3)
     if (dmath.hypot((P[i] ?? 0) + at[0] - x / n, (P[i + 1] ?? 0) + at[1] - y / n) < 1.2)
       near.push((P[i + 2] ?? 0) + at[2]);
+  if (near.length === 0) throw new Error('no leaves within 1.2 m of the stem top');
   near.sort((a, b) => a - b);
-  return top - (near[Math.floor(near.length / 2)] ?? top);
+  return top - (near[Math.floor(near.length / 2)] ?? 0);
 }
 
 describe('palm stem', () => {
+  it('a crown that has come off its stem fails the check, and does not pass for a missing post', () => {
+    const c = compile(palm, { lod: 1 });
+    const parts = c.parts.map((p) => (p.name === 'crown' ? { ...p, at: [9, 0, 17] as const } : p));
+    expect(() => post({ ...c, parts })).toThrow('no leaves');
+  });
+
   it("the kind's palm fails: its stem stands above the fronds round it", () => {
     expect(post(compile(kindPalm, { lod: 0 }))).toBeGreaterThan(0.5);
   });
@@ -67,6 +80,14 @@ describe('palm stem', () => {
     });
 
   for (const lod of [0, 1, 2] as const) {
+    it(`LOD${lod}: the foot and the stem meet in one ring`, () => {
+      const [foot, stem] = ['roots', 'trunk'].map(
+        (name) => compile(palm, { lod }).parts.find((p) => p.name === name)?.mesh,
+      );
+      if (!foot || !stem) throw new Error('no stem');
+      expect(openJoint(foot, stem)).toBeLessThan(1e-4);
+    });
+
     it(`LOD${lod}: the stem ends in the bud the fronds grow from, not above it`, () => {
       expect(post(compile(palm, { lod }))).toBeLessThan(0.1);
     });
@@ -77,6 +98,12 @@ describe('palm fronds', () => {
   const bud: Vec3 = [0, 0, 17];
   const fronds = planFronds(bud, CROWN, createRng(1));
 
+  it('a seedling with one frond has a whole one', () => {
+    const [only] = planFronds(bud, { live: 1, dead: 0, length: 4.8 }, createRng(1));
+    for (const v of [...(only?.rib.flat() ?? [NaN]), ...(only?.color ?? [NaN])])
+      expect(v).toBeFinite();
+  });
+
   it('every frond grows from the bud, the youngest upright, the oldest below it', () => {
     expect(fronds.length).toBe(CROWN.live + CROWN.dead);
     for (const f of fronds) expect(f.rib[0]).toEqual(bud);
@@ -86,6 +113,42 @@ describe('palm fronds', () => {
     for (const f of fronds.filter((q) => q.dead))
       expect((f.rib.at(-1)?.[2] ?? 0) - bud[2]).toBeLessThan(-2);
   });
+
+  // At LOD1 the tube goes straight where the plan bows: leaflets set on the plan hung 6 cm off it.
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: every leaflet starts on the midrib as its tube is drawn`, () => {
+      for (const f of fronds) {
+        const [tube, leaves] = [midribs([f], lod, bud), leaflets([f], lod, bud)];
+        const S = lod === 0 ? 4 : 3;
+        const at = (m: Mesh, i: number): Vec3 => [
+          m.positions[i * 3] ?? 0,
+          m.positions[i * 3 + 1] ?? 0,
+          m.positions[i * 3 + 2] ?? 0,
+        ];
+        // The tube's rings, S + 1 corners each and the first one doubled: their centres are its path.
+        const line = Array.from({ length: lod === 0 ? 12 : 6 }, (_, ring): Vec3 => {
+          const c = [0, 0, 0];
+          for (let j = 0; j < S; j++)
+            at(tube, ring * (S + 1) + j).forEach((v, k) => {
+              c[k] = (c[k] ?? 0) + v / S;
+            });
+          return [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0];
+        });
+        // Four corners a leaflet, its root first.
+        for (let i = 0; i < leaves.positions.length / 3; i += 4) {
+          const p = at(leaves, i);
+          const off = Math.min(
+            ...line.slice(1).map((b, k) => {
+              const a = line[k] ?? b;
+              const [d, q] = [sub(b, a), sub(p, a)];
+              const t = Math.min(1, Math.max(0, dot(q, d) / dot(d, d)));
+              return length(sub(q, scale(d, t)));
+            }),
+          );
+          expect(off).toBeLessThan(0.002);
+        }
+      }
+    });
 
   it('far, each frond is one folded comb in its own colour, never a plain blade', () => {
     const m = frondCards(fronds, bud);
