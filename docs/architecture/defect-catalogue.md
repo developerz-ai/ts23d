@@ -319,7 +319,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D312 | Project-material triangles kept their authored UVs after `reproject` | `reproject` skipped every custom-strip row | the row's material is resolved from the running compile; `recipes/_lib/finish/finish.test.ts` | shipped |
 | D313 | The parts-kit hose and tyre read glossy; ladder rungs broke into dashes at LOD2; the crate's LOD2 was a plain box | a dark vertex tint over the `rubber` strip left almost no diffuse colour; a 24 mm round rung drawn 4-sided is thinner than a pixel | the strip's own colour on rubber parts, 30 mm square rungs and corner battens at LOD2; `recipes/_parts/pipe.ts`, `recipes/_parts/ladder.ts` (checked by render in `parts_catalogue`) | shipped |
 | D320 | `dragon_hybrid`'s wings never moved: no wing bones, no flap clip; once they had bones, QA `skin` failed `T3D_SKIN_CROSSED` on 197 back vertices | a model body could only carry the creature plan's bones (the learned rigger returns no wing joints and the creature clips had nothing for them); the crossed-limb rule assumed every paired limb hangs down | `extra` bone chains on `modelChain` / `modelRig` / `modelBody` (declared joints, limits with a source, a `motion` clip), sent to Blender `bind`; a skin with an undeclared bone throws `T3D_MODEL_SKELETON`; a raised pair is read the right way up; `src/kinds/model-extra.test.ts`, `src/kinds/model-extra-trace.test.ts`, `src/qa/skin-sides.test.ts`, `recipes/dragon_hybrid/dragon_hybrid.test.ts` | shipped |
-| D325 | Creature LOD2 legs lost their colour blocks (fox stockings, pale wolf legs) and read as 6-sided sticks on boxy paws | `farLegs` put one colour per joint ring on 6-sided tubes | 8 sides, up to four rings per leg where the paint turns, ellipsoid paws; `src/kinds/creature-far-legs.test.ts` | shipped |
+| D325 | Creature LOD2 legs lost their colour blocks (fox stockings, pale wolf legs) and read as 6-sided sticks on boxy paws | `farLegs` put one colour per joint ring on 6-sided tubes | 8 sides, up to four rings per leg where the paint turns, ellipsoid paws (measured heads: paws lofted from the leg, D867); `src/kinds/creature-far-legs.test.ts` | shipped |
 | D326 | A 6 kg fox meshed 94k body triangles; limb thickness was the only density lever | the body cell follows limb radius with no author control | `options.cells { body, head }`; `src/kinds/creature-lod.test.ts` | shipped |
 | D327 | A spec could not set fur card counts; a recipe grooming its own coat re-implemented skinning and head fur | `creatureFur` options were never passed; the rig and bare-skin map were not exposed | `spec.fur`, `info.rig`, `info.bare`, `creatureHeadFur` exported; `src/kinds/creature-info.test.ts` | shipped |
 | D328 | The brown bear had no hump, hind feet trailed like a dog's, thicker limbs broke the 0.70 m stance | the quadruped topline was fixed; the hock sat behind the hip for every stance; leg spacing was fixed | `build.topline`, `build.heel`, `build.hock`, `build.track`; `src/kinds/creature-build.test.ts` | shipped |
@@ -735,6 +735,30 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D852 | Two heads with different chins shared one scalp | the cache key missed the chin height | `recipes/_lib/face/hair-beard.test.ts` | shipped |
 | D853 | A hull's stern section climbed over its own deck and came back down, so its waterline was cut at the wrong height | deadrise was checked amidships only, not where the hull gets shallow | `src/kinds/hull.test.ts` | shipped |
 | D854 | A corrected material could move to another row while older meshes still pointed at the first | a failed definition could be replaced by one with another `row` or `spanMetres` | `src/material/graph-check.test.ts` | shipped |
+| D855 | Heads look shaved at the sides under a cap of hair | one hairline curve from forehead to nape, with a wide bare ring round the ear | `recipes/_lib/face/sideburn.test.ts` | shipped |
+| D856 | Brown brows on a blond head | the brow took the hair's colour × 0.42, mixed with the skin's cavity tone | `recipes/_lib/face/sideburn.test.ts` | shipped |
+| D857 | Torn, smeared skin beside the eyes of a far bust | the eyeball's bore cut a wall thinner than the LOD2 cell and folded it inside out | `expectWholeLids` in `recipes/_lib/bust/bust-checks.ts` | shipped |
+| D858 | `goblin_head` had no mouth at LOD2 | the recipe named no `far` forms, so the ink pass never ran | `recipes/_lib/bust/bust.test.ts` | shipped |
+| D859 | A far beard is a block | the coarse sculpt cannot hold a point | `recipes/_lib/face/far-locks.test.ts` | shipped |
+| D860 | Dark wedge beside a far brow | a long triangle was inked because its centre lay in the brow | `recipes/_lib/bust/far-ink.test.ts` | shipped |
+| D861 | Zigzag hairline and a plaster face on the far scan | hair was split along whole triangles of the thinned mesh | `recipes/import_demo/import_demo.test.ts` | shipped |
+| D862 | Fur reads as dashes on painted clay | cards too narrow for their number: 0.4 to 1.2 times the hide they stand on | `recipes/wolf/wolf-coat.test.ts`, `recipes/fox/fox.test.ts`, `recipes/brown_bear/brown_bear.test.ts`, `recipes/amur_tiger/amur_tiger.test.ts` | shipped |
+| D863 | The widest part of a furred shoulder is bald | the coat's width box dropped every card leaning past it | `recipes/_lib/creature/wild-coat.test.ts` | shipped |
+| D864 | The brown bear reads as a boar or a wolf | the ursid head sections ran straight from ear to nose | `src/kinds/creature-head-block.test.ts` | shipped |
+| D865 | A far animal head is a ball with a worn-down muzzle | the far sculpt has two cells across the muzzle and closes the skull off behind | `src/kinds/creature-far-head.test.ts` | shipped |
+| D866 | Pale far head on a dark neck | only the body took the far coat colours | `recipes/_lib/creature/wild-seam.test.ts` | shipped |
+| D867 | Far paws read as clogs | a dome was set round the leg's end | `src/kinds/creature-far-legs.test.ts` | shipped |
+| D868 | Asteroid rock looks like clay between its cracks | the mesher rounds every crease off over a cell | `creases()` in `recipes/asteroid/asteroid.test.ts` | shipped |
+| D869 | A far asteroid has no ore | veins were drawn at LOD0 and LOD1 alone | `recipes/asteroid/asteroid.test.ts` | shipped |
+| D870 | Crystals and their mining sockets jump by metres at the LOD switch | pockets were chosen on each LOD's own surface | `recipes/asteroid/asteroid.test.ts` | shipped |
+| D871 | Far woods are dots on bare ground | trees thinned to about 120 spires covered 1 to 2 % of the woods | `woodedShare()` in `recipes/mountain_range/mountain_range.test.ts` | shipped |
+| D872 | A far dogwood is a hollow ball, its berries invisible | twig cards were laid on a sphere; small heads among the leaves, none at LOD2 | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D873 | A salt crust reads as crazy paving | outlined cells, and salt ending at the slab's straight edge | `recipes/rts_resource/rts_resource.test.ts` | shipped |
+| D874 | Yard props of the barracks stand on nothing, and a white hole at a raided corner | the ground ended at the plinth, then followed the intact outline | `recipes/rts_barracks/apron.test.ts` | shipped |
+| D875 | Ruins look swept, a stone hovers on a heap | heaps spread round the middle instead of by the lost walls; a stone was laid at its support's highest corner | `recipes/rts_barracks/fall.test.ts` | shipped |
+| D876 | Metres of hull in one flat value | clean enamel has no tone | `recipes/_lib/hull/rained.test.ts` | shipped |
+| D877 | Grain runs round a cask; a deck or a plinth is one slab | the lathe wraps the strip; a picture of a floor on a box | `recipes/_lib/wood/long-boards.test.ts`, `recipes/sound_demo/deck.test.ts`, `recipes/joint_demo/joint_demo.test.ts` | shipped |
+| D878 | Set coherence called a fox an outlier once its fur covered more than half of it | texel density was a median over hide and cards together, and a card shows a whole picture whatever its size | `src/qa/coherence.test.ts` | shipped |
 | D879 | The exported walker floated 2.4 m up and its rods left their pins | clip translations were written as absolute places, the export adds the rest position again; the tests read the compiled tracks | `recipes/walker_mech/walker_mech.test.ts` samples the exported GLB | shipped |
 | D880 | A seat stuck out of the rear window | `connections` accepts any contact, glass included | `recipes/walker_mech/fit.test.ts` | shipped |
 | D881 | A slit beside a sloping window | the pane was grown away from the mean of its corners, not by its edges | `recipes/walker_mech/fit.test.ts` | shipped |
@@ -745,6 +769,80 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D886 | Daylight at the lamp's joints, slats and letters that hover at LOD1 and LOD2 | neighbouring rings with other side counts or heights; contact was checked at LOD0 alone | `recipes/street_furniture/assembled.test.ts` | shipped |
 | D887 | Seed heads of a grass jumped at the LOD switch | all culms shared one random stream with their spikelets | `recipes/ground_cover/ground_cover.test.ts` | shipped |
 | D888 | A face at the border of a texture row disappeared, was painted twice, or took the wrong row | rows were picked and cut with different tolerances | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
+| D889 | A dragon's scales are soft blobs, gone at LOD2 | stamps in a 5.7 cm mesh cannot hold an edge | `recipes/dragon/charts.test.ts` | shipped |
+| D890 | The dragon's far shoulder looks torn | the upper arm's muscle leaned the thigh's way, across its bone | `recipes/dragon/legs.test.ts` | shipped |
+| D891 | The hydra has five equal hoses for necks and needles for claws | one table of radii for all necks; claws six times as long as wide | `recipes/hydra/necks.test.ts` | shipped |
+| D892 | RTS figures: sleeves are pipes, faces blank, plates a raw block-out | folds of 2 to 5 % of the radius, no rows for lip and mouth, one flat normal per quad | `recipes/_lib/rts/form.test.ts`, `recipes/_lib/rts/plate.test.ts` | shipped |
+| D893 | RTS figures: bare fronts at LOD2, coat and trousers merge | breastplate and apron ended below the chest; the thigh was 0.74 of the coat's light | `recipes/rts_soldier/rts_soldier.test.ts`, `recipes/rts_worker/rts_worker.test.ts` | shipped |
+| D894 | The coat ends at elbow and hock, the legs below are bald | short cards were rooted deeper than they rise: the hair was there, under the hide | `standing` in `recipes/_lib/creature/coat-fixtures.ts`, `recipes/_lib/creature/wild-coat.test.ts` | shipped |
+| D895 | Lower legs are one width from elbow to foot | the shafts between the joints were not drawn in | `recipes/_lib/creature/limb-marks.test.ts` | shipped |
+| D896 | The far coat sits on the back alone | two triangles a lock left none for chest, belly and tail | `recipes/_lib/creature/far-locks.test.ts` | shipped |
+| D897 | Far woods are loose dark triangles | one triangle for each stand | `recipes/_lib/terrain/canopy.test.ts`, `recipes/mountain_range/mountain_range.test.ts` | shipped |
+| D898 | Far berries are paper chips, a far twig is brighter than white | bare three-sided cones; a tint above 1 | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D899 | Far rock is a smooth lump with splinters of gold | one tone, and veins picked piece by piece | `recipes/asteroid/asteroid.test.ts` | shipped |
+| D900 | Salt looks like torn paper, the core comes up through the far slabs | even bites in a flat sheet; fewer corners at the same width | `recipes/rts_resource/rts_resource.test.ts` | shipped |
+| D901 | A scene fails with `T3D_MATERIAL_CONFLICT` on a strip nobody uses | two folders chose the same row; asking for a strip's place reserved its row | `recipes/rts_resource/rts_resource.test.ts`, `recipes/_lib/hull/rained.test.ts` | shipped |
+| D902 | The barracks' ground ends in ruled cuts and spikes, its roof is one red | the rim was a hull round the feet; slates varied in value alone | `recipes/rts_barracks/rim.test.ts`, `recipes/rts_barracks/roof-tone.test.ts` | shipped |
+| D903 | A dotted light line along the far eaves | the LOD2 deck was thinner than the slates it stands for | `recipes/rts_barracks/eaves.test.ts` | shipped |
+| D904 | The tank's hull edges are knife edges | sides and deck met without a bevel | `recipes/rts_tank/hull.test.ts` | shipped |
+| D905 | Boards of the joint demo are blurred up close | a board was mapped on one row of 24 texels | `recipes/joint_demo/joint_demo.test.ts` | shipped |
+| D906 | The goblin's broad ears are spikes at LOD2 | a 2 cm cell sculpts a rod, never a leaf | `recipes/_lib/bust/far-ear.test.ts` | shipped |
+| D907 | An orange patch in front of the ear | the strip took the root colour, then the skin's glow and chroma passes reddened it | `recipes/_lib/face/sideburn-tone.test.ts` | shipped |
+| D908 | Eyes without lashes | paint on vertices millimetres apart; hairs rooted under the lid | `recipes/_lib/face/lashes.test.ts` | shipped |
+| D909 | Pieces hang in the air at LOD1 and LOD2 on 17 recipes | joining detail is dropped far off, and `connections` read LOD0 alone | `src/qa/connections-far.test.ts` | shipped |
+| D910 | Tubes, bolts, flanges, doors and badges vanish where an engine culls back faces, on 12 recipes | a mirrored profile runs backwards; only closed bodies were judged, and our renders draw both sides | `src/qa/inside-out.test.ts`, `recipes/_lib/backs.test.ts` | shipped |
+| D911 | A clip plays a whole height too high | its keys hold places, not offsets from rest | `src/qa/clip-offsets.test.ts` | shipped |
+| D912 | One loose pixel decides the shape class of an asset | the contour followed the first blob, not the largest | `src/qa/critique-shape.test.ts` | shipped |
+| D913 | The roadster's badge and fuel flap are dark, seen from behind | the profile ran down its axis | `recipes/roadster_v10/body/facing.test.ts` | shipped |
+| D914 | A river ends short of the tile, folds at a bend or crosses dry land | rows were clamped to the tile and the last point was dropped | `recipes/_lib/terrain/water.test.ts` | shipped |
+| D915 | Holes in the cut side of a tile under a crest | the fan of the soil crossed the border line | `recipes/_lib/terrain/strata.test.ts` | shipped |
+| D916 | The ground's texture streaks every 88 m | the texture turned between two rows of the mesh | `recipes/_lib/terrain/ground.test.ts` | shipped |
+| D917 | Asteroid crystals with a foot in the air | only the middle of the foot was seated | `recipes/asteroid/asteroid.test.ts` | shipped |
+| D918 | A gap round the faction's salt plate, open from below; salt banked inside the hall | its sides were drawn at their own steps, without ledge or bottom; three drift runs were reversed | `recipes/rts_faction/flat.test.ts` | shipped |
+| D919 | The soldier's crest is lit wrongly, the worker's cable floats and cuts through itself | raked after its normals were made; 12 mm pitch for a 25 mm cable | `recipes/rts_soldier/rts_soldier.test.ts`, `recipes/rts_worker/rts_worker.test.ts` | shipped |
+| D920 | A pallet stands inside the ruin's floor slab, three stones stack in a heap | the pose was fitted to the ground under the slab; a carried stone could carry another | `recipes/rts_barracks/wreck.test.ts` | shipped |
+| D921 | A hole in the end of the tank's gun rotor | the trunnion was drawn on one side alone | `recipes/rts_tank/gun.test.ts` | shipped |
+| D922 | The locomotive's lamp roof cuts into the funnel | the lamp was placed by the smokebox, not by the cone | `recipes/loco_440/loco_440.test.ts` | shipped |
+| D923 | The water tower's far shingles are three times too tall | 1.3 m rows on a band of two courses | `recipes/water_tower/surfaces.test.ts` | shipped |
+| D924 | The station's glazing exports as solid roofing, its sloped bars are lit as if level | merged into the opaque canopy; sheared positions, unsheared normals | `recipes/station_halt/surfaces.test.ts` | shipped |
+| D925 | Dark slits round the T-34's wheel webs, ribs vanish, drums hang at LOD1 | two circles in one plane cut into other numbers of sides; flanks wound inwards; brackets skipped with the LOD0 details | `recipes/t34/shape.test.ts` | shipped |
+| D926 | A slit between the spokes of the roadster's far wheel | well and lip stood 52 mm apart with no wall between | `recipes/roadster_v10/wheels/far.test.ts` | shipped |
+| D927 | Light shows between the roots and the trunk of a tree | each tube tilts its own end ring | `recipes/oak/oak.test.ts`, `recipes/pine/pine.test.ts`, `recipes/palm/palm.test.ts` | shipped |
+| D928 | A far bole is pinstriped, bark smears on roots and limbs | one band of bark over 6.4 m; the fold left a sliver of it | `recipes/_lib/trees/bark.test.ts` | shipped |
+| D929 | A shard beside the bole under the crown, leaflets 6 cm off their midrib | the leader's root was wider than the bole; set on the plan, not on the drawn tube | `recipes/_lib/trees/wood.test.ts`, `recipes/palm/palm.test.ts` | shipped |
+| D930 | Labels of the swatch wall are hatched at LOD1 and gone at LOD2 | the bar lay in the plane of its plate; the whole part was dropped | `recipes/material_swatches/material_swatches.test.ts` | shipped |
+| D931 | A display ball hovers over its ring | its seat was computed from the true sphere, not from its steps | `recipes/pbr_showcase/pbr_showcase.test.ts` | shipped |
+| D932 | Pale smears across the tiger's shoulder stripes | the scar was mixed with one fixed brown, whatever the coat under it | `recipes/amur_tiger/field.test.ts` | shipped |
+| D933 | A folder the user put into `$TS23D_HOME/sheets` was deleted | pruning took every old entry for a cache entry | `src/cli/sheet-store.test.ts` | shipped |
+| D934 | A job priced at nothing could be bought | "paid for already" was not carried to the request that creates it | `src/neural/kubeez-job.test.ts`, `src/neural/meshy-held.test.ts` | shipped |
+| D935 | An edited row of the trim sheet came back as it was before | a kept sheet was matched by recorded hashes, not by what is on disk | `src/cli/run-sheets-kept.test.ts` | shipped |
+| D936 | A painter saved while it was hashed gave stale textures to the next run | the file was checked before it was read | `src/cli/painting-code.test.ts` | shipped |
+| D937 | The first images of a build waited for the trim sheet | both used the lock of `--out` | `src/cli/build-one.test.ts` | shipped |
+| D938 | The selector `.` picked every recipe | the word was joined into a path | `scripts/lib/units.test.ts` | shipped |
+| D939 | With `keepParts`, the child of a skinned part lands turned out of the asset's frame | it hung on the skinned node, which cancels the Z-up turn | `src/export/keep-parts.test.ts` | shipped |
+| D940 | A `UCX_` hull names another part's mesh | its target was the first meshed child of the pivot | `src/export/keep-parts.test.ts` | shipped |
+| D941 | A NaN colour, skin weight or morph delta is exported silently | these arrays skipped the check on finite numbers | `src/export/glb-inputs.test.ts` | shipped |
+| D942 | Deeply nested JSON in a GLB ends in a stack overflow without a code | writing recurses, reading does not | `src/export/glb-fuzz.test.ts` | shipped |
+| D943 | An instanced export writes normals that are not unit length | it skipped the step that mends them | `src/export/instancing.test.ts` | shipped |
+| D944 | A machine loop is one sample too long | clip and crossfade were rounded apart | `src/audio/mechanism.test.ts` | shipped |
+| D945 | A surface is lost or stepped where a field jumps several times in one block | the bound covered one jump, and the sampler trusted it | `src/primitives/sdf-sparse.test.ts` | shipped |
+| D946 | Welding a regular grid takes seconds to minutes | the hash was masked without mixing its high bits | `src/physics/grid-weld.test.ts`, `src/passes/optimize.test.ts` | shipped |
+| D947 | A shell gets the density of a minority material | all project materials voted as one `custom` strip | `src/physics/mass.test.ts` | shipped |
+| D948 | A bleeding strip passes the texture check | every eighth column was read, and never the alpha | `src/testing/texture.test.ts` | shipped |
+| D949 | Bark is squeezed or wraps too often on a sweep | long faces took the nearer fold; the girth was measured from the path | `src/primitives/sweep-uv.test.ts` | shipped |
+| D950 | A swinging leaf wider than about 5 m clashes with nothing | 400 steps a side left gaps in the sweep | `src/qa/clash-raster.test.ts` | shipped |
+| D951 | A touching part reads as metres away, or as NaN | the distance from a point to a triangle was divided by almost no area | `src/qa/point-triangle.test.ts` | shipped |
+| D952 | A liner is flagged as inside out, or a turned bucket passes | the two rims of a tube cancelled out | `src/qa/inside-out-nested.test.ts` | shipped |
+| D953 | A turned body in a cavity, or across a hole, passes | any host excused it, and its corners alone were tested | `src/qa/inside-out-nested.test.ts` | shipped |
+| D954 | Two sheets 0.04 mm apart count as duplicates 10 m from the origin | 0.1 mm cells were taken for equality | `src/qa/attributes.test.ts` | shipped |
+| D955 | A small wheel wobbles unseen beside a big one | the common outline alone was judged | `src/qa/spin-centre.test.ts` | shipped |
+| D956 | A floating part passes as touching | vertices that no triangle uses were sampled | `src/qa/floating.test.ts` | shipped |
+| D957 | Checking a 100 m gate for clashes takes 1 GB | bins for every cell asked about, now for those a triangle marks | `src/qa/clash-raster.test.ts` | shipped |
+| D958 | Stripes hang off the far tiger, flaps stand above its back | laid over the smooth field, not over the coarse mesh | `recipes/amur_tiger/amur_tiger.test.ts` | shipped |
+| D959 | Claws float beside the paw at LOD1 | outer toes thinner than the cells of the mesh drop out | `recipes/wolf/wolf.test.ts`, `recipes/fox/fox.test.ts`, `recipes/brown_bear/brown_bear.test.ts` | shipped |
+| D960 | Clip keys that move a pivot under a turned, static parent, or a part riding a bone, go in the wrong direction | the part got another parent, and its keys were not turned into that parent's frame | `src/export/merged-motion.test.ts` | shipped |
+| D961 | A part with keyed morphs that a clip also turns, turns about its pivot's origin and leaves its children behind | its node was written at the pivot, with the placement baked into the mesh | `src/export/merged-motion.test.ts` | shipped |
+| D962 | Tests fail on a busy machine alone | their limits were on clock time, which measures the machine too | `scripts/conventions-clock.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

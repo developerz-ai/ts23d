@@ -16,6 +16,7 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { cover, farLocks, onLeg, standing, waistOf } from '../_lib/creature/coat-fixtures.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
 import { WOLF_WILD } from './wild.ts';
 import { WOLF, wolf } from './wolf.ts';
@@ -137,7 +138,63 @@ describe('healed scars lie in the coat', () => {
       expect(contrast(colour, c)).toBeGreaterThan(0.85);
       expect(contrast(colour, c)).toBeLessThan(1.15);
     }
-    const face = info.bones.head.atlas[0];
-    for (const s of wear.scars ?? []) expect(Math.max(s.a[0], s.b[0])).toBeLessThan(face);
+    // Both bites, on the right shoulder: an empty list would keep off the face as well.
+    const scars = wear.scars ?? [];
+    expect(scars.length).toBe(2);
+    const shoulder = info.bones.legs.find((l) => l.name === 'fore')?.joints[0] ?? [0, 0, 0];
+    for (const { a, b } of scars)
+      for (const end of [a, b]) {
+        expect(dmath.hypot(end[0] - shoulder[0], end[2] - shoulder[2])).toBeLessThan(0.2);
+        expect(end[1]).toBeLessThan(0);
+        expect(end[0]).toBeLessThan(info.bones.head.atlas[0]);
+      }
+  });
+});
+
+describe('the coat covers the hide (LOD0)', () => {
+  it(
+    'twice over on the flank and once on the legs (1.2 and 0.7 before: clay with dashes on it)',
+    () => {
+      const H = WOLF.height;
+      const at =
+        (lo: number, hi: number) =>
+        (p: Vec3): boolean =>
+          p[0] > -0.3 && p[0] < 0.4 && p[2] > lo * H && p[2] < hi * H && Math.abs(p[1]) > 0.02;
+      expect(cover(wolf, at(0.6, 0.9))).toBeGreaterThan(2);
+      expect(cover(wolf, at(0.12, 0.3))).toBeGreaterThan(0.9);
+    },
+    SLOW,
+  );
+});
+
+describe('the lower legs', () => {
+  const { bones } = creaturePlan(WOLF);
+  const H = bones.height;
+
+  it(
+    'wear hair that stands on the hide, elbow and hock to the pastern (0.10 and 0.14 before)',
+    () => {
+      for (const { joints } of bones.legs) {
+        expect(standing(wolf, onLeg(joints, [0.18 * H, 0.29 * H], 0.12 * H))).toBeGreaterThan(0.75);
+        expect(standing(wolf, onLeg(joints, [0.29 * H, 0.4 * H], 0.12 * H))).toBeGreaterThan(0.9);
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    'are bones with joints at their ends, not tubes (0.94 on the foreleg before)',
+    () => {
+      for (const { joints } of bones.legs) expect(waistOf(wolf, joints)).toBeLessThan(0.8);
+    },
+    SLOW,
+  );
+});
+
+describe('the far coat (LOD2)', () => {
+  it('breaks the outline of chest and belly, not of the back alone (none there before)', () => {
+    const H = WOLF.height;
+    expect(farLocks(wolf, (p) => p[0] > 0.36 && p[2] < 0.75 * H)).toBeGreaterThan(20);
+    expect(farLocks(wolf, (p) => Math.abs(p[0]) < 0.25 && p[2] < 0.6 * H)).toBeGreaterThan(15);
   });
 });

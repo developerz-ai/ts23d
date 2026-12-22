@@ -5,21 +5,14 @@
 // the whole 1,000 m wall was a blurred brown band: varnished wood.)
 //
 // The wall's top is the surface's own border row to the bit at every LOD. Below the soil the wall
-// needs only one column in `stride`: contacts bend over hundreds of metres.
+// needs only one column in `stride`: contacts bend over hundreds of metres. Where a crest or a notch
+// of the border is too sharp for that, the wall gets a column more. The underside stays open.
 
-import {
-  type CustomStripId,
-  dmath,
-  type Mesh,
-  MeshBuilder,
-  mappedOnto,
-  merge,
-  stripRect,
-  type Vec2,
-  type Vec3,
-} from '@developerz.ai/ts23d';
+import { dmath, type Mesh, MeshBuilder, mappedOnto, merge, type Vec3 } from '@developerz.ai/ts23d';
 import { TERRAIN_BEDS, TERRAIN_MASSIVE, TERRAIN_TILL, WALL_ROW } from './materials.ts';
+import { soilFeet } from './soil-feet.ts';
 import { STRIP_INSET } from './strip-inset.ts';
+import { type Column, course, pick, wallUv } from './wall-course.ts';
 
 /** One rock unit of the stack. */
 export interface Unit {
@@ -49,40 +42,37 @@ export interface Geology {
 /** The usable part of one wall-texture row, m (its padded edge rows left out). */
 export const WALL_SPAN = WALL_ROW * (1 - 2 * STRIP_INSET);
 
+/** A course of a unit, and whether it is the unit's lowest and its highest. */
+interface Course extends Unit {
+  readonly first: boolean;
+  readonly last: boolean;
+}
+
 /** A thicker unit is drawn as equal courses that each fit one texture row (far, as one course). */
-function courses(units: readonly Unit[], far: boolean): Unit[] {
+function courses(units: readonly Unit[], far: boolean): Course[] {
   return units.flatMap((u) => {
     const n = far ? 1 : Math.ceil(u.thickness / WALL_SPAN);
-    return Array.from({ length: n }, () => ({ ...u, thickness: u.thickness / n }));
+    return Array.from({ length: n }, (_, i) => ({
+      ...u,
+      thickness: u.thickness / n,
+      first: i === 0,
+      last: i === n - 1,
+    }));
   });
 }
 
-/** The unit that crops out `up` metres over the foot of a repeating stack. */
-export function unitAt(units: readonly [Unit, ...Unit[]], up: number): Unit {
+/** Finds the unit that crops out so many metres over the foot of a repeating stack. */
+export function unitsUp(units: readonly [Unit, ...Unit[]]): (up: number) => Unit {
+  // Summed once: a tile asks for its rock five million times while water cuts it.
   const total = units.reduce((s, u) => s + u.thickness, 0);
-  let h = up - Math.floor(up / total) * total;
-  for (const u of units) {
-    if (h < u.thickness) return u;
-    h -= u.thickness;
-  }
-  return units[0];
-}
-
-/** Fold-free hash 0..1 of two small integers, for the course's place in the texture. */
-const pick = (a: number, b: number): number => {
-  let h = Math.imul(a + 11, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0x2c1b3c6d);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-
-/** One wall column: its plan position, distance along the wall, and heights top to bottom. */
-interface Column {
-  readonly at: readonly [number, number];
-  readonly run: number;
-  /** Bottom of the soil, then of the fill, m. */
-  readonly soil: number;
-  readonly rock: number;
-  readonly foot: number;
+  return (up) => {
+    let h = up - Math.floor(up / total) * total;
+    for (const u of units) {
+      if (h < u.thickness) return u;
+      h -= u.thickness;
+    }
+    return units[0];
+  };
 }
 
 /**
@@ -115,7 +105,9 @@ export function cutBlock(
     [Array.from({ length: cy + 1 }, (_, j) => at(0, cy - j)), [-1, 0, 0]],
   ];
   const stack = courses(g.units, o.far ?? false);
-  const walls = sides.map(([ids, n], side) => wall(surface, ids, n, side, g, stack, stride));
+  const walls = sides.map(([ids, n], side) =>
+    wall(surface, ids, n, side, g, stack, stride, o.far ?? false),
+  );
   return merge([o.dress?.(surface) ?? surface, ...walls.flat()]);
 }
 
@@ -125,8 +117,9 @@ function wall(
   n: Vec3,
   side: number,
   g: Geology,
-  stack: readonly Unit[],
+  stack: readonly Course[],
   stride: number,
+  far: boolean,
 ): Mesh[] {
   const P = surface.positions;
   const top = ids.map((k): Vec3 => [P[k * 3] ?? 0, P[k * 3 + 1] ?? 0, P[k * 3 + 2] ?? 0]);
@@ -140,26 +133,32 @@ function wall(
     (top[1]?.[0] ?? 0) - (top[0]?.[0] ?? 0),
     (top[1]?.[1] ?? 0) - (top[0]?.[1] ?? 0),
   );
-  const under = soilFloor(top, step, g, stride);
-  const columns = under.map((soil, c): Column => {
-    const [x, y] = top[c * stride] ?? [0, 0, 0];
+  const floor = top.map((q, i) => {
+    const [a, b] = [top[i - 1] ?? q, top[i + 1] ?? q];
+    return q[2] - g.soil(q[0], q[1], Math.abs(b[2] - a[2]) / (2 * step));
+  });
+  const z = top.map((q) => q[2]);
+  const columns = soilFeet(z, floor, g.base, stride).map((foot): Column => {
+    const { i, soil } = foot;
+    const [x, y] = top[i] ?? [0, 0, 0];
     return {
+      ...foot,
       at: [x, y],
-      run: c * stride * step,
-      soil,
+      run: i * step,
       rock: Math.max(g.base, Math.min(soil, g.bedrock(x, y))),
       foot: g.foot(x, y),
     };
   });
   const fillRow = Math.max(WALL_SPAN, ...columns.map((c) => c.soil - c.rock));
   const out: Mesh[] = [];
-  out.push(soilRow(top, columns, n, side, g, stride, step));
+  out.push(soilRow(top, columns, n, side, g, step));
   out.push(
-    course(columns, n, TERRAIN_TILL, g.fillColor, [0, fillRow], side, (c) => [
-      c.rock,
-      c.soil,
-      c.rock,
-    ]),
+    course(columns, n, TERRAIN_TILL, g.fillColor, [0, fillRow], side, (c) => ({
+      lo: c.rock,
+      hi: c.soil,
+      floor: c.rock,
+      roof: c.soil,
+    })),
   );
   // Rock courses from the lowest that shows to the highest under any column.
   const total = stack.reduce((s, u) => s + u.thickness, 0);
@@ -181,99 +180,23 @@ function wall(
         u.color,
         [(1 - u.thickness / row) * pick(k, 3), row],
         k * 5 + side,
-        (c) => {
-          const clip = (z: number): number => Math.min(c.rock, Math.max(g.base, z));
-          return [clip(c.foot + h0), clip(c.foot + h1), c.foot + h0];
-        },
+        (c) => ({ lo: c.foot + h0, hi: c.foot + h1, floor: g.base, roof: c.rock }),
+        // Where two rocks meet the line is cut where it ends; between two courses of one rock, or far
+        // away, nobody sees it bend to the next column, and a cut costs triangles.
+        { lo: u.first && !far, hi: u.last && !far },
       ),
     );
   }
   return out.filter((m) => m.indices.length > 0);
 }
 
-/**
- * Bottom of the soil at every `stride`-th border point. Straight between those columns, it is let
- * down wherever it would come out above the soil's floor at a border point in between.
- */
-function soilFloor(top: readonly Vec3[], step: number, g: Geology, stride: number): number[] {
-  const floor = top.map((q, i) => {
-    const [a, b] = [top[i - 1] ?? q, top[i + 1] ?? q];
-    return q[2] - g.soil(q[0], q[1], Math.abs(b[2] - a[2]) / (2 * step));
-  });
-  const out = floor.filter((_, i) => i % stride === 0);
-  for (let c = 0; c + 1 < out.length; c++) {
-    let over = 0;
-    for (let i = 1; i < stride; i++) {
-      const line = (out[c] ?? 0) + (((out[c + 1] ?? 0) - (out[c] ?? 0)) * i) / stride;
-      over = Math.max(over, line - (floor[c * stride + i] ?? line));
-    }
-    out[c] = (out[c] ?? 0) - over;
-    out[c + 1] = (out[c + 1] ?? 0) - over;
-  }
-  return out.map((z) => Math.max(g.base, z));
-}
-
-/** Where a course sits in its texture row (0..1 up) and the metres the row stands for. */
-type Row = readonly [number, number];
-
-/** U and V on a wall strip for a point `along` the wall and `up` metres over its course's base. */
-function wallUv(strip: CustomStripId, along: number, up: number, [v0, metres]: Row): Vec2 {
-  const r = stripRect(strip);
-  const f = Math.min(1, Math.max(0, v0 + up / metres));
-  return [
-    r.u0 + (along / 1280) * (r.u1 - r.u0),
-    r.v0 + (r.v1 - r.v0) * (STRIP_INSET + f * (1 - 2 * STRIP_INSET)),
-  ];
-}
-
-/** Darker toward the foot of the block: daylight reaches less of a deep cut. */
-const depthTone = (z: number, base: number, top: number): number =>
-  0.72 + 0.28 * Math.min(1, Math.max(0, (z - base) / Math.max(1, top - base)));
-
-/** One strip of wall between two heights per column (`span`: low, high, where its texture starts). */
-function course(
-  columns: readonly Column[],
-  n: Vec3,
-  strip: CustomStripId,
-  color: Vec3,
-  row: Row,
-  salt: number,
-  span: (c: Column) => readonly [number, number, number],
-): Mesh {
-  const b = new MeshBuilder();
-  const shift = 1280 * pick(salt, 17);
-  const ends = columns.map((c) => {
-    const [lo, hi, from] = span(c);
-    const vertex = (z: number): number => {
-      const k = depthTone(z, 0, 500);
-      return b.vertex({
-        p: [c.at[0], c.at[1], z],
-        n,
-        uv: wallUv(strip, c.run + shift, z - from, row),
-        color: [color[0] * k, color[1] * k, color[2] * k],
-      });
-    };
-    return { lo, hi, a: vertex(lo), b: vertex(hi) };
-  });
-  const MIN = 0.01;
-  for (let i = 0; i + 1 < ends.length; i++) {
-    const [p, q] = [ends[i], ends[i + 1]];
-    if (!p || !q) continue;
-    const [left, right] = [p.hi - p.lo > MIN, q.hi - q.lo > MIN];
-    if (right) b.tri(p.a, q.a, q.b);
-    if (left) b.tri(p.a, right ? q.b : q.a, p.b);
-  }
-  return mappedOnto(b.build(), strip);
-}
-
-/** The soil: the full-resolution border row above, one column in `stride` below. */
+/** The soil: the full-resolution border row above, the wall's columns below. */
 function soilRow(
   top: readonly Vec3[],
   columns: readonly Column[],
   n: Vec3,
   side: number,
   g: Geology,
-  stride: number,
   step: number,
 ): Mesh {
   const b = new MeshBuilder();
@@ -290,10 +213,10 @@ function soilRow(
   const lower = columns.map((c) => vertex([c.at[0], c.at[1], c.soil], c.run, 0, 1.15));
   for (let c = 0; c + 1 < lower.length; c++) {
     const [la, lb] = [lower[c] ?? 0, lower[c + 1] ?? 0];
-    const half = c * stride + Math.floor(stride / 2);
-    for (let i = c * stride; i < (c + 1) * stride; i++)
-      b.tri(i < half ? la : lb, upper[i + 1] ?? 0, upper[i] ?? 0);
-    b.tri(la, lb, upper[half] ?? 0);
+    const [p, q] = [columns[c], columns[c + 1]];
+    if (!p || !q) continue;
+    for (let i = p.i; i < q.i; i++) b.tri(i < p.over ? la : lb, upper[i + 1] ?? 0, upper[i] ?? 0);
+    b.tri(la, lb, upper[p.over] ?? 0);
   }
   return mappedOnto(b.build(), TERRAIN_TILL);
 }

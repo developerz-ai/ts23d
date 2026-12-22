@@ -75,13 +75,13 @@ describe('readAccessor: malformed input → T3D_IMPORT_GLB', () => {
     expect(code(() => readImage(doc({ ...vec3, count: 1 }, img), 0))).toBe('T3D_IMPORT_GLB');
   });
   test('huge count without a bufferView fails fast, no allocation', () => {
-    const t0 = performance.now();
+    const t0 = process.cpuUsage();
     const { bufferView: _, ...noView } = vec3;
     expect(code(() => readAccessor(doc({ ...noView, count: 1e10 }), 0))).toBe('T3D_IMPORT_GLB');
     expect(code(() => readAccessor(doc({ ...noView, count: MAX_EMPTY_ACCESSOR + 1 }), 0))).toBe(
       'T3D_IMPORT_GLB',
     );
-    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(process.cpuUsage(t0).user).toBeLessThan(1_000_000);
   });
 });
 

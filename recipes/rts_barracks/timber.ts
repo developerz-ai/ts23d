@@ -17,6 +17,7 @@ import {
   translate,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { ARRIS } from './plan.ts';
 
 export const WOOD: Vec3 = [0.23, 0.14, 0.08];
 /** Scaffold: weathered poles, fresh pine planks and pallets, hemp lashings, lime mortar. */
@@ -88,6 +89,14 @@ export function pole(lod: Lod, a: Vec3, b: Vec3, r: number, color: Vec3): Mesh {
     caps: true,
   });
 }
+
+/**
+ * Where a pole leaning over a wall's top arris `at` really touches: near, the blocks are chamfered, and
+ * a pole of 45° or more meets the chamfer's lower edge (at 40°, the flattest a breach gives, it goes 4 mm
+ * into the upper one).
+ */
+export const bearing = (lod: Lod, at: Vec3): Vec3 =>
+  lod === 0 ? [at[0], at[1], at[2] - ARRIS] : at;
 
 /**
  * A pole leaning from `foot` on the ground over an arris (a wall's top edge) at `rest`: its skin, not

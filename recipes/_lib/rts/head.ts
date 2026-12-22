@@ -7,6 +7,7 @@ import { kept, type Surface, st } from './limb.ts';
 import { SKIN, SKIN_DARK } from './style.ts';
 
 const LIPS: Vec3 = [0.36, 0.13, 0.09];
+const MOUTH: Vec3 = [0.09, 0.03, 0.025];
 const FLUSH: Vec3 = [0.55, 0.22, 0.14];
 
 /** Eye-height centre of the skull. */
@@ -38,16 +39,19 @@ interface Row {
 const ROWS: readonly Row[] = [
   { z: -0.128, f: 0.05, b: 0.03, s: 0.036, lod: 1 },
   { z: -0.118, f: 0.08, b: 0.06, s: 0.048, face: [0.005, 0.004, 0], lod: 2 },
-  { z: -0.092, f: 0.084, b: 0.078, s: 0.063, face: [0.002, 0.001, 0], lod: 0 },
-  { z: -0.07, f: 0.086, b: 0.084, s: 0.069, face: [0.008, 0.006, 0], lod: 1 },
-  { z: -0.05, f: 0.087, b: 0.09, s: 0.072, face: [0.008, 0.004, 0], lod: 0 },
-  { z: -0.036, f: 0.089, b: 0.094, s: 0.075, face: [0.028, 0.012, 0], lod: 1 },
+  { z: -0.092, f: 0.084, b: 0.078, s: 0.063, face: [0.008, 0.006, 0], lod: 0 },
+  // The dent under the lip, two lips and the line between them, the lip's root under the nose.
+  { z: -0.079, f: 0.085, b: 0.082, s: 0.067, face: [0.003, 0.002, 0], lod: 0 },
+  { z: -0.07, f: 0.086, b: 0.084, s: 0.069, face: [0.011, 0.009, 0.001], lod: 1 },
+  { z: -0.0645, f: 0.086, b: 0.086, s: 0.07, face: [0.004, 0.003, 0], lod: 0 },
+  { z: -0.059, f: 0.087, b: 0.088, s: 0.071, face: [0.011, 0.008, 0.001], lod: 0 },
+  { z: -0.049, f: 0.087, b: 0.09, s: 0.072, face: [0.007, 0.003, 0], lod: 0 },
+  { z: -0.036, f: 0.089, b: 0.094, s: 0.075, face: [0.03, 0.014, 0], lod: 1 },
   { z: -0.012, f: 0.09, b: 0.099, s: 0.077, face: [0.019, 0.004, -0.004], lod: 0 },
-  { z: 0.008, f: 0.09, b: 0.103, s: 0.078, face: [0.008, 0, -0.011], lod: 0 },
-  { z: 0.03, f: 0.093, b: 0.105, s: 0.079, face: [0.007, 0.006, 0.004], lod: 2 },
+  { z: 0.008, f: 0.09, b: 0.103, s: 0.078, face: [0.008, -0.003, -0.014], lod: 0 },
+  { z: 0.03, f: 0.093, b: 0.105, s: 0.079, face: [0.01, 0.011, 0.009], lod: 2 },
   { z: 0.066, f: 0.088, b: 0.103, s: 0.077, lod: 1 },
   { z: 0.095, f: 0.07, b: 0.086, s: 0.063, lod: 2 },
-  { z: 0.114, f: 0.044, b: 0.058, s: 0.041, lod: 0 },
   { z: 0.123, f: 0.014, b: 0.022, s: 0.014, lod: 1 },
 ];
 
@@ -59,7 +63,11 @@ function tone(p: Vec3): Vec3 {
   const mix = (a: Vec3, b: Vec3, t: number): Vec3 => add(a, scale(sub(b, a), t));
   let c = SKIN;
   c = mix(c, SKIN_DARK, 0.4 * Math.max(0, Math.min(1, (-0.045 - z) / 0.03)));
-  c = mix(c, LIPS, front * 0.75 * near(-0.064, 0.014) * (y < 0.032 ? 1 : 0));
+  c = mix(c, LIPS, front * 0.75 * near(-0.0645, 0.014) * (y < 0.032 ? 1 : 0));
+  c = mix(c, MOUTH, front * near(-0.0645, 0.004) * (y < 0.034 ? 1 : 0));
+  // Shade under the nose and in the dent under the lip.
+  c = mix(c, SKIN_DARK, front * 0.9 * near(-0.049, 0.006) * (y < 0.02 ? 1 : 0));
+  c = mix(c, SKIN_DARK, front * 0.6 * near(-0.079, 0.006) * (y < 0.03 ? 1 : 0));
   c = mix(c, FLUSH, front * 0.45 * near(-0.03, 0.03) * (y < 0.05 ? 1 : 0));
   return mix(c, SKIN_DARK, front * 0.85 * near(0.008, 0.012) * (y > 0.02 && y < 0.05 ? 1 : 0));
 }
@@ -97,3 +105,14 @@ export const headOn = (lod: Lod): Surface => ({
 /** Metres along `headOn(lod)` of a height `z` over the eyes. */
 export const headAlong = (lod: Lod, z: number): number =>
   z - (ROWS.find((r) => r.lod >= lod)?.z ?? 0) * K.tall;
+
+/** Skin in the shade of what hangs over the face down to `z` over the eyes, fading out 5 cm below. */
+export function faceShade(m: Mesh, z: number): Mesh {
+  const colors = m.colors.slice();
+  for (let v = 0; v < colors.length; v += 3) {
+    const under = (HEAD[2] + z - (m.positions[v + 2] ?? 0)) / 0.05;
+    const k = 1 - 0.68 * Math.max(0, Math.min(1, 1 - under));
+    for (let c = 0; c < 3; c++) colors[v + c] = (colors[v + c] ?? 0) * k;
+  }
+  return { ...m, colors };
+}

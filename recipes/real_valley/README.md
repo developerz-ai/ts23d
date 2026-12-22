@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ real_valley** in 3D](https://developerz-ai.github.io/ts23d/real_valley/)<br>145k / 39.4k / 3.45k triangles | [![real_valley beauty render](out/real_valley/hero.png)](out/real_valley/hero.png) | [![real_valley contact sheet](out/real_valley/sheet.png)](out/real_valley/sheet.png) |
+| [**▶ real_valley** in 3D](https://developerz-ai.github.io/ts23d/real_valley/)<br>146k / 39.5k / 3.96k triangles | [![real_valley beauty render](out/real_valley/hero.png)](out/real_valley/hero.png) | [![real_valley contact sheet](out/real_valley/sheet.png)](out/real_valley/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -38,7 +38,7 @@ A second fetch on 2026-11-07 gave the same heights hash.
 | tile | 4 000 × 4 000 m | `real.length` / `width` | design choice |
 | Half Dome summit | 2 693 m (Wikidata) | `real.height` and a `measures` entry (summit − datum 868 m = 1 825 m, ±2 %) | DEM max 2 692.85 m, DEM within 30 m of the Wikidata coordinate within 10 m (`real_valley.test.ts`) |
 | Glacier Point | Wikidata 2 220 m; NPS and most guides 2 199 m (7 214 ft) | — | The coordinate sits on the cliff edge (the DEM drops ~300 m within 50 m of it); the highest DEM point within 150 m is 2 199.4 m: 0.9 % below Wikidata, inside the 2 % `crossCheck` tolerance. Sources disagree by 21 m; the DEM sides with the guides |
-| valley floor | DEM 1 208–1 220 m across the tile's west half | datum = floor(min − 340 m) = 868 m: deep enough to show the valley fill | the floor falls only ~12 m over 2 km |
+| valley floor | DEM 1 208–1 220 m across the tile's west half | datum = floor(min − 340 m) = 868 m: deep enough to show the valley fill. Up to 0.22.0 it was 1 168 m: what stood on the old tile goes up by 300 m | the floor falls only ~12 m over 2 km |
 
 ## Photos (by view)
 - From Glacier Point towards Half Dome (looking NE, camera az ≈ −154°):
@@ -55,17 +55,18 @@ A second fetch on 2026-11-07 gave the same heights hash.
   [Half Dome with Eastern Yosemite Valley, CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Half_Dome_with_Eastern_Yosemite_Valley.jpg).
 
 ## Parts the engine needs
-`terrain` (the DEM as a heightfield with cut sides to z = 0, one closed block), `forest` (conifer
-impostors, 3-sided spires, 7 600 / 2 300 / 130) and `river` (the Merced): all static, one draw call.
-LOD by density: 240 / 120 / 34 cells (≈ 145 k / 39 k / 3.5 k triangles, inside the terrain band).
+`terrain` (the DEM as a heightfield with four cut sides down to z = 0, open underneath), `forest` (conifer
+impostors, 3-sided spires, 7 600 / 2 300; at LOD2 a closed canopy of up to 1 200 triangles,
+`../_lib/terrain/canopy.ts`; tested) and `river` (the Merced): all static, one draw call.
+LOD by density: 240 / 120 / 32 cells (≈ 145 k / 39 k / 3.9 k triangles, inside the terrain band).
 
 - **Ground** (`cover.ts`): colour by slope, height and drainage. Granite walls with pale fresh sheets,
   weathered ones and black water streaks (`../_lib/terrain/cliff.ts`), talus at their feet, bare domes
   above 2 420 m, conifer forest on the floor and the gentle rims, dry meadows on the flat floor.
 - **Merced** (`merced.ts`): 30–50 m wide in life. A bed ~2.5 m deep is cut along its course and the water
   lies level in it, with sand bars; the `riverShows` check fails the build if the ground covers more
-  than 1 % of it at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road).
-- **Crags** (`../_lib/terrain/crags.ts`, LOD0/1): steep bare granite carries its own strip of broken faces,
+  than 1 % of the open water's area, looked at every 2 m, at any LOD (the old ribbon: 5 % at LOD0, 56 % at LOD2, which read as a road).
+- **Crags** (`../_lib/terrain/crags.ts`): steep bare granite carries its own strip of broken faces,
   laid on the face itself, not in plan, so the walls are as sharp as the floor.
 - **Cut sides** (`rock.ts`): massive granite, no beds; three intrusions with steep contacts; under the
   meadows the glacial trough and its fill of silt, sand and gravel, drawn 280 m deep.
@@ -81,4 +82,5 @@ Valley": Half Dome central with its sheared north-west face to the lens.
   was built (2026-12).
 - **The rock contacts are drawn, not surveyed**, and the fill depth is cited from memory (Gutenberg,
   Buwalda & Sharp 1956), unverified. A USGS geologic map would settle both.
-- **Colour is by slope and height only** (no land-cover data): some bare 30–45° granite reads as forest.
+- **No land-cover data**: colour comes from slope, height, the drainage and the distance to the Merced, broken
+  up by seeded noise (meadows, dry forest, sand bars). Some bare 30–45° granite reads as forest.

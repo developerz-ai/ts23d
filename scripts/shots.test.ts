@@ -5,7 +5,14 @@ import { join } from 'node:path';
 import { compileOnce } from '../src/cli/compile-cache.ts';
 import { box, defineAsset } from '../src/index.ts';
 import { digest, type Runner, refresh } from './shots.ts';
-import { type Cli, dropShared, HERO_FLAGS, renderArgv, renderFolder } from './shots-folder.ts';
+import {
+  type Cli,
+  dropShared,
+  HERO_FLAGS,
+  knownOnly,
+  renderArgv,
+  renderFolder,
+} from './shots-folder.ts';
 
 const root = join(import.meta.dir, '../tmp/shots-test');
 afterAll(() => rm(root, { recursive: true, force: true }));
@@ -83,6 +90,25 @@ describe('shots in one process per folder', () => {
     expect(await renderFolder('x.ts', 'o', async () => 0)).toBe(0);
   });
 
+  it('goes on past a failed QA only when the ratchet lists every finding', async () => {
+    const out = join(root, 'known');
+    const finding = { code: 'T3D_CONNECT_FAR', part: 'globe' };
+    const listed = { lamp: [{ ...finding, next: 'raise the globe' }] };
+    const manifest = async (name: string, findings: readonly object[]): Promise<void> => {
+      await mkdir(join(out, name), { recursive: true });
+      const qa = { pass: findings.length === 0, findings };
+      await Bun.write(join(out, name, 'manifest.json'), JSON.stringify({ name, qa }));
+    };
+    await manifest('post', []);
+    // Nothing failed QA: the exit code meant something else.
+    expect(await knownOnly(out, listed)).toBe(false);
+    await manifest('lamp', [finding]);
+    expect(await knownOnly(out, listed)).toBe(true);
+    expect(await knownOnly(out, {})).toBe(false);
+    await manifest('post', [{ ...finding, part: 'foot' }]);
+    expect(await knownOnly(out, listed)).toBe(false);
+  });
+
   it('draws blueprint and icon while the hero is on its workers, never before', async () => {
     const log: string[] = [];
     let iconDone = (): void => {};
@@ -120,6 +146,22 @@ describe('shots in one process per folder', () => {
     };
     expect(await renderFolder('x.ts', 'o', cli, async () => {})).toBe(1);
     expect(log).toEqual(['shot', 'hero', 'blueprint']);
+  });
+
+  it('starts nothing when the hero fails as its workers take over, by its exit code or a throw', async () => {
+    for (const fails of [async () => 1, () => Promise.reject(new Error('no scene'))]) {
+      const log: string[] = [];
+      const cli: Cli = async ([cmd = '']) => {
+        log.push(cmd);
+        return cmd === 'hero' ? fails() : 0;
+      };
+      const code = await renderFolder('x.ts', 'o', cli, async () => {}).catch(
+        (e: Error) => e.message,
+      );
+      expect(['no scene', 1]).toContain(code);
+      await Bun.sleep(1);
+      expect(log).toEqual(['shot', 'hero']);
+    }
   });
 
   it('a hero that fails on its workers is the exit code, whatever the others did', async () => {

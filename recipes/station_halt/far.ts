@@ -113,6 +113,8 @@ function slates(tops: Mesh, s: number, color: Vec3): Mesh {
     v: [(ridge - eave) * s, 0, ridgeZ - eaveZ],
     color,
     strip: 'slate',
+    // From across the ridge one looks up under the overhang at the gables.
+    doubleSided: true,
   });
 }
 

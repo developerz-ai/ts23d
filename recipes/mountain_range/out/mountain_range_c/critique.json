@@ -1,7 +1,7 @@
 {
   "asset": "mountain_range_c",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -39,10 +39,10 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline, snow and forest hold; the far walls are smooth.",
+      "score": 7.6,
+      "reason": "Valley woods, river, snow and rock all hold; the woods end in a soft line instead of a zigzag of big triangles. The canopy is one dark green.",
       "fixes": [
-        "ribs in LOD2's vertex colour"
+        "a lighter green towards the treeline"
       ]
     },
     "technical": {
@@ -55,11 +55,11 @@
   },
   "renders": {
     "hero.png": "f068a2acdfb490315e01150cd24b175633fd014c9800f96dcaac6f8d3a4b86e2",
-    "sheet.png": "d452f87b4325ccadc761867e96fe1733fe9dbdef8d3c3268b3fc8c4f501eb250",
+    "sheet.png": "f4c13ebdc2e23b8eb9cb087d464247bfca86d695690ece4279667bc0a1525130",
     "raking.png": "2325f45857485c94c4a9af15988dfcd7669744b1d24843178780e7569839d208",
     "raking_detail.png": "5df12117a9b273f07a01f1587d45a6ca0afbd3790eef607e7346785ce1ffe99f",
-    "lods.png": "c67427f8160b7f7a5a5c79d72efe16accf29c24116c39a95b154b07598912296",
-    "silhouette.png": "f6787b6be45c7d0e8a5c6d2d8719bc7bc71b7174210857efed62108d1f45840a",
+    "lods.png": "e3cacab443fa0dec05b6c7e79593e269fe97988aedcfa13f26d03c424515829d",
+    "silhouette.png": "4a27c66dd6d78f5724411f1c33df4f8d5f68a798c10c4e4b12c4e8033c80bf6e",
     "value.png": "996cd5cef606cc1924be65126ae32672e5b00b01f787e392a23230e665577407",
     "detail.png": "6be5850a2f204634fac3bb6703911f02838e6ab0d3f754b39d637b75e1fd233a"
   },
@@ -67,15 +67,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.969
+        "iou": 0.962
       },
       {
         "view": "side",
-        "iou": 0.96
+        "iou": 0.957
       },
       {
         "view": "3/4",
-        "iou": 0.987
+        "iou": 0.985
       }
     ],
     "focal": {

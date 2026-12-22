@@ -22,8 +22,8 @@
   },
   "triangles": [
     9548,
-    374,
-    52
+    396,
+    60
   ],
   "drawCalls": [
     2,
@@ -55,7 +55,7 @@
     {
       "label": "height",
       "spec": 1,
-      "measured": 1,
+      "measured": 1.001116,
       "source": "https://fs.usda.gov/wildflowers/plant-of-the-week/cornus_sericea.shtml"
     }
   ],

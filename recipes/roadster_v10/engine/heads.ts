@@ -116,9 +116,9 @@ function cover(lod: Lod, b: Bank): Mesh {
     }
     const bolt = lathe({
       profile: [
-        [0, h0 + 0.022],
-        [0.006, h0 + 0.022],
         [0.007, h0 + 0.012],
+        [0.006, h0 + 0.022],
+        [0, h0 + 0.022],
       ],
       segments: 6,
       faceted: true,

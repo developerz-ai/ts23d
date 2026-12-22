@@ -2,7 +2,7 @@
 // hull, and every vertex has its twin one pitch on.
 
 import { describe, expect, it } from 'bun:test';
-import { beltRun, dmath, type Vec2 } from '@developerz.ai/ts23d';
+import { beltRun, dmath, shellsOf, type Vec2 } from '@developerz.ai/ts23d';
 import { farBelt } from './far-belt.ts';
 
 const WIDTH = 0.7;
@@ -26,6 +26,21 @@ describe('farBelt', () => {
       for (let i = 0; i < belt.positions.length; i += 3)
         corners.add([0, 1, 2].map((k) => (belt.positions[i + k] ?? 0).toFixed(4)).join());
       expect(corners.size).toBe(20 * 4);
+      // One piece all round, open along its inboard side only, both faces of it.
+      expect(shellsOf(belt)).toHaveLength(1);
+      const at = (i: number): string =>
+        [0, 1, 2].map((k) => (belt.positions[i * 3 + k] ?? 0).toFixed(4)).join();
+      const edges = new Map<string, { uses: number; y: number[] }>();
+      for (let t = 0; t < belt.indices.length; t++) {
+        const [i, j] = [t, t - (t % 3) + ((t + 1) % 3)].map((k) => belt.indices[k] ?? 0);
+        const key = [at(i ?? 0), at(j ?? 0)].sort().join(' ');
+        const y = [i, j].map((v) => belt.positions[(v ?? 0) * 3 + 1] ?? 0);
+        edges.set(key, { uses: (edges.get(key)?.uses ?? 0) + 1, y });
+      }
+      const open = [...edges.values()].filter((e) => e.uses === 1);
+      expect(open).toHaveLength(20 * 2);
+      for (const e of open)
+        for (const v of e.y) expect(Math.abs(v)).toBeCloseTo(Math.abs(y) - WIDTH / 2, 5);
     });
     it(`runs at y ${y}: every vertex has its twin one pitch on`, () => {
       const path = round.map(([x, z]) => [x, y, z] as const);

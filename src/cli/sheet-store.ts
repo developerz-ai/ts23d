@@ -3,13 +3,16 @@
 // project. A sheet is found again by what is on it: the built-in rows by the code that paints them
 // (painting-code.ts, seed, size), each project row by its texels. So nothing about a project
 // material is ever guessed: it is painted, then looked up. Only for sheets whose built-in part is
-// the library's own (`hasShippedBuiltins`). No store when that code cannot be named. Every file is checked against its sha256; anything odd is a miss, and the sheet is painted.
+// the library's own (`hasShippedBuiltins`). No store when that code cannot be named. Every file is
+// checked against its sha256; anything odd is a miss, and the sheet is painted. The folder is the
+// user's: only what is known to be a kept sheet is ever removed from it.
 
-import { mkdir, readdir, rename, rm, stat, utimes } from 'node:fs/promises';
+import { lstat, mkdir, readdir, rename, rm, rmdir, stat, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SHEET_MAPS, type SheetMap } from '../export/index.ts';
 import type { SheetRecipe } from '../material/index.ts';
 import { paintingCode } from './painting-code.ts';
+import { draftName } from './scratch.ts';
 import { tierPaths } from './tier-paths.ts';
 
 export type Pngs = Readonly<Record<SheetMap, Uint8Array>>;
@@ -19,6 +22,8 @@ export interface SheetStore {
   base(): Promise<string | undefined>;
   /** The sheet whose project rows have exactly these texels (`rowTexels`). */
   find(rows: ReadonlyMap<string, string>): Promise<Pngs | undefined>;
+  /** Whether `pngs` are, byte for byte, the kept sheet with exactly these project rows. */
+  holds(rows: ReadonlyMap<string, string>, pngs: Pngs): Promise<boolean>;
   /** Any sheet with these built-in rows, whatever its project rows. */
   near(): Promise<Pngs | undefined>;
   keep(pngs: Pngs, base: string, rows: ReadonlyMap<string, string>): Promise<void>;
@@ -28,6 +33,10 @@ export interface SheetStore {
 const CAP_BYTES = 256 * 1024 * 1024;
 const DAY_MS = 86_400_000;
 const NOTE = 'sheet.json';
+/** All an entry holds, and all that is ever removed. */
+const FILES: readonly string[] = [NOTE, ...SHEET_MAPS.map((m) => `${m}.png`)];
+const ENTRY = /^[0-9a-f]{32}-[0-9a-f]{32}$/;
+const DRAFT = /^\.sheet\.\d+-\d+\.tmp$/;
 
 const sha256 = (x: string | Uint8Array): string =>
   new Bun.CryptoHasher('sha256').update(x).digest('hex');
@@ -37,8 +46,6 @@ interface Note {
   readonly base: string;
   readonly sha256: Readonly<Record<SheetMap, string>>;
 }
-
-let drafts = 0;
 
 export async function sheetStore(
   recipe: Pick<SheetRecipe, 'seed' | 'size'>,
@@ -55,7 +62,8 @@ export async function sheetStore(
   const noteOf = async (name: string): Promise<Note | undefined> => {
     try {
       const note = (await Bun.file(join(dir, name, NOTE)).json()) as Partial<Note> | null;
-      return typeof note?.base === 'string' && note.sha256 ? (note as Note) : undefined;
+      const named = SHEET_MAPS.every((m) => /^[0-9a-f]{64}$/.test(note?.sha256?.[m] ?? ''));
+      return typeof note?.base === 'string' && named ? (note as Note) : undefined;
     } catch {
       return undefined; // not kept, or removed by another run just now
     }
@@ -78,26 +86,38 @@ export async function sheetStore(
       return undefined;
     }
   };
-  /** Newest first. */
+  /** The sheets here, newest first. Any other name in the folder is somebody else's. */
   const kept = async (): Promise<{ name: string; at: number }[]> => {
-    const names = await readdir(dir).catch(() => [] as string[]);
+    const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => ENTRY.test(n));
     const all = await Promise.all(
       names.map(async (name) => {
-        const s = await stat(join(dir, name)).catch(() => undefined);
-        return s ? [{ name, at: s.mtimeMs }] : [];
+        const s = await lstat(join(dir, name)).catch(() => undefined);
+        return s?.isDirectory() ? [{ name, at: s.mtimeMs }] : [];
       }),
     );
     return all.flat().sort((a, b) => b.at - a.at);
   };
+  /** Remove the files this store writes, the note first, and the folder when that empties it. */
+  const remove = async (name: string): Promise<void> => {
+    if (!(await lstat(join(dir, name)).catch(() => undefined))?.isDirectory()) return; // a link's
+    for (const f of FILES) await rm(join(dir, name, f), { force: true });
+    await rmdir(join(dir, name)).catch(() => {}); // not there, or it holds what is not ours
+  };
+  /** Only what this store can tell it wrote: its names, holding its files and nothing else. */
+  const ours = async (name: string): Promise<boolean> =>
+    (await readdir(join(dir, name)).catch(() => ['?'])).every((f) => FILES.includes(f));
   const prune = async (): Promise<void> => {
     let bytes = 0;
-    for (const { name, at } of await kept()) {
-      const files = await readdir(join(dir, name)).catch(() => [] as string[]);
-      for (const f of files)
+    for (const { name } of await kept()) {
+      if (!(await noteOf(name)) || !(await ours(name))) continue;
+      for (const f of FILES)
         bytes += (await stat(join(dir, name, f)).catch(() => undefined))?.size ?? 0;
-      const draft = name.startsWith('.');
-      if (draft ? Date.now() - at > DAY_MS : bytes > capBytes)
-        await rm(join(dir, name), { recursive: true, force: true });
+      if (bytes > capBytes) await remove(name);
+    }
+    for (const name of (await readdir(dir)).filter((n) => DRAFT.test(n))) {
+      const s = await lstat(join(dir, name)).catch(() => undefined);
+      if (s?.isDirectory() && Date.now() - s.mtimeMs > DAY_MS && (await ours(name)))
+        await remove(name);
     }
   };
 
@@ -111,6 +131,10 @@ export async function sheetStore(
       return undefined;
     },
     find: (rows) => read(nameOf(rows)),
+    async holds(rows, pngs) {
+      const note = await noteOf(nameOf(rows));
+      return !!note && SHEET_MAPS.every((m) => sha256(pngs[m]) === note.sha256[m]);
+    },
     async near() {
       for (const { name } of await kept())
         if (name.startsWith(mine)) {
@@ -120,22 +144,23 @@ export async function sheetStore(
       return undefined;
     },
     async keep(pngs, base, rows) {
-      const draft = join(dir, `.${process.pid}-${drafts++}`);
+      const name = draftName('sheet');
+      const draft = join(dir, name);
       const note: Note = {
         base,
         sha256: { albedo: sha256(pngs.albedo), normal: sha256(pngs.normal), orm: sha256(pngs.orm) },
       };
       try {
-        await mkdir(draft, { recursive: true });
+        await mkdir(dir, { recursive: true });
+        await mkdir(draft);
         for (const m of SHEET_MAPS) await Bun.write(join(draft, `${m}.png`), pngs[m]);
         await Bun.write(join(draft, NOTE), JSON.stringify(note));
-        const at = join(dir, nameOf(rows));
         // A damaged one would only be in the way: whoever asks for `keep` did not find it.
-        await rm(at, { recursive: true, force: true });
-        await rename(draft, at);
+        await remove(nameOf(rows));
+        await rename(draft, join(dir, nameOf(rows)));
         await prune();
       } catch (e) {
-        await rm(draft, { recursive: true, force: true }).catch(() => {}); // `e` says why
+        await remove(name).catch(() => {}); // `e` says why
         if (await noteOf(nameOf(rows))) return; // another run kept the same sheet just now
         console.error(
           `note: the trim sheet could not be kept in ${dir}, so the next build paints it again: ${e instanceof Error ? e.message : String(e)}`,

@@ -86,6 +86,10 @@ describe('the apron', () => {
             else next.set(`${a}|${b}`, b);
           }
         const step = new Map([...next].map(([e, b]) => [e.split('|')[0] ?? '', b]));
+        // The apron runs out at the floor all round: a missing outer triangle leaves one border too, but
+        // that one climbs to the row inside it.
+        expect(step.size).toBe([44, 22, 12][lod] ?? 0);
+        for (const p of step.keys()) expect(Number(p.split(',')[2])).toBeLessThan(0.0015);
         let loops = 0;
         while (step.size > 0) {
           let p: string | undefined = [...step.keys()][0];
@@ -99,6 +103,14 @@ describe('the apron', () => {
         expect(loops).toBe(1);
       }
     });
+
+  it('is what the set stands on: no blade of grass hangs under the floor', () => {
+    for (const lod of [0, 1, 2] as const)
+      for (const { name, mesh } of compile(boulders, { lod }).parts)
+        for (let i = 2; i < (mesh?.positions.length ?? 0); i += 3)
+          if ((mesh?.positions[i] ?? 0) < -1e-6)
+            throw new Error(`${name} LOD${lod} is under z = 0`);
+  });
 
   it('runs out to a ragged edge, never under the rock', () => {
     const reach = apronReach(createRng(3));

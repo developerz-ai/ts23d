@@ -57,7 +57,58 @@
     }
   },
   "renders": {
-    "hero.png": "1f1d90ac7cda3c14076e71083c56abaa2dc81740ad77d83546a72047ec78cb44",
-    "sheet.png": "b1c7051ab18d72100e0128dbb7772c537c15d814cfe058caed73dc3b24772519"
+    "hero.png": "6b1461d48358f22333feff77b2bf3464f8472843042b86de6f70fc0340b49357",
+    "sheet.png": "4917195f8b6723dbbacd589013db8f235c74891995c82cfe7a0ed64bb1b87fd1"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 1
+      },
+      {
+        "view": "side",
+        "iou": 0.993
+      },
+      {
+        "view": "3/4",
+        "iou": 0.991
+      }
+    ],
+    "focal": {
+      "peakPart": "frame",
+      "peak": [
+        504,
+        117
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "frame",
+          "share": 0.439
+        },
+        {
+          "part": "body",
+          "share": 0.187
+        },
+        {
+          "part": "status_light",
+          "share": 0.135
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.446,
+      "spread": 0.776,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0,
+      "straightShare": 0.94,
+      "taper": -0.001,
+      "shape": "stable"
+    }
   }
 }

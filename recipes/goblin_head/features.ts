@@ -74,14 +74,6 @@ export const WARTS: ReadonlyArray<[V, number]> = [
   [[SK.glabella[0] - 0.03 * H, -0.16 * H, SK.glabella[2] + 0.12 * H], 0.011],
 ];
 
-/** The far LOD's ears: one tapered blade a side from the ear's root to its tip, never thinner
- *  than the coarse cell (the anatomical ear is a 3 mm sheet the far cell cannot hold). */
-export function farEars(cell: number): SculptEdit[] {
-  const root: V = [SK.tragion[0] - 0.012, Math.abs(SK.tragion[1]) - 0.004, SK.tragion[2] + 0.004];
-  const tip: V = [SK.earTip[0], Math.abs(SK.earTip[1]), SK.earTip[2]];
-  return [cone2(root, tip, cell * 0.85, cell * 0.5, { blend: cell * 0.4, color: C.skin })];
-}
-
 /** The mouth slit, corner to centre (left half). */
 export function grinLine(): V[] {
   const a = SK.cheilion;

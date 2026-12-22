@@ -5,11 +5,11 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>77.2k / 16.5k / 3.98k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
-| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>67.4k / 16.2k / 4.39k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
-| [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>40.8k / 11.8k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
-| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>57.2k / 14.3k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
-| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>59.6k / 16.4k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
+| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.1k / 16.5k / 4.08k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
+| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>69.6k / 16.3k / 4.39k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
+| [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>41.1k / 11.7k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
+| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>58.7k / 14.3k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
+| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>59.9k / 16.2k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
 <!-- /t3d:preview -->
 
 **One CC0 anatomical head (MakeHuman hm08), five original characters: a human, an orc, an elf, a
@@ -43,7 +43,8 @@ way a character artist starts from a base mesh and moves big forms before detail
 uneven width; a long cut adds a curtain mass behind the neck under its fall cards), `hair_strands` (cutout
 strand cards over the cap at LOD0/1 in the lock style (`locks`, D461, `hair_locks` strip): dark
 mass cards under narrow clumped locks, swept crown locks hugging the cap (kept 7 cm off the ears: one pushed out by an ear stood straight
-out of the temple, D478), short wisps along the hairline and a few 2.6 cm strays lying close; falls and curtain locks for the long cut, a standing crest, a beard with a moustache
+out of the temple, D478), short wisps along the hairline, short locks combed down in front of the ears to the tragion
+(`../_lib/face/sideburn.ts`; the cap stops above them, so they have no hard edge, and the skin under them is painted in the locks' own tone, at LOD2 the cap's) and a few 2.6 cm strays lying close; falls and curtain locks for the long cut, a standing crest, a beard with a moustache
 lying on its own sculpted locks over the upper lip), `teeth` (only where the lips part),
 `tusk_l` / `tusk_r` (orc), `plinth`.
 
@@ -140,7 +141,7 @@ Anatomy and proportions: `docs/research/head-analysis.md` (measured scan ratios)
 planes → features; raking light to judge forms).
 
 ## Triangle budget (As of 2026-12-22)
-Human 57.2k / 14.3k / 3.8k, orc 59.6k / 16.4k / 3.4k, goblin 40.8k / 11.8k / 2.8k, elf 67.4k / 16.2k / 4.4k, dwarf 77.2k / 16.5k / 4.0k against the bust band of 60k / 12k / 1.5k. The skin is the imported base's head and neck at 18k / 4.6k / 1.8k (`recipes/_lib/face/base-lod.ts`); the clothes are grids with thickness and trims, coarser at each LOD; the hair mass under the cards is coarse. Goblin fits LOD0 and LOD1, human and orc LOD0. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
+Human 58.7k / 14.3k / 3.8k, orc 59.9k / 16.2k / 3.4k, goblin 41.1k / 11.7k / 2.8k, elf 69.6k / 16.3k / 4.4k, dwarf 79.1k / 16.5k / 4.1k against the bust band of 60k / 12k / 1.5k. The skin is the imported base's head and neck at 18k / 4.6k / 1.8k (`recipes/_lib/face/base-lod.ts`); the clothes are grids with thickness and trims, coarser at each LOD; the hair mass under the cards is coarse. Goblin fits LOD0 and LOD1, human and orc LOD0. The hair roots on a closed head: while the neck was cut open, a fifth to a third of the cards grew unseen inside the skull and some came out through the throat.
 
 Budget why: elf and dwarf carry the long fall and the full beard as strand cards (16k–26k at LOD0); at LOD2 the sculpted hair mass folds below a 1.7 cm cell, so 0.8–1.6k of it stays as the far hair, the far skin keeps 1.8k triangles so the face is not a few flat plates, and each outfit stays its own garments at every LOD.
 

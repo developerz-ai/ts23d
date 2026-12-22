@@ -44,42 +44,42 @@
     },
     "lod": {
       "score": 6.5,
-      "reason": "Outline and colour hold (IoU 0.91 to 0.92) and leaves are leaves, not squares, but each is about a metre long at LOD2: one spray stands for a whole leaf mass.",
+      "reason": "Outline and colour hold (IoU 0.91 to 0.92), leaves are leaves, and the bole is one calm brown without a slit at the roots. Each leaf is still about a metre long at LOD2: one spray stands for a whole leaf mass.",
       "fixes": [
         "a foliage cell of small leaves for the far LOD"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean: 32.9k / 6.4k / 396 triangles, 3 draws; most triangles are leaves in the visible shell.",
+      "reason": "QA clean: 32.8k / 6.5k / 396 triangles, 3 draws; most triangles are leaves in the visible shell.",
       "fixes": [
         "cull sprays in the heart of the crown at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "0602a573ee0032b14391d8b61a260d074b56a2b729155439b31967398a8f8cba",
-    "sheet.png": "d4670fba94bf5910d979664d286f41282c6339845b1406ba1c136ddcdbbf2420",
-    "raking.png": "06708b043bafc66196763f36d9d547d7762a8186fbf3415ebe79e02cebe174b5",
-    "raking_detail.png": "963528213194ee8e47a42ef71ba8797d020660b0e6466711a9eb8d9837854d33",
-    "lods.png": "e494fd75e65b7a5321f9d0dd9d2c00551b353bb5af6f29ec54170b100c8c7ffc",
-    "silhouette.png": "7118ffe6d69d7cf3d1b9d1aa33d371f596266dbe664c025f4bf00395556cae5e",
-    "value.png": "c3fc035b64afeb4ab108dfff8a34d6a6358d081352822e6a39e7ec41cc76ddc5",
-    "detail.png": "982cb452d38f2f155db073fc0240ced050212552a1c9f7a1a266fbe9cafdd2c4"
+    "hero.png": "0b70d6393a5806474b5fe3d7fdb87b7d544ad8b3090b850522e3baf03c98ec1f",
+    "sheet.png": "53a0cb899e6fe70d7c6e361f4dc876356da40ac8de71b83a6f1f8dd733bbfc53",
+    "raking.png": "a4eb969ce5b700e7c72e41ac7a20bfbf5386fd50ecd1e0a951b83e16d6f3e468",
+    "raking_detail.png": "f05c337157ec1c677f0ccd0f8c4fa31dab915c3af54afa53c475b89d518c83aa",
+    "lods.png": "81a5fc82d8bba5efc8d49089eaf28054127e866e385472939c3e14c925d2f7c6",
+    "silhouette.png": "b6c7326c11f75748cfde39044ead1d3857cd3182b3eb0160ab1fcbdc2c749252",
+    "value.png": "c8c6fcf0b24d2536f0923cece1e4febcf9a1e91adece0feddb49fcaf76ab00b2",
+    "detail.png": "5476d872378adcd4dbd7f86e390ba44ae227e71cddea7a782405656b41dc8e38"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.906
+        "iou": 0.911
       },
       {
         "view": "side",
-        "iou": 0.912
+        "iou": 0.914
       },
       {
         "view": "3/4",
-        "iou": 0.918
+        "iou": 0.923
       }
     ],
     "focal": {

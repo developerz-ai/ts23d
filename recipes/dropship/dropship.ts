@@ -43,7 +43,8 @@ import {
   tessellate,
   weatherer,
 } from '../_lib/finish/finish.ts';
-import { enamelOn, hullEnamel } from '../_lib/hull/enamel.ts';
+import { enamelOn, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
+import { HULL_RAINED } from '../_lib/hull/rained.ts';
 
 // ── palette: gunmetal two-tone, dark belly, orange accent, yellow/black hazard ──────────────────
 const HULL = hex('#636b71');
@@ -65,6 +66,9 @@ const CANOPY_FAR = hex('#101d28');
 /** What shows behind the canopy glass: the unlit cockpit, matt and near black. */
 const COCKPIT = hex('#0d0f12');
 const STENCIL = hex('#d6d3c8');
+
+/** How much the paint is enlarged at LOD1, where its bands would cost a third of the budget. */
+export const FAR_SPREAD = 3;
 
 /** Hull plates and dark painted fittings, on the calm hull enamel at true scale (`enamelOn`): on
  *  metres of plate the library's painted steel read as rows of black dashes. */
@@ -515,7 +519,12 @@ export const dropship = defineAsset({
     /** Materials at true scale. Matched by authoring colour, so before any wash or baked AO:
      *  a vertex those had darkened matched no rule and stayed on the plain strip. */
     const material = (m: Mesh, edge = ctx.pick([1.5, 2.5, 6])): Mesh =>
-      enamelOn(reproject(restrip(tessellate(m, edge), RULES)), hullEnamel(lod), PAINTS);
+      enamelOn(
+        reproject(restrip(tessellate(m, edge), RULES)),
+        lod === 2 ? HULL_ENAMEL_FAR : HULL_RAINED,
+        PAINTS,
+        lod === 1 ? FAR_SPREAD : 1,
+      );
     /** Landing-pad dirt on the belly and gear, dust on top. `at`: where a part built about its
      *  own pivot sits, so the dirt is read at its height over the ground (read about the pivot,
      *  it browned the nacelles from the middle down and filled their louvres). */
@@ -777,13 +786,17 @@ export const dropship = defineAsset({
           ),
         );
     }
+    // Rolled plate: the outside runs forwards from the lip; at LOD0 the bore runs back to it first,
+    // 2 cm in, for whoever looks up the pipe.
+    const skin: Vec2[] = [
+      [0.38, -0.32],
+      [0.34, -0.2],
+      [0.3, 0.05],
+      [0.22, 0.3],
+    ];
+    const bore = skin.slice(1).map(([r, x]): Vec2 => [r - 0.02, x]);
     const nozzle = lathe({
-      profile: [
-        [0.22, 0.3],
-        [0.3, 0.05],
-        [0.34, -0.2],
-        [0.38, -0.32],
-      ],
+      profile: lod === 0 ? [...bore.reverse(), ...skin] : skin,
       segments: ctx.pick([14, 10, 6]),
       color: METAL,
       axis: 'x',
@@ -873,7 +886,12 @@ export const dropship = defineAsset({
     // Far, the canopy is its colour: opaque panes in the tone the smoked glass shows over the
     // cockpit shade (no glass draw, no shade sheet under it).
     if (lod === 2) ctx.part('canopy', merge(glass));
-    else part('canopy', merge(glass), { surface: 'glass' });
+    else
+      part('canopy', merge(glass), {
+        surface: 'glass',
+        // The frames that hold the panes 1 cm over the nose are LOD0's.
+        ...(lod === 1 ? { connect: { as: 'rest', to: 'canopy_shade' } } : {}),
+      });
     if (backing.length) ctx.part('canopy_shade', merge(backing));
     if (lod === 0) {
       // Panel seams (small): dark 3 cm lines around the skin at frame stations.
@@ -1232,7 +1250,7 @@ export const dropship = defineAsset({
             at: [0, 0, 1.28],
             motion: { kind: 'spin', axis: [0, 0, 1], rps: 6 },
           },
-          podAt,
+          [podAt[0], podAt[1], podAt[2] + 1.28],
         );
       }
       part(
@@ -1467,7 +1485,7 @@ export const dropship = defineAsset({
         motion: { kind: 'sway', axis: [0, 1, 0], degrees: 12, hz: 0.2 },
         clearOf: ['turret'], // the gun's trunnion housing sits inside the turret ball
       },
-      [8.55, 0, 1.4],
+      [8.55 + 0.12, 0, 1.6 - sink - 0.2],
     );
     ctx.socket('muzzle_gun', {
       kind: 'mount',

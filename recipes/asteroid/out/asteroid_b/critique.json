@@ -1,11 +1,11 @@
 {
   "asset": "asteroid_b",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 6.5,
-      "reason": "The roundest of the three; broken edges help, crystals do most of the work.",
+      "reason": "The roundest of the three; broken edges and crystals do the work.",
       "fixes": [
         "a flat broken face on one side"
       ]
@@ -18,17 +18,17 @@
       ]
     },
     "materials": {
-      "score": 6.5,
-      "reason": "Stony rubble, and a net of veins that joins up and darkens into the rock. The large ore patch by the crystals is too bright and flat.",
+      "score": 7.3,
+      "reason": "Stony rubble in brown and blue-grey blocks, a net of gold seams, crystals with depth painted in. The far ore's mottling is coarse.",
       "fixes": [
-        "less ore in the widest patch"
+        "finer, more directional metal in the ore"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Facets and creases between the veins; the crater floors are soft.",
+      "score": 7.5,
+      "reason": "Big flat breaks, ledges and loose blocks between the seams; reads as rock from any side.",
       "fixes": [
-        "small craters and grooves inside the big ones"
+        "small craters and grooves inside the big one"
       ]
     },
     "wear": {
@@ -39,29 +39,29 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "Outline (IoU 0.87 to 0.91), colour and crystals hold at the switch, but the net of veins, what names this variant, is gone.",
+      "score": 6.8,
+      "reason": "Far off, planes of different value and three broad gold seams keep it from being a ball, though it is the roundest of the three. The seams end abruptly where a plane ends.",
       "fixes": [
-        "a hint of the vein net at LOD2"
+        "taper the ends of the far seams"
       ]
     },
     "technical": {
-      "score": 6.5,
-      "reason": "QA clean. About 17.7k/1.8k/0.31k triangles: still over the rock band, under its recorded ratchet.",
+      "score": 7,
+      "reason": "QA clean, 14.6k/1.3k/0.4k triangles, over the rock band at LOD0 and LOD2 for a reason the README gives.",
       "fixes": [
         "coarser cells away from craters and cracks"
       ]
     }
   },
   "renders": {
-    "hero.png": "bbc00639fba53ad1327395346d186ab0c05c3141b73302199274f950b64b3f3b",
-    "sheet.png": "3215b147aef45e27ff4d8a92b964913679f0b05a8f8d86bf64e6fadc06ae6c01",
-    "raking.png": "c4b40bf8cb97c27e2d1bb93163e7075f4fb5f4c7d6691796812981a9ae1986c3",
-    "raking_detail.png": "779cc5827ca8234b2f45d34c44b17c8b1723b7d5847b06fc600a75ee690775f9",
-    "lods.png": "df5df361bdbb01b267055d96a65e3993d20a7142f8f45197fee927ab5e262357",
-    "silhouette.png": "2768b41715ed849fa0c5a40f855ac0d9f47fc4e49f4788c389172b73b437de09",
-    "value.png": "318befc4c6da0b99cc38378ef9c670a240c7c70aff7d9e0a9555838241df67cc",
-    "detail.png": "055373fb439d2eff58129de4d608c6962addc49e6447959833f1f7d940babb1e"
+    "hero.png": "4f6f66a59cacc6037eebbfa534e1b8aea404a8e3b1f0d2038a8496c43b4bae48",
+    "sheet.png": "d3e9ab815ac56ebf9ee4d9d83091650d7ea1a08458b4968bc912480b90655d96",
+    "raking.png": "56db20ee7a22d91dbfce69d6243469b27c63232a0a9a07915c8cd8711ba86b8a",
+    "raking_detail.png": "c9c361aad0a26af13adfd7b26bdcb862d535d640a39ef2912cafdae8695a89d0",
+    "lods.png": "a9fa2a3fc47d75c197a772e4f7188b42a8d94186addccbbe06c1e20361fff213",
+    "silhouette.png": "3b61f8f035b95cb7a65479c05aa545e7ddd22c5c704b051971484b6aa25f5364",
+    "value.png": "b3da6fb7ca0dbc6d8930c2fa186f52c3dd5d096dbf27a870f45b9ea533c33e9c",
+    "detail.png": "468bf49aeb514830b5f06cfe81ed4f20f8e478468174d8b3d3e2556de3cb731b"
   },
   "metrics": {
     "silhouette": [
@@ -71,47 +71,47 @@
       },
       {
         "view": "side",
-        "iou": 0.906
+        "iou": 0.877
       },
       {
         "view": "3/4",
-        "iou": 0.887
+        "iou": 0.884
       }
     ],
     "focal": {
-      "peakPart": "ore_veins",
+      "peakPart": "ore_crystals",
       "peak": [
-        309,
-        174
+        556,
+        231
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "ore_crystals",
-          "share": 0.38
+          "part": "rock",
+          "share": 0.44
         },
         {
-          "part": "rock",
-          "share": 0.331
+          "part": "ore_crystals",
+          "share": 0.431
         },
         {
           "part": "ore_veins",
-          "share": 0.289
+          "share": 0.129
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.66,
-      "spread": 0.559,
+      "share": 0.54,
+      "spread": 0.569,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.39,
-      "straightShare": 0.397,
-      "taper": 0,
-      "shape": "aggressive"
+      "acuteShare": 0.274,
+      "straightShare": 0.368,
+      "taper": -0.256,
+      "shape": "friendly"
     }
   }
 }

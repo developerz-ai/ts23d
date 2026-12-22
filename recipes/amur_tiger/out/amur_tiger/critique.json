@@ -1,32 +1,32 @@
 {
   "asset": "amur_tiger",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Heavy head, deep chest, level back and hooked tail; from above the waist is straight, no longer an hourglass.",
+      "score": 7,
+      "reason": "Heavy head with a domed forehead, deep chest, hooked tail. From above the trunk steps in behind the shoulders.",
       "fixes": [
-        "raise the head a little: the hero pose hangs it below the shoulder"
+        "fill the loin from above"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "2.2 m of head and body on a 1 m stance matches the sourced male; the hind legs are slightly thin beside the forequarters.",
+      "reason": "2.2 m of head and body on a 1 m stance matches the sourced male; the hind legs are thin beside the forequarters.",
       "fixes": [
         "fuller thighs"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Paler ochre with hair-by-hair value and lifted cards: the hide reads as short fur at hero distance. In raking light the shoulder is still smooth paint, and tail and ears have no fur.",
+      "reason": "The short coat runs down the forearm and over the hock to the pastern. Tail, ears, muzzle and the feet are bare, and the skull’s crown looks combed flat.",
       "fixes": [
         "cards on the tail and in the ear cups"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Ruff locks, whiskers, brow spots and stripes that run on through the coat. The white brow spots sit on the head like beads.",
+      "reason": "Ruff locks, whiskers, stripes that run on through the coat. The brow spots sit on the head like beads and the brow bars are clipped blots.",
       "fixes": [
         "flatten the brow spots into the fur"
       ]
@@ -39,65 +39,66 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 carries a dozen narrow tapered stripes a side in place of six fat bands; none on the legs, tail or over the spine.",
+      "score": 6,
+      "reason": "LOD2’s stripes lie in the coat now, waver a little and fade out at both ends; their sides are still clean edges, none on legs or tail, and the shell between them is smooth.",
       "fixes": [
-        "two leg bands and tail rings at LOD2"
+        "two leg bands and tail rings at LOD2",
+        "fur in the far flank’s texture"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 148k / 29.9k / 2.99k, inside the band.",
+      "reason": "QA PASS at 149k / 29.4k / 2.98k, inside the band.",
       "fixes": [
-        "LOD0 is close to its ceiling: coarser cells on the belly"
+        "LOD0 and LOD2 are at their ceilings"
       ]
     }
   },
   "renders": {
-    "hero.png": "a55a111becdfff000e9eaf0e0f1e1574279f47b1e394e6abff5ba266ef9b3f80",
-    "sheet.png": "621690c2d797274734197600f5145319686d16145551dd1c8da082137d1147f4",
-    "raking.png": "77c556937d8e1ff061056aea444fc98c4357153525a224109ee370c6ae7395ee",
-    "raking_detail.png": "9f3ac3e66edda4e24dd5212dec573d39ee84f81e2a2c207cefb803dbc579d635",
-    "lods.png": "1e14351ffbc6ceb0f457ce6c48af7837d1748a84c616210b96fae1d15ce964c6",
-    "silhouette.png": "88d2bf621791febac8f195db0272f16474c3a5d1361f81a016822949566b9f07",
-    "value.png": "31c5acc624557edf27985c6e4818cec31bf698ee1774293807224fbc71a56331",
-    "detail.png": "d9210abd273c85ec4c7d8dbc32414e15503b46259f41d1f96c922aebe17d78b3"
+    "hero.png": "bd2301fea44c82bef22c3124833736facf8ee4f2806ccd743970b30b1fb73b94",
+    "sheet.png": "4261c8ef30caf24763de91863c7da020f823f3afc42b6db67582583162fd4fb8",
+    "raking.png": "bf0af4f414ac470ab8634af7735d7c2421f649195bd1fc070ba5c66389586f45",
+    "raking_detail.png": "f17a18440a3ffef04abb60fc158bf47222317526be1c03d21afced986743b9df",
+    "lods.png": "d896f70bd0baf30cfc4a736c7984833df0252cb6e8afe8d7660a73f186e020aa",
+    "silhouette.png": "f600e04e802f5916155452dbe1c8072c105bbc3a742b7300ab3e9f2a68413fe7",
+    "value.png": "e446eace4675fac7300e8871fcf4aebf4434c38468181f84069b833e14967419",
+    "detail.png": "fdd05a141686ee8e1ced6a103fab4310fc5225b03c5c64a93bb756dc56275ec9"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.943
+        "iou": 0.923
       },
       {
         "view": "side",
-        "iou": 0.914
+        "iou": 0.901
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.934
       }
     ],
     "focal": {
       "peakPart": "head_fur",
       "peak": [
         534,
-        180
+        190
       ],
-      "focalShare": 0.507,
-      "focalArea": 0.212,
+      "focalShare": 0.431,
+      "focalArea": 0.216,
       "top": [
         {
-          "part": "head_fur",
-          "share": 0.347
-        },
-        {
           "part": "fur",
-          "share": 0.308
+          "share": 0.487
         },
         {
-          "part": "head",
-          "share": 0.16
+          "part": "head_fur",
+          "share": 0.373
+        },
+        {
+          "part": "body",
+          "share": 0.058
         }
       ],
       "declared": [
@@ -105,24 +106,24 @@
       ]
     },
     "rest": {
-      "share": 0.111,
-      "spread": 0.452,
+      "share": 0.057,
+      "spread": 0.369,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.24,
+      "rise": 0.244,
       "bands": [
-        0.31,
-        0.326,
-        0.353,
-        0.436,
-        0.495
+        0.318,
+        0.325,
+        0.355,
+        0.439,
+        0.504
       ]
     },
     "shape": {
-      "acuteShare": 0.024,
-      "straightShare": 0.524,
-      "taper": -0.492,
+      "acuteShare": 0.022,
+      "straightShare": 0.519,
+      "taper": -0.473,
       "shape": "stable",
       "declared": "friendly"
     }

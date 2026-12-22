@@ -5,9 +5,9 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A two-step stand with ten separate shapes on it.",
+      "reason": "A two-step plinth with ten separate shapes on it.",
       "fixes": [
-        "a rounder stand"
+        "a rounder plinth"
       ]
     },
     "proportions": {
@@ -19,14 +19,14 @@
     },
     "materials": {
       "score": 7.5,
-      "reason": "Paints, velvet, brushed metal, ice and jelly read as themselves, and the chequered cards show what glass bends. The heat-tinted tube is plain grey in the path-traced hero, which does not render iridescence.",
+      "reason": "Paints, velvet, brushed metal, ice and jelly read as themselves, and the chequered cards show what glass bends. The heat-tinted tube is one purple, not the straw to blue of a real exhaust.",
       "fixes": [
-        "iridescence in src/render/path"
+        "a thickness texture for the tube's gradient"
       ]
     },
     "detail": {
       "score": 7.5,
-      "reason": "Labels name the look and the extension; the stand itself is plain.",
+      "reason": "Labels name the look and the extension; the plinth itself is plain.",
       "fixes": [
         "a rounded nosing on the steps"
       ]
@@ -54,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "657c3236f08b526c75d3a1ddb43f6ce8e07b3ab84a69ce21add4aee13719dfa1",
-    "sheet.png": "9a5fd626e41ec70fdd51f399364e22538545c1f2d0fd32079faf229807f9bd61",
-    "raking.png": "67e0d461a496d62953caf473ef29edb39539caaf7594677a4429bd2447c100b8",
-    "raking_detail.png": "0bb81cc91c18e08f271cdf552097f0508579e5a41c3c99e1601551dfa656d2b0",
-    "lods.png": "2f730b41d0f07046e040216ea5569f953ba113abf80bbceede64533d9a473cc4",
-    "silhouette.png": "35a0e5562dbf0a3a4879b196fd71313dbbf174219aa33856042b262351fb0a39",
-    "value.png": "5bca24f5f13e14754d2341ad66ece156072cf113932ef642dc361a02a982d72d",
-    "detail.png": "97256d3a79a456f47e305afe776bbfe92c124007bf227a56d56ec2f35facaf9b"
+    "hero.png": "da4ee9d8da18205e516f80c0aa3d6f0d1c4dbb55032ca3be086b45366bd0e4ac",
+    "sheet.png": "056b34c693a4b09b76d71854e0705c4a67c49901093535a89b56f7fa1a142e3f",
+    "raking.png": "facea44abfdc249f985c1a93e68616e92163f3ba542374787abbe3810e97bbc7",
+    "raking_detail.png": "330c014d31b54e2bbf68d5d70e1a96ae7ea96fd672081a0e6a8b536ed3b222cc",
+    "lods.png": "ba2dfb28139e1ed7f565c3ac42f27ff18b7e49c183acb2388cf3d5e80bfe7b5d",
+    "silhouette.png": "611c73222a50788577aa4c1dc110307a76d6564b19f4a025094b8c2ffe15c4e8",
+    "value.png": "d5fd40be7616e1dcfa86f620392085a2b8e2c0c47e7bce3ecbe1fdaba77ce1bb",
+    "detail.png": "9640fd08e4c876431eb5e4d4bbfe60b0c337f75d22cc314657d2e49f0843a7d9"
   },
   "metrics": {
     "silhouette": [
@@ -89,15 +89,15 @@
       "top": [
         {
           "part": "card_water",
-          "share": 0.432
+          "share": 0.433
         },
         {
           "part": "card_jelly",
-          "share": 0.307
+          "share": 0.306
         },
         {
           "part": "card_ice",
-          "share": 0.151
+          "share": 0.152
         }
       ],
       "declared": []
@@ -108,7 +108,7 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.068,
+      "acuteShare": 0.07,
       "straightShare": 0.712,
       "taper": 0.502,
       "shape": "stable"

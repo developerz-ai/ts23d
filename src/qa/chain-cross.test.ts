@@ -103,9 +103,9 @@ describe('chain-cross', () => {
 
   it('reads a very heavy skin in linear time', () => {
     const asset = heavySkin(100_000);
-    const start = performance.now();
+    const start = process.cpuUsage();
     expect(chainCrossFindings(asset)).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(3000);
+    expect(process.cpuUsage(start).user).toBeLessThan(3_000_000);
   }, 60_000);
 
   it('fails an arm swung through another', () => {

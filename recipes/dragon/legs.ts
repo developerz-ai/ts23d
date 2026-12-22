@@ -209,7 +209,8 @@ export function legsLowpoly(): Mesh {
   const left = merge([
     skinTube(foreChain(2), { sides: 6, color: c }),
     skinTube(hindChain(2), { sides: 6, color: c }),
-    blob([0.72, 0.72, 1.2], [0.32, 0.22, 0.45], { ...o, rotate: [0, -30, 0] }),
+    // Along their bones: the upper arm runs down and back (39°), the thigh down and forward.
+    blob([0.72, 0.72, 1.2], [0.32, 0.22, 0.45], { ...o, rotate: [0, 39, 0] }),
     blob([-1.12, 0.62, 1.32], [0.56, 0.28, 0.5], { ...o, rotate: [0, -30, 0] }),
     blob([f.palm[0] + 0.1, f.palm[1], 0.1], [0.3, 0.24, 0.11], {
       rings: 3,

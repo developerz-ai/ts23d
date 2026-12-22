@@ -68,7 +68,7 @@ function footMesh(f: FootDef, lod: number): { foot: Mesh; claws: Mesh } {
         shape: 'roundCone',
         at: root,
         to: knuckle,
-        size: [0.058 * k, 0.046 * k],
+        size: [0.058 * k, 0.048 * k],
         color: skin,
         // Webbed toe roots: a soft cleft between neighbours, not a fold.
         blend: 0.14,
@@ -77,7 +77,7 @@ function footMesh(f: FootDef, lod: number): { foot: Mesh; claws: Mesh } {
         shape: 'roundCone',
         at: knuckle,
         to: tip,
-        size: [0.046 * k, 0.032 * k],
+        size: [0.048 * k, 0.041 * k],
         color: skin,
         blend: 0.1,
       },
@@ -88,10 +88,11 @@ function footMesh(f: FootDef, lod: number): { foot: Mesh; claws: Mesh } {
         base,
         dir: [d[0], d[1], 0.3],
         down: [0, 0, -1],
-        length: 0.2 * k,
-        radius: 0.027 * k,
+        // A digging claw that carries weight: as thick at the root as the toe it grows from.
+        length: 0.135 * k,
+        radius: 0.041 * k,
         segments: [8, 4, 2][lod] ?? 2,
-        curl: 58,
+        curl: 62,
         colors: [C.claw, C.horn, C.hornMid],
       }),
       [8, 5, 3][lod] ?? 3,
@@ -102,7 +103,7 @@ function footMesh(f: FootDef, lod: number): { foot: Mesh; claws: Mesh } {
         recolour(claw, (c, p) => muddy(c, [p[0], p[1], p[2] + 0.05], 0)),
         base,
         d,
-        0.2 * k,
+        0.135 * k,
       ),
     );
   });

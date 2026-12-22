@@ -51,11 +51,14 @@ interface NeuralAdapter {
   run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>>; // { result, model, server? }
   readonly paid?: boolean;                        // a billed service: bun run t3d neural run prices every job
   estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>; // credits; NaN → needs --yes-spend
+  held?(job: NeuralJob): boolean | Promise<boolean>; // paid for by an earlier run: priced at 0, sent with resumeOnly
   balance?(): Promise<{ readonly balance: number }>;
 }
 ```
 
 Write your own in a few lines: map the request to your server, return outputs as bytes + mime. `runJob(adapter, job)` checks the inputs against their bytes, runs it and validates every output.
+
+An adapter with `held` must obey `job.resumeOnly`: fetch the result that is waiting, or throw. Another run may have fetched it since the job was priced, and a new one would be bought unpriced.
 
 ### `t3d-neural/1` (http adapter)
 

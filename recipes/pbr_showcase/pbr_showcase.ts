@@ -76,7 +76,7 @@ export const pbr_showcase = defineAsset({
     };
     const bevel = ctx.pick([0.01, 0.006, 0]);
     ctx.part(
-      'stand',
+      'plinth',
       merge([
         box({ size: [1.5, WIDE + 0.2, SLAB], at: [0.1, 0, 0], color: STAND, bevel }),
         box({
@@ -156,7 +156,7 @@ export const pbr_showcase = defineAsset({
             }),
           );
       ctx.part(`card_${e.id}`, merge(squares), {
-        connect: { as: 'rest', to: 'stand', why: 'the card is stuck to the riser' },
+        connect: { as: 'rest', to: 'plinth', why: 'the card is stuck to the riser' },
       });
     });
   },

@@ -23,18 +23,34 @@ const up = (z: number): number => z - 0.72;
  * that lie on the skirt's own folds and part toward the hem.
  */
 function apron(lod: Lod, on: Surface): Mesh {
-  if (lod === 2)
-    return panel({
-      lod,
-      on,
-      from: up(0.735),
-      to: up(1.0),
-      half: [0.7, 0.75],
-      lift: [0.014, 0.012],
-      rows: 1,
-      cols: 2,
-      color: WAXED,
-    });
+  if (lod === 2) {
+    // Ring to ring of the far torso, so a single quad lies on it: skirt, bib, and the halter's straps.
+    const flat = (
+      from: number,
+      to: number,
+      half: readonly [number, number],
+      centre: number,
+      cols: number,
+    ): Mesh =>
+      panel({
+        lod,
+        on,
+        from: up(from),
+        to: up(to),
+        half,
+        centre,
+        lift: 0.014,
+        rows: 1,
+        cols,
+        color: cols === 1 ? LEATHER : WAXED,
+      });
+    return merge([
+      flat(0.735, 1.0, [0.7, 0.75], 0, 2),
+      flat(1.0, 1.31, [0.75, 0.56], 0, 2),
+      flat(1.31, 1.45, [0.14, 0.16], 0.6, 1),
+      flat(1.31, 1.45, [0.14, 0.16], -0.6, 1),
+    ]);
+  }
   // Proud at the belt, where the coat blouses out under it.
   const bib = panel({
     lod,

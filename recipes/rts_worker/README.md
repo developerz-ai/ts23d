@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>8.62k / 2.8k / 370 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
+| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>8.81k / 2.8k / 378 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -22,8 +22,11 @@ a solid team block).
 
 The coat's skirt hangs from the belt (`../_lib/rts/skirt.ts`): rounded folds with shaded valleys
 that deepen toward an uneven hem, hollow between the legs, a lapped vent on either side. The apron,
-waxed and stiffer, splits into two flaps that lie on it. It was a lofted bell with a flat board in
-front, and read as a stiff cone; far away (LOD2) it still is one, of 60 triangles.
+waxed and stiffer, splits into two flaps that lie on it, and is dark with work from the belly down.
+The sleeves crease at the elbow and end in a cuff under the gauntlet; the trousers are dark drill,
+muddy to mid-shin, so from the command view he is three values: red hat, olive coat, dark legs. Far
+away (LOD2) the skirt is a bell again, of 60 triangles, with the apron's bib and its two straps on
+it.
 
 ## Specs
 | Dimension | Value (m) | Source |

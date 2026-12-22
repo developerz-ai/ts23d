@@ -1,7 +1,7 @@
 {
   "asset": "svg_showcase",
   "reviewer": "agent",
-  "overall": 7.5,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -18,8 +18,8 @@
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Steel, clay, enamel and beech separate. The plinth's walnut is blocky at preview resolution.",
+      "score": 6.5,
+      "reason": "Steel, clay, enamel and beech separate. The plinth's walnut breaks into blocks in the close-up.",
       "fixes": [
         "a finer wood strip for the plinth"
       ]
@@ -39,9 +39,10 @@
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "All three hold their outline; the inlaid drawings go at LOD2 and the jar turns angular.",
+      "score": 6.5,
+      "reason": "All three hold their outline, but the pale inlaid drawings, half of the picture's focal contrast, vanish at LOD2 and the jar turns angular.",
       "fixes": [
+        "the four outlines as flat shapes at LOD2, without the words",
         "12 segments on the jar at LOD2"
       ]
     },
@@ -54,14 +55,14 @@
     }
   },
   "renders": {
-    "hero.png": "0b5423a555646bd4761fd15c6d70c2ff00c1399d1f32e5494095ea79e76bd19f",
-    "sheet.png": "287d5e98dca497c15e53e63313e6b1832666421c08a7794796c678bcd8390209",
-    "raking.png": "f4edbe98369ca46412665526095bc49c2ca99522e128b0fa8e90acc625f7cb9c",
-    "raking_detail.png": "cab09073cf23fee2a2e8fdb16670e62ed247ae4fbfd214c3e86cdaca3608cdb7",
-    "lods.png": "d5d825bd6696dae762949e0eb702f81a41f85448a088157df94d12cd3283b329",
+    "hero.png": "25c76dc2a93bafe0ecd4d495690a424663ffc80458704314cdb2afd7ac5f474b",
+    "sheet.png": "6ec30bcf5a45e4c864e0ec4d1218adc9ec654dcbcc34ab6a3cac3bfd0aa9c6ee",
+    "raking.png": "a642643f42d6d5ca6401ca550218bea5c3d55c7cbcb596c980e2fbdb4f1f9b45",
+    "raking_detail.png": "f1002d69fdb4ec272330d18d5de420a4c2117f443298f2fb3fabb8fa894e8db1",
+    "lods.png": "ecad61f5b87ca581622d4f4f4aed35117c2c77b2089e9fc93b77c71ef9b1e45d",
     "silhouette.png": "e68f43f79329a07c49bc0f8f6f307b272e07011b25a70ba9ca6c5b57f34fd029",
-    "value.png": "c58a5e93c96c17dc7894918a6854491b27587d00e4138850db3cef4be6073009",
-    "detail.png": "326c27660a86603a4580d5516fd7e62e10e396f7bef6f099ea71c6c6647b9813"
+    "value.png": "ac51972e977e6e49646177b909aeb924bcaa7d8b223307f72e48a8b6b235705f",
+    "detail.png": "11a9ccf15e82393d7604ab95cfeaded0de061db6d1f9d1c788ca686f70d11e00"
   },
   "metrics": {
     "silhouette": [
@@ -81,23 +82,23 @@
     "focal": {
       "peakPart": "drawings",
       "peak": [
-        183,
-        291
+        176,
+        282
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "drawings",
-          "share": 0.496
+          "share": 0.489
         },
         {
           "part": "plinth",
-          "share": 0.481
+          "share": 0.488
         },
         {
           "part": "gear",
-          "share": 0.022
+          "share": 0.023
         }
       ],
       "declared": []

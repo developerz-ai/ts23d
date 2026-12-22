@@ -62,13 +62,18 @@ export function hardHat(lod: Lod): Mesh {
     lod === 2
       ? [0.2, 0.74]
       : Array.from({ length: SEG(lod, 5, 3, 1) }, (_, j) => (0.92 * (j + 1)) / SEG(lod, 5, 3, 1));
+  // The far head has fewer sides and a lower crown: the shell draws in until it sits on it, as tall.
+  const shell = (a: number, up: number): Vec3 => {
+    const [x, y] = dome(a, up, lod === 2 ? -0.018 : 0);
+    return [x, y, dome(a, up)[2]];
+  };
   return loft({
     rings: [
       ...(lod < 2 ? [ring((a) => dome(a, 0, -0.014))] : []),
       ring((a) => brim(a, 1, -0.006)),
       ...(lod < 2 ? [ring((a) => brim(a, 0.98, 0.004))] : []),
       ...(lod < 2 ? [ring((a) => brim(a, 0.06, 0.012))] : []),
-      ...ups.map((up) => ring((a) => dome(a, up))),
+      ...ups.map((up) => ring((a) => shell(a, up))),
     ],
     color: TEAM,
     capEnd: true,

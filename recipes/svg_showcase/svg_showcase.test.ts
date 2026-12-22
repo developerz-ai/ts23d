@@ -1,8 +1,18 @@
 // The card's claim is "this drawing became that solid". Failure first: the head it used to carry
 // was mostly hand sculpting over a boxy hull, so it showed what drawings are bad at.
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, type Mesh, svgShape, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  type Bounds,
+  boundsOf,
+  compile,
+  type Mesh,
+  svgShape,
+  type Vec3,
+  worldMeshes,
+} from '@developerz.ai/ts23d';
+import * as drawings from './drawings.ts';
 import { CAR_FRONT, CAR_SIDE, CAR_TOP } from './drawings.ts';
+import { inlays } from './plinth.ts';
 import { AXLES, svg_showcase, toyCar, WHEEL_R } from './svg_showcase.ts';
 
 /** How many times a line across the car (along Y) at (x, z) goes through its skin. */
@@ -72,25 +82,58 @@ describe('the toy car', () => {
   });
 });
 
+describe('the drawings', () => {
+  it('look the same in a browser, holes too: one path each, filled even-odd', () => {
+    // Shapes drawn over one another only make holes here; a browser paints them solid.
+    for (const svg of Object.values(drawings))
+      if (typeof svg === 'string') {
+        expect(svg.match(/<(path|circle|ellipse|rect|polygon|polyline)\b/g)).toEqual(['<path']);
+        if (svgShape(svg, { scale: 1 }).contours.length > 1)
+          expect(svg).toContain('fill-rule="evenodd"');
+      }
+    expect(svgShape(drawings.GEAR, { scale: 1 }).contours.length).toBe(6);
+  });
+});
+
+describe('the inlays', () => {
+  it('draw the axis against the straight edge of the half profile that spins about it', () => {
+    for (const lod of [0, 1] as const) {
+      const { positions: p } = inlays(lod);
+      const near: (readonly [number, number])[] = [];
+      for (let i = 0; i < p.length; i += 3)
+        if (Math.abs(p[i + 1] ?? 0) < 0.03 && (p[i + 2] ?? 0) > 0.05)
+          near.push([p[i + 1] ?? 0, p[i + 2] ?? 0]);
+      // The axis stands over the drawing and under it: its ends are the highest and lowest points.
+      const [low, high] = [Math.min(...near.map((q) => q[1])), Math.max(...near.map((q) => q[1]))];
+      const isAxis = (z: number): boolean => z < low + 1e-6 || z > high - 1e-6;
+      const axis = Math.max(...near.filter((q) => isAxis(q[1])).map((q) => q[0]));
+      const edge = Math.min(...near.filter((q) => !isAxis(q[1])).map((q) => q[0]));
+      expect(axis).toBeCloseTo(edge, 5);
+    }
+  });
+});
+
 describe('the board', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: every exhibit stands inside the plinth's top, clear of its neighbours`, () => {
-      const parts = compile(svg_showcase, { lod }).parts;
-      const box = (name: string) => {
-        const p = parts.find((q) => q.name === name);
-        if (!p?.mesh) throw new Error(`no part '${name}'`);
-        const b = boundsOf(p.mesh);
-        return { b, at: p.at };
+      // As placed: every part turned and moved to where it stands.
+      const world = worldMeshes(compile(svg_showcase, { lod }).parts);
+      const box = (name: string): Bounds => {
+        const m = world.get(name);
+        if (!m) throw new Error(`no part '${name}'`);
+        return boundsOf(m);
       };
-      const top = box('plinth').b;
-      const [gear, amphora] = [box('gear').b, box('amphora').b];
+      const top = box('plinth');
+      const [gear, amphora] = [box('gear'), box('amphora')];
       expect(gear.min[1]).toBeGreaterThan(top.min[1]);
       expect(gear.max[1]).toBeLessThan(amphora.min[1]);
       expect(Math.abs(gear.min[2] - top.max[2])).toBeLessThan(0.004);
-      // The car is turned about its own pivot: its half diagonal bounds it.
-      const car = box('car_body');
-      const reach = Math.max(-car.b.min[0], car.b.max[0]);
-      expect(car.at[1] - reach).toBeGreaterThan(amphora.max[1]);
-      expect(car.at[1] + reach).toBeLessThan(top.max[1] + 0.02);
+      for (const car of [box('car_body'), box('car_wheels')]) {
+        expect(car.min[1]).toBeGreaterThan(amphora.max[1]);
+        expect(car.max[1]).toBeLessThan(top.max[1]);
+        expect(car.min[0]).toBeGreaterThan(top.min[0]);
+        expect(car.max[0]).toBeLessThan(top.max[0]);
+      }
+      expect(Math.abs(box('car_wheels').min[2] - top.max[2])).toBeLessThan(0.004);
     });
 });

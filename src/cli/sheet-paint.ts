@@ -18,16 +18,20 @@ import type { Pngs, SheetStore } from './sheet-store.ts';
 import { baseTexels, layRows, type Maps, PROJECT_ROWS, rowTexels } from './sheet-texels.ts';
 
 export interface EncodedSheet {
-  readonly pngs: Pngs;
+  /** Encoded when asked for, unless that is done: seconds, for a caller that may not need them. */
+  pngs(): Promise<Pngs>;
   /** `rowTexels` of its project rows, and `base`. */
   readonly texels: ReadonlyMap<string, string>;
 }
 
 /** Rows of other assets, on the sheet they are on now. */
 export interface Theirs {
-  /** Row → its texels as recorded; undefined: nobody recorded them. */
-  readonly rows: ReadonlyMap<number, string | undefined>;
-  /** That sheet, decoded: its caller may write on it. */
+  readonly rows: readonly number[];
+  /** What was recorded of that sheet when it was written: `rowTexels` of all its rows, and `base`. */
+  readonly recorded: ReadonlyMap<string, string>;
+  /** Its files as they are. */
+  files(): Promise<Pngs>;
+  /** Decoded: the caller may write on them. */
   maps(): Promise<Maps>;
 }
 
@@ -62,11 +66,11 @@ async function compose(
   rows: readonly number[],
   base: string | undefined,
   store: SheetStore | undefined,
-  theirs: Theirs | undefined,
+  theirs: { readonly rows: readonly number[]; readonly maps: Maps } | undefined,
 ): Promise<Maps> {
   const { size } = sheet;
   const mine = paintedRegions(sheet, []);
-  const there = await theirs?.maps();
+  const there = theirs?.maps;
   if (there && base !== undefined && baseTexels(there, size) === base) {
     layRows(there, mine, size, rows);
     return there;
@@ -79,38 +83,53 @@ async function compose(
   const own = near
     ? maps
     : { albedo: maps.albedo.slice(), normal: maps.normal.slice(), orm: maps.orm.slice() };
-  layRows(own, there, size, [...theirs.rows.keys()]);
+  layRows(own, there, size, theirs.rows);
   return own;
 }
 
-/** The PNGs of `sheet`, whose project rows are `rows`, together with `theirs`. */
+/** The texels that `theirs` rows have. The record is believed only while the files are the very ones
+ *  that were kept with it: over a sheet somebody drew on since, it would bring back the old rows. */
+async function shownRows(theirs: Theirs, size: number, store: SheetStore | undefined) {
+  const recorded = new Map(theirs.recorded);
+  recorded.delete('base');
+  if (await store?.holds(recorded, await theirs.files())) return { texels: recorded };
+  const maps = await theirs.maps();
+  return { texels: rowTexels(maps, size, theirs.rows), maps };
+}
+
+/** The sheet whose project rows are `rows`, together with `theirs`. */
 export async function encodeSheet(
   sheet: PaintedSheet,
   rows: readonly number[],
   o: EncodeOptions = {},
 ): Promise<EncodedSheet> {
   const { size } = sheet;
+  const { theirs } = o;
   const store = storeFor(sheet, o.store);
   const base = await store?.base();
-  const recorded = [...(o.theirs?.rows ?? [])];
-  const wanted = rowTexels(paintedRegions(sheet, []), size, rows);
-  for (const [r, texels] of recorded) if (texels !== undefined) wanted.set(String(r), texels);
-  const complete = wanted.size === rows.length + recorded.length;
-  const hit = base !== undefined && complete ? await store?.find(wanted) : undefined;
-  if (base !== undefined && hit) return { pngs: hit, texels: new Map([...wanted, ['base', base]]) };
+  const there = theirs && (await shownRows(theirs, size, store));
+  if (base !== undefined) {
+    const wanted = rowTexels(paintedRegions(sheet, []), size, rows);
+    for (const r of theirs?.rows ?? []) wanted.set(`${r}`, there?.texels.get(`${r}`) ?? '');
+    const hit = await store?.find(wanted);
+    if (hit) return { pngs: async () => hit, texels: new Map([...wanted, ['base', base]]) };
+  }
   o.say?.();
-  const maps = await compose(sheet, rows, base, store, o.theirs);
+  const under = theirs && { rows: theirs.rows, maps: there?.maps ?? (await theirs.maps()) };
+  const maps = await compose(sheet, rows, base, store, under);
+  const shown = rowTexels(maps, size, [...rows, ...(theirs?.rows ?? [])]);
+  const texels = new Map([...shown, ['base', baseTexels(maps, size)] as const]);
   const encode = async (m: SheetMap): Promise<Uint8Array> => {
     await setImmediate();
     return encodePng(size, size, maps[m]);
   };
-  const pngs = {
+  const pngs = async (): Promise<Pngs> => ({
     albedo: await encode('albedo'),
     normal: await encode('normal'),
     orm: await encode('orm'),
-  };
-  const shown = rowTexels(maps, size, [...rows, ...recorded.map(([r]) => r)]);
-  const under = baseTexels(maps, size);
-  await store?.keep(pngs, under, shown);
-  return { pngs, texels: new Map([...shown, ['base', under]]) };
+  });
+  if (!store) return { pngs, texels };
+  const kept = await pngs();
+  await store.keep(kept, texels.get('base') ?? '', shown);
+  return { pngs: async () => kept, texels };
 }

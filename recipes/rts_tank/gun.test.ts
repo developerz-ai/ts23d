@@ -3,19 +3,17 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  boundsOf,
   compile,
   cylinder,
   dmath,
-  type Lod,
   type Mesh,
   massProperties,
   merge,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { cross } from '../_lib/hull/bands.ts';
 import { gun, housing, ROTOR_HALF, ROTOR_R } from './gun.ts';
 import { rts_tank } from './rts_tank.ts';
-import { TRACK_W } from './running.ts';
 
 const points = (m: Mesh): Vec3[] =>
   Array.from(
@@ -85,6 +83,27 @@ describe('gun front', () => {
     });
 });
 
+describe('gun mount', () => {
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: the flange is closed behind, against the snout`, () => {
+      // Its back rim stood open at LOD1: from behind one looked into the sleeve.
+      const back = points(gun(lod)).filter(([x]) => Math.abs(x - 0.545) < 1e-4);
+      const radii = back.map(([, y, z]) => dmath.hypot(y, z));
+      expect(Math.max(...radii)).toBeGreaterThan(0.2);
+      expect(Math.min(...radii)).toBeLessThan(0.16);
+    });
+
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: a trunnion at each end of the rotor runs into its shoulder`, () => {
+      const ends = points(gun(lod)).flatMap(([x, y, z]) =>
+        x < 0.1 && dmath.hypot(x, z) < 0.1 ? [y] : [],
+      );
+      // The shoulders start 1.5 cm outside the rotor.
+      expect(Math.max(...ends)).toBeGreaterThan(ROTOR_HALF + 0.015);
+      expect(Math.min(...ends)).toBeLessThan(-ROTOR_HALF - 0.015);
+    });
+});
+
 describe('team plates', () => {
   it('weigh as steel, whatever strip their paint is on', () => {
     // On the armour paint, a project strip, they fell to that kind's default: the weight of water.
@@ -95,15 +114,50 @@ describe('team plates', () => {
   });
 });
 
-describe('hubs', () => {
-  /** Furthest any wheel of the left side reaches outboard past its own centre. */
-  const reach = (lod: Lod): number =>
-    Math.max(
-      ...compile(rts_tank, { lod }).parts.flatMap((p) =>
-        /^(wheel|idler)_l/.test(p.name) && p.mesh ? [boundsOf(p.mesh).max[1]] : [],
-      ),
+describe('wheel discs', () => {
+  it('face out on both sides of the tank: dish outboard, cone inboard', () => {
+    const wheels = compile(rts_tank, { lod: 0 }).parts.filter((p) =>
+      /^(wheel|idler)_/.test(p.name),
     );
-  it('sit inside the tyre: nothing stands out of a wheel past its face', () => {
-    expect(reach(0)).toBeLessThanOrEqual((TRACK_W * 0.8) / 2 + 1e-6);
-  });
+    for (const p of wheels) {
+      if (!p.mesh) throw new Error(`${p.name} is empty`);
+      const at = points(p.mesh);
+      let [seen, inward] = [0, 0];
+      for (let t = 0; t < p.mesh.indices.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => at[p.mesh?.indices[t + k] ?? 0]) as [
+          Vec3,
+          Vec3,
+          Vec3,
+        ];
+        const n = cross(a, b, c);
+        const mid = [0, 1, 2].map((k) => ((a[k] ?? 0) + (b[k] ?? 0) + (c[k] ?? 0)) / 3);
+        const [x = 0, y = 0, z = 0] = mid;
+        // What closes the wheel to either side, inside the tyre; not the axle's end in its middle.
+        if (dmath.hypot(x, z) > 0.2 || Math.abs(y) < 0.05 || Math.abs(n[1]) < 0.5 * dmath.norm(n))
+          continue;
+        seen++;
+        if (n[1] * y < 0) inward++;
+      }
+      expect(seen).toBeGreaterThan(40);
+      expect([p.name, inward]).toEqual([p.name, 0]);
+    }
+  }, 60_000);
+});
+
+describe('hubs', () => {
+  it('sit inside the tyre: nothing stands out of a wheel past its own face', () => {
+    const wheels = compile(rts_tank, { lod: 0 }).parts.filter((p) =>
+      /^(wheel|idler)_/.test(p.name),
+    );
+    expect(wheels.length).toBe(12);
+    for (const p of wheels) {
+      if (!p.mesh) throw new Error(`${p.name} is empty`);
+      const out = p.name.includes('_l') ? 1 : -1;
+      const all = points(p.mesh);
+      const rim = Math.max(...all.map(([x, , z]) => dmath.hypot(x, z)));
+      const face = (of: Vec3[]): number => Math.max(...of.map(([, y]) => y * out));
+      const tyre = face(all.filter(([x, , z]) => dmath.hypot(x, z) > rim * 0.9));
+      expect([p.name, face(all) <= tyre + 1e-6]).toEqual([p.name, true]);
+    }
+  }, 60_000);
 });

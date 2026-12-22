@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_soldier** in 3D](https://developerz-ai.github.io/ts23d/rts_soldier/)<br>8.74k / 2.77k / 380 triangles | [![rts_soldier beauty render](out/rts_soldier/hero.png)](out/rts_soldier/hero.png) | [![rts_soldier contact sheet](out/rts_soldier/sheet.png)](out/rts_soldier/sheet.png) |
+| [**▶ rts_soldier** in 3D](https://developerz-ai.github.io/ts23d/rts_soldier/)<br>9.04k / 2.84k / 380 triangles | [![rts_soldier beauty render](out/rts_soldier/hero.png)](out/rts_soldier/hero.png) | [![rts_soldier contact sheet](out/rts_soldier/sheet.png)](out/rts_soldier/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -17,22 +17,27 @@ carbine** (cooling rings, brass muzzle collar, amber cell) carried low across th
 right hand on the grip by the hip, left hand under the shroud, both arms the same length and both hands
 closed round what they hold (joints `grip_r` and `grip_l` prove it).
 
-Every plate (`../_lib/rts/plate.ts`) is a few flat planes that break over a keel, with a chamfer round it
-rubbed paler than its face and a dark return under it; lames tuck under the one above, the knee cop comes
-to a point, leather ties run behind the shins. Bone plates on a bone shell, each one smooth swelling, read as
-lumps: nothing told plate from body. Far away jacket and plates are one bone body again.
+Every plate (`../_lib/rts/plate.ts`) breaks over a keel, with a chamfer round it rubbed paler than
+its face and a dark return under it; lames tuck under the one above, the knee cop comes to a point,
+leather ties run behind the shins. Its light is moulded (`moulded`): the pauldrons are lit as domes,
+the breast and the greaves as planes that turn softly. With one flat tone a quad they read as a raw
+block-out, and before that, bone panels on a bone shell, as lumps. Under the visor is a face in its
+shade: a mouth line between two lips, a chin. Far away jacket and plates are one bone body with the
+red breastplate on it up to the collar, and the greaves are the pale front of the shin.
 
 The body is the shared figure (`../_lib/rts/figure.ts`): every limb a tube through measured stations, so
 shoulders, elbows, hips and knees are bends of one form and a sleeve grows out of the armhole instead of
-ending in a cut cylinder; trousers bloused into shaped boots with a heel, a waist and a toe. Occlusion is
-baked into every unpainted part. Wear: brine mud up the boots and shins, salt dust on shoulders and helmet;
-the team pauldrons and pack flap chipped to bare steel round their rims (`teamWearOf`, slot
+ending in a cut cylinder. The cloth gathers in creases over and under each elbow and knee, dark in
+their valleys (`crease` in `body.ts`), and the sleeve ends in a cuff; trousers bloused into shaped
+boots with a heel, a waist and a toe. Occlusion is baked into every unpainted part at LOD0 and LOD1.
+Wear: brine mud up the boots and shins, salt dust on shoulders and helmet; near (LOD0) the team
+pauldrons and pack flap are chipped to bare steel round their rims (`teamWearOf`, slot
 `TEAM_PAINT_WORN`: that wear keeps its colour in every livery).
 
 ## Specs
 | Dimension | Value (m) | Source |
 |---|---|---|
-| height (to antenna tip) | 1.95 | design brief |
+| height, overall | 1.95 | design brief; built 1.90 to the antenna's tip at LOD0 and LOD1, 1.89 to the crest at LOD2, which has no antenna |
 | length (boot toe to pack) | 0.57 | design brief, port-arms carry pose |
 | width (carbine stock to pauldron) | 0.80 | design brief, port-arms carry pose |
 | pauldron span (body only; `measures`, ±2 %) | 0.64 | male shoulder breadth 0.51 (mean, [a 2020 comparison study quoting ANSUR II](https://www.sciencedirect.com/science/article/am/pii/S0022437520300724)) + 6.5 cm of plate a side |

@@ -1,12 +1,23 @@
 // The wall is a catalogue: a strip missing from it, or an id nobody can read, is a material nobody
 // picks. Failure first: the old rows hid panels behind one another and shrank labels with the panel.
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, CELLS, compile, type Mesh, STRIPS, stripRect } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  CELLS,
+  compile,
+  DEFAULT_SHEET,
+  type Lod,
+  type Mesh,
+  STRIPS,
+  stripRect,
+} from '@developerz.ai/ts23d';
 import { CAP, material_swatches, TILE, tileAt } from './material_swatches.ts';
 
-const parts = new Map(compile(material_swatches, { lod: 0 }).parts.map((p) => [p.name, p.mesh]));
-const mesh = (name: string): Mesh => {
-  const m = parts.get(name);
+const partsAt = (lod: Lod) =>
+  new Map(compile(material_swatches, { lod }).parts.map((p) => [p.name, p.mesh]));
+const parts = partsAt(0);
+const mesh = (name: string, from = parts): Mesh => {
+  const m = from.get(name);
   if (!m) throw new Error(`no part '${name}'`);
   return m;
 };
@@ -24,15 +35,15 @@ describe('the sample wall', () => {
   });
 
   it('keeps each sample and its label inside its own tile, so none hides another', () => {
-    STRIPS.forEach((id) => {
+    STRIPS.forEach((id, i) => {
       const s = boundsOf(mesh(`strip_${id}`));
       const l = boundsOf(mesh(`label_${id}`));
-      const i = [...Array(STRIPS.length).keys()].find((k) => {
-        const [y, z] = tileAt(k);
-        return s.min[1] >= y && s.max[1] <= y + TILE.w && s.min[2] >= z && s.max[2] <= z + TILE.h;
-      });
-      expect(i).toBeDefined();
-      const [y, z] = tileAt(i ?? 0);
+      // Sheet order is the wall's order: any other tile belongs to another strip.
+      const [y, z] = tileAt(i);
+      expect(s.min[1]).toBeGreaterThanOrEqual(y);
+      expect(s.max[1]).toBeLessThanOrEqual(y + TILE.w);
+      expect(s.min[2]).toBeGreaterThanOrEqual(z);
+      expect(s.max[2]).toBeLessThanOrEqual(z + TILE.h);
       expect(l.min[1]).toBeGreaterThanOrEqual(y);
       expect(l.max[1]).toBeLessThanOrEqual(y + TILE.w);
       expect(l.min[2]).toBeGreaterThanOrEqual(z - 1e-6);
@@ -63,6 +74,47 @@ describe('the sample wall', () => {
       // The flat's first two corners: 1 m apart along the strip.
       const along = Math.abs((m.uvs[2] ?? 0) - (m.uvs[0] ?? 0)) / (r.u1 - r.u0);
       expect(along * r.metres).toBeCloseTo(1, 2);
+      // Up the flat, band by band: each quad shows the share of the strip its height is of a band.
+      const band = DEFAULT_SHEET.strips[id]?.scaleMetres ?? 1;
+      let up = 0;
+      for (let q = 0; up < 1 - 1e-4; q++) {
+        const [low, high] = [q * 4, q * 4 + 2];
+        const tall = (m.positions[high * 3 + 2] ?? 0) - (m.positions[low * 3 + 2] ?? 0);
+        const share = Math.abs((m.uvs[high * 2 + 1] ?? 0) - (m.uvs[low * 2 + 1] ?? 0));
+        expect(tall).toBeGreaterThan(0);
+        // A strip is read half a texel inside its edges: up to 1/64 less than the whole band.
+        expect(((share / (r.v1 - r.v0)) * band) / tall).toBeWithin(0.98, 1.001);
+        up += tall;
+      }
+      expect(up).toBeCloseTo(1, 3);
+    }
+  });
+
+  it('stands the bars that replace the letters clear of what they lie on', () => {
+    // In one plane with it, depth testing hatches every bar.
+    const far = partsAt(1);
+    const wall = boundsOf(mesh('wall', far));
+    const bar = (name: string): number => mesh(name, far).positions.at(-3) ?? 0;
+    // The plate is merged first, so vertex 0 lies on its face.
+    const plate = (name: string): number => mesh(name, far).positions[0] ?? 1;
+    for (const id of STRIPS)
+      expect(bar(`label_${id}`) - plate(`label_${id}`)).toBeGreaterThan(0.002);
+    for (const i of [0, 1, 2]) expect(bar(`legend_${i}`)).toBeGreaterThan(0.002);
+    for (const id of CELLS) expect(bar(`label_${id}`)).toBeLessThan(-0.302);
+    expect(wall.max[2]).toBeGreaterThan(8);
+  });
+
+  it('keeps every plate and its family tab at every LOD: a wall must not lose its white lines', () => {
+    for (const lod of [1, 2] as const) {
+      const far = partsAt(lod);
+      for (const id of STRIPS) {
+        const [near, now] = [boundsOf(mesh(`label_${id}`)), boundsOf(mesh(`label_${id}`, far))];
+        for (const k of [1, 2] as const) {
+          // To a centimetre: near, the tallest letters stand 4 mm over the plate.
+          expect(Math.abs(now.min[k] - near.min[k])).toBeLessThan(0.01);
+          expect(Math.abs(now.max[k] - near.max[k])).toBeLessThan(0.01);
+        }
+      }
     }
   });
 });

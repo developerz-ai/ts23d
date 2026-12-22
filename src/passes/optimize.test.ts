@@ -3,6 +3,7 @@ import { type Mesh, MeshBuilder, merge, triangleCount } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { optimize } from './optimize.ts';
 import { cacheStats, forsyth } from './optimize-cache.ts';
+import { DEFAULT_WELD, weld } from './optimize-weld.ts';
 
 /** A grid of quads with every quad's 4 vertices emitted separately (worst case for the cache). */
 function soup(n: number): Mesh {
@@ -30,6 +31,23 @@ const sortedTris = (m: Mesh): string[] => {
 };
 
 describe('optimize', () => {
+  it('welds a regular grid as fast as any mesh, whatever power of two its step is', () => {
+    const n = 192;
+    const b = new MeshBuilder();
+    for (let i = 0; i < n * n; i++)
+      b.vertex({
+        p: [(i % n) * 262_144, Math.floor(i / n) * 262_144, 0],
+        n: [0, 0, 1],
+        uv: [0, 0],
+        color: [1, 1, 1],
+      });
+    const m = b.tri(0, 1, n).build();
+    // Every vertex in one slot of the table: seven hundred million probes.
+    const t0 = process.cpuUsage();
+    weld(m, { ...DEFAULT_WELD, position: 1 });
+    expect(process.cpuUsage(t0).user).toBeLessThan(1_000_000);
+  });
+
   it('drops degenerate and duplicate triangles, keeps double-sided ones', () => {
     const b = new MeshBuilder();
     const v = (x: number, y: number) =>

@@ -4,18 +4,17 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ## [Unreleased]
 
+Seventeen new assets and nearly every old one rebuilt to a higher bar, builds and imports several times faster, and recipe mistakes that fail where they are made.
+
 ### Added
+- QA gates `connections-far` (what LOD1 and LOD2 keep must touch) and `clip-offsets` (clip keys written as places instead of offsets from the rest pose). `inside-out` also finds open shells, such as tubes, ribs and bolt heads, at every LOD. Every asset of the gallery passes them.
 - Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield; the sword and the axe's head at their museum weights, the shield at that of a reconstruction) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
 - Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, bench and lamp from published drawings, bin and hydrant from measured real ones) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
-- Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield; the sword, the shield and the axe's head at their museum weights) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
-- Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, from the makers' and the city's drawings, the bin from a measured one) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
-- QA gates `inside-out`, `duplicate-triangles`, `normal-length`, `uv-range`, `strip-crossing` and `spin-centre`: closed bodies that look inward, triangles drawn twice, normals that are not unit length, UVs off the trim sheet or across two strips, and wheels that spin beside their centre. A recipe that has one of these now fails; the finding says what to change.
-- `sweep({ uv: 'row' })` runs a strip's grain round the path instead of along it, for bark; tree species take `barkStrip`, and all five presets wear real bark.
+- QA gates `inside-out`, `duplicate-triangles`, `normal-length`, `uv-range`, `strip-crossing` and `spin-centre`: closed bodies that look inward, more than 2 % of a part's triangles drawn twice, normals that are not unit length, UVs off the trim sheet or across two strips, and wheels that spin beside their centre. A recipe that has one of these now fails; the finding says what to change.
+- `sweep({ uv: 'row' })` lays a strip's U round the section instead of along the path, so the fissures of bark follow the limb; tree species take `barkStrip`, and all five presets wear real bark.
 - `defineMaterial({ density })` in kg/m³, used by the mass estimate.
 - `SAND_RIPPLED`: wind-rippled sand, for `defineMaterial`.
 - `slopeWithJump`: a safe `lipschitz` for a field that jumps, such as an open mesh.
-- Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield, each at its museum weight) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
-- Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, from the makers' and the city's drawings) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
 - `t3d new <name>` writes a dossier and a recipe that passes QA as it is; `t3d explain <code>` prints the cause and fix of any `T3D_*` code, QA codes included.
 - Gallery: every asset has its own page (facts, sources, build command, share image) that works without JavaScript, and the gallery has search. The first page loads 225 KB instead of 1.5 MB.
 - `lazyList` and `cachedField` for recipes that sculpt, and the creature option `paint: false`: the shape without its coat, for tests.
@@ -23,6 +22,14 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- Busts: hair grows in front of the ears as short locks with a soft edge, brows take the hair's own colour. At LOD2 `goblin_head` has a mouth and brows, `elf_head` whole eyes and pointed ears, and the beards of `orc_head` and `face_dwarf` taper into locks. `import_demo` has a crisp far hairline, lips and brows. All but the orc have lashes and a lash line.
+- Wolf, fox, brown bear and tiger: the coat covers the hide, also on the widest part of the shoulder and down the legs to the pastern, where wrist, hock and heel show. LOD2 has a ragged outline and a shaded belly. The brown bear has a bear's head: steep forehead, low round ears, short deep muzzle.
+- Animals with a measured head preset: the far head is lofted from its sections and runs into the neck, far paws grow out of the leg and have toes. For them the third number of `cells.head` does nothing unless the recipe sculpts on the head.
+- Asteroids break in flat scars and hard creases, keep a bitten outline and whole gold seams at LOD2, and their crystals and mining sockets stay in place across LODs.
+- Dragon: scales and belly plates are drawn on their own strips, crisp near and still there at LOD2. Hydra: necks of different length and girth from thick roots, short claws. RTS soldier and worker: creased sleeves, cuffs, a mouth and shade under the visor, dressed fronts at LOD2.
+- Terrain tiles keep solid woods and broken cliffs at LOD2. Far dogwoods are a vase, with berries at every LOD. The sunstone deposit's salt is a broken crust.
+- RTS barracks: one trodden-earth apron carries everything outside the plinth, rubble lies where the walls fell; roofs have mended slates and moss. Dropship and RTS tank: hull paint with sun-faded clouds and rain runs; the tank's hull has bevelled edges.
+- Casks, the sound demo's deck and the joint demo's plinth are built from separate full-length boards.
 - Every recipe README states its measured triangles per LOD, generated with the preview, so the numbers are never out of date.
 - All eight dressed busts wear clothes cut on the body, with thickness, hems, folds, stitching and trims, and end in the socle; hair lies on the scalp, pupils are round, far faces keep brow, nose and lips. `human_head` uses card hair instead of a cached Blender groom.
 - Animals built with the creature kind have heads from measured profiles, almond lids, thin ears, a nose with nostrils, a straight waist and fur on the crown. **Breaking:** `HeadBare.ears` (a height) is now `HeadBare.ear` (`root`, `tip`, `half`, `face`). New exports: `headComb`, `inCup`, `isBareSkin`, `onEar`.
@@ -30,7 +37,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - Asteroids, boulders, the sunstone deposit and the terrain tiles: rock painted at life size, with broken faces, on ribbons that never fold; mountain spurs are unevenly spaced. Asteroid LOD1 and LOD2 fit the rock budget.
 - GLB export is up to twice as fast, and `t3d build` prints what the exporter warns about: with `--profile godot` that includes node and clip names Godot's importer would act on.
 - QA runs about 3× faster over eleven large recipes (oak 14×, pine 13×, city_block 9×), with the same findings. A missing part in `measures`, `connect.to` or a check selector suggests the closest name.
-- `t3d build` keeps painted trim sheets between runs: a repeat build paints nothing, and a first build shows its images before the sheet, in about half the time.
+- `t3d build` keeps painted trim sheets between runs: a repeat build does not paint the exported sheet's built-in rows again (a project's own materials are painted, then looked up), and a first build shows its images before the sheet, in about half the time.
 - `t3d neural run` and `t3d concept` count a result that is already paid for as 0 credits.
 - `steel_painted` is a whole, clean paint film: wear it with `weather()`. `sand` lies flat.
 - `assertNoBleed` fails a strip that holds its neighbour's texels; it no longer asks for a repeated margin.
@@ -39,11 +46,12 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - The npm package leaves out finished plans, old changelogs and the defect catalogue.
 - Assets rebuilt or refined after a fresh look at every render, with honest scores in each `critique.json`:
   - Trees: oak, Scots pine and coconut palm have filled crowns grown from leaf masses and bark that runs up the trunk; the city block has real street trees.
-  - Terrain: ridges and gullies cut by running water, rivers in beds of their own, cut sides that show real rock layers. `mountain_range`'s part `stream` is now `river`.
+  - Terrain: ridges and gullies cut by running water, rivers in beds of their own, cut sides that show real rock layers. `mountain_range`'s part `stream` is now `river`. `real_valley` is cut 300 m deeper: its z = 0 is 868 m altitude, was 1,168 m, so move what stood on it up by 300 m.
   - Vehicles: T-34 with ribbed wheels, shelf mudguards and a bolted gun mount; closed far tracks on every tank; no carpet under the roadster.
+  - The boxcar's doors have their irons as children (`door_l_irons`, `door_r_irons`), the station a glass part `canopy_glass`.
   - Rail set, dropship and container: calm enamel at true scale, real lettering faces, an open pilot on the locomotive, true-scale brick, slate and shingles.
   - RTS set: a new shared figure with jointed limbs and hands that grip, a cracked salt flat for a yard, crystals that grow out of split rock, halls whose windows go dark when they burn.
-  - Asteroids, boulders and the showcase boards. `material_swatches` is now a labelled wall to choose a material from; parts of `asteroid`, `svg_showcase`, `pbr_showcase` and `material_swatches` were renamed.
+  - Asteroids, boulders and the showcase boards. `material_swatches` is now a labelled wall to choose a material from; static parts of several recipes were renamed or removed on the way (`material_swatches`: `ball_<id>` is part of `strip_<id>`, `plinth_*` is `wall`, `figure` is gone; `pbr_showcase`: `<name>_pedestal` is `<name>_ring`; `svg_showcase`: `head`, `stand` and `emblem` gave way to `car_body` and `car_wheels`). That shows in `compile()` and with `keepParts` alone: in the exported files every pivot, socket, emitter and clip of 0.22.0 is still there by name.
 - Sculpted heads and creatures compile in about half the time, same bytes.
 - Renders use up to half the CPU and far less memory, same bytes: only the trim-sheet rows an asset uses are painted, and path-tracer workers are reused.
 - `defineMaterial` checks a texture graph when it is first painted, not at import; the error names the material and where it was defined.
@@ -62,8 +70,18 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- `keepParts`: the children of a skinned part keep their place, and Unreal `UCX_` hulls name their own part's mesh.
+- Clips: keys that move a part under a turned, static parent, or a part riding a bone, go in the right direction in the exported file, and a part with keyed morphs turns about its own origin.
+- `readGlbChunks` answers every unreadable file with `T3D_FINISH_INVALID`; NaN colours, skin weights and morph deltas are refused, JSON nested deeper than 512 levels too.
+- The mass estimate tells a project's materials apart, and a density override by material id counts.
+- Clash checks see swinging leaves wider than five metres.
+- `t3d build` deletes only what it stored itself from `$TS23D_HOME/sheets`.
+- Doors, wheel flanges, bolts, badges and ribs that faced inwards, and pieces that hung in the air at LOD1 and LOD2, on some twenty recipes.
+- Rivers reach the edge of their tile and lie level from bank to bank; cut sides of the terrain have no inward faces.
+- The shape class of a silhouette is read from its largest blob, not from a loose pixel or an antenna tip.
 - A sculpt field edit's declared `lipschitz` now also sets the slope used for meshing; `extrudeSvg` refuses bevels that fold a thin arm, a thin wall or a tight corner; `defineCreature` keeps its own copy of the spec.
 - A material whose texture graph failed can be defined again under the same id once it is corrected.
+- Set coherence measures texel density without fur and leaf cards, so more fur no longer makes an animal an outlier.
 - Creature kind: far forelegs no longer pinch off under the chest, big round ears pass QA, animals of a few grams build with their eyes in place, and a head preset alone seats the eyes as its family does.
 - Weathered wood shows fine splits instead of dark smudges, and every board joint is drawn evenly.
 - Contact sheets and thumbnails cut leaves, hair and fur from the full-size sheet, so far LODs show leaves instead of squares.

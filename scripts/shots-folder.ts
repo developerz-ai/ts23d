@@ -11,10 +11,14 @@
 
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import { shareCompiles } from '../src/cli/compile-cache.ts';
+import type { AssetManifest } from '../src/cli/manifest.ts';
 import { run } from '../src/cli/run.ts';
 import { HERO_PATH } from '../src/render/index.ts';
 import { handedOff } from '../src/render/path/parallel.ts';
+import { QA_BASELINE } from './lib/qa-baseline.ts';
+import { onlyKnown } from './lib/qa-ratchet.ts';
 
 /**
  * The committed hero is what critiques judge, so it is path traced (src/render/path/) at
@@ -75,22 +79,43 @@ export async function renderFolder(
   const stop = shareCompiles();
   try {
     const before = await inTurn(lines.slice(0, hero), cli);
-    if (before !== 0) return before;
+    // `shot` wrote its files and exits 1 on any QA finding, also on one the ratchet knows.
+    if (before !== 0 && !(await knownOnly(out))) return before;
     const away = busy().then(() => 0);
-    const traced = inTurn(lines.slice(hero, hero + 1), cli);
+    let failed = false;
+    // Noted by the hero itself, before anyone who waits for it goes on.
+    const traced = inTurn(lines.slice(hero, hero + 1), async (argv) => {
+      try {
+        const code = await cli(argv);
+        failed = code !== 0;
+        return code;
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+    });
     const early = await Promise.race([away, traced]);
     if (early !== 0) return early;
-    let failed = false;
-    const known = traced.then((code) => {
-      failed = code !== 0;
-      return code;
-    });
+    await setImmediate(); // it may fail at the very moment its workers take over: let it say so
     const rest = inTurn(lines.slice(hero + 1), cli, () => failed);
-    const [code, after] = await Promise.all([known, rest]);
+    const [code, after] = await Promise.all([traced, rest]);
     return code || after;
   } finally {
     stop();
   }
+}
+
+/** Every manifest under `out` passes QA or fails it by findings of scripts/lib/qa-baseline.ts alone,
+ *  and at least one does fail: that is what the exit code was about. */
+export async function knownOnly(out: string, baseline = QA_BASELINE): Promise<boolean> {
+  let failed = 0;
+  for (const path of new Bun.Glob('*/manifest.json').scanSync({ cwd: out, absolute: true })) {
+    const { name, qa } = (await Bun.file(path).json()) as Pick<AssetManifest, 'name' | 'qa'>;
+    if (qa.pass) continue;
+    if (!onlyKnown(name, qa.findings, baseline)) return false;
+    failed++;
+  }
+  return failed > 0;
 }
 
 /** Drop what the commands share between assets (the index, the trim sheets): only out/<asset>/ is committed. */

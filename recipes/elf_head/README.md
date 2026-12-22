@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>72.2k / 19.8k / 3.61k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
+| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>74k / 19.9k / 3.53k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -44,7 +44,7 @@ a soft orbit, lids 2.4 mm thick, high cheekbones (D570–D572; `recipes/_lib/bus
 `spec.ts` (2026-11: the mid-face 3 % shorter, a thinner upper lid, ears held 13° out so the tips
 break the hair's outline, shoulders ×0.78 of the base's and 0.15 m half-span), `torso.ts` (the
 shared torso, its arms cut a finger outside the shoulder point as a classical bust's are),
-`hair.ts` (card hair: parted cap in the hair's root colour in shade (at the mid gold it showed through the crown as a pale scalp whorl), long locks, a dense crown layer (5.6k/m², darker toward the root), a whorl layer over the cap lines' pole above the forehead and outline layers; at LOD2 the sculpted mass alone, with three broad locks behind the neck),
+`hair.ts` (card hair: parted cap in the hair's root colour in shade (at the mid gold it showed through the crown as a pale scalp whorl), long locks, a dense crown layer (5.6k/m², darker toward the root), a whorl layer over the cap lines' pole above the forehead and outline layers, and short locks down in front of the ears (`../_lib/face/sideburn.ts`); the brows in the hair's own gold and a line of upper lashes (`../_lib/face/lashes.ts`); at LOD2 the sculpted mass alone, with three broad locks behind the neck),
 `outfit.ts` (the clothes) and `creases.ts` (the intended folds as ≤ 3 cm regions from
 the same geometry) on the shared bust library `../_lib/bust/`. Eye `socket` joints as on every bust.
 
@@ -69,8 +69,8 @@ under the clothes, no cut face), `sewing.test.ts` (folds that fall, real thread,
 ## LODs and budget
 | LOD | Triangles | What changes |
 |---|---|---|
-| 0 | 72.2k (budget 74k) | head 6.4 mm (finer boxes round the eyes, ears and mouth) 26.1k, hair cards 14.9k, clothes 24.2k |
-| 1 | 19.8k (20k) | head 11 mm with a finer box over the face (6.4k), hair cards 1.6k, clothes 8.9k |
+| 0 | 73.9k (budget 74k) | head 6.4 mm (finer boxes round the eyes, ears and mouth) 26.1k, hair cards 16.3k, clothes 24.2k |
+| 1 | 19.9k (20k) | head 11 mm with a finer box over the face (6.4k), hair cards 1.8k, clothes 8.9k |
 | 2 | 3.6k (3.65k) | head 21 mm; the long hair is the sculpted mass and three broad locks to the collar, no cards; clothes 1.3k on coarse grids, no trims |
 
 ## Palette (sRGB)
@@ -90,7 +90,7 @@ per-face texture. The crown's
 short locks end in dark tips, and a shallow shade lies under each cheekbone.
 
 ## Triangle budget (As of 2026-12-22)
-About 72.2k / 19.8k / 3.6k (budget 74k / 20k / 3.65k) against the bust band of 60k / 12k / 1.5k. The head is one sculpt meshed at a 6.4 mm cell, with finer boxes only round the eyes, ears and mouth.
+About 73.9k / 19.9k / 3.5k (budget 74k / 20k / 3.65k) against the bust band of 60k / 12k / 1.5k. The head is one sculpt meshed at a 6.4 mm cell, with finer boxes only round the eyes, ears and mouth.
 
-Budget why: uniform-cell sculpt (an iso-surface cannot thin its flat areas) plus 14.9k of long hair cards and three garments with their trims; LOD2 below a 2.2 cm head cell folds the ears and nose.
+Budget why: uniform-cell sculpt (an iso-surface cannot thin its flat areas) plus 16.3k of long hair cards and three garments with their trims; LOD2 below a 2.2 cm head cell folds the nose (its ears are built leaves, `../_lib/bust/far-ear.ts`).
 

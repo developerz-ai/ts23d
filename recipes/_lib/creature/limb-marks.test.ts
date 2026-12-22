@@ -37,6 +37,17 @@ describe('limbMarks', () => {
     expect(cuts(limbMarks({ toes: 0, hollow: 0 })(bones, 0))).toBe(0);
   });
 
+  it('draws the shafts in only when asked, at LOD1 as at LOD0, and the soles never', () => {
+    const plain = { toes: 0, hollow: 0 };
+    expect(cuts(limbMarks(plain)(bones, 1))).toBe(0);
+    // Both sides and the front, above and below the wrist and the hock.
+    for (const lod of [0, 1] as const)
+      expect(cuts(limbMarks({ ...plain, waist: 1 })(bones, lod))).toBe(bones.legs.length * 3 * 2);
+    const bear = creaturePlan({ ...SPEC, stance: 'plantigrade' }).bones;
+    expect(cuts(limbMarks({ ...plain, waist: 1 })(bear, 0))).toBe(bear.legs.length * 3);
+    expect(limbMarks({ waist: 1 })(bones, 2)).toEqual([]);
+  });
+
   it('lays the knuckles where the kind does: an arc, the middle toes leading', () => {
     const fore = bones.legs.find((l) => l.name === 'fore');
     if (!fore) throw new Error('no fore leg');

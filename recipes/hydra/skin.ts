@@ -205,7 +205,11 @@ export const neckRelief =
 export const neckTint =
   (tone: number, k: number): Tint =>
   (q) => {
-    const c = baseColour(q.p, q.angle, q.s, 0.11, tone, q.lod);
+    // Between the roots, facing forward, it is still the chest: a neck's dark back there showed as a
+    // green notch over the pale breast.
+    const root =
+      smooth(clamp01((q.p[0] - 0.92) / 0.16)) * (1 - smooth(clamp01((q.u - 0.1) / 0.14)));
+    const c = baseColour(q.p, q.angle + (Math.PI - q.angle) * root, q.s, 0.11, tone, q.lod);
     return k === SCARRED_NECK && q.lod < 2 ? scarred(c, rakeAt(q.s, q.angle, q.radius)) : c;
   };
 

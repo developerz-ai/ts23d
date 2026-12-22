@@ -6,7 +6,7 @@
 // (wolf, fox) and plantigrade (bear) feet differ in where the heel sits; sizes are shares of the
 // leg's own radius at each joint, so the same call fits a fox and a bear. LOD2 returns nothing
 // (the kind's far legs are tubes outside the sculpt); grooves and hollows are LOD0 only (LOD1's
-// cell is wider than a groove).
+// cell is wider than a groove), and LOD1's toes get a core its cells can hold.
 
 import type { Bones, Lod, SculptEdit, Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
@@ -20,6 +20,10 @@ export interface LimbMarks {
   readonly hollow?: number;
   /** Groove depth between the toes × the default (0 = toes left joined). */
   readonly toes?: number;
+  /** How far the shafts between the joints draw in, × the default (0, the default: they do not):
+   *  above and below the wrist and the hock, so the joints stand out of the leg by what is taken away
+   *  beside them. Larger knobs (`bone`) set balls on a tube instead. */
+  readonly waist?: number;
 }
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -143,6 +147,39 @@ function hindMarks(l: Leg, lod: Lod, plantigrade: boolean, o: Required<LimbMarks
   return out;
 }
 
+/** What is cut from one shaft a → b about `t` (radius r there): both flat sides, and its front by half
+ *  as much; the tendons behind keep their line. */
+function waisted(a: Vec3, b: Vec3, t: number, r: number, half: number, k: number): SculptEdit[] {
+  const at = lerp(a, b, t);
+  const rotate: Vec3 = [0, pitchOf(a, b), 0];
+  const bite = (off: Vec3, size: Vec3): SculptEdit => ({
+    shape: 'ellipsoid',
+    at: add(at, off),
+    size,
+    rotate,
+    op: 'subtract',
+    blend: r * 0.45,
+  });
+  const deep = r * 0.34 * k;
+  return [
+    bite([-r * 0.1, r * 1.75 - deep, 0], [r * 1.25, r * 0.6, half]),
+    bite([-r * 0.1, -(r * 1.75 - deep), 0], [r * 1.25, r * 0.6, half]),
+    bite([r * 1.75 - deep * 0.6, 0, 0], [r * 0.6, r * 1.1, half]),
+  ];
+}
+
+/** The shafts of one leg drawn in: above the wrist or hock, and the cannon under it. */
+function waists(l: Leg, k: number): SculptEdit[] {
+  const [, a, c, p] = l.joints;
+  const r = l.radii[2];
+  if (!a || !c || !p || r === undefined) return [];
+  const long = (u: Vec3, v: Vec3): number => dmath.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
+  const out = waisted(a, c, 0.72, r, long(a, c) * 0.24, k);
+  const cannon = long(c, p);
+  // A sole's cannon is all joint: nothing to draw in.
+  return cannon > r * 2.2 ? [...out, ...waisted(c, p, 0.5, r, cannon * 0.4, k)] : out;
+}
+
 /** Grooves between neighbouring toe knuckles, over the top and down the front of the toes. */
 function toeGrooves(l: Leg, depth: number): SculptEdit[] {
   const ks = knuckles(l);
@@ -166,14 +203,36 @@ function toeGrooves(l: Leg, depth: number): SculptEdit[] {
   return out;
 }
 
+/** LOD1's toes: the outer ones are thinner than its cells and drop out of the mesh, and their claws
+ *  hung in the air up to 24 mm off a bear's paw. A core from each knuckle back into the pad, wide enough
+ *  for the mesh to keep. */
+function toeCores(l: Leg): SculptEdit[] {
+  const [sx, sy, sz] = l.footSize;
+  return knuckles(l).map((k) => ({
+    shape: 'capsule',
+    at: [l.foot[0], l.foot[1] + (k[1] - l.foot[1]) * 0.7, sz * 0.45],
+    to: [k[0] + sx * 0.2, k[1], sz * 0.4],
+    size: Math.min(sy * 0.37, sz * 0.45),
+    blend: sz * 0.12,
+  }));
+}
+
 /** `options.body` for a creature-kind mammal: landmarks on every leg, both sides. */
 export function limbMarks(o: LimbMarks = {}): (b: Bones, lod: Lod) => SculptEdit[] {
-  const all: Required<LimbMarks> = { bone: o.bone ?? 1, hollow: o.hollow ?? 1, toes: o.toes ?? 1 };
+  const all: Required<LimbMarks> = {
+    bone: o.bone ?? 1,
+    hollow: o.hollow ?? 1,
+    toes: o.toes ?? 1,
+    waist: o.waist ?? 0,
+  };
   return (b, lod) => {
     if (lod === 2) return [];
     const plantigrade = b.stance === 'plantigrade';
     return b.legs.flatMap((l) => [
+      // (Cut first: the marks of the joints stand on what is left.)
+      ...(all.waist > 0 ? waists(l, all.waist) : []),
       ...(l.name === 'fore' ? foreMarks(l, lod, all) : hindMarks(l, lod, plantigrade, all)),
+      ...(lod === 1 && l.hoof === null ? toeCores(l) : []),
       ...(lod === 0 && all.toes > 0 && l.hoof === null && l.toes > 1
         ? toeGrooves(l, all.toes)
         : []),

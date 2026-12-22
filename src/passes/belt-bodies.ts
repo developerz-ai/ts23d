@@ -24,7 +24,8 @@ export interface BeltBody {
 /** Positions closer than this are one point (metres). */
 const WELD = 1e-5;
 
-/** A cell's number. Neighbours never share one: a vertex of a shared cell would be visited twice. */
+/** A cell's number. Cells may share one, neighbours too where the numbers outgrow a double: `near`
+ *  asks each vertex which cell it lies in. */
 const key = (i: number, j: number, k: number): number => i + 100003 * (j + 100003 * k);
 
 /** Vertices by cubic cell; `near` visits the vertices of the 27 cells round a point. */
@@ -37,15 +38,16 @@ export class VertexGrid {
     private readonly cell: number,
   ) {
     for (let v = 0; v < positions.length / 3; v++) {
-      const k = key(
-        Math.floor((positions[v * 3] ?? 0) / cell),
-        Math.floor((positions[v * 3 + 1] ?? 0) / cell),
-        Math.floor((positions[v * 3 + 2] ?? 0) / cell),
-      );
+      const k = key(this.at(v, 0), this.at(v, 1), this.at(v, 2));
       const at = this.cells.get(k);
       if (at) at.push(v);
       else this.cells.set(k, [v]);
     }
+  }
+
+  /** The cell of vertex `v` along `axis`. */
+  private at(v: number, axis: number): number {
+    return Math.floor((this.positions[v * 3 + axis] ?? 0) / this.cell);
   }
 
   /** Calls `visit(vertex, squared distance)` for every vertex within `reach` (≤ cell) of the point. */
@@ -68,6 +70,8 @@ export class VertexGrid {
           const cell = this.cells.get(key(i, j, k));
           if (!cell) continue;
           for (const v of cell) {
+            // Of a cell that shares this one's number: that cell's to visit.
+            if (this.at(v, 0) !== i || this.at(v, 1) !== j || this.at(v, 2) !== k) continue;
             const d2 =
               dmath.pow((p[v * 3] ?? 0) - x, 2) +
               dmath.pow((p[v * 3 + 1] ?? 0) - y, 2) +

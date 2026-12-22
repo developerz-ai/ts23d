@@ -63,6 +63,24 @@ describe('plate', () => {
     }
   });
 
+  it('moulded, is lit as one shell each side of the keel, and still breaks at it', () => {
+    /** Largest turn of the light across an edge two triangles of the face share, off the keel or on it. */
+    const jump = (m: Mesh, onKeel: boolean): number => {
+      const sides = new Map<string, Vec3[]>();
+      for (let v = 0; v < m.positions.length / 3; v++) {
+        const p = at(m, v);
+        if (!isColor(at(m, v, m.colors), BONE) || Math.abs(p[1]) < 1e-6 !== onKeel) continue;
+        const key = p.map((x) => x.toFixed(5)).join();
+        sides.set(key, [...(sides.get(key) ?? []), at(m, v, m.normals)]);
+      }
+      return Math.min(...[...sides.values()].flatMap((l) => l.map((n) => dot(n, l[0] as Vec3))));
+    };
+    expect(jump(built(), false)).toBeLessThan(0.98);
+    const m = built({ moulded: 1 });
+    expect(jump(m, false)).toBeGreaterThan(0.995);
+    expect(jump(m, true)).toBeLessThan(0.98);
+  });
+
   it('breaks over its keel, and comes to a point where it has a peak', () => {
     const reach = (m: Mesh, z: number): number =>
       Math.max(...faces(m).flatMap((f) => (Math.abs(f.mid[2] - z) < 0.12 ? [f.mid[0]] : [])));

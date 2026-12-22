@@ -7,7 +7,7 @@ import {
   type Part,
   quatRotate,
 } from '../core/index.ts';
-import { defineMaterial } from '../material/index.ts';
+import { defineMaterial, stripRect } from '../material/index.ts';
 import { boxMesh, cylinderMesh } from './fixtures.ts';
 import { massProperties } from './mass.ts';
 
@@ -112,8 +112,36 @@ describe('massProperties', () => {
     const kg = (phys?: { density: Record<string, number> }): number[] =>
       massProperties(cubes, phys).parts.map((p) => Math.round(p.mass));
     expect(kg()).toEqual([7850, 1000]);
-    // What the recipe says about its custom strips still wins.
+    // What the recipe says about its custom strips still wins, and of one of them over all.
     expect(kg({ density: { custom: 500 } })).toEqual([500, 500]);
+    expect(kg({ density: { mass_steel: 700 } })).toEqual([700, 1000]);
+    expect(kg({ density: { mass_steel: 700, custom: 500 } })).toEqual([700, 500]);
+  });
+
+  it('two project materials do not vote as one: iron on 40% outweighs foam on 35, steel on 25', () => {
+    const foam = defineMaterial({ id: 'mass_light', roughness: 0.9, row: 5, density: 100 });
+    const steel = defineMaterial({ id: 'mass_heavy', roughness: 0.5, row: 6, density: 7850 });
+    // Sides ab : bc : ca = 40 : 35 : 25.
+    const size = [0.5345, 0.7483, 0.4677] as const;
+    const m = boxMesh([...size], [0, 0, 0], 'iron');
+    const uvs = m.uvs.slice();
+    for (let i = 0; i < uvs.length / 2; i++) {
+      const [x, y] = [Math.abs(m.normals[i * 3] ?? 0), Math.abs(m.normals[i * 3 + 1] ?? 0)];
+      const r = stripRect(x > 0.5 ? foam : y > 0.5 ? steel : 'iron');
+      uvs[i * 2 + 1] = (r.v0 + r.v1) / 2;
+    }
+    const [block] = massProperties(
+      compile(
+        defineAsset({
+          name: 'block',
+          kind: 'prop',
+          budget: { triangles: [12, 12, 12] },
+          build: (ctx) => ctx.part('block', { ...m, uvs }),
+        }),
+      ),
+    ).parts;
+    expect((block?.mass ?? 0) / (block?.volume ?? 1)).toBeCloseTo(7850, 3);
+    expect(block?.strip).toBe('iron');
   });
 
   it('a mass override keeps the distribution and reports the computed mass', () => {

@@ -1,5 +1,5 @@
 // The human bust's far face (D614, D615): lips, mouth line and brows inked into the mesh, eyes with
-// an iris. (The goblin gives no far forms and keeps its plain far face; the elf has its own file.)
+// an iris. (The goblin's is in bust.test.ts, the elf's in bust-elf.test.ts.)
 
 import { beforeAll, describe, expect, it } from 'bun:test';
 import type { CompiledAsset, Mesh } from '@developerz.ai/ts23d';

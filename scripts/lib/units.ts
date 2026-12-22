@@ -3,7 +3,7 @@
 // unit, CI spreads them over jobs, and a unit whose key already passed is not run again
 // (unit-key.ts says why that is safe, unit-store.ts where passes are kept).
 
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { recipeFolders, tsFiles, type Violation } from './files.ts';
 import { codeHash, dataHashes, unitKey } from './unit-key.ts';
@@ -78,7 +78,7 @@ export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[
   const hits = (u: Unit, n: string): boolean =>
     u.id === n ||
     u.dir === `recipes/${n}` ||
-    (!folders.has(`recipes/${n}`) && !/[:/]/.test(n) && existsSync(`${u.dir}/out/${n}`));
+    (!folders.has(`recipes/${n}`) && assetsOf(u.dir).includes(n));
   const unknown = names.filter((n) => !all.some((u) => hits(u, n)));
   if (unknown.length > 0)
     throw new Error(
@@ -88,6 +88,15 @@ export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[
   const named = (n: string): Unit[] =>
     all.filter((u) => u.id === n || (pool.includes(u) && hits(u, n)));
   return [...new Set(names.flatMap(named))];
+}
+
+/** The assets with committed renders in a folder, by the names of their folders. */
+function assetsOf(dir: string): string[] {
+  const out = `${dir}/out`;
+  if (!existsSync(out)) return [];
+  return readdirSync(out, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? [e.name] : [],
+  );
 }
 
 export interface Keys {

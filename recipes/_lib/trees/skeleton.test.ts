@@ -52,6 +52,26 @@ describe('space colonisation', () => {
     for (const id of [0, 1, 2]) expect(tree.nodes[id]?.children.length).toBe(1);
   });
 
+  it('a node pulled evenly from both sides grows to one of them, not on the spot', () => {
+    const tree = new Skeleton([0, 0, 0]);
+    const even = [
+      [1, 0, 0],
+      [-1, 0, 0],
+    ] as const;
+    tree.reach({ buds: even, step: 0.5, stop: 0.2, wander: 0, lift: 0, from: 0 }, createRng(1));
+    for (const n of tree.nodes.slice(1))
+      expect(length(sub(n.p, tree.nodes[n.parent]?.p ?? n.p))).toBeGreaterThan(0.1);
+    for (const b of even)
+      expect(Math.min(...tree.nodes.map((n) => length(sub(n.p, b))))).toBeLessThanOrEqual(0.2);
+  });
+
+  it('a step longer than the way to its bud stops there, and does not come back over itself', () => {
+    const tree = new Skeleton([0, 0, 0]);
+    const bud: Vec3 = [0.625, 0, 0];
+    tree.reach({ buds: [bud], step: 1, stop: 0.125, wander: 0, lift: 0, from: 0 }, createRng(1));
+    expect(tree.nodes.map((n) => n.p)).toEqual([[0, 0, 0], bud]);
+  });
+
   it('is the same tree for the same seed', () => {
     expect(grown().nodes.map((n) => n.p)).toEqual(grown().nodes.map((n) => n.p));
   });

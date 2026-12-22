@@ -13,8 +13,10 @@ import {
   defineAsset,
   dmath,
   frame,
+  insideSolid,
   type Lod,
   type Mesh,
+  merge,
   normalize,
   sub,
   type Vec3,
@@ -23,7 +25,7 @@ import { assertJointsFit } from '@developerz.ai/ts23d/testing';
 import { boot } from './boots.ts';
 import { type FigureOptions, figure } from './figure.ts';
 import { Kit } from './finish.ts';
-import { armOf, DEFAULT_POSE, type Hold, unitPose } from './skeleton.ts';
+import { armOf, DEFAULT_POSE, type Hold, legOf, unitPose } from './skeleton.ts';
 import { BOOT, CLOTH, LEATHER } from './style.ts';
 
 const LODS: readonly Lod[] = [0, 1, 2];
@@ -60,6 +62,21 @@ const points = (m: Mesh): Vec3[] =>
       m.positions[i * 3 + 2] ?? 0,
     ],
   );
+
+/** The edges of a mesh that do not close on a neighbour, welded by position: its open ends. */
+function openEdges(m: Mesh): [Vec3, Vec3][] {
+  const p = points(m);
+  const key = (v: Vec3): string => v.map((x) => x.toFixed(5)).join();
+  const walked = new Map<string, [Vec3, Vec3]>();
+  for (let t = 0; t < m.indices.length; t++) {
+    const next = t % 3 === 2 ? t - 2 : t + 1;
+    const [a, b] = [p[m.indices[t] ?? 0] as Vec3, p[m.indices[next] ?? 0] as Vec3];
+    if (key(a) !== key(b) && !walked.delete(`${key(b)}>${key(a)}`))
+      walked.set(`${key(a)}>${key(b)}`, [a, b]);
+  }
+  return [...walked.values()];
+}
+const near = (p: Vec3, q: Vec3, r: number): boolean => dmath.hypot(...sub(p, q)) < r;
 
 /** A figure holding a 0.5 m handle of radius `r` in each fist. */
 const holder = (name: string, right: Hold, left: Hold, r = R) =>
@@ -137,29 +154,55 @@ describe('arms', () => {
     }
   });
 
+  /** The points of a sleeve's open shoulder end that are outside the coat. */
+  const bare = (m: Map<string, Mesh>, side: 'l' | 'r', slip: Vec3 = [0, 0, 0]): number => {
+    const { shoulder } = armOf(side === 'l' ? 1 : -1, undefined);
+    const ring = openEdges(part(m, `arm_${side}_upper`)).flatMap(([p]) =>
+      near(p, shoulder, 0.16) ? [p] : [],
+    );
+    expect(ring.length).toBeGreaterThanOrEqual(4);
+    const coat = part(m, 'torso');
+    return ring.filter((p) => !insideSolid([p[0] + slip[0], p[1] + slip[1], p[2] + slip[2]], coat))
+      .length;
+  };
+
+  it('sees a sleeve slipped forward out of the chest, its Y unchanged', () => {
+    for (const lod of LODS) expect(bare(parts(lod), 'l', [0.25, 0, 0])).toBeGreaterThan(0);
+  });
+
   it('start inside the chest at every LOD: no cut sleeve at the shoulder', () => {
-    for (const lod of LODS) {
-      const m = parts(lod);
-      const chest = Math.max(
-        ...points(part(m, 'torso'))
-          .filter((p) => p[2] > 1.3)
-          .map((p) => p[1]),
-      );
-      // The sleeve's open first ring is its innermost: every point of it is under the coat.
-      const ring = points(part(m, 'arm_l_upper')).slice(0, 4);
-      for (const p of ring) expect(p[1]).toBeLessThan(chest - 0.03);
-    }
+    for (const lod of LODS)
+      for (const cut of ['coat', 'cuirass'] as const) {
+        const m = parts(lod, { torso: { cut, color: CLOTH, strip: 'canvas' } });
+        expect(bare(m, 'l') + bare(m, 'r')).toBe(0);
+      }
   });
 });
 
 describe('legs', () => {
-  it('thigh and shin meet in one ring, so the knee shows no seam', () => {
+  /** Open edges of thigh and shin together within 12 cm of the knee. */
+  const gaps = (thigh: Mesh, shin: Mesh): number => {
+    const { knee } = legOf(1, DEFAULT_POSE);
+    return openEdges(merge([thigh, shin])).filter(([p]) => near(p, knee, 0.12)).length;
+  };
+
+  it('sees one triangle missing at the knee, its points still there', () => {
+    const m = parts(0);
+    const [thigh, shin] = [part(m, 'thigh_l'), part(m, 'shin_l')];
+    const { knee } = legOf(1, DEFAULT_POSE);
+    const p = points(shin);
+    const t = Array.from({ length: shin.indices.length / 3 }, (_, i) => i * 3).find((i) =>
+      [0, 1, 2].every((k) => near(p[shin.indices[i + k] ?? 0] as Vec3, knee, 0.1)),
+    );
+    expect(t).toBeDefined();
+    const indices = shin.indices.filter((_, i) => i < (t ?? 0) || i > (t ?? 0) + 2);
+    expect(gaps(thigh, { ...shin, indices })).toBe(3);
+  });
+
+  it('thigh and shin close on each other edge for edge, so the knee shows no seam', () => {
     for (const lod of LODS) {
       const m = parts(lod);
-      const key = (p: Vec3): string => p.map((v) => v.toFixed(5)).join();
-      const shin = new Set(points(part(m, 'shin_l')).map(key));
-      const shared = points(part(m, 'thigh_l')).filter((p) => shin.has(key(p))).length;
-      expect(shared).toBeGreaterThanOrEqual([14, 8, 4][lod] ?? 4);
+      expect(gaps(part(m, 'thigh_l'), part(m, 'shin_l'))).toBe(0);
     }
   });
 });
@@ -174,6 +217,18 @@ function toeDrop(m: Mesh): number {
   return top((t) => t > 0.75) / top((t) => t < 0.5);
 }
 
+/** Area of a mesh that faces the ground within 2 cm of it (m²). */
+function underside(m: Mesh): number {
+  const p = points(m);
+  let area = 0;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => p[m.indices[t + k] ?? 0]) as [Vec3, Vec3, Vec3];
+    const up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (up < 0 && Math.max(a[2], b[2], c[2]) < 0.02) area -= up / 2;
+  }
+  return area;
+}
+
 describe('boots', () => {
   it('fails the box a mud crust used to put round each foot', () => {
     expect(toeDrop(box({ size: [0.29, 0.17, 0.09], color: BOOT }))).toBe(1);
@@ -184,6 +239,8 @@ describe('boots', () => {
       const m = boot(lod, [0, 0, 0.1], 0, BOOT);
       expect(toeDrop(m)).toBeLessThan(0.45);
       expect(Math.min(...points(m).map((p) => p[2]))).toBeCloseTo(0, 6);
+      // The sole is there from below: over half of the foot's 27 × 10 cm faces the ground.
+      expect(underside(m)).toBeGreaterThan(0.0135);
       // No wider than the foot in it: 11.5 cm across the ball.
       expect(Math.max(...points(m).map((p) => p[1]))).toBeLessThan(0.06);
     }

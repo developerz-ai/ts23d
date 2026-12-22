@@ -1,7 +1,7 @@
 {
   "asset": "face_human",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.2,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -26,10 +26,11 @@
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "A laced slit, whipped binding, bag strap with a brass boss and drag folds from the shoulders: a real garment. The stubble is round dots that stay dots up close.",
+      "score": 6.5,
+      "reason": "The eyes have a dark lash line and lashes now and no longer look like glass in clay; a laced slit, whipped binding and a bag strap are real pieces. Small dark slivers still lie between the locks on the crown. The front lock stands out square past the forehead.",
       "fixes": [
-        "stubble as short strokes, thinner on the cheek"
+        "taper the front lock's tips",
+        "lay the crown's locks on the cap so they throw no shadow"
       ]
     },
     "wear": {
@@ -41,64 +42,64 @@
     },
     "lod": {
       "score": 6,
-      "reason": "The same garments, strap and colours at LOD2 and the face keeps its brow, nose and lips; the hair becomes a smooth helmet with a stepped edge.",
+      "reason": "The same garments at LOD2, and hair and sideburn are one tone; the cap still ends in a ledge over the temple.",
       "fixes": [
-        "two or three broad cards at the forehead for the far LOD"
+        "bring the far cap down to the sideburn"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "57.2k / 14.1k / 3.8k triangles in 4 draws, QA clean at every LOD.",
+      "reason": "58.7k / 14.3k / 3.8k triangles in 4 draws, QA clean at every LOD.",
       "fixes": [
         "share the outfit strips with the other busts in one set"
       ]
     }
   },
   "renders": {
-    "hero.png": "78f7603ca2eb0244ba9ffefc3a2f0d6a93d0e6f550bb3a68c53dbcb0583f338c",
-    "sheet.png": "d2597967a8673c04de62c6612da5905866e4179fda1125c574f05b261fb308a6",
-    "raking.png": "db9dbc502430f4c56d48ea1ad610ad6bb39a926d67a8ae50db42b006bcd7528a",
-    "raking_detail.png": "be6294eb026513788bad235e01d2fcd7142c909a48a658f166cecfa97273f410",
-    "lods.png": "a7de259aaaca7445c6340745155c5b37180f65819c69465249c721be64486525",
-    "silhouette.png": "774c04caea8b968fe449561fb7d9f4f9d53bc763211bc11c9390786b8795d606",
-    "value.png": "4cbaf1e6476392a2147ef0368cfb2e0347f6f0833af2ac324c8ec107dced1565",
-    "detail.png": "88d292dfaf03eeb55531017368405ab7d9073fa4b5898e8ac59a6016d40e69f9"
+    "hero.png": "2f4fb18421e28ee79d38d6e7dc8bde1d16c0e5dba55335aa34a50eef3960d283",
+    "sheet.png": "1c5a172412c7e9c0d550818c06d04ba3985e5a7fc5d427c41183a917bb8ee2e1",
+    "raking.png": "28467e060b84d3b3d9980d3a24156a9e1f6f9b444598deddc7c822637ddd8c8b",
+    "raking_detail.png": "00abc76d761563eab739d9c67ae8e87e18a8eaed5d5304ac427e221e3ae2a0ee",
+    "lods.png": "e83bb9cb601d6f72a6dcd9274e54e3aa0a55c5d835a48ced5642a5e79a0e07b0",
+    "silhouette.png": "57c91d74af3bd127ce2ebff51511e8561b10b1e23822e2d2808176d0fbd0eaab",
+    "value.png": "8baafae45014b02f49bb176a672a0e49d0c7342289727443038e01dec1c29f98",
+    "detail.png": "b5e5f288eca5c1e1426312799a47d3d2822fb03bf116106aa194df07649caca8"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.963
+        "iou": 0.962
       },
       {
         "view": "side",
-        "iou": 0.96
+        "iou": 0.961
       },
       {
         "view": "3/4",
-        "iou": 0.96
+        "iou": 0.961
       }
     ],
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        321,
-        350
+        319,
+        349
       ],
-      "focalShare": 0.125,
-      "focalArea": 0.378,
+      "focalShare": 0.122,
+      "focalArea": 0.362,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.462
+          "share": 0.457
         },
         {
           "part": "clothes",
-          "share": 0.392
+          "share": 0.411
         },
         {
           "part": "skin",
-          "share": 0.125
+          "share": 0.122
         }
       ],
       "declared": [
@@ -106,23 +107,23 @@
       ]
     },
     "rest": {
-      "share": 0.638,
-      "spread": 0.628,
+      "share": 0.642,
+      "spread": 0.623,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.105,
+      "rise": 0.09,
       "bands": [
         0.287,
         0.413,
-        0.424,
-        0.472,
-        0.361
+        0.425,
+        0.447,
+        0.36
       ]
     },
     "shape": {
-      "acuteShare": 0.389,
-      "straightShare": 0.441,
+      "acuteShare": 0.444,
+      "straightShare": 0.447,
       "taper": 0.315,
       "shape": "aggressive"
     }

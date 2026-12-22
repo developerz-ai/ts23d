@@ -203,7 +203,23 @@ function nailOver(heads: readonly Mesh[], x: number, y: number, h: number, r: Rn
 
 /** Where each hasp is held on the lid: a short plate, a long strap with a spade end, a tapered one. */
 function haspStraps(rng: Rng, lod: number, heads: readonly Mesh[]): Mesh[] {
-  if (lod === 2) return [];
+  // Far: a tab from the lid's edge out to the line each hasp hangs on, so none hangs in the air.
+  if (lod === 2)
+    return [-0.276, 0.048, 0.272, LOCK_HASP.y].map((y) =>
+      strap({
+        path: [
+          { p: [HASP.x + 0.0012, y, HASP.z - 0.007], n: [0.95, 0, 0.31] },
+          { p: [LID.front - 0.004, y, HASP.z + 0.004], n: [0.5, 0, 0.87] },
+        ],
+        side: [0, 1, 0],
+        edges: () => [-0.017, 0.017],
+        thickness: 0.0036,
+        step: 9,
+        lod,
+        seed: 1,
+        tint: RUBBED_TINT,
+      }),
+    );
   const spade = (d: number, len: number): Vec2 => {
     const t = len - d;
     const tip =

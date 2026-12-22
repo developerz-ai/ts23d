@@ -2,6 +2,8 @@
 // radial ring), each a ring of angular bins, filled by rasterising the body's surface. A tree's
 // crown is millions of raster points and the ground under it asks about a few of them, so the
 // caller says first what it will read, and a triangle that reaches none of it is not rasterised.
+// Of what was asked about, only cells that hold body get bins: a gate 100 m wide is asked about a
+// million cells, a kilobyte each, and fills the few its bars pass through.
 
 import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
@@ -16,7 +18,11 @@ export const RING = 0.01;
 const SLAB = 0.02;
 const MAX_SLICES = 96;
 const MAX_BINS = 8192;
-const MAX_TRI_STEPS = 400;
+/** Longest side rasterised in one piece, metres: a longer triangle is halved until its pieces are
+ *  shorter or reach nothing that is asked about, so a wide leaf costs what is asked of it. */
+const MAX_SIDE = 2.4;
+/** A cell that will be asked about, and holds no body so far. */
+const WANTED = -1;
 
 /** A body in the frame of its hinge: per vertex, along the axis and in the plane across it. */
 export interface HingeFrame {
@@ -31,7 +37,13 @@ export interface HingeFrame {
 }
 
 const mod = (a: number, n: number): number => ((a % n) + n) % n;
-const steps = (l: number): number => Math.max(1, Math.min(MAX_TRI_STEPS, Math.ceil(l / STEP)));
+const steps = (l: number): number => Math.max(1, Math.ceil(l / STEP));
+const apart = (p: Vec3, q: Vec3): number => dmath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+const middle = (p: Vec3, q: Vec3): Vec3 => [
+  (p[0] + q[0]) / 2,
+  (p[1] + q[1]) / 2,
+  (p[2] + q[2]) / 2,
+];
 
 /** How far the span of three values stays from zero. */
 const fromZero = (a: number, b: number, c: number): number =>
@@ -45,12 +57,13 @@ export class SweepGrid {
   private readonly slices: number;
   private readonly body: HingeFrame;
   private readonly span: number;
-  /** Per cell (slice · rings + ring): 1 + its place among the wanted ones, or 0. */
+  /** Per cell (slice · rings + ring): 0, WANTED, or 1 + its place among those that hold body. */
   private readonly place: Int32Array;
-  private wanted = 0;
+  private wanted = false;
+  private filled = 0;
   /** Runs of bins wanted in some cell: +1 where one starts, −1 past its end. */
   private readonly runs: Int32Array;
-  /** A bitset of bins per wanted cell, once rasterised. */
+  /** A bitset of bins per cell that holds body, with room to grow; null until rasterised. */
   private bits: Uint32Array | null = null;
 
   constructor(body: HingeFrame) {
@@ -76,7 +89,8 @@ export class SweepGrid {
   want(slice: number, ring: number, j0: number, j1: number): void {
     if (ring < 0 || ring >= this.rings) return;
     const key = slice * this.rings + ring;
-    if (this.place[key] === 0) this.place[key] = ++this.wanted;
+    this.place[key] = WANTED;
+    this.wanted = true;
     const from = mod(j0, this.bins);
     const to = mod(j1, this.bins);
     this.step(from, 1);
@@ -89,12 +103,17 @@ export class SweepGrid {
     this.runs[bin] = (this.runs[bin] ?? 0) + by;
   }
 
+  /** Bytes the bins take. */
+  get held(): number {
+    return this.bits?.byteLength ?? 0;
+  }
+
   /** Any body in cell (slice, ring) over the cyclic run of bins [j0, j1] (unwrapped indices,
    *  j1 − j0 < bins). */
   any(slice: number, ring: number, j0: number, j1: number): boolean {
-    this.bits ??= this.fill();
+    const bits = this.bits ?? this.fill();
     const place = ring >= 0 && ring < this.rings ? (this.place[slice * this.rings + ring] ?? 0) : 0;
-    if (place === 0) return false;
+    if (place <= 0) return false;
     const base = ((place - 1) * this.bins) / 32;
     let j = j0;
     while (j <= j1) {
@@ -103,7 +122,7 @@ export class SweepGrid {
       const last = Math.min(31, first + (j1 - j));
       const width = last - first + 1;
       const mask = width === 32 ? 0xffffffff : ((1 << width) - 1) << first;
-      if (((this.bits[base + (k >>> 5)] ?? 0) & mask) !== 0) return true;
+      if (((bits[base + (k >>> 5)] ?? 0) & mask) !== 0) return true;
       j += width;
     }
     return false;
@@ -111,11 +130,23 @@ export class SweepGrid {
 
   /** Rasterises every triangle that reaches a wanted cell (edges and interior) at ≤ STEP. */
   private fill(): Uint32Array {
-    const bits = new Uint32Array((this.wanted * this.bins) / 32);
-    if (this.wanted === 0) return bits;
+    this.bits = new Uint32Array(this.bins);
+    if (!this.wanted) return this.bits;
     const { a, x, y, indices } = this.body;
     const cells = this.cellFinder();
     const angles = this.angleFinder();
+    const piece = (p: Vec3, q: Vec3, r: Vec3): void => {
+      if (!cells(p, q, r) || !angles(p, q, r)) return;
+      // The corner opposite the longest side first.
+      const [l0, l1, l2] = [apart(q, r), apart(r, p), apart(p, q)];
+      const [o, b, c] = l0 >= l1 && l0 >= l2 ? [p, q, r] : l1 >= l2 ? [q, r, p] : [r, p, q];
+      if (Math.max(l0, l1, l2) <= MAX_SIDE) this.triangle(o, b, c);
+      else {
+        const m = middle(b, c);
+        piece(o, b, m);
+        piece(o, m, c);
+      }
+    };
     for (let t = 0; t + 2 < indices.length; t += 3) {
       const i = indices[t] ?? 0;
       const j = indices[t + 1] ?? 0;
@@ -123,9 +154,9 @@ export class SweepGrid {
       const p: Vec3 = [a[i] ?? 0, x[i] ?? 0, y[i] ?? 0];
       const q: Vec3 = [a[j] ?? 0, x[j] ?? 0, y[j] ?? 0];
       const r: Vec3 = [a[k] ?? 0, x[k] ?? 0, y[k] ?? 0];
-      if (cells(p, q, r) && angles(p, q, r)) this.triangle(bits, p, q, r);
+      piece(p, q, r);
     }
-    return bits;
+    return this.bits;
   }
 
   /** Does a triangle's box come near any wanted cell? One cell to spare on every side. */
@@ -183,32 +214,44 @@ export class SweepGrid {
   }
 
   /** Marks one surface point. */
-  private mark(bits: Uint32Array, a: number, x: number, y: number): void {
+  private mark(a: number, x: number, y: number): void {
     const { lo, rMax } = this.body;
     const r = Math.min(rMax, Math.sqrt(x * x + y * y));
     const perSlice = this.slices / this.span;
     const s = Math.max(0, Math.min(this.slices - 1, Math.floor((a - lo) * perSlice)));
-    const place = this.place[s * this.rings + Math.floor(r / RING)] ?? 0;
+    const cell = s * this.rings + Math.floor(r / RING);
+    let place = this.place[cell] ?? 0;
     if (place === 0) return;
+    if (place === WANTED) {
+      place = ++this.filled;
+      this.place[cell] = place;
+    }
     const phi = dmath.atan2(y, x);
     const b = Math.floor((phi < 0 ? phi + TAU : phi) / this.width) % this.bins;
     const word = ((place - 1) * this.bins) / 32 + (b >>> 5);
+    const bits = this.roomFor(word);
     bits[word] = (bits[word] ?? 0) | (1 << (b & 31));
   }
 
+  /** The bins, grown to hold that word. */
+  private roomFor(word: number): Uint32Array {
+    let bits = this.bits ?? new Uint32Array(this.bins);
+    if (word >= bits.length) {
+      const more = new Uint32Array(Math.max(bits.length * 2, word + this.bins / 32));
+      more.set(bits);
+      bits = more;
+    }
+    this.bits = bits;
+    return bits;
+  }
+
   /**
-   * Marks points covering triangle (p0, p1, p2) within STEP: a grid along the two edges that meet
-   * at the corner opposite the longest edge (so slivers cost their area, not their length²), plus
-   * that longest edge itself.
+   * Marks points covering triangle (o, b, c), bc its longest side, within STEP: a grid along the two
+   * sides that meet at o (so slivers cost their area, not their length²), plus the longest itself.
    */
-  private triangle(bits: Uint32Array, q0: Vec3, q1: Vec3, q2: Vec3): void {
-    const d = (p: Vec3, q: Vec3): number => dmath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-    const l0 = d(q1, q2);
-    const l1 = d(q2, q0);
-    const l2 = d(q0, q1);
-    const [o, b, c] = l0 >= l1 && l0 >= l2 ? [q0, q1, q2] : l1 >= l2 ? [q1, q2, q0] : [q2, q0, q1];
-    const kb = steps(d(o, b));
-    const kc = steps(d(o, c));
+  private triangle(o: Vec3, b: Vec3, c: Vec3): void {
+    const kb = steps(apart(o, b));
+    const kc = steps(apart(o, c));
     for (let i = 0; i <= kb; i++) {
       const sb = i / kb;
       const jMax = Math.floor(kc * (1 - sb) + 1e-9);
@@ -216,17 +259,16 @@ export class SweepGrid {
         const sc = j / kc;
         const so = 1 - sb - sc;
         this.mark(
-          bits,
           o[0] * so + b[0] * sb + c[0] * sc,
           o[1] * so + b[1] * sb + c[1] * sc,
           o[2] * so + b[2] * sb + c[2] * sc,
         );
       }
     }
-    const kl = steps(d(b, c));
+    const kl = steps(apart(b, c));
     for (let i = 0; i <= kl; i++) {
       const t = i / kl;
-      this.mark(bits, b[0] + (c[0] - b[0]) * t, b[1] + (c[1] - b[1]) * t, b[2] + (c[2] - b[2]) * t);
+      this.mark(b[0] + (c[0] - b[0]) * t, b[1] + (c[1] - b[1]) * t, b[2] + (c[2] - b[2]) * t);
     }
   }
 }

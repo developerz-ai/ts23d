@@ -1,7 +1,7 @@
 {
   "asset": "dropship",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -19,31 +19,31 @@
     },
     "materials": {
       "score": 7,
-      "reason": "Level gunmetal enamel with a soft highlight; the rows of black dashes over the whole hull are gone (hero.png) and only a pin-head flake is left here and there (raking_detail.png). Hull, armour and nacelle still share one roughness.",
+      "reason": "The gunmetal is no longer one flat value: sun-faded clouds and thin rain runs break it plate by plate (hero.png, raking_detail.png). Hull, armour and nacelles still share one roughness, and the cabin windows are flat blue squares that look stuck on.",
       "fixes": [
-        "separate roughness for armour plates and bare metal nozzles",
-        "a primer tone under the flakes instead of black"
+        "a dark reveal and a frame round each window, and glass as dark as the canopy",
+        "separate roughness for armour plates and bare nozzles"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Seams, louvres, vents, antennae, gear struts, bolt rows on the sponsons and a clean sans 07; the forward fuselage is wide bare plate.",
+      "score": 6.5,
+      "reason": "Seams, louvres, vents, antennae, gear struts and bolt rows on the sponsons; the forward fuselage is still wide plate without a fastener.",
       "fixes": [
         "fastener rows along the fuselage seams",
         "hinges and a handle on the crew door"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Scorched nozzles and oil runs under the gear bolts have a cause; the rest of the hull is close to factory fresh now the false chips are gone.",
+      "score": 7,
+      "reason": "Runs come down from every band of the hull and the nozzles are scorched, so it looks flown. The runs are spread evenly: none starts at a vent, hatch or bolt that would cause it.",
       "fixes": [
-        "scuffs at the door sill, wing walkway and refuelling panel",
-        "dust on the upper surfaces and streaks aft of the vents"
+        "longer runs below the vents and the wing root",
+        "scuffs at the door sill and the wing walkway"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Outline, hazard rings, 07 and hull value hold; at LOD2 the nacelles are visibly eight-sided and the window row and orange stripe are gone.",
+      "score": 6.5,
+      "reason": "Outline, hazard rings and 07 hold; at LOD2 the paint is one even grey again, the nacelles are eight-sided and the window row and orange stripe are gone.",
       "fixes": [
         "twelve sides on the far nacelles",
         "keep the orange stripe as one strip a side"
@@ -51,14 +51,65 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 28.7k / 6.8k / 2.1k. The LOD0 cuts that keep the paint at scale cost 8k triangles nobody sees as shape.",
+      "reason": "QA PASS, 22.1k / 6.8k / 2.1k inside the budget; LOD2 is within ten triangles of its ceiling.",
       "fixes": [
-        "a true-scale projection that needs no cuts (triplanar or a taller strip)"
+        "give LOD2 some headroom back from the gear"
       ]
     }
   },
   "renders": {
-    "hero.png": "17440f6bbe8986d6e6436820e5093dc307fff6ddbef330021ed0e10032500eff",
-    "sheet.png": "a057f5be9c3bdf17a297b4a6f23a4017954b2a6dea91ee29c4b6b989ed49e2f0"
+    "hero.png": "9e8366235562d6322cd1aca384162c56f35ed1e599e0631786676cf782f85fbd",
+    "sheet.png": "5c2fbbdefd64510ec341e5968ca9581db1c8c75afe4f080fcb1b361b893effa1"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.985
+      },
+      {
+        "view": "side",
+        "iou": 0.984
+      },
+      {
+        "view": "3/4",
+        "iou": 0.985
+      }
+    ],
+    "focal": {
+      "peakPart": "dorsal",
+      "peak": [
+        329,
+        122
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "dorsal",
+          "share": 0.275
+        },
+        {
+          "part": "sponson_r",
+          "share": 0.175
+        },
+        {
+          "part": "fuselage",
+          "share": 0.172
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.663,
+      "spread": 0.697,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.466,
+      "straightShare": 0.573,
+      "taper": -0.194,
+      "shape": "aggressive"
+    }
   }
 }

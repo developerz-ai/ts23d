@@ -44,8 +44,8 @@ describe('harmonicPowers', () => {
   });
 
   it('handles a clip of two hundred thousand samples quickly', () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     expect(harmonicPowers(wobble(200_000))).toHaveLength(100_001);
-    expect(performance.now() - start).toBeLessThan(3000);
+    expect(process.cpuUsage(start).user).toBeLessThan(3_000_000);
   });
 });

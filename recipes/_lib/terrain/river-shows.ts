@@ -3,6 +3,8 @@
 // a far LOD's coarse ground can bury a river its near LOD shows.
 
 import { type Check, dmath, type Mesh } from '@developerz.ai/ts23d';
+import { OPEN_WATER } from './river-rows.ts';
+import { acrossRiver } from './water.ts';
 
 /** Highest upward-facing surface of `ground` over (x, y), −Infinity off its plan. */
 export function groundHeight(ground: Mesh): (x: number, y: number) => number {
@@ -45,35 +47,53 @@ export function groundHeight(ground: Mesh): (x: number, y: number) => number {
   };
 }
 
-/** Steeper than any river runs (rise over run): the surface's edge strips, tucked into the banks. */
-const TUCKED = 0.35;
+/** The water is looked at in pieces with sides no longer than this, m. */
+const LOOK = 2;
 
-/** Share (0..1) of a water surface's area that lies under the ground, its tucked edges left out. */
+/**
+ * Share (0..1) of the open water of a `waterSurface` that lies under the ground. Its two edge strips
+ * are tucked into the banks on purpose; the strip's V says which triangles those are.
+ */
 export function buried(ground: Mesh, water: Mesh): number {
   const height = groundHeight(ground);
   const P = water.positions;
   let all = 0;
   let under = 0;
   for (let t = 0; t < water.indices.length; t += 3) {
-    const [a, b, c] = [0, 1, 2].map((k): [number, number, number] => {
-      const v = (water.indices[t + k] ?? 0) * 3;
-      return [P[v] ?? 0, P[v + 1] ?? 0, P[v + 2] ?? 0];
-    });
-    if (!a || !b || !c) continue;
-    const [e, f] = [b.map((v, k) => v - (a[k] ?? 0)), c.map((v, k) => v - (a[k] ?? 0))];
-    const n = [1, 2, 0].map(
-      (k) => (e[k] ?? 0) * (f[(k + 1) % 3] ?? 0) - (e[(k + 1) % 3] ?? 0) * (f[k] ?? 0),
-    );
-    const size = Math.abs(n[2] ?? 0) / 2;
-    if (size === 0 || dmath.hypot(n[0] ?? 0, n[1] ?? 0) / (2 * size) > TUCKED) continue;
-    const [x, y, z] = [0, 1, 2].map((k) => ((a[k] ?? 0) + (b[k] ?? 0) + (c[k] ?? 0)) / 3);
+    const ids = [0, 1, 2].map((k) => water.indices[t + k] ?? 0);
+    if (ids.some((v) => Math.abs(acrossRiver(water.uvs[v * 2 + 1] ?? 0)) > OPEN_WATER + 0.01))
+      continue;
+    const at = (k: number, c: number): number => P[(ids[k] ?? 0) * 3 + c] ?? 0;
+    const [ux, uy, vx, vy] = [
+      at(1, 0) - at(0, 0),
+      at(1, 1) - at(0, 1),
+      at(2, 0) - at(0, 0),
+      at(2, 1) - at(0, 1),
+    ];
+    const size = Math.abs(ux * vy - uy * vx) / 2;
+    if (size === 0) continue;
+    // A ridge can cross a triangle beside its middle: n² pieces of one size, each looked at in its own.
+    const long = Math.max(dmath.hypot(ux, uy), dmath.hypot(vx, vy), dmath.hypot(vx - ux, vy - uy));
+    const n = Math.max(1, Math.ceil(long / LOOK));
+    let hidden = 0;
+    const look = (i: number, j: number): void => {
+      const [u, v] = [i / n, j / n];
+      const read = (c: number): number =>
+        at(0, c) + (at(1, c) - at(0, c)) * u + (at(2, c) - at(0, c)) * v;
+      if (height(read(0), read(1)) > read(2)) hidden++;
+    };
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i + j < n; i++) {
+        look(i + 1 / 3, j + 1 / 3);
+        if (i + j + 1 < n) look(i + 2 / 3, j + 2 / 3);
+      }
     all += size;
-    if (height(x ?? 0, y ?? 0) > (z ?? 0)) under += size;
+    under += (size * hidden) / (n * n);
   }
   return all > 0 ? under / all : 1;
 }
 
-/** Recipe check: at most 1 % of the `water` part's surface lies under the `ground` part. */
+/** Recipe check: at most 1 % of the open water of the `water` part lies under the `ground` part. */
 export const riverShows =
   (water: string, ground: string): Check =>
   (asset) => {

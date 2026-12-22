@@ -101,7 +101,13 @@ export function valleyPath(g: TerrainGrid, apart: number): [number, number][] {
     qs.reduce((b, q) => ((g.z[q] ?? 0) < (g.z[b] ?? 0) ? q : b), qs[0] ?? 0);
   const mouth = low(border);
   const [mx, my] = xy(mouth);
-  const source = low(border.filter((q) => dmath.hypot(xy(q)[0] - mx, xy(q)[1] - my) >= apart));
+  const far = border.filter((q) => dmath.hypot(xy(q)[0] - mx, xy(q)[1] - my) >= apart);
+  if (far.length === 0)
+    throw new RangeError(
+      `valleyPath: no border point is ${apart} m from the lowest one, at (${mx}, ${my}); ` +
+        `ask for less than the tile is wide`,
+    );
+  const source = low(far);
   let zMin = Infinity;
   for (const z of g.z) zMin = Math.min(zMin, z);
   // Dijkstra from the source.
@@ -137,19 +143,23 @@ export function valleyPath(g: TerrainGrid, apart: number): [number, number][] {
   return out.reverse();
 }
 
-/** Smooth a plan polyline (moving average) and keep every `every`-th point. */
+/**
+ * Smooth a plan polyline (moving average) and keep every `every`-th point, and its two ends where they
+ * are: the average narrows towards them, or a river would start short of the tile's edge.
+ */
 export function smoothPath(p: readonly [number, number][], every: number): [number, number][] {
   const out: [number, number][] = [];
-  for (let i = 0; i < p.length; i += every) {
-    let [sx, sy, n] = [0, 0, 0];
-    for (let k = Math.max(0, i - 3); k <= Math.min(p.length - 1, i + 3); k++) {
+  const end = p.length - 1;
+  for (let i = 0; i <= end; i += every) {
+    const wide = Math.min(3, i, end - i);
+    let [sx, sy] = [0, 0];
+    for (let k = i - wide; k <= i + wide; k++) {
       sx += p[k]?.[0] ?? 0;
       sy += p[k]?.[1] ?? 0;
-      n++;
     }
-    out.push([sx / n, sy / n]);
+    out.push([sx / (2 * wide + 1), sy / (2 * wide + 1)]);
   }
-  const last = p[p.length - 1];
-  if (last && out.length > 0) out.push(last);
+  const last = p[end];
+  if (last && end % every !== 0) out.push(last);
   return out;
 }

@@ -3,7 +3,20 @@
 // tyre, so the car seemed to stand on bare discs inside oversized arches.
 
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, createRng, depthView, type Mesh, merge, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  box,
+  compile,
+  createRng,
+  DEFAULT_SHEET,
+  defineAsset,
+  depthView,
+  dmath,
+  type Mesh,
+  sheetFor,
+  shellsOf,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { corner } from '../chassis/points.ts';
 import { C } from '../lib/colors.ts';
 import { rimMesh, wheelMesh } from './corner.ts';
@@ -20,6 +33,32 @@ const only = (m: Mesh, keep: (light: number) => boolean): Mesh => {
   return { ...m, indices: new Uint32Array(indices) };
 };
 
+/** Mean brightness of the triangles a mesh draws: vertex colour times its strip's own albedo. */
+function drawn(...meshes: readonly Mesh[]): number[] {
+  const asset = defineAsset({
+    name: 'far_wheel',
+    kind: 'prop',
+    budget: { triangles: [9999, 9999, 9999] },
+    build(ctx) {
+      for (const [i, m] of meshes.entries()) ctx.part(`m_${i}`, m);
+    },
+  });
+  const { size, albedo } = sheetFor([compile(asset, { lod: 0 })], { ...DEFAULT_SHEET, size: 512 });
+  return meshes.map((m) => {
+    const used = [...m.indices];
+    const lights = used.map((i) => {
+      const [u, v] = [m.uvs[i * 2] ?? 0, m.uvs[i * 2 + 1] ?? 0];
+      const [x, y] = [u, v].map((t) => Math.min(size - 1, Math.floor((t - Math.floor(t)) * size)));
+      const texel = [0, 1, 2].map((k) => {
+        const s = (albedo[((y ?? 0) * size + (x ?? 0)) * 4 + k] ?? 0) / 255;
+        return s <= 0.04045 ? s / 12.92 : dmath.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return light(texel.map((t, k) => t * (m.colors[i * 3 + k] ?? 0)) as unknown as Vec3);
+    });
+    return lights.reduce((a, b) => a + b, 0) / used.length;
+  });
+}
+
 describe('the far wheel (LOD2)', () => {
   for (const id of ['fl', 'rl'] as const) {
     const c = corner(id);
@@ -32,15 +71,19 @@ describe('the far wheel (LOD2)', () => {
       expect(dark).toBeGreaterThan(0.25);
       expect(dark).toBeLessThan(0.67);
     });
+    it(`${id}: well and lip are one dish, with no slit between them seen from the side`, () => {
+      // The dish and five loose spokes in front of it.
+      expect(shellsOf(rim)).toHaveLength(6);
+    });
     it(`${id}: the tyre stands apart from the arch liner and from the rim`, () => {
-      const tyre = wheelMesh(2, c);
-      const mean = (m: Mesh): number => {
-        const n = m.colors.length / 3;
-        return Array.from({ length: n }, (_, i) => lightAt(m, i)).reduce((a, b) => a + b, 0) / n;
-      };
-      // Vertex colour only: the rubber strip's own albedo (0.025) is about twice the liner's 0.013.
-      expect(mean(tyre)).toBeGreaterThan(0.5);
-      expect(mean(only(merge([rim]), (l) => l >= 0.12))).toBeGreaterThan(light(C.liner) * 4);
+      const arch = box({ size: [1, 0.01, 1], color: C.liner, strip: 'plastic' });
+      const [liner = 0, tyre = 0, lip = 0] = drawn(
+        arch,
+        wheelMesh(2, c),
+        only(rim, (l) => l >= 0.12),
+      );
+      expect(tyre).toBeGreaterThan(liner * 5);
+      expect(lip).toBeGreaterThan(tyre * 5);
     });
   }
 });

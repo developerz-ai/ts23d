@@ -29,6 +29,22 @@ const ball = shell(ballOf(24));
 const rod = shell(box({ size: [2, 0.03, 0.03], at: [0, 0.1, 0.8], color: grey }));
 const slab = shell(box({ size: [1.2, 1.2, 0.05], at: [0, 0, 0.98], color: grey }));
 
+describe('two walks at once', () => {
+  it('keep their own triangles in mind', () => {
+    const S = samplesIn(rod, null, 0, 0.05, 4000, 24);
+    const [one, two] = [new Approach(ball, 0.3), new Approach(slab, 0.3)];
+    for (let i = 0; i < S.count; ) {
+      const next = one.ahead(S, i);
+      two.ahead(S, i);
+      for (let k = i; k < next; k++) {
+        const [x = 0, y = 0, z = 0] = S.p.subarray(k * 3, k * 3 + 3);
+        expect(one.dist(x, y, z)).toBe(probeOf(ball).distAt(x, y, z, 0.3));
+      }
+      i = next;
+    }
+  });
+});
+
 /** Every sample of `a` against `b`, walked in runs and asked one by one. */
 function compare(
   a: Shell,

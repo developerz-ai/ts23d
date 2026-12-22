@@ -92,6 +92,27 @@ describe('ground patch', () => {
     });
   };
 
+  // Measured on the plain radius, an outline drawn in to 88 % of it kept a third of the inner colour.
+  it('wears its rim colour all along its outline, drawn in or pushed out', () => {
+    const red: Floor = { ...floor, mix: [[0, 0, 1]], rim: [1, 0, 0] };
+    for (let seed = 1; seed <= 12; seed++)
+      for (const lod of [0, 1] as const) {
+        const m = floorPatch(red, lod, valueNoise(createRng(seed), { scale: 1.1, octaves: 2 }));
+        const n = red.sides[lod];
+        const outer = new Map<number, [number, number]>();
+        for (let i = 0; i < m.positions.length / 3; i++) {
+          const [x, y] = [m.positions[i * 3] ?? 0, m.positions[i * 3 + 1] ?? 0];
+          const k = ((dmath.atan2(y, x) / (2 * Math.PI) + 1) * n) % n;
+          if (Math.abs(k - Math.round(k)) > 1e-3) continue;
+          const r = dmath.hypot(x, y);
+          const at = Math.round(k) % n;
+          if (r > (outer.get(at)?.[0] ?? 0)) outer.set(at, [r, m.colors[i * 3] ?? 0]);
+        }
+        expect(outer.size).toBe(n);
+        for (const [, red] of outer.values()) expect(red).toBeCloseTo(1, 5);
+      }
+  });
+
   it('its rim undulates without hooks, whatever the seed', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const m = floorPatch(floor, 0, valueNoise(createRng(seed), { scale: 1.1, octaves: 2 }));

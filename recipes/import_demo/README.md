@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.4k / 11.5k / 1.46k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
+| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.7k / 11.3k / 1.48k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -31,7 +31,7 @@ same bytes (hash-checked against `SCAN.sha256` in `source.ts`).
 | read GLB, bake node transforms, Y-up → Z-up | `importGlb` | metres, +X front, registered to the bust |
 | clean: weld, winding, holes, duplicates, specks | `cleanMesh` | 9 flipped, 7 duplicates, 1 hole filled, neck cut left open, 5 small shells dropped (3 specks + 2 cut fragments) |
 | albedo → vertex colour, UVs → the shared `face_skin` pore strip | `projectAlbedo`, `onSkin` (`recipes/_lib/face/skin-strip.ts`) | one skin material on the trim sheet, pores in its normal map, a `skin` sheen finish |
-| LODs | `simplify` (QEM) | head 12 000 / 4 000 / 730 triangles (`HEAD_TRIS`, `source.ts`; for the far head the face is drawn out along +x while the quadrics decide and set back after, `../_lib/face/far-face.ts`, so the brow ridge, nose and lips keep their triangles) |
+| LODs | `simplify` (QEM) | head 12 000 / 4 000 / 565 triangles (`HEAD_TRIS`, `source.ts`; for the far head the face is drawn out along +x while the quadrics decide and set back after, `../_lib/face/far-face.ts`, so the brow ridge, nose and lips keep their triangles; then the hairline, lips and brows are cut into it as crisp shapes, `far.ts`); near, the upper lashes stand on the scan's own lid margin (`../_lib/face/lashes.ts`) |
 | joint | `ctx.joint('neck', socket)` | the scan's neck plugs into the shirt's neckband, sized from the neck **measured on the mesh** |
 | own textures (opt-in) | `bun scripts/import.ts textured` | 1024² baked albedo + normal map (ears, lids, nostrils, lips), `head_own` material, +1 draw call |
 
@@ -66,5 +66,5 @@ hero is a portrait camera (`../_lib/bust/hero.ts`).
    Rebuild until QA PASS, `bun run shots import_demo`.
 
 ## Open questions
-The hair is paint on the scan (as a scanner records a short cut), not geometry; the build repaints it above the scan's hairline as a hair mass (`hair.ts`: a dark warm brown combed back in streaks, lighter where the crown faces the sky, a soft wandering hairline) and splits it into its own `hair` part on the matte skin strip with no sheen finish (under the skin's sheen the dark crop rendered as a plain grey scalp); it batches with the cloth, so the draws stay at 3. The own-texture GLB is validated by the Khronos validator in
+The hair is paint on the scan (as a scanner records a short cut), not geometry; the build repaints it above the scan's hairline as a hair mass (`hair.ts`: a dark warm brown combed back in streaks, lighter where the crown faces the sky, a soft wandering hairline that comes down in front of the ears) and splits it into its own `hair` part on the matte skin strip with no sheen finish (under the skin's sheen the dark crop rendered as a plain grey scalp); it batches with the cloth, so the draws stay at 3. The own-texture GLB is validated by the Khronos validator in
 tests but not rendered by ts23d's CPU renderer (it shows the trim-sheet path).

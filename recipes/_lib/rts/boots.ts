@@ -2,7 +2,16 @@
 // floor and an arch before the heel, a full toe box, the instep running back to the ankle and a shaft
 // that goes up inside the trouser. Foot frame: ankle over the origin, toe toward +X.
 
-import { dmath, type Lod, loft, type Mesh, merge, place, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  dmath,
+  type Lod,
+  loft,
+  type Mesh,
+  merge,
+  place,
+  planar,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { RUBBER } from './style.ts';
 
 /** One outline of the last at height z: toe and heel reach, half width at the ball and at the heel. */
@@ -49,7 +58,12 @@ export function boot(lod: Lod, ankle: Vec3, yaw: number, color: Vec3): Mesh {
   if (lod === 2) {
     const [foot, ...rest] = rings.map((o) => outline(o, n, 0));
     const down = (foot ?? []).map((p): Vec3 => [p[0], p[1], 0]);
-    return place(loft({ rings: [down, ...rest], color }), { at: [ankle[0], ankle[1], 0], yaw });
+    // The sole as one quad: a loft's cap is a fan of twice the triangles.
+    const sole = planar({ points: down.toReversed(), color });
+    return place(merge([loft({ rings: [down, ...rest], color }), sole]), {
+      at: [ankle[0], ankle[1], 0],
+      yaw,
+    });
   }
   return place(
     merge([

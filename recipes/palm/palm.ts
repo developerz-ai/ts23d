@@ -16,7 +16,7 @@ import { type Floor, floorPatch, groundStrip } from '../_lib/trees/floor.ts';
 import { rootedReal } from '../_lib/trees/real.ts';
 import { frondCards, leaflets, midribs, planFronds } from './crown.ts';
 import { coconuts } from './nuts.ts';
-import { axis, FOOT, fibre, type Stem, stem } from './stem.ts';
+import { axis, fibre, type Stem, stem } from './stem.ts';
 
 const SIZE = { height: 20, spread: 9, dbh: 0.35 } as const;
 const STEM: Stem = { top: 17.1, dbh: SIZE.dbh, bow: 1.5 };
@@ -57,8 +57,9 @@ export const palm = defineAsset({
     const rng = ctx.rng.fork('palm');
     const bud = axis(STEM, STEM.top);
     const fronds = planFronds(bud, CROWN, rng.fork('fronds'));
-    ctx.part('roots', stem(STEM, 0, FOOT, lod, rng.fork('foot')));
-    ctx.part('trunk', stem(STEM, FOOT, STEM.top, lod, rng.fork('stem')));
+    const [roots, trunk] = stem(STEM, lod, rng);
+    ctx.part('roots', roots);
+    ctx.part('trunk', trunk);
     ctx.group('crown', {
       at: bud,
       motion: { kind: 'sway', axis: [1, 0, 0], degrees: 2, hz: 0.4 },
@@ -76,19 +77,11 @@ export const palm = defineAsset({
         ]),
         { parent: 'crown' },
       );
-    ctx.part(
-      'leaves',
-      lod === 2
-        ? frondCards(fronds, bud)
-        : lod === 0
-          ? leaflets(fronds, 48, 1.3, bud)
-          : leaflets(fronds, 18, 2.8, bud),
-      {
-        parent: 'crown',
-        surface: 'cutout',
-        connect: { as: 'rest', why: 'leaflets grow from a point on the midrib' },
-      },
-    );
+    ctx.part('leaves', lod === 2 ? frondCards(fronds, bud) : leaflets(fronds, lod, bud), {
+      parent: 'crown',
+      surface: 'cutout',
+      connect: { as: 'rest', why: 'leaflets grow from a point on the midrib' },
+    });
     const ground = valueNoise(ctx.rng.fork('ground'), { scale: 1.3, octaves: 2 });
     ctx.part('ground', floorPatch(FLOOR, lod, ground));
   },

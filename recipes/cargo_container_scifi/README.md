@@ -50,7 +50,8 @@ hazard `#d9a421` + `#17181a` · status glow `#5dffb0`.
 ## Markings
 ISO 6346-style ID for an invented owner code: `AXSU` / `204118 1` / `22G1` (the check digit 1 is
 computed by the ISO 6346 rule), sans stencil capitals, on the bay next to the doors on both sides and between
-the lock bars of the right-hand leaf. Built with `text`. At LOD0 the right-hand leaf also carries
+the lock bars of the right-hand leaf. Built with `text`. LOD1 keeps the first two lines on the sides (no size
+code) and none on the door; LOD2 has no lettering. At LOD0 the right-hand leaf also carries
 the weight panel (`MAX 30480`, `TARE 2180`, the ISO 668 1CC gross mass and a typical 20 ft tare in
 kg) and the left one an inspector's hand-sprayed `OK 7`, a little off level.
 
@@ -85,8 +86,8 @@ chips. LOD0 fell from 22.9k to 16.2k triangles.
 - LOD2 (`far.ts`) is a box with baked colour, 170 triangles (it was 736): one closed body with
   a 7 cm pocket for the leaves (28), and flat colour blocks 3 mm off its faces. No per-vertex
   stains: on a two-triangle plate any variation is a diagonal seam, so the weathering is carried
-  as one tone per block: six bays a side, each with its own grime and rust average, a dirt strip
-  along each sill, the louvres as darker quads, six dusted roof sheets.
+  as one tone per block: one shell panel a side with its five ribs, a dirt strip along each sill,
+  the louvres as darker quads, six roof sheets, each dusted a shade apart.
 - Bays are 9 cm deep (side plate 12 cm inside the frame face; was 6 and 9), ribs run from the
   plate to the frame face; roof ribs are bolted (four hex heads each); doors have a gasket lip
   and the right leaf a customs bolt seal.
@@ -95,7 +96,7 @@ chips. LOD0 fell from 22.9k to 16.2k triangles.
 The containers playbook's far band is 40 triangles: a box with baked colour. LOD2 here is 170,
 and each group is something the far view or the engine uses: body with the door pocket 28; two
 door leaves that still swing on their hinge lines 24, with painted lock bars 8; eight named ISO
-castings as three dark caps each 48; twelve bay tone blocks 24, two sill dirt strips 4, two
+castings as three dark caps each 48; two shell panels and ten ribs 24, two sill dirt strips 4, two
 accent bands 4, six louvres 12; six roof sheets 12; blind end and service panel 4; status strip
 2. A static crate with no named castings and no hinged doors would be the 12-triangle box.
 LOD0 (16.1k) and LOD1 (6.7k) are still over the band's 10k / 1.5k: the weather grids and the

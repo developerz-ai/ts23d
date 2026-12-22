@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>28.5k / 6.76k / 2.09k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
+| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>22.3k / 6.8k / 2.09k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -119,12 +119,14 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
   shaded as two triangles; the canopy panes and frames follow the faired sections.
 - LOD1 and LOD2 keep the nacelle hazard rings (one stripe per cowl facet) and LOD2 keeps the
   hull number on the sponsons: the strongest colour accents no longer vanish at distance.
-- Paint: every hull colour is on `hull_enamel` (`recipes/_lib/hull/enamel.ts`), a level film with
-  the odd flake, mapped at true scale by box projection and cut where the strip's band ends. The
-  library's `steel_painted` chips a fifth of its film, and one 0.5 m band of it squeezed over metres
-  of plate drew rows of black dashes over the whole hull. LOD1 and LOD2 use the same film without
-  flakes in a 4 m band, so coarse plates need no cuts (`dropship.test.ts` holds all three LODs).
-- Materials go on before the wash and the AO, which are read at the asset-space position on the
-  nacelles, thrusters and gun too (their dirt used to start again at each pivot).
-- Triangles: 28.5k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k). LOD0's budget went from 19.5k to
+- Paint: every hull colour is on `hull_rained` (`recipes/_lib/hull/rained.ts`): sun-faded clouds and
+  thin rain runs in the strip itself, never as vertex colour, mapped at true scale (`enamelOn` cuts the
+  plates where a 1.6 m band ends, and every run goes down its plate). A clean enamel was one flat grey
+  over metres of hull; the library's `steel_painted` chips a fifth of its film and drew rows of black
+  dashes. LOD1 spreads the same strip three times wider, so its coarse plates need few cuts; LOD2 is
+  the plain film in a 4 m band (`dropship.test.ts` holds all three LODs).
+- Materials go on before the wash and the AO. The wash (dust, mud) is read at the asset-space position on
+  the nacelles, thrusters and gun too (their dirt used to start again at each pivot); the AO is baked on
+  the static parts only, at LOD0 and LOD1.
+- Triangles: 22.1k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k). LOD0's budget went from 19.5k to
   29k for the cuts that keep the paint at scale.

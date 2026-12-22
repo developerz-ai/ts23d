@@ -34,10 +34,10 @@ export const fox = defineWildCreature(
     // hold the toes, the lids and the ear cups: 84 k triangles at LOD0, 34 k of them the body.
     options: {
       strip: FUR,
-      cells: { body: [1.6, 1.1, 0.95], head: [1.5, 1, 0.8] },
+      cells: { body: [1.6, 1.1, 1], head: [1.5, 1, 1] },
       // A fox's legs are lean under the stockings: elbow point, carpal pad, patella, the hock's
       // point and Achilles cord, split toes (1 × read as smooth tubes at hero size).
-      body: limbMarks({ bone: 1.15, hollow: 0.5, toes: 1.4 }),
+      body: limbMarks({ bone: 1.15, hollow: 1, toes: 1.4, waist: 1 }),
     },
     real: {
       length: 1.2,

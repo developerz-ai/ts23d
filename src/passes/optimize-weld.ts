@@ -56,7 +56,9 @@ function extraKey(m: Mesh, i: number, grid: number): number {
 const hashCell = (c: Int32Array): number => {
   let h = 2166136261;
   for (let k = 0; k < 12; k++) h = Math.imul(h ^ (c[k] ?? 0), 16777619);
-  return h >>> 0;
+  // High bits into the low ones, which pick the slot: coordinates on a power-of-two step have none.
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  return (h ^ (h >>> 15)) >>> 0;
 };
 
 /** Map each input vertex to its welded representative (open-addressing table, linear probe). */

@@ -37,6 +37,7 @@ import {
   ASH,
   BARROW,
   bar,
+  bearing,
   boards,
   cross,
   lashing,
@@ -83,6 +84,8 @@ export function scaffold(
   const fx = HALF_X + PLINTH_OUT + OFF - 0.5;
   const sy = -(HALF_Y + PLINTH_OUT + OFF - 0.5);
   const R = 0.065;
+  // Ledgers and braces lie on the standards, skin to skin; six-sided poles (LOD1) are thinner across.
+  const ledger = lod === 0 ? 0.05 : 0.03;
   const poles: Vec3[] = [...ys.map((y): Vec3 => [fx, y, 0]), ...xs.map((x): Vec3 => [x, sy, 0])];
   // The two standards nearest the hoist run a lift higher (to 5.4 m): the scaffold peaks there.
   const tall = (p: Vec3): boolean => p[1] < 0 && p[0] <= -2 && Math.abs(p[1] - sy) < 1e-6;
@@ -90,11 +93,11 @@ export function scaffold(
   const levels = [1.6, 3.2, height - 0.25];
   if (lod < 2) {
     // Top ledger on the tall pair, and a diagonal brace across each scaffold face.
-    out.push(pole(lod, [-4, sy - R - 0.05, 5.2], [-2, sy - R - 0.05, 5.2], 0.05, POLE));
+    out.push(pole(lod, [-4, sy - R - ledger, 5.2], [-2, sy - R - ledger, 5.2], 0.05, POLE));
     if (lod === 0) out.push(lashing([-4, sy, 5.2]), lashing([-2, sy, 5.2]));
-    out.push(pole(lod, [fx + R + 0.05, -6, 0.3], [fx + R + 0.05, -2, 3.0], 0.045, POLE));
-    out.push(pole(lod, [fx + R + 0.05, 2, 0.3], [fx + R + 0.05, 6, 3.0], 0.045, POLE));
-    out.push(pole(lod, [-4, sy - R - 0.05, 0.3], [0, sy - R - 0.05, 3.0], 0.045, POLE));
+    out.push(pole(lod, [fx + R + ledger, -6, 0.3], [fx + R + ledger, -2, 3.0], 0.045, POLE));
+    out.push(pole(lod, [fx + R + ledger, 2, 0.3], [fx + R + ledger, 6, 3.0], 0.045, POLE));
+    out.push(pole(lod, [-4, sy - R - ledger, 0.3], [0, sy - R - ledger, 3.0], 0.045, POLE));
   }
   const deckZ = 3.2 + 0.05;
   if (lod < 2) {
@@ -102,17 +105,17 @@ export function scaffold(
       out.push(
         pole(
           lod,
-          [fx + R + 0.05, ys[0] ?? 0, z],
-          [fx + R + 0.05, ys[ys.length - 1] ?? 0, z],
+          [fx + R + ledger, ys[0] ?? 0, z],
+          [fx + R + ledger, ys[ys.length - 1] ?? 0, z],
           0.05,
           POLE,
         ),
       );
       // The side ledger: in the collapsed bay the top ledgers end at the last standing pole.
       const x1 = damaged && z > 2 ? 0 : (xs[xs.length - 1] ?? 0);
-      out.push(pole(lod, [xs[0] ?? 0, sy - R - 0.05, z], [x1, sy - R - 0.05, z], 0.05, POLE));
+      out.push(pole(lod, [xs[0] ?? 0, sy - R - ledger, z], [x1, sy - R - ledger, z], 0.05, POLE));
       if (damaged && z > 2)
-        out.push(pole(lod, [4, sy - R - 0.05, z], [5.0, sy - R - 0.05, z], 0.05, POLE));
+        out.push(pole(lod, [4, sy - R - ledger, z], [5.0, sy - R - ledger, z], 0.05, POLE));
       if (lod === 0) for (const p of poles) out.push(lashing([p[0], p[1], z]));
     }
     // Putlogs: short bearers from the ledger into the wall under each deck.
@@ -207,7 +210,7 @@ export function scaffold(
     // leaning on the wall by the breach, and a split plank on the ground.
     out.push(pole(lod, [0.2, sy - 0.2, height - 0.25], [3.6, sy - 1.2, 0.05], 0.05, POLE));
     decks.push(bar([0.3, sy + 0.4, deckZ + 0.02], [1.2, sy + 0.5, deckZ - 2.2], 0.28, 0.05, PLANK));
-    if (rest) out.push(leaningPole(lod, [rest[0] + 0.3, sy - 0.9, 0], rest, 0.5, R));
+    if (rest) out.push(leaningPole(lod, [rest[0] + 0.3, sy - 0.9, 0], bearing(lod, rest), 0.5, R));
     decks.push(bar([2.0, sy - 0.9, 0.025], [4.0, sy - 1.3, 0.025], 0.12, 0.05, PLANK));
     decks.push(bar([2.1, sy - 0.75, 0.025], [3.5, sy - 1.0, 0.025], 0.1, 0.05, PLANK));
     // A front deck section torn loose at its −Y end, hanging down the face (reads from the front).
@@ -218,7 +221,7 @@ export function scaffold(
       out.push(
         bar([2, sy, 1.25], [2.04, sy + 0.03, 1.62], 0.05, 0.04, POLE),
         bar([1.98, sy - 0.02, 1.25], [1.95, sy - 0.04, 1.5], 0.04, 0.03, POLE),
-        tube(lod, [0.05, sy - R - 0.05, 3.2], [0.12, sy - R - 0.1, 2.45], 0.012, 0.012, ROPE),
+        tube(lod, [0.05, sy - R - ledger, 3.2], [0.12, sy - R - 0.1, 2.45], 0.012, 0.012, ROPE),
       );
   }
   // Team tarp hung from the top side ledger, its rolled head over the ledger.
@@ -258,15 +261,25 @@ function hoist(lod: Lod): Mesh[] {
 }
 
 /** A team tarp thrown over a pile `w` × `d` with its top at `z`: a flat top and four skirts
- *  hanging in folds (wavy hems, flared out), corners left open. */
-function tarp(lod: Lod, at: Vec3, w: number, d: number, z: number, rng: Rng): Mesh {
+ *  hanging in folds (wavy hems, flared out), corners left open. `hang`: how far they come down,
+ *  as a share of a pallet's. */
+function tarp(lod: Lod, at: Vec3, w: number, d: number, z: number, rng: Rng, hang = 1): Mesh {
+  // Far: one block of cloth down to the mean of its wavy hems.
+  if (lod === 2)
+    return box({
+      size: [w + 0.24, d + 0.24, 0.95 * hang],
+      at: [at[0], at[1], z + 0.04 - 0.95 * hang],
+      color: TEAM,
+      strip: 'canvas',
+      omit: ['bottom'],
+    });
   const out: Mesh[] = [
     box({ size: [w + 0.16, d + 0.16, 0.04], at: [at[0], at[1], z], color: TEAM, strip: 'canvas' }),
   ];
-  const n = lod === 0 ? 7 : lod === 1 ? 4 : 2;
+  const n = lod === 0 ? 7 : 4;
   for (let side = 0; side < 4; side++) {
     const len = side % 2 === 0 ? w : d;
-    const drop = rng.range(0.7, 1.0);
+    const drop = rng.range(0.7, 1.0) * hang;
     // Hem: a wave along the side, deeper in the middle where the cloth sags.
     const prof: Vec2[] = [[-len / 2, 0.02]];
     for (let i = 0; i <= n; i++) {
@@ -328,7 +341,10 @@ function crumpled(lod: Lod, w: number, d: number, rng: Rng): Mesh {
     );
     const hem = Math.min(1, 6 * Math.min(u, 1 - u), 6 * Math.min(v, 1 - v));
     const pull = 1 - 0.12 * dmath.sin(9 * u + 4 * v) * (1 - hem);
-    return [x * pull, y * pull, 0.012 + 0.075 * fold * hem];
+    // The hem itself hangs to the ground: out here the earth thins to nothing. Far, the cloth is nearly
+    // flat, and 3 mm lower its border would sink into the last of it.
+    const foot = lod === 2 ? -0.002 : -0.005;
+    return [x * pull, y * pull, hem === 0 ? foot : 0.012 + 0.075 * fold * hem];
   };
   const id = Array.from({ length: n + 1 }, (_, i) =>
     Array.from({ length: m + 1 }, (_, j) => {
@@ -378,6 +394,9 @@ function pile(lod: Lod, at: Vec3, rng: Rng): { mesh: Mesh; top: number } {
   out.push(pebble(lod, [0.95, 1.0, 0.45], [at[0] - 0.1, at[1], 1.04], tone(), 'stone'));
   return { mesh: merge(out), top: 1.49 };
 }
+
+/** Four layers of baulks and the three rows of stickers between them. */
+const STACK_TOP = 4 * 0.22 + 3 * 0.04;
 
 /** The stickered oak stack: 4 layers of 4 baulks on cross battens, ~1 m high, along Y. */
 export function timberStack(lod: Lod, at: Vec3, rng: Rng): Mesh {
@@ -548,10 +567,16 @@ export function materials(lod: Lod, rng: Rng, raided = false): { piles: Mesh; ta
       settle(place(tipped, { at: [HALF_X + 2.0, -HALF_Y - 0.6, 0], yaw: 0.5, roll: 0.3 }), -PRESS),
     );
     tarps.push(
-      place(crumpled(lod, 1.7, 1.4, rng), { at: [HALF_X + 3.2, -HALF_Y - 1.8, 0], yaw: 0.9 }),
+      place(crumpled(lod, 1.7, 1.4, rng), {
+        at: [HALF_X + 3.2, -HALF_Y - 1.8, 0.005],
+        yaw: 0.9,
+      }),
     );
   }
-  out.push(timberStack(lod, [-HALF_X - 2.2, -1, 0], rng));
+  const oak: Vec3 = [-HALF_X - 2.2, -1, 0];
+  out.push(timberStack(lod, oak, rng));
+  // Oak waits a season for its roof: kept dry, its ends left open to the air.
+  tarps.push(tarp(lod, oak, 0.95, 3, STACK_TOP, rng, 0.5));
   if (lod < 2) {
     out.push(settingOut(lod));
     out.push(mortarTub(lod, [HALF_X + 2.4, -1.6, 0]));

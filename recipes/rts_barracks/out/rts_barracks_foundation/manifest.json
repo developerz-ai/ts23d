@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    8180,
-    2786,
-    656
+    8593,
+    2902,
+    496
   ],
   "drawCalls": [
     2,
@@ -96,10 +96,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.11,
-      "actual": 0.11,
+      "target": 0.1107,
+      "actual": 0.1107,
       "eligible": "convex-edges",
-      "area": 235.0367,
+      "area": 220.0636,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -114,7 +114,7 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 93.133
+          "area": 78.1599
         }
       }
     },

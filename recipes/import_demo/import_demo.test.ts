@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'bun:test';
-import { compile, importGlb, jointFit, Ts23dError, triangleCount } from '@developerz.ai/ts23d';
+import {
+  compile,
+  importGlb,
+  jointFit,
+  type Mesh,
+  Ts23dError,
+  triangleCount,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+import { BROWS, FRONT, farHead, inkedHead } from './far.ts';
+import { hairDepth } from './hair.ts';
 import { import_demo } from './import_demo.ts';
 import { scanGlb } from './scan.ts';
+import { TONE } from './scan-head.ts';
 import { HEAD_TRIS, headLod, SCAN, scan } from './source.ts';
 
 const code = (f: () => unknown): string => {
@@ -41,6 +52,37 @@ describe('import_demo', () => {
       expect(n).toBeLessThanOrEqual(HEAD_TRIS[lod]);
       expect(n).toBeGreaterThanOrEqual(HEAD_TRIS[lod] * 0.95);
     }
+  });
+
+  it('fails on a plaster face at LOD2: lips and brows are drawn in the scan’s colours', () => {
+    const wearing = (m: Mesh, c: Vec3): number => {
+      let n = 0;
+      for (let i = 0; i < m.colors.length; i += 3)
+        if (c.every((x, k) => Math.abs((m.colors[i + k] ?? 0) - x) < 1e-4)) n++;
+      return n / 3;
+    };
+    const far = farHead(headLod(2));
+    // Thinned only, no triangle of it is a lip.
+    expect(wearing(far, TONE.lips)).toBe(0);
+    expect(wearing(inkedHead(far), TONE.lips)).toBeGreaterThanOrEqual(6);
+    expect(wearing(inkedHead(far), BROWS)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('fails on a zigzag hairline at LOD2: no triangle lies across it', () => {
+    const across = (m: Mesh): number => {
+      let worst = 0;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const d = [0, 1, 2].map((k) => {
+          const v = (m.indices[t + k] ?? 0) * 3;
+          const p: Vec3 = [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+          return p[0] > FRONT + 0.03 ? hairDepth(p) : 0;
+        });
+        worst = Math.max(worst, Math.min(Math.max(...d), -Math.min(...d)));
+      }
+      return worst;
+    };
+    expect(across(headLod(2))).toBeGreaterThan(0.006);
+    expect(across(farHead(headLod(2)))).toBeLessThan(0.004);
   });
 
   it('seats the scan in the collar (joint fits)', () => {

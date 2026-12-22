@@ -14,7 +14,7 @@ import {
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { F, lath, TREAD_W } from './shared.ts';
+import { F, lath, sided, TREAD_W } from './shared.ts';
 import { farWheel } from './wear.ts';
 
 /** A five-point star, flush on a +Y face at `y`, radius `r`. */
@@ -136,10 +136,10 @@ export function wheelMesh(
     parts.push(
       lath({
         profile: [
-          [r - 0.1, y - 0.02],
-          [r * 0.21, y - 0.01],
-          [r * 0.21, y + 0.03],
           [r - 0.1, y + 0.02],
+          [r * 0.21, y + 0.03],
+          [r * 0.21, y - 0.01],
+          [r - 0.1, y - 0.02],
         ],
         segments: segs,
         axis: 'y',
@@ -168,12 +168,12 @@ export function wheelMesh(
 /** Flange ring on the inboard side of a tread (s = side sign). */
 export const flangeMesh = (lod: Lod, r: number, y: number, s: number): Mesh =>
   lath({
-    profile: [
+    profile: sided(s, [
       [r - 0.02, y - s * 0.028],
       [r + 0.028, y - s * 0.028],
       [r + 0.028, y],
       [r - 0.02, y],
-    ],
+    ]),
     segments: [32, 16, 8][lod] ?? 8,
     axis: 'y',
     ...F.castIron,

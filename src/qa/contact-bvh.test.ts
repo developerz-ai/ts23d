@@ -85,8 +85,38 @@ describe('TriangleBvh', () => {
     expect(new TriangleBvh(T, indices).within(lo, hi)).toEqual(want);
   });
 
+  it('measures the slope of a face exactly: 1, not √2 to its corner', () => {
+    const slope = new TriangleBvh(new Float32Array([0, 0, 0, 2, 0, 0, 0, 0, 2]));
+    expect(slope.nearest(1, 1, 1, 4)).toBe(1);
+  });
+
+  it('collects a triangle with no area by its distance, on either side of the cutoff', () => {
+    const out = new Float32Array(90);
+    for (const line of [
+      [0, 0, 0, 0, 0, 0, 2, 2, 0],
+      [0, 0, 0, 2, 2, 0, 0, 0, 0],
+    ]) {
+      const one = new TriangleBvh(Float32Array.from(line));
+      // √½ = 0.707 away.
+      expect(one.collect(0, 1, 0, 0.25, out)).toBe(0);
+      expect(one.collect(1, 0, 0, 0.1, out)).toBe(0);
+      expect(one.collect(0, 1, 0, 0.71, out)).toBe(1);
+      expect(one.nearest(0, 1, 0, 1)).toBeCloseTo(Math.SQRT1_2, 6);
+    }
+  });
+
+  it('a local tree of an indexed one holds the triangles the indices name', () => {
+    // Stored far first, named near first.
+    const at = (x: number): number[] => [x, 0, 0, x + 1, 0, 0, x, 1, 0];
+    const positions = Float32Array.from([...at(50), ...at(60), ...at(0)]);
+    const whole = new TriangleBvh(positions, new Uint32Array([6, 7, 8, 0, 1, 2, 3, 4, 5]));
+    const local = localBvh(whole, [-1, -1, -1], [2, 2, 1]);
+    expect(local.nodes.order.length).toBe(1);
+    expect(local.nearest(0, 0, 0.5, 1)).toBe(0.5);
+  });
+
   it('a local tree answers like the whole one inside its box', () => {
-    const local = localBvh(T, bvh, [-0.2, -0.2, -0.2], [0.2, 0.2, 0.2]);
+    const local = localBvh(bvh, [-0.2, -0.2, -0.2], [0.2, 0.2, 0.2]);
     expect(local.nodes.order.length).toBeLessThan(150);
     for (let i = 0; i < 100; i++) {
       const [x, y, z] = [between(-0.1, 0.1), between(-0.1, 0.1), between(-0.1, 0.1)];

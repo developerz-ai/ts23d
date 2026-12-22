@@ -36,6 +36,23 @@ const VALUES: readonly unknown[] = [
   [1e9],
 ];
 
+const textLength = (glb: Uint8Array): number =>
+  new DataView(glb.buffer, glb.byteOffset).getUint32(12, true);
+
+/** `glb` with its JSON chunk replaced by `text`, as another program could have written it. */
+function withText(glb: Uint8Array, text: string): Uint8Array {
+  const json = new TextEncoder().encode(text.padEnd(Math.ceil(text.length / 4) * 4));
+  const tail = glb.subarray(20 + textLength(glb));
+  const out = new Uint8Array(20 + json.length + tail.length);
+  out.set(glb.subarray(0, 20));
+  out.set(json, 20);
+  out.set(tail, 20 + json.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(8, out.length, true);
+  dv.setUint32(12, json.length, true);
+  return out;
+}
+
 /** Bytes overwritten, the file cut short, or JSON values replaced or removed at any depth. */
 function damaged(glb: Uint8Array, rng: Rng): Uint8Array {
   const kind = rng.int(0, 3);
@@ -83,7 +100,26 @@ describe('damaged GLBs', () => {
       [longJson, 'JSON chunk'],
       [badJson, 'does not parse'],
     ] as const)
-      expect(() => readGlbChunks(glb)).toThrow(new RegExp(`T3D_IMPORT_.*${says}`));
+      expect(() => readGlbChunks(glb)).toThrow(new RegExp(`^T3D_FINISH_INVALID: .*${says}`));
+  });
+
+  it('refuses JSON nested past any use with a code, not a full call stack', () => {
+    const nested = (levels: number): Uint8Array => {
+      const { json, bin } = readGlbChunks(single);
+      const flat = packGlb({ ...json, extras: { deep: 'HERE' } }, bin);
+      const text = new TextDecoder().decode(flat.subarray(20, 20 + textLength(flat)));
+      const deep = `${'{"a":'.repeat(levels)}1${'}'.repeat(levels)}`;
+      return withText(flat, text.trimEnd().replace('"HERE"', deep));
+    };
+    const own = [{ part: 'body', albedo: png, normal: png }];
+    for (const use of [
+      (glb: Uint8Array) => withFinishLayer(glb, layer),
+      (glb: Uint8Array) => withOwnTextures(glb, own),
+    ]) {
+      expect(use(nested(200)).length).toBeGreaterThan(0);
+      for (const levels of [600, 100_000])
+        expect(() => use(nested(levels))).toThrow(/T3D_RECIPE_INVALID.*nested more than 512/);
+    }
   });
 
   it('walks a node that is its own ancestor once', () => {

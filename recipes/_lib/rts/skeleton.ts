@@ -12,6 +12,7 @@ import {
   type Rng,
   scale,
   sub,
+  Ts23dError,
   type Vec3,
 } from '@developerz.ai/ts23d';
 
@@ -47,7 +48,13 @@ export interface Hold {
 /** A hold with its axes made square: X = reach, Z = axis. */
 export const squared = (h: Hold): Hold => {
   const axis = normalize(h.axis);
-  return { ...h, axis, reach: normalize(sub(h.reach, scale(axis, dot(h.reach, axis)))) };
+  const reach = sub(h.reach, scale(axis, dot(h.reach, axis)));
+  if (dmath.hypot(...reach) < 1e-6)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `a hold's reach [${h.reach.join(', ')}] runs along its handle [${h.axis.join(', ')}], so the hand has no palm side`,
+      fix: 'point reach the way the knuckles face, across the handle: [1, 0, 0] for an upright one',
+    });
+  return { ...h, axis, reach: normalize(reach) };
 };
 
 /** Life-size glove (m): the wrist sits this far behind the handle and this far off its side. */
@@ -63,11 +70,20 @@ function wristOf(h: Hold, side: 1 | -1): Vec3 {
 /** The middle joint of a two-bone limb a → b with lengths la, lb, bent toward `pole`. */
 export function bend(a: Vec3, b: Vec3, la: number, lb: number, pole: Vec3): Vec3 {
   const d = sub(b, a);
-  const len = Math.min(dmath.hypot(...d), (la + lb) * 0.999);
+  const gap = dmath.hypot(...d);
+  // Ends that meet give no line to bend from: the first bone goes straight to the pole.
+  if (gap < 1e-6) return add(a, scale(normalize(pole), la));
+  // Nearer than the bones can fold, or further than they reach: as close as they come.
+  const len = Math.min(Math.max(gap, Math.abs(la - lb)), (la + lb) * 0.999);
   const u = normalize(d);
   const x = (la * la - lb * lb + len * len) / (2 * len);
   const h = Math.sqrt(Math.max(0, la * la - x * x));
-  const out = normalize(sub(pole, scale(u, dot(pole, u))));
+  const side = sub(pole, scale(u, dot(pole, u)));
+  // A pole along the limb says nothing: any side will do, always the same one.
+  const out =
+    dmath.hypot(...side) > 1e-6
+      ? normalize(side)
+      : normalize(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   return add(a, add(scale(u, x), scale(out, h)));
 }
 

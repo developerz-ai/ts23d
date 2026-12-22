@@ -1,7 +1,8 @@
 // Finish a region canvas (AO, normal, ORM, albedo) and blit it into the sheet. A strip fills its row
 // to both edges: UVs map the whole row, so a gutter inside it would show as a smeared band on every
 // tiled face, and would keep nothing out (a sample at the band's edge reads half the next row with
-// or without one; box-filtered mips never mix rows, which are powers of two tall and aligned).
+// or without one; rows are powers of two tall and aligned, so box-filtered mips keep them apart down
+// to one texel a row, level 6 of a 4096² sheet).
 // A cell's outermost `pad` texels are replicated instead: foliage and signs end inside it.
 
 import type { Canvas } from './canvas.ts';

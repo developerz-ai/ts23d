@@ -19,6 +19,7 @@ import {
   type Vec2,
 } from '@developerz.ai/ts23d';
 import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
+import { staved } from '../_lib/wood/long-boards.ts';
 
 const PLANK = hex('#a8783f');
 const BATTEN = hex('#7d5a34');
@@ -29,6 +30,8 @@ const MUD = hex('#4a3d2f');
 const STENCIL = hex('#2a2622');
 // Seasoned cask oak: greyer and less saturated than fresh-sawn timber.
 const OAK = hex('#a49d93');
+/** The same oak on the staves' own strip, which is near white. */
+const STAVE = hex('#8d6c49');
 const HEAD = hex('#b6aea3');
 const HOOP = hex('#c9c3bb');
 const BUNG = hex('#6b4a2c');
@@ -224,6 +227,7 @@ export function crateMesh(lod: Lod, [X, Y, Z]: readonly [number, number, number]
         height: 0.045,
         maxWidth: X / 2 - 0.02,
         color: STENCIL,
+        font: 'sans',
       }),
     );
     // Two nail heads where each horizontal batten crosses a corner batten.
@@ -267,14 +271,18 @@ export function caskMesh(lod: Lod, h: number, r: number, rb: number, rng: Rng): 
           [r - chime, h - croze],
           [0, h - croze],
         ];
-  const body = lathe({
-    profile,
-    segments: staves,
-    faceted: true,
-    color: OAK,
-    strip: 'oak',
-    uv: 'metres',
-  });
+  const body = staved(
+    lathe({
+      profile,
+      segments: staves,
+      faceted: true,
+      color: OAK,
+      strip: 'oak',
+      uv: 'metres',
+    }),
+    staves,
+    (2 * Math.PI * rb) / staves,
+  );
   // Each stave its own tone (oak varies board to board); heads a touch lighter.
   const colors = new Float32Array(body.colors);
   const tone = Array.from({ length: staves }, () => rng.range(0.72, 1.12));
@@ -296,7 +304,7 @@ export function caskMesh(lod: Lod, h: number, r: number, rb: number, rng: Rng): 
     const head = z1 - z0 < 1e-6;
     const a = (dmath.atan2(cy, cx) + 2 * Math.PI) % (2 * Math.PI);
     const k = head ? 1 : (tone[Math.floor((a / (2 * Math.PI)) * staves) % staves] ?? 1);
-    const base = head ? HEAD : OAK;
+    const base = head ? HEAD : STAVE;
     for (let c = 0; c < 3; c++) {
       const v = body.indices[tIdx * 3 + c] ?? 0;
       colors[v * 3] = base[0] * k;

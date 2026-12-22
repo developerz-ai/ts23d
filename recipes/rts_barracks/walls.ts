@@ -25,6 +25,7 @@ import { tessellate } from '../_lib/finish/finish.ts';
 import { BONE, BONE_DARK, pebble, SLATE, SOOT } from '../_lib/rts/style.ts';
 import { projectStripUV } from '../_lib/terrain/strip-inset.ts';
 import {
+  ARRIS,
   type Bay,
   BROKEN_PLINTH,
   bayTop,
@@ -230,7 +231,7 @@ function blocks(b: Bay, rng: Rng, stains: readonly RainStain[] = []): Mesh[] {
     if (at(b, r, t0 - 1e-3)) omit.push(start);
     if (at(b, r, t1 + 1e-3)) omit.push(end);
     const tone: Vec3 = [BONE[0] * k * (1 + warm), BONE[1] * k, BONE[2] * k * (1 - warm * 1.5)];
-    out.push(dressed(b, t0, t1, r, tone, 0.035, omit, stains));
+    out.push(dressed(b, t0, t1, r, tone, ARRIS, omit, stains));
   };
   b.cells.forEach((row, r) => {
     if (r % 2 === 0) {

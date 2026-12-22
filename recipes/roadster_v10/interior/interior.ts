@@ -4,6 +4,7 @@
 import type { BuildContext } from '@developerz.ai/ts23d';
 import { merge } from '@developerz.ai/ts23d';
 import { FLOOR_Z } from '../chassis/structure.ts';
+import { shift } from '../lib/geo.ts';
 import { carpet, rollHoops } from './cabin.ts';
 import { DRIVER_Y, dashboard } from './dash.ts';
 import { seatAt } from './seats.ts';
@@ -41,7 +42,8 @@ export function cockpit(ctx: BuildContext): void {
       ]),
     );
     const d = dashboard(2);
-    ctx.part('dashboard', d.dash);
+    // Up to the cowl: nothing else holds it here.
+    ctx.part('dashboard', shift(d.dash, [0.02, 0, 0]));
     ctx.part('roll_hoops', rollHoops(2, DRIVER_Y));
     return;
   }

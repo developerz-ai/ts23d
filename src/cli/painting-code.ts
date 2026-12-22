@@ -1,7 +1,7 @@
 // The code that paints and encodes a trim sheet, as one hash: what a kept sheet's built-in rows are
 // named by. The version number would not do: in a checkout the painters change without it. Undefined
-// when the files on disk may not be the code that is running (a save after this process started):
-// then nothing may be read or kept under their name.
+// when the files on disk may not be the code that is running (a save after this process started) or
+// cannot be read: then nothing may be read or kept under their name.
 
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -20,19 +20,23 @@ export async function paintingCode(
 ): Promise<string | undefined> {
   const hasher = new Bun.CryptoHasher('sha256');
   const visit = async (path: string): Promise<boolean> => {
-    const s = await stat(join(root, path));
-    // ctime: a copy or a checkout may set mtime, nothing sets this. A folder's moves when a file
-    // is added or removed.
-    if (Math.max(s.ctimeMs, s.mtimeMs) > started - CLOCK_LAG_MS) return false;
-    if (s.isDirectory()) {
-      for (const name of (await readdir(join(root, path))).sort())
+    const at = join(root, path);
+    if ((await stat(at)).isDirectory()) {
+      for (const name of (await readdir(at)).sort())
         if (!(await visit(`${path}/${name}`))) return false;
     } else if (/\.[jt]s$/.test(path) && !path.endsWith('.test.ts')) {
       hasher.update(`${path}\0`);
-      hasher.update(await Bun.file(join(root, path)).bytes());
+      hasher.update(await Bun.file(at).bytes());
     }
-    return true;
+    // Looked at after it was read, so a save in between counts too. ctime: a copy or a checkout may
+    // set mtime, nothing sets this. A folder's moves when a file is added or removed.
+    const s = await stat(at);
+    return Math.max(s.ctimeMs, s.mtimeMs) <= started - CLOCK_LAG_MS;
   };
-  for (const path of from) if (!(await visit(path))) return undefined;
+  try {
+    for (const path of from) if (!(await visit(path))) return undefined;
+  } catch {
+    return undefined; // a file that went or cannot be read: the code has no name, sheets are painted
+  }
   return hasher.update(Bun.version).digest('hex');
 }

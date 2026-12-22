@@ -196,18 +196,18 @@ function wheel(lod: Lod, r: number, width: number, side: 1 | -1): Mesh {
   // The dished disc out to the rim seat (both faces), and the tyre as its own closed band round
   // it: nothing of the tyre lies over the dish, so the disc's paint and mud are what shows.
   const seat = r * 0.8;
+  // Up the axle: hub, rim, rim, hub, or it looks into itself. Inboard, where only the hull looks at
+  // it, the disc is one plain cone.
   const dish: readonly Vec2[] = [
-    [0.001, w * 0.7],
-    [r * 0.3, w * 0.7],
-    [r * 0.7, w * 0.82],
+    [0.001, -w * 0.7],
+    [seat, -w * 0.92],
     [seat, w * 0.92],
+    [r * 0.7, w * 0.82],
+    [r * 0.3, w * 0.7],
+    [0.001, w * 0.7],
   ];
-  // Inboard, where only the hull looks at it, the disc is one plain cone.
   const disc = lathe({
-    profile:
-      side > 0
-        ? [[seat, -w * 0.92], [0.001, -w * 0.7], ...dish]
-        : [...dish.map(([x, y]): Vec2 => [x, -y]).reverse(), [0.001, w * 0.7], [seat, w * 0.92]],
+    profile: side > 0 ? [...dish] : dish.map(([x, y]): Vec2 => [x, -y]).reverse(),
     segments,
     color: SLATE,
     axis: 'y',

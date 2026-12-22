@@ -2,11 +2,12 @@
 // side that converged to half their spread at the foot read as one lavender sheet, and the
 // smokebox and tank stretched one 0.5 m band of their strip into hair-like streaks.
 import { describe, expect, it } from 'bun:test';
-import { compile, type Lod } from '@developerz.ai/ts23d';
+import { compile, type Lod, stripRect } from '@developerz.ai/ts23d';
+import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { hullEnamel } from '../_lib/hull/enamel.ts';
 import { stretchedShare } from '../_lib/hull/stretch.ts';
 import { loco_440 } from './loco_440.ts';
-import { barY, PILOT } from './pilot.ts';
+import { PILOT } from './pilot.ts';
 
 const LODS = [0, 1, 2] as const satisfies readonly Lod[];
 const built = LODS.map((lod) => compile(loco_440, { lod }));
@@ -18,35 +19,51 @@ const mesh = (lod: Lod, name: string) => {
 
 describe('loco_440 pilot', () => {
   for (const lod of LODS)
-    it(`LOD${lod}: more than half of the pilot's width between the bars is open`, () => {
-      const n = PILOT.bars[lod];
-      const pitch = barY(1, n) - barY(0, n);
-      expect(PILOT.width[lod] / pitch).toBeLessThan(0.5);
+    it(`LOD${lod}: daylight passes at the height of the rails and of the beam alike`, () => {
+      // Rays along −X through the built mesh, 1 cm apart across the pilot: hits are bars.
+      const m = mesh(lod, 'pilot');
+      const P = m.positions;
+      const v = (i: number, k: number): number => P[i * 3 + k] ?? 0;
+      for (const z of [0.6, 0.75]) {
+        let open = 0;
+        let bars = 0;
+        let was = false;
+        let all = 0;
+        for (let y = PILOT.inner - 0.06; y < PILOT.outer + 0.1; y += 0.01) {
+          let hit = false;
+          for (let t = 0; t < m.indices.length && !hit; t += 3) {
+            const [a = 0, b = 0, c = 0] = m.indices.slice(t, t + 3);
+            const side = (i: number, j: number): number =>
+              (v(j, 1) - v(i, 1)) * (z - v(i, 2)) - (v(j, 2) - v(i, 2)) * (y - v(i, 1));
+            const [p, q, r] = [side(a, b), side(b, c), side(c, a)];
+            hit = (p > 0 && q > 0 && r > 0) || (p < 0 && q < 0 && r < 0);
+          }
+          all++;
+          if (!hit) open++;
+          if (hit && !was) bars++;
+          was = hit;
+        }
+        expect(bars).toBe(PILOT.bars[lod]);
+        expect(open / all).toBeGreaterThan(0.5);
+      }
     });
 
-  it('daylight passes at the height of the rails and of the beam alike', () => {
-    // Rays along −X through the built mesh, 1 cm apart across the pilot: hits are bars.
-    const m = mesh(0, 'pilot');
-    const P = m.positions;
-    const v = (i: number, k: number): number => P[i * 3 + k] ?? 0;
-    for (const z of [0.6, 0.75]) {
-      let open = 0;
-      let all = 0;
-      for (let y = 0.2; y < 1.05; y += 0.01) {
-        let hit = false;
-        for (let t = 0; t < m.indices.length && !hit; t += 3) {
-          const [a = 0, b = 0, c = 0] = m.indices.slice(t, t + 3);
-          const side = (i: number, j: number): number =>
-            (v(j, 1) - v(i, 1)) * (z - v(i, 2)) - (v(j, 2) - v(i, 2)) * (y - v(i, 1));
-          const [p, q, r] = [side(a, b), side(b, c), side(c, a)];
-          hit = (p > 0 && q > 0 && r > 0) || (p < 0 && q < 0 && r < 0);
-        }
-        all++;
-        if (!hit) open++;
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: the gold lines look forward and up, off the bars they lie on`, () => {
+      const m = mesh(lod, 'pilot');
+      const gold = stripRect('brass');
+      let faces = 0;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [a, b, c] = cornersOf(m, t);
+        const v = (a.uv[1] + b.uv[1] + c.uv[1]) / 3;
+        if (v < gold.v0 || v > gold.v1) continue;
+        const n = cross(a.p, b.p, c.p);
+        expect(n[0] > 0 && n[2] > 0).toBe(true);
+        faces++;
       }
-      expect(open / all).toBeGreaterThan(0.45);
-    }
-  });
+      // A line a bar, near with two spear points; two triangles each.
+      expect(faces).toBe(2 * PILOT.bars[lod] * (lod === 0 ? 6 : 2));
+    });
 });
 
 describe('loco_440 enamel', () => {

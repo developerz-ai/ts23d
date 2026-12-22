@@ -1,7 +1,7 @@
 // Red-osier dogwood (Cornus sericea): a thicket of arching red stems from one root crown, side
 // shoots and leaves always in opposite pairs, each pair turned a quarter from the last. LOD0 sets
 // every leaf, creased, on its shoot; LOD1 trades each shoot's leaves for one leafy-twig card; LOD2 is
-// a dome of twenty twig cards over every fourth stem (three; two of the fruiting variant's eleven).
+// a vase of twenty twig cards over every fourth stem (three; two of the fruiting variant's eleven).
 // The fruiting variant carries flat heads of white berries.
 
 import {
@@ -10,16 +10,15 @@ import {
   dmath,
   hex,
   type Mesh,
-  MeshBuilder,
-  mappedOnto,
   merge,
   type Rng,
-  stripRect,
   sweep,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { cellUv } from '../_lib/surface/cells.ts';
+import { berries, farHeads, fruiting, type Perch } from './berries.ts';
 import { add, Cards, cross, dot, fitted, lerp, mul, settle, sub, unit } from './cards.ts';
+import { across, along, GOLDEN, reach, type Shoot, UP } from './shoots.ts';
 import { LEAF, LEAF_CELLS } from './strips.ts';
 
 export interface BushParams {
@@ -35,46 +34,11 @@ export interface BushParams {
   readonly fruit: number;
 }
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const UP: Vec3 = [0, 0, 1];
 /** Bark: grey-brown at the foot of old wood, the species' blood red on the young. */
 const OLD = hex('#5d4238');
 const RED = hex('#8f2f2c');
-const BERRY = hex('#f0f3f2');
-const RAY = hex('#94764a');
 /** Share of its girth a stem and a shoot have lost by the tip. */
 const TAPER = [0.8, 0.6] as const;
-
-interface Shoot {
-  readonly path: readonly Vec3[];
-  readonly radius: number;
-  /** 0 a stem from the root, 1 a side shoot. */
-  readonly level: 0 | 1;
-  readonly turn: number;
-}
-
-/** A path that leaves along `dir` and bends toward the light. */
-function reach(from: Vec3, dir: Vec3, length: number, steps: number, lift: number): Vec3[] {
-  const out: Vec3[] = [from];
-  let [p, d] = [from, unit(dir)];
-  for (let k = 0; k < steps; k++) {
-    p = add(p, d, length / steps);
-    out.push(p);
-    d = unit(add(d, UP, lift / steps));
-  }
-  return out;
-}
-/** Point and direction at share `t` of a path. */
-function along(path: readonly Vec3[], t: number): { at: Vec3; dir: Vec3 } {
-  const x = Math.min(path.length - 1.0001, Math.max(0, t * (path.length - 1)));
-  const [a, b] = [path[Math.floor(x)] ?? UP, path[Math.floor(x) + 1] ?? UP];
-  return { at: lerp(a, b, x - Math.floor(x)), dir: unit(sub(b, a)) };
-}
-/** Unit vector across `dir`, turned by `turn` about it. */
-function across(dir: Vec3, turn: number): Vec3 {
-  const e = unit(cross(dir, Math.abs(dir[2]) > 0.95 ? [1, 0, 0] : UP));
-  return add(mul(e, dmath.cos(turn)), cross(dir, e), dmath.sin(turn));
-}
 
 function grow(rng: Rng, p: BushParams): Shoot[] {
   const out: Shoot[] = [];
@@ -153,43 +117,6 @@ function leaves(c: Cards, rng: Rng, s: Shoot, p: BushParams, uv: ReturnType<type
   }
 }
 
-/** A domed head of white berries, crowded on short rays from one stalk at the shoot's tip. */
-function berries(rng: Rng, s: Shoot): Mesh {
-  const { at, dir } = along(s.path, 1);
-  const mb = new MeshBuilder();
-  const plain = stripRect('plain');
-  const uv = [(plain.u0 + plain.u1) / 2, (plain.v0 + plain.v1) / 2] as const;
-  const top = unit(add(mul(dir, 0.5), UP));
-  const fork = add(at, top, 0.026);
-  const twig3 = (radius: number, path: readonly Vec3[], color: Vec3): Mesh =>
-    sweep({ section: { radius, segments: 3 }, path, color, strip: 'plain' });
-  const rays = [twig3(0.0015, [add(at, dir, -0.004), fork], RED)];
-  const count = 18;
-  for (let k = 0; k < count; k++) {
-    const f = (k + 0.4) / count;
-    const rise = 0.02 - 0.01 * f + rng.range(-0.002, 0.002);
-    const o = add(add(fork, across(top, k * GOLDEN), 0.026 * Math.sqrt(f)), top, rise);
-    const d = 0.005 * rng.range(0.86, 1.06);
-    const axes: readonly Vec3[] = [
-      [1, 0, 0],
-      [0, 1, 0],
-      [-1, 0, 0],
-      [0, -1, 0],
-    ];
-    const put = (n: Vec3, v: number): number =>
-      mb.vertex({ p: add(o, n, d), n, uv, color: mul(BERRY, v) });
-    const [hi, lo] = [put(UP, 1), put([0, 0, -1], 0.7)];
-    const ring = axes.map((n) => put(n, 0.92));
-    ring.forEach((a, i) => {
-      const b = ring[(i + 1) % 4] ?? a;
-      mb.tri(a, b, hi);
-      mb.tri(b, a, lo);
-    });
-    rays.push(twig3(0.0008, [add(fork, top, -0.003), o], RAY));
-  }
-  return merge([mappedOnto(mb.build(), 'plain'), ...rays]);
-}
-
 function bark(s: Shoot, size: Vec3, sides: number, steps: number, thick: number): Mesh {
   const path = Array.from({ length: steps + 1 }, (_, k) => along(s.path, k / steps).at);
   const m = sweep({
@@ -224,6 +151,8 @@ function twig(c: Cards, root: Vec3, u: Vec3, v: Vec3, tint: Vec3): void {
 /** Brings the twig cell's green to the painted leaves'. */
 const TWIG_TINT: Vec3 = [0.96, 1, 0.8];
 const FAR_CARDS = 20;
+/** Share of the far cards that stand round the sides; the others close the top. */
+const RIM = 0.7;
 
 export function bush(ctx: BuildContext, p: BushParams): void {
   const lod = ctx.lod;
@@ -241,9 +170,14 @@ export function bush(ctx: BuildContext, p: BushParams): void {
     const sticks = grown.map((s) => bark(s, p.size, s.level === 0 ? 5 : 3, s.path.length - 1, 1));
     return { near: crown, wood: sticks, shoots: grown, meshes: [crown, ...sticks] };
   });
+  const heads = fruiting(shoots, p);
+  // The far heads are paid for in twigs.
+  const cards = heads.length > 0 ? FAR_CARDS - 2 : FAR_CARDS;
+  const perches: Perch[] = [];
   const far = (): Mesh => {
     const c = new Cards(0.6, heart);
     const r = rng.fork('cards');
+    const r2 = rng.fork('tilt');
     if (lod === 1)
       for (const s of shoots) {
         // One spray to a shoot, spread flat with its face to the light, as the leaves lie.
@@ -256,27 +190,47 @@ export function bush(ctx: BuildContext, p: BushParams): void {
         const u = unit(cross(dir, face));
         twig(c, at, mul(u, p.size[2] * 0.25), mul(dir, p.size[2] * 0.26), tint);
       }
-    // Far off the bush is its shell: cards lapping up a dome like scales, faces outward.
+    // Far off the bush is a vase: twigs stand round an inverted cone, narrow at the root crown and wide
+    // above, faces outward. (Laid on a sphere they made a hollow ball.)
     else
-      for (let k = 0; k < FAR_CARDS; k++) {
-        const t = (k + 0.5) / FAR_CARDS;
+      for (let k = 0; k < cards; k++) {
+        const t = (k + 0.5) / cards;
         const a = k * GOLDEN;
-        const e = -0.85 + 2.25 * t;
-        const out: Vec3 = [dmath.cos(a) * dmath.cos(e), dmath.sin(a) * dmath.cos(e), dmath.sin(e)];
-        const u: Vec3 = [-dmath.sin(a), dmath.cos(a), 0];
-        const v = add(cross(out, u), out, 0.3);
-        const [w, h] = [p.size[0] * 0.46, p.size[2] * 0.46];
+        const out: Vec3 = [dmath.cos(a), dmath.sin(a), 0];
+        // The last quarter closes the top; the rest climb the cone, further out the higher they are.
+        const top = Math.max(0, (t - RIM) / (1 - RIM));
+        const r = top > 0 ? 0.22 - 0.14 * top : 0.1 + 0.27 * (t / RIM);
+        const lean = top > 0 ? 1.7 : 0.45;
+        const v = unit([out[0] * lean, out[1] * lean, 1]);
+        // Turned and rolled at will: square to the cone, the cards lay on each other like the scales of
+        // an artichoke.
+        const spin = r2.range(-0.55, 0.55);
+        const flat: Vec3 = add(mul([-out[1], out[0], 0], dmath.cos(spin)), out, dmath.sin(spin));
+        const roll = r2.range(-0.4, 0.4);
+        const u = unit(add(flat, v, roll));
+        const [w, h] = [p.size[0] * 0.44, p.size[2] * 0.56];
         const at: Vec3 = [
-          out[0] * p.size[0] * 0.37,
-          out[1] * p.size[1] * 0.37,
-          p.size[2] * (0.5 + 0.34 * out[2]),
+          out[0] * p.size[0] * r,
+          out[1] * p.size[1] * r,
+          p.size[2] * (top > 0 ? 0.8 : 0.35 + 0.34 * (t / RIM)),
         ];
-        twig(c, add(at, v, -h / 2), mul(u, w), mul(v, h), mul(TWIG_TINT, 0.82 + 0.18 * t));
+        const rise = unit(add(v, u, -roll));
+        // A vertex colour ends at 1: the lightest twigs take the painted leaf as it is.
+        const tint = mul(TWIG_TINT, Math.min(1, r2.range(0.92, 1.12) * (0.86 + 0.2 * t)));
+        twig(c, add(at, rise, -h / 2), mul(u, w), mul(rise, h), tint);
+        // Leaves reach to about here: a head sits on them, not off in the air.
+        if (top === 0) perches.push({ at: add(add(at, rise, 0.2 * h), out, 0.03), out });
       }
     return c.build();
   };
-  const crown = lod === 0 ? near : far();
-  // The far dome is laid out at the published size already; the grown LODs are brought to it.
+  const fruit = rng.fork('fruit');
+  const crown =
+    lod === 0
+      ? near
+      : heads.length > 0
+        ? merge([far(), farHeads(lod, fruit, heads, perches)])
+        : far();
+  // The far vase is laid out at the published size already; the grown LODs are brought to it.
   ctx.part('leaves', lod === 2 ? crown : fitted(crown, fit), {
     surface: 'cutout',
     collider: 'none',
@@ -288,12 +242,6 @@ export function bush(ctx: BuildContext, p: BushParams): void {
       : lod === 1
         ? stems.map((s) => bark(s, p.size, 3, 2, 1.1))
         : stems.filter((_, i) => i % 4 === 3).map((s) => bark(s, p.size, 3, 1, 1.6));
-  if (lod === 0 && p.fruit > 0) {
-    const r = rng.fork('fruit');
-    const tips = shoots.filter((s) => s.level === 1 && along(s.path, 1).at[2] > p.size[2] * 0.5);
-    const step = Math.max(1, Math.floor(tips.length / p.fruit));
-    for (const [i, s] of tips.entries())
-      if (i % step === 0 && i / step < p.fruit) frame.push(berries(r, s));
-  }
+  if (lod === 0) for (const h of heads) frame.push(berries(fruit, h));
   ctx.part('stems', fitted(merge(frame), fit), { collider: 'none' });
 }

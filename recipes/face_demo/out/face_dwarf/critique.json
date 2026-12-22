@@ -1,11 +1,11 @@
 {
   "asset": "face_dwarf",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "The full beard now joins the hair at the jaw with no gap and reads as one spade from the front and the side; broad quilted shoulders finish it.",
+      "reason": "Hair, sideburns and full beard are one line now from the crown to the chest; broad quilted shoulders finish it.",
       "fixes": [
         "let the moustache tips break the beard's outline"
       ]
@@ -18,8 +18,8 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Madder wool, leather, brass and hair separate. The beard is one brown with little light and dark, and the rib of the wool is coarse.",
+      "score": 6.5,
+      "reason": "Madder wool, leather and brass separate, and hair, sideburn and beard are one copper. The beard has little light and dark, and the rib of the wool is coarse.",
       "fixes": [
         "tone the beard from dark at the chin to pale at the tips"
       ]
@@ -39,39 +39,39 @@
       ]
     },
     "lod": {
-      "score": 4.5,
-      "reason": "The far beard is a smooth flap of clay with a jagged notch, and the straps and studs are gone. Coat and yoke keep their colours.",
+      "score": 6,
+      "reason": "Hair, sideburn and beard are one tone at LOD2 and the beard ends in points; the outer lock starts as a loose barb and the moustache is a lump.",
       "fixes": [
-        "a far beard of three tapered locks in two tones"
+        "sink the outer locks' roots into the mass"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "77.2k / 16.5k / 4.0k in 4 draws, QA clean; LOD1 is right at its limit.",
+      "reason": "79.1k / 16.5k / 4.1k in 4 draws, QA clean; LOD1 is 8 triangles under its limit.",
       "fixes": [
         "fewer moustache cards at LOD1"
       ]
     }
   },
   "renders": {
-    "hero.png": "4213ca549648950bef646e7d0f97d78c7caed840d9c1c42e3bc78cbf45eba4b5",
-    "sheet.png": "7c1ad705ff6513ea6df398e56e9bcaf45fe10c61c6d6cd6cb384c15f68c894d2",
-    "raking.png": "f89e25f82044cbaf3496034a2c8fbc4582509186730660b025801bd19d2386b1",
-    "raking_detail.png": "33381b236fd4a918ee98bbdf470d669fc2b47fa6ecf47cf7d48dfbdcb7328069",
-    "lods.png": "66a32ee178a64762f65f91371520385e49d429a2e32eb4ab5613b200efd9079e",
-    "silhouette.png": "5feb21f331a157a40f08c650ba7f307ae0636e660374b075c6c5a514bf314374",
-    "value.png": "f47ab628e7e43f02f41aa76eb1c63792a0768ca974bc9600ca484bb3615ab644",
-    "detail.png": "ca7db7b62a913bed73828b708c8d0ae90fde151a9154afb452a2f871f37d2493"
+    "hero.png": "75c97b7d32af495d3fd32893d11d703434ee051c131e655b5fd93e9689cf902a",
+    "sheet.png": "1b9249cdc58bc9366bba00f1970b3d2837ee3e68268c28264deac39eb5079578",
+    "raking.png": "54e61e08851221e0eb012710ed5c38434f161711bb553d526dc2c7993710412b",
+    "raking_detail.png": "f58c676e3a0e93dfad1a51a601afaf825ed7052edf9b884a8390193db43d8de2",
+    "lods.png": "4fa093c08f81b4b9da5d1565e82ebcdbbc1eb373a85a6433f2bf05b103630437",
+    "silhouette.png": "d420c094c75190f2091cf1ad8f527fcc4ad420a4b7882d2d044ba48cdbac35bd",
+    "value.png": "84f1271ff957c78bc5e64c4da6729f1761e1b7342d8fa2d9df08fe8b04af05a0",
+    "detail.png": "7f1c3ca9608378de64e9263fec7442ee248f130228027a1735eb82abb12617a5"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.932
+        "iou": 0.933
       },
       {
         "view": "side",
-        "iou": 0.93
+        "iou": 0.938
       },
       {
         "view": "3/4",
@@ -84,20 +84,20 @@
         503,
         278
       ],
-      "focalShare": 0.278,
-      "focalArea": 0.245,
+      "focalShare": 0.252,
+      "focalArea": 0.228,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.647
+          "share": 0.671
         },
         {
           "part": "skin",
-          "share": 0.278
+          "share": 0.252
         },
         {
           "part": "clothes",
-          "share": 0.065
+          "share": 0.068
         }
       ],
       "declared": [
@@ -105,24 +105,24 @@
       ]
     },
     "rest": {
-      "share": 0.463,
-      "spread": 0.64,
+      "share": 0.46,
+      "spread": 0.634,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.259,
+      "rise": 0.254,
       "bands": [
         0.233,
         0.312,
-        0.351,
-        0.468,
-        0.415
+        0.349,
+        0.453,
+        0.417
       ]
     },
     "shape": {
-      "acuteShare": 0.315,
-      "straightShare": 0.441,
-      "taper": 0.281,
+      "acuteShare": 0.348,
+      "straightShare": 0.453,
+      "taper": 0.278,
       "shape": "aggressive"
     }
   }

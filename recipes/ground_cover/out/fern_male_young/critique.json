@@ -55,14 +55,14 @@
     }
   },
   "renders": {
-    "hero.png": "d819550d1adc261e3ad64a87500064a0e8fe430f90851e0bbc8b5ee0ec814dbd",
-    "sheet.png": "8f474cd93d49fd752c1f592e0364a85bab5eb917ef948689a6892c4f02dea848",
-    "raking.png": "ee272b8f41e9c70759dacd5e575f6bf97d86d8d875bf171ca6ffbc84570964b9",
-    "raking_detail.png": "ab1ad324bd71fd557d1a814c3ca8786cffa54c0fdc879fbd67517d8501a8085c",
-    "lods.png": "dbfdcbb35cb998778ddfb1cf547309a50bb2082eb4f4fd2120aaf42a1612984c",
+    "hero.png": "9427ce974802ebbbf341c8e982237529166d7d9166fce96c7a54b209cbae8b2d",
+    "sheet.png": "37958e3c1ffd07c06eb4f65db0f64fa1a8f7e68ae0279f0d715d4ca377861967",
+    "raking.png": "8a66aa5c7c149445f99ff018ec92d75b6e0ab85000dd55619c6acb8d5ab0f20a",
+    "raking_detail.png": "79980328ad0b78dfad0507dcb4532bcd8a3f332822490900dc3b18a0b95db27f",
+    "lods.png": "73826693130554f093673d82b313f67972cec6e8063e5525f97a0e46e47ee380",
     "silhouette.png": "6e27958be276ae7548360d7176dae7683aec7eaf15f35075840aebd37d489b52",
-    "value.png": "3c4c69bf4f5dbec309b8a1b0b53ea2b4027912014f6d4cd3d5df7d7921c3a837",
-    "detail.png": "d4ef195dfcbbd93c873bf7c34c360e2500445bde586fb76977df07b4030eca34"
+    "value.png": "3f95245d1a827c4aa2973f45fb5c6fc27992af925307277544090e9f57a45541",
+    "detail.png": "2d4dd26a52279a2af3bfae0030f5cddd7ab69cb444ed2f4079f63d89707a9211"
   },
   "metrics": {
     "silhouette": [
@@ -96,8 +96,8 @@
       "declared": []
     },
     "rest": {
-      "share": 0.718,
-      "spread": 0.444,
+      "share": 0.731,
+      "spread": 0.439,
       "min": 0.25
     },
     "shape": {

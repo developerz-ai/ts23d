@@ -39,10 +39,10 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Outline, meadows and river hold; at LOD2 the forest is a flat green and the walls lose their streaks. A small brown notch shows where soil meets the wall's foot at the cut edge.",
+      "score": 7.6,
+      "reason": "The far valley keeps its woods as one bumpy cover, its meadows and its grey walls. Small clearings have closed, and the cover is a shade darker than near.",
       "fixes": [
-        "taper the soil layer to nothing under a cliff at the cut edge"
+        "keep the clearings under the walls"
       ]
     },
     "technical": {
@@ -55,11 +55,11 @@
   },
   "renders": {
     "hero.png": "e134c22fecf047b8696019d6f8f76a58a89438f67687c53406db9109093547d5",
-    "sheet.png": "4f960e28adef0b00d0cdbdc440148332cf1af7a2b8b44d7797af8d4ac5b7632a",
+    "sheet.png": "a406980b53290150a0771aae006b2d95945bb5b661a6ff9ffbd41d045adca056",
     "raking.png": "0b9f66d867848f0e668e881d03bb073025d8f24a84e7540362647cead78d323b",
     "raking_detail.png": "eb5f89b4bdae505da91ae6c9d1e00f1b87cfa3b59592af676f7eca27ec5a7301",
-    "lods.png": "b9ee6abd518984e60db05a4d1807d499ca365507e79af8bfa8b2a39b7799ee6f",
-    "silhouette.png": "23db24283ed8d028fea1d24bb81c615d4f81e34874b90d7b0cc38cc9cf225bea",
+    "lods.png": "ef6c7a0b96a5120655c9aca95dba09fe2b95775d70ab194bef76d19e46d6bbe2",
+    "silhouette.png": "a0839ce69b6d2a26e2f20403a8e716b12ba966d9a0893692ad2f200917aba537",
     "value.png": "3ae22ef99c0bcde6fd5f983f4023bb286f38e01273f3a270282a893415bb35a7",
     "detail.png": "3bee64e2408f199548ac372d64b77d5bd90e12c4d3286e14e4c967fe5727777e"
   },
@@ -67,15 +67,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.989
+        "iou": 0.986
       },
       {
         "view": "side",
-        "iou": 0.989
+        "iou": 0.978
       },
       {
         "view": "3/4",
-        "iou": 0.994
+        "iou": 0.987
       }
     ],
     "focal": {

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>90.9k / 27.5k / 3.87k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
+| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>102k / 25.6k / 3.88k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
 <!-- /t3d:preview -->
 
 *Vulpes vulpes*. The grey wolf's **canid family member** (plan 101 slice 16): `spec.ts` hands the
@@ -27,7 +27,7 @@ upper limbs over **black paws**; vertical slit pupils.
 | Head + body | 0.45–0.90 m | **0.74** (test: skeleton ±2 %; at 0.68 on the pinned 0.425 m shoulder the legs read long, a coyote's) | Wikipedia: Red fox |
 | Tail | 0.30–0.555 m, "longer than half the body length" | **0.42** | same |
 | Mass | 2.2–14 kg, vixens 15–20 % lighter | **7.5** declared, ±30 % (`real.mass`) | same |
-| Skull | males 129–167 mm | head **0.17** incl. fur; furred width 0.56 × length with a cheek ruff (`face.cheek 0.16`), muzzle half the head | same |
+| Skull | males 129–167 mm | head **0.17** incl. fur; furred width 0.56 × length with a cheek ruff (`face.cheek 0.16`), muzzle 0.46 of the head (at half it read as a long snout) | same |
 | Ears | 77–125 mm | **0.095** (in side portraits the ear stands 0.46 of the head's length out of the crown fur; `face.earLength` restated in the face override, which replaces the family member's; before, the ear fell back to the kind's 0.38 × head = 6 cm), `earWidth 1.0` (thin shells to a sharp tip) | same |
 | Coated box | — | 1.20 × 0.18 × 0.56 m (nose → level brush, paws → ear tips; measured off the posed model; no card passes 9.2 cm off the midline: `FOX_WILD.box`) | — |
 
@@ -52,17 +52,17 @@ upper limbs over **black paws**; vertical slit pupils.
 
 ## Field wear and colour blocks (`FOX_WILD` in `wild.ts`, through `recipes/_lib/creature/wild.ts`)
 - The fur carries the wear (`cardWear`): each card takes it from the skin under its root and keeps
-  0.55 of its length over caked mud and 0.15 on the muzzle's bite. Leg landmarks
+  0.8 of its length over caked mud. Leg landmarks
   through `options.body` (`recipes/_lib/creature/limb-marks.ts`): elbow point, carpal pad, patella,
-  the hock's point and Achilles cord, the toes split by grooves (LOD0/1).
+  the hock's point and Achilles cord, the toes split by grooves, the shafts drawn in either side of the
+  wrist and the hock (LOD0/1).
 - Colour blocks painted before wear, at every LOD: the hind thigh and upper arm red (the kind's
   cream belly zone climbed over them); black stockings from just under the elbow and hock, the
-  same edge at LOD2 (the far leg tubes carry a ring where the colour turns).
+  same height at LOD2 (the far leg tubes carry a ring where the colour turns).
 - Build: chest 0.53 of the shoulder height deep (a fox in winter coat is deep-bodied; 0.48 read
   lanky), tuck 0.84 (the belly line slimmed behind the ribcage), limbs 1.1 × the allometric limb, a 3 cm ruff.
-- Density set directly: body cell × 1.6 (7.5 mm), head × 1.5 (4.3 mm) (`options.cells`): 84 k
-  triangles at LOD0 (was 96 k, before that 147 k), the difference spent on cards; the far mesh
-  finer than the kind's default (× 0.9, × 0.8); the kind's fur at 2 600 undercoat / 170 guard
+- Density set directly: body cell × 1.6 (7.5 mm), head × 1.5 (4.3 mm) (`options.cells`), the difference spent on cards; the far mesh
+  at the kind's default (its triangles went to the locks), its head lofted from the measured sections; the kind's fur at 2 600 undercoat / 150 guard
   cards per m² (`spec.fur`). Triangles as measured above (band 150 k / 30 k / 4 k).
 - Winter story: thaw mud caked on the paws and graded up the stockings' feet to the wrists (higher,
   the black stockings went a dusty brown), wet clumped fur up the stockings' tops and under the belly,
@@ -72,15 +72,21 @@ upper limbs over **black paws**; vertical slit pupils.
 - Face: the kind's measured canid head with almond lids and a dark rim, and a velvet of short face
   cards (`faceFur` in `recipes/_lib/creature/wild-head.ts`, 16 000 per m², 0.7–1.8 cm, joined into
   the kind's `head_fur`).
-- Coat: 9 000 short cards per m² over the trunk, shoulders and thighs (tone 0.8 → 1.28 root to
-  tip) and 1 700 clumped pale-tipped guard locks per m²; locks 1.9 cm across painted along the
+- Coat: 16 000 short cards per m², one quad each and 1 cm wide (LOD1 grows the share of 8 000: its cards cover 0.47 of the hide, like the
+  wolf's and the bear's; at 0.73 the set test found a fox that was mostly cards), over the whole animal down to the paws
+  (tone 0.8 → 1.28 root to tip) and 1 900 clumped pale-tipped guard locks per m², 3.4 cm long on the
+  trunk: over 3 times the hide of the shoulder (1.2 times before, and
+  bald where the skin is as wide as the box: cards are pressed onto it now, not dropped, `wild-box.ts`); locks 1.9 cm across painted along the
   hair's lie under them (`locks`); the brush's fullness is 6 cm card fur standing
   off the tail (a thicker tail chain weighs as flesh and pulls the fore share under 55 %).
+  The stockings wear 1.2 cm of close hair, black mixed with brown, that stands on the skin (tested: rooted
+  2 mm deep it lay under it), the red running down into them over a wandering edge, a feather behind the leg
+  (`recipes/_lib/creature/wild-legs.ts`).
   `cardLift: 1.1` raises every card's value back to the coat's: the strand texture averages
   about 0.9 of it, so unlifted the coat read as peppered with dark dashes (D481; the renderer's
   own share, strand shading at 0.7 of a matte surface, is fixed in D476).
 - LOD2: the coat painted as blocks (russet back, red flank, cream underside and chest) instead
-  of the sculpt's per-vertex tone, the brush's white tip painted back on its last fifth, a fringe
-  of locks along the back and the brush, and only the broad wear layers.
+  of the sculpt's per-vertex tone and shaded under the trunk, the brush's white tip painted back on its last
+  fifth, some 400 pointed locks along the back, chest, belly, breeches and brush (`far-locks.ts`), and only the broad wear layers.
 - Hero camera `{ azDeg: -55, elDeg: 10 }`: side-on enough for the brush, the stockings and the back.
 - Black whiskers, 12 a side.

@@ -4,32 +4,26 @@
 // draped over uncut ground sank under every hump between two of its rows: a chain of dark blobs.)
 
 import {
-  dmath,
   type Mesh,
   MeshBuilder,
   mappedOnto,
   stripRect,
   type TerrainGrid,
+  type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { pathDistance } from './cliff.ts';
-import { gridMap } from './maps.ts';
+import { gridMap, ramp } from './maps.ts';
 import { TERRAIN_WATER } from './materials.ts';
+import { ACROSS, type River, riverRows } from './river-rows.ts';
 import { STRIP_INSET } from './strip-inset.ts';
 
-export interface River {
-  /** Plan points of the centre line, downstream last; it may run past the tile's edge. */
-  readonly path: readonly (readonly [number, number])[];
-  /** Width at (x, y), m. */
-  readonly width: (x: number, y: number) => number;
-  /** Water level at (x, y), m. */
-  readonly level: (x: number, y: number) => number;
-}
+export type { River } from './river-rows.ts';
 
 /**
  * `g` with the river's bed cut into it: `depth` m deep at the centre line, just under the water a
- * cell past each bank, and banks no steeper than `bank` (rise over run) for `reach` m beyond.
- * Ground already lower stays as it is.
+ * cell past each bank, and banks no steeper than `bank` (rise over run) for half of `reach` m beyond;
+ * over the other half the cut runs out into the ground. Ground already lower stays as it is.
  */
 export function cutBed(
   g: TerrainGrid,
@@ -46,35 +40,10 @@ export function cutBed(
     if (d > half + cell + o.reach) return h;
     const t = Math.min(1, d / (half + cell));
     const over = Math.max(0, d - half - cell);
-    return Math.min(h, r.level(x, y) - 0.6 - o.depth * (1 - t * t) + o.bank * over);
+    const cut = r.level(x, y) - 0.6 - o.depth * (1 - t * t) + o.bank * over;
+    return cut >= h ? h : cut + (h - cut) * ramp(o.reach / 2, o.reach, over);
   });
   return { grid: { ...g, z }, distance };
-}
-
-/** Points every `step` m along a polyline, with the unit direction there. */
-function resample(
-  path: River['path'],
-  step: number,
-): {
-  readonly at: readonly [number, number];
-  readonly dir: readonly [number, number];
-  run: number;
-}[] {
-  const out: { at: [number, number]; dir: [number, number]; run: number }[] = [];
-  let run = 0;
-  let next = 0;
-  for (let i = 0; i + 1 < path.length; i++) {
-    const [a, b] = [path[i] ?? [0, 0], path[i + 1] ?? [0, 0]];
-    const len = dmath.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len === 0) continue;
-    const dir: [number, number] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-    for (; next <= run + len; next += step) {
-      const t = next - run;
-      out.push({ at: [a[0] + dir[0] * t, a[1] + dir[1] * t], dir, run: next });
-    }
-    run += len;
-  }
-  return out;
 }
 
 export interface SurfaceOptions {
@@ -90,39 +59,67 @@ export interface SurfaceOptions {
   readonly shallow: Vec3;
 }
 
-/** Where each vertex of a row sits across the river (−1..1); the outer two go under the banks. */
-const ACROSS = [-1, -0.86, 0, 0.86, 1] as const;
+interface Corner {
+  readonly p: Vec3;
+  readonly uv: Vec2;
+  readonly color: Vec3;
+}
 
-/** The water surface, cut off flush at the tile's edge. */
+/** The part of a polygon on the tile, cut off exactly at its edges. */
+function onTile(poly: readonly Corner[], rect: SurfaceOptions['rect']): readonly Corner[] {
+  let out = poly;
+  for (const [axis, at, side] of [
+    [0, rect[0], 1],
+    [0, rect[2], -1],
+    [1, rect[1], 1],
+    [1, rect[3], -1],
+  ] as const) {
+    const depth = (c: Corner): number => side * (c.p[axis] - at);
+    out = out.flatMap((a, i): Corner[] => {
+      const b = out[(i + 1) % out.length] ?? a;
+      const kept = depth(a) >= 0 ? [a] : [];
+      if (depth(a) * depth(b) >= 0) return kept;
+      // From the corner that stays to the one that goes, whichever triangle asks: neighbours meet.
+      const [from, to] = depth(a) > 0 ? [a, b] : [b, a];
+      const t = depth(from) / (depth(from) - depth(to));
+      const mix = (u: number, v: number): number => u + (v - u) * t;
+      const p: [number, number, number] = [
+        mix(from.p[0], to.p[0]),
+        mix(from.p[1], to.p[1]),
+        mix(from.p[2], to.p[2]),
+      ];
+      p[axis] = at;
+      return [
+        ...kept,
+        {
+          p,
+          uv: [mix(from.uv[0], to.uv[0]), mix(from.uv[1], to.uv[1])],
+          color: [
+            mix(from.color[0], to.color[0]),
+            mix(from.color[1], to.color[1]),
+            mix(from.color[2], to.color[2]),
+          ],
+        },
+      ];
+    });
+  }
+  return out;
+}
+
+/** The water surface, level from bank to bank and cut off flush at the tile's edge. */
 export function waterSurface(r: River, o: SurfaceOptions): Mesh {
   const strip = stripRect(TERRAIN_WATER);
   const [x0, y0, x1, y1] = o.rect;
   const b = new MeshBuilder();
-  const outside = (p: readonly [number, number]): boolean =>
-    p[0] < x0 || p[1] < y0 || p[0] > x1 || p[1] > y1;
-  const plans = resample(r.path, o.step).map((s) => {
-    const half = r.width(s.at[0], s.at[1]) / 2;
-    const plan = ACROSS.map((t): [number, number] => [
-      s.at[0] - s.dir[1] * half * t,
-      s.at[1] + s.dir[0] * half * t,
-    ]);
-    return { run: s.run, plan, off: plan.every(outside) };
-  });
-  // The rows on the tile, and the one before and after them: pulled in to the edge, those close the
-  // surface flush with the cut at both ends.
-  const rows = plans
-    .filter(({ off }, i) => !(off && (plans[i - 1]?.off ?? true) && (plans[i + 1]?.off ?? true)))
-    .map(({ run, plan }) =>
-      plan.map(([px, py], i) => {
-        const t = ACROSS[i] ?? 0;
-        const x = Math.min(x1, Math.max(x0, px));
-        const y = Math.min(y1, Math.max(y0, py));
-        const top = r.level(x, y) + o.lift;
-        const k = Math.min(1, Math.abs(t) * 1.1);
-        const f = 0.5 + 0.5 * t;
-        return b.vertex({
+  const across = riverRows(r, o.step).map(({ at, run, plan }) => {
+    const top = r.level(at[0], at[1]) + o.lift;
+    return plan.map(([x, y], i): { readonly corner: Corner; id?: number } => {
+      const t = ACROSS[i] ?? 0;
+      const k = Math.min(1, Math.abs(t) * 1.1);
+      const f = 0.5 + 0.5 * t;
+      return {
+        corner: {
           p: [x, y, Math.abs(t) < 1 ? top : Math.min(top, o.ground(x, y)) - 0.5],
-          n: [0, 0, 1],
           uv: [
             strip.u0 + (run / (32 * strip.metres)) * (strip.u1 - strip.u0),
             strip.v0 + (strip.v1 - strip.v0) * (STRIP_INSET + f * (1 - 2 * STRIP_INSET)),
@@ -132,14 +129,41 @@ export function waterSurface(r: River, o: SurfaceOptions): Mesh {
             o.deep[1] + (o.shallow[1] - o.deep[1]) * k,
             o.deep[2] + (o.shallow[2] - o.deep[2]) * k,
           ],
-        });
-      }),
-    );
-  for (let i = 0; i + 1 < rows.length; i++) {
-    const [p, q] = [rows[i] ?? [], rows[i + 1] ?? []];
-    // Across runs to the left of the current: right bank first, so quads face up.
-    for (let c = 0; c + 1 < p.length; c++)
-      b.quad(p[c] ?? 0, q[c] ?? 0, q[c + 1] ?? 0, p[c + 1] ?? 0);
+        },
+      };
+    });
+  });
+  const vertex = (c: Corner): number => b.vertex({ ...c, n: [0, 0, 1] });
+  const inside = ({ p }: Corner): boolean => p[0] >= x0 && p[1] >= y0 && p[0] <= x1 && p[1] <= y1;
+  for (let i = 0; i + 1 < across.length; i++) {
+    const [p, q] = [across[i] ?? [], across[i + 1] ?? []];
+    // Across runs to the left of the current: right bank first, so faces look up.
+    for (let c = 0; c + 1 < p.length; c++) {
+      const [s, t, u, v] = [p[c], q[c], q[c + 1], p[c + 1]];
+      if (!s || !t || !u || !v) continue;
+      for (const tri of [
+        [s, t, u],
+        [s, u, v],
+      ]) {
+        const whole = tri.every((k) => inside(k.corner));
+        const ids = whole
+          ? tri.map((k) => {
+              k.id ??= vertex(k.corner);
+              return k.id;
+            })
+          : onTile(
+              tri.map((k) => k.corner),
+              o.rect,
+            ).map(vertex);
+        for (let e = 1; e + 1 < ids.length; e++) b.tri(ids[0] ?? 0, ids[e] ?? 0, ids[e + 1] ?? 0);
+      }
+    }
   }
   return mappedOnto(b.build(), TERRAIN_WATER);
+}
+
+/** Where across the river (−1..1) a V of the water's strip lies: |1| is an edge tucked into a bank. */
+export function acrossRiver(v: number): number {
+  const { v0, v1 } = stripRect(TERRAIN_WATER);
+  return (2 * ((v - v0) / (v1 - v0) - STRIP_INSET)) / (1 - 2 * STRIP_INSET) - 1;
 }

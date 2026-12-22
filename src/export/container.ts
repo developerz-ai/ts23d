@@ -3,26 +3,40 @@
 // (node transforms, accessor bounds, material factors, extras) is written at GLTF_ROUNDING: nine
 // significant digits, which carry a float32 exactly and drop the float64 noise digits (`gltfText`).
 // JSON has no NaN or Infinity (they print as `null`, which engines reject or read as 0), so one in
-// a gain, an intensity or an `extras` value is refused here, whoever wrote it.
+// a gain, an intensity or an `extras` value is refused here, whoever wrote it. So is JSON nested
+// deeper than any document needs: reading takes any depth, writing recurses and ends the stack.
 
 import { gltfText, Ts23dError } from '../core/index.ts';
 import type { Json } from './bin-writer.ts';
 
-function finiteJson(value: unknown, path: string): void {
+/** Levels of objects and arrays a GLB's JSON may nest; a file of ours has about ten. */
+const DEEPEST = 512;
+
+/** Refuses what cannot be written back as JSON: a non-finite number, or more than 512 levels. */
+export function checkJson(value: unknown, path = '', depth = 0): void {
   if (typeof value === 'number' && !Number.isFinite(value))
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `the GLB's JSON would hold ${value} at ${path}, which JSON writes as null`,
       fix: 'pass a finite number where the recipe or the export options set that value (extras come from socket and emitter data)',
     });
   if (typeof value !== 'object' || value === null) return;
+  if (depth > DEEPEST)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `the GLB's JSON is nested more than ${DEEPEST} levels deep at ${path.slice(0, 60)}…`,
+      fix: 'flatten that value (extras and provenance hold a few levels), or drop it from the file',
+    });
   for (const [k, v] of Object.entries(value)) {
     if (typeof v === 'number' ? !Number.isFinite(v) : typeof v === 'object')
-      finiteJson(v, Array.isArray(value) ? `${path}[${k}]` : path === '' ? k : `${path}.${k}`);
+      checkJson(
+        v,
+        Array.isArray(value) ? `${path}[${k}]` : path === '' ? k : `${path}.${k}`,
+        depth + 1,
+      );
   }
 }
 
 export function packGlb(gltf: Json, body: Uint8Array): Uint8Array {
-  finiteJson(gltf, '');
+  checkJson(gltf);
   let json = new TextEncoder().encode(gltfText(gltf));
   const jsonPad = (4 - (json.byteLength % 4)) % 4;
   if (jsonPad) {

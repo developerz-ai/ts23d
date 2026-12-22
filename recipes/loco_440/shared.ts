@@ -16,6 +16,7 @@ import {
   type Mesh,
   NATURAL,
   type StripId,
+  type Vec2,
   type Vec3,
   whyteAxles,
 } from '@developerz.ai/ts23d';
@@ -238,20 +239,9 @@ export function pipe(points: readonly Vec3[], d: number, f: Finish, segments = 6
     .map((to, i) => beam({ from: points[i] as Vec3, to, width: d, segments, ...f }));
 }
 
-/** A dome-head rivet on a face whose outward normal is ±X/±Y/±Z, built once and placed. */
-export function rivet(at: Vec3, axis: 'x' | 'y' | 'z', sign: number, r = 0.012): Mesh {
-  return lath({
-    profile: [
-      [r, 0],
-      [r * 0.8, sign * r * 0.6],
-      [0, sign * r * 0.8],
-    ],
-    segments: 5,
-    axis,
-    at,
-    ...F.blue,
-  });
-}
+/** A profile drawn for side `s`: mirrored, it is read backwards, or its lathe turns inside out. */
+export const sided = (s: number, profile: readonly Vec2[]): readonly Vec2[] =>
+  s < 0 ? [...profile].reverse() : profile;
 
 /** A plain bearing: a ring whose bore lies on the axle surface (10 sides, like the axle). */
 export const bearing = (x: number, z: number, y: number, f: Finish = F.castIron): Mesh =>

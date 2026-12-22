@@ -8,7 +8,7 @@
 import type { SculptEdit } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
 import { type EarSpec, sheet } from './ear.ts';
-import { add, cone2, cross, dot, type Frame, len, lerp, mul, norm, sub, type V } from './kit.ts';
+import { add, cross, dot, type Frame, len, lerp, mul, norm, sub, type V } from './kit.ts';
 
 /** The base ear's landmarks before the race's deformer, and its tip after it (a skull's, left). */
 export interface EarPoints {
@@ -86,6 +86,19 @@ export function graftFrame(k0: EarPoints, g: EarGraft): { f: Frame; length: numb
   return { f: { o: root, u, v, w }, length: len(sub(tip, root)) };
 }
 
+/** The leaf's half-width `t` of the way along it. */
+function halfAt(g: EarGraft, t: number): number {
+  const rise = dmath.sin((Math.PI / 2) * Math.min(1, t / g.belly));
+  const fall = t <= g.belly ? 1 : 1 - dmath.pow((t - g.belly) / (1 - g.belly), 1.7);
+  return Math.max(g.thick * 0.8, (g.width / 2) * (0.6 + 0.4 * rise) * fall);
+}
+
+/** Its leading and trailing edges there: `v` in the graft's frame, metres. */
+export function leafOutline(g: EarGraft, t: number): [number, number] {
+  const lead = -g.lead * (1 - t);
+  return [lead, lead + 2 * halfAt(g, t)];
+}
+
 /** The leaf's midline (u, v) and half-widths, root → tip. */
 function leaf(g: EarGraft, length: number): { mid: Array<[number, number]>; half: number[] } {
   const n = 11;
@@ -93,9 +106,7 @@ function leaf(g: EarGraft, length: number): { mid: Array<[number, number]>; half
   const half: number[] = [];
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
-    const rise = dmath.sin((Math.PI / 2) * Math.min(1, t / g.belly));
-    const fall = t <= g.belly ? 1 : 1 - dmath.pow((t - g.belly) / (1 - g.belly), 1.7);
-    const h = Math.max(g.thick * 0.8, (g.width / 2) * (0.6 + 0.4 * rise) * fall);
+    const h = halfAt(g, t);
     mid.push([length * t, h - g.lead * (1 - t)]);
     half.push(h);
   }
@@ -124,18 +135,4 @@ export function earGraft(k0: EarPoints, g: EarGraft): SculptEdit[] {
 export function graftLine(k0: EarPoints, g: EarGraft): V[] {
   const { f, length } = graftFrame(k0, g);
   return leaf(g, length).mid.map(([u, v]) => add(add(f.o, mul(f.u, u)), mul(f.v, v)));
-}
-
-/** The far LOD's ear: one tapered blade from the graft's root to its tip, never thinner than the
- *  coarse cell (`root` and `tip`: its radii, × the cell). Features are not sculpted at the far
- *  LOD, and the base's stretched film is far below its cell: without this the ear is gone. */
-export function farEar(
-  k0: EarPoints,
-  g: EarGraft,
-  cell: number,
-  o: { readonly root: number; readonly tip: number; readonly color: V },
-): SculptEdit[] {
-  const { f, length } = graftFrame(k0, g);
-  const tip = add(f.o, mul(f.u, length));
-  return [cone2(f.o, tip, cell * o.root, cell * o.tip, { blend: cell * 0.4, color: o.color })];
 }

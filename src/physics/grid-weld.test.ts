@@ -26,6 +26,17 @@ describe('gridWeld', () => {
     }
   });
 
+  it('spreads a regular grid over the table, whatever power of two its step is', () => {
+    // 65,536 points on multiples of 2^18: all in slot 0 by their low bits, two thousand million probes.
+    const n = 256;
+    const p = new Float32Array(n * n * 3);
+    for (let i = 0; i < n * n; i++)
+      p.set([(i % n) * 262_144, Math.floor(i / n) * 262_144, 0], i * 3);
+    const t0 = process.cpuUsage();
+    expect(gridWeld(p, 1).first.length).toBe(n * n);
+    expect(process.cpuUsage(t0).user).toBeLessThan(500_000);
+  });
+
   it('holds for no points at all', () => {
     expect(gridWeld(new Float32Array(0), 1e4)).toEqual({ ids: new Uint32Array(0), first: [] });
   });

@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
+  type Asset,
   type CreatureInfo,
   compile,
   creaturePlan,
@@ -10,8 +11,11 @@ import {
   gaitFindings,
   massProperties,
   type Vec3,
+  worldMeshes,
 } from '@developerz.ai/ts23d';
 import { assertUprightOnGround } from '@developerz.ai/ts23d/testing';
+import { clawRoots } from '../_lib/creature/claw-fixtures.ts';
+import { cover, farLocks, onLeg, standing, waistOf } from '../_lib/creature/coat-fixtures.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
 import { WOLF } from '../_lib/creature/wolf-spec.ts';
 import { FOX, FOX_DATA, FOX_WILD, fox, REAL } from './fox.ts';
@@ -104,28 +108,131 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
   );
 });
 
-describe('the coat is fur, not paint', () => {
-  it(
-    'no white fleck on the back or the ears: the brightest topline card is still russet',
-    () => {
-      const a = compile(fox, { lod: 1 });
-      const { bones } = creaturePlan(FOX);
-      let white = 0;
-      let seen = 0;
-      for (const part of a.parts) {
-        if (part.name !== 'fur' || !part.mesh) continue;
-        const m = part.mesh;
-        for (let i = 0; i < m.positions.length / 3; i++) {
-          const [x, z] = [m.positions[i * 3] ?? 0, m.positions[i * 3 + 2] ?? 0];
-          if (x < bones.tailRoot[0] || x > bones.head.atlas[0] || z < bones.height * 0.84) continue;
-          seen++;
-          // Snow was blue-white; red fur has at most half as much blue as red.
-          if ((m.colors[i * 3 + 2] ?? 0) > 0.6 * (m.colors[i * 3] ?? 0)) white++;
+/** Blue-white vertices, as snow was painted, and all of them: on the topline, on the ears (skin and
+ *  hair) and on the brush short of its own white tip. Red fur has at most half as much blue as red. */
+function flecks(
+  asset: Asset,
+): Record<'topline' | 'ears' | 'brush', { white: number; seen: number }> {
+  const { bones } = creaturePlan(FOX);
+  const a = compile(asset, { lod: 1 });
+  const ears = (a.skeleton?.bones ?? []).filter((b) => /^ear_[lr]$/.test(b.name));
+  const root = bones.tailRoot[0];
+  const end = bones.tail.at(-1)?.at[0] ?? root;
+  const zones = {
+    topline: ([x, , z]: Vec3, part: string): boolean =>
+      part === 'fur' && x >= root && x <= bones.head.atlas[0] && z >= bones.height * 0.84,
+    ears: (p: Vec3, part: string): boolean =>
+      part.startsWith('head') && ears.some((b) => dist(p, b.tail) < 0.9 * dist(b.head, b.tail)),
+    brush: ([x, , z]: Vec3, part: string): boolean =>
+      (part === 'fur' || part === 'body') && x < root && x > root + (end - root) * 0.7 && z > 0.2,
+  };
+  const out = {
+    topline: { white: 0, seen: 0 },
+    ears: { white: 0, seen: 0 },
+    brush: { white: 0, seen: 0 },
+  };
+  for (const [part, m] of worldMeshes(a.parts))
+    for (let i = 0; i < m.positions.length; i += 3) {
+      const p: Vec3 = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
+      const white = (m.colors[i + 2] ?? 0) > 0.6 * (m.colors[i] ?? 0);
+      for (const k of ['topline', 'ears', 'brush'] as const)
+        if (zones[k](p, part)) {
+          out[k].seen++;
+          if (white) out[k].white++;
         }
-      }
-      expect(seen).toBeGreaterThan(500);
-      expect(white / seen).toBeLessThan(0.02);
+    }
+  return out;
+}
+
+describe('the coat is fur, not paint', () => {
+  /** The fox with snow back on it where `on` says. */
+  const snowed = (name: string, on: (p: Vec3) => boolean): Asset =>
+    defineWildCreature(
+      { name, spec: FOX },
+      {
+        ...FOX_WILD,
+        base: (info) => {
+          const own = FOX_WILD.base?.(info);
+          return (q) => (on(q.p) ? [0.8, 0.86, 0.95] : (own?.(q) ?? q.c));
+        },
+      },
+    );
+
+  it(
+    'sees snow on the ear tips alone, and on the brush alone',
+    () => {
+      const { bones } = creaturePlan(FOX);
+      const ears = flecks(snowed('fox_ears', (p) => p[0] > 0.3 && p[2] > bones.height * 1.2));
+      expect(ears.ears.white).toBeGreaterThan(20);
+      expect(ears.topline.white + ears.brush.white).toBe(0);
+      const x = bones.tailRoot[0];
+      const brush = flecks(snowed('fox_brush', (p) => p[0] < x - 0.1 && p[0] > x - 0.15));
+      expect(brush.brush.white).toBeGreaterThan(20);
+      expect(brush.topline.white + brush.ears.white).toBe(0);
     },
     SLOW,
   );
+
+  it(
+    'no white fleck on the back, the ears or the brush: every hair there is still russet or black',
+    () => {
+      const { topline, ears, brush } = flecks(fox);
+      expect(topline.seen).toBeGreaterThan(500);
+      expect(topline.white / topline.seen).toBeLessThan(0.02);
+      expect(ears.seen).toBeGreaterThan(300);
+      expect(ears.white).toBe(0);
+      expect(brush.seen).toBeGreaterThan(500);
+      expect(brush.white).toBe(0);
+    },
+    SLOW,
+  );
+});
+
+describe('the coat covers the hide (LOD0)', () => {
+  it(
+    'twice over on the shoulder, the widest part of it (1.2 before)',
+    () => {
+      const near = (p: Vec3): boolean =>
+        dmath.hypot(p[0] - 0.2, p[2] - 0.27) < 0.04 && Math.abs(p[1]) > 0.02;
+      expect(cover(fox, near)).toBeGreaterThan(2);
+    },
+    SLOW,
+  );
+});
+
+describe('the lower legs', () => {
+  const { bones } = creaturePlan(FOX);
+  const H = bones.height;
+
+  it(
+    'wear hair that stands on the hide, elbow and hock to the pastern (0.03 and 0.07 before)',
+    () => {
+      for (const { joints } of bones.legs) {
+        expect(standing(fox, onLeg(joints, [0.17 * H, 0.29 * H], 0.12 * H))).toBeGreaterThan(0.5);
+        expect(standing(fox, onLeg(joints, [0.29 * H, 0.4 * H], 0.12 * H))).toBeGreaterThan(0.8);
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    'are bones with joints at their ends, not tubes (0.89 on the foreleg before)',
+    () => {
+      for (const { joints } of bones.legs) expect(waistOf(fox, joints)).toBeLessThan(0.85);
+    },
+    SLOW,
+  );
+
+  it('break the far outline with locks on chest and belly, not the back alone', () => {
+    expect(farLocks(fox, (p) => p[0] > 0.2 && p[2] < 0.75 * H)).toBeGreaterThan(20);
+    expect(farLocks(fox, (p) => Math.abs(p[0]) < 0.12 && p[2] < 0.65 * H)).toBeGreaterThan(8);
+  });
+});
+
+describe('the claws at LOD1', () => {
+  it('are rooted in the toes, the outer ones too (they hung 2.7 mm clear of the paw)', () => {
+    const roots = clawRoots(fox, 1);
+    expect(roots.length).toBeGreaterThanOrEqual(18);
+    expect(Math.max(...roots)).toBeLessThan(0);
+  });
 });

@@ -1,6 +1,6 @@
 // Moving meshes between the frames of the exported tree: a part's mesh into its pivot's space
 // (merge-pivots.ts), and a skinned part to the asset root when parts keep their own nodes
-// (`keepParts`). Bones live in the asset frame, so a skinned mesh may leave its place in the tree
+// (`keepParts`), and how far that turned the frame a part's clip keys are offsets in. Bones live in the asset frame, so a skinned mesh may leave its place in the tree
 // only if nothing above it moves: no motion up to the root, no clip keying it.
 
 import {
@@ -15,7 +15,7 @@ import {
 export const AT_ROOT: WorldTransform = { origin: [0, 0, 0], yaw: 0 };
 
 /** Every xyz of `from` turned about Z by each yaw in order (directions: normals, morph deltas). */
-function turned(from: Float32Array, ...yaws: readonly number[]): Float32Array {
+export function turned(from: Float32Array, ...yaws: readonly number[]): Float32Array {
   const out = Float32Array.from(from);
   const turns = yaws.map((yaw) => [dmath.cos(yaw), dmath.sin(yaw)] as const);
   for (let i = 0; i < out.length; i += 3) {
@@ -75,30 +75,56 @@ export function stillIn(asset: CompiledAsset): (name: string) => boolean {
 }
 
 /**
- * Every skinned part at the asset root, its placement baked into its vertices (what merging does);
- * its own children keep their world place. One under something that moves stays, for writeSkin to
- * refuse with its name.
+ * Yaw from the frame of each part's parent in `written` to its parent's in the recipe, for the
+ * parts where they differ: a static parent merged away, or the part rides a bone (joints carry no
+ * turn). A clip's translation keys are offsets in the recipe's one. Its rotation keys, a baked
+ * motion and an emitter's `dir` are read in the part's own frame, which keeps its place.
+ */
+export function parentTurns(
+  recipe: CompiledAsset,
+  written: CompiledAsset,
+): ReadonlyMap<string, number> {
+  const yawIn = (asset: CompiledAsset): ((p: Part) => number) => {
+    const world = worldTransforms(asset.parts);
+    return (p) => (p.parent === null ? 0 : (world.get(p.parent)?.yaw ?? 0));
+  };
+  const [was, is] = [yawIn(recipe), yawIn(written)];
+  const byName = new Map(recipe.parts.map((p) => [p.name, p]));
+  return new Map(
+    written.parts.flatMap((p): [string, number][] => {
+      const from = byName.get(p.name);
+      const rides = typeof p.socket?.data?.['bone'] === 'string' && written.skeleton !== undefined;
+      const yaw = from ? was(from) - (rides ? 0 : is(p)) : 0;
+      // Below this it is the rounding of two sums of the same yaws.
+      return Math.abs(yaw) > 1e-9 ? [[p.name, yaw]] : [];
+    }),
+  );
+}
+
+/**
+ * Every skinned part at the asset root, its placement baked into its vertices (what merging does).
+ * Its children go to the root too, at their world place: the node of a skinned mesh stands outside
+ * the asset frame (skin.ts turns it back to the file's own axes), so nothing may hang on it. One
+ * under something that moves stays, for writeSkin to refuse with its name.
  */
 export function skinnedToRoot(asset: CompiledAsset): CompiledAsset {
   const still = stillIn(asset);
+  const lifted = new Set(
+    asset.parts.flatMap((p) => (p.mesh?.joints && still(p.name) ? [p.name] : [])),
+  );
+  if (lifted.size === 0) return asset;
+  const world = worldTransforms(asset.parts);
   const placed = (p: Part): boolean =>
     p.parent !== null || p.yaw !== 0 || p.at.some((v) => v !== 0);
-  const baked = new Set(
-    asset.parts.flatMap((p) => (p.mesh?.joints && placed(p) && still(p.name) ? [p.name] : [])),
-  );
-  if (baked.size === 0) return asset;
-  const world = worldTransforms(asset.parts);
   const parts = asset.parts.map((p) => {
     const t = world.get(p.name) ?? AT_ROOT;
-    if (p.mesh && baked.has(p.name))
-      return {
-        ...p,
-        mesh: intoPivot(p.mesh, t, AT_ROOT),
-        at: AT_ROOT.origin,
-        yaw: 0,
-        parent: null,
-      };
-    return p.parent !== null && baked.has(p.parent) ? { ...p, at: t.origin, yaw: t.yaw } : p;
+    if (p.mesh && lifted.has(p.name))
+      return placed(p)
+        ? { ...p, mesh: intoPivot(p.mesh, t, AT_ROOT), at: AT_ROOT.origin, yaw: 0, parent: null }
+        : p;
+    return p.parent !== null && lifted.has(p.parent)
+      ? { ...p, at: t.origin, yaw: t.yaw, parent: null }
+      : p;
   });
   return { ...asset, parts };
 }

@@ -2,7 +2,7 @@
 // that breaks at 3–4 m into heavy, crooked, near-level limbs under a lumpy dome of foliage.
 // The plan (tree.ts) places leaf masses where photos of field oaks show them and grows the wood to
 // reach every one, so leaves sit all over the outside of the crown and no limb ends in the open. Every
-// LOD draws that one plan: LOD0 three bent leaf sprays per twig, LOD1 fewer and larger ones on the
+// LOD draws that one plan: LOD0 six bent leaf sprays per twig, LOD1 fewer and larger ones on the
 // thicker limbs, LOD2 one painted clump per leaf mass. recipes/oak/README.md.
 
 import {
@@ -13,7 +13,7 @@ import {
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
-import { barkTone, barkTube } from '../_lib/trees/bark.ts';
+import { barkTone, barkTube, farBark } from '../_lib/trees/bark.ts';
 import { cellSpray } from '../_lib/trees/cards.ts';
 import { farCrown } from '../_lib/trees/far.ts';
 import { type Floor, floorPatch, groundStrip } from '../_lib/trees/floor.ts';
@@ -83,21 +83,20 @@ function bole(plan: Plan, lod: 0 | 1 | 2, tone: (p: Vec3, n: Vec3) => Vec3): [Me
     );
     return 1 + f * (0.55 + 0.9 * ridge * ridge);
   };
-  const tube = (rings: readonly number[], caps: 'end' | 'none'): Mesh =>
+  const last = at.length - 1;
+  const rings = lod === 2 ? [0, 1, FLARE_TOP, last] : at.map((_, i) => i);
+  const joint = rings.indexOf(FLARE_TOP);
+  const tube = (span: readonly [number, number], caps: 'end' | 'none'): Mesh =>
     barkTube({
       path: rings.map((i) => at[i]?.p ?? [0, 0, 0]),
       radii: rings.map((i) => at[i]?.r ?? 0),
       sides: [20, 12, 6][lod] ?? 6,
-      strip: 'bark_oak',
-      color: tone,
+      ...(lod === 2 ? farBark('bark_oak', tone) : { strip: 'bark_oak', color: tone }),
       swell: (angle, k) => swell(angle, rings[k] ?? 0),
+      span,
       caps,
     });
-  const all = at.map((_, i) => i);
-  const last = all.length - 1;
-  return lod === 2
-    ? [tube([0, 1, FLARE_TOP], 'none'), tube([FLARE_TOP, last], 'end')]
-    : [tube(all.slice(0, FLARE_TOP + 1), 'none'), tube(all.slice(FLARE_TOP), 'end')];
+  return [tube([0, joint], 'none'), tube([joint, rings.length - 1], 'end')];
 }
 
 export const oak = defineAsset({
@@ -136,8 +135,9 @@ export const oak = defineAsset({
     ctx.part(
       'branches',
       limbWood(tree, fork, WOOD[lod], {
-        strip: 'bark_oak',
-        color: tone(pivot),
+        ...(lod === 2
+          ? farBark('bark_oak', tone(pivot))
+          : { strip: 'bark_oak', color: tone(pivot) }),
         origin: pivot,
       }),
       { parent: 'crown' },

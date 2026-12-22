@@ -648,8 +648,8 @@ export const water_tower = defineAsset({
       );
       roofM.push(
         tiled({
-          origin: corner(k + 1, TANK_TOP),
-          u: [corner(k, 0)[0] - corner(k + 1, 0)[0], corner(k, 0)[1] - corner(k + 1, 0)[1], 0],
+          origin: corner(k, TANK_TOP),
+          u: [corner(k + 1, 0)[0] - corner(k, 0)[0], corner(k + 1, 0)[1] - corner(k, 0)[1], 0],
           v: [0, 0, 0.15],
           color: timberDark,
           strip: 'wood',
@@ -772,6 +772,10 @@ export const water_tower = defineAsset({
               [0.16, 0],
               [0.24, 0.16],
               [0.24, 0.2],
+              // Its inside, seen from the track.
+              [0.232, 0.2],
+              [0.232, 0.162],
+              [0.155, 0.01],
             ],
             segments: 10,
             color: steel,

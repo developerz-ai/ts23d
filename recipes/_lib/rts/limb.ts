@@ -28,6 +28,9 @@ export interface Station {
   readonly lod?: Lod;
   /** Depth of the cloth folds round this ring (share of the radius). LOD0. */
   readonly fold?: number;
+  /** A crease in the cloth: the bottom of a valley, how dark it lies (0 a crest … 1 black). Gear
+   *  lies on the body, not in the creases: `kept` leaves these rings to `limb`. */
+  readonly valley?: number;
 }
 
 /** A station: centre, reach front / back / outside (inside = outside unless given), options. */
@@ -36,13 +39,14 @@ export const st = (
   f: number,
   b: number,
   o: number,
-  more: { i?: number; sq?: number; lod?: Lod; fold?: number } = {},
+  more: { i?: number; sq?: number; lod?: Lod; fold?: number; valley?: number } = {},
 ): Station => ({
   at,
   r: [f, b, o, more.i ?? o],
   ...(more.sq === undefined ? {} : { sq: more.sq }),
   ...(more.lod === undefined ? {} : { lod: more.lod }),
   ...(more.fold === undefined ? {} : { fold: more.fold }),
+  ...(more.valley === undefined ? {} : { valley: more.valley }),
 });
 
 /** A body part's skin as gear sees it: the stations its LOD kept, and which way is outside. */
@@ -52,9 +56,53 @@ export interface Surface {
   readonly outside: Vec3;
 }
 
-/** The stations a LOD keeps. */
-export const kept = (stations: readonly Station[], lod: Lod): readonly Station[] =>
+/** The rings a LOD draws. */
+const drawn = (stations: readonly Station[], lod: Lod): readonly Station[] =>
   stations.filter((s) => (s.lod ?? 2) >= lod);
+
+/** The stations gear lies on at a LOD: the body's, without the creases of the cloth on it. */
+export const kept = (stations: readonly Station[], lod: Lod): readonly Station[] =>
+  drawn(stations, lod).filter((s) => s.valley === undefined);
+
+/** The bottom of a crease: where, across which line, how wide the limb is there, how dark. */
+export interface Valley {
+  readonly at: Vec3;
+  readonly along: Vec3;
+  readonly reach: number;
+  readonly dark: number;
+}
+
+/** The valleys among a limb's rings. */
+export const valleysOf = (stations: readonly Station[]): Valley[] =>
+  stations.flatMap((s, i) =>
+    s.valley
+      ? [
+          {
+            at: s.at,
+            along: normalize(sub((stations[i + 1] ?? s).at, (stations[i - 1] ?? s).at)),
+            reach: 1.6 * Math.max(...s.r),
+            dark: s.valley,
+          },
+        ]
+      : [],
+  );
+
+/** Cloth with its valleys in their own shade: at a figure's size the light alone loses them. */
+export function creased(m: Mesh, valleys: readonly Valley[]): Mesh {
+  const colors = m.colors.slice();
+  for (let v = 0; v < colors.length; v += 3) {
+    const p: Vec3 = [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+    let k = 1;
+    for (const c of valleys) {
+      const d = sub(p, c.at);
+      if (dot(d, d) > c.reach * c.reach) continue;
+      const off = dot(d, c.along) / 0.013;
+      k = Math.min(k, 1 - c.dark * dmath.exp(-off * off));
+    }
+    for (let c = 0; c < 3; c++) colors[v + c] = (colors[v + c] ?? 0) * k;
+  }
+  return { ...m, colors };
+}
 
 /** The point `t` of the way from a to b. */
 export const between = (a: Vec3, b: Vec3, t: number): Vec3 => add(a, scale(sub(b, a), t));
@@ -125,7 +173,7 @@ export interface LimbOptions {
 
 /** Loft a limb through its stations. Rings a coarser LOD drops are skipped, never decimated. */
 export function limb(o: LimbOptions): Mesh {
-  const placed = framed(kept(o.stations, o.lod), o.front ?? [1, 0, 0], o.outside ?? [0, 1, 0]);
+  const placed = framed(drawn(o.stations, o.lod), o.front ?? [1, 0, 0], o.outside ?? [0, 1, 0]);
   // A polygon inside its circle looks thinner the fewer its sides: grow it to the same mean radius.
   const round = 2 / (1 + dmath.cos(Math.PI / o.segments));
   const rings = placed.map((p, i) =>
@@ -152,7 +200,7 @@ export function limb(o: LimbOptions): Mesh {
  */
 export function limbPair(o: Omit<LimbOptions, 'capStart' | 'capEnd'>, cut: number): [Mesh, Mesh] {
   const m = limb(o);
-  const ring = kept(o.stations.slice(0, cut), o.lod).length;
+  const ring = drawn(o.stations.slice(0, cut), o.lod).length;
   const row = o.segments + 1;
   const part = (v0: number, v1: number): Mesh => {
     const indices: number[] = [];
@@ -170,4 +218,11 @@ export function limbPair(o: Omit<LimbOptions, 'capStart' | 'capEnd'>, cut: numbe
   };
   const all = m.positions.length / 3;
   return [part(0, (ring + 1) * row), part(ring * row, all)];
+}
+
+/** Far cloth whose front is another colour: what was strapped on it near, at no triangle. */
+export function fronted(m: Mesh, color: Vec3): Mesh {
+  const colors = m.colors.slice();
+  for (let v = 0; v < colors.length; v += 3) if ((m.normals[v] ?? 0) > 0.4) colors.set(color, v);
+  return { ...m, colors };
 }

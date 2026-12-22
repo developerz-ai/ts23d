@@ -135,8 +135,12 @@ export function gun(lod: Lod): Mesh {
         color: BONE_DARK,
         capEnd: true,
       }),
-      tube(lod, [0.9, 0, 0], [1.82, 0, 0], 0.09, 0.075, SLATE),
-      tube(lod, [1.8, 0, 0], [MUZZLE, 0, 0], 0.12, 0.12, BRASS),
+      // Four sides each, a corner of the tube against a flat of the brake: laid alike they stood 3 cm apart.
+      loft({
+        rings: [section(0.9, [0.09, 0.09], 2, 4), section(1.82, [0.083, 0.083], 2, 4)],
+        color: SLATE,
+      }),
+      tube(lod, [1.8, 0, 0], [MUZZLE, 0, 0], 0.114, 0.114, BRASS),
     ]);
   const round = SEG(lod, 16, 8, 6);
   const edge: Vec2[] = [
@@ -146,9 +150,11 @@ export function gun(lod: Lod): Mesh {
   ];
   const rotor = lathe({
     profile: [
+      // The trunnions, one at each end, a hair into the shoulders.
+      [0.09, -BED_HALF - 0.004],
+      [0.09, -ROTOR_HALF],
       ...edge.map(([r, y]): Vec2 => [r, -y]),
       ...[...edge].reverse(),
-      // The trunnions, a hair into the shoulders.
       [0.09, ROTOR_HALF],
       [0.09, BED_HALF + 0.004],
     ],
@@ -186,6 +192,7 @@ export function gun(lod: Lod): Mesh {
           [0.128, 1.0],
         ]
       : [
+          [0.14, 0.545],
           [0.212, 0.545],
           [0.212, 0.585],
           [0.136, 0.6],
@@ -206,6 +213,8 @@ export function gun(lod: Lod): Mesh {
             [0.08, 1.066],
           ]
         : [
+            // Each length starts inside the one before it, or a slit runs round the barrel.
+            [0.12, 0.99],
             [0.152, 0.99],
             [0.152, 1.06],
             [0.08, 1.066],
@@ -232,6 +241,7 @@ export function gun(lod: Lod): Mesh {
             [0.07, 1.82],
           ]
         : [
+            [0.078, 1.18],
             [0.092, 1.18],
             [0.07, 1.82],
           ],
@@ -258,6 +268,7 @@ export function gun(lod: Lod): Mesh {
             [0.046, MUZZLE - 0.12],
           ]
         : [
+            [0.066, 1.8],
             [0.1, 1.8],
             [0.08, 1.92],
             [0.114, 2.0],

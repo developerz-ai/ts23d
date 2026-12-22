@@ -7,6 +7,7 @@ import type { DetailRegion } from '../primitives/index.ts';
 import { detailBoxes, headDetail } from './creature-detail.ts';
 import { headLayout } from './creature-head.ts';
 import { headStations, jawStations } from './creature-head-block.ts';
+import { sectionAt } from './creature-head-loft.ts';
 import { bonesOf } from './creature-skeleton.ts';
 import type { CreatureSpec } from './creature-spec.ts';
 
@@ -44,6 +45,39 @@ describe('a measured head', () => {
       expect(layout({ face: { preset: name } }).eye.centre).toEqual(
         layout({ family: name }).eye.centre,
       );
+  });
+});
+
+// A brown bear beside two portraits (creature-head-profiles.ts): the first ursid head ran in one
+// straight line from ear to nose, over a thin snout, and was read as a boar or a wolf.
+describe('the ursid head is a bear’s', () => {
+  const l = layout({
+    family: 'ursid',
+    face: { preset: 'ursid', width: 0.8, muzzle: 0.3, tip: 0.155, stop: 0.3, cheek: 0.22 },
+  });
+  const { L, lc, zm, profile } = l;
+  if (!profile) throw new Error('no ursid profile');
+  const upper = sectionAt(headStations(l, profile));
+  const jaw = sectionAt(jawStations(l, profile));
+  const top = (x: number): number => (upper(x)[0] + upper(x)[1] - zm) / L;
+  const under = (x: number): number => (jaw(x)[0] - jaw(x)[1] - zm) / L;
+
+  it('has a steep forehead: over 45° from the brow down to the bridge', () => {
+    expect((top(0.89 * lc) - top(lc)) / ((0.11 * lc) / L)).toBeGreaterThan(1);
+  });
+
+  it('is domed over the eyes, well over the straight line from crown to nose', () => {
+    const [a, z] = [0.15 * lc, L - 0.3 * l.rt];
+    const x = 0.74 * lc;
+    const line = top(a) + ((top(z) - top(a)) * (x - a)) / (z - a);
+    expect(top(x) - line).toBeGreaterThan(0.09);
+  });
+
+  it('has a short deep muzzle under wide cheeks', () => {
+    const mid = lc + 0.5 * (L - lc);
+    expect(((top(mid) - under(mid)) * L) / (L - lc)).toBeGreaterThan(1.2);
+    const cheeks = Math.max(...headStations(l, profile).map((s) => s.half));
+    expect((2 * cheeks) / L).toBeGreaterThan(0.86);
   });
 });
 

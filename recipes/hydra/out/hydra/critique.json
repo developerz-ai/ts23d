@@ -1,118 +1,117 @@
 {
   "asset": "hydra",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Five necks fanned from one pair of shoulders with five different heads: a hydra at any size.",
+      "reason": "Five necks of different height, reach and weight, each with its own head, and a heavy leader in the middle: a hydra at any size.",
       "fixes": [
         "cross two necks so the fan is less even"
       ]
     },
     "proportions": {
       "score": 6,
-      "reason": "The green ball is gone: the necks rise from one pale scaled chest that runs shoulder to shoulder. It still swells as a round breast, the necks are tubes of nearly one width and the legs splay like a table's.",
+      "reason": "The necks differ by a quarter in length and a third in girth and taper from a thick root; the pale breast is still a ball under them and the legs splay like a table's.",
       "fixes": [
         "flatten the breast into a keel",
-        "thicken each neck at its root",
-        "elbows under the shoulders"
+        "bring the elbows under the chest"
       ]
     },
     "materials": {
       "score": 6,
-      "reason": "Glossy scales, dark saddles and a horn-coloured underside read as reptile; the scale pattern is one size everywhere.",
+      "reason": "Scales, dark saddles and a pale underside read as reptile on trunk and necks; the heads are smooth and bald beside them (raking_detail.png).",
       "fixes": [
-        "larger scales on the back, finer on the necks"
+        "scales on the skull and cheeks"
       ]
     },
     "detail": {
       "score": 6,
-      "reason": "Horned and crested heads with teeth and tongues are the best part; where neck meets shoulder the surfaces simply cross, with no fold or web.",
+      "reason": "Horned and crested heads with teeth and tongues, claws that are short and thick now; where neck meets shoulder the surfaces cross with a hard line and no web.",
       "fixes": [
         "skin folds between the neck roots"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Mud on the feet and a pink bitten flank that reads as a stain.",
+      "score": 5,
+      "reason": "Mud on the feet and a bitten flank that reads as a pink stain.",
       "fixes": [
         "a rougher, darker edge to the bite"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps all five heads and the colour at 7.0k.",
+      "reason": "LOD2 keeps all five heads and the scales at 7.1k; the far jaws are bare wedges.",
       "fixes": [
         "rounder far jaws"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 161k / 38.6k / 7.0k.",
+      "reason": "QA PASS at 162k / 38.9k / 7.1k.",
       "fixes": [
         "LOD0 is heavy for what shows: thin the necks' rings"
       ]
     }
   },
   "renders": {
-    "hero.png": "81b966ab48e807a5db649bf9e78bbc271020c92485c4c80fc46cc50d1f891788",
-    "sheet.png": "ed848bb91f1150f78a75abd60f5a42e925817acf19f78de6b9a3fb9f5ad337b5",
-    "raking.png": "cac3bea0036c91f5ac0789a5ef68baf688cef90b2fdcfe690cd8e4ccfd584597",
-    "raking_detail.png": "e107f034fb095163d161949729b72f4c4e163fdaa83c04623919082567289e30",
-    "lods.png": "0613d43b8fdcde8dfc6b9a75d746e4fcf54f3e4f7808c0336b7ef8c63bb37234",
-    "silhouette.png": "b95d73f30ff537f3ecdc0d2feef2d1eb21d5e609ec6f204090907657a93f6fd3",
-    "value.png": "69229b014fabd78d127ba08d5d0c8472debeeebf45282d2bbf246a967ad369f3",
-    "detail.png": "01faa50dd0ad8bc0d33defa390d4a778d2310def009b7c371d67dc484e347b53"
+    "hero.png": "ab61e5b3b6d377ca78c000906d98e2ca6a65866171d9eaac94c1ce1f5e7d2d7c",
+    "sheet.png": "bde64da9881f2aba39eb1312d1e92391f666584282f74d38591ccf073320751c",
+    "raking.png": "1b3eeac7fbddcfd27640cab2e8eadca08dd6a7629be8438375e41f16c36734b3",
+    "raking_detail.png": "57e5305dc84d58c3739b02a94f92570ef07ce526cc849f1f535bdb5719077174",
+    "lods.png": "954f200e40c13c4a62b0dcf3710826fbf415ff7e56b9fbfd99632949100122bd",
+    "silhouette.png": "9433631d49cc4154846b727f715df906f1a19d0a84a908d425ff7872ad3b23b7",
+    "value.png": "2b79e3465c5824b4e165828a24942d4a20859d8f18d2e1746611c8560fb73ee8",
+    "detail.png": "acc1ff5a7e305cd94ba658e43be69e3c4148b57297f1c313e9c5bb76cd86fe85"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.947
+        "iou": 0.949
       },
       {
         "view": "side",
-        "iou": 0.928
+        "iou": 0.92
       },
       {
         "view": "3/4",
-        "iou": 0.94
+        "iou": 0.932
       }
     ],
     "focal": {
       "peakPart": "jaws",
       "peak": [
-        401,
-        95
+        398,
+        108
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "jaws",
-          "share": 0.309
+          "share": 0.308
+        },
+        {
+          "part": "body",
+          "share": 0.261
         },
         {
           "part": "heads",
-          "share": 0.218
-        },
-        {
-          "part": "spines",
-          "share": 0.18
+          "share": 0.196
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.14,
-      "spread": 0.435,
+      "share": 0.103,
+      "spread": 0.405,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.395,
-      "straightShare": 0.368,
-      "taper": 0.737,
+      "acuteShare": 0.466,
+      "straightShare": 0.371,
+      "taper": 0.705,
       "shape": "aggressive"
     }
   }

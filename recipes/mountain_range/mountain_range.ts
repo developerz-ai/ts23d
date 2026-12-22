@@ -19,6 +19,7 @@ import {
   hex,
   sampler,
 } from '@developerz.ai/ts23d';
+import { canopy } from '../_lib/terrain/canopy.ts';
 import { cragged } from '../_lib/terrain/crags.ts';
 import { conifers, drawnHeight, groundUV } from '../_lib/terrain/ground.ts';
 import { cellSize, coverAt } from '../_lib/terrain/maps.ts';
@@ -61,7 +62,7 @@ interface Params extends FieldParams {
 /** Shift (m of altitude) applied to north-facing slopes: lower snow line in shade. */
 const NORTH_SHIFT = 220;
 /** Mesh cells per side, and the wall columns per contact, by LOD. */
-const CELLS = [240, 120, 34] as const;
+const CELLS = [240, 120, 32] as const;
 const STRIDE = [4, 4, 2] as const;
 
 function build(ctx: BuildContext, p: Readonly<Params>): void {
@@ -119,6 +120,8 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
       height,
       color: coverAt(grid, cover, radius, ctx.lod === 2 ? CONIFER : undefined),
     }),
+    [cells, cells],
+    RECT,
   );
   const drawn = drawnHeight(surface, [cells, cells], grid.rect);
   ctx.part(
@@ -126,22 +129,31 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
     cutBlock(surface, [cells, cells], rock, {
       stride: STRIDE[ctx.lod],
       far: ctx.lod === 2,
-      // Far, a block of crag is finer than a pixel.
-      dress: (m) => (ctx.lod === 2 ? m : cragged(m, rng.fork('crags'))),
+      dress: (m) => cragged(m, rng.fork('crags'), ctx.lod === 2),
     }),
   );
   // Static like the ground, so they share its one draw; each spire and the water rest on it.
   ctx.part(
     'forest',
-    conifers(
-      grid,
-      drawn,
-      sampler(grid, cover.forest),
-      ctx.pick([5200, 2200, 120]),
-      { height: [16, 30], radius: ctx.pick([4.2, 6, 15]) },
-      CONIFER,
-      rng.fork('trees'),
-    ),
+    ctx.lod === 2
+      ? canopy({
+          grid,
+          ground: drawn,
+          forest: sampler(grid, cover.forest),
+          triangles: 820,
+          tall: [14, 42],
+          color: CONIFER,
+          rng: rng.fork('trees'),
+        })
+      : conifers(
+          grid,
+          drawn,
+          sampler(grid, cover.forest),
+          ctx.lod === 0 ? 5200 : 2200,
+          { height: [16, 30], radius: ctx.lod === 0 ? 4.2 : 6 },
+          CONIFER,
+          rng.fork('trees'),
+        ),
     { connect: { as: 'rest', why: 'impostor spires stand in the ground on their base ring' } },
   );
   ctx.part(

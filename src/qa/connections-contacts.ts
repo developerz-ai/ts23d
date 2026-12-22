@@ -60,7 +60,7 @@ interface Pairs {
 /** Candidate pairs whose boxes come within CONTACT_EPS: a sweep along X (deterministic order). A
  *  tower's pieces mostly share their X span, so boxes are read from one array and dropped an axis
  *  at a time. */
-function pairs(shells: readonly Shell[]): Pairs {
+export function pairs(shells: readonly Shell[]): Pairs {
   const order = shells
     .map((_, i) => i)
     .sort((a, b) => {

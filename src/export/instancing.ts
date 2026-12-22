@@ -11,6 +11,7 @@ import { Z_UP_TO_Y_UP } from './clips.ts';
 import { packGlb } from './container.ts';
 import { checkMeshArrays } from './glb-checks.ts';
 import { writePrimitive } from './primitive.ts';
+import { unitNormals } from './unit-normals.ts';
 import { GENERATOR } from './version.ts';
 
 export const GPU_INSTANCING = 'EXT_mesh_gpu_instancing';
@@ -106,11 +107,13 @@ export function toInstancedGlb(s: InstancedScene): Uint8Array {
   };
   // A base every part of which is instanced holds no triangles: glTF has no empty accessor.
   if (s.base && tris(s.base) > 0) {
-    meshes.push({ name: `${s.name}_base`, primitives: [writePrimitive(bin, s.base, 0, false)] });
+    const base = unitNormals(s.base);
+    meshes.push({ name: `${s.name}_base`, primitives: [writePrimitive(bin, base, 0, false)] });
     add({ name: `${s.name}_base`, mesh: meshes.length - 1 });
   }
   for (const set of s.sets) {
-    meshes.push({ name: set.name, primitives: [writePrimitive(bin, set.mesh, 0, false)] });
+    const mesh = unitNormals(set.mesh);
+    meshes.push({ name: set.name, primitives: [writePrimitive(bin, mesh, 0, false)] });
     const n = set.transforms.length;
     const T = new Float32Array(n * 3);
     const R = new Float32Array(n * 4);

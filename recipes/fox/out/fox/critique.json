@@ -5,32 +5,32 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Big ears, needle muzzle, level brush with a white tip: a fox in every view. The barrel is heavy for a red fox and the neck runs into it without a break.",
+      "reason": "Big ears, pointed face, level brush with a white tip: a fox in every view, on lean legs with a real hock.",
       "fixes": [
-        "slimmer chest from the side",
-        "a narrower throat"
+        "slimmer chest from the side"
       ]
     },
     "proportions": {
-      "score": 6,
-      "reason": "Head, ears and brush measure right; trunk deep and legs short beside the photos, nearer a stout dog.",
+      "score": 5,
+      "reason": "Head, ears and brush measure right, but the trunk is a long even tube on short legs beside the photos.",
       "fixes": [
-        "chest depth 0.5 of the shoulder height"
+        "chest depth 0.5 of the shoulder height",
+        "more tuck behind the ribs"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Rust, cream and black blocks are right and the brush is good. On the flank the cards lie flush over a mottled painted skin.",
+      "score": 7.5,
+      "reason": "The stockings are hair now, black mixed with brown, and the red runs down into them in locks. Up close the neck still shows a dark edge where the head part ends.",
       "fixes": [
-        "more lift on the flank cards",
-        "finer value noise in place of the broad mottling"
+        "cards over the head’s rear edge"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Slit pupils in dark almond lids, black stockings, white muzzle and cheek. Forehead and bridge are smooth.",
+      "score": 6,
+      "reason": "Slit pupils in dark lids, white muzzle, split toes. The whiskers lie on the lips like stitches and the ears are bare grey inside.",
       "fixes": [
-        "denser velvet on the forehead"
+        "whiskers that stand off the pads",
+        "hair in the ears"
       ]
     },
     "wear": {
@@ -41,65 +41,65 @@
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 holds the ears, stockings, white tip and leg shape; the flank is one flat red.",
+      "score": 6.5,
+      "reason": "LOD2 keeps face, ears, stockings and white tip, and its outline is ragged along back, chest and belly. The flank between is smooth and one red.",
       "fixes": [
-        "a darker back at LOD2"
+        "fur in the far flank’s texture"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 90.9k / 27.5k / 3.87k.",
+      "reason": "QA PASS at 102k / 25.6k / 3.88k.",
       "fixes": [
-        "LOD2 is close to its ceiling: fewer cards on the brush"
+        "LOD2 is close to its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "5fc3cde573b2680f1fa81fc0e89c667139ec025d77b00d97d03c619ed7f56eee",
-    "sheet.png": "f4223c1b48221ca78033613965f30108f20f6917e57cf2d392cbf95e12530382",
-    "raking.png": "e2c76ce453daca974c51877013050214e3a2521bc22466361f986c8f48816c35",
-    "raking_detail.png": "276c7a55ab479a251f9b5143abe6d9a83c5fb75f192327780c9bcde2d13b0eb5",
-    "lods.png": "ec6a7b619f7d09761d6aa560326ca1a2e4fe638d69df20446e6d873213478525",
-    "silhouette.png": "2c7946ca450366460e2aa5732f8d5066a3330c13ffd99f05ad81b3f5b5a06a5e",
-    "value.png": "e5207a27e939fca1370a8168523d7480fb5de25887fb4a5c9f5e51be099bc313",
-    "detail.png": "881f14199071d01d2f1893d7c1ed24991d8b947ab3f263f1ab0dc63fd4d34abb"
+    "hero.png": "270180df1365479d999840f05457061bb9fff91fbcd3ffdf4f9c74d01e6531e9",
+    "sheet.png": "70e4b0aa7b8f30a507834bf839f21cb91d47534a0417f10773cf4216d99cdf43",
+    "raking.png": "067091dcc6e8866b8645398d8db42327d5f1ff16fcffabe7fb0ced1d4b9030d0",
+    "raking_detail.png": "539face4dcf790181a24f625501a22edc586c8719da2fd640fb164d15503d507",
+    "lods.png": "f2e1f4de6bed03c347a3ad7869891f65c9cf97129091163f6bb8ca4fe26a5162",
+    "silhouette.png": "dd05bba0efbb93d1e0051f633067037ad8c3d73f8c8cb66e3579ee5ef5ee3126",
+    "value.png": "fe6abba3a7629a1108b1ba9bcc5880bb1ce03f1d2845f129f86efcf353b4127a",
+    "detail.png": "4edc1a244799a1c6848868ff31608f551ac4af8d07ba0b6a70e4510aef0668c5"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.905
+        "iou": 0.894
       },
       {
         "view": "side",
-        "iou": 0.919
+        "iou": 0.901
       },
       {
         "view": "3/4",
-        "iou": 0.918
+        "iou": 0.903
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        153,
-        192
+        217,
+        178
       ],
-      "focalShare": 0.077,
-      "focalArea": 0.122,
+      "focalShare": 0.024,
+      "focalArea": 0.119,
       "top": [
         {
           "part": "fur",
-          "share": 0.8
+          "share": 0.955
         },
         {
           "part": "body",
-          "share": 0.123
+          "share": 0.021
         },
         {
           "part": "head_fur",
-          "share": 0.047
+          "share": 0.018
         }
       ],
       "declared": [
@@ -107,25 +107,25 @@
       ]
     },
     "rest": {
-      "share": 0.048,
-      "spread": 0.353,
+      "share": 0.019,
+      "spread": 0.286,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.215,
+      "rise": 0.185,
       "bands": [
-        0.224,
-        0.239,
-        0.331,
-        0.364,
-        0.377
+        0.251,
+        0.276,
+        0.343,
+        0.376,
+        0.386
       ]
     },
     "shape": {
-      "acuteShare": 0.309,
-      "straightShare": 0.539,
-      "taper": -0.589,
-      "shape": "stable",
+      "acuteShare": 0.149,
+      "straightShare": 0.443,
+      "taper": -0.578,
+      "shape": "friendly",
       "declared": "friendly"
     }
   }

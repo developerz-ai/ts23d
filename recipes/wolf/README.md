@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>110k / 28.9k / 3.77k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
+| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>137k / 29.9k / 3.8k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
 <!-- /t3d:preview -->
 
 *Canis lupus lupus* (Eurasian wolf). The proof recipe of the `creature` kind
@@ -14,7 +14,8 @@
 the fox and the bear derive from it), `wolf.ts` the asset, `wild.ts` the season outdoors, and
 `recipes/_lib/creature/limb-marks.ts` the leg landmarks (`options.body`: elbow point, carpal pad and
 broad carpus, patella, the hock's point, Achilles cord and the hollow before it, grooves splitting
-the toes; LOD0/1, none on the far tubes); skeleton landmarks, digitigrade
+the toes, and the shafts drawn in above and below the wrist and the hock (`waist`: the joints stand
+out by what is taken away beside them, where larger knobs set balls on a tube); LOD0/1, none on the far tubes); skeleton landmarks, digitigrade
 legs, allometric limb thickness, the head with seated eyes and grown ears, coat zones, creases,
 densities and the balance check all come from the kind.
 
@@ -120,13 +121,13 @@ Weaker than a game-ready wolf up close:
 - the trunk still reads long against the legs in a straight side view (head-body, neck and pose
   are the recipe's numbers; a shorter `neck` or a higher `pose.neck` would compact it);
 - up close the fur is cards on a painted skin: the muzzle is nearly bare paint;
-- LOD2 has no saddle edge and no toes; its legs are 8-sided sleeves on the near leg's outline.
+- LOD2 has a soft saddle edge; its legs are 8-sided sleeves on the near leg's outline.
 
 ## Field wear (what makes it a wild wolf, not a zoo one)
 `wolf.ts` builds through `defineWildCreature` (`recipes/_lib/creature/wild.ts`, shared with the fox and the bear); the
 story is `WOLF_WILD` (`wild.ts`). With `cardWear` the fur cards carry it too: each card takes the wear from
-the skin under its root (not from where its tip hangs) and keeps 0.55 of its length over caked mud and
-0.3 on a scar (a matted streak darkens whole cards; shortened as well, they stood as dark stubs):
+the skin under its root (not from where its tip hangs) and keeps 0.8 of its length over caked mud and
+0.6 on a scar (a matted streak darkens whole cards; shortened as well, they stood as dark stubs):
 
 | Mark | Where | How |
 |---|---|---|
@@ -134,22 +135,23 @@ the skin under its root (not from where its tip hangs) and keeps 0.55 of its len
 | Wet fur | darker to the wrists and hocks (0.26 m) and under the belly | damp layer |
 | Dried and wet clay | a grey-brown crust on the right haunch and the point of the right shoulder; wet dark mud on the right lower flank and brisket where it lay down, each a hand or two across | `patches` |
 | Matted coat | flank, breeches, behind the shoulder | dark clumped streaks 2 cm wide along gravity |
-| Scars | two bite lines across the right shoulder (2.4 and 1.4 cm) | the hair grown back a little greyer than the coat round it, within 15 % of its lightness (`scarColour` as a function of the coat; tested), a third as long, a darker parting either side: a break in the fur up close, nothing from afar. Paler regrowth, a pink core and a fixed pale core all read as paint strokes; the claw line on the muzzle is gone, the short velvet there hides no edge |
+| Scars | two bite lines across the right shoulder, 25 and 18 cm long, 2.4 and 1.4 cm wide | the hair grown back a little greyer than the coat round it, within 15 % of its lightness (`scarColour` as a function of the coat; tested), 0.6 as long (at a third the shoulder read as bald), a darker parting either side: a break in the fur up close, nothing from afar. Paler regrowth, a pink core and a fixed pale core all read as paint strokes; the claw line on the muzzle is gone, the short velvet there hides no edge |
 | Whiskers | 12 a side in rows of 4, dark and fine (none over the brows: pale ones read as sticks) | tapered three-sided strands, `whiskers` part on the head bone |
 | Locks | the whole coat, 3.2 cm across and 6× as long, along the hair's lie | `locks`: tone painted on the skin and the cards (`lockTone`), LOD0/1 |
 | Face | the kind's measured canid head, almond lids with a dark rim; a velvet of short cards (9 000 per m², 1.3–3 cm, each up to 30 % lighter or darker than the skin) and longer locks over the crown and cheeks, off the bare nose, lips and eye rims | `recipes/_lib/creature/wild-head.ts`: `faceFur` (`groom` head layers joined into the kind's `head_fur`) |
-| Coat layer | 3 300 short cards per m² (tone 0.78 → 1.3 root to tip) and 520 clumped pale-tipped guard locks per m² over the whole animal down to the paws, short on the legs | merged into the kind's `fur` part, each card on the skin vertex under its root |
+| Coat layer | 3 300 short cards per m², 17 mm wide (tone 0.78 → 1.3 root to tip) and 1 100 clumped pale-tipped guard locks per m², 24 mm wide and 6 cm long on the trunk, over the whole animal down to the paws: 3 times over the flank (tested; at 8.5 mm and 520 it was 1.2 times, clay with dashes on it). On short hair a card is split into two of half the width, rooted 0.6 mm deep: at the coat's own 2 mm the legs' hair lay under the hide (0.1 of the lower leg covered; now 1.0, tested). Down the legs 2 cm of close hair, mixed darker and paler hair by hair; the trunk's long hair ends over a wandering edge (`wild-legs.ts`) and hangs on as a feather behind the forearm and the shank | merged into the kind's `fur` part, each card on the skin vertex under its root |
 
 The hero camera (`hero: { azDeg: -52, elDeg: 10 }`) turns the mud-splashed right side to the
-lens. LOD2 (3.9 k triangles, finer cells than the kind's default) is painted as the animal's colour
-blocks at the value the near coat reads at under its cards — the dark grizzled saddle (back × 0.5)
-over the back and the top of the flanks, shaded tawny flanks and thighs (coat × 0.5),
+lens. LOD2 (3.8 k triangles, finer cells than the kind's default, the head lofted from its sections) is painted as the animal's colour
+blocks at the value the near coat reads at under its cards — the dark grizzled saddle (back × 0.42)
+over the back and the top of the flanks, shaded tawny flanks and thighs (coat × 0.56), the face × 0.8 and its nape in the body's coat,
 a shaded cream underside and a half-strength cream chest forward of the shoulders only, the brush in
 the saddle's grizzle, legs tawny below the elbow and stifle and darkening toward the paws — instead
 of the sculpt's per-vertex grizzle (checkers on 6 cm cells; a plain `coat` colour read pale tan at
-the switch; the chest cream on every front-facing cell and the pale dried-clay patches lit the far
-thigh tube and shoulder as flat pale slabs, D482), keeps a fringe of locks down the mane, back and
-brush (no flank shag: flat 3 cm cards there read as slabs too), and carries only the broad wear
+the switch; the whole darkened to 0.42 under the trunk, `farShade`; the chest cream on every front-facing cell and the pale dried-clay patches lit the far
+thigh tube and shoulder as flat pale slabs, D482), carries some 350 pointed locks of one
+triangle each where they break its outline (`far-locks.ts`: back, chest, breeches, belly line, brush, behind the
+legs; no flank shag: flat 3 cm cards there read as slabs too), and carries only the broad wear
 layers (mud band, damp; the pale clay patches are `far: false`): flecks, streaks and scars alias there.
 Triangles as measured above (band 150 k / 30 k / 4 k; body cell × 1.6 at LOD0 — 14 mm — and
 × 1.05 at LOD1 to stay inside it; at × 1.45 with the split toes LOD0 reached 120 k).

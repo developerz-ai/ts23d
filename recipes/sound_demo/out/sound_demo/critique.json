@@ -1,61 +1,111 @@
 {
   "asset": "sound_demo",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Door in a frame, a bell hung from a headstock between a steel yoke with a cross-tie, a crate and a V10 on a deck: every exhibit reads in FRONT and the hero.",
+      "score": 7.5,
+      "reason": "Door in a frame, a bell between a yoke with a cross-tie, a crate and a V10 on a deck: every exhibit reads in FRONT and the hero.",
       "fixes": [
         "let the clapper hang a few cm below the bell lip so it reads in FRONT"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Deck 1.2 x 3.4 x 1.8 m; door 0.6 x 1.6 m, 300 mm bell, 0.8 m crate per README; yoke now ~1.2 m with a cross-tie.",
+      "score": 7,
+      "reason": "Deck 1.2 x 3.4 m; the 0.6 x 1.6 m door is small beside a 0.8 m crate and an engine at full size.",
       "fixes": [
-        "V10 bearers lower so the block sits at a believable stand height"
+        "a 2 m door leaf, or a note that it is a cabinet door"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The door now has clean raised panel mouldings on green paint, the bell reads bronze with metallic response and green patina, crate pine, deck weathered oak, brass handle; only the steel yoke is still a flat dark grey.",
+      "score": 7.5,
+      "reason": "The deck is 24 silvered pine boards, each its own tone with grain along it and dark gaps between (hero.png, raking_detail.png); green paint, bronze and brass separate well. The yoke is flat dark grey.",
       "fixes": [
         "satin steel response with edge highlights on the yoke"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Door with mouldings, hinges and lock plate, bell headstock, crate battens and corner irons, V10 with heads, pulleys and covers; still no manifolds or plug leads on the engine and no visible clapper.",
+      "score": 6.5,
+      "reason": "Nailed planks, door mouldings and lock plate hold up close; the engine is a pile of smooth blocks without manifolds, belts or plug leads that read in the hero.",
       "fixes": [
-        "intake and exhaust manifolds on the V10",
-        "a clapper below the bell lip"
+        "intake and exhaust manifolds and a belt drive on the V10"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "An oil stain spreads under the engine, the brass plate round the door handle is worn, deck boards are grained and edge-darkened; the crate and yoke are clean.",
+      "reason": "An oil stain spreads under the engine across the boards, the lock plate is worn; the crate and yoke are clean.",
       "fixes": [
         "scuffed crate corners and rust at the yoke feet"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 keeps all four exhibits and their colours; the crate loses its battens to a plain box and the door its panels.",
+      "reason": "LOD2 keeps all four exhibits and every plank, but the door panels turn near black, a pop against the green near model.",
       "fixes": [
-        "keep the crate frame as 4 edge strips at LOD2"
+        "door panels in the green of LOD0 at LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS: 5.1k / 2.5k / 546 tris, 5 / 5 / 5 draws (moving pivots), audio emitters exported.",
+      "score": 7,
+      "reason": "QA PASS, 7,990 / 2.66k / 786 triangles, 5 / 5 / 5 draws, audio emitters exported; LOD0 is ten triangles under its budget of 8,000.",
       "fixes": [
-        "drop the engine pulleys at LOD2"
+        "nail heads as hexagons to win back headroom"
       ]
     }
   },
   "renders": {
-    "hero.png": "8f2a3f9e7c503caee5eaa3179a880711846c041442b2aab2930ef9d96b3efa53",
-    "sheet.png": "b538b65513bb7d8d66d35fe2001dbbee9b19cfa28e178af608b9cd52d96a6849"
+    "hero.png": "d979781a330290045974d0bbfee0cd2f1b5851a045cd419dec19198ab8fa3068",
+    "sheet.png": "b1efc0fba79cb9a8f99841b00feffcc5f329587fd30af9d85dcbbaf6ad15103c"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.994
+      },
+      {
+        "view": "side",
+        "iou": 0.996
+      },
+      {
+        "view": "3/4",
+        "iou": 0.996
+      }
+    ],
+    "focal": {
+      "peakPart": "crate",
+      "peak": [
+        508,
+        176
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "deck",
+          "share": 0.708
+        },
+        {
+          "part": "crate",
+          "share": 0.138
+        },
+        {
+          "part": "engine_block",
+          "share": 0.112
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.529,
+      "spread": 0.77,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.039,
+      "straightShare": 0.828,
+      "taper": 0.724,
+      "shape": "stable"
+    }
   }
 }

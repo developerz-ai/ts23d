@@ -1,11 +1,21 @@
 // Paint on a big plate stays at true scale. Failure first: `reproject` squeezes one 0.5 m band
 // over a plate 2.4 m tall, which stretches every chip five times into a dash.
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, box, compile, defineAsset, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  box,
+  compile,
+  defineAsset,
+  dmath,
+  type Mesh,
+  merge,
+  stripRect,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { reproject, restrip, tessellate } from '../finish/finish.ts';
 import { bandCut, cornersOf, cross } from './bands.ts';
 import { enamelOn, HULL_ENAMEL, HULL_ENAMEL_FAR, hullEnamel } from './enamel.ts';
-import { stretchedShare } from './stretch.ts';
+import { acrossStrips, coveredShare, stretchedShare } from './stretch.ts';
 
 const PAINT: Vec3 = [0.2, 0.3, 0.4];
 const OTHER: Vec3 = [0.8, 0.1, 0.1];
@@ -39,18 +49,19 @@ const area = (m: Mesh): number => {
   return sum;
 };
 
-/** Sides that do not have exactly one triangle on each side of them. */
+/** Sides that do not have exactly two triangles on them, wound against each other. */
 function openSides(m: Mesh): number {
-  const seen = new Map<string, number>();
+  const seen = new Map<string, { uses: number; sum: number }>();
   for (let t = 0; t < m.indices.length; t += 3) {
     const keys = cornersOf(m, t).map((q) => q.p.map((x) => x.toFixed(5)).join(','));
     for (let i = 0; i < 3; i++) {
       const [a = '', b = ''] = [keys[i], keys[(i + 1) % 3]];
       const [key, way] = a < b ? [`${a}|${b}`, 1] : [`${b}|${a}`, -1];
-      seen.set(key, (seen.get(key) ?? 0) + way);
+      const e = seen.get(key) ?? { uses: 0, sum: 0 };
+      seen.set(key, { uses: e.uses + 1, sum: e.sum + way });
     }
   }
-  return [...seen.values()].filter((n) => n !== 0).length;
+  return [...seen.values()].filter((e) => e.uses !== 2 || e.sum !== 0).length;
 }
 
 describe('enamelOn', () => {
@@ -68,10 +79,23 @@ describe('enamelOn', () => {
     expect(stretchedShare(bare, [HULL_ENAMEL])).toBeNaN();
   });
 
+  it('tells how much of a part the paint reached', () => {
+    const both = built(() => enamelOn(merge([hull(), hull(OTHER)]), HULL_ENAMEL, [PAINT]));
+    expect(coveredShare(both, [HULL_ENAMEL])).toBeCloseTo(0.5, 3);
+    // The stretch alone is blind to it: the painted half is at scale.
+    expect(stretchedShare(both, [HULL_ENAMEL])).toBe(0);
+  });
+
   it('needs no cuts for the far film', () => {
     const far = built(() => enamelOn(hull(), HULL_ENAMEL_FAR, [PAINT]));
     expect(far.indices.length).toBe(hull().indices.length);
     expect(stretchedShare(far, [HULL_ENAMEL_FAR])).toBe(0);
+  });
+
+  it('sees a body laid twice over itself, though its windings cancel', () => {
+    const m = hull();
+    expect(openSides(m)).toBe(0);
+    expect(openSides({ ...m, indices: new Uint32Array([...m.indices, ...m.indices]) })).toBe(18);
   });
 
   it('leaves a closed body closed, with its area and bounds', () => {
@@ -118,6 +142,13 @@ describe('enamelOn', () => {
 });
 
 describe('bandCut', () => {
+  it('gives a face lying in a cut plane to one band, not to both', () => {
+    // The box's lid lies at 2.6, exactly on the plane: it came back twice, one face in the other.
+    const plate = hull();
+    const cut = bandCut(plate, () => ({ axis: 2, planes: [1, 2.6] }));
+    const sum = cut.flat(2).reduce((s, [a, b, c]) => s + dmath.norm(cross(a.p, b.p, c.p)) / 2, 0);
+    expect(sum).toBeCloseTo(area(plate), 3);
+  });
   it('returns one piece per band, lowest first', () => {
     const plate = hull();
     const cut = bandCut(plate, () => ({ axis: 2, planes: [1, 2] }));
@@ -127,5 +158,25 @@ describe('bandCut', () => {
       const low = Math.min(...cornersOf(plate, t * 3).map((q) => q.p[2]));
       expect((pieces[0]?.length ?? 0) > 0).toBe(low < 1);
     }
+  });
+});
+
+describe('acrossStrips', () => {
+  /** One triangle whose corners sit at these heights, counted in sheet rows. */
+  const at = (...rows: [number, number, number]): Mesh => {
+    const m = box({ size: [1, 1, 1], color: PAINT });
+    const h = stripRect('plain').v1 - stripRect('plain').v0;
+    const uvs = new Float32Array(m.uvs);
+    const indices = m.indices.slice(0, 3);
+    for (const [k, i] of indices.entries()) uvs[i * 2 + 1] = (rows[k] ?? 0) * h;
+    return { ...m, uvs, indices };
+  };
+  it('sees a sliver that runs over the border of two strips', () => {
+    expect(acrossStrips(at(5.99, 6.01, 6))).toBe(1);
+    expect(acrossStrips(at(5.2, 6.9, 5.5))).toBe(1);
+  });
+  it('lets a triangle reach both borders of its own strip', () => {
+    expect(acrossStrips(at(5, 6, 5.5))).toBe(0);
+    expect(acrossStrips(at(6, 6, 7))).toBe(0);
   });
 });

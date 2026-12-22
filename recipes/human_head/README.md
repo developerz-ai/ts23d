@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>67.3k / 20.1k / 2.8k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.1k / 20.2k / 2.79k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -83,15 +83,17 @@ and ears, a pale scar through the left brow's tail, the beard's cheek line fadin
 ## LODs and budget
 | LOD | Triangles | What changes |
 |---|---|---|
-| 0 | 67.3k (budget 72k) | head 6.6 mm, finer round the eyes, ears and mouth (22.8k), hair and beard cards 7.2k, clothes 30.4k |
-| 1 | 20.1k (20.5k) | head 11 mm with a finer box over the face (6.7k), cards 3.0k laid on a sculpted hair shell, clothes 7.4k |
+| 0 | 68.1k (budget 72k) | head 6.6 mm, finer round the eyes, ears and mouth (22.8k), hair and beard cards 7.7k, clothes 30.4k |
+| 1 | 20.2k (20.5k) | head 11 mm with a finer box over the face (6.7k), cards 3.2k laid on a sculpted hair shell, clothes 7.4k |
 | 2 | 2.8k (3.5k) | one coarse head (26 mm) with the brow ridge and nose as masses that cell holds (`farFace`), the hair a sculpted shell with no cards, clothes 1.4k: the same garments on coarse grids |
 
 ## Hair
 Strand cards at LOD0 and LOD1 (`hair.ts`): swept back from a left side parting round a crown whorl,
 rooted on the skull inside the hairline and laid close (`../_lib/face/hair-stray.ts` drops the
-strays that stood off it like wire), over a sculpted cap painted a shaded hair brown. The beard,
-moustache and brows are cards too. The scalp and chin under them are painted the same brown, held by
+strays that stood off it like wire), over a sculpted cap painted a shaded hair brown. In front of the
+ears the hair comes down to the tragion as painted scalp under short locks combed down into the beard
+(`../_lib/face/sideburn.ts`), 7 mm of skin bare round each ear. The beard,
+moustache and brows are cards too, the brows in the hair's own colour; the upper lashes stand on the lid's margin (`../_lib/face/lashes.ts`). The scalp and chin under them are painted the same brown, held by
 `scalpCoverCheck` (D57). LOD2 is the cap alone, grown to the locks' height, in their shared tone.
 
 ## Known gaps

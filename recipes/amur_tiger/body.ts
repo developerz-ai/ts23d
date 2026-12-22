@@ -32,13 +32,14 @@ export function bodyField(lod: number): Field {
 }
 
 /** Sculpt cell per LOD (metres). */
-export const BODY_RES = [0.0146, 0.0284, 0.086] as const;
+export const BODY_RES = [0.0146, 0.0284, 0.1] as const;
 
 /** How far the far shell grows back, metres. */
 const GROW = 0.014;
 
-export function bodyMesh(lod: 0 | 1 | 2): Mesh {
-  const main = sculptPart({
+/** The hide alone, as it is meshed at this LOD. */
+export function hideMesh(lod: 0 | 1 | 2): Mesh {
+  return sculptPart({
     edits: bodyEdits(lod),
     res: BODY_RES[lod],
     color: C.orange,
@@ -49,7 +50,12 @@ export function bodyMesh(lod: 0 | 1 | 2): Mesh {
     // Far LOD: coarse marching cubes cut convex curves short; grow the shell back by ~⅕ cell.
     ...(lod === 2 ? { relief: { amp: GROW, at: () => GROW } } : {}),
   }).mesh;
-  return lod === 2
-    ? merge([main, legsLowpoly(bodyPaint(2), bodyField(2)), farStripes(bodyField(2), GROW + 0.012)])
-    : main;
+}
+
+/** The hide, and at LOD2 the legs and stripes its cells are too coarse for. */
+export function bodyMesh(lod: 0 | 1 | 2): Mesh {
+  const hide = hideMesh(lod);
+  if (lod !== 2) return hide;
+  const skin = bodyField(2);
+  return merge([hide, legsLowpoly(bodyPaint(2), skin), farStripes(skin, hide)]);
 }

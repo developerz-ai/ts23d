@@ -167,10 +167,8 @@ describe('walker_mech, piece by piece', () => {
   });
 
   it('LOD1: nothing hangs in the air that LOD0 has a bracket for', () => {
-    const loose = connectionReport(compile(walker_mech, { lod: 1 })).issues.filter(
-      (i) => i.code === 'T3D_CONNECT_ISLAND',
-    );
-    expect(loose.map((i) => i.message)).toEqual([]);
+    const { issues } = connectionReport(compile(walker_mech, { lod: 1 }));
+    expect(issues.map((i) => i.message)).toEqual([]);
   });
 
   it('LOD2: both pads touch the frame that joins them', () => {

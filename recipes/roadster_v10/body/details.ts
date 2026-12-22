@@ -62,7 +62,8 @@ export function splitter(S: Surface, lod: Lod): Mesh {
     const q = S.row(s)(U_MAX);
     const d = unit([p[0] - q[0], p[1] - q[1], 0]);
     pts.push([p[0] + d[0] * 0.035, p[1] + d[1] * 0.035]);
-    const t = inward(S, s, U.rocker - 0.2, 0.004);
+    // Far, the skin round the nose is coarser: the dam runs further up behind it.
+    const t = inward(S, s, U.rocker - (lod === 0 ? 0.2 : 0.6), 0.004);
     damTop.push(t);
     damFoot.push([t[0], t[1], Z_SPLITTER - 0.004]);
     damN.push(d);
@@ -250,7 +251,9 @@ export function hoodVent(S: Surface, lod: Lod): Mesh {
 export function gills(S: Surface, lod: Lod): { black: Mesh; paint: Mesh } {
   if (lod === 2) return { black: merge([]), paint: merge([]) };
   const black: Mesh[] = [];
-  for (const h of GILLS) black.push(pocket(S, h, 0.035, C.black, 'plastic', lod === 0 ? 8 : 3));
+  // LOD1's panels have no turned edge: the pocket starts at the skin.
+  const [n, under] = lod === 0 ? [8, 0.008] : [3, 0.001];
+  for (const h of GILLS) black.push(pocket(S, h, 0.035, C.black, 'plastic', n, under));
   return { black: merge(black), paint: merge([]) };
 }
 
@@ -423,9 +426,9 @@ export function fuelDoor(S: Surface): { flap: Mesh; ring: Mesh; hinge: Vec3; axi
   });
   const flapM = lathe({
     profile: [
-      [0, 0.0022],
-      [r - 0.002, 0.0022],
       [r - 0.004, 0.0006],
+      [r - 0.002, 0.0022],
+      [0, 0.0022],
     ],
     segments: 32,
     axis: 'z',
@@ -463,9 +466,9 @@ export function fuelDoor(S: Surface): { flap: Mesh; ring: Mesh; hinge: Vec3; axi
 export function emblem(p: Vec3, n: Vec3, r: number): Mesh {
   const outer = lathe({
     profile: [
-      [0, 0.004],
-      [r * 0.85, 0.004],
       [r, 0.0005],
+      [r * 0.85, 0.004],
+      [0, 0.004],
     ],
     segments: 6,
     faceted: true,
@@ -476,9 +479,9 @@ export function emblem(p: Vec3, n: Vec3, r: number): Mesh {
   });
   const inner = lathe({
     profile: [
-      [0, 0.0055],
-      [r * 0.5, 0.0055],
       [r * 0.55, 0.004],
+      [r * 0.5, 0.0055],
+      [0, 0.0055],
     ],
     segments: 6,
     faceted: true,

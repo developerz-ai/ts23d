@@ -4,35 +4,10 @@
 
 import { type BuildContext, dmath, type Field, type Vec3, valueNoise } from '@developerz.ai/ts23d';
 import { FractureNetwork } from './fractures.ts';
+import { type Pocket, pocketsOn } from './pockets.ts';
+import { type Scar, scarred, scarsOn } from './scars.ts';
+import { along, cross, dot, len, norm, smax, smin, step, type V } from './vec.ts';
 
-export type V = [number, number, number];
-
-export const step = (a: number, b: number, x: number): number => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-export const len = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z);
-export const norm = (v: Vec3): V => {
-  const l = len(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
-export const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const cross = (a: Vec3, b: Vec3): V => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
-/** `a` + `b` × `k`. */
-export const along = (a: Vec3, b: Vec3, k: number): V => [
-  a[0] + b[0] * k,
-  a[1] + b[1] * k,
-  a[2] + b[2] * k,
-];
-const smin = (a: number, b: number, k: number): number => {
-  const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k));
-  return b + (a - b) * h - k * h * (1 - h);
-};
-const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
 const ellipsoid = (p: Vec3, c: Vec3, r: Vec3): number => {
   const [x, y, z] = [(p[0] - c[0]) / r[0], (p[1] - c[1]) / r[1], (p[2] - c[2]) / r[2]];
   const k0 = len(x, y, z);
@@ -45,14 +20,6 @@ export interface Crater {
   readonly at: V;
   readonly n: V;
   readonly r: number;
-}
-
-/** A pocket in a filled fracture where crystals grow. */
-export interface Pocket {
-  readonly at: V;
-  readonly n: V;
-  /** Along the crack. */
-  readonly t: V;
 }
 
 export interface Body {
@@ -72,11 +39,17 @@ export interface Body {
 const BOWL = 0.5;
 const RIM = 0.17;
 
+/** Radii out to which it threw what it dug up, and what 1/u⁴ still is there: taken off, the blanket ends
+ * at nothing out there. The rim is as high as the blanket starts. */
+const THROW = 2.2;
+const THIN = 1 / (THROW * THROW * THROW * THROW);
+const LIP = RIM * (1 - THIN);
+
 /** Height (m) a crater adds at distance `rho` from its axis: bowl, rim, and ejecta thinning out. */
-const profile = (rho: number, r: number): number => {
+export const profile = (rho: number, r: number): number => {
   const u = rho / r;
-  if (u < 1) return r * (-BOWL + (BOWL + RIM) * u * u * (0.55 + 0.45 * u * u));
-  return u < 2.2 ? r * RIM * (1 / (u * u * u * u) - 0.043) : 0;
+  if (u < 1) return r * (-BOWL + (BOWL + LIP) * u * u * (0.55 + 0.45 * u * u));
+  return u < THROW ? r * RIM * (1 / (u * u * u * u) - THIN) : 0;
 };
 
 /** The body's field. Every draw comes from forks of `ctx.rng`, identical at every LOD. */
@@ -85,7 +58,6 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
   const big = valueNoise(rng.fork('big'), { scale: 3.2, octaves: 3 });
   const pits = valueNoise(rng.fork('pits'), { scale: 0.7, octaves: 2 });
   const fine = valueNoise(rng.fork('fine'), { scale: 0.32, octaves: 2 });
-  const grain = ctx.lod === 0 ? 0.03 : 0;
   // Lobes scale with the body, so an elongated variant stays elongated.
   const lobes = Array.from({ length: 3 }, () => ({
     c: [
@@ -114,7 +86,7 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     fill: 0,
     reach: Math.max(...extent),
   });
-  const facet = (p: Vec3): number => breaks.facet(p, 0.54, 0.3);
+  const facet = (p: Vec3): number => breaks.facet(p, 0.4, 0.3);
   // Flat breaks: half-spaces that take corners off the lumps.
   const chips = Array.from({ length: 16 }, () => {
     const a = rng.range(0, Math.PI * 2);
@@ -130,21 +102,6 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     d += 0.42 * big(p);
     for (const c of chips) d = smax(d, dot(p, c.m) - c.c, 0.05);
     return d;
-  };
-  // Far LODs have no cell to spare for facets.
-  const broke = (p: Vec3): number => (ctx.lod === 0 ? facet(p) + grain * fine(p) : 0);
-  const broken = (p: Vec3): number => {
-    const d = lump(p);
-    // Far from the skin the network does not matter, and the field is asked there most.
-    if (d > 0.9 || d < -0.9) return d;
-    cracks.seek(p);
-    const [a, b, gap] = [cracks.block, cracks.next, cracks.gap];
-    // Each block stands up to 16 cm proud or shy, the two levels meeting over 12 cm at the crack.
-    const level = (q: number): number => 0.32 * (cracks.draw(q, 1) - 0.5);
-    // A step or a groove narrower than a mesh cell (0.22 m) comes out as a row of scallops.
-    const own = 0.5 + 0.5 * step(0, 0.22, gap);
-    const open = cracks.filled(a, b) ? 0 : 0.14 * dmath.exp(-(gap * gap) / 0.03);
-    return d - (level(a) * own + level(b) * (1 - own)) + open + 0.05 * pits(p) + broke(p);
   };
   const gradOf =
     (f: Field, e: number) =>
@@ -166,6 +123,26 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
       }
       return [d[0] * lo, d[1] * lo, d[2] * lo];
     };
+  const cutBy = (far: boolean): readonly Scar[] =>
+    scarsOn(rng.fork('scars'), surfaceOf(lump), gradOf(lump, 0.6), size, far);
+  const near = cutBy(false);
+  const scars = ctx.lod === 2 ? cutBy(true) : near;
+  // Far LODs have no cell to spare for the finer facets: they keep the scars.
+  const broke = (p: Vec3): number => (ctx.lod === 0 ? facet(p) + 0.015 * fine(p) : 0);
+  const broken = (p: Vec3, rough: Field, cuts: readonly Scar[]): number => {
+    const round = lump(p);
+    const d = Math.abs(round) > 0.9 ? round : scarred(cuts, p, round);
+    // Far from the skin the network does not matter, and the field is asked there most.
+    if (d > 0.9 || d < -0.9) return d;
+    cracks.seek(p);
+    const [a, b, gap] = [cracks.block, cracks.next, cracks.gap];
+    // Each block stands up to 16 cm proud or shy, the two levels meeting over 12 cm at the crack.
+    const level = (q: number): number => 0.32 * (cracks.draw(q, 1) - 0.5);
+    // A step or a groove narrower than a mesh cell (0.22 m) comes out as a row of scallops.
+    const own = 0.5 + 0.5 * step(0, 0.22, gap);
+    const open = cracks.filled(a, b) ? 0 : 0.14 * dmath.exp(-(gap * gap) / 0.03);
+    return d - (level(a) * own + level(b) * (1 - own)) + open + 0.03 * pits(p) + rough(p);
+  };
   // Struck in order: one basin turned toward the hero camera and lit across, one on top, one behind,
   // then ever smaller ones anywhere.
   const onLump = surfaceOf(lump);
@@ -186,15 +163,14 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
   });
   const wobble = valueNoise(rng.fork('rims'), { scale: 1.1, octaves: 2 });
   // The impact ground the blocks inside the bowl down: only the old surface round it stays stepped.
-  const struck = (p: Vec3): number => {
+  const struck = (p: Vec3, rough: Field, cuts: readonly Scar[]): number => {
     let calm = 0;
     for (const c of craters.slice(0, 3)) {
       const u = len(p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]) / c.r;
       calm = Math.max(calm, 1 - step(0.8, 1.25, u));
     }
-    // Shattered less in the bowl than round it.
-    const smooth = calm > 0 ? lump(p) + 0.05 * pits(p) + 0.6 * broke(p) : 0;
-    let d = calm < 1 ? broken(p) : 0;
+    const smooth = calm > 0 ? scarred(cuts, p, lump(p)) + 0.03 * pits(p) + rough(p) : 0;
+    let d = calm < 1 ? broken(p, rough, cuts) : 0;
     d += (smooth - d) * calm;
     for (const c of craters) {
       const q: V = [p[0] - c.at[0], p[1] - c.at[1], p[2] - c.at[2]];
@@ -207,12 +183,14 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     }
     return d;
   };
-  const pockets = pocketsOn(rng.fork('pockets'), surfaceOf(struck), gradOf(struck, 0.35), cracks, {
+  // Chosen on the near rock without its facets, so that every LOD has its crystals in the same place.
+  const plain: Field = (p) => struck(p, () => 0, near);
+  const pockets = pocketsOn(rng.fork('pockets'), surfaceOf(plain), gradOf(plain, 0.35), cracks, {
     craters,
     lens,
   });
   const field: Field = (p) => {
-    let d = struck(p);
+    let d = struck(p, broke, scars);
     for (const k of pockets) {
       const q: V = [p[0] - k.at[0], p[1] - k.at[1], p[2] - k.at[2]];
       if (dot(q, q) > 4) continue;
@@ -232,50 +210,4 @@ export function bodyOf(ctx: BuildContext, size: V, lens: Vec3): Body {
     surface: surfaceOf(field),
     extent,
   };
-}
-
-/** Four pockets on filled cracks, on the upper half, clear of the basins and of each other; the
- * first where the hero camera sees it from the side. */
-function pocketsOn(
-  rng: { range: (a: number, b: number) => number },
-  surface: (dir: Vec3) => V,
-  gradient: (p: Vec3) => V,
-  cracks: FractureNetwork,
-  o: { readonly craters: readonly Crater[]; readonly lens: Vec3 },
-): Pocket[] {
-  const tries = Array.from({ length: 260 }, () => {
-    const a = rng.range(0, Math.PI * 2);
-    const up = rng.range(0.02, 0.85);
-    const flat = Math.sqrt(1 - up * up);
-    const at = surface([dmath.cos(a) * flat, dmath.sin(a) * flat, up]);
-    cracks.seek(at);
-    const clear = o.craters.every(
-      (c) => len(at[0] - c.at[0], at[1] - c.at[1], at[2] - c.at[2]) > c.r * 1.15,
-    );
-    const ok = clear && cracks.filled(cracks.block, cracks.next);
-    return { at, a: cracks.block, b: cracks.next, miss: ok ? cracks.gap : 9 };
-  });
-  const out: Pocket[] = [];
-  for (let k = 0; k < 4; k++) {
-    let [best, found] = [Infinity, tries[0]];
-    for (const t of tries) {
-      if (out.some((p) => len(p.at[0] - t.at[0], p.at[1] - t.at[1], p.at[2] - t.at[2]) < 3.2))
-        continue;
-      const facing = dot(norm(t.at), o.lens);
-      const score = t.miss + (k === 0 ? 2.5 * Math.abs(facing - 0.62) : 0);
-      if (score < best) [best, found] = [score, t];
-    }
-    if (!found) break;
-    const at = found.at;
-    const n = gradient(at);
-    const e = 0.15;
-    const side = (p: Vec3): number => cracks.side(p, found.a, found.b);
-    const face = norm([
-      side([at[0] + e, at[1], at[2]]) - side([at[0] - e, at[1], at[2]]),
-      side([at[0], at[1] + e, at[2]]) - side([at[0], at[1] - e, at[2]]),
-      side([at[0], at[1], at[2] + e]) - side([at[0], at[1], at[2] - e]),
-    ]);
-    out.push({ at, n, t: norm(cross(n, face)) });
-  }
-  return out;
 }

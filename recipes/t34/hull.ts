@@ -102,6 +102,12 @@ export const hullPlates = (): Vec3[][] => [
     [TOP_X, 1.12, DECK],
     [TOP_X, -1.12, DECK],
   ],
+  [
+    [-HULL_HALF, -1.5, PANNIER_Z],
+    [-HULL_HALF, 1.5, PANNIER_Z],
+    [TAIL_X, 1.12, DECK],
+    [TAIL_X, -1.12, DECK],
+  ],
   ...[1, -1].map((s): Vec3[] => [
     [LOW_X, s * 1.5, PANNIER_Z],
     [-HULL_HALF, s * 1.5, PANNIER_Z],
@@ -410,17 +416,19 @@ export function fuelDrums(lod: Lod, segments: number, paint: Vec3): Mesh {
           caps: false,
         }),
       );
-      if (!near) continue;
-      for (const dx of [-0.22, 0.22])
+      for (const dx of [-0.22, 0.22]) {
+        if (near)
+          parts.push(
+            cylinder({
+              radius: r + 0.005,
+              length: 0.035,
+              segments: 24,
+              axis: 'x',
+              at: [x + dx, c[1], c[2]],
+              color: weldDark,
+            }),
+          );
         parts.push(
-          cylinder({
-            radius: r + 0.005,
-            length: 0.035,
-            segments: 24,
-            axis: 'x',
-            at: [x + dx, c[1], c[2]],
-            color: weldDark,
-          }),
           // The bracket the drum lies in, its foot on the plate.
           translate(
             prism({
@@ -438,6 +446,8 @@ export function fuelDrums(lod: Lod, segments: number, paint: Vec3): Mesh {
             [x + dx, 0, 0],
           ),
         );
+      }
+      if (!near) continue;
       // Filler cap.
       parts.push(
         cylinder({

@@ -43,7 +43,8 @@ plus `ground` (grazed turf worn to soil round the bole).
   (`../_lib/trees/skeleton.ts`), so no limb ends in the open and no leaf hangs without a twig. Limb
   thickness follows da Vinci's rule from the bole down. One plan per seed, shared by every LOD.
 - **Bark** (`../_lib/trees/bark.ts`): `bark_oak` with its fissures running up the bole and along every
-  limb; moss on the north foot, lichen on sky-facing wood. `oak.test.ts` measures the grain.
+  limb; moss on the north foot, lichen on sky-facing wood. `oak.test.ts` measures the grain. Roots and
+  trunk are cut from one tube, so they meet in one ring; LOD2's wood is flat colour, the bark's mean (tested).
 - **Leaves** (`../_lib/trees/foliage.ts`): fans of cutout sprays on the outer twigs, warm where the
   crown sees the sun and dark blue-green in its heart. They use the `foliage_birch` cell tinted to
   oak: at this card size its leaves come out about 13 cm long; the library has no lobed oak cell.

@@ -16,6 +16,7 @@ import { membrane } from '../_lib/creature/membrane.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { skin, tube } from '../_lib/creature/skin.ts';
 import { flankLine } from './body.ts';
+import { hided, wingCharts } from './charts.ts';
 import { C, CLAW, HORN } from './palette.ts';
 import { JOINT, JOINT_R } from './shoulder.ts';
 import { SK } from './skeleton.ts';
@@ -223,7 +224,12 @@ export function wingMeshes(lod: 0 | 1 | 2): WingMeshes {
   const [x, y, z] = JOINT;
   const local = (m: Mesh): Mesh => place(m, { at: [-x, -y, -z] });
   return {
-    arm: local(merge([armMesh(lod), ...[0, 1, 2, 3].map((k) => fingerMesh(k, lod))])),
+    arm: local(
+      merge([
+        hided(armMesh(lod), wingCharts(lod, armPath(), armRadius)),
+        ...[0, 1, 2, 3].map((k) => fingerMesh(k, lod)),
+      ]),
+    ),
     membrane: local(merge(membranes(lod))),
   };
 }

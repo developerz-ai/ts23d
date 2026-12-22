@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ joint_demo** in 3D](https://developerz-ai.github.io/ts23d/joint_demo/)<br>4.84k / 1.41k / 290 triangles | [![joint_demo beauty render](out/joint_demo/hero.png)](out/joint_demo/hero.png) | [![joint_demo contact sheet](out/joint_demo/sheet.png)](out/joint_demo/sheet.png) |
+| [**▶ joint_demo** in 3D](https://developerz-ai.github.io/ts23d/joint_demo/)<br>4.95k / 1.46k / 300 triangles | [![joint_demo beauty render](out/joint_demo/hero.png)](out/joint_demo/hero.png) | [![joint_demo contact sheet](out/joint_demo/sheet.png)](out/joint_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -47,7 +47,10 @@ roll) with `hand_clamp` and `bar`. Joints in the manifest: `shoulder`, `elbow`, 
 - **Turned parts** (`turned.ts`): every link is a run of lathed pieces, one per colour, open where
   the next begins; only an end you can see is closed.
 - **Wear**: paint knocked off the chamfered rims down to the metal, where such a model is handled.
-- **Oak base**: its UVs run the grain along the block; the front edge slopes back to face the reader.
+- **Oak base** (`oak.ts`): three boards jointed edge to edge, each its own cut of one flat-sawn plank with
+  the grain along it, dirt in the joints, and the front edge sloped back to face the reader. A sheet row is
+  24 painted texels high, so a board in one row was a blur (12 mm a texel): the face runs over four rows and
+  the sawn ends over two, 1.4 mm a texel, with rings, rays and drying checks on the ends.
 - **LODs**: LOD1 keeps the window, the elbow's bolts and blank plates; LOD2 closes the socket (the
   window is under a pixel) and drops bolts, plates and the bar's sleeve.
 - **Hero view**: from in front of the plates, a little above, so each joint stands over its name.

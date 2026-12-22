@@ -92,11 +92,13 @@ const americanFamily = defineFamily<Params>({
   // keeps every wheel spoked and the rods; LOD2 is the silhouette with two-tone wheel discs
   // (eight and ten sides: six read as nuts; the class allows 2k).
   budget: { triangles: [62500, 20000, 1850] },
-  // Boiler, tank and frames are plate, not billets: 10 mm mean, 36 t with the length of track.
+  // Boiler, tank and frames are plate, not billets: 10 mm mean, 33 t with the length of track.
   // Project strips all weigh as `custom`: here that is the enamel, on iron and steel.
   physics: { shell: 0.01, density: { custom: 7850 } },
   checks: [
     clear('axle_*', 'boiler*'),
+    // The stack's funnel leans out over the lamp's roof and chimney.
+    clear('headlamp', 'stack', 0.02),
     clear('cab', 'boiler*'),
     noOverlap('axle_driver_*_wheel_l'),
     touches('boiler_barrel', 'frame'),

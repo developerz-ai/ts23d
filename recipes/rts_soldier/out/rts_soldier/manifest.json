@@ -20,8 +20,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    8744,
-    2772,
+    9035,
+    2842,
     380
   ],
   "drawCalls": [
@@ -130,7 +130,7 @@
       "target": 0.1407,
       "actual": 0.1407,
       "eligible": "convex-edges",
-      "area": 2.9419,
+      "area": 2.9299,
       "by": {
         "warden_team": {
           "target": 0.12,
@@ -140,35 +140,35 @@
         "warden_crest": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 0.231
+          "area": 0.2309
         },
         "warden": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 2.3375
+          "area": 2.3256
         }
       }
     },
     "dust": {
-      "target": 0.2794,
-      "actual": 0.2794,
+      "target": 0.28,
+      "actual": 0.28,
       "eligible": "up-facing",
-      "area": 1.0424,
+      "area": 1.0327,
       "by": {
         "warden_team": {
           "target": 0.16,
           "actual": 0.16,
-          "area": 0.1532
+          "area": 0.1477
         },
         "warden": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.537
+          "area": 0.533
         },
         "warden_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.3522
+          "area": 0.352
         }
       }
     },
@@ -176,23 +176,23 @@
       "target": 0.3,
       "actual": 0.3,
       "eligible": "touched",
-      "area": 0.4228
+      "area": 0.4335
     },
     "mud": {
       "target": 0.7,
       "actual": 0.7,
       "eligible": "ground-near",
-      "area": 0.8703,
+      "area": 0.8428,
       "by": {
         "warden": {
           "target": 0.7,
           "actual": 0.7,
-          "area": 0.3922
+          "area": 0.3953
         },
         "warden_kit": {
           "target": 0.7,
           "actual": 0.7,
-          "area": 0.4781
+          "area": 0.4475
         }
       }
     }

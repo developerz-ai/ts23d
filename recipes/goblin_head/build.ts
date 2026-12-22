@@ -8,12 +8,15 @@
 import { type BuildContext, hex } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
 import { browPart, buildDraped } from '../_lib/bust/draped.ts';
+import { structureEdits } from '../_lib/bust/face-forms.ts';
+import { farEars } from '../_lib/bust/far-ear.ts';
+import { mix } from '../_lib/bust/hair.ts';
 import { armCut, neckSeam } from '../_lib/bust/torso.ts';
 import { cardHair, farStyle } from '../_lib/face/hair-cards.ts';
-import { farEars, featureEdits, goblinTeeth } from './features.ts';
+import { featureEdits, goblinTeeth } from './features.ts';
 import { goblinCardHair, hairBaseEdits } from './hair.ts';
 import { GOBLIN_OUTFIT } from './outfit.ts';
-import { C, CHARACTER, EAR, EYE, L, LT, NECK, SK, SPEC, TORSO } from './spec.ts';
+import { C, CHARACTER, EAR, EYE, GRAFT, L, LT, NECK, SK, SPEC, STRUCTURE, TORSO } from './spec.ts';
 import { bodyEdits } from './torso.ts';
 
 const SEAM = neckSeam(LT).field;
@@ -45,7 +48,7 @@ export const GOBLIN_BUST: BustRecipe = {
   // A wider curvature stencil (the skull's mesh field rings in 4 mm); a warty hide's speckle.
   paint: { stencil: 0.006, speckle: 0.2 },
   plinth: { radius: 0.1, color: C.plinth },
-  cells: { head: [0.006, 0.0116, 0.0192], bust: [0.01, 0.0135, 0.026] },
+  cells: { head: [0.006, 0.0116, 0.0207], bust: [0.01, 0.0135, 0.026] },
   pores: true,
   finish: 'skin',
   // The parts split at the neck seam, bent up over the shoulders: the shoulder cloth above the
@@ -59,6 +62,9 @@ export const GOBLIN_BUST: BustRecipe = {
       Math.min(1, Math.max(0, (LT.mz + 0.02 - p[2]) / 0.01)),
   body: () => bodyEdits(),
   features: (stage, skin, lod, rng) => featureEdits(stage, skin, lod, rng),
+  // The far LOD's orbit, brow and cheekbones as masses its face box holds, and with them the inked
+  // mouth and brows (../_lib/bust/draped.ts): without, the goblin had no mouth from ten metres.
+  far: (skin) => structureEdits(SK, EYE, SPEC.H, skin, { ...STRUCTURE, rim: 0 }, 2),
   // The teeth: their own part, finer than the head's cell (features.ts `goblinTeeth`).
   extras: (ctx) => (ctx.lod < 2 ? { teeth: goblinTeeth(ctx.lod) } : {}),
   hair: hairBaseEdits,
@@ -70,8 +76,7 @@ export function buildGoblin(ctx: BuildContext): void {
   const { skin } = buildDraped(ctx, GOBLIN_BUST, {
     outfit: GOBLIN_OUTFIT,
     body: bodyEdits,
-    // The far LOD keeps its ears as blades the coarse cell can hold.
-    built: { hair: (_scalp, l) => (l === 2 ? farEars(GOBLIN_BUST.cells.head[2]) : []) },
+    farEars: () => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35)),
   });
   browPart(ctx, GOBLIN_BUST, SK, skin, C.hairRoot, { thick: 0.0042, long: 0.013, count: 90 });
   // Far LOD: the crown wisps and ear tufts stay as a handful of wide cards.

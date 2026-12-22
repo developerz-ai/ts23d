@@ -6,8 +6,9 @@ import type { IntendedCrease, Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
 import type { FaceBust } from './bust.ts';
 import { centroidRegion, regionsOf } from './crease-regions.ts';
-import { beardlineOf, hairlineOf, LOCK_DEGS } from './hair.ts';
+import { LOCK_DEGS } from './hair.ts';
 import { beardLines, hairCentre, moustacheLines, scalpLines } from './hair-lines.ts';
+import { beardlineOf, capLineOf } from './hairline.ts';
 import type { FaceHead } from './head.ts';
 import { type LEFT, MIDLINE } from './landmarks.ts';
 
@@ -124,7 +125,7 @@ export function hairCreases(b: FaceBust, c: CreaseCtx): IntendedCrease[] {
     );
   const neckZ = head.map(MIDLINE.menton)[2] - 0.09 * s;
   if (b.hair.cut !== 'none') {
-    const line = hairlineOf(head, b.hair.cut);
+    const line = capLineOf(head, b.hair.cut);
     out.push(
       ...regionsOf(
         'hair_edge',

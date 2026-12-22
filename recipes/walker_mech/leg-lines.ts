@@ -8,7 +8,8 @@ import type { Lod } from './plan.ts';
 
 /** A pair of hoses on the outer face at Y = `face` through [x, z] points, first and last a union. */
 function pair(points: readonly (readonly [number, number])[], face: number, lod: Lod): Mesh[] {
-  const y = face + 0.017;
+  // Far off there are no unions to hold them: they lie on the plate itself.
+  const y = face + (lod === 0 ? 0.017 : 0.009);
   const gap = 0.034;
   const lines = [-gap / 2, gap / 2].flatMap((d) =>
     hose(

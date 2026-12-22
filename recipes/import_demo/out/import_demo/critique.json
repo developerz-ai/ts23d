@@ -1,7 +1,7 @@
 {
   "asset": "import_demo",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 5.8,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -18,15 +18,15 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Brown wool, blue wool, linen and brass separate. The hair is paint on the scan, streaks with no edge.",
+      "score": 5.5,
+      "reason": "Brown wool, blue wool, linen and brass separate. The hair comes down in front of the ears now, but it is paint on the scan: streaks with no edge, and the skin beside it is chalky.",
       "fixes": [
         "a thin card fringe over the hairline"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Folds run across the chest from the pin and the edges are stitched; the melted garment is gone. The brows are soft smears of the scan's albedo.",
+      "reason": "Folds run across the chest from the pin, the edges are stitched, and the lids have lashes. The brows are soft smears of the scan's albedo.",
       "fixes": [
         "brow hairs, as the other busts have"
       ]
@@ -40,34 +40,34 @@
     },
     "lod": {
       "score": 6,
-      "reason": "The far face keeps its brow, nose and lips now, and the cloak its colour and pin.",
+      "reason": "The far face has a crisp hairline, open eyes and coloured lips; the brows are short stubs and the lips stand open like a beak from the side.",
       "fixes": [
-        "two far eyes with a lid line"
+        "run the far brows out to the temple"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "37.4k / 11.5k / 1.5k, 3 draws, QA clean at every LOD.",
+      "reason": "37.7k / 11.3k / 1.5k, 3 draws, QA clean at every LOD.",
       "fixes": [
         "bake the scan's pores and drop 3k at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "14b53bff0e7f0a0f8fffca37f823926cc5e1f64a5bedabe7773cdfe9fa4065a9",
-    "sheet.png": "35767d1a934eba0c0a5586cd5a14bf57619e1a91f3c98d5a5bc50ff6ba73b552",
-    "raking.png": "6404b0526186bfafda42c805dc2a9ffe989d92c40693bb5625025a34b4b0f9a2",
-    "raking_detail.png": "749c2616dc195a69290806fd506b7a714d1dd5d0a5114c05aee49e1d3186eb15",
-    "lods.png": "b81543dd503ecb5e94da3302f5d1e84f26267b6b04399fcaca2773da6b2fa719",
-    "silhouette.png": "4ea11a9b2d90e70888020df3eb95effa9b56c9b66d8cf6dbff2d5a7957524bbd",
-    "value.png": "dcca7cde74ea8a075d0211560afd7cd5f6a5be645c833a2a83256e5eb1d763bd",
-    "detail.png": "2c88036ee81cedec81e46bc1f4b6719ef2b41dfccba72fa84a7566913f929551"
+    "hero.png": "dfff72f1854aa0148251f1f6701aa0065f2e67f6d521acd931a69ec8ca069395",
+    "sheet.png": "9b6b3cb59c579014eda9634e69c7057b9f4f165751d1019618d0370d7b6bb926",
+    "raking.png": "e1d51cef2404283ae4fb69bc6a7b9d5872047917d20f265fbec7ec53d1ceb36f",
+    "raking_detail.png": "bc2fe053c6ddbb856a923925551fe315a0a5e4100e2b441677b9bd3c9275445f",
+    "lods.png": "df73756ab57f3d1b295db5647318433861b5f39bd8775491bfd94c79bcda1f29",
+    "silhouette.png": "ec21f973a0c47602a92b6632da5f7c5e596c15b4a25d6ba76d74c2e9b33670cc",
+    "value.png": "6c6c0a4b3dc0137b3b9121471526d04609229cd036f062482b1abe07eff96743",
+    "detail.png": "6a7c0d915de2235a9b2d6bad739286062255555957d22bf8543a990f7d441871"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.962
+        "iou": 0.959
       },
       {
         "view": "side",
@@ -75,7 +75,7 @@
       },
       {
         "view": "3/4",
-        "iou": 0.954
+        "iou": 0.952
       }
     ],
     "focal": {
@@ -89,22 +89,22 @@
       "top": [
         {
           "part": "clothes",
-          "share": 0.607
+          "share": 0.614
         },
         {
           "part": "collar",
-          "share": 0.277
+          "share": 0.283
         },
         {
           "part": "head",
-          "share": 0.092
+          "share": 0.084
         }
       ],
       "declared": []
     },
     "rest": {
       "share": 0.618,
-      "spread": 0.612,
+      "spread": 0.611,
       "min": 0.25
     },
     "shape": {

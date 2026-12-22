@@ -88,8 +88,9 @@ export function truckBrakes(lod: Lod, wb: number, r: number, wheelY: number, col
     const x = d * (wb / 2 - r - 0.05);
     out.push(
       beam({
-        from: [x, -wheelY + 0.08, r * 0.95],
-        to: [x, wheelY - 0.08, r * 0.95],
+        // Its ends sit 1 cm in the shoes.
+        from: [x, -wheelY + 0.05, r * 0.95],
+        to: [x, wheelY - 0.05, r * 0.95],
         width: 0.07,
         color,
         strip: 'iron_cast',

@@ -36,10 +36,10 @@ export const wolf = defineWildCreature(
     // × 0.75): a head of 1 000 triangles keeps its wedge and ears at the switch.
     options: {
       strip: FUR,
-      cells: { body: [1.6, 1.05, 0.9], head: [1.3, 1, 0.75] },
+      cells: { body: [1.6, 1.05, 0.84], head: [1.3, 1, 1] },
       // Elbow point, carpal pad, patella, the hock's point and Achilles cord, split toes: a lean
       // runner's legs show their bones through the short leg coat (1 × read as smooth tubes).
-      body: limbMarks({ bone: 1.2, hollow: 0.5, toes: 1.4 }),
+      body: limbMarks({ bone: 1.2, hollow: 1, toes: 1.4, waist: 1 }),
     },
     // Overall box measured off the posed skeleton (nose → hanging tail, paws → ear tips). Width is
     // the coated width: the README's 0.27 m is the body; winter guard hair (60–70 mm mid-back, up to 110–130 mm on the mane;

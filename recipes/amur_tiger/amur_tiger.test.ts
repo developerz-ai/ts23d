@@ -4,7 +4,14 @@
 // Heavy (LOD0 compiles): `bun test recipes/amur_tiger`.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, massProperties, type Vec3, worldMeshes } from '@developerz.ai/ts23d';
+import {
+  compile,
+  dmath,
+  massProperties,
+  triBvh,
+  type Vec3,
+  worldMeshes,
+} from '@developerz.ai/ts23d';
 import {
   assertCentreOfMassInside,
   assertLodSilhouette,
@@ -12,6 +19,7 @@ import {
   assertTouches,
   assertUprightOnGround,
 } from '@developerz.ai/ts23d/testing';
+import { cover, farLocks, onLeg, standing } from '../_lib/creature/coat-fixtures.ts';
 import { v3 } from '../_lib/creature/curve.ts';
 import { hit } from '../_lib/creature/probe.ts';
 import { amur_tiger } from './amur_tiger.ts';
@@ -24,7 +32,7 @@ import {
   massFromLimbs,
   tailLength,
 } from './biology.ts';
-import { bodyField } from './body.ts';
+import { bodyField, hideMesh } from './body.ts';
 import { gazeYaw } from './eyes.ts';
 import { EYE } from './face.ts';
 import { farStripes } from './far-stripes.ts';
@@ -33,6 +41,7 @@ import { foreToes, hindToes } from './paws.ts';
 import { HEAD, REAL } from './skeleton.ts';
 import { farStripeLines } from './stripes.ts';
 import { UPPER_CANINE } from './teeth.ts';
+import { FORE_CHAIN, HIND_CHAIN } from './zones.ts';
 
 const SLOW = 240_000;
 const within = (v: number, real: number, tol: number): void => {
@@ -62,6 +71,8 @@ describe('the trunk from above', () => {
 });
 
 describe('the far coat', () => {
+  const hide = hideMesh(2);
+
   it('carries narrow stripes on both sides: over ten a side, none wider than 9 cm', () => {
     const lines = farStripeLines(5);
     for (const side of [1, -1]) {
@@ -70,9 +81,38 @@ describe('the far coat', () => {
       for (const l of mine) expect(2 * Math.max(...l.points.map((q) => q.w))).toBeLessThan(0.09);
     }
     // Laid outside the coat, facing out.
-    const m = farStripes(bodyField(2), 0.02);
+    const m = farStripes(bodyField(2), hide);
     for (let i = 0; i < m.positions.length; i += 3)
       expect((m.positions[i + 1] ?? 0) * (m.normals[i + 1] ?? 0)).toBeGreaterThan(-1e-3);
+  });
+
+  it('roots every stripe in the hide as it is meshed (13 hung up to 17 mm off it), its middle clear', () => {
+    const skin = triBvh(hide);
+    const m = farStripes(bodyField(2), hide);
+    const pieces = new Map<number, number[]>();
+    let first = 0;
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const ids = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+      // A stripe's triangles share vertices; the next one starts above all of its own.
+      if (Math.min(...ids) > Math.max(-1, ...(pieces.get(first) ?? []))) first = Math.min(...ids);
+      pieces.set(first, [...(pieces.get(first) ?? []), ...ids]);
+    }
+    expect(pieces.size).toBeGreaterThan(20);
+    for (const ids of pieces.values()) {
+      const off = ids.map((i) => {
+        const p: Vec3 = [
+          m.positions[i * 3] ?? 0,
+          m.positions[i * 3 + 1] ?? 0,
+          m.positions[i * 3 + 2] ?? 0,
+        ];
+        return skin.distance(p) * (skin.winding(p) > 0.5 ? -1 : 1);
+      });
+      // A corner of its top end, and its tip.
+      expect(off[ids.indexOf(Math.min(...ids))]).toBeLessThan(0);
+      expect(off[ids.indexOf(Math.max(...ids))]).toBeLessThan(0);
+      expect(Math.max(...off)).toBeGreaterThan(0.005);
+      expect(Math.max(...off)).toBeLessThan(0.015);
+    }
   });
 });
 
@@ -263,4 +303,35 @@ describe('LOD and symmetry', () => {
     },
     SLOW,
   );
+});
+
+describe('the coat covers the hide (LOD0)', () => {
+  it(
+    'on the point of the shoulder too, where the width box threw the cards away (0.09 before)',
+    () => {
+      const near =
+        (x: number, z: number, r: number) =>
+        (p: Vec3): boolean =>
+          dmath.hypot(p[0] - x, p[2] - z) < r && Math.abs(p[1]) > 0.02;
+      expect(cover(amur_tiger, near(0.45, 0.6, 0.06))).toBeGreaterThan(1);
+      expect(cover(amur_tiger, near(0, 0.72, 0.15))).toBeGreaterThan(1);
+    },
+    SLOW,
+  );
+});
+
+describe('the lower legs and the far coat', () => {
+  it(
+    'wear hair that stands on the hide from the elbow and hock to the pastern (0.37 and 0.54 before)',
+    () => {
+      for (const chain of [FORE_CHAIN, HIND_CHAIN])
+        expect(standing(amur_tiger, onLeg(chain, [0.14, 0.25], 0.11))).toBeGreaterThan(0.7);
+    },
+    SLOW,
+  );
+
+  it('break the far outline with locks on chest and belly (a bare shell before)', () => {
+    expect(farLocks(amur_tiger, (p) => p[0] > 0.4 && p[2] < 0.75)).toBeGreaterThan(8);
+    expect(farLocks(amur_tiger, (p) => Math.abs(p[0]) < 0.4 && p[2] < 0.62)).toBeGreaterThan(15);
+  });
 });

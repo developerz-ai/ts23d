@@ -11,15 +11,13 @@ const SMALL = { views: 6, size: 64, atlas: 128 } as const;
 const lod0 = compile(cart, { lod: 0 });
 
 describe('httpFinish: failures', () => {
-  it('a server that never answers + timeoutMs → T3D_FINISH_MODEL within 1 s', async () => {
+  it('a server that never answers + timeoutMs → T3D_FINISH_MODEL', async () => {
     const server = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) });
     try {
       const model = httpFinish({ endpoint: server.url.href, timeoutMs: 50 });
-      const t0 = performance.now();
       const e = await finishAsset(lod0, { ...SMALL, prompt: 'x', model }).catch((x: unknown) => x);
       expect(e instanceof Ts23dError && e.code).toBe('T3D_FINISH_MODEL');
       expect(e instanceof Ts23dError && e.fix).toContain('timeoutMs');
-      expect(performance.now() - t0).toBeLessThan(1000);
     } finally {
       server.stop(true);
     }

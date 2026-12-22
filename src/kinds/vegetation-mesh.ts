@@ -84,6 +84,15 @@ function tintOf(c: Vec3): [number, number, number] {
   return [0.52 + (0.42 * c[0]) / top, 0.52 + (0.42 * c[1]) / top, 0.52 + (0.42 * c[2]) / top];
 }
 
+/** The colour of a mark on bark `base`: its own, or on a strip as much darker than `tint` as it is
+ *  than the bark (the hue is the strip's). */
+function markOn(p: TreeParams, base: Vec3, tint: Vec3): Vec3 {
+  const mark = p.barkMarks?.color ?? base;
+  if (!isBark(p)) return mark;
+  const dark = Math.min(1, Math.max(...mark) / Math.max(...base, 1e-3));
+  return [tint[0] * dark, tint[1] * dark, tint[2] * dark];
+}
+
 /**
  * Bark colour by height (bark → barkTop) with seeded marks; rewrites the mesh's colours. A bark
  * strip has its own colour, so there only the hue is laid over it: half strength, brightness out.
@@ -93,9 +102,9 @@ export function barkTint(m: Mesh, p: TreeParams, top: number, rng: Rng): Mesh {
   for (let i = 0; i < m.colors.length / 3; i++) {
     const z = m.positions[i * 3 + 2] ?? 0;
     const t = Math.min(1, Math.max(0, (z / Math.max(0.1, top) - 0.3) / 0.4));
-    let c = mix(p.bark, hi, t * t * (3 - 2 * t));
-    if (p.barkMarks && rng.next() < p.barkMarks.amount) c = mix(c, p.barkMarks.color, 0.85);
-    if (isBark(p)) c = tintOf(c);
+    const base = mix(p.bark, hi, t * t * (3 - 2 * t));
+    let c = isBark(p) ? tintOf(base) : base;
+    if (p.barkMarks && rng.next() < p.barkMarks.amount) c = mix(c, markOn(p, base, c), 0.85);
     const k = 1 + rng.range(-0.06, 0.06);
     m.colors.set([c[0] * k, c[1] * k, c[2] * k], i * 3);
   }

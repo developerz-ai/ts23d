@@ -122,27 +122,28 @@ export function slice(
   return out.length === m.indices.length ? m : g.mesh(out);
 }
 
-/** `m` with every triangle `colour` names (by its centre and the normal there) in that one flat
- *  colour, on corners of its own: its neighbours keep theirs, so the shape's edge is the mesh's
- *  edge. */
-function tinted(m: Mesh, colour: (centre: V, normal: V) => V | undefined): Mesh {
+/** How far toward two of its corners a triangle must lie inside a shape to be part of it. */
+const NEAR = 0.3;
+
+/** `m` with every triangle `colour` names (at its centre and toward two corners at least: a long
+ *  triangle that only passes through a brow is not brow) in that one flat colour, on corners of its
+ *  own: its neighbours keep theirs, so the shape's edge is the mesh's edge. */
+function tinted(m: Mesh, colour: (p: V) => V | undefined): Mesh {
   const g = grower(m);
   const out: number[] = [];
-  const mean = (a: V, b: V, c: V): V => [
-    (a[0] + b[0] + c[0]) / 3,
-    (a[1] + b[1] + c[1]) / 3,
-    (a[2] + b[2] + c[2]) / 3,
-  ];
   for (let f = 0; f < m.indices.length; f += 3) {
-    const [a = 0, b = 0, c = 0] = [m.indices[f], m.indices[f + 1], m.indices[f + 2]];
-    const n = mean(g.normal(a), g.normal(b), g.normal(c));
-    const l = dmath.hypot(n[0], n[1], n[2]) || 1;
-    const ink = colour(mean(g.position(a), g.position(b), g.position(c)), [
-      n[0] / l,
-      n[1] / l,
-      n[2] / l,
-    ]);
-    out.push(...(ink ? [a, b, c].map((v) => g.add(v, v, 0, ink)) : [a, b, c]));
+    const t = [m.indices[f] ?? 0, m.indices[f + 1] ?? 0, m.indices[f + 2] ?? 0];
+    const p = t.map(g.position);
+    const mean = (k: 0 | 1 | 2): number => p.reduce((s, q) => s + q[k], 0) / 3;
+    const c: V = [mean(0), mean(1), mean(2)];
+    const near = (q: V): V => [
+      c[0] + (q[0] - c[0]) * NEAR,
+      c[1] + (q[1] - c[1]) * NEAR,
+      c[2] + (q[2] - c[2]) * NEAR,
+    ];
+    const within = p.filter((q) => colour(near(q)) !== undefined).length;
+    const ink = within >= 2 ? colour(c) : undefined;
+    out.push(...(ink ? t.map((v) => g.add(v, v, 0, ink)) : t));
   }
   return g.mesh(out);
 }

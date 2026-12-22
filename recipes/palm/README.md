@@ -19,7 +19,7 @@ clustered under the frond bases**.
 |---|---|---|
 | height | 20 (up to 30) | https://en.wikipedia.org/wiki/Coconut |
 | stem diameter | 0.35 (typical 0.3–0.4) | https://en.wikipedia.org/wiki/Cocos_nucifera · photo-estimated |
-| frond length | 4–6 (model: up to 4.8) | Wikipedia "Coconut": "pinnate leaves 4–6 m long" |
+| frond length | 4–6 (model: 4.8 nominal, 4.5–5.04 full-grown) | Wikipedia "Coconut": "pinnate leaves 4–6 m long" |
 | crown spread | 9 (≈ 2 × horizontal frond reach) | derived from frond length and droop |
 | fronds | 25 live, 3 dead (live crown holds ~25–30) | Wikipedia (above) |
 
@@ -34,18 +34,20 @@ clustered under the frond bases**.
 
 ## Parts the engine needs
 `trunk` (ringed stem), `roots` (its swollen foot), `crown` (sway) › `branches` (midribs, the brown
-fibre sheath, coconuts), `leaves` (leaflets), plus `ground` (sand).
+fibre sheath, coconuts; the sheath alone at LOD2), `leaves` (leaflets; whole fronds at LOD2), plus
+`ground` (sand).
 
 ## How it is built (LOD policy)
 - **Stem** (`stem.ts`): slim, bowed and pale grey, with a leaf scar every 13–20 cm at LOD0 (closer
   together higher up), cut inwards so the diameter measure holds. It ends at 17.1 m in the bud the
   fronds grow from: no post above the crown (`palm.test.ts`). LOD2 is flat colour, LOD0's mean.
-- **Fronds** (`crown.ts`): 25 live and 3 dead fronds up to 4.8 m long, spears upright in the middle, the
+- **Fronds** (`crown.ts`): 25 live and 3 dead fronds, 4.8 m long when full-grown (± 5 %), spears upright in the middle, the
   oldest yellowing and hanging below. Every LOD draws the same plan: folded leaflets at LOD0, fewer
   and wider at LOD1, one folded card from bud to tip at LOD2 (eight or twelve triangles) on
   the painted leaflet comb of `far-frond.ts`: near-white, so green, yellow and dead fronds all keep their
   leaflets, and tapered, so an engine's mips keep their area (tested).
-- **Coconuts** (`nuts.ts`): four hands on stalks between the frond bases, green-yellow to brown.
+- **Coconuts** (`nuts.ts`, LOD0 and LOD1): four hands on stalks between the frond bases, green-yellow to
+  brown.
 - **Ground**: an irregular patch of matt coral sand on its own strip (the library `sand` strip is wind
   ripples, which read as planks at this size); LOD2 flat colour.
 - 32 px silhouette IoU of LOD2 against LOD0: 0.79 / 0.79 / 0.82.

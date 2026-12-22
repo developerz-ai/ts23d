@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { validateBytes } from 'gltf-validator';
+import type { Mesh } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import {
   GPU_INSTANCING,
@@ -108,6 +109,14 @@ describe('toInstancedGlb', () => {
     }
     const ragged = { ...body, uvs: body.uvs.slice(0, 3) };
     expect(() => toInstancedGlb({ ...scene, base: ragged })).toThrow(/base of .*'block'.*uvs 3/);
+  });
+
+  it('writes unit normals for a base and a set whose own are not', async () => {
+    const short = (m: Mesh): Mesh => ({ ...m, normals: m.normals.map((v) => v * 0.95) });
+    const sets = scene.sets.map((set) => ({ ...set, mesh: short(set.mesh) }));
+    const report = await validate(toInstancedGlb({ ...scene, base: short(body), sets }));
+    const msgs = (report.issues as { messages: { severity: number; code: string }[] }).messages;
+    expect(msgs.filter((m) => m.severity <= 1).map((m) => m.code)).toEqual([]);
   });
 
   it('is deterministic and the manifest counts what the GLB holds', () => {

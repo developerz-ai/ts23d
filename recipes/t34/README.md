@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ t34** in 3D](https://developerz-ai.github.io/ts23d/t34/)<br>73.7k / 16.2k / 1.46k triangles | [![t34 beauty render](out/t34/hero.png)](out/t34/hero.png) | [![t34 contact sheet](out/t34/sheet.png)](out/t34/sheet.png) |
-| [**▶ t34_1941** in 3D](https://developerz-ai.github.io/ts23d/t34_1941/)<br>70.4k / 15.6k / 1.45k triangles | [![t34_1941 beauty render](out/t34_1941/hero.png)](out/t34_1941/hero.png) | [![t34_1941 contact sheet](out/t34_1941/sheet.png)](out/t34_1941/sheet.png) |
+| [**▶ t34** in 3D](https://developerz-ai.github.io/ts23d/t34/)<br>73.8k / 16.3k / 1.46k triangles | [![t34 beauty render](out/t34/hero.png)](out/t34/hero.png) | [![t34 contact sheet](out/t34/sheet.png)](out/t34/sheet.png) |
+| [**▶ t34_1941** in 3D](https://developerz-ai.github.io/ts23d/t34_1941/)<br>70.5k / 15.6k / 1.45k triangles | [![t34_1941 beauty render](out/t34_1941/hero.png)](out/t34_1941/hero.png) | [![t34_1941 contact sheet](out/t34_1941/sheet.png)](out/t34_1941/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -92,6 +92,6 @@ dimensioned drawing in the sources above gives the ring station).
   option (glyph set) is left for a follow-up.
 - The fuel drums push the width to 3.13 m (still inside the 5% box). On the real tanks they sit
   just as proud of the side plates.
-- Triangles 73.7k / 16.2k / 1.46k (1941: 70.4k / 15.6k / 1.45k), inside the AFV playbook band
+- Triangles 73.8k / 16.3k / 1.46k (1941: 70.5k / 15.6k / 1.45k), inside the AFV playbook band
   (150k / 25k / 1.5k). The rise over 57.8k is the ribbed wheels, the waffle links and the glacis.
 - 19 draws: one per spinning wheel pivot, track, turret and gun; the static hull is one.

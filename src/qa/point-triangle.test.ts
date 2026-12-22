@@ -32,6 +32,48 @@ describe('pointTriangleDistance', () => {
   test('a point beyond the hypotenuse is not measured to the plane (would read 0)', () => {
     expect(pointTriangleDistance([2, 2, 0], a, b, c)).toBeCloseTo(Math.SQRT2, 9);
   });
+  test('measures a slope to its edge, not to a corner', () => {
+    // Straight down the Y axis on the middle of the edge (2,0,0)–(0,0,2).
+    expect(pointTriangleDistance([1, 1, 1], [0, 0, 0], [2, 0, 0], [0, 0, 2])).toBe(1);
+  });
+  test('a triangle with no area is the segment, or the point, its corners make', () => {
+    const [o, far, mid]: [Vec3, Vec3, Vec3] = [
+      [0, 0, 0],
+      [2, 2, 0],
+      [1, 1, 0],
+    ];
+    // Two corners the same, whichever two; three on a line, whichever is in the middle.
+    for (const t of [
+      [o, o, far],
+      [o, far, o],
+      [far, o, o],
+      [o, mid, far],
+      [mid, o, far],
+      [o, far, mid],
+    ] as const) {
+      expect(pointTriangleDistance([0, 1, 0], ...t)).toBeCloseTo(Math.SQRT1_2, 12);
+      expect(pointTriangleDistance([3, 2, 0], ...t)).toBeCloseTo(1, 12);
+    }
+    expect(pointTriangleDistance([0, 0, 2], o, o, o)).toBe(2);
+  });
+  test('three 32-bit corners all but on a line: the point is on it, not 121 m away', () => {
+    const [p, q, r]: [Vec3, Vec3, Vec3] = [
+      [22.240039825439453, -69.72445678710938, 61.908111572265625],
+      [-24.69706153869629, 29.61233139038086, -41.086299896240234],
+      [-40.3427619934082, 62.72459411621094, -75.41777038574219],
+    ];
+    const on: Vec3 = [4.050220936427531, -42.4376421959896, 39.80529174109934];
+    const l = dmath.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]);
+    // The distance to the longest side, by the area of the triangle it makes with the point.
+    const u = [on[0] - p[0], on[1] - p[1], on[2] - p[2]] as const;
+    const v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]] as const;
+    const across = dmath.hypot(
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    );
+    expect(pointTriangleDistance(on, p, q, r)).toBeCloseTo(across / l, 4);
+  });
   test('every Voronoi region matches brute force', () => {
     const probes: Vec3[] = [
       [-1, -1, 0.5],

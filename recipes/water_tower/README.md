@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.14k / 3.02k / 610 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
+| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.2k / 3.08k / 610 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -47,7 +47,8 @@ period type Berg describes).
   each its own tone (one in seven a dark replacement) on `water_tower_staves` (`staves.ts`): long
   grain, a dark seam between boards and no butt joints, because a stave is one 14 ft piece.
 - Roof (`shingles.ts`): 0.2 m courses laid one by one, each a shallow wedge with a 12 mm butt, broken
-  into runs with their own tone; two courses a row at LOD1, three rows a side at LOD2. One strip band
+  into runs with their own tone; two courses a row at LOD1, three rows a side at LOD2
+  from a denser strip, so the courses keep their size. One strip band
   over a whole side had pulled the shingles into wedges running to the apex.
 - The roof stays **six-sided** and the core stays **10 ft**: both are what NRHP 93000843 §7
   records ("six-sided" roof, 10 ft × 14 ft core). A reviewer asked for an eight-sided roof and a

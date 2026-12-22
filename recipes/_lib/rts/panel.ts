@@ -70,6 +70,9 @@ export function spotOn(on: Surface, along: number, a: number, lift = 0): Spot {
   return { at, out, yaw: dmath.atan2(out[1], out[0]) };
 }
 
+/** A corner of a plate's grid: row, column. */
+type Cell = readonly [number, number];
+
 export interface PanelOptions {
   readonly lod: Lod;
   readonly on: Surface;
@@ -100,12 +103,10 @@ export function panel(o: PanelOptions): Mesh {
     const half = o.half[0] + (o.half[1] - o.half[0]) * t;
     const a = (o.centre ?? 0) + half * ((2 * c) / o.cols - 1);
     const rise = (o.dome ?? 0) * dmath.sin(Math.PI * t) * dmath.sin((Math.PI * c) / o.cols);
-    // The edge sinks 6 mm: the body is a polygon, flatter than the curve it samples.
-    return onRing(
-      ringAt(placed, o.from + (o.to - o.from) * t),
-      a,
-      proud ? l0 + (l1 - l0) * t + rise : -0.006,
-    );
+    const ring = ringAt(placed, o.from + (o.to - o.from) * t);
+    // The edge sinks under the flats of the body, a polygon: 4 % of its radius on eight sides (limb.ts).
+    const sink = Math.max(0.006, 0.045 * Math.max(...ring.s.r));
+    return onRing(ring, a, proud ? l0 + (l1 - l0) * t + rise : -sink);
   };
   const rect = stripRect('plain');
   const b = new MeshBuilder();
@@ -154,18 +155,36 @@ export function panel(o: PanelOptions): Mesh {
   const mid = face[Math.floor(o.rows / 2)]?.[Math.floor(o.cols / 2)] ?? centre;
   sheet(face, sub(mid, centre));
   if (o.lod === 2) return b.build();
-  const edge = (cells: readonly (readonly [number, number])[]): void => {
-    const top = cells.map(([r, c]) => point(r, c, true));
-    const foot = cells.map(([r, c]) => point(r, c, false));
-    const k = Math.floor(cells.length / 2);
-    sheet([top, foot], sub(top[k] ?? mid, mid));
+  /** One edge of the plate; `inner` is the same run of cells one step in, so it faces the other way. */
+  const edge = (at: (i: number) => Cell, inner: (i: number) => Cell, n: number): void => {
+    const run = Array.from({ length: n + 1 }, (_, i) => at(i));
+    const k = Math.floor(n / 2);
+    sheet(
+      [run.map(([r, c]) => point(r, c, true)), run.map(([r, c]) => point(r, c, false))],
+      sub(point(...at(k), true), point(...inner(k), true)),
+    );
   };
-  const rows = Array.from({ length: o.rows + 1 }, (_, r) => r);
-  const cols = Array.from({ length: o.cols + 1 }, (_, c) => c);
-  edge(cols.map((c) => [0, c] as const));
-  edge(cols.map((c) => [o.rows, c] as const));
-  edge(rows.map((r) => [r, 0] as const));
-  edge(rows.map((r) => [r, o.cols] as const));
+  const { rows, cols } = o;
+  edge(
+    (c) => [0, c],
+    (c) => [1, c],
+    cols,
+  );
+  edge(
+    (c) => [rows, c],
+    (c) => [rows - 1, c],
+    cols,
+  );
+  edge(
+    (r) => [r, 0],
+    (r) => [r, 1],
+    rows,
+  );
+  edge(
+    (r) => [r, cols],
+    (r) => [r, cols - 1],
+    rows,
+  );
   return b.build();
 }
 
@@ -184,10 +203,12 @@ export interface HoopOptions {
 /** A band all the way round a limb or waist (belt, cuff, collar), its edges turned into the body. */
 export function hoop(o: HoopOptions): Mesh {
   const placed = framedOn(o.on);
-  const station = (along: number, lift: number): Station => {
+  const run = normalize(sub(ringAt(placed, o.to).s.at, ringAt(placed, o.from).s.at));
+  /** The body's ring at `along`, `lift` proud, `slip` metres on along the band's own run. */
+  const station = (along: number, lift: number, slip = 0): Station => {
     const s = ringAt(placed, along).s;
     const [f, b, out, i] = s.r;
-    return { ...s, r: [f + lift, b + lift, out + lift, i + lift] };
+    return { ...s, at: add(s.at, scale(run, slip)), r: [f + lift, b + lift, out + lift, i + lift] };
   };
   const mid = placed.find((p) => p.along >= (o.from + o.to) / 2) ?? placed[0];
   return limb({
@@ -196,11 +217,11 @@ export function hoop(o: HoopOptions): Mesh {
     color: o.color,
     ...(mid ? { front: mid.front, outside: mid.side } : {}),
     stations: [
-      // The lips start a hair apart so the edge ring has a direction of its own.
-      station(o.from - 1e-3, -0.004),
+      // The lips start a hair apart so the edge ring has a direction of its own, at a body's end too.
+      station(o.from, -0.004, -1e-3),
       station(o.from, o.lift[0]),
       station(o.to, o.lift[1]),
-      station(o.to + 1e-3, -0.004),
+      station(o.to, -0.004, 1e-3),
     ],
   });
 }

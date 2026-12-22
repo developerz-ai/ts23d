@@ -1,11 +1,11 @@
 {
   "asset": "human_head",
   "reviewer": "agent",
-  "overall": 6.0,
+  "overall": 5.8,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A bearded hero with a mantle and a cord between two brooches reads at once, and the clothes run in to the socle like a carved bust. The hair is a close cap, so the head's outline is an egg.",
+      "reason": "A bearded hero with a mantle and a cord between two brooches reads at once. Hair, sideburns and beard are one dark frame round the face now; the hair is still a close cap.",
       "fixes": [
         "1 cm more volume at the crown and the front lock"
       ]
@@ -26,9 +26,10 @@
     },
     "detail": {
       "score": 6,
-      "reason": "Braid between two cords, a twisted cord slung between the brooches and a slit collar are real pieces. The brow is a stuck-on strip and the lips are soft.",
+      "reason": "The eyes have a lash line now. Braid between two cords, a twisted cord slung between the brooches and a slit collar are real pieces. The brows are clip-on strips and the sideburn's edge is a ragged smear.",
       "fixes": [
-        "thin the brow's inner end into the skin"
+        "thin the brow's inner end into the skin",
+        "a clean edge of short locks on the sideburn"
       ]
     },
     "wear": {
@@ -39,29 +40,29 @@
       ]
     },
     "lod": {
-      "score": 5.5,
-      "reason": "The far bust keeps every garment and the beard; a small dark spot shows in the throat and the hairline is a hard step.",
+      "score": 6,
+      "reason": "The far bust keeps every garment, its hair down to the beard, its brows and clear blue eyes, and its neck runs down inside the shirt; the ears are gone and the hairline steps back over the temples.",
       "fixes": [
-        "close the far throat behind the collar"
+        "cut the far hairline into the mesh, as import_demo does"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "Within the budgets, 5 draws, QA clean; LOD1 is at its limit.",
+      "reason": "68.1k / 20.2k / 2.8k within the budgets, 5 draws, QA clean.",
       "fixes": [
         "thin the LOD1 mantle under the braid"
       ]
     }
   },
   "renders": {
-    "hero.png": "8dfd411c52e82a54b5c919525232ce35afed4ad78a85ed79cb3cd910e9fc1ea5",
-    "sheet.png": "633d787c7da50f01e6d840411cce7169ca98fc905f1ad17477dc71b1f10735b1",
-    "raking.png": "66317e2be9d808221c9a6f472b1b6d36c5d48d4399b3acaafcb44f2a142f44f4",
-    "raking_detail.png": "d768ffbee6d0aaa633ae1319481fc93faf122fa1fcac863231c87479d6f50a07",
-    "lods.png": "acbb49e144239c0a31b99bb2a195c85082bfdfd39097ce53a0790a737c29e565",
-    "silhouette.png": "491594844787dd19e3c3d4b074b49b471d6edd8e6ab83aff0941b1223452b599",
-    "value.png": "4c0a1f3d9cb21affe1d9caff6253c5cb6f7edefb55b7c846ddbf3d65fed5a3ef",
-    "detail.png": "7d51d95a3588c0a9f6e3335a6d77148bc0e9d44832dc57598fbb78050e30bccb"
+    "hero.png": "841b5dd4a07c31a1bf830260f5000f52934aee656e000e15d291fca31647dc54",
+    "sheet.png": "674b7c416a31f502f94e9e15d4917f3c1e88c9962754739fd68e0cc7d048aa02",
+    "raking.png": "da025642c8c516ca017bb9cc59836d5d017439ee7f4ebcc1a1098814a94a1aad",
+    "raking_detail.png": "7ede3a52fd4110a19e9463b61d4a23f867e984b5055e447892a396fe995f2499",
+    "lods.png": "552a7b9c57ddcbf86a2839eb37bd56b107ea2f605615cfc1d7203da23d7bd5ce",
+    "silhouette.png": "0880ab51f0a72e385cd1f7860d60789b57a8c35d7eebda3e8ad9dd52c3889145",
+    "value.png": "f7dd0c0451f36b1ac5f4ce19f0820eba835c93c7db72d93a556e90e1f285dcd4",
+    "detail.png": "3e6b9f6895474c570e3961b230944030e581849e7c513744e0515792527aec4b"
   },
   "metrics": {
     "silhouette": [
@@ -84,20 +85,20 @@
         276,
         331
       ],
-      "focalShare": 0.13,
-      "focalArea": 0.423,
+      "focalShare": 0.134,
+      "focalArea": 0.403,
       "top": [
         {
           "part": "hair",
-          "share": 0.439
+          "share": 0.443
         },
         {
           "part": "clothes",
-          "share": 0.398
+          "share": 0.392
         },
         {
           "part": "head",
-          "share": 0.13
+          "share": 0.134
         }
       ],
       "declared": [
@@ -105,23 +106,23 @@
       ]
     },
     "rest": {
-      "share": 0.439,
-      "spread": 0.603,
+      "share": 0.441,
+      "spread": 0.601,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.091,
+      "rise": 0.071,
       "bands": [
         0.329,
         0.367,
-        0.318,
-        0.428,
-        0.389
+        0.317,
+        0.395,
+        0.386
       ]
     },
     "shape": {
       "acuteShare": 0.037,
-      "straightShare": 0.448,
+      "straightShare": 0.462,
       "taper": 0.258,
       "shape": "friendly",
       "declared": "stable"

@@ -42,9 +42,9 @@
     },
     "lod": {
       "score": 7,
-      "reason": "Far, leaves are leaves instead of squares, in the same dome and green; they are twice life size and the cards show edge-on at the rim.",
+      "reason": "Far off it is the near bush's vase, its cards turned and tilted freely and the outer ones lighter, so it no longer folds like an artichoke. The leaves are about twice life size and the crown is darker than near.",
       "fixes": [
-        "turn the rim cards to face out"
+        "lighten the inside of the far crown"
       ]
     },
     "technical": {
@@ -56,59 +56,59 @@
     }
   },
   "renders": {
-    "hero.png": "3b12887e74fb8e4121e1dae42fd2084ed59736c65e77d842036e3f104fcf1e7a",
-    "sheet.png": "6ee1d4edf4eda80bcaf230b1bb7e1b54074fdf4d79434699c05b8cd1195c1129",
-    "raking.png": "af70c89ed9fc072f982229beb57921d47cb9c3efdb4fc1f046853edd01012ead",
-    "raking_detail.png": "231943787a59d3ee2a4cbe9f40b3b6323d5984d4834087e5e015cc9d12b3a205",
-    "lods.png": "7870a8a026b2d2fc634e1443451a0a5bece91a72f19874ed33c82d11880fa24a",
-    "silhouette.png": "ddd7d692ddac9371fa7ce3709f981e2998045246df8d9425e89f6ba7a7ff3a80",
-    "value.png": "f059e2f34d3dc5bb31f6dceeead40c249b969940b4973c566075eedee75b8abf",
-    "detail.png": "88dd135719ef61f5bbc4df9d503e3a30dc5a0d92b855f6f46935999655e87df9"
+    "hero.png": "ae106773d0ec99a9f6a2e86e70f82d3e6347b75da7c506c410b5424432e7c8cb",
+    "sheet.png": "daaa5cd69110ba54c675db764ab340a5cb6abbf14aff3613bd0aa3343823dc05",
+    "raking.png": "9aa78db12a969255b0f3b60099ffba6194cf02a07797c6d7bb6de9973ab24a34",
+    "raking_detail.png": "26c77210afaa08b864d6c7b39ccdb92f7e7a36706f017f925f268abfe20554c7",
+    "lods.png": "302a5b6bdb2bab3c4ea22fcd47c6c4cc40518db2253d8db816a4290c52cabe8a",
+    "silhouette.png": "0ce6e872fc162721c26e1f5d92ad39f55827fd8dc11112d9994b01836c8487fa",
+    "value.png": "2c3871112f596aed5fb050c4049cb5d515bafc885baeb1e66c7c40ff60d88890",
+    "detail.png": "25971e1fb5e63ccdec002be7199ebf816d17145c24e62dde62712bbf8ba4f973"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.754
+        "iou": 0.778
       },
       {
         "view": "side",
-        "iou": 0.761
+        "iou": 0.734
       },
       {
         "view": "3/4",
-        "iou": 0.784
+        "iou": 0.734
       }
     ],
     "focal": {
       "peakPart": "leaves",
       "peak": [
-        297,
-        204
+        298,
+        203
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "leaves",
-          "share": 0.91
+          "share": 0.915
         },
         {
           "part": "stems",
-          "share": 0.09
+          "share": 0.085
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.254,
-      "spread": 0.556,
+      "share": 0.249,
+      "spread": 0.55,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.386,
-      "straightShare": 0.458,
-      "taper": -0.059,
+      "acuteShare": 0.54,
+      "straightShare": 0.598,
+      "taper": -0.079,
       "shape": "aggressive"
     }
   }
