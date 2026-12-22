@@ -57,8 +57,27 @@ def test_a_name_is_looked_up_once_past_files_that_cannot_be_executed(
     assert (p.path, p.version([], VERSION)) == (str(exe), "1.2")
     (tmp_path / "first/gltfpack").chmod(0o755)  # it would win a second look
     assert p.version([], VERSION) == "1.2"
-    put(exe, "1.3")
-    assert p.version([], VERSION) == "1.3"  # another file at its path is asked again
+
+
+def test_another_file_at_its_path_is_refused_whatever_version_it_says(tmp_path: Path) -> None:
+    exe = put(tmp_path / "bin/gltfpack", "1.1")
+    p = Gltfpack({"exe": str(exe)})
+    listed = p.weights_sha256()
+    assert p.weights_sha256() == listed
+    put(exe, "1.1")
+    with pytest.raises(PluginError, match="changed after this server started: restart the server"):
+        p.weights_sha256()
+    exe.unlink()
+    with pytest.raises(PluginError, match="is gone"):
+        p.weights_sha256()
+
+
+def test_dots_after_a_link_lead_to_where_the_system_goes(tmp_path: Path) -> None:
+    put(tmp_path / "gltfpack", "6.6")
+    put(tmp_path / "else/gltfpack", "1.4")
+    (tmp_path / "else/bin").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "else/bin")
+    assert Gltfpack({"exe": f"{tmp_path}/link/../gltfpack"}).version() == "1.4"
 
 
 def test_one_that_is_not_there_says_so(tmp_path: Path) -> None:

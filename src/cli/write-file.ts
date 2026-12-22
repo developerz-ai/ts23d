@@ -4,10 +4,11 @@
 // a file that cannot be written says so by its path, instead of blaming the recipe.
 
 import type { Stats } from 'node:fs';
-import { link, lstat, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { link, lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Ts23dError } from '../core/index.ts';
 import { usage } from './flags.ts';
+import { draftName } from './scratch.ts';
 
 const refused = (path: string, e: unknown): Ts23dError =>
   usage(
@@ -15,9 +16,7 @@ const refused = (path: string, e: unknown): Ts23dError =>
     'make the folder writable (and check the free space: df -h), or write elsewhere: --out <dir>',
   );
 
-let drafts = 0;
-const draftOf = (path: string): string =>
-  join(dirname(path), `.${basename(path)}.${process.pid}-${drafts++}.tmp`);
+const draftOf = (path: string): string => join(dirname(path), draftName(basename(path)));
 
 /** `<root>/<parts…>` as a folder that exists. */
 export async function outDir(...parts: readonly string[]): Promise<string> {
@@ -103,9 +102,10 @@ export const writeWhole = (path: string, content: Uint8Array | string): Promise<
 const NO_LINKS = ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'];
 
 /**
- * Write a file that must not exist yet, whole or not at all; false when it does exist. Without hard
- * links a look comes before the rename: still whole or not at all, but a file that somebody else
- * makes between the two is replaced.
+ * Write a file that must not exist yet, whole; false when it does exist. No other writer's file is
+ * ever replaced: a link refuses one that is there, and without hard links the name is claimed first
+ * with an empty file of our own, which the draft then takes the place of (a run killed between the
+ * two leaves the empty one).
  */
 export async function writeNew(
   path: string,
@@ -120,8 +120,11 @@ export async function writeNew(
       await linkFile(draft, path); // unlike a rename, it never replaces a file that is there
     } catch (e) {
       if (!NO_LINKS.includes((e as NodeJS.ErrnoException).code ?? '')) throw e;
-      if (await lstat(path).catch(() => undefined)) return false;
-      await rename(draft, path);
+      await (await open(path, 'wx')).close();
+      await rename(draft, path).catch(async (why: unknown) => {
+        await rm(path, { force: true }).catch(() => {}); // `why` says what went wrong
+        throw why;
+      });
     }
     return true;
   } catch (e) {

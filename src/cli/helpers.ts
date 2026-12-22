@@ -148,16 +148,23 @@ export async function withHelpers<T>(
   argv: readonly string[],
   files: number,
   task: (helpers: Helpers | undefined) => Promise<T>,
+  free: typeof spareCpu = spareCpu,
 ): Promise<T> {
-  const spare = await spareCpu(
+  const spare = await free(
     files > 1 ? files * 2 : wantsLooks(args) && args.cmd === 'build' ? 2 : 1,
   );
   if (!spare) return task(undefined);
-  const helpers = helpersOn(spare.weight, args, argv, files === 1);
+  let helpers: Helpers | undefined;
   try {
+    try {
+      helpers = helpersOn(spare.weight, args, argv, files === 1);
+    } catch {
+      // An input that cannot be read (a folder without permission): whether one changed could not be
+      // told, so the build works alone, and reports the file if it needs it.
+    }
     return await task(helpers);
   } finally {
-    helpers.close();
+    helpers?.close();
     await spare.release();
   }
 }

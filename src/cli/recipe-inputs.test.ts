@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { inputsDiffer, inputsOf } from './recipe-inputs.ts';
+import { FOLDER_LOCK, requestLock, requestNote } from './scratch.ts';
 import { writeTogether } from './write-file.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 't3d-inputs-'));
@@ -63,11 +64,16 @@ it('sees a file put back with an old time: a checkout or a move', async () => {
   expect(await changed(() => renameSync(away, legs))).toBe(true);
 });
 
+const KEY = '0123456789abcdef'.repeat(4);
+
 it('does not mind another recipe, a draft or a lock', async () => {
   expect(await changed(() => put('assets/crate/crate.ts', 'export const c = 2;\n'))).toBe(false);
   expect(await changed(() => put('assets/wolf/.sheet.png.12-0.tmp'))).toBe(false);
-  expect(await changed(() => put('assets/wolf/neural/.t3d.lock'))).toBe(false);
-  expect(await changed(() => put('assets/wolf/neural/.abc.12-0/record.json'))).toBe(false);
+  for (const lock of [FOLDER_LOCK, requestLock(KEY), requestNote(KEY)])
+    expect([lock, await changed(() => put(`assets/wolf/neural/${lock}`))]).toEqual([lock, false]);
+  // Any other name with a leading dot may be read by the recipe.
+  expect(await changed(() => put('assets/wolf/.mask.png'))).toBe(true);
+  expect(await changed(() => put('assets/wolf/neural/.abc.12-0.tmp/record.json'))).toBe(false);
 });
 
 it('what the build writes into the folder itself is no input; the same path saved later is', async () => {

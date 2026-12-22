@@ -229,8 +229,9 @@ plug-ins start without the server's credentials (names like `*_TOKEN`, `*_API_KE
 password; models keep `HF_TOKEN` for their weights). A program runs at most `timeout_s` (per plug-in,
 in the profile). Then, when the server stops, and when it ends by itself, its whole process group
 ends; a helper that left the group (`setsid`, a daemon) is not found. Of its output the last 1 MB is
-kept. Every Blender job
-is such a program, also with Blender as a Python module (`bpy` in the server's own environment, no
+kept; what the process of an isolated plug-in prints goes into the server's log. Job errors and the
+log repeat no credential of the server's environment, and a text with one shorter than 8 characters
+in it is withheld. Every Blender job is such a program, also with Blender as a Python module (`bpy` in the server's own environment, no
 `blender` or `python` in the profile). They all run as the server's user, who may read the server's
 own environment: start it without keys it does not need.
 

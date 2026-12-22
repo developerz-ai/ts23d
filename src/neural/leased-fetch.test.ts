@@ -30,6 +30,13 @@ const setup = (answers: WireReply[], scope: LeaseScope = {}) => {
   return { r, p, f };
 };
 
+const LEASE = {
+  leaseId: 'L1',
+  accountId: 'a1',
+  authHeader: 'x-api-key',
+  authScheme: 'raw',
+  expiresAt: '2999-01-01T00:00:00Z',
+};
 const GET: WireInit = { method: 'GET', headers: {} };
 const reported = (r: ReturnType<typeof fakeRouter>) =>
   r.reports().map((c) => JSON.parse(String(c.init.body)) as Record<string, unknown>);
@@ -120,6 +127,37 @@ describe('leasedFetch: a create whose time runs out while a key is leased', () =
   test('is not sent again with a swapped key either', async () => {
     const { e, seen } = await create([reply(402)], 2);
     expect([seen, refused(e)]).toEqual([['sk_live_a1'], true]);
+  });
+
+  test('is not sent with a credential that no header can hold: nothing was created either', async () => {
+    const p = platform([]);
+    const bad = { ...LEASE, credential: 'two\nlines-7' };
+    const lease = keyLease({ url: ROUTER, key: 'k', fetch: async () => reply(201, bad) });
+    const o = {
+      timeoutMs: 60_000,
+      maxBytes: 1024,
+      fetch: p.inner,
+      through: (send: WireFetch) => leasedFetch(lease, send, {}),
+    };
+    const e = await wireJson(o, 'https://k/v1/create', 'create', {}).catch((x: unknown) => x);
+    expect([p.seen, refused(e)]).toEqual([[], true]);
+    expect(`${String(e)}${(e as { fix: string }).fix}`).not.toContain('lines-7');
+  });
+
+  test('is not made when the key was refused and the router never answers the report', async () => {
+    const r = fakeRouter();
+    const p = platform([reply(402)]);
+    const fetch: WireFetch = (url, init) =>
+      url.endsWith('/report') ? new Promise(() => {}) : r.fetch(url, init);
+    const lease = keyLease({ url: ROUTER, key: 'k', now: () => T0, fetch });
+    const o = {
+      timeoutMs: 100,
+      maxBytes: 1024,
+      fetch: p.inner,
+      through: (send: WireFetch) => leasedFetch(lease, send, {}),
+    };
+    const e = await wireJson(o, 'https://k/v1/create', 'create', {}).catch((x: unknown) => x);
+    expect([p.seen.length, refused(e)]).toEqual([1, true]);
   });
 
   test('is not sent by a lease that comes after the request was given up', async () => {

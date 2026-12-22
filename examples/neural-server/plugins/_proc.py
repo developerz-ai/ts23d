@@ -21,6 +21,7 @@ import signal
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import unquote
 
 from plugins.base import Job, Plugin, PluginError
 
@@ -37,6 +38,8 @@ _KEYED_VALUE = re.compile(
 
 # What a model's own code may see: it downloads its (gated) weights on first use.
 MODEL_KEYS = ("HF_TOKEN", "HF_TOKEN_PATH", "HUGGING_FACE_HUB_TOKEN")
+# What a variable with a secret's name holds when it is a switch.
+_FLAGS = {"", "0", "1", "true", "false", "yes", "no", "on", "off", "none"}
 _KEPT = 1 << 20  # bytes kept of each output: its end, whose last lines errors quote
 _LOOK_S = 0.05  # how often a program that keeps its outputs open is asked whether it has ended
 _GRACE_S = 1.0  # for what an ended program left in its pipes, while another writes on into them
@@ -125,12 +128,29 @@ def _watch(p: subprocess.Popen[bytes], timeout_s: float) -> tuple[str, str]:
                 return out.replace("\r\n", "\n"), err.replace("\r\n", "\n")
 
 
-def without_credentials(text: str) -> str:
-    """`text` as a client or a log may have it: a model quotes the token it was refused with."""
+def _credentials() -> set[str]:
+    """The values this process withholds from programs, whole and in the parts that are the secret."""
     kept = tool_env()
-    for value in sorted((v for k, v in os.environ.items() if k not in kept), key=len, reverse=True):
-        if len(value) >= 8:
-            text = text.replace(value, "…")
+    found: set[str] = set()
+    for value in (v for k, v in os.environ.items() if k not in kept):
+        url = _URL_WITH_PASSWORD.match(value)
+        password = url[0].split("://", 1)[1].split(":", 1)[1][:-1] if url else ""
+        keyed = [re.split(r"[;&\s]", value[m.end() :], maxsplit=1)[0] for m in _KEYED_VALUE.finditer(value)]
+        found |= {value.strip(), password, unquote(password), *(k.strip() for k in keyed)}
+    return found - _FLAGS
+
+
+def without_credentials(text: str) -> str:
+    """`text` as a client or a log may have it: a model quotes the token it was refused with. As in
+    src/neural/secrets.ts, a value of eight characters or more is blanked, and a text with a shorter
+    one in it (as a word) is withheld: blanking a few letters would cut up any text."""
+    values = sorted(_credentials(), key=len, reverse=True)
+    for v in values:
+        if len(v) >= 8:
+            text = re.sub(re.escape(v), "…", text, flags=re.I)
+    short = "|".join(re.escape(v) for v in values if len(v) < 8)
+    if short and re.search(rf"(?<![a-z0-9])(?:{short})(?![a-z0-9])", text, re.I):
+        return "(withheld: it holds a credential too short to blank)"
     return text
 
 

@@ -37,11 +37,11 @@ export async function codeHash(entry: string, root = process.cwd()): Promise<str
 }
 
 /**
- * Not part of the asset: a lock, code (in the bundles), machine-local model outputs, a render in
+ * Not part of the asset: a lock or draft of t3d (src/cli/scratch.ts), code (in the bundles), machine-local model outputs, a render in
  * progress. Everything else under the committed out/ is, whatever its name.
  */
 const skipped = (f: string): boolean =>
-  /\/\.t3d[^/]*\.lock$/.test(f) ||
+  /\/\.t3d[^/]*\.lock$|\/\.[^/]+\.\d+-\d+\.tmp(\/|$)/.test(f) ||
   (!/^recipes\/[^/]+\/out\//.test(f) && /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/.test(f));
 
 /** `path sha256` of every data file under `dir`, hidden ones too, sorted. */

@@ -19,6 +19,7 @@ import {
   recordJson,
 } from '../neural/index.ts';
 import { failed, withCacheLock } from './neural-lock.ts';
+import { draftName } from './scratch.ts';
 
 const KEY = /^[0-9a-f]{64}$/;
 
@@ -48,12 +49,20 @@ export async function loadNeuralEntries(
   return out;
 }
 
+/** What `read` finds at `path`; undefined where nothing is. Anything else that goes wrong is not
+ *  "nothing": an output that is there would be bought again, or removed as unfinished. */
+const there = <T>(path: string, read: Promise<T>): Promise<T | undefined> =>
+  read.catch((e: NodeJS.ErrnoException) => {
+    if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return undefined;
+    throw failed(`${path} cannot be read: ${e.message}`, 'make it readable, then run again');
+  });
+
 const keysIn = async (dir: string): Promise<string[]> =>
-  (await readdir(dir).catch(() => [] as string[])).filter((k) => KEY.test(k)).sort();
+  ((await there(dir, readdir(dir))) ?? []).filter((k) => KEY.test(k)).sort();
 
 const recordOf = async (dir: string, key: string): Promise<NeuralRecord | undefined> => {
   const file = join(dir, key, 'record.json');
-  const text = await readFile(file, 'utf8').catch(() => undefined);
+  const text = await there(file, readFile(file, 'utf8'));
   return text === undefined ? undefined : parseRecord(text, file);
 };
 
@@ -68,7 +77,8 @@ export async function loadNeuralEntry(
   const files = new Map<string, Uint8Array>();
   for (const out of record.outputs) {
     if (out.local && o.local === false) continue;
-    const bytes = await readFile(join(dir, key, out.file)).catch(() => undefined);
+    const file = join(dir, key, out.file);
+    const bytes = await there(file, readFile(file));
     if (bytes) files.set(out.file, new Uint8Array(bytes));
   }
   return entryOf(record, files);
@@ -79,12 +89,12 @@ export async function committedBytes(dir: string): Promise<number> {
   let bytes = 0;
   for (const key of await keysIn(dir))
     for (const out of (await recordOf(dir, key))?.outputs ?? [])
-      if (!out.local)
-        bytes += (await stat(join(dir, key, out.file)).catch(() => undefined))?.size ?? 0;
+      if (!out.local) {
+        const file = join(dir, key, out.file);
+        bytes += (await there(file, stat(file)))?.size ?? 0;
+      }
   return bytes;
 }
-
-let drafts = 0;
 
 /**
  * Put an entry's folder in place, returning its path. It is written beside it and renamed: a reader
@@ -104,7 +114,7 @@ export const saveNeuralEntry = (dir: string, e: NeuralEntry): Promise<string> =>
         `${basename(dirname(resolve(dir)))}: neural cache would hold ${after} bytes, cap ${NEURAL_CAP_BYTES} (ADR 014)`,
         "ask for smaller outputs (size, width/height, maxTriangles), delete unused keys under neural/, or keep an output that only feeds a next request off git: ctx.neural(task, request, { keep: 'local' }); then run again",
       );
-    const draft = join(dir, `.${key.slice(0, 12)}.${process.pid}-${drafts++}`);
+    const draft = join(dir, draftName(key.slice(0, 12)));
     try {
       await mkdir(draft, { recursive: true });
       if (outputs.some((o) => o.local)) await ignoreLocal(dir);

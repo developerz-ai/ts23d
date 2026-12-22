@@ -10,6 +10,8 @@ import {
   keepUrl,
   plainId,
   quote,
+  said,
+  saidAddress,
 } from './secrets.ts';
 
 describe('a registered credential', () => {
@@ -34,11 +36,14 @@ describe('a registered credential', () => {
       '… … … large-image me',
     );
   });
-  test('that is short goes as a word of its own, not out of the middle of one', () => {
-    keepHeaders({ 'x-api-key': 'ice' });
-    expect(clean('key ice, job-ice; device, service, "ICE"')).toBe(
-      'key …, job-…; device, service, "…"',
-    );
+  test('that is short is not blanked: where a server says it, all it says is withheld', () => {
+    keepHeaders({ 'x-api-key': 'ic3', cookie: 'sid=s7' });
+    for (const s of ['key ic3', 'job-IC3;', '"ic3"', 'sid=s7']) expect(said(s)).toBe(quote(s, 5)); // whole, however short the quote may be
+    expect(said('key ic3')).toStartWith("(the server's message is withheld");
+    expect(cleanDeep<unknown>({ a: ['ic3', 'nic3ly'] })).toEqual({ a: [said('ic3'), 'nic3ly'] });
+    expect(saidAddress('https://cdn.test/a%20ic3.png', 'cdn')).toBe(said('ic3'));
+    expect(saidAddress('https://cdn.test/a.png', 'cdn')).toBe('cdn');
+    expect(clean('our own ic3')).toBe('our own ic3');
   });
   test('is cut from a quote before the quote is cut: no half of it stays', () => {
     keepHeaders({ 'x-api-key': 'cut-me-in-half-1' });
@@ -46,15 +51,15 @@ describe('a registered credential', () => {
   });
 });
 
-test('an ordinary header is no credential, one that looks like a key is', () => {
+test('every header a caller sets is a credential, but for those that never are', () => {
   keepHeaders({
-    accept: 'application/json',
-    'x-tenant': 'studio',
-    'x-model': 'stable-diffusion-xl',
-    'x-gateway': 'a1b2c3d4e5f6a7b8c9d0e1',
+    Accept: 'application/json',
+    'user-agent': 'studio-client',
+    'x-gateway': 'plainletters',
+    'x-tenant': 'studio-42',
   });
-  expect(clean('application/json studio stable-diffusion-xl a1b2c3d4e5f6a7b8c9d0e1')).toBe(
-    'application/json studio stable-diffusion-xl …',
+  expect(clean('application/json studio-client plainletters studio-42')).toBe(
+    'application/json studio-client … …',
   );
 });
 
@@ -74,7 +79,7 @@ test('what a terminal obeys is not printed', () => {
 
 test('an id is used only when it stays in its path and repeats nothing', () => {
   keepHeaders({ 'x-api-key': 'Id-Key-55' });
-  keepHeaders({ 'x-api-key': 'dev' }); // a placeholder for a local server
+  keepHeaders({ 'x-api-key': 'dev7' }); // short: a part of an id says nothing, a whole one does
   for (const bad of [
     '..',
     '.',
@@ -83,11 +88,12 @@ test('an id is used only when it stays in its path and repeats nothing', () => {
     'a?b',
     'a b',
     'Id-Key-55',
+    'DEV7',
     'job-id-key-55',
     7,
     null,
     'x'.repeat(201),
   ])
     expect([bad, plainId(bad)]).toEqual([bad, undefined]);
-  for (const id of ['flux-dev', 'j1', 'a.b-c_d', '-x', '018f-aa']) expect(plainId(id)).toBe(id);
+  for (const id of ['flux-dev7', 'j1', 'a.b-c_d', '-x', '018f-aa']) expect(plainId(id)).toBe(id);
 });

@@ -13,8 +13,12 @@ import type { FileToWrite } from './write-file.ts';
 
 const FILE = 'trim_sheet_owners.json';
 
+/** The size while the maps are being replaced by ones of another size: it fits no run, so whatever a
+ *  stopped one left is painted again. */
+export const RESIZING = -1;
+
 export interface Owners {
-  /** Pixels across; 0: nothing recorded. */
+  /** Pixels across; 0: nothing recorded; or RESIZING. */
   readonly size: number;
   readonly rows: ReadonlyMap<number, string>;
   /** Row number or `base` → hash of its texels. */

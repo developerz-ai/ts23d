@@ -111,18 +111,22 @@ describe('t3d concept spends like t3d neural run', () => {
       expect([p.bought, asked]).toEqual([[], 1]);
     });
 
-  it('an image that is gone after it was counted as saved is not bought unpriced', async () => {
+  it('an image that goes after it was counted as saved: not bought unpriced, not reported as there', async () => {
     const { file, neural, p, adapter } = await filled('gone');
     // One is missing and is priced; while that happens a branch switch removes the other.
     const [first = ''] = await readdir(neural);
     await rm(join(neural, first), { recursive: true });
-    const gone = async () => {
+    const estimate = async () => {
       await rm(neural, { recursive: true });
       return 30;
     };
-    const r = await runs(file, { ...adapter, estimate: gone });
-    expect(r.images.map((i) => i.cached).toSorted()).toEqual([false, true]);
+    await expect(runs(file, { ...adapter, estimate })).rejects.toThrow(
+      /T3D_NEURAL_FAILED: crate: the saved image .* was removed.*not bought again/,
+    );
     expect(p.bought).toHaveLength(1);
+    // The rerun prices it, and what the first run bought is there.
+    const r = await runs(file, adapter);
+    expect(r.images.map((i) => i.cached).toSorted()).toEqual([false, true]);
   });
 
   it('two briefs in one command share one limit', async () => {

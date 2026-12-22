@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from 'bun:test';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Asset, compile, defineAsset } from '../core/index.ts';
@@ -15,7 +15,7 @@ import {
 import { box } from '../primitives/index.ts';
 import { parseArgs } from './args.ts';
 import { buildOne } from './build-one.ts';
-import { stoppedAfter } from './fixture-stopped.ts';
+import { inFresh, killedAfter } from './fixture-stopped.ts';
 import { runSheets } from './run-sheets.ts';
 import { rowBytes } from './sheet-owners.ts';
 
@@ -150,24 +150,40 @@ it('a GLB never waits for its row: the shared sheet shows it once the asset is b
   expect(Object.keys((await ownersOf(out)).texels)).toEqual([`${ROW + 4}`, `${ROW + 5}`, 'base']);
 }, 60000);
 
-it('stopped between the maps and their record: the edited material, put back, is painted again', async () => {
-  const put = materialSnapshot();
-  const edited = (roughness: number): Asset =>
-    crate('sheets_edited', defineMaterial({ id: 'sheets_edited', roughness, row: 8 }));
-  try {
-    const out = await build([edited(0.2)]);
-    const row = await texelsAt(out, [ROW + 8]);
-    put();
-    const rough = edited(0.9);
-    await stoppedAfter('trim_sheet_orm.png', () => build([rough], [], out));
-    expect(await texelsAt(out, [ROW + 8])).not.toEqual(row);
-    put();
-    await build([edited(0.2)], [], out);
-    expect(await texelsAt(out, [ROW + 8])).toEqual(row);
-  } finally {
-    put();
-  }
-}, 60000);
+/** Code of a process that builds `edited(roughness)` beside `rock` into `out`. */
+const editedBuild = (out: string, roughness: number, size: number): string =>
+  `const { box, defineAsset, defineMaterial } = await load('../index.ts');
+const [{ buildOne }, { parseArgs }, { runSheets }] = await Promise.all(['build-one.ts', 'args.ts', 'run-sheets.ts'].map(load));
+defineMaterial({ id: 'sheets_granite', roughness: 0.9, row: 4 });
+const strip = defineMaterial({ id: 'sheets_edited', roughness: ${roughness}, row: 8 });
+const asset = defineAsset({ name: 'sheets_edited', kind: 'prop', budget: { triangles: [12, 12, 12] },
+  build: (ctx) => ctx.part('body', box({ size: [1, 1, 1], color: [1, 1, 1], strip })) });
+const args = parseArgs(['build', 'x.ts', '--no-shot', '--sheet-size', '${size}', '--out', ${JSON.stringify(out)}]);
+await buildOne(asset, args, runSheets(args));`;
+const edited = (roughness: number): Asset =>
+  crate('sheets_edited', defineMaterial({ id: 'sheets_edited', roughness, row: 8 }));
+const drafts = async (out: string) => (await readdir(out)).filter((f) => f.startsWith('.'));
+
+for (const [what, roughness, size, at] of [
+  ['its material was edited, and is put back', 0.9, 512, 'trim_sheet_orm.png'],
+  ['the sheet was changing its size', 0.2, 1024, 'trim_sheet_albedo.png'],
+] as const)
+  it(`killed between the maps and their record while ${what}: the next process paints it again`, async () => {
+    const put = materialSnapshot();
+    try {
+      // Another asset's row is on it too, which a sheet of this size is asked to keep.
+      const out = await build([rock, edited(0.2)]);
+      const rows = await texelsAt(out, [ROW + 4, ROW + 8]);
+      await killedAfter(at, editedBuild(out, roughness, size));
+      expect(await texelsAt(out, [ROW + 4, ROW + 8])).not.toEqual(rows);
+      expect(await drafts(out)).not.toEqual([]);
+      await inFresh(editedBuild(out, 0.2, 512));
+      expect(await texelsAt(out, [ROW + 4, ROW + 8])).toEqual(rows);
+      expect(await drafts(out)).toEqual([]);
+    } finally {
+      put();
+    }
+  }, 120_000);
 
 it("keeps another run's row as it is on disk, whether this run knows its material or an old one", async () => {
   const put = materialSnapshot();

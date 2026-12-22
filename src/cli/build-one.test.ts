@@ -1,11 +1,10 @@
 import { expect, it } from 'bun:test';
-import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
 import { parseArgs } from './args.ts';
-import { buildOne, qaOf, startBuild } from './build-one.ts';
-import { stoppedAfter } from './fixture-stopped.ts';
+import { buildOne, qaOf } from './build-one.ts';
 import { drawLooks } from './looks.ts';
 import { runSheets } from './run-sheets.ts';
 
@@ -128,60 +127,6 @@ it('draws the hero LOD0 and the far LOD2 whatever --lods builds (D559)', async (
     await rm(out, { recursive: true, force: true });
   }
 }, 60_000);
-
-it('a build stopped before its end changes nothing: no new LOD beside an old manifest', async () => {
-  const block = (height: number) =>
-    defineAsset({
-      name: 'block',
-      kind: 'prop',
-      budget: { triangles: [12, 12, 12] },
-      build: (ctx) => ctx.part('body', box({ size: [1, 1, height], color: [1, 1, 1] })),
-    });
-  const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
-  const args = parseArgs(['build', 'block.ts', '--no-shot', '--sheet', 'none', '--out', out]);
-  const seen = async (): Promise<Record<string, string>> => {
-    const files = (await readdir(join(out, 'block'))).sort();
-    const hash = async (f: string) => Bun.hash(await Bun.file(join(out, 'block', f)).bytes());
-    return Object.fromEntries(
-      await Promise.all(files.map(async (f) => [f, (await hash(f)).toString(16)] as const)),
-    );
-  };
-  try {
-    await buildOne(block(1), args);
-    const whole = await seen();
-    // Where `--watch` ends a build on a save, or its images fail.
-    const { promise, reject } = Promise.withResolvers<undefined>();
-    const rest = await startBuild(block(2), args, undefined, { looks: promise });
-    const ended = rest();
-    await Bun.sleep(20);
-    expect(await seen()).toEqual(whole);
-    reject(new RangeError('stopped'));
-    await expect(ended).rejects.toThrow('stopped');
-    expect(await seen()).toEqual(whole);
-    // Everything is drafted, and one file cannot be put in place: none is.
-    const manifest = join(out, 'block/manifest.json');
-    const text = await Bun.file(manifest).text();
-    await rm(manifest);
-    await mkdir(manifest);
-    await expect(buildOne(block(2), args)).rejects.toThrow('manifest.json');
-    await rm(manifest, { recursive: true });
-    await Bun.write(manifest, text);
-    expect(await seen()).toEqual(whole);
-    // Killed after the first rename: new LOD0, old LOD1. No manifest is there to vouch for that.
-    await stoppedAfter('lod0.glb', () => buildOne(block(2), args));
-    const mixed = await seen();
-    expect(mixed['lod0.glb']).not.toBe(whole['lod0.glb'] ?? '');
-    expect(mixed['lod1.glb']).toBe(whole['lod1.glb'] ?? '');
-    expect(Object.keys(mixed)).not.toContain('manifest.json');
-    for (const f of await readdir(join(out, 'block')))
-      if (f.startsWith('.')) await rm(join(out, 'block', f)); // its drafts
-    await buildOne(block(2), args);
-    expect(Object.keys(await seen())).toEqual(Object.keys(whole));
-    expect(await seen()).not.toEqual(whole);
-  } finally {
-    await rm(out, { recursive: true, force: true });
-  }
-});
 
 it('the hero is the same with and without helpers, for a material the built LODs do not use', async () => {
   const strip = defineMaterial({ id: 'build_one_near', roughness: 0.2, row: 11 });

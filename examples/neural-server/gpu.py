@@ -105,10 +105,9 @@ class GpuLease:
         if self.fd is None:
             return
         fd, self.fd = self.fd, None
-        try:
+        with contextlib.suppress(OSError):  # only a note: the next holder writes its own over it
             os.ftruncate(fd, 0)
-        finally:
-            os.close(fd)  # which gives up the lock
+        os.close(fd)  # which gives up the lock
 
 
 def wait_for_vram(

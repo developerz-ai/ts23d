@@ -1,12 +1,11 @@
 // meshy-task.ts against the fake API: a create is never repeated blindly, a lost reply is
-// resolved by listing, and a refused download says whether a rerun costs anything.
+// resolved by listing, and every wait ends with the job. Downloads: meshy-download.test.ts.
 
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
 import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
-import { echoIdentity, echoMismatch } from './meshy-echo.ts';
-import { FAKE_API, FAKE_CDN, fakeMeshy } from './meshy-fake.ts';
+import { FAKE_API, fakeMeshy } from './meshy-fake.ts';
 import { meshyTasks } from './meshy-task.ts';
 import { memoryPending, type PendingStore } from './pending-store.ts';
 import { deadlineIn } from './wire.ts';
@@ -70,7 +69,6 @@ describe('meshy tasks: a create is never repeated blindly', () => {
     api.script.drop = 1;
     await err(go(blind));
     expect((await err(go(blind))).message).toContain('cannot be told from another request');
-    expect(echoIdentity({ id: 'new-0' }, BODY)).toBe(false);
     // A task that echoes this request's prompt is this request's.
     api.script.lists = [
       [{ id: 'old-9' }],
@@ -101,29 +99,45 @@ describe('meshy tasks: a create is never repeated blindly', () => {
     expect(e.fix).toContain('entry');
     expect(api.posts('v2/text-to-3d').length).toBe(1);
     expect(api.seen.some((x) => x.url.endsWith('/theirs'))).toBe(false);
-    // The same listing echoing OUR request is adopted; a data-URI upload is never compared.
-    expect(
-      echoMismatch({ id: 'x', prompt: 'a grey wolf', ai_model: 'latest' }, body),
-    ).toBeUndefined();
-    expect(echoMismatch({ id: 'x', image_url: 'https://cdn/y.png' }, BODY)).toBeUndefined();
-    expect(echoMismatch({ id: 'x' }, body)).toBeUndefined();
   });
 
-  test('the rerun lists: several newer tasks → refused, naming them; none → posted again', async () => {
+  test('the rerun lists: several newer tasks → refused, naming them', async () => {
     const pending = memoryPending();
     api.script.lists = [[{ id: 'old-9' }], [{ id: 'b' }, { id: 'a' }, { id: 'old-9' }]];
     api.script.drop = 1;
     await err(go(pending));
     const e = await err(go(pending));
-    expect([
-      e.message.includes('b, a'),
-      e.fix.includes('delete that directory only if none is'),
-    ]).toEqual([true, true]);
+    expect([e.message.includes('b, a'), e.fix.includes('only if none is, delete')]).toEqual([
+      true,
+      true,
+    ]);
     expect(api.posts(PATH).length).toBe(1);
-    // Nothing newer than the marker: the POST never arrived, so creating is safe.
+  });
+
+  test('none newer is listed: posted again only once it would be, and by the same account', async () => {
+    const pending = memoryPending();
     api.script.lists = [[{ id: 'old-9' }]];
+    api.script.drop = 1;
+    await err(go(pending));
+    const [key = '', mark = ''] = [...pending.map].flat();
+    const at = Number(/~(\d+)$/.exec(mark)?.[1]);
+    expect(Math.abs(Date.now() - at)).toBeLessThan(60_000);
+    const rerun = (marker: string, lists: unknown[][]) => {
+      pending.set(key, marker);
+      api.script.lists = lists;
+      return go(pending);
+    };
+    // Just made: a list may lag behind. An older t3d wrote no time: nobody can tell.
+    for (const m of [mark, mark.replace(/~.*/, '')]) {
+      const e = await err(rerun(m, [[{ id: 'old-9' }]]));
+      expect(e.message).toContain('no task of it is listed');
+      expect([e.fix.includes('write its id into'), e.fix.includes('delete')]).toEqual([true, true]);
+    }
+    const old = mark.replace(/~.*/, `~${at - 11 * 60_000}`);
+    expect((await err(rerun(old, [[]]))).message).toContain("another account's");
+    expect([api.posts(PATH).length, pending.map.size]).toEqual([1, 1]);
     api.script.polls = [done];
-    expect((await go(pending)).resumed).toBe(false);
+    expect((await rerun(old, [[{ id: 'old-9' }], [{ id: 'old-9' }]])).resumed).toBe(false);
     expect(api.posts(PATH).length).toBe(2);
   });
 
@@ -254,46 +268,4 @@ test('the API key goes to https only (or this machine), and the server is quoted
   api.script.create = [{ status: 400, body: { message: 'key msy_fake says: image too small' } }];
   const e = await err(go());
   expect(e.message).toContain('(key … says: image too small)');
-});
-
-describe('meshy tasks: downloads', () => {
-  const url = `${FAKE_CDN}/out/model.glb?Signature=secret`;
-  test('an expired signed URL on a fresh task → pending kept, rerun resumes at no charge', async () => {
-    const pending = memoryPending();
-    const t = tasks(pending);
-    api.script.polls = [done];
-    const step = await t.run(PATH, BODY, 'image-to-3d', deadlineIn(5000));
-    api.script.fileStatus = 403;
-    const e = await err(t.download(url, 'model_urls.glb', [step], deadlineIn(5000)));
-    expect([e.fix.includes('no new charge'), e.message.includes('secret')]).toEqual([true, false]);
-    expect([...pending.map.values()]).toEqual(['i-1']);
-  });
-
-  test('the same on a resumed task → the id is KEPT (expiry is a guess); recreating is an explicit delete', async () => {
-    const pending = memoryPending();
-    api.script.polls = [done, done];
-    await go(pending);
-    const t = tasks(pending);
-    const step = await t.run(PATH, BODY, 'image-to-3d', deadlineIn(5000));
-    expect(step.resumed).toBe(true);
-    api.script.fileStatus = 404;
-    const e = await err(t.download(url, 'model_urls.glb', [step], deadlineIn(5000)));
-    // No silent repeat charge: the rerun resumes; only deleting the entry by hand creates anew.
-    expect([e.fix.includes('no new charge'), e.fix.includes('delete entry')]).toEqual([true, true]);
-    expect(e.fix).toContain('charged');
-    expect(pending.map.size).toBe(1);
-  });
-
-  test('one that the job’s time does not reach is not started, and costs nothing to resume', async () => {
-    const e = await err(tasks().download(url, 'model_urls.glb', [], { left: () => -1 }));
-    expect(e.message).toContain('not sent');
-    expect(e.fix).toContain('raise jobTimeoutMs');
-    expect(api.seen).toEqual([]);
-  });
-
-  test('downloads carry no API key', async () => {
-    const t = tasks();
-    expect((await t.download(url, 'model_urls.glb', [], deadlineIn(5000))).length).toBe(GLB.length);
-    expect(api.seen.at(-1)?.auth).toBeUndefined();
-  });
 });

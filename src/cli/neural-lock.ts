@@ -2,12 +2,13 @@
 // there meets them, whatever its home, temp folder or spelling of the path. One covers the folder
 // (the cap, the recovery of an unfinished key and the rename are one step), one each paid request
 // (it is looked up, bought and saved by one run at a time). Without a lock nothing is written or
-// bought. The leading dot keeps them out of the keys, a watch and an engine's import.
+// bought.
 
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Ts23dError } from '../core/index.ts';
 import { withLock } from './file-lock.ts';
+import { clearDrafts, FOLDER_LOCK, requestLock } from './scratch.ts';
 
 /** Longer than any adapter's own job timeout. */
 const PAID_GIVE_UP_MS = 2 * 3_600_000;
@@ -35,12 +36,15 @@ async function locked<T>(
 export const withCacheLock = <T>(dir: string, task: () => Promise<T>): Promise<T> =>
   locked(
     dir,
-    '.t3d.lock',
+    FOLDER_LOCK,
     {
       giveUpMs: 300_000,
       gaveUp: () => failed(`${dir} has been written by another t3d for 5 minutes`, 'end it'),
     },
-    task,
+    async () => {
+      await clearDrafts(dir);
+      return task();
+    },
   );
 
 /** Run `task` while no other t3d buys the request `key` for `dir`. */
@@ -52,7 +56,7 @@ export const withPurchaseLock = <T>(
 ): Promise<T> =>
   locked(
     dir,
-    `.t3d-${key.slice(0, 16)}.lock`,
+    requestLock(key),
     {
       giveUpMs: PAID_GIVE_UP_MS,
       gaveUp: () =>

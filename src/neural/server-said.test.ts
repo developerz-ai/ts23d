@@ -64,6 +64,9 @@ describe('a key the server repeats', () => {
     const good = http({ status: 'done', server: `rig ${KEY}`, outputs });
     const run = await runJob(httpAdapter({ ...o, fetch: good.fetch }), job);
     expect(run.server).toBe('rig …');
+    // Also where no `runJob` is around it to clean what comes out.
+    const bare = httpAdapter({ ...o, fetch: good.fetch });
+    expect((await bare.run(job)).server).toBe('rig …');
     // The model's name is the server's too, and in front of every one of these messages.
     for (const id of [KEY, `m-${KEY}`]) {
       waits.length = 0;

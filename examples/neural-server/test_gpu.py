@@ -122,10 +122,20 @@ def test_a_card_whose_holder_cannot_be_noted_is_given_back(fake_gpu: Path, monke
         m.setattr(os, "pwrite", full)
         with pytest.raises(OSError, match="No space left"):
             lease.acquire(0.2)
-    lease.release()  # holds nothing
     after = GpuLease("the next one")
     after.acquire(0.2)
-    after.release()
+    lease.release()  # holds nothing, and takes nothing from the next one
+    with pytest.raises(GpuBusy):
+        GpuLease("a third").acquire(0.1)
+
+    def broken(*_: object) -> None:
+        raise OSError(5, "Input/output error")
+
+    monkeypatch.setattr(os, "ftruncate", broken)
+    after.release()  # its note cannot be cleared: no reason to end the worker, or to keep the card
+    monkeypatch.undo()
+    lease.acquire(0.2)
+    lease.release()
 
 
 def test_gpu_lease_helper_serialises_and_frees_on_exit(fake_gpu: Path) -> None:

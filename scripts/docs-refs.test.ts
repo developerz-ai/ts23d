@@ -72,6 +72,11 @@ describe('docs-refs: a reference that no longer resolves', () => {
       "```ts\nimport t3d from '@developerz.ai/ts23d';\n```",
       'has no default export',
     ],
+    [
+      'a default import beside a named one',
+      "```ts\nimport t3d, { box } from '@developerz.ai/ts23d';\n```",
+      'has no default export',
+    ],
     ['a function', 'call `boxes(ctx)`', '`boxes` is nowhere in the code'],
   ])('%s', (_, text, message) => {
     const found = at(text);
@@ -159,6 +164,11 @@ describe('docs-refs: reading', () => {
       ['a.md'],
     ],
     ['a bracket inside a quoted attribute', '<a title="a > b" href="gone.md">x</a>', ['gone.md']],
+    [
+      'an attribute that quotes another',
+      `<a title='a > b href="gone.md"' href="here.md">x</a>`,
+      ['here.md'],
+    ],
     ['a comparison is not a tag', 'a < b src=c.png and `<img src="d.png">`', []],
   ])('links: %s', (_, text, targets) => {
     expect(linksOf(text).map((l) => l.target)).toEqual(targets);

@@ -14,7 +14,7 @@ import {
   type NeuralResult,
   type NeuralTask,
 } from '../core/index.ts';
-import { bytesHoldSecret, clean, cleanDeep, holdsSecret } from './secrets.ts';
+import { bytesHoldSecret, clean, cleanDeep, holdsSecret, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
 import { causeOf, failed, fault, invalid, withoutSecrets } from './wire-errors.ts';
@@ -231,7 +231,7 @@ export async function runJob<T extends NeuralTask>(
   } catch (e) {
     if (isTs23dError(e)) throw withoutSecrets(e);
     throw fault('T3D_NEURAL_FAILED', {
-      cause: `${adapter.id} ${job.task}: ${e instanceof Error ? e.message : String(e)}`,
+      cause: `${adapter.id} ${job.task}: ${said(causeOf(e))}`,
       fix: `check the ${adapter.id} adapter and its server log`,
     });
   }

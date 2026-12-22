@@ -13,7 +13,7 @@
 import type { Mesh } from '../core/index.ts';
 import { canonicalJson, NEURAL_CONTRACT } from './adapter.ts';
 import { writeMeshGlb } from './glb-write.ts';
-import { bytesHoldSecret, keepUrl } from './secrets.ts';
+import { bytesHoldSecret, keepUrl, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import { validateOutputs } from './validate.ts';
 import { DEFAULT_MAX_BYTES, type WireReply } from './wire.ts';
@@ -176,7 +176,7 @@ async function post(o: RefineOptions, init: RefineHttpInit): Promise<Uint8Array>
     throw fault('T3D_REFINE_FAILED', {
       cause: signal.aborted
         ? `${at} did not answer within ${ms} ms`
-        : `no answer from ${at} (${String(e).replaceAll(o.endpoint, at)})`,
+        : `no answer from ${at} (${said(String(e).replaceAll(o.endpoint, at))})`,
       fix: `start your local model server at ${at} (see docs/idea/21-import.md › Refine), raise the timeoutMs option (now ${ms}), or pass offline: true`,
     });
   }

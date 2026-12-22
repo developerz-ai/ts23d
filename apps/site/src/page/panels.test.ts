@@ -57,6 +57,12 @@ test('every address in a source is a link, named by its host; the rest stays tex
   expect(linked('(https://a.example/a(b(c)d)e)').text).toContain(
     'href="https://a.example/a(b(c)d)e"',
   );
+  for (const [text, at] of [
+    ['https://a.example/a(b)(', 'a(b)'],
+    ['https://a.example/a(b(c)', 'a(b(c)'],
+    ['https://a.example/a(b).', 'a(b)'],
+  ] as const)
+    expect(linked(text).text).toContain(`href="https://a.example/${at}"`);
   expect(linked('https://a.example/file(name').text).toContain(
     'href="https://a.example/file(name"',
   );

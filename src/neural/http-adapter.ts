@@ -10,7 +10,13 @@
 // short outage while polling does not give it up (wirePoll). What the server says about a refusal
 // (`{ error }`) is in the error, and like all it says without a credential (secrets.ts).
 
-import { isNeuralTask, NEURAL_TASKS, type NeuralOutput, type NeuralTask } from '../core/index.ts';
+import {
+  isNeuralTask,
+  NEURAL_MIMES,
+  NEURAL_TASKS,
+  type NeuralOutput,
+  type NeuralTask,
+} from '../core/index.ts';
 import {
   inputsOf,
   listedModels,
@@ -22,7 +28,7 @@ import {
   taskResult,
 } from './adapter.ts';
 import { sentHeaders, serverUrl } from './credential-url.ts';
-import { clean, plainId } from './secrets.ts';
+import { clean, plainId, said } from './secrets.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -34,6 +40,7 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
+import { invalid } from './wire-errors.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export interface HttpAdapterOptions {
@@ -63,7 +70,7 @@ export function waitMessage(
   if (s?.['status'] !== 'queued') return undefined;
   const pos = s['position'];
   const ahead = typeof pos === 'number' && pos > 0 ? ` (${pos} ahead)` : '';
-  const why = typeof s['waiting'] === 'string' ? `: ${s['waiting']}` : '';
+  const why = typeof s['waiting'] === 'string' ? `: ${said(s['waiting'])}` : '';
   return ahead || why ? `job ${jid} queued${ahead}${why}` : undefined;
 }
 
@@ -73,7 +80,7 @@ function modelOf(v: unknown, url: string): NeuralModelInfo {
   const m = (v ?? {}) as Record<string, unknown>;
   if (typeof m['id'] !== 'string' || !isNeuralTask(m['task']))
     failed(
-      `${url}/v1/models lists ${JSON.stringify(v)}`,
+      `${url}/v1/models lists ${said(JSON.stringify(v))}`,
       'each model needs a string id and a task from NEURAL_TASKS',
     );
   const w = m['weightsSha256'];
@@ -86,13 +93,18 @@ function modelOf(v: unknown, url: string): NeuralModelInfo {
   };
 }
 
-function outputsOf(v: unknown, url: string): NeuralOutput[] {
+function outputsOf(v: unknown, url: string, task: NeuralTask): NeuralOutput[] {
   if (!Array.isArray(v))
     return failed(`${url}: job done without outputs`, 'return outputs: [{ mime, data }]');
-  return v.map((o: { mime?: unknown; data?: unknown }, i) => ({
-    mime: String(o?.mime ?? ''),
-    bytes: fromBase64(String(o?.data ?? ''), `${url} output ${i}`),
-  }));
+  return v.map((o: { mime?: unknown; data?: unknown }, i) => {
+    const mime = String(o?.mime ?? '');
+    if (!NEURAL_MIMES[task].includes(mime))
+      invalid(
+        `${url}: ${task} output ${i} is '${said(mime)}'`,
+        `return one of ${NEURAL_MIMES[task].join(', ')}`,
+      );
+    return { mime, bytes: fromBase64(String(o?.data ?? ''), `${url} output ${i}`) };
+  });
 }
 
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
@@ -167,19 +179,20 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         told = waiting;
         if (status === 'failed')
           failed(
-            `${url} job ${jid} (${model.id}) failed: ${String(s?.['error'] ?? 'no reason given')}`,
+            `${url} job ${jid} (${model.id}) failed: ${said(s?.['error'] ?? 'no reason given')}`,
             `read the model server log for job ${jid}; check the request fits ${model.id} (vram ${model.vramGb ?? '?'} GB)`,
           );
         if (status === 'done') {
-          const outputs = outputsOf(s?.['outputs'], url);
+          const outputs = outputsOf(s?.['outputs'], url, job.task);
           const result = taskResult(job.task, outputs, Number(s?.['score']));
-          const server = typeof s?.['server'] === 'string' ? { server: s['server'] } : {};
+          const server =
+            typeof s?.['server'] === 'string' ? { server: clean(said(s['server'])) } : {};
           return { result, model, ...server };
         }
         const left = deadline.left();
         if (left <= 0)
           failed(
-            `${url} job ${jid} not done within ${jobMs} ms (status ${String(status)})`,
+            `${url} job ${jid} not done within ${jobMs} ms (status ${said(status)})`,
             `raise jobTimeoutMs (now ${jobMs}) or check the server queue`,
           );
         await pause(Math.min(pollMs, left));

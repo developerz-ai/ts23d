@@ -12,7 +12,6 @@ import { sentHeaders } from './credential-url.ts';
 import type { KeyLease, Lease, LeaseReportState } from './key-lease.ts';
 import { retryAfterMs, type WireFetch, type WireInit, type WireReply } from './wire.ts';
 import { readBody } from './wire-body.ts';
-import { didNothing } from './wire-errors.ts';
 
 /** Largest error body read to classify a 400, bytes. */
 const ERROR_MAX_BYTES = 64 * 1024;
@@ -59,11 +58,8 @@ export function leasedFetch(
   scope: LeaseScope,
   now: () => number = Date.now,
 ): WireFetch {
-  const unmoved = (e: unknown): never => {
-    throw didNothing(e);
-  };
   const send = async (url: string, init: WireInit): Promise<{ l: Lease; r: WireReply }> => {
-    const l = await lease.get(scope.pin, init.signal).catch(unmoved);
+    const l = await lease.get(scope.pin, init.signal);
     scope.used = l.accountId;
     const value = l.authScheme === 'bearer' ? `Bearer ${l.credential}` : l.credential;
     const headers = { ...init.headers, ...sentHeaders({ [l.authHeader]: value }) };
@@ -83,7 +79,7 @@ export function leasedFetch(
       ...(v.retryAfter === undefined ? {} : { retryAfterSeconds: v.retryAfter }),
       detail: `platform answered HTTP ${s.r.status}`,
     };
-    await lease.report(s.l, said, init.signal).catch(unmoved);
+    await lease.report(s.l, said, init.signal);
     return { swap: true, reply: v.reply };
   };
   return async (url, init) => {

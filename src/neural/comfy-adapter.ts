@@ -19,7 +19,7 @@ import {
   taskResult,
 } from './adapter.ts';
 import { sentHeaders, serverUrl } from './credential-url.ts';
-import { plainId } from './secrets.ts';
+import { plainId, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   checkWire,
@@ -95,7 +95,7 @@ function nodeError(entry: ComfyEntry): string {
     const [kind, body] = Array.isArray(m) ? (m as unknown[]) : [];
     return kind === 'execution_error' && typeof body === 'object' && body !== null;
   })?.[1];
-  return hit ? `: ${String(hit['node_type'])}: ${String(hit['exception_message']).trim()}` : '';
+  return hit ? `: ${said(hit['node_type'])}: ${said(hit['exception_message']).trim()}` : '';
 }
 
 interface ComfyImage {

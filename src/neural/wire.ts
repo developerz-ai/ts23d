@@ -5,7 +5,7 @@
 // has the request before the transport (`send`, below whatever leases a key for it): nothing, above
 // all no paid create, leaves once the time is up, however late a wait ends. Nothing else is asked
 // again here: a POST may have been acted on (status polls: wire-poll.ts). Redirects
-// are refused unless a download asks to follow them: fetch would hand an x-api-key, and on a
+// are refused (a download follows them itself, wire-download.ts): fetch would hand an x-api-key, and on a
 // 307/308 the job with its input files, to whatever host the redirect names. Network failures and
 // HTTP errors are T3D_NEURAL_FAILED with a fix naming the endpoint (or the caller's `statusFix` /
 // `downFix`); a reply of the wrong type or size is T3D_NEURAL_OUTPUT_INVALID. Errors never carry
@@ -13,10 +13,20 @@
 // runs wherever fetch, AbortSignal and atob/btoa exist.
 
 import { isTs23dError } from '../core/index.ts';
-import { keepHeaders, keepUrl, quote } from './secrets.ts';
+import { keepHeaders, keepUrl, quote, said, saidAddress } from './secrets.ts';
 import { readBody, serverSaid } from './wire-body.ts';
-import { fault, invalid, refusal, shown, unanswered, unsent } from './wire-errors.ts';
+import {
+  didNothing,
+  fault,
+  invalid,
+  refusal,
+  shown,
+  turnedDown,
+  unanswered,
+  unsent,
+} from './wire-errors.ts';
 
+export { fromBase64, toBase64 } from './base64.ts';
 export { failed, httpStatus } from './wire-errors.ts';
 
 /** A structural subset of fetch's init and Response (no DOM lib needed). */
@@ -25,8 +35,8 @@ export interface WireInit {
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array;
   readonly signal?: WireSignal;
-  /** fetch's redirect mode: 'follow' for a download that carries no key, else never that. */
-  readonly redirect?: 'follow' | 'error' | 'manual';
+  /** fetch's redirect mode: never 'follow'. */
+  readonly redirect?: 'error' | 'manual';
 }
 /** An AbortSignal, typed structurally: consumers may compile without the DOM lib. */
 export interface WireSignal {
@@ -57,11 +67,11 @@ export interface WireOptions {
   /** The end of the job this request belongs to: HTTP 429 is waited out until then, and nothing is
    *  sent after it. Without one, a 429 is an error at once. */
   readonly deadline?: Deadline;
-  /** Around the transport, for what a request waits for before it can leave: a leased key. The
-   *  `send` it gets is the last to see the request, and refuses one whose time is up. */
+  /** Around the transport: what a request waits for before it can leave (a leased key), or where it
+   *  goes on to (a download's redirects). The `send` it gets is the last to see the request, and refuses one whose time is up. */
   readonly through?: (send: WireFetch) => WireFetch;
-  /** Follow redirects: only for a download without a key (a CDN may answer with one). */
-  readonly followRedirects?: boolean;
+  /** The URL is a server's words too: the address of a file it made. */
+  readonly theirs?: boolean;
   /** First 429 backoff, ms, doubled per retry up to 30 s. Default 1000. */
   readonly backoffMs?: number;
   /** A fix per HTTP status, e.g. { 403: 'grant the key the generate:media scope' }. */
@@ -133,6 +143,8 @@ export const deadlineIn = (ms: number, option?: string): Deadline => {
   const until = Date.now() + ms;
   return { left: () => until - Date.now(), ...(option ? { option } : {}) };
 };
+/** The time of day, for what is written down (the clock is read in this file alone). */
+export const nowMs = (): number => Date.now();
 const raise = (d: Deadline): string => `run again, or raise ${d.option ?? 'jobTimeoutMs'}`;
 
 /** One request → body bytes and content type; `types` are the accepted content-type prefixes. */
@@ -180,7 +192,7 @@ async function attempt(
   const headers = o.headers ?? {};
   keepHeaders(headers);
   keepUrl(url);
-  const at = shown(url);
+  const at = o.theirs ? saidAddress(url, shown(url)) : shown(url);
   const type0 = isRaw(body) ? body.type : 'application/json';
   const init: WireInit = {
     method: body === undefined ? 'GET' : 'POST',
@@ -191,9 +203,9 @@ async function attempt(
     },
     ...(body === undefined ? {} : { body: isRaw(body) ? body.raw : JSON.stringify(body) }),
     signal,
-    redirect: o.followRedirects ? 'follow' : 'manual',
+    redirect: 'manual',
   };
-  let gone = false; // it may have been acted on from here on
+  let gone = false; // it may have been acted on: sent, and not turned down
   const inTime = (): void => {
     if (o.deadline && o.deadline.left() <= 0)
       unsent(`${what} ${at}: not sent, the job's time was up`, raise(o.deadline));
@@ -203,7 +215,9 @@ async function attempt(
     // Given up already: this answer is heard by nobody, but a create sent now would be paid.
     if (signal.aborted) unsent(`${what} ${at}: not sent within ${ms} ms`, 'run again');
     gone = true;
-    return (o.fetch ?? defaultFetch)(to, i);
+    const r = await (o.fetch ?? defaultFetch)(to, i);
+    gone = !turnedDown(r.status);
+    return r;
   };
   inTime(); // no key is leased for nothing
   const go = o.through?.(send) ?? send;
@@ -211,17 +225,17 @@ async function attempt(
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );
   const down = (e: unknown): never => {
-    // An injected fetch (the key router) may refuse with its own coded error and fix: keep it.
-    if (isTs23dError(e)) throw e;
+    // What is around the transport (the key router) may refuse with its own error and fix: keep it.
+    if (isTs23dError(e)) throw gone ? e : didNothing(e);
     if (signal.aborted && !gone)
       return unsent(
         `${what} ${at}: not sent within ${ms} ms, no key was leased in time`,
         'run again',
       );
-    const said = (e instanceof Error ? e.message : String(e)).replaceAll(url, at);
+    const why = said((e instanceof Error ? e.message : String(e)).replaceAll(url, at));
     const cut = o.deadline && ms < o.timeoutMs ? raise(o.deadline) : undefined;
     return unanswered(
-      `${what} ${at}: ${signal.aborted ? `no reply within ${ms} ms` : said}`,
+      `${what} ${at}: ${signal.aborted ? `no reply within ${ms} ms` : why}`,
       signal.aborted && cut
         ? cut
         : `${o.downFix ?? `start the model server at ${at} and check its log`}, or raise timeoutMs (now ${o.timeoutMs})`,
@@ -237,10 +251,10 @@ async function attempt(
       'set the URL in the adapter to the final address (`curl -I` on this one shows it): a job and its key go nowhere else',
     );
   if (!res.ok) {
-    const said = o.quoteErrors ? await Promise.race([serverSaid(res), late]).catch(() => '') : '';
+    const words = o.quoteErrors ? await Promise.race([serverSaid(res), late]).catch(() => '') : '';
     refusal(
       res.status,
-      `${what} ${at}: HTTP ${res.status}${said}`,
+      `${what} ${at}: HTTP ${res.status}${words}`,
       o.statusFix?.[res.status] ??
         `check the model server log at ${at}; HTTP ${res.status} means it refused or crashed on the job`,
     );
@@ -273,20 +287,6 @@ export async function wireJson(
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return invalid(`${what} ${shown(url)}: reply is not JSON`, 'the server must answer valid JSON');
-  }
-}
-
-export function toBase64(b: Uint8Array): string {
-  let s = '';
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
-export function fromBase64(s: string, what: string): Uint8Array {
-  try {
-    return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  } catch {
-    return invalid(`${what} is not base64`, 'encode output bytes as standard base64');
   }
 }
 

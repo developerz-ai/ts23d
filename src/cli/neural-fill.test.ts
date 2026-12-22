@@ -10,6 +10,7 @@ import { mockAdapter, type NeuralAdapter, requestKey } from '../neural/index.ts'
 import { resolveConfig } from './config.ts';
 import { coin as coinIn, paid } from './fixture-paid.ts';
 import { neuralRun } from './neural-cmd.ts';
+import { isScratch } from './scratch.ts';
 
 const dir = join(import.meta.dir, '../../tmp/cli-neural-fill-test');
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -95,23 +96,34 @@ describe('t3d neural run prices the model it runs', () => {
     expect(ran).toEqual(['mock-image', 'mock-image']);
   });
 
-  it('an output of other weights than were priced is not saved under their name', async () => {
-    const c = await coin('swapped', 'obol');
-    const p = paid(5, c.neural);
-    const { image } = Object.fromEntries(p.config.neural);
-    if (!image) throw new Error('the config binds image');
-    const adapter: NeuralAdapter = {
-      ...image.adapter,
-      run: async (job) => {
-        const run = await image.adapter.run(job);
-        return { ...run, model: { ...run.model, weightsSha256: 'f'.repeat(64) } };
-      },
-    };
-    const run = neuralRun(c.file, resolveConfig({ neural: { image: adapter } }), false);
-    await expect(run).rejects.toThrow(/T3D_NEURAL_FAILED: the model behind 'mock-image'.*changed/);
-    expect([p.bought, p.settled]).toEqual([['heads'], []]);
-    expect(await readdir(c.neural)).toEqual([]);
-  });
+  for (const [what, listed] of [
+    ['other weights than were priced', {}],
+    ['weights that models() does not list', { weightsSha256: undefined }],
+  ] as const)
+    it(`an output of ${what} is not saved under their name`, async () => {
+      const c = await coin(`swapped-${Object.keys(listed).length}`, 'obol');
+      const p = paid(5, c.neural);
+      const { image } = Object.fromEntries(p.config.neural);
+      if (!image) throw new Error('the config binds image');
+      const adapter: NeuralAdapter = {
+        ...image.adapter,
+        models: async () =>
+          (await image.adapter.models()).map(({ weightsSha256, ...m }) =>
+            'weightsSha256' in listed || !weightsSha256 ? m : { ...m, weightsSha256 },
+          ),
+        run: async (job) => {
+          const run = await image.adapter.run(job);
+          return { ...run, model: { ...run.model, weightsSha256: 'f'.repeat(64) } };
+        },
+      };
+      const run = neuralRun(c.file, resolveConfig({ neural: { image: adapter } }), false);
+      await expect(run).rejects.toThrow(
+        /T3D_NEURAL_FAILED: 'mock-image'.*not the model that ran.*ffff/,
+      );
+      expect([p.bought, p.settled]).toEqual([['heads'], []]);
+      // Nothing but the note of who paid: a rerun with this home fetches it at no charge.
+      expect((await readdir(c.neural)).filter((f) => !isScratch(f))).toEqual([]);
+    });
 });
 
 describe('t3d neural run follows a chain another run filled', () => {

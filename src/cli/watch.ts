@@ -13,6 +13,7 @@ import { entriesOf, isDir, statOf } from './entries.ts';
 import { SWITCHES, usage, VALUED } from './flags.ts';
 import { cliEntry } from './package-root.ts';
 import { importGraph, neuralOf } from './recipe-inputs.ts';
+import { isScratch } from './scratch.ts';
 
 /** The entries to rebuild for a set of changed files, in entry order. */
 export function dependants(
@@ -100,15 +101,17 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
       .filter(isDir);
   /** `d`, or the nearest folder above it that is there. */
   const existing = (d: string): string => (isDir(d) || dirname(d) === d ? d : existing(dirname(d)));
-  const notDraft = (d: string): boolean => !basename(d).startsWith('.');
   const follow = (): void => {
     const dirs = [
       ...roots.filter(isDir),
       ...roots.filter(isDir).flatMap(subdirs),
       ...entries.map(neuralOf),
-      // Each output's own folder: a record edited in place, or checked out again. A name that
-      // starts with a dot is one being written.
-      ...entries.map(neuralOf).filter(isDir).flatMap(subdirs).filter(notDraft),
+      // Each output's own folder: a record edited in place, or checked out again.
+      ...entries
+        .map(neuralOf)
+        .filter(isDir)
+        .flatMap(subdirs)
+        .filter((d) => !isScratch(basename(d))),
       ...[...graph.keys()].map((f) => existing(dirname(f))),
     ];
     const wanted = new Map<string, number>();
@@ -151,7 +154,8 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   };
   const changed = (files: readonly string[]): void => {
     // A draft or a lock beside an input is not one: a paid job may hold its lock for an hour.
-    for (const f of files.filter(notDraft)) pending.add(resolve(f));
+    for (const f of files.map((x) => resolve(x)))
+      if (graph.has(f) || !isScratch(basename(f))) pending.add(f);
     if (pending.size === 0) return;
     clearTimeout(timer);
     timer = setTimeout(flush, deps.debounceMs);

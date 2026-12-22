@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, relative } from 'node:path';
+import { delimiter, isAbsolute, join, relative } from 'node:path';
 import type { NeuralAdapter, NeuralJob } from './adapter.ts';
 import { blenderAdapter } from './blender-adapter.ts';
 import { cadAdapter } from './cad-adapter.ts';
@@ -95,7 +103,14 @@ describe('the program a name means is settled once, as spawn settles it', () => 
       return nodeExec(at, args, o);
     };
     await gltfpackAdapter({ exe: relative(process.cwd(), exe), exec }).models();
-    expect(ran).toEqual([exe]);
+    expect(ran.map((x) => [isAbsolute(x), realpathSync(x)])).toEqual([[true, realpathSync(exe)]]);
+    // Beside what a link leads to, as the system reads `..`, not beside the link.
+    put('else/bin', '6.6');
+    put('else', '1.5');
+    symlinkSync(join(home, 'else/bin'), join(home, 'link'));
+    put('.', '7.7');
+    const through = gltfpackAdapter({ exe: `${home}/link/../gltfpack` });
+    expect((await through.models())[0]?.tool?.version).toBe('1.5');
     expect(await resolveProgram('./no/such')).toBe('./no/such');
   });
 });

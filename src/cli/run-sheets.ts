@@ -35,7 +35,14 @@ import {
 import type { Args } from './args.ts';
 import { usage } from './flags.ts';
 import { withOutLock } from './out-lock.ts';
-import { type Owners, ownersFile, readOwners, rowBytes, texelsOf } from './sheet-owners.ts';
+import {
+  type Owners,
+  ownersFile,
+  RESIZING,
+  readOwners,
+  rowBytes,
+  texelsOf,
+} from './sheet-owners.ts';
 import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** A painted sheet to use as given, or the recipe (size) to paint each asset's own from. */
@@ -136,11 +143,14 @@ export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunS
       pngs = sheetPngs(whole);
       texels = texelsOf(whole, [...rows.keys()]);
     }
-    // The record first says of every row about to change that what it shows is not known, and last
-    // what it is: a run stopped between leaves rows that are painted again, never a false record.
+    // The record first says of every row about to change that what it shows is not known, or that the
+    // whole sheet is about to, and last what is there: a run stopped between leaves rows that are
+    // painted again, never a false record.
     const kept = new Map([...prior.texels].filter(([k, hash]) => texels.get(k) === hash));
-    if (kept.size < prior.texels.size)
-      await writeTogether([ownersFile(out, { ...prior, texels: kept })]);
+    if (prior.size && (!fits || kept.size < prior.texels.size))
+      await writeTogether([
+        ownersFile(out, { ...prior, size: fits ? prior.size : RESIZING, texels: kept }),
+      ]);
     await writeTogether([...sheetFiles(out, pngs), ownersFile(out, { size, rows, texels })]);
     return undefined;
   };

@@ -4,7 +4,7 @@
 // reads data[i].b64_json as PNG. Keys go in `headers` (the caller's, never the environment).
 // Servers that ignore `seed` are not reproducible: the committed cache is what makes the build so.
 
-import type { NeuralOutput } from '../core/index.ts';
+import { isTs23dError, type NeuralOutput } from '../core/index.ts';
 import {
   fieldsOf,
   inputsOf,
@@ -23,7 +23,7 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
-import { causeOf, refused } from './wire-errors.ts';
+import { causeOf, fault, refused } from './wire-errors.ts';
 
 export interface OpenAiImageOptions {
   /** API root without /v1, e.g. 'https://api.example.com' or 'http://127.0.0.1:8080'. */
@@ -84,7 +84,10 @@ export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
         response_format: 'b64_json',
       }).catch((e: unknown) => {
         if (!o.paid || refused(e)) throw e;
-        return failed(causeOf(e), `the image may have been made and billed: ${usage}`);
+        throw fault(isTs23dError(e) ? e.code : 'T3D_NEURAL_FAILED', {
+          cause: causeOf(e),
+          fix: `the image may have been made and billed: ${usage}`,
+        });
       })) as { data?: { b64_json?: unknown }[] } | null;
       const data = reply?.data;
       const support = `the endpoint must support response_format: b64_json${o.paid ? ` (this image was billed: ${usage})` : ''}`;

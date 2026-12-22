@@ -83,22 +83,24 @@ export const config = defineConfig({
 });
 ```
 
-Keys go in `headers`; the library never reads the environment. The headers are copied when the adapter is made and need `https` (or this machine). A key a server repeats, in any field or header of a reply, is blanked out of messages, model listings and records; a model or job id that holds one is refused. A header counts as a key when its name says so (`authorization`, `x-api-key`, `…-token`, …) or its value looks like one (a scheme such as `Bearer`, or 20 characters and more with letters and digits); give yours such a name.
+Keys go in `headers`; the library never reads the environment. The headers are copied when the adapter is made and need `https` (or this machine). The value of every header you set counts as a credential, whatever its name, but for the plain ones (`accept*`, `cache-control`, `connection`, `content-*`, `origin`, `pragma`, `user-agent`). When a server repeats one, in any field or header of a reply, it is blanked out of messages, model listings and records; one shorter than 8 characters cannot be blanked, so the server's whole text is withheld. An id that is a credential, or has a long one in it, is refused; so is an output file with a long one in it.
 
 ## Paid jobs: one `TS23D_HOME` per machine
 
 A paid job (Meshy, Kubeez) is bought once: its marker is written before the request is sent, and the
 id the service answers replaces it. Both wait in `$TS23D_HOME/<service>/pending/<request hash>/`
-(default `~/.ts23d`), a directory with one empty file named by the id, until the result is kept.
+(default `~/.ts23d`), a directory whose one file holds the id, until the result is kept.
 
 | Answer to the request | Marker |
 |---|---|
 | A clear refusal (400, 401, 402, 403, 404, 422, 429, …), or never sent | Cleared: nothing was made |
-| A redirect, 408, 409, 5xx, a lost reply, a reply without a usable id | Stays: the job may exist and be billed. Meshy's newest tasks are listed and the right one is adopted; for Kubeez, rename the file to the generation's id, or delete the directory to pay for a new one |
+| A redirect, 408, 409, 5xx, a lost reply, a reply without a usable id | Stays: the job may exist and be billed. For Meshy the newest tasks are listed. A task that echoes all that names the request is adopted. One made from an upload echoes too little, so you decide: write the task's id into the file, or delete the directory to pay for a new one. With no newer task listed, a new one is created 10 minutes after the lost request (our estimate: Meshy does not say how soon a task is listed). For Kubeez you always decide |
 
 Runs that fill the same `neural/` folder take turns through a lock in that folder, whatever their
-home. Agents in different checkouts share only these markers: give all of them on one machine the
-same `TS23D_HOME`, or the same request can be bought twice.
+home. A note beside it names the home that holds a job whose result is not saved yet: a run with
+another home is refused instead of buying it again. Agents in different checkouts share only the
+markers: give all of them on one machine the same `TS23D_HOME`, or the same request can be bought
+twice.
 
 ## The cache (ADR 014)
 

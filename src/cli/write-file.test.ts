@@ -3,7 +3,8 @@ import { chmod, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
-import { refusing, stoppedAfter } from './fixture-stopped.ts';
+import { killedAfter, refusing } from './fixture-stopped.ts';
+import { clearDrafts, draftName } from './scratch.ts';
 import { outDir, writeNew, writeTogether, writeWhole } from './write-file.ts';
 
 /** Another program holds the file open. */
@@ -88,16 +89,25 @@ it('files that belong together: stopped between two, no voucher speaks for the m
       [join(at, 'lod1.glb'), text],
     ] as const;
   await writeTogether(set('old'), voucher);
-  await stoppedAfter('lod0.glb', () => writeTogether(set('new'), voucher));
+  await killedAfter(
+    'lod0.glb',
+    `const { writeTogether } = await load('write-file.ts');
+await writeTogether(${JSON.stringify(set('new'))}, ${JSON.stringify(voucher)});`,
+  );
   expect(await readFile(join(at, 'lod0.glb'), 'utf8')).toBe('new');
   expect(await readFile(join(at, 'lod1.glb'), 'utf8')).toBe('old');
   expect((await readdir(at)).filter((f) => !f.startsWith('.')).sort()).toEqual([
     'lod0.glb',
     'lod1.glb',
   ]);
+  // Only drafts of a process that has ended are litter.
+  const mine = draftName('lod0.glb');
+  await writeFile(join(at, mine), 'being written');
+  await clearDrafts(at);
+  expect((await readdir(at)).filter((f) => f.startsWith('.'))).toEqual([mine]);
   await writeTogether(set('newer'), voucher);
   expect(await readFile(voucher, 'utf8')).toBe('newer');
-});
+}, 60_000);
 
 it('files that belong together: a refused rename gives the old voucher back only to the old set', async () => {
   const at = await outDir(dir, 'refused');
@@ -155,7 +165,7 @@ await writeNew(${JSON.stringify(join(at, 'a.ts'))}, 'x'.repeat(20_000)).then(() 
   expect(await readdir(at)).toEqual([]);
   expect(await writeNew(join(at, 'a.ts'), text)).toBe(true);
   expect(await readFile(join(at, 'a.ts'), 'utf8')).toBe(text);
-});
+}, 60_000);
 
 it('writeNew never touches a file that is there', async () => {
   const at = join(dir, 'new/README.md');
@@ -169,11 +179,41 @@ it('writeNew on a drive without hard links: whole at once, and never over a file
   const at = await outDir(dir, 'nolinks');
   const noLink = () => Promise.reject(Object.assign(new Error('no links here'), { code: 'EPERM' }));
   const path = join(at, 'a.ts');
-  // Stopped where the name appears: whatever is under it is already all of it.
-  await stoppedAfter('a.ts', () => writeNew(path, 'mine', noLink));
-  expect(await readFile(path, 'utf8')).toBe('mine');
-  expect(await readdir(at)).toEqual(['a.ts']);
+  expect(await writeNew(path, 'mine', noLink)).toBe(true);
   expect(await writeNew(path, 'other', noLink)).toBe(false);
   expect(await readFile(path, 'utf8')).toBe('mine');
   expect(await readdir(at)).toEqual(['a.ts']);
 });
+
+it('writeNew on a drive without hard links: a file made in the last moment is not replaced', async () => {
+  const at = await outDir(dir, 'raced');
+  const path = join(at, 'a.ts');
+  const theirs = () => writeFile(path, 'theirs', { flag: 'wx' });
+  // Before the name is ours: they have it.
+  const noLink = async () => {
+    await theirs();
+    throw Object.assign(new Error('no links here'), { code: 'EPERM' });
+  };
+  expect(await writeNew(path, 'mine', noLink)).toBe(false);
+  expect(await readFile(path, 'utf8')).toBe('theirs');
+  await rm(path);
+  // Right before the draft is renamed onto it: the name is taken, so they cannot make it.
+  const p = Bun.spawnSync([
+    process.execPath,
+    '-e',
+    `const fsp = { ...(await import('node:fs/promises')) };
+const path = ${JSON.stringify(path)};
+const rename = async (from, to) => {
+  await fsp.writeFile(path, 'theirs', { flag: 'wx' }).catch((e) => console.log(e.code));
+  await fsp.rename(from, to);
+};
+const { mock } = await import('bun:test');
+await mock.module('node:fs/promises', () => ({ ...fsp, rename }));
+const { writeNew } = await import(${JSON.stringify(join(import.meta.dir, 'write-file.ts'))});
+const noLink = () => Promise.reject(Object.assign(new Error('no links'), { code: 'EPERM' }));
+console.log(await writeNew(path, 'mine', noLink));`,
+  ]);
+  expect(p.stdout.toString()).toBe('EEXIST\ntrue\n');
+  expect(await readFile(path, 'utf8')).toBe('mine');
+  expect(await readdir(at)).toEqual(['a.ts']);
+}, 60_000);

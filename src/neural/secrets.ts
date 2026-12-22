@@ -2,19 +2,36 @@
 // throws or records. A server may repeat a key in any field or header it returns, so nobody decides
 // message by message: what goes out as a credential is registered (`keepHeaders`, `keepUrl`), and
 // all neural text leaves through `clean`: every error (`fault` in wire-errors.ts), every wait
-// message, every model listing and every record (`runJob`). An id is refused rather than blanked
-// (`plainId`): a blanked one would name something else.
+// message, every model listing and every record (`runJob`). It blanks a credential of eight
+// characters or more wherever it stands. A shorter one is a part of our own words too, so where a
+// server is quoted (`said`) its whole text is withheld instead. An id is refused, not blanked
+// (`plainId`): a blanked one would name something else. echo.test.ts drives both through every
+// adapter.
 
 import { saysSecret } from './tool-env.ts';
 
-/** From this length on a value is blanked wherever it stands, a shorter one only as a word of its
- *  own: a three-letter password must not be cut out of ordinary text. */
+/** From this length on a value is blanked where it stands. */
 const LONG = 8;
-const SHORTEST = 3;
+const WITHHELD = "(the server's message is withheld: it holds a credential too short to blank)";
 const SCHEME = /^(bearer|basic|token|digest|key|apikey)\s+(.+)$/i;
+/** Headers that hold no credential. Any other one a caller sets counts as one, whatever its name. */
+const HARMLESS = new Set([
+  'accept',
+  'accept-charset',
+  'accept-encoding',
+  'accept-language',
+  'cache-control',
+  'connection',
+  'content-length',
+  'content-type',
+  'origin',
+  'pragma',
+  'user-agent',
+]);
 
-const known = new Set<string>();
-let pattern: RegExp | undefined;
+const long = new Set<string>();
+const short = new Set<string>();
+const patterns = new Map<ReadonlySet<string>, RegExp>();
 
 const encoded = (s: string): string => {
   try {
@@ -23,13 +40,32 @@ const encoded = (s: string): string => {
     return s; // half a surrogate pair
   }
 };
+const escaped = (s: string): string => JSON.stringify(s).slice(1, -1);
+
+/** Any of `set`, in any case (a host name, for one, comes back in lower case). */
+function anyOf(set: ReadonlySet<string>): RegExp | undefined {
+  if (set.size === 0) return undefined;
+  let any = patterns.get(set);
+  if (!any) {
+    // Longest first, so a short value does not cut a longer one into pieces that stay.
+    const each = [...set].sort((a, b) => b.length - a.length);
+    const text = each.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    any = new RegExp(set === long ? text : `(?<![a-z0-9])(?:${text})(?![a-z0-9])`, 'gi');
+    patterns.set(set, any);
+  }
+  return any;
+}
+
+function add(set: Set<string>, values: readonly string[]): void {
+  const before = set.size;
+  for (const v of values) set.add(v);
+  if (set.size > before) patterns.delete(set);
+}
 
 /** Never let `value` out again, as it is, URL-encoded or escaped in JSON. */
 export function keepSecret(value: string): void {
   const v = value.trim();
-  if (v.length < SHORTEST || known.has(v)) return;
-  for (const form of [v, encoded(v), JSON.stringify(v).slice(1, -1)]) known.add(form);
-  pattern = undefined;
+  if (v !== '') add(v.length < LONG ? short : long, [v, encoded(v), escaped(v)]);
 }
 
 /** `Basic dXNlcjpwdw==` → `user:pw`; '' when it is no base64. */
@@ -41,29 +77,26 @@ function decoded(base64: string): string {
   }
 }
 
-/** A header whose name says that it holds a credential, or whose value looks like one. */
-const isCredential = (name: string, value: string): boolean =>
-  saysSecret(name) ||
-  SCHEME.test(value) ||
-  (/^\S{20,}$/.test(value) && /\d/.test(value) && /[a-z]/i.test(value) && !value.includes('://'));
-
-/** The credentials in `headers`: the value as it is sent, the key without its scheme, and the parts
+/** The credentials in `headers`: each value as it is sent, the key without its scheme, and the parts
  *  of a compound one (a cookie, a signature). */
 export function keepHeaders(headers: Readonly<Record<string, string>>): void {
   for (const [name, given] of Object.entries(headers)) {
+    if (HARMLESS.has(name.toLowerCase())) continue;
     const value = given.trim();
-    if (!isCredential(name, value)) continue;
     keepSecret(value);
-    const [, scheme = '', key] = SCHEME.exec(value) ?? [];
-    if (key !== undefined) keepSecret(key);
+    const [, scheme = '', key = ''] = SCHEME.exec(value) ?? [];
+    keepSecret(key);
     if (/^basic$/i.test(scheme)) {
-      const user = decoded(key ?? '');
+      const user = decoded(key);
       keepSecret(user);
       keepSecret(user.slice(user.indexOf(':') + 1));
     }
-    for (const part of value.split(/[\s;,]+/))
-      for (const p of [part, part.slice(part.indexOf('=') + 1)])
-        if (p.length >= LONG) keepSecret(p);
+    const cookie = /^cookie$/i.test(name);
+    for (const part of (key || value).split(/[\s;,]+/)) {
+      const at = part.indexOf('=');
+      for (const p of [part, part.slice(at + 1)])
+        if (p.length >= LONG || (cookie && at > 0 && p !== part)) keepSecret(p);
+    }
   }
 }
 
@@ -82,63 +115,64 @@ export function keepUrl(url: string): void {
   const user = /^\s*[a-z][a-z0-9+.-]*:\/*([^/]*)@/i.exec(address)?.[1];
   const found = user === undefined ? [] : [user.slice(user.indexOf(':') + 1)];
   for (const pair of query.split('&')) {
-    const at = pair.indexOf('=');
-    if (at > 0 && saysSecret(decodedUri(pair.slice(0, at)))) found.push(pair.slice(at + 1));
+    const [name = '', value = ''] = pair.split(/=(.*)/s);
+    // A signature is long, and no query is ever shown: `sig=1` need not withhold what a server says.
+    if (value.length >= LONG && saysSecret(decodedUri(name))) found.push(value);
   }
   for (const s of found) for (const form of [s, decodedUri(s)]) keepSecret(form);
 }
 
-function secrets(): RegExp | undefined {
-  if (known.size === 0) return undefined;
-  if (!pattern) {
-    // Longest first, so a short value does not cut a longer one into pieces that stay. In any case:
-    // a host name, for one, comes back in lower case.
-    const each = [...known]
-      .sort((a, b) => b.length - a.length)
-      .map((s) => {
-        const text = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return s.length >= LONG ? text : `(?<![a-z0-9])${text}(?![a-z0-9])`;
-      });
-    pattern = new RegExp(each.join('|'), 'gi');
-  }
-  return pattern;
+/** What a server said, as it may be quoted: all of it, or, with a credential in it that is too short
+ *  to blank, a word that says so. (As a word of its own: nobody can tell the key `a` in `failed`
+ *  from the letter.) */
+export function said(v: unknown): string {
+  const text = String(v);
+  const any = anyOf(short);
+  return any && clean(text).search(any) >= 0 ? WITHHELD : text;
 }
+
+/** `shown`, how an error names the address `url` a server answered, or that it is withheld. */
+export const saidAddress = (url: string, shown: string): string =>
+  said(decodedUri(url)) === WITHHELD ? WITHHELD : shown;
 
 /** `text` as it may be shown or kept: no credential, no control character that a terminal obeys. */
 export function clean(text: string): string {
-  const printable = text.replace(/(?![\n\t])\p{Cc}/gu, '');
-  const all = secrets();
-  return all ? printable.replace(all, '…') : printable;
+  const out = text.replace(/(?![\n\t])\p{Cc}/gu, '');
+  const all = anyOf(long);
+  return all ? out.replace(all, '…') : out;
 }
 
-/** `clean`, on one line and cut to `max` characters: in this order, or half a key would stay. */
+/** A server's words on one line, cut to `max` characters: cleaned first, or half a key would stay. */
 export function quote(text: string, max: number): string {
-  const line = clean(text).replace(/\s+/g, ' ').trim();
-  return line.length > max ? `${line.slice(0, max)}…` : line;
+  const line = clean(said(text)).replace(/\s+/g, ' ').trim();
+  return line.length > max && line !== WITHHELD ? `${line.slice(0, max)}…` : line;
 }
 
-/** `v` with every string in it cleaned, names of fields too. */
+/** What a server said as data, with every string in it safe to show, names of fields too. */
 export function cleanDeep<T>(v: T): T {
   const go = (x: unknown): unknown => {
-    if (typeof x === 'string') return clean(x);
+    if (typeof x === 'string') return clean(said(x));
     if (Array.isArray(x)) return x.map(go);
     if (typeof x !== 'object' || x === null) return x;
-    return Object.fromEntries(Object.entries(x).map(([k, y]) => [clean(k), go(y)]));
+    return Object.fromEntries(Object.entries(x).map(([k, y]) => [clean(said(k)), go(y)]));
   };
   return go(v) as T;
 }
 
-/** Whether an id repeats a credential. Not asked of a short one: `dev` or `test`, the placeholders
- *  that local servers are given, are words of many ids. */
-export function holdsSecret(text: string): boolean {
-  const low = text.toLowerCase();
-  return [...known].some((s) => s.length >= LONG && low.includes(s.toLowerCase()));
+/** Whether an id repeats a credential: one of any length as a word, a long one anywhere. (`dev`, the
+ *  key of many a local server, is also a part of many ids.) */
+export function holdsSecret(id: string): boolean {
+  const low = id.toLowerCase();
+  return (
+    [...short].some((s) => low.split(/\s+/).includes(s.toLowerCase())) ||
+    [...long].some((s) => low.includes(s.toLowerCase()))
+  );
 }
 
-/** Whether a file made elsewhere holds a credential as plain text (in its metadata, say). */
+/** Whether a file made elsewhere holds a credential as plain text (in its metadata, say). Not asked
+ *  of a short one: its few letters are in any file. */
 export function bytesHoldSecret(b: Uint8Array): boolean {
-  for (const s of known) {
-    if (s.length < LONG) continue;
+  for (const s of long) {
     const want = new TextEncoder().encode(s);
     const first = want[0] ?? 0;
     for (let at = b.indexOf(first); at >= 0; at = b.indexOf(first, at + 1))

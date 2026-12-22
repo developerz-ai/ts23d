@@ -91,7 +91,7 @@ def test_a_script_edited_and_put_back_during_a_job_does_not_run(
     assert p.weights_sha256() == listed
 
 
-def test_the_version_is_asked_again_only_of_another_file(fake: Path, tmp_path: Path) -> None:
+def test_the_version_is_asked_once_and_another_file_is_refused(fake: Path, tmp_path: Path) -> None:
     p = BlenderCloth({"blender": str(fake)})
     listed = p.weights_sha256()
     q = JobQueue({p.name: p}, listed={p.name: listed})
@@ -109,8 +109,8 @@ def test_the_version_is_asked_again_only_of_another_file(fake: Path, tmp_path: P
                     break
                 time.sleep(0.02)
             assert state.status == ("failed" if upgrade else "done"), state.error
-            assert len((tmp_path / "probes").read_text().split()) == (2 if upgrade else 1)
-        assert "changed after this server listed it" in str(state.error)
+            assert len((tmp_path / "probes").read_text().split()) == 1
+        assert "changed after this server started: restart the server" in str(state.error)
     finally:
         q.close()
 

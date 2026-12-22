@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, type Stats } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { isDir, statOf } from './entries.ts';
+import { isScratch } from './scratch.ts';
 import { stampOf, wroteHere } from './write-file.ts';
 
 const transpiler = new Bun.Transpiler({ loader: 'ts' });
@@ -72,11 +73,10 @@ export type Inputs = ReadonlyMap<string, State>;
  * the recipe reads by path, instead of importing it, from anywhere but its own folder or `neural/`.
  */
 export function inputsOf(entries: readonly string[]): Map<string, Inputs> {
-  // A name with a leading dot is a draft, a lock or an editor's: never an input.
   const beside = (dir: string, deep: boolean): string[] =>
     isDir(dir)
       ? readdirSync(dir, { recursive: deep, encoding: 'utf8' })
-          .filter((f) => !f.split(sep).some((n) => n.startsWith('.')))
+          .filter((f) => !f.split(sep).some(isScratch))
           .map((f) => join(dir, f))
       : [];
   const own = entries.map((e) => {

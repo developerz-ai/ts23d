@@ -29,12 +29,15 @@ export const within = (spec: number, measured: number): boolean =>
 /** Length of the web address `s` starts with: a `)` belongs to it only with its `(`
  *  (`/wiki/Jupiter_(locomotive)`), punctuation at its end does not. */
 function addressLength(s: string): number {
-  let [depth, end] = [0, 0];
+  let [depth, end, paired] = [0, 0, 0];
   for (; end < s.length && !/\s/.test(s[end] ?? ''); end++) {
     if (s[end] === '(') depth++;
-    else if (s[end] === ')' && depth-- === 0) break;
+    else if (s[end] === ')') {
+      if (depth-- === 0) break;
+      paired = end + 1;
+    }
   }
-  while (/[().,;:]/.test(s[end - 1] ?? '') && !(s[end - 1] === ')' && depth <= 0)) end--;
+  while (end > paired && /[(.,;:]/.test(s[end - 1] ?? '')) end--;
   return end;
 }
 

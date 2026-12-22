@@ -1,5 +1,5 @@
 // Saving a model output when it is not easy: several runs at once, a full cap, a folder that cannot
-// be written or locked, runs with a home each. Nothing is lost, bought twice or half there.
+// be written, locked or read (neural-home.test.ts: runs with a home each). Nothing is lost, bought twice or half there.
 
 import { afterAll, describe, expect, it } from 'bun:test';
 import { chmod, readdir, rm, stat } from 'node:fs/promises';
@@ -73,74 +73,25 @@ describe('saving a model output', () => {
     expect(p.bought).toEqual([]);
   });
 
-  /** Another t3d, with a home of its own, inside `body` with `neural/` of the recipe at `dir`. */
-  const other = async (neural: string, body: string) => {
-    const lib = (f: string) => JSON.stringify(join(import.meta.dir, f));
-    const p = Bun.spawn(
-      [
-        process.execPath,
-        '-e',
-        `import { withCacheLock } from ${lib('neural-lock.ts')};
-import { neuralRun } from ${lib('neural-cmd.ts')};
-import { paid } from ${lib('fixture-paid.ts')};
-const dir = ${JSON.stringify(neural)};
-const held = async () => { console.log('held'); for await (const _ of Bun.stdin.stream()) break; };
-${body}`,
-      ],
-      {
-        stdio: ['pipe', 'pipe', 'inherit'],
-        env: { ...process.env, TS23D_HOME: join(dir, 'other-home') },
-      },
-    );
-    const { value } = await p.stdout.getReader().read();
-    expect(new TextDecoder().decode(value)).toContain('held');
-    return {
-      go: () => {
-        p.stdin.write('go');
-        p.stdin.end();
-        return p.exited;
-      },
-      [Symbol.asyncDispose]: async () => {
-        p.kill('SIGKILL');
-        await p.exited;
-      },
-    };
-  };
-
-  it('saving waits for a writer with another TS23D_HOME: the cap and a recovery are one step', async () => {
-    const c = await coin('other-home', 'lira');
-    const { entry } = await neuralCache({ recipe: 'lira' }).fill(mockAdapter(), {
+  it('a record that is there and cannot be read is neither bought again nor removed', async () => {
+    if (process.getuid?.() === 0) return; // root reads anything
+    const c = await coin('unreadable', 'won');
+    const { entry } = await neuralCache({ recipe: 'won' }).fill(mockAdapter(), {
       task: 'image',
-      request: { seed: 1, prompt: 'x', width: 4, height: 4 },
+      request: { seed: 1, prompt: 'heads', width: 4, height: 4 },
     });
-    await using o = await other(c.neural, 'await withCacheLock(dir, held);');
-    let done = false;
-    const mine = saveNeuralEntry(c.neural, entry).then(() => {
-      done = true;
-    });
-    await Bun.sleep(150);
-    expect(done).toBe(false);
-    expect(await o.go()).toBe(0);
-    await mine;
-    expect(await readdir(c.neural)).toEqual([entry.record.key]);
-  });
-
-  it('two runs with a TS23D_HOME each buy an output once', async () => {
-    const c = await coin('two-homes', 'rial');
-    await using o = await other(
-      c.neural,
-      `const p = paid(5, dir, held);
-await neuralRun(${JSON.stringify(c.file)}, p.config, false);`,
-    );
+    const at = await saveNeuralEntry(c.neural, entry);
     const p = paid(5, c.neural);
-    const mine = neuralRun(c.file, p.config, false);
-    await Bun.sleep(150);
-    expect(p.bought).toEqual([]); // the other one is buying `heads`
-    expect(await o.go()).toBe(0);
-    const r = await mine;
-    expect(p.bought).not.toContain('heads');
-    expect(r.missing).toEqual([]);
-    expect(await readdir(c.neural)).toHaveLength(2);
+    await chmod(join(at, 'record.json'), 0o000);
+    try {
+      const unread = /T3D_NEURAL_FAILED: .*record\.json cannot be read/;
+      await expect(neuralRun(c.file, p.config, false)).rejects.toThrow(unread);
+      await expect(saveNeuralEntry(c.neural, entry)).rejects.toThrow(unread);
+    } finally {
+      await chmod(join(at, 'record.json'), 0o600);
+    }
+    expect(p.bought).toEqual([]);
+    expect(await loadNeuralEntry(c.neural, entry.record.key)).toEqual(entry);
   });
 
   it('two writers that recover one unfinished key: what the first one saved stays', async () => {

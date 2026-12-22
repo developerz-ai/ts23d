@@ -178,8 +178,14 @@ def create_app(
 
 
 class _CleanLog(logging.Formatter):
-    def format(self, record: logging.LogRecord) -> str:
-        return _proc.without_credentials(super().format(record))
+    """Message and traceback each without credentials: when one is withheld, the time and the rest stay."""
+
+    def formatMessage(self, record: logging.LogRecord) -> str:  # noqa: N802 - logging's name
+        record.message = _proc.without_credentials(record.message)
+        return super().formatMessage(record)
+
+    def formatException(self, ei: Any) -> str:  # noqa: N802 - logging's name
+        return _proc.without_credentials(super().formatException(ei))
 
 
 def main() -> None:

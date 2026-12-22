@@ -7,23 +7,28 @@ override per plug-in with `isolate = false|true`. `abort()` ends a running job, 
 stops): SIGTERM, on which the child first ends the program its plug-in is running, then SIGKILL. The
 child is this very file, run with an environment of its own: the server's without its credentials,
 except the ones a model fetches its weights with. What a process starts with stays readable in /proc,
-whatever it deletes later. They talk through a pipe (multiprocessing's pickled messages).
+whatever it deletes later. They talk through a pipe (multiprocessing's pickled messages); what the
+child prints goes into the server's log, without credentials.
 """
 
 from __future__ import annotations
 
 import contextlib
+import logging
 import signal
 import subprocess
 import sys
+import threading
 import traceback
 from multiprocessing import Pipe
 from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from plugins import _proc
 from plugins.base import Job, Plugin, PluginError, Result
+
+log = logging.getLogger("t3d-neural")
 
 
 def _child(conn: Connection) -> None:
@@ -76,10 +81,13 @@ class Isolated(Plugin):
         with child:
             self.proc = subprocess.Popen(
                 [sys.executable, str(Path(__file__).resolve()), str(child.fileno())],
-                env=_proc.tool_env(keep=_proc.MODEL_KEYS),
+                env={**_proc.tool_env(keep=_proc.MODEL_KEYS), "PYTHONUNBUFFERED": "1"},
                 stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
                 pass_fds=(child.fileno(),),
             )
+        threading.Thread(target=_log_output, args=(self.name, self.proc.stdout), daemon=True).start()
         self.conn = parent
         with contextlib.suppress(OSError):  # ended already: `_recv` says so
             parent.send((sys.path, path, cls.__name__, self.inner.options))
@@ -130,6 +138,16 @@ class Isolated(Plugin):
                 with contextlib.suppress(subprocess.TimeoutExpired):
                     code = self.proc.wait(timeout=10)
             return "err", f"{self.name} process died (exit code {code}; killed by the OOM killer?)"
+
+
+def _log_output(name: str, out: IO[bytes]) -> None:
+    """What the child prints, line by line into the server's log and without a credential: it has the
+    token its weights are fetched with. Of a progress bar the last state counts."""
+    with out:
+        while line := out.readline(1 << 16):
+            text = _proc.without_credentials(line.decode(errors="replace").rstrip().rsplit("\r", 1)[-1])
+            if text:
+                log.info("%s: %s", name, text[:2000])
 
 
 def _file(cls: type) -> str:

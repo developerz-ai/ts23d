@@ -3,7 +3,9 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
-import { wireBytes, wireJson } from './wire.ts';
+import { reply } from './key-router-fake.ts';
+import { type WireInit, wireBytes, wireJson } from './wire.ts';
+import { wireDownload } from './wire-download.ts';
 
 const KEY = 'Sk-Live-Secret-1234';
 const elsewhere: { path: string; key: string | null }[] = [];
@@ -93,10 +95,30 @@ describe('wire: a redirect', () => {
     expect(`${e.message}${e.fix}`.toLowerCase()).not.toContain(KEY.toLowerCase());
   });
 
-  test('is followed where a download asks for it (a CDN may answer with one)', async () => {
-    const download = { ...o, followRedirects: true };
-    expect(await wireJson(download, at('/moved'), 'download')).toEqual({ ok: 1 });
+  test('is followed by a download, which carries no key', async () => {
+    const got = await wireDownload(o, at('/moved'), 'download', ['application/json']);
+    expect(got.type).toContain('application/json');
     expect(elsewhere).toEqual([{ path: '/new', key: null }]);
+  });
+
+  test('but no further than https goes, and not for ever: the address may sign the request', async () => {
+    const asked: string[] = [];
+    const to = (location: string) => ({
+      ...o,
+      fetch: async (url: string, init: WireInit) => {
+        asked.push(`${init.redirect} ${url}`);
+        return reply(302, '', { location });
+      },
+    });
+    const get = (location: string) =>
+      err(wireDownload(to(location), 'https://cdn.test/a?sig=1', 'download', ['image/']));
+    const plain = await get('http://cdn.test/a?sig=signed-value-1');
+    expect(plain.message).toContain('redirected to an address that is not https');
+    expect(`${plain.message}${plain.fix}`).not.toContain('signed-value-1');
+    expect(asked).toEqual(['manual https://cdn.test/a?sig=1']);
+    asked.length = 0;
+    expect((await get('/a')).message).toContain('more than 5 times');
+    expect(asked.length).toBe(6);
   });
 });
 
@@ -117,16 +139,17 @@ describe('wire: what a refusal says', () => {
     expect(`${e.message}${e.fix}`).not.toContain(KEY);
   });
 
-  test('a short key is blanked like a long one', async () => {
+  test('a key too short to blank: the server’s words are withheld, ours are not', async () => {
     const short = { ...quoting, headers: { 'x-api-key': 'pw7', authorization: 'Bearer pw7' } };
     const e = await err(wireJson(short, at('/echo'), 'list'));
-    expect(e.message).toEndWith('HTTP 401 (no such key: …)');
+    expect(e.message).toContain("HTTP 401 ((the server's message is withheld: it holds");
+    expect(e.message).not.toContain('pw7');
   });
 
   test('a key given with white space around it is blanked as it was sent: trimmed', async () => {
     const padded = {
       ...quoting,
-      headers: { 'x-api-key': `${KEY} `, authorization: '\tBearer  x ' },
+      headers: { 'x-api-key': `${KEY} `, authorization: '\tBearer  Pad-Key-31 ' },
     };
     const e = await err(wireJson(padded, at('/echo'), 'list'));
     expect(e.message).toEndWith('HTTP 401 (no such key: …)');

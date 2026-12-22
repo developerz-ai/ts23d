@@ -21,17 +21,10 @@ import type { LeaseScope } from './leased-fetch.ts';
 import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
 import type { PendingStore } from './pending-store.ts';
 import { fitPng } from './png-fit.ts';
-import { plainId } from './secrets.ts';
+import { plainId, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
-import {
-  deadlineIn,
-  failed,
-  httpStatus,
-  pause,
-  type WireOptions,
-  wireBytes,
-  wireJson,
-} from './wire.ts';
+import { deadlineIn, failed, httpStatus, pause, type WireOptions, wireJson } from './wire.ts';
+import { wireDownload } from './wire-download.ts';
 import { causeOf, refused } from './wire-errors.ts';
 import { wirePoll } from './wire-poll.ts';
 
@@ -123,7 +116,7 @@ export async function runGeneration(
   const named = { base: c.base, ask, sources: sources.map((s) => s.sha256) };
   const key = sha256Hex(new TextEncoder().encode(canonicalJson(named)));
   const file = pendingFile(c.store, key);
-  const lookUp = `look at your generations on kubeez.com: if this image is there, rename the file in ${file} to its generation id; if not, delete ${file} and run again (a new image is made, and charged)`;
+  const lookUp = `look at your generations on kubeez.com: if this image is there, write its generation id into the one file in ${file}; if not, delete ${file} and run again (a new image is made, and charged)`;
   const deadline = deadlineIn(c.jobMs);
   const api: WireOptions = { ...c.api, deadline };
   let sent = false;
@@ -180,7 +173,7 @@ export async function runGeneration(
     if (s?.status === 'failed') {
       dropEntry(c.store, key, id);
       failed(
-        `kubeez generation ${gid} (${model}) failed: ${String(s.error_message ?? 'no reason given')}`,
+        `kubeez generation ${gid} (${model}) failed: ${said(s.error_message ?? 'no reason given')}`,
         'change the prompt or model, then run t3d neural run again',
       );
     }
@@ -192,7 +185,7 @@ export async function runGeneration(
           failed(`kubeez output ${i} url is not https`, 'report it to Kubeez support');
         const types = ['image/', 'application/octet-stream'];
         const cdn = { ...c.download, deadline };
-        const got = await wireBytes(cdn, u, 'download image', undefined, types);
+        const got = await wireDownload(cdn, u, 'download image', types);
         outputs.push({
           bytes: fitPng(got.bytes, width, height, `kubeez output ${i}`),
           mime: 'image/png',
@@ -203,7 +196,7 @@ export async function runGeneration(
     const left = deadline.left();
     if (left <= 0)
       failed(
-        `kubeez generation ${gid} not done within ${c.jobMs} ms (status ${String(s?.status)})`,
+        `kubeez generation ${gid} not done within ${c.jobMs} ms (status ${said(s?.status)})`,
         `run again to resume polling it (no new charge), or raise jobTimeoutMs (now ${c.jobMs})`,
       );
     await pause(Math.min(c.pollMs, left));

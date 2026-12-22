@@ -564,6 +564,16 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D771 | Two homes could pass the model cache's size cap together, or buy one output twice | the locks lived in `TS23D_HOME` | `src/cli/neural-save.test.ts` | shipped |
 | D772 | A killed build left new meshes beside an old manifest | the manifest stayed in place during the renames | `src/cli/build-one.test.ts` | shipped |
 | D773 | A material edit that was undone kept the wrong texels on the shared sheet | the record still named the old texels while the maps were replaced | `src/cli/run-sheets.test.ts` | shipped |
+| D812 | Two builds of one asset into one folder mixed meshes and manifest | the renames were not locked | `src/cli/build-set.test.ts` | shipped |
+| D813 | A build killed while the shared sheet changed size blocked the next one | the record kept the old size | `src/cli/run-sheets.test.ts` | shipped |
+| D814 | A second home paid again after a timeout or a lost save | the paid id is known in the first home only | `src/cli/neural-home.test.ts` | shipped |
+| D815 | An unreadable model record was bought again and its output deleted | every read error counted as missing | `src/cli/neural-save.test.ts` | shipped |
+| D816 | An unreadable `neural/` ended the build and kept the cores | helpers were set up outside the clean-up block | `src/cli/helpers.test.ts` | shipped |
+| D817 | The Godot plug-in of the model server could not start | a missing import; no job checked the Python | `examples/neural-server/sources.test.ts` | shipped |
+| D818 | A short or oddly named key was printed | header names and lengths decided what a key is | `src/neural/echo.test.ts`, `src/neural/secrets.test.ts` | shipped |
+| D819 | Another request's Meshy task was adopted, or a lost one bought again | one matching field was enough; an empty list counted as proof | `src/neural/meshy-echo.test.ts`, `src/neural/meshy-task.test.ts` | shipped |
+| D820 | A model's own output put its token into the server log | the child wrote to the terminal directly | `examples/neural-server/test_isolated.py` | shipped |
+| D821 | A replaced tool with the same version passed the check | only the version was compared | `examples/neural-server/test_program.py` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

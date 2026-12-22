@@ -22,7 +22,10 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ### Fixed
 - Recipes that call `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` when built with the installed package; every runtime now gets the same copy of the library (D633).
 - `t3d concept` and `t3d neural run` buy only on the model they priced, and two runs filling one recipe buy each output once, whatever their `TS23D_HOME`.
+- A paid output that was not saved is never bought again from another `TS23D_HOME`: the run is refused and names the home that can fetch it.
+- Two builds of one asset into one folder no longer mix their files.
 - A build that is killed while it writes leaves no manifest instead of an old one beside new meshes.
+- After a lost Meshy reply a new task is created only once none is listed 10 minutes later, and an uploaded request is never matched by guess.
 - No paid request is sent after the job's time is up, and a tool replaced while a job runs no longer leaves its result under the old version.
 - A paid model request is bought once across agents, kept until its files are saved, and resumed after a timeout; `t3d concept` prints estimates and needs `--yes-spend` above 50 credits.
 - `t3d tune` no longer leaves a range whose ends do not round evenly.
@@ -34,6 +37,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ### Security
 - API keys are no longer sent along a redirect, nor passed to Blender, CAD, Godot or model tools.
 - Jobs and their input files no longer follow redirects, `t3d finish` included, and a key that a server repeats is blanked out of errors, wait messages, model listings and records; an id or file that holds one is refused. A finish endpoint is a plain URL: secrets go in `headers`. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
+- Every header value you configure is treated as a credential; a server text with one too short to blank is withheld.
 - The local model server refuses requests from web pages, and downloads and replies have size limits.
 
 ## [0.22.0] - 2026-12-07

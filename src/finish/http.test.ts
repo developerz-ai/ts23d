@@ -96,6 +96,45 @@ describe('httpFinish: failures', () => {
     expect(said('http://h.example/f')).toBe('none');
   });
 
+  it('an endpoint that repeats a header value is refused, whole or encoded', () => {
+    const open = (endpoint: string, value: string) => () =>
+      httpFinish({ endpoint, headers: { authorization: value } });
+    expect(open('https://h.example/k-12345678/f', 'Bearer k-12345678')).toThrow(/repeats/);
+    expect(open('https://h.example/a%2Bb%2F12345/f', 'a+b/12345')).toThrow(/repeats/);
+    expect(open('https://h.example/v1/ab', 'ab')).toThrow(/repeats/);
+    expect(open('https://h.example/v1/abc', 'ab')).not.toThrow();
+  });
+
+  it('headers are taken once: what the caller changes later is not sent', async () => {
+    const seen: string[] = [];
+    const headers: Record<string, string> = {};
+    const model = httpFinish({
+      endpoint: 'http://h.example/f',
+      headers,
+      fetch: async (_, init) => {
+        seen.push(...Object.keys(init.headers));
+        return { ok: true, status: 200, json: async () => null };
+      },
+    });
+    headers['authorization'] = 'Bearer k-12345678';
+    await finishAsset(lod0, { ...SMALL, prompt: 'x', model }).catch(() => {});
+    expect(seen).toEqual(['content-type']);
+  });
+
+  it('a transport that quotes the headers in its error is not quoted', async () => {
+    const model = httpFinish({
+      endpoint: 'https://h.example/f',
+      headers: { 'x-gateway': 'opaque' },
+      fetch: async (_, init) => {
+        const e = new Error(`refused ${JSON.stringify(init.headers)}`);
+        throw Object.assign(e, { code: 'ECONNREFUSED' });
+      },
+    });
+    const e = await finishAsset(lod0, { ...SMALL, prompt: 'x', model }).catch((x: unknown) => x);
+    expect(String(e)).toMatch(/request failed \(ECONNREFUSED\)/);
+    expect(String(e)).not.toContain('opaque');
+  });
+
   it('a non-positive timeoutMs → T3D_FINISH_INVALID', () => {
     expect(() => httpFinish({ endpoint: 'http://x/y', timeoutMs: 0 })).toThrow(
       'T3D_FINISH_INVALID',

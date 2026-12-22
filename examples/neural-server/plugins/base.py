@@ -166,9 +166,10 @@ class Plugin:
         self.resident = False
 
     def option_path(self, key: str, default: str | None = None) -> Path | None:
-        """Absolute: a program runs in a directory of its own, where a relative path means another file."""
+        """Absolute: a program runs in a directory of its own, where a relative path means another file.
+        `..` stays as it is: after a link it leads elsewhere than its text says."""
         v = self.options.get(key, default)
-        return Path(os.path.abspath(os.path.expanduser(str(v)))) if v else None
+        return Path(os.path.expanduser(str(v))).absolute() if v else None
 
     def weights_sha256(self) -> str | None:
         return None

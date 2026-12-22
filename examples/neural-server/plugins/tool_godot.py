@@ -12,8 +12,10 @@ import hashlib
 import json
 import re
 import subprocess
+from typing import Any
 
 from plugins import _proc
+from plugins._program import Program
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 GODOT_PROJECT = """config_version=5

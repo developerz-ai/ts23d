@@ -1,6 +1,6 @@
 // The errors of the neural layer and what callers may ask about them. `fault` is the only place
 // they are made: whatever a cause or a fix quotes, no credential is in it (secrets.ts;
-// neural-text.test.ts holds the rule). About a T3D_NEURAL_FAILED of the HTTP plumbing (wire.ts):
+// wire-errors.test.ts holds the rule). About a T3D_NEURAL_FAILED of the HTTP plumbing (wire.ts):
 // the HTTP status behind it, whether it was an outage (no reply, 5xx) that asking again may cure,
 // and whether it proves that nothing was created (`refused`: a paid create may be sent again). Kept
 // beside the error object, not read back out of its text: a server's quoted words may say
@@ -73,12 +73,15 @@ const NOT_TAKEN = new Set([
   400, 401, 402, 403, 404, 405, 406, 407, 411, 413, 414, 415, 417, 422, 426, 428, 429, 431, 451,
 ]);
 
+/** Whether a reply with this status proves that the request was not taken. */
+export const turnedDown = (status: number): boolean => NOT_TAKEN.has(status);
+
 /** The one answer to "may a paid create be sent again?": only when nothing can have been created,
  *  because it never left or was answered with a clear refusal. A lost reply, one that cannot be
  *  read and every other status are unknown: the marker stays (pending-create.ts). */
 export function refused(e: unknown): boolean {
   const status = httpStatus(e);
-  return isIdle(e) || (status !== undefined && NOT_TAKEN.has(status));
+  return isIdle(e) || (status !== undefined && turnedDown(status));
 }
 
 /** Nothing answered (refused, dropped, timed out). */

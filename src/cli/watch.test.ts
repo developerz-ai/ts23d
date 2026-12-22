@@ -2,7 +2,7 @@
 // holds the changed file; a new recipe folder builds; flags pass through to every rebuild.
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, watch, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { entriesOf } from './entries.ts';
@@ -185,6 +185,19 @@ describe('t3d build --watch', () => {
     w.close();
   });
 
+  it('an import with a leading dot in its name is one like any other', async () => {
+    const { w, builds } = harness();
+    put('assets/crate/crate.ts', "import { s } from './.shape.ts';\nexport const c = s;\n");
+    w.changed([put('assets/crate/.shape.ts', 'export const s = 1;\n')]);
+    await w.flush(); // new to the recipe
+    await w.flush();
+    const count = builds.length;
+    w.changed([put('assets/crate/.shape.ts', 'export const s = 2;\n')]);
+    await w.flush();
+    expect(builds.slice(count)).toEqual([['assets/crate/crate.ts']]);
+    w.close();
+  });
+
   it('a folder nothing imports from any more is let go', async () => {
     const { w, watched, closed } = harness();
     await w.first();
@@ -214,25 +227,6 @@ describe('t3d build --watch', () => {
     await w.flush();
     expect(watched.filter((d) => d === 'assets/crate')).toHaveLength(before + 1);
     w.close();
-  });
-
-  it('entries: <dir>/<n>/<n>.ts, never _lib, tests or style.ts', () => {
-    const e = entriesOf([join(dir, 'assets')]).map((f) => f.slice(dir.length + 1));
-    expect(e).toEqual(['assets/crate/crate.ts', 'assets/wolf/wolf.ts']);
-  });
-
-  it('entries: a path through a file names nothing, like one that is not there', () => {
-    const through = join(dir, 'assets/wolf/wolf.ts/legs');
-    expect(entriesOf([through])).toEqual([through]);
-    put('assets/crate/crate.ts', "import '../wolf/wolf.ts/legs.ts';\n");
-    expect(importGraph([join(dir, 'assets/crate/crate.ts')]).size).toBeGreaterThan(1);
-  });
-
-  it('entries: an editor lock file (a link to nowhere) and hidden files are not recipes', () => {
-    symlinkSync('user@host.1234', join(dir, 'assets/.#style.ts'));
-    symlinkSync('/nowhere/fox.ts', join(dir, 'assets/fox.ts'));
-    const e = entriesOf([join(dir, 'assets')]).map((f) => f.slice(dir.length + 1));
-    expect(e).toEqual(['assets/crate/crate.ts', 'assets/wolf/wolf.ts']);
   });
 
   it('a shared part rebuilds only the recipes that import it (type imports do not count)', () => {

@@ -12,8 +12,10 @@ import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import { drawLooks, type Look } from './looks.ts';
 import { type AssetManifest, manifestOf } from './manifest.ts';
+import { withOutLock } from './out-lock.ts';
 import { foldLods } from './report.ts';
 import type { RunSheets } from './run-sheets.ts';
+import { clearDrafts } from './scratch.ts';
 import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** Per-LOD gates folded across LODs, then the LOD-chain gates and the draw-call budget. */
@@ -107,7 +109,11 @@ export async function startBuild(
       { animations: args.animations },
     );
     const voucher = join(dir, add('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`));
-    await writeTogether(files, voucher);
+    // Two builds of one asset, in this process or another: one whole set, then the other.
+    await withOutLock(args.out, async () => {
+      await clearDrafts(dir);
+      await writeTogether(files, voucher);
+    });
     return manifest;
   };
 }

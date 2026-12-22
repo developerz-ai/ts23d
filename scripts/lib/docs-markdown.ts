@@ -73,8 +73,8 @@ export function codeOf(text: string): readonly Code[] {
 const OPEN = /\]\(\s*/g;
 const REFERENCE = /^\[[^\]]+\]:[ \t]*<?([^\s>]+)/gm;
 const TAG = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
-/** An HTML attribute that points somewhere; its value may go without quotes. */
-const ATTRIBUTE = /\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi;
+/** One HTML attribute, read whole: a value that quotes `href=` is no link. It may go without quotes. */
+const ATTRIBUTE = /\s([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
 
 /** The target of `](target "title")` that starts at `from`; undefined when no bracket closes it. */
 function targetAt(text: string, from: number): string | undefined {
@@ -105,8 +105,11 @@ export function linksOf(text: string): { target: string; line: number }[] {
   }
   for (const m of prose.matchAll(REFERENCE)) found.push({ target: m[1] ?? '', at: m.index });
   for (const tag of prose.matchAll(TAG))
-    for (const m of tag[0].matchAll(ATTRIBUTE))
-      found.push({ target: m[1] ?? m[2] ?? m[3] ?? '', at: tag.index + m.index });
+    for (const m of tag[0].matchAll(ATTRIBUTE)) {
+      const target = m[2] ?? m[3] ?? m[4] ?? '';
+      if (target && /^(?:href|src)$/i.test(m[1] ?? ''))
+        found.push({ target, at: tag.index + m.index });
+    }
   let [line, from] = [1, 0];
   return found
     .sort((a, b) => a.at - b.at)

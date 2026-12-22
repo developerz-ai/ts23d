@@ -220,6 +220,11 @@ class StartAgain(Exception):
     """The server cannot go on from the bytes there are."""
 
 
+def _digest(url: str) -> str:
+    """Enough to compare: a redirect's address may be signed, and the note stays on the disk."""
+    return hashlib.sha256(url.encode()).hexdigest()
+
+
 def fetch(url: str, part: Path, pinned: bool) -> None:
     """Fill `part` with the file at `url`, going on from the bytes it has when they are sure to be of the
     same file: `pinned` (its sha256 is checked afterwards), or this URL still has the ETag they came with."""
@@ -245,14 +250,15 @@ def fetch(url: str, part: Path, pinned: bool) -> None:
                 m = re.fullmatch(r"bytes (\d+)-\d+/(\d+)", r.headers.get("Content-Range") or "")
                 if not have or not m or int(m[1]) != have or m[2] != (whole or m[2]):
                     raise StartAgain
-                if not pinned and r.geturl() != was.get("at"):  # redirected to another file than before
+                # Redirected to another file than before, or the same address serves another one by now.
+                if not pinned and (_digest(r.geturl()) != was.get("at") or r.headers.get("ETag") != etag):
                     raise StartAgain
                 size = m[2]
             with part.open("ab" if r.status == 206 else "wb") as f:
                 if r.status != 206:
                     new = r.headers.get("ETag") or ""
                     new = "" if new.startswith("W/") else new
-                    note.write_text(json.dumps({"url": url, "at": r.geturl(), "etag": new, "size": size}))
+                    note.write_text(json.dumps({"url": url, "at": _digest(r.geturl()), "etag": new, "size": size}))
                 shutil.copyfileobj(r, f, 1 << 20)
                 got = f.tell()
     except urllib.error.HTTPError as e:

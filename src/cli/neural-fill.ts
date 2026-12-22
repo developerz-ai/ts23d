@@ -19,6 +19,7 @@ import {
   type RecipeNeuralCache,
   requestKey,
 } from '../neural/index.ts';
+import { claimHome, freeHome } from './neural-home.ts';
 import { failed, withPurchaseLock } from './neural-lock.ts';
 import { loadNeuralEntry, saveNeuralEntry } from './neural-store.ts';
 import { queuedAdapter } from './queue/index.ts';
@@ -76,9 +77,10 @@ const saved = async (f: Fill): Promise<Filled | undefined> => {
   return entry && { entry, at: join(f.dir, entry.record.key), cached: true };
 };
 
-/** The run says it used another model, or other weights, than the job was priced and named for. */
-const swapped = (a: NeuralModelInfo, b: NeuralModelInfo): boolean =>
-  a.id !== b.id || (!!a.weightsSha256 && !!b.weightsSha256 && a.weightsSha256 !== b.weightsSha256);
+/** The run names another model than the job was priced and keyed for, or weights the list does not:
+ *  under a key without them, the output of later weights would pass for this one. */
+const swapped = (listed: NeuralModelInfo, ran: NeuralModelInfo): boolean =>
+  listed.id !== ran.id || (!!ran.weightsSha256 && ran.weightsSha256 !== listed.weightsSha256);
 
 /** The adapter as the cache sees it: it lists the model of `f` alone, and hands its receipt to
  *  `hold` instead of having it settled. */
@@ -90,8 +92,8 @@ const pinned = (f: Fill, hold: (r: NeuralReceipt) => void): NeuralAdapter => ({
     const { receipt } = run;
     if (swapped(f.model, run.model))
       throw failed(
-        `the model behind '${f.model.id}' on ${f.adapter.id} changed after this job was priced (${run.model.id} ran); the output was not saved`,
-        `run again: the model is looked up and priced anew${receipt ? ` (the result is held at ${receipt.where})` : ''}`,
+        `'${f.model.id}' on ${f.adapter.id} is not the model that ran: listed with weights ${f.model.weightsSha256 ?? 'unknown'}, ran ${run.model.id} with ${run.model.weightsSha256 ?? 'unknown'}; the output was not saved`,
+        `run again: the model is looked up and priced anew. If it stays, models() of the adapter must list the weightsSha256 that run() returns${receipt ? ` (the result is held at ${receipt.where})` : ''}`,
       );
     if (!receipt) return run;
     return { ...run, receipt: { where: receipt.where, settle: () => hold(receipt) } };
@@ -113,9 +115,7 @@ async function save(f: Fill, entry: NeuralEntry): Promise<Filled> {
   }
 }
 
-async function fillNow(f: Fill): Promise<Filled> {
-  const have = await saved(f);
-  if (have) return have;
+async function make(f: Fill): Promise<Filled> {
   let receipt: NeuralReceipt | undefined;
   const adapter = pinned(f, (r) => {
     receipt = r;
@@ -140,13 +140,21 @@ async function fillNow(f: Fill): Promise<Filled> {
 }
 
 export async function fillSaved(f: Fill): Promise<Filled> {
+  // What is there needs no lock, and so no folder that can be written.
+  const have = await saved(f);
+  if (have) return have;
   // Free adapters take no lock while they run: they may wait for the Blender or GPU queue, and a
   // holder of that queue may be the one waiting here.
-  if (!isPaid(f.adapter)) return fillNow(f);
-  const { task, request } = f.job;
-  // What is there needs no lock, and so no folder that can be written.
-  return (
-    (await saved(f)) ??
-    withPurchaseLock(f.dir, requestKey(task, request), `${f.recipe} ${task}`, () => fillNow(f))
-  );
+  if (!isPaid(f.adapter)) return make(f);
+  const key = requestKey(f.job.task, f.job.request);
+  const what = `${f.recipe} ${f.job.task}`;
+  return withPurchaseLock(f.dir, key, what, async () => {
+    let filled = await saved(f);
+    if (!filled) {
+      await claimHome(f.dir, key, what);
+      filled = await make(f);
+    }
+    await freeHome(f.dir, key);
+    return filled;
+  });
 }

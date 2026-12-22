@@ -17,7 +17,7 @@ import { meshyNet } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
 import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
-import { cleanDeep } from './secrets.ts';
+import { cleanDeep, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   checkWire,
@@ -28,9 +28,9 @@ import {
   httpStatus,
   pause,
   type WireOptions,
-  wireBytes,
   wireJson,
 } from './wire.ts';
+import { wireDownload } from './wire-download.ts';
 import { causeOf, outageFix, refused } from './wire-errors.ts';
 import { wirePoll } from './wire-poll.ts';
 
@@ -139,7 +139,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     const unknown = (why: string): never =>
       failed(
         `meshy create ${what} ended without a clear answer (${why}): the task may exist and be charged`,
-        'wait a minute, then run again: the newest tasks are listed and this one is adopted if it was created (never posted twice)',
+        'run again in a few minutes: the newest tasks are listed, and this one is adopted where it can be told to be yours; otherwise the error says how to settle it (never posted twice)',
       );
     /** The endpoint's newest tasks, newest first; undefined when the list cannot be read. */
     const newestTasks = async (): Promise<MeshyTask[] | undefined> => {
@@ -163,15 +163,11 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       key,
       what: `meshy ${what}`,
       note: async () => taskId((await newestTasks())?.[0]?.['id']) ?? '',
-      recover: async (mark) =>
-        adoptTask(
-          (await newestTasks()) ??
-            unknown('its reply was lost, and the list of tasks is unreadable'),
-          mark,
-          body,
-          what,
-          pendingFile(store(), key),
-        ),
+      recover: async (mark, ageMs) => {
+        const tasks = await newestTasks();
+        if (!tasks) return unknown('its reply was lost, and the list of tasks is unreadable');
+        return adoptTask({ tasks, mark, ageMs, body, what, file: pendingFile(store(), key) });
+      },
       post,
       refused,
     }).catch(busy);
@@ -192,7 +188,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
         dropEntry(store(), key, id);
         const reason = (s?.['task_error'] as { message?: unknown } | null)?.message;
         failed(
-          `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${String(reason ?? 'no reason given')}`,
+          `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${said(reason ?? 'no reason given')}`,
           'change the input or its options (or the model), then run t3d neural run again; the same request is not retried',
         );
       }
@@ -209,7 +205,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       const left = deadline.left();
       if (left <= 0)
         failed(
-          `meshy ${what} ${id} not done within ${jobMs} ms (status ${String(status)})`,
+          `meshy ${what} ${id} not done within ${jobMs} ms (status ${said(status)})`,
           `run again to resume polling task ${id} (no new charge), or raise jobTimeoutMs (now ${jobMs})`,
         );
       const asked = net.retryAfterMs();
@@ -233,8 +229,8 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
         'report it to Meshy support',
       );
     const types = [png ? 'image/png' : 'model/gltf-binary', 'application/octet-stream', 'binary/'];
-    const cdn = { ...shared, followRedirects: true, deadline };
-    const got = await wireBytes(cdn, url as string, `download ${what}`, undefined, types).catch(
+    const cdn = { ...shared, deadline };
+    const got = await wireDownload(cdn, url as string, `download ${what}`, types).catch(
       (e: unknown) => {
         const status = httpStatus(e) ?? 0;
         if (status < 400 || status >= 500 || status === 408 || status === 429) throw e;

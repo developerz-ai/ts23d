@@ -171,7 +171,7 @@ export const codes: Rule = ({ file, text }, facts) =>
 
 /** A default binding, a braced list and the entry point below the package. */
 const IMPORT =
-  /import\s+(?:type\s+)?(?:\*\s+as\s+\w+\s+from\s+|(\w+)\s+from\s+|\{([^}]*)\}\s+from\s+)?['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
+  /import\s+(?:type\s+)?(?:(\w+)\s*,?\s*)?(?:\*\s+as\s+\w+\s*|\{([^}]*)\}\s*)?(?:from\s*)?['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
 
 export const imports: Rule = ({ file, text }, facts) =>
   codeOf(text).flatMap(({ code, line: first }) =>
@@ -184,11 +184,18 @@ export const imports: Rule = ({ file, text }, facts) =>
         const fix = `use one of: ${[...facts.exports.keys()].filter(Boolean).join(', ')}`;
         return [{ file, line, message: `${from} is not an entry point`, fix }];
       }
-      if (m[1] && !exported.has('default')) {
-        const fix = `name what you use: import { ${closest(m[1], exported).split(', ')[0]} } from '${from}'`;
-        return [{ file, line, message: `${from} has no default export`, fix }];
-      }
-      return (m[2] ?? '')
+      const whole =
+        m[1] && !exported.has('default')
+          ? [
+              {
+                file,
+                line,
+                message: `${from} has no default export`,
+                fix: `name what you use: import { ${closest(m[1], exported).split(', ')[0]} } from '${from}'`,
+              },
+            ]
+          : [];
+      const named = (m[2] ?? '')
         .replace(/\/\/.*$/gm, '')
         .split(',')
         .map((n) => /^\s*(?:type\s+)?(\w+)/.exec(n)?.[1] ?? '')
@@ -200,6 +207,7 @@ export const imports: Rule = ({ file, text }, facts) =>
             : `use one of: ${closest(n, exported)}`;
           return { file, line, message: `${from} does not export ${n}`, fix };
         });
+      return [...whole, ...named];
     }),
   );
 

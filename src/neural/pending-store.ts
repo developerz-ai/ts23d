@@ -1,11 +1,13 @@
 // Where a paid service's created-but-not-yet-kept task ids wait, so a rerun fetches the result
 // instead of paying again. One small directory per request, $TS23D_HOME/<service>/pending/<request
-// hash> (default ~/.ts23d), holding one empty file named by the task id. That way every step is a
-// single call of the file system, and two t3d processes need no lock: `claim` renames a prepared
-// directory into place, which succeeds only where there is none or an empty one; `drop` unlinks the
-// file of one id, so it cannot hit a task claimed since. An older pending.json (one file for all
+// hash> (default ~/.ts23d), with one file in it that holds the task id and is named by its hash. That
+// way two t3d processes need no lock: `claim` renames a prepared directory into place, which
+// succeeds only where there is none or an empty one; `drop` unlinks the file of one id, so it cannot
+// hit a task claimed since. `set` puts the new file beside the marker before it takes the marker
+// away: a crash in between leaves both, and the id counts. An older pending.json (one file for all
 // requests) is split up on first use. `memoryPending` keeps ids for this process only.
 
+import { sha256Hex } from './sha256.ts';
 import { failed } from './wire.ts';
 
 /** Created-but-unfinished task ids by request hash. */
@@ -18,7 +20,7 @@ export interface PendingStore {
   /** Delete the key's entry only while it holds `id`, with nothing written in between. A store
    *  without it is taken to know this process only. */
   drop?(key: string, id: string): void;
-  /** Where a person finds the entry (errors name it): a directory with one file named by the id. */
+  /** Where a person finds the entry (errors name it): a directory whose one file holds the id. */
   where?(key: string): string;
 }
 
@@ -49,7 +51,10 @@ const IN_THE_WAY = new Set(['ENOTEMPTY', 'EEXIST', 'EPERM', 'EACCES']);
 
 const errno = (e: unknown): string | undefined => (e as NodeJS.ErrnoException).code;
 
-/** Run a removal that another process may have done already. */
+/** The marker of a create that has no answer yet (pending-create.ts). */
+const isMarker = (id: string): boolean => id.startsWith('?');
+
+/** Run what may find that another process was there first. */
 const quietly = (codes: readonly string[], work: () => void): void => {
   try {
     work();
@@ -71,42 +76,47 @@ export function filePending(
   const home = resolve(given.replace(/^~(?=\/|$)/, env['HOME'] || homedir()));
   const dir = join(home, service, 'pending');
   const entryOf = (key: string): string => join(dir, key.replace(/[^\w-]/g, '-'));
-  // `?` and `:` are in no file name of Windows. A person may write the id as it is.
-  const nameOf = encodeURIComponent;
+  /** A name of one length for any id: how long an id gets is the service's choice. */
+  const nameOf = (id: string): string => sha256Hex(new TextEncoder().encode(id)).slice(0, 32);
 
-  /** The ids in an entry with their file names: one while it holds a task, none while it is free. */
-  const held = (key: string): readonly { readonly name: string; readonly id: string }[] => {
+  /** The ids in an entry with their files: one while it holds a task, none while it is free. */
+  const held = (key: string): readonly { readonly path: string; readonly id: string }[] => {
     let names: string[] = [];
     quietly(['ENOENT'], () => {
       names = fs.readdirSync(entryOf(key));
     });
-    return names
-      .filter((name) => !name.startsWith('.'))
-      .map((name) => {
-        try {
-          return { name, id: decodeURIComponent(name) };
-        } catch {
-          return { name, id: name };
-        }
-      });
+    return names.flatMap((name) => {
+      const path = join(entryOf(key), name);
+      const found: { path: string; id: string }[] = [];
+      quietly(['ENOENT'], () => found.push({ path, id: fs.readFileSync(path, 'utf8').trim() }));
+      return found;
+    });
+  };
+  const unlink = (path: string): void => quietly(['ENOENT'], () => fs.unlinkSync(path));
+
+  /** `put` a file that holds `id`, written in full, where it belongs. */
+  const prepared = (id: string, put: (draft: string, name: string) => void): void => {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const draft = fs.mkdtempSync(join(dir, '.draft-'));
+    try {
+      fs.writeFileSync(join(draft, nameOf(id)), id, { mode: 0o600 });
+      put(draft, nameOf(id));
+    } finally {
+      fs.rmSync(draft, { recursive: true, force: true });
+    }
   };
 
   const claim = (key: string, id: string): boolean => {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     let last: unknown;
     for (let n = 0; n < TRIES; n++) {
-      const draft = fs.mkdtempSync(join(dir, '.claim-'));
       try {
-        fs.writeFileSync(join(draft, nameOf(id)), '', { mode: 0o600 });
-        fs.renameSync(draft, entryOf(key));
+        prepared(id, (draft) => fs.renameSync(draft, entryOf(key)));
         return true;
       } catch (e) {
         if (!IN_THE_WAY.has(errno(e) ?? '')) throw e;
         if (held(key).length > 0) return false;
         last = e; // freed meanwhile, or an empty entry that Windows does not rename over
         quietly(['ENOENT', 'ENOTEMPTY', 'EEXIST'], () => fs.rmdirSync(entryOf(key)));
-      } finally {
-        fs.rmSync(draft, { recursive: true, force: true });
       }
     }
     throw last;
@@ -141,34 +151,38 @@ export function filePending(
     split = true; // only now: after a failure half way (a full disk) the rest is copied next time
   };
 
-  return {
+  const store: Required<PendingStore> = {
     get(key) {
       splitOld();
-      const [entry, more] = held(key);
+      const all = held(key);
+      const ids = all.filter((x) => !isMarker(x.id));
+      const [entry, more] = ids.length > 0 ? ids : all;
       if (entry === undefined) return undefined;
       if (more !== undefined || !/^[\w?@:%.!'()*~-]+$/.test(entry.id))
         failed(
-          `${entryOf(key)} does not hold one file named by a ${service} task id`,
-          'leave the one file in it, named by the task id, or delete the directory (the task is then created again and charged again)',
+          `${entryOf(key)} does not hold one file with a ${service} task id in it`,
+          'leave one file in it that holds the task id, or delete the directory (the task is then created again and charged again)',
         );
       return entry.id;
     },
     set(key, id) {
       splitOld();
       for (let n = 0; n < TRIES; n++) {
-        const [entry] = held(key);
-        if (entry === undefined) {
-          if (claim(key, id)) return;
+        const old = held(key).filter((x) => x.path !== join(entryOf(key), nameOf(id)));
+        if (old.length === 0) {
+          if (claim(key, id) || store.get(key) === id) return;
           continue;
         }
-        let there = true;
-        try {
-          fs.renameSync(join(entryOf(key), entry.name), join(entryOf(key), nameOf(id)));
-        } catch (e) {
-          if (errno(e) !== 'ENOENT') throw e;
-          there = false; // dropped or renamed under our hands: look again
-        }
-        if (there) return;
+        let there = false; // unless the entry was dropped under our hands: look again
+        quietly(['ENOENT'], () =>
+          prepared(id, (draft, name) => {
+            fs.renameSync(join(draft, name), join(entryOf(key), name));
+            there = true;
+          }),
+        );
+        if (!there) continue;
+        for (const x of old) unlink(x.path);
+        return;
       }
       failed(`${entryOf(key)} changes all the time`, 'run one t3d on this request at a time');
     },
@@ -182,12 +196,13 @@ export function filePending(
     },
     drop(key, id) {
       splitOld();
-      const entry = held(key).find((x) => x.id === id);
-      if (entry === undefined) return;
-      quietly(['ENOENT'], () => fs.unlinkSync(join(entryOf(key), entry.name)));
+      const all = held(key);
+      if (!all.some((x) => x.id === id)) return;
+      for (const x of all) if (x.id === id || isMarker(x.id)) unlink(x.path);
       // An empty entry is a free one: this only tidies up, and fails where another has claimed it.
       quietly(['ENOENT', 'ENOTEMPTY', 'EEXIST'], () => fs.rmdirSync(entryOf(key)));
     },
     where: entryOf,
   };
+  return store;
 }

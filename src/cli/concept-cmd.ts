@@ -21,17 +21,12 @@ import {
   Ts23dError,
 } from '../core/index.ts';
 import { type SheetRecipe, sheetFor } from '../material/index.ts';
-import type {
-  NeuralAdapter,
-  NeuralEntry,
-  NeuralJob,
-  NeuralModelInfo,
-  NeuralRun,
-} from '../neural/index.ts';
+import type { NeuralAdapter, NeuralJob, NeuralModelInfo, NeuralRun } from '../neural/index.ts';
 import { renderBeauty, silhouetteSheet } from '../render/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
 import { fillSaved, type Send, savedEntry, withModels } from './neural-fill.ts';
+import { failed } from './neural-lock.ts';
 import { type SpendGuard, spendGuard } from './neural-spend.ts';
 import { neuralDirOf } from './neural-store.ts';
 import { envelope, printError } from './report.ts';
@@ -202,10 +197,11 @@ export async function concept(
           adapter,
         })),
     );
-    const saved = new Map<Send, NeuralEntry>();
+    // The keys alone: the images themselves may be large, and pricing and buying take long.
+    const saved = new Map<Send, string>();
     for (const s of sends) {
       const entry = await savedEntry(ndir, s);
-      if (entry) saved.set(s, entry);
+      if (entry) saved.set(s, entry.record.key);
     }
     const spend = o.spend ?? spendGuard({ yesSpend: false, ...(o.log ? { log: o.log } : {}) });
     await spend.check(
@@ -213,16 +209,22 @@ export async function concept(
       sends.filter((s) => !saved.has(s)),
     );
     for (const s of sends) {
-      // Not looked for again: it was not priced, so it must not be sent even if it is gone by now.
-      const had = saved.get(s);
-      if (had) {
-        images.push({ key: had.record.key, cached: true, dir: join(ndir, had.record.key) });
+      const key = saved.get(s);
+      if (key) {
+        images.push({ key, cached: true, dir: join(ndir, key) });
         continue;
       }
       const { entry, at, cached } = await fillSaved({ ...s, recipe, dir: ndir });
       if (cached) spend.unsent(s.job);
       images.push({ key: entry.record.key, cached, dir: at });
     }
+    // One that went meanwhile was not priced, so it is not bought here; nor is it reported as there.
+    for (const [s, key] of saved)
+      if (!(await savedEntry(ndir, s)))
+        throw failed(
+          `${recipe}: the saved image neural/${key.slice(0, 12)}… was removed while this run went on; it was not bought again`,
+          'run again: it is priced first, like any other; what this run made is saved',
+        );
   }
   return { recipe, sheet, scores, concept: conceptFile, written, images };
 }

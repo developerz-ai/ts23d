@@ -6,7 +6,6 @@ import fs, {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -81,20 +80,49 @@ describe('filePending', () => {
     expect(readdirSync(join(home, 'meshy', 'pending'))).toEqual(['l']); // no draft stays
   });
 
-  test('a person settles an entry by renaming its file; what names no one id is refused', () => {
+  test('a person settles an entry by writing the id into its file; what is no one id is refused', () => {
     const s = store();
-    s.claim('k', '?n@1:2');
+    s.claim('k', '?n@1:2~3');
     const [marker = ''] = readdirSync(s.where('k'));
-    renameSync(join(s.where('k'), marker), join(s.where('k'), 'i-1@me'));
+    writeFileSync(join(s.where('k'), marker), 'i-1@me\n');
     expect(s.get('k')).toBe('i-1@me');
     s.drop('k', 'i-1@me');
     expect(s.get('k')).toBeUndefined();
     s.claim('k', 'a');
-    writeFileSync(join(s.where('k'), 'b'), '');
+    writeFileSync(join(s.where('k'), 'b'), 'b');
     expect(() => s.get('k')).toThrow(s.where('k'));
     s.delete('k');
-    s.claim('k', 'two words');
-    expect(() => s.get('k')).toThrow('does not hold one file');
+    for (const none of ['two words', '']) {
+      s.claim('k', none);
+      expect(() => s.get('k')).toThrow('does not hold one file');
+      s.delete('k');
+    }
+  });
+
+  test('an id of any length has a file, also one from an older pending.json', () => {
+    const long = 'i'.repeat(700);
+    mkdirSync(join(home, 'meshy'), { recursive: true });
+    writeFileSync(join(home, 'meshy/pending.json'), JSON.stringify({ old: long, other: 'i-2' }));
+    const s = store();
+    expect([s.get('old'), s.get('other')]).toEqual([long, 'i-2']);
+    s.claim('k', '?');
+    s.set('k', long);
+    expect(store().get('k')).toBe(long);
+  });
+
+  test('stopped between the new id and the marker it replaces: the id counts, and both go', () => {
+    const s = store();
+    s.claim('k', '?n@1:2~3');
+    const real = fs.unlinkSync;
+    const spy = spyOn(fs, 'unlinkSync').mockImplementation(() => {
+      throw new Error('killed');
+    });
+    expect(() => s.set('k', 'i-1')).toThrow('killed');
+    spy.mockRestore();
+    expect([fs.unlinkSync === real, readdirSync(s.where('k')).length]).toEqual([true, 2]);
+    expect([s.get('k'), s.claim('k', 'x')]).toEqual(['i-1', false]);
+    s.drop('k', 'i-1');
+    expect([s.get('k'), s.claim('k', 'x')]).toEqual([undefined, true]);
   });
 });
 

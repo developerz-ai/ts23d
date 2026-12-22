@@ -1,5 +1,5 @@
 // Creating a paid task at most once per request, across reruns and across t3d processes. Before the
-// POST a marker (`?<note>@<pid>:<start time>`) is claimed under the request's hash; the task id
+// POST a marker (`?<note>@<pid>:<start time>~<when, ms>`) is claimed under the request's hash; the task id
 // replaces it when the POST answers. A refusal removes the marker. A POST that ends without a clear
 // answer leaves it: the task may exist and be charged, so the next run asks `recover` before it
 // creates anything. A marker whose create still runs, here or in another t3d, is this very task in the
@@ -7,19 +7,19 @@
 
 import type { PendingStore } from './pending-store.ts';
 import { ownerAlive, thisOwner } from './proc-owner.ts';
-import { failed } from './wire.ts';
+import { failed, nowMs } from './wire.ts';
 
 export interface CreateOnce {
   readonly store: PendingStore;
   readonly key: string;
   /** The task in errors: 'meshy image-to-3d'. */
   readonly what: string;
-  /** What to remember before the POST (letters, digits, `_`, `-`); `recover` gets it back. */
+  /** What to remember before the POST (letters, digits, `_`, `-`, `.`); `recover` gets it back. */
   note(): Promise<string>;
   /** An earlier create ended without an answer: the id of its task, or undefined when it is known
    *  that none was made (create now). Where that cannot be known it throws: the marker then stays
-   *  until a person settles it. */
-  recover(note: string): Promise<string | undefined>;
+   *  until a person settles it. `ageMs`: how long ago that create was made, when it is known. */
+  recover(note: string, ageMs?: number): Promise<string | undefined>;
   post(): Promise<string>;
   /** The error of `post` proves that nothing was created. */
   refused(e: unknown): boolean;
@@ -28,7 +28,7 @@ export interface CreateOnce {
 /** Entries this process is creating a task for right now. */
 const creating = new Set<string>();
 
-const MARK = /^\?([\w-]*)(?:@(\d+)(?::(\d+))?)?$/;
+const MARK = /^\?([\w.-]*)(?:@(\d+)(?::(\d+))?(?:~(\d+))?)?$/;
 
 /** How an error names an entry. */
 export const pendingFile = (store: PendingStore, key: string): string =>
@@ -58,7 +58,7 @@ export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: 
     const mark = MARK.exec(have ?? '');
     if (have !== undefined && !mark) return { id: have, resumed: true };
     if (have !== undefined && mark) {
-      const [, note = '', pid, startTime] = mark;
+      const [, note = '', pid, startTime, when] = mark;
       const owner = { pid: Number(pid), ...(startTime ? { startTime } : {}) };
       // Our own pid with nothing under way: an earlier create of this process that got no answer.
       if (pid && (owner.pid === process.pid ? creating.has(entry) : await ownerAlive(owner)))
@@ -66,7 +66,7 @@ export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: 
           `${o.what}: this very task is being created now, by process ${pid}`,
           'wait for it, then run again: the task is resumed, not paid twice',
         );
-      const id = await o.recover(note);
+      const id = await o.recover(note, when === undefined ? undefined : nowMs() - Number(when));
       if (id !== undefined) {
         store.set(key, id);
         return { id, resumed: true };
@@ -74,7 +74,7 @@ export async function createOnce(o: CreateOnce): Promise<{ id: string; resumed: 
       dropEntry(store, key, have);
     }
     const me = await thisOwner();
-    const mine = `?${await o.note()}@${me.pid}${me.startTime ? `:${me.startTime}` : ''}`;
+    const mine = `?${await o.note()}@${me.pid}${me.startTime ? `:${me.startTime}` : ''}~${nowMs()}`;
     if (!claim(store, key, mine)) continue; // another got there first: look again
     creating.add(entry);
     try {

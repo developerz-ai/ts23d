@@ -6,6 +6,7 @@ import { chmod, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capture } from './fixture-run.ts';
+import { waiting } from './fixture-stopped.ts';
 import { withOutLock } from './out-lock.ts';
 
 const out = await mkdtemp(join(tmpdir(), 't3d-out-lock-'));
@@ -55,13 +56,14 @@ for (const [what, env] of [
     const p = await holder(env);
     let entered = false;
     try {
-      const mine = withOutLock(out, async () => {
-        entered = true;
-      });
-      await Bun.sleep(150);
+      const mine = await waiting(() =>
+        withOutLock(out, async () => {
+          entered = true;
+        }),
+      );
       expect(entered).toBe(false);
       p.kill('SIGKILL');
-      await mine;
+      await mine.end;
       expect(entered).toBe(true);
     } finally {
       p.kill('SIGKILL');

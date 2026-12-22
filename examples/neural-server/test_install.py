@@ -31,6 +31,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     etag: str | None = None  # the ETag of every file; default: one per content
     gate: threading.Event | None = None  # a reply waits for it
     moved: str | None = None  # where /tool redirects to
+    later: str | None = None  # the ETag of a 206, when the file changed since `If-Range` was looked at
 
     def do_GET(self) -> None:
         cls = type(self)
@@ -59,7 +60,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         rest = body[start:][: cls.slice or None] if wanted else body
         part = bool(wanted) or cls.unasked
         self.send_response(206 if part else 200)
-        self.send_header("ETag", etag)
+        self.send_header("ETag", cls.later if part and cls.later else etag)
         if part:
             self.send_header("Content-Range", f"bytes {start}-{start + len(rest) - 1}/{len(body)}")
         self.send_header("Content-Length", str(len(rest)))
@@ -79,7 +80,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def url() -> Iterator[str]:
     Handler.body, Handler.cut, Handler.ranges, Handler.strong = BODY, 0, [], True
     Handler.shift, Handler.slice, Handler.unasked = 0, 0, False
-    Handler.etag, Handler.gate, Handler.moved = None, None, None
+    Handler.etag, Handler.gate, Handler.moved, Handler.later = None, None, None, None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{srv.server_port}/tool"
@@ -148,6 +149,24 @@ def test_a_url_that_redirects_to_another_file_by_now_is_fetched_again(url: str, 
     Handler.moved = "/other"
     install.download(c, step)
     assert (tmp_path / "bin/tool").read_bytes() == bytes(reversed(BODY))
+
+
+def test_a_part_that_came_with_another_etag_is_not_appended(url: str, tmp_path: Path) -> None:
+    c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+    half(c, step)
+    Handler.later = '"another"'
+    install.download(c, step)
+    assert (tmp_path / "bin/tool").read_bytes() == BODY
+    assert Handler.ranges[-1] is None  # all of it was asked for again
+
+
+def test_a_signed_address_is_not_written_down(url: str, tmp_path: Path) -> None:
+    Handler.etag, Handler.moved = '"v1"', "/one?sig=signed-value"
+    c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+    half(c, step)
+    assert "signed-value" not in (tmp_path / "dl/t/file.from").read_text()
+    install.download(c, step)
+    assert Handler.ranges[-1] == f"bytes={len(BODY) // 2}-"
 
 
 def test_a_note_that_says_nothing_is_no_note(url: str, tmp_path: Path) -> None:

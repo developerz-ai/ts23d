@@ -154,7 +154,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
         {
           base,
           api: apiFor(scope),
-          download: { ...shared, followRedirects: true },
+          download: shared,
           scope,
           store: store(),
           jobMs,

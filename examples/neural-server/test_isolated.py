@@ -3,6 +3,7 @@ with the program it runs."""
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
@@ -127,6 +128,61 @@ _proc.execute(["sleep", "61.625"], 60)
             return
         time.sleep(0.05)
     raise AssertionError("the program was left running")
+
+
+class Talks(Plugin):
+    name = "talks"
+    task = "mesh"
+    licence = "MIT (test)"
+
+    def load(self) -> None:
+        print("10%\r100%")
+        print(f"using {os.environ['HF_TOKEN']}", file=sys.stderr)
+        print("done")
+
+
+@pytest.mark.parametrize("token, line", [("hf_fake_token_2", "talks: using …"), ("hf7", "talks: (withheld: it")])
+def test_what_it_prints_goes_to_the_servers_log_without_its_token(
+    token: str, line: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HF_TOKEN", token)
+    lines: list[str] = []
+    ended = threading.Event()
+
+    class Keep(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            lines.append(record.getMessage())
+            if lines[-1] == "talks: done":
+                ended.set()
+
+    log, keep = logging.getLogger("t3d-neural"), Keep()
+    level = log.level
+    log.setLevel(logging.INFO)
+    log.addHandler(keep)
+    p = Isolated(Talks({}))
+    try:
+        p.load()
+        assert ended.wait(30)
+    finally:
+        p.unload()
+        log.removeHandler(keep)
+        log.setLevel(level)
+    assert "talks: 100%" in lines and any(x.startswith(line) for x in lines)
+    assert token not in "\n".join(lines)
+
+
+def test_a_credential_is_found_in_its_parts_and_a_short_one_withholds_the_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgres://me:db-pass%2Fword@db/x")
+    monkeypatch.setenv("STORAGE", "AccountName=a;AccountKey=storage-key==;Suffix=x")
+    monkeypatch.setenv("USE_AUTH", "1")  # a switch
+    clean = _proc.without_credentials
+    assert clean("no db-pass/word, db-pass%2Fword or STORAGE-KEY==") == "no …, … or …"
+    assert clean("step 1 of 10") == "step 1 of 10"
+    monkeypatch.setenv("CACHE_REDIS_URL", "redis://:pw7@cache/0")
+    assert clean("refused pw7").startswith("(withheld")
+    assert clean("refused pw77") == "refused pw77"
 
 
 def test_a_failed_job_does_not_tell_a_client_the_servers_token(monkeypatch: pytest.MonkeyPatch) -> None:

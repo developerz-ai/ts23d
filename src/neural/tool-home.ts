@@ -33,13 +33,15 @@ async function runs(path: string): Promise<boolean> {
  *  up in PATH, past files that cannot be executed. As given when there is none: spawn then says
  *  that it is missing. */
 export async function resolveProgram(exe: string): Promise<string> {
-  const { delimiter, resolve } = await import('node:path');
+  const { delimiter, isAbsolute, sep } = await import('node:path');
   const windows = process.platform === 'win32';
   const isPath = exe.includes('/') || (windows && exe.includes('\\'));
   const dirs = isPath ? ['.'] : (process.env['PATH'] ?? '/usr/bin:/bin').split(delimiter);
   for (const dir of dirs)
     for (const end of windows ? ['', '.exe', '.com'] : ['']) {
-      const file = resolve(dir || '.', `${exe}${end}`);
+      // Joined as text: `link/../tool` is beside what the link leads to, not beside the link.
+      const path = isPath && isAbsolute(exe) ? exe : `${dir || '.'}${sep}${exe}`;
+      const file = `${isAbsolute(path) ? '' : `${process.cwd()}${sep}`}${path}${end}`;
       if (await runs(file)) return file;
     }
   return exe;

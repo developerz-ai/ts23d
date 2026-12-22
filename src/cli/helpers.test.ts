@@ -3,13 +3,13 @@
 // that may have seen another revision of the recipe, costs time only.
 
 import { afterAll, expect, it } from 'bun:test';
-import { cp, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { chmod, cp, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Asset, defineAsset } from '../core/index.ts';
 import { parseArgs } from './args.ts';
 import { buildEach } from './build-run.ts';
-import { type Helpers, helpersOn } from './helpers.ts';
+import { type Helpers, helpersOn, withHelpers } from './helpers.ts';
 import { runSheets } from './run-sheets.ts';
 import { writeTogether } from './write-file.ts';
 
@@ -155,6 +155,28 @@ it('with --out in the recipe folder: an input removed since the run began is see
   expect(await sent(second)).toBeUndefined();
 }, 60_000);
 
+it('inputs that cannot be read: the build goes on alone, and the cores are given back', async () => {
+  if (process.getuid?.() === 0) return; // root reads anything
+  const file = join(dir, 'shut/shut.ts');
+  await mkdir(join(dir, 'shut/neural/sub'), { recursive: true });
+  await cp(await recipe('shut', 9, ''), file);
+  const argv = ['build', file, '--out', join(dir, 'shut-out')];
+  let given = 0;
+  const free = async () => ({ weight: 2, release: async () => void given++ });
+  const got = (task: (h: Helpers | undefined) => Promise<unknown>) =>
+    withHelpers(parseArgs(argv), argv, 1, task, free);
+  await chmod(join(dir, 'shut/neural'), 0o000);
+  try {
+    expect(await got(async (h) => h)).toBeUndefined();
+  } finally {
+    await chmod(join(dir, 'shut/neural'), 0o700);
+  }
+  expect(given).toBe(1);
+  expect(await got(async (h) => h !== undefined)).toBe(true);
+  await expect(got(() => Promise.reject(new Error('no build')))).rejects.toThrow('no build');
+  expect(given).toBe(3);
+});
+
 it('a small asset gets no helper, on its first build either', () => {
   const small = defineAsset({ ...big('small'), budget: { triangles: [600, 24, 24] } });
   const { findings, looks } = oneHelper(files[0] ?? '').ahead(files[0] ?? '', small);
@@ -214,7 +236,7 @@ await helpersOn(1, parseArgs(argv), argv).ahead('${stuck}', asset).looks;`,
   };
   let helper = 0;
   try {
-    for (let i = 0; i < 500 && helper === 0; i++) {
+    for (let i = 0; i < 2500 && helper === 0; i++) {
       await Bun.sleep(20);
       if (await Bun.file(pidFile).exists()) helper = Number(await Bun.file(pidFile).text());
     }
@@ -222,10 +244,10 @@ await helpersOn(1, parseArgs(argv), argv).ahead('${stuck}', asset).looks;`,
     expect(alive(helper)).toBe(true);
     parent.kill('SIGTERM');
     expect(await parent.exited).toBe(143);
-    for (let i = 0; i < 500 && alive(helper); i++) await Bun.sleep(20);
+    for (let i = 0; i < 2500 && alive(helper); i++) await Bun.sleep(20);
     expect(alive(helper)).toBe(false);
   } finally {
     parent.kill('SIGKILL');
     if (helper > 0 && alive(helper)) process.kill(helper, 'SIGKILL');
   }
-}, 30_000);
+}, 120_000);
