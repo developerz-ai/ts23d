@@ -24,6 +24,12 @@ describe('search', () => {
       expect(hit(q)).toBe(true);
     expect(hit('zimmerit tiger', 'Vehicles')).toBe(true);
   });
+
+  test('a card with two tiers is found by the name and text of either', () => {
+    const model = { ...tank, name: 'tiger_1_hybrid', description: 'Built from a scan' };
+    for (const text of ['tiger_1_hybrid', 'scan', 'zimmerit'])
+      expect(matches(haystack(tank, model), tank.category, { text, category: null })).toBe(true);
+  });
 });
 
 test('the results line names what matched nothing', () => {

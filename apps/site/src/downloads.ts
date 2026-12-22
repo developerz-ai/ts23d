@@ -39,6 +39,7 @@ export function renderDownloads(root: HTMLElement, asset: Subject): void {
     });
     b.append(spoken, lodSpan, size);
     b.addEventListener('click', () => {
+      if (b.hasAttribute('aria-busy')) return; // this file is on its way
       b.setAttribute('aria-busy', 'true');
       size.textContent = 'compiling…';
       build(recipe(asset.name, lod, asset.file, asset.neural)).then(

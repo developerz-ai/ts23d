@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encoder, pooled } from '../media-encode.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'ts23d-encode-'));
+const dir = mkdtempSync(join(tmpdir(), 'ts23d encode-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const png = join(dir, 'a.png');
 writeFileSync(png, 'pixels');
@@ -26,7 +26,7 @@ describe('encoder', () => {
     const cache = join(dir, 'cache');
     const log = join(dir, 'runs');
     const e = encoder(cache, [
-      (p, s) => ['sh', ['-c', `echo run >> ${log}; cat "$0"`, p, `${s.width}`]],
+      (p, s) => ['sh', ['-c', 'echo run >> "$1"; cat "$0"', p, log, `${s.width}`]],
     ]);
     const runs = async (): Promise<number> =>
       (await Bun.file(log).text()).trim().split('\n').length;
@@ -38,6 +38,19 @@ describe('encoder', () => {
     writeFileSync(png, 'other pixels');
     expect(new TextDecoder().decode((await e.webp(png, SIZE)) ?? undefined)).toBe('other pixels');
     expect(await runs()).toBe(3);
+  });
+
+  test('identical renders encoded at once each get the image, and leave only it behind', async () => {
+    const cache = join(dir, 'twins');
+    const e = encoder(cache, [(p) => ['cat', [p]]]);
+    const twins = Array.from({ length: 16 }, (_, i) => join(dir, `twin-${i}.png`));
+    for (const twin of twins) writeFileSync(twin, 'same pixels');
+    const made = await Promise.all(twins.map((twin) => e.webp(twin, SIZE)));
+    for (const image of made)
+      expect(new TextDecoder().decode(image ?? undefined)).toBe('same pixels');
+    expect(readdirSync(join(cache, 'ts23d-webp'))).toEqual([
+      expect.stringMatching(/^[0-9a-f]{64}\.webp$/),
+    ]);
   });
 });
 

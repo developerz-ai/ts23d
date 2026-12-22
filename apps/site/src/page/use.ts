@@ -16,7 +16,7 @@ export const buildCommands = (item: Item, neural: boolean): string =>
       ].join('\n')
     : [
         `bun add -d ${PACKAGE}`,
-        `bunx -p ${PACKAGE} t3d build node_modules/${PACKAGE}/recipes/${item.file} --out models`,
+        `bun run t3d build node_modules/${PACKAGE}/recipes/${item.file} --out models`,
       ].join('\n');
 
 /** The clip a snippet plays: what the asset does on its own, not a one-off action. */
@@ -35,7 +35,7 @@ export function threeSnippet(item: Item, f: MediaFacts): string {
   const clip = clipOf(f);
   const pivot = pivotOf(f);
   return [
-    ...(clip ? [`import { AnimationMixer } from 'three';`] : []),
+    ...(clip ? [`import { AnimationMixer${clip.loop ? '' : ', LoopOnce'} } from 'three';`] : []),
     `import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';`,
     '',
     `const gltf = await new GLTFLoader().loadAsync('/models/${item.name}_lod0.glb');`,
@@ -43,7 +43,7 @@ export function threeSnippet(item: Item, f: MediaFacts): string {
     ...(clip
       ? [
           'const mixer = new AnimationMixer(gltf.scene); // each frame: mixer.update(seconds)',
-          `mixer.clipAction(gltf.animations.find((a) => a.name === '${clip.name}')).play();`,
+          `mixer.clipAction(gltf.animations.find((a) => a.name === '${clip.name}'))${clip.loop ? '' : '.setLoop(LoopOnce, 1)'}.play();`,
         ]
       : []),
     ...(pivot
@@ -96,7 +96,7 @@ export function useHtml(item: Item, f: MediaFacts, neural: boolean): Html {
     neural
       ? 'This tier uses model outputs committed in the repository, so build it from a clone.'
       : 'The recipe ships in the npm package; copy it to make your own version.'
-  }</p>${code(buildCommands(item, neural), 'hash', 'snippet command')}</div><div class="use-engine"><h3>In your engine</h3><p>A GLB downloaded here is one self-contained file: metres, Y up, colours included.</p><fieldset class="segmented" data-engines><legend class="visually-hidden">Engine</legend>${engines.map(
+  }</p>${code(buildCommands(item, neural), 'hash', 'snippet command')}</div><div class="use-engine"><h3>In your engine</h3><p>A GLB downloaded here is one self-contained file: metres, Y up, colours included. The names below are the downloads’; a build writes <code>models/${item.name}/lod0.glb</code>, <code>lod1.glb</code> and <code>lod2.glb</code>.</p><fieldset class="segmented" data-engines><legend class="visually-hidden">Engine</legend>${engines.map(
     ([id, label], i) =>
       html`<label><input type="radio" name="engine" value="${id}"${i === 0 && html` checked`} /><span>${label}</span></label>`,
   )}</fieldset>${engines.map(([id, , body]) => html`<div class="engine" data-engine="${id}">${body}</div>`)}<p class="section-note"><a href="${GUIDE}" rel="noopener">Engine notes in the docs</a></p></div>`;

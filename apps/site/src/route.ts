@@ -18,9 +18,22 @@ export type Route =
 
 const HOME: Route = { view: 'home' };
 
-/** `base` is the site's root path, ending in `/`. */
-export const assetPath = (base: string, name: string, tier: Tier | null = null): string =>
-  `${base}${name}/${tier === 'cpu' ? '?tier=cpu' : ''}`;
+/**
+ * An asset's address. `base` is the site's root path, ending in `/`; `search` the query it is
+ * reached with, of which everything but the tier and the gallery's own is kept (`?quality=low`).
+ */
+export function assetPath(
+  base: string,
+  name: string,
+  tier: Tier | null = null,
+  search = '',
+): string {
+  const p = new URLSearchParams(search);
+  for (const own of ['tier', 'q', 'category']) p.delete(own);
+  if (tier === 'cpu') p.set('tier', 'cpu');
+  const query = p.toString();
+  return `${base}${name}/${query && `?${query}`}`;
+}
 
 /** The route of a page URL, or null when it is outside the site. */
 export function routeOf(base: string, place: Place): Route | null {

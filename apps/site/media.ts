@@ -45,6 +45,7 @@ export class Media {
     this.found = scan(this.recipes);
     this.records = scanNeural(this.recipes);
     if (this.cacheDir) await this.encode(this.cacheDir);
+    this.files = new Map(this.published());
   }
 
   private async encode(cacheDir: string): Promise<void> {
@@ -127,8 +128,10 @@ export class Media {
     };
   }
 
-  /** Every published file: its path under the site root and how to read it. */
-  *files(): Generator<readonly [path: string, read: () => Uint8Array | null]> {
+  /** Every published file by its path under the site root, and how to read it. */
+  files: ReadonlyMap<string, () => Uint8Array | null> = new Map();
+
+  private *published(): Generator<readonly [path: string, read: () => Uint8Array | null]> {
     for (const [folder, list] of Object.entries(this.records))
       for (const n of list)
         for (const file of ['record.json', ...n.files])
@@ -150,10 +153,5 @@ export class Media {
         yield [`media/${name}/${file}`, () => tryRead(join(f.dir, file))];
       }
     }
-  }
-  /** One published file's bytes, or null when nothing is published at `path`. */
-  read(path: string): Uint8Array | null {
-    for (const [at, read] of this.files()) if (at === path) return read();
-    return null;
   }
 }

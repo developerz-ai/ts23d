@@ -33,10 +33,13 @@ export class SoundPanel {
 
   constructor(
     private readonly section: HTMLElement,
-    private readonly stage: SoundStage,
+    /** Null without WebGL: the clips still play, only not from their place in the model. */
+    private readonly stage: SoundStage | null,
   ) {
     this.list = section.querySelector('[data-sounds]');
     this.positional = section.querySelector('[data-positional]');
+    const choice = this.positional?.closest('label');
+    if (choice) choice.hidden = !stage;
   }
 
   render(item: Item): void {
@@ -85,10 +88,11 @@ export class SoundPanel {
       button.textContent = '▶ Play';
     };
     button.textContent = '■ Playing';
-    const model = this.stage.model();
-    if (this.positional?.checked && model) {
+    const { stage } = this;
+    const model = stage?.model();
+    if (this.positional?.checked && stage && model) {
       listener ??= new AudioListener();
-      if (!listener.parent) this.stage.camera.add(listener);
+      if (!listener.parent) stage.camera.add(listener);
       const audio = new PositionalAudio(listener);
       audio.setBuffer(await loadBuffer(s.url));
       audio.setRefDistance(2);

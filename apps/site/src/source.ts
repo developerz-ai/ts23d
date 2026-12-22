@@ -32,8 +32,18 @@ export class SourcePanel {
 
   /** The recipe of the asset now on the page. */
   open(file: string): void {
+    if (file !== this.entry) this.clear();
     this.entry = file;
     void this.fill();
+  }
+
+  /** Nothing of the last recipe stays: its listing, its files, an answer still on its way. */
+  private clear(): void {
+    this.token++;
+    this.filled = '';
+    if (this.title) this.title.textContent = '';
+    if (this.code) this.code.textContent = '';
+    if (this.picker) this.picker.hidden = true;
   }
 
   private async fill(): Promise<void> {

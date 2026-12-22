@@ -4,7 +4,7 @@
 
 import type { Item } from '../item.ts';
 import type { MediaFacts, MediaNeural } from '../media-types.ts';
-import { gridItems, type View, viewOf } from '../tier-toggle.ts';
+import { gridItems, type View, viewKey, viewOf } from '../tier-toggle.ts';
 import { assetSlots } from './asset.ts';
 import { assetHead, homeHead, sitemap } from './head.ts';
 import { homeSlots } from './home.ts';
@@ -54,7 +54,7 @@ export function assetPage(shell: string, s: Site, v: View<Item>): string {
   page = swap(
     page,
     '<article class="asset" data-view="asset" hidden',
-    `<article class="asset" data-view="asset" data-filled="${v.item.name}"`,
+    `<article class="asset" data-view="asset" data-filled="${viewKey(v)}"`,
   );
   return fill(page, assetSlots(v, s.factsOf(v.item.name), s));
 }

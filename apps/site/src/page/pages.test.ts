@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { scan, scanNeural, unrendered } from '../../media-scan.ts';
-import { viewOf } from '../tier-toggle.ts';
+import { viewKey, viewOf } from '../tier-toggle.ts';
 import { FACTS, itemOf } from './fixture.ts';
 import { clip } from './head.ts';
 import { html } from './html.ts';
@@ -49,10 +49,27 @@ describe('the asset page', () => {
     expect(page).not.toMatch(/<[^>]*data-slot="(title|lods|measures|use|renders)"[^>]*><\//);
   });
 
+  test('without JavaScript no control that needs it is shown, the tier switch included', () => {
+    const hidden = /<noscript>\s*<style>([^{]*)\{ display: none \}/.exec(page)?.[1] ?? '';
+    expect(hidden.split(',').map((s) => s.trim())).toContain('.tier-switch');
+  });
+
   test('shows the asset view and leaves the home view out', () => {
-    expect(page).toContain('data-view="asset" data-filled="tiger_1"');
+    expect(page).toContain('data-view="asset" data-filled="tiger_1@cpu"');
     expect(page).toContain('<div data-view="home" hidden>');
     expect(page).not.toContain('class="showcase"');
+  });
+
+  test('one recipe with two tiers declares the tier it holds, so the other one is filled in', () => {
+    const items = [itemOf('ranger')];
+    const neural = { ranger: scanNeural(RECIPES)['ranger'] ?? [] };
+    const built = new Map(assetPages(SHELL, { ...site, items, neural })).get('ranger/index.html');
+    const cpu = viewOf('ranger', 'cpu', items, neural);
+    const model = viewOf('ranger', null, items, neural);
+    if (!cpu || !model) throw new Error('no view of ranger');
+    expect(cpu.item).toBe(model.item);
+    expect(built).toContain(`data-filled="${viewKey(model)}"`);
+    expect(viewKey(cpu)).not.toBe(viewKey(model));
   });
 
   test('names itself as its canonical address and shares its own render', () => {

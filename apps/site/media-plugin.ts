@@ -39,7 +39,7 @@ export function mediaPlugin(media: () => Promise<Media>): Plugin {
         const path = /\/(media\/[\w./-]+)$/.exec((req.url ?? '').split('?')[0] ?? '')?.[1];
         if (!path) return next();
         media().then((m) => {
-          const bytes = m.read(path);
+          const bytes = m.files.get(path)?.();
           if (!bytes) return next();
           res.setHeader('content-type', TYPES[extname(path)] ?? 'application/octet-stream');
           res.end(bytes);
@@ -47,7 +47,7 @@ export function mediaPlugin(media: () => Promise<Media>): Plugin {
       });
     },
     async generateBundle() {
-      for (const [fileName, read] of (await media()).files()) {
+      for (const [fileName, read] of (await media()).files) {
         const source = read();
         if (source) this.emitFile({ type: 'asset', fileName, source });
       }

@@ -61,7 +61,7 @@ view in place.
   the GLB downloads, real vs model size, links. Below: use it (the build command, and the asset's own
   file, clip and pivot names in three.js and Godot code, steps for Unity and Unreal), sounds,
   measures (spec vs model, Δ%, source), sources, renders (contact sheet, blueprint, RTS
-  icon/portrait/shot at their own size), quality (critique scores, art metrics, weathering), recipe
+  shot at its own size, RTS icon and portrait at half theirs, sharp on a dense screen), quality (critique scores, art metrics, weathering), recipe
   (file picker for multi-file recipes). A panel with nothing to say is not shown.
 - **When something fails**: a compile or the viewer: the render stays and the box says why, with "Try
   again". Facts that do not load: a line above the panels. No WebGL: the render stays, one line says

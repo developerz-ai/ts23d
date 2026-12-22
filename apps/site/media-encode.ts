@@ -3,7 +3,7 @@
 // renders rarely change, and re-encoding all of them one by one took nearly the whole build.
 
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
@@ -79,10 +79,12 @@ export function encoder(cacheDir: string, tools: readonly Tool[] = TOOLS): Encod
         const made = await run(command, args);
         if (made === 'missing') missing.add(command);
         if (!made || made === 'missing') continue;
-        // Written aside, then moved: a build running next to this one never reads half a file.
+        // Written aside, then moved, so nobody reads half a file. The name aside is this write's
+        // own: two identical renders have one key, and are encoded at once on a cold cache.
         await mkdir(dir, { recursive: true });
-        await writeFile(`${file}.${process.pid}`, made);
-        await rename(`${file}.${process.pid}`, file);
+        const aside = `${file}.${randomUUID()}`;
+        await writeFile(aside, made);
+        await rename(aside, file);
         return made;
       }
       return null;

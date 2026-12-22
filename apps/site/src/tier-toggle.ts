@@ -79,6 +79,12 @@ export interface View<T extends Named> {
 }
 
 /**
+ * What tells one view from another. The item's name does not: both tiers of a one-recipe asset
+ * show the same item. The static page declares it, so the browser knows what it need not redraw.
+ */
+export const viewKey = (v: View<Named>): string => `${v.base.name}@${v.tier}`;
+
+/**
  * The page `name` opens, or null for an unknown name. An asset with a model tier (one recipe
  * holding both, or a `_hybrid` pair) opens on it unless the CPU tier was asked for.
  */

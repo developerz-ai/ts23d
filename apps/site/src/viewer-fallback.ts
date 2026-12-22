@@ -25,13 +25,12 @@ export interface LoadingParts {
 }
 
 /**
- * True when a WebGL2 or WebGL context can be created. A browser with WebGL disabled returns null
- * from `getContext`; some throw instead, which counts as no WebGL too.
+ * True when a WebGL 2 context, the only one three.js draws with, can be created. A browser with
+ * WebGL disabled returns null from `getContext`; some throw instead, which counts as none too.
  */
 export function hasWebGl(make: () => ContextSource): boolean {
   try {
-    const canvas = make();
-    return canvas.getContext('webgl2') !== null || canvas.getContext('webgl') !== null;
+    return make().getContext('webgl2') !== null;
   } catch (error) {
     console.warn('ts23d: WebGL probe threw; treating WebGL as unavailable', error);
     return false;

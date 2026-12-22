@@ -60,6 +60,18 @@ describe('hashAsset (links from before the asset pages)', () => {
   });
 });
 
+describe('assetPath', () => {
+  test('keeps what an address says beyond the tier and the gallery query (`?quality=low`)', () => {
+    expect(assetPath(BASE, 'ranger', 'cpu', '?quality=low')).toBe(
+      '/ts23d/ranger/?quality=low&tier=cpu',
+    );
+    expect(assetPath(BASE, 'ranger', null, '?tier=cpu&quality=low')).toBe(
+      '/ts23d/ranger/?quality=low',
+    );
+    expect(assetPath(BASE, 'ranger', null, '?q=elf&category=Characters')).toBe('/ts23d/ranger/');
+  });
+});
+
 describe('the gallery query', () => {
   test('an empty search leaves a clean URL', () => {
     expect(searchOf({ text: '  ', category: null })).toBe('');

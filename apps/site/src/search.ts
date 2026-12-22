@@ -10,18 +10,20 @@ const plain = (s: string): string =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-/** Everything about `item` a visitor might type, once per item. */
-export const haystack = (item: Item): string =>
+/** Everything about a card's items (two when it has two tiers) a visitor might type. */
+export const haystack = (...items: readonly Item[]): string =>
   plain(
-    [
-      item.title,
-      item.name,
-      item.name.replace(/_/g, ' '),
-      item.category,
-      item.kind,
-      ...item.tags,
-      item.description,
-    ].join('\n'),
+    items
+      .flatMap((item) => [
+        item.title,
+        item.name,
+        item.name.replace(/_/g, ' '),
+        item.category,
+        item.kind,
+        ...item.tags,
+        item.description,
+      ])
+      .join('\n'),
   );
 
 export const matches = (hay: string, category: string, q: Query): boolean =>

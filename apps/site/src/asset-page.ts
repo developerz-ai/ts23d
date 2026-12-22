@@ -18,16 +18,22 @@ import { pageTitle } from './page/titles.ts';
 import type { SoundPanel } from './sound-panel.ts';
 import { SourcePanel } from './source.ts';
 import { subjectOf } from './subject.ts';
-import type { View } from './tier-toggle.ts';
+import { type View, viewKey } from './tier-toggle.ts';
 import type { Viewer } from './viewer.ts';
 import { endInMessage, hasWebGl, loadingParts, noWebGlLine } from './viewer-fallback.ts';
+
+interface Live {
+  readonly viewer: Viewer | null;
+  readonly sounds: SoundPanel;
+}
 
 export class AssetPage {
   private readonly slots = new Map<string, string>();
   private readonly source: SourcePanel;
   private readonly poster: HTMLElement;
   private readonly webgl = hasWebGl(() => document.createElement('canvas'));
-  private viewer: Promise<{ viewer: Viewer; sounds: SoundPanel }> | null = null;
+  /** The viewer (null without WebGL) and the sounds, once an asset needed them. */
+  private viewer: Promise<Live> | null = null;
   private view: View<Item> | null = null;
   private items: readonly Item[] = [];
   /** The engine tab picked, kept from asset to asset. */
@@ -49,15 +55,18 @@ export class AssetPage {
     });
   }
 
-  /** Show `view`; whatever was compiling for another asset is dropped. */
-  open(view: View<Item>, items: readonly Item[]): void {
+  /**
+   * Show `view`; whatever was compiling for another asset is dropped. Resolves once the page has
+   * its content, and so its height; the model may still be compiling.
+   */
+  open(view: View<Item>, items: readonly Item[]): Promise<void> {
     const { item } = view;
     [this.view, this.items] = [view, items];
     document.title = pageTitle(item);
-    // The page this document was built for already holds its content; anything else is filled in.
+    // The view this document was built for already holds its content; anything else is filled in.
     const built = this.root.dataset['filled'];
     delete this.root.dataset['filled'];
-    if (built !== item.name) this.fill(view);
+    const filled = built === viewKey(view) ? Promise.resolve() : this.fill(view);
     this.poster.hidden = false;
     must('[data-model-size-box]', this.root).hidden = true;
     addCopyButtons(this.root, announce);
@@ -70,26 +79,31 @@ export class AssetPage {
         loadingParts(must('[data-loading]', this.root)),
         noWebGlLine(item.title, Boolean(item.media?.hero)),
       );
-      return;
+      if (item.media?.sounds || this.viewer) void this.live(view);
+      return filled;
     }
     void this.live(view);
+    return filled;
   }
 
   /** The visitor left for the gallery: stop the compile and the sounds. */
   close(): void {
     this.view = null;
-    void this.viewer?.then(({ viewer, sounds }) => {
-      viewer.abandon();
-      sounds.stop();
-    });
+    void this.viewer?.then(
+      ({ viewer, sounds }) => {
+        viewer?.abandon();
+        sounds.stop();
+      },
+      () => undefined, // nothing to stop, and `live` reports it
+    );
   }
 
-  private fill(view: View<Item>): void {
+  private fill(view: View<Item>): Promise<void> {
     const around = { base: this.base, items: this.items, neural: this.neural };
     const error = must('[data-facts-error]', this.root);
     error.hidden = true;
     this.put(assetSlots(view, null, around));
-    loadFacts(view.item).then(
+    return loadFacts(view.item).then(
       (facts) => {
         if (this.view !== view) return;
         if (facts) this.put(assetSlots(view, facts, around));
@@ -136,12 +150,14 @@ export class AssetPage {
       const { viewer, sounds } = await this.viewer;
       if (this.view !== view) return;
       sounds.render(view.item);
+      if (!viewer) return;
       const subject = subjectOf(view, this.neural);
       const shown = await viewer.show(subject, startLod(subject));
       if (shown && this.view === view) this.poster.hidden = true;
     } catch (error) {
       this.viewer = null;
       console.error('ts23d: the viewer failed to start', error);
+      if (!this.webgl) return; // the box already says why there is no viewer
       endInMessage(
         loadingParts(must('[data-loading]', this.root)),
         'The 3D viewer did not load. Downloads work without it.',
@@ -150,7 +166,12 @@ export class AssetPage {
     }
   }
 
-  private async start(): Promise<{ viewer: Viewer; sounds: SoundPanel }> {
+  private async start(): Promise<Live> {
+    const section = must('[data-sound-section]', this.root);
+    if (!this.webgl) {
+      const { SoundPanel } = await import('./sound-panel.ts');
+      return { viewer: null, sounds: new SoundPanel(section, null) };
+    }
     const [{ Viewer }, { SoundPanel }] = await Promise.all([
       import('./viewer.ts'),
       import('./sound-panel.ts'),
@@ -170,7 +191,7 @@ export class AssetPage {
       const from = item && ((await loadFacts(item)) ?? (await manifest(name, item.file)));
       return { paint: from?.paint ?? {}, variants: from?.variants ?? {} };
     };
-    const sounds = new SoundPanel(must('[data-sound-section]', this.root), {
+    const sounds = new SoundPanel(section, {
       camera: viewer.stage.camera,
       model: () => model,
     });

@@ -15,35 +15,51 @@ const LABELS: Readonly<Record<StageState, string>> = {
   failed: '3D is not available here',
 };
 
+/** What a press does: the first starts the stage, the next ones pause and resume it. */
+export function stagePress(parts: {
+  readonly webGl: () => boolean;
+  /** Load the stage and put it on the page; rejects when either fails. */
+  readonly start: () => Promise<Pick<Showcase, 'toggle'>>;
+  readonly say: (state: StageState) => void;
+}): () => Promise<void> {
+  let stage: Pick<Showcase, 'toggle'> | null = null;
+  return async () => {
+    if (stage) return stage.toggle();
+    if (!parts.webGl()) return parts.say('failed');
+    parts.say('loading');
+    try {
+      stage = await parts.start();
+    } catch (error) {
+      // A lost chunk, or a renderer refused the context the probe was given.
+      console.error('ts23d: the live stage failed to start', error);
+      parts.say('failed');
+    }
+  };
+}
+
 export function startStage(home: HTMLElement, items: readonly Item[], base: string): void {
   const button = must<HTMLButtonElement>('[data-live]', home);
   const label = must('[data-slot="lead-label"]', home);
   const root = must('[data-showcase]', home);
-  let stage: Showcase | null = null;
   const say = (state: StageState): void => {
     button.textContent = LABELS[state];
     button.disabled = state === 'loading' || state === 'failed';
   };
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    if (stage) return stage.toggle();
-    if (!hasWebGl(() => document.createElement('canvas'))) return say('failed');
-    say('loading');
-    import('./showcase.ts').then(
-      ({ Showcase }) => {
-        stage = new Showcase(
-          root,
-          featured(items),
-          (item, lod) => {
-            label.innerHTML = leadLabel(base, item, lod).text;
-          },
-          say,
-        );
-      },
-      (error: unknown) => {
-        console.error('ts23d: the live stage failed to load', error);
-        say('failed');
-      },
-    );
+  const press = stagePress({
+    webGl: () => hasWebGl(() => document.createElement('canvas')),
+    start: async () => {
+      const { Showcase } = await import('./showcase.ts');
+      return new Showcase(
+        root,
+        featured(items),
+        (item, lod) => {
+          label.innerHTML = leadLabel(base, item, lod).text;
+        },
+        say,
+      );
+    },
+    say,
   });
+  button.hidden = false;
+  button.addEventListener('click', () => void press());
 }

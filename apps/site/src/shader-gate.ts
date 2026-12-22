@@ -34,12 +34,21 @@ export class ShaderGate {
     if (!this.renderer.extensions.has(PARALLEL)) return;
     this.waiting++;
     try {
-      this.renderer.setRenderTarget(target);
-      const linked = this.renderer.compileAsync(this.scene, this.camera);
-      this.renderer.setRenderTarget(null);
-      await linked;
+      await this.link(target);
+    } catch (error) {
+      // Only the head start is lost: the next frame links what it draws.
+      console.warn('ts23d: the shaders were not linked ahead of the frame', error);
     } finally {
       this.waiting--;
+    }
+  }
+
+  private link(target: WebGLRenderTarget | null): Promise<unknown> {
+    this.renderer.setRenderTarget(target);
+    try {
+      return this.renderer.compileAsync(this.scene, this.camera);
+    } finally {
+      this.renderer.setRenderTarget(null);
     }
   }
 }

@@ -36,7 +36,10 @@ export interface MediaEntry {
   readonly liveries: number;
   /** Data attributions the licence asks to show (e.g. OpenStreetMap, ODbL), from the sources. */
   readonly data: readonly string[];
-  /** Beauty render (1600×900) and a card-sized copy of it (800×450). Null if absent. */
+  /**
+   * The beauty render (1600×900) and its card-sized copy (800×450). Where nothing encoded them (the
+   * dev server, a machine with no image tool) both are the committed PNG. Null if absent.
+   */
   readonly hero: string | null;
   readonly card: string | null;
   /** URL of this asset's `MediaFacts`. */

@@ -23,6 +23,9 @@ describe('snippets', () => {
     const once = { ...FACTS, clips: [{ name: 'strike_0', loop: false }] };
     expect(godotSnippet(tank, once)).toContain('player.play("strike_0")');
     expect(godotSnippet(tank, once)).not.toContain('LOOP_LINEAR');
+    expect(threeSnippet(tank, once)).toContain("import { AnimationMixer, LoopOnce } from 'three';");
+    expect(threeSnippet(tank, once)).toContain('.setLoop(LoopOnce, 1).play();');
+    expect(threeSnippet(tank, FACTS)).not.toContain('LoopOnce');
   });
 });
 
@@ -33,9 +36,14 @@ describe('buildCommands', () => {
     expect(text).not.toContain('node_modules');
   });
 
-  test('the package is always named: a bare `t3d` would fetch an unrelated one', () => {
-    expect(buildCommands(tank, false)).toContain(
-      'bunx -p @developerz.ai/ts23d t3d build node_modules/@developerz.ai/ts23d/recipes/tank/tank.ts',
+  test('the installed binary is run, never fetched: `bunx t3d` is an unrelated package', () => {
+    const text = buildCommands(tank, false);
+    expect(text).not.toContain('bunx');
+    expect(text).toBe(
+      [
+        'bun add -d @developerz.ai/ts23d',
+        'bun run t3d build node_modules/@developerz.ai/ts23d/recipes/tank/tank.ts --out models',
+      ].join('\n'),
     );
   });
 });
@@ -47,4 +55,8 @@ test('one engine is picked, and each has its instructions', () => {
     expect(out).toContain(`value="${id}"`);
     expect(out).toContain(`data-engine="${id}"`);
   }
+});
+
+test('says how the file names of a build differ from the downloads the code names', () => {
+  expect(useHtml(tank, FACTS, false).text).toContain('<code>models/tank/lod0.glb</code>');
 });

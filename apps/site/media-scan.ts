@@ -53,10 +53,19 @@ function readJson(file: string): Json | null {
   }
 }
 
-/** A PNG's size from its header (the first chunk is always IHDR), or null for anything else. */
-function pngSize(file: string): PngSize | null {
+/**
+ * A PNG's size from its header (the first chunk is always IHDR), or null for anything else, a file
+ * gone since its folder was listed included (`bun run shots` rewrites out/ while the site runs).
+ */
+export function pngSize(file: string): PngSize | null {
   const head = Buffer.alloc(24);
-  const fd = openSync(file, 'r');
+  let fd: number;
+  try {
+    fd = openSync(file, 'r');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
+    throw error;
+  }
   try {
     if (readSync(fd, head, 0, 24, 0) < 24 || head.toString('latin1', 1, 4) !== 'PNG') return null;
   } finally {
@@ -182,7 +191,11 @@ export function scan(recipes: string): Found[] {
   return out;
 }
 
-/** Recipe folders whose assets have no committed renders yet: only these need the worker's catalog. */
+/**
+ * Recipe folders with no committed renders yet: only these need the worker's catalog. A second asset
+ * added to a folder that has some is listed once `bun run shots` ran: which assets a module exports
+ * is known only by importing it, and the recipes gate refuses an export with no committed outputs.
+ */
 export function unrendered(recipes: string, found: readonly Found[]): string[] {
   const done = new Set(found.map((f) => f.entry.folder));
   return readdirSync(recipes, { withFileTypes: true })

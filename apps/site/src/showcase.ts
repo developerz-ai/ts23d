@@ -29,7 +29,8 @@ export class Showcase {
   private readonly center = new Vector3();
   private distance = 10;
   private angle = 0.75;
-  private shown = 0;
+  /** Seconds the asset on stage has been moving; a pause does not count. */
+  private held = 0;
   private index = -1;
   private last = 0;
   private model: Object3D | null = null;
@@ -91,7 +92,7 @@ export class Showcase {
       if (!water) this.stage.bakeContact(this.renderer);
       this.index = index;
       this.failures = 0;
-      this.shown = -1;
+      this.held = 0;
       this.onShow(item, lod);
       this.onState(this.paused ? 'paused' : 'playing');
       this.root.classList.add('live');
@@ -129,8 +130,8 @@ export class Showcase {
   private tick(t: number): void {
     const dt = Math.min(t - this.last, 0.1);
     this.last = t;
-    if (this.shown < 0) this.shown = t;
     if (!this.paused) {
+      this.held += dt;
       this.angle += dt * 0.12;
       this.mixer?.update(dt);
     }
@@ -144,7 +145,7 @@ export class Showcase {
       this.center.z + dmath.cos(this.angle) * d * dmath.cos(elev),
     );
     c.lookAt(this.center);
-    const due = this.model && this.failures === 0 && t - this.shown > HOLD;
+    const due = this.model && this.failures === 0 && this.held > HOLD;
     if (due && this.featured.length > 1 && !this.paused) void this.next();
     this.renderer.render(this.stage.scene, c);
   }

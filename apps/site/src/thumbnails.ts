@@ -13,6 +13,7 @@ export function drawLiveCards(
   for (const img of root.querySelectorAll<HTMLImageElement>('img[data-live-card]')) {
     const item = itemNamed(img.dataset['liveCard'] ?? '');
     if (!item) continue;
+    img.removeAttribute('data-live-card'); // scheduled: a gallery filled again passes it over
     const box = img.closest('.card-media');
     box?.classList.add('live');
     const io = new IntersectionObserver(

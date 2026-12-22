@@ -39,7 +39,7 @@ const overlay = () => {
 };
 
 describe('hasWebGl', () => {
-  test('getContext returning null for every id means no WebGL, without throwing', () => {
+  test('getContext returning null means no WebGL, without throwing', () => {
     const asked: string[] = [];
     const canvas = {
       getContext: (id: string) => {
@@ -48,7 +48,7 @@ describe('hasWebGl', () => {
       },
     };
     expect(hasWebGl(() => canvas)).toBe(false);
-    expect(asked).toEqual(['webgl2', 'webgl']);
+    expect(asked).toEqual(['webgl2']);
   });
 
   test('a canvas whose getContext throws counts as no WebGL', () => {
@@ -60,9 +60,9 @@ describe('hasWebGl', () => {
     expect(hasWebGl(() => canvas)).toBe(false);
   });
 
-  test('a WebGL1-only browser has WebGL', () => {
+  test('WebGL 1 alone is not enough: three.js draws with WebGL 2 only', () => {
     expect(hasWebGl(() => ({ getContext: (id: string) => (id === 'webgl' ? {} : null) }))).toBe(
-      true,
+      false,
     );
   });
 });

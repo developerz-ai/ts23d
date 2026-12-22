@@ -23,13 +23,8 @@ import {
   searchOf,
 } from './route.ts';
 import { startStage } from './stage-button.ts';
-import { type View, viewOf } from './tier-toggle.ts';
-
-/** What a history entry remembers, so Back shows it as it was left. */
-interface Left {
-  readonly y: number;
-  readonly card: string | null;
-}
+import { type View, viewKey, viewOf } from './tier-toggle.ts';
+import { type Left, type Mark, Trail } from './trail.ts';
 
 const base = import.meta.env.BASE_URL;
 let items = itemsOf(MEDIA);
@@ -56,8 +51,8 @@ function saveQuery(): void {
   unsaved = null;
 }
 
-/** The view shown: null for home, `undefined` before the first. */
-let current: string | null | undefined;
+/** The asset view shown (`viewKey`), or null for home. */
+let current: string | null = null;
 let asset: Promise<AssetPage> | null = null;
 const assetChunk = () => import('./asset-page.ts');
 const assetPage = (): Promise<AssetPage> => {
@@ -71,30 +66,41 @@ let listing = UNRENDERED.length > 0;
 /** Show what the address names. */
 function route(cause: Cause): void {
   const old = hashAsset(location.hash, known);
-  if (old) history.replaceState(history.state, '', assetPath(base, old.name, old.tier));
+  if (old)
+    history.replaceState(history.state, '', assetPath(base, old.name, old.tier, location.search));
   const to = routeOf(base, location);
   const view = to?.view === 'asset' ? viewOf(to.name, to.tier, items, NEURAL) : null;
   if (view) void openAsset(view, cause);
   else {
     // A name nobody knows (yet): the gallery says so, searching for it.
     if (to?.view === 'asset' && !listing)
-      history.replaceState(null, '', `${base}${searchOf({ text: to.name, category: null })}`);
+      history.replaceState(
+        history.state,
+        '',
+        `${base}${searchOf({ text: to.name, category: null })}`,
+      );
     openHome(cause);
   }
 }
 
 async function openAsset(view: View<Item>, cause: Cause): Promise<void> {
   const { base: item, tier } = view;
-  const key = `${item.name}@${tier}`;
-  const path = assetPath(base, item.name, view.both && tier === 'cpu' ? 'cpu' : null);
+  const key = viewKey(view);
+  const asked = view.both && tier === 'cpu' ? 'cpu' : null;
+  const path = assetPath(base, item.name, asked, location.search);
   if (location.pathname + location.search !== path)
     history.replaceState(history.state, '', path + location.hash);
-  if (key === current) return;
+  if (key === current) {
+    // Back from an anchor on the page already shown: only the scroll position differs.
+    if (!page.hidden) settle(cause);
+    return;
+  }
   current = key;
   let to: AssetPage;
   try {
     to = await assetPage();
   } catch (error) {
+    if (current !== key) return;
     // The chunk is gone (the site was published again): the asset's own page has the new one.
     console.warn('ts23d: loading the asset page instead of opening it here', error);
     if (cause !== 'load') location.assign(path);
@@ -103,7 +109,10 @@ async function openAsset(view: View<Item>, cause: Cause): Promise<void> {
   if (current !== key) return;
   home.hidden = true;
   page.hidden = false;
-  to.open(view, items);
+  const filled = to.open(view, items);
+  // Where the page was left is a place on the filled page; before that it is too short.
+  if (cause === 'pop') await filled;
+  if (current !== key) return;
   settle(cause);
   if (cause === 'push') must('#asset-h').focus({ preventScroll: true });
 }
@@ -113,20 +122,23 @@ function openHome(cause: Cause): void {
     if (cause !== 'load') location.reload();
     return;
   }
-  const first = current === undefined;
-  if (current) void asset?.then((a) => a.close());
+  // A chunk that did not load has nothing to close; `openAsset` dealt with it.
+  if (current)
+    void asset?.then(
+      (a) => a.close(),
+      () => undefined,
+    );
   current = null;
   document.title = HOME_TITLE;
   page.hidden = true;
   home.hidden = false;
   gallery.show(queryOf(location.search));
-  if (first) startStage(home, items, base);
   settle(cause);
 }
 
 /** Scroll, and focus what the visitor landed on. */
 function settle(cause: Cause): void {
-  const left = history.state as Left | null;
+  const left = trail.left(history.state as Mark | null);
   const target = document.getElementById(location.hash.slice(1));
   const to = landing(cause, left?.y ?? null, target !== null);
   if (typeof to === 'number') scrollTo({ top: to, behavior: 'instant' });
@@ -137,12 +149,18 @@ function settle(cause: Cause): void {
   if (cause === 'pop' && left?.card) gallery?.focus(left.card);
 }
 
+const trail = new Trail(history.state as Mark | null);
+
+/** How the view shown looks now. */
+const here = (): Left => {
+  const card = document.activeElement?.closest<HTMLElement>('[data-asset]')?.dataset['asset'];
+  return { y: scrollY, card: card ?? null };
+};
+
 /** Note where this view is left, on its own history entry. */
 function leave(): void {
   saveQuery();
-  const card = document.activeElement?.closest<HTMLElement>('[data-asset]')?.dataset['asset'];
-  const left: Left = { y: scrollY, card: card ?? null };
-  history.replaceState(left, '');
+  history.replaceState(trail.leave(here()), '');
 }
 
 document.addEventListener('click', (e) => {
@@ -166,7 +184,7 @@ document.addEventListener('click', (e) => {
   // "Gallery" on the asset page leads back to the search the visitor came from.
   if (current === null)
     must<HTMLAnchorElement>('[data-gallery-link]').href = `${base}${location.search}#gallery`;
-  history.pushState(null, '', link.href);
+  history.pushState(trail.push(), '', link.href);
   route('push');
 });
 
@@ -178,7 +196,7 @@ page.addEventListener('change', (e) => {
   history.replaceState(
     history.state,
     '',
-    assetPath(base, name, input.value === 'cpu' ? 'cpu' : null),
+    assetPath(base, name, input.value === 'cpu' ? 'cpu' : null, location.search),
   );
   route('replace');
 });
@@ -186,11 +204,14 @@ page.addEventListener('change', (e) => {
 history.scrollRestoration = 'manual';
 addEventListener('popstate', () => {
   unsaved = null; // it belonged to the entry just left
+  history.replaceState(trail.pop(history.state as Mark | null, here()), '');
   route('pop');
 });
 addEventListener('pagehide', leave);
 
 gallery?.fill(items);
+// Whatever view comes first: an old link (`#tiger_1`) opens an asset in this same document.
+if (gallery) startStage(home, items, base);
 addCopyButtons(main, announce);
 route('load');
 
@@ -211,6 +232,7 @@ if (listing)
       gallery?.fill(items);
       listing = false;
       // Only an address that named nothing until now; home is already as the visitor left it.
-      if (routeOf(base, location)?.view === 'asset') route('replace');
+      if (routeOf(base, location)?.view === 'asset' || hashAsset(location.hash, known))
+        route('replace');
     })
     .catch((error: unknown) => console.error('ts23d: recipes without renders not listed', error));
