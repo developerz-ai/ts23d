@@ -8,13 +8,13 @@ export interface Print {
   readonly ms: { readonly compile: number; readonly glb: number; readonly qa: number };
 }
 
-/** `<asset>/lod<n>` → its print. */
+/** `<folder>/<asset>/lod<n>` → its print; `<folder>/<asset>/lods` holds the cross-LOD findings. */
 export type Prints = Readonly<Record<string, Print>>;
 
 export interface Diff {
-  /** Keys whose GLB bytes or QA findings differ, with what moved. */
-  readonly moved: { readonly key: string; readonly what: ('glb' | 'qa')[] }[];
-  /** Keys only this tree has (a new asset is not a moved one). */
+  /** Keys whose GLB bytes or QA findings differ, or that are gone, with what moved. */
+  readonly moved: { readonly key: string; readonly what: ('glb' | 'qa' | 'asset')[] }[];
+  /** Keys with nothing saved to compare with. */
   readonly added: string[];
   readonly same: number;
   /** Seconds per stage over the keys both trees have. */
@@ -32,6 +32,9 @@ export function comparePrints(before: Prints, now: Prints): Diff {
     qa: { before: 0, now: 0 },
   };
   let same = 0;
+  const folders = new Set(Object.keys(now).map((k) => k.split('/')[0]));
+  for (const key of Object.keys(before))
+    if (folders.has(key.split('/')[0]) && !now[key]) moved.push({ key, what: ['asset'] });
   for (const key of Object.keys(now).sort()) {
     const a = before[key];
     const b = now[key];
@@ -51,6 +54,9 @@ export function comparePrints(before: Prints, now: Prints): Diff {
   return { moved, added, same, seconds };
 }
 
+/** 0 all identical · 1 something moved · 2 something had no saved print, so nothing was proven for it. */
+export const exitCode = (d: Diff): number => (d.moved.length > 0 ? 1 : d.added.length > 0 ? 2 : 0);
+
 export function printLines(d: Diff): string[] {
   const speed = STAGES.map((s) => {
     const { before, now } = d.seconds[s];
@@ -58,7 +64,11 @@ export function printLines(d: Diff): string[] {
   }).join(' · ');
   return [
     ...d.moved.map((m) => `✗ ${m.key}: ${m.what.join(' and ')} changed`),
-    ...(d.added.length > 0 ? [`+ ${d.added.length} new: ${d.added.join(', ')}`] : []),
+    ...(d.added.length > 0
+      ? [
+          `? not compared, nothing saved: ${d.added.join(', ')}. fix: on the tree before your change, bun run fingerprint --save <name>`,
+        ]
+      : []),
     d.moved.length === 0
       ? `✔ fingerprint: ${d.same} identical`
       : `✗ fingerprint: ${d.moved.length} moved, ${d.same} identical. fix: a refactor must keep the bytes; a wanted change needs \`bun run shots\` and its reason in the PR`,

@@ -22,9 +22,15 @@ const pass: UnitRecord = {
 };
 const broken = { file: 'x.ts', line: 1, message: 'bad', fix: 'fix it' };
 
-it('does not keep a failure, so it runs and prints again', async () => {
-  await saveUnit('gate:bad', { ...pass, result: { ...pass.result, violations: [broken] } }, dir);
-  expect(await readUnit('gate:bad', dir)).toBeUndefined();
+it('a failure revokes the pass of the same key and keeps only its cost', async () => {
+  await saveUnit('gate:bad', pass, dir);
+  const red = { ...pass, cpu: 9, result: { ...pass.result, violations: [broken] } };
+  await saveUnit('gate:bad', red, dir);
+  const now = await readUnit('gate:bad', dir);
+  expect(now?.key).toBe('');
+  expect(now?.cpu).toBe(9);
+  expect(now?.result.violations).toEqual([]);
+  expect(await exportUnits([unit('gate:bad')], dir)).toEqual({});
 });
 
 it('reads back a pass, and treats a damaged file as no pass', async () => {
@@ -44,10 +50,11 @@ it('imports published passes only for real units, never over a local one, never 
     'gate:new': pass,
     'gate:red': { ...pass, result: { ...pass.result, violations: [broken] } },
     'gate:odd2': { key: 1 },
+    'gate:revoked': { ...pass, key: '' },
     'gate:../../escape': pass,
   };
-  const units = ['gate:own', 'gate:new', 'gate:red', 'gate:odd2'].map(unit);
-  await importUnits(published, units, dir);
+  const units = ['gate:own', 'gate:new', 'gate:red', 'gate:odd2', 'gate:revoked'].map(unit);
+  expect(await importUnits(published, units, dir)).toBe(1);
   expect(Object.keys(await exportUnits(units, dir))).toEqual(['gate:own', 'gate:new']);
   expect(await readUnit('gate:own', dir)).toEqual(own);
   expect((await readdir(dir)).sort()).toEqual(['gate']);

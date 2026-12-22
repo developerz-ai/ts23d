@@ -1,7 +1,8 @@
 // CI's planner: which recipe units must run (their code or files changed since they last passed on
 // this branch or on main), spread over as few jobs as keep each one short. Prints
 // `jobs=[{"name":"1/2","units":"gate:t34 renders:wolf"},…]` for $GITHUB_OUTPUT; `jobs=[]` starts no
-// job at all, which is every change that touches no recipe input (docs, site, CLI text, CI, deps).
+// job at all: once main has stored passes, that is every change outside a recipe's inputs (docs, site,
+// tests, CI, dependencies).
 // Costs are what each unit used the last time it ran on a runner (scripts/lib/unit-store.ts), so the
 // split follows the code without anyone calibrating it.
 //   bun run scripts/ci-plan.ts              plan from .ts23d/units (T3D_FRESH=1: every unit)
@@ -51,13 +52,17 @@ function split(todo: readonly Todo[], n: number): Todo[][] {
   return jobs;
 }
 
-/** The fewest jobs that each fit `seconds`, or MAX_JOBS of them when none do. */
+/**
+ * The fewest jobs that each fit `seconds`, or MAX_JOBS of them when none do. A unit longer than
+ * that sets the pace instead: more jobs would not finish sooner.
+ */
 export function planJobs(todo: readonly Todo[], seconds = JOB_SECONDS, max = MAX_JOBS): Job[] {
   if (todo.length === 0) return [];
+  const pace = Math.max(seconds, ...todo.map((u) => jobSeconds([u])));
   let jobs: Todo[][] = [];
   for (let n = 1; n <= Math.min(max, todo.length); n++) {
     jobs = split(todo, n);
-    if (jobs.every((j) => jobSeconds(j) <= seconds)) break;
+    if (jobs.every((j) => jobSeconds(j) <= pace)) break;
   }
   return jobs.map((j, i) => ({
     name: `${i + 1}/${jobs.length}`,
@@ -76,7 +81,7 @@ async function main(argv: readonly string[]): Promise<void> {
   }
   const keyOf = unitKeys();
   const known = await Promise.all(
-    units.map(async (u) => ({ u, last: await readUnit(u.id), key: await keyOf(u) })),
+    units.map(async (u) => ({ u, last: await readUnit(u.id), key: (await keyOf(u)).key })),
   );
   const todo = known
     .filter((k) => fresh() || k.last?.key !== k.key)

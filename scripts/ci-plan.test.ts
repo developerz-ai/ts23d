@@ -25,6 +25,12 @@ describe('planJobs', () => {
     expect(planJobs(todo(300, 300, 300), 90)).toHaveLength(3);
   });
 
+  it('a unit longer than the target sets the pace, it does not scatter the small ones', () => {
+    const units = [{ id: 'gate:head', cpu: 120 }, ...todo(...new Array(15).fill(10))];
+    // 270 CPU seconds on four cores end well before the 120 s gate does.
+    expect(planJobs(units, 90)).toHaveLength(1);
+  });
+
   it('stops at the job limit when the work does not fit', () => {
     expect(planJobs(todo(...new Array(50).fill(400)), 90, 6)).toHaveLength(6);
   });

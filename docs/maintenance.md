@@ -20,7 +20,7 @@ notices. The lanes are developerz.ai checkups configured in
 | `cleanup` | monthly (1st Tue) | branches, stale plans, generated files, weight, links, dead code, the Bun pin; each January the yearly review below | [`cleanup.md`](../.dz/schedules/cleanup.md) |
 | Dependabot | weekly (Bun deps), monthly (Actions) | version PRs with a 14-day cooldown; merged by the review lane on green | [`.github/dependabot.yml`](../.github/dependabot.yml) |
 
-Every change still passes the same gate a human's would: `bun run verify` (11 steps, including
+Every change still passes the same gate a human's would: `bun run verify` (its steps include
 every recipe's QA and a consumer install of the packed tarball). Nothing in a brief may weaken a
 gate; a red gate is fixed at the root cause.
 

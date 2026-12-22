@@ -110,13 +110,16 @@ export async function renderViolations(
   ];
 }
 
+/** This process's own temp dir beside out/: a check and a refresh of one folder may run at once. */
+export const tempOut = (dir: string): string => join(dir, `.out-tmp-${process.pid}`);
+
 /** Render the folder into a temp dir beside out/, compare, clean up. */
 export async function checkRenders(
   dir: string,
   file: string,
   render: (file: string, into: string) => Promise<boolean>,
 ): Promise<Violation[]> {
-  const made = join(dir, '.out-tmp');
+  const made = tempOut(dir);
   await rm(made, { recursive: true, force: true });
   try {
     if (await render(file, made)) return await renderViolations(dir, file, made);

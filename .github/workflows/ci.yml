@@ -2,13 +2,14 @@ name: ci
 
 # The gate: the steps of `bun run verify`, the command a contributor (human or agent) runs locally,
 # spread over jobs. scripts/ci-parity.test.ts fails when a step here and there differ.
-#   checks    the quick steps and `pack`
+#   checks    the quick steps (the gallery build among them) and `pack`
 #   test      every test file, one process per core
 #   plan      which recipe folders must be proven again: a folder whose code and files are what
 #             they were when it last passed is not (scripts/lib/unit-key.ts says why that is safe)
 #   recipes   those folders, over as many jobs as keep each short (scripts/ci-plan.ts); none at all
-#             for a change that touches no recipe input
-#   remember  keeps this run's passes for the next one
+#             when every folder still has its pass
+#   remember  keeps this run's passes for the next one, and drops the pass of a folder that failed;
+#             losing them costs the next run time, so it never turns a run red
 #   verify    the one required check: green only when every other job is
 # Nothing here is calibrated by hand: a stored pass also says what the folder cost to prove.
 # Every Sunday the whole gate runs with no stored pass at all, so a hole in the reuse cannot hide.
@@ -48,6 +49,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Only passes a run recorded count, never ones that came with the checkout.
+      - run: rm -rf .ts23d
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ts23d/units
@@ -56,7 +59,9 @@ jobs:
       - id: plan
         env:
           T3D_FRESH: ${{ (github.event_name == 'schedule' || inputs.fresh) && '1' || '' }}
-        run: bun run scripts/ci-plan.ts | tee -a "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          bun run scripts/ci-plan.ts | tee -a "$GITHUB_OUTPUT"
 
   checks:
     runs-on: ubuntu-24.04
@@ -66,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,pack
+      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,site,pack
 
   test:
     runs-on: ubuntu-24.04
@@ -100,7 +105,7 @@ jobs:
           set -euo pipefail
           read -ra units <<< "$UNITS"
           bun run scripts/units.ts "${units[@]}"
-      # Also when red: the folders that did pass are not proven again on the next push.
+      # Also when red: passes are not proven again on the next push, and a failure revokes an old pass.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -121,6 +126,7 @@ jobs:
   remember:
     needs: [plan, recipes]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.jobs != '[]' }}
+    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -139,18 +145,8 @@ jobs:
           path: .ts23d/units
           key: units-${{ github.run_id }}-${{ github.run_attempt }}
 
-  site:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: bun run site:build
-
   verify:
-    needs: [plan, checks, test, recipes, site]
+    needs: [plan, checks, test, recipes]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

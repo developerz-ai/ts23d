@@ -10,7 +10,7 @@ coverage/
 # compiled assets: regenerated from recipes, never committed
 apps/site/public/gallery/
 /renders/
-recipes/*/.out-tmp/
+recipes/*/.out-*/
 # local neural outputs (keep: 'local'): too big to commit; record.json carries their sha256 (ADR 014)
 recipes/*/neural/*/local-*
 # caches, stored recipe passes, fingerprints: rebuilt on demand

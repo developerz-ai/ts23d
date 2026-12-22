@@ -36,11 +36,14 @@ export async function codeHash(entry: string, root = process.cwd()): Promise<str
   return sha(texts.join('\0'));
 }
 
-/** `path sha256` of every file under `dir` that is not code or a local-only output, sorted. */
+/** Not part of the asset: code (in the bundles), machine-local model outputs, a render in progress. */
+const SKIPPED = /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/;
+
+/** `path sha256` of every data file under `dir`, hidden ones too, sorted. */
 export async function dataHashes(dir: string, root = process.cwd()): Promise<string[]> {
   const files: string[] = [];
-  for await (const f of new Glob(`${dir}/**/*`).scan({ cwd: root, dot: false }))
-    if (!f.endsWith('.ts') && !/\/neural\/[^/]+\/local-/.test(f)) files.push(f);
+  for await (const f of new Glob(`${dir}/**/*`).scan({ cwd: root, dot: true }))
+    if (!SKIPPED.test(f)) files.push(f);
   return pool(files.sort(), 16, async (f) => `${f} ${sha(await Bun.file(`${root}/${f}`).bytes())}`);
 }
 

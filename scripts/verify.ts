@@ -20,6 +20,7 @@ export const STEPS = [
   { name: 'filesize', quick: true, cmd: ['bun', 'run', 'scripts/filesize.ts'] },
   { name: 'placeholders', quick: true, cmd: ['bun', 'run', 'scripts/placeholders.ts'] },
   { name: 'conventions', quick: true, cmd: ['bun', 'run', 'scripts/conventions.ts'] },
+  { name: 'site', quick: true, cmd: ['bun', 'run', 'site:build'] },
   // The args, and the one per-test timeout, live in package.json's `test` script.
   { name: 'test', quick: false, cmd: ['bun', 'run', 'test'] },
   { name: 'recipes', quick: false, cmd: ['bun', 'run', 'recipes'] },

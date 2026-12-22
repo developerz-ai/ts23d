@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { workers } from './lib/budget.ts';
 import { keepCritiques } from './lib/critique.ts';
 import { packPool } from './lib/pool.ts';
+import { tempOut } from './lib/unit-renders.ts';
 import { UNIT_BYTES } from './lib/unit-run.ts';
 import { readUnit, saveUnit } from './lib/unit-store.ts';
 import { allUnits, pickUnits, type Unit, unitKeys } from './lib/units.ts';
@@ -26,7 +27,7 @@ export type Runner = (file: string, tmp: string) => Promise<boolean>;
 /** Render one folder's outputs atomically: temp dir → out/ on success, old out/ kept on failure. */
 export async function refresh(dir: string, file: string, run: Runner): Promise<boolean> {
   const out = join(dir, 'out');
-  const tmp = join(dir, '.out-tmp');
+  const tmp = tempOut(dir);
   await rm(tmp, { recursive: true, force: true });
   if (!(await run(file, tmp))) {
     await rm(tmp, { recursive: true, force: true });
@@ -34,14 +35,19 @@ export async function refresh(dir: string, file: string, run: Runner): Promise<b
   }
   // Committed critiques survive a refresh (the gate then judges whether they're stale).
   await keepCritiques(out, tmp);
-  // Drops outputs of assets the recipe no longer exports.
-  await rm(out, { recursive: true, force: true });
+  // Whole-folder swap (drops assets the recipe no longer exports); out/ is only deleted once the new
+  // one is in place.
+  const old = join(dir, `.out-old-${process.pid}`);
+  await rename(out, old).catch((e: NodeJS.ErrnoException) => {
+    if (e.code !== 'ENOENT') throw e; // ENOENT: the folder's first render
+  });
   await rename(tmp, out);
+  await rm(old, { recursive: true, force: true });
   return true;
 }
 
-/** Render one folder and record the pass: what was just written is current by construction. */
-async function refreshUnit(u: Unit): Promise<boolean> {
+/** Render one folder and record the pass: what was just written is current, if its inputs held still. */
+async function refreshUnit(u: Unit, inputs: string): Promise<boolean> {
   const t0 = Bun.nanoseconds();
   let cpu = 0;
   let rss = 0;
@@ -72,8 +78,10 @@ async function refreshUnit(u: Unit): Promise<boolean> {
   // A new asset folder under out/ needs its row in the README's preview block.
   if (await writeReadme(u.dir)) console.log(`✔ ${u.dir}/README.md preview`);
   const result = { violations: [], warnings: [], rows: [] };
-  await saveUnit(u.id, { key: await unitKeys()(u), cpu: Math.round(cpu * 10) / 10, rss, result });
-  console.log(`✔ ${u.dir} ${s}s`);
+  const now = await unitKeys()(u);
+  const still = now.inputs === inputs;
+  await saveUnit(u.id, { key: still ? now.key : '', cpu: Math.round(cpu * 10) / 10, rss, result });
+  console.log(`✔ ${u.dir} ${s}s${still ? '' : ' (edited meanwhile: run shots again when done)'}`);
   return true;
 }
 
@@ -82,7 +90,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const units = pickUnits(await allUnits(['renders']), names);
   const keyOf = unitKeys();
   const known = await Promise.all(
-    units.map(async (u) => ({ u, last: await readUnit(u.id), key: await keyOf(u) })),
+    units.map(async (u) => ({ u, last: await readUnit(u.id), ...(await keyOf(u)) })),
   );
   const todo = argv.includes('--force') ? known : known.filter((k) => k.last?.key !== k.key);
   if (todo.length < known.length)
@@ -94,7 +102,7 @@ async function main(argv: readonly string[]): Promise<number> {
       bytes: workers(UNIT_BYTES).bytes,
       bytesOf: (k) => k.last?.rss ?? UNIT_BYTES,
     },
-    ({ u }) => refreshUnit(u),
+    ({ u, inputs }) => refreshUnit(u, inputs),
   );
   return done.every(Boolean) ? 0 : 1;
 }

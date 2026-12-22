@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # gh run list: is ci green on this commit?
 
 concurrency:
   group: pages
@@ -33,14 +34,18 @@ jobs:
       deploy: ${{ steps.tip.outputs.deploy }}
     steps:
       - id: tip
-        name: is this still the tip of main? (a newer commit deploys itself)
+        name: the tip of main, with a green ci run (a newer commit deploys itself)
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          if [ "$tip" = "$SHA" ]; then echo deploy=true; else echo deploy=false; fi | tee -a "$GITHUB_OUTPUT"
+          tip="$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
+          # The run id also names the snapshot of passes that run saved.
+          run="$(gh run list --workflow ci.yml --commit "$SHA" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ "$tip" = "$SHA" ] && [ -n "$run" ]; then echo deploy=true; else echo deploy=false; fi | tee -a "$GITHUB_OUTPUT"
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
       - if: steps.tip.outputs.deploy == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,8 +67,11 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ts23d/units
-          key: units-pages
-          restore-keys: units-
+          key: units-${{ steps.tip.outputs.run }}
+          # That run's own snapshot, else (it had nothing to prove) the newest one.
+          restore-keys: |
+            units-${{ steps.tip.outputs.run }}-
+            units-
       - if: steps.tip.outputs.deploy == 'true'
         run: bun run scripts/ci-plan.ts --publish apps/site/dist/units.json
       - if: steps.tip.outputs.deploy == 'true'

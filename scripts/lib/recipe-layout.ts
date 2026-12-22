@@ -5,13 +5,20 @@
 import { recipeFolders, type Violation } from './files.ts';
 import { crossRecipeImports } from './recipe-imports.ts';
 
-/** Reading a file from a folder test would be an input its stored pass does not know about. */
-const READS = /\b(Bun\.file|Bun\.spawn(Sync)?|Bun\.Glob|readFile(Sync)?|readdir(Sync)?|fetch)\(/;
+/** Ways to read something the stored pass of a folder does not know about. */
+const READS =
+  /from ['"](node:)?(fs|fs\/promises|child_process|https?|net)['"]|\bBun\.(file|spawn|spawnSync|Glob)\(|\b(fetch|expectImageClose|loadAssets)\(/;
+/** Run by hand to rebuild a committed module; no recipe imports it. */
+const TOOLS: ReadonlySet<string> = new Set(['recipes/_lib/face/base/extract.ts']);
 
-/** A recipe folder's own test may only import: its gate result is reused until an import changes. */
-export function readingTests(file: string, text: string): Violation[] {
-  if (!file.endsWith('.test.ts') || file.split('/')[1]?.startsWith('_')) return [];
-  const at = text.split('\n').findIndex((l) => READS.test(l));
+/**
+ * Recipe code and a recipe folder's own tests only import: the folder's result is reused until its
+ * code, its files or what they import change. Tests under recipes/_* always run, so they may read.
+ */
+export function readsFiles(file: string, text: string): Violation[] {
+  const shared = file.split('/')[1]?.startsWith('_');
+  if (TOOLS.has(file) || (shared && file.endsWith('.test.ts'))) return [];
+  const at = text.split('\n').findIndex((l) => !/^\s*(\/\/|\*)/.test(l) && READS.test(l));
   return at === -1
     ? []
     : [
@@ -19,8 +26,8 @@ export function readingTests(file: string, text: string): Violation[] {
           file,
           line: at + 1,
           message:
-            'a recipe test reads a file or runs a process: its result is reused until its code changes, so that input would be missed',
-          fix: 'import what it checks, or move the test to src/, scripts/ or recipes/_lib/ (those always run)',
+            'recipe code reads a file or runs a process: the folder is not proven again when that input changes',
+          fix: 'import the data as a module, or move the test to src/, scripts/ or recipes/_lib/ (those always run)',
         },
       ];
 }
@@ -39,7 +46,7 @@ export async function recipeLayout(
     })),
     ...sources.flatMap((s) => [
       ...crossRecipeImports(s.file, s.text),
-      ...readingTests(s.file, s.text),
+      ...readsFiles(s.file, s.text),
     ]),
   ];
 }

@@ -7,7 +7,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { encodePng } from '../../src/core/index.ts';
 import { imageOf } from '../../src/testing/image-png.ts';
-import { checkRenders, diffImage, movedFiles, renderViolations } from './unit-renders.ts';
+import { checkRenders, diffImage, movedFiles, renderViolations, tempOut } from './unit-renders.ts';
 
 const root = 'tmp/unit-renders-test';
 const dir = join(root, 'crate');
@@ -58,7 +58,7 @@ it('a failed render is a finding, and the temp dir is gone either way', async ()
     return false;
   });
   expect(v[0]?.message).toContain('the render failed');
-  expect(existsSync(join(dir, '.out-tmp'))).toBe(false);
+  expect(existsSync(tempOut(dir))).toBe(false);
 });
 
 it('diffImage handles a size change', () => {

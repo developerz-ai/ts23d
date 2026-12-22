@@ -31,12 +31,13 @@ bun run verify --json                # for agents: { ok, failed, results, output
 | `filesize` | No source file over 300 lines | `bun run filesize` |
 | `placeholders` | No elided or stubbed code (`// ...`, "rest of the code", "same as above", `TODO: implement`); planned work uses `notImplemented()` | `bun run placeholders` |
 | `conventions` | CLAUDE.md rules a script can check: no bare `Error` in `src/`, one asset per recipe folder, no `bunx <tool>` (it runs look-alike npm packages), a header comment per file, every `T3D_*` code in [errors.md](docs/architecture/errors.md), no `simplify` on code-built geometry, vehicle/building recipes declare `real` + `sources` + `measures`, every shipped [defect row](docs/architecture/defect-catalogue.md) names an existing check path | `bun run conventions` |
+| `site` | The gallery builds | `bun run site:build` |
 | `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`, the shared `recipes/_*`), one process per core | `bun run test` |
-| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches its committed manifest, and passes its own `*.test.ts` | `bun run recipes [name…]` |
+| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, and passes its own `*.test.ts` | `bun run recipes [name…]` |
 | `renders` | The committed `recipes/*/out/` equal a fresh render, byte for byte; a difference leaves before / after / moved images in `renders/stale/` | `bun run renders [name…]` |
 | `pack` | Builds `dist/`, packs the tarball, installs it in an empty project, imports every `exports` subpath under Bun and Node, runs `t3d build`, holds the tarball to the size budget in `scripts/pack-budget.ts` | `bun run scripts/pack-smoke.ts` |
 
-11 steps (`STEPS` in `scripts/verify.ts`). An unknown `--only` name exits 2.
+The steps are `STEPS` in `scripts/verify.ts`. An unknown `--only` name exits 2.
 
 `recipes` and `renders` re-run only the folders whose code or files changed since they last passed. The key is a hash of the code that actually runs (each recipe bundled and tree-shaken, so a comment, a type or an unrelated kind does not count), the folder's files and the Bun version; builds are deterministic, so the same key means the same result ([`unit-key.ts`](scripts/lib/unit-key.ts)). `bun run verify --fresh` ignores stored passes; CI does so every Sunday.
 

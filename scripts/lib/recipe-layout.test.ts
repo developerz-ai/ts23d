@@ -1,16 +1,23 @@
 // The recipes/ layout checks that keep a folder's stored pass honest.
 
 import { expect, it } from 'bun:test';
-import { readingTests } from './recipe-layout.ts';
+import { readsFiles } from './recipe-layout.ts';
 
-it('refuses a folder test that reads a file: its stored pass would not notice the file change', () => {
+it('refuses recipe code and folder tests that read what the stored pass cannot see', () => {
   const text = "import { it } from 'bun:test';\nconst t = await Bun.file('README.md').text();\n";
-  expect(readingTests('recipes/t34/t34.test.ts', text)).toMatchObject([{ line: 2 }]);
-  expect(readingTests('recipes/t34/hull/x.test.ts', "readFileSync('a')")).toHaveLength(1);
+  expect(readsFiles('recipes/t34/t34.test.ts', text)).toMatchObject([{ line: 2 }]);
+  const fs = "import { existsSync } from 'node:fs';";
+  for (const line of [fs, "Bun.spawnSync(['git'])", "expectImageClose(png, 'g.png')"])
+    expect(readsFiles('recipes/t34/hull/x.test.ts', line)).toHaveLength(1);
+  // A helper the test imports, in the folder or shared.
+  expect(readsFiles('recipes/t34/helper.ts', fs)).toHaveLength(1);
+  expect(readsFiles('recipes/_lib/helper.ts', fs)).toHaveLength(1);
 });
 
-it('leaves shared tests, recipe code and importing tests alone', () => {
-  expect(readingTests('recipes/_lib/x.test.ts', "Bun.file('a')")).toEqual([]);
-  expect(readingTests('recipes/t34/t34.ts', "Bun.file('a')")).toEqual([]);
-  expect(readingTests('recipes/t34/t34.test.ts', "import { t34 } from './t34.ts';")).toEqual([]);
+it('leaves shared tests, comments and importing code alone', () => {
+  expect(readsFiles('recipes/_lib/x.test.ts', "Bun.file('a')")).toEqual([]);
+  expect(
+    readsFiles('recipes/t34/t34.ts', "// see Bun.file('a')\nconst open = (r) => r;\nopen(1);"),
+  ).toEqual([]);
+  expect(readsFiles('recipes/t34/t34.test.ts', "import { t34 } from './t34.ts';")).toEqual([]);
 });

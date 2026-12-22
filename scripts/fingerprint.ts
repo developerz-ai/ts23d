@@ -11,12 +11,12 @@ import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { loadAssets } from '../src/cli/load.ts';
 import { provideRecipeNeural } from '../src/cli/neural-store.ts';
-import { compile, type Lod } from '../src/core/index.ts';
+import { type CompiledAsset, compile, type Lod } from '../src/core/index.ts';
 import { toGlb } from '../src/export/index.ts';
-import { runQa } from '../src/qa/index.ts';
+import { runLodQa, runQa } from '../src/qa/index.ts';
 import { workers } from './lib/budget.ts';
 import { recipeFolders } from './lib/files.ts';
-import { comparePrints, type Print, type Prints, printLines } from './lib/fingerprint.ts';
+import { comparePrints, exitCode, type Print, type Prints, printLines } from './lib/fingerprint.ts';
 import { pool } from './lib/pool.ts';
 import { UNIT_BYTES } from './lib/unit-run.ts';
 
@@ -25,7 +25,7 @@ const MARK = 'T3D_PRINT ';
 
 const hash = (bytes: Uint8Array | string): string => Bun.hash(bytes).toString(16);
 
-/** Every `<asset>/lod<n>` of one recipe file. */
+/** Every `<folder>/<asset>/lod<n>` of one recipe file, and `…/lods` for the cross-LOD gates. */
 async function printFile(file: string): Promise<Prints> {
   const assets = await loadAssets(file);
   await provideRecipeNeural(
@@ -34,21 +34,29 @@ async function printFile(file: string): Promise<Prints> {
     false,
   );
   const out: Record<string, Print> = {};
-  for (const asset of assets)
+  const folder = file.split('/')[1] ?? '';
+  for (const asset of assets) {
+    const lods: CompiledAsset[] = [];
     for (const lod of [0, 1, 2] as Lod[]) {
       const t0 = performance.now();
       const made = compile(asset, { lod });
+      lods.push(made);
       const t1 = performance.now();
       const glb = hash(toGlb(made));
       const t2 = performance.now();
       const qa = hash(JSON.stringify(runQa(made)));
       const t3 = performance.now();
-      out[`${asset.name}/lod${lod}`] = {
+      out[`${folder}/${asset.name}/lod${lod}`] = {
         glb,
         qa,
         ms: { compile: t1 - t0, glb: t2 - t1, qa: t3 - t2 },
       };
     }
+    const t = performance.now();
+    const qa = hash(JSON.stringify(runLodQa(lods)));
+    const ms = { compile: 0, glb: 0, qa: performance.now() - t };
+    out[`${folder}/${asset.name}/lods`] = { glb: '', qa, ms };
+  }
   return out;
 }
 
@@ -98,10 +106,9 @@ async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const diff = comparePrints(before, now);
-  if (argv.includes('--json'))
-    console.log(JSON.stringify({ ok: diff.moved.length === 0, ...diff }));
+  if (argv.includes('--json')) console.log(JSON.stringify({ ok: exitCode(diff) === 0, ...diff }));
   else for (const l of printLines(diff)) console.log(l);
-  return diff.moved.length === 0 ? 0 : 1;
+  return exitCode(diff);
 }
 
 if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

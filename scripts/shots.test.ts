@@ -28,7 +28,7 @@ describe('shots refresh', () => {
     await Bun.write(join(dir, 'out', 'a', 'old.png'), 'old');
     expect(await refresh(dir, 'x.ts', fake(true))).toBe(false);
     expect(await Bun.file(join(dir, 'out', 'a', 'old.png')).exists()).toBe(true);
-    expect(existsSync(join(dir, '.out-tmp'))).toBe(false);
+    expect(await readdir(dir)).toEqual(['out']);
   });
 
   it('replaces out/ wholesale on success', async () => {
@@ -42,7 +42,7 @@ describe('shots refresh', () => {
     expect(await Bun.file(join(dir, 'out', 'a', 'manifest.json')).text()).toBe(
       '{"sheet":"sheet.png"}',
     );
-    expect(existsSync(join(dir, '.out-tmp'))).toBe(false);
+    expect(await readdir(dir)).toEqual(['out']);
   });
 
   it('drops the files the commands share, keeping only the asset folders', async () => {

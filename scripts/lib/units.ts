@@ -30,11 +30,12 @@ export interface UnitResult {
 /** What a kind runs besides the recipe itself: its child's entry and scripts loaded by path. */
 const DRIVERS: Readonly<Record<Kind, readonly string[]>> = {
   gate: ['scripts/lib/recipe-gate.ts'],
-  renders: ['scripts/shots-folder.ts', 'src/render/path/worker.ts'],
+  renders: ['scripts/shots-folder.ts', 'src/render/path/worker.ts', 'scripts/lib/unit-renders.ts'],
 };
 /** Repo files a kind reads outside the recipe folder. */
 const FILES: Readonly<Record<Kind, readonly string[]>> = {
-  gate: ['recipes/critique-baseline.json'],
+  // `bun test` reads its config and preload for the folder's own tests.
+  gate: ['recipes/critique-baseline.json', 'bunfig.toml', 'scripts/test-setup.ts'],
   renders: [],
 };
 /** Fetched textures and imports (named by their sha256): a recipe may paint with them. */
@@ -75,23 +76,39 @@ export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[
   return all.filter((u) => names.some((n) => u.id === n || (pool.includes(u) && hits(u, n))));
 }
 
-/** Computes unit keys; the drivers and shared inputs are hashed once per instance. */
-export function unitKeys(): (u: Unit) => Promise<string> {
-  const code = new Map<string, Promise<string>>();
-  const hashOf = (entry: string): Promise<string> => {
-    const known = code.get(entry) ?? codeHash(entry);
-    code.set(entry, known);
+export interface Keys {
+  /** Everything the unit's result depends on: equal keys, equal results. */
+  readonly key: string;
+  /** The same without the committed out/, which `shots` rewrites: did the inputs hold still? */
+  readonly inputs: string;
+}
+
+/** Runs one job per key, however many ask. */
+function once<T>(run: (key: string) => Promise<T>): (key: string) => Promise<T> {
+  const seen = new Map<string, Promise<T>>();
+  return (key) => {
+    const known = seen.get(key) ?? run(key);
+    seen.set(key, known);
     return known;
   };
+}
+
+/** Computes unit keys. Code and folders shared by units are read once, so use one per look at the tree. */
+export function unitKeys(): (u: Unit) => Promise<Keys> {
+  const code = once(codeHash);
+  const data = once(dataHashes);
   const caches = Promise.all(
     CACHES.map(async (d) => (await readdir(d).catch(() => [] as string[])).sort().join()),
   );
-  return async (u) =>
-    unitKey({
-      code: await Promise.all([...DRIVERS[u.kind], u.file, ...u.tests].map(hashOf)),
-      data: [...(await dataHashes(u.dir)), ...(await fileHashes(FILES[u.kind]))],
-      extra: [u.kind, ...(await caches)],
-    });
+  return async (u) => {
+    const parts = {
+      code: await Promise.all([...DRIVERS[u.kind], u.file, ...u.tests].map(code)),
+      extra: [u.kind, ...(await caches), ...(await fileHashes(FILES[u.kind]))],
+    };
+    const files = await data(u.dir);
+    const inputs = files.filter((f) => !f.startsWith(`${u.dir}/out/`));
+    return { key: unitKey({ ...parts, data: files }), inputs: unitKey({ ...parts, data: inputs }) };
+  };
 }
 
 const fileHashes = (files: readonly string[]): Promise<string[]> =>

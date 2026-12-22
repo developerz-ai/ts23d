@@ -4,6 +4,9 @@
 import { expect, it } from 'bun:test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { planJobs } from './ci-plan.ts';
+import { recipeFolders } from './lib/files.ts';
+import { allUnits, KINDS } from './lib/units.ts';
 import { alive, eventually, finished, fixture, ready } from './lib/wrapper-fixture.ts';
 import { STEPS } from './verify.ts';
 
@@ -43,11 +46,11 @@ async function verdict(needs: Record<string, unknown>): Promise<number | null> {
 it('the required check is red when any job is not green, and when recipes were skipped for any other reason than nothing to prove', async () => {
   const ok = { result: 'success', outputs: {} };
   const plan = (jobs: string, result = 'success') => ({ result, outputs: { jobs } });
-  const green = { plan: plan('[{}]'), checks: ok, test: ok, recipes: ok, site: ok };
+  const green = { plan: plan('[{}]'), checks: ok, test: ok, recipes: ok };
   const skipped = { result: 'skipped', outputs: {} };
   expect(await verdict(green)).toBe(0);
   expect(await verdict({ ...green, plan: plan('[]'), recipes: skipped })).toBe(0);
-  for (const job of ['checks', 'test', 'recipes', 'site'])
+  for (const job of ['checks', 'test', 'recipes'])
     for (const result of ['failure', 'cancelled'])
       expect(await verdict({ ...green, [job]: { result, outputs: {} } })).toBe(1);
   expect(await verdict({ ...green, test: skipped })).toBe(1);
@@ -55,13 +58,37 @@ it('the required check is red when any job is not green, and when recipes were s
   expect(await verdict({ ...green, plan: plan('', 'failure'), recipes: skipped })).toBe(1);
   const verify = (await ciJobs())['verify'];
   expect(verify?.if).toBe('always()');
-  expect([...(verify?.needs ?? [])].sort()).toEqual(['checks', 'plan', 'recipes', 'site', 'test']);
+  expect([...(verify?.needs ?? [])].sort()).toEqual(['checks', 'plan', 'recipes', 'test']);
 });
 
-it('every package.json gate script is a verify step', async () => {
+it('each step runs what its name says', async () => {
   const pkg = (await Bun.file('package.json').json()) as { scripts: Record<string, string> };
   for (const s of STEPS)
     if (s.cmd[2] && !s.cmd[2].endsWith('.ts')) expect(pkg.scripts[s.cmd[2]]).toBeDefined();
+  expect(pkg.scripts['recipes']).toBe('bun run scripts/units.ts gate');
+  expect(pkg.scripts['renders']).toBe('bun run scripts/units.ts renders');
+});
+
+it('with nothing proven, the plan gives every folder’s gate and renders to exactly one job', async () => {
+  const units = await allUnits();
+  const jobs = planJobs(units.map((u) => ({ id: u.id, cpu: undefined })));
+  expect(jobs.flatMap((j) => j.units.split(' ')).sort()).toEqual(units.map((u) => u.id).sort());
+  for (const kind of KINDS)
+    expect(units.filter((u) => u.kind === kind).length).toBe(
+      (await recipeFolders()).folders.length,
+    );
+});
+
+it('no step that pipes its output can hide a crash', async () => {
+  for (const f of ['ci', 'pages', 'release', 'release-tag']) {
+    const text = await Bun.file(`.github/workflows/${f}.yml`).text();
+    const { jobs } = Bun.YAML.parse(text) as { jobs: Record<string, Job> };
+    // GitHub's default shell has no pipefail: `crash | tee` is green.
+    const pipes = Object.values(jobs)
+      .flatMap((j) => j.steps ?? [])
+      .filter((s) => /[^|]\|[^|]/.test(s.run ?? '') && !s.run?.includes('set -euo pipefail'));
+    expect(pipes.map((s) => s.run)).toEqual([]);
+  }
 });
 
 it('setup and check forward the Bun pin and propagate failures without running real gates', async () => {

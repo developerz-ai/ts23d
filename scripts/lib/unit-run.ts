@@ -76,7 +76,7 @@ export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promi
   const keyOf = unitKeys();
   const known = await Promise.all(
     units.map(async (unit) => {
-      const [key, last] = await Promise.all([keyOf(unit), readUnit(unit.id)]);
+      const [{ key }, last] = await Promise.all([keyOf(unit), readUnit(unit.id)]);
       return { unit, key, last, hit: !fresh() && last?.key === key };
     }),
   );
@@ -93,8 +93,13 @@ export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promi
       const spent: Spent = { cpu: 0, rss: 0 };
       const t0 = Bun.nanoseconds();
       const result = await RUN[unit.kind](unit, spent);
+      // Edited while it ran: the child may have read either version, so this proves neither.
+      const still = await unitKeys()(unit).then(
+        (now) => now.key === key,
+        () => false,
+      );
       const record: UnitRecord = {
-        key,
+        key: still ? key : '',
         cpu: Math.round(spent.cpu * 10) / 10,
         rss: spent.rss,
         result,
