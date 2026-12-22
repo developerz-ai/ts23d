@@ -1,9 +1,10 @@
 // The GLB writer refuses what would make an invalid file, and writes a mesh-less LOD cleanly:
 // non-finite accessor data (written as null), attribute arrays shorter than their vertex count
-// (a bare RangeError before), and empty meshes/accessors/bufferViews/zero-length buffers.
+// (a bare RangeError before), indices past the last vertex, and empty meshes / accessors /
+// bufferViews / children / zero-length buffers.
 import { describe, expect, it } from 'bun:test';
 import { validateBytes } from 'gltf-validator';
-import { compile, defineAsset } from '../core/index.ts';
+import { compile, defineAsset, type Mesh } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { BinWriter } from './bin-writer.ts';
 import { readGlbChunks } from './finish-glb.ts';
@@ -28,6 +29,15 @@ async function errors(glb: Uint8Array): Promise<string[]> {
   }
 }
 
+const plain = compile(
+  defineAsset({
+    name: 'plain',
+    kind: 'prop',
+    budget: { triangles: [99, 99, 99] },
+    build: (ctx) => ctx.part('a', box({ size: [1, 1, 1], color: c })),
+  }),
+);
+
 describe('GLB writer inputs', () => {
   it('refuses NaN or Infinity in accessor data', () => {
     const bin = new BinWriter();
@@ -41,25 +51,30 @@ describe('GLB writer inputs', () => {
 
   it('refuses short normals, uvs or colours with a coded error, not a RangeError', () => {
     const b = box({ size: [1, 1, 1], color: c });
+    // Swapped in after compile, which has its own check: a pass may hand the writer anything.
+    const swapped = (mesh: Mesh) => ({
+      ...plain,
+      parts: plain.parts.map((p) => ({ ...p, mesh })),
+    });
     for (const mesh of [
       { ...b, normals: b.normals.slice(0, 12) },
       { ...b, uvs: b.uvs.slice(0, 10) },
       { ...b, colors: b.colors.slice(0, 9) },
       { ...b, indices: b.indices.slice(0, 34) },
-    ]) {
-      const good = compile(
-        defineAsset({
-          name: 'bad',
-          kind: 'prop',
-          budget: { triangles: [99, 99, 99] },
-          build: (ctx) => ctx.part('a', b),
-        }),
-      );
-      // ctx.part refuses it too; an asset put together by hand comes straight here.
-      const a = { ...good, parts: good.parts.map((p) => ({ ...p, mesh })) };
+    ])
       for (const optimize of [true, false])
-        expect(() => toGlb(a, { optimize })).toThrow(/T3D_RECIPE_INVALID.*'a'.*wrong length/);
-    }
+        expect(() => toGlb(swapped(mesh), { optimize })).toThrow(
+          /T3D_RECIPE_INVALID.*'a'.*wrong length/,
+        );
+    // The optimiser used to drop such a triangle in silence; without it the file was invalid.
+    const wild = swapped({ ...b, indices: new Uint32Array([0, 1, 24]) });
+    for (const optimize of [true, false])
+      expect(() => toGlb(wild, { optimize })).toThrow(/'a'.*vertex 24, but only 24 vertices/);
+  });
+
+  it('refuses a glow that is not a number', () => {
+    for (const rule of [{ strength: NaN }, { color: [NaN, 0, 0] as const }, { strength: -1 }])
+      expect(() => toGlb(plain, { glow: [{ parts: ['a'], ...rule }] })).toThrow(/glow rule/);
   });
 
   it('writes a mesh-less LOD with no empty arrays and no zero-length buffer', async () => {
@@ -81,5 +96,11 @@ describe('GLB writer inputs', () => {
     for (const k of ['meshes', 'accessors', 'bufferViews', 'buffers'])
       expect(json[k]).toBeUndefined();
     expect(await errors(toLodGlb(lods))).toEqual([]);
+  });
+
+  it('writes a LOD without a single part as a root with no `children`', async () => {
+    const empty = { ...plain, lod: 2 as const, parts: [] };
+    expect(await errors(toGlb(empty))).toEqual([]);
+    expect(await errors(toLodGlb([plain, empty]))).toEqual([]);
   });
 });

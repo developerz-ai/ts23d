@@ -31,12 +31,18 @@ describe('a Kubeez generation is paid once', () => {
     // Only the run that is to give up is short of time: a busy machine must not end the others.
     const a = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
     const job = { task: 'image' as const, request: REQ };
+    const other = { ...job, request: { ...REQ, seed: 10 } };
+    const held = async () => [await a().held?.(job), await a().held?.(other)];
+    expect(await held()).toEqual([false, false]);
     const e = await err(runJob(a(400), job));
     expect(e.fix).toContain('run again to resume polling it (no new charge)');
     expect([...pending.map.values()]).toEqual(['g1']);
+    // Paid for: the spend guard counts nothing for this very request.
+    expect(await held()).toEqual([true, false]);
     kz.script.polls = [kz.ready()];
     await runJob(a(), job);
     expect([generated(), pending.map.size]).toEqual([1, 0]);
+    expect(await held()).toEqual([false, false]);
     // Settled: the same request asked on purpose (its output was deleted) is a new generation.
     kz.script.polls = [kz.ready()];
     await runJob(a(), job);
@@ -84,6 +90,9 @@ describe('a Kubeez generation is paid once', () => {
     expect(e.message).toContain('may be made and charged');
     const again = await err(run());
     expect([again.message.includes('ended without an answer'), generated()]).toEqual([true, 1]);
+    // Whether it was charged is not known, so it is not called free.
+    const asking = kubeezAdapter({ ...kz.options(), pending });
+    expect(await asking.held?.({ task: 'image', request: REQ })).toBe(false);
     const [key = ''] = [...pending.map.keys()];
     for (const x of [e, again]) expect(x.fix).toContain(`entry ${key} of the pending store`);
     // It was made: its id, written in by hand, is fetched.

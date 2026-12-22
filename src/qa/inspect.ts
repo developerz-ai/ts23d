@@ -3,7 +3,7 @@
 // Part selectors are names or globs: 'track_l_*', 'road_wheel_*_3', '*_hatch'.
 
 import { type Bounds, type CompiledAsset, type Mesh, merge, worldMeshes } from '../core/index.ts';
-import { surfaceSamples } from './geometry.ts';
+import { samplePoints } from './geometry.ts';
 import { meshBounds, solidIndex, triangleGrid } from './geometry-cache.ts';
 
 export const glob = (pattern: string): RegExp =>
@@ -36,20 +36,12 @@ export function inspect(asset: CompiledAsset): Inspector {
   const parts = (sel: string): string[] => [...world.keys()].filter((n) => glob(sel).test(n));
   // Checks ask about the same parts over and over: build each merged mesh and index once.
   const meshes = new Map<string, Mesh | null>();
-  const samples = new Map<string, ReturnType<typeof surfaceSamples>>();
   const mesh = (sel: string): Mesh | null => {
     if (!meshes.has(sel)) {
       const ms = parts(sel).flatMap((n) => world.get(n) ?? []);
       meshes.set(sel, ms.length ? merge(ms) : null);
     }
     return meshes.get(sel) ?? null;
-  };
-  const cached = <T>(map: Map<string, T>, key: string, make: () => T): T => {
-    const hit = map.get(key);
-    if (hit !== undefined) return hit;
-    const v = make();
-    map.set(key, v);
-    return v;
   };
   const near = (a: Bounds, b: Bounds, eps: number): boolean =>
     [0, 1, 2].every(
@@ -67,15 +59,7 @@ export function inspect(asset: CompiledAsset): Inspector {
       const ma = mesh(a);
       const mb = mesh(b);
       if (!ma || !mb || !near(meshBounds(ma), meshBounds(mb), max)) return max;
-      const grid = triangleGrid(mb);
-      const pts = cached(samples, a, () => surfaceSamples(ma, 0.05, 8));
-      // Grow the search radius: "do they touch?" is answered at 2 cm without scanning metres.
-      for (const r of [0.02, 0.1, 0.5, max].filter((x) => x <= max)) {
-        let best = Infinity;
-        for (const p of pts) best = Math.min(best, grid.nearest(p, Math.min(r, best)));
-        if (best <= r) return best;
-      }
-      return max;
+      return Math.min(max, triangleGrid(mb).nearestOf(samplePoints(ma, 0.05, 8), max));
     },
     penetration(a, b) {
       const ma = mesh(a);
@@ -83,14 +67,21 @@ export function inspect(asset: CompiledAsset): Inspector {
       if (!ma || !mb) return { depth: 0, samples: 0 };
       const bb = meshBounds(mb);
       if (!near(meshBounds(ma), bb, 0)) return { depth: 0, samples: 0 };
-      const grid = triangleGrid(mb);
+      const { bvh } = triangleGrid(mb);
       const solid = solidIndex(mb);
+      const { min, max } = bb;
+      const pts = samplePoints(ma, 0.1, 3);
       let depth = 0;
       let count = 0;
-      for (const p of cached(samples, `${a}#pen`, () => surfaceSamples(ma, 0.1, 3))) {
-        if (!near({ min: p, max: p }, bb, 0) || !solid.inside(p)) continue;
+      for (let i = 0; i < pts.length; i += 3) {
+        const x = pts[i] ?? 0;
+        const y = pts[i + 1] ?? 0;
+        const z = pts[i + 2] ?? 0;
+        if (x < min[0] || x > max[0] || y < min[1] || y > max[1] || z < min[2] || z > max[2])
+          continue;
+        if (!solid.insideAt(x, y, z)) continue;
         count++;
-        depth = Math.max(depth, grid.nearest(p, 0.5));
+        depth = Math.max(depth, bvh.nearest(x, y, z, 0.5, depth));
       }
       return { depth, samples: count };
     },

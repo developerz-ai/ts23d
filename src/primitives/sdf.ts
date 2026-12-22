@@ -30,7 +30,8 @@ export interface SdfOptions {
   readonly strip?: StripId;
   readonly mesher?: 'nets' | 'cubes';
   /** Upper bound on |∇field| (1 for exact distances). Raise it for strongly displaced fields so
-   *  the sparse pass never skips a block that holds surface. Default 1.25. */
+   *  the sparse pass never skips a block that holds surface; `slopeWithJump` gives it for a field
+   *  that jumps. Default 1.25. */
   readonly lipschitz?: number;
   /** 'y': the field is mirror-symmetric across y = 0 — snap the grid so the mesh is too. */
   readonly symmetry?: 'y';

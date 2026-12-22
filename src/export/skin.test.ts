@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { validateBytes } from 'gltf-validator';
-import { compile, Ts23dError } from '../core/index.ts';
+import {
+  type CompiledAsset,
+  compile,
+  type Part,
+  place,
+  Ts23dError,
+  type Vec3,
+} from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { readGlbChunks } from './finish-glb.ts';
 import { exportLodGlb, toGlb } from './glb.ts';
@@ -105,6 +112,58 @@ describe('skinned GLB', () => {
     // World (0.8, 0.2, 0.5) yawed 90°, on `lower` whose head is (0.5, 0, 0.5).
     expect(hand?.translation?.map(r6)).toEqual([0.3, 0.2, 0]);
     expect(hand?.rotation?.map(r6)).toEqual([0, 0, r6(Math.SQRT1_2), r6(Math.SQRT1_2)]);
+  });
+
+  it('a group whose only child rides a bone is left without `children`, not with an empty list', async () => {
+    const a = compile(arm());
+    const mount: Part = {
+      name: 'mount',
+      mesh: null,
+      at: [0, 0, 1],
+      parent: null,
+      yaw: 0,
+      motion: null,
+    };
+    const held = {
+      ...a,
+      parts: a.parts.flatMap((p) => (p.name === 'hand' ? [mount, { ...p, parent: 'mount' }] : [p])),
+    };
+    const glb = toGlb(held);
+    const nodes = readGlbChunks(glb).json['nodes'] as Node[];
+    expect(nodes.find((n) => n.name === 'mount')).toEqual({
+      name: 'mount',
+      translation: [0, 0, 1],
+    });
+    expect(problems(await validate(glb))).toEqual([]);
+  });
+
+  it('keepParts bakes a skinned part placed off the root, and its children stay put', () => {
+    const a = compile(arm());
+    const wart = box({ size: [0.02, 0.02, 0.02], color: [1, 1, 1] });
+    const at = (p: Part, to: Vec3): Part => ({ ...p, at: to });
+    const parts = a.parts.flatMap((p): Part[] => {
+      if (p.name !== 'body' || !p.mesh) return [p];
+      const shifted = place(p.mesh, { at: [-0.2, 0, -0.5] });
+      const own: Part = { ...at(p, [0.2, 0, 0.5]), mesh: { ...p.mesh, ...shifted } };
+      return [own, { ...at(p, [0.1, 0, 0.06]), name: 'wart', mesh: wart, parent: 'body' }];
+    });
+    const read = (b: CompiledAsset) => readGlbChunks(toGlb(b, { keepParts: true })).json;
+    const json = read({ ...a, parts });
+    const nodes = json['nodes'] as Node[];
+    const find = (name: string) => nodes.find((n) => n.name === name);
+    expect(find('body')?.translation).toBeUndefined();
+    expect(find('body')?.skin).toBe(0);
+    expect(find('wart')?.translation?.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([
+      0.3, 0, 0.56,
+    ]);
+    // The same vertices as the arm modelled at the root.
+    const bounds = (j: Record<string, unknown>) =>
+      (j['accessors'] as { min?: number[]; max?: number[] }[])[0];
+    const [got, want] = [bounds(json), bounds(read(a))];
+    for (let k = 0; k < 3; k++) {
+      expect(got?.min?.[k]).toBeCloseTo(want?.min?.[k] ?? NaN, 5);
+      expect(got?.max?.[k]).toBeCloseTo(want?.max?.[k] ?? NaN, 5);
+    }
   });
 
   it('binds a rigid mesh merging into a skinned one to its nearest bone', () => {

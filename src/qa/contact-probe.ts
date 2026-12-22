@@ -4,11 +4,11 @@
 // (finer columns, bounded by a column budget) and queried scaled the same way. Same answers,
 // fewer triangles per ray. Built lazily, cached per shell mesh.
 
-import type { Mesh, Vec3 } from '../core/index.ts';
+import type { Bounds, Mesh, Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import type { Shell } from './connections-shells.ts';
-import { TriangleBvh } from './contact-bvh.ts';
-import { SolidIndex } from './inside.ts';
+import { localBvh, nearestOf, TriangleBvh } from './contact-bvh.ts';
+import { insideSoup, SolidIndex } from './inside.ts';
 
 /** Diagonal (m) the scaled copy gets: 256 columns of 20 cm. */
 const TARGET = 51.2;
@@ -42,41 +42,10 @@ function scaleFor(m: Mesh, diag: number): number {
   return 1;
 }
 
-/** Shells this small skip the index: three brute-force axis rays, majority vote. */
+/** Shells this small (triangles) skip the index: brute-force rays. */
 const SMALL = 96;
-const NUDGE = [1.37e-5, 2.91e-5, 3.73e-5] as const;
-const AXES = [
-  [0, 1, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-] as const;
-
-function smallInside(P: Float32Array, q: Vec3): boolean {
-  const votes = AXES.map(([a, i, j]) => {
-    const pa = q[a] + NUDGE[a];
-    const pi = q[i] + NUDGE[i];
-    const pj = q[j] + NUDGE[j];
-    let n = 0;
-    for (let o = 0; o < P.length; o += 9) {
-      const ai = P[o + i] ?? 0;
-      const aj = P[o + j] ?? 0;
-      const bi = P[o + 3 + i] ?? 0;
-      const bj = P[o + 3 + j] ?? 0;
-      const ci = P[o + 6 + i] ?? 0;
-      const cj = P[o + 6 + j] ?? 0;
-      const area = (bi - ai) * (cj - aj) - (bj - aj) * (ci - ai);
-      if (Math.abs(area) < 1e-14) continue;
-      const w0 = ((bi - pi) * (cj - pj) - (bj - pj) * (ci - pi)) / area;
-      const w1 = ((ci - pi) * (aj - pj) - (cj - pj) * (ai - pi)) / area;
-      const w2 = 1 - w0 - w1;
-      if (w0 < 0 || w1 < 0 || w2 < 0) continue;
-      const depth = w0 * (P[o + a] ?? 0) + w1 * (P[o + 3 + a] ?? 0) + w2 * (P[o + 6 + a] ?? 0);
-      if (depth > pa) n++;
-    }
-    return n % 2 === 1;
-  });
-  return (votes[0] ? 1 : 0) + (votes[1] ? 1 : 0) + (votes[2] ? 1 : 0) >= 2;
-}
+/** The skin beside a point whose normal is read, when it is this few triangles. */
+const beside = new Float32Array(24 * 9);
 
 export class Probe {
   private readonly shell: Shell;
@@ -87,11 +56,8 @@ export class Probe {
     this.shell = s;
   }
 
-  get hasSolid(): boolean {
-    return this.shell.solid;
-  }
-
-  private get bvh(): TriangleBvh {
+  /** The shell's triangle tree. */
+  get bvh(): TriangleBvh {
     this.bvhCache ??= new TriangleBvh(this.shell.mesh.positions);
     return this.bvhCache;
   }
@@ -104,9 +70,28 @@ export class Probe {
       s.mesh,
       dmath.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]),
     );
-    const m: Mesh = f === 1 ? s.mesh : { ...s.mesh, positions: s.mesh.positions.map((v) => v * f) };
+    let { positions } = s.mesh;
+    if (f !== 1) {
+      positions = positions.slice();
+      for (let i = 0; i < positions.length; i++) positions[i] = (positions[i] ?? 0) * f;
+    }
+    const m: Mesh = { ...s.mesh, positions };
     this.solidCache = { f, index: new SolidIndex(m) };
     return this.solidCache;
+  }
+
+  /** This probe for many points in `box`, asked for distances up to `reach`: the same answers from
+   *  only the triangles near it (`trianglesIn` aside). */
+  near(box: Bounds, reach: number): Probe {
+    const made = new Probe(this.shell);
+    made.bvhCache = localBvh(
+      this.shell.mesh.positions,
+      this.bvh,
+      box.min.map((v) => v - reach),
+      box.max.map((v) => v + reach),
+    );
+    if (this.shell.solid) made.solidCache = this.solid;
+    return made;
   }
 
   /** Triangles of the shell whose boxes overlap [lo, hi]. */
@@ -114,47 +99,51 @@ export class Probe {
     return this.bvh.within(lo, hi);
   }
 
-  /** Distance from p to the surface if within r, else Infinity. */
+  /** Distance from (x, y, z) to the surface if within r, else Infinity. */
+  distAt(x: number, y: number, z: number, r: number): number {
+    return this.bvh.nearest(x, y, z, r);
+  }
+
+  /** `distAt` for a point. */
   dist(p: Vec3, r: number): number {
     return this.bvh.nearest(p[0], p[1], p[2], r);
   }
 
-  /** p inside the closed shell (always false for open sheets). */
-  inside(p: Vec3): boolean {
-    const b = this.shell.bounds;
+  /** (x, y, z) inside the closed shell (always false for open sheets). */
+  insideAt(x: number, y: number, z: number): boolean {
+    const { min, max } = this.shell.bounds;
     if (
       !this.shell.solid ||
-      p[0] < b.min[0] ||
-      p[1] < b.min[1] ||
-      p[2] < b.min[2] ||
-      p[0] > b.max[0] ||
-      p[1] > b.max[1] ||
-      p[2] > b.max[2]
+      x < min[0] ||
+      y < min[1] ||
+      z < min[2] ||
+      x > max[0] ||
+      y > max[1] ||
+      z > max[2]
     )
       return false;
     const P = this.shell.mesh.positions;
-    if (P.length <= SMALL * 9) return smallInside(P, p);
+    if (P.length <= SMALL * 9) return insideSoup(P, x, y, z);
     const { f, index } = this.solid;
-    return index.inside([p[0] * f, p[1] * f, p[2] * f]);
+    return index.insideAt(x * f, y * f, z * f);
   }
 
-  /** + inside (depth below the surface), − outside; ±r when farther than r. */
-  depth(p: Vec3, r: number): number {
-    const d = this.dist(p, r);
-    const v = Number.isFinite(d) ? d : r;
-    return this.inside(p) ? v : -v;
+  /** `insideAt` for a point. */
+  inside(p: Vec3): boolean {
+    return this.insideAt(p[0], p[1], p[2]);
   }
 
-  /** Outward surface normal near an outside point (central differences of the distance). */
-  normalAt(p: Vec3, h: number, r: number): Vec3 | null {
-    const g = ([0, 1, 2] as const).map((k) => {
-      const a: [number, number, number] = [p[0], p[1], p[2]];
-      const b: [number, number, number] = [p[0], p[1], p[2]];
-      a[k] += h;
-      b[k] -= h;
-      return this.dist(a, r) - this.dist(b, r);
-    });
-    const [x, y, z] = [g[0] ?? 0, g[1] ?? 0, g[2] ?? 0];
+  /** Outward surface normal near an outside point `away` from the surface (central differences of
+   *  the distance, `h` either side). */
+  normalAt(p: Vec3, h: number, away: number): Vec3 | null {
+    const [px, py, pz] = p;
+    // From any of the six points the surface is within away + h, so no farther than this from p.
+    const few = this.bvh.collect(px, py, pz, away + 2 * h + 1e-9, beside);
+    const dist = (x: number, y: number, z: number): number =>
+      few < 0 ? this.distAt(x, y, z, Infinity) : nearestOf(beside, few, x, y, z);
+    const x = dist(px + h, py, pz) - dist(px - h, py, pz);
+    const y = dist(px, py + h, pz) - dist(px, py - h, pz);
+    const z = dist(px, py, pz + h) - dist(px, py, pz - h);
     const len = dmath.hypot(x, y, z);
     return Number.isFinite(len) && len > 1e-9 ? [x / len, y / len, z / len] : null;
   }

@@ -108,6 +108,17 @@ const runOn = (w: Hand, job: CrewJob): Promise<void> =>
     w.postMessage(job);
   });
 
+const handOffs: (() => void)[] = [];
+
+/**
+ * Resolves when the next render of this process is on its workers: from then until the render is
+ * done, this thread has nothing to do for it. Never, when that render runs in-line.
+ */
+export const handedOff = (): Promise<void> =>
+  new Promise((resolve) => {
+    handOffs.push(resolve);
+  });
+
 /**
  * Do the render `prepare` returns on `threads` workers; resolves with it when it is done. New
  * workers load while `prepare` runs. Its arrays must be in shared memory (shared.ts).
@@ -134,7 +145,9 @@ export async function renderThreads(threads: number, prepare: () => RenderJob): 
     throw e;
   }
   try {
-    await Promise.all(crew.map((w) => runOn(w, share)));
+    const shares = Promise.all(crew.map((w) => runOn(w, share)));
+    for (const tell of handOffs.splice(0)) tell();
+    await shares;
   } catch (e) {
     // The others may be waiting at a step for the one that failed: none of them comes back.
     for (const w of crew) w.terminate();

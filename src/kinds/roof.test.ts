@@ -12,7 +12,7 @@ import {
 } from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
-import { runQa } from '../qa/index.ts';
+import { duplicateTriangles, runQa } from '../qa/index.ts';
 import { type RoofMeshOptions, roof, roofInfo, roofMesh } from './roof.ts';
 import { type RoofType, ridgeHeight, roofShape } from './roof-shape.ts';
 
@@ -196,6 +196,19 @@ describe('roof', () => {
     const a = roofMesh({ ...base, chimneys: [{ at: [-2, 1], color: [0.6, 0.3, 0.2] }] });
     const b = roofMesh({ ...base, chimneys: [{ at: [-2, 1], color: [0.6, 0.3, 0.2] }] });
     expect(Buffer.from(a.positions.buffer).equals(Buffer.from(b.positions.buffer))).toBe(true);
+  });
+
+  it('draws every crease once, also one that ends on a centre line (-0 and 0 are one place)', () => {
+    for (const type of ['gable', 'hip', 'gambrel', 'mansard'] as const) {
+      const house = defineAsset({
+        name: 'house',
+        kind: 'building',
+        budget: { triangles: [20000, 6000, 800] },
+        build: (ctx) => ctx.part('roof', roofMesh({ ...base, type }, ctx.lod)),
+      });
+      for (const lod of [0, 1] as Lod[])
+        expect(duplicateTriangles(compile(house, { lod }))).toEqual([]);
+    }
   });
 
   it('passes QA on a house at every LOD (attached, chimney clears the slope)', () => {

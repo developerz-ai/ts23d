@@ -46,6 +46,34 @@ describe('sweep', () => {
     expect(bad.fix).toContain('one scale per path point');
   });
 
+  it('refuses a path that doubles straight back, naming the point', () => {
+    for (const back of [0, 0.5, -1]) {
+      const e = fails(() =>
+        sweep({
+          section: { radius: 0.1, segments: 6 },
+          path: [
+            [0, 0, -1],
+            [0, 0, 0],
+            [0, 0, 1],
+            [0, 0, back],
+          ],
+          color: C,
+        }),
+      );
+      expect(e.code).toBe('T3D_RECIPE_INVALID');
+      expect(e.message).toContain('point 2');
+    }
+    // A hairpin with two points round its bend is a path like any other.
+    const bend: Vec3[] = [
+      [0, 0, 0],
+      [0, 0, 1],
+      [0.3, 0, 1],
+      [0.3, 0, 0],
+    ];
+    const m = sweep({ section: { radius: 0.1, segments: 6 }, path: bend, color: C, caps: true });
+    expect(zeroArea(m)).toBe(0);
+  });
+
   it('triangle count = 2·S·(P−1) + S per cap', () => {
     for (const [segments, points] of [
       [3, 2],

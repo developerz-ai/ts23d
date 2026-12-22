@@ -1,5 +1,6 @@
 // Public API of /qa: the gate every compiled asset passes before it ships.
 
+export { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
 export { cad, cadFindings, DEVIATION_SLACK } from './cad.ts';
 export { type SolidCensus, signedVolume, solidCensus } from './cad-mesh.ts';
 export { type BoneChain, bodyPath, leafChains, longChains } from './chain-bones.ts';
@@ -149,6 +150,7 @@ export {
 } from './gates.ts';
 export { pointTriangleDistance, surfaceSamples, TriangleGrid } from './geometry.ts';
 export { insideSolid } from './inside.ts';
+export { insideOut } from './inside-out.ts';
 export { glob, type Inspector, inspect, type Penetration } from './inspect.ts';
 export { joints } from './joints.ts';
 export {
@@ -211,6 +213,7 @@ export {
 } from './scene-budget.ts';
 export { BIND_TOLERANCE, SUM_TOLERANCE, skin, skinFindings } from './skin.ts';
 export { findSlits, type Slit, type SlitOptions } from './slits.ts';
+export { spinCentre } from './spin-centre.ts';
 export {
   BURST_TOLERANCE,
   HEAD_TO_TAIL,

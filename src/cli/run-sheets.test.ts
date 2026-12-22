@@ -17,7 +17,7 @@ import { parseArgs } from './args.ts';
 import { buildOne } from './build-one.ts';
 import { inFresh, killedAfter } from './fixture-stopped.ts';
 import { runSheets } from './run-sheets.ts';
-import { rowBytes } from './sheet-owners.ts';
+import { rowBytes } from './sheet-texels.ts';
 
 // Start from the built-ins; put back what other test files' recipes defined at import after.
 afterAll(builtinMaterialsOnly());

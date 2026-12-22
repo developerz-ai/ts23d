@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { decodePng } from '../../material/index.ts';
+import { ownHome } from '../fixture-run.ts';
 import { sandboxOf } from './sandbox.ts';
 import { createServer, mcpMain, PROTOCOL } from './server.ts';
 
@@ -27,6 +28,7 @@ export const thrower = defineAsset({ name: 'thrower', kind: 'prop', budget: { tr
   build: () => { throw new Error('boom'); } });`,
   ),
 );
+afterAll(ownHome());
 afterAll(() => rm(root, { recursive: true, force: true }));
 
 it('answers an unknown tool with a JSON-RPC error carrying the T3D code and a fix', async () => {
@@ -79,7 +81,7 @@ it('serves a session over stdio: initialize, tools/list, build, shot image, erro
       '-e',
       `import { mcpMain } from '${entry}'; process.exitCode = await mcpMain(['--root', '${root}']);`,
     ],
-    { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' },
+    { env: process.env, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' },
   );
   const lines = [
     msg(1, 'initialize', {

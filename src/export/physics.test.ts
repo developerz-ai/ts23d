@@ -5,6 +5,7 @@ import { describe, expect, it } from 'bun:test';
 import { validateBytes } from 'gltf-validator';
 import type { CompiledAsset } from '../core/index.ts';
 import { compile, defineAsset } from '../core/index.ts';
+import { hex } from '../material/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
 import { exportGlb, exportLodGlb, toGlb } from './glb.ts';
 
@@ -196,6 +197,73 @@ describe('GLB physics', () => {
     const ucx = g.nodes.find((n) => n.name === 'UCX_wheel_00');
     expect(ucx?.mesh).toBeDefined();
     expect(ucx?.extras?.ts23d?.collider).toBe('convex');
+  });
+
+  it("names an Unreal hull after the render mesh it belongs to, counting that mesh's hulls", () => {
+    // Unreal pairs UCX_<mesh>_NN by name; a painted turret has no mesh called `turret`, so its
+    // hull used to import as a visible mesh and the turret had no collision.
+    const tank = defineAsset({
+      name: 'tank',
+      kind: 'vehicle',
+      budget: { triangles: [9999, 9999, 9999] },
+      paint: { team: '#b3261e' },
+      build(ctx) {
+        const red = { size: [1, 1, 0.4] as [number, number, number], color: hex('#b3261e') };
+        ctx.part('hull', box({ size: [2, 1, 0.4], color: [0.3, 0.3, 0.3] }));
+        ctx.part('hook', box({ size: [0.2, 0.2, 0.2], at: [1.1, 0, 0], color: [0.3, 0.3, 0.3] }), {
+          collider: 'box',
+        });
+        ctx.group('turret', { at: [0, 0, 0.4] });
+        ctx.part('turret_shell', box(red), { parent: 'turret', paint: 'team' });
+      },
+    });
+    const g = jsonOf(toGlb(compile(tank), { physics: { conventions: ['unreal', 'godot'] } }));
+    const names = g.nodes.map((n) => n.name).filter((n) => /^UCX_|only$/.test(n));
+    expect(names.sort()).toEqual([
+      'UCX_body_00',
+      'UCX_body_01',
+      'UCX_turret_paint_team_00',
+      'body-convcolonly',
+      'hook-convcolonly',
+      'turret-convcolonly',
+    ]);
+    const drawn = (name: string) =>
+      g.nodes.some((n) => n.name === name && n.mesh !== undefined && !n.extras?.ts23d?.collider);
+    for (const n of names.filter((x) => x.startsWith('UCX_')))
+      expect(drawn(n.slice(4, -3))).toBe(true);
+  });
+
+  it("keeps a coin's inertia: rounded to 0 it means infinite, and the coin would never spin", () => {
+    const [r, h] = [0.012, 0.002];
+    const coin = defineAsset({
+      name: 'coin',
+      kind: 'prop',
+      budget: { triangles: [9999, 9999, 9999] },
+      build: (ctx) =>
+        ctx.part(
+          'disc',
+          cylinder({ radius: r, length: h, segments: 64, strip: 'brass', color: [1, 1, 1] }),
+        ),
+    });
+    const motion = jsonOf(toGlb(compile(coin), { physics: true })).nodes[0]?.extensions?.[
+      'KHR_physics_rigid_bodies'
+    ]?.motion as { mass: number; inertiaDiagonal: number[] };
+    // Solid disc: m·r²/2 about its axis, m·(3r² + h²)/12 across it.
+    const axial = (motion.mass * r * r) / 2;
+    const across = (motion.mass * (3 * r * r + h * h)) / 12;
+    [axial, across, across].forEach((want, i) => {
+      expect((motion.inertiaDiagonal[i] ?? 0) / want).toBeCloseTo(1, 1);
+    });
+  });
+
+  it('writes no empty material list when every collider is off', () => {
+    const c = lod0();
+    const parts = c.parts.map((p) => ({ ...p, collider: 'none' as const }));
+    const g = jsonOf(toGlb({ ...c, parts }, { physics: true }));
+    expect(g.extensions?.['KHR_physics_rigid_bodies']).toBeUndefined();
+    expect(g.extensions?.['KHR_implicit_shapes']).toBeUndefined();
+    // The body still has its mass.
+    expect(g.nodes[0]?.extensions?.['KHR_physics_rigid_bodies']?.motion).toBeDefined();
   });
 
   it('a building is a static body: no motion, auto hulls become exact trimeshes', () => {

@@ -14,6 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { flowLocks, hairMass } from '../bust/hair.ts';
 import { surface } from '../bust/kit.ts';
+import { clipCap } from './clip.ts';
 import { beardBody } from './hair-beard.ts';
 import { type HairStyle, scalpLines } from './hair-lines.ts';
 import type { FaceHead } from './head.ts';
@@ -29,6 +30,8 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * Math.min
 
 interface Scalp {
   readonly field: Field;
+  /** The field's largest jump, metres (`MeshField.jump`). */
+  readonly jump: number;
   /** Frozen: later builds of the head are handed the same one. */
   readonly box: readonly [Vec3, Vec3];
 }
@@ -60,17 +63,19 @@ export function scalpOf(head: FaceHead): Scalp {
 /** The scalp of the part of the head above `neckZ`. */
 function measureScalp(head: FaceHead, neckZ: number): Scalp {
   const s = head.scale;
-  const q = head.mesh.q.filter((_, i, a) => {
-    const f0 = i - (i % 4);
-    for (let k = 0; k < 4; k++)
-      if ((head.mesh.p[(a[f0 + k] ?? 0) * 3 + 2] ?? 0) < neckZ) return false;
-    return true;
-  });
-  const skin = quadToMesh({ p: head.mesh.p, q }, () => [0.5, 0.5, 0.5], stripUv('plain'));
+  // Cut below the jaw and closed there. Left open, the outside flooded in through the neck: the
+  // head was a shell 2 cm thick, up to a third of the hair rooted on its inner face, and long locks
+  // of it came out through the throat.
+  const skin = clipCap(
+    quadToMesh(head.mesh, () => [0.5, 0.5, 0.5], stripUv('plain')),
+    [{ at: [0, 0, neckZ], normal: [0, 0, -1] }],
+    [0.5, 0.5, 0.5],
+  );
   const f = meshField(skin, 0.0045 * s, 4);
   const [lo, hi] = f.bounds;
   return {
     field: f.field,
+    jump: f.jump,
     box: Object.freeze([
       Object.freeze([lo[0] - 0.03, lo[1] - 0.03, lo[2]] as const),
       Object.freeze([hi[0] + 0.03, hi[1] + 0.03, hi[2] + 0.03] as const),
@@ -194,6 +199,8 @@ export interface HairSculpt {
   /** The head with its hair mass (negative inside): what strand cards root on. */
   readonly field: Field;
   readonly box: readonly [Vec3, Vec3];
+  /** The field's largest jump, metres: the scalp's own, and the wall the mass ends in at an ear. */
+  readonly jump: number;
 }
 
 /** The sculpted hair (the cap under the strand cards, the far LOD's whole hair) and its field. */
@@ -201,7 +208,7 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
   const beard = st.beard === 'full';
   if (st.cut === 'none' && !beard) return null;
   const s = head.scale;
-  const { field: scalp, box: head0 } = scalpOf(head);
+  const { field: scalp, box: head0, jump } = scalpOf(head);
   // Long hair falls past the neck: the box reaches the shoulders.
   const box: readonly [Vec3, Vec3] =
     st.cut === 'long'
@@ -221,9 +228,9 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
   // its lock relief (toned toward the tip) as light patches. The far LOD keeps the mid tone.
   const root: Vec3 = lod < 2 ? [st.root[0] * DEEP, st.root[1] * DEEP, st.root[2] * DEEP] : far;
   const edits: SculptEdit[] = [];
+  // Thicker over the crown than a cap: the volume a head of hair has.
+  const thick = (st.cut === 'crest' ? 0.022 : st.cut === 'long' ? 0.012 : 0.011) * s;
   if (st.cut !== 'none') {
-    // Thicker over the crown than a cap: the volume a head of hair has.
-    const thick = (st.cut === 'crest' ? 0.022 : st.cut === 'long' ? 0.012 : 0.011) * s;
     const top: [Vec3, Vec3] = [
       [head.map(MIDLINE.occiput)[0] - 0.05 * s, box[0][1], head.map(MIDLINE.nape)[2]],
       [head.map(MIDLINE.forehead)[0] + 0.03 * s, box[1][1], box[1][2]],
@@ -271,7 +278,7 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
     }),
     0.02,
   );
-  return { mesh, field: massField, box };
+  return { mesh, field: massField, box, jump: jump + thick };
 }
 
 export function hairMesh(head: FaceHead, st: HairStyle, lod: number): Mesh | null {

@@ -19,7 +19,7 @@ import {
 } from './adapter.ts';
 import { credentialUrlProblem, sentHeaders } from './credential-url.ts';
 import { type KeyRouterOptions, keyLease, keyRouterReady } from './key-lease.ts';
-import { runGeneration } from './kubeez-job.ts';
+import { generationHeld, runGeneration } from './kubeez-job.ts';
 import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
 import {
@@ -147,6 +147,11 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
     // The model's listed cost_per_generation (a free call); NaN when it lists none.
     estimate: async (job) =>
       pickModel('kubeez', await models(), job.task, job.model).cost ?? Number.NaN,
+    held: async (job) => {
+      const model = pickModel('kubeez', await models(), job.task, job.model);
+      const c = { base, store: store(), ...(o.resolution ? { resolution: o.resolution } : {}) };
+      return generationHeld(c, model.id, job as NeuralJob<'image'>);
+    },
     async run(job) {
       const model = pickModel('kubeez', await models(), job.task, job.model);
       const scope: LeaseScope = {};

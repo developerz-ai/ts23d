@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { createRng, sculptField, type Vec3 } from '@developerz.ai/ts23d';
+import { createRng, sculptField, sdf, slopeWithJump, type Vec3 } from '@developerz.ai/ts23d';
 import { hairSculpt, scalpOf } from './hair.ts';
 import { beardBody, moustacheOf } from './hair-beard.ts';
 import { faceHead } from './head.ts';
@@ -83,6 +83,21 @@ describe('face beard', () => {
     // which has no cards, keeps the brighter mid tone.
     expect(red(1)).toBeLessThan(red(2) * 0.75);
   });
+});
+
+describe('hair roots', () => {
+  it('mesh every sample of the field: its sign jumps at the edges of the skin', () => {
+    const hair = hairSculpt(head, { cut: 'short', beard: 'full', root, tip }, 1);
+    if (!hair) throw new Error('no hair');
+    const cell = 0.004 * s;
+    const bound = slopeWithJump(hair.jump, cell);
+    const at = (lipschitz: number) =>
+      sdf({ field: hair.field, bounds: hair.box, resolution: cell, color: root, lipschitz });
+    // 1e6: no block is far enough to be skipped.
+    const all = at(1e6);
+    expect(at(1.25).positions).not.toEqual(all.positions);
+    expect(at(bound)).toEqual(all);
+  }, 60_000);
 });
 
 describe('scalp field', () => {

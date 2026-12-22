@@ -835,6 +835,7 @@ export const dropship = defineAsset({
       const r0 = rings[j] ?? [];
       const r1 = rings[j + 1] ?? [];
       const front = j < 2 * noseSub;
+      const framed = new Set<number>();
       for (const k of [2, 3, 4, 5, 6]) {
         if ((k === 2 || k === 6) && front) continue;
         const [a0, a1, b0, b1] = [r0[k], r0[k + 1], r1[k], r1[k + 1]];
@@ -854,8 +855,15 @@ export const dropship = defineAsset({
           ] as const)
             backing.push(tri(p, q, r, COCKPIT));
         if (lod === 0) {
-          detail.push(beam({ from: a0, to: b0, width: 0.07, color: DARK }));
-          detail.push(beam({ from: a1, to: b1, width: 0.07, color: DARK }));
+          // Two panes meet on one bar.
+          for (const [side, from, to] of [
+            [k, a0, b0],
+            [k + 1, a1, b1],
+          ] as const) {
+            if (framed.has(side)) continue;
+            framed.add(side);
+            detail.push(beam({ from, to, width: 0.07, color: DARK }));
+          }
           if ((j + 1) % noseSub === 0)
             detail.push(beam({ from: b0, to: b1, width: 0.07, color: DARK }));
         }

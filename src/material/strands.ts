@@ -19,7 +19,7 @@ export type StrandStrip = 'fur_clumps' | 'hair_clumps' | 'hair_locks';
 
 /** Cells per strand row (512 px each at the 4096² house size). */
 export const STRAND_CELLS = 8;
-/** Inner band of a cell the strands fill (fractions): the strip pad replicates the outer rows. */
+/** Inner band of a cell the strands fill (fractions): a mip of a card stays clear of the next row. */
 const BAND_V = 0.14;
 const BAND_U = 0.02;
 

@@ -1,17 +1,19 @@
 // Timber boards (kind 'planks'): boards run along U, butt joints staggered at random, dark gaps,
 // stretched grain with growth-ring streaks, occasional knots, per-board tone. Species and finish
 // come from params on top: `rings` blends latewood to albedo2, `rays` adds oak's ray flecks,
-// `checks` weathers (eroded soft grain, splits along it, silvering), `paint` lays a film over the
+// `checks` weathers (eroded soft grain, hairline splits: checks.ts), `paint` lays a film over the
 // grain whose `chips` reveal bare wood (albedo2), mostly along board edges, as a `film`-thick step.
 // `grain` turns the figure into relief: proud latewood, one-texel pore grooves along the grain,
 // fibre ripple, rounded board arrises (pores also darken the albedo, so colour and height agree).
 // params: width 0.15 · length 1.0 · gap 0.004 · depth 0.004 · knots 1.5 (per board-metre)
-//         rings 0 · rays 0 · checks 0 · paint 0 · paintRough 0.5 · chips 0.3 · film 0.0002 (m)
+//         rings 0 · rays 0 · checks 0 · paint 0 · paintRough 0.5 · chips 0.3 (0 none) · film 0.0002 (m)
 //         grain 0 (relief, 0..1)
 
 import { dmath } from '../../core/index.ts';
 import { type Canvas, noiseAt, param, smooth } from './canvas.ts';
+import { checksIn } from './checks.ts';
 import { Courses } from './courses.ts';
+import { flaked } from './masks.ts';
 import { hash2 } from './noise.ts';
 import { rowNoise } from './relief.ts';
 import type { StripRecipe } from './types.ts';
@@ -34,19 +36,35 @@ export function paintPlanks(c: Canvas, r: StripRecipe, seed: number): void {
   const boards = new Courses(c, { course: width, length, irregular: 0.6, stagger: 0, seed });
   const pu = c.metresU / c.w;
   const pv = c.metresV / c.h;
+  const split = new Float32Array(c.w);
   const ringsN = Math.max(1, Math.min(9, Math.floor(width / pv / 4)));
+  // A strip starts and ends in the middle of one board. A slat, a sash bar or a clamped face shows
+  // only the row's edge: with a joint there, nothing but cracks and chipped paint. And bands of a
+  // tall wall run on.
+  const half = c.wrapU ? Math.round(width / 2 / pv) : 0;
   for (let y = 0; y < c.h; y++) {
-    const ym = (y + 0.5) * pv;
+    const from = (y + half) % c.h;
+    const ym = (from + 0.5) * pv;
     const k = boards.at(ym);
     const dy = Math.min(ym - boards.y0, boards.y1 - ym);
     const vy = (ym - boards.y0) / (boards.y1 - boards.y0);
+    // The gap between two boards is finer than a row of texels: it darkens the rows it lies in by
+    // its share of them. Drawn as a row of its own it was a groove 19 mm wide, or missing.
+    const top = c.wrapU ? Math.min(boards.y1, c.metresV) : boards.y1;
+    const within = (at: number, reach: number): number =>
+      Math.max(0, Math.min(ym + pv / 2, at + reach) - Math.max(ym - pv / 2, at - reach)) / pv;
+    const gapped = Math.min(1, within(boards.y0, gap) + within(top, gap));
+    const rounded = Math.min(1, within(boards.y0, gap + 0.006) + within(top, gap + 0.006));
+    if (checks > 0) checksIn(c, from, boards, seed + 29, split);
     for (let x = 0; x < c.w; x++) {
       const i = y * c.w + x;
       const xm = (x + 0.5) * pu;
       const id = boards.id[x] ?? 0;
       const h = hash2(k, id, seed);
       const d = Math.min((boards.dx[x] ?? 0) * 1.5, dy);
-      const edge = smooth(gap * 0.5, gap * 1.5, d);
+      const end = (boards.dx[x] ?? 0) * 1.5;
+      const butt = smooth(gap * 0.5, gap * 1.5, end);
+      const edge = butt * (1 - gapped);
       // Grain: rings warped by a long, thin noise; the board's own seed shifts its figure.
       const warp = noiseAt(c, xm, ym, 0.4, 0.05, seed + id * 31 + k * 7, 3);
       const ring = dmath.sin((vy * 9 + warp * 3 + h * 6) * Math.PI * 2);
@@ -62,7 +80,12 @@ export function paintPlanks(c: Canvas, r: StripRecipe, seed: number): void {
         const rr = Math.sqrt(dmath.pow(ddx / 2.2, 2) + dmath.pow(ym - ky, 2)) / (width * 0.12);
         if (rr < 1) knot = Math.max(knot, 1 - rr);
       }
-      let height = -depth * (1 - edge) + 0.0004 * ring * edge + 0.0003 * fibre - 0.0008 * knot;
+      // The walls of a gap inside one texel face each other: it is dark, but tilts nothing.
+      let height =
+        -depth * (1 - butt * (1 - gapped * gapped)) +
+        0.0004 * ring * edge +
+        0.0003 * fibre -
+        0.0008 * knot;
       let tone =
         (0.66 + 0.22 * h) *
         (1 + 0.08 * ring + 0.06 * fibre) *
@@ -74,29 +97,28 @@ export function paintPlanks(c: Canvas, r: StripRecipe, seed: number): void {
       const late = smooth(0.1, 0.8, ring2) * (0.75 + 0.25 * fibre);
       let mix = rings * Math.max(late, knot);
       if (grain > 0) {
-        const pore = smooth(0.2, 0.55, rowNoise(c, xm, y, 0.03, seed + 53));
-        const arris = (1 - smooth(gap, gap + 0.012, d)) * edge;
+        const pore = smooth(0.2, 0.55, rowNoise(c, xm, from, 0.03, seed + 53));
+        const arris = Math.max(1 - smooth(gap, gap + 0.012, end), rounded - gapped) * edge;
         height += grain * (0.0012 * (late - 0.5) + 0.0005 * fibre - 0.0008 * pore - 0.0012 * arris);
         tone *= 1 - 0.12 * grain * pore;
       }
       if (rays > 0) {
-        const fleck = smooth(0.55, 0.8, noiseAt(c, xm, ym, 0.03, 0.004, seed + 23, 2));
+        const fleck = smooth(0.6, 0.8, rowNoise(c, xm, from, 0.03, seed + 23));
         tone *= 1 + 0.25 * rays * fleck;
         mix *= 1 - rays * fleck;
       }
       if (checks > 0) {
         // Soft earlywood erodes, leaving latewood ridges; splits open along the grain.
-        const split = smooth(0.45, 0.6, noiseAt(c, xm, ym, 0.3, 0.003, seed + 29 + id, 3));
-        height += checks * (0.0006 * late - 0.002 * split);
-        tone *= 1 - checks * (0.45 * split + 0.08 * (1 - late));
+        const open = split[x] ?? 0;
+        height += checks * (0.0006 * late - 0.002 * open);
+        tone *= 1 - checks * (0.75 * open + 0.08 * (1 - late));
         rough += checks * 0.1 * (1 - late);
-        mix = Math.max(mix, checks * split);
+        mix = Math.max(mix, checks * open);
       }
       if (paint > 0) {
         // Paint fails first at board edges and ends, then in blotches across the face.
-        const n = noiseAt(c, xm, ym, 0.04, 0.03, seed + 31, 4) * 0.5 + 0.5;
         const nearEdge = 1 - smooth(gap, gap * 6, d);
-        const chip = smooth(0.5, 0.56, n + chips * 0.5 + nearEdge * 0.15 - 0.45);
+        const chip = flaked(c, xm, ym, 0.04, chips, seed + 31, 0.28 + 0.52 * nearEdge);
         const film = paint * (1 - chip);
         height = height * (1 - 0.4 * film) - chip * paint * filmM;
         // The film follows the grain: board tone and rings still read through it, faintly.

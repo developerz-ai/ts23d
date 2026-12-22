@@ -92,6 +92,24 @@ describe('toInstancedGlb', () => {
     expect(() => toInstancedGlb({ name: 'void', sets: [] })).toThrow(/T3D_RECIPE_INVALID.*nothing/);
   });
 
+  it('leaves out a base whose every part is instanced, and refuses a ragged mesh', async () => {
+    const nothing = new Float32Array();
+    const empty = { positions: nothing, normals: nothing, uvs: nothing, colors: nothing };
+    for (const base of [
+      { ...body, indices: new Uint32Array() },
+      { ...empty, indices: new Uint32Array() },
+    ]) {
+      const glb = toInstancedGlb({ ...scene, base });
+      const report = await validate(glb);
+      const msgs = (report.issues as { messages: { severity: number; code: string }[] }).messages;
+      expect(msgs.filter((m) => m.severity <= 1).map((m) => m.code)).toEqual([]);
+      expect((json(glb)['nodes'] as unknown[]).length).toBe(2);
+      expect(sceneManifest({ ...scene, base }).uniqueMeshes).toBe(1);
+    }
+    const ragged = { ...body, uvs: body.uvs.slice(0, 3) };
+    expect(() => toInstancedGlb({ ...scene, base: ragged })).toThrow(/base of .*'block'.*uvs 3/);
+  });
+
   it('is deterministic and the manifest counts what the GLB holds', () => {
     expect(toInstancedGlb(scene)).toEqual(toInstancedGlb(scene));
     const m = sceneManifest(scene);

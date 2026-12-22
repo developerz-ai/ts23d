@@ -4,7 +4,7 @@
 // unblended seams. Codes T3D_CONNECT_* (docs/architecture/errors.md); errors fail the build,
 // warnings (T3D_CONNECT_BURIED) print in the report and on `connectionsOverlay`.
 
-import type { CompiledAsset, ConnectAs, Part } from '../core/index.ts';
+import { type CompiledAsset, type ConnectAs, didYouMean, type Part } from '../core/index.ts';
 import { blanketIssues, honestCreases } from './connections-crease.ts';
 import {
   type ConnectIssue,
@@ -19,7 +19,7 @@ import { connectivity } from './connections-graph.ts';
 import { grownIssues } from './connections-grown.ts';
 import { partnerOf } from './connections-partner.ts';
 import { SCULPT_TRIS, seamIssues } from './connections-seam.ts';
-import { assetShells, type Shell } from './connections-shells.ts';
+import { assetShells, groupShells, type Shell } from './connections-shells.ts';
 import { glob } from './inspect.ts';
 import type { Finding, Gate } from './types.ts';
 
@@ -50,8 +50,10 @@ function analyse(asset: CompiledAsset): ConnectionReport {
     asset.parts.map((p) => [p.name, connectionOf(asset, p)]),
   );
   const kindOf = (part: string): ConnectAs => declared.get(part)?.as ?? 'welded';
-  const byPart = new Map<string, Shell[]>();
-  for (const s of shells) if (s.area > 1e-9) byPart.set(s.part, [...(byPart.get(s.part) ?? []), s]);
+  const byPart = groupShells(
+    shells.filter((s) => s.area > 1e-9),
+    (s) => s.part,
+  );
   const issues: ConnectIssue[] = [
     ...invalid(asset, declared),
     ...connectivity(shells, kindOf, asset.medium === 'water').issues,
@@ -140,7 +142,15 @@ function invalid(asset: CompiledAsset, declared: ReadonlyMap<string, Declared>):
     if (d.to === null) return [];
     const hits = names.filter((n) => glob(d.to ?? '').test(n));
     if (hits.length === 0)
-      return [issue(part, `'${part}' declares connect.to '${d.to}', which matches no part`)];
+      return [
+        issue(
+          part,
+          `'${part}' declares connect.to '${d.to}', which matches no part${didYouMean(
+            d.to,
+            names.filter((n) => n !== part),
+          )}`,
+        ),
+      ];
     // A part cannot hold itself: `to` must reach some other part.
     return hits.every((n) => n === part)
       ? [issue(part, `'${part}' declares connect.to '${d.to}', which names only the part itself`)]

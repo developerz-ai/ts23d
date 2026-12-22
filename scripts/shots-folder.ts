@@ -2,8 +2,9 @@
 // and `icon` run in-process through the CLI's own `run()`, so the recipe and the library load once
 // instead of four times, and the four commands share one compile per asset and LOD
 // (`shareCompiles`, src/cli/compile-cache.ts): before that each command compiled LOD0 again
-// (human_head about 55 s per command). The output bytes are the four separate commands' bytes
-// (same code path, same flags; the `renders` gate step fails on any difference from the committed out/).
+// (human_head about 55 s per command). The hero traces on worker threads, so blueprint and icon are
+// drawn on the main thread meanwhile. The output bytes are the four separate commands' bytes (same
+// code path, same flags; the `renders` gate step fails on any difference from the committed out/).
 // One process per folder, never one for every folder: recipes register materials globally and the
 // painted trim sheet follows the registered set, so another recipe's materials would change pixels.
 //   bun run scripts/shots-folder.ts recipes/t34/t34.ts recipes/t34/.out-tmp    (scripts/shots.ts runs it)
@@ -13,6 +14,7 @@ import { join } from 'node:path';
 import { shareCompiles } from '../src/cli/compile-cache.ts';
 import { run } from '../src/cli/run.ts';
 import { HERO_PATH } from '../src/render/index.ts';
+import { handedOff } from '../src/render/path/parallel.ts';
 
 /**
  * The committed hero is what critiques judge, so it is path traced (src/render/path/) at
@@ -42,18 +44,50 @@ export const renderArgv = (file: string, out: string): string[][] =>
 /** Runs one `t3d` argv; resolves its exit code. */
 export type Cli = (argv: readonly string[]) => Promise<number>;
 
+/** Runs `lines` one after another; stops at the first non-zero exit and returns it, or before the
+ *  next one when `over` says that something beside them failed. */
+async function inTurn(
+  lines: readonly (readonly string[])[],
+  cli: Cli,
+  over: () => boolean = () => false,
+): Promise<number> {
+  for (const argv of lines) {
+    if (over()) return 0;
+    const code = await cli(argv);
+    if (code !== 0) return code;
+  }
+  return 0;
+}
+
 /**
- * Every render in order, sharing compiles between them; stops at the first non-zero exit and
- * returns it (0 when all passed).
+ * Every render, sharing compiles between them; those after the hero start once it is on its
+ * workers (`busy`), or done. Returns the first non-zero exit in the order of `RENDERS`, and starts
+ * nothing after it is known (0 when all passed).
  */
-export async function renderFolder(file: string, out: string, cli: Cli = run): Promise<number> {
+export async function renderFolder(
+  file: string,
+  out: string,
+  cli: Cli = run,
+  busy: () => Promise<void> = handedOff,
+): Promise<number> {
+  const lines = renderArgv(file, out);
+  const hero = lines.findIndex(([cmd]) => cmd === 'hero');
   const stop = shareCompiles();
   try {
-    for (const argv of renderArgv(file, out)) {
-      const code = await cli(argv);
-      if (code !== 0) return code;
-    }
-    return 0;
+    const before = await inTurn(lines.slice(0, hero), cli);
+    if (before !== 0) return before;
+    const away = busy().then(() => 0);
+    const traced = inTurn(lines.slice(hero, hero + 1), cli);
+    const early = await Promise.race([away, traced]);
+    if (early !== 0) return early;
+    let failed = false;
+    const known = traced.then((code) => {
+      failed = code !== 0;
+      return code;
+    });
+    const rest = inTurn(lines.slice(hero + 1), cli, () => failed);
+    const [code, after] = await Promise.all([known, rest]);
+    return code || after;
   } finally {
     stop();
   }

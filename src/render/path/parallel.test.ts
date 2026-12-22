@@ -11,7 +11,7 @@ import { shareAll, sharedU8 } from '../shared.ts';
 import { sheetTextures } from '../texture.ts';
 import { newPrint } from './develop.ts';
 import { newFilm } from './film.ts';
-import { IDLE_MOST, type RenderJob, renderThreads, workerUrl } from './parallel.ts';
+import { handedOff, IDLE_MOST, type RenderJob, renderThreads, workerUrl } from './parallel.ts';
 import { makeSky } from './sky.ts';
 import { worldData } from './world.ts';
 
@@ -109,6 +109,17 @@ describe('renderThreads', () => {
     expect(deaths.length).toBeGreaterThan(0);
     await Promise.all(deaths);
     expect((await pixels(IDLE_MOST)).equals(await pixels(1))).toBe(true);
+  });
+
+  it('says when this thread is free: once its scene is built, before the picture is done', async () => {
+    const log: string[] = [];
+    const free = handedOff().then(() => log.push('free'));
+    const render = renderThreads(2, () => {
+      log.push('prepared');
+      return job();
+    }).then(() => log.push('done'));
+    await Promise.all([free, render]);
+    expect(log).toEqual(['prepared', 'free', 'done']);
   });
 
   it('gives the same bytes whatever the crew, more members than tiles included', async () => {

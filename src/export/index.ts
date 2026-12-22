@@ -96,6 +96,7 @@ export { type TextureJson, type TextureSetPlan, textureSetPlan } from './texture
 export { hasUvLayout, textureSetWarnings, uvsOutside } from './texture-uvs.ts';
 export {
   type ExternalSheet,
+  provideSheetPngs,
   SHEET_MAPS,
   type SheetBinding,
   type SheetMap,

@@ -5,6 +5,7 @@
 // takes a custom row: it paints differently).
 
 import { Ts23dError } from '../core/index.ts';
+import { materialOf } from './define.ts';
 import type { MaterialDef } from './material-def.ts';
 import { HOUSE_STRIPS } from './paint/default-sheet.ts';
 import type { StripRecipe } from './paint/types.ts';
@@ -50,6 +51,7 @@ export function weathered(from: StripId, o: WeatherOptions): MaterialDef {
       fix: 'start from a built-in strip id or one returned by defineMaterial',
     });
   const params = { ...r.params };
+  const { density } = materialOf(base as StripId);
   for (const k of ['wet', 'wear', 'age'] as const) delete params[k];
   return {
     id: o.id,
@@ -58,6 +60,7 @@ export function weathered(from: StripId, o: WeatherOptions): MaterialDef {
     spanMetres: spanOf(base),
     roughness: r.roughness,
     ...(r.metalness !== undefined ? { metalness: r.metalness } : {}),
+    ...(density !== undefined ? { density } : {}),
     ...(r.albedo ? { albedo: r.albedo } : {}),
     ...(r.albedo2 ? { albedo2: r.albedo2 } : {}),
     ...(Object.keys(params).length ? { params } : {}),

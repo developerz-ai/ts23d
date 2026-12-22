@@ -3,7 +3,8 @@
 // engineeringtoolbox.com "Densities of Solids" / "Metals and Alloys - Densities" / "Wood Species"
 // (docs/architecture/gltf-capabilities.md#physics has the table with links).
 
-import { STRIP_ROWS, STRIPS, stripRect } from '../material/index.ts';
+import type { CompiledAsset } from '../core/index.ts';
+import { materialOf, STRIP_ROWS, STRIPS, type StripId, stripRect } from '../material/index.ts';
 
 /** kg/m³. Effective values for porous/woven stock (canvas, leather) as worn on assets. */
 export const DENSITY: Readonly<Record<string, number>> = {
@@ -52,7 +53,7 @@ export const DENSITY: Readonly<Record<string, number>> = {
   asphalt: 2300,
   water: 1000,
   lava: 2800,
-  // Not strips: project materials (`defineMaterial`) and decal/foliage cells.
+  // Not strips: project materials that declare no `density` (`defineMaterial`), decal/foliage cells.
   custom: 1000,
   decal: 1000,
   foliage: 500,
@@ -82,6 +83,23 @@ export function triangleStrip(uvs: Float32Array, indices: Uint32Array, t: number
   const id = materialAtV(v);
   return id === 'decal' && u >= 0.5 ? 'foliage' : id;
 }
+
+/** Densities the asset's own materials declare (`defineMaterial`), by sheet row. */
+export function ownDensities(asset: CompiledAsset): ReadonlyMap<number, number> {
+  const out = new Map<number, number>();
+  for (const { id, row } of asset.materials ?? []) {
+    const { density } = materialOf(id as StripId);
+    if (density !== undefined) out.set(STRIPS.length + row, density);
+  }
+  return out;
+}
+
+/** Sheet row of triangle `t`, by its UV centroid. */
+export const triangleRow = (uvs: Float32Array, indices: Uint32Array, t: number): number => {
+  let v = 0;
+  for (let k = 0; k < 3; k++) v += (uvs[(indices[t * 3 + k] ?? 0) * 2 + 1] ?? 0) / 3;
+  return Math.floor(v / ROW_H);
+};
 
 /** Density for a strip with the recipe's overrides applied. */
 export const densityOf = (strip: string, overrides?: Readonly<Record<string, number>>): number =>

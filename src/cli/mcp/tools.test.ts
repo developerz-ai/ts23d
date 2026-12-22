@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { mkdir, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { t3d } from '../fixture-run.ts';
+import { ownHome, t3d } from '../fixture-run.ts';
 import type { Cli } from './invoke.ts';
 import { sandboxOf } from './sandbox.ts';
 import { callTool as call, type ToolResult } from './tools.ts';
@@ -32,6 +32,7 @@ export const broken = defineAsset({ name: 'broken', kind: 'prop', budget: { tria
   await Bun.write(join(root, 'recipes/_lib/part.ts'), 'export const x = 1;');
   await Bun.write(join(root, 'node_modules/evil/index.ts'), "throw new Error('imported');");
 });
+afterAll(ownHome());
 afterAll(async () => {
   await rm(root, { recursive: true, force: true });
   await rm(outside, { recursive: true, force: true });

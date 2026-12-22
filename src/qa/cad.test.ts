@@ -14,7 +14,7 @@ import { cad, DEVIATION_SLACK } from './cad.ts';
 import { withCad } from './cad-fixtures.ts';
 import { solidCensus } from './cad-mesh.ts';
 import { runQa } from './gates.ts';
-import { crossingPairs, weldIds } from './self-intersect.ts';
+import { SelfCrossings, weldIds } from './self-intersect.ts';
 
 const c: [number, number, number] = [0.5, 0.5, 0.5];
 const cube = (): Mesh => box({ size: [1, 1, 1], color: c });
@@ -152,10 +152,9 @@ describe('qa cad', () => {
     );
   });
 
-  it('counts the crossings crossingPairs counts', () => {
+  it('counts the crossings the deform gate counts', () => {
     const m = merge([cube(), box({ size: [1, 1, 1], at: [0.4, 0.3, 0.2], color: c })]);
-    const all = Array.from({ length: m.indices.length / 3 }, (_, t) => t);
-    const grid = crossingPairs(m.positions, m.indices, all, weldIds(m.positions));
+    const grid = new SelfCrossings(m.positions, m.indices, weldIds(m.positions)).at().length / 2;
     expect(grid).toBeGreaterThan(0);
     expect(solidCensus(m).crossings.count).toBe(grid);
   });

@@ -10,19 +10,27 @@ const meshed = new WeakMap<Field, { readonly key: string; readonly mesh: Mesh }>
 /**
  * `field` meshed in `bounds` at `cell` metres, all one `color`. A field keeps its last meshing, so
  * it must be pure: another shape is another function, never this one with its captures changed.
+ * `lipschitz`: its declared slope bound, as `sdf` takes it.
  */
 export function rootSurface(
   field: Field,
   bounds: readonly [Vec3, Vec3],
   cell: number,
   color: Vec3,
+  lipschitz?: number,
 ): Mesh {
-  const key = `${bounds.join()} @ ${cell}`;
+  const key = `${bounds.join()} @ ${cell} / ${lipschitz}`;
   const held = meshed.get(field);
   const mesh =
     held?.key === key
       ? held.mesh
-      : sdf({ field, bounds, resolution: cell, color: () => [1, 1, 1] });
+      : sdf({
+          field,
+          bounds,
+          resolution: cell,
+          color: () => [1, 1, 1],
+          ...(lipschitz === undefined ? {} : { lipschitz }),
+        });
   meshed.set(field, { key, mesh });
   // Copies: the kept meshing answers the next caller, whatever this one does to its own.
   return {

@@ -7,7 +7,7 @@
 import { createRng, dmath, type Rng, type SoundClip } from '../core/index.ts';
 import { type Acoustic, acousticOf, waveSpeed } from './acoustics.ts';
 import { checkRange, makeClip, normalize, SAMPLE_RATE, token, variant } from './clip.ts';
-import { addModes, biquad, type Mode, mixInto, noise } from './dsp.ts';
+import { addModes, biquad, fadeOut, type Mode, mixInto, noise } from './dsp.ts';
 
 export type ImpactShape = 'bar' | 'plate' | 'hollow' | 'block';
 
@@ -40,6 +40,9 @@ const SHAPES: Readonly<Record<ImpactShape, { k: number; h: number; ratios: reado
   // A chunky lump (brick, rock, block of wood): dense, quickly damped modes.
   block: { k: 1.028, h: 0.5, ratios: [1, 1.58, 2.1, 2.7, 3.4] },
 };
+
+/** Thinnest wall or bar, m. */
+const MIN_THICKNESS = 0.0005;
 
 export interface Strike {
   readonly modes: readonly Mode[];
@@ -95,11 +98,13 @@ export function impact(o: ImpactOptions): SoundClip {
   const a = acousticOf(o.material);
   const shape = o.shape ?? 'plate';
   const size = checkRange('impact size (m)', o.size, 0.005, 20, 'size: 0.3');
-  const typical = size * SHAPES[shape].h;
+  // The shape's usual share of `size`, but no thinner than the 0.5 mm accepted below: a coin's
+  // default would otherwise be refused as if the caller had asked for it.
+  const typical = Math.max(MIN_THICKNESS, size * SHAPES[shape].h);
   const thickness = checkRange(
     'impact thickness (m)',
     o.thickness ?? typical,
-    0.0005,
+    MIN_THICKNESS,
     size,
     'thickness: 0.01',
   );
@@ -112,11 +117,7 @@ export function impact(o: ImpactOptions): SoundClip {
   const seconds = Math.min(max, Math.max(0.12, st.ring * 6.9));
   const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
   renderStrike(out, st, 0, 1, seed + 1);
-  const fade = Math.min(out.length, Math.round(0.01 * SAMPLE_RATE));
-  for (let i = 0; i < fade; i++) {
-    const k = out.length - fade + i;
-    out[k] = (out[k] ?? 0) * (1 - i / fade);
-  }
+  fadeOut(out, Math.round(0.01 * SAMPLE_RATE));
   normalize(out, 0.3 + 0.6 * force);
   const name =
     `impact_${a.id}_${shape}_${token(size)}` +

@@ -4,7 +4,7 @@
 // the flat under-tray, the front splitter and the rear diffuser. All static; LOD-gated detail.
 
 import type { Lod, Mesh, Vec3 } from '@developerz.ai/ts23d';
-import { dmath, lathe, merge, planar, prism } from '@developerz.ai/ts23d';
+import { dmath, lathe, merge, planar, prism, stripRect } from '@developerz.ai/ts23d';
 import { ARCH_F, ARCH_R, X_FA, X_FIREWALL, X_RA, Y_WF, Y_WR, Z_FA, Z_RA } from '../dims.ts';
 import { C } from '../lib/colors.ts';
 import { bar, bothSides, bx, rod, shift } from '../lib/geo.ts';
@@ -65,12 +65,16 @@ function tri2(a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: Vec3): Mesh {
   const n: Vec3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const l = dmath.norm(n) || 1;
   const nn: Vec3 = [n[0] / l, n[1] / l, n[2] / l];
+  // Black plastic at its real scale along the plate, one band of it across.
+  const rect = stripRect('plastic');
+  const [u0, u1] = [rect.u0, rect.u0 + dmath.norm(u) / rect.metres];
+  const [v0, v1] = [0.02, 0.98].map((f) => rect.v0 + (rect.v1 - rect.v0) * f) as [number, number];
   const positions = new Float32Array([...a, ...b, ...c, ...d]);
   const normals = new Float32Array([...nn, ...nn, ...nn, ...nn]);
   return {
     positions,
     normals,
-    uvs: new Float32Array([0.01, 0.4, 0.2, 0.4, 0.2, 0.41, 0.01, 0.41]),
+    uvs: new Float32Array([u0, v0, u1, v0, u1, v1, u0, v1]),
     colors: new Float32Array([...color, ...color, ...color, ...color]),
     indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
   };

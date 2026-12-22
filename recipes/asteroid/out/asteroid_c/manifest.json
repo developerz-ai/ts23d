@@ -20,13 +20,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    17608,
+    17607,
     1874,
-    312
-  ],
-  "trianglesCompiled": [
-    17723,
-    1883,
     312
   ],
   "drawCalls": [

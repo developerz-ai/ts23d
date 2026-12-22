@@ -10,11 +10,10 @@ import {
   merge,
   type Part,
   ROOT_PART,
-  rotateZ,
-  toWorld,
   type WorldTransform,
   worldTransforms,
 } from '../core/index.ts';
+import { AT_ROOT, intoPivot } from './pivot-space.ts';
 
 /** Name of the static root pivot (matches mergeToPivots). */
 export const BODY = ROOT_PART;
@@ -35,29 +34,16 @@ export interface PivotGeometry {
 
 const isPivot = (p: Part): boolean => p.mesh === null || p.motion !== null;
 
+/** `mesh` in its pivot's frame, shape only: skin and morphs would make rigid + skinned unmergeable. */
 function local(mesh: Mesh, part: WorldTransform, pivot: WorldTransform): Mesh {
-  const positions = new Float32Array(mesh.positions.length);
-  for (let i = 0; i < positions.length; i += 3) {
-    const w = toWorld(part, [
-      mesh.positions[i] ?? 0,
-      mesh.positions[i + 1] ?? 0,
-      mesh.positions[i + 2] ?? 0,
-    ]);
-    positions.set(
-      rotateZ([w[0] - pivot.origin[0], w[1] - pivot.origin[1], w[2] - pivot.origin[2]], -pivot.yaw),
-      i,
-    );
-  }
-  // Colliders read shape only: skin and morphs would make rigid + skinned pieces unmergeable.
   const { joints: _joints, weights: _weights, morphs: _morphs, ...shape } = mesh;
-  return { ...shape, positions };
+  return intoPivot(shape, part, pivot);
 }
 
 /** Collision geometry per pivot, in pivot order (BODY first), deterministic. */
 export function pivotGeometry(asset: CompiledAsset): PivotGeometry[] {
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   const xf = worldTransforms(asset.parts);
-  const identity: WorldTransform = { origin: [0, 0, 0], yaw: 0 };
   const pivotOf = (p: Part): string => {
     if (isPivot(p)) return p.name;
     let cur = p.parent ? byName.get(p.parent) : undefined;
@@ -71,8 +57,8 @@ export function pivotGeometry(asset: CompiledAsset): PivotGeometry[] {
     if (!p.mesh || p.mesh.indices.length === 0) continue;
     if (p.collider === 'none' || (p.surface === 'cutout' && p.collider === undefined)) continue;
     const pivot = pivotOf(p);
-    const pt = pivot === BODY ? identity : (xf.get(pivot) ?? identity);
-    const mesh = local(p.mesh, xf.get(p.name) ?? identity, pt);
+    const pt = pivot === BODY ? AT_ROOT : (xf.get(pivot) ?? AT_ROOT);
+    const mesh = local(p.mesh, xf.get(p.name) ?? AT_ROOT, pt);
     // A non-pivot part naming a shape gets its own collider on its pivot.
     if (!isPivot(p) && p.collider !== undefined && p.collider !== 'auto')
       own.push({ pivot, label: p.name, mesh, pieces: [mesh], collider: p.collider });

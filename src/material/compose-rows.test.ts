@@ -6,14 +6,15 @@
 import { afterAll, describe, expect, it } from 'bun:test';
 import { type Asset, compile, defineAsset, type Mesh } from '../core/index.ts';
 import { materialsOf, sheetFor, sheetWith } from './asset-sheet.ts';
-import { defineMaterial, materialSnapshot } from './define.ts';
+import { builtinMaterialsOnly, defineMaterial } from './define.ts';
 import { DEFAULT_SHEET } from './generator.ts';
 import { rowsSampled } from './rows-sampled.ts';
 import { customIndex } from './slots.ts';
 import { STRIP_H, STRIPS, type StripId, stripRect } from './trim-sheet.ts';
 
-const restoreMaterials = materialSnapshot();
-afterAll(restoreMaterials);
+// The quads below do not say what they are mapped onto (`mapped`): a module-level mesh of a recipe
+// loaded earlier in the process, on the same row, would make that an error.
+afterAll(builtinMaterialsOnly());
 
 const RECIPE = { ...DEFAULT_SHEET, size: 512 } as const;
 const budget = { triangles: [100, 100, 100] as const };

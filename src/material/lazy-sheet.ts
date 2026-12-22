@@ -5,6 +5,7 @@
 // (generator.ts), so the bytes are `paintTrimSheet(recipe, strips)`'s whatever the order.
 
 import { paintCells, paintStrips } from './generator.ts';
+import { isShippedLook } from './house.ts';
 import { blankSheet } from './paint/compose.ts';
 import { DEFAULT_SHEET } from './paint/default-sheet.ts';
 import type { PaintedSheet, SheetRecipe } from './paint/types.ts';
@@ -18,6 +19,7 @@ export type SheetMaps = Pick<PaintedSheet, 'albedo' | 'normal' | 'orm'>;
 /** Paints the regions it is given that are not painted yet. */
 type Painter = (regions: Iterable<number>) => SheetMaps;
 const painters = new WeakMap<PaintedSheet, Painter>();
+const shipped = new WeakSet<PaintedSheet>();
 
 /** Each cell by its region. */
 const CELL_AT = new Map(
@@ -91,9 +93,17 @@ export function lazySheet(
     strips,
   };
   painters.set(sheet, paint);
+  if (isShippedLook(look)) shipped.add(sheet);
   return sheet;
 }
 
 /** The maps of `sheet` with at least `regions` painted (a sheet that is not lazy: as it is). */
 export const paintedRegions = (sheet: PaintedSheet, regions: Iterable<number>): SheetMaps =>
   painters.get(sheet)?.(regions) ?? sheet;
+
+/**
+ * True when everything on `sheet` but its project rows is what this library ships: its texels
+ * follow from the library's code, the seed and the size. Said of the recipes the sheet was made
+ * from, whatever happened to the table since; never of a sheet painted by hand or whole.
+ */
+export const hasShippedBuiltins = (sheet: PaintedSheet): boolean => shipped.has(sheet);

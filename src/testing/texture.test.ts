@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { dmath, Ts23dError } from '../core/index.ts';
-import { STRIP_H, stripRow } from '../material/index.ts';
+import { DEFAULT_SHEET, paintTrimSheet, STRIP_H, stripRow } from '../material/index.ts';
 import {
   assertNoBleed,
   assertTileable,
@@ -57,9 +57,16 @@ describe('texture assertions — failure cases first', () => {
 
   it('assertNoBleed fails when a strip gutter holds another strip’s texels', () => {
     const s = sheet();
-    const row = 3 * H; // top gutter row of strip 3
-    s.albedo.fill(30, row * SIZE * 4, (row + 1) * SIZE * 4);
+    // Strip 2 is dark and runs one row too far, into strip 3.
+    s.albedo.fill(30, 2 * H * SIZE * 4, (3 * H + 1) * SIZE * 4);
     expect(run(() => assertNoBleed(s))).toContain('albedo strip row 3: pixel row 48');
+  });
+
+  it('assertNoBleed fails a real sheet laid out one pixel row off', () => {
+    const s = paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, []);
+    const albedo = new Uint8Array(s.albedo);
+    albedo.set(s.albedo.subarray(0, -512 * 4), 512 * 4);
+    expect(run(() => assertNoBleed({ size: 512, albedo }))).toContain('T3D_QA_BLEED');
   });
 
   it('assertValueRange fails a coal-black strip, a mirror, a half-metal and a flipped normal', () => {
@@ -87,6 +94,14 @@ describe('texture assertions — failure cases first', () => {
 });
 
 describe('texture assertions — passing cases', () => {
+  it('assertNoBleed passes the painted sheet, and a strip with a line of its own at its edge', () => {
+    const s = paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, []);
+    expect(run(() => assertNoBleed(s))).toBe('passed');
+    const lined = sheet();
+    lined.albedo.fill(30, 3 * H * SIZE * 4, (3 * H + 1) * SIZE * 4);
+    expect(run(() => assertNoBleed(lined))).toBe('passed');
+  });
+
   it('a periodic strip tiles; a clean sheet has no bleed and plausible values', () => {
     expect(assertTileable(strip(true))).toBeLessThan(3);
     expect(run(() => assertNoBleed(sheet()))).toBe('passed');

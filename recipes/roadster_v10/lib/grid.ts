@@ -301,8 +301,10 @@ export function skin(
       const c = get(P, i1, j1);
       const d = get(innerP, i1, j1);
       const e = get(innerP, i0, j0);
-      const away = unit(sub(a, get(P, ii, ij)));
-      const nrm = unit(add(away, mul(unit(cross(sub(c, a), sub(e, a))), 0)));
+      // Where the panel tapers to a point one end has no way inward: the other end tells it.
+      const [ji, jj] = interior[k + 1] ?? [ii, ij];
+      const [away, away2] = [sub(a, get(P, ii, ij)), sub(c, get(P, ji, jj))];
+      const nrm = unit(len(away) > 1e-6 ? away : away2);
       const col = mul(colour(a, get(N, i0, j0)), 0.7);
       const uv0: [number, number] = [rect.u0, rect.v0 + vband * 0.1];
       const va = vertex({ p: a, n: nrm, uv: uv0, color: col });

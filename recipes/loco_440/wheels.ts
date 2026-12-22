@@ -44,11 +44,11 @@ export function wheelMesh(
     return farWheel(
       lath({
         profile: [
-          [0, y + h2],
-          [r - 0.08, y + h2],
-          [r, y + h2],
-          [r, y - h2],
           [0, y - h2],
+          [r, y - h2],
+          [r, y + h2],
+          [r - 0.08, y + h2],
+          [0, y + h2],
         ],
         // Six sides read as nuts, not wheels, even at LOD2's distance.
         segments: r > 0.5 ? 10 : 8,

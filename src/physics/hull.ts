@@ -14,6 +14,15 @@ export interface Hull {
 
 type Face = [number, number, number];
 
+/** A face of the growing hull with what the inside test needs, worked out once. */
+interface Side {
+  readonly f: Face;
+  readonly a: Vec3;
+  /** Unnormalised normal, and the height above the face (scaled the same) that counts as outside. */
+  readonly n: Vec3;
+  readonly limit: number;
+}
+
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const crs = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
@@ -22,10 +31,6 @@ const crs = (a: Vec3, b: Vec3): Vec3 => [
 ];
 const dt = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const at = (p: readonly Vec3[], i: number): Vec3 => p[i] ?? [0, 0, 0];
-
-/** Signed distance-ish of `q` above face (a, b, c), scaled by the face's doubled area. */
-const above = (p: readonly Vec3[], f: Face, q: Vec3): number =>
-  dt(crs(sub(at(p, f[1]), at(p, f[0])), sub(at(p, f[2]), at(p, f[0]))), sub(q, at(p, f[0])));
 
 function seed(p: readonly Vec3[], eps: number): Face[] | null {
   // Extreme pair on X, farthest from that line, farthest from that plane: a non-flat tetrahedron.
@@ -69,35 +74,31 @@ const edges = (f: Face): [number, number][] => [
 
 /** Convex hull of `points`; null when they are all (near) coplanar. `eps` in metres. */
 export function convexHull(points: readonly Vec3[], eps = 1e-6): Hull | null {
-  let faces = seed(points, eps);
-  if (!faces) return null;
+  const side = (f: Face): Side => {
+    const a = at(points, f[0]);
+    const n = crs(sub(at(points, f[1]), a), sub(at(points, f[2]), a));
+    return { f, a, n, limit: eps * dmath.norm(n) };
+  };
+  const start = seed(points, eps);
+  if (!start) return null;
+  let sides = start.map(side);
   points.forEach((q, qi) => {
-    if (!faces) return;
     // Accept q only if it clears some face by more than eps (near-coplanar points stay out)...
-    const clears = faces.some((f) => {
-      const n = crs(
-        sub(at(points, f[1]), at(points, f[0])),
-        sub(at(points, f[2]), at(points, f[0])),
-      );
-      return above(points, f, q) > eps * dmath.norm(n);
-    });
-    if (!clears) return;
+    if (!sides.some((s) => dt(s.n, sub(q, s.a)) > s.limit)) return;
     // ...then take EXACTLY the faces it sees: an exact visible set is one connected patch, so the
     // horizon is a single loop and the hull stays closed (an eps test can split it).
-    const visible = faces.map(
-      (f) => orient3d(at(points, f[0]), at(points, f[1]), at(points, f[2]), q) > 0,
-    );
+    const visible = sides.map(({ f, a }) => orient3d(a, at(points, f[1]), at(points, f[2]), q) > 0);
     // Horizon: directed edges of visible faces whose twin belongs to a hidden face.
     const visEdges = new Set<string>();
-    faces.forEach((f, i) => {
+    sides.forEach(({ f }, i) => {
       if (visible[i]) for (const [a, b] of edges(f)) visEdges.add(`${a},${b}`);
     });
-    const kept: Face[] = faces.filter((_, i) => !visible[i]);
-    faces.forEach((f, i) => {
+    const kept = sides.filter((_, i) => !visible[i]);
+    sides.forEach(({ f }, i) => {
       if (!visible[i]) return;
-      for (const [a, b] of edges(f)) if (!visEdges.has(`${b},${a}`)) kept.push([a, b, qi]);
+      for (const [a, b] of edges(f)) if (!visEdges.has(`${b},${a}`)) kept.push(side([a, b, qi]));
     });
-    faces = kept;
+    sides = kept;
   });
   const remap = new Map<number, number>();
   const vertices: Vec3[] = [];
@@ -108,7 +109,11 @@ export function convexHull(points: readonly Vec3[], eps = 1e-6): Hull | null {
     vertices.push(at(points, i));
     return vertices.length - 1;
   };
-  const out = faces.map((f): readonly [number, number, number] => [id(f[0]), id(f[1]), id(f[2])]);
+  const out = sides.map(({ f }): readonly [number, number, number] => [
+    id(f[0]),
+    id(f[1]),
+    id(f[2]),
+  ]);
   return { vertices, faces: out };
 }
 

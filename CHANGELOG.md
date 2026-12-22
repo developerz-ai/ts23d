@@ -7,6 +7,15 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ### Added
 - Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield; the sword and the axe's head at their museum weights, the shield at that of a reconstruction) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
 - Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, bench and lamp from published drawings, bin and hydrant from measured real ones) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
+- Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield; the sword, the shield and the axe's head at their museum weights) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
+- Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, from the makers' and the city's drawings, the bin from a measured one) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
+- QA gates `inside-out`, `duplicate-triangles`, `normal-length`, `uv-range`, `strip-crossing` and `spin-centre`: closed bodies that look inward, triangles drawn twice, normals that are not unit length, UVs off the trim sheet or across two strips, and wheels that spin beside their centre. A recipe that has one of these now fails; the finding says what to change.
+- `sweep({ uv: 'row' })` runs a strip's grain round the path instead of along it, for bark; tree species take `barkStrip`, and all five presets wear real bark.
+- `defineMaterial({ density })` in kg/m³, used by the mass estimate.
+- `SAND_RIPPLED`: wind-rippled sand, for `defineMaterial`.
+- `slopeWithJump`: a safe `lipschitz` for a field that jumps, such as an open mesh.
+- Assets: `treasure_chest` (an iron-bound oak chest, closed and open, with an opening clip), `medieval_arms` (arming sword, bearded axe, round shield, each at its museum weight) and `walker_mech` (an original two-legged log carrier with walk, kneel and stand clips).
+- Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, from the makers' and the city's drawings) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
 - `t3d new <name>` writes a dossier and a recipe that passes QA as it is; `t3d explain <code>` prints the cause and fix of any `T3D_*` code, QA codes included.
 - Gallery: every asset has its own page (facts, sources, build command, share image) that works without JavaScript, and the gallery has search. The first page loads 225 KB instead of 1.5 MB.
 - `lazyList` and `cachedField` for recipes that sculpt, and the creature option `paint: false`: the shape without its coat, for tests.
@@ -14,6 +23,15 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- GLB export is up to twice as fast, and `t3d build` prints what the exporter warns about: with `--profile godot` that includes node and clip names Godot's importer would act on.
+- QA runs about 3× faster over eleven large recipes (oak 14×, pine 13×, city_block 9×), with the same findings. A missing part in `measures`, `connect.to` or a check selector suggests the closest name.
+- `t3d build` keeps painted trim sheets between runs: a repeat build paints nothing, and a first build shows its images before the sheet, in about half the time.
+- `t3d neural run` and `t3d concept` count a result that is already paid for as 0 credits.
+- `steel_painted` is a whole, clean paint film: wear it with `weather()`. `sand` lies flat.
+- `assertNoBleed` fails a strip that holds its neighbour's texels; it no longer asks for a repeated margin.
+- `extrudeSvg` refuses a bevel the drawing has no room for and names the largest that fits; `sweep` refuses a path that doubles straight back.
+- For contributors: `bun run shots`, `renders` and `recipes` also take an asset's name (`face_elf`), and a shoot draws the small images while the hero is traced.
+- The npm package leaves out finished plans, old changelogs and the defect catalogue.
 - Assets rebuilt or refined after a fresh look at every render, with honest scores in each `critique.json`:
   - Trees: oak, Scots pine and coconut palm have filled crowns grown from leaf masses and bark that runs up the trunk; the city block has real street trees.
   - Terrain: ridges and gullies cut by running water, rivers in beds of their own, cut sides that show real rock layers. `mountain_range`'s part `stream` is now `river`.
@@ -41,6 +59,19 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 ### Fixed
 - A sculpt field edit's declared `lipschitz` now also sets the slope used for meshing; `extrudeSvg` refuses bevels that fold a thin arm, a thin wall or a tight corner; `defineCreature` keeps its own copy of the spec.
 - A material whose texture graph failed can be defined again under the same id once it is corrected.
+- Weathered wood shows fine splits instead of dark smudges, and every board joint is drawn evenly.
+- `roof` draws every ridge cap once, and the edge of a `hull` deck wears planks only.
+- Face busts: hair roots on a closed head. Up to a third of the cards grew unseen inside the skull, and some came out through the throat or forehead. Long hair can no longer lie over the throat.
+- GLB export refuses NaN, out-of-range indices and unusable sound settings with a `T3D_*` error instead of writing a broken file; normals are unit length and unused joints are 0; damaged GLBs no longer hang or crash the finish step.
+- `--physics`: small objects keep their inertia, round hitboxes are legal shapes, and Unreal `UCX_` hulls carry their render mesh's name.
+- Sound emitters use the current KHR_audio_emitter draft keys and still load in UnityGLTF; short machine loops have no seam, and one-shot sounds fade out.
+- eiffel_tower's ironwork and roadster_v10's wheel liners and under-tray wear their own material; the wheels of boxcar and loco_440 face outward.
+- `gaps` no longer reports a slit beside a thin rod at the edge of a view, and `loft` caps have a normal when an end ring is given twice.
+- Brick, planks, rivets and sheet metal are no longer smeared over a quarter of every tiled band.
+- `chips: 0` means none, and paint flakes are no longer black one-texel dashes.
+- Thumbnails and the blueprint's 3/4 view show the whole asset.
+- Clearcoat highlights fade in soft shadow, and the path-traced hero shows iridescence.
+- Flat faces hold no zero-area triangles where points lie almost on a line, and a belt with a vertex on a grid border is no longer refused.
 - `t3d build` puts an asset's files in place together at the end: a build that fails or is stopped before that leaves the last whole set. A GLB is written only after the shared trim sheet shows its rows.
 - Recipes that call `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` when built with the installed package; every runtime now gets the same copy of the library (D633).
 - `t3d concept` and `t3d neural run` buy only on the model they priced, and two runs filling one recipe buy each output once, whatever their `TS23D_HOME`.

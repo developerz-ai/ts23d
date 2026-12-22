@@ -52,13 +52,15 @@ Crowns sway as one group; there are no per-vertex wind weights.
 1. Root flare: the trunk widens 1.5–2× into the ground with surface roots.
 2. Trunk taper and lean; branch collars at every fork; no perfectly straight cylinders.
 3. Branching angle per species (oak 40–70°, birch acute and weeping, spruce horizontal-drooping).
-4. Leaf clusters on twigs at the crown surface; the interior is mostly bare branches.
+4. Leaves in masses at the crown's surface with sky between them; the interior is mostly bare
+   branches. Place the masses first, from photos, and grow the wood to reach every one.
 5. Bark texture by species and age (smooth young, furrowed old).
 6. Crown gaps and asymmetry from light competition; dead twigs inside the crown.
 7. Seasonal variant: winter skeleton, autumn colours via vertex colour on the leaf cards.
 
 ## Materials
-Nature strips: `bark_oak`, `bark_pine`, `bark_birch` (trunks and branches), foliage cells
+Nature strips: `bark_oak`, `bark_pine`, `bark_birch` (trunks and branches: their fissures run along V,
+so sweep a limb with `uv: 'row'`; the `tree` kind does), foliage cells
 (`foliage_broadleaf` and friends, `cutout` surface), `leaf_litter` / `moss` / `grass` / `soil`
 for the base. Tint leaves per tree with `ctx.rng` (±5–10 % hue/value). Moss on the north / shaded
 side of trunks via vertex colour.
@@ -82,6 +84,8 @@ export const intent: Pick<AssetDefinition, 'real' | 'budget'> = {
 ```
 
 ## Common mistakes
+- Bark in rings round the trunk: a bark strip swept with the default `uv: 'length'`.
+- A hollow crown: leaves hung on the tips of a finished skeleton.
 - Lollipop trees: a straight cylinder with a sphere on top.
 - Trunk with no flare, floating on or sinking into the ground.
 - Leaf cards filling the whole crown volume (overdraw, and the crown reads as a blob).
@@ -89,8 +93,9 @@ export const intent: Pick<AssetDefinition, 'real' | 'budget'> = {
 - Branches thicker than the trunk sum (breaks da Vinci's rule).
 
 ## Reuse
-`tree`, `trees`, `treeReal`, `SPECIES` (oak, pine, palm, birch, willow) kind builders; `sweep`
-(custom branches), `sculpt` (veteran trunk burls), `heightfield` for the setting.
+`tree`, `trees`, `treeReal`, `SPECIES` (oak, pine, palm, birch, willow) kind builders. For a hero tree
+copy how `recipes/oak` works: leaf masses, a skeleton grown to them, bark tubes and far clumps, all in
+`recipes/_lib/trees/`. `sweep` (custom branches), `sculpt` (veteran trunk burls), `heightfield` for the setting.
 [Plants](plants.md) for shrubs and hedges.
 
 ## Sources

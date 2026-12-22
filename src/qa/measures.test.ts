@@ -121,6 +121,12 @@ describe('measures gate selectors', () => {
     expect(f[0]?.message).not.toContain("'wheel_l'");
   });
 
+  it('suggests the part a misspelt selector meant, and nothing when no name is close', () => {
+    const says = (part: string) => measures(compile(cart([part])))[0]?.message;
+    expect(says('weel_l')).toContain("'weel_l' (did you mean 'wheel_l'?)");
+    expect(says('chimney')).not.toContain('did you mean');
+  });
+
   it('passes when every selector matches', () => {
     expect(measures(compile(cart(['wheel_l', 'wheel_r'])))).toEqual([]);
   });

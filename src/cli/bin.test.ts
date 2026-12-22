@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type Ran, t3d } from './fixture-run.ts';
+import { ownHome, type Ran, t3d } from './fixture-run.ts';
 
 const dir = join(import.meta.dir, '../../tmp/cli-bin-test');
 const bin = join(import.meta.dir, 'bin.ts');
@@ -57,9 +57,14 @@ console.count('c'); console.groupEnd(); console.info('i'); process.stdout.write(
   );
 });
 afterAll(() => rm(dir, { recursive: true, force: true }));
+afterAll(ownHome());
 
 async function spawned(...argv: string[]): Promise<Ran> {
-  const p = Bun.spawn(['bun', bin, ...argv], { stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawn(['bun', bin, ...argv], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: process.env, // with the home of these tests
+  });
   const [stdout, stderr, code] = await Promise.all([
     new Response(p.stdout).text(),
     new Response(p.stderr).text(),

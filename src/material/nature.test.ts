@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { dmath } from '../core/index.ts';
 import { NATURE_LIBRARY } from './nature.ts';
+import { SAND_RIPPLED } from './nature-ground.ts';
 import { createCanvas } from './paint/canvas.ts';
 import { HOUSE_STRIPS } from './paint/default-sheet.ts';
 import { sobelNormals } from './paint/normal.ts';
@@ -49,5 +50,43 @@ describe('nature library', () => {
       expect(NATURE_LIBRARY[id].description?.length ?? 0).toBeGreaterThan(10);
       expect(NATURE_LIBRARY[id].sources?.length ?? 0).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('sand', () => {
+  /** How alike the tone is 6 cm further along U and along V: −1..1. */
+  function alike(r: StripRecipe): { u: number; v: number } {
+    const c = createCanvas(1024, 64, 1, r.scaleMetres, true);
+    paintStrip(c, r, 99);
+    const a = packAlbedo(c, cavityOcclusion(c));
+    const at = (x: number, y: number): number => a[(y * c.w + (x % c.w)) * 4] ?? 0;
+    const [du, dv] = [Math.round(0.06 * c.w), Math.round((0.06 / r.scaleMetres) * c.h)];
+    const near = (dx: number, dy: number): number => {
+      let [n, sa, sb, saa, sbb, sab] = [0, 0, 0, 0, 0, 0];
+      for (let y = 0; y + dy < c.h; y++)
+        for (let x = 0; x < c.w; x++) {
+          const [p, q] = [at(x, y), at(x + dx, y + dy)];
+          n++;
+          sa += p;
+          sb += q;
+          saa += p * p;
+          sbb += q * q;
+          sab += p * q;
+        }
+      return (n * sab - sa * sb) / Math.sqrt((n * saa - sa * sa) * (n * sbb - sb * sb));
+    };
+    return { u: near(du, 0), v: near(0, dv) };
+  }
+
+  it('lies flat by default: nothing runs along V, where lines read as boards on the ground', () => {
+    const { u, v } = alike(HOUSE_STRIPS.sand as StripRecipe);
+    expect(Math.abs(u)).toBeLessThan(0.2);
+    expect(Math.abs(v)).toBeLessThan(0.2);
+  });
+
+  it('keeps the wind ripples as a material of their own', () => {
+    expect(SAND_RIPPLED.id).toBe('sand_rippled');
+    const rippled = { ...(HOUSE_STRIPS.sand as StripRecipe), graph: SAND_RIPPLED.graph };
+    expect(alike(rippled).v).toBeGreaterThan(0.4);
   });
 });

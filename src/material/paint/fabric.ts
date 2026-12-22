@@ -11,7 +11,7 @@
 
 import { dmath } from '../../core/index.ts';
 import { type Canvas, noiseAt, param, smooth } from './canvas.ts';
-import { type Cell, worley } from './relief.ts';
+import { type Cell, fineNoise, worley } from './relief.ts';
 import type { StripRecipe } from './types.ts';
 
 export function paintWeave(c: Canvas, r: StripRecipe, seed: number): void {
@@ -72,7 +72,7 @@ export function paintLeather(c: Canvas, r: StripRecipe, seed: number): void {
       const i = y * c.w + x;
       const xm = (x + 0.5) * pu;
       const grain = noiseAt(c, xm, ym, pebble, pebble, seed, 3);
-      const crease = smooth(0.4, 0.6, noiseAt(c, xm, ym, 0.12, 0.012, seed + 1, 3)) * creases;
+      const crease = smooth(0.45, 0.65, fineNoise(c, xm, ym, 0.12, 0, seed + 1, 2)) * creases;
       const rub = wear * smooth(0, 0.6, noiseAt(c, xm, ym, 0.3, 0.3, seed + 2, 4));
       let h = 0.00025 * grain - 0.0008 * crease;
       let pores = 0;

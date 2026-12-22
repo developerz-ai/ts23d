@@ -18,7 +18,7 @@ import {
 } from './adapter.ts';
 import { credentialUrlProblem } from './credential-url.ts';
 import type { LeaseScope } from './leased-fetch.ts';
-import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
+import { createOnce, dropEntry, heldId, pendingFile } from './pending-create.ts';
 import type { PendingStore } from './pending-store.ts';
 import { fitPng } from './png-fit.ts';
 import { plainId, said } from './secrets.ts';
@@ -90,11 +90,8 @@ async function upload(
       );
 }
 
-export async function runGeneration(
-  c: KubeezCall,
-  model: string,
-  job: NeuralJob<'image'>,
-): Promise<{ readonly outputs: readonly NeuralOutput[]; readonly receipt: NeuralReceipt }> {
+/** What is sent for `job`, and the pending-store key that names it. */
+function asked(c: Pick<KubeezCall, 'base' | 'resolution'>, model: string, job: NeuralJob<'image'>) {
   const r = fieldsOf(job.request);
   const width = Number(r['width']);
   const height = Number(r['height']);
@@ -115,6 +112,22 @@ export async function runGeneration(
   // Named by what is sent, the sources by their bytes: an upload's URL is new every time.
   const named = { base: c.base, ask, sources: sources.map((s) => s.sha256) };
   const key = sha256Hex(new TextEncoder().encode(canonicalJson(named)));
+  return { width, height, sources, ask, key };
+}
+
+/** Whether an earlier run already paid for `job`'s image: running it again only fetches it. */
+export const generationHeld = (
+  c: Pick<KubeezCall, 'base' | 'resolution' | 'store'>,
+  model: string,
+  job: NeuralJob<'image'>,
+): boolean => heldId(c.store, asked(c, model, job).key) !== undefined;
+
+export async function runGeneration(
+  c: KubeezCall,
+  model: string,
+  job: NeuralJob<'image'>,
+): Promise<{ readonly outputs: readonly NeuralOutput[]; readonly receipt: NeuralReceipt }> {
+  const { width, height, sources, ask, key } = asked(c, model, job);
   const file = pendingFile(c.store, key);
   const lookUp = `look at your generations on kubeez.com: if this image is there, write its generation id into the one file in ${file}; if not, delete ${file} and run again (a new image is made, and charged)`;
   const deadline = deadlineIn(c.jobMs);

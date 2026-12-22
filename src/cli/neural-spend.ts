@@ -4,7 +4,8 @@
 // so far is checked against SPEND_LIMIT. Above it, or when a paid adapter cannot price a job (no
 // estimate, or not a finite number ≥ 0), the run stops (T3D_CLI_USAGE) unless --yes-spend was
 // given, so an agent never spends more than a small amount without the flag. Adapters without the
-// flag are free unless they carry an estimate. Estimates only; a cache hit costs 0.
+// flag are free unless they carry an estimate. Estimates only; a cache hit costs 0, and so does a job
+// an earlier run paid for but could not keep (`held`).
 
 import { Ts23dError } from '../core/index.ts';
 import type { NeuralAdapter, NeuralJob } from '../neural/index.ts';
@@ -48,8 +49,11 @@ export function spendGuard(o: {
           asked.add(adapter.id);
           o.log?.(`~ ${adapter.id} balance: ${(await adapter.balance()).balance} credits`);
         }
-        const n = adapter.estimate ? await adapter.estimate(job) : Number.NaN;
-        o.log?.(`~ ${recipe} ${job.task} on ${adapter.id}: about ${priced(n) ? n : '?'} credits`);
+        const held = (await adapter.held?.(job)) === true;
+        const n = held ? 0 : adapter.estimate ? await adapter.estimate(job) : Number.NaN;
+        o.log?.(
+          `~ ${recipe} ${job.task} on ${adapter.id}: ${held ? 'paid for already, fetched again at no charge' : `about ${priced(n) ? n : '?'} credits`}`,
+        );
         if (priced(n)) {
           total += n;
           estimates.set(job, n);

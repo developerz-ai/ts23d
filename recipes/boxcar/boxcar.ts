@@ -213,7 +213,7 @@ function greeked(word: Mesh, s: number, color: Vec3): Mesh {
 }
 
 // ---------------------------------------------------------------- running gear
-/** One wheel's tread disc (exactly 33 in) at lateral y, outer face toward ±y. */
+/** One wheel's tread disc (exactly 33 in) centred at lateral y. */
 function tread(lod: Lod, y: number): Mesh {
   if (lod === 2)
     return cylinder({
@@ -225,14 +225,14 @@ function tread(lod: Lod, y: number): Mesh {
       color: wheelC,
       strip: 'iron_cast',
     });
-  const s = Math.sign(y);
   const segs = [24, 14, 8][lod] ?? 8;
+  // From −Y to +Y on either side of the car: a lathe looks inward when its profile runs back.
   const disc = lathe({
     profile: [
-      [0, y - s * (TREAD_W / 2)],
-      [WHEEL_R, y - s * (TREAD_W / 2)],
-      [WHEEL_R, y + s * (TREAD_W / 2)],
-      [0, y + s * (TREAD_W / 2)],
+      [0, y - TREAD_W / 2],
+      [WHEEL_R, y - TREAD_W / 2],
+      [WHEEL_R, y + TREAD_W / 2],
+      [0, y + TREAD_W / 2],
     ],
     segments: segs,
     axis: 'y',

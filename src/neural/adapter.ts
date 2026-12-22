@@ -87,6 +87,9 @@ export interface NeuralAdapter {
   readonly paid?: boolean;
   /** Credits `job` is expected to cost; nothing is sent. NaN = this job cannot be priced. */
   estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>;
+  /** True when running `job` would only fetch results this machine has already paid for (an earlier
+   *  run did not get to keep them), so it costs nothing. Anything less certain is false. */
+  held?(job: NeuralJob): boolean | Promise<boolean>;
   /** Credits left on the account (a free call). */
   balance?(): Promise<{ readonly balance: number }>;
 }

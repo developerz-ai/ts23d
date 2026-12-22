@@ -6,7 +6,7 @@ import { type CompiledAsset, encodePng } from '../core/index.ts';
 import type { PaintedSheet } from '../material/index.ts';
 import { checkPixels } from './options.ts';
 import { drawAsset, orthoCamera, type Target, type View } from './raster.ts';
-import { bounds, tonesFor } from './sheet.ts';
+import { bounds, tonesFor, viewSpan } from './sheet.ts';
 
 export interface ThumbnailOptions {
   /** Output edge in pixels (square), 16–2048. Default 512. */
@@ -28,9 +28,10 @@ export function thumbnail(asset: CompiledAsset, o: ThumbnailOptions = {}): Uint8
     height: big,
   };
   const b = bounds(asset);
+  const view = o.view ?? HERO;
   drawAsset(
     t,
-    orthoCamera(o.view ?? HERO, b.centre, b.extent * 0.92, big),
+    orthoCamera(view, b.centre, Math.max(...viewSpan(view, b)), big),
     asset,
     o.sheet ? tonesFor(o.sheet, [asset]) : undefined,
   );

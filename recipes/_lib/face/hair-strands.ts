@@ -5,11 +5,19 @@
 // along the hairline (they cover the cap's edge, so no bare band shows under it), flyaways; long
 // hair adds falls over the shoulders, a crest stands, a beard hangs.
 
-import { type CardLayer, dmath, type Field, sculptField, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  type CardLayer,
+  dmath,
+  type Field,
+  sculptField,
+  slopeWithJump,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { beardlineOf, type HairSculpt, hairlineOf } from './hair.ts';
 import { beardBody, beardLayers, moustacheOf } from './hair-beard.ts';
 import type { CardHairStyle } from './hair-cards.ts';
 import type { HairStyle } from './hair-lines.ts';
+import { belowTheFace } from './hair-stray.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 
@@ -21,12 +29,14 @@ const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
 ];
 
 /** The card style for `cardHair`: roots on the sculpted hair `h`, falls round `collide` (the
- *  whole bust), or null when the head is bald and beardless. */
+ *  whole bust) and stays above `floor` (what the bust stands on, z in the head's frame); null when
+ *  the head is bald and beardless. */
 export function faceCardStyle(
   head: FaceHead,
   st: HairStyle,
   h: HairSculpt,
   collide: Field,
+  floor: number,
 ): CardHairStyle | null {
   const beard = st.beard === 'full';
   if (st.cut === 'none' && !beard) return null;
@@ -50,8 +60,11 @@ export function faceCardStyle(
   // The parting sits on the head's left; hair leaves it sideways, then sweeps back and down.
   const part = 0.022 * s;
   const long = st.cut === 'long';
+  const onBeard = (p: Vec3): boolean =>
+    beardline(p) < 0.004 * s || body(p) < 0.006 * s || tache(p) < 0.004 * s;
+  const face = belowTheFace(head);
   const comb = (p: Vec3, n: Vec3): Vec3 => {
-    if (beardline(p) < 0.004 * s || body(p) < 0.006 * s || tache(p) < 0.004 * s) {
+    if (onBeard(p)) {
       // Moustache out and down from under the nose; the beard straight down, a little forward.
       const lip = p[2] > mouth[2] && p[2] < sub[2] + 0.004 * s;
       return lip ? [0.25, Math.sign(p[1]) * 0.45, -0.85] : [0.22, Math.sign(p[1]) * 0.12, -1];
@@ -297,12 +310,17 @@ export function faceCardStyle(
     field: h.field,
     bounds: h.box,
     cell: 0.004 * s,
+    lipschitz: slopeWithJump(h.jump, 0.004 * s),
     comb,
     collide,
     color: mix(st.root, st.tip, 0.35),
     layers,
     // The lock style (D461): narrow clumped locks over the base layer's dark mass cards.
     locks: {},
-    ...(long ? { segments: 6 } : {}),
+    // A long lock can reach the throat, where only a beard belongs, and down a bust's back the
+    // floor.
+    ...(long
+      ? { segments: 6, stray: (p, root) => p[2] < floor || (face(p) && !onBeard(root)) }
+      : {}),
   };
 }

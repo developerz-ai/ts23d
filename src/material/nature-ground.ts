@@ -10,20 +10,46 @@ type Def = MaterialDef & { readonly graph: NonNullable<MaterialDef['graph']> };
 const PB = 'https://physicallybased.info';
 const ALBEDO = 'https://en.wikipedia.org/wiki/Albedo';
 
-/** Wind ripples (crests along V, spacing ~7 cm) over fine grain. PB Sand: (0.44, 0.386, 0.231). */
-const sandShape = tex
-  .ridged({ size: 0.07, sizeV: 0.6, octaves: 2, seed: 1 })
-  .warp(tex.noise({ size: 0.5, seed: 2 }), 0.015)
-  .mul(0.55)
-  .add(tex.noise({ size: 0.006, octaves: 2, gain: 0.7, seed: 3 }).mul(0.45));
+const grain = tex.noise({ size: 0.006, octaves: 2, gain: 0.7, seed: 3 });
+/**
+ * Dry sand lying flat: grain over dimples a hand wide. Nothing longer, and no crests: the strip
+ * comes back every half metre up V, and a line or a slow shade in it draws boards on the ground.
+ */
+const flatSand = tex.noise({ size: 0.07, octaves: 3, seed: 1 }).mul(0.5).add(grain.mul(0.5));
 export const sand: Def = {
   id: 'sand',
   scaleMetres: 0.5,
   roughness: 0.9,
   graph: tex.material({
-    height: sandShape,
+    height: flatSand,
+    depth: 0.004,
+    albedo: flatSand.ramp([
+      [0.2, '#a1966f'],
+      [0.5, '#b0a684'],
+      [0.8, '#beb492'],
+    ]),
+    roughness: flatSand.remap(0.94, 0.86),
+  }),
+  description: 'Dry quartz sand lying flat: fine grain, shallow dimples.',
+  sources: [PB],
+};
+
+/** Wind ripples (crests along V, spacing ~7 cm) over fine grain. PB Sand: (0.44, 0.386, 0.231). */
+const rippledSand = tex
+  .ridged({ size: 0.07, sizeV: 0.6, octaves: 2, seed: 1 })
+  .warp(tex.noise({ size: 0.5, seed: 2 }), 0.015)
+  .mul(0.55)
+  .add(grain.mul(0.45));
+/** Not on the sheet by itself: `defineMaterial(SAND_RIPPLED)`. For dunes and beaches in the wind. */
+export const SAND_RIPPLED: Def = {
+  id: 'sand_rippled',
+  scaleMetres: 0.5,
+  roughness: 0.9,
+  density: 1600,
+  graph: tex.material({
+    height: rippledSand,
     depth: 0.008,
-    albedo: sandShape
+    albedo: rippledSand
       .mul(0.6)
       .add(tex.noise({ size: 0.4, seed: 4 }).mul(0.4))
       .ramp([
@@ -31,9 +57,9 @@ export const sand: Def = {
         [0.55, '#b0a684'],
         [0.85, '#cbc2a0'],
       ]),
-    roughness: sandShape.remap(0.94, 0.86),
+    roughness: rippledSand.remap(0.94, 0.86),
   }),
-  description: 'Dry quartz sand: wind ripples, fine grain.',
+  description: 'Dry quartz sand under wind: ripples about 7 cm apart, fine grain.',
   sources: [PB],
 };
 

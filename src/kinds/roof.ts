@@ -175,7 +175,8 @@ function gableWalls(b: MeshBuilder, s: RoofShape, o: RoofMeshOptions, banded: bo
 
 /** Ridge / hip / knee caps: a round roll on every crease between two top facets. */
 function caps(s: RoofShape, o: RoofMeshOptions, cells: [Plane, Vec2[]][], trim: Vec3, lod: Lod) {
-  const seen = new Set<string>();
+  // Both facets of a crease name it; its middle says which one it is.
+  const seen: Vec2[] = [];
   const out: Mesh[] = [];
   const r = Math.max(0.06, s.thickness * 0.5);
   for (const [p, cell] of cells) {
@@ -183,12 +184,8 @@ function caps(s: RoofShape, o: RoofMeshOptions, cells: [Plane, Vec2[]][], trim: 
       const q1 = cell[(i + 1) % cell.length] ?? q0;
       const mid: Vec2 = [(q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2];
       if (onOutline(s.outline, mid) || dmath.hypot(q1[0] - q0[0], q1[1] - q0[1]) < 1e-3) return;
-      const key = [q0, q1]
-        .map((q) => `${q[0].toFixed(4)},${q[1].toFixed(4)}`)
-        .sort()
-        .join('|');
-      if (seen.has(key)) return;
-      seen.add(key);
+      if (seen.some((m) => dmath.hypot(m[0] - mid[0], m[1] - mid[1]) < 1e-3)) return;
+      seen.push(mid);
       const lift = r * 0.3;
       out.push(
         beam({

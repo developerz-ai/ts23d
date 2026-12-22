@@ -29,6 +29,8 @@ export interface ScalpGuideOptions {
   readonly field: GroomField;
   readonly bounds: readonly [Vec3, Vec3];
   readonly cell: number;
+  /** The field's slope bound, as for scalpCards. */
+  readonly lipschitz?: number;
   readonly comb: FlowSeed;
   readonly collide?: GroomField;
   readonly layer: GuideLayer;
@@ -49,7 +51,7 @@ const CELL = { u0: 0, u1: 1, v0: 0, v1: 1, metres: 1 };
 
 /** Guides from the scalp: centre lines of folded (3-column) sparse cards, root first. */
 export function scalpGuides(o: ScalpGuideOptions): ScalpGuides {
-  const root = rootSurface(o.field, o.bounds, o.cell, [1, 1, 1]);
+  const root = rootSurface(o.field, o.bounds, o.cell, [1, 1, 1], o.lipschitz);
   const L = o.layer;
   const cards = hairCards({
     surface: root,

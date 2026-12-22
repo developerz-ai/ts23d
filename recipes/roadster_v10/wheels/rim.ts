@@ -1,7 +1,8 @@
 // Forged alloy wheel, original design: five split (twin) spokes on a deep concave face, a
 // stepped lip, five lug nuts on a 114.3 mm circle (the class's common 5 × 4.5 in pattern), a
 // centre cap with a hexagon emblem and the valve stem. Local frame like the tyre: axle along Y,
-// outer face toward +Y, centred at the origin. `width` is the rim's barrel width.
+// outer face toward +Y, centred at the origin. `width` is the rim's barrel width. Lathe profiles run
+// up the axle (−Y to +Y): run down, a lathe looks inward.
 
 import {
   cylinder,
@@ -148,12 +149,12 @@ function hub(s: RimSize, segments: number): Mesh {
   const y = faceY(s, 0.07);
   return lathe({
     profile: [
-      [0.034, y + 0.006],
-      [0.05, y + 0.004],
-      [0.078, y + 0.001],
-      [0.084, y - 0.012],
-      [0.08, y - 0.05],
       [0.06, y - 0.07],
+      [0.08, y - 0.05],
+      [0.084, y - 0.012],
+      [0.078, y + 0.001],
+      [0.05, y + 0.004],
+      [0.034, y + 0.006],
     ],
     segments,
     axis: 'y',
@@ -170,12 +171,12 @@ function hardware(s: RimSize, lod: Lod): Mesh {
   if (lod === 0) {
     const nut = lathe({
       profile: [
-        [0.0, y + 0.03],
-        [0.007, y + 0.03],
-        [0.0105, y + 0.026],
-        [0.0105, y + 0.004],
-        [0.012, y],
         [0.0, y],
+        [0.012, y],
+        [0.0105, y + 0.004],
+        [0.0105, y + 0.026],
+        [0.007, y + 0.03],
+        [0.0, y + 0.03],
       ],
       segments: 6,
       faceted: true,
@@ -191,11 +192,11 @@ function hardware(s: RimSize, lod: Lod): Mesh {
   parts.push(
     lathe({
       profile: [
-        [0, y + 0.02],
-        [0.022, y + 0.019],
-        [0.031, y + 0.012],
-        [0.034, y + 0.004],
         [0.034, y - 0.004],
+        [0.034, y + 0.004],
+        [0.031, y + 0.012],
+        [0.022, y + 0.019],
+        [0, y + 0.02],
       ],
       segments: lod === 0 ? 20 : 8,
       axis: 'y',
@@ -209,9 +210,9 @@ function hardware(s: RimSize, lod: Lod): Mesh {
     parts.push(
       lathe({
         profile: [
-          [0, y + 0.0215],
-          [0.013, y + 0.0215],
           [0.0145, y + 0.0195],
+          [0.013, y + 0.0215],
+          [0, y + 0.0215],
         ],
         segments: 6,
         faceted: true,

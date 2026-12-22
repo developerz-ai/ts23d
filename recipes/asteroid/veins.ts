@@ -3,7 +3,14 @@
 // at any mesh density. (Painted into vertex colours 20 cm apart it was an orange smear.) The band
 // swells, pinches out and starts again along the crack.
 
-import { type Mesh, MeshBuilder, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
+import {
+  dmath,
+  type Mesh,
+  MeshBuilder,
+  type Rng,
+  type Vec3,
+  valueNoise,
+} from '@developerz.ai/ts23d';
 import { projectStripUV, trueBand } from '../_lib/terrain/strip-inset.ts';
 import type { FractureNetwork } from './fractures.ts';
 import { ORE } from './regolith.ts';
@@ -23,9 +30,11 @@ const between = (a: Corner, b: Corner, k: 0 | 1, wall: number): Corner => {
     u[1] + (v[1] - u[1]) * t,
     u[2] + (v[2] - u[2]) * t,
   ];
+  const n = mix(a.n, b.n);
+  const l = dmath.norm(n) || 1;
   return {
     p: mix(a.p, b.p),
-    n: mix(a.n, b.n),
+    n: [n[0] / l, n[1] / l, n[2] / l],
     s: [a.s[0] + (b.s[0] - a.s[0]) * t, a.s[1] + (b.s[1] - a.s[1]) * t],
   };
 };
@@ -69,6 +78,7 @@ export function veinBands(
     // Where three blocks meet, up to three veins share the triangle: each ends where the block it
     // does not belong to begins, so they join instead of stopping short of each other.
     const [i0, i1, i2] = [cracks.block, cracks.next, cracks.third];
+    const drawn = new Set<string>();
     for (const [near, far, other] of [
       [i0, i1, i2],
       [i0, i2, i1],
@@ -89,18 +99,28 @@ export function veinBands(
       });
       const band = clip(clip(clip(corners, 0, 1), 0, -1), 1, 1);
       if (band.length < 3) continue;
-      fan(b, band, o);
+      fan(b, band, drawn, o);
     }
   }
   return projectStripUV(b.build(), ORE, trueBand(0.5));
 }
 
-/** A clipped polygon as triangles, `lift` m over the rock. */
+/** A clipped polygon as triangles, `lift` m over the rock. Two veins can cut a triangle to the same
+ *  piece: `drawn` holds the pieces it has, so the ore there is drawn once. */
 function fan(
   b: MeshBuilder,
   band: readonly Corner[],
+  drawn: Set<string>,
   o: { readonly lift: number; readonly tint: (p: Vec3) => Vec3 },
 ): void {
+  const spot = (i: number): string => (band[i]?.p ?? []).map((v) => Math.round(v * 1e4)).join();
+  const fresh = band.slice(2).flatMap((_, k) => {
+    const key = [spot(0), spot(k + 1), spot(k + 2)].sort().join(' ');
+    if (drawn.has(key)) return [];
+    drawn.add(key);
+    return [k + 1];
+  });
+  if (fresh.length === 0) return;
   const ids = band.map((c) => {
     return b.vertex({
       p: [c.p[0] + c.n[0] * o.lift, c.p[1] + c.n[1] * o.lift, c.p[2] + c.n[2] * o.lift],
@@ -109,5 +129,5 @@ function fan(
       color: o.tint(c.p),
     });
   });
-  for (let i = 1; i + 1 < ids.length; i++) b.tri(ids[0] ?? 0, ids[i] ?? 0, ids[i + 1] ?? 0);
+  for (const i of fresh) b.tri(ids[0] ?? 0, ids[i] ?? 0, ids[i + 1] ?? 0);
 }

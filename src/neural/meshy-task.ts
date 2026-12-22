@@ -15,7 +15,7 @@ import { credentialUrlProblem, sentHeaders } from './credential-url.ts';
 import { adoptTask, type MeshyTask, taskId } from './meshy-echo.ts';
 import { meshyNet } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
-import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
+import { createOnce, dropEntry, heldId, pendingFile } from './pending-create.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
 import { cleanDeep, said } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
@@ -52,6 +52,8 @@ export interface MeshyTasks {
   readonly store: () => PendingStore;
   /** Create (or resume) one task and poll it to SUCCEEDED, within `deadline`. */
   run(path: string, body: object, what: string, deadline: Deadline): Promise<MeshyDone>;
+  /** The task `run` would resume for this body: already created, nothing more to pay. */
+  held(path: string, body: object): string | undefined;
   /** Authenticated GET of an API path (library, balance): costs no credits. */
   get(path: string, what: string): Promise<unknown>;
   /** Download one result file of `steps` (keyless). */
@@ -119,6 +121,9 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     return { net, api };
   };
 
+  const keyOf = (path: string, body: object): string =>
+    sha256Hex(new TextEncoder().encode(canonicalJson({ base, path, body })));
+
   async function run(
     path: string,
     body: object,
@@ -157,7 +162,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       )) as { result?: unknown } | null;
       return taskId(posted?.result) ?? unknown('it named no usable task id');
     };
-    const key = sha256Hex(new TextEncoder().encode(canonicalJson({ base, path, body })));
+    const key = keyOf(path, body);
     const { id, resumed } = await createOnce({
       store: store(),
       key,
@@ -252,6 +257,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     jobMs,
     store,
     run,
+    held: (path, body) => heldId(store(), keyOf(path, body)),
     get: async (path, what) => {
       const { api } = wire(deadlineIn(shared.timeoutMs, 'timeoutMs'));
       return cleanDeep(await wireJson(api, `${base}/${path}`, what));

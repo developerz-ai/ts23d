@@ -4,9 +4,16 @@
 // exist only after export's per-pivot merge, so export counts them: `drawFindings`, which the
 // testing module's `assertQaPass` runs too).
 
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Asset, CompiledAsset, Lod } from '../core/index.ts';
-import { drawFindings, exportLodGlb, soundFiles, toGlb } from '../export/index.ts';
+import {
+  drawFindings,
+  type ExportWarning,
+  exportGlb,
+  exportLodGlb,
+  soundFiles,
+} from '../export/index.ts';
 import { codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
@@ -27,6 +34,12 @@ export function qaOf(asset: Asset, lods: readonly CompiledAsset[]): Finding[] {
   ];
 }
 
+/** What the exporter noticed, once each: advice for the engine at hand, never a failed build. */
+function printWarnings(asset: string, warnings: readonly ExportWarning[]): void {
+  for (const [message, w] of new Map(warnings.map((x) => [x.message, x])))
+    console.error(`! ${asset}  ${w.code}: ${message}\n  fix: ${w.fix}`);
+}
+
 /** Work another process may be doing for this build already; undefined: it could not, do it here. */
 export interface Ahead {
   readonly findings?: Promise<readonly Finding[] | undefined>;
@@ -37,8 +50,9 @@ export interface Ahead {
  * Compile one asset, bind its trim sheet and make its GLBs and sounds; resolves to the rest of the
  * build (QA, images, manifest, then every file at once: a build stopped halfway, as `--watch` does
  * on a save, leaves the last whole one), so a run of many assets can start the next one meanwhile.
- * Assets must be started one after another: which rows of a shared sheet an asset gets depends on
- * the ones before it.
+ * The images of a first build do not wait: there is no older file they could stand beside, and the
+ * trim sheet takes seconds. Assets must be started one after another: which rows of a shared sheet
+ * an asset gets depends on the ones before it.
  */
 export async function startBuild(
   asset: Asset,
@@ -49,10 +63,24 @@ export async function startBuild(
   const lods = args.lods.map((lod: Lod) => compileOnce(asset, { lod }));
   // After the compile: a recipe that throws leaves no empty folder behind.
   const dir = await outDir(args.out, asset.name);
+  const first = !existsSync(join(dir, 'manifest.json'));
+  const files: FileToWrite[] = [];
+  const show = async (looks: readonly Look[]): Promise<readonly Look[]> => {
+    const images = looks.map((l): FileToWrite => [join(dir, l.file), l.png]);
+    files.push(...images); // with the rest at the end too: another build may have been first
+    if (first)
+      await withOutLock(args.out, async () => {
+        if (!existsSync(join(dir, 'manifest.json'))) await writeTogether(images);
+      });
+    return looks;
+  };
+  const sent = ahead.looks?.then((l) => l && show(l));
+  sent?.catch(() => {}); // awaited below, and thrown there
+  const drawn = sent ? undefined : await show(drawLooks(asset, args, lods));
   const known = ahead.findings ? undefined : qaOf(asset, lods);
   // The asset's own sheet: its materials are known now.
   const bound = await sheets?.bind(dir, lods);
-  const files: FileToWrite[] = [...(bound?.files ?? [])];
+  files.push(...(bound?.files ?? []));
   // Manifest paths are relative to `dir`; `add` returns the relative name.
   const add = (name: string, bytes: Uint8Array | string): string => {
     files.push([join(dir, name), bytes]);
@@ -70,11 +98,17 @@ export async function startBuild(
   for (const s of args.sounds && lods[0] ? soundFiles(lods[0]) : [])
     sounds.push(add(s.file, s.bytes));
   const glbs: string[] = [];
+  const warnings: ExportWarning[] = [];
   if (args.cmd === 'build' && args.lodFiles !== 'single')
-    for (const a of lods) glbs.push(add(`lod${a.lod}.glb`, toGlb(a, glbOptions)));
+    for (const a of lods) {
+      const out = exportGlb(a, glbOptions);
+      glbs.push(add(`lod${a.lod}.glb`, out.glb));
+      warnings.push(...(out.warnings ?? []));
+    }
   const packed =
     args.cmd === 'build' && args.lodFiles !== 'split' ? exportLodGlb(lods, glbOptions) : undefined;
   const single = packed && add(`${asset.name}.glb`, packed.glb);
+  printWarnings(asset.name, [...warnings, ...(packed?.warnings ?? [])]);
   const phys = packed?.physics;
   if (phys) {
     const [cx, cy, cz] = phys.mass.centerOfMass;
@@ -83,8 +117,7 @@ export async function startBuild(
     );
   }
   return async () => {
-    const looks = (await ahead.looks) ?? drawLooks(asset, args, lods, bound?.painted);
-    for (const l of looks) add(l.file, l.png);
+    const looks = drawn ?? (await sent) ?? (await show(drawLooks(asset, args, lods)));
     const findings = [...(known ?? (await ahead.findings) ?? qaOf(asset, lods))];
     // The default `mass` gate may already report these; add only what it didn't.
     for (const f of phys?.findings ?? [])
