@@ -28,23 +28,33 @@ it('a thousand holes: every pair of 32,000 edges compared took over a minute', (
   expect(performance.now() - t0).toBeLessThan(5000); // 0.06 s on a free core
 });
 
-it('a row of ten thousand holes: each is compared with those above and below it alone', () => {
+it('a row and a column of ten thousand holes: each is compared with the few level with it', () => {
   const n = 10_000;
-  const outer: Vec2[] = [
-    [-5, -5],
-    [n * 3, -5],
-    [n * 3, 5],
-    [-5, 5],
+  const square = (x: number, y: number): Vec2[] => [
+    [x, y],
+    [x, y + 1],
+    [x + 1, y + 1],
+    [x + 1, y],
   ];
-  const holes = Array.from({ length: n }, (_, i): Vec2[] => [
-    [i * 3, 0],
-    [i * 3, 1],
-    [i * 3 + 1, 1],
-    [i * 3 + 1, 0],
-  ]);
-  const t0 = performance.now();
-  expect(insetRegion({ outer, holes }, 0.1)?.holes).toHaveLength(n);
-  expect(performance.now() - t0).toBeLessThan(5000); // 0.05 s on a free core; all pairs: 10 s
+  const plateOf = (w: number, h: number): Vec2[] => [
+    [-5, -5],
+    [w, -5],
+    [w, h],
+    [-5, h],
+  ];
+  const row = {
+    outer: plateOf(n * 3, 5),
+    holes: Array.from({ length: n }, (_, i) => square(i * 3, 0)),
+  };
+  const column = {
+    outer: plateOf(5, n * 3),
+    holes: Array.from({ length: n }, (_, i) => square(0, i * 3)),
+  };
+  for (const region of [row, column]) {
+    const t0 = performance.now();
+    expect(insetRegion(region, 0.1)?.holes).toHaveLength(n);
+    expect(performance.now() - t0).toBeLessThan(5000); // 0.05 s on a free core; all pairs: 10 s
+  }
 });
 
 it('a comb with ten thousand teeth: they share their x, not their y', () => {

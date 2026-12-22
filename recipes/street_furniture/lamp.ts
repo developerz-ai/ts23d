@@ -55,8 +55,9 @@ export const LAMP = {
   lightZ: (CAP + 12) * IN,
 } as const;
 
-/** The pedestal shaft: eight painted sunk panels, one whole panel per band of the strip. */
-function panels(columns: number): Mesh {
+/** The pedestal shaft: eight painted sunk panels, one whole panel per band of the strip. It runs `lap`
+ *  inches into the rings at both ends. */
+function panels(columns: number, lap: number): Mesh {
   const uv = motifUv('panel');
   const mb = new MeshBuilder();
   const n = 8 * columns;
@@ -74,7 +75,11 @@ function panels(columns: number): Mesh {
         const nrm: Vec3 = [dmath.cos(a), dmath.sin(a), 0];
         ids.push(
           mb.vertex({
-            p: [nrm[0] * SHAFT.r * IN, nrm[1] * SHAFT.r * IN, (up ? SHAFT.z1 : SHAFT.z0) * IN],
+            p: [
+              nrm[0] * SHAFT.r * IN,
+              nrm[1] * SHAFT.r * IN,
+              (up ? SHAFT.z1 + lap : SHAFT.z0 - lap) * IN,
+            ],
             n: nrm,
             uv: uv(up, (c + dk) / columns) as Vec2,
             color: BLACK,
@@ -94,8 +99,8 @@ export function lamp(ctx: BuildContext): void {
   const lod = ctx.lod;
   const wear = wearer(ctx.rng.fork('wear'));
   const seg = ctx.pick([24, 12, 6]);
-  const iron = (r: readonly Row[], lift = 0): Mesh =>
-    place(turned({ profile: rows(r, lod), segments: seg, color: BLACK, strip: ENAMEL }), {
+  const iron = (r: readonly Row[], lift = 0, segments = seg): Mesh =>
+    place(turned({ profile: rows(r, lod), segments, color: BLACK, strip: ENAMEL }), {
       at: [0, 0, lift * IN],
     });
   /** A band of the painted ornament, once round. */
@@ -122,7 +127,8 @@ export function lamp(ctx: BuildContext): void {
         iron(BASE),
         cast(COVE, 'cove'),
         iron(RING),
-        panels(seg / 8 >= 2 ? 3 : 2),
+        // Sixteen sides cannot share an edge with twelve: the mid shaft is sunk into its rings.
+        lod === 0 ? panels(3, 0) : panels(2, 0.4),
         iron(RING_LOW),
         cast(WREATH, 'wreath'),
         iron(RING_HIGH),
@@ -147,9 +153,9 @@ export function lamp(ctx: BuildContext): void {
       ]);
   ctx.part('post', wear(post, { dust: 0.16, splash: 0.3, splashStrength: 0.3 }));
   const lantern = [
-    ...(far ? [] : [iron(FOOT, CAP), cast(FOOT_LEAVES, 'capital', CAP)]),
-    iron(CUP, CAP),
-    iron(DOME, CAP),
+    ...(far ? [] : [iron(FOOT, CAP), cast(FOOT_LEAVES, 'capital', CAP), iron(CUP, CAP)]),
+    // Far off the dome has the globe's eight sides, so no corner of the globe comes through it.
+    iron(DOME, CAP, far ? 8 : seg),
     place(
       turned({
         profile: rows(FINIAL, lod),

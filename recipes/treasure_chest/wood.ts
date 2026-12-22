@@ -33,8 +33,12 @@ export interface Skin {
 export interface Corner {
   readonly p: Vec2;
   readonly skin?: Skin;
-  /** Overrides `skin` for the stretch of grain [from, to]. */
-  readonly inlays?: readonly { readonly from: number; readonly to: number; readonly skin: Skin }[];
+  /** Overrides `skin` for the stretch of grain [from, to]; `null` leaves the face open there. */
+  readonly inlays?: readonly {
+    readonly from: number;
+    readonly to: number;
+    readonly skin: Skin | null;
+  }[];
 }
 
 export interface PlankOptions {
@@ -69,15 +73,26 @@ function rowCuts(len: number, v: number, band: number): number[] {
   return out;
 }
 
+/** `cuts` with the ends of the edge's inlays among them; an end within a hair of a cut is that cut. */
+function spans(cuts: readonly number[], inlays: Corner['inlays'] = []): readonly number[] {
+  const [lo, hi] = [cuts[0] ?? 0, cuts.at(-1) ?? 1];
+  const own = inlays
+    .flatMap((x) => [x.from, x.to])
+    .filter((g) => g > lo && g < hi && cuts.every((c) => Math.abs(c - g) > 0.0008));
+  return own.length === 0 ? cuts : [...new Set([...cuts, ...own])].sort((a, b) => a - b);
+}
+
 export function plank(o: PlankOptions): Mesh {
   const b = new MeshBuilder();
   const used = new Set<StripId>();
   const n = o.section.length;
   const centre = o.section.reduce<Vec2>((s, c) => [s[0] + c.p[0] / n, s[1] + c.p[1] / n], [0, 0]);
   const [g0, g1] = [o.stations[0] ?? 0, o.stations.at(-1) ?? 1];
-  // The rim: the end rings shrink towards the middle of the section by the rim's width.
-  const cuts =
-    o.rim > 0 ? [g0, g0 + o.rim, ...o.stations.slice(1, -1), g1 - o.rim, g1] : o.stations;
+  // The rim: the end rings shrink towards the middle of the section by the rim's width. It is one
+  // straight bevel, so a station inside it cuts nothing.
+  const clear = (g: number): boolean => g > g0 + o.rim + 1e-6 && g < g1 - o.rim - 1e-6;
+  const rings =
+    o.rim > 0 ? [g0, g0 + o.rim, ...o.stations.filter(clear), g1 - o.rim, g1] : o.stations;
   const ring = (p: Vec2, g: number): Vec2 => {
     if (o.rim === 0 || (g > g0 + 1e-9 && g < g1 - 1e-9)) return p;
     const step = (k: 0 | 1): number => {
@@ -112,10 +127,12 @@ export function plank(o: PlankOptions): Mesh {
     if (len < 1e-7) return;
     const face: Skin = c.skin ?? { board: OAK, u: o.cut[0], v: run };
     run += len;
+    const cuts = spans(rings, c.inlays);
     for (let s = 0; s + 1 < cuts.length; s++) {
       const [ga, gb] = [cuts[s] ?? 0, cuts[s + 1] ?? 0];
       const mid = (ga + gb) / 2;
       const inlay = c.inlays?.find((x) => mid > x.from && mid < x.to);
+      if (inlay?.skin === null) continue;
       const skin = inlay?.skin ?? face;
       const { board } = skin;
       const v = skin.v ?? 0;

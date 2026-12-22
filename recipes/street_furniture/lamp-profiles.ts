@@ -99,20 +99,20 @@ export const CAP_PLATE: readonly Row[] = [
   [3.5, CAP, 1],
   [2.4, CAP, 1],
 ];
-/** Far post in one run: base, shaft, wreath, column, capital, and on up through the lantern's foot into
- *  its cup, which the far lantern leaves to it. */
+/** Far post in one run: base, shaft, wreath, column, one flare for capital and lantern foot, and the cup.
+ *  The cup is wider than CUP because it has six sides here: the middle of a side, not only a corner,
+ *  has to reach the ribs' feet (4.14 in). */
 export const FAR_POST: readonly Vec2[] = [
   [8.9, 0],
   [8.75, 3.2],
-  [5.5, 7],
   [3.85, 9.6],
   [3.85, 35.9],
   [4.9, 37.4],
   [2.6, 41.5],
   [1.95, 49.4],
   [1.8, 101],
-  [3.4, 107.4],
-  [4.45, CAP + 2.5],
+  [4.9, CAP + 3.1],
+  [4.2, CAP + 3.95],
 ];
 /** Luminaire, heights over the cap: leafed foot sunk in the cap plate, cup for the globe. */
 export const FOOT: readonly Row[] = [
@@ -126,9 +126,9 @@ export const FOOT_LEAVES: readonly Row[] = [
 ];
 export const CUP: readonly Row[] = [
   [4.2, 2.2, 1],
-  [4.5, 2.4, 2],
+  [4.5, 2.4, 1],
   [4.5, 3.1, 1],
-  [3.9, 3.95, 2],
+  [3.9, 3.95, 1],
 ];
 export const GLOBE: readonly Row[] = [
   [3.9, 3.2, 2],
@@ -139,10 +139,11 @@ export const GLOBE: readonly Row[] = [
   [7, 16.5, 0],
   [6.9, 18.3, 2],
 ];
-/** Collar over the globe's rim, dome, the cast band round its crown, and the cap. */
+/** Collar under and round the globe's rim (seen from the pavement, so every LOD keeps it), dome, the
+ *  cast band round its crown, and the cap. */
 export const DOME: readonly Row[] = [
-  [6.75, 17.75, 0],
-  [7.7, 18.05, 1],
+  [6.75, 17.75, 2],
+  [7.7, 18.05, 0],
   [7.7, 18.75, 2],
   [6.7, 18.95, 0],
   [5.95, 19.7, 1],
@@ -154,7 +155,7 @@ export const DOME: readonly Row[] = [
   [4.28, 22.5, 1],
   [4.25, 22.9, 0],
   [3.1, 23, 1],
-  [0.9, 23.45, 2],
+  [0, 23.6, 2],
 ];
 /** Acorn finial in its leaf cup. */
 export const FINIAL: readonly Row[] = [

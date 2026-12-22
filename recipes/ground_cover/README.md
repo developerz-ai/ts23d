@@ -41,7 +41,8 @@ Overall spread and height of each variant are chosen inside these ranges (the so
 not one specimen) and held by `real`. A plant grows from its own lengths and angles and is then
 scaled to the declared size; `fitOf` refuses more than 10% on any axis, so no leaf is stretched off
 its published proportions. A seed whose plant misses by more grows it again on its next stream
-(`settle`), so every seed gives a plant.
+(`settle`), up to 40 times; if none of those fits, the build stops with `T3D_RECIPE_INVALID` and
+the size the last one grew to. Seeds 1–20 of all seven plants build and pass QA (tested).
 
 ## Photos (by view)
 | View | URL | Notes |
@@ -71,10 +72,11 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 | `bush_dogwood_fruiting` | 9,548 | 374 | 52 |
 
 - The plants playbook sets flowers at 300–2,000 and shrubs at 3–10k (LOD0), 50–800 (LOD1), 4–40
-  (LOD2). The bush's far LOD is over that by its three stems: without them a leafy dome
-  floats off the ground.
+  (LOD2). The bush's far LOD is over that by its stems (every fourth: three, or two of the
+  fruiting one): without them a leafy dome floats off the ground.
 - **Grass** never uses alpha for its outline: every blade is geometry, so no mip level thins it.
-- **Fern** LOD0 hangs each pinna as its own cut card; the lower LODs fold a painted half-frond.
+- **Fern** LOD0 hangs each pinna as its own cut card; the lower LODs fold a painted half-frond
+  with as many pinnae (24, young 20). LOD2 keeps six fronds, or five of the young fern's eight.
 - **Bush** LOD0 sets every leaf; LOD1 and LOD2 use the library's `foliage_broadleaf` twig cell.
 - The four strips in `strips.ts` are painted here because the sheet has no grass-blade, fern or
   single-leaf cell.

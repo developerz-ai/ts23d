@@ -37,7 +37,8 @@ export function bin(ctx: BuildContext): void {
           [BAND_R, BAND_Z - 0.01],
           [BAND_R, BIN.height],
           [BAND_R - 0.012, BIN.height],
-          [BAND_R - 0.02, BAND_Z],
+          // Into the drum, which carries it.
+          [SKIN[1][0] - 0.002, BAND_Z - 0.01],
         ]
       : [
           [BAND_R - t, BAND_Z - 0.012],
@@ -101,23 +102,19 @@ export function bin(ctx: BuildContext): void {
       rustTop: 0.16,
     }),
   );
-  if (lod === 2)
-    ctx.part(
-      'drum',
-      wear(
-        turned({
-          profile: [
-            [SKIN[0][0], SKIN[0][1]],
-            [SKIN[1][0], SKIN[1][1]],
-          ],
-          segments: STRAPS * 2,
-          color: FAR_DRUM,
-          strip: ENAMEL,
-        }),
-        {},
-      ),
-    );
-  else
+  if (lod === 2) {
+    const wall = (profile: readonly Vec2[]): Mesh =>
+      turned({
+        profile,
+        segments: STRAPS,
+        color: FAR_DRUM,
+        strip: ENAMEL,
+      });
+    const [low, high] = SKIN;
+    // Outside and, turned the other way, inside: the mouth is open to anyone taller than the bin.
+    const inner = [high, low].map(([r, z]): Vec2 => [r - 0.001, z]);
+    ctx.part('drum', wear(merge([wall([low, high]), wall(inner)]), {}));
+  } else
     ctx.part('drum', wear(skin(seg, lod === 0 ? 1 : 2), { splash: 0.2, splashStrength: 0.35 }), {
       surface: 'cutout',
     });
@@ -135,7 +132,17 @@ export function bin(ctx: BuildContext): void {
       strip: ENAMEL,
     });
     const line = place(flat, { at: [0, 0, BIN.height - BIN.band / 2 - 0.0215] });
-    ctx.part('lettering', wrapOnto(line, BAND_R - 0.0014, LETTER_YAW));
+    // LOD1's eighteen flats fall 4 mm short of the circle: the letters follow them, proud enough to
+    // span a corner. LOD0's thirty-six fall 1 mm short, which the letters' own thickness covers.
+    const half = Math.PI / seg;
+    const flats = (a: number): number => {
+      const off = a - (2 * Math.floor(a / (2 * half)) + 1) * half;
+      return BAND_R * (dmath.cos(half) / dmath.cos(off) - 1) + 0.0012;
+    };
+    ctx.part(
+      'lettering',
+      wrapOnto(line, BAND_R - 0.0014, LETTER_YAW, lod === 0 ? undefined : flats),
+    );
   }
   // Far off the line of lettering is a paler stroke along the band, one length to each of its flats.
   if (lod === 2) {

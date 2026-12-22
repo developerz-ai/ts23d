@@ -55,12 +55,14 @@ const FLUTE_DEEP = 0.0065;
 /** Ribs of the bonnet's dome. */
 const RIBS = 18;
 
-/** Pentagon nut, 1½ in point to flat (AWWA), tapered, standing on z = 0 with its top at `h`. */
-function pentagon(h: number, color: Vec3, strip: TurnedOptions['strip']): Mesh {
+/** Pentagon nut, 1½ in point to flat (AWWA), tapered, standing on z = 0 with its top at `h`; `base`
+ *  closes its foot where that shows. */
+function pentagon(h: number, color: Vec3, strip: TurnedOptions['strip'], base = false): Mesh {
   // Point to flat = R (1 + cos 36°).
   const r = (1.5 * IN) / (1 + dmath.cos(Math.PI / 5));
   const flat = turned({
     profile: [
+      ...(base ? ([[0, 0]] as const) : []),
       [r * 1.06, 0],
       [r * 0.94, h - 0.002],
       [r * 0.82, h],
@@ -132,7 +134,7 @@ export function hydrant(ctx: BuildContext): void {
         place(
           merge(
             [
-              place(pentagon(0.03, BLACK, ENAMEL), {
+              place(pentagon(0.03, BLACK, ENAMEL, true), {
                 at: [5.15 * IN, 0.012, 1.4 * IN],
                 roll: Math.PI / 2,
               }),
@@ -192,7 +194,7 @@ export function hydrant(ctx: BuildContext): void {
       near ? RIBS * 4 : seg,
       near ? (a, i) => (i > 0 && i < 4 ? -0.0085 * wave(a, RIBS) : 0) : undefined,
     ),
-    silver(CROWN, ctx.pick([20, 10, 6])),
+    silver(CROWN, near ? 20 : seg),
     place(pentagon(HYDRANT.height - 29.05 * IN, ALUMINIUM, ALUMINIUM_PAINT), {
       at: [0, 0, 29.05 * IN],
     }),
@@ -213,6 +215,7 @@ export function hydrant(ctx: BuildContext): void {
               [0.011, 18.2 * IN],
               [0.013, 18.6 * IN],
               [0.011, 19 * IN],
+              [0, 19.05 * IN],
             ],
             segments: 8,
             color: BLACK,

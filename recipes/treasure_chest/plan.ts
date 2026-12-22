@@ -31,6 +31,9 @@ export const RING = { x: [-0.05, 0.04], z: 0.292, radius: 0.033, wire: 0.0043 } 
 /** The lock plate on the front, and the slot its hasp's loop goes through. */
 export const PLATE = { y: 0.009, z: 0.3205, width: 0.146, height: 0.125 } as const;
 
+/** Cut into the front plank behind the plate's openings: the lock, and room for its hasp's loop. */
+export const MORTISE = { y: [-0.03, 0.032], z: [0.2865, 0.3485], depth: 0.008 } as const;
+
 /** Hasps: Y, where the staple stands on the body, and how far the hasp hangs below it. */
 export const HASPS = [
   { name: 'hasp_l', y: -0.276, staple: 0.297, tail: 0.028 },

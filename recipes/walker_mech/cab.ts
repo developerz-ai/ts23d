@@ -119,16 +119,27 @@ export function cabShell(lod: Lod): Mesh {
 
 const PANE: Vec3 = [0.72, 0.8, 0.82];
 
+/** An outline drawn anticlockwise with every edge moved outwards by `by`. */
+function outset(outline: readonly Corner[], by: number): Corner[] {
+  const n = outline.length;
+  /** Outward normal of the edge that leaves corner `i`. */
+  const out = (i: number): Vec2 => {
+    const [a, b] = [outline[(i + n) % n] ?? [0, 0], outline[(i + 1) % n] ?? [0, 0]];
+    const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+    const long = dmath.hypot(dx, dz);
+    return [dz / long, -dx / long];
+  };
+  return outline.map(([x, z, r = 0], i) => {
+    const [p, q] = [out(i - 1), out(i)];
+    const k = by / (1 + p[0] * q[0] + p[1] * q[1]);
+    return [x + (p[0] + q[0]) * k, z + (p[1] + q[1]) * k, r];
+  });
+}
+
 /** A flat pane in a side wall, a finger wider than its hole so no light gets round it. */
 function pane(outline: readonly Corner[], y: number, lod: Lod): Mesh {
-  const mx = outline.reduce((s, p) => s + p[0], 0) / outline.length;
-  const mz = outline.reduce((s, p) => s + p[1], 0) / outline.length;
   return cutout({
-    outline: outline.map(([x, z, r]) => [
-      x + Math.sign(x - mx) * 0.008,
-      z + Math.sign(z - mz) * 0.008,
-      r ?? 0,
-    ]),
+    outline: outset(outline, 0.008),
     thick: 0.008,
     y,
     bevel: 0,
@@ -149,7 +160,8 @@ function screen(low: Vec2, high: Vec2, half: number): Mesh {
 
 /** The fixed panes: right side, quarter light, windscreen, chin and rear. */
 export function cabGlass(lod: Lod): Mesh {
-  const half = HALF - SKIN / 2 - 0.003;
+  // Into the side walls, not up to them.
+  const half = HALF - SKIN / 2 + 0.003;
   return merge([
     pane(QUARTER, HALF, lod),
     ...RIGHT_WINDOWS.map((o) => pane(o, -HALF, lod)),

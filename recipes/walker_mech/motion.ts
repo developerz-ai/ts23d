@@ -147,11 +147,12 @@ function bake(name: string, seconds: number, loop: boolean, poses: readonly Pose
     times,
     values: Float32Array.from(poses.flatMap((p) => quatFromAxisAngle([0, 1, 0], angle(p)))),
   });
-  const move = (part: string, to: (p: Pose) => readonly number[]) => ({
+  /** `by` is how far from its place at rest, as a clip's translation always is. */
+  const move = (part: string, by: (p: Pose) => readonly number[]) => ({
     part,
     path: 'translation' as const,
     times,
-    values: Float32Array.from(poses.flatMap((p) => [...to(p)])),
+    values: Float32Array.from(poses.flatMap((p) => [...by(p)])),
   });
   const legs = SIDES.flatMap((s) => {
     const leg = (p: Pose): Bend => legOf(p.feet[s], p.rise);
@@ -167,7 +168,7 @@ function bake(name: string, seconds: number, loop: boolean, poses: readonly Pose
         return [
           turn(`${r.name}_${n}`, (p) => aim(r, leg(p), tilt(p)).turn),
           move(`${r.name.replace('ram', 'rod')}_${n}`, (p) => {
-            const k = aim(r, leg(p), tilt(p)).length / long;
+            const k = aim(r, leg(p), tilt(p)).length / long - 1;
             return [rest[0] * k, 0, rest[2] * k];
           }),
         ];
@@ -179,8 +180,8 @@ function bake(name: string, seconds: number, loop: boolean, poses: readonly Pose
     seconds,
     loop,
     tracks: [
-      move('hull', (p) => [0, 0, HIP.z + p.rise]),
-      move('ballast', (p) => [0, p.ballast, BALLAST.z - HIP.z]),
+      move('hull', (p) => [0, 0, p.rise]),
+      move('ballast', (p) => [0, p.ballast, 0]),
       ...legs,
     ],
   };

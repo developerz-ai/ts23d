@@ -23,12 +23,16 @@ const RAIL = BRIDGE.top + 0.062 - BALLAST.z;
 
 /** The part of a convex outline with `sign * x <= sign * at`. */
 function trimmed(poly: readonly Vec2[], at: number, sign: 1 | -1): Vec2[] {
-  const over = (p: Vec2): number => sign * (at - p[0]);
+  // A corner on the line is kept once, not cut again a hair beside itself.
+  const over = (p: Vec2): number => {
+    const d = sign * (at - p[0]);
+    return Math.abs(d) < 1e-9 ? 0 : d;
+  };
   return poly.flatMap((a, i): Vec2[] => {
     const b = poly[(i + 1) % poly.length] ?? a;
     const [da, db] = [over(a), over(b)];
     const kept = da >= 0 ? [a] : [];
-    if (da > 0 === db > 0) return kept;
+    if (da * db >= 0) return kept;
     const t = da / (da - db);
     return [...kept, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]];
   });
@@ -158,7 +162,7 @@ export function ballast(lod: Lod): Mesh {
   );
   const carts = [0.36, -0.36].flatMap((y) =>
     [0.24, -0.24].flatMap((x) => [
-      block([0.03, 0.17, 0.1], [x + Math.sign(x) * 0.055, y, LOW - 0.03], frame),
+      block([0.042, 0.17, 0.1], [x + Math.sign(x) * 0.049, y, LOW - 0.03], frame),
       wheel([x, y, RAIL + 0.055], Math.sign(x), lod),
     ]),
   );

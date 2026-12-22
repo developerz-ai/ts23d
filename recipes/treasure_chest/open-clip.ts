@@ -34,7 +34,8 @@ const ease = (t: number): number => {
 export function lidAngle(t: number): number {
   const up = ease((t - 0.3) / 0.95);
   const after = t - 1.25;
-  const settle = after > 0 ? -0.045 * dmath.exp(-6 * after) * dmath.sin(16 * after) : 0;
+  // It falls back from the stop and knocks against it again, never past it.
+  const settle = after > 0 ? -0.045 * dmath.exp(-6 * after) * Math.abs(dmath.sin(16 * after)) : 0;
   return OPEN_DEG * RAD * (up + settle * (after > 0 ? 1 : 0));
 }
 
@@ -82,8 +83,20 @@ function swing(arm: number, thrown: number): number[] {
 /** Turn about −Y: positive opens the lid and swings a hasp outwards. */
 const turn = (a: number): readonly number[] => quatFromAxisAngle([0, -1, 0], a);
 
-/** Angles of the lid and, relative to it, of every hasp, at each frame of the open clip. */
-export function openPoses(): { times: number[]; lid: number[]; hasps: Record<string, number[]> } {
+interface Poses {
+  readonly times: readonly number[];
+  readonly lid: readonly number[];
+  readonly hasps: Readonly<Record<string, readonly number[]>>;
+}
+
+let baked: Poses | undefined;
+/** Angles of the lid and, relative to it, of every hasp, at each frame of the open clip: solved once. */
+export const openPoses = (): Poses => {
+  baked ??= solve();
+  return baked;
+};
+
+function solve(): Poses {
   const frames = Math.round(OPEN_SECONDS * FPS);
   const times = Array.from({ length: frames + 1 }, (_, i) => i / FPS);
   const lid = times.map(lidAngle);
@@ -107,7 +120,7 @@ export function chestClips(): Clip[] {
     times: new Float32Array(at),
     values: new Float32Array(angles.flatMap(turn)),
   });
-  const parts: [string, number[]][] = [['lid', lid], ...Object.entries(hasps)];
+  const parts: [string, readonly number[]][] = [['lid', lid], ...Object.entries(hasps)];
   const k = CLOSE_SECONDS / OPEN_SECONDS;
   return [
     {

@@ -1,32 +1,79 @@
 // The arms as things that were weighed and held: the axe head weighs what the museum's does, the sword
-// balances where a one-handed sword must, and the `hand` socket is inside what the hand closes on.
+// balances where a one-handed sword must, the `hand` socket is inside what the hand closes on, and no
+// LOD shows a wall inside out, a crack or wood where the hole is.
 
 import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
+  box,
   type CompiledAsset,
   compile,
+  defineAsset,
   dmath,
+  inspect,
+  type Mesh,
   massProperties,
+  type Vec3,
 } from '@developerz.ai/ts23d';
 import { assertQaPass } from '@developerz.ai/ts23d/testing';
 import { HILT } from './hilt.ts';
 import { arming_sword, bearded_axe, round_shield } from './medieval_arms.ts';
+import { SHIELD } from './shield-board.ts';
+
+/** Middle of the grip, where the sword's own space has its shoulder at 0: the asset's origin. */
+const HAND = (HILT.grip[0] + HILT.grip[1]) / 2;
 
 const massOf = (a: CompiledAsset, part: string): number =>
   massProperties(a).parts.find((p) => p.name === part)?.mass ?? 0;
 
-/** Half extents of `part` around the socket, along Y and Z, within 3 cm of it along X. */
-function reach(a: CompiledAsset, part: string, socket: string): { y: number; z: number } {
-  const at = a.parts.find((p) => p.name === socket)?.at ?? [9, 9, 9];
+const meshOf = (a: CompiledAsset, part: string): Mesh => {
   const m = a.parts.find((p) => p.name === part)?.mesh;
-  let [y, z] = [0, 0];
-  for (let i = 0; m && i < m.positions.length; i += 3) {
-    if (Math.abs((m.positions[i] ?? 0) - at[0]) > 0.03) continue;
-    y = Math.max(y, Math.abs((m.positions[i + 1] ?? 0) - at[1]));
-    z = Math.max(z, Math.abs((m.positions[i + 2] ?? 0) - at[2]));
-  }
-  return { y, z };
+  if (!m) throw new Error(`no mesh '${part}'`);
+  return m;
+};
+const socketOf = (a: CompiledAsset, name: string): Vec3 => {
+  const at = a.parts.find((p) => p.name === name)?.at;
+  if (!at) throw new Error(`no socket '${name}'`);
+  return at;
+};
+
+const corner = (m: Mesh, i: number): Vec3 => [
+  m.positions[i * 3] ?? 0,
+  m.positions[i * 3 + 1] ?? 0,
+  m.positions[i * 3 + 2] ?? 0,
+];
+const triangles = (m: Mesh): (readonly [Vec3, Vec3, Vec3])[] =>
+  Array.from({ length: m.indices.length / 3 }, (_, t) => [
+    corner(m, m.indices[t * 3] ?? 0),
+    corner(m, m.indices[t * 3 + 1] ?? 0),
+    corner(m, m.indices[t * 3 + 2] ?? 0),
+  ]);
+/** Metres from the X axis to the nearest point of the triangle's outline. */
+const offAxis = (t: readonly [Vec3, Vec3, Vec3]): number =>
+  Math.min(
+    ...t.map((a, i) => {
+      const b = t[(i + 1) % 3] ?? a;
+      const [y, z] = [b[1] - a[1], b[2] - a[2]];
+      const s = -(a[1] * y + a[2] * z) / (y * y + z * z || 1);
+      const k = Math.min(1, Math.max(0, s));
+      return dmath.hypot(a[1] + k * y, a[2] + k * z);
+    }),
+  );
+
+/** Metres from the socket out to the surface of `part`, in eight directions square to X; 0: none. */
+function reach(a: CompiledAsset, part: string, socket: string): number[] {
+  const at = socketOf(a, socket);
+  const out = Array.from({ length: 8 }, () => 0);
+  for (const t of triangles(meshOf(a, part)))
+    t.forEach((p, i) => {
+      const q = t[(i + 1) % 3] ?? p;
+      if (p[0] > at[0] === q[0] > at[0]) return;
+      const k = (at[0] - p[0]) / (q[0] - p[0]);
+      const [y, z] = [p[1] + (q[1] - p[1]) * k - at[1], p[2] + (q[2] - p[2]) * k - at[2]];
+      const way = Math.floor(((dmath.atan2(z, y) + Math.PI) / (2 * Math.PI)) * 8) % 8;
+      out[way] = Math.max(out[way] ?? 0, dmath.hypot(y, z));
+    });
+  return out;
 }
 
 describe('medieval_arms', () => {
@@ -42,8 +89,7 @@ describe('medieval_arms', () => {
 
   it('balances the sword 10 to 15 cm in front of the guard', () => {
     const sword = massProperties(compile(arming_sword, { lod: 0 }));
-    const guard = -(HILT.grip[0] + HILT.grip[1]) / 2;
-    const balance = sword.centerOfMass[0] - guard;
+    const balance = sword.centerOfMass[0] - (HILT.guardX - HAND);
     expect(balance).toBeGreaterThan(0.1);
     expect(balance).toBeLessThan(0.15);
   });
@@ -54,11 +100,81 @@ describe('medieval_arms', () => {
       [bearded_axe, 'haft'],
     ];
     for (const [asset, part] of held) {
-      const r = reach(compile(asset, { lod: 0 }), part, 'hand');
-      for (const half of [r.y, r.z]) {
-        expect(half).toBeGreaterThan(0.009);
-        expect(half).toBeLessThan(0.023);
+      for (const way of reach(compile(asset, { lod: 0 }), part, 'hand')) {
+        expect(way).toBeGreaterThan(0.009);
+        expect(way).toBeLessThan(0.023);
       }
+    }
+  });
+
+  it('turns the back of the axe eye outwards at every LOD', () => {
+    for (const lod of [0, 1, 2] as const) {
+      // The edge looks to −Y, so whatever stands behind the haft is the wall of the eye.
+      const wall = triangles(meshOf(compile(bearded_axe, { lod }), 'head')).flatMap(([a, b, c]) => {
+        const [u, v] = [b, c].map((p) => [p[0] - a[0], p[1] - a[1], p[2] - a[2]]);
+        const [ux = 0, uy = 0, uz = 0] = u ?? [];
+        const [vx = 0, vy = 0, vz = 0] = v ?? [];
+        const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] as const;
+        const [y, z] = [(a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+        // Not the slanted rims above and below, which look along the haft.
+        const side = Math.abs(n[0]) < 0.5 * dmath.hypot(n[1], n[2]);
+        return y > 0 && side ? [n[1] * y + n[2] * z] : [];
+      });
+      expect(wall.length).toBeGreaterThan(3);
+      expect(wall.filter((out) => out <= 0).length).toBe(0);
+    }
+  });
+
+  it('keeps the sockets that strike on the metal at every LOD', () => {
+    const struck: readonly (readonly [Asset, string, string])[] = [
+      [arming_sword, 'blade', 'edge'],
+      [arming_sword, 'blade', 'tip'],
+      [bearded_axe, 'head', 'edge'],
+      [round_shield, 'boss', 'boss_tip'],
+    ];
+    for (const [asset, part, socket] of struck)
+      for (const lod of [0, 1, 2] as const) {
+        const a = compile(asset, { lod });
+        const probe = defineAsset({
+          name: 'probe',
+          kind: 'prop',
+          budget: { triangles: [99999, 99999, 99999] },
+          build(ctx) {
+            ctx.part('metal', meshOf(a, part));
+            const at = socketOf(a, socket);
+            ctx.part('point', box({ size: [1e-4, 1e-4, 1e-4], at, color: [1, 1, 1] }));
+          },
+        });
+        const off = inspect(compile(probe, { lod: 0 })).distance('point', 'metal');
+        expect({ socket, lod, near: off < 0.002 }).toEqual({ socket, lod, near: true });
+      }
+  });
+
+  it('closes the pommel round: no crack where its first and last points meet', () => {
+    const m = meshOf(compile(arming_sword, { lod: 0 }), 'pommel');
+    const seam = new Map<number, number[]>();
+    for (let i = 0; i < m.positions.length / 3; i++) {
+      const [x, y, z] = corner(m, i);
+      // The seam points at the grip, on y = 0; what lies behind the wheel is the peened tang.
+      if (Math.abs(y) > 1e-7 || x < HILT.pommel.x - HAND) continue;
+      const row = Math.round(z * 1e6);
+      seam.set(row, [...(seam.get(row) ?? []), x]);
+    }
+    const wide = [...seam.values()].map((xs) => Math.max(...xs) - Math.min(...xs));
+    expect(wide.length).toBeGreaterThan(8);
+    expect(Math.max(...wide)).toBeLessThan(1e-6);
+  });
+
+  it('cuts the planks of the shield to the hole: no wood across the opening', () => {
+    for (const lod of [0, 1] as const) {
+      const all = triangles(meshOf(compile(round_shield, { lod }), 'board'));
+      const depth = (t: readonly Vec3[]): number =>
+        Math.max(...t.map((p) => p[0])) - Math.min(...t.map((p) => p[0]));
+      // The wall of the hole runs through the board, the bare back lies flat behind it.
+      const hole = Math.min(...all.filter((t) => depth(t) > 0.007).map(offAxis));
+      const flat = all.filter((t) => depth(t) < 0.002 && t.every((p) => p[0] < 0));
+      expect(hole).toBeWithin(0.06, SHIELD.hole);
+      expect(Math.min(...flat.map(offAxis))).toBeGreaterThan(hole - 1e-5);
     }
   });
 

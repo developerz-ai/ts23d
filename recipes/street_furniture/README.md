@@ -14,8 +14,9 @@
 ## Identity
 Four separate assets from one place, so they belong together: **New York City**, the cast-iron
 patterns the city standardised between the 1850s and the 1930s and still installs today. Chosen
-because each one is documented to the sixteenth of an inch by the city or by the foundry that
-casts it, and because they stand side by side on the same sidewalk.
+because the bench and the lamp have published drawings, dimensioned to the sixteenth of an inch, and
+because all four stand side by side on the same sidewalk. The basket and the hydrant have no published
+drawing: their overall sizes are measured real ones, the rest is scaled from pictures (ESTIMATE below).
 
 | Asset | What it is | The 3–5 features that make it this object |
 |---|---|---|
@@ -106,8 +107,8 @@ sockets `outlet_steamer`, `outlet_hose` (`attach`) at the caps, facing out.
 the curb at 45°, as the city sets them).
 
 ## Modelling notes
-- **Triangles** (LOD0 / 1 / 2): `park_bench` 4,048 / 656 / 276, `street_lamp` 4,942 / 1,494 / 296,
-  `litter_bin` 3,986 / 1,255 / 186, `fire_hydrant` 4,753 / 799 / 285, inside the `prop` band.
+- **Triangles** (LOD0 / 1 / 2): `park_bench` 4,048 / 656 / 284, `street_lamp` 4,974 / 1,490 / 296,
+  `litter_bin` 4,010 / 1,327 / 186, `fire_hydrant` 4,907 / 859 / 289, inside the `prop` band.
 - **LODs.** LOD0 carries what is seen from the seat: beads, bolts, flutes, cap lobes, chain links,
   serif letters. LOD1 drops bolts and chains, halves the segments and sets the letters in plain
   strokes. LOD2 keeps what names the object: the bench's leg curve and seven slats, the lamp's four

@@ -218,7 +218,8 @@ const TRIES = 40;
 
 /**
  * Grows a plant on the stream `name` and, while it misses `size` by more than `fitOf` allows, again on
- * the next stream: a seed picks its plant, never a refusal. `rng` is the stream that fitted.
+ * the next stream, `TRIES` in all; if none fits, the last `fitOf` error stops the build. `rng` is the
+ * stream that fitted.
  */
 export function settle<T extends { readonly meshes: readonly Mesh[] }>(
   rng: Rng,
@@ -240,5 +241,11 @@ export function fitted(m: Mesh, f: Fit): Mesh {
   const positions = new Float32Array(m.positions);
   for (let i = 0; i < positions.length; i++)
     positions[i] = (positions[i] ?? 0) * (f.scale[i % 3] ?? 1) + (f.shift[i % 3] ?? 0);
-  return { ...m, positions };
+  // Divided by the scale, a normal stays square to the surface it was square to.
+  const normals = new Float32Array(m.normals);
+  for (let i = 0; i < normals.length; i += 3) {
+    const at = (k: 0 | 1 | 2): number => (normals[i + k] ?? 0) / f.scale[k];
+    normals.set(unit([at(0), at(1), at(2)]), i);
+  }
+  return { ...m, positions, normals };
 }

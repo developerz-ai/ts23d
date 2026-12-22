@@ -1,10 +1,10 @@
 {
   "asset": "litter_bin",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
-      "score": 8.5,
+      "score": 8,
       "reason": "Tapered see-through drum, kicked-out straps, mid hoop and lettered band: a New York corner basket at a glance.",
       "fixes": [
         "let the hoop sag a few millimetres between straps"
@@ -18,7 +18,7 @@
       ]
     },
     "materials": {
-      "score": 7.5,
+      "score": 7,
       "reason": "Painted steel with daylight through it, and a fitting perforated shadow; the green is even across band, straps and drum.",
       "fixes": [
         "vary the green by part: fresher band, chalkier straps",
@@ -26,7 +26,7 @@
       ]
     },
     "detail": {
-      "score": 7.5,
+      "score": 7,
       "reason": "Lettering, rolled rim, straps with thickness and hoop hold in the close-up; the drum is one skin with no sheet edge, seam or weld.",
       "fixes": [
         "a lapped vertical seam in the drum",
@@ -34,7 +34,7 @@
       ]
     },
     "wear": {
-      "score": 6.5,
+      "score": 6,
       "reason": "Rust and dirt climb from the foot and rim dust is there; no dents, stickers, drips or litter stains.",
       "fixes": [
         "dent one strap and the rim",
@@ -43,29 +43,29 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline, straps and pale lettering line survive at 186 triangles, but the see-through drum turns solid: from mid distance the switch shows in the shadow too.",
+      "score": 6,
+      "reason": "Outline, straps and pale lettering line survive at 186 triangles, but the see-through drum turns solid and the hoop goes: the switch shows in the drum and in its shadow.",
       "fixes": [
         "a cutout drum at LOD2 with a coarser hole cell"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean, 3,986 / 1,255 / 186, two draws for the cutout drum; 1,694 triangles are letters.",
+      "score": 7.5,
+      "reason": "QA clean, 4,010 / 1,327 / 186, two draws for the cutout drum; 1,694 triangles are letters.",
       "fixes": [
         "drop letter curve segments by one step"
       ]
     }
   },
   "renders": {
-    "hero.png": "56f620afb4eae992f42d0cafacaf8acfbcb3d0e5907887fda102bf07f4d6303f",
-    "sheet.png": "71498f949d3c80ce4b13ca2b847cf1007915afbc22c26480b754262f22004213",
-    "raking.png": "3cc813104a0bd133ef7254b7a65ee4e8cb7b4e5191aba8f967601b825d3ff062",
-    "raking_detail.png": "e6f55b060756a81179acbee0cc612f6e9975c63d29f8d89fc5cb831df3837795",
-    "lods.png": "08cc6904fe97f005c5f38f9b8601836b68ab015b24f783e0483a0b5f890c0ba7",
-    "silhouette.png": "6077d932b1aaf5b52d6c13d2acb9be15bab315b950fa3967b86db55329d5d774",
-    "value.png": "b0ec7f28d561a0f121b54f50e7534a23c0704fca02cb55e72e8ead4911eec9dd",
-    "detail.png": "499b1cb4fb1425b393baac27df97f7185b6a3fbbb2685acdfa4601a1ee98394a"
+    "hero.png": "8cfc912ba55a9dd5389bee6c3f846c09aef77f5ba0401137a7d3bc61a36015a2",
+    "sheet.png": "bc165959e756c1675d59e9efe1eb6f6f90124dfbf31771d302b84d457ddae3a0",
+    "raking.png": "40042c958c2bb962dd92e3c42cbb657f79f7dba455fad74b0db6af929f34dbea",
+    "raking_detail.png": "ffb10bfabb4ab83e8ff75b82fc8be8ad82094900067227438b6ecd633dde2b4d",
+    "lods.png": "76399dcbaea9ce6ac0f66505aaecf10013c1bac8f8754c29ecc446c83e8d9b2e",
+    "silhouette.png": "e7ef630b12d20376cf8140410fa3e55e02129000871a1f1fe64333c9294d23bf",
+    "value.png": "dbc0bf0c8e3731087d020ec9da1a09e5e39ec4f6b2f8595c2683990a2b495944",
+    "detail.png": "72e003265be4c26155ace9e873e25e6a971e9633bb3ce570e62824ec15fa186d"
   },
   "metrics": {
     "silhouette": [
@@ -79,7 +79,7 @@
       },
       {
         "view": "3/4",
-        "iou": 0.979
+        "iou": 0.971
       }
     ],
     "focal": {

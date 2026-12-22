@@ -183,11 +183,14 @@ export function grass(ctx: BuildContext, p: GrassParams): void {
     blades.forEach((b, i) => {
       if (i % every !== 0) return;
       const bends = Math.min(8, 4 + Math.floor((b.length * b.fall) / 9));
-      // Far off a blade is one triangle, unless it falls so far that a straight one would lie flat.
-      drawBlade(c, b, [bends, 2, b.fall > 85 ? 2 : 1][lod] ?? 1, wide, uv);
+      // Far off a blade is one triangle, unless it falls so far that a straight one would lie flat. How
+      // many do is the seed's choice: on a tuft in seed, whose heads take the rest of the budget, none may.
+      const far = b.fall > 85 && p.heads === 0 ? 2 : 1;
+      drawBlade(c, b, [bends, 2, far][lod] ?? 1, wide, uv);
     });
     const heads = rng.fork('heads');
-    for (let i = 0; i < p.heads; i++) culm(c, heads, p, i, lod, uv);
+    // A stream each: how many spikelets a LOD draws must not move the next culm.
+    for (let i = 0; i < p.heads; i++) culm(c, heads.fork(`culm_${i}`), p, i, lod, uv);
     return c.build(BLADE);
   };
   // The published size is measured on the near tuft; every LOD uses its factors.

@@ -53,12 +53,17 @@ function extent(points: readonly Vec2[], axis: 0 | 1): [number, number] {
   return [lo, hi];
 }
 
+/** The axis along which `outer` is longer: things spread out over it are far apart there. */
+function longer(outer: readonly Vec2[]): 0 | 1 {
+  const [[x0, x1], [y0, y1]] = [extent(outer, 0), extent(outer, 1)];
+  return x1 - x0 >= y1 - y0 ? 0 : 1;
+}
+
 /** Edges of all loops together, none meeting another it is not joined to. Only edges that share some
  *  stretch of the outline's longer side are compared: a plate with a thousand holes, or a comb with
  *  ten thousand teeth, has half a billion pairs. */
 function simple(loops: readonly (readonly Vec2[])[]): boolean {
-  const [[x0, x1], [y0, y1]] = [extent(loops[0] ?? [], 0), extent(loops[0] ?? [], 1)];
-  const axis = x1 - x0 >= y1 - y0 ? 0 : 1;
+  const axis = longer(loops[0] ?? []);
   const edges = loops
     .flatMap((l, k) =>
       l.map((a, i) => {
@@ -84,23 +89,27 @@ function simple(loops: readonly (readonly Vec2[])[]): boolean {
 function apart(outer: readonly Vec2[], holes: readonly (readonly Vec2[])[]): boolean {
   const points = holes.map((h, k) => ({ at: h[0] ?? ([Number.NaN, Number.NaN] as const), k }));
   if (!points.every(({ at }) => contains(outer, at[0], at[1]))) return false;
-  // Along x, so that a hole is compared with the points above and below it alone.
-  points.sort((a, b) => a.at[0] - b.at[0]);
+  // Along the longer side, so that a hole is compared with the few points level with it.
+  const axis = longer(outer);
+  const across = axis === 0 ? 1 : 0;
+  points.sort((a, b) => a.at[axis] - b.at[axis]);
   const from = (x: number): number => {
     let [lo, hi] = [0, points.length];
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if ((points[mid]?.at[0] ?? x) < x) lo = mid + 1;
+      if ((points[mid]?.at[axis] ?? x) < x) lo = mid + 1;
       else hi = mid;
     }
     return lo;
   };
   return holes.every((h, k) => {
-    const [x0, x1] = extent(h, 0);
-    for (let i = from(x0); i < points.length; i++) {
+    const [start, end] = extent(h, axis);
+    const [low, high] = extent(h, across);
+    for (let i = from(start); i < points.length; i++) {
       const p = points[i];
-      if (!p || p.at[0] > x1) break;
-      if (p.k !== k && contains(h, p.at[0], p.at[1])) return false;
+      if (!p || p.at[axis] > end) break;
+      const level = p.at[across] >= low && p.at[across] <= high;
+      if (level && p.k !== k && contains(h, p.at[0], p.at[1])) return false;
     }
     return true;
   });

@@ -1,6 +1,6 @@
-// The chest's own materials. A trim-sheet row is only 64 texels tall, so one row stretched over a
-// 40 cm plank is a blur: the oak is painted as ONE board 0.375 m wide over five rows, every row at
-// its true height, and `Board` says where a height on the surface lands on the sheet. Colours are
+// The chest's own materials. A trim-sheet row is only 64 texels tall at 4096 px, so one row stretched
+// over a 40 cm plank is a blur: the oak is painted as ONE board 0.225 m wide over five rows, every row
+// at its true height, and `Board` says where a height on the surface lands on the sheet. Colours are
 // read off the museum photos (README.md).
 
 import { dmath } from '@developerz.ai/ts23d';
@@ -22,15 +22,16 @@ const OAK_RAMP = [
 ] as const;
 
 /** The oak board: rings along the grain, pores, ray flecks (the dark ticks of the photos), checks. */
-function oakAt(x: number, y: number): Spot {
+export function oakAt(x: number, y: number): Spot {
   const t = oakTile;
   const wander =
     0.026 * t.fbm(x, y, 0.64, 0.125, 11) +
     0.007 * t.fbm(x, y, 0.2, 0.06, 12, 2) +
     0.0012 * t.fbm(x, y, 0.05, 0.02, 13);
-  const ring = (y + wander) / (t.v / Math.round(t.v / 0.0083));
+  const rings = Math.round(t.v / 0.0083);
+  const ring = (y + wander) / (t.v / rings);
   const f = ring - Math.floor(ring);
-  const id = Math.floor(ring) % Math.round(t.v / 0.0083);
+  const id = ((Math.floor(ring) % rings) + rings) % rings;
   // Latewood builds up slowly and stops short, which is what makes a ring read as a line.
   const late = f * f * f * (1 - smooth(0.93, 1, f)) * (0.45 + 0.55 * hash(id, 3, 5));
   const fibre = t.fbm(x, y, 0.05, 0.0034, 21, 2);

@@ -84,7 +84,8 @@ const FAR_SECTION: readonly Vec2[] = [
   [-0.5, -0.4],
 ];
 
-function bar(stations: readonly Station[], section: readonly Vec2[]): Mesh {
+/** `feet` closes both ends, for a bar whose ends show. */
+function bar(stations: readonly Station[], section: readonly Vec2[], feet: boolean): Mesh {
   const at = (s: Station): Vec3 => [
     s.r * IN * dmath.cos(rad(s.deg)),
     s.r * IN * dmath.sin(rad(s.deg)),
@@ -130,7 +131,7 @@ function bar(stations: readonly Station[], section: readonly Vec2[]): Mesh {
   for (let i = 0; i + 1 < stations.length; i++)
     for (let j = 0; j < S; j++) {
       const [a, b] = [i * 2 * S + 2 * j, i * 2 * S + 2 * j + 1];
-      tris.push([a, b + 2 * S, b], [a, a + 2 * S, b + 2 * S]);
+      tris.push([a, b, b + 2 * S], [a, b + 2 * S, a + 2 * S]);
     }
   const nrm = faceNormals(pos, tris);
   const rect = stripRect(ENAMEL);
@@ -149,10 +150,15 @@ function bar(stations: readonly Station[], section: readonly Vec2[]): Mesh {
     });
   });
   for (const [a, b, c] of tris) mb.tri(a, b, c);
+  const last = (stations.length - 1) * 2 * S;
+  for (let j = 1; feet && j + 1 < S; j++) {
+    mb.tri(0, 2 * j + 2, 2 * j);
+    mb.tri(last, last + 2 * j, last + 2 * j + 2);
+  }
   return mb.build();
 }
 
-/** One pointed leaf lapped on the front of a branch: four faces off a raised midrib. */
+/** One pointed leaf lapped on the front of a branch: four faces off a raised midrib, a flat back. */
 function leaf(deg: number, z: number, long: number, wide: number, slant: number): Mesh {
   const a = rad(deg);
   const [c, q] = [dmath.cos(a), dmath.sin(a)];
@@ -172,6 +178,8 @@ function leaf(deg: number, z: number, long: number, wide: number, slant: number)
       [right, tip, rib],
       [tip, left, rib],
       [left, root, rib],
+      [root, left, tip],
+      [root, tip, right],
     ].map((points) => planar({ points, color: BLACK, strip: ENAMEL })),
   );
 }
@@ -203,10 +211,14 @@ export function basket(lod: number, z: number): Mesh {
         .map((s) => ({ ...s, deg: 90 - s.deg })),
     ],
     section,
+    // A rib's foot stands proud of the cup and shows from the pavement; a crown's ends are buried.
+    true,
   );
   const crownHalf = thin(CROWN);
   const crown =
-    lod < 2 ? bar([...crownHalf, ...[...crownHalf].reverse().slice(1).map(mirror)], section) : null;
+    lod < 2
+      ? bar([...crownHalf, ...[...crownHalf].reverse().slice(1).map(mirror)], section, false)
+      : null;
   const leaves =
     lod === 0
       ? merge(

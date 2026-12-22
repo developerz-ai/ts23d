@@ -12,8 +12,9 @@
 
 ## Identity
 Three separate assets, each after one dated piece whose size and mass somebody measured. They are shown as their
-owner kept them: sharp, oiled, used. QA `mass` weighs every model from its volumes, so a blade as thick as a
-plank cannot pass.
+owner kept them: sharp, oiled, used. QA `mass` weighs the sword and the shield from their volumes, so a blade as
+thick as a plank cannot pass. The axe's record weighs its head alone, so a test holds the head, not the whole axe,
+to its 591 g.
 
 | Asset | Piece | Date |
 |---|---|---|

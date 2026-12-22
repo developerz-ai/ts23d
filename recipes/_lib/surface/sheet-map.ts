@@ -104,11 +104,14 @@ export function cutToBoard(
     const vs = poly.map((c) => c.m[1]);
     const first = Math.floor(Math.min(...vs) / band + 1e-6);
     const last = Math.ceil(Math.max(...vs) / band - 1e-6);
+    // Picking is coarser than the cuts on a wide row: a face it finds in one row is taken whole, or one
+    // that lies just under a border is missed by the row below and cut away in the row above.
+    const whole = last <= first + 1;
     for (let k = first; k < Math.max(last, first + 1); k++) {
       const strip = board.rows[((k % count) + count) % count] ?? 'plain';
       used.add(strip);
       const r = stripRect(strip);
-      const cut = side(side(poly, k * band, true), (k + 1) * band, false);
+      const cut = whole ? poly : side(side(poly, k * band, true), (k + 1) * band, false);
       const verts = cut.map((c) => {
         const f = c.m[1] / band - k;
         const uv = rowUv(r, c.m[0] / spread[0], count === 1 && k % 2 !== 0 ? 1 - f : f);

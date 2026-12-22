@@ -55,10 +55,10 @@ the joint in compression, the way a jack does, because that is the one that lift
 
 ## The walk, checked
 `walk` is in place: planted feet run backwards at exactly 0.28 m/s, so an engine that moves the machine at 0.28 m/s gets
-feet that stand still. `walker_mech.test.ts` proves it from the exported tracks, between the keys too:
+feet that stand still. `walker_mech.test.ts` proves it on the exported GLB, read back and sampled between the keys too:
 - a planted foot moves by its speed and nothing else (under 2 mm of drift), flat on the ground;
-- while one foot is in the air the centre of mass of the whole machine is over the other one, never closer than 13 cm to
-  the edge of the sole; with the battery bolted down it would be 14 cm outside, and the machine would fall;
+- while one foot is in the air the centre of mass of the whole machine is over the other one, never closer than 10 cm to
+  the edge of what its cleats touch; with the battery bolted down it would be 16 cm outside, and the machine would fall;
 - every ram's rod eye sits on its pin and no rod leaves its barrel or hits the bottom of it;
 - thighs, shins, feet, frame, battery and load keep at least 2 cm apart, at ten moments of the walk and at the bottom of
   the kneel (parts that share a pin interlock on purpose and are not counted).
@@ -76,7 +76,7 @@ feet that stand still. `walker_mech.test.ts` proves it from the exported tracks,
 | `…_rod_*` | slides | rod, its origin is the far pin |
 | `ballast` | slides along Y | the battery |
 | `grapple`, `load` | X, Y | swings on its pin; hide `load` for an empty machine |
-| `door` | Z | cab door, left side, on its hinge pins; no clip, free for the engine up to 110° open |
+| `door` | Z | cab door, left side, on its hinge pins; no clip, free for the engine up to 110° open; LOD0 and LOD1 only: at LOD2 the cab is one block and the node is empty |
 
 Sockets: `seat`, `camera`, `load_point`, `step`, `light_l`, `light_r`, `charge`.
 

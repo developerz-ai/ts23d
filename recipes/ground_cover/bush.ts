@@ -1,7 +1,8 @@
 // Red-osier dogwood (Cornus sericea): a thicket of arching red stems from one root crown, side
 // shoots and leaves always in opposite pairs, each pair turned a quarter from the last. LOD0 sets
 // every leaf, creased, on its shoot; LOD1 trades each shoot's leaves for one leafy-twig card; LOD2 is
-// a dome of twenty twig cards over three stems. The fruiting variant carries flat heads of white berries.
+// a dome of twenty twig cards over every fourth stem (three; two of the fruiting variant's eleven).
+// The fruiting variant carries flat heads of white berries.
 
 import {
   type BuildContext,

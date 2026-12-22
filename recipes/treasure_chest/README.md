@@ -29,7 +29,7 @@ What makes it this chest:
 | overall width (along the front) | 0.93 | same |
 | overall depth (front to back) | 0.48 | same |
 | straps over the lid | 7 | same ("sieben Scharnierbänder") |
-| straps round the body | 6 long, front to back under the bottom, and 4 per side | same, and the side photo |
+| straps round the body | 7 front to back under the bottom: 6 full height, the middle one cut short under the lock; and 4 per side | same, and the side photo |
 | padlock hasps | 3, and one for the lock | same ("Schmetterlingsschloss und drei Vorhängeschlösser") |
 | carrying rings | 2 per side | same |
 | body width | 0.895 | scaled from the front photo, lid = 0.93 |

@@ -77,7 +77,8 @@ const HALF: readonly Vec2[] = [
 const LINES = [
   [0, 0.012, 0.09, 0.18, 0.27, 0.36, 0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.988, 1],
   [0, 0.25, 0.5, 0.75, 1],
-  [0, 1],
+  // The edge bows out 10 mm: its middle stays, or the `edge` socket hangs in the air.
+  [0, 0.5, 1],
 ] as const;
 /** Rows from neck to weld, and from weld to edge. */
 const BODY_ROWS = [
@@ -188,17 +189,14 @@ function eye(lod: Lod): Mesh {
   const half = EYE.filter(
     (_, i) => lod === 0 || (lod === 1 ? i % 2 === 0 || i === 1 : [1, 4, 7].includes(i)),
   );
+  // From the back round by −Z: (next in the loop) × (up the haft) points out of the wall.
   const loop: Vec2[] = [
-    ...half,
-    ...half
-      .filter(([, z]) => z > 0)
-      .map(([y, z]): Vec2 => [y, -z])
-      .reverse(),
+    ...half.map(([y, z]): Vec2 => [y, 0 - z]),
+    ...half.filter(([, z]) => z > 0).reverse(),
   ];
   const lug = (y: number): number => Math.max(0, 1 - Math.abs(y - 0.001) / 0.0125);
   const level = (k: number, y: number): number =>
     k < 0 ? -0.0175 - 0.0115 * lug(y) : 0.0185 + 0.0065 * lug(y);
-  // Y × Z along the loop has to turn left of +X: rows go up the haft.
   const row = (inset: number, up: number, ease: number): Stitch[] => {
     let around = 0;
     const pts = [...loop, loop[0] ?? [0, 0]];

@@ -19,8 +19,8 @@ import {
 } from '@developerz.ai/ts23d';
 import { assertQaPass } from '@developerz.ai/ts23d/testing';
 import { KNEEL, WALK } from './motion.ts';
-import { FOOT, HIP, LEG, RAMS, SIDES, type Side, tag } from './plan.ts';
-import { moved, posed } from './posed.ts';
+import { HIP, LEG, RAMS, SIDES, type Side, tag } from './plan.ts';
+import { corners, meshOf, moved, posed } from './posed.ts';
 import { walker_mech } from './walker_mech.ts';
 
 const near = compile(walker_mech, { lod: 1 });
@@ -45,7 +45,7 @@ const at = (
 /** The posed machine as one static asset: named groups of parts, ready to measure. */
 function still(asset: CompiledAsset, clip: string, time: number, groups: Record<string, RegExp>) {
   const w = posed(asset, clip, time);
-  const meshOf = (r: RegExp): Mesh =>
+  const all = (r: RegExp): Mesh =>
     merge(
       asset.parts.flatMap((p) => (p.mesh && r.test(p.name) ? [moved(p.mesh, at(w, p.name))] : [])),
     );
@@ -56,7 +56,7 @@ function still(asset: CompiledAsset, clip: string, time: number, groups: Record<
         kind: 'prop',
         budget: { triangles: [999999, 999999, 999999] },
         build(ctx) {
-          for (const [name, r] of Object.entries(groups)) ctx.part(name, meshOf(r));
+          for (const [name, r] of Object.entries(groups)) ctx.part(name, all(r));
         },
       }),
       { lod: 0 },
@@ -88,14 +88,11 @@ describe('walker_mech', () => {
 
   it('lifts the other foot clear of the ground', () => {
     for (const s of SIDES) {
-      const sole = near.parts.find((p) => p.name === `pads_${tag(s)}`)?.mesh;
-      const heights = TIMES.filter((t) => !planted(s, t)).map((t) => {
-        const m = sole ? moved(sole, at(posed(near, 'walk', t), `pads_${tag(s)}`)) : null;
-        let low = 9;
-        for (let i = 2; m && i < m.positions.length; i += 3)
-          low = Math.min(low, m.positions[i] ?? 9);
-        return low;
-      });
+      const pads = `pads_${tag(s)}`;
+      const sole = meshOf(near, pads);
+      const heights = TIMES.filter((t) => !planted(s, t)).map((t) =>
+        Math.min(...corners(moved(sole, at(posed(near, 'walk', t), pads))).map((p) => p[2])),
+      );
       expect(Math.min(...heights)).toBeGreaterThan(-0.002);
       expect(Math.max(...heights)).toBeGreaterThan(0.2);
     }
@@ -110,7 +107,8 @@ describe('walker_mech', () => {
       return m.mass > 0 ? [{ name: p.name, kg: m.mass, middle: m.centerOfMass }] : [];
     });
     const total = weights.reduce((sum, w) => sum + w.kg, 0);
-    /** Smallest distance from the centre of mass to an edge of the only sole on the ground. */
+    /** Smallest distance from the centre of mass to the edge of what the standing foot touches the
+     *  ground with: its cleats, not the toe and heel that turn up beyond them. */
     const margin = (batteryRolls: boolean): number => {
       let least = 9;
       for (const t of TIMES) {
@@ -125,10 +123,13 @@ describe('walker_mech', () => {
           x += (c[0] * p.kg) / total;
           y += p.name === 'battery' && !batteryRolls ? 0 : (c[1] * p.kg) / total;
         }
-        const foot = at(w, `foot_${tag(s)}`).at;
-        const inwards = s * (foot[1] - y);
-        const [ahead, behind] = [foot[0] + FOOT.front - x, x - foot[0] - FOOT.rear];
-        least = Math.min(least, ahead, behind, FOOT.inner - inwards, inwards + FOOT.outer);
+        // The cleats are bars of one length straight across the foot: their hull is a rectangle.
+        const pads = `pads_${tag(s)}`;
+        const down = corners(moved(meshOf(lod0, pads), at(w, pads))).filter((p) => p[2] < 0.002);
+        for (const [k, c] of [x, y].entries()) {
+          const along = down.map((p) => p[k] ?? 0);
+          least = Math.min(least, c - Math.min(...along), Math.max(...along) - c);
+        }
       }
       return least;
     };
@@ -136,6 +137,30 @@ describe('walker_mech', () => {
     // Bolted down in the middle the battery would let it fall: that is what the rails are for.
     expect(margin(false)).toBeLessThan(0);
   }, 60_000);
+
+  it('has a steel pin in the bone at both ends of every ram, where the motion thinks it is', () => {
+    const rest = posed(near, 'stand', KNEEL.seconds);
+    for (const r of RAMS)
+      for (const s of SIDES)
+        for (const [bone, [x, z]] of [
+          [r.on, r.from],
+          [r.pushes, r.to],
+        ] as const) {
+          const mesh = { hull: 'bridge', thigh: 'thigh_box', shin: 'shin_box', foot: 'ankle' }[
+            bone
+          ];
+          const part = bone === 'hull' ? mesh : `${mesh}_${tag(s)}`;
+          // Nothing but the pin itself comes this close to its middle line.
+          const round = corners(moved(meshOf(near, part), at(rest, part))).filter(
+            (p) => p[1] * s > 0 && dmath.hypot(p[0] - x, p[2] - z) < 0.04,
+          );
+          expect(round.length).toBeGreaterThan(8);
+          for (const [k, c] of [[0, x] as const, [2, z] as const]) {
+            const along = round.map((p) => p[k]);
+            expect(Math.abs((Math.min(...along) + Math.max(...along)) / 2 - c)).toBeLessThan(0.001);
+          }
+        }
+  });
 
   it('keeps every rod on its pin and inside its barrel, walking and kneeling', () => {
     const rides = { hull: 'hull', thigh: 'thigh', shin: 'shin', foot: 'foot' } as const;
@@ -189,6 +214,7 @@ describe('walker_mech', () => {
         ['load', `shin_${n}`] as const,
         ['load', `foot_${n}`] as const,
         ['thigh_l', `foot_${n}`] as const,
+        ['thigh_r', `foot_${n}`] as const,
         ['battery', `thigh_${n}`] as const,
       ]),
       ['cab', 'load'],
@@ -219,15 +245,11 @@ describe('walker_mech', () => {
 
   it('leaves the cab door free to swing: it turns on its own hinge pins and meets nothing', () => {
     const w = posed(near, 'stand', KNEEL.seconds);
-    const part = (name: string): Mesh => {
-      const m = near.parts.find((p) => p.name === name)?.mesh;
-      if (!m) throw new Error(`no mesh '${name}'`);
-      return m;
-    };
-    const names = ['cab', 'bridge', 'hip_ram_tube_l', 'thigh_box_l'];
-    const round = merge(names.map((name) => moved(part(name), at(w, name))));
+    const names = ['cab', 'cab_glass', 'bridge', 'hip_ram_tube_l', 'thigh_box_l'];
+    const round = merge(names.map((name) => moved(meshOf(near, name), at(w, name))));
+    const whole = merge([meshOf(near, 'door_leaf'), meshOf(near, 'door_glass')]);
     const into = (deg: number): number => {
-      const leaf = place(part('door_leaf'), {
+      const leaf = place(whole, {
         yaw: (deg * Math.PI) / 180,
         at: at(w, 'door').at,
       });

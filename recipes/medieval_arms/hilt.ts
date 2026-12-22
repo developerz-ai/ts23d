@@ -24,6 +24,8 @@ export const HILT = {
   pommel: { x: -0.1213, r: 0.0293 },
   end: -0.152,
   guard: 0.14,
+  /** Middle of the guard along X. */
+  guardX: -0.005,
 } as const;
 
 type Lod = 0 | 1 | 2;
@@ -48,7 +50,7 @@ export function guard(rng: Rng, lod: Lod): Mesh {
   all.push(end);
   const rings = all.map((y): Vec3[] => {
     const s = Math.abs(y) / end;
-    const x = -0.005 + 0.021 * s * s * (0.8 + 0.2 * s);
+    const x = HILT.guardX + 0.021 * s * s * (0.8 + 0.2 * s);
     const slope = (0.021 / end) * (1.6 * s + 0.6 * s * s) * Math.sign(y);
     const len = dmath.hypot(1, slope);
     // In-plane normal of the arm, towards the point of the blade.
@@ -174,7 +176,8 @@ export function pommel(rng: Rng, lod: Lod): Mesh {
         const off = Math.min(a, Math.PI * 2 - a);
         // The hollow runs out in a small point towards the grip.
         const lip = lod === 0 && r > 0.019 && r < 0.023 ? 0.0016 * Math.max(0, 1 - off / 0.24) : 0;
-        const dent = lod === 0 && r > 0.02 ? 0.00022 * wander(k * 0.01, 0.03, seed) : 0;
+        const dent =
+          lod === 0 && r > 0.02 ? 0.00022 * wander((k % segments) * 0.01, 0.03, seed) : 0;
         const d = r + lip + dent;
         const p: Vec3 = [x + d * dmath.cos(a), d * dmath.sin(a), z];
         const m: Vec2 = round

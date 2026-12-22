@@ -47,15 +47,15 @@
     },
     "technical": {
       "score": 9,
-      "reason": "QA clean, one draw, 7.0k / 786 / 158 triangles.",
+      "reason": "QA clean, one draw, 7.0k / 786 / 194 triangles.",
       "fixes": [
-        "none of substance; a few back faces inside the eye could go"
+        "none of substance"
       ]
     }
   },
   "renders": {
-    "hero.png": "ced6a600cbb1239e98b7cdcbfa0145e30c87bf1521e28068168a1c3e9b2dedea",
-    "sheet.png": "33924fe9a4004cc32aeaa51987437ff4ffed914206329a24cd5130cf1640efd9",
+    "hero.png": "7c76ee018743e72d471a8f699d31a95fee1c2a0df58661a45c54e7a0c94ec980",
+    "sheet.png": "fe0fb5822e32640c0bde57507b592e1c4167224aa499cd9a8dcd3e1c3e85e0fd",
     "raking.png": "ead5be9da0c5161408997d2ae22af57527afb530bee4472467b08f453cbaede1",
     "raking_detail.png": "a9667d78742bfbebfb81ecdbec4d499d1b52a9ebc12af8c4bd4fd6d6fdc04347",
     "lods.png": "edbdaa213b5df52f14be3e40232efbce054182ba1b67783bc3914325cdc36a3c",

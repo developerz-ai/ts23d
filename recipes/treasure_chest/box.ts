@@ -1,9 +1,9 @@
 // The box in wood: four planks and a floor, and the till at the left end with its little lid.
 
-import { type Mesh, merge, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
+import { box, type Mesh, merge, type Vec2, type Vec3, weightedNormals } from '@developerz.ai/ts23d';
 import { OAK, REED } from './materials.ts';
-import { BACK_STRAPS, BODY, cloud, END_STRAPS, FRONT_STRAPS, STRAP } from './plan.ts';
-import { type Corner, plank, reeded, rounded } from './wood.ts';
+import { BACK_STRAPS, BODY, cloud, END_STRAPS, FRONT_STRAPS, MORTISE, STRAP } from './plan.ts';
+import { type Corner, plank, reeded, rounded, type Skin } from './wood.ts';
 
 const HALF = BODY.width / 2;
 export const smooth01 = (t: number): number => {
@@ -54,6 +54,34 @@ export function besideStraps(
 
 const near = (v: number, edge: number, w: number): number => 1 - smooth01(Math.abs(v - edge) / w);
 
+const DARK: Vec3 = [0.012, 0.01, 0.009];
+
+/** The front's outside face, corners from the bottom up, with the mortise's mouth left open in it. */
+function mouth(face: readonly Corner[], oak: Skin): Corner[] {
+  const [low, plain, high] = face;
+  if (!low || !plain || !high) return [...face];
+  const [y, z] = [MORTISE.y, MORTISE.z];
+  const from = (up: number): Corner => ({
+    p: [plain.p[0], up],
+    skin: { ...oak, v: (oak.v ?? 0) + up - plain.p[1] },
+  });
+  const open = { ...from(z[0]), inlays: [{ from: y[0], to: y[1], skin: null }] };
+  return [low, plain, open, from(z[1]), high];
+}
+
+/** The mortise from within, black: no light gets into a lock. */
+function mortise(): Mesh {
+  const [y, z] = [MORTISE.y, MORTISE.z];
+  const solid = box({
+    size: [MORTISE.depth, y[1] - y[0], z[1] - z[0]],
+    at: [BODY.front - MORTISE.depth / 2, (y[0] + y[1]) / 2, z[0]],
+    color: DARK,
+    omit: ['front'],
+  });
+  // The list backwards is every triangle turned over: the walls face the opening.
+  return weightedNormals({ ...solid, indices: solid.indices.toReversed() }, { hardAngle: 30 });
+}
+
 export function boxWood(lod: number): Mesh {
   const r = lod === 0 ? 0.0035 : lod === 1 ? 0.003 : 0;
   const { back, front, bottom, top, wall, floor } = BODY;
@@ -76,10 +104,10 @@ export function boxWood(lod: number): Mesh {
         Math.abs((section[(k + 1) % section.length]?.p[0] ?? 0) - outer) < 1e-9,
     );
     const [a, b] = [section[i], section[(i + 1) % section.length]];
+    const planed = a && b ? reeded(a.p, b.p, REED, oak) : [];
+    const outside = face === 1 ? mouth(planed, oak) : planed;
     const corners: Corner[] =
-      far || !a || !b
-        ? section
-        : [...section.slice(0, i), ...reeded(a.p, b.p, REED, oak), ...section.slice(i + 1)];
+      far || !a || !b ? section : [...section.slice(0, i), ...outside, ...section.slice(i + 1)];
     return plank({
       section: corners,
       stations: besideStraps(-HALF, HALF, straps, lod),
@@ -141,6 +169,7 @@ export function boxWood(lod: number): Mesh {
     end(1),
     end(-1),
     ...inside,
+    ...(far ? [] : [mortise()]),
   ]);
 }
 

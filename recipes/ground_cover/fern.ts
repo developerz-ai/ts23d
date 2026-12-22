@@ -1,7 +1,7 @@
 // Male fern (Dryopteris filix-mas): one crown of fronds in a shuttlecock, the outer ones arching
 // over to the ground, each narrowing to both ends. LOD0 hangs every pinna as its own cut card on
 // a bent rachis; LOD1 folds a painted half-frond down each side of a bent spine; LOD2 keeps
-// six fronds at six triangles each. Croziers (unrolled young fronds) stand in the middle.
+// six fronds (five of the young fern's eight) at six triangles each. Croziers (unrolled young fronds) stand in the middle.
 
 import {
   type BuildContext,
@@ -18,6 +18,7 @@ import {
   cellUv,
   FROND,
   FROND_CELLS,
+  FROND_PAIRS,
   frondOutline,
   PINNA,
   PINNA_CELLS,
@@ -41,8 +42,9 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 /** Share of a frond that is bare stalk below the lowest pinna. */
 const STALK = 0.13;
-/** The six fronds LOD2 keeps: two upright inner ones and the outermost four, which neighbour each other
- *  in golden-angle order and so stand all round the crown. Drawn wider, for the ones left out. */
+/** The fronds LOD2 keeps: two upright inner ones and the outermost four, which neighbour each other in
+ *  golden-angle order and so stand all round the crown (of eight, one is both: five). Drawn wider, for
+ *  the ones left out. */
 const FAR_INNER: readonly number[] = [1, 4];
 const FAR_OUTER = 4;
 const FAR_WIDE = 1.35;
@@ -269,12 +271,19 @@ export function fern(ctx: BuildContext, p: FernParams): void {
     }
     const c = new Cards(0.45, heart);
     const uv = cellUv(FROND, FROND_CELLS);
+    // The cells painted with as many pinnae as this fern has, or the nearest count.
+    const miss = FROND_PAIRS.map((n) => Math.abs(n - p.pairs));
+    const cells = miss.flatMap((d, i) => (d === Math.min(...miss) ? [i] : []));
     const far = (i: number): boolean => FAR_INNER.includes(i) || i >= fronds.length - FAR_OUTER;
     const kept = lod === 1 ? fronds : fronds.filter((_, i) => far(i));
     for (const f of kept)
       folded(
         c,
-        lod === 1 ? f : { ...f, width: f.width * FAR_WIDE },
+        {
+          ...f,
+          width: lod === 1 ? f.width : f.width * FAR_WIDE,
+          cell: cells[f.cell % cells.length] ?? 0,
+        },
         lod === 1 ? 4 : 2,
         lod === 2,
         uv,

@@ -622,6 +622,16 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D852 | Two heads with different chins shared one scalp | the cache key missed the chin height | `recipes/_lib/face/hair-beard.test.ts` | shipped |
 | D853 | A hull's stern section climbed over its own deck and came back down, so its waterline was cut at the wrong height | deadrise was checked amidships only, not where the hull gets shallow | `src/kinds/hull.test.ts` | shipped |
 | D854 | A corrected material could move to another row while older meshes still pointed at the first | a failed definition could be replaced by one with another `row` or `spanMetres` | `src/material/graph-check.test.ts` | shipped |
+| D879 | The exported walker floated 2.4 m up and its rods left their pins | clip translations were written as absolute places, the export adds the rest position again; the tests read the compiled tracks | `recipes/walker_mech/walker_mech.test.ts` samples the exported GLB | shipped |
+| D880 | A seat stuck out of the rear window | `connections` accepts any contact, glass included | `recipes/walker_mech/fit.test.ts` | shipped |
+| D881 | A slit beside a sloping window | the pane was grown away from the mean of its corners, not by its edges | `recipes/walker_mech/fit.test.ts` | shipped |
+| D882 | The axe's eye was invisible from behind | its loop was wound against its rows, so every face pointed inwards | `recipes/medieval_arms/medieval_arms.test.ts` | shipped |
+| D883 | The axe's strike socket hung in the air at LOD2 | the far edge lost its middle point | `recipes/medieval_arms/medieval_arms.test.ts` | shipped |
+| D884 | Rings floated beside the chest at LOD2, a hinge flickered at LOD1 | the eyes were dropped and the rings kept; a full barrel was drawn over the moving knuckle | `recipes/treasure_chest/treasure_chest.test.ts` | shipped |
+| D885 | The street lamp's basket was invisible from outside | its triangles were wound inwards | `recipes/street_furniture/assembled.test.ts` | shipped |
+| D886 | Daylight at the lamp's joints, slats and letters that hover at LOD1 and LOD2 | neighbouring rings with other side counts or heights; contact was checked at LOD0 alone | `recipes/street_furniture/assembled.test.ts` | shipped |
+| D887 | Seed heads of a grass jumped at the LOD switch | all culms shared one random stream with their spikelets | `recipes/ground_cover/ground_cover.test.ts` | shipped |
+| D888 | A face near the border of a texture row disappeared | rows were picked with a coarser tolerance than the cut | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

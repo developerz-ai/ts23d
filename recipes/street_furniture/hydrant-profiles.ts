@@ -33,17 +33,18 @@ export const BRIM: readonly Row[] = [
   [5.45, 23.35, 0],
   [5, 23.85, 1],
   [4.85, 24.4, 0],
-  [4.6, 24.75, 2],
+  [4.52, 24.75, 2],
 ];
 export const DOME: readonly Row[] = [
-  [4.6, 24.6, 2],
+  [4.72, 24.5, 2],
   [4.45, 25.6, 0],
   [3.95, 26.7, 1],
   [3.1, 27.75, 0],
   [2.35, 28.3, 2],
 ];
 export const CROWN: readonly Row[] = [
-  [2.5, 28.1, 2],
+  [2.6, 28.1, 0],
+  [2.38, 28.3, 2],
   [2.3, 28.6, 0],
   [1.65, 28.75, 1],
   [1.55, 29.1, 0],
@@ -51,7 +52,7 @@ export const CROWN: readonly Row[] = [
 ];
 /** Cap of the 4½ in outlet, along its axis from the barrel's own axis. */
 export const STEAMER_NECK: readonly Row[] = [
-  [3.3, 3.2, 2],
+  [3.3, 2.2, 1],
   [3.15, 4.7, 1],
 ];
 export const STEAMER_CAP: readonly Row[] = [
@@ -60,15 +61,15 @@ export const STEAMER_CAP: readonly Row[] = [
   [3.68, 5.35, 1],
   [3.2, 6.05, 0],
   [2.35, 6.35, 1],
+  [1.3, 6.47, 1],
 ];
 export const STEAMER_BOSS: readonly Row[] = [
-  [2.6, 6.2, 1],
-  [1.45, 6.45, 0],
+  [1.47, 6.3, 1],
   [1.35, 6.85, 1],
   [0.6, 6.95, 2],
 ];
 export const HOSE_NECK: readonly Row[] = [
-  [2.05, 3.2, 1],
+  [2.05, 2.8, 1],
   [1.9, 5.15, 1],
 ];
 export const HOSE_CAP: readonly Row[] = [
@@ -77,17 +78,17 @@ export const HOSE_CAP: readonly Row[] = [
   [2.25, 5.75, 1],
   [1.85, 6.75, 0],
   [1.35, 7.1, 1],
+  [1, 7.21, 1],
 ];
 export const HOSE_BOSS: readonly Row[] = [
-  [1.5, 6.9, 1],
-  [1.15, 7.2, 0],
+  [1.17, 7.05, 1],
   [1.05, 7.75, 1],
   [0.6, 7.85, 2],
 ];
 
 /** Far outlets, each one closed run from the barrel to the nut's tip. */
 export const FAR_STEAMER: readonly Vec2[] = [
-  [3.3, 3.4],
+  [3.3, 2.2],
   [3.65, 4.7],
   [3.5, 5.6],
   [1.3, 6.6],
@@ -95,7 +96,7 @@ export const FAR_STEAMER: readonly Vec2[] = [
   [0, 8.05],
 ];
 export const FAR_HOSE: readonly Vec2[] = [
-  [2.1, 3.2],
+  [2.1, 2.8],
   [2.2, 5.6],
   [1.2, 7.2],
   [0.75, 9],

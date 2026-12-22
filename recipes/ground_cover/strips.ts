@@ -176,9 +176,11 @@ export const FROND_CELLS = 4;
 export const frondOutline = (a: number): number =>
   dmath.pow(dmath.sin(Math.PI * dmath.pow(clamp(0.13 + 0.87 * a), 1.25)), 0.75);
 
-/** Half a frond for the lower LODs: 24 pinnae standing off the rachis, their lobes only hinted. */
-const frond: CellPaint = (a, v, n) => {
-  const pairs = 24;
+/** Pinnae a side in each cell: the grown fern's count and the young one's, two cells of each. */
+export const FROND_PAIRS = [24, 24, 20, 20] as const;
+/** Half a frond for the lower LODs: its pinnae stand off the rachis, their lobes only hinted. */
+export const frond: CellPaint = (a, v, n, cell) => {
+  const pairs = FROND_PAIRS[cell] ?? 24;
   const reach = frondOutline(a) * 0.98;
   const u = a * pairs - 1.1 * v;
   const c = Math.abs(u - Math.floor(u) - 0.5) * 2;

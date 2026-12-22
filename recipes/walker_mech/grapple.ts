@@ -163,11 +163,17 @@ export function grapple(lod: Lod): Mesh {
       color: [0.86, 0.87, 0.9],
       strip: 'chrome',
     }),
-    ...[ry, -ry].map((y) =>
+    // The left claw is a pair of blades, the right one runs between them.
+    ...(
+      [
+        [ry, 0.092],
+        [-ry, 0.055],
+      ] as const
+    ).map(([y, half]) =>
       turned(
         [
-          [0.045, -0.055],
-          [0.045, 0.055],
+          [0.045, -half],
+          [0.045, half],
         ],
         [0, y, rz],
         { color: COLOR.steel, lod, board: STEEL, axis: 'x', segments: [16, 8, 6] },

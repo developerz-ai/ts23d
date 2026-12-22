@@ -279,11 +279,7 @@ export function knuckles(o: {
       uv: 'metres',
     });
   if (o.which === 'middle') return roll(0, third - gap * 2, o.radius);
-  // Far off it is one barrel; near, the pin runs through all three with its ends peened over.
-  if (o.segments < 8) return roll(0, o.width, o.radius);
-  return merge([
-    roll(-third, third, o.radius),
-    roll(third, third, o.radius),
-    roll(0, o.width + 0.006, o.radius * 0.5),
-  ]);
+  const pair = [roll(-third, third, o.radius), roll(third, third, o.radius)];
+  // Near, the pin runs through all three with its ends peened over.
+  return merge(o.segments < 8 ? pair : [...pair, roll(0, o.width + 0.006, o.radius * 0.5)]);
 }

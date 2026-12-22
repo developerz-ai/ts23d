@@ -99,8 +99,8 @@ export const SLAT = defineMaterial({
   sources: ['https://klynchandsons.com/central-park-settee/'],
 });
 
-/** Hole pitch and diameter, metres. The street basket's sheet is nearer 5 mm; at that pitch a
- *  hole is under three texels and shimmers, so the pattern is enlarged and stays round. */
+/** Hole pitch and diameter, metres. The real spacing is not published; this is the finest the strip
+ *  draws round. At 5 mm a hole is under three texels and shimmers. */
 export const HOLE = { pitch: 0.008, diameter: 0.0051 } as const;
 /** The painted rows between the strip's padded edges hold exactly eight rows of holes. */
 const ROWS = 8;

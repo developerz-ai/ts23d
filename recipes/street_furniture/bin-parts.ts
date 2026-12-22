@@ -102,39 +102,71 @@ const BENDS: readonly Vec2[] = [
   [skinR(BAND_Z - 0.05) + STRAP_T, BAND_Z - 0.05],
 ];
 
+/** Axis to the middle of a side of the far drum, for a radius of 1: it has a side for every strap. */
+const FLAT = dmath.cos(Math.PI / STRAPS);
+
 /** One flat strap at bearing 0: up the drum, then a kink out and over the band's lower edge. */
 export function strap(lod: number): Mesh {
   const line: readonly Vec2[] =
     lod === 2
       ? // Flat on the drum all the way: a far strap is a pale stripe, never a line beside the drum.
         [
-          [SKIN[0][0] + 0.002, 0],
-          [SKIN[1][0] + 0.002, BAND_Z],
+          [FLAT * SKIN[0][0] + 0.0004, 0],
+          [FLAT * SKIN[1][0] + 0.0004, BAND_Z],
         ]
       : [[BIN.bottom, 0], ...(lod === 0 ? BENDS : BENDS.slice(-1)), [BIN.top, BAND_Z + 0.006]];
   const r = stripRect(ENAMEL);
   const mb = new MeshBuilder();
-  // Front, two sides and (up close) the back, which shows through the holes.
-  const faces = STRAP_FACES.slice(0, [4, 3, 1][lod]);
-  let run = 0;
-  for (let i = 0; i + 1 < line.length; i++) {
-    const lo: Vec2 = line[i] ?? [0, 0];
-    const hi: Vec2 = line[i + 1] ?? lo;
+  // Front, two sides and the back, which shows where the strap leans off the drum.
+  const faces = STRAP_FACES.slice(0, lod === 2 ? 1 : 4);
+  // Outward normal (radial, up) of each straight run, and at each bend the mitre both runs share.
+  const out = line.slice(1).map((hi, i): Vec2 => {
+    const lo = line[i] ?? hi;
     const len = dmath.hypot(hi[0] - lo[0], hi[1] - lo[1]);
-    const [tx, tz] = [(hi[0] - lo[0]) / len, (hi[1] - lo[1]) / len];
+    return [(hi[1] - lo[1]) / len, (lo[0] - hi[0]) / len];
+  });
+  const mitre = line.map((_, i): Vec2 => {
+    const a = out[Math.max(0, i - 1)] ?? [1, 0];
+    const b = out[Math.min(out.length - 1, i)] ?? a;
+    const k = 1 + a[0] * b[0] + a[1] * b[1];
+    return [(a[0] + b[0]) / k, (a[1] + b[1]) / k];
+  });
+  const v = (q: Vec2): number => 0.3 + ((q[1] + q[0]) / STRAP_W) * 0.18;
+  const put = (q: Vec2, i: number, n: Vec3, u: number): number => {
+    const [e, m] = [line[i] ?? [0, 0], mitre[i] ?? [1, 0]];
+    return mb.vertex({
+      p: [e[0] + q[0] * m[0], q[1], e[1] + q[0] * m[1]],
+      n,
+      uv: [r.u0 + (u / r.metres) * (r.u1 - r.u0), r.v0 + v(q) * (r.v1 - r.v0)],
+      color: GREEN,
+    });
+  };
+  let run = 0;
+  out.forEach(([nx, nz], i) => {
+    const [lo, hi] = [line[i] ?? [0, 0], line[i + 1] ?? [0, 0]];
+    const end = run + dmath.hypot(hi[0] - lo[0], hi[1] - lo[1]);
     for (const [a, b, n] of faces) {
-      const nrm: Vec3 = [n[0] * tz, n[1], -n[0] * tx];
-      const v = (y: number): number => 0.3 + (y / STRAP_W) * 0.18;
-      const put = (q: Vec2, e: Vec2, u: number): number =>
-        mb.vertex({
-          p: [e[0] + q[0] * tz, q[1], e[1] - q[0] * tx],
-          n: nrm,
-          uv: [r.u0 + (u / r.metres) * (r.u1 - r.u0), r.v0 + v(q[1] + q[0]) * (r.v1 - r.v0)],
-          color: GREEN,
-        });
-      mb.quad(put(a, lo, run), put(b, lo, run), put(b, hi, run + len), put(a, hi, run + len));
+      const nrm: Vec3 = [n[0] * nx, n[1], n[0] * nz];
+      mb.quad(
+        put(a, i, nrm, run),
+        put(b, i, nrm, run),
+        put(b, i + 1, nrm, end),
+        put(a, i + 1, nrm, end),
+      );
     }
-    run += len;
+    run = end;
+  });
+  // The sawn top end, which stands free of the band.
+  if (lod < 2) {
+    const [top, up]: [number, Vec3] = [line.length - 1, [0, 0, 1]];
+    const corners: readonly Vec2[] = [
+      [0, -W],
+      [0, W],
+      [-STRAP_T, W],
+      [-STRAP_T, -W],
+    ];
+    const [a = 0, b = 0, c = 0, e = 0] = corners.map((q) => put(q, top, up, run));
+    mb.quad(a, b, c, e);
   }
   return mappedOnto(mb.build(), ENAMEL);
 }

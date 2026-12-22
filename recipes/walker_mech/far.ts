@@ -248,7 +248,7 @@ export function farSole(): Mesh {
     ...SIDES.map((s) =>
       block([0.32, wide, 0.06], [s * (FOOT.front - 0.16), middle, low + 0.03], MUDDY),
     ),
-    block([0.62, 0.9, 0.07], [0, -0.28, low + 0.1], MUDDY),
+    block([0.62, 0.9, 0.08], [0, -0.28, low + 0.095], MUDDY),
   ]);
 }
 

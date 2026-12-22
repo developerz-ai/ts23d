@@ -4,25 +4,28 @@
 import { type Mesh, merge, place, type Vec3 } from '@developerz.ai/ts23d';
 import { hose } from './fittings.ts';
 import { block, COLOR, plate, turned } from './kit.ts';
-import type { Lod } from './plan.ts';
 
 /** Where the operator's hips are. */
 export const SEAT: Vec3 = [0.94, 0, 2.27];
 
-export function interior(lod: Lod): Mesh {
+/** Near LODs only: from far away the cab is one dark block. */
+export function interior(lod: 0 | 1): Mesh {
   const dark = { color: COLOR.dark, lod };
   const cloth = { color: [0.06, 0.062, 0.068] as Vec3, lod, bevel: 0.03 };
   const [x, , z] = SEAT;
   const cushion = block([0.46, 0.46, 0.11], [x, 0, z - 0.06], cloth);
+  // Nearly upright: the rear window is right behind it.
   const back = place(block([0.11, 0.44, 0.6], [0, 0, 0.3], cloth), {
-    pitch: -0.14,
-    at: [x - 0.21, 0, z - 0.02],
+    pitch: -0.05,
+    at: [x - 0.17, 0, z - 0.02],
   });
-  if (lod === 2) return merge([cushion, back]);
-  const head = place(block([0.08, 0.26, 0.17], [0, 0, 0], cloth), {
-    pitch: -0.14,
-    at: [x - 0.315, 0, z + 0.7],
-  });
+  const head = [
+    place(block([0.08, 0.26, 0.17], [0, 0, 0], cloth), {
+      pitch: -0.05,
+      at: [x - 0.206, 0, z + 0.7],
+    }),
+    ...[0.07, -0.07].map((y) => block([0.018, 0.018, 0.2], [x - 0.202, y, z + 0.6], dark)),
+  ];
   const base = [
     block([0.36, 0.36, 0.05], [x - 0.01, 0, z - 0.14], dark),
     ...[0.09, 0.15, 0.21].map((d) => block([0.3, 0.3, 0.035], [x - 0.01, 0, z - 0.11 - d], dark)),
@@ -69,7 +72,7 @@ export function interior(lod: Lod): Mesh {
         [1.5, -0.35, 2.46],
         [1.41, -0.34, 2.6],
       ],
-      0.012,
+      0.013,
       lod,
       { pipe: true },
     ),
@@ -86,5 +89,5 @@ export function interior(lod: Lod): Mesh {
       [0.78, 2.4, 0.04],
     ],
   });
-  return merge([cushion, back, head, ...base, ...arms, ...pedals, ...screen, locker, console]);
+  return merge([cushion, back, ...head, ...base, ...arms, ...pedals, ...screen, locker, console]);
 }

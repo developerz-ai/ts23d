@@ -119,6 +119,8 @@ function draw(): Drawing {
     }
   };
   const stroke = ({ points, closed }: Line, half: number): void => {
+    /** Millimetres outside the stroke's edge, negative inside it. */
+    const near = new Float32Array(W * H).fill(6);
     points.forEach((a, i) => {
       const b = points[i + 1] ?? (closed ? points[0] : undefined);
       if (!b) return;
@@ -138,10 +140,16 @@ function draw(): Drawing {
           const t = clamp01(((x - a[0]) * dx + (y - a[1]) * dy) / len);
           const d = dmath.hypot(x - a[0] - t * dx, y - a[1] - t * dy) - half;
           const k = y * W + x;
-          line[k] = Math.min(line[k] ?? 6, Math.max(0, d));
-          // A thick stroke (the tail) is body colour inside.
-          if (half > 2 && d < 0) fill[k] = 1;
+          near[k] = Math.min(near[k] ?? 6, d);
         }
+    });
+    near.forEach((d, k) => {
+      if (half <= 2) line[k] = Math.min(line[k] ?? 6, Math.max(0, d));
+      // A thick stroke (the tail) is body colour with a brush line round it, behind what is painted.
+      else if (fill[k] === 0) {
+        line[k] = Math.min(line[k] ?? 6, Math.abs(d));
+        if (d < 0) fill[k] = 1;
+      }
     });
   };
   const animal = (

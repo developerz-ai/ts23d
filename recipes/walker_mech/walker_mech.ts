@@ -62,16 +62,16 @@ function build(ctx: BuildContext): void {
   const frame = near ? bridge(lod) : far.farBridge();
   const cab = near ? cabShell(lod) : far.farCab();
   const power = near ? powerUnit(lod) : far.farPower();
-  const seat = interior(lod);
-  const still = [frame, cab, power, seat];
+  const seat = lod === 2 ? null : interior(lod);
+  const still = [frame, cab, power, ...(seat ? [seat] : [])];
   const sheet = (thick: number) => ({ density: STEEL_KG, shell: thick });
   ctx.part('bridge', own(dim(frame, still), root), { parent: 'hull', ...sheet(0.007) });
   ctx.part('cab', own(dim(cab, still), root), { parent: 'hull', ...sheet(0.003) });
   ctx.part('power', own(dim(power, still), root), { parent: 'hull', density: 700 });
   ctx.group('door', { at: minus(HINGE, root), parent: 'hull' });
   // Far off the cab is one block, and what is inside or see-through is left out.
+  if (seat) ctx.part('interior', own(dim(seat, still), root), { parent: 'hull', density: 300 });
   if (near) {
-    ctx.part('interior', own(dim(seat, still), root), { parent: 'hull', density: 300 });
     ctx.part('cab_glass', own(cabGlass(lod), root), { parent: 'hull', surface: 'glass' });
     ctx.part('lamps', own(lenses(lod), root), { parent: 'hull' });
     ctx.part('door_leaf', own(dim(door(lod), still), HINGE), { parent: 'door', ...sheet(0.003) });

@@ -5,7 +5,7 @@
 import { dmath, type Mesh, merge, type Rng, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
 import type { Board } from '../_lib/surface/sheet-map.ts';
 import { BLACK, PINE, YELLOW } from './materials.ts';
-import { cap, dressed, mix, quilt, type Stitch, smooth01, tinted, wander } from './shape.ts';
+import { along, cap, dressed, mix, quilt, type Stitch, smooth01, tinted, wander } from './shape.ts';
 
 export const SHIELD = {
   radius: 0.445,
@@ -19,6 +19,14 @@ const EDGE = SHIELD.radius - 0.009;
 
 export type Lod = 0 | 1 | 2;
 const TURN = Math.PI * 2;
+
+/** The hole as each LOD cuts it, a polygon: planks and wall share its corners, −Y to +Y, upper half. */
+const HOLE_CORNERS = [24, 12] as const;
+const holeRim = (lod: 0 | 1): Vec2[] =>
+  Array.from({ length: HOLE_CORNERS[lod] / 2 + 1 }, (_, i): Vec2 => {
+    const a = (i / HOLE_CORNERS[lod]) * TURN;
+    return [-SHIELD.hole * dmath.cos(a), SHIELD.hole * dmath.sin(a)];
+  });
 
 /** Half the boards' thickness at distance `r` from the middle. */
 export const halfAt = (r: number): number =>
@@ -107,7 +115,8 @@ function back(rng: Rng, lod: 0 | 1): Mesh {
   const at = joints(rng);
   const n = lod === 0 ? 5 : 1;
   const high = (y: number): number => Math.sqrt(Math.max(0, EDGE * EDGE - y * y));
-  const low = (y: number): number => Math.sqrt(Math.max(0, SHIELD.hole * SHIELD.hole - y * y));
+  const rim = holeRim(lod);
+  const low = (y: number): number => (Math.abs(y) < SHIELD.hole ? along(rim, y) : 0);
   const planks = at.slice(1).map((right, i) => {
     const left = at[i] ?? 0;
     const w = right - left;
@@ -122,9 +131,8 @@ function back(rng: Rng, lod: 0 | 1): Mesh {
     const eased = lod === 0 ? [0.0011 / w, 1 - 0.0011 / w] : [];
     // The hole and the rim are round: a plank needs a line wherever its ends turn fast.
     const round = [EDGE * dmath.cos(Math.PI / 24), EDGE * dmath.cos(Math.PI / 12), 0.875 * EDGE];
-    const bends = [SHIELD.hole, 0.05, 0.03, 0, ...round]
-      .flatMap((y) => [y, -y])
-      .filter((y) => (lod === 0 || Math.abs(y) > 0.3) && y > left + 0.004 && y < right - 0.004)
+    const bends = [...rim.map(([y]) => y), ...round.flatMap((y) => [y, -y])]
+      .filter((y) => y > left + 0.004 && y < right - 0.004)
       .map((y) => (y - left) / w);
     const cuts = [...new Set([0, ...eased, ...inner, ...bends, 1])].sort((a, b) => b - a);
     const half = (side: 1 | -1): Mesh =>
@@ -173,7 +181,7 @@ function farBack(): Mesh {
 
 /** The wall of the hole, and the boards' outer edge under the rawhide. */
 function walls(lod: 0 | 1): Mesh {
-  const n = lod === 0 ? 32 : 12;
+  const n = HOLE_CORNERS[lod];
   const ring = (r: number, out: 1 | -1): Mesh =>
     quilt(
       [0, 1].map((k) =>

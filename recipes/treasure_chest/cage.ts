@@ -1,9 +1,10 @@
 // The iron cage nailed round the box: straps front to back under the floor, bands round the corners,
 // straps on the end walls, staples for the hasps, eyes and rings to carry it by.
 
-import { dmath, type Mesh, merge, type Rng, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
+import { box, dmath, type Mesh, merge, type Rng, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
 import { smooth01 } from './box.ts';
 import { drive, type Knot, knuckles, loop, nailHeads, strap, wire } from './iron.ts';
+import { IRON_RUBBED } from './materials.ts';
 import {
   BACK_STRAPS,
   BANDS,
@@ -224,6 +225,17 @@ function endStraps(s: 1 | -1, rng: Rng, lod: number, nail: Nail): Mesh[] {
           lod === 0 ? 7 : 4,
           RUBBED_TINT,
         ),
+      );
+    // Far off the eye is a stub: without it the ring hangs on nothing.
+    if (!outer && lod === 2)
+      out.push(
+        box({
+          size: [0.0056, 0.0185, 0.0165],
+          at: [x, y + s * 0.00925, RING.z - 0.00825],
+          color: RUBBED_TINT,
+          strip: IRON_RUBBED.rows[0] ?? 'iron',
+          omit: [s > 0 ? 'right' : 'left'],
+        }),
       );
   });
   return out;

@@ -20,8 +20,6 @@ import { drive, type Knot, knuckles, nailHeads, strap, wire } from './iron.ts';
 import { IRON, IRON_RUBBED } from './materials.ts';
 import { BODY, HASP, LOCK_HASP, PLATE, RUBBED_TINT } from './plan.ts';
 
-const DARK: Vec3 = [0.012, 0.01, 0.009];
-
 /** The plate: hammered sheet, a keyhole and the slot for the lock hasp's loop, four nails. */
 export function lockPlate(rng: Rng, lod: number): Mesh {
   const [w, h] = [PLATE.width * 500, PLATE.height * 500];
@@ -65,15 +63,9 @@ export function lockPlate(rng: Rng, lod: number): Mesh {
       ),
     ),
   );
-  // The dark behind the openings: a pocket cut into the plank, not a painted patch.
-  const pocket = box({
-    size: [0.0006, 0.062, 0.062],
-    at: [BODY.front + 0.0001, PLATE.y - 0.008, PLATE.z - 0.034],
-    color: DARK,
-  });
   const plate =
     lod > 0 ? sheet : cutToBoard(sheet, IRON_RUBBED, (p) => [p[1] + 0.4, p[2] - PLATE.z + 0.08]);
-  return merge([lod === 0 ? weightedNormals(plate, { hardAngle: 40 }) : plate, pocket, ...nails]);
+  return merge([lod === 0 ? weightedNormals(plate, { hardAngle: 40 }) : plate, ...nails]);
 }
 
 /** Side view of a hanging hasp: off the lid's edge, then in to stand `off` from the box. */

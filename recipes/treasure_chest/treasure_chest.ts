@@ -63,8 +63,8 @@ function build(ctx: BuildContext, p: { readonly open: boolean }): void {
     if (mesh) ctx.part(`${name}_iron`, mesh, { parent: name });
   };
   const hang = (name: string, y: number, mesh: Mesh): void => {
-    const angle = OPEN_DEG * RAD + restOpen(name);
-    pivot(name, p.open ? place(mesh, { pitch: -angle }) : mesh, knuckle(y), 'lid');
+    const turned = p.open ? place(mesh, { pitch: -(OPEN_DEG * RAD + restOpen(name)) }) : mesh;
+    pivot(name, turned, knuckle(y), 'lid');
   };
   for (const h of HASPS)
     hang(h.name, h.y, hasp({ staple: h.staple, tail: h.tail, seed: seedOf(rng, h.name), lod }));

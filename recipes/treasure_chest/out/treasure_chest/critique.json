@@ -40,22 +40,22 @@
     },
     "lod": {
       "score": 7.5,
-      "reason": "Outline and straps hold at 666 triangles; the oak grain is blurred at LOD2.",
+      "reason": "Outline and straps hold at 706 triangles; the oak grain is blurred at LOD2.",
       "fixes": [
         "average the oak at LOD2 the way the shield does its paint"
       ]
     },
     "technical": {
       "score": 8.5,
-      "reason": "QA clean, 38.4k / 6.0k / 666 triangles, 11 draws because lid, lock and handles move.",
+      "reason": "QA clean, 38.5k / 6.2k / 706 triangles, 11 draws because lid, lock and handles move.",
       "fixes": [
         "merge the two handles when they are not needed as moving parts"
       ]
     }
   },
   "renders": {
-    "hero.png": "23f947e2849099b2359a1f48095344296a0917309382df2d568fcce796115935",
-    "sheet.png": "cdf9c39df4f2c18b6b84c7d483a037b2986645795d0428562f503dfbeebb2e01",
+    "hero.png": "5edce6b49223e05e15a84a1a6f17fb12932ec10422c8a19d9b9bad3e3f6d33d2",
+    "sheet.png": "99e25cff26fe703e91f3646343f4313ae854b801b2b6fad99b7d895742cef245",
     "raking.png": "de7817127870a85a7ffb6ee33da72990a36bc14b2cf25e906f35488d2b472527",
     "raking_detail.png": "e9425247e7cb93af478bca29ea1668c0637f238997817dc8ddee586c9b423b30",
     "lods.png": "668dd9c070cf94cabb5083684725b085fc5471286071c9b4086465d05aaef6b9",

@@ -1,41 +1,42 @@
 {
   "asset": "street_lamp",
   "reviewer": "agent",
-  "overall": 7.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
-      "score": 8.5,
-      "reason": "Acorn globe in four crossing arches over a panelled pedestal: the Central Park lamppost beyond doubt, even as a black shape.",
+      "score": 7.5,
+      "reason": "Acorn globe in four crossing arches over a panelled pedestal names the Central Park lamppost; at 32 px the front outline misses its bound (IoU 0.80), where the arches' tips and the wreath go.",
       "fixes": [
+        "one more station in each far arch",
         "open the arch crotch slightly so the crossing reads from the front"
       ]
     },
     "proportions": {
-      "score": 8.5,
-      "reason": "Every radius and height is read off the city's drawings LP-022 and LUM-005; the 18 in arches and 14 in globe sit within 2 %.",
+      "score": 8,
+      "reason": "Radii and heights are read off the city's drawings LP-022 and LUM-005; the 18 in arches and 14 in globe sit within 2 %.",
       "fixes": [
         "overlay PIC-007 on the column's taper and correct any drift"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Glowing obscuring globe against black iron separates well, but the iron is so dark that the painted leaves and panels only show in raking light; the globe is an even cream.",
+      "score": 6,
+      "reason": "Glowing globe against black iron separates well, but the iron is one flat black: painted leaves and panels only show in raking light, and the globe is an even cream.",
       "fixes": [
         "raise the enamel's edge sheen on the ornament strip",
         "brighten the globe toward its middle so it looks lit from inside"
       ]
     },
     "detail": {
-      "score": 7.5,
-      "reason": "Wreath, leaf coves, panels, vase and capital are all present as painted height; the lapped leaves on the basket are too shallow to see.",
+      "score": 6.5,
+      "reason": "Wreath, leaf coves, panels, vase and capital are present only as painted height; the lapped leaves on the basket are too shallow to see, and there is no calm surface to set them off (rest 0.015).",
       "fixes": [
         "model the wreath's leaf pairs as real relief",
         "deepen the basket leaves"
       ]
     },
     "wear": {
-      "score": 5.5,
-      "reason": "A little dust at the base and nothing else: no chips on the base ring, no streaks under the lantern, no insects or grime in the globe.",
+      "score": 4.5,
+      "reason": "A little dust at the base and nothing else: no chips on the base ring, no streaks under the lantern, no grime in the globe.",
       "fixes": [
         "rust and scuffs on the lower 30 cm",
         "dirt gathered in the bottom of the globe",
@@ -43,43 +44,43 @@
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "LOD2 keeps the lit globe, the four arches and the pedestal at 296 triangles; round arches turn into pointed ones and the ring over the column goes.",
+      "score": 6.5,
+      "reason": "LOD2 keeps the lit globe, the four arches and the pedestal at 296 triangles, all joints closed; round arches turn pointed, the capital becomes a plain cone and the ring over the column goes.",
       "fixes": [
         "one more station in each far arch"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean, 4,942 / 1,494 / 296, two draws because the globe is emissive; LOD0 sits at the top of the prop band.",
+      "score": 7.5,
+      "reason": "QA clean, 4,974 / 1,490 / 296, two draws because the globe is emissive; every LOD sits within 2 % of its budget, with no room for a repair.",
       "fixes": [
         "drop the two hidden rings under the cap plate"
       ]
     }
   },
   "renders": {
-    "hero.png": "087ebe864261e818687fa3bd78129410a80c0d56b06353973814636fe8e5dd9a",
-    "sheet.png": "e0a0f111f09e5d56f0e38d5e3f1272592b2bf4f28b5e7fb026a39677a9d7c9a0",
-    "raking.png": "e1d6de6bc001021427594d0d6c81c79d137c89eef7ee2dd50241d54f0c3d94f0",
-    "raking_detail.png": "1b71a74013c99446b85b25297fd37d6a898391da4721481729fe7b8aa395c51b",
-    "lods.png": "fc485df76cbb47d9bbd2fb1d3aabdf542d8c1a37e516bda0ff2c25c60fe8a6e3",
-    "silhouette.png": "4ff69696d2fcd573021fb9c0eb4735d2c98ce2888f066ba8a4ed4c0ff37b9f31",
-    "value.png": "b3ed25fb7c3c5b0de75c856fa9eedef7256584c9348b8f872793ecc3d8227fbb",
-    "detail.png": "409a661406939c407453e8378d910b6e32abf8f6e935b5c717c1ed7906bd6876"
+    "hero.png": "f9e2b6589acaaddb2092e5c24e36e6604d22bb5bdc72c0f0dc95fe1118f41f74",
+    "sheet.png": "78a3568aab2ddcb2cda7bc93aa0ea41fadb9234b569e1941a817102566d520e2",
+    "raking.png": "1629d199f75ca901fdc59cf9e51d00fce75d91f9fadb6dcde2cf843477057b65",
+    "raking_detail.png": "acdf6e72ce523cd82f35ee73760ef66792b91d2c45305e7e09fcc670b5a28469",
+    "lods.png": "78d0f0e67d9c3efa37e4c051b41b4a1cf675e6a3ad6759dc7c8a3f87e922f450",
+    "silhouette.png": "87e993e9ba0601406beb7b0646df7148125a8f5480ef66863d41e7cf3023f605",
+    "value.png": "6938b8f6e3fce5120bebfe7affdb41a818cb9df2b6ce731336a6fd60dda3adee",
+    "detail.png": "c8375b294fb86aa06f6fd66e4b8b54aded4016601d0b26a940f073b136a58f06"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.796
+        "iou": 0.799
       },
       {
         "view": "side",
-        "iou": 0.936
+        "iou": 0.924
       },
       {
         "view": "3/4",
-        "iou": 0.952
+        "iou": 0.95
       }
     ],
     "focal": {
@@ -93,18 +94,18 @@
       "top": [
         {
           "part": "lantern",
-          "share": 0.704
+          "share": 0.707
         },
         {
           "part": "globe",
-          "share": 0.296
+          "share": 0.293
         }
       ],
       "declared": []
     },
     "rest": {
       "share": 0.015,
-      "spread": 0.288,
+      "spread": 0.287,
       "min": 0.25
     },
     "shape": {
