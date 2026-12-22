@@ -87,6 +87,20 @@ export function thinFilm(k: number, n: number, thickness: number, r2: number, c:
   return Math.max(0, Math.min(1, amp));
 }
 
+/** KHR_materials_iridescence as a look carries it: the film's share, index and thickness (nm). */
+export interface Film {
+  readonly iridescence: number;
+  readonly iridescenceIor: number;
+  readonly iridescenceThickness: number;
+}
+
+/** Normal-incidence reflectance `f0` of channel `k` under the look's thin film, seen at `ndv`. */
+export const filmed = (f0: number, k: number, film: Film, ndv: number): number =>
+  film.iridescence > 0
+    ? f0 +
+      (thinFilm(k, film.iridescenceIor, film.iridescenceThickness, f0, ndv) - f0) * film.iridescence
+    : f0;
+
 /** Refract unit incident `i` (towards the surface) through unit normal `n`, eta = n1/n2. */
 export function refract(
   i: readonly number[],

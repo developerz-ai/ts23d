@@ -156,7 +156,7 @@ export const normalsMatchWinding: Gate = (asset) =>
             code: 'T3D_QA_NORMALS_WINDING',
             part: p.name,
             message: `'${p.name}': ${s.flipped} triangle(s) (${((100 * s.flippedArea) / s.area).toFixed(1)}% of its area) have vertex normals opposing their face — inverted winding, or normals smoothed across a hard crease`,
-            fix: 'split normals at creases (lathe crease angle / weightedNormals hardAngle), or fix the mirrored piece: a negative-scale place() flips winding but not normals',
+            fix: 'split normals at creases (lathe crease angle / weightedNormals hardAngle), or turn the piece whose indices and normals disagree: a mirror by hand (x → −x) turns the winding, so swap two indices of each triangle; place(mesh, { scale: [-1, 1, 1] }) does it for you',
           },
         ]
       : [];

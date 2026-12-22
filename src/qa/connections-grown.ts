@@ -21,7 +21,8 @@ import {
   sub,
 } from './connections-partner.ts';
 import type { Shell } from './connections-shells.ts';
-import { boxGap, epsOf, patch, probeOf, samplesIn, stepOf } from './contact.ts';
+import { boxesWithin, epsOf, ownPatch, probeOf, samplesIn, stepOf } from './contact.ts';
+import { Approach } from './contact-approach.ts';
 import { CONTACT_EPS } from './types.ts';
 
 const SECTORS = 16;
@@ -31,6 +32,10 @@ const GLUED_SHARE = 0.1;
 const CREASE_DEG = 55;
 /** Buried share of the length above which the part is mostly hidden. */
 const BURIED_SHARE = 0.6;
+/** Least and most the root must be buried all round (δ), metres; between them, this share of the
+ *  root's radius. */
+const DELTA: readonly [number, number] = [0.002, 0.02];
+const DELTA_SHARE = 0.1;
 /** Emerge from gum or skin with a natural crease. */
 const NO_FILLET = /(^|_)(tooth|teeth|tusks?|fangs?|claws?)(?=_|\d|$)/;
 
@@ -52,21 +57,31 @@ export function grownIssues(
   const w = word(s.part);
   if (!to && w !== null && word(host.shell.part) === w) return [];
   const parent = host.shell;
-  const q = probeOf(parent);
   // Fine samples: the root ring is a narrow band on long lathe/sweep triangles.
   const S = samplesIn(s, null, 0, Math.max(0.001, stepOf(s) / 3), 6000, 24);
   const size = dmath.norm(([0, 1, 2] as const).map((k) => s.bounds.max[k] - s.bounds.min[k]));
-  const R = Math.max(0.05, size);
   const eps = epsOf(s);
+  const band = Math.max(0.003, eps);
+  const deltaFor = (radius: number): number =>
+    Math.min(DELTA[1], Math.max(DELTA[0], DELTA_SHARE * radius));
+  // Depths are only compared with limits up to 2·band and δ (no root is wider than the piece), so
+  // the parent's skin is searched just past them; a sample farther off reads as that far.
+  const reach = 1.25 * Math.max(2 * band, deltaFor(size));
+  // Normals are read up to `band` off the piece, where the skin is within 3·band.
+  const q = probeOf(parent).near(s.bounds, Math.max(4 * reach, 5 * band) + 1e-6);
+  const skin = new Approach(parent, reach, q);
   const depth = new Float64Array(S.count);
   const at = (i: number): Vec3 => [S.p[i * 3] ?? 0, S.p[i * 3 + 1] ?? 0, S.p[i * 3 + 2] ?? 0];
   let cin: Vec3 = [0, 0, 0];
   let cout: Vec3 = [0, 0, 0];
   let win = 0;
   let wout = 0;
+  let next = 0;
   for (let i = 0; i < S.count; i++) {
+    if (i === next) next = skin.ahead(S, i);
     const p = at(i);
-    const d = q.depth(p, R);
+    const near = Math.min(reach, skin.dist(p[0], p[1], p[2]));
+    const d = skin.inside() ? near : -near;
     depth[i] = d;
     const w = S.w[i] ?? 0;
     if (d > -eps) {
@@ -105,7 +120,6 @@ export function grownIssues(
     }
   }
   // Root radius: median distance from the axis of the samples at the parent's surface.
-  const band = Math.max(0.003, eps);
   const radial: number[] = [];
   for (let i = 0; i < S.count; i++)
     if (Math.abs(depth[i] ?? 0) <= band) {
@@ -114,7 +128,7 @@ export function grownIssues(
     }
   radial.sort((a, b) => a - b);
   const rho = radial[radial.length >> 1] ?? size / 4;
-  const delta = Math.min(0.02, Math.max(0.002, 0.1 * rho));
+  const delta = deltaFor(rho);
   // GLUED: per sector around the axis, the deepest point must be δ inside the parent.
   const deepest = new Float64Array(SECTORS).fill(-Infinity);
   for (let i = 0; i < S.count; i++) {
@@ -155,7 +169,7 @@ export function grownIssues(
       message: `${name} pokes out through the far side of '${parent.part}' (${(far * 1e4).toFixed(1)} cm² of it shows behind the root)`,
       fix: `shorten its root or move it out along ${fmt(axis)} until it ends inside '${parent.part}'`,
     });
-  issues.push(...pokesInto(s, parent, shells, name, eps));
+  issues.push(...pokesInto(s, parent, shells, name));
   const hidden = Number.isFinite(tInMax) ? (tInMax - tMin) / Math.max(1e-6, tMax - tMin) : 0;
   if (hidden > BURIED_SHARE) issues.push(buried(s, parent, name, hidden, cin, size));
   if (!NO_FILLET.test(s.part) && share <= GLUED_SHARE) {
@@ -192,7 +206,7 @@ function crease(
     if (d > -0.0005 || d < -band * 2) continue;
     const r = sub(at(i), cin);
     if (dmath.hypot(dot(r, u), dot(r, v)) < 0.5 * rho) continue;
-    const np = q.normalAt(at(i), Math.max(0.0003, -d / 2), band * 4);
+    const np = q.normalAt(at(i), Math.max(0.0003, -d / 2), -d);
     if (!np) continue;
     const ns: Vec3 = [S.n[i * 3] ?? 0, S.n[i * 3 + 1] ?? 0, S.n[i * 3 + 2] ?? 0];
     angles.push((dmath.acos(Math.max(-1, Math.min(1, dot(ns, np)))) * 180) / Math.PI);
@@ -207,13 +221,12 @@ function pokesInto(
   parent: Shell,
   shells: readonly Shell[],
   name: string,
-  eps: number,
 ): ConnectIssue[] {
   const out: ConnectIssue[] = [];
   for (const o of shells) {
     if (o === parent || o.part === s.part || o.part === parent.part || !o.solid) continue;
-    if (boxGap(s, o) > CONTACT_EPS) continue;
-    const p = patch(s, o, eps, stepOf(s));
+    if (!boxesWithin(s, o, CONTACT_EPS)) continue;
+    const p = ownPatch(s, o);
     if (p.buried > 0.05 * s.area && p.at)
       out.push({
         code: 'T3D_CONNECT_POKE',

@@ -8,6 +8,7 @@ import {
   triangleCount,
   worldMeshes,
 } from '../core/index.ts';
+import { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
 import { cad } from './cad.ts';
 import { chainCross } from './chain-cross.ts';
 import { runChecks } from './checks.ts';
@@ -17,6 +18,7 @@ import { deform } from './deform.ts';
 import { floatingParts } from './floating.ts';
 import { gait } from './gait.ts';
 import { gaps } from './gaps.ts';
+import { insideOut } from './inside-out.ts';
 import { joints } from './joints.ts';
 import { mass } from './mass.ts';
 import { measures } from './measures.ts';
@@ -30,6 +32,7 @@ import {
   vertexColors,
 } from './sanity.ts';
 import { skin } from './skin.ts';
+import { spinCentre } from './spin-centre.ts';
 import { swim } from './swim.ts';
 import { treads } from './treads.ts';
 import type { Finding, Gate } from './types.ts';
@@ -51,17 +54,22 @@ export const triangleBudget: Gate = (asset) => {
 };
 
 /** A LOD with no triangles exports a GLB with no meshes: some viewers reject it, all show nothing. */
-export const emptyAsset: Gate = (asset) =>
-  asset.parts.some((p) => p.mesh && p.mesh.indices.length >= 3)
-    ? []
-    : [
-        {
-          gate: 'empty',
-          code: 'T3D_QA_EMPTY',
-          message: `LOD${asset.lod} has no triangles: every mesh is empty or behind a ctx.lod test`,
-          fix: 'keep the main masses at every LOD (gate detail on ctx.lod, never the body); a LOD2 of a few hundred triangles is enough',
-        },
-      ];
+export const emptyAsset: Gate = (asset) => {
+  if (asset.parts.some((p) => p.mesh && p.mesh.indices.length >= 3)) return [];
+  const none = asset.parts.length === 0;
+  return [
+    {
+      gate: 'empty',
+      code: 'T3D_QA_EMPTY',
+      message: none
+        ? `LOD${asset.lod} has no parts: build added none`
+        : `LOD${asset.lod} has no triangles: every mesh is empty or behind a ctx.lod test`,
+      fix: none
+        ? "add each mesh to the scene in build: ctx.part('body', mesh); a primitive only returns its mesh. If the parts are behind a ctx.lod test, keep the main masses at every LOD"
+        : 'keep the main masses at every LOD (gate detail on ctx.lod, never the body); a LOD2 of a few hundred triangles is enough',
+    },
+  ];
+};
 
 export const partNames: Gate = (asset) =>
   asset.parts
@@ -137,6 +145,8 @@ export const recipeChecks: Gate = (asset) =>
     fix: f.fix,
   }));
 
+/** Only what every gallery recipe passes today: `zFighting` is opt-in until the recipes it flags
+ *  are fixed. */
 export const DEFAULT_GATES: readonly Gate[] = [
   emptyAsset,
   triangleBudget,
@@ -155,7 +165,13 @@ export const DEFAULT_GATES: readonly Gate[] = [
   vertexColors,
   hiddenParts,
   normalsMatchWinding,
+  insideOut,
   degenerateTriangles,
+  duplicateTriangles,
+  unitNormals,
+  uvRange,
+  stripCrossing,
+  spinCentre,
   weatherGate,
   skin,
   deform,

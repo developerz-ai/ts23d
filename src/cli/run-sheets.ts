@@ -12,13 +12,13 @@
 // take either a painted sheet or the recipe to paint the asset's.
 
 import { join } from 'node:path';
-import { type CompiledAsset, encodePng, isTs23dError } from '../core/index.ts';
+import { type CompiledAsset, isTs23dError } from '../core/index.ts';
 import {
+  provideSheetPngs,
   SHEET_MAPS,
   type SheetBinding,
   type SheetMap,
   sheetFileName,
-  sheetPngs,
 } from '../export/index.ts';
 import {
   DEFAULT_SHEET,
@@ -26,6 +26,7 @@ import {
   materialOf,
   materialsOf,
   type PaintedSheet,
+  paintedRegions,
   type SheetRecipe,
   type StripId,
   sheetFor,
@@ -35,14 +36,10 @@ import {
 import type { Args } from './args.ts';
 import { usage } from './flags.ts';
 import { withOutLock } from './out-lock.ts';
-import {
-  type Owners,
-  ownersFile,
-  RESIZING,
-  readOwners,
-  rowBytes,
-  texelsOf,
-} from './sheet-owners.ts';
+import { type Owners, ownersFile, RESIZING, readOwners } from './sheet-owners.ts';
+import { type EncodedSheet, encodeSheet, storeFor } from './sheet-paint.ts';
+import type { Pngs, SheetStore } from './sheet-store.ts';
+import { type Maps, rowTexels } from './sheet-texels.ts';
 import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 /** A painted sheet to use as given, or the recipe (size) to paint each asset's own from. */
@@ -56,18 +53,14 @@ export const sheetOf = (
 export interface BoundSheet {
   /** What the asset's GLBs carry or point at. */
   readonly binding: SheetBinding;
-  /** The asset's own sheet, painted: what its hero shows. */
-  readonly painted: PaintedSheet;
   /** The PNGs of a sheet of its own, to write with its GLBs; none when it shares one. */
   readonly files: readonly FileToWrite[];
 }
 
 export interface RunSheets {
-  /** Paint one asset's sheet and bind its GLBs in `dir`. The shared sheet shows it on return. */
+  /** Bind an asset's GLBs in `dir` to its sheet. The shared sheet shows its rows on return. */
   bind(dir: string, lods: readonly CompiledAsset[]): Promise<BoundSheet>;
 }
-
-type Pngs = Readonly<Record<SheetMap, Uint8Array>>;
 
 const sheetFiles = (dir: string, pngs: Pngs): FileToWrite[] =>
   SHEET_MAPS.map((map) => [join(dir, sheetFileName(map)), pngs[map]]);
@@ -89,31 +82,32 @@ async function sheetExists(out: string): Promise<boolean> {
   return true;
 }
 
-/** `painted` with `rows` as the sheet in `out` shows them. */
-async function overDisk(
-  out: string,
-  painted: PaintedSheet,
-  rows: readonly number[],
-): Promise<Pngs> {
-  const bytes = rowBytes(painted.size);
+/** The maps of the sheet in `out`. */
+async function mapsIn(out: string, size: number): Promise<Maps> {
   const map = async (m: SheetMap): Promise<Uint8Array> => {
     const file = join(out, sheetFileName(m));
     const changed = (why: string): never => {
       throw usage(
-        `${file} is not the ${painted.size}² sheet t3d wrote (${why})`,
+        `${file} is not the ${size}² sheet t3d wrote (${why})`,
         `delete ${out} and build every asset in it again`,
       );
     };
     const { width, height, data } = decodePng(await Bun.file(file).bytes(), changed);
-    if (width !== painted.size || height !== painted.size) changed(`${width}×${height}`);
-    const texels = new Uint8Array(painted[m]);
-    for (const r of rows) texels.set(data.subarray(r * bytes, (r + 1) * bytes), r * bytes);
-    return encodePng(painted.size, painted.size, texels);
+    if (width !== size || height !== size) changed(`${width}×${height}`);
+    return data;
   };
   return { albedo: await map('albedo'), normal: await map('normal'), orm: await map('orm') };
 }
 
-export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunSheets {
+const same = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): boolean =>
+  [...a].every(([k, texels]) => b.get(k) === texels);
+
+/** `store`: sheets kept between runs; `say` is told before the seconds of painting. */
+export function runSheets(
+  args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>,
+  store?: SheetStore,
+  say?: () => void,
+): RunSheets {
   const { out, sheetSize: size } = args;
   const recipe: SheetRecipe = { ...DEFAULT_SHEET, size };
 
@@ -122,27 +116,36 @@ export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunS
     const prior: Owners = await readOwners(out);
     if (ids.some((id) => (prior.rows.get(stripRow(id)) ?? id) !== id))
       return 'a material of it holds a trim-sheet row another asset in this --out holds';
-    const mine = texelsOf(painted, ids.map(stripRow));
+    const mine = ids.map(stripRow);
     const exists = await sheetExists(out);
     // A sheet from before owners were recorded counts as this size.
     const fits = exists && (prior.size || size) === size;
-    if (fits && [...mine].every(([k, texels]) => prior.texels.get(k) === texels)) return undefined;
+    const base = fits ? await storeFor(painted, store)?.base() : undefined;
+    if (base !== undefined) {
+      // Known without painting a built-in row. Else encodeSheet finds out, and keeps it.
+      const now = rowTexels(paintedRegions(painted, []), size, mine);
+      if (same(now.set('base', base), prior.texels)) return undefined;
+    }
     const others = new Map(prior.rows);
-    for (const id of ids) others.delete(stripRow(id));
+    for (const r of mine) others.delete(r);
     const rows = new Map([...others, ...ids.map((id) => [stripRow(id), id] as const)]);
-    let pngs: Pngs;
-    let texels = new Map([...prior.texels, ...mine]);
-    if (others.size === 0) pngs = sheetPngs(painted);
-    else if (fits) pngs = await overDisk(out, painted, [...others.keys()]);
-    else {
+    let sheet: EncodedSheet;
+    if (others.size === 0 || fits) {
+      const recorded = [...others.keys()].map((r) => [r, prior.texels.get(String(r))] as const);
+      const theirs = others.size
+        ? { rows: new Map(recorded), maps: () => mapsIn(out, size) }
+        : undefined;
+      sheet = await encodeSheet(painted, mine, { store, theirs, say });
+    } else {
       // No texels of this size to keep: every row has to be painted.
       const missing = [...others.values()].find((id) => !paintable(id));
       if (missing !== undefined)
         return `the shared sheet holds '${missing}', which this run does not define, and would have to be painted again`;
       const whole = sheetWith([...rows.values()], recipe);
-      pngs = sheetPngs(whole);
-      texels = texelsOf(whole, [...rows.keys()]);
+      sheet = await encodeSheet(whole, [...rows.keys()], { store, say });
     }
+    const { pngs, texels } = sheet;
+    if (fits && same(texels, prior.texels)) return undefined;
     // The record first says of every row about to change that what it shows is not known, or that the
     // whole sheet is about to, and last what is there: a run stopped between leaves rows that are
     // painted again, never a false record.
@@ -158,16 +161,24 @@ export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunS
   return {
     async bind(dir, lods) {
       const painted = sheetFor(lods, recipe);
-      if (args.sheet === 'embed') return { binding: painted, painted, files: [] };
+      const ids = materialsOf(lods);
+      const own = async (): Promise<Pngs> =>
+        (await encodeSheet(painted, ids.map(stripRow), { store, say })).pngs;
+      if (args.sheet === 'embed') {
+        provideSheetPngs(painted, await own());
+        return { binding: painted, files: [] };
+      }
       await outDir(out);
-      const why = await withOutLock(out, () => share(materialsOf(lods), painted));
+      const why = await withOutLock(out, () => share(ids, painted));
       if (why === undefined)
-        return { binding: { external: true, prefix: '../trim_sheet' }, painted, files: [] };
+        return { binding: { external: true, prefix: '../trim_sheet' }, files: [] };
       console.error(
         `${lods[0]?.name ?? dir}: ${why}; its sheet is written beside its GLBs (${join(dir, 'trim_sheet_*.png')})`,
       );
-      const files = sheetFiles(dir, sheetPngs(painted));
-      return { binding: { external: true, prefix: 'trim_sheet' }, painted, files };
+      return {
+        binding: { external: true, prefix: 'trim_sheet' },
+        files: sheetFiles(dir, await own()),
+      };
     },
   };
 }

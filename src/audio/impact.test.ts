@@ -46,6 +46,18 @@ describe('sound.impact', () => {
     expect(glass).toBeGreaterThan(pine);
   });
 
+  it('strikes the smallest object of every shape without a thickness given', () => {
+    // 3 % of a 5 mm plate is under the thinnest wall accepted: the default was refused.
+    for (const shape of ['bar', 'plate', 'hollow', 'block'] as const) {
+      const tick = impact({ material: 'steel', size: 0.005, shape });
+      expect(tick.samples.length).toBeGreaterThan(0);
+      expect(tick.name).toBe(`impact_steel_${shape}_0_01_size0_005`);
+    }
+    expect(() => impact({ material: 'steel', size: 0.005, thickness: 0.0004 })).toThrow(
+      /thickness.*0\.0004/,
+    );
+  });
+
   it('metal rings longer than wood; names follow material, shape and size', () => {
     const steel = impact({ material: 'steel', size: 0.3 });
     const oak = impact({ material: 'oak', size: 0.3 });

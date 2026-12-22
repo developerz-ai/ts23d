@@ -3,6 +3,7 @@
 // other cores when the machine has some free (helpers.ts); results are reported in line order.
 
 import { join } from 'node:path';
+import { DEFAULT_SHEET } from '../material/index.ts';
 import type { Args } from './args.ts';
 import { startBuild } from './build-one.ts';
 import { entriesOf } from './entries.ts';
@@ -13,6 +14,7 @@ import { nextAfter } from './next.ts';
 import { prepare } from './prepare.ts';
 import { type Failed, finish, printFailed, printManifest, qaFailed } from './report.ts';
 import { type RunSheets, runSheets } from './run-sheets.ts';
+import { sheetStore } from './sheet-store.ts';
 import { failedAsset, walk } from './walk.ts';
 
 interface Built {
@@ -61,7 +63,16 @@ export async function buildAll(args: Args, argv: readonly string[]): Promise<num
   // `shot` paints no full sheet, but its sheet.png reads the 512² preview sheet (D297).
   await prepare(paints || args.cmd === 'shot');
   // Each asset is painted its own sheet after it compiles (its materials are known then: D299).
-  const sheets = paints ? runSheets(args) : undefined;
+  const kept = paints ? await sheetStore({ ...DEFAULT_SHEET, size: args.sheetSize }) : undefined;
+  let said = false;
+  const say = (): void => {
+    if (!said && !args.json)
+      console.error(
+        `painting the ${args.sheetSize}² trim sheet for these materials (seconds; kept for later builds)`,
+      );
+    said = true;
+  };
+  const sheets = paints ? runSheets(args, kept, say) : undefined;
   const files = entriesOf(args.files).length;
   const { built, failed } = await withHelpers(args, argv, files, (helpers) =>
     buildEach(args, sheets, helpers),

@@ -4,6 +4,7 @@
 
 import type { Vec2, Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
+import type { StripId } from '../material/index.ts';
 
 /** Crown envelope: how level-1 branch length varies up the trunk (Weber–Penn `Shape`). */
 export type CrownShape =
@@ -131,6 +132,9 @@ export interface TreeParams {
   /** Trunk lean from vertical towards +X, degrees. The trunk stays in the XZ plane. */
   readonly lean?: number;
   readonly bark: Vec3;
+  /** Strip the wood wears, its figure along every limb: a `bark_*` strip (`bark` then only tints it)
+   *  or, by default, `wood`. */
+  readonly barkStrip?: StripId;
   /** Bark colour at the top of the trunk (Scots pine's orange upper bark); default `bark`. */
   readonly barkTop?: Vec3;
   /** Dark bark marks scattered per vertex (birch lenticels): colour + fraction of vertices. */

@@ -277,7 +277,7 @@ report: body, mass, centre of mass, inertia, colliders). CLI flag: `--physics`.
 | Mass | per shell (welded connected triangles): closed → signed tetrahedron volume × density of the strip carrying most of its area; open → its convex hull, counted in `openShells`; `physics.shell` / part `shell` (wall metres) → area × wall, capped at solid. `physics.mass` overrides the total, keeping the distribution | shipped |
 | Physics material | friction / restitution per collider from its dominant strip | shipped |
 | QA `mass` | `real.mass` (+ `massTolerance`, default 15 %) vs computed mass → `T3D_MASS_MISMATCH` (`massFindings`; gate wiring in /qa pending) | shipped (function) |
-| Engine conventions | opt-in `physics: { conventions: ['unreal', 'godot'] }`: `UCX_<pivot>_NN` hull nodes; Godot `<pivot>-convcolonly` (hull) / `-colonly` (static trimesh). These are **visible meshes** to any other reader; they carry `extras.ts23d.collider` for loaders to hide | shipped |
+| Engine conventions | opt-in `physics: { conventions: ['unreal', 'godot'] }`: `UCX_<render mesh>_NN` hull nodes; Godot `<pivot>-convcolonly` (hull) / `-colonly` (static trimesh). These are **visible meshes** to any other reader; they carry `extras.ts23d.collider` for loaders to hide | shipped |
 | `OMI_physics_body` / `OMI_physics_shape` (Godot's native glTF physics) | — | later |
 
 Density (kg/m³; engineeringtoolbox.com "Densities of Solids", "Metals and Alloys - Densities", "Wood
@@ -286,7 +286,9 @@ cast iron 7200, brass 8500, copper 8960, aluminium 2700, oak 750, pine 500, gene
 550, glass 2500, brick 1900, concrete 2400, stone / cobblestone / rock 2600, slate 2800, rubber 1100,
 plastic (ABS) 1050, leather 860, canvas 600 (effective), ice 917, snow 300, sand 1600, soil 1300,
 gravel 1700, mud 1700, rock strata 2300, cliff 2700, moss 400, grass 300, bark (oak/pine/birch) 500, lava 2800, asphalt 2300. `plain` is untyped paint: 1000 (water) as the honest unknown;
-map it per recipe, `physics: { density: { plain: 7850 } }`. Table: `src/physics/density.ts`.
+map it per recipe, `physics: { density: { plain: 7850 } }`. A project material gives its own,
+`defineMaterial({ …, density: 7850 })`, else 1000. Order: the part's `density`, the recipe's, the
+material's, the table. Table: `src/physics/density.ts`.
 
 Friction (static / dynamic, dry, engineeringtoolbox.com "Friction and Friction Coefficients") and
 restitution (typical rigid-body values, approximate): steel 0.74 / 0.57 / 0.5, cast iron 1.1 / 0.15,
@@ -361,7 +363,7 @@ only sets defaults (explicit flags win) and records `extras.profile`. Light unit
 
 | Profile | LOD files | Sheet | Baked AO texture | Colliders (with `--physics`) | Import note | Verified here |
 |---|---|---|---|---|---|---|
-| `unreal` | split `lod0/1/2.glb` | 4096 | on | `UCX_<pivot>_00` | Interchange; enable Nanite on `lod0.glb` (Nanite builds its own LODs) or assign lod1/2 as LOD slots | **untested here** |
+| `unreal` | split `lod0/1/2.glb` | 4096 | on | `UCX_<render mesh>_00` | Interchange; enable Nanite on `lod0.glb` (Nanite builds its own LODs) or assign lod1/2 as LOD slots | **untested here** |
 | `unity` | split | 4096 | on | none (add Mesh Colliders) | glTFast; put lod0/1/2 in a LOD Group | **untested here** |
 | `godot` | split | 4096 | on | `<pivot>-convcolonly` / `-colonly` | drop `lod0.glb` into the project | **untested here** |
 | `rt` | split | 4096 | off (path tracers compute occlusion) | none | render `lod0.glb`; AO a recipe baked into COLOR_0 (`bakeAo`, `grime`) remains | **untested here** |

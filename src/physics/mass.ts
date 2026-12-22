@@ -6,7 +6,7 @@
 
 import type { CompiledAsset, Mesh, Part, Quat, Vec3 } from '../core/index.ts';
 import { worldMesh, worldTransforms } from '../core/index.ts';
-import { densityOf, triangleStrip } from './density.ts';
+import { densityOf, ownDensities, triangleRow, triangleStrip } from './density.ts';
 import { eigenSym, type Mat3, quatFromAxes } from './linalg.ts';
 import {
   accumulate,
@@ -15,11 +15,19 @@ import {
   emptyMoments,
   inertiaAboutCom,
   type Moments,
+  triangleArea,
 } from './moments.ts';
 import { type Shell, shellsOf } from './shells.ts';
 import { solidMass, triangle } from './solid.ts';
 
 type AssetPhysics = NonNullable<CompiledAsset['physics']>;
+
+interface Densities {
+  /** `physics.density`: what the recipe says per strip. */
+  readonly recipe: AssetPhysics['density'];
+  /** What the asset's own materials declare, by sheet row. */
+  readonly own: ReadonlyMap<number, number>;
+}
 
 export interface PartMass {
   readonly name: string;
@@ -51,19 +59,37 @@ export interface MassProperties {
   readonly volumeError: number;
 }
 
-function dominantStrip(m: Mesh, tris: readonly number[]): string {
-  const area = new Map<string, number>();
+/** What most of the triangles' area is, of whatever `of` tells them apart by. */
+function dominant<K extends string | number>(
+  m: Mesh,
+  tris: readonly number[],
+  of: (t: number) => K,
+  none: K,
+): K {
+  const area = new Map<K, number>();
   for (const t of tris) {
-    const s = triangleStrip(m.uvs, m.indices, t);
-    const tmp = emptyMoments();
-    const a = addSheet(tmp, ...triangle(m, t), 1);
-    area.set(s, (area.get(s) ?? 0) + a);
+    const s = of(t);
+    area.set(s, (area.get(s) ?? 0) + triangleArea(...triangle(m, t)));
   }
-  let best = 'plain';
+  let best = none;
   let most = -1;
   for (const [s, a] of [...area].sort(([x], [y]) => (x < y ? -1 : 1)))
     if (a > most) [best, most] = [s, a];
   return best;
+}
+
+const dominantStrip = (m: Mesh, tris: readonly number[]): string =>
+  dominant(m, tris, (t) => triangleStrip(m.uvs, m.indices, t), 'plain');
+
+/** kg/m³ of a shell: the recipe's word for its strip, else its project material's own, else the table. */
+function shellDensity(m: Mesh, tris: readonly number[], by: Densities): number {
+  const strip = dominantStrip(m, tris);
+  if (strip === 'custom' && by.recipe?.['custom'] === undefined && by.own.size > 0) {
+    const custom = tris.filter((t) => triangleStrip(m.uvs, m.indices, t) === 'custom');
+    const row = dominant(m, custom, (t) => triangleRow(m.uvs, m.indices, t), -1);
+    return by.own.get(row) ?? densityOf(strip);
+  }
+  return densityOf(strip, by.recipe);
 }
 
 /** Hollow shell: area × wall, capped at the solid it encloses when closed. */
@@ -85,34 +111,40 @@ function hollowMass(m: Mesh, s: Shell, rho: number, wall: number) {
   return { moments: out, volume: Math.abs(vol), inverted };
 }
 
-function partMass(part: Part, mesh: Mesh, phys: AssetPhysics | undefined, into: Moments): PartMass {
+function partMass(
+  part: Part,
+  mesh: Mesh,
+  phys: AssetPhysics | undefined,
+  own: ReadonlyMap<number, number>,
+  into: Moments,
+): PartMass {
   const wall = part.shell ?? phys?.shell;
   const shells = shellsOf(mesh);
   const rhos = shells.map(
-    (s) => part.density ?? densityOf(dominantStrip(mesh, s.triangles), phys?.density),
+    (s) => part.density ?? shellDensity(mesh, s.triangles, { recipe: phys?.density, own }),
   );
-  const own = emptyMoments();
+  const sum = emptyMoments();
   let volume = 0;
   let volumeError = 0;
   let openShells = 0;
   let invertedShells = 0;
   if (wall === undefined) {
     const r = solidMass(mesh, shells, rhos);
-    accumulate(own, r.moments);
+    accumulate(sum, r.moments);
     [volume, volumeError, openShells, invertedShells] = [r.volume, r.error, r.open, r.inverted];
   } else
     shells.forEach((s, i) => {
       const r = hollowMass(mesh, s, rhos[i] ?? 0, wall);
-      accumulate(own, r.moments);
+      accumulate(sum, r.moments);
       volume += r.volume;
       if (!s.closed) openShells++;
       if (r.inverted) invertedShells++;
     });
-  accumulate(into, own);
+  accumulate(into, sum);
   const all = shells.flatMap((s) => s.triangles);
   return {
     name: part.name,
-    mass: own.mass,
+    mass: sum.mass,
     volume,
     volumeError,
     strip: dominantStrip(mesh, all),
@@ -133,6 +165,7 @@ function sheetMoments(meshes: readonly Mesh[]): Moments {
 export function massProperties(asset: CompiledAsset, phys = asset.physics): MassProperties {
   const world = worldTransforms(asset.parts);
   const total = emptyMoments();
+  const own = ownDensities(asset);
   const parts: PartMass[] = [];
   const meshes: Mesh[] = [];
   for (const p of asset.parts) {
@@ -140,7 +173,7 @@ export function massProperties(asset: CompiledAsset, phys = asset.physics): Mass
     if (!p.mesh || !t || p.mesh.indices.length === 0) continue;
     const mesh = worldMesh(p.mesh, t);
     meshes.push(mesh);
-    parts.push(partMass(p, mesh, phys, total));
+    parts.push(partMass(p, mesh, phys, own, total));
   }
   const computedMass = total.mass;
   if (phys?.mass !== undefined) {

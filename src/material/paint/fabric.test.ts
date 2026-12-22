@@ -28,10 +28,10 @@ describe('paintWeave', () => {
 
   it('keeps the default bytes (pitch 0.004, relief 0 and 1, several widths)', () => {
     const golden: [number, number, string][] = [
-      [512, 0, '9a3971623f3cb401'],
-      [4096, 0, '19ddefed7a434a91'],
-      [4096, 1, '1aa9c4a551113438'],
-      [1000, 0, '536729afca757be5'],
+      [512, 0, 'b3647b95a255f8a3'],
+      [4096, 0, 'ffda46cc00106946'],
+      [4096, 1, 'ef7fd4bb4b3c222c'],
+      [1000, 0, '59127a2283e30bca'],
     ];
     for (const [w, relief, want] of golden) {
       const c = createCanvas(w, 32, 4, 0.5, true);

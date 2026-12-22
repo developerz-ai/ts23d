@@ -3,9 +3,9 @@
 // a longer piece (a continuous rubber band, a far-LOD slab) is its own body, so it bends with the
 // loop. Also the spatial hash the twin search of belt-run.ts looks vertices up in.
 
-/** What a belt binder reads of a mesh. */
 import { dmath } from '../core/index.ts';
 
+/** What a belt binder reads of a mesh. */
 export interface BeltMesh {
   readonly positions: ArrayLike<number>;
   readonly normals: ArrayLike<number>;
@@ -24,6 +24,9 @@ export interface BeltBody {
 /** Positions closer than this are one point (metres). */
 const WELD = 1e-5;
 
+/** A cell's number. Neighbours never share one: a vertex of a shared cell would be visited twice. */
+const key = (i: number, j: number, k: number): number => i + 100003 * (j + 100003 * k);
+
 /** Vertices by cubic cell; `near` visits the vertices of the 27 cells round a point. */
 export class VertexGrid {
   private readonly cells = new Map<number, number[]>();
@@ -34,25 +37,15 @@ export class VertexGrid {
     private readonly cell: number,
   ) {
     for (let v = 0; v < positions.length / 3; v++) {
-      const k = this.key(
-        positions[v * 3] ?? 0,
-        positions[v * 3 + 1] ?? 0,
-        positions[v * 3 + 2] ?? 0,
+      const k = key(
+        Math.floor((positions[v * 3] ?? 0) / cell),
+        Math.floor((positions[v * 3 + 1] ?? 0) / cell),
+        Math.floor((positions[v * 3 + 2] ?? 0) / cell),
       );
       const at = this.cells.get(k);
       if (at) at.push(v);
       else this.cells.set(k, [v]);
     }
-  }
-
-  private key(x: number, y: number, z: number): number {
-    const c = this.cell;
-    return (
-      ((Math.floor(x / c) * 73856093) ^
-        (Math.floor(y / c) * 19349663) ^
-        (Math.floor(z / c) * 83492791)) >>>
-      0
-    );
   }
 
   /** Calls `visit(vertex, squared distance)` for every vertex within `reach` (≤ cell) of the point. */
@@ -64,11 +57,15 @@ export class VertexGrid {
     visit: (v: number, d2: number) => void,
   ): void {
     const p = this.positions;
-    const c = this.cell;
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++)
-        for (let k = -1; k <= 1; k++) {
-          const cell = this.cells.get(this.key(x + i * c, y + j * c, z + k * c));
+    // The point's own cell first, then its neighbours by whole steps: x ± cell rounds, and beside a
+    // border it can land two cells away (one of the 27 missed, another visited twice).
+    const ci = Math.floor(x / this.cell);
+    const cj = Math.floor(y / this.cell);
+    const ck = Math.floor(z / this.cell);
+    for (let i = ci - 1; i <= ci + 1; i++)
+      for (let j = cj - 1; j <= cj + 1; j++)
+        for (let k = ck - 1; k <= ck + 1; k++) {
+          const cell = this.cells.get(key(i, j, k));
           if (!cell) continue;
           for (const v of cell) {
             const d2 =

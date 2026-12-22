@@ -5,7 +5,7 @@
 import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import type { Shell } from './connections-shells.ts';
-import { boxGap, epsOf, type Patch, patch, type Samples, stepOf } from './contact.ts';
+import { boxesWithin, ownPatch, type Patch, type Samples } from './contact.ts';
 import { glob } from './inspect.ts';
 import { CONTACT_EPS } from './types.ts';
 
@@ -20,8 +20,8 @@ export function partnerOf(s: Shell, shells: readonly Shell[], to: string | null)
   let best: Partner | null = null;
   for (const c of shells) {
     if (c.part === s.part || c.area <= 1e-9) continue;
-    if ((match && !match.test(c.part)) || boxGap(s, c) > CONTACT_EPS) continue;
-    const p = patch(s, c, epsOf(s), stepOf(s));
+    if (!boxesWithin(s, c, CONTACT_EPS) || (match && !match.test(c.part))) continue;
+    const p = ownPatch(s, c);
     if (!p.touches) continue;
     const score = p.area + p.buried;
     if (!best || score > best.patch.area + best.patch.buried) best = { shell: c, patch: p };

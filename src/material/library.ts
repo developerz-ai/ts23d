@@ -113,17 +113,10 @@ export const MATERIAL_LIBRARY: Library = {
     metalness: 1,
     albedo: '#eeeeee',
     albedo2: '#5a3b2a',
-    params: {
-      paint: 1,
-      paintRough: 0.42,
-      chips: 0.2,
-      streaks: 0.2,
-      grime: 0.2,
-      relief: 1,
-      film: 0.0005,
-      ...METAL_CAVITY,
-    },
-    description: 'Painted steel (vertex colour = paint): chips show rusty steel beneath.',
+    // A whole, clean film. A mark here comes back every half metre up a plate, and the paint's
+    // vertex colour tints it: rust under blue is black. `weather()` marks have a place and a colour.
+    params: { paint: 1, paintRough: 0.42, chips: 0, relief: 1, film: 0.0005, ...METAL_CAVITY },
+    description: 'Painted steel, a whole film (vertex colour = paint); wear it with weather().',
     sources: [ROBLOX],
   },
   steel_galvanised: {

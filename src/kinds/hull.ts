@@ -47,11 +47,13 @@ function deckMesh(o: HullOptions, ln: HullLines, xs: readonly number[], inset: n
         1e-6
       )
         continue;
+      // Where the hull has narrowed past this band its corner lies outside the band, not its V.
+      const across = (y: number): number => Math.max(0, Math.min(1, (y - y0) / w));
       const ids = q.map((p) =>
         b.vertex({
           p,
           n: [0, 0, 1],
-          uv: [rect.u0 + p[0] / rect.metres, rect.v0 + ((p[1] - y0) / w) * (rect.v1 - rect.v0)],
+          uv: [rect.u0 + p[0] / rect.metres, rect.v0 + across(p[1]) * (rect.v1 - rect.v0)],
           color: o.colors.deck,
         }),
       );

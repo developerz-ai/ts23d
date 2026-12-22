@@ -5,6 +5,7 @@
 // be non-manifold, e.g. two boxes sharing an edge: its signed volume is still exact).
 
 import type { Mesh } from '../core/index.ts';
+import { gridWeld } from './grid-weld.ts';
 
 export interface Shell {
   /** Triangle indices (into mesh.indices / 3), ascending. */
@@ -12,21 +13,6 @@ export interface Shell {
   readonly closed: boolean;
   /** Every directed edge used as often as its reverse (true whenever `closed`). */
   readonly balanced: boolean;
-}
-
-function weldIds(positions: Float32Array): Uint32Array {
-  const ids = new Uint32Array(positions.length / 3);
-  const map = new Map<string, number>();
-  for (let i = 0; i < ids.length; i++) {
-    const key = `${Math.round((positions[i * 3] ?? 0) * 1e5)},${Math.round((positions[i * 3 + 1] ?? 0) * 1e5)},${Math.round((positions[i * 3 + 2] ?? 0) * 1e5)}`;
-    let id = map.get(key);
-    if (id === undefined) {
-      id = map.size;
-      map.set(key, id);
-    }
-    ids[i] = id;
-  }
-  return ids;
 }
 
 function find(parent: Uint32Array, i: number): number {
@@ -42,9 +28,9 @@ function find(parent: Uint32Array, i: number): number {
 }
 
 export function shellsOf(mesh: Mesh): Shell[] {
-  const ids = weldIds(mesh.positions);
+  const { ids, first } = gridWeld(mesh.positions, 1e5);
   const triCount = mesh.indices.length / 3;
-  const vertCount = ids.reduce((m, v) => Math.max(m, v + 1), 0);
+  const vertCount = first.length;
   const parent = Uint32Array.from({ length: vertCount }, (_, i) => i);
   const w = (t: number, k: number): number => ids[mesh.indices[t * 3 + k] ?? 0] ?? 0;
   for (let t = 0; t < triCount; t++) {

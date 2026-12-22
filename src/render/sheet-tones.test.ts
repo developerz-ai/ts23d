@@ -125,7 +125,7 @@ describe('contact sheet base colour (D297)', () => {
       '39c35267491b13d33c2b9ea7f3861052586025d5debfb429c6195aa0ce583fe2',
     );
     expect(sha(decodePng(thumbnail(mixed, { size: 48 })).data)).toBe(
-      '7d2b943977f5a90cac53896f56102a6c4ce7e2439356bd6983d7498524e738fe',
+      'ddeda0c4676eb3b41e1afea14b57e8afdea9c8208fb411ad2129232ba6e744bf',
     );
   });
 

@@ -3,12 +3,12 @@
 // rivets, chipped paint showing bare metal on edges. On a strip the rivet pitch along U snaps to a
 // whole number of rivets over the strip length, so no half rivet sits on the tiling seam.
 // params: width 1.0 · height 0.5 · lap 0.003 · rivet 0.014 (radius) · pitch 0.09 · inset 0.05
-//         rust 0.4 · chips 0.3
+//         rust 0.4 · chips 0.3 (0 none)
 
 import { dmath } from '../../core/index.ts';
 import { type Canvas, noiseAt, param, smooth } from './canvas.ts';
 import { Courses } from './courses.ts';
-import { rustStreaks } from './masks.ts';
+import { flaked, rustStreaks } from './masks.ts';
 import { hash2 } from './noise.ts';
 import type { StripRecipe } from './types.ts';
 
@@ -59,11 +59,8 @@ export function paintPlates(c: Canvas, r: StripRecipe, seed: number): void {
       const d = Math.min(dx > inset * 2 ? 1 : d1, dy > inset * 2 ? 1 : d2);
       const dome = d < rivet ? Math.sqrt(1 - dmath.pow(d / rivet, 2)) : 0;
       h += dome * rivet * 0.5;
-      const chip = smooth(
-        0.35,
-        0.45,
-        noiseAt(c, xm, ym, 0.03, 0.03, seed + 21, 4) - (seam * 6 + 0.2) + chips * 0.3,
-      );
+      // At the upright seams only: the level ones lie on the row's edge, all that a thin part shows.
+      const chip = dy < 0.03 ? 0 : flaked(c, xm, ym, 0.04, chips, seed + 21, 0.75 - 12 * dx);
       c.height[i] = h - chip * 0.0003;
       c.tone[i] =
         (0.8 + 0.06 * hash2(k, id, seed)) * (1 + 0.06 * hammer + 0.03 * fine) * (1 + 0.15 * dome);

@@ -60,7 +60,9 @@ function clipOnce(s: Soup, cut: Cut, cap: Vec3): Soup {
       (arr[a * w + k] ?? 0) + ((arr[b * w + k] ?? 0) - (arr[a * w + k] ?? 0)) * t;
     const j = out.p.length / 3;
     for (let k = 0; k < 3; k++) out.p.push(lerp(s.p, k, 3));
-    for (let k = 0; k < 3; k++) out.n.push(lerp(s.n, k, 3));
+    const n: Vec3 = [lerp(s.n, 0, 3), lerp(s.n, 1, 3), lerp(s.n, 2, 3)];
+    const l = dmath.norm(n) || 1;
+    out.n.push(n[0] / l, n[1] / l, n[2] / l);
     for (let k = 0; k < 2; k++) out.uv.push(lerp(s.uv, k, 2));
     for (let k = 0; k < 3; k++) out.c.push(lerp(s.c, k, 3));
     cutMap.set(key, j);

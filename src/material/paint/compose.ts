@@ -1,6 +1,8 @@
-// Finish a region canvas (AO, normal, ORM, albedo) and blit it into the sheet. Edge texels are
-// replicated `pad` deep (rows for strips, rows + columns for cells) so the first mip levels never
-// sample a neighbouring region.
+// Finish a region canvas (AO, normal, ORM, albedo) and blit it into the sheet. A strip fills its row
+// to both edges: UVs map the whole row, so a gutter inside it would show as a smeared band on every
+// tiled face, and would keep nothing out (a sample at the band's edge reads half the next row with
+// or without one; box-filtered mips never mix rows, which are powers of two tall and aligned).
+// A cell's outermost `pad` texels are replicated instead: foliage and signs end inside it.
 
 import type { Canvas } from './canvas.ts';
 import { sobelNormals } from './normal.ts';
@@ -24,12 +26,13 @@ export function blankSheet(size: number): PaintedSheet {
   };
 }
 
+/** Blit `c` at (x0, y0). `pad`: how many of its outer texels, all round, repeat the one inside. */
 export function composeRegion(
   sheet: PaintedSheet,
   c: Canvas,
   x0: number,
   y0: number,
-  pad: number,
+  pad = 0,
 ): void {
   const ao = cavityOcclusion(c);
   const maps = [
@@ -37,16 +40,15 @@ export function composeRegion(
     [sheet.normal, c.normalRgba ?? sobelNormals(c)],
     [sheet.orm, packOrm(c, ao)],
   ] as const;
-  const padX = c.wrapU ? 0 : pad;
   for (let y = 0; y < c.h; y++) {
     const sy = Math.min(c.h - 1 - pad, Math.max(pad, y));
     const dst = ((y0 + y) * sheet.size + x0) * 4;
     const src = sy * c.w;
-    const l = (src + padX) * 4;
-    const r = (src + c.w - 1 - padX) * 4;
+    const l = (src + pad) * 4;
+    const r = (src + c.w - 1 - pad) * 4;
     for (const [to, from] of maps) {
-      to.set(from.subarray(l, r + 4), dst + padX * 4);
-      for (let x = 0; x < padX; x++) {
+      to.set(from.subarray(l, r + 4), dst + pad * 4);
+      for (let x = 0; x < pad; x++) {
         to.set(from.subarray(l, l + 4), dst + x * 4);
         to.set(from.subarray(r, r + 4), dst + (c.w - 1 - x) * 4);
       }

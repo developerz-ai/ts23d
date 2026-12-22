@@ -41,27 +41,49 @@ export interface Slit {
   readonly pixels: readonly number[];
 }
 
-/** Reused per view: one line of depths, its window minima both ways, and a deque. */
+/** Columns read at once: a cache line of depths, where one at a time would load a line a pixel. */
+const BATCH = 16;
+
+/** Reused per view: a line's least depth from each block's start (`head`) and to its end
+ *  (`tail`). */
 interface Scratch {
-  readonly line: Float32Array;
-  readonly back: Float32Array;
-  readonly fwd: Float32Array;
-  readonly q: Int32Array;
+  readonly head: Float32Array;
+  readonly tail: Float32Array;
 }
 
-/** out[i] = min of line[i−k … i−1] (dir +1) or line[i+1 … i+k] (dir −1); monotonic deque. */
-function windowMin(s: Scratch, n: number, k: number, dir: 1 | -1, out: Float32Array): void {
-  const { line, q } = s;
-  let head = 0;
-  let tail = 0;
-  for (let j = 0; j < n; j++) {
-    const i = dir > 0 ? j : n - 1 - j;
-    while (head < tail && Math.abs((q[head] ?? 0) - i) > k) head++;
-    out[i] = head < tail ? (line[q[head] ?? 0] ?? Infinity) : Infinity;
-    const x = line[i] ?? Infinity;
-    while (tail > head && (line[q[tail - 1] ?? 0] ?? Infinity) >= x) tail--;
-    q[tail++] = i;
+/** Running minima of the line in blocks of k (van Herk): the least of any k neighbours is then
+ *  the lesser of the `tail` where they start and the `head` where they end. False when nothing on
+ *  the line stands `drop` in front of anything else: no slit crosses it. */
+function blockMinima(
+  line: Float32Array,
+  { head, tail }: Scratch,
+  n: number,
+  k: number,
+  drop: number,
+): boolean {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let from = 0; from < n; from += k) {
+    const to = Math.min(n, from + k);
+    let least = Infinity;
+    for (let i = from; i < to; i++) {
+      const x = line[i] ?? Infinity;
+      if (x < least) least = x;
+      if (x > hi) hi = x;
+      head[i] = least;
+    }
+    if (least < lo) lo = least;
   }
+  if (lo === Infinity || lo > hi - drop) return false;
+  for (let from = 0; from < n; from += k) {
+    let least = Infinity;
+    for (let i = Math.min(n, from + k) - 1; i >= from; i--) {
+      const x = line[i] ?? Infinity;
+      if (x < least) least = x;
+      tail[i] = least;
+    }
+  }
+  return true;
 }
 
 interface Hit {
@@ -87,9 +109,11 @@ function solidRim(
   return true;
 }
 
-/** Scan one line (row or column: pixels start + i·stride); record slit pixels into `hits`. */
+/** Scan one line of depths (row or column: pixels start + i·stride); record slit pixels into
+ *  `hits`. */
 function scanLine(
   view: DepthView,
+  line: Float32Array,
   start: number,
   stride: number,
   n: number,
@@ -98,17 +122,20 @@ function scanLine(
   s: Scratch,
   hits: Map<number, Hit>,
 ): void {
-  const { depth, part, px } = view;
+  const { part, px } = view;
   const span = Math.max(1, Math.round(o.rimSpan / px));
-  const { line, back, fwd } = s;
-  for (let i = 0; i < n; i++) line[i] = depth[start + i * stride] ?? Infinity;
-  windowMin(s, n, k, 1, back);
-  windowMin(s, n, k, -1, fwd);
-  for (let i = 0; i < n; i++) {
+  const { head, tail } = s;
+  if (!blockMinima(line, s, n, k, o.minDepth)) return;
+  // The ends of the line have open air on one side: no slit pixel there.
+  for (let i = 1; i < n - 1; i++) {
     const d = line[i] ?? Infinity;
     // A see-through pixel (Infinity) needs finite rims; Infinity − x would accept empty ones.
     const need = d === Infinity ? Number.MAX_VALUE : d - o.minDepth;
-    if (!((back[i] ?? Infinity) <= need && (fwd[i] ?? Infinity) <= need)) continue;
+    // Is there surface within k pixels before i, and after it? At the end of the line this may say
+    // yes too often (a block that starts before i): the rims are found and measured below.
+    if ((head[i - 1] ?? Infinity) > need && (tail[i - k] ?? Infinity) > need) continue;
+    if ((tail[i + 1] ?? Infinity) > need && (head[Math.min(n - 1, i + k)] ?? Infinity) > need)
+      continue;
     let l = i - 1;
     while (l >= 0 && (line[l] ?? Infinity) > need) l--;
     let r = i + 1;
@@ -139,14 +166,21 @@ export function findSlits(view: DepthView, o: SlitOptions): Slit[] {
   const k = Math.max(1, Math.ceil(o.maxWidth / px));
   const hits = new Map<number, Hit>();
   const n = Math.max(w, h);
-  const scratch: Scratch = {
-    line: new Float32Array(n),
-    back: new Float32Array(n),
-    fwd: new Float32Array(n),
-    q: new Int32Array(n),
-  };
-  for (let y = 0; y < h; y++) scanLine(view, y * w, 1, w, k, o, scratch, hits);
-  for (let x = 0; x < w; x++) scanLine(view, x, w, h, k, o, scratch, hits);
+  const scratch: Scratch = { head: new Float32Array(n), tail: new Float32Array(n) };
+  for (let y = 0; y < h; y++)
+    scanLine(view, depth.subarray(y * w, (y + 1) * w), y * w, 1, w, k, o, scratch, hits);
+  const columns = Array.from({ length: BATCH }, () => new Float32Array(h));
+  for (let from = 0; from < w; from += BATCH) {
+    const batch = columns.slice(0, w - from);
+    for (let y = 0; y < h; y++)
+      for (let j = 0; j < batch.length; j++) {
+        const column = batch[j];
+        if (column) column[y] = depth[y * w + from + j] ?? Infinity;
+      }
+    batch.forEach((line, j) => {
+      scanLine(view, line, from + j, w, h, k, o, scratch, hits);
+    });
+  }
   // Connected runs (4-neighbour) sharing a rim pair; visit pixels in index order (deterministic).
   const seen = new Set<number>();
   const out: Slit[] = [];

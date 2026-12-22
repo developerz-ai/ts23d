@@ -1,11 +1,12 @@
 // The path tracer's surface BSDF: the glTF reference model from brdf.ts (GGX D, height-correlated
 // Smith V, Schlick F; the lobe's own tabulated split-sum albedo (ggx-table.ts) for the diffuse /
-// specular energy split and multiple-scatter compensation) plus a clearcoat GGX lobe, as one-sample MIS over lobes: sample one (VNDF for the
+// specular energy split and multiple-scatter compensation), its F0 under the look's thin film as in
+// the raster hero, plus a clearcoat GGX lobe, as one-sample MIS over lobes: sample one (VNDF for the
 // GGX lobes, cosine for diffuse), evaluate all, weight = f·cos ÷ mixture pdf. Two-sided foliage
 // (diffuse reflection + diffuse transmission) lives here too; hair is hair.ts.
 
 import { dmath } from '../../core/index.ts';
-import { ggxD, schlick, smithV } from '../brdf.ts';
+import { filmed, ggxD, schlick, smithV } from '../brdf.ts';
 import { basis, dot3, fromLocal, put3, toLocal } from './frame.ts';
 import { ggxAlbedo } from './ggx-table.ts';
 import type { Surf } from './surf.ts';
@@ -79,7 +80,7 @@ export function prepare(s: Surf, wo: ArrayLike<number>, mode: number, trans: num
   for (let k = 0; k < 3; k++) {
     const al = s.albedo[k] ?? 0;
     const f0d = Math.min(1, f0i * (look.specularColour[k] ?? 1)) * look.specular;
-    const f0 = f0d + (al - f0d) * metal;
+    const f0 = filmed(f0d + (al - f0d) * metal, k, look, ndv);
     const eSpec = f0 * A + l.f90 * B;
     l.f0[k] = f0;
     l.ms[k] = (1 + f0 * (1 / Math.max(1e-3, A + B) - 1)) * (1 - fc);

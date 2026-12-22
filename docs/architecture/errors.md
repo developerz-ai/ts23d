@@ -171,6 +171,12 @@ QA findings carry a code too (outside the `ErrorCode` union, like `T3D_CONNECT_*
 | `hidden-parts` | `T3D_QA_HIDDEN_PARTS` |
 | `normals-winding` | `T3D_QA_NORMALS_WINDING` |
 | `degenerate-triangles` | `T3D_QA_DEGENERATE_TRIANGLES` |
+| `uv-range` | `T3D_QA_UV_RANGE` |
+| `strip-crossing` | `T3D_QA_STRIP_CROSSING` |
+| `normal-length` | `T3D_QA_NORMAL_LENGTH` |
+| `duplicate-triangles` | `T3D_QA_DUPLICATE_TRIANGLES` |
+| `inside-out` | `T3D_QA_INSIDE_OUT` |
+| `spin-centre` | `T3D_QA_SPIN_CENTRE` |
 | `weather` | `T3D_WEATHER_*` (below) |
 | `skin` | `T3D_SKIN_INVALID`, `T3D_SKIN_CROSSED` |
 | `deform` | `T3D_DEFORM_VOLUME`, `T3D_DEFORM_INTERSECT`, `T3D_DEFORM_STRETCH`, `T3D_DEFORM_TWIST` |
@@ -222,7 +228,7 @@ Each assertion collects findings with these codes and throws one `T3D_QA_FAILED`
 | `T3D_QA_SILHOUETTE` | `assertSilhouetteMatches` | outline IoU against the reference mask below the minimum |
 | `T3D_QA_HOLES` | `assertNoHoles` | see-through holes inside the outline |
 | `T3D_QA_TILEABLE` | `assertTileable` | a texture's wrap seam jumps |
-| `T3D_QA_BLEED` | `assertNoBleed` | a trim-sheet strip's pixel rows differ from its edge row (mips mix strips) |
+| `T3D_QA_BLEED` | `assertNoBleed` | a pixel row at a trim-sheet strip's edge holds the neighbouring strip's texels |
 | `T3D_QA_VALUES` | `assertValueRange` | mean albedo outside the plausible sRGB range |
 | `T3D_QA_TEXEL_DENSITY` | `assertTexelDensity` | a part's px/m outside the wanted range |
 

@@ -1,6 +1,6 @@
 // Trim-sheet assertions: a strip wraps without a seam (the jump across its U edge is no bigger
-// than a normal step inside it), strips do not bleed into each other (each strip's top/bottom
-// gutter replicates its own edge row, so mips never sample the neighbour), and the values are
+// than a normal step inside it), strips do not bleed into each other (no pixel row at a strip's
+// edge holds what the neighbouring strip is painted with), and the values are
 // physically plausible (albedo 30–240 sRGB, roughness not mirror-like, metalness 0 or 1, normals
 // facing out of the surface).
 //   it('sheet wraps', () => assertTileable(sheet.albedo, { width: 4096, rows: [0, 64] }));
@@ -95,14 +95,37 @@ export const rowsOf = (size: number): { h: number; pad: number } => {
   return { h, pad: Math.max(2, Math.round(h / 8)) };
 };
 
-/** Each strip row's gutter (`pad` rows at its top and bottom) equals its own edge row. */
+/**
+ * Mean difference (0–255 levels) between pixel row `y` and the row in [from, to) most like it, over
+ * 512 texels of the row: enough to know a row by.
+ */
+function nearest(px: Uint8Array, size: number, y: number, from: number, to: number): number {
+  const step = Math.max(1, Math.floor(size / 512)) * 4;
+  const W = size * 4;
+  let best = Number.POSITIVE_INFINITY;
+  for (let r = Math.max(0, from); r < Math.min(size, to); r++) {
+    let d = 0;
+    for (let i = 0; i < W; i += step)
+      for (let k = 0; k < 3; k++)
+        d += Math.abs((px[y * W + i + k] ?? 0) - (px[r * W + i + k] ?? 0));
+    best = Math.min(best, d / ((3 * W) / step));
+  }
+  return best;
+}
+
+/**
+ * No pixel row near a strip's edge (`pad` rows at its top and bottom) belongs to the neighbouring
+ * strip: unlike every row further inside its own (by more than `tolerance` levels on average) and
+ * at least twice as like one of the neighbour's. UVs map a strip's whole row, so such a line shows
+ * on every face that uses the strip.
+ */
 export function assertNoBleed(
   sheet: SheetMaps,
   o: { strips?: number; tolerance?: number } = {},
 ): void {
-  const { h, pad } = rowsOf(sheet.size);
+  const { size } = sheet;
+  const { h, pad } = rowsOf(size);
   const tol = o.tolerance ?? 2;
-  const W = sheet.size * 4;
   const found: Finding[] = [];
   const maps = [
     ['albedo', sheet.albedo],
@@ -113,21 +136,19 @@ export function assertNoBleed(
     for (const [name, px] of maps) {
       if (!px) continue;
       const y0 = s * h;
-      const bands: [number, number, number][] = [
-        [y0, y0 + pad, y0 + pad],
-        [y0 + h - 1 - pad, y0 + h - 1, y0 + h - 1 - pad],
-      ];
-      for (const [from, to, edge] of bands)
-        for (let y = from; y <= to; y++) {
-          let d = 0;
-          for (let i = 0; i < W; i++)
-            d = Math.max(d, Math.abs((px[y * W + i] ?? 0) - (px[edge * W + i] ?? 0)));
-          if (d <= tol) continue;
+      const edges = [
+        [s - 1, y0],
+        [s + 1, y0 + h - pad],
+      ] as const;
+      for (const [other, from] of edges)
+        for (let y = from; y < from + pad; y++) {
+          const own = nearest(px, size, y, y0 + pad, y0 + h - pad);
+          if (own <= tol || nearest(px, size, y, other * h, (other + 1) * h) > own / 2) continue;
           found.push({
             gate: 'bleed',
             code: 'T3D_QA_BLEED',
-            message: `${name} strip row ${s}: pixel row ${y} differs from its edge row ${edge} by ${d} — mips will mix in the neighbouring strip`,
-            fix: 'compose strips with their edge texels replicated into the gutter (paintTrimSheet does; a hand-made sheet must too)',
+            message: `${name} strip row ${s}: pixel row ${y} holds strip row ${other}'s texels — faces that map strip ${s} show them as a line`,
+            fix: `paint strip row ${s} into pixel rows ${y0}–${y0 + h - 1} only, to both edges (paintTrimSheet does; a hand-made sheet must too)`,
           });
           break;
         }

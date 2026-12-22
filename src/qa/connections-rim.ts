@@ -21,6 +21,7 @@ const cloud = (xyz: ArrayLike<number>): Samples => {
     p: Float64Array.from(xyz),
     n: new Float64Array(count * 3),
     w: new Float64Array(count).fill(1),
+    of: new Int32Array(count),
     count,
   };
 };

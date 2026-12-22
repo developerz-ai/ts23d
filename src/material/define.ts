@@ -174,6 +174,8 @@ export interface MaterialInfo {
   /** classic = greyscale strip tinted by vertex colour; library/defined carry their own colour. */
   readonly origin: 'classic' | 'library' | 'nature' | 'defined';
   readonly recipe: StripRecipe;
+  /** kg/m³, when the project's definition gives one. */
+  readonly density?: number;
   readonly description: string;
   readonly sources: readonly string[];
 }
@@ -199,6 +201,7 @@ export function materialOf(id: StripId): MaterialInfo {
     id,
     origin: classic ? 'classic' : nat ? 'nature' : lib ? 'library' : 'defined',
     recipe,
+    ...(def?.density !== undefined ? { density: def.density } : {}),
     description:
       def?.description ?? `classic ${recipe.kind} strip (greyscale, vertex colour tints)`,
     sources: def?.sources ?? [],

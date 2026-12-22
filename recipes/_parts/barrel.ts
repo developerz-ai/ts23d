@@ -9,6 +9,7 @@ import {
   lathe,
   type Mesh,
   merge,
+  sweep,
   type Vec2,
 } from '@developerz.ai/ts23d';
 import { NAT, PAINT_RED, ringProfile } from './shape.ts';
@@ -78,7 +79,15 @@ export const barrel = definePart({
     });
     const rAt = (z: number): number => r + (bilge - r) * dmath.sin((Math.PI * z) / h);
     const meshes: Mesh[] = [
-      lathe({ profile: prof, segments: seg, caps: true, color: NAT, strip: 'oak', uv: 'metres' }),
+      // Swept up the axis, not turned: the grain runs up the staves and their joints with it.
+      sweep({
+        path: prof.map(([, z]) => [0, 0, z] as const),
+        scale: prof.map(([w]) => w / r),
+        section: { radius: r, segments: seg },
+        color: NAT,
+        strip: 'oak',
+        caps: true,
+      }),
     ];
     const hoops = b.lod === 2 ? [0.1, 0.9] : [0.06, 0.2, 0.8, 0.94];
     for (const f of hoops) {

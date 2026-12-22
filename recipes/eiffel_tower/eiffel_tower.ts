@@ -232,6 +232,13 @@ function iron(meshes: readonly Mesh[], dirt = false, wear: typeof ironWear = iro
   const m = merge(meshes);
   const colors = new Float32Array(m.colors);
   const uvs = new Float32Array(m.uvs);
+  // A V on the edge two rows share reads as the upper one: a triangle's mean tells its corners' row.
+  const rows: ReturnType<typeof stripAtV>[] = [];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const ids = m.indices.subarray(t, t + 3);
+    const [v0 = 0, v1 = 0, v2 = 0] = Array.from(ids, (i) => m.uvs[i * 2 + 1] ?? 0);
+    for (const i of ids) rows[i] = stripAtV(v0, v1, v2);
+  }
   for (let i = 0; i < m.positions.length / 3; i++) {
     const at = (a: Float32Array, k: number): number => a[i * 3 + k] ?? 0;
     const s = shade(at(m.positions, 2));
@@ -245,7 +252,7 @@ function iron(meshes: readonly Mesh[], dirt = false, wear: typeof ironWear = iro
       i * 3,
     );
     const v = m.uvs[i * 2 + 1] ?? 0;
-    const row = stripAtV(v);
+    const row = rows[i];
     if (row === 'plain' || row === 'iron') {
       const from = stripRect(row);
       uvs[i * 2 + 1] = PAINTED.v0 + (v - from.v0);
@@ -605,7 +612,8 @@ function cabin(lod: Lod): Mesh {
     box({ size: [16.4, 16.4, TERRACE - 0.3 - DECK3], at: [0, 0, DECK3], color: GLASS }),
   ];
   if (lod === 0)
-    for (let i = 0; i <= 8; i++) {
+    // A side has nine posts and shares its last with the next side, which draws it.
+    for (let i = 0; i < 8; i++) {
       const y = -8.2 + i * 2.05;
       for (const m of ring4(
         box({ size: [0.2, 0.2, TERRACE - 0.3 - DECK3], at: [8.2, y, DECK3], color: SHADES[2] }),

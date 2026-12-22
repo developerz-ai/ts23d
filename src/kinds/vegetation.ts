@@ -107,7 +107,7 @@ export function tree(ctx: BuildContext, o: TreeOptions): TreeInfo {
   const perCard = 2 * OUTLINES[p.leaves.shape === 'frond' ? 'oval' : p.leaves.shape].length;
   const cards = (m: Mesh): Mesh => liftCards(m, perCard, ground);
   const wood = (hi: number, l: Lod): Mesh =>
-    barkTint(stemsMesh(stems, 1, hi, l, p.bark), p, top, rng.fork('bark:branches'));
+    barkTint(stemsMesh(stems, 1, hi, l, p), p, top, rng.fork('bark:branches'));
   const foliage = (hi: number, l: Lod): Mesh => {
     const lr = rng.fork('leaves');
     const shape = p.leaves.shape;
@@ -128,9 +128,9 @@ export function tree(ctx: BuildContext, o: TreeOptions): TreeInfo {
     const near = foliage(deepest, 0);
     const box = boundsOf(merge([near, wood(deepest, 0)]));
     const kites = p.leaves.shape === 'frond' && p.impostor !== 'clumps' && p.impostor !== 'blob';
-    const coarse = farTrunk(trunkStem, p.bark);
+    const coarse = farTrunk(trunkStem, p);
     trunk = (r) => barkTint(widen(coarse, trunkStem, r), p, top, rng.fork('bark'));
-    const limbs = kites ? null : farLimbs(stems, p.bark);
+    const limbs = kites ? null : farLimbs(stems, p);
     branches = limbs && barkTint(limbs, p, top, rng.fork('bark:branches'));
     const spare = FAR_TRIANGLES - triangleCount(coarse) - (limbs ? triangleCount(limbs) : 0);
     const fronds = stems.filter((s) => s.level === deepest);

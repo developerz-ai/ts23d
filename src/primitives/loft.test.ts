@@ -135,4 +135,16 @@ describe('loft repeated ring vertices', () => {
       expect(triangleCount(m)).toBe(2 * 4 + (caps ? 2 * 4 : 0));
     }
   });
+
+  it('an end ring given twice (a colour edge) still caps square to the loft', () => {
+    const rings = [0, 0, 0.5, 1, 1].map((z) => ringXY([0, 0, z], 0.2, 0.2, 8));
+    const m = loft({ rings, color: C, capStart: true, capEnd: true });
+    const facing = new Set<string>();
+    for (const v of m.indices) {
+      const n = [0, 1, 2].map((k) => m.normals[v * 3 + k] ?? 0);
+      expect(dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0)).toBeCloseTo(1, 5);
+      if (Math.abs(n[2] ?? 0) > 0.99) facing.add(`${m.positions[v * 3 + 2]}: ${n[2]}`);
+    }
+    expect([...facing].sort()).toEqual(['0: -1', '1: 1']);
+  });
 });

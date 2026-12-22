@@ -30,12 +30,11 @@ import {
   type TextureSet,
   Ts23dError,
   textureSetsOf,
-  toWorld,
   type Vec3,
-  type WorldTransform,
   worldTransforms,
 } from '../core/index.ts';
 import { splitWornParts } from './paint-wear.ts';
+import { AT_ROOT, intoPivot, stillIn } from './pivot-space.ts';
 import { bindLoose } from './skin.ts';
 
 const isPivot = (p: Part): boolean => p.mesh === null || p.motion !== null;
@@ -62,44 +61,6 @@ interface Layer {
 const texLayer = (set: TextureSet, cutout: boolean): string =>
   `${cutout ? 'cutout_' : ''}tex_${set.name}`;
 
-/** Re-express a part's mesh in its pivot's local space (morph deltas turn, they do not shift). */
-function intoPivot(mesh: Mesh, part: WorldTransform, pivot: WorldTransform): Mesh {
-  const positions = new Float32Array(mesh.positions.length);
-  const normals = new Float32Array(mesh.normals.length);
-  const turn = part.yaw - pivot.yaw;
-  const morphs = mesh.morphs?.map((t) => {
-    const deltas = new Float32Array(t.positions.length);
-    for (let i = 0; i < deltas.length; i += 3)
-      deltas.set(
-        rotateZ([t.positions[i] ?? 0, t.positions[i + 1] ?? 0, t.positions[i + 2] ?? 0], turn),
-        i,
-      );
-    return { ...t, positions: deltas };
-  });
-  for (let i = 0; i < positions.length; i += 3) {
-    const w = toWorld(part, [
-      mesh.positions[i] ?? 0,
-      mesh.positions[i + 1] ?? 0,
-      mesh.positions[i + 2] ?? 0,
-    ]);
-    positions.set(
-      rotateZ([w[0] - pivot.origin[0], w[1] - pivot.origin[1], w[2] - pivot.origin[2]], -pivot.yaw),
-      i,
-    );
-    normals.set(
-      rotateZ(
-        rotateZ(
-          [mesh.normals[i] ?? 0, mesh.normals[i + 1] ?? 0, mesh.normals[i + 2] ?? 0],
-          part.yaw,
-        ),
-        -pivot.yaw,
-      ),
-      i,
-    );
-  }
-  return { ...mesh, positions, normals, ...(morphs ? { morphs } : {}) };
-}
-
 export function mergeToPivots(
   compiled: CompiledAsset,
   glow: readonly (readonly string[])[] = [],
@@ -115,7 +76,6 @@ export function mergeToPivots(
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   const xf = worldTransforms(asset.parts);
   const ROOT = ROOT_PART;
-  const identity: WorldTransform = { origin: [0, 0, 0], yaw: 0 };
   const pivotOf = (p: Part): string => {
     let cur = p.parent ? byName.get(p.parent) : undefined;
     while (cur && !isPivot(cur)) cur = cur.parent ? byName.get(cur.parent) : undefined;
@@ -140,21 +100,18 @@ export function mergeToPivots(
   const bucket = (pivot: string, layer: string, mesh: Mesh): void => {
     const k = `${pivot}|${layer}`;
     if (mesh.joints) skinned.add(pivot);
-    extra.set(k, [...(extra.get(k) ?? []), mesh]);
+    const known = extra.get(k);
+    if (known) known.push(mesh);
+    else extra.set(k, [mesh]);
   };
   // Pivots that never move (no motion up to the root, no clip keys them) and hold skinned
   // geometry: all of it goes to the root, where the bones are.
   const tracks = (asset.clips ?? []).flatMap((c) => c.tracks);
-  const keyed = new Set(tracks.flatMap((t) => ('part' in t ? [t.part] : [])));
   const morphKeyed = new Set(
     tracks.flatMap((t) => ('part' in t && t.path === 'weights' ? [t.part] : [])),
   );
   const ownNodes: { part: Part; layer: string; glow: number }[] = [];
-  const still = (name: string): boolean => {
-    for (let q = byName.get(name); q; q = q.parent ? byName.get(q.parent) : undefined)
-      if (q.motion !== null || keyed.has(q.name)) return false;
-    return true;
-  };
+  const still = stillIn(asset);
   const lifted = new Set(
     asset.parts
       .filter((p) => p.mesh?.joints && !isPivot(p))
@@ -170,8 +127,8 @@ export function mergeToPivots(
     }
     const under = pivotOf(p);
     const pivot = lifted.has(under) ? ROOT : under;
-    const t = xf.get(p.name) ?? identity;
-    const pt = pivot === ROOT ? identity : (xf.get(pivot) ?? identity);
+    const t = xf.get(p.name) ?? AT_ROOT;
+    const pt = pivot === ROOT ? AT_ROOT : (xf.get(pivot) ?? AT_ROOT);
     const mesh = intoPivot(p.mesh, t, pt);
     if (morphKeyed.has(p.name) && p.name !== ROOT) {
       const parent = pivot === ROOT ? null : pivot;
@@ -243,8 +200,8 @@ export function mergeToPivots(
     // Only these three: spreading `p` would hand its paint / finish / textures to the merged mesh.
     if (!parent || isPivot(parent)) return { parent: p.parent, at: p.at, yaw: p.yaw };
     const anchor = pivotOf(p);
-    const w = xf.get(p.name) ?? identity;
-    const a = anchor === ROOT ? identity : (xf.get(anchor) ?? identity);
+    const w = xf.get(p.name) ?? AT_ROOT;
+    const a = anchor === ROOT ? AT_ROOT : (xf.get(anchor) ?? AT_ROOT);
     const d: Vec3 = [
       w.origin[0] - a.origin[0],
       w.origin[1] - a.origin[1],

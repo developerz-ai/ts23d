@@ -104,4 +104,10 @@ describe('variants and weathering: output', () => {
     expect(materialOf(id).recipe.params?.['wet']).toBe(0.7);
     expect(materialOf(id).recipe.graph).toBe(HOUSE_STRIPS.cobblestone?.graph);
   });
+
+  it('weathered() keeps the density its material declares', () => {
+    const teak = defineMaterial({ id: 'teak_dense', roughness: 0.6, density: 660 });
+    expect(weathered(teak, { id: 'teak_grey', age: 0.8 }).density).toBe(660);
+    expect(weathered('oak', { id: 'oak_grey', age: 0.8 }).density).toBeUndefined();
+  });
 });

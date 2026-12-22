@@ -36,22 +36,20 @@ function cellOf(m: Mesh, i: number, t: WeldTolerance, out: Int32Array): void {
   }
   out[6] = Math.round((m.uvs[i * 2] ?? 0) / t.uv);
   out[7] = Math.round((m.uvs[i * 2 + 1] ?? 0) / t.uv);
-  out[11] = extraKey(m, i, t.position);
+  out[11] = m.joints || m.morphs ? extraKey(m, i, t.position) : 0;
 }
 
 /** Skin influences and morph deltas of vertex i folded into one int: they must match to weld. */
 function extraKey(m: Mesh, i: number, grid: number): number {
   let h = 0;
-  const mix = (v: number): void => {
-    h = Math.imul(h ^ v, 16777619);
-  };
   if (m.joints && m.weights)
     for (let k = 0; k < 4; k++) {
-      mix(m.joints[i * 4 + k] ?? 0);
-      mix(Math.round((m.weights[i * 4 + k] ?? 0) * 65535));
+      h = Math.imul(h ^ (m.joints[i * 4 + k] ?? 0), 16777619);
+      h = Math.imul(h ^ Math.round((m.weights[i * 4 + k] ?? 0) * 65535), 16777619);
     }
   for (const t of m.morphs ?? [])
-    for (let k = 0; k < 3; k++) mix(Math.round((t.positions[i * 3 + k] ?? 0) / grid));
+    for (let k = 0; k < 3; k++)
+      h = Math.imul(h ^ Math.round((t.positions[i * 3 + k] ?? 0) / grid), 16777619);
   return h;
 }
 
@@ -116,9 +114,10 @@ export function weld(m: Mesh, t: WeldTolerance = DEFAULT_WELD): Welded {
   const { remap, keep } = weldMap(m, t);
   const pick = <T extends Float32Array | Uint16Array>(src: T, w: number): T => {
     const out = new (src.constructor as new (n: number) => T)(keep.length * w);
-    keep.forEach((i, j) => {
-      for (let k = 0; k < w; k++) out[j * w + k] = src[i * w + k] ?? 0;
-    });
+    for (let j = 0; j < keep.length; j++) {
+      const from = (keep[j] ?? 0) * w;
+      for (let k = 0; k < w; k++) out[j * w + k] = src[from + k] ?? 0;
+    }
     return out;
   };
   const positions = pick(m.positions, 3);

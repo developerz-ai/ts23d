@@ -1,10 +1,10 @@
-import { expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { expect, it, spyOn } from 'bun:test';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
 import { parseArgs } from './args.ts';
-import { buildOne, qaOf } from './build-one.ts';
+import { buildOne, qaOf, startBuild } from './build-one.ts';
 import { drawLooks } from './looks.ts';
 import { runSheets } from './run-sheets.ts';
 
@@ -144,7 +144,78 @@ it('the hero is the same with and without helpers, for a material the built LODs
     'build near.ts --lods 1 --size 160x90 --sheet-size 512 --sheet embed'.split(' '),
   );
   const lods = [compile(near, { lod: 1 })];
-  const { painted } = await runSheets(args).bind('unused', lods);
+  await runSheets(args).bind('unused', lods); // their sheet, without the strip, is painted by now
   // A helper has neither the compiled LODs nor their sheet.
-  expect(drawLooks(near, args, lods, painted)).toEqual(drawLooks(near, args));
+  expect(drawLooks(near, args, lods)).toEqual(drawLooks(near, args));
 }, 60_000);
+
+it('a first build shows its images before the trim sheet; a rebuild shows everything at once', async () => {
+  const cube = (height: number) =>
+    defineAsset({
+      name: 'cube',
+      kind: 'prop',
+      budget: { triangles: [12, 12, 12] },
+      build: (ctx) => ctx.part('body', box({ size: [1, 1, height], color: [1, 1, 1] })),
+    });
+  const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
+  const args = parseArgs(
+    `build cube.ts --size 96x54 --sheet-size 512 --lods 0 --out ${out}`.split(' '),
+  );
+  /** The asset's files when its sheet is asked for. */
+  const atSheet = async (height: number): Promise<string[]> => {
+    let there: string[] = [];
+    const sheets = runSheets(args);
+    await buildOne(cube(height), args, {
+      async bind(dir, lods) {
+        there = (await readdir(dir)).sort();
+        return sheets.bind(dir, lods);
+      },
+    });
+    return there;
+  };
+  const hero = () => Bun.file(join(out, 'cube/hero.png')).bytes();
+  try {
+    expect(await atSheet(1)).toEqual(['hero.png', 'sheet.png', 'thumb.png']);
+    const before = await hero();
+    const { promise, reject } = Promise.withResolvers<undefined>();
+    const rest = await startBuild(cube(2), args, runSheets(args), { findings: promise });
+    expect(await hero()).toEqual(before); // still the picture of the GLBs that are there
+    const ended = rest();
+    reject(new RangeError('stopped'));
+    await expect(ended).rejects.toThrow('stopped');
+    expect(await hero()).toEqual(before);
+    expect((await atSheet(2)).length).toBeGreaterThan(3);
+    expect(await hero()).not.toEqual(before);
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+}, 60_000);
+
+it('prints once what the exporter warns about: a name Godot would turn into something else', async () => {
+  const asset = defineAsset({
+    name: 'trolley',
+    kind: 'prop',
+    budget: { triangles: [100, 100, 100] },
+    build(ctx) {
+      ctx.part(
+        'front_wheel',
+        cylinder({ radius: 0.3, length: 0.1, segments: 8, color: [1, 1, 1] }),
+        { motion: { kind: 'spin', axis: [0, 0, 1], rps: 1 } },
+      );
+    },
+  });
+  const said: string[] = [];
+  const print = spyOn(console, 'error').mockImplementation((s: string) => void said.push(s));
+  const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
+  const flags = ['--no-shot', '--lods', '0,1', '--sheet', 'none', '--out', out];
+  try {
+    await buildOne(asset, parseArgs(['build', 't.ts', ...flags]));
+    expect(said).toEqual([]);
+    await buildOne(asset, parseArgs(['build', 't.ts', ...flags, '--profile', 'godot']));
+  } finally {
+    print.mockRestore();
+    await rm(out, { recursive: true, force: true });
+  }
+  expect(said).toHaveLength(1);
+  expect(said[0]).toMatch(/^! trolley {2}T3D_\w+: .*front_wheel.*\n {2}fix: /);
+});

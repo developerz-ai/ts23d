@@ -28,7 +28,7 @@ export function oxideAt(
   cell: Cell,
 ): OxideSample {
   const blot = noiseAt(c, xm, ym, 0.18, 0.18, seed + 6, 5);
-  const grain = noiseAt(c, xm, ym, 0.02, 0.02, seed + 7, 3);
+  const grain = isoNoise(c, xm, ym, 0.02, seed + 7);
   const front = blot * 0.5 + 0.5 + oxide - 0.5 + 0.15 * grain;
   const mask = smooth(0.45, 0.75, front);
   out.mask = mask;

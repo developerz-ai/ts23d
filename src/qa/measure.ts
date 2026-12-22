@@ -21,7 +21,8 @@ import {
   type Vec3,
   worldMeshes,
 } from '../core/index.ts';
-import { surfaceSamples, TriangleGrid } from './geometry.ts';
+import { samplePoints } from './geometry.ts';
+import { triangleGrid } from './geometry-cache.ts';
 
 export interface Size {
   /** Along X (front-back). */
@@ -121,8 +122,7 @@ function surfaceDistance(ma: Mesh, mb: Mesh, max: number): number {
     [ma, mb],
     [mb, ma],
   ] as const) {
-    const grid = new TriangleGrid(to);
-    for (const p of surfaceSamples(from, 0.02, 12)) best = Math.min(best, grid.nearest(p, best));
+    best = Math.min(best, triangleGrid(to).nearestOf(samplePoints(from, 0.02, 12), best));
   }
   return Math.min(best, max);
 }

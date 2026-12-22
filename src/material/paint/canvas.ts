@@ -71,6 +71,9 @@ export function periodFor(c: Grid, featureMetres: number): number {
   return c.wrapU ? Math.max(1, Math.round(c.metresU / featureMetres)) : 1 << 20;
 }
 
+/** ½ⁿ: the weights of fbm's first n octaves (gain ½) add up to 2 − ½ⁿ⁻¹. */
+const halves = (n: number): number => 1 / (1 << n);
+
 /**
  * fBm sampled at metres (xm, ym) with feature size `sizeU` along U and `sizeV` along V,
  * snapped so it tiles along U. Returns [-1, 1].
@@ -90,7 +93,12 @@ export function noiseAt(
   const k = Math.max(1, finest / Math.min(sizeU, sizeV));
   const period = periodFor(c, sizeU * k);
   const cell = c.wrapU ? c.metresU / period : sizeU * k;
-  return fbm(xm / cell, ym / (sizeV * k), period, seed, octaves);
+  // An octave under 1.5 texels on either axis counts as its mean, 0: those kept are as strong as ever.
+  const room = Math.min((sizeU * c.w) / c.metresU, (sizeV * c.h) / c.metresV) * (k / 1.5);
+  let held = 1;
+  while (held < octaves && room >= 1 << held) held++;
+  const share = (2 - halves(held - 1)) / (2 - halves(octaves - 1));
+  return share * fbm(xm / cell, ym / (sizeV * k), period, seed, held);
 }
 
 /** Read a parameter with a default, rejecting nothing (validation happens in the generator). */

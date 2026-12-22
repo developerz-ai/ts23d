@@ -32,10 +32,8 @@ const PAINT_V = 0.5;
 
 /**
  * Matte military paint over rolled armour (vertex colour = the paint): a whole, slightly uneven
- * film. A film nothing breaks is a dielectric, so this is not the `metal` kind with `paint`: that
- * one keeps some bare flakes at any `chips`, a texel (16 mm) tall and several long, which across a
- * tank's plates are rows of black dashes. Where a tank is chipped, at its plate edges, `weather()`
- * and `chipFlecks` do it on the geometry.
+ * film. A film nothing breaks is a dielectric, so this is not the `metal` kind with `paint`. Where a
+ * tank is chipped, at its plate edges, `weather()` and `chipFlecks` do it on the geometry.
  */
 export const ARMOUR_PAINT = defineMaterial({
   id: 'armour_paint',

@@ -174,9 +174,16 @@ export function loft(o: LoftOptions): Mesh {
   for (const [i, on] of ends) {
     if (!on) continue;
     const c = cents[i] ?? [0, 0, 0];
-    const other = cents[i === 0 ? 1 : R - 2] ?? c;
-    const d: Vec3 = [c[0] - other[0], c[1] - other[1], c[2] - other[2]];
-    const l = dmath.hypot(d[0], d[1], d[2]) || 1;
+    // Away from the next ring that stands apart: an end ring given twice (a colour edge) does not.
+    const step = i === 0 ? 1 : -1;
+    let d: Vec3 = [0, 0, 0];
+    let l = 0;
+    for (let j = i + step; j >= 0 && j < R && l < 1e-9; j += step) {
+      const o = cents[j] ?? c;
+      d = [c[0] - o[0], c[1] - o[1], c[2] - o[2]];
+      l = dmath.hypot(d[0], d[1], d[2]);
+    }
+    l ||= 1;
     const nn: Vec3 = [d[0] / l, d[1] / l, d[2] / l];
     const mid = b.vertex({ p: c, n: nn, uv: [rect.u0, rect.v0], color: color(i, c) });
     for (let k = 0; k < N; k++) {

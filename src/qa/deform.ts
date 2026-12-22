@@ -17,31 +17,23 @@
 import {
   type Armature,
   type CompiledAsset,
-  dmath,
   type Mesh,
   type Quat,
   quatFromAxisAngle,
-  SKIN_INFLUENCES,
   STRETCH_TOLERANCE,
   toWorld,
   type Vec3,
   worldTransforms,
 } from '../core/index.ts';
-import { inverseBind, poseJoints, skinPositions } from '../passes/index.ts';
 import { boneLength, MID_SUFFIX } from './chain-bones.ts';
 import { chainTwistFindings } from './chain-twist.ts';
-import { crossingPairs, weldIds } from './self-intersect.ts';
+import { JointBand, type PoseDeform, RestSkin } from './deform-band.ts';
+import { weldIds } from './self-intersect.ts';
 import type { Finding, Gate } from './types.ts';
 
 export const VOLUME_MIN = 0.6;
-/** Least |Σ signed| ÷ Σ |tetrahedra| for the band's volume to be read at all. */
-export const READABLE = 0.25;
 export const STRETCH_MAX = STRETCH_TOLERANCE.default;
-/** Which band edge the stretch is read at (sorted by stretch). */
-export const STRETCH_PERCENTILE = 0.99;
 export const INTERSECT_SHARE = 0.06;
-/** Band: share of a vertex the posed bone moves. */
-const BAND: readonly [number, number] = [0.02, 0.98];
 
 export interface RomPose {
   readonly bone: string;
@@ -94,113 +86,15 @@ export function romPoses(sk: Armature): RomPose[] {
   });
 }
 
-/** Share of each vertex `bone` moves: its subtree's weight, plus half its helper's. */
-function moved(m: Mesh, sk: Armature, bone: string): Float32Array {
-  const parent = new Map(sk.bones.map((b) => [b.name, b.parent]));
-  const share = sk.bones.map((b) => {
-    if (b.name === `${bone}${MID_SUFFIX}`) return 0.5;
-    for (let n: string | undefined = b.name; n !== undefined; n = parent.get(n))
-      if (n === bone) return 1;
-    return 0;
-  });
-  const n = m.positions.length / 3;
-  const out = new Float32Array(n);
-  for (let v = 0; v < n; v++)
-    for (let s = 0; s < SKIN_INFLUENCES; s++) {
-      const k = share[m.joints?.[v * SKIN_INFLUENCES + s] ?? -1] ?? 0;
-      out[v] = (out[v] ?? 0) + k * (m.weights?.[v * SKIN_INFLUENCES + s] ?? 0);
-    }
-  return out;
-}
-
-const tet = (P: ArrayLike<number>, a: number, b: number, c: number, o: Vec3): number => {
-  const x = (i: number, k: number): number => (P[i * 3 + k] ?? 0) - (o[k] ?? 0);
-  return (
-    (x(a, 0) * (x(b, 1) * x(c, 2) - x(b, 2) * x(c, 1)) -
-      x(a, 1) * (x(b, 0) * x(c, 2) - x(b, 2) * x(c, 0)) +
-      x(a, 2) * (x(b, 0) * x(c, 1) - x(b, 1) * x(c, 0))) /
-    6
-  );
-};
-
-const dist = (P: ArrayLike<number>, a: number, b: number): number =>
-  dmath.hypot(
-    (P[a * 3] ?? 0) - (P[b * 3] ?? 0),
-    (P[a * 3 + 1] ?? 0) - (P[b * 3 + 1] ?? 0),
-    (P[a * 3 + 2] ?? 0) - (P[b * 3 + 2] ?? 0),
-  );
-
-export interface PoseDeform {
-  readonly volume: number;
-  readonly stretch: number;
-  readonly crossings: number;
-  readonly zone: number;
-}
-
-/** Measures of one pose on one mesh (rest positions in the asset frame). */
-export function poseDeform(
+/** Measures of one pose on one mesh (rest positions in the asset frame); null when nothing
+ *  deforms (`JointBand.of`). */
+export const poseDeform = (
   m: Mesh,
   sk: Armature,
   pose: RomPose,
   weld: Int32Array,
-): PoseDeform | null {
-  const w = moved(m, sk, pose.bone);
-  const centre = sk.bones.find((b) => b.name === pose.bone)?.head ?? [0, 0, 0];
-  const R = m.positions;
-  const posed = skinPositions(m, poseJoints(sk, pose.rotation), inverseBind(sk));
-  const T = m.indices;
-  let rest = 0;
-  let now = 0;
-  let gross = 0;
-  const ratios: number[] = [];
-  let reach = 0;
-  for (let t = 0; t < T.length; t += 3) {
-    const [a, b, c] = [T[t] ?? 0, T[t + 1] ?? 0, T[t + 2] ?? 0];
-    // Straddles the band: also the seam triangle of a hard 0/1 split, which has no vertex in it.
-    const [lo, hi] = [
-      Math.min(w[a] ?? 0, w[b] ?? 0, w[c] ?? 0),
-      Math.max(w[a] ?? 0, w[b] ?? 0, w[c] ?? 0),
-    ];
-    if (!(lo < BAND[1] && hi > BAND[0])) continue;
-    const t0 = tet(R, a, b, c, centre);
-    rest += t0;
-    gross += Math.abs(t0);
-    now += tet(posed, a, b, c, centre);
-    for (const [p, q] of [
-      [a, b],
-      [b, c],
-      [c, a],
-    ] as const) {
-      const r0 = dist(R, p, q);
-      if (r0 > 1e-6) ratios.push(dist(posed, p, q) / r0);
-      reach = Math.max(
-        reach,
-        dmath.norm([0, 1, 2].map((k) => (R[p * 3 + k] ?? 0) - (centre[k] ?? 0))),
-      );
-    }
-  }
-  // No triangle joins what the bone moves to what it leaves: nothing deforms (shells it moves
-  // whole are rigid; whether they clear each other is the clip gates' question).
-  if (ratios.length === 0) return null;
-  // A band that wraps the joint centre (a single ring round a coarse tube's knee) has a signed
-  // volume made of cancelling halves: its ratio says nothing. Read volume only where the band
-  // encloses at least a quarter of its gross volume.
-  const readable = Math.abs(rest) >= gross * READABLE;
-  const zone: number[] = [];
-  for (let t = 0; t < T.length / 3; t++) {
-    const v = T[t * 3] ?? 0;
-    if (dmath.norm([0, 1, 2].map((k) => (R[v * 3 + k] ?? 0) - (centre[k] ?? 0))) < reach * 1.5)
-      zone.push(t);
-  }
-  const crossings = Math.max(
-    0,
-    crossingPairs(posed, T, zone, weld) - crossingPairs(R, T, zone, weld),
-  );
-  // The 99th percentile: a sliver edge the sculpt mesher left may stretch alone; a smear doesn't.
-  ratios.sort((x, y) => x - y);
-  const stretch = ratios[Math.floor((ratios.length - 1) * STRETCH_PERCENTILE)] ?? 1;
-  return { volume: readable ? now / rest : 1, stretch, crossings, zone: zone.length };
-}
+): PoseDeform | null =>
+  JointBand.of(new RestSkin(m, sk, weld), pose.bone)?.pose(pose.rotation) ?? null;
 
 /** Opaque skinned parts in the asset frame. */
 export function skinned(asset: CompiledAsset): { name: string; mesh: Mesh }[] {
@@ -227,9 +121,13 @@ export function deformFindings(asset: CompiledAsset): Finding[] {
   const poses = romPoses(sk);
   if (poses.length === 0) return out;
   for (const { name, mesh } of skinned(asset)) {
-    const weld = weldIds(mesh.positions);
+    const skin = new RestSkin(mesh, sk, weldIds(mesh.positions));
+    let band: JointBand | null = null;
+    let bone: string | null = null;
     for (const pose of poses) {
-      const d = poseDeform(mesh, sk, pose, weld);
+      // The extremes of one joint follow each other and share its band.
+      if (pose.bone !== bone) [bone, band] = [pose.bone, JointBand.of(skin, pose.bone)];
+      const d = band?.pose(pose.rotation);
       if (!d) continue;
       const where = `LOD${asset.lod} part '${name}' at ${pose.label}`;
       const add = (code: string, what: string, fix: string): void => {

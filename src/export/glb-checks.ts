@@ -7,7 +7,7 @@ import type { GlowRule } from './materials.ts';
 
 export function checkGlow(rules: readonly GlowRule[]): void {
   for (const r of rules)
-    if ((r.strength ?? 4) < 0 || (r.color ?? [0, 0, 0]).some((c) => c < 0 || c > 1))
+    if (!((r.strength ?? 4) >= 0) || !(r.color ?? [0, 0, 0]).every((c) => c >= 0 && c <= 1))
       throw new Ts23dError('T3D_RECIPE_INVALID', {
         cause: `glow rule for ${JSON.stringify(r.parts)} has a colour outside 0..1 or a negative strength`,
         fix: 'colour is linear 0..1 (hex() converts sRGB); brightness goes in `strength`',
@@ -34,7 +34,10 @@ export function checkLods(lods: readonly CompiledAsset[]): void {
     });
 }
 
-/** Normals, uvs and colours of the vertex count, whole triangles: else a typed-array RangeError. */
+/**
+ * Normals, uvs and colours of the vertex count, whole triangles (else a typed-array RangeError),
+ * and no index past the last vertex (an engine reads another mesh's memory, or refuses the file).
+ */
 export function checkMeshArrays(m: Mesh, label: string): void {
   const verts = m.positions.length / 3;
   const wrong = [
@@ -48,5 +51,12 @@ export function checkMeshArrays(m: Mesh, label: string): void {
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `${label} (${Math.floor(verts)} vertices) has attribute arrays of the wrong length: ${wrong.join(', ')}`,
       fix: 'run QA first (the mesh-arrays gate names it); a Mesh needs 3 normals, 2 uvs and 3 colours per vertex and 3 indices per triangle',
+    });
+  let top = -1;
+  for (let i = 0; i < m.indices.length; i++) top = Math.max(top, m.indices[i] ?? 0);
+  if (top >= verts)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `${label} has a triangle on vertex ${top}, but only ${verts} vertices`,
+      fix: 'offset the indices by the vertices already in the mesh when joining two by hand, or join them with merge()',
     });
 }

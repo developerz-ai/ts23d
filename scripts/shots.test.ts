@@ -83,6 +83,53 @@ describe('shots in one process per folder', () => {
     expect(await renderFolder('x.ts', 'o', async () => 0)).toBe(0);
   });
 
+  it('draws blueprint and icon while the hero is on its workers, never before', async () => {
+    const log: string[] = [];
+    let iconDone = (): void => {};
+    let onWorkers = (): void => {};
+    const drawn = new Promise<void>((r) => {
+      iconDone = r;
+    });
+    const busy = () =>
+      new Promise<void>((r) => {
+        onWorkers = r;
+      });
+    const cli: Cli = async ([cmd = '']) => {
+      log.push(cmd);
+      if (cmd === 'hero') {
+        await Bun.sleep(5); // still building its scene: this thread is not free yet
+        log.push('traced on workers');
+        onWorkers();
+        await drawn; // it would wait for ever if the others waited for it
+        log.push('hero done');
+      }
+      if (cmd === 'icon') iconDone();
+      return 0;
+    };
+    expect(await renderFolder('x.ts', 'o', cli, busy)).toBe(0);
+    expect(log).toEqual(['shot', 'hero', 'traced on workers', 'blueprint', 'icon', 'hero done']);
+  });
+
+  it('starts no other render once the hero has failed on its workers', async () => {
+    const log: string[] = [];
+    const cli: Cli = async ([cmd = '']) => {
+      log.push(cmd);
+      if (cmd === 'hero') await Bun.sleep(1);
+      if (cmd === 'blueprint') await Bun.sleep(20);
+      return cmd === 'hero' ? 1 : 0;
+    };
+    expect(await renderFolder('x.ts', 'o', cli, async () => {})).toBe(1);
+    expect(log).toEqual(['shot', 'hero', 'blueprint']);
+  });
+
+  it('a hero that fails on its workers is the exit code, whatever the others did', async () => {
+    const cli: Cli = async ([cmd]) => {
+      if (cmd === 'hero') await Bun.sleep(5);
+      return cmd === 'hero' ? 1 : cmd === 'blueprint' ? 2 : 0;
+    };
+    expect(await renderFolder('x.ts', 'o', cli, async () => {})).toBe(1);
+  });
+
   it('shares one compile between the renders, and none once the folder is done', async () => {
     let builds = 0;
     const asset = defineAsset({

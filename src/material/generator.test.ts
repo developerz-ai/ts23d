@@ -2,7 +2,15 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { DEFAULT_SHEET, type PaintedSheet, paintTrimSheet } from './generator.ts';
 import { decodePng } from './paint/decode-png.ts';
-import { CELLS, cellRect, FOLIAGE_CELLS, STRIPS, stripRect } from './trim-sheet.ts';
+import {
+  CELLS,
+  cellRect,
+  FOLIAGE_CELLS,
+  STRIP_H,
+  STRIPS,
+  type StripId,
+  stripRect,
+} from './trim-sheet.ts';
 
 const SIZE = 512;
 let sheet: PaintedSheet;
@@ -98,25 +106,44 @@ describe('paintTrimSheet: output', () => {
   });
 
   it('tiles every strip seamlessly along U (the wrap is no harsher than any interior column)', () => {
+    // At 512² a row is 8 texels: too few to tell a seam from the plate joint that falls on it.
+    const n = 1024;
+    const { albedo } = paintTrimSheet({ ...DEFAULT_SHEET, size: n }, []);
     for (const id of STRIPS) {
       const r = stripRect(id);
       const diff = (a: number, b: number): number => {
         let d = 0;
-        for (let y = r.v0 * SIZE; y < r.v1 * SIZE; y++)
-          d += Math.abs(px(sheet.albedo, a, y) - px(sheet.albedo, b, y));
+        for (let y = r.v0 * n; y < r.v1 * n; y++)
+          d += Math.abs((albedo[(y * n + a) * 4] ?? 0) - (albedo[(y * n + b) * 4] ?? 0));
         return d;
       };
       let worst = 0;
-      for (let x = 1; x < SIZE; x++) worst = Math.max(worst, diff(x, x - 1));
-      expect(diff(0, SIZE - 1)).toBeLessThanOrEqual(worst);
+      for (let x = 1; x < n; x++) worst = Math.max(worst, diff(x, x - 1));
+      expect(diff(0, n - 1)).toBeLessThanOrEqual(worst);
     }
   });
 
-  it('pads every strip with replicated edge rows so mips stay inside it', () => {
-    const r = stripRect('brick');
-    const y0 = r.v0 * SIZE;
-    for (let x = 0; x < SIZE; x += 5)
-      expect(px(sheet.normal, x, y0)).toBe(px(sheet.normal, x, y0 + 2));
+  it('carries the pattern to both edges of every strip: UVs map the whole row, so a gutter would show', () => {
+    // The share of row a's texels that row b repeats.
+    const equal = (id: StripId, a: number, b: number): number => {
+      const y0 = stripRect(id).v0 * SIZE;
+      let n = 0;
+      for (let x = 0; x < SIZE; x++)
+        if (
+          [0, 1, 2].every((k) => px(sheet.albedo, x, y0 + a, k) === px(sheet.albedo, x, y0 + b, k))
+        )
+          n++;
+      return n / SIZE;
+    };
+    const h = SIZE * STRIP_H;
+    const pairs = [
+      [0, 1],
+      [1, 2],
+      [h - 1, h - 2],
+      [h - 2, h - 3],
+    ] as const;
+    for (const id of ['brick', 'oak', 'gravel', 'cobblestone'] as const)
+      for (const [edge, inner] of pairs) expect(equal(id, edge, inner)).toBeLessThan(0.5);
   });
 
   it('writes outward-facing normals (blue ≥ 128) with real relief on brick', () => {

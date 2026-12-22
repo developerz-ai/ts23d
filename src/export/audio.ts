@@ -2,6 +2,9 @@
 // emitter on its node, its clip an `audio/wav` entry by URI (`<clip>.wav` beside the GLB —
 // `t3d build` writes them). Only the LOD0 tree carries emitters, so an MSFT_lod swap never
 // doubles a sound. What starts a sound rides `extras.trigger` (the extension has no such field).
+// The draft renamed a node's `emitter` to `emitters: []` and a source's `autoPlay` to `autoplay`;
+// UnityGLTF still reads the old names, so both are written until readers agree. Its source reader
+// also stops at the first key it does not know (`name`, `autoplay`): those two come last.
 
 import { type CompiledAsset, Ts23dError } from '../core/index.ts';
 import { soundUses } from './audio-files.ts';
@@ -32,11 +35,12 @@ export function writeAudio(
       a = audio.length - 1;
       audioIndex.set(u.clip.name, a);
     }
+    const always = u.trigger === 'always';
     sources.push({
-      name: u.node,
       audio: a,
       ...(u.loop ? { loop: true } : {}),
-      ...(u.trigger === 'always' ? { autoPlay: true } : {}),
+      ...(always ? { autoPlay: true, autoplay: true } : {}),
+      name: u.node,
     });
     const positional: Json = {
       ...(u.refDistance !== undefined ? { refDistance: u.refDistance } : {}),
@@ -59,7 +63,7 @@ export function writeAudio(
       });
     node['extensions'] = {
       ...((node['extensions'] as Json | undefined) ?? {}),
-      [AUDIO_EMITTER]: { emitter: emitters.length - 1 },
+      [AUDIO_EMITTER]: { emitters: [emitters.length - 1], emitter: emitters.length - 1 },
     };
   }
   return { audio, sources, emitters };

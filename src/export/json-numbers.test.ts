@@ -58,3 +58,15 @@ it('a tracked vehicle GLB has no number past 9 significant digits, and bounds st
     }
   expect(checked).toBeGreaterThan(5);
 });
+
+it('refuses a number JSON cannot hold, naming where it sits, instead of writing null', () => {
+  for (const [v, doc, at] of [
+    [NaN, { nodes: [{}, { extras: { ts23d: { rate: NaN } } }] }, 'nodes[1].extras.ts23d.rate'],
+    [
+      Infinity,
+      { materials: [{ emissiveFactor: [1, Infinity, 0] }] },
+      'materials[0].emissiveFactor[1]',
+    ],
+  ] as const)
+    expect(() => packGlb(doc, new Uint8Array(4))).toThrow(`would hold ${v} at ${at}`);
+});

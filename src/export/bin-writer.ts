@@ -61,13 +61,17 @@ export class BinWriter {
       ...(normalized ? { normalized: true } : {}),
     };
     if (bounds) {
-      const min = Array<number>(width).fill(Infinity);
-      const max = Array<number>(width).fill(-Infinity);
-      for (let i = 0; i < data.length; i++) {
-        const k = i % width;
-        const v = data[i] ?? 0;
-        if (v < (min[k] ?? 0)) min[k] = v;
-        if (v > (max[k] ?? 0)) max[k] = v;
+      const min: number[] = [];
+      const max: number[] = [];
+      for (let k = 0; k < width; k++) {
+        let [lo, hi] = [Infinity, -Infinity];
+        for (let i = k; i < data.length; i += width) {
+          const v = data[i] ?? 0;
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+        min[k] = lo;
+        max[k] = hi;
       }
       acc['min'] = min;
       acc['max'] = max;

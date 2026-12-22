@@ -270,16 +270,20 @@ export function buildPipework(ctx: BuildContext, L: Layout): void {
   for (const s of [1, -1]) {
     const y = s * (BOILER_R - 0.02);
     // Check valve: a brass globe on the boiler side, feed pipe back to the injector under the cab.
+    // Its profile runs towards +Y on both sides: run back, a lathe looks inward.
+    const globe = (
+      [
+        [0.05, 0],
+        [0.07, 0.03],
+        [0.08, 0.08],
+        [0.06, 0.13],
+        [0.03, 0.16],
+      ] as const
+    ).map(([r, out]) => [r, s * out] as const);
     m.push(
       translate(
         lath({
-          profile: [
-            [0.05, 0],
-            [0.07, s * 0.03],
-            [0.08, s * 0.08],
-            [0.06, s * 0.13],
-            [0.03, s * 0.16],
-          ],
+          profile: s > 0 ? globe : globe.toReversed(),
           segments: 12,
           axis: 'y',
           caps: true,

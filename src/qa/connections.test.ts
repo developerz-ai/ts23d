@@ -129,6 +129,18 @@ describe('connections: declarations, gate and overlay', () => {
       ['crate', box({ size: [1, 1, 1], color: grey }), { connect: { as: 'welded', to: 'nope' } }],
     ]);
     expect(codes(typo)).toContain('T3D_CONNECT_INVALID:crate');
+    // A near miss is named; the part itself, which cannot hold itself, never is.
+    const slip = (to: string) =>
+      connectionReport(
+        compile(
+          asset('prop', [
+            ['crate', box({ size: [1, 1, 1], color: grey }), { connect: { as: 'welded', to } }],
+            ['pallet', box({ size: [1, 1, 1], at: [1, 0, 0], color: grey })],
+          ]),
+        ),
+      ).issues.find((i) => i.code === 'T3D_CONNECT_INVALID')?.message;
+    expect(slip('palet')).toContain("matches no part (did you mean 'pallet'?)");
+    expect(slip('crates')).not.toContain('did you mean');
   });
 
   it('prefixes connect.to through ctx.use', () => {

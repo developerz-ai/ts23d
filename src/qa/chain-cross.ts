@@ -8,6 +8,7 @@
 
 import {
   type Armature,
+  type Bone,
   type Clip,
   type CompiledAsset,
   dmath,
@@ -148,17 +149,29 @@ function sampleTimes(clip: Clip, moving: ReadonlySet<string>): number[] {
   return [...times].sort((a, b) => a - b);
 }
 
-/** Index pairs of two chains' bones that are apart at rest, the only ones allowed to be judged. */
-function judged(a: BoneChain, b: BoneChain, r: ReadonlyMap<string, number>): [number, number][] {
-  const out: [number, number][] = [];
-  a.bones.forEach((x, i) => {
-    b.bones.forEach((y, j) => {
-      const sum = (r.get(x.name) ?? 0) + (r.get(y.name) ?? 0);
-      const rest = segmentDistance([x.head, x.tail], [y.head, y.tail]);
-      if (rest >= sum * REST_CLEARANCE) out.push([i, j]);
-    });
-  });
-  return out;
+/** A bone of a long chain, and its place among all of them. */
+interface Link {
+  readonly bone: Bone;
+  readonly chain: number;
+  readonly radius: number;
+}
+
+/** Pairs of links of two chains that are apart at rest, the only ones allowed to be judged: chain
+ *  by chain, i, j, i, j, … into `links`. */
+function judged(links: readonly Link[]): Int32Array {
+  const out: number[] = [];
+  const chains = (links.at(-1)?.chain ?? -1) + 1;
+  for (let a = 0; a < chains; a++)
+    for (let b = a + 1; b < chains; b++)
+      links.forEach((x, i) => {
+        if (x.chain !== a) return;
+        links.forEach((y, j) => {
+          if (y.chain !== b) return;
+          const rest = segmentDistance([x.bone.head, x.bone.tail], [y.bone.head, y.bone.tail]);
+          if (rest >= (x.radius + y.radius) * REST_CLEARANCE) out.push(i, j);
+        });
+      });
+  return Int32Array.from(out);
 }
 
 export function chainCrossFindings(asset: CompiledAsset): Finding[] {
@@ -168,9 +181,10 @@ export function chainCrossFindings(asset: CompiledAsset): Finding[] {
   const chains = longChains(sk);
   if (chains.length < 2) return [];
   const radii = boneRadii(asset, sk, chains);
-  const pairs = chains.flatMap((a, i) =>
-    chains.slice(i + 1).map((b) => ({ a, b, bones: judged(a, b, radii) })),
+  const links: Link[] = chains.flatMap((c, chain) =>
+    c.bones.map((bone) => ({ bone, chain, radius: radii.get(bone.name) ?? 0 })),
   );
+  const pairs = judged(links);
   const moving = movers(sk, chains);
   const out: Finding[] = [];
   for (const clip of clips) {
@@ -178,29 +192,28 @@ export function chainCrossFindings(asset: CompiledAsset): Finding[] {
     const crossing = new Set<string>();
     for (const time of sampleTimes(clip, moving)) {
       const w = jointWorlds(sk, clipPose(clip, time));
-      const posed = new Map<string, Posed>();
-      for (const c of chains)
-        for (const b of c.bones) {
-          const j = w.get(b.name);
-          if (j) posed.set(b.name, capsule(j.head, boneEnd(b, j), radii.get(b.name) ?? 0));
-        }
-      for (const { a, b, bones } of pairs)
-        for (const [i, j] of bones) {
-          const x = a.bones[i]?.name ?? '';
-          const y = b.bones[j]?.name ?? '';
-          const p = posed.get(x);
-          const q = posed.get(y);
-          if (!p || !q) continue;
-          const reach = p.bound + q.bound;
-          const [dx, dy, dz] = [p.mid[0] - q.mid[0], p.mid[1] - q.mid[1], p.mid[2] - q.mid[2]];
-          if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
-          const sum = p.radius + q.radius;
-          const depth = sum - segmentDistance(p.segment, q.segment);
-          if (depth <= sum * PENETRATION_SHARE) continue;
-          crossing.add(`${x}|${y}`);
-          if (!worst || depth / sum > worst.share)
-            worst = { a: x, b: y, depth, share: depth / sum, time };
-        }
+      const posed = links.map(({ bone, radius }) => {
+        const j = w.get(bone.name);
+        return j ? capsule(j.head, boneEnd(bone, j), radius) : null;
+      });
+      for (let k = 0; k < pairs.length; k += 2) {
+        const [i, j] = [pairs[k] ?? 0, pairs[k + 1] ?? 0];
+        const p = posed[i];
+        const q = posed[j];
+        if (!p || !q) continue;
+        const reach = p.bound + q.bound;
+        const dx = p.mid[0] - q.mid[0];
+        const dy = p.mid[1] - q.mid[1];
+        const dz = p.mid[2] - q.mid[2];
+        if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
+        const sum = p.radius + q.radius;
+        const depth = sum - segmentDistance(p.segment, q.segment);
+        if (depth <= sum * PENETRATION_SHARE) continue;
+        const [x, y] = [links[i]?.bone.name ?? '', links[j]?.bone.name ?? ''];
+        crossing.add(`${x}|${y}`);
+        if (!worst || depth / sum > worst.share)
+          worst = { a: x, b: y, depth, share: depth / sum, time };
+      }
     }
     if (worst)
       out.push({

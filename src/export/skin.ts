@@ -17,55 +17,61 @@ import {
 } from '../core/index.ts';
 import { bindRigid, capsuleDistance, inverseBind, jointLocals } from '../passes/index.ts';
 import { ARRAY_BUFFER, type BinWriter, type Json } from './bin-writer.ts';
-import type { GltfDoc } from './hierarchy.ts';
+import { attach, type GltfDoc } from './hierarchy.ts';
 
 /** Inverse of the root's Z-up → Y-up turn: a child carrying it sits at world identity. */
 export const Y_UP_TO_Z_UP = [0.5, 0.5, 0.5, 0.5];
 
 /**
- * One vertex's 4 weights in 255ths summing to exactly 255: largest-remainder rounding (ties to the
- * lower slot), slots kept in place. An all-zero vertex stays zero (the skin gate reports it).
- * passes/skin-weights `quantise` does the same but reorders slots, so this is its in-place twin.
+ * WEIGHTS_0 of a mesh as unorm16 on the 1/255 grid (k · 257): largest-remainder rounding per vertex
+ * (ties to the lower slot), slots kept in place, so every sum is exactly 65535. An all-zero vertex
+ * stays zero (the skin gate reports it). passes/skin-weights `quantise` does the same but reorders
+ * slots, so this is its in-place twin.
  */
-function quantise255(w: readonly number[]): number[] {
-  const sum = w.reduce((s, v) => s + Math.max(0, v), 0);
-  if (!(sum > 0)) return [0, 0, 0, 0];
-  const raw = w.map((v) => (Math.max(0, v) / sum) * 255);
-  const q = raw.map(Math.floor);
-  let left = 255 - q.reduce((s, v) => s + v, 0);
-  const order = raw.map((v, i) => [v - Math.floor(v), i] as const).sort((x, y) => y[0] - x[0]);
-  for (const [, i] of order) {
-    if (left <= 0) break;
-    q[i] = (q[i] ?? 0) + 1;
-    left--;
+function weights16(from: Float32Array): Uint16Array {
+  const out = new Uint16Array(from.length);
+  const rest = new Float64Array(4);
+  for (let i = 0; i < out.length; i += 4) {
+    let sum = 0;
+    for (let k = 0; k < 4; k++) sum += Math.max(0, from[i + k] ?? 0);
+    if (!(sum > 0)) continue;
+    let left = 255;
+    for (let k = 0; k < 4; k++) {
+      const share = (Math.max(0, from[i + k] ?? 0) / sum) * 255;
+      const whole = Math.floor(share);
+      rest[k] = share - whole;
+      out[i + k] = whole * 257;
+      left -= whole;
+    }
+    for (; left > 0; left--) {
+      let most = 0;
+      for (let k = 1; k < 4; k++) if ((rest[k] ?? 0) > (rest[most] ?? 0)) most = k;
+      out[i + most] = (out[i + most] ?? 0) + 257;
+      rest[most] = -1;
+    }
   }
-  return q;
+  return out;
 }
 
 /** JOINTS_0 + WEIGHTS_0 of a skinned mesh (none for a rigid one). */
 export function skinAttributes(bin: BinWriter, m: Mesh): Json {
   if (!m.joints || !m.weights) return {};
   checkMeshAttributes(m, 'skinned mesh');
-  const weights = new Uint16Array(m.weights.length);
-  for (let i = 0; i < weights.length; i += 4)
-    weights.set(
-      quantise255([0, 1, 2, 3].map((k) => m.weights?.[i + k] ?? 0)).map((q) => q * 257),
-      i,
-    );
+  const weights = weights16(m.weights);
+  // glTF: an unused slot (weight 0 once quantised) names joint 0.
+  const joints = Uint16Array.from(m.joints, (j, i) => (weights[i] ? j : 0));
   return {
-    JOINTS_0: bin.accessor(Uint16Array.from(m.joints), 'VEC4', ARRAY_BUFFER),
+    JOINTS_0: bin.accessor(joints, 'VEC4', ARRAY_BUFFER),
     WEIGHTS_0: bin.accessor(weights, 'VEC4', ARRAY_BUFFER, false, true),
   };
 }
 
-function attach(doc: GltfDoc, parent: number, id: number): void {
-  const n = doc.nodes[parent];
-  if (n) n['children'] = [...((n['children'] as number[] | undefined) ?? []), id];
-}
-
 function detach(doc: GltfDoc, parent: number, id: number): void {
   const n = doc.nodes[parent];
-  if (n) n['children'] = ((n['children'] as number[] | undefined) ?? []).filter((c) => c !== id);
+  if (!n) return;
+  const left = ((n['children'] as number[] | undefined) ?? []).filter((c) => c !== id);
+  if (left.length) n['children'] = left;
+  else delete n['children'];
 }
 
 const parentOf = (doc: GltfDoc, id: number): number =>

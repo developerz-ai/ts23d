@@ -55,6 +55,35 @@ describe('sound.mechanism', () => {
   });
 });
 
+/** Largest step between neighbouring samples inside the clip. */
+const largestStep = (x: Float32Array): number =>
+  x.reduce((m, v, i) => (i ? Math.max(m, Math.abs(v - (x[i - 1] ?? 0))) : 0), 0);
+
+describe('sound.mechanism clicks', () => {
+  it('closes a loop shorter than its crossfade', () => {
+    // The 0.12 s crossfade ran past a 0.05 s loop, so its end never reached the head.
+    for (const [kind, material] of [
+      ['whine', 'steel'],
+      ['squeak', 'steel'],
+      ['creak', 'glass'],
+    ] as const) {
+      const c = mechanism({ kind, material, speed: 1, duration: 0.05, loop: true });
+      const x = c.samples;
+      expect(x.length).toBe(2400);
+      const seam = Math.abs((x[0] ?? 0) - (x[x.length - 1] ?? 0));
+      expect(seam).toBeLessThanOrEqual(largestStep(x));
+    }
+  });
+
+  it('ends every one-shot in silence, however it rings', () => {
+    for (const kind of ['creak', 'squeak', 'whine', 'rattle', 'hiss', 'clunk'] as const)
+      for (const duration of [0.3, 1.4]) {
+        const x = mechanism({ kind, material: 'steel', duration, loop: false }).samples;
+        expect(Math.max(...x.slice(-4).map(Math.abs))).toBeLessThan(0.01);
+      }
+  });
+});
+
 describe('sound.mechanism names', () => {
   it('default name is unique per parameter set; defaults keep the short name', () => {
     expect(mechanism({ kind: 'creak', material: 'oak', speed: 0.5, seed: 1 }).name).toBe(

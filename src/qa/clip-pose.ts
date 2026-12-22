@@ -30,13 +30,12 @@ const qmul = (a: Quat, b: Quat): Quat => [
   a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
 ];
 
-function sample(tr: Track, time: number, stride: number): number[] {
-  const t = tr.times;
+/** The key a track is at: the last one at or before `time`, and how far on towards the next. */
+function keyAt(t: Float32Array, time: number): readonly [key: number, on: number] {
   const n = t.length;
-  const at = (i: number): number[] => [...tr.values.subarray(i * stride, i * stride + stride)];
-  if (time <= (t[0] ?? 0)) return at(0);
-  if (time >= (t[n - 1] ?? 0)) return at(n - 1);
-  // The last key at or before `time`: binary search, because long clips are sampled at every frame.
+  if (time <= (t[0] ?? 0)) return [0, 0];
+  if (time >= (t[n - 1] ?? 0)) return [n - 1, 0];
+  // Binary search, because long clips are sampled at every frame.
   let i = 0;
   let hi = n - 2;
   while (i < hi) {
@@ -44,14 +43,38 @@ function sample(tr: Track, time: number, stride: number): number[] {
     if ((t[mid] ?? 0) <= time) i = mid;
     else hi = mid - 1;
   }
-  const a = at(i);
-  const b = at(i + 1);
-  const u = (time - (t[i] ?? 0)) / ((t[i + 1] ?? 1) - (t[i] ?? 0));
-  if (stride !== 4) return a.map((x, k) => x + ((b[k] ?? 0) - x) * u);
-  const d = a.reduce((s, x, k) => s + x * (b[k] ?? 0), 0) < 0 ? -1 : 1;
-  const q = a.map((x, k) => x + ((b[k] ?? 0) * d - x) * u);
-  const l = dmath.norm(q);
-  return q.map((x) => x / l);
+  return [i, (time - (t[i] ?? 0)) / ((t[i + 1] ?? 1) - (t[i] ?? 0))];
+}
+
+function rotationAt(tr: Track, time: number): Quat {
+  const [i, u] = keyAt(tr.times, time);
+  const v = tr.values;
+  const o = i * 4;
+  const [x, y, z, w] = [v[o] ?? 0, v[o + 1] ?? 0, v[o + 2] ?? 0, v[o + 3] ?? 0];
+  // On a key (or past the ends) the key itself, as stored.
+  if (u === 0 && (i === 0 || i === tr.times.length - 1)) return [x, y, z, w];
+  const [p, q, r, s] = [v[o + 4] ?? 0, v[o + 5] ?? 0, v[o + 6] ?? 0, v[o + 7] ?? 0];
+  // The short way round.
+  const d = x * p + y * q + z * r + w * s < 0 ? -1 : 1;
+  const a = x + (p * d - x) * u;
+  const b = y + (q * d - y) * u;
+  const c = z + (r * d - z) * u;
+  const e = w + (s * d - w) * u;
+  const l = dmath.hypot(a, b, c, e);
+  return [a / l, b / l, c / l, e / l];
+}
+
+function translationAt(tr: Track, time: number): Vec3 {
+  const [i, u] = keyAt(tr.times, time);
+  const v = tr.values;
+  const o = i * 3;
+  const [x, y, z] = [v[o] ?? 0, v[o + 1] ?? 0, v[o + 2] ?? 0];
+  if (u === 0) return [x, y, z];
+  return [
+    x + ((v[o + 3] ?? 0) - x) * u,
+    y + ((v[o + 4] ?? 0) - y) * u,
+    z + ((v[o + 5] ?? 0) - z) * u,
+  ];
 }
 
 /** The clip's bone keys at `time` seconds. */
@@ -60,24 +83,26 @@ export function clipPose(clip: Clip, time: number): ClipPose {
   const translation = new Map<string, Vec3>();
   for (const tr of clip.tracks) {
     if (!('bone' in tr)) continue;
-    if (tr.path === 'rotation') {
-      const [x = 0, y = 0, z = 0, w = 1] = sample(tr, time, 4);
-      rotation.set(tr.bone, [x, y, z, w]);
-    } else if (tr.path === 'translation') {
-      const [x = 0, y = 0, z = 0] = sample(tr, time, 3);
-      translation.set(tr.bone, [x, y, z]);
-    }
+    if (tr.path === 'rotation') rotation.set(tr.bone, rotationAt(tr, time));
+    else if (tr.path === 'translation') translation.set(tr.bone, translationAt(tr, time));
   }
   return { rotation, translation };
 }
 
+const NO_TURN: Quat = [0, 0, 0, 1];
+const NO_SHIFT: Vec3 = [0, 0, 0];
+
+/** Each skeleton's rest heads by bone name: a clip poses it hundreds of times. */
+const restHeads = new WeakMap<Armature, ReadonlyMap<string, Vec3>>();
+
 /** World head + rotation of every joint (parents precede children). */
 export function jointWorlds(sk: Armature, pose: ClipPose): Map<string, JointWorld> {
   const out = new Map<string, JointWorld>();
-  const rest = new Map(sk.bones.map((b) => [b.name, b.head]));
+  const rest = restHeads.get(sk) ?? new Map(sk.bones.map((b) => [b.name, b.head]));
+  restHeads.set(sk, rest);
   for (const b of sk.bones) {
-    const r = pose.rotation.get(b.name) ?? [0, 0, 0, 1];
-    const d = pose.translation.get(b.name) ?? [0, 0, 0];
+    const r = pose.rotation.get(b.name) ?? NO_TURN;
+    const d = pose.translation.get(b.name) ?? NO_SHIFT;
     const p = b.parent === undefined ? undefined : out.get(b.parent);
     const ph = b.parent === undefined ? undefined : rest.get(b.parent);
     if (p && ph) {

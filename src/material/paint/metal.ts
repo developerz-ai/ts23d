@@ -2,17 +2,17 @@
 // then optional finishes, each a param in 0..1 — `brush` (fine streaks along U, brushed aluminium),
 // `cast` (sand-cast pits and a rougher skin), `spangle` (galvanised zinc crystals), `oxide`
 // (patches of rust / verdigris: blend to albedo2, dielectric, rough, slightly raised) and `paint`
-// (a dielectric paint film over it whose `chips` reveal the oxidised metal). Rust runs down from
+// (a dielectric paint film over it whose `chips` reveal rust: albedo2, dielectric). Rust runs down from
 // the oxide (`streaks`). `relief` (0..1) builds each finish's height field so the normal map
 // carries it: one-texel brush lines, sand grain and pits, faceted spangle crystals, a flaking
 // oxide crust with pits (oxide.ts), and a `film`-thick paint step at the chips. Metalness is
 // binary per texel (PBR: bare metal 1, oxide/paint 0); colour and roughness blend, metal never.
-// params: brush 0 · cast 0 · spangle 0 · oxide 0 · paint 0 · paintRough 0.45 · chips 0.25
+// params: brush 0 · cast 0 · spangle 0 · oxide 0 · paint 0 · paintRough 0.45 · chips 0.25 (0 none)
 //         crystal 0.03 (spangle size, m) · streaks 0 · relief 0 · film 0.0002 (m)
 
 import { dmath } from '../../core/index.ts';
 import { type Canvas, noiseAt, param, smooth } from './canvas.ts';
-import { rustStreaks } from './masks.ts';
+import { flaked, rustStreaks } from './masks.ts';
 import { hash2 } from './noise.ts';
 import { oxideAt } from './oxide.ts';
 import { type Cell, fineNoise, isoNoise, rowNoise, worley } from './relief.ts';
@@ -116,13 +116,14 @@ export function paintMetal(c: Canvas, r: StripRecipe, seed: number): void {
       let mix = ox;
       rough = rough * (1 - ox) + (0.88 + 0.06 * fine) * ox;
       if (paint > 0) {
-        // Chips gather where the noise peaks; the film is everywhere else.
-        const n = noiseAt(c, xm, ym, 0.05, 0.05, seed + 8, 4);
-        const chip = smooth(0.42, 0.5, n * 0.5 + 0.5 - (1 - chips) * 0.5 + 0.1);
-        const coat = paint * (1 - chip);
-        m *= 1 - coat;
-        mix = mix * (1 - coat) + chip * paint;
-        rough = rough * (1 - coat) + (paintRough + 0.05 * big) * coat;
+        const chip = flaked(c, xm, ym, 0.05, chips, seed + 8);
+        const bare = paint * chip;
+        const coat = paint - bare;
+        // Steel whose paint has gone rusts: oxide, not metal. A metal of that colour mirrors black.
+        m *= 1 - paint;
+        mix = mix * (1 - paint) + bare;
+        rough =
+          rough * (1 - paint) + (paintRough + 0.05 * big) * coat + (0.86 + 0.06 * fine) * bare;
         tone = tone * (1 - coat) + (0.96 + 0.03 * big) * coat;
         // The film levels the metal's own relief and stands `film` proud of the chips.
         h = h * (1 - 0.6 * rel * coat) - chip * paint * (rel > 0 ? film : 0.00015);

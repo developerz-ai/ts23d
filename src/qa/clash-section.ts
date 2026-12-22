@@ -30,8 +30,8 @@ function farthest(ends: readonly Vec3[]): readonly [Vec3?, Vec3?] {
   return best;
 }
 
-/** Section samples of `mesh` inside `band`; none for a band thick enough not to need them. */
-export function sectionSamples(mesh: Mesh, band: Band): Vec3[] {
+/** Section samples of `mesh` inside `band`, xyz after xyz; none for a band thick enough not to need them. */
+export function sectionSamples(mesh: Mesh, band: Band): number[] {
   const width = band.hi - band.lo;
   if (!(width > 0) || width >= THIN) return [];
   const planes = Math.max(1, Math.ceil(width / GAP));
@@ -39,7 +39,7 @@ export function sectionSamples(mesh: Mesh, band: Band): Vec3[] {
   const P = mesh.positions;
   const I = mesh.indices;
   const point = (i: number): Vec3 => [P[3 * i] ?? 0, P[3 * i + 1] ?? 0, P[3 * i + 2] ?? 0];
-  const out: Vec3[] = [];
+  const out: number[] = [];
   for (let t = 0; t + 2 < I.length; t += 3) {
     const v = [point(I[t] ?? 0), point(I[t + 1] ?? 0), point(I[t + 2] ?? 0)] as const;
     const d = v.map((p) => dot(p, band.dir));
@@ -61,7 +61,7 @@ export function sectionSamples(mesh: Mesh, band: Band): Vec3[] {
       const n = Math.max(1, Math.ceil(gap(p, q) / ALONG));
       for (let s = 0; s <= n; s++) {
         const f = s / n;
-        out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f]);
+        out.push(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f);
       }
     }
   }

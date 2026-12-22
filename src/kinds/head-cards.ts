@@ -46,6 +46,9 @@ export interface ScalpCardOptions {
   readonly bounds: readonly [Vec3, Vec3];
   /** Meshing cell of the root surface, metres (≈ 4 mm). */
   readonly cell: number;
+  /** Upper bound on the field's slope, as `sdf` takes it (default 1.25). A field that jumps (a head
+   *  mesh cut open at the neck) loses roots and grows false ones without: `slopeWithJump`. */
+  readonly lipschitz?: number;
   /** Which way the hair lies at a point (`chainSeed`, or a swept-back comb). */
   readonly comb: FlowSeed;
   readonly layers: readonly CardLayer[];
@@ -106,7 +109,7 @@ export function scalpCards(o: ScalpCardOptions): Mesh | null {
   const strip = o.locks ? 'hair_locks' : 'hair_clumps';
   defineMaterial(CREATURE_MATERIALS[strip]);
   const layers = o.locks ? lockLayers(o.layers, o.locks, o.lod) : o.layers;
-  const root = rootSurface(o.field, o.bounds, o.cell, o.color);
+  const root = rootSurface(o.field, o.bounds, o.cell, o.color, o.lipschitz);
   const k = o.lod === 0 ? 1 : 0.25;
   const wide = o.lod === 0 ? 1 : 2;
   // A margin (half a card width, ≤ 4 mm) inside the region keeps roots off the hairline edge.

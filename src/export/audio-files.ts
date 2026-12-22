@@ -26,14 +26,29 @@ export interface SoundFile {
   readonly loop: boolean;
 }
 
+/** What KHR_audio_emitter allows; engines divide by `refDistance`, so it is never 0. */
+const RANGES = [
+  ['gain', (v: number) => v >= 0, 'linear and ≥ 0 (1 = as rendered)'],
+  ['refDistance', (v: number) => v > 0, 'metres > 0 heard at full level'],
+  ['maxDistance', (v: number) => v >= 0, 'metres ≥ 0 beyond which it is silent (0 = no limit)'],
+] as const;
+
+function checkSound(asset: string, node: string, s: NonNullable<Part['audio'] | Part['sound']>) {
+  const numbers: Partial<Record<(typeof RANGES)[number][0], number>> = s;
+  for (const [key, ok, range] of RANGES) {
+    const v = numbers[key];
+    if (v !== undefined && !(Number.isFinite(v) && ok(v)))
+      throw new Ts23dError('T3D_AUDIO_INVALID', {
+        cause: `sound source '${node}' in '${asset}' has ${key} ${v}`,
+        fix: `${key} is ${range}; omit it for the default`,
+      });
+  }
+}
+
 function useOf(asset: string, p: Part): SoundUse | null {
   if (p.audio) {
     const a = p.audio;
-    if (!(a.gain === undefined || (Number.isFinite(a.gain) && a.gain >= 0)))
-      throw new Ts23dError('T3D_AUDIO_INVALID', {
-        cause: `sound emitter '${p.name}' in '${asset}' has gain ${a.gain}`,
-        fix: 'gain is linear and ≥ 0 (1 = as rendered); omit it for 1',
-      });
+    checkSound(asset, p.name, a);
     return {
       node: p.name,
       clip: a.clip,
@@ -50,6 +65,7 @@ function useOf(asset: string, p: Part): SoundUse | null {
       cause: `part '${p.name}' in '${asset}' has sound.onMotion but no motion`,
       fix: "give it a motion (motion: { kind: 'sway', … }) or use ctx.emitter(…, { kind: 'sound' })",
     });
+  checkSound(asset, p.name, p.sound);
   return {
     node: p.name,
     clip: p.sound.onMotion,

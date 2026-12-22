@@ -34,6 +34,15 @@ describe('pickUnits', () => {
     expect(ids(['gate:t34', 'renders:wolf'])).toEqual(['gate:t34', 'renders:wolf']);
     expect(ids(['gate', 'renders:wolf'])).toEqual(['renders:wolf']);
   });
+
+  it('takes an asset for its folder, and a folder before an asset of the same name', () => {
+    const some = [unit('renders', 'face_demo'), unit('renders', 't34'), unit('renders', 'wolf')];
+    const dirs = (word: string): string[] => pickUnits(some, [word]).map((u) => u.dir);
+    expect(dirs('face_elf')).toEqual(['recipes/face_demo']);
+    expect(dirs('t34')).toEqual(['recipes/t34']);
+    expect(() => dirs('face_*')).toThrow(/no recipe unit/);
+    expect(() => dirs('../wolf')).toThrow(/no recipe unit/);
+  });
 });
 
 it('a folder’s tests go to its gate, nested ones too; shared and generated ones to nobody', () => {

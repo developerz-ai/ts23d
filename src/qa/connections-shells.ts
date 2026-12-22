@@ -25,37 +25,74 @@ export interface Shell {
 
 const Q = 1e4;
 
-/** Welded vertex id per vertex: equal positions (to 0.1 mm) share one id. */
-export function weld(m: Mesh): Int32Array {
-  const n = m.positions.length / 3;
+/** An open-addressed table for `n` entries: a power of two at most half full. */
+function slotsFor(n: number): Int32Array {
+  let size = 16;
+  while (size < n * 2) size *= 2;
+  return new Int32Array(size).fill(-1);
+}
+
+/** Welded vertex id per vertex: equal positions share one id, to 0.1 mm or 1 / `perMetre`. */
+export function weld(m: Mesh, perMetre = Q): Int32Array {
+  const n = Math.floor(m.positions.length / 3);
+  const at = new Float64Array(n * 3);
+  for (let i = 0; i < n * 3; i++) at[i] = Math.round((m.positions[i] ?? 0) * perMetre);
   const ids = new Int32Array(n);
-  const table = new Map<number, number[]>();
-  const P = m.positions;
+  // The first vertex at each position.
+  const table = slotsFor(n);
+  const mask = table.length - 1;
   for (let i = 0; i < n; i++) {
-    const x = Math.round((P[i * 3] ?? 0) * Q);
-    const y = Math.round((P[i * 3 + 1] ?? 0) * Q);
-    const z = Math.round((P[i * 3 + 2] ?? 0) * Q);
-    const h = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) | 0;
-    const bucket = table.get(h);
-    let found = -1;
-    if (bucket)
-      for (const j of bucket)
-        if (
-          Math.round((P[j * 3] ?? 0) * Q) === x &&
-          Math.round((P[j * 3 + 1] ?? 0) * Q) === y &&
-          Math.round((P[j * 3 + 2] ?? 0) * Q) === z
-        ) {
-          found = j;
-          break;
-        }
-    if (found >= 0) ids[i] = ids[found] ?? i;
-    else {
-      ids[i] = i;
-      if (bucket) bucket.push(i);
-      else table.set(h, [i]);
+    const x = at[i * 3] ?? 0;
+    const y = at[i * 3 + 1] ?? 0;
+    const z = at[i * 3 + 2] ?? 0;
+    const h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791);
+    let slot = (h ^ (h >>> 15)) & mask;
+    let first = table[slot] ?? -1;
+    while (
+      first >= 0 &&
+      !(at[first * 3] === x && at[first * 3 + 1] === y && at[first * 3 + 2] === z)
+    ) {
+      slot = (slot + 1) & mask;
+      first = table[slot] ?? -1;
     }
+    if (first < 0) {
+      table[slot] = i;
+      first = i;
+    }
+    ids[i] = first;
   }
   return ids;
+}
+
+/** How many of the edges (vertex pairs a, b, a, b, …) are not used exactly twice, and how many
+ *  there are. */
+function countEdges(pairs: Int32Array): { open: number; edges: number } {
+  const table = slotsFor(pairs.length / 2);
+  const mask = table.length - 1;
+  const uses = new Int32Array(pairs.length / 2);
+  let edges = 0;
+  let twice = 0;
+  for (let e = 0; e < pairs.length; e += 2) {
+    const a = pairs[e] ?? 0;
+    const b = pairs[e + 1] ?? 0;
+    const h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663);
+    let slot = (h ^ (h >>> 15)) & mask;
+    let first = table[slot] ?? -1;
+    while (first >= 0 && !(pairs[first] === a && pairs[first + 1] === b)) {
+      slot = (slot + 1) & mask;
+      first = table[slot] ?? -1;
+    }
+    if (first < 0) {
+      table[slot] = e;
+      first = e;
+      edges++;
+    }
+    const n = (uses[first / 2] ?? 0) + 1;
+    uses[first / 2] = n;
+    if (n === 2) twice++;
+    else if (n === 3) twice--;
+  }
+  return { open: edges - twice, edges };
 }
 
 function find(parent: Int32Array, i: number): number {
@@ -156,23 +193,37 @@ export function splitShells(part: string, m: Mesh): Shell[] {
     if (g) g.push(t);
     else groups.set(r, [t]);
   }
-  const edges = new Map<number, number>();
   const shells: Shell[] = [];
   for (const tris of groups.values()) {
-    edges.clear();
+    const pairs = new Int32Array(tris.length * 6);
+    let n = 0;
     for (const t of tris)
       for (let v = 0; v < 3; v++) {
         const a = ids[I[t * 3 + v] ?? 0] ?? 0;
         const b = ids[I[t * 3 + ((v + 1) % 3)] ?? 0] ?? 0;
         if (a === b) continue;
-        const k = Math.min(a, b) * nv + Math.max(a, b);
-        edges.set(k, (edges.get(k) ?? 0) + 1);
+        pairs[n++] = Math.min(a, b);
+        pairs[n++] = Math.max(a, b);
       }
-    let open = 0;
-    for (const n of edges.values()) if (n !== 2) open++;
-    shells.push(describe(part, shells.length, shellMesh(m, tris), open, edges.size));
+    const { open, edges } = countEdges(pairs.subarray(0, n));
+    shells.push(describe(part, shells.length, shellMesh(m, tris), open, edges));
   }
   return shells;
+}
+
+/** The shells under each key, in their own order. */
+export function groupShells<K>(
+  shells: readonly Shell[],
+  key: (s: Shell, i: number) => K,
+): Map<K, Shell[]> {
+  const out = new Map<K, Shell[]>();
+  shells.forEach((s, i) => {
+    const k = key(s, i);
+    const list = out.get(k);
+    if (list) list.push(s);
+    else out.set(k, [s]);
+  });
+  return out;
 }
 
 const cache = new WeakMap<Mesh, Shell[]>();
