@@ -1,0 +1,113 @@
+{
+  "asset": "bush_dogwood_fruiting",
+  "reviewer": "agent",
+  "overall": 7.1,
+  "scores": {
+    "silhouette": {
+      "score": 7.5,
+      "reason": "Lower and wider than its sister; the berry heads hardly break the outline.",
+      "fixes": [
+        "lift the heads clear of the top leaves"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Size, leaf and berry-head widths lie inside the published ranges; berries are 1-2 mm large.",
+      "fixes": [
+        "bring the berries to 9 mm once more of them fit the budget"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Same leaves and red bark as bush_dogwood; berries are clean white with no blue tinge or stalk scar.",
+      "fixes": [
+        "tint the berries slightly blue-grey, with a dark dot at the tip"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Eighteen berries a head on their own rays; from close up they are visibly eight-sided.",
+      "fixes": [
+        "one subdivision on berries of the nearest heads"
+      ]
+    },
+    "wear": {
+      "score": 6,
+      "reason": "Some spotted leaves; no eaten berries or empty stalks.",
+      "fixes": [
+        "leave a few rays bare"
+      ]
+    },
+    "lod": {
+      "score": 6,
+      "reason": "The white berries, its one difference from the plain bush, are gone from LOD1 on, so the variant turns into its sister.",
+      "fixes": [
+        "a white-dotted kite per head at LOD1 and three pale ones at LOD2"
+      ]
+    },
+    "technical": {
+      "score": 7,
+      "reason": "QA clean, 9,548 / 374 / 52; the top of the shrub band.",
+      "fixes": [
+        "share one low-poly head shape and thin the hidden leaves"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "e4f2696ae24fcfa7356c234c6bd953f8ff5fc4393482969cca9d8465e665d366",
+    "sheet.png": "1c534f2908943b08f395fbc60372d496219048121f4c507eb71aebeb77bb928b",
+    "raking.png": "3e0aad64fed58ccd70699fe0cbfdd21ff4d49fe6266361e3dde198aa79c073ad",
+    "raking_detail.png": "38c873867ebe886b19a6e1aab226074a3624d908260fc3b243a88b90b228a68e",
+    "lods.png": "37dc32ad3658f927bb9272bdfe72e1c88190dbdf9421d188ffa03b0d034ba110",
+    "silhouette.png": "c9bfc65022b2db81d172c053703effde5bd4e5e3dc607531ea68205cdefe69ee",
+    "value.png": "1b6f768632ee9bc050a37904c51980aab8ae16bfa90005f9229b8abed30ceb7f",
+    "detail.png": "e016fee4c0258c01b4bf323722f607a8a3c1c24033fd7db713618df138efae89"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.753
+      },
+      {
+        "view": "side",
+        "iou": 0.744
+      },
+      {
+        "view": "3/4",
+        "iou": 0.788
+      }
+    ],
+    "focal": {
+      "peakPart": "leaves",
+      "peak": [
+        532,
+        240
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "leaves",
+          "share": 0.936
+        },
+        {
+          "part": "stems",
+          "share": 0.064
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.319,
+      "spread": 0.582,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.312,
+      "straightShare": 0.571,
+      "taper": -0.026,
+      "shape": "stable"
+    }
+  }
+}

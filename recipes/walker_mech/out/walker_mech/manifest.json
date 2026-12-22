@@ -1,0 +1,271 @@
+{
+  "name": "walker_mech",
+  "kind": "vehicle",
+  "description": "two-legged forestry walker: a bridge on legs that straddles its logs and rolls its battery over the standing foot",
+  "tags": [
+    "mech",
+    "walker",
+    "robot",
+    "forestry",
+    "industrial",
+    "sci-fi",
+    "vehicle",
+    "animated"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    85802,
+    17690,
+    1032
+  ],
+  "trianglesCompiled": [
+    85804,
+    17690,
+    1032
+  ],
+  "drawCalls": [
+    28,
+    28,
+    24
+  ],
+  "pivots": [
+    {
+      "name": "hull",
+      "parent": null
+    },
+    {
+      "name": "hull_glass",
+      "parent": "hull"
+    },
+    {
+      "name": "door",
+      "parent": "hull"
+    },
+    {
+      "name": "door_glass",
+      "parent": "door"
+    },
+    {
+      "name": "fan",
+      "parent": "hull",
+      "motion": "spin"
+    },
+    {
+      "name": "ballast",
+      "parent": "hull"
+    },
+    {
+      "name": "grapple",
+      "parent": "hull"
+    },
+    {
+      "name": "thigh_l",
+      "parent": "hull"
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l"
+    },
+    {
+      "name": "foot_l",
+      "parent": "shin_l"
+    },
+    {
+      "name": "sole_l",
+      "parent": "foot_l"
+    },
+    {
+      "name": "hip_ram_l",
+      "parent": "hull"
+    },
+    {
+      "name": "hip_rod_l",
+      "parent": "hip_ram_l"
+    },
+    {
+      "name": "knee_ram_l",
+      "parent": "thigh_l"
+    },
+    {
+      "name": "knee_rod_l",
+      "parent": "knee_ram_l"
+    },
+    {
+      "name": "ankle_ram_l",
+      "parent": "shin_l"
+    },
+    {
+      "name": "ankle_rod_l",
+      "parent": "ankle_ram_l"
+    },
+    {
+      "name": "thigh_r",
+      "parent": "hull"
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r"
+    },
+    {
+      "name": "foot_r",
+      "parent": "shin_r"
+    },
+    {
+      "name": "sole_r",
+      "parent": "foot_r"
+    },
+    {
+      "name": "hip_ram_r",
+      "parent": "hull"
+    },
+    {
+      "name": "hip_rod_r",
+      "parent": "hip_ram_r"
+    },
+    {
+      "name": "knee_ram_r",
+      "parent": "thigh_r"
+    },
+    {
+      "name": "knee_rod_r",
+      "parent": "knee_ram_r"
+    },
+    {
+      "name": "ankle_ram_r",
+      "parent": "shin_r"
+    },
+    {
+      "name": "ankle_rod_r",
+      "parent": "ankle_ram_r"
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "seat",
+      "kind": "seat",
+      "parent": "hull"
+    },
+    {
+      "name": "camera",
+      "kind": "camera",
+      "parent": "hull"
+    },
+    {
+      "name": "load_point",
+      "kind": "attach",
+      "parent": "grapple"
+    },
+    {
+      "name": "step",
+      "kind": "interact",
+      "parent": "hull"
+    },
+    {
+      "name": "charge",
+      "kind": "interact",
+      "parent": "ballast"
+    },
+    {
+      "name": "light_l",
+      "kind": "light",
+      "parent": "hull"
+    },
+    {
+      "name": "light_r",
+      "kind": "light",
+      "parent": "hull"
+    }
+  ],
+  "surfaces": [
+    "glass",
+    "opaque"
+  ],
+  "clips": [
+    {
+      "name": "run",
+      "seconds": 4,
+      "loop": true,
+      "speed": 0
+    },
+    {
+      "name": "walk",
+      "seconds": 5,
+      "loop": true,
+      "speed": 0
+    },
+    {
+      "name": "kneel",
+      "seconds": 3,
+      "loop": false,
+      "speed": 0
+    },
+    {
+      "name": "stand",
+      "seconds": 3,
+      "loop": false,
+      "speed": 0
+    }
+  ],
+  "real": {
+    "length": 3.1,
+    "width": 2.56,
+    "height": 4
+  },
+  "measures": [
+    {
+      "label": "height",
+      "spec": 4,
+      "measured": 4,
+      "source": "design brief, README.md"
+    },
+    {
+      "label": "hip pins apart",
+      "spec": 2.04,
+      "measured": 2.053592,
+      "source": "design brief, README.md"
+    },
+    {
+      "label": "foot length",
+      "spec": 1.22,
+      "measured": 1.22,
+      "source": "design brief, README.md"
+    },
+    {
+      "label": "foot width",
+      "spec": 1.14,
+      "measured": 1.14,
+      "source": "design brief, README.md"
+    },
+    {
+      "label": "log length",
+      "spec": 3.08,
+      "measured": 3.1,
+      "source": "design brief, README.md"
+    },
+    {
+      "label": "over the feet",
+      "spec": 2.56,
+      "measured": 2.56,
+      "source": "design brief, README.md"
+    }
+  ],
+  "sources": [
+    "https://www.directindustry.com/prod/icm-srl/product-4621417-2839700.html",
+    "https://en.wikipedia.org/wiki/Excavator",
+    "https://en.wikipedia.org/wiki/Straddle_carrier"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

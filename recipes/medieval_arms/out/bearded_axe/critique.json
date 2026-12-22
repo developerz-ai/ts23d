@@ -1,0 +1,113 @@
+{
+  "asset": "bearded_axe",
+  "reviewer": "agent",
+  "overall": 7.5,
+  "scores": {
+    "silhouette": {
+      "score": 8,
+      "reason": "The beard, the long haft and the swollen end read at once.",
+      "fixes": [
+        "a slightly stronger curve in the haft"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "The head follows the museum piece in length and mass; the haft length is a typical value, not a measured one.",
+      "fixes": [
+        "find a surviving haft of this type to replace the typical length"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Dark forged iron, the brighter welded bit and ash with its grain along the haft all read; the wood is a little uniform in hue.",
+      "fixes": [
+        "vary the ash between heart and sap along the haft"
+      ]
+    },
+    "detail": {
+      "score": 7,
+      "reason": "Weld line, wedge and leather binding are modelled; the long haft has nothing on it but grain.",
+      "fixes": [
+        "tool facets and a few knocks along the haft"
+      ]
+    },
+    "wear": {
+      "score": 7,
+      "reason": "Nicks in the bit and a darker grip zone; the haft shows no dents.",
+      "fixes": [
+        "dents below the head where the haft hits what the edge misses"
+      ]
+    },
+    "lod": {
+      "score": 7.5,
+      "reason": "Outline holds, but the binding merges into the haft at LOD2.",
+      "fixes": [
+        "keep the binding as its own colour block at LOD2"
+      ]
+    },
+    "technical": {
+      "score": 9,
+      "reason": "QA clean, one draw, 7.0k / 786 / 194 triangles.",
+      "fixes": [
+        "none of substance"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "7c76ee018743e72d471a8f699d31a95fee1c2a0df58661a45c54e7a0c94ec980",
+    "sheet.png": "fe0fb5822e32640c0bde57507b592e1c4167224aa499cd9a8dcd3e1c3e85e0fd",
+    "raking.png": "ead5be9da0c5161408997d2ae22af57527afb530bee4472467b08f453cbaede1",
+    "raking_detail.png": "a9667d78742bfbebfb81ecdbec4d499d1b52a9ebc12af8c4bd4fd6d6fdc04347",
+    "lods.png": "edbdaa213b5df52f14be3e40232efbce054182ba1b67783bc3914325cdc36a3c",
+    "silhouette.png": "f364ef5940887beb69946f35f31c41e4ee914627d17313fed6b63ad395782b27",
+    "value.png": "0a42fc36df2377e1a2b6725f42fef667478d2ebb19fa1953f330aeab36144098",
+    "detail.png": "84c382cfa4341c47e0d9da5c57d1230d9bae34fa7546a28ffe423874518bab47"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.877
+      },
+      {
+        "view": "side",
+        "iou": 1
+      },
+      {
+        "view": "3/4",
+        "iou": 0.901
+      }
+    ],
+    "focal": {
+      "peakPart": "head",
+      "peak": [
+        678,
+        292
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "haft",
+          "share": 0.517
+        },
+        {
+          "part": "head",
+          "share": 0.483
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.333,
+      "spread": 0.73,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.111,
+      "straightShare": 0.83,
+      "taper": 0.162,
+      "shape": "stable"
+    }
+  }
+}

@@ -18,12 +18,13 @@ export interface PackBudget {
 }
 
 /**
- * Measured 2026-11-19 with `recipes/*\/neural` excluded: 4.22 MB packed, 12.7 MB unpacked, largest
- * file 0.50 MB (a dist chunk). Limits sit ~25 % above; raise them only with a reason in the diff.
+ * Measured 2026-12-22 with 93 assets, and without model outputs, finished plans, old changelogs and
+ * the defect catalogue: 5.22 MB packed, 15.9 MB unpacked, largest file 0.55 MB (a dist chunk).
+ * Limits sit ~15 % above; raise them only with a reason in the diff.
  */
 export const PACK_BUDGET: PackBudget = {
-  packedBytes: 5_300_000,
-  unpackedBytes: 16_000_000,
+  packedBytes: 6_000_000,
+  unpackedBytes: 18_500_000,
   fileBytes: 1_000_000,
 };
 

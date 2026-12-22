@@ -1,0 +1,122 @@
+{
+  "asset": "park_bench",
+  "reviewer": "agent",
+  "overall": 6.9,
+  "scores": {
+    "silhouette": {
+      "score": 7.5,
+      "reason": "Curved beaded H legs, seven slats on a dished seat line and the tie rod name the Central Park settee; at 32 px the front outline misses its bound (IoU 0.67) because the tie rod goes at LOD2.",
+      "fixes": [
+        "keep one thin box for the tie rod at LOD2"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Leg outline traced from the maker's side elevation; length, depth, height and seat height within 2 % of the drawing.",
+      "fixes": [
+        "check the front slat's gap against section B-B: it reads wider than its neighbours in TOP"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Cumaru reads as weathered hardwood with silvered patches; the iron's large faces are nearly featureless in raking light.",
+      "fixes": [
+        "add faint brush drag and casting grain to the enamel",
+        "pull the orange streaks of the wood down about 15 %"
+      ]
+    },
+    "detail": {
+      "score": 7,
+      "reason": "Beaded leg edges, paired carriage bolts and hex nuts hold up in the raking close-up; the grain has no relief and the leg's curves show their corners.",
+      "fixes": [
+        "cut grain grooves into the slat height",
+        "add bolt countersinks",
+        "two more points on the outline's tight curves"
+      ]
+    },
+    "wear": {
+      "score": 5,
+      "reason": "Dust on the feet and silvered wood only: no worn paint where hands and shoes rub, no rust under the bolts.",
+      "fixes": [
+        "bare metal on the front leg bead",
+        "rust runs under the anchor bolts",
+        "darker, polished seat slats in the middle"
+      ]
+    },
+    "lod": {
+      "score": 6.5,
+      "reason": "LOD2 keeps the legs' curve and all seven slats at 284 triangles, each slat on its casting; the foot pads and the tie rod vanish, which shows in the front outline.",
+      "fixes": [
+        "keep one thin box for the tie rod at LOD2"
+      ]
+    },
+    "technical": {
+      "score": 7.5,
+      "reason": "QA clean, 4,048 / 656 / 284, one draw; two thirds of LOD0 is in the beaded legs, where it shows.",
+      "fixes": [
+        "thin the leg bead's segments on its straight runs"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "328d9527b10f6022be93adbf1c168c6a5a34ddbe1606c9ae0e272a67a3a13129",
+    "sheet.png": "a23ae016a2975e7ddcabb95e450be7c1bbd492e45a771c1ef80451f4e54e5f77",
+    "raking.png": "a5e3f70fe64ab866467cfd0d202b13d05b8fe30d4bc044f6fc2bbe0264b3e406",
+    "raking_detail.png": "ad099c84d515a72f5ee934e042c7c5be17be027d97dfb2a971fb735ec0cfeec7",
+    "lods.png": "45816b1abab866329707efa8d8330bdd2b5b04a1f7d270bff36e77566ed1f468",
+    "silhouette.png": "dde78ebc5a6d0f41e3f37cb56255b16701f1af4e1e28c8f48109b7e7bca68489",
+    "value.png": "f08ed96d01131147dadd4d4cf2a563d6b48a2f07a9d46e2066c45bbec44c71cf",
+    "detail.png": "a97e05ebfe03eb2f9745154285f8c09a37574c3e9ce27df9e9cadb7baedb5088"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.669
+      },
+      {
+        "view": "side",
+        "iou": 0.89
+      },
+      {
+        "view": "3/4",
+        "iou": 0.806
+      }
+    ],
+    "focal": {
+      "peakPart": "slat_0",
+      "peak": [
+        312,
+        219
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "slat_0",
+          "share": 0.754
+        },
+        {
+          "part": "legs",
+          "share": 0.152
+        },
+        {
+          "part": "slat_4",
+          "share": 0.05
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.341,
+      "spread": 0.751,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.227,
+      "straightShare": 0.654,
+      "taper": -0.247,
+      "shape": "stable"
+    }
+  }
+}

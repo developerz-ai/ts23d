@@ -1,0 +1,111 @@
+{
+  "asset": "grass_tuft_dry",
+  "reviewer": "agent",
+  "overall": 7.1,
+  "scores": {
+    "silhouette": {
+      "score": 7.5,
+      "reason": "A collapsed, spreading tuft, clearly different from the green one.",
+      "fixes": [
+        "flatten the few blades that still stand too stiffly"
+      ]
+    },
+    "proportions": {
+      "score": 7.5,
+      "reason": "20 cm high, with blades inside the Kew range.",
+      "fixes": [
+        "shorten the broken blades"
+      ]
+    },
+    "materials": {
+      "score": 7,
+      "reason": "Straw colour is right; near blades seen from behind turn dark brown-grey, darker than dry grass.",
+      "fixes": [
+        "a lighter back face",
+        "more bleaching on the upper sides"
+      ]
+    },
+    "detail": {
+      "score": 6.5,
+      "reason": "The bends of the most fallen blades show as corners in the close-up.",
+      "fixes": [
+        "ten segments on the most fallen blades",
+        "curl the tips"
+      ]
+    },
+    "wear": {
+      "score": 7.5,
+      "reason": "Dead blades, brown tips and a few green survivors tell its season.",
+      "fixes": [
+        "snap several blades"
+      ]
+    },
+    "lod": {
+      "score": 6,
+      "reason": "LOD2 keeps the colour and spread at 34 triangles, but as a few broad folded blades.",
+      "fixes": [
+        "twice the blades at half the width"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 864 / 81 / 34, one draw.",
+      "fixes": [
+        "move triangles from the straight inner blades to the bent outer ones"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "45f9f06308854efe7d294d7a81980de6357541371068400ac2a2f7d0fb5af5f9",
+    "sheet.png": "4f2b083e6720a1dad85ae188444223bd5f0b9d6bacee1c82d0ab4d27721ffd5d",
+    "raking.png": "3bb7fbd3297289023330956b0b85c457888f740e50db2ef3c515b91c29e3f6d6",
+    "raking_detail.png": "5829453c82845697dcd7dfc551b4c8af1b77a31d9f27a8ee01da50609470f022",
+    "lods.png": "6be785523856654b463d49301d9818561db148ca9fe479c5d88ab8e11d940cce",
+    "silhouette.png": "97d9fe30604748732508b405eebbdda3233e64e3fa0fd0c19a5e2867024ec9f0",
+    "value.png": "0cd0c68376f135200cf0b22b2cae443b888ccb219a6a78189285b347f0b8e034",
+    "detail.png": "b8f633c088c46786edd33afaa64f307517919a69ecf9e189b3cbcb57be6f487b"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.464
+      },
+      {
+        "view": "side",
+        "iou": 0.537
+      },
+      {
+        "view": "3/4",
+        "iou": 0.454
+      }
+    ],
+    "focal": {
+      "peakPart": "blades",
+      "peak": [
+        419,
+        280
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "blades",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.53,
+      "spread": 0.689,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.853,
+      "straightShare": 0.611,
+      "taper": 0.829,
+      "shape": "aggressive"
+    }
+  }
+}

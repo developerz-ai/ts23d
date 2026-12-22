@@ -1,0 +1,118 @@
+{
+  "asset": "street_lamp",
+  "reviewer": "agent",
+  "overall": 6.6,
+  "scores": {
+    "silhouette": {
+      "score": 7.5,
+      "reason": "Acorn globe in four crossing arches over a panelled pedestal names the Central Park lamppost; at 32 px the front outline misses its bound (IoU 0.80), where the arches' tips and the wreath go.",
+      "fixes": [
+        "one more station in each far arch",
+        "open the arch crotch slightly so the crossing reads from the front"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Radii and heights are read off the city's drawings LP-022 and LUM-005; the 18 in arches and 14 in globe sit within 2 %.",
+      "fixes": [
+        "overlay PIC-007 on the column's taper and correct any drift"
+      ]
+    },
+    "materials": {
+      "score": 6,
+      "reason": "Glowing globe against black iron separates well, but the iron is one flat black: painted leaves and panels only show in raking light, and the globe is an even cream.",
+      "fixes": [
+        "raise the enamel's edge sheen on the ornament strip",
+        "brighten the globe toward its middle so it looks lit from inside"
+      ]
+    },
+    "detail": {
+      "score": 6.5,
+      "reason": "Wreath, leaf coves, panels, vase and capital are present only as painted height; the lapped leaves on the basket are too shallow to see, and there is no calm surface to set them off (rest 0.015).",
+      "fixes": [
+        "model the wreath's leaf pairs as real relief",
+        "deepen the basket leaves"
+      ]
+    },
+    "wear": {
+      "score": 4.5,
+      "reason": "A little dust at the base and nothing else: no chips on the base ring, no streaks under the lantern, no grime in the globe.",
+      "fixes": [
+        "rust and scuffs on the lower 30 cm",
+        "dirt gathered in the bottom of the globe",
+        "streaks below the capital"
+      ]
+    },
+    "lod": {
+      "score": 6.5,
+      "reason": "LOD2 keeps the lit globe, the four arches and the pedestal at 296 triangles, all joints closed; round arches turn pointed, the capital becomes a plain cone and the ring over the column goes.",
+      "fixes": [
+        "one more station in each far arch"
+      ]
+    },
+    "technical": {
+      "score": 7.5,
+      "reason": "QA clean, 4,974 / 1,490 / 296, two draws because the globe is emissive; every LOD sits within 2 % of its budget, with no room for a repair.",
+      "fixes": [
+        "drop the two hidden rings under the cap plate"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "f9e2b6589acaaddb2092e5c24e36e6604d22bb5bdc72c0f0dc95fe1118f41f74",
+    "sheet.png": "78a3568aab2ddcb2cda7bc93aa0ea41fadb9234b569e1941a817102566d520e2",
+    "raking.png": "1629d199f75ca901fdc59cf9e51d00fce75d91f9fadb6dcde2cf843477057b65",
+    "raking_detail.png": "acdf6e72ce523cd82f35ee73760ef66792b91d2c45305e7e09fcc670b5a28469",
+    "lods.png": "78d0f0e67d9c3efa37e4c051b41b4a1cf675e6a3ad6759dc7c8a3f87e922f450",
+    "silhouette.png": "87e993e9ba0601406beb7b0646df7148125a8f5480ef66863d41e7cf3023f605",
+    "value.png": "6938b8f6e3fce5120bebfe7affdb41a818cb9df2b6ce731336a6fd60dda3adee",
+    "detail.png": "c8375b294fb86aa06f6fd66e4b8b54aded4016601d0b26a940f073b136a58f06"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.799
+      },
+      {
+        "view": "side",
+        "iou": 0.924
+      },
+      {
+        "view": "3/4",
+        "iou": 0.95
+      }
+    ],
+    "focal": {
+      "peakPart": "lantern",
+      "peak": [
+        390,
+        107
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "lantern",
+          "share": 0.707
+        },
+        {
+          "part": "globe",
+          "share": 0.293
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.015,
+      "spread": 0.287,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.19,
+      "straightShare": 0.796,
+      "taper": -0.143,
+      "shape": "stable"
+    }
+  }
+}

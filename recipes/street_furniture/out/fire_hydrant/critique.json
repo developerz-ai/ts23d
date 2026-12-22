@@ -1,0 +1,121 @@
+{
+  "asset": "fire_hydrant",
+  "reviewer": "agent",
+  "overall": 6.8,
+  "scores": {
+    "silhouette": {
+      "score": 8,
+      "reason": "Wide-brimmed ribbed bonnet, fluted barrel, two unequal outlets and pentagon nuts read in black as the A.P. Smith pattern.",
+      "fixes": [
+        "raise the brim's lower lip so its shadow line is crisper"
+      ]
+    },
+    "proportions": {
+      "score": 7.5,
+      "reason": "Height and both outlet widths match a measured NYC hydrant; barrel, brim and ring diameters are scaled from the maker's elevation.",
+      "fixes": [
+        "check the diameters against drawing 43250-Z if it can be had"
+      ]
+    },
+    "materials": {
+      "score": 6.5,
+      "reason": "Bright aluminium paint against black enamel is right, and the stencil dips into the flutes; the caps are glossier than painted iron outdoors and the black is even.",
+      "fixes": [
+        "roughen the caps' enamel",
+        "casting grain on the caps"
+      ]
+    },
+    "detail": {
+      "score": 6.5,
+      "reason": "Cap lobes, chains, neck steps and coupling lugs are there; in the close-up the hose cap shows its facets, there are no cast letters and the coupling lugs are lumpy.",
+      "fixes": [
+        "six more segments on the hose cap",
+        "raised foundry letters on the barrel",
+        "cleaner coupling lugs"
+      ]
+    },
+    "wear": {
+      "score": 5,
+      "reason": "Rust tint on the coupling ring and some dust; no chipped paint on the nuts, which a wrench always bares.",
+      "fixes": [
+        "bare worn iron on the pentagon nuts",
+        "rust runs under the caps"
+      ]
+    },
+    "lod": {
+      "score": 6.5,
+      "reason": "LOD2 keeps bonnet, barrel, both outlets and the white 8 at 289 triangles; the outlets look like bottles and the ribs go smooth.",
+      "fixes": [
+        "one more ring in each far outlet"
+      ]
+    },
+    "technical": {
+      "score": 7.5,
+      "reason": "QA clean, 4,907 / 859 / 289, one draw.",
+      "fixes": [
+        "move triangles from the hidden chain eye to the hose cap"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "63cc0b2fa939e9f81a7cbd17f589670942c68ded303cdefd176c32ebe9f6c1fc",
+    "sheet.png": "665a9f8b70b998229463dc9d360c8c660f6e45eeee867cc39621a870f27e4b57",
+    "raking.png": "24875872044a8d3e3783c1c7b8c1efa1a6d75239722aa20fccef393545096c3c",
+    "raking_detail.png": "e5ad1cfa8b197fa97bed4adf9fa0c182624d642c5b3439f36b5a39b45f58bb20",
+    "lods.png": "97fdc5190df8234566d56c4656daf837c96714ece9503c75edde267352ed7502",
+    "silhouette.png": "f459dc4e2d2c0afbc0af4bb6e02ea4d87364ab79b00623afa0de6e8f76fe1c78",
+    "value.png": "d0e97081452066572bb6ec8cfa7cf52e2fb45f4a669333523b05ef09ede306d0",
+    "detail.png": "6c3fea4af359eaba08943038c02e9b6e581c71e762a0ce05d54c73ea0ae996fb"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.927
+      },
+      {
+        "view": "side",
+        "iou": 0.919
+      },
+      {
+        "view": "3/4",
+        "iou": 0.937
+      }
+    ],
+    "focal": {
+      "peakPart": "main_size",
+      "peak": [
+        396,
+        322
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "main_size",
+          "share": 0.491
+        },
+        {
+          "part": "barrel",
+          "share": 0.412
+        },
+        {
+          "part": "bonnet",
+          "share": 0.097
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.291,
+      "spread": 0.509,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0,
+      "straightShare": 0.666,
+      "taper": 0.281,
+      "shape": "stable"
+    }
+  }
+}

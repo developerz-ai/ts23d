@@ -1,0 +1,71 @@
+{
+  "name": "bush_dogwood_fruiting",
+  "kind": "vegetation",
+  "description": "Red-osier dogwood in fruit, 1 m: lower and wider, with flat heads of white berries.",
+  "tags": [
+    "ground-cover",
+    "bush",
+    "shrub",
+    "plant",
+    "scatter",
+    "foliage"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    9548,
+    374,
+    52
+  ],
+  "drawCalls": [
+    2,
+    2,
+    2
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    },
+    {
+      "name": "body_cutout",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [],
+  "surfaces": [
+    "cutout",
+    "opaque"
+  ],
+  "real": {
+    "length": 1.3,
+    "width": 1.26,
+    "height": 1
+  },
+  "measures": [
+    {
+      "label": "height",
+      "spec": 1,
+      "measured": 1,
+      "source": "https://fs.usda.gov/wildflowers/plant-of-the-week/cornus_sericea.shtml"
+    }
+  ],
+  "sources": [
+    "https://fs.usda.gov/wildflowers/plant-of-the-week/cornus_sericea.shtml",
+    "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=207",
+    "https://snr.unl.edu/data/trees/identification/basictree.aspx?sid=32"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "asset": "grass_tuft_seeding",
+  "reviewer": "agent",
+  "overall": 7.4,
+  "scores": {
+    "silhouette": {
+      "score": 7.5,
+      "reason": "Stiff culms with clumped one-sided heads over a leafy tuft read as orchard grass; the six culms bunch into two groups.",
+      "fixes": [
+        "spread the culms evenly round the crown"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Culm, panicle and blade sizes are inside the Kew ranges.",
+      "fixes": [
+        "vary the culm heights more"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Heads are straw-olive against green blades; the photos show more green and a purple flush.",
+      "fixes": [
+        "mix green and purple spikelets into the heads"
+      ]
+    },
+    "detail": {
+      "score": 7.5,
+      "reason": "Four clumps to a head, seventeen spikelets to a clump, the lower ones on side stalks; each spikelet is a flat kite.",
+      "fixes": [
+        "add awns as thin tips",
+        "fold the spikelets"
+      ]
+    },
+    "wear": {
+      "score": 6.5,
+      "reason": "Straw at the foot; the heads are all at one stage of ripeness.",
+      "fixes": [
+        "one spent, bleached head"
+      ]
+    },
+    "lod": {
+      "score": 6.5,
+      "reason": "Culms and heads survive at 34 triangles, but each head is one plain diamond.",
+      "fixes": [
+        "two offset kites per far head to hint at the clumps"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 1,612 / 228 / 34, one draw.",
+      "fixes": [
+        "fewer spikelets on the far side of each clump"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "dfe2ee77be8c1b0cf04f27d706d49a05756189f8e5161f7bb4ccd0f89afd7d9a",
+    "sheet.png": "a19f4bc6fa7df9020e546d7f606557615708a97235b581c0311b1493bf0c4181",
+    "raking.png": "4419a689d2aff54dd0fad228e3c4ec01c720cad6d849b948702c3ff07904b9e1",
+    "raking_detail.png": "c1e71f71cf10742f02806351a3f3cb6147ce08827f0f42e7a450483fa2eec008",
+    "lods.png": "10cefd1d556036fb3fa2bfb7d93d033765fde1cd889a35e3618825e2882e6fd7",
+    "silhouette.png": "b399344d24ad2893b8edf4150e4ef1dd8543a1be7553cf84288c2173d350f5bd",
+    "value.png": "a8f2e163c1540dc41cfc6a42b9c6865c0bedd16e25a7b658809b33686bb40190",
+    "detail.png": "83de89afb67c3aacece3391f58bc98734ff15addac6695ea0175d5c7109ddec7"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.481
+      },
+      {
+        "view": "side",
+        "iou": 0.395
+      },
+      {
+        "view": "3/4",
+        "iou": 0.4
+      }
+    ],
+    "focal": {
+      "peakPart": "blades",
+      "peak": [
+        331,
+        117
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "blades",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.04,
+      "spread": 0.346,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.625,
+      "straightShare": 0.498,
+      "taper": 0.469,
+      "shape": "aggressive"
+    }
+  }
+}

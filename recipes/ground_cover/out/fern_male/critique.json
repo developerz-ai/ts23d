@@ -1,0 +1,111 @@
+{
+  "asset": "fern_male",
+  "reviewer": "agent",
+  "overall": 7.6,
+  "scores": {
+    "silhouette": {
+      "score": 8.5,
+      "reason": "A shuttlecock of arching fronds, each narrowed at both ends: unmistakably a wood fern.",
+      "fixes": [
+        "let one or two outer fronds touch the ground"
+      ]
+    },
+    "proportions": {
+      "score": 8,
+      "reason": "Frond length, width and 24 pinna pairs are inside the Flora of North America ranges.",
+      "fixes": [
+        "widen the spread of frond lengths within one crown"
+      ]
+    },
+    "materials": {
+      "score": 7.5,
+      "reason": "Lobed pinnae with pale midribs and a scaly brown crown; undersides go dark grey-green in side light.",
+      "fixes": [
+        "a lighter back face",
+        "spore dots on the undersides"
+      ]
+    },
+    "detail": {
+      "score": 8,
+      "reason": "Every pinna is its own cut card, tilted and drooping, with lobes cut nearly to the rib.",
+      "fixes": [
+        "taper the lobes more toward the pinna's tip"
+      ]
+    },
+    "wear": {
+      "score": 6,
+      "reason": "All thirteen fronds are perfect: no browned tip, broken rachis or last year's dead frond.",
+      "fixes": [
+        "one brown collapsed frond at the foot",
+        "missing pinnae on two fronds"
+      ]
+    },
+    "lod": {
+      "score": 7,
+      "reason": "LOD2 keeps the crown's spread, arch and comb-like fronds at 36 triangles; six wider fronds stand for thirteen, and the tips turn pointed.",
+      "fixes": [
+        "taper the far cards to the frond's real outline"
+      ]
+    },
+    "technical": {
+      "score": 8,
+      "reason": "QA clean, 2,735 / 208 / 36, one draw: fit for scattering.",
+      "fixes": [
+        "skip the smallest tip pinnae"
+      ]
+    }
+  },
+  "renders": {
+    "hero.png": "6e1ecca9ce25cc652bd99bef8d72d220fc80e76b10fc48b48e3b609ec835e6c7",
+    "sheet.png": "47cc88a6b3050e6020005c80e0a1ff7d03fd6f682d4151265bfb64c7fc6c7032",
+    "raking.png": "247a4ea321cb9fe5eb79d97cfa251ed13939f0cff60c49581450f3934f531078",
+    "raking_detail.png": "99732cdd1609c82bf93d129797e34e517cd25d3cc8ff247c67f33c1be0e77682",
+    "lods.png": "7712215b50acb9d384fa983fc64684a6e1a486937728e64ac6e8d3ad93634f04",
+    "silhouette.png": "9f910c18d700696ccd3989236de4423f52439fa4759425b78ba2084807e5d317",
+    "value.png": "ca9f2ef7f2959b712b67c434737fd24c9a6aba91b521ad5221e7e2c270a11834",
+    "detail.png": "fa62b1102af2427d5222edafc2d05d192201cfbb69b5e093dbc3eace1fae0dd4"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.546
+      },
+      {
+        "view": "side",
+        "iou": 0.533
+      },
+      {
+        "view": "3/4",
+        "iou": 0.66
+      }
+    ],
+    "focal": {
+      "peakPart": "fronds",
+      "peak": [
+        326,
+        229
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "fronds",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.561,
+      "spread": 0.454,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.465,
+      "straightShare": 0.381,
+      "taper": -0.089,
+      "shape": "aggressive"
+    }
+  }
+}

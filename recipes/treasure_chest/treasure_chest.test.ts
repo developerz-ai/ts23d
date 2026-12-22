@@ -1,0 +1,177 @@
+// The chest as a moving thing: at every key of the compiled `open` clip the lid and hasps clear the
+// box, its iron and its lock, the hasps are off their staples before the lid lifts, and the nodes the
+// engine binds to exist at every LOD. QA only sees rest poses for clips, so the motion is proven here.
+
+import { describe, expect, it } from 'bun:test';
+import {
+  box,
+  type Clip,
+  type CompiledAsset,
+  compile,
+  defineAsset,
+  dmath,
+  inspect,
+  type Mesh,
+  place,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+import { assertQaPass } from '@developerz.ai/ts23d/testing';
+import { OPEN_DEG } from './open-clip.ts';
+import { BODY, HASPS, HINGE } from './plan.ts';
+import { treasure_chest, treasure_chest_open } from './treasure_chest.ts';
+
+const HASP_NAMES = ['hasp_l', 'hasp_c', 'hasp_r', 'hasp_lock'];
+const meshOf = (a: CompiledAsset, name: string): Mesh => {
+  const m = a.parts.find((p) => p.name === name)?.mesh;
+  if (!m) throw new Error(`no mesh '${name}'`);
+  return m;
+};
+const at = (a: CompiledAsset, name: string): Vec3 =>
+  a.parts.find((p) => p.name === name)?.at ?? [0, 0, 0];
+
+const clipOf = (a: CompiledAsset, name: string): Clip => {
+  const clip = a.clips?.find((c) => c.name === name);
+  if (!clip) throw new Error(`no clip '${name}'`);
+  return clip;
+};
+/** Radians the clip has turned `part` about −Y at each of its keys. */
+function anglesOf(clip: Clip, part: string): number[] {
+  const track = clip.tracks.find((t) => 'part' in t && t.part === part);
+  if (!track) throw new Error(`clip '${clip.name}' does not move '${part}'`);
+  return Array.from(track.times, (_, i) => {
+    const [, y = 0, , w = 1] = track.values.subarray(i * 4, i * 4 + 4);
+    return 2 * dmath.atan2(-y, w);
+  });
+}
+const DEG = 180 / Math.PI;
+
+/** The closed chest as the compiled clip turns it, key by key. */
+function* opening(chest: CompiledAsset): Generator<{ lid: number; q: ReturnType<typeof inspect> }> {
+  const clip = clipOf(chest, 'open');
+  const lid = anglesOf(clip, 'lid');
+  const hasps = HASP_NAMES.map((name) => ({ name, angles: anglesOf(clip, name) }));
+  for (const [i, angle] of lid.entries()) {
+    const asset = defineAsset({
+      name: 'posed',
+      kind: 'prop',
+      budget: { triangles: [99999, 99999, 99999] },
+      build(ctx) {
+        for (const fixed of ['box', 'straps', 'lock_plate']) ctx.part(fixed, meshOf(chest, fixed));
+        const turn = (m: Mesh): Mesh => place(m, { pitch: -angle, at: HINGE });
+        for (const part of ['lid_plank', 'lid_straps']) ctx.part(part, turn(meshOf(chest, part)));
+        for (const { name, angles } of hasps) {
+          const hung = place(meshOf(chest, `${name}_iron`), {
+            pitch: -(angles[i] ?? 0),
+            at: at(chest, name),
+          });
+          ctx.part(name, turn(hung));
+        }
+      },
+    });
+    yield { lid: angle, q: inspect(compile(asset, { lod: 0 })) };
+  }
+}
+
+describe('treasure_chest', () => {
+  it('passes QA at every LOD, closed and open', () => {
+    assertQaPass(treasure_chest);
+    assertQaPass(treasure_chest_open);
+  }, 60_000);
+
+  it('opens without anything passing through the box, its iron or its lock', () => {
+    const chest = compile(treasure_chest, { lod: 1 });
+    const deepest = new Map<string, number>();
+    let keys = 0;
+    for (const { q } of opening(chest)) {
+      keys++;
+      for (const moving of ['lid_plank', 'lid_straps', ...HASP_NAMES])
+        for (const fixed of ['box', 'straps', 'lock_plate']) {
+          const pair = `${moving} in ${fixed}`;
+          deepest.set(pair, Math.max(deepest.get(pair) ?? 0, q.penetration(moving, fixed).depth));
+        }
+    }
+    expect(keys).toBe(55);
+    // At the hinge line the ends of both straps wrap one pin, 3 mm thick: they turn through each other.
+    const allowed = (pair: string): number => (pair === 'lid_straps in straps' ? 0.003 : 0.0015);
+    expect([...deepest].filter(([pair, depth]) => depth > allowed(pair))).toEqual([]);
+  }, 60_000);
+
+  it('swings the hasps off their staples before the lid lifts', () => {
+    const chest = compile(treasure_chest, { lod: 1 });
+    const staples = meshOf(chest, 'straps').positions;
+    for (const { lid, q } of opening(chest)) {
+      if (lid * DEG < 0.1) continue;
+      for (const { name, y, staple } of HASPS) {
+        const near = (p: Float32Array, i: number): boolean =>
+          Math.abs((p[i + 1] ?? 9) - y) < 0.012 && Math.abs((p[i + 2] ?? 9) - staple) < 0.02;
+        let tip = 0;
+        for (let i = 0; i < staples.length; i += 3)
+          if (near(staples, i)) tip = Math.max(tip, staples[i] ?? 0);
+        const hasp = q.mesh(name)?.positions ?? new Float32Array();
+        let reach = 1;
+        for (let i = 0; i < hasp.length; i += 3)
+          if (near(hasp, i)) reach = Math.min(reach, hasp[i] ?? 0);
+        expect(tip).toBeWithin(BODY.front + 0.02, BODY.front + 0.03);
+        expect(reach).toBeGreaterThan(tip);
+      }
+    }
+  }, 60_000);
+
+  it('stands open past upright, and comes back to exactly where it started', () => {
+    const chest = compile(treasure_chest, { lod: 2 });
+    const [open, close] = [clipOf(chest, 'open'), clipOf(chest, 'close')];
+    for (const part of ['lid', ...HASP_NAMES]) {
+      const [up, down] = [anglesOf(open, part), anglesOf(close, part)];
+      expect(up[0]).toBeCloseTo(0, 6);
+      expect(down[0]).toBeCloseTo(up.at(-1) ?? 9, 6);
+      expect(down.at(-1)).toBeCloseTo(0, 6);
+    }
+    const lid = anglesOf(open, 'lid').map((a) => a * DEG);
+    expect(lid.at(-1)).toBeCloseTo(OPEN_DEG, 0);
+    // The straps bind at OPEN_DEG: it knocks against that stop and never goes past it.
+    expect(Math.max(...lid)).toBeLessThan(OPEN_DEG + 1e-3);
+  });
+
+  it('keeps every node the engine binds to at every LOD', () => {
+    const want = ['lid', ...HASP_NAMES, 'till_lid', 'loot', 'interact', 'padlock_c', 'carry_l'];
+    for (const lod of [0, 1, 2] as const) {
+      const names = compile(treasure_chest, { lod }).parts.map((p) => p.name);
+      expect(want.filter((n) => !names.includes(n))).toEqual([]);
+    }
+  });
+
+  it('hangs every ring in an eye at every LOD', () => {
+    for (const lod of [0, 1, 2] as const) {
+      const q = inspect(compile(treasure_chest, { lod }));
+      for (const ring of ['ring_l_0', 'ring_l_1', 'ring_r_0', 'ring_r_1']) {
+        // The strap behind it ends 3.4 mm short of the ring: only an eye comes nearer.
+        const near = q.distance(`${ring}_iron`, 'straps') < 0.0025;
+        expect({ ring, lod, near }).toEqual({ ring, lod, near: true });
+      }
+    }
+  });
+
+  it('splits every hinge barrel: no knuckle turns inside another', () => {
+    for (const lod of [0, 1] as const) {
+      const q = inspect(compile(treasure_chest, { lod }));
+      for (const hasp of HASP_NAMES)
+        expect(q.penetration(`${hasp}_iron`, 'lid_straps').depth).toBeLessThan(0.0015);
+    }
+  });
+
+  it('is hollow: a 30 × 24 × 24 cm hoard fits inside without touching wood', () => {
+    const chest = compile(treasure_chest, { lod: 0 });
+    const filled = defineAsset({
+      name: 'filled',
+      kind: 'prop',
+      budget: { triangles: [99999, 99999, 99999] },
+      build(ctx) {
+        ctx.part('box', meshOf(chest, 'box'));
+        ctx.part('hoard', box({ size: [0.24, 0.3, 0.24], at: [0, 0.05, 0.06], color: [1, 1, 1] }));
+      },
+    });
+    const q = inspect(compile(filled, { lod: 0 }));
+    expect(q.distance('hoard', 'box')).toBeGreaterThan(0.02);
+    expect(q.penetration('hoard', 'box').depth).toBe(0);
+  });
+});

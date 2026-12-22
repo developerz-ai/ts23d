@@ -1,0 +1,81 @@
+{
+  "name": "litter_bin",
+  "kind": "prop",
+  "description": "New York City street litter basket: tapered perforated-steel drum you can see through, twelve flat straps, mid hoop, and a solid green band lettered Keep Our City Clean.",
+  "tags": [
+    "street-furniture",
+    "litter-bin",
+    "trash-can",
+    "steel",
+    "usa"
+  ],
+  "lods": [
+    0,
+    1,
+    2
+  ],
+  "files": {
+    "lods": [],
+    "sheet": "sheet.png",
+    "thumb": "thumb.png"
+  },
+  "triangles": [
+    4010,
+    1327,
+    186
+  ],
+  "drawCalls": [
+    2,
+    2,
+    1
+  ],
+  "pivots": [
+    {
+      "name": "body",
+      "parent": null
+    },
+    {
+      "name": "body_cutout",
+      "parent": null
+    }
+  ],
+  "emitters": [],
+  "sockets": [
+    {
+      "name": "litter",
+      "kind": "interact",
+      "parent": null
+    }
+  ],
+  "surfaces": [
+    "cutout",
+    "opaque"
+  ],
+  "real": {
+    "length": 0.5588,
+    "width": 0.5588,
+    "height": 0.7366
+  },
+  "measures": [
+    {
+      "label": "height (29 in)",
+      "spec": 0.7366,
+      "measured": 0.7366,
+      "source": "Air Designs inventory"
+    },
+    {
+      "label": "diameter (22 in)",
+      "spec": 0.5588,
+      "measured": 0.5588,
+      "source": "Air Designs inventory"
+    }
+  ],
+  "sources": [
+    "https://www.airdesigns.net/product/trash-can-perforated-n-y/",
+    "https://commons.wikimedia.org/wiki/File:Trash_Can_DSNY.JPG"
+  ],
+  "qa": {
+    "pass": true,
+    "findings": []
+  }
+}
