@@ -1,122 +1,93 @@
-// Keep the local check aligned with CI verification and contact-sheet rendering.
+// Green locally ≡ green in CI: ci.yml runs the steps of `bun run verify`, and the bin/ wrappers run them
+// with the pinned Bun.
 
 import { expect, it } from 'bun:test';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { CI_SHARDS } from './lib/shard.ts';
+import { join } from 'node:path';
+import { planJobs } from './ci-plan.ts';
+import { recipeFolders } from './lib/files.ts';
+import { allUnits, KINDS } from './lib/units.ts';
 import { alive, eventually, finished, fixture, ready } from './lib/wrapper-fixture.ts';
 import { STEPS } from './verify.ts';
 
-it('ci.yml runs the full local gate', async () => {
-  const ci = await Bun.file('.github/workflows/ci.yml').text();
-  expect(ci).toContain('bun run verify');
-  expect(ci).not.toMatch(/bun run verify --only/);
+type Job = {
+  needs?: string | string[];
+  if?: string;
+  outputs?: Record<string, string>;
+  steps?: { run?: string; if?: string; env?: Record<string, string> }[];
+};
+const ciJobs = async (): Promise<Record<string, Job>> =>
+  (
+    Bun.YAML.parse(await Bun.file('.github/workflows/ci.yml').text()) as {
+      jobs: Record<string, Job>;
+    }
+  ).jobs;
+const runsOf = (job: Job | undefined): string =>
+  (job?.steps ?? []).map((s) => s.run ?? '').join('\n');
+
+it('every gate step runs in exactly one ci job, and ci runs no step the local gate lacks', async () => {
+  const jobs = await ciJobs();
+  const named = Object.values(jobs).flatMap((j) =>
+    [...runsOf(j).matchAll(/bun run verify --only (\S+)/g)].flatMap((m) => (m[1] ?? '').split(',')),
+  );
+  // The recipe folders' two kinds of work go through the plan instead of `verify --only`.
+  expect(runsOf(jobs['recipes'])).toMatch(/bun run scripts\/units\.ts "\$\{units\[@\]\}"/);
+  expect([...named, 'recipes', 'renders'].sort()).toEqual(STEPS.map((s) => s.name).sort());
 });
 
-it('STEPS is the documented gate order', () => {
-  expect(STEPS.map((s) => s.name)).toEqual([
-    'lint',
-    'typecheck',
-    'boundaries',
-    'determinism',
-    'filesize',
-    'placeholders',
-    'conventions',
-    'test',
-    'recipes',
-    'build',
-    'pack',
-  ]);
+/** Runs the `verify` job's script on the given job results. */
+async function verdict(needs: Record<string, unknown>): Promise<number | null> {
+  const script = runsOf((await ciJobs())['verify']);
+  return Bun.spawnSync(['bash', '-c', script], {
+    env: { ...process.env, RESULTS: JSON.stringify(needs) },
+  }).exitCode;
+}
+
+it('the required check is red when any job is not green, and when recipes were skipped for any other reason than nothing to prove', async () => {
+  const ok = { result: 'success', outputs: {} };
+  const plan = (jobs: string, result = 'success') => ({ result, outputs: { jobs } });
+  const green = { plan: plan('[{}]'), checks: ok, test: ok, recipes: ok };
+  const skipped = { result: 'skipped', outputs: {} };
+  expect(await verdict(green)).toBe(0);
+  expect(await verdict({ ...green, plan: plan('[]'), recipes: skipped })).toBe(0);
+  for (const job of ['checks', 'test', 'recipes'])
+    for (const result of ['failure', 'cancelled'])
+      expect(await verdict({ ...green, [job]: { result, outputs: {} } })).toBe(1);
+  expect(await verdict({ ...green, test: skipped })).toBe(1);
+  expect(await verdict({ ...green, recipes: skipped })).toBe(1);
+  expect(await verdict({ ...green, plan: plan('', 'failure'), recipes: skipped })).toBe(1);
+  const verify = (await ciJobs())['verify'];
+  expect(verify?.if).toBe('always()');
+  expect([...(verify?.needs ?? [])].sort()).toEqual(['checks', 'plan', 'recipes', 'test']);
 });
 
-it('ci.yml: CI_SHARDS gate shards run verify then shots; verify aggregates gate and site', async () => {
-  type Job = {
-    needs?: string | string[];
-    if?: string;
-    env?: Record<string, string>;
-    strategy?: { matrix?: { shard?: number[] } };
-    steps?: { run?: string; if?: string }[];
-  };
-  const ci = Bun.YAML.parse(await Bun.file('.github/workflows/ci.yml').text()) as {
-    jobs: Record<string, Job>;
-  };
-  expect(Object.keys(ci.jobs).sort()).toEqual(['gate', 'site', 'verify']);
-  const gate = ci.jobs['gate'];
-  expect(gate?.strategy?.matrix?.shard).toEqual(Array.from({ length: CI_SHARDS }, (_, i) => i + 1));
-  expect(gate?.env?.['T3D_SHARD']).toBe(`\${{ matrix.shard }}/${CI_SHARDS}`);
-  expect(gate?.steps?.map((s) => s.run?.split('\n')[0]).filter(Boolean)).toEqual([
-    'set -euo pipefail',
-    'bun run verify',
-    'bun run shots',
-    'set -euo pipefail',
-  ]);
-  // verify runs unconditionally; only the renders depend on what changed.
-  expect(gate?.steps?.find((s) => s.run === 'bun run verify')?.if).toBeUndefined();
-  expect(ci.jobs['verify']?.needs).toEqual(['gate', 'site']);
-  expect(ci.jobs['verify']?.if).toBe('always()');
-});
-
-it('every package.json gate script is a verify step', async () => {
+it('each step runs what its name says', async () => {
   const pkg = (await Bun.file('package.json').json()) as { scripts: Record<string, string> };
-  for (const s of [
-    'lint',
-    'typecheck',
-    'boundaries',
-    'determinism',
-    'filesize',
-    'placeholders',
-    'test',
-    'recipes',
-    'build',
-  ]) {
-    expect(pkg.scripts[s]).toBeDefined();
-    expect(STEPS.map((x) => x.name)).toContain(s as (typeof STEPS)[number]['name']);
-  }
+  for (const s of STEPS)
+    if (s.cmd[2] && !s.cmd[2].endsWith('.ts')) expect(pkg.scripts[s.cmd[2]]).toBeDefined();
+  expect(pkg.scripts['recipes']).toBe('bun run scripts/units.ts gate');
+  expect(pkg.scripts['renders']).toBe('bun run scripts/units.ts renders');
 });
 
-it.each([
-  { name: 'runs verify before shots', verify: 0, shots: 0, expected: 0 },
-  { name: 'stops when verify fails', verify: 23, shots: 0, expected: 23 },
-  { name: 'propagates a shots failure', verify: 0, shots: 42, expected: 42 },
-])('bin/check $name', ({ verify, shots, expected }) => {
-  const root = resolve(import.meta.dir, '..');
-  const fixture = mkdtempSync(join(tmpdir(), 'ts23d-ci-parity-'));
-  try {
-    const log = join(fixture, 'calls');
-    const mise = join(fixture, 'mise');
-    writeFileSync(
-      mise,
-      `#!/usr/bin/env bash
-set -euo pipefail
-printf '%s\n' "$PWD" "$*" >> "$CHECK_LOG"
-case "$*" in
-  *' -- bun run verify') exit "$VERIFY_EXIT" ;;
-  *' -- bun run shots') exit "$SHOTS_EXIT" ;;
-  *) exit 99 ;;
-esac
-`,
+it('with nothing proven, the plan gives every folder’s gate and renders to exactly one job', async () => {
+  const units = await allUnits();
+  const jobs = planJobs(units.map((u) => ({ id: u.id, cpu: undefined })));
+  expect(jobs.flatMap((j) => j.units.split(' ')).sort()).toEqual(units.map((u) => u.id).sort());
+  for (const kind of KINDS)
+    expect(units.filter((u) => u.kind === kind).length).toBe(
+      (await recipeFolders()).folders.length,
     );
-    chmodSync(mise, 0o755);
-    const result = Bun.spawnSync(['bash', join(root, 'bin/check')], {
-      cwd: fixture,
-      env: {
-        ...process.env,
-        PATH: `${fixture}:${process.env['PATH'] ?? ''}`,
-        CHECK_LOG: log,
-        VERIFY_EXIT: String(verify),
-        SHOTS_EXIT: String(shots),
-      },
-    });
-    expect(result.stderr.toString()).toBe('');
-    expect(result.exitCode).toBe(expected);
-    const pin = readFileSync(join(root, '.bun-version'), 'utf8').trim();
-    const calls = [root, `exec bun@${pin} -- bun run verify`];
-    if (verify === 0) calls.push(root, `exec bun@${pin} -- bun run shots`);
-    expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(calls);
-  } finally {
-    rmSync(fixture, { recursive: true, force: true });
+});
+
+it('no step that pipes its output can hide a crash', async () => {
+  for (const f of ['ci', 'pages', 'release', 'release-tag']) {
+    const text = await Bun.file(`.github/workflows/${f}.yml`).text();
+    const { jobs } = Bun.YAML.parse(text) as { jobs: Record<string, Job> };
+    // GitHub's default shell has no pipefail: `crash | tee` is green.
+    const pipes = Object.values(jobs)
+      .flatMap((j) => j.steps ?? [])
+      .filter((s) => /[^|]\|[^|]/.test(s.run ?? '') && !s.run?.includes('set -euo pipefail'));
+    expect(pipes.map((s) => s.run)).toEqual([]);
   }
 });
 
@@ -263,20 +234,5 @@ it('stale identities never signal unrelated live PIDs, and allow a new start', a
     await eventually(async () => (await Promise.all(pids.map(alive))).every((x) => !x));
   } finally {
     await f.dispose();
-  }
-});
-
-it('ci.yml: the stale-render check uses a pathspec that matches the committed outputs', async () => {
-  const ci = await Bun.file('.github/workflows/ci.yml').text();
-  const specs = [...ci.matchAll(/git status --(?:porcelain|short) -- '([^']+)'/g)].map((m) => m[1]);
-  expect(specs.length).toBe(2);
-  for (const spec of specs) {
-    // The failure this guards: 'recipes/*/out' lists nothing, so `git status` on it is always empty.
-    const bare = Bun.spawnSync(['git', 'ls-files', '--', 'recipes/*/out']);
-    expect(bare.stdout.toString().trim()).toBe('');
-    const listed = Bun.spawnSync(['git', 'ls-files', '--', spec ?? '']);
-    const files = listed.stdout.toString().trim().split('\n');
-    expect(files.length).toBeGreaterThan(100);
-    expect(files.every((f) => /^recipes\/[^/]+\/out\//.test(f))).toBe(true);
   }
 });

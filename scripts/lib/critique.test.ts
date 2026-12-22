@@ -5,9 +5,7 @@ import { join } from 'node:path';
 import { CRITERIA } from '../../src/qa/critique.ts';
 import {
   calibratedViolations,
-  critiqueMode,
   critiqueViolations,
-  ENFORCE_FROM,
   FLAGSHIP_FLOOR,
   FLAGSHIPS,
   FLOOR_ENFORCED,
@@ -36,42 +34,35 @@ const scored = (score: number, renders: Record<string, string>) => ({
   renders,
 });
 
-describe('critiqueMode', () => {
-  it('warns before ENFORCE_FROM and enforces from that day on', () => {
-    expect(ENFORCE_FROM).toBe('2027-01-15');
-    expect(critiqueMode(new Date('2027-01-14T23:59:59Z'))).toBe('warn');
-    expect(critiqueMode(new Date('2027-01-15T00:00:00Z'))).toBe('enforce');
-    expect(critiqueMode(new Date('2030-06-01T00:00:00Z'))).toBe('enforce');
-  });
-});
-
 describe('critiqueViolations', () => {
-  it('reports a missing critique with the command that makes one', async () => {
-    const v = await critiqueViolations(await recipe(), 'recipes/crate/crate.ts', 'crate');
-    expect(v).toHaveLength(1);
-    expect(v[0]?.fix).toContain('t3d critique recipes/crate/crate.ts');
-  });
-
-  it('reports a stale critique when the committed hero changed', async () => {
-    const dir = await recipe((h) => scored(9, h));
-    await writeFile(join(dir, 'out', 'crate', 'hero.png'), 'HERO v2');
-    const v = await critiqueViolations(dir, 'x.ts', 'crate');
-    expect(v.map((x) => x.message)).toEqual([
-      expect.stringContaining('crate: critique is stale — hero.png changed'),
-    ]);
-  });
-
-  it('reports low scores and unparsable JSON; passes a fresh, good critique', async () => {
-    const low = await critiqueViolations(await recipe((h) => scored(7, h)), 'x.ts', 'crate');
-    expect(low).toHaveLength(CRITERIA.length);
+  it('fails an asset nobody judged: no critique, unparsable JSON, or another asset’s', async () => {
+    const none = await critiqueViolations(await recipe(), 'recipes/crate/crate.ts', 'crate');
+    expect(none.enforced).toHaveLength(1);
+    expect(none.enforced[0]?.fix).toContain('t3d critique recipes/crate/crate.ts');
     const broken = await recipe();
     await writeFile(join(broken, 'out', 'crate', 'critique.json'), '{nope');
-    expect((await critiqueViolations(broken, 'x.ts', 'crate'))[0]?.message).toContain(
-      'not a JSON object',
-    );
-    expect(await critiqueViolations(await recipe((h) => scored(8, h)), 'x.ts', 'crate')).toEqual(
-      [],
-    );
+    const v = await critiqueViolations(broken, 'x.ts', 'crate');
+    expect(v.enforced[0]?.message).toContain('not a JSON object');
+    const other = await recipe((h) => ({ ...scored(9, h), asset: 'barrel' }));
+    expect((await critiqueViolations(other, 'x.ts', 'crate')).enforced).not.toEqual([]);
+  });
+
+  it('prints a stale critique and low scores without failing on them', async () => {
+    const dir = await recipe((h) => scored(9, h));
+    await writeFile(join(dir, 'out', 'crate', 'hero.png'), 'HERO v2');
+    const stale = await critiqueViolations(dir, 'x.ts', 'crate');
+    expect(stale.enforced).toEqual([]);
+    expect(stale.warned.map((x) => x.message)).toEqual([
+      expect.stringContaining('crate: critique is stale — hero.png changed'),
+    ]);
+    const low = await critiqueViolations(await recipe((h) => scored(7, h)), 'x.ts', 'crate');
+    expect(low.enforced).toEqual([]);
+    expect(low.warned).toHaveLength(CRITERIA.length);
+  });
+
+  it('is silent on a fresh critique at the mark', async () => {
+    const good = await critiqueViolations(await recipe((h) => scored(8, h)), 'x.ts', 'crate');
+    expect(good).toEqual({ enforced: [], warned: [] });
   });
 });
 
@@ -104,12 +95,10 @@ describe('calibratedViolations', () => {
     expect(codes(ok.enforced)).toEqual([]);
   });
 
-  it('enforces inflation on flagships now, elsewhere only once the critique gate enforces', () => {
+  it('fails an inflated flagship, only prints it elsewhere', () => {
     const crate = { ...base, asset: 'crate', predicted: 3, claimed: 8 };
-    expect(codes(calibratedViolations(crate, 'warn').warned)).toEqual(['T3D_CRITIQUE_INFLATED']);
-    expect(codes(calibratedViolations(crate, 'enforce').enforced)).toEqual([
-      'T3D_CRITIQUE_INFLATED',
-    ]);
+    expect(codes(calibratedViolations(crate).warned)).toEqual(['T3D_CRITIQUE_INFLATED']);
+    expect(calibratedViolations(crate).enforced).toEqual([]);
   });
 
   it('fires T3D_CRITIQUE_REGRESSED below baseline − 0.5 unless the README says why', () => {

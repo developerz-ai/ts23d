@@ -1,5 +1,6 @@
 // Builds the publishable package: JS per subpath into dist/ (Node + browser friendly ESM) and
-// .d.ts via tsc. Bun users import src/ directly through the `bun` export condition.
+// .d.ts via tsc. Every runtime gets dist/: a `bun` condition pointing at src/ gave a project two copies
+// of the library, the CLI's and the recipe's, each with its own material registry (D633).
 // Source maps are written beside the JS without a `sourceMappingURL` comment: the package's
 // `files` leaves them out, and a link to a file that does not ship only makes bundlers warn.
 
@@ -44,7 +45,7 @@ async function build(): Promise<void> {
     for (const log of result.logs) console.error(log);
     process.exit(1);
   }
-  const tsc = Bun.spawnSync(['bunx', 'tsc', '-p', 'tsconfig.build.json'], {
+  const tsc = Bun.spawnSync(['node_modules/.bin/tsc', '-p', 'tsconfig.build.json'], {
     stdout: 'inherit',
     stderr: 'inherit',
   });

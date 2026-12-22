@@ -66,7 +66,7 @@ describe('errorsDoc', () => {
 
   it('passes literal codes, gate-generated T3D_QA_<GATE>, env names and wildcards', () => {
     const files = [
-      src('src/a.ts', "throw new Ts23dError('T3D_A', f); process.env['T3D_SHARD'];"),
+      src('src/a.ts', "throw new Ts23dError('T3D_A', f); process.env['T3D_QUEUE'];"),
       src('src/qa/g.ts', "return [{ gate: 'floating-parts', code: CODE }];"),
     ];
     const text = '`T3D_A` · `T3D_QA_FLOATING_PARTS` · `T3D_WEATHER_*` · `T3D_QA_<GATE>`';

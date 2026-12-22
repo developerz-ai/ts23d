@@ -1,0 +1,92 @@
+// Naming recipe units on a command line: a typo is refused, and every folder yields both kinds.
+
+import { describe, expect, it } from 'bun:test';
+import { rm } from 'node:fs/promises';
+import { recipeFolders } from './files.ts';
+import { allUnits, KINDS, pickUnits, type Unit, unitKeys, unitsOf } from './units.ts';
+
+const unit = (kind: Unit['kind'], name: string): Unit => ({
+  id: `${kind}:${name}`,
+  kind,
+  dir: `recipes/${name}`,
+  file: `recipes/${name}/${name}.ts`,
+  tests: [],
+});
+const all = [
+  unit('gate', 't34'),
+  unit('gate', 'wolf'),
+  unit('renders', 't34'),
+  unit('renders', 'wolf'),
+];
+const ids = (words: string[]): string[] => pickUnits(all, words).map((u) => u.id);
+
+describe('pickUnits', () => {
+  it('refuses a name that is no folder, listing it, even beside a good one', () => {
+    expect(() => pickUnits(all, ['gate', 't34', 'wlf'])).toThrow(/'wlf'.*fix:/);
+    expect(() => pickUnits(all, ['gate:t35'])).toThrow(/'gate:t35'/);
+  });
+
+  it('reads kinds, folders and full ids, alone and together', () => {
+    expect(ids([])).toHaveLength(4);
+    expect(ids(['gate'])).toEqual(['gate:t34', 'gate:wolf']);
+    expect(ids(['gate', 'wolf'])).toEqual(['gate:wolf']);
+    expect(ids(['wolf'])).toEqual(['gate:wolf', 'renders:wolf']);
+    expect(ids(['gate:t34', 'renders:wolf'])).toEqual(['gate:t34', 'renders:wolf']);
+    expect(ids(['gate', 'renders:wolf'])).toEqual(['renders:wolf']);
+  });
+});
+
+it('a folder’s tests go to its gate, nested ones too; shared and generated ones to nobody', () => {
+  const folders = [
+    { dir: 'recipes/t34', file: 'recipes/t34/t34.ts' },
+    { dir: 'recipes/t34_kit', file: 'recipes/t34_kit/t34_kit.ts' },
+  ];
+  const units = unitsOf(folders, [
+    'recipes/_lib/wheel.test.ts',
+    'recipes/t34/hull/nose.test.ts',
+    'recipes/t34/out/t34/x.test.ts',
+    'recipes/t34/t34.test.ts',
+    'recipes/t34/t34.ts',
+    'recipes/t34_kit/t34_kit.test.ts',
+  ]);
+  expect(units.map((u) => [u.id, u.tests])).toEqual([
+    ['gate:t34', ['recipes/t34/hull/nose.test.ts', 'recipes/t34/t34.test.ts']],
+    ['gate:t34_kit', ['recipes/t34_kit/t34_kit.test.ts']],
+    ['renders:t34', []],
+    ['renders:t34_kit', []],
+  ]);
+});
+
+it('every recipe folder is one unit of each kind', async () => {
+  const { folders } = await recipeFolders();
+  const units = await allUnits();
+  for (const kind of KINDS)
+    expect(units.filter((u) => u.kind === kind).map((u) => u.dir)).toEqual(
+      folders.map((f) => f.dir),
+    );
+});
+
+it('a unit’s key covers its tests, and its inputs leave out the committed renders', async () => {
+  const dir = 'tmp/units-test/recipes/crate';
+  const u = {
+    ...unit('gate', 'crate'),
+    dir,
+    file: `${dir}/crate.ts`,
+    tests: [`${dir}/crate.test.ts`],
+  };
+  try {
+    await Bun.write(u.file, 'export const crate = 1;\n');
+    await Bun.write(`${dir}/crate.test.ts`, "console.log('a');\n");
+    await Bun.write(`${dir}/out/crate/hero.png`, 'one');
+    const first = await unitKeys()(u);
+    await Bun.write(`${dir}/crate.test.ts`, "console.log('b');\n");
+    const tested = await unitKeys()(u);
+    expect(tested.key).not.toBe(first.key);
+    await Bun.write(`${dir}/out/crate/hero.png`, 'two');
+    const rendered = await unitKeys()(u);
+    expect(rendered.key).not.toBe(tested.key);
+    expect(rendered.inputs).toBe(tested.inputs);
+  } finally {
+    await rm('tmp/units-test', { recursive: true, force: true });
+  }
+});

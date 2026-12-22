@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { recipeFolders } from './files.ts';
+import { annotation, recipeFolders } from './files.ts';
 
 async function tree(files: readonly string[]): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'ts23d-files-'));
@@ -37,4 +37,9 @@ describe('recipeFolders', () => {
     const root = await tree(['recipes/dragon/dragon.ts', 'recipes/dragon/out/x.ts']);
     expect((await recipeFolders(root)).stray).toEqual(['recipes/dragon/out/x.ts']);
   });
+});
+
+it('an annotation keeps its file and its line breaks, whatever they contain', () => {
+  const v = { file: 'a,b:c.ts', line: 3, message: '5% off\nsecond', fix: 'do it' };
+  expect(annotation(v)).toBe('::error file=a%2Cb%3Ac.ts,line=3::5%25 off%0Asecond%0Afix: do it');
 });

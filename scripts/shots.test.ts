@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compileOnce } from '../src/cli/compile-cache.ts';
 import { box, defineAsset } from '../src/index.ts';
-import { HERO_FLAGS, type Runner, refresh } from './shots.ts';
-import { type Cli, renderArgv, renderFolder } from './shots-folder.ts';
+import { type Runner, refresh } from './shots.ts';
+import { type Cli, dropShared, HERO_FLAGS, renderArgv, renderFolder } from './shots-folder.ts';
 
 const root = join(import.meta.dir, '../tmp/shots-test');
 afterAll(() => rm(root, { recursive: true, force: true }));
@@ -28,7 +28,7 @@ describe('shots refresh', () => {
     await Bun.write(join(dir, 'out', 'a', 'old.png'), 'old');
     expect(await refresh(dir, 'x.ts', fake(true))).toBe(false);
     expect(await Bun.file(join(dir, 'out', 'a', 'old.png')).exists()).toBe(true);
-    expect(existsSync(join(dir, '.out-tmp'))).toBe(false);
+    expect(await readdir(dir)).toEqual(['out']);
   });
 
   it('replaces out/ wholesale on success', async () => {
@@ -42,7 +42,15 @@ describe('shots refresh', () => {
     expect(await Bun.file(join(dir, 'out', 'a', 'manifest.json')).text()).toBe(
       '{"sheet":"sheet.png"}',
     );
-    expect(existsSync(join(dir, '.out-tmp'))).toBe(false);
+    expect(await readdir(dir)).toEqual(['out']);
+  });
+
+  it('drops the files the commands share, keeping only the asset folders', async () => {
+    const dir = join(root, 'shared');
+    for (const f of ['index.json', 'trim_sheet_albedo.png', 'a/hero.png'])
+      await Bun.write(join(dir, f), 'x');
+    await dropShared(dir);
+    expect(await readdir(dir)).toEqual(['a']);
   });
 
   it('path traces the committed hero at the measured CI size and sample count', () => {

@@ -1,6 +1,9 @@
-// The critique attestation as a recipes-gate step: reads each asset's committed
-// out/<asset>/critique.json, hashes the committed hero.png + sheet.png it must be bound to, and
-// turns missing / malformed / stale / low-scored critiques into violations. Phase-in switch here.
+// The critique attestation as part of a recipe's gate: reads each asset's committed
+// out/<asset>/critique.json and hashes the committed hero.png + sheet.png it must be bound to.
+// Failing: an asset nobody judged (missing, malformed or another asset's critique). Printed: a
+// critique older than its renders, and every criterion under the mark with what would raise it.
+// A low score never fails the gate: it is a judgement, and failing on it would only teach
+// reviewers to write the passing number (D632).
 // Calibrated half: the predicted score (src/qa/critique-calibrate.ts) vs the claimed one, the
 // ratchet against recipes/critique-baseline.json and the flagship floor.
 
@@ -10,40 +13,28 @@ import { inflationTolerance, measureCalibrated } from '../../src/cli/critique-cm
 import { loadTextureCache } from '../../src/cli/texture-cache.ts';
 import type { CompiledAsset } from '../../src/core/index.ts';
 import { provideTextures } from '../../src/material/index.ts';
-import { BOUND_RENDERS, critiqueFindings } from '../../src/qa/critique.ts';
+import { BOUND_RENDERS, critiqueFindings, parseCritique } from '../../src/qa/critique.ts';
 import type { Violation } from './files.ts';
-
-/**
- * 'warn': findings print, the gate stays green (assets predate critiques).
- * 'enforce': findings fail the recipes gate. Flip once every committed asset has a critique.
- */
-export const CRITIQUE_MODE: 'warn' | 'enforce' = 'warn';
-
-/**
- * The phase-in ends on this date (UTC): from then on the gate enforces even while CRITIQUE_MODE
- * says 'warn'. Moving it is a deliberate, reviewed edit, never a silent forever-warn.
- */
-export const ENFORCE_FROM = '2027-01-15';
-
-/** The mode the recipes gate applies today: CRITIQUE_MODE until ENFORCE_FROM, then 'enforce'. */
-export function critiqueMode(today: Date = new Date()): 'warn' | 'enforce' {
-  return CRITIQUE_MODE === 'enforce' || today.toISOString().slice(0, 10) >= ENFORCE_FROM
-    ? 'enforce'
-    : 'warn';
-}
 
 /** Pass mark on every criterion, repo-wide. No per-recipe overrides: fix the asset instead. */
 export const CRITIQUE_MIN_SCORE = 8;
 
+export interface CritiqueVerdict {
+  /** Fail the gate. */
+  readonly enforced: Violation[];
+  /** Print only. */
+  readonly warned: Violation[];
+}
+
 const sha256 = (b: Uint8Array): string => new Bun.CryptoHasher('sha256').update(b).digest('hex');
 
-/** Violations for one asset's committed critique (dir = recipes/<name>, file = its entry .ts). */
+/** One asset's committed critique (dir = recipes/<name>, file = its entry .ts). */
 export async function critiqueViolations(
   dir: string,
   file: string,
   asset: string,
   minimum: number = CRITIQUE_MIN_SCORE,
-): Promise<Violation[]> {
+): Promise<CritiqueVerdict> {
   const out = join(dir, 'out', asset);
   const committed: Record<string, string> = {};
   for (const f of BOUND_RENDERS) {
@@ -60,21 +51,14 @@ export async function critiqueViolations(
     }
   }
   const redo = `bun run t3d critique ${file} --out tmp/critique, READ the images, write ${out}/critique.json`;
-  return critiqueFindings(asset, raw, committed, minimum).map((f) => ({
+  const found = critiqueFindings(asset, raw, committed, minimum).map((f) => ({
     file,
     line: 1,
     message: f.message,
     fix: f.fix.startsWith('bun run t3d critique <recipe>') ? redo : f.fix,
   }));
-}
-
-/** Print critique findings as warnings (warn mode). Goes to stderr so --json stdout stays valid. */
-export function warnCritiques(violations: readonly Violation[]): void {
-  if (violations.length === 0) return;
-  console.error(
-    `! critique (warn mode until ${ENFORCE_FROM}, then failing): ${violations.length} finding(s) — score every asset ≥ ${CRITIQUE_MIN_SCORE}`,
-  );
-  for (const v of violations) console.error(`  ${v.file}  ${v.message}\n    fix: ${v.fix}`);
+  const judged = raw !== undefined && parseCritique(raw).critique?.asset === asset;
+  return judged ? { enforced: [], warned: found } : { enforced: found, warned: [] };
 }
 
 /**
@@ -136,30 +120,20 @@ export interface CalibratedInput {
   readonly readme: string;
 }
 
-export interface CalibratedViolations {
-  /** Fail the gate now. */
-  readonly enforced: Violation[];
-  /** Print only (critique phase-in, or the floor before slice 17). */
-  readonly warned: Violation[];
-}
-
 /**
  * The calibrated checks as violations: T3D_CRITIQUE_INFLATED (claim − calibrated over 1.5, or 2.5
- * for an agent panel; enforced on flagships, phase-in elsewhere), T3D_CRITIQUE_REGRESSED (calibrated
+ * for an agent panel; enforced on flagships, printed elsewhere), T3D_CRITIQUE_REGRESSED (calibrated
  * vs baseline; enforced) and T3D_CRITIQUE_BELOW_FLOOR (flagship panel median under the floor, or no
- * fresh panel; reports until FLOOR_ENFORCED). `mode` is critiqueMode() for non-flagship inflation.
+ * fresh panel; reports until FLOOR_ENFORCED).
  */
-export function calibratedViolations(
-  i: CalibratedInput,
-  mode: 'warn' | 'enforce' = critiqueMode(),
-): CalibratedViolations {
+export function calibratedViolations(i: CalibratedInput): CritiqueVerdict {
   const enforced: Violation[] = [];
   const warned: Violation[] = [];
   const flagship = (FLAGSHIPS as readonly string[]).includes(i.asset);
   const at = (message: string, fix: string): Violation => ({ file: i.file, line: 1, message, fix });
   const band = inflationTolerance(i.reviewer);
   if (i.claimed !== undefined && i.claimed - i.predicted > band)
-    (flagship || mode === 'enforce' ? enforced : warned).push(
+    (flagship ? enforced : warned).push(
       at(
         `T3D_CRITIQUE_INFLATED ${i.asset}: claimed ${i.claimed} (${i.reviewer ?? 'unknown'}) vs calibrated ${i.predicted} (> ${band} over)`,
         `score what the renders show: run a blind panel (bun run golden brief ${i.file}), or improve the asset`,
@@ -218,7 +192,7 @@ export async function calibratedCheck(
   file: string,
   lod0: CompiledAsset,
   baseline: Readonly<Record<string, number>>,
-): Promise<CalibratedViolations & { predicted: number }> {
+): Promise<CritiqueVerdict & { predicted: number }> {
   if (!texturesProvided) {
     provideTextures(await loadTextureCache());
     texturesProvided = true;

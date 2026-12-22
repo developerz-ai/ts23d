@@ -10,13 +10,13 @@ coverage/
 # compiled assets: regenerated from recipes, never committed
 apps/site/public/gallery/
 /renders/
-recipes/*/.out-tmp/
+recipes/*/.out-*/
 # local neural outputs (keep: 'local'): too big to commit; record.json carries their sha256 (ADR 014)
 recipes/*/neural/*/local-*
-/.ts23d/finish/
-/.ts23d/golden/
-/.ts23d/meshy/
-/.ts23d/panel/
+# caches, stored recipe passes, fingerprints: rebuilt on demand
+/.ts23d/
+# a second branch in flight: git worktree add .claude/worktrees/<branch>
+/.claude/worktrees/
 __pycache__/
 # agent review and critique packs: regenerated, read, never committed
 /review/

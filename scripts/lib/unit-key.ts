@@ -1,0 +1,59 @@
+// The content key of a recipe unit: two trees with the same key do the same work and get the same
+// result, because builds are deterministic (same source + seed = same bytes). It hashes
+//   - the code that runs: each entry bundled ALONE, so tree shaking keeps only what it reaches. An
+//     edit to a comment, a type, a doc or an unrelated kind leaves the key alone, and a barrel
+//     import does not tie every recipe to every module. Bundled together, entries would keep each
+//     other's code.
+//   - the files that code reads: the recipe folder (committed renders, manifest, README, neural
+//     records), minus its .ts (they are in the bundles)
+//   - what else could move a byte: the Bun version, the caller's `extra`
+// `ignoreDCEAnnotations`: package.json says `sideEffects: false`, but recipes register materials on
+// import; honouring it would drop a module whose edit does change the output.
+
+import { Glob } from 'bun';
+import { pool } from './pool.ts';
+
+/** Bump when the meaning of a stored result changes. */
+const FORMAT = 1;
+
+const sha = (x: string | Uint8Array): string =>
+  new Bun.CryptoHasher('sha256').update(x).digest('hex');
+
+/** Hash of one entry's bundle. Throws with the bundler's message when it does not resolve or parse. */
+export async function codeHash(entry: string, root = process.cwd()): Promise<string> {
+  const built = await Bun.build({
+    entrypoints: [`${root}/${entry}`],
+    root,
+    target: 'bun',
+    packages: 'external',
+    minify: { whitespace: true },
+    ignoreDCEAnnotations: true,
+    throw: false,
+  });
+  if (!built.success)
+    throw new Error(`${entry} does not bundle: ${built.logs.join('\n')}. fix: bun run typecheck`);
+  const texts = await Promise.all(built.outputs.map((o) => o.text()));
+  return sha(texts.join('\0'));
+}
+
+/** Not part of the asset: code (in the bundles), machine-local model outputs, a render in progress. */
+const SKIPPED = /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/;
+
+/** `path sha256` of every data file under `dir`, hidden ones too, sorted. */
+export async function dataHashes(dir: string, root = process.cwd()): Promise<string[]> {
+  const files: string[] = [];
+  for await (const f of new Glob(`${dir}/**/*`).scan({ cwd: root, dot: true }))
+    if (!SKIPPED.test(f)) files.push(f);
+  return pool(files.sort(), 16, async (f) => `${f} ${sha(await Bun.file(`${root}/${f}`).bytes())}`);
+}
+
+export interface KeyParts {
+  /** Bundle hashes, in a fixed order. */
+  readonly code: readonly string[];
+  /** `dataHashes` of the folder and any other file read. */
+  readonly data: readonly string[];
+  readonly extra?: readonly string[];
+}
+
+export const unitKey = (p: KeyParts): string =>
+  sha(JSON.stringify([FORMAT, Bun.version, p.code, p.data, p.extra ?? []]));

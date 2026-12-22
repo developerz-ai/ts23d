@@ -37,13 +37,14 @@ project that installed the package, read `node_modules/@developerz.ai/ts23d/CLAU
 | Task | Command |
 |---|---|
 | Fresh clone → ready | `bun run setup` |
-| Gate (≡ CI) | `bun run verify` · one step: `bun run verify --only <step>` · `--json` |
+| Gate (≡ CI) | `bun run verify` · a step: `bun run verify --only <step,…>` · on a branch, only the tests whose imports changed: `--changed` · `--json` |
+| Prove a refactor moved no byte (and how much faster it is) | before: `bun run fingerprint --save` · after: `bun run fingerprint [name…]` |
 | Compile + QA recipe | `bun run t3d build recipes/t34/t34.ts --out out` (lod0/1/2.glb + one `<asset>.glb` with all LODs via MSFT_lod; `--lods split\|single\|both`) |
 | Contact sheet (READ the PNG) | `bun run t3d shot recipes/t34/t34.ts --out renders` |
 | Beauty render (3/4, textured, shadowed) | `bun run t3d hero recipes/t34/t34.ts --out renders` |
 | Blueprint (READ it: metre grid, L×W×H, measures green/red, joints, 1.8 m figure) | `bun run t3d blueprint recipes/t34/t34.ts --out renders` |
 | AI review pack (READ `review/*.png`, follow `review.md`) | `bun run t3d review recipes/t34/t34.ts --out review` |
-| Refresh committed `recipes/*/out/` | `bun run shots [name…]` (the recipes gate fails on stale outputs; also refreshes the README preview block: `bun run readmes`) |
+| Refresh committed `recipes/*/out/` | `bun run shots [name…]` (skips folders proven current, `--force` renders them; the `renders` step fails on stale outputs; also refreshes the README preview block: `bun run readmes`) |
 | Fill a recipe's model outputs (image, mesh, rig, Blender; ≤ 5 rounds; paid adapters print credits, `--yes-spend` above 50) | `bun run t3d neural run recipes/<name>/<name>.ts` |
 | Look at a Blender step program (clay, wire, weights, poses, turnaround PNGs + `review.md`; needs Blender; never cached) | `bun run t3d blender review recipes/<name>/<name>.ts --out review` |
 | Chain Blender steps in one open Blender (batches, undo, review; `finish` writes a program, assets still come from `t3d neural run`) | `bun run t3d blender session start --mesh <glb>` · `run <batch.json>` · `undo` · `status` · `finish --out <program.json>` · `stop` |
@@ -55,7 +56,7 @@ project that installed the package, read `node_modules/@developerz.ai/ts23d/CLAU
 | Release | `bun run release <x.y.z>` → PR `chore: release x.y.z` → merge; see `PUBLISHING.md` |
 | Changelog links + `docs/changelog/` pages (release runs it; `--check` in the gate) | `bun run changelog` |
 
-Gate order (`STEPS` in `scripts/verify.ts`, 11 steps): lint · typecheck · boundaries · determinism · filesize · placeholders · conventions · test · recipes · build · pack. `--only` with an unknown step exits 2. Shards 2..n run only `recipes`; `recipes` also runs each recipe's `*.test.ts`. Pre-push runs only the fast steps.
+Gate (`STEPS` in `scripts/verify.ts`): lint · typecheck · boundaries · determinism · filesize · placeholders · conventions · site run side by side and all report; then test · recipes · renders · pack, stopping at the first red. `--only` with an unknown step exits 2. `recipes` (compile, QA, determinism, the folder's own `*.test.ts`) and `renders` (committed images = fresh ones) re-run only folders whose code or files changed since they last passed (`scripts/lib/unit-key.ts`; `--fresh` runs all); `bun run setup` takes over what main has proven. A recipe folder's test only imports, never reads files. Pre-push runs only the fast steps.
 
 ## Layout
 | Path | Responsibility |
@@ -91,7 +92,7 @@ Human names a thing → research specs + real photos into `recipes/<name>/README
 ## Coordination and CI
 - **Finish the job:** fix, test, document, run the gate. Decide and state decisions rather than asking what code/docs answer. Ask only before irreversible/outward-facing acts.
 - **Hive** (big tasks: `/feature`): one checkout, never git worktrees; only the top-level agent spawns; exclusive file sets, no git for agents; max 4 parallel; coordinator runs the full gate once at the end. Heavy commands take turns through the machine queue (ADR 017): a `t3d queue: waiting …` line is not a failure, `T3D_QUEUE_BUSY` / `T3D_QUEUE_TIMEOUT` mean a busy machine, not wrong code; never write `sleep`/`pgrep` wait loops, use `t3d queue status`.
-- **CI:** free GitHub runners; target < 5 min (As of 2026-11: measured 5.5 min and 67 runner-minutes on 18 shards, slowest job 299 s; since then the costs are that run's GitHub seconds (`bun run scripts/recipe-costs.ts --from-run <id>`), then measured 4.6 min with the slowest job at 269 s, see `docs/maintenance.md`). `ci.yml`: `gate` (18 shards, `T3D_SHARD=k/18`: each runs `bun run verify` — its `bun test --shard` slice plus its recipe units balanced by `scripts/lib/recipe-costs.json`; shard 1 also lint, types, build, pack — then `bun run shots` on its render units, failing on any change under `recipes/*/out` and uploading contact sheets when it fails; docs-only changes skip recipes and shots), `site`, and the aggregate `verify`, the one required check. `pages.yml`: gallery to developerz-ai.github.io/ts23d. `release-tag.yml` (idempotent) + `release.yml` (runs the full gate; refuses a tag not on a green `main` commit): release PR merge → tag → npm via OIDC (no tokens). Every action SHA-pinned; Dependabot moves pins.
+- **CI:** free GitHub runners. `ci.yml`: `checks`, `test`, and `plan` → `recipes`: only the folders whose code or files changed, over as many jobs as keep each about two minutes (none when every folder still has its pass), balanced by what each folder cost last time (nothing to calibrate); `verify` is the one required check. A stale render uploads `stale-renders-*` (fresh files + before/after/moved images). Sundays the whole gate runs without stored passes. `pages.yml`: after a green `ci` on main, gallery + `units.json` (the proven folders) to developerz-ai.github.io/ts23d. `release-tag.yml` (idempotent) + `release.yml` (runs the full gate; refuses a tag not on a green `main` commit): release PR merge → tag → npm via OIDC (no tokens). Every action SHA-pinned; Dependabot moves pins.
 - **AI-maintained, for years untouched:** `.dz/maintainer/maintainer.yml` sets the developerz.ai lanes (review + merge on green for every author, triage, `devops.watch: off` (Dependabot covers dependency advisories, not ts23d's own package), weekly `release-due` (Mon), the only lane that cuts releases, `improve` (first and third Monday) and monthly `cleanup`, which also moves the Bun pin and runs a January yearly review). [`docs/maintenance.md`](docs/maintenance.md) maps what decays over a decade to the lane that catches it; keep it true when a lane changes. Only owner settings (rulesets, npm trusted publisher, 1.0.0) stay human.
 
 ## Using the library in another project

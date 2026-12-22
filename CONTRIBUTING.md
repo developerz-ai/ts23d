@@ -8,7 +8,7 @@ Most contributors are coding agents. These rules are written for them and apply 
 
 ```sh
 git clone https://github.com/developerz-ai/ts23d && cd ts23d
-bun run setup        # checks .bun-version, bun install, lefthook hooks (installs only; it does not run the gate)
+bun run setup        # checks .bun-version, bun install, hooks, and takes over the recipe folders main has proven
 ```
 
 Bun version: `.bun-version`. Setup warns on a mismatch; CI uses the pinned one.
@@ -16,8 +16,9 @@ Bun version: `.bun-version`. Setup warns on a mismatch; CI uses the pinned one.
 ## The gate
 
 ```sh
-bun run verify                       # every step, stops on the first red
+bun run verify                       # every step: quick ones side by side, then the heavy ones
 bun run verify --only lint,test      # the inner loop
+bun run verify --changed             # on a branch: only the tests whose imports differ from main
 bun run verify --json                # for agents: { ok, failed, results, output }
 ```
 
@@ -29,15 +30,18 @@ bun run verify --json                # for agents: { ok, failed, results, output
 | `determinism` | No `Math.random`, wall clock, `performance.now`, locale formatting in `src/` / `recipes/` | `bun run determinism` |
 | `filesize` | No source file over 300 lines | `bun run filesize` |
 | `placeholders` | No elided or stubbed code (`// ...`, "rest of the code", "same as above", `TODO: implement`); planned work uses `notImplemented()` | `bun run placeholders` |
-| `conventions` | CLAUDE.md rules a script can check: no bare `Error` in `src/`, a header comment per file, every `T3D_*` code in [errors.md](docs/architecture/errors.md), no `simplify` on code-built geometry, vehicle/building recipes declare `real` + `sources` + `measures`, every shipped [defect row](docs/architecture/defect-catalogue.md) names an existing check path | `bun run conventions` |
-| `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`; one 120 s per-test timeout) | `bun run test` |
-| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, has `hero.png` + `sheet.png` + `manifest.json`; also runs each recipe's own `*.test.ts` | `bun run recipes` |
-| `build` | `dist/` JS + `.d.ts` | `bun run build` |
-| `pack` | Packs the tarball, installs it in an empty project, imports every `exports` subpath under Bun and Node, runs `t3d build`, holds the tarball to the size budget in `scripts/pack-budget.ts` | `bun run scripts/pack-smoke.ts` |
+| `conventions` | CLAUDE.md rules a script can check: no bare `Error` in `src/`, one asset per recipe folder, no `bunx <tool>` (it runs look-alike npm packages), a header comment per file, every `T3D_*` code in [errors.md](docs/architecture/errors.md), no `simplify` on code-built geometry, vehicle/building recipes declare `real` + `sources` + `measures`, every shipped [defect row](docs/architecture/defect-catalogue.md) names an existing check path | `bun run conventions` |
+| `site` | The gallery builds | `bun run site:build` |
+| `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`, the shared `recipes/_*`), one process per core | `bun run test` |
+| `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, and passes its own `*.test.ts` | `bun run recipes [name…]` |
+| `renders` | The committed `recipes/*/out/` equal a fresh render, byte for byte; a difference leaves before / after / moved images in `renders/stale/` | `bun run renders [name…]` |
+| `pack` | Builds `dist/`, packs the tarball, installs it in an empty project, imports every `exports` subpath under Bun and Node, runs `t3d build`, holds the tarball to the size budget in `scripts/pack-budget.ts` | `bun run scripts/pack-smoke.ts` |
 
-11 steps, in this order (`STEPS` in `scripts/verify.ts`). An unknown `--only` name exits 2. In CI every shard runs its slice of `test` and `recipes`; the other steps run once, on shard 1.
+The steps are `STEPS` in `scripts/verify.ts`. An unknown `--only` name exits 2.
 
-Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps (lint, typecheck, boundaries, determinism, filesize, placeholders, conventions); the full gate is CI's `verify` check.
+`recipes` and `renders` re-run only the folders whose code or files changed since they last passed. The key is a hash of the code that actually runs (each recipe bundled and tree-shaken, so a comment, a type or an unrelated kind does not count), the folder's files and the Bun version; builds are deterministic, so the same key means the same result ([`unit-key.ts`](scripts/lib/unit-key.ts)). `bun run verify --fresh` ignores stored passes; CI does so every Sunday.
+
+Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps (lint, typecheck, boundaries, determinism, filesize, placeholders, conventions); the full gate is CI's `verify` check, spread over jobs.
 
 ## Conventions
 
@@ -57,7 +61,7 @@ Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps 
 
 ## Recipes
 
-New or changed recipe → attach its contact sheet (`bun run t3d shot recipes/x/x.ts` → `out/x/sheet.png`) to the PR. CI's `shots` job uploads sheets for every recipe as an artefact. Real dimensions with `sources`, so the `proportions` gate can hold them.
+New or changed recipe → attach its contact sheet (`bun run t3d shot recipes/x/x.ts` → `out/x/sheet.png`) to the PR. If CI finds a committed render stale, its `stale-renders-*` artefact holds the fresh files. Real dimensions with `sources`, so the `proportions` gate can hold them.
 
 ## Pull requests
 

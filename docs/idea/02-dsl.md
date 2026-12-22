@@ -468,7 +468,7 @@ turns it into a different pixel (defect D403).
 | Iterate arrays, not object key order you didn't create | Stable part order → stable node order → stable bytes | Convention |
 | Generated meshes (neural, imported) go through a content-hash cache | A GPU result is not reproducible; the cached file is | Planned, M5 ([08](08-neural-adapters.md)) |
 
-`scripts/recipes.ts` compiles every recipe twice per LOD and fails if the GLB hashes differ. Both run in `bun run verify`. In your own project, copy the rules; the guards ship with this repo, not the package. Cross-machine hash comparison: planned ([06-qa](06-qa.md)).
+The `recipes` step (`scripts/lib/recipe-gate.ts`) compiles a recipe twice per LOD whenever its code or files changed and fails if the GLB hashes differ. Both run in `bun run verify`. In your own project, copy the rules; the guards ship with this repo, not the package. Cross-machine hash comparison: planned ([06-qa](06-qa.md)).
 
 ## Library entry points
 

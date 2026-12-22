@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: An error code (T3D_…)
+    url: https://github.com/developerz-ai/ts23d/blob/main/docs/architecture/errors.md
+    about: Every code with its cause and fix.
   - name: Docs
     url: https://github.com/developerz-ai/ts23d/tree/main/docs
-    about: Read the DSL and agent-loop docs first.
+    about: How to write a recipe, and what fits.
+  - name: Report a vulnerability
+    url: https://github.com/developerz-ai/ts23d/security/advisories/new
+    about: Privately, not as a public issue.

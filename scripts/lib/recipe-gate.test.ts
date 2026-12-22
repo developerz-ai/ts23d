@@ -1,8 +1,10 @@
+// The gate of one recipe folder: committed outputs must match the compile, and its tests must pass.
+
 import { describe, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { recipeTests, sharedRecipeTests, staleOutputs } from './recipes.ts';
+import { runTests, staleOutputs } from './recipe-gate.ts';
 
 async function outputs(files: readonly string[], tris = [12, 8, 4]): Promise<string> {
   const dir = join(await mkdtemp(join(tmpdir(), 'ts23d-recipes-')), 'crate');
@@ -43,37 +45,25 @@ describe('staleOutputs', () => {
   });
 });
 
-describe('recipeTests', () => {
-  const tests = [
-    'recipes/_lib/bust/head.test.ts',
-    'recipes/_parts/wheel.test.ts',
-    'recipes/t34/t34.test.ts',
-    'recipes/t34/turret/turret.test.ts',
-    'recipes/t34/out/t34/stray.test.ts',
-    'recipes/wolf/wolf.test.ts',
-    'recipes/wolf/wolf.ts',
-  ];
-
-  it("runs the shard's folders' tests plus only the shared tests it owns", () => {
-    expect(recipeTests(tests, ['recipes/t34'], [])).toEqual([
-      'recipes/t34/t34.test.ts',
-      'recipes/t34/turret/turret.test.ts',
-    ]);
-    expect(recipeTests(tests, ['recipes/wolf'], ['recipes/_parts/wheel.test.ts'])).toEqual([
-      'recipes/_parts/wheel.test.ts',
-      'recipes/wolf/wolf.test.ts',
-    ]);
-  });
-
-  it('runs every recipe test when it owns everything, and none from an empty shard', () => {
-    const all = recipeTests(tests, ['recipes/t34', 'recipes/wolf'], sharedRecipeTests(tests));
-    expect(all).toHaveLength(5);
-    expect(recipeTests(tests, [], [])).toEqual([]);
-  });
-
-  it('lists the shared recipes/_*/ tests, never outputs or non-tests', () => {
-    expect(
-      sharedRecipeTests([...tests, 'recipes/_lib/out/x.test.ts', 'recipes/_lib/a.ts']),
-    ).toEqual(['recipes/_lib/bust/head.test.ts', 'recipes/_parts/wheel.test.ts']);
+describe('runTests', () => {
+  it('names the failing file with its own error; passing files and no files are silent', async () => {
+    const dir = 'tmp/recipe-tests-test';
+    const file = async (name: string, body: string): Promise<string> => {
+      const text = `import { expect, it } from 'bun:test';\nit('x', () => ${body});\n`;
+      await Bun.write(`${dir}/${name}.test.ts`, text);
+      return `${dir}/${name}.test.ts`;
+    };
+    try {
+      const green = await file('green', 'expect(1).toBe(1)');
+      const red = await file('red', "{ throw new Error('the lid is off'); }");
+      expect(runTests([])).toEqual([]);
+      expect(runTests([green])).toEqual([]);
+      const v = runTests([green, red]);
+      expect(v).toMatchObject([{ file: red }]);
+      expect(v[0]?.message).toContain('the lid is off');
+      expect(v[0]?.fix).toContain(`bun test ./${green} ./${red}`);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -55,11 +55,10 @@ it('package.json exports are exactly the root, TIERS minus cli, and ./package.js
   expect(expectedExports()).toHaveLength(18);
 });
 
-it('every module export points at its dist types, its src for bun and its dist JS', async () => {
+it('every module export points at its dist types and dist JS, the same copy for every runtime (D633)', async () => {
   const pkg = (await Bun.file('package.json').json()) as { exports: Record<string, unknown> };
   expect(pkg.exports['./qa']).toEqual({
     types: './dist/qa/index.d.ts',
-    bun: './src/qa/index.ts',
     default: './dist/qa/index.js',
   });
   expect(exportTargets({ '.': { a: './x.js', b: './x.js' }, './p': './p.json' })).toEqual([

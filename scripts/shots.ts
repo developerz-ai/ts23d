@@ -1,95 +1,110 @@
-// Refresh every asset's committed outputs: recipes/<dir>/out/<asset>/{sheet.png, hero.png (path
-// traced), blueprint.png, manifest.json}. These are what GitHub shows next to each recipe; the recipes
-// gate fails when a committed manifest no longer matches a fresh compile. It also rewrites the
-// preview block in the folder's README (scripts/recipe-readmes.ts).
-//   bun run shots                 every recipe folder
-//   bun run shots t34 tiger_1     only these folders
-// Each folder renders into a sibling temp dir first and replaces out/ only when every step
-// succeeded: a failure (a half-edited shared module) keeps the old outputs. One `bun` process per
-// folder (scripts/shots-folder.ts) runs all four renders from a single import of the recipe and
-// one compile per asset and LOD.
-// T3D_SHARD=k/n renders only this shard's folders (scripts/lib/shard.ts, balanced by measured cost).
+// Refresh the committed outputs, recipes/<dir>/out/<asset>/{sheet.png, hero.png (path traced),
+// blueprint.png, icon.png…, manifest.json}: what GitHub and the gallery show next to each recipe.
+// The `renders` gate step fails when they no longer equal a fresh render. Also rewrites the preview
+// block in the folder's README (scripts/recipe-readmes.ts).
+//   bun run shots                 every folder whose committed renders are not proven current
+//   bun run shots t34 tiger_1     these folders, unless proven current
+//   bun run shots --force [t34]   render anyway
+// Each folder renders into a sibling temp dir and replaces out/ only when every step succeeded: a
+// failure (a half-edited shared module) keeps the old outputs. One `bun` process per folder
+// (scripts/shots-folder.ts) runs all four renders from one import and one compile per asset and LOD.
 
-import { readdir, rename, rm } from 'node:fs/promises';
+import { rename, rm } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { HERO_PATH } from '../src/render/index.ts';
+import { workers } from './lib/budget.ts';
 import { keepCritiques } from './lib/critique.ts';
-import { recipeFolders, tsFiles } from './lib/files.ts';
-import { CURRENT_SHARD, recipeShard } from './lib/shard.ts';
+import { packPool } from './lib/pool.ts';
+import { tempOut } from './lib/unit-renders.ts';
+import { UNIT_BYTES } from './lib/unit-run.ts';
+import { readUnit, saveUnit } from './lib/unit-store.ts';
+import { allUnits, pickUnits, type Unit, unitKeys } from './lib/units.ts';
 import { writeReadme } from './recipe-readmes.ts';
-import { sharedRecipeTests } from './recipes.ts';
-
-/**
- * The committed hero is what critiques judge, so it is path traced (src/render/path/): 960 × 540
- * at 16 samples per pixel + denoise. Measured on 4 threads: wolf (138k tris) 6.7 s of tracing,
- * human_head 6 s, roadster_v10 (900k tris) 13 s; a 4-vCPU CI runner ≈ 1.5× that. Tracing was never
- * what made the shots job slow: each of the four renders used to compile the asset again (CI run
- * 44460876935: human_head 436 s for its four renders); they now share one compile
- * (src/cli/compile-cache.ts). Raise spp only with a fresh measurement.
- */
-export const HERO_FLAGS: readonly string[] = [
-  '--quality',
-  'path',
-  '--size',
-  `${HERO_PATH.width}x${HERO_PATH.height}`,
-  '--spp',
-  String(HERO_PATH.spp),
-];
 
 /** Renders every output of `file` into `tmp`; resolves true when all of them succeeded. */
 export type Runner = (file: string, tmp: string) => Promise<boolean>;
 
-const oneProcess: Runner = async (file, tmp) => {
-  const p = Bun.spawn(['bun', 'run', 'scripts/shots-folder.ts', file, tmp], {
-    stdout: 'inherit',
-    stderr: 'inherit',
-    env: process.env,
-  });
-  return (await p.exited) === 0;
-};
-
 /** Render one folder's outputs atomically: temp dir → out/ on success, old out/ kept on failure. */
-export async function refresh(
-  dir: string,
-  file: string,
-  run: Runner = oneProcess,
-): Promise<boolean> {
+export async function refresh(dir: string, file: string, run: Runner): Promise<boolean> {
   const out = join(dir, 'out');
-  const tmp = join(dir, '.out-tmp');
+  const tmp = tempOut(dir);
   await rm(tmp, { recursive: true, force: true });
   if (!(await run(file, tmp))) {
     await rm(tmp, { recursive: true, force: true });
     return false;
   }
-  await rm(join(tmp, 'index.json'), { force: true });
-  for (const f of await readdir(tmp)) if (f.startsWith('trim_sheet_')) await rm(join(tmp, f));
   // Committed critiques survive a refresh (the gate then judges whether they're stale).
   await keepCritiques(out, tmp);
-  // Drops outputs of assets the recipe no longer exports.
-  await rm(out, { recursive: true, force: true });
+  // Whole-folder swap (drops assets the recipe no longer exports); out/ is only deleted once the new
+  // one is in place.
+  const old = join(dir, `.out-old-${process.pid}`);
+  await rename(out, old).catch((e: NodeJS.ErrnoException) => {
+    if (e.code !== 'ENOENT') throw e; // ENOENT: the folder's first render
+  });
   await rename(tmp, out);
+  await rm(old, { recursive: true, force: true });
   return true;
 }
 
-if (import.meta.main) {
-  const only = process.argv.slice(2);
-  let failed = 0;
-  // The split the recipes gate computes too; this shard renders its `shots` units.
-  const shared = sharedRecipeTests(await tsFiles('recipes'));
-  const { shots } = recipeShard((await recipeFolders()).folders, shared, CURRENT_SHARD);
-  for (const { dir, file } of shots) {
-    if (only.length && !only.some((o) => dir.endsWith(`/${o}`))) continue;
-    const t0 = Bun.nanoseconds();
-    const ok = await refresh(dir, file);
-    const s = ((Bun.nanoseconds() - t0) / 1e9).toFixed(1);
-    if (ok) {
-      // A new asset folder under out/ needs its row in the README's preview block.
-      if (await writeReadme(dir)) console.log(`✔ ${dir}/README.md preview`);
-      console.log(`✔ ${dir} ${s}s`);
-    } else {
-      failed++;
-      console.error(`✘ ${dir}: render failed after ${s}s — kept the previous out/`);
-    }
+/** Render one folder and record the pass: what was just written is current, if its inputs held still. */
+async function refreshUnit(u: Unit, inputs: string): Promise<boolean> {
+  const t0 = Bun.nanoseconds();
+  let cpu = 0;
+  let rss = 0;
+  let log = '';
+  const ok = await refresh(u.dir, u.file, async (file, tmp) => {
+    const p = Bun.spawn(['bun', 'run', 'scripts/shots-folder.ts', file, tmp], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: process.env,
+    });
+    const [out, err, code] = await Promise.all([
+      new Response(p.stdout).text(),
+      new Response(p.stderr).text(),
+      p.exited,
+    ]);
+    log = `${err}${out}`;
+    cpu = Number(p.resourceUsage()?.cpuTime.total ?? 0) / 1e6;
+    rss = p.resourceUsage()?.maxRSS ?? 0;
+    return code === 0;
+  });
+  const s = ((Bun.nanoseconds() - t0) / 1e9).toFixed(1);
+  if (!ok) {
+    console.error(
+      `${log.slice(-3000)}\n✘ ${u.dir}: render failed after ${s}s, kept the previous out/`,
+    );
+    return false;
   }
-  process.exitCode = failed ? 1 : 0;
+  // A new asset folder under out/ needs its row in the README's preview block.
+  if (await writeReadme(u.dir)) console.log(`✔ ${u.dir}/README.md preview`);
+  const result = { violations: [], warnings: [], rows: [] };
+  const now = await unitKeys()(u);
+  const still = now.inputs === inputs;
+  await saveUnit(u.id, { key: still ? now.key : '', cpu: Math.round(cpu * 10) / 10, rss, result });
+  console.log(`✔ ${u.dir} ${s}s${still ? '' : ' (edited meanwhile: run shots again when done)'}`);
+  return true;
 }
+
+async function main(argv: readonly string[]): Promise<number> {
+  const names = argv.filter((a) => !a.startsWith('--'));
+  const units = pickUnits(await allUnits(['renders']), names);
+  const keyOf = unitKeys();
+  const known = await Promise.all(
+    units.map(async (u) => ({ u, last: await readUnit(u.id), ...(await keyOf(u)) })),
+  );
+  const todo = argv.includes('--force') ? known : known.filter((k) => k.last?.key !== k.key);
+  if (todo.length < known.length)
+    console.log(`${known.length - todo.length} already current (--force renders them anyway)`);
+  const done = await packPool(
+    todo.sort((a, b) => (b.last?.cpu ?? 0) - (a.last?.cpu ?? 0)),
+    {
+      slots: Math.max(1, Math.floor(availableParallelism() / 2)),
+      bytes: workers(UNIT_BYTES).bytes,
+      bytesOf: (k) => k.last?.rss ?? UNIT_BYTES,
+    },
+    ({ u, inputs }) => refreshUnit(u, inputs),
+  );
+  return done.every(Boolean) ? 0 : 1;
+}
+
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

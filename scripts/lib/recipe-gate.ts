@@ -1,24 +1,18 @@
-// One recipe folder's gate: its neural cache, its dossier, a compile at LOD 0/1/2 with QA and a
-// byte-determinism check, the committed outputs and the critique. Pure of process state, so
-// scripts/recipes.ts runs it in-process for one folder and in a child process per folder for many
-// (a recipe's meshes and renders are only freed when its process ends).
+// The `gate` unit of one recipe folder: its neural cache, its dossier, a compile at LOD 0/1/2 with QA
+// and a byte-determinism check, the committed outputs, the critique, then the folder's own tests.
+// Runs in a child process per folder (scripts/lib/unit-run.ts): a recipe's meshes and renders are
+// only freed when its process ends.
 
 import { loadAssets } from '../../src/cli/load.ts';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { type CompiledAsset, compile, type Lod } from '../../src/core/index.ts';
 import { toGlb } from '../../src/export/index.ts';
 import { runLodQa, runQa } from '../../src/qa/index.ts';
-import { calibratedCheck, critiqueViolations, type readBaseline } from './critique.ts';
+import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts';
 import type { Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
 import { neuralLicenceViolations } from './neural-licence.ts';
-
-export interface FolderResult {
-  readonly violations: Violation[];
-  readonly critiques: Violation[];
-  readonly calWarn: Violation[];
-  readonly rows: { asset: string; triangles: number[] }[];
-}
+import type { UnitResult } from './units.ts';
 
 /** The committed out/<asset>/ must exist and describe what the recipe compiles to today. */
 export async function staleOutputs(
@@ -55,21 +49,44 @@ export async function staleOutputs(
       ];
 }
 
+/** Run the given test files (never `bun test` with no paths: that runs every test). */
+export function runTests(files: readonly string[]): Violation[] {
+  if (files.length === 0) return [];
+  const paths = files.map((f) => `./${f}`);
+  const p = Bun.spawnSync(['bun', 'test', '--only-failures', '--timeout', '120000', ...paths], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: process.env,
+  });
+  if (p.exitCode === 0) return [];
+  const output = `${p.stdout}${p.stderr}`;
+  // bun prints `path/x.test.ts:` above that file's failures.
+  const red = files.find((f) => output.includes(`${f}:\n`) || output.includes(`${f}:\r\n`));
+  return [
+    {
+      file: red ?? files[0]?.slice(0, files[0].lastIndexOf('/')) ?? '',
+      line: 1,
+      message: `recipe tests failed (exit ${p.exitCode}):\n${output.slice(-3000)}`,
+      fix: `bun test ${paths.join(' ')}  and fix the failing recipe or test`,
+    },
+  ];
+}
+
 /** Gate one recipe folder. */
 export async function gateFolder(
   dir: string,
   file: string,
-  baseline: Awaited<ReturnType<typeof readBaseline>>,
-): Promise<FolderResult> {
+  tests: readonly string[],
+): Promise<UnitResult> {
   const violations: Violation[] = [];
-  const critiques: Violation[] = [];
-  const calWarn: Violation[] = [];
-  const rows: FolderResult['rows'] = [];
+  const warnings: Violation[] = [];
+  const rows: { asset: string; triangles: number[] }[] = [];
+  const baseline = await readBaseline();
   violations.push(...(await neuralLicenceViolations(dir)));
   // A broken cache would throw from the loader below: report it and skip this recipe's build.
   const cacheViolations = await neuralCacheViolations(dir);
   violations.push(...cacheViolations);
-  if (cacheViolations.length > 0) return { violations, critiques, calWarn, rows };
+  if (cacheViolations.length > 0) return { violations, warnings, rows };
   if (!(await Bun.file(`${dir}/README.md`).exists()))
     violations.push({
       file,
@@ -117,11 +134,14 @@ export async function gateFolder(
         fix: f.fix,
       });
     violations.push(...(await staleOutputs(dir, file, asset.name, triangles)));
-    critiques.push(...(await critiqueViolations(dir, file, asset.name)));
+    const critique = await critiqueViolations(dir, file, asset.name);
+    violations.push(...critique.enforced);
+    warnings.push(...critique.warned);
     const cal = await calibratedCheck(dir, file, lods[0] ?? compile(asset), baseline);
     violations.push(...cal.enforced);
-    calWarn.push(...cal.warned);
+    warnings.push(...cal.warned);
     rows.push({ asset: asset.name, triangles });
   }
-  return { violations, critiques, calWarn, rows };
+  violations.push(...runTests(tests));
+  return { violations, warnings, rows };
 }

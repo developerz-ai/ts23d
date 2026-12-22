@@ -43,6 +43,14 @@ export interface Violation {
   readonly fix: string;
 }
 
+/** A GitHub annotation: the finding shows on the changed line of the pull request. */
+export function annotation(v: Violation): string {
+  const esc = (s: string): string =>
+    s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  const file = esc(v.file).replaceAll(':', '%3A').replaceAll(',', '%2C');
+  return `::error file=${file},line=${v.line}::${esc(`${v.message}\nfix: ${v.fix}`)}`;
+}
+
 /** Print violations (or JSON) and return the exit code. */
 export function report(name: string, violations: readonly Violation[], json: boolean): number {
   if (json) console.log(JSON.stringify({ ok: violations.length === 0, check: name, violations }));
@@ -51,6 +59,8 @@ export function report(name: string, violations: readonly Violation[], json: boo
     console.error(`✗ ${name}: ${violations.length} violation(s)`);
     for (const v of violations)
       console.error(`  ${v.file}:${v.line}  ${v.message}\n    fix: ${v.fix}`);
+    if (process.env['GITHUB_ACTIONS'] === 'true')
+      for (const v of violations.slice(0, 10)) console.log(annotation(v));
   }
   return violations.length === 0 ? 0 : 1;
 }

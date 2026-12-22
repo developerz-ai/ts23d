@@ -1,0 +1,48 @@
+// The CI planner: every unit runs exactly once, no work means no job, long units bound the split.
+
+import { describe, expect, it } from 'bun:test';
+import { type Job, jobSeconds, MAX_JOBS, planJobs, type Todo } from './ci-plan.ts';
+
+const todo = (...cpu: (number | undefined)[]): Todo[] =>
+  cpu.map((c, i) => ({ id: `renders:r${String(i).padStart(2, '0')}`, cpu: c }));
+const ids = (jobs: readonly Job[]): string[] => jobs.flatMap((j) => j.units.split(' ')).sort();
+
+describe('planJobs', () => {
+  it('starts no job when nothing changed', () => {
+    expect(planJobs([])).toEqual([]);
+  });
+
+  it('gives every unit to exactly one job, and never an empty job', () => {
+    const units = todo(...Array.from({ length: 110 }, (_, i) => 5 + ((i * 37) % 90)));
+    const jobs = planJobs(units);
+    expect(ids(jobs)).toEqual(units.map((u) => u.id).sort());
+    expect(jobs.every((j) => j.units.length > 0)).toBe(true);
+    expect(jobs.length).toBeLessThanOrEqual(MAX_JOBS);
+  });
+
+  it('uses the fewest jobs that fit the target', () => {
+    expect(planJobs(todo(100, 100, 100), 90)).toHaveLength(1);
+    expect(planJobs(todo(300, 300, 300), 90)).toHaveLength(3);
+  });
+
+  it('a unit longer than the target sets the pace, it does not scatter the small ones', () => {
+    const units = [{ id: 'gate:head', cpu: 120 }, ...todo(...new Array(15).fill(10))];
+    // 270 CPU seconds on four cores end well before the 120 s gate does.
+    expect(planJobs(units, 90)).toHaveLength(1);
+  });
+
+  it('stops at the job limit when the work does not fit', () => {
+    expect(planJobs(todo(...new Array(50).fill(400)), 90, 6)).toHaveLength(6);
+  });
+
+  it('splits the same whatever order the units come in, and costs an unknown unit', () => {
+    const units = todo(80, undefined, 10, 80, undefined, 200, 5);
+    expect(planJobs([...units].reverse(), 30)).toEqual(planJobs(units, 30));
+    expect(jobSeconds(todo(undefined))).toBeGreaterThan(0);
+  });
+});
+
+it('a gate unit runs on one core, so it takes its CPU time however empty the job is', () => {
+  expect(jobSeconds([{ id: 'gate:head', cpu: 120 }])).toBe(120);
+  expect(jobSeconds([{ id: 'renders:head', cpu: 120 }])).toBe(30);
+});

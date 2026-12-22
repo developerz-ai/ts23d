@@ -1,51 +1,35 @@
 name: ci
 
-# The gate. Every `gate` shard runs exactly `bun run verify` — the command a contributor (human or
-# agent) runs locally; scripts/ci-parity.test.ts fails if this file stops calling it — then
-# `bun run shots`, which renders its recipe folders and fails when the committed recipes/*/out
-# differ from a fresh render (run `bun run shots <name>`), so reviewers SEE what a PR changed.
-# `site` builds the gallery. `verify` is the one required status check: it passes only when every
-# other job succeeded, so branch protection names one check instead of one per shard.
-# Free GitHub-hosted runners only, pinned to ubuntu-24.04: `ubuntu-latest` moved to a newer glibc
-# whose maths library differs in the last bit, which changed a render (D403). Outputs no longer
-# depend on it, but the image is pinned like every action, so a platform move is a reviewed change. Target: push → green in under 5 minutes.
-# Before this layout (run 44460876935, 2026-11-19): 9 minutes wall, 26 jobs, 87.5 runner-minutes;
-# gate shard 1 took 8 minutes (all 474 test files plus a recipe slice) and shots shards up to
-# 8.3 minutes (four `t3d` processes per folder, each re-importing and recompiling the recipe).
-# Now: 18 shards (T3D_SHARD=k/18, CI_SHARDS in scripts/lib/shard.ts; with `site` that is 19 jobs,
-# under the 20 a free account runs at once). Each runs its `bun test --shard` slice (balanced by
-# scripts/lib/test-timings.json) and its units of recipe work, split by measured cost
-# (scripts/lib/recipe-costs.json; greedy longest-first, scripts/lib/shard.ts): one folder's gate
-# and its renders are separate units, renders take one process per folder
-# (scripts/shots-folder.ts); shard 1 also runs lint, types, build and pack.
-# Measured 2026-11-19 with 16 shards (run 44474402275): 6.6 minutes push → green, shards
-# 2.6-6.4 minutes, 76 runner-minutes; the floor was human_head's renders, where each of shot /
-# hero / blueprint / icon compiled LOD0 again. Since then the four renders share one compile
-# (src/cli/compile-cache.ts).
-# Measured 2026-11-19 with 18 shards (run 44492321426): 5.5 minutes push → green, 18 gate jobs of
-# 155-299 s (mean 222 s), about 67 runner-minutes. The work was already small enough; the split
-# was off by up to 35%, because the costs were dev-machine seconds with one guessed factor for
-# renders (real factors: 0.9 to 2.3 per folder). Slowest shard 299 s: shard 8, whose rts_barracks
-# renders took 153 s against 94 s in the costs.
-# The costs are now that run's own GitHub seconds (`bun run scripts/recipe-costs.ts --from-run
-# 44492321426`; scripts/recipe-costs-run.ts says what is measured and what is derived), with
-# 16 s of overhead per job (checkout, setup, the stale check) and 26 s of shard 1's own steps.
-# Measured after rebalancing (run 44494826233, 2026-11-19): 4.6 minutes push → green, slowest job 269 s.
-# The plan it ran on: still 18 shards (the fewest whose worst job fits 240 s), every job
-# about 222 s (`--plan`: 221-223 s; up to 237 s where the heaviest recipe shard also draws the
-# 30 s test file src/kinds/creature-family.test.ts), about 4.3 minutes push → green (the slowest
-# job plus about 30 s of queueing and the `verify` job), the same 67 runner-minutes. No single
-# unit is the floor: the largest are face_demo's renders (171 s) and gate (166 s). Replace this
-# paragraph with the next measured run. When shards drift: `--from-run <id>` on the commit a
-# green run built, then `--plan` to pick the shard count (★).
-# Docs-only changes (scripts/ci-changes.ts: Markdown / docs/ outside recipes/) skip the recipe
-# gate and the renders; lint, types and every test still run, and `verify` still reports.
+# The gate: the steps of `bun run verify`, the command a contributor (human or agent) runs locally,
+# spread over jobs. scripts/ci-parity.test.ts fails when a step here and there differ.
+#   checks    the quick steps (the gallery build among them) and `pack`
+#   test      every test file, one process per core
+#   plan      which recipe folders must be proven again: a folder whose code and files are what
+#             they were when it last passed is not (scripts/lib/unit-key.ts says why that is safe)
+#   recipes   those folders, over as many jobs as keep each short (scripts/ci-plan.ts); none at all
+#             when every folder still has its pass
+#   remember  keeps this run's passes for the next one, and drops the pass of a folder that failed;
+#             losing them costs the next run time, so it never turns a run red
+#   verify    the one required check: green only when every other job is
+# Nothing here is calibrated by hand: a stored pass also says what the folder cost to prove.
+# Every Sunday the whole gate runs with no stored pass at all, so a hole in the reuse cannot hide.
+# Passes live in the Actions cache, which GitHub scopes by branch: a pull request reads main's and
+# cannot write them.
+# Free runners only, pinned to ubuntu-24.04: a moved `ubuntu-latest` once changed a render through
+# its maths library (D403). Outputs no longer depend on it, but a platform move stays a reviewed change.
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      fresh:
+        description: Prove every recipe again, ignoring stored passes
+        type: boolean
+        default: true
+  schedule:
+    - cron: '23 4 * * 0'
 
 permissions:
   contents: read
@@ -55,67 +39,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gate:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-    env:
-      T3D_SHARD: ${{ matrix.shard }}/18
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
     steps:
-      # Full history without old file contents (blob:none): enough for `git diff --name-only`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
-          filter: blob:none
       - uses: ./.github/actions/setup
-      - name: what changed (docs only → T3D_DOCS_ONLY=1)
-        id: changes
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          # Unknown base (workflow_dispatch, a new branch, a force push) = run everything.
-          files=""
-          if [ "$EVENT" != workflow_dispatch ] && [ -n "$BASE" ] \
-            && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if [ "$EVENT" = pull_request ]; then files="$(git diff --name-only "$BASE...$HEAD")"
-            else files="$(git diff --name-only "$BASE" "$HEAD")"; fi
-          fi
-          out="$(printf '%s\n' "$files" | bun run scripts/ci-changes.ts)"
-          echo "$out" | tee -a "$GITHUB_OUTPUT"
-          if [ "$out" = recipes=false ]; then echo T3D_DOCS_ONLY=1 >> "$GITHUB_ENV"; fi
-      - run: bun run verify
-      # Renders even when verify failed, so a red PR still shows what changed.
-      - id: shots
-        if: ${{ !cancelled() && steps.changes.outputs.recipes == 'true' }}
-        run: bun run shots
-      - name: committed renders match a fresh render
-        if: ${{ !cancelled() && steps.shots.outcome == 'success' }}
-        run: |
-          set -euo pipefail
-          # ':(glob)…/**': a bare 'recipes/*/out' matches no file under out/, so nothing was ever stale (D286).
-          if [ -n "$(git status --porcelain -- ':(glob)recipes/*/out/**')" ]; then
-            git status --short -- ':(glob)recipes/*/out/**'
-            echo "::error::recipes/*/out is stale. fix: bun run shots <name> for the folders listed, commit recipes/<name>/out"
-            exit 1
-          fi
-      # Only on failure: a green shard's renders equal the committed PNGs, which the PR already shows.
-      - if: ${{ failure() && steps.shots.outcome != 'skipped' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # Only passes a run recorded count, never ones that came with the checkout.
+      - run: rm -rf .ts23d
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          name: contact-sheets-${{ matrix.shard }}
-          path: |
-            recipes/*/out/*/sheet.png
-            recipes/*/out/*/hero.png
-          retention-days: 1
+          path: .ts23d/units
+          key: units-${{ github.run_id }}
+          restore-keys: units-
+      - id: plan
+        env:
+          T3D_FRESH: ${{ (github.event_name == 'schedule' || inputs.fresh) && '1' || '' }}
+        run: |
+          set -euo pipefail
+          bun run scripts/ci-plan.ts | tee -a "$GITHUB_OUTPUT"
 
-  site:
+  checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -123,23 +71,98 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: bun run site:build
+      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,site,pack
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run verify --only test
+
+  recipes:
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    name: recipes (${{ matrix.job.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: gate and render ${{ matrix.job.units }}
+        env:
+          UNITS: ${{ matrix.job.units }}
+        run: |
+          set -euo pipefail
+          read -ra units <<< "$UNITS"
+          bun run scripts/units.ts "${units[@]}"
+      # Also when red: passes are not proven again on the next push, and a failure revokes an old pass.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: units-${{ strategy.job-index }}
+          path: .ts23d/units
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 1
+      # The fresh renders (copy them over the repo to accept) and before | after | moved images.
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stale-renders-${{ strategy.job-index }}
+          path: renders/stale
+          if-no-files-found: ignore
+          retention-days: 3
+
+  remember:
+    needs: [plan, recipes]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.jobs != '[]' }}
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ts23d/units
+          key: units-${{ github.run_id }}
+          restore-keys: units-
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: units-*
+          path: .ts23d/units
+          merge-multiple: true
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ts23d/units
+          key: units-${{ github.run_id }}-${{ github.run_attempt }}
 
   verify:
-    needs: [gate, site]
+    needs: [plan, checks, test, recipes]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          for r in $RESULTS; do
-            if [ "$r" != success ]; then
-              echo "::error::a required job ended '$r' (results: $RESULTS). fix: open the failed gate / site job and fix what it printed"
-              exit 1
-            fi
-          done
-          echo "ok: $RESULTS"
+          # `recipes` may be skipped only because the plan succeeded and found nothing to prove.
+          bad="$(jq -r '. as $n | to_entries[] | select(.value.result != "success")
+            | select((.key == "recipes" and .value.result == "skipped"
+                and $n.plan.result == "success" and $n.plan.outputs.jobs == "[]") | not)
+            | "\(.key): \(.value.result)"' <<< "$RESULTS")"
+          if [ -n "$bad" ]; then
+            echo "::error::${bad//$'\n'/, }. fix: open the red job; its last lines name the step and the fix"
+            exit 1
+          fi
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
