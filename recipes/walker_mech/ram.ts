@@ -9,7 +9,7 @@ import { sleeve } from './leg.ts';
 import type { Lod, Ram } from './plan.ts';
 
 /** Half width of the eyes along the pin. */
-const EYE = 0.045;
+export const EYE = 0.045;
 
 const along = (profile: readonly Vec2[], segments: number): Mesh =>
   lathe({ profile, segments, axis: 'x', caps: true, color: [1, 1, 1] });

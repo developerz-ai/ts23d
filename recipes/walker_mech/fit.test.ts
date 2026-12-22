@@ -6,11 +6,14 @@ import { describe, expect, it } from 'bun:test';
 import {
   compile,
   connectionReport,
+  cross,
   depthView,
   dmath,
+  dot,
   type Mesh,
   merge,
   shellsOf,
+  sub,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { ballast } from './ballast.ts';
@@ -18,7 +21,10 @@ import { cabGlass, cabShell, door, doorGlass } from './cab.ts';
 import { interior, SEAT } from './cab-seat.ts';
 import { farSole } from './far.ts';
 import { grapple } from './grapple.ts';
-import { BALLAST, BRIDGE, FOOT, LEG, type Lod } from './plan.ts';
+import { KNEEL } from './motion.ts';
+import { BALLAST, BRIDGE, FOOT, HIP, LEG, type Lod, RAMS, SIDES, tag } from './plan.ts';
+import { corners, meshOf, moved, posed } from './posed.ts';
+import { EYE } from './ram.ts';
 import { walker_mech } from './walker_mech.ts';
 
 const corner = (m: Mesh, i: number): Vec3 => {
@@ -26,27 +32,44 @@ const corner = (m: Mesh, i: number): Vec3 => {
   return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
 };
 
-/** Longest stretch between two points that runs through the box of no single piece, metres. */
-function gap(m: Mesh, from: Vec3, to: Vec3): number {
-  const boxes = shellsOf(m).map(({ triangles }) => {
-    const all = triangles.flatMap((t) => [0, 1, 2].map((k) => corner(m, t * 3 + k)));
-    return ([0, 1, 2] as const).map((k) => {
-      const along = all.map((p) => p[k]);
-      return [Math.min(...along), Math.max(...along)] as const;
+/** Where the line from `from` to `to` runs inside a piece, by its triangles: [in, out] in metres. */
+function runs(m: Mesh, from: Vec3, to: Vec3): (readonly [number, number])[] {
+  const long = dmath.hypot(...sub(to, from));
+  const way = sub(to, from).map((v) => v / long) as unknown as Vec3;
+  return shellsOf(m).flatMap(({ triangles }) => {
+    const hits = triangles.flatMap((t) => {
+      const [a, b, c] = [corner(m, t * 3), corner(m, t * 3 + 1), corner(m, t * 3 + 2)];
+      const [u, v, w] = [sub(b, a), sub(c, a), sub(from, a)];
+      const facing = dot(cross(u, v), way);
+      if (Math.abs(facing) < 1e-12) return [];
+      const [p, q] = [dot(cross(v, w), way) / -facing, dot(cross(w, u), way) / -facing];
+      if (p < 0 || q < 0 || p + q > 1) return [];
+      return [{ at: -dot(cross(u, v), w) / facing, enters: facing < 0 }];
     });
+    hits.sort((g, h) => g.at - h.at);
+    // An edge two triangles share is hit twice.
+    const once = hits.filter((h, i) => {
+      const last = hits[i - 1];
+      return !last || last.enters !== h.enters || h.at - last.at > 1e-6;
+    });
+    if (once.some((h, i) => h.enters !== (i % 2 === 0)) || once.length % 2 === 1)
+      throw new Error('the probe runs through a hole or along an edge: move it a little');
+    return once.flatMap((h, i) => (h.enters ? [[h.at, once[i + 1]?.at ?? h.at] as const] : []));
   });
-  const long = dmath.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-  const n = Math.ceil(long / 0.0005);
-  let [run, worst] = [0, 0];
-  for (let i = 0; i <= n; i++) {
-    const p = [0, 1, 2].map((k) => (from[k] ?? 0) + (((to[k] ?? 0) - (from[k] ?? 0)) * i) / n);
-    const held = boxes.some((b) =>
-      b.every(([lo, hi], k) => (p[k] ?? 0) >= lo - 1e-5 && (p[k] ?? 0) <= hi + 1e-5),
-    );
-    run = held ? 0 : run + 1;
-    worst = Math.max(worst, run);
+}
+
+/** Longest stretch between two points that no piece fills, metres. */
+function gap(m: Mesh, from: Vec3, to: Vec3): number {
+  const long = dmath.hypot(...sub(to, from));
+  let [reached, worst] = [0, 0];
+  for (const [start, end] of runs(m, from, to).sort((a, b) => a[0] - b[0])) {
+    if (end < 0 || start > long) continue;
+    worst = Math.max(worst, start - reached);
+    reached = Math.max(reached, end);
   }
-  return worst * (long / n);
+  worst = Math.max(worst, long - reached);
+  // Faces that lie on each other touch: less than a micrometre is rounding.
+  return worst < 1e-6 ? 0 : worst;
 }
 
 describe('walker_mech, piece by piece', () => {
@@ -61,8 +84,17 @@ describe('walker_mech, piece by piece', () => {
 
     it(`LOD${lod}: the closing ram's pins go through every claw blade they turn in`, () => {
       const m = grapple(lod);
-      expect(gap(m, [-0.08, 0.285, 1.775], [0.08, 0.285, 1.775])).toBe(0);
-      expect(gap(m, [-0.01, -0.285, 1.775], [0.01, -0.285, 1.775])).toBe(0);
+      for (const [x, y] of [
+        [0.075, 0.287],
+        [-0.075, 0.287],
+        [0, -0.287],
+      ] as const) {
+        // Through the whole thickness of a blade there are two pieces: the blade and its pin.
+        const both = runs(m, [x - 0.0105, y, 1.777], [x + 0.0105, y, 1.777]).filter(
+          ([start, end]) => start <= 0 && end >= 0.021,
+        );
+        expect(both.length).toBe(2);
+      }
     });
 
     it(`LOD${lod}: windscreen, chin and rear glass run into the side walls or posts`, () => {
@@ -102,6 +134,37 @@ describe('walker_mech, piece by piece', () => {
       }
     });
   }
+
+  it('has a steel pin in the bone at both ends of every ram, where the motion thinks it is', () => {
+    const near = compile(walker_mech, { lod: 1 });
+    const rest = posed(near, 'stand', KNEEL.seconds);
+    for (const r of RAMS)
+      for (const s of SIDES)
+        for (const [bone, [x, z]] of [
+          [r.on, r.from],
+          [r.pushes, r.to],
+        ] as const) {
+          const mesh = { hull: 'bridge', thigh: 'thigh_box', shin: 'shin_box', foot: 'ankle' }[
+            bone
+          ];
+          const part = bone === 'hull' ? mesh : `${mesh}_${tag(s)}`;
+          // Nothing but the pin itself comes this close to its middle line.
+          const node = rest.get(part);
+          if (!node) throw new Error(`no node '${part}'`);
+          const steel = moved(meshOf(near, part), node);
+          const round = corners(steel).filter(
+            (p) => p[1] * s > 0 && dmath.hypot(p[0] - x, p[2] - z) < 0.04,
+          );
+          expect(round.length).toBeGreaterThan(8);
+          for (const [k, c] of [[0, x] as const, [2, z] as const]) {
+            const along = round.map((p) => p[k]);
+            expect(Math.abs((Math.min(...along) + Math.max(...along)) / 2 - c)).toBeLessThan(0.001);
+          }
+          // And it fills the eye that turns on it, from side to side.
+          const [px, pz, y] = [x + 0.003, z + 0.002, s * HIP.y];
+          expect(gap(steel, [px, y - EYE, pz], [px, y + EYE, pz])).toBe(0);
+        }
+  });
 
   it('LOD1: nothing hangs in the air that LOD0 has a bracket for', () => {
     const loose = connectionReport(compile(walker_mech, { lod: 1 })).issues.filter(

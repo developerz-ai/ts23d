@@ -37,6 +37,8 @@ interface Corner {
   readonly c: Vec3;
   /** Metres along and across the row. */
   readonly m: Vec2;
+  /** Rows up the board, whole on a border: the one number that picks the rows and cuts them. */
+  readonly row: number;
 }
 
 const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
@@ -45,20 +47,23 @@ const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-/** Closer than this to a cut is on it: a cut through a corner must not lose the corner. */
+/** Closer to a border than this, in metres or as a share of a wide row, is on it: no needles there. */
 const ON = 1e-7;
+const ON_SHARE = 1e-6;
 
-/** The part of a convex polygon on one side of `m[1] = at`. */
-function side(poly: readonly Corner[], at: number, above: boolean): Corner[] {
-  const over = (c: Corner): number => (above ? c.m[1] - at : at - c.m[1]);
+/** The part of a convex polygon on one side of the border under row `k`, `at` metres up the board. */
+function side(poly: readonly Corner[], k: number, at: number, above: boolean): Corner[] {
+  const over = (c: Corner): number => (above ? c.row - k : k - c.row);
   return poly.flatMap((a, i) => {
     const b = poly[(i + 1) % poly.length] ?? a;
-    const [da, db] = [over(a), over(b)];
-    const kept = da >= -ON ? [a] : [];
-    if (Math.abs(da) <= ON || Math.abs(db) <= ON || da > 0 === db > 0) return kept;
+    const [oa, ob] = [over(a), over(b)];
+    const kept = oa >= 0 ? [a] : [];
+    if (oa === 0 || ob === 0 || oa > 0 === ob > 0) return kept;
+    const [da, db] = [a.m[1] - at, b.m[1] - at];
     const t = da / (da - db);
     const m: Vec2 = [a.m[0] + (b.m[0] - a.m[0]) * t, at];
-    return [...kept, { p: mix3(a.p, b.p, t), n: mix3(a.n, b.n, t), c: mix3(a.c, b.c, t), m }];
+    const cut = { p: mix3(a.p, b.p, t), n: mix3(a.n, b.n, t), c: mix3(a.c, b.c, t), m, row: k };
+    return [...kept, cut];
   });
 }
 
@@ -78,6 +83,7 @@ export function cutToBoard(
 ): Mesh {
   const b = new MeshBuilder();
   const band = board.band * spread[1];
+  const near = Math.max(ON / band, ON_SHARE);
   const count = board.rows.length;
   const used = new Set<StripId>();
   const read = (a: Float32Array, i: number): Vec3 => [
@@ -99,19 +105,26 @@ export function cutToBoard(
       const at = read(mesh.positions, i);
       const own: Vec2 = [mesh.uvs[i * 2] ?? 0, mesh.uvs[i * 2 + 1] ?? 0];
       const m = metres(at, face, own);
-      return { p: at, n: read(mesh.normals, i), c: read(mesh.colors, i), m };
+      const [row, border] = [m[1] / band, Math.round(m[1] / band)];
+      return {
+        p: at,
+        n: read(mesh.normals, i),
+        c: read(mesh.colors, i),
+        m,
+        row: Math.abs(row - border) <= near ? border : row,
+      };
     });
-    const vs = poly.map((c) => c.m[1]);
-    const first = Math.floor(Math.min(...vs) / band + 1e-6);
-    const last = Math.ceil(Math.max(...vs) / band - 1e-6);
-    // Picking is coarser than the cuts on a wide row: a face it finds in one row is taken whole, or one
-    // that lies just under a border is missed by the row below and cut away in the row above.
-    const whole = last <= first + 1;
-    for (let k = first; k < Math.max(last, first + 1); k++) {
+    const at = poly.map((c) => c.row);
+    const [low, high] = [Math.min(...at), Math.max(...at)];
+    // A face that lies on a border with all its corners goes whole to the row its middle is in.
+    const middle = Math.floor(poly.reduce((sum, c) => sum + c.m[1], 0) / 3 / band);
+    const [first, last] = low === high ? [middle, middle + 1] : [Math.floor(low), Math.ceil(high)];
+    for (let k = first; k < last; k++) {
       const strip = board.rows[((k % count) + count) % count] ?? 'plain';
       used.add(strip);
       const r = stripRect(strip);
-      const cut = whole ? poly : side(side(poly, k * band, true), (k + 1) * band, false);
+      const cut =
+        low === high ? poly : side(side(poly, k, k * band, true), k + 1, (k + 1) * band, false);
       const verts = cut.map((c) => {
         const f = c.m[1] / band - k;
         const uv = rowUv(r, c.m[0] / spread[0], count === 1 && k % 2 !== 0 ? 1 - f : f);

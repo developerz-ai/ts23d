@@ -108,7 +108,7 @@ the curb at 45°, as the city sets them).
 
 ## Modelling notes
 - **Triangles** (LOD0 / 1 / 2): `park_bench` 4,048 / 656 / 284, `street_lamp` 4,974 / 1,490 / 296,
-  `litter_bin` 4,010 / 1,327 / 186, `fire_hydrant` 4,907 / 859 / 289, inside the `prop` band.
+  `litter_bin` 4,010 / 1,363 / 186, `fire_hydrant` 4,907 / 859 / 289, inside the `prop` band.
 - **LODs.** LOD0 carries what is seen from the seat: beads, bolts, flutes, cap lobes, chain links,
   serif letters. LOD1 drops bolts and chains, halves the segments and sets the letters in plain
   strokes. LOD2 keeps what names the object: the bench's leg curve and seven slats, the lamp's four

@@ -48,17 +48,20 @@ const triangles = (m: Mesh): (readonly [Vec3, Vec3, Vec3])[] =>
     corner(m, m.indices[t * 3 + 1] ?? 0),
     corner(m, m.indices[t * 3 + 2] ?? 0),
   ]);
-/** Metres from the X axis to the nearest point of the triangle's outline. */
-const offAxis = (t: readonly [Vec3, Vec3, Vec3]): number =>
-  Math.min(
-    ...t.map((a, i) => {
-      const b = t[(i + 1) % 3] ?? a;
+/** Metres from the X axis to the triangle, seen along X; 0 when it covers the axis. */
+function offAxis(t: readonly [Vec3, Vec3, Vec3]): number {
+  const edges = t.map((a, i) => [a, t[(i + 1) % 3] ?? a] as const);
+  const turns = edges.map(([a, b]) => Math.sign(a[1] * b[2] - a[2] * b[1]));
+  if (turns.every((s) => s > 0) || turns.every((s) => s < 0)) return 0;
+  return Math.min(
+    ...edges.map(([a, b]) => {
       const [y, z] = [b[1] - a[1], b[2] - a[2]];
       const s = -(a[1] * y + a[2] * z) / (y * y + z * z || 1);
       const k = Math.min(1, Math.max(0, s));
       return dmath.hypot(a[1] + k * y, a[2] + k * z);
     }),
   );
+}
 
 /** Metres from the socket out to the surface of `part`, in eight directions square to X; 0: none. */
 function reach(a: CompiledAsset, part: string, socket: string): number[] {
@@ -174,7 +177,8 @@ describe('medieval_arms', () => {
       const hole = Math.min(...all.filter((t) => depth(t) > 0.007).map(offAxis));
       const flat = all.filter((t) => depth(t) < 0.002 && t.every((p) => p[0] < 0));
       expect(hole).toBeWithin(0.06, SHIELD.hole);
-      expect(Math.min(...flat.map(offAxis))).toBeGreaterThan(hole - 1e-5);
+      // Up to the edge of the hole and no further: a back that is missing fails too.
+      expect(Math.min(...flat.map(offAxis))).toBeWithin(hole - 1e-5, hole + 1e-3);
     }
   });
 

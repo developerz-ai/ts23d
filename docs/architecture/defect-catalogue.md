@@ -664,7 +664,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D885 | The street lamp's basket was invisible from outside | its triangles were wound inwards | `recipes/street_furniture/assembled.test.ts` | shipped |
 | D886 | Daylight at the lamp's joints, slats and letters that hover at LOD1 and LOD2 | neighbouring rings with other side counts or heights; contact was checked at LOD0 alone | `recipes/street_furniture/assembled.test.ts` | shipped |
 | D887 | Seed heads of a grass jumped at the LOD switch | all culms shared one random stream with their spikelets | `recipes/ground_cover/ground_cover.test.ts` | shipped |
-| D888 | A face near the border of a texture row disappeared | rows were picked with a coarser tolerance than the cut | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
+| D888 | A face at the border of a texture row disappeared, was painted twice, or took the wrong row | rows were picked and cut with different tolerances | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

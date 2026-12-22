@@ -62,4 +62,10 @@ describe('plank', () => {
     expect(Math.min(...reed.map((f) => f.from))).toBeCloseTo(0.2, 6);
     expect(Math.max(...reed.map((f) => f.to))).toBeCloseTo(0.4, 6);
   });
+
+  it('leaves the face open where the inlay is null, and only there', () => {
+    const faces = bottom(make([0, 1], 0, [{ from: 0.2, to: 0.4, skin: null }]));
+    expect(areaOf(faces)).toBeCloseTo(0.08, 6);
+    expect(faces.filter((f) => f.to > 0.2 + 1e-6 && f.from < 0.4 - 1e-6)).toEqual([]);
+  });
 });

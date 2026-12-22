@@ -47,7 +47,7 @@ it('a row and a column of ten thousand holes: each is compared with the few leve
     holes: Array.from({ length: n }, (_, i) => square(i * 3, 0)),
   };
   const column = {
-    outer: plateOf(5, n * 3),
+    outer: plateOf(n * 6, n * 3), // wide, too: it is where the holes stand that counts
     holes: Array.from({ length: n }, (_, i) => square(0, i * 3)),
   };
   for (const region of [row, column]) {

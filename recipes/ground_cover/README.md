@@ -42,7 +42,8 @@ not one specimen) and held by `real`. A plant grows from its own lengths and ang
 scaled to the declared size; `fitOf` refuses more than 10% on any axis, so no leaf is stretched off
 its published proportions. A seed whose plant misses by more grows it again on its next stream
 (`settle`), up to 40 times; if none of those fits, the build stops with `T3D_RECIPE_INVALID` and
-the size the last one grew to. Seeds 1–20 of all seven plants build and pass QA (tested).
+the size the last one grew to. Tested on seeds 1–20 of all seven plants: budget and height at
+every LOD, and QA at every LOD, but for the bushes' LOD0, where it runs on every fifth seed.
 
 ## Photos (by view)
 | View | URL | Notes |

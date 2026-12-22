@@ -192,7 +192,9 @@ export function hydrant(ctx: BuildContext): void {
     silver(
       DOME,
       near ? RIBS * 4 : seg,
-      near ? (a, i) => (i > 0 && i < 4 ? -0.0085 * wave(a, RIBS) : 0) : undefined,
+      // The last ring tucks under the crown, whose twenty sides fall short of a circle; farther off
+      // the two have the same sides and share the ring.
+      near ? (a, i) => (i === 4 ? -0.0012 : i > 0 ? -0.0085 * wave(a, RIBS) : 0) : undefined,
     ),
     silver(CROWN, near ? 20 : seg),
     place(pentagon(HYDRANT.height - 29.05 * IN, ALUMINIUM, ALUMINIUM_PAINT), {
