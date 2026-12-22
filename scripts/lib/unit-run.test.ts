@@ -3,9 +3,9 @@
 
 import { afterEach, expect, it } from 'bun:test';
 import { rm } from 'node:fs/promises';
-import { prove } from './unit-run.ts';
+import { movedSince, prove } from './unit-run.ts';
 import { readUnit } from './unit-store.ts';
-import type { Unit } from './units.ts';
+import { type Unit, unitKeys } from './units.ts';
 
 const dir = 'tmp/unit-run-test/crate';
 const unit: Unit = {
@@ -34,18 +34,27 @@ it('returns the folder’s findings and stores no pass for it', async () => {
   const [p] = await prove([unit]);
   const said = p?.result.violations.map((v) => v.message).join('\n') ?? '';
   expect(said).toContain('has no README.md dossier');
-  expect(said).not.toContain('edited while it ran');
+  expect(said).not.toContain('nothing is proven');
   expect((await readUnit(unit.id))?.key).toBe('');
 }, 60000);
 
-it('a folder edited while its child ran proves nothing, and says so', async () => {
+it('a folder that passed but was edited while its child ran proves nothing, and says so', async () => {
   await Bun.write(unit.file, recipe(1));
-  let edit: Promise<number> | undefined;
-  const [p] = await prove([unit], {
-    onPlan: () => {
-      edit = Bun.write(unit.file, recipe(2));
-    },
-  });
-  await edit;
-  expect(p?.result.violations.at(-1)?.message).toContain('edited while it ran');
+  const key = (await unitKeys()(unit)).key;
+  // The child passed: what movedSince sees is all that is left to decide.
+  expect(await movedSince(unit, key)).toBeUndefined();
+  await Bun.write(unit.file, recipe(2));
+  expect(await movedSince(unit, key)).toContain('edited while it ran');
+  await rm(unit.file);
+  expect(await movedSince(unit, key)).toContain('could not be read again');
+});
+
+it('an edit made after the child started turns its verdict into a finding', async () => {
+  await Bun.write(unit.file, recipe(1));
+  const running = prove([unit]);
+  await Bun.sleep(300);
+  await Bun.write(unit.file, recipe(2));
+  const [p] = await running;
+  expect(p?.result.violations.at(-1)?.message).toContain('nothing is proven');
+  expect((await readUnit(unit.id))?.key).toBe('');
 }, 60000);

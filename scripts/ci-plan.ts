@@ -36,24 +36,26 @@ export interface Job {
 
 const wallOf = (u: Todo): number => u.wall ?? u.cpu ?? UNKNOWN_CPU;
 
-/** Seconds a job needs: its units in order, each on the first core that frees up. */
+/** Seconds a job needs: its units in order, each on the first core that frees up; a unit that keeps
+ * several cores busy cannot make the job shorter than its CPU time over the cores. */
 export function jobSeconds(units: readonly Todo[]): number {
   const cores = new Array<number>(RUNNER_CORES).fill(0);
   for (const u of units) {
     const at = cores.indexOf(Math.min(...cores));
     cores[at] = (cores[at] ?? 0) + wallOf(u);
   }
-  return Math.max(...cores);
+  const cpu = units.reduce((sum, u) => sum + (u.cpu ?? UNKNOWN_CPU), 0);
+  return Math.max(...cores, cpu / RUNNER_CORES);
 }
 
-/** Longest first into the emptiest of `n` jobs (ties: the first), so the split is reproducible. */
+/** Longest first onto the core of `n` jobs that frees up first (ties: the next job), reproducibly. */
 function split(todo: readonly Todo[], n: number): Todo[][] {
   const jobs: Todo[][] = Array.from({ length: n }, () => []);
-  const load = new Array<number>(n).fill(0);
+  const cores = new Array<number>(n * RUNNER_CORES).fill(0);
   for (const u of [...todo].sort((a, b) => wallOf(b) - wallOf(a) || (a.id < b.id ? -1 : 1))) {
-    const at = load.indexOf(Math.min(...load));
-    jobs[at]?.push(u);
-    load[at] = (load[at] ?? 0) + wallOf(u);
+    const at = cores.indexOf(Math.min(...cores));
+    jobs[at % n]?.push(u);
+    cores[at] = (cores[at] ?? 0) + wallOf(u);
   }
   return jobs;
 }

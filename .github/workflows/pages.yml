@@ -42,9 +42,11 @@ jobs:
         run: |
           set -euo pipefail
           tip="$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
-          # The latest finished run decides: a red Sunday run outweighs the green push before it. Its id
-          # also names the snapshot of passes it saved.
-          run="$(gh run list --workflow ci.yml --commit "$SHA" --branch main --status completed --limit 1 --json databaseId,conclusion --jq '.[0] | select(.conclusion == "success") | .databaseId')"
+          # Of main's own runs (a fork's branch may be called main too) the one that finished last
+          # decides: a red Sunday run outweighs an earlier green push. Its id also names the snapshot
+          # of passes it saved.
+          run="$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&branch=main&status=completed&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.updated_at) | last | select(.conclusion == "success") | .id')"
           if [ "$tip" = "$SHA" ] && [ -n "$run" ]; then echo deploy=true; else echo deploy=false; fi | tee -a "$GITHUB_OUTPUT"
           echo "run=$run" | tee -a "$GITHUB_OUTPUT"
       - if: steps.tip.outputs.deploy == 'true'

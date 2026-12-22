@@ -37,11 +37,11 @@ export async function codeHash(entry: string, root = process.cwd()): Promise<str
 }
 
 /**
- * Not part of the asset: code (in the bundles; under out/ there is none, so a .ts there counts),
- * machine-local model outputs, a render in progress.
+ * Not part of the asset: code (in the bundles), machine-local model outputs, a render in progress.
+ * Everything under the committed out/ is, whatever its name.
  */
 const skipped = (f: string): boolean =>
-  (f.endsWith('.ts') && !f.includes('/out/')) || /\/neural\/[^/]+\/local-|\/\.out-/.test(f);
+  !/^recipes\/[^/]+\/out\//.test(f) && /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/.test(f);
 
 /** `path sha256` of every data file under `dir`, hidden ones too, sorted. */
 export async function dataHashes(dir: string, root = process.cwd()): Promise<string[]> {

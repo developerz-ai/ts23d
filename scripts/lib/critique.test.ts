@@ -80,7 +80,9 @@ describe('keepCritiques', () => {
     await writeFile(join(tmp, 'crate', 'manifest.json'), '{}');
     expect(await keepCritiques(out, tmp)).toEqual(['crate/critique.json', 'crate/review.json']);
     expect(await readFile(join(tmp, 'crate', 'critique.json'), 'utf8')).toBe('{"asset":"crate"}');
-    expect(await Bun.file(join(tmp, 'gone', 'critique.json')).exists()).toBe(false);
+    expect(await readFile(join(tmp, 'crate', 'review.json'), 'utf8')).toBe('{}');
+    for (const f of ['critique.json', 'review.json'])
+      expect(await Bun.file(join(tmp, 'gone', f)).exists()).toBe(false);
     expect(await keepCritiques(join(root, 'none'), tmp).catch(() => 'threw')).toEqual([]);
   });
 });

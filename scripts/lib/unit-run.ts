@@ -7,7 +7,7 @@ import { workers } from './budget.ts';
 import { packPool } from './pool.ts';
 import { checkRenders } from './unit-renders.ts';
 import { fresh, readUnit, saveUnit, type UnitRecord } from './unit-store.ts';
-import { type Unit, type UnitResult, unitKeys } from './units.ts';
+import { allUnits, type Unit, type UnitResult, unitKeys } from './units.ts';
 
 /** What a child is assumed to need before it has run once here (measured peak, with headroom). */
 export const UNIT_BYTES = 1.5 * 2 ** 30;
@@ -66,15 +66,27 @@ async function renders(u: Unit, spent: Spent): Promise<UnitResult> {
 
 const RUN = { gate, renders } as const;
 
+/** Why the tree is no longer the one `key` describes; undefined when it is. */
+export async function movedSince(u: Unit, key: string): Promise<string | undefined> {
+  try {
+    // Listed again: a test file added meanwhile was not run.
+    const listed = (await allUnits([u.kind])).find((x) => x.id === u.id) ?? u;
+    if ((await unitKeys()(listed)).key === key) return undefined;
+    return 'its code or files were edited while it ran';
+  } catch (e) {
+    return `its files could not be read again after it ran (${e instanceof Error ? e.message : String(e)})`;
+  }
+}
+
 /** The child may have read either version of a tree edited under it, so its verdict is about neither. */
-const edited = (u: Unit, found: UnitResult): UnitResult => ({
+const unproven = (u: Unit, found: UnitResult, why: string): UnitResult => ({
   ...found,
   violations: [
     ...found.violations,
     {
       file: u.file,
       line: 1,
-      message: `${u.id}: its code or files were edited while it ran, so nothing is proven`,
+      message: `${u.id}: ${why}, so nothing is proven`,
       fix: `bun run scripts/units.ts ${u.id}  once the edits are done`,
     },
   ],
@@ -107,11 +119,8 @@ export async function prove(units: readonly Unit[], o: ProveOptions = {}): Promi
       const spent: Spent = { cpu: 0, rss: 0 };
       const t0 = Bun.nanoseconds();
       const found = await RUN[unit.kind](unit, spent);
-      const still = await unitKeys()(unit).then(
-        (now) => now.key === key,
-        () => false,
-      );
-      const result = still ? found : edited(unit, found);
+      const why = await movedSince(unit, key);
+      const result = why === undefined ? found : unproven(unit, found, why);
       const seconds = (Bun.nanoseconds() - t0) / 1e9;
       const record: UnitRecord = {
         key,

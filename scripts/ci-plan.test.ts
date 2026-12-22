@@ -31,6 +31,15 @@ describe('planJobs', () => {
     expect(planJobs(units, 90)).toHaveLength(1);
   });
 
+  it('places by wall time, onto the core that frees up first', () => {
+    const long = { id: 'gate:long', cpu: 5, wall: 90 };
+    const jobs = planJobs([...todo(30, 30, 30, 30), long], 90);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.units.startsWith('gate:long ')).toBe(true);
+    // 14 s fit only beside the 76 s unit.
+    expect(planJobs(todo(90, 85, 80, 80, 79, 78, 77, 76, 14), 90)).toHaveLength(2);
+  });
+
   it('stops at the job limit when the work does not fit', () => {
     expect(planJobs(todo(...new Array(50).fill(400)), 90, 6)).toHaveLength(6);
   });
@@ -46,5 +55,8 @@ it('a job lasts as long as its busiest core, not its CPU time over the cores', (
   expect(jobSeconds(todo(120))).toBe(120);
   expect(jobSeconds(todo(70, 70, 70, 70, 70))).toBe(140);
   // A render that used several cores: what it took on a runner counts.
-  expect(jobSeconds([{ id: 'renders:rts_barracks', cpu: 569, wall: 300 }])).toBe(300);
+  const render = { id: 'renders:rts_barracks', cpu: 569, wall: 300 };
+  expect(jobSeconds([render])).toBe(300);
+  // Four of them want 569 s from each of the four cores.
+  expect(jobSeconds([render, render, render, render])).toBe(569);
 });

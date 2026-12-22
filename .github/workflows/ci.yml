@@ -130,7 +130,9 @@ jobs:
     needs: [plan, recipes]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.jobs != '[]' }}
     continue-on-error: true
-    # One at a time: two runs merging into the same snapshot would lose one's revoked passes.
+    # One at a time: two runs merging into the same snapshot would lose one's records. What is left:
+    # GitHub drops the middle one of three, so a revoked pass can come back when three runs of main
+    # end within seconds. It takes a folder that passes and fails on the same bytes, and that run is red.
     concurrency:
       group: remember-${{ github.ref }}
       cancel-in-progress: false
