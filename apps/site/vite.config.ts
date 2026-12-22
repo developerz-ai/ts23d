@@ -8,14 +8,12 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { ALIASES } from './aliases.ts';
 import { Media } from './media.ts';
 import { mediaPlugin } from './media-plugin.ts';
 import { pagesPlugin } from './pages-plugin.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const lib = fileURLToPath(new URL('../../src', import.meta.url));
-const zlibStub = fileURLToPath(new URL('./src/shims/zlib.ts', import.meta.url));
-const nodeStub = fileURLToPath(new URL('./src/shims/node.ts', import.meta.url));
 
 /** Both plugins read one `Media`. */
 function site(): Plugin[] {
@@ -41,12 +39,7 @@ export default defineConfig({
   base: '/ts23d/',
   plugins: [site()],
   resolve: {
-    alias: [
-      { find: /^@developerz\.ai\/ts23d$/, replacement: `${lib}/index.ts` },
-      { find: /^node:zlib$/, replacement: zlibStub },
-      { find: /^node:(fs|path|os)$/, replacement: nodeStub },
-      { find: /^@developerz\.ai\/ts23d\/(.+)$/, replacement: `${lib}/$1/index.ts` },
-    ],
+    alias: [...ALIASES],
   },
   server: { fs: { allow: ['../..'] } },
   worker: { format: 'es' },
