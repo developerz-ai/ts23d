@@ -1,31 +1,54 @@
 // Cutout-safe albedo mips: colour is averaged alpha-weighted (empty texels don't bleach thin
-// strands), and each mip's alpha is rescaled region by region so the share of texels passing the
+// strands), and each mip's alpha is rescaled tile by tile so the share of texels passing the
 // alpha test matches mip 0 — coverage-preserving alpha mips (Castaño, "Computing alpha mipmaps").
 // Without it, 1-px strands at 40% coverage average to ~0.4 alpha and vanish at the 0.5 cut.
 
-import type { Mip } from './texture.ts';
+import type { Mip, Rect } from './mips.ts';
 
 /** Alpha-test threshold of cutout surfaces (glTF `alphaCutoff` default). */
 export const ALPHA_CUT = 0.5;
-/** Side, in mip-0 texels, of the regions whose alpha coverage each mip preserves. */
-const REGION = 64;
+/** Side, in mip-0 texels, of the tiles whose alpha coverage each mip preserves. */
+export const COVER_TILE = 64;
+/** Least side of a tile in the mip's own texels. */
+const LEAST = 4;
 /**
  * Contrast about the cut applied to mips ≥ 1 after the rescale. Monotone, so texel coverage is
  * unchanged; it keeps bilinear filtering from pulling texels that sit just above the cut under it.
  */
 const SHARPEN = 4;
 
-/** Alpha-weighted mean of colour channel `c` over the 2 × 2 block at texels a, a+1, b, b+1. */
-export function weighted(p: Float32Array, a: number, b: number, c: number): number {
-  const o = 3 - c;
-  const w0 = p[a + o] ?? 0;
-  const w1 = p[a + 4 + o] ?? 0;
-  const w2 = p[b + o] ?? 0;
-  const w3 = p[b + 4 + o] ?? 0;
-  const sum = w0 + w1 + w2 + w3;
-  if (sum === 4 || sum <= 0)
-    return ((p[a] ?? 0) + (p[a + 4] ?? 0) + (p[b] ?? 0) + (p[b + 4] ?? 0)) * 0.25;
-  return ((p[a] ?? 0) * w0 + (p[a + 4] ?? 0) * w1 + (p[b] ?? 0) * w2 + (p[b + 4] ?? 0) * w3) / sum;
+/**
+ * Fill `r` of level `to` of a cutout albedo: each 2 × 2 block's mean, its colour weighted by alpha
+ * unless the block is all opaque or all empty.
+ */
+export function halveCutout(from: Mip, to: Mip, r: Rect): void {
+  const p = from.data;
+  const d = to.data;
+  const row = from.size * 4;
+  for (let y = r.y0; y < r.y1; y++)
+    for (let x = r.x0; x < r.x1; x++) {
+      const i = (y * to.size + x) * 4;
+      const a = 2 * y * row + x * 8;
+      const b = a + row;
+      const w0 = p[a + 3] ?? 0;
+      const w1 = p[a + 7] ?? 0;
+      const w2 = p[b + 3] ?? 0;
+      const w3 = p[b + 7] ?? 0;
+      const sum = w0 + w1 + w2 + w3;
+      d[i + 3] = sum * 0.25;
+      if (sum === 4 || sum <= 0)
+        for (let c = 0; c < 3; c++)
+          d[i + c] =
+            ((p[a + c] ?? 0) + (p[a + 4 + c] ?? 0) + (p[b + c] ?? 0) + (p[b + 4 + c] ?? 0)) * 0.25;
+      else
+        for (let c = 0; c < 3; c++)
+          d[i + c] =
+            ((p[a + c] ?? 0) * w0 +
+              (p[a + 4 + c] ?? 0) * w1 +
+              (p[b + c] ?? 0) * w2 +
+              (p[b + 4 + c] ?? 0) * w3) /
+            sum;
+    }
 }
 
 /** Share of texels with alpha ≥ ALPHA_CUT in one mip (what an alpha test keeps). */
@@ -35,55 +58,61 @@ export function alphaCoverage(m: Mip): number {
   return n / (m.size * m.size);
 }
 
-/** Rescale every mip's alpha, region by region, so its alpha-test coverage matches mip 0. */
-export function keepCoverage(mips: Mip[]): void {
+/** Rescale the alpha of every mip of `at`, tile by tile, so its coverage matches mip 0's. */
+export function keepCoverage(mips: readonly Mip[], at: Rect): void {
   const top = mips[0];
   if (!top) return;
   const n = top.size;
-  const pre = new Int32Array((n + 1) * (n + 1));
+  const w = at.x1 - at.x0;
+  const h = at.y1 - at.y0;
+  /** Texels passing the cut above and left of each corner of the rectangle. */
+  const pre = new Int32Array((w + 1) * (h + 1));
   let opaque = true;
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const a = top.data[((y * n + x) << 2) + 3] ?? 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const a = top.data[(((at.y0 + y) * n + at.x0 + x) << 2) + 3] ?? 0;
       if (a < 1) opaque = false;
-      const i = (y + 1) * (n + 1) + x + 1;
+      const i = (y + 1) * (w + 1) + x + 1;
       pre[i] =
         (a >= ALPHA_CUT ? 1 : 0) +
         (pre[i - 1] ?? 0) +
-        (pre[i - n - 1] ?? 0) -
-        (pre[i - n - 2] ?? 0);
+        (pre[i - w - 1] ?? 0) -
+        (pre[i - w - 2] ?? 0);
     }
-  // Opaque sheets need nothing; non-power-of-two sizes don't tile into whole regions.
+  // Opaque texels need nothing; non-power-of-two sizes don't tile.
   if (opaque || (n & (n - 1)) !== 0) return;
   const covered = (x0: number, y0: number, x1: number, y1: number): number =>
-    (pre[y1 * (n + 1) + x1] ?? 0) -
-    (pre[y0 * (n + 1) + x1] ?? 0) -
-    (pre[y1 * (n + 1) + x0] ?? 0) +
-    (pre[y0 * (n + 1) + x0] ?? 0);
+    (pre[y1 * (w + 1) + x1] ?? 0) -
+    (pre[y0 * (w + 1) + x1] ?? 0) -
+    (pre[y1 * (w + 1) + x0] ?? 0) +
+    (pre[y0 * (w + 1) + x0] ?? 0);
   for (let k = 1; k < mips.length; k++) {
     const m = mips[k];
     if (!m) continue;
-    const s = m.size;
-    const r = Math.min(s, Math.max(4, REGION >> k));
+    const r = Math.min(m.size, Math.max(LEAST, COVER_TILE >> k));
+    const mw = w >> k;
+    const mh = h >> k;
+    if (mw < r || mh < r) return;
+    const [mx, my] = [at.x0 >> k, at.y0 >> k];
     const buf = new Float32Array(r * r);
-    for (let by = 0; by < s; by += r)
-      for (let bx = 0; bx < s; bx += r) {
-        const target =
-          covered(bx << k, by << k, (bx + r) << k, (by + r) << k) / ((r * r) << (2 * k));
-        rescaleRegion(m, bx, by, r, Math.round(target * r * r), buf);
+    for (let y = 0; y < mh; y += r)
+      for (let x = 0; x < mw; x += r) {
+        const target = covered(x << k, y << k, (x + r) << k, (y + r) << k) / ((r * r) << (2 * k));
+        rescaleTile(m, mx + x, my + y, r, Math.round(target * r * r), buf);
       }
     const d = m.data;
-    for (let i = 3; i < d.length; i += 4)
-      d[i] = Math.max(0, Math.min(1, ALPHA_CUT + ((d[i] ?? 0) - ALPHA_CUT) * SHARPEN));
+    for (let y = my; y < my + mh; y++)
+      for (let i = (y * m.size + mx) * 4 + 3; i < (y * m.size + mx + mw) * 4; i += 4)
+        d[i] = Math.max(0, Math.min(1, ALPHA_CUT + ((d[i] ?? 0) - ALPHA_CUT) * SHARPEN));
   }
 }
 
 /**
- * Scale one r × r region's alpha so `want` texels pass ALPHA_CUT. Texels tied at the cut value
+ * Scale one r × r tile's alpha so `want` texels pass ALPHA_CUT. Texels tied at the cut value
  * can't be split by a scale, so the right number of them (spread by an odd-stride walk) go just
  * over the cut and the rest just under it.
  */
-function rescaleRegion(
+function rescaleTile(
   m: Mip,
   bx: number,
   by: number,
@@ -96,7 +125,14 @@ function rescaleRegion(
   const d = m.data;
   const at = (j: number): number => (((by + Math.floor(j / r)) * s + bx + (j % r)) << 2) + 3;
   const cnt = r * r;
-  for (let j = 0; j < cnt; j++) buf[j] = d[at(j)] ?? 0;
+  let least = Infinity;
+  for (let j = 0; j < cnt; j++) {
+    const v = d[at(j)] ?? 0;
+    buf[j] = v;
+    if (v < least) least = v;
+  }
+  // A tile that is opaque in mip 0 and here (most of any sheet) has nothing to rescale.
+  if (want >= cnt && least >= ALPHA_CUT) return;
   buf.sort();
   const first = cnt - want;
   const hi = buf[first] ?? 0;

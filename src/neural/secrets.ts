@@ -161,6 +161,10 @@ export function cleanDeep<T>(v: T): T {
   return go(v) as T;
 }
 
+/** The fields of `v` cleaned, their names as they are (a record of ours that a server filled in). */
+export const cleanValues = <T extends object>(v: T): T =>
+  Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleanDeep(x)])) as T;
+
 /** Whether an id repeats a credential: one of any length as a word, a long one anywhere. (`dev`, the
  *  key of many a local server, is also a part of many ids.) */
 export function holdsSecret(id: string): boolean {

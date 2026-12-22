@@ -9,7 +9,8 @@ import type { StripId } from '../material/index.ts';
 import { area2, clipPoly } from './faces.ts';
 import type { RoofChimney } from './roof-chimney.ts';
 
-export type RoofType = 'gable' | 'hip' | 'pyramid' | 'mansard' | 'gambrel' | 'shed';
+const TYPES = ['gable', 'hip', 'pyramid', 'mansard', 'gambrel', 'shed'] as const;
+export type RoofType = (typeof TYPES)[number];
 export type RoofSide = 'front' | 'back' | 'left' | 'right';
 
 export interface RoofOptions {
@@ -99,6 +100,15 @@ export function validateRoof(o: RoofOptions): void {
     throw bad(
       `roof footprint is [${w}, ${d}]`,
       'pass the wall-line [width X, depth Y] in metres, both > 0',
+    );
+  if (!TYPES.includes(o.type))
+    throw bad(`roof type '${String(o.type)}' is unknown`, `use one of ${TYPES.join(', ')}`);
+  if (o.ridge !== undefined && o.ridge !== 'x' && o.ridge !== 'y')
+    throw bad(`roof ridge '${String(o.ridge)}' is no axis`, "use 'x' or 'y', the way it runs");
+  if (o.low !== undefined && !Object.hasOwn(FRAMES, o.low))
+    throw bad(
+      `roof low '${String(o.low)}' is no side`,
+      `use one of ${Object.keys(FRAMES).join(', ')}: where the shed's slope falls toward`,
     );
   const maxPitch = o.type === 'mansard' || o.type === 'gambrel' ? 85 : 75;
   if (!(o.pitchDeg >= 3 && o.pitchDeg <= maxPitch))

@@ -12,11 +12,12 @@
 // alpha + (1 − alpha)·F of the pixel in its own lit colour plus the reflection.
 
 import type { Vec3 } from '../core/index.ts';
+import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
-import { fill, projectAll, srgb8 } from './raster-fill.ts';
+import { fill, projectAll } from './raster-fill.ts';
 import { AMBIENT, DIFFUSE, sheetLevel, type WorldPart } from './raster-shade.ts';
+import { SRGB } from './sheet-mips.ts';
 import { albedoAt, type SheetTones } from './sheet-tones.ts';
-import { SRGB } from './texture.ts';
 
 /** Linear colour a grazing glass surface reflects: the dim, slightly cool studio surroundings. */
 const HORIZON: Vec3 = [0.3, 0.33, 0.37];
@@ -69,7 +70,7 @@ export function drawGlass(
       const a = m.indices[i] ?? 0;
       const b = m.indices[i + 1] ?? 0;
       const c = m.indices[i + 2] ?? 0;
-      const level = sheetLevel(P, U, a, b, c, tones.sheet.size);
+      const level = sheetLevel(P, U, a, b, c, tones.size);
       fill(depth, t.width, t.height, P, a, b, c, (k, w0, w1, w2) => {
         let nx = (N[a * 3] ?? 0) * w0 + (N[b * 3] ?? 0) * w1 + (N[c * 3] ?? 0) * w2;
         let ny = (N[a * 3 + 1] ?? 0) * w0 + (N[b * 3 + 1] ?? 0) * w1 + (N[c * 3 + 1] ?? 0) * w2;
@@ -116,7 +117,7 @@ export function drawGlass(
       const over =
         behind * (filter[k * 3 + q] ?? 1) * (1 - F) + F * (HORIZON[q] ?? 0) + (glint[k] ?? 0);
       const mine = self[k * 3 + q] ?? 0;
-      t.px[o + q] = srgb8((under * over + (1 - under) * cov * mine) / (out || 1));
+      t.px[o + q] = toSrgb8((under * over + (1 - under) * cov * mine) / (out || 1));
     }
     t.px[o + 3] = Math.round(out * 255);
     t.depth[k] = depth[k] ?? Infinity;

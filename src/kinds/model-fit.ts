@@ -15,6 +15,7 @@ import {
   yawSimilarity,
 } from '../primitives/index.ts';
 import type { Bones } from './creature-bones.ts';
+import { pairing, solveUpright } from './model-fit-pairs.ts';
 import { capsuleProjector, fleshSamples, planCapsules } from './model-flesh.ts';
 
 /** Largest median distance model ↔ plan flesh, as a share of the plan's height. Measured on the
@@ -58,60 +59,6 @@ export const matrixOf = (m: Similarity): number[] => [
   ]),
   ...[0, 0, 0, 1],
 ];
-
-type Pair = readonly [Vec3, Vec3];
-
-/** Least-squares upright similarity (yaw about Z, uniform scale, translation) of source → target. */
-function solveUpright(pairs: readonly Pair[], scale?: number): Similarity {
-  const mean = (k: 0 | 1, a: 0 | 1 | 2): number =>
-    pairs.reduce((s, p) => s + p[k][a], 0) / pairs.length;
-  const ca: Vec3 = [mean(0, 0), mean(0, 1), mean(0, 2)];
-  const cq: Vec3 = [mean(1, 0), mean(1, 1), mean(1, 2)];
-  let [dot, crs, zz, aa] = [0, 0, 0, 0];
-  for (const [a, q] of pairs) {
-    const [ax, ay, az] = [a[0] - ca[0], a[1] - ca[1], a[2] - ca[2]];
-    const [qx, qy, qz] = [q[0] - cq[0], q[1] - cq[1], q[2] - cq[2]];
-    dot += ax * qx + ay * qy;
-    crs += ax * qy - ay * qx;
-    zz += az * qz;
-    aa += ax * ax + ay * ay + az * az;
-  }
-  const yaw = dmath.atan2(crs, dot);
-  const s = scale ?? (aa > 0 ? (dmath.hypot(dot, crs) + zz) / aa : 1);
-  const m: Similarity = { ...yawSimilarity((yaw * 180) / Math.PI), s };
-  const r = applySimilarity(m, ca);
-  return { ...m, t: [cq[0] - r[0], cq[1] - r[1], cq[2] - r[2]] };
-}
-
-/** One trimmed two-sided round under `m`: the pairs it keeps and their mean distance. */
-function round(
-  m: Similarity,
-  points: readonly Vec3[],
-  flesh: readonly Vec3[],
-  project: (p: Vec3) => { q: Vec3; e: number },
-  keep: number,
-): { pairs: Pair[]; residual: number } {
-  const moved = points.map((p) => applySimilarity(m, p));
-  const fwd = moved.map((p, i) => {
-    const hit = project(p);
-    return { pair: [points[i] ?? p, hit.q] as Pair, e: hit.e };
-  });
-  const back = flesh.map((f) => {
-    let [best, at] = [Infinity, 0];
-    moved.forEach((p, i) => {
-      const d = dmath.pow(p[0] - f[0], 2) + dmath.pow(p[1] - f[1], 2) + dmath.pow(p[2] - f[2], 2);
-      if (d < best) [best, at] = [d, i];
-    });
-    return { pair: [points[at] ?? f, f] as Pair, e: Math.sqrt(best) };
-  });
-  const kept = [fwd, back].flatMap((side) =>
-    [...side].sort((a, b) => a.e - b.e).slice(0, Math.max(3, Math.floor(side.length * keep))),
-  );
-  return {
-    pairs: kept.map((k) => k.pair),
-    residual: kept.reduce((s, k) => s + k.e, 0) / kept.length,
-  };
-}
 
 /** Plan dorsal height ÷ the model's top over the same x, averaged along the plan's spine (1 when
  *  the model has no surface there). */
@@ -172,6 +119,7 @@ export function modelFit(
   const caps = planCapsules(b);
   const project = capsuleProjector(caps);
   const flesh = fleshSamples(caps, b.height / 14);
+  const round = pairing(points, flesh, project, 0.8);
   const target = box(flesh);
   const yawOf = (m: Similarity): number => (dmath.atan2(m.r[3] ?? 0, m.r[0] ?? 1) * 180) / Math.PI;
   const apart = (a: number, c: number): number => Math.abs(((a - c + 540) % 360) - 180);
@@ -186,7 +134,7 @@ export function modelFit(
     let last = Infinity;
     let own: { m: Similarity; residual: number } | null = null;
     for (let it = 0; it < 24; it++) {
-      const r = round(m, points, flesh, project, 0.8);
+      const r = round(m);
       if (!own || r.residual < own.residual) own = { m, residual: r.residual };
       if (r.residual > last - 1e-6) break;
       last = r.residual;
@@ -209,8 +157,7 @@ export function modelFit(
   const k = b.legs.length > 0 && b.chain.length < 2 ? dorsalScale(points, won, b) : 1;
   if (k !== 1) {
     won = { ...won, s: won.s * k, t: [won.t[0] * k, won.t[1] * k, won.t[2] * k] };
-    for (let it = 0; it < 8; it++)
-      won = solveUpright(round(won, points, flesh, project, 0.8).pairs, won.s);
+    for (let it = 0; it < 8; it++) won = solveUpright(round(won).pairs, won.s);
   }
   // Four-legged bodies stand on all sides: a model leaning a few degrees is pitched, then
   // rolled, until the lowest points of its two halves are level (never more than LEVEL°).

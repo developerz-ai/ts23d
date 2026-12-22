@@ -41,6 +41,29 @@ function volume(m: Mesh): number {
 }
 
 describe('hull', () => {
+  it('refuses a flare, entrance, sheer, bulwark or stern that turns the lines inside out', () => {
+    const bad: [Partial<HullOptions>, string][] = [
+      [{ flare: 2 }, 'flare is 2'], // the waterline crosses to the other side
+      [{ flare: Number.NaN }, 'flare is NaN'],
+      [{ entrance: 0 }, 'entrance is 0'], // no bow: full beam at the stem
+      [{ sheer: [-3, 0] }, 'sheer is [-3, 0]'], // the bow's deck under water
+      [{ sheer: [Number.NaN, 0] }, 'sheer is [NaN, 0]'],
+      [{ freeboard: 2, sheer: [0, -1.6] }, 'sheer is [0, -1.6]'], // the counter above its deck
+      [
+        { stern: 'transom', freeboard: 2, sheer: [0, -1.6], deadriseDeg: 20 },
+        'deadriseDeg 20 lifts the section', // over its own deck, 0.1 m above the counter
+      ],
+      [{ bulwark: -1 }, 'bulwark is -1'],
+      [{ stern: 'square' as 'round' }, "stern 'square'"],
+    ];
+    for (const [patch, says] of bad) {
+      expect(() => hullMesh({ ...tug, ...patch })).toThrow('T3D_RECIPE_INVALID');
+      expect(() => hullMesh({ ...tug, ...patch })).toThrow(says);
+    }
+    // Tumblehome and a flat sheer are ships.
+    expect(volume(hullMesh({ ...tug, flare: -0.1, sheer: [0, 0] }).shell)).toBeGreaterThan(0);
+  });
+
   it('rejects missing or impossible dimensions with a fix', () => {
     for (const bad of [{ length: 0 }, { draft: -1 }, { beam: 40 }, { fullness: 0.5 }]) {
       try {

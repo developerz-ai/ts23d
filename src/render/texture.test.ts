@@ -3,7 +3,8 @@
 // seen at mip 4 of a 2048² sheet, printed a seam of `glass` / `oak` at every band edge).
 import { describe, expect, it } from 'bun:test';
 import { type PaintedSheet, STRIP_H, STRIP_ROWS, STRIPS } from '../material/index.ts';
-import { SRGB, sample, sheetTextures } from './texture.ts';
+import { SRGB } from './sheet-mips.ts';
+import { sample, sheetTextures } from './texture.ts';
 
 const SIZE = 1024;
 const CELLS = 16;

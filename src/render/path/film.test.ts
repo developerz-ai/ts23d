@@ -102,6 +102,8 @@ describe('film variance', () => {
       else if ((est[i] ?? 0) > 0) inside++;
     }
     expect(inside).toBeGreaterThan(50);
+    // A layer that held another film's estimate keeps none of it.
+    expect(spatialVariance(one, new Float32Array(est.length).fill(9))).toEqual(est);
     // A flat film (no spread anywhere) has none.
     const flatFilm = { ...one, color: new Float32Array(one.color.length).fill(0.5) };
     expect(spatialVariance(flatFilm).every((v) => v === 0)).toBe(true);

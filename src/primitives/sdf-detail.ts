@@ -8,6 +8,7 @@
 import type { Vec3 } from '../core/index.ts';
 import { invalid } from './check.ts';
 import type { Field } from './sdf-ops.ts';
+import { sampleSparse } from './sdf-sparse.ts';
 
 export interface DetailRegion {
   /** [min, max] corners, metres; snapped outward to the coarse grid. */
@@ -28,28 +29,30 @@ export interface DetailGrid {
   readonly values: Float32Array;
 }
 
-/** The coarse grid a region refines (sdf-grid.ts's Grid without its own detail). */
-export interface CoarseGrid {
+/** Where the coarse grid's points lie. */
+export interface Lattice {
   readonly nx: number;
   readonly ny: number;
   readonly nz: number;
   readonly origin: Vec3;
   readonly h: number;
+}
+
+/** The coarse grid a region refines (sdf-grid.ts's Grid without its own detail). */
+export interface CoarseGrid extends Lattice {
   readonly values: Float32Array;
   readonly field: Field;
 }
 
-const BLOCK = 4;
+/** A region snapped to coarse points: its low and high corner indices and its factor. */
+export interface DetailBox {
+  readonly at: Vec3;
+  readonly end: Vec3;
+  readonly f: number;
+}
 
-/** Snap regions to coarse cells, check they fit and stay apart, and sample them. */
-export function sampleDetail(
-  g: CoarseGrid,
-  regions: readonly DetailRegion[],
-  lipschitz: number,
-  maxPoints: number,
-  /** Fine-lattice y index of y = 0 when the grid is mirror-snapped (exact mirror samples). */
-  yZero: ((f: number) => number) | null,
-): DetailGrid[] {
+/** Snap regions to coarse cells and check they fit and stay apart. */
+export function snapDetail(g: Lattice, regions: readonly DetailRegion[]): DetailBox[] {
   const n = [g.nx, g.ny, g.nz];
   const boxes = regions.map((r, i) => {
     if (r.factor !== 2 && r.factor !== 4)
@@ -73,7 +76,11 @@ export function sampleDetail(
           'put the detail box inside the shape bounds (it refines, it does not extend)',
         );
     }
-    return { at, end, f: r.factor };
+    return {
+      at: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0] as Vec3,
+      end: [end[0] ?? 0, end[1] ?? 0, end[2] ?? 0] as Vec3,
+      f: r.factor,
+    };
   });
   for (let i = 0; i < boxes.length; i++)
     for (let j = i + 1; j < boxes.length; j++) {
@@ -89,12 +96,20 @@ export function sampleDetail(
           'merge them into one box, or keep at least one coarse cell between them',
         );
     }
+  return boxes;
+}
+
+/** Sample the snapped boxes at their finer cell. */
+export function sampleDetail(
+  g: CoarseGrid,
+  boxes: readonly DetailBox[],
+  lipschitz: number,
+  maxPoints: number,
+  /** Fine-lattice y index of y = 0 when the grid is mirror-snapped (exact mirror samples). */
+  yZero: ((f: number) => number) | null,
+): DetailGrid[] {
   return boxes.map(({ at, end, f }) => {
-    const cells: [number, number, number] = [
-      (end[0] ?? 0) - (at[0] ?? 0),
-      (end[1] ?? 0) - (at[1] ?? 0),
-      (end[2] ?? 0) - (at[2] ?? 0),
-    ];
+    const cells: Vec3 = [end[0] - at[0], end[1] - at[1], end[2] - at[2]];
     const [nx, ny, nz] = [cells[0] * f + 1, cells[1] * f + 1, cells[2] * f + 1];
     if (nx * ny * nz > maxPoints)
       invalid(
@@ -102,7 +117,7 @@ export function sampleDetail(
         'shrink the detail box or lower its factor',
       );
     const d: DetailGrid = {
-      at: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0],
+      at,
       cells,
       f,
       nx,
@@ -126,46 +141,26 @@ function fill(
   const [gx, gy, gz] = [d.at[0] * f, d.at[1] * f, d.at[2] * f];
   const y0 = yZero ? yZero(f) : 0;
   const p: [number, number, number] = [0, 0, 0];
-  const put = (I: number, J: number, K: number): void => {
+  const at = (I: number, J: number, K: number): typeof p => {
     p[0] = g.origin[0] + (gx + I) * hf;
     p[1] = yZero ? (gy + J - y0) * hf : g.origin[1] + (gy + J) * hf;
     p[2] = g.origin[2] + (gz + K) * hf;
+    return p;
   };
-  const floor = hf * 0.01;
-  const clampFloor = (v: number): number => (Math.abs(v) >= floor ? v : v < 0 ? -floor : floor);
-  // Interior: block-sparse like the coarse grid; a block far from the surface takes its centre's sign.
-  const reach = lipschitz * BLOCK * hf * Math.sqrt(3) * 0.5 + hf;
-  for (let k = 0; k < nz - 1; k += BLOCK)
-    for (let j = 0; j < ny - 1; j += BLOCK)
-      for (let i = 0; i < nx - 1; i += BLOCK) {
-        const [i1, j1, k1] = [
-          Math.min(nx - 1, i + BLOCK),
-          Math.min(ny - 1, j + BLOCK),
-          Math.min(nz - 1, k + BLOCK),
-        ];
-        put((i + i1) / 2, (j + j1) / 2, (k + k1) / 2);
-        const c = g.field(p);
-        const far = Math.abs(c) > reach;
-        for (let z = k; z <= k1; z++)
-          for (let y = j; y <= j1; y++)
-            for (let x = i; x <= i1; x++) {
-              const id = x + nx * (y + ny * z);
-              if (far) {
-                // A neighbour block may have sampled this shared face exactly already.
-                if (values[id] === 0) values[id] = clampFloor(c);
-                continue;
-              }
-              put(x, y, z);
-              values[id] = clampFloor(g.field(p));
-            }
-      }
-  // Box surface: trilinear from the coarse corners (overrides the samples above).
+  const inner = (q: number, n: number): boolean => q > 0 && q < n - 1;
+  // The box's own surface is interpolated from the coarse corners, not sampled.
+  const done = new Uint8Array(values.length);
   for (let z = 0; z < nz; z++)
     for (let y = 0; y < ny; y++)
       for (let x = 0; x < nx; x++) {
-        if (x > 0 && x < nx - 1 && y > 0 && y < ny - 1 && z > 0 && z < nz - 1) continue;
-        values[x + nx * (y + ny * z)] = clampFloor(coarseAt(g, gx + x, gy + y, gz + z, f));
+        if (inner(x, nx) && inner(y, ny) && inner(z, nz)) continue;
+        const id = x + nx * (y + ny * z);
+        const v = coarseAt(g, gx + x, gy + y, gz + z, f);
+        const floor = hf * 0.01;
+        values[id] = Math.abs(v) >= floor ? v : v < 0 ? -floor : floor;
+        done[id] = 1;
       }
+  sampleSparse({ nx, ny, nz, h: hf, at, values, done, inner: true }, g.field, lipschitz);
 }
 
 /** Trilinear coarse value at fine-lattice point (I, J, K) (exact at coarse points: t = 0). */

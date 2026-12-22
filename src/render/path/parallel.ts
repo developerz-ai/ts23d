@@ -1,103 +1,44 @@
-// Tiles on worker threads: the world's arrays and the film move into SharedArrayBuffers once,
-// each worker rebuilds the BVH and claims tiles from a shared atomic counter until none are left.
-// Every pixel owns its seed and its film slot, so the result is byte-identical to the sequential
-// loop whatever the thread count or claim order. Without a global Worker (Node), or when no worker
-// script can be found next to this code, runs in-line (same bytes, one core).
+// A render on worker threads: the world's arrays, its tree, the film and the picture live in shared
+// memory, and a crew of workers claims the film's tiles until none are left, then develops it
+// together (steps.ts). Every pixel owns its seed and its film slot, so the result is byte-identical
+// to one thread's whatever the crew's size or claim order. Workers wait for the next render when
+// they are done: a fresh one spends its first second loading and compiling the tracer. Without a
+// global Worker (Node), or when no worker script can be found next to this code, runs in-line
+// (same bytes, one core).
 
 import { Ts23dError } from '../../core/index.ts';
 import type { PerspectiveCamera } from '../camera.ts';
-import type { Mip, SheetTextures } from '../texture.ts';
-import type { Mip8 } from '../texture-sets.ts';
+import { developSteps, type Print } from './develop.ts';
 import { type Film, renderTile, tileCount } from './film.ts';
 import type { TraceParams } from './integrator.ts';
+import { runAlone, type Step, stepCounters } from './steps.ts';
 import { assemble, type WorldData } from './world.ts';
 
-/** What a worker receives. */
-export interface TileJob {
+/** One render: what to trace, how, and where the film and the picture go. */
+export interface RenderJob {
   readonly data: WorldData;
   readonly cam: PerspectiveCamera;
   readonly film: Film;
+  readonly print: Print;
   readonly spp: number;
   readonly params: TraceParams;
   readonly salt: number;
-  /** [next tile to claim]. */
-  readonly counter: Int32Array;
 }
 
-type Typed = Float32Array | Uint32Array | Uint8Array | Int32Array;
-
-function shared<T extends Typed>(a: T, make: (b: SharedArrayBuffer) => T): T {
-  const out = make(new SharedArrayBuffer(Math.max(4, a.byteLength)));
-  out.set(a);
-  return out;
+/** What each worker of a crew receives. */
+export interface CrewJob {
+  readonly job: RenderJob;
+  readonly crew: number;
+  readonly counters: Int32Array;
 }
 
-const f32 = (a: Float32Array): Float32Array => shared(a, (b) => new Float32Array(b, 0, a.length));
-const u32 = (a: Uint32Array): Uint32Array => shared(a, (b) => new Uint32Array(b, 0, a.length));
-const u8 = (a: Uint8Array): Uint8Array => shared(a, (b) => new Uint8Array(b, 0, a.length));
-const mips8 = (m: readonly Mip8[]): Mip8[] => m.map((x) => ({ size: x.size, data: u8(x.data) }));
-const mips = (m: readonly Mip[]): Mip[] => m.map((x) => ({ size: x.size, data: f32(x.data) }));
-
-/** The same world data with every large array in shared memory. */
-export function shareWorld(d: WorldData): WorldData {
-  const s = d.scene;
-  const tex: SheetTextures = {
-    size: d.tex.size,
-    albedo: mips(d.tex.albedo),
-    normal: mips(d.tex.normal),
-    orm: mips(d.tex.orm),
-  };
-  return {
-    ...d,
-    scene: {
-      ...s,
-      positions: f32(s.positions),
-      normals: f32(s.normals),
-      uvs: f32(s.uvs),
-      colors: f32(s.colors),
-      indices: u32(s.indices),
-      surface: u8(s.surface),
-      look: u8(s.look),
-      glow: u8(s.glow),
-      glows: f32(s.glows),
-      tangents: f32(s.tangents),
-      texSet: u8(s.texSet),
-      sets: s.sets.map((t) => ({
-        ...t,
-        albedo: mips8(t.albedo),
-        normal: mips8(t.normal),
-        orm: mips8(t.orm),
-      })),
-      vtan: f32(s.vtan),
-    },
-    tex,
-    cls: u8(d.cls),
-    mip: u8(d.mip),
-    strand: f32(d.strand),
-  };
-}
-
-export function shareFilm(f: Film): Film {
-  return {
-    width: f.width,
-    height: f.height,
-    color: f32(f.color),
-    albedo: f32(f.albedo),
-    normal: f32(f.normal),
-    variance: f32(f.variance),
-    shadow: f32(f.shadow),
-    floor: f32(f.floor),
-    back: f32(f.back),
-    mask: u8(f.mask),
-  };
-}
-
-/** Claim and render tiles until the counter runs out (worker side, and the in-line fallback). */
-export function runJob(j: TileJob): void {
+/** A render as steps: trace the film tile by tile, then develop it. */
+export function stepsOf(j: RenderJob): Step[] {
   const w = assemble(j.data);
-  const n = tileCount(j.film);
-  for (let t = Atomics.add(j.counter, 0, 1); t < n; t = Atomics.add(j.counter, 0, 1))
-    renderTile(w, j.cam, j.film, t, j.spp, j.params, j.salt);
+  const trace = (from: number, to: number): void => {
+    for (let t = from; t < to; t++) renderTile(w, j.cam, j.film, t, j.spp, j.params, j.salt);
+  };
+  return [{ items: tileCount(j.film), band: 1, run: trace }, ...developSteps(j.film, j.print)];
 }
 
 /** Where the worker script lives relative to this code: source tree, unbundled dist, bundled chunk. */
@@ -121,32 +62,86 @@ export async function workerUrl(
   return undefined;
 }
 
-/** Render every tile of `film` (shared) on `threads` workers; resolves when all are done. */
-export async function renderThreads(job: Omit<TileJob, 'counter'>, threads: number): Promise<void> {
-  const counter = new Int32Array(new SharedArrayBuffer(4));
-  const full: TileJob = { ...job, counter };
-  const url =
-    threads <= 1 || typeof Worker === 'undefined' ? undefined : await workerUrl(import.meta.url);
-  if (url === undefined) {
-    runJob(full);
+/** Whether a worker keeps the process alive: Bun lets us say, a browser ends it with the page. */
+type Hand = Worker & { ref?(): void; unref?(): void };
+
+/** Workers between renders; they do not keep the process alive. */
+const idle: Hand[] = [];
+/** Most of them kept: the crew of a render that does not say how many threads (path-hero.ts). */
+export const IDLE_MOST = 8;
+
+function rest(w: Hand): void {
+  if (idle.length >= IDLE_MOST) {
+    w.terminate();
     return;
   }
-  const runs = Array.from({ length: threads }, () => {
-    const w = new Worker(url);
-    return new Promise<void>((resolve, reject) => {
-      w.onmessage = (e: MessageEvent<string>) => {
-        w.terminate();
-        if (e.data === 'done') resolve();
-        else reject(fail(e.data));
-      };
-      w.onerror = (e: ErrorEvent) => {
-        w.terminate();
-        reject(fail(e.message));
-      };
-      w.postMessage(full);
-    });
+  w.onmessage = null;
+  // One that dies here (its script did not load) must not be hired: it would never answer.
+  w.onerror = () => {
+    const at = idle.indexOf(w);
+    if (at >= 0) idle.splice(at, 1);
+  };
+  w.unref?.();
+  idle.push(w);
+}
+
+function start(url: string): Hand {
+  try {
+    return new Worker(url);
+  } catch (e) {
+    throw fail(e instanceof Error ? e.message : String(e));
+  }
+}
+
+function hire(url: string): Hand {
+  const w = idle.pop() ?? start(url);
+  w.ref?.();
+  return w;
+}
+
+/** Sends `job` to `w`; resolves when `w` has done its share. */
+const runOn = (w: Hand, job: CrewJob): Promise<void> =>
+  new Promise((resolve, reject) => {
+    w.onmessage = (e: MessageEvent<string>) =>
+      e.data === 'done' ? resolve() : reject(fail(e.data));
+    w.onerror = (e: ErrorEvent) => reject(fail(e.message));
+    w.postMessage(job);
   });
-  await Promise.all(runs);
+
+/**
+ * Do the render `prepare` returns on `threads` workers; resolves with it when it is done. New
+ * workers load while `prepare` runs. Its arrays must be in shared memory (shared.ts).
+ */
+export async function renderThreads(threads: number, prepare: () => RenderJob): Promise<RenderJob> {
+  const url =
+    threads <= 1 || typeof Worker === 'undefined' || typeof SharedArrayBuffer === 'undefined'
+      ? undefined
+      : await workerUrl(import.meta.url);
+  if (url === undefined) {
+    const job = prepare();
+    runAlone(stepsOf(job));
+    return job;
+  }
+  const crew: Hand[] = [];
+  let job: RenderJob;
+  let share: CrewJob;
+  try {
+    while (crew.length < threads) crew.push(hire(url));
+    job = prepare();
+    share = { job, crew: crew.length, counters: stepCounters(stepsOf(job).length) };
+  } catch (e) {
+    crew.forEach(rest);
+    throw e;
+  }
+  try {
+    await Promise.all(crew.map((w) => runOn(w, share)));
+  } catch (e) {
+    // The others may be waiting at a step for the one that failed: none of them comes back.
+    for (const w of crew) w.terminate();
+    throw e;
+  }
+  crew.forEach(rest);
+  return job;
 }
 
 const fail = (cause: string): Ts23dError =>

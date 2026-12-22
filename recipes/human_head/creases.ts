@@ -3,7 +3,7 @@
 // moustache; the hairline and beard edge; the collar roll; the tunic folds; the mantle's edge;
 // the brooch. Every region ≤ 3 cm. Anything else QA `connections` finds is a seam to blend.
 
-import { type IntendedCrease, sculptField } from '@developerz.ai/ts23d';
+import { type IntendedCrease, lazyList, sculptField } from '@developerz.ai/ts23d';
 import { cutCreases, torsoCreases } from '../_lib/bust/anatomy-creases.ts';
 import { bustEdits, bustScalp } from '../_lib/bust/bust.ts';
 import { creaseAt, creaseCurve, edgeCreases, ringCreases } from '../_lib/bust/creases.ts';
@@ -109,4 +109,5 @@ function creases(): IntendedCrease[] {
   ];
 }
 
-export const HUMAN_CREASES: readonly IntendedCrease[] = creases();
+// (Made on first read, by a compile: importing the recipe must stay cheap.)
+export const HUMAN_CREASES: readonly IntendedCrease[] = lazyList(creases);

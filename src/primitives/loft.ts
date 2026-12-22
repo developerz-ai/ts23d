@@ -76,6 +76,12 @@ export function loft(o: LoftOptions): Mesh {
         'build every ring with the same vertex count (same `segments` in ringXY)',
       );
     }
+    const bad = r.findIndex((p) => !p.every(Number.isFinite));
+    if (bad >= 0)
+      throw invalid(
+        `loft ring ${i} vertex ${bad} is [${r[bad]?.join(', ')}]`,
+        'pass finite metre positions (guard divisions by zero in the ring builder)',
+      );
   }
   const at = (i: number, k: number): Vec3 => o.rings[i]?.[((k % N) + N) % N] ?? [0, 0, 0];
   const cents = o.rings.map(centroid);

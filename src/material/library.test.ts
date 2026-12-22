@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'bun:test';
 import { DEFAULT_SHEET, type PaintedSheet, paintTrimSheet } from './generator.ts';
 import { MATERIAL_LIBRARY } from './library.ts';
 import { toStripRecipe } from './material-def.ts';
+import { NATURE_LIBRARY } from './nature.ts';
+import { probeGraph } from './tex/graph.ts';
 import { MATERIAL_STRIPS, type MaterialStripId, stripRect } from './trim-sheet.ts';
 
 const SIZE = 512;
@@ -30,6 +32,16 @@ describe('material library', () => {
       expect(() => toStripRecipe(d)).not.toThrow();
       expect(d.sources?.length ?? 0).toBeGreaterThan(0);
     }
+  });
+
+  it('every built-in graph tiles and stays in range (checked here, never at run time)', () => {
+    const graphs = [...Object.values(MATERIAL_LIBRARY), ...Object.values(NATURE_LIBRARY)].filter(
+      (d) => d.graph,
+    );
+    expect(graphs.length).toBeGreaterThan(5);
+    for (const { id, graph, spanMetres, scaleMetres } of graphs)
+      if (graph)
+        expect(() => probeGraph(graph, spanMetres ?? 4, scaleMetres ?? 1, id)).not.toThrow();
   });
 
   it('bare metals are metallic, woods and soft goods are not', () => {

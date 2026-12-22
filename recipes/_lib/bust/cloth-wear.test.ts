@@ -3,7 +3,7 @@
 // LOD0 the goblin's patches and the human's darn are their own fine layers and the seams carry
 // real stitches (D581, D582).
 
-import { describe, expect, it } from 'bun:test';
+import { beforeAll, describe, expect, it } from 'bun:test';
 import { ELF_BUST } from '../../elf_head/build.ts';
 import { outfitLayers as elfLayers } from '../../elf_head/clothes.ts';
 import { GOBLIN_BUST } from '../../goblin_head/build.ts';
@@ -11,6 +11,7 @@ import { outfitLayers as goblinLayers } from '../../goblin_head/clothes.ts';
 import { HUMAN_BUST } from '../../human_head/build.ts';
 import { outfitLayers as humanLayers } from '../../human_head/clothes.ts';
 import { type BustRecipe, bustEdits } from './bust.ts';
+import { BUILD } from './bust-checks.ts';
 import { strayPaint } from './cloth-check.ts';
 import type { Surface } from './kit.ts';
 import type { GarmentLayer } from './layers.ts';
@@ -33,20 +34,25 @@ describe('garment wear', () => {
 });
 
 describe('garment sewing at LOD0', () => {
-  it('fails on patches melted into the garment (D581): each repair is its own fine slab', () => {
-    for (const [name, b, layers, repair] of [
-      ['goblin', GOBLIN_BUST, goblinLayers, 'patches'],
-      ['human', HUMAN_BUST, humanLayers, 'darn'],
-    ] as const) {
-      const all = layers(bustEdits(b, 2, 0).skin, 0);
-      const l = all.find((x) => x.name === repair);
-      expect({ name, cell: (l?.cell[0] ?? 1) <= 0.004 }).toEqual({ name, cell: true });
-    }
-  }, 60_000);
+  let sewn: { readonly name: string; readonly all: GarmentLayer[] }[];
+  beforeAll(() => {
+    sewn = busts.map(([name, b, layers]) => ({
+      name,
+      all: layers(bustEdits(b, 2, 0).skin, 0),
+    }));
+  }, BUILD);
+  for (const [name, repair] of [
+    ['goblin', 'patches'],
+    ['human', 'darn'],
+  ] as const)
+    it(`fails on patches melted into the garment (D581): the ${name}'s ${repair} are a fine slab`, () => {
+      const l = sewn.find((x) => x.name === name)?.all.find((x) => x.name === repair);
+      expect(l?.cell[0] ?? 1).toBeLessThanOrEqual(0.004);
+    });
   it('fails on unsewn garments (D582): every bust carries running stitches', () => {
-    for (const [name, b, layers] of busts) {
-      const l = layers(bustEdits(b, 2, 0).skin, 0).find((x) => x.name === 'stitches');
+    for (const { name, all } of sewn) {
+      const l = all.find((x) => x.name === 'stitches');
       expect({ name, stitches: (l?.edits.length ?? 0) >= 12 }).toEqual({ name, stitches: true });
     }
-  }, 60_000);
+  });
 });

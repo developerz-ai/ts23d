@@ -8,6 +8,7 @@ import {
   type Check,
   defineBodyPlan,
   dmath,
+  lazyList,
   octopusClips,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -110,15 +111,18 @@ export const common_octopus = defineBodyPlan({
     ),
     arcCheck('mantle', ['mantle'], REAL.mantle),
   ],
-  clips: octopusClips(OCTOPUS_PLAN, {
-    arms: ARM_IDS,
-    seed: 1797,
-    mantle: {
-      bones: RIB_NAMES.map((r) => `${r}_0`),
-      skeleton: OCTOPUS_PLAN.bones,
-      axis: PULSE_AXIS,
-    },
-    pulse: MANTLE_BREATH,
-  }),
+  // (Baked on first read, by a compile: importing the recipe must stay cheap.)
+  clips: lazyList(() =>
+    octopusClips(OCTOPUS_PLAN, {
+      arms: ARM_IDS,
+      seed: 1797,
+      mantle: {
+        bones: RIB_NAMES.map((r) => `${r}_0`),
+        skeleton: OCTOPUS_PLAN.bones,
+        axis: PULSE_AXIS,
+      },
+      pulse: MANTLE_BREATH,
+    }),
+  ),
   detail: (ctx, _plan, kit) => octopusDetail(ctx, kit),
 });

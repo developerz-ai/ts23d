@@ -3,12 +3,14 @@ import { type NeuralRequest, Ts23dError } from '../core/index.ts';
 import {
   canonicalJson,
   jobKey,
+  listedModels,
   type NeuralAdapter,
   requestKey,
   runJob,
   taskResult,
 } from './adapter.ts';
 import { mockAdapter } from './mock-adapter.ts';
+import { keepHeaders } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 
 const code = async (p: Promise<unknown>): Promise<string> =>
@@ -109,4 +111,19 @@ describe('job key', () => {
       '{"a":[0.123457,0],"b":1}',
     );
   });
+});
+
+test('a listed model keeps what it is picked and keyed by, whatever the credentials are', () => {
+  keepHeaders({ 'x-api-key': 'weightsSha256' }); // for the whole process: no short or common word
+  const m = {
+    id: 'flux',
+    task: 'image',
+    licence: 'MIT, key weightsSha256',
+    weightsSha256: 'a'.repeat(64),
+  } as const;
+  expect(() => listedModels('http', [{ ...m, weightsSha256: 'weightsSha256' }])).toThrow(
+    /weights hash repeats/,
+  );
+  const [listed] = listedModels('http', [m]);
+  expect(listed).toEqual({ ...m, licence: 'MIT, key …' });
 });

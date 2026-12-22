@@ -6,6 +6,7 @@ import {
   type BodyPlanSpec,
   bodyPlan,
   defineAsset,
+  lazyList,
   type Mesh,
   merge,
   type Vec3,
@@ -95,7 +96,8 @@ export const RIG: CobraRig = {
   tongueBack: mouth.t,
 };
 
-export const CLIPS = cobraClips(RIG, SPEC, dorsalAt);
+// (Baked on first read, by a compile: importing the recipe must stay cheap.)
+export const CLIPS = lazyList(() => cobraClips(RIG, SPEC, dorsalAt));
 const SOURCE = 'https://doi.org/10.5852/ejt.2024.961.2681';
 
 export const king_cobra = defineAsset({

@@ -46,6 +46,20 @@ describe('tree', () => {
     expect(bad({ species: { ...oak, levels: [] }, height: 10 }).fix).toContain('1–3 branch levels');
   });
 
+  it('refuses a spread or dbh that is no length, at every LOD (a negative one built inside out)', () => {
+    for (const lod of [0, 1, 2] as Lod[])
+      for (const [size, says] of [
+        [{ spread: -2 }, 'tree spread is -2'],
+        [{ spread: 0 }, 'tree spread is 0'],
+        [{ dbh: Number.NaN }, 'tree dbh is NaN'],
+        [{ dbh: 0 }, 'tree dbh is 0'],
+        [{ height: Infinity }, 'tree height Infinity'],
+      ] as const)
+        expect(() => compile(asset({ species: 'oak', height: 12, ...size }), { lod })).toThrow(
+          new RegExp(`T3D_RECIPE_INVALID.*${says}`),
+        );
+  });
+
   it('names parts trunk / roots / crown{branches, leaves}; LOD2 drops roots, keeps main limbs', () => {
     const names = (lod: Lod) =>
       compile(asset({ species: 'oak', height: 22 }), { lod }).parts.map((p) => p.name);

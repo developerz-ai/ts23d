@@ -44,6 +44,15 @@ describe('sampler', () => {
     expect(sobol(1, 0)).toBe(0x80000000);
     expect(sobol(2, 0)).toBe(0x40000000);
     expect(sobol(3, 0)).toBe(0xc0000000);
+    // Every bit of an index contributes on its own: f(a ^ b) = f(a) ^ f(b), in all four bytes.
+    for (let dim = 0; dim < 4; dim++)
+      for (const [a, b] of [
+        [1, 6],
+        [0x3300, 0x0044],
+        [0x81234567, 0x10fedcba],
+      ] as const)
+        expect(sobol(a ^ b, dim)).toBe((sobol(a, dim) ^ sobol(b, dim)) >>> 0);
+    expect(sobol(0x80000000, 0)).toBe(1);
     const seen = new Set<number>();
     for (let i = 0; i < 256; i++) seen.add(owen(i << 24, 99) >>> 24);
     expect(seen.size).toBe(256);

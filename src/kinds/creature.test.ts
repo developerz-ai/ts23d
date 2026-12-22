@@ -12,7 +12,7 @@ import {
 import { creatureCreases } from './creature-creases.ts';
 import { pathLength, v3 } from './creature-curve.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import { type CreaturePattern, type CreatureSpec, checkCreature } from './creature-spec.ts';
 
 const C: CreatureSpec['colours'] = {
   coat: [0.3, 0.28, 0.25],
@@ -49,6 +49,15 @@ describe('creature spec: refuses the impossible first', () => {
       [{ face: { muzzle: 2 } }, 'face.muzzle is 2'],
       [{ height: 5 }, 'over 1.6× length'],
       [{ colours: { ...C, iris: undefined as unknown as Vec3 } }, 'colours.iris is missing'],
+      [{ colours: { ...C, coat: '#aabbcc' as unknown as Vec3 } }, "colours.coat is '#aabbcc'"],
+      // biome-ignore lint/suspicious/noSparseArray: a hole is what is tested.
+      [{ colours: { ...C, coat: [0.4, , 0.25] as unknown as Vec3 } }, 'colours.coat is [0.4, '],
+      [{ colours: { ...C, belly: [0.5, Number.NaN, 0.5] } }, 'colours.belly is [0.5, NaN, 0.5]'],
+      [{ pattern: { kind: 'stripes' } as CreaturePattern }, 'pattern.scale is missing'],
+      [
+        { pattern: { kind: 'zebra', scale: 0.1 } as unknown as CreaturePattern },
+        "unknown pattern.kind 'zebra'",
+      ],
     ];
     for (const [patch, says] of bad) {
       const msg = codeOf(() => checkCreature({ ...wolf, ...patch }));

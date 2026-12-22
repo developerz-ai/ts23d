@@ -47,17 +47,28 @@ export interface ChestSection {
 /** The widest cross-section along the ribcage, probed on the trunk field. */
 export function chestSection(b: Bones, f: Field = trunkField(b)): ChestSection {
   const rib = b.trunk[0];
-  if (!rib) return { depth: 0, width: 0, ratio: 0, swell: 0 };
   const step = b.height / 1000;
+  if (!rib || !(step > 0)) return { depth: 0, width: 0, ratio: 0, swell: 0 };
+  // `exit`'s steps, and how many of them the widest line so far stayed inside the trunk.
+  const ts = [0];
+  while ((ts.at(-1) ?? 0) < b.height) ts.push((ts.at(-1) ?? 0) + step);
+  let reached = 0;
   let best = { width: 0, depth: 0 };
   for (let i = 0; i <= 16; i++) {
     const x = rib.at[0] + rib.r[0] * (-0.8 + 1.6 * (i / 16));
-    let half = 0;
+    const before = reached;
     for (let j = 0; j <= 40; j++) {
       const z = rib.at[2] + rib.r[2] * (-0.9 + 1.8 * (j / 40));
-      half = Math.max(half, exit(f, [x, 0, z], [0, 1, 0], b.height, step));
+      const inside = (k: number): boolean => k < ts.length - 1 && f([x, ts[k] ?? 0, z]) < 0;
+      // Only a line inside at every step up to the widest can beat it: most fail at the last.
+      let k = reached;
+      while (k >= 0 && inside(k)) k--;
+      if (k >= 0) continue;
+      do reached++;
+      while (inside(reached));
     }
-    if (2 * half <= best.width) continue;
+    if (reached === before) continue;
+    const half = ts[reached] ?? 0;
     const c: Vec3 = [x, 0, rib.at[2]];
     const depth = exit(f, c, [0, 0, 1], b.height, step) + exit(f, c, [0, 0, -1], b.height, step);
     best = { width: 2 * half, depth };

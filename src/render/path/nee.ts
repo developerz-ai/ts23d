@@ -4,6 +4,7 @@
 // shadow.ts), and the power-heuristic MIS weight against the BSDF's own pdf. `escaped` is the other half: radiance a BSDF-sampled ray finds in the sky.
 
 import { evalBsdf, type Lobes } from './bsdf.ts';
+import { put3 } from './frame.ts';
 import { evalHair } from './hair.ts';
 import { inDisc, type Sky, sampleSky, sampleSun, skyAt, skyPdf, sunPdf } from './sky.ts';
 import { origin, type Surf } from './surf.ts';
@@ -17,7 +18,7 @@ const tr = new Float64Array(3);
 
 /** Whether light from `dir` reaches `o`; its transmittance is then in `tr`. */
 function lit(w: World, o: ArrayLike<number>, dir: ArrayLike<number>): boolean {
-  tr.fill(1);
+  put3(tr, 1, 1, 1);
   return !(floorT(w, o, dir) < Infinity) && w.pass(o, dir, tr);
 }
 

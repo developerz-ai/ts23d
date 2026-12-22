@@ -32,47 +32,66 @@ function directions(): Uint32Array[] {
 
 const DIR = directions();
 
-/** Unscrambled Sobol value (32-bit fixed point) of `index` in dimension 0..3. */
-export function sobol(index: number, dim: number): number {
-  const v = DIR[dim] ?? DIR[0];
-  let x = 0;
-  let i = index >>> 0;
-  for (let b = 0; i !== 0; b++, i >>>= 1) if (i & 1) x ^= v?.[b] ?? 0;
-  return x >>> 0;
-}
+// Everything below works in signed 32-bit integers (same bits as unsigned, no detour through doubles
+// for values above 2³¹); only what leaves the module is made unsigned.
 
 function reverse(x: number): number {
-  let v = x >>> 0;
-  v = ((v >>> 1) & 0x55555555) | ((v & 0x55555555) << 1);
+  let v = ((x >>> 1) & 0x55555555) | ((x & 0x55555555) << 1);
   v = ((v >>> 2) & 0x33333333) | ((v & 0x33333333) << 2);
   v = ((v >>> 4) & 0x0f0f0f0f) | ((v & 0x0f0f0f0f) << 4);
   v = ((v >>> 8) & 0x00ff00ff) | ((v & 0x00ff00ff) << 8);
-  return ((v >>> 16) | (v << 16)) >>> 0;
+  return (v >>> 16) | (v << 16);
 }
+
+/**
+ * Sobol values bit-reversed (the order the scramble wants them in), folded per index byte: entry
+ * (dim · 4 + byte) · 256 + value is the XOR of the direction numbers of that byte's set bits. A
+ * shuffled index has about 16 of its 32 bits set, so four look-ups stand in for a 32-step loop.
+ */
+const FLIPPED = ((): Int32Array => {
+  const t = new Int32Array(4 * 4 * 256);
+  for (let d = 0; d < 4; d++)
+    for (let b = 0; b < BITS; b++) {
+      const row = (d * 4 + (b >> 3)) * 256;
+      const v = reverse(DIR[d]?.[b] ?? 0);
+      for (let i = 0; i < 256; i++) if ((i >> (b & 7)) & 1) t[row + i] = (t[row + i] ?? 0) ^ v;
+    }
+  return t;
+})();
+
+function flipped(index: number, dim: number): number {
+  const t = dim * 1024;
+  return (
+    (FLIPPED[t + (index & 255)] ?? 0) ^
+    (FLIPPED[t + 256 + ((index >>> 8) & 255)] ?? 0) ^
+    (FLIPPED[t + 512 + ((index >>> 16) & 255)] ?? 0) ^
+    (FLIPPED[t + 768 + (index >>> 24)] ?? 0)
+  );
+}
+
+/** Unscrambled Sobol value (32-bit fixed point) of `index` in dimension 0..3. */
+export const sobol = (index: number, dim: number): number => reverse(flipped(index, dim)) >>> 0;
 
 /** Laine–Karras style permutation: each bit flips depending only on the bits below it. */
 function lk(x: number, seed: number): number {
-  let v = (x + seed) >>> 0;
-  v = (v ^ Math.imul(v, 0x6c50b47c)) >>> 0;
-  v = (v ^ Math.imul(v, 0xb82f1e52)) >>> 0;
-  v = (v ^ Math.imul(v, 0xc7afe638)) >>> 0;
-  v = (v ^ Math.imul(v, 0x8d22f6e6)) >>> 0;
-  return v;
+  let v = (x + seed) | 0;
+  v ^= Math.imul(v, 0x6c50b47c);
+  v ^= Math.imul(v, 0xb82f1e52);
+  v ^= Math.imul(v, 0xc7afe638);
+  return v ^ Math.imul(v, 0x8d22f6e6);
 }
 
 /** Nested uniform (Owen) scramble of a 32-bit fixed-point value. */
-export const owen = (x: number, seed: number): number => reverse(lk(reverse(x), seed));
+export const owen = (x: number, seed: number): number => reverse(lk(reverse(x), seed)) >>> 0;
 
 /** 32-bit integer hash (lowbias32): decorrelates pixel and dimension seeds. */
-export function hash(x: number): number {
-  let v = x >>> 0;
-  v = Math.imul(v ^ (v >>> 16), 0x7feb352d) >>> 0;
-  v = Math.imul(v ^ (v >>> 15), 0x846ca68b) >>> 0;
-  return (v ^ (v >>> 16)) >>> 0;
+function hash(x: number): number {
+  let v = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
+  return v ^ (v >>> 16);
 }
 
-export const hashPair = (a: number, b: number): number =>
-  hash((a ^ Math.imul(hash(b), 0x9e3779b9)) >>> 0);
+const hashPair = (a: number, b: number): number => hash(a ^ Math.imul(hash(b), 0x9e3779b9));
 
 const INV = 1 / 4294967296;
 
@@ -82,10 +101,10 @@ const INV = 1 / 4294967296;
  */
 export function sample4(seed: number, group: number, index: number, out: Float64Array): void {
   const s = hashPair(seed, group);
-  const i = owen(index >>> 0, s);
-  for (let d = 0; d < 4; d++) out[d] = owen(sobol(i, d), hashPair(s, d + 1)) * INV;
+  const i = reverse(lk(reverse(index), s));
+  for (let d = 0; d < 4; d++) out[d] = (reverse(lk(flipped(i, d), hashPair(s, d + 1))) >>> 0) * INV;
 }
 
 /** The seed of pixel (x, y) in an image `width` wide (plus a render-wide salt). */
 export const pixelSeed = (x: number, y: number, width: number, salt = 0): number =>
-  hashPair(y * width + x, salt);
+  hashPair(y * width + x, salt) >>> 0;

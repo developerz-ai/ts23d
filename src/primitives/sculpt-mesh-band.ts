@@ -28,13 +28,20 @@ export function unsignedBand(
     for (let a = 0; a < 3; a++) tri[i * 3 + a] = pos[(indices[i] ?? 0) * 3 + a] ?? 0;
   const dist = new Float32Array(total).fill(band);
   const near = new Int32Array(total).fill(-1);
-  const px = (id: number): number => org[0] + (id % nx) * cell;
-  const py = (id: number): number => org[1] + (Math.floor(id / nx) % ny) * cell;
-  const pz = (id: number): number => org[2] + Math.floor(id / (nx * ny)) * cell;
-  const test = (id: number, t: number): boolean => {
+  /** Triangle t as a candidate for grid point (i, j, k): kept when it is the closest so far. */
+  const test = (i: number, j: number, k: number, t: number): boolean => {
+    const id = i + nx * (j + ny * k);
+    const d2 = pointTriangle(
+      org[0] + i * cell,
+      org[1] + j * cell,
+      org[2] + k * cell,
+      tri,
+      t * 9,
+      null,
+    );
     // Compared as stored (float32): two near-equal candidates could otherwise swap forever, each
     // looking smaller than the other's rounded value (D56).
-    const d = Math.fround(Math.sqrt(pointTriangle(px(id), py(id), pz(id), tri, t * 9, null)));
+    const d = Math.fround(Math.sqrt(d2));
     if (d < (dist[id] ?? band) && d < band) {
       dist[id] = d;
       near[id] = t;
@@ -42,47 +49,43 @@ export function unsignedBand(
     }
     return false;
   };
+  const lo = [0, 0, 0];
+  const hi = [0, 0, 0];
   for (let t = 0; t < nt; t++) {
-    const r = [0, 1, 2].map((a) => {
-      const xs = [tri[t * 9 + a] ?? 0, tri[t * 9 + 3 + a] ?? 0, tri[t * 9 + 6 + a] ?? 0];
+    for (let a = 0; a < 3; a++) {
+      const x0 = tri[t * 9 + a] ?? 0;
+      const x1 = tri[t * 9 + 3 + a] ?? 0;
+      const x2 = tri[t * 9 + 6 + a] ?? 0;
       const o = org[a] ?? 0;
-      const n = dims[a] ?? 1;
-      return [
-        Math.max(0, Math.floor((Math.min(...xs) - cell - o) / cell)),
-        Math.min(n - 1, Math.ceil((Math.max(...xs) + cell - o) / cell)),
-      ] as const;
-    });
-    const [[i0, i1], [j0, j1], [k0, k1]] = r as unknown as [
-      [number, number],
-      [number, number],
-      [number, number],
-    ];
-    for (let k = k0; k <= k1; k++)
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) test(i + nx * (j + ny * k), t);
+      lo[a] = Math.max(0, Math.floor((Math.min(x0, x1, x2) - cell - o) / cell));
+      hi[a] = Math.min((dims[a] ?? 1) - 1, Math.ceil((Math.max(x0, x1, x2) + cell - o) / cell));
+    }
+    for (let k = lo[2] ?? 0; k <= (hi[2] ?? 0); k++)
+      for (let j = lo[1] ?? 0; j <= (hi[1] ?? 0); j++)
+        for (let i = lo[0] ?? 0; i <= (hi[0] ?? 0); i++) test(i, j, k, t);
   }
   let front: number[] = [];
   for (let id = 0; id < total; id++) if ((near[id] ?? -1) >= 0) front.push(id);
   const queued = new Uint8Array(total);
   while (front.length > 0) {
     const next: number[] = [];
+    const offer = (i: number, j: number, k: number, t: number): void => {
+      const id = i + nx * (j + ny * k);
+      if (near[id] === t || !test(i, j, k, t) || queued[id]) return;
+      queued[id] = 1;
+      next.push(id);
+    };
     for (const id of front) {
       const t = near[id] ?? -1;
       const i = id % nx;
       const j = Math.floor(id / nx) % ny;
       const k = Math.floor(id / (nx * ny));
-      const nb = [
-        i > 0 ? id - 1 : -1,
-        i < nx - 1 ? id + 1 : -1,
-        j > 0 ? id - nx : -1,
-        j < ny - 1 ? id + nx : -1,
-        k > 0 ? id - nx * ny : -1,
-        k < nz - 1 ? id + nx * ny : -1,
-      ];
-      for (const n of nb)
-        if (n >= 0 && near[n] !== t && test(n, t) && !queued[n]) {
-          queued[n] = 1;
-          next.push(n);
-        }
+      if (i > 0) offer(i - 1, j, k, t);
+      if (i < nx - 1) offer(i + 1, j, k, t);
+      if (j > 0) offer(i, j - 1, k, t);
+      if (j < ny - 1) offer(i, j + 1, k, t);
+      if (k > 0) offer(i, j, k - 1, t);
+      if (k < nz - 1) offer(i, j, k + 1, t);
     }
     for (const id of next) queued[id] = 0;
     front = next;

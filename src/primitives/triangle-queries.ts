@@ -45,17 +45,19 @@ export function pointTriangle(
   const vc = d1 * d4 - d3 * d2;
   const vb = d5 * d2 - d1 * d6;
   const va = d3 * d6 - d5 * d4;
-  if (d1 <= 0 && d2 <= 0) [u, v] = [0, 0];
-  else if (d3 >= 0 && d4 <= d3) [u, v] = [1, 0];
-  else if (d6 >= 0 && d5 <= d6) [u, v] = [0, 1];
-  else if (vc <= 0 && d1 >= 0 && d3 <= 0) [u, v] = [d1 / (d1 - d3), 0];
-  else if (vb <= 0 && d2 >= 0 && d6 <= 0) [u, v] = [0, d2 / (d2 - d6)];
+  if (d1 <= 0 && d2 <= 0) {
+    // Vertex a: u = v = 0.
+  } else if (d3 >= 0 && d4 <= d3) u = 1;
+  else if (d6 >= 0 && d5 <= d6) v = 1;
+  else if (vc <= 0 && d1 >= 0 && d3 <= 0) u = d1 / (d1 - d3);
+  else if (vb <= 0 && d2 >= 0 && d6 <= 0) v = d2 / (d2 - d6);
   else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    [u, v] = [1 - w, w];
+    v = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    u = 1 - v;
   } else {
     const den = 1 / (va + vb + vc);
-    [u, v] = [vb * den, vc * den];
+    u = vb * den;
+    v = vc * den;
   }
   const qx = ax + abx * u + acx * v;
   const qy = ay + aby * u + acy * v;
@@ -65,7 +67,10 @@ export function pointTriangle(
     out[1] = qy;
     out[2] = qz;
   }
-  return dmath.pow(px - qx, 2) + dmath.pow(py - qy, 2) + dmath.pow(pz - qz, 2);
+  const dx = px - qx;
+  const dy = py - qy;
+  const dz = pz - qz;
+  return dx * dx + dy * dy + dz * dz;
 }
 
 /** Signed solid angle of triangle (a, b, c) seen from p, over 4π. */

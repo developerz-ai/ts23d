@@ -12,7 +12,9 @@ import type { Mesh, Vec3 } from '../core/index.ts';
 import type { StripId } from '../material/index.ts';
 import { invalid } from './check.ts';
 import { editBounds, isAdd, type SculptEdit } from './sculpt-edit.ts';
-import { compile, fold, lipschitzExtra } from './sculpt-tree.ts';
+import { fullList } from './sculpt-fold.ts';
+import { prunedFold } from './sculpt-prune.ts';
+import { compile, declaredSlope, lipschitzExtra } from './sculpt-tree.ts';
 import { sdf } from './sdf.ts';
 import type { DetailRegion } from './sdf-detail.ts';
 import type { BlendKernel, Field } from './sdf-ops.ts';
@@ -32,7 +34,10 @@ export interface SculptField {
   readonly colorAt: (p: Vec3) => Vec3;
   /** Edits' bounds grown by their blend radii. */
   readonly bounds: readonly [Vec3, Vec3];
-  /** Upper bound on |∇field|: 1.25 (shapes) plus every stroke's declared cost. */
+  /**
+   * The slope to mesh it at: 1.25, or the steepest a field edit declares, plus the strokes' declared
+   * cost where most overlap. No proof: a field edit that declares no `lipschitz` may be steeper.
+   */
   readonly lipschitz: number;
 }
 
@@ -69,18 +74,20 @@ export function sculptField(
       hi[k] = Math.max(hi[k] ?? 0, b[k] ?? 0);
     }
   }
+  const bounds: readonly [Vec3, Vec3] = [
+    [lo[0] ?? 0, lo[1] ?? 0, lo[2] ?? 0],
+    [hi[0] ?? 0, hi[1] ?? 0, hi[2] ?? 0],
+  ];
+  const value = prunedFold(fullList(nodes, o.color), bounds);
   return {
-    field: (p) => fold(nodes, p, null, o.color),
+    field: (p) => value(p, null),
     colorAt: (p) => {
-      fold(nodes, p, rgb, o.color);
+      value(p, rgb);
       return [rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0];
     },
-    bounds: [
-      [lo[0] ?? 0, lo[1] ?? 0, lo[2] ?? 0],
-      [hi[0] ?? 0, hi[1] ?? 0, hi[2] ?? 0],
-    ],
-    // sdf's default for near-exact fields; strokes add their declared cost on top.
-    lipschitz: 1.25 + lipschitzExtra(nodes),
+    bounds,
+    // sdf's default for near-exact fields, or what a field says of itself; strokes add to it.
+    lipschitz: Math.max(1.25, declaredSlope(edits)) + lipschitzExtra(nodes),
   };
 }
 

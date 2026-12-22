@@ -6,7 +6,7 @@
 // locks. Every region ≤ 3 cm.
 
 import type { IntendedCrease } from '@developerz.ai/ts23d';
-import { dmath } from '@developerz.ai/ts23d';
+import { dmath, lazyList } from '@developerz.ai/ts23d';
 import { creaseAt, creaseCurve, ringCreases } from '../_lib/bust/creases.ts';
 import { add, cross, mul, norm, spline, sub, type V } from '../_lib/bust/kit.ts';
 import { skullCreases } from '../_lib/face/skull-creases.ts';
@@ -243,4 +243,9 @@ function bunRing(): V[] {
   });
 }
 
-export const ORC_CREASES: readonly IntendedCrease[] = [...head(), ...bust(), ...gear()];
+// (Made on first read, by a compile: importing the recipe must stay cheap.)
+export const ORC_CREASES: readonly IntendedCrease[] = lazyList(() => [
+  ...head(),
+  ...bust(),
+  ...gear(),
+]);

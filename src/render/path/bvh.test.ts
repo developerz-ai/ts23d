@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'bun:test';
 import { dmath } from '../../core/index.ts';
 import { newHit, PathBvh } from './bvh.ts';
+import { buildBvh } from './bvh-build.ts';
 
 /** A deterministic soup of n small triangles in the unit cube (LCG, no Math.random). */
 function soup(n: number): { p: Float32Array; i: Uint32Array } {
@@ -50,7 +51,7 @@ function brute(p: Float32Array, o: number[], d: number[]): number {
 
 describe('PathBvh', () => {
   const { p, i } = soup(2000);
-  const bvh = new PathBvh(p, i);
+  const bvh = new PathBvh(buildBvh(p, i));
 
   it('reports a miss for a ray that passes every triangle', () => {
     const h = newHit();
@@ -75,7 +76,7 @@ describe('PathBvh', () => {
 
   it('skips hits the filter rejects and respects tmax', () => {
     const tri = new Float32Array([0, -1, -1, 0, 1, -1, 0, 0, 1, 1, -1, -1, 1, 1, -1, 1, 0, 1]);
-    const two = new PathBvh(tri, new Uint32Array([0, 1, 2, 3, 4, 5]));
+    const two = new PathBvh(buildBvh(tri, new Uint32Array([0, 1, 2, 3, 4, 5])));
     const h = newHit();
     expect(two.closest([-1, 0, 0], [1, 0, 0], Infinity, h)).toBe(true);
     expect(h.tri).toBe(0);
@@ -87,8 +88,77 @@ describe('PathBvh', () => {
     expect(two.occluded([-1, 0, 0], [1, 0, 0], 1.5)).toBe(true);
   });
 
+  it('hits an edge that lies in the face of its own box, along the ray (0 ÷ 0 in the slab test)', () => {
+    const tri = new Float32Array([0, -1, 0, 0, 1, 0, 1, 0, 0]);
+    const one = new PathBvh(buildBvh(tri, new Uint32Array([0, 1, 2])));
+    const h = newHit();
+    expect(one.closest([0, 0, 1], [0, 0, -1], Infinity, h)).toBe(true);
+    expect(h.t).toBe(1);
+    expect(one.occluded([0, 0, 1], [0, 0, -1], Infinity)).toBe(true);
+  });
+
+  it('answers a tie with the first triangle in tree order, from either side', () => {
+    // Every triangle twice, at the same place: whichever child is nearer, slot order decides.
+    const { p: q } = soup(400);
+    const both = new Float32Array(q.length * 2);
+    both.set(q);
+    both.set(q, q.length);
+    const data = buildBvh(
+      both,
+      new Uint32Array(both.length / 3).map((_, j) => j),
+    );
+    const slotOf = new Map(Array.from(data.id, (t, slot) => [t, slot]));
+    const twice = new PathBvh(data);
+    const h = newHit();
+    let hits = 0;
+    for (let k = 0; k < 400; k++) {
+      const way = k % 2 ? 1 : -1;
+      const o = [0.5 - 2 * way, (k % 20) / 20 + 0.02, Math.floor(k / 20) / 20 + 0.02];
+      if (!twice.closest(o, [way, 0, 0], Infinity, h)) continue;
+      hits++;
+      const twin = (h.tri + 400) % 800;
+      expect(slotOf.get(h.tri) ?? Infinity).toBeLessThan(slotOf.get(twin) ?? -1);
+    }
+    expect(hits).toBeGreaterThan(100);
+  });
+
+  // A face that lies in the studio floor: `tmax` is the distance to the floor's plane, a rounding
+  // before or after the start of the face's flat box. Past `tmax` there is nothing, however close.
+  it('never opens a box that starts past tmax, once or with a twin that ties', () => {
+    const face = [-3, -3, 0.7, 3, -3, 0.7, 0, 4, 0.7];
+    for (const copies of [1, 2]) {
+      const p = new Float32Array(Array.from({ length: copies }, () => face).flat());
+      const flat = new PathBvh(
+        buildBvh(
+          p,
+          new Uint32Array(copies * 3).map((_, j) => j),
+        ),
+      );
+      const plane = p[2] ?? 0;
+      let past = 0;
+      let kept = 0;
+      for (let k = 0; k < 500; k++) {
+        const o = [(k % 23) / 23, (k % 19) / 19, 1.1 + k * 0.0137];
+        const d = [0.013 * (k % 7), 0.017 * (k % 5), -1 + 0.0009 * k];
+        const tmax = (plane - (o[2] ?? 0)) / (d[2] ?? 0);
+        const start = (plane - (o[2] ?? 0)) * (1 / (d[2] ?? 0));
+        const h = newHit();
+        const found = flat.closest(o, d, tmax, h);
+        if (start > tmax) {
+          past++;
+          expect([k, found, flat.occluded(o, d, tmax)]).toEqual([k, false, false]);
+        } else if (found) {
+          kept++;
+          expect(h.t).toBeLessThan(tmax);
+        }
+      }
+      expect(past).toBeGreaterThan(20);
+      expect(kept).toBeGreaterThan(20);
+    }
+  });
+
   it('builds over an empty scene', () => {
-    const empty = new PathBvh(new Float32Array(0), new Uint32Array(0));
+    const empty = new PathBvh(buildBvh(new Float32Array(0), new Uint32Array(0)));
     expect(empty.closest([0, 0, 0], [1, 0, 0], Infinity, newHit())).toBe(false);
   });
 });

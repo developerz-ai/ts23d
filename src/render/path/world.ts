@@ -1,4 +1,4 @@
-// Everything the path tracer reads, built once per render: the packed scene, its BVH, the trim
+// Everything the path tracer reads, built once per render: the packed scene, its BVH's arrays, the trim
 // sheet's mip chains, each triangle's class (classes.ts) and texture mip (its footprint in the
 // camera, as the raster's visibility buffer picks it), the analytic studio floor, ray epsilons,
 // the camera's alpha test (cutout cards drop out where their texel is under the cut; the
@@ -12,14 +12,16 @@ import { type SheetTextures, sample } from '../texture.ts';
 import { setAlpha } from '../texture-sets.ts';
 import { footprintMip } from '../vis-buffer.ts';
 import { type HitFilter, PathBvh } from './bvh.ts';
+import { type BvhData, buildBvh } from './bvh-build.ts';
 import { CLS, triangleClasses } from './classes.ts';
 import { strandTangents } from './hair.ts';
 import { type ShadowPass, shadowPass } from './shadow.ts';
 import type { Sky } from './sky.ts';
 
-/** The plain (cloneable, shareable) part of a world: no BVH, no closures. */
+/** The plain (cloneable, shareable) part of a world: numbers and arrays, no closures. */
 export interface WorldData {
   readonly scene: Scene;
+  readonly tree: BvhData;
   readonly tex: SheetTextures;
   readonly cls: Uint8Array;
   readonly mip: Uint8Array;
@@ -58,32 +60,43 @@ function cameraMips(s: Scene, cam: PerspectiveCamera, size: number, cls: Uint8Ar
   const out = new Uint8Array(s.triangles).fill(2);
   const P = s.positions;
   const U = s.uvs;
+  const I = s.indices;
+  // Each vertex projected once: screen x, y and view depth.
+  const Q = new Float64Array(P.length);
+  for (let i = 0; i < P.length; i += 3)
+    Q.set(project(cam, P[i] ?? 0, P[i + 1] ?? 0, P[i + 2] ?? 0), i);
   for (let t = 0; t < s.triangles; t++) {
-    const v = [0, 1, 2].map((k) => s.indices[t * 3 + k] ?? 0);
-    const q = v.map((i) => project(cam, P[i * 3] ?? 0, P[i * 3 + 1] ?? 0, P[i * 3 + 2] ?? 0));
-    const [a, b, c] = q;
-    if (!a || !b || !c || a[2] <= 1e-4 || b[2] <= 1e-4 || c[2] <= 1e-4) continue;
-    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    if (Math.abs(area) < 1e-12) continue;
-    const [i0, i1, i2] = v as [number, number, number];
-    const cut = cls[t] === CLS.hair || cls[t] === CLS.foliage;
+    const a = I[t * 3] ?? 0;
+    const b = I[t * 3 + 1] ?? 0;
+    const c = I[t * 3 + 2] ?? 0;
+    if (!((Q[a * 3 + 2] ?? 0) > 1e-4 && (Q[b * 3 + 2] ?? 0) > 1e-4 && (Q[c * 3 + 2] ?? 0) > 1e-4))
+      continue;
+    const ax = Q[a * 3] ?? 0;
+    const ay = Q[a * 3 + 1] ?? 0;
+    const sx1 = (Q[b * 3] ?? 0) - ax;
+    const sy1 = (Q[b * 3 + 1] ?? 0) - ay;
+    const sx2 = (Q[c * 3] ?? 0) - ax;
+    const sy2 = (Q[c * 3 + 1] ?? 0) - ay;
+    if (Math.abs(sx1 * sy2 - sy1 * sx2) < 1e-12) continue;
+    const ua = U[a * 2] ?? 0;
+    const va = U[a * 2 + 1] ?? 0;
     out[t] = footprintMip(
-      b[0] - a[0],
-      b[1] - a[1],
-      c[0] - a[0],
-      c[1] - a[1],
-      (U[i1 * 2] ?? 0) - (U[i0 * 2] ?? 0),
-      (U[i1 * 2 + 1] ?? 0) - (U[i0 * 2 + 1] ?? 0),
-      (U[i2 * 2] ?? 0) - (U[i0 * 2] ?? 0),
-      (U[i2 * 2 + 1] ?? 0) - (U[i0 * 2 + 1] ?? 0),
+      sx1,
+      sy1,
+      sx2,
+      sy2,
+      (U[b * 2] ?? 0) - ua,
+      (U[b * 2 + 1] ?? 0) - va,
+      (U[c * 2] ?? 0) - ua,
+      (U[c * 2 + 1] ?? 0) - va,
       s.sets[(s.texSet[t] ?? 0) - 1]?.size ?? size,
-      cut,
+      cls[t] === CLS.hair || cls[t] === CLS.foliage,
     );
   }
   return out;
 }
 
-/** Scene, classes, mips and constants of a render (what a worker needs to rebuild the world). */
+/** Scene, tree, classes, mips and constants of a render: what a worker needs to assemble the world. */
 export function worldData(
   asset: CompiledAsset,
   cam: PerspectiveCamera,
@@ -95,6 +108,7 @@ export function worldData(
   const extent = Math.max(...scene.max.map((m, k) => m - (scene.min[k] ?? 0)), 1e-3);
   return {
     scene,
+    tree: buildBvh(scene.positions, scene.indices),
     tex,
     cls,
     mip: cameraMips(scene, cam, tex.size, cls),
@@ -108,7 +122,7 @@ export function worldData(
   };
 }
 
-/** The world from its data: the BVH, the camera's alpha test and the shadow-ray query. */
+/** The world from its data: the BVH's queries, the camera's alpha test and the shadow-ray query. */
 export function assemble(d: WorldData): World {
   const { scene, cls, mip, tex } = d;
   const texel = new Float32Array(4);
@@ -128,7 +142,7 @@ export function assemble(d: WorldData): World {
     sample(tex.albedo, mip[t] ?? 0, u, w, texel);
     return (texel[3] ?? 1) >= ALPHA_CUT;
   };
-  const bvh = new PathBvh(scene.positions, scene.indices);
+  const bvh = new PathBvh(d.tree);
   return { ...d, bvh, camHit: opaqueAt, pass: shadowPass(bvh, scene, tex, cls, opaqueAt) };
 }
 

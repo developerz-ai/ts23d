@@ -122,10 +122,15 @@ export function faceBox(s: Skull): [Vec3, Vec3] {
 }
 
 /** Weight 1 deep inside `box`, 0 at its walls, smooth over `margin`. */
-function inBox(p: Vec3, box: readonly [Vec3, Vec3], margin: number): number {
-  let d = Infinity;
-  for (let a = 0; a < 3; a++)
-    d = Math.min(d, (p[a] ?? 0) - (box[0][a] ?? 0), (box[1][a] ?? 0) - (p[a] ?? 0));
+function inBox(p: Vec3, [lo, hi]: readonly [Vec3, Vec3], margin: number): number {
+  const d = Math.min(
+    p[0] - lo[0],
+    hi[0] - p[0],
+    p[1] - lo[1],
+    hi[1] - p[1],
+    p[2] - lo[2],
+    hi[2] - p[2],
+  );
   const t = Math.min(1, Math.max(0, d / margin));
   return t * t * (3 - 2 * t);
 }

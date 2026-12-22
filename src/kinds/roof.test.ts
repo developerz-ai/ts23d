@@ -55,6 +55,15 @@ function volume(m: Mesh): number {
 }
 
 describe('roof', () => {
+  it('refuses a type, ridge or low side it does not know, naming the ones it does', () => {
+    const typo = invalid(() => roofMesh({ ...base, type: 'gabled' as RoofType }));
+    expect(typo.message).toContain("roof type 'gabled'");
+    expect(typo.fix).toContain('gambrel');
+    expect(invalid(() => roofMesh({ ...base, ridge: 'z' as 'x' })).message).toContain("ridge 'z'");
+    const shed = invalid(() => roofMesh({ ...base, type: 'shed', low: 'north' as 'front' }));
+    expect(shed.message).toContain("low 'north'");
+  });
+
   it('names the rake when the rake is wrong, and refuses a chimney off the walls or below the slope', () => {
     for (const rake of [-1, Number.NaN, 5]) {
       const e = invalid(() => roofMesh({ ...base, rake }));

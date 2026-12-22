@@ -216,16 +216,19 @@ export function triBvh(mesh: Mesh): TriBvh {
           if (d2 < best) {
             best = d2;
             bestTri = O[k] ?? -1;
-            if (out) [out[0], out[1], out[2]] = [q[0] ?? 0, q[1] ?? 0, q[2] ?? 0];
+            if (out) {
+              out[0] = q[0] ?? 0;
+              out[1] = q[1] ?? 0;
+              out[2] = q[2] ?? 0;
+            }
           }
         }
         continue;
       }
       // Nearer child last, so it is searched first.
-      const [near, far] =
-        boxD2(a, p[0], p[1], p[2]) <= boxD2(b, p[0], p[1], p[2]) ? [a, b] : [b, a];
-      stack[sp++] = far;
-      stack[sp++] = near;
+      const first = boxD2(a, p[0], p[1], p[2]) <= boxD2(b, p[0], p[1], p[2]);
+      stack[sp++] = first ? b : a;
+      stack[sp++] = first ? a : b;
     }
     return Math.sqrt(best);
   };

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createRng, Ts23dError } from '../core/index.ts';
+import { createRng, type Mesh, Ts23dError } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { poissonRoots } from './hair-roots.ts';
 
@@ -36,6 +36,16 @@ describe('poissonRoots at high density', () => {
         () => false,
       ),
     ).toEqual(free);
+  });
+
+  test('ends on a scalp so far out that a cell number has no next one', () => {
+    const e = 2e-6;
+    const tiny: Mesh = {
+      ...box({ size: [1, 1, 1], color: [1, 1, 1] }),
+      positions: Float32Array.of(17_179_869_184, 0, 0, 17_179_869_184, e, 0, 17_179_869_184, 0, e),
+      indices: Uint32Array.of(0, 1, 2),
+    };
+    expect(poissonRoots(tiny, () => 1e12, createRng(1)).length).toBeGreaterThan(0);
   });
 
   test('the cap leaves a zone under it untouched', () => {

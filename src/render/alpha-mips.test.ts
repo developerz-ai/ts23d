@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 import type { PaintedSheet } from '../material/index.ts';
 import { ALPHA_CUT, alphaCoverage } from './alpha-mips.ts';
-import { type Mip, sheetTextures } from './texture.ts';
+import type { Mip } from './mips.ts';
+import { sheetTextures } from './texture.ts';
 
 /** A size² sheet of scattered 1-px dark strands on white at 40% alpha coverage. */
 function strands(size: number): PaintedSheet {

@@ -100,13 +100,29 @@ export function checkBeautyOptions(o: Raw): CheckedBeauty {
     `supersample ${v.supersample} is not 1, 2, 3 or 4`,
     'use supersample: 2 (4 samples per pixel)',
   );
-  if (o.window)
+  if (o.window) {
+    need(
+      Number.isFinite(o.window.x) && Number.isFinite(o.window.y),
+      `window centre ${o.window.x}, ${o.window.y} is not two numbers`,
+      'pass the centre as fractions of the shot: window: { x: 0.5, y: 0.5, zoom: 2 }',
+    );
     need(
       Number.isFinite(o.window.zoom) && o.window.zoom >= 1 && o.window.zoom <= 64,
       `window zoom ${o.window.zoom} is outside 1…64`,
       'zoom into the shot with window: { x, y, zoom } and 1 ≤ zoom ≤ 64',
     );
+  }
   return o.eye && o.target ? { ...v, eye: o.eye, target: o.target } : v;
+}
+
+/** `v`, refused unless it is a whole number of pixels in lo…hi; `name` is the option's. */
+export function checkPixels(name: string, v: number, lo: number, hi: number, fix: string): number {
+  need(
+    Number.isInteger(v) && v >= lo && v <= hi,
+    `${name} ${v} is not an integer in ${lo}…${hi} pixels`,
+    fix,
+  );
+  return v;
 }
 
 /** Parse a `WxH` size flag ("1600x900"). */

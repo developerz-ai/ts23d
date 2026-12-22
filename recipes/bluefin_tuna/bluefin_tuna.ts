@@ -7,6 +7,7 @@ import {
   bodyPlan,
   defineAsset,
   dmath,
+  lazyList,
   type Mesh,
   merge,
   swimClips,
@@ -84,12 +85,15 @@ export const SPEC: BodyPlanSpec = {
 
 export const PLAN: BodyPlan = bodyPlan(SPEC);
 
-export const CLIPS = swimClips(PLAN, {
-  chain: 'spine',
-  preset: 'tuna',
-  caudal: ['caudal_upper', 'caudal_lower'],
-  pectoral: ['pectoral_l', 'pectoral_r'],
-});
+// (Baked on first read, by a compile: importing the recipe must stay cheap.)
+export const CLIPS = lazyList(() =>
+  swimClips(PLAN, {
+    chain: 'spine',
+    preset: 'tuna',
+    caudal: ['caudal_upper', 'caudal_lower'],
+    pectoral: ['pectoral_l', 'pectoral_r'],
+  }),
+);
 
 const spine = bonesOf(PLAN, 'spine');
 const joints = (PLAN.chains[0]?.links ?? []).map((l) => tOf(l.bone.head[0]));

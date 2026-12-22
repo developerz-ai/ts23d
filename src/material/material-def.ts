@@ -1,13 +1,13 @@
 // The material definition contract: what a project (or the house library) says about a strip —
 // PBR numbers, intrinsic colour, a base painter kind and an optional painter layer — and its
 // translation to the sheet's StripRecipe. Validation throws T3D_MATERIAL_INVALID with the fix
-// (a texture graph is probe-painted here, so a non-tileable or out-of-range graph fails at define).
+// (a texture graph is probe-painted before a sheet first shows it: graph-check.ts).
 
 import { Ts23dError, type Vec3 } from '../core/index.ts';
 import type { MaterialPainter, StripKind, StripRecipe } from './paint/types.ts';
 import { WEATHER_PARAMS } from './paint/weather.ts';
 import { hex, isHex } from './palette.ts';
-import { type MaterialGraph, probeGraph } from './tex/graph.ts';
+import type { MaterialGraph } from './tex/graph.ts';
 import { type TextureSource, validateTexture } from './texture-source.ts';
 import { CUSTOM_STRIP_SLOTS } from './trim-sheet.ts';
 
@@ -110,7 +110,6 @@ export function toStripRecipe(d: MaterialDef): StripRecipe {
       'both graph and texture are set',
       'paint from one source: a tex graph or a CC0 texture',
     );
-  if (d.graph) probeGraph(d.graph, span, scale, `material '${id}'`);
   const weather = {
     ...(d.wear !== undefined ? { wear: d.wear } : {}),
     ...(d.age !== undefined ? { age: d.age } : {}),

@@ -8,6 +8,7 @@ import {
   type BuildContext,
   bakeAo,
   bakeSourceOf,
+  cachedField,
   createRng,
   type DetailRegion,
   type Field,
@@ -365,9 +366,11 @@ function farFace(b: BustRecipe, skin: Surface): SculptEdit[] {
  */
 export function bustScalp(b: BustRecipe, lod: number): Field {
   const opts = { color: b.spec.skin, mirror: 'y' as const };
-  return b.skull
-    ? sculptField(skullStage(b, lod), opts).field
-    : sculptField([headBlock(b.spec, 2)], opts).field;
+  // (Every hair mass on it asks for the same points.)
+  return cachedField(
+    sculptField(b.skull ? skullStage(b, lod) : [headBlock(b.spec, 2)], opts).field,
+    13,
+  );
 }
 
 /** Every skin edit at a stage (stage 3+ strokes lie on the stage-2 surface). */
@@ -378,7 +381,8 @@ export function bustEdits(
   rng: Rng = createRng(1),
 ): { edits: SculptEdit[]; skin: Surface } {
   const opts = { color: b.spec.skin, mirror: 'y' as const };
-  const skin = surface(sculptField(anatomy(b, 2, lod), opts).field);
+  // (Cached: garment layers, folds and strokes all ask the whole anatomy for the same points.)
+  const skin = surface(cachedField(sculptField(anatomy(b, 2, lod), opts).field, 15));
   const body = sculptField(b.body ? b.body(2) : torsoEdits(b.l, b.torso), opts).field;
   const scalp = bustScalp(b, lod);
   return {

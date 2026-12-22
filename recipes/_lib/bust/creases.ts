@@ -107,7 +107,8 @@ export function edgeCreases(
     for (let y = y0; y <= hi[1]; y += step)
       for (let z = lo[2]; z <= hi[2]; z += step) {
         const p: V = [x, y, z];
-        if (Math.abs(body(p)) > step || Math.abs(region(p)) > step) continue;
+        // (The garment's line first: it turns most points away at a tenth of the anatomy's cost.)
+        if (Math.abs(region(p)) > step || Math.abs(body(p)) > step) continue;
         // A few alternating projections, kept only when they land near the grid point (many
         // steps drift along the curve where a blended field is not a true distance).
         let q = p;

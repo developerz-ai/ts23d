@@ -3,6 +3,7 @@
 // review metrics compare. Stores, per texel, the highest dot(p, dir) — the surface nearest the light.
 
 import { dmath } from '../core/index.ts';
+import { narrow, type Span } from './coverage.ts';
 import type { Scene } from './scene.ts';
 
 export interface DepthMap {
@@ -70,6 +71,8 @@ export function fitFrame(s: Scene, dir: readonly [number, number, number]): MapF
   return { cr: (r0 + r1) / 2, cu: (u0 + u1) / 2, half: Math.max(r1 - r0, u1 - u0, 1e-3) * 0.51 };
 }
 
+const span: Span = { x1: 0, y0: 0, y1: 0 };
+
 export function depthMap(
   s: Scene,
   dir: readonly [number, number, number],
@@ -111,19 +114,21 @@ export function depthMap(
     const cy = Y[c] ?? 0;
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     if (Math.abs(area) < 1e-12) continue;
-    const inv = 1 / area;
-    const da = D[a] ?? 0;
-    const db = D[b] ?? 0;
-    const dc = D[c] ?? 0;
-    const cut = alpha !== undefined && s.surface[t] === 1;
     const lx = ax < bx ? Math.min(ax, cx) : Math.min(bx, cx);
     const hx = ax > bx ? Math.max(ax, cx) : Math.max(bx, cx);
     const ly = ay < by ? Math.min(ay, cy) : Math.min(by, cy);
     const hy = ay > by ? Math.max(ay, cy) : Math.max(by, cy);
     const minX = lx < 0 ? 0 : Math.floor(lx);
-    const maxX = hx > size - 1 ? size - 1 : Math.ceil(hx);
-    const minY = ly < 0 ? 0 : Math.floor(ly);
-    const maxY = hy > size - 1 ? size - 1 : Math.ceil(hy);
+    span.x1 = hx > size - 1 ? size - 1 : Math.ceil(hx);
+    span.y0 = ly < 0 ? 0 : Math.floor(ly);
+    span.y1 = hy > size - 1 ? size - 1 : Math.ceil(hy);
+    if (!narrow(span, lx, hx, ly, hy, area)) continue;
+    const { x1: maxX, y0: minY, y1: maxY } = span;
+    const inv = 1 / area;
+    const da = D[a] ?? 0;
+    const db = D[b] ?? 0;
+    const dc = D[c] ?? 0;
+    const cut = alpha !== undefined && s.surface[t] === 1;
     // Edge functions are affine in (px, py): step them instead of re-evaluating per texel.
     const A0 = (by - cy) * inv;
     const B0 = (cx - bx) * inv;
