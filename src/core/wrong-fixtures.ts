@@ -2,7 +2,7 @@
 // prints ('none' when it is accepted). A raw TypeError is rethrown: an author must never see one.
 
 import { compile, defineAsset } from './asset.ts';
-import type { AssetDefinition, BuildContext } from './definition.ts';
+import type { Asset, AssetDefinition, BuildContext } from './definition.ts';
 import { isTs23dError } from './errors.ts';
 import { type Mesh, MeshBuilder } from './mesh.ts';
 import type { Vec3 } from './vec.ts';
@@ -39,15 +39,15 @@ export function said(f: () => unknown): string {
 export type LooseContext = {
   readonly [K in keyof BuildContext]: (...args: readonly unknown[]) => unknown;
 };
+export const probe = (build: (ctx: LooseContext) => unknown, over: object = {}): Asset =>
+  defineAsset({
+    name: 'probe',
+    kind: 'prop',
+    budget: { triangles: [100, 50, 10] },
+    build: build as unknown as AssetDefinition['build'],
+    ...over,
+  });
+
+/** What compiling such a build says. */
 export const wrong = (build: (ctx: LooseContext) => unknown, over: object = {}): string =>
-  said(() =>
-    compile(
-      defineAsset({
-        name: 'probe',
-        kind: 'prop',
-        budget: { triangles: [100, 50, 10] },
-        build: build as unknown as AssetDefinition['build'],
-        ...over,
-      }),
-    ),
-  );
+  said(() => compile(probe(build, over)));

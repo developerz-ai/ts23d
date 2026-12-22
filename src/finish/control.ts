@@ -87,11 +87,10 @@ export function controlViews(s: FinishScene, o: ControlOptions = {}): ControlVie
   );
   for (const v of views) {
     h.update(JSON.stringify({ name: v.name, camera: v.camera }));
-    h.update(v.albedo);
-    // Every buffer a map is made of (control-maps.ts), or a cached image would replay for another.
-    for (const map of [v.part, v.depth, v.normal, v.uv])
-      h.update(new Uint8Array(map.buffer, map.byteOffset, map.byteLength));
-    if (v.beauty) h.update(v.beauty);
+    // Every buffer a model can read, or a cached image would replay for another input.
+    for (const map of Object.values(v))
+      if (ArrayBuffer.isView(map))
+        h.update(new Uint8Array(map.buffer, map.byteOffset, map.byteLength));
   }
   return {
     asset: s.asset.name,

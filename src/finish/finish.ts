@@ -123,10 +123,11 @@ export async function finishAsset(lod0: CompiledAsset, o: FinishOptions): Promis
     ...(o.negative !== undefined ? { negative: o.negative } : {}),
     ...(o.palette ? { palette: o.palette } : {}),
   };
+  let checked: Uint8Array[] | undefined;
   const { images, key, cache } = await runCached(o.model, request, o.store, (got) => {
-    decodeViews(controls, got);
+    checked = decodeViews(controls, got);
   });
-  const rgba = decodeViews(controls, images);
+  const rgba = checked ?? decodeViews(controls, images);
   const texels = atlasTexels(scene);
   const pr = project(texels, controls, rgba, o);
   const filled = fillAtlas(texels, pr, controls.parts.length);

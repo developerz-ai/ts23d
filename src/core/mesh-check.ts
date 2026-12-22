@@ -48,7 +48,8 @@ const WIDTHS = [
 ] as const;
 
 function checkArrays(where: string, m: Mesh): void {
-  const verts = m.positions.length / 3;
+  // Positions come first in WIDTHS, so without them the loop stops there.
+  const verts = ((m.positions as unknown) instanceof Float32Array ? m.positions.length : 0) / 3;
   for (const [k, width] of WIDTHS) {
     const a: unknown = m[k];
     if (!(a instanceof Float32Array))
@@ -84,12 +85,21 @@ function scan(a: Float32Array, seed: number): { readonly hash: number; readonly 
   return { hash: h, bad };
 }
 
+/** `h` with the skin and the morph targets mixed in: they shape the part like its positions do. */
+function deformStamp(m: Mesh, seed: number): number {
+  let h = seed;
+  for (const j of m.joints ?? []) h = Math.imul(h ^ j, 0x01000193);
+  if (m.weights) h = scan(m.weights, h).hash;
+  for (const t of m.morphs ?? []) h = scan(t.positions, h).hash;
+  return h;
+}
+
 /** Changes when any vertex attribute or index does (32 bits: an edit check, not an identity). */
 export function meshStamp(m: Mesh): number {
   let h = 0x811c9dc5;
   for (const [k] of WIDTHS) h = scan(m[k], h).hash;
   for (let i = 0; i < m.indices.length; i++) h = Math.imul(h ^ (m.indices[i] ?? 0), 0x01000193);
-  return h;
+  return deformStamp(m, h);
 }
 
 /** Refuses anything but a sound mesh for part `name` of `asset`; returns the mesh's stamp. */
@@ -121,11 +131,18 @@ export function checkPartMesh(asset: string, name: string, mesh: unknown): numbe
       );
     h = Math.imul(h ^ v, 0x01000193);
   }
-  return h;
+  return deformStamp(m, h);
 }
 
 /** Every mesh seen so far and what it was: a mesh is a value, in this build and in the next one. */
 const seen = new WeakMap<Mesh, { readonly stamp: number; readonly owner: string }>();
+
+/** Remembers what `mesh` is the first time, and refuses it when it is something else later. */
+export function vouch(mesh: Mesh, stamp: number, owner: string): void {
+  const first = seen.get(mesh);
+  if (first === undefined) seen.set(mesh, { stamp, owner });
+  else if (first.stamp !== stamp) edited(first.owner);
+}
 
 /**
  * The meshes one build added or borrowed, to catch an edit after they were handed over. An edited
@@ -133,26 +150,32 @@ const seen = new WeakMap<Mesh, { readonly stamp: number; readonly owner: string 
  */
 export class MeshLedger {
   private readonly held = new Set<Mesh>();
+  /** Those of `held` that went through `checkPartMesh` (a lent one has not). */
+  private readonly sound = new Set<Mesh>();
   private readonly asset: string;
 
   constructor(asset: string) {
     this.asset = asset;
   }
 
-  /** Checks `mesh` for part `name`; refuses it when it is not what an earlier part was given. */
+  /**
+   * Checks `mesh` for part `name`: once per build, since many parts may share one. `settle` finds an
+   * edit made between two of them.
+   */
   add(name: string, mesh: Mesh): void {
-    this.hold(mesh, checkPartMesh(this.asset, name, mesh), `part '${name}' in '${this.asset}'`);
+    if (this.sound.has(mesh)) return;
+    const stamp = checkPartMesh(this.asset, name, mesh);
+    vouch(mesh, stamp, `part '${name}' in '${this.asset}'`);
+    this.sound.add(mesh);
+    this.held.add(mesh);
   }
 
   has(mesh: Mesh): boolean {
     return this.held.has(mesh);
   }
 
-  /** A mesh `owner` lends out and will lend again (a definePart's cached one). */
-  hold(mesh: Mesh, stamp: number, owner: string): void {
-    const first = seen.get(mesh);
-    if (first === undefined) seen.set(mesh, { stamp, owner });
-    else if (first.stamp !== stamp) edited(first.owner);
+  /** Compares `mesh` again at the end of the build: one that somebody lent it (`lendMesh`). */
+  hold(mesh: Mesh): void {
     this.held.add(mesh);
   }
 
@@ -168,6 +191,6 @@ export class MeshLedger {
 function edited(owner: string): never {
   return invalid(
     `the mesh of ${owner} was edited after it was handed over, so everything that holds it changed too`,
-    'edit a copy, before ctx.part: place(mesh, {}) and translate(mesh, by) return new meshes; so does { ...mesh, positions: mesh.positions.slice() }',
+    'edit a copy with its own array, before ctx.part: { ...mesh, normals: mesh.normals.slice() } to edit the normals, and so for each array you change',
   );
 }

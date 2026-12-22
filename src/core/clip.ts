@@ -76,6 +76,11 @@ export function checkClip(asset: string, c: Clip): Clip {
   const seen = new Set<string>();
   c.tracks.forEach((t, i) => {
     checkKeys(`${where}: track ${i}`, t, TRACK, TRACK_MEANT);
+    if ('bone' in t && 'part' in t && t.bone !== undefined && t.part !== undefined)
+      bad(
+        `track ${i} names a bone and a part`,
+        'a track moves one of them: write a track for each',
+      );
     const { kind, name } = trackTarget(t);
     if (typeof name !== 'string') bad(`track ${i} moves nothing`, `name its target: ${EXAMPLE}`);
     checkWord(`${where}: track ${i} path`, t.path, PATHS);
@@ -154,11 +159,14 @@ export function useClip(c: Clip, prefix: string, yaw = 0): Clip {
   };
 }
 
+/** The names an asset has: a map keyed by them (an error can then suggest one), or a predicate. */
+type Names = ReadonlyMap<string, unknown> | ((name: string) => boolean);
+
 /** Every clip valid, names unique, every track on a bone or part the asset has. */
 export function checkClips(
   asset: string,
   clips: readonly Clip[],
-  has: { readonly bone: ReadonlyMap<string, unknown>; readonly part: ReadonlyMap<string, unknown> },
+  has: { readonly bone: Names; readonly part: Names },
 ): readonly Clip[] {
   const names = new Set<string>();
   for (const c of clips) {
@@ -171,9 +179,11 @@ export function checkClips(
     names.add(c.name);
     for (const t of c.tracks) {
       const { kind, name } = trackTarget(t);
-      if (!has[kind].has(name))
+      const names = has[kind];
+      const known = typeof names === 'function' ? names(name) : names.has(name);
+      if (!known)
         throw new Ts23dError('T3D_RECIPE_INVALID', {
-          cause: `clip '${c.name}' in '${asset}' keys ${kind} '${name}', which the asset does not have${didYouMean(name, has[kind].keys())}`,
+          cause: `clip '${c.name}' in '${asset}' keys ${kind} '${name}', which the asset does not have${didYouMean(name, typeof names === 'function' ? [] : names.keys())}`,
           fix: `add it with ctx.${kind}('${name}', …) or key an existing ${kind}`,
         });
     }

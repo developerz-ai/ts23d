@@ -1,6 +1,6 @@
-// Numbers at the DSL boundary: points in metres, angles in radians or degrees. The unit slips no
-// later gate can see are refused here (a wheel yawed by 90 rad is still a valid wheel), but only
-// when the value gives itself away.
+// Numbers at the DSL boundary: points in metres, angles in radians or degrees, all finite. A unit
+// slip is refused only when the value cannot be meant: degrees that are π to the last digit. Radians
+// that look like degrees are not such a case (leaf 25 of a spiral of 2.4 rad per leaf is 60).
 
 import { Ts23dError } from './errors.ts';
 import type { Vec3 } from './vec.ts';
@@ -9,17 +9,34 @@ const invalid = (cause: string, fix: string): never => {
   throw new Ts23dError('T3D_RECIPE_INVALID', { cause, fix });
 };
 
-/** A value as the author wrote it: strings quoted, NaN and undefined by name. */
-export function show(v: unknown): string {
+/** Entries of a list or an object that an error prints before it cuts off. */
+const SHOWN = 8;
+
+/**
+ * A value as the author wrote it: strings quoted, NaN and undefined by name. Cut short in depth and
+ * length, so a mesh or a list that holds itself prints one line and never throws.
+ */
+export function show(v: unknown, depth = 3): string {
   if (typeof v === 'string') return `'${v}'`;
-  if (Array.isArray(v)) return `[${v.map(show).join(', ')}]`;
+  if (typeof v === 'function') return 'a function';
   if (typeof v !== 'object' || v === null) return String(v);
-  return `{ ${Object.entries(v)
-    .map(([k, x]) => `${k}: ${show(x)}`)
-    .join(', ')} }`;
+  const list = Array.isArray(v) || ArrayBuffer.isView(v) ? (v as ArrayLike<unknown>) : undefined;
+  if (depth === 0) return list ? '[…]' : '{ … }';
+  // By index: `map` steps over a hole, which is what the message has to show.
+  const all: readonly string[] = list
+    ? Array.from({ length: Math.min(list.length, SHOWN + 1) }, (_, i) => show(list[i], depth - 1))
+    : Object.entries(v)
+        .slice(0, SHOWN + 1)
+        .map(([k, x]) => `${k}: ${show(x, depth - 1)}`);
+  const text = [...all.slice(0, SHOWN), ...(all.length > SHOWN ? ['…'] : [])].join(', ');
+  return list ? `[${text}]` : `{ ${text} }`;
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Three finite numbers. Read by index: `every` steps over the hole in `[0, , 1]`. */
+export const isPoint = (v: unknown): v is Vec3 =>
+  Array.isArray(v) && v.length === 3 && finite(v[0]) && finite(v[1]) && finite(v[2]);
 
 /** What to write instead of `v`, where three finite numbers belong. */
 function pointFix(v: unknown, eg: string): string {
@@ -37,12 +54,11 @@ function pointFix(v: unknown, eg: string): string {
 
 /** `v` is [x, y, z], all finite. `eg` shows the option as it should be written. */
 export function checkPoint(where: string, v: unknown, eg = '[x, y, z] in metres'): Vec3 {
-  if (!(Array.isArray(v) && v.length === 3 && v.every(finite)))
-    invalid(
-      v === undefined ? `${where} is missing` : `${where} is ${show(v)}, not three finite numbers`,
-      pointFix(v, eg),
-    );
-  return v as unknown as Vec3;
+  if (isPoint(v)) return v;
+  return invalid(
+    v === undefined ? `${where} is missing` : `${where} is ${show(v)}, not three finite numbers`,
+    pointFix(v, eg),
+  );
 }
 
 /** `v` is a finite number; `least` adds a floor ('above' excludes it). */
@@ -68,30 +84,20 @@ export function checkNumber(
 
 const round = (v: number): number => +v.toPrecision(5);
 
-/**
- * A finite angle in radians. A whole multiple of 15 beyond a full turn (45, 90, −180) is degrees:
- * a spiral of 2.39996 rad per leaf passes, at any count.
- */
+/** A finite angle in radians. */
 export function checkRadians(where: string, v: unknown): void {
   checkNumber(where, v, 'give it in radians: Math.PI / 2 is a quarter turn');
-  const a = v as number;
-  if (Math.abs(a) >= 15 && a % 15 === 0)
-    invalid(
-      `${where} is ${a} radians, which looks like ${a} degrees`,
-      `write (${a} * Math.PI) / 180 = ${round((a * Math.PI) / 180)}; if ${a} radians is meant, take the full turns off`,
-    );
 }
 
 /**
- * A finite angle in degrees. Refused as radians, up to a full turn: a multiple of π/12
- * (`Math.PI / 6`), and quarter turns typed by hand (1.57, 3.14 and 6.28 are within 0.06% of one).
+ * A finite angle in degrees. A multiple of π/12 to the last digits (`Math.PI / 6`) is refused as
+ * radians; 3.14 passes, since it is also a small sway.
  */
 export function checkDegrees(where: string, v: unknown): void {
   checkNumber(where, v, 'give it in degrees, e.g. 90');
   const twelfths = ((v as number) * 12) / Math.PI;
   const k = Math.round(twelfths);
-  const slack = k % 6 === 0 ? 6e-4 * Math.abs(k) : 1e-9;
-  if (k !== 0 && Math.abs(k) <= 24 && Math.abs(twelfths - k) <= slack)
+  if (k !== 0 && Math.abs(twelfths - k) <= 1e-14 * Math.abs(k))
     invalid(
       `${where} is ${round(v as number)}, which is ${k * 15}° in radians`,
       `this one takes degrees: ${k * 15}`,

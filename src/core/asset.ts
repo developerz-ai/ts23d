@@ -123,19 +123,16 @@ export function compile(asset: Asset, options: CompileOptions = {}): CompiledAss
     },
     joint: (name, o) => scene.joint(jointOf(asset.name, name, o)),
     bone: (name, o) => scene.bone(boneOf(asset.name, name, o)),
-    weathered: (coverage) => {
-      if (!Array.isArray(coverage))
-        throw new Ts23dError('T3D_RECIPE_INVALID', {
-          cause: `ctx.weathered got ${show(coverage)}, not a list of measured coverage`,
-          fix: 'do not call it yourself: weather(ctx, meshes, { … }) wears the mesh and records it',
-        });
-      weather.push(...coverage);
-    },
+    weathered: (coverage) => scene.cover(coverage),
   };
-  const { uses } = trackMaterials(`asset '${asset.name}'`, () =>
-    guardedBuild(asset, ctx, scene.ledger, () => parts.size > 0),
-  );
-  scene.close();
+  const meshed = (): boolean => [...parts.values()].some((p) => p.mesh !== null);
+  const { uses } = trackMaterials(`asset '${asset.name}'`, () => {
+    try {
+      guardedBuild(asset, ctx, scene.ledger, meshed);
+    } finally {
+      scene.close();
+    }
+  });
   const built = settlePaintWear([...parts.values()], paintSet);
   checkPaintedParts(asset.name, built, paintSet);
   checkFinishedParts(asset.name, built, finishes);

@@ -12,6 +12,7 @@ import { checkMotion, checkPivot } from './motion-check.ts';
 import type { Joint, Part, PartOptions, UseOptions } from './part.ts';
 import { type Bone, useBone } from './skeleton.ts';
 import { didYouMean, nameList } from './suggest.ts';
+import { show } from './units-check.ts';
 import { type UsedDeclarations, useDeclarations } from './use-decl.ts';
 import { usedPart } from './use-part.ts';
 import { checkPart } from './validate-part.ts';
@@ -43,7 +44,7 @@ export class Scene {
     this.ledger = new MeshLedger(asset);
   }
 
-  /** The build returned: a ctx kept past it (an await, a callback) may add nothing more. */
+  /** The build is over, returned or thrown: a ctx kept past it may add nothing more. */
   close(): void {
     this.closed = true;
   }
@@ -91,7 +92,23 @@ export class Scene {
 
   /** An empty node that carries data: a socket, an emitter, an instance's root. */
   node(name: string, at: Vec3 | undefined, parent: string | undefined, data: Partial<Part>): void {
-    this.add(name, null, { ...(at ? { at } : {}), ...(parent ? { parent } : {}) }, data);
+    // Only `undefined` is left out: an empty parent is a mistake `add` refuses by name.
+    const place = {
+      ...(at !== undefined ? { at } : {}),
+      ...(parent !== undefined ? { parent } : {}),
+    };
+    this.add(name, null, place, data);
+  }
+
+  /** Coverage a weathering pass measured (`ctx.weathered`). */
+  cover(coverage: readonly WeatherCoverage[]): void {
+    this.live('weathered()');
+    if (!Array.isArray(coverage))
+      throw new Ts23dError('T3D_RECIPE_INVALID', {
+        cause: `ctx.weathered got ${show(coverage)}, not a list of measured coverage`,
+        fix: 'do not call it yourself: weather(ctx, meshes, { … }) wears the mesh and records it',
+      });
+    this.weather.push(...coverage);
   }
 
   joint(j: Joint): void {

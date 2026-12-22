@@ -96,7 +96,11 @@ export function checkEmitter(asset: string, name: string, o: EmitterOptions): vo
   checkNumber(`${where} life`, o.life, 'give seconds a particle lives, e.g. life: 2', { above: 0 });
   const size: unknown = o.size;
   if (
-    !(Array.isArray(size) && size.length === 2 && size.every((v) => Number.isFinite(v) && v >= 0))
+    !(
+      Array.isArray(size) &&
+      size.length === 2 &&
+      [...size].every((v) => Number.isFinite(v) && v >= 0)
+    )
   )
     invalid(
       `${where} size is ${show(size)}, not a start and an end size`,

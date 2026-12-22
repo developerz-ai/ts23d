@@ -15,7 +15,7 @@ import {
   type TextureSet,
   textureInvalid,
 } from './texture-set.ts';
-import { show } from './units-check.ts';
+import { isPoint, show } from './units-check.ts';
 import { checkDeclared } from './validate-declared.ts';
 import { NAME, snakeCase } from './validate-part.ts';
 import { checkReal, positive } from './validate-real.ts';
@@ -122,16 +122,10 @@ export function checkAsset(def: AssetDefinition): void {
   if (def.medium !== undefined && def.medium !== 'ground' && def.medium !== 'water')
     invalid(`'${name}' medium '${String(def.medium)}' is unknown`, "use 'ground' or 'water'");
   const tris = def.budget?.triangles;
-  if (!Array.isArray(tris) || tris.length !== 3 || !tris.every(positive))
+  if (!isPoint(tris) || !tris.every(positive))
     invalid(
       `'${name}' has no budget with three positive triangle ceilings`,
       'declare one: budget: BUDGETS.prop, or budget: { triangles: [5000, 1500, 300] }',
-    );
-  // A LOD may cost a little more than the one before; more than double at the far end is reversed.
-  if ((tris[2] ?? 0) > 2 * (tris[0] ?? 0))
-    invalid(
-      `'${name}' budget.triangles [${tris.join(', ')}] rises with the LOD`,
-      'LOD0 comes first and is the most detailed: [5000, 1500, 300]',
     );
   const draws = def.budget.draws;
   if (draws !== undefined && !(Number.isInteger(draws) && draws >= 1))

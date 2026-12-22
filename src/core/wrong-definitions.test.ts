@@ -34,7 +34,6 @@ describe('defineAsset refuses', () => {
     ['no kind', { kind: undefined }, /has no kind/],
     ['measures beside real', { measures: [] }, /measures go inside real/],
     ['one source as text', { sources: 'https://x' }, /sources is 'https:\/\/x', not a list/],
-    ['a budget from far to near', { budget: { triangles: [100, 1000, 9000] } }, /LOD0 comes first/],
     ['a check that is a name', { checks: ['touches'] }, /checks\[0\] is 'touches', not a check/],
     ['depth', { real: { length: 1, depth: 1, height: 1 } }, /did you mean 'width'/],
     ['no width', { real: { length: 1, height: 1 } }, /real has no width \| .*width along Y/],
@@ -45,12 +44,16 @@ describe('defineAsset refuses', () => {
     ['glow intensity', { glow: [{ parts: ['lamp'], intensity: 4 }] }, /did you mean 'strength'/],
     ['a gap without a why', { gaps: [{ parts: ['lamp'] }] }, /gaps\[0\] has no why/],
     ['coverage in percent', { lodCoverage: [50, 20, 5] }, /not three falling fractions/],
+    ['coverage as text', { lodCoverage: ['0.5', '0.2', '0'] }, /not three falling fractions/],
+    ['a colour with a hole', { paint: { body: [0.5, undefined, 0.5] } }, /not a colour/],
+    ['a colour as text', { paint: { body: ['0.5', '0.5', '0.5'] } }, /not a colour/],
     ['an unknown body', { physics: { body: 'fixed' } }, /physics\.body is 'fixed'/],
     ['weight', { physics: { weight: 20 } }, /did you mean 'mass'/],
     ['a mass as text', { physics: { mass: '20' } }, /^T3D_PHYSICS_INVALID.*physics\.mass is '20'/],
     ['one density', { physics: { density: 7850 } }, /not one per material/],
     ['an unknown shape', { art: { shape: 'agressive' } }, /did you mean 'aggressive'/],
     ['tune with nothing to minimise', tune({ objectives: undefined }), /^T3D_TUNE.*no objectives/],
+    ['an empty objective', tune({ objectives: [null] }), /^T3D_TUNE.*objective is null/],
     ['an unknown objective', tune({ objectives: [{ kind: 'silhouete' }] }), /mean 'silhouette'/],
   ]);
   it('nothing at all, and a definition passed to compile', () => {
@@ -126,6 +129,7 @@ describe('clips refuse', () => {
   refuses([
     ['no tracks', clip(undefined), /has no tracks \| add keys/],
     ['a track without a target', clip({ ...move, part: undefined }), /track 0 moves nothing/],
+    ['a bone and a part', clip({ ...move, bone: 'spine' }), /track 0 names a bone and a part/],
     ['a misspelt part', clip({ ...move, part: 'lmap' }), /did you mean 'lamp'/],
     ['position', clip({ ...move, path: 'position' }), /path is 'position'.*'translation'/],
     ['plain arrays', clip({ ...move, times: [0, 1] }), /not a Float32Array/],
@@ -154,15 +158,52 @@ describe('families refuse', () => {
   });
   const variant = (v: object): string => said(() => crate.variant(v as never));
   it('a parameter that would do nothing', () => {
-    expect(variant({ name: 'v', params: { widht: 3 } })).toMatch(/did you mean 'width'/);
     expect(variant({ name: 'v', width: 3 })).toMatch(/move it inside: params: \{ width: 3 \}/);
-    expect(variant({ name: 'v', params: { width: undefined } })).toMatch(/leave 'width' out/);
     expect(variant({})).toMatch(/needs a name/);
     expect(said(() => defineFamily({ kind: 'prop', budget, defaults: {} } as never))).toMatch(
       /no build function/,
     );
     // An optional parameter without a default is not a slip.
     expect(variant({ name: 'v', params: { lid: true } })).toBe('none');
+  });
+  it('to let a later edit of the params change a defined variant, or one LOD the next', () => {
+    const sizes: number[][] = [];
+    const slab = defineFamily<{ size: number[]; at: { x: number } }>({
+      kind: 'prop',
+      budget,
+      defaults: { size: [1, 1], at: { x: 0 } },
+      build(_ctx, p) {
+        sizes.push([...p.size, p.at.x]);
+        p.size.push(9);
+        p.at.x = 9;
+      },
+    });
+    const params = { size: [2, 2] };
+    const v = slab.variant({ name: 'slab', params });
+    params.size[0] = 7;
+    compile(v);
+    compile(v, { lod: 1 });
+    compile(slab.variant({ name: 'plain' }));
+    expect(sizes).toEqual([
+      [2, 2, 0],
+      [2, 2, 0],
+      [1, 1, 0],
+    ]);
+    expect(slab.defaults).toEqual({ size: [1, 1], at: { x: 0 } });
+  });
+  it('to copy what is known by identity: a mesh, an asset, a function', () => {
+    const [mesh, asset, roof] = [tile(), crate.variant({ name: 'inner' }), (): number => 1];
+    const got: unknown[] = [];
+    const shed = defineFamily({
+      kind: 'prop',
+      budget,
+      defaults: { mesh, kit: { asset, roof } },
+      build: (_, p) => got.push(p.mesh, p.kit.asset, p.kit.roof),
+    });
+    compile(shed.variant({ name: 'shed' }));
+    expect(got[0]).toBe(mesh);
+    expect(got[1]).toBe(asset);
+    expect(got[2]).toBe(roof);
   });
   it('to carry an edited parameter into the next LOD', () => {
     const v = crate.variant({ name: 'v', params: { width: 3 } });

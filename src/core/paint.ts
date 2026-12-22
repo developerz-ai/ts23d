@@ -11,7 +11,7 @@ import { hexFix, type ResolvedFinish, resolveFinish } from './finish.ts';
 import { bareVertices, hueSat, settleWear, tone, WEAR_MIN_SATURATION } from './paint-wear.ts';
 import type { Part } from './part.ts';
 import { checkKeys, didYouMean, type Keys } from './suggest.ts';
-import { show } from './units-check.ts';
+import { isPoint, show } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 /** '#rrggbb' (sRGB, as on a paint chip) or linear RGB 0..1 (what `hex()` returns). */
@@ -109,7 +109,7 @@ function linear(where: string, given: PaintColor): Vec3 {
   if (typeof given === 'string' && !HEX.test(given))
     throw invalid(`${where} is '${given}', not a #rrggbb colour`, hexFix(given, '#84402d'));
   const c = typeof given === 'string' ? srgbToLinear(given) : given;
-  if (!Array.isArray(c) || c.length !== 3)
+  if (!isPoint(c))
     throw invalid(`${where} is ${show(given)}, not a colour`, "write it as '#84402d' (sRGB)");
   // Painted vertices store colour / slot colour (see `tone`), so pure black has nothing to divide by.
   if (c.some((v) => !(v >= 0 && v <= 1)) || Math.max(...c) < 1e-4)

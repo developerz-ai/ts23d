@@ -8,7 +8,7 @@ import { boundsOf, type Mesh } from './mesh.ts';
 import type { Motion, Tread } from './motion.ts';
 import { across } from './motion-pose.ts';
 import { checkKeys } from './suggest.ts';
-import { checkDegrees, checkNumber, checkPoint, show } from './units-check.ts';
+import { checkDegrees, checkNumber, checkPoint, isPoint, show } from './units-check.ts';
 import { cross, dot, length, normalize, sub, type Vec3 } from './vec.ts';
 
 const EPS = 1e-6;
@@ -75,9 +75,9 @@ function checkTread(part: string, m: Tread): void {
       `tread path has ${path.length} point(s)`,
       "give the belt's closed centre line in the part's space: at least 3 points",
     );
-  const bad = path.findIndex((p) => !(p.length === 3 && p.every(Number.isFinite)));
+  const bad = path.findIndex((p) => !isPoint(p));
   if (bad >= 0)
-    fail(part, `tread path point ${bad} is [${path[bad]?.join(', ')}]`, 'give three finite metres');
+    fail(part, `tread path point ${bad} is ${show(path[bad])}`, 'give three finite metres');
   if (!(Number.isFinite(m.pitch) && m.pitch > 0))
     fail(
       part,

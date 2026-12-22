@@ -7,7 +7,10 @@ export interface Rng {
   next(): number;
   /** Uniform in [min, max). */
   range(min: number, max: number): number;
-  /** A whole number from min to max, both included: `int(1, 6)` is a die. */
+  /**
+   * A whole number from min to max, both included: `int(1, 6)` is a die. An empty range gives min,
+   * so `list[rng.int(0, list.length - 1)]` of an empty list is undefined.
+   */
   int(min: number, maxInclusive: number): number;
   /** One item, each as likely; throws on an empty list. */
   pick<T>(items: readonly T[]): T;
@@ -49,8 +52,8 @@ export function createRng(seed: number): Rng {
   };
   const bounds = (call: string, min: number, max: number): never => {
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `rng.${call}(${min}, ${max}) needs two finite bounds`,
-      fix: `give both, low first: rng.${call}(1, 6)`,
+      cause: `rng.${call}(${min}, ${max}) needs two finite bounds${call === 'int' ? ', low first' : ''}`,
+      fix: `give both: rng.${call}(1, 6)`,
     });
   };
   return {
@@ -60,8 +63,11 @@ export function createRng(seed: number): Rng {
       return Number.isFinite(v) ? v : bounds('range', min, max);
     },
     int: (min, max) => {
-      const v = min + Math.floor(next() * (max - min + 1));
-      return Number.isFinite(v) ? v : bounds('int', min, max);
+      // The whole numbers inside the bounds; one less than none is the empty range.
+      const [lo, count] = [Math.ceil(min), Math.floor(max) - Math.ceil(min) + 1];
+      return Number.isFinite(lo) && Number.isFinite(count) && count >= 0
+        ? lo + Math.floor(next() * count)
+        : bounds('int', min, max);
     },
     pick: <T>(items: readonly T[]): T => {
       const item = items[Math.floor(next() * items.length)];

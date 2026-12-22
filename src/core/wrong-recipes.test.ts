@@ -37,13 +37,12 @@ describe('ctx.part refuses', () => {
     ['at as text', part({ at: ['0', '0', '1'] }), /drop the quotes: \[0, 0, 1\]/],
     ['at with a NaN', part({ at: [0, Number.NaN, 0] }), /at is \[0, NaN, 0\]/],
     ['options that are the point', part([0, 0, 1]), /pass one object: ctx\.part/],
-    ['yaw in degrees', part({ yaw: 90 }), /looks like 90 degrees \| .*= 1\.5708/],
     ['a surface that is a material', part({ surface: 'metal' }), /use one of: 'opaque', 'cutout'/],
     ['an unknown collider', part({ collider: 'cube' }), /collider is 'cube'/],
     ['an unknown connection', part({ connect: { as: 'glued' } }), /connect\.as is 'glued'/],
     ['itself as parent', part({ parent: 'a' }), /has itself for its parent/],
     ['a glob in clearOf', part({ clearOf: ['link_*'] }), /whole part names, not globs/],
-    ['a wall in millimetres', part({ shell: 3 }), /T3D_PHYSICS_INVALID.*3 mm is 0\.003/],
+    ['a wall without thickness', part({ shell: 0 }), /^T3D_PHYSICS_INVALID.*shell is 0/],
     ['a negative density', part({ density: -1 }), /^T3D_PHYSICS_INVALID.*density is -1/],
     [
       'no mesh',
@@ -144,6 +143,21 @@ describe('build() refuses', () => {
     ['a bone without a tail', (ctx) => ctx.bone('b', { head: [0, 0, 0] }), /tail is missing/],
     ['a limit in radians', limit(Math.PI / 2), /limit max is 1\.5708, which is 90° in radians/],
   ]);
+  it('an async build that fails later, without leaving its rejection unhandled', async () => {
+    const loose: unknown[] = [];
+    const note = (reason: unknown): void => {
+      loose.push(reason);
+    };
+    process.on('unhandledRejection', note);
+    const late = async (): Promise<void> => {
+      await null;
+      throw new RangeError('late');
+    };
+    expect(wrong(late)).toMatch(/is async: every part added after/);
+    await Bun.sleep(5);
+    process.off('unhandledRejection', note);
+    expect(loose).toEqual([]);
+  });
   it('puts Math.random back, also when the build throws', () => {
     const before = Math.random;
     expect(wrong(() => Math.random())).toMatch(/T3D_AMBIENT_RANDOM/);
@@ -179,7 +193,6 @@ describe('motion refuses', () => {
     ['deg', move({ ...sway, deg: 90 }), /did you mean 'degrees'/],
     ['no angle', move(sway), /degrees is missing/],
     ['Math.PI / 2 as degrees', move({ ...sway, degrees: Math.PI / 2 }), /takes degrees: 90/],
-    ['1.57 as degrees', move({ ...sway, degrees: 1.57 }), /which is 90° in radians/],
     ['rpm', move({ kind: 'spin', axis: [0, 0, 1], rpm: 60 }), /'rpm' \| .*rpm \/ 60/],
     ["axis 'z'", move({ ...spin, axis: 'z' }), /axis is 'z', not three/],
     ['a short axis', move({ ...spin, axis: [0, 1] }), /axis is \[0, 1\], not three/],
@@ -228,6 +241,16 @@ describe('ctx.use refuses', () => {
     // The failed build leaves nothing behind.
     expect(said(() => compile(house))).toBe('none');
   });
+  it('a build that makes and uses a new asset without end, and does not call it a circle', () => {
+    const grow = (n: number): Asset =>
+      defineAsset({
+        name: `stem_${n}`,
+        kind: 'prop',
+        budget: { triangles: [9, 9, 9] },
+        build: (ctx) => ctx.use(grow(n + 1), { prefix: 'n' }),
+      });
+    expect(said(() => compile(grow(0)))).toMatch(/nested 500 deep at 'stem_500' \| .*never ends/);
+  });
 });
 
 describe('sockets and emitters refuse', () => {
@@ -255,7 +278,7 @@ describe('mesh helpers refuse what is not a mesh, and placements that would lose
     ['place of a list', () => loose.place([m], {}), /an array of 1 .*merge/],
     ['place(mesh, [x, y, z])', () => loose.place(m, [0, 0, 1]), /a placement is an object/],
     ['rotate', () => loose.place(m, { rotate: [0, 0, 1] }), /yaw \(about Z\), pitch/],
-    ['pitch in degrees', () => loose.place(m, { pitch: 45 }), /pitch is 45 radians/],
+    ['pitch as text', () => loose.place(m, { pitch: '45' }), /pitch is '45', not a number/],
     ['scale 0', () => loose.place(m, { scale: 0 }), /scale is 0, which flattens/],
     ['two scales', () => loose.place(m, { scale: [1, 1] }), /scale is \[1, 1\]/],
     ['translate by nothing', () => loose.translate(m), /translate: by is missing/],

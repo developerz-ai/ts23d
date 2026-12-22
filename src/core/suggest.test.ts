@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { closestName, didYouMean, nameList } from './suggest.ts';
+import { checkKeys, checkWord, closestName, didYouMean, nameList } from './suggest.ts';
+import { said } from './wrong-fixtures.ts';
 
 describe('closestName', () => {
   it('stays silent when nothing is close: a wrong guess costs an agent a round', () => {
@@ -19,6 +20,15 @@ describe('closestName', () => {
 
   it('prefers the closer name, then the first listed', () => {
     expect(closestName('door_1', ['door_22', 'door_2', 'door_3'])).toBe('door_2');
+  });
+});
+
+describe('checkKeys, checkWord', () => {
+  it('describe a value JSON cannot write, instead of failing on it', () => {
+    const loop: unknown[] = [];
+    loop.push(loop);
+    expect(said(() => checkKeys('ctx.part', loop, { at: true }))).toMatch(/^T3D_RECIPE.*got \[/);
+    expect(said(() => checkWord('kind', 10n, { box: true }))).toMatch(/kind is 10, which is not/);
   });
 });
 

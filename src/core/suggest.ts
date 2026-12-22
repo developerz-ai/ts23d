@@ -2,6 +2,7 @@
 // reader is usually an agent that will paste the suggestion, so a far-off guess is worse than none.
 
 import { Ts23dError } from './errors.ts';
+import { show } from './units-check.ts';
 
 /** Edit distance counting a swap of two neighbours ('trun' → 'turn') as one slip. */
 function slips(a: string, b: string): number {
@@ -79,7 +80,7 @@ export function checkKeys(
 ): void {
   if (typeof given !== 'object' || given === null || Array.isArray(given))
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `${where} takes an object of options, got ${JSON.stringify(given) ?? String(given)}`,
+      cause: `${where} takes an object of options, got ${show(given)}`,
       fix: `write { ${Object.keys(known).slice(0, 2).join(': …, ')}: … }`,
     });
   for (const [key, value] of Object.entries(given)) {
@@ -111,7 +112,7 @@ export function checkWord(
     cause:
       value === undefined
         ? `${where} is missing`
-        : `${where} is ${typeof value === 'string' ? `'${value}'` : JSON.stringify(value)}, which is not a known one${near}`,
+        : `${where} is ${show(value)}, which is not a known one${near}`,
     fix: `use one of: ${words.map((w) => `'${w}'`).join(', ')}`,
   });
 }

@@ -6,6 +6,7 @@ import type { CompiledAsset } from './definition.ts';
 import { Ts23dError } from './errors.ts';
 import type { Lod } from './part.ts';
 import { didYouMean } from './suggest.ts';
+import { show } from './units-check.ts';
 
 /** One knob the optimiser may turn, in the recipe's own units. */
 export interface TuneParam {
@@ -117,6 +118,12 @@ export function checkTune(asset: string, spec: TuneSpec): void {
     invalid(
       `'${asset}' declares tune with no objectives`,
       "add one: objectives: [{ kind: 'silhouette', view: '+X', mask: 'front.svg' }]",
+    );
+  const odd = spec.objectives.findIndex((o) => !isRecord(o));
+  if (odd >= 0)
+    invalid(
+      `'${asset}' tune objective is ${show(spec.objectives[odd])}`,
+      "write each as { kind: 'silhouette', … }, { kind: 'measures' }, { kind: 'art' }",
     );
   for (const o of spec.objectives)
     if (!Object.hasOwn(OBJECTIVES, o.kind))

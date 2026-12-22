@@ -5,7 +5,7 @@ import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
 import { checkMeshInput, type Mesh } from './mesh.ts';
 import { checkKeys, type Keys } from './suggest.ts';
-import { checkPoint, checkRadians, show } from './units-check.ts';
+import { checkPoint, checkRadians, isPoint, show } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 /** Row-major 3×3 rotation(·scale) + translation. */
@@ -53,8 +53,8 @@ function checkPlacement(p: Placement): void {
     if (p[k] !== undefined) checkRadians(`placement ${k}`, p[k]);
   const s: unknown = p.scale;
   if (s === undefined) return;
-  const all: readonly unknown[] = Array.isArray(s) ? s : [s, s, s];
-  if (all.length !== 3 || !all.every((v) => typeof v === 'number' && Number.isFinite(v) && v !== 0))
+  const all: unknown = Array.isArray(s) ? s : [s, s, s];
+  if (!isPoint(all) || all.includes(0))
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `placement scale is ${show(s)}, which flattens or loses the mesh`,
       fix: 'give one factor or three, none of them 0: scale: 2, or scale: [1, 1, 0.5]',

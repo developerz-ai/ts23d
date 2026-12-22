@@ -9,7 +9,7 @@ import type { ColliderKind } from './physics.ts';
 import { checkSeed } from './rng.ts';
 import { checkKeys, checkWord, type Keys } from './suggest.ts';
 import { checkPoint, checkRadians, show } from './units-check.ts';
-import { checkPhysical, checkShell } from './validate-declared.ts';
+import { checkPhysical } from './validate-declared.ts';
 
 /** The merged static root node of every exported GLB (export `mergeToPivots`). */
 export const ROOT_PART = 'body';
@@ -160,7 +160,7 @@ export function checkPart(asset: string, name: string, mesh: Mesh | null, o: Par
   if (o.surface !== undefined) checkWord(`${where} surface`, o.surface, SURFACES);
   if (o.collider !== undefined) checkWord(`${where} collider`, o.collider, COLLIDERS);
   checkPhysical(`${where} density`, o.density);
-  checkShell(`${where} shell`, o.shell);
+  checkPhysical(`${where} shell`, o.shell);
   if (o.sound !== undefined && o.motion === undefined)
     throw new Ts23dError('T3D_AUDIO_INVALID', {
       cause: `${where} has sound.onMotion but no motion`,

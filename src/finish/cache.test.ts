@@ -42,6 +42,18 @@ describe('finish cache', () => {
     expect(hash(lod0.parts, true)).not.toBe(plain);
   });
 
+  it('keys triangle ids: a model may read them, and no other map shows their order', () => {
+    const lod0 = compile(cube);
+    const hash = (parts: typeof lod0.parts): string =>
+      controlViews(finishScene({ ...lod0, parts }, 256), { views: 1, size: 32 }).hash;
+    const turned = (m: Mesh): Mesh => ({
+      ...m,
+      indices: Uint32Array.of(...m.indices.subarray(3), ...m.indices.subarray(0, 3)),
+    });
+    const parts = lod0.parts.map((p) => (p.mesh ? { ...p, mesh: turned(p.mesh) } : p));
+    expect(hash(parts)).not.toBe(hash(lod0.parts));
+  });
+
   it('leaves a part with its own texture set alone (ADR 016): its UVs address that set', async () => {
     const lod0 = compile(cart);
     const albedo = encodePng(4, 4, new Uint8Array(64).fill(200));

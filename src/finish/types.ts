@@ -40,7 +40,7 @@ export interface ControlViews {
   /** Which of `parts` the finish paints (opaque, unpainted, untextured, no named finish, no glow). */
   readonly finishable: readonly boolean[];
   readonly views: readonly ControlView[];
-  /** sha256 of every input a model sees: legend, cameras and each view's control maps. */
+  /** sha256 of every input a model sees: legend, cameras and every buffer of each view. */
   readonly hash: string;
 }
 

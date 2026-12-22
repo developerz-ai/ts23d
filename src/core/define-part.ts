@@ -144,6 +144,12 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
   const params = (o?: Overrides<P>): Readonly<P> =>
     resolveParams(def.name, def.params, def.schema, o, def.validate);
 
+  /** An edit to a cached mesh would reach every later use, so each use checks it is as it was built. */
+  const lend = (e: Entry): void => {
+    for (const m of [e.merged, ...e.pieces.map((p) => p.mesh)])
+      if (m) lendMesh(`part '${def.name}'`, m);
+  };
+
   const built = (o: Overrides<P> | undefined, l: LodLike | undefined, upTo?: Lod): Entry | null => {
     const asked = lodOf(l);
     const limit = upTo ?? def.lod?.upTo;
@@ -155,6 +161,7 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
     if (hit) {
       hits++;
       for (const u of hit.uses) noteMaterial(u);
+      lend(hit);
       return hit;
     }
     builds++;
@@ -171,14 +178,8 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
       if (oldest !== undefined) cache.delete(oldest);
     }
     cache.set(key, entry);
+    lend(entry);
     return entry;
-  };
-
-  /** Cached meshes leave by `mesh()` and `pieces()`: an edit to one would reach every later use. */
-  const lent = (b: Entry | null): Entry | null => {
-    const owner = `part '${def.name}'`;
-    if (b) for (const m of [b.merged, ...b.pieces.map((p) => p.mesh)]) if (m) lendMesh(owner, m);
-    return b;
   };
 
   const add = (ctx: BuildContext, name: string, o?: Overrides<P>, call: PartCall = {}): void => {
@@ -220,8 +221,8 @@ export function definePart<P extends object>(def: PartDefinition<P>): DefinedPar
     },
     defaults: def.params,
     params,
-    mesh: (o?: Overrides<P>, l?: LodLike, upTo?: Lod) => lent(built(o, l, upTo))?.merged ?? EMPTY,
-    pieces: (o?: Overrides<P>, l?: LodLike, upTo?: Lod) => lent(built(o, l, upTo))?.pieces ?? [],
+    mesh: (o?: Overrides<P>, l?: LodLike, upTo?: Lod) => built(o, l, upTo)?.merged ?? EMPTY,
+    pieces: (o?: Overrides<P>, l?: LodLike, upTo?: Lod) => built(o, l, upTo)?.pieces ?? [],
     stats: () => ({ builds, hits }),
   });
 }

@@ -53,6 +53,22 @@ describe('createRng input', () => {
     expect(r.int(3, 3)).toBe(3);
   });
 
+  it('int gives whole numbers inside fractional bounds', () => {
+    const r = createRng(3);
+    const seen = new Set(Array.from({ length: 200 }, () => r.int(0.5, 4.5)));
+    expect([...seen].sort()).toEqual([1, 2, 3, 4]);
+    expect(() => r.int(6, 1)).toThrow(/int\(6, 1\) needs two finite bounds, low first/);
+  });
+
+  it('int(0, list.length - 1) of an empty list is 0, so `list[i] ?? other` works', () => {
+    expect(createRng(3).int(0, -1)).toBe(0);
+  });
+
+  it('range takes its bounds in either order', () => {
+    const r = createRng(3);
+    for (let i = 0; i < 50; i++) expect(Math.abs(r.range(1, -1))).toBeLessThanOrEqual(1);
+  });
+
   it('pick([]) throws a coded error with a fix', () => {
     let err: unknown;
     try {

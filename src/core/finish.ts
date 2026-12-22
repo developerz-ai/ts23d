@@ -6,7 +6,7 @@ import * as dmath from './dmath.ts';
 import { Ts23dError } from './errors.ts';
 import type { Part } from './part.ts';
 import { checkKeys, didYouMean, type Keys } from './suggest.ts';
-import { show } from './units-check.ts';
+import { isPoint, show } from './units-check.ts';
 import type { Vec3 } from './vec.ts';
 
 /** '#rrggbb' (sRGB) or linear RGB 0..1, as in paint slots. */
@@ -81,9 +81,9 @@ export function lin(where: string, c: Colour): Vec3 {
       v / 255 <= 0.04045 ? v / 255 / 12.92 : dmath.pow((v / 255 + 0.055) / 1.055, 2.4);
     return [f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)];
   }
-  if (!(Array.isArray(c) && c.length === 3))
+  if (!isPoint(c))
     throw fail(
-      `${where} is ${JSON.stringify(c)}: a colour is three channels`,
+      `${where} is ${show(c)}: a colour is three channels`,
       "use '#rrggbb' or linear [r, g, b], each 0..1",
     );
   if (c.some((v) => !(v >= 0 && v <= 1)))

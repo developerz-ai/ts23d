@@ -5,7 +5,6 @@
 
 import { type Asset, type AssetDefinition, type BuildContext, defineAsset } from './asset.ts';
 import { Ts23dError } from './errors.ts';
-import { closestName } from './suggest.ts';
 import { show } from './units-check.ts';
 import { isAssetKey } from './validate-asset.ts';
 
@@ -15,7 +14,10 @@ type Shared = Omit<AssetDefinition, 'name' | 'build'>;
 export interface FamilyDefinition<P extends object> extends Shared {
   /** Defaults for every parameter; variants override a subset. */
   readonly defaults: P;
-  /** As `defineAsset`'s build, with the defaults and the variant's overrides merged. */
+  /**
+   * As `defineAsset`'s build, with the defaults and the variant's overrides merged. Arrays and option
+   * objects in `params` are this build's own copies: tell them apart by value, not by identity.
+   */
   build(ctx: BuildContext, params: Readonly<P>): void;
 }
 
@@ -47,31 +49,47 @@ const invalid = (cause: string, fix: string): never => {
 };
 
 /**
- * Parameters that would do nothing: next to `params` instead of in it, set to undefined, or one
- * slip away from a default's name. A name unlike any default passes: it may be an optional one.
+ * A parameter next to `params` instead of in it. A name inside `params` that has no default passes:
+ * the type may declare it optional, and nothing at run time tells that from a slip (tsc does).
  */
-function checkParams(name: string, defaults: object, params: object, over: object): void {
-  const known = Object.keys(defaults);
+function checkBeside(name: string, defaults: object, over: object): void {
   for (const [k, v] of Object.entries(over))
-    if (!isAssetKey(k) && known.includes(k))
+    if (!isAssetKey(k) && Object.hasOwn(defaults, k))
       invalid(
         `variant '${name}' sets the parameter '${k}' beside params`,
         `move it inside: params: { ${k}: ${show(v)} }`,
       );
-  for (const [k, v] of Object.entries(params)) {
-    const own = Object.hasOwn(defaults, k);
-    if (own && v === undefined && (defaults as Record<string, unknown>)[k] !== undefined)
-      invalid(
-        `variant '${name}' sets params.${k} to undefined`,
-        `leave '${k}' out to keep its default, or give it a value`,
-      );
-    const near = own ? undefined : closestName(k, known);
-    if (near !== undefined)
-      invalid(
-        `variant '${name}' has no parameter '${k}' (did you mean '${near}'?)`,
-        `rename it to '${near}' (parameters: ${known.join(', ')}); if '${k}' is another parameter, give it a default too`,
-      );
+}
+
+/**
+ * A copy of plain data: arrays, tuples and option objects, however nested. What is known by identity
+ * stays itself: a function, a typed array, an object that holds one (a mesh, an asset), a class.
+ */
+function copyData<T>(value: T, made: Map<unknown, unknown>): T {
+  if (typeof value !== 'object' || value === null) return value;
+  const done = made.get(value);
+  if (done !== undefined) return done as T;
+  if (Array.isArray(value)) {
+    const list: unknown[] = [];
+    made.set(value, list);
+    for (const v of value) list.push(copyData(v, made));
+    return list as T;
   }
+  const proto: unknown = Object.getPrototypeOf(value);
+  const thing = Object.values(value).some((v) => typeof v === 'function' || ArrayBuffer.isView(v));
+  if (thing || (proto !== Object.prototype && proto !== null)) return value;
+  const copy: Record<string, unknown> = {};
+  made.set(value, copy);
+  for (const [k, v] of Object.entries(value)) copy[k] = copyData(v, made);
+  return copy as T;
+}
+
+/** The parameters with every value copied, so an edit of either side leaves the other as it was. */
+function copyParams<P extends object>(params: P): P {
+  const made = new Map<unknown, unknown>();
+  const copy: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(params)) copy[k] = copyData(v, made);
+  return copy as P;
 }
 
 /** One build function, many assets that differ by parameters: `defineFamily({ defaults, build })`. */
@@ -91,10 +109,11 @@ export function defineFamily<P extends object>(def: FamilyDefinition<P>): Family
           "write variant({ name: 'crate_open', params: { lid: false } })",
         );
       const { name, params, ...over } = v;
-      checkParams(name, defaults, params ?? {}, over);
-      // A copy per build: a build that sets p.open must not change the next LOD.
-      const own = (): P => ({ ...defaults, ...params });
-      return defineAsset({ ...shared, ...over, name, build: (ctx) => build(ctx, own()) });
+      checkBeside(name, defaults, over);
+      // What the variant is made of is settled here, and each build gets its own copy: a build that
+      // sets p.open or sorts p.sizes must not change the next LOD.
+      const own = copyParams<P>({ ...defaults, ...params });
+      return defineAsset({ ...shared, ...over, name, build: (ctx) => build(ctx, copyParams(own)) });
     },
     extend: ({ defaults: more, build: wrap, ...over }) =>
       defineFamily<P & typeof more>({
