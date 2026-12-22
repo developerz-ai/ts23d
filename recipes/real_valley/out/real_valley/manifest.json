@@ -21,9 +21,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    140736,
-    38600,
-    3774
+    145476,
+    39422,
+    3450
   ],
   "drawCalls": [
     1,
@@ -44,13 +44,13 @@
   "real": {
     "length": 4000,
     "width": 4000,
-    "height": 1525
+    "height": 1825
   },
   "measures": [
     {
       "label": "Half Dome summit above the datum (Wikidata elevation)",
-      "spec": 1525,
-      "measured": 1524.849976,
+      "spec": 1825,
+      "measured": 1822.119995,
       "source": "Wikidata Q925252 \"Half Dome\" (CC0-1.0, fetched 2026-11-07) https://www.wikidata.org/wiki/Special:EntityData/Q925252.json?revision=2503502462"
     }
   ],

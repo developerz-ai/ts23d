@@ -22,8 +22,8 @@ The Accord's barracks (style guide: [`../rts_faction/README.md`](../rts_faction/
 **team slate gable roof** (lapped courses, each slate its own value: faded at the ridge, a dark drip
 course at the eaves) with a ridge roll, two rear **drum towers with team cones**, arrow slits, a
 door up two steps and amber beacons, a **pitched team porch** on oak posts over the recessed gate
-(stone portal, keystone, bracket lamp), framed amber windows (stone sill, head, jambs, iron
-mullion cross) and a brass oculus, team banners. Ruins keep a 4 m corner and a tower stub standing
+(stone portal, keystone, bracket lamp), framed windows of six lights set 18 cm back in a stone reveal
+(lamplit: brightest at the bottom, no two panes alike) and a rose oculus with iron tracery, team banners. Ruins keep a 4 m corner and a tower stub standing
 with a broken stepped crown; build stages carry lashed timber scaffolding with a ladder and a
 gin-pole hoist, or a working yard (draped tarps, stickered oak stack, setting-out lines, mortar
 tub, wheelbarrow, a hod, sheer-legs over the −Y footing with a stone on its rope).
@@ -38,8 +38,9 @@ quoins and a string course at sill level), lime mortar runs below a wall going u
 soot goes on after weathering (`soot()`): near-black patches on broken wall tops, hole rims, tower
 crowns; slates round the roof hole burnt black (`roof_burnt`, no team paint); fallen roof pieces
 charred, every other one burnt through, ash lying on them; a charred door frame stands in a ruined
-gate, a burnt shed frame on a ruined site. A raided site has its slab corner broken into tilted
-pieces (pale fresh fractures, snapped formwork) with a scorch on the ground round it; its torn
+gate. **A hall on fire has no lamp in it**: its windows and oculus are dark glass, one light in four
+knocked out, never an amber pane beside a burnt wall. A raided site has its slab corner broken into
+tilted pieces (pale fresh fractures, snapped formwork) with the earth thrown out round it; its torn
 plinth is on the rough `cliff` strip, split into ~1.4 m triangles (LOD0) and projected per face at
 true scale, so the bare rim where the flags stop reads as fractured stone (the prism's 10 m fan had
 smeared the strip and the wear into a stretched grey there).
@@ -50,13 +51,23 @@ vocabulary as the units). Roofs weather per slate, never per triangle (`roof.ts`
 of the slates are gone (the dark sarking shows) and 5 % are old ones slipped a few centimetres on
 their nails, salt-bleached grey-brown, lichened or rain-blackened (bare colours, kept in every
 livery); each slate's edges sit a step darker so every course shadows the next. Fallen roof pieces
-and a raided site's torn tarps lie under ash and dust (cut to 30 cm), and a ruin's floor chevron
+lie under ash and dust (cut to 30 cm), torn tarps only dusty in the folds, and a ruin's floor chevron
 is buried flag piece by flag piece. Far (LOD2) the fallen pieces keep that value: two burnt, two
 ash-grey with a red fleck each, and a ruin's chevron at the mean tone its near pieces show, so
 nothing pops to clean red at the switch (`rts_faction.test.ts` holds the far ruin's team share
 within 4 points of the near one). Banners hang frayed into tongues
-30 cm deep (50 cm torn), their lower half darkened by rain splash and road dirt. Rubble blocks
-show fresh pale stone on a third of their knocked arrises.
+30 cm deep (50 cm torn), their lower half darkened by rain splash and road dirt.
+
+**What lies about lies on something** (`wreck.ts`, `timber.ts`, `yard.ts`, `mound.ts`):
+- Rubble is split stone (`../_lib/rts/facets.ts`: dressed faces, pale fracture planes, worn arrises) in
+  heaps, big blocks in the middle and small ones at the foot, one on another at most, never a cairn.
+- A drum tower's top course is cut to the ring (voussoirs with finger-wide joints, `crown.ts`); a broken
+  one has lost corners.
+- Charred beams are their own part in burnt oak: the stone's chip pass had painted them pale.
+- Scaffold decks are separate boards that butt over the putlogs, rows staggered. The wreck is two lifts
+  come down whole, standards leaning on the standing corner's arris with ledgers and boards still on them.
+- Loose stuff on the ground is a low heap that thins out to pale dust (`mound.ts`), never a flat dark patch.
+- An unroofed wall's courses fall with a breach: no block hangs over a hole.
 
 | | intact | damaged | rubble |
 |---|---|---|---|
@@ -85,9 +96,9 @@ Original design — scale from [`docs/playbooks/buildings/house.md`](../../docs/
 `tarp(s)`, `floor_emblem`, `fallen_roof`.
 
 ## Budget
-Triangles per LOD as built (2026-11-19): complete 36.8k / 7.8k / 664, damaged 33.7k / 8.0k / 852
-(both under their ratchet baseline); every other stage under the 20k / 6k / 800 building band
-(largest: scaffold damaged 17.2k / 4.6k / 662).
+Triangles per LOD as built (2026-12-22, `t3d build`): complete 34.8k / 6.5k / 654, damaged 33.5k /
+6.8k / 842 (both under their ratchet baseline); every other stage under the 20k / 6k / 800 building band
+(largest: scaffold damaged 18.8k / 3.7k / 644).
 
 ## Open questions
 A "burning" state between damaged and rubble is the damaged asset + its fire/smoke emitters.

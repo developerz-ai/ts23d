@@ -6,10 +6,13 @@
 // `TEAM_PAINT_WORN`): its chips, dust and mud then stay bare in every livery while the paint swaps.
 
 import {
+  type AoOptions,
   type BuildContext,
+  bakeAo,
   dmath,
   hex,
   type Mesh,
+  merge,
   type PartOptions,
   type StripId,
   spanOf,
@@ -272,6 +275,8 @@ export class Kit {
       readonly wear: WeatheringOptions;
       readonly pick: (name: string, opts: PartOptions | undefined) => boolean;
     }[],
+    /** Contact shade baked last into every part without team paint (its slot colour stays exact). */
+    shade?: AoOptions,
   ): void {
     const done = new Map<string, Mesh>();
     for (const g of groups) {
@@ -288,9 +293,12 @@ export class Kit {
       const out = weather(ctx, set, g.wear);
       for (const [k, m] of Object.entries(out)) done.set(k, m);
     }
+    const solid = shade ? merge(this.list.flatMap((p) => (p.mesh ? [p.mesh] : []))) : undefined;
     for (const p of this.list) {
-      const m = done.get(p.name) ?? p.mesh;
-      ctx.part(p.name, m && p.after ? p.after(m) : m, p.opts);
+      const worn = done.get(p.name) ?? p.mesh;
+      const m = worn && p.after ? p.after(worn) : worn;
+      const bare = p.opts?.paint === undefined;
+      ctx.part(p.name, m && solid && bare ? bakeAo(m, shade, solid) : m, p.opts);
     }
   }
 }

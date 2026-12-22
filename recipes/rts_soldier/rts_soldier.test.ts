@@ -1,45 +1,34 @@
-// At port arms the left glove holds the carbine's shroud. Failure first: the support point was
-// built along the barrel only (no lift up the grip axis to the shroud, which rides 12 cm up it), so
-// the glove floated about 5 cm under the weapon it was meant to hold.
+// At port arms both hands hold the carbine and no arm is stretched to it. The two grip joints (QA
+// `joints`) prove the fists close at every LOD; here: the left one is on the shroud, clear of the
+// receiver and the cooling ribs, and the bones keep their length. Failure first: a hold out
+// behind the stock must fail.
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type Vec3 } from '@developerz.ai/ts23d';
-import { onPort, rts_soldier, SHROUD, shroudR } from './rts_soldier.ts';
+import { dmath, sub, type Vec3 } from '@developerz.ai/ts23d';
+import { armOf } from '../_lib/rts/skeleton.ts';
+import { SHROUD } from './carbine.ts';
+import { HOLDS, onPort } from './rts_soldier.ts';
 
-/** Distance from p to segment a–b. */
-function toSegment(p: Vec3, a: Vec3, b: Vec3): number {
-  const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  const t = Math.max(
-    0,
-    Math.min(
-      1,
-      ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) /
-        (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]),
-    ),
-  );
-  return dmath.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t);
-}
+const len = (p: Vec3, q: Vec3): number => dmath.hypot(...sub(p, q));
+const forearm = (at: Vec3): number => {
+  const a = armOf(1, { ...HOLDS.l, at });
+  return len(a.elbow, a.wrist);
+};
+/** Carbine-local x of a point on the barrel's line. */
+const alongBarrel = (p: Vec3): number => len(p, onPort([0, 0, SHROUD.z]));
 
 describe('rts_soldier port arms', () => {
-  // LOD2's glove is a 12-triangle block: its corners are no measure of its surface.
-  for (const lod of [0, 1] as const)
-    it(`LOD${lod}: the left glove closes on the shroud`, () => {
-      const c = compile(rts_soldier, { lod });
-      const hand = c.parts.find((p) => p.name === 'hand_l')?.mesh;
-      const grip = c.parts.find((p) => p.name === 'rifle_grip');
-      expect(hand).toBeDefined();
-      expect(grip).toBeDefined();
-      // The rifle's grip joint is the fist: read the pose from the compiled figure, not a constant.
-      const g = c.joints?.find((j) => j.name === 'grip_r')?.at ?? [0, 0, 0];
-      const a = onPort(g, [SHROUD.x0, 0, SHROUD.z]);
-      const b = onPort(g, [SHROUD.x1, 0, SHROUD.z]);
-      const pos = hand?.positions ?? new Float32Array();
-      let near = Number.POSITIVE_INFINITY;
-      for (let i = 0; i < pos.length / 3; i++)
-        near = Math.min(
-          near,
-          toSegment([pos[i * 3] ?? 0, pos[i * 3 + 1] ?? 0, pos[i * 3 + 2] ?? 0], a, b),
-        );
-      // Some of the glove's surface reaches the shroud's skin (or wraps into it).
-      expect(near).toBeLessThanOrEqual(shroudR(0.42) + 0.005);
-    });
+  it('fails a hold behind the stock: the left arm cannot reach it', () => {
+    expect(forearm(onPort([-0.5, 0, SHROUD.z]))).toBeGreaterThan(0.3);
+  });
+
+  it('both forearms keep their length', () => {
+    expect(forearm(HOLDS.l.at)).toBeCloseTo(0.255, 3);
+    const r = armOf(-1, HOLDS.r);
+    expect(len(r.elbow, r.wrist)).toBeCloseTo(0.255, 3);
+  });
+
+  it('the left hand (9 cm wide) is on the shroud, not on the receiver', () => {
+    expect(alongBarrel(HOLDS.l.at) - 0.045).toBeGreaterThan(SHROUD.x0);
+    expect(alongBarrel(HOLDS.l.at) + 0.045).toBeLessThan(SHROUD.x1);
+  });
 });

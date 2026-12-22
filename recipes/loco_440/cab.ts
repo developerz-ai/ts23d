@@ -12,7 +12,18 @@ import {
   translate,
   type Vec2,
 } from '@developerz.ai/ts23d';
-import { BOILER_Z, bx, DECK_Z, F, type Finish, type Layout, lath, pipe, SIDES } from './shared.ts';
+import {
+  BOILER_Z,
+  bx,
+  DECK_Z,
+  F,
+  type Finish,
+  type Layout,
+  LETTERS,
+  lath,
+  pipe,
+  SIDES,
+} from './shared.ts';
 
 const W = 2.5;
 const H = 1.95;
@@ -58,12 +69,12 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
   const arcR = (ar1 - ar0) / 2;
 
   if (lod === 2) {
-    m.push(bx(xf, xr, -W / 2, W / 2, z, z + H, F.blueWood));
+    m.push(bx(xf, xr, -W / 2, W / 2, z, z + H, F.blue));
   } else {
     for (const [, s] of SIDES) {
       const y = s * (W / 2 - T / 2);
       // Lower panel, then the upper wall as one profile with the window and arch notched out.
-      m.push(bx(xf, xr, y - T / 2, y + T / 2, z, z + SILL, F.blueWood));
+      m.push(bx(xf, xr, y - T / 2, y + T / 2, z, z + SILL, F.blue));
       const upper: Vec2[] = [[xr, SILL]];
       upper.push([ar0, SILL]);
       for (let i = 0; i <= segs; i++) {
@@ -80,12 +91,12 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
         [xf, H],
         [xr, H],
       );
-      m.push(translate(prism({ profile: upper, depth: T, plane: 'xz', ...F.blueWood }), [0, y, z]));
+      m.push(translate(prism({ profile: upper, depth: T, plane: 'xz', ...F.blue }), [0, y, z]));
       const face = s * (W / 2);
       // Vermilion window frame and sash bar; glass in the front window.
-      m.push(...frameY(fw0, fw1, z + SILL, z + LINTEL, face, s, 0.05, F.redWood));
+      m.push(...frameY(fw0, fw1, z + SILL, z + LINTEL, face, s, 0.05, F.red));
       m.push(
-        bx(fw0, fw1, face - s * 0.02, face - s * 0.01, z + SILL + 0.27, z + SILL + 0.31, F.redWood),
+        bx(fw0, fw1, face - s * 0.02, face - s * 0.01, z + SILL + 0.27, z + SILL + 0.31, F.red),
       );
       glass.push(bx(fw0, fw1, face - s * 0.035, face - s * 0.025, z + SILL, z + LINTEL, F.glass));
       // Red arch frame: verticals + a polyline round the head.
@@ -99,20 +110,12 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
         ]);
       }
       arch.push([ar1, s * (W / 2 + 0.01), z + SILL]);
-      m.push(...pipe(arch, 0.05, F.redWood, 4));
+      m.push(...pipe(arch, 0.05, F.red, 4));
       // Name panel: red border, blue field, gold letters.
       const px = (xf + xr) / 2;
       m.push(
-        bx(px - 0.85, px + 0.85, face, face + s * 0.012, z + 0.32, z + 0.78, F.redWood),
-        bx(
-          px - 0.75,
-          px + 0.75,
-          face + s * 0.012,
-          face + s * 0.018,
-          z + 0.38,
-          z + 0.72,
-          F.blueWood,
-        ),
+        bx(px - 0.85, px + 0.85, face, face + s * 0.012, z + 0.32, z + 0.78, F.red),
+        bx(px - 0.75, px + 0.75, face + s * 0.012, face + s * 0.018, z + 0.38, z + 0.72, F.blue),
       );
       if (lod === 0)
         m.push(
@@ -123,6 +126,7 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
             along: [-s, 0, 0],
             height: 0.2,
             align: 'centre',
+            ...LETTERS,
             maxWidth: 1.3,
             ...F.brass,
           }),
@@ -147,7 +151,7 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
         );
     }
     // Front wall with two round spectacle windows (red rims) either side of the boiler.
-    m.push(bx(xf - T, xf, -W / 2, W / 2, z, z + H, F.blueWood));
+    m.push(bx(xf - T, xf, -W / 2, W / 2, z, z + H, F.blue));
     for (const s of [1, -1]) {
       m.push(
         lath({
@@ -160,7 +164,7 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
           segments: segs * 2,
           axis: 'x',
           at: [xf, s * 0.85, z + 1.3],
-          ...F.redWood,
+          ...F.red,
         }),
       );
       glass.push(
@@ -177,7 +181,7 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
       );
     }
     // Green door in the front wall on the fireman's side, opening onto the running board.
-    m.push(bx(xf, xf + 0.02, -1.2, -0.75, z + 0.2, z + 0.85, F.greenWood));
+    m.push(bx(xf, xf + 0.02, -1.2, -0.75, z + 0.2, z + 0.85, F.green));
     // Backhead inside: black plate, firedoor, brass gauge glass, whistle valve.
     m.push(
       lath({
@@ -223,22 +227,14 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
   });
   m.push(
     translate(
-      prism({ profile: roof, depth: len + ROOF.front + ROOF.rear, plane: 'yz', ...F.redWood }),
+      prism({ profile: roof, depth: len + ROOF.front + ROOF.rear, plane: 'yz', ...F.red }),
       [(xf + ROOF.front + xr - ROOF.rear) / 2, 0, ROOF.z],
     ),
   );
   if (lod < 2)
     for (const s of [1, -1])
       m.push(
-        bx(
-          xf + ROOF.front,
-          xr - ROOF.rear,
-          s * 1.33,
-          s * 1.4,
-          z + H - 0.12,
-          z + H + 0.02,
-          F.redWood,
-        ),
+        bx(xf + ROOF.front, xr - ROOF.rear, s * 1.33, s * 1.4, z + H - 0.12, z + H + 0.02, F.red),
       );
   ctx.part('cab', merge(m), { parent: 'locomotive' });
   if (glass.length) ctx.part('cab_glass', merge(glass), { parent: 'locomotive', surface: 'glass' });

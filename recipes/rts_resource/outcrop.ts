@@ -1,0 +1,163 @@
+// The ground the sunstone broke through: slabs of salt crust over black basalt, split into plates,
+// heaved up and tilted outward round a fissure, with the rubble they shed at their feet. Each piece is
+// a convex split block (facets.ts): flat fracture faces, worn pale arrises. The salt is on the top
+// face of each slab, where it dried; the sides show the rock.
+
+import {
+  add,
+  dmath,
+  hex,
+  type Lod,
+  type Mesh,
+  merge,
+  place,
+  type Rng,
+  scale,
+  sub,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+import { brokenBlock } from '../_lib/rts/facets.ts';
+import { MUD } from '../_lib/rts/finish.ts';
+
+const BASALT = hex('#46444a');
+const BASALT_EDGE = hex('#84807c');
+/** The faction's salt (rts_faction/flat.ts), a value down: it lies under crystals that must lead. */
+const SALT = hex('#b8ae99');
+const SALT_EDGE = hex('#ded6c4');
+export const STRIP = 'concrete';
+
+const mix = (a: Vec3, b: Vec3, t: number): Vec3 =>
+  add(a, scale(sub(b, a), Math.min(1, Math.max(0, t))));
+
+/** Recolour a placed mesh by where it is: damp silt at the foot, dust higher up. */
+function weathered(m: Mesh): Mesh {
+  const colors = new Float32Array(m.colors);
+  for (let i = 0; i < colors.length; i += 3) {
+    const z = m.positions[i + 2] ?? 0;
+    const c = mix(
+      [colors[i] ?? 0, colors[i + 1] ?? 0, colors[i + 2] ?? 0],
+      MUD,
+      0.75 * (1 - z / 0.35),
+    );
+    colors.set(z < 0.35 ? c : [colors[i] ?? 0, colors[i + 1] ?? 0, colors[i + 2] ?? 0], i);
+  }
+  return { ...m, colors };
+}
+
+/** `m` with everything under the ground brought up to it: nothing hangs below z = 0. */
+export function grounded(m: Mesh): Mesh {
+  const positions = new Float32Array(m.positions);
+  for (let i = 2; i < positions.length; i += 3) positions[i] = Math.max(0, positions[i] ?? 0);
+  return { ...m, positions };
+}
+
+/** One split block; `crust` puts salt on the face that was the ground. */
+function block(lod: Lod, rng: Rng, size: Vec3, cuts: number, crust: boolean): Mesh {
+  const k = rng.range(0.8, 1.2);
+  return brokenBlock({
+    rng,
+    size,
+    cuts: lod === 2 ? Math.min(cuts, 2) : cuts,
+    rim: lod === 0 && Math.max(...size) > 0.8 ? 0.035 : 0,
+    strip: STRIP,
+    color: (_, n, onRim) => {
+      // Far slabs show more top for their sides than near ones: their salt is a value down, so the
+      // rock keeps its mean at the switch.
+      if (crust && n[2] > 0.8)
+        return onRim ? SALT_EDGE : scale(SALT, (0.9 + 0.1 * k) * (lod === 2 ? 0.78 : 1));
+      return scale(onRim ? BASALT_EDGE : BASALT, k);
+    },
+    // The underside is in the ground or on the core.
+    skip: (f) => f.n[2] < -0.9,
+  });
+}
+
+/**
+ * Bearings round the fissure (degrees), slab after slab; the wide gaps between them are the cracks the
+ * side clusters grow in (`CRACKS`).
+ */
+const SLABS: readonly number[] = [-12, 78, 118, 178, 262, 306];
+/** Where the side clusters come up, between two slabs. */
+export const CRACKS: readonly number[] = [33, 148, 220];
+
+/** The heaved slabs round the fissure and the dark core they lean on. */
+export function rock(lod: Lod, rng: Rng, depleted: boolean): Mesh {
+  const core = block(lod, rng.fork('core'), [2.3, 2.0, 1.5], 8, false);
+  const out: Mesh[] = [place(core, { at: [0, 0, depleted ? -0.16 : 0.06], yaw: 0.4 })];
+  for (const [i, deg] of SLABS.entries()) {
+    const s = rng.fork(`slab_${i}`);
+    const a = (deg * Math.PI) / 180;
+    const size: Vec3 = [s.range(1.2, 1.55), s.range(1.0, 1.25), s.range(0.36, 0.55)];
+    const tilt = s.range(0.42, 0.75);
+    const far = s.range(1.2, 1.4);
+    out.push(
+      place(block(lod, s, size, 4, true), {
+        at: [
+          dmath.cos(a) * far * 1.1,
+          dmath.sin(a) * far * 0.94,
+          (dmath.sin(tilt) * size[0]) / 2 - 0.04,
+        ],
+        yaw: a,
+        pitch: tilt,
+        roll: s.range(-0.16, 0.16),
+      }),
+    );
+  }
+  // Rock split off either side of each crack, close against the crystals' feet.
+  if (lod < 2)
+    for (const [i, deg] of CRACKS.entries())
+      for (const side of [-1, 1]) {
+        const s = rng.fork(`lip_${i}_${side}`);
+        const a = (deg * Math.PI) / 180 + side * 0.3;
+        const d = s.range(1.15, 1.35);
+        out.push(
+          place(block(lod, s, [s.range(0.55, 0.75), s.range(0.35, 0.5), 0.5], 5, side > 0), {
+            at: [dmath.cos(a) * d * 1.1, dmath.sin(a) * d * 0.94, s.range(0.18, 0.3)],
+            yaw: a,
+            pitch: s.range(0.3, 0.6),
+          }),
+        );
+      }
+  return weathered(grounded(merge(out)));
+}
+
+/** Rubble: the talus every heave sheds, plus, on a worked node, what the crew threw out to one side. */
+export function rubble(lod: Lod, rng: Rng, depleted: boolean): Mesh {
+  const out: Mesh[] = [];
+  const throwOut = (
+    key: string,
+    n: number,
+    spot: (r: Rng) => readonly [number, number],
+    big: number,
+  ): void => {
+    for (let i = 0; i < n; i++) {
+      const s = rng.fork(`${key}_${i}`);
+      const [x, y] = spot(s);
+      const k = big * s.range(0.45, 1);
+      const size: Vec3 = [k, k * s.range(0.6, 0.95), k * s.range(0.45, 0.8)];
+      out.push(
+        place(block(lod, s, size, 5, i % 3 === 0), {
+          // A third of each block is in the ground.
+          at: [x, y, size[2] * 0.18],
+          yaw: s.range(0, Math.PI * 2),
+          pitch: s.range(-0.35, 0.35),
+        }),
+      );
+    }
+  };
+  const round = (r: Rng): readonly [number, number] => {
+    const a = r.range(0, Math.PI * 2);
+    const d = r.range(1.85, 2.25);
+    return [dmath.cos(a) * d * 1.1, dmath.sin(a) * d * 0.9];
+  };
+  // Far: a stone or two, each a stone, not one mound standing for all of them.
+  throwOut('talus', lod === 0 ? 13 : lod === 1 ? 8 : 2, round, 0.46);
+  if (depleted)
+    throwOut(
+      'spoil',
+      lod === 0 ? 13 : lod === 1 ? 8 : 1,
+      (r) => [1.5 + r.range(-0.7, 0.7), -1.75 + r.range(-0.4, 0.4)],
+      0.42,
+    );
+  return weathered(grounded(merge(out)));
+}

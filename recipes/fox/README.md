@@ -63,16 +63,13 @@ upper limbs over **black paws**; vertical slit pupils.
 - Density set directly: body cell × 1.6 (7.5 mm), head × 1.5 (4.3 mm) (`options.cells`): 84 k
   triangles at LOD0 (was 96 k, before that 147 k), the difference spent on cards; the far mesh
   finer than the kind's default (× 0.9, × 0.8); the kind's fur at 2 600 undercoat / 170 guard
-  cards per m² (`spec.fur`). Triangles 86 k / 28 k / 3.9 k (band 150 k / 30 k / 4 k).
-- Winter story: snow on the hair tips along the topline (every second or third card from the
-  withers to the croup is frosted white: fine flecks, not painted blobs) over a thin painted
-  frost, snow caught on the black ear tips as fine 3 mm flecks (6 mm flecks over half the tip read
-  as a flat grey-white card) and in flecks on the upper side of the brush, thaw mud
-  caked on the paws and graded up the stockings' feet to the wrists (higher, the black stockings
-  went a dusty brown), wet clumped fur up the stockings' tops and under the belly, matted flanks,
-  the right ear nicked shallowly (`nickDepth` 0.14 of the ear: at the default 0.32 the thin shell
-  was cut to a stalk under its tip), a healed bite on the left of the muzzle (the haunch scar is gone: it read
-  as a pale seam across the coat).
+  cards per m² (`spec.fur`). Triangles 87 k / 28 k / 3.9 k (band 150 k / 30 k / 4 k).
+- Winter story: thaw mud caked on the paws and graded up the stockings' feet to the wrists (higher,
+  the black stockings went a dusty brown), wet clumped fur up the stockings' tops and under the belly,
+  matted flanks, the right ear nicked shallowly (`nickDepth` 0.14 of the ear: at the default 0.32 the
+  thin shell was cut to a stalk under its tip). No snow and no muzzle scar: frosted cards on the back,
+  brush and ears read as flecks of white paint and the bite as a pale ribbon; snow in a coat is loose
+  grains, finer than a card (test: no white card on the topline).
 - Face (`recipes/_lib/creature/wild-head.ts`): brow shelf, cheekbone and the hollow under each eye
   (`facePlanes`, through `options.head`), a dark lid rim, and a velvet of short face cards
   (`faceFur`, 16 000 per m², 0.8–2 cm, joined into the kind's `head_fur`).
@@ -86,5 +83,5 @@ upper limbs over **black paws**; vertical slit pupils.
 - LOD2: the coat painted as blocks (russet back, red flank, cream underside and chest) instead
   of the sculpt's per-vertex tone, the brush's white tip painted back on its last fifth, a fringe
   of locks along the back and the brush, and only the broad wear layers.
-- Hero camera `{ azDeg: -55, elDeg: 10 }`: side-on enough for the brush, stockings and snowed back.
+- Hero camera `{ azDeg: -55, elDeg: 10 }`: side-on enough for the brush, the stockings and the back.
 - Black whiskers, 12 a side.

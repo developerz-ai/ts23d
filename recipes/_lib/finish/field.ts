@@ -31,33 +31,54 @@ export const WORN_STEEL: Vec3 = hex('#8f8a80');
 const PAINT_V = 0.5;
 
 /**
- * Matte military paint over rolled armour (vertex colour = the paint). The library's
- * `steel_painted` chips a fifth of the film in even 5 cm dots; a tank's plates chip at their edges
- * (that is `weather()` here), so the film itself keeps only a few flakes and some rust runs.
+ * Matte military paint over rolled armour (vertex colour = the paint): a whole, slightly uneven
+ * film. A film nothing breaks is a dielectric, so this is not the `metal` kind with `paint`: that
+ * one keeps some bare flakes at any `chips`, a texel (16 mm) tall and several long, which across a
+ * tank's plates are rows of black dashes. Where a tank is chipped, at its plate edges, `weather()`
+ * and `chipFlecks` do it on the geometry.
  */
 export const ARMOUR_PAINT = defineMaterial({
   id: 'armour_paint',
-  kind: 'metal',
+  kind: 'noise',
   scaleMetres: PAINT_V,
-  roughness: 0.5,
-  metalness: 1,
+  roughness: 0.64,
   albedo: '#eeeeee',
-  albedo2: '#4b3526',
   params: {
-    paint: 1,
-    paintRough: 0.66,
-    chips: 0.08,
-    cast: 0.35,
-    streaks: 0.25,
-    relief: 1,
-    film: 0.0005,
+    tone: 0.96,
+    mottle: 0.03,
+    relief: 0.00025,
+    size: 0.18,
+    grain: 0.0003,
+    grainSize: 0.03,
     cavity: 0.7,
     cavityRough: 0.15,
     cavityRadius: 0.008,
   },
-  description:
-    'Matte armour paint on rolled steel plate (vertex colour = paint): few flakes, faint rust runs.',
-  sources: ['https://physicallybased.info (iron, paint film roughness)'],
+  description: 'Matte armour paint on rolled steel plate (vertex colour = paint): a whole film.',
+  sources: ['https://physicallybased.info (paint film roughness)'],
+});
+
+/**
+ * Cast manganese steel of track links, horns and pins, rubbed by running. The library's
+ * `iron_cast` is a sand casting: its pits are 5 mm wide, which on a 17 cm link reads as spots.
+ */
+export const TRACK_STEEL = defineMaterial({
+  id: 'track_steel',
+  row: 7, // its hash row (0) is the Tiger's `zimmerit`
+  kind: 'metal',
+  scaleMetres: PAINT_V,
+  roughness: 0.58,
+  metalness: 1,
+  albedo: '#8d8a85',
+  albedo2: '#4d3b2f',
+  params: {
+    relief: 0.5,
+    cavity: 0.6,
+    cavityRough: 0.15,
+    cavityRadius: 0.008,
+  },
+  description: 'Manganese steel castings (track links): dark, close-grained, rubbed by running.',
+  sources: ['https://physicallybased.info (iron)'],
 });
 
 const smooth = (a: number, b: number, x: number): number => {
@@ -307,9 +328,10 @@ export function chipFlecks(
     if (!e) break;
     const t = rng.range(0.04, 0.96) * e.len;
     const u = rng.next();
-    const size = rng.range(0.006, 0.02);
-    const d = size + 0.004 + u * u * u * 0.22;
-    const stretch = rng.range(1, 2.4);
+    // A real chip is a centimetre or two across; three times that reads as confetti.
+    const size = rng.range(0.004, 0.011);
+    const d = size + 0.003 + u * u * u * 0.12;
+    const stretch = rng.range(1, 2);
     const sides = rng.int(4, 6);
     const turn = rng.range(0, Math.PI);
     const c: Vec3 = [

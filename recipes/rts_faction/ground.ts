@@ -1,13 +1,10 @@
-// The faction scene's own ground and dressing (everything that is not a roster asset):
-//  - `forecourt`: the salt flat at true texture scale (half-metre bands of a pale, pitted crust:
-//    the greyscale `concrete` strip under the salt colour, since `sand` is dune-yellow and
-//    ripples; each band is shifted along U so no row repeats its neighbour), trodden darker at the
-//    gate, the muster
-//    point and round the tank park; a gravel road from the gate out through the wall, a gravel
-//    hardstand, two track ruts from the hardstand back to the road, an oil stain under the tank;
+// The faction scene's own dressing (everything that is not a roster asset):
+//  - `forecourt`: where the garrison has worn the salt flat (flat.ts) dark, a gravel road from the
+//    gate out through the wall, a gravel hardstand, two track ruts from the hardstand back to the
+//    road, an oil stain under the tank;
 //  - `perimeter`: a chest-high wall (1.2 m: plinth course, dressed salt blocks, capstones) along two
 //    edges, open where the road leaves, a sandbag post either side of that gap; brine grime and
-//    splash darken the plinth and the bottom bags (D592);
+//    splash darken the plinth and the bottom bags (D592), blown salt banks against its foot;
 //  - `stores`: fuel drums and crates stacked by the park (parts kit).
 // All static, all on the trim sheet: one draw with the scene's static body.
 
@@ -21,7 +18,6 @@ import {
   merge,
   place,
   planar,
-  tiled,
   type Vec2,
   type Vec3,
   valueNoise,
@@ -29,14 +25,10 @@ import {
 import { smooth, tint, unitNoise } from '../_lib/finish/field.ts';
 import { pebble } from '../_lib/rts/style.ts';
 import { barrel, crate } from '../_parts/index.ts';
+import { drift, PLATE, ragged, saltbush, saltFlat, sheet } from './flat.ts';
 
-// Below white on purpose: a salt flat at full albedo clips in the beauty light and hides the wear.
-const SALT_FLAT = hex('#aaa497');
-/** Trodden, damp salt: what boots and tracks leave. */
-const TRODDEN = hex('#4a4236');
-/** The standing patches: scuffed salt, and the damp core of each. */
-const SCUFF = hex('#7d776b');
-const TRODDEN_CORE = hex('#5d574e');
+/** Salt dust carried onto the gravel's edges. */
+const SALT_DUST = hex('#b3aa97');
 const GRAVEL = hex('#8f8676');
 const RUT = hex('#6f6656');
 const OIL = hex('#2a2622');
@@ -47,49 +39,13 @@ const SACK = hex('#8f8466');
 const DRUM = hex('#7a2a22');
 const CRATE = hex('#e8e0d0');
 
-/** The plate: x −16…14, y −12…13 (the hall stands on its −X half, the forecourt is +X). */
-const X0 = -16;
-const X1 = 14;
-const Y0 = -12;
-const Y1 = 13;
+const { x1: X1, y1: Y1 } = PLATE;
 /** Road from the gate (+X) through the wall: centre line y = 0. */
-const ROAD = { x0: -0.6, x1: X1, half: 1.5 } as const;
+const ROAD = { x0: -2.6, x1: X1 - 0.35, half: 1.5 } as const;
 /** Tank hardstand centre and half sizes. */
 export const PARK = { x: 7.4, y: -6.8, hx: 3.9, hy: 2.3 } as const;
 /** The wall's inner line. */
-const WALL = { x: X1 - 0.7, y: Y0 + 0.6 } as const;
-
-/** A flat sheet of one strip at true scale: `band` m rows, each phased along U by the rng. */
-function sheet(
-  ctx: BuildContext,
-  key: string,
-  [x0, y0, x1, y1]: readonly [number, number, number, number],
-  z: number,
-  strip: 'concrete' | 'gravel',
-  color: Vec3,
-  cell: number,
-): Mesh {
-  const rng = ctx.rng.fork(key);
-  // Far LODs stretch the strip over wider rows (fewer triangles; the grain is below a pixel).
-  const band = ctx.pick([0.5, 1, 2.5]);
-  const rows = Math.max(1, Math.round((y1 - y0) / band));
-  const h = (y1 - y0) / rows;
-  const segments = Math.max(1, Math.round((x1 - x0) / (cell * ctx.pick([1, 3, 5]))));
-  return merge(
-    Array.from({ length: rows }, (_, j) =>
-      tiled({
-        origin: [x0, y0 + j * h, z],
-        u: [x1 - x0, 0, 0],
-        v: [0, h, 0],
-        color,
-        strip,
-        segments,
-        uOffset: rng.range(0, 4),
-        vMetres: h,
-      }),
-    ),
-  );
-}
+const WALL = { x: 13.1, y: -11.2 } as const;
 
 /** Distance from p to segment a–b in plan. */
 function toSegment(p: Vec3, a: Vec2, b: Vec2): number {
@@ -131,87 +87,78 @@ function ribbon(path: readonly Vec2[], off: number, w: number, z: number, color:
           side(i, off + w / 2),
         ],
         color,
-        strip: 'soil',
+        strip: 'concrete',
       }),
     );
   return merge(quads);
 }
 
-/**
- * A trodden patch as its own skin on the flat: a ragged 14-gon with a darker core, 1.5 and 2.5 mm
- * proud. The vertex-colour wear on the sheet is soft and wide; these are the places boots stand
- * every day (the gate step, the muster point, the Delvers' pitch), and they hold at any distance.
- */
-function trodden(ctx: BuildContext, key: string, c: Vec2, rx: number, ry: number): Mesh {
-  const rng = ctx.rng.fork(`trodden_${key}`);
-  const n = ctx.pick([14, 10, 6]);
-  const wobble = Array.from({ length: n }, () => rng.range(0.78, 1.08));
-  const ring = (k: number, z: number): Vec3[] =>
-    wobble.map((w, i): Vec3 => {
-      const a = (i / n) * Math.PI * 2;
-      return [c[0] + dmath.cos(a) * rx * w * k, c[1] + dmath.sin(a) * ry * w * k, z];
-    });
-  return merge([
-    planar({ points: ring(1, 0.0015), color: SCUFF, strip: 'concrete' }),
-    planar({ points: ring(0.58, 0.0025), color: TRODDEN_CORE, strip: 'concrete' }),
-  ]);
+/** Where the garrison walks and drives: 0 untouched salt … 1 trodden dark. */
+function worn(p: Vec3): number {
+  const spot = (x: number, y: number, rx: number, ry: number): number =>
+    1 - smooth(0.4, 1, dmath.hypot((p[0] - x) / rx, (p[1] - y) / ry));
+  const line = (a: Vec2, b: Vec2, r: number): number => 1 - smooth(0.3 * r, r, toSegment(p, a, b));
+  const way = Math.min(...TRACK_WAY.slice(1).map((b, i) => toSegment(p, TRACK_WAY[i] as Vec2, b)));
+  // Kept tight: a forecourt trodden everywhere reads as a darker floor, not as wear.
+  return Math.max(
+    spot(-1.6, 0, 2.4, 3.6),
+    spot(5.6, 0, 1.6, 2.6),
+    0.9 * spot(PARK.x, PARK.y, PARK.hx + 1.2, PARK.hy + 1.2),
+    // The Delvers' path from the gate to the deposit, and their pitch in front of it.
+    0.85 * line([0, 2], [4.6, 5.2], 1.1),
+    0.95 * spot(5.4, 5.9, 1.9, 1.5),
+    0.7 * line([PARK.x - 3, PARK.y - PARK.hy - 0.9], [PARK.x + 3, PARK.y - PARK.hy - 0.9], 1.2),
+    0.75 * line([WALL.x - 2.2, 1.5], [WALL.x - 2.2, 4.2], 0.9),
+    0.95 * (1 - smooth(0.9, 2.0, way)),
+    0.85 *
+      (1 - smooth(ROAD.half - 0.2, ROAD.half + 0.7, Math.abs(p[1]))) *
+      (p[0] > ROAD.x0 ? 1 : 0),
+  );
+}
+
+/** The hall's plinth, its towers, and the deposit's rock: ground something stands on. */
+function taken(p: Vec3): number {
+  const inHall = p[0] < -2.4 && p[0] > -13.6 && Math.abs(p[1]) < 7.7;
+  const inTower = dmath.hypot(p[0] + 13, Math.abs(p[1]) - 7) < 2.2;
+  const inRock = dmath.hypot(p[0] - 7.2, p[1] - 8.3) < 1.9;
+  const inWall = p[0] > WALL.x - 0.3 || p[1] < WALL.y + 0.3;
+  return inHall || inTower || inRock || inWall ? 1 : 0;
 }
 
 export function forecourt(ctx: BuildContext): void {
-  const big = unitNoise(valueNoise(ctx.rng.fork('flat'), { scale: 3.2, octaves: 3 }));
-  const fine = unitNoise(valueNoise(ctx.rng.fork('scuff'), { scale: 0.7, octaves: 2 }));
-  // Where the garrison walks and drives: the gate apron, the muster point, round the hardstand,
-  // the Delvers' way to the deposit, the tank's way to the road.
-  const worn = (p: Vec3): number => {
-    const spot = (x: number, y: number, rx: number, ry: number): number =>
-      1 - smooth(0.55, 1, dmath.hypot((p[0] - x) / rx, (p[1] - y) / ry));
-    const way = Math.min(
-      ...TRACK_WAY.slice(1).map((b, i) => toSegment(p, TRACK_WAY[i] as Vec2, b)),
-    );
-    // Kept tight: a forecourt trodden everywhere reads as a darker floor, not as wear.
-    return Math.max(
-      spot(1.0, 0, 2.6, 3.0),
-      spot(5.6, 0, 1.6, 2.3),
-      0.9 * spot(PARK.x, PARK.y, PARK.hx + 0.9, PARK.hy + 0.9),
-      spot(5.2, 5.7, 1.5, 1.1),
-      0.9 * (1 - smooth(0.9, 1.9, way)),
-      0.8 * (1 - smooth(ROAD.half, ROAD.half + 0.7, Math.abs(p[1]))) * (p[0] > ROAD.x0 ? 1 : 0),
-    );
-  };
-  const flat = tint(
-    tint(
-      sheet(ctx, 'salt', [X0, Y0, X1, Y1], 0, 'concrete', SALT_FLAT, 1),
-      hex('#948e81'),
-      (p) => 0.7 * smooth(0.35, 0.75, big(p)),
-    ),
-    TRODDEN,
-    (p) => 0.9 * worn(p) * (0.6 + 0.4 * fine(p)),
-  );
+  const fine = unitNoise(valueNoise(ctx.rng.fork('gravel_dust'), { scale: 0.7, octaves: 2 }));
+  const fray = unitNoise(valueNoise(ctx.rng.fork('gravel_edge'), { scale: 0.9, octaves: 2 }));
+  const foot = -3 + 0.32;
   ctx.part(
     'ground',
     merge([
-      // The slab's sides and underside; the salt sheet is its top face.
-      box({
-        size: [X1 - X0, Y1 - Y0, 0.1],
-        at: [(X0 + X1) / 2, (Y0 + Y1) / 2, -0.1],
-        color: SALT_FLAT,
-        strip: 'concrete',
-        omit: ['top'],
-      }),
-      flat,
-      trodden(ctx, 'gate', [1.6, 3.1], 1.5, 1.2),
-      trodden(ctx, 'gate_b', [1.9, -2.6], 1.3, 0.9),
-      trodden(ctx, 'delvers', [5.2, 5.7], 1.7, 1.2),
-      trodden(ctx, 'stores', [PARK.x - 2.3, PARK.y - PARK.hy - 0.9], 1.9, 1.0),
-      trodden(ctx, 'post', [WALL.x - 2.4, 3.6], 1.3, 1.0),
+      saltFlat(ctx, worn, taken),
+      // Salt blown against the hall's plinth and the inside of the perimeter.
+      drift(ctx, 'hall_l', [foot, 2.4], [foot, 7.3], 0.7),
+      drift(ctx, 'hall_r', [foot, -7.3], [foot, -2.4], 0.7),
+      drift(ctx, 'hall_side', [-11, 7.32], [-3.2, 7.32], 0.8),
+      drift(ctx, 'hall_far', [-3.2, -7.32], [-11, -7.32], 0.8),
+      drift(ctx, 'wall_x', [WALL.x - 0.26, Y1 - 1.2], [WALL.x - 0.26, 3.4], 0.75),
+      drift(ctx, 'wall_y', [2.2, WALL.y + 0.26], [WALL.x - 0.8, WALL.y + 0.26], 0.6),
     ]),
   );
+  const bush = saltbush(
+    ctx,
+    (p) =>
+      worn(p) < 0.05 && taken(p) === 0 && (p[0] < -3 || p[1] > 9.6 || p[0] > 10.5 || p[1] < -9.6),
+  );
+  if (bush) ctx.part('saltbush', bush);
   // Gravel road and hardstand, 3 mm proud; darker and rougher than the salt, dustier at the edges.
   const gravel = (key: string, r: readonly [number, number, number, number]): Mesh =>
-    tint(sheet(ctx, key, r, 0.003, 'gravel', GRAVEL, 0.6), SALT_FLAT, (p) => {
-      const edge = Math.min(p[0] - r[0], r[2] - p[0], p[1] - r[1], r[3] - p[1]);
-      return 0.45 * (1 - smooth(0, 0.5, edge)) + 0.2 * fine(p);
-    });
+    ragged(
+      tint(sheet(ctx, key, r, 0.003, 'gravel', GRAVEL, 0.6), SALT_DUST, (p) => {
+        const edge = Math.min(p[0] - r[0], r[2] - p[0], p[1] - r[1], r[3] - p[1]);
+        return 0.6 * (1 - smooth(0, 0.7, edge)) + 0.2 * fine(p);
+      }),
+      r,
+      0.42,
+      fray,
+    );
   ctx.part('paths', gravel('road', [ROAD.x0, -ROAD.half, ROAD.x1, ROAD.half]));
   const pad = gravel('pad', [
     PARK.x - PARK.hx,
@@ -230,7 +177,13 @@ export function forecourt(ctx: BuildContext): void {
       ),
       // Two ruts where it drives in and out: tracks 0.46 m wide at 2.45 m centres.
       ...(ctx.lod < 2
-        ? [ribbon(TRACK_WAY, 1.225, 0.46, 0.006, RUT), ribbon(TRACK_WAY, -1.225, 0.46, 0.006, RUT)]
+        ? [1.225, -1.225].map((off) =>
+            // Pressed salt, not laid earth, and it fades where the tracks reach the road.
+            tint(ribbon(TRACK_WAY, off, 0.46, 0.006, RUT), SALT_DUST, (p) => {
+              const end = TRACK_WAY[TRACK_WAY.length - 1] as Vec2;
+              return 0.85 * (1 - smooth(1.2, 2.8, dmath.hypot(p[0] - end[0], p[1] - end[1])));
+            }),
+          )
         : []),
     ]),
   );
@@ -318,7 +271,7 @@ export function perimeter(ctx: BuildContext): void {
   const blotch = unitNoise(valueNoise(ctx.rng.fork('wall_grime'), { scale: 1.6, octaves: 2 }));
   const built = merge([
     wall(ctx, [WALL.x, WALL.y], [WALL.x, -gap]),
-    wall(ctx, [WALL.x, gap], [WALL.x, Y1 - 0.6]),
+    wall(ctx, [WALL.x, gap], [WALL.x, Y1 - 0.9]),
     wall(ctx, [1.2, WALL.y], [WALL.x - 0.5, WALL.y]),
     sandbags(ctx, [WALL.x - 1.5, -gap - 0.9], 0),
     sandbags(ctx, [WALL.x - 1.5, gap + 0.9], 0),

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { createRng, dmath, type TerrainGrid, terrainGrid } from '@developerz.ai/ts23d';
-import { crop, fieldHeight, RECT, softenEdges, tileField } from './field.ts';
+import { crop, FLOOR, fieldHeight, RECT, riverLevel, tileField, valleyFrame } from './field.ts';
 import { mountainRange, VARIANTS } from './mountain_range.ts';
 
 const params = { ...mountainRange.defaults, ...VARIANTS.mountain_range.params };
@@ -75,23 +75,20 @@ describe('crop', () => {
   });
 });
 
-describe('softenEdges', () => {
-  // A flat 33² grid with a one-cell knife crest standing 100 m on the cut and one deep inside.
-  const spiky = (): TerrainGrid => {
-    const g = terrainGrid({ rect: [0, 0, 32, 32], cells: 32, height: () => 0 });
-    const z = new Float64Array(g.z);
-    z[16] = 100;
-    z[16 * g.nx + 16] = 100;
-    return { ...g, z };
-  };
-  it('lowers a thin crest on the cut and leaves the interior alone', () => {
-    const g = softenEdges(spiky(), 6);
-    expect(g.z[16] ?? 0).toBeLessThan(20);
-    expect(g.z[16 * g.nx + 16]).toBe(100);
-  });
-  it('never raises the ground (a valley on the cut keeps its floor)', () => {
-    const base = spiky();
-    const g = softenEdges(base, 6);
-    for (let k = 0; k < g.z.length; k++) expect(g.z[k] ?? 0).toBeLessThanOrEqual(base.z[k] ?? 0);
+describe('the valley floor', () => {
+  const rng = (): ReturnType<typeof createRng> => createRng(VARIANTS.mountain_range.seed);
+  const g = tileField(rng(), params);
+  const frame = valleyFrame(rng(), params);
+  const level = riverLevel(params);
+  it('stays flat enough for the river: nine points in ten within 7 m of its level', () => {
+    const off: number[] = [];
+    for (let k = 0; k < g.z.length; k++) {
+      const x = RECT[0] + ((k % g.nx) * 2000) / (g.nx - 1);
+      const y = RECT[1] + (Math.floor(k / g.nx) * 2000) / (g.ny - 1);
+      if (Math.abs(frame(x, y)[1]) < FLOOR * 0.6) off.push(Math.abs((g.z[k] ?? 0) - level(x, y)));
+    }
+    off.sort((a, b) => a - b);
+    expect(off.length).toBeGreaterThan(2000);
+    expect(off[Math.floor(off.length * 0.9)] ?? 99).toBeLessThan(7);
   });
 });

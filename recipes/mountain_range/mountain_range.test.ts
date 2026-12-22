@@ -1,11 +1,19 @@
 // The built tile. Failure first: the mesh's boundary must be the field itself at every LOD (an edge
-// eased or lowered toward the floor leaves a notch wherever two tiles meet), the skirt's top must
-// be the surface's own border row (no seam, no saw-tooth of its own), and the far LOD stays in the
-// terrain band.
+// eased or lowered toward the floor leaves a notch wherever two tiles meet) but for the river's bed,
+// the walls' top must be the surface's own border row (no seam, no saw-tooth of its own), and the
+// far LOD stays in the terrain band.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, createRng, type Lod, type Mesh, sampler, type Vec3 } from '@developerz.ai/ts23d';
-import { RECT, tileField } from './field.ts';
+import {
+  type Asset,
+  compile,
+  createRng,
+  type Lod,
+  type Mesh,
+  sampler,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+import { FLOOR, RECT, tileField, valleyFrame } from './field.ts';
 import {
   mountain_range,
   mountain_range_b,
@@ -14,6 +22,10 @@ import {
   VARIANTS,
 } from './mountain_range.ts';
 
+const across = valleyFrame(createRng(VARIANTS.mountain_range.seed), {
+  ...mountainRange.defaults,
+  ...VARIANTS.mountain_range.params,
+});
 const field = sampler(
   tileField(createRng(VARIANTS.mountain_range.seed), {
     ...mountainRange.defaults,
@@ -26,7 +38,7 @@ const onCut = (x: number, y: number): boolean =>
 /** Plan position to the centimetre: the skirt and surface rows are matched on it. */
 const key = (x: number, y: number): string => `${Math.round(x * 100)},${Math.round(y * 100)}`;
 
-/** The surface's border vertices and the skirt's top vertices, keyed by plan position. */
+/** The surface's border vertices and the walls' top vertices, keyed by plan position. */
 function edges(m: Mesh): { surface: Map<string, Vec3>; skirt: Map<string, Vec3> } {
   const surface = new Map<string, Vec3>();
   const skirt = new Map<string, Vec3>();
@@ -38,7 +50,7 @@ function edges(m: Mesh): { surface: Map<string, Vec3>; skirt: Map<string, Vec3> 
     ];
     if (!onCut(x, y)) continue;
     if (Math.abs(m.normals[i * 3 + 2] ?? 0) >= SIDE) surface.set(key(x, y), [x, y, z]);
-    else if (z > 1e-3) skirt.set(key(x, y), [x, y, z]);
+    else if (z > (skirt.get(key(x, y))?.[2] ?? 1e-3)) skirt.set(key(x, y), [x, y, z]);
   }
   return { surface, skirt };
 }
@@ -48,12 +60,20 @@ describe.each([0, 1, 2] as Lod[])('mountain_range LOD%i', (lod) => {
   const terrain = c.parts.find((p) => p.name === 'terrain')?.mesh;
   if (!terrain) throw new Error('no terrain part');
   const { surface, skirt } = edges(terrain);
-  const cells = [256, 128, 38][lod] ?? 0;
+  const cells = [240, 120, 34][lod] ?? 0;
 
   it('has the boundary of the untouched field (neighbour tiles meet flush)', () => {
     expect(surface.size).toBe(4 * cells);
-    // Float32 positions: within a few ulps of the field's height at that very point.
-    for (const [x, y, z] of surface.values()) expect(Math.abs(z - field(x, y))).toBeLessThan(2e-4);
+    // Float32 positions: within a few ulps of the field's height at that very point. On the valley
+    // floor the river's bed is cut into it, never raised.
+    let bed = 0;
+    for (const [x, y, z] of surface.values()) {
+      if (z < field(x, y) - 2e-4) {
+        expect(Math.abs(across(x, y)[1])).toBeLessThan(FLOOR + 40);
+        bed++;
+      } else expect(z - field(x, y)).toBeLessThan(2e-4);
+    }
+    expect(bed).toBeLessThan(0.1 * surface.size);
   });
   it("tops the skirt with the surface's own border row", () => {
     expect(skirt.size).toBe(surface.size);
@@ -66,39 +86,27 @@ describe.each([0, 1, 2] as Lod[])('mountain_range LOD%i', (lod) => {
 });
 
 describe('mountain_range far snow', () => {
-  // Failure first: each far vertex took the mean colour of only ±0.75 of its 53 m cell, so a crisp
-  // snowfield edge switched from one vertex to the next and rendered as stepped white squares
-  // (adjacent luminance p99 ≈ 0.35). Over ±2 cells the edge blends across the far cells.
-  for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
-    it(`${asset.name}: neighbouring LOD2 surface vertices differ by < 0.25 luminance (p99)`, () => {
-      const m = compile(asset, { lod: 2 }).parts.find((p) => p.name === 'terrain')?.mesh;
-      if (!m) throw new Error('no terrain part');
-      // The surface grid leads the mesh (the skirt follows it): its side is its first row's length,
-      // read from the mesh, and every (i, j) is checked to sit on that grid, so the neighbours
-      // compared below are neighbours on the ground whatever the far LOD's cell count.
-      const P = m.positions;
-      let n = 1;
-      while (P[n * 3 + 1] === P[1] && (P[n * 3] ?? 0) > (P[(n - 1) * 3] ?? 0)) n++;
-      expect(n).toBeGreaterThan(8);
-      expect(n * n).toBeLessThanOrEqual(P.length / 3);
-      const [dx, dy] = [(P[3] ?? 0) - (P[0] ?? 0), (P[n * 3 + 1] ?? 0) - (P[1] ?? 0)];
-      for (let j = 0; j < n; j++)
-        for (let i = 0; i < n; i++) {
-          const k = j * n + i;
-          expect(Math.abs((P[k * 3] ?? 0) - (P[0] ?? 0) - i * dx)).toBeLessThan(1e-2);
-          expect(Math.abs((P[k * 3 + 1] ?? 0) - (P[1] ?? 0) - j * dy)).toBeLessThan(1e-2);
-        }
-      const luma = (k: number): number =>
-        0.2126 * (m.colors[k * 3] ?? 0) +
-        0.7152 * (m.colors[k * 3 + 1] ?? 0) +
-        0.0722 * (m.colors[k * 3 + 2] ?? 0);
-      const steps: number[] = [];
-      for (let j = 0; j < n; j++)
-        for (let i = 0; i < n; i++) {
-          if (i + 1 < n) steps.push(Math.abs(luma(j * n + i) - luma(j * n + i + 1)));
-          if (j + 1 < n) steps.push(Math.abs(luma(j * n + i) - luma((j + 1) * n + i)));
-        }
-      steps.sort((a, b) => b - a);
-      expect(steps[Math.floor(steps.length * 0.01)] ?? 1).toBeLessThan(0.25);
+  // Failure first: averaged over the ground a far vertex stands for, snow was half grey wherever
+  // its edge crossed a 59 m cell, and the snowfields turned to fog. Far, about as much ground is
+  // white as near, and little of it is in between.
+  const lumas = (asset: Asset, lod: Lod): number[] => {
+    const m = compile(asset, { lod }).parts.find((p) => p.name === 'terrain')?.mesh;
+    if (!m) throw new Error('no terrain part');
+    const n = [240, 120, 34][lod] ?? 0;
+    return Array.from({ length: (n + 1) * (n + 1) }, (_, k) => {
+      const [r, g, b] = [m.colors[k * 3] ?? 0, m.colors[k * 3 + 1] ?? 0, m.colors[k * 3 + 2] ?? 0];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     });
+  };
+  const share = (l: readonly number[], lo: number, hi: number): number =>
+    l.filter((v) => v >= lo && v < hi).length / l.length;
+  for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
+    it(`${asset.name}: the snowfields keep their size and their edge at LOD2`, () => {
+      const [near, far] = [lumas(asset, 0), lumas(asset, 2)];
+      const white = share(near, 0.75, 2);
+      expect(white).toBeGreaterThan(0.004);
+      expect(share(far, 0.75, 2)).toBeGreaterThan(0.6 * white);
+      expect(share(far, 0.75, 2)).toBeLessThan(1.4 * white);
+      expect(share(far, 0.6, 0.75)).toBeLessThan(0.6 * share(far, 0.75, 2));
+    }, 60_000);
 });

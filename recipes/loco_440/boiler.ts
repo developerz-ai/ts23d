@@ -1,5 +1,5 @@
 // Jupiter boiler: Russia-iron wagon-top barrel with brass bands, graphite smokebox (riveted, door
-// with dogs and the blue "60" plate), the big balloon stack sooted at the lip, brass steam dome
+// with dogs and the blue "60" plate), the big funnel stack sooted at the lip, brass steam dome
 // with whistle and safety valve, Caledonian-blue sand dome lettered "60", bell in its yoke.
 
 import {
@@ -23,9 +23,11 @@ import {
   facetRadius,
   jacketRadius,
   type Layout,
+  LETTERS,
   lath,
   pipe,
   SMOKEBOX_R,
+  STACK_H,
   TAPER,
   TAPER_LEN,
   WAGON_LEN,
@@ -58,6 +60,30 @@ function rivetRing(x: number, r: number, n: number, segs: number, f = F.smokebox
         BOILER_Z + dmath.sin(a) * (facetRadius(r, segs, a) - 0.0015),
       ],
       roll: -(Math.PI / 2 - a),
+    });
+  });
+}
+
+/** The row of rivets that closes the stack's rim band onto its cone, on the lathe's flats. */
+function stackRivets(x: number, z: number, r: number, segs: number): Mesh[] {
+  const head = lath({
+    profile: [
+      [0.016, 0],
+      [0.012, 0.009],
+      [0, 0.012],
+    ],
+    segments: 5,
+    ...F.smokebox,
+  });
+  const n = 2 * segs;
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((i + 0.5) / n) * Math.PI * 2;
+    const d = facetRadius(r, segs, a) - 0.001;
+    // Local +Z of the head turns to the radial direction.
+    return place(head, {
+      at: [x + dmath.cos(a) * d, dmath.sin(a) * d, z],
+      pitch: Math.PI / 2,
+      yaw: a,
     });
   });
 }
@@ -135,7 +161,7 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
         segments: 24,
         axis: 'x',
         at: [0, 0, BOILER_Z],
-        ...F.blueSteel,
+        ...F.blue,
       }),
       // Hinge straps across the door, latch handle.
       bx(plateX - 0.03, plateX + 0.005, -0.42, -0.05, BOILER_Z + 0.2, BOILER_Z + 0.25, F.smokebox),
@@ -148,8 +174,9 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
           // On the enamel disc: the decal's 2 mm lift is all the gap there is.
           origin: [plateX + 0.015, 0, BOILER_Z - 0.06],
           along: [0, 1, 0],
-          height: 0.12,
+          height: 0.13,
           align: 'centre',
+          ...LETTERS,
           ...F.brass,
         }),
         ...rivetRing(barrelFront + 0.04, SMOKEBOX_R, 40, segs),
@@ -202,47 +229,55 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
     { parent: 'locomotive' },
   );
 
-  // Stack: the balloon spark-arrester stack, its cone cap, rim band; sooted toward the top.
+  // Stack: the funnel-shaped spark-arrester stack of the wood burners. A straight column on the
+  // smokebox, a cone out to a mouth wider than the smokebox itself, a riveted rim band and a
+  // dished netting cap; sooted at the mouth.
+  const mouth = 0.75;
+  const stack: Mesh[] = [
+    lath({
+      profile:
+        lod < 2
+          ? [
+              [0.38, 0],
+              [0.37, 0.04],
+              [0.3, 0.09],
+              [0.28, 0.14],
+              [0.28, 0.5],
+              [0.3, 0.56],
+              [mouth - 0.02, 1.42],
+              [mouth, 1.47],
+              [mouth + 0.015, STACK_H - 0.07],
+              [mouth + 0.035, STACK_H - 0.05],
+              [mouth + 0.035, STACK_H - 0.01],
+              [mouth - 0.01, STACK_H - 0.01],
+              [0.3, STACK_H - 0.03],
+              [0, STACK_H],
+            ]
+          : [
+              [0.3, 0],
+              [0.28, 0.5],
+              [mouth, 1.45],
+              [mouth + 0.02, STACK_H - 0.02],
+              [0, STACK_H],
+            ],
+      segments: segs,
+      at: [stackX, 0, stackBase],
+      caps: true,
+      ...F.smokebox,
+    }),
+  ];
+  if (lod === 0) stack.push(...stackRivets(stackX, stackBase + 1.49, mouth, segs));
   ctx.part(
     'stack',
-    grime(
-      lath({
-        profile:
-          lod < 2
-            ? [
-                [0.3, 0],
-                [0.24, 0.06],
-                [0.2, 0.14],
-                [0.19, 0.55],
-                [0.22, 0.6],
-                [0.3, 0.75],
-                [0.52, 1.33],
-                [0.565, 1.38],
-                [0.565, 1.44],
-                [0.54, 1.47],
-                [0.46, 1.52],
-                [0.25, 1.58],
-                [0.06, 1.6],
-              ]
-            : [
-                [0.22, 0],
-                [0.19, 0.55],
-                [0.56, 1.42],
-                [0.3, 1.6],
-              ],
-        segments: segs,
-        at: [stackX, 0, stackBase],
-        caps: true,
-        ...F.smokebox,
-      }),
-      { zones: [{ at: [stackX, 0, stackBase + 1.6], radius: 1.0, strength: 0.55 }] },
-    ),
+    grime(merge(stack), {
+      zones: [{ at: [stackX, 0, L.stackTop], radius: 0.8, strength: 0.4 }],
+    }),
     { parent: 'locomotive' },
   );
   ctx.emitter('stack_smoke', {
     kind: 'smoke',
     parent: 'locomotive',
-    at: [stackX, 0, stackBase + 1.62],
+    at: [stackX, 0, L.stackTop + 0.02],
     rate: 18,
     life: 4,
     size: [0.5, 3],
@@ -279,7 +314,7 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
   const steamX = barrelRear + 0.55;
   const sandX = barrelRear + 2.25;
   const bellX = (sandX + stackX) / 2 + 0.05;
-  const d: Mesh[] = [dome(steamX, 0.78, 0.33, F.brass), dome(sandX, 0.62, 0.3, F.blueSteel)];
+  const d: Mesh[] = [dome(steamX, 0.78, 0.33, F.brass), dome(sandX, 0.62, 0.3, F.blue)];
   if (lod < 2) {
     // A band round a dome: a solid ring from just inside the dome wall (radius `wall`) out to r
     // (QA connections: open sheets at r hovered 4-7 mm off the wall).
@@ -298,7 +333,7 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
       });
     d.push(
       // Steam-dome skirt in blue with a brass beading.
-      ring(steamX, 0.33, 0.345, 0.0, 0.14, F.blueSteel),
+      ring(steamX, 0.33, 0.345, 0.0, 0.14, F.blue),
       ring(steamX, 0.33, 0.352, 0.13, 0.16, F.brass),
       // Sand dome: brass bands, crowned cap with a finial.
       ring(sandX, 0.3, 0.315, 0.02, 0.06, F.brass),
@@ -316,7 +351,7 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
         segments: segs,
         at: [sandX, 0, TOP - 0.06 + 0.5],
         caps: true,
-        ...F.blueSteel,
+        ...F.blue,
       }),
       // Whistle on the steam dome, safety-valve column beside it.
       lath({
@@ -352,10 +387,11 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
           // Between the two bands (they hid the numerals' tops), on the dome's flats: the decal
           // lifts 2 mm off each facet (QA connections: a true-circle offset left 4 mm at chords).
           text(number, {
-            origin: [sandX, s * 0.3, TOP + 0.075],
+            origin: [sandX, s * 0.3, TOP + 0.06],
             along: [-s, 0, 0],
-            height: 0.13,
+            height: 0.16,
             align: 'centre',
+            ...LETTERS,
             ...F.brass,
             surface: (u) => facetDepth(0.3, segs, u) - 0.3,
           }),

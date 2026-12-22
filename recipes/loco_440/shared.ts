@@ -19,6 +19,7 @@ import {
   type Vec3,
   whyteAxles,
 } from '@developerz.ai/ts23d';
+import { HULL_ENAMEL } from '../_lib/hull/enamel.ts';
 
 // ---------------------------------------------------------------- dimensions (m, +X front, Z up)
 export const GAUGE = 1.435;
@@ -42,39 +43,42 @@ export const BOILER_Z = 2.4;
 export const BOILER_R = 0.62;
 export const SMOKEBOX_R = 0.68;
 export const DECK_Z = 1.75;
+/** Buffer beam: its front face ahead of `beamX`, half width, foot and top. */
+export const BEAM = { front: 0.025, half: 1.25, z0: 0.87, z1: 1.17 } as const;
 export const BOARD_Z = RAIL_TOP + 2 * DRIVER_R + 0.06;
 
 // ---------------------------------------------------------------- livery → material strips
 /** Caledonian blue (1994 repaint, refined from "Pepsi" blue): cab, tender, pilot, sand dome. */
-export const BLUE = hex('#2a44b8');
+export const BLUE = hex('#0b3da8');
 /** Vermilion-crimson: wheel centres, window frames, roof, tender panels and stripes. */
-export const RED = hex('#c92a22');
+export const RED = hex('#cc1f18');
 /** Black engine enamel: frames, saddle, firebox, lead truck. */
 export const BLACK = hex('#2b2b2e');
-/** Russia iron jacket: planished blue-grey sheet iron under lacquer (the `enamel` clear coat). */
-export const RUSSIA = hex('#5d6a7c');
-/** Smokebox and stack: graphite-black cast/sheet iron. */
-export const GRAPHITE = hex('#5a5a5c');
+/** Russia iron jacket: planished dark grey sheet iron, oiled (the `enamel` clear coat gives the
+ *  sky's blue it shows in the photos). */
+export const RUSSIA = hex('#4a5058');
+/** Smokebox and stack: graphite-black sheet iron. */
+export const GRAPHITE = hex('#333335');
 export const GREEN = hex('#1f6a3a');
 /** Polished brass reads as cream at the measured albedo under the studio sky; the photos show a
  *  warmer gold, so the strip gets a light warm tint. */
-export const BRASS = hex('#f2cf86');
+export const BRASS = hex('#f4d694');
 export const GLASS = hex('#9fb4c0');
 
 export interface Finish {
   readonly color: Vec3;
   readonly strip: StripId;
 }
-/** Every surface on the engine names one of these: strip + vertex colour, nothing else. */
+/** Every surface on the engine names one of these: strip + vertex colour, nothing else. Coach
+ *  paint, engine black, jacket and graphite are all smooth films, on wood and iron alike (every
+ *  photo): the calm hull enamel, put at true scale on its way in (`worn`). */
 export const F = {
-  blueSteel: { color: BLUE, strip: 'steel_painted' },
-  blueWood: { color: BLUE, strip: 'wood_painted' },
-  redSteel: { color: RED, strip: 'steel_painted' },
-  redWood: { color: RED, strip: 'wood_painted' },
-  black: { color: BLACK, strip: 'steel_painted' },
-  greenWood: { color: GREEN, strip: 'wood_painted' },
-  russia: { color: RUSSIA, strip: 'steel_painted' },
-  smokebox: { color: GRAPHITE, strip: 'iron_cast' },
+  blue: { color: BLUE, strip: HULL_ENAMEL },
+  red: { color: RED, strip: HULL_ENAMEL },
+  black: { color: BLACK, strip: HULL_ENAMEL },
+  green: { color: GREEN, strip: HULL_ENAMEL },
+  russia: { color: RUSSIA, strip: HULL_ENAMEL },
+  smokebox: { color: GRAPHITE, strip: HULL_ENAMEL },
   castIron: { color: NATURAL, strip: 'iron_cast' },
   rust: { color: NATURAL, strip: 'iron_rust' },
   brass: { color: BRASS, strip: 'brass' },
@@ -87,6 +91,9 @@ export const F = {
   ballast: { color: hex('#b9b2a4'), strip: 'stone' },
   rubber: { color: NATURAL, strip: 'rubber' },
 } as const satisfies Record<string, Finish>;
+
+/** The sign-writer's face for every name and number: a heavy roman, as in the photos. */
+export const LETTERS = { font: 'serif', weight: 0.13, segments: 2 } as const;
 
 // ---------------------------------------------------------------- layout
 export interface Axle {
@@ -115,7 +122,12 @@ export interface Layout {
   readonly barrelRear: number;
   readonly stackX: number;
   readonly stackBase: number;
+  /** Z of the stack's mouth. */
+  readonly stackTop: number;
 }
+
+/** Stack height over the smokebox: with its foot 2.73 m up, 4.6 m over the rail (README). */
+export const STACK_H = 1.85;
 
 /** Lay the engine out from the Whyte arrangement; the rear driver sits at x = 0. */
 export function layoutOf(ctx: BuildContext, arrangement: string): Layout {
@@ -160,6 +172,7 @@ export function layoutOf(ctx: BuildContext, arrangement: string): Layout {
     barrelRear: cabFront + 0.05,
     stackX: smokeFront - 0.45,
     stackBase: BOILER_Z + SMOKEBOX_R - 0.06,
+    stackTop: BOILER_Z + SMOKEBOX_R - 0.06 + STACK_H,
   };
 }
 
@@ -236,7 +249,7 @@ export function rivet(at: Vec3, axis: 'x' | 'y' | 'z', sign: number, r = 0.012):
     segments: 5,
     axis,
     at,
-    ...F.blueSteel,
+    ...F.blue,
   });
 }
 

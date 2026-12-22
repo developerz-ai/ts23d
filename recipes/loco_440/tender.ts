@@ -9,12 +9,26 @@ import {
   MeshBuilder,
   merge,
   place,
+  prism,
   stripRect,
   text,
+  tiled,
+  translate,
+  type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { Gear } from './running-gear.ts';
-import { bx, F, type Finish, type Layout, lath, RAIL_TOP, support, TENDER_R } from './shared.ts';
+import {
+  bx,
+  F,
+  type Finish,
+  type Layout,
+  LETTERS,
+  lath,
+  RAIL_TOP,
+  support,
+  TENDER_R,
+} from './shared.ts';
 
 const BODY_W = 2.4;
 const BODY_H = 1.15;
@@ -61,9 +75,9 @@ function coping(x0: number, x1: number, z: number, bands: boolean): Mesh {
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
     const at = (r: readonly Vec3[], k: number): Vec3 => r[k] ?? [0, 0, 0];
-    quad(b, [at(lo, i), at(lo, j), at(hi, j), at(hi, i)], F.blueSteel);
-    quad(b, [at(loIn, j), at(loIn, i), at(hiIn, i), at(hiIn, j)], F.blueSteel);
-    quad(b, [at(hi, i), at(hi, j), at(hiIn, j), at(hiIn, i)], F.blueSteel);
+    quad(b, [at(lo, i), at(lo, j), at(hi, j), at(hi, i)], F.blue);
+    quad(b, [at(loIn, j), at(loIn, i), at(hiIn, i), at(hiIn, j)], F.blue);
+    quad(b, [at(hi, i), at(hi, j), at(hiIn, j), at(hiIn, i)], F.blue);
   }
   if (bands)
     for (const s of [1, -1]) {
@@ -77,9 +91,29 @@ function coping(x0: number, x1: number, z: number, bands: boolean): Mesh {
         ];
       };
       const [xa, xb] = s > 0 ? [x0 + 0.25, x1 - 0.3] : [x1 - 0.3, x0 + 0.25];
-      quad(b, [on(xb, 0.14), on(xa, 0.14), on(xa, 0.86), on(xb, 0.86)], F.redSteel);
+      quad(b, [on(xb, 0.14), on(xa, 0.14), on(xa, 0.86), on(xb, 0.86)], F.red);
     }
   return b.build();
+}
+
+/** A sign panel w × h (m) on a ±Y face, centred at `at`: a rectangle with scooped corners. */
+function cartouche(at: Vec3, w: number, h: number, depth: number, f: Finish): Mesh {
+  const r = 0.14;
+  const profile: Vec2[] = [];
+  for (const [sx, sz] of [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+  ] as const) {
+    // A quarter circle about the corner itself, walked so the outline runs counter-clockwise.
+    const arc = Array.from({ length: 5 }, (_, i): Vec2 => {
+      const a = (i / 4) * (Math.PI / 2);
+      return [sx * (w / 2 - r * dmath.sin(a)), sz * (h / 2 - r * dmath.cos(a))];
+    });
+    profile.push(...(sx * sz > 0 ? arc : arc.reverse()));
+  }
+  return translate(prism({ profile, depth, plane: 'xz', ...f }), at);
 }
 
 export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: string): void {
@@ -93,19 +127,31 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
   const trucks = [xf - 1.25, xr + 1.25];
   const m: Mesh[] = [
     // Oak frame with blue-painted sill faces, the tank above it.
-    bx(xf, xr, -1.25, 1.25, tz, tz + 0.2, F.blueWood),
-    bx(xf - 0.1, xr + 0.05, -BODY_W / 2, BODY_W / 2, zb, zt, F.blueSteel),
+    bx(xf, xr, -1.25, 1.25, tz, tz + 0.2, F.blue),
+    bx(xf - 0.1, xr + 0.05, -BODY_W / 2, BODY_W / 2, zb, zt, F.blue),
     bx(xf + 0.25, xf, -0.25, 0.25, tz + 0.02, tz + 0.17, F.castIron),
   ];
   for (const x of trucks)
     m.push(
-      bx(x - 0.2, x + 0.2, -0.5, 0.5, RAIL_TOP + TENDER_R - 0.02, tz + 0.02, F.blueSteel),
+      bx(x - 0.2, x + 0.2, -0.5, 0.5, RAIL_TOP + TENDER_R - 0.02, tz + 0.02, F.blue),
       ...[0.45, -0.45].flatMap((dx) =>
         [1, -1].map((s) => support(lod, x + dx, RAIL_TOP + TENDER_R, s, 0.45)),
       ),
     );
   // The flared collar is the tender's outline: every LOD carries it (the band from the mid LOD).
   m.push(coping(xr + 0.05, xf - 0.1, zt, lod < 2));
+  if (lod === 2)
+    // Far: the red name panel as one quad a side, the tender's biggest colour block.
+    for (const s of [1, -1])
+      m.push(
+        tiled({
+          origin: [cx - 0.1 + s * 1.5, s * (BODY_W / 2 + 0.004), zb + 0.28],
+          u: [-s * 3, 0, 0],
+          v: [0, 0, 0.62],
+          ...F.red,
+          vMetres: 4,
+        }),
+      );
   if (lod < 2) {
     for (const s of [1, -1]) {
       const face = s * (BODY_W / 2);
@@ -119,30 +165,23 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
             face + s * 0.06,
             tz + 0.06,
             tz + 0.14,
-            F.redSteel,
+            F.red,
           ),
         ),
-        // JUPITER panel: red, gold edged.
-        bx(cx - 1.6, cx + 1.4, face, face + s * 0.012, zb + 0.28, zb + 0.9, F.brass),
-        bx(
-          cx - 1.57,
-          cx + 1.37,
-          face + s * 0.012,
-          face + s * 0.016,
-          zb + 0.31,
-          zb + 0.87,
-          F.redSteel,
-        ),
+        // JUPITER panel: red, gold edged, its corners scooped out.
+        cartouche([cx - 0.1, face + s * 0.006, zb + 0.59], 3.06, 0.68, 0.012, F.brass),
+        cartouche([cx - 0.1, face + s * 0.014, zb + 0.59], 3.0, 0.62, 0.004, F.red),
       );
       if (lod === 0) {
         m.push(
           text(name, {
             // On the red field (face + 16 mm): the decal's 2 mm lift is the whole gap (QA
             // connections: letters 4 mm off the field).
-            origin: [cx - 0.1, face + s * 0.016, zb + 0.4],
+            origin: [cx - 0.1, face + s * 0.016, zb + 0.42],
             along: [-s, 0, 0],
-            height: 0.36,
+            height: 0.34,
             align: 'centre',
+            ...LETTERS,
             maxWidth: 2.7,
             ...F.brass,
           }),
@@ -158,6 +197,8 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
             up: [0, (s * FLARE_OUT) / FLARE_LEN, FLARE_H / FLARE_LEN],
             height: 0.13,
             align: 'centre',
+            tracking: 0.6,
+            ...LETTERS,
             ...F.brass,
           }),
           // Gold lines above and below the panel.
@@ -173,12 +214,8 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
             [0, 0.013],
           ],
           segments: 5,
-          ...F.blueSteel,
-          color: [
-            F.blueSteel.color[0] * 1.7,
-            F.blueSteel.color[1] * 1.7,
-            F.blueSteel.color[2] * 1.5,
-          ],
+          ...F.blue,
+          color: [F.blue.color[0] * 1.7, F.blue.color[1] * 1.7, F.blue.color[2] * 1.5],
         });
         const onSide = (x: number, zz: number): Mesh =>
           place(head, { at: [x, face, zz], roll: s > 0 ? -Math.PI / 2 : Math.PI / 2 });
@@ -207,7 +244,7 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
         segments: ctx.pick([16, 10, 6]),
         at: [xr + 0.9, 0, zt],
         caps: true,
-        ...F.blueSteel,
+        ...F.blue,
       }),
       bx(xf - 0.25, xf - 1.6, -1.0, 1.0, zt, zt + 0.35, F.pine),
       bx(xf - 0.2, xf - 1.65, -1.05, 1.05, zt + 0.35, zt + 0.4, F.pine),
@@ -218,16 +255,16 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
         const y = s * 1.0;
         const za = RAIL_TOP + TENDER_R;
         m.push(
-          bx(x - 0.75, x + 0.75, y - 0.04, y + 0.04, za + 0.12, za + 0.18, F.blueSteel),
-          bx(x - 0.6, x + 0.6, y - 0.04, y + 0.04, za - 0.2, za - 0.14, F.blueSteel),
-          bx(x - 0.22, x - 0.16, y - 0.04, y + 0.04, za - 0.14, za + 0.12, F.blueSteel),
-          bx(x + 0.16, x + 0.22, y - 0.04, y + 0.04, za - 0.14, za + 0.12, F.blueSteel),
+          bx(x - 0.75, x + 0.75, y - 0.04, y + 0.04, za + 0.12, za + 0.18, F.blue),
+          bx(x - 0.6, x + 0.6, y - 0.04, y + 0.04, za - 0.2, za - 0.14, F.blue),
+          bx(x - 0.22, x - 0.16, y - 0.04, y + 0.04, za - 0.14, za + 0.12, F.blue),
+          bx(x + 0.16, x + 0.22, y - 0.04, y + 0.04, za - 0.14, za + 0.12, F.blue),
           // Bolster end between the columns, tying the truck side to the centre.
-          bx(x - 0.035, x + 0.035, s * 0.45, y, za - 0.1, za + 0.02, F.blueSteel),
+          bx(x - 0.035, x + 0.035, s * 0.45, y, za - 0.1, za + 0.02, F.blue),
         );
         for (const dx of [0.45, -0.45]) {
           m.push(
-            bx(x + dx - 0.13, x + dx + 0.13, y - 0.1, y + 0.1, za - 0.14, za + 0.12, F.blueSteel),
+            bx(x + dx - 0.13, x + dx + 0.13, y - 0.1, y + 0.1, za - 0.14, za + 0.12, F.blue),
             bx(
               x + dx - 0.1,
               x + dx + 0.1,

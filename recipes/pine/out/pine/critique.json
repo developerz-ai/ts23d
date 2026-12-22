@@ -1,64 +1,111 @@
 {
   "asset": "pine",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "Now a flatter, wider crown on a long clear bole, the umbrella of an old Scots pine; but in hero.png the crown is a near-rectangular block (flat top, flat bottom, straight sides) on straight horizontal rod limbs, so it reads as a box hedge on a pole rather than separate flat pads.",
+      "score": 8,
+      "reason": "A long bare bole under a flat, broken crown of separate pads: unmistakably an old Scots pine. IoU of LOD2 0.88 to 0.89.",
       "fixes": [
-        "break the crown into 2–3 separate flat pads with sky gaps between them",
-        "limbs that kink and turn up toward their tips instead of straight horizontal rods"
+        "one longer, lower limb on one side for more asymmetry"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "22 m tall with a ~0.9 m bole and an 11.5 m crown: the bole now reads as a trunk, not a pencil, and the crown depth fits an old Scots pine.",
+      "reason": "Crown in the top third, 0.9 m bole on 22 m, pads on crooked limbs, as in the photos.",
       "fixes": [
-        "a visible taper from the root flare to the crown base"
+        "let the bole lean or bend a little more"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Needle cards now read feathery and conifer-like at hero distance but stay a dark green; the bark is the orange upper-bole tone right down to the base, where a Scots pine turns grey-brown and plated.",
+      "reason": "Grey fissured plates below, orange flaking bark above, as on the real tree. The needles are darker and bluer than a sunlit pine.",
       "fixes": [
-        "grey-brown plated bark on the lower third of the bole, orange only above",
-        "a lighter blue-green tint on the outer needle tufts"
+        "repaint the needles cell lighter and more yellow-green"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Orange limbs show inside the crown and stubs along the bole; no cones, and the limbs are uniform straight rods.",
+      "score": 7,
+      "reason": "Needle sprays, bare orange limbs and snags hold in raking_detail.png. Rest areas read MISS (0.115): the crown is busy all over and only the bole and litter are calm.",
       "fixes": [
-        "cones on outer shoots",
-        "branch forks and taper on the limbs"
+        "bark plates standing proud at LOD0 on the lowest 3 m",
+        "cones under the outer shoots"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Dead stubs and a pale peeled strip down the lower bole (hero.png) that reads as a flat ribbon more than a scar; no resin.",
+      "reason": "Dead snags on the bole and torn plates at the change of bark. The lightning scar of the old tree was dropped because it read as a painted plank.",
       "fixes": [
-        "give the pale strip raised bark lips and resin at its edges",
-        "a dead branch inside the crown"
+        "an old scar with rolled edges cut into the bole",
+        "fallen branches and cones on the litter"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "FAR LOD2 crown is still sparser, lighter and more see-through than the LOD0 crown, with the leader exposed above it.",
+      "score": 7,
+      "reason": "LOD2 keeps pads, limbs and the two barks, but the pads are flatter and the change of bark is a straight line.",
       "fixes": [
-        "denser LOD2 pad cards colour-matched to LOD0"
+        "tear the bark edge at LOD2 with the triangles left (370 of 400)"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "20.8k / 2.6k / 306 triangles, 3 draws.",
+      "reason": "QA clean: 13.3k / 4.7k / 370 triangles, 3 draws.",
       "fixes": [
-        "spend a few more LOD2 triangles on crown cards"
+        "spend part of the unused LOD0 budget on bark relief"
       ]
     }
   },
   "renders": {
-    "hero.png": "013ea19560701d86ff77d52a027232277d4ae75340902bad255d09247916829c",
-    "sheet.png": "d72f81342ab508a6b323997a932f6b4a69bc0707a6aa89339542a298c3c2b50d"
+    "hero.png": "17abf413ecda2cefc4b16fb750fff6ca89c411bd0a0dc5c8b91ebe4fbe30746c",
+    "sheet.png": "107b958340f5b24635474734dc25cbf01009db9f44fbd1800f28342e89449622",
+    "raking.png": "fd129b817eadc7f8fbf61f327ecd4d752aa837fe81d19d82ea97da33293c8f91",
+    "raking_detail.png": "2d90d87a9f8125b8bfe4dde13326466c4ce340c2306292e6954180dc170a5096",
+    "lods.png": "b00c8171bb681d2727dc996d8527ede618dfa362434c377274761e61c0bae362",
+    "silhouette.png": "6cb18bdc010d081ef30e7e74970f93deb2f3a4d0a779b3745ce905f4c51b224c",
+    "value.png": "a8e691bad4e8ea56eeec10af881e16614b9ada51da42fcdd4dc8e5910fe94472",
+    "detail.png": "673da9383e06f313432ac3c54f464d448062d61e4fbd3759b59b71e9ca14c733"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.878
+      },
+      {
+        "view": "side",
+        "iou": 0.877
+      },
+      {
+        "view": "3/4",
+        "iou": 0.89
+      }
+    ],
+    "focal": {
+      "peakPart": "leaves",
+      "peak": [
+        450,
+        142
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "leaves",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.115,
+      "spread": 0.495,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.022,
+      "straightShare": 0.547,
+      "taper": -0.824,
+      "shape": "stable"
+    }
   }
 }

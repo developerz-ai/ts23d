@@ -37,12 +37,15 @@ export interface TankWear {
   /** Angle (rad) of the outlet: the heaviest weep runs down under it. */
   readonly outletAngle: number;
   readonly outletZ: number;
+  /** Bleaching of the top course, 0..1; 0 far, where one vertex row would spread it all the way
+   *  down the tub. */
+  readonly bleach: number;
 }
 
 /**
  * Staves: the bottom 0.5 m soaked (the chime always weeps), long vertical weeps from a few staves
  * (noise stretched 12× along Z, so a stain follows one stave down), a heavy run under the outlet
- * flange, and the top course sun-bleached silver where rain dries fastest.
+ * flange, dark runs from under the eave, and the top course bleached where rain dries fastest.
  */
 export function tankWear(rng: Rng, w: TankWear): Shade {
   const streak = valueNoise(rng.fork('streak'), { scale: 0.35, octaves: 2 });
@@ -51,9 +54,11 @@ export function tankWear(rng: Rng, w: TankWear): Shade {
   return (p, _n, c) => {
     const up = (p[2] - w.floorZ) / h;
     const a = dmath.atan2(p[1], p[0]);
-    let out = mix(c, SILVER, 0.35 * smooth(0.82, 1, up) * (0.6 + 0.4 * blot(p)));
-    out = mix(out, ALGAE, 0.7 * (1 - smooth(0.0, 0.22, up)) * (0.7 + 0.3 * blot(p)));
     const s = streak([p[0] * 1.6, p[1] * 1.6, p[2] * 0.08]);
+    // Under the eave: silvered where it dries, black runs where the roof has leaked for years.
+    let out = mix(c, SILVER, w.bleach * smooth(0.82, 1, up) * (0.6 + 0.4 * blot(p)));
+    out = mix(out, WET, 0.7 * smooth(0.0, 0.5, -s) * smooth(0.45, 1, up));
+    out = mix(out, ALGAE, 0.7 * (1 - smooth(0.0, 0.22, up)) * (0.7 + 0.3 * blot(p)));
     out = mix(out, WET, 0.75 * smooth(0.1, 0.55, s) * (1 - smooth(0.35, 1, up)));
     const da = Math.abs(dmath.atan2(dmath.sin(a - w.outletAngle), dmath.cos(a - w.outletAngle)));
     const under = (1 - smooth(0.04, 0.12, da)) * (1 - smooth(w.outletZ - 0.2, w.outletZ, p[2]));

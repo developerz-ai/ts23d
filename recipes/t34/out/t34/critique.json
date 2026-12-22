@@ -5,60 +5,117 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Unmistakable T-34: sloped glacis and sides, five Christie wheels plus idler and sprocket, hex turret with twin cupola hatches, F-34 gun, rear drums/exhausts. Reads from all six views and LOD2.",
+      "reason": "Unmistakable: 60 degree glacis, forward hexagonal turret with cupola, big Christie wheels with the wider second gap, square mudguard flaps (sheet SIDE, silhouette.png PASS).",
       "fixes": [
-        "soften the turret edges (cast radius) so it is not a sharp-edged box"
+        "the rear edge of the hull ends in a very thin lip from SIDE: give the overhang its plate thickness"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Within the 6.68 x 3.00 x 2.45 m spec; wheel, track and barrel measures pass.",
+      "reason": "Length, width, height and wheel size within the spec gate, and turret, guards and wheels agree with the preserved-tank photos by eye. The turret ring station is not checked against a drawing.",
       "fixes": [
-        "check the turret ring position against a side elevation"
+        "confirm the turret ring station from a dimensioned side elevation"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The all-over camo mottle is gone: plain 4BO green with pale dust settling on the lower hull, glacis and running gear, fading with height; road wheels show green discs with dust-pale rims. The turret and upper plates are clean flat green with no break-up.",
+      "reason": "Whole matte paint now (the black dashes are gone), dark rubber, worn track steel and rusty exhausts are distinct in raking.png. Overall value range is narrow: paint, deck and shadow sit close together, so the hero reads a little flat.",
       "fixes": [
-        "subtle roughness/value variation on the upper plates (sun-faded tops)",
-        "darker rubber showing through the dust on the tyre treads"
+        "lift the paint's top planes a step and vary the green a little between hull and turret castings",
+        "a rough cast grain on the turret that the rolled hull does not have"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Raking.png: link track with horns, dished wheels with ribs, grab rails, spare links, hatches, MG ball, fuel drums with straps, exhausts, slogan; no weld beads at plate joints, no tow cable.",
+      "score": 7.5,
+      "reason": "Ribbed spider wheels with real holes, waffle links with horns, hatch with periscope hoods, ball MG, bolted recoil housing, louvres (raking_detail.png). The big side plate and turret walls are still plain between fittings.",
       "fixes": [
-        "weld beads at plate joints",
-        "tow cable along the hull side",
-        "tool box on the fender"
+        "weld texture along the glacis and side joints",
+        "headlamp with guard and wiring, horn"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Dust and mud heaviest on the lower hull and track run, lighter up the sides; with smooth per-pixel shading the rear-deck dust fade no longer steps in triangles (TOP) and the rear soot reads as a soft dark smudge at the rear plate, but it is still faint and there are no chips or scratches on the upper plates.",
+      "score": 6.5,
+      "reason": "Mud on wheels and lower hull and sparse edge chips are believable, but very even; the exhaust rust is noisy at close range.",
       "fixes": [
-        "darken the rear soot fan one or two steps so it reads at the sheet scale",
-        "paint chips and scratches on the hatch edges and fender tops"
+        "streaks and boot scuffs round the hatches",
+        "smoother rust on the exhaust stubs"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 keeps outline, turret and running gear; it is now smoothly shaded with the hull texture, so the faceted tone steps are gone, but the road wheels are still uniformly dark olive, losing the pale dusty rims.",
+      "reason": "LOD2 keeps a closed track, round wheels, guards, turret facets and cupola in the right colours (lods.png). The slogan, fuel drums and engine grilles vanish at the switch.",
       "fixes": [
-        "keep the dust-pale rim colour on the LOD2 road wheels"
+        "two fuel-drum blocks at LOD2 (40 triangles are free)",
+        "the slogan as one pale quad"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 57.8k / 12.6k / 1.5k tris, 19 / 19 / 19 draws (one per moving pivot), one material.",
+      "reason": "QA PASS, 73.7k / 16.2k / 1.46k inside the 150k / 25k / 1.5k band, 19 draws.",
       "fixes": [
-        "declare real.mass (26.5 t) and a physics shell so the mass gate covers it"
+        "merge the ten road wheels to one draw a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "2c43f353ac5fed206f68afcf9cc0f16ee58b408916e1e5a7aec4bc499a118c36",
-    "sheet.png": "afce474a305f0a1c32a2b7486480da64b3a2309b96db7d9ff57726d236fe064a"
+    "hero.png": "d4cbf3cc017f68f782f2fc9db87178dcf45811acb6539e1bb994bf1c7243a12c",
+    "sheet.png": "cc0b98b28a2e9bbaa7affc3544a892b7904fb38cd3a839c4eecce8da56494e6a",
+    "raking.png": "5877ceba57dc4e4dda02199e1abdce1a8efa886d07ccac8ab126fcecb467cb04",
+    "raking_detail.png": "a14604078c75b8d979079b79e066545ba24eafd74b4ad3ad5675a095568b0486",
+    "lods.png": "c63c371058c71ea200a5e811961ba15bed94c8aecdf587ae3e97758893b0aa8b",
+    "silhouette.png": "cdf68229a6a7e45b3ca826fe0a33ff4ef3c4989e694bd834a3db82acd312a714",
+    "value.png": "493e076e3db8649f3cf94b9934e4481a82c0924be5528d052e98492d4ca8e734",
+    "detail.png": "bd6f85415348a487d6e26d01504cb5b3ae5ccdb0b627a533ce878eb79f7cd02c"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.933
+      },
+      {
+        "view": "side",
+        "iou": 0.904
+      },
+      {
+        "view": "3/4",
+        "iou": 0.979
+      }
+    ],
+    "focal": {
+      "peakPart": "turret_body",
+      "peak": [
+        344,
+        117
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "turret_body",
+          "share": 0.394
+        },
+        {
+          "part": "fittings",
+          "share": 0.326
+        },
+        {
+          "part": "hull",
+          "share": 0.138
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.422,
+      "spread": 0.81,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.079,
+      "straightShare": 0.577,
+      "taper": 0.405,
+      "shape": "stable"
+    }
   }
 }

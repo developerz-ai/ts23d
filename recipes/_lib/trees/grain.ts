@@ -1,0 +1,48 @@
+// Which way the painted grain runs on a mesh: the check that would have caught bark lying in rings
+// round every trunk. The bark strips are painted with their fissures along V, so on a limb the way V
+// grows across the surface has to be the way the limb runs.
+
+import {
+  cross,
+  dot,
+  length,
+  type Mesh,
+  normalize,
+  type StripId,
+  scale,
+  stripRect,
+  sub,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+
+/**
+ * Share (0..1, by area) of the faces on `strip` whose grain lies within 20° of `along`. Faces square
+ * to `along` (cut ends) have no such direction and are left out; NaN when nothing is on the strip.
+ */
+export function grainShare(m: Mesh, strip: StripId, along: Vec3): number {
+  const band = stripRect(strip);
+  const axis = normalize(along);
+  const at = (i: number): Vec3 => [
+    m.positions[i * 3] ?? 0,
+    m.positions[i * 3 + 1] ?? 0,
+    m.positions[i * 3 + 2] ?? 0,
+  ];
+  let [good, all] = [0, 0];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const ids = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
+    const uv = ids.map((i) => [m.uvs[i * 2] ?? 0, m.uvs[i * 2 + 1] ?? 0] as const);
+    if (uv.some(([, v]) => v < band.v0 || v > band.v1)) continue;
+    const [a, b, c] = ids.map(at);
+    const [ta, tb, tc] = uv;
+    if (!a || !b || !c || !ta || !tb || !tc) continue;
+    const [p, q] = [sub(b, a), sub(c, a)];
+    const n = cross(p, q);
+    if (length(n) < 1e-12 || Math.abs(dot(normalize(n), axis)) > 0.9) continue;
+    // Along the surface, the way in which U stands still: the direction V grows in.
+    const grain = sub(scale(p, tc[0] - ta[0]), scale(q, tb[0] - ta[0]));
+    const w = length(n) / 2;
+    all += w;
+    if (length(grain) > 1e-12 && Math.abs(dot(normalize(grain), axis)) > 0.94) good += w;
+  }
+  return good / all;
+}

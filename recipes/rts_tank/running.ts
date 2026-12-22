@@ -2,8 +2,9 @@
 // sprocket per side (all spinning about Y), and a track belt laid round them: the belt is the
 // convex hull of the wheel circles offset by half a link, so it hugs every wheel at every LOD.
 // LOD0 places individual links with grousers and spins every wheel on its own pivot; LOD1 (the
-// strategy camera's LOD) coarse links and the wheels as one static part a side; LOD2 18 slabs in
-// an open belt with every wheel a two-polygon disc (dark tyre, muddy slate disc). Below LOD0 the
+// strategy camera's LOD) coarse links and the wheels as one static part a side; LOD2 a closed
+// ribbon of 18 slabs with every wheel a two-polygon disc (dark tyre, muddy slate disc) before a
+// dark sheet, so no ground shows through. Below LOD0 the
 // wheel pivots stay (empty), so engine code driving them never breaks. Each belt is a `tread`
 // motion part whose pitch is loop length ÷ link count, so the run clip moves it at every LOD.
 
@@ -24,6 +25,8 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { BRASS, IRON, RUBBER, SEG, SLATE } from '../_lib/rts/style.ts';
+import { farBelt, innerRows } from '../_lib/tracks/far-belt.ts';
+import { boltSide } from './bolt.ts';
 
 export const TRACK_Y = 1.225;
 export const TRACK_W = 0.46;
@@ -126,22 +129,11 @@ export function beltPitch(lod: Lod, path: readonly Vec2[] = beltPath()): number 
   return perimeter(path) / LINKS[lod];
 }
 
-/**
- * One link (local: along +X, outer face +Z) with a grouser bar at LOD0. The far slab is longer
- * than its pitch and open at both ends, so the slabs close round the end wheels, and open on the
- * wheel side (the wheel discs stand in front of it): 6 triangles a slab.
- */
+/** One link (local: along +X, outer face +Z) with a grouser bar at LOD0. */
 function link(lod: Lod, len: number): Mesh {
-  if (lod === 2)
-    return box({
-      size: [len * 1.15, TRACK_W, LINK_T],
-      at: [0, 0, -LINK_T / 2],
-      color: IRON,
-      strip: 'iron_rust',
-      omit: ['front', 'back', 'bottom'],
-    });
   const plate = box({
-    size: [len * 0.92, TRACK_W, LINK_T],
+    // Link meets link: 1 mm of joint, not a slit of light at every pin.
+    size: [len * 0.99, TRACK_W, LINK_T],
     at: [0, 0, -LINK_T / 2],
     color: IRON,
     strip: 'iron_rust',
@@ -156,6 +148,44 @@ function link(lod: Lod, len: number): Mesh {
   return merge([plate, grouser]);
 }
 
+/**
+ * A brass hub cap domed inside the tyre's face (`w` is the wheel's half width: nothing stands out
+ * past it to catch on a wall) and, inboard, the axle that runs into the hull.
+ */
+function hub(lod: Lod, r: number, w: number, side: 1 | -1): Mesh[] {
+  const dome: Vec2[] =
+    lod === 0
+      ? [
+          [r, w * 0.68],
+          [r, w * 0.84],
+          [r * 0.8, w * 0.93],
+          [0, w * 0.97],
+        ]
+      : [
+          [r, w * 0.68],
+          [r * 0.85, w * 0.92],
+          [0, w * 0.95],
+        ];
+  const segments = SEG(lod, 12, 8, 4);
+  const axle = 0.3;
+  return [
+    lathe({
+      profile: side > 0 ? dome : dome.map(([x, y]): Vec2 => [x, -y]).reverse(),
+      segments,
+      axis: 'y',
+      color: BRASS,
+    }),
+    cylinder({
+      radius: r * 0.7,
+      length: axle,
+      segments: SEG(lod, 6, 4, 4),
+      axis: 'y',
+      at: [0, (-side * axle) / 2, 0],
+      color: IRON,
+    }),
+  ];
+}
+
 /** A road wheel (about local Y): rubber tyre, dished slate disc, brass hub (LOD0 bolts on the
  *  outer face, toward `side`). */
 function wheel(lod: Lod, r: number, width: number, side: 1 | -1): Mesh {
@@ -166,17 +196,18 @@ function wheel(lod: Lod, r: number, width: number, side: 1 | -1): Mesh {
   // The dished disc out to the rim seat (both faces), and the tyre as its own closed band round
   // it: nothing of the tyre lies over the dish, so the disc's paint and mud are what shows.
   const seat = r * 0.8;
+  const dish: readonly Vec2[] = [
+    [0.001, w * 0.7],
+    [r * 0.3, w * 0.7],
+    [r * 0.7, w * 0.82],
+    [seat, w * 0.92],
+  ];
+  // Inboard, where only the hull looks at it, the disc is one plain cone.
   const disc = lathe({
-    profile: [
-      [seat, -w * 0.92],
-      [r * 0.7, -w * 0.82],
-      [r * 0.3, -w * 0.7],
-      [0.001, -w * 0.7],
-      [0.001, w * 0.7],
-      [r * 0.3, w * 0.7],
-      [r * 0.7, w * 0.82],
-      [seat, w * 0.92],
-    ],
+    profile:
+      side > 0
+        ? [[seat, -w * 0.92], [0.001, -w * 0.7], ...dish]
+        : [...dish.map(([x, y]): Vec2 => [x, -y]).reverse(), [0.001, w * 0.7], [seat, w * 0.92]],
     segments,
     color: SLATE,
     axis: 'y',
@@ -196,37 +227,19 @@ function wheel(lod: Lod, r: number, width: number, side: 1 | -1): Mesh {
     axis: 'y',
   });
   const parts: Mesh[] = [disc, tyre];
-  if (lod < 2)
-    parts.push(
-      cylinder({
-        radius: r * 0.22,
-        length: width * 1.6,
-        segments: SEG(lod, 12, 8, 4),
-        axis: 'y',
-        color: BRASS,
-      }),
-    );
+  if (lod < 2) parts.push(...hub(lod, r * 0.24, w, side));
   // Hub bolts on the outer face only: the inner face looks at the hull.
   if (lod === 0)
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2;
-      for (const s of [side])
-        parts.push(
-          cylinder({
-            radius: 0.018,
-            length: 0.03,
-            segments: 6,
-            axis: 'y',
-            at: [dmath.cos(a) * r * 0.45, s * w * 0.72, dmath.sin(a) * r * 0.45],
-            color: IRON,
-          }),
-        );
+      const at: Vec3 = [dmath.cos(a) * r * 0.45, side * w * 0.745, dmath.sin(a) * r * 0.45];
+      parts.push(boltSide(at, side, 0.018, 0.012));
     }
   return merge(parts);
 }
 
 /** The rear drive sprocket: a toothed disc pair (LOD < 2). */
-function sprocket(lod: Lod, r: number): Mesh {
+function sprocket(lod: Lod, r: number, side: 1 | -1): Mesh {
   const teeth = SEG(lod, 14, 10, 6);
   const ring: Vec2[] = [];
   for (let k = 0; k < teeth * 2; k++) {
@@ -245,13 +258,7 @@ function sprocket(lod: Lod, r: number): Mesh {
       axis: 'y',
       color: SLATE,
     }),
-    cylinder({
-      radius: r * 0.2,
-      length: TRACK_W * 1.3,
-      segments: SEG(lod, 10, 6, 4),
-      axis: 'y',
-      color: BRASS,
-    }),
+    ...hub(lod, r * 0.26, TRACK_W * 0.52, side),
   ]);
 }
 
@@ -278,8 +285,15 @@ export type Add = (name: string, m: Mesh | null, opts?: PartOptions) => void;
 /** The hubs run on stub axles into the lower hull (their bearings): allowed to pass through it. */
 const AXLE = ['hull'] as const;
 
+/** The far belt's one tone: rusted links with the salt already in them. */
+const FAR_BELT: Vec3 = [0.42, 0.36, 0.3];
+/** The far shade's plane: between the lower hull's side and the track. */
+const SHADE_Y = 0.985;
+
 /** Far LOD: the wheel discs' face sits this far inside the track's outer edge. */
 const FAR_INSET = 0.015;
+/** … and the end wheels this much smaller: the ribbon's chords cut inside the round line there. */
+const FAR_TUCK = 0.04;
 
 /**
  * `finishLink` puts ONE track link on its material and wears it before it is laid round the loop:
@@ -319,7 +333,7 @@ export function runningGear(
       [
         `idler_${side}`,
         lod === 2
-          ? finishWheel(farWheel(IDLER.r, 0, s), IDLER.r, true)
+          ? finishWheel(farWheel(IDLER.r - FAR_TUCK, 0, s), IDLER.r, true)
           : finishWheel(wheel(lod, IDLER.r, TRACK_W * 0.7, s), IDLER.r, false),
         [IDLER.x, y, IDLER.z],
         1.04,
@@ -327,8 +341,8 @@ export function runningGear(
       [
         `sprocket_${side}`,
         lod === 2
-          ? finishWheel(farWheel(SPROCKET.r, Math.PI, s), SPROCKET.r, true)
-          : finishWheel(sprocket(lod, SPROCKET.r), SPROCKET.r, false),
+          ? finishWheel(farWheel(SPROCKET.r - FAR_TUCK, Math.PI, s), SPROCKET.r, true)
+          : finishWheel(sprocket(lod, SPROCKET.r, s), SPROCKET.r, false),
         [SPROCKET.x, y, SPROCKET.z],
         0.97,
       ],
@@ -348,6 +362,20 @@ export function runningGear(
         ),
       );
     const pitch = beltPitch(lod, belt);
+    if (lod === 2) {
+      // The ribbon and the sheet behind the wheels take the line clockwise, from the same start.
+      const line = [...belt.slice(0, 1), ...belt.slice(1).reverse()];
+      const ribbon = farBelt(line, LINKS[2], {
+        y,
+        width: TRACK_W,
+        thickness: LINK_T,
+        color: FAR_BELT,
+        strip: 'iron_rust',
+      });
+      add(`track_${side}`, ribbon, { motion: tread(belt, y, pitch) });
+      add(`shade_${side}`, innerRows(line, LINKS[2], s * SHADE_Y, RUBBER));
+      continue;
+    }
     const one = finishLink(link(lod, pitch));
     // The belt runs counter-clockwise in XZ: pitch −angle lays local +X along the tangent, and a
     // half roll turns local +Z (the grouser face) outward, away from the wheels. Stations are one

@@ -1,64 +1,63 @@
 {
   "asset": "boxcar_nw",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Wood boxcar with outside bracing, running board, brake wheel, arch-bar trucks: the type reads in SIDE and 3/4.",
+      "score": 7.5,
+      "reason": "Outside-braced boxcar with running board, brake wheel, grab irons and cast trucks; reads in SIDE and 3/4, plain in FRONT.",
       "fixes": [
-        "thicker brake staff and a spoked brake wheel so the B end reads in the FRONT view"
+        "thicker brake staff and a spoked wheel so the B end reads in FRONT"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "13.4 × 3.0 × 4.1 m, door and brace spacing match a builder photo by eye.",
+      "score": 7.5,
+      "reason": "13.4 x 3.0 x 4.1 m; board height, bay widths, door and lettering heights now taken from the NARA photo.",
       "fixes": [
-        "check truck side-frame spacing against the FRONT view of the builder photo"
+        "measure the truck centres from a drawing (still scaled from the photo)"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The NORFOLK & WESTERN lettering runs across the braces and reads at 3/4 in hero.png (a hairline gap where a brace crosses); the sheet shows board seams, nail rows, grain and a grained grey running board. The grab irons on the B end now read as dark iron instead of bright silver and the end-board edges lost their pale fringe (hero.png, right end).",
+      "score": 7,
+      "reason": "Horizontal painted boards with grain and joints, matte painted steel frame, one red batch. NORFOLK & WESTERN is whole and legible, but seventeen letters round eight members leave wide gaps (WE S TER N).",
       "fixes": [
-        "close the remaining hairline gap in the lettering where the braces cross it",
-        "slight roughness lift on the worn running-board walk path"
+        "the real N&W layout: road name on two lines or initials only, from a period photo"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Board seams, braces, door track, a door hasp with seal placard, roof seam caps, grab irons and arch-bar trucks all hold in the closer hero.png.",
+      "score": 7,
+      "reason": "Nineteen horizontal boards a side, pressed braces, end straps, door hardware, seam caps, truck castings; the end walls are flat sheets and the braces are plain bars without the pressed hat section.",
       "fixes": [
-        "journal-box lids with hinge pins on the trucks",
-        "door stops at both ends of the track"
+        "hat-section braces with a visible groove",
+        "corrugation or rivet rows on the steel ends"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Chalk car-card marks (X17 and a tally) by the door, one fresher replaced board, grime rising from the sill; the sheet SIDE view now shows the pale drip streaks under the roof line and door track that were lost before, but in hero.png the rust streaks under the bolt rows are still faint.",
+      "score": 6.5,
+      "reason": "Grime climbs from the sill and rust runs from the door guide, short of the road name; boards differ by a tone within one paint batch. The running gear is one dark brown.",
       "fixes": [
-        "stronger rust streaks under each bolt row and the door track",
-        "scuffed paint along the sill where loaders hit it"
+        "dust and bright wear on the wheel treads",
+        "soot thinning along the roof from the running board"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 keeps the box, brace pattern and board texture, but the lettering is still a row of pale blocks along the top board that reads as a stripe, and the roof seams vanish.",
+      "reason": "Boards, frame lines, door and roof hold at LOD2; the road name is a row of dull blocks and the wheels are hexagons behind the side frames.",
       "fixes": [
-        "merge the LOD2 letter blocks into one mid-tone patch close to the lettered area average",
-        "keep the roof board seams as darker per-face stripes at LOD2"
+        "one mid-tone patch for the far road name",
+        "eight-sided far wheels"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; 19k / 7.5k / 1.1k triangles; 13 draws for moving trucks/doors is reasonable.",
+      "score": 7,
+      "reason": "QA PASS, inside the ratchet on every LOD; 15 draws at LOD0 because the door marks slide with their doors.",
       "fixes": [
-        "merge static stencil pieces into the body to cut LOD0 draws"
+        "merge the marks into the door part once a part can hold two paint slots"
       ]
     }
   },
   "renders": {
-    "hero.png": "1c996e23165611ff737f57ffbe55bdf6555100d53a54014ecd95113c5ac3b63c",
-    "sheet.png": "88c67f29e7fac6ee77677476594999de83a209657af2fbd8fef9879e3dd4c738"
+    "hero.png": "4f652610df32b638f125cc3b47a9119887e0f0de17f53b43703e6bbd3b36b395",
+    "sheet.png": "89698dfc63083d4f68afd454e563afa697070f17e4fff1281636fc6178f91f21"
   }
 }

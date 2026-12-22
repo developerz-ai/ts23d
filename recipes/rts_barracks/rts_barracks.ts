@@ -23,6 +23,7 @@ import {
   Kit,
   MOSS,
   MUD,
+  onStrip,
   type Rule,
   restrip,
   role,
@@ -46,6 +47,7 @@ import {
   BROKEN_PLINTH,
   COLS,
   COURSE,
+  columnArris,
   type Damage,
   DOOR_ROWS,
   EAVES,
@@ -77,29 +79,25 @@ import {
   tower,
   WOOD,
 } from './roof.ts';
+import { banner, materials, scaffold } from './site.ts';
+import { emblem, FLOOR, floor, STAIN, type Stain } from './surface.ts';
 import {
   ASH,
   ASH_GREY,
   BARROW,
-  banner,
   bar,
+  CHAR,
   CHAR_SLATE,
-  charredFrame,
-  FACE,
-  fallenSlabs,
   GRIT,
   MORTAR,
-  materials,
   PLANK,
   POLE,
+  pallet,
   ROPE,
-  rubble,
-  scaffold,
-  scaffoldWreck,
-} from './site.ts';
-import { emblem, FLOOR, floor, STAIN, type Stain } from './surface.ts';
+} from './timber.ts';
 import { plinth, WINDOW_LIGHT, walls } from './walls.ts';
-import { groundStains, hod, sheerLegs, slabChunks } from './yard.ts';
+import { charredFrame, FACE, fallenSlabs, rubble, scaffoldWreck } from './wreck.ts';
+import { hod, sheerLegs, slabChunks, yardHeaps } from './yard.ts';
 
 /** Materials: dressed stone, lime plaster, oak timber, tarred gate planks, weathered scaffold
  *  poles and pine planks, hemp rope, lime mortar, cast iron, brass; the team floor inlay is
@@ -112,6 +110,7 @@ const RULES: readonly Rule[] = [
   role(WOOD, 'oak'),
   role(DOOR, 'oak'),
   role(ASH, 'oak'),
+  role(CHAR, 'oak'),
   role(POLE, 'wood_weathered'),
   role(PLANK, 'pine'),
   role(ROPE, 'canvas'),
@@ -321,10 +320,11 @@ const hall = defineFamily({
   paint: TEAM_PAINT_WORN,
   variants: TEAM_VARIANTS,
   // Saltmarch lamps glow at 1.2 across the RTS set: lit amber, not blown to white. Windows are
-  // lamplit rooms behind glass, dimmer than a lamp (D594).
+  // lamplit rooms behind glass (D594): the glow is the same all over a pane, so it stays low and
+  // lets each light's own tone and the tracery's shadow show.
   glow: [
-    { parts: ['windows'], color: WINDOW_LIGHT, strength: 1.0 },
-    { parts: ['oculus', 'beacon_*', 'lamp_glow'], color: GLOW, strength: 1.2 },
+    { parts: ['windows', 'oculus'], color: WINDOW_LIGHT, strength: 0.45 },
+    { parts: ['beacon_*', 'lamp_glow'], color: GLOW, strength: 1.2 },
   ],
   defaults: { stage: 'complete' as Stage, damage: 'intact' as Damage },
   build(ctx, p) {
@@ -368,6 +368,8 @@ const hall = defineFamily({
       finished,
       finished,
       stage === 'scaffold' && !ruined,
+      // Fire has been through a damaged hall: nobody keeps a lamp behind those windows.
+      damage === 'intact',
     );
     // Rising damp: a dark, green-tinged band up the wall foot, ragged at its top.
     const damp = (top: number) => (m: Mesh) =>
@@ -376,6 +378,7 @@ const hall = defineFamily({
     if (w.trim) add('pilasters', w.trim, {}, zones, damp(PLINTH + 1.0));
     if (w.frames) add('window_frames', w.frames, {}, zones);
     if (w.windows) add('windows', w.windows);
+    if (w.dark) kit.add('windows_dark', onStrip(w.dark, 'plastic'));
     ctx.socket('rally', { kind: 'spawn', at: [HALF_X + 7, 0, 0], dir: [1, 0, 0] });
     ctx.socket('door', { kind: 'interact', at: [HALF_X + 0.4, 0, PLINTH] });
 
@@ -421,11 +424,14 @@ const hall = defineFamily({
     }
 
     if (stage === 'complete' && !ruined) {
-      const g = gables(lod);
+      const hit = damage === 'damaged';
+      const g = gables(lod, !hit);
       add('gables', g.walls);
       if (g.frame) add('gable_frame', g.frame);
-      if (g.oculus) add('oculus', g.oculus);
-      const hit = damage === 'damaged';
+      if (g.oculus) {
+        add('oculus_ring', g.oculus.ring);
+        add(hit ? 'oculus_dark' : 'oculus', g.oculus.glass);
+      }
       const left = roofSlopes(lod, 1, [], ctx.rng.fork('roof_l'));
       const charred: Mesh[] = [];
       const right = roofSlopes(lod, -1, hit ? [1, 2] : [], ctx.rng.fork('roof_r'), charred);
@@ -520,7 +526,14 @@ const hall = defineFamily({
       );
     }
     if (stage === 'scaffold' && !ruined) {
-      const sc = scaffold(lod, 4.6, ctx.rng.fork('scaffold'), damage === 'damaged');
+      const byBreach = list.find((b) => b.id === 'right_0');
+      const sc = scaffold(
+        lod,
+        4.6,
+        ctx.rng.fork('scaffold'),
+        damage === 'damaged',
+        byBreach ? columnArris(byBreach, 1) : null,
+      );
       // Brine mud splashed up the pole feet and the ladder's.
       add('scaffold', sc.frame, {}, [], (m) =>
         band(m, { top: 0.7, full: 0.05, color: MUD, k: 0.8 }, 0.08),
@@ -544,17 +557,17 @@ const hall = defineFamily({
       // The site's vertical: sheer-legs over the −Y footing (knocked over in a raid).
       add('sheer_legs', sheerLegs(lod, raided), raided ? LOOSE : {});
       add('hod', hod(lod, [-1, -(HALF_Y + 2.4), 0], 1.49));
-      kit.add('ground_stains', groundStains(lod, ctx.rng.fork('stains'), raided));
+      kit.add('yard_heaps', yardHeaps(lod, ctx.rng.fork('heaps'), raided));
       if (raided) add('slab_chunks', slabChunks(lod, ctx.rng.fork('chunks')), LOOSE);
     }
 
     if (damage === 'damaged') {
       const heap = ctx.rng.fork('debris');
       const n = lod === 0 ? 16 : lod === 1 ? 7 : 2;
-      const debris = [rubble(lod, heap, [HALF_X + 1.3, -HALF_Y + 3, 0], [0.6, 1.2, 0.5], n, 0)];
+      const heaps = [rubble(lod, heap, [HALF_X + 1.3, -HALF_Y + 3, 0], [0.6, 1.2, 0.5], n, 0)];
       if (stage === 'foundation')
         // Blocks thrown across the yard between the pallets.
-        debris.push(
+        heaps.push(
           rubble(
             lod,
             heap.fork('scatter'),
@@ -564,7 +577,9 @@ const hall = defineFamily({
             0,
           ),
         );
-      add('debris', merge(debris), LOOSE, zones);
+      add('debris', merge(heaps.map((h) => h.stones)), LOOSE, zones);
+      const beams = heaps.flatMap((h) => (h.beams ? [h.beams] : []));
+      if (beams.length) add('debris_beams', merge(beams), LOOSE);
       for (const [i, z] of zones.filter((_, k) => k % 3 === 0 || stage === 'foundation').entries())
         ctx.emitter(`smoke_${i}`, {
           kind: 'smoke',
@@ -588,28 +603,23 @@ const hall = defineFamily({
     if (ruined) {
       const heap = ctx.rng.fork('rubble');
       const n = stage === 'complete' ? 1 : stage === 'scaffold' ? 0.6 : 0.25;
-      add(
-        'rubble',
-        rubble(
-          lod,
-          heap,
-          [0, 0, 0],
-          [HALF_X - 1, HALF_Y - 1, 2.4 * n],
-          Math.round((lod === 0 ? 70 : lod === 1 ? 30 : 12) * n) + 2,
-          FLOOR,
-        ),
-        LOOSE,
-        zones,
+      const pile = rubble(
+        lod,
+        heap,
+        [0, 0, 0],
+        [HALF_X - 1, HALF_Y - 1, 2.4 * n],
+        Math.round((lod === 0 ? 70 : lod === 1 ? 30 : 12) * n) + 2,
+        FLOOR,
       );
+      add('rubble', pile.stones, LOOSE, zones);
+      if (pile.beams) add('rubble_beams', pile.beams, LOOSE);
       const fallen = fallenSlabs(lod, heap, FLOOR, stage === 'foundation' ? 'tarp' : 'roof');
       add('fallen_roof', fallen.slabs, { paint: 'team' });
       if (fallen.grit) add('grit', fallen.grit, LOOSE);
       if (stage === 'scaffold')
         add('scaffold_wreck', scaffoldWreck(lod, heap.fork('wreck'), PLINTH + 5 * COURSE), LOOSE);
-      if (stage === 'foundation') add('wreck', leaningPallet(lod), LOOSE);
-      // A charred frame left standing: the gate's door frame, or a site shed's posts.
-      if (stage !== 'scaffold')
-        add('burnt_frame', charredFrame(lod, stage === 'complete' ? 'gate' : 'yard', FLOOR));
+      if (stage === 'foundation') add('wreck', leaningPallet(lod, heap.fork('pallet')), LOOSE);
+      if (stage === 'complete') add('burnt_frame', charredFrame(lod, FLOOR));
       for (const [i, at] of (
         [
           [1, -2, 1.5],
@@ -759,14 +769,32 @@ const hall = defineFamily({
             n,
           ),
       },
+      {
+        // Burnt oak: the ash of its own fire on top, never the fresh chips of broken stone.
+        wear: {
+          name: 'hall_char',
+          seed: 80,
+          age: 0.8,
+          resolution: [0, 0, 0],
+          effects: { dust: { where: 'up-facing', amount: 0.35, color: DUST, strength: 0.4 } },
+        },
+        pick: (n) => /^((debris|rubble)_beams|burnt_frame)$/.test(n),
+      },
       // Team paint (wear slot: worn bits stay their own colour in every livery). The roofs
       // weather per slate as they are laid (roof.ts: lost and aged slates), never per triangle.
       {
-        // Fallen roof pieces and torn tarps lie in the ash and dust of the collapse.
+        // Fallen roof pieces lie in the ash and dust of the collapse.
         painted: true,
         wear: teamWearOf('hall_team_fallen', 77, [0.3, 0.6, 0], { chips: 0.35, dust: 0.6 }),
         // Far: the team pieces stay whole colour blocks (the strategy camera's read of who owned it).
-        pick: (n) => lod < 2 && (n === 'fallen_roof' || (hurt && n === 'tarps')),
+        pick: (n) => lod < 2 && n === 'fallen_roof' && stage !== 'foundation',
+      },
+      {
+        // Tarps on the ground of a raided site: dusty in the folds, their dye whole.
+        painted: true,
+        wear: teamWearOf('hall_team_tarp', 79, [0, 0, 0], { chips: 0, dust: 0.3 }),
+        pick: (n) =>
+          lod < 2 && stage === 'foundation' && (n === 'fallen_roof' || (hurt && n === 'tarps')),
       },
       {
         // A ruin's painted floor chevron under the ash: whole flag pieces buried (each piece is
@@ -781,10 +809,12 @@ const hall = defineFamily({
 
 /** Foundation ruin's vertical: a pallet stood on edge against the −Y tower footing, baulks
  *  leaning beside it. */
-function leaningPallet(lod: Lod): Mesh {
+function leaningPallet(lod: Lod, rng: Rng): Mesh {
   const x0 = TOWER.x + 2.0;
   const y = -TOWER.y;
-  const parts: Mesh[] = [bar([x0 + 0.95, y, 0.07], [x0 + 0.05, y, 0.95], 1.1, 0.14, PLANK)];
+  // Its foot 95 cm out, its head on the footing's rim at 0.95 m: 45° or so.
+  const lean = dmath.atan2(0.88, 0.9);
+  const parts: Mesh[] = [place(pallet(lod, rng), { at: [x0 + 0.5, y, 0.5], pitch: lean })];
   for (const dy of lod === 2 ? [0.9] : [0.8, 1.05, -0.85])
     parts.push(bar([x0 + 1.6, y + dy, 0.11], [x0 + 0.02, y + dy * 0.9, 0.82], 0.22, 0.22, WOOD));
   return merge(parts);

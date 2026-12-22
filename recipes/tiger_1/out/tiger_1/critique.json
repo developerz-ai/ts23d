@@ -5,58 +5,117 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Mid-production Tiger I: slab hull with panniers, interleaved running gear, horseshoe turret with low cupola, mantlet, long 88 with muzzle brake, exhaust covers; reads from every view.",
+      "reason": "Box hull, horseshoe turret, long 8.8 with its brake, low cupola and wide tracks: a Tiger from every view (sheet, silhouette.png PASS).",
       "fixes": [
-        "round the mantlet top/bottom edges (cast radius)"
+        "round the muzzle brake's far LOD to eight sides"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "8.7 x 3.6 x 3.0 m against 8.45 x 3.56 x 3.00; the +3% is documented in the README (gun-forward figure, rear fittings).",
+      "reason": "Hull length, width, height, 800 mm wheels and 515 mm stations are on spec; the interleave sits as in the photos.",
       "fixes": [
-        "none needed beyond the documented length; a rear elevation overlay to confirm the exhaust cover height"
+        "model is 8.70 m gun forward against 8.45 m: pull the exhaust shrouds closer to the rear plate"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Camo is soft-edged sprayed bands of green and red-brown over Dunkelgelb, and the per-pixel sheet now shows the same soft bands as hero.png instead of blocky patches; Zimmerit corrugation reads; a scatter of small red-brown chip spots remains on turret and hull, and the road wheels are still pale paint with only a faint darker rim.",
+      "reason": "Zimmerit, sprayed camouflage, dark track steel and rubber read as themselves (raking.png). The stowage bin and hatch discs are smooth and plastic beside the ridged walls.",
       "fixes": [
-        "dark rubber rims on the road wheels that read in SIDE",
-        "drop the small red-brown spot scatter (it fights the bands)"
+        "panel seams and a lid line on the stowage bin",
+        "slight roughness change between Zimmerit and bare plate"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Raking.png: Zimmerit relief, tow cables, tools, spare links on the turret, cupola, mantlet, deck grilles, exhaust covers, lights, number and cross.",
+      "reason": "Bolted hub caps, hinge pins, shackles in the side plates, spare links with horns, grilles. The bow is thin on detail: plain visor block, featureless glacis, and the turret's escape hatch is a blank disc.",
       "fixes": [
-        "weld beads along interlocked hull corners",
-        "fender support brackets"
+        "driver's visor with its two halves and periscope holes",
+        "escape hatch hinges and bow MG ball mount with a real socket",
+        "tow cable ends clamped, not floating rings"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Mud and dust on the lower hull nose and running gear, heavier low down; still no exhaust soot on the rear deck or exhaust covers.",
+      "reason": "Flaked Zimmerit to the primer, soot over the shrouds and a mud line on the pannier tell a story; the fenders are clean and even.",
       "fixes": [
-        "exhaust soot on the rear deck and exhaust covers"
+        "dents and rubbed edges on the folded mudguards"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 now shows the same soft camo bands as LOD0 in the sheet, with number and cross; the interleaved wheels still become a single row of separated discs.",
+      "score": 7.5,
+      "reason": "The far tank now has a closed track with two overlapping rows of wheels and no daylight through it (lods.png). The far tyres are thin and the discs lighter than the near ones, and the camouflage turns into blocks.",
       "fixes": [
-        "keep the wheel rows as overlapping discs at LOD2"
+        "darker far discs and a wider tyre ring",
+        "three more colour blocks along the pannier side"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 54.9k / 16.4k / 1.4k tris, 25 / 25 / 25 draws (moving pivots), one material.",
+      "reason": "QA PASS, 67.0k / 17.2k / 1.5k inside the band; 25 draws from one pivot per wheel at every LOD.",
       "fixes": [
-        "merge the static wheel pivots per side where they spin together"
+        "one static wheel part a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "101f14913e12fa446361addde31f5d8628f63a9a9042210cc21ac97ef6aef4c0",
-    "sheet.png": "7162e62754ab7fc85053d3bad34dad31f8e89a1510bd3bc0be5c7b812d35869a"
+    "hero.png": "dc6e96354c0900dbcf0fe4becfdf01c569521a1cc4d1e262889fe54e48fbf906",
+    "sheet.png": "4a397f4b275160b80e96f361fdd7a85ef853d91594bdf72c1ab62fc0a3d16229",
+    "raking.png": "883f45cdeb784c01913fc744db3368cc34b4957080718195d2e0201140385bb6",
+    "raking_detail.png": "b0b257ade6c9175d078f832972fbfecbd492ea506023a2bbb95c3aa259dd1b7c",
+    "lods.png": "5c85c8769278559577878a9b581bfc383ccc9285746572a7c2ebbebac7158f0b",
+    "silhouette.png": "40deec2c3ad7dbd1b18b63552c1468aa8e8e5f72ec6905e896886e7558b41a7a",
+    "value.png": "f57577888fd4bb6cb019b76b6d9f4d5cc919ddc213ba144b5a3ecee16bb3b888",
+    "detail.png": "2d703c16079130d38e43481c60f5d29e06bce77aadf0d4dae56b550948a4bc56"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.965
+      },
+      {
+        "view": "side",
+        "iou": 0.928
+      },
+      {
+        "view": "3/4",
+        "iou": 0.984
+      }
+    ],
+    "focal": {
+      "peakPart": "turret_body",
+      "peak": [
+        219,
+        122
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "turret_body",
+          "share": 0.2
+        },
+        {
+          "part": "turret_zimmerit",
+          "share": 0.126
+        },
+        {
+          "part": "hull_detail",
+          "share": 0.112
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.471,
+      "spread": 0.75,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.109,
+      "straightShare": 0.648,
+      "taper": 0.184,
+      "shape": "stable"
+    }
   }
 }

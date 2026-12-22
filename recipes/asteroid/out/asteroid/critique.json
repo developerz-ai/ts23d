@@ -1,64 +1,120 @@
 {
   "asset": "asteroid",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "Lumpy body with protruding glowing crystals; the flat vertical cut face in FRONT is gone and a rimmed crater notches the top outline in hero.png, but the outline is still mostly a smooth ovoid.",
+      "score": 6.5,
+      "reason": "A lumpy rock with two crystal crowns; the big basin only reads from the front.",
       "fixes": [
-        "2–3 angled facets or one boulder-scale lump so the hero outline is not an egg",
-        "deepen the top crater so its lip breaks the SIDE outline too"
+        "break the oval with one large missing block"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Blocky ~11 × 10 × 6.7 m body; within the range of small rubble-pile bodies and different from the other variants.",
+      "score": 7,
+      "reason": "Blocks, craters and crystals are in a believable size order for a 10 m rock; craters are deeper than on real small bodies, on purpose.",
       "fixes": [
-        "one shallow saddle/neck so the body reads as a contact binary like Itokawa"
+        "one crater larger than half the body, as real small bodies have"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The pale-white paint swirls are gone: the regolith is now a mid-grey range with soft lighter patches (hero.png), and the sheet shows thin branching orange veins. In hero.png the veins are still broad soft orange bands rather than crisp cracks, and the rock surface is a smooth low-frequency wash with no grain.",
+      "score": 6.5,
+      "reason": "Crystals have facets of their own value and the ore glints; the rock is dark and even, close to clay.",
       "fixes": [
-        "keep the vein lines crisp at hero distance (they blur into broad bands in hero.png)",
-        "a fine regolith grain / speckle in the albedo so the grey is not a smooth wash"
+        "raise the rock's contrast between blocks",
+        "sharper regolith grain"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "The sliver triangles at the crater rim are gone; the chips beside the crystal cluster now read as loose rock fragments. Craters have raised rims and steep walls, but the surface between craters is still smooth with soft dents.",
+      "score": 6.5,
+      "reason": "The basin has a rim, veins follow the cracks. From the hero view few veins show and the lower half is plain; one boulder clump looks like dice.",
       "fixes": [
-        "a finer secondary noise octave at LOD0 for rock grain between craters"
+        "fill two more cracks on the camera side",
+        "vary the loose boulders' shapes"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "The bright rim of the main crater stands out against darker surroundings as a fresher impact and the cyan stain marks the crystal site; still no drill scars or tailings at the mining site.",
+      "score": 6.5,
+      "reason": "One fresh crater with pale ejecta, dust on the up-facing ground, iron stain along the veins. The ejecta rays are hard to see.",
       "fixes": [
-        "drill scars and tailings piles at the crystal mining sites",
-        "darker space-weathered tone on the older, rimless craters"
+        "stronger ejecta rays"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 now marks the two big craters as dark colour blocks, but they render as pinched four-point dark stars (sheet FAR LOD2) rather than dents with rims; the veins are gone and the body turns browner than LOD0, so the switch still shows a plain potato.",
+      "score": 6.5,
+      "reason": "The outline now holds at the switch (IoU 0.88 or better on every axis) and every crystal stands in the rock, but LOD2 has no craters and paints the veins as soft brown patches.",
       "fixes": [
-        "shape the LOD2 crater marks as round dark bowls with a pale rim (more vertices round each, or a shallow dent) instead of X-shaped stars",
-        "bake the vein lines into the LOD2 vertex colour as orange streaks and keep the LOD0 grey average instead of brown"
+        "keep the largest basin at LOD2 as a dish",
+        "a small baked texture for LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; ~18-20k / 2k / 0.3k triangles over 2 draws (body + glowing crystals), proportionate to a hero rock.",
+      "score": 6.5,
+      "reason": "QA clean. About 17.7k/1.8k/0.31k triangles: still over the rock band, under its recorded ratchet.",
       "fixes": [
-        "shrink the sdf bounds to the body extent to cut build time and spend the saved LOD0 budget on crater rims"
+        "coarser cells away from craters and cracks"
       ]
     }
   },
   "renders": {
-    "hero.png": "9509882e5577478d1fac050bb3385278ec784ecb3445842c6186304a4b680340",
-    "sheet.png": "5fbc1631947e1605a34b49828c0a49603a4e497ac6cdfe31fb935ab457f8e646"
+    "hero.png": "4fc0602edad1c85b0d3c49528a91ab903faa830dbf4d5bd40acd9f6226e02ef2",
+    "sheet.png": "09d3ff2aa4b56e0d8a96f0288952c5b939d055f2a041f8be58ec4f5147bead32",
+    "raking.png": "b47c78f42f3d50e3b822973ec71bdcd11914ca3fe44f29cc4ee3f690631b10dc",
+    "raking_detail.png": "0c18fd24670f2072ab9618f5fe7f2a2c972b13e5027c1df18b678d2352e9f1a5",
+    "lods.png": "ca5ba9dc8868c417dd9b1124bd83053af06b3df5986cc9791e49ab42e9f5cf1e",
+    "silhouette.png": "57043add759285084243263b8b14489c77ec97a52492c1852b53098fd2b71033",
+    "value.png": "22f753c78d6ef14ddb13d7bd2a5719d94d471c36f1e83e286693696d4176e041",
+    "detail.png": "3873881f81d5fa131da9b1a2bd0c446a3018de4058cf9124364927e7150e80c6"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.892
+      },
+      {
+        "view": "side",
+        "iou": 0.93
+      },
+      {
+        "view": "3/4",
+        "iou": 0.945
+      }
+    ],
+    "focal": {
+      "peakPart": "ore_crystals",
+      "peak": [
+        212,
+        168
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "ore_crystals",
+          "share": 0.592
+        },
+        {
+          "part": "rock",
+          "share": 0.347
+        },
+        {
+          "part": "ore_veins",
+          "share": 0.061
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.655,
+      "spread": 0.592,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.468,
+      "straightShare": 0.364,
+      "taper": 0.087,
+      "shape": "aggressive"
+    }
   }
 }

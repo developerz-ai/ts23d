@@ -20,7 +20,9 @@ import {
   tiled,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { restrip, type StripRule, tessellate, weatherer } from '../_lib/finish/finish.ts';
+import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
+import { shingleSide } from './shingles.ts';
+import { STAVE_BAND, STAVES_MAT } from './staves.ts';
 import { roofWear, type Shade, shade, tankWear, trestleWear } from './wear.ts';
 
 const FT = 0.3048;
@@ -45,8 +47,8 @@ const timberDark = hex('#6b5d4d');
 const steel = hex('#2b2826');
 const concrete = hex('#b9b3a6');
 const shingle = hex('#4e463e');
-/** Oiled cypress staves on the pine strip (U up the stave: grain runs vertically). */
-const stave = hex('#a88a74');
+/** Oiled cypress staves (staves.ts; U up the stave: grain runs vertically). */
+const stave = hex('#98643a');
 /** Black wrought-iron hoops and lugs: cast-iron strip, dark so they read against the wood. */
 const hoopIron = hex('#3c3734');
 /** Stave count per LOD (≈ 0.18 m staves at LOD0, as cypress tank staves of the period). */
@@ -55,8 +57,7 @@ const STAVES = [120, 60, 16] as const;
 const HOOP_SEGS = [30, 30, 8] as const;
 
 /** Authoring colour → material (the staves map themselves in `staveTub`): weathered fir trestle,
- *  rusted iron fittings, black cast-iron hoops; concrete and slate shingles keep their classic
- *  strips. */
+ *  rusted iron fittings, black cast-iron hoops; concrete keeps its classic strip. */
 const RULES: readonly StripRule[] = [
   { from: timber, strip: 'wood_weathered', color: hex('#d8cfc2') },
   { from: timberDark, strip: 'wood_weathered', color: hex('#a89c8c') },
@@ -64,16 +65,11 @@ const RULES: readonly StripRule[] = [
   { from: hoopIron, strip: 'iron_cast', color: hex('#4a4542') },
 ];
 
-/** How much the board texture is stretched up a stave: real staves are one 14 ft piece, so the
- *  strip's butt joints (every ~1.2 m) must mostly fall off the stave. */
-const STAVE_STRETCH = 3;
-
 /**
- * The stave tub: one tiled quad per stave, U up the stave (vertical grain, stretched so a stave
- * is one long board), V scaled so each stave is exactly one board of the strip (the pine strip
- * holds four boards per band), each stave its own value (−14…+12 %), and `rows` vertex rows up the
- * height so the weeps and the soaked bottom course have room. The far LOD keeps the same strip,
- * the same mean colour and one band per facet.
+ * The stave tub: one tiled quad per stave, U up the stave (vertical grain), V scaled so each stave
+ * is exactly one board of the strip (staves.ts), each stave its own value, and `rows`
+ * vertex rows up the height so the weeps and the soaked bottom course have room. The far LOD keeps
+ * the same strip, the same mean colour and one band per facet.
  */
 function staveTub(rng: Rng, n: number, rows: number, far: boolean): Mesh {
   const out: Mesh[] = [];
@@ -83,24 +79,22 @@ function staveTub(rng: Rng, n: number, rows: number, far: boolean): Mesh {
     const a1 = ((k + 1) / n) * Math.PI * 2;
     const p0: Vec3 = [dmath.cos(a0) * TANK_R, dmath.sin(a0) * TANK_R, FLOOR_Z];
     const p1: Vec3 = [dmath.cos(a1) * TANK_R, dmath.sin(a1) * TANK_R, FLOOR_Z];
-    const v = rng.range(0.86, 1.12);
+    // One stave in seven is a dark replacement or a wet one: the photo's strongest read.
+    const v = rng.next() < 0.15 ? rng.range(0.55, 0.7) : rng.range(0.8, 1.16);
     const u0 = rng.range(0, 4);
-    const m = tiled({
-      origin: p1,
-      u: [0, 0, TANK_H],
-      v: [p0[0] - p1[0], p0[1] - p1[1], 0],
-      color: [stave[0] * v, stave[1] * v, stave[2] * v],
-      strip: 'pine',
-      segments: rows,
-      uOffset: u0,
-      vOffset: far ? 0 : (k % 4) * width,
-      vMetres: far ? width * 1.01 : 4 * width,
-    });
-    // Stretch U about the stave's foot (the sampler repeats U; the strip spans 4 m = 1 unit).
-    const uvs = new Float32Array(m.uvs);
-    const base = u0 / 4;
-    for (let i = 0; i < uvs.length; i += 2) uvs[i] = base + ((uvs[i] ?? 0) - base) / STAVE_STRETCH;
-    out.push({ ...m, uvs });
+    out.push(
+      tiled({
+        origin: p1,
+        u: [0, 0, TANK_H],
+        v: [p0[0] - p1[0], p0[1] - p1[1], 0],
+        color: [stave[0] * v, stave[1] * v, stave[2] * v],
+        strip: STAVES_MAT,
+        segments: rows,
+        uOffset: u0,
+        vOffset: far ? 0 : (1 + (k % 2)) * width,
+        vMetres: far ? width * 1.01 : STAVE_BAND * width,
+      }),
+    );
   }
   return merge(out);
 }
@@ -304,7 +298,10 @@ export const water_tower = defineAsset({
       },
     ],
   },
-  budget: { triangles: [7900, 3350, 590] },
+  // Band 20k / 6k / 800. The far roof's 24 triangles in shingle rows took LOD2 past 590.
+  budget: { triangles: [7900, 3350, 620] },
+  // Project strips all weigh as `custom`: cypress staves and shingles here.
+  physics: { density: { custom: 500 } },
   checks: [clear('spout_*', 'tank', 0.02), clear('spout_*', 'roof', 0.05)],
   build(ctx) {
     const lod = ctx.lod;
@@ -539,6 +536,7 @@ export const water_tower = defineAsset({
       topZ: TANK_TOP,
       outletAngle: 0,
       outletZ: PIVOT[2],
+      bleach: ctx.pick([0.2, 0.2, 0]),
     });
     part(
       'tank',
@@ -614,7 +612,7 @@ export const water_tower = defineAsset({
     // Wall plate: a ring set on the stave tops that the rafters (and the soffit) bear on; its
     // facets' chord midpoints sit 3 mm proud of the staves (near LODs; far, the soffit rests).
     const roofM: Mesh[] = [];
-    const slopes: Mesh[] = [];
+    const shingleRng = ctx.rng.fork('shingles');
     if (lod < 2) {
       const segs = HOOP_SEGS[lod] ?? 30;
       const rp = (TANK_R * dmath.cos(Math.PI / nStaves)) / dmath.cos(Math.PI / segs) + 0.003;
@@ -640,12 +638,13 @@ export const water_tower = defineAsset({
       z,
     ];
     for (let k = 0; k < 6; k++) {
-      slopes.push(
-        planar({
-          points: [corner(k, eaveZ), corner(k + 1, eaveZ), apex],
-          color: shingle,
-          strip: 'slate',
-        }),
+      roofM.push(
+        shingleSide(
+          shingleRng,
+          { a: corner(k, eaveZ), b: corner(k + 1, eaveZ), apex },
+          lod,
+          shingle,
+        ),
       );
       roofM.push(
         tiled({
@@ -708,14 +707,9 @@ export const water_tower = defineAsset({
         ),
       );
     }
-    // Split the shingle planes (near LODs) so the lichen and run-off have vertices to live on.
-    const roofMesh = merge([
-      ...roofM,
-      lod < 2 ? tessellate(merge(slopes), ctx.pick([0.9, 1.8, 0])) : merge(slopes),
-    ]);
     part(
       'roof',
-      roofMesh,
+      merge(roofM),
       roofWear(ctx.rng.fork('roof-wear'), { eaveZ, apexZ: apex[2], sun: [-0.6, 0.8] }),
     );
 

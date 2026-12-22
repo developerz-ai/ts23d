@@ -13,8 +13,8 @@ import {
 } from '@developerz.ai/ts23d';
 import type { StripRule } from '../_lib/finish/finish.ts';
 
-// Authoring colour → material: painted steel shell and frame (chips show steel), cast corner
-// castings, galvanised lock bars/hinges/bolts. Plain strips stay for stencils, hazard and glow.
+// Authoring colour → material: enamelled steel shell and frame, cast corner castings, galvanised
+// lock bars/hinges/bolts. Plain strips stay for stencils, hazard and glow.
 
 // ── palette: deep teal shell, off-white frame, orange accent ────────────────────────────────────
 export const SHELL = hex('#2f5c63');
@@ -31,10 +31,10 @@ export const GLOW = hex('#5dffb0');
 export const GRIME = hex('#1a2a2c');
 export const RUST_STAIN = hex('#6a3a22');
 export const STENCIL = hex('#e4e2d8');
+/** The painted plates, on the plain hull enamel (`enamelOn`): on 2.4 m posts and panels the
+ *  library's painted steel drew its chips as long black runs. */
+export const PAINTS: readonly Vec3[] = [SHELL, SHELL_DARK, FRAME];
 export const RULES: readonly StripRule[] = [
-  { from: SHELL, strip: 'steel_painted' },
-  { from: SHELL_DARK, strip: 'steel_painted' },
-  { from: FRAME, strip: 'steel_painted' },
   { from: CAST, strip: 'iron_cast', color: hex('#b8b4ae') },
   { from: METAL, strip: 'steel_galvanised', color: hex('#c8ccd0') },
   { from: DARK, strip: 'rubber', color: hex('#9a9a9a') },

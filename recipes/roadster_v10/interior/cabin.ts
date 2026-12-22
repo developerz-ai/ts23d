@@ -37,14 +37,14 @@ export function carpet(lod: Lod): Mesh {
       b * 3,
     ),
   ];
-  // Toe boards sloping up the firewall.
+  // Toe boards sloping up the firewall: 52 cm wide in each footwell, a 12 mm pad thick.
   for (const s of [1, -1])
     parts.push(
       beamBetween(
-        [X_FIREWALL - 0.18, s * 0.43, FLOOR_Z + 0.03],
+        [X_FIREWALL - 0.18, s * 0.43, FLOOR_Z + 0.018],
         [X_FIREWALL - 0.02, s * 0.43, FLOOR_Z + 0.22],
-        0.012,
         0.52,
+        0.012,
         C.carpet,
         'canvas',
       ),

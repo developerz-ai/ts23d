@@ -1,61 +1,113 @@
 {
   "asset": "mountain_range_c",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Two peaks with couloirs either side of a forested valley; the hero now looks along the valley so the floor, stream and both peaks show instead of skirt wall.",
+      "score": 7.5,
+      "reason": "Two snowy massifs face each other over a winding river: reads at once as an alpine valley.",
       "fixes": [
-        "break the left peak snowfield slope with a rock rib so the left mass is not one smooth ramp"
+        "one dominant peak"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Flank slopes are uniform by aspect.",
+      "reason": "720 m of relief, median slope 37 deg, tight bends on a flat floor. No photo comparison was made.",
       "fixes": [
-        "vary flank slope by aspect"
+        "compare with a named valley in photos"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The left snowfield in hero.png is now clean white with fine rock specks and a broken lower edge instead of soft dark smudges; rock faces carry a mottled grey break-up. In TOP the snow patch edges are soft and slightly blocky, and the rock has no strata.",
+      "score": 7,
+      "reason": "Grey gneiss folded and dipping on the cut sides, clean white snow, milky river. The snowfields are flat white without any relief of their own.",
       "fixes": [
-        "sharper, wind-scalloped snow patch edges in TOP",
-        "strata or crack texture on the rock faces"
+        "a faint blue shade and wind crust on the snow"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Couloirs, ridges and forest on the lower flanks; no talus.",
+      "reason": "Spurs, side gullies and a gravel-lined river; nothing smaller than a mesh cell.",
       "fixes": [
-        "talus at slope feet"
+        "scatter boulders and gravel bars"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "The stream now reads down the valley floor in hero.png; little weathering on the rock.",
+      "reason": "Snow lies on the gentle and sheltered ground and leaves the ribs bare.",
       "fixes": [
-        "water streaks below the couloirs"
+        "avalanche chutes through the forest"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps both peaks and the forest, and the snow cover now blends softly at LOD2 instead of stepping into blocky white squares; ridge crest snow thins.",
+      "score": 6.5,
+      "reason": "The large snowfields keep their place and most of their edge at LOD2; the outline and river hold.",
       "fixes": [
-        "keep the ridge crest snow at LOD2"
+        "a baked cover texture for LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "One draw, ~137k / 37k / 3.5k triangles for a 2 km tile with a skirt; QA clean. The edge calming is gone: the tile edge is the untouched field, TOP shows no frame and the skirt top follows the border row without a step, so neighbours cut from the same field meet flush.",
+      "reason": "QA clean, 136k/38k/3.8k inside the terrain band, one draw.",
       "fixes": [
-        "drop skirt triangles that are never seen from above (the skirt is a flat wall at every LOD)"
+        "share vertices along the wall contacts at LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "f528be6cdba4c3a0e7af9e15aedb79be1459d61a6ef727c4ae85eede6ac52c5e",
-    "sheet.png": "2e14a2d9bddded442e6c728376fd5a23b1c33b74fe87903c7c115670f25605d7"
+    "hero.png": "df31923e55c88118ab175cec08c2e52b21f04b798c21bbb262014f0c68ba35c8",
+    "sheet.png": "f7760dc9214afb8f1444bad8a9ef26a5925b80fbe13aa2eecacb52923e189464",
+    "raking.png": "d3f5a1bac4084721c158a46aa9eb7a38a579914e32d365c379616d08ee79b704",
+    "raking_detail.png": "4895d1bbc12db45a1b82b93ed3e4c81d3e05e16d0d73d5cf99c7823ef4ab14b1",
+    "lods.png": "f25ca12e5843a66c287c7c177b4519de9d94e0d51c7a4939f30a3befa219e298",
+    "silhouette.png": "52f867cb77915a929c72bf1b2a5660018850d4acc37e8442a459b38d3a41109d",
+    "value.png": "16a3801b4cad124886d3ae1f66b52d8983504bad1428cf651e5688d2f9cc4d9f",
+    "detail.png": "dc7016b22a4fa19a1b7b0db5f7edb02e2a3d2513b89f382beede66c2d8cfda3c"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.968
+      },
+      {
+        "view": "side",
+        "iou": 0.98
+      },
+      {
+        "view": "3/4",
+        "iou": 0.992
+      }
+    ],
+    "focal": {
+      "peakPart": "terrain",
+      "peak": [
+        175,
+        174
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "terrain",
+          "share": 0.978
+        },
+        {
+          "part": "forest",
+          "share": 0.022
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.29,
+      "spread": 0.789,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.083,
+      "straightShare": 0.72,
+      "taper": 0.691,
+      "shape": "stable"
+    }
   }
 }

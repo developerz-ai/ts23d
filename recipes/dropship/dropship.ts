@@ -43,6 +43,7 @@ import {
   tessellate,
   weatherer,
 } from '../_lib/finish/finish.ts';
+import { enamelOn, hullEnamel } from '../_lib/hull/enamel.ts';
 
 // ── palette: gunmetal two-tone, dark belly, orange accent, yellow/black hazard ──────────────────
 const HULL = hex('#636b71');
@@ -50,7 +51,7 @@ const HULL_LIGHT = hex('#788086');
 const PANEL = hex('#4b5258');
 const BELLY = hex('#2c3135');
 const SEAM = hex('#1f2326');
-const DARK = hex('#222528');
+const DARK = hex('#2a2d30');
 const METAL = hex('#555a60');
 const ACCENT = hex('#c8641c');
 const HAZARD = hex('#d9a421');
@@ -65,19 +66,16 @@ const CANOPY_FAR = hex('#101d28');
 const COCKPIT = hex('#0d0f12');
 const STENCIL = hex('#d6d3c8');
 
-/** Authoring colour → material: painted hull plates (chips to bare metal), machined aluminium
- *  mechanisms, cast dark fittings; accent/hazard/stencil/glass/glow stay on their own strips. */
-const RULES: readonly StripRule[] = [
-  { from: HULL, strip: 'steel_painted' },
-  { from: HULL_LIGHT, strip: 'steel_painted' },
-  { from: PANEL, strip: 'steel_painted' },
-  { from: BELLY, strip: 'steel_painted' },
-  { from: METAL, strip: 'aluminium', color: hex('#a8adb2') },
-  { from: DARK, strip: 'iron_cast', color: hex('#8a8a8a') },
-  { from: INTERIOR, strip: 'steel_painted' },
-];
+/** Hull plates and dark painted fittings, on the calm hull enamel at true scale (`enamelOn`): on
+ *  metres of plate the library's painted steel read as rows of black dashes. */
+const PAINTS: readonly Vec3[] = [HULL, HULL_LIGHT, PANEL, BELLY, DARK, INTERIOR];
+/** Authoring colour → material: machined aluminium mechanisms; accent/hazard/stencil/glass/glow
+ *  stay on their own strips. */
+const RULES: readonly StripRule[] = [{ from: METAL, strip: 'aluminium', color: hex('#a8adb2') }];
 /** Hull number, stencilled on the sponsons and both faces of the fins. */
 const HULL_NO = '07';
+/** Its face: heavy square-ended sans, as sprayed through a stencil on military aircraft. */
+const NUMERALS = { font: 'sans', weight: 0.18, cap: 'square' } as const;
 
 // ── layout ───────────────────────────────────────────────────────────────────────────────────────
 type Station = {
@@ -480,9 +478,13 @@ export const dropship = defineAsset({
       { label: 'ramp width', axis: 'y', value: 2.8, parts: ['ramp'], source: 'design spec' },
     ],
   },
-  // Measured 19.4k / 6.8k / 2.09k by the QA gate (faired nose, hazard rings and hull number at every LOD).
-  // LOD0/1 include the per-triangle UV split that keeps hull textures at true scale.
-  budget: { triangles: [19500, 6800, 2100] },
+  // Measured 28.5k / 6.8k / 2.09k by the QA gate (faired nose, hazard rings and hull number at every
+  // LOD). LOD0 pays 9k for plates cut on the paint's 0.5 m bands (true-scale enamel, no stretched
+  // chips) and for drawn numerals; the aircraft class allows 200k. The far enamel needs no cuts.
+  // A hollow airframe: 6 mm mean skin and structure in aluminium, 15 t (a V-22 is 15 t empty).
+  // Project strips all weigh as `custom`: here that is the hull enamel.
+  physics: { shell: 0.006, density: { custom: 2700, plain: 2700 } },
+  budget: { triangles: [29000, 6800, 2100] },
   checks: [symmetric('_l', '_r', 'y'), noOverlap('nacelle_*'), rampArc],
   // Tinted armour glazing: a third of the light passes, the rest is the pane's own blue. Clear
   // glass (transmission 1) reflects 4 % face-on, which the 16-sample beauty render returns as
@@ -503,21 +505,29 @@ export const dropship = defineAsset({
     const bv = ctx.pick([0.03, 0.015, 0]);
     const seg = ctx.pick([20, 12, 8]);
     const rng = ctx.rng.fork('greeble');
-    /** Static parts are collected, then AO-baked against each other before they are emitted. */
-    const statics: [string, Mesh][] = [];
-    const solid = (name: string, mesh: Mesh): void => {
-      statics.push([name, mesh]);
+    /** Static parts are collected (with the wash each takes once its materials are on), then
+     *  AO-baked against each other before they are emitted. */
+    const statics: [string, Mesh, (m: Mesh) => Mesh][] = [];
+    const solid = (name: string, mesh: Mesh, wash = (m: Mesh): Mesh => m): void => {
+      statics.push([name, mesh, wash]);
     };
     const weather = weatherer(ctx.rng.fork('weather'));
-    /** Materials at true scale, landing-pad dirt on the belly and gear, dust on top. */
-    const finish = (m: Mesh): Mesh =>
-      weather(reproject(restrip(tessellate(m, ctx.pick([1.5, 2.5, 6])), RULES)), {
-        dust: 0.25,
-        mud: 1.2,
-        mudStrength: 0.4,
-      });
-    const part = (name: string, m: Mesh | null, o?: Parameters<typeof ctx.part>[2]): void =>
-      ctx.part(name, m && (o?.surface === 'glass' ? m : finish(m)), o);
+    /** Materials at true scale. Matched by authoring colour, so before any wash or baked AO:
+     *  a vertex those had darkened matched no rule and stayed on the plain strip. */
+    const material = (m: Mesh, edge = ctx.pick([1.5, 2.5, 6])): Mesh =>
+      enamelOn(reproject(restrip(tessellate(m, edge), RULES)), hullEnamel(lod), PAINTS);
+    /** Landing-pad dirt on the belly and gear, dust on top. `at`: where a part built about its
+     *  own pivot sits, so the dirt is read at its height over the ground (read about the pivot,
+     *  it browned the nacelles from the middle down and filled their louvres). */
+    const aged = (m: Mesh, at: Vec3 = [0, 0, 0]): Mesh =>
+      weather(m, { at, dust: 0.25, mud: 1.2, mudStrength: 0.4 });
+    const finish = (m: Mesh, at?: Vec3): Mesh => aged(material(m), at);
+    const part = (
+      name: string,
+      m: Mesh | null,
+      o?: Parameters<typeof ctx.part>[2],
+      at: Vec3 | undefined = o?.at,
+    ): void => ctx.part(name, m && (o?.surface === 'glass' ? m : finish(m, at)), o);
 
     // ── fuselage: lofted nose + thick-walled cabin plates (a real hollow behind the ramp) ────
     const noseSub = ctx.pick([3, 2, 1]);
@@ -560,9 +570,8 @@ export const dropship = defineAsset({
       });
       fus.push(place(cheek, { at: [0, s * 1.64, 0] }));
     }
-    solid(
-      'fuselage',
-      grime(merge(fus), {
+    solid('fuselage', merge(fus), (m) =>
+      grime(m, {
         ground: 2.2,
         groundStrength: 0.35,
         zones: [{ at: [-4.4, 0, 1.3], radius: 1.5, strength: 0.3 }],
@@ -655,6 +664,8 @@ export const dropship = defineAsset({
       // on each side.
       bits.push(
         text(HULL_NO, {
+          ...NUMERALS,
+          segments: ctx.pick([3, 1, 1]),
           origin: [1.95, s * (sp.y1 + (lod < 2 ? 0.045 : 0)), 1.82],
           along: [-s, 0, 0],
           height: 0.45,
@@ -662,7 +673,7 @@ export const dropship = defineAsset({
           color: STENCIL,
         }),
       );
-      solid(`sponson_${side}`, grime(merge(bits), { ground: 2, groundStrength: 0.3 }));
+      solid(`sponson_${side}`, merge(bits), (m) => grime(m, { ground: 2, groundStrength: 0.3 }));
     }
 
     // ── dorsal drive hump + tail boom + V-tail ────────────────────────────────────────────────
@@ -741,6 +752,8 @@ export const dropship = defineAsset({
             merge(
               [1, -1].map((f) =>
                 text(HULL_NO, {
+                  ...NUMERALS,
+                  segments: ctx.pick([3, 1, 1]),
                   origin: [-8.75, f * 0.09, 0.75],
                   along: [-f, 0, 0],
                   height: 0.5,
@@ -1023,7 +1036,7 @@ export const dropship = defineAsset({
             );
         for (const y of [-0.6, 0.6])
           inside.push(bevelled([9.2, 0.08, 0.03], METAL, 0, [0.4, y, 1.42]));
-        part('cabin_lamp', bevelled([6, 0.12, 0.04], hex('#fff4e0'), 0, [0.5, 0, 4.18]));
+        ctx.part('cabin_lamp', bevelled([6, 0.12, 0.04], hex('#fff4e0'), 0, [0.5, 0, 4.18]));
       }
       solid('cabin', merge(inside));
       ctx.socket('cabin_light', {
@@ -1085,6 +1098,8 @@ export const dropship = defineAsset({
           // Walkway warning, letters' tops outboard (along × up = +Z).
           wing.push(
             text('NO STEP', {
+              font: 'sans',
+              weight: 0.14,
               origin: [0.25, s * 2.95, WING_Z + 0.24],
               along: [s, 0, 0],
               up: [0, s, 0],
@@ -1175,8 +1190,9 @@ export const dropship = defineAsset({
         }
       }
       // Scorched after the finish pass: the burn overrides paint, chips and dust alike.
-      ctx.part(`nacelle_${side}`, scorched(finish(merge(pod))), {
-        at: [POD_X, s * POD_Y, WING_Z],
+      const podAt: Vec3 = [POD_X, s * POD_Y, WING_Z];
+      ctx.part(`nacelle_${side}`, scorched(finish(merge(pod), podAt)), {
+        at: podAt,
         motion: { kind: 'sway', axis: [0, 1, 0], degrees: 30, hz: 0.1 },
         clearOf: [`wing_${side}`],
       });
@@ -1208,12 +1224,14 @@ export const dropship = defineAsset({
             at: [0, 0, 1.28],
             motion: { kind: 'spin', axis: [0, 0, 1], rps: 6 },
           },
+          podAt,
         );
       }
       part(
         `thruster_${side}`,
         cylinder({ radius: 0.7, length: 0.04, segments: seg, color: GLOW, at: [0, 0, -1.62] }),
         { parent: `nacelle_${side}` },
+        podAt,
       );
       ctx.emitter(`thrust_${side}`, {
         kind: 'fire',
@@ -1247,7 +1265,7 @@ export const dropship = defineAsset({
             [0.07, 0.04],
             [0, 0.08],
           ],
-          segments: 8,
+          segments: ctx.pick([8, 6, 4]),
           color: s > 0 ? hex('#ff3020') : hex('#30ff60'),
           at: [0.95, s * (WING_TIP - 0.2), WING_Z + 0.16],
         }),
@@ -1266,7 +1284,7 @@ export const dropship = defineAsset({
           [0.06, 0.04],
           [0, 0.07],
         ],
-        segments: 8,
+        segments: ctx.pick([8, 6, 4]),
         color: hex('#fff4e0'),
         at: [-9.0, 0, 4.31],
       }),
@@ -1441,6 +1459,7 @@ export const dropship = defineAsset({
         motion: { kind: 'sway', axis: [0, 1, 0], degrees: 12, hz: 0.2 },
         clearOf: ['turret'], // the gun's trunnion housing sits inside the turret ball
       },
+      [8.55, 0, 1.4],
     );
     ctx.socket('muzzle_gun', {
       kind: 'mount',
@@ -1461,12 +1480,14 @@ export const dropship = defineAsset({
 
     // ── baked AO across every static part (sponson tops, wing roots, gear bays darken) ───────
     const occluder = merge(statics.map(([, m]) => m));
-    for (const [name, mesh] of statics) {
+    for (const [name, mesh, wash] of statics) {
+      // The cabin is seen down the open ramp only: no vertices spent on its dust.
+      const washed = wash(name === 'cabin' ? material(mesh, 5) : material(mesh));
       const baked =
         lod < 2
-          ? bakeAo(mesh, { samples: ctx.pick([20, 10, 0]), radius: 1.2, strength: 0.5 }, occluder)
-          : mesh;
-      ctx.part(name, name === 'tail_boom' ? tailScorch(finish(baked)) : finish(baked));
+          ? bakeAo(washed, { samples: ctx.pick([20, 10, 0]), radius: 1.2, strength: 0.5 }, occluder)
+          : washed;
+      ctx.part(name, name === 'tail_boom' ? tailScorch(aged(baked)) : aged(baked));
     }
   },
 });

@@ -43,7 +43,9 @@ on the mast, LOD0/1): `connect: { as: 'hinge' }` to the bearing, and the arm lis
 `clearOf` (the spindle runs in its bore). LOD2 drops the bearing; the hub bears on the mast face.
 
 ## Modelling notes (2026-11 quality passes)
-- Paint: century-old black weathered to a dark charcoal (#4f5254), so the soot reads on it.
+- Paint: century-old black weathered to a dark charcoal (#4f5254) on `hull_enamel`, so the soot reads
+  on it. Materials go on before the ground grime: rules match by exact colour, and post feet darkened
+  first stayed on another strip, which banded the angles above them black and rust.
 - Wear (`wear.ts`): up-facing faces sun-faded toward a dusty grey and side faces to a mid charcoal
   (black on black never read), rust breaking through in patches (worst on up faces and low down),
   soot over each track from the knee braces up through the girder's lower metre, thinning to the
@@ -55,12 +57,13 @@ on the mast, LOD0/1): `connect: { as: 'hinge' }` to the bearing, and the arm lis
   galvanised 1 in pipe rods down the front of the right post's outer face to a crank on the
   footing; riveted gusset plates at the girder's front nodes; galvanised hand rail; the ladder
   stands a quarter metre off the right post on stand-off brackets, its stiles to the ground;
-  square-bar rungs. LOD2 posts are open frames (corner angles, battens, cap).
+  square-bar rungs. LOD2 posts are open frames (corner angles, battens, cap)
+  laced in a zigzag on all four faces, one quad a bar: bare angles read as four poles.
 - Hero: a fixed low, close front-left view looking up (`hero.eye`/`target`): the girder's front
   lattice and lower chord with their soot, the knee braces, ladder and rods fill the frame.
 - The static steel already merges into one draw; the remaining draws are the moving arm pivots
   (one each) and the lamp glow, which cannot merge.
-- Triangles: 8.98k / 3.87k / 752 (two tracks) and 12.3k / 5.35k / 1.24k (four tracks). Bearing bosses and clamp bands keep only their visible faces (root face
+- Triangles: 8.98k / 3.87k / 944 (two tracks) and 12.3k / 5.35k / 1.43k (four tracks). Bearing bosses and clamp bands keep only their visible faces (root face
   and bore are inside the pipe and round the spindle), gusset plates drop the face against the
   chord, LOD2 posts drop the 4 cm base plate, the foot batten and the cap's underside.
 - Lamp glow: strength 1.5, a paraffin lamp lit warm behind the spectacle, not a white bloom.

@@ -1,24 +1,16 @@
 // The grey wolf's season outdoors (`Wild`, recipes/_lib/creature/wild.ts): thaw mud, wet fur,
 // matted flanks, bite scars, the LOD2 colour blocks, the coat card layers and the face's velvet.
 
-import { type CreatureInfo, dmath, hex, type Vec3 } from '@developerz.ai/ts23d';
+import { hex, type Vec3 } from '@developerz.ai/ts23d';
 import type { Wild } from '../_lib/creature/wild.ts';
 import { faceFur } from '../_lib/creature/wild-head.ts';
 import { mix, nearChain, smooth } from '../_lib/creature/wild-paint.ts';
 import { WOLF } from '../_lib/creature/wolf-spec.ts';
 
-/** Head-local point (+X to the nose, origin at the atlas) → world. */
-const onHead = (info: CreatureInfo, p: Vec3): Vec3 => {
-  const h = info.bones.head;
-  const [c, s] = [dmath.cos(h.pitch), dmath.sin(h.pitch)];
-  return [h.atlas[0] + c * p[0] + s * p[2], h.atlas[1] + p[1], h.atlas[2] - s * p[0] + c * p[2]];
-};
-
 /**
  * The wolf's season outdoors: thaw mud caked on the paws and splashed up the cannons, wet darker
- * fur to the hocks and under the belly, the flank and breeches matted into clumps, an old bite
- * scar across the right shoulder and a claw line down the right side of the muzzle, the right ear
- * nicked. At LOD2 the coarse cells lose the saddle: it is painted back as one dark block.
+ * fur to the hocks and under the belly, the flank and breeches matted into clumps, the coat parted
+ * over an old bite across the right shoulder, the right ear nicked. At LOD2 the coarse cells lose the saddle: it is painted back as one dark block.
  */
 export const WOLF_WILD: Wild = {
   wear: (info) => {
@@ -27,8 +19,6 @@ export const WOLF_WILD: Wild = {
     const hind = info.bones.legs.find((l) => l.name === 'hind');
     const shoulder = fore?.joints[0] ?? [0.38, 0.075, 0.56];
     const hip = hind?.joints[0] ?? [-0.24, 0.075, 0.65];
-    const l = info.head;
-    const muzzle = l.L - l.lc;
     return {
       seed: 41,
       // Thaw mud caked on the paws, graded up to the wrists and hocks, splashed to the elbows; grey-brown clay, paler than
@@ -78,36 +68,29 @@ export const WOLF_WILD: Wild = {
           strength: 0.75,
         },
       ],
-      // Healed bites under the winter coat: the hair grows back a shade paler and greyer than
-      // the coat round it, shorter (`cardWear` paints and shortens the cards rooted on it), with
-      // the fur parted darker either side. A fixed pale core (#b4a991) read as two bright white
-      // paint strokes on the shoulder (D482).
+      // Healed bites under the winter coat: the hair grows back a little greyer than the coat round it
+      // and lies parted (`cardWear` shortens the cards rooted on it), so up close it is a break in the
+      // fur and from afar nothing. Anything paler reads as a paint stroke, and on the short velvet of the
+      // muzzle, where no fur hides its edges, even this one did: the face carries none.
       scarColour: (c) => {
         const grey = (c[0] + c[1] + c[2]) / 3;
-        const k = (i: number): number => ((c[i] ?? 0) * 0.45 + grey * 0.55) * 1.5;
+        const k = (i: number): number => (c[i] ?? 0) * 0.55 + grey * 0.5;
         return [k(0), k(1), k(2)];
       },
       scars: [
         {
           a: [shoulder[0] + 0.07, -0.12, shoulder[2] + 0.16],
           b: [shoulder[0] - 0.1, -0.12, shoulder[2] - 0.02],
-          width: 0.016,
+          width: 0.012,
           axis: 1,
           reach: 0.07,
         },
         {
           a: [shoulder[0] + 0.0, -0.12, shoulder[2] + 0.19],
           b: [shoulder[0] - 0.13, -0.12, shoulder[2] + 0.06],
-          width: 0.008,
+          width: 0.007,
           axis: 1,
           reach: 0.07,
-        },
-        {
-          a: onHead(info, [l.lc + muzzle * 0.15, -l.rt * 0.75, l.zt + l.rt]),
-          b: onHead(info, [l.lc + muzzle * 0.7, -l.rt * 0.35, l.zt + l.rt]),
-          width: 0.0055,
-          axis: 2,
-          reach: 0.035,
         },
       ],
     };

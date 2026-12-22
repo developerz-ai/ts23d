@@ -1,64 +1,119 @@
 {
   "asset": "asteroid_c",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Elongated ~2:1 body (the variation asked for) with crater pits and crystals; the outline is still a smooth sausage with no angular facets.",
+      "reason": "The long shard is a clear shape of its own.",
       "fixes": [
-        "cut 2–3 large angular facets on the long body so it reads as rock, not a potato"
+        "a sharper broken end"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "13.6 × 8.2 × 6.3 m, ~2:1 as asked; reads like real elongated NEAs.",
+      "score": 7,
+      "reason": "Blocks, craters and crystals are in a believable size order for a 10 m rock; craters are deeper than on real small bodies, on purpose.",
       "fixes": [
-        "a slight bend or waist along the long axis"
+        "one crater larger than half the body, as real small bodies have"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The marbled pale-white swirls round the big crater are gone; the ejecta is now grey regolith and the sheet shows thin branching veins. In hero.png the veins become broad soft orange patches (one ring round the crater, blobs on the flank) rather than cracks.",
+      "score": 6.5,
+      "reason": "Good separation; the wide vein shows its texture streaking.",
       "fixes": [
-        "keep the vein lines crisp at hero distance instead of broad orange patches",
-        "a fine regolith grain in the albedo"
+        "cap the vein width in veins.ts"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "The sliver faces on the top crater rim are gone; the big crater with a nested crater, smaller pits and chips round the crystals hold in hero.png and TOP. The rest of the long body is still smooth.",
+      "score": 6.5,
+      "reason": "Blocks and craters read well. One very wide vein by the main cluster is a flat gold sheet, and the dark top hides some clutter.",
       "fixes": [
-        "a finer secondary noise octave at LOD0 for rock grain"
+        "cap the vein width",
+        "thin the boulders in the top crater"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Pits with loose chips mark the crystal site; with the ejecta toned to grey the big crater no longer separates as a fresh impact from older ones (only a slightly lighter rim), so the surface tells less about age than before.",
+      "score": 6.5,
+      "reason": "One fresh crater with pale ejecta, dust on the up-facing ground, iron stain along the veins. The ejecta rays are hard to see.",
       "fixes": [
-        "ray-shaped lighter-grey ejecta streaks round the youngest crater (not a halo, not white)",
-        "darker space-weathered tone on the older shallow craters",
-        "a tailings pile at the crystal pits"
+        "stronger ejecta rays"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 is smooth-shaded and keeps the crystals; the big crater survives only as a faint crease, the veins as brown blotches, so the elongated body reads as a plain potato at the switch.",
+      "score": 6.5,
+      "reason": "The outline now holds at the switch (IoU 0.88 or better on every axis) and every crystal stands in the rock, but LOD2 has no craters and paints the veins as soft brown patches.",
       "fixes": [
-        "keep the big crater as a dark bowl with a pale rim at LOD2",
-        "bake the vein lines into the LOD2 vertex colour as orange streaks rather than blotches"
+        "keep the largest basin at LOD2 as a dish",
+        "a small baked texture for LOD2"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; ~18-20k / 2k / 0.3k triangles over 2 draws (body + glowing crystals), proportionate to a hero rock.",
+      "score": 6.5,
+      "reason": "QA clean. About 17.7k/1.8k/0.31k triangles: still over the rock band, under its recorded ratchet.",
       "fixes": [
-        "shrink the sdf bounds to the body extent to cut build time and spend the saved LOD0 budget on crater rims"
+        "coarser cells away from craters and cracks"
       ]
     }
   },
   "renders": {
-    "hero.png": "4f2fab1c8f83024b1f1f24c922d822ae4bc47f1df5acdf58f31712d7a1a9bf54",
-    "sheet.png": "6bb462a6c2ee89ed003e92767cbad2f590efe812b342bf066f16b17a00712b4b"
+    "hero.png": "96d2619bb2c864cfaab0496d15faa0a48fe7f54593d4b6b2e526108a2b4ea3c7",
+    "sheet.png": "a36ed1a0a0c35bebf4ada8facb0120f6f8c371c121aa24b504a125685aac61ed",
+    "raking.png": "5007d35625bfa78131a844c138ac6570d730bae7e58667f3a69d229378dcf93b",
+    "raking_detail.png": "349b106eccd5b60e9562b88d9c540c443e9d377787301ea29d724ad7387863a9",
+    "lods.png": "9a56d9543e0aeb0bca59743c2e536559eddf9e165fe4dd78c0142335deebd189",
+    "silhouette.png": "7ffd1effca62a9c1a8b115236dfbc0ac830a287fdd44ff33f3392fa0c9f2ebab",
+    "value.png": "7d6f1c0320615abab2716fda9c70b64032a4b234a77f3b3fe84c012999427951",
+    "detail.png": "77a102d4e0ea5d68488c291512f977870b0959e14a828db373c78f0b493d13f3"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.882
+      },
+      {
+        "view": "side",
+        "iou": 0.905
+      },
+      {
+        "view": "3/4",
+        "iou": 0.891
+      }
+    ],
+    "focal": {
+      "peakPart": "ore_crystals",
+      "peak": [
+        560,
+        144
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "ore_crystals",
+          "share": 0.556
+        },
+        {
+          "part": "rock",
+          "share": 0.352
+        },
+        {
+          "part": "ore_veins",
+          "share": 0.092
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.592,
+      "spread": 0.574,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.444,
+      "straightShare": 0.394,
+      "taper": 0.183,
+      "shape": "aggressive"
+    }
   }
 }

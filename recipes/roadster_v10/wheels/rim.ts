@@ -10,12 +10,15 @@ import {
   lathe,
   loft,
   type Mesh,
+  MeshBuilder,
   merge,
+  stripRect,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { C } from '../lib/colors.ts';
 import { rotateAbout, shift } from '../lib/geo.ts';
+import { FAR_SEGMENTS } from './tyre.ts';
 
 export interface RimSize {
   /** Bead seat radius. */
@@ -26,6 +29,8 @@ export interface RimSize {
 
 const SPOKES = 5;
 const PCD = 0.1143 / 2;
+/** The shadow between the spokes, for the LOD that has no barrel to cast it. */
+const WELL_DARK: Vec3 = [0.05, 0.05, 0.05];
 
 /** Outer barrel + flanges + inner barrel, as one lathe (profile: radius, y). */
 function barrel(s: RimSize, segments: number): Mesh {
@@ -230,24 +235,60 @@ function hardware(s: RimSize, lod: Lod): Mesh {
   return merge(parts);
 }
 
-export function rim(lod: Lod, s: RimSize): Mesh {
-  const segs = [48, 16, 10][lod] ?? 10;
-  if (lod === 2) {
-    // Far: a dished face disc with the spoke pattern implied by a darker hub; no barrel detail.
-    return lathe({
-      profile: [
-        [0, s.width / 2 - 0.02],
-        [0.06, s.width / 2 - 0.03],
-        [s.r + 0.015, s.width / 2 + 0.005],
-        [s.r + 0.015, s.width / 2 - 0.01],
-      ],
-      segments: segs,
-      axis: 'y',
+/**
+ * Far rim: a dark well, five flat spokes in front of it and a bright lip. Spokes and lip are what
+ * tells a wheel from a pale plate at 100 px.
+ */
+function farRim(s: RimSize): Mesh {
+  const hw = s.width / 2;
+  const well = s.r - 0.022;
+  const disc = (profile: Vec2[], color: Vec3): Mesh =>
+    lathe({ profile, segments: FAR_SEGMENTS, axis: 'y', color, strip: 'aluminium', caps: false });
+  const spokes = new MeshBuilder();
+  const uv = stripRect('aluminium');
+  // Inside the strip whatever the blade's width: past its edge lie the neighbours' colours.
+  const vAt = (across: number): number =>
+    uv.v0 + (uv.v1 - uv.v0) * (0.5 + 0.3 * (across < 0 ? -1 : 1));
+  const at = (rho: number, across: number, y: number): number =>
+    spokes.vertex({
+      p: [rho, y, across],
+      n: [0, 1, 0],
+      uv: [uv.u0 + rho, vAt(across)],
       color: C.natural,
-      strip: 'aluminium',
-      caps: false,
     });
-  }
+  // The twin spoke as one blade: narrow at the hub, as wide as the pair where it meets the lip.
+  spokes.quad(
+    at(-0.03, -0.028, hw - 0.034),
+    at(-0.03, 0.028, hw - 0.034),
+    at(well, 0.036, hw + 0.004),
+    at(well, -0.036, hw + 0.004),
+  );
+  const blade = spokes.build();
+  return merge([
+    disc(
+      [
+        [0, hw - 0.07],
+        [well, hw - 0.05],
+      ],
+      WELL_DARK,
+    ),
+    disc(
+      [
+        [well, hw + 0.002],
+        [s.r + 0.004, hw + 0.012],
+      ],
+      C.natural,
+    ),
+    // Where the near LODs have theirs.
+    ...Array.from({ length: SPOKES }, (_, k) =>
+      rotateAbout(blade, [0, 0, 0], [0, 1, 0], (k / SPOKES) * Math.PI * 2 + Math.PI / 2),
+    ),
+  ]);
+}
+
+export function rim(lod: Lod, s: RimSize): Mesh {
+  const segs = lod === 0 ? 48 : 16;
+  if (lod === 2) return farRim(s);
   // The hub is a third of the rim's radius: it holds its circle on a third of the segments.
   const parts: Mesh[] =
     lod === 0 ? [barrel(s, segs), hub(s, 28), innerBarrel(s, segs)] : [lip(s, segs), hub(s, 10)];

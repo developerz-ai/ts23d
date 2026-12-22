@@ -1,13 +1,10 @@
-// Material swatches: every trim-sheet strip and cell on a labelled panel — the visual test of the
-// procedural material generator. Stepped plinths, rows of ≤ 34 m in sheet order: every one of the 42 strips is a panel exactly one repeat wide (`stripRect(id).metres`:
-// 4 m classic/library/bark, 16 m ground, 32 m rock) and as tall as its design height
-// (`DEFAULT_SHEET` scaleMetres), so one panel face = one strip rect at true scale; classic strips
-// tinted by a representative colour, the rest NATURAL. In front of each panel a ball in the same
-// strip shows how it shades on curvature (LOD0). Back row: the decal and foliage cells, 1 m each.
-// Labels: flush 5 × 7 letters sized to the panel (LOD0), one greeked quad each (LOD1). A 1.8 m
-// figure stands at the front row for scale; plinths darken toward the ground.
-// Export with `--sheet` (or `toGlb(a, { sheet: paintTrimSheet() })`) to see the textures; the
-// contact sheet is vertex colour only.
+// Material swatches: the library as a sample wall, to choose a material from by eye. Every one of
+// the 42 trim-sheet strips has one tile: a flat sample 1 m square and a domed column beside it (a
+// highlight, a grain and a course all read differently on a curve), both at true scale under one
+// light, over a plate that carries the strip's id exactly as code spells it (`strip: 'oak'`). The
+// tab on the plate says what the strip needs: classic strips are greyscale and take their colour
+// from the vertices, library and nature strips bring their own. The back of the wall shows the
+// decal and foliage cells the same way. README.md.
 
 import {
   box,
@@ -30,237 +27,258 @@ import {
   NATURAL,
   NATURE_STRIPS,
   type StripId,
-  stripRect,
-  text as textMesh,
+  text,
+  tiled,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 
-const STONE = hex('#9c968c');
-const INK = hex('#1c1c1c');
+/** The wall: mid grey, so a sample is judged against neither black nor white. */
+const WALL = hex('#8b8d90');
+const PLATE = hex('#eeebe4');
+const INK = hex('#17181a');
+
+/** One vertex colour per classic strip that a recipe would really use. */
 const TINT: Readonly<Partial<Record<StripId, Vec3>>> = {
   plain: hex('#e8e4dc'),
   brick: hex('#9a4a32'),
   stone: hex('#c8bba0'),
-  slate: hex('#4a5058'),
-  iron: hex('#3f4a3a'),
+  slate: hex('#5a626b'),
+  iron: hex('#4c5847'),
   wood: hex('#8a6440'),
   glass: hex('#9fc0d0'),
   concrete: hex('#a7a39b'),
 };
 
-/**
- * The label cap height for a panel w wide on a plinth face `face` tall: 8 % of the panel width (a
- * 4 m panel gets 0.32 m letters, readable across the whole 30 m stand in the hero), at most 60 % of
- * the face and 0.5 m. Long names still shrink to fit 90 % of the panel (`maxWidth`).
- */
-export const capOf = (w: number, face: number): number => Math.min(0.6 * face, 0.08 * w, 0.5);
+export const FAMILIES = [
+  { ids: CLASSIC_STRIPS, tab: hex('#c23b2e'), says: 'classic: tint with vertex colour' },
+  { ids: MATERIAL_STRIPS, tab: hex('#d39a2d'), says: 'library: brings its own colour' },
+  { ids: NATURE_STRIPS, tab: hex('#4c8a3f'), says: 'nature: brings its own colour' },
+] as const;
 
-/**
- * Label on a +X-facing plinth face at x = `faceX`, centred on `y`, vertically centred on a face
- * `face` tall. LOD0 sets it in flush 5 × 7 pixel letters; LOD1 greeks it to one dark quad as wide
- * as the word (the row still reads as labelled); LOD2 drops it.
- */
-function label(
-  text: string,
-  faceX: number,
-  y: number,
-  face: number,
-  w: number,
-  lod: Lod,
-  span = w * 0.9,
-): Mesh[] {
+/** Tile grid of the front: seven across, six down, in sheet order. Metres. */
+export const TILE = { w: 1.94, h: 1.3, across: 7 } as const;
+const FLAT = 1;
+const COLUMN = { r: 0.31, h: 1 } as const;
+const PLATE_H = 0.215;
+/** Capital height every label is set in, front and back: one size, so none reads as less. */
+export const CAP = 0.14;
+const DEEP = 0.3;
+/** The plinth under the tiles, which carries the legend. */
+const FOOT = 0.42;
+
+const FRONT: readonly { id: StripId; tab: Vec3 }[] = FAMILIES.flatMap((f) =>
+  (f.ids as readonly StripId[]).map((id) => ({ id, tab: f.tab })),
+);
+const ROWS = Math.ceil(FRONT.length / TILE.across);
+const WIDE = TILE.across * TILE.w + 0.16;
+const TALL = FOOT + ROWS * TILE.h + 0.1;
+
+/** A tile's lower left corner (seen from the front: +Y runs right) and bottom, m. */
+export const tileAt = (i: number): readonly [number, number] => [
+  -(TILE.across * TILE.w) / 2 + (i % TILE.across) * TILE.w,
+  FOOT + (ROWS - 1 - Math.floor(i / TILE.across)) * TILE.h,
+];
+
+/** The half of a mesh in front of the wall's face, its unused vertices dropped. */
+function frontHalf(m: Mesh): Mesh {
+  const b = new MeshBuilder();
+  const ids = new Map<number, number>();
+  const at = (v: number): number => {
+    const seen = ids.get(v);
+    if (seen !== undefined) return seen;
+    const [p, n, c] = [m.positions, m.normals, m.colors].map(
+      (a): Vec3 => [a[v * 3] ?? 0, a[v * 3 + 1] ?? 0, a[v * 3 + 2] ?? 0],
+    );
+    const id = b.vertex({
+      p: p ?? [0, 0, 0],
+      n: n ?? [1, 0, 0],
+      uv: [m.uvs[v * 2] ?? 0, m.uvs[v * 2 + 1] ?? 0],
+      color: c ?? [1, 1, 1],
+    });
+    ids.set(v, id);
+    return id;
+  };
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const v = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0] as const;
+    if (v.every((k) => (m.positions[k * 3] ?? 0) < 1e-4)) continue;
+    b.tri(at(v[0]), at(v[1]), at(v[2]));
+  }
+  return b.build();
+}
+
+/** A half-round column with a domed head, standing out of the wall at y, its foot at z. */
+function column(id: StripId, color: Vec3, y: number, z: number, lod: Lod): Mesh {
+  const { r, h } = COLUMN;
+  const dome = [5, 1, 1][lod] ?? 1;
+  const band = DEFAULT_SHEET.strips[id]?.scaleMetres ?? 1;
+  const shaft = h - r;
+  // A ring at every edge of a strip band, so a course never slides across one.
+  const cuts =
+    lod === 2
+      ? []
+      : Array.from({ length: Math.floor((shaft - 1e-6) / band) }, (_, k) => (k + 1) * band);
+  const profile: Vec2[] = [
+    [r, 0],
+    ...cuts.map((c): Vec2 => [r, c]),
+    ...Array.from({ length: dome + 1 }, (_, k): Vec2 => {
+      const a = (k / dome) * (Math.PI / 2);
+      return [r * dmath.cos(a), shaft + r * dmath.sin(a)];
+    }),
+  ];
+  return frontHalf(
+    lathe({
+      profile,
+      segments: [28, 8, 6][lod] ?? 6,
+      color,
+      strip: id,
+      uv: 'metres',
+      at: [0, y, z],
+    }),
+  );
+}
+
+/** Text on a plate: set in the CAP height, squeezed only if it would not fit; a bar at LOD1. */
+function words(s: string, at: Vec3, along: Vec3, span: number, lod: Lod): Mesh[] {
   if (lod === 2) return [];
-  const str = text.replace(/_/g, ' ').toUpperCase();
-  const height = capOf(w, face);
-  const z = (face - height) / 2;
-  if (lod === 1) {
-    const width = Math.min(measureText(str, { height, font: '5x7' }), span);
+  if (lod === 0)
     return [
-      box({
-        size: [0.002, width, height],
-        at: [faceX + 0.001, y, z],
+      text(s, {
+        origin: at,
+        along,
+        height: CAP,
         color: INK,
-        omit: ['back', 'left', 'right', 'top', 'bottom'],
+        font: 'sans',
+        weight: 0.15,
+        segments: 1,
+        maxWidth: span,
       }),
     ];
-  }
+  const w = Math.min(span, measureText(s, { height: CAP, font: 'sans' }));
   return [
-    textMesh(str, {
-      origin: [faceX, y, z],
-      height,
-      color: INK,
-      font: '5x7',
-      align: 'centre',
-      maxWidth: span,
+    tiled({
+      origin: at,
+      u: [along[0] * w, along[1] * w, 0],
+      v: [0, 0, CAP * 0.8],
+      color: hex('#6a6862'),
     }),
   ];
 }
 
-/** Ground-contact occlusion: darken a mesh's vertices toward its base (one cause, no texture). */
-function occlude(m: Mesh, z0: number, reach: number, k = 0.55): Mesh {
-  const colors = new Float32Array(m.colors);
-  for (let v = 0; v < colors.length / 3; v++) {
-    const t = Math.min(1, Math.max(0, ((m.positions[v * 3 + 2] ?? 0) - z0) / reach));
-    const f = k + (1 - k) * t;
-    for (let c = 0; c < 3; c++) colors[v * 3 + c] = (colors[v * 3 + c] ?? 0) * f;
-  }
-  return { ...m, colors };
-}
-
-/** Profile of a sphere of radius r sitting on z = 0, `n` steps pole to pole. */
-const ball = (r: number, n: number): Vec2[] =>
-  Array.from({ length: n + 1 }, (_, i) => {
-    const a = (Math.PI * i) / n;
-    return [r * dmath.sin(a), r - r * dmath.cos(a)] as Vec2;
-  });
-
-/** A 1.8 m standing figure for scale (feet at the origin, facing +X), plain grey. */
-function figure(): Mesh {
-  const g = hex('#8c8f93');
-  return merge([
-    box({ size: [0.14, 0.13, 0.86], at: [0, -0.09, 0], color: g }),
-    box({ size: [0.14, 0.13, 0.86], at: [0, 0.09, 0], color: g }),
-    box({ size: [0.24, 0.42, 0.62], at: [0, 0, 0.86], color: g }),
-    box({ size: [0.1, 0.09, 0.62], at: [0, -0.25, 0.84], color: g }),
-    box({ size: [0.1, 0.09, 0.62], at: [0, 0.25, 0.84], color: g }),
-    box({ size: [0.08, 0.08, 0.1], at: [0, 0, 1.47], color: g }),
-    lathe({ profile: ball(0.135, 6), segments: 10, color: g, at: [0, 0, 1.53] }),
-  ]);
-}
-
-/** A +X-facing quad mapping one cell rect: left→right = u0→u1 along +Y, bottom→top = v0→v1. */
-function cellQuad(id: CellId, x: number, y: number, z: number, size: number, color: Vec3): Mesh {
+/** A cell's picture as an upright square, seen from −X. */
+function picture(id: CellId, y: number, z: number, size: number): Mesh {
   const r = cellRect(id);
   const b = new MeshBuilder();
-  const n: Vec3 = [1, 0, 0];
-  const h = size / 2;
+  const white = id.startsWith('foliage_') ? NATURAL : (TINT.plain ?? NATURAL);
   const v = (dy: number, dz: number, u: number, w: number): number =>
-    b.vertex({ p: [x, y + dy, z + dz], n, uv: [u, w], color });
+    b.vertex({ p: [-0.02, y + dy, z + dz], n: [-1, 0, 0], uv: [u, w], color: white });
   b.quad(
-    v(-h, 0, r.u0, r.v0),
-    v(h, 0, r.u1, r.v0),
-    v(h, size, r.u1, r.v1),
-    v(-h, size, r.u0, r.v1),
+    v(0, 0, r.u0, r.v0),
+    v(-size, 0, r.u1, r.v0),
+    v(-size, size, r.u1, r.v1),
+    v(0, size, r.u0, r.v1),
   );
   return b.build();
 }
-
-const GAP = 0.4;
-/** Row k of strip panels: x of the panel face line, plinth top. Rows step back and up. */
-// The front row's plinth face is 0.54 m tall so its labels can be set as large as the rows behind
-// (a 4 m panel's 0.32 m cap fits in 60 % of it).
-export const row = (k: number) => ({ x: -k * 2.2, top: 0.54 + k * 0.7 });
-const REAR = { depth: 1.2, gap: 0.15 };
-
-const widthOf = (id: StripId): number => stripRect(id).metres;
-/** Rows ≤ 34 m: strips in sheet order (classic, library, nature) packed greedily, so a 32 m rock
- *  repeat gets its own row and four 4 m panels share one; the stand stays roughly square. */
-const ROWS: readonly (readonly StripId[])[] = (() => {
-  const out: StripId[][] = [];
-  let cur: StripId[] = [];
-  let len = 0;
-  for (const id of [...CLASSIC_STRIPS, ...MATERIAL_STRIPS, ...NATURE_STRIPS] as StripId[]) {
-    const w = widthOf(id) + (cur.length ? GAP : 0);
-    if (cur.length && len + w > 34) {
-      out.push(cur);
-      cur = [];
-      len = 0;
-    }
-    len += widthOf(id) + (cur.length ? GAP : 0);
-    cur.push(id);
-  }
-  if (cur.length) out.push(cur);
-  return out;
-})();
-
-const rowSpan = (ids: readonly StripId[]): number =>
-  ids.reduce((s, id) => s + widthOf(id), 0) + (ids.length - 1) * GAP;
 
 export const material_swatches = defineAsset({
   name: 'material_swatches',
   kind: 'prop',
   tags: ['material', 'test-card'],
   description:
-    'All 42 trim-sheet strips (one true-scale repeat each) and every cell on labelled panels: the material library test card.',
-  // 42 strip panels + labels + cells at LOD0; boxes only beyond.
+    'The material library as a sample wall: all 42 trim-sheet strips, each on a flat metre and a domed column over its id, decal and foliage cells on the back.',
   budget: { triangles: [30000, 1500, 1000] },
+  // Nearly square on, from a person's eye height: every tile and label in one picture, the light
+  // across the columns, and the mirror metals showing sky instead of the horizon.
+  hero: { azDeg: 10, elDeg: -3, fovDeg: 14.5 },
   build(ctx) {
-    const cells: readonly CellId[] = [...DECAL_CELLS, ...FOLIAGE_CELLS];
-    const cellSpan = cells.length + (cells.length - 1) * REAR.gap;
-    ROWS.forEach((ids, k) => {
-      const r = row(k);
-      const span = rowSpan(ids) + 0.4;
-      ctx.part(
-        `plinth_${k}`,
-        occlude(box({ size: [1.2, span, r.top], at: [r.x, 0, 0], color: STONE }), 0, r.top + 0.4),
-      );
-      let y = -rowSpan(ids) / 2;
-      for (const id of ids) {
-        const w = widthOf(id);
-        const h = DEFAULT_SHEET.strips[id]?.scaleMetres ?? 1;
-        const c = y + w / 2;
-        const panel = box({
-          size: [0.06, w, h],
-          at: [r.x, c, r.top],
-          color: TINT[id] ?? NATURAL,
-          strip: id,
-        });
-        const glass = id === 'glass' ? ({ surface: 'glass' } as const) : {};
-        ctx.part(`strip_${id}`, panel, glass);
-        if (ctx.lod === 0)
-          // A ball in the strip, on the plinth in front of the panel's left end: the strip on
-          // curvature, under the same light (roughness, metal and normal read on its highlight).
-          ctx.part(
-            `ball_${id}`,
-            lathe({
-              profile: ball(0.18, 10),
-              segments: 20,
-              color: TINT[id] ?? NATURAL,
-              strip: id,
-              at: [r.x + 0.36, y + 0.3, r.top],
-            }),
-            { ...glass, connect: { as: 'rest', to: `plinth_${k}` } },
-          );
-        const words = label(id, r.x + 0.6, c, r.top, w, ctx.lod);
-        if (words.length) ctx.part(`label_${id}`, merge(words));
-        y += w + GAP;
-      }
-    });
-    // Scale: a 1.8 m figure on the ground beside the front row's −Y end.
-    ctx.part('figure', figure(), { at: [0.9, -rowSpan(ROWS[0] ?? []) / 2 - 0.8, 0] });
-    const back = row(ROWS.length);
+    const { lod } = ctx;
     ctx.part(
-      'plinth_cells',
-      occlude(
-        box({ size: [REAR.depth, cellSpan + 0.4, back.top], at: [back.x, 0, 0], color: STONE }),
-        0,
-        back.top + 0.4,
-      ),
+      'wall',
+      merge([
+        box({ size: [DEEP, WIDE, TALL], at: [-DEEP / 2, 0, 0], color: WALL }),
+        box({ size: [DEEP + 0.5, WIDE + 0.2, 0.08], at: [-DEEP / 2, 0, 0], color: WALL }),
+      ]),
     );
-    const rearFace = back.x + REAR.depth / 2;
-
-    cells.forEach((id, i) => {
-      const y = -cellSpan / 2 + 0.5 + i * (1 + REAR.gap);
-      const foliage = id.startsWith('foliage_');
-      if (foliage) {
-        // A leaf card standing on its anchor edge, white so the painted colour reads true.
-        ctx.part(`cell_${id}`, cellQuad(id, back.x, y, back.top, 1, [1, 1, 1]), {
-          surface: 'cutout',
-        });
-      } else {
-        const plate = box({
-          size: [0.06, 1, 1],
-          at: [back.x, y, back.top],
-          color: TINT.plain ?? NATURAL,
-        });
+    FRONT.forEach(({ id, tab }, i) => {
+      const [y, z] = tileAt(i);
+      const color = TINT[id] ?? NATURAL;
+      const glass = id === 'glass' ? ({ surface: 'glass' } as const) : {};
+      const up = z + PLATE_H + 0.03;
+      ctx.part(
+        `strip_${id}`,
+        merge([
+          tiled({
+            origin: [0.02, y + 0.09, up],
+            u: [0, FLAT, 0],
+            v: [0, 0, FLAT],
+            color,
+            strip: id,
+            // Far, one band stretched over the metre: one quad a sample.
+            ...(lod === 2 ? { vMetres: FLAT } : {}),
+          }),
+          column(id, color, y + 0.09 + FLAT + 0.09 + COLUMN.r, up, lod),
+        ]),
+        { ...glass, connect: { as: 'rest', to: 'wall', why: 'samples are glued to the wall' } },
+      );
+      const sheet = (x: number, y0: number, w: number, color: Vec3): Mesh =>
+        lod === 0
+          ? box({
+              size: [x, w, PLATE_H],
+              at: [x / 2, y0 + w / 2, z],
+              color,
+              omit: ['back'],
+            })
+          : tiled({ origin: [x, y0, z], u: [0, w, 0], v: [0, 0, PLATE_H], color });
+      const plate = [
+        sheet(0.02, y + 0.07, TILE.w - 0.14, PLATE),
+        sheet(0.024, y + 0.07, 0.09, tab),
+      ];
+      if (lod < 2)
         ctx.part(
-          `cell_${id}`,
-          merge([plate, cellQuad(id, back.x + 0.032, y, back.top, 1, TINT.plain ?? NATURAL)]),
+          `label_${id}`,
+          merge([
+            ...plate,
+            ...words(id, [0.02, y + 0.21, z + 0.062], [0, 1, 0], TILE.w - 0.33, lod),
+          ]),
         );
-      }
-      const words = label(id.replace('foliage_', ''), rearFace, y, back.top, 2.5, ctx.lod, 1);
-      if (words.length) ctx.part(`label_${id}`, merge(words));
+    });
+    // The legend on the plinth: what each tab colour means.
+    FAMILIES.forEach((f, i) => {
+      const y = -WIDE / 2 + 0.2 + i * (WIDE / FAMILIES.length);
+      ctx.part(
+        `legend_${i}`,
+        merge([
+          box({ size: [0.02, 0.2, 0.2], at: [0.01, y + 0.1, 0.13], color: f.tab, omit: ['back'] }),
+          ...words(f.says, [0, y + 0.28, 0.15], [0, 1, 0], WIDE / FAMILIES.length - 0.5, lod),
+        ]),
+      );
+    });
+    // The back: decal and foliage cells, six across.
+    const cells: readonly CellId[] = [...DECAL_CELLS, ...FOLIAGE_CELLS];
+    const pitch: Vec2 = [WIDE / 6, (TALL - 0.2) / 3];
+    cells.forEach((id, i) => {
+      const y = WIDE / 2 - (i % 6) * pitch[0] - 0.22;
+      const z = 0.12 + (2 - Math.floor(i / 6)) * pitch[1];
+      const size = 1.8;
+      const x = -DEEP;
+      const foliage = id.startsWith('foliage_');
+      const board = tiled({
+        origin: [x - 0.01, y, z + PLATE_H + 0.05],
+        u: [0, -size, 0],
+        v: [0, 0, size],
+        color: PLATE,
+      });
+      ctx.part(`board_${id}`, board, {
+        connect: { as: 'rest', to: 'wall', why: 'the backing sheet is glued to the wall' },
+      });
+      ctx.part(`cell_${id}`, picture(id, y, z + PLATE_H + 0.05, size), {
+        at: [x, 0, 0],
+        ...(foliage ? { surface: 'cutout' as const } : {}),
+        connect: { as: 'rest', to: `board_${id}`, why: 'the card is pinned to its backing sheet' },
+      });
+      const label = words(id, [x, y, z + 0.062], [0, -1, 0], pitch[0] - 0.15, lod);
+      if (label.length > 0) ctx.part(`label_${id}`, merge(label));
     });
   },
 });

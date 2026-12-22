@@ -1,62 +1,62 @@
 {
   "asset": "signal_gantry",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Lattice gantry over two roads with knee braces, walkway and handrail, dolls with lower-quadrant arms; the access ladder now stands clear of the post and reads in SIDE and hero.png.",
+      "reason": "Lattice posts, girder, walkway, masts with lower-quadrant arms: a signal bridge at any distance.",
       "fixes": [
-        "finials on the doll tops a little larger so they read against the sky"
+        "larger finials on the masts"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Span, post height and arm sizes pass the dossier measures; walkway at a believable working height.",
+      "score": 7.5,
+      "reason": "Clearance, track centres and blade length are sourced; girder depth and post section are photo estimates.",
       "fixes": [
-        "check doll height above the walkway against the dossier photos (they read slightly tall)"
+        "compare the mast height with the 1909 photo"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Worn steel-grey lattice with lighter flanges and darker shade faces, rust tints on the posts, galvanised handrail, timber deck with plank grain in TOP, arms red with white bands; the orange timber fringe that ran along the walkway edge in hero.png is gone, so the girder edge reads as steel and the timber only shows on the soffit.",
+      "score": 7,
+      "reason": "Charcoal paint without the notches of flaked film, even from footing to cap; galvanised rail, timber deck and red arms separate. The steel is dark and close in value everywhere.",
       "fixes": [
-        "a little more rust bloom at the lattice nodes and feet so the lighter steel does not read clean"
+        "lighter worn edges on the chord angles"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Lattice webs, battens, knee braces, handrails, ladder on stand-off brackets, lamp cases, balance weights; the new operating rods are too thin to read in hero.png or the sheet, and no rivet heads show at the nodes.",
+      "reason": "X lacing, angle sections, gussets, knees, ladder, mechanism cases, rods and lamps; no rivet heads at the nodes.",
       "fixes": [
-        "operating rods at least 4 cm and pale enough to read against the black post",
-        "rivet heads at lattice nodes"
+        "rivet heads on the gusset plates",
+        "operating rods thick enough to read"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "The closer, lower hero now sees the girder underside: the deck soffit reads darker with sooty patches over the warm timber, and rust tints show on the posts; the worn tread path on the walkway still does not show.",
+      "score": 6.5,
+      "reason": "Rust bleeds at the nodes and feet, soot over the tracks, a worn tread path; most of it is lost in the dark paint.",
       "fixes": [
-        "a lighter tread path along the walkway readable from 3/4",
-        "stronger soot directly above the track centrelines so it separates from shadow"
+        "stronger rust at the lacing ends",
+        "pale droppings and dust on the top chord"
       ]
     },
     "lod": {
       "score": 8,
-      "reason": "FAR LOD2 keeps the posts as open frames (no longer solid boxes), the girder, walkway, dolls and arms; the switch is hard to see at game distance.",
+      "reason": "The far posts are laced now, so posts and girder both stay lattice and the switch is quiet (lods.png); the ladder drops out.",
       "fixes": [
-        "keep the handrail at LOD2 as one quad strip"
+        "keep the ladder stiles at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 9.0k / 3.9k / 752 tris, 6 / 6 / 6 draws (arms pivot as moving parts).",
+      "reason": "QA PASS, 9.0k / 3.9k / 944, 6 draws for four moving arms.",
       "fixes": [
-        "merge the static lattice and walkway into one draw"
+        "merge the lamp lenses into one glow part"
       ]
     }
   },
   "renders": {
-    "hero.png": "6f2a51510a5a55b970b9d416cddc1fb819f01be5ed6860d07b7bad12a85570b9",
-    "sheet.png": "ade6e35e0d09311c4ccdf0b81fdca098b7e953edaa480f2190974341e5e27bbd"
+    "hero.png": "ce45373a866f9f78f06305ae85fb5008603b7b0cf05566772839292926918c85",
+    "sheet.png": "f194a03e4786dbf8d27f10521db4e987248115c9a2fcc957e559a0ad5d15e9b3"
   }
 }

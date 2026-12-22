@@ -1,0 +1,96 @@
+// The card's claim is "this drawing became that solid". Failure first: the head it used to carry
+// was mostly hand sculpting over a boxy hull, so it showed what drawings are bad at.
+import { describe, expect, it } from 'bun:test';
+import { boundsOf, compile, type Mesh, svgShape, type Vec3 } from '@developerz.ai/ts23d';
+import { CAR_FRONT, CAR_SIDE, CAR_TOP } from './drawings.ts';
+import { AXLES, svg_showcase, toyCar, WHEEL_R } from './svg_showcase.ts';
+
+/** How many times a line across the car (along Y) at (x, z) goes through its skin. */
+function walls(m: Mesh, x: number, z: number): number {
+  let n = 0;
+  const p = (i: number): Vec3 => {
+    const v = (m.indices[i] ?? 0) * 3;
+    return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+  };
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = [p(t), p(t + 1), p(t + 2)];
+    const side = (q: Vec3, r: Vec3): boolean =>
+      (r[0] - q[0]) * (z - q[2]) - (r[2] - q[2]) * (x - q[0]) > 0;
+    const s = side(a, b);
+    if (s === side(b, c) && s === side(c, a)) n++;
+  }
+  return n;
+}
+
+describe('the toy car', () => {
+  const { body } = toyCar(0.0075, 0);
+
+  it('has the silhouettes it was drawn with, to one mesh cell', () => {
+    const b = boundsOf(body);
+    const size = (svg: string): readonly [number, number] => {
+      const s = svgShape(svg, { scale: 0.001 });
+      return [s.max[0] - s.min[0], s.max[1] - s.min[1]];
+    };
+    const [front, side, top] = [size(CAR_FRONT), size(CAR_SIDE), size(CAR_TOP)];
+    expect(Math.abs(b.max[0] - b.min[0] - side[0])).toBeLessThan(0.0075);
+    expect(Math.abs(b.max[2] - b.min[2] - side[1])).toBeLessThan(0.0075);
+    expect(Math.abs(b.max[1] - b.min[1] - Math.min(front[0], top[1]))).toBeLessThan(0.0075);
+  });
+
+  it('windows and wheel arches go clean through; the doors do not', () => {
+    for (const [x, z] of [
+      [-0.055, 0.112],
+      [0.013, 0.112],
+      [AXLES[0], WHEEL_R],
+      [AXLES[1], WHEEL_R],
+    ] as const)
+      expect(walls(body, x + 1e-5, z + 1e-5)).toBe(0);
+    expect(walls(body, 0.0101, 0.0601)).toBe(2);
+  });
+
+  it('keeps its skin whole over the wheel arches', () => {
+    // The first drawing ran the bonnet 5 mm over the arch: the cell ate it and left a hole.
+    const s = svgShape(CAR_SIDE, { scale: 0.001 });
+    const inside = (x: number, z: number): boolean =>
+      s.contours.reduce((odd, c) => {
+        let cross = false;
+        c.points.forEach((q, i) => {
+          const r = c.points[(i + 1) % c.points.length] ?? q;
+          if (q[1] > z !== r[1] > z && x < q[0] + ((r[0] - q[0]) * (z - q[1])) / (r[1] - q[1]))
+            cross = !cross;
+        });
+        return cross ? !odd : odd;
+      }, false);
+    for (const x of AXLES) {
+      const solid = Array.from({ length: 160 }, (_, k) => inside(x, k / 1000 + 0.0003));
+      // More than one LOD1 cell (13 mm) of wood between the arch and the open air.
+      expect(solid.filter(Boolean).length).toBeGreaterThan(13);
+      expect(walls(body, x + 1e-5, 0.0885)).toBe(2);
+      expect(walls(toyCar(0.013, 1).body, x + 1e-5, 0.0885)).toBe(2);
+      expect(walls(toyCar(0, 2).body, x + 1e-5, 0.0885)).toBe(2);
+    }
+  });
+});
+
+describe('the board', () => {
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: every exhibit stands inside the plinth's top, clear of its neighbours`, () => {
+      const parts = compile(svg_showcase, { lod }).parts;
+      const box = (name: string) => {
+        const p = parts.find((q) => q.name === name);
+        if (!p?.mesh) throw new Error(`no part '${name}'`);
+        const b = boundsOf(p.mesh);
+        return { b, at: p.at };
+      };
+      const top = box('plinth').b;
+      const [gear, amphora] = [box('gear').b, box('amphora').b];
+      expect(gear.min[1]).toBeGreaterThan(top.min[1]);
+      expect(gear.max[1]).toBeLessThan(amphora.min[1]);
+      expect(Math.abs(gear.min[2] - top.max[2])).toBeLessThan(0.004);
+      // The car is turned about its own pivot: its half diagonal bounds it.
+      const car = box('car_body');
+      const reach = Math.max(-car.b.min[0], car.b.max[0]);
+      expect(car.at[1] - reach).toBeGreaterThan(amphora.max[1]);
+      expect(car.at[1] + reach).toBeLessThan(top.max[1] + 0.02);
+    });
+});

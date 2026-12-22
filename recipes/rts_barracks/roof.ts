@@ -28,13 +28,13 @@ import {
   chevronPlan,
   GLOW,
   IRON,
-  pebble,
   SEG,
   SOOT,
   TEAM,
   teamShade,
   tube,
 } from '../_lib/rts/style.ts';
+import { type Crown, crown } from './crown.ts';
 import {
   COURSE,
   DOOR_ROWS,
@@ -402,9 +402,76 @@ export function rafters(lod: Lod, broken: readonly [number, number] = [0, 0]): M
   return merge(out);
 }
 
+/** Amber glass with the lamp low behind its middle, or the dark of an empty loft. */
+const ROSE = { heart: GLOW, edge: [0.42, 0.17, 0.03], dark: [0.03, 0.035, 0.04] } as const;
+
+/**
+ * The oculus on the front gable: a rose of eight lights, its glass set back in a moulded stone ring,
+ * iron tracery and a boss over it. `lit` false: a hall on fire has no lamp in the loft.
+ */
+function oculus(lod: Lod, lit: boolean): { ring: Mesh; glass: Mesh } {
+  const x = HALF_X + WALL_T / 2;
+  const at: Vec3 = [x, 0, EAVES + 1.25];
+  const n = SEG(lod, 24, 12, 8);
+  // Turned about +Z, then laid on the wall with its axis outward.
+  const facing = (m: Mesh): Mesh => place(m, { at, pitch: Math.PI / 2 });
+  const ring = facing(
+    lathe({
+      profile: [
+        [0.6, 0],
+        [0.6, 0.13],
+        [0.66, 0.18],
+        [0.78, 0.15],
+        [0.84, 0.05],
+        [0.84, 0],
+      ],
+      segments: n,
+      color: BONE_DARK,
+      strip: 'concrete',
+    }),
+  );
+  const pane = facing(
+    lathe({
+      profile: [
+        [0.62, 0.02],
+        [0.3, 0.025],
+        [0.001, 0.03],
+      ],
+      segments: n,
+      color: GLOW,
+    }),
+  );
+  const colors = new Float32Array(pane.colors);
+  for (let i = 0; i < colors.length; i += 3) {
+    const [dy, dz] = [pane.positions[i + 1] ?? 0, (pane.positions[i + 2] ?? 0) - at[2]];
+    // The lamp hangs a hand under the middle: the lower lights are the brighter ones.
+    const far = Math.min(1, dmath.hypot(dy, dz + 0.15) / 0.62);
+    const k = (c: 0 | 1 | 2): number => ROSE.heart[c] + (ROSE.edge[c] - ROSE.heart[c]) * far;
+    colors.set(lit ? [k(0), k(1), k(2)] : ROSE.dark, i);
+  }
+  const bars = Array.from({ length: 4 }, (_, i) =>
+    place(box({ size: [0.045, 1.24, 0.045], at: [0, 0, -0.0225], color: IRON }), {
+      at: [x + 0.055, 0, at[2]],
+      roll: (i * Math.PI) / 4,
+    }),
+  );
+  const boss = place(
+    cylinder({ radius: 0.11, length: 0.07, segments: SEG(lod, 12, 8, 6), axis: 'x', color: BRASS }),
+    { at: [x + 0.06, 0, at[2]] },
+  );
+  return { ring: merge([ring, ...bars, boss]), glass: { ...pane, colors } };
+}
+
 /** Gable end walls (front and back): lime plaster infill in an oak frame (tie beam, raked
  *  rafters, king post, two struts), the oculus on the front. */
-export function gables(lod: Lod): { walls: Mesh; frame: Mesh | null; oculus: Mesh | null } {
+export function gables(
+  lod: Lod,
+  lit = true,
+): {
+  walls: Mesh;
+  frame: Mesh | null;
+  oculus: { ring: Mesh; glass: Mesh } | null;
+} {
   const tri: Vec2[] = [
     [-HALF_Y, EAVES],
     [HALF_Y, EAVES],
@@ -439,110 +506,7 @@ export function gables(lod: Lod): { walls: Mesh; frame: Mesh | null; oculus: Mes
     }
     frm = merge(beams);
   }
-  const oculus =
-    lod < 2
-      ? merge([
-          cylinder({
-            radius: 0.75,
-            length: 0.16,
-            segments: SEG(lod, 24, 12, 6),
-            axis: 'x',
-            at: [HALF_X + WALL_T / 2 + 0.04, 0, EAVES + 1.25],
-            color: BRASS,
-          }),
-          cylinder({
-            radius: 0.6,
-            length: 0.18,
-            segments: SEG(lod, 24, 12, 6),
-            axis: 'x',
-            at: [HALF_X + WALL_T / 2 + 0.05, 0, EAVES + 1.25],
-            color: GLOW,
-          }),
-        ])
-      : null;
-  return { walls, frame: frm, oculus };
-}
-
-export type Crown = 'none' | 'laying' | 'broken';
-
-/** A ring of blocks on a capless drum's wall top: a course being laid, or a broken stepped top. */
-function crown(lod: Lod, at: Vec3, r: number, height: number, kind: Crown, rng: Rng): Mesh[] {
-  // A low footing breaks to one course at most; a standing stub keeps up to three.
-  const maxRows = height < 1.5 ? 1 : 3;
-  if (kind === 'none') return [];
-  // LOD2: a ruin's standing stub (under 3 m) keeps a stepped crown of five plain blocks on its
-  // high side (the far ruin's broken top); a low footing, a course being laid, none.
-  if (lod === 2)
-    return kind === 'broken' && height >= 1.5 && height < 3 ? farCrown(at, r, height, rng) : [];
-  // Course-sized blocks on a standing stub (22 round, ~0.42 m); a low footing keeps 16.
-  const n = SEG(lod, maxRows > 1 ? 22 : 16, 12, 0);
-  const mid = r - 0.22;
-  const arc = ((2 * Math.PI * mid) / n) * 0.93;
-  const phase = rng.range(0, Math.PI * 2);
-  const out: Mesh[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    // Broken: sheared on a slant, tallest on one side and stepping down to nothing on the other,
-    // a block or two missing from each step; laying: one course part-way round.
-    const slant = 0.5 + 0.5 * dmath.cos(a - phase);
-    const rows =
-      kind === 'laying'
-        ? i < n * 0.6
-          ? 1
-          : 0
-        : Math.min(
-            maxRows,
-            Math.max(0, Math.floor(slant * (maxRows + 0.9) + rng.range(-0.6, 0.5))),
-          );
-    for (let k = 0; k < rows; k++) {
-      const top = k === rows - 1;
-      if (kind === 'broken' && top && k > 0 && rng.next() < 0.3) continue;
-      const loose = kind === 'broken' && top;
-      const k2 = rng.range(0.82, 1.02);
-      // Running bond round the drum: odd courses offset half a block; a loose top block sits
-      // square on the block of its own column below it, not across a joint.
-      const bond = (row: number): number => (row % 2 === 1 ? Math.PI / n : 0);
-      const ak = a + (loose && k > 0 ? bond(k - 1) : bond(k));
-      const b = pebble(
-        lod,
-        [0.44, arc * (loose ? rng.range(0.45, 0.9) : 1), COURSE * (loose ? rng.range(0.6, 1) : 1)],
-        [0, 0, 0],
-        [BONE[0] * k2, BONE[1] * k2, BONE[2] * k2],
-        'concrete',
-      );
-      out.push(
-        place(b, {
-          at: [
-            at[0] + dmath.cos(ak) * mid,
-            at[1] + dmath.sin(ak) * mid,
-            height + k * COURSE - 0.01,
-          ],
-          yaw: ak + (loose ? rng.range(-0.25, 0.25) : 0),
-          roll: loose ? rng.range(-0.04, 0.04) : 0,
-        }),
-      );
-    }
-  }
-  return out;
-}
-
-/** The far crown: five blocks round the high side, stepping 3-2-2-1-1 courses down. */
-function farCrown(at: Vec3, r: number, height: number, rng: Rng): Mesh[] {
-  const mid = r - 0.22;
-  const phase = rng.range(0, Math.PI * 2);
-  return [3, 2, 2, 1, 1].map((rows, i) => {
-    const a = phase + (i - 2) * 0.55;
-    return place(
-      box({
-        size: [0.44, 0.8, COURSE * rows],
-        at: [0, 0, 0],
-        color: BONE,
-        strip: 'concrete',
-        omit: ['bottom'],
-      }),
-      { at: [at[0] + dmath.cos(a) * mid, at[1] + dmath.sin(a) * mid, height - 0.01], yaw: a },
-    );
-  });
+  return { walls, frame: frm, oculus: lod < 2 ? oculus(lod, lit) : null };
 }
 
 /** An outward-facing feature on the drum at angle `a`: a local box (x out of the wall). */
@@ -728,13 +692,21 @@ export function porch(lod: Lod): Mesh {
   const postH = PORCH.eave - 0.25;
   const x = HALF_X + 2.0;
   const parts: Mesh[] = [1, -1].map((s) =>
-    cylinder({
-      radius: 0.24,
-      length: postH,
-      segments: SEG(lod, 16, 8, 4),
-      at: [x, s * PORCH.post, postH / 2],
-      color: TIMBER,
-    }),
+    lod === 2
+      ? // Square far away, its ends buried in the ground and under the beam.
+        box({
+          size: [0.42, 0.42, postH],
+          at: [x, s * PORCH.post, 0],
+          color: TIMBER,
+          omit: ['top', 'bottom'],
+        })
+      : cylinder({
+          radius: 0.24,
+          length: postH,
+          segments: SEG(lod, 16, 8, 8),
+          at: [x, s * PORCH.post, postH / 2],
+          color: TIMBER,
+        }),
   );
   // Tie beam across the post heads, under the roof.
   parts.push(

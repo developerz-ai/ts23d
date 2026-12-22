@@ -14,6 +14,13 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- Assets rebuilt or refined after a fresh look at every render, with honest scores in each `critique.json`:
+  - Trees: oak, Scots pine and coconut palm have filled crowns grown from leaf masses and bark that runs up the trunk; the city block has real street trees.
+  - Terrain: ridges and gullies cut by running water, rivers in beds of their own, cut sides that show real rock layers. `mountain_range`'s part `stream` is now `river`.
+  - Vehicles: T-34 with ribbed wheels, shelf mudguards and a bolted gun mount; closed far tracks on every tank; no carpet under the roadster.
+  - Rail set, dropship and container: calm enamel at true scale, real lettering faces, an open pilot on the locomotive, true-scale brick, slate and shingles.
+  - RTS set: a new shared figure with jointed limbs and hands that grip, a cracked salt flat for a yard, crystals that grow out of split rock, halls whose windows go dark when they burn.
+  - Asteroids, boulders and the showcase boards. `material_swatches` is now a labelled wall to choose a material from; parts of `asteroid`, `svg_showcase`, `pbr_showcase` and `material_swatches` were renamed.
 - Sculpted heads and creatures compile in about half the time, same bytes.
 - Renders use up to half the CPU and far less memory, same bytes: only the trim-sheet rows an asset uses are painted, and path-tracer workers are reused.
 - `defineMaterial` checks a texture graph when it is first painted, not at import; the error names the material and where it was defined.

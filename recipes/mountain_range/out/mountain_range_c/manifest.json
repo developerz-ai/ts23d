@@ -1,7 +1,7 @@
 {
   "name": "mountain_range_c",
   "kind": "terrain",
-  "description": "2 × 2 km alpine map tile: eroded ridges, a glacial valley, forest, meadow, rock and snow bands.",
+  "description": "2 × 2 km alpine map tile: water-cut ridges and gullies over a river valley, scree, forest, meadow, snow, and cut sides that show the rock.",
   "tags": [
     "terrain",
     "landscape",
@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    137976,
-    37304,
-    3598
+    136256,
+    38122,
+    3778
   ],
   "drawCalls": [
     1,

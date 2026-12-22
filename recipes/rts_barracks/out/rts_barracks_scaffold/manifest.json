@@ -20,8 +20,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    18234,
-    3834,
+    17560,
+    3346,
     610
   ],
   "drawCalls": [
@@ -105,7 +105,7 @@
       "target": 0.1041,
       "actual": 0.1041,
       "eligible": "convex-edges",
-      "area": 574.0149,
+      "area": 580.7664,
       "by": {
         "hall_masonry": {
           "target": 0.1,
@@ -120,7 +120,7 @@
         "hall_render": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 148.5712
+          "area": 155.3227
         }
       }
     },
@@ -157,7 +157,7 @@
       "target": 0.5396,
       "actual": 0.5396,
       "eligible": "ground-near & !up-facing ; ground-near & side-facing ; ground-near",
-      "area": 151.185,
+      "area": 151.1795,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -172,15 +172,15 @@
         "hall_timber": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 5.4512
+          "area": 5.4457
         }
       }
     },
     "dust": {
-      "target": 0.4856,
-      "actual": 0.4856,
+      "target": 0.4867,
+      "actual": 0.4867,
       "eligible": "up-facing",
-      "area": 271.9379,
+      "area": 269.587,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -195,12 +195,12 @@
         "hall_render": {
           "target": 0.55,
           "actual": 0.55,
-          "area": 33.075
+          "area": 32.4954
         },
         "hall_timber": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 35.8942
+          "area": 34.1229
         }
       }
     }

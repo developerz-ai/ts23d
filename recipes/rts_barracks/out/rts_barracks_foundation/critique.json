@@ -1,62 +1,117 @@
 {
   "asset": "rts_barracks_foundation",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Slab with ring footings, a sheer-legs hoist over one footing, tarped block piles, standing banner, setting-out posts with lines, timber stack and barrow: the sheer-legs now give FRONT and SIDE a strong vertical, so the build site reads from every view.",
+      "score": 7,
+      "reason": "Sheer-legs, banner and two ring footings give the flat slab a readable outline from the front; from the side it is mostly a line.",
       "fixes": [
-        "a second, lower vertical (stacked pallets or a ladder) on the opposite corner to balance the FRONT outline"
+        "one taller stack of blocks"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "17.2 x 19.4 x 3.6 m; piles, timber stack and footings at true scale; the team chevron is now laid as individual painted flags, smaller in TOP.",
+      "reason": "The slab, ring footings and pallets match the finished hall and a man's reach.",
       "fixes": [
-        "shrink the chevron another ~30% so it reads as a site mark, not a helipad"
+        "one pallet stacked a course higher"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Flagstone floor with readable joints and per-flag value (sheet TOP), the chevron broken up flag by flag. Tarps are a touch dustier and darker than before and the banner hem is frayed, but they are still saturated red boxes with a white stripe, not cloth.",
+      "reason": "Flagstones, dressed blocks, canvas, oak and earth separate; the spoil is now low heaps that pale to dust instead of black patches.",
       "fixes": [
-        "tarp cloth with value folds and lower saturation where it is sun-bleached",
-        "a rougher, dusty face on the footing blocks"
+        "damp mortar darker than dry"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Tarps on piles, string lines between stakes, wheelbarrow, mortar tub, timber stack, block courses on the footings, steps. Tarps are boxes with folds rather than draped cloth; no tools on the slab.",
+      "reason": "Pallets made of boards, stickered timber, setting-out lines, tub, barrow and hod; tower stones are cut to the ring. The tarps are stiff boxes.",
       "fixes": [
-        "tarp edges hanging down the pile sides with a sag (site.ts materials())",
-        "a shovel and a hod leaning on one pile"
+        "sag and folds in the pallet tarps"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Dark mud pads under every pile and the tub, and pale barrow tracks across the yard now tell a working site; the slab itself carries no mortar splash.",
+      "score": 6,
+      "reason": "Mud and mortar tones on the flags, spoil by the work: a site in use, but tidy.",
       "fixes": [
-        "mortar splash on the flags round the footings and the tub"
+        "footprints or a barrow track pressed into the spoil"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps slab tone, footings, sheer-legs, piles, tarps, banner, timber and chevron; only the flag joints and string lines go, invisible at RTS distance.",
+      "score": 7,
+      "reason": "LOD2 keeps slab, chevron, footings, legs, pallets and banner; heaps, tub and barrow go without a pop.",
       "fixes": [
-        "keep the string lines as one thin quad each at LOD2"
+        "keep one heap at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 8.5k / 3.1k / 656 tris, 2 / 2 / 2 draws; one trim material + team slot, LOD2 well under 1k. LOD0 down from 8.9k; renders unchanged apart from the renderer fix.",
+      "reason": "QA PASS at 8.2k / 2.8k / 656, well inside the building band.",
       "fixes": [
-        "spend some of the LOD0 savings on the fixes above (quoins, string course, gravel) instead of more blocks"
+        "spend a few hundred triangles on the tarps"
       ]
     }
   },
   "renders": {
-    "hero.png": "95ad46838dda38c07fcf59713bc3ca409a671cb98790ad8d2ba89b0fe44cbb59",
-    "sheet.png": "a7d28f38ac7469f8013e60148973694521bc1551f38af8a755058ee412ad678a"
+    "hero.png": "19a5f6742ecaf94fd47894b4f0c4a74975529cbda84c5f6eb5aad3755abedf30",
+    "sheet.png": "8c1625a6455d9681413c3bf07e1a1d75126c30127d1c60266934dc1aaf237701",
+    "raking.png": "6076ee1d901f225cea9bab22d526475703f72ce06cf92c5ded7c7d7cdf09a108",
+    "raking_detail.png": "52ed4693d536e9bbf313a65dfeb4731f189ab31dd79228d621dfffea4a9835c4",
+    "lods.png": "8dfbc7d2ef1311f0b70b95f677b12c86a8440de43a65986cb43de8db84a703e4",
+    "silhouette.png": "a05ac606fc6d7044669c249a36fe5cbfc06a69ebc89e21ecb6774dcc514666ba",
+    "value.png": "5db5640e36a38bc28af6c72202620c73d76741454f94adf5b69e856a807fbef8",
+    "detail.png": "bff687cdaa68d9fa5209864f0bf48121c262c93f6714bd14a92cea74fc9994f1"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.952
+      },
+      {
+        "view": "side",
+        "iou": 0.914
+      },
+      {
+        "view": "3/4",
+        "iou": 0.905
+      }
+    ],
+    "focal": {
+      "peakPart": "tarps",
+      "peak": [
+        134,
+        215
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "materials",
+          "share": 0.349
+        },
+        {
+          "part": "tower_r",
+          "share": 0.19
+        },
+        {
+          "part": "tarps",
+          "share": 0.146
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.37,
+      "spread": 0.666,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.112,
+      "straightShare": 0.739,
+      "taper": 0.722,
+      "shape": "stable"
+    }
   }
 }

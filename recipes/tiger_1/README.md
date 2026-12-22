@@ -60,7 +60,7 @@ inferred from the side photos; the tables give only the magnitude.
 ## Photos (by view)
 | View | URL | Date / unit | Notes |
 |---|---|---|---|
-| left side, turret | https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-277-0846-08,_Russland,_Panzer_VI_(Tiger_I).jpg | Jan–Feb 1944, Russia, PK 697 (photographer Jacob); CC BY-SA 3.0 DE | Zimmerit on hull side and turret (horizontal ridge lines under the turret); spare track links on the turret side; outlined three-digit turret number ("…32", first digit partly hidden; modelled as 332); whitewash; stowage bin |
+| left side, turret | https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-277-0846-08,_Russland,_Panzer_VI_(Tiger_I).jpg | Jan–Feb 1944, Russia, PK 697 (photographer Jacob); CC BY-SA 3.0 DE | Zimmerit on hull side and turret (horizontal ridge lines under the turret); spare track links on the turret side, guide horns outward; outlined three-digit turret number ("…32", first digit partly hidden; modelled as 332); whitewash; stowage bin |
 | front | https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1805-10,_Nordfrankreich,_Panzer_VI_(Tiger_I).jpg | 21 Mar 1944, N. France, LSSAH (PK 698, Scheck) | later unit, same batch features: Zimmerit on the front plate and mantlet, spare links on turret sides, single headlight position, driver's visor, bow MG ball, unit emblem on the front plate (not modelled; different unit) |
 | side, Wittmann | https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1802-08,_Nordfrankreich,_Michael_Wittmann_auf_Panzer_VI_(Tiger_I).jpg | spring 1944, N. France | Zimmerit texture reference: driver's plate and mantlet close up, horizontal ridges in ~10–16 cm vertical columns, offset at each column seam |
 | wheels | https://tankmuseum.org/tiger-wheels/ | Tank Museum, Bovington | rubber-tyred 800 mm discs, 24 per side |
@@ -88,11 +88,11 @@ exhausts, three-tone Dunkelgelb / Rotbraun / Olivgrün in broad sprayed bands se
 ## Finish and wear (Nov 2026 quality pass; `../_lib/finish/field.ts`, `afv.ts`)
 | What | How |
 |---|---|
-| Dunkelgelb and the camouflage | project material `armour_paint` (matte film, 8 % flakes) at true scale under the sprayed three-tone vertex colour: nine broad soft-edged bands of red-brown and olive marching down the hull, each taller than the plate it crosses, plus two sleeves on the barrel (the 30 small blobs before read as printed spots); Zimmerit keeps its own strip |
+| Dunkelgelb and the camouflage | project material `armour_paint` (a whole matte film, no flakes) at true scale under the sprayed three-tone vertex colour: nine broad soft-edged bands of red-brown and olive marching down the hull, each taller than the plate it crosses, plus two sleeves on the barrel (the 30 small blobs before read as printed spots); Zimmerit keeps its own strip |
 | mud | `fieldGrade` (`afv.ts`): dried red-brown earth opaque up to ~1.2 m and gone at 1.58 m (a splash line across the pannier sides, a third higher at the tail; fenders at 0.6 strength), wet mud along its lowest part, on hull, Zimmerit, fenders, stowage; none on turret or gun |
 | dust | grey-brown haze (0.45) only on plates that face the sky |
 | wheels | plain Dunkelgelb with radial dirt (`wheelDirt`): the rubber tyre stays dark, mud packs the outer dish, the hub stays in paint; turns with the wheel |
-| track | dark manganese steel, road-polished grouser bar, mud packed either side of it; one link finished and laid round the belt (`treads` gate) |
+| track | dark manganese steel (`track_steel`), a hinge pin from link to link so no light shows where the belt bends, road-polished grouser bar, mud packed either side of it; one link finished and laid round the belt (`treads` gate) |
 | soot | a fan (0.95 m) from each exhaust mouth over the shrouds, the rear plate and the engine deck's tail; muzzle brake |
 | chipping | the Zimmerit's flaked patches are real cuts to the primer (see Zimmerit); weld beads (4.5 cm, two values under the paint) down the interlocked corners |
 
@@ -105,15 +105,22 @@ fittings is not stated by the sources in Specs; the recipe keeps 6.316 m as the 
 (the `hull length` measure) and leaves the fittings where the rear photos put them.
 
 ## Triangles
-54.9k / 16.4k / 1.44k (was 68.9k / 17.4k / 3.5k). LOD0: the hidden inboard discs of the
-interleave are a tyre band and a flat web with fewer sides, the outer discs are flat behind, the
-twin guide horns are one block. LOD2: every wheel is two flat eight-sided polygons (dark tyre,
-painted disc 5 mm proud with the near dish's mean mud: 12 triangles), so the rows still overlap as
-discs; belt slabs without ends or hull-facing edge; the camouflage and the mud band ride on
-colour-block quads 4 mm proud of the pannier sides (16 × 2 a side), the front deck (6) and the
-turret wall facets (10), each one flat block sampled from the same bands as LOD0; plates split at
-4.2 m only, digits without outlines, a five-sided barrel and pipes, exhaust shrouds as one box each. LOD2 is now inside the AFV playbook band (≤ 1.5k), so
-the `tiger_1` row in `scripts/lib/budget-baseline.ts` can go.
+67.0k / 17.2k / 1.5k (the AFV playbook band is 150k / 25k / 1.5k). LOD0: the hidden inboard discs of
+the interleave are a tyre band and a flat web with fewer sides, the outer discs are flat behind, the
+twin guide horns are one block.
+
+LOD2 has to read as a closed running gear with overlapping wheels, so its triangles go there first:
+- the belt is one ribbon of 28 slabs that share their corners (`../_lib/tracks/far-belt.ts`; loose
+  slabs fanned open round sprocket and idler);
+- every wheel is two flat eight-sided polygons (dark tyre, painted disc 5 mm proud with the near
+  dish's mean mud) in its real one of two rows, the outer row with a dark hub, so neighbours overlap;
+- the inner rows, dropped below LOD0, are one dark sheet a side whose corners are the drawn belt's
+  own (also at LOD1). Before, 4–9 % of the way through the belt was open to the lit ground behind;
+  `far.test.ts` measures it from level, 10° and 18° above and wants none.
+
+The rest: camouflage and mud band on colour-block quads 4 mm proud of the pannier sides, the front
+deck and the turret wall facets, each one flat block sampled from the same bands as LOD0; plates
+split at 4.2 m only; turret digits in single strokes; a five-sided barrel and pipes.
 
 ## Rear (rebuilt Nov 2026)
 Variant: mid production Oct–Nov 1943, so **no Feifel air filters** (phased out during mid
@@ -127,7 +134,8 @@ production) and **armoured exhaust covers** over the two tall vertical exhausts.
 - Rear plate furniture: starter-crank access cover (centre), jack on two brackets, convoy light
   (left) and tail light (right), tow pintle below, tow shackles at the lower corners.
 - Engine deck: central engine hatch, mesh radiator grilles left and right, four round fan grilles
-  at the rear (two per side). Hinged rear mudguards over the track ends.
+  at the rear (two per side). Hinged mudguards over the track ends (`corners.ts`, the same
+  folded shelf and lip as in front; both were flat sheets running out to a point).
 
 | What | Link | Notes |
 |---|---|---|

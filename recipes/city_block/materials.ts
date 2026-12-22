@@ -75,9 +75,10 @@ const oil = tex
 const patches = tex.cells({ size: 4.5, jitter: 0.6, out: 'id', seed: 73 });
 
 /**
- * Street asphalt at the scale wear reads at (a 4 m band, mapped by `projectStripUV`): worn binder with pale aggregate in
- * the noise, patches in their own greys, and oil blots. The library strip's 0.5 m band holds
- * the aggregate but cannot hold a stain a metre wide.
+ * Street asphalt at the scale wear reads at (a 4 m band, laid by `../_lib/trees/flat-ground.ts`):
+ * worn binder with pale aggregate in the noise, patches in their own greys, and oil blots. The
+ * library strip's 0.5 m band holds the aggregate but cannot hold a stain a metre wide. Patches and
+ * blots stay faint: the band comes back every 4 m, and strong ones march down the street in a row.
  */
 export const STREET_ASPHALT = defineMaterial({
   id: 'city_asphalt_worn',
@@ -93,10 +94,10 @@ export const STREET_ASPHALT = defineMaterial({
         [0.2, '#3b3a38'],
         [0.8, '#53514d'],
       ])
-      .mix('#242322', patches.smoothstep(0.55, 0.6).mul(0.85))
-      .mix('#6a6761', patches.smoothstep(0.2, 0.15).mul(0.75))
-      .mix('#141312', oil.mul(0.85)),
-    roughness: oil.lerp(0.9, 0.45),
+      .mix('#242322', patches.smoothstep(0.55, 0.6).mul(0.45))
+      .mix('#6a6761', patches.smoothstep(0.2, 0.15).mul(0.35))
+      .mix('#141312', oil.mul(0.5)),
+    roughness: oil.lerp(0.9, 0.78),
   }),
   description:
     'NYC street asphalt: worn binder, utility-cut patches in their own greys, oil blots.',

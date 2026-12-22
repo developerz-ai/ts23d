@@ -1,61 +1,121 @@
 {
   "asset": "roadster_v10",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Long bonnet, short tail, roll hoops and low screen read as a front-engined roadster.",
+      "reason": "Long bonnet, short tail, twin roll hoops and raked screen read at once (sheet SIDE, silhouette.png, IoU PASS). Nothing hangs under the sill any more: the carpet panels that showed below the floor in FRONT and SIDE are gone.",
       "fixes": [
-        "a more pronounced rear haunch over the rear wheel"
+        "a lower, tighter tail: from SIDE the rear overhang is one tall block"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Wheelbase and overhangs plausible; the nose is high and blunt in SIDE.",
+      "reason": "4.5 x 1.94 m body on 634/696 mm tyres sits right on its wheels; the tail is deep for the class and the windscreen looks tall over so low a cowl.",
       "fixes": [
-        "lower the nose 3–4 cm and sharpen the front overhang in plan"
+        "drop the rear deck line 3-4 cm behind the hoops",
+        "lower the screen's top rail 2-3 cm"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Clearcoat red with reflections, glass, chrome side pipes, rubber and brake discs read; the headlamp glow is a thin DRL strip inside each lamp. The thin orange fringe along the lower edge of the near headlamp housing is gone and the tyre sidewalls are now even dark rubber without the pale ring line near the tread (hero.png).",
+      "score": 7,
+      "reason": "Clearcoat red, perforated heat shield, brushed hoops and rubber separate well in hero.png. The road spatter on the nose and sill breaks into hard-edged grey flakes that read as chipped filler, and the closed glass is one flat dark sheet.",
       "fixes": [
-        "orange-peel roughness variation in the clearcoat"
+        "road_film: soft-edged spatter instead of polygon flakes on nose and sill",
+        "windscreen: a lighter tint so dash and seats show through"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Vents, louvres, badges, mirrors, wipers, shut-lines, a plate and brake callipers hold at third person; the sharper hero.png denoise makes the bonnet shut-lines crisper.",
+      "score": 7,
+      "reason": "Vents with real depth, shut lines, brake discs and calipers behind open spokes, exhaust strapping (raking.png). The headlamp interiors and the plain rear lamp blocks are simple up close.",
       "fixes": [
-        "fuel filler and door handles recessed into the panels"
+        "rear lamps: a lens with inner structure instead of one lit rectangle"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Stone chips cluster on the sill behind the front wheel and fleck the lower nose round the grille and under the near headlamp; the crisper hero.png shows them as distinct flecks, but they are still pale sand blobs rather than primer-grey chips, and the wheels have no brake dust.",
+      "score": 6,
+      "reason": "Used-car dirt sits behind the wheels where it belongs, but its flakes have cut edges and one size, so it looks printed.",
       "fixes": [
-        "brake dust on the wheels",
-        "smaller, darker primer-grey chips on the nose instead of pale sand blobs"
+        "vary the spatter from fine mist to drops and fade its edge"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps outline and colour, and the tyres now read as a dark ring round a grey rim; the lamps are cream blobs.",
+      "score": 6,
+      "reason": "The far wheels now read: a standing tyre, dark gaps and five bright blades (lods.png). The far body still shows black wedges at the front-wing and door shut lines, a ragged grey edge along the bonnet, and a lamp strip brighter than the near lamp.",
       "fixes": [
-        "keep a dark lens tone on the LOD2 lamps"
+        "LOD2 body: close the shut-line wedges at the wing, door and bonnet edges",
+        "dim the LOD2 lamp strip to the near lamp's mean"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "154k / 22.7k / 3.1k triangles, 24 draws at LOD0 (from 30).",
+      "reason": "QA PASS, 153.7k / 22.6k / 3.06k triangles and 24 / 24 / 18 draws with a stated budget reason; LOD2 is still twice the sports-car band.",
       "fixes": [
-        "merge static body draws (keep pivots on wheels, doors, bonnet)"
+        "LOD2 toward 1.5k: merge the static panels into one skin",
+        "fewer draws at LOD2: one per steering knuckle is not needed there"
       ]
     }
   },
   "renders": {
-    "hero.png": "88c261ae1cfe6c8379762ba2929395ba437f512350e32fadf9d57df03761775d",
-    "sheet.png": "f8c78f14e91dd6da4fd9ffa87340e93ca2711645bcc6b5a2348dd25c8560aa59"
+    "hero.png": "79e19f83be1ef6a838256540c8c1573b3072db4354b48385e0710a5f8e50d128",
+    "sheet.png": "6cbc63015deb7c42833a786ce6b3db4f22f826c90688c414b93038ebdadf4512",
+    "raking.png": "aeeb1d264da0f2554bc5d5d117dd9fac3412227b66f0032d6e6f4de763cb7d44",
+    "raking_detail.png": "31e3c25f4f1f598ad0422ee69702c58b97e6d3e41c2c569bc4f99b26506f7dd5",
+    "lods.png": "a35ded8785968cec99f3e8a799242f0a2a3e13b84150759a8e7f7b4e5e3858a7",
+    "silhouette.png": "b466a17c42f7b2e85ad48f2c62ff3d776b1678615fa37ab990d97b7477e9ce41",
+    "value.png": "f1c18459345f290d6f4085437e2da106b452d62428c6d647cce7e7cdf6a9158a",
+    "detail.png": "b194cdd7fc3dc7c8fcc64045bb72ee88530943d88cee4fbeeb2ab131dcd5cc58"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.986
+      },
+      {
+        "view": "side",
+        "iou": 0.97
+      },
+      {
+        "view": "3/4",
+        "iou": 0.989
+      }
+    ],
+    "focal": {
+      "peakPart": "windscreen",
+      "peak": [
+        436,
+        98
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "windscreen",
+          "share": 0.361
+        },
+        {
+          "part": "windscreen_frame",
+          "share": 0.232
+        },
+        {
+          "part": "roll_hoops",
+          "share": 0.049
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.661,
+      "spread": 0.726,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.061,
+      "straightShare": 0.637,
+      "taper": 0.303,
+      "shape": "stable"
+    }
   }
 }

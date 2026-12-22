@@ -14,43 +14,35 @@ export interface BaselineEntry {
 
 export const BUDGET_BASELINE: Readonly<Record<string, BaselineEntry>> = {
   asteroid: {
-    triangles: [18772, 2036, 360],
+    triangles: [17583, 1681, 320],
     next: 'reduce LOD1/2 to 1.5k/150 (SDF cells)',
   },
   asteroid_b: {
-    triangles: [17768, 1980, 320],
+    triangles: [16821, 1806, 308],
     next: 'reduce LOD1/2 to 1.5k/150 (SDF cells)',
   },
   asteroid_c: {
-    triangles: [19608, 2076, 356],
+    triangles: [17608, 1874, 312],
     next: 'reduce LOD1/2 to 1.5k/150 (SDF cells)',
   },
   boxcar: {
-    triangles: [18878, 7488, 1068],
+    triangles: [18534, 7330, 1040],
     next: 'reduce LOD2 to 800 (trucks as blocks)',
   },
   boxcar_nw: {
-    triangles: [19054, 7668, 1084],
+    triangles: [19002, 7604, 1056],
     next: 'reduce LOD2 to 800 (trucks as blocks)',
   },
   cargo_container_scifi: {
-    triangles: [16220, 6950, 170],
+    triangles: [16136, 6712, 170],
     next: 'reduce to 10k/1.5k/40: a container LOD2 is a box',
   },
   rts_barracks: {
-    triangles: [36818, 7802, 664],
+    triangles: [34808, 6518, 654],
     next: 'reduce to 20k/6k/800 (RTS crowd view)',
   },
   rts_barracks_damaged: {
-    triangles: [33716, 8040, 852],
+    triangles: [33482, 6770, 842],
     next: 'reduce to 20k/6k/800 (RTS crowd view)',
-  },
-  rts_resource: {
-    triangles: [8238, 1910, 282],
-    next: 'reduce to 5k/1.5k/300 (crystal facets)',
-  },
-  rts_resource_depleted: {
-    triangles: [8698, 2026, 286],
-    next: 'reduce to 5k/1.5k/300 (crystal facets)',
   },
 };

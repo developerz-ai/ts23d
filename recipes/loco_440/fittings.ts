@@ -1,7 +1,7 @@
-// Jupiter fittings: the big box headlamp (blue case, red side diamonds, gold lining, crest, brass
-// posts, glass lens over a chrome reflector) on scrolled brackets; running boards with brass
-// edging; brass handrails on stanchions; the slatted blue pilot with gold-lined slats and braces;
-// pipework (check valves, feed and injector pipes, sand pipes).
+// Jupiter fittings: the big box headlamp (blue case, red side ovals, gold lining, crest, brass
+// posts, glass lens over a chrome reflector) on its brackets ahead of the stack; running boards
+// with brass edging; brass handrails on stanchions; pipework (check valves, feed and injector
+// pipes, sand pipes). The pilot is in pilot.ts.
 
 import {
   type BuildContext,
@@ -21,6 +21,7 @@ import {
   bx,
   DECK_Z,
   F,
+  type Finish,
   jacketRadius,
   type Layout,
   lath,
@@ -33,11 +34,12 @@ import {
 export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
   const { lod, segs, smokeFront } = L;
   const lampZ = BOILER_Z + SMOKEBOX_R + 0.02;
-  const cx = smokeFront - 0.1;
+  // Out in front of the smokebox, clear of the stack's cone (side photo).
+  const cx = smokeFront + 0.27;
   const m: Mesh[] = [
     // Platform on the smokebox top, the lamp case, its hipped roof.
-    bx(cx - 0.42, cx + 0.36, -0.55, 0.55, lampZ - 0.14, lampZ - 0.06, F.blueSteel),
-    bx(cx - 0.3, cx + 0.25, -0.32, 0.32, lampZ - 0.06, lampZ + 0.64, F.blueWood),
+    bx(cx - 0.42, cx + 0.36, -0.55, 0.55, lampZ - 0.14, lampZ - 0.06, F.blue),
+    bx(cx - 0.3, cx + 0.25, -0.32, 0.32, lampZ - 0.06, lampZ + 0.64, F.blue),
     translate(
       prism({
         profile: [
@@ -48,7 +50,7 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
         ],
         depth: 0.64,
         plane: 'yz',
-        ...F.blueWood,
+        ...F.blue,
       }),
       [cx - 0.025, 0, lampZ + 0.64],
     ),
@@ -67,7 +69,7 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
         segments: segs,
         axis: 'x',
         at: [cx + 0.25, 0, fz],
-        ...F.redSteel,
+        ...F.red,
       }),
       lath({
         profile: [
@@ -96,7 +98,7 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
           ],
           depth: 0.04,
           plane: 'yz',
-          ...F.blueWood,
+          ...F.blue,
         }),
         [cx + 0.08, 0, lampZ + 0.74],
       ),
@@ -115,15 +117,16 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
       }),
     );
     for (const s of [1, -1]) {
-      // Red diamond panel on each side of the case, gold lined edge.
-      const y = s * 0.322;
-      const dia: Vec3[] = [
-        [cx - 0.025, y, lampZ + 0.04],
-        [cx + 0.2, y, lampZ + 0.29],
-        [cx - 0.025, y, lampZ + 0.54],
-        [cx - 0.25, y, lampZ + 0.29],
-      ];
-      m.push(planar({ points: s > 0 ? dia.slice().reverse() : dia, ...F.redSteel }));
+      // Red oval on each side of the case in a gold line.
+      const oval = (y: number, a: number, b: number, f: Finish): Mesh => {
+        const n = lod === 0 ? 20 : 12;
+        const pts = Array.from({ length: n }, (_, i): Vec3 => {
+          const t = (i / n) * Math.PI * 2;
+          return [cx - 0.025 + dmath.cos(t) * a, y, lampZ + 0.29 + dmath.sin(t) * b];
+        });
+        return planar({ points: s > 0 ? pts.reverse() : pts, ...f });
+      };
+      m.push(oval(s * 0.322, 0.155, 0.255, F.brass), oval(s * 0.3235, 0.14, 0.24, F.red));
       // Gold lining: the case's corner posts and top/bottom rails in brass.
       for (const x of [cx - 0.3, cx + 0.25])
         m.push(bx(x - 0.012, x + 0.012, s * 0.31, s * 0.332, lampZ - 0.06, lampZ + 0.65, F.brass));
@@ -143,23 +146,23 @@ export function buildHeadlamp(ctx: BuildContext, L: Layout): void {
           ...F.brass,
         }),
       );
-      // Scrolled bracket from the smokebox side up to the platform.
+      // Bracket from the smokebox's shoulder out to the platform: a stay and a strut under it.
       m.push(
         ...pipe(
           [
-            [cx - 0.3, s * 0.5, lampZ - 0.14],
-            [cx - 0.35, s * 0.6, BOILER_Z + 0.3],
+            [cx - 0.25, s * 0.42, lampZ - 0.13],
+            [smokeFront - 0.32, s * 0.44, BOILER_Z + 0.48],
           ],
           0.05,
-          F.blueSteel,
+          F.blue,
         ),
         ...pipe(
           [
-            [cx + 0.2, s * 0.5, lampZ - 0.14],
-            [cx + 0.15, s * 0.6, BOILER_Z + 0.3],
+            [cx + 0.22, s * 0.42, lampZ - 0.13],
+            [smokeFront - 0.2, s * 0.57, BOILER_Z + 0.32],
           ],
           0.05,
-          F.blueSteel,
+          F.blue,
         ),
       );
     }
@@ -256,66 +259,6 @@ export function buildBoards(ctx: BuildContext, L: Layout): void {
       }
   }
   ctx.part('running_boards', merge(m), { parent: 'locomotive' });
-}
-
-/** Pilot (cowcatcher): blue V of slats with gold lining from the buffer beam to the point. */
-export function buildPilot(ctx: BuildContext, L: Layout): void {
-  const { beamX, pilotTip, smokeFront, lod } = L;
-  const m: Mesh[] = [];
-  const slats = ctx.pick([10, 6, 2]);
-  const z0 = RAIL_TOP + 0.08;
-  const z1 = 1.0;
-  for (const s of [1, -1]) {
-    for (let i = 0; i < slats; i++) {
-      const t = i / (slats - 1);
-      const y = s * (0.1 + t * 1.0);
-      const from: Vec3 = [beamX + 0.03, y, z1];
-      const to: Vec3 = [pilotTip - Math.abs(y) * 0.85, y * 0.55, z0 + 0.02];
-      m.push(beam({ from, to, width: 0.06, height: 0.07, ...F.blueWood }));
-      // Gold line down the slat's face.
-      if (lod === 0)
-        m.push(
-          beam({
-            from: [from[0] + 0.035, from[1], from[2] - 0.06],
-            to: [to[0] + 0.03, to[1], to[2] + 0.06],
-            width: 0.012,
-            height: 0.012,
-            ...F.brass,
-          }),
-        );
-    }
-    m.push(
-      beam({
-        from: [beamX + 0.03, s * 1.12, z1],
-        to: [pilotTip, 0, z1 - 0.15],
-        width: 0.08,
-        ...F.blueWood,
-      }),
-      beam({
-        from: [beamX + 0.03, s * 1.12, z0 + 0.05],
-        to: [pilotTip, 0, z0],
-        width: 0.08,
-        ...F.blueWood,
-      }),
-    );
-    // Braces from the smokebox down to the pilot frame.
-    if (lod < 2)
-      m.push(
-        ...pipe(
-          [
-            [smokeFront - 0.15, s * 0.5, BOILER_Z - 0.4],
-            [beamX + 0.45, s * 0.45, z1 - 0.05],
-          ],
-          0.05,
-          F.black,
-        ),
-      );
-  }
-  m.push(beam({ from: [beamX + 0.03, 0, z1], to: [pilotTip, 0, z0], width: 0.09, ...F.blueWood }));
-  if (lod < 2)
-    // Coupler pin pocket on the nose.
-    m.push(bx(pilotTip - 0.35, pilotTip - 0.05, -0.06, 0.06, z0 + 0.05, z0 + 0.35, F.blueSteel));
-  ctx.part('pilot', merge(m), { parent: 'locomotive' });
 }
 
 /** Check valves, feed pipes, injector, sand pipes, whistle cord: LOD0 plumbing. */

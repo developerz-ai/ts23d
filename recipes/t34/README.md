@@ -36,33 +36,45 @@ track with a guide horn on every other link; the turret set well forward.
 |---|---|---|---|
 | left side, turret slogan | https://commons.wikimedia.org/wiki/File:Tank_Lidice,_čs._armáda_v_SSSR.png | 1943–44, 1st Czechoslovak Independent Brigade in the USSR | hex turret with cupola; white «LIDICE» in quotes on the turret side; cylindrical fuel drums on the hull side; tank riders |
 | river crossing | https://commons.wikimedia.org/wiki/File:RIAN_archive_633180_Stream_crossing.jpg | 1943–44 (RIAN) | Model 1943 silhouettes with desant; no visible markings |
+| road wheels | https://commons.wikimedia.org/wiki/File:T-34-76_model_1943_lipiec_2007_RB1.JPG | preserved Model 1943, Poland, 2007 | the spider wheel: ribs run from hub flange to rim with holes between them, twelve of each modelled |
+| guards, front | https://commons.wikimedia.org/wiki/File:T-34-76_Sevastopol_2012_G1.jpg · https://commons.wikimedia.org/wiki/File:T-34-76_Sevastopol_2009_G1.jpg · https://commons.wikimedia.org/wiki/File:T-34-76_Sevastopol_2012_G3.jpg | monument, Sevastopol | the front guard is a level shelf with an inner web and a bent-down flap on a hinge rod |
+| glacis, gun mount | https://commons.wikimedia.org/wiki/File:T-34-76_RB5.JPG · https://commons.wikimedia.org/wiki/File:T-34-76_RB2.JPG | preserved tank | driver's hatch with two periscope hoods, ball MG, tow hooks; the rolled strip between two cast cheeks and the bolted recoil housing |
 | category | https://commons.wikimedia.org/wiki/Category:T-34_Model_1943_tanks_during_World_War_II | — | 13 wartime photos, including the Estonian regiment «За Советскую Эстонию» set (AMN33772…) |
 
-Markings modelled: «LIDICE» in white block capitals on both rear-side turret faces (1943 only).
+Markings modelled: «LIDICE» in white sans capitals on both forward side faces of the turret, as in
+the photo (1943 only).
 The 1941 variant is unmarked, since no dated photo of a marked 1941 turret was found.
 
 ## Finish and wear (`../_lib/finish/field.ts` and `afv.ts`, shared with `tiger_1`)
 | What | How | Where it is measured |
 |---|---|---|
-| 4BO green | project material `armour_paint` (matte film, 8 % flakes) at true scale; vertex colour = the paint | — |
-| plate-edge chipping | `chipFlecks`: 300 (hull) + 170 (turret) ragged flecks 1.5 mm proud, crowded against plate edges; weld beads 3.6 cm wide laid in 12 cm runs (dark painted, rubbed to steel, rusted) | geometry (LOD0) |
-| edge rub, rust runs | `weather()` through `fieldWear`: chips on 8 % of the convex edges (12 % on fittings; more smeared into an all-over mottle that read as camouflage), rust streaking down from the rail stanchions and exhaust flanges | manifest `weather`, QA `weather` |
-| mud | `fieldGrade` (`afv.ts`): dried earth opaque at the ground and gone at 1.75 m (a third higher at the tail), wet mud under it; a smooth field of height, so LOD2's plate corners carry the same grade | — |
-| road dust | an even haze (0.45) only on plates that face the sky (deck, turret roof, part of the 60° glacis; none on the 40° sides) | — |
-| wheels | `wheelDirt`: dark rubber tyre under a thin dusting, mud packed in the outer dish, hub, ribs and bolts in paint; turns with the wheel. LOD2: an 8-sided wheel of 28 triangles (tread wall, tyre face, disc polygon with the near dish's mean mud), so tyre and disc keep their colours at the switch | — |
+| 4BO green | project material `armour_paint` (a whole matte film, no bare-metal flakes: they came out as rows of black dashes) at true scale; vertex colour = the paint | — |
+| plate-edge chipping | `chipFlecks`: 150 (hull) + 70 (turret) ragged flecks 1–2 cm across and up to twice as long, within 14 cm of a plate edge; weld beads along the plate joints | geometry (LOD0) |
+| edge rub, rust runs | `weather()` through `fieldWear`: chips on 8 % of the convex edges (12 % on fittings; more smeared into an all-over mottle that read as camouflage), rust streaking down from the exhaust flanges | manifest `weather`, QA `weather` |
+| mud | `fieldGrade` (`afv.ts`): dried earth fading out by 1.3 m (a third higher at the tail), wet mud under it; a smooth field of height, so LOD2's plate corners carry the same grade | — |
+| road dust | an even haze (0.28) only on plates that face the sky (deck, turret roof, part of the 60° glacis; none on the 40° sides) | — |
+| wheels | `wheelDirt`: dark rubber tyre under a thin dusting, mud packed in the outer dish, hub, ribs and bolts in paint; turns with the wheel. LOD2: a 12-sided wheel of 44 triangles (tread wall, tyre face, disc polygon with the near dish's mean mud), so tyre and disc keep their colours at the switch | — |
 | track | dark manganese steel plate, road-polished grouser bars, mud packed between them; one link finished and laid round the belt (the `treads` gate needs every link alike) | QA `treads` |
 | exhaust | a soft soot fan (1.25 m, 0.75 strength: grey-black, edge fading over half a metre) on the rear plate round each pipe, reaching the deck's tail; muzzle blackened | — |
-| stowage | sheet-steel box on the right side plate with a dark lid lip, two strap bands and steel hasps; rusted tow cables (4.2 cm) along both side plates | geometry (LOD0) |
+| stowage | sheet-steel box on the right side plate with a dark lid lip, two strap bands and steel hasps; a 3 cm tow cable low on the side plate, its eyes over lugs | geometry (LOD0) |
 
-The turret is a casting: plan corners filleted, wall rolled into the roof over a 7.5 cm radius
-(`castShell`; LOD1 one chamfer, LOD2 sharp).
+The turret is a casting: plan corners filleted, wall rolled into the roof and undercut to the ring
+(LOD1 one chamfer, LOD2 sharp). The gun's rolled strip elevates between two fixed cast cheeks; the
+finger's width of clearance between them is a declared gap.
+
+## Modules
+`plan.ts` dimensions, colours, glacis frame · `track.ts` belt line and waffle link · `wheels.ts`
+spider road wheel, slotted idler, sprocket, far wheels · `guards.ts` mudguards and sill · `glacis.ts`
+hatch, ball MG, hooks, lamp, spare links · `hull.ts` body, engine deck, rear plate, stowage, drums ·
+`turret.ts` shell, cheeks, cupola, slogan · `gun.ts` strip, recoil housing, barrel · `t34.ts` the
+family, its finish and assembly. `shape.test.ts` measures the ribs, the holes and the guards.
 
 ## Mass
 26.5 t combat weight (https://en.wikipedia.org/wiki/T-34, T-34/76 Model 1941–43). The model is
 hollow, so `physics.shell` and per-part walls stand for it: hull 30 mm over the model's faces
-(≈ 15.6 t: armour plus engine, gearbox, fuel, ammunition), turret 45 mm (4.2 t with the gun
-mount), 12 mm pressed wheel discs (≈ 250 kg a road wheel), tracks at a quarter solid
-(≈ 1.17 t a side), fittings as 4 mm sheet. Computed 27.3 t (+3 %; gate ±10 %).
+(≈ 15.6 t: armour plus engine, gearbox, fuel, ammunition), turret 45 mm (4.4 t, and 1.4 t of gun
+and mount), 12 mm wheel discs (≈ 230 kg a road wheel), tracks at 940 kg/m³ over solid
+links, which stands for their open ribs (≈ 1.16 t a side), fittings as 4 mm sheet. Computed 27.6 t (+4 %; gate ±10 %).
 
 ## Turret position
 The critique asked whether the turret sits too far forward. The ring centre is 2.51 m behind the
@@ -80,6 +92,6 @@ dimensioned drawing in the sources above gives the ring station).
   option (glyph set) is left for a follow-up.
 - The fuel drums push the width to 3.13 m (still inside the 5% box). On the real tanks they sit
   just as proud of the side plates.
-- Triangles 57.8k / 12.6k / 1.46k (1941: 56.9k / 12.3k / 1.42k): LOD2 is now inside the AFV
-  playbook band (≤ 1.5k), so the `t34` / `t34_1941` rows in `scripts/lib/budget-baseline.ts` can go.
+- Triangles 73.7k / 16.2k / 1.46k (1941: 70.4k / 15.6k / 1.45k), inside the AFV playbook band
+  (150k / 25k / 1.5k). The rise over 57.8k is the ribbed wheels, the waffle links and the glacis.
 - 19 draws: one per spinning wheel pivot, track, turret and gun; the static hull is one.

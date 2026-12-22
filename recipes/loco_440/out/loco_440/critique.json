@@ -5,58 +5,58 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Stack, domes, bell, headlamp, cowcatcher, drivers and tender read as an 1860s 4-4-0 in SIDE and hero.png.",
+      "reason": "Wide funnel stack, box headlamp, domes, bell, open pilot, spoked drivers and flared tender: Jupiter from its shadow.",
       "fixes": [
-        "a wider flared balloon stack top"
+        "the scrolled headlamp brackets of the replica"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Wheel sizes, boiler and cab sit right against the Jupiter replica, and the tender now has a flared top with coping; the cab roof overhang still looks long.",
+      "score": 7.5,
+      "reason": "Stack height and mouth re-measured on the side photo against the lead wheels; wheels, boiler and cab sit right. The cab roof overhang still looks long.",
       "fixes": [
-        "check the cab roof overhang against the replica photos"
+        "check the cab roof overhang against the cab photo"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Blue paint, black boiler, polished brass domes and bands, red drivers and wooden ties separate, and the rear boiler course is a little cleaner (hero.png); the sheet shows the tender wood load grain and a light texture on the tender panels; the paint still has no clearcoat sheen in hero.png.",
+      "score": 7.5,
+      "reason": "One deep varnished blue on cab, pilot, dome and tender, clean vermilion, brass that reads as brass, a smooth oiled jacket; the hair-like streaks on stack and smokebox are gone. The jacket is darker and less blue than Russia iron in sun.",
       "fixes": [
-        "clearcoat with orange-peel roughness on the blue panels"
+        "a lighter, bluer jacket with a sharper horizon highlight"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Boiler bands, lettering, number plate, bell, rods and track hold at third person; rivet rows are not visible.",
+      "score": 7.5,
+      "reason": "Open seven-bar pilot with gold lining, serif JUPITER in a scooped panel, rivet rows, bands, rods and pipework; the gold scrollwork of the replica is only lining.",
       "fixes": [
-        "rivet rows on smokebox and firebox",
-        "pin-striping on the cab and tender panels"
+        "scrollwork on the tender, headlamp and sand dome"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Streaked boiler jacketing, a sooted cab roof whose dark band now fades into the red paint instead of ending on a drawn line, and rusty rails; no soot down the stack or smokebox and no oil on the motion.",
+      "score": 6.5,
+      "reason": "Soot on the cab roof, oil on the motion and dust on the trucks, light on purpose for a show engine; the soot patch on the cab roof is still a soft dark blot.",
       "fixes": [
-        "soot down the stack and smokebox front",
-        "oil and grime on the motion and wheels"
+        "soot streaming back in line with the stack instead of a patch",
+        "heat tint at the smokebox door"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps wheels as discs with colour, the track and every colour block.",
+      "score": 7,
+      "reason": "Far wheels are round now and the red name panel stays; bands, brass running-board edge and lettering vanish and the domes go pointed.",
       "fixes": [
-        "keep the boiler bands as a colour stripe at LOD2"
+        "keep the boiler bands as a painted stripe",
+        "one more ring on the far domes"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "54k / 19.4k / 1.6k triangles but 19 draws at LOD0.",
+      "reason": "QA PASS, 62k / 19.8k / 1.8k in a 150k class, but 19 draws at LOD0 and 1.",
       "fixes": [
-        "merge static body parts so only wheels and rods keep their own pivots"
+        "join the lead-truck and tender wheelsets that never steer apart"
       ]
     }
   },
   "renders": {
-    "hero.png": "215674f9530968d730b6e0f809dcb6c9181187cf71953d9746ad3ce1b389e39a",
-    "sheet.png": "36f2330b376da98030ffe1e67113820be5dee1bd51ae6fd647a4ced4cf0a0eb1"
+    "hero.png": "5eb857f0251b8f2224a29e27341350c82c8c609d9b29948526a717d6ac20bb3c",
+    "sheet.png": "3519a639a66cdd1b8bf3244b57d5ca63d1a07060740b8cd586cf0f69f5124fc7"
   }
 }

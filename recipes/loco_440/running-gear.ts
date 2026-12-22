@@ -19,6 +19,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import {
+  BEAM,
   bx,
   CRANK,
   CYL_Z,
@@ -162,7 +163,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
   }
   // Buffer beam (wood, Caledonian blue, gold lined) and footplate deck.
   m.push(
-    bx(L.beamX - 0.225, L.beamX + 0.025, -1.15, 1.15, 0.85, 1.17, F.blueWood),
+    bx(L.beamX - 0.225, L.beamX + BEAM.front, -BEAM.half, BEAM.half, BEAM.z0, BEAM.z1, F.blue),
     bx(L.cabFront + 0.15, L.cabRear - 0.15, -1.25, 1.25, DECK_Z - 0.12, DECK_Z, F.oak),
     // Firebox between the frames ahead of the cab, and its mud ring.
     bx(L.cabFront + 0.3, L.cabFront - 0.9, -0.5, 0.5, 1.0, 2.1, F.black),
@@ -172,9 +173,29 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
   if (lod < 2)
     for (const s of [1, -1])
       m.push(
-        bx(L.beamX - 0.21, L.beamX + 0.01, s * 1.15, s * 1.155, 0.87, 1.15, F.brass),
-        bx(L.beamX + 0.025, L.beamX + 0.03, s * 0.2, s * 1.1, 1.13, 1.145, F.brass),
-        bx(L.beamX + 0.025, L.beamX + 0.03, s * 0.2, s * 1.1, 0.875, 0.89, F.brass),
+        // Gold lining: a frame on each end of the beam.
+        ...[BEAM.z0 + 0.03, BEAM.z1 - 0.045].map((z) =>
+          bx(
+            L.beamX - 0.19,
+            L.beamX - 0.01,
+            s * BEAM.half,
+            s * (BEAM.half + 0.004),
+            z,
+            z + 0.015,
+            F.brass,
+          ),
+        ),
+        ...[L.beamX - 0.19, L.beamX - 0.025].map((x) =>
+          bx(
+            x,
+            x + 0.015,
+            s * BEAM.half,
+            s * (BEAM.half + 0.004),
+            BEAM.z0 + 0.03,
+            BEAM.z1 - 0.03,
+            F.brass,
+          ),
+        ),
       );
   for (const s of [1, -1]) {
     // Cylinder in polished brass lagging, cast-iron heads; saddle up to the smokebox.
@@ -212,7 +233,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
     // Steam chest: a brass box over a blue base band (far: the brass box alone, down to the
     // cylinder).
     if (lod < 2)
-      m.push(bx(cylX - 0.42, cylX + 0.42, y - 0.2, y + 0.2, CYL_Z + 0.2, CYL_Z + 0.3, F.blueSteel));
+      m.push(bx(cylX - 0.42, cylX + 0.42, y - 0.2, y + 0.2, CYL_Z + 0.2, CYL_Z + 0.3, F.blue));
     m.push(
       bx(
         cylX - 0.4,
@@ -385,7 +406,7 @@ export function buildSplashers(ctx: BuildContext, L: Layout): void {
             profile: band(DRIVER_R + 0.05, DRIVER_R + 0.09, a0, Math.PI - a0),
             depth: 0.18,
             plane: 'xz',
-            ...F.blueSteel,
+            ...F.blue,
           }),
           [d.x, y, zA],
         ),
