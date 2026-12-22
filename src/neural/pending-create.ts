@@ -34,13 +34,15 @@ const MARK = /^\?([\w-]*)(?:@(\d+)(?::(\d+))?)?$/;
 export const pendingFile = (store: PendingStore, key: string): string =>
   store.where?.(key) ?? `entry ${key} of the pending store`;
 
+// A store without `claim` or `drop` knows this process only, where nothing runs between two calls.
+
 /** Forget `id` under `key`. Not whatever is there: another run may have settled this task already,
  *  and a third may have claimed the key for a new one. */
 export function dropEntry(store: PendingStore, key: string, id: string): void {
-  if (store.get(key) === id) store.delete(key);
+  if (store.drop) store.drop(key, id);
+  else if (store.get(key) === id) store.delete(key);
 }
 
-/** A store without `claim` knows this process only, where nothing runs between the two calls. */
 function claim(store: PendingStore, key: string, mark: string): boolean {
   if (store.claim) return store.claim(key, mark);
   if (store.get(key) !== undefined) return false;

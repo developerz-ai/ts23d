@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { signalZero } from './proc-owner.ts';
 import { nodeExec, runTool, withWorkdir } from './tool-spawn.ts';
 
 const sh = (script: string, timeoutMs: number, maxBytes = 1024) =>
@@ -37,6 +38,7 @@ test('a helper the tool left running ends with it, though it holds no pipe', asy
   expect(p.code).toBe(0);
   const pid = Number(p.stdout);
   const alive = (): boolean => {
+    if (process.platform !== 'linux') return signalZero(pid); // no /proc: a zombie counts too
     try {
       return /^\d+ \(sleep\) [^Z]/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
     } catch {

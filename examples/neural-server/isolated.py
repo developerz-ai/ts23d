@@ -4,15 +4,19 @@ in-process does not return all of its VRAM (module globals, autotune caches, CUD
 RTX 3090 ~6 GB stayed held after unloading Pixal3D and TRELLIS.2 then ran out of memory); ending
 the process always does. On by default for plug-ins that set `isolate = True`; a profile can
 override per plug-in with `isolate = false|true`. `abort()` ends a running job, or a load, at once (the server
-stops): SIGTERM, on which the child first ends the program its plug-in is running.
+stops): SIGTERM, on which the child first ends the program its plug-in is running. The child starts
+without the server's credentials, except the ones a model fetches its weights with: what is in a
+process's first environment stays readable in /proc, whatever it deletes later.
 """
 
 from __future__ import annotations
 
+import contextlib
 import multiprocessing as mp
 import os
 import signal
 import traceback
+from collections.abc import Iterator
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
@@ -45,6 +49,19 @@ def _child(path: str, cls_name: str, options: dict[str, Any], conn: Connection) 
     plugin.unload()
 
 
+@contextlib.contextmanager
+def _without_credentials() -> Iterator[None]:
+    """os.environ as a child started meanwhile gets it: multiprocessing takes no `env`."""
+    kept = _proc.tool_env(keep=_proc.MODEL_KEYS)
+    withheld = {k: v for k, v in os.environ.items() if k not in kept}
+    for k in withheld:
+        del os.environ[k]
+    try:
+        yield
+    finally:
+        os.environ.update(withheld)
+
+
 class Isolated(Plugin):
     """Wraps a plug-in instance; same interface, the model lives in a child process."""
 
@@ -74,7 +91,8 @@ class Isolated(Plugin):
         self.proc = ctx.Process(
             target=_child, args=(path, cls.__name__, self.inner.options, child), name=f"t3d-{self.name}", daemon=True
         )
-        self.proc.start()
+        with _without_credentials():
+            self.proc.start()
         child.close()
         self.conn = parent
         kind, err = self._recv()
@@ -93,8 +111,9 @@ class Isolated(Plugin):
         return value
 
     def abort(self) -> None:
-        if self.proc is not None and self.proc.is_alive():
-            self.proc.terminate()
+        proc = self.proc  # asked from another thread than the one that loads, runs and unloads
+        if proc is not None and proc.is_alive():
+            proc.terminate()
 
     def unload(self) -> None:
         if self.conn is not None:

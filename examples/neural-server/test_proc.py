@@ -12,8 +12,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from gpu import GpuLease
 from isolated import Isolated
-from jobs import JobQueue
+from jobs import GpuPolicy, JobQueue
 from plugins import _proc
 from plugins.base import Job, Plugin, PluginError, Result
 from server import create_app
@@ -47,6 +48,14 @@ def test_a_helper_left_running_ends_with_its_program() -> None:
     assert gone("sleep 61.375")
 
 
+def test_a_program_that_ends_while_its_helper_holds_the_output_is_a_success() -> None:
+    t0 = time.monotonic()
+    r = _proc.execute(["sh", "-c", "sleep 61.4 & echo done; echo note >&2; exit 0"], 20)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "done\n", "note\n")
+    assert time.monotonic() - t0 < 15
+    assert gone("sleep 61.4")
+
+
 def test_programs_see_no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("MESHY_API_KEY", "GH_TOKEN", "HF_TOKEN", "SSH_AUTH_SOCK", "KEY_ROUTER_URL"):
         monkeypatch.setenv(name, "x")
@@ -63,6 +72,33 @@ def test_programs_see_no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "HF_TOKEN" in _proc.tool_env(keep=("HF_TOKEN",))  # a model CLI fetching gated weights
     shown = _proc.execute(["sh", "-c", 'echo "${GH_TOKEN-withheld}"'], 10).stdout
     assert shown.strip() == "withheld"
+
+
+class ShowsNames(Plugin):
+    name = "shows-names"
+    task = "mesh"
+    licence = "MIT (test)"
+
+    def run(self, job: Job) -> Result:
+        first = Path("/proc/self/environ").read_bytes().split(b"\0")
+        raise PluginError(" ".join(sorted(v.split(b"=")[0].decode() for v in first)))
+
+
+@pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="no /proc")
+def test_a_plugins_process_starts_without_the_servers_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deleting them there is too late: /proc keeps the environment a process was started with."""
+    for name in ("MESHY_API_KEY", "GH_TOKEN", "HF_TOKEN"):
+        monkeypatch.setenv(name, "x")
+    p = Isolated(ShowsNames({}))
+    p.load()
+    try:
+        with pytest.raises(PluginError) as e:
+            p.run(Job("j", "mesh", "shows-names", {}, {}, Path()))
+    finally:
+        p.unload()
+    names = str(e.value).split("\n")[0].split()
+    assert "HF_TOKEN" in names and not {"MESHY_API_KEY", "GH_TOKEN"} & set(names)  # a model fetches its weights
+    assert os.environ["GH_TOKEN"] == "x"  # the server keeps its own
 
 
 class Sleeper(Plugin):
@@ -123,6 +159,63 @@ def test_stopping_the_server_ends_a_model_that_is_still_loading(tmp_path: Path) 
     assert not q.worker.is_alive() and not Path(f"/proc/{pid.read_text()}").exists()
 
 
+def test_stopping_the_server_ends_a_model_whose_process_was_about_to_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Asked to stop before there was a process to end: it must not be left to load."""
+    plugin = Isolated(SlowLoad({"pid": os.devnull}))
+    about, load = threading.Event(), plugin.load
+
+    def late() -> None:
+        about.set()
+        while not q.closing:
+            time.sleep(0.01)
+        time.sleep(0.5)  # `close` has looked for something to end by now, and found nothing
+        load()
+
+    monkeypatch.setattr(plugin, "load", late)
+    q = JobQueue({"slow-load": plugin})
+    monkeypatch.setattr(q, "stop_s", 20)
+    q.submit("mesh", "slow-load", {"seed": 1}, {})
+    assert about.wait(20)
+    q.close()
+    assert not q.worker.is_alive() and plugin.proc is None
+
+
+class OnGpu(Plugin):
+    name = "on-gpu"
+    task = "mesh"
+    licence = "MIT (test)"
+    gpu = True
+
+    def load(self) -> None:
+        self.options["loads"].append(1)
+
+    def run(self, job: Job) -> Result:
+        raise PluginError("not reached")
+
+
+def test_stopping_the_server_ends_a_wait_for_the_gpu(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Left waiting, the job would take the card and load its model after the server is gone."""
+    monkeypatch.setenv("TS23D_HOME", str(tmp_path))
+    other = GpuLease("another program")
+    other.acquire(0)
+    loads: list[int] = []
+    q = JobQueue({"on-gpu": OnGpu({"loads": loads})}, gpu=GpuPolicy(wait_s=600))
+    monkeypatch.setattr(q, "stop_s", 20)
+    state = q.get(q.submit("mesh", "on-gpu", {"seed": 1}, {}))
+    assert state is not None
+    for _ in range(400):
+        if state.waiting:
+            break
+        time.sleep(0.05)
+    fds = len(os.listdir("/proc/self/fd")) if Path("/proc/self/fd").exists() else 0
+    q.close()
+    assert not q.worker.is_alive() and not q.workroot.exists()
+    if fds:
+        assert len(os.listdir("/proc/self/fd")) < fds  # the lock file it waited on is closed
+    other.release()
+    assert loads == [] and state.status == "failed"
+
+
 def test_a_lease_is_kept_while_a_load_cannot_be_ended(monkeypatch: pytest.MonkeyPatch) -> None:
     released: list[bool] = []
 
@@ -130,18 +223,25 @@ def test_a_lease_is_kept_while_a_load_cannot_be_ended(monkeypatch: pytest.Monkey
         def release(self) -> None:
             released.append(True)
 
-    go = threading.Event()
+    go, loading = threading.Event(), threading.Event()
+    ran: list[bool] = []
 
     class Stuck(SlowLoad):
         def load(self) -> None:
+            loading.set()
             go.wait(30)
+
+        def run(self, job: Job) -> Result:
+            ran.append(True)
+            return Result([])
 
     q = JobQueue({"slow-load": Stuck({})})
     monkeypatch.setattr(q, "stop_s", 0.2)
     q.submit("mesh", "slow-load", {"seed": 1}, {})
-    time.sleep(0.2)
+    assert loading.wait(20)
     q.lease = Lease()  # type: ignore[assignment]
     q.close()
     assert released == []
-    go.set()
+    go.set()  # the load returns after all: whoever still runs gives the card back, and runs no job
     q.worker.join(10)
+    assert released == [True] and ran == [] and not q.worker.is_alive()

@@ -120,19 +120,28 @@ class JobQueue:
         return line.index(jid) if jid in line else None
 
     def close(self) -> None:
+        """End the job at work and wait for the worker, which unloads its model on the way out."""
         self.closing = True
         self.todo.put(None)
-        _proc.kill_running()
-        if isinstance(self.resident, Isolated):
-            self.resident.abort()
-        self.worker.join(timeout=self.stop_s)
+        until = time.monotonic() + self.stop_s
+        while self.worker.is_alive() and time.monotonic() < until:
+            # Again each time: the worker may have been about to start a program or a child process.
+            _proc.kill_running()
+            resident = self.resident
+            if isinstance(resident, Isolated):
+                resident.abort()
+            self.worker.join(timeout=0.2)
         if self.worker.is_alive():
             # Nothing ends a load in this very process. Its memory is still taken, so the lease stays
-            # taken too: the kernel frees both when this process ends.
+            # taken too: the worker gives both back once the load returns, or the kernel does when
+            # this process ends.
             log.warning("the running job did not stop within %g s", self.stop_s)
-        else:
-            self._unload()
         shutil.rmtree(self.workroot, ignore_errors=True)
+
+    def _go_on(self) -> None:
+        """Before each thing that takes long: a server that stops starts nothing more."""
+        if self.closing:
+            raise PluginError("the server is stopping")
 
     def _unload(self) -> None:
         plugin, self.resident = self.resident, None
@@ -155,6 +164,7 @@ class JobQueue:
         if p.gpu:
 
             def wait(msg: str) -> None:
+                self._go_on()
                 state.waiting = msg
 
             lease = GpuLease(f"{p.name} (t3d-neural-server)")
@@ -163,11 +173,19 @@ class JobQueue:
             wait_for_vram(p.vram_gb, self.gpu.wait_s, self.gpu.margin_gb, wait)
             wait_for_ram(p.ram_gb, self.gpu.wait_s, self.gpu.ram_margin_gb, wait)
             state.waiting = None
+        self._go_on()
         log.info("load %s", p.name)
         self.resident = p  # from here on `close` can end it, and a failed load is unloaded
         p.load()
+        self._go_on()
 
     def _loop(self) -> None:
+        try:
+            self._work()
+        finally:
+            self._unload()  # here, not in `close`: that one may have given up waiting for a load
+
+    def _work(self) -> None:
         while True:
             try:
                 jid = self.todo.get(timeout=self.gpu.idle_release_s)

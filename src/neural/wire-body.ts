@@ -57,9 +57,10 @@ function reasonOf(v: unknown): string | undefined {
 }
 
 /** `text` with every value of the request's `headers` blanked, `Bearer <key>` whole or the key
- *  alone. However short: a garbled quote is better than a key in a log. */
+ *  alone, as it was sent: Fetch trims a value. However short: a garbled quote is better than a key
+ *  in a log. For anything a server says before it is logged, thrown or recorded. */
 export function withoutKeys(text: string, headers: Readonly<Record<string, string>>): string {
-  const keys = Object.values(headers).flatMap((h) => [h, ...h.split(' ').slice(1)]);
+  const keys = Object.values(headers).flatMap((h) => [h.trim(), ...h.trim().split(/\s+/).slice(1)]);
   // Longest first, so a short value does not cut a longer one into pieces that stay.
   return keys
     .filter((k) => k !== '')

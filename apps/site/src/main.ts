@@ -111,7 +111,7 @@ async function openAsset(view: View<Item>, cause: Cause): Promise<void> {
   page.hidden = false;
   const filled = to.open(view, items);
   // Where the page was left is a place on the filled page; before that it is too short.
-  if (cause === 'pop') await filled;
+  if (cause === 'pop' || cause === 'load') await filled;
   if (current !== key) return;
   settle(cause);
   if (cause === 'push') must('#asset-h').focus({ preventScroll: true });
@@ -184,7 +184,9 @@ document.addEventListener('click', (e) => {
   // "Gallery" on the asset page leads back to the search the visitor came from.
   if (current === null)
     must<HTMLAnchorElement>('[data-gallery-link]').href = `${base}${location.search}#gallery`;
-  history.pushState(trail.push(), '', link.href);
+  // What the visitor set for the whole site (`?quality=low`) goes along to an asset.
+  const kept = to.view === 'asset' ? assetPath(base, to.name, to.tier, location.search) : null;
+  history.pushState(trail.push(), '', kept ? kept + link.hash : link.href);
   route('push');
 });
 

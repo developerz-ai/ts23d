@@ -61,6 +61,19 @@ it('files that belong together: one that cannot be written keeps them all back',
   expect(await readdir(at)).toEqual(['lod0.glb']);
 });
 
+it('files that belong together: a folder where one should go keeps them all back', async () => {
+  const at = await outDir(dir, 'blocked');
+  await writeFile(join(at, 'lod0.glb'), 'old');
+  await outDir(at, 'manifest.json');
+  const files = [
+    [join(at, 'lod0.glb'), 'new'],
+    [join(at, 'manifest.json'), 'new'],
+  ] as const;
+  expect(await refusal(writeTogether(files))).toMatch(/manifest\.json.*a folder is in its place/);
+  expect(await readFile(join(at, 'lod0.glb'), 'utf8')).toBe('old');
+  expect((await readdir(at)).sort()).toEqual(['lod0.glb', 'manifest.json']);
+});
+
 it('a folder that lets nobody in: the error names the file, not the clean-up', async () => {
   if (process.getuid?.() === 0) return; // root goes anywhere
   const at = await outDir(dir, 'shut');
@@ -72,9 +85,27 @@ it('a folder that lets nobody in: the error names the file, not the clean-up', a
   }
 });
 
+it('writeNew: a write that fails half way leaves nothing, so the next try makes it whole', async () => {
+  if (process.platform !== 'linux') return;
+  const at = await outDir(dir, 'full');
+  // A process that may write 4 kB a file: what a disk that fills up does.
+  const text = 'x'.repeat(20_000);
+  const code = `import { writeNew } from ${JSON.stringify(join(import.meta.dir, 'write-file.ts'))};
+process.on('SIGXFSZ', () => {});
+await writeNew(${JSON.stringify(join(at, 'a.ts'))}, 'x'.repeat(20_000)).then(() => console.log('made'), (e) => console.log(e.code));`;
+  const p = Bun.spawnSync(['bash', '-c', 'ulimit -f 4; exec bun -e "$CODE"'], {
+    env: { ...process.env, CODE: code },
+  });
+  expect(p.stdout.toString().trim()).toBe('T3D_CLI_USAGE');
+  expect(await readdir(at)).toEqual([]);
+  expect(await writeNew(join(at, 'a.ts'), text)).toBe(true);
+  expect(await readFile(join(at, 'a.ts'), 'utf8')).toBe(text);
+});
+
 it('writeNew never touches a file that is there', async () => {
   const at = join(dir, 'new/README.md');
   expect(await writeNew(at, 'mine')).toBe(true);
   expect(await writeNew(at, 'other')).toBe(false);
+  expect(await readdir(join(dir, 'new'))).toEqual(['README.md']);
   expect(await readFile(at, 'utf8')).toBe('mine');
 });

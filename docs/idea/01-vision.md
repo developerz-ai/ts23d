@@ -33,7 +33,7 @@ Start: [README](../../README.md) · write one: [author-recipe skill](../../.clau
 | Half | How |
 |---|---|
 | **High definition up close:** rivets, rods, window sashes, real proportions | code places detail N times for free; `real` dimensions held by the `proportions` and `measures` gates; painted trim sheet |
-| **Cheap to draw:** games pay per draw call, vertex fetch and byte | one shared material; static parts batched into their pivot, so draws = moving pivots + 1 in one material (a glass, cutout or repaintable part adds one), capped by `budget.draws`; 3 LODs from one source; welded, cache-ordered buffers with u16 indices and colours |
+| **Cheap to draw:** games pay per draw call, vertex fetch and byte | one shared material; static parts batched into their pivot, so draws = moving pivots with geometry, plus 1 if anything stands still, in one material (a glass, cutout or repaintable part adds one), capped by `budget.draws`; 3 LODs from one source; welded, cache-ordered buffers with u16 indices and colours |
 
 ## Two tiers
 

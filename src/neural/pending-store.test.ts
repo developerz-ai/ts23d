@@ -1,7 +1,14 @@
 // The default pending store on a temp $TS23D_HOME, and creating once across reruns and processes.
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import fs, {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type CreateOnce, createOnce, dropEntry } from './pending-create.ts';
@@ -60,6 +67,19 @@ describe('filePending', () => {
     expect([s.get('k'), existsSync(old)]).toEqual(['id-1', false]);
   });
 
+  test('a lock left behind is named in the error, with the entry kept', () => {
+    const s = store();
+    s.set('k', 'id-1');
+    writeFileSync(`${s.where('k')}.lock`, '');
+    const nap = spyOn(Atomics, 'wait').mockReturnValue('timed-out');
+    try {
+      expect(() => s.drop('k', 'id-1')).toThrow(`${s.where('k')}.lock`);
+    } finally {
+      nap.mockRestore();
+    }
+    expect(s.get('k')).toBe('id-1');
+  });
+
   test('claim lets one in; a file edited to hold no id is refused, naming it', () => {
     const s = store();
     expect([s.claim('k', 'a'), store().claim('k', 'b'), s.get('k')]).toEqual([true, false, 'a']);
@@ -104,6 +124,34 @@ describe('createOnce', () => {
     s.claim('k', '?note@1');
     dropEntry(s, 'k', 'id-1');
     expect(s.get('k')).toBe('?note@1');
+  });
+
+  test('another t3d settles the same task and claims the key while we compare: its claim stays', async () => {
+    store().set('k', 'id-1');
+    const lib = join(import.meta.dir, 'pending-store.ts');
+    const other = `import { filePending } from ${JSON.stringify(lib)};
+      const s = filePending({ TS23D_HOME: ${JSON.stringify(home)} });
+      s.drop('k', 'id-1');
+      if (!s.claim('k', '?new@1')) process.exit(1);`;
+    const real = fs.readFileSync;
+    const file = store().where('k');
+    const claimed = () => existsSync(file) && String(real(file)).startsWith('?new');
+    let run: Bun.Subprocess | undefined;
+    // Between our read of the entry and its deletion the other one gets a second to do all it can.
+    const spy = spyOn(fs, 'readFileSync').mockImplementation(((...a: Parameters<typeof real>) => {
+      const was = real(...a);
+      if (run || a[0] !== file) return was;
+      run = Bun.spawn([process.execPath, '-e', other]);
+      for (let n = 0; n < 200 && !claimed(); n++) Bun.sleepSync(5);
+      return was;
+    }) as typeof real);
+    try {
+      dropEntry(store(), 'k', 'id-1');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await run?.exited).toBe(0);
+    expect(store().get('k')).toBe('?new@1');
   });
 
   test('two equal requests in one process create one task: the other is told to wait', async () => {

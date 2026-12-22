@@ -24,14 +24,14 @@ import {
   CAD_JOB_JSON,
   CAD_JOB_SCRIPTS,
   type CadBackend,
-  type CadScripts,
   cadJobArgs,
   cadScriptsDir,
   readCadScripts,
 } from './cad-scripts.ts';
 import { CAD_STEPS_CONTRACT } from './cad-steps.ts';
-import { firstExe, tierFile } from './tool-home.ts';
+import { firstExe, probedTool, tierFile } from './tool-home.ts';
 import { readJobReport } from './tool-report.ts';
+import { type ToolScripts, writeScripts } from './tool-scripts.ts';
 import {
   checkProc,
   nodeExec,
@@ -93,14 +93,9 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
   const timeoutMs = o.timeoutMs ?? 300_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
   const id = `cad:${spec.backend}`;
-  let exe: Promise<string> | undefined;
-  const exeOf = (): Promise<string> => {
-    exe ??= o.exe === undefined ? spec.exes().then(firstExe) : Promise.resolve(o.exe);
-    return exe;
-  };
-  const call = async (args: readonly string[], cwd?: string, ms = timeoutMs) => ({
+  const call = (exe: string, args: readonly string[], cwd?: string, ms = timeoutMs) => ({
     tool: spec.backend,
-    exe: await exeOf(),
+    exe,
     args,
     exec,
     timeoutMs: ms,
@@ -110,13 +105,13 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
   });
 
   // The probe: the model (kernel version + scripts' sha256) and the very script bytes it hashed.
-  type Probe = { readonly models: readonly NeuralModelInfo[]; readonly scripts: CadScripts };
-  let probed: Promise<Probe> | undefined;
-  const probe = (): Promise<Probe> => {
-    probed ??= (async () => {
+  const program = probedTool(
+    spec.backend,
+    async () => o.exe ?? firstExe(await spec.exes()),
+    async (exe): Promise<{ models: readonly NeuralModelInfo[]; scripts: ToolScripts }> => {
       const scripts = await readCadScripts(await cadScriptsDir(o.scriptsDir), spec.backend);
       const version = await probeVersion(
-        await call(spec.versionArgs, undefined, 120_000),
+        call(exe, spec.versionArgs, undefined, 120_000),
         spec.versionRe,
       );
       const scriptSha256 = scripts.sha256;
@@ -124,27 +119,19 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
       const short = version.split(/\s+/)[0] ?? version;
       const id = `cad:${spec.backend}@${short}+${scriptSha256.slice(0, 12)}`;
       return { models: [toolModel(id, 'cad', tool)], scripts };
-    })();
-    probed.catch(() => {
-      probed = exe = undefined;
-    });
-    return probed;
-  };
-  const models = async (): Promise<readonly NeuralModelInfo[]> => (await probe()).models;
+    },
+  );
 
   return {
     id,
     tasks: ['cad'],
-    models,
+    models: async () => (await program.fresh()).value.models,
     async run(job) {
-      const { models: list, scripts } = await probe();
-      const model = pickModel(id, list, job.task, job.model);
+      const { exe, value, unchanged } = await program.last();
+      const model = pickModel(id, value.models, job.task, job.model);
       const r = job.request as unknown as Readonly<Record<string, unknown>>;
       return withWorkdir(async (work) => {
-        const { mkdir } = await import('node:fs/promises');
-        const dir = `${work}/${CAD_JOB_SCRIPTS}`;
-        await mkdir(dir);
-        for (const [name, bytes] of scripts.files) await writeBytes(`${dir}/${name}`, bytes);
+        await writeScripts(`${work}/${CAD_JOB_SCRIPTS}`, value.scripts.files);
         const names: Record<string, string> = {};
         for (const i of inputsOf(job.task, job.request)) {
           const bytes = job.inputs?.get(i.sha256);
@@ -171,8 +158,9 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
         };
         await writeBytes(`${work}/${CAD_JOB_JSON}`, JSON.stringify(spec2));
         const args = cadJobArgs(spec.backend, CAD_JOB_ENTRY, CAD_JOB_JSON);
-        const c = await call(args, work);
-        const proc = await exec(c.exe, args, c);
+        const c = call(exe, args, work);
+        const proc = await exec(exe, args, c);
+        await unchanged();
         const { bytes, report, problem } = await readJobReport<Report>(work, maxBytes, 'cad');
         const err = report?.error;
         if (report && report.ok !== true && typeof err?.step === 'number')

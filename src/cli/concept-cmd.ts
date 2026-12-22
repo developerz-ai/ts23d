@@ -25,7 +25,7 @@ import type { NeuralAdapter, NeuralJob, NeuralModelInfo, NeuralRun } from '../ne
 import { renderBeauty, silhouetteSheet } from '../render/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
-import { fillSaved, savedEntry } from './neural-fill.ts';
+import { fillSaved, type Send, savedEntry, withModels } from './neural-fill.ts';
 import { type SpendGuard, spendGuard } from './neural-spend.ts';
 import { neuralDirOf } from './neural-store.ts';
 import { envelope, printError } from './report.ts';
@@ -187,18 +187,20 @@ export async function concept(
     const mod = (await import(pathToFileURL(conceptFile).href)) as Record<string, unknown>;
     const model = typeof mod['CONCEPT_MODEL'] === 'string' ? mod['CONCEPT_MODEL'] : binding.model;
     const ndir = join(dir, 'neural');
-    const jobs = Object.values(mod)
-      .filter(isImageRequest)
-      .map((request) => ({ task: 'image' as const, request, ...(model ? { model } : {}) }));
     const { adapter } = binding;
-    const missing: typeof jobs = [];
-    for (const job of jobs) if (!(await savedEntry({ dir: ndir, adapter, job }))) missing.push(job);
-    const spend = o.spend ?? spendGuard({ yesSpend: false, ...(o.log ? { log: o.log } : {}) });
-    await spend.check(
-      recipe,
-      missing.map((job) => ({ job, adapter })),
+    const jobs = await withModels(
+      Object.values(mod)
+        .filter(isImageRequest)
+        .map((request) => ({
+          job: { task: 'image' as const, request, ...(model ? { model } : {}) },
+          adapter,
+        })),
     );
-    for (const job of jobs) {
+    const missing: Send[] = [];
+    for (const s of jobs) if (!(await savedEntry({ dir: ndir, ...s }))) missing.push(s);
+    const spend = o.spend ?? spendGuard({ yesSpend: false, ...(o.log ? { log: o.log } : {}) });
+    await spend.check(recipe, missing);
+    for (const { job } of jobs) {
       const { entry, at, cached } = await fillSaved({ recipe, dir: ndir, adapter, job });
       if (cached) spend.unsent(job);
       images.push({ key: entry.record.key, cached, dir: at });

@@ -86,19 +86,26 @@ let drafts = 0;
 
 /**
  * Write an entry's folder beside its place and rename it in: a reader, another writer of the same
- * key and `t3d build --watch` see all of it or nothing.
+ * key and `t3d build --watch` see all of it or nothing. A finished entry stays: the first one wins,
+ * whoever holds which lock.
  */
 export async function saveNeuralEntry(dir: string, e: NeuralEntry): Promise<string> {
-  const at = join(dir, e.record.key);
-  const draft = join(dir, `.${e.record.key.slice(0, 12)}.${process.pid}-${drafts++}`);
+  const { key } = e.record;
+  const at = join(dir, key);
+  const draft = join(dir, `.${key.slice(0, 12)}.${process.pid}-${drafts++}`);
   try {
     await mkdir(draft, { recursive: true });
     if (e.record.outputs.some((o) => o.local)) await ignoreLocal(dir);
     for (const [i, o] of e.record.outputs.entries())
       await writeFile(join(draft, o.file), e.outputs[i]?.bytes ?? new Uint8Array());
     await writeFile(join(draft, 'record.json'), recordJson(e.record));
-    await rm(at, { recursive: true, force: true });
-    await rename(draft, at);
+    await rename(draft, at).catch(async (e: unknown) => {
+      // A folder that is there is not replaced. Without a record it was never finished.
+      const finished = await recordOf(dir, key);
+      if (!finished && !(await stat(at).catch(() => undefined))) throw e;
+      await rm(finished ? draft : at, { recursive: true, force: true });
+      if (!finished) await rename(draft, at);
+    });
   } catch (e) {
     await rm(draft, { recursive: true, force: true }).catch(() => {}); // `e` says what went wrong
     throw e;

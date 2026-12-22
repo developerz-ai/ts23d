@@ -1,18 +1,19 @@
 // The HTTP plumbing every network adapter shares: one JSON request over fetch (injected or global)
-// with a deadline, a byte cap enforced while the body arrives, and the reply's content type
-// checked. HTTP 429 is retried while a `retryForMs` budget lasts, each wait the longer of
-// the exponential backoff and the server's Retry-After (seconds or an HTTP date); a wait that would
-// use up the budget fails at once, so no request (a paid create) is sent when time is up. Nothing else
-// is asked again here: a POST may have been acted on (status polls: wire-poll.ts). A request with caller headers is not redirected:
-// fetch would hand an x-api-key to whatever host the redirect names. Network failures and HTTP
-// errors are T3D_NEURAL_FAILED with a fix naming the endpoint (or the caller's `statusFix` /
+// with a timeout, a byte cap enforced while the body arrives, and the reply's content type
+// checked. With a job `deadline`, HTTP 429 is waited out (the longer of the exponential backoff and
+// the server's Retry-After, seconds or an HTTP date) and the clock is read before every dispatch:
+// nothing, above all no paid create, is sent once the time is up, however late a wait ends. Nothing
+// else is asked again here: a POST may have been acted on (status polls: wire-poll.ts). Redirects
+// are refused unless a download asks to follow them: fetch would hand an x-api-key, and on a
+// 307/308 the job with its input files, to whatever host the redirect names. Network failures and
+// HTTP errors are T3D_NEURAL_FAILED with a fix naming the endpoint (or the caller's `statusFix` /
 // `downFix`); a reply of the wrong type or size is T3D_NEURAL_OUTPUT_INVALID. Errors never carry
-// headers (API keys) or a URL's query (signed URLs). No Bun or Node API: it runs wherever fetch,
-// AbortSignal and atob/btoa exist.
+// headers (API keys), a URL's query (signed URLs) or where a redirect leads. No Bun or Node API: it
+// runs wherever fetch, AbortSignal and atob/btoa exist.
 
 import { isTs23dError, Ts23dError } from '../core/index.ts';
 import { readBody, serverSaid, withoutKeys } from './wire-body.ts';
-import { invalid, refusal, shown, unanswered } from './wire-errors.ts';
+import { invalid, refusal, shown, unanswered, unsent } from './wire-errors.ts';
 
 export { failed, httpStatus } from './wire-errors.ts';
 
@@ -22,7 +23,7 @@ export interface WireInit {
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array;
   readonly signal?: WireSignal;
-  /** fetch's redirect mode; 'error' for requests carrying a credential a redirect could forward. */
+  /** fetch's redirect mode: 'follow' for a download that carries no key, else never that. */
   readonly redirect?: 'follow' | 'error' | 'manual';
 }
 /** An AbortSignal, typed structurally: consumers may compile without the DOM lib. */
@@ -46,13 +47,16 @@ export type WireFetch = (url: string, init: WireInit) => Promise<WireReply>;
 export interface WireOptions {
   /** Headers sent with every request (API keys): the caller's, never read from the environment. */
   readonly headers?: Readonly<Record<string, string>>;
-  /** Deadline for one request including its body, ms. */
+  /** Longest one request may take including its body, ms. */
   readonly timeoutMs: number;
   /** Largest reply body accepted, bytes. */
   readonly maxBytes: number;
   readonly fetch?: WireFetch;
-  /** Keep retrying HTTP 429 for this long, ms (default: no retry). */
-  readonly retryForMs?: number;
+  /** The end of the job this request belongs to: HTTP 429 is waited out until then, and nothing is
+   *  sent after it. Without one, a 429 is an error at once. */
+  readonly deadline?: Deadline;
+  /** Follow redirects: only for a download without a key (a CDN may answer with one). */
+  readonly followRedirects?: boolean;
   /** First 429 backoff, ms, doubled per retry up to 30 s. Default 1000. */
   readonly backoffMs?: number;
   /** A fix per HTTP status, e.g. { 403: 'grant the key the generate:media scope' }. */
@@ -124,15 +128,6 @@ export const deadlineIn = (ms: number): Deadline => {
   return { left: () => until - Date.now() };
 };
 
-/** Where a redirect leads, as far as an error may say: its path or query may repeat the key. */
-function originOf(location: string | null, from: string): string {
-  try {
-    return location === null ? 'another address' : new URL(location, from).origin;
-  } catch {
-    return 'another address';
-  }
-}
-
 /** One request → body bytes and content type; `types` are the accepted content-type prefixes. */
 export async function wireBytes(
   o: WireOptions,
@@ -141,21 +136,27 @@ export async function wireBytes(
   body?: unknown,
   types: readonly string[] = ['application/json'],
 ): Promise<{ readonly bytes: Uint8Array; readonly type: string }> {
-  const until = Date.now() + (o.retryForMs ?? 0);
+  const { deadline } = o;
+  if (deadline && deadline.left() <= 0)
+    unsent(
+      `${what} ${shown(url)}: not sent, the job's time was up`,
+      'run again, or raise jobTimeoutMs',
+    );
+  const limited = ({ retryAfterMs: asked }: RateLimited): never =>
+    refusal(
+      429,
+      `${what} ${shown(url)}: HTTP 429 rate limited${asked === undefined ? '' : ` (Retry-After ${Math.ceil(asked / 1000)} s)`}`,
+      `wait and run again${deadline ? ', or raise jobTimeoutMs' : ''}`,
+    );
   let backoff = o.backoffMs ?? 1000;
   for (;;) {
     const r = await attempt(o, url, what, body, types);
     if (!('retryAfterMs' in r)) return r;
-    const left = until - Date.now();
-    const asked = r.retryAfterMs;
-    const wait = Math.max(asked ?? 0, backoff);
-    if (wait >= left)
-      refusal(
-        429,
-        `${what} ${shown(url)}: HTTP 429 rate limited${asked === undefined ? '' : ` (Retry-After ${Math.ceil(asked / 1000)} s)`}`,
-        `wait and run again, or raise retryForMs (now ${o.retryForMs ?? 0})`,
-      );
+    const wait = Math.max(r.retryAfterMs ?? 0, backoff);
+    if (!deadline || wait >= deadline.left()) return limited(r);
     await (o.pause ?? pause)(wait);
+    // Again after the wait, which may have ended late: a create sent now is paid by a job given up.
+    if (deadline.left() <= 0) return limited(r);
     backoff = Math.min(backoff * 2, 30_000);
   }
 }
@@ -167,7 +168,13 @@ async function attempt(
   body: unknown,
   types: readonly string[],
 ): Promise<{ readonly bytes: Uint8Array; readonly type: string } | RateLimited> {
-  const signal = AbortSignal.timeout(o.timeoutMs);
+  // A GET ends with the job. A POST under way keeps its own time: cut short, nobody could tell
+  // whether it was acted on, and paid.
+  const ms =
+    body === undefined && o.deadline
+      ? Math.max(1, Math.min(o.timeoutMs, o.deadline.left()))
+      : o.timeoutMs;
+  const signal = AbortSignal.timeout(ms);
   const headers = o.headers ?? {};
   const at = shown(url);
   const type0 = isRaw(body) ? body.type : 'application/json';
@@ -180,7 +187,7 @@ async function attempt(
     },
     ...(body === undefined ? {} : { body: isRaw(body) ? body.raw : JSON.stringify(body) }),
     signal,
-    ...(Object.keys(headers).length > 0 ? { redirect: 'manual' as const } : {}),
+    redirect: o.followRedirects ? 'follow' : 'manual',
   };
   const go = o.fetch ?? defaultFetch;
   const late = new Promise<never>((_, reject) =>
@@ -191,7 +198,7 @@ async function attempt(
     if (isTs23dError(e)) throw e;
     const said = (e instanceof Error ? e.message : String(e)).replaceAll(url, at);
     return unanswered(
-      `${what} ${at}: ${signal.aborted ? `no reply within ${o.timeoutMs} ms` : said}`,
+      `${what} ${at}: ${signal.aborted ? `no reply within ${ms} ms` : withoutKeys(said, headers)}`,
       `${o.downFix ?? `start the model server at ${at} and check its log`}, or raise timeoutMs (now ${o.timeoutMs})`,
     );
   };
@@ -201,8 +208,8 @@ async function attempt(
   if ((res.status >= 300 && res.status < 400) || res.status === 0)
     refusal(
       res.status,
-      `${what} ${at}: HTTP ${res.status}, a redirect to ${withoutKeys(originOf(res.headers.get('location'), url), headers)}`,
-      'set the URL in the adapter to the final address: a request that carries your key is never redirected',
+      `${what} ${at}: HTTP ${res.status}, a redirect to another address, which was not followed`,
+      'set the URL in the adapter to the final address (`curl -I` on this one shows it): a job and its key go nowhere else',
     );
   if (!res.ok) {
     const said = o.quoteErrors
@@ -215,16 +222,17 @@ async function attempt(
         `check the model server log at ${at}; HTTP ${res.status} means it refused or crashed on the job`,
     );
   }
-  const type = (res.headers.get('content-type') ?? '').toLowerCase();
+  const typed = res.headers.get('content-type') ?? '';
+  const type = typed.toLowerCase();
   if (!types.some((t) => type.startsWith(t)))
     invalid(
-      `${what} ${at}: reply is '${type || 'untyped'}', not ${types.join(' or ')}`,
+      `${what} ${at}: reply is '${withoutKeys(typed, headers).slice(0, 100) || 'untyped'}', not ${types.join(' or ')}`,
       `the server must answer ${types.join(' or ')}`,
     );
   const bytes = await Promise.race([readBody(res, o.maxBytes), late]).catch(down);
   if (!bytes)
     return invalid(
-      `${what} ${at}: reply is ${res.headers.get('content-length') ?? 'more'} bytes, cap ${o.maxBytes}`,
+      `${what} ${at}: reply is ${Number(res.headers.get('content-length')) || 'more'} bytes, cap ${o.maxBytes}`,
       "ask for smaller outputs, or raise the adapter's maxBytes in t3d.config.ts: http(url, model, { maxBytes: 256 * 1024 * 1024 })",
     );
   return { bytes, type };

@@ -20,7 +20,7 @@ import {
 } from '../neural/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
-import { fillSaved } from './neural-fill.ts';
+import { fillSaved, withModels } from './neural-fill.ts';
 import { checkMeshInputs } from './neural-input.ts';
 import { absentInputNotice, absentInputs } from './neural-local.ts';
 import { type SpendGuard, spendGuard } from './neural-spend.ts';
@@ -189,13 +189,16 @@ export async function neuralRun(
         });
       break;
     }
-    const sends = jobs.flatMap((job) => {
-      const b = config.neural.get(job.task);
-      return b
-        ? [{ job: b.model && !job.model ? { ...job, model: b.model } : job, adapter: b.adapter }]
-        : [];
-    });
+    const sends = await withModels(
+      jobs.flatMap((job) => {
+        const b = config.neural.get(job.task);
+        return b
+          ? [{ job: b.model && !job.model ? { ...job, model: b.model } : job, adapter: b.adapter }]
+          : [];
+      }),
+    );
     await spend.check(recipe, sends);
+    const had = new Set(cache.entries().map((e) => e.record.key));
     let fresh = 0;
     for (const { job, adapter } of sends) {
       const overrides = checkMeshInputs(recipe, job, o.allowBadInput);
@@ -209,7 +212,7 @@ export async function neuralRun(
       });
       if (cached) spend.unsent(job);
       // New to this round, whoever made it: a request that waits for it can appear now.
-      if (!cache.entries().some((e) => e.record.key === entry.record.key)) fresh++;
+      if (!had.has(entry.record.key)) fresh++;
       filledBy.set(entry.record.key, filledOf(entry, at, cached));
     }
     if (fresh === 0) break;

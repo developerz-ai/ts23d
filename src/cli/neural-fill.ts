@@ -14,13 +14,14 @@ import {
   NEURAL_CAP_BYTES,
   type NeuralAdapter,
   type NeuralEntry,
+  type NeuralModelInfo,
   type NeuralReceipt,
   neuralCache,
   pickModel,
   type RecipeNeuralCache,
   requestKey,
 } from '../neural/index.ts';
-import { withLock } from './file-lock.ts';
+import { homeLock, withLock } from './file-lock.ts';
 import { committedBytes, loadNeuralEntry, saveNeuralEntry } from './neural-store.ts';
 import { queuedAdapter } from './queue/index.ts';
 
@@ -73,6 +74,31 @@ const noLock =
       );
   };
 
+/** A job and who runs it. */
+export interface Send {
+  readonly job: Fill['job'];
+  readonly adapter: NeuralAdapter;
+}
+
+/**
+ * `sends` with the model of every job named, the adapter's default where it asks for none. Each
+ * adapter is asked once: a service may list its models differently a moment later, so price, look
+ * up and run the jobs this returns.
+ */
+export async function withModels(sends: readonly Send[]): Promise<Send[]> {
+  const listed = new Map<NeuralAdapter, readonly NeuralModelInfo[]>();
+  const out: Send[] = [];
+  for (const { job, adapter } of sends) {
+    const models = listed.get(adapter) ?? (await adapter.models());
+    listed.set(adapter, models);
+    out.push({
+      job: { ...job, model: pickModel(adapter.id, models, job.task, job.model).id },
+      adapter,
+    });
+  }
+  return out;
+}
+
 /** The entry this very job would be stored as: the model it runs on, not any that answered it. */
 export async function savedEntry(
   f: Pick<Fill, 'dir' | 'adapter' | 'job'>,
@@ -88,7 +114,7 @@ const real = (dir: string): string => join(realpathSync(dirname(dir)), 'neural')
 /** Save `entry` unless the folder would pass its cap, or another run saved the key meanwhile. */
 const publish = (f: Fill, entry: NeuralEntry): Promise<Filled> =>
   withLock(
-    real(f.dir),
+    homeLock(real(f.dir)),
     {
       giveUpMs: 300_000,
       gaveUp: () => failed(`${f.dir} has been written by another t3d for 5 minutes`, 'end it'),
@@ -97,7 +123,8 @@ const publish = (f: Fill, entry: NeuralEntry): Promise<Filled> =>
     async () => {
       const { key, outputs } = entry.record;
       const theirs = await loadNeuralEntry(f.dir, key);
-      if (theirs) return { entry: theirs, at: join(f.dir, key), cached: true };
+      // It ran here too, and may have been paid for: not `cached`.
+      if (theirs) return { entry: theirs, at: join(f.dir, key), cached: false };
       const more = outputs.reduce((n, o) => n + (o.local ? 0 : o.bytes), 0);
       const after = (await committedBytes(f.dir)) + more;
       if (more > 0 && after > NEURAL_CAP_BYTES)
@@ -106,7 +133,9 @@ const publish = (f: Fill, entry: NeuralEntry): Promise<Filled> =>
           "ask for smaller outputs (size, width/height, maxTriangles), delete unused keys under neural/, or keep an output that only feeds a next request off git: ctx.neural(task, request, { keep: 'local' }); then run again",
         );
       try {
-        return { entry, at: await saveNeuralEntry(f.dir, entry), cached: false };
+        const at = await saveNeuralEntry(f.dir, entry);
+        // What is there now: another run, with a lock of its own, may have been first.
+        return { entry: (await loadNeuralEntry(f.dir, key)) ?? entry, at, cached: false };
       } catch (e) {
         throw failed(
           `${f.recipe}: the ${f.job.task} output could not be saved under ${f.dir}: ${e instanceof Error ? e.message : String(e)}`,
@@ -147,7 +176,7 @@ export async function fillSaved(f: Fill): Promise<Filled> {
   // holder of that queue may be the one waiting here.
   if (!isPaid(f.adapter)) return fillNow(f);
   return withLock(
-    join(real(f.dir), requestKey(f.job.task, f.job.request)),
+    homeLock(join(real(f.dir), requestKey(f.job.task, f.job.request))),
     {
       giveUpMs: GIVE_UP_MS,
       gaveUp: () =>

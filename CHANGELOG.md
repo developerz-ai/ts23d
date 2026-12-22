@@ -21,6 +21,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ### Fixed
 - Recipes that call `defineMaterial` failed with `T3D_MATERIAL_UNKNOWN` when built with the installed package; every runtime now gets the same copy of the library (D633).
+- No paid request is sent after the job's time is up, and a tool replaced while a job runs no longer leaves its result under the old version.
 - A paid model request is bought once across agents, kept until its files are saved, and resumed after a timeout; `t3d concept` prints estimates and needs `--yes-spend` above 50 credits.
 - `t3d tune` no longer leaves a range whose ends do not round evenly.
 - A finish model's unusable images are no longer cached, and parts with their own textures are left alone.
@@ -30,6 +31,7 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 
 ### Security
 - API keys are no longer sent along a redirect, nor passed to Blender, CAD, Godot or model tools.
+- Jobs and their input files no longer follow redirects, and keys a server repeats are removed from logs, errors and records. The model server starts Blender and model processes without its credentials (models keep `HF_TOKEN`).
 - The local model server refuses requests from web pages, and downloads and replies have size limits.
 
 ## [0.22.0] - 2026-12-07

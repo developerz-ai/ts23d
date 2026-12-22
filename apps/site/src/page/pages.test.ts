@@ -69,6 +69,7 @@ describe('the asset page', () => {
     if (!cpu || !model) throw new Error('no view of ranger');
     expect(cpu.item).toBe(model.item);
     expect(built).toContain(`data-filled="${viewKey(model)}"`);
+    expect(built).toMatch(/<[^>]*class="[^"]*\btier-switch\b/);
     expect(viewKey(cpu)).not.toBe(viewKey(model));
   });
 

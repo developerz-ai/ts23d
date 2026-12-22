@@ -155,7 +155,10 @@ async function post(o: RefineOptions, init: RefineHttpInit): Promise<Uint8Array>
   const at = shown(o.endpoint);
   const cap = o.maxBytes ?? DEFAULT_MAX_BYTES;
   const signal = AbortSignal.timeout(ms);
-  const call = o.fetch ?? ((url: string, i: RefineHttpInit) => fetch(url, { ...i, signal }));
+  // A redirect is not followed: on a 307 or 308, fetch would post the mesh to whatever host it names.
+  const call =
+    o.fetch ??
+    ((url: string, i: RefineHttpInit) => fetch(url, { ...i, signal, redirect: 'manual' }));
   const timedOut = new Promise<never>((_, reject) =>
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );
@@ -182,7 +185,10 @@ async function post(o: RefineOptions, init: RefineHttpInit): Promise<Uint8Array>
   if (!res.ok || glb.byteLength < 12 || new DataView(glb.buffer).getUint32(0, true) !== 0x46546c67)
     throw new Ts23dError('T3D_REFINE_FAILED', {
       cause: `${at} answered ${res.status} with ${glb.byteLength} bytes that are not a GLB`,
-      fix: 'the server must return the refined mesh as model/gltf-binary; check its log',
+      fix:
+        res.status >= 300 && res.status < 400
+          ? 'set the endpoint to the final address: the mesh is not sent on to where a redirect leads'
+          : 'the server must return the refined mesh as model/gltf-binary; check its log',
     });
   return glb;
 }

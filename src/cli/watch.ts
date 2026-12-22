@@ -6,10 +6,10 @@
 // the last whole one). Each rebuild is a child `t3d build` with the same flags, so watch writes the
 // same bytes as a plain build; a failing recipe prints its findings and the watch goes on. A directory argument means its entries (entries.ts).
 
-import { existsSync, readdirSync, statSync, type WatchListener, watch } from 'node:fs';
+import { existsSync, readdirSync, type WatchListener, watch } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { Ts23dError } from '../core/index.ts';
-import { entriesOf, isDir } from './entries.ts';
+import { entriesOf, isDir, statOf } from './entries.ts';
 import { SWITCHES, usage, VALUED } from './flags.ts';
 import { cliEntry } from './package-root.ts';
 import { importGraph, neuralOf } from './recipe-inputs.ts';
@@ -65,6 +65,9 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   const roots = paths.filter(isDir);
   let entries = entriesOf(paths);
   let graph = importGraph(entries);
+  /** Imports that are not there: when one is back, its recipes build again. */
+  const missing = (): string[] => [...graph.keys()].filter((f) => !existsSync(f));
+  let gone = missing();
   /** Folder → its watcher, and which folder that was: a branch switch removes and remakes them. */
   const watchers = new Map<string, { readonly ino: number; close(): void }>();
   let pending = new Set<string>();
@@ -95,6 +98,8 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
     readdirSync(r)
       .map((n) => join(r, n))
       .filter(isDir);
+  /** `d`, or the nearest folder above it that is there. */
+  const existing = (d: string): string => (isDir(d) || dirname(d) === d ? d : existing(dirname(d)));
   const notDraft = (d: string): boolean => !basename(d).startsWith('.');
   const follow = (): void => {
     const dirs = [
@@ -104,11 +109,11 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
       // Each output's own folder: a record edited in place, or checked out again. A name that
       // starts with a dot is one being written.
       ...entries.map(neuralOf).filter(isDir).flatMap(subdirs).filter(notDraft),
-      ...[...graph.keys()].map((f) => dirname(f)),
+      ...[...graph.keys()].map((f) => existing(dirname(f))),
     ];
     const wanted = new Map<string, number>();
     for (const dir of dirs.map((d) => resolve(d))) {
-      const s = statSync(dir, { throwIfNoEntry: false });
+      const s = statOf(dir);
       if (s?.isDirectory()) wanted.set(dir, s.ino);
     }
     for (const [dir, w] of watchers) {
@@ -131,12 +136,13 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   };
   const flush = (): Promise<void> => {
     clearTimeout(timer);
-    const now = [...pending];
+    const now = [...pending, ...gone.filter((f) => existsSync(f))];
     pending = new Set();
     entries = entriesOf(paths); // new recipe folders join, deleted ones leave
     const fresh = entries.filter((e) => !graph.has(resolve(e)));
     const hit = new Set([...dependants(graph, entries, now), ...fresh]);
     graph = importGraph(entries);
+    gone = missing();
     follow();
     for (const e of hit) due.add(e);
     if (current?.files.every((f) => hit.has(f))) current.stop.abort();

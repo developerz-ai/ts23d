@@ -1,8 +1,8 @@
 // What Meshy's replies say about waiting, around wire.ts: a fetch wrapper that remembers the last
 // reply's Retry-After, so polls can honour it, and which of the two kinds the last HTTP 429 was:
 // "Rate limit exceeded", or NoMorePendingTasks / NoMoreConcurrentTasks (the plan's task slots are
-// full). The waiting itself is the wire's (`retryForMs`): it bounds every single request, while a
-// wait in here would run into that bound and leave a loop posting after the caller has given up.
+// full). The waiting itself is the wire's: it times every single request, so a wait in here would run
+// into that timeout and leave a loop posting after the caller has given up.
 
 import { defaultFetch, retryAfterMs, type WireFetch } from './wire.ts';
 import { readBody } from './wire-body.ts';

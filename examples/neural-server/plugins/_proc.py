@@ -18,7 +18,9 @@ import os
 import re
 import signal
 import subprocess
+import tempfile
 from pathlib import Path
+from typing import IO
 
 from plugins.base import Job, Plugin, PluginError
 
@@ -33,7 +35,12 @@ _KEYED_VALUE = re.compile(
     r"(^|[;&?\s])(AccountKey|SharedAccessKey|SharedAccessSignature|password|pwd|sig)\s*=", re.I
 )
 
-_running: set[subprocess.Popen[str]] = set()
+# What a model's own code may see: it downloads its (gated) weights on first use.
+MODEL_KEYS = ("HF_TOKEN", "HF_TOKEN_PATH", "HUGGING_FACE_HUB_TOKEN")
+# The end of an output that is read: errors quote its last lines.
+_READ_BYTES = 8 << 20
+
+_running: set[subprocess.Popen[bytes]] = set()
 
 
 def tool_env(keep: tuple[str, ...] = ()) -> dict[str, str]:
@@ -46,7 +53,12 @@ def tool_env(keep: tuple[str, ...] = ()) -> dict[str, str]:
     }
 
 
-def _kill(p: subprocess.Popen[str]) -> None:
+def _tail(f: IO[bytes]) -> str:
+    f.seek(max(0, f.seek(0, os.SEEK_END) - _READ_BYTES))
+    return f.read().decode(errors="replace").replace("\r\n", "\n")
+
+
+def _kill(p: subprocess.Popen[bytes]) -> None:
     with contextlib.suppress(ProcessLookupError):  # it, and all it started, has already exited
         os.killpg(p.pid, signal.SIGKILL)
 
@@ -60,36 +72,32 @@ def kill_running() -> None:
 def execute(
     cmd: list[str], timeout_s: float, cwd: Path | None = None, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
-    """Run `cmd` to its end with its output captured; PluginError when it runs over `timeout_s`."""
-    p = subprocess.Popen(
-        cmd,
-        cwd=cwd,
-        env=tool_env() if env is None else env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        errors="replace",
-        start_new_session=True,
-    )
-    _running.add(p)
-    try:
-        out, err = p.communicate(timeout=timeout_s)
-    except BaseException as x:
-        _kill(p)
-        p.wait()
-        for pipe in (p.stdout, p.stderr):  # not read to the end: an escaped process may hold them
-            if pipe is not None:
-                pipe.close()
-        if isinstance(x, subprocess.TimeoutExpired):
+    """Run `cmd` to its end, and end what it leaves running; its output is captured. PluginError when it
+    runs over `timeout_s`."""
+    # Files, not pipes: a helper that outlives the program holds a pipe open, and its end, not the
+    # program's, would be what is waited for.
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        p = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            env=tool_env() if env is None else env,
+            stdin=subprocess.DEVNULL,
+            stdout=out,
+            stderr=err,
+            start_new_session=True,
+        )
+        _running.add(p)
+        try:
+            p.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
             raise PluginError(
                 f"{cmd[0]} ran over {timeout_s:g} s: raise `timeout_s` in the profile, or ask for a smaller job"
             ) from None
-        raise
-    finally:
-        _kill(p)
-        _running.discard(p)
-    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+        finally:
+            _kill(p)
+            p.wait()
+            _running.discard(p)
+        return subprocess.CompletedProcess(cmd, p.returncode, _tail(out), _tail(err))
 
 
 def missing(p: Plugin, marker: str) -> str | None:
@@ -104,8 +112,7 @@ def missing(p: Plugin, marker: str) -> str | None:
 def run(p: Plugin, job: Job, args: list[str], timeout_s: float = 3600, env: dict[str, str] | None = None) -> str:
     repo, py = p.option_path("repo"), p.option_path("python")
     assert repo is not None and py is not None
-    # HF_TOKEN: these models download their (gated) weights on first use.
-    e = {**tool_env(keep=("HF_TOKEN",)), **(env or {})}
+    e = {**tool_env(keep=MODEL_KEYS), **(env or {})}
     e["PATH"] = f"{py.parent}{os.pathsep}{e.get('PATH', '')}"
     cmd = [str(py) if a == "{python}" else a for a in args]
     job.log.append(" ".join(cmd))

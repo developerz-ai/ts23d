@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
@@ -156,6 +156,15 @@ it('a build stopped before its end changes nothing: no new LOD beside an old man
     expect(await seen()).toEqual(whole);
     reject(new RangeError('stopped'));
     await expect(ended).rejects.toThrow('stopped');
+    expect(await seen()).toEqual(whole);
+    // Everything is drafted, and one file cannot be put in place: none is.
+    const manifest = join(out, 'block/manifest.json');
+    const text = await Bun.file(manifest).text();
+    await rm(manifest);
+    await mkdir(manifest);
+    await expect(buildOne(block(2), args)).rejects.toThrow('manifest.json');
+    await rm(manifest, { recursive: true });
+    await Bun.write(manifest, text);
     expect(await seen()).toEqual(whole);
     await buildOne(block(2), args);
     expect(Object.keys(await seen())).toEqual(Object.keys(whole));

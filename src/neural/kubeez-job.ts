@@ -31,11 +31,13 @@ import {
   wireBytes,
   wireJson,
 } from './wire.ts';
-import { timeToBuy, wirePoll } from './wire-poll.ts';
+import { withoutKeys } from './wire-body.ts';
+import { refused } from './wire-errors.ts';
+import { wirePoll } from './wire-poll.ts';
 
 export interface KubeezCall {
   readonly base: string;
-  /** With the key; HTTP 429 waited out. */
+  /** With the key. */
   readonly api: WireOptions;
   /** Without the key: for the CDN. */
   readonly download: WireOptions;
@@ -95,12 +97,6 @@ async function upload(
       );
 }
 
-/** The server answered and refused: nothing was generated. */
-const refused = (e: unknown): boolean => {
-  const status = httpStatus(e);
-  return status !== undefined && status < 500 && status !== 408;
-};
-
 export async function runGeneration(
   c: KubeezCall,
   model: string,
@@ -129,14 +125,13 @@ export async function runGeneration(
   const file = pendingFile(c.store, key);
   const lookUp = `look at your generations on kubeez.com: if this image is there, write its generation id into ${file}; if not, delete ${file} and run again (a new image is made, and charged)`;
   const deadline = deadlineIn(c.jobMs);
-  const api = (): WireOptions => ({ ...c.api, retryForMs: Math.max(0, deadline.left()) });
+  const api: WireOptions = { ...c.api, deadline };
   let sent = false;
   const post = async (): Promise<string> => {
     const urls: string[] = [];
-    for (const s of sources) urls.push(await upload(c.base, api(), s.bytes, s.mime));
-    timeToBuy(deadline, 'kubeez image', c.jobMs);
+    for (const s of sources) urls.push(await upload(c.base, api, s.bytes, s.mime));
     sent = true;
-    const posted = (await wireJson(api(), `${c.base}/generate/media`, 'generate image', {
+    const posted = (await wireJson(api, `${c.base}/generate/media`, 'generate image', {
       ...ask,
       ...(urls.length ? { source_media_urls: urls } : {}),
     }).catch((e: unknown) => {
@@ -163,7 +158,7 @@ export async function runGeneration(
     recover: async () =>
       failed('kubeez image: an earlier create of it ended without an answer', lookUp),
     post,
-    // Before it is sent (an upload failed, the time is up) nothing was asked for.
+    // Before it is sent (an upload failed) nothing was asked for.
     refused: (e) => !sent || refused(e),
   });
   const [gid = '', account] = id.split('@');
@@ -184,8 +179,9 @@ export async function runGeneration(
     })) as Status;
     if (s?.status === 'failed') {
       dropEntry(c.store, key, id);
+      const said = String(s.error_message ?? 'no reason given');
       failed(
-        `kubeez generation ${gid} (${model}) failed: ${String(s.error_message ?? 'no reason given')}`,
+        `kubeez generation ${gid} (${model}) failed: ${withoutKeys(said, { ...c.api.headers, ...c.scope.sent })}`,
         'change the prompt or model, then run t3d neural run again',
       );
     }
@@ -207,7 +203,7 @@ export async function runGeneration(
     const left = deadline.left();
     if (left <= 0)
       failed(
-        `kubeez generation ${gid} not done within ${c.jobMs} ms (status ${String(s?.status)})`,
+        `kubeez generation ${gid} not done within ${c.jobMs} ms (status ${withoutKeys(String(s?.status), { ...c.api.headers, ...c.scope.sent })})`,
         `run again to resume polling it (no new charge), or raise jobTimeoutMs (now ${c.jobMs})`,
       );
     await pause(Math.min(c.pollMs, left));

@@ -5,7 +5,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
 import { wireBytes, wireJson } from './wire.ts';
 
-const KEY = 'sk_live_secret_1234';
+const KEY = 'Sk-Live-Secret-1234';
 const elsewhere: { path: string; key: string | null }[] = [];
 let sent = 0;
 const other = Bun.serve({
@@ -29,7 +29,11 @@ const server = Bun.serve({
     if (path === '/moved-echo')
       return new Response('', {
         status: 308,
-        headers: { location: `/v2/${req.headers.get('x-api-key')}/jobs` },
+        headers: { location: `http://${req.headers.get('x-api-key')}.example.test/jobs` },
+      });
+    if (path === '/typed-echo')
+      return new Response('x', {
+        headers: { 'content-type': `text/${req.headers.get('x-api-key')}` },
       });
     if (path === '/endless')
       return new Response(
@@ -68,22 +72,30 @@ const err = async (p: Promise<unknown>): Promise<Ts23dError> => {
 };
 
 describe('wire: a redirect', () => {
-  test('never carries the caller’s key to another host; the error names that host', async () => {
+  test('never carries the caller’s key to another host', async () => {
     const e = await err(wireJson(withKey, at('/moved'), 'generate', { prompt: 'x' }));
     expect(elsewhere).toEqual([]);
     expect(e.code).toBe('T3D_NEURAL_FAILED');
-    expect(e.message).toContain(`HTTP 307, a redirect to http://localhost:${other.port}`);
+    expect(e.message).toContain('HTTP 307, a redirect to another address');
     expect(e.fix).toContain('set the URL in the adapter');
   });
 
-  test('that repeats the key in its path does not put it in the error', async () => {
-    const e = await err(wireJson(withKey, at('/moved-echo'), 'generate', {}));
-    expect(e.message).toEndWith(`HTTP 308, a redirect to ${server.url.origin}`);
-    expect(`${e.message}${e.fix}`).not.toContain(KEY);
+  test('does not take a job without a key there either: its input files are the user’s', async () => {
+    const e = await err(wireJson(o, at('/moved'), 'submit job', { inputs: { a: 'bWVzaA==' } }));
+    expect(e.message).toContain('HTTP 307');
+    expect(elsewhere).toEqual([]);
   });
 
-  test('is followed when no key is sent (a download behind a CDN)', async () => {
-    expect(await wireJson(o, at('/moved'), 'download')).toEqual({ ok: 1 });
+  test('that repeats the key in its host name does not put it in the error', async () => {
+    const e = await err(wireJson(withKey, at('/moved-echo'), 'generate', {}));
+    expect(e.message).toContain('HTTP 308');
+    // A URL parser lowers a host name: what is blanked out by its spelling would stay readable.
+    expect(`${e.message}${e.fix}`.toLowerCase()).not.toContain(KEY.toLowerCase());
+  });
+
+  test('is followed where a download asks for it (a CDN may answer with one)', async () => {
+    const download = { ...o, followRedirects: true };
+    expect(await wireJson(download, at('/moved'), 'download')).toEqual({ ok: 1 });
     expect(elsewhere).toEqual([{ path: '/new', key: null }]);
   });
 });
@@ -109,6 +121,20 @@ describe('wire: what a refusal says', () => {
     const short = { ...quoting, headers: { 'x-api-key': 'pw7', authorization: 'Bearer pw7' } };
     const e = await err(wireJson(short, at('/echo'), 'list'));
     expect(e.message).toEndWith('HTTP 401 (no such key: …)');
+  });
+
+  test('a key given with white space around it is blanked as it was sent: trimmed', async () => {
+    const padded = {
+      ...quoting,
+      headers: { 'x-api-key': `${KEY} `, authorization: '\tBearer  x ' },
+    };
+    const e = await err(wireJson(padded, at('/echo'), 'list'));
+    expect(e.message).toEndWith('HTTP 401 (no such key: …)');
+  });
+
+  test('a content type that repeats the key', async () => {
+    const e = await err(wireJson(withKey, at('/typed-echo'), 'list'));
+    expect(e.message).toContain("reply is 'text/…'");
   });
 
   test('nothing where the caller did not ask for it, or the body is no JSON', async () => {

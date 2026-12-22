@@ -7,7 +7,7 @@
 // does one whose recipe was saved since this run began: it may have judged another revision.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Asset } from '../core/index.ts';
 import type { Args } from './args.ts';
 import type { Ahead } from './build-one.ts';
@@ -82,7 +82,11 @@ export function helpersOn(size: number, args: Args, argv: readonly string[], one
       });
       running.add(p);
       const [text, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
-      if (code !== 0 || changedSince(file, since)) return undefined;
+      if (
+        code !== 0 ||
+        changedSince(file, since, [dirname(args.out), args.out, join(args.out, asset)])
+      )
+        return undefined;
       return (JSON.parse(text) as { data: PartResult }).data;
     } catch {
       return undefined; // not started, or no whole envelope: the build does the part itself

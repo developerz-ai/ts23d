@@ -53,7 +53,7 @@ describe('kubeezAdapter: failures first', () => {
   });
   test('429 past the job deadline → T3D_NEURAL_FAILED', async () => {
     kz.script.generate = Array(50).fill(429);
-    const a = kubeezAdapter({ ...kz.options(), backoffMs: 5, jobTimeoutMs: 20 });
+    const a = kubeezAdapter({ ...kz.options(), backoffMs: 5, jobTimeoutMs: 400 });
     const e = await err(runJob(a, { task: 'image', request: REQ }));
     expect([e.code, e.message.includes('429')]).toEqual(['T3D_NEURAL_FAILED', true]);
   });

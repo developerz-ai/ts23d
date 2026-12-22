@@ -8,7 +8,6 @@ import http.server
 import subprocess
 import sys
 import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -28,14 +27,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
     strong = True  # an ETag that names the exact bytes
     shift = 0  # a 206 that starts this many bytes after what was asked
     slice = 0  # a 206 of at most this many bytes
-    delay = 0.0
+    unasked = False  # answers 206, from byte 0, though no range was asked for
+    etag: str | None = None  # the ETag of every file; default: one per content
+    gate: threading.Event | None = None  # a reply waits for it
 
     def do_GET(self) -> None:
         cls = type(self)
         wanted = self.headers.get("Range")
         cls.ranges.append(wanted)
         body = cls.body
+        if self.path == "/other":
+            body = bytes(reversed(body))
         etag = '"%s"' % hashlib.sha256(body).hexdigest()[:16] if cls.strong else 'W/"any"'
+        etag = cls.etag or etag
         if self.headers.get("If-Range") not in (None, etag):
             wanted = None  # another file by now: all of it (RFC 9110 13.1.5)
         start = int(wanted.removeprefix("bytes=").rstrip("-")) if wanted else 0
@@ -46,16 +50,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         start += cls.shift if wanted else 0
         rest = body[start:][: cls.slice or None] if wanted else body
-        self.send_response(206 if wanted else 200)
+        part = bool(wanted) or cls.unasked
+        self.send_response(206 if part else 200)
         self.send_header("ETag", etag)
-        if wanted:
+        if part:
             self.send_header("Content-Range", f"bytes {start}-{start + len(rest) - 1}/{len(body)}")
         self.send_header("Content-Length", str(len(rest)))
         self.end_headers()
         if cls.cut:
             cls.cut -= 1
             rest = rest[: len(rest) // 2]
-        time.sleep(cls.delay)
+        if cls.gate:
+            cls.gate.wait(30)
         self.wfile.write(rest)
 
     def log_message(self, *_: Any) -> None:
@@ -65,7 +71,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 @pytest.fixture()
 def url() -> Iterator[str]:
     Handler.body, Handler.cut, Handler.ranges, Handler.strong = BODY, 0, [], True
-    Handler.shift, Handler.slice, Handler.delay = 0, 0, 0.0
+    Handler.shift, Handler.slice, Handler.unasked = 0, 0, False
+    Handler.etag, Handler.gate = None, None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{srv.server_port}/tool"
@@ -117,6 +124,37 @@ def test_a_file_that_changed_while_the_download_was_stopped_is_not_spliced(url: 
         assert (tmp_path / name).read_bytes() == new
 
 
+def test_a_part_of_another_url_is_not_gone_on_from(url: str, tmp_path: Path) -> None:
+    """The profile moved the step to another file, and its server gives both the same ETag."""
+    Handler.etag = '"v1"'
+    c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+    half(c, step)
+    install.download(c, {**step, "url": url.replace("/tool", "/other")})
+    assert (tmp_path / "bin/tool").read_bytes() == bytes(reversed(BODY))
+
+
+def test_a_part_of_the_file_nobody_asked_for_is_not_appended(url: str, tmp_path: Path) -> None:
+    Handler.strong = False  # so the part cannot be gone on from, and all of the file is asked for
+    c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+    half(c, step)
+    Handler.unasked = True
+    with pytest.raises(install.StepError, match="where all of it was asked for"):
+        install.download(c, step)
+    assert not install.done(c, step) and not (tmp_path / "dl/t/file.part").exists()
+    Handler.unasked = False
+    install.download(c, step)
+    assert (tmp_path / "bin/tool").read_bytes() == BODY
+
+
+def test_a_file_of_another_size_than_before_is_fetched_again(url: str, tmp_path: Path) -> None:
+    Handler.etag = '"v1"'  # a server that keeps its ETag though the file grew
+    c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+    half(c, step)
+    Handler.body = bytes(reversed(BODY)) + b"more"
+    install.download(c, step)
+    assert (tmp_path / "bin/tool").read_bytes() == Handler.body
+
+
 def test_a_reply_with_another_range_than_asked_starts_the_download_again(url: str, tmp_path: Path) -> None:
     c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
     half(c, step)
@@ -140,14 +178,28 @@ def test_two_setups_at_once_take_turns(url: str, tmp_path: Path) -> None:
         '[profile]\nname = "p"\n[[step]]\nid = "t"\nkind = "download"\n'
         f'url = "{url}"\nsha256 = "{SHA}"\ndest = "bin/tool"\n'
     )
-    Handler.delay = 1.0
+    # The first download is held until the other setup says that it waits: which one comes first, and
+    # how fast, does not matter then.
+    gate = Handler.gate = threading.Event()
     cmd = [sys.executable, install.__file__, "--profile", str(profile), "--home", str(tmp_path / "home")]
     runs = [subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(2)]
-    ends = [(*r.communicate(timeout=60), r.returncode) for r in runs]
-    assert [(err, code) for _, err, code in ends] == [("", 0), ("", 0)]
+    said: list[str] = []
+
+    def read(r: subprocess.Popen[str]) -> None:
+        for line in r.stdout or ():
+            said.append(line)
+            if "another t3d setup" in line:
+                gate.set()
+
+    readers = [threading.Thread(target=read, args=(r,)) for r in runs]
+    for t in readers:
+        t.start()
+    for t in readers:
+        t.join(60)
+    assert [(r.wait(10), r.stderr and r.stderr.read()) for r in runs] == [(0, ""), (0, "")]
     assert (tmp_path / "home/bin/tool").read_bytes() == BODY
     assert Handler.ranges == [None]  # the second found it done
-    assert sum("another t3d setup" in out for out, _, _ in ends) == 1
+    assert sum("another t3d setup" in line for line in said) == 1
 
 
 def test_an_unpinned_part_nobody_can_check_is_fetched_again(url: str, tmp_path: Path) -> None:

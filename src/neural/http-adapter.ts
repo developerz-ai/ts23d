@@ -8,7 +8,7 @@
 // each time they change, so a user sees why a job is not running (D54).
 // Every request has a deadline and a byte cap (wire.ts); the whole job has its own deadline, and a
 // short outage while polling does not give it up (wirePoll). What the server says about a refusal
-// (`{ error }`) is in the error.
+// (`{ error }`) is in the error, and like all it says without the keys in `headers`.
 
 import { isNeuralTask, NEURAL_TASKS, type NeuralOutput, type NeuralTask } from '../core/index.ts';
 import {
@@ -20,7 +20,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import { serverUrl } from './credential-url.ts';
+import { sentHeaders, serverUrl } from './credential-url.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -32,6 +32,7 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
+import { withoutKeys } from './wire-body.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export interface HttpAdapterOptions {
@@ -67,11 +68,11 @@ export function waitMessage(
 
 const SHA = /^[0-9a-f]{64}$/;
 
-function modelOf(v: unknown, url: string): NeuralModelInfo {
+function modelOf(v: unknown, url: string, clean: (s: string) => string): NeuralModelInfo {
   const m = (v ?? {}) as Record<string, unknown>;
   if (typeof m['id'] !== 'string' || !isNeuralTask(m['task']))
     failed(
-      `${url}/v1/models lists ${JSON.stringify(v)}`,
+      `${url}/v1/models lists ${clean(JSON.stringify(v))}`,
       'each model needs a string id and a task from NEURAL_TASKS',
     );
   const w = m['weightsSha256'];
@@ -94,7 +95,10 @@ function outputsOf(v: unknown, url: string): NeuralOutput[] {
 }
 
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
-  const url = serverUrl(o.url, "http('http://127.0.0.1:8190')", o.headers);
+  const headers = sentHeaders(o.headers);
+  const url = serverUrl(o.url, "http('http://127.0.0.1:8190')", headers);
+  /** What the server says, as it may be logged, thrown or recorded. */
+  const clean = (said: string): string => withoutKeys(said, headers);
   const pollMs = o.pollMs ?? 1000;
   const wire = {
     backoffMs: pollMs,
@@ -102,7 +106,7 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
     quoteErrors: true,
     downFix: `start the model server at ${url} (\`t3d server start\` runs the reference one) and check its log`,
-    ...(o.headers ? { headers: o.headers } : {}),
+    headers,
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   const jobMs = o.jobTimeoutMs ?? 1_800_000;
@@ -115,7 +119,7 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
     listed ??= wireJson(wire, `${url}/v1/models`, 'list models').then((v) => {
       if (!Array.isArray(v))
         failed(`${url}/v1/models is not an array`, 'answer [{ id, task, licence }]');
-      return (v as unknown[]).map((m) => modelOf(m, url));
+      return (v as unknown[]).map((m) => modelOf(m, url, clean));
     });
     listed.catch(() => {
       listed = undefined;
@@ -133,7 +137,8 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         const b = job.inputs?.get(i.sha256);
         if (b) inputs[i.sha256] = toBase64(b);
       }
-      const posted = (await wireJson(wire, `${url}/v1/jobs`, 'submit job', {
+      const deadline = deadlineIn(jobMs);
+      const posted = (await wireJson({ ...wire, deadline }, `${url}/v1/jobs`, 'submit job', {
         contract: NEURAL_CONTRACT,
         task: job.task,
         model: model.id,
@@ -143,7 +148,6 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
       const jid = posted?.id;
       if (typeof jid !== 'string' || !/^[\w.-]+$/.test(jid))
         failed(`${url}/v1/jobs answered no job id`, 'answer { id: "<job id>" } to POST /v1/jobs');
-      const deadline = deadlineIn(jobMs);
       let told: string | undefined;
       for (;;) {
         const s = (await wirePoll(wire, `${url}/v1/jobs/${jid}`, 'poll job', deadline)) as Record<
@@ -152,23 +156,24 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         > | null;
         const status = s?.['status'];
         const waiting = waitMessage(jid, s);
-        if (waiting !== undefined && waiting !== told) onWait(`${model.id} @ ${url}: ${waiting}`);
+        if (waiting !== undefined && waiting !== told)
+          onWait(`${model.id} @ ${url}: ${clean(waiting)}`);
         told = waiting;
         if (status === 'failed')
           failed(
-            `${url} job ${jid} (${model.id}) failed: ${String(s?.['error'] ?? 'no reason given')}`,
+            `${url} job ${jid} (${model.id}) failed: ${clean(String(s?.['error'] ?? 'no reason given'))}`,
             `read the model server log for job ${jid}; check the request fits ${model.id} (vram ${model.vramGb ?? '?'} GB)`,
           );
         if (status === 'done') {
           const outputs = outputsOf(s?.['outputs'], url);
           const result = taskResult(job.task, outputs, Number(s?.['score']));
-          const server = typeof s?.['server'] === 'string' ? { server: s['server'] } : {};
+          const server = typeof s?.['server'] === 'string' ? { server: clean(s['server']) } : {};
           return { result, model, ...server };
         }
         const left = deadline.left();
         if (left <= 0)
           failed(
-            `${url} job ${jid} not done within ${jobMs} ms (status ${String(status)})`,
+            `${url} job ${jid} not done within ${jobMs} ms (status ${clean(String(status))})`,
             `raise jobTimeoutMs (now ${jobMs}) or check the server queue`,
           );
         await pause(Math.min(pollMs, left));

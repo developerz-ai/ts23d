@@ -47,6 +47,21 @@ const WIDTHS = [
   ['colors', 3],
 ] as const;
 
+/** The skin and the morph targets, where a mesh has them: `deformStamp` reads them next. */
+function checkDeform(where: string, m: Mesh): void {
+  const { joints, weights, morphs }: { joints?: unknown; weights?: unknown; morphs?: unknown } = m;
+  const bad =
+    joints !== undefined && !(joints instanceof Uint16Array)
+      ? 'joints that are not a Uint16Array'
+      : weights !== undefined && !(weights instanceof Float32Array)
+        ? 'weights that are not a Float32Array'
+        : morphs !== undefined &&
+            !(Array.isArray(morphs) && morphs.every((t) => t?.positions instanceof Float32Array))
+          ? 'morphs that are not a list of { name, positions: Float32Array }'
+          : undefined;
+  if (bad) invalid(`${where} has ${bad}`, 'let `skin` and `morph` build them');
+}
+
 function checkArrays(where: string, m: Mesh): void {
   // Positions come first in WIDTHS, so without them the loop stops there.
   const verts = ((m.positions as unknown) instanceof Float32Array ? m.positions.length : 0) / 3;
@@ -65,6 +80,7 @@ function checkArrays(where: string, m: Mesh): void {
   }
   if (!((m.indices as unknown) instanceof Uint32Array) || m.indices.length % 3 !== 0)
     invalid(`${where} has indices that are not a Uint32Array of whole triangles`, FIX);
+  checkDeform(where, m);
 }
 
 /** Word view of an attribute (a Float32Array is always 4-byte aligned). */

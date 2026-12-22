@@ -115,7 +115,9 @@ Only one plug-in is resident at a time: a job for another model unloads the curr
 GPU plug-ins run in a child process (`isolate = True`, `isolated.py`) that ends on unload: freeing
 the pipelines in-process left ~6 GB held after Pixal3D and TRELLIS.2 then ran out of memory; with
 isolation the card drops back to the desktop baseline and TRELLIS.2 after Pixal3D fits. A failing
-job (out of memory, a crashed process) unloads its plug-in so the next job starts clean.
+job (out of memory, a crashed process) unloads its plug-in so the next job starts clean. A stopping
+server ends the job at work, a load or a wait for the GPU included; a plug-in that loads inside the
+server cannot be interrupted, and keeps the GPU lease until its load returns.
 
 ## One model per machine
 
@@ -218,12 +220,15 @@ it. A job can be code (a Blender program's `script` step), so web pages are kept
 an `Origin` header is refused (403; browsers send it, `t3d` does not), a job must be posted as
 `content-type: application/json` (415), and there is no `/docs`. A result made by weights or scripts
 that changed since the server started fails its job: restart the server, which lists the new hash.
+The Blender scripts are read once at the start, and every job runs those very bytes.
 
-Programs a plug-in starts (Blender, Godot, a model's own CLI) see the server's environment without
-its credentials (names like `*_TOKEN`, `*_API_KEY`, URLs with a password; model CLIs keep
-`HF_TOKEN`), run at most `timeout_s` (per plug-in, in the profile) and end with everything they
-started, also when the server stops. Blender as a Python module (`import bpy`, no `blender` or
-`python` in the profile) runs only in its own process: `isolate = false` is refused there.
+Programs a plug-in starts (Blender, Godot, a model's own CLI) and the child processes of isolated
+plug-ins start without the server's credentials (names like `*_TOKEN`, `*_API_KEY`, URLs with a
+password; models keep `HF_TOKEN` for their weights). A program runs at most `timeout_s` (per plug-in,
+in the profile) and ends with everything it started, also when the server stops. Every Blender job
+is such a program, also with Blender as a Python module (`bpy` in the server's own environment, no
+`blender` or `python` in the profile). They all run as the server's user, who may read the server's
+own environment: start it without keys it does not need.
 
 ## Needs on the TypeScript side (not in this example)
 

@@ -4,7 +4,8 @@
 // Kubeez and Meshy endpoints and `t3d doctor`, so all accept the same URLs. `serverUrl` checks the
 // root of a server the user names (http, ComfyUI, OpenAI-compatible): it becomes the adapter's id,
 // which every record.json repeats and git keeps, so nothing secret may be in it. A refused URL is
-// never echoed: where the password sits in one that does not parse cannot be told.
+// never echoed: where the password sits in one that does not parse cannot be told. `sentHeaders`
+// takes the caller's headers once, so that the ones checked here are the ones sent.
 
 import { failed } from './wire-errors.ts';
 
@@ -23,6 +24,22 @@ export function credentialUrlProblem(url: string | undefined): string | undefine
   if (u.protocol === 'https:') return undefined;
   if (u.protocol === 'http:' && LOOPBACK.test(u.hostname)) return undefined;
   return 'is not https (plain http is accepted only for localhost, 127.0.0.1 or [::1])';
+}
+
+/** A copy of the caller's `given` headers as Fetch sends them (values trimmed), refused when Fetch
+ *  would refuse them: its error quotes the value. Checked, sent and blanked out of errors as one: a
+ *  key put into the caller's object later goes nowhere. */
+export function sentHeaders(
+  given: Readonly<Record<string, string>> = {},
+): Readonly<Record<string, string>> {
+  const sent = Object.entries(given).map(([name, value]) => [name, value.trim()] as const);
+  const bad = sent.find(([, v]) => !/^[\t\x20-\x7e\x80-\xff]*$/.test(v));
+  if (bad)
+    failed(
+      `the value of header '${bad[0]}' holds a line break or another character that no header may hold`,
+      'pass the key alone, on one line (a key read from a file often ends in a line break or a quote)',
+    );
+  return Object.fromEntries(sent);
 }
 
 /** `given` without trailing slashes, refused unless it is a plain http(s) root, and one that may

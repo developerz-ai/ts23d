@@ -230,8 +230,8 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
   a row an earlier asset of the run holds gets `<out>/<asset>/trim_sheet_*.png` and its GLBs point
   there (a line on stderr says so). `<out>/trim_sheet_owners.json` records which material each
   row of the shared sheet shows, so a later run into the same `--out` treats those rows as held:
-  it never repaints a row an earlier run's GLBs still show and keeps those texels as they are on
-  disk, so it needs no definition of their materials. Only a sheet of another `--sheet-size` has to
+  it never repaints another material's row and keeps those texels as they are on disk (an edited
+  material repaints its own row), so it needs no definition of their materials. Only a sheet of another `--sheet-size` has to
   be painted again; an asset that would need that with a material the run does not define gets its
   own sheet (D340). `--sheet embed` puts each asset's own sheet in its GLBs: the bytes then never depend on
   the run. A run of one recipe into a fresh `--out` writes what it always wrote.

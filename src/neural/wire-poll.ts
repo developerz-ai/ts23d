@@ -1,19 +1,9 @@
-// The time a whole job may take, and what must keep to it: status polls (`wirePoll`) and the
-// moment money is spent (`timeToBuy`). A poll is one request of a job that runs on without us, so an
-// outage is asked again; but neither a stalled request, nor a rate limit, nor the waits between
-// tries outlast the job's deadline.
+// A status poll is one request of a job that runs on without us: an outage is asked again, but
+// neither a stalled request, nor a rate limit, nor the waits between tries outlast the job's
+// deadline.
 
-import { type Deadline, failed, pause, type WireOptions, wireJson } from './wire.ts';
-import { isOutage } from './wire-errors.ts';
-
-/** Refuse to buy `what` once the job's time is up: its result could only wait for another run. */
-export function timeToBuy(d: Deadline, what: string, jobMs: number): void {
-  if (d.left() <= 0)
-    failed(
-      `${what}: the job's ${jobMs} ms were used up before it was sent; nothing was created`,
-      `run again, or raise jobTimeoutMs (now ${jobMs})`,
-    );
-}
+import { type Deadline, pause, type WireOptions, wireJson } from './wire.ts';
+import { isIdle, isOutage } from './wire-errors.ts';
 
 /** Times a status poll is asked before an outage counts as one. */
 const POLL_TRIES = 5;
@@ -29,18 +19,11 @@ export async function wirePoll(
 ): Promise<unknown> {
   let wait = o.backoffMs ?? 1000;
   for (let n = 1; ; n++) {
-    const left = Math.max(1, deadline.left());
-    const now = {
-      ...o,
-      timeoutMs: Math.min(o.timeoutMs, left),
-      ...(o.retryForMs === undefined ? {} : { retryForMs: Math.min(o.retryForMs, left) }),
-    };
     try {
-      return await wireJson(now, url, what);
+      return await wireJson({ ...o, deadline }, url, what);
     } catch (e) {
-      if (!isOutage(e)) throw e;
-      if (deadline.left() <= 0) return undefined;
-      if (n === POLL_TRIES) throw e;
+      if (deadline.left() <= 0 && (isOutage(e) || isIdle(e))) return undefined;
+      if (!isOutage(e) || n === POLL_TRIES) throw e;
     }
     await (o.pause ?? pause)(Math.min(wait, Math.max(0, deadline.left())));
     wait = Math.min(wait * 2, 30_000);

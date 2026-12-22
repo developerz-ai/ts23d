@@ -107,6 +107,21 @@ describe('kubeezAdapter keyRouter: failures first', () => {
     );
     expect(e instanceof Ts23dError && e.fix).toContain('out of credit');
   });
+  test('no key to be had for the create: nothing was sent, so there is nothing to look up', async () => {
+    const f = fake([402]);
+    // The router hands out one key (used for the model list) and then refuses.
+    let leases = 0;
+    const fetch: WireFetch = async (url, init) =>
+      url === `${ROUTER}/v1/leases` && leases++ > 0 ? reply(429, {}) : f.fetch(url, init);
+    const o = opts(fetch);
+    const e = await runJob(kubeezAdapter(o), { task: 'image', request: REQ }).then(
+      () => undefined,
+      (x: unknown) => x,
+    );
+    expect(String(e)).toContain('lease from pool');
+    expect(String(e)).not.toContain('may be made');
+    expect(o.pending.map.size).toBe(0);
+  });
   test('out of credits twice → T3D_NEURAL_FAILED, both keys reported, no key in the error', async () => {
     const f = fake([402, 402]);
     const e = await runJob(kubeezAdapter(opts(f.fetch)), { task: 'image', request: REQ }).then(

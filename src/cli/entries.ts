@@ -1,16 +1,25 @@
 // Which recipe files an argument names. A directory means its entries: `<dir>/<n>/<n>.ts` and
 // `<dir>/<n>.ts` (not `_*`, hidden files, `*.test.ts`, `style.ts`, `index.ts`).
 
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, type Stats, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { Ts23dError } from '../core/index.ts';
 import { closest, miss } from './suggest.ts';
 
 const SKIP = /(^[._]|\.test\.ts$|\.d\.ts$|^style\.ts$|^index\.ts$)/;
 
-/** False for a link that points nowhere too (an editor's lock file, `.#wolf.ts`). */
-export const isDir = (p: string): boolean =>
-  statSync(p, { throwIfNoEntry: false })?.isDirectory() === true;
+/** What is at `p`; undefined when nothing is, or a link that points nowhere, or `p` lies in a file. */
+export function statOf(p: string): Stats | undefined {
+  try {
+    return statSync(p); // one look: between two, a branch switch can take it away
+  } catch (e) {
+    if (['ENOENT', 'ENOTDIR'].includes(String((e as { code?: unknown }).code))) return undefined;
+    throw e;
+  }
+}
+
+/** False for an editor's lock file too (`.#wolf.ts`, a link to nowhere). */
+export const isDir = (p: string): boolean => statOf(p)?.isDirectory() === true;
 
 /** Recipe entry files under `dir`, sorted. */
 export function recipeEntries(dir: string): string[] {

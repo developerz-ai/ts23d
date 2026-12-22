@@ -2,7 +2,7 @@
 
 A three.js page that loads what `t3d build` wrote and plays it: one asset, its clips, its sockets
 and its lamp. The page reads only `index.json`, `<asset>/manifest.json` and the GLB, so it works for
-any ts23d asset. The GLBs load `trim_sheet_*.png` from the folder above them: copy `public/models` whole. It is an example to copy, not an engine.
+any ts23d asset. The GLBs load `trim_sheet_*.png` from the folder above them, or from beside them when an asset has a sheet of its own: copy `public/models` whole. It is an example to copy, not an engine.
 
 ```sh
 bun install

@@ -67,6 +67,35 @@ describe('t3d neural run pays once', () => {
   });
 });
 
+describe('t3d neural run prices the model it runs', () => {
+  it('a model listed first after the estimate is not the one that is bought', async () => {
+    const c = await coin('listed', 'taler');
+    const p = paid(5, c.neural);
+    const { image } = Object.fromEntries(p.config.neural);
+    if (!image) throw new Error('the config binds image');
+    let dear = false;
+    const ran: (string | undefined)[] = [];
+    const adapter: NeuralAdapter = {
+      ...image.adapter,
+      models: async () => {
+        const [old] = await image.adapter.models();
+        if (!old) throw new Error('the mock lists an image model');
+        return dear ? [{ ...old, id: 'dear-image' }, old] : [old];
+      },
+      estimate: () => {
+        dear = true; // the service's list moves right after the price was asked
+        return 5;
+      },
+      run: (job) => {
+        ran.push(job.model);
+        return image.adapter.run(job);
+      },
+    };
+    await neuralRun(c.file, resolveConfig({ neural: { image: adapter } }), false);
+    expect(ran).toEqual(['mock-image', 'mock-image']);
+  });
+});
+
 describe('t3d neural run follows a chain another run filled', () => {
   it('finds the request behind an output saved while it was about to send', async () => {
     const recipe = async (folder: string) => {
@@ -167,6 +196,29 @@ describe('t3d concept spends like t3d neural run', () => {
     };
     const config = resolveConfig({ neural: { image: other } });
     await expect(concept(file, config)).rejects.toThrow('estimated at 60 credits, above 50');
+    expect(p.bought).toEqual([]);
+  });
+
+  it('the model that was priced is the one that runs, whatever the service lists next', async () => {
+    const file = await brief('moving');
+    const source = join(dir, 'moving/crate/concept.ts');
+    const text = await Bun.file(source).text();
+    await Bun.write(source, text.replace('export const CONCEPT_MODEL', 'const MODEL'));
+    const free = resolveConfig({ neural: { image: mockAdapter() } });
+    expect(await conceptMain([file], { json: true, config: free })).toBe(0);
+    // The same service: its default model is the one just used, then a dear one is listed first.
+    const p = paid(30, join(dir, 'moving/crate/neural'));
+    const { image } = Object.fromEntries(p.config.neural);
+    if (!image) throw new Error('the config binds image');
+    let asked = 0;
+    const models = async () => {
+      const [old] = await image.adapter.models();
+      if (!old) throw new Error('the mock lists an image model');
+      return asked++ === 0 ? [old] : [{ ...old, id: 'dear-image' }, old];
+    };
+    const config = resolveConfig({ neural: { image: { ...image.adapter, models } } });
+    const r = await concept(file, config);
+    expect(r.images.map((i) => i.cached)).toEqual([true, true]);
     expect(p.bought).toEqual([]);
   });
 

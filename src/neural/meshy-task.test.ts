@@ -8,7 +8,7 @@ import { writeMeshGlb } from './glb-write.ts';
 import { echoIdentity, echoMismatch } from './meshy-echo.ts';
 import { FAKE_API, FAKE_CDN, fakeMeshy } from './meshy-fake.ts';
 import { meshyTasks } from './meshy-task.ts';
-import { memoryPending } from './pending-store.ts';
+import { memoryPending, type PendingStore } from './pending-store.ts';
 import { deadlineIn } from './wire.ts';
 
 const api = fakeMeshy();
@@ -145,7 +145,7 @@ describe('meshy tasks: a create is never repeated blindly', () => {
 
 describe('meshy tasks: waiting', () => {
   const busy = { status: 429, body: { message: 'NoMoreConcurrentTasks' } };
-  const slow = (o: { timeoutMs?: number; pollMs?: number } = {}) =>
+  const slow = (o: { timeoutMs?: number; pollMs?: number; pending?: PendingStore } = {}) =>
     meshyTasks({
       apiKey: 'msy_fake',
       baseUrl: FAKE_API,
@@ -155,6 +155,19 @@ describe('meshy tasks: waiting', () => {
       pending: memoryPending(),
       ...o,
     });
+
+  /** `ms` left at the first look after the create, on a clock running `rate` times as fast. Before
+   *  it nothing is short of time, however busy the machine. */
+  const afterCreate = (ms: number, rate = 1) => {
+    let from = 0;
+    return {
+      left: () => {
+        if (api.posts(PATH).length === 0) return 5000;
+        from ||= performance.now();
+        return ms - rate * (performance.now() - from);
+      },
+    };
+  };
 
   test('full task slots are waited out past the limit of one request, then one task is made', async () => {
     api.script.create = [busy, busy, busy, busy];
@@ -166,39 +179,34 @@ describe('meshy tasks: waiting', () => {
 
   test('once the caller has the error, nothing posts behind its back', async () => {
     api.script.create = Array(4).fill(busy);
-    const e = await err(slow().run(PATH, BODY, 'image-to-3d', deadlineIn(40)));
+    const e = await err(slow().run(PATH, BODY, 'image-to-3d', afterCreate(40)));
     expect(e.message).toContain('too many pending tasks');
     const posted = api.posts(PATH).length;
     await Bun.sleep(300);
     expect(api.posts(PATH).length).toBe(posted);
   });
 
-  test('a wait that would use up the deadline ends the job: no create is sent at its end', async () => {
+  test('a wait that fits but ends after the deadline: no second create, and no marker', async () => {
     // The second create would succeed, and be charged, after the caller's time was up.
     api.script.create = [busy];
-    const t = meshyTasks({
-      apiKey: 'msy_fake',
-      baseUrl: FAKE_API,
-      fetch: api.fetch,
-      backoffMs: 60,
-      pending: memoryPending(),
-    });
-    const e = await err(t.run(PATH, BODY, 'image-to-3d', deadlineIn(40)));
+    const pending = memoryPending();
+    // 20 ms are left when the wait of 15 starts, and none when it ends.
+    const e = await err(slow({ pending }).run(PATH, BODY, 'image-to-3d', afterCreate(20, 10)));
     expect(e.message).toContain('until the job deadline');
-    await Bun.sleep(100);
-    expect(api.posts(PATH).length).toBe(1);
+    expect([api.posts(PATH).length, pending.map.size]).toEqual([1, 0]);
   });
 
-  test('no create is sent once the time is up, however it was spent', async () => {
-    const late = { left: () => (api.seen.length > 0 ? -1 : 5000) }; // spent on the listing before it
-    const e = await err(slow().run(PATH, BODY, 'image-to-3d', late));
-    expect(e.message).toContain('nothing was created');
-    expect(api.posts(PATH).length).toBe(0);
+  test('time up while the marker is claimed: the create is not sent, the marker is cleared', async () => {
+    const pending = memoryPending();
+    const late = { left: () => (pending.map.size > 0 ? -1 : 5000) };
+    const e = await err(tasks(pending).run(PATH, BODY, 'image-to-3d', late));
+    expect(e.message).toContain('not sent');
+    expect([api.posts(PATH).length, pending.map.size]).toEqual([0, 0]);
   });
 
   test('a Retry-After far past the deadline does not hold the job past it', async () => {
     api.script.polls = [{ body: { status: 'IN_PROGRESS' }, retryAfter: '86400' }];
-    const e = await err(slow().run(PATH, BODY, 'image-to-3d', deadlineIn(60)));
+    const e = await err(slow().run(PATH, BODY, 'image-to-3d', afterCreate(60)));
     expect(e.message).toContain('not done within');
   });
 

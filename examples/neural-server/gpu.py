@@ -78,22 +78,28 @@ class GpuLease:
             return "unknown"
 
     def acquire(self, timeout_s: float, on_wait: Callable[[str], None] = lambda _: None, poll_s: float = 1.0) -> None:
+        """`on_wait` hears who holds it before every wait, and may raise to stop waiting."""
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
-        deadline = time.monotonic() + timeout_s
-        while True:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                who = self.holder_of()
-                if time.monotonic() >= deadline:
-                    os.close(fd)
-                    raise GpuBusy(f"gpu busy for {timeout_s:g} s: held by {who}") from None
-                on_wait(f"gpu busy: {who}")
-                time.sleep(poll_s)
+        try:
+            self._take(fd, timeout_s, on_wait, poll_s)
+        except BaseException:
+            os.close(fd)
+            raise
         os.ftruncate(fd, 0)
         os.pwrite(fd, f"pid {os.getpid()} {self.holder}\n".encode(), 0)
         self.fd = fd
+
+    def _take(self, fd: int, timeout_s: float, on_wait: Callable[[str], None], poll_s: float) -> None:
+        deadline = time.monotonic() + timeout_s
+        while True:
+            try:
+                return fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                who = self.holder_of()
+                if time.monotonic() >= deadline:
+                    raise GpuBusy(f"gpu busy for {timeout_s:g} s: held by {who}") from None
+                on_wait(f"gpu busy: {who}")
+                time.sleep(poll_s)
 
     def release(self) -> None:
         if self.fd is None:

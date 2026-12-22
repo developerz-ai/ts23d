@@ -142,6 +142,35 @@ describe('t3d build --watch', () => {
     }
   });
 
+  it('an import removed from outside the watched folders rebuilds its recipe when it is back', async () => {
+    const shared = "import { r } from '../../shared/parts/rivet.ts';\nexport const c = r;\n";
+    put('assets/crate/crate.ts', shared);
+    put('shared/parts/rivet.ts', 'export const r = 1;\n');
+    const { w, builds, watched } = harness();
+    await w.first();
+    // The file: its folder stays watched, and the file coming back is a change.
+    rmSync(join(dir, 'shared/parts/rivet.ts'));
+    w.changed([join(dir, 'shared/parts/rivet.ts')]);
+    await w.flush();
+    w.changed([put('shared/parts/rivet.ts', 'export const r = 2;\n')]);
+    await w.flush();
+    const crate = ['assets/crate/crate.ts'];
+    expect(builds.slice(1)).toEqual([crate, crate]);
+    // The whole folder: only the one above it can say that it is back.
+    rmSync(join(dir, 'shared'), { recursive: true });
+    w.changed([join(dir, 'shared/parts')]);
+    await w.flush();
+    expect(watched).toContain('');
+    put('shared/parts/rivet.ts', 'export const r = 3;\n');
+    w.changed([join(dir, 'shared')]);
+    await w.flush();
+    expect(builds.at(-1)).toEqual(crate);
+    const count = builds.length;
+    await w.flush(); // back once is one rebuild
+    expect(builds).toHaveLength(count);
+    w.close();
+  });
+
   it('a folder nothing imports from any more is let go', async () => {
     const { w, watched, closed } = harness();
     await w.first();
@@ -176,6 +205,13 @@ describe('t3d build --watch', () => {
   it('entries: <dir>/<n>/<n>.ts, never _lib, tests or style.ts', () => {
     const e = entriesOf([join(dir, 'assets')]).map((f) => f.slice(dir.length + 1));
     expect(e).toEqual(['assets/crate/crate.ts', 'assets/wolf/wolf.ts']);
+  });
+
+  it('entries: a path through a file names nothing, like one that is not there', () => {
+    const through = join(dir, 'assets/wolf/wolf.ts/legs');
+    expect(entriesOf([through])).toEqual([through]);
+    put('assets/crate/crate.ts', "import '../wolf/wolf.ts/legs.ts';\n");
+    expect(importGraph([join(dir, 'assets/crate/crate.ts')]).size).toBeGreaterThan(1);
   });
 
   it('entries: an editor lock file (a link to nowhere) and hidden files are not recipes', () => {

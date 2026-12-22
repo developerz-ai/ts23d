@@ -44,7 +44,24 @@ it('sees a file put back with an old time: a checkout or a move', async () => {
   expect(changedSince(wolf, since)).toBe(true);
 });
 
+it('sees an input that was removed: no file is left to look at', async () => {
+  for (const gone of ['neural/abc/record.json', 'neural/abc', 'tune.json']) {
+    put('assets/wolf/neural/abc/record.json');
+    put('assets/wolf/tune.json');
+    await Bun.sleep(60);
+    const since = Date.now() - 20;
+    expect([gone, changedSince(wolf, since)]).toEqual([gone, false]);
+    rmSync(join(dir, 'assets/wolf', gone), { recursive: true });
+    expect([gone, changedSince(wolf, since)]).toEqual([gone, true]);
+  }
+});
+
 it('does not mind another recipe, or what the build writes under the folder', async () => {
   expect(await saved('assets/crate/crate.ts')).toBe(false);
+  // The first build makes its --out beside the recipe: that moves the folder's own time.
+  const since = Date.now() - 20;
+  put('assets/wolf/out/wolf/sheet.png');
+  expect(changedSince(wolf, since, [join(dir, 'assets/wolf')])).toBe(false);
+  expect(changedSince(wolf, since)).toBe(true);
   expect(await saved('assets/wolf/out/wolf/lod0.glb')).toBe(false);
 });

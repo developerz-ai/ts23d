@@ -8,8 +8,9 @@ export interface Rng {
   /** Uniform in [min, max). */
   range(min: number, max: number): number;
   /**
-   * A whole number from min to max, both included: `int(1, 6)` is a die. An empty range gives min,
-   * so `list[rng.int(0, list.length - 1)]` of an empty list is undefined.
+   * A whole number from min to max, both included: `int(1, 6)` is a die. Fractional bounds are
+   * rounded inwards. `int(0, -1)` gives 0, so `list[rng.int(0, list.length - 1)]` of an empty list
+   * is undefined; bounds further apart the wrong way round throw.
    */
   int(min: number, maxInclusive: number): number;
   /** One item, each as likely; throws on an empty list. */

@@ -158,8 +158,12 @@ it('closing ends the queue too: nothing starts afterwards', async () => {
   );
   const h = oneHelper(file);
   const sent = [h.ahead(file, big('a')).findings, h.ahead(file, big('b')).findings];
-  while (!(await Bun.file(log).exists())) await Bun.sleep(20);
-  h.close();
+  try {
+    for (let i = 0; i < 500 && !(await Bun.file(log).exists()); i++) await Bun.sleep(20);
+    expect(await Bun.file(log).exists()).toBe(true);
+  } finally {
+    h.close();
+  }
   expect(await Promise.all(sent)).toEqual([undefined, undefined]);
   expect(await Bun.file(log).text()).toBe('started\n');
 }, 30_000);

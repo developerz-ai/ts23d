@@ -8,7 +8,8 @@
 //   mode 'blender' (default): a user's Blender app,
 //     blender -b --factory-startup -noaudio -t 1 --python-exit-code 3 --python ts23d_job.py -- job.json
 //   mode 'bpy': a Python that has `pip install bpy` (Blender as a module), python -I ts23d_job.py …
-// The job dir holds the inputs by sha256, job.json and the report.json the script writes last
+// The job dir holds the inputs by sha256, a copy of the scripts (the bytes the cache key names,
+// tool-scripts.ts), job.json and the report.json the script writes last
 // (`{ ok, blender, outputs: [{ file, mime }], error? }`). Supported Blender lines: the LTS ones
 // (4.5, 5.2) and the current stable release (5.3); version + script sha256 enter the cache key and
 // the record (ADR 014), so an upgrade is a cache miss, never a silent change. The library never
@@ -23,12 +24,12 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import { blenderJobArgs, blenderScriptsDir } from './blender-scripts.ts';
-import { toolExe } from './tool-home.ts';
+import { BLENDER_SCRIPTS_FIX, blenderJobArgs, blenderScriptsDir } from './blender-scripts.ts';
+import { probedTool, toolExe } from './tool-home.ts';
 import { readJobReport } from './tool-report.ts';
+import { readScripts, type ToolScripts, writeScripts } from './tool-scripts.ts';
 import {
   checkProc,
-  filesSha256,
   nodeExec,
   probeVersion,
   readOutput,
@@ -115,28 +116,32 @@ const EXT: Readonly<Record<string, string>> = {
 
 interface Report {
   readonly ok?: unknown;
+  /** The version that ran. */
+  readonly blender?: unknown;
   readonly error?: unknown;
   readonly outputs?: unknown;
 }
 
+/** A task's scripts in hash order, relative to the scripts directory. */
+const scriptsOf = (task: string): string[] => [
+  'ts23d_job.py',
+  'tasks/common.py',
+  `tasks/${task}.py`,
+  ...(task === 'blender' ? BLENDER_STEP_FILES.map((f) => `tasks/steps/${f}.py`) : []),
+];
+/** Makes `tasks` a package of the job's own; no code in it, so not part of the hash. */
+const PACKAGE = ['tasks/__init__.py', new Uint8Array()] as const;
+
 export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
   const mode = o.mode ?? 'blender';
-  // One answer for the probe and for every job: the version in the key is this executable's, also
-  // when `t3d setup tools` puts another one in place meanwhile.
-  let exe: Promise<string> | undefined;
-  const exeOf = (): Promise<string> => {
-    exe ??=
-      mode === 'bpy' ? toolExe(o.exe, BPY_PYTHON, 'python3') : Promise.resolve(o.exe ?? 'blender');
-    return exe;
-  };
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 600_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
   const lines: readonly string[] = [...BLENDER_LINES, ...(o.allowVersions ?? [])];
   const id = `blender:${mode}`;
-  const call = async (args: readonly string[], cwd?: string, ms = timeoutMs) => ({
+  const call = (exe: string, args: readonly string[], cwd?: string, ms = timeoutMs) => ({
     tool: 'blender',
-    exe: await exeOf(),
+    exe,
     args,
     exec,
     timeoutMs: ms,
@@ -144,24 +149,19 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
     setup: BLENDER_SETUP_FIX,
     ...(cwd ? { cwd } : {}),
   });
-  const scripts = (): Promise<string> => blenderScriptsDir(o.scriptsDir);
-  const scriptsOf = (dir: string, task: string): string[] => [
-    `${dir}/ts23d_job.py`,
-    `${dir}/tasks/common.py`,
-    `${dir}/tasks/${task}.py`,
-    ...(task === 'blender' ? BLENDER_STEP_FILES.map((f) => `${dir}/tasks/steps/${f}.py`) : []),
-  ];
-
-  let listed: Promise<readonly NeuralModelInfo[]> | undefined;
-  const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= (async () => {
-      const dir = await scripts(); // before Blender starts: a missing directory needs no launch
+  // The probe: one model per task (Blender's version + the task's scripts' sha256) and the very
+  // script bytes it hashed.
+  const program = probedTool(
+    'blender',
+    async () => (mode === 'bpy' ? toolExe(o.exe, BPY_PYTHON, 'python3') : (o.exe ?? 'blender')),
+    async (exe) => {
+      const dir = await blenderScriptsDir(o.scriptsDir); // a missing directory needs no launch
       const args =
         mode === 'bpy'
           ? ['-I', '-c', "import bpy; print('Blender', bpy.app.version_string)"]
           : ['--factory-startup', '-noaudio', '--version'];
       const version = await probeVersion(
-        await call(args, undefined, 120_000),
+        call(exe, args, undefined, 120_000),
         /Blender (\d+\.\d+\.\d+[^\n]*)/,
       );
       const line = /^\d+\.\d+/.exec(version)?.[0] ?? '';
@@ -170,66 +170,51 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
           `Blender ${version} is not a supported line (${lines.join(', ')})`,
           `install Blender ${BLENDER_LTS.at(-1)} LTS (or pip install bpy==${BLENDER_LTS.at(-1)}.*), or pass allowVersions: ['${line}']`,
         );
-      const out: NeuralModelInfo[] = [];
-      for (const task of BLENDER_TASKS)
-        out.push(
-          toolModel(`blender-${task}`, task, {
-            name: 'blender',
-            version,
-            licence: BLENDER_LICENCE,
-            scriptSha256: await filesSha256(scriptsOf(dir, task), 'blender'),
-          }),
-        );
-      return out;
-    })();
-    listed.catch(() => {
-      listed = exe = undefined;
-    });
-    return listed;
-  };
+      const models: NeuralModelInfo[] = [];
+      const scripts = new Map<NeuralTask, ToolScripts>();
+      for (const task of BLENDER_TASKS) {
+        const read = await readScripts(dir, scriptsOf(task), 'blender', BLENDER_SCRIPTS_FIX);
+        const scriptSha256 = read.sha256;
+        const tool = { name: 'blender', version, licence: BLENDER_LICENCE, scriptSha256 };
+        models.push(toolModel(`blender-${task}`, task, tool));
+        scripts.set(task, read);
+      }
+      return { models, scripts };
+    },
+  );
 
   return {
     id,
     tasks: BLENDER_TASKS,
-    models,
+    models: async () => (await program.fresh()).value.models,
     async run(job) {
-      const model = pickModel(id, await models(), job.task, job.model);
-      const dir = await scripts();
-      // The model's hash names the scripts of the probe: a run on edited ones must not be stored
-      // under it (a later run with these very scripts would then reuse the wrong result).
-      const sameScripts = async (): Promise<void> => {
-        if ((await filesSha256(scriptsOf(dir, job.task), 'blender')) === model.tool?.scriptSha256)
-          return;
-        listed = undefined;
-        failed(
-          `the Blender scripts in ${dir} changed while the job was prepared or run`,
-          'run it again',
-        );
-      };
+      const { exe, value, unchanged } = await program.last();
+      const model = pickModel(id, value.models, job.task, job.model);
       return withWorkdir(async (work) => {
-        const files: Record<string, string> = {};
+        const inputs: Record<string, string> = {};
         for (const i of inputsOf(job.task, job.request)) {
           const bytes = job.inputs?.get(i.sha256);
           if (!bytes) continue;
           const name = `in-${i.sha256.slice(0, 16)}.${EXT[i.mime] ?? 'bin'}`;
           await writeBytes(`${work}/${name}`, bytes);
-          files[i.sha256] = name;
+          inputs[i.sha256] = name;
         }
         const threads = threadsOf(job.request.params?.['threads']);
         const spec = {
           contract: 't3d-blender/1',
           task: job.task,
           request: fieldsOf(job.request),
-          inputs: files,
+          inputs,
           threads,
         };
         await writeBytes(`${work}/job.json`, JSON.stringify(spec));
-        const entry = `${dir}/ts23d_job.py`;
+        const files = value.scripts.get(job.task)?.files ?? [];
+        await writeScripts(`${work}/scripts`, [PACKAGE, ...files]);
+        const entry = `${work}/scripts/ts23d_job.py`;
         const args = blenderJobArgs(mode, entry, `${work}/job.json`, threads);
-        const c = await call(args, work);
-        await sameScripts();
-        const proc = await exec(c.exe, args, c);
-        await sameScripts();
+        const c = call(exe, args, work);
+        const proc = await exec(exe, args, c);
+        await unchanged();
         const { report, problem } = await readJobReport<Report>(work, maxBytes, 'blender');
         // A report that says why beats an exit code; no report at all is a failure too.
         checkProc(
@@ -245,6 +230,14 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
               ? undefined
               : `blender ${job.task}: ${String(report.error ?? 'report says not ok')}`,
         );
+        const version = model.tool?.version ?? '';
+        const ran = String(report?.blender ?? version);
+        // A bpy upgraded inside the same Python: that program's file did not change.
+        if (ran.split(' ')[0] !== version.split(' ')[0])
+          failed(
+            `blender ${job.task} ran on Blender ${ran}, not on the ${version} its cache key names`,
+            'start t3d again: it reads the version once per run',
+          );
         const outputs: NeuralOutput[] = [];
         const list = Array.isArray(report?.outputs)
           ? (report?.outputs as { file?: unknown; mime?: unknown }[])
@@ -264,7 +257,7 @@ export function blenderAdapter(o: BlenderAdapterOptions = {}): NeuralAdapter {
         return {
           result: taskResult(job.task, outputs),
           model,
-          server: `blender ${model.tool?.version ?? ''}`.trim(),
+          server: `blender ${version}`.trim(),
         };
       });
     },

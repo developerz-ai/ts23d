@@ -65,7 +65,7 @@ Write your own in a few lines: map the request to your server, return outputs as
 | `POST /v1/jobs` | `{ contract: 't3d-neural/1', task, model, request, inputs: { <sha256>: base64 } }` → `{ id }` |
 | `GET /v1/jobs/:id` | `{ status: queued \| running \| done \| failed, error?, server?, outputs?: [{ mime, data: base64 }], score? }` |
 
-Every request has a deadline (`timeoutMs`, 60 s) and a reply cap (`maxBytes`, 64 MB, checked on `content-length` and on the body); the whole job has its own deadline (`jobTimeoutMs`, 30 min). Replies must be `application/json`. HTTP errors, failed jobs and timeouts are `T3D_NEURAL_FAILED` with a fix; a reply of the wrong type, size or mime is `T3D_NEURAL_OUTPUT_INVALID`.
+Every request has a deadline (`timeoutMs`, 60 s) and a reply cap (`maxBytes`, 64 MB, checked on `content-length` and on the body); the whole job, from its `POST` on, has its own deadline (`jobTimeoutMs`, 30 min): HTTP 429 is waited out until then, and nothing is sent after it. A redirect is an error, never followed: the job and your key go to the configured address only. Replies must be `application/json`. HTTP errors, failed jobs and timeouts are `T3D_NEURAL_FAILED` with a fix; a reply of the wrong type, size or mime is `T3D_NEURAL_OUTPUT_INVALID`.
 
 ## Configure: `t3d.config.ts`
 
@@ -83,7 +83,7 @@ export const config = defineConfig({
 });
 ```
 
-Keys go in `headers`; the library never reads the environment.
+Keys go in `headers`; the library never reads the environment. The headers are copied when the adapter is made, need `https` (or this machine), and are blanked out of whatever a server says.
 
 ## The cache (ADR 014)
 

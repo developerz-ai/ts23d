@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { FACTS, itemOf } from './fixture.ts';
-import { delta, linked, measuresHtml, qualityHtml, rendersHtml, sourcesHtml } from './panels.ts';
+import {
+  delta,
+  linked,
+  measuresHtml,
+  qualityHtml,
+  rendersHtml,
+  sourcesHtml,
+  within,
+} from './panels.ts';
 
 const NONE = { ...FACTS, measures: [], sources: [], images: {} };
 
@@ -36,6 +44,7 @@ describe('measures', () => {
     expect(delta(3, 3.0001)).toBe('0.0%');
     expect(delta(3, 2.9999)).toBe('0.0%');
     expect(delta(2, 1.9)).toBe('-5.0%');
+    expect([within(1, 1.02), within(3, 2.94), within(1, 1.021)]).toEqual([true, true, false]);
   });
 });
 
@@ -45,6 +54,9 @@ test('every address in a source is a link, named by its host; the rest stays tex
       '<a href="https://b.example/q" rel="noopener">b.example</a>',
   );
   expect(linked('https://').text).toBe('https://');
+  expect(linked('https://a.example/file(name').text).toContain(
+    'href="https://a.example/file(name"',
+  );
 });
 
 test('brackets that belong to an address stay in it; the punctuation around it does not', () => {

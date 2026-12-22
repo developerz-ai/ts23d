@@ -22,8 +22,13 @@ export function delta(spec: number, measured: number): string {
   return Number(d) === 0 ? '0.0%' : `${Number(d) > 0 ? '+' : ''}${d}%`;
 }
 
-/** A web address: brackets only in pairs (`/wiki/Jupiter_(locomotive)`), no punctuation at the end. */
-const ADDRESS = /(https?:\/\/(?:[^\s()]|\([^\s()]*\))*(?:[^\s().,;:]|\([^\s()]*\)))/;
+/** Within the gate's 2 %; 1.02 against 1 is, although their difference comes out a hair larger. */
+export const within = (spec: number, measured: number): boolean =>
+  Math.abs(measured - spec) / spec <= 0.02 + 1e-9;
+
+/** A web address: a `)` only with its `(` (`/wiki/Jupiter_(locomotive)`), no punctuation at the end. */
+const ADDRESS =
+  /(https?:\/\/(?:[^\s()]|\([^\s()]*\)|\((?![^\s()]*\)))*(?:[^\s().,;:]|\([^\s()]*\)))/;
 
 /** Every web address in `text` becomes a link named by its host; the rest stays text. */
 export const linked = (text: string): Html =>
@@ -44,7 +49,7 @@ export function measuresHtml(f: MediaFacts): Html {
     (x) =>
       html`<tr><th scope="row">${x.label}</th><td>${metres(x.spec)}</td><td>${
         x.measured === null ? '–' : metres(x.measured)
-      }</td><td${x.measured !== null && Math.abs(x.measured - x.spec) / x.spec <= 0.02 && html` class="ok"`}>${
+      }</td><td${x.measured !== null && within(x.spec, x.measured) && html` class="ok"`}>${
         x.measured === null ? '–' : delta(x.spec, x.measured)
       }</td><td>${linked(x.source ?? '')}</td></tr>`,
   )}</tbody></table></div>`;

@@ -90,21 +90,6 @@ describe('blenderAdapter: failures first', () => {
     }
   });
 
-  test('scripts edited while the job runs: no result under the old script hash', async () => {
-    const scripts = mkdtempSync(join(tmpdir(), 't3d-scripts-'));
-    try {
-      cpSync(join(import.meta.dir, '../../examples/blender'), scripts, { recursive: true });
-      const f = fake(
-        `echo '# edited' >> '${join(scripts, 'tasks/cloth.py')}'\ncp "$(dirname "$0")/out.glb" "$d/output-0.glb"\nprintf '%s' '${REPORT_OK}' > "$d/report.json"`,
-      );
-      await expect(
-        runJob(blenderAdapter({ exe: f.exe, scriptsDir: scripts }), job),
-      ).rejects.toThrow(/scripts in .* changed/);
-    } finally {
-      rmSync(scripts, { recursive: true, force: true });
-    }
-  });
-
   test('a report naming a file outside the job dir is refused', async () => {
     const f = fake(
       `printf '%s' '{"ok":true,"outputs":[{"file":"../x.glb","mime":"model/gltf-binary"}]}' > "$d/report.json"`,

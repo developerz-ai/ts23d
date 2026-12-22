@@ -1,6 +1,7 @@
-// Numbers at the DSL boundary: points in metres, angles in radians or degrees, all finite. A unit
-// slip is refused only when the value cannot be meant: degrees that are π to the last digit. Radians
-// that look like degrees are not such a case (leaf 25 of a spiral of 2.4 rad per leaf is 60).
+// Numbers at the DSL boundary: points in metres, angles in radians or degrees, all finite. One unit
+// slip is refused: degrees that are a usual fraction of π to the last digit. That is a guess, so the
+// message says how to keep the value. Radians that look like degrees are never refused (leaf 25 of
+// a spiral of 2.4 rad per leaf is 60).
 
 import { Ts23dError } from './errors.ts';
 import type { Vec3 } from './vec.ts';
@@ -90,16 +91,16 @@ export function checkRadians(where: string, v: unknown): void {
 }
 
 /**
- * A finite angle in degrees. A multiple of π/12 to the last digits (`Math.PI / 6`) is refused as
- * radians; 3.14 passes, since it is also a small sway.
+ * A finite angle in degrees. A multiple of π/12 up to one turn, exact to the last digits
+ * (`Math.PI / 6`), is refused as radians; the same angle rounded (3.14) passes.
  */
 export function checkDegrees(where: string, v: unknown): void {
   checkNumber(where, v, 'give it in degrees, e.g. 90');
   const twelfths = ((v as number) * 12) / Math.PI;
   const k = Math.round(twelfths);
-  if (k !== 0 && Math.abs(twelfths - k) <= 1e-14 * Math.abs(k))
+  if (k !== 0 && Math.abs(k) <= 24 && Math.abs(twelfths - k) <= 1e-14 * Math.abs(k))
     invalid(
       `${where} is ${round(v as number)}, which is ${k * 15}° in radians`,
-      `this one takes degrees: ${k * 15}`,
+      `this one takes degrees: ${k * 15} (if you do mean ${round(v as number)}°, write that rounded number)`,
     );
 }

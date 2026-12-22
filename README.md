@@ -137,7 +137,7 @@ QA PASS means valid, not beautiful. By our own calibrated review, the best asset
 
 A finding fails the build. These run on every asset ([all gates](docs/idea/06-qa.md)):
 
-- **Structure:** every part is held up by something that stands on the ground (in water: by the main body), no slit lets light through, and no moving part cuts into another anywhere in its motion.
+- **Structure:** every part is held up by something that stands on the ground (in water: by the main body), no slit lets light through, and no moving part cuts into another anywhere in its motion. An opening or a joint you mean is declared with its reason.
 - **Size:** if you declare the real dimensions, the whole must be within 5 % and each named measure within 2 %.
 - **Cost:** triangles per LOD, draw calls if you set a cap, and no LOD heavier than the one before it.
 - **Mesh:** no NaN, no inside-out surfaces, no parts buried inside others.

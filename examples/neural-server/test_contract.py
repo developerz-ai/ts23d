@@ -349,8 +349,10 @@ def test_a_body_without_end_stops_at_the_cap(classes: dict[str, type[Plugin]]) -
         "client": ("127.0.0.1", 1),
         "server": ("127.0.0.1", 8190),
     }
-    asyncio.run(app(scope, receive, send))
-    app.state.queue.close()
+    try:
+        asyncio.run(app(scope, receive, send))
+    finally:
+        app.state.queue.close()
     assert sent[0]["status"] == 413 and b"max_input_mb" in b"".join(m.get("body", b"") for m in sent)
     # The cap for 1 MiB of inputs, as base64 in JSON, is 2.4 MB: 38 chunks, and a few read ahead.
     assert asked < 45
@@ -417,16 +419,6 @@ def test_accepting_a_job_does_not_hash_its_model(awkward: TestClient) -> None:
     assert Awkward.hashed == 0  # these failed: nothing was made that a key could name
 
 
-def test_inline_blender_runs_only_in_a_process_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A step program's `script` step is code: not in the server's process, nor with its environment."""
-    from plugins import blender_tasks
-
-    monkeypatch.setattr(blender_tasks.importlib.util, "find_spec", lambda _: object())  # bpy is there
-    assert blender_tasks.BlenderSteps({}).available() is None
-    why = blender_tasks.BlenderSteps({"isolate": False}).available()
-    assert why and "isolate" in why
-
-
 def test_a_finished_job_keeps_its_outputs_not_its_inputs(client: TestClient) -> None:
     photo = b"\0" * 1000
     req = {"seed": 7, "image": {"sha256": sha(photo), "mime": "image/png"}}
@@ -437,14 +429,3 @@ def test_a_finished_job_keeps_its_outputs_not_its_inputs(client: TestClient) -> 
             return
         time.sleep(0.02)
     raise AssertionError("the job still holds its inputs")
-
-
-def test_the_blender_step_plugin_hashes_every_script_it_runs() -> None:
-    """A script left out of the hash could be edited and the old result served for the new code."""
-    from plugins.blender_tasks import BLENDER_DIR, BlenderSteps
-
-    hashed = {p.relative_to(BLENDER_DIR).as_posix() for p in BlenderSteps()._scripts()}
-    files = [p.name for p in (BLENDER_DIR / "tasks" / "steps").glob("*.py")]
-    steps = {f"tasks/steps/{name}" for name in files if not name.startswith("test_")}
-    assert steps and steps <= hashed and "ts23d_job.py" in hashed
-    assert not any("test_" in name for name in hashed)

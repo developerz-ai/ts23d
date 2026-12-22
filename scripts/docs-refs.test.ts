@@ -139,6 +139,25 @@ describe('docs-refs: reading', () => {
     expect(linksOf('```not a fence```\n[y](qa.md)')).toEqual([{ target: 'qa.md', line: 2 }]);
   });
 
+  it.each([
+    ['nested brackets', '[x](a_(b(c(d))).md)', ['a_(b(c(d))).md']],
+    ['a link never closed is text', '[x](draft.md and so on', []],
+    ['a title after the target', '[x](a.md "A page") [y](<b c.md>)', ['a.md', 'b c.md']],
+    [
+      'unquoted, and a tag over two rows',
+      '<img src=a.png>\n<img src=\n"b.png">',
+      ['a.png', 'b.png'],
+    ],
+    [
+      'an HTML comment shows nothing',
+      '<!-- <img src="old.png">\n[x](old.md) --> [y](a.md)',
+      ['a.md'],
+    ],
+    ['a comparison is not a tag', 'a < b src=c.png and `<img src="d.png">`', []],
+  ])('links: %s', (_, text, targets) => {
+    expect(linksOf(text).map((l) => l.target)).toEqual(targets);
+  });
+
   it('paths and suggestions', () => {
     expect(resolve('docs/idea/a.md', '../../src/x.ts')).toBe('src/x.ts');
     expect(closest('assertClosd', ['box', 'assertClosed', 'assertFlush'])).toStartWith('assert');

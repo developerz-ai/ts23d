@@ -5,11 +5,14 @@
 // pins later requests to the account that served an earlier one (a generation is polled with the
 // key that created it); a pinned 429 is not reported or swapped, so the wire backs off on the same
 // key within the job deadline instead of losing a paid generation. Redirects are refused: fetch
-// would forward the key header to another origin.
+// would forward the key header to another origin. An error of the router (no key to be had) is
+// marked as one where the platform did nothing: a create it stops is not taken for a paid one.
 
+import { sentHeaders } from './credential-url.ts';
 import type { KeyLease, Lease, LeaseReportState } from './key-lease.ts';
 import { retryAfterMs, type WireFetch, type WireInit, type WireReply } from './wire.ts';
 import { readBody } from './wire-body.ts';
+import { didNothing } from './wire-errors.ts';
 
 /** Largest error body read to classify a 400, bytes. */
 const ERROR_MAX_BYTES = 64 * 1024;
@@ -48,6 +51,8 @@ export interface LeaseScope {
   pin?: string;
   /** The account the last request went out with. */
   used?: string;
+  /** The key header it carried: to blank it out of what the platform says. */
+  sent?: Readonly<Record<string, string>>;
 }
 
 export function leasedFetch(
@@ -56,12 +61,17 @@ export function leasedFetch(
   scope: LeaseScope,
   now: () => number = Date.now,
 ): WireFetch {
+  const unmoved = (e: unknown): never => {
+    throw didNothing(e);
+  };
   const send = async (url: string, init: WireInit): Promise<{ l: Lease; r: WireReply }> => {
-    const l = await lease.get(scope.pin, init.signal);
+    const l = await lease.get(scope.pin, init.signal).catch(unmoved);
     scope.used = l.accountId;
     const value = l.authScheme === 'bearer' ? `Bearer ${l.credential}` : l.credential;
-    const headers = { ...init.headers, [l.authHeader]: value };
-    return { l, r: await inner(url, { ...init, headers, redirect: 'error' }) };
+    scope.sent = sentHeaders({ [l.authHeader]: value });
+    const headers = { ...init.headers, ...scope.sent };
+    const redirect = init.redirect === 'manual' ? 'manual' : 'error';
+    return { l, r: await inner(url, { ...init, headers, redirect }) };
   };
   /** Reports a refused key; `swap` says another lease may serve the request. */
   const judge = async (
@@ -71,15 +81,12 @@ export function leasedFetch(
     const v = await verdict(s.r, now());
     if (!v.state || (v.state === 'rate_limited' && scope.pin !== undefined))
       return { swap: false, reply: v.reply };
-    await lease.report(
-      s.l,
-      {
-        state: v.state,
-        ...(v.retryAfter === undefined ? {} : { retryAfterSeconds: v.retryAfter }),
-        detail: `platform answered HTTP ${s.r.status}`,
-      },
-      init.signal,
-    );
+    const said = {
+      state: v.state,
+      ...(v.retryAfter === undefined ? {} : { retryAfterSeconds: v.retryAfter }),
+      detail: `platform answered HTTP ${s.r.status}`,
+    };
+    await lease.report(s.l, said, init.signal).catch(unmoved);
     return { swap: true, reply: v.reply };
   };
   return async (url, init) => {

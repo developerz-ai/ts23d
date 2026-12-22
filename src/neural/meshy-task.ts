@@ -11,7 +11,7 @@
 // rig can name it (`input_task_id`) instead of uploading it again.
 
 import { canonicalJson } from './adapter.ts';
-import { credentialUrlProblem } from './credential-url.ts';
+import { credentialUrlProblem, sentHeaders } from './credential-url.ts';
 import { adoptTask, type MeshyTask, taskId } from './meshy-echo.ts';
 import { meshyNet } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
@@ -30,8 +30,9 @@ import {
   wireBytes,
   wireJson,
 } from './wire.ts';
-import { outageFix } from './wire-errors.ts';
-import { timeToBuy, wirePoll } from './wire-poll.ts';
+import { withoutKeys } from './wire-body.ts';
+import { outageFix, refused } from './wire-errors.ts';
+import { wirePoll } from './wire-poll.ts';
 
 export type { MeshyTask } from './meshy-echo.ts';
 
@@ -74,11 +75,6 @@ const STATUS_FIX: Readonly<Record<number, string>> = {
 };
 /** Endpoints documented as "newest first" with no sort parameter; the rest take sort_by. */
 const UNSORTED = ['v1/rigging', 'v1/animations'];
-/** The server answered and refused: nothing was created. */
-const refused = (e: unknown): boolean => {
-  const status = httpStatus(e);
-  return status !== undefined && status < 500 && status !== 408;
-};
 /** Shortest wait between two polls when Retry-After asks for none, ms. */
 const POLL_FLOOR_MS = 250;
 
@@ -107,17 +103,18 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     pending ??= filePending(process.env);
     return pending;
   };
-  /** Authenticated calls that wait out HTTP 429 for as long as `deadline` leaves. */
+  const headers = sentHeaders({ authorization: `Bearer ${o.apiKey ?? ''}` });
+  /** Authenticated calls, none of them sent after `deadline`. */
   const wire = (deadline: Deadline) => {
     const net = meshyNet(o.fetch);
-    const api = (): WireOptions => ({
+    const api: WireOptions = {
       ...shared,
       fetch: net.fetch,
-      headers: { authorization: `Bearer ${o.apiKey ?? ''}` },
+      headers,
       statusFix: STATUS_FIX,
       quoteErrors: true,
-      retryForMs: Math.max(0, deadline.left()),
-    });
+      deadline,
+    };
     return { net, api };
   };
 
@@ -141,13 +138,13 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     /** The endpoint's newest tasks, newest first. */
     const newestTasks = async (): Promise<MeshyTask[]> => {
       const q = UNSORTED.includes(path) ? 'page_size=10' : 'page_size=10&sort_by=-created_at';
-      const got = await wireJson(api(), `${base}/${path}?${q}`, `list ${what}`).catch(busy);
+      const got = await wireJson(api, `${base}/${path}?${q}`, `list ${what}`).catch(busy);
       return (Array.isArray(got) ? got : []).filter(
         (t): t is MeshyTask => taskId((t as MeshyTask | null)?.['id']) !== undefined,
       );
     };
     const post = async (): Promise<string> => {
-      const posted = (await wireJson(api(), `${base}/${path}`, `create ${what}`, body).catch(
+      const posted = (await wireJson(api, `${base}/${path}`, `create ${what}`, body).catch(
         (e: unknown) => {
           if (refused(e)) throw e;
           return failed(
@@ -169,18 +166,14 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       store: store(),
       key,
       what: `meshy ${what}`,
-      note: async () => {
-        const newest = await newestTasks();
-        timeToBuy(deadline, `meshy ${what}`, jobMs);
-        return taskId(newest[0]?.['id']) ?? '';
-      },
+      note: async () => taskId((await newestTasks())[0]?.['id']) ?? '',
       recover: async (mark) =>
         adoptTask(await newestTasks(), mark, body, what, pendingFile(store(), key)),
       post,
       refused,
     }).catch(busy);
     for (;;) {
-      const s = (await wirePoll(api(), `${base}/${path}/${id}`, `poll ${what}`, deadline).catch(
+      const s = (await wirePoll(api, `${base}/${path}/${id}`, `poll ${what}`, deadline).catch(
         (e: unknown) => {
           // Gone, or another account's: which one cannot be told, so what was paid is not dropped.
           if (resumed && httpStatus(e) === 404)
@@ -196,7 +189,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
         dropEntry(store(), key, id);
         const reason = (s?.['task_error'] as { message?: unknown } | null)?.message;
         failed(
-          `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${String(reason ?? 'no reason given')}`,
+          `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${withoutKeys(String(reason ?? 'no reason given'), headers)}`,
           'change the input or its options (or the model), then run t3d neural run again; the same request is not retried',
         );
       }
@@ -213,7 +206,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       const left = deadline.left();
       if (left <= 0)
         failed(
-          `meshy ${what} ${id} not done within ${jobMs} ms (status ${String(status)})`,
+          `meshy ${what} ${id} not done within ${jobMs} ms (status ${withoutKeys(String(status), headers)})`,
           `run again to resume polling task ${id} (no new charge), or raise jobTimeoutMs (now ${jobMs})`,
         );
       const asked = net.retryAfterMs();
@@ -236,7 +229,8 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
         'report it to Meshy support',
       );
     const types = [png ? 'image/png' : 'model/gltf-binary', 'application/octet-stream', 'binary/'];
-    const got = await wireBytes(shared, url as string, `download ${what}`, undefined, types).catch(
+    const cdn = { ...shared, followRedirects: true };
+    const got = await wireBytes(cdn, url as string, `download ${what}`, undefined, types).catch(
       (e: unknown) => {
         if (!refused(e)) throw e;
         // A refused download = an expired signed URL, or files past retention (3 days). Which
@@ -257,8 +251,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     jobMs,
     store,
     run,
-    get: (path, what) =>
-      wireJson(wire(deadlineIn(shared.timeoutMs)).api(), `${base}/${path}`, what),
+    get: (path, what) => wireJson(wire(deadlineIn(shared.timeoutMs)).api, `${base}/${path}`, what),
     download,
     forget: (steps) => {
       for (const s of steps) dropEntry(store(), s.key, s.id);

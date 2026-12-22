@@ -70,22 +70,46 @@ export function codeOf(text: string): readonly Code[] {
   return out;
 }
 
-/** `](target)`, where a bare target may hold balanced brackets, or `](<target>)`. */
-const INLINE = /\]\(\s*(?:<([^<>]*)>|((?:[^\s()]|\((?:[^\s()]|\([^\s()]*\))*\))+))/g;
-const REFERENCE = /^\[[^\]]+\]:\s*<?([^\s>]+)/g;
-/** An HTML attribute that points somewhere; its tag may have started on an earlier row. */
-const ATTRIBUTE = /(?:^|\s)(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+const OPEN = /\]\(\s*/g;
+const REFERENCE = /^\[[^\]]+\]:[ \t]*<?([^\s>]+)/gm;
+const TAG = /<[a-z][^<>]*>/gi;
+/** An HTML attribute that points somewhere; its value may go without quotes. */
+const ATTRIBUTE = /\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi;
 
-/** Every link and image in prose, markdown or HTML; one inside a code span is text. */
+/** The target of `](target "title")` that starts at `from`; undefined when no bracket closes it. */
+function targetAt(text: string, from: number): string | undefined {
+  const angled = /^<([^<>\n]*)>/.exec(text.slice(from, from + 500))?.[1];
+  let end = from + (angled === undefined ? 0 : angled.length + 2);
+  if (angled === undefined)
+    for (let depth = 0; end < text.length && !/\s/.test(text[end] ?? ''); end++) {
+      if (text[end] === '(') depth++;
+      else if (text[end] === ')' && depth-- === 0) break;
+    }
+  const closes = /^\s*(?:"[^"]*"|'[^']*')?\s*\)/.test(text.slice(end, end + 500));
+  return closes ? (angled ?? text.slice(from, end)) : undefined;
+}
+
+/** `s` as blanks: what follows keeps its place and its line. */
+const blank = (s: string): string => s.replace(/[^\n]/g, ' ');
+
+/** Every link and image in prose, markdown or HTML; one in code or in an HTML comment is text. */
 export function linksOf(text: string): { target: string; line: number }[] {
-  return rowsOf(text)
-    .filter((r) => r.block === undefined)
-    .flatMap(({ text: row, line }) => {
-      const prose = row.replace(SPAN, (s) => ' '.repeat(s.length));
-      return [INLINE, REFERENCE, ATTRIBUTE]
-        .flatMap((re) => [...prose.matchAll(re)])
-        .map((m) => ({ target: m[1] ?? m[2] ?? '', line }));
-    });
+  const rows = text.split('\n').map(() => '');
+  for (const r of rowsOf(text))
+    if (r.block === undefined) rows[r.line - 1] = r.text.replace(SPAN, blank);
+  const prose = rows.join('\n').replace(/<!--.*?-->/gs, blank);
+  const found: { target: string; at: number }[] = [];
+  for (const m of prose.matchAll(OPEN)) {
+    const target = targetAt(prose, m.index + m[0].length);
+    if (target) found.push({ target, at: m.index });
+  }
+  for (const m of prose.matchAll(REFERENCE)) found.push({ target: m[1] ?? '', at: m.index });
+  for (const tag of prose.matchAll(TAG))
+    for (const m of tag[0].matchAll(ATTRIBUTE))
+      found.push({ target: m[1] ?? m[2] ?? m[3] ?? '', at: tag.index + m.index });
+  return found
+    .sort((a, b) => a.at - b.at)
+    .map(({ target, at }) => ({ target, line: prose.slice(0, at).split('\n').length }));
 }
 
 /** GitHub's anchor for every heading (`-1`, `-2` for repeats), and every `<a id>`. */

@@ -110,8 +110,8 @@ export const scripts: Rule = ({ file, text }, facts) =>
     return [...run, ...only];
   });
 
-/** A shell continuation is one command; same length, so an offset still finds its line. */
-const joined = (code: string): string => code.replace(/\\\n/g, '  ');
+/** A command continued on the next row is one command, as the shell reads it. */
+const joined = (code: string): string => code.replace(/\\\n/g, '');
 
 const CLI = /(?:^|[\s(`$|&;])t3d ([a-z][\w-]*)([^\n|&;)`·#]*)/g;
 
@@ -162,16 +162,15 @@ const CODE = /(T3D_[A-Z0-9]+(?:_[A-Z0-9]+)*_?)([*…<])?/g;
 export const codes: Rule = ({ file, text }, facts) =>
   [...text.matchAll(CODE)].flatMap((m) => {
     const [, named = '', family] = m;
-    const stem = family ? named : named.replace(/_$/, '');
-    if (family ? [...facts.codes].some((c) => c.startsWith(stem)) : facts.codes.has(stem))
+    if (family ? [...facts.codes].some((c) => c.startsWith(named)) : facts.codes.has(named))
       return [];
     const line = text.slice(0, m.index).split('\n').length;
-    const fix = `use one of: ${closest(stem, facts.codes)} (docs/architecture/errors.md)`;
+    const fix = `use one of: ${closest(named, facts.codes)} (docs/architecture/errors.md)`;
     return [{ file, line, message: `${m[0]} is not a code ts23d raises`, fix }];
   });
 
 const IMPORT =
-  /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
+  /import\s+(?:type\s+)?(?:(?:\*\s+as\s+)?\w+\s+from\s+|\{([^}]*)\}\s+from\s+)?['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
 
 export const imports: Rule = ({ file, text }, facts) =>
   codeOf(text).flatMap(({ code, line: first }) =>

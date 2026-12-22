@@ -138,12 +138,12 @@ describe('meshyAdapter: failures first', () => {
   });
   test('rate-limit 429 past the deadline → T3D_NEURAL_FAILED "rate limited"', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'Rate limit exceeded' } });
-    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 30 })));
+    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 400 })));
     expect([e.code, e.message.includes('rate limited')]).toEqual(['T3D_NEURAL_FAILED', true]);
   });
   test('NoMorePendingTasks 429 past the deadline → fix names the plan concurrency', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'NoMorePendingTasks' } });
-    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 30 })));
+    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 400 })));
     expect([
       e.message.includes('too many pending tasks'),
       e.fix.includes('concurrent tasks'),

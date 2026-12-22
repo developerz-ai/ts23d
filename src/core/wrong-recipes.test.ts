@@ -145,17 +145,18 @@ describe('build() refuses', () => {
   ]);
   it('an async build that fails later, without leaving its rejection unhandled', async () => {
     const loose: unknown[] = [];
-    const note = (reason: unknown): void => {
-      loose.push(reason);
-    };
+    const note = (reason: unknown): unknown => loose.push(reason);
     process.on('unhandledRejection', note);
     const late = async (): Promise<void> => {
       await null;
       throw new RangeError('late');
     };
-    expect(wrong(late)).toMatch(/is async: every part added after/);
-    await Bun.sleep(5);
-    process.off('unhandledRejection', note);
+    try {
+      expect(wrong(late)).toMatch(/is async: every part added after/);
+      await Bun.sleep(5);
+    } finally {
+      process.off('unhandledRejection', note);
+    }
     expect(loose).toEqual([]);
   });
   it('puts Math.random back, also when the build throws', () => {

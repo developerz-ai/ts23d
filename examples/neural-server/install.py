@@ -222,9 +222,15 @@ class StartAgain(Exception):
 
 def fetch(url: str, part: Path, pinned: bool) -> None:
     """Fill `part` with the file at `url`, going on from the bytes it has when they are sure to be of the
-    same file: `pinned` (its sha256 is checked afterwards), or the ETag they came with still holds."""
-    tag = part.with_name("file.etag")
-    etag = tag.read_text() if tag.exists() else ""
+    same file: `pinned` (its sha256 is checked afterwards), or this URL still has the ETag they came with."""
+    note = part.with_name("file.from")  # the URL, ETag and size the first bytes of `part` came with
+    try:
+        was = json.loads(note.read_text())
+    except (OSError, ValueError):
+        was = {}
+    if was.get("url") != url:  # an ETag tells the versions of one URL apart, not two URLs
+        was = {}
+    etag, whole = was.get("etag", ""), was.get("size")
     have = part.stat().st_size if part.exists() and (pinned or etag) else 0
     headers = {"User-Agent": "ts23d-setup"}
     if have:
@@ -236,13 +242,14 @@ def fetch(url: str, part: Path, pinned: bool) -> None:
             size = r.headers.get("Content-Length")
             if r.status == 206:
                 m = re.fullmatch(r"bytes (\d+)-\d+/(\d+)", r.headers.get("Content-Range") or "")
-                if not m or int(m[1]) != have:
+                if not have or not m or int(m[1]) != have or m[2] != (whole or m[2]):
                     raise StartAgain
                 size = m[2]
             with part.open("ab" if r.status == 206 else "wb") as f:
                 if r.status != 206:
                     new = r.headers.get("ETag") or ""
-                    tag.write_text("" if new.startswith("W/") else new)
+                    new = "" if new.startswith("W/") else new
+                    note.write_text(json.dumps({"url": url, "etag": new, "size": size}))
                 shutil.copyfileobj(r, f, 1 << 20)
                 got = f.tell()
     except urllib.error.HTTPError as e:
@@ -252,8 +259,26 @@ def fetch(url: str, part: Path, pinned: bool) -> None:
     except (OSError, http.client.HTTPException) as e:
         raise StepError(f"download {url} failed: {e}", "check the network and rerun (the download resumes)") from e
     left = int(size or got) - got
+    if left < 0:
+        raise StartAgain
     if left > 0:
         raise StepError(f"download {url} ended early, {left} bytes short", "rerun (the download resumes)")
+
+
+def fetch_whole(url: str, part: Path, pinned: bool) -> None:
+    """`fetch`, from the first byte when the server cannot go on from the ones there are."""
+    try:
+        return fetch(url, part, pinned)
+    except StartAgain:
+        part.unlink(missing_ok=True)
+    try:
+        return fetch(url, part, pinned)
+    except StartAgain:
+        part.unlink(missing_ok=True)
+        raise StepError(
+            f"download {url}: the server sent a part of the file where all of it was asked for",
+            "check the URL and any proxy in between, then rerun",
+        ) from None
 
 
 def download(c: Ctx, s: dict[str, Any]) -> None:
@@ -265,11 +290,7 @@ def download(c: Ctx, s: dict[str, Any]) -> None:
         pin = s.get("sha256")
         # A run stopped after the last byte leaves a complete part; asking for more is HTTP 416.
         if not (pin and part.exists() and sha256_file(part) == pin):
-            try:
-                fetch(s["url"], part, bool(pin))
-            except StartAgain:
-                part.unlink()
-                fetch(s["url"], part, bool(pin))
+            fetch_whole(s["url"], part, bool(pin))
         if pin and (got := sha256_file(part)) != pin:
             part.unlink()
             raise StepError(

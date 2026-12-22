@@ -16,7 +16,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import { credentialUrlProblem } from './credential-url.ts';
+import { credentialUrlProblem, sentHeaders } from './credential-url.ts';
 import { type KeyRouterOptions, keyLease, keyRouterReady } from './key-lease.ts';
 import { runGeneration } from './kubeez-job.ts';
 import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
@@ -82,8 +82,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
   checkWire(shared);
   const api = {
     ...shared,
-    headers: leased ? {} : { 'x-api-key': o.apiKey ?? '' },
-    retryForMs: jobMs,
+    headers: sentHeaders(leased ? {} : { 'x-api-key': o.apiKey ?? '' }),
     // A leased key is added below this layer, which could not blank it out of a quoted reply.
     quoteErrors: !leased,
     statusFix: {
@@ -153,7 +152,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
         {
           base,
           api: apiFor(scope),
-          download: shared,
+          download: { ...shared, followRedirects: true },
           scope,
           store: store(),
           jobMs,

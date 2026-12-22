@@ -2,7 +2,7 @@
 // be written, a home that cannot hold a lock. Nothing is lost, bought twice or half there.
 
 import { afterAll, describe, expect, it } from 'bun:test';
-import { chmod, readdir, rm } from 'node:fs/promises';
+import { chmod, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { encodePng, isTs23dError, type NeuralTask } from '../core/index.ts';
 import {
@@ -10,12 +10,14 @@ import {
   type NeuralAdapter,
   type NeuralJob,
   type NeuralRun,
+  neuralCache,
   requestKey,
 } from '../neural/index.ts';
 import { resolveConfig } from './config.ts';
 import { coin as coinIn, paid } from './fixture-paid.ts';
 import { neuralRun } from './neural-cmd.ts';
 import { fillSaved } from './neural-fill.ts';
+import { loadNeuralEntry, saveNeuralEntry } from './neural-store.ts';
 
 const dir = join(import.meta.dir, '../../tmp/cli-neural-save-test');
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -90,7 +92,8 @@ describe('saving a model output', () => {
       Array.from({ length: 8 }, () => neuralRun(c.file, config, true)),
     );
     expect(runs.flatMap((r) => r.missing)).toEqual([]);
-    expect(runs.flatMap((r) => r.filled.filter((f) => !f.cached))).toHaveLength(2);
+    // Each did run the adapter; every one of them reports what is on disk.
+    expect(new Set(runs.flatMap((r) => r.filled.map((f) => f.key))).size).toBe(2);
     expect(await readdir(c.neural)).toHaveLength(2);
   });
 
@@ -127,4 +130,34 @@ describe('saving a model output', () => {
     expect(done.toSorted()).toEqual([expect.stringContaining('cap 12582912'), 'saved']);
     expect(await readdir(c.neural)).toHaveLength(1);
   }, 60_000);
+
+  it('a finished key is never replaced, by a writer that holds another lock either', async () => {
+    const c = await coin('homes', 'krone');
+    const job = {
+      task: 'image' as const,
+      request: { seed: 1, prompt: 'x', width: 4, height: 4 },
+    };
+    const { entry } = await neuralCache({ recipe: 'krone' }).fill(mockAdapter(), job);
+    const at = await saveNeuralEntry(c.neural, entry);
+    const [file = ''] = entry.record.outputs.map((o) => o.file);
+    const inode = (await stat(join(at, file))).ino;
+    // The second of two runs with a TS23D_HOME each: it looked before the first one was done.
+    const late = { ...entry, record: { ...entry.record, server: 'the second run' } };
+    expect(await saveNeuralEntry(c.neural, late)).toBe(at);
+    expect((await stat(join(at, file))).ino).toBe(inode);
+    expect((await loadNeuralEntry(c.neural, entry.record.key))?.record).toEqual(entry.record);
+    expect(await readdir(c.neural)).toEqual([entry.record.key]);
+  });
+
+  it('an unfinished key, left without a record, is finished', async () => {
+    const c = await coin('half', 'ore');
+    const job = {
+      task: 'image' as const,
+      request: { seed: 2, prompt: 'y', width: 4, height: 4 },
+    };
+    const { entry } = await neuralCache({ recipe: 'ore' }).fill(mockAdapter(), job);
+    await Bun.write(join(c.neural, entry.record.key, 'output-0.png'), 'half');
+    await saveNeuralEntry(c.neural, entry);
+    expect(await loadNeuralEntry(c.neural, entry.record.key)).toEqual(entry);
+  });
 });

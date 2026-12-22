@@ -234,22 +234,3 @@ export async function readOutput(
     failed(`${tool} output ${path} is ${st?.size} bytes, cap ${maxBytes}`, 'raise maxBytes');
   return new Uint8Array(await readFile(path));
 }
-
-/** sha256 of files concatenated in order (a task's scripts), read from disk. */
-export async function filesSha256(paths: readonly string[], tool: string): Promise<string> {
-  const { readFile } = await import('node:fs/promises');
-  const parts: Uint8Array[] = [];
-  for (const p of paths) {
-    const b = await readFile(p).catch(() => undefined);
-    if (!b)
-      failed(`${tool} script ${p} is missing`, 'pass scriptsDir pointing at examples/blender');
-    else parts.push(new Uint8Array(b));
-  }
-  const all = new Uint8Array(parts.reduce((s, b) => s + b.length, 0));
-  let at = 0;
-  for (const b of parts) {
-    all.set(b, at);
-    at += b.length;
-  }
-  return sha256Hex(all);
-}

@@ -2,12 +2,16 @@
 // parts, the style bible), what lies beside it (tune.json, a reference mask) and its committed model
 // outputs. `--watch` rebuilds on them; a build drops a helper's result when one changed under it.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { statOf } from './entries.ts';
 
 const transpiler = new Bun.Transpiler({ loader: 'ts' });
 
-/** Relative imports of one file, resolved to absolute paths that exist. */
+/**
+ * Relative imports of one file as absolute paths. One that is not there (removed, not written yet)
+ * keeps every path it could come back at.
+ */
 function localImports(file: string): string[] {
   let src: string;
   try {
@@ -24,11 +28,10 @@ function localImports(file: string): string[] {
   return found
     .filter((i) => i.path.startsWith('.'))
     .map((i) => resolve(dirname(file), i.path))
-    .flatMap(
-      (p) =>
-        [p, `${p}.ts`, join(p, 'index.ts')].find((c) => existsSync(c) && statSync(c).isFile()) ??
-        [],
-    );
+    .flatMap((p) => {
+      const at = [p, `${p}.ts`, join(p, 'index.ts')];
+      return at.find((c) => statOf(c)?.isFile()) ?? at;
+    });
 }
 
 /** Every absolute file → the entries (absolute) whose import graph holds it. */
@@ -52,22 +55,29 @@ export function importGraph(entries: readonly string[]): Map<string, Set<string>
 export const neuralOf = (entry: string): string => join(dirname(resolve(entry)), 'neural');
 
 /**
- * Whether an input of `entry` was written at or after `since` (ms). Not seen: a file outside the
- * recipe's folder that it reads by path instead of importing it.
+ * Whether an input of `entry` was written, added or removed at or after `since` (ms). Only a folder's
+ * own time tells of a removed file; that of a folder in `written`, where this build itself writes,
+ * says nothing. Not seen either: a file outside the recipe's folder which it reads by path instead
+ * of importing it.
  */
-export function changedSince(entry: string, since: number): boolean {
+export function changedSince(
+  entry: string,
+  since: number,
+  written: readonly string[] = [],
+): boolean {
   const beside = (dir: string, deep: boolean): string[] =>
     existsSync(dir)
       ? readdirSync(dir, { recursive: deep, encoding: 'utf8' }).map((f) => join(dir, f))
       : [];
-  const files = new Set([
-    ...importGraph([entry]).keys(),
-    ...beside(dirname(resolve(entry)), false),
-    ...beside(neuralOf(entry), true),
-  ]);
-  return [...files].some((f) => {
-    const s = statSync(f, { throwIfNoEntry: false });
+  const folder = dirname(resolve(entry));
+  const neural = neuralOf(entry);
+  const files = [...importGraph([entry]).keys(), ...beside(folder, false)];
+  const own = written.map((d) => resolve(d)).includes(folder);
+  const any = [...(own ? [] : [folder]), neural, ...beside(neural, true)];
+  const changed = (path: string, folders: boolean): boolean => {
+    const s = statOf(path);
     // ctime too: a checkout or a move can bring an old mtime along.
-    return s?.isFile() === true && Math.max(s.mtimeMs, s.ctimeMs) >= since;
-  });
+    return !!s && (folders || s.isFile()) && Math.max(s.mtimeMs, s.ctimeMs) >= since;
+  };
+  return files.some((f) => changed(f, false)) || any.some((p) => changed(p, true));
 }

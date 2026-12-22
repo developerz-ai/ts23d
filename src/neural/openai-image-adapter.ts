@@ -14,7 +14,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import { serverUrl } from './credential-url.ts';
+import { sentHeaders, serverUrl } from './credential-url.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -42,7 +42,8 @@ export interface OpenAiImageOptions {
 }
 
 export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
-  const url = serverUrl(o.url, "'http://127.0.0.1:8080'", o.headers).replace(/\/v1$/, '');
+  const headers = sentHeaders(o.headers);
+  const url = serverUrl(o.url, "'http://127.0.0.1:8080'", headers).replace(/\/v1$/, '');
   const wire = {
     timeoutMs: o.timeoutMs ?? 300_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
@@ -51,7 +52,7 @@ export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
     ...(o.paid
       ? { downFix: `check ${url} and its usage page: the image may have been made and billed` }
       : {}),
-    ...(o.headers ? { headers: o.headers } : {}),
+    headers,
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   checkWire(wire);

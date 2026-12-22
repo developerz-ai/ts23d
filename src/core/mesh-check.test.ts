@@ -42,6 +42,12 @@ describe('a mesh without its arrays', () => {
     const bare = { ...tile(), positions: undefined };
     expect(wrong((ctx) => ctx.part('a', bare))).toMatch(/has no positions \|/);
   });
+  it('names a skin or a morph target that is not one', () => {
+    const add = (more: object) => wrong((ctx) => ctx.part('a', { ...tile(), ...more } as Mesh));
+    expect(add({ morphs: [null] })).toMatch(/has morphs that are not a list/);
+    expect(add({ joints: [0, 0, 0, 0] })).toMatch(/has joints that are not a Uint16Array/);
+    expect(add({ weights: [1, 0, 0, 0] })).toMatch(/has weights that are not a Float32Array/);
+  });
 });
 
 describe("a definePart's cached mesh", () => {

@@ -1,12 +1,13 @@
 // The errors of the HTTP plumbing (wire.ts) and what callers may ask about them: the HTTP status
-// behind a T3D_NEURAL_FAILED, and whether it was an outage (no reply, 5xx) that asking again may
-// cure. Kept beside the error object, not read back out of its text: a server's quoted words may
+// behind a T3D_NEURAL_FAILED, whether it was an outage (no reply, 5xx) that asking again may cure,
+// and whether it proves that the service did nothing (`refused`: a paid create may be sent again). Kept beside the error object, not read back out of its text: a server's quoted words may
 // say "HTTP 404" too, and a Meshy create misread as refused would be posted, and charged, twice.
 
 import { Ts23dError } from '../core/index.ts';
 
 const statuses = new WeakMap<object, number>();
 const outages = new WeakSet<object>();
+const idle = new WeakSet<object>();
 
 export const httpStatus = (e: unknown): number | undefined =>
   typeof e === 'object' && e !== null ? statuses.get(e) : undefined;
@@ -28,6 +29,26 @@ export function refusal(status: number, cause: string, fix: string): never {
   statuses.set(e, status);
   if (status >= 500) outages.add(e);
   throw e;
+}
+
+/** Mark `e` as the error of a request the service never acted on, and return it. */
+export function didNothing(e: unknown): unknown {
+  if (typeof e === 'object' && e !== null) idle.add(e);
+  return e;
+}
+
+/** The service never acted on the request behind `e`: it did not leave, or its key was refused. */
+export const isIdle = (e: unknown): boolean => typeof e === 'object' && e !== null && idle.has(e);
+
+/** The request was not sent: the job's time was up. */
+export function unsent(cause: string, fix: string): never {
+  throw didNothing(new Ts23dError('T3D_NEURAL_FAILED', { cause, fix }));
+}
+
+/** The request never left, or was answered with a refusal: nothing was created by it. */
+export function refused(e: unknown): boolean {
+  const status = httpStatus(e);
+  return isIdle(e) || (status !== undefined && status < 500 && status !== 408);
 }
 
 /** Nothing answered (refused, dropped, timed out). */

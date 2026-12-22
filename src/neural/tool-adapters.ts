@@ -15,7 +15,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import { toolExe } from './tool-home.ts';
+import { probedTool, toolExe } from './tool-home.ts';
 import {
   nodeExec,
   probeVersion,
@@ -55,31 +55,23 @@ function fileToolAdapter(t: FileTool, o: ToolAdapterOptions): NeuralAdapter {
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
   const maxBytes = o.maxBytes ?? DEFAULT_MAX_BYTES;
-  // One answer for the probe and for every job: the version in the key is this executable's, also
-  // when `t3d setup tools` puts another one in place meanwhile.
-  let exe: Promise<string> | undefined;
-  const base = async () => {
-    exe ??= toolExe(o.exe, `tools/bin/${t.name}`, t.name);
-    return { tool: t.name, exe: await exe, exec, maxBytes: 1 << 20 };
-  };
-  let listed: Promise<readonly NeuralModelInfo[]> | undefined;
-  const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= (async () => {
-      const call = { ...(await base()), args: t.versionArgs, timeoutMs: 60_000 };
+  const base = { tool: t.name, exec, maxBytes: 1 << 20 };
+  const program = probedTool(
+    t.name,
+    () => toolExe(o.exe, `tools/bin/${t.name}`, t.name),
+    async (exe): Promise<readonly NeuralModelInfo[]> => {
+      const call = { ...base, exe, args: t.versionArgs, timeoutMs: 60_000 };
       const version = await probeVersion(call, t.versionRe);
       return [toolModel(t.name, t.task, { name: t.name, version, licence: t.licence })];
-    })();
-    listed.catch(() => {
-      listed = exe = undefined;
-    });
-    return listed;
-  };
+    },
+  );
   return {
     id: t.name,
     tasks: [t.task],
-    models,
+    models: async () => (await program.fresh()).value,
     async run<T extends NeuralTask>(job: NeuralJob<T>) {
-      const model = pickModel(t.name, await models(), job.task, job.model);
+      const { exe, value: models, unchanged } = await program.last();
+      const model = pickModel(t.name, models, job.task, job.model);
       const [input] = inputsOf(job.task, job.request);
       const bytes = input ? job.inputs?.get(input.sha256) : undefined;
       if (!bytes) return failed(`${t.name}: the job sent no input bytes`, 'pass job.inputs');
@@ -88,7 +80,8 @@ function fileToolAdapter(t: FileTool, o: ToolAdapterOptions): NeuralAdapter {
         const outName = `out.${t.outExt}`;
         await writeBytes(`${dir}/${inName}`, bytes);
         const args = t.args(fieldsOf(job.request), inName, outName);
-        await runTool({ ...(await base()), args, cwd: dir, timeoutMs });
+        await runTool({ ...base, exe, args, cwd: dir, timeoutMs });
+        await unchanged();
         const out = await readOutput(`${dir}/${outName}`, maxBytes, t.name);
         return {
           result: taskResult(job.task, [{ bytes: out, mime: t.mime }]),

@@ -18,7 +18,7 @@ import {
   pickModel,
   taskResult,
 } from './adapter.ts';
-import { serverUrl } from './credential-url.ts';
+import { sentHeaders, serverUrl } from './credential-url.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   checkWire,
@@ -30,6 +30,7 @@ import {
   wireBytes,
   wireJson,
 } from './wire.ts';
+import { withoutKeys } from './wire-body.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export interface ComfyAdapterOptions {
@@ -104,7 +105,8 @@ interface ComfyImage {
 }
 
 export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
-  const url = serverUrl(o.url, "'http://127.0.0.1:8188'", o.headers);
+  const headers = sentHeaders(o.headers);
+  const url = serverUrl(o.url, "'http://127.0.0.1:8188'", headers);
   if (o.outputs.length === 0)
     failed('comfyAdapter has no outputs', 'name the SaveImage node ids in outputs');
   const task: NeuralTask = o.task ?? 'image';
@@ -115,7 +117,7 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
     quoteErrors: true,
     downFix: `start ComfyUI at ${url} and check its console`,
-    ...(o.headers ? { headers: o.headers } : {}),
+    headers,
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   checkWire(wire);
@@ -146,13 +148,13 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
           `the workflow asks for ${lacking.map((n) => `{{${n}}}`).join(', ')}, which the request does not give`,
           `add ${lacking.join(', ')} to the request (or its params), or write the value into the workflow`,
         );
-      const posted = (await wireJson(wire, `${url}/prompt`, 'queue prompt', {
+      const deadline = deadlineIn(jobMs);
+      const posted = (await wireJson({ ...wire, deadline }, `${url}/prompt`, 'queue prompt', {
         prompt: fillWorkflow(o.workflow, vars),
       })) as { prompt_id?: unknown } | null;
       const pid = posted?.prompt_id;
       if (typeof pid !== 'string' || !/^[\w-]+$/.test(pid))
         failed(`${url}/prompt answered no prompt_id`, 'check the workflow is in API format');
-      const deadline = deadlineIn(jobMs);
       for (;;) {
         const h = (await wirePoll(
           wire,
@@ -163,7 +165,7 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
         const entry = h?.[pid];
         if (entry?.status?.status_str === 'error')
           failed(
-            `${url} prompt ${pid} failed${nodeError(entry)}`,
+            `${url} prompt ${pid} failed${withoutKeys(nodeError(entry), headers)}`,
             `fix that node in the workflow: open it at ${url} and run it there once`,
           );
         if (entry?.outputs) {

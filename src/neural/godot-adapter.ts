@@ -16,7 +16,7 @@ import {
   taskResult,
 } from './adapter.ts';
 import { sha256Hex } from './sha256.ts';
-import { toolExe } from './tool-home.ts';
+import { probedTool, toolExe } from './tool-home.ts';
 import { readJobReport } from './tool-report.ts';
 import {
   nodeExec,
@@ -97,44 +97,30 @@ export function importerLines(
 export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
   const exec = o.exec ?? nodeExec;
   const timeoutMs = o.timeoutMs ?? 300_000;
-  // One answer for the probe and for every job: the version in the key is this executable's, also
-  // when `t3d setup tools` puts another one in place meanwhile.
-  let exe: Promise<string> | undefined;
-  const base = async () => {
-    exe ??= toolExe(o.exe, 'tools/bin/godot', 'godot');
-    return { tool: 'godot', exe: await exe, exec, maxBytes: 1 << 20 };
-  };
+  const base = { tool: 'godot', exec, maxBytes: 1 << 20 };
   const script = sha256Hex(new TextEncoder().encode(GODOT_PROJECT + CHECK_GD));
-  let listed: Promise<readonly NeuralModelInfo[]> | undefined;
-  const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= (async () => {
+  const program = probedTool(
+    'godot',
+    () => toolExe(o.exe, 'tools/bin/godot', 'godot'),
+    async (exe): Promise<readonly NeuralModelInfo[]> => {
       const version = await probeVersion(
-        { ...(await base()), args: ['--headless', '--version'], timeoutMs: 60_000 },
+        { ...base, exe, args: ['--headless', '--version'], timeoutMs: 60_000 },
         /^(\d+\.\d+(?:\.\d+)?\.[\w.]+)/m,
       );
       const [major = 0, minor = 0] = version.split('.').map(Number);
       if (major < 4 || (major === 4 && minor < 2))
         failed(`Godot ${version} has no --import`, 'use Godot 4.2 or newer (t3d setup tools)');
-      return [
-        toolModel('godot', 'engine-check', {
-          name: 'godot',
-          version,
-          licence: 'MIT',
-          scriptSha256: script,
-        }),
-      ];
-    })();
-    listed.catch(() => {
-      listed = exe = undefined;
-    });
-    return listed;
-  };
+      const tool = { name: 'godot', version, licence: 'MIT', scriptSha256: script };
+      return [toolModel('godot', 'engine-check', tool)];
+    },
+  );
   return {
     id: 'godot',
     tasks: ['engine-check'],
-    models,
+    models: async () => (await program.fresh()).value,
     async run<T extends NeuralTask>(job: NeuralJob<T>) {
-      const model = pickModel('godot', await models(), job.task, job.model);
+      const { exe, value: models, unchanged } = await program.last();
+      const model = pickModel('godot', models, job.task, job.model);
       const [input] = inputsOf(job.task, job.request);
       const bytes = input ? job.inputs?.get(input.sha256) : undefined;
       if (!bytes) return failed('godot: the job sent no GLB bytes', 'pass job.inputs');
@@ -142,7 +128,7 @@ export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
         await writeBytes(`${dir}/project.godot`, GODOT_PROJECT);
         await writeBytes(`${dir}/t3d_check.gd`, CHECK_GD);
         await writeBytes(`${dir}/asset.glb`, bytes);
-        const godot = await base();
+        const godot = { ...base, exe };
         const imported = await runTool({
           ...godot,
           args: ['--headless', '--path', dir, '--import'],
@@ -163,6 +149,7 @@ export function godotAdapter(o: GodotAdapterOptions = {}): NeuralAdapter {
           cwd: dir,
           timeoutMs,
         });
+        await unchanged();
         const { report, problem } = await readJobReport(dir, o.maxBytes ?? 1 << 20, 'godot');
         if (problem) return invalid(`godot: ${problem}`, 'run `t3d setup tools`, then run again');
         if (!report) return failed('godot wrote no report.json', 'check the asset opens in Godot');
