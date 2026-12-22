@@ -1,8 +1,8 @@
 // The tiger outdoors (world frame unless said): what a wild male carries that a sculpt does not.
 //   wear      thaw mud caked on the paws and splashed to the wrists and hocks, wet darker fur
 //             above it and along the belly fringe, the flank and breeches matted, three parallel
-//             claw rakes healed across the right shoulder, a cut across the bridge of the nose
-//             and one over the left brow (old fights with other males)
+//             claw rakes healed across the right shoulder and a cut across the bridge of the
+//             nose (old fights with other males)
 //   coat      strand cards over the painted sculpt, so the coat breaks light as fur: a short
 //             undercoat over the trunk and upper legs, long clumped guard hair on the nape,
 //             throat, chest, belly fringe, elbows and breeches (Geptner & Sludskij 1972: winter
@@ -63,14 +63,15 @@ export const WEAR: WearSpec = {
     strength: 0.6,
     width: 0.022,
   },
-  // Healed skin, hairless: pale pink against the orange, wide enough to read across a clearing.
-  scarColour: [0.62, 0.46, 0.42],
+  // Healed over: the hair grows back thin on brown skin, so a rake is a parting a shade darker and duller
+  // than the coat it crosses, stripe or orange. Pale pink skin read as chalk drawn on the shoulder.
+  scarColour: (c) => mix([c[0] * 0.72, c[1] * 0.72, c[2] * 0.72], [0.3, 0.17, 0.12], 0.4),
   scars: [
     // Three claw rakes down the right shoulder (projected along Y onto whatever faces out).
     ...[0, 1, 2].map((k) => ({
       a: [sh[0] - 0.02 - k * 0.05, -0.2, sh[2] + 0.22 - k * 0.012] as Vec3,
       b: [sh[0] - 0.16 - k * 0.05, -0.2, sh[2] - 0.02 + k * 0.01] as Vec3,
-      width: 0.011 - k * 0.0015,
+      width: 0.008 - k * 0.001,
       axis: 1 as const,
       reach: 0.12,
     })),
@@ -78,17 +79,9 @@ export const WEAR: WearSpec = {
     {
       a: headToWorld([0.22, -0.03, 0.09]),
       b: headToWorld([0.3, 0.012, 0.05]),
-      width: 0.006,
+      width: 0.004,
       axis: 2,
       reach: 0.06,
-    },
-    // Over the left brow.
-    {
-      a: headToWorld([0.19, 0.035, 0.12]),
-      b: headToWorld([0.235, 0.075, 0.1]),
-      width: 0.005,
-      axis: 2,
-      reach: 0.05,
     },
   ],
 };

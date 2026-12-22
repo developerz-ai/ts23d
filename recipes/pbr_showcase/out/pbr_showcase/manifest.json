@@ -1,7 +1,7 @@
 {
   "name": "pbr_showcase",
   "kind": "prop",
-  "description": "Test board for glTF PBR extensions: clearcoat car paint, glass, ice, water, jelly, velvet sheen, brushed anisotropy, iridescent heat tint.",
+  "description": "Test board for glTF PBR extensions, every exhibit labelled: clearcoat car paint, glass, ice, water, jelly, velvet sheen, brushed anisotropy, iridescent heat tint.",
   "tags": [
     "material",
     "test",
@@ -18,9 +18,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    14152,
-    4812,
-    1472
+    18000,
+    8376,
+    2132
   ],
   "drawCalls": [
     11,

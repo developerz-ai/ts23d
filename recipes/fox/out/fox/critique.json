@@ -1,64 +1,135 @@
 {
   "asset": "fox",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Pointed ears, long snout, black stockings, a full brush and shorter legs read unmistakably as a red fox in hero.png and SIDE.",
+      "reason": "Tall ears, narrow muzzle, black stockings and the long white-tipped brush name the fox from every view.",
       "fixes": [
-        "thinner ear shells with a sharper tip"
+        "shorten the ears a little: they are the largest thing about the head"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Legs are shorter and the chest deeper now; the trunk reads slightly heavy and barrel-deep for Vulpes vulpes.",
+      "reason": "Length, brush and leg proportions sit well beside the photographs; the ears are tall and the forehead bulges over the eyes.",
       "fixes": [
-        "slim the belly line ~5% behind the ribcage"
+        "lower the brow bulge",
+        "ears 10 % shorter and wider at the base"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The near-black peppering is gone: card ends now shade orange-brown and the coat reads as fur (hero.png, flank and back), with cream chest, black stockings and a furred brush; the ear tip is no longer a flat grey card. The ear backs are orange where a red fox has black ones, the inner ear is a flat grey cup, and the face is a smooth plane.",
+      "reason": "With the white flecks and pink frost gone the coat is one russet pile with darker guard hair, cream underside and black legs (hero.png); fur reads as fur. Ear backs and face are smooth and slightly waxy.",
       "fixes": [
-        "black ear backs and a furred inner ear instead of a flat grey cup",
-        "short fur cards on the face",
-        "fewer snow flecks on the back in the sheet views so the topline does not look frosted grey"
+        "velvet cards on the ear backs",
+        "less sheen on the face"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Whiskers and brush fur; the paws now split into toes with small dark claws and a brow ridge sits over the eye; the cheek planes are still soft.",
+      "reason": "Dense pile, clumped guard locks, brush, lidded eyes with a slit pupil, whiskers; the ear shell's rim is lumpy and a few long cards stand off the withers (raking_detail.png).",
       "fixes": [
-        "sharper cheekbone and muzzle-side planes",
-        "thin dark lip line and ear-edge fringe"
+        "smooth the ear rim",
+        "shorten the stray guard cards on the topline"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Mud is graded from dark toes up the stockings, snow lies as flecks along the topline, in the brush and now on the ear tip (hero.png), so the coat reads lived-in; the legs show no damp clumping.",
+      "score": 6,
+      "reason": "Pale clay on the paws fading up the stockings and matted flanks; removing the snow and the muzzle scar took the most obvious story with it and nothing replaced it.",
       "fixes": [
-        "damp clumped fur on the lower legs",
-        "a few matted locks on the belly fringe"
+        "damp clumps along the belly fringe",
+        "burrs or a torn lock in the brush"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 holds the outline, black legs, smooth even coat colour and the white tail tip; the switch is quiet. Small dark flecks remain on the LOD2 back and two pale slash marks show on the flank and shoulder.",
+      "score": 7,
+      "reason": "LOD2 keeps outline, stockings and tail tip with a clean russet body; a pale slash shows at the far shoulder where the leg tube enters the body, and the nose is a cone.",
       "fixes": [
-        "drop the dark speck flecks and pale slashes from the LOD2 coat"
+        "match the leg tube's first ring to the body's normal and tone",
+        "blunt the far muzzle"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean; 86.6k / 27.8k / 3.9k tris, 4 / 4 / 2 draws: LOD0 within the fur-card budget.",
+      "reason": "QA PASS at 86.6k / 27.8k / 3.9k, inside the band, no warnings.",
       "fixes": [
-        "drop LOD1 toward 20k by thinning fur cards on the belly"
+        "fewer cards under the belly where nobody looks"
       ]
     }
   },
   "renders": {
-    "hero.png": "a94c751ef20da8a1f6fbad3d1b4c324e45974f81cde70989e6e96c911bc30913",
-    "sheet.png": "e072e50a9a6a916c2328ff7a3ffe2cd15f1f56f199082d1769644f1e3687f9bd"
+    "hero.png": "31f6acebf01b751b07009e146577e4d2187a740b4842b952ff8abe7d5ddfbf85",
+    "sheet.png": "d80a104d72a0c985b61c6e22578d6b8a42bf62bb029f453cbc28eafeb29e6eee",
+    "raking.png": "2e8994fe93db059b4d17bf03b39ff78cfadd824adfd19abe2b36e1779b8482b2",
+    "raking_detail.png": "00b1f5f1e39493fbd0a08e777abd61d7a658d3853a491d056bc544b6c4815f8a",
+    "lods.png": "860bd6ca98b94a18bdc238994cf43e765fce76afa72f3ab0c0730b959d454038",
+    "silhouette.png": "20843a58fd52c183a35fbc5f56b401b749e689430c6a5aa88afb374938d685b7",
+    "value.png": "df92cb3004adb1e69d351abfc7761216cdefd24dae10717d657ac89728494767",
+    "detail.png": "837441c228f550c403d313f2e32e355186e20ccbdc6c95c9673ca58bc9d1d1e6"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.892
+      },
+      {
+        "view": "side",
+        "iou": 0.885
+      },
+      {
+        "view": "3/4",
+        "iou": 0.89
+      }
+    ],
+    "focal": {
+      "peakPart": "fur",
+      "peak": [
+        153,
+        185
+      ],
+      "focalShare": 0.006,
+      "focalArea": 0.132,
+      "top": [
+        {
+          "part": "fur",
+          "share": 0.864
+        },
+        {
+          "part": "body",
+          "share": 0.131
+        },
+        {
+          "part": "head_fur",
+          "share": 0.005
+        }
+      ],
+      "declared": [
+        "head"
+      ]
+    },
+    "rest": {
+      "share": 0.075,
+      "spread": 0.382,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": 0.196,
+      "bands": [
+        0.216,
+        0.235,
+        0.321,
+        0.349,
+        0.355
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.377,
+      "straightShare": 0.47,
+      "taper": -0.518,
+      "shape": "aggressive",
+      "declared": "friendly"
+    }
   }
 }

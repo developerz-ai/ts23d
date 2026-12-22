@@ -1,65 +1,120 @@
 {
   "asset": "rts_barracks",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Gable hall, two coned drum towers with finials, a two-slope team porch over the recessed gate and tall banners: every sheet view names it; a chimney now breaks the ridge in 3/4 REAR.",
+      "reason": "Gabled hall between two coned drum towers with a pitched porch and banners reads from every side; IoU is close to full.",
       "fixes": [
-        "a ridge cresting or a second chimney visible from SIDE so the long ridge line breaks there too"
+        "break the long eaves line with a dormer or chimney"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "16.2 x 19.0 x 11.1 m, gate 3.5 m (measure passes); windows now sit in 20 cm stone surrounds with the pane set back, so they read as openings in a thick wall; towers stylised-tall but consistent with the faction brief.",
+      "reason": "A 3.5 m gate for a 1.95 m trooper, 5.1 m eaves and storey-high windows are consistent across the sheet.",
       "fixes": [
-        "tower door steps read shallow beside the 3.5 m gate: two 0.18 m risers rather than one block"
+        "slightly taller plinth steps"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Walls read as dressed stone with per-block value and darker joints; slates are lapped courses with per-slate value, oak posts brown. The pale grey missing-slate squares are gone: a lost slate now shows dark sarking and its batten (hero.png, one at the near eave), aged slates are darker team red, and window panes are a deeper amber behind timber casements instead of lamp-bright cards. The rain runs under the sills are tinted rust-brown rather than a damp grey-green, so they read a little like rust on stone.",
+      "score": 7,
+      "reason": "Stone, oak, slate and plaster separate; the windows are six panes in a deep stone reveal, no two alike, and read as lamplit rooms instead of stickers (hero.png). Pilasters carry a stretched vertical grain.",
       "fixes": [
-        "tint the sill runs toward a cool damp grey-green (water carries dirt and algae on limestone, not rust)",
-        "a faint lichen/soot variation on the north slope so the large roof planes are not one even red"
+        "re-project the pilasters' strip"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Windows are now recessed ~18 cm in stone surrounds with a timber casement and glazing-bar cross (hero.png side and front windows show reveal shadow), plus pilasters with timber framing, tower doors and slits, slate courses, porch lamp, gable roundel. Still no string course, quoins or eaves brackets, so the wall faces between pilasters are plain coursing.",
+      "reason": "Quoins, sills, casements, a traceried oculus, lapped slates and tower joints hold in raking_detail.png; the gable plaster and long walls between bays are plain.",
       "fixes": [
-        "string course at sill height and quoins on the hall corners (walls.ts)",
-        "eaves brackets or rafter tails under the overhang"
+        "tie plates or pegs on the timber frame",
+        "a downpipe or two"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "The grey icicle streaks are gone: each sill now drops a soft run on the stones that widens as it falls (hero.png, faint brownish smudges below the front and side windows). The roof wear is no longer an even sprinkle, but the clustering mostly lands on the porch roof and the front gable corner (sheet TOP) while the main slopes read almost new, so the hall now shows less weather than before; the plinth, steps and porch still have no moss or tread wear.",
+      "reason": "Slipped and lost slates, damp foot, rain streaks and road-splashed banners; even all round, with no special trouble spots.",
       "fixes": [
-        "make the sill runs a step darker so they read at hero distance (they are now barely visible)",
-        "a lost-slate patch along the main eaves and below the chimney that reads in hero.png",
-        "moss/dirt band on the plinth on the shaded side and worn tread on the gate steps"
+        "moss on the north slope",
+        "wear at the gate threshold"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "Sheet FAR LOD2 (668 tris) keeps hall, towers, roof colour, porch, banners and amber window blocks; coursing becomes a texture but the value stays. The switch is invisible at RTS distances.",
+      "score": 6,
+      "reason": "LOD2 keeps roof, towers, porch and lit windows; the timber frame, oculus and stone courses vanish and the panes are plain amber cards.",
       "fixes": [
-        "keep the porch roof as two slopes (not a slab) at LOD2"
+        "paint the frame and oculus into the far gable",
+        "split the far window by value"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS: 34.1k / 6.4k / 664 tris, 4 / 4 / 3 draws; one trim material + team slot, LOD0/LOD1 down from 36.5k / 7.8k, LOD2 well under 1k. LOD0/LOD1 draws rose from 3 to 4 this round (likely the new window glow rule), and LOD0 is still over the 20k building band.",
+      "score": 6,
+      "reason": "QA PASS at 34.8k / 6.5k / 654, under its ratchet but still 1.7 times the building band.",
       "fixes": [
-        "find the extra draw (likely the window glow rule) and fold it back so LOD0/LOD1 are back to 3 draws",
-        "bring LOD0 toward 20k (e.g. slates as single-sided quads on a deck) and spend the savings on quoins and a string course"
+        "fewer slate triangles on the rear slope"
       ]
     }
   },
   "renders": {
-    "hero.png": "b55668314b34b8edd687fe2c01b21f93176967733bc17f580445a39ff7bd9628",
-    "sheet.png": "cec500c51369f7e9cba6295eccf64eea13573de56b3fbcb2afb38a8bd0e1bd10"
+    "hero.png": "5f0156f4c3d0e94cd9f4dd9f59d2f8d198fe9910d07655f29fd5c425e0541dd5",
+    "sheet.png": "97197e0a88d7e1ff140003d244204b4052c85e2a4d439065e9b5a94825cf45fd",
+    "raking.png": "5b0decaf2139e0380c335399521d5ce06b2b335557761ca9ac0a397880745cc2",
+    "raking_detail.png": "e85b895a081b18acbd3a372fc4a0ace8d92a4278c7d210b727e78f2590733bcf",
+    "lods.png": "5cced804a887a3743fd705a160caffd36c8eba595a689a86885eb5a2efb484f0",
+    "silhouette.png": "1d68a114c3ed6f4584a0a486d3b612c4d3442ab945ca9089a69f0bed6f3ddf7d",
+    "value.png": "4ce05ddbb44da8c6a256edacd294584bd11d8476dbc4b09a9bcaa1a44acc670f",
+    "detail.png": "6df3dfaf30c46289192c8d4cf3a7d3d53e16e466b27e3b5beb40dc40232efa27"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.982
+      },
+      {
+        "view": "side",
+        "iou": 0.988
+      },
+      {
+        "view": "3/4",
+        "iou": 0.97
+      }
+    ],
+    "focal": {
+      "peakPart": "walls",
+      "peak": [
+        300,
+        321
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "walls",
+          "share": 0.269
+        },
+        {
+          "part": "pilasters",
+          "share": 0.227
+        },
+        {
+          "part": "tower_r",
+          "share": 0.117
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.371,
+      "spread": 0.65,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.103,
+      "straightShare": 0.771,
+      "taper": 0.832,
+      "shape": "stable"
+    }
   }
 }

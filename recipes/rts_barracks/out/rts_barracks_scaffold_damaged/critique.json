@@ -1,61 +1,118 @@
 {
   "asset": "rts_barracks_scaffold_damaged",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "The scaffold stage with a deck section hanging at an angle off the front, fallen poles and a toppled pile: damage reads in FRONT and the hero while the build stage still reads.",
+      "reason": "The torn deck, leaning poles and the notch in the wall break the tidy scaffold outline.",
       "fixes": [
-        "let one standard lean out past the deck line so the damage breaks the top outline"
+        "let one bay sag"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "15.6 x 18.7 x 5.6 m; fallen poles at scaffold length; the toppled pile now mixes block sizes.",
+      "score": 7,
+      "reason": "Same bays and heights as the intact site; the hanging deck is a full board bay.",
       "fixes": [
-        "a few quarter-block chips"
+        "longer splinters on the snapped standard"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The floor is now a flagstone strip with readable joints and per-flag value (sheet TOP), no longer the camouflage slab. Walls carry per-block jitter; timber, stone and cloth stay distinct.",
+      "score": 7,
+      "reason": "Split stone, char and pine read apart; no block hangs over the breach any more.",
       "fixes": [
-        "pale fresh mortar in the joints of the top course"
+        "soot on the poles by the breach"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Hanging deck section, fallen and snapped poles, toppled pile, a scorched hole in the wall, braces, ladder and hoist.",
+      "score": 7,
+      "reason": "The hanging deck is real boards on battens and the loose pole rests on the wall's top edge; two poles and a plank cross at one point on the ground.",
       "fixes": [
-        "dangling lashings on the snapped standards"
+        "spread the fallen poles' feet",
+        "a snapped lashing"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "A black scorch patch on the wall, frayed banner hems and the knocked-down scaffold tell the story (hero.png); the mortar icicles are now soft runs that barely read; no dust fan round the toppled pile.",
+      "reason": "Blast notch, burnt stones and collapsed bay belong to one event.",
       "fixes": [
-        "pale dust fan across the flags from the toppled pile",
-        "stronger mortar runs under the top course"
+        "scorch on the deck boards"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 keeps walls (value now matched), poles, the hanging deck and the scorch; the fallen poles and debris pile drop, so the damage thins at distance.",
+      "score": 6,
+      "reason": "LOD2 keeps notch, decks and two blocks but shows the scaffold almost intact: the hanging deck and leaning poles are dropped.",
       "fixes": [
-        "keep two fallen poles and 3 debris blocks at LOD2"
+        "keep the hanging deck as one far slab"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 18.3k / 4.1k / 662 tris, 2 / 2 / 2 draws; one trim material + team slot, LOD2 well under 1k. LOD0 up ~1.2k (from 17.2k) for the stain grid, LOD1 down from 4.6k.",
+      "reason": "QA PASS at 18.8k / 3.7k / 644, inside the building band.",
       "fixes": [
-        "spend some of the LOD0 savings on the fixes above (quoins, string course, gravel) instead of more blocks"
+        "fewer rim triangles on the heap"
       ]
     }
   },
   "renders": {
-    "hero.png": "a439fca99c198bfc0a631de0d709b40b561af86bad16a554d2456e5563b6168f",
-    "sheet.png": "aa8119fcdf320cb71ad3ba5eb195ec46c31aefdf559224e0427f8f95fac8ac90"
+    "hero.png": "83edddcc31ecad1c8df7f90e69c6a16bf1042ece7ca89539418d280347ea3aed",
+    "sheet.png": "73d8846755ef225c3d645b18b4cd69b3493c1c09ac6d737a94ed42a873104466",
+    "raking.png": "012b00a0723ece89aaa3dcdeeec74b2a1e83ed5e2a0c8ae54a25c38ba688eb14",
+    "raking_detail.png": "c07f3a5bdc99918ef7e4273e37f2bed324fb8890a9e3b06a298beed2b0715d37",
+    "lods.png": "2c72dbd57091b4ab3a4d8ffa424cc3c7b563dbe56e495561c7137e1ca30a6162",
+    "silhouette.png": "e0502391b786da542f6fa36f1737ce43625a99ae67c3972d7708870d428257e7",
+    "value.png": "24250f730abe266bf6c7865b1e857efa0e3f5bff5d0270073922485822135497",
+    "detail.png": "ca8f3b9e042a2b9bdac001c69d21002d4b2db0c7fd2bffccc5d58ee5126210e4"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.758
+      },
+      {
+        "view": "side",
+        "iou": 0.817
+      },
+      {
+        "view": "3/4",
+        "iou": 0.94
+      }
+    ],
+    "focal": {
+      "peakPart": "scaffold_decks",
+      "peak": [
+        639,
+        154
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "scaffold_decks",
+          "share": 0.45
+        },
+        {
+          "part": "scaffold",
+          "share": 0.158
+        },
+        {
+          "part": "banner_r",
+          "share": 0.118
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.359,
+      "spread": 0.746,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.285,
+      "straightShare": 0.74,
+      "taper": 0.716,
+      "shape": "stable"
+    }
   }
 }

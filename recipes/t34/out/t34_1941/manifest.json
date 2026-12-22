@@ -18,9 +18,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    56920,
-    12288,
-    1416
+    70357,
+    15580,
+    1448
   ],
   "drawCalls": [
     19,
@@ -202,15 +202,15 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.0935,
-      "actual": 0.0935,
+      "target": 0.0947,
+      "actual": 0.0947,
       "eligible": "convex-edges",
-      "area": 41.7298,
+      "area": 49.8328,
       "by": {
         "t34_fittings": {
           "target": 0.12,
           "actual": 0.12,
-          "area": 14.1255
+          "area": 18.2606
         },
         "t34_hull": {
           "target": 0.08,
@@ -220,12 +220,12 @@
         "t34_turret": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 4.9585
+          "area": 8.2561
         },
         "t34_gun": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 2.2357
+          "area": 2.906
         }
       }
     },
@@ -233,19 +233,7 @@
       "target": 0.5,
       "actual": 0.5,
       "eligible": "fasteners | below-fasteners",
-      "area": 0.333,
-      "by": {
-        "t34_hull": {
-          "target": 0.5,
-          "actual": 0.5,
-          "area": 0.2658
-        },
-        "t34_turret": {
-          "target": 0.5,
-          "actual": 0.5,
-          "area": 0.0672
-        }
-      }
+      "area": 0.1772
     }
   },
   "qa": {

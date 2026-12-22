@@ -8,25 +8,7 @@
 
 import type { TerrainGrid } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
-
-/** Separable box blur of a per-point map, radius `r` points, clamped at the edges. */
-export function boxBlur(map: Float64Array, nx: number, ny: number, r: number): Float64Array {
-  const pass = (src: Float64Array, di: number, dj: number): Float64Array => {
-    const out = new Float64Array(src.length);
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        let s = 0;
-        for (let k = -r; k <= r; k++) {
-          const a = Math.min(nx - 1, Math.max(0, i + k * di));
-          const b = Math.min(ny - 1, Math.max(0, j + k * dj));
-          s += src[b * nx + a] ?? 0;
-        }
-        out[j * nx + i] = s / (2 * r + 1);
-      }
-    return out;
-  };
-  return pass(pass(map, 1, 0), 0, 1);
-}
+import { boxBlur, ramp } from '../_lib/terrain/maps.ts';
 
 /** Separable square max (`sign` 1) or min (`sign` -1) filter, radius `r` points. */
 function rank(map: Float64Array, nx: number, ny: number, r: number, sign: 1 | -1): Float64Array {
@@ -50,11 +32,6 @@ function rank(map: Float64Array, nx: number, ny: number, r: number, sign: 1 | -1
 
 /** Metres the snowline drops in a gully or couloir. */
 const HOLLOW = 120;
-
-const ramp = (a: number, b: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 export interface SnowOptions {
   /** Altitude (m) of z = 0. */

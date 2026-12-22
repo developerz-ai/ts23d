@@ -23,10 +23,8 @@ export const rts_faction = defineAsset({
     'Saltmarch Accord sample RTS faction as a compound: barracks, a wedge of three soldiers on the gate road, a light tank on its hardstand, two workers at a claimed sunstone deposit, perimeter wall, sandbags, stores; one team slot (8 liveries).',
   tags: ['rts', 'saltmarch', 'faction', 'scene', 'team-colour'],
   sources: ['recipes/rts_faction/README.md (the style guide this scene checks)'],
-  // Measured 131k / 32.9k / 3.9k: the sum of the weathered assets plus the ground (true-scale
-  // salt flat, road and ruts), the perimeter and the stores. Was 148k (D590): the figures' small
-  // forms at LOD1 rings, the tank's wheels and wear cells and the hall's slates and towers
-  // trimmed where the strategy camera never looks (D596).
+  // Measured 126k / 33.9k / 4.0k: the sum of the weathered assets plus the ground (the salt flat's
+  // ridges, road and ruts), the perimeter and the stores.
   budget: { triangles: [132000, 34000, 4600] },
   paint: TEAM_PAINT,
   variants: TEAM_VARIANTS,

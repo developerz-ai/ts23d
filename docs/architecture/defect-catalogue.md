@@ -573,6 +573,36 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D684 | The hero of `--lods 1` lost its LOD0 material when no helper ran | it was painted from the built LODs' sheet | `src/cli/build-one.test.ts` | shipped |
 | D685 | Holes ran along a sword's fuller where a cut met a corner | the cutter dropped corners lying exactly on a row border | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
 | D686 | Bark smeared round the logs at far LODs | the texture was enlarged across the grain only | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
+| D687 | The roadster's carpet showed under the car | beam width and height were swapped, and nothing looked from below | `recipes/_lib/hidden.test.ts`, used by the roadster's tests | shipped |
+| D688 | A far wheel had no visible tyre | tyre, liner and rim shared one tone | `recipes/roadster_v10/wheels/far.test.ts` | shipped |
+| D689 | T-34 wheel ribs stopped halfway and its mudguards ended in a point | pegs and single sheets stood in for castings and folded plate | `recipes/t34/shape.test.ts` | shipped |
+| D690 | Black dashes over armour paint | the `metal` paint keeps flakes at any `chips` | `recipes/_lib/finish/field.test.ts` | shipped |
+| D691 | A far track was an open hoop with loose wheels | one slab per station, and the inner wheels dropped | `recipes/tiger_1/far.test.ts`, `recipes/_lib/tracks/far-belt.test.ts` | shipped |
+| D692 | Brass hubs stuck out like pegs and the mantlet was a plain drum | the hub was 1.6 times the wheel's width | `recipes/rts_tank/gun.test.ts` | shipped |
+| D693 | Bark lay in rings round the trunks | `sweep` runs U along the limb, bark strips expect it round | `recipes/_lib/trees/bark.test.ts` | shipped |
+| D694 | Crowns were hollow, with leaves only at the tips | leaves were hung on a finished skeleton | `recipes/oak/oak.test.ts`, `recipes/pine/pine.test.ts` | shipped |
+| D695 | The palm's trunk stood above its crown | the stem was built past the bud | `recipes/palm/palm.test.ts` | shipped |
+| D696 | Roads and flat ground were drawn into streaks | V was folded per vertex on large triangles | `recipes/_lib/trees/flat-ground.test.ts`, `recipes/city_block/city_block.test.ts` | shipped |
+| D697 | Black dashes over a large hull | a chipped strip band was squeezed over metres of plate | `recipes/_lib/hull/enamel.test.ts` | shipped |
+| D698 | Painted posts were banded black and rust | materials were matched by colour after the grime | `recipes/station_halt/surfaces.test.ts`, `recipes/signal_gantry/signal_gantry.test.ts` | shipped |
+| D699 | A boxcar's road name broke at every post and brace | the lettering was laid across the frame | `recipes/boxcar/lettering.test.ts` | shipped |
+| D700 | A brick wall read as boards | the bed joint was lost in the strip's smeared edge rows | `recipes/station_halt/surfaces.test.ts` | shipped |
+| D701 | Shingles ran to the apex as wedges | one band covered a whole roof side | `recipes/water_tower/surfaces.test.ts` | shipped |
+| D702 | Terrain cut walls looked like varnished wood | one strata texture was stretched over the whole wall | `recipes/_lib/terrain/strata.test.ts` | shipped |
+| D703 | A river showed as dark blobs, or as a road | the water ribbon lay under the ground as meshed | a build check, `recipes/_lib/terrain/river-shows.ts` | shipped |
+| D704 | Far snow turned to grey fog | snow cover was averaged per far cell without a threshold | `recipes/mountain_range/mountain_range.test.ts` | shipped |
+| D705 | Crystals floated at LOD2 | they were rooted on the field, not on the far mesh | `recipes/asteroid/asteroid.test.ts` | shipped |
+| D706 | Far rocks shrank at the LOD switch | coarse cells cut the corners off | `recipes/asteroid/asteroid.test.ts`, `recipes/boulders/boulders.test.ts` | shipped |
+| D707 | Rock joints had sawtooth edges | the grooves were narrower than a mesh cell | `recipes/boulders/boulders.test.ts` | shipped |
+| D708 | Bare floor showed round a boulder's foot | the soil apron was an open ring | `recipes/boulders/boulders.test.ts` | shipped |
+| D709 | RTS figures had boxed boots and cut-off sleeves | limbs were separate cylinders | `recipes/_lib/rts/figure.test.ts` | shipped |
+| D710 | A chevron plate was a filled arrowhead | its outline crossed itself | `recipes/_lib/rts/style.test.ts` | shipped |
+| D711 | Cut crystals were flat discs and far spoil one upright slab | a single cut plane, and one box for the far heap | `recipes/rts_resource/rts_resource.test.ts` | shipped |
+| D712 | Windows stayed lit beside a burnt wall | the glow ignored the damage state | `recipes/rts_barracks/walls.test.ts` | shipped |
+| D713 | Charred beams were as pale as stone | the stone's chip wear ran over the beams | `recipes/rts_barracks/wreck.test.ts` | shipped |
+| D714 | A hall hovered in its renders | rubble was sunk 12 to 16 cm below ground, and the floor is drawn at the lowest point | `recipes/rts_barracks/ground-line.test.ts` | shipped |
+| D715 | The edge of the salt plate folded face down | its border was pushed past the next row | `recipes/rts_faction/flat.test.ts` | shipped |
+| D716 | Scars and snow on fur read as paint | fixed pale colours were laid on the coat | `recipes/wolf/wolf-coat.test.ts`, `recipes/fox/fox.test.ts`, `recipes/amur_tiger/field.test.ts` | shipped |
 | D737 | A paid create was sent after the job's time was up | the clock was not read at dispatch | `src/neural/wire.test.ts` | shipped |
 | D738 | Settling a task deleted another run's claim under the same key | read and delete were two steps | `src/neural/pending-store.test.ts` | shipped |
 | D739 | A result was cached under the version of a program that had been replaced, or the hash of an edited script | identity was not checked again at the end | `src/neural/tool-identity.test.ts`, `examples/neural-server/test_blender.py` | shipped |
@@ -609,6 +639,9 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D821 | A replaced tool with the same version passed the check | only the version was compared | `examples/neural-server/test_program.py` | shipped |
 | D833 | A build deleted a stranger's `.name.123-0.tmp` in the output folder | drafts of a killed run were known by a pattern other tools use too | `src/cli/write-file.test.ts` | shipped |
 | D834 | A header such as `x-title: image` made a model impossible to pick | every short header value counted as a credential | `src/neural/secrets.test.ts` | shipped |
+| D835 | A misspelt part name switched a hidden-part check off | a name that matched nothing passed | `recipes/_lib/hidden.test.ts` | shipped |
+| D836 | The paint-scale tests could not notice missing paint | no area on the strip counted as a share of 0 | `recipes/_lib/hull/enamel.test.ts` | shipped |
+| D837 | The Brinehound's steel team plates weighed as water in the physics export | a project strip has no density of its own | `recipes/rts_tank/gun.test.ts` | shipped |
 | D838 | A third of new seeds of the ground plants refused to build | the size guard allows 10 % and a seed's spread often passes it | `recipes/ground_cover/ground_cover.test.ts` | shipped |
 | D839 | A dogwood side shoot hung on its stem by a point for some seeds | it started too close to the far skin of the stem | `recipes/ground_cover/ground_cover.test.ts` | shipped |
 | D840 | The walker's cab door cut into the cab when it opened | its pivot sat 14 and 34 mm off the hinge pins | `recipes/walker_mech/walker_mech.test.ts` | shipped |
@@ -631,7 +664,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D885 | The street lamp's basket was invisible from outside | its triangles were wound inwards | `recipes/street_furniture/assembled.test.ts` | shipped |
 | D886 | Daylight at the lamp's joints, slats and letters that hover at LOD1 and LOD2 | neighbouring rings with other side counts or heights; contact was checked at LOD0 alone | `recipes/street_furniture/assembled.test.ts` | shipped |
 | D887 | Seed heads of a grass jumped at the LOD switch | all culms shared one random stream with their spikelets | `recipes/ground_cover/ground_cover.test.ts` | shipped |
-| D888 | A face near the border of a texture row disappeared | rows were picked with a coarser tolerance than the cut | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
+| D888 | A face at the border of a texture row disappeared, was painted twice, or took the wrong row | rows were picked and cut with different tolerances | `recipes/_lib/surface/sheet-map.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

@@ -1,63 +1,134 @@
 {
   "asset": "rts_worker",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Pick carried across the body with its head past the shoulder, red hard hat with goggles, big pack with red lid, rolled tarp and slung shovel; the legs now stand apart in an A-stance and the head is turned slightly (goggles off-centre in sheet FRONT and TOP), so the pose is less rigid. Reads \"builder\" from every view.",
+      "reason": "Hard hat, bulky pack with shovel and the pick across the body say worker from any side and cannot be mistaken for the soldier.",
       "fixes": [
-        "angle the pick head a little further out so it clears the face in FRONT"
+        "a wider brim at LOD2"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "0.8 x 0.8 x 1.8 m chunky RTS figure; hands read at 64 px; the pack with the tarp roll still reads top-heavy from 3/4 REAR.",
+      "score": 7,
+      "reason": "The same believable body as the soldier: seven heads, elbows and knees that bend, sleeves set into the shoulder; the coat hides the waist and the torso is a little tubular from the front.",
       "fixes": [
-        "pack ~10% smaller"
+        "narrow the coat at the belt",
+        "slope the shoulders more"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Olive canvas, brown leather gloves and boots, red hat, steel pack, and the face has nose, brow and moustache; canvas and leather share one roughness. The red speckle round the moustache is fainter than before (hero.png ~500,110) but a few dark-red pixels remain at the nose.",
+      "reason": "Waxed apron, canvas coat, leather gauntlets, wood and iron read apart; coat and trousers are close in value and hue, so the middle of the figure is one olive-brown block.",
       "fixes": [
-        "rougher canvas than leather (roughness contrast)",
-        "remove the remaining red specks round the moustache (clamp the transmitted sample)"
+        "trousers a step darker or bluer than the coat"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Knee pads, pocket flaps, tool belt, cable coil, canister, goggles, moustache, rolled tarp and shovel on the pack; the suit has no seams and the limbs are boxes.",
+      "reason": "Moustache, brow, ears, goggles, gauntlet cuffs, belt pouches, rolled tarp and coil are all formed; the face planes are simple and the eyes sit in shadow.",
       "fixes": [
-        "stitched seams on the suit (normal detail)",
-        "8-sided limbs with knee folds at LOD0"
+        "lighter eye whites",
+        "a chin strap on the hat"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Pale mud to the knees and darker soles still read. The hard hat blotches are gone from the dome face: the scuffs now sit along the lower rim and brim in hero.png, but sheet TOP still shows one pale blotch on the crown and the fine scratches do not read at hero distance; the pack corners are still sharp and clean.",
+      "score": 5,
+      "reason": "Dusty boots, dark knee pads and occlusion in the folds; apron and coat are almost clean for a miner and the hat's scratches are hard to find.",
       "fixes": [
-        "replace the crown blotch (sheet TOP) with a thin worn ridge line; make the brim scratches darker so they read in hero.png",
-        "dented, darker scuffed pack corners that read at hero distance"
+        "salt handprints and stains on the apron",
+        "worn edges on the pack corners"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 (360 tris) keeps hat, pack, pick and boot colour; the switch is invisible at RTS zoom.",
+      "score": 7,
+      "reason": "LOD2 keeps hat, pack lid, shovel, pick and coat skirt at 370 triangles, and the hat now has a brim and a crown; the apron's bib merges into the coat.",
       "fixes": [
-        "keep the shovel on the pack at LOD2"
+        "keep the bib's colour as a face block"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 9.8k / 2.6k / 368 tris, 3 / 3 / 2 draws; LOD0 down from 11.5k.",
+      "reason": "QA PASS at 8.1k / 2.6k / 370, two proven grips.",
       "fixes": [
-        "spend fewer LOD0 triangles on the pack box edges"
+        "drop the cable coil's inner faces"
       ]
     }
   },
   "renders": {
-    "hero.png": "55baefefefd613397c8cd8c53b18e8638994b505e8b3cc786b0def18461c063d",
-    "sheet.png": "6907b89dd0a33cb507533dc73d73d04a62024ef2269af313ace7ac5f2eb137f4"
+    "hero.png": "a42da70384fc3b8c21ca47a58a6d226fb234b8598f0db6a3de754a594816e8c5",
+    "sheet.png": "21df192706267790e5a7c0ce0ab045609f844a80797e5f829379939ee9cc42d5",
+    "raking.png": "dd626259cf10ae92807c7193560f5ea79a76f3d5d0779983c8c11b5562278200",
+    "raking_detail.png": "e3a6c10f5921785378909c7756c95a1fa40a72b7ef70ae2257164f8c5a5e73c1",
+    "lods.png": "f72ce59f869daf9571b646c8c75931bb8900bfff6747097b94870f0feb02968b",
+    "silhouette.png": "2609c8c36888deaa26bcf22323ade7089fd4280b0516b5dcd8436bd0a10498a2",
+    "value.png": "e2bc812b6edc6599f97d1269fb8ed337e3f8e4ed167da1012993b0d5ff9e277b",
+    "detail.png": "d09e737e46fbba034f02ba30c6b14b22691f9b57aa896d1971dd5c2d4f3ed707"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.863
+      },
+      {
+        "view": "side",
+        "iou": 0.861
+      },
+      {
+        "view": "3/4",
+        "iou": 0.894
+      }
+    ],
+    "focal": {
+      "peakPart": "cap",
+      "peak": [
+        404,
+        54
+      ],
+      "focalShare": 0.341,
+      "focalArea": 0.047,
+      "top": [
+        {
+          "part": "tarp_roll",
+          "share": 0.242
+        },
+        {
+          "part": "cap",
+          "share": 0.197
+        },
+        {
+          "part": "goggle_strap",
+          "share": 0.132
+        }
+      ],
+      "declared": [
+        "cap",
+        "goggles"
+      ]
+    },
+    "rest": {
+      "share": 0.225,
+      "spread": 0.601,
+      "min": 0.2
+    },
+    "grounded": {
+      "rise": 0.141,
+      "bands": [
+        0.224,
+        0.203,
+        0.25,
+        0.263,
+        0.336
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.243,
+      "straightShare": 0.508,
+      "taper": -0.052,
+      "shape": "stable",
+      "declared": "stable"
+    }
   }
 }

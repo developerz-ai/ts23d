@@ -22,8 +22,8 @@ import {
   prism,
   type RoofMeshOptions,
   ridgeHeight,
-  roof,
   roofInfo,
+  roofMesh,
   text,
   tiled,
   translate,
@@ -31,8 +31,18 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
+import { BRICK, coursed } from './brickwork.ts';
+import { canopyRoof } from './canopy.ts';
 import { faceOnly, farRoof } from './far.ts';
-import { BOARD, BOARD_SPAN, BRICK, CANOPY } from './materials.ts';
+import {
+  BOARD,
+  BOARD_BAND,
+  BOARD_NAME,
+  BOARD_SPAN,
+  JOINERY,
+  LETTER_H,
+  LETTERS,
+} from './materials.ts';
 import { slateCourses } from './slates.ts';
 import { brickWear, canopyWear, platformWear, type Shade, shade } from './wear.ts';
 
@@ -61,7 +71,6 @@ const SILL_Z = PLAT_Z + 0.85;
 
 const brick = hex('#a24f36');
 const blueBrick = hex('#3b3a44');
-const slate = hex('#4b5058');
 const coping = hex('#d9d3c4');
 const paving = hex('#9d988e');
 const chocolate = hex('#4a2d22');
@@ -74,8 +83,8 @@ const white = hex('#f2efe6');
 /** Authoring colour → material: GWR chocolate-and-cream painted timber, cast-iron columns and
  *  brackets (painted), dark iron fittings; brick, slate, stone keep their classic strips. */
 const RULES: readonly StripRule[] = [
-  { from: chocolate, strip: 'wood_painted' },
-  { from: cream, strip: 'wood_painted' },
+  { from: chocolate, strip: JOINERY },
+  { from: cream, strip: JOINERY },
   { from: iron, strip: 'iron_cast', color: hex('#8a8480') },
 ];
 
@@ -217,6 +226,9 @@ function lampPost(lod: Lod): { post: Mesh; glass: Mesh } {
   return { post: merge(post), glass: glassM };
 }
 
+/** Foot of the lettered band on the 1.35–2.30 m board. */
+const BOARD_FOOT = 1.395;
+
 /** Running-in board: two posts and a black board lettered in white, facing +X. */
 function nameBoard(name: string, lod: Lod): Mesh {
   const out: Mesh[] = [];
@@ -227,12 +239,13 @@ function nameBoard(name: string, lod: Lod): Mesh {
     out.push(box({ size: [0.1, 5.1, 0.06], at: [0.1, 0, 2.3], color: cream, strip: 'wood' })); // capping
     out.push(
       text(name, {
-        origin: [0.14, 0, 1.54],
-        height: 0.56,
+        origin: [0.1395, 0, BOARD_FOOT + (BOARD_BAND - LETTER_H) / 2],
+        height: LETTER_H,
         color: white,
         align: 'centre',
-        font: 'block',
-        maxWidth: 4.7,
+        ...LETTERS,
+        segments: lod === 0 ? 2 : 1,
+        maxWidth: BOARD_SPAN - 0.1,
       }),
     );
   }
@@ -240,12 +253,11 @@ function nameBoard(name: string, lod: Lod): Mesh {
   else
     out.push(
       tiled({
-        origin: [0.141, -BOARD_SPAN / 2, 1.55],
+        origin: [0.141, -BOARD_SPAN / 2, BOARD_FOOT],
         u: [0, BOARD_SPAN, 0],
-        v: [0, 0, 0.55],
+        v: [0, 0, BOARD_BAND],
         color: [1, 1, 1],
         strip: BOARD,
-        vMetres: 0.56,
       }),
     );
   return merge(out);
@@ -256,13 +268,17 @@ function nameBoard(name: string, lod: Lod): Mesh {
  * ends pierce the wall face), brick-coloured at its foot `z0`, dark under the sill at `z1`.
  */
 function sillStain(x: number, y: number, z0: number, z1: number): Mesh {
-  const m = box({
-    size: [0.056, 0.9, z1 - z0],
-    at: [x - 0.022, y, z0],
-    color: brick,
-    strip: BRICK,
-    omit: ['top', 'bottom', 'back'],
-  });
+  const m = mass(
+    {
+      size: [0.056, 0.9, z1 - z0],
+      at: [x - 0.022, y, z0],
+      color: brick,
+      strip: BRICK,
+      omit: ['top', 'bottom', 'back'],
+      courseOrigin: PLAT_Z,
+    },
+    1,
+  );
   const colors = new Float32Array(m.colors);
   const damp: Vec3 = [0.07, 0.05, 0.04];
   for (let i = 0; i < m.positions.length / 3; i++) {
@@ -347,7 +363,11 @@ export const station_halt = defineAsset({
       },
     ],
   },
-  budget: { triangles: [10500, 5800, 550] },
+  // Band 60k / 10k / 800. The canopy's glazing bars, brick in five-course rows and the lettering cut
+  // from letter shapes took LOD0 and LOD1 past the first budget (10.5k, 5.8k).
+  budget: { triangles: [11500, 6200, 550] },
+  // Project strips all weigh as `custom`: brick here; the canopy and its columns set their own.
+  physics: { density: { custom: 1900 } },
   // A little lower than the default orbit: the sooted canopy soffit and valance show under the
   // eaves, and the platform edge runs into the frame.
   hero: { azDeg: -35, elDeg: 12 },
@@ -356,7 +376,10 @@ export const station_halt = defineAsset({
   build(ctx) {
     const lod = ctx.lod;
     const bevel = ctx.pick([0.015, 0.008, 0]);
-    const dirt = (m: Mesh): Mesh => grime(m, { ground: PLAT_Z + 0.7, groundStrength: 0.3 });
+    // Rules match by exact colour, so materials go on before any wear: a darkened foot stayed on
+    // the plain strip and its triangles ran through every strip between the two.
+    const dirt = (m: Mesh): Mesh =>
+      grime(restrip(m, RULES), { ground: PLAT_Z + 0.7, groundStrength: 0.3 });
     const weather = weatherer(ctx.rng.fork('weather'));
     /** Every part through the material library, its own wear story, then dust on top faces and
      *  ground splash. */
@@ -370,7 +393,7 @@ export const station_halt = defineAsset({
         ctx.part(name, null, o);
         return;
       }
-      const mat = restrip(m, RULES);
+      const mat = coursed(restrip(m, RULES));
       ctx.part(
         name,
         weather(wear ? shade(mat, wear) : mat, { dust: 0.2, mud: 0.5, mudStrength: 0.45 }),
@@ -388,7 +411,7 @@ export const station_halt = defineAsset({
           strip: BRICK,
           omit: ['bottom', 'top'],
         },
-        lod,
+        lod === 2 ? 1 : lod,
       ),
       // Flagstone paving at true scale (courses run across the platform), on an 8 cm slab edge.
       box({
@@ -470,25 +493,33 @@ export const station_halt = defineAsset({
           lod,
         ),
       );
-      // Eaves band: four closed brick courses laid against the walls (inner face 2 mm off the
+      // Eaves band: two closed brick courses laid against the walls (inner face 2 mm off the
       // brick, 3 cm proud), so the band bears on the wall over a face instead of hovering 3 cm out.
       const bz = EAVE_Z - 0.32;
       const bandX = B_X1 - B_X0 + 0.06;
       const bandY = 2 * B_Y + 0.06;
       for (const s of [-1, 1])
         bw.push(
-          box({
-            size: [bandX, 0.028, 0.15],
-            at: [(B_X0 + B_X1) / 2, s * (B_Y + 0.016), bz],
-            color: blueBrick,
-            strip: BRICK,
-          }),
-          box({
-            size: [0.028, bandY, 0.15],
-            at: [s > 0 ? B_X1 + 0.016 : B_X0 - 0.016, 0, bz],
-            color: blueBrick,
-            strip: BRICK,
-          }),
+          mass(
+            {
+              size: [bandX, 0.028, 0.15],
+              at: [(B_X0 + B_X1) / 2, s * (B_Y + 0.016), bz],
+              color: blueBrick,
+              strip: BRICK,
+              courseOrigin: bz,
+            },
+            1,
+          ),
+          mass(
+            {
+              size: [0.028, bandY, 0.15],
+              at: [s > 0 ? B_X1 + 0.016 : B_X0 - 0.016, 0, bz],
+              color: blueBrick,
+              strip: BRICK,
+              courseOrigin: bz,
+            },
+            1,
+          ),
         );
     }
     if (lod === 0)
@@ -564,8 +595,8 @@ export const station_halt = defineAsset({
 
     // ---- roof with stacks; smoke from both pots.
     // Far: the bare slopes with the gables' brick at true scale (far.ts).
-    if (lod === 2) ctx.part('roof', farRoof(ROOF, B_Y));
-    const info = lod === 2 ? roofInfo(ROOF) : roof(ctx, { ...ROOF, name: 'roof' });
+    ctx.part('roof', coursed(lod === 2 ? farRoof(ROOF, BRICK, B_Y) : roofMesh(ROOF, lod)));
+    const info = roofInfo(ROOF);
     if (lod < 2)
       part(
         'roof_slates',
@@ -596,20 +627,17 @@ export const station_halt = defineAsset({
       });
     });
 
-    // ---- canopy: sloped deck (slate-grey sheet over a boarded cream soffit), valance, columns.
+    // ---- canopy: corrugated sheets and a glazed band (canopy.ts), valance, columns.
     const cn: Mesh[] = [
-      prism({
-        profile: [
-          [B_X1, CAN_Z_WALL + 0.1],
-          [CAN_X1, CAN_Z_FRONT + 0.06],
-          [CAN_X1, CAN_Z_FRONT - 0.04],
-          [B_X1, CAN_Z_WALL - 0.02],
-        ],
-        depth: 2 * CAN_Y,
-        plane: 'xz',
-        color: slate,
-        strip: CANOPY,
-      }),
+      canopyRoof(
+        {
+          wall: [B_X1, CAN_Z_WALL + 0.08],
+          front: [CAN_X1, CAN_Z_FRONT + 0.06],
+          halfY: CAN_Y,
+          thick: 0.1,
+        },
+        lod,
+      ),
       // Eaves girder on the column heads.
       box({
         size: [0.16, 2 * CAN_Y, 0.2],
@@ -677,7 +705,7 @@ export const station_halt = defineAsset({
     part(
       'canopy',
       merge(cn),
-      undefined,
+      { density: 600 },
       canopyWear(ctx.rng.fork('canopy-wear'), { wallX: B_X1, edgeX: CAN_X1 }),
     );
 
@@ -721,7 +749,7 @@ export const station_halt = defineAsset({
             }),
           );
     }
-    part('canopy_columns', dirt(merge(cols)));
+    part('canopy_columns', dirt(merge(cols)), { density: 7200 });
 
     // ---- furniture: benches against the wall, lamps beyond the canopy, the name board, clock.
     const benchM = bench(lod);
@@ -745,7 +773,7 @@ export const station_halt = defineAsset({
       ctx.socket(`lamp_${i}_light`, { kind: 'light', at: [6.1, y, PLAT_Z + 2.94] });
     });
 
-    part('name_board', place(nameBoard('TODDINGTON', lod), { at: [5.6, 12.55, PLAT_Z] }));
+    part('name_board', place(nameBoard(BOARD_NAME, lod), { at: [5.6, 12.55, PLAT_Z] }));
 
     // ---- rainwater goods: half-round gutters on both eaves, downpipes clear of the canopy.
     if (lod < 2) {

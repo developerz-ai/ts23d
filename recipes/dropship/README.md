@@ -83,7 +83,7 @@ Static parts, AO-baked against each other: `fuselage`, `sponson_l/_r`, `dorsal`,
 `hinge_ramp`, `turret_ring`. Glowing parts: `navlight_l/_r/_tail`, `cabin_lamp`.
 
 ## Markings
-Hull number `07` in stencil off-white (`#d6d3c8`) on both sponsons (0.45 m) and both faces of
+Hull number `07` in off-white (`#d6d3c8`), heavy sans, on both sponsons (0.45 m) and both faces of
 both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text`.
 
 ## Open questions / known gaps
@@ -119,5 +119,12 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
   shaded as two triangles; the canopy panes and frames follow the faired sections.
 - LOD1 and LOD2 keep the nacelle hazard rings (one stripe per cowl facet) and LOD2 keeps the
   hull number on the sponsons: the strongest colour accents no longer vanish at distance.
-- Not done here: thinner paint chipping on the big plates needs a `steel_painted` variant in the
-  material library (the strip's chip density is fixed on the shared sheet).
+- Paint: every hull colour is on `hull_enamel` (`recipes/_lib/hull/enamel.ts`), a level film with
+  the odd flake, mapped at true scale by box projection and cut where the strip's band ends. The
+  library's `steel_painted` chips a fifth of its film, and one 0.5 m band of it squeezed over metres
+  of plate drew rows of black dashes over the whole hull. LOD1 and LOD2 use the same film without
+  flakes in a 4 m band, so coarse plates need no cuts (`dropship.test.ts` holds all three LODs).
+- Materials go on before the wash and the AO, which are read at the asset-space position on the
+  nacelles, thrusters and gun too (their dirt used to start again at each pivot).
+- Triangles: 28.5k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k). LOD0's budget went from 19.5k to
+  29k for the cuts that keep the paint at scale.

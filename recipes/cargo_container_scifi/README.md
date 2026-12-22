@@ -49,7 +49,7 @@ hazard `#d9a421` + `#17181a` · status glow `#5dffb0`.
 
 ## Markings
 ISO 6346-style ID for an invented owner code: `AXSU` / `204118 1` / `22G1` (the check digit 1 is
-computed by the ISO 6346 rule), stencilled on the bay next to the doors on both sides and between
+computed by the ISO 6346 rule), sans stencil capitals, on the bay next to the doors on both sides and between
 the lock bars of the right-hand leaf. Built with `text`. At LOD0 the right-hand leaf also carries
 the weight panel (`MAX 30480`, `TARE 2180`, the ISO 668 1CC gross mass and a typical 20 ft tare in
 kg) and the left one an inspector's hand-sprayed `OK 7`, a little off level.
@@ -63,6 +63,13 @@ kg) and the left one an inspector's hand-sprayed `OK 7`, a little off level.
   swing out clear of the posts; lock bars and hinge strips stand proud (overall length 6.13 m vs
   ISO 6.058 m; the `frame` measures hold the ISO numbers). The `gaps` QA gate keeps it closed.
 - The crates inside are visible only with the doors open.
+
+## Paint
+Shell, dark shell and frame are on `hull_enamel_far` (`recipes/_lib/hull/enamel.ts`) at every LOD: a
+level film in a 4 m band, at true scale on any panel. The library's `steel_painted` put long black
+chips over panels a metre high. Materials go on before the AO, because rules match by exact colour:
+after it, shaded corners stayed on the plain strip. LOD2 has one shell paint for body, bays and ribs
+(it was a patchwork of grey and teal blocks).
 
 ## Weathering on regular grids
 Vertex-colour stains take the shape of the triangles they live on. The read faces (roof, the 24
@@ -91,5 +98,5 @@ door leaves that still swing on their hinge lines 24, with painted lock bars 8; 
 castings as three dark caps each 48; twelve bay tone blocks 24, two sill dirt strips 4, two
 accent bands 4, six louvres 12; six roof sheets 12; blind end and service panel 4; status strip
 2. A static crate with no named castings and no hinged doors would be the 12-triangle box.
-LOD0 (16.2k) and LOD1 (6.95k) are still over the band's 10k / 1.5k: the weather grids and the
+LOD0 (16.1k) and LOD1 (6.7k) are still over the band's 10k / 1.5k: the weather grids and the
 bevelled frame; `scripts/lib/budget-baseline.ts` records them.

@@ -1,64 +1,126 @@
 {
   "asset": "rts_tank",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Bigger octagonal turret with team roof, shorter gun with brake, chevron prow, side stowage boxes breaking the hull line: reads as a light tank from every view.",
+      "reason": "The cast gun housing gives the turret a face: shoulders, stepped sleeve and brass brake read in SIDE and TOP, and the chevron prow still names the faction (silhouette.png PASS).",
       "fixes": [
-        "a stowage basket on the turret rear so the turret outline is not one block"
+        "a stowage basket on the bustle: the rear half of the turret is still one plain wedge"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "6.1 x 3.1 x 3.2 m, gun now ~0.6 of hull length, turret scaled up for the RTS read.",
+      "score": 7.5,
+      "reason": "6.1 x 3.1 m with an oversized turret and gun for the strategy camera; the housing is big but balanced by the long hull.",
       "fixes": [
-        "road wheels ~5% bigger so they fill the track run"
+        "road wheels 5 % bigger so they fill the track run"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Bolts, track links and fittings now sit on a brushed steel strip and catch small specular highlights (hero.png glacis bolts, sheet FRONT tracks read as light steel), and the bone enamel has a slightly glossier film; rubber tyres, brass hubs and amber lamps stay distinct, team-roof chips stay ragged. The gun sleeve lost its dark band and now matches the barrel, so the gun is one flat grey, and the large bone plates are still clean flat paint.",
+      "score": 7,
+      "reason": "Bone paint without the black dashes, bright steel bolts, brass, amber and dark links are clearly different. The large hull planes are one even matte tone.",
       "fixes": [
-        "give the gun sleeve/mantlet a darker or rougher finish than the barrel so the gun keeps value breakup",
-        "a few edge-biased chips and subtle roughness variation on the large bone hull plates"
+        "a slight value step between hull, turret casting and applique plates",
+        "roughness variation on the bone paint"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Bolt rows on glacis and turret edges, weld seams, side stowage, spare links, hatch, periscope, antenna, grille, tool rack.",
+      "score": 7.5,
+      "reason": "Trunnion caps, ten-bolt flange, gland nut, bore, coaxial gun and hex bolts hold up in a close-up; hubs sit flush. The rear is weak: solid-topped exhaust stacks, a tow cable that reads as two sticks, faceted bins.",
       "fixes": [
-        "a tow cable on the rear plate",
-        "track guide horns and sprocket teeth"
+        "open the exhaust stacks with a dark bore",
+        "tow cable as a curved loop with eyes",
+        "lids and latches on the rear bins"
       ]
     },
     "wear": {
-      "score": 8,
-      "reason": "Black exhaust soot fans over the rear plate (sheet 3/4 REAR, TOP), rusty mud climbs the tracks and lower hull, the team roof and deck chevrons are chipped raggedly to the undercoat and fine scratches mark the turret sides (hero.png): the vehicle has a history from every angle.",
+      "score": 7,
+      "reason": "Soot fan, mud line and chipped team roof work from the strategy camera; close up the roof's bare patches are large flat shapes with cut edges.",
       "fixes": [
-        "dust in the deck recesses round the turret ring",
-        "chips on the bone hull edges (glacis, fender lips)"
+        "smaller chips crowding the roof's edge instead of patches in the middle"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 now shows six road-wheel discs per side inside an open track, turret, team roof and gun: the side outline holds at the switch.",
+      "score": 7.5,
+      "reason": "The far tank keeps the housing, sleeve, brass brake, lamps and a closed track in 600 triangles; the headlamp marks and mud line get flatter.",
       "fixes": [
-        "keep the headlamp dots at LOD2"
+        "carry the skirt's mud value up the hull's lower edge at LOD2"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS: 30.5k / 8.1k / 590 tris, 23 / 9 / 7 draws. LOD0 down from 37.5k with 20-sided wheels and coarser wear cells, but LOD0 still costs 23 draws for an RTS unit.",
+      "reason": "QA PASS, 30.5k / 8.2k / 600 triangles inside the recipe's budget, 23 / 9 / 7 draws; LOD0 is generous for an RTS unit.",
       "fixes": [
-        "merge the static road-wheel pivots into one draw per side at LOD0 as well",
-        "LOD0 toward ~20k for an RTS unit"
+        "one wheel draw a side at LOD0",
+        "coarser wear cells on the hull"
       ]
     }
   },
   "renders": {
-    "hero.png": "74a73eceb16fb4567dc94ce55f39f1e6922eb385976c51405df2aeec5a21d44c",
-    "sheet.png": "eac417a269783ad43de70e5c2ab1d102831350faadbd33f3cc42d00b204efc28"
+    "hero.png": "88b4671400ceda7aee8a25cb50fd8b46d262002a7e87ba29d5aa77f4108c4ba3",
+    "sheet.png": "1a84bed9a4ea3b98c0c56cd93f48b68868f3e852576bf4f97e7a3fc1a9d0a685",
+    "raking.png": "adff15ee7e08695ea3fbacee93590b94a3692d3f75b9cfe3d9966fa2f1986aa0",
+    "raking_detail.png": "dc0c7bc3933fe900259c863847e3b9f7871e3c8e748f98dc81ae43e94c80b2d1",
+    "lods.png": "b131f2eaad1b145264c7f45f05fb71f3054fe57c8b14d196318c44be6f068a25",
+    "silhouette.png": "97a8606774793036c6e9477c00192d846f25cc466378cdf05004022446cc0f4e",
+    "value.png": "8637ca2e2d0696c47320a8c1d8377141c88ea6e5075d4da50b2104109867269a",
+    "detail.png": "0cc10fa9544df199c61115ad8e76827b88e14d1a24cf2c546f8def37318b7359"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.971
+      },
+      {
+        "view": "side",
+        "iou": 0.944
+      },
+      {
+        "view": "3/4",
+        "iou": 0.979
+      }
+    ],
+    "focal": {
+      "peakPart": "hull_dress",
+      "peak": [
+        533,
+        254
+      ],
+      "focalShare": 0.788,
+      "focalArea": 0.71,
+      "top": [
+        {
+          "part": "hull_dress",
+          "share": 0.311
+        },
+        {
+          "part": "turret_body",
+          "share": 0.233
+        },
+        {
+          "part": "turret_roof",
+          "share": 0.137
+        }
+      ],
+      "declared": [
+        "hull",
+        "gun_barrel",
+        "turret"
+      ]
+    },
+    "rest": {
+      "share": 0.485,
+      "spread": 0.774,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.058,
+      "straightShare": 0.4,
+      "taper": 0.835,
+      "shape": "friendly",
+      "declared": "friendly"
+    }
   }
 }

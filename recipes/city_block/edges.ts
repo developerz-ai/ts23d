@@ -52,3 +52,18 @@ export function distToLine(p: Vec2, line: readonly Vec2[]): number {
   }
   return best;
 }
+
+/** Even-odd test: is `p` inside the ring? */
+export const inPoly = (p: Vec2, ring: readonly Vec2[]): boolean => {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i] ?? [0, 0];
+    const b = ring[j] ?? [0, 0];
+    if (
+      a[1] > p[1] !== b[1] > p[1] &&
+      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
+    )
+      c = !c;
+  }
+  return c;
+};

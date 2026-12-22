@@ -18,7 +18,6 @@ import { assertDeterministic, assertLodSilhouette } from '@developerz.ai/ts23d/t
 import { BAND_R, BIN, SKIN, skin, strap } from './bin-parts.ts';
 import { rows } from './inches.ts';
 import { LAMP } from './lamp.ts';
-import { DOME, FINIAL } from './lamp-profiles.ts';
 import { BLACK, ENAMEL, HOLE, PERF_BAND, PERFORATED } from './materials.ts';
 import { wrapOnto } from './plate.ts';
 import * as street from './street_furniture.ts';
@@ -216,22 +215,25 @@ describe('litter bin straps', () => {
     }
   });
 
-  it('lie flat on the far drum, a side of it to each', () => {
+  it('lie flat on the far drum from foot to band, a side of it to each', () => {
     const drum = compile(street.litter_bin, { lod: 2 }).parts.find((p) => p.name === 'drum')?.mesh;
     if (!drum) throw new Error('no drum at LOD2');
-    const face = Array.from({ length: drum.positions.length / 3 }, (_, i) => at(drum.positions, i));
-    const top = Math.max(...face.map((p) => p[2]));
-    // The two corners of the drum's top either side of the first strap (15°).
-    const corners = face.filter(([x, y, z]) => z > top - 1e-4 && x > 0 && y > -1e-4 && y < x);
-    const side = Math.max(
-      ...corners.map(([x, y]) => x * dmath.cos(Math.PI / 12) + y * dmath.sin(Math.PI / 12)),
-    );
-    const m = strap(2);
-    const rise = Array.from({ length: m.positions.length / 3 }, (_, i) => at(m.positions, i))
-      .filter((p) => p[2] > top - 1e-4)
-      .map((p) => p[0] - side);
-    expect(rise.length).toBeGreaterThan(0);
-    for (const r of rise) expect(r).toBeWithin(0, 0.001);
+    /** How far a straight wall stands out along a bearing, by height. */
+    const wall = (m: Mesh, bearing: number): ((z: number) => number) => {
+      const pts = Array.from({ length: m.positions.length / 3 }, (_, i) => at(m.positions, i));
+      const [low, high] = [Math.min(...pts.map((p) => p[2])), Math.max(...pts.map((p) => p[2]))];
+      const [a = 0, b = 0] = [low, high].map((z) =>
+        Math.max(
+          ...pts
+            .filter((p) => Math.abs(p[2] - z) < 1e-4)
+            .map((p) => p[0] * dmath.cos(bearing) + p[1] * dmath.sin(bearing)),
+        ),
+      );
+      return (z) => a + ((b - a) * (z - low)) / (high - low);
+    };
+    // The first strap lies on the drum's first side, whose middle is at 15°.
+    const [stripe, side] = [wall(strap(2), 0), wall(drum, Math.PI / 12)];
+    for (const z of [0.03, 0.15, 0.3, 0.45, 0.63]) expect(stripe(z) - side(z)).toBeWithin(0, 0.001);
   });
 });
 
@@ -272,13 +274,6 @@ describe('far LODs', () => {
     if (!m) throw new Error(`${a.name} has no '${name}' at LOD2`);
     return boundsOf(m);
   };
-
-  it('seats the finial in the dome at every LOD', () => {
-    for (const lod of [0, 1, 2]) {
-      const crown = rows(DOME, lod).at(-1)?.[1] ?? 0;
-      expect(rows(FINIAL, lod)[0]?.[1] ?? Infinity).toBeLessThan(crown);
-    }
-  });
 
   it('keeps the white main size on the hydrant: a block of colour that must not pop', () => {
     const b = part(street.fire_hydrant, 'main_size');

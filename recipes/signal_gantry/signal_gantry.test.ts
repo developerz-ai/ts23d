@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, runQa } from '@developerz.ai/ts23d';
+import { acrossStrips } from '../_lib/hull/stretch.ts';
 import { signal_gantry, signal_gantry_4 } from './signal_gantry.ts';
 
 describe('signal_gantry knees', () => {
@@ -19,9 +20,10 @@ describe('signal_gantry arm wear', () => {
   /** Mean vertex colour of a part. */
   const mean = (lod: 0 | 1 | 2, name: string): [number, number, number] => {
     const m = compile(signal_gantry, { lod }).parts.find((p) => p.name === name)?.mesh;
+    if (!m) throw new Error(`no part ${name} at LOD${lod}`);
     const out: [number, number, number] = [0, 0, 0];
-    const n = (m?.colors.length ?? 0) / 3;
-    for (let i = 0; m && i < n; i++)
+    const n = m.colors.length / 3;
+    for (let i = 0; i < n; i++)
       for (let k = 0; k < 3; k++) out[k as 0 | 1 | 2] += (m.colors[i * 3 + k] ?? 0) / n;
     return out;
   };
@@ -29,5 +31,39 @@ describe('signal_gantry arm wear', () => {
     // LOD2's blade is all signal red (linear G ≈ 0.02). Read pivot-local (z ≈ 0), the mud line
     // (0.6 m) and the ballast-splash rust (below 2.2 m) muddied it to G ≈ 0.13.
     expect(mean(2, 'arm_0_home_blade')[1]).toBeLessThan(0.08);
+  });
+});
+
+describe('signal_gantry posts', () => {
+  it('no triangle runs from one strip to another', () => {
+    // Grime on the post feet went on before the paint was matched by colour: the feet stayed on
+    // the plain strip and the angles above them were banded black and rust all the way up.
+    for (const asset of [signal_gantry, signal_gantry_4])
+      for (const lod of [0, 1, 2] as const)
+        for (const p of compile(asset, { lod }).parts)
+          if (p.mesh) expect([p.name, lod, acrossStrips(p.mesh)]).toEqual([p.name, lod, 0]);
+  });
+
+  it('are laced at every LOD: a level cut anywhere up a post meets steel inside its corners', () => {
+    // LOD2's posts were four bare angles: nothing between them but one batten.
+    for (const lod of [0, 1, 2] as const) {
+      const m = compile(signal_gantry, { lod }).parts.find((p) => p.name === 'post_l')?.mesh;
+      if (!m) throw new Error('no post');
+      const at = (t: number, k: number): number => m.positions[(m.indices[t] ?? 0) * 3 + k] ?? 0;
+      for (let z = 0.6; z < 8; z += 0.2) {
+        let laced = 0;
+        for (let t = 0; t < m.indices.length; t += 3) {
+          const zs = [at(t, 2), at(t + 1, 2), at(t + 2, 2)];
+          if (Math.min(...zs) > z || Math.max(...zs) < z) continue;
+          // A lacing bar crosses the face: it spans far more of X or Y than a corner angle does.
+          const wide = [0, 1].some((k) => {
+            const v = [at(t, k), at(t + 1, k), at(t + 2, k)];
+            return Math.max(...v) - Math.min(...v) > 0.25;
+          });
+          if (wide) laced++;
+        }
+        expect([lod, z, laced > 0]).toEqual([lod, z, true]);
+      }
+    }
   });
 });

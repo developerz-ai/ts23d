@@ -15,6 +15,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { BONE, BRASS, IRON, SLATE, tube } from '../_lib/rts/style.ts';
+import { boltUp } from './bolt.ts';
 
 /** Glacis line in XZ: front foot (2.62, 0.93) → deck crease (1.55, 1.42). */
 const FOOT = { x: 2.62, z: 0.93 } as const;
@@ -42,13 +43,17 @@ function onGlacis(
 /** Bolt heads in a row along X at height z (deck items), `n` of them from x0 to x1. */
 function bolts(n: number, x0: number, x1: number, y: number, z: number): Mesh[] {
   return Array.from({ length: n }, (_, i) =>
-    box({
-      size: [0.035, 0.035, 0.025],
-      at: [x0 + ((x1 - x0) * i) / Math.max(1, n - 1), y, z - 0.008],
-      color: IRON,
-      bevel: 0.006,
-    }),
+    boltUp([x0 + ((x1 - x0) * i) / Math.max(1, n - 1), y, z], 0.02, 0.016),
   );
+}
+
+/** A bolt head on the applique plates (3.3 cm proud of the glacis), `t` down the slope. */
+function boltOnPlate(t: number, y: number): Mesh {
+  const [x, z] = [
+    CREASE.x + (FOOT.x - CREASE.x) * t + 0.033 * dmath.sin(GLACIS),
+    CREASE.z + (FOOT.z - CREASE.z) * t + 0.033 * dmath.cos(GLACIS),
+  ];
+  return boltUp([x, y, z], 0.024, 0.02, GLACIS);
 }
 
 export function hullDressing(lod: Lod, deck: number): Mesh | null {
@@ -91,8 +96,7 @@ export function hullDressing(lod: Lod, deck: number): Mesh | null {
   // Bolt rows across the applique plates: along their top and bottom edges.
   for (const s of [1, -1])
     for (const t of [0.14, 0.7])
-      for (let i = 0; i < 6; i++)
-        out.push(onGlacis(t, s * (0.14 + i * 0.232), [0.04, 0.04, 0.075], IRON, 0.008));
+      for (let i = 0; i < 6; i++) out.push(boltOnPlate(t, s * (0.14 + i * 0.232)));
   // Tow cable stowed on the sloped rear plate between the exhaust stacks: a flattened loop on two
   // hooks, lying into the plate so it is seated.
   const rear = (t: number, y: number): Vec3 => [-2.3 - 0.32 * t + 0.01, y, deck - 0.3 * t + 0.01];
@@ -133,14 +137,7 @@ export function turretBolts(lod: Lod, plan: readonly Vec2[], z: number): Mesh | 
   plan.forEach((a, i) => {
     const b = plan[(i + 1) % plan.length] ?? a;
     for (const t of [0.25, 0.75])
-      out.push(
-        box({
-          size: [0.045, 0.045, 0.03],
-          at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z - 0.008],
-          color: IRON,
-          bevel: 0.008,
-        }),
-      );
+      out.push(boltUp([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z], 0.025, 0.02));
   });
   return merge(out);
 }

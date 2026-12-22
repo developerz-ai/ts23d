@@ -1,63 +1,63 @@
 {
   "asset": "cargo_container_scifi",
   "reviewer": "agent",
-  "overall": 7.9,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Deep pilaster ribs between the bays now break the long-side outline in hero.png and SIDE; corner castings, door bars and the glow strip read.",
+      "score": 7.5,
+      "reason": "ISO box with deep ribs, castings, lock bars and hinge strips; the outline is a box, as it must be.",
       "fixes": [
-        "a slight roof camber or raised roof ribs so the TOP-edge outline is less of a flat line"
+        "raise the roof ribs a little so the top edge is not one line"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "6.1 × 2.5 × 2.6 m, a 20 ft box; door bars and castings at the right size.",
+      "reason": "ISO 668 1CC envelope and ISO 1161 castings within tolerance; bars and handles at hand height.",
       "fixes": [
-        "four hinges per door leaf as on an ISO door photo"
+        "four hinges a leaf as on an ISO door"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Teal paint, steel frame, orange stripe and clean glow strip separate. With smooth per-pixel shading the triangle tints are gone from the sheet: SIDE shows soft rust and grime gradients at the panel feet and corners, TOP a smooth weathered-grey roof mottle, and hero.png keeps the soft rust streaks.",
+      "score": 7,
+      "reason": "Clean teal film, off-white frame, galvanised bars, dark castings and glow separate at a glance; the long black chips across the panels are gone. Upper bays show faint dark rectangles where the ambient shading was baked on the grid (raking_detail.png).",
       "fixes": [
-        "roughness variation where hands touch (handles, keypad)",
-        "break the roof mottle with a few distinct water-stain rings or pooled-dirt lines along the roof ribs"
+        "finer grid or smoother bake at the head of each bay",
+        "roughness change where hands touch the handles"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Louvres, deep bay ribs, door bars with handles, keypad, code text, hazard-striped door sill and forklift pockets hold in the closer hero.",
+      "score": 7.5,
+      "reason": "Louvres, bolted panels, ribs, bars with cams and handles, keypad, sans stencil codes, forklift pockets.",
       "fixes": [
-        "door gasket line and customs seal on the right leaf",
-        "roof plate fasteners"
+        "a real gasket line at the door seam",
+        "CSC plate on the left leaf"
       ]
     },
     "wear": {
-      "score": 8,
-      "reason": "Rust and scraped paint at corners and the frame base, rust streaks below the louvres, a chalk \"OK 7\" mark on the door and a weathered roof tell a container in service.",
+      "score": 7,
+      "reason": "Rust runs under bolts and louvres stop short of the owner code; dirt at the sills, dull roof. Runs are straight slivers up close.",
       "fixes": [
-        "a faded or partly scraped owner code",
-        "dents in one or two side panels"
+        "ragged ends on the rust runs",
+        "a dent or two in the side panels"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 keeps the louvres as dark quads and the orange stripe, but next to the now smoothly weathered LOD0 sheet views the LOD2 roof is a flat clean grey and the sides lose the rust gradients, so the value shift remains.",
+      "reason": "One teal on body, bays and ribs, so the grey and teal patchwork is gone and the switch is quiet; ribs are painted, not raised, and the code is dropped.",
       "fixes": [
-        "carry the average weathering tone onto the LOD2 roof and side faces"
+        "keep the owner code as one dull block"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; 16.2k / 7.0k / 170 tris, 5 / 5 / 4 draws. The weathering no longer shows triangle-shaped tint in any sheet view; the refined side/roof plates still spend most of the LOD0 budget on a box.",
+      "score": 7,
+      "reason": "QA PASS at 16.1k / 6.7k / 170 and 5 draws; LOD0 and LOD1 are still over the class ceiling (ratcheted).",
       "fixes": [
-        "weather the side/roof plates on a regular grid so the LOD0 refinement cost drops"
+        "a bake to vertex colour on fewer, larger cells"
       ]
     }
   },
   "renders": {
-    "hero.png": "563de6e218fcc9be51be2ac1b26a11e4349275e4b0d1d513f2bdc5f21fc5c75a",
-    "sheet.png": "1fe83a064f87db11b428c882cfdb7cb778bdd9fe3c983f390978fd80f8458967"
+    "hero.png": "1f1d90ac7cda3c14076e71083c56abaa2dc81740ad77d83546a72047ec78cb44",
+    "sheet.png": "b1c7051ab18d72100e0128dbb7772c537c15d814cfe058caed73dc3b24772519"
   }
 }

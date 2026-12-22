@@ -1,60 +1,117 @@
 {
   "asset": "pbr_showcase",
   "reviewer": "agent",
-  "overall": 8,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Samples on plinths separate from the board in FRONT; spheres, cylinder, cube, dome and dish read as a material board.",
+      "score": 7,
+      "reason": "A two-step stand with ten separate shapes on it.",
       "fixes": [
-        "taller plinths for the back row"
+        "a rounder stand"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "A ruler strip along the front edge gives scale; samples sized consistently.",
+      "reason": "Nothing hides anything from the front quarter, and a test holds that.",
       "fixes": [
-        "a 1.8 m figure for scale"
+        "a little more air between the paint balls"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Flake paints, white gloss, brushed metal, glass, ice, water and velvet each read as themselves with highlights in hero.png; the sheet now renders the glass sphere see-through too. The brushed metal shows no anisotropy without an environment.",
+      "score": 7.5,
+      "reason": "Paints, velvet, brushed metal, ice and jelly read as themselves, and the chequered cards show what glass bends. The heat-tinted tube is plain grey in the path-traced hero, which does not render iridescence.",
       "fixes": [
-        "an HDR environment band so the brushed metal shows anisotropy and the glass refracts"
+        "iridescence in src/render/path"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Labels are readable at hero distance, plinths seat each sample, the board has a tile pattern.",
+      "score": 7.5,
+      "reason": "Labels name the look and the extension; the stand itself is plain.",
       "fixes": [
-        "a bevel on each plinth top"
+        "a rounded nosing on the steps"
       ]
     },
     "wear": {
-      "score": 8,
-      "reason": "A showcase board; clean by design.",
+      "score": 6,
+      "reason": "None, on purpose: a test board.",
       "fixes": [
-        "a worn variant of each sample on a second row"
+        "none needed for its use"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps every sample, colour and plinth.",
+      "score": 7.5,
+      "reason": "Every exhibit keeps its place and colour; labels go at LOD2.",
       "fixes": [
-        "keep sphere segment counts high enough that highlights stay round"
+        "plates without letters at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "14.2k / 4.8k / 1.5k triangles, 11 draws (one per finish).",
+      "reason": "QA clean, 18k/8.4k/2.1k inside its budget.",
       "fixes": [
-        "merge labels per word to cut LOD0 triangles"
+        "fewer triangles on the chequered cards"
       ]
     }
   },
   "renders": {
-    "hero.png": "2ea91c1cdf0ec43a710d7f5c949c37b37be20f93589a5ccffc8fd52463d24ee8",
-    "sheet.png": "a9400410ea25018b99eb95bccf6c9ac470f9d87fb677a3fe243c43a5b240179b"
+    "hero.png": "657c3236f08b526c75d3a1ddb43f6ce8e07b3ab84a69ce21add4aee13719dfa1",
+    "sheet.png": "9a5fd626e41ec70fdd51f399364e22538545c1f2d0fd32079faf229807f9bd61",
+    "raking.png": "67e0d461a496d62953caf473ef29edb39539caaf7594677a4429bd2447c100b8",
+    "raking_detail.png": "0bb81cc91c18e08f271cdf552097f0508579e5a41c3c99e1601551dfa656d2b0",
+    "lods.png": "2f730b41d0f07046e040216ea5569f953ba113abf80bbceede64533d9a473cc4",
+    "silhouette.png": "35a0e5562dbf0a3a4879b196fd71313dbbf174219aa33856042b262351fb0a39",
+    "value.png": "5bca24f5f13e14754d2341ad66ece156072cf113932ef642dc361a02a982d72d",
+    "detail.png": "97256d3a79a456f47e305afe776bbfe92c124007bf227a56d56ec2f35facaf9b"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.998
+      },
+      {
+        "view": "side",
+        "iou": 0.989
+      },
+      {
+        "view": "3/4",
+        "iou": 0.994
+      }
+    ],
+    "focal": {
+      "peakPart": "card_water",
+      "peak": [
+        486,
+        229
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "card_water",
+          "share": 0.432
+        },
+        {
+          "part": "card_jelly",
+          "share": 0.307
+        },
+        {
+          "part": "card_ice",
+          "share": 0.151
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.752,
+      "spread": 0.695,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.068,
+      "straightShare": 0.712,
+      "taper": 0.502,
+      "shape": "stable"
+    }
   }
 }

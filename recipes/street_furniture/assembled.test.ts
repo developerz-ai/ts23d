@@ -1,6 +1,7 @@
-// The four assets as they stand, at all three LODs. One rule finds an open seam, a hole and an
-// inside-out casting alike: from wherever a passer-by looks, the nearest surface shows him its front.
-// An engine culls the backs, so every back seen first is a hole in the iron.
+// The four assets as they stand, at all three LODs. An engine culls the backs of faces, so from
+// wherever a passer-by looks the nearest surface must show him its front: `backsSeen` finds castings
+// turned inside out and holes that look into one. A slit with only sky behind it shows no back at all:
+// rays through the axis and through every joint (`throughJoint`) find those.
 
 import { describe, expect, it } from 'bun:test';
 import {
@@ -14,8 +15,9 @@ import {
 } from '@developerz.ai/ts23d';
 import { connectionReport } from '@developerz.ai/ts23d/qa';
 import { basket } from './basket.ts';
-import { IN } from './inches.ts';
-import { CAP, SHAFT } from './lamp-profiles.ts';
+import { BAND_R, BAND_Z, BIN } from './bin-parts.ts';
+import { IN, rows } from './inches.ts';
+import { CAP, DOME, FINIAL, SHAFT } from './lamp-profiles.ts';
 import * as street from './street_furniture.ts';
 
 const LODS: readonly Lod[] = [0, 1, 2];
@@ -32,6 +34,11 @@ const STRAY = 40;
 
 const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 const vertex = (a: ArrayLike<number>, i: number): Vec3 => [
   a[i * 3] ?? 0,
   a[i * 3 + 1] ?? 0,
@@ -59,12 +66,15 @@ function backsSeen(asset: CompiledAsset, az: number, el: number): Map<string, nu
   const right: Vec3 = [-sa, ca, 0];
   const up: Vec3 = [-ca * se, -sa * se, ce];
   const eye: Vec3 = [ca * ce, sa * ce, se];
+  // A cutout sheet is drawn from both sides and seen through: it has no back and hides none.
+  const solid = [...worldMeshes(asset.parts)].filter(
+    ([name]) => asset.parts.find((p) => p.name === name)?.surface !== 'cutout',
+  );
   // Screen x, y in pixels and depth toward the eye, for every vertex of every part.
-  const parts = [...worldMeshes(asset.parts)].map(([name, mesh]) => ({
+  const parts = solid.map(([name, mesh]) => ({
     name,
     mesh,
-    // A cutout sheet is drawn from both sides.
-    sheet: DECALS.includes(name) || asset.parts.find((p) => p.name === name)?.surface === 'cutout',
+    decal: DECALS.includes(name),
     seen: Array.from({ length: mesh.positions.length / 3 }, (_, i): Vec3 => {
       const p = vertex(mesh.positions, i);
       return [dot(p, right) / PIXEL, dot(p, up) / PIXEL, dot(p, eye)];
@@ -82,7 +92,7 @@ function backsSeen(asset: CompiledAsset, az: number, el: number): Map<string, nu
   const depths = new Float32Array(wide * high).fill(-Infinity);
   /** 1 + index of the part whose back is the nearest surface, 0 for a front or the sky. */
   const backs = new Uint8Array(wide * high);
-  parts.forEach(({ mesh, sheet, seen }, part) => {
+  parts.forEach(({ mesh, decal, seen }, part) => {
     for (let t = 0; t < mesh.indices.length; t += 3) {
       const [p, q, r] = [0, 1, 2].map((k) => seen[mesh.indices[t + k] ?? 0]);
       if (!p || !q || !r) continue;
@@ -101,7 +111,7 @@ function backsSeen(asset: CompiledAsset, az: number, el: number): Map<string, nu
           depths[i] = depth;
           // From below, the pavement hides whatever stands lower than a man looks up from.
           const shown = el > 0 || up[2] * y * PIXEL + eye[2] * depth > 1.7;
-          backs[i] = area < 0 && !sheet && shown ? part + 1 : 0;
+          backs[i] = area < 0 && !decal && shown ? part + 1 : 0;
         }
       }
     }
@@ -115,7 +125,7 @@ function backsSeen(asset: CompiledAsset, az: number, el: number): Map<string, nu
 }
 
 describe.each(Object.values(street).map((a) => [a.name, a] as const))('%s, assembled', (_, a) => {
-  it.each(LODS.map((lod) => [lod] as const))('shows no back and no open seam at LOD%i', (lod) => {
+  it.each(LODS.map((lod) => [lod] as const))('shows no back at LOD%i', (lod) => {
     const asset = compile(a, { lod });
     const open: string[] = [];
     for (const [az, el] of VIEWS)
@@ -146,11 +156,7 @@ function firstHit(faces: readonly Face[], aim: Vec3, way: Vec3): { depth: number
   for (const [p, q, t] of faces) {
     if (!p || !q || !t) continue;
     const [u, v] = [minus(q, p), minus(t, p)];
-    const n: Vec3 = [
-      u[1] * v[2] - u[2] * v[1],
-      u[2] * v[0] - u[0] * v[2],
-      u[0] * v[1] - u[1] * v[0],
-    ];
+    const n = cross(u, v);
     const facing = dot(n, way);
     if (Math.abs(facing) < 1e-12) continue;
     const d = dot(n, minus(p, aim)) / facing;
@@ -172,7 +178,7 @@ function throughJoint(asset: CompiledAsset, r: number, z: number): number[] {
     .filter((f) => f.some((p) => p[2] > z - 0.3) && f.some((p) => p[2] < z + 0.3));
   const open: number[] = [];
   for (let b = 0.7; b < 360; b += 5)
-    for (const el of [-35, 35])
+    for (const el of [-35, -12, 35])
       for (let k = 0; k < 8; k++) {
         const [a, e] = [(b * Math.PI) / 180, (el * Math.PI) / 180];
         const eye: Vec3 = [dmath.cos(a) * dmath.cos(e), dmath.sin(a) * dmath.cos(e), dmath.sin(e)];
@@ -183,25 +189,88 @@ function throughJoint(asset: CompiledAsset, r: number, z: number): number[] {
   return [...new Set(open)];
 }
 
-describe('street_lamp joints', () => {
-  it.each(LODS.map((lod) => [lod] as const))(
-    'lets no ray through where shells meet at LOD%i',
-    (lod) => {
-      const asset = compile(street.street_lamp, { lod });
-      // Shaft into its two rings, capital into cup, globe into collar: radius and height, inches.
-      const joints = {
-        'shaft foot': [SHAFT.r, SHAFT.z0],
-        'shaft head': [SHAFT.r, SHAFT.z1],
-        'cup rim': [4.5, CAP + 2.4],
-        'cup wall': [4.46, CAP + 2.5],
-        collar: [6.75, CAP + 17.75],
-      } as const;
-      const open = Object.entries(joints).flatMap(([name, [r, z]]) =>
-        throughJoint(asset, r * IN, z * IN).map((b) => `${name} at ${b.toFixed(0)}°`),
-      );
-      expect(open).toEqual([]);
-    },
-  );
+/** Where one shell takes over from the next: radius and height, inches. */
+const JOINTS: Record<string, Record<string, readonly [number, number]>> = {
+  street_lamp: {
+    'shaft foot': [SHAFT.r, SHAFT.z0],
+    'shaft head': [SHAFT.r, SHAFT.z1],
+    'cup rim': [4.5, CAP + 2.4],
+    'cup wall': [4.46, CAP + 2.5],
+    collar: [6.75, CAP + 17.75],
+  },
+  fire_hydrant: {
+    'ring to barrel': [3.9, 3.35],
+    'brim to dome': [4.6, 24.75],
+    'crown foot': [2.5, 28.15],
+    'dome to crown': [2.38, 28.3],
+    'crown to nut': [0.8, 29.1],
+  },
+  litter_bin: {
+    'foot to drum': [BIN.bottom / IN, 0.03 / IN],
+    'drum to band': [BAND_R / IN, BAND_Z / IN],
+  },
+};
+
+describe.each(
+  [street.street_lamp, street.fire_hydrant, street.litter_bin].map((a) => [a.name, a] as const),
+)('%s, closed', (name, a) => {
+  it.each(LODS.map((lod) => [lod] as const))('lets no ray through its joints at LOD%i', (lod) => {
+    const asset = compile(a, { lod });
+    const open = Object.entries(JOINTS[name] ?? {}).flatMap(([joint, [r, z]]) =>
+      throughJoint(asset, r * IN, z * IN).map((b) => `${joint} at ${b.toFixed(0)}°`),
+    );
+    expect(open).toEqual([]);
+  });
+
+  it.each(LODS.map((lod) => [lod] as const))('shows no sky through its axis at LOD%i', (lod) => {
+    const asset = compile(a, { lod });
+    const faces = [...worldMeshes(asset.parts).values()].flatMap(facesOf);
+    const spans = faces.map((f): [number, number] => {
+      const zs = f.map((p) => p[2]);
+      return [Math.min(...zs), Math.max(...zs)];
+    });
+    const top = Math.max(...spans.map((s) => s[1]));
+    const open: string[] = [];
+    for (let z = 0.0013; z < top - 0.002; z += 0.003) {
+      const level = faces.filter((_, i) => {
+        const [low, high] = spans[i] ?? [0, 0];
+        return low <= z && z <= high;
+      });
+      for (const b of [7, 128, 251]) {
+        const way: Vec3 = [dmath.cos((b * Math.PI) / 180), dmath.sin((b * Math.PI) / 180), 0];
+        if (!firstHit(level, [0, 0, z], way).front) open.push(`${z.toFixed(3)} m at ${b}°`);
+      }
+    }
+    expect(open).toEqual([]);
+  });
+});
+
+describe('street_lamp lantern', () => {
+  it('stands the whole foot of the finial inside the dome', () => {
+    for (const lod of LODS) {
+      // It stands on the dome's last slope, whose sides are nearest the axis at the coarsest eight.
+      const [lo = [0, 0], hi = [0, 0]] = rows(DOME, lod).slice(-2);
+      const [r, z] = rows(FINIAL, lod)[0] ?? [Infinity, Infinity];
+      expect(z).toBeWithin(lo[1], hi[1]);
+      const wide = lo[0] + ((hi[0] - lo[0]) * (z - lo[1])) / (hi[1] - lo[1]);
+      expect(wide * dmath.cos(Math.PI / 8)).toBeGreaterThan(r);
+    }
+  });
+
+  it('shades every face by its own plane, the ends of the ribs too', () => {
+    for (const lod of LODS) {
+      const m = basket(lod, 0);
+      let worst = 1;
+      facesOf(m).forEach(([p, q, r], t) => {
+        if (!p || !q || !r) return;
+        const n = cross(minus(q, p), minus(r, p));
+        const lit = [0, 1, 2].map((k) => dot(n, vertex(m.normals, m.indices[t * 3 + k] ?? 0)));
+        worst = Math.min(worst, Math.min(...lit) / dmath.hypot(n[0], n[1], n[2]));
+      });
+      // A bend shares its normals between two runs, up to 61° off either; an end has its own.
+      expect(worst).toBeGreaterThan(0.45);
+    }
+  });
 
   it.each(LODS.map((lod) => [lod] as const))(
     'springs all eight ribs from the cup at LOD%i',

@@ -159,7 +159,7 @@ export const DOME: readonly Row[] = [
 ];
 /** Acorn finial in its leaf cup. */
 export const FINIAL: readonly Row[] = [
-  [1, 23.2, 2],
+  [1, 23.05, 2],
   [1, 23.75, 0],
   [1.25, 24.5, 2],
   [0.98, 24.6, 0],

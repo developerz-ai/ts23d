@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { type Mesh, sdf, stripRect } from '@developerz.ai/ts23d';
-import { insetStripV, projectStripUV, STRIP_INSET } from './strip-inset.ts';
+import { projectStripUV, STRIP_INSET, trueBand } from './strip-inset.ts';
 
 const STRIP = 'concrete';
 const lumpy = (): Mesh =>
@@ -54,8 +54,31 @@ describe('projectStripUV', () => {
   });
 });
 
-describe('insetStripV', () => {
-  it('keeps every V off the padded rows of the strip', () => {
+describe('trueBand', () => {
+  it('maps as many strip metres up as along, so a round speckle stays round', () => {
+    const r = stripRect(STRIP);
+    // A wall 0.4 m wide and tall, facing +X, inside one band.
+    const wall: Mesh = {
+      positions: new Float32Array([0, 0, 0, 0, 0.4, 0, 0, 0.4, 0.4, 0, 0, 0.4]),
+      normals: new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0]),
+      uvs: new Float32Array(8),
+      colors: new Float32Array(12),
+      indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
+    };
+    const run = (vMetres: number): number => {
+      const m = projectStripUV(wall, STRIP, vMetres);
+      const along = (Math.abs((m.uvs[2] ?? 0) - (m.uvs[0] ?? 0)) / (r.u1 - r.u0)) * r.metres;
+      const up = Math.abs(((m.uvs[5] ?? 0) - (m.uvs[3] ?? 0)) / (r.v1 - r.v0));
+      return up / along;
+    };
+    // The strip's row stands for 1 m.
+    expect(run(1)).toBeCloseTo(1 - 2 * STRIP_INSET, 3);
+    expect(run(trueBand(1))).toBeCloseTo(1, 3);
+  });
+});
+
+describe('projectStripUV on a strip', () => {
+  it('keeps every V off the padded rows', () => {
     const r = stripRect(STRIP);
     const lo = Math.min(r.v0, r.v1);
     const h = Math.abs(r.v1 - r.v0);
@@ -68,7 +91,6 @@ describe('insetStripV', () => {
       return false;
     };
     expect(near(raw)).toBe(true);
-    expect(near(insetStripV(raw, STRIP))).toBe(false);
     expect(near(projectStripUV(raw, STRIP, 1))).toBe(false);
   });
 });

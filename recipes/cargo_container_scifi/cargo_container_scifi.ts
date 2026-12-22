@@ -16,6 +16,7 @@ import {
   defineAsset,
   dmath,
   hex,
+  lathe,
   type Mesh,
   merge,
   place,
@@ -29,6 +30,7 @@ import {
 import { rustStreaks, type StreakSource } from '../_lib/finish/aging.ts';
 import { reproject, restrip, tessellate, weatherer } from '../_lib/finish/finish.ts';
 import { mix, shade, smooth } from '../_lib/finish/wear.ts';
+import { enamelOn, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
 import { buildFar } from './far.ts';
 import {
   ACCENT,
@@ -59,6 +61,7 @@ import {
   LEAF,
   LEAF_X,
   METAL,
+  PAINTS,
   POST,
   quad,
   RECESS,
@@ -71,6 +74,8 @@ import {
   W,
 } from './shared.ts';
 
+/** The container codes' face: plain sans capitals, as ISO 6346 marks are painted. */
+const STENCILLED = { font: 'sans', weight: 0.15, segments: 1 } as const;
 /** Ground dirt splashed up the sills and the lowest panels. */
 const MUD: Vec3 = [0.05, 0.036, 0.022];
 
@@ -94,6 +99,20 @@ function sheet(origin: Vec3, u: Vec3, v: Vec3, cell: number, color: Vec3): Mesh 
       out.push(quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), color, 0.001));
   return merge(out);
 }
+/** A hex bolt head: its rim and outer face (`top` is where that face lies on `axis`); the face
+ *  against the plate is never seen. */
+const hexHead = (axis: 'y' | 'z', top: number): Mesh =>
+  lathe({
+    profile: [
+      [0.014, -top],
+      [0.014, top],
+      [0, top],
+    ],
+    segments: 6,
+    axis,
+    color: METAL,
+  });
+
 /** Yellow/black band from a→b, `up` tall; outward normal = (b − a) × up. */
 function hazard(a: Vec3, b: Vec3, up: Vec3, n: number): Mesh {
   const at = (k: number, t: number): Vec3 => [
@@ -178,7 +197,10 @@ export const cargo_container_scifi = defineAsset({
     ],
   },
   // Regular grids on the read faces (roof, bays, blind end) carry the weathering; nothing is
-  // refined blindly. Measured 16.2k / 6.95k / 170 (the far LOD is far.ts: a box with baked colour).
+  // refined blindly. Measured 16.1k / 6.7k / 170 (the far LOD is far.ts: a box with baked colour).
+  // Sheet steel, 2 mm mean: 4 t with the crates inside it.
+  // Project strips all weigh as `custom`: here that is the hull enamel.
+  physics: { shell: 0.002, density: { custom: 7850 } },
   budget: { triangles: [19000, 8000, 200] },
   checks: [symmetric('door_l', 'door_r', 'y'), doorArc],
   // Indicator LEDs: green and lit, not blown white with a halo over the door frame.
@@ -202,16 +224,24 @@ export const cargo_container_scifi = defineAsset({
         const run = mix(c, GRIME, 0.3 * smooth(0.35, 0.75, k));
         return mix(run, RUST_STAIN, 0.6 * smooth(0.58, 0.8, k));
       });
-    /** Materials, at true scale (box-projected per triangle), then dust on the roof, dirt splashed up the bottom rail. Mesh is in root space
-     *  (the root is turned half a turn, which does not change heights or up-facing). */
-    const finish = (m: Mesh, z0 = 0): Mesh => {
-      const mapped = reproject(restrip(tessellate(m, ctx.pick([1.2, 2.0, 4.0])), RULES));
+    /** Materials at true scale. The plain film at every LOD: the chips here are laid on the edges
+     *  by the weather pass, and its tall band costs a box this size no cuts. Matched by authoring colour, so before any baked AO: a vertex it
+     *  had darkened matched no rule and stayed on the plain strip. */
+    const material = (m: Mesh): Mesh =>
+      enamelOn(
+        reproject(restrip(tessellate(m, ctx.pick([1.2, 2.0, 4.0])), RULES)),
+        HULL_ENAMEL_FAR,
+        PAINTS,
+      );
+    /** Dust on the roof, dirt splashed up the bottom rail. Mesh is in root space (the root is
+     *  turned half a turn, which does not change heights or up-facing). */
+    const dusty = (m: Mesh, z0 = 0): Mesh => {
       // Dust from the noise field; the dirt splashed up the bottom 60 cm is a function of height
       // alone, so it cannot take the shape of the triangles it is interpolated on (a noisy mud
       // line drew brown saw teeth along the feet of the lower panels).
       // `z0`: the height of the mesh's own origin (a door leaf is built in hinge space).
       return shade(
-        weather(mapped, { dust: 0.45 }),
+        weather(m, { dust: 0.45 }),
         (p, _n, c) => mix(c, MUD, 0.42 * (1 - smooth(0.05, 0.62, p[2]))),
         [0, 0, z0],
       );
@@ -253,7 +283,7 @@ export const cargo_container_scifi = defineAsset({
 
     // ── corner castings (ISO 1161): dark oval apertures on the three outer faces ────────────
     const casting = (sx: number, sy: number, top: boolean): Mesh => {
-      const m: Mesh[] = [bevelled([CL, CW, CH], CAST, ctx.pick([0.008, 0.004, 0]))];
+      const m: Mesh[] = [bevelled([CL, CW, CH], CAST, ctx.pick([0.008, 0, 0]))];
       {
         const t = 0.006; // aperture plates stand 3 mm proud: orientation-free dark insets
         m.push(bevelled([t, 0.064, 0.05], DARK, 0, [(sx * CL) / 2, 0, CH / 2 - 0.025]));
@@ -347,8 +377,10 @@ export const cargo_container_scifi = defineAsset({
           if (i === 0)
             // Container ID on the upper panel of the bay next to the doors (faces ±Y).
             shell.push(
-              ...ID_LINES.map((line, k) =>
+              // The size code goes first with distance, then (LOD1) the copy on the door.
+              ...ID_LINES.slice(0, lod === 0 ? 3 : 2).map((line, k) =>
                 text(line, {
+                  ...STENCILLED,
                   origin: [cx, y + sy * 0.03, 2.05 - k * 0.15],
                   along: [-sy, 0, 0],
                   height: k === 0 ? 0.11 : 0.09,
@@ -363,13 +395,7 @@ export const cargo_container_scifi = defineAsset({
                 shell.push(
                   bevelled([bay - 0.45, 0.02, 0.035], DARK, 0, [cx, y + sy * 0.035, 1.5 + k * 0.1]),
                 );
-            const bolt = cylinder({
-              radius: 0.014,
-              length: 0.012,
-              segments: 6,
-              axis: 'y',
-              color: METAL,
-            });
+            const bolt = hexHead('y', sy * 0.006);
             for (const bx of [-1, 1])
               for (const bz of [0.36, 1.14, 1.42, 2.2])
                 shell.push(place(bolt, { at: [cx + bx * (bay / 2 - 0.15), y + sy * 0.035, bz] }));
@@ -397,7 +423,7 @@ export const cargo_container_scifi = defineAsset({
         );
       if (lod === 0) {
         // Roof fasteners: four hex heads on every rib, where it is bolted through the roof plate.
-        const head = cylinder({ radius: 0.014, length: 0.01, segments: 6, color: METAL });
+        const head = hexHead('z', 0.005);
         for (let i = 0; i < 7; i++)
           for (const y of [-0.9, -0.3, 0.3, 0.9])
             shell.push(place(head, { at: [-HL + 0.5 + i * 0.84, y, H - 0.07 + 0.004] }));
@@ -425,7 +451,10 @@ export const cargo_container_scifi = defineAsset({
           const cx = -span / 2 + (i + 0.5) * bay;
           // From the panel bolts (±(bay/2 − 0.15)) and between them, on the upper bay panel's
           // face (y + 0.03), 2 mm into it, ending on that panel (its foot is z 1.3).
-          for (const dx of [-(bay / 2 - 0.15), -0.15, 0.12, bay / 2 - 0.15])
+          // The lettered bay (i 0) keeps the two at its edges: a run through the owner code
+          // garbled it.
+          const edge = bay / 2 - 0.15;
+          for (const dx of i === 0 ? [-edge, edge] : [-edge, -0.15, 0.12, edge])
             src.push({
               at: [cx + dx, sy * (HW - RECESS + 0.048), i % 2 ? 1.48 : 2.2],
               s: sy,
@@ -491,11 +520,12 @@ export const cargo_container_scifi = defineAsset({
               SHELL_DARK,
             ),
           );
-        if (s > 0)
+        if (s > 0 && lod === 0)
           // The same ID between the lock bars of the right-hand leaf (faces −X).
           leaf.push(
             ...ID_LINES.map((line, k) =>
               text(line, {
+                ...STENCILLED,
                 origin: [-0.055, -s * 0.55, 1.9 - k * 0.12],
                 along: [0, -1, 0],
                 height: 0.055,
@@ -518,6 +548,7 @@ export const cargo_container_scifi = defineAsset({
           for (const [line, z, height, [uy, uz]] of marks)
             leaf.push(
               text(line, {
+                ...STENCILLED,
                 origin: [-0.055, -s * 0.55, z],
                 along: [0, -uz, uy],
                 up: [0, uy, uz],
@@ -573,7 +604,7 @@ export const cargo_container_scifi = defineAsset({
         cylinder({
           radius: HINGE_OUT,
           length: 0.14,
-          segments: ctx.pick([10, 6, 4]),
+          segments: ctx.pick([8, 6, 4]),
           color: METAL,
           at: [0, 0, z],
         }),
@@ -585,7 +616,10 @@ export const cargo_container_scifi = defineAsset({
         at: [LEAF_X - 0.09, -s * (y + 0.04), 1.1],
         radius: 0.28,
       }));
-      const built = finish(merge([translate(merge(leaf), [LEAF_X, 0, 0]), ...knuckles]), DOOR_Z0);
+      const built = dusty(
+        material(merge([translate(merge(leaf), [LEAF_X, 0, 0]), ...knuckles])),
+        DOOR_Z0,
+      );
       const aged = weatherPass(
         ctx,
         { leaf: built },
@@ -604,7 +638,9 @@ export const cargo_container_scifi = defineAsset({
           },
         },
       );
-      const leafFaces = stained(finish(translate(merge(leafGrids), [LEAF_X, 0, 0]), DOOR_Z0));
+      const leafFaces = stained(
+        dusty(material(translate(merge(leafGrids), [LEAF_X, 0, 0])), DOOR_Z0),
+      );
       ctx.part(`door_${side}`, merge([aged.leaf, leafFaces]), doorMount(root, s, side));
       if (s > 0)
         // Seated on the upper armour panel (outer face at −0.055 before the leaf offset).
@@ -626,7 +662,7 @@ export const cargo_container_scifi = defineAsset({
         cylinder({
           radius: 0.03,
           length: 0.6,
-          segments: ctx.pick([10, 6, 4]),
+          segments: ctx.pick([8, 6, 4]),
           color: METAL,
           at: [DOOR_X, s * HINGE_Y, DOOR_Z0 + z],
         }),
@@ -654,7 +690,7 @@ export const cargo_container_scifi = defineAsset({
           bevelled(
             [sz, sz, sz * 0.8],
             rng.pick([hex('#4b5320'), hex('#555a60'), hex('#7a6a4a')]),
-            0.02,
+            0,
             [-1.9 + (i % 3) * 1.2, (i < 3 ? -1 : 1) * 0.5, 0.19],
           ),
         );
@@ -665,8 +701,11 @@ export const cargo_container_scifi = defineAsset({
     const occ = merge(statics.map(([, m]) => m));
     const done = new Map<string, Mesh>();
     for (const [name, mesh] of statics) {
-      const lit = lod === 0 ? bakeAo(mesh, { samples: 16, radius: 0.6, strength: 0.5 }, occ) : mesh;
-      done.set(name, finish(lit));
+      const m = material(mesh);
+      done.set(
+        name,
+        dusty(lod === 0 ? bakeAo(m, { samples: 16, radius: 0.6, strength: 0.5 }, occ) : m),
+      );
     }
     // Measured wear on the shell and frame (manifest + QA `weather`): chipped edges, rust streaking
     // down from side edges, two or three dents per side, dust on top, dirt at the sill.
@@ -689,11 +728,10 @@ export const cargo_container_scifi = defineAsset({
         dents: { where: 'exposed-panels', count: [2, 4], depth: 0.012 },
       },
     });
+    const plain = material(merge(grids));
     const faces =
-      lod === 0
-        ? bakeAo(merge(grids), { samples: 16, radius: 0.6, strength: 0.5 }, occ)
-        : merge(grids);
-    done.set('body', merge([worn.body, stained(finish(faces))]));
+      lod === 0 ? bakeAo(plain, { samples: 16, radius: 0.6, strength: 0.5 }, occ) : plain;
+    done.set('body', merge([worn.body, stained(dusty(faces))]));
     done.set('frame', worn.frame);
     for (const [name, mesh] of done) ctx.part(name, mesh, { parent: root });
   },

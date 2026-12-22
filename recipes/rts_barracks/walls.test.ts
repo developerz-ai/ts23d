@@ -209,3 +209,54 @@ describe('window reveal (D594)', () => {
       expect(Math.min(...r)).toBeGreaterThanOrEqual(0.12);
     });
 });
+
+describe('lamps behind the glass', () => {
+  /** The distinct tones of a pane mesh, as red values. */
+  const tones = (m: Mesh): Set<number> =>
+    new Set(
+      Array.from({ length: m.colors.length / 3 }, (_, i) =>
+        Math.round((m.colors[i * 3] ?? 0) * 1000),
+      ),
+    );
+
+  it('a hall on fire has no lit window beside its burnt wall', () => {
+    const list = wallCells('complete', 'damaged', createRng(3));
+    const w = walls(0, list, createRng(1), true, true, false, false);
+    expect(w.windows).toBeNull();
+    if (!w.dark) throw new Error('no dark panes');
+    expect(Math.max(...w.dark.colors)).toBeLessThan(0.1);
+  });
+  it('no two lights of a lit window glow alike', () => {
+    const list = wallCells('complete', 'intact', createRng(3));
+    const w = walls(0, list, createRng(1), true, true);
+    if (!w.windows) throw new Error('no windows');
+    // Six lights a window; one flat tone was one card of colour.
+    expect(tones(w.windows).size).toBeGreaterThan(w.sills.length * 4);
+  });
+});
+
+describe('a breach in an unroofed wall', () => {
+  /** Blocks standing on nothing: the cell under them is gone. */
+  const hanging = (list: readonly Bay[]): number =>
+    list
+      .filter((b) => !b.door)
+      .reduce(
+        (n, b) =>
+          n +
+          b.cells.reduce(
+            (k, row, r) => k + row.filter((on, c) => on && r > 0 && !b.cells[r - 1]?.[c]).length,
+            0,
+          ),
+        0,
+      );
+  it('counts a block left over a hole', () => {
+    const list = bays();
+    const row = list.find((b) => b.id === 'right_1')?.cells[3];
+    if (row) row[0] = false;
+    expect(hanging(list)).toBe(1);
+  });
+  it('takes the courses above it down too', () => {
+    for (let seed = 1; seed < 12; seed++)
+      expect(hanging(wallCells('scaffold', 'damaged', createRng(seed)))).toBe(0);
+  });
+});

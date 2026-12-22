@@ -1,63 +1,117 @@
 {
   "asset": "mountain_range_b",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "Massif, cone and forested valley read along the hero; the skirt top is smoother along FRONT, but small dark teeth still show on the cut at the right of 3/4 REAR, a thin snow sliver stands on the left cut in hero.png, and the right cone is still one smooth mass.",
+      "score": 7.5,
+      "reason": "A sharp horn at the valley head and a toothed west ridge give this tile the most recognisable outline of the three.",
       "fixes": [
-        "soften the ridges where the cut crosses them so the skirt top has no teeth (sheet 3/4 REAR right)",
-        "erode the right cone into ridges and couloirs"
+        "fewer equal teeth on the west ridge"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "The right cone is too steep and uniform for its height.",
+      "reason": "670 m of relief, median slope 35 deg, a flat floor with a 32 m river. No photo comparison was made.",
       "fixes": [
-        "limit max slope to ~60° outside cliff cells"
+        "compare with a named Dolomites valley in photos"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The contour rings on the cone are gone; the cone rock is now a mottled grey, but in hero.png it is soft and smeared, with no strata, and the snow line on the right peak is a blurry edge.",
+      "reason": "Pale dolomite with rusty bands over a red base, matched on the cut side; turf and forest separate cleanly. The pale rock is one even tone across the large right-hand face.",
       "fixes": [
-        "rock strata bands on the steep faces of the cone",
-        "crisper rock break-up and snow edge on the cone in hero.png"
+        "more value variation between beds on the big face"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "The stream with gravel banks and the forest now read through the valley in hero.png; the big slopes are still smooth.",
+      "reason": "Fluted walls and rounded debris aprons run into the forest. Close up the rock is smooth.",
       "fixes": [
-        "more erosion iterations on the smooth slopes",
-        "scree fans at slope feet"
+        "a rock detail strip on steep faces"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "The stream reads in hero.png; no dark streaks below drainage lines on the cone.",
+      "score": 6.5,
+      "reason": "Erosion reads; almost no snow is left at this snowline, so the season is unclear.",
       "fixes": [
-        "dark streaks below drainage lines on the cone"
+        "lower the snowline 60 m or drop the last patch"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 is now smooth-shaded (the diamond faceting on the cone is gone) and keeps the cone, the forest band and the soft snow; the stream thins to a broken dark line.",
+      "score": 6.5,
+      "reason": "Outline, river and colour masses hold; the forest edge blurs and the flutes go.",
       "fixes": [
-        "keep the stream as a continuous strip at LOD2"
+        "a baked cover texture for LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "One draw, ~137k / 37k / 3.5k triangles for a 2 km tile with a skirt; QA clean. The edge calming is gone: the tile edge is the untouched field, TOP shows no frame and the skirt top follows the border row without a step, so neighbours cut from the same field meet flush.",
+      "reason": "QA clean, 136k/38k/3.9k inside the terrain band, one draw.",
       "fixes": [
-        "drop skirt triangles that are never seen from above (the skirt is a flat wall at every LOD)"
+        "share vertices along the wall contacts at LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "9fb2f95a92542c40f224d3e1b134f467eab1a1b80cf3deebd78d3f05a0f611e5",
-    "sheet.png": "ad8ce752214bb81bac31503ad3db83f97b33c7a41e51382f04cd4fc336abee7b"
+    "hero.png": "abbc2c7edc692c732978c5717dad850be00a70949149674ce45c230c599377eb",
+    "sheet.png": "d56057768e5bd6f3aeec1df45d81b01ef7253a59463677246d27471f0d40d823",
+    "raking.png": "07b5690848cae523e267d4a12881d4e751d08792720a2903e16d4507b10fcd14",
+    "raking_detail.png": "fa74453ad3599a3577a025265994b978f1638297128b9b49935e94002999ba4c",
+    "lods.png": "8a2931d2ec2ac38f2392878b797c839a110b5284eb2bf94aca5c01dd00058925",
+    "silhouette.png": "25ebfa10c1e4ae1705a833be17e0690d98e8957793dc53e3316e3d1b4af8eb1c",
+    "value.png": "97466f2e34f507d5f2cde008044edb1aa774a095bd6f7565925fcd07ddf4eb1a",
+    "detail.png": "2c655203ad36502f2403b0fa96e49e35b6e5e8a7cf37ba557ff9075593b27858"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.963
+      },
+      {
+        "view": "side",
+        "iou": 0.988
+      },
+      {
+        "view": "3/4",
+        "iou": 0.988
+      }
+    ],
+    "focal": {
+      "peakPart": "terrain",
+      "peak": [
+        400,
+        126
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "terrain",
+          "share": 0.827
+        },
+        {
+          "part": "forest",
+          "share": 0.152
+        },
+        {
+          "part": "river",
+          "share": 0.021
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.313,
+      "spread": 0.797,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.194,
+      "straightShare": 0.63,
+      "taper": 0.689,
+      "shape": "stable"
+    }
   }
 }

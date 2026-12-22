@@ -162,7 +162,14 @@ export function lamps(S: Surface, lod: Lod): LampMeshes {
     // its upper third, so the lamp reads as a lamp and not as a cream blob.
     headBody.push(cover(S, h, -0.002, dim(C.lensClear, 0.22), 'plastic', 4));
     drl.push(
-      cover(S, { ...h, hu: h.hu * 0.22, uc: h.uc - h.hu * 0.4 }, -0.004, C.lampGlow, 'plastic', 2),
+      cover(
+        S,
+        { ...h, hu: h.hu * 0.1, hs: h.hs * 0.8, uc: h.uc - h.hu * 0.3 },
+        -0.004,
+        C.lampGlow,
+        'plastic',
+        2,
+      ),
     );
     tailLed.push(cover(S, t, -0.002, C.tailGlow, 'plastic', 4));
   }

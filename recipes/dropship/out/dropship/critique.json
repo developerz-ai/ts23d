@@ -1,63 +1,64 @@
 {
   "asset": "dropship",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "Tilt-nacelle dropship with canopy, tail fin, gear legs and antennae; reads in every view.",
+      "score": 7.5,
+      "reason": "Tilt nacelles, V tail, wrap-around canopy, gear and chin gun read in every view; FRONT is a plain oval between two cans.",
       "fixes": [
-        "a chin sensor blister so FRONT is less of a plain oval"
+        "a chin sensor blister and a break in the nacelle cylinder"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Nacelles, cabin and canopy are scaled for a 20 m craft; gear and windows at human scale.",
+      "score": 7.5,
+      "reason": "Nacelles, cabin and windows are scaled for a 20 m craft beside the V-22 and CH-47 numbers in the dossier.",
       "fixes": [
-        "shorten the tail boom ~0.5 m"
+        "shorten the tail boom by about 0.5 m"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Clean dark canopy glass (now transparent in the sheet), a few darker access plates on the hull grey, hazard and orange stripes; the sheet now shows the scratch dashes too, and they are an even noise over every plate in both images.",
+      "reason": "Level gunmetal enamel with a soft highlight; the rows of black dashes over the whole hull are gone (hero.png) and only a pin-head flake is left here and there (raking_detail.png). Hull, armour and nacelle still share one roughness.",
       "fixes": [
-        "concentrate the scratches on edges, hatches and walkways instead of an even dash noise",
-        "a slight roughness change between replacement panels and the base hull"
+        "separate roughness for armour plates and bare metal nozzles",
+        "a primer tone under the flakes instead of black"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Panel seams, louvres, vents, antennae, gear struts and markings hold at the hero distance. Sheet TOP now shows two pilot seats and a console with blue screens under the see-through canopy (the glass reflection hides them in hero.png, which is fine). No fastener rows or gear hydraulics yet.",
+      "reason": "Seams, louvres, vents, antennae, gear struts, bolt rows on the sponsons and a clean sans 07; the forward fuselage is wide bare plate.",
       "fixes": [
-        "rivet/fastener rows along the plate seams",
-        "hydraulic lines on the gear legs"
+        "fastener rows along the fuselage seams",
+        "hinges and a handle on the crew door"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Nacelle bellies are scorched brown, plates chipped and scratched; no oil streaks from the gear bays.",
+      "score": 6,
+      "reason": "Scorched nozzles and oil runs under the gear bolts have a cause; the rest of the hull is close to factory fresh now the false chips are gone.",
       "fixes": [
-        "oil streaks from the gear bays",
-        "heat discolouration inside the nacelle mouths"
+        "scuffs at the door sill, wing walkway and refuelling panel",
+        "dust on the upper surfaces and streaks aft of the vents"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps the nacelle hazard rings, the 07 and the canopy; with the camo gone the hull grey matches LOD0, so the switch is quiet.",
+      "score": 7,
+      "reason": "Outline, hazard rings, 07 and hull value hold; at LOD2 the nacelles are visibly eight-sided and the window row and orange stripe are gone.",
       "fixes": [
-        "keep the cabin window row at LOD2 (it thins out in the far view)"
+        "twelve sides on the far nacelles",
+        "keep the orange stripe as one strip a side"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean: 19.3k / 6.8k / 2.1k tris, 15 / 15 / 12 draws; draws are the moving nacelles and gear.",
+      "score": 7,
+      "reason": "QA PASS, 28.7k / 6.8k / 2.1k. The LOD0 cuts that keep the paint at scale cost 8k triangles nobody sees as shape.",
       "fixes": [
-        "split only faces taller than one strip band in the UV pass"
+        "a true-scale projection that needs no cuts (triplanar or a taller strip)"
       ]
     }
   },
   "renders": {
-    "hero.png": "632d0bcda9fcdc55826ae538586e3e9d56aa4c3e823ec1ee9fca191b0532ba99",
-    "sheet.png": "c742e73b41c7cd757722877afe321a9e5dd38df0ecdf3e0cfacaec51b035e89e"
+    "hero.png": "17440f6bbe8986d6e6436820e5093dc307fff6ddbef330021ed0e10032500eff",
+    "sheet.png": "a057f5be9c3bdf17a297b4a6f23a4017954b2a6dea91ee29c4b6b989ed49e2f0"
   }
 }

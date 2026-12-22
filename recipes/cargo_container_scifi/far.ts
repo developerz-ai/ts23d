@@ -1,8 +1,9 @@
 // The container's far LOD: a box with baked colour. One closed body (five outer faces, the door
 // end as a ring round a 7 cm recess the leaves sit in), then colour blocks 3 mm off its faces:
-// six bay panels a side, each in its own weathered tone (the near LODs' stains, averaged per
-// bay), a dirt strip along each sill, the louvres as darker quads, the orange band, six dusty
-// roof sheets, the blind end and its service panel. The eight ISO castings are dark caps on
+// one teal shell panel a side with the five ribs drawn on it, a dirt strip along each sill, the
+// louvres as darker quads, the orange band, six dusty roof sheets, the blind end and its service
+// panel. The shell is one paint: a tone of its own per bay, rust mixed in, read as a patchwork of
+// grey and teal. The eight ISO castings are dark caps on
 // their outer faces. The two leaves still hang on their hinge lines and swing; lock bars are
 // painted on. No gradients anywhere: on a two-triangle face any per-vertex variation is a
 // diagonal seam.
@@ -13,11 +14,13 @@ import {
   type Mesh,
   merge,
   planar,
+  type StripId,
   translate,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { reproject, restrip, tessellate } from '../_lib/finish/finish.ts';
 import { mix } from '../_lib/finish/wear.ts';
+import { enamelOn, HULL_ENAMEL, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
 import {
   ACCENT,
   bevelled,
@@ -40,9 +43,9 @@ import {
   LEAF,
   LEAF_X,
   METAL,
+  PAINTS,
   POST,
   RULES,
-  RUST_STAIN,
   SHELL,
   SHELL_DARK,
 } from './shared.ts';
@@ -54,9 +57,17 @@ const MUD: Vec3 = [0.028, 0.02, 0.012];
 const OFF = 0.003;
 /** The leaves sit in a recess this deep (leaf 6 cm thick, 1 cm clear of the back wall). */
 const POCKET = 0.07;
+/** The shell paint with the near LODs' grime averaged in. */
+const SHELL_FILM = mix(SHELL, GRIME, 0.18);
 
 /** A flat quad facing `dir`, lifted `off` along it (the corners may come in either winding). */
-function face(pts: readonly [Vec3, Vec3, Vec3, Vec3], dir: Vec3, color: Vec3, off = 0): Mesh {
+function face(
+  pts: readonly [Vec3, Vec3, Vec3, Vec3],
+  dir: Vec3,
+  color: Vec3,
+  off = 0,
+  strip: StripId = 'plain',
+): Mesh {
   const [a, b, , d] = pts;
   const u: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const v: Vec3 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -66,8 +77,11 @@ function face(pts: readonly [Vec3, Vec3, Vec3, Vec3], dir: Vec3, color: Vec3, of
   const points = (out ? [...pts] : [...pts].reverse()).map(
     (p): Vec3 => [p[0] + (dir[0] / l) * off, p[1] + (dir[1] / l) * off, p[2] + (dir[2] / l) * off],
   );
-  return planar({ points, color });
+  return planar({ points, color, strip });
 }
+/** A face in the shell's enamel, whatever wash its colour carries. */
+const enamelled = (pts: readonly [Vec3, Vec3, Vec3, Vec3], dir: Vec3, color: Vec3, off = 0): Mesh =>
+  face(pts, dir, color, off, HULL_ENAMEL);
 
 /** Rectangle on the plane x = `x` (facing ±X by `dir`). */
 const onX = (
@@ -109,8 +123,10 @@ const onZ = (
   [x0, y1, z],
 ];
 
-/** Flat colours onto their material strips at true scale (no vertex is added). */
-const mapped = (m: Mesh): Mesh => reproject(restrip(tessellate(m, 100), RULES));
+/** Flat colours onto their material strips at true scale (no vertex is added: the far enamel's
+ *  band is taller than the box). */
+const mapped = (m: Mesh): Mesh =>
+  enamelOn(reproject(restrip(tessellate(m, 100), RULES)), HULL_ENAMEL_FAR, PAINTS);
 
 /** Build the far LOD under `root` (doors at −X, as the near build). */
 export function buildFar(ctx: BuildContext, root: string): void {
@@ -144,46 +160,45 @@ export function buildFar(ctx: BuildContext, root: string): void {
   const bay = span / 6;
   for (const sy of [-1, 1]) {
     const dir: Vec3 = [0, sy, 0];
-    for (let i = 0; i < 6; i++) {
-      const x0 = -span / 2 + i * bay;
-      // One tone per bay: rain-run grime on all of them, a rust bloom on about one in three.
-      const tone = mix(
-        mix(SHELL, GRIME, rng.range(0.08, 0.3)),
-        RUST_STAIN,
-        rng.next() < 0.35 ? rng.range(0.18, 0.32) : 0,
+    // The bays behind the frame: one panel in the shell's paint under its film of grime.
+    paint.push(enamelled(onY(sy * HW, -span / 2, span / 2, 0.5, H - 0.2), dir, SHELL_FILM, OFF));
+    for (let i = 1; i < 6; i++) {
+      const x = -span / 2 + i * bay;
+      paint.push(
+        enamelled(onY(sy * HW, x - 0.045, x + 0.045, 0.2, H - 0.2), dir, SHELL_DARK, 2 * OFF),
       );
-      // Bay against bay with no gap: the ribs between them are the step from tone to tone.
-      paint.push(face(onY(sy * HW, x0, x0 + bay, 0.5, H - 0.2), dir, tone, OFF));
-      // Louvres: the slats and the paint between them, averaged.
-      if (i % 2 === 1)
-        paint.push(
-          face(
-            onY(sy * HW, x0 + 0.22, x0 + bay - 0.22, 1.5, 2.04),
-            dir,
-            mix(tone, DARK, 0.55),
-            2 * OFF,
-          ),
-        );
+    }
+    // Louvres: the slats and the paint between them, averaged.
+    for (const i of [1, 3, 5]) {
+      const x0 = -span / 2 + i * bay;
+      paint.push(
+        enamelled(
+          onY(sy * HW, x0 + 0.22, x0 + bay - 0.22, 1.5, 2.04),
+          dir,
+          mix(SHELL_FILM, DARK, 0.55),
+          2 * OFF,
+        ),
+      );
     }
     // Dirt splashed up from the ground: the lowest 30 cm of the bays, one strip per side.
     paint.push(
-      face(onY(sy * HW, -span / 2, span / 2, 0.2, 0.5), dir, mix(SHELL, MUD, 0.45), OFF),
-      face(onY(sy * HW, -span / 2, span / 2, 1.21, 1.27), dir, ACCENT, 2 * OFF),
+      enamelled(onY(sy * HW, -span / 2, span / 2, 0.2, 0.5), dir, mix(SHELL, MUD, 0.45), OFF),
+      face(onY(sy * HW, -span / 2, span / 2, 1.21, 1.27), dir, ACCENT, 3 * OFF),
     );
   }
   // Roof: the six sheets between the ribs, dusted, each a shade apart.
   const rx = HL - 0.13;
   for (let i = 0; i < 6; i++)
     paint.push(
-      face(
+      enamelled(
         onZ(H, -rx + (2 * rx * i) / 6, -rx + (2 * rx * (i + 1)) / 6, -HW + 0.12, HW - 0.12),
         [0, 0, 1],
-        mix(mix(SHELL_DARK, DUST, 0.22), GRIME, rng.range(0, 0.35)),
+        mix(mix(SHELL_DARK, DUST, 0.22), GRIME, rng.range(0.05, 0.2)),
         OFF,
       ),
     );
   paint.push(
-    face(onX(HL, -HW + POST, HW - POST, 0.18, H - 0.15), [1, 0, 0], mix(SHELL, GRIME, 0.2), OFF),
+    enamelled(onX(HL, -HW + POST, HW - POST, 0.18, H - 0.15), [1, 0, 0], SHELL_FILM, OFF),
     face(onX(HL, -0.7, 0.7, 0.5, 2.0), [1, 0, 0], SHELL_DARK, 2 * OFF),
   );
   ctx.part('body', mapped(merge(paint)), { parent: root });

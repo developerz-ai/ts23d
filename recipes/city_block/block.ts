@@ -3,7 +3,7 @@
 // actually has: true-scale brick, brownstone or stucco walls per edge, sash windows in frames,
 // projecting cornices, shopfronts on the street-facing ground floors, stoops on the row houses,
 // fire escapes on the walk-ups, rooftop water tanks and stair bulkheads, patched tar roofs, street
-// trees along concrete sidewalks, and grime and soot by exposure. LOD0 carries all of it; LOD1
+// trees (trees.ts) along concrete sidewalks, and grime and soot by exposure. LOD0 carries all of it; LOD1
 // keeps walls, windows (decals), cornices, shopfront glazing, fire-escape platforms, tanks and
 // trees; LOD2 keeps the massing with the window rows baked into the facades.
 
@@ -18,20 +18,21 @@ import {
   type Lod,
   lathe,
   type Mesh,
+  MeshBuilder,
   merge,
   place,
   prism,
   type Rng,
   ROAD_WIDTH,
   type StripId,
-  stripRect,
+  scale,
   tiled,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { OsmBuilding, OsmRoad } from '@developerz.ai/ts23d/data';
-import { projectStripUV } from '../_lib/terrain/strip-inset.ts';
-import { along, distToLine, type Edge, edgesOf } from './edges.ts';
+import { flatGround } from '../_lib/trees/flat-ground.ts';
+import { along, distToLine, type Edge, edgesOf, inPoly } from './edges.ts';
 import { fireEscape, IRON_BLACK, sashWindow, shopfront, stoop } from './facade.ts';
 import {
   FAR_BAND,
@@ -41,6 +42,7 @@ import {
   SIDEWALK_BAND,
   STREET_ASPHALT,
 } from './materials.ts';
+import { trees } from './trees.ts';
 import { facadeWear, roofWear, shade, sillStreak, sootRuns, streetWear } from './wear.ts';
 
 export interface BlockStyle {
@@ -71,20 +73,6 @@ const CORNICE_PAINT: readonly Vec3[] = [
   [0.12, 0.09, 0.07],
   [0.08, 0.12, 0.09],
 ];
-
-const inPoly = (p: Vec2, ring: readonly Vec2[]): boolean => {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i] ?? [0, 0];
-    const b = ring[j] ?? [0, 0];
-    if (
-      a[1] > p[1] !== b[1] > p[1] &&
-      p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]
-    )
-      c = !c;
-  }
-  return c;
-};
 
 const centroid = (ring: readonly Vec2[]): Vec2 => [
   ring.reduce((t, q) => t + q[0], 0) / ring.length,
@@ -260,6 +248,38 @@ function runStrip(
   );
 }
 
+/** A point on the sheet's plain row. */
+const PLAIN_UV: Vec2 = [0.5, 0.004];
+
+/** A carriageway 4 cm proud of the slab: its top cut along the asphalt's bands, and its bare edges. */
+export function carriageway(outline: readonly Vec2[], color: Vec3, lod: Lod): Mesh {
+  const bigger = [1, 1.5, 3][lod] ?? 3;
+  const h = 0.04;
+  const top = flatGround([outline], {
+    z: h,
+    strip: STREET_ASPHALT,
+    band: 4 * bigger,
+    bigger,
+    color,
+  });
+  const dark = scale(color, 0.1);
+  const mb = new MeshBuilder();
+  for (const { a, b, n } of edgesOf(outline)) {
+    const [p, q, r, t] = [
+      [a[0], a[1], 0],
+      [b[0], b[1], 0],
+      [b[0], b[1], h],
+      [a[0], a[1], h],
+    ].map(([x = 0, y = 0, z = 0]) =>
+      mb.vertex({ p: [x, y, z], n: [n[0], n[1], 0], uv: PLAIN_UV, color: dark }),
+    );
+    if (p === undefined || q === undefined || r === undefined || t === undefined) continue;
+    mb.tri(p, q, r);
+    mb.tri(p, r, t);
+  }
+  return merge([top, mb.build()]);
+}
+
 /**
  * Ground slab (5 ft concrete flags), the asphalt carriageways clipped to it, granite kerbs along
  * both edges (cut at the crossings) and the lane paint: a dashed centre line and solid parking
@@ -321,22 +341,7 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
         (p: Vec2) => p[1] - y1,
       ])
         poly = clip(poly, f);
-      if (poly.length >= 3)
-        roads.push(
-          // Planar UVs at true scale (V mirrored every 4 m band): the prism squeezed the whole
-          // carriageway onto one band, smearing the oil blots and patches into streaks.
-          projectStripUV(
-            prism({
-              profile: poly,
-              depth: 0.04,
-              centred: false,
-              color: style.road,
-              strip: STREET_ASPHALT,
-            }),
-            STREET_ASPHALT,
-            4,
-          ),
-        );
+      if (poly.length >= 3) roads.push(carriageway(poly, style.road, ctx.lod));
       if (ctx.lod === 2) continue;
       for (const side of [-1, 1]) {
         const off = side * (width / 2 + 0.09);
@@ -372,119 +377,6 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
     }
   }
   if (roads.length) ctx.part('streets', merge([...roads, ...marks]));
-}
-
-/**
- * London planes and honey locusts on the sidewalks, 8 m apart, clear of every facade: a 3.2 m
- * trunk under an irregular crown 8–11 m tall overall (a main dome and a seeded side lobe; far, one
- * cone), its radius held a little inside the clearance to the nearest wall.
- */
-function trees(ctx: BuildContext, s: Site): void {
-  const rng = ctx.rng.fork('trees');
-  const lod = ctx.lod;
-  const seg = ctx.pick([7, 4, 3]);
-  // A street plane's bole: ~0.5 m across at the root flare, 0.36 m at the crown.
-  const trunk = lathe({
-    profile: [
-      [0.27, 0],
-      [0.18, 3.4],
-      [0, 3.4],
-    ],
-    segments: ctx.pick([5, 4, 3]),
-    color: [0.32, 0.27, 0.22],
-    strip: 'bark_oak',
-  });
-  const crown = (r: number, h: number, z: number, green: Vec3): Mesh =>
-    lathe({
-      profile:
-        lod > 0
-          ? [
-              [0, z],
-              [r, z + h * 0.45],
-              [0, z + h],
-            ]
-          : [
-              [0, z - 0.1],
-              [r * 0.7, z + 0.3],
-              [r, z + h * 0.4],
-              [r * 0.85, z + h * 0.75],
-              [0, z + h],
-            ],
-      segments: seg,
-      color: green,
-      // Smooth (no facet creases) and mapped planar per face onto the isotropic `moss` strip at
-      // true scale: a clumped leaf mass. `grass` on the lathe's around-the-axis U drew blade
-      // streaks like wood grain.
-      creaseDeg: 89,
-      strip: 'moss',
-    });
-  // Magnified 12× (square texels on 2–3 m faces, a 3 m band): the strip's moss cushions become
-  // leaf clumps ~0.3 m across.
-  const leafy = (m: Mesh): Mesh =>
-    projectStripUV(m, 'moss', (stripRect('moss').metres / 64) * 12, 12);
-  const out: Mesh[] = [];
-  const [x0, y0, x1, y1] = s.extent;
-  const rings = s.plans.map((p) => p.ring);
-  // Candidates: both kerbs of every mapped street, and the slab's rim (the sidewalks of the
-  // streets that run just outside the pinned bbox), every 8 m along a kerb, 13 m along the rim.
-  const spots: Vec2[] = [];
-  for (const r of s.roads) {
-    const width = ROAD_WIDTH[r.highway];
-    if (!width) continue;
-    for (let i = 0; i + 1 < r.line.length; i++) {
-      const a = r.line[i] ?? [0, 0];
-      const b = r.line[i + 1] ?? a;
-      const len = dmath.hypot(b[0] - a[0], b[1] - a[1]);
-      const [ux, uy] = [(b[0] - a[0]) / (len || 1), (b[1] - a[1]) / (len || 1)];
-      for (let t = 4; t < len; t += 8)
-        for (const side of [-1, 1]) {
-          const off = side * (width / 2 + 1.1);
-          spots.push([a[0] + ux * t - uy * off, a[1] + uy * t + ux * off]);
-        }
-    }
-  }
-  for (let t = x0 + 6; t < x1 - 4; t += 13) spots.push([t, y0 + 1.6], [t, y1 - 1.6]);
-  for (let t = y0 + 6; t < y1 - 4; t += 13) spots.push([x0 + 1.6, t], [x1 - 1.6, t]);
-  const closed = rings.map((g) => (g[0] ? [...g, g[0]] : g));
-  /** Nearest wall to p, or any distance under `stop` as soon as one is found (p is skipped then). */
-  const wallFrom = (p: Vec2, stop: number): number => {
-    let best = Infinity;
-    for (const g of closed) {
-      best = Math.min(best, distToLine(p, g));
-      if (best < stop) break;
-    }
-    return best;
-  };
-  for (const p of spots) {
-    if (p[0] < x0 + 1.5 || p[0] > x1 - 1.5 || p[1] < y0 + 1.5 || p[1] > y1 - 1.5) continue;
-    if (rings.some((g) => inPoly(p, g))) continue;
-    const wall = wallFrom(p, 2.6);
-    if (wall < 2.6) continue;
-    if (s.roads.some((o) => distToLine(p, o.line) < (ROAD_WIDTH[o.highway] ?? 0) / 2 + 0.6))
-      continue;
-    // Inside the clearance to the nearest wall, and (with its side lobe) inside the slab.
-    const rim = Math.min(p[0] - x0, x1 - p[0], p[1] - y0, y1 - p[1]);
-    const rr = Math.min(rng.range(2.2, 3.2), wall - 0.6, (rim - 0.1) / 1.2);
-    const hh = rng.range(5, 7.5);
-    const g = rng.range(0.8, 1.2);
-    const green: Vec3 = [0.2 * g, 0.3 * g, 0.12 * g];
-    const lobe = rng.range(0, 6.28);
-    const yaw = rng.range(0, 6.28);
-    // Every LOD draws the lobe's dice, so the next tree is the same tree at every LOD.
-    const lobed = rng.next() < 0.6;
-    const d = rr * rng.range(0.3, 0.5);
-    const parts = [trunk, leafy(crown(rr, hh, 3.0, green))];
-    if (lod === 0 && lobed) {
-      // Side lobe: a smaller dome pushed out and up, so no two crowns share an outline.
-      parts.push(
-        place(leafy(crown(rr * 0.65, hh * 0.6, 3.0 + hh * 0.3, green)), {
-          at: [dmath.cos(lobe) * d, dmath.sin(lobe) * d, 0],
-        }),
-      );
-    }
-    out.push(place(merge(parts), { at: [p[0], p[1], 0], yaw }));
-  }
-  if (out.length) ctx.part('trees', merge(out));
 }
 
 /**
@@ -951,6 +843,6 @@ export function buildBlock(
   ] as const;
   const site: Site = { plans, extent, roads };
   streets(ctx, site, style);
-  trees(ctx, site);
+  trees(ctx, { rings: plans.map((p) => p.ring), extent, roads });
   for (const p of plans) building(ctx, p, site, style, ctx.rng.fork(`b${p.id}`));
 }

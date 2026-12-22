@@ -1,15 +1,16 @@
 // American 4-4-0 "Jupiter" (Schenectady 1868, Central Pacific No. 60) as the 1979 operating replica
 // at Golden Spike NHP in its 1994+ Caledonian-blue / vermilion / gold livery: 5 ft 4 in (1.626 m)
-// drivers, 16 × 24 in cylinders, 1.435 m gauge; engine + tender ≈ 17.4 m × 2.8 m × 4.6 m (overall
-// box estimated from photos, drivers as ruler). A family over the Whyte arrangement: the frame,
-// boiler and rods are laid out from it. Surfaces use the material library: Russia-iron jacket,
-// brass domes / cylinders / bands, graphite smokebox and stack, painted wood cab and pilot,
-// painted iron tender, polished steel rods, weathered ties. Dossier: ./README.md.
+// drivers, 16 × 24 in cylinders, 1.435 m gauge; engine + tender ≈ 17.4 m × 2.8 m × 4.6 m over
+// the rail (estimated from photos, wheels as ruler). A family over the Whyte arrangement: the
+// frame, boiler and rods are laid out from it. Russia-iron jacket, brass domes / cylinders /
+// bands, graphite smokebox and stack, one coach enamel on cab, open pilot and tender, polished
+// steel rods, weathered ties. Dossier: ./README.md.
 
 import { clear, defineFamily, noOverlap, touches } from '@developerz.ai/ts23d';
 import { buildBoiler } from './boiler.ts';
 import { buildCab } from './cab.ts';
-import { buildBoards, buildHeadlamp, buildPilot, buildPipework } from './fittings.ts';
+import { buildBoards, buildHeadlamp, buildPipework } from './fittings.ts';
+import { buildPilot } from './pilot.ts';
 import { buildFrame, buildRods, buildSplashers, gearOf } from './running-gear.ts';
 import { GAUGE, HEAD, layoutOf, mirrored, whenBuilt } from './shared.ts';
 import { buildSoot } from './soot.ts';
@@ -42,7 +43,7 @@ const americanFamily = defineFamily<Params>({
   real: {
     length: 17.4,
     width: 2.8,
-    height: 4.6,
+    height: 4.9,
     tolerance: 0.05,
     measures: [
       {
@@ -78,17 +79,22 @@ const americanFamily = defineFamily<Params>({
         parts: ['boiler_barrel'],
       },
       {
-        label: 'funnel stack height (estimated from the reference photo)',
+        label: 'funnel stack height (scaled from the side photo, lead wheels as ruler: README)',
         axis: 'z',
-        value: 1.6,
+        value: 1.85,
         parts: ['stack'],
       },
     ],
   },
-  // Measured 54.0k / 19.4k / 1.56k: sixteen wheels, a 17 m tender + track, riveted smokebox and
-  // tender at LOD0, the big plates split so soot, dust and lime have vertices to live on; LOD1
-  // keeps every wheel spoked and the rods; LOD2 is the silhouette with two-tone wheel discs.
-  budget: { triangles: [54000, 20000, 1650] },
+  // Measured 62.1k / 19.8k / 1.82k: sixteen wheels, a 17 m tender + track, riveted smokebox and
+  // tender at LOD0, the big plates split so soot and dust have vertices to live on and cut on the
+  // enamel's bands so the paint is at true scale (8k; the class allows 150k); LOD1
+  // keeps every wheel spoked and the rods; LOD2 is the silhouette with two-tone wheel discs
+  // (eight and ten sides: six read as nuts; the class allows 2k).
+  budget: { triangles: [62500, 20000, 1850] },
+  // Boiler, tank and frames are plate, not billets: 10 mm mean, 36 t with the length of track.
+  // Project strips all weigh as `custom`: here that is the enamel, on iron and steel.
+  physics: { shell: 0.01, density: { custom: 7850 } },
   checks: [
     clear('axle_*', 'boiler*'),
     clear('cab', 'boiler*'),
@@ -142,5 +148,5 @@ const americanFamily = defineFamily<Params>({
 export const loco_440 = americanFamily.variant({
   name: 'loco_440',
   description:
-    'Central Pacific No. 60 "Jupiter" 4-4-0 (1979 Golden Spike replica): balloon stack, brass steam dome and cylinders, Russia-iron boiler, box headlamp, blue slatted pilot, red spoked drivers with polished rods, lettered tender, track',
+    'Central Pacific No. 60 "Jupiter" 4-4-0 (1979 Golden Spike replica): funnel stack, brass steam dome and cylinders, Russia-iron boiler, box headlamp, open-barred blue pilot, red spoked drivers with polished rods, lettered tender, track',
 });

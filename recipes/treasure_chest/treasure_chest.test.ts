@@ -12,12 +12,13 @@ import {
   dmath,
   inspect,
   type Mesh,
+  merge,
   place,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { assertQaPass } from '@developerz.ai/ts23d/testing';
 import { OPEN_DEG } from './open-clip.ts';
-import { BODY, HASPS, HINGE } from './plan.ts';
+import { BACK_STRAPS, BODY, HASPS, HINGE } from './plan.ts';
 import { treasure_chest, treasure_chest_open } from './treasure_chest.ts';
 
 const HASP_NAMES = ['hasp_l', 'hasp_c', 'hasp_r', 'hasp_lock'];
@@ -45,12 +46,22 @@ function anglesOf(clip: Clip, part: string): number[] {
 }
 const DEG = 180 / Math.PI;
 
-/** The closed chest as the compiled clip turns it, key by key. */
-function* opening(chest: CompiledAsset): Generator<{ lid: number; q: ReturnType<typeof inspect> }> {
+interface Key {
+  readonly lid: number;
+  readonly q: ReturnType<typeof inspect>;
+}
+
+let keys: readonly Key[] | undefined;
+/** The closed chest at LOD1 as the compiled clip turns it, key by key; posed once for every test. */
+const opening = (): readonly Key[] => {
+  keys ??= pose(compile(treasure_chest, { lod: 1 }));
+  return keys;
+};
+
+function pose(chest: CompiledAsset): Key[] {
   const clip = clipOf(chest, 'open');
-  const lid = anglesOf(clip, 'lid');
   const hasps = HASP_NAMES.map((name) => ({ name, angles: anglesOf(clip, name) }));
-  for (const [i, angle] of lid.entries()) {
+  return anglesOf(clip, 'lid').map((angle, i) => {
     const asset = defineAsset({
       name: 'posed',
       kind: 'prop',
@@ -68,8 +79,23 @@ function* opening(chest: CompiledAsset): Generator<{ lid: number; q: ReturnType<
         }
       },
     });
-    yield { lid: angle, q: inspect(compile(asset, { lod: 0 })) };
-  }
+    return { lid: angle, q: inspect(compile(asset, { lod: 0 })) };
+  });
+}
+
+/** Stretches of Y that the barrels round the lid's hinge line cover: their faces lie on `radius`. */
+function barrels(m: Mesh, radius: number): (readonly [number, number])[] {
+  const on = (i: number): boolean => {
+    const [x = 0, , z = 0] = m.positions.subarray(i * 3, i * 3 + 3);
+    return Math.abs(dmath.hypot(x - HINGE[0], z - HINGE[2]) - radius) < 1e-5;
+  };
+  return Array.from({ length: m.indices.length / 3 }, (_, t) => [
+    ...m.indices.subarray(t * 3, t * 3 + 3),
+  ])
+    .filter((ids) => ids.every(on))
+    .map((ids) => ids.map((i) => m.positions[i * 3 + 1] ?? 0))
+    .map((ys) => [Math.min(...ys), Math.max(...ys)] as const)
+    .filter(([from, to]) => to - from > 1e-5);
 }
 
 describe('treasure_chest', () => {
@@ -79,28 +105,24 @@ describe('treasure_chest', () => {
   }, 60_000);
 
   it('opens without anything passing through the box, its iron or its lock', () => {
-    const chest = compile(treasure_chest, { lod: 1 });
     const deepest = new Map<string, number>();
-    let keys = 0;
-    for (const { q } of opening(chest)) {
-      keys++;
+    for (const { q } of opening()) {
       for (const moving of ['lid_plank', 'lid_straps', ...HASP_NAMES])
         for (const fixed of ['box', 'straps', 'lock_plate']) {
           const pair = `${moving} in ${fixed}`;
           deepest.set(pair, Math.max(deepest.get(pair) ?? 0, q.penetration(moving, fixed).depth));
         }
     }
-    expect(keys).toBe(55);
+    expect(opening().length).toBe(55);
     // At the hinge line the ends of both straps wrap one pin, 3 mm thick: they turn through each other.
     const allowed = (pair: string): number => (pair === 'lid_straps in straps' ? 0.003 : 0.0015);
     expect([...deepest].filter(([pair, depth]) => depth > allowed(pair))).toEqual([]);
   }, 60_000);
 
   it('swings the hasps off their staples before the lid lifts', () => {
-    const chest = compile(treasure_chest, { lod: 1 });
-    const staples = meshOf(chest, 'straps').positions;
-    for (const { lid, q } of opening(chest)) {
+    for (const { lid, q } of opening()) {
       if (lid * DEG < 0.1) continue;
+      const staples = q.mesh('straps')?.positions ?? new Float32Array();
       for (const { name, y, staple } of HASPS) {
         const near = (p: Float32Array, i: number): boolean =>
           Math.abs((p[i + 1] ?? 9) - y) < 0.012 && Math.abs((p[i + 2] ?? 9) - staple) < 0.02;
@@ -156,6 +178,13 @@ describe('treasure_chest', () => {
       const q = inspect(compile(treasure_chest, { lod }));
       for (const hasp of HASP_NAMES)
         expect(q.penetration(`${hasp}_iron`, 'lid_straps').depth).toBeLessThan(0.0015);
+      // The lid's own hinge: seven middle knuckles, each between two that stay with the box.
+      const turning = barrels(q.mesh('lid_straps') ?? merge([]), 0.0052);
+      const fixed = barrels(q.mesh('straps') ?? merge([]), 0.0052);
+      expect(new Set(turning.map(([from]) => from)).size).toBe(BACK_STRAPS.length);
+      expect(new Set(fixed.map(([from]) => from)).size).toBe(2 * BACK_STRAPS.length);
+      const inside = turning.filter(([a, b]) => fixed.some(([c, d]) => a < d && c < b));
+      expect(inside).toEqual([]);
     }
   });
 

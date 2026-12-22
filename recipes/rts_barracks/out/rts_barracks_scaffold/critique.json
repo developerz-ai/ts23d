@@ -1,62 +1,119 @@
 {
   "asset": "rts_barracks_scaffold",
   "reviewer": "agent",
-  "overall": 7.9,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Half-height walls, two drum stubs with courses being laid, a lashed pole scaffold with plank decks, a ladder and a gin-pole hoist with rope and weight: the build stage reads from far away.",
+      "reason": "Half-height walls inside a pole scaffold with a hoist, ladder and banner: unmistakably a building site.",
       "fixes": [
-        "a second lift of standards rising above the deck on the tower side so the scaffold peaks above the walls"
+        "a taller hoist"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "15.6 x 18.7 x 5.5 m; poles ~0.1 m, decks at a working height below the top course, ladder at human scale.",
+      "reason": "Decks at 3.2 m, 2 m bays and a ladder a man can climb.",
       "fixes": [
-        "ledgers at ~2 m lifts (they read ~2.5 m)"
+        "guard rails at waist height on the side deck"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The floor is now a flagstone strip with readable joints and per-flag value (sheet TOP), no longer the camouflage slab. Walls carry per-block value jitter, poles and decks read as weathered timber, banners as cloth.",
+      "score": 7,
+      "reason": "Weathered poles, fresh pine boards, hemp and pale stone separate; pilasters show a stretched rusty stain.",
       "fixes": [
-        "pale fresh mortar in the joints of the top, newly laid course"
+        "re-project the pilasters' strip"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Lashed standards and ledgers, diagonal braces on the scaffold face, plank decks, a ladder, a gin-pole with rope and counterweight, banners on the scaffold, mortar runs under the top course.",
+      "score": 7,
+      "reason": "The decks are now separate boards that break over the putlogs, with lashings, braces, putlogs and blocks waiting; the hoist rope ends in a plain peg.",
       "fixes": [
-        "a mortar bucket and a stack of blocks on the decks"
+        "a pulley wheel",
+        "toe boards"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "The pale mortar icicles under the laid courses are gone; mortar runs are now soft vertex-colour stains on the stones, but they are faint and brownish and barely read in hero.png. Banner hems are frayed; no mud at the pole feet and the deck planks are unstained.",
+      "score": 6,
+      "reason": "Mortar runs, mud on the pole feet and trodden flags; the boards are all equally clean.",
       "fixes": [
-        "make the mortar runs paler and a touch stronger so fresh mortar reads under the top course",
-        "mud at the pole feet",
-        "mortar splash on the deck planks"
+        "mortar droppings on the boards",
+        "one older grey board in five"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps walls (now the same beige as LOD0), poles, decks, banners and the gin-pole; only the ladder and lashings go.",
+      "score": 7,
+      "reason": "LOD2 keeps poles, decks, walls, tarp and banner; ladder, braces and rails vanish.",
       "fixes": [
-        "keep the ladder as one quad at LOD2"
+        "one far rail"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 18.2k / 3.8k / 610 tris, 2 / 2 / 2 draws; one trim material + team slot, LOD2 well under 1k. LOD0 up ~1.4k (from 16.8k) for the stain grid, LOD1 down from 4.4k.",
+      "reason": "QA PASS at 17.6k / 3.4k / 610, inside the building band.",
       "fixes": [
-        "spend some of the LOD0 savings on the fixes above (quoins, string course, gravel) instead of more blocks"
+        "wall blocks behind the scaffold could be plainer"
       ]
     }
   },
   "renders": {
-    "hero.png": "00a891a5da5627e3702a198991a0e40384117c95974635537f0941c14cdd1457",
-    "sheet.png": "791f3cce7756774ed84dd230d488a48f0a38877df256542e3bfc7fd371e79454"
+    "hero.png": "09d774826ea30cb8b9bd62ef9ffd6c3ba834e36eebd7f2667dbdf190047de6e8",
+    "sheet.png": "8dc2781355df3dc47045697c19dd5a61832fa2be6db547d55f1d1f386d790c6f",
+    "raking.png": "09af3599464a902caad330dac3abe964a3b3e65f29e402d6d8faa36071c90537",
+    "raking_detail.png": "cfbbfb1282797eb0414c51125e8425e432448e99197bbc6b5325b75e60c8a059",
+    "lods.png": "0fa311707ad2d80e60909b426aad941570b71ff650f64d9d262c3ff8b834345b",
+    "silhouette.png": "bddce9700fd2f3e6aec0f3b603d4ca232813fb32c1d4f0a8af3b197d7c10ddda",
+    "value.png": "06597b6eb0d4988c2bd0a33e8938bec041910a0e0d56295f50ee09f183945e51",
+    "detail.png": "1d1856c26911826960735a3e4436dfd52f63753840d020dc59a3f8dad5fb7528"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.933
+      },
+      {
+        "view": "side",
+        "iou": 0.807
+      },
+      {
+        "view": "3/4",
+        "iou": 0.949
+      }
+    ],
+    "focal": {
+      "peakPart": "scaffold_decks",
+      "peak": [
+        204,
+        204
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "scaffold_decks",
+          "share": 0.485
+        },
+        {
+          "part": "scaffold",
+          "share": 0.2
+        },
+        {
+          "part": "walls",
+          "share": 0.138
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.368,
+      "spread": 0.764,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.53,
+      "straightShare": 0.791,
+      "taper": 0.686,
+      "shape": "aggressive"
+    }
   }
 }

@@ -1,63 +1,119 @@
 {
   "asset": "boulders",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "A set with three shape families now (round, angular, slab) and a pebble scatter; each outline reads as a boulder.",
+      "score": 7,
+      "reason": "Four different outlines: a standing block, a stepped slab, a round core-stone and a split boulder.",
       "fixes": [
-        "one taller, more angular split block so the set is not all low domes"
+        "a second lump on the slab so it is not so thin from afar"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Sizes from a 0.4 m cobble to a ~2 m boulder, bases sunk into soil patches as asked.",
+      "score": 7,
+      "reason": "0.6 to 2.1 m, each sunk in its ground; figures are from general knowledge, unsourced.",
       "fixes": [
-        "vary the burial depth so one boulder is half-buried"
+        "compare with photographed erratics"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The soil skirts sit flush with smooth rounded outlines and the dark rim along their long sides is gone (hero.png, front edge); but the edge is still a hard line with no fade into the ground, the soil is one pale tan, and the granite albedo stays soft and blurry.",
+      "score": 6.5,
+      "reason": "Granite with lichen, moss and damp feet; the ground is now coarse earth, not planks. The dark flecks are too large and too regular close up.",
       "fixes": [
-        "fade the soil patch edges (alpha or vertex fade) so they bleed into the ground instead of ending on a line",
-        "darker, damper soil tone instead of pale tan",
-        "sharper granite grain (feldspar/quartz flecks) in granite.ts"
+        "smaller biotite flecks with clustered spacing",
+        "a second, finer strip for close views"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Fissures now cut through the big boulder and the slab and the fracture planes hold, but edges stay rounded and soft in the hero.",
+      "score": 6.5,
+      "reason": "Each break tells how the rock split; the edges are clean but round and soft.",
       "fixes": [
-        "sharper fracture edges (less smoothing on the cuts)",
-        "small spalls and chips along the fracture edges"
+        "chips along the fresh edges",
+        "tighter edge radius at LOD0"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Lichen, moss on the north faces, soil and pebbles at the bases tell where they lie.",
+      "reason": "Moss on the north side and in joints, lichen on top, none on fresh faces, grass in the lee.",
       "fixes": [
-        "darker damp band at the soil line and moss in the crevices, not only blotches on top"
+        "rain streaks under the core-stone's lip"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 soil patches are now one flat soil colour without the plank-like streaks, and the boulders carry the moss-green grey average of LOD0, so colour holds at the switch; the big boulder loses its fissure and shows a few hard flat facets.",
+      "score": 6,
+      "reason": "Seen from the front the outline still misses the pack's bound (IoU 0.83 at 32 px, bound 0.85), because the slab and the split block are only a pixel or two there; side and 3/4 pass (0.88, 0.91). The aprons are closed; the shell's lip, the slab's steps and the big boulder's split are gone.",
       "fixes": [
-        "keep the big boulder fissure as a dark band in the LOD2 vertex colour"
+        "paint the shell's lip and the joints into LOD2's colour"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; 35k / 5k / 0.4k triangles, 1 draw for the set.",
+      "score": 7.5,
+      "reason": "QA clean, 39k/5.5k/0.7k for the set. The apron ends on a hard edge on any other ground.",
       "fixes": [
-        "coarser LOD0 cell on the smallest boulder"
+        "a cutout or blended rim for the apron"
       ]
     }
   },
   "renders": {
-    "hero.png": "6bd984918a9976d23c3ee531b7c476e16d25a812957c3e8feeedabc42f1f3dd4",
-    "sheet.png": "01dd79db9ae5aedecc70b64e4b6a64da8def947fd004f5721eddcda31af3abac"
+    "hero.png": "fd3a6250bd048b66d2220a038e611f8181cad42bbf41f3406c007e2d28089407",
+    "sheet.png": "1b651671a6a490348acf28ba39f74e72dbd2b20c0e1b5929ea441bc9613b7b70",
+    "raking.png": "418478025bfa3c4e91545b33324b2383d03f52ec92e82590a8d4a5c063cc2d87",
+    "raking_detail.png": "1133d927895cc63088d0c7b7f69c53306708ad2b52f4dd1a288ac0967a311dc8",
+    "lods.png": "cff5f207775e6f274e320e0bf9dc5850461acb3a24a9589f7883efb28b54d502",
+    "silhouette.png": "8fb9d12936f49fd2842509c7e7a7924f8afe999e45ad240904777c9016702651",
+    "value.png": "db89a36c8cd8abfc86bd02499aaa9a0d94ec14da438faeef6d3f7ffb55497b19",
+    "detail.png": "1ce174b5061d7b0e93ddf58f4d60781dbc46571fbbdd9a39df5ed11b75ea856d"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.831
+      },
+      {
+        "view": "side",
+        "iou": 0.88
+      },
+      {
+        "view": "3/4",
+        "iou": 0.905
+      }
+    ],
+    "focal": {
+      "peakPart": "boulder_3",
+      "peak": [
+        640,
+        145
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "boulder_3",
+          "share": 0.351
+        },
+        {
+          "part": "boulder_2",
+          "share": 0.315
+        },
+        {
+          "part": "boulder_1",
+          "share": 0.257
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.405,
+      "spread": 0.627,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.481,
+      "straightShare": 0.586,
+      "taper": 0.448,
+      "shape": "aggressive"
+    }
   }
 }

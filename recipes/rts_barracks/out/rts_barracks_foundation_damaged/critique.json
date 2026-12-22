@@ -1,61 +1,117 @@
 {
   "asset": "rts_barracks_foundation_damaged",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The foundation with the sheer-legs knocked flat, a heap of toppled blocks and snapped timbers at one corner, a torn tarp sheet on the ground: damage reads in the hero; FRONT/SIDE are a low strip with the banner as the one vertical.",
+      "reason": "The broken corner, toppled legs and rubble along the front change the outline of the site; still low from the side.",
       "fixes": [
-        "leave one sheer-leg leaning against the footing so FRONT and SIDE keep a broken vertical"
+        "a standing splintered post"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "17.2 x 19.4 x 3.7 m; debris pieces at plank and block scale, with more fallen timbers round the crushed corner than before.",
+      "score": 7,
+      "reason": "Blocks and pallets keep their size when thrown about; the two rubble heaps are almost as large as the steps.",
       "fixes": [
-        "a few smaller chunks round the crushed corner so the debris is not all one size"
+        "smaller second heap"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The slab rim at the blown corner now shows a fractured-stone face with dark crack lines instead of the stretched grey smear (hero.png), and the torn tarp on the ground is dusted down to a pale earth-brown with a few red flecks, so it no longer reads as fresh paint. Flagstone floor joints and per-flag value hold in sheet TOP.",
+      "score": 7,
+      "reason": "Split stone, burnt beams, torn slab and thrown earth each read as themselves; the black scorch cut-outs are gone and everything stands on the ground line.",
       "fixes": [
-        "torn tarp as a draped sheet with folds and a frayed edge rather than a rigid flat board"
+        "scorch darkening on the stones nearest the blast"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Crushed corner, scattered planks, broken pallet, fallen tarp sheet, toppled block piles.",
+      "reason": "Tilted slab pieces with pale fractures, a tipped pallet with its block, a crumpled tarp with folds, snapped boards.",
       "fixes": [
-        "rebar or timber formwork poking from the crushed corner",
-        "small chips round the impact"
+        "torn setting-out line trailing on the ground"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "A black scorch fan spreads from the impact corner in sheet TOP and the tarp is now dust-coated; in hero.png the toppled blocks and flags round the impact are still clean.",
+      "reason": "One can tell where the shell fell and what it threw; the floor beyond it is barely touched.",
       "fixes": [
-        "pale dust coat on the toppled blocks and the flags round the impact so it reads in hero.png"
+        "cracks running in from the broken corner"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 keeps the slab, footings, banner and fallen tarp, but the debris heap thins to two blocks, so the damage story mostly vanishes at distance.",
+      "score": 6,
+      "reason": "LOD2 keeps the bite, tarp, pallets and two blocks; the front rubble shrinks from two heaps to two boxes.",
       "fixes": [
-        "keep 4-5 tilted debris blocks and one fallen timber at LOD2"
+        "four far blocks in two groups"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 15.1k / 4.6k / 782 tris, 2 / 2 / 2 draws; one trim material + team slot, LOD2 well under 1k. LOD0 down from 15.5k; renders unchanged apart from the renderer fix.",
+      "reason": "QA PASS at 12.5k / 3.0k / 778, inside the band.",
       "fixes": [
-        "spend some of the LOD0 budget on the fixes above (chipped arrises, gravel, splintered ends) instead of more blocks"
+        "LOD2 is near its ceiling: drop the far setting-out post"
       ]
     }
   },
   "renders": {
-    "hero.png": "e4e536bacb48899380a616e8aec00c308f1fbc01e6495faa5a7253fa22bfe193",
-    "sheet.png": "48ccb4b32513559b4217ae2bede2d23e8ee313d7499e352eb42104eed71b7ff5"
+    "hero.png": "f9cdc1722682f4229514dfcbac8b4ed1709f21b458d02ed79feb6745898d309c",
+    "sheet.png": "5e430c1a8265fffde06397743253954eefe6c876e5eb084d70ba558a1992f484",
+    "raking.png": "a1d931b7aa567baed456336b9501e64d3b468dad05af866c72cfc4de3da21164",
+    "raking_detail.png": "20c8643c2fa2b0a94456e5952dc4b54a146664a16b1541c54a17973a5fadbf00",
+    "lods.png": "13dc050a87c87112c19f76a5d5d3c5286850795ef304218daea780ffbfe8cff0",
+    "silhouette.png": "661f540e66a521ad9bfdf4bc9ca11bed8fe09f17cb1a99fb05d90c2e7853dbd2",
+    "value.png": "ed4b204c5c968411af45e049c218a7304d36b59b7f867cce7ed8b87e325722a7",
+    "detail.png": "f3081fb79e758a5793bebcd7bd2e8f5d46bfad372b2a0734cc042c62d25e76ed"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.902
+      },
+      {
+        "view": "side",
+        "iou": 0.857
+      },
+      {
+        "view": "3/4",
+        "iou": 0.889
+      }
+    ],
+    "focal": {
+      "peakPart": "tarps",
+      "peak": [
+        135,
+        189
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "materials",
+          "share": 0.193
+        },
+        {
+          "part": "debris",
+          "share": 0.154
+        },
+        {
+          "part": "tarps",
+          "share": 0.139
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.359,
+      "spread": 0.659,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.195,
+      "straightShare": 0.751,
+      "taper": 0.64,
+      "shape": "stable"
+    }
   }
 }

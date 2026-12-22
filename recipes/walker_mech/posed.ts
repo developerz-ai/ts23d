@@ -29,25 +29,37 @@ const times = (a: Quat, b: Quat): Quat => [
 interface Channel {
   readonly node: string;
   readonly path: string;
+  readonly interpolation: string;
   readonly times: Float32Array;
   readonly values: Float32Array;
 }
 interface Exported {
-  /** Rest place of every node against its parent. */
-  readonly nodes: ReadonlyMap<string, World>;
+  /** Rest place of every node against the node that has it as a child; null under the scene's root,
+   *  which only turns the file Y up. */
+  readonly nodes: ReadonlyMap<string, World & { readonly parent: string | null }>;
   readonly clips: ReadonlyMap<string, readonly Channel[]>;
 }
 
 /** What of a glTF file is read here. */
 interface Gltf {
-  readonly nodes: readonly { name?: string; translation?: number[]; rotation?: number[] }[];
+  readonly scenes: readonly { readonly nodes: readonly number[] }[];
+  readonly nodes: readonly {
+    readonly name?: string;
+    readonly children?: readonly number[];
+    readonly translation?: readonly number[];
+    readonly rotation?: readonly number[];
+  }[];
   readonly animations: readonly {
     readonly name: string;
     readonly channels: readonly {
       readonly sampler: number;
       readonly target: { readonly node: number; readonly path: string };
     }[];
-    readonly samplers: readonly { readonly input: number; readonly output: number }[];
+    readonly samplers: readonly {
+      readonly input: number;
+      readonly output: number;
+      readonly interpolation?: string;
+    }[];
   }[];
   readonly accessors: readonly { bufferView: number; byteOffset?: number; count: number }[];
   readonly bufferViews: readonly { byteOffset?: number }[];
@@ -67,10 +79,17 @@ function exported(asset: CompiledAsset): Exported {
     const start = bin.byteOffset + from;
     return new Float32Array(bin.buffer.slice(start, start + 4 * stride * (a?.count ?? 0)));
   };
+  const roots = new Set(doc.scenes[0]?.nodes);
+  const parents = new Map(
+    doc.nodes.flatMap(({ name = '', children = [] }, i) =>
+      children.map((child) => [child, roots.has(i) ? null : name] as const),
+    ),
+  );
   const nodes = new Map(
-    doc.nodes.map(({ name = '', translation: t = [], rotation: r = [0, 0, 0, 1] }) => [
+    doc.nodes.map(({ name = '', translation: t = [], rotation: r = [0, 0, 0, 1] }, i) => [
       name,
       {
+        parent: parents.get(i) ?? null,
         at: [t[0] ?? 0, t[1] ?? 0, t[2] ?? 0] as Vec3,
         turn: [r[0] ?? 0, r[1] ?? 0, r[2] ?? 0, r[3] ?? 1] as Quat,
       },
@@ -84,6 +103,7 @@ function exported(asset: CompiledAsset): Exported {
         return {
           node: doc.nodes[target.node]?.name ?? '',
           path: target.path,
+          interpolation: keys?.interpolation ?? 'LINEAR',
           times: floats(keys?.input ?? 0, 1),
           values: floats(keys?.output ?? 0, target.path === 'rotation' ? 4 : 3),
         };
@@ -102,6 +122,8 @@ export function posed(asset: CompiledAsset, name: string, time: number): Map<str
   if (!clip) throw new Error(`no clip '${name}' in the GLB`);
   const local = new Map<string, { at?: Vec3; turn?: Quat }>();
   for (const t of clip) {
+    if (t.interpolation !== 'LINEAR')
+      throw new Error(`clip '${name}' keys ${t.node} as ${t.interpolation}: it would jump`);
     const next = t.times.findIndex((k) => k > time);
     const j = next === -1 ? t.times.length - 1 : next;
     const i = next === -1 ? j : Math.max(0, j - 1);
@@ -126,10 +148,11 @@ export function posed(asset: CompiledAsset, name: string, time: number): Map<str
     const hit = world.get(part);
     if (hit) return hit;
     const p = parts.get(part);
-    const above: World = p?.parent ? place(p.parent) : { at: [0, 0, 0], turn: [0, 0, 0, 1] };
     const own = local.get(part);
     // A part that does not move by itself is merged into the node above it: no node, no turn.
     const rest = nodes.get(part);
+    const parent = rest ? rest.parent : p?.parent;
+    const above: World = parent ? place(parent) : { at: [0, 0, 0], turn: [0, 0, 0, 1] };
     const out: World = {
       at: add(above.at, quatRotate(above.turn, own?.at ?? rest?.at ?? p?.at ?? [0, 0, 0])),
       turn: times(above.turn, own?.turn ?? rest?.turn ?? [0, 0, 0, 1]),

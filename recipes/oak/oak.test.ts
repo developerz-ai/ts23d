@@ -1,59 +1,62 @@
-// The oak's far LOD keeps its near crown, its leaves are alpha-cut twig cards, and its bark is on
-// the oak bark strip. Failure case first: the kind's own lathe-blob LOD2 pops (a solid dome where
-// LOD0 is an open crown on a visible bole).
+// The oak has a filled dome of leaves on wood that carries it, bark that runs up its bole, and a far
+// LOD with the same outline. Failure cases first: the tree kind's own oak, leafy at its branch tips
+// only and with its LOD2 crown of a few solid cards.
 import { describe, expect, it } from 'bun:test';
-import { compile, defineAsset, stripRect, Ts23dError, tree, treeReal } from '@developerz.ai/ts23d';
+import {
+  type CompiledAsset,
+  compile,
+  defineAsset,
+  type Mesh,
+  tree,
+  treeReal,
+} from '@developerz.ai/ts23d';
 import { silhouetteReads } from '@developerz.ai/ts23d/testing';
-import { OAK, oak } from './oak.ts';
+import { crownCover } from '../_lib/trees/cover.ts';
+import { grainShare } from '../_lib/trees/grain.ts';
+import { oak } from './oak.ts';
 
-const blobOak = defineAsset({
-  name: 'oak_blob',
+const size = { height: 20, spread: 24, dbh: 1.3 };
+const kindOak = defineAsset({
+  name: 'oak_kind',
   kind: 'vegetation',
-  real: treeReal({ height: 22, spread: 22, dbh: 1.3 }),
+  real: treeReal(size),
   budget: { triangles: [30000, 8000, 400] },
   build(ctx) {
-    tree(ctx, { species: OAK, height: 22, spread: 22, dbh: 1.3, seed: 14 });
+    tree(ctx, { species: 'oak', ...size });
   },
 });
+const lods = ([0, 1, 2] as const).map((lod) => compile(oak, { lod }));
+const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
+  const m = c?.parts.find((p) => p.name === name)?.mesh;
+  if (!m) throw new Error(`no part '${name}'`);
+  return m;
+};
 
-describe('oak LOD2 silhouette', () => {
-  it("the kind's lathe blob fails against this crown", () => {
-    let err: unknown;
-    try {
-      silhouetteReads(blobOak);
-    } catch (e) {
-      err = e;
-    }
-    expect(err).toBeInstanceOf(Ts23dError);
-    expect((err as Ts23dError).code).toBe('T3D_ART_SILHOUETTE');
-  }, 120_000);
+describe('oak crown', () => {
+  it("the kind's oak fails: most of its crown shows too few leaves to cover it", () => {
+    expect(crownCover(compile(kindOak, { lod: 0 }))).toBeLessThan(0.5);
+  });
 
-  it('clumped twig cards hold IoU ≥ 0.85 from front, side and 3/4', () => {
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: leaves stand all over the outside of the dome`, () => {
+      const c = lods[lod];
+      expect(c ? crownCover(c) : 0).toBeGreaterThan(0.85);
+    });
+
+  it('LOD2 holds the outline of LOD0 from front, side and 3/4', () => {
     const views = silhouetteReads(oak);
     expect(views.length).toBe(3);
     for (const v of views) expect(v.iou).toBeGreaterThanOrEqual(0.85);
   }, 120_000);
 });
 
-describe('oak materials', () => {
+describe('oak bole', () => {
+  it("the kind's bole fails: the grain of its wood runs round it", () => {
+    expect(grainShare(mesh(compile(kindOak, { lod: 0 }), 'trunk'), 'wood', [0, 0, 1])).toBe(0);
+  });
+
   for (const lod of [0, 1, 2] as const)
-    it(`LOD${lod}: leaves are cutout twig cards, wood is on bark_oak`, () => {
-      const c = compile(oak, { lod });
-      const leaves = c.parts.find((p) => p.name === 'leaves');
-      expect(leaves?.surface).toBe('cutout');
-      const bark = stripRect('bark_oak');
-      let off = 0;
-      for (const p of c.parts) {
-        if (!p.mesh || !/trunk|roots|branches/.test(p.name)) continue;
-        for (let i = 1; i < p.mesh.uvs.length; i += 2) {
-          const v = p.mesh.uvs[i] ?? 0;
-          if (
-            !(v > bark.v0 && v < bark.v1) &&
-            !(v > stripRect('wood_weathered').v0 && v < stripRect('wood_weathered').v1)
-          )
-            off++;
-        }
-      }
-      expect(off).toBe(0);
+    it(`LOD${lod}: bark fissures run up the trunk`, () => {
+      expect(grainShare(mesh(lods[lod], 'trunk'), 'bark_oak', [0, 0, 1])).toBeGreaterThan(0.95);
     });
 });

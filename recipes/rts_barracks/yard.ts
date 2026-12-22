@@ -1,8 +1,8 @@
 // The foundation yard's verticals and ground story: sheer-legs over the −Y tower footing (two
 // lashed poles, a pulley, a block hanging on its rope), knocked over in a raid; a hod leaning on
-// the near block pallet; mud and mortar trodden into the ground round the pallets, the tub and the
-// barrow, wheel ruts to the steps; and at a raided corner the broken slab itself (tilted pieces
-// with pale fresh fractures, snapped formwork boards, a scorch on the ground round it).
+// the near block pallet; low heaps of spoil by the pallets and the barrow and mortar slopped round the
+// tub; and at a raided corner the broken slab itself (tilted pieces with pale fresh fractures, snapped
+// formwork boards, the earth thrown out round it).
 
 import {
   box,
@@ -15,16 +15,16 @@ import {
   prism,
   type Rng,
   sweep,
-  type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { BONE_DARK, IRON, SLATE } from '../_lib/rts/style.ts';
+import { mound } from './mound.ts';
 import { HALF_X, HALF_Y, PLINTH, PLINTH_OUT, TOWER } from './plan.ts';
-import { ASH, bar, MORTAR, PLANK, POLE, ROPE } from './site.ts';
+import { ASH, bar, MORTAR, PLANK, POLE, PRESS, ROPE, settle } from './timber.ts';
 
-/** Trodden brine mud and the scorch of a blast, on bare ground. */
-const GROUND_MUD: Vec3 = hex('#3f3529');
-const GROUND_SCORCH: Vec3 = hex('#1c1a17');
+/** Brine mud dug or trodden up, and the burnt earth a blast throws out. */
+const GROUND_MUD: Vec3 = hex('#5a4b39');
+const GROUND_BLAST: Vec3 = hex('#40372c');
 const STONE: Vec3 = [0.62, 0.58, 0.5];
 
 /** A round pole a → b (LOD2: a square bar). */
@@ -52,7 +52,7 @@ export function sheerLegs(lod: Lod, fallen: boolean): Mesh {
   if (fallen) {
     out.push(pole(lod, [cx + 3.4, cy - 1.9, 0.08], [cx + 0.2, cy - 2.9, 0.08], 0.08));
     // Foot out on the ground, resting on the ring's outer rim (r 2.0, 0.9 m), head up past it.
-    const foot: Vec3 = [cx + 0.3, cy - 3.0, 0];
+    const foot: Vec3 = [cx + 0.3, cy - 3.0, 0.045];
     const rim: Vec3 = [cx + 0.2, cy - 1.98, 0.98];
     const d: Vec3 = [rim[0] - foot[0], rim[1] - foot[1], rim[2] - foot[2]];
     const l = dmath.hypot(d[0], d[1], d[2]);
@@ -70,7 +70,9 @@ export function sheerLegs(lod: Lod, fallen: boolean): Mesh {
     return merge(out);
   }
   for (const s of [1, -1])
-    out.push(pole(lod, [cx + s * 2.16, cy - s * 2.88, 0], [APEX[0], APEX[1], APEX[2] + 0.1], 0.08));
+    out.push(
+      pole(lod, [cx + s * 2.16, cy - s * 2.88, 0.045], [APEX[0], APEX[1], APEX[2] + 0.1], 0.08),
+    );
   if (lod < 2) {
     // Lashing and pulley at the apex, the rope down to a stone block over the ring.
     out.push(box({ size: [0.24, 0.24, 0.3], at: [APEX[0], APEX[1], APEX[2] - 0.25], color: IRON }));
@@ -113,43 +115,24 @@ export function hod(lod: Lod, pile: Vec3, top: number): Mesh | null {
   ]);
 }
 
-/** An irregular flat stain on the ground: `n` lobes round `at`, radius `r`, 1 cm thick. */
-function patch(rng: Rng, at: readonly [number, number], r: number, color: Vec3, n: number): Mesh {
-  const prof: Vec2[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const k = rng.range(0.65, 1.15);
-    prof.push([at[0] + dmath.cos(a) * r * k, at[1] + dmath.sin(a) * r * k * rng.range(0.7, 1)]);
-  }
-  return prism({
-    profile: prof,
-    depth: 0.01,
-    plane: 'xy',
-    centred: false,
-    color,
-    strip: 'concrete',
-  });
-}
-
 /**
- * Ground stains round the yard (LOD0/1): mud trodden round the pallets and the barrow, mortar
- * splashed round the tub, two wheel ruts from the barrow to the steps; `raided` adds a scorch round
- * the broken corner.
+ * Loose heaps round the yard (LOD0/1): spoil from the footings by the pallets and the barrow, mortar
+ * slopped round the tub; `raided` adds the earth a blast threw out of the broken corner.
  */
-export function groundStains(lod: Lod, rng: Rng, raided: boolean): Mesh | null {
+export function yardHeaps(lod: Lod, rng: Rng, raided: boolean): Mesh | null {
   if (lod === 2) return null;
-  const n = lod === 0 ? 11 : 6;
+  const heap = (x: number, y: number, r: number, h: number, color: Vec3): Mesh =>
+    mound(lod, rng, { at: [x, y, 0], r: [r, r * rng.range(0.7, 0.95)], h, color });
   const out: Mesh[] = [
-    patch(rng, [HALF_X + 2.6, 4.2], 1.3, GROUND_MUD, n),
-    patch(rng, [-1, -(HALF_Y + 2.4)], 1.3, GROUND_MUD, n),
-    patch(rng, [HALF_X + 3.5, 1.4], 1.0, GROUND_MUD, n),
-    patch(rng, [HALF_X + 2.4, -1.6], 0.9, MORTAR, n),
+    heap(HALF_X + 3.7, 5.3, 0.8, 0.2, GROUND_MUD),
+    heap(-2.6, -(HALF_Y + 2.7), 0.85, 0.24, GROUND_MUD),
+    heap(HALF_X + 4.2, 2.3, 0.7, 0.16, GROUND_MUD),
+    heap(HALF_X + 2.4, -1.6, 0.8, 0.05, MORTAR),
   ];
-  if (!raided) out.push(patch(rng, [HALF_X + 2.6, -4.5], 1.2, GROUND_MUD, n));
-  else out.push(patch(rng, [HALF_X + 0.9, -HALF_Y - 0.9], 2.4, GROUND_SCORCH, n + 3));
-  // Wheel ruts: the barrow's track to the front steps, two dark strips.
-  for (const dy of [-0.2, 0.2])
-    out.push(box({ size: [2.1, 0.07, 0.012], at: [HALF_X + 2.4, 1.0 + dy, 0], color: GROUND_MUD }));
+  if (raided) {
+    out.push(heap(HALF_X + 0.9, -HALF_Y - 1.0, 1.5, 0.22, GROUND_BLAST));
+    out.push(heap(HALF_X - 0.9, -HALF_Y - 1.2, 0.9, 0.14, GROUND_BLAST));
+  }
   return merge(out);
 }
 
@@ -188,14 +171,17 @@ export function slabChunks(lod: Lod, rng: Rng): Mesh {
       SLATE,
       fracture,
     );
-    // Tilted up against the slab edge, its low side bedded in the ground.
+    // Tilted up against the slab edge, its low side pressed into the ground.
     out.push(
-      place(chunk, {
-        at: [at[0], at[1], -0.06],
-        yaw: rng.range(0, Math.PI),
-        roll: (i % 2 === 0 ? 1 : -1) * rng.range(0.18, 0.32),
-        pitch: rng.range(-0.15, 0.15),
-      }),
+      settle(
+        place(chunk, {
+          at: [at[0], at[1], 0],
+          yaw: rng.range(0, Math.PI),
+          roll: (i % 2 === 0 ? 1 : -1) * rng.range(0.18, 0.32),
+          pitch: rng.range(-0.15, 0.15),
+        }),
+        -PRESS,
+      ),
     );
   }
   if (lod === 0)

@@ -17,8 +17,9 @@ import { tyre } from './tyre.ts';
  *  part that merges into the wheel's draw (one draw per spinning wheel). */
 export function wheelMesh(lod: Lod, c: Corner): Mesh {
   const rubber = tyreDust(tyre(lod, c.tyre), c.tyre.rim, c.tyre.rim + c.tyre.side);
-  // Far: the ten-sided tyre is flat-lit, so it is baked near black to stay a ring round the rim.
-  if (lod === 2) return tinted(rubber, (_p, k) => [k[0] * 0.4, k[1] * 0.4, k[2] * 0.4]);
+  // Far: darker than the rim's lip, lighter than the black arch behind it, or the tyre reads as
+  // part of the arch opening and the car seems to stand on bare rims.
+  if (lod === 2) return tinted(rubber, (_p, k) => [k[0] * 0.8, k[1] * 0.8, k[2] * 0.8]);
   return merge([rubber, disc(lod, c.disc)]);
 }
 

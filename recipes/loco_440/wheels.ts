@@ -50,9 +50,10 @@ export function wheelMesh(
           [r, y - h2],
           [0, y - h2],
         ],
-        segments: spokes > 0 ? 10 : 6,
+        // Six sides read as nuts, not wheels, even at LOD2's distance.
+        segments: r > 0.5 ? 10 : 8,
         axis: 'y',
-        ...F.redSteel,
+        ...F.red,
       }),
       r,
     );
@@ -89,7 +90,7 @@ export function wheelMesh(
       ],
       segments: segs,
       axis: 'y',
-      ...F.redSteel,
+      ...F.red,
     }),
     // Hub boss with a raised face.
     lath({
@@ -103,7 +104,7 @@ export function wheelMesh(
       ],
       segments: Math.max(10, segs / 2),
       axis: 'y',
-      ...F.redSteel,
+      ...F.red,
     }),
   ];
   if (lod === 0) parts.push(star(r * 0.12, y + 0.087));
@@ -119,14 +120,14 @@ export function wheelMesh(
           to: [c * r * 0.55, y, s * r * 0.55],
           width: r * 0.075,
           height: 0.045,
-          ...F.redSteel,
+          ...F.red,
         }),
         beam({
           from: [c * r * 0.55, y, s * r * 0.55],
           to: [c * (r - 0.1), y, s * (r - 0.1)],
           width: r * 0.055,
           height: 0.04,
-          ...F.redSteel,
+          ...F.red,
         }),
       );
     }
@@ -142,7 +143,7 @@ export function wheelMesh(
         ],
         segments: segs,
         axis: 'y',
-        ...F.redSteel,
+        ...F.red,
       }),
     );
   }
@@ -159,9 +160,7 @@ export function wheelMesh(
       const a = c - 0.45 + (0.9 * i) / arc;
       poly.push([dmath.cos(a) * r * 0.42, dmath.sin(a) * r * 0.42]);
     }
-    parts.push(
-      translate(prism({ profile: poly, depth: 0.07, plane: 'xz', ...F.redSteel }), [0, y, 0]),
-    );
+    parts.push(translate(prism({ profile: poly, depth: 0.07, plane: 'xz', ...F.red }), [0, y, 0]));
   }
   return merge(parts);
 }

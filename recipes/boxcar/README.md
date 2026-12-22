@@ -15,8 +15,8 @@ from Oct 1918), chosen because it is THE generic American freight car of 1918–
 outside steel framing reads at any distance. `boxcar` is Clinchfield (C.C.& O.) 8024 as built by
 Bettendorf (NARA photo below); `boxcar_nw` is a Norfolk & Western car (same body, other livery).
 
-Signature features: vertical wood sheathing with the steel posts and diagonal braces OUTSIDE it
-(braces lean toward the door), a 6 ft sliding door hung on a bottom track, a low steel roof with a
+Signature features: horizontal wood sheathing with the steel posts and diagonal braces OUTSIDE it
+(braces lean toward the door in the three inner bays; flat crossed straps in the end bay), a 6 ft sliding door hung on a bottom track, a low steel roof with a
 wooden running board, grab-iron ladders at diagonally opposite corners, a vertical brake staff with
 a horizontal wheel at roof level on the B end, knuckle couplers, cast-steel side-frame trucks.
 
@@ -51,15 +51,23 @@ children `*_wheel_l/_r`) · `door_l`, `door_r` (slide one way toward −X, `oneW
 - The ORER row (B&M 71000) carries 8 ft 7 in inside height; another page claims 9 ft. The ORER value
   is used; 13 ft 3 in extreme height is consistent with it.
 - Truck centres are not published in the sources found: 9.37 m is scaled from the photo.
-- Lettering is painted on the boards and post faces; the diagonal braces cross over it (a stroke
-  painted on a brace face jumps sideways in parallax and garbles the word at 3/4 views).
+- N&W's own letter spacing is not legible in the sources; `boxcar_nw` is set by the same rule as
+  the Clinchfield car, at a smaller cap height so seventeen characters fit.
 
 ## Materials
-Painted plank sheathing and door (`wood_painted`: car colour over grey wood, worn at board edges and
-ends), silver-grey running board and saddles (`wood_weathered`), painted steel frame, sills and roof
-(`steel_painted`), sand-cast trucks, wheels and bolsters (`iron_cast`), and rusty hardware: grab
+Painted sheathing and door (`boxcar_boards`, `sides.ts`: 19 horizontal boards a side, vertical on the
+door, a sound film of car colour with nearly no flakes), silver-grey running board and saddles (`wood_weathered`), painted steel frame, ends and roof
+(`boxcar_steel`: a matte film in one 4 m band, at true scale), sand-cast trucks, wheels and bolsters (`iron_cast`), and rusty hardware: grab
 irons, couplers, brake gear (`iron_rust`). The numbers and sources are in
 `docs/architecture/materials.md`.
+
+## Lettering (`lettering.ts`)
+On the photo the road name is not painted across the frame: the shop opened it up, CLIN|CH/F|IE/L|D,
+so that every letter stands whole on the boards between posts and braces. `setLine` does the same:
+it takes the spans the frame covers at the line's height, places the letters in order in the gaps
+left and eases each group off its post; a line that cannot fit is an error. Bold roman (LOD0), sans
+at LOD1, one dull block a letter at LOD2. Road name, marks and number stand left of the door; marks
+and number again on the door.
 
 ## Liveries (paint slots + `KHR_materials_variants`)
 Two paint slots: `body` (sheathing, steel framing, ends, roof, doors) and `letter` (road name, marks,
@@ -82,18 +90,20 @@ this car type. Render one: `bun run t3d hero recipes/boxcar/boxcar.ts --variant 
 1001-B car was found in the sources searched ([USRA standard](https://en.wikipedia.org/wiki/USRA_standard),
 model-maker spec pages); 20–22 t is the usual range quoted for 40 ft single-sheathed 50-ton cars
 and should be checked against the *Railroad Prototype Cyclopedia* vol. 17 or an ORER entry.
-The model weighs 23.5 t: roof (3 mm sheet), underframe (12 mm channel/plate), framing (8 mm),
+The model weighs 23.7 t: roof (3 mm sheet), underframe (12 mm channel/plate), framing and end
+sheets (¼ in),
 truck castings (25 mm), wheels (30 mm web), reservoir/cylinder (6 mm) are hollow `shell`s; the
 sheathing is timber at 600 kg/m³.
 
 ## Wear (`wear.ts`)
 Thirty years on the road, all of it in vertex colour plus a few thin decals, so every LOD and
 livery keeps it. The paint slot stores a tone (colour ÷ chip), so paint only loses value: the car
-is faded to about two thirds of the chip and a renewed board group (or single plank) is simply back at it.
+is faded to about three quarters of the chip and a renewed board is a shade less so.
 - Road grime rising from the rails: nearly opaque on the sill, ragged edge 1.2–2 m up; rain wash
   in dark runs half a metre wide from the side plate down to handle height.
-- Board groups (0.6 m bands) step lighter or darker (one in seven renewed, back at the chip; one
-  in six soaked dark); three renewed planks a side at the chip.
+- Each board has its own tone per half side, all one paint batch: one in ten renewed (×1.14), one
+  in eight soaked (×0.8), the rest within ±8 % (three planks back at the chip read as bright red
+  stripes).
 - Rust at the post feet and along the sill; soot and seam rust on the roof; brown rail dust on
   the trucks, underframe and brake gear.
 - Rust runs (LOD0/1), 7–16 cm wide: long ones down the door posts and under the top door guide,
@@ -106,9 +116,9 @@ is faded to about two thirds of the chip and a renewed board group (or single pl
 - LOD2 keeps the grime in the paint and carries the Howe-truss posts, diagonals and the door
   frame as shadow-toned flat strips seated in the boards; the road name is one dull block per
   letter (letter colour 60 % into the body colour), not one bar.
-The diagonal braces stand 30 mm proud of the boards (they were 65 mm): the road name stencilled
-across them broke up at three-quarter views. The posts keep their 70 mm, as on the car.
+The pressed braces stand 32 mm proud of the boards, the end-bay straps 12 mm, the posts 70 mm.
 Door hardware: handle, hasp with staple and seal pin, placard board with a car card, a stop block
 at each end of the bottom track. Trucks: journal-box lids in light rust, 3 cm proud under a hinge bar.
-Triangles (LOD0/1/2): 18,878 / 7,488 / 1,068 (`boxcar`), 19,054 / 7,668 / 1,084 (`boxcar_nw`); 13 / 11 / 11 draws.
+Triangles (LOD0/1/2): 18.5k / 7.3k / 1,040 (`boxcar`), 19.0k / 7.6k / 1,056 (`boxcar_nw`); 15 / 11 / 11 draws
+(the marks slide with their doors).
 Hero camera: `hero: { azDeg: -58, elDeg: 13 }`, the weathered side to the lens.

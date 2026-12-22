@@ -7,10 +7,9 @@
 
 import {
   type BuildContext,
+  beam,
   box,
-  cylinder,
   defineAsset,
-  defineMaterial,
   dmath,
   type Lod,
   lathe,
@@ -22,6 +21,7 @@ import {
   planar,
   prism,
   symmetric,
+  translate,
   type Vec2,
   type Vec3,
   valueNoise,
@@ -58,7 +58,9 @@ import {
   teamShade,
   tube,
 } from '../_lib/rts/style.ts';
+import { boltSide } from './bolt.ts';
 import { hullDressing, turretBolts } from './dressing.ts';
+import { gun, housing, MUZZLE } from './gun.ts';
 import { STEEL_STRIP, STEEL_TINT } from './metal.ts';
 import { type Add, runningGear, TRACK_W, TRACK_Y } from './running.ts';
 
@@ -68,6 +70,8 @@ const TURRET_TOP = 2.2;
 /** Turret plan scale (RTS exaggeration: the turret is the unit's read from the strategy camera). */
 const K = 1.23;
 const GUN_Z = 1.78;
+/** Steel plate, kg/m³: the team plates' paint is a project strip, which weighs as water. */
+const PLATE = 7850;
 /** Ash tool shafts (dressing.ts). */
 const SHAFT: Vec3 = [0.3, 0.2, 0.1];
 
@@ -81,45 +85,15 @@ const MUD_WET: Vec3 = [0.045, 0.02, 0.007];
 const DECK_DUST: Vec3 = [0.16, 0.135, 0.095];
 /** The tyres' vertex colour on their strip (GEAR_RULES). */
 const TYRE: Vec3 = [0.03, 0.03, 0.028];
-/**
- * Bone and slate enamel on armour plate (vertex colour = the paint): a smooth matte film with the
- * odd flake and no rust runs. On a big pale plate the runs and dashes of `steel_painted` and of
- * the field tanks' `armour_paint` read as wood grain; wear here is laid by hand where it belongs
- * (mud from the ground up, dust on the deck, soot at the stacks).
- */
-const ENAMEL = defineMaterial({
-  id: 'brine_enamel',
-  kind: 'metal',
-  scaleMetres: 0.5,
-  roughness: 0.5,
-  metalness: 1,
-  albedo: '#eeeeee',
-  albedo2: '#5a5148',
-  params: {
-    paint: 1,
-    paintRough: 0.42,
-    chips: 0.015,
-    cast: 0.2,
-    streaks: 0,
-    relief: 1,
-    film: 0.0005,
-    cavity: 0.5,
-    cavityRough: 0.15,
-    cavityRadius: 0.008,
-  },
-  description: 'Matte enamel on armour plate (vertex colour = paint): smooth film, the odd flake.',
-  sources: ['https://physicallybased.info (iron, paint film roughness)'],
-});
 /** Salt crust on the dark track links. */
 const CRUST: Vec3 = [0.8, 0.72, 0.56];
-/** The hull paints: bone and slate go onto the enamel strip at true scale (`paintOn`). */
-const PAINTS: readonly Vec3[] = [BONE, BONE_DARK, SLATE];
-/** Materials: team plates on painted steel (their strip carries the chips, they are never
- *  weathered), cast-iron fittings, brass, rubber, ash shafts; the track links keep their own
+/** The hull paints: bone, slate and the team plates go onto the matte armour paint at true scale
+ *  (`paintOn`), a whole film: wear is laid where it belongs (mud from the ground up, dust on the
+ *  deck, soot at the stacks, chips on plate edges). */
+const PAINTS: readonly Vec3[] = [BONE, BONE_DARK, SLATE, TEAM, teamShade(0.95)];
+/** Materials: bare steel fittings, brass, rubber, ash shafts; the track links keep their own
  *  rusted-iron strip. */
 const RULES: readonly Rule[] = [
-  role(TEAM, 'steel_painted'),
-  role(teamShade(0.95), 'steel_painted'),
   { from: IRON, strip: STEEL_STRIP, color: STEEL_TINT },
   role(BRASS, 'brass'),
   role(RUBBER, 'rubber'),
@@ -141,9 +115,13 @@ const SPLASHED = /^(skirts|prow)$/;
 /** Parts in hull space that take the field dirt (mud from the ground, deck dust, stack soot). */
 const HULL_SPACE = /^(hull|hull_dress|hull_kit|prow|skirts|exhausts|lamp_housings)$/;
 
-/** Plan outline of the turret: chevron nose forward (+X), squared bustle behind. */
+/** The chevron's point, where the gun's trunnion lies. */
+const NOSE = 1.25;
+/** Plan outline of the turret: chevron nose forward (+X), its point cut flat behind the gun
+ *  housing, squared bustle behind. */
 const TURRET_PLAN: readonly Vec2[] = [
-  [1.25, 0],
+  [1.0066, -0.32],
+  [1.0066, 0.32],
   [0.55, 0.92],
   [-0.95, 0.92],
   [-1.2, 0.62],
@@ -151,6 +129,27 @@ const TURRET_PLAN: readonly Vec2[] = [
   [-0.95, -0.92],
   [0.55, -0.92],
 ];
+
+/** The fender mark from far away: its top face alone (4 triangles), as `chevronPlan` draws it. */
+function farChevron(at: Vec3, len: number, span: number, arm: number): Mesh {
+  const color = teamShade(0.95);
+  return merge(
+    [1, -1].map((s) => {
+      const arrow: Vec2[] = [
+        [len / 2, 0],
+        [-len / 2 + arm, (s * span) / 2],
+        [-len / 2, (s * span) / 2],
+        [len / 2 - arm, 0],
+      ];
+      return planar({
+        points: (s > 0 ? arrow : arrow.reverse()).map(
+          ([x, y]): Vec3 => [at[0] + x, at[1] + y, at[2]],
+        ),
+        color,
+      });
+    }),
+  );
+}
 
 function hull(add: Add, lod: Lod): void {
   // Upper hull over the tracks: chevron glacis, flat deck, sloped rear plate.
@@ -200,6 +199,7 @@ function hull(add: Add, lod: Lod): void {
   // Team marks sit 8 mm proud of the deck: under the turret's swept circle, never z-fighting.
   add('deck_panel', pebble(lod, [0.7, 1.9, 0.05], [-1.88, 0, DECK - 0.042], TEAM), {
     paint: 'team',
+    density: PLATE,
   });
   // Fender chevrons: team stripes on the front fender tops (top-visible).
   for (const [s, y] of [
@@ -208,8 +208,10 @@ function hull(add: Add, lod: Lod): void {
   ] as const)
     add(
       `fender_mark_${s}`,
-      chevronPlan([1.0, y, DECK - 0.042], 0.7, TRACK_W * 0.9, 0.22, 0.05, teamShade(0.95)),
-      { paint: 'team' },
+      lod === 2
+        ? farChevron([1.0, y, DECK + 0.008], 0.7, TRACK_W * 0.9, 0.22)
+        : chevronPlan([1.0, y, DECK - 0.042], 0.7, TRACK_W * 0.9, 0.22, 0.05, teamShade(0.95)),
+      { paint: 'team', density: PLATE },
     );
   // Side skirts: three plates a side hung from the hull edge over the track's top run, a hand's
   // gap between them, the front one cut back. They break the long slab of the side profile.
@@ -246,14 +248,7 @@ function hull(add: Add, lod: Lod): void {
       // Two hanger bolts a plate.
       if (lod === 0)
         for (const dx of [-0.4, 0.4])
-          skirts.push(
-            box({
-              size: [0.05, 0.02, 0.05],
-              at: [x + dx, s * (sy + 0.03), 0.86],
-              color: IRON,
-              bevel: 0.006,
-            }),
-          );
+          skirts.push(boltSide([x + dx, s * (sy + 0.023), 0.885], s, 0.026, 0.016));
     });
   }
   add('skirts', merge(skirts));
@@ -322,7 +317,7 @@ function hull(add: Add, lod: Lod): void {
       [0.078, 0.05],
       [0.078, 0.02],
     ],
-    segments: SEG(lod, 16, 8, 6),
+    segments: SEG(lod, 14, 8, 6),
     axis: 'x',
     color: SLATE,
   });
@@ -333,7 +328,7 @@ function hull(add: Add, lod: Lod): void {
       [0.106, 0.062],
       [0.074, 0.062],
     ],
-    segments: SEG(lod, 16, 8, 6),
+    segments: SEG(lod, 14, 8, 6),
     axis: 'x',
     color: IRON,
   });
@@ -350,7 +345,9 @@ function hull(add: Add, lod: Lod): void {
   });
   add(
     'lamp_housings',
-    merge(lampAt.flatMap((at) => [place(bucket, { at }), place(bezel, { at })])),
+    merge(
+      lampAt.flatMap((at) => [place(bucket, { at }), ...(lod === 0 ? [place(bezel, { at })] : [])]),
+    ),
   );
   add('headlamps', merge(lampAt.map((at) => place(lens, { at }))));
   // Exhaust stacks at the rear plate.
@@ -372,11 +369,28 @@ function turret(ctx: BuildContext, add: Add): void {
   const body = loft({
     rings: [ring(1, 0), ring(1, top * 0.45), ring(0.8, top)],
     color: BONE,
-    capStart: true,
+    // Far, nothing sees under it.
+    capStart: lod < 2,
     capEnd: true,
     uv: 'row',
   });
   add('turret_body', body, { parent: 'turret' });
+  // The casting's parting line, ground down to a low bead where its two halves met.
+  if (lod === 0) {
+    const seam = ring(1, top * 0.45);
+    add(
+      'turret_seam',
+      merge(
+        // (Not across the nose: the gun housing covers it.)
+        seam
+          .slice(1)
+          .map((a, i) =>
+            beam({ from: a, to: seam[(i + 2) % 8] ?? a, width: 0.016, height: 0.022, color: BONE }),
+          ),
+      ),
+      { parent: 'turret' },
+    );
+  }
   // The roof: one team plate, inset from the edge.
   add(
     'turret_roof',
@@ -391,6 +405,7 @@ function turret(ctx: BuildContext, add: Add): void {
       parent: 'turret',
       at: [0, 0, top - 0.01],
       paint: 'team',
+      density: PLATE,
     },
   );
   // Bolt heads round the roof plate's edge (LOD0): what holds the team plate down.
@@ -455,37 +470,21 @@ function turret(ctx: BuildContext, add: Add): void {
   }
   // Gun: trunnion at the turret face, mantlet + barrel + brass muzzle brake, elevation sway.
   const gz = GUN_Z - DECK;
-  // The trunnion sits 1.5 cm ahead of the turret's chevron nose: the round mantlet seats on the
-  // nose edge and its ±4° elevation sway clears the turret (no clearOf, so it survives ctx.use).
-  const nose = TURRET_PLAN[0]?.[0] ?? 1.25;
+  // The rotor turns about the trunnion inside the housing's bed, 1.5 cm clear all round, so its
+  // ±4° of elevation needs no clearOf (and survives ctx.use).
+  const trunnion: Vec3 = [NOSE * K + 0.015, 0, gz];
+  add('turret_front', translate(housing(lod), trunnion), { parent: 'turret' });
   ctx.group('gun', {
     parent: 'turret',
-    at: [nose * K + 0.015, 0, gz],
+    at: trunnion,
     motion: { kind: 'sway', axis: [0, 1, 0], degrees: 4, hz: 0.2 },
   });
-  const gun: Mesh[] = [
-    cylinder({
-      radius: 0.26,
-      length: 0.34,
-      segments: SEG(lod, 20, 10, 6),
-      axis: 'x',
-      at: [0.17, 0, 0],
-      color: BONE_DARK,
-    }),
-    tube(lod, [0.3, 0, 0], [1.85, 0, 0], 0.085, 0.07, SLATE),
-  ];
-  if (lod < 2) {
-    gun.push(tube(lod, [1.8, 0, 0], [2.1, 0, 0], 0.11, 0.11, BRASS));
-    for (const x of [1.91, 2.01])
-      gun.push(box({ size: [0.04, 0.26, 0.06], at: [x, 0, -0.03], color: IRON }));
-  }
-  if (lod === 0) gun.push(tube(lod, [0.8, 0, 0], [1.2, 0, 0], 0.1, 0.1, IRON));
-  // The gun is pinned on its trunnion axis (the elevation sway): a line contact by design.
-  add('gun_barrel', merge(gun), { parent: 'gun', connect: { as: 'hinge', to: 'turret_body' } });
+  // The gun is carried on its trunnions (the elevation sway): a bearing by design.
+  add('gun_barrel', gun(lod), { parent: 'gun', connect: { as: 'hinge', to: 'turret_front' } });
   ctx.emitter('muzzle', {
     kind: 'muzzle',
     parent: 'gun',
-    at: [2.13, 0, 0],
+    at: [MUZZLE + 0.03, 0, 0],
     dir: [1, 0, 0],
     rate: 200,
     life: 0.1,
@@ -567,7 +566,6 @@ export const rts_tank = defineAsset({
               : 10,
         ),
         PAINTS,
-        ENAMEL,
       );
       // The engine-deck team panel takes the stacks' soot (a darkening the slot keeps; full soot
       // is bare and stays black in every livery); lenses glow; other team plates stay clean here.
@@ -583,8 +581,8 @@ export const rts_tank = defineAsset({
           dust: 0.5,
           soot,
         });
-      // The turret rides high: dust on what faces the sky, no mud.
-      if (opts?.parent === 'turret')
+      // The turret rides high: dust on what faces the sky, no mud. Its bolt heads are rubbed bright.
+      if (opts?.parent === 'turret' && name !== 'turret_bolts')
         return grade(painted, { at: [TURRET_X, 0, DECK + 0.005], dust: 0.5 });
       return painted;
     };
@@ -592,7 +590,7 @@ export const rts_tank = defineAsset({
     /** One wheel about its own axle: slate disc on the enamel, dark tyre, brine mud packed in
      *  the outer dish (the far disc takes that dish's mean as one flat block). */
     const wornWheel = (m: Mesh, r: number, far: boolean): Mesh =>
-      wheelDirt(paintOn(tessellate(restrip(m, GEAR_RULES), 10), [SLATE], ENAMEL), {
+      wheelDirt(paintOn(tessellate(restrip(m, GEAR_RULES), 10), [SLATE]), {
         r,
         tyre: TYRE,
         earth: MUD,
@@ -678,7 +676,9 @@ export const rts_tank = defineAsset({
         // Round, smooth-shaded shells: chips on their own corners only, or they ring the turret.
         wear: { ...base('brinehound_turret', 63), resolution: [0, 0, 0], effects: { chips } },
         pick: (n) =>
-          /^(turret_body|turret_fin|turret_bolts|hatch|sensor_housing|antenna|gun_barrel)$/.test(n),
+          /^(turret_body|turret_front|turret_seam|turret_fin|turret_bolts|hatch|sensor_housing|antenna|gun_barrel)$/.test(
+            n,
+          ),
       },
       {
         // Team plates (wear slot): chips to bare steel round their edges and salt dust on top,

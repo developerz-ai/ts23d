@@ -18,14 +18,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    10668,
-    3992,
-    240
+    16500,
+    4062,
+    330
   ],
   "drawCalls": [
-    2,
-    2,
-    2
+    3,
+    3,
+    3
   ],
   "pivots": [
     {
@@ -36,11 +36,16 @@
       "name": "crown",
       "parent": null,
       "motion": "sway"
+    },
+    {
+      "name": "crown_cutout",
+      "parent": "crown"
     }
   ],
   "emitters": [],
   "sockets": [],
   "surfaces": [
+    "cutout",
     "opaque"
   ],
   "clips": [
@@ -60,13 +65,13 @@
     {
       "label": "trunk diameter at breast height",
       "spec": 0.35,
-      "measured": 0.354277,
+      "measured": 0.35,
       "source": "recipes/palm/README.md"
     },
     {
       "label": "total height",
       "spec": 20,
-      "measured": 20.000955,
+      "measured": 19.785394,
       "source": "recipes/palm/README.md"
     }
   ],

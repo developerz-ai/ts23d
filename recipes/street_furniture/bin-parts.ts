@@ -111,7 +111,7 @@ export function strap(lod: number): Mesh {
     lod === 2
       ? // Flat on the drum all the way: a far strap is a pale stripe, never a line beside the drum.
         [
-          [FLAT * SKIN[0][0] + 0.0004, 0],
+          [FLAT * SKIN[0][0] + 0.0004, SKIN[0][1]],
           [FLAT * SKIN[1][0] + 0.0004, BAND_Z],
         ]
       : [[BIN.bottom, 0], ...(lod === 0 ? BENDS : BENDS.slice(-1)), [BIN.top, BAND_Z + 0.006]];

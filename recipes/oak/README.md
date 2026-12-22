@@ -27,42 +27,35 @@ dense dark-green foliage in lobed clusters; a buttressed root flare.
 |---|---|---|
 | side, open-grown | https://commons.wikimedia.org/wiki/Category:Quercus_robur_(habitus) | crown ≈ as wide as tall |
 | bole + limbs | https://commons.wikimedia.org/wiki/Category:Quercus_robur_trunks | low split, sinuous limbs |
-| leaves | https://commons.wikimedia.org/wiki/Category:Quercus_robur_leaves | lobed outline → `lobed` card |
+| leaves | https://commons.wikimedia.org/wiki/Category:Quercus_robur_leaves | lobed outline (not modelled: see Open questions) |
+| habit, open-grown | https://www.inaturalist.org/photos/113590479 | filled, lumpy dome; leaves down to the low limbs |
+| habit | https://www.inaturalist.org/photos/42783884 | sky gaps between leaf masses |
+| bole + limbs | https://www.inaturalist.org/photos/37674836 | fissured bark, heavy low limbs |
 
 ## Parts the engine needs
-`trunk` (with the snapped dead limb), `roots` (flare), `crown` (sway group, 2° @ 0.4 Hz about X) ›
-`branches` (with a dead limb in the crown), `leaves` (cutout), plus `fallen_limb` and `ground`
-(field grass worn to soil under the crown).
+`trunk`, `roots` (flare), `crown` (sway group, 2° @ 0.4 Hz about X) › `branches`, `leaves` (cutout),
+plus `ground` (grazed turf worn to soil round the bole).
 
 ## How it is built (LOD policy)
-- **Species preset `oak`** with this tree's overrides (`OAK` in `oak.ts`): crown base at 15% of
-  height, 11 long first-order limbs leaving almost level (78° → 44° up the bole) with an S-bend,
-  heavier limbs (ratio power 0.95), and many small `strand` cards. Skeleton seed 14: the most even
-  crown of seeds 0–29 (centroid 0.1 m off the bole), so the dome is not lopsided.
-- **Leaves** (`leaf-cards.ts`): every kind card becomes one hexagonal cutout twig card on the
-  `foliage_broadleaf` cell (painted serrated leaves), same root, length and baked crown shade; the
-  hexagon follows the painted cluster, so the empty cell corners are not drawn even where alpha is
-  not tested. Cards are shrunk about their root to stay inside the kind's fitted envelope (height
-  and spread measures) and 1.2 m over the ground (the crown's sway). Then two-tone
-  (`../_lib/trees/tone.ts`): warm yellow-green on the sunny outer shoulder, cool dark green in the
-  crown's cave, by each card's place in the crown, so sun and shade read as colour blocks.
-- **LOD2**: the LOD0 cards clustered (k-means, `../_lib/trees/clumps.ts`) into 15 clumps of three crossed
-  twig cards (12 triangles each), ±2.6 standard deviations across, tinted 0.72 × the clump's own
-  (two-tone) mean, over LOD0's trunk resampled to a
-  pentagon and four limbs to the outermost low clumps: the bole stays visible. `oak.test.ts` holds
-  the 32 px silhouette IoU ≥ 0.85 from front, side and 3/4 (the kind's lathe blob fails it).
-- **Wear** (`wear.ts`): moss on the north foot, pale lichen blotches on sky-facing bark, a snapped
-  dead limb with a jagged break on the bole (merged into `trunk`, inside its Y extent so the DBH
-  measure holds), a long bare dead limb out of the fork under the crown towards the hero camera
-  (in `branches`, so it sways with the crown), and a fallen forked limb in the grass.
-- **Ground** (`../_lib/trees/floor.ts`): an irregular 8 m patch of short turf on the isotropic `moss`
-  strip (the `grass` strip is painted side-on, blades and dry tufts along V, which a ground plane
-  showed as straight brown stripes), planar at true scale with V mirrored band to band, mottled at
-  metre scale with bare soil and brown litter near the bole, full turf at the rim. LOD2: flat
-  colour on the `plain` row, LOD0's mean times the strip's mean albedo (no zig-zag stripes).
-- **Hero**: `hero: { elDeg: 10 }`, low, so the dome reads wider than tall.
+- **Leaf masses first** (`tree.ts`): four rings of leaf masses (28 ellipsoids) are set out by hand as
+  a lumpy dome, wider than tall, with sky between them. Seven heavy low limbs, a leader and six upper
+  limbs are laid towards them, and the rest of the wood grows into the masses by space colonisation
+  (`../_lib/trees/skeleton.ts`), so no limb ends in the open and no leaf hangs without a twig. Limb
+  thickness follows da Vinci's rule from the bole down. One plan per seed, shared by every LOD.
+- **Bark** (`../_lib/trees/bark.ts`): `bark_oak` with its fissures running up the bole and along every
+  limb; moss on the north foot, lichen on sky-facing wood. `oak.test.ts` measures the grain.
+- **Leaves** (`../_lib/trees/foliage.ts`): fans of cutout sprays on the outer twigs, warm where the
+  crown sees the sun and dark blue-green in its heart. They use the `foliage_birch` cell tinted to
+  oak: at this card size its leaves come out about 13 cm long; the library has no lobed oak cell.
+- **LOD1** keeps the same twigs with fewer, larger sprays. **LOD2** (`../_lib/trees/far.ts`) draws each
+  leaf mass as four upright sprays and one on top, on the same painted cell, over a three-sided limb
+  frame. 32 px silhouette IoU against LOD0: 0.91 / 0.91 / 0.92 (front, side, 3/4).
+- **Ground** (`../_lib/trees/floor.ts`): an irregular 8 m patch of matt turf with its own strip, cut
+  along the strip's folds so nothing stretches; LOD2 is flat colour.
+- Budget 40k / 8k / 400: 32.9k / 6.4k / 396 triangles.
 
 ## Open questions
-Sizes vary enormously with age and site (20–40 m). We model a ~150-year field oak 20 m tall and 24 m across with
+The leaves are plain ovals, not lobed: the sheet has no oak cell. No acorns, dead limb or fallen wood
+yet. Sizes vary enormously with age and site (20–40 m). We model a ~150-year field oak 20 m tall and 24 m across with
 1.3 m DBH. Sources were cited from prior knowledge and not re-fetched in this session; re-check the
 numbers if a specific specimen is wanted.

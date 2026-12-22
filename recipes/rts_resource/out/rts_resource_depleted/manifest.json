@@ -1,7 +1,7 @@
 {
   "name": "rts_resource_depleted",
   "kind": "prop",
-  "description": "Sunstone deposit, harvested: the main cluster quarried out to two snapped crystals, the rest sheared to stubs, drill holes and spoil.",
+  "description": "Sunstone deposit, harvested: the crystals snapped and sheared to splintered stubs in their cracks, spoil thrown out on the worked side.",
   "tags": [
     "rts",
     "saltmarch",
@@ -20,9 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    8198,
-    1914,
-    266
+    4506,
+    1484,
+    288
+  ],
+  "trianglesCompiled": [
+    4508,
+    1486,
+    288
   ],
   "drawCalls": [
     3,
@@ -106,23 +111,15 @@
     }
   },
   "real": {
-    "length": 4.93,
-    "width": 4.34,
-    "height": 2.8
+    "length": 5.14,
+    "width": 4.25,
+    "height": 2.72
   },
   "measures": [],
   "sources": [
     "recipes/rts_faction/README.md (original design brief)",
     "docs/playbooks/nature/rocks.md"
   ],
-  "weather": {
-    "mud": {
-      "target": 0.6,
-      "actual": 0.6,
-      "eligible": "ground-near",
-      "area": 10.9195
-    }
-  },
   "qa": {
     "pass": true,
     "findings": []

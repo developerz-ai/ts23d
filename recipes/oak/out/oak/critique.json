@@ -1,65 +1,116 @@
 {
   "asset": "oak",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Heavy low limbs now spread the crown into a broad dome wider than tall in FRONT and SIDE; alpha leaf cards give a broken broadleaf outline.",
+      "reason": "A filled, lumpy dome wider than tall with leaves down to the heavy low limbs and gaps of sky between the masses; IoU of LOD2 0.91 to 0.92. Reads as an open-grown oak in black.",
       "fixes": [
-        "let one or two low limbs dip toward the ground on the open side"
+        "let one low limb dip closer to the ground on the open side"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Thick bole, low crown base and heavy first-order limbs fit an open-grown oak.",
+      "reason": "20 m tall, 23 m across, 1.3 m bole, low fork: beside the photos nothing is off, though the bole looks slim under so much crown.",
       "fixes": [
-        "a broader buttressed root flare"
+        "raise the DBH measure to an older tree's 1.6 m, or widen the root flare"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Leaf cards sample the foliage texture with alpha and bark reads; the limbs now carry one consistent banded bark instead of pale grey streaks, and the ground disc is moss with darker damp patches. The leaves are still one green.",
+      "score": 7,
+      "reason": "Bark fissures run up the bole and limbs, sun and shade read in the crown and the turf is matt. The leaves are plain ovals from the birch cell, not lobed.",
       "fixes": [
-        "two-tone leaf colour (sun / shade)",
-        "a few fallen leaves and twigs on the moss"
+        "add a lobed oak cell to the foliage sheet and use it here"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Leaf clusters, twigs, a root flare and a fallen limb hold at third person.",
+      "reason": "Limbs, twigs and leaf sprays hold up close (raking_detail.png). The bole is a smooth cylinder with painted fissures.",
       "fixes": [
-        "bark ridges in raking light",
-        "acorn clusters at LOD0"
+        "displace the lower bole with buttress ridges at LOD0",
+        "acorns on a few outer sprays"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "A fallen limb lies on the ground and now reads as bark; the grey stick that stood upright against the trunk foot was a twig sampling a grey neighbour row and no longer shows (hero.png). There is still no dead limb, lichen or bark scar in the crown.",
+      "reason": "Moss on the north foot, lichen on the limbs, turf worn to soil. No dead limb, scar or fallen wood tells of its age.",
       "fixes": [
-        "a dead, bare grey limb in the crown",
-        "lichen patches on the north side of the limbs",
-        "one or two bark scars on the bole"
+        "one bare dead limb inside the crown",
+        "a healed scar on the bole",
+        "leaf litter and twigs on the turf"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 ground is now a flat moss colour without the zig-zag stripe, but the card crown is still blocky, darker and flatter than the LOD0 crown, so the crown value shifts at the switch.",
+      "reason": "LOD2 keeps outline, colour and trunk, but its painted leaves are several times larger, which shows if the switch comes too near.",
       "fixes": [
-        "colour-match the LOD2 crown cards to the LOD0 mean",
-        "smaller, more numerous LOD2 crown cards so the outline is less blocky"
+        "a finer far-foliage cell with many small leaves"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "16.7k / 2.9k / 306 triangles, 3 draws (cutout leaves).",
+      "reason": "QA clean: 32.9k / 6.4k / 396 triangles, 3 draws; most triangles are leaves in the visible shell.",
       "fixes": [
-        "spend LOD2 above 306 tris on more crown cards"
+        "cull sprays in the heart of the crown at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "142d07903573927b4ff297b7ed217cb479103d9955ea07bbe5a4878bdfcfd2a2",
-    "sheet.png": "46a71d523c660bb4ef6bbbb41ef21379b574da8170fbdeae28ec20565c8a01b1"
+    "hero.png": "8d76fa6bfbbcb345893cb8ac9fa5925944a2c4cae1dcb4b3796dad6531adeed5",
+    "sheet.png": "74b830eed5f17431bf8972c8ec6dd35fe3add29d29d384cea462a832caec1ffe",
+    "raking.png": "3ccee372ef482a47b3471d76a54c87295aa4c1d7f38139e350eb85c2171a61b4",
+    "raking_detail.png": "92af4592fcb016070d50b626357a116e09490d5568a5f2884b91f51743efc512",
+    "lods.png": "08091fd0c1c65d59f411da7711ade8ef1ca1a27c332b6e095019c165aa109f13",
+    "silhouette.png": "7118ffe6d69d7cf3d1b9d1aa33d371f596266dbe664c025f4bf00395556cae5e",
+    "value.png": "b0873fb230cac7f0348e55d747a55619d02857bab3008d70230ce0f99961ecf6",
+    "detail.png": "2dc0e2096f2fed5fc4c1c9352bbdfe0d28bf0ba2f1b84702ffbf72d333c7344b"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.906
+      },
+      {
+        "view": "side",
+        "iou": 0.912
+      },
+      {
+        "view": "3/4",
+        "iou": 0.918
+      }
+    ],
+    "focal": {
+      "peakPart": "leaves",
+      "peak": [
+        554,
+        246
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "leaves",
+          "share": 0.996
+        },
+        {
+          "part": "branches",
+          "share": 0.004
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.256,
+      "spread": 0.652,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.06,
+      "straightShare": 0.376,
+      "taper": -0.324,
+      "shape": "friendly"
+    }
   }
 }

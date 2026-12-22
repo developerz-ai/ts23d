@@ -15,6 +15,7 @@ import {
   merge,
   symmetric,
 } from '@developerz.ai/ts23d';
+import { hidden } from '../_lib/hidden.ts';
 import { body, hinges } from './body/body.ts';
 import {
   badges,
@@ -202,6 +203,10 @@ const roadster = defineFamily({
     lod0(clear('wheel_*', 'quarter_*')),
     lod0(clear('wheel_*', 'sill_*')),
     clear('seats', 'floor_pan'),
+    // A cabin is out of sight from the road: nothing of it hangs through the floor or a sill.
+    ...['carpet', 'seats', 'dashboard', 'gauge_faces', 'controls', 'steering_wheel'].map((part) =>
+      hidden(part, '-Z'),
+    ),
   ],
   paint: {
     body: { colour: LIVERY.crimson, clearcoat: 1, clearcoatRoughness: 0.03, metallicFlake: 0.5 },

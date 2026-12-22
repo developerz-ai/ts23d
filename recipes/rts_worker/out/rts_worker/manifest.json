@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    9780,
-    2592,
-    368
+    8102,
+    2588,
+    370
   ],
   "drawCalls": [
     3,
@@ -60,9 +60,20 @@
       "to": "tool_handle",
       "kind": "grip",
       "at": [
-        0.3,
-        -0.22,
-        1
+        0.25,
+        -0.185,
+        0.985
+      ]
+    },
+    {
+      "name": "grip_l",
+      "from": "hand_l",
+      "to": "tool_handle",
+      "kind": "grip",
+      "at": [
+        0.25,
+        0.0528,
+        1.2553
       ]
     }
   ],
@@ -99,7 +110,7 @@
     }
   },
   "real": {
-    "length": 0.83,
+    "length": 0.64,
     "width": 0.75,
     "height": 1.83
   },
@@ -107,7 +118,7 @@
     {
       "label": "standing height, boot sole to cap crown (design brief)",
       "spec": 1.83,
-      "measured": 1.843,
+      "measured": 1.845,
       "source": "recipes/rts_faction/README.md (original design brief)"
     }
   ],
@@ -116,38 +127,38 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.2584,
-      "actual": 0.2584,
+      "target": 0.2527,
+      "actual": 0.2527,
       "eligible": "convex-edges",
-      "area": 2.7186,
+      "area": 1.5654,
       "by": {
         "delver_team": {
           "target": 0.16,
           "actual": 0.16,
-          "area": 0.4904
+          "area": 0.3564
         },
         "delver": {
           "target": 0.28,
           "actual": 0.28,
-          "area": 2.2282
+          "area": 1.209
         }
       }
     },
     "scratches": {
-      "target": 0.2231,
-      "actual": 0.2231,
+      "target": 0.2811,
+      "actual": 0.2811,
       "eligible": "up-facing | side-facing ; touched",
-      "area": 0.4522,
+      "area": 0.3953,
       "by": {
         "delver_team": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 0.3278
+          "area": 0.2424
         },
         "delver_kit": {
           "target": 0.6,
           "actual": 0.6,
-          "area": 0.1244
+          "area": 0.1529
         }
       }
     },
@@ -155,17 +166,17 @@
       "target": 0.75,
       "actual": 0.75,
       "eligible": "ground-near",
-      "area": 1.9127,
+      "area": 0.8768,
       "by": {
         "delver": {
           "target": 0.75,
           "actual": 0.75,
-          "area": 0.8241
+          "area": 0.324
         },
         "delver_kit": {
           "target": 0.75,
           "actual": 0.75,
-          "area": 1.0886
+          "area": 0.5528
         }
       }
     },
@@ -173,17 +184,17 @@
       "target": 0.3,
       "actual": 0.3,
       "eligible": "up-facing",
-      "area": 1.5926,
+      "area": 0.7615,
       "by": {
         "delver": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.4852
+          "area": 0.2077
         },
         "delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 1.1074
+          "area": 0.5538
         }
       }
     }

@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'bun:test';
 import { box, defineAsset, hex, type Mesh } from '@developerz.ai/ts23d';
 import { assertUprightOnGround } from '@developerz.ai/ts23d/testing';
-import { farDisc, tiger_1 } from './tiger_1.ts';
+import { farDisc } from './far.ts';
+import { tiger_1 } from './tiger_1.ts';
 
 describe('tiger_1 on the ground', () => {
   it('the check fails a track 1.4 cm under the ground', () => {
@@ -50,6 +51,6 @@ describe('tiger_1 LOD2 running gear', () => {
     ['idler', 0.36, 0.18],
   ] as const)
     it(`the ${name}'s hub runs into its disc (no daylight along the axle)`, () => {
-      expect(slits(farDisc(r, 0.2, hub))).toEqual([]);
+      expect(slits(farDisc(r, 0.2, { tyre: [0, 0, 0], disc: [1, 1, 1] }, hub))).toEqual([]);
     });
 });

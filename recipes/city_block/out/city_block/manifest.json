@@ -22,24 +22,29 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    53480,
-    13195,
-    5591
+    96569,
+    21537,
+    6286
   ],
   "drawCalls": [
-    1,
-    1,
-    1
+    2,
+    2,
+    2
   ],
   "pivots": [
     {
       "name": "body",
+      "parent": null
+    },
+    {
+      "name": "body_cutout",
       "parent": null
     }
   ],
   "emitters": [],
   "sockets": [],
   "surfaces": [
+    "cutout",
     "opaque"
   ],
   "real": {

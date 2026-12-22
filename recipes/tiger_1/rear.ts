@@ -12,7 +12,6 @@ import {
   lathe,
   type Mesh,
   place,
-  planar,
   prism,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -261,21 +260,4 @@ export function rearPlate(o: RearSpec): Mesh[] {
       }),
     );
   return out;
-}
-
-/** Hinged rear mudguards over the track ends, continuing the side fenders. */
-export function rearMudguards(o: RearSpec, x0: number): Mesh[] {
-  return [1, -1].map((s) =>
-    planar({
-      points: [
-        // Hinge line tucked under the hull floor (welded to nothing, so no shared shell).
-        [x0, s * 1.779, o.pannierZ - 0.003],
-        [x0 - 0.34, s * 1.779, o.pannierZ - 0.15],
-        [x0 - 0.34, s * 1.06, o.pannierZ - 0.15],
-        [x0, s * 1.06, o.pannierZ - 0.003],
-      ],
-      color: o.paint,
-      doubleSided: true,
-    }),
-  );
 }

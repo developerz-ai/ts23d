@@ -10,31 +10,35 @@
 
 ## Identity
 The Saltmarch Accord's rifleman (style guide: [`../rts_faction/README.md`](../rts_faction/README.md)).
-Signature features: domed bone helmet with a **forward chevron crest** (team), dark visor housing
-with an **amber slit**, big **team pauldrons**, team chest stripe and pack flap, the boxy
-**sunlance carbine** (cooling rings, brass muzzle collar, amber cell) carried at **port arms**:
-diagonal across the chest, grip by the right hip, the left glove under the shroud, so the front view
-reads the whole weapon. Wear that reads at hero distance: pale caked brine mud up the boots and
-shins (a mud shell on its own grey strip, wet and dark at the soles), brine mud smeared up the
-belly plates and pack, salt dust on the shoulders and helmet; the team pauldrons and pack flap
-chipped to bare steel round their rims and salt-dusted on top, crest and chest stripe lightly
-chipped (`teamWearOf`, slot `TEAM_PAINT_WORN`: that wear keeps its colour in every livery;
-pauldrons and flap LOD0 only, crest and stripe LOD0/1); trousers bloused over the boots.
+Signature features: a domed bone helmet with a **forward chevron crest** (team), a dark visor housing
+with an **amber slit**, a ceramic cuirass strapped over a quilted suit, **team pauldrons** hung from
+the shoulders, a team chest stripe and pack flap, ammunition pouches on the belt, and the boxy **sunlance
+carbine** (cooling rings, brass muzzle collar, amber cell) carried low across the body at **port arms**:
+right hand on the grip by the hip, left hand under the shroud, both arms the same length and both hands
+closed round what they hold (joints `grip_r` and `grip_l` prove it).
+
+The body is the shared figure (`../_lib/rts/figure.ts`): every limb a tube through measured stations, so
+shoulders, elbows, hips and knees are bends of one form and a sleeve grows out of the armhole instead of
+ending in a cut cylinder; trousers bloused into shaped boots with a heel, a waist and a toe. Occlusion is
+baked into every unpainted part. Wear: brine mud up the boots and shins, salt dust on shoulders and helmet;
+the team pauldrons and pack flap chipped to bare steel round their rims (`teamWearOf`, slot
+`TEAM_PAINT_WORN`: that wear keeps its colour in every livery).
 
 ## Specs
 | Dimension | Value (m) | Source |
 |---|---|---|
 | height (to antenna tip) | 1.95 | design brief |
-| length (boot toe to pack) | 0.72 | design brief, port-arms carry pose |
-| width (carbine stock to pauldron) | 0.97 | design brief, port-arms carry pose |
-| pauldron span (body only; `measures`, ±2 %) | 0.82 | design brief (infantry shoulders 0.75–0.82) |
+| length (boot toe to pack) | 0.57 | design brief, port-arms carry pose |
+| width (carbine stock to pauldron) | 0.80 | design brief, port-arms carry pose |
+| pauldron span (body only; `measures`, ±2 %) | 0.64 | male shoulder breadth 0.51 (mean, [a 2020 comparison study quoting ANSUR II](https://www.sciencedirect.com/science/article/am/pii/S0022437520300724)) + 6.5 cm of plate a side |
+| upper arm · forearm · thigh · shin | 0.285 · 0.255 · 0.425 · 0.405 | bone lengths of a 1.80 m man (`../_lib/rts/skeleton.ts`) |
 | carbine grip Ø | 0.038 | fits the fist (grip joint QA) |
 
 ## Photos (by view)
 Original design — no photo references; see the faction brief for proportions and palette.
 
 ## Parts the engine needs
-`hand_r_socket` (mount, weapon `sunlance`), joint `grip_r` (hand_r → rifle_grip, kind grip),
+`hand_r_socket` (mount, weapon `sunlance`), joints `grip_r` (hand_r → rifle_grip) and `grip_l` (hand_l → rifle_shroud), kind grip,
 `muzzle` emitter (event), team parts: `pauldron_*`, `crest`, `chest_stripe`, `pack_flap`.
 
 ## Open questions

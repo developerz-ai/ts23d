@@ -1,65 +1,132 @@
 {
   "asset": "city_block",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
-      "score": 7,
-      "reason": "The closer street-level hero shows dense brick tenements with water tanks, bulkheads and fire escapes breaking the roofline; cornices are thin and parapets mostly level.",
+      "score": 8,
+      "reason": "Cornices, water tanks, bulkheads and now real tree crowns break the outline; IoU of LOD2 0.98 to 0.99.",
       "fixes": [
-        "deeper projecting cornices (0.4–0.6 m) and parapets of varied height on each building"
+        "chimneys and party-wall parapets between the roofs"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Storey heights vary between buildings; roofs within each row are still the same slab height in FRONT/SIDE. The street trees are now rounder crowns but still faceted polyhedra on thin trunks that barely show below the crown (hero.png foreground).",
+      "score": 8,
+      "reason": "Surveyed footprints and heights, trees 8 to 11 m against 3 to 6 storeys. Nothing off by eye.",
       "fixes": [
-        "vary roof heights within each row",
-        "street trees with spreading irregular crowns and a visible trunk of ~0.3 m with a clear stem below the crown"
+        "trees lining West 10th Street itself, where its sidewalks are too narrow for them now"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Brick tones vary per building, windows read as framed grids, the asphalt has dashes, edge lines and worn patches; the sidewalk slabs lost the pale diagonal streaks that crossed them and the stucco facade lost the pale lines under each window row (hero.png), so both read cleaner. The faceted tree crowns still read as solid gumdrops and the roofs remain one flat colour each.",
+      "score": 7,
+      "reason": "Brick, stucco, asphalt and leaves separate; the road no longer streaks. Grounded reads MISS (-0.06): the pale sidewalk makes the base brighter than the roofs.",
       "fixes": [
-        "patches, gravel and vents on each roof membrane",
-        "break the tree crown outline with alpha leaf cards or several overlapping clumps so the facets do not read"
+        "darken the sidewalk towards the walls",
+        "add variation to the stucco"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Fire escapes, water tanks, cornice trims, sills, awnings and storefront doors now show at street level; some ground floors are still dark blank bands.",
+      "reason": "Sashes, cornices, fire escapes, shopfronts and lane paint carry the street view; the trees have limbs and leaf sprays. Focal point reads MISS: contrast peaks on other windows than the declared corner building. The street is empty.",
       "fixes": [
-        "storefront glazing and doors on every street-facing ground floor",
-        "lintels over the windows"
+        "parked cars, lamps and hydrants from the street props",
+        "signs on the shopfronts"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Sill streaks now vary in length per window, taper and some windows are clean (hero.png, the pale building right), but they are hard-edged geometric wedges rather than soft drips; still no grime gradient at street level or soot under the cornices.",
+      "reason": "Soot, sill streaks, patched roofs and faint asphalt patches; tree pits are missing, so trunks stand straight in the concrete.",
       "fixes": [
-        "soften the streak edges and break them into 2–3 thin runs instead of one wedge",
-        "grime gradient at street level and soot below cornices",
-        "patched roof membranes in varied greys"
+        "a tree pit with soil and an iron guard under each tree"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "FAR LOD2 facades now keep their per-building red-brown brick, brownstone and pale stucco with the window grids, so the grey pop is gone; the rooftop water tanks and fire escapes drop out, so the roofline flattens at the switch.",
+      "reason": "Trees keep place, height and colour at every LOD. At LOD2 window rows become dark bands and the brick stretches into vertical grain.",
       "fixes": [
-        "keep the water tanks at LOD2 as one low-poly cylinder + cone each so the roofline survives the switch"
+        "window-sized decals on the street faces at LOD2",
+        "map the LOD2 brick at true scale"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA clean; 60k / 13k / 5.6k triangles, 1 draw: LOD1 now drops to ~22% of LOD0.",
+      "score": 7,
+      "reason": "QA clean: 96.6k / 21.5k / 6.3k triangles, 2 draws. The trees are merged, not instanced: 40k of the triangles repeat six meshes.",
       "fixes": [
-        "LOD2 at 5.6k could drop window insets to sit near 3k"
+        "export the trees as instances once the exporter supports cutout materials"
       ]
     }
   },
   "renders": {
-    "hero.png": "2119dfb3eea265125b77867b031271dadc97c71a7d48eda44e2015021051b5f3",
-    "sheet.png": "ace9467f02c0687deefcc3d038b2aa597b0d72b0345c38306aff41f3c266f4db"
+    "hero.png": "42ed8b5d4e7892db6554d41b8fdf33834458f62b25f213cd0207836db2e65005",
+    "sheet.png": "a7603afb2fd8f73acaa39c94a656c363ca21f01cfbfe737a87ea15f49557440c",
+    "raking.png": "1e6c3aef8a7355f87210b0384c50c3b0a019e81349af223816b102802790b8e4",
+    "raking_detail.png": "e7f8964859d5185f4eb567ec1f7d16acb29542e1e3c2dfbcb37493e3d5ca5270",
+    "lods.png": "ea482dca7fd6f4d62fd02f2b83f523dfbeb8590dd7b0610363dae2efcd3730b2",
+    "silhouette.png": "50dbb0a3bbfb6ae9c898dc0f5e3c784fc75f11b40aaae427606e57c8c83c8dd5",
+    "value.png": "6d286c4cd69dcf0178325967132cfa4aee02c6fc5a2b82e4a36463a00b722a87",
+    "detail.png": "91c026366bad52caaf96da95afbe647cf20fe54edb3ebbbed9b707c6dcc2927f"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.979
+      },
+      {
+        "view": "side",
+        "iou": 0.98
+      },
+      {
+        "view": "3/4",
+        "iou": 0.992
+      }
+    ],
+    "focal": {
+      "peakPart": "b250474830_windows",
+      "peak": [
+        716,
+        324
+      ],
+      "focalShare": 0.003,
+      "focalArea": 0.001,
+      "top": [
+        {
+          "part": "b250474830_windows",
+          "share": 0.256
+        },
+        {
+          "part": "b250474830",
+          "share": 0.144
+        },
+        {
+          "part": "b250474834_windows",
+          "share": 0.122
+        }
+      ],
+      "declared": [
+        "b250474561"
+      ]
+    },
+    "rest": {
+      "share": 0.752,
+      "spread": 0.714,
+      "min": 0.25
+    },
+    "grounded": {
+      "rise": -0.06,
+      "bands": [
+        0.313,
+        0.292,
+        0.273,
+        0.274,
+        0.262
+      ]
+    },
+    "shape": {
+      "acuteShare": 0.162,
+      "straightShare": 0.631,
+      "taper": 0.603,
+      "shape": "stable"
+    }
   }
 }

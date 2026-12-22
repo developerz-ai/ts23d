@@ -3,8 +3,8 @@
 // column's runs into one box, LOD2 one box per course pair along each side, every other pair a
 // shade darker so the coursing survives as 1 m value stripes. Holes, ragged tops and the gate
 // opening come from the plan, so all three LODs agree on what is standing. Plus the plinth with
-// its nosed steps, pilasters between bays and framed amber windows (stone jambs, head and sill, an
-// iron mullion cross).
+// its nosed steps, pilasters between bays and framed windows (stone jambs, head and sill, a
+// timber casement of six lights, lamplit or dark).
 
 import {
   box,
@@ -356,6 +356,8 @@ export interface WallMeshes {
   readonly trim: Mesh | null;
   readonly frames: Mesh | null;
   readonly windows: Mesh | null;
+  /** The panes of a hall with no lamp behind them (`lit` false): no glow. */
+  readonly dark: Mesh | null;
   /** Window sill centres: where rain streaks start (weather fasteners). */
   readonly sills: readonly Vec3[];
 }
@@ -395,25 +397,56 @@ const WIN = { w: 0.8, z0: PLINTH + 4 * COURSE + 0.05, h: 1.2 } as const;
 export const REVEAL = { surround: 0.2, glass: 0.02 } as const;
 /** Lamplight seen through old glass: a deep amber, so the lit pane is warm, not a yellow card. */
 export const WINDOW_LIGHT: Vec3 = [0.62, 0.3, 0.06];
+/** The same glass with nobody home: it shows the dark room; a broken light shows only black. */
+const DARK_GLASS: Vec3 = [0.045, 0.055, 0.065];
+const NO_GLASS: Vec3 = [0.006, 0.006, 0.007];
 /** Oiled timber casement frame and glazing bars. */
 const TIMBER: Vec3 = [0.3, 0.2, 0.12];
 
+/** Lights of a casement, across and up. */
+const LIGHTS = { across: 2, up: 3 } as const;
+
 /**
- * One framed window mid-bay (D594): a dim amber light set back in a 18 cm reveal — the stone
- * surround (jambs, head, a sill wider than the opening) stands 20 cm proud of the wall, the pane
- * 2 cm — inside a timber casement with a cross of glazing bars (LOD0). LOD2: the lit face alone.
+ * The glass, light by light (LOD0): old panes never glow alike. A lamp stands low in the room, so the
+ * bottom lights are the brightest and each pane differs a little; a dark hall's panes reflect and
+ * one in four is knocked out.
  */
-function window(b: Bay, lod: Lod): { frame: Mesh; pane: Mesh; sill: Vec3 } {
+function glazing(b: Bay, lod: Lod, lit: boolean, rng: Rng): Mesh {
+  const t = b.len / 2;
+  const [o, deep] =
+    lod === 2 ? [WALL_T / 2 - 0.025, 0.06] : [WALL_T / 2 + REVEAL.glass / 2, REVEAL.glass];
+  const face = (at: number, z: number, w: number, h: number, c: Vec3): Mesh =>
+    faceBox(b, onBay(b, at, o, z), w, deep, h, c, allBut(b));
+  if (lod > 0) return face(t, WIN.z0, WIN.w, WIN.h, lit ? WINDOW_LIGHT : DARK_GLASS);
+  const [w, h] = [WIN.w / LIGHTS.across, WIN.h / LIGHTS.up];
+  const room = rng.range(0.65, 1);
+  const out: Mesh[] = [];
+  for (let i = 0; i < LIGHTS.across; i++)
+    for (let j = 0; j < LIGHTS.up; j++) {
+      const k = room * ([1.25, 0.8, 0.45][j] ?? 1) * rng.range(0.75, 1.15);
+      const c: Vec3 = lit
+        ? [Math.min(1, WINDOW_LIGHT[0] * k), WINDOW_LIGHT[1] * k, WINDOW_LIGHT[2] * k]
+        : rng.next() < 0.25
+          ? NO_GLASS
+          : [DARK_GLASS[0] * k, DARK_GLASS[1] * k, DARK_GLASS[2] * k];
+      out.push(face(t + (i - (LIGHTS.across - 1) / 2) * w, WIN.z0 + j * h, w, h, c));
+    }
+  return merge(out);
+}
+
+/**
+ * One framed window mid-bay (D594): the glass set back in a 18 cm reveal — the stone surround
+ * (jambs, head, a sill wider than the opening) stands 20 cm proud of the wall, the pane 2 cm —
+ * inside a timber casement with its glazing bars (LOD0). LOD2: the lit face alone.
+ */
+function window(b: Bay, lod: Lod, lit: boolean, rng: Rng): { frame: Mesh; pane: Mesh; sill: Vec3 } {
   const t = b.len / 2;
   const face = WALL_T / 2;
   const { surround: S, glass: G } = REVEAL;
   // Faces against the wall, a neighbour or the pane are never seen.
   const back = opposite(outward(b));
   const jamb: Face[] = [back, 'top', 'bottom'];
-  const pane =
-    lod === 2
-      ? faceBox(b, onBay(b, t, face - 0.025, WIN.z0), WIN.w, 0.06, WIN.h, WINDOW_LIGHT, allBut(b))
-      : faceBox(b, onBay(b, t, face + G / 2, WIN.z0), WIN.w, G, WIN.h, WINDOW_LIGHT, allBut(b));
+  const pane = glazing(b, lod, lit, rng);
   const parts: Mesh[] = [
     // Sill: proud of the surround, wider than the opening (where the rain drips off).
     faceBox(
@@ -466,14 +499,16 @@ function window(b: Bay, lod: Lod): { frame: Mesh; pane: Mesh; sill: Vec3 } {
         TIMBER,
         jamb,
       ),
-      faceBox(
-        b,
-        onBay(b, t, face + G + 0.02, WIN.z0 + WIN.h * 0.58),
-        WIN.w - 0.14,
-        0.04,
-        0.045,
-        TIMBER,
-        [back],
+      ...[1, 2].map((j) =>
+        faceBox(
+          b,
+          onBay(b, t, face + G + 0.02, WIN.z0 + (WIN.h * j) / LIGHTS.up - 0.02),
+          WIN.w - 0.14,
+          0.04,
+          0.04,
+          TIMBER,
+          [back],
+        ),
       ),
     );
   }
@@ -592,6 +627,8 @@ export function walls(
   dressed = false,
   /** A wall going up: lime mortar slopped off the top course runs down the outer faces (LOD0). */
   mortar = false,
+  /** Lamps burn behind the windows; a hall on fire is dark behind its broken panes. */
+  lit = true,
 ): WallMeshes {
   // Stains on the stones (LOD0): rain off every sill, lime mortar slopped off a rising wall.
   const stainsOf = new Map<Bay, RainStain[]>();
@@ -635,7 +672,8 @@ export function walls(
         : courses(list, roofed);
   const trim: Mesh[] = [];
   const frames: Mesh[] = [];
-  const glow: Mesh[] = [];
+  const panes: Mesh[] = [];
+  const glass = rng.fork('glass');
   const sills: Vec3[] = [];
   const quoined = dressed && lod === 0;
   if (quoined) {
@@ -662,8 +700,8 @@ export function walls(
       trim.push(pebble(lod === 0 ? 0 : 2, size, start, BONE_DARK));
     }
     if (!glazed(b)) continue;
-    const w = window(b, lod);
-    glow.push(w.pane);
+    const w = window(b, lod, lit, glass);
+    panes.push(w.pane);
     if (lod < 2) {
       frames.push(w.frame);
       sills.push(w.sill);
@@ -673,7 +711,8 @@ export function walls(
     walls: ms.length ? merge(ms) : null,
     trim: trim.length ? merge(trim) : null,
     frames: frames.length ? merge(frames) : null,
-    windows: glow.length ? merge(glow) : null,
+    windows: lit && panes.length ? merge(panes) : null,
+    dark: !lit && panes.length ? merge(panes) : null,
     sills,
   };
 }

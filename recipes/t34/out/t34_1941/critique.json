@@ -1,64 +1,119 @@
 {
   "asset": "t34_1941",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Unmistakable T-34: sloped glacis and sides, five Christie wheels plus idler and sprocket, cast 1941 turret with the big hatch, F-34 gun, rear drums/exhausts. Reads from all six views and LOD2.",
+      "reason": "The low cast turret without cupola and with two periscopes separates it from the 1943 at a glance (sheet SIDE, FRONT).",
       "fixes": [
-        "soften the turret edges (cast radius) so it is not a sharp-edged box"
+        "a slimmer, more undercut turret bustle: the rear overhang is the 1941's signature"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Within the 6.68 x 3.00 x 2.45 m spec; wheel, track and barrel measures pass.",
+      "score": 7.5,
+      "reason": "On spec, though the model measures 2.34 m to the periscopes against 2.40 m published (inside 5 %).",
       "fixes": [
-        "check the turret ring position against a side elevation"
+        "raise turret and roof fittings by 6 cm in total"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The camo mottle is gone: plain 4BO green with pale dust on the lower hull, glacis and running gear, fading with height; road wheels show green discs with dust-pale rims. Upper plates and turret are clean flat green.",
+      "reason": "Same finish as the 1943: whole matte paint, clean steel and rubber separation, narrow value range.",
       "fixes": [
-        "subtle roughness/value variation on the upper plates (sun-faded tops)",
-        "darker rubber showing through the dust on the tyre treads"
+        "rough cast grain on the turret",
+        "lighter top planes"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Raking.png: link track with horns, dished wheels with ribs, grab rails, spare links, hatches, MG ball, fuel drums with straps, exhausts, slogan; no weld beads at plate joints, no tow cable.",
+      "reason": "Wheels, tracks, hatch and gun mount hold up close; without drums and slogan the side is barer.",
       "fixes": [
-        "weld beads at plate joints",
-        "tow cable along the hull side",
-        "tool box on the fender"
+        "tarpaulin, saw or tool box on the bare side plate",
+        "large turret hatch: hinge springs and grab handle"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Dust and mud heaviest on the lower hull and track run, lighter up the sides; with smooth per-pixel shading the rear-deck dust fade no longer steps in triangles (TOP) and the rear soot reads as a soft dark smudge at the rear plate, but it is still faint and there are no chips or scratches on the upper plates.",
+      "score": 6.5,
+      "reason": "Even mud and few chips; nothing yet tells the 1941 vehicle's own story.",
       "fixes": [
-        "darken the rear soot fan one or two steps so it reads at the sheet scale",
-        "paint chips and scratches on the hatch edges and fender tops"
+        "dust and scuffs on the deck where the crew climbs"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 keeps outline, turret and running gear and is now smoothly shaded like LOD0; the road wheels are still uniformly dark olive, losing the dusty rims.",
+      "score": 7.5,
+      "reason": "Closed track, round wheels and the turret's shape carry over; nothing large disappears.",
       "fixes": [
-        "keep the dust-pale rim colour on the LOD2 road wheels"
+        "keep the engine deck grille as a dark quad"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 56.9k / 12.3k / 1.4k tris, 19 / 19 / 19 draws (one per moving pivot), one material.",
+      "reason": "QA PASS, 70.4k / 15.6k / 1.45k inside the band, 19 draws.",
       "fixes": [
-        "declare real.mass (26.5 t) and a physics shell so the mass gate covers it"
+        "merge the road wheels to one draw a side below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "fb9c4fb8d1ed64fa5cbdc261443612f08e4a7baeafdbd6bba3469b3dad386107",
-    "sheet.png": "58d837f693f9b63d5d019ca4f8c405fe493aab25f3b69ae94cff97e29c4b759f"
+    "hero.png": "909668d1e1a1d8e6364287683bef15b4cae67f5bcd01d197b5c7496ba1644ac5",
+    "sheet.png": "49456006a85ca1e2e4c82da092addc8711e939bcda46935bf6a7284ef10908da",
+    "raking.png": "2c11620b1d6905ec7c0574592c0a58a09a1c2f8334de08fdc2fea9cf34785c37",
+    "raking_detail.png": "88a5bd10166ca2050417ad62dfd1c5148b7e5e206464bce5066c1caf4859e5ff",
+    "lods.png": "207c62a007a95fa289bb13e90b8696e5be08007e08c83b755d494ef7ebbc4962",
+    "silhouette.png": "6281022e7539081947a03097d61133f9a09c31cb00444853bc1d997a908ad94d",
+    "value.png": "e075be24d75572781d7c57527e06d753c84b05d96c3c595cb00df6e9e0ebfff2",
+    "detail.png": "91dd244f3c80065003e26a33dc1f398b89ba1410d6707e7ba851dc997266ff9c"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.967
+      },
+      {
+        "view": "side",
+        "iou": 0.909
+      },
+      {
+        "view": "3/4",
+        "iou": 0.986
+      }
+    ],
+    "focal": {
+      "peakPart": "fittings",
+      "peak": [
+        212,
+        108
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "fittings",
+          "share": 0.455
+        },
+        {
+          "part": "hull",
+          "share": 0.16
+        },
+        {
+          "part": "turret_body",
+          "share": 0.116
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.447,
+      "spread": 0.814,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.139,
+      "straightShare": 0.6,
+      "taper": 0.242,
+      "shape": "stable"
+    }
   }
 }

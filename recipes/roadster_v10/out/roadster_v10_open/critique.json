@@ -1,61 +1,120 @@
 {
   "asset": "roadster_v10_open",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Doors, bonnet and boot open with the nose still visible; the V10 bay reads.",
+      "reason": "Open bonnet, boot and doors make a clear show-car outline; the panels hinge where they should (sheet SIDE, 3/4 REAR).",
       "fixes": [
-        "open the boot less so the tail line still reads in SIDE"
+        "none of the panels shows its stay or gas strut in outline: add the bonnet prop"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Bonnet fits its opening and hinges at the rear; the nose is high and blunt like the closed car.",
+      "reason": "Same car, panels at believable angles; the bonnet skin looks thin at its free edge for so large a panel.",
       "fixes": [
-        "lower the nose 3–4 cm"
+        "a deeper return flange along the bonnet's front edge"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Clearcoat red, black bay, chrome strut brace and side pipes; the headlamp glow is now a thin DRL strip; the exhaust headers show no heat tint.",
+      "score": 7,
+      "reason": "Engine bay separates into crackle-red covers, bright strut brace, black hoses; the door cards carry a streaky pattern that reads as noise, not leather or cloth.",
       "fixes": [
-        "heat discolouration on the exhaust headers in the bay"
+        "door cards: a plain grained strip with a stitched seam"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "V10 heads and intake runners, strut brace, bonnet underside bracing, door cards and hinges.",
+      "score": 7.5,
+      "reason": "A dressed V10 bay, two-skin doors, seats, pedals and gauges hold up at hero distance.",
       "fixes": [
-        "latches on the door shut faces"
+        "wiring and hose runs between the engine and the bay walls",
+        "the boot is an empty tub: a carpeted floor and a spare or battery cover"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Chips cluster behind the front wheel and fleck the lower nose (crisper in hero.png now); the engine bay has only a few dark specks on the intake plenum and a dark smear on the bonnet underside, otherwise clean.",
+      "reason": "The outside carries the same hard-edged flakes as the closed car while the bay is spotless.",
       "fixes": [
-        "grime and oil in the engine bay",
-        "brake dust on the wheels"
+        "a light dust and heat tint in the engine bay",
+        "soft-edged spatter outside"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps the open panels and colours, and the tyres keep a dark ring round the rim.",
+      "score": 6.5,
+      "reason": "Panels, engine block and the new far wheels survive to LOD2; the bay turns into pale grey blocks and the shut-line wedges show.",
       "fixes": [
-        "keep the V10 cam covers as a block at LOD2"
+        "darken the LOD2 engine blocks to the near bay's mean",
+        "close the shut-line wedges"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "154k / 28.3k / 4.5k triangles, 24 draws.",
+      "reason": "QA PASS, 153.7k / 28.3k / 4.48k triangles, 24 / 24 / 20 draws; LOD2 is three times the class band, with a stated reason.",
       "fixes": [
-        "merge static body draws"
+        "drop the cabin and bay parts nobody can make out at LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "32a68a86e9841de56db7b02b311967e7ffd4e430a6c8c79921b3ca8c1ce02d7b",
-    "sheet.png": "fe473a509d9cf081d452efd9024d37a3678ef96b7560fc5794d7822409fb272a"
+    "hero.png": "382417c288d2abb4c7ad332a82f9f01596e2ab3fe20402c8a3aad7fcd2dd6c92",
+    "sheet.png": "cb566aa051d842ab73871548d8f2798153b7769eefcbd74d4993bc00096a30f5",
+    "raking.png": "c67b44ee29f687dafb347b79d3bd479e24cae88729a4455ceb1fbd3b6fc2e6fa",
+    "raking_detail.png": "fab316a9d6157b4e622573004056861403f36df3d8023097af75c2e45ea17ccd",
+    "lods.png": "f8152bc949d13c4850e3445c776a7159f72d644ad0ef4b9f6c53c093210acfa8",
+    "silhouette.png": "cc265074f9d918f4dac0f5265d7fcaf84ed76bfcdf795741c755459bdce913a5",
+    "value.png": "5534f0bcc965e8dbffb649fe12304ce81381acbef0e8257c11888ffabd527d96",
+    "detail.png": "517fb36cbbdf9967dc6ef12fecb018caa6460d39eb792e02e1c956854c9d5656"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.99
+      },
+      {
+        "view": "side",
+        "iou": 0.917
+      },
+      {
+        "view": "3/4",
+        "iou": 0.985
+      }
+    ],
+    "focal": {
+      "peakPart": "bay_ancillaries",
+      "peak": [
+        511,
+        252
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "bay_ancillaries",
+          "share": 0.175
+        },
+        {
+          "part": "windscreen",
+          "share": 0.152
+        },
+        {
+          "part": "cooling",
+          "share": 0.097
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.503,
+      "spread": 0.766,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.143,
+      "straightShare": 0.625,
+      "taper": 0.525,
+      "shape": "stable"
+    }
   }
 }

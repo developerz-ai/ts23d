@@ -20,12 +20,17 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    18878,
-    7488,
-    1068
+    18534,
+    7330,
+    1040
+  ],
+  "trianglesCompiled": [
+    18534,
+    7344,
+    1040
   ],
   "drawCalls": [
-    13,
+    15,
     11,
     11
   ],
@@ -80,12 +85,20 @@
       "parent": "door_l"
     },
     {
+      "name": "door_l_paint_letter",
+      "parent": "door_l"
+    },
+    {
       "name": "door_r",
       "parent": null,
       "motion": "slide"
     },
     {
       "name": "door_r_paint_body",
+      "parent": "door_r"
+    },
+    {
+      "name": "door_r_paint_letter",
       "parent": "door_r"
     }
   ],
