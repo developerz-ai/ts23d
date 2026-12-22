@@ -21,61 +21,42 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
-import os
+import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from plugins import _proc
+from plugins._program import Program
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 BLENDER_DIR = Path(__file__).resolve().parents[2] / "blender"
 EXT = {"model/gltf-binary": "glb", "image/png": "png", "application/json": "json"}
 LICENCE = 'own (Blender licence: "What you create with Blender is your sole property"; scripts GPL-2.0-or-later)'
 VERSION_EXPR = "import bpy; print('Blender', bpy.app.version_string)"
+VERSION = re.compile(r"^Blender (.*)$", re.M)
 
 
 class _BlenderTask(Plugin):
     licence = LICENCE
     vram_gb = 0.0
-    _probed: tuple[object, str] | None = None
 
-    def _route(self) -> tuple[str, Path | None]:
-        if self.option_path("blender"):
-            return "blender", self.option_path("blender")
-        if self.option_path("python"):
-            return "python", self.option_path("python")
-        return "python", Path(sys.executable) if importlib.util.find_spec("bpy") else None
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
+        super().__init__(options)
+        app, python = self.option_path("blender"), self.option_path("python")
+        self.route = "blender" if app else "python"
+        here = sys.executable if importlib.util.find_spec("bpy") else None
+        self.asked = app or python or here
+        self.program = Program(self.asked)
 
     def available(self) -> str | None:
-        route, exe = self._route()
-        if exe is None:
+        if self.asked is None:
             return "no bpy here: pip install bpy (matching Python), or set `python`/`blender`"
-        if not os.access(exe, os.X_OK):
-            return f"{route} '{exe}' is not an executable"
-        return None
+        return None if self.program.path else f"{self.route} '{self.asked}' is not an executable"
 
     def _version(self) -> str:
-        """What Blender says it is, asked again only when another file is at its path."""
-        route, exe = self._route()
-        if exe is None:
-            raise PluginError(f"{self.name}: {self.available()}")
-        stats = (os.lstat(exe), os.stat(exe))
-        file = [(str(exe), s.st_dev, s.st_ino, s.st_size, s.st_ctime_ns) for s in stats]
-        if self._probed is None or self._probed[0] != file:
-            self._probed = (file, self._ask_version(route, exe))
-        return self._probed[1]
-
-    def _ask_version(self, route: str, exe: Path) -> str:
-        args = (
-            [str(exe), "--factory-startup", "-noaudio", "--version"]
-            if route == "blender"
-            else [str(exe), "-I", "-c", VERSION_EXPR]
-        )
-        out = _proc.execute(args, 120).stdout
-        line = next((ln for ln in out.splitlines() if ln.startswith("Blender ")), "")
-        if not line:
-            raise PluginError(f"{self.name}: {exe} printed no Blender version")
-        return line[len("Blender ") :].strip()
+        args = ["--factory-startup", "-noaudio", "--version"] if self.route == "blender" else ["-I", "-c", VERSION_EXPR]
+        return self.program.version(args, VERSION)
 
     def _scripts(self) -> dict[str, bytes]:
         """The task's scripts by their path in BLENDER_DIR, read once: the bytes hashed are the bytes
@@ -124,10 +105,10 @@ class _BlenderTask(Plugin):
             to.parent.mkdir(parents=True, exist_ok=True)
             to.write_bytes(script)
         entry = str(work / "scripts" / "ts23d_job.py")
-        route, exe = self._route()
+        exe = str(self.program.path)
         head = (
             [
-                str(exe),
+                exe,
                 "-b",
                 "--factory-startup",
                 "-noaudio",
@@ -138,8 +119,8 @@ class _BlenderTask(Plugin):
                 "--python",
                 entry,
             ]
-            if route == "blender"
-            else [str(exe), "-I", entry]
+            if self.route == "blender"
+            else [exe, "-I", entry]
         )
         cmd = [*head, "--", str(work / "job.json")]
         job.log.append(" ".join(cmd))

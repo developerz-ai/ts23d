@@ -1,5 +1,5 @@
-// Wraps a WireFetch so each platform request carries a key leased from the key router
-// (key-lease.ts). On the platform's 402 / 400 insufficient_credits (exhausted), 401 (invalid) or
+// Wraps the wire's `send` so each platform request carries a key leased from the key router
+// (key-lease.ts); `send` still looks at the job's deadline after a lease, also a swapped one. On the platform's 402 / 400 insufficient_credits (exhausted), 401 (invalid) or
 // 429 (rate limited) it reports the key, leases another and sends the request once more, reporting
 // that reply too when it is also refused; the wire's outer 429 loop may then call again. A scope
 // pins later requests to the account that served an earlier one (a generation is polled with the
@@ -51,8 +51,6 @@ export interface LeaseScope {
   pin?: string;
   /** The account the last request went out with. */
   used?: string;
-  /** The key header it carried: to blank it out of what the platform says. */
-  sent?: Readonly<Record<string, string>>;
 }
 
 export function leasedFetch(
@@ -68,8 +66,7 @@ export function leasedFetch(
     const l = await lease.get(scope.pin, init.signal).catch(unmoved);
     scope.used = l.accountId;
     const value = l.authScheme === 'bearer' ? `Bearer ${l.credential}` : l.credential;
-    scope.sent = sentHeaders({ [l.authHeader]: value });
-    const headers = { ...init.headers, ...scope.sent };
+    const headers = { ...init.headers, ...sentHeaders({ [l.authHeader]: value }) };
     const redirect = init.redirect === 'manual' ? 'manual' : 'error';
     return { l, r: await inner(url, { ...init, headers, redirect }) };
   };

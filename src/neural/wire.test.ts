@@ -113,6 +113,19 @@ describe('wire: the job deadline is read before every dispatch', () => {
     expect([asked, e.message]).toEqual([2, expect.stringContaining('no reply within 20 ms')]);
   });
 
+  it('time used up while the body is written: nothing is sent', async () => {
+    let left = 1000;
+    const { o, sent } = stub([]);
+    const big = {
+      toJSON: () => {
+        left = -1; // megabytes of base64
+        return {};
+      },
+    };
+    const e = await err(wireJson({ ...o, deadline: { left: () => left } }, 'http://x/a', 'c', big));
+    expect([sent, refused(e)]).toEqual([[], true]);
+  });
+
   it('a create under way is not cut short: nobody could tell whether it was made', async () => {
     const { o } = stub([], 20);
     const slow: WireFetch = async (u, i) => {

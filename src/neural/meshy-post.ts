@@ -97,7 +97,7 @@ export async function runTexture(
   >;
   const outputs: NeuralOutput[] = [];
   for (const map of ['base_color', ...(body['enable_pbr'] ? MAPS : [])]) {
-    const png = await t.download(urls[map], `${map} map`, [done], true);
+    const png = await t.download(urls[map], `${map} map`, [done], deadline, true);
     outputs.push({ bytes: png, mime: 'image/png' });
   }
   return { steps: [done], outputs };

@@ -30,9 +30,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
     unasked = False  # answers 206, from byte 0, though no range was asked for
     etag: str | None = None  # the ETag of every file; default: one per content
     gate: threading.Event | None = None  # a reply waits for it
+    moved: str | None = None  # where /tool redirects to
 
     def do_GET(self) -> None:
         cls = type(self)
+        if cls.moved and self.path == "/tool":
+            self.send_response(302)
+            self.send_header("Location", cls.moved)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         wanted = self.headers.get("Range")
         cls.ranges.append(wanted)
         body = cls.body
@@ -72,7 +79,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def url() -> Iterator[str]:
     Handler.body, Handler.cut, Handler.ranges, Handler.strong = BODY, 0, [], True
     Handler.shift, Handler.slice, Handler.unasked = 0, 0, False
-    Handler.etag, Handler.gate = None, None
+    Handler.etag, Handler.gate, Handler.moved = None, None, None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{srv.server_port}/tool"
@@ -131,6 +138,26 @@ def test_a_part_of_another_url_is_not_gone_on_from(url: str, tmp_path: Path) -> 
     half(c, step)
     install.download(c, {**step, "url": url.replace("/tool", "/other")})
     assert (tmp_path / "bin/tool").read_bytes() == bytes(reversed(BODY))
+
+
+def test_a_url_that_redirects_to_another_file_by_now_is_fetched_again(url: str, tmp_path: Path) -> None:
+    """`latest` moved on, and the server gives both files the same ETag and size."""
+    Handler.etag, Handler.moved = '"v1"', "/one"
+    c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+    half(c, step)
+    Handler.moved = "/other"
+    install.download(c, step)
+    assert (tmp_path / "bin/tool").read_bytes() == bytes(reversed(BODY))
+
+
+def test_a_note_that_says_nothing_is_no_note(url: str, tmp_path: Path) -> None:
+    for note in ("null", "[]", "{", '{"url": "%s", "etag": "x"}' % url):
+        c, step = ctx(tmp_path), {"id": "t", "kind": "download", "url": url, "dest": "bin/tool"}
+        half(c, step)
+        (tmp_path / "dl/t/file.from").write_text(note)
+        install.download(c, step)
+        assert (tmp_path / "bin/tool").read_bytes() == BODY
+        (tmp_path / "bin/tool").unlink()
 
 
 def test_a_part_of_the_file_nobody_asked_for_is_not_appended(url: str, tmp_path: Path) -> None:

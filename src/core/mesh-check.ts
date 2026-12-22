@@ -56,7 +56,11 @@ function checkDeform(where: string, m: Mesh): void {
       : weights !== undefined && !(weights instanceof Float32Array)
         ? 'weights that are not a Float32Array'
         : morphs !== undefined &&
-            !(Array.isArray(morphs) && morphs.every((t) => t?.positions instanceof Float32Array))
+            // `Array.from` fills the holes that `every` steps over.
+            !(
+              Array.isArray(morphs) &&
+              Array.from(morphs).every((t) => t?.positions instanceof Float32Array)
+            )
           ? 'morphs that are not a list of { name, positions: Float32Array }'
           : undefined;
   if (bad) invalid(`${where} has ${bad}`, 'let `skin` and `morph` build them');

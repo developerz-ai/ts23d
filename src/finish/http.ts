@@ -11,14 +11,16 @@
 // the view's size. It is the image task, not `texture`, because a finish paints views, not a mesh.
 
 import { type NeuralInput, Ts23dError } from '../core/index.ts';
-import { type NeuralAdapter, runJob, sha256Hex } from '../neural/index.ts';
+import { credentialUrlProblem, type NeuralAdapter, runJob, sha256Hex } from '../neural/index.ts';
 import { exportControlMaps } from './control-maps.ts';
 import type { FinishModel, FinishRequest } from './types.ts';
 
 export interface HttpFinishOptions {
+  /** A plain URL: it is written into the cache key and the asset's provenance. */
   readonly endpoint: string;
   /** Model name sent to the server and recorded in the cache key + provenance. */
   readonly model?: string;
+  /** Sent to `endpoint` only, over https or to this machine; never along a redirect. */
   readonly headers?: Readonly<Record<string, string>>;
   /** Licence / terms of the server's outputs, recorded in the provenance. */
   readonly licence?: string;
@@ -27,7 +29,7 @@ export interface HttpFinishOptions {
   /** Injected fetch (tests, proxies). Default: global fetch (aborted on timeout). */
   readonly fetch?: (
     url: string,
-    init: { method: string; headers: Record<string, string>; body: string },
+    init: { method: string; headers: Record<string, string>; body: string; redirect: 'manual' },
   ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 }
 
@@ -67,12 +69,29 @@ export function requestBody(req: FinishRequest, model: string | undefined): stri
   });
 }
 
+/** Refuses an endpoint that is no plain URL, without quoting it: it may hold a password. */
+function checkEndpoint(o: HttpFinishOptions): void {
+  const refuse = (cause: string, fix: string): never => {
+    throw new Ts23dError('T3D_FINISH_INVALID', { cause, fix });
+  };
+  const u = URL.canParse(o.endpoint) ? new URL(o.endpoint) : undefined;
+  if (!u || !/^https?:$/.test(u.protocol))
+    refuse(
+      'endpoint is not an http(s) URL',
+      'pass e.g. --endpoint http://127.0.0.1:8188/ts23d-finish',
+    );
+  if (u?.username || u?.password || /[?#]/.test(o.endpoint))
+    refuse(
+      'endpoint carries a user name, a password or a query, and it is written into the cache and the provenance',
+      'pass the plain address, and the secret in `headers`',
+    );
+  const problem = Object.keys(o.headers ?? {}).length > 0 && credentialUrlProblem(o.endpoint);
+  if (problem)
+    refuse(`endpoint ${problem}, and \`headers\` would go there`, 'use an https endpoint');
+}
+
 export function httpFinish(o: HttpFinishOptions): FinishModel {
-  if (!/^https?:\/\//.test(o.endpoint))
-    throw new Ts23dError('T3D_FINISH_INVALID', {
-      cause: `endpoint "${o.endpoint}" is not an http(s) URL`,
-      fix: 'pass e.g. --endpoint http://127.0.0.1:8188/ts23d-finish',
-    });
+  checkEndpoint(o);
   const ms = o.timeoutMs ?? TIMEOUT_MS;
   if (!(Number.isFinite(ms) && ms > 0))
     throw new Ts23dError('T3D_FINISH_INVALID', {
@@ -100,6 +119,7 @@ export function httpFinish(o: HttpFinishOptions): FinishModel {
           method: 'POST',
           headers: { 'content-type': 'application/json', ...(o.headers ?? {}) },
           body,
+          redirect: 'manual',
         }),
         timedOut,
       ]).catch((e: unknown) =>
@@ -107,6 +127,12 @@ export function httpFinish(o: HttpFinishOptions): FinishModel {
           ? late()
           : fail(`request failed (${e instanceof Error ? e.message : String(e)})`, o.endpoint),
       );
+      if (res.status >= 300 && res.status < 400)
+        fail(
+          `HTTP ${res.status}, a redirect`,
+          o.endpoint,
+          'set the endpoint to the final address: the images and `headers` are not sent on',
+        );
       if (!res.ok) fail(`HTTP ${res.status}`, o.endpoint);
       const reply = (await Promise.race([res.json(), timedOut]).catch(() =>
         signal.aborted ? late() : fail('reply is not JSON', o.endpoint),

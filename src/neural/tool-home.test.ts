@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join, relative } from 'node:path';
 import type { NeuralAdapter, NeuralJob } from './adapter.ts';
 import { blenderAdapter } from './blender-adapter.ts';
 import { cadAdapter } from './cad-adapter.ts';
@@ -10,7 +10,8 @@ import { writeMeshGlb } from './glb-write.ts';
 import { godotAdapter } from './godot-adapter.ts';
 import { sha256Hex } from './sha256.ts';
 import { basisuAdapter, gltfpackAdapter } from './tool-adapters.ts';
-import type { ToolExec } from './tool-spawn.ts';
+import { resolveProgram } from './tool-home.ts';
+import { nodeExec, type ToolExec } from './tool-spawn.ts';
 
 /** `t3d setup tools` paths (examples/neural-server/profiles/install-tools.toml), what each prints
  *  for a version, and the adapter that must find it with no `exe` given. */
@@ -53,7 +54,58 @@ describe('a tool named by no exe', () => {
     });
 });
 
+describe('the program a name means is settled once, as spawn settles it', () => {
+  const path = process.env['PATH'];
+  afterEach(() => {
+    process.env['PATH'] = path;
+  });
+  const put = (dir: string, version: string, mode = 0o755): string => {
+    const exe = join(home, dir, 'gltfpack');
+    mkdirSync(join(exe, '..'), { recursive: true });
+    writeFileSync(exe, `#!/bin/sh\necho "gltfpack ${version}"\n`);
+    chmodSync(exe, mode);
+    return exe;
+  };
+
+  test('past a file earlier on PATH that cannot be executed: an upgrade of the real one is seen', async () => {
+    put('first', '0.1', 0o644);
+    mkdirSync(join(home, 'dir/gltfpack'), { recursive: true });
+    const real = put('second', '1.1');
+    process.env['PATH'] = ['first', 'dir', 'second'].map((d) => join(home, d)).join(delimiter);
+    expect(await resolveProgram('gltfpack')).toBe(real);
+    const a = gltfpackAdapter();
+    expect((await a.models())[0]?.tool?.version).toBe('1.1');
+    rmSync(real);
+    put('second', '1.2');
+    expect((await a.models())[0]?.tool?.version).toBe('1.2');
+  });
+
+  test('one that is installed but cannot be executed is passed over too', async () => {
+    chmodSync(put('tools/bin', '0.1'), 0o644);
+    put('path', '1.3');
+    process.env['PATH'] = join(home, 'path');
+    expect((await gltfpackAdapter().models())[0]?.tool?.version).toBe('1.3');
+  });
+
+  test('a path relative to here is absolute for the job, which runs elsewhere', async () => {
+    const exe = put('mine', '1.4');
+    const ran: string[] = [];
+    const exec: ToolExec = async (at, args, o) => {
+      ran.push(at);
+      return nodeExec(at, args, o);
+    };
+    await gltfpackAdapter({ exe: relative(process.cwd(), exe), exec }).models();
+    expect(ran).toEqual([exe]);
+    expect(await resolveProgram('./no/such')).toBe('./no/such');
+  });
+});
+
 describe('a tool installed while t3d runs', () => {
+  const path = process.env['PATH'];
+  afterEach(() => {
+    process.env['PATH'] = path;
+  });
+
   // `exec` stands for the name on PATH: it answers until the tier's own tool is there.
   const TOOLS: readonly [string, string, (o: { exec: ToolExec }) => NeuralAdapter][] = [
     ['tools/bin/gltfpack', 'gltfpack 1.3', gltfpackAdapter],
@@ -87,6 +139,7 @@ describe('a tool installed while t3d runs', () => {
 
   test('after a failed probe it is found: nothing was keyed yet', async () => {
     const ran: string[] = [];
+    process.env['PATH'] = home; // whether this machine has one does not matter
     const a = gltfpackAdapter({
       exec: async (exe) => {
         ran.push(exe);

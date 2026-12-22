@@ -57,6 +57,45 @@ describe('httpFinish: failures', () => {
     expect(store.size()).toBe(0);
   });
 
+  it('a redirect is refused: neither the job nor the key goes on', async () => {
+    const seen: string[] = [];
+    const other = Bun.serve({ port: 0, fetch: () => new Response(`${seen.push('job')}`) });
+    const server = Bun.serve({ port: 0, fetch: () => Response.redirect(other.url.href, 307) });
+    try {
+      const model = httpFinish({
+        endpoint: server.url.href,
+        headers: { 'x-api-key': 'k-1234567' },
+      });
+      const e = await finishAsset(lod0, { ...SMALL, prompt: 'x', model }).catch((x: unknown) => x);
+      expect(String(e)).toMatch(/HTTP 307, a redirect/);
+      expect(seen).toEqual([]);
+    } finally {
+      server.stop(true);
+      other.stop(true);
+    }
+  });
+
+  it('an endpoint with a secret in it is refused without being quoted', () => {
+    const said = (endpoint: string, headers = {}): string => {
+      try {
+        httpFinish({ endpoint, headers });
+        return 'none';
+      } catch (e) {
+        return String(e);
+      }
+    };
+    for (const bad of [
+      'https://me:pw-123456@h.example/f',
+      'https://h.example/f?key=pw-123456',
+      'pw-123456',
+    ])
+      expect(said(bad)).toMatch(
+        /^T3D_FINISH_INVALID(?!.*pw-123456)|^Ts23dError: T3D_FINISH_INVALID(?!.*pw-123456)/,
+      );
+    expect(said('http://h.example/f', { authorization: 'Bearer pw-123456' })).toMatch(/not https/);
+    expect(said('http://h.example/f')).toBe('none');
+  });
+
   it('a non-positive timeoutMs → T3D_FINISH_INVALID', () => {
     expect(() => httpFinish({ endpoint: 'http://x/y', timeoutMs: 0 })).toThrow(
       'T3D_FINISH_INVALID',

@@ -1,9 +1,9 @@
 // Reading a reply's body without trusting its size: chunks are counted as they arrive, so a server
 // that streams without end (or a small gzip that is not small) stops at the cap instead of filling
-// memory. `serverSaid` turns a refusal's JSON body into one short line for the error, with every
-// credential the request carried blanked out (`withoutKeys`): some services quote the key they
-// refuse.
+// memory. `serverSaid` turns a refusal's JSON body into one short line for the error, without the
+// key that some services quote when they refuse it.
 
+import { quote } from './secrets.ts';
 import type { WireReply } from './wire.ts';
 
 /** What `readBody` needs of a reply: a transport may have no headers or no stream to show. */
@@ -56,23 +56,8 @@ function reasonOf(v: unknown): string | undefined {
   return [o['error'], nested, o['message'], o['detail']].find((x) => typeof x === 'string');
 }
 
-/** `text` with every value of the request's `headers` blanked, `Bearer <key>` whole or the key
- *  alone, as it was sent: Fetch trims a value. However short: a garbled quote is better than a key
- *  in a log. For anything a server says before it is logged, thrown or recorded. */
-export function withoutKeys(text: string, headers: Readonly<Record<string, string>>): string {
-  const keys = Object.values(headers).flatMap((h) => [h.trim(), ...h.trim().split(/\s+/).slice(1)]);
-  // Longest first, so a short value does not cut a longer one into pieces that stay.
-  return keys
-    .filter((k) => k !== '')
-    .sort((a, b) => b.length - a.length)
-    .reduce((t, k) => t.replaceAll(k, '…'), text);
-}
-
 /** ` (<what the server said>)`, or '' when the body says nothing readable. */
-export async function serverSaid(
-  r: WireReply,
-  headers: Readonly<Record<string, string>>,
-): Promise<string> {
+export async function serverSaid(r: WireReply): Promise<string> {
   let said: string | undefined;
   try {
     const bytes = await readBody(r, ERROR_MAX_BYTES);
@@ -80,6 +65,6 @@ export async function serverSaid(
   } catch {
     return ''; // no JSON, or the connection dropped: the status is the error either way
   }
-  const line = said && withoutKeys(said, headers).replace(/\s+/g, ' ').trim();
-  return line ? ` (${line.length > QUOTED ? `${line.slice(0, QUOTED)}…` : line})` : '';
+  const line = said && quote(said, QUOTED);
+  return line ? ` (${line})` : '';
 }

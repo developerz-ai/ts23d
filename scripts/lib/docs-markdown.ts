@@ -72,7 +72,7 @@ export function codeOf(text: string): readonly Code[] {
 
 const OPEN = /\]\(\s*/g;
 const REFERENCE = /^\[[^\]]+\]:[ \t]*<?([^\s>]+)/gm;
-const TAG = /<[a-z][^<>]*>/gi;
+const TAG = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
 /** An HTML attribute that points somewhere; its value may go without quotes. */
 const ATTRIBUTE = /\s(?:href|src)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/gi;
 
@@ -107,9 +107,13 @@ export function linksOf(text: string): { target: string; line: number }[] {
   for (const tag of prose.matchAll(TAG))
     for (const m of tag[0].matchAll(ATTRIBUTE))
       found.push({ target: m[1] ?? m[2] ?? m[3] ?? '', at: tag.index + m.index });
+  let [line, from] = [1, 0];
   return found
     .sort((a, b) => a.at - b.at)
-    .map(({ target, at }) => ({ target, line: prose.slice(0, at).split('\n').length }));
+    .map(({ target, at }) => {
+      for (; from < at; from++) if (prose[from] === '\n') line++;
+      return { target, line };
+    });
 }
 
 /** GitHub's anchor for every heading (`-1`, `-2` for repeats), and every `<a id>`. */

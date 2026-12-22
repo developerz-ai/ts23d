@@ -1,9 +1,10 @@
 // Where a paid service's created-but-not-yet-kept task ids wait, so a rerun fetches the result
-// instead of paying again. One small file per request, $TS23D_HOME/<service>/pending/<request hash>
-// (default ~/.ts23d), holding the task id: two t3d processes never rewrite each other's entries,
-// `claim` lets exactly one of them create a request's task, and `drop` forgets a task only while it
-// is the entry: both, and `set`, run under the entry's lock file. An older pending.json (one file for
-// all requests) is split up on first use. `memoryPending` keeps ids for this process only.
+// instead of paying again. One small directory per request, $TS23D_HOME/<service>/pending/<request
+// hash> (default ~/.ts23d), holding one empty file named by the task id. That way every step is a
+// single call of the file system, and two t3d processes need no lock: `claim` renames a prepared
+// directory into place, which succeeds only where there is none or an empty one; `drop` unlinks the
+// file of one id, so it cannot hit a task claimed since. An older pending.json (one file for all
+// requests) is split up on first use. `memoryPending` keeps ids for this process only.
 
 import { failed } from './wire.ts';
 
@@ -17,7 +18,7 @@ export interface PendingStore {
   /** Delete the key's entry only while it holds `id`, with nothing written in between. A store
    *  without it is taken to know this process only. */
   drop?(key: string, id: string): void;
-  /** Where a person finds the entry (errors name it). */
+  /** Where a person finds the entry (errors name it): a directory with one file named by the id. */
   where?(key: string): string;
 }
 
@@ -41,10 +42,21 @@ export function memoryPending(): PendingStore & { readonly map: Map<string, stri
   };
 }
 
-/** How often, 5 ms apart, a locked entry is tried: 10 s, for a lock held for four file calls. */
-const LOCK_TRIES = 2000;
+/** How often a claim is made again when the entry was freed under its hands. */
+const TRIES = 16;
+/** What `rename` says of a directory in the way: POSIX, then Windows. */
+const IN_THE_WAY = new Set(['ENOTEMPTY', 'EEXIST', 'EPERM', 'EACCES']);
 
 const errno = (e: unknown): string | undefined => (e as NodeJS.ErrnoException).code;
+
+/** Run a removal that another process may have done already. */
+const quietly = (codes: readonly string[], work: () => void): void => {
+  try {
+    work();
+  } catch (e) {
+    if (!codes.includes(errno(e) ?? '')) throw e;
+  }
+};
 
 /** The default pending store of `service`. */
 export function filePending(
@@ -58,65 +70,46 @@ export function filePending(
   const given = env['TS23D_HOME'] || '~/.ts23d';
   const home = resolve(given.replace(/^~(?=\/|$)/, env['HOME'] || homedir()));
   const dir = join(home, service, 'pending');
-  const fileOf = (key: string): string => join(dir, key.replace(/[^\w-]/g, '-'));
+  const entryOf = (key: string): string => join(dir, key.replace(/[^\w-]/g, '-'));
+  // `?` and `:` are in no file name of Windows. A person may write the id as it is.
+  const nameOf = encodeURIComponent;
 
-  /** `work` while no other process changes the entry. It is a few file calls and never waits, so a
-   *  lock that stays is one whose process was killed in between: a person removes it. */
-  const locked = <T>(key: string, work: () => T): T => {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const lock = `${fileOf(key)}.lock`;
-    for (let n = 1; ; n++) {
-      try {
-        fs.closeSync(fs.openSync(lock, 'wx', 0o600));
-        break;
-      } catch (e) {
-        if (errno(e) !== 'EEXIST') throw e;
-      }
-      if (n === LOCK_TRIES)
-        failed(
-          `${lock} stays there: a t3d was killed while it wrote that entry`,
-          'delete that file, then run again (the entry beside it is whole: keep it)',
-        );
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
-    }
-    try {
-      return work();
-    } finally {
-      fs.rmSync(lock, { force: true });
-    }
-  };
-
-  /** Write whole, then put in place with `place` (rename replaces, link refuses an existing one). */
-  const put = (key: string, id: string, place: (from: string, to: string) => void): void => {
-    const file = fileOf(key);
-    const draft = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(draft, `${id}\n`, { mode: 0o600 });
-    try {
-      place(draft, file);
-    } finally {
-      fs.rmSync(draft, { force: true });
-    }
-  };
-  const claim = (key: string, id: string): boolean =>
-    locked(key, () => {
-      let mine = true;
-      put(key, id, (from, to) => {
+  /** The ids in an entry with their file names: one while it holds a task, none while it is free. */
+  const held = (key: string): readonly { readonly name: string; readonly id: string }[] => {
+    let names: string[] = [];
+    quietly(['ENOENT'], () => {
+      names = fs.readdirSync(entryOf(key));
+    });
+    return names
+      .filter((name) => !name.startsWith('.'))
+      .map((name) => {
         try {
-          fs.linkSync(from, to);
-        } catch (e) {
-          if (errno(e) !== 'EEXIST') throw e;
-          mine = false;
+          return { name, id: decodeURIComponent(name) };
+        } catch {
+          return { name, id: name };
         }
       });
-      return mine;
-    });
-  const read = (key: string): string | undefined => {
-    try {
-      return fs.readFileSync(fileOf(key), 'utf8').trim();
-    } catch (e) {
-      if (errno(e) === 'ENOENT') return undefined;
-      throw e;
+  };
+
+  const claim = (key: string, id: string): boolean => {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    let last: unknown;
+    for (let n = 0; n < TRIES; n++) {
+      const draft = fs.mkdtempSync(join(dir, '.claim-'));
+      try {
+        fs.writeFileSync(join(draft, nameOf(id)), '', { mode: 0o600 });
+        fs.renameSync(draft, entryOf(key));
+        return true;
+      } catch (e) {
+        if (!IN_THE_WAY.has(errno(e) ?? '')) throw e;
+        if (held(key).length > 0) return false;
+        last = e; // freed meanwhile, or an empty entry that Windows does not rename over
+        quietly(['ENOENT', 'ENOTEMPTY', 'EEXIST'], () => fs.rmdirSync(entryOf(key)));
+      } finally {
+        fs.rmSync(draft, { recursive: true, force: true });
+      }
     }
+    throw last;
   };
 
   const old = join(home, service, 'pending.json');
@@ -151,17 +144,33 @@ export function filePending(
   return {
     get(key) {
       splitOld();
-      const id = read(key);
-      if (id !== undefined && !/^[\w?@:%.!'()*~-]+$/.test(id))
+      const [entry, more] = held(key);
+      if (entry === undefined) return undefined;
+      if (more !== undefined || !/^[\w?@:%.!'()*~-]+$/.test(entry.id))
         failed(
-          `${fileOf(key)} does not hold a ${service} task id`,
-          'write the task id into it, or delete it (the task is then created again and charged again)',
+          `${entryOf(key)} does not hold one file named by a ${service} task id`,
+          'leave the one file in it, named by the task id, or delete the directory (the task is then created again and charged again)',
         );
-      return id;
+      return entry.id;
     },
     set(key, id) {
       splitOld();
-      locked(key, () => put(key, id, fs.renameSync));
+      for (let n = 0; n < TRIES; n++) {
+        const [entry] = held(key);
+        if (entry === undefined) {
+          if (claim(key, id)) return;
+          continue;
+        }
+        let there = true;
+        try {
+          fs.renameSync(join(entryOf(key), entry.name), join(entryOf(key), nameOf(id)));
+        } catch (e) {
+          if (errno(e) !== 'ENOENT') throw e;
+          there = false; // dropped or renamed under our hands: look again
+        }
+        if (there) return;
+      }
+      failed(`${entryOf(key)} changes all the time`, 'run one t3d on this request at a time');
     },
     claim(key, id) {
       splitOld();
@@ -169,14 +178,16 @@ export function filePending(
     },
     delete(key) {
       splitOld();
-      locked(key, () => fs.rmSync(fileOf(key), { force: true }));
+      fs.rmSync(entryOf(key), { recursive: true, force: true });
     },
     drop(key, id) {
       splitOld();
-      locked(key, () => {
-        if (read(key) === id) fs.rmSync(fileOf(key), { force: true });
-      });
+      const entry = held(key).find((x) => x.id === id);
+      if (entry === undefined) return;
+      quietly(['ENOENT'], () => fs.unlinkSync(join(entryOf(key), entry.name)));
+      // An empty entry is a free one: this only tidies up, and fails where another has claimed it.
+      quietly(['ENOENT', 'ENOTEMPTY', 'EEXIST'], () => fs.rmdirSync(entryOf(key)));
     },
-    where: fileOf,
+    where: entryOf,
   };
 }

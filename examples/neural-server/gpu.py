@@ -82,11 +82,11 @@ class GpuLease:
         fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
         try:
             self._take(fd, timeout_s, on_wait, poll_s)
+            os.ftruncate(fd, 0)
+            os.pwrite(fd, f"pid {os.getpid()} {self.holder}\n".encode(), 0)
         except BaseException:
-            os.close(fd)
+            os.close(fd)  # which gives up the lock, when it was taken
             raise
-        os.ftruncate(fd, 0)
-        os.pwrite(fd, f"pid {os.getpid()} {self.holder}\n".encode(), 0)
         self.fd = fd
 
     def _take(self, fd: int, timeout_s: float, on_wait: Callable[[str], None], poll_s: float) -> None:
@@ -104,10 +104,11 @@ class GpuLease:
     def release(self) -> None:
         if self.fd is None:
             return
-        os.ftruncate(self.fd, 0)
-        fcntl.flock(self.fd, fcntl.LOCK_UN)
-        os.close(self.fd)
-        self.fd = None
+        fd, self.fd = self.fd, None
+        try:
+            os.ftruncate(fd, 0)
+        finally:
+            os.close(fd)  # which gives up the lock
 
 
 def wait_for_vram(

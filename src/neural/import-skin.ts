@@ -5,9 +5,10 @@
 // That removes the mesh's bind space, armature transforms and inverse bind matrices from the
 // problem: afterwards a joint only needs its head position (import-rig.ts).
 
-import { dmath, type Mesh, Ts23dError } from '../core/index.ts';
+import { dmath, type Mesh } from '../core/index.ts';
 import { at, type GlbDoc, indices, readAccessor } from './glb-read.ts';
 import { type M4, mul, type SceneGraph, type ScenePrimitive } from './glb-scene.ts';
+import { fault } from './wire-errors.ts';
 
 const KEEP = 4;
 
@@ -22,7 +23,7 @@ export interface SkinnedPrimitive {
 }
 
 const corrupt = (cause: string): never => {
-  throw new Ts23dError('T3D_IMPORT_GLB', {
+  throw fault('T3D_IMPORT_GLB', {
     cause,
     fix: 'export the file again; its skin is corrupt',
   });
@@ -44,7 +45,7 @@ function rawInfluences(
     sets.push([jd.data, wd.data]);
   }
   if (!sets.length)
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `'${p.name}' sits on a skinned node but has no JOINTS_0 / WEIGHTS_0`,
       fix: 'bind every mesh of the model to the armature (the Blender `bind` step does), or export it without a skin',
     });

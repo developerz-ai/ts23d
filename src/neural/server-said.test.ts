@@ -64,6 +64,18 @@ describe('a key the server repeats', () => {
     const good = http({ status: 'done', server: `rig ${KEY}`, outputs });
     const run = await runJob(httpAdapter({ ...o, fetch: good.fetch }), job);
     expect(run.server).toBe('rig …');
+    // The model's name is the server's too, and in front of every one of these messages.
+    for (const id of [KEY, `m-${KEY}`]) {
+      waits.length = 0;
+      const named = stub({
+        '/v1/models': [[{ id, task: 'image', licence: 'MIT' }]],
+        '/v1/jobs': [{ id: 'j1' }],
+        '/v1/jobs/j1': [queued, { status: 'failed', error: 'no weights' }],
+      });
+      const all = await said(runJob(httpAdapter({ ...o, fetch: named.fetch }), job));
+      expect([all, ...waits].join('\n')).not.toContain(KEY);
+      expect(all).toContain('lists a model');
+    }
   });
 
   test('ComfyUI: not in the failed node’s exception', async () => {

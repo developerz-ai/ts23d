@@ -200,14 +200,14 @@ export async function neuralRun(
     await spend.check(recipe, sends);
     const had = new Set(cache.entries().map((e) => e.record.key));
     let fresh = 0;
-    for (const { job, adapter } of sends) {
+    for (const send of sends) {
+      const { job } = send;
       const overrides = checkMeshInputs(recipe, job, o.allowBadInput);
       notices.push(...overrides);
       const { entry, at, cached } = await fillSaved({
+        ...send,
         recipe,
         dir,
-        adapter,
-        job,
         overrides,
       });
       if (cached) spend.unsent(job);

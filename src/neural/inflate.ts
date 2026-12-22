@@ -5,10 +5,10 @@
 // the caller knows how many it needs. More than that, and a stream that stops before its end mark,
 // is a bad stream, which throws T3D_IMPORT_UNSUPPORTED.
 
-import { Ts23dError } from '../core/index.ts';
+import { fault } from './wire-errors.ts';
 
 const fail = (cause: string): never => {
-  throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+  throw fault('T3D_IMPORT_UNSUPPORTED', {
     cause: `PNG data stream: ${cause}`,
     fix: 're-save the texture as a standard 8-bit RGBA PNG',
   });

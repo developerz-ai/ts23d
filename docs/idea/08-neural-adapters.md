@@ -65,7 +65,7 @@ Write your own in a few lines: map the request to your server, return outputs as
 | `POST /v1/jobs` | `{ contract: 't3d-neural/1', task, model, request, inputs: { <sha256>: base64 } }` → `{ id }` |
 | `GET /v1/jobs/:id` | `{ status: queued \| running \| done \| failed, error?, server?, outputs?: [{ mime, data: base64 }], score? }` |
 
-Every request has a deadline (`timeoutMs`, 60 s) and a reply cap (`maxBytes`, 64 MB, checked on `content-length` and on the body); the whole job, from its `POST` on, has its own deadline (`jobTimeoutMs`, 30 min): HTTP 429 is waited out until then, and nothing is sent after it. A redirect is an error, never followed: the job and your key go to the configured address only. Replies must be `application/json`. HTTP errors, failed jobs and timeouts are `T3D_NEURAL_FAILED` with a fix; a reply of the wrong type, size or mime is `T3D_NEURAL_OUTPUT_INVALID`.
+Every request has a deadline (`timeoutMs`, 60 s) and a reply cap (`maxBytes`, 64 MB, checked on `content-length` and on the body); the whole job, from its `POST` on, has its own deadline (`jobTimeoutMs`, 30 min): HTTP 429 is waited out until then, polls and result downloads end with it, and nothing is sent after it. A submission already under way is not cut short: it ends by its own `timeoutMs`, because nobody could tell whether a job given up half way was accepted, and billed. A redirect is an error, never followed: the job and your key go to the configured address only. Replies must be `application/json`. HTTP errors, failed jobs and timeouts are `T3D_NEURAL_FAILED` with a fix; a reply of the wrong type, size or mime is `T3D_NEURAL_OUTPUT_INVALID`.
 
 ## Configure: `t3d.config.ts`
 
@@ -83,7 +83,22 @@ export const config = defineConfig({
 });
 ```
 
-Keys go in `headers`; the library never reads the environment. The headers are copied when the adapter is made, need `https` (or this machine), and are blanked out of whatever a server says.
+Keys go in `headers`; the library never reads the environment. The headers are copied when the adapter is made and need `https` (or this machine). A key a server repeats, in any field or header of a reply, is blanked out of messages, model listings and records; a model or job id that holds one is refused. A header counts as a key when its name says so (`authorization`, `x-api-key`, `…-token`, …) or its value looks like one (a scheme such as `Bearer`, or 20 characters and more with letters and digits); give yours such a name.
+
+## Paid jobs: one `TS23D_HOME` per machine
+
+A paid job (Meshy, Kubeez) is bought once: its marker is written before the request is sent, and the
+id the service answers replaces it. Both wait in `$TS23D_HOME/<service>/pending/<request hash>/`
+(default `~/.ts23d`), a directory with one empty file named by the id, until the result is kept.
+
+| Answer to the request | Marker |
+|---|---|
+| A clear refusal (400, 401, 402, 403, 404, 422, 429, …), or never sent | Cleared: nothing was made |
+| A redirect, 408, 409, 5xx, a lost reply, a reply without a usable id | Stays: the job may exist and be billed. Meshy's newest tasks are listed and the right one is adopted; for Kubeez, rename the file to the generation's id, or delete the directory to pay for a new one |
+
+Runs that fill the same `neural/` folder take turns through a lock in that folder, whatever their
+home. Agents in different checkouts share only these markers: give all of them on one machine the
+same `TS23D_HOME`, or the same request can be bought twice.
 
 ## The cache (ADR 014)
 

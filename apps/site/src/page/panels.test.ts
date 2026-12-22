@@ -54,6 +54,9 @@ test('every address in a source is a link, named by its host; the rest stays tex
       '<a href="https://b.example/q" rel="noopener">b.example</a>',
   );
   expect(linked('https://').text).toBe('https://');
+  expect(linked('(https://a.example/a(b(c)d)e)').text).toContain(
+    'href="https://a.example/a(b(c)d)e"',
+  );
   expect(linked('https://a.example/file(name').text).toContain(
     'href="https://a.example/file(name"',
   );

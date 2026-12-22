@@ -1,7 +1,7 @@
 // meshy-task.ts against the fake API: a create is never repeated blindly, a lost reply is
 // resolved by listing, and a refused download says whether a rerun costs anything.
 
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
 import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
@@ -115,16 +115,28 @@ describe('meshy tasks: a create is never repeated blindly', () => {
     api.script.drop = 1;
     await err(go(pending));
     const e = await err(go(pending));
-    expect([e.message.includes('b, a'), e.fix.includes('delete it only if none is')]).toEqual([
-      true,
-      true,
-    ]);
+    expect([
+      e.message.includes('b, a'),
+      e.fix.includes('delete that directory only if none is'),
+    ]).toEqual([true, true]);
     expect(api.posts(PATH).length).toBe(1);
     // Nothing newer than the marker: the POST never arrived, so creating is safe.
     api.script.lists = [[{ id: 'old-9' }]];
     api.script.polls = [done];
     expect((await go(pending)).resumed).toBe(false);
     expect(api.posts(PATH).length).toBe(2);
+  });
+
+  test('a list that cannot be read is no proof that nothing was made: never posted again', async () => {
+    const pending = memoryPending();
+    api.script.drop = 1;
+    await err(go(pending));
+    for (const list of [{ tasks: [] }, [{ id: 'new/1' }], [null]]) {
+      api.script.lists = [list as unknown[]];
+      const e = await err(go(pending));
+      expect(e.message).toContain('the task may exist and be charged');
+      expect([api.posts(PATH).length, pending.map.size]).toEqual([1, 1]);
+    }
   });
 
   test('a clear refusal (HTTP 400) leaves no marker: fixing the input and rerunning posts', async () => {
@@ -135,11 +147,13 @@ describe('meshy tasks: a create is never repeated blindly', () => {
     expect(pending.map.size).toBe(0);
   });
 
-  test('HTTP 5xx on create is not a refusal: the marker stays', async () => {
-    const pending = memoryPending();
-    api.script.create = [{ status: 502, body: {} }];
-    await err(go(pending));
-    expect([...pending.map.values()].join()).toMatch(/^\?@\d+/);
+  test('a 5xx, a redirect or a reply without an id is not a refusal: the marker stays', async () => {
+    for (const create of [{ status: 502, body: {} }, { status: 303 }, { body: { result: 7 } }]) {
+      const pending = memoryPending();
+      api.script.create = [create];
+      expect((await err(go(pending))).message).toContain('may exist and be charged');
+      expect([...pending.map.values()].join()).toMatch(/^\?@\d+/);
+    }
   });
 });
 
@@ -156,15 +170,15 @@ describe('meshy tasks: waiting', () => {
       ...o,
     });
 
-  /** `ms` left at the first look after the create, on a clock running `rate` times as fast. Before
-   *  it nothing is short of time, however busy the machine. */
-  const afterCreate = (ms: number, rate = 1) => {
+  /** `ms` left from the first look after the create on. Before it nothing is short of time, however
+   *  busy the machine. */
+  const afterCreate = (ms: number) => {
     let from = 0;
     return {
       left: () => {
         if (api.posts(PATH).length === 0) return 5000;
         from ||= performance.now();
-        return ms - rate * (performance.now() - from);
+        return ms - (performance.now() - from);
       },
     };
   };
@@ -190,10 +204,18 @@ describe('meshy tasks: waiting', () => {
     // The second create would succeed, and be charged, after the caller's time was up.
     api.script.create = [busy];
     const pending = memoryPending();
-    // 20 ms are left when the wait of 15 starts, and none when it ends.
-    const e = await err(slow({ pending }).run(PATH, BODY, 'image-to-3d', afterCreate(20, 10)));
+    // A clock that only a wait moves: 20 ms are left for the wait of 15, which wakes up 100 late.
+    let left = 20;
+    const waits: number[] = [];
+    const nap = spyOn(globalThis, 'setTimeout').mockImplementation(((wake: () => void, ms = 0) => {
+      waits.push(ms);
+      left -= ms + 100;
+      queueMicrotask(wake);
+    }) as unknown as typeof setTimeout);
+    const run = slow({ pending }).run(PATH, BODY, 'image-to-3d', { left: () => left });
+    const e = await err(run).finally(() => nap.mockRestore());
     expect(e.message).toContain('until the job deadline');
-    expect([api.posts(PATH).length, pending.map.size]).toEqual([1, 0]);
+    expect([api.posts(PATH).length, waits, pending.map.size]).toEqual([1, [15], 0]);
   });
 
   test('time up while the marker is claimed: the create is not sent, the marker is cleared', async () => {
@@ -242,7 +264,7 @@ describe('meshy tasks: downloads', () => {
     api.script.polls = [done];
     const step = await t.run(PATH, BODY, 'image-to-3d', deadlineIn(5000));
     api.script.fileStatus = 403;
-    const e = await err(t.download(url, 'model_urls.glb', [step]));
+    const e = await err(t.download(url, 'model_urls.glb', [step], deadlineIn(5000)));
     expect([e.fix.includes('no new charge'), e.message.includes('secret')]).toEqual([true, false]);
     expect([...pending.map.values()]).toEqual(['i-1']);
   });
@@ -255,16 +277,23 @@ describe('meshy tasks: downloads', () => {
     const step = await t.run(PATH, BODY, 'image-to-3d', deadlineIn(5000));
     expect(step.resumed).toBe(true);
     api.script.fileStatus = 404;
-    const e = await err(t.download(url, 'model_urls.glb', [step]));
+    const e = await err(t.download(url, 'model_urls.glb', [step], deadlineIn(5000)));
     // No silent repeat charge: the rerun resumes; only deleting the entry by hand creates anew.
     expect([e.fix.includes('no new charge'), e.fix.includes('delete entry')]).toEqual([true, true]);
     expect(e.fix).toContain('charged');
     expect(pending.map.size).toBe(1);
   });
 
+  test('one that the job’s time does not reach is not started, and costs nothing to resume', async () => {
+    const e = await err(tasks().download(url, 'model_urls.glb', [], { left: () => -1 }));
+    expect(e.message).toContain('not sent');
+    expect(e.fix).toContain('raise jobTimeoutMs');
+    expect(api.seen).toEqual([]);
+  });
+
   test('downloads carry no API key', async () => {
     const t = tasks();
-    expect((await t.download(url, 'model_urls.glb', [])).length).toBe(GLB.length);
+    expect((await t.download(url, 'model_urls.glb', [], deadlineIn(5000))).length).toBe(GLB.length);
     expect(api.seen.at(-1)?.auth).toBeUndefined();
   });
 });

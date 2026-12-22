@@ -3,7 +3,7 @@
 // that may have seen another revision of the recipe, costs time only.
 
 import { afterAll, expect, it } from 'bun:test';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Asset, defineAsset } from '../core/index.ts';
@@ -11,6 +11,7 @@ import { parseArgs } from './args.ts';
 import { buildEach } from './build-run.ts';
 import { type Helpers, helpersOn } from './helpers.ts';
 import { runSheets } from './run-sheets.ts';
+import { writeTogether } from './write-file.ts';
 
 const dir = await mkdtemp(join(tmpdir(), 't3d-helpers-'));
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -135,6 +136,23 @@ it('a result about a recipe saved since the run began is dropped', async () => {
   const h = oneHelper(file);
   await Bun.write(file, `${await Bun.file(file).text()}\n// saved again`);
   expect(await h.ahead(file, big('saved')).findings).toBeUndefined();
+}, 60_000);
+
+it('with --out in the recipe folder: an input removed since the run began is seen, its own files are not', async () => {
+  await mkdir(join(dir, 'beside'));
+  const file = join(dir, 'beside/beside.ts');
+  await cp(await recipe('beside', 8, ''), file);
+  const tune = join(dir, 'beside/tune.json');
+  await Bun.write(tune, '{}');
+  const argv = ['build', file, '--out', join(dir, 'beside'), '--no-shot'];
+  const start = () => helpersOn(1, parseArgs(argv), argv);
+  const sent = (h: Helpers) => h.ahead(file, big('beside')).findings;
+  const first = start();
+  await writeTogether([[join(dir, 'beside/trim_sheet_orm.png'), 'a sheet']]);
+  expect(await sent(first)).toBeDefined();
+  const second = start();
+  await rm(tune);
+  expect(await sent(second)).toBeUndefined();
 }, 60_000);
 
 it('a small asset gets no helper, on its first build either', () => {

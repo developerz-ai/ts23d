@@ -1,9 +1,10 @@
 // The HTTP plumbing every network adapter shares: one JSON request over fetch (injected or global)
 // with a timeout, a byte cap enforced while the body arrives, and the reply's content type
 // checked. With a job `deadline`, HTTP 429 is waited out (the longer of the exponential backoff and
-// the server's Retry-After, seconds or an HTTP date) and the clock is read before every dispatch:
-// nothing, above all no paid create, is sent once the time is up, however late a wait ends. Nothing
-// else is asked again here: a POST may have been acted on (status polls: wire-poll.ts). Redirects
+// the server's Retry-After, seconds or an HTTP date). The clock is read by the last function that
+// has the request before the transport (`send`, below whatever leases a key for it): nothing, above
+// all no paid create, leaves once the time is up, however late a wait ends. Nothing else is asked
+// again here: a POST may have been acted on (status polls: wire-poll.ts). Redirects
 // are refused unless a download asks to follow them: fetch would hand an x-api-key, and on a
 // 307/308 the job with its input files, to whatever host the redirect names. Network failures and
 // HTTP errors are T3D_NEURAL_FAILED with a fix naming the endpoint (or the caller's `statusFix` /
@@ -11,9 +12,10 @@
 // headers (API keys), a URL's query (signed URLs) or where a redirect leads. No Bun or Node API: it
 // runs wherever fetch, AbortSignal and atob/btoa exist.
 
-import { isTs23dError, Ts23dError } from '../core/index.ts';
-import { readBody, serverSaid, withoutKeys } from './wire-body.ts';
-import { invalid, refusal, shown, unanswered, unsent } from './wire-errors.ts';
+import { isTs23dError } from '../core/index.ts';
+import { keepHeaders, keepUrl, quote } from './secrets.ts';
+import { readBody, serverSaid } from './wire-body.ts';
+import { fault, invalid, refusal, shown, unanswered, unsent } from './wire-errors.ts';
 
 export { failed, httpStatus } from './wire-errors.ts';
 
@@ -55,6 +57,9 @@ export interface WireOptions {
   /** The end of the job this request belongs to: HTTP 429 is waited out until then, and nothing is
    *  sent after it. Without one, a 429 is an error at once. */
   readonly deadline?: Deadline;
+  /** Around the transport, for what a request waits for before it can leave: a leased key. The
+   *  `send` it gets is the last to see the request, and refuses one whose time is up. */
+  readonly through?: (send: WireFetch) => WireFetch;
   /** Follow redirects: only for a download without a key (a CDN may answer with one). */
   readonly followRedirects?: boolean;
   /** First 429 backoff, ms, doubled per retry up to 30 s. Default 1000. */
@@ -63,8 +68,7 @@ export interface WireOptions {
   readonly statusFix?: Readonly<Record<number, string>>;
   /** The fix when nothing answers; default: start the model server at the URL. */
   readonly downFix?: string;
-  /** Add the server's own words (its JSON error) to an HTTP error. Off where the request may carry
-   *  a credential this layer does not know, so could not blank out (a leased key). */
+  /** Add the server's own words (its JSON error) to an HTTP error. */
   readonly quoteErrors?: boolean;
   /** How a 429 or an outage waits; default `pause` (injectable for tests). */
   readonly pause?: (ms: number) => Promise<void>;
@@ -112,7 +116,7 @@ export function checkWire(o: { readonly timeoutMs: number; readonly maxBytes: nu
     ['maxBytes', o.maxBytes],
   ] as const)
     if (!(Number.isFinite(v) && v > 0))
-      throw new Ts23dError('T3D_RECIPE_INVALID', {
+      throw fault('T3D_RECIPE_INVALID', {
         cause: `${k} is ${v}`,
         fix: `pass ${k} as a positive number`,
       });
@@ -122,11 +126,14 @@ export function checkWire(o: { readonly timeoutMs: number; readonly maxBytes: nu
 export interface Deadline {
   /** Milliseconds left; ≤ 0 once it has passed. */
   left(): number;
+  /** The option that sets it, for fixes; default `jobTimeoutMs`. */
+  readonly option?: string;
 }
-export const deadlineIn = (ms: number): Deadline => {
+export const deadlineIn = (ms: number, option?: string): Deadline => {
   const until = Date.now() + ms;
-  return { left: () => until - Date.now() };
+  return { left: () => until - Date.now(), ...(option ? { option } : {}) };
 };
+const raise = (d: Deadline): string => `run again, or raise ${d.option ?? 'jobTimeoutMs'}`;
 
 /** One request → body bytes and content type; `types` are the accepted content-type prefixes. */
 export async function wireBytes(
@@ -137,16 +144,11 @@ export async function wireBytes(
   types: readonly string[] = ['application/json'],
 ): Promise<{ readonly bytes: Uint8Array; readonly type: string }> {
   const { deadline } = o;
-  if (deadline && deadline.left() <= 0)
-    unsent(
-      `${what} ${shown(url)}: not sent, the job's time was up`,
-      'run again, or raise jobTimeoutMs',
-    );
   const limited = ({ retryAfterMs: asked }: RateLimited): never =>
     refusal(
       429,
       `${what} ${shown(url)}: HTTP 429 rate limited${asked === undefined ? '' : ` (Retry-After ${Math.ceil(asked / 1000)} s)`}`,
-      `wait and run again${deadline ? ', or raise jobTimeoutMs' : ''}`,
+      deadline ? `wait, then ${raise(deadline)}` : 'wait and run again',
     );
   let backoff = o.backoffMs ?? 1000;
   for (;;) {
@@ -176,6 +178,8 @@ async function attempt(
       : o.timeoutMs;
   const signal = AbortSignal.timeout(ms);
   const headers = o.headers ?? {};
+  keepHeaders(headers);
+  keepUrl(url);
   const at = shown(url);
   const type0 = isRaw(body) ? body.type : 'application/json';
   const init: WireInit = {
@@ -189,17 +193,38 @@ async function attempt(
     signal,
     redirect: o.followRedirects ? 'follow' : 'manual',
   };
-  const go = o.fetch ?? defaultFetch;
+  let gone = false; // it may have been acted on from here on
+  const inTime = (): void => {
+    if (o.deadline && o.deadline.left() <= 0)
+      unsent(`${what} ${at}: not sent, the job's time was up`, raise(o.deadline));
+  };
+  const send: WireFetch = async (to, i) => {
+    inTime();
+    // Given up already: this answer is heard by nobody, but a create sent now would be paid.
+    if (signal.aborted) unsent(`${what} ${at}: not sent within ${ms} ms`, 'run again');
+    gone = true;
+    return (o.fetch ?? defaultFetch)(to, i);
+  };
+  inTime(); // no key is leased for nothing
+  const go = o.through?.(send) ?? send;
   const late = new Promise<never>((_, reject) =>
     signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
   );
   const down = (e: unknown): never => {
     // An injected fetch (the key router) may refuse with its own coded error and fix: keep it.
     if (isTs23dError(e)) throw e;
+    if (signal.aborted && !gone)
+      return unsent(
+        `${what} ${at}: not sent within ${ms} ms, no key was leased in time`,
+        'run again',
+      );
     const said = (e instanceof Error ? e.message : String(e)).replaceAll(url, at);
+    const cut = o.deadline && ms < o.timeoutMs ? raise(o.deadline) : undefined;
     return unanswered(
-      `${what} ${at}: ${signal.aborted ? `no reply within ${ms} ms` : withoutKeys(said, headers)}`,
-      `${o.downFix ?? `start the model server at ${at} and check its log`}, or raise timeoutMs (now ${o.timeoutMs})`,
+      `${what} ${at}: ${signal.aborted ? `no reply within ${ms} ms` : said}`,
+      signal.aborted && cut
+        ? cut
+        : `${o.downFix ?? `start the model server at ${at} and check its log`}, or raise timeoutMs (now ${o.timeoutMs})`,
     );
   };
   const res = await Promise.race([go(url, init), late]).catch(down);
@@ -212,9 +237,7 @@ async function attempt(
       'set the URL in the adapter to the final address (`curl -I` on this one shows it): a job and its key go nowhere else',
     );
   if (!res.ok) {
-    const said = o.quoteErrors
-      ? await Promise.race([serverSaid(res, headers), late]).catch(() => '')
-      : '';
+    const said = o.quoteErrors ? await Promise.race([serverSaid(res), late]).catch(() => '') : '';
     refusal(
       res.status,
       `${what} ${at}: HTTP ${res.status}${said}`,
@@ -226,7 +249,7 @@ async function attempt(
   const type = typed.toLowerCase();
   if (!types.some((t) => type.startsWith(t)))
     invalid(
-      `${what} ${at}: reply is '${withoutKeys(typed, headers).slice(0, 100) || 'untyped'}', not ${types.join(' or ')}`,
+      `${what} ${at}: reply is '${quote(typed, 100) || 'untyped'}', not ${types.join(' or ')}`,
       `the server must answer ${types.join(' or ')}`,
     );
   const bytes = await Promise.race([readBody(res, o.maxBytes), late]).catch(down);

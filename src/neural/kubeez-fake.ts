@@ -8,8 +8,12 @@ export const KEY = 'sk_live_secret123';
 const PNG8 = encodePng(8, 8, new Uint8Array(8 * 8 * 4).fill(200));
 
 interface Script {
-  /** HTTP status per POST /v1/generate/media, in order; default 200. */
-  generate: number[];
+  /** HTTP status, or the JSON of a 200, per POST /v1/generate/media, in order; default a job. */
+  generate: (number | object)[];
+  /** HTTP status per GET /v1/models, in order; default 200. */
+  models?: number[];
+  /** The CDN never sends the image. */
+  stuck?: boolean;
   /** A create is answered only once this resolves. */
   hold?: Promise<void>;
   /** Replies to polls, in order; default still processing. */
@@ -49,6 +53,8 @@ export function fakeKubeez() {
       const u = new URL(req.url);
       const body = req.method === 'POST' ? await req.text() : '';
       api.seen.push({ path: u.pathname, key: req.headers.get('x-api-key'), body });
+      const refusal = u.pathname === '/v1/models' ? api.script.models?.shift() : undefined;
+      if (refusal) return Response.json({ error: 'no' }, { status: refusal });
       if (u.pathname === '/v1/models')
         return Response.json({
           models: [
@@ -68,6 +74,9 @@ export function fakeKubeez() {
       if (u.pathname === '/v1/generate/media') {
         await api.script.hold;
         const status = api.script.generate.shift() ?? 200;
+        if (typeof status === 'object') return Response.json(status);
+        if (status === 303)
+          return new Response('', { status, headers: { location: '/v1/generate/media/g1' } });
         if (status === 429) return new Response('{"error":"rate_limit_exceeded"}', { status: 429 });
         if (status === 502) return new Response('bad gateway', { status });
         if (status === 403) return Response.json({ detail: 'missing scope' }, { status: 403 });
@@ -78,6 +87,7 @@ export function fakeKubeez() {
           return Response.json({ detail: 'not found' }, { status: 404 });
         return Response.json(api.script.polls.shift() ?? { status: 'processing' });
       }
+      if (u.pathname === '/cdn/out.png' && api.script.stuck) return new Promise(() => {});
       if (u.pathname === '/cdn/out.png')
         return new Response(new Blob([new Uint8Array(PNG8)]), {
           headers: { 'content-type': 'image/png' },

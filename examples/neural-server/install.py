@@ -223,12 +223,13 @@ class StartAgain(Exception):
 def fetch(url: str, part: Path, pinned: bool) -> None:
     """Fill `part` with the file at `url`, going on from the bytes it has when they are sure to be of the
     same file: `pinned` (its sha256 is checked afterwards), or this URL still has the ETag they came with."""
-    note = part.with_name("file.from")  # the URL, ETag and size the first bytes of `part` came with
+    # What the first bytes of `part` came with: the URL asked for, the one that answered, ETag and size.
+    note = part.with_name("file.from")
     try:
         was = json.loads(note.read_text())
     except (OSError, ValueError):
-        was = {}
-    if was.get("url") != url:  # an ETag tells the versions of one URL apart, not two URLs
+        was = None
+    if not isinstance(was, dict) or was.get("url") != url:  # an ETag tells versions of one URL apart
         was = {}
     etag, whole = was.get("etag", ""), was.get("size")
     have = part.stat().st_size if part.exists() and (pinned or etag) else 0
@@ -244,12 +245,14 @@ def fetch(url: str, part: Path, pinned: bool) -> None:
                 m = re.fullmatch(r"bytes (\d+)-\d+/(\d+)", r.headers.get("Content-Range") or "")
                 if not have or not m or int(m[1]) != have or m[2] != (whole or m[2]):
                     raise StartAgain
+                if not pinned and r.geturl() != was.get("at"):  # redirected to another file than before
+                    raise StartAgain
                 size = m[2]
             with part.open("ab" if r.status == 206 else "wb") as f:
                 if r.status != 206:
                     new = r.headers.get("ETag") or ""
                     new = "" if new.startswith("W/") else new
-                    note.write_text(json.dumps({"url": url, "etag": new, "size": size}))
+                    note.write_text(json.dumps({"url": url, "at": r.geturl(), "etag": new, "size": size}))
                 shutil.copyfileobj(r, f, 1 << 20)
                 got = f.tell()
     except urllib.error.HTTPError as e:

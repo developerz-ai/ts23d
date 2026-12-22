@@ -17,6 +17,7 @@ import { privateDir, socketPath } from './blender-session-wire.ts';
 import { procStartTime } from './proc-owner.ts';
 import { sha256Hex } from './sha256.ts';
 import { toolEnv } from './tool-env.ts';
+import { resolveProgram } from './tool-home.ts';
 import { failed } from './wire.ts';
 
 export interface SessionFiles {
@@ -70,8 +71,7 @@ export async function spawnSession(
   const { open, rename, rm, writeFile } = await import('node:fs/promises');
   const { spawn } = await import('node:child_process');
   const { resolve } = await import('node:path');
-  // Blender runs in the session directory: a path relative to the caller would not resolve there.
-  const exe = o.exe?.includes('/') ? resolve(o.exe) : (o.exe ?? 'blender');
+  const exe = await resolveProgram(o.exe ?? 'blender'); // the one that is probed is the one that runs
   const threads = o.threads ?? 1;
   const dir = files.dir;
   const scripts = await blenderScriptsDir(o.scriptsDir);

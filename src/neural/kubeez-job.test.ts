@@ -99,6 +99,36 @@ describe('a Kubeez generation is paid once', () => {
     expect(generated()).toBe(3);
   });
 
+  test('a redirect, or a reply without an id, may be a paid image too: it is not made again', async () => {
+    for (const answer of [303, { status: 'pending' }, { generation_id: '../g1' }]) {
+      kz.reset();
+      const o = { ...kz.options(), jobTimeoutMs: 40_000 };
+      kz.script.generate = [answer];
+      for (let n = 0; n < 2; n++)
+        await err(runJob(kubeezAdapter(o), { task: 'image', request: REQ }));
+      expect([generated(), o.pending.map.size]).toEqual([1, 1]);
+    }
+  });
+
+  test('an image that does not come ends with the job, and is fetched by the next run', async () => {
+    const pending = memoryPending();
+    const o = { ...kz.options(), pending, jobTimeoutMs: 800 };
+    const job = { task: 'image' as const, request: REQ };
+    kz.script.polls = [kz.ready(), kz.ready()];
+    kz.script.stuck = true;
+    const e = await err(runJob(kubeezAdapter(o), job));
+    expect(e.message).toMatch(/download image .*no reply within \d+ ms/);
+    expect(e.fix).toContain('raise jobTimeoutMs');
+    kz.script.stuck = false;
+    await runJob(kubeezAdapter({ ...o, jobTimeoutMs: 40_000 }), job);
+    expect([generated(), pending.map.size]).toEqual([1, 0]);
+  });
+
+  test('a rate-limited model list is asked again: pricing a job does not fail on one 429', async () => {
+    kz.script.models = [429, 429];
+    expect((await kubeezAdapter(kz.options()).models()).length).toBe(2);
+  });
+
   test('two equal requests at once send one: the other is told to wait', async () => {
     const pending = memoryPending();
     const a = kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: 5000 });

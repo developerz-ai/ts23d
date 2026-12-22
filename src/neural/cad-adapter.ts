@@ -11,7 +11,7 @@
 // One process per job for now (ADR 018 asks for one per `neural run`: build123d's import costs
 // about 1.5 s a job).
 
-import { type NeuralOutput, Ts23dError } from '../core/index.ts';
+import type { NeuralOutput } from '../core/index.ts';
 import {
   inputsOf,
   type NeuralAdapter,
@@ -43,6 +43,7 @@ import {
   writeBytes,
 } from './tool-spawn.ts';
 import { DEFAULT_MAX_BYTES, failed } from './wire.ts';
+import { fault } from './wire-errors.ts';
 
 export const CAD_JOB_CONTRACT = 't3d-cad/1';
 /** The build123d release the scripts are tested on (examples/cad/requirements.lock). */
@@ -164,7 +165,7 @@ export function cadToolAdapter(spec: CadToolSpec, o: CadAdapterOptions = {}): Ne
         const { bytes, report, problem } = await readJobReport<Report>(work, maxBytes, 'cad');
         const err = report?.error;
         if (report && report.ok !== true && typeof err?.step === 'number')
-          throw new Ts23dError('T3D_CAD_KERNEL', {
+          throw fault('T3D_CAD_KERNEL', {
             cause: `cad step ${err.step} (${String(err.op)}) on ${spec.backend}: ${String(err.message)}`,
             fix: `fix step ${err.step}: a fillet or chamfer below the adjacent edge length, a boolean split in two, a selector that matches; or gate it with upTo`,
           });

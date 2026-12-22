@@ -21,7 +21,13 @@ import {
   Ts23dError,
 } from '../core/index.ts';
 import { type SheetRecipe, sheetFor } from '../material/index.ts';
-import type { NeuralAdapter, NeuralJob, NeuralModelInfo, NeuralRun } from '../neural/index.ts';
+import type {
+  NeuralAdapter,
+  NeuralEntry,
+  NeuralJob,
+  NeuralModelInfo,
+  NeuralRun,
+} from '../neural/index.ts';
 import { renderBeauty, silhouetteSheet } from '../render/index.ts';
 import { type LoadedConfig, loadConfig } from './config.ts';
 import { loadAssets } from './load.ts';
@@ -188,7 +194,7 @@ export async function concept(
     const model = typeof mod['CONCEPT_MODEL'] === 'string' ? mod['CONCEPT_MODEL'] : binding.model;
     const ndir = join(dir, 'neural');
     const { adapter } = binding;
-    const jobs = await withModels(
+    const sends = await withModels(
       Object.values(mod)
         .filter(isImageRequest)
         .map((request) => ({
@@ -196,13 +202,25 @@ export async function concept(
           adapter,
         })),
     );
-    const missing: Send[] = [];
-    for (const s of jobs) if (!(await savedEntry({ dir: ndir, ...s }))) missing.push(s);
+    const saved = new Map<Send, NeuralEntry>();
+    for (const s of sends) {
+      const entry = await savedEntry(ndir, s);
+      if (entry) saved.set(s, entry);
+    }
     const spend = o.spend ?? spendGuard({ yesSpend: false, ...(o.log ? { log: o.log } : {}) });
-    await spend.check(recipe, missing);
-    for (const { job } of jobs) {
-      const { entry, at, cached } = await fillSaved({ recipe, dir: ndir, adapter, job });
-      if (cached) spend.unsent(job);
+    await spend.check(
+      recipe,
+      sends.filter((s) => !saved.has(s)),
+    );
+    for (const s of sends) {
+      // Not looked for again: it was not priced, so it must not be sent even if it is gone by now.
+      const had = saved.get(s);
+      if (had) {
+        images.push({ key: had.record.key, cached: true, dir: join(ndir, had.record.key) });
+        continue;
+      }
+      const { entry, at, cached } = await fillSaved({ ...s, recipe, dir: ndir });
+      if (cached) spend.unsent(s.job);
       images.push({ key: entry.record.key, cached, dir: at });
     }
   }

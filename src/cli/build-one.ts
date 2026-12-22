@@ -106,8 +106,8 @@ export async function startBuild(
       packed?.coverage ?? [],
       { animations: args.animations },
     );
-    add('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
-    await writeTogether(files);
+    const voucher = join(dir, add('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`));
+    await writeTogether(files, voucher);
     return manifest;
   };
 }

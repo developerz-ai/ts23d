@@ -23,6 +23,7 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
+import { causeOf, refused } from './wire-errors.ts';
 
 export interface OpenAiImageOptions {
   /** API root without /v1, e.g. 'https://api.example.com' or 'http://127.0.0.1:8080'. */
@@ -48,14 +49,11 @@ export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
     timeoutMs: o.timeoutMs ?? 300_000,
     maxBytes: o.maxBytes ?? DEFAULT_MAX_BYTES,
     quoteErrors: true,
-    // Not asked again by itself: the endpoint may have run, and billed, the image.
-    ...(o.paid
-      ? { downFix: `check ${url} and its usage page: the image may have been made and billed` }
-      : {}),
     headers,
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   checkWire(wire);
+  const usage = `check the usage page of ${url} before you run it again`;
   const id = `openai-image:${url}`;
   const model: NeuralModelInfo = {
     id: o.model,
@@ -84,16 +82,15 @@ export function openaiImageAdapter(o: OpenAiImageOptions): NeuralAdapter {
         size: `${String(r['width'])}x${String(r['height'])}`,
         seed: r['seed'],
         response_format: 'b64_json',
+      }).catch((e: unknown) => {
+        if (!o.paid || refused(e)) throw e;
+        return failed(causeOf(e), `the image may have been made and billed: ${usage}`);
       })) as { data?: { b64_json?: unknown }[] } | null;
       const data = reply?.data;
-      if (!Array.isArray(data) || data.length === 0)
-        failed(`${url} answered no data[]`, 'the endpoint must support response_format: b64_json');
+      const support = `the endpoint must support response_format: b64_json${o.paid ? ` (this image was billed: ${usage})` : ''}`;
+      if (!Array.isArray(data) || data.length === 0) failed(`${url} answered no data[]`, support);
       const outputs: NeuralOutput[] = data.map((d, i) => {
-        if (typeof d?.b64_json !== 'string')
-          failed(
-            `${url} data[${i}] has no b64_json`,
-            'the endpoint must support response_format: b64_json',
-          );
+        if (typeof d?.b64_json !== 'string') failed(`${url} data[${i}] has no b64_json`, support);
         return { bytes: fromBase64(d.b64_json as string, `${url} data[${i}]`), mime: 'image/png' };
       });
       return { result: taskResult(job.task, outputs), model };

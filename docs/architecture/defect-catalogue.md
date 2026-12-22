@@ -538,7 +538,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D649 | An error in a path with spaces had no line number | the stack-frame pattern stopped at a space | `src/cli/load.test.ts` | shipped |
 | D650 | A redirect carried the API key and the request body to another host | `fetch` follows a 307 with everything | redirects are refused: `src/neural/wire-hostile.test.ts` | shipped |
 | D651 | Blender, CAD, Godot and model tools inherited every API key | child processes got the whole environment | `src/neural/tool-env.test.ts`, `examples/neural-server/test_proc.py` | shipped |
-| D652 | Two agents could buy the same Meshy task, and task ids were lost | all pending tasks shared one JSON file, unlocked | one file per request, created once: `src/neural/pending-store.test.ts` | shipped |
+| D652 | Two agents could buy the same Meshy task, and task ids were lost | all pending tasks shared one JSON file, unlocked | one directory per request, created once: `src/neural/pending-store.test.ts` | shipped |
 | D653 | A timeout or an unusable result lost a paid Kubeez generation | the task was forgotten before its result was accepted | `src/neural/kubeez-adapter.test.ts` | shipped |
 | D654 | Waiting out a 429 was cut at 60 s while the abandoned loop kept posting | the deadline did not stop the loop, only the caller | `src/neural/meshy-task.test.ts` | shipped |
 | D655 | Any web page could post a job, arbitrary Python included, to the local model server | no `Origin` check on 127.0.0.1 | `examples/neural-server/test_contract.py` | shipped |
@@ -550,10 +550,20 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D737 | A paid create was sent after the job's time was up | the clock was not read at dispatch | `src/neural/wire.test.ts` | shipped |
 | D738 | Settling a task deleted another run's claim under the same key | read and delete were two steps | `src/neural/pending-store.test.ts` | shipped |
 | D739 | A result was cached under the version of a program that had been replaced, or the hash of an edited script | identity was not checked again at the end | `src/neural/tool-identity.test.ts`, `examples/neural-server/test_blender.py` | shipped |
-| D740 | A key a server repeated reached logs or `record.json` | only refusals were blanked | `src/neural/server-said.test.ts` | shipped |
-| D741 | Blender steps could read the server's keys | the environment was cleaned after the process had started | `examples/neural-server/test_blender.py`, `examples/neural-server/test_proc.py` | shipped |
+| D740 | A key a server repeated reached logs or `record.json` | only refusals were blanked | `src/neural/server-said.test.ts`, `src/neural/echo.test.ts` | shipped |
+| D741 | Blender steps could read the server's keys | the environment was cleaned after the process had started | `examples/neural-server/test_blender.py`, `examples/neural-server/test_isolated.py` | shipped |
 | D742 | A stopped model server still loaded a model | waits for the GPU were not cancelled | `examples/neural-server/test_proc.py` | shipped |
 | D743 | `t3d setup` joined parts of two files | the validator was compared without the address | `examples/neural-server/test_install.py` | shipped |
+| D764 | A paid job answered with a redirect was bought again | a 3xx counted as a refusal | `src/neural/wire-errors.test.ts` | shipped |
+| D765 | A paid create left after the deadline while a key was being leased | the clock was read before leasing | `src/neural/leased-fetch.test.ts` | shipped |
+| D766 | An upgraded tool passed the identity check | a file that cannot run, earlier on PATH, was the one fingerprinted | `src/neural/tool-home.test.ts` | shipped |
+| D767 | A stopped model server left a program, or a stalled unload, on the GPU | it was not registered yet, or already forgotten | `examples/neural-server/test_isolated.py` | shipped |
+| D768 | A full disk kept the GPU locked | the holder's note was written outside the cleanup | `examples/neural-server/test_gpu.py` | shipped |
+| D769 | `t3d finish` sent the images and the key on along a redirect | fetch follows a 307 with body and headers | `src/finish/http.test.ts` | shipped |
+| D770 | A cached concept image could be bought unpriced | the model list was asked again after the estimate | `src/cli/concept-spend.test.ts` | shipped |
+| D771 | Two homes could pass the model cache's size cap together, or buy one output twice | the locks lived in `TS23D_HOME` | `src/cli/neural-save.test.ts` | shipped |
+| D772 | A killed build left new meshes beside an old manifest | the manifest stayed in place during the renames | `src/cli/build-one.test.ts` | shipped |
+| D773 | A material edit that was undone kept the wrong texels on the shared sheet | the record still named the old texels while the maps were replaced | `src/cli/run-sheets.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

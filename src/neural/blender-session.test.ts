@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import {
   blenderSessionStatus,
   finishBlenderSession,
@@ -50,7 +50,9 @@ async function started(name?: string) {
   const root = room();
   const at = { root: join(root, 's'), ...(name ? { name } : {}) };
   live.push(at);
-  const info = await startBlenderSession({ ...at, exe: blender().exe, mesh: join(root, 'm.glb') });
+  // Relative to here: Blender itself runs in the session's directory.
+  const exe = relative(process.cwd(), blender().exe);
+  const info = await startBlenderSession({ ...at, exe, mesh: join(root, 'm.glb') });
   return { root, at, info, dir: String(info['dir']), pid: Number(info['pid']) };
 }
 const error = async (p: Promise<unknown>): Promise<{ message: string; fix: string }> => {

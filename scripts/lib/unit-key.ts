@@ -37,11 +37,12 @@ export async function codeHash(entry: string, root = process.cwd()): Promise<str
 }
 
 /**
- * Not part of the asset: code (in the bundles), machine-local model outputs, a render in progress.
- * Everything under the committed out/ is, whatever its name.
+ * Not part of the asset: a lock, code (in the bundles), machine-local model outputs, a render in
+ * progress. Everything else under the committed out/ is, whatever its name.
  */
 const skipped = (f: string): boolean =>
-  !/^recipes\/[^/]+\/out\//.test(f) && /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/.test(f);
+  /\/\.t3d[^/]*\.lock$/.test(f) ||
+  (!/^recipes\/[^/]+\/out\//.test(f) && /\.ts$|\/neural\/[^/]+\/local-|\/\.out-/.test(f));
 
 /** `path sha256` of every data file under `dir`, hidden ones too, sorted. */
 export async function dataHashes(dir: string, root = process.cwd()): Promise<string[]> {

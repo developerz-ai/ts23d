@@ -5,19 +5,9 @@
 // so two never hold it. (Windows does not remove a file that is open; there it stays, empty.)
 
 import type { Database } from 'bun:sqlite';
-import { mkdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { tierPaths } from './tier-paths.ts';
+import { rmSync } from 'node:fs';
 
 const RETRY_MS = 40;
-
-/**
- * A lock file by name for what everyone who shares a home shares: a paid task's id waits under the
- * same one (neural/pending-store.ts). Not in the temp folder: two agents may have a TMPDIR each,
- * and in a shared one anybody could make the folder first.
- */
-export const homeLock = (name: string): string =>
-  join(tierPaths(process.env).home, 'locks', `${Bun.hash(name).toString(16)}.lock`);
 
 const isBusy = (e: unknown): boolean =>
   String((e as { code?: unknown } | null)?.code ?? '').startsWith('SQLITE_BUSY');
@@ -42,7 +32,6 @@ async function hold(file: string, o: LockWait): Promise<Database | undefined> {
     let db: Database | undefined;
     let mine = false;
     try {
-      mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
       db = new sqlite.Database(file, { create: true });
       db.run('PRAGMA busy_timeout = 0');
       db.run('PRAGMA journal_mode = MEMORY'); // no second file beside it
@@ -82,7 +71,8 @@ function begin(db: Database): boolean {
   }
 }
 
-/** Run `task` while no other process (or task of this one) holds `file`. Never nest one file. */
+/** Run `task` while no other process (or task of this one) holds `file`, in a folder that is there.
+ *  Never nest one file. */
 export async function withLock<T>(file: string, o: LockWait, task: () => Promise<T>): Promise<T> {
   const db = await hold(file, o);
   if (!db) return task();

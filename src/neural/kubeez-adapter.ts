@@ -10,6 +10,7 @@
 // terms URL.
 
 import {
+  listedModels,
   type NeuralAdapter,
   type NeuralJob,
   type NeuralModelInfo,
@@ -24,7 +25,7 @@ import { filePending, type PendingStore } from './pending-store.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
-  defaultFetch,
+  deadlineIn,
   failed,
   type WireFetch,
   type WireOptions,
@@ -83,8 +84,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
   const api = {
     ...shared,
     headers: sentHeaders(leased ? {} : { 'x-api-key': o.apiKey ?? '' }),
-    // A leased key is added below this layer, which could not blank it out of a quoted reply.
-    quoteErrors: !leased,
+    quoteErrors: true,
     statusFix: {
       ...outageFix('kubeez.com'),
       400: 'Kubeez refused the request: change the prompt, size or resolution as it says, or pick another model (t3d neural ls)',
@@ -99,7 +99,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
       : undefined;
   // One scope per job: the key that created a generation also polls it.
   const apiFor = (scope: LeaseScope): WireOptions =>
-    lease ? { ...api, fetch: leasedFetch(lease, o.fetch ?? defaultFetch, scope) } : api;
+    lease ? { ...api, through: (send) => leasedFetch(lease, send, scope) } : api;
   const pollMs = o.pollMs ?? 2000;
   let pending: PendingStore | undefined = o.pending;
   const store = (): PendingStore => {
@@ -108,11 +108,12 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
   };
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= wireJson(apiFor({}), `${base}/models?model_type=image`, 'list models').then((v) => {
+    const list = { ...apiFor({}), deadline: deadlineIn(shared.timeoutMs, 'timeoutMs') };
+    listed ??= wireJson(list, `${base}/models?model_type=image`, 'list models').then((v) => {
       const list = (v as { models?: unknown } | null)?.models;
       if (!Array.isArray(list))
         failed(`${base}/models has no models[]`, 'check baseUrl points at the Kubeez API');
-      return (list as Record<string, unknown>[])
+      const all = (list as Record<string, unknown>[])
         .filter((m) => typeof m['model_id'] === 'string')
         .filter(
           (m) =>
@@ -131,6 +132,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
             : {}),
         }))
         .sort((a, b) => Number(b.id === o.model) - Number(a.id === o.model));
+      return listedModels('kubeez', all);
     });
     listed.catch(() => {
       listed = undefined;

@@ -1,5 +1,5 @@
 // Saving a model output when it is not easy: several runs at once, a full cap, a folder that cannot
-// be written, a home that cannot hold a lock. Nothing is lost, bought twice or half there.
+// be written or locked, runs with a home each. Nothing is lost, bought twice or half there.
 
 import { afterAll, describe, expect, it } from 'bun:test';
 import { chmod, readdir, rm, stat } from 'node:fs/promises';
@@ -27,7 +27,10 @@ describe('saving a model output', () => {
   it('files that cannot be put in place: one purchase, and the rerun saves it', async () => {
     if (process.getuid?.() === 0) return; // root writes anywhere
     const c = await coin('retry', 'peso');
-    const p = paid(5, c.neural);
+    let full = true; // from the first purchase on, until the folder is opened again
+    const p = paid(5, c.neural, async () => {
+      if (full) await chmod(c.neural, 0o500);
+    });
     const { image } = Object.fromEntries(p.config.neural);
     if (!image) throw new Error('the config binds image');
     // What the service holds for a task that was paid and never fetched to the end.
@@ -47,13 +50,12 @@ describe('saving a model output', () => {
       },
     };
     const config = resolveConfig({ neural: { image: adapter } });
-    await Bun.write(join(c.neural, 'README'), '');
-    await chmod(c.neural, 0o500);
     try {
-      await expect(neuralRun(c.file, config, false)).rejects.toThrow('could not be saved');
+      await expect(neuralRun(c.file, config, false)).rejects.toThrow('cannot be locked');
       expect([p.bought, p.settled, held.size]).toEqual([['heads'], [], 1]);
     } finally {
       await chmod(c.neural, 0o700);
+      full = false;
     }
     const again = await neuralRun(c.file, config, false);
     expect(p.bought).toEqual(['heads', 'tails']);
@@ -63,18 +65,103 @@ describe('saving a model output', () => {
     expect((await readdir(c.neural)).filter((f) => f.startsWith('.'))).toEqual([]);
   });
 
-  it('without a lock nothing paid is sent: another run could buy the same', async () => {
+  it('a folder that cannot be locked: nothing paid is sent, another run could buy the same', async () => {
     const c = await coin('nolock', 'yen');
     const p = paid(5, c.neural);
-    const before = process.env['TS23D_HOME'];
-    process.env['TS23D_HOME'] = join(c.file, 'home'); // under a file: it cannot be made
-    try {
-      await expect(neuralRun(c.file, p.config, false)).rejects.toThrow('no lock could be made');
-    } finally {
-      if (before === undefined) delete process.env['TS23D_HOME'];
-      else process.env['TS23D_HOME'] = before;
-    }
+    await Bun.write(c.neural, 'a file where the folder should go');
+    await expect(neuralRun(c.file, p.config, false)).rejects.toThrow(/neural cannot be locked/);
     expect(p.bought).toEqual([]);
+  });
+
+  /** Another t3d, with a home of its own, inside `body` with `neural/` of the recipe at `dir`. */
+  const other = async (neural: string, body: string) => {
+    const lib = (f: string) => JSON.stringify(join(import.meta.dir, f));
+    const p = Bun.spawn(
+      [
+        process.execPath,
+        '-e',
+        `import { withCacheLock } from ${lib('neural-lock.ts')};
+import { neuralRun } from ${lib('neural-cmd.ts')};
+import { paid } from ${lib('fixture-paid.ts')};
+const dir = ${JSON.stringify(neural)};
+const held = async () => { console.log('held'); for await (const _ of Bun.stdin.stream()) break; };
+${body}`,
+      ],
+      {
+        stdio: ['pipe', 'pipe', 'inherit'],
+        env: { ...process.env, TS23D_HOME: join(dir, 'other-home') },
+      },
+    );
+    const { value } = await p.stdout.getReader().read();
+    expect(new TextDecoder().decode(value)).toContain('held');
+    return {
+      go: () => {
+        p.stdin.write('go');
+        p.stdin.end();
+        return p.exited;
+      },
+      [Symbol.asyncDispose]: async () => {
+        p.kill('SIGKILL');
+        await p.exited;
+      },
+    };
+  };
+
+  it('saving waits for a writer with another TS23D_HOME: the cap and a recovery are one step', async () => {
+    const c = await coin('other-home', 'lira');
+    const { entry } = await neuralCache({ recipe: 'lira' }).fill(mockAdapter(), {
+      task: 'image',
+      request: { seed: 1, prompt: 'x', width: 4, height: 4 },
+    });
+    await using o = await other(c.neural, 'await withCacheLock(dir, held);');
+    let done = false;
+    const mine = saveNeuralEntry(c.neural, entry).then(() => {
+      done = true;
+    });
+    await Bun.sleep(150);
+    expect(done).toBe(false);
+    expect(await o.go()).toBe(0);
+    await mine;
+    expect(await readdir(c.neural)).toEqual([entry.record.key]);
+  });
+
+  it('two runs with a TS23D_HOME each buy an output once', async () => {
+    const c = await coin('two-homes', 'rial');
+    await using o = await other(
+      c.neural,
+      `const p = paid(5, dir, held);
+await neuralRun(${JSON.stringify(c.file)}, p.config, false);`,
+    );
+    const p = paid(5, c.neural);
+    const mine = neuralRun(c.file, p.config, false);
+    await Bun.sleep(150);
+    expect(p.bought).toEqual([]); // the other one is buying `heads`
+    expect(await o.go()).toBe(0);
+    const r = await mine;
+    expect(p.bought).not.toContain('heads');
+    expect(r.missing).toEqual([]);
+    expect(await readdir(c.neural)).toHaveLength(2);
+  });
+
+  it('two writers that recover one unfinished key: what the first one saved stays', async () => {
+    const c = await coin('recover', 'baht');
+    const { entry } = await neuralCache({ recipe: 'baht' }).fill(mockAdapter(), {
+      task: 'image',
+      request: { seed: 3, prompt: 'z', width: 4, height: 4 },
+    });
+    const { key } = entry.record;
+    for (let round = 0; round < 25; round++) {
+      await rm(c.neural, { recursive: true, force: true });
+      await Bun.write(join(c.neural, key, 'output-0.png'), 'half');
+      const writers = ['a', 'b', 'c'].map((server) =>
+        saveNeuralEntry(c.neural, { ...entry, record: { ...entry.record, server } }).then(
+          async () => (await loadNeuralEntry(c.neural, key))?.record.server,
+        ),
+      );
+      const seen = await Promise.all(writers);
+      expect(new Set(seen).size).toBe(1);
+      expect(seen[0]).toBeDefined();
+    }
   });
 
   it('runs of a free adapter at once all end well, with one whole entry per request', async () => {
@@ -109,6 +196,8 @@ describe('saving a model output', () => {
     const bytes = encodePng(w, h, px);
     expect(bytes.length).toBeGreaterThan(6.5 * 1024 * 1024);
     const mock = mockAdapter();
+    const mockModel = (await mock.models()).find((m) => m.task === 'image');
+    if (!mockModel) throw new Error('the mock lists an image model');
     const adapter: NeuralAdapter = {
       ...mock,
       run: async (job) => ({
@@ -122,6 +211,7 @@ describe('saving a model output', () => {
         dir: c.neural,
         adapter,
         job: { task: 'image', request: { seed, prompt: 'noise', width: w, height: h } },
+        model: mockModel,
       }).then(
         () => 'saved',
         (e: unknown) => (isTs23dError(e) ? e.message : e),

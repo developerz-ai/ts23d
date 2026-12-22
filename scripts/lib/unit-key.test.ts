@@ -68,6 +68,9 @@ describe('the folder and the caller are part of the key', () => {
     expect(before).toHaveLength(1);
     await write(`${dir}/neural/k/local-0.glb`, 'only here');
     await write(`${dir}/.out-tmp-1/a.png`, 'half a render');
+    // What a killed run leaves (src/cli/neural-lock.ts, out-lock.ts).
+    await write(`${dir}/neural/.t3d-0123.lock`, '');
+    await write(`${dir}/out/a/.t3d.lock`, '');
     expect(await dataHashes(dir, root)).toEqual(before);
     await write(`${dir}/out/.stray`, 'hidden');
     await write(`${dir}/out/a/x.test.ts`, 'not code');

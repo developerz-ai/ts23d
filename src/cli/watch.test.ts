@@ -161,6 +161,7 @@ describe('t3d build --watch', () => {
     w.changed([join(dir, 'shared/parts')]);
     await w.flush();
     expect(watched).toContain('');
+    expect(builds.slice(3)).toEqual([crate]); // it cannot be built now, and must say so
     put('shared/parts/rivet.ts', 'export const r = 3;\n');
     w.changed([join(dir, 'shared')]);
     await w.flush();
@@ -168,6 +169,19 @@ describe('t3d build --watch', () => {
     const count = builds.length;
     await w.flush(); // back once is one rebuild
     expect(builds).toHaveLength(count);
+    w.close();
+  });
+
+  it('a lock or a draft beside the model outputs is no save: nothing rebuilds', async () => {
+    const { w, builds } = harness();
+    await w.first();
+    const at = 'assets/wolf/neural';
+    w.changed([put(`${at}/.t3d.lock`, ''), put(`${at}/.t3d-0123456789abcdef.lock`, '')]);
+    await w.flush();
+    expect(builds).toHaveLength(1);
+    w.changed([put(`${at}/abc/record.json`, '{}')]);
+    await w.flush();
+    expect(builds.slice(1)).toEqual([['assets/wolf/wolf.ts']]);
     w.close();
   });
 

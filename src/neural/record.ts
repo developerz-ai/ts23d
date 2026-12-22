@@ -6,13 +6,7 @@
 // A **local** output (`"local": true`, file `local-<i>.*`) stays on the machine that made it: too
 // big to commit, git-ignored by name, its sha256 still here so the next request can name it.
 
-import {
-  isNeuralTask,
-  NEURAL_MIMES,
-  type NeuralRequest,
-  type NeuralTask,
-  Ts23dError,
-} from '../core/index.ts';
+import { isNeuralTask, NEURAL_MIMES, type NeuralRequest, type NeuralTask } from '../core/index.ts';
 import {
   canonicalJson,
   NEURAL_CONTRACT,
@@ -21,6 +15,7 @@ import {
   requestKey,
 } from './adapter.ts';
 import { sha256Hex } from './sha256.ts';
+import { fault } from './wire-errors.ts';
 
 export interface NeuralRecordOutput {
   /** File name inside the key directory: `output-<i>.<png|glb|json|ktx2>`, or `local-<i>.*`. */
@@ -69,7 +64,7 @@ const CAD_LODS = ['lod0', 'lod1', 'lod2'] as const;
 /** The record's `cad` field from a `cad` run's report (output 1), refused when malformed. */
 export function cadOfReport(bytes: Uint8Array | undefined): NeuralRecordCad {
   const bad = (cause: string): never => {
-    throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+    throw fault('T3D_NEURAL_OUTPUT_INVALID', {
       cause: `cad report ${cause}`,
       fix: 'return the t3d-cad-report/1 JSON with lods.lod0..lod2 { triangles, deviation, chord, angle }',
     });
@@ -159,7 +154,7 @@ const LOCAL_FILE = /^local-\d+\.(png|glb|json|ktx2)$/;
 /** Parse and check a record.json; `where` names the file in the error. */
 export function parseRecord(text: string, where: string): NeuralRecord {
   const bad = (cause: string): never => {
-    throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+    throw fault('T3D_NEURAL_OUTPUT_INVALID', {
       cause: `${where}: ${cause}`,
       fix: 'delete that key directory and run `t3d neural run <recipe>` again',
     });

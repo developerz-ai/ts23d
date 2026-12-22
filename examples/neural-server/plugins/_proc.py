@@ -16,11 +16,11 @@ from __future__ import annotations
 import contextlib
 import os
 import re
+import selectors
 import signal
 import subprocess
-import tempfile
+import time
 from pathlib import Path
-from typing import IO
 
 from plugins.base import Job, Plugin, PluginError
 
@@ -37,10 +37,13 @@ _KEYED_VALUE = re.compile(
 
 # What a model's own code may see: it downloads its (gated) weights on first use.
 MODEL_KEYS = ("HF_TOKEN", "HF_TOKEN_PATH", "HUGGING_FACE_HUB_TOKEN")
-# The end of an output that is read: errors quote its last lines.
-_READ_BYTES = 8 << 20
+_KEPT = 1 << 20  # bytes kept of each output: its end, whose last lines errors quote
+_LOOK_S = 0.05  # how often a program that keeps its outputs open is asked whether it has ended
+_GRACE_S = 1.0  # for what an ended program left in its pipes, while another writes on into them
 
 _running: set[subprocess.Popen[bytes]] = set()
+_starting = False
+_stop_asked = False
 
 
 def tool_env(keep: tuple[str, ...] = ()) -> dict[str, str]:
@@ -53,14 +56,82 @@ def tool_env(keep: tuple[str, ...] = ()) -> dict[str, str]:
     }
 
 
-def _tail(f: IO[bytes]) -> str:
-    f.seek(max(0, f.seek(0, os.SEEK_END) - _READ_BYTES))
-    return f.read().decode(errors="replace").replace("\r\n", "\n")
-
-
 def _kill(p: subprocess.Popen[bytes]) -> None:
     with contextlib.suppress(ProcessLookupError):  # it, and all it started, has already exited
         os.killpg(p.pid, signal.SIGKILL)
+
+
+def _start(cmd: list[str], cwd: Path | None, env: dict[str, str]) -> subprocess.Popen[bytes]:
+    """Started and in `_running` as one step for `on_term`, which would miss a program in between."""
+    global _starting
+    _starting = True
+    try:
+        p = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
+        _running.add(p)
+        return p
+    finally:
+        _starting = False
+        if _stop_asked:
+            _end()
+
+
+def _end() -> None:
+    kill_running()
+    os._exit(143)
+
+
+def on_term(*_: object) -> None:
+    """The SIGTERM handler of a plug-in's own process: end its program, then itself."""
+    global _stop_asked
+    _stop_asked = True
+    if not _starting:
+        _end()
+
+
+def _watch(p: subprocess.Popen[bytes], timeout_s: float) -> tuple[str, str]:
+    """Read both outputs until `p` has ended, keeping the end of each. Its own end counts, not that of
+    the pipes: a helper it left behind holds them open."""
+    assert p.stdout is not None and p.stderr is not None
+    tails = {p.stdout.fileno(): bytearray(), p.stderr.fileno(): bytearray()}
+    until, over = time.monotonic() + timeout_s, None
+    with selectors.DefaultSelector() as sel:
+        for fd in tails:
+            sel.register(fd, selectors.EVENT_READ)
+        while True:
+            if over is None and p.poll() is not None:
+                _kill(p)  # what it left running in its group
+                over = time.monotonic() + _GRACE_S
+            if over is None and time.monotonic() >= until:
+                raise subprocess.TimeoutExpired(p.args, timeout_s)
+            ready = sel.select(_LOOK_S if over is None else 0)
+            for key, _ in ready:
+                chunk = os.read(key.fd, 1 << 16)
+                tail = tails[key.fd]
+                tail += chunk
+                if len(tail) > 2 * _KEPT:
+                    del tail[:-_KEPT]
+                if not chunk:
+                    sel.unregister(key.fd)
+            if over is not None and (not ready or time.monotonic() >= over):
+                out, err = (bytes(t[-_KEPT:]).decode(errors="replace") for t in tails.values())
+                return out.replace("\r\n", "\n"), err.replace("\r\n", "\n")
+
+
+def without_credentials(text: str) -> str:
+    """`text` as a client or a log may have it: a model quotes the token it was refused with."""
+    kept = tool_env()
+    for value in sorted((v for k, v in os.environ.items() if k not in kept), key=len, reverse=True):
+        if len(value) >= 8:
+            text = text.replace(value, "…")
+    return text
 
 
 def kill_running() -> None:
@@ -74,30 +145,21 @@ def execute(
 ) -> subprocess.CompletedProcess[str]:
     """Run `cmd` to its end, and end what it leaves running; its output is captured. PluginError when it
     runs over `timeout_s`."""
-    # Files, not pipes: a helper that outlives the program holds a pipe open, and its end, not the
-    # program's, would be what is waited for.
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        p = subprocess.Popen(
-            cmd,
-            cwd=cwd,
-            env=tool_env() if env is None else env,
-            stdin=subprocess.DEVNULL,
-            stdout=out,
-            stderr=err,
-            start_new_session=True,
-        )
-        _running.add(p)
-        try:
-            p.wait(timeout=timeout_s)
-        except subprocess.TimeoutExpired:
-            raise PluginError(
-                f"{cmd[0]} ran over {timeout_s:g} s: raise `timeout_s` in the profile, or ask for a smaller job"
-            ) from None
-        finally:
-            _kill(p)
-            p.wait()
-            _running.discard(p)
-        return subprocess.CompletedProcess(cmd, p.returncode, _tail(out), _tail(err))
+    p = _start(cmd, cwd, tool_env() if env is None else env)
+    try:
+        out, err = _watch(p, timeout_s)
+    except subprocess.TimeoutExpired:
+        raise PluginError(
+            f"{cmd[0]} ran over {timeout_s:g} s: raise `timeout_s` in the profile, or ask for a smaller job"
+        ) from None
+    finally:
+        _kill(p)
+        p.wait()
+        _running.discard(p)
+        for pipe in (p.stdout, p.stderr):
+            if pipe is not None:
+                pipe.close()
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 def missing(p: Plugin, marker: str) -> str | None:

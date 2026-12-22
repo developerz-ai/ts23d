@@ -7,12 +7,14 @@
 // never echoed: where the password sits in one that does not parse cannot be told. `sentHeaders`
 // takes the caller's headers once, so that the ones checked here are the ones sent.
 
+import { keepHeaders, keepUrl } from './secrets.ts';
 import { failed } from './wire-errors.ts';
 
 const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
 
 /** Why `url` may not carry a credential, or undefined when it may. Never echoes the URL. */
 export function credentialUrlProblem(url: string | undefined): string | undefined {
+  keepUrl(url ?? '');
   let u: URL;
   try {
     u = new URL(url ?? '');
@@ -27,7 +29,7 @@ export function credentialUrlProblem(url: string | undefined): string | undefine
 }
 
 /** A copy of the caller's `given` headers as Fetch sends them (values trimmed), refused when Fetch
- *  would refuse them: its error quotes the value. Checked, sent and blanked out of errors as one: a
+ *  would refuse them: its error quotes the value. Checked, sent and kept out of every text as one: a
  *  key put into the caller's object later goes nowhere. */
 export function sentHeaders(
   given: Readonly<Record<string, string>> = {},
@@ -39,7 +41,9 @@ export function sentHeaders(
       `the value of header '${bad[0]}' holds a line break or another character that no header may hold`,
       'pass the key alone, on one line (a key read from a file often ends in a line break or a quote)',
     );
-  return Object.fromEntries(sent);
+  const headers = Object.fromEntries(sent);
+  keepHeaders(headers);
+  return headers;
 }
 
 /** `given` without trailing slashes, refused unless it is a plain http(s) root, and one that may
@@ -50,6 +54,7 @@ export function serverUrl(
   headers: Readonly<Record<string, string>> = {},
 ): string {
   if (!given) return failed('no server URL is set', `pass the server root, e.g. ${example}`);
+  keepUrl(given);
   let u: URL | undefined;
   try {
     u = new URL(given);

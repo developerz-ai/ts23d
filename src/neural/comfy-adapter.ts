@@ -19,6 +19,7 @@ import {
   taskResult,
 } from './adapter.ts';
 import { sentHeaders, serverUrl } from './credential-url.ts';
+import { plainId } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   checkWire,
@@ -30,7 +31,6 @@ import {
   wireBytes,
   wireJson,
 } from './wire.ts';
-import { withoutKeys } from './wire-body.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export interface ComfyAdapterOptions {
@@ -152,9 +152,9 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
       const posted = (await wireJson({ ...wire, deadline }, `${url}/prompt`, 'queue prompt', {
         prompt: fillWorkflow(o.workflow, vars),
       })) as { prompt_id?: unknown } | null;
-      const pid = posted?.prompt_id;
-      if (typeof pid !== 'string' || !/^[\w-]+$/.test(pid))
-        failed(`${url}/prompt answered no prompt_id`, 'check the workflow is in API format');
+      const pid = plainId(posted?.prompt_id);
+      if (pid === undefined)
+        return failed(`${url}/prompt answered no prompt_id`, 'check the workflow is in API format');
       for (;;) {
         const h = (await wirePoll(
           wire,
@@ -165,7 +165,7 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
         const entry = h?.[pid];
         if (entry?.status?.status_str === 'error')
           failed(
-            `${url} prompt ${pid} failed${withoutKeys(nodeError(entry), headers)}`,
+            `${url} prompt ${pid} failed${nodeError(entry)}`,
             `fix that node in the workflow: open it at ${url} and run it there once`,
           );
         if (entry?.outputs) {
@@ -177,9 +177,13 @@ export function comfyAdapter(o: ComfyAdapterOptions): NeuralAdapter {
                 subfolder: String(img.subfolder ?? ''),
                 type: String(img.type ?? 'output'),
               });
-              const got = await wireBytes(wire, `${url}/view?${q}`, 'fetch image', undefined, [
-                'image/png',
-              ]);
+              const got = await wireBytes(
+                { ...wire, deadline },
+                `${url}/view?${q}`,
+                'fetch image',
+                undefined,
+                ['image/png'],
+              );
               outputs.push({ bytes: got.bytes, mime: 'image/png' });
             }
           if (outputs.length === 0)

@@ -21,3 +21,6 @@ __pycache__/
 # agent review and critique packs: regenerated, read, never committed
 /review/
 /critique/
+
+# Locks of a build or a model run that was killed.
+.t3d*.lock

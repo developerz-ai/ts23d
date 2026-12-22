@@ -65,8 +65,8 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   const roots = paths.filter(isDir);
   let entries = entriesOf(paths);
   let graph = importGraph(entries);
-  /** Imports that are not there: when one is back, its recipes build again. */
-  const missing = (): string[] => [...graph.keys()].filter((f) => !existsSync(f));
+  /** Imports that are not there. One that comes back, or goes with its whole folder, is a change. */
+  const missing = (): Set<string> => new Set([...graph.keys()].filter((f) => !existsSync(f)));
   let gone = missing();
   /** Folder → its watcher, and which folder that was: a branch switch removes and remakes them. */
   const watchers = new Map<string, { readonly ino: number; close(): void }>();
@@ -136,7 +136,7 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   };
   const flush = (): Promise<void> => {
     clearTimeout(timer);
-    const now = [...pending, ...gone.filter((f) => existsSync(f))];
+    const now = [...pending, ...[...graph.keys()].filter((f) => existsSync(f) === gone.has(f))];
     pending = new Set();
     entries = entriesOf(paths); // new recipe folders join, deleted ones leave
     const fresh = entries.filter((e) => !graph.has(resolve(e)));
@@ -150,7 +150,9 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
     return running;
   };
   const changed = (files: readonly string[]): void => {
-    for (const f of files) pending.add(resolve(f));
+    // A draft or a lock beside an input is not one: a paid job may hold its lock for an hour.
+    for (const f of files.filter(notDraft)) pending.add(resolve(f));
+    if (pending.size === 0) return;
     clearTimeout(timer);
     timer = setTimeout(flush, deps.debounceMs);
   };

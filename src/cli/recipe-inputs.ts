@@ -2,9 +2,10 @@
 // parts, the style bible), what lies beside it (tune.json, a reference mask) and its committed model
 // outputs. `--watch` rebuilds on them; a build drops a helper's result when one changed under it.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { statOf } from './entries.ts';
+import { readdirSync, readFileSync, type Stats } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
+import { isDir, statOf } from './entries.ts';
+import { stampOf, wroteHere } from './write-file.ts';
 
 const transpiler = new Bun.Transpiler({ loader: 'ts' });
 
@@ -54,30 +55,49 @@ export function importGraph(entries: readonly string[]): Map<string, Set<string>
 /** The recipe's committed model outputs: not imported, but every build reads them (ADR 014). */
 export const neuralOf = (entry: string): string => join(dirname(resolve(entry)), 'neural');
 
+interface State {
+  /** '' where nothing is. */
+  readonly stamp: string;
+  /** Beside the stamp: a checkout or a move can bring an old mtime along. */
+  readonly ctimeMs: number;
+}
+const stateOf = (s: Stats | undefined): State =>
+  s?.isFile() ? { stamp: stampOf(s), ctimeMs: s.ctimeMs } : { stamp: '', ctimeMs: 0 };
+
+/** Absolute path → its state, of everything one recipe is made from. */
+export type Inputs = ReadonlyMap<string, State>;
+
 /**
- * Whether an input of `entry` was written, added or removed at or after `since` (ms). Only a folder's
- * own time tells of a removed file; that of a folder in `written`, where this build itself writes,
- * says nothing. Not seen either: a file outside the recipe's folder which it reads by path instead
- * of importing it.
+ * What each of `entries` (absolute in the result) is made from as it is now. Not seen: a file which
+ * the recipe reads by path, instead of importing it, from anywhere but its own folder or `neural/`.
  */
-export function changedSince(
-  entry: string,
-  since: number,
-  written: readonly string[] = [],
-): boolean {
+export function inputsOf(entries: readonly string[]): Map<string, Inputs> {
+  // A name with a leading dot is a draft, a lock or an editor's: never an input.
   const beside = (dir: string, deep: boolean): string[] =>
-    existsSync(dir)
-      ? readdirSync(dir, { recursive: deep, encoding: 'utf8' }).map((f) => join(dir, f))
+    isDir(dir)
+      ? readdirSync(dir, { recursive: deep, encoding: 'utf8' })
+          .filter((f) => !f.split(sep).some((n) => n.startsWith('.')))
+          .map((f) => join(dir, f))
       : [];
-  const folder = dirname(resolve(entry));
-  const neural = neuralOf(entry);
-  const files = [...importGraph([entry]).keys(), ...beside(folder, false)];
-  const own = written.map((d) => resolve(d)).includes(folder);
-  const any = [...(own ? [] : [folder]), neural, ...beside(neural, true)];
-  const changed = (path: string, folders: boolean): boolean => {
-    const s = statOf(path);
-    // ctime too: a checkout or a move can bring an old mtime along.
-    return !!s && (folders || s.isFile()) && Math.max(s.mtimeMs, s.ctimeMs) >= since;
-  };
-  return files.some((f) => changed(f, false)) || any.some((p) => changed(p, true));
+  const own = entries.map((e) => {
+    const files = [...beside(dirname(resolve(e)), false), ...beside(neuralOf(e), true)];
+    const states = files.map((f) => [f, stateOf(statOf(f))] as const);
+    return [resolve(e), new Map(states.filter(([, s]) => s.stamp))] as const;
+  });
+  const all = new Map(own);
+  for (const [file, users] of importGraph(entries)) {
+    const state = stateOf(statOf(file));
+    for (const user of users) all.get(user)?.set(file, state);
+  }
+  return all;
+}
+
+/** Whether an input was written, added or removed between two looks. What this process wrote itself
+ *  (an --out in the recipe's folder) is no input. */
+export function inputsDiffer(before: Inputs, after: Inputs): boolean {
+  if ([...before.keys()].some((f) => !after.has(f))) return true;
+  return [...after].some(([f, { stamp, ctimeMs }]) => {
+    const was = before.get(f);
+    return (was?.stamp !== stamp || was.ctimeMs !== ctimeMs) && !wroteHere(f, stamp);
+  });
 }

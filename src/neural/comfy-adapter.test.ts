@@ -16,6 +16,7 @@ const WORKFLOW = {
 
 let queued: unknown;
 let historyStatus = 'success';
+let held: Promise<Response> | undefined;
 let outputs: object = { '9': { images: [{ filename: 'a.png', subfolder: '', type: 'output' }] } };
 const server = Bun.serve({
   port: 0,
@@ -39,6 +40,7 @@ const server = Bun.serve({
           outputs,
         },
       });
+    if (u.pathname === '/view' && held) return held;
     if (u.pathname === '/view' && u.searchParams.get('filename') === 'a.png')
       return new Response(new Blob([new Uint8Array(png ?? [])]), {
         headers: { 'content-type': 'image/png' },
@@ -90,6 +92,15 @@ describe('comfyAdapter', () => {
     const e = await runJob(a, { task: 'image', request: REQ }).catch((x: unknown) => x);
     outputs = had;
     expect(String(e)).toContain('without an image from node 9 (nodes with output: 12)');
+  });
+
+  test('an image that does not come ends with the job, not a request timeout later', async () => {
+    held = new Promise(() => {});
+    const o = { url, workflow: WORKFLOW, outputs: ['9'], pollMs: 1, jobTimeoutMs: 500 };
+    const e = await runJob(comfyAdapter(o), { task: 'image', request: REQ }).catch((x) => x);
+    held = undefined;
+    expect(String(e)).toMatch(/fetch image .*no reply within \d+ ms/);
+    expect((e as Ts23dError).fix).toContain('raise jobTimeoutMs');
   });
 
   test('fills placeholders, maps the named output node to image outputs', async () => {

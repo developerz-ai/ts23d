@@ -17,6 +17,7 @@ import { meshyNet } from './meshy-net.ts';
 import type { MeshyOptions } from './meshy-params.ts';
 import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
+import { cleanDeep } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   checkWire,
@@ -30,8 +31,7 @@ import {
   wireBytes,
   wireJson,
 } from './wire.ts';
-import { withoutKeys } from './wire-body.ts';
-import { outageFix, refused } from './wire-errors.ts';
+import { causeOf, outageFix, refused } from './wire-errors.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export type { MeshyTask } from './meshy-echo.ts';
@@ -59,6 +59,7 @@ export interface MeshyTasks {
     url: unknown,
     what: string,
     steps: readonly MeshyDone[],
+    deadline: Deadline,
     png?: boolean,
   ): Promise<Uint8Array>;
   /** Every result is kept: drop the steps' pending entries. */
@@ -135,40 +136,42 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
           : `wait and run again, or raise jobTimeoutMs (now ${jobMs})`,
       );
     };
-    /** The endpoint's newest tasks, newest first. */
-    const newestTasks = async (): Promise<MeshyTask[]> => {
+    const unknown = (why: string): never =>
+      failed(
+        `meshy create ${what} ended without a clear answer (${why}): the task may exist and be charged`,
+        'wait a minute, then run again: the newest tasks are listed and this one is adopted if it was created (never posted twice)',
+      );
+    /** The endpoint's newest tasks, newest first; undefined when the list cannot be read. */
+    const newestTasks = async (): Promise<MeshyTask[] | undefined> => {
       const q = UNSORTED.includes(path) ? 'page_size=10' : 'page_size=10&sort_by=-created_at';
       const got = await wireJson(api, `${base}/${path}?${q}`, `list ${what}`).catch(busy);
-      return (Array.isArray(got) ? got : []).filter(
-        (t): t is MeshyTask => taskId((t as MeshyTask | null)?.['id']) !== undefined,
-      );
+      const named = (t: unknown): boolean => taskId((t as MeshyTask | null)?.['id']) !== undefined;
+      return Array.isArray(got) && got.every(named) ? (got as MeshyTask[]) : undefined;
     };
     const post = async (): Promise<string> => {
       const posted = (await wireJson(api, `${base}/${path}`, `create ${what}`, body).catch(
         (e: unknown) => {
           if (refused(e)) throw e;
-          return failed(
-            `meshy create ${what} ended without a reply (${e instanceof Error ? e.message : String(e)}): the task may exist and be charged`,
-            'wait a minute, then run again: the newest tasks are listed and this one is adopted if it was created (never posted twice)',
-          );
+          return unknown(causeOf(e));
         },
       )) as { result?: unknown } | null;
-      return (
-        taskId(posted?.result) ??
-        failed(
-          `${base}/${path} answered no task id (result)`,
-          'check baseUrl points at the Meshy API',
-        )
-      );
+      return taskId(posted?.result) ?? unknown('it named no usable task id');
     };
     const key = sha256Hex(new TextEncoder().encode(canonicalJson({ base, path, body })));
     const { id, resumed } = await createOnce({
       store: store(),
       key,
       what: `meshy ${what}`,
-      note: async () => taskId((await newestTasks())[0]?.['id']) ?? '',
+      note: async () => taskId((await newestTasks())?.[0]?.['id']) ?? '',
       recover: async (mark) =>
-        adoptTask(await newestTasks(), mark, body, what, pendingFile(store(), key)),
+        adoptTask(
+          (await newestTasks()) ??
+            unknown('its reply was lost, and the list of tasks is unreadable'),
+          mark,
+          body,
+          what,
+          pendingFile(store(), key),
+        ),
       post,
       refused,
     }).catch(busy);
@@ -189,7 +192,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
         dropEntry(store(), key, id);
         const reason = (s?.['task_error'] as { message?: unknown } | null)?.message;
         failed(
-          `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${withoutKeys(String(reason ?? 'no reason given'), headers)}`,
+          `meshy ${what} ${id} ${status.toLowerCase()} (credits refunded): ${String(reason ?? 'no reason given')}`,
           'change the input or its options (or the model), then run t3d neural run again; the same request is not retried',
         );
       }
@@ -206,7 +209,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
       const left = deadline.left();
       if (left <= 0)
         failed(
-          `meshy ${what} ${id} not done within ${jobMs} ms (status ${withoutKeys(String(status), headers)})`,
+          `meshy ${what} ${id} not done within ${jobMs} ms (status ${String(status)})`,
           `run again to resume polling task ${id} (no new charge), or raise jobTimeoutMs (now ${jobMs})`,
         );
       const asked = net.retryAfterMs();
@@ -219,6 +222,7 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     url: unknown,
     what: string,
     steps: readonly MeshyDone[],
+    deadline: Deadline,
     png = false,
   ): Promise<Uint8Array> {
     const last = steps[steps.length - 1];
@@ -229,16 +233,17 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
         'report it to Meshy support',
       );
     const types = [png ? 'image/png' : 'model/gltf-binary', 'application/octet-stream', 'binary/'];
-    const cdn = { ...shared, followRedirects: true };
+    const cdn = { ...shared, followRedirects: true, deadline };
     const got = await wireBytes(cdn, url as string, `download ${what}`, undefined, types).catch(
       (e: unknown) => {
-        if (!refused(e)) throw e;
+        const status = httpStatus(e) ?? 0;
+        if (status < 400 || status >= 500 || status === 408 || status === 429) throw e;
         // A refused download = an expired signed URL, or files past retention (3 days). Which
         // one cannot be told from here, so no task id is ever dropped on a guess: a rerun resumes
         // the task and reads a fresh URL (free); creating a new, charged task is the user's
         // explicit act of deleting the entry.
         return failed(
-          `meshy ${what} of task ${last?.id ?? '?'} cannot be downloaded: ${(e as Error).message}`,
+          `meshy ${what} of task ${last?.id ?? '?'} cannot be downloaded: ${causeOf(e)}`,
           `the signed URL expired: run again, the task is resumed and its fresh URL used (no new charge). If it fails again and the task is over 3 days old its files are gone: delete ${last ? pendingFile(store(), last.key) : 'its pending entry'} and run again to create a new task (charged)`,
         );
       },
@@ -251,7 +256,10 @@ export function meshyTasks(o: MeshyOptions): MeshyTasks {
     jobMs,
     store,
     run,
-    get: (path, what) => wireJson(wire(deadlineIn(shared.timeoutMs)).api, `${base}/${path}`, what),
+    get: async (path, what) => {
+      const { api } = wire(deadlineIn(shared.timeoutMs, 'timeoutMs'));
+      return cleanDeep(await wireJson(api, `${base}/${path}`, what));
+    },
     download,
     forget: (steps) => {
       for (const s of steps) dropEntry(store(), s.key, s.id);

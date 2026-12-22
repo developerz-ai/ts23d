@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { box, compile, cylinder, defineAsset, defineMaterial, readGlbChunks } from '../index.ts';
 import { parseArgs } from './args.ts';
 import { buildOne, qaOf, startBuild } from './build-one.ts';
+import { stoppedAfter } from './fixture-stopped.ts';
 import { drawLooks } from './looks.ts';
 import { runSheets } from './run-sheets.ts';
 
@@ -166,6 +167,14 @@ it('a build stopped before its end changes nothing: no new LOD beside an old man
     await rm(manifest, { recursive: true });
     await Bun.write(manifest, text);
     expect(await seen()).toEqual(whole);
+    // Killed after the first rename: new LOD0, old LOD1. No manifest is there to vouch for that.
+    await stoppedAfter('lod0.glb', () => buildOne(block(2), args));
+    const mixed = await seen();
+    expect(mixed['lod0.glb']).not.toBe(whole['lod0.glb'] ?? '');
+    expect(mixed['lod1.glb']).toBe(whole['lod1.glb'] ?? '');
+    expect(Object.keys(mixed)).not.toContain('manifest.json');
+    for (const f of await readdir(join(out, 'block')))
+      if (f.startsWith('.')) await rm(join(out, 'block', f)); // its drafts
     await buildOne(block(2), args);
     expect(Object.keys(await seen())).toEqual(Object.keys(whole));
     expect(await seen()).not.toEqual(whole);

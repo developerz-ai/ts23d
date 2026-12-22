@@ -6,6 +6,7 @@ import fs, {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -67,24 +68,33 @@ describe('filePending', () => {
     expect([s.get('k'), existsSync(old)]).toEqual(['id-1', false]);
   });
 
-  test('a lock left behind is named in the error, with the entry kept', () => {
-    const s = store();
-    s.set('k', 'id-1');
-    writeFileSync(`${s.where('k')}.lock`, '');
-    const nap = spyOn(Atomics, 'wait').mockReturnValue('timed-out');
-    try {
-      expect(() => s.drop('k', 'id-1')).toThrow(`${s.where('k')}.lock`);
-    } finally {
-      nap.mockRestore();
-    }
-    expect(s.get('k')).toBe('id-1');
-  });
-
-  test('claim lets one in; a file edited to hold no id is refused, naming it', () => {
+  test('claim lets one in, and an entry that a killed t3d left empty is free', () => {
     const s = store();
     expect([s.claim('k', 'a'), store().claim('k', 'b'), s.get('k')]).toEqual([true, false, 'a']);
-    writeFileSync(s.where('k'), 'two words\n');
+    mkdirSync(s.where('l'));
+    expect([s.get('l'), s.claim('l', '?n@1:2'), s.get('l')]).toEqual([undefined, true, '?n@1:2']);
+    s.set('l', 'g1@a%2Fb');
+    expect([s.get('l'), readdirSync(s.where('l')).length]).toEqual(['g1@a%2Fb', 1]);
+    s.drop('l', 'another');
+    s.drop('k', 'a');
+    expect([s.get('l'), s.get('k')]).toEqual(['g1@a%2Fb', undefined]);
+    expect(readdirSync(join(home, 'meshy', 'pending'))).toEqual(['l']); // no draft stays
+  });
+
+  test('a person settles an entry by renaming its file; what names no one id is refused', () => {
+    const s = store();
+    s.claim('k', '?n@1:2');
+    const [marker = ''] = readdirSync(s.where('k'));
+    renameSync(join(s.where('k'), marker), join(s.where('k'), 'i-1@me'));
+    expect(s.get('k')).toBe('i-1@me');
+    s.drop('k', 'i-1@me');
+    expect(s.get('k')).toBeUndefined();
+    s.claim('k', 'a');
+    writeFileSync(join(s.where('k'), 'b'), '');
     expect(() => s.get('k')).toThrow(s.where('k'));
+    s.delete('k');
+    s.claim('k', 'two words');
+    expect(() => s.get('k')).toThrow('does not hold one file');
   });
 });
 
@@ -126,23 +136,20 @@ describe('createOnce', () => {
     expect(s.get('k')).toBe('?note@1');
   });
 
-  test('another t3d settles the same task and claims the key while we compare: its claim stays', async () => {
+  test('another t3d settles the same task and claims the key while we compare: its claim stays', () => {
     store().set('k', 'id-1');
     const lib = join(import.meta.dir, 'pending-store.ts');
     const other = `import { filePending } from ${JSON.stringify(lib)};
       const s = filePending({ TS23D_HOME: ${JSON.stringify(home)} });
       s.drop('k', 'id-1');
       if (!s.claim('k', '?new@1')) process.exit(1);`;
-    const real = fs.readFileSync;
-    const file = store().where('k');
-    const claimed = () => existsSync(file) && String(real(file)).startsWith('?new');
-    let run: Bun.Subprocess | undefined;
-    // Between our read of the entry and its deletion the other one gets a second to do all it can.
-    const spy = spyOn(fs, 'readFileSync').mockImplementation(((...a: Parameters<typeof real>) => {
+    // Between our look at the entry and its removal the other one does all it wants.
+    const real = fs.readdirSync;
+    let ran: number | null | undefined;
+    const spy = spyOn(fs, 'readdirSync').mockImplementation(((...a: Parameters<typeof real>) => {
       const was = real(...a);
-      if (run || a[0] !== file) return was;
-      run = Bun.spawn([process.execPath, '-e', other]);
-      for (let n = 0; n < 200 && !claimed(); n++) Bun.sleepSync(5);
+      if (ran === undefined && a[0] === store().where('k'))
+        ran = Bun.spawnSync([process.execPath, '-e', other]).exitCode;
       return was;
     }) as typeof real);
     try {
@@ -150,8 +157,7 @@ describe('createOnce', () => {
     } finally {
       spy.mockRestore();
     }
-    expect(await run?.exited).toBe(0);
-    expect(store().get('k')).toBe('?new@1');
+    expect([ran, store().get('k')]).toEqual([0, '?new@1']);
   });
 
   test('two equal requests in one process create one task: the other is told to wait', async () => {

@@ -1,9 +1,13 @@
 import { afterAll, expect, it } from 'bun:test';
-import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
+import { refusing, stoppedAfter } from './fixture-stopped.ts';
 import { outDir, writeNew, writeTogether, writeWhole } from './write-file.ts';
+
+/** Another program holds the file open. */
+const IN_USE = Object.assign(new Error('in use'), { code: 'EBUSY' });
 
 const dir = await mkdtemp(join(tmpdir(), 't3d-write-'));
 afterAll(() => rm(dir, { recursive: true, force: true }));
@@ -74,6 +78,57 @@ it('files that belong together: a folder where one should go keeps them all back
   expect((await readdir(at)).sort()).toEqual(['lod0.glb', 'manifest.json']);
 });
 
+it('files that belong together: stopped between two, no voucher speaks for the mixed set', async () => {
+  const at = await outDir(dir, 'stopped');
+  const voucher = join(at, 'manifest.json');
+  const set = (text: string) =>
+    [
+      [voucher, text], // last, wherever it stands in the list
+      [join(at, 'lod0.glb'), text],
+      [join(at, 'lod1.glb'), text],
+    ] as const;
+  await writeTogether(set('old'), voucher);
+  await stoppedAfter('lod0.glb', () => writeTogether(set('new'), voucher));
+  expect(await readFile(join(at, 'lod0.glb'), 'utf8')).toBe('new');
+  expect(await readFile(join(at, 'lod1.glb'), 'utf8')).toBe('old');
+  expect((await readdir(at)).filter((f) => !f.startsWith('.')).sort()).toEqual([
+    'lod0.glb',
+    'lod1.glb',
+  ]);
+  await writeTogether(set('newer'), voucher);
+  expect(await readFile(voucher, 'utf8')).toBe('newer');
+});
+
+it('files that belong together: a refused rename gives the old voucher back only to the old set', async () => {
+  const at = await outDir(dir, 'refused');
+  const voucher = join(at, 'manifest.json');
+  const set = (text: string) =>
+    [
+      [join(at, 'lod0.glb'), text],
+      [join(at, 'lod1.glb'), text],
+      [voucher, text],
+    ] as const;
+  await writeTogether(set('old'), voucher);
+  const write = () => refusal(writeTogether(set('new'), voucher));
+  // An engine holds the first one open: nothing changed, and the manifest is true.
+  expect(await refusing('lod0.glb', IN_USE, write)).toMatch(/cannot write .*lod0\.glb: in use/);
+  expect(await readFile(voucher, 'utf8')).toBe('old');
+  // The second one: lod0 is new by then.
+  expect(await refusing('lod1.glb', IN_USE, write)).toMatch(/cannot write .*lod1\.glb: in use/);
+  expect((await readdir(at)).sort()).toEqual(['lod0.glb', 'lod1.glb']);
+});
+
+it('a link in the place of a file is replaced, one that loops back to itself too', async () => {
+  const at = await outDir(dir, 'links');
+  await symlink('loop.glb', join(at, 'loop.glb'));
+  await symlink('.', join(at, 'folder.glb'));
+  for (const name of ['loop.glb', 'folder.glb']) {
+    await writeWhole(join(at, name), 'new');
+    expect(await readFile(join(at, name), 'utf8')).toBe('new');
+  }
+  expect((await readdir(at)).sort()).toEqual(['folder.glb', 'loop.glb']);
+});
+
 it('a folder that lets nobody in: the error names the file, not the clean-up', async () => {
   if (process.getuid?.() === 0) return; // root goes anywhere
   const at = await outDir(dir, 'shut');
@@ -108,4 +163,17 @@ it('writeNew never touches a file that is there', async () => {
   expect(await writeNew(at, 'other')).toBe(false);
   expect(await readdir(join(dir, 'new'))).toEqual(['README.md']);
   expect(await readFile(at, 'utf8')).toBe('mine');
+});
+
+it('writeNew on a drive without hard links: whole at once, and never over a file that is there', async () => {
+  const at = await outDir(dir, 'nolinks');
+  const noLink = () => Promise.reject(Object.assign(new Error('no links here'), { code: 'EPERM' }));
+  const path = join(at, 'a.ts');
+  // Stopped where the name appears: whatever is under it is already all of it.
+  await stoppedAfter('a.ts', () => writeNew(path, 'mine', noLink));
+  expect(await readFile(path, 'utf8')).toBe('mine');
+  expect(await readdir(at)).toEqual(['a.ts']);
+  expect(await writeNew(path, 'other', noLink)).toBe(false);
+  expect(await readFile(path, 'utf8')).toBe('mine');
+  expect(await readdir(at)).toEqual(['a.ts']);
 });

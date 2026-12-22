@@ -131,7 +131,7 @@ async function runMesh(
   }
   const last = steps[steps.length - 1] as MeshyDone;
   const urls = last.task['model_urls'] as { glb?: unknown } | null;
-  const bytes = await t.download(urls?.glb, 'model_urls.glb', steps);
+  const bytes = await t.download(urls?.glb, 'model_urls.glb', steps, deadline);
   // So a rig of these bytes can name the task instead of uploading them.
   t.store().set(`glb:${sha256Hex(bytes)}`, last.id);
   return { steps, outputs: [{ bytes, mime: 'model/gltf-binary' }] };

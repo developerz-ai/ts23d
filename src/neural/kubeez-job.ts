@@ -21,6 +21,7 @@ import type { LeaseScope } from './leased-fetch.ts';
 import { createOnce, dropEntry, pendingFile } from './pending-create.ts';
 import type { PendingStore } from './pending-store.ts';
 import { fitPng } from './png-fit.ts';
+import { plainId } from './secrets.ts';
 import { sha256Hex } from './sha256.ts';
 import {
   deadlineIn,
@@ -31,8 +32,7 @@ import {
   wireBytes,
   wireJson,
 } from './wire.ts';
-import { withoutKeys } from './wire-body.ts';
-import { refused } from './wire-errors.ts';
+import { causeOf, refused } from './wire-errors.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export interface KubeezCall {
@@ -123,7 +123,7 @@ export async function runGeneration(
   const named = { base: c.base, ask, sources: sources.map((s) => s.sha256) };
   const key = sha256Hex(new TextEncoder().encode(canonicalJson(named)));
   const file = pendingFile(c.store, key);
-  const lookUp = `look at your generations on kubeez.com: if this image is there, write its generation id into ${file}; if not, delete ${file} and run again (a new image is made, and charged)`;
+  const lookUp = `look at your generations on kubeez.com: if this image is there, rename the file in ${file} to its generation id; if not, delete ${file} and run again (a new image is made, and charged)`;
   const deadline = deadlineIn(c.jobMs);
   const api: WireOptions = { ...c.api, deadline };
   let sent = false;
@@ -137,14 +137,14 @@ export async function runGeneration(
     }).catch((e: unknown) => {
       if (refused(e)) throw e;
       return failed(
-        `kubeez generate image ended without a reply (${e instanceof Error ? e.message : String(e)}): the image may be made and charged`,
+        `kubeez generate image ended without a clear answer (${causeOf(e)}): the image may be made and charged`,
         lookUp,
       );
     })) as { generation_id?: unknown } | null;
-    const gid = posted?.generation_id;
-    if (typeof gid !== 'string' || !/^[\w-]+$/.test(gid))
+    const gid = plainId(posted?.generation_id);
+    if (gid === undefined)
       return failed(
-        `${c.base}/generate/media answered no generation_id: the image may be made and charged`,
+        `${c.base}/generate/media answered no usable generation_id: the image may be made and charged`,
         lookUp,
       );
     // A leased key: only the account that made the generation may poll it.
@@ -179,9 +179,8 @@ export async function runGeneration(
     })) as Status;
     if (s?.status === 'failed') {
       dropEntry(c.store, key, id);
-      const said = String(s.error_message ?? 'no reason given');
       failed(
-        `kubeez generation ${gid} (${model}) failed: ${withoutKeys(said, { ...c.api.headers, ...c.scope.sent })}`,
+        `kubeez generation ${gid} (${model}) failed: ${String(s.error_message ?? 'no reason given')}`,
         'change the prompt or model, then run t3d neural run again',
       );
     }
@@ -192,7 +191,8 @@ export async function runGeneration(
         if (credentialUrlProblem(u) !== undefined)
           failed(`kubeez output ${i} url is not https`, 'report it to Kubeez support');
         const types = ['image/', 'application/octet-stream'];
-        const got = await wireBytes(c.download, u, 'download image', undefined, types);
+        const cdn = { ...c.download, deadline };
+        const got = await wireBytes(cdn, u, 'download image', undefined, types);
         outputs.push({
           bytes: fitPng(got.bytes, width, height, `kubeez output ${i}`),
           mime: 'image/png',
@@ -203,7 +203,7 @@ export async function runGeneration(
     const left = deadline.left();
     if (left <= 0)
       failed(
-        `kubeez generation ${gid} not done within ${c.jobMs} ms (status ${withoutKeys(String(s?.status), { ...c.api.headers, ...c.scope.sent })})`,
+        `kubeez generation ${gid} not done within ${c.jobMs} ms (status ${String(s?.status)})`,
         `run again to resume polling it (no new charge), or raise jobTimeoutMs (now ${c.jobMs})`,
       );
     await pause(Math.min(c.pollMs, left));

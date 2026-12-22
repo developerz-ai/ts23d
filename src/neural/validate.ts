@@ -8,19 +8,14 @@
 // Every refusal is
 // T3D_NEURAL_OUTPUT_INVALID: a model's (or tool's) bytes are untrusted.
 
-import {
-  type NeuralOutput,
-  type NeuralRequest,
-  type NeuralResult,
-  type NeuralTask,
-  Ts23dError,
-} from '../core/index.ts';
+import type { NeuralOutput, NeuralRequest, NeuralResult, NeuralTask } from '../core/index.ts';
 import { arr, type GltfJson, readGlb } from './glb-read.ts';
 import { type ScenePrimitive, scenePrimitives } from './glb-scene.ts';
 import { readPng } from './png-read.ts';
+import { fault } from './wire-errors.ts';
 
 function bad(task: NeuralTask, i: number, cause: string, fix: string): never {
-  throw new Ts23dError('T3D_NEURAL_OUTPUT_INVALID', {
+  throw fault('T3D_NEURAL_OUTPUT_INVALID', {
     cause: `${task}: output ${i} ${cause}`,
     fix,
   });

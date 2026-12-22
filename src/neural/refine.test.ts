@@ -84,6 +84,10 @@ describe('refine (mock local server)', () => {
       ).catch((x: unknown) => x);
       expect(posted).toEqual(['/refine']);
       expect((e as Ts23dError).fix).toContain('set the endpoint to the final address');
+      // The same of a transport of the caller's own, such as the global fetch itself.
+      const own = { endpoint, model: 'own', cache: store(), fetch };
+      await refine({ mesh: cube(), prompt: 'p' }, own).catch(() => undefined);
+      expect(posted).toEqual(['/refine', '/refine']);
     } finally {
       server.stop(true);
     }

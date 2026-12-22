@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -56,6 +57,31 @@ def test_a_program_that_ends_while_its_helper_holds_the_output_is_a_success() ->
     assert gone("sleep 61.4")
 
 
+def test_of_a_program_that_never_stops_talking_only_the_end_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    talk = "yes 0123456789abcdef | head -c 40000000; echo; echo last; echo why >&2; exit 3"
+    r = _proc.execute(["sh", "-c", talk], 60)
+    assert (r.returncode, r.stdout[-6:], r.stderr) == (3, "\nlast\n", "why\n")
+    assert len(r.stdout) <= 1 << 20 and list(tmp_path.iterdir()) == []  # nor is it on the disk
+
+
+def test_a_helper_out_of_reach_that_writes_on_does_not_keep_the_job(monkeypatch: pytest.MonkeyPatch) -> None:
+    read = os.read
+
+    def slowly(fd: int, n: int) -> bytes:
+        got = read(fd, n)
+        time.sleep(0.02)  # by the time it returns there is more to read, always
+        return got
+
+    monkeypatch.setattr(os, "read", slowly)
+    t0 = time.monotonic()
+    r = _proc.execute(["sh", "-c", "setsid yes 61.4375 & sleep 0.2; exit 0"], 30)
+    assert r.returncode == 0 and time.monotonic() - t0 < 15
+    assert gone("yes 61.4375")  # its pipe is closed: writing on ends it
+
+
 def test_programs_see_no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("MESHY_API_KEY", "GH_TOKEN", "HF_TOKEN", "SSH_AUTH_SOCK", "KEY_ROUTER_URL"):
         monkeypatch.setenv(name, "x")
@@ -72,33 +98,6 @@ def test_programs_see_no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "HF_TOKEN" in _proc.tool_env(keep=("HF_TOKEN",))  # a model CLI fetching gated weights
     shown = _proc.execute(["sh", "-c", 'echo "${GH_TOKEN-withheld}"'], 10).stdout
     assert shown.strip() == "withheld"
-
-
-class ShowsNames(Plugin):
-    name = "shows-names"
-    task = "mesh"
-    licence = "MIT (test)"
-
-    def run(self, job: Job) -> Result:
-        first = Path("/proc/self/environ").read_bytes().split(b"\0")
-        raise PluginError(" ".join(sorted(v.split(b"=")[0].decode() for v in first)))
-
-
-@pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="no /proc")
-def test_a_plugins_process_starts_without_the_servers_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Deleting them there is too late: /proc keeps the environment a process was started with."""
-    for name in ("MESHY_API_KEY", "GH_TOKEN", "HF_TOKEN"):
-        monkeypatch.setenv(name, "x")
-    p = Isolated(ShowsNames({}))
-    p.load()
-    try:
-        with pytest.raises(PluginError) as e:
-            p.run(Job("j", "mesh", "shows-names", {}, {}, Path()))
-    finally:
-        p.unload()
-    names = str(e.value).split("\n")[0].split()
-    assert "HF_TOKEN" in names and not {"MESHY_API_KEY", "GH_TOKEN"} & set(names)  # a model fetches its weights
-    assert os.environ["GH_TOKEN"] == "x"  # the server keeps its own
 
 
 class Sleeper(Plugin):

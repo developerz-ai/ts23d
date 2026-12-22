@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import re
-import shutil
+from typing import Any
 
 from plugins import _proc
+from plugins._program import Program
 from plugins.base import Job, Output, Plugin, PluginError, Result
 
 
@@ -24,22 +25,15 @@ class _FileTool(Plugin):
     mime = ""
     vram_gb = 0.0
 
-    def _exe(self) -> str | None:
-        return str(self.option_path("exe")) if self.option_path("exe") else shutil.which(self.tool)
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
+        super().__init__(options)
+        self.program = Program(self.option_path("exe") or self.tool)
 
     def available(self) -> str | None:
-        return (
-            None
-            if self._exe() and shutil.which(self._exe() or "")
-            else f"{self.tool} not found: run `t3d setup tools` or set `exe`"
-        )
+        return None if self.program.path else f"{self.tool} not found: run `t3d setup tools` or set `exe`"
 
     def version(self) -> str:
-        r = _proc.execute([self._exe() or self.tool, *self.version_args], 60)
-        m = self.version_re.search(r.stdout + r.stderr)
-        if not m:
-            raise PluginError(f"{self.name}: {self._exe()} printed no version")
-        return m.group(1)
+        return self.program.version(list(self.version_args), self.version_re)
 
     def weights_sha256(self) -> str | None:
         return hashlib.sha256(f"{self.tool} {self.version()}".encode()).hexdigest()
@@ -51,7 +45,7 @@ class _FileTool(Plugin):
         field = "image" if self.task == "ktx2" else "mesh"
         data, _ = job.input(field)
         (job.workdir / f"in.{self.in_ext}").write_bytes(data)
-        cmd = [self._exe() or self.tool, *self.args(job.request, f"in.{self.in_ext}", f"out.{self.out_ext}")]
+        cmd = [str(self.program.path), *self.args(job.request, f"in.{self.in_ext}", f"out.{self.out_ext}")]
         job.log.append(" ".join(cmd))
         r = _proc.execute(cmd, float(self.options.get("timeout_s", 300)), cwd=job.workdir)
         if r.returncode != 0:

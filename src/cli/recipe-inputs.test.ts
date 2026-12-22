@@ -1,10 +1,11 @@
-// Which saves make a helper's result one about another revision of the recipe.
+// Which changes make a helper's result one about another revision of the recipe.
 
 import { afterAll, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { changedSince } from './recipe-inputs.ts';
+import { inputsDiffer, inputsOf } from './recipe-inputs.ts';
+import { writeTogether } from './write-file.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 't3d-inputs-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -18,50 +19,77 @@ const wolf = put('assets/wolf/wolf.ts', "import { l } from './legs.ts';\nexport 
 put('assets/wolf/legs.ts', "import { r } from '../_lib/rivets.ts';\nexport const l = r;\n");
 put('assets/_lib/rivets.ts', 'export const r = 1;\n');
 put('assets/crate/crate.ts', 'export const c = 1;\n');
+put('assets/wolf/tune.json', '{}');
+put('assets/wolf/neural/abc/record.json');
 
-/** Save `rel`, and ask about everything since just before. */
-async function saved(rel: string): Promise<boolean> {
-  await Bun.sleep(60);
-  const since = Date.now() - 20;
-  put(rel, 'export const r = 2;\n');
-  return changedSince(wolf, since);
+/** Whether the inputs of wolf differ after `change`. */
+async function changed(change: () => unknown): Promise<boolean> {
+  const look = () => inputsOf([wolf]).get(wolf) ?? new Map();
+  const before = look();
+  await change();
+  return inputsDiffer(before, look());
 }
 
-it('sees a save of anything the recipe is made from', async () => {
+it('sees a save of anything the recipe is made from, and what is new or gone', async () => {
   for (const rel of [
     'assets/_lib/rivets.ts',
     'assets/wolf/tune.json',
     'assets/wolf/neural/abc/record.json',
     'assets/wolf/legs.ts',
-  ])
-    expect([rel, await saved(rel)]).toEqual([rel, true]);
+  ]) {
+    expect([rel, 'saved', await changed(() => put(rel, 'export const r = 22;\n'))]).toEqual([
+      rel,
+      'saved',
+      true,
+    ]);
+    expect([rel, 'gone', await changed(() => rmSync(join(dir, rel)))]).toEqual([rel, 'gone', true]);
+    expect([rel, 'back', await changed(() => put(rel))]).toEqual([rel, 'back', true]);
+  }
+  put('assets/wolf/legs.ts', "import { r } from '../_lib/rivets.ts';\nexport const l = r;\n");
+  expect(await changed(() => rmSync(join(dir, 'assets/wolf/neural'), { recursive: true }))).toBe(
+    true,
+  );
 });
 
 it('sees a file put back with an old time: a checkout or a move', async () => {
-  await Bun.sleep(60);
-  const since = Date.now() - 20;
-  utimesSync(put('assets/wolf/legs.ts'), 1, 1);
-  expect(changedSince(wolf, since)).toBe(true);
+  const legs = join(dir, 'assets/wolf/legs.ts');
+  utimesSync(legs, 1, 1);
+  await Bun.sleep(20);
+  // The same size and time, in place and moved in from elsewhere.
+  const text = await Bun.file(legs).text();
+  expect(await changed(() => utimesSync(put('assets/wolf/legs.ts', text), 1, 1))).toBe(true);
+  const away = put('legs.ts', text);
+  utimesSync(away, 1, 1);
+  expect(await changed(() => renameSync(away, legs))).toBe(true);
 });
 
-it('sees an input that was removed: no file is left to look at', async () => {
-  for (const gone of ['neural/abc/record.json', 'neural/abc', 'tune.json']) {
-    put('assets/wolf/neural/abc/record.json');
-    put('assets/wolf/tune.json');
-    await Bun.sleep(60);
-    const since = Date.now() - 20;
-    expect([gone, changedSince(wolf, since)]).toEqual([gone, false]);
-    rmSync(join(dir, 'assets/wolf', gone), { recursive: true });
-    expect([gone, changedSince(wolf, since)]).toEqual([gone, true]);
-  }
+it('does not mind another recipe, a draft or a lock', async () => {
+  expect(await changed(() => put('assets/crate/crate.ts', 'export const c = 2;\n'))).toBe(false);
+  expect(await changed(() => put('assets/wolf/.sheet.png.12-0.tmp'))).toBe(false);
+  expect(await changed(() => put('assets/wolf/neural/.t3d.lock'))).toBe(false);
+  expect(await changed(() => put('assets/wolf/neural/.abc.12-0/record.json'))).toBe(false);
 });
 
-it('does not mind another recipe, or what the build writes under the folder', async () => {
-  expect(await saved('assets/crate/crate.ts')).toBe(false);
-  // The first build makes its --out beside the recipe: that moves the folder's own time.
-  const since = Date.now() - 20;
-  put('assets/wolf/out/wolf/sheet.png');
-  expect(changedSince(wolf, since, [join(dir, 'assets/wolf')])).toBe(false);
-  expect(changedSince(wolf, since)).toBe(true);
-  expect(await saved('assets/wolf/out/wolf/lod0.glb')).toBe(false);
+it('what the build writes into the folder itself is no input; the same path saved later is', async () => {
+  const [sheet, manifest] = ['trim_sheet_orm.png', 'manifest.json'].map((f) =>
+    join(dir, 'assets/wolf', f),
+  ) as [string, string];
+  const write = (text: string) =>
+    writeTogether(
+      [
+        [sheet, text],
+        [manifest, text],
+      ],
+      manifest,
+    );
+  expect(await changed(() => write('one'))).toBe(false);
+  expect(await changed(() => write('two'))).toBe(false);
+  // Still seen beside them, with --out in the recipe's own folder.
+  expect(
+    await changed(async () => {
+      await write('three');
+      rmSync(join(dir, 'assets/wolf/tune.json'));
+    }),
+  ).toBe(true);
+  expect(await changed(() => put('assets/wolf/manifest.json', 'by hand'))).toBe(true);
 });

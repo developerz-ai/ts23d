@@ -18,6 +18,15 @@ const URL_WITH_PASSWORD = /^[a-z][a-z0-9+.-]*:\/\/[^/\s@]*:[^/\s@]*@/i;
 const KEYED_VALUE =
   /(^|[;&?\s])(AccountKey|SharedAccessKey|SharedAccessSignature|password|pwd|sig)\s*=/i;
 
+/** What only headers and URL parameters are called. */
+const SENT_SECRET = /AUTHORI[SZ]ATION|SIGNATURE|SESSION|JWT|(^|_)(SIG|POLICY)(_|$)/i;
+
+/** Whether a header or a URL parameter of this name carries a credential. */
+export function saysSecret(name: string): boolean {
+  const n = name.replaceAll('-', '_');
+  return SAYS_SECRET.test(n) || SECRET_WORD.test(n) || SENT_SECRET.test(n);
+}
+
 export function toolEnv(env: Readonly<Record<string, string | undefined>>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(env))

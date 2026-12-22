@@ -2,9 +2,9 @@
 // 8-bit grey, grey+alpha, RGB, RGBA and palette (+tRNS), non-interlaced — what DCC exporters
 // write. Anything else is T3D_IMPORT_UNSUPPORTED with the re-save to make.
 
-import { Ts23dError } from '../core/index.ts';
 import type { Rgba } from '../material/index.ts';
 import { inflate } from './inflate.ts';
+import { fault } from './wire-errors.ts';
 
 /** Largest texture side an engine takes (D3D12, Vulkan and Metal limits), and most pixels read:
  *  8192 × 8192 is 256 MB as RGBA. */
@@ -18,7 +18,7 @@ export function readPng(bytes: Uint8Array, name: string): Rgba {
     cause: string,
     fix = 're-save the texture as an 8-bit, non-interlaced RGBA PNG',
   ): never => {
-    throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', {
+    throw fault('T3D_IMPORT_UNSUPPORTED', {
       cause: `'${name}' baseColor PNG: ${cause}`,
       fix,
     });

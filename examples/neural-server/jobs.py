@@ -123,13 +123,13 @@ class JobQueue:
         """End the job at work and wait for the worker, which unloads its model on the way out."""
         self.closing = True
         self.todo.put(None)
-        until = time.monotonic() + self.stop_s
-        while self.worker.is_alive() and time.monotonic() < until:
+        started = time.monotonic()
+        while self.worker.is_alive() and (waited := time.monotonic() - started) < self.stop_s:
             # Again each time: the worker may have been about to start a program or a child process.
             _proc.kill_running()
             resident = self.resident
             if isinstance(resident, Isolated):
-                resident.abort()
+                resident.abort(force=waited > self.stop_s / 4)
             self.worker.join(timeout=0.2)
         if self.worker.is_alive():
             # Nothing ends a load in this very process. Its memory is still taken, so the lease stays
@@ -144,8 +144,7 @@ class JobQueue:
             raise PluginError("the server is stopping")
 
     def _unload(self) -> None:
-        plugin, self.resident = self.resident, None
-        lease, self.lease = self.lease, None
+        plugin, lease = self.resident, self.lease
         try:
             if plugin is not None:
                 log.info("unload %s", plugin.name)
@@ -154,6 +153,7 @@ class JobQueue:
         except (Exception, SystemExit):
             log.exception("unload %s failed: restart the server if its memory stays taken", plugin and plugin.name)
         finally:
+            self.resident = self.lease = None  # not before: `close` ends an unload that hangs, too
             if lease is not None:
                 lease.release()
 
@@ -223,13 +223,13 @@ class JobQueue:
             log.info("job %s %s done in %.1f s (load %.1f s)", job.id, job.model, time.time() - t0, t1 - t0)
         except GpuBusy as e:
             log.warning("job %s %s: %s", job.id, job.model, e)
-            state.error = f"{e}; raise [server] gpu_wait_s or free the GPU"
+            state.error = _proc.without_credentials(f"{e}; raise [server] gpu_wait_s or free the GPU")
             state.status = "failed"
             self._unload()
         # SystemExit: a model's script may call sys.exit(); in a thread that would end the worker silently.
         except (Exception, SystemExit) as e:  # a model's failure is the job's failure, never the server's
             log.exception("job %s %s failed", job.id, job.model)
-            state.error = f"{type(e).__name__}: {e}"
+            state.error = _proc.without_credentials(f"{type(e).__name__}: {e}")
             state.status = "failed"
             self._unload()
         finally:

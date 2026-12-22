@@ -218,14 +218,18 @@ are kept for the last `keep_jobs`; their inputs are dropped as soon as they end.
 It binds 127.0.0.1 by default and has no authentication: put it behind your own proxy before exposing
 it. A job can be code (a Blender program's `script` step), so web pages are kept out: a request with
 an `Origin` header is refused (403; browsers send it, `t3d` does not), a job must be posted as
-`content-type: application/json` (415), and there is no `/docs`. A result made by weights or scripts
-that changed since the server started fails its job: restart the server, which lists the new hash.
-The Blender scripts are read once at the start, and every job runs those very bytes.
+`content-type: application/json` (415), and there is no `/docs`. A result made by weights or a
+program that changed since the server started fails its job: restart the server, which lists the new
+hash. The Blender scripts are read once at the start and every job runs those very bytes, so an edit
+to one takes effect at the next start. A program (`exe`, `blender`, `python`) is also looked up once,
+at the start.
 
 Programs a plug-in starts (Blender, Godot, a model's own CLI) and the child processes of isolated
 plug-ins start without the server's credentials (names like `*_TOKEN`, `*_API_KEY`, URLs with a
 password; models keep `HF_TOKEN` for their weights). A program runs at most `timeout_s` (per plug-in,
-in the profile) and ends with everything it started, also when the server stops. Every Blender job
+in the profile). Then, when the server stops, and when it ends by itself, its whole process group
+ends; a helper that left the group (`setsid`, a daemon) is not found. Of its output the last 1 MB is
+kept. Every Blender job
 is such a program, also with Blender as a Python module (`bpy` in the server's own environment, no
 `blender` or `python` in the profile). They all run as the server's user, who may read the server's
 own environment: start it without keys it does not need.

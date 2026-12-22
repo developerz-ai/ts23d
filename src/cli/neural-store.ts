@@ -9,6 +9,7 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/p
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   entryOf,
+  NEURAL_CAP_BYTES,
   type NeuralEntry,
   type NeuralRecord,
   neuralCache,
@@ -17,6 +18,7 @@ import {
   type RecipeNeuralCache,
   recordJson,
 } from '../neural/index.ts';
+import { failed, withCacheLock } from './neural-lock.ts';
 
 const KEY = /^[0-9a-f]{64}$/;
 
@@ -85,33 +87,38 @@ export async function committedBytes(dir: string): Promise<number> {
 let drafts = 0;
 
 /**
- * Write an entry's folder beside its place and rename it in: a reader, another writer of the same
- * key and `t3d build --watch` see all of it or nothing. A finished entry stays: the first one wins,
- * whoever holds which lock.
+ * Put an entry's folder in place, returning its path. It is written beside it and renamed: a reader
+ * and `t3d build --watch` see all of it or nothing. A finished entry stays, the first one wins. The
+ * look at what is there, the cap, the removal of an unfinished folder and the rename are one step
+ * for every writer of `dir`.
  */
-export async function saveNeuralEntry(dir: string, e: NeuralEntry): Promise<string> {
-  const { key } = e.record;
-  const at = join(dir, key);
-  const draft = join(dir, `.${key.slice(0, 12)}.${process.pid}-${drafts++}`);
-  try {
-    await mkdir(draft, { recursive: true });
-    if (e.record.outputs.some((o) => o.local)) await ignoreLocal(dir);
-    for (const [i, o] of e.record.outputs.entries())
-      await writeFile(join(draft, o.file), e.outputs[i]?.bytes ?? new Uint8Array());
-    await writeFile(join(draft, 'record.json'), recordJson(e.record));
-    await rename(draft, at).catch(async (e: unknown) => {
-      // A folder that is there is not replaced. Without a record it was never finished.
-      const finished = await recordOf(dir, key);
-      if (!finished && !(await stat(at).catch(() => undefined))) throw e;
-      await rm(finished ? draft : at, { recursive: true, force: true });
-      if (!finished) await rename(draft, at);
-    });
-  } catch (e) {
-    await rm(draft, { recursive: true, force: true }).catch(() => {}); // `e` says what went wrong
-    throw e;
-  }
-  return at;
-}
+export const saveNeuralEntry = (dir: string, e: NeuralEntry): Promise<string> =>
+  withCacheLock(dir, async () => {
+    const { key, outputs } = e.record;
+    const at = join(dir, key);
+    if (await recordOf(dir, key)) return at;
+    const more = outputs.reduce((n, o) => n + (o.local ? 0 : o.bytes), 0);
+    const after = (await committedBytes(dir)) + more;
+    if (more > 0 && after > NEURAL_CAP_BYTES)
+      throw failed(
+        `${basename(dirname(resolve(dir)))}: neural cache would hold ${after} bytes, cap ${NEURAL_CAP_BYTES} (ADR 014)`,
+        "ask for smaller outputs (size, width/height, maxTriangles), delete unused keys under neural/, or keep an output that only feeds a next request off git: ctx.neural(task, request, { keep: 'local' }); then run again",
+      );
+    const draft = join(dir, `.${key.slice(0, 12)}.${process.pid}-${drafts++}`);
+    try {
+      await mkdir(draft, { recursive: true });
+      if (outputs.some((o) => o.local)) await ignoreLocal(dir);
+      for (const [i, o] of outputs.entries())
+        await writeFile(join(draft, o.file), e.outputs[i]?.bytes ?? new Uint8Array());
+      await writeFile(join(draft, 'record.json'), recordJson(e.record));
+      await rm(at, { recursive: true, force: true }); // without a record it was never finished
+      await rename(draft, at);
+    } catch (e) {
+      await rm(draft, { recursive: true, force: true }).catch(() => {}); // `e` says what went wrong
+      throw e;
+    }
+    return at;
+  });
 
 /** `neural/.gitignore` ignores `local-*`; rules a user already wrote there are kept. */
 async function ignoreLocal(dir: string): Promise<void> {

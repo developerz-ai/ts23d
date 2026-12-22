@@ -136,7 +136,11 @@ export function runSheets(args: Pick<Args, 'out' | 'sheet' | 'sheetSize'>): RunS
       pngs = sheetPngs(whole);
       texels = texelsOf(whole, [...rows.keys()]);
     }
-    // The record last: a run stopped before it leaves a row that reads as not painted yet.
+    // The record first says of every row about to change that what it shows is not known, and last
+    // what it is: a run stopped between leaves rows that are painted again, never a false record.
+    const kept = new Map([...prior.texels].filter(([k, hash]) => texels.get(k) === hash));
+    if (kept.size < prior.texels.size)
+      await writeTogether([ownersFile(out, { ...prior, texels: kept })]);
     await writeTogether([...sheetFiles(out, pngs), ownersFile(out, { size, rows, texels })]);
     return undefined;
   };

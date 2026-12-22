@@ -4,7 +4,7 @@
 // missing required fields and out-of-range numbers, fills the defaults, and raises T3D_CAD_PROGRAM
 // naming the step index and field. It reuses the Blender field checks and re-codes their refusals.
 
-import { isTs23dError, Ts23dError } from '../core/index.ts';
+import { isTs23dError } from '../core/index.ts';
 import {
   type Check,
   type Field,
@@ -19,6 +19,7 @@ import {
   text,
   vec3,
 } from './blender-step-checks.ts';
+import { fault } from './wire-errors.ts';
 
 type Step = Readonly<Record<string, unknown>>;
 type Pt = readonly [number, number];
@@ -28,7 +29,7 @@ const TURN = 2 * Math.PI;
 const SAME_POINT = 1e-6;
 
 export function cadInvalid(at: string, cause: string, fix: string): never {
-  throw new Ts23dError('T3D_CAD_PROGRAM', { cause: `cad ${at}: ${cause}`, fix });
+  throw fault('T3D_CAD_PROGRAM', { cause: `cad ${at}: ${cause}`, fix });
 }
 
 /** Runs Blender field checks and re-codes their T3D_RECIPE_INVALID as T3D_CAD_PROGRAM. */
@@ -38,7 +39,7 @@ export function asCad<T>(run: () => T): T {
   } catch (e) {
     if (!isTs23dError(e) || e.code !== 'T3D_RECIPE_INVALID') throw e;
     const cause = e.message.replace(/^T3D_RECIPE_INVALID: blender /, '');
-    throw new Ts23dError('T3D_CAD_PROGRAM', { cause: `cad ${cause}`, fix: e.fix });
+    throw fault('T3D_CAD_PROGRAM', { cause: `cad ${cause}`, fix: e.fix });
   }
 }
 

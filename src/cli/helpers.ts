@@ -4,18 +4,19 @@
 // seconds of another core and saves as much of the agent's waiting. Only on cores the machine queue
 // has free (queue/spare.ts), and never for an asset the last build showed to be small. A helper that
 // fails costs time only: the build then does that part itself, and reports what goes wrong there. So
-// does one whose recipe was saved since this run began: it may have judged another revision.
+// does one whose recipe changed since this run began: it may have judged another revision.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Asset } from '../core/index.ts';
 import type { Args } from './args.ts';
 import type { Ahead } from './build-one.ts';
+import { entriesOf } from './entries.ts';
 import { wantsLooks } from './looks.ts';
 import { cliEntry } from './package-root.ts';
 import { PART, type PartName, type PartResult } from './part.ts';
 import { spareCpu } from './queue/index.ts';
-import { changedSince } from './recipe-inputs.ts';
+import { inputsDiffer, inputsOf } from './recipe-inputs.ts';
 
 /** LOD0 triangles under which a second process costs more than it saves. */
 const SMALL = 8000;
@@ -45,8 +46,12 @@ function lastTriangles(out: string, asset: string): number | undefined {
 
 /** Helpers on `size` cores; `argv` is the build's own line, which every part parses again. */
 export function helpersOn(size: number, args: Args, argv: readonly string[], one = false): Helpers {
-  // Before this run loads any recipe; file times lag the clock by a few milliseconds.
-  const since = Date.now() - 50;
+  // Before this run loads any recipe.
+  const inputs = inputsOf(entriesOf(args.files));
+  const changed = (file: string): boolean => {
+    const [was, is] = [inputs.get(resolve(file)), inputsOf([file]).get(resolve(file))];
+    return !was || !is || inputsDiffer(was, is);
+  };
   const running = new Set<Bun.Subprocess<'ignore', 'pipe', 'ignore'>>();
   const waiting: (() => void)[] = [];
   const kept = new Set<Promise<void>>();
@@ -82,11 +87,7 @@ export function helpersOn(size: number, args: Args, argv: readonly string[], one
       });
       running.add(p);
       const [text, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
-      if (
-        code !== 0 ||
-        changedSince(file, since, [dirname(args.out), args.out, join(args.out, asset)])
-      )
-        return undefined;
+      if (code !== 0 || changed(file)) return undefined;
       return (JSON.parse(text) as { data: PartResult }).data;
     } catch {
       return undefined; // not started, or no whole envelope: the build does the part itself

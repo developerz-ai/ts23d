@@ -8,11 +8,12 @@
 // each time they change, so a user sees why a job is not running (D54).
 // Every request has a deadline and a byte cap (wire.ts); the whole job has its own deadline, and a
 // short outage while polling does not give it up (wirePoll). What the server says about a refusal
-// (`{ error }`) is in the error, and like all it says without the keys in `headers`.
+// (`{ error }`) is in the error, and like all it says without a credential (secrets.ts).
 
 import { isNeuralTask, NEURAL_TASKS, type NeuralOutput, type NeuralTask } from '../core/index.ts';
 import {
   inputsOf,
+  listedModels,
   NEURAL_CONTRACT,
   type NeuralAdapter,
   type NeuralBinding,
@@ -21,6 +22,7 @@ import {
   taskResult,
 } from './adapter.ts';
 import { sentHeaders, serverUrl } from './credential-url.ts';
+import { clean, plainId } from './secrets.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -32,7 +34,6 @@ import {
   type WireFetch,
   wireJson,
 } from './wire.ts';
-import { withoutKeys } from './wire-body.ts';
 import { wirePoll } from './wire-poll.ts';
 
 export interface HttpAdapterOptions {
@@ -68,11 +69,11 @@ export function waitMessage(
 
 const SHA = /^[0-9a-f]{64}$/;
 
-function modelOf(v: unknown, url: string, clean: (s: string) => string): NeuralModelInfo {
+function modelOf(v: unknown, url: string): NeuralModelInfo {
   const m = (v ?? {}) as Record<string, unknown>;
   if (typeof m['id'] !== 'string' || !isNeuralTask(m['task']))
     failed(
-      `${url}/v1/models lists ${clean(JSON.stringify(v))}`,
+      `${url}/v1/models lists ${JSON.stringify(v)}`,
       'each model needs a string id and a task from NEURAL_TASKS',
     );
   const w = m['weightsSha256'];
@@ -97,8 +98,6 @@ function outputsOf(v: unknown, url: string): NeuralOutput[] {
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
   const headers = sentHeaders(o.headers);
   const url = serverUrl(o.url, "http('http://127.0.0.1:8190')", headers);
-  /** What the server says, as it may be logged, thrown or recorded. */
-  const clean = (said: string): string => withoutKeys(said, headers);
   const pollMs = o.pollMs ?? 1000;
   const wire = {
     backoffMs: pollMs,
@@ -116,10 +115,14 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
   const id = `http:${url}`;
   const models = (): Promise<readonly NeuralModelInfo[]> => {
-    listed ??= wireJson(wire, `${url}/v1/models`, 'list models').then((v) => {
+    const list = { ...wire, deadline: deadlineIn(wire.timeoutMs, 'timeoutMs') };
+    listed ??= wireJson(list, `${url}/v1/models`, 'list models').then((v) => {
       if (!Array.isArray(v))
         failed(`${url}/v1/models is not an array`, 'answer [{ id, task, licence }]');
-      return (v as unknown[]).map((m) => modelOf(m, url, clean));
+      return listedModels(
+        id,
+        (v as unknown[]).map((m) => modelOf(m, url)),
+      );
     });
     listed.catch(() => {
       listed = undefined;
@@ -145,9 +148,12 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         request: job.request,
         inputs,
       })) as { id?: unknown } | null;
-      const jid = posted?.id;
-      if (typeof jid !== 'string' || !/^[\w.-]+$/.test(jid))
-        failed(`${url}/v1/jobs answered no job id`, 'answer { id: "<job id>" } to POST /v1/jobs');
+      const jid = plainId(posted?.id);
+      if (jid === undefined)
+        return failed(
+          `${url}/v1/jobs answered no job id`,
+          'answer { id: "<job id>" } to POST /v1/jobs (letters, digits, `.`, `_`, `-`)',
+        );
       let told: string | undefined;
       for (;;) {
         const s = (await wirePoll(wire, `${url}/v1/jobs/${jid}`, 'poll job', deadline)) as Record<
@@ -157,23 +163,23 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         const status = s?.['status'];
         const waiting = waitMessage(jid, s);
         if (waiting !== undefined && waiting !== told)
-          onWait(`${model.id} @ ${url}: ${clean(waiting)}`);
+          onWait(clean(`${model.id} @ ${url}: ${waiting}`));
         told = waiting;
         if (status === 'failed')
           failed(
-            `${url} job ${jid} (${model.id}) failed: ${clean(String(s?.['error'] ?? 'no reason given'))}`,
+            `${url} job ${jid} (${model.id}) failed: ${String(s?.['error'] ?? 'no reason given')}`,
             `read the model server log for job ${jid}; check the request fits ${model.id} (vram ${model.vramGb ?? '?'} GB)`,
           );
         if (status === 'done') {
           const outputs = outputsOf(s?.['outputs'], url);
           const result = taskResult(job.task, outputs, Number(s?.['score']));
-          const server = typeof s?.['server'] === 'string' ? { server: clean(s['server']) } : {};
+          const server = typeof s?.['server'] === 'string' ? { server: s['server'] } : {};
           return { result, model, ...server };
         }
         const left = deadline.left();
         if (left <= 0)
           failed(
-            `${url} job ${jid} not done within ${jobMs} ms (status ${clean(String(status))})`,
+            `${url} job ${jid} not done within ${jobMs} ms (status ${String(status)})`,
             `raise jobTimeoutMs (now ${jobMs}) or check the server queue`,
           );
         await pause(Math.min(pollMs, left));

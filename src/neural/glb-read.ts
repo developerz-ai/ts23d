@@ -4,7 +4,8 @@
 // T3D_IMPORT_UNSUPPORTED naming the way out; anything malformed fails with T3D_IMPORT_GLB.
 // Pure functions of the bytes: no I/O, deterministic, browser-safe.
 
-import { isTs23dError, Ts23dError } from '../core/index.ts';
+import { isTs23dError } from '../core/index.ts';
+import { fault } from './wire-errors.ts';
 
 export type GltfJson = Record<string, unknown>;
 
@@ -19,11 +20,11 @@ const BIN_CHUNK = 0x004e4942;
 const UNSUPPORTED_EXT = ['KHR_draco_mesh_compression', 'EXT_meshopt_compression'];
 
 export function bad(cause: string, fix = 'export the file again as glTF 2.0 binary (.glb)'): never {
-  throw new Ts23dError('T3D_IMPORT_GLB', { cause, fix });
+  throw fault('T3D_IMPORT_GLB', { cause, fix });
 }
 
 export function unsupported(cause: string, fix: string): never {
-  throw new Ts23dError('T3D_IMPORT_UNSUPPORTED', { cause, fix });
+  throw fault('T3D_IMPORT_UNSUPPORTED', { cause, fix });
 }
 
 /** Split a .glb into its JSON and BIN chunks, validating header, lengths and alignment. */

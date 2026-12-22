@@ -196,6 +196,11 @@ export async function runRig(
     steps.push(anim);
     url = (anim.task['result'] as Record<string, unknown> | null)?.['animation_glb_url'];
   }
-  const out = await t.download(url, actions.length ? 'animation GLB' : 'rigged GLB', steps);
+  const out = await t.download(
+    url,
+    actions.length ? 'animation GLB' : 'rigged GLB',
+    steps,
+    deadline,
+  );
   return { steps, outputs: [{ bytes: out, mime: 'model/gltf-binary' }] };
 }

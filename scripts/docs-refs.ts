@@ -169,13 +169,14 @@ export const codes: Rule = ({ file, text }, facts) =>
     return [{ file, line, message: `${m[0]} is not a code ts23d raises`, fix }];
   });
 
+/** A default binding, a braced list and the entry point below the package. */
 const IMPORT =
-  /import\s+(?:type\s+)?(?:(?:\*\s+as\s+)?\w+\s+from\s+|\{([^}]*)\}\s+from\s+)?['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
+  /import\s+(?:type\s+)?(?:\*\s+as\s+\w+\s+from\s+|(\w+)\s+from\s+|\{([^}]*)\}\s+from\s+)?['"]@developerz\.ai\/ts23d(?:\/([^'"]+))?['"]/g;
 
 export const imports: Rule = ({ file, text }, facts) =>
   codeOf(text).flatMap(({ code, line: first }) =>
     [...code.matchAll(IMPORT)].flatMap((m) => {
-      const entry = m[2] ?? '';
+      const entry = m[3] ?? '';
       const from = `@developerz.ai/ts23d${entry && `/${entry}`}`;
       const line = first + code.slice(0, m.index).split('\n').length - 1;
       const exported = facts.exports.get(entry);
@@ -183,7 +184,11 @@ export const imports: Rule = ({ file, text }, facts) =>
         const fix = `use one of: ${[...facts.exports.keys()].filter(Boolean).join(', ')}`;
         return [{ file, line, message: `${from} is not an entry point`, fix }];
       }
-      return (m[1] ?? '')
+      if (m[1] && !exported.has('default')) {
+        const fix = `name what you use: import { ${closest(m[1], exported).split(', ')[0]} } from '${from}'`;
+        return [{ file, line, message: `${from} has no default export`, fix }];
+      }
+      return (m[2] ?? '')
         .replace(/\/\/.*$/gm, '')
         .split(',')
         .map((n) => /^\s*(?:type\s+)?(\w+)/.exec(n)?.[1] ?? '')

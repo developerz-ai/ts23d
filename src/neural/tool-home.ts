@@ -3,6 +3,8 @@
 // as `t3d doctor` reads it), else the plain name on PATH. Resolved on first use, so the library
 // imports where there is no file system. `probedTool` keeps what an adapter read from the program it
 // found (its version enters the cache key) and refuses a result once another file is at its path.
+// `resolveProgram` settles once which file a name means, by the rules of spawn: the file that is
+// checked is the file that runs.
 
 import { failed } from './wire-errors.ts';
 
@@ -15,17 +17,37 @@ export async function tierFile(rel: string): Promise<string> {
   return join(resolve(home), rel);
 }
 
-/** The first of `list` that exists, else the last (a name on PATH). */
+/** Whether spawn would run the file at `path`: a file, and one this user may execute. */
+async function runs(path: string): Promise<boolean> {
+  const { access, constants, stat } = await import('node:fs/promises');
+  try {
+    await access(path, constants.X_OK);
+    return (await stat(path)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The absolute path of the program spawn starts for `exe`: a path is taken from here (a job runs in
+ *  a directory of its own, where a relative one would name something else), a plain name is looked
+ *  up in PATH, past files that cannot be executed. As given when there is none: spawn then says
+ *  that it is missing. */
+export async function resolveProgram(exe: string): Promise<string> {
+  const { delimiter, resolve } = await import('node:path');
+  const windows = process.platform === 'win32';
+  const isPath = exe.includes('/') || (windows && exe.includes('\\'));
+  const dirs = isPath ? ['.'] : (process.env['PATH'] ?? '/usr/bin:/bin').split(delimiter);
+  for (const dir of dirs)
+    for (const end of windows ? ['', '.exe', '.com'] : ['']) {
+      const file = resolve(dir || '.', `${exe}${end}`);
+      if (await runs(file)) return file;
+    }
+  return exe;
+}
+
+/** The first of `list` that can be run, else the last (a name on PATH). */
 export async function firstExe(list: readonly string[]): Promise<string> {
-  const { access } = await import('node:fs/promises');
-  for (const exe of list.slice(0, -1))
-    if (
-      await access(exe).then(
-        () => true,
-        () => false,
-      )
-    )
-      return exe;
+  for (const exe of list.slice(0, -1)) if (await runs(exe)) return exe;
   return list.at(-1) ?? '';
 }
 
@@ -36,25 +58,17 @@ export const toolExe = async (
   name: string,
 ): Promise<string> => given ?? firstExe([await tierFile(rel), name]);
 
-/** What tells the program at `exe` from another one put there: '' where no file is found. A link and
+/** What tells the program at `exe` from another one put there: '' where there is none. A link and
  *  the file behind it both count; the change time moves with every replacement, also a copy that
  *  keeps the old dates. (A module upgraded inside the same Python is not seen.) */
 async function fileId(exe: string): Promise<string> {
   const { lstat, stat } = await import('node:fs/promises');
-  const { delimiter, join } = await import('node:path');
-  const named = /[\\/]/.test(exe)
-    ? [exe]
-    : (process.env['PATH'] ?? '').split(delimiter).map((dir) => join(dir, exe));
-  for (const path of named) {
-    const found = await Promise.all([lstat(path), stat(path)]).catch(() => undefined);
-    if (found?.[1].isFile())
-      return [path, ...found.flatMap((s) => [s.dev, s.ino, s.size, s.ctimeMs])].join(' ');
-  }
-  return '';
+  const found = await Promise.all([lstat(exe), stat(exe)]).catch(() => []);
+  return found.flatMap((s) => [s.dev, s.ino, s.size, s.ctimeMs]).join(' ');
 }
 
 export interface Probed<T> {
-  /** Path or name of the program. */
+  /** The program's absolute path, for the probe and every job. */
   readonly exe: string;
   /** What `probe` read from it. */
   readonly value: T;
@@ -82,7 +96,7 @@ export function probedTool<T>(
   const last = () => {
     if (now) return now;
     const made = (async () => {
-      const exe = await find();
+      const exe = await resolveProgram(await find());
       const id = await fileId(exe); // before the probe: one put there meanwhile counts as another
       const same = async (): Promise<boolean> => (await fileId(exe)) === id;
       const unchanged = async (): Promise<void> => {

@@ -15,6 +15,7 @@ import {
 import { box } from '../primitives/index.ts';
 import { parseArgs } from './args.ts';
 import { buildOne } from './build-one.ts';
+import { stoppedAfter } from './fixture-stopped.ts';
 import { runSheets } from './run-sheets.ts';
 import { rowBytes } from './sheet-owners.ts';
 
@@ -147,6 +148,25 @@ it('a GLB never waits for its row: the shared sheet shows it once the asset is b
   const blank = await texelsAt(await build([rock]), [ROW + 5]);
   expect(await texelsAt(out, [ROW + 5])).not.toEqual(blank);
   expect(Object.keys((await ownersOf(out)).texels)).toEqual([`${ROW + 4}`, `${ROW + 5}`, 'base']);
+}, 60000);
+
+it('stopped between the maps and their record: the edited material, put back, is painted again', async () => {
+  const put = materialSnapshot();
+  const edited = (roughness: number): Asset =>
+    crate('sheets_edited', defineMaterial({ id: 'sheets_edited', roughness, row: 8 }));
+  try {
+    const out = await build([edited(0.2)]);
+    const row = await texelsAt(out, [ROW + 8]);
+    put();
+    const rough = edited(0.9);
+    await stoppedAfter('trim_sheet_orm.png', () => build([rough], [], out));
+    expect(await texelsAt(out, [ROW + 8])).not.toEqual(row);
+    put();
+    await build([edited(0.2)], [], out);
+    expect(await texelsAt(out, [ROW + 8])).toEqual(row);
+  } finally {
+    put();
+  }
 }, 60000);
 
 it("keeps another run's row as it is on disk, whether this run knows its material or an old one", async () => {

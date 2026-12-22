@@ -36,6 +36,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from jobs import GpuPolicy, JobQueue
+from plugins import _proc
 from plugins.base import CONTRACT, INPUT_FIELDS, Plugin
 from registry import HERE, RegistryError, discover, enable, load_profile
 
@@ -176,13 +177,20 @@ def create_app(
     return app
 
 
+class _CleanLog(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return _proc.without_credentials(super().format(record))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", type=Path, default=HERE / "profiles" / "dummy.toml")
     ap.add_argument("--host", default=None, help="default: [server] host or 127.0.0.1")
     ap.add_argument("--port", type=int, default=None, help="default: [server] port or 8190")
     a = ap.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO)
+    for handler in logging.getLogger().handlers:
+        handler.setFormatter(_CleanLog("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     try:
         profile = load_profile(a.profile)
         plugins = enable(profile, discover())

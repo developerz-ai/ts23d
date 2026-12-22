@@ -26,15 +26,31 @@ export function delta(spec: number, measured: number): string {
 export const within = (spec: number, measured: number): boolean =>
   Math.abs(measured - spec) / spec <= 0.02 + 1e-9;
 
-/** A web address: a `)` only with its `(` (`/wiki/Jupiter_(locomotive)`), no punctuation at the end. */
-const ADDRESS =
-  /(https?:\/\/(?:[^\s()]|\([^\s()]*\)|\((?![^\s()]*\)))*(?:[^\s().,;:]|\([^\s()]*\)))/;
+/** Length of the web address `s` starts with: a `)` belongs to it only with its `(`
+ *  (`/wiki/Jupiter_(locomotive)`), punctuation at its end does not. */
+function addressLength(s: string): number {
+  let [depth, end] = [0, 0];
+  for (; end < s.length && !/\s/.test(s[end] ?? ''); end++) {
+    if (s[end] === '(') depth++;
+    else if (s[end] === ')' && depth-- === 0) break;
+  }
+  while (/[().,;:]/.test(s[end - 1] ?? '') && !(s[end - 1] === ')' && depth <= 0)) end--;
+  return end;
+}
 
 /** Every web address in `text` becomes a link named by its host; the rest stays text. */
-export const linked = (text: string): Html =>
-  html`${text
-    .split(ADDRESS)
-    .map((part, i) => (i % 2 && URL.canParse(part) ? external(part, host(part)) : part))}`;
+export function linked(text: string): Html {
+  const parts: (string | Html)[] = [];
+  let from = 0;
+  for (const { index } of text.matchAll(/https?:\/\//g)) {
+    if (index < from) continue;
+    const href = text.slice(index, index + addressLength(text.slice(index)));
+    if (!URL.canParse(href)) continue;
+    parts.push(text.slice(from, index), external(href, host(href)));
+    from = index + href.length;
+  }
+  return html`${[...parts, text.slice(from)]}`;
+}
 
 export function measuresHtml(f: MediaFacts): Html {
   if (!f.measures.length) return EMPTY;
