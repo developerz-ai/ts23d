@@ -57,6 +57,8 @@ export interface TuskLook {
   /** Share of the whole tusk `path` covers (< 1: snapped off there, a jagged fracture). */
   readonly keep?: number;
   readonly ivory?: Vec3;
+  /** × how far up from the gum the grime reaches (default 1). */
+  readonly grime?: number;
   readonly tip?: Vec3;
   readonly stain?: Vec3;
 }
@@ -116,7 +118,7 @@ export function ivoryTusk(path: readonly Vec3[], look: TuskLook): Mesh {
     const past = (arc[i] ?? 0) - gumAt;
     // The grime: dark for a hair past where the lip lets go, then graded into the root's
     // yellow over a few millimetres.
-    const u = Math.min(1, Math.max(0, (past - GRIME.line) / GRIME.fade));
+    const u = Math.min(1, Math.max(0, (past / (look.grime ?? 1) - GRIME.line) / GRIME.fade));
     const k = u * u * (3 - 2 * u);
     const shaft = mix(
       mix(root, ivory, Math.min(1, Math.max(0, (t - lip) / 0.3))),
@@ -178,6 +180,8 @@ export function tusks(head: FaceHead, length: number, lod: number): { l: Mesh; r
     gum: 1 / 3,
     // (The lip wrapped round the base, `wrapTusks`, lets go about 6 mm past the gum share.)
     exit: -0.003 * head.scale,
+    // (Half the grime of one length hid behind that lip, and the tusk looked scrubbed.)
+    grime: 2.2,
     seg: lod === 0 ? 12 : 6,
     chip: lod === 0,
   };

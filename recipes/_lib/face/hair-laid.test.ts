@@ -4,11 +4,17 @@ import { expect, test } from 'bun:test';
 import { createRng, dmath, type Field, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
 import { ELF_BUST } from '../../elf_head/build.ts';
 import { elfCardHair } from '../../elf_head/hair.ts';
+import { CHARACTERS } from '../../face_demo/characters.ts';
 import { HUMAN_BUST } from '../../human_head/build.ts';
 import { humanCardHair } from '../../human_head/hair.ts';
+import { bustCards } from './bust.ts';
+import { hairSculpt } from './hair.ts';
 import { type CardHairStyle, styleCards } from './hair-cards.ts';
 import { laidDown } from './hair-laid.ts';
+import { faceHead } from './head.ts';
+import { LEFT } from './landmarks.ts';
 import { skullLandmarks, skullOf } from './skull.ts';
+import { torsoForm } from './torso-form.ts';
 
 /** A ball of 10 cm round the origin, and three points: on it, a little and far off it. */
 const ball: Field = (p) => dmath.hypot(p[0], p[1], p[2]) - 0.1;
@@ -68,6 +74,24 @@ test.each([
     const from = skullLandmarks(skullOf(bust.skull, bust.spec)).euryon[2] + 0.04;
     const [n, m] = [standing(near, 0, from), standing(mid, 1, from)];
     expect(m).toBeLessThan(1.15 * n);
+  },
+  120_000,
+);
+
+test.each(['human', 'elf', 'dwarf'] as const)(
+  'D1418: the locks of the %s of the race faces stand no higher at LOD1 than at LOD0',
+  (name) => {
+    const b = CHARACTERS[name];
+    const head = faceHead(b.character, createRng(1));
+    const form = torsoForm(head, b.character.race.body.shoulders, b.outfit.inset);
+    const from = head.map(LEFT.earTop)[2] + 0.08 * head.scale;
+    const [near, mid] = ([0, 1] as const).map((lod) => {
+      const hair = hairSculpt(head, b.hair, lod);
+      const style = hair && bustCards(head, b, hair, form, lod);
+      if (!style) throw new Error('no cards');
+      return standing(style, lod, from);
+    });
+    expect(mid).toBeLessThan(1.15 * (near ?? 0));
   },
   120_000,
 );

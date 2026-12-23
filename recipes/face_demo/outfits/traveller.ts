@@ -20,6 +20,7 @@ import {
   type Tailor,
   through,
 } from '../../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../../_lib/bust/drape/tarnish.ts';
 import { band, boss, cord, stitches } from '../../_lib/bust/drape/trim.ts';
 import { add, lerp, mul, type V } from '../../_lib/bust/kit.ts';
 
@@ -192,22 +193,27 @@ export const TRAVELLER: Outfit = {
       // The buckle on the strap.
       const c = strap(0.7);
       pieces.push({
-        mesh: boss(
-          faceOf(form, tunic, 0.004 * s),
-          c,
-          [
-            [0.0125 * s, 0],
-            [0.0125 * s, 0.0022 * s],
-            [0.0112 * s, 0.0034 * s],
-            [0.0085 * s, 0.0022 * s],
-            [0.0075 * s, 0.0018 * s],
-            [0.004 * s, 0.0034 * s],
-            [0, 0.0042 * s],
-          ],
-          t.pick([24, 12, 8]),
-          () => [0.75, 0.6, 0.32],
+        mesh: tarnished(
+          t,
+          'brass',
+          'brass',
+          boss(
+            faceOf(form, tunic, 0.004 * s),
+            c,
+            [
+              [0.0125 * s, 0],
+              [0.0125 * s, 0.0022 * s],
+              [0.0112 * s, 0.0034 * s],
+              [0.0085 * s, 0.0022 * s],
+              [0.0075 * s, 0.0018 * s],
+              [0.004 * s, 0.0034 * s],
+              [0, 0.0042 * s],
+            ],
+            t.pick([24, 12, 8]),
+            () => [0.75, 0.6, 0.32],
+          ),
         ),
-        strip: 'brass',
+        strip: OLD_METAL,
       });
     }
     return pieces;

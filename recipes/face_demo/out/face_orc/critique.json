@@ -1,7 +1,7 @@
 {
   "asset": "face_orc",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -34,10 +34,11 @@
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "The iron has no rust and the tusks no stain at the gum; the hide is darker in its folds and paler at its edges.",
+      "score": 5.8,
+      "reason": "The tusks are stained brown up from the gum and rust sits on the iron bosses (hero.png); the hide is darker in its folds and paler at its edges. The chain is nearly clean, and the leather has no cut or mend.",
       "fixes": [
-        "rust at the studs, grime where the strap rubs, a brown foot on each tusk"
+        "rust where the links rub",
+        "a cut and a stitched mend in the mantle"
       ]
     },
     "lod": {
@@ -56,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "8bb7cea61f1f19bd159eb5b3b151b8690a4e980d880847f1767c325989bfdf92",
-    "sheet.png": "9161698262b7ee23f3d5a3bfe8bb93aadf2af451cb989e5c69dd1288addbe3fd",
-    "raking.png": "9fa4da31ad6563ce4c2823b308fc6f9accc7c4805aff19bf20cfb12f01da0fe2",
-    "raking_detail.png": "1fe39411fac6dbb298ed6f24258e308622304e9e3e530570b880fbe431469686",
-    "lods.png": "a4dbc43c6a3d5837aa4d047a77bd7d5f76206f4fa2da7b58f2fc46712891999f",
+    "hero.png": "2fd68a2645523f2816eba27e16ca97e0ce0a68c04065b08d9c4dabed9255b2a1",
+    "sheet.png": "5cdf28153ed9f5d849c585d02646f3ca23180c0ce3ed19dfb33ef00d69344abc",
+    "raking.png": "8c4497312f4a3b3bda9e854af8814a07c375c9b21bfbb8f2150b0f89d787c2ea",
+    "raking_detail.png": "015cd86c510e543c00bff829cf2a280ba77954584ccc124535048b7a84582608",
+    "lods.png": "f08150530044f0d0f9ffbb2a9f8a28a7041584281c4f834260175ef26fa09136",
     "silhouette.png": "1359b206115cf4090f2b3b458b5e25221498ba2f40f217020dbe552b5c56380b",
-    "value.png": "19e03635f621487641b29a1339c88f51529492685cc9168dfede83ac5f9ba157",
-    "detail.png": "ef04f17debe892e0abbd13ff5daa3ad3a2999ea92fcb05f392592c35cb6ce910"
+    "value.png": "24ef0344538ed97788a8380c8ccd0d9d4648215a3ac415a09beb837c0980820d",
+    "detail.png": "db1a51dbe8670d727a080deff1a3c75504d870ecaee124c1fc0de3fc9c69dfa1"
   },
   "metrics": {
     "silhouette": [
@@ -86,20 +87,20 @@
         379,
         63
       ],
-      "focalShare": 0.34,
+      "focalShare": 0.343,
       "focalArea": 0.541,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.444
+          "share": 0.445
         },
         {
           "part": "skin",
-          "share": 0.34
+          "share": 0.343
         },
         {
           "part": "clothes",
-          "share": 0.122
+          "share": 0.117
         }
       ],
       "declared": [
@@ -112,11 +113,11 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.236,
+      "rise": 0.237,
       "bands": [
         0.258,
-        0.309,
-        0.416,
+        0.308,
+        0.415,
         0.422,
         0.437
       ]

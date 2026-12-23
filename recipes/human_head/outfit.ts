@@ -19,6 +19,7 @@ import {
   type Piece,
   type Tailor,
 } from '../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../_lib/bust/drape/tarnish.ts';
 import { band, boss, cord, stitches } from '../_lib/bust/drape/trim.ts';
 import { C } from '../_lib/bust/human/spec.ts';
 import { add, lerp, mul, type V } from '../_lib/bust/kit.ts';
@@ -197,19 +198,24 @@ export const HERO_OUTFIT: Outfit = {
     braid(onTunic, (u) => [0, 0.485 + 0.3 * u], 0.085, t.pick([44, 14, 4]), 0.0085);
     for (const v of [0.55, 0.65, 0.75])
       pieces.push({
-        mesh: boss(
-          faceOf(form, tunic, 0.0018 * s),
-          [0, v],
-          [
-            [0.0052, 0],
-            [0.005, 0.002],
-            [0.0034, 0.0036],
-            [0, 0.0043],
-          ].map(([r = 0, h = 0]) => [r * s, h * s] as const),
-          t.pick([12, 8, 5]),
-          () => C.brass,
+        mesh: tarnished(
+          t,
+          'button',
+          'brass',
+          boss(
+            faceOf(form, tunic, 0.0018 * s),
+            [0, v],
+            [
+              [0.0052, 0],
+              [0.005, 0.002],
+              [0.0034, 0.0036],
+              [0, 0.0043],
+            ].map(([r = 0, h = 0]) => [r * s, h * s] as const),
+            t.pick([12, 8, 5]),
+            () => C.brass,
+          ),
         ),
-        strip: 'brass',
+        strip: OLD_METAL,
       });
     // The mantle's hem, whipped in ochre a finger inside its front edges.
     const onMantle = faceOf(form, mantle);
@@ -251,24 +257,29 @@ export const HERO_OUTFIT: Outfit = {
       const seat: Chart = [k * deg(51), 0.255];
       const on = faceOf(form, mantle, 0.0004 * s);
       pieces.push({
-        mesh: boss(
-          on,
-          seat,
-          [
-            [0.0165, -0.002],
-            [0.0165, 0.0022],
-            [0.0152, 0.0036],
-            [0.0134, 0.0036],
-            [0.0124, 0.0021],
-            [0.0104, 0.0021],
-            [0.0084, 0.0044],
-            [0.0046, 0.0064],
-            [0, 0.007],
-          ].map(([r = 0, h = 0]) => [r * s, h * s] as const),
-          t.pick([30, 14, 8]),
-          (i) => mul(C.brass, i === 4 || i === 5 ? 0.5 : 1.15),
+        mesh: tarnished(
+          t,
+          'brooch',
+          'brass',
+          boss(
+            on,
+            seat,
+            [
+              [0.0165, -0.002],
+              [0.0165, 0.0022],
+              [0.0152, 0.0036],
+              [0.0134, 0.0036],
+              [0.0124, 0.0021],
+              [0.0104, 0.0021],
+              [0.0084, 0.0044],
+              [0.0046, 0.0064],
+              [0, 0.007],
+            ].map(([r = 0, h = 0]) => [r * s, h * s] as const),
+            t.pick([30, 14, 8]),
+            (i) => mul(C.brass, i === 4 || i === 5 ? 0.5 : 1.15),
+          ),
         ),
-        strip: 'brass',
+        strip: OLD_METAL,
       });
     }
     // The cord between them, in two swags.

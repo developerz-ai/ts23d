@@ -34,8 +34,8 @@
       ]
     },
     "wear": {
-      "score": 5.5,
-      "reason": "The cloak is bleached where it faces up and dirty at its foot, the shirt's neck is worn; brooch and stitching are new.",
+      "score": 5.8,
+      "reason": "The cloak is bleached where it faces up and dirty at its foot, the shirt's neck is worn and the brooch is dark in its groove; the stitching is new.",
       "fixes": [
         "a darker hem"
       ]
@@ -57,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "bcbe4d94c66c663a61a0589e097f5a1744f89cf68be28f33afce5afb8b45a3bf",
-    "sheet.png": "f2c387e3671616f4ab63665a9712f4060559096891cb1c5e3e51b6db740548da",
+    "hero.png": "ccdc9adcd7719bf05bd41c29712a03318c432c59e2ff16d8c9a52187c7be7661",
+    "sheet.png": "9dbe5854fea79a9fb4c56ed4555184179b592b8dce241ff101fcd7b921581991",
     "raking.png": "afa2ca93c2874ddbcd3a0c1f14133a5733450143b4d040b316fad01154747f8c",
     "raking_detail.png": "616961308612d5dd9f8892c140c71aef272cde0fcbcc65b5144d3c4ada1497f3",
-    "lods.png": "ca51300cb9fc5da3ef58d30ea55c2f89f9f0e7ee1d5035fecda2ef82a2f9a742",
+    "lods.png": "aac368b3302e1ddb3cd0fb4f6afb46a1a7f51aea004443be689b1360ff57836c",
     "silhouette.png": "ec21f973a0c47602a92b6632da5f7c5e596c15b4a25d6ba76d74c2e9b33670cc",
-    "value.png": "53e5222125d833e859ababc8584e7381799ae60122ee6f97f50419ac4809aacb",
-    "detail.png": "1a71870bad03abecaa7999c0bee6eaeb943cbe328206eb0e88818083df418d7b"
+    "value.png": "7d118294d5b4dea811c2a70e2c0f22f23bc30e10b183adc4ed7cf5ea13e32863",
+    "detail.png": "673c50abf97f3d1740457d3d443088efe04f64b64bb838ed17ed797b77bd12a9"
   },
   "metrics": {
     "silhouette": [
@@ -84,23 +84,23 @@
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        365,
-        326
+        330,
+        317
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "clothes",
-          "share": 0.577
+          "share": 0.631
         },
         {
           "part": "collar",
-          "share": 0.296
+          "share": 0.276
         },
         {
           "part": "head",
-          "share": 0.106
+          "share": 0.075
         }
       ],
       "declared": []

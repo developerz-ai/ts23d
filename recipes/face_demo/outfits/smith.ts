@@ -21,6 +21,7 @@ import {
   type Tailor,
   through,
 } from '../../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../../_lib/bust/drape/tarnish.ts';
 import { band, stitches, studs } from '../../_lib/bust/drape/trim.ts';
 import { mul, type V } from '../../_lib/bust/kit.ts';
 
@@ -62,7 +63,8 @@ export const SMITH: Outfit = {
         color: MADDER,
         dust: 0.22,
         soil: 0.5,
-        mud: 0.8,
+        mud: 0.3,
+        soot: 0.6,
         relief: 0.005 * s,
       }),
       size: t.pick([
@@ -84,7 +86,14 @@ export const SMITH: Outfit = {
           fold(s, [128, 0.06, 130, 0.18, 132, 0.3], 14, 2.2),
         ]),
       ),
-      color: dyed(t, 'yoke', { color: LEATHER, dust: 0.12, edge: 0.55, soil: 0.1, sweat: 0.8 }),
+      color: dyed(t, 'yoke', {
+        color: LEATHER,
+        dust: 0.12,
+        edge: 0.55,
+        soil: 0.1,
+        sweat: 0.8,
+        soot: 0.85,
+      }),
       size: t.pick([
         [112, 9],
         [50, 3],
@@ -104,17 +113,22 @@ export const SMITH: Outfit = {
     ];
     if (t.lod === 2) return pieces;
     pieces.push({
-      mesh: studs({
-        on: onYoke,
-        path: round(yokeBottom, -0.035),
-        closed: true,
-        n: 120,
-        r: 0.0036 * s,
-        step: 0.019 * s,
-        sides: t.pick([10, 4, 4]),
-        color: BRASS,
-      }),
-      strip: 'brass',
+      mesh: tarnished(
+        t,
+        'stud',
+        'brass',
+        studs({
+          on: onYoke,
+          path: round(yokeBottom, -0.035),
+          closed: true,
+          n: 120,
+          r: 0.0036 * s,
+          step: 0.019 * s,
+          sides: t.pick([10, 4, 4]),
+          color: BRASS,
+        }),
+      ),
+      strip: OLD_METAL,
     });
     // The rolled neck edge, whipped, and a tooled line inside the studs.
     pieces.push({
@@ -167,15 +181,20 @@ export const SMITH: Outfit = {
         strip: HIDE,
       });
       pieces.push({
-        mesh: buckle(faceOf(form, { lift: 0.0128 * s }), strap(0.7), {
-          turn: deg(90 - 9 * k),
-          long: 0.026 * s,
-          wide: 0.034 * s,
-          bar: 0.0021 * s,
-          sides: t.pick([6, 4, 3]),
-          color: BRASS,
-        }),
-        strip: 'brass',
+        mesh: tarnished(
+          t,
+          'buckle',
+          'brass',
+          buckle(faceOf(form, { lift: 0.0128 * s }), strap(0.7), {
+            turn: deg(90 - 9 * k),
+            long: 0.026 * s,
+            wide: 0.034 * s,
+            bar: 0.0021 * s,
+            sides: t.pick([6, 4, 3]),
+            color: BRASS,
+          }),
+        ),
+        strip: OLD_METAL,
       });
     }
     return pieces;
