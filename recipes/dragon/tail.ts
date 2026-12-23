@@ -1,5 +1,5 @@
 // Tail: a heavy, tapering skin that leaves the hips, sweeps down and curls left along the ground,
-// ending in a spade (a central blade and two swept-back flukes, pressed flat). Its own part,
+// ending in a spade (a central blade and two swept-back flukes, pressed flat; sculpted at LOD0). Its own part,
 // pivoted inside the body's tail stump so an engine (or the baked sway) can swish it. Built in
 // world space, then moved into the pivot's frame. Far LOD: a swept tube and three-sided blades.
 
@@ -10,6 +10,7 @@ import {
   type SculptEdit,
   sculptField,
   type Vec3,
+  weightedNormals,
 } from '@developerz.ai/ts23d';
 import { pointAt, resample, tangentAt, v3 } from '../_lib/creature/curve.ts';
 import { type HornOptions, horn, hornNodes } from '../_lib/creature/horn.ts';
@@ -70,16 +71,16 @@ function isSpade(p: Vec3): boolean {
 }
 
 /** Spade blades pressed flat (a 5 cm slab), as sculpt groups. */
-function spade(lod: number): SculptEdit[] {
+function spade(): SculptEdit[] {
   const tip = pointAt(tailPath(), 1);
-  return spadeSpecs([8, 5, 3][lod] ?? 3).map((o) => ({
+  return spadeSpecs(8).map((o) => ({
     group: [
       horn(o),
-      // A slab as thick as the coarse cell holds (7 cm at LOD0, 12 at LOD1).
+      // A slab as thick as the cell holds.
       {
         shape: 'roundBox',
         at: tip,
-        size: [2.4, 2.4, lod === 0 ? 0.07 : 0.12],
+        size: [2.4, 2.4, 0.07],
         op: 'intersect',
         round: 0.028,
       },
@@ -91,13 +92,34 @@ function spade(lod: number): SculptEdit[] {
 }
 
 export function tailEdits(lod: number): SculptEdit[] {
-  return [skin(tube(tailPath(), tailRadius), { blend: 0.1, color: C.flank }), ...spade(lod)];
+  // Cells of 12 cm round three blades off to a paddle: at LOD1 they are laid on as blades (`flatSpade`).
+  // (Nor do they hold the tail's thin end, which shrank from under its spines: it is a little stouter.)
+  const radius = (t: number): number =>
+    lod === 0 ? tailRadius(t) : Math.max(tailRadius(t) + 0.018, 0.08);
+  const tail = skin(tube(tailPath(), radius), { blend: 0.1, color: C.flank });
+  return lod === 0 ? [tail, ...spade()] : [tail];
 }
 
 /** What scales leave of their paint's light. */
 const SCALED = 0.85;
 
-/** Far LOD: the tail as a swept tube with three flat-ish blades. */
+/** Horn that is dragged through dust, as the near spade's paint comes out. */
+const DUSTY_HORN: Vec3 = [C.horn[0] * 0.62, C.horn[1] * 0.6, C.horn[2] * 0.62];
+
+/** The spade without a sculpt: each blade at its own full width, pressed flat about the tail's tip. */
+function flatSpade(segments: number, sides: number): Mesh {
+  const z = TIP[2];
+  const thin = 0.14;
+  const blades = merge(
+    spadeSpecs(segments).map((o) => skinTube(hornNodes(o), { sides, color: DUSTY_HORN })),
+  );
+  const positions = new Float32Array(blades.positions);
+  for (let v = 2; v < positions.length; v += 3) positions[v] = z + ((positions[v] ?? 0) - z) * thin;
+  // Pressed flat its faces look up and down: the round blade's normals would stand against them.
+  return weightedNormals({ ...blades, positions }, { hardAngle: 50 });
+}
+
+/** Far LOD: the tail as a swept tube with three flat blades. */
 function tailLowpoly(): Mesh {
   // Thirteen rings: with nine the far tail's S along the ground read as a kinked stick.
   const path = resample(tailPath(), 13);
@@ -114,15 +136,7 @@ function tailLowpoly(): Mesh {
     // Near, the seams between its scales and their own shade lie over this.
     colors.set([c[0] * SCALED, c[1] * SCALED, c[2] * SCALED], v);
   }
-  return merge([
-    { ...tube, colors },
-    ...spadeSpecs(2).map((o) =>
-      skinTube(
-        hornNodes(o).map((nd) => ({ ...nd, r: Math.min(nd.r, 0.04) })),
-        { sides: 3, color: C.horn },
-      ),
-    ),
-  ]);
+  return merge([{ ...tube, colors }, flatSpade(2, 3)]);
 }
 
 /** Tail mesh in the pivot's frame (pivot = TAIL_PIVOT). */
@@ -148,7 +162,8 @@ export function tailMesh(lod: 0 | 1 | 2): Mesh {
     paint: tailPaint(),
     ...(lod === 0 ? { relief: tailRelief() } : {}),
   });
-  return merge([toPivot(hide(main.mesh)), spineMesh(lod, 'tail')]);
+  const tail = lod === 1 ? merge([main.mesh, flatSpade(5, 6)]) : main.mesh;
+  return merge([toPivot(hide(tail)), spineMesh(lod, 'tail')]);
 }
 
 /** Tail tip in world space (for checks and sockets). */

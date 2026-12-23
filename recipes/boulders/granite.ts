@@ -1,24 +1,20 @@
-// The boulders' two materials, both near-white (vertex colour sets the tone) and isotropic, so that
-// ribbons of them can lie anywhere (ribbon-uv.ts). Granite at its own grain: black mica, grey quartz
-// and pale feldspar crystals 1–2 cm across, as coarse as granite gets, so that one still covers a
-// texel. (Painted 3–8 cm across, on a row of 1.2 m, they read as spots on dough.) Whatever is larger
-// (lichen, stains, breaks) is vertex colour or geometry. Grus: the coarse sand granite rots into, with
-// its own pebbles. (The library's `sand` strip is wind ripples and read as planks; its `soil` is loam,
-// far darker than granite ground.)
+// The boulders' two materials, both near-white (vertex colour sets the tone) and isotropic, so that ribbons
+// of them can lie anywhere (ribbon-uv.ts). Granite here is only the stone's own fine grain, a texel to a
+// crystal: a ribbon is a hand wide and lies anywhere on the row, so whatever on it one can follow with the eye
+// is cut off straight where the next begins. The crystals one sees lie on the stone (crystals.ts); lichen,
+// stains, washes, pits and breaks are vertex colour or geometry. Grus: the coarse sand granite rots into, with
+// its own pebbles. (The library's `sand` strip is wind ripples and read as planks; its `soil` is loam, far
+// darker than granite ground.)
 
 import { defineMaterial, tex } from '@developerz.ai/ts23d';
 
 /** Metres of rock one row of granite stands for: a texel is 1 cm. */
 export const GRAIN = 0.32;
 
-/** The crystals, each one mineral: the darkest tenth mica, the next third quartz, the rest feldspar. */
-const crystal = tex.cells({ size: 0.017, jitter: 1, out: 'id', seed: 43 });
+/** Grains, each one mineral and one texel: the darkest tenth mica, the next third quartz, the rest feldspar. */
+const crystal = tex.cells({ size: 0.011, jitter: 1, out: 'id', seed: 43 });
 const mica = crystal.smoothstep(0.13, 0.05);
 const quartz = crystal.smoothstep(0.42, 0.36);
-/** Weathering: rain-washed patches and the pits crystals fell out of. */
-const wash = tex.noise({ size: 0.19, octaves: 3, seed: 44 });
-const pit = tex.cells({ size: 0.11, jitter: 1, out: 'f1', seed: 42 }).smoothstep(0.24, 0.1);
-const height = wash.mul(0.45).add(crystal.mul(0.3)).add(pit.invert().mul(0.25)).clamp();
 
 export const GRANITE = defineMaterial({
   id: 'boulder_granite',
@@ -28,21 +24,18 @@ export const GRANITE = defineMaterial({
   spanMetres: 64 * GRAIN,
   roughness: 0.8,
   graph: tex.material({
-    height,
-    depth: 0.008,
+    height: crystal,
+    depth: 0.0025,
     albedo: mica
-      // Paler than mica is: at a texel a crystal, black ones clump into camouflage.
-      .remap(1, 0.7)
-      .mul(quartz.remap(1, 0.88))
-      .mul(crystal.remap(0.9, 1.04))
-      .mul(wash.remap(0.8, 1.06))
-      .mul(pit.remap(1, 0.87))
+      .remap(1, 0.86)
+      .mul(quartz.remap(1, 0.95))
+      .mul(crystal.remap(0.93, 1.03))
       .clamp(0, 1),
     // Quartz glints a little smoother than the weathered feldspar.
     roughness: quartz.remap(0.86, 0.6),
   }),
   description:
-    'Weathered granite at life size: mica, quartz and feldspar crystals; near-white, tinted.',
+    'Weathered granite: the fine grain of mica, quartz and feldspar; near-white, tinted.',
   sources: ['https://en.wikipedia.org/wiki/Granite'],
 });
 

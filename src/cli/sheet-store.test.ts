@@ -17,7 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DEFAULT_SHEET, type SheetRecipe } from '../material/index.ts';
-import type { Pngs } from './sheet-file.ts';
+import { type Pngs, pack, sha256 } from './sheet-file.ts';
 import { type SheetStore, sheetStore } from './sheet-store.ts';
 
 const root = await mkdtemp(join(tmpdir(), 't3d-sheets-'));
@@ -85,6 +85,22 @@ describe('sheetStore', () => {
         undefined,
         undefined,
       ]);
+  });
+
+  it('never finds a sheet kept as painted, before rows were raised, by the very same painter', async () => {
+    const hash = (x: unknown): string => sha256(JSON.stringify(x)).slice(0, 32);
+    const name = (kind: number): string =>
+      `${hash([kind, 'painter-1', recipe.seed, 512])}-${hash([...row('a')])}.sheet`;
+    await Bun.write(join(dir, name(1)), pack(name(1), 'base', pngs(1)));
+    const now = await store();
+    expect([await now.find(row('a')), await now.near(), await now.base()]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // The same file under the number of today is one: the name above is how they were called.
+    await Bun.write(join(dir, name(2)), pack(name(2), 'base', pngs(2)));
+    expect(await now.find(row('a'))).toEqual(pngs(2));
   });
 
   it('a damaged, cut, edited or foreign file is a miss that stays as it is; deleting it repairs that', async () => {

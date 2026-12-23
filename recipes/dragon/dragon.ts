@@ -20,6 +20,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { bodyMesh, flankLine } from './body.ts';
+import { brokenScales } from './broken-scales.ts';
 import { dragonCreases } from './creases.ts';
 import { eyeMesh, GAZE_YAW } from './eyes.ts';
 import { brokenTip, tornEdge, worn } from './field.ts';
@@ -74,7 +75,8 @@ export const dragon = defineAsset({
   budget: { triangles: [150000, 30000, 4000] },
   // Sculpted anatomy the connections seam check must not flag (creases.ts says why, per region).
   creases: dragonCreases().map((c) => ({ ...c, at: posePoint(c.at, familyOf(c.part)) })),
-  glow: [{ parts: ['eye_l', 'eye_r'], color: hex('#ffb020'), strength: 1.2 }],
+  // A gleam: a glow lights the slit pupil as well, and at 1.2 the eye was a flat yellow disc.
+  glow: [{ parts: ['eye_l', 'eye_r'], color: hex('#ffb020'), strength: 0.18 }],
   // The raked, burnt right flank and the soot-blackened jaw to the lens; low, so the neck rises.
   hero: { azDeg: -42, elDeg: 9 },
   // Roughness split: wet corneas; polished keratin on the main horns; the scaled hide stays
@@ -87,7 +89,9 @@ export const dragon = defineAsset({
     const lod = ctx.lod;
     const far = lod === 2;
     const { body, sockets } = bodyMesh(lod);
-    ctx.part('body', posed(body, 'body', far));
+    const hide = posed(body, 'body', far);
+    ctx.part('body', hide);
+    if (lod !== 2) ctx.part('broken_scales', brokenScales(hide, lod));
     ctx.part('shoulder_l', posed(sockets[0], 'rigid', far));
     ctx.part('shoulder_r', posed(sockets[1], 'rigid', far));
     const head = headMeshes(lod);
@@ -103,7 +107,9 @@ export const dragon = defineAsset({
         connect: { as: 'welded', to: 'head' },
       });
       // The right horn lost its last half in a fight; the left one is chipped at the tip.
-      const horn = brokenTip(head.horns[i], mainHornSocket(side).at, side === -1 ? 0.5 : 0.84);
+      // One snapped, one whole: with its point cut off too, the whole one ended in a hollow rim.
+      const whole = head.horns[i];
+      const horn = side === -1 ? brokenTip(whole, mainHornSocket(side).at, 0.5) : whole;
       ctx.part(`horn_${s}`, posed(horn, 'head', far), { finish: 'keratin' });
       const socket = mainHornSocket(side);
       ctx.joint(`horn_${s}_root`, {

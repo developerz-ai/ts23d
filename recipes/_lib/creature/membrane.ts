@@ -8,6 +8,7 @@ import {
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   type StripId,
   stripRect,
   type Vec3,
@@ -125,5 +126,5 @@ export function membrane(o: MembraneOptions): Mesh {
     const ids = q.map((p) => b.vertex({ p, n, uv: uv(i0, j0), color: c }));
     b.quad(ids[0] ?? 0, ids[3] ?? 0, ids[2] ?? 0, ids[1] ?? 0);
   }
-  return b.build();
+  return mappedOnto(b.build(), o.strip ?? 'leather');
 }

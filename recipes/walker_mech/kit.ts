@@ -29,7 +29,7 @@ export const COLOR = {
 } as const;
 
 /** What shows where the paint has gone. */
-const PRIMER: Vec3 = [0.3, 0.28, 0.26];
+export const PRIMER: Vec3 = [0.3, 0.28, 0.26];
 
 const TURN = Math.PI * 2;
 
@@ -41,7 +41,8 @@ export function boxed(p: Vec3, n: Vec3): Vec2 {
 }
 
 export interface Coat {
-  readonly color: Vec3;
+  /** One paint for the whole piece; left out, the piece keeps the colours it has. */
+  readonly color?: Vec3;
   readonly lod: Lod;
   readonly board?: Board;
   readonly hardAngle?: number;
@@ -66,9 +67,17 @@ export const grimy =
   (p: Vec3, n: Vec3): number => {
     const t = Math.min(1, Math.max(0, (p[2] + base) / top));
     const splash = strength * (1 - t) * (1 - t) * (0.35 + 1.3 * patchy(p, 0.17, 61));
-    const dust = n[2] > 0.6 ? 0.1 + 0.16 * patchy(p, 0.3, 62) : 0;
+    const dust = n[2] > 0.6 ? 0.14 + 0.32 * patchy(p, 0.3, 62) : 0;
     return Math.min(0.92, Math.max(splash, dust));
   };
+
+/** Paint that has looked at the sun for years: paler and less of a colour, dark paint hardly. */
+function bleached(c: Vec3, much: number): Vec3 {
+  const grey = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const fade = (v: number): number =>
+    Math.min(1, (v + (grey - v) * 0.6 * much) * (1 + 0.45 * much));
+  return [fade(c[0]), fade(c[1]), fade(c[2])];
+}
 
 /** Puts paint on: texture at true scale, wear on the bevels, dirt over it, light led by big faces. */
 export function coat(mesh: Mesh, o: Coat): Mesh {
@@ -80,8 +89,11 @@ export function coat(mesh: Mesh, o: Coat): Mesh {
     // A bevel is the only flat face on these pieces that looks two ways at once.
     const slant = Math.max(Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2]));
     const bare = o.worn && slant > 0.68 && slant < 0.74 && patchy(p, 0.11, 63) < o.worn ? 0.6 : 0;
+    const color = o.color ?? read(mesh.colors, i);
+    const sun = !o.board && n[2] > 0.75 ? 0.4 + 0.5 * patchy(p, 0.4, 64) : 0;
+    const faded = sun ? bleached(color, sun) : color;
     for (let c = 0; c < 3; c++) {
-      const paint = (o.color[c] ?? 0) * (1 - bare) + (PRIMER[c] ?? 0) * bare;
+      const paint = (faded[c] ?? 0) * (1 - bare) + (PRIMER[c] ?? 0) * bare;
       colors[i + c] = Math.min(1, paint * (1 - dirt) + (COLOR.mud[c] ?? 0) * dirt);
     }
   }
@@ -135,10 +147,8 @@ export interface PlateSpec extends Coat {
 
 /** The bare shape of a plate, no paint: panes of glass are cut with it too. */
 export function cutout(
-  o: Pick<
-    PlateSpec,
-    'outline' | 'thick' | 'y' | 'holes' | 'windows' | 'bevel' | 'lod' | 'color'
-  > & {
+  o: Pick<PlateSpec, 'outline' | 'thick' | 'y' | 'holes' | 'windows' | 'bevel' | 'lod'> & {
+    readonly color: Vec3;
     readonly strip?: StripId;
   },
 ): Mesh {

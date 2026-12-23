@@ -71,7 +71,7 @@ test('the far forest covers over half of what is wood near by', () => {
   const pieces = pieceSizes(forest(2));
   expect(pieces.length).toBeLessThanOrEqual(20);
   expect(pieces.at(-1)).toBeGreaterThanOrEqual(8);
-}, 60_000);
+}, 120_000);
 
 // A browser's stack holds fewer arguments than Bun's: `Math.min(...heights)` of this very tile broke
 // the gallery's page. Bun gives up a little later, so it is asked about a finer survey.

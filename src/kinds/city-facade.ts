@@ -154,14 +154,22 @@ function offsetRing(ring: readonly Vec2[], d: number): Vec2[] {
   });
 }
 
+/** Storeys to a band of a far wall: more, and one brick of it is as large as a door. */
+const FAR_STOREYS = 3;
+
 /**
  * The body's walls from z = 0 up `height`: one face per edge, courses continuing round the
  * corners, plus the footprint as a floor facing down, edge to edge with the walls, so a body lifted
- * off the ground is closed from below. `vMetres`: true scale at LOD0, a storey at LOD1, the whole wall at LOD2.
+ * off the ground is closed from below. One band of the strip is at true scale at LOD0, a storey high at LOD1
+ * and about three storeys at LOD2 (a wall against a neighbour: all of it), enlarged both ways alike.
  */
 export function cityWalls(p: CityBuildingPlan, height: number, strip: StripId, lod: Lod): Mesh {
   const faces: Mesh[] = [];
   let run = 0;
+  // Whole bands only, so that a wall costs no more triangles than it shows rows.
+  const far = (i: number): number =>
+    (height + PROUD) /
+    (p.party[i] ? 1 : Math.max(1, Math.round(height / (FAR_STOREYS * p.floorHeight))));
   p.ring.forEach((a, i) => {
     const b = p.ring[(i + 1) % p.ring.length] ?? a;
     const len = dmath.hypot(b[0] - a[0], b[1] - a[1]);
@@ -174,7 +182,8 @@ export function cityWalls(p: CityBuildingPlan, height: number, strip: StripId, l
         color: p.wall,
         strip,
         uOffset: run,
-        ...(lod === 2 ? { vMetres: height + PROUD } : lod === 1 ? { vMetres: p.floorHeight } : {}),
+        even: true,
+        ...(lod === 2 ? { vMetres: far(i) } : lod === 1 ? { vMetres: p.floorHeight } : {}),
       }),
     );
     run += len;

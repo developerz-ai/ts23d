@@ -5,83 +5,86 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Half Dome is recognisable in the outline: the dome, the sheared face and the shoulder toward Tenaya Canyon.",
+      "reason": "The dome with its steep side, the shoulder below it and the trench of the valley give Yosemite away in the outline. The far outline keeps 0.98.",
       "fixes": [
-        "z14 elevation tiles would sharpen the lip of the face"
+        "sharpen the lip of the north-west face with finer elevation tiles"
       ]
     },
     "proportions": {
       "score": 8.5,
-      "reason": "Measured USGS elevation; the survey's summit matches Wikidata within 0.2 m, the mesh within 3 m (1,822 m tall against 1,825).",
+      "reason": "The heights are measured, 4 km by 4 km and 1.8 km tall, and the trees stand at a believable size against the walls.",
       "fixes": [
-        "z14 tiles for the north-west face"
+        "finer elevation tiles for the summit"
       ]
     },
     "materials": {
       "score": 7.5,
-      "reason": "Pale granite, mottled and sharp on the walls now, against dark forest and dry meadows.",
+      "reason": "Grey granite with streaks, dark woods, yellow meadows and a green river separate well, and the cut faces look like sawn rock. The river is one flat painted ribbon.",
       "fixes": [
-        "more contrast between fresh and weathered sheets"
+        "sandbars and a change of tone along the river"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Half Dome and its shoulder read at once and the walls hold their grain; the face is stepped by the survey's 15 m spacing.",
+      "reason": "Thousands of single trees, ribs in the walls and a soil line along the cut carry the hero. The great north-west face is a rounded slope with a soft lip, where the real one is a cliff cut clean.",
       "fixes": [
-        "z14 survey tiles for the face"
+        "finer elevation tiles for that face",
+        "a crisp edge along its lip"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Streaks, talus and dry meadows tell the season. Colour follows slope only, so some bare granite reads as forest.",
+      "reason": "Streaks down the walls, dry meadows and bare ledges tell the season and the ice. There is no pale fan of fallen rock at the foot of the walls.",
       "fixes": [
-        "open land-cover data"
+        "talus fans under the big walls"
       ]
     },
     "lod": {
-      "score": 7.6,
-      "reason": "The far valley keeps its woods as one bumpy cover, its meadows and its grey walls. Small clearings have closed, and the cover is a shade darker than near.",
+      "score": 6.5,
+      "reason": "At LOD2 the woods become dark slabs with straight edges and visible sides, like cut felt, most meadows on the right close up, and the cut rock changes from level courses to upright pinstripes (lods.png). LOD1 is all but the same as the near model, and relief, river and wall colour hold to the end.",
       "fixes": [
-        "keep the clearings under the walls"
+        "feather the edges of the far woods down to the ground",
+        "keep the larger meadows open",
+        "use the near rock mapping on the far cut faces"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 145k/39k/3.5k inside the terrain band, one draw.",
+      "reason": "No QA findings; 146k / 40k / 3.9k triangles for 16 square kilometres.",
       "fixes": [
-        "share vertices along the wall contacts at LOD2"
+        "fewer triangles on the flat cut faces and more in the great wall"
       ]
     }
   },
   "renders": {
-    "hero.png": "e134c22fecf047b8696019d6f8f76a58a89438f67687c53406db9109093547d5",
-    "sheet.png": "a406980b53290150a0771aae006b2d95945bb5b661a6ff9ffbd41d045adca056",
-    "raking.png": "0b9f66d867848f0e668e881d03bb073025d8f24a84e7540362647cead78d323b",
-    "raking_detail.png": "eb5f89b4bdae505da91ae6c9d1e00f1b87cfa3b59592af676f7eca27ec5a7301",
-    "lods.png": "ef6c7a0b96a5120655c9aca95dba09fe2b95775d70ab194bef76d19e46d6bbe2",
-    "silhouette.png": "a0839ce69b6d2a26e2f20403a8e716b12ba966d9a0893692ad2f200917aba537",
-    "value.png": "3ae22ef99c0bcde6fd5f983f4023bb286f38e01273f3a270282a893415bb35a7",
-    "detail.png": "3bee64e2408f199548ac372d64b77d5bd90e12c4d3286e14e4c967fe5727777e"
+    "hero.png": "f5e0037e8c4a039f83c9deeda50a8a75c5b84cb4cb0c86293dd8430c4d0b0526",
+    "sheet.png": "dc5ffb8ab519a665fac104e6929b718f02af7b975b8e2ef14c06a44db7f0090f",
+    "raking.png": "f2f3462eaf98e34269ba07addf59c9b5f24d7f04bf8e340c4a3730baae638218",
+    "raking_detail.png": "7250d2b5dc60796cc590cb5d52690388c7647a9992a28c6fdff3255c108d6846",
+    "lods.png": "b195b497814557b74c192dfa8ce5163c614d644d55496cde1b0032c1b9fd62a7",
+    "silhouette.png": "06df2245f5164f434ed7e5968f2c05d590c88e7a4d2dda0653dc8377a015becd",
+    "value.png": "170f7089ba1a789d0ce2677ca25c314c498f759eecb77ac9b39ad9a57bfa5d70",
+    "detail.png": "8f6294944c16244ed569da7dbce0813a5702a98caee28bc95fd30a58ed96944f"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.986
+        "iou": 0.987
       },
       {
         "view": "side",
-        "iou": 0.978
+        "iou": 0.979
       },
       {
         "view": "3/4",
-        "iou": 0.987
+        "iou": 0.988
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        399,
+        400,
         280
       ],
       "focalShare": 0,
@@ -89,27 +92,23 @@
       "top": [
         {
           "part": "terrain",
-          "share": 0.779
+          "share": 0.781
         },
         {
           "part": "forest",
-          "share": 0.22
-        },
-        {
-          "part": "river",
-          "share": 0.001
+          "share": 0.219
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.375,
-      "spread": 0.789,
+      "share": 0.379,
+      "spread": 0.788,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0,
-      "straightShare": 0.726,
+      "straightShare": 0.721,
       "taper": 0.646,
       "shape": "stable"
     }

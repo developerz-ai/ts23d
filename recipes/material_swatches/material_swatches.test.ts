@@ -12,6 +12,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
+import { drawnOut } from '../_lib/surface/drawn.ts';
 import {
   CAP,
   FAMILIES,
@@ -154,5 +155,18 @@ describe('the sample wall', () => {
         }
       }
     }
+  });
+});
+
+// Far, one band of a strip lay over a sample's whole height: gravel turned into blades of grass.
+describe('the samples from afar', () => {
+  const far = partsAt(2);
+  // The caps, a tenth of a sample at most, run together to a point.
+  const CAPS = 0.12;
+  it('no strip is drawn out up its sample', () => {
+    const shares = STRIPS.map(
+      (id) => [id, drawnOut(mesh(`strip_${id}`, far), [id]).share] as const,
+    );
+    expect(shares.filter(([, share]) => !(share < CAPS))).toEqual([]);
   });
 });

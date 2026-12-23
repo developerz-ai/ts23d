@@ -92,14 +92,12 @@ describe('two veins on flat rock', () => {
       return other === 2 ? q[1] - at : q[0];
     },
   });
-  const bands = (on: Mesh, at: number, width: number, scrap: number, most?: number): Mesh =>
+  const bands = (on: Mesh, at: number, width: number, scrap: number): Mesh =>
     veinBands(on, cracks(at), createRng(1), {
       width,
       lift: 0.01,
       split: 9,
       scrap,
-      ...(most === undefined ? {} : { most }),
-      lens: [0, 0, 1],
       out: () => [0, 0, 1],
       tint: () => [1, 1, 1],
     });
@@ -118,9 +116,9 @@ describe('two veins on flat rock', () => {
     }
     return n;
   };
-  it('are drawn once where they cross, far off too', () => {
-    // Failure first: the far mesh drew both whole, at one height, and their grain flickered.
-    const m = bands(rock, 0.1, 0.1, 1e-3, 200);
+  it('are drawn once where they cross', () => {
+    // Failure first: both were drawn whole, at one height, and their grain flickered.
+    const m = bands(rock, 0.1, 0.1, 1e-3);
     // Both are there: the one along X, and the one along Y up to it.
     expect(over(m, -0.71, 0.113)).toBe(1);
     expect(over(m, 0.013, -0.71)).toBe(1);
@@ -129,10 +127,6 @@ describe('two veins on flat rock', () => {
       for (let y = -0.997; y < 1; y += 0.02) most = Math.max(most, over(m, x, y));
     expect(most).toBe(1);
     expect(over(m, 0.013, 0.113)).toBe(1);
-  });
-  it('are not drawn at all when no triangle is left for them', () => {
-    expect(bands(rock, 0.1, 0.1, 1e-3, 200).indices.length).toBeGreaterThan(0);
-    for (const none of [0, -30]) expect(bands(rock, 0.1, 0.1, 1e-3, none).indices.length).toBe(0);
   });
   it('leave their ground to each other where one is too small to draw', () => {
     // The first vein crosses only the triangle's very tip: less ore than is worth a triangle.

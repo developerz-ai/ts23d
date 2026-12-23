@@ -10,6 +10,7 @@ import {
   dmath,
   hex,
   type Mesh,
+  mappedOnto,
   stripRect,
   tex,
   type Vec3,
@@ -70,7 +71,7 @@ export function pinLoftUv(
     uvs[v * 2] = u;
     uvs[v * 2 + 1] = w;
   }
-  return { ...mesh, uvs };
+  return mappedOnto({ ...mesh, uvs }, SCALE_STRIP);
 }
 
 /** Pin a whole mesh at one ramp point (eyes, tongue). */
@@ -78,7 +79,7 @@ export function pinUv(mesh: Mesh, t: number): Mesh {
   const [u, v] = scaleUv(t);
   const uvs = new Float32Array(mesh.uvs.length);
   for (let i = 0; i < uvs.length; i += 2) [uvs[i], uvs[i + 1]] = [u, v];
-  return { ...mesh, uvs };
+  return mappedOnto({ ...mesh, uvs }, SCALE_STRIP);
 }
 
 /** Milky, papery grey of old skin lifting off the new one: the pattern ghosts through it. */
@@ -109,6 +110,11 @@ const shedField = (s: number, a: number): number => {
 const shedOf = (f: number): number => smooth(0.35, 0.6, f);
 /** The torn rim of the lifted skin, just outside the patch: 0..1. */
 const rimOf = (f: number): number => gauss(f - 0.31, 0.035) * smooth(0.15, 0.25, f);
+/** How far the old skin has come away: its edge curls up first, 0..1. */
+export const curlAt = (s: number, a: number): number => {
+  const f = shedField(s, a);
+  return smooth(0.3, 0.42, f) * (1 - smooth(0.5, 0.75, f));
+};
 /** Centre of the pre-shed patch along the body, metres from the snout: the top turn's near side. */
 export const SHED_AT = 1.56;
 
@@ -124,6 +130,25 @@ export function scarAt(s: number, a: number): number {
 }
 /** Where the scar crosses the dorsal ridge, metres from the snout: the top turn, in the hero's view. */
 export const SCAR_AT = 1.84;
+
+/**
+ * Where a rat snake it swallowed bit back, on the front of the raised body: one line healed pale, slanting
+ * down over ten belly plates. `across` runs -1..1 over a plate; -1..1 off the line, 0 on it, null clear of it.
+ */
+export function woundAt(s: number, across: number): number | null {
+  const down = (s - WOUND.from) / (WOUND.to - WOUND.from);
+  if (down < 0 || down > 1) return null;
+  // Slanting, and never quite straight: it was torn, not cut.
+  const line = -0.42 + 0.86 * down + 0.05 * dmath.sin(down * 17);
+  const half = WOUND.half * Math.sqrt(dmath.sin(Math.PI * down));
+  const off = (across - line) / Math.max(1e-3, half);
+  return Math.abs(off) > 1 ? null : off;
+}
+/** From and to, metres from the snout (under the hood, on the widest plates), and its half width in
+ *  shares of a plate's. */
+export const WOUND = { from: 0.285, to: 0.435, half: 0.15 } as const;
+/** Scar skin, and the brown edge it is drawn in from. */
+export const WOUND_TINT: readonly [Vec3, Vec3] = [hex('#ecd0b8'), hex('#96654d')];
 
 /** Scuffs on the tail's ventral scutes, worn by dragging over rock: 0..1. */
 export const scuffAt = (s: number, k: number): number =>
@@ -152,8 +177,9 @@ export const dusted = (c: Vec3, s: number, a: number): Vec3 =>
  *  scutes and LOD2 take `dusted` alone: a small mark sampled on a coarse face paints all of it. */
 export function marked(c: Vec3, s: number, a: number): Vec3 {
   const f = shedField(s, a);
-  // The bands ghost through the milky old skin (at 0.18 the patch hid the near turn's bands).
-  const clouded = mixRgb(c, mixRgb(SHED_TINT, c, 0.45), shedOf(f) * 0.92);
+  // The bands ghost through the milky old skin (at 0.18 the patch hid the near turn's bands; at 0.45
+  // it was taken for the shine of the scales beside it).
+  const clouded = mixRgb(c, mixRgb(SHED_TINT, c, 0.27), shedOf(f) * 0.95);
   const rimmed = mixRgb(clouded, SHED_RIM, rimOf(f) * 0.8);
   return dusted(mixRgb(rimmed, SCAR_TINT, scarAt(s, a) * 0.9), s, a);
 }

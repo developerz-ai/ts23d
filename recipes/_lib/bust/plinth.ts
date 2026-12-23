@@ -34,9 +34,12 @@ export function plinth(
     [r * 0.74, top],
     [0, top],
   ];
+  // (LOD1 does without the mouldings' second edges, a millimetre or two each: its triangles are the
+  // face's.)
+  const mid = profile.filter((_, i) => ![2, 4, 6, 9].includes(i));
   return lathe({
-    profile: ctx.lod === 2 ? far : profile,
-    segments: ctx.pick([64, 26, 8]),
+    profile: ctx.pick([profile, mid, far]),
+    segments: ctx.pick([64, 24, 8]),
     color: o.color,
     strip: o.strip ?? 'stone',
   });

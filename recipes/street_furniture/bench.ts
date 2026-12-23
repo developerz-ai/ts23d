@@ -5,6 +5,7 @@ import {
   type BuildContext,
   box,
   cylinder,
+  dmath,
   type Mesh,
   merge,
   place,
@@ -42,6 +43,8 @@ const trace = (s: string): Vec2[] =>
     return at(x, y);
   });
 
+/** The stretcher's hub, where the tie rod goes through. */
+const HUB_X = at(765, 0)[0];
 /** Leg silhouette: seat rail, back stay, rear leg and foot, stretcher, front foot and leg. */
 const OUTLINE = trace(
   '513,562 556,562 600,565 645,579 700,594 760,605 820,612 890,614 940,611 976,602 972,568 ' +
@@ -238,25 +241,47 @@ export function bench(ctx: BuildContext): void {
           );
     }
   }
-  if (!far)
-    steel.push(
-      place(
-        turned({
-          profile: [
-            [0.3125 * IN, -BENCH.legs / 2],
-            [0.3125 * IN, BENCH.legs / 2],
-          ],
-          segments: ctx.pick([10, 6, 4]),
-          color: ROD,
-          strip: 'steel_galvanised',
-        }),
-        { at: [at(765, 0)[0], 0, BENCH.rodZ], roll: Math.PI / 2 },
-      ),
-    );
-  ctx.part('legs', wear(merge(iron), { dust: 0.3, splash: 0.1, splashStrength: 0.35 }));
+  steel.push(
+    place(
+      turned({
+        profile: [
+          [0.3125 * IN, -BENCH.legs / 2],
+          [0.3125 * IN, BENCH.legs / 2],
+        ],
+        segments: ctx.pick([10, 6, 4]),
+        color: ROD,
+        // Smooth: a galvanised strip's crystals are as wide as the rod, and cut it into light and dark pieces.
+        strip: ENAMEL,
+      }),
+      { at: [at(765, 0)[0], 0, BENCH.rodZ], roll: Math.PI / 2 },
+    ),
+  );
+  // Heels scrape the front legs; the stretcher's hub and the seat's flanges hold water.
+  const [heel] = at(520, 0);
+  ctx.part(
+    'legs',
+    wear(merge(iron), {
+      dust: 0.34,
+      splash: 0.12,
+      splashStrength: 0.4,
+      rust: 0.7,
+      rustTop: 0.1,
+      bare: (p) => (p[0] > heel - 0.012 && p[2] > 0.07 && p[2] < 0.3 ? 0.85 : 0),
+      stain: (p) => 0.8 * Math.max(0, 1 - dmath.hypot(p[0] - HUB_X, p[2] - BENCH.rodZ) / 0.05),
+    }),
+  );
   if (feet.length > 0)
-    ctx.part('feet', wear(merge(feet), { dust: 0.4, splash: 0.05, splashStrength: 0.4 }));
-  if (steel.length > 0) ctx.part('fixings', merge(steel));
+    ctx.part(
+      'feet',
+      wear(merge(feet), {
+        dust: 0.4,
+        splash: 0.05,
+        splashStrength: 0.4,
+        rust: 0.85,
+        rustTop: 0.03,
+      }),
+    );
+  ctx.part('fixings', merge(steel));
   SLATS.forEach((s, k) => {
     const m = toneSlat(slat(k, ctx.pick([0.003, 0, 0])), tones.range(0.84, 1));
     ctx.part(`slat_${k}`, seat(m, s));

@@ -123,7 +123,8 @@ export function headPaint(lod: number): (p: Vec3, c: Vec3) => Vec3 {
     const w = faceWhite(p);
     col = mixRgb(col, C.orangePale, smoothstep(0, 0.5, w) * 0.5);
     col = mixRgb(col, C.white, smoothstep(0.3, 1, w));
-    col = mixRgb(col, C.stripe, faceStripes(p, lod));
+    // (Far, a corner of the mesh stands for four centimetres: the lines are laid on it, head.ts.)
+    if (lod < 2) col = mixRgb(col, C.stripe, faceStripes(p, lod));
     return painted ? mixRgb(col, c, 0.85) : col;
   };
 }

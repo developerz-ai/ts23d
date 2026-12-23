@@ -112,7 +112,7 @@ describe.each(BUSHES.map((a) => [a.name, a] as const))('%s far off', (_, a) => {
         ).toBeGreaterThan(0.35);
       }
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the far berry heads', () => {

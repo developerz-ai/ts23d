@@ -7,12 +7,19 @@
 
 import { loadAssets } from '../../src/cli/load.ts';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
-import { type Asset, type CompiledAsset, compile, type Lod } from '../../src/core/index.ts';
+import {
+  type Asset,
+  type CompiledAsset,
+  compile,
+  isTs23dError,
+  type Lod,
+} from '../../src/core/index.ts';
 import { toGlb } from '../../src/export/index.ts';
 import { materialsOf } from '../../src/material/index.ts';
 import { customIds, customIndex } from '../../src/material/slots.ts';
 import { clipOffsets, lodColourWarnings, runLodQa, runQa } from '../../src/qa/index.ts';
 import { calibratedCheck, critiqueViolations, readBaseline } from './critique.ts';
+import { farCost } from './far-cost.ts';
 import { append, type Violation } from './files.ts';
 import { neuralCacheViolations } from './neural-cache.ts';
 import { neuralLicenceViolations } from './neural-licence.ts';
@@ -86,8 +93,16 @@ export function unsteady(asset: Asset, a: CompiledAsset, file: string): Violatio
     ids: materialsOf(c).join(', '),
   });
   const alone = seen(a);
-  const again = amongStrangers(() => seen(compile(asset, { lod: a.lod })));
   const at = `${asset.name} LOD${a.lod}`;
+  let again: ReturnType<typeof seen>;
+  try {
+    again = amongStrangers(() => seen(compile(asset, { lod: a.lod })));
+  } catch (e) {
+    // It builds alone, or there were no `a`: what stops it is what the other recipes hold.
+    if (!isTs23dError(e)) throw e;
+    const message = `${at} does not build beside other recipes: ${e.message}`;
+    return [{ file, line: 1, message, fix: e.fix }];
+  }
   const out: Violation[] = rowClashes(materialsOf(a), customIndex).map((clash) => ({
     file,
     line: 1,
@@ -164,8 +179,11 @@ export async function gateFolder(
     const triangles: number[] = [];
     const lods: CompiledAsset[] = [];
     const seen: Seen[] = [];
+    const took: number[] = [];
     for (const lod of [0, 1, 2] as Lod[]) {
+      const t0 = Bun.nanoseconds();
       const a = compile(asset, { lod });
+      took.push((Bun.nanoseconds() - t0) / 1e6);
       lods.push(a);
       triangles.push(a.parts.reduce((s, p) => s + (p.mesh ? p.mesh.indices.length / 3 : 0), 0));
       append(
@@ -183,6 +201,7 @@ export async function gateFolder(
     append(violations, qa.enforced);
     append(warnings, qa.warned);
     append(warnings, advice(file, lods));
+    append(warnings, farCost(file, asset.name, took));
     append(violations, farColours(file, lods));
     append(violations, await staleOutputs(dir, file, asset.name, triangles));
     const critique = await critiqueViolations(dir, file, asset.name);

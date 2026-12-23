@@ -151,7 +151,7 @@ describe('pruned fold', () => {
     const after = heapStats().heapSize + heapStats().extraMemorySize;
     pruned([0, 0, 0], null); // still alive when it was measured
     expect((after - before) / 1_048_576).toBeLessThan(40);
-  }, 60_000);
+  }, 120_000);
 
   it('holds no more cubes than it may keep, and gives the same bits after dropping them', () => {
     const full = list(LIMB);

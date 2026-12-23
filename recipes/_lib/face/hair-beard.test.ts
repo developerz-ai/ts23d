@@ -53,22 +53,22 @@ describe('face beard', () => {
     expect(far(mid)).toBeLessThan(-0.0085 * s);
   });
 
-  it('fails if the far beard is an egg on the chin (D478): notched lock tips and a moustache', () => {
+  it('fails if the far beard is an egg or a slab on the chin (D478): a short mass, and a moustache', () => {
     const pog = head.map(MIDLINE.pogonion);
     const men = head.map(MIDLINE.menton);
     const lab = head.map(MIDLINE.labraleSup);
     const sub = head.map(MIDLINE.subnasale);
     const far = body(2);
     const x = pog[0] - 0.01 * s;
-    // The centre tip hangs lowest; beside it, at the side tips' height, a notch is open air.
-    expect(far([x, 0, men[2] - 0.1 * s])).toBeLessThan(0);
-    expect(far([x, 0.03 * s, men[2] - 0.082 * s])).toBeLessThan(0);
-    expect(far([x, 0.016 * s, men[2] - 0.1 * s])).toBeGreaterThan(0);
+    // The mass hangs off the chin and ends above the locks' points (far-locks.test.ts counts them):
+    // down to 11 cm, it buried them.
+    expect(far([x, 0, men[2] - 0.05 * s])).toBeLessThan(0);
+    expect(far([x, 0, men[2] - 0.09 * s])).toBeGreaterThan(0);
     // A moustache mass stands in front of the upper lip at the far LOD's cell.
     expect(far([lab[0] + 0.004 * s, 0.014 * s, (lab[2] + sub[2]) / 2])).toBeLessThan(-0.004 * s);
     // Value bands: the tips are lighter than the dark root mass along the jaw.
-    const edits = beardBody(head, root, tip, 2);
-    const reds = edits.map((e) => ('color' in e ? (e.color?.[0] ?? 0) : 0)).filter((r) => r > 0);
+    const colors = hairSculpt(head, { cut: 'none', beard: 'full', root, tip }, 2)?.mesh.colors;
+    const reds = Array.from(colors ?? []).filter((_, i) => i % 3 === 0);
     expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(0.15);
   });
 

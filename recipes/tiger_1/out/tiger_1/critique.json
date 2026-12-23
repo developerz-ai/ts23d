@@ -1,80 +1,78 @@
 {
   "asset": "tiger_1",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Box hull, horseshoe turret, long 8.8 with its brake, low cupola and wide tracks: a Tiger from every view (sheet, silhouette.png PASS).",
+      "reason": "Flat-sided hull, horseshoe turret with its bin, long gun with the double brake and wide tracks: a Tiger from every side. The front mudguards look like planks from the side.",
       "fixes": [
-        "round the muzzle brake's far LOD to eight sides"
+        "a slimmer edge on the front mudguards"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Hull length, width, height, 800 mm wheels and 515 mm stations are on spec; the interleave sits as in the photos.",
+      "reason": "Hull, turret, gun and the overlapping wheels sit as on the photos, and nothing jars beside the half-metre grid.",
       "fixes": [
-        "model is 8.70 m gun forward against 8.45 m: pull the exhaust shrouds closer to the rear plate"
+        "bring the exhaust shrouds closer to the rear plate"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Zimmerit, sprayed camouflage, dark track steel and rubber read as themselves. The stowage bin has two lids with hinges and hasps, back ribs and weld lines. Zimmerit and bare plate still share one roughness.",
+      "reason": "The coat has the same dull finish on ridged paste, bare plate and gun, and the exhaust pipes below the shrouds are a noisy dark smear. Zimmerit, sprayed three-tone camouflage, dark steel and rubber read as themselves.",
       "fixes": [
-        "slight roughness change between Zimmerit and bare plate"
+        "a smoother finish on bare plate and gun than on the paste; a calmer rust strip on the exhausts"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Bolted hub caps, hinge pins, shackles in the side plates, spare links with horns, grilles. The visor is a shutter in bolted guides, the escape hatch hangs on hinge arms with a bolted rim, the front mudguards have ribs and a hinged flap. Turret roof and hatch discs are still plain.",
+      "score": 7.5,
+      "reason": "The tow cable is still a stiff bar with two sharp corners and the exhaust shrouds are plain boxes. Hatches with straps and bolts, the hooded periscope, fan rings, grilles and spare links hold up close.",
       "fixes": [
-        "hinge arms and a rim on the roof hatches",
-        "bow MG ball mount with a real socket",
-        "tow cable ends clamped, not floating rings"
+        "bend the tow cable in a curve and show its strands; a folded edge and bolts on the shrouds"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Flaked Zimmerit to the primer, soot over the shrouds, a mud line on the pannier, dust in the corner of the glacis and a rubbed lip on the mudguards tell a story; the side fenders are clean and even.",
+      "reason": "Fenders and mudguards are straight and clean on a tank whose paste has broken off at the corners and round the gun. Dust lies on glacis and wheels, soot on the shrouds.",
       "fixes": [
-        "dents in the folded mudguards"
+        "bent and scraped front mudguards"
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "The far tank now has a closed track with two overlapping rows of wheels and no daylight through it (lods.png). The far tyres are thin and the discs lighter than the near ones, and the camouflage turns into blocks.",
+      "score": 7,
+      "reason": "The far road wheels are round pale dishes with a thin dark edge now, and the gun carries its red and green again. The hull's camouflage still breaks into rectangles, the first 3 of 332 lies round the turret's corner so the tank reads 32, and the wheels' running faces are sand paint, not rubber.",
       "fixes": [
-        "darker far discs and a wider tyre ring",
-        "three more colour blocks along the pannier side"
+        "put the three digits on one far facet; paint the running face of the far wheels black",
+        "cut the far flank along the colour borders, not on a grid"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 69.0k / 17.2k / 1.5k inside the band; 25 draws from one pivot per wheel at every LOD.",
+      "reason": "No QA findings; 70k / 17k / 1.5k triangles, inside the band for a hero tank.",
       "fixes": [
-        "one static wheel part a side below LOD0"
+        "one wheel part a side below LOD0, since 25 draws go to single wheels"
       ]
     }
   },
   "renders": {
-    "hero.png": "2cc140e6bf076841df57698514ac1fa7091132875743571a7e81ab338dffaed4",
-    "sheet.png": "9be87a0ac0534930756e3fcf6b81634e9918592c81bf490012defff90b515630",
-    "raking.png": "94dae31ff8ddabda93165f986a4ab186922e12ab8a7b71ab99aa1a057b469ac6",
-    "raking_detail.png": "24ce2a7f690b66d3f1f4efcf767de2c184ca2242dad6e5b50d52ed84a578e21d",
-    "lods.png": "80cba6a01d8de1e35cb35847bc9e7eef27289be788fb7852f552a9fa9cfbdde8",
-    "silhouette.png": "40deec2c3ad7dbd1b18b63552c1468aa8e8e5f72ec6905e896886e7558b41a7a",
-    "value.png": "847c1eeefbd00a4366fbfadc2f5307c4731e1ba4b4cb37b6b7cc50f097c9af69",
-    "detail.png": "589781fb906feb6fe7d23db34f4f8cf6528b75a0a95d6383ac3506e5796d0622"
+    "hero.png": "94ff3af7c56d4ec812a57f8600d7a02290f4f23cd4f8a85bcaf9ddbb72948f6c",
+    "sheet.png": "d7c5455fb10fd88f786d426df3518cb0500a3061f9fbefe39ace166345ca7bb7",
+    "raking.png": "8518f7f38a7f6de395d4624ad97b89205f7f0a552fd27657123324f54ecb597a",
+    "raking_detail.png": "a0f4e6a1a200439c614d8d6147d1b3c59f5ce566680f23a15dcf368a450f5e1b",
+    "lods.png": "2f0d61efb7f65e40d0f9f6bf2d62197c2a465b6b6c460f121ef7e477c309d2a0",
+    "silhouette.png": "f5afd236a6ba089f81287f40eb9c31f64d6a60266ae9a6d7fd4cee5e367244dd",
+    "value.png": "19c66c28a2975ac3b618987bf5ee368a4e065cb3b446733735f2b905762455b9",
+    "detail.png": "802f64eaec56dba3a10513cbf8163ea03dd99b0dc2cb1027eacd840e79728422"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.965
+        "iou": 0.96
       },
       {
         "view": "side",
-        "iou": 0.927
+        "iou": 0.928
       },
       {
         "view": "3/4",
@@ -84,7 +82,7 @@
     "focal": {
       "peakPart": "turret_body",
       "peak": [
-        220,
+        216,
         122
       ],
       "focalShare": 0,
@@ -92,28 +90,28 @@
       "top": [
         {
           "part": "turret_body",
-          "share": 0.206
+          "share": 0.25
         },
         {
           "part": "turret_zimmerit",
-          "share": 0.125
+          "share": 0.122
         },
         {
           "part": "hull_detail",
-          "share": 0.108
+          "share": 0.104
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.451,
-      "spread": 0.753,
+      "share": 0.448,
+      "spread": 0.754,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.126,
-      "straightShare": 0.648,
-      "taper": 0.183,
+      "acuteShare": 0.131,
+      "straightShare": 0.637,
+      "taper": 0.184,
       "shape": "stable"
     }
   }

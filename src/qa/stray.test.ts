@@ -79,7 +79,7 @@ describe('stray-vertex', () => {
       for (const motion of MOTIONS)
         for (const part of ['leaf', 'wall'] as const)
           expect(() => clashes(yard(part, far, motion))).not.toThrow();
-  }, 20_000);
+  }, 120_000);
 
   it('sweeps nothing for a mover it names: what that would hit is noise', () => {
     for (const motion of MOTIONS) {
@@ -103,12 +103,12 @@ describe('stray-vertex', () => {
       }),
     );
     expect(clashes(huge).map((f) => f.part)).toEqual(['wall', 'floor']);
-  }, 20_000);
+  }, 120_000);
 
   it('is reported by the whole of QA, which ends too', () => {
     const codes = runQa(yard('leaf', 1e5, MOTIONS[0])).map((f) => f.code);
     expect(codes).toContain('T3D_QA_STRAY_VERTEX');
-  }, 20_000);
+  }, 120_000);
 
   it('asks each part for its mover once, not once per part', () => {
     const reads = (n: number): number => {

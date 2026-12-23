@@ -6,6 +6,7 @@
 // spec and the proportion bands the build is checked against.
 
 import type { EarSpec } from '../_lib/bust/ear.ts';
+import type { EarGraft } from '../_lib/bust/ear-graft.ts';
 import type { EyeSpec } from '../_lib/bust/eye.ts';
 import { type HeadSpec, HUMAN, landmarks } from '../_lib/bust/head.ts';
 import type { V } from '../_lib/bust/kit.ts';
@@ -80,6 +81,16 @@ export const EYE: EyeSpec = {
   tilt: -4,
   scowl: 12,
   colours: { sclera: C.sclera, iris: C.iris, pupil: C.pupil, wet: C.wet, caruncle: C.caruncle },
+};
+
+/** The far LODs' ears, built (../_lib/bust/far-ear.ts): the base mesh's own, drawn to a point, as one
+ *  narrow leaf. */
+export const GRAFT: EarGraft = {
+  out: ORC_FACE.ears.out,
+  width: 0.021,
+  belly: 0.2,
+  thick: 0.007,
+  lead: 0.008,
 };
 
 /** The skull stage brings its own ears; this spec only sizes the bust library's LOD boxes. */

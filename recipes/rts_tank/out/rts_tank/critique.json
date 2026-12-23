@@ -5,65 +5,67 @@
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "The cast gun housing gives the turret a face: shoulders, stepped sleeve and brass brake read in SIDE and TOP, and the chevron prow names the faction. The rear half of the turret is one plain wedge.",
+      "reason": "The gun housing with its round shoulders, the stepped sleeve, the brass brake and the pointed nose give this tank its own outline. The rear half of the turret is a plain wedge (sheet.png SIDE).",
       "fixes": [
-        "a stowage basket on the bustle"
+        "a stowage basket on the back of the turret"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "6.1 x 3.1 m with an oversized turret and gun for the strategy camera, balanced by the long hull; the road wheels are a little small for the track run.",
+      "reason": "6.1 by 3.1 m with a big turret and a short, thick gun suits a strategy camera, and the long hull carries it. The road wheels are a little small for the length of the track.",
       "fixes": [
-        "road wheels 5 % bigger so they fill the track run"
+        "road wheels 5 % bigger, so that they fill the track run"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Bone paint with faded clouds and faint rain runs beside bright bolts, brass and dark links; the pale rubbed bevel gives the hull a value step it lacked (hero.png). The turret is still nearly one tone.",
+      "reason": "Bone paint with faint rain runs stands off from dark bolts, brass and links, and the pale, rubbed bevel outlines the hull. The turret is almost one tone, and its smooth shading over flat plates makes it wavy like cloth (raking_detail.png).",
       "fixes": [
-        "stronger runs under the turret roof edge",
-        "a value step between turret casting and hull"
+        "hard edges between the turret's sloping plates",
+        "a value step between turret and hull"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "The deck and glacis meet the sides over a 5 cm bevel that catches the light, and the glacis ends in a nose plate instead of a blade (hero.png, sheet 3/4 FRONT). The exhaust stacks are solid and the tow cable is two sticks.",
+      "reason": "Bolted plates, spare links, lamps, housing and tools hold at a few metres. The exhaust pipes are closed at the top, and the deck behind the turret is almost bare (raking_detail.png).",
       "fixes": [
-        "open the exhaust stacks with a dark bore",
-        "a real tow cable and a stowage box on the bare deck"
+        "a dark bore in both exhaust pipes",
+        "a stowage box and a rolled tarpaulin on the rear deck"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Soot fan, mud line and runs into the mud read as one story, and the bevel looks rubbed; close up the roof has large flat bare patches with cut edges.",
+      "score": 7.2,
+      "reason": "Soot round the exhausts, a mud line and runs that end in it tell one story, and the torn patches in the middle of the roof have become small chips along its edge. From the hero view the roof now looks freshly painted.",
       "fixes": [
-        "smaller chips crowding the roof's edge instead of patches in the middle"
+        "dust and a worn track of boots round the hatch",
+        "sun-faded red on the roof"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "The far tank keeps the bevel, housing, brass brake, lamps and a closed track in 600 triangles, and now the mean of its mud and rain and a dark tail. The mud lies evenly where near it ends in a ragged line, and the team roof loses its chips.",
+      "score": 6.8,
+      "reason": "LOD1 drops the three cans on the hull's side, all the bolts and the spare links on the bow at once, and the bright bars of the tracks turn into dark lumps (lods.png). At LOD2 the mud is an even gradient, the lamps are flat orange spots and the wheels lose their brass hubs. Bevel, housing, brass brake, chevrons and red roof hold.",
       "fixes": [
-        "a mud line with corners of its own on the hull side"
+        "keep the cans and the spare links at LOD1 as plain boxes",
+        "a brass centre on each far wheel"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS, 30.0k / 7.8k / 600: the bevel paid for itself out of the hidden underside; 23 / 9 / 7 draws.",
+      "reason": "No QA findings at 30,716 / 7,722 / 600 triangles.",
       "fixes": [
-        "one wheel draw a side at LOD0"
+        "one draw for the wheels of a side at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "cda50fb999915397e1f49ffeaa104fd15a6aae4cb94e0b7b0f292654542e4eb8",
-    "sheet.png": "2982b80aaafa63511120c3252298a1660d87fa88889caf935d7c7ded1509b596",
-    "raking.png": "b7ef1318091be4c5a2ac419738c15df5f965465c4f84bfbe14fb8efbd756efda",
-    "raking_detail.png": "b0af33b44101564ffa4144bb1f9e54108f69169fdb084b691f98cc7ac99700a8",
-    "lods.png": "cf3b454de468d1d93b935167d48cea7c41c2b63e84da2f817bc4786b75906552",
+    "hero.png": "b98ac9be0f200323a18c38e506b24245a8878ce8aebd186f630801b7411ad077",
+    "sheet.png": "037dcc87cde325f6a00624045490c7815cba268a265e63ad3786b94863e1b9a4",
+    "raking.png": "1eccbfd6a05667706ce9774257b0f091815b1828448575b80d7660850af98bac",
+    "raking_detail.png": "14a95e2d17f52b8992f1787ddb52e01bd8bbdf36ad4759e395f15990d33ad67c",
+    "lods.png": "976dfee93650792a8cd1033d7a4d5576e1f89fb50ff55f4e18c93be870553c57",
     "silhouette.png": "088798d4085d3d3b01aac5f669c2e6721fc9ab726547ec3101ba193dfaf94984",
-    "value.png": "3f550092611803adca76ad3141a7d60b4d8282f3ab391e0b72dd7e9c66428a38",
-    "detail.png": "cd912f17716b5b1f96abfd69811c5f408085791113a639340a9c3e8d3a47ee67"
+    "value.png": "0a9330f322ff7a2e864719badbf30446c166280f5d66ec84053ca25d680ce84d",
+    "detail.png": "54b029effa0614a41fdc7b3b2e485cbd758f8f75ea07a4a6f83c6d9d91a65517"
   },
   "metrics": {
     "silhouette": [
@@ -81,25 +83,25 @@
       }
     ],
     "focal": {
-      "peakPart": "hull_dress",
+      "peakPart": "hull",
       "peak": [
-        536,
-        255
+        231,
+        215
       ],
-      "focalShare": 0.782,
+      "focalShare": 0.788,
       "focalArea": 0.687,
       "top": [
         {
           "part": "hull_dress",
-          "share": 0.352
+          "share": 0.341
         },
         {
           "part": "hull",
-          "share": 0.219
+          "share": 0.226
         },
         {
           "part": "turret_body",
-          "share": 0.131
+          "share": 0.148
         }
       ],
       "declared": [
@@ -109,8 +111,8 @@
       ]
     },
     "rest": {
-      "share": 0.485,
-      "spread": 0.755,
+      "share": 0.474,
+      "spread": 0.752,
       "min": 0.25
     },
     "shape": {

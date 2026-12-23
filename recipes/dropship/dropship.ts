@@ -44,6 +44,7 @@ import {
   tessellate,
   weatherer,
 } from '../_lib/finish/finish.ts';
+import { run as drip, wallOf } from '../_lib/finish/stains.ts';
 import { enamelOn, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
 import { HULL_RAINED } from '../_lib/hull/rained.ts';
 import { drive, escapeHatch, heads, type Joint, lap, run, type Skin } from './plating.ts';
@@ -68,6 +69,8 @@ const INTERIOR = hex('#4a5157');
 /** Canopy glazing: smoked blue, darker than the lit portholes. */
 const CANOPY = hex('#1c3649');
 const CANOPY_FAR = hex('#101d28');
+/** Far glass on its matt strip: on a smoother one the panes that face the key light were grey metal. */
+const GLASS_FAR = hex('#224a78');
 /** What shows behind the canopy glass: the unlit cockpit, matt and near black. */
 const COCKPIT = hex('#0d0f12');
 const STENCIL = hex('#d6d3c8');
@@ -80,7 +83,10 @@ export const FAR_SPREAD = 3;
 const PAINTS: readonly Vec3[] = [HULL, HULL_LIGHT, PANEL, BELLY, DARK, INTERIOR];
 /** Authoring colour → material: machined aluminium mechanisms; accent/hazard/stencil/glass/glow
  *  stay on their own strips. */
-const RULES: readonly StripRule[] = [{ from: METAL, strip: 'aluminium', color: hex('#a8adb2') }];
+const RULES: readonly StripRule[] = [
+  { from: METAL, strip: 'aluminium', color: hex('#a8adb2') },
+  { from: CANOPY_FAR, strip: 'canvas', color: GLASS_FAR },
+];
 /** Hull number, stencilled on the sponsons and both faces of the fins. */
 const HULL_NO = '07';
 /** Its face: heavy square-ended sans, as sprayed through a stencil on military aircraft. */
@@ -392,6 +398,27 @@ const scorched = (m: Mesh): Mesh =>
 /** Soot round the tail thrusters: the last metre of the boom and the fin roots beside them. */
 const tailScorch = (m: Mesh): Mesh =>
   tint(m, (p, c) => toward(c, SOOT, 0.8 * (1 - smooth(BOOM_END, BOOM_END + 1.3, p[0]))));
+
+/** Oil from one fastener: where it starts, how wide and how long it runs, m. */
+interface Weep {
+  readonly x: number;
+  readonly top: number;
+  readonly w: number;
+  readonly len: number;
+}
+
+/** The runs of oil on the plane ±`y`: full on a run's own line under its bolt, gone at its sides and its
+ *  end, so that no edge of it shows. */
+const oiled = (m: Mesh, y: number, weeps: readonly Weep[]): Mesh =>
+  tint(m, (p, c) => {
+    if (Math.abs(Math.abs(p[1]) - y) > 2e-4) return c;
+    const much = weeps.map(({ x, top, w, len }) => {
+      const down = (top - p[2]) / len;
+      const across = 1 - Math.abs(p[0] - x) / (w / 2);
+      return down < -1e-3 || down > 1 ? 0 : Math.max(0, across) * Math.min(1, 1.6 * (1 - down));
+    });
+    return toward(c, OIL, 0.9 * Math.max(0, ...much));
+  });
 
 /** Sheets, fasteners, the escape hatch and the runs of dirty water on the hull (LOD0). */
 function plating(rng: Rng, nose: readonly Station[]): Mesh[] {
@@ -720,6 +747,7 @@ export const dropship = defineAsset({
         squeeze(sec, anc, 0.2, 0.6, sp.x1),
       ];
       const bits: Mesh[] = [shell(rings, (p) => (p[2] < 1.7 ? BELLY : HULL), 30)];
+      const weeps: Weep[] = [];
       if (lod < 2) {
         // Armour plates (medium) with 6 cm seams, accent stripe, hazard on the rear plate.
         const runs: [number, number][] = [
@@ -739,6 +767,23 @@ export const dropship = defineAsset({
             bits.push(
               bevelled([x0 - x1, 0.02, 0.07], ACCENT, 0, [(x0 + x1) / 2, s * (sp.y1 + 0.05), 2.38]),
             );
+          else {
+            // (Its outer face alone: LOD1 has no triangles for the bar, and wore no stripe at all, between
+            // two LODs that do.)
+            const end = (x: number, z: number): Vec3 => [x, s * (sp.y1 + 0.045 + DECAL), z];
+            const [low, high] = [2.345, 2.415];
+            bits.push(
+              quadOut(
+                end(x1, low),
+                end(x0, low),
+                end(x0, high),
+                end(x1, high),
+                ACCENT,
+                [0, 0, 2.38],
+                0,
+              ),
+            );
+          }
         }
         if (lod === 0) {
           // Bolt heads along the plate tops, a step and a grab handle by the crew door.
@@ -751,25 +796,26 @@ export const dropship = defineAsset({
           });
           for (let i = 0; i < 18; i++)
             bits.push(place(bolt, { at: [2.8 - i * 0.33, s * (sp.y1 + 0.055), 2.32] }));
-          // Oil weeping from the gear-bay fasteners: dark runs down the armour under the bolts
-          // round the main gear, drawn aft by the slipstream, stopping above the hazard band.
-          for (const i of [7, 12, 13, 14, 15]) {
-            const x = 2.8 - i * 0.33;
-            const len = rng.range(0.24, 0.36);
-            const w = rng.range(0.09, 0.17);
-            const y = s * (sp.y1 + 0.045);
-            const lean = rng.range(0.03, 0.09);
-            bits.push(
-              quadOut(
-                [x - w / 2, y, 2.295],
-                [x + w / 2, y, 2.295],
-                [x + w * 0.2 - lean, y, 2.295 - len],
-                [x - w * 0.2 - lean, y, 2.295 - len],
-                OIL,
-                [x, 0, 2.2],
-                DECAL,
-              ),
+          // Oil weeping from three of the gear-bay fasteners, straight down in level flight, stopping
+          // above the hazard band. Built in the plate's own paint; `oiled` stains it once it is painted.
+          for (const [i, len] of [
+            [7, 0.17],
+            [12, 0.33],
+            [14, 0.24],
+          ] as const) {
+            const weep = {
+              x: 2.8 - i * 0.33 + rng.range(-0.012, 0.012),
+              top: 2.31,
+              w: rng.range(0.07, 0.12),
+              len: len * rng.range(0.9, 1.1),
+            };
+            weeps.push(weep);
+            const plate = wallOf(
+              { x: sp.y1 + 0.045 + DECAL, side: s, w: 0, h: 1, turned: true },
+              'plain',
+              PANEL,
             );
+            bits.push(drip(plate, { ...weep, along: -s * weep.x, up: weep.top }, PANEL));
           }
           bits.push(
             hazard(
@@ -794,7 +840,9 @@ export const dropship = defineAsset({
           color: STENCIL,
         }),
       );
-      solid(`sponson_${side}`, merge(bits), (m) => grime(m, { ground: 2, groundStrength: 0.3 }));
+      solid(`sponson_${side}`, merge(bits), (m) =>
+        grime(oiled(m, sp.y1 + 0.045 + DECAL, weeps), { ground: 2, groundStrength: 0.3 }),
+      );
     }
 
     // ── dorsal drive hump + tail boom + V-tail ────────────────────────────────────────────────
@@ -998,7 +1046,7 @@ export const dropship = defineAsset({
     if (lod < 2) backing.push(...cockpit(rings, noseSub));
     // Far, the canopy is its colour: opaque panes in the tone the smoked glass shows over the
     // cockpit shade (no glass draw, no shade sheet under it).
-    if (lod === 2) ctx.part('canopy', merge(glass));
+    if (lod === 2) ctx.part('canopy', reproject(restrip(merge(glass), RULES)));
     else
       part('canopy', merge(glass), {
         surface: 'glass',
@@ -1106,6 +1154,45 @@ export const dropship = defineAsset({
         detail.push(
           hazard([5.3, CABIN.hw + 0.04, 1.6], [4.2, CABIN.hw + 0.04, 1.6], [0, 0, 0.12], 8),
         );
+        // The boarding ladder, folded down from the sill, and the paint that boots took off it.
+        const top: Vec2 = [CABIN.hw + 0.05, 1.6];
+        const low: Vec2 = [CABIN.hw + 0.5, 0.42];
+        const ladder = (t: number): Vec2 => [
+          top[0] + (low[0] - top[0]) * t,
+          top[1] + (low[1] - top[1]) * t,
+        ];
+        for (const x of [4.5, 5]) {
+          detail.push(
+            beam({
+              from: [x, ...ladder(0)],
+              to: [x, ...ladder(1)],
+              width: 0.045,
+              color: METAL,
+            }),
+          );
+          detail.push(bevelled([0.07, 0.12, 0.1], DARK, 0.01, [x, CABIN.hw + 0.04, 1.6]));
+          detail.push(bevelled([0.09, 0.1, 0.035], DARK, 0.01, [x, low[0], low[1]]));
+        }
+        for (const t of [0.24, 0.48, 0.72, 0.95])
+          detail.push(
+            bevelled([0.5, 0.075, 0.03], t > 0.9 ? HAZARD : METAL, 0.006, [4.75, ...ladder(t)]),
+          );
+        const boots = rng.fork('boots');
+        for (let i = 0; i < 9; i++) {
+          const x = 4.48 + i * 0.068 + boots.range(-0.015, 0.015);
+          const [w, h] = [boots.range(0.015, 0.05), boots.range(0.03, 0.1)];
+          const y = CABIN.hw + 0.04;
+          detail.push(
+            quad(
+              [x + w, y, 1.725],
+              [x, y, 1.73],
+              [x, y, 1.73 + h],
+              [x + w, y, 1.725 + h * 0.7],
+              METAL,
+              DECAL,
+            ),
+          );
+        }
         // Hinges on the door's fore edge.
         for (const z of [1.8, 2.6])
           detail.push(
@@ -1232,34 +1319,107 @@ export const dropship = defineAsset({
     }
 
     // ── stub wings, nacelles, fans, thrusters ─────────────────────────────────────────────────
+    // Far off the cowl spends its triangles on being round, not on rings in its mouth and nozzle.
+    const podSeg = ctx.pick([24, 14, 12]);
     const cowl = weightedNormals(
       lathe({
-        profile: [
-          [0.7, -1.6],
-          [0.78, -2.1],
-          [0.88, -2.1],
-          [0.98, -1.7],
-          [POD_R, -1.25],
-          // Two more rings up the cowl (near and mid LOD) carry the scorch gradient.
-          ...(lod < 2
-            ? ([
+        profile:
+          lod === 2
+            ? [
+                [0.7, -1.6],
+                [0.88, -2.1],
+                [POD_R, -1.25],
+                [POD_R, 1.6],
+                [0.94, 2.1],
+                [0.83, 1.22],
+              ]
+            : [
+                [0.7, -1.6],
+                [0.78, -2.1],
+                [0.88, -2.1],
+                [0.98, -1.7],
+                [POD_R, -1.25],
+                // Two more rings up the cowl carry the scorch gradient.
                 [POD_R, -0.85],
                 [POD_R, -0.1],
-              ] as Vec2[])
-            : []),
-          [POD_R, 1.6],
-          [1.03, 1.98],
-          [0.94, 2.1],
-          [0.85, 1.98],
-          [0.83, 1.3],
-          // The bore runs on past the fan's stator disc (z 1.26), which is keyed into it.
-          [0.83, 1.22],
-        ],
-        segments: ctx.pick([24, 14, 8]),
+                [POD_R, 1.6],
+                [1.03, 1.98],
+                [0.94, 2.1],
+                [0.85, 1.98],
+                [0.83, 1.3],
+                // The bore runs on past the fan's stator disc (z 1.26), which is keyed into it.
+                [0.83, 1.22],
+              ],
+        segments: podSeg,
         color: HULL,
       }),
       { hardAngle: 35 },
     );
+    /** A crew has to get at the fan: the cowl splits in two shells, held by over-centre latches, with
+     *  a maintenance hatch beside the split and the gearbox under a blister on the aft side. */
+    const access = (): Mesh[] => {
+      const flat = POD_R * dmath.cos(Math.PI / podSeg);
+      /** On the cowl's flat at bearing `a`: `t` along it, `z` up, `out` off it. */
+      const on = (a: number, t: number, z: number, out = 0): Vec3 => [
+        (flat + out) * dmath.cos(a) - t * dmath.sin(a),
+        (flat + out) * dmath.sin(a) + t * dmath.cos(a),
+        z,
+      ];
+      const patch = (a: number, [t0, t1]: Vec2, [z0, z1]: Vec2, color: Vec3): Mesh =>
+        quad(on(a, t0, z0), on(a, t1, z0), on(a, t1, z1), on(a, t0, z1), color);
+      const latch = bevelled([0.05, 0.05, 0.15], METAL, 0.01, [0, 0, -0.075]);
+      const strike = bevelled([0.03, 0.11, 0.035], METAL, 0, [0, 0, 0.055]);
+      const bolt = bevelled([0.02, 0.024, 0.024], METAL, 0, [0, 0, -0.012]);
+      const out: Mesh[] = [];
+      for (const s of [-1, 1]) {
+        // One layer of paint only: the split runs between the latches' dark pockets.
+        const a = s * 67.5 * DEG;
+        const at = [-0.6, 0.05, 0.7];
+        [-0.97, ...at].forEach((z, i) => {
+          out.push(patch(a, [-0.014, 0.014], [z + 0.12, (at[i] ?? 1.07) - 0.12], BLACK));
+        });
+        for (const z of at) {
+          out.push(patch(a, [-0.085, 0.085], [z - 0.12, z + 0.12], SEAM));
+          for (const m of [latch, strike]) out.push(place(m, { yaw: a, at: on(a, 0, z, 0.012) }));
+        }
+        const h = s * 97.5 * DEG;
+        for (const [t, z] of [
+          [
+            [-0.112, 0.112],
+            [0.12, 0.135],
+          ],
+          [
+            [-0.112, 0.112],
+            [0.705, 0.72],
+          ],
+          [
+            [-0.112, -0.1],
+            [0.135, 0.705],
+          ],
+          [
+            [0.1, 0.112],
+            [0.135, 0.705],
+          ],
+        ] as const)
+          out.push(patch(h, t, z, BLACK));
+        for (const t of [-0.075, 0.075])
+          for (const z of [0.17, 0.42, 0.67])
+            out.push(place(bolt, { yaw: h, at: on(h, t, z, 0.002) }));
+      }
+      return out;
+    };
+    /** The blister, on the aft side: it breaks the plain can in the side view. */
+    const blister = merge([
+      bevelled([0.3, 0.5, 0.95], PANEL, ctx.pick([0.06, 0, 0]), [-(POD_R - 0.02), 0, -0.675]),
+      ...(lod === 0
+        ? [
+            bevelled([0.24, 0.34, 0.2], METAL, 0.04, [-(POD_R - 0.02), 0, 0.25]),
+            ...[-0.5, -0.215, 0.07].map((z) =>
+              bevelled([0.03, 0.4, 0.03], DARK, 0, [-(POD_R + 0.135), 0, z]),
+            ),
+          ]
+        : []),
+    ]);
     for (const [s, side] of SIDES) {
       const wing: Mesh[] = [
         shell(
@@ -1313,6 +1473,8 @@ export const dropship = defineAsset({
           at: [0, -s * (POD_R + 0.15), 0],
         }),
         bevelled([1.1, 0.3, 1.3], PANEL, bv, [0, -s * (POD_R - 0.05), -0.65]),
+        blister,
+        ...(lod === 0 ? access() : []),
       ];
       if (lod < 2) {
         // Open armour rings (no caps), so they stay out of the fan's swept disc.
@@ -1357,7 +1519,7 @@ export const dropship = defineAsset({
       {
         // Hazard ring under the intake lip, at every LOD (the nacelles' identity at distance).
         // One stripe per cowl facet (lathe rings start at −90°), so each lies on its face.
-        const facets = ctx.pick([24, 14, 8]);
+        const facets = podSeg;
         for (let k = 0; k < facets; k++) {
           const a0 = -Math.PI / 2 + (k / facets) * Math.PI * 2;
           const a1 = -Math.PI / 2 + ((k + 1) / facets) * Math.PI * 2;

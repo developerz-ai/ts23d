@@ -1,67 +1,70 @@
 {
   "asset": "face_orc",
   "reviewer": "agent",
-  "overall": 6.2,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Crest, brow shelf, tusks and lapped shoulder armour on one side read as an orc from every side.",
+      "reason": "Crest, brow shelf, tusks and lapped shoulder armour on one side read as an orc from every side. The body stands upright like a man's.",
       "fixes": [
         "hunch: head 2 cm forward and lower"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Heavy jaw, flat nose and a thick neck hold together. The brow shelf is a straight plank in SIDE and the eyes are small under it.",
+      "reason": "Heavy jaw, flat nose and a thick neck hold together. In SIDE the brow shelf juts out like the peak of a cap, and the eyes under it are small.",
       "fixes": [
-        "break the brow shelf's edge over the nose"
+        "round the shelf off over the nose and draw it back 5 mm"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Hide, iron and bone separate. The skin is an even green with a plastic sheen on the brow and temple in hero.png.",
+      "score": 6.5,
+      "reason": "Over the eye sits a pale patch with sharp corners, where dull and glossy skin meet along triangles (lods.png). The skin is mottled in darker greens now and the wet spots are gone; hide, iron, bone and the black crest separate.",
       "fixes": [
-        "mottle the skin and roughen the brow"
+        "fade the gloss over the brow across several rings",
+        "darker skin round eyes and mouth"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "A chain between two bosses, a string of teeth, studded lames, a buckled harness and a cut fringe, all sitting on the hide. The scars are flat smears.",
+      "score": 6.9,
+      "reason": "The small teeth stand in the dark gap between the lips now, no longer on the skin, between two heavy tusks (hero.png). They are still pegs of one size, and the scar under the eye is a flat grey smear. A chain between two bosses, a string of teeth, studded lames, a buckled harness and a cut fringe sit on the hide.",
       "fixes": [
-        "raise the scars' edges"
+        "raise the scar's edges",
+        "two teeth broken, one missing"
       ]
     },
     "wear": {
       "score": 5,
-      "reason": "The hide is darker in its folds and paler at its edges; the iron has no rust and the tusks no stain at the gum.",
+      "reason": "The iron has no rust and the tusks no stain at the gum; the hide is darker in its folds and paler at its edges.",
       "fixes": [
-        "rust at the studs, grime where the strap rubs"
+        "rust at the studs, grime where the strap rubs, a brown foot on each tusk"
       ]
     },
     "lod": {
       "score": 6,
-      "reason": "The crest, tusks, jerkin and the shoulder's one lame keep their shapes and colours at LOD2, the lame close on the mantle; the chain and teeth drop out and a small orange fleck of the jerkin shows through the far mantle.",
+      "reason": "At LOD1 the back third of the crest is a bare, smooth pad, though its front is covered with hair now (lods.png). Face, tusks and armour hold. LOD2 loses the chain, the teeth and the mottling, its crest is a smooth cap, and an orange fleck of the jerkin shows through the mantle.",
       "fixes": [
+        "cards along the whole ridge of the crest at LOD1",
         "raise the far mantle 2 mm where the fleck shows"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "59.8k / 16.2k / 3.4k in 4 draws, QA clean.",
+      "score": 7.5,
+      "reason": "No QA findings at 60,585 / 16,480 / 3,352 triangles in 4 draws.",
       "fixes": [
-        "the mantle's 170 columns could be 120"
+        "the mantle's 170 columns could be 120, and the crest have them"
       ]
     }
   },
   "renders": {
-    "hero.png": "4e0a0b534cb60c2f5c99eb6d327bf1608b4a09b379bc060ee8f0317322fccc43",
-    "sheet.png": "80864491212de9bdbbeb3e91f641783b2680d02fcfc7b234bb72fd322548c3b6",
-    "raking.png": "1b2279798a19682cd5b151a9e3e66c8031fb1fb2accdf678fcfd80e6b35fab16",
-    "raking_detail.png": "4550d20d6f5795306e6e5ebac697f95ed20cff7d229ad3f3b2e1e193288f27aa",
-    "lods.png": "c849b9d318ba011d38cf234db2086480d9a1428c374fc4d8d361dfd8e719471f",
+    "hero.png": "4caa933458cee2584a474cca44546a1c14e6e4e5759735238eca12c94cead846",
+    "sheet.png": "c1083ee7609fbaadbc6670d091544b0c08a9f930e9edc9034575924be4082feb",
+    "raking.png": "c0c4f59cb65b067362f9e2aaa93e5b1b48d2a7350fe947b363ccc23151dbaf2f",
+    "raking_detail.png": "80fe57096adf86f4bba5c6722993fbd1d37559a2333744cdebf090d584a0bf41",
+    "lods.png": "2b455d113852455e936b24924a8eda49689b682b8fa9791c9ad17efe1cb5e994",
     "silhouette.png": "1359b206115cf4090f2b3b458b5e25221498ba2f40f217020dbe552b5c56380b",
-    "value.png": "192346d68c40887b557d2e43ac0fe6e2364902a359647e339193f3cece2b6391",
-    "detail.png": "f6368d58461c9685065d8da7f218054e5f16e97b99ccede68cd29fb4229eb0b9"
+    "value.png": "37157736b383b6d2624ce1d18ea21fa741de12c43e00c427722fa94d44342f23",
+    "detail.png": "7089b180c3e0d3e8c1436704838d0e36da44d18241bc27f1b69b546df02af69c"
   },
   "metrics": {
     "silhouette": [
@@ -84,20 +87,20 @@
         379,
         63
       ],
-      "focalShare": 0.308,
-      "focalArea": 0.545,
+      "focalShare": 0.341,
+      "focalArea": 0.541,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.473
+          "share": 0.445
         },
         {
           "part": "skin",
-          "share": 0.308
+          "share": 0.341
         },
         {
           "part": "clothes",
-          "share": 0.129
+          "share": 0.121
         }
       ],
       "declared": [
@@ -105,18 +108,18 @@
       ]
     },
     "rest": {
-      "share": 0.642,
+      "share": 0.641,
       "spread": 0.663,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.279,
+      "rise": 0.237,
       "bands": [
         0.258,
-        0.307,
-        0.42,
-        0.441,
-        0.469
+        0.306,
+        0.415,
+        0.422,
+        0.437
       ]
     },
     "shape": {

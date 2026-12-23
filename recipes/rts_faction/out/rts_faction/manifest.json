@@ -20,14 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    128360,
-    32953,
-    4106
+    131867,
+    32878,
+    4488
   ],
   "drawCalls": [
     46,
     32,
-    29
+    30
   ],
   "pivots": [
     {
@@ -470,10 +470,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1019,
-      "actual": 0.1019,
+      "target": 0.1015,
+      "actual": 0.1015,
       "eligible": "convex-edges",
-      "area": 1224.6958,
+      "area": 1224.3707,
       "by": {
         "hall_hall_masonry": {
           "target": 0.1,
@@ -506,14 +506,19 @@
           "area": 29.1274
         },
         "tank_brinehound_team": {
-          "target": 0.3,
-          "actual": 0.3,
-          "area": 3.3846
+          "target": 0.2,
+          "actual": 0.2,
+          "area": 2.8913
         },
         "warden_0_warden_team": {
-          "target": 0.12,
-          "actual": 0.12,
-          "area": 0.3734
+          "target": 0,
+          "actual": 0,
+          "area": 0.2378
+        },
+        "warden_0_warden_flap": {
+          "target": 0,
+          "actual": 0,
+          "area": 0.1563
         },
         "warden_0_warden_crest": {
           "target": 0.08,
@@ -523,12 +528,17 @@
         "warden_0_warden": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 2.326
+          "area": 2.3613
         },
         "warden_1_warden_team": {
-          "target": 0.12,
-          "actual": 0.12,
-          "area": 0.3734
+          "target": 0,
+          "actual": 0,
+          "area": 0.2378
+        },
+        "warden_1_warden_flap": {
+          "target": 0,
+          "actual": 0,
+          "area": 0.1563
         },
         "warden_1_warden_crest": {
           "target": 0.08,
@@ -538,12 +548,17 @@
         "warden_1_warden": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 2.3244
+          "area": 2.3598
         },
         "warden_2_warden_team": {
-          "target": 0.12,
-          "actual": 0.12,
-          "area": 0.3734
+          "target": 0,
+          "actual": 0,
+          "area": 0.2378
+        },
+        "warden_2_warden_flap": {
+          "target": 0,
+          "actual": 0,
+          "area": 0.1563
         },
         "warden_2_warden_crest": {
           "target": 0.08,
@@ -553,12 +568,17 @@
         "warden_2_warden": {
           "target": 0.15,
           "actual": 0.15,
-          "area": 2.3258
+          "area": 2.3612
         },
         "delver_0_delver_team": {
           "target": 0.16,
           "actual": 0.16,
-          "area": 0.3564
+          "area": 0.1477
+        },
+        "delver_0_delver_lid": {
+          "target": 0,
+          "actual": 0,
+          "area": 0.2087
         },
         "delver_0_delver": {
           "target": 0.28,
@@ -568,7 +588,12 @@
         "delver_1_delver_team": {
           "target": 0.16,
           "actual": 0.16,
-          "area": 0.3564
+          "area": 0.1477
+        },
+        "delver_1_delver_lid": {
+          "target": 0,
+          "actual": 0,
+          "area": 0.2087
         },
         "delver_1_delver": {
           "target": 0.28,
@@ -692,10 +717,10 @@
       }
     },
     "dust": {
-      "target": 0.3153,
-      "actual": 0.3153,
+      "target": 0.3184,
+      "actual": 0.3184,
       "eligible": "up-facing",
-      "area": 296.8858,
+      "area": 292.4863,
       "by": {
         "hall_hall_masonry": {
           "target": 0.35,
@@ -717,20 +742,20 @@
           "actual": 0.3,
           "area": 7.5884
         },
-        "tank_brinehound_team": {
-          "target": 0.1,
-          "actual": 0.1,
-          "area": 4.4278
-        },
         "warden_0_warden_team": {
-          "target": 0.16,
-          "actual": 0.16,
-          "area": 0.1477
+          "target": 0.05,
+          "actual": 0.05,
+          "area": 0.0898
+        },
+        "warden_0_warden_flap": {
+          "target": 0.05,
+          "actual": 0.05,
+          "area": 0.0544
         },
         "warden_0_warden": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5292
+          "area": 0.5393
         },
         "warden_0_warden_kit": {
           "target": 0.3,
@@ -738,14 +763,19 @@
           "area": 0.352
         },
         "warden_1_warden_team": {
-          "target": 0.16,
-          "actual": 0.16,
-          "area": 0.1477
+          "target": 0.05,
+          "actual": 0.05,
+          "area": 0.0898
+        },
+        "warden_1_warden_flap": {
+          "target": 0.05,
+          "actual": 0.05,
+          "area": 0.0544
         },
         "warden_1_warden": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5329
+          "area": 0.543
         },
         "warden_1_warden_kit": {
           "target": 0.3,
@@ -753,14 +783,19 @@
           "area": 0.3519
         },
         "warden_2_warden_team": {
-          "target": 0.16,
-          "actual": 0.16,
-          "area": 0.1477
+          "target": 0.05,
+          "actual": 0.05,
+          "area": 0.0898
+        },
+        "warden_2_warden_flap": {
+          "target": 0.05,
+          "actual": 0.05,
+          "area": 0.0544
         },
         "warden_2_warden": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5292
+          "area": 0.5392
         },
         "warden_2_warden_kit": {
           "target": 0.3,
@@ -775,7 +810,7 @@
         "delver_0_delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5588
+          "area": 0.5631
         },
         "delver_1_delver": {
           "target": 0.3,
@@ -785,15 +820,15 @@
         "delver_1_delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5588
+          "area": 0.5631
         }
       }
     },
     "scratches": {
-      "target": 0.2917,
-      "actual": 0.2917,
+      "target": 0.3225,
+      "actual": 0.3225,
       "eligible": "touched ; up-facing | side-facing",
-      "area": 2.0845,
+      "area": 1.8199,
       "by": {
         "warden_0_warden": {
           "target": 0.3,
@@ -813,7 +848,7 @@
         "delver_0_delver_team": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 0.2424
+          "area": 0.1101
         },
         "delver_0_delver_kit": {
           "target": 0.6,
@@ -823,7 +858,7 @@
         "delver_1_delver_team": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 0.2424
+          "area": 0.1101
         },
         "delver_1_delver_kit": {
           "target": 0.6,

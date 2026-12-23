@@ -63,22 +63,26 @@ export function lidEdges(e: EyeSpec): { up: number; lo: number } {
 }
 
 /**
- * The palpebral aperture in the eye's frontal plane (≤ 0 inside): an almond between two arcs
- * through the canthi, the upper through the upper lid's margin over the pupil, the lower through
- * the lower lid's. Its tilt is the canthi's.
+ * The palpebral aperture in the eye's frontal plane, as two arcs through the canthi (each ≤ 0 on the
+ * eye's side of it): the upper through the upper lid's margin over the pupil, the lower through the
+ * lower lid's. Its tilt is the canthi's.
  */
-export function aperture(k: FacePoints, e: EyeSpec): (y: number, z: number) => number {
+export function aperture(k: FacePoints, e: EyeSpec): { readonly upper: Arc; readonly lower: Arc } {
   const [, ey, ez] = e.centre;
   const { up, lo } = lidEdges(e);
   const en: [number, number] = [k.endocanthion[1], k.endocanthion[2]];
   const exo: [number, number] = [k.exocanthion[1], k.exocanthion[2]];
   // The apex of each arc: over the pupil, on the canthal line's own slope.
   const mz = (en[1] + exo[1]) / 2 - ez;
-  const U = circle(en, [ey, ez + up + mz * 0.5], exo);
-  const D = circle(en, [ey, ez - lo + mz * 0.5], exo);
-  return (y, z) =>
-    Math.max(dmath.hypot(y - U[0], z - U[1]) - U[2], dmath.hypot(y - D[0], z - D[1]) - D[2]);
+  const arc = (apex: number): Arc => {
+    const c = circle(en, [ey, ez + apex + mz * 0.5], exo);
+    return (y, z) => dmath.hypot(y - c[0], z - c[1]) - c[2];
+  };
+  return { upper: arc(up), lower: arc(-lo) };
 }
+
+/** Metres outside an arc of the eye's frontal plane, at (y, z). */
+type Arc = (y: number, z: number) => number;
 
 const box = (c: V, r: number): [V, V] => [
   [c[0] - r, c[1] - r, c[2] - r],
@@ -90,7 +94,8 @@ export function orbitEdits(k: FacePoints, e: EyeSpec, s: Structure, far = false)
   const [ex, ey, ez] = e.centre;
   const R = e.r;
   const rl = R + e.lid;
-  const gap = aperture(k, e);
+  const { upper, lower } = aperture(k, e);
+  const gap = (y: number, z: number): number => Math.max(upper(y, z), lower(y, z));
   const ball = (p: V): number => dmath.hypot(p[0] - ex, p[1] - ey, p[2] - ez);
   const around = box(e.centre, rl + 0.006);
   // (At the far LOD a plain oval, no smaller than its cell and no wider than its ball of a few
@@ -310,6 +315,8 @@ export function farInk(
     readonly brows?: V;
     /** The brow's line (../face/brow-line.ts), for a bust whose hairs grow on the ridge's edge. */
     readonly ridge?: readonly V[];
+    /** Half the mouth line's height, × H (default a far LOD's bold one). */
+    readonly line?: number;
   },
 ): FarInk {
   const s = k.stomion;
@@ -347,7 +354,7 @@ export function farInk(
   };
   // (The brow's tail turns onto the head's side, behind the mouth's plane.)
   const back = tail[0] - 0.03 * H;
-  const LINE = 0.009 * H;
+  const LINE = (c.line ?? 0.009) * H;
   // (Thinning to its tail.)
   const browHalf = (y: number): number =>
     0.013 *

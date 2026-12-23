@@ -61,7 +61,8 @@ export function paintEffect(
   const target = eff.color ?? (name === 'chips' || name === 'scratches' ? under : look.color);
   const strength = eff.strength ?? look.strength;
   const weight = select(sc, where);
-  const cell = Math.max(look.cell, read?.cell ?? 0);
+  // A pattern finer than three edges is chance from vertex to vertex: speckle, and ladders up a grid.
+  const cell = Math.max(look.cell, read?.cell ?? 0, 3 * s.edge);
   const score = new Float32Array(s.vertices);
   const jitter = new Float32Array(s.vertices);
   for (let v = 0; v < s.vertices; v++) {

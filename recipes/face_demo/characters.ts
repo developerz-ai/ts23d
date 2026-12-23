@@ -84,6 +84,7 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
       },
       eyes: { iris: [0.62, 0.4, 0.08], sclera: [0.82, 0.78, 0.6] },
       tusks: 0.16,
+      hide: 0.55,
       teeth: 'crooked',
       mouth: 0,
       // A fighter: an old cut from the forehead through the brow to the cheek, another along
@@ -195,7 +196,9 @@ export const CHARACTERS: Record<'human' | 'orc' | 'elf' | 'dwarf' | 'goblin', Fa
     character: {
       race: {
         ...GOBLIN,
-        eyes: { ...GOBLIN.eyes, size: 1.42 },
+        eyes: { ...GOBLIN.eyes, size: 1.78 },
+        // (A lower lip to rest those teeth on: the preset's is a slit.)
+        mouth: { ...GOBLIN.mouth, lips: 0.016 },
         nose: { ...GOBLIN.nose, hook: GOBLIN.nose.hook + 0.012 },
         brow: { forward: 0.035, height: -0.004 },
       },

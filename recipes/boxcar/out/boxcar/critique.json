@@ -5,66 +5,67 @@
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Outside-braced boxcar with running board, brake wheel, grab irons and cast trucks; reads in SIDE and 3/4, plain in FRONT.",
+      "reason": "A long wooden body with outside braces, a walkway on the roof, brake wheel, ladders and cast trucks: an American boxcar from the side and at an angle. From the front it is a plain box (sheet.png FRONT).",
       "fixes": [
-        "thicker brake staff and a spoked wheel so the B end reads in FRONT"
+        "a thicker brake staff and a wheel with spokes, so that the end reads"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "13.4 x 3.0 x 4.1 m; board height, bay widths, door and lettering heights now taken from the NARA photo.",
+      "reason": "Height, bays, door, trucks and lettering agree with each other and with a man on the ladder.",
       "fixes": [
-        "measure the truck centres from a drawing (still scaled from the photo)"
+        "measure the distance of the trucks from a drawing"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Horizontal painted boards with grain and joints, matte painted steel frame, one red batch (no bright planks). CLINCHFIELD stands whole on the boards in a bold roman, opened up at the posts as on the photo. In low light the red goes muddy.",
+      "reason": "Painted boards with joints, a steel frame in the same red and white roman letters are told apart, and CLINCHFIELD is whole. Side-on to the light the red turns to a muddy brown, and frame and boards run together (raking_detail.png).",
       "fixes": [
-        "a slightly glossier steel frame so it separates from the boards"
+        "a slightly glossier, darker steel frame",
+        "a warmer red in the shade"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Nineteen horizontal boards a side, hat-section braces with flanges, bolts down the posts, end straps, door hardware, seam caps, truck castings; right of the door the bays carry capacity, light weight and inside dimensions. The end walls are ribbed but have no lap or placard.",
+      "reason": "Nineteen boards a side, braces with bolts, end straps, door hardware, data panels and truck castings hold up close. The steel end has ribs but no seam and no board for cards (hero.png).",
       "fixes": [
-        "a lap seam and a placard board on the steel ends",
+        "a lap seam and a card board on the steel ends",
         "a second row of rivets where the ribs end"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Grime climbs from the sill and rust runs from the door guide, short of the road name; boards differ by a tone within one paint batch. The running gear is one dark brown.",
+      "score": 6.8,
+      "reason": "The rust runs under the roof hang at nearly even distances and are banded in tan and dark brown with hard edges; along the sill only a few orange triangles are left, under the brackets of the door rail (raking_detail.png). Grime climbs from the sill and the treads of the wheels are bright.",
       "fixes": [
-        "dust and bright wear on the wheel treads",
-        "soot thinning along the roof from the running board"
+        "one rust tone that fades out, with uneven distances between the runs",
+        "dust on the trucks"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Boards, frame lines, door and roof hold at LOD2; the road name and the data stacks are rows of dull blocks and the wheels are hexagons behind the side frames.",
+      "score": 6.7,
+      "reason": "The letters of the road name stand where the near ones do at LOD1, between the same posts (lods.png). The data panels turn into rows of small dashes there, the ribs of the roof and the card on the door go, and at LOD2 the name is a row of pale blocks and the trucks are black boxes; boards, braces, door and roof line hold.",
       "fixes": [
-        "one mid-tone patch for the far road name",
-        "eight-sided far wheels"
+        "one even, half-tone patch for the far road name",
+        "the ribs of the roof as darker lines at LOD1"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, inside the wagon band on every LOD; 15 draws at LOD0 because the door marks slide with their doors.",
+      "reason": "No QA findings; 15 draws at LOD0, because the marks on the doors slide with them.",
       "fixes": [
-        "merge the marks into the door part once a part can hold two paint slots"
+        "join the marks to the door part"
       ]
     }
   },
   "renders": {
-    "hero.png": "a97696d254b83bc0f2db3a78b063f83c97b0a6736a86ef490777bbb5f8fc97b2",
-    "sheet.png": "b2e1493a9a813a8ceefb95490be7166b636de5e5c0407e1913724bd73e2894a8",
-    "raking.png": "3b401c86385295e045dce930c39ac794d8ed645c0473be5a1288c56df262ad0b",
-    "raking_detail.png": "31fe7dfd87d1d77afe2906e9e61072cf837f7d89eb93ad898690e1c8f961a240",
-    "lods.png": "bf73a9f86585abd4f775e7ba14e865014679f5d586181f222e00deedaa5f704d",
-    "silhouette.png": "6b45e1e7b594caf4d3ace36960238a6b073c2e89bc8b40e9dece3d4652eb5065",
-    "value.png": "6830dda0e0014f76869be235a82af48c82dd7705dfed664b00d94b8d4ea3838a",
-    "detail.png": "972ebfc33e38a6151e581cbb79bc1f1bd94876cf97f270c0a69e9d225fa381f0"
+    "hero.png": "1485c1962ee3a2b23400c6110ca2f272475a07a617ce1b623c65e54b23d47430",
+    "sheet.png": "db9022d0eabd35fdf4c1818c743e55ab47e34fb68c49cf81018bf6d28833ce56",
+    "raking.png": "ceeabf99a351c9d8d609172c1017c946b36a0595751d21268d42bfd5bca934f4",
+    "raking_detail.png": "4aec13f21f8160f5f381aafcd0203f90ced88643f3168ea7728cbe685b5d4c24",
+    "lods.png": "0aeb88aee72623ed4f16a7d3cf81528fb08adf03737a45d49501dace30dde41d",
+    "silhouette.png": "566e70b3bc285edcb05fbf76346fb29276e0c31415c824c3a2d6ad2681f0b10a",
+    "value.png": "f3fd19c7f15e31f43f6780a8728601c464bd0f4b70d11ac96dc57742aca9daa2",
+    "detail.png": "9a460e9d54af5b5a8801e7f4d85438517c1b9946f720af7f0f17d6d412c06e26"
   },
   "metrics": {
     "silhouette": [
@@ -74,7 +75,7 @@
       },
       {
         "view": "side",
-        "iou": 0.972
+        "iou": 0.977
       },
       {
         "view": "3/4",

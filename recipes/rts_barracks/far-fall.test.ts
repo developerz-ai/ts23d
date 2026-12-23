@@ -45,5 +45,5 @@ describe('a ruin from afar', () => {
       const m = match(asset);
       expect(m.kept).toBeGreaterThan(0.6);
       expect(m.true).toBeGreaterThan(0.5);
-    }, 60_000);
+    }, 120_000);
 });

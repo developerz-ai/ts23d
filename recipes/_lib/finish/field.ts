@@ -11,6 +11,7 @@ import {
   dmath,
   hex,
   type Mesh,
+  mappedOnto,
   merge,
   planar,
   type Rng,
@@ -103,10 +104,12 @@ export function paintOn(
   const half = 0.5 / 4096;
   const P = m.positions;
   const at = (i: number, k: number): number => P[i * 3 + k] ?? 0;
+  let painted = false;
   for (let t = 0; t < m.indices.length; t += 3) {
     const ids = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
     const [a = 0, b = 0, c = 0] = ids;
     if (!paints.some((p) => same(m, a, p))) continue;
+    painted = true;
     const e1 = [0, 1, 2].map((k) => at(b, k) - at(a, k));
     const e2 = [0, 1, 2].map((k) => at(c, k) - at(a, k));
     const nx = Math.abs((e1[1] ?? 0) * (e2[2] ?? 0) - (e1[2] ?? 0) * (e2[1] ?? 0));
@@ -123,7 +126,7 @@ export function paintOn(
       uvs[i * 2 + 1] = r.v0 + half + Math.min(1, f) * (r.v1 - r.v0 - 2 * half);
     }
   }
-  return { ...m, uvs };
+  return painted ? mappedOnto({ ...m, uvs }, strip) : m;
 }
 
 export interface FieldWear {

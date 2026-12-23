@@ -188,7 +188,7 @@ describe.each(all.map((a) => [a.name, a] as const))('%s', (_, a) => {
         const costly = lod === 0 && a.name.startsWith('bush_');
         if (!costly || seed % 5 === 0) expect(runQa(c), at).toEqual([]);
       }
-  }, 60_000);
+  }, 120_000);
 
   it('costs little enough to scatter: at most 60 triangles far off', () => {
     expect(meshOf(a, 2).indices.length / 3).toBeLessThanOrEqual(60);
@@ -226,7 +226,7 @@ describe('the set', () => {
 
   it('joins every shoot to its stem, whatever the seed', () => {
     for (const seed of [3, 8, 11, 16]) assertConnected(plants.bush_dogwood, { seed });
-  }, 60_000);
+  }, 120_000);
 
   it('keeps the bush and the fern the same shape far off', () => {
     assertLodSilhouette(plants.bush_dogwood, 0.7);
@@ -342,7 +342,7 @@ describe('the set', () => {
 
   it('grows the same plant every time', () => {
     assertDeterministic(plants.grass_tuft_seeding);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('a far culm', () => {

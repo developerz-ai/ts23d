@@ -8,14 +8,13 @@
 // KHR_materials_variants (variants.ts). A part with its own texture set (ADR 016) gets that set's
 // material on every LOD (texture-sets.ts). Zero dependencies and byte-deterministic.
 
-import type { CompiledAsset, Part } from '../core/index.ts';
-import { checkMeshAttributes, ROOT_PART } from '../core/index.ts';
+import { type CompiledAsset, ROOT_PART } from '../core/index.ts';
 import { AUDIO_EMITTER, writeAudio } from './audio.ts';
 import { BinWriter, type Json } from './bin-writer.ts';
 import { animationsOf, type ClipTree, Z_UP_TO_Y_UP } from './clips.ts';
 import { concat, packGlb } from './container.ts';
 import { withCredits } from './credits.ts';
-import { checkGlow, checkLods, checkMeshArrays, checkMoves } from './glb-checks.ts';
+import { checkGlow, checkLods, checkMoves } from './glb-checks.ts';
 import {
   GLB_ANIMATIONS_DEFAULT,
   type GlbOptions,
@@ -32,22 +31,20 @@ import {
   MSFT_LOD,
   SCREEN_COVERAGE,
 } from './lod-coverage.ts';
-import { type GlowRule, glowMaterial, materialsFor } from './materials.ts';
-import { globRe, glowLayer, mergeToPivots } from './merge-pivots.ts';
+import { glowMaterial, materialsFor } from './materials.ts';
 import { metadata } from './metadata.ts';
 import { lodsKnown, morphingIn } from './morph-routes.ts';
-import { optimizeParts, summarize } from './optimize-parts.ts';
-import { splitWornParts } from './paint-wear.ts';
+import { summarize } from './optimize-parts.ts';
 import { materialExtensions } from './pbr.ts';
 import { finishPlan } from './pbr-plan.ts';
 import { writePhysics } from './physics.ts';
-import { asPlayed, parentTurns, skinnedToRoot } from './pivot-space.ts';
+import { asPlayed, parentTurns } from './pivot-space.ts';
+import { prepare } from './prepare.ts';
 import { profiled } from './profile.ts';
 import { writeSkin } from './skin.ts';
 import { textureSetPlan } from './texture-sets.ts';
 import { sheetGltf } from './textures.ts';
-import { unitNormals } from './unit-normals.ts';
-import { MATERIALS_VARIANTS, paintPlan, unpaintParts } from './variants.ts';
+import { MATERIALS_VARIANTS, paintPlan } from './variants.ts';
 import { writtenAs } from './written-as.ts';
 
 export type { ExportWarning, GlbOptions, GlbResult, LodGlbResult } from './glb-options.ts';
@@ -65,52 +62,6 @@ export function exportGlb(input: CompiledAsset, o: GlbOptions = {}): GlbResult {
 /** All LODs in one GLB: LOD0 in the scene, the rest as MSFT_lod alternates outside it. */
 export function toLodGlb(lods: readonly CompiledAsset[], o: GlbOptions = {}): Uint8Array {
   return exportLodGlb(lods, o).glb;
-}
-
-type Prepared = ReturnType<typeof prepareUncached>;
-// `t3d build` writes each LOD alone AND all LODs in one file: merge + optimise each compiled LOD
-// once. Keyed by the (immutable) compiled asset, then by the inputs `prepare` reads from options.
-const prepared = new WeakMap<CompiledAsset, Map<string, Prepared>>();
-
-/** One LOD prepared for writing: merged + optimised parts and its glow-layer lookup (memoised). */
-function prepare(input: CompiledAsset, o: GlbOptions, glow: readonly GlowRule[]): Prepared {
-  const key = JSON.stringify([o.optimize ?? null, o.keepParts === true, glow.map((g) => g.parts)]);
-  const byKey = prepared.get(input) ?? new Map<string, Prepared>();
-  prepared.set(input, byKey);
-  const hit = byKey.get(key);
-  if (hit) return hit;
-  const made = prepareUncached(input, o, glow);
-  byKey.set(key, made);
-  return made;
-}
-
-function prepareUncached(input: CompiledAsset, o: GlbOptions, glow: readonly GlowRule[]) {
-  // Skin / morph attributes must line up before merging and welding reshuffle them.
-  for (const p of input.parts)
-    if (p.mesh) {
-      checkMeshArrays(p.mesh, `part '${p.name}' in '${input.name}'`);
-      checkMeshAttributes(p.mesh, `part '${p.name}' in '${input.name}'`);
-    }
-  const opt = o.optimize === false ? false : o.optimize === true ? {} : (o.optimize ?? {});
-  const merged = o.keepParts
-    ? skinnedToRoot(splitWornParts(input))
-    : mergeToPivots(
-        input,
-        glow.map((g) => g.parts),
-      );
-  const sound = {
-    ...merged,
-    parts: merged.parts.map((p) => (p.mesh ? { ...p, mesh: unitNormals(p.mesh) } : p)),
-  };
-  const optimized = optimizeParts(sound, opt);
-  // optimizeParts copies parts: carry the glow tag across by position.
-  const glowRes = glow.map((g) => g.parts.map(globRe));
-  const glowOf = (p: Part, i: number): number =>
-    glowLayer.get(merged.parts[i] ?? p) ??
-    (o.keepParts ? glowRes.findIndex((rs) => rs.some((r) => r.test(p.name))) : -1);
-  // Painted parts store colour ÷ slot colour; the slot's material restores it (glow keeps its own).
-  const asset = unpaintParts(optimized.asset, (p, i) => glowOf(p, i) >= 0);
-  return { asset, report: optimized.report, glowOf, written: writtenAs(merged) };
 }
 
 export function exportLodGlb(given: readonly CompiledAsset[], o: GlbOptions = {}): LodGlbResult {

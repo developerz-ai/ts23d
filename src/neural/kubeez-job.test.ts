@@ -26,6 +26,19 @@ const err = async (p: Promise<unknown>): Promise<Ts23dError> => {
 
 describe('a Kubeez generation is paid once', () => {
   const generated = (): number => kz.seen.filter((s) => s.path === '/v1/generate/media').length;
+  /** Lets `run` out of time after it has bought its generation. How long buying takes is up to the
+   *  machine: a busy one needed more than the 400 ms, and the test then went on from nothing bought. */
+  const bought = async (
+    pending: ReturnType<typeof memoryPending>,
+    run: (ms: number) => Promise<unknown>,
+  ): Promise<Ts23dError> => {
+    for (let ms = 400; ; ms *= 3) {
+      const e = await err(run(ms));
+      if (generated() > 0 || ms > 20_000) return e;
+      kz.reset();
+      pending.map.clear();
+    }
+  };
 
   test('a job past its deadline is resumed by the next run, then forgotten once kept', async () => {
     const pending = memoryPending();
@@ -35,7 +48,7 @@ describe('a Kubeez generation is paid once', () => {
     const other = { ...job, request: { ...REQ, seed: 10 } };
     const held = async () => [await a().resume?.held(job), await a().resume?.held(other)];
     expect(await held()).toEqual([false, false]);
-    const e = await err(runJob(a(400), job));
+    const e = await bought(pending, (ms) => runJob(a(ms), job));
     expect(e.fix).toContain('run again to resume polling it (no new charge)');
     expect([...pending.map.values()]).toEqual(['g1']);
     // Paid for: the spend guard counts nothing for this very request.
@@ -55,7 +68,7 @@ describe('a Kubeez generation is paid once', () => {
     const a = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
     const fetching = () => ({ ...a(), run: (a().resume as NeuralResume).run });
     const job = { task: 'image' as const, request: REQ };
-    await err(runJob(a(400), job));
+    await bought(pending, (ms) => runJob(a(ms), job));
     expect(await a().resume?.held(job)).toBe(true);
     // Priced at nothing; then another recipe with the same request fetches and keeps the image.
     kz.script.polls = [kz.ready()];
@@ -98,7 +111,7 @@ describe('a Kubeez generation is paid once', () => {
   test('a request with a source image never fetches the result of the same one without', async () => {
     const pending = memoryPending();
     const adapter = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
-    await err(runJob(adapter(400), { task: 'image', request: REQ }));
+    await bought(pending, (ms) => runJob(adapter(ms), { task: 'image', request: REQ }));
     kz.script.polls = [kz.ready()];
     const src = encodePng(2, 2, new Uint8Array(16).fill(9));
     const request = { ...REQ, control: [{ sha256: sha256Hex(src), mime: 'image/png' as const }] };
@@ -127,7 +140,7 @@ describe('a Kubeez generation is paid once', () => {
         request: { ...REQ, control: [{ sha256: sha, mime: 'image/png' }] },
         inputs: new Map([[sha, src]]),
       });
-    await err(run(400));
+    await bought(pending, run);
     kz.script.polls = [kz.ready()];
     await run();
     expect([generated(), kz.seen.filter((s) => s.path === '/v1/upload/media').length]).toEqual([
@@ -179,7 +192,7 @@ describe('a Kubeez generation is paid once', () => {
 
   test('an image that does not come ends with the job, and is fetched by the next run', async () => {
     const pending = memoryPending();
-    const o = { ...kz.options(), pending, jobTimeoutMs: 800 };
+    const o = { ...kz.options(), pending, jobTimeoutMs: 3000 };
     const job = { task: 'image' as const, request: REQ };
     kz.script.polls = [kz.ready(), kz.ready()];
     kz.script.stuck = true;
@@ -251,7 +264,7 @@ describe('a Kubeez generation is paid once', () => {
     const job = { task: 'image' as const, request: REQ };
     const run = (apiKey: string, ms = 40_000) =>
       runJob(kubeezAdapter({ ...kz.options(), apiKey, pending, jobTimeoutMs: ms }), job);
-    await err(run(KEY, 400));
+    await bought(pending, (ms) => run(KEY, ms));
     kz.script.owner = KEY;
     const e = await err(run('sk_live_other'));
     expect(e.message).toContain('HTTP 404');

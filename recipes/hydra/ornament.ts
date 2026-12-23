@@ -182,6 +182,14 @@ export const spikeEdit = (h: SeatedHorn): SculptEdit =>
     blend: 0.058,
   });
 
+/** Whether a skull point stands on grown spike `h`, clear of the fillet at its root (either side). */
+export function onSpike(h: SeatedHorn, p: Vec3): boolean {
+  const d: Vec3 = [p[0] - h.surface[0], Math.abs(p[1]) - h.surface[1], p[2] - h.surface[2]];
+  const up = d[0] * h.dir[0] + d[1] * h.dir[1] + d[2] * h.dir[2];
+  const off = dmath.hypot(d[0] - up * h.dir[0], d[1] - up * h.dir[1], d[2] - up * h.dir[2]);
+  return up > 0.035 && off < 0.05 + 0.4 * up;
+}
+
 /** The horn's tube, swelling where it leaves the skull so bone runs into horn with no hard ring. */
 function flaredTube(o: HornOptions, surfaceAt: number, sides: number, keep = 1): Mesh {
   const nodes = hornNodes(o);

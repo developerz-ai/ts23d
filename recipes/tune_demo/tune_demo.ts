@@ -2,8 +2,8 @@
 // make a squat jar; `t3d tune` fits the front silhouette to the hand-drawn `target_front.svg` and
 // commits the numbers to `tune.json`, imported below, so every build reads the same values
 // (docs/idea/20-tuning.md). Body: a lathe through a monotone cubic profile (no overshoot between
-// stations), closed at the base and inside the neck. Handles: tubes swept along a cubic from the
-// neck to the shoulder, both ends sunk into the wall, seated on attachment pads. Surface: a
+// stations), closed at the base and inside the neck. Handles: straps along a cubic from the
+// neck to the shoulder, both ends spread over the wall (handle.ts). Surface: a
 // recipe material (terracotta.ts: throw-ring relief, grit, matte) under vertex-colour story: a
 // darker foot, burial soil caked to a ragged tide line, a wine-dark ring under the lip with runs
 // down the neck toward the hero lens, a red-ochre titulus pictus and a potter's stamp on the
@@ -12,21 +12,20 @@
 // Dossier: recipes/tune_demo/README.md.
 
 import {
-  cylinder,
   defineAsset,
   dmath,
   hex,
   lathe,
   type Mesh,
   merge,
-  place,
-  sweep,
   text,
   type Vec2,
   type Vec3,
   weather,
 } from '@developerz.ai/ts23d';
 import { mix } from '../_lib/finish/wear.ts';
+import { handle } from './handle.ts';
+import { onWall } from './lettering.ts';
 import { TERRACOTTA } from './terracotta.ts';
 import saved from './tune.json';
 
@@ -34,12 +33,19 @@ const H = 0.6;
 const CLAY = hex('#c27a52');
 const FOOT = hex('#8a5236');
 /** The stamp's letters: the jar's own clay, a shade darker where the die pressed it. */
-const STAMP: Vec3 = [CLAY[0] * 0.85, CLAY[1] * 0.85, CLAY[2] * 0.85];
+export const STAMP: Vec3 = [CLAY[0] * 0.85, CLAY[1] * 0.85, CLAY[2] * 0.85];
 const SOIL = hex('#a39582');
 const RESIDUE = hex('#241a15');
-const OCHRE = hex('#8e2b18');
+export const OCHRE = hex('#8e2b18');
 const WALL = 0.012;
-const TUBE = 0.013;
+/** Where along a handle its rings lie at each LOD: close together where it widens into the wall. */
+const RINGS: readonly [readonly number[], readonly number[], readonly number[]] = [
+  [0, 0.05, 0.08, 0.12, 0.18, 0.25, 0.34, 0.45, 0.55, 0.66, 0.75, 0.82, 0.88, 0.92, 0.95, 1],
+  [0, 0.06, 0.13, 0.26, 0.42, 0.58, 0.74, 0.87, 0.94, 1],
+  [0, 0.09, 0.32, 0.62, 0.9, 1],
+];
+/** Sides of the jar at each LOD. */
+const SIDES = [36, 18, 12] as const;
 
 /** Fritsch–Carlson monotone cubic through (z, r) stations, z strictly increasing. */
 function monotone(st: readonly Vec2[]): (z: number) => number {
@@ -181,12 +187,15 @@ export const tune_demo = defineAsset({
     ]);
     const lip = v('neckR') * v('lipFlare');
     const profile: Vec2[] = [[0, 0]];
+    /** The wall's own stations, foot to rim. */
+    let outer: Vec2[] = [];
     if (ctx.lod < 2) {
       const rows = ctx.pick([40, 20, 20]);
       for (let i = 0; i <= rows; i++) {
         const z = (i / rows) * H;
         profile.push([r(z), z]);
       }
+      outer = [...profile.slice(1)];
       // Rolled lip: a bead turned over the rim, then down inside the neck to its floor.
       profile.pop();
       profile.push(
@@ -200,7 +209,7 @@ export const tune_demo = defineAsset({
       );
     } else {
       // LOD2: one station per feature, so the foot flare, belly, shoulder and the lip roll
-      // survive at 14 sides inside the 300-triangle prop band; the mouth closes (the opening is a
+      // survive at 12 sides inside the 300-triangle prop band; the mouth closes (the opening is a
       // pixel at that range).
       // Sorted and deduplicated: a low belly (bellyZ 0.25 puts it at 0.15 m) would otherwise come
       // after the 0.18 m lower-body station and fold the wall back on itself.
@@ -208,19 +217,21 @@ export const tune_demo = defineAsset({
         (a, b) => a - b,
       );
       for (const z of stations) profile.push([r(z), z]);
+      outer = [...profile.slice(1), [lip, H - 0.012]];
       profile.push([lip, H - 0.012], [lip + 0.005, H - 0.004], [0, H]);
     }
     const body = clayTone(
       lathe({
         profile,
-        segments: ctx.pick([36, 18, 14]),
+        segments: ctx.pick(SIDES),
         color: CLAY,
         strip: TERRACOTTA,
         uv: 'metres',
       }),
       ctx.lod < 2,
     );
-    // Use: chips on the lip bead and foot ring (LOD0/1: on a coarse ring they would be checkers),
+    // Use: chips on the lip bead and foot ring (LOD0: on the 18 sides of LOD1 one chip is a sixth of the
+    // lip, and the wine-dark rim turned tan all round),
     // dust settled on the shoulder.
     const worn = weather(
       ctx,
@@ -232,53 +243,37 @@ export const tune_demo = defineAsset({
         resolution: [0, 0, 0],
         under: hex('#d9b08a'),
         effects: {
-          ...(ctx.lod < 2 ? { chips: { where: 'convex-edges', amount: 0.12 } } : {}),
+          ...(ctx.lod === 0 ? { chips: { where: 'convex-edges', amount: 0.12 } } : {}),
           dust: { where: 'up-facing', amount: 0.3, strength: 0.3 },
         },
       },
     );
     const extras: Mesh[] = [worn.body];
     if (ctx.lod === 0) {
+      const wall = { profile: outer, sides: SIDES[0] };
       // Potter's stamp on the shoulder (+X): the maker's letters pressed in relief in the jar's
-      // own clay and strip, bent to the wall's curve so every stroke sits on it (a flat cartouche
-      // plate stood off the curved shoulder and read as a pale label).
-      const zS = v('neckZ') * H - 0.06;
-      const rS = r(zS);
+      // own clay and strip (a flat cartouche plate stood off the curved shoulder and read as a pale
+      // label), and the titulus pictus, the merchant's red-ochre brush note, turned toward the hero
+      // lens. Both lie on the wall (lettering.ts), their feet a hair inside it.
+      const flat = (says: string, height: number, depth: number) => ({
+        says,
+        o: { origin: [-0.0003, 0, 0] as Vec3, height, depth, align: 'centre' as const },
+      });
+      const stamp = flat('LCF', 0.01, 0.0014);
+      const note = flat('VIN XII', 0.014, 0.0009);
       extras.push(
-        place(
-          text('LCF', {
-            origin: [rS - 0.0004, 0, 0],
-            height: 0.01,
-            depth: 0.0014,
-            align: 'centre',
-            color: STAMP,
-            strip: TERRACOTTA,
-            surface: (u, w) => Math.sqrt(Math.max(0, dmath.pow(r(zS + w), 2) - u * u)) - rS,
-          }),
-          { at: [0, 0, zS] },
+        onWall(
+          text(stamp.says, { ...stamp.o, color: STAMP, strip: TERRACOTTA }),
+          wall,
+          v('neckZ') * H - 0.06,
+          0,
         ),
-      );
-      // Titulus pictus: the merchant's red-ochre brush note on the shoulder, turned toward the
-      // hero lens and bent to the wall's curve so every stroke sits on the clay.
-      const zT = zN - 0.1;
-      const rT = r(zT);
-      extras.push(
-        place(
-          text('VIN XII', {
-            origin: [rT - 0.0003, 0, 0],
-            height: 0.014,
-            depth: 0.0006,
-            align: 'centre',
-            color: OCHRE,
-            surface: (u, w) => Math.sqrt(Math.max(0, dmath.pow(r(zT + w), 2) - u * u)) - rT,
-          }),
-          { at: [0, 0, zT], yaw: -0.3 },
-        ),
+        onWall(text(note.says, { ...note.o, color: OCHRE }), wall, zN - 0.1, -0.3),
       );
     }
     ctx.part('body', merge(extras));
 
-    // Loop handles at ±Y, neck → shoulder; ends sunk WALL into the vessel so they touch it.
+    // Loop handles at ±Y, neck → shoulder: straps whose ends spread over the wall (handle.ts).
     const zA = zN + v('handleTop') * (0.95 * H - zN);
     const zS = zN - 0.4 * (zN - zB);
     const reach = v('handleReach');
@@ -292,31 +287,25 @@ export const tune_demo = defineAsset({
         [0, s * (r(zS) + reach + 0.04), zS + 0.06],
         [0, s * (r(zS) - WALL), zS],
       ];
-      const steps = ctx.pick([16, 9, 3]);
-      const loop: Mesh[] = [
-        sweep({
-          section: { radius: TUBE, segments: ctx.pick([10, 7, 4]) },
-          path: Array.from({ length: steps + 1 }, (_, i) => cubic(ctrl, i / steps)),
+      const strap = handle(
+        { profile: outer, sides: SIDES[ctx.lod] },
+        {
+          path: (t) => cubic(ctrl, t),
+          rings: ctx.pick(RINGS),
+          sides: ctx.pick([14, 10, 5]),
+          roots: [zA, zS],
+          side: s,
           color: CLAY,
-          strip: TERRACOTTA,
-          caps: true,
-        }),
-      ];
-      // Attachment pads: the potter's thumb-pressed clay where each end joins the wall (LOD0/1).
-      if (ctx.lod < 2)
-        for (const z of [zA, zS])
-          loop.push(
-            cylinder({
-              radius: 0.018,
-              length: 0.008,
-              segments: ctx.pick([12, 8, 6]),
-              color: CLAY,
-              strip: TERRACOTTA,
-              at: [0, s * (r(z) - 0.003), z],
-              axis: 'y',
-            }),
-          );
-      ctx.part(`handle_${side}`, merge(loop));
+        },
+      );
+      // Its roots have the stains of the wall they lie on, gone two centimetres out.
+      const stained = clayTone(strap, ctx.lod < 2).colors;
+      const colors = strap.colors.map((c, k) => {
+        const [x = 0, y = 0, z = 0] = strap.positions.slice(k - (k % 3), k - (k % 3) + 3);
+        const near = 1 - band(dmath.hypot(x, y) - r(z), 0, 0.02);
+        return c + ((stained[k] ?? c) - c) * near;
+      });
+      ctx.part(`handle_${side}`, { ...strap, colors });
     }
   },
 });

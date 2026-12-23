@@ -1,7 +1,8 @@
 // The palm's far frond: half a blade painted along U, midrib at the bottom, leaflet tips at the top,
 // alpha cut. Near-white, so a frond keeps its own green, yellow or brown (a tint could only darken the
 // sheet's painted green cell, and the old fronds used to be plain blades).
-// Each leaflet is as wide as its pitch at the midrib and runs out to nothing at its tip. That is what
+// Each leaflet is as wide as its pitch at the midrib, bulges a little on its way out and is
+// nothing at its tip: with straight sides the far crown was a set of thin combs beside the near one. That is what
 // keeps the frond in an engine: plain box mips average the comb to an alpha of 1 at the midrib and 0 at
 // the edge, whose half-way line encloses the area the leaflets covered. A comb of even bars would
 // flip to a solid blade or to nothing, whichever side of the cut its average fell on.
@@ -12,6 +13,8 @@ import { type CellPaint, cellPainter, clamp, mix, scale, smooth } from '../_lib/
 export const FROND_CELLS = 4;
 /** Leaflets a side: far fewer than life, or each would be under a pixel. */
 const PAIRS = 28;
+/** How long a leaflet stays broad: 1 is a wedge. */
+const FULL = 1.35;
 /** Metres a cell is long and half a frond is wide. */
 const [LONG, WIDE] = [4.8, 0.95];
 
@@ -32,7 +35,7 @@ const half: CellPaint = (a, v, n) => {
   const reach = outline(a) * (torn > 0.93 ? 0.55 : 0.88 + 0.12 * n.cell(k * 3 + 2));
   const along = v / Math.max(0.02, reach);
   const pitch = LONG / PAIRS / WIDE;
-  const leaflet = (1 - along - c) * 0.5 * pitch;
+  const leaflet = (1 - dmath.pow(along, FULL) - c) * 0.5 * pitch;
   const rib = 0.035 * (1.2 - a) - v;
   const shade = 0.72 + 0.2 * n.cell(k * 3) + 0.12 * (1 - c) + 0.06 * n.fine;
   const color = mix(scale(PALE, shade * (0.8 + 0.2 * clamp(along))), RIB, smooth(-0.02, 0.01, rib));

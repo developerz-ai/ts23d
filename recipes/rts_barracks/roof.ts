@@ -35,6 +35,7 @@ import {
   teamShade,
   tube,
 } from '../_lib/rts/style.ts';
+import { facePainted } from '../_lib/surface/face-paint.ts';
 import { RIDGE_STRIP } from './blow.ts';
 import { type Crown, crown } from './crown.ts';
 import {
@@ -757,6 +758,16 @@ export function shoulder(lod: Lod, height: number, a: number): Vec2 {
   return [(r * dmath.cos(side / 2)) / dmath.cos(off), z];
 }
 
+/** Every second course of a drum a shade darker, face by face. */
+const banded = (m: Mesh): Mesh =>
+  facePainted(m, (_t, corners) => {
+    const zs = corners.map((v) => m.positions[v * 3 + 2] ?? 0);
+    const [low, high] = [Math.min(...zs), Math.max(...zs)];
+    if (high - low < 0.1 || low < 0.99) return undefined;
+    const k = Math.round((low - 1) / 0.5) % 2 === 0 ? 1.03 : 0.86;
+    return [BONE[0] * k, BONE[1] * k, BONE[2] * k];
+  });
+
 /**
  * A rear drum tower of `height` (m above ground) at side s; capped with a team cone if `cap`.
  * Without a cone its top is a hollow wall ring crowned per `crowned` (a course being laid, or
@@ -775,13 +786,15 @@ export function tower(
   const r = TOWER.r;
   // Coursed masonry in the profile itself: every 0.5 m course is chamfered back 2.5 cm at its
   // bed joint (LOD0), so the drum reads as laid blocks under raking light, not a pipe. LOD1 is
-  // seen from too far for a 2.5 cm chamfer: a plain drum (1.4k → 0.4k triangles a tower).
+  // seen from too far for a 2.5 cm chamfer.
+  // LOD1 keeps the courses as bands of two shades: a plain drum beside the hall's stones was a pipe.
   const courses: Vec2[] = [];
   const top = cap ? height - 0.4 : height;
   if (lod === 0)
     // (The last joint is in the shadow of the eaves.)
     for (let z = 1.5; z < top - (cap ? 0.7 : 0.2); z += 0.5)
       courses.push([r, z - 0.03], [r - 0.025, z], [r, z + 0.02]);
+  if (lod === 1) for (let z = 1.5; z < top - 0.3; z += 0.5) courses.push([r, z]);
   const head: Vec2[] =
     cap && lod === 2
       ? // Far, the cone sits on the bare drum: the collar under its eaves is in the dark.
@@ -811,7 +824,12 @@ export function tower(
           ...head,
         ];
   const turned = lathe({ profile, segments: segs, at, color: BONE, strip: 'concrete' });
-  const ring = lod === 0 ? ashlar(turned, at, r, segs, rng.fork('ashlar')) : turned;
+  const ring =
+    lod === 0
+      ? ashlar(turned, at, r, segs, rng.fork('ashlar'))
+      : lod === 1
+        ? banded(turned)
+        : turned;
   const detail = cap && lod < 2 ? drumDetail(lod, at, s, height) : [];
   const drum = merge([ring, ...detail, ...(cap ? [] : crown(lod, at, r, height, crowned, rng))]);
   if (!cap) return { drum, cap: null, beacon: null };

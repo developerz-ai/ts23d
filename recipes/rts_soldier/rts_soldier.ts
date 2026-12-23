@@ -56,6 +56,7 @@ import { carbine, HANDLE_R, HOLD_X, MUZZLE, SHROUD, shroudR } from './carbine.ts
 import { farMarks } from './far.ts';
 import { crest, helmetShell, helmetTrim, visor } from './helmet.ts';
 import { pack, webbing } from './load.ts';
+import { scuffs } from './scuffs.ts';
 
 /** Materials: ceramic armour and team plates, painted gunmetal, canvas, leather, aged brass. */
 const RULES: readonly Rule[] = [
@@ -226,6 +227,7 @@ export const rts_soldier = defineAsset({
       (n) => n === 'head',
       (m) => faceShade(m, -0.026),
     );
+    if (lod < 2) scuffs(kit, lod, pts, ctx.rng.fork('scuffs'));
     // Measured wear on everything but skin, lenses and team plates: chipped ceramic edges,
     // salt dust on the tops, brine mud up the boots.
     const bare = new Set(['head', 'neck', 'visor', 'rifle_cell']);
@@ -244,12 +246,14 @@ export const rts_soldier = defineAsset({
           painted: true,
           // Near only: on LOD1's coarse plates the chips' cut borders cost more triangles than
           // the mid-distance view can show.
-          wear: teamWearOf('warden_team', 43, [0.06, 0, 0], {
-            chips: 0.12,
-            dust: 0.16,
-            read: 'close',
-          }),
-          pick: (n) => lod === 0 && /^(pauldron_[lr]|pack_flap)$/.test(n),
+          wear: teamWearOf('warden_team', 43, [0, 0, 0], { chips: 0, dust: 0.05, read: 'close' }),
+          pick: (n) => lod === 0 && /^pauldron_[lr]$/.test(n),
+        },
+        {
+          // The pack's flap is one flat sheet: chips of the size its corners are knocked by.
+          painted: true,
+          wear: teamWearOf('warden_flap', 45, [0, 0, 0], { chips: 0, dust: 0.05, read: 'close' }),
+          pick: (n) => lod === 0 && n === 'pack_flap',
         },
         {
           // The crest and chest stripe are the team read: a few chips, no dust.

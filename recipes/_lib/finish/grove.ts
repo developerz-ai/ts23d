@@ -10,6 +10,7 @@ import {
   dmath,
   hex,
   type Mesh,
+  mappedOnto,
   materialVariant,
   planar,
   type RealDimensions,
@@ -77,7 +78,7 @@ function barkOf(m: Mesh, bark: StripId, moss: number, noise: (p: Vec3) => number
       ];
     colors.set(out, i * 3);
   }
-  return { ...m, uvs, colors };
+  return mappedOnto({ ...m, uvs, colors }, bark);
 }
 
 export function grove(o: GroveSpec) {

@@ -161,6 +161,64 @@ const PICTURES: readonly (readonly [Vec3, Vec3])[] = [
   ],
 ];
 const PAPER: Vec3 = [0.6, 0.56, 0.46];
+const INK: Vec3 = [0.09, 0.08, 0.08];
+
+/** What stands on each picture's land, corners [across, up] from the picture's foot in its middle: a
+ *  sail on the sea, a pine wood, a mountain, a mill. And the line of the land behind it. */
+type Outline = readonly (readonly [number, number])[];
+const LAND: readonly Outline[] = [
+  [
+    [0.12, 0.2],
+    [0, 0.19],
+  ],
+  [
+    [0.1, 0.31],
+    [-0.08, 0.2],
+  ],
+  [
+    [0.13, 0.17],
+    [0.02, 0.24],
+  ],
+  [
+    [0.08, 0.2],
+    [-0.1, 0.27],
+  ],
+];
+const MOTIF: readonly { readonly points: Outline; readonly color: Vec3 }[] = [
+  {
+    points: [
+      [-0.06, 0.17],
+      [0.05, 0.17],
+      [-0.03, 0.4],
+    ],
+    color: [0.66, 0.62, 0.54],
+  },
+  {
+    points: [
+      [-0.13, 0.16],
+      [0.01, 0.16],
+      [-0.06, 0.44],
+    ],
+    color: [0.05, 0.12, 0.07],
+  },
+  {
+    points: [
+      [-0.18, 0.18],
+      [0.1, 0.18],
+      [-0.05, 0.42],
+    ],
+    color: [0.42, 0.47, 0.5],
+  },
+  {
+    points: [
+      [0.02, 0.18],
+      [0.1, 0.18],
+      [0.085, 0.38],
+      [0.035, 0.38],
+    ],
+    color: [0.7, 0.66, 0.56],
+  },
+];
 
 /** A framed board 1.1 m wide with two posters on it; `k` picks which. */
 export function posterBoard(
@@ -181,6 +239,15 @@ export function posterBoard(
     b.quad(ids[0] ?? 0, ids[1] ?? 0, ids[2] ?? 0, ids[3] ?? 0);
     return b.build();
   };
+  /** A flat shape on the board, corners [across, up], counter-clockwise as it is read. */
+  const shape = (points: Outline, x: number, color: Vec3): Mesh => {
+    const b = new MeshBuilder();
+    const ids = points.map(([py, pz]) =>
+      b.vertex({ p: [x, py, pz], n: [1, 0, 0], uv: [0.5, 0.004], color }),
+    );
+    for (let i = 2; i < ids.length; i++) b.tri(ids[0] ?? 0, ids[i - 1] ?? 0, ids[i] ?? 0);
+    return b.build();
+  };
   const parts: Mesh[] = [
     lod === 0
       ? box({
@@ -193,9 +260,37 @@ export function posterBoard(
   ];
   const face = lod === 0 ? deep - 0.002 : 0.003;
   for (const s of [-1, 1]) {
-    const [sky, land] = PICTURES[(o.k * 2 + (s + 1) / 2) % PICTURES.length] ?? [PAPER, PAPER];
+    const which = (o.k * 2 + (s + 1) / 2) % PICTURES.length;
+    const [sky, land] = PICTURES[which] ?? [PAPER, PAPER];
     if (lod === 0) parts.push(sheet(s * 0.265, 0.47, 0.07, 0.72, face + 0.002, PAPER, PAPER));
-    parts.push(sheet(s * 0.265, 0.41, 0.17, 0.58, face + (lod === 0 ? 0.004 : 0.002), sky, land));
+    const on = face + (lod === 0 ? 0.004 : 0.002);
+    const pale: Vec3 = [(sky[0] + PAPER[0]) / 2, (sky[1] + PAPER[1]) / 2, (sky[2] + PAPER[2]) / 2];
+    parts.push(sheet(s * 0.265, 0.41, 0.17, 0.58, on, sky, lod === 2 ? land : pale));
+    if (lod === 2) continue;
+    // A resort's poster: its place under the name, over a line or two of small print.
+    const at = (points: Outline): Outline => points.map(([y, z]) => [s * 0.265 + y, 0.17 + z]);
+    const block = (z: number, w: number, h: number): Outline =>
+      at([
+        [-w / 2, z],
+        [w / 2, z],
+        [w / 2, z + h],
+        [-w / 2, z + h],
+      ]);
+    const motif = MOTIF[which];
+    if (motif) parts.push(shape(at(motif.points), on + 0.001, motif.color));
+    parts.push(
+      shape(
+        at([[-0.205, 0], [0.205, 0], [0.205, 0.22], ...(LAND[which] ?? []), [-0.205, 0.16]]),
+        on + 0.002,
+        land,
+      ),
+      shape(block(0.48, 0.32, 0.055), on + 0.002, which === 3 ? land : PAPER),
+    );
+    if (lod === 0)
+      parts.push(
+        shape(block(-0.045, 0.3, 0.02), face + 0.004, INK),
+        shape(block(-0.08, 0.2, 0.014), face + 0.004, INK),
+      );
   }
   return place(merge(parts), { yaw: YAW[o.facing], at: o.at });
 }

@@ -23,11 +23,13 @@ import { plinth } from '../bust/plinth.ts';
 import { browHairs } from './brow-hairs.ts';
 import { faceBrows } from './brow-line.ts';
 import { bared, browTone, onPores, skinOf } from './bust-skin.ts';
-import { type HairSculpt, type HairStyle, hairSculpt } from './hair.ts';
+import { farFall } from './far-fall.ts';
+import { type HairSculpt, type HairStyle, hairSculpt, scalpTone } from './hair.ts';
 import { type CardHairStyle, cardHair } from './hair-cards.ts';
+import { midStyle } from './hair-mid.ts';
 import { faceCardStyle } from './hair-strands.ts';
 import { type FaceHead, faceHead } from './head.ts';
-import { LEFT, mirrorY } from './landmarks.ts';
+import { LEFT, MIDLINE, mirrorY } from './landmarks.ts';
 import { lashes } from './lashes.ts';
 import { skinFront } from './skin-front.ts';
 import { onFineStrip } from './skin-strip.ts';
@@ -98,9 +100,11 @@ export function bustCards(
   b: FaceBust,
   hair: HairSculpt,
   form: Form,
+  lod = 0,
 ): CardHairStyle | null {
   const round = (p: Vec3): number => Math.min(hair.field(p), form.field(p) - CLOTHED * head.scale);
-  return faceCardStyle(head, b.hair, hair, round, BASE_Z - PLINTH_TOP);
+  const near = faceCardStyle(head, b.hair, hair, round, BASE_Z - PLINTH_TOP);
+  return near && lod === 1 ? midStyle(head, b.hair, near) : near;
 }
 
 export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
@@ -136,6 +140,11 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
   }
   const hair = hairSculpt(head, b.hair, ctx.lod);
   if (hair) parts['hair'] = hair.mesh;
+  if (hair && b.hair.cut === 'long' && ctx.lod === 2) {
+    const under = merge([hair.mesh, parts['clothes'] ?? hair.mesh]);
+    const fall = farFall(under, head.map(MIDLINE.nape), s, scalpTone(b.hair, 2));
+    parts['hair'] = merge([hair.mesh, fall]);
+  }
   const all = merge(Object.values(parts));
   // (The far skin is 1 000 flat-toned triangles: six AO rays a vertex is noise at that size, so
   // it takes more rays and a lighter hand.)
@@ -159,7 +168,7 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
   const brow = brows(ctx, skin, head, b);
   if (brow) ctx.part('brows', up(brow));
   if (hair) {
-    const style = bustCards(head, b, hair, form);
+    const style = bustCards(head, b, hair, form, ctx.lod);
     if (style) cardHair(ctx, style, 'hair_strands', { move: up });
   }
   // The plinth: turned stone that has stood about (chipped arrises, dust on its ledges, damp

@@ -1,7 +1,9 @@
 // The critique attestation as part of a recipe's gate: reads each asset's committed
 // out/<asset>/critique.json and hashes the committed hero.png + sheet.png it must be bound to.
 // Failing: an asset nobody judged (missing, malformed or another asset's critique). Printed: a
-// critique older than its renders, and every criterion under the mark with what would raise it.
+// critique older than its renders, and every criterion under the mark with what would raise it. An
+// agent's `overall`, the number the gallery shows, fails when it is not the mean of its scores (a
+// panel's is the median of its reviewers').
 // A low score never fails the gate: it is a judgement, and failing on it would only teach
 // reviewers to write the passing number (D632).
 // Calibrated half: the predicted score (src/qa/critique-calibrate.ts) vs the claimed one, the
@@ -13,7 +15,12 @@ import { inflationTolerance, measureCalibrated } from '../../src/cli/critique-cm
 import { loadTextureCache } from '../../src/cli/texture-cache.ts';
 import type { CompiledAsset } from '../../src/core/index.ts';
 import { provideTextures } from '../../src/material/index.ts';
-import { BOUND_RENDERS, critiqueFindings, parseCritique } from '../../src/qa/critique.ts';
+import {
+  BOUND_RENDERS,
+  critiqueFindings,
+  overallOf,
+  parseCritique,
+} from '../../src/qa/critique.ts';
 import type { Violation } from './files.ts';
 
 /** Pass mark on every criterion, repo-wide. No per-recipe overrides: fix the asset instead. */
@@ -57,8 +64,14 @@ export async function critiqueViolations(
     message: f.message,
     fix: f.fix.startsWith('bun run t3d critique <recipe>') ? redo : f.fix,
   }));
-  const judged = raw !== undefined && parseCritique(raw).critique?.asset === asset;
-  return judged ? { enforced: [], warned: found } : { enforced: found, warned: [] };
+  const { critique } = raw === undefined ? {} : parseCritique(raw);
+  if (critique?.asset !== asset) return { enforced: found, warned: [] };
+  const mean = overallOf(critique.scores);
+  if (critique.reviewer === 'agent-panel' || critique.overall === mean)
+    return { enforced: [], warned: found };
+  const message = `${asset}: overall ${critique.overall} is not the mean of its seven scores (${mean})`;
+  const fix = `write "overall": ${mean} in ${out}/critique.json`;
+  return { enforced: [{ file, line: 1, message, fix }], warned: found };
 }
 
 /**

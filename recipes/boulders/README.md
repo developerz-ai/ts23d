@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ boulders** in 3D](https://developerz-ai.github.io/ts23d/boulders/)<br>38.4k / 5.36k / 1.2k triangles | [![boulders beauty render](out/boulders/hero.png)](out/boulders/hero.png) | [![boulders contact sheet](out/boulders/sheet.png)](out/boulders/sheet.png) |
+| [**▶ boulders** in 3D](https://developerz-ai.github.io/ts23d/boulders/)<br>39.9k / 5.36k / 1.95k triangles | [![boulders beauty render](out/boulders/hero.png)](out/boulders/hero.png) | [![boulders contact sheet](out/boulders/sheet.png)](out/boulders/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -36,9 +36,11 @@ and settled lower. The old mass is weathered first (pits, hollows), then the bre
 faces stay flat. Every break is rounded over at least one mesh cell: grooves finer than the cells
 came out as a saw-tooth (`boulders.test.ts` counts folded edges).
 
-Materials (`granite.ts`): two isotropic near-white strips. Granite with mica, quartz and
-feldspar crystals at life size, 89 texels to a metre (26 before: spots on dough; tested), laid in ribbons
-that never fold (`../_lib/terrain/ribbon-uv.ts`); grus, the coarse sand granite rots into. (The library's `sand` is wind ripples and read as
+Materials (`granite.ts`): two isotropic near-white strips. Granite's fine grain, a texel to a crystal,
+89 texels to a metre (26 before: spots on dough; tested), laid in ribbons
+that never fold (`../_lib/terrain/ribbon-uv.ts`). Nothing one can follow by eye is on the strip, or the ribbons' borders
+show as straight cuts through it (tested): washes and pits are vertex colour, and the feldspar and mica one sees, 0.5 to
+3 cm, the small ones many, are uneven flakes of nearly the stone's tone that lie on the stone as meshed (`crystals.ts`, LOD0; none on moss or in the soil); grus, the coarse sand granite rots into. (The library's `sand` is wind ripples and read as
 planks; its `soil` is loam, far darker than granite ground.) Age is in the vertex colour: soil splash at
 the foot, dark rain streaks down the sides, moss on north faces and in wet hollows and joints, lichen on the sunny tops, none on fresh
 breaks.
@@ -51,15 +53,15 @@ closed under the rock so no floor shows beside it, with stones and tufts of gras
 `soil_0…3` (the apron), `pebbles_0…3` and `grass_0…3` (LOD0/1). One shared material.
 
 ## Budget
-Set total ≈ 38.4 k / 5.4 k / 1.2 k triangles, aprons, stones and grass included. Measured, for one of the four:
+Set total ≈ 39.9 k / 5.4 k / 2 k triangles, aprons, stones and grass included. Measured, for one of the four:
 
 | | LOD0 | LOD1 | LOD2 |
 |---|---|---|---|
-| rock | 3.8–9.6 k | 470–1,230 | 160–370 |
+| rock, crystals | 3.7–10 k | 470–1,230 | 230–560 |
 | apron | 484 | 110 | 36 |
 | stones, grass | 1.5–1.6 k | 240–290 | none |
 
-Budget why: a scatter set of four boulders in one file, so its sum is that of four rocks with their ground, not of one oversized rock. LOD2 spends 160 to 370 on a rock because that is what holds its outline (tested).
+Budget why: a scatter set of four boulders in one file, so its sum is that of four rocks with their ground, not of one oversized rock. LOD2 spends 230 to 560 on a rock because that is what holds its outline and keeps its joint open (tested; with 160 to 370 they were buns).
 
 ## Open questions
 - Rock type is left to the palette (grey granite here); limestone or sandstone is a colour swap.

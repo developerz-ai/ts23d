@@ -2,8 +2,9 @@
 // gauge's bearing (−0.7 rad) while the band facet under it faces −0.589 rad, so one edge of the
 // 26 cm board sank about 1 cm into the bands.
 import { describe, expect, it } from 'bun:test';
-import { backMap, dmath, massProperties } from '@developerz.ai/ts23d';
+import { backMap, dmath, type Mesh, massProperties } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
+import { rayHit } from '../_lib/finish/field.ts';
 import { FAR_HOOP, farGauge, water_tower } from './water_tower.ts';
 
 describe('water_tower tub', () => {
@@ -52,6 +53,29 @@ describe('water_tower housing and roof', () => {
       expect([name, Math.max(...all) / Math.min(...all) < 1.2]).toEqual([name, true]);
     }
   });
+});
+
+// The ladder stood where a corner of the six-sided roof reaches out furthest, and ended under the eave.
+describe('water_tower ladder', () => {
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: passes the eave with nothing over it and ends above the roof's edge`, () => {
+      const mesh = (name: string): Mesh => {
+        const m = compiled(water_tower, lod).parts.find((p) => p.name === name)?.mesh;
+        if (!m) throw new Error(`no part '${name}'`);
+        return m;
+      };
+      const [ladder, roof] = [mesh('ladder'), mesh('roof')];
+      const eave = Math.min(...roof.positions.filter((_, i) => i % 3 === 2));
+      let top = 0;
+      for (let v = 0; v < ladder.positions.length; v += 3) {
+        const [x = 0, y = 0, z = 0] = ladder.positions.slice(v, v + 3);
+        top = Math.max(top, z);
+        // A climber on the rungs, half a metre to a metre and a half below the eave.
+        if (z > 1 && z < eave - 1.5 && dmath.hypot(x, y) > 3.7)
+          expect([x, y, rayHit(roof, [x, y, z], [0, 0, 1])]).toEqual([x, y, null]);
+      }
+      expect(top - eave).toBeGreaterThan(0.8);
+    });
 });
 
 describe('water_tower far gauge', () => {

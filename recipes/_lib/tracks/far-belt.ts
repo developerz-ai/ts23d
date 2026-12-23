@@ -8,6 +8,7 @@ import {
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   planar,
   type StripId,
   stripRect,
@@ -81,7 +82,7 @@ export function farBelt(
       corner(0, hi, outer, flat, 0.2),
     );
   }
-  return b.build();
+  return mappedOnto(b.build(), o.strip);
 }
 
 /** The `n` stations of a belt line as drawn by `farBelt`, in side view. */

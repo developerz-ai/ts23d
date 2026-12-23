@@ -24,13 +24,16 @@ const tinted = (m: Mesh, v: number, tol = 0.02): boolean =>
   [0, 1, 2].every((c) => Math.abs((m.colors[v * 3 + c] ?? 0) - (STEEL_TINT as Vec3)[c as 0]) < tol);
 
 /** Share of a mesh's triangles in the steel tint AND on the steel strip's UV row. */
-function steelShare(m: Mesh): number {
+const steelShare = (m: Mesh): number => shareOn(m, (v) => tinted(m, v));
+/** Share of its triangles on the steel strip's UV row, in any colour. */
+const steelRow = (m: Mesh): number => shareOn(m, () => true);
+function shareOn(m: Mesh, counts: (v: number) => boolean): number {
   const tris = m.indices.length / 3;
   let n = 0;
   for (let t = 0; t < tris; t++) {
     const [a = 0, b = 0, c = 0] = [m.indices[t * 3], m.indices[t * 3 + 1], m.indices[t * 3 + 2]];
     const row = stripAtV(m.uvs[a * 2 + 1] ?? 0, m.uvs[b * 2 + 1] ?? 0, m.uvs[c * 2 + 1] ?? 0);
-    if (row === STEEL_STRIP && tinted(m, a) && tinted(m, b) && tinted(m, c)) n++;
+    if (row === STEEL_STRIP && counts(a) && counts(b) && counts(c)) n++;
   }
   return n / Math.max(1, tris);
 }
@@ -70,6 +73,8 @@ describe('bare steel', () => {
 
   it('LOD0: the turret bolts and hull kit sit on the steel row in the steel tint', () => {
     expect(steelShare(part('turret_bolts'))).toBeGreaterThan(0.5);
-    expect(steelShare(part('hull_kit'))).toBeGreaterThan(0.1);
+    // Two thirds of the kit are steel, whatever colour the dust gives it; this much shows the bare tint.
+    expect(steelRow(part('hull_kit'))).toBeGreaterThan(0.6);
+    expect(steelShare(part('hull_kit'))).toBeGreaterThan(0.08);
   });
 });

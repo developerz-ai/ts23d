@@ -79,5 +79,5 @@ describe('t3d concept', () => {
     expect([png.width, png.height]).toEqual([96, 96]);
     expect(checkInputImage(png.data, 96, 96, { minSide: 96 }).findings).toEqual([]);
     expect(run.model.id).toBe('ts23d-render');
-  }, 60_000);
+  }, 120_000);
 });

@@ -10,6 +10,7 @@ import {
   dot,
   length,
   type Mesh,
+  renderBeauty,
   scale,
   stripRect,
   sub,
@@ -181,7 +182,7 @@ describe('palm fronds', () => {
       expect(left).toBeGreaterThan(0.75);
       expect(left).toBeLessThan(1.2);
     }
-  }, 60_000);
+  }, 120_000);
 
   // Half a 32 px palm's crown is its outline, so one pixel costs about 1 %: 0.85, the bar the broad
   // crowns hold, is out of reach here. The palm before this one scored 0.64 from the side.
@@ -190,6 +191,53 @@ describe('palm fronds', () => {
     expect(silhouette.length).toBe(3);
     for (const v of silhouette) expect(v.iou).toBeGreaterThanOrEqual(0.77);
   }, 120_000);
+});
+
+describe('palm fronds, near and far', () => {
+  /** Pixels its leaflets fill for the hero's lens. */
+  const filled = (lod: 0 | 2): number => {
+    const c = compiled(palm, lod);
+    const crown = { ...c, parts: c.parts.filter((p) => !p.mesh || p.name === 'leaves') };
+    const { rgba } = renderBeauty(crown, { width: 480, height: 480, azDeg: -35, elDeg: 8 });
+    let n = 0;
+    // Green, yellow or brown: the sky behind it and its shadow on the ground are grey.
+    for (let i = 0; i < rgba.length; i += 4) if ((rgba[i + 1] ?? 0) - (rgba[i + 2] ?? 0) > 12) n++;
+    return n;
+  };
+  // Failure first: wedges from the midrib on filled just as much, but in fewer, larger teeth with sky between
+  // them, and the crown read as thin combs: they have to fill a little more.
+  it('the far fronds read as broad as the near ones', () => {
+    expect(filled(2) / filled(0)).toBeWithin(1.04, 1.15);
+  }, 120_000);
+});
+
+describe('palm far stem', () => {
+  /** The angles, in degrees, by which the stem turns at each ring over its foot. */
+  const turns = (lod: 0 | 2, sides: number): number[] => {
+    const m = compiled(palm, lod).parts.find((p) => p.name === 'trunk')?.mesh;
+    if (!m) throw new Error('no trunk');
+    const at = (v: number, k: number): number => m.positions[v * 3 + k] ?? 0;
+    // Each ring's corners follow each other, the first one again at the end.
+    const round = sides + 1;
+    const rings: [number, number][] = [];
+    for (let v = 0; v + round <= m.positions.length / 3; v += round) {
+      const ids = Array.from({ length: sides }, (_, k) => v + k);
+      const mean = (k: number): number => ids.reduce((s, i) => s + at(i, k), 0) / sides;
+      if ((rings.at(-1)?.[1] ?? -1) < mean(2) - 0.01) rings.push([mean(0), mean(2)]);
+    }
+    const lean = rings
+      .slice(1)
+      .map(([x, z], i) => dmath.atan2(x - (rings[i]?.[0] ?? 0), z - (rings[i]?.[1] ?? 0)));
+    return lean.slice(1).map((a, i) => (Math.abs(a - (lean[i] ?? a)) * 180) / Math.PI);
+  };
+
+  it('bends as the near one does, a little at every ring, and has no kink', () => {
+    // Failure first: three stretches for sixteen metres turned by 8° at one ring, under the crown.
+    const [near, far] = [turns(0, 12), turns(2, 5)];
+    const sum = (a: readonly number[]): number => a.reduce((s, v) => s + v, 0);
+    expect(Math.max(...far)).toBeLessThan(sum(near) / 5);
+    expect(sum(far)).toBeGreaterThan(0.75 * sum(near));
+  });
 });
 
 describe('palm coconut hands', () => {

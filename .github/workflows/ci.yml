@@ -2,8 +2,8 @@ name: ci
 
 # The gate: the steps of `bun run verify`, the command a contributor (human or agent) runs locally,
 # spread over jobs. scripts/ci-parity.test.ts fails when a step here and there differ.
-#   checks    the quick steps (the gallery build among them) and `pack`
-#   test      every test file, one process per core
+#   checks    the quick steps (the gallery build among them), its pages in a real Chrome, and `pack`
+#   test      every test file, over two jobs with one process per core each
 #   plan      which recipe folders must be proven again: a folder whose code and files are what
 #             they were when it last passed is not (scripts/lib/unit-key.ts says why that is safe)
 #   recipes   those folders, over as many jobs as keep each short (scripts/ci-plan.ts); none at all
@@ -65,6 +65,32 @@ jobs:
         run: |
           set -euo pipefail
           bun run scripts/ci-plan.ts | tee -a "$GITHUB_OUTPUT"
+      # How long each test file took last time, for the test jobs: they split the files by it and start
+      # the slowest first. One list for all of them: from two different ones they would split
+      # differently, and a file could fall to neither. Without any the split is by count.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ts23d/timings-1.json
+          key: test-timings-1-${{ github.run_id }}
+          restore-keys: test-timings-1-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ts23d/timings-2.json
+          key: test-timings-2-${{ github.run_id }}
+          restore-keys: test-timings-2-
+      - run: |
+          set -euo pipefail
+          mkdir -p .ts23d
+          find .ts23d -maxdepth 1 -name 'timings-*.json' -exec cat {} + \
+            | jq -s '{version: 1, files: (map(.files) | add // {})}' > .ts23d/test-timings.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-timings
+          path: .ts23d/test-timings.json
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
   checks:
     runs-on: ubuntu-24.04
@@ -74,23 +100,33 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,docs,site,pack
+      - run: bun run verify --only lint,typecheck,boundaries,determinism,filesize,placeholders,conventions,docs,site,open,pack
 
   test:
+    needs: plan # for the timings
+    name: test (${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The slowest test files start first. Without timings the run is only longer.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: .ts23d/test-timings.json
-          key: test-timings-${{ github.run_id }}
-          restore-keys: test-timings-
-      - run: bun run verify --only test
+          name: test-timings
+          path: .ts23d
+      - run: bun run verify --only test --shard ${{ matrix.shard }}/2
+      # How long this job's files took: scripts/lib/shard-timings.ts puts it there.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: .ts23d/timings-${{ matrix.shard }}.json
+          key: test-timings-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   python:
     runs-on: ubuntu-24.04

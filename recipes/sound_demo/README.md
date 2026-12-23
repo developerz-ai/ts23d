@@ -5,17 +5,18 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>7.56k / 2.71k / 834 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
+| [**▶ sound_demo** in 3D](https://developerz-ai.github.io/ts23d/sound_demo/)<br>7.82k / 2.99k / 846 triangles | [![sound_demo beauty render](out/sound_demo/hero.png)](out/sound_demo/hero.png) | [![sound_demo contact sheet](out/sound_demo/sheet.png)](out/sound_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
 A teaching asset for `/audio` and `KHR_audio_emitter`, not a scene: each exhibit carries a sound
 synthesised from what it is made of and how big it is, written as `<clip>.wav` beside the GLB.
-- **Door in its frame** — a small painted-pine panel door (`exhibits.ts`: four raised, bevelled
-  fields a face, a shade lighter than the stiles, each in a dark sunk margin; LOD2 keeps them as
-  shadowed quads; a brass lever, butt-hinge knuckles, bare wood where hands wear through the paint
-  around the lever and along the lock edge, boot scuffs on the bottom rail) in a stained oak frame; its leaf creaks while it swings
-  (`sound: { onMotion }` on the moving part, `sound.mechanism({ kind: 'creak' })`).
+- **Door in its frame** — a painted-pine panel door of house size (`door.ts`: four raised, bevelled
+  fields a face, a shade lighter than the stiles, each in a dark sunk margin, over a deep kicking rail;
+  LOD2 keeps field and margin as a quad each and the brass lever as two; butt-hinge knuckles; paint gone
+  with a sharp, ragged edge along the lock's arris and in flakes round the handle, a line of the grey
+  coat round the bare wood (tested); boot scuffs on the bottom rail) in a stained oak frame; its leaf
+  creaks while it swings (`sound: { onMotion }` on the moving part, `sound.mechanism({ kind: 'creak' })`).
 - **Bronze bell on a yoke** — a 300 mm bronze bell (`bronze.ts`: brown-gold metal under matte
   verdigris blotches) hung from an oak headstock with canon straps and iron gudgeons, turning on an
   axle in plummer blocks between two painted-steel posts with a cross-tie; its clapper ball hangs
@@ -24,19 +25,24 @@ synthesised from what it is made of and how big it is, written as `<clip>.wav` b
   down from the crown and bloom along the lip.
 - **Deck** (`deck.ts`): 24 separate planks across, 4 mm gaps over a dark frame, each its own board,
   nailed at the bearers (LOD0).
-- **Wooden crate** — a battened pine crate (`exhibits.ts`: plank faces over a dark core, lid boards,
-  edge battens, nail heads, mud splashed up the lower boards; LOD2 keeps the corner battens and
+- **Wooden crate** — a battened pine crate (`crate.ts`: plank faces over a dark core, lid boards,
+  edge battens, nail heads, mud splashed up the lower boards to a ragged edge that fades into the wood (tested); LOD2 keeps the corner battens and
   the top and bottom battens as darker quads), with a positional knock for game
   code to fire (`ctx.emitter('crate_knock', { kind: 'sound', when: 'event' })`, pine plate modes).
-- **V10 engine block** — a 90° V10 long block on timber bearers with exhaust stubs and collectors,
-  intake runners and plug leads, an oil pool spreading from under it across the weathered deck
-  boards toward the front edge, idling in a seamless loop
-  (`sound.engine({ cylinders: 10, rpm: 800, firingOrder })`, `when: 'always'` → autoPlay).
+- **V10 engine block** (`engine.ts`) — a 90° V10 long block on timber bearers, painted cast iron under bare
+  heads and red covers, with exhaust stubs and collectors, intake runners, plug leads, cover bolts, an oil
+  filter, and a belt round crankshaft, water pump and alternator; its oil has soaked into the deck, further
+  along each plank's grain than across it, and fades into the wood (`oil` in `deck.ts`, tested); idling in
+  a seamless loop (`sound.engine({ cylinders: 10, rpm: 800, firingOrder })`, `when: 'always'` → autoPlay).
+
+All sawn wood but the bell's headstock wears full-length boards (`../_lib/wood/board.ts`):
+the library's `wood` strip is a floor, whose board ends stood in the middle of planks and jambs (tested).
 
 ## Specs
 | Dimension | Value (m) | Source |
 |---|---|---|
-| door clear opening (w × h) | 0.60 × 1.60 | small cupboard / shed door; the kit `panel_door` minimums |
+| door clear opening (w × h) | 0.80 × 2.00 | an interior door: between the UK's 762 × 1981 mm and Australia's 820 × 2040 mm, https://en.wikipedia.org/wiki/Door#Dimensions |
+| door lever above the floor | 1.05 | elbow height; estimate |
 | bell mouth diameter | 0.30 | chosen; a ship's / school bell size |
 | bell lip (sound-bow) thickness | ≈ D/13 = 0.023 | Rossing, *The Science of Sound*, ch. 13 (bell profiles); https://en.wikipedia.org/wiki/Strike_tone |
 | crate (L × W × H) | 0.80 × 0.60 × 0.60 | a Euro-pallet-width crate (the kit `crate` defaults) |
@@ -57,7 +63,7 @@ synthesised from what it is made of and how big it is, written as `<clip>.wav` b
 engine).
 
 ## Budget
-Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; ≈ 7.6k / 2.7k / 834 (the deck's nailed planks are 2.5k of LOD0).
+Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; counts in the preview above (the engine is 2.2k of LOD0, the deck's nailed planks 1.5k).
 
 ## Open questions
 - Production 8 L V10 idle speed: sources quote 650–900 rpm; 800 chosen.

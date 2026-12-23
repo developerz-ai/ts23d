@@ -7,8 +7,9 @@
 import type { Field, Mesh, SculptEdit } from '@developerz.ai/ts23d';
 import { merge, place } from '@developerz.ai/ts23d';
 import { v3 } from '../_lib/creature/curve.ts';
-import { blob } from '../_lib/creature/lowpoly.ts';
+import { farFace, type LineStation } from '../_lib/creature/far-face.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
+import { rayHit } from '../_lib/finish/field.ts';
 import { EYE, faceFeatures, facePlanes } from './face.ts';
 import { headPaint } from './mask.ts';
 import { C } from './palette.ts';
@@ -81,19 +82,60 @@ export function headEdits(lod: number): SculptEdit[] {
 /** How far the far shell grows back, metres (its coarse cells cut convex curves short). */
 const FAR_GROW = 0.008;
 
-/** The far head's eyes: its cells close the orbits, and without a dark eye the face went blank. Each
- *  a low knob on the skin over the ball it stands for. */
-function farEyes(skin: Field): Mesh[] {
+/** The far head's face, laid on it as it is meshed: its cells close the orbits and smear the mask. A yellow eye
+ *  in black lids on the skin over the ball it stands for, the lines back from it and down the cheek, two over
+ *  the brow. */
+function farMask(head: Mesh): Mesh {
   // Out and a little forward, as the orbit opens: straight ahead the ray left through the muzzle.
   const out = v3.norm([0.4, 1, 0.35]);
-  let at = EYE.centre;
-  for (let i = 0; i < 60 && skin(at) < FAR_GROW; i++) at = v3.add(at, v3.mul(out, 0.001));
+  const at =
+    rayHit(head, v3.add(EYE.centre, v3.mul(out, 0.3)), v3.mul(out, -1)) ??
+    v3.add(EYE.centre, v3.mul(out, EYE.r));
   const r = EYE.r;
-  const left = blob(at, [r * 0.4, r * 0.95, r * 0.7], { rings: 3, sides: 5, color: C.pupil });
-  return [left, place(left, { scale: [1, -1, 1] })];
+  const E = HEAD.eye;
+  const cheek = (x: number, z: number, half: number): LineStation => ({
+    from: [x, 0, z],
+    out: v3.norm([0.12, 1, 0]),
+    half,
+  });
+  const stroke = (from: readonly [number, number], to: readonly [number, number], w: number) => [
+    cheek(from[0], from[1], 0),
+    cheek(0.5 * (from[0] + to[0]), 0.5 * (from[1] + to[1]) + 0.004, w),
+    cheek(to[0], to[1], 0),
+  ];
+  const brow = (x: number): LineStation[] =>
+    [
+      [0.008, 0],
+      [0.034, 0.0055],
+      [0.062, 0],
+    ].map(([y = 0, half = 0]) => ({
+      from: [x - 8 * y * y, y, 0.05],
+      out: [0, 0, 1],
+      half,
+      up: [-1, 0, 0],
+    }));
+  return farFace(
+    head,
+    0.4,
+    [
+      stroke([E[0] - 0.014, E[2] - 0.006], [E[0] - 0.085, E[2] - 0.012], 0.006),
+      stroke([E[0] - 0.02, E[2] - 0.034], [0.06, E[2] - 0.07], 0.0075),
+      stroke([E[0] - 0.045, E[2] - 0.062], [0.045, E[2] - 0.1], 0.0075),
+      brow(E[0] - 0.035),
+      brow(E[0] - 0.075),
+    ],
+    {
+      centre: at,
+      out,
+      size: [r * 0.9, r * 0.68],
+      proud: [r * 0.3, r * 0.16],
+      iris: C.iris,
+      lids: 1.4,
+    },
+  );
 }
 
-export const HEAD_RES = [0.0066, 0.013, 0.044] as const;
+export const HEAD_RES = [0.0074, 0.0152, 0.044] as const;
 
 export interface HeadMeshes {
   /** Head-local mesh (skull, face, ruff, upper teeth), pitched about the atlas. */
@@ -112,6 +154,6 @@ export function headMeshes(lod: 0 | 1 | 2): HeadMeshes {
     tone: { reach: lod === 0 ? 0.02 : 0.035, strength: 0.75, edge: 0.15 },
     ...(lod === 2 ? { relief: { amp: FAR_GROW, at: () => FAR_GROW } } : {}),
   });
-  const local = merge([s.mesh, upperTeeth(lod), ...(lod === 2 ? farEyes(s.field) : [])]);
+  const local = merge([s.mesh, upperTeeth(lod), ...(lod === 2 ? [farMask(s.mesh)] : [])]);
   return { mesh: place(local, { pitch: HEAD_PITCH, scale: HEAD_SCALE }), field: s.field };
 }

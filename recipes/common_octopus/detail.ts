@@ -48,18 +48,26 @@ const v = {
 };
 
 /** The cup: stalk, raised rim, dished centre, on +Z from the skin. Radius 1. */
-const suckerUnit = (segments: number): Mesh =>
+const suckerUnit = (lod: number): Mesh =>
   lathe({
-    profile: [
-      [1.06, -0.22],
-      [1.0, 0.14],
-      [0.9, 0.34],
-      [0.68, 0.36],
-      [0.44, 0.16],
-      [0.18, 0.05],
-      [0, 0.03],
-    ],
-    segments,
+    profile:
+      lod === 0
+        ? [
+            [1.06, -0.22],
+            [1.0, 0.14],
+            [0.9, 0.34],
+            [0.68, 0.36],
+            [0.44, 0.16],
+            [0.18, 0.05],
+            [0, 0.03],
+          ]
+        : [
+            [1.06, -0.22],
+            [0.84, 0.35],
+            [0, 0.05],
+          ],
+    // Eight segments: the cups face the seabed, so their triangles went to the mantle instead.
+    segments: lod === 0 ? 8 : 6,
     color: SUCKER_RIM,
     creaseDeg: 70,
   });
@@ -78,9 +86,10 @@ function tintCup(m: Mesh): Mesh {
 /** Oral side of the arm: the angle of the section facing away from `bend`, either side of it. */
 function suckers(kit: Kit, lod: number): Mesh | null {
   if (lod >= 2) return null;
-  // Eight segments: the cups face the seabed, so their triangles went to the mantle instead.
-  const unit = tintCup(suckerUnit(lod === 0 ? 8 : 6));
-  const reach = lod === 0 ? 0.985 : 0.55;
+  const unit = tintCup(suckerUnit(lod));
+  // LOD1: three in four, down to where they are a pixel. (Fewer than half, and only half way out, they were
+  // lost buttons.)
+  const reach = lod === 0 ? 0.985 : 0.87;
   const pieces: Mesh[] = [];
   ARM_IDS.forEach((id, k) => {
     const out: Mesh[] = [];
@@ -95,7 +104,7 @@ function suckers(kit: Kit, lod: number): Mesh | null {
       const side = row % 2 === 0 ? 1 : -1;
       const q = kit.surface(id, u, Math.PI + side * SUCKER_ROW);
       out.push(stamp(unit, v.sub(q.p, v.mul(q.n, size * 0.05)), q.n, size, row * 0.7));
-      s += size * (lod === 0 ? 1.18 : 2.6);
+      s += size * (lod === 0 ? 1.18 : 1.6);
       row++;
     }
     pieces.push(kit.bindPieces(merge(out), [id]));
@@ -236,16 +245,24 @@ function tinted(m: Mesh, c: Vec3): Mesh {
 
 /** Papillae: little cones on the mantle, head and arm bases, scattered by a noise test. */
 function papillae(kit: Kit, ctx: BuildContext): Mesh | null {
-  if (ctx.lod !== 0) return null;
+  if (ctx.lod === 2) return null;
   const rng = ctx.rng.fork('papillae');
+  // LOD1 keeps every wart where it is, as a pyramid: without them the mantle was a smooth balloon.
   const cone = lathe({
-    profile: [
-      [1, -0.2],
-      [0.72, 0.42],
-      [0.3, 0.95],
-      [0, 1.15],
-    ],
-    segments: 6,
+    profile:
+      ctx.lod === 0
+        ? [
+            [1, -0.2],
+            [0.72, 0.42],
+            [0.3, 0.95],
+            [0, 1.15],
+          ]
+        : [
+            // Rooted deep: the coarse skin lies up to 4 mm under the near one.
+            [1.3, -1.4],
+            [0, 1.15],
+          ],
+    segments: ctx.lod === 0 ? 6 : 4,
     color: PAPILLA,
   });
   const out: Mesh[] = [];

@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ roadster_v10** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10/)<br>155k / 24.6k / 3.19k triangles | [![roadster_v10 beauty render](out/roadster_v10/hero.png)](out/roadster_v10/hero.png) | [![roadster_v10 contact sheet](out/roadster_v10/sheet.png)](out/roadster_v10/sheet.png) |
-| [**▶ roadster_v10_open** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10_open/)<br>155k / 30.2k / 4.27k triangles | [![roadster_v10_open beauty render](out/roadster_v10_open/hero.png)](out/roadster_v10_open/hero.png) | [![roadster_v10_open contact sheet](out/roadster_v10_open/sheet.png)](out/roadster_v10_open/sheet.png) |
+| [**▶ roadster_v10** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10/)<br>158k / 25k / 3.17k triangles | [![roadster_v10 beauty render](out/roadster_v10/hero.png)](out/roadster_v10/hero.png) | [![roadster_v10 contact sheet](out/roadster_v10/sheet.png)](out/roadster_v10/sheet.png) |
+| [**▶ roadster_v10_open** in 3D](https://developerz-ai.github.io/ts23d/roadster_v10_open/)<br>158k / 30.6k / 4.24k triangles | [![roadster_v10_open beauty render](out/roadster_v10_open/hero.png)](out/roadster_v10_open/hero.png) | [![roadster_v10_open contact sheet](out/roadster_v10_open/sheet.png)](out/roadster_v10_open/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -102,23 +102,26 @@ Liveries (paint slots `body` + `stripe`, clearcoat + metallic flake kept by ever
   below at every LOD and fail when a cabin part is in view.
 - Headlamps: one thin lit guide a third of the way down each pocket on two dark posts; no halo
   round the lens (it drew a white rim in the beauty render). At LOD2 the lamp is a smoked lens
-  with the lit strip across it.
+  with the lit strip across it, dimmed to what the thin guide gives from afar.
 - LOD2 wheels keep their signature: a rubber tyre standing out of the arch, a dark well and five
   bright blades with a lip round them (`wheels/far.test.ts` measures the dark between the blades and
   the tyre's tone against the liner).
-- Triangles (LOD0/1/2): 155k / 24.5k / 3.2k closed, 155k / 30k / 4.3k open, against the sports-car
+- Triangles (LOD0/1/2): 158k / 25k / 3.2k closed, 158k / 30.6k / 4.3k open, against the sports-car
   playbook's 40–100k / 8–20k / 800–1,500. The excess is deliberate and bounded by `budget`: a
   dressed V10 bay, cockpit, suspension, vented discs and two-skin opening panels (about 60k at
   LOD0) that the playbook's car does not carry. The skin is meshed at 5 / 10 / 24 cm chords with
   analytic normals; panels sharing a shut line share their row stations, and both turn their
   flange along the normal at the line, so the shut lines of everything that opens stay 4.5 mm at
-  every LOD. The seams between two fixed panels are 4.5 mm at LOD0 only: at LOD1 and LOD2 the panels
-  overlap by 12 mm there, or their coarse chords would open the seam to a finger's width.
+  every LOD. The seams between two fixed panels are 4.5 mm at LOD0 only: at LOD1 the panels overlap
+  by 12 mm there, or their coarse chords would open the seam to a finger's width; at LOD2 one panel's
+  edge is laid on its neighbour's, and the pieces of a wing round its arch are sewn: each edge laid on the
+  other in turn (`body/stitch.ts`; `body/seams.test.ts` allows 15 mm between panels, 10 mm inside a wing).
 
 Budget why: an opening-panel hero car: a dressed V10 bay, cockpit, suspension, vented discs and two-skin doors, clamshell hood and trunk lid (about 60k at LOD0) on top of a 95k body inside the sports-car band; the open variant shows that interior at every LOD.
 
 - Wear is use, not age: road film (darkened lacquer) rising from the sills, dried mud flecks
-  only in the fan behind each wheel and on the nose (bigger clots where the spray is thick),
+  only in the fan behind each wheel and on the nose, from fine mist to drops with a thin dark rim
+  (bigger clots where the spray is thick),
   brake dust on the rims (front heavier), heat tint on the side pipes (blue at the collector,
   straw mid-length, soot in the tips), brown scale on the headers, tan dust on the valve covers
   and runners with oil weep below the gaskets, oily dust up the bay aprons. The open variant's

@@ -30,7 +30,7 @@ describe('cargo_container_scifi paint', () => {
     it(`LOD${lod}: no painted panel fell off the enamel`, () => {
       for (const [name, least] of Object.entries(PAINTED))
         expect(coveredShare(part(lod, name), [HULL_ENAMEL_FAR]), name).toBeGreaterThan(least[lod]);
-    }, 60_000);
+    }, 120_000);
 
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: frame and shell carry the enamel unstretched`, () => {

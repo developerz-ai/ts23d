@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ weather_demo** in 3D](https://developerz-ai.github.io/ts23d/weather_demo/)<br>21.2k / 6.65k / 1.55k triangles | [![weather_demo beauty render](out/weather_demo/hero.png)](out/weather_demo/hero.png) | [![weather_demo contact sheet](out/weather_demo/sheet.png)](out/weather_demo/sheet.png) |
+| [**▶ weather_demo** in 3D](https://developerz-ai.github.io/ts23d/weather_demo/)<br>19.4k / 6.97k / 1.6k triangles | [![weather_demo beauty render](out/weather_demo/hero.png)](out/weather_demo/hero.png) | [![weather_demo contact sheet](out/weather_demo/sheet.png)](out/weather_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -52,14 +52,18 @@ anchors and form-tie plugs) · drum: shell, bungs).
 Budget why: a teaching board of eight objects (four new/weathered pairs on slabs), not one game prop; each weathered copy needs a vertex grid for its colour.
 
 Weathering lives in vertex colour, so each weathered mesh is tessellated, with the resolution set per
-object and per LOD: the door leaf (where streaks run) at 0.1 m, the frame at 0.3 m, the crate boards at
-0.15 m, the block at 0.1 m (LOD0); the weathered drum's LOD0 shell is built on its own 4 cm × 40-gore
+object and per LOD: the door leaf (where streaks run) at 0.05 m, the frame at 0.3 m, the crate boards at
+0.09 m, the block at 0.05 m (LOD0), all with `tessellation: 'exact'`: an even grid takes fewer triangles, and
+halved edges left diagonals of every length that the rust climbed like a ladder (tested); the weathered drum's LOD0 shell is built on its own 4 cm × 40-gore
 grid (for the dent) and is not tessellated further; its lid is a flat disc on the shell's rim
 points, tessellated (7 cm LOD0, 15 cm LOD1) and mapped planar at true scale, so rust and dust lie
 in patches round the rim and bungs (the lathe's cap was a fan from the centre: wear on its rim
 vertices drew a radial star). The crate's hidden inner core stays out of the
-pass. LOD2 keeps a coarse weathered grid (0.4–0.9 m) for the crate and drum; the weathered door and
-block are painted at LOD2 as clean colour blocks instead (a rust band on the bottom rail and a run
-under each hinge; rust under each anchor and a damp band round the foot), which read at distance where
-a coarse vertex grid shows hard triangles. LOD2 drops the labels, chimes, nails, corner irons, tie
+pass. The old door's leaf has a 10 cm grid at LOD1 and the block's 11: on 15 cm hardly a vertex lay
+under a hinge, and the rust went at LOD1 and came back at LOD2 (tested). LOD2 keeps a coarse weathered grid (0.4–0.9 m) for the crate and drum; the weathered door and
+block carry drawn stains at LOD2 instead (`../_lib/finish/stains.ts`: rust up the bottom rail and a run under each
+hinge; rust under each anchor and damp round the foot and its bevelled corners, tested), a few triangles each that end in the wall's own
+colour, where a coarse vertex grid shows hard triangles and a block of one colour reads as tape (tested).
+Doors and frames wear an enamel strip: `iron` has marks of its own, which one band over a two-metre leaf
+drew out into pleats (tested). LOD2 drops the labels, chimes, nails, corner irons, tie
 plugs, hinge bolts and the ¾" bung.

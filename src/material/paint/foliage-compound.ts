@@ -58,7 +58,7 @@ export function paintAcacia(c: Canvas, seed: number): void {
 
 export function paintPalm(c: Canvas, seed: number): void {
   const rng = createRng(seed);
-  const f = new Foliage(c);
+  const f = new Foliage(c, 0.9);
   const rachis = curve(0.5, 0.02, 0.3, 0.7, 0.78, 0.96, 24);
   for (let layer = 0; layer < 2; layer++) {
     const k = layer === 0 ? 0.55 : 1;
@@ -97,7 +97,7 @@ export function paintPalm(c: Canvas, seed: number): void {
 
 export function paintWillow(c: Canvas, seed: number): void {
   const rng = createRng(seed);
-  const f = new Foliage(c);
+  const f = new Foliage(c, 0.94);
   const strands = 9;
   for (let s = 0; s < strands; s++) {
     const back = s < 3;

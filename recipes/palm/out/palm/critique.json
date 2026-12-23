@@ -1,68 +1,72 @@
 {
   "asset": "palm",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "A full round crown of arching fronds, the oldest hanging, on a slim bowed stem. LOD2 IoU 0.79 to 0.82, as low as thin fronds give.",
+      "reason": "A round crown of arching fronds over a hanging skirt, on a slim bowed stem: a coconut palm at once. The fronds are spread so evenly that it looks drawn with a compass (sheet.png, TOP).",
       "fixes": [
-        "one broken frond to upset the symmetry"
+        "break or drop one or two fronds and bend the crown to the lee side"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "20 m on a 0.35 m stem, crown 9 m across, fronds of 4.5 to 5 m: matches the photos.",
+      "reason": "19.8 m tall with a 9 m crown on a thin stem that thickens at the foot; nothing is off by eye.",
       "fixes": [
-        "bow the stem a little more, as shore palms do"
+        "bow the lower stem a little more"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Pale ringed stem, green to straw-yellow fronds and matt sand separate cleanly. Leaflets are flat colour without a midrib.",
+      "reason": "Green to straw-yellow to dead brown fronds, grey stem and matt sand separate cleanly. The scars on the stem are short dashes set like bricks, not rings that run round it (raking_detail.png).",
       "fixes": [
-        "paint a midrib and a lighter edge on the leaflets"
+        "leaf scars as full, slightly tilted rings",
+        "a lighter midrib on the leaflets"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Folded leaflets, midribs, fibre sheath and nuts hold in raking_detail.png. The nuts are few and hang close to the stem.",
+      "reason": "Leaflets, midribs and nuts on stalks hold in raking_detail.png. Only a handful of nuts hang in two lumps, and some upright fronds end in a blunt, cut-off tip.",
       "fixes": [
-        "six to eight nuts a hand and a dry flower stalk",
-        "torn leaflets on the oldest fronds"
+        "six to eight nuts in each bunch and a dry flower stalk",
+        "taper the last leaflets to a point"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Dead fronds hang brown below the crown, old ones yellow, the stem is weathered and scarred.",
+      "reason": "Living, yellowing and dead fronds sit in the right order from top to bottom and the stem is weathered; the sand below is empty.",
       "fixes": [
-        "a fallen frond and a husk on the sand"
+        "a fallen frond and a husk on the sand",
+        "torn leaflets on the oldest fronds"
       ]
     },
     "lod": {
       "score": 7.5,
-      "reason": "By eye near and far are hard to tell apart, though the pixel match is only 0.79 to 0.82: every far frond, green, yellow or dead, has leaflets, and an engine's mips keep them. The leaf scars and the nuts go.",
+      "reason": "Crown, colours and the bow of the stem hold; the stem bends in many short steps instead of three straight pieces. The nuts vanish, the ringed bark turns into a smooth grey pipe, and the outline metric misses with 0.79 to 0.82 because the far fronds are thinner (lods.png).",
       "fixes": [
-        "a hint of the nut cluster at LOD2"
+        "a hint of the nuts at LOD2",
+        "broader far fronds",
+        "darker rings on the far stem"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean: 16.5k / 4.1k / 390 triangles, 3 draws.",
+      "reason": "No QA findings at 16,483 / 4,056 / 400 triangles, spent on the fronds.",
       "fixes": [
-        "leaflets with a fold along their middle at LOD0, where a third of the budget is free"
+        "use the free part of the budget for folded leaflets at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "25424189ab60519b90f618b6e92496475a9ee30bfaedad6c1eba6f8d4c6b87c6",
-    "sheet.png": "10fa9da8ab96f616bdba326df6deb22c07a60b58c7210bdc9b1fddffa8562adb",
-    "raking.png": "8d3dfb87059363ce10671f61a024ecc337de5adbf86bce7d90c69d8d46eb1223",
-    "raking_detail.png": "bd3d15f58338038659ce66a24e73626e99aef87c308bfe9247a7466761f1626d",
-    "lods.png": "51591305e0a7a788f8ca64393d8ccfa81bc47f96e6031548d481c08cefd92768",
+    "hero.png": "9c8b90d7e1c066fbb1fc5f5a6e475e8c24d1268a8308fae2d157ff6790151c7d",
+    "sheet.png": "04f0977a3b2d53552fda95b56fa3ae6d38b3bde49bc6671d4c6784d31e1531b3",
+    "raking.png": "aa05703caa0a2476b462dc17da4ce36c928726d9d4f6f927006989fd57d55382",
+    "raking_detail.png": "48f5507966dbecdece6591d00c38fb11b93e63ba46f12f775f2e013388d063df",
+    "lods.png": "1fadcc789ad827dc79e606bf6c027ce96bce190066eeee50ab10320e66807fee",
     "silhouette.png": "31f5a69701ad8b95d52b52970a5a07803b99487512deba9f031d43936170545c",
-    "value.png": "36651e1f3800161f028f2349d78ded20830c959260cf6e477562fdcfc361190b",
-    "detail.png": "a9fc6e20ed22faf888e96cd15ae8af7bc9b3fc869e528449fb3d8d88ba207370"
+    "value.png": "f296953a68c752101625947e6484938ce5dbf93a9503bd37723871fd649015df",
+    "detail.png": "9a317a04eabc7c69f7ab3c88d5b178100dd170929c92f99988474b4f7cf067f9"
   },
   "metrics": {
     "silhouette": [
@@ -72,11 +76,11 @@
       },
       {
         "view": "side",
-        "iou": 0.793
+        "iou": 0.803
       },
       {
         "view": "3/4",
-        "iou": 0.82
+        "iou": 0.822
       }
     ],
     "focal": {
@@ -90,15 +94,15 @@
       "top": [
         {
           "part": "ground",
-          "share": 0.318
+          "share": 0.345
         },
         {
           "part": "roots",
-          "share": 0.279
+          "share": 0.318
         },
         {
           "part": "leaves",
-          "share": 0.253
+          "share": 0.214
         }
       ],
       "declared": []

@@ -12,8 +12,6 @@ import {
   type Lod,
   type Mesh,
   merge,
-  type Rng,
-  scale,
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
@@ -21,9 +19,11 @@ import { type BarkTube, barkTone, barkTube, farBark } from '../_lib/trees/bark.t
 import { cellSpray } from '../_lib/trees/cards.ts';
 import { type Floor, floorPatch, groundStrip } from '../_lib/trees/floor.ts';
 import { foliage } from '../_lib/trees/foliage.ts';
+import { farShed, type Litter, litter, reachOf } from '../_lib/trees/litter.ts';
 import { rootedReal } from '../_lib/trees/real.ts';
-import { limbLine } from '../_lib/trees/skeleton.ts';
+import { scar } from '../_lib/trees/scar.ts';
 import { limbWood, type WoodDetail } from '../_lib/trees/wood.ts';
+import { deadWood } from './dead-wood.ts';
 import { farNeedles } from './far-needles.ts';
 import { LIGHT, type Plan, planPine, SIZE } from './tree.ts';
 
@@ -68,6 +68,22 @@ const FLOOR: Floor = {
   wobble: 0.18,
 };
 
+/** At breast height, towards the hero's lens. */
+const SCAR = { yaw: -0.62, z: 1.72, half: [0.19, 0.46], radius: 0.55, resin: true } as const;
+
+/** On the needles: two limbs it has shed, twigs, cones, dry grass. */
+const LITTER: Omit<Litter, 'reach' | 'lod'> = {
+  clear: 0.75,
+  shed: [
+    [[0.3, -2.1], 0.4, 2.35],
+    [[-0.9, -1.2], 3.5, 1.7],
+  ],
+  twigs: 60,
+  cones: 34,
+  grass: [26, 20],
+  blade: [hex('#4d5a2a'), hex('#9a9a55')],
+};
+
 const FLARE = [1.55, 1.25, 1.07] as const;
 /** Bole ring (tree.ts BOLE) where the flare ends: breast height is just above it. */
 const FLARE_TOP = 3;
@@ -95,7 +111,7 @@ function bole(plan: Plan, lod: Lod, noise: (p: Vec3) => number): [Mesh, Mesh] {
     lichen: 0.5,
     noise,
   });
-  const young = barkTone({ low: [0.5, 0.72, 0.95], high: [1, 1, 1], z0: 5.5, z1: 11.5, noise });
+  const young = barkTone({ low: [0.5, 0.72, 0.95], high: [0.88, 1, 1], z0: 5.5, z1: 11.5, noise });
   const last = at.length - 1;
   /** The tube through bole rings `ids`; `thin` sets it back under the bark that lies over it, metres. */
   const tube = (ids: readonly number[], look: Partial<BarkTube>, thin = 0): Mesh =>
@@ -153,73 +169,6 @@ function tear(m: Mesh, top: Vec3): Mesh {
   return { ...m, positions };
 }
 
-/**
- * Dead wood on the clear bole. An old pine sheds its lower limbs: most have snapped to a thick, blunt
- * knot a hand or two long; two that still hang on droop, turn up at the end and keep a few twigs.
- */
-function deadWood(plan: Plan, lod: Lod, rng: Rng): Mesh {
-  const bones = (plan.tree.limbs()[0] ?? []).slice(5, plan.fork);
-  const at = (k: number): { p: Vec3; r: number } =>
-    plan.tree.nodes[bones[k % bones.length] ?? 0] ?? { p: [0, 0, 8], r: 0.3 };
-  const limb = (path: readonly Vec3[], radii: readonly number[], blunt: boolean): Mesh =>
-    barkTube({
-      path,
-      radii,
-      sides: lod === 0 ? 5 : 3,
-      strip: 'wood_weathered',
-      color: (p) => scale([0.8, 0.76, 0.7], 0.75 + 0.25 * Math.min(1, dmath.hypot(p[0], p[1]))),
-      u: 'along',
-      caps: blunt ? 'both' : 'start',
-    });
-  const out: Mesh[] = [];
-  for (let k = 0; k < 6; k++) {
-    const n = at(k);
-    const r = rng.fork(`knot_${k}`);
-    const thick = r.range(0.045, 0.075);
-    const way = { yaw: 40 + k * 137.5, slope: r.range(-8, 25), rise: 0, steps: 2, crook: 6 };
-    const line = limbLine({ from: n.p, ...way, metres: n.r + r.range(0.1, 0.26) }, r);
-    out.push(limb([n.p, ...line], [thick * 1.5, thick * 1.1, thick], true));
-  }
-  for (const [k, yaw] of [
-    [2, 235],
-    [5, 20],
-  ] as const) {
-    const n = at(k);
-    const r = rng.fork(`limb_${k}`);
-    const metres = n.r + r.range(1.5, 1.9);
-    const line = limbLine({ from: n.p, yaw, slope: -16, rise: 34, metres, steps: 6, crook: 16 }, r);
-    const path = [n.p, ...line];
-    out.push(
-      limb(
-        path,
-        path.map((_, i) => 0.062 * (1 - i / (path.length - 1))),
-        false,
-      ),
-    );
-    for (const [j, hand] of [
-      [3, 1],
-      [4, -1],
-      [5, 1],
-    ] as const) {
-      const from = path[j] ?? n.p;
-      const twig = limbLine(
-        {
-          from,
-          yaw: yaw + hand * 55,
-          slope: 5,
-          rise: 25,
-          metres: 0.7 - 0.08 * j,
-          steps: 3,
-          crook: 18,
-        },
-        r,
-      );
-      out.push(limb([from, ...twig], [0.022, 0.016, 0.01, 0], false));
-    }
-  }
-  return merge(out);
-}
-
 export const pine = defineAsset({
   name: 'pine',
   kind: 'vegetation',
@@ -243,7 +192,7 @@ export const pine = defineAsset({
     const noise = valueNoise(ctx.rng.fork('bark'), { scale: 0.7, octaves: 2 });
     const pivot: Vec3 = tree.nodes[fork]?.p ?? [0, 0, 13];
     const [roots, trunk] = bole(plan, lod, noise);
-    ctx.part('roots', roots);
+    ctx.part('roots', lod === 0 ? merge([roots, scar(merge([roots, trunk]), SCAR)]) : roots);
     ctx.part('trunk', trunk);
     if (lod < 2) ctx.part('stubs', deadWood(plan, lod, rng.fork('snags')));
     ctx.group('crown', {
@@ -252,7 +201,7 @@ export const pine = defineAsset({
       clearOf: ['trunk', 'roots'],
     });
     const limbs = barkTone(
-      { low: [1, 1, 1], high: [0.95, 0.95, 0.95], z0: 13, z1: 21, noise },
+      { low: [0.88, 1, 1], high: [0.84, 0.95, 0.95], z0: 13, z1: 21, noise },
       pivot,
     );
     ctx.part(
@@ -284,6 +233,12 @@ export const pine = defineAsset({
       connect: { as: 'rest', why: 'needle sprays grow from a point on a shoot' },
     });
     const ground = valueNoise(ctx.rng.fork('ground'), { scale: 1.1, octaves: 2 });
-    ctx.part('ground', floorPatch(FLOOR, lod, ground));
+    const patch = floorPatch(FLOOR, lod, ground);
+    ctx.part(
+      'ground',
+      lod === 2
+        ? merge([patch, farShed(LITTER.shed)])
+        : merge([patch, litter({ ...LITTER, reach: reachOf(patch), lod }, rng.fork('litter'))]),
+    );
   },
 });

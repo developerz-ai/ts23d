@@ -14,6 +14,9 @@ export type LeafShape = 'ovate' | 'lance' | 'needle' | 'blade' | 'palmate';
 
 const total = (a: Float32Array): number => a.reduce((s, v) => s + v, 0);
 
+/** The foot of every twig, in the cell: a drawing is fitted into its cell towards it. */
+const [FOOT_U, FOOT_V] = [0.5, 0.02];
+
 /** Angle between palmate lobe axes. */
 const LOBE = (Math.PI * 2) / 5;
 
@@ -24,9 +27,13 @@ export class Foliage {
   private readonly a: Float32Array;
   private readonly c: Canvas;
   private readonly px: number;
+  private readonly fit: number;
 
-  constructor(c: Canvas) {
+  /** `fit` below 1 draws all of it that much smaller, for a twig whose outer leaves would be cut off
+   *  straight by the cell. The leaves keep their number, places on the twig and colours. */
+  constructor(c: Canvas, fit = 1) {
     this.c = c;
+    this.fit = fit;
     const n = c.w * c.h;
     this.r = new Float32Array(n);
     this.g = new Float32Array(n);
@@ -49,6 +56,14 @@ export class Foliage {
     this.c.rough[i] = (this.c.rough[i] ?? 0.8) * k + rough * cov;
   }
 
+  // At 1 the numbers stay as they are, bit for bit: the other cells do not move.
+  private u(x: number): number {
+    return this.fit === 1 ? x : FOOT_U + (x - FOOT_U) * this.fit;
+  }
+  private v(y: number): number {
+    return this.fit === 1 ? y : FOOT_V + (y - FOOT_V) * this.fit;
+  }
+
   /** Pixel bounds of a metre-space box, clipped to the canvas. */
   private span(x0: number, y0: number, x1: number, y1: number): readonly number[] {
     const { w, h } = this.c;
@@ -61,8 +76,10 @@ export class Foliage {
     ];
   }
 
-  /** A tapered stem / twig / rachis from (ax, ay) width w0 to (bx, by) width w1, metres. */
-  stem(ax: number, ay: number, bx: number, by: number, w0: number, w1: number, col: Rgb): void {
+  /** A tapered stem / twig / rachis from (x0, y0), `from` wide, to (x1, y1), `to` wide, metres. */
+  stem(x0: number, y0: number, x1: number, y1: number, from: number, to: number, col: Rgb): void {
+    const [ax, ay, bx, by] = [this.u(x0), this.v(y0), this.u(x1), this.v(y1)];
+    const [w0, w1] = [from * this.fit, to * this.fit];
     const m = Math.max(w0, w1);
     const [sx0 = 0, sy0 = 0, sx1 = 0, sy1 = 0] = this.span(
       Math.min(ax, bx) - m,
@@ -88,20 +105,22 @@ export class Foliage {
   }
 
   /**
-   * A leaf from its base (bx, by) along `angle` (radians, 0 = +V, positive = toward +U), `len`
-   * long and `wid` wide at its widest. `serrate` adds teeth; `lift` raises it over earlier layers.
+   * A leaf from its base (x, y) along `angle` (radians, 0 = +V, positive = toward +U), `long`
+   * and `wide` at its widest. `serrate` adds teeth; `lift` raises it over earlier layers.
    */
   leaf(
     shape: LeafShape,
-    bx: number,
-    by: number,
+    x: number,
+    y: number,
     angle: number,
-    len: number,
-    wid: number,
+    long: number,
+    wide: number,
     col: Rgb,
     serrate = 0,
     lift = 0,
   ): void {
+    const [bx, by] = [this.u(x), this.v(y)];
+    const [len, wid] = [long * this.fit, wide * this.fit];
     const ux = dmath.sin(angle);
     const uy = dmath.cos(angle);
     // Bounds: the base-to-tip segment padded by the half-width (palmate: the whole blade disc).

@@ -6,6 +6,7 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
+import { roomFor, startClock, stopClock, timed } from './clock-fake.ts';
 import { cube } from './fixtures.ts';
 import { writeMeshGlb } from './glb-write.ts';
 import { MESHY_TERMS, meshyAdapter } from './meshy-adapter.ts';
@@ -26,14 +27,16 @@ const IMAGE_REQ = { seed: 1, image: { sha256: IMG_SHA, mime: 'image/png' }, maxT
 const inputs = new Map([[IMG_SHA, IMG]]);
 
 const fakeApi = fakeMeshy();
-const fake = fakeApi.fetch;
+const fake = timed(fakeApi.fetch);
 const { seen, stray } = fakeApi;
 let script = fakeApi.script;
 
 afterAll(() => {
+  startClock();
   expect(stray).toEqual([]);
 });
 beforeEach(() => {
+  stopClock();
   fakeApi.reset(GLB);
   script = fakeApi.script;
 });
@@ -111,7 +114,7 @@ describe('meshyAdapter: failures first', () => {
   });
   test('timeout keeps the task id; a rerun resumes polling it with no new POST (no double charge)', async () => {
     const pending = memoryPending();
-    const e = await err(image(opts({ pending, jobTimeoutMs: 400 })));
+    const e = await err(image(opts({ pending, jobTimeoutMs: roomFor(20) })));
     expect([e.code, e.fix.includes('resume polling task i-1')]).toEqual([
       'T3D_NEURAL_FAILED',
       true,
@@ -128,7 +131,7 @@ describe('meshyAdapter: failures first', () => {
   });
   test('a resumed task this key cannot see (404) → kept: another account may have paid for it', async () => {
     const pending = memoryPending();
-    await err(image(opts({ pending, jobTimeoutMs: 400 })));
+    await err(image(opts({ pending, jobTimeoutMs: roomFor(20) })));
     script.gone = ['i-1'];
     const e = await err(image(opts({ pending })));
     expect(e.message).toContain('HTTP 404');
@@ -138,12 +141,12 @@ describe('meshyAdapter: failures first', () => {
   });
   test('rate-limit 429 past the deadline → T3D_NEURAL_FAILED "rate limited"', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'Rate limit exceeded' } });
-    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 400 })));
+    const e = await err(image(opts({ jobTimeoutMs: roomFor(8) })));
     expect([e.code, e.message.includes('rate limited')]).toEqual(['T3D_NEURAL_FAILED', true]);
   });
   test('NoMorePendingTasks 429 past the deadline → fix names the plan concurrency', async () => {
     script.create = Array(200).fill({ status: 429, body: { message: 'NoMorePendingTasks' } });
-    const e = await err(image(opts({ backoffMs: 5, jobTimeoutMs: 400 })));
+    const e = await err(image(opts({ jobTimeoutMs: roomFor(8) })));
     expect([
       e.message.includes('too many pending tasks'),
       e.fix.includes('concurrent tasks'),

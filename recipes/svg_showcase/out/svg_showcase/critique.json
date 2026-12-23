@@ -1,68 +1,70 @@
 {
   "asset": "svg_showcase",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Gear, amphora and car each read in black.",
+      "reason": "Gear, jar and car each read by their outline alone, one beside the other on a long plinth.",
       "fixes": [
-        "a taller plinth step under the car"
+        "a low step under the car, so that the row rises and falls"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "The car, gear and jar are in balance and each stands over its own drawing.",
+      "reason": "The three pieces balance each other, and each stands over its own drawing.",
       "fixes": [
         "a slightly larger car drawing in the inlay"
       ]
     },
     "materials": {
-      "score": 6.5,
-      "reason": "Steel, clay, enamel and beech separate. The plinth's walnut breaks into blocks in the close-up.",
+      "score": 7.2,
+      "reason": "Steel, fired clay, red enamel, beech and walnut are told apart at once, and the plinth is one long leaf of veneer without the old blocks (hero.png). Its dark edge strip still breaks into short dashes (raking_detail.png).",
       "fixes": [
-        "a finer wood strip for the plinth"
+        "one long strip of grain along the edge of the plinth"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Bevels, a keyway, throw rings, windows cut through. The car has no lights or grille, as a toy.",
+      "reason": "Bevelled teeth, a keyway, throw rings, inlaid drawings with clean words and cut-out windows hold up close. The car has no door lines or lamps.",
       "fixes": [
-        "a routed line for the car's doors"
+        "a routed line for the car's doors",
+        "two brass pins as lamps"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Dust on the jar, oil in the gear's cuts, a rubbed arris; the car is new.",
+      "score": 6.8,
+      "reason": "The car's corners are knocked down to bare beech, there is oil at the foot of the jar and dust on its shoulder. The dust lies in pale patches with straight sides that follow the mesh, and the car's chips have jagged, cut-out edges (raking_detail.png, hero.png).",
       "fixes": [
-        "bare wood at the car's corners"
+        "dust that fades downward from the shoulder without corners",
+        "smaller chips round the big ones on the car"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "All three hold their outline and the pale inlaid drawings stay; the words under them go at LOD2, and the jar, the bore of the gear and the nose of the car turn angular.",
+      "score": 6.8,
+      "reason": "All three pieces, their colours and the inlaid drawings hold. The holes of the gear become hexagons, the jar gets a hard corner at the belly, and the words are gone (lods.png).",
       "fixes": [
-        "12 segments on the jar at LOD2",
-        "two more points on the bonnet of the far car"
+        "twelve segments and two more rings on the far jar",
+        "eight-sided holes in the far gear"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 17k/6.2k/1.4k inside its budget.",
+      "reason": "No QA findings at 19,164 / 6,174 / 1,536 triangles.",
       "fixes": [
-        "a coarser hull cell on the car's flat sides"
+        "fewer triangles on the flat sides of the car"
       ]
     }
   },
   "renders": {
-    "hero.png": "25c76dc2a93bafe0ecd4d495690a424663ffc80458704314cdb2afd7ac5f474b",
-    "sheet.png": "5f4b7d49de623765166cca78162fd78dc902ad6e9fd158514da69e68776d391c",
-    "raking.png": "a642643f42d6d5ca6401ca550218bea5c3d55c7cbcb596c980e2fbdb4f1f9b45",
-    "raking_detail.png": "f1002d69fdb4ec272330d18d5de420a4c2117f443298f2fb3fabb8fa894e8db1",
-    "lods.png": "96297e4c691bdba616462777ff3fb6ec43ecddd604c04aa2895e217bc22fb1cd",
-    "silhouette.png": "e68f43f79329a07c49bc0f8f6f307b272e07011b25a70ba9ca6c5b57f34fd029",
-    "value.png": "ac51972e977e6e49646177b909aeb924bcaa7d8b223307f72e48a8b6b235705f",
-    "detail.png": "11a9ccf15e82393d7604ab95cfeaded0de061db6d1f9d1c788ca686f70d11e00"
+    "hero.png": "594b4a4d942a0891a922226a95062fcbfdfd8d5010853bb7279932ddc9413429",
+    "sheet.png": "1190a0f2fbdae17ecb2be8f8db8d2131937a6eee442e42d163bca28fbd190b3b",
+    "raking.png": "a9867b95a8614975ae211e2a8cd7ba84e82070a5ab18bb1df22fa8d3752180f0",
+    "raking_detail.png": "fc0ddcba835264512dba71129b9d5d52ce4a2e45032065df5c03ddb442b33d95",
+    "lods.png": "690fbc6bbd9bbc19e2af17fe940a805cc10cf26f7198aabde731a74d1121ba82",
+    "silhouette.png": "477d5f63fc8962b8ed448e76d8a70bbcb03970cf1bf3c4ac0cc2b723c9418b1d",
+    "value.png": "b71ec0c587c63fba337e2fa458849e37e7084ccf9e94d6d4048e96b39bdcc5fd",
+    "detail.png": "96a90fc124c4e35414b991b2e8d57b1b4af57855b77d36a492052ba1eb379c0f"
   },
   "metrics": {
     "silhouette": [
@@ -72,45 +74,45 @@
       },
       {
         "view": "side",
-        "iou": 0.955
+        "iou": 0.958
       },
       {
         "view": "3/4",
-        "iou": 0.982
+        "iou": 0.983
       }
     ],
     "focal": {
       "peakPart": "drawings",
       "peak": [
-        176,
-        282
+        183,
+        292
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "drawings",
-          "share": 0.489
+          "share": 0.473
         },
         {
           "part": "plinth",
-          "share": 0.488
+          "share": 0.452
         },
         {
           "part": "gear",
-          "share": 0.023
+          "share": 0.06
         }
       ],
       "declared": []
     },
     "rest": {
       "share": 0.728,
-      "spread": 0.73,
+      "spread": 0.728,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.178,
-      "straightShare": 0.658,
+      "acuteShare": 0.179,
+      "straightShare": 0.657,
       "taper": 0.784,
       "shape": "stable"
     }

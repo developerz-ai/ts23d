@@ -5,7 +5,8 @@
 
 import { defineFamily, type RealDimensions, type Vec3 } from '@developerz.ai/ts23d';
 import { type BushParams, bush } from './bush.ts';
-import { type FernParams, fern } from './fern.ts';
+import { fern } from './fern.ts';
+import type { FernParams } from './frond.ts';
 import { type GrassParams, grass } from './grass.ts';
 
 const size = (s: Vec3, source: string, parts: readonly string[]): RealDimensions => ({

@@ -8,6 +8,7 @@ import {
   defineMaterial,
   type PaintedSheet,
   paintedRegions,
+  raisedSheet,
   STRIP_ROWS,
 } from '@developerz.ai/ts23d/material';
 import type { Sheet } from './compile-protocol.ts';
@@ -22,10 +23,11 @@ export function defineOwn(ids: readonly string[]): void {
     if (ids.includes(def.id)) defineMaterial(def);
 }
 
-/** A copy of `sheet` with `regions` painted (`regionsSampled`), and idle rows beside them filled. */
+/** A copy of `sheet` as a GLB's vertex colours expect it (`raisedSheet`), with `regions` painted
+ *  (`regionsSampled`) and idle rows beside them filled. */
 export function rowsOf(sheet: PaintedSheet, regions: readonly number[]): Sheet {
   const { size } = sheet;
-  const from = paintedRegions(sheet, regions);
+  const from = paintedRegions(raisedSheet(sheet), regions);
   const maps = {
     albedo: from.albedo.slice(),
     normal: from.normal.slice(),

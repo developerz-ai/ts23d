@@ -152,8 +152,7 @@ export class AssetPage {
       sounds.render(view.item);
       if (!viewer) return;
       const subject = subjectOf(view, this.neural);
-      const shown = await viewer.show(subject, startLod(subject));
-      if (shown && this.view === view) this.poster.hidden = true;
+      await viewer.show(subject, startLod(subject));
     } catch (error) {
       this.viewer = null;
       console.error('ts23d: the viewer failed to start', error);
@@ -181,6 +180,9 @@ export class AssetPage {
       // glTF frame: z = length (front), x = width, y = height.
       must('[data-model-size]', this.root).textContent = [z, x, y].map(metres).join(' × ');
       must('[data-model-size-box]', this.root).hidden = false;
+    };
+    viewer.onShown = (asset) => {
+      if (asset.name === this.view?.item.name) this.poster.hidden = true;
     };
     let model: Parameters<NonNullable<Viewer['onModel']>>[0] = null;
     viewer.onModel = (m) => {

@@ -187,19 +187,27 @@ function culm(c: Cards, rng: Rng, p: GrassParams, i: number, lod: number, uv: Uv
   }
 }
 
+/** Most blades the far tuft bends: each costs two triangles more than a straight one. */
+const FAR_BENT = 13;
+
 export function grass(ctx: BuildContext, p: GrassParams): void {
   const uv = cellUv(BLADE, BLADE_CELLS);
   // One list of blades; a farther LOD keeps every n-th, wider and with fewer bends.
   const draw = (blades: readonly Blade[], rng: Rng, lod: number): Mesh => {
     const c = new Cards(0.25);
-    const every = [1, 3, 5][lod] ?? 1;
-    const wide = [1, 2.4, 6][lod] ?? 1;
+    // Dry grass is all thin arching blades: more of them far off, and narrower, or it was a few straps.
+    const arching = p.droop > 90;
+    const every = [1, 3, arching ? 4 : 5][lod] ?? 1;
+    const wide = [1, 2.4, arching ? 4.2 : 6][lod] ?? 1;
+    let bent = 0;
     blades.forEach((b, i) => {
       if (i % every !== 0) return;
       const bends = Math.min(8, 4 + Math.floor((b.length * b.fall) / 9));
       // Far off a blade is one triangle, unless it falls so far that a straight one would lie flat. How
-      // many do is the seed's choice: on a tuft in seed, whose heads take the rest of the budget, none may.
-      const far = b.fall > 85 && p.heads === 0 ? 2 : 1;
+      // many do is the seed's choice, up to what the budget holds: on a tuft in seed, whose heads take
+      // the rest of it, none may.
+      const far = b.fall > 85 && p.heads === 0 && bent < FAR_BENT ? 2 : 1;
+      if (far === 2) bent++;
       drawBlade(c, b, [bends, 2, far][lod] ?? 1, wide, uv);
     });
     const heads = rng.fork('heads');

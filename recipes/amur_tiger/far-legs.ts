@@ -51,37 +51,42 @@ function shaded(m: Mesh): Mesh {
   const normals = new Float32Array(N);
   for (let i = 0; i < N.length / 3; i++) {
     const was = at(N, i);
-    const mine = (round.get(place(i)) ?? []).filter((f) => v3.dot(f, was) > 0.2 * v3.len(f));
+    // (Over the elbow there is no flat end, and drawn into the trunk a side can turn right over.)
+    const side = (P[i * 3 + 2] ?? 0) > 0.4;
+    const mine = (round.get(place(i)) ?? []).filter(
+      (f) => side || v3.dot(f, was) > 0.2 * v3.len(f),
+    );
     const sum = mine.reduce(v3.add, [0, 0, 0] as Vec3);
     if (v3.len(sum) > 0) normals.set(v3.norm(sum), i * 3);
   }
   return { ...m, normals };
 }
 
-/** The part of a far leg above the elbow and stifle drawn in under the trunk's skin: what stood out
- *  of it showed as a cut tube end on the shoulder and hip. */
-function underSkin(leg: Mesh, trunk: Field): Mesh {
+/** The part of a far leg above the elbow and stifle drawn in under the trunk's skin, towards `heart`, a place
+ *  deep in it: what stood out of it showed as a cut tube end on the shoulder and hip. (Drawn in across alone,
+ *  what stood out before the chest stayed out: an open box edge on the shoulder.) */
+function underSkin(leg: Mesh, trunk: Field, heart: Vec3): Mesh {
   const positions = new Float32Array(leg.positions);
   for (let i = 0; i < positions.length; i += 3) {
-    const p: [number, number, number] = [
-      positions[i] ?? 0,
-      positions[i + 1] ?? 0,
-      positions[i + 2] ?? 0,
-    ];
-    const above = smoothstep(f.elbow[2] - 0.02, h.knee[2] + 0.02, p[2]);
+    const from: Vec3 = [positions[i] ?? 0, positions[i + 1] ?? 0, positions[i + 2] ?? 0];
+    const above = smoothstep(f.elbow[2] - 0.02, h.knee[2] + 0.02, from[2]);
     if (above === 0) continue;
-    const y = p[1];
-    for (let k = 0; k < 30 && trunk(p) > -0.01 && p[1] > 0.03; k++) p[1] -= 0.006;
-    positions[i + 1] = y + (p[1] - y) * above;
+    let t = 0;
+    while (t < 1 && trunk(v3.lerp(from, heart, t)) > -DEEP) t += 0.02;
+    positions.set(v3.lerp(from, heart, t * above), i);
   }
   return shaded({ ...leg, positions });
 }
 
+/** How deep under the trunk's own skin the top of a leg lies, metres: the far trunk's cells cut across it. */
+const DEEP = 0.03;
+
 /** Samples a span of a leg's axis. */
 const PER = 12;
 
-/** Rings of a leg, joint + share of the span under it: from under the trunk's skin to over the paw. */
-const RINGS = { fore: [1.02, 1.4, 1.8, 2], hind: [1.05, 1.55, 1.97, 2.45] } as const;
+/** Rings of a leg, joint + share of the span under it: from under the trunk's skin to over the paw. (The foreleg's
+ *  first lies in the upper arm: from the elbow straight into the trunk the sleeve had a shelf for a shoulder.) */
+const RINGS = { fore: [0.6, 1.02, 1.4, 1.8, 2], hind: [1.05, 1.55, 1.97, 2.45] } as const;
 /** What the coat adds to the hide's outline, metres: at the elbow or stifle, and below. */
 const HAIR = [0.016, 0.007] as const;
 
@@ -183,7 +188,7 @@ export function legsLowpoly(paint: (p: Vec3, c: Vec3) => Vec3, trunk: Field): Me
     const rows = rings(leg, chain);
     const [end, above] = [chain[chain.length - 1], chain[chain.length - 2]];
     const limb = merge([
-      underSkin(sleeve(rows, coat), trunk),
+      underSkin(sleeve(rows, coat), trunk, leg === 'fore' ? [0.4, 0.04, 0.68] : [-0.6, 0.04, 0.72]),
       ...(end && above ? [farPaw([at[0] + 0.02, at[1], 0], size, end, above, coat)] : []),
     ]);
     return [limb, bands(leg, 0, rows), mirrored(limb), mirrored(bands(leg, 1, rows))];

@@ -192,10 +192,10 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'undercoat',
-      density: (p) => (lod === 0 ? 3380 : 135) * paw(p),
-      length: (p) => 0.012 + 0.006 * smooth(0.05, 0.13, p[2]) + 0.012 * leg(p),
-      // Half its length across: narrower, the painted hide showed between the cards on the shoulder.
-      width: 0.0145,
+      density: (p) => (lod === 0 ? 6200 : 230) * paw(p),
+      length: (p) => 0.012 + 0.006 * smooth(0.05, 0.13, p[2]) + 0.015 * leg(p),
+      // Narrow and many: half as many of twice the width were paper triangles on a smooth hide.
+      width: lod === 0 ? 0.0078 : 0.0145,
       lift: 0.36,
       bend: 0.62,
       droop: 0.03,
@@ -230,7 +230,7 @@ export function coat(body: Mesh, lod: Lod, rng: Rng): Mesh | null {
       cells: strandCells('fur_clumps', 'guard'),
       tone: [0.85, 1.3],
       sink: 0.003,
-      segments: lod === 0 ? 3 : 2,
+      segments: 2,
       // Long hair never carries a stripe off the body: it shows the ground colour.
       color: (p, skin) => mix(skin, ground(p, C.orange), smooth(0.1, 0.5, stripeAt(p))),
     },
@@ -272,9 +272,9 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
   const layers: GroomLayer[] = [
     {
       name: 'crown',
-      density: (p) => (lod === 0 ? 8000 : 200) * behind(headLocal(p)),
-      length: 0.021,
-      width: 0.0088 * wide,
+      density: (p) => (lod === 0 ? 8000 : 1900) * behind(headLocal(p)),
+      length: lod === 0 ? 0.021 : 0.026,
+      width: lod === 0 ? 0.0088 : 0.0125,
       color: GRAIN,
       lift: 0.42,
       bend: 0.6,
@@ -283,7 +283,7 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
       cells: strandCells('fur_clumps', 'fur'),
       tone: [0.92, 1.4],
       sink: 0.0015,
-      segments: 2,
+      segments: lod === 0 ? 2 : 1,
     },
     {
       name: 'ruff',
@@ -313,9 +313,9 @@ export function ruffCards(head: Mesh, lod: Lod, rng: Rng): Mesh | null {
       // The face itself: a velvet of very short cards over the forehead, bridge and cheeks
       // (bare: the nose leather, lips, eye rims and whisker pads), so it breaks light as fur.
       name: 'face',
-      density: (p) => (lod === 0 ? 12000 : 400) * faceFur(headLocal(p)),
-      length: 0.012,
-      width: 0.0058 * wide,
+      density: (p) => (lod === 0 ? 12000 : 4200) * faceFur(headLocal(p)),
+      length: lod === 0 ? 0.012 : 0.017,
+      width: lod === 0 ? 0.0058 : 0.0085,
       color: GRAIN,
       lift: 0.42,
       bend: 0.6,
@@ -375,6 +375,6 @@ export function whiskerMesh(lod: Lod, rng: Rng): Mesh | null {
       grow(root, [0.15, 0.5 * side, 1], 0.05 * (0.85 + 0.3 * rng.next()), -0.05);
     }
   }
-  const local = strands(paths, lod === 0 ? 0.0011 : 0.0022, [0.9, 0.88, 0.82]);
+  const local = strands(paths, lod === 0 ? 0.0011 : 0.0022, [0.78, 0.74, 0.66]);
   return place(local, { pitch: HEAD_PITCH, scale: HEAD_SCALE });
 }

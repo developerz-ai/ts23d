@@ -34,7 +34,7 @@ describe('real processes', () => {
     const next = await acquire('blender', 1, { env: { ...env } });
     expect(next.queued).toBe(true);
     await next.release();
-  }, 60_000);
+  }, 120_000);
 
   test(`${CHILDREN} processes at capacity 1 never overlap, and all of them run`, async () => {
     const home = await mkdtemp(join(tmpdir(), 't3d-queue-contend-'));

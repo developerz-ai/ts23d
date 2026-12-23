@@ -5,78 +5,79 @@
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "A fan of tall crystals bursting from a ring of tilted slabs with a claim pennant: readable at once and different from every other prop in the set.",
+      "reason": "A fan of tall crystals out of a ring of tilted slabs with a pennant beside it is known at a glance. The silhouette metric misses (0.67 to 0.73) because the thick front crystal is absent from the far model.",
       "fixes": [
-        "one more tall crystal at LOD2 on the +Y side"
+        "keep the thick front crystal in the far model"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "5.1 x 4.0 x 3.5 m against a 1.8 m miner gives a deposit a crew can work; crystals taper and lean out from one centre.",
+      "reason": "3.5 m of crystal over a 5 m ring of rock is a deposit a crew could work. The big crystals are all the same six-sided bar at nearly the same width.",
       "fixes": [
-        "vary the leaders' thickness more"
+        "one stout crystal and two slim ones"
       ]
     },
     "materials": {
-      "score": 7.7,
-      "reason": "Blotched salt on dark pitted basalt, and amber with veils and fractures inside: the crystals no longer look moulded. In the hero light they are still one even orange.",
+      "score": 7.5,
+      "reason": "Pale mottled crust, dark pitted basalt and amber separate by value, hue and gloss, and the amber has veils inside. Each crystal is one orange from root to tip.",
       "fixes": [
-        "a paler tip or a darker root to the crystals"
+        "darker roots and paler tips on the crystals"
       ]
     },
     "detail": {
-      "score": 7.7,
-      "reason": "The crust is a swollen layer, thin at its edge, broken in long and short runs, some of it in two: salt, not torn paper. The claim stake is plain.",
+      "score": 7.4,
+      "reason": "The crust is a thick, broken layer without wrinkles, and the needle butt beside the front cluster is gone. One crystal of that cluster still ends in a blunt, visible foot above the dark gap between the rocks (lods.png).",
       "fixes": [
-        "crumbs of salt at the foot of the slabs",
-        "a lashing on the stake"
+        "sink the front cluster 10 cm deeper"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "The crust has broken away along the edges, mud lies at the foot and shards are knocked off by the crew.",
+      "reason": "Crust has snapped off along the edges and shards lie about. The new, clean flag is the only sign that anybody works here.",
       "fixes": [
-        "footprints or tool marks on the worked side"
+        "tool marks and trodden dirt beside the stake",
+        "scuffs on the pole and the chevron"
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "Outline and value hold, and the core no longer comes up through the far slabs. They are still plain pale petals: the broken edge of the crust is a near LOD's.",
+      "score": 6.7,
+      "reason": "The slabs keep their dark frames and a crack on both far levels now, and the small front crystal stands inside the ring. The crust's edge is blurred and frays into a comb of teeth on the left slab, and at LOD2 the thick front crystal is missing, so the silhouette metric misses (lods.png).",
       "fixes": [
-        "a dark rim on the far slabs"
+        "spend the triangles of the rear slabs on the thick front crystal",
+        "a crust edge without teeth on the front left slab"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 4.9k / 1.5k / 287, now inside the prop band it used to exceed by half.",
+      "reason": "No QA findings at 4,787 / 1,471 / 300 triangles, spread over crystals, crust and rock where they show.",
       "fixes": [
-        "drop the faces on the buried slab undersides"
+        "leave out the slab faces that lie on the ground"
       ]
     }
   },
   "renders": {
-    "hero.png": "178a4e8571a6f05c55b3d46bf0074e414562150a03e94e567c0df3bdb6bde688",
-    "sheet.png": "c8f059066576258243c71386bcef771607e414c50e0e76e07c14a90ae43373f9",
-    "raking.png": "94f40cd3216d06cfc6ccac4775667875178be639aaa28251ec6e769ff51247cd",
-    "raking_detail.png": "ed6ce3fe152da0c75476233991e925fe4d403d088bb286997537c0f038e8386f",
-    "lods.png": "10db2a9ae432a6c33931efbf0a67385b8f861a17e5d2b49d994202b49199ddc3",
-    "silhouette.png": "8b30de7f6e20bb773415361420e6b69452bf18b8cf685f08ae99b1f5ecf35860",
-    "value.png": "1748197c709ff5984f885da1c909cd2a660f4efe0116e622f70a7bf627622880",
-    "detail.png": "e27033b2ed75da39db104c185616cce95a4aeb195d0fbd37e5c2c45defa881ca"
+    "hero.png": "37d29d26c78ede0c7a23780c552e8c04527ea84ff3a00fa90c03a2562e78570e",
+    "sheet.png": "1000c788136af97f252d0b33ffcb2764203aa209d92634d940a093b6e661cee9",
+    "raking.png": "85f0cd1d597cdb109c743c08ae09387a98e62186e4224bddf0a34cefec91fd44",
+    "raking_detail.png": "42a826d881770beb135f6a0455c32c8d5fe78ea5534c30bca5ec4b0d1e12f3be",
+    "lods.png": "2565aaceb6f6aaaf20e47ab3c09ca372e9e972fe7970e5c75dcf1bcd0f96f21b",
+    "silhouette.png": "2e0da13301dc013ffb015ed982c2b37f5abd73caeda2be54f5de8350bd2ecfd4",
+    "value.png": "eacf2d6470af2663026e89198c15490948eb98fb8d7918f7de56deccf0596ece",
+    "detail.png": "59fb1e961ec017378b6abc34abd509a9659f4aedbfa70c384b3544d528e53208"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.792
+        "iou": 0.734
       },
       {
         "view": "side",
-        "iou": 0.751
+        "iou": 0.665
       },
       {
         "view": "3/4",
-        "iou": 0.777
+        "iou": 0.7
       }
     ],
     "focal": {
@@ -90,25 +91,25 @@
       "top": [
         {
           "part": "rock",
-          "share": 0.842
+          "share": 0.885
         },
         {
           "part": "crystals",
-          "share": 0.158
+          "share": 0.115
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.534,
-      "spread": 0.663,
+      "share": 0.536,
+      "spread": 0.671,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.148,
-      "straightShare": 0.489,
-      "taper": 0.859,
-      "shape": "friendly"
+      "acuteShare": 0.147,
+      "straightShare": 0.523,
+      "taper": 0.869,
+      "shape": "stable"
     }
   }
 }

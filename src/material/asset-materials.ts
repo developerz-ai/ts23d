@@ -11,7 +11,13 @@
 // defined materials hold it: say what hand-written UVs map onto with `mappedOnto`. Parts whose
 // UVs address a texture of their own (`textures`, ADR 016; a finish or hero `atlas`) are skipped.
 
-import { type CompiledAsset, type MaterialUse, type Part, Ts23dError } from '../core/index.ts';
+import {
+  type CompiledAsset,
+  type MaterialUse,
+  type Mesh,
+  type Part,
+  Ts23dError,
+} from '../core/index.ts';
 import { materialGeneration } from './define.ts';
 import { rowsSampled } from './rows-sampled.ts';
 import { outsideCount, outsideOnRow } from './slots.ts';
@@ -23,19 +29,35 @@ export const listOf = (a: Compiled): readonly CompiledAsset[] => ('parts' in a ?
 const quoted = (ids: readonly string[]): string => ids.map((id) => `'${id}'`).join(', ');
 
 /** Custom rows (0-based among them) the part samples without its mesh naming a material there. */
-function unnamedRows(p: Part): number[] {
+const unnamedRows = (p: Part): number[] =>
   // A textured part's UVs address its own set (ADR 016), a finished part's its layer's atlas.
-  if (!p.mesh || p.textures || p.atlas) return [];
-  const uv = p.mesh.uvs;
+  !p.mesh || p.textures || p.atlas ? [] : unnamedOn(p.mesh);
+
+function unnamedOn(mesh: Mesh): number[] {
+  const uv = mesh.uvs;
   const vs = new Float32Array(uv.length >> 1);
   for (let i = 0; i < vs.length; i++) vs[i] = uv[i * 2 + 1] ?? 0;
-  const named = new Set((p.mesh.mapped ?? []).map((u) => u.row));
+  const named = new Set((mesh.mapped ?? []).map((u) => u.row));
   const out: number[] = [];
-  for (const row of rowsSampled(vs, p.mesh.indices)) {
+  for (const row of rowsSampled(vs, mesh.indices)) {
     const custom = row - STRIPS.length;
     if (row >= STRIPS.length && row < STRIP_ROWS && !named.has(custom)) out.push(custom);
   }
   return out;
+}
+
+/**
+ * The project materials a mesh outside any asset (an instanced one) maps onto: those it names. No compile
+ * recorded the others, so a custom row it samples without a name is an error, not a guess.
+ */
+export function materialsOfMesh(mesh: Mesh, what: string): readonly string[] {
+  const [row] = unnamedOn(mesh);
+  if (row !== undefined)
+    throw new Ts23dError('T3D_MATERIAL_UNKNOWN', {
+      cause: `${what} maps into custom strip row ${row} and its mesh does not say onto which material, so its colours cannot be written`,
+      fix: 'say what its UVs map onto: mappedOnto(mesh, strip), or keep `mapped` when copying a mesh ({ ...mesh, uvs })',
+    });
+  return (mesh.mapped ?? []).map((u) => u.id);
 }
 
 const memo = new WeakMap<CompiledAsset, { at: string; uses: readonly MaterialUse[] }>();

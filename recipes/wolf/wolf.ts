@@ -6,6 +6,7 @@
 // the fox and the bear; the season outdoors is wild.ts.
 
 import { CREATURE_MATERIALS, type CreatureSpec, defineMaterial } from '@developerz.ai/ts23d';
+import { brisket } from '../_lib/creature/brisket.ts';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
 import { WOLF as FAMILY, WOLF_REAL as REAL } from '../_lib/creature/wolf-spec.ts';
@@ -14,7 +15,14 @@ import { WOLF_WILD } from './wild.ts';
 /** The family's skeleton, this one with its hocks a hand behind the hips: with the cannons under them
  *  (the 0.04 the fox and the bear stand on) the four legs were four posts, and the wolf stood like a toy.
  *  The forelegs carry 62 % that way, inside a dog's 55–66 %. */
-export const WOLF: CreatureSpec = { ...FAMILY, build: { ...FAMILY.build, heel: 0.1 } };
+export const WOLF: CreatureSpec = {
+  ...FAMILY,
+  // The chest just under half the withers deep, coat and all half: at 0.52 the belly left the legs two fifths of
+  // the height, where a wolf's are half of it. As broad as before.
+  build: { ...FAMILY.build, heel: 0.1, depth: 0.475, width: 0.536 },
+};
+
+const marks = limbMarks({ bone: 1.2, hollow: 1, toes: 1.4, waist: 1 });
 
 export { REAL, WOLF_WILD };
 
@@ -41,10 +49,13 @@ export const wolf = defineWildCreature(
     // × 0.75): a head of 1 000 triangles keeps its wedge and ears at the switch.
     options: {
       strip: FUR,
-      cells: { body: [1.6, 1.07, 0.84], head: [1.3, 1, 1] },
+      cells: { body: [1.6, 1.07, 0.84], head: [1.3, 1.2, 1] },
       // Elbow point, carpal pad, patella, the hock's point and Achilles cord, split toes: a lean
       // runner's legs show their bones through the short leg coat (1 × read as smooth tubes).
-      body: limbMarks({ bone: 1.2, hollow: 1, toes: 1.4, waist: 1 }),
+      body: (b, lod) => [
+        ...marks(b, lod),
+        ...brisket(b, { point: 0.17, elbow: 0.075, heights: [0.68, 0.46] }),
+      ],
     },
     // Overall box measured off the posed skeleton (nose → hanging tail, paws → ear tips). Width is
     // the coated width: the README's 0.27 m is the body; winter guard hair (60–70 mm mid-back, up to 110–130 mm on the mane;

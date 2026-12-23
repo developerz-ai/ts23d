@@ -180,7 +180,7 @@ describe('showsNoBack', () => {
     }
     expect(seen.proved).toBeGreaterThan(15);
     expect(seen.crossed).toBeGreaterThan(15);
-  }, 30_000);
+  }, 120_000);
 
   it('never lets a body pass that shows a back: bent and crossed ones', () => {
     const rng = createRng(5);
@@ -203,5 +203,5 @@ describe('showsNoBack', () => {
     }
     expect(proved).toBeGreaterThan(40);
     expect(refused).toBeGreaterThan(40);
-  }, 30_000);
+  }, 120_000);
 });

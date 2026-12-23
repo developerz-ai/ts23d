@@ -105,8 +105,9 @@ const LOCKS: readonly (readonly [number, number])[] = [
 export const LOCK_DEGS: readonly number[] = LOCKS.map(([deg]) => deg);
 
 /** Long hair's fall as a solid mass (a curtain down the back, widening over the shoulders): the
- *  volume under the strand cards, and all that is left of the length at the far LOD. */
-function fallMass(head: FaceHead, root: Vec3): SculptEdit[] {
+ *  volume under the strand cards, and at the far LOD under far-fall.ts, which holds the length: there it ends
+ *  at the collar, for below it is inside the clothes. */
+function fallMass(head: FaceHead, root: Vec3, lod: number): SculptEdit[] {
   const s = head.scale;
   const occ = head.map(MIDLINE.occiput);
   const nape = head.map(MIDLINE.nape);
@@ -114,8 +115,8 @@ function fallMass(head: FaceHead, root: Vec3): SculptEdit[] {
   return [
     {
       shape: 'ellipsoid',
-      at: [occ[0] + 0.014 * s, 0, nape[2] - 0.045 * s],
-      size: [0.026 * s, 0.085 * s, 0.12 * s],
+      at: [occ[0] + 0.014 * s, 0, nape[2] - (lod < 2 ? 0.045 : 0.01) * s],
+      size: [0.026 * s, 0.085 * s, (lod < 2 ? 0.12 : 0.085) * s],
       blend: 0.02 * s,
       color: root,
     },
@@ -204,7 +205,7 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
       [head.map(MIDLINE.forehead)[0] + 0.03 * s, box[1][1], box[1][2]],
     ];
     edits.push(hairMass(scalp, thick, capLineOf(head, st.cut), top, root, FEATHER * s));
-    if (st.cut === 'long') loose.push(...fallMass(head, root));
+    if (st.cut === 'long') loose.push(...fallMass(head, root, lod));
   }
   if (beard) {
     // (No mass on the cheeks and the jaw: a slab of it showed between the cards there. The skin
@@ -222,7 +223,7 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
             edits: loose,
             // The strand cards carry the strand read at every LOD, so the mass under them is
             // coarse: it only has to hold the volume the cards lie on.
-            resolution: [0.0075, 0.0135, 0.017][lod] ?? 0.017,
+            resolution: [0.0075, beard ? 0.019 : 0.0165, 0.017][lod] ?? 0.017,
             color: root,
             strip: 'plain',
           }),

@@ -5,11 +5,11 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.8k / 16.5k / 4.08k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
-| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>70.3k / 16.3k / 4.39k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
-| [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>41.1k / 11.7k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
-| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.4k / 14.3k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
-| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.6k / 16.2k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
+| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.8k / 16.5k / 3.91k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
+| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>71.3k / 16.4k / 4.28k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
+| [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>41.1k / 11.3k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
+| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.4k / 16.1k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
+| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.6k / 16.5k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
 <!-- /t3d:preview -->
 
 **One CC0 anatomical head (MakeHuman hm08), five original characters: a human, an orc, an elf, a
@@ -30,7 +30,7 @@ way a character artist starts from a base mesh and moves big forms before detail
 | `face_orc` | jaw ×1.52 (+0.08 H drop), brow shelf +0.1 H set 0.032 H lower with a relief ridge over it, lids ×0.7 open, nose ×2.25 wide ×0.58 projection with a flat bridge (−0.05 H), underbite +0.04 H, neck ×1.5, trapezius +0.2 H, head ×1.12 | 0.4 / 0.3 / 0.8 | olive skin, amber eyes, lower tusks over crooked yellowed teeth, black crest |
 | `face_elf` | jaw ×0.85, zygoma high, nose ×0.85 narrow, face ×1.08 long, eyes tilted +0.032 H, ears ×1.25 pulled into a longer back-swept point (tip +0.28 H up) | 0.05 / −0.4 / 0.3 | pale skin, green eyes, long honey-gold hair swept back, falling behind the ears |
 | `face_dwarf` | nose ×1.6 wide ×1.25 projection, brow +0.05 H, jaw ×1.25, face ×0.88 short, vault ×1.08 wide | 0.9 / 0.5 / 0.6 | ruddy skin, brown eyes, copper hair, spade beard and moustache |
-| `face_goblin` | vault ×1.16 wide ×1.12 tall, nose ×2.6 projection + a stronger hook, eyes ×1.42, brow +0.035 H, chin −0.03 H, jaw ×0.82, mouth ×1.35, ears ×1.7 swung out 40°, head ×0.84 | 0.3 / −0.3 / 1 | yellow-green skin, slit amber eyes, lips parted on small sharp crooked teeth and two short lower fangs |
+| `face_goblin` | vault ×1.16 wide ×1.12 tall, nose ×2.6 projection + a stronger hook, eyes ×1.78, brow +0.035 H, chin −0.03 H, jaw ×0.82, mouth ×1.35, ears ×1.7 swung out 40°, head ×0.84 | 0.3 / −0.3 / 1 | yellow-green skin, slit amber eyes, lips parted on small sharp crooked teeth and two short lower fangs |
 
 ## Measured spec
 - Eye spacing: base IPD 61.6 mm × race spacing × head scale (QA `measures`, ±2 %).
@@ -77,7 +77,7 @@ survive.
 | LOD | Skin | Hair |
 |---|---|---|
 | 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 18k triangles (head and neck only) | cap cut from the head's own quads, split once (`hair-cap.ts`), + dense cards |
-| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 4.6k | cap on the head's quads as they are + a quarter of the cards, twice as wide |
+| 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 4.6k | cap on the head's quads as they are + about half of the cards, twice as wide, laid on the cap and gathered behind the front hairline and along the parting (`../_lib/face/hair-mid.ts`) |
 | 2 | the base topology, painted with the zones and the character's wear (sun, scars, grime, stubble), without mottle, blotches, moles, warts' tone or curvature tint (on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.8k with the face drawn out while the quadrics decide (`far-face.ts`: the mouth and sockets caved in) (at 0.9k the face broke into a handful of flat plates of different tone) | the same cap with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
 
 A long fall and a beard are not on the scalp: they are sculpted masses beside the cap, meshed at

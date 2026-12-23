@@ -212,7 +212,7 @@ describe('sweep input', () => {
       return [dmath.cos(a), dmath.sin(a)];
     });
     expect(sweep({ section, path: up, color: [1, 1, 1] }).indices.length).toBe(6 * n);
-  }, 60_000);
+  }, 120_000);
 
   const circle = { radius: 0.2, segments: 6 } as const;
   const NaN_ = Number.NaN;

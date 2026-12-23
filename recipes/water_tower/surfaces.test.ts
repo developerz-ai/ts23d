@@ -13,6 +13,7 @@ import { compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { cornersOf, cross } from '../_lib/hull/bands.ts';
 import { acrossStrips, stretchedShare } from '../_lib/hull/stretch.ts';
+import { drawnOut } from '../_lib/surface/drawn.ts';
 import { SHINGLES, SHINGLES_FAR, shingleSide } from './shingles.ts';
 import { STAVE_BAND, STAVES_MAT } from './staves.ts';
 import { water_tower } from './water_tower.ts';
@@ -134,5 +135,19 @@ describe('water_tower roof', () => {
       const r = stripRect(STAVES_MAT);
       const tank = parts.find((p) => p.name === 'tank')?.mesh;
       expect(tank?.uvs.every((v, i) => i % 2 === 0 || (v >= r.v0 && v <= r.v1))).toBe(true);
+    });
+});
+
+// Far, the core's boards lay level: its facets were mapped on the plain strip with no width at all across
+// the grain, and then moved to the weathered wood by their colour.
+describe('water_tower core', () => {
+  for (const lod of lods)
+    it(`LOD${lod}: its boards stand, and are not drawn out`, () => {
+      const m = compiled(water_tower, lod).parts.find((p) => p.name === 'core')?.mesh;
+      if (!m) throw new Error('no core');
+      const { area, share } = drawnOut(m, ['wood', 'wood_weathered'], 2.5);
+      expect(area).toBeGreaterThan(30);
+      // The planks of its door are narrower than a board of the strip.
+      expect(share).toBeLessThan(0.2);
     });
 });

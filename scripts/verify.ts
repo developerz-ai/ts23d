@@ -7,10 +7,12 @@
 //   bun run verify --changed       the inner loop on a branch: `test` runs only the test files whose
 //                                  imports differ from main; every other step is as usual
 //   bun run verify --fresh         forget every stored recipe pass (scripts/lib/unit-store.ts)
+//   … --shard 1/2                  only that part of `test`: how CI spreads it over jobs
 //   … --json                       one JSON object, for agents
 
 import { existsSync } from 'node:fs';
 import { command } from './lib/command.ts';
+import { keepingTimings } from './lib/shard-timings.ts';
 
 /** `quick` steps are seconds each and share nothing, so they run at once. */
 export const STEPS = [
@@ -24,6 +26,8 @@ export const STEPS = [
   { name: 'conventions', quick: true, cmd: ['bun', 'run', 'scripts/conventions.ts'] },
   { name: 'docs', quick: true, cmd: ['bun', 'run', 'scripts/docs-refs.ts'] },
   { name: 'site', quick: true, cmd: ['bun', 'run', 'site:build'] },
+  // What the site step built, in a real Chrome (none on this machine: it says so and passes).
+  { name: 'open', quick: false, cmd: ['bun', 'run', 'site:open'] },
   // The args, and the one per-test timeout, live in package.json's `test` script.
   { name: 'test', quick: false, cmd: ['bun', 'run', 'test'] },
   { name: 'recipes', quick: false, cmd: ['bun', 'run', 'recipes'] },
@@ -52,18 +56,41 @@ export function selectSteps(argv: readonly string[]): { steps: Step[] } | { erro
   return { steps: STEPS.filter((s) => names.includes(s.name)) };
 }
 
-/** The command a step runs; `--changed` narrows only `test` (recipes and renders narrow themselves). */
-export const commandOf = (step: Step, changed: boolean): string[] =>
-  step.name === 'test' && changed ? [...step.cmd, '--changed=main'] : [...step.cmd];
-
-interface Flags {
+/** What narrows the `test` step; recipes and renders narrow themselves. */
+export interface Part {
   readonly changed: boolean;
+  /** `1/2`: the first of two parts. */
+  readonly shard?: string | undefined;
+}
+
+/** The command a step runs. */
+export const commandOf = (step: Step, part: Part): string[] =>
+  step.name !== 'test'
+    ? [...step.cmd]
+    : [
+        ...step.cmd,
+        ...(part.changed ? ['--changed=main'] : []),
+        ...(part.shard ? [`--shard=${part.shard}`] : []),
+      ];
+
+/** The part `--shard` asks for, or a usage error: Bun takes 0/2 or 3/2 for no tests at all. */
+export function shardOf(argv: readonly string[]): { shard?: string } | { error: string } {
+  const at = argv.indexOf('--shard');
+  if (at === -1) return {};
+  const shard = argv[at + 1] ?? '';
+  const [, k, n] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
+  if (k === undefined || Number(k) > Number(n))
+    return { error: '--shard needs a part. fix: bun run verify --only test --shard 1/2' };
+  return { shard };
+}
+
+interface Flags extends Part {
   readonly fresh: boolean;
   readonly json: boolean;
 }
 
 /** What to run after a red gate. The re-run has the same flags, or `--fresh` finds what a stored pass
- *  hides. */
+ *  hides; but for `--shard`: another machine splits the files by other timings. */
 export const wayOut = (names: readonly string[], f: Pick<Flags, 'changed' | 'fresh'>): string =>
   `${names.includes('lint') ? 'most of lint: bun run lint:fix; ' : ''}re-run just that: bun run verify --only ${names.join(',')}${f.changed ? ' --changed' : ''}${f.fresh ? ' --fresh' : ''}`;
 
@@ -74,10 +101,10 @@ interface Done {
   readonly output: string;
 }
 
-async function runStep(step: Step, changed: boolean, capture: boolean): Promise<Done> {
+async function runStep(step: Step, part: Part, capture: boolean): Promise<Done> {
   const t0 = Bun.nanoseconds();
   const io = capture ? 'pipe' : 'inherit';
-  const p = Bun.spawn(commandOf(step, changed), {
+  const p = Bun.spawn(commandOf(step, part), {
     stdout: io,
     stderr: io,
     env: process.env, // explicit: the queue grant was added after start-up
@@ -98,7 +125,7 @@ export const notesIn = (output: string): string =>
 
 /** Quick steps at once, then the rest one by one; stops after the first group with a red step. */
 async function runSteps(steps: readonly Step[], flags: Flags): Promise<number> {
-  const { changed, json } = flags;
+  const { json } = flags;
   const quick = steps.filter((s) => s.quick);
   const groups = [quick, ...steps.filter((s) => !s.quick).map((s) => [s])];
   const results: Done[] = [];
@@ -107,7 +134,9 @@ async function runSteps(steps: readonly Step[], flags: Flags): Promise<number> {
     const capture = json || group.length > 1;
     const done = await Promise.all(
       group.map(async (s) => {
-        const d = await runStep(s, changed, capture);
+        const run = (): Promise<Done> => runStep(s, flags, capture);
+        const part = s.name === 'test' ? flags.shard : undefined;
+        const d = await (part ? keepingTimings(part, run) : run());
         const say = d.ok ? notesIn(d.output) : d.output.trimEnd();
         if (!json && capture && say) console.error(say);
         return d;
@@ -148,10 +177,13 @@ async function main(argv: readonly string[]): Promise<number> {
   };
   const picked = selectSteps(argv);
   if ('error' in picked) return refuse(picked.error, 2);
+  const part = shardOf(argv);
+  if ('error' in part) return refuse(part.error, 2);
   // Without this, `bunx` would fetch look-alike packages from npm and report on them.
   if (!existsSync('node_modules/.bin/biome'))
     return refuse('dependencies are not installed. fix: bun run setup', 2);
-  const flags = { changed: argv.includes('--changed'), fresh: argv.includes('--fresh'), json };
+  const changed = argv.includes('--changed');
+  const flags = { changed, fresh: argv.includes('--fresh'), json, ...part };
   if (flags.fresh) process.env['T3D_FRESH'] = '1';
   const run = (): Promise<number> => runSteps(picked.steps, flags);
   // The queue is the tree's own code: when that does not load, the gate must still run and say why.
@@ -170,6 +202,6 @@ async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (import.meta.main) {
-  await command(import.meta, ['--only', '--changed', '--fresh', '--json']);
+  await command(import.meta, ['--only', '--changed', '--fresh', '--shard', '--json']);
   process.exit(await main(process.argv.slice(2)));
 }

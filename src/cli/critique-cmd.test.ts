@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compile, defineAsset, dmath } from '../core/index.ts';
-import { DEFAULT_SHEET, defineMaterial, materialSnapshot } from '../material/index.ts';
+import { DEFAULT_SHEET, decodePng, defineMaterial, materialSnapshot } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import { METRICS } from '../qa/index.ts';
 import { contactSheet, previewSheet } from '../render/index.ts';
@@ -41,6 +41,9 @@ it('renders the pack; sheet.png is byte-identical to the committed contact sheet
     expect(images.has(f)).toBe(true);
   // The measured art metrics come with their pictures; a crate's LOD2 is its LOD0.
   for (const f of ['silhouette.png', 'value.png', 'detail.png']) expect(images.has(f)).toBe(true);
+  // All three LODs side by side: heads without a mouth at LOD1 passed five rounds, nobody saw it.
+  const strip = decodePng(images.get('lods.png') ?? new Uint8Array());
+  expect(strip.width / strip.height).toBeCloseTo((3 * 4) / 3, 1);
   expect(metrics.silhouette.map((s) => s.iou)).toEqual([1, 1, 1]);
   expect(metrics.shape.shape).toBe('stable');
   const [lod0, , lod2] = lods;

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'bun:test';
 import { boundsOf, cross, dot, type Mesh, stripRect, sub, type Vec3 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { station_halt } from './station_halt.ts';
-import { ARCH_BRICK, archHead, RISE } from './walls.ts';
+import { ARCH_BRICK, archHead, posterBoard, RISE } from './walls.ts';
 
 const at = (m: Mesh, v: number): Vec3 => [
   m.positions[v * 3] ?? 0,
@@ -70,6 +70,21 @@ describe('station_halt arches', () => {
 });
 
 describe('station_halt poster boards', () => {
+  it('show a picture: land, something on it and a name, not one fading sheet', () => {
+    // Failure first: each poster was two triangles going from one colour to another.
+    for (const lod of [0, 1] as const)
+      for (const k of [0, 1]) {
+        const m = posterBoard({ at: [0, 0, 0], facing: 'front', frame: [0, 0, 0], k }, lod);
+        const colours = new Set<string>();
+        for (let v = 0; v < m.colors.length; v += 3) {
+          const across = at(m, v / 3);
+          if (across[0] > 0 && Math.max(...m.colors.subarray(v, v + 3)) > 0.1)
+            colours.add(m.colors.subarray(v, v + 3).join());
+        }
+        expect([lod, k, colours.size > 6]).toEqual([lod, k, true]);
+      }
+  });
+
   it('hang clear of every window', () => {
     const { parts } = compiled(station_halt, 0);
     const boards = parts.find((p) => p.name === 'poster_boards')?.mesh;

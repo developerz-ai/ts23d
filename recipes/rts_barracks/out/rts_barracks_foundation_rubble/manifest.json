@@ -20,9 +20,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    11477,
-    2234,
-    708
+    11467,
+    2202,
+    724
   ],
   "drawCalls": [
     2,
@@ -191,10 +191,10 @@
       }
     },
     "dust": {
-      "target": 0.4898,
-      "actual": 0.4898,
+      "target": 0.4931,
+      "actual": 0.4931,
       "eligible": "up-facing",
-      "area": 267.8269,
+      "area": 263.2297,
       "by": {
         "hall_masonry": {
           "target": 0.55,
@@ -225,11 +225,6 @@
           "target": 0.35,
           "actual": 0.35,
           "area": 5.9387
-        },
-        "hall_team_tarp": {
-          "target": 0.3,
-          "actual": 0.3,
-          "area": 4.5972
         },
         "hall_team_floor": {
           "target": 0.45,

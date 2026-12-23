@@ -6,7 +6,7 @@
 // `sheetPngs`. Texture indices are fixed: 0 albedo, 1 normal, 2 ORM (materials.ts binds them).
 
 import { encodePng } from '../core/index.ts';
-import type { PaintedSheet } from '../material/index.ts';
+import { type PaintedSheet, raisedSheet } from '../material/index.ts';
 import type { Json } from './bin-writer.ts';
 
 export type SheetMap = 'albedo' | 'normal' | 'orm';
@@ -15,13 +15,23 @@ export const SHEET_MAPS: readonly SheetMap[] = ['albedo', 'normal', 'orm'];
 /** Reference a shared sheet by URI instead of embedding it. */
 export interface ExternalSheet {
   readonly external: true;
-  /** URI prefix relative to the .glb, e.g. `../textures/trim_sheet`. Default `trim_sheet`. */
+  /** URI prefix relative to the .glb, e.g. `../textures/trim_sheet_even`. Default `SHEET_PREFIX`. */
   readonly prefix?: string;
+  /** The sheet whose `sheetPngs` those files are. Say it when it was painted with strips or cells of
+   *  your own: vertex colours and sheet go together (material/raised-sheet.ts). */
+  readonly painted?: PaintedSheet;
 }
 
 export type SheetBinding = PaintedSheet | ExternalSheet;
 
-export const sheetFileName = (map: SheetMap, prefix = 'trim_sheet'): string =>
+/**
+ * What the files of a shared sheet are called. Not `trim_sheet` as up to 0.22: those hold the sheet as
+ * painted, and GLBs written with them are still there. A GLB and a sheet that do not go together
+ * must not find each other.
+ */
+export const SHEET_PREFIX = 'trim_sheet_even';
+
+export const sheetFileName = (map: SheetMap, prefix = SHEET_PREFIX): string =>
   `${prefix}_${map}.png`;
 
 const LINEAR = 9729;
@@ -31,12 +41,15 @@ const CLAMP_TO_EDGE = 33071;
 
 const pngCache = new WeakMap<PaintedSheet, Readonly<Record<SheetMap, Uint8Array>>>();
 
-/** PNG bytes of each map, encoded once per sheet (every LOD's GLB reuses them). */
+/**
+ * PNG bytes of each map, encoded once per sheet (every LOD's GLB reuses them). The albedo is the one
+ * that goes with a GLB's vertex colours (`raisedSheet`), whichever of the two sheets is given.
+ */
 export function sheetPngs(sheet: PaintedSheet): Readonly<Record<SheetMap, Uint8Array>> {
   const hit = pngCache.get(sheet);
   if (hit) return hit;
   const pngs = {
-    albedo: encodePng(sheet.size, sheet.size, sheet.albedo),
+    albedo: encodePng(sheet.size, sheet.size, raisedSheet(sheet).albedo),
     normal: encodePng(sheet.size, sheet.size, sheet.normal),
     orm: encodePng(sheet.size, sheet.size, sheet.orm),
   };

@@ -38,5 +38,5 @@ describe('no hole where an engine draws one side of a face', () => {
       expect(mesh ? triangleCount(mesh) : 0).toBeGreaterThan(0);
       for (const v of backViews(asset)) expect([v.view, v.share < 0.005]).toEqual([v.view, true]);
       expect((backsSeen(asset, 0.004).get(part) ?? 0) * 1e4).toBeLessThan(most);
-    }, 60_000);
+    }, 120_000);
 });

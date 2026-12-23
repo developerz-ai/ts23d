@@ -1,103 +1,107 @@
 {
   "asset": "orc_head",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Spiked pauldrons, topknot, tusks and a mass of neck and shoulder: the clearest outline of the busts.",
+      "reason": "Spiked pauldrons, topknot, tusks and a mass of neck and shoulder give the clearest outline of the busts. The topknot is a bent hose that falls in five separate tentacles.",
       "fixes": [
-        "thin the topknot: it reads as a bent hose"
+        "fill the topknot into one tapering tail with a ragged end"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Heavy brow, wide jaw and small eyes hold together; the head sits low in the shoulders.",
+      "reason": "Heavy brow, wide jaw and small eyes hold together, and the head sits low in the shoulders.",
       "fixes": [
         "bring the ears up to the eye line"
       ]
     },
     "materials": {
       "score": 6.5,
-      "reason": "Worn plate, fur, leather and skin separate well; the iron has a true dark sheen. The beard is a flat dark fringe.",
+      "reason": "The focal metric misses: the gleam of the pauldrons beats the face (hero.png). The sawtooth edge across forehead and temples is gone, and worn plate, bone, leather and hide separate well.",
       "fixes": [
-        "two tones in the beard"
+        "duller tops on the pauldrons",
+        "a wet lower lip and a brighter rim on the eyes"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Rivets, rolled plate rims, a torn baldric, beads, scars and teeth. The beard's locks are straight.",
+      "score": 6.8,
+      "reason": "The fur mantle is a smooth clay apron with a scalloped rim, and the topknot falls in five separate tentacles (raking_detail.png). The eyes have a pupil and a dark rim now and only the iris glows; rivets, rolled rims, the torn baldric, beads, scars and teeth are the good part.",
       "fixes": [
-        "break the beard into clumps"
+        "cards of fur along the mantle's edge",
+        "fill the topknot into one tapering tail"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Rust, scratches and a torn strap: the best worn of the set.",
+      "reason": "Rust runs, scratches, a broken tusk and a torn strap: the best worn of the set. The fur is clean.",
       "fixes": [
-        "dirt in the fur"
+        "dirt and matted tips in the fur"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The far beard tapers and splits into locks under the jaw; it is still one near-black tone, and the far tusks are thorns. Armour and fur hold.",
+      "score": 5.2,
+      "reason": "The ear changes shape at every level: at LOD1 it is a flat, straight plank about twice the near length, and at LOD2 a small thorn (lods.png). The far beard is a brown mitten with four claws, the far eyes sit in dark, torn corners, and the rust is gone from LOD1 on. The lids and the pupils hold at LOD1.",
       "fixes": [
-        "a lighter tone at the beard's points"
+        "one closed leaf of the near ear's length and angle at both levels",
+        "hold the far beard's locks together to two thirds of their length",
+        "the rust as vertex colour"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "115.5k / 30.0k / 4.4k in budget, QA clean; LOD2 has 28 triangles to spare.",
+      "reason": "No QA findings at 114,308 / 29,884 / 4,400 triangles.",
       "fixes": [
         "thin the hidden torso under the pauldrons"
       ]
     }
   },
   "renders": {
-    "hero.png": "ed65e9e6571522d8097e010268446b076678e5b1de0468309de5f42c5ed0212c",
-    "sheet.png": "7950c9ca2474b8237e708cc53a3e74960edc20f99b8fab5bb9a0a8e8cf28be6c",
-    "raking.png": "4afae5893fc6c09fb729d8da935bda4fdb07ede2ea819497e6e9e3e85f24f510",
-    "raking_detail.png": "7f515fa7df1983e68825eb04826c870e74562f70cf9c23f592efcf269f76e68d",
-    "lods.png": "d5480eba587b1d87f17328bd7536c94043d4036b5e915046ab5b1d1f2aa91218",
-    "silhouette.png": "a294b4bd32e3fabe68f9a3062088f7e441e5bee2d9bdf6db667ea8c812a5531d",
-    "value.png": "d09238d50e907809ac9dbf6f4cb863dc6db2b772fbe57bc80d292db6a0c72f22",
-    "detail.png": "fc5e093f96507afb26452ee31daa22afb752e0984ae95fecda77f1fe0170c1bb"
+    "hero.png": "458eae08db31cd90d9a9a6e92d91228b87e7d4edc9034d748eabc85fb232d760",
+    "sheet.png": "3a82cfcc1a58555aa79f3b512513b4fc8493800dd60c240bc817d0e00babf413",
+    "raking.png": "604dec03c62e7cd5dd060f34bd8696168e427a80145db97cd7e6c1fb29304fa1",
+    "raking_detail.png": "85560dfc524603fdb9ad4bd1624f50f378566cfdb4dbb089ca88da00e5d39a85",
+    "lods.png": "ad096bdd67cc19e9012187bd06af513794a428b743f992103d0d4ebdbd813d92",
+    "silhouette.png": "aec3dea664e0e8588408fb189c8b3f307b85ca6a55ec91248e561f458dabc7e2",
+    "value.png": "d39e90e47e623bb0c63c783b77225a1e020552f6d4188e4ae4d89f22265d1222",
+    "detail.png": "aa51471214555f91fd296fae40fe7075c42beba8b841b085ae04b2400b81531a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.951
+        "iou": 0.946
       },
       {
         "view": "side",
-        "iou": 0.921
+        "iou": 0.905
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.938
       }
     ],
     "focal": {
       "peakPart": "pauldrons",
       "peak": [
-        201,
+        200,
         288
       ],
-      "focalShare": 0.152,
-      "focalArea": 0.286,
+      "focalShare": 0.08,
+      "focalArea": 0.284,
       "top": [
         {
           "part": "pauldrons",
-          "share": 0.61
+          "share": 0.557
         },
         {
-          "part": "head",
-          "share": 0.152
+          "part": "hair",
+          "share": 0.096
         },
         {
-          "part": "spikes",
-          "share": 0.078
+          "part": "hair_knot",
+          "share": 0.092
         }
       ],
       "declared": [
@@ -105,25 +109,25 @@
       ]
     },
     "rest": {
-      "share": 0.459,
-      "spread": 0.696,
+      "share": 0.45,
+      "spread": 0.7,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.23,
+      "rise": 0.24,
       "bands": [
-        0.221,
-        0.234,
-        0.326,
-        0.365,
-        0.385
+        0.223,
+        0.233,
+        0.325,
+        0.367,
+        0.396
       ]
     },
     "shape": {
-      "acuteShare": 0.253,
-      "straightShare": 0.424,
-      "taper": 0.44,
-      "shape": "friendly"
+      "acuteShare": 0.408,
+      "straightShare": 0.466,
+      "taper": 0.404,
+      "shape": "aggressive"
     }
   }
 }

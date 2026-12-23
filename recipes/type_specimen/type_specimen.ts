@@ -15,6 +15,8 @@ import {
   hex,
   type Lod,
   type Mesh,
+  MeshBuilder,
+  mappedOnto,
   measureText,
   merge,
   place,
@@ -35,7 +37,6 @@ const HOOD = hex('#d8d8d8');
 const CREAM = hex('#ece4cc');
 const BRASS = hex('#b8913f');
 const IRON = hex('#3c3a37');
-const STREAK = hex('#0d1813');
 const CHIP = hex('#8a8272');
 const FASCIA = hex('#4a3524');
 
@@ -152,6 +153,10 @@ function boardUV(m: Mesh, y0: number, width: number, shift: number): Mesh {
   return { ...m, uvs };
 }
 
+/** How light board `i` is, and how far its grain is shifted along it. */
+const tone = (i: number): number => (i % 2 === 0 ? 1 : 0.94);
+const shiftOf = (i: number): number => (i * 0.618 * 4) % 4;
+
 /**
  * Vertical tongue-and-groove boards, each in two lifts (the seam is hidden: U runs on), so the
  * paint stays green to mid-board and fades above it, and damp darkens the foot. LOD2: one board in
@@ -180,8 +185,6 @@ function planks(lod: Lod): Mesh[] {
   const out: Mesh[] = [];
   for (let i = 0; i < PLANKS; i++) {
     const y0 = -WIDTH / 2 + i * bw;
-    const tone = i % 2 === 0 ? 1 : 0.94;
-    const shift = (i * 0.618 * 4) % 4;
     for (const [z, h, omit] of [
       [BOTTOM, lift, 'top'],
       [BOTTOM + lift, HEIGHT - lift, 'bottom'],
@@ -193,8 +196,8 @@ function planks(lod: Lod): Mesh[] {
         strip: 'wood',
         omit: [omit],
       });
-      const m = boardUV(b, y0, bw, shift);
-      out.push({ ...m, colors: paintColors(m, 1 - tone) });
+      const m = boardUV(b, y0, bw, shiftOf(i));
+      out.push({ ...m, colors: paintColors(m, 1 - tone(i)) });
     }
   }
   return out;
@@ -212,49 +215,73 @@ function paintColors(m: Mesh, shade: number): Float32Array {
   return colors;
 }
 
+/** Rain runs: the board (0 at −Y), how far aside of its middle, how wide and how long, m. */
+const RUNS = [
+  [1, 0.01, 0.12, 0.75],
+  [4, -0.02, 0.08, 0.32],
+  [7, 0.02, 0.1, 0.42],
+  [11, -0.01, 0.12, 0.58],
+  [15, 0.02, 0.09, 0.45],
+  [18, -0.01, 0.12, 0.8],
+] as const;
+
 /**
- * Close-up wear on the face (LOD0/1), as 1 mm-proud quads: rain run down from the capping in dark
- * streaks (each fading out downward, vertex colours interpolate), and the frame's arrises chipped
- * through to grey timber.
+ * Damp that has run down one board from under the capping: on the board's own grain and paint, darkest along
+ * its middle, gone at both sides and at its foot. (Near-black bars with straight sides, on another strip,
+ * looked like slots cut in the board.)
+ */
+function rainRun(board: number, aside: number, w: number, len: number): Mesh {
+  const bw = WIDTH / PLANKS;
+  const y0 = -WIDTH / 2 + board * bw;
+  const y = y0 + bw / 2 + aside;
+  const [low, high] = [BOTTOM + 0.45 * HEIGHT, TOP];
+  const [green, pale] = [paintAt(low), paintAt(high)];
+  const b = new MeshBuilder();
+  // Down the run: how far, how wide it is there, how wet.
+  const rows = [
+    [0, 1, 0.5],
+    [0.3, 0.8, 0.42],
+    [0.7, 0.55, 0.2],
+    [1, 0.2, 0],
+  ].map(([down = 0, wide = 0, wet = 0]) =>
+    [-1, 0, 1].map((side) => {
+      const z = TOP - 0.05 - down * len;
+      const f = (z - low) / (high - low);
+      const dry = tone(board) * (1 - (side === 0 ? wet : 0));
+      const paint = (k: 0 | 1 | 2): number => (green[k] + (pale[k] - green[k]) * f) * dry;
+      return b.vertex({
+        p: [FACE_X + 0.0008, y + (side * wide * w) / 2, z],
+        n: [1, 0, 0],
+        uv: [0, 0],
+        color: [paint(0), paint(1), paint(2)],
+      });
+    }),
+  );
+  for (let i = 0; i + 1 < rows.length; i++)
+    for (const k of [0, 1]) {
+      const [over = [], under = []] = [rows[i], rows[i + 1]];
+      b.quad(under[k] ?? 0, under[k + 1] ?? 0, over[k + 1] ?? 0, over[k] ?? 0);
+    }
+  return mappedOnto(boardUV(b.build(), y0, bw, shiftOf(board)), 'wood');
+}
+
+/**
+ * Close-up wear on the face (LOD0/1), 1 mm proud: rain run down from the capping, and the frame's arrises
+ * chipped through to grey timber.
  */
 function faceWear(): Mesh[] {
-  const quad = (
-    y: number,
-    z: number,
-    w: number,
-    hh: number,
-    top: Vec3,
-    bottom: Vec3,
-    x = FACE_X,
-  ) => {
-    const q = box({
+  const chip = (y: number, z: number, w: number, hh: number): Mesh =>
+    box({
       size: [0.001, w, hh],
-      at: [x + 0.0005, y, z],
-      color: top,
+      at: [FACE_X + 0.0305, y, z],
+      color: CHIP,
       strip: 'wood_painted',
       omit: ['back', 'left', 'right', 'top', 'bottom'],
     });
-    const colors = new Float32Array(q.colors);
-    for (let v = 0; v < colors.length / 3; v++)
-      if ((q.positions[v * 3 + 2] ?? 0) < z + hh / 2) colors.set(bottom, v * 3);
-    return { ...q, colors };
-  };
   const out: Mesh[] = [];
-  // Rain streaks under the capping, between the letter columns' ends.
-  for (const [y, w, len] of [
-    [-1.5, 0.07, 0.75],
-    [-1.1, 0.045, 0.32],
-    [-0.62, 0.06, 0.4],
-    [0.02, 0.07, 0.55],
-    [0.95, 0.05, 0.45],
-    [1.47, 0.08, 0.8],
-  ] as const) {
-    // Darkest where the water leaves the capping, gone into the paint at its foot.
-    const z0 = TOP - 0.06 - len;
-    out.push(quad(y, z0, w, len, STREAK, paintAt(z0)));
-  }
+  // Rain under the capping, between the letter columns' ends.
+  for (const [board, aside, w, len] of RUNS) out.push(rainRun(board, aside, w, len));
   // Chips on the frame's front arrises: bare grey timber.
-  const fx = FACE_X + 0.03;
   for (const [y, z, w, hh] of [
     [-1.2, BOTTOM + 0.045, 0.09, 0.012],
     [0.4, BOTTOM + 0.04, 0.05, 0.015],
@@ -263,7 +290,7 @@ function faceWear(): Mesh[] {
     [-1.585, BOTTOM + 0.6, 0.012, 0.1],
     [1.585, BOTTOM + 1.2, 0.012, 0.07],
   ] as const)
-    out.push(quad(y, z, w, hh, CHIP, CHIP, fx));
+    out.push(chip(y, z, w, hh));
   return out;
 }
 

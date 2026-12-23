@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ palm** in 3D](https://developerz-ai.github.io/ts23d/palm/)<br>16.5k / 4.06k / 390 triangles | [![palm beauty render](out/palm/hero.png)](out/palm/hero.png) | [![palm contact sheet](out/palm/sheet.png)](out/palm/sheet.png) |
+| [**▶ palm** in 3D](https://developerz-ai.github.io/ts23d/palm/)<br>16.5k / 4.06k / 400 triangles | [![palm beauty render](out/palm/hero.png)](out/palm/hero.png) | [![palm contact sheet](out/palm/sheet.png)](out/palm/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -40,12 +40,14 @@ fibre sheath, coconuts; the sheath alone at LOD2), `leaves` (leaflets; whole fro
 ## How it is built (LOD policy)
 - **Stem** (`stem.ts`): slim, bowed and pale grey, with a leaf scar every 13–20 cm at LOD0 (closer
   together higher up), cut inwards so the diameter measure holds. It ends at 17.1 m in the bud the
-  fronds grow from: no post above the crown (`palm.test.ts`). LOD2 is flat colour, LOD0's mean.
+  fronds grow from: no post above the crown (`palm.test.ts`). LOD2 is flat colour, LOD0's mean,
+  in seven stretches that each take an equal share of its bend (three gave it a kink of 11° under the crown; tested).
 - **Fronds** (`crown.ts`): 25 live and 3 dead fronds, full-grown ones 94 to 105 % of 4.8 m long, spears
   upright in the middle, the oldest yellowing and hanging below. Every LOD draws the same plan: folded leaflets at LOD0, fewer
   and wider at LOD1, one folded card from bud to tip at LOD2 (eight or twelve triangles) on
   the painted leaflet comb of `far-frond.ts`: near-white, so green, yellow and dead fronds all keep their
-  leaflets, and tapered, so an engine's mips keep their area (tested).
+  leaflets, and tapered, so an engine's mips keep their area (tested); the leaflets bulge a little, so the far crown fills
+  a tenth more than the near one, whose fine gaps the eye closes (tested; as wedges they were thin combs).
 - **Coconuts** (`nuts.ts`, LOD0 and LOD1): four hands on stalks between the frond bases, green-yellow to
   brown.
 - **Ground**: an irregular patch of matt coral sand on its own strip (the library `sand` strip is wind

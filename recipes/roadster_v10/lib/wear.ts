@@ -161,8 +161,25 @@ export function bayGrime(m: Mesh, floor: number, clean: number, strength = 0.6):
   });
 }
 
-const BAY_DUST: Vec3 = [0.3, 0.26, 0.21];
+const BAY_DUST: Vec3 = [0.4, 0.33, 0.25];
 const BAY_OIL: Vec3 = [0.03, 0.027, 0.024];
+
+/** Tan dust in blotches on whatever looks up, `most` at the thickest. */
+export function settled(m: Mesh, most: number, rng: Rng): Mesh {
+  const blotch = valueNoise(rng, { scale: 0.09, octaves: 3 });
+  return tinted(m, (p, c, n) =>
+    mix(c, BAY_DUST, most * smooth(0.3, 0.9, n[2]) * clamp(0.65 + 0.6 * blotch(p), 0, 1)),
+  );
+}
+
+/** Enamel baked brown by the manifolds: on the outer sides, from `port` up over 9 cm. */
+export function baked(m: Mesh, port: number): Mesh {
+  return tinted(m, (p, c, n) => {
+    const out = n[1] * Math.sign(p[1]);
+    const k = smooth(0.1, 0.6, out) * (1 - smooth(port, port + 0.09, p[2]));
+    return mix(c, [c[0] * 0.5, c[1] * 0.55 + 0.012, c[2] * 0.5 + 0.004], k * 0.85);
+  });
+}
 
 /**
  * A driven engine's top end: tan dust settled in blotches on every upward face (valve covers,
@@ -172,7 +189,7 @@ export function bayDust(m: Mesh, gasket: number, rng: Rng): Mesh {
   const blotch = valueNoise(rng, { scale: 0.09, octaves: 3 });
   return tinted(m, (p, c, n) => {
     const b = clamp(0.5 + 0.5 * blotch(p), 0, 1);
-    const dust = smooth(0.35, 0.9, n[2]) * (0.3 + 0.5 * b);
+    const dust = smooth(0.35, 0.9, n[2]) * (0.35 + 0.55 * b);
     const weep = (1 - smooth(0.2, 0.7, n[2])) * (1 - smooth(gasket - 0.12, gasket, p[2])) * 0.75;
     return mix(mix(c, BAY_DUST, dust), BAY_OIL, weep * (0.6 + 0.4 * b));
   });

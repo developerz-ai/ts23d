@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>137k / 29.7k / 3.79k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
+| [**▶ wolf** in 3D](https://developerz-ai.github.io/ts23d/wolf/)<br>137k / 28.3k / 3.81k triangles | [![wolf beauty render](out/wolf/hero.png)](out/wolf/hero.png) | [![wolf contact sheet](out/wolf/sheet.png)](out/wolf/sheet.png) |
 <!-- /t3d:preview -->
 
 *Canis lupus lupus* (Eurasian wolf). The proof recipe of the `creature` kind
@@ -47,9 +47,11 @@ paws → ear tips. The sourced numbers above are what the tests hold.
   0.25 × shoulder height (`build.hock`; the kind's 0.28 gave a long hind cannon), standing 0.1
   of the trunk behind the hip (`build.heel` in `wolf.ts`; at the family's 0.04 the four legs were four posts; at
   0.13 the bigger head puts more than 66 % of the weight on the forelegs); elbow back at the bottom of the chest, stifle forward at the belly.
-- Side view (kind defaults for quadrupeds, wolf numbers): chest depth over ½ the withers
-  (`build.depth 0.52`: a wolf is deeper through the chest than a coyote) so the elbow sits at the
-  chest floor ≈ 0.37 m; a narrow chest (`width 0.49` × depth ≈ 0.22 m); sturdy legs (`limbs 1.15`
+- Side view (kind defaults for quadrupeds, wolf numbers): chest depth just under ½ the withers in the hide,
+  half with its coat (`build.depth 0.475` in `wolf.ts`; at the family's 0.52 the belly hung 3 to 4 cm lower and
+  the wolf stood on short legs), the elbow at the chest floor ≈ 0.40 m; a narrow chest (`width 0.536` × depth
+  ≈ 0.21 m) that draws in from the point of the shoulder to the elbow (`_lib/creature/brisket.ts`: the kind's
+  ribcage is one egg, and hung before the forelegs as a bag); sturdy legs (`limbs 1.15`
   × the allometric limb, set a little closer: `track 0.31`); a level back: the croup's muscle mass
   raised by `build.topline` (0.08 H at 0.18 of the way from croup to withers; without it the back
   fell 6 cm from shoulder to hip, a hyena's line), the tail root under it; the waist tucked up to ⅔ of the chest depth
@@ -140,7 +142,7 @@ the skin under its root (not from where its tip hangs) and keeps 0.8 of its leng
 | Scars | two bite lines across the right shoulder, 25 and 18 cm long, 2.4 and 1.4 cm wide | the hair grown back a little greyer than the coat round it, within 15 % of its lightness (`scarColour` as a function of the coat; tested), 0.6 as long (at a third the shoulder read as bald), a darker parting either side: a break in the fur up close, nothing from afar. Paler regrowth, a pink core and a fixed pale core all read as paint strokes; the claw line on the muzzle is gone, the short velvet there hides no edge |
 | Whiskers | 12 a side in rows of 4, dark and fine (none over the brows: pale ones read as sticks) | tapered three-sided strands, `whiskers` part on the head bone |
 | Locks | the whole coat, 3.2 cm across and 6× as long, along the hair's lie | `locks`: tone painted on the skin and the cards (`lockTone`), LOD0/1 |
-| Face | the kind's measured canid head, almond lids with a dark rim; a velvet of short cards (9 000 per m², 1.3–3 cm, each up to 30 % lighter or darker than the skin) and longer locks over the crown and cheeks, off the bare nose, lips and eye rims | `recipes/_lib/creature/wild-head.ts`: `faceFur` (`groom` head layers joined into the kind's `head_fur`) |
+| Face | the kind's measured canid head, almond lids with a dark rim; a velvet of short cards (9 000 per m², 1.3–3 cm, each up to 30 % lighter or darker than the skin) and longer locks over the crown and cheeks, off the bare nose, lips and eye rims | `recipes/_lib/creature/wild-head.ts`: `faceFur` (`groom` head layers joined into the kind's `head_fur`); LOD1 keeps a quarter of them, twice as wide, one quad each |
 | Coat layer | 3 300 short cards per m², 17 mm wide (tone 0.78 → 1.3 root to tip) and 1 100 clumped pale-tipped guard locks per m², 24 mm wide and 6 cm long on the trunk, over the whole animal down to the paws: 3 times over the flank (tested; at 8.5 mm and 520 it was 1.2 times, clay with dashes on it). On short hair a card is split into two of half the width, rooted 0.6 mm deep: at the coat's own 2 mm the legs' hair lay under the hide (0.1 of the lower leg covered; now 1.0, tested). Down the legs 2 cm of close hair, mixed darker and paler hair by hair; the trunk's long hair ends over a wandering edge (`wild-legs.ts`) and hangs on as a feather behind the forearm and the shank | merged into the kind's `fur` part, each card on the skin vertex under its root |
 
 The hero camera (`hero: { azDeg: -52, elDeg: 10 }`) turns the mud-splashed right side to the
@@ -155,3 +157,4 @@ legs; no flank shag: flat 3 cm cards there read as slabs, D482). It carries the 
 layers only (mud band, damp, the matted zones at their mean shade; the pale clay patches are `far: false`): flecks and scars alias there.
 Triangles as measured above (band 150 k / 30 k / 4 k; body cell × 1.6 at LOD0 — 14 mm — and
 × 1.05 at LOD1 to stay inside it; at × 1.45 with the split toes LOD0 reached 120 k).
+The far head has the line of its mouth and an amber eye laid on it as it is meshed (`_lib/creature/far-face.ts`).

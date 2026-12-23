@@ -42,6 +42,17 @@ it('fails an asset whose bytes follow what the process defined', () => {
   expect(wrong('counts', sized)).toEqual(['counts LOD2 is not byte-deterministic']);
 });
 
+it('D1345: fails an asset whose mesh does not say what its UVs are mapped onto', () => {
+  // As `restrip` did: UVs moved onto another strip, and nobody told.
+  const moved = (): Mesh => {
+    const { mapped: _, ...mesh } = plain(granite);
+    return mesh;
+  };
+  const [why = ''] = wrong('mute', moved);
+  expect(why).toStartWith('mute LOD2 does not build beside other recipes: ');
+  expect(why).toContain("holds for 'strangers_granite'");
+});
+
 it('passes an asset with materials of its own, or none, and forgets the strangers', () => {
   const before = customIds();
   expect(wrong('own', () => plain(granite))).toEqual([]);

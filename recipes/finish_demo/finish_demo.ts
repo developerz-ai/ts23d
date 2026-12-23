@@ -10,20 +10,21 @@ import {
   defineAsset,
   dmath,
   hex,
-  lathe,
   type Mesh,
   merge,
-  place,
   type Vec3,
   weather,
 } from '@developerz.ai/ts23d';
+import { board } from '../_lib/wood/board.ts';
 import { only } from './crate-far.ts';
-import { bungAt, caskMesh, crateMesh } from './props.ts';
+import { deckTop, greased } from './deck-top.ts';
+import { boardOf, bungAt, caskMesh, crateMesh } from './props.ts';
+import { sawn } from './sawn.ts';
+import { splashed } from './splash.ts';
 
-const PINE = hex('#b08a5a');
-const BLOCK = hex('#9a7a50');
+const PINE = hex('#a07140');
+const BLOCK = hex('#8c6439');
 const MUD = hex('#3e3226');
-const GREASE = hex('#3b3129');
 const GREY = hex('#8f877a');
 const NAIL = hex('#4a4844');
 
@@ -56,44 +57,52 @@ function pallet(lod: 0 | 1 | 2): Mesh {
   const parts: Mesh[] = [];
   if (lod === 2) {
     // Deck as one slab, the nine blocks and the three bottom boards: the gaps survive.
-    parts.push(box({ size: [L, W, BOARD], at: [0, 0, TOP - BOARD], color: PINE, strip: 'pine' }));
+    // Its top is a quad with three boards painted on it: their joints stand for the gaps.
+    parts.push(
+      box({ size: [L, W, BOARD], at: [0, 0, TOP - BOARD], color: PINE, omit: ['top'] }),
+      deckTop(PINE),
+    );
     ROWS.forEach((y, i) => {
       const w = ROW_W[i] ?? 0.1;
       parts.push(
-        box({ size: [L, w, BOARD], at: [0, y, 0], color: PINE, strip: 'pine', omit: ['bottom'] }),
+        sawn(board({ size: [L, w, BOARD], at: [0, y, 0], color: PINE, omit: ['bottom'] }, i), i),
       );
       for (const x of BLOCK_X)
         parts.push(
-          box({
-            size: [0.145, w, BLOCK_H + BOARD],
-            at: [x, y, BOARD],
-            color: BLOCK,
-            strip: 'pine',
-            omit: ['bottom', 'top'],
-          }),
+          sawn(
+            board(
+              {
+                size: [0.145, w, BLOCK_H + BOARD],
+                at: [x, y, BOARD],
+                color: BLOCK,
+                omit: ['bottom', 'top'],
+              },
+              i + 3,
+            ),
+            i + 3,
+          ),
         );
     });
     return merge(parts);
   }
-  const plank = (size: [number, number, number], at: [number, number, number]): Mesh =>
-    box({ size, at, color: PINE, strip: 'pine', bevel: bev });
+  let cut = DECK.length;
+  const plank = (size: Vec3, at: Vec3, color: Vec3, i = cut++): Mesh =>
+    sawn(board({ size, at, color, bevel: bev }, i), i);
   // Bottom boards (3, along X), blocks (3 × 3), stringer boards (3, along X), top deck (5, along X).
   ROWS.forEach((y, i) => {
     const w = ROW_W[i] ?? 0.1;
-    parts.push(plank([L, w, BOARD], [0, y, 0]));
-    for (const x of BLOCK_X)
-      parts.push(
-        box({
-          size: [0.145, w, BLOCK_H],
-          at: [x, y, BOARD],
-          color: BLOCK,
-          strip: 'pine',
-          bevel: bev,
-        }),
-      );
-    parts.push(plank([L, w, BOARD], [0, y, BOARD + BLOCK_H]));
+    // At LOD1 without the side they lie on: the grease needs its two triangles more.
+    const i0 = cut++;
+    const foot = { size: [L, w, BOARD], at: [0, y, 0], color: PINE } as const;
+    parts.push(
+      sawn(board(lod === 0 ? { ...foot, bevel: bev } : { ...foot, omit: ['bottom'] }, i0), i0),
+    );
+    for (const x of BLOCK_X) parts.push(plank([0.145, w, BLOCK_H], [x, y, BOARD], BLOCK));
+    parts.push(plank([L, w, BOARD], [0, y, BOARD + BLOCK_H], PINE));
   });
-  for (const [y, w] of DECK) parts.push(plank([L, w, BOARD], [0, y, TOP - BOARD]));
+  // The deck's boards are the first of the pile: the grease in one wears its grain (grease.ts).
+  for (const [i, [y, w]] of DECK.entries())
+    parts.push(plank([L, w, BOARD], [0, y, TOP - BOARD], PINE, i));
   return merge(parts);
 }
 
@@ -126,7 +135,7 @@ function palletDirt(m: Mesh): Mesh {
   return { ...m, colors };
 }
 
-/** Deck nail heads (two per board per block row) as 1 mm-proud quads and grease spots (LOD0). */
+/** Deck nail heads (two per board per block row) as 1 mm-proud quads (LOD0). */
 function deckMarks(): Mesh {
   const out: Mesh[] = [];
   const quad = (size: Vec3, at: Vec3, color: Vec3): Mesh =>
@@ -135,41 +144,6 @@ function deckMarks(): Mesh {
     for (const x of BLOCK_X)
       for (const s of [-1, 1])
         out.push(quad([0.012, 0.012, 0.001], [x + s * 0.04, y + s * (w / 4), TOP], NAIL));
-  // Grease dripped off a forklift beside the cask, on the −Y deck board: two spills, each lobes
-  // of overlapping ellipses turned every which way (an irregular edge, not a pair of soles), with
-  // a trail of drips; each lobe a flat fan a tenth of a millimetre above the last.
-  const lobes: readonly (readonly [number, number, number, number, number])[] = [
-    // x, y offset, radius, stretch, yaw
-    [0.06, 0, 0.042, 1.6, 0.35],
-    [0.1, 0.012, 0.03, 1.4, -0.7],
-    [0.03, -0.01, 0.024, 1.2, 1.2],
-    [0.15, 0.004, 0.012, 1, 0],
-    [0.19, -0.006, 0.008, 1, 0],
-    [0.44, 0.006, 0.036, 1.5, -0.3],
-    [0.48, -0.01, 0.026, 1.7, 0.9],
-    [0.41, -0.012, 0.016, 1.2, 2],
-    [0.53, 0.008, 0.01, 1, 0],
-  ];
-  lobes.forEach(([x, dy, r, k, yaw], i) => {
-    out.push(
-      place(
-        lathe({
-          profile: [
-            [r, 0],
-            [0, 0],
-          ],
-          segments: 9,
-          color: GREASE,
-          strip: 'plain',
-        }),
-        {
-          at: [x, -(W - 0.145) / 2 + 0.012 + dy, TOP + 0.0006 + i * 0.0001],
-          yaw,
-          scale: [k, 0.8, 1],
-        },
-      ),
-    );
-  });
   return merge(out);
 }
 
@@ -217,7 +191,14 @@ export const finish_demo = defineAsset({
       },
     );
     const deck = palletDirt(p.pallet ?? pallet(lod));
-    ctx.part('pallet', lod === 0 ? merge([deck, deckMarks()]) : deck);
+    ctx.part(
+      'pallet',
+      lod === 0
+        ? merge([deck, deckMarks(), greased(deck, DECK[0], TOP, 0)])
+        : lod === 1
+          ? merge([deck, greased(deck, DECK[0], TOP, 1)])
+          : deck,
+    );
     // The crate's battens are chipped and its lid dusty from storage.
     const c = weather(
       ctx,
@@ -235,7 +216,10 @@ export const finish_demo = defineAsset({
         },
       },
     );
-    ctx.part('crate', c.crate ?? crateMesh(lod, CRATE), { at: [-0.31, 0, TOP] });
+    const crate = c.crate ?? crateMesh(lod, CRATE);
+    ctx.part('crate', lod === 2 ? crate : splashed(crate, CRATE, boardOf(CRATE), lod), {
+      at: [-0.31, 0, TOP],
+    });
     // Wine weeps from the bung and runs down the staves; dust on the head, damp at the foot.
     const k = weather(
       ctx,

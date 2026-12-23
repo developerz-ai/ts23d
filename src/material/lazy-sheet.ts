@@ -4,13 +4,14 @@
 // `albedo`, `normal` or `orm` paints what is left. A region's texels do not depend on the others
 // (generator.ts), so the bytes are `paintTrimSheet(recipe, strips)`'s whatever the order.
 
-import { paintCells, paintStrips } from './generator.ts';
+import { paintCells, paintStrips, projectRows } from './generator.ts';
 import { isShippedLook } from './house.ts';
 import { blankSheet } from './paint/compose.ts';
 import { DEFAULT_SHEET } from './paint/default-sheet.ts';
 import type { PaintedSheet, SheetRecipe } from './paint/types.ts';
 import { validateSheet } from './paint/validate.ts';
-import { REGIONS, regionAt } from './regions.ts';
+import { noteProjectRows, projectRowsOf } from './project-rows.ts';
+import { cellRegion, REGIONS } from './regions.ts';
 import { CELLS, cellRect, STRIPS, type StripId } from './trim-sheet.ts';
 
 /** The three maps; regions nobody asked for are blank. */
@@ -22,12 +23,7 @@ const painters = new WeakMap<PaintedSheet, Painter>();
 const shipped = new WeakSet<PaintedSheet>();
 
 /** Each cell by its region. */
-const CELL_AT = new Map(
-  CELLS.map((id) => {
-    const r = cellRect(id);
-    return [regionAt((r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2), id];
-  }),
-);
+const CELL_AT = new Map(CELLS.map((id) => [cellRegion(id), id]));
 
 /** Copy the texels of one region from one sheet to another. */
 function copyRegion(from: SheetMaps, to: SheetMaps, size: number, region: number): void {
@@ -78,6 +74,18 @@ export function lazySheet(
     }
     return maps;
   };
+  const sheet = sheetOf(size, strips, paint);
+  if (isShippedLook(look)) shipped.add(sheet);
+  noteProjectRows(sheet, projectRows(recipe, strips));
+  return sheet;
+}
+
+/** The sheet whose regions `paint` paints when somebody reads them. */
+function sheetOf(
+  size: number,
+  strips: readonly string[] | undefined,
+  paint: Painter,
+): PaintedSheet {
   const whole = (): SheetMaps => paint(Array.from({ length: REGIONS }, (_, r) => r));
   const sheet: PaintedSheet = {
     size,
@@ -90,10 +98,17 @@ export function lazySheet(
     get orm() {
       return whole().orm;
     },
-    strips,
+    ...(strips ? { strips } : {}),
   };
   painters.set(sheet, paint);
-  if (isShippedLook(look)) shipped.add(sheet);
+  return sheet;
+}
+
+/** `from` with every region changed by `paint`, itself painted region by region like `from`. */
+export function repainted(from: PaintedSheet, paint: Painter): PaintedSheet {
+  const sheet = sheetOf(from.size, from.strips, paint);
+  if (shipped.has(from)) shipped.add(sheet);
+  noteProjectRows(sheet, projectRowsOf(from) ?? []);
   return sheet;
 }
 

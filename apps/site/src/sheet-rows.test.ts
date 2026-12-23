@@ -7,6 +7,7 @@ import {
   DEFAULT_SHEET,
   paintedRegions,
   REGIONS,
+  raisedSheet,
   regionsSampled,
   sheetFor,
   sheetWith,
@@ -21,12 +22,16 @@ const recipe = { ...DEFAULT_SHEET, size: SIZE };
 const rowOf = (map: Uint8Array, r: number): number | bigint =>
   Bun.hash(map.subarray(r * ROW, (r + 1) * ROW));
 
-it('holds every row the asset maps onto, as the whole sheet has it', () => {
+it('holds every row the asset maps onto, as the sheet beside its GLB has it', () => {
   const asset = compiled(oak, 1);
   const regions = regionsSampled(asset);
   expect(regions.length).toBeLessThan(REGIONS / 4);
   const some = rowsOf(sheetFor(asset, recipe), regions);
-  const all = sheetFor(asset, recipe);
+  // The GLB's vertex colours are written for raised rows: on the rows as painted, bark came out black.
+  const all = raisedSheet(sheetFor(asset, recipe));
+  const [dark = 0] = regions;
+  const painted = sheetFor(asset, recipe).albedo;
+  expect(rowOf(some.albedo, dark)).not.toBe(rowOf(painted, dark));
   for (const map of ['albedo', 'normal', 'orm'] as const) {
     const whole = all[map]; // the first read paints the rest
     for (const r of regions.filter((x) => x < 56))

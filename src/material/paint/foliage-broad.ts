@@ -19,11 +19,13 @@ interface ClusterSpec {
   /** Side-twig droop: 0 = straight out, 1 = bends back down. */
   readonly droop: number;
   readonly colour: (rng: Rng) => Rgb;
+  /** Drawn that much smaller, so that the topmost leaves end inside the cell. Default 1. */
+  readonly fit?: number;
 }
 
 function cluster(c: Canvas, seed: number, s: ClusterSpec): void {
   const rng = createRng(seed);
-  const f = new Foliage(c);
+  const f = new Foliage(c, s.fit);
   const leafAt = (x: number, y: number, a: number, k: number, lift: number): void => {
     const len = s.len * rng.range(0.8, 1.15) * k;
     f.leaf(s.shape, x, y, a, len, s.wid * (len / s.len), s.colour(rng), s.serrate, lift);
@@ -80,6 +82,7 @@ export function paintBroadleaf(c: Canvas, seed: number): void {
     back: 16,
     droop: 0.1,
     colour: (rng) => vary(rng, LEAF.beech, 0.18),
+    fit: 0.97,
   });
 }
 
@@ -94,6 +97,7 @@ export function paintMaple(c: Canvas, seed: number): void {
     back: 7,
     droop: 0,
     colour: (rng) => vary(rng, LEAF.maple, 0.15),
+    fit: 0.88,
   });
 }
 
@@ -108,6 +112,7 @@ export function paintMapleAutumn(c: Canvas, seed: number): void {
     back: 7,
     droop: 0,
     colour: (rng) => vary(rng, rng.pick(AUTUMN), 0.12),
+    fit: 0.91,
   });
 }
 

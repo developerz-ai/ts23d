@@ -46,6 +46,9 @@ export interface LeafCard {
   readonly high: Vec3;
   /** Height of the arch over its length (0 = one flat quad, two triangles). */
   readonly bend?: number;
+  /** How far the corners of a flat card stand off its plane, two up and two down, over its width: folded
+   * along the diagonal it is never seen edge-on as one straight line. */
+  readonly fold?: number;
   /** Mirror the painting left to right. */
   readonly flip?: boolean;
 }
@@ -61,10 +64,12 @@ export function leafCard(mb: MeshBuilder, c: LeafCard): void {
   const face = Math.min(1, Math.abs(dot(flat, c.facing)) / 0.6);
   const lean = normalize(add(scale(c.facing, face), scale(flat, front * (1 - face))));
   const lift = scale(flat, front * (c.bend ?? 0) * Math.sqrt(dot(c.dir, c.dir)));
+  const fold = scale(flat, front * (c.fold ?? 0) * c.width);
   const ids = rows.map((t) =>
     [0, 1].map((x) => {
       const mid = add(c.root, scale(c.dir, t));
-      const p = add(add(mid, scale(side, (x - 0.5) * c.width)), scale(lift, 4 * t * (1 - t)));
+      const own = add(add(mid, scale(side, (x - 0.5) * c.width)), scale(lift, 4 * t * (1 - t)));
+      const p = c.fold ? add(own, scale(fold, (0.5 - x) * (4 * t - 2))) : own;
       // A little roundness across and along each card, on top of the crown's own.
       const soft = normalize(
         add(add(lean, scale(side, (x - 0.5) * 0.7)), scale(normalize(c.dir), (t - 0.5) * 0.5)),

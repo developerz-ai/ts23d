@@ -52,8 +52,10 @@ Images are inputs, never the only path: the sheet paints without them.
 
 - A strip row is 64 px tall at 4096²: detail finer than about 8 mm across the grain is lost.
 - `box` stretches V over the whole face; use `tiled` or `mass` for tall walls.
-- Neighbouring strips blend from mip level 3 on, at a row's edges first. Past the level in which a row has two texels
-  (5 at 4096², 4 at 2048²) a dark strip turns pale from afar. Where an engine lets you limit a texture's mip levels, stop
-  there, as the gallery does (`TEXTURE_MAX_LOD`, `lastMip` in `apps/site/src/textures.ts`).
+- From afar an engine averages the whole sheet. Files therefore hold dark and coloured strips raised to about the brightness of
+  the rest, and the vertex colours carry the difference ([raised rows](../architecture/materials.md#raised-rows-colours-that-hold-from-afar)):
+  a road stays dark, at most 1.7 times too bright instead of 10. A strip whose brightest texels are far above its mean gains less
+  (`grass` 2.9 times, `lava` 16).
+- A GLB and its sheet go together. Another texture put in the sheet's place shows the raised vertex colours, which are too dark for it.
 - PNG only: no export profile writes KTX2.
 - Not built: a worn-edge strip mapped onto bevels, floating `decal()` quads, a roughness-variation gate, vertex-colour alpha.

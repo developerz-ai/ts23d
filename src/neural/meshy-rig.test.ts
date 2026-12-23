@@ -4,6 +4,7 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
+import { roomFor, startClock, stopClock, timed } from './clock-fake.ts';
 import { cube } from './fixtures.ts';
 import { readGlb } from './glb-read.ts';
 import { packGlb, writeMeshGlb } from './glb-write.ts';
@@ -33,7 +34,7 @@ const LIBRARY = [
 const opts = (more: Partial<MeshyOptions> = {}): MeshyOptions => ({
   apiKey: 'msy_fake',
   baseUrl: FAKE_API,
-  fetch: api.fetch,
+  fetch: timed(api.fetch),
   pollMs: 1,
   backoffMs: 1,
   pending: memoryPending(),
@@ -56,8 +57,12 @@ const err = async (p: Promise<unknown>): Promise<Ts23dError> => {
 };
 const spent = (): number => api.seen.filter((s) => s.method === 'POST').length;
 
-afterAll(() => expect(api.stray).toEqual([]));
+afterAll(() => {
+  startClock();
+  expect(api.stray).toEqual([]);
+});
 beforeEach(() => {
+  stopClock();
   api.reset(SKINNED);
   api.script.library = LIBRARY;
 });
@@ -191,7 +196,7 @@ describe('meshy rig: the chain', () => {
   test('timeout between rigging and animation: the rerun resumes both, no second rigging', async () => {
     const pending = memoryPending();
     api.script.polls = [rigged];
-    await err(rig(opts({ pending, jobTimeoutMs: 400 }), { ...RIG, clips: ['0'] }));
+    await err(rig(opts({ pending, jobTimeoutMs: roomFor(20) }), { ...RIG, clips: ['0'] }));
     api.script.polls = [rigged, animated];
     await rig(opts({ pending }), { ...RIG, clips: ['0'] });
     expect([api.posts('v1/rigging').length, api.posts('v1/animations').length]).toEqual([1, 1]);

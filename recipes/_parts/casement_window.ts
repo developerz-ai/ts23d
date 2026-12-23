@@ -37,13 +37,12 @@ export const casement_window = definePart({
     const iw = p.width - 2 * f;
     const ih = p.height - 2 * f;
     const bar = 0.03;
+    // The bars stay at every LOD: they are what tells a window from a hole with glass in it.
     const sash: Mesh[] = [];
-    if (b.lod < 2) {
-      for (let i = 1; i < p.cols; i++)
-        sash.push(wood([0.04, bar, ih], [0.005, -iw / 2 + (i * iw) / p.cols, f], 0));
-      for (let j = 1; j < p.rows; j++)
-        sash.push(wood([0.04, iw, bar], [0.005, 0, f + (j * ih) / p.rows - bar / 2], 0));
-    }
+    for (let i = 1; i < p.cols; i++)
+      sash.push(wood([0.04, bar, ih], [0.005, -iw / 2 + (i * iw) / p.cols, f], 0));
+    for (let j = 1; j < p.rows; j++)
+      sash.push(wood([0.04, iw, bar], [0.005, 0, f + (j * ih) / p.rows - bar / 2], 0));
     const pieces: PartPiece[] = [
       { name: 'frame', mesh: merge(frame) },
       ...(sash.length ? [{ name: 'sash', mesh: merge(sash) }] : []),

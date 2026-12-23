@@ -1,9 +1,9 @@
 // Soot that stays matt. The jacket and the cab roof are lacquered (`enamel` clear coat), and a
 // clear coat mirrors the sky however dark the paint under it is baked, so the fallout from the
 // stack is also laid on as two thin blankets with no finish: one along the boiler crown, ragged
-// down the flanks and widest by the stack, one down the middle of the cab roof. Each lies 2 mm
-// off the sheet under it and follows its facets (columns at the lathe's own vertices, stations
-// at the profile's breaks), black in the middle and fading to the paint's tone at its edge.
+// down the flanks and widest by the stack, one on the cab roof, in streaks the wind has drawn back
+// from the stack. Each lies 2 mm off the sheet under it and follows its facets (columns at the
+// lathe's own vertices, stations at the profile's breaks) and fades to the paint's tone at its edge.
 
 import {
   type BuildContext,
@@ -123,8 +123,8 @@ function crown(L: Layout, ragged: (x: number) => number): Mesh {
   return sheet(rows, RUSSIA);
 }
 
-/** The blanket down the middle of the arched cab roof, on the roof's own nine-point section. */
-function roof(L: Layout, ragged: (x: number) => number): Mesh {
+/** The trail on the arched cab roof, on the roof's own nine-point section. */
+function roof(L: Layout, noise: (p: Vec3) => number): Mesh {
   const section = Array.from({ length: 9 }, (_, i): [number, number] => {
     const a = Math.PI * (i / 8);
     return [dmath.cos(a) * ROOF.halfWidth, dmath.sin(a) * ROOF.rise];
@@ -138,17 +138,29 @@ function roof(L: Layout, ragged: (x: number) => number): Mesh {
     }
     return 0;
   };
-  const inner = section.slice(3, 6).map((p) => p[0]);
-  const xs = stations(L.cabRear - ROOF.rear + 0.03, L.cabFront + ROOF.front - 0.03, 0.2, []);
-  const rows = xs.map((x) => {
-    const edge = 0.62 + 0.32 * ragged(x * 1.7 + 9);
-    return [edge, ...inner, -edge].map(
-      (y): Column => ({
+  // Columns at the section's breaks and halfway between: enough for streaks, and no chord is cut.
+  const breaks = section.slice(2, 7).map((p) => p[0]);
+  const ys = breaks.flatMap((y, i) => {
+    const next = breaks[i + 1];
+    return next === undefined ? [y] : [y, (y + next) / 2];
+  });
+  const edge = ys[0] ?? 1;
+  const [rear, front] = [L.cabRear - ROOF.rear + 0.03, L.cabFront + ROOF.front - 0.03];
+  const rows = stations(rear, front, 0.26, []).map((x) => {
+    // The stack stands ahead: thickest behind the front lip, a third of it left at the rear.
+    const along = (front - x) / (front - rear);
+    const fall = Math.min(1, 0.35 + along * 5) * (1 - 0.68 * along);
+    return ys.map((y): Column => {
+      const out = Math.abs(y) / edge;
+      // Drawn out by the wind: the noise runs eight times as far along the roof as across it.
+      const streak = 0.35 + 0.85 * noise([x * 0.22, y * 1.8, 5]);
+      return {
         p: [x, y, ROOF.z + zAt(y) + LIFT],
         n: [0, 0, 1],
-        depth: 1 - Math.abs(y) / edge,
-      }),
-    );
+        // It dulls the red and never hides it: at full depth the roof looked burnt from above.
+        depth: out > 0.999 ? 0 : 0.42 * fall * streak * (1 - out * out * out * out),
+      };
+    });
   });
   return sheet(rows, RED);
 }
@@ -157,7 +169,8 @@ function roof(L: Layout, ragged: (x: number) => number): Mesh {
 export function buildSoot(ctx: BuildContext, L: Layout): void {
   if (ctx.lod === 2) return;
   const f = valueNoise(ctx.rng.fork('soot_edge'), { scale: 0.45, octaves: 2 });
-  const ragged = (x: number): number => Math.min(1, Math.max(0, 0.5 + 0.5 * f([x, 0, 0])));
+  const unit = (p: Vec3): number => Math.min(1, Math.max(0, 0.5 + 0.5 * f(p)));
+  const ragged = (x: number): number => unit([x, 0, 0]);
   ctx.part('boiler_soot', crown(L, ragged), { parent: 'locomotive' });
-  ctx.part('cab_soot', roof(L, ragged), { parent: 'locomotive' });
+  ctx.part('cab_soot', roof(L, unit), { parent: 'locomotive' });
 }

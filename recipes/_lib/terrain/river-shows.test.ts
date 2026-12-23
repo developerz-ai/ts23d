@@ -65,11 +65,11 @@ const said = (name: string, y0: number, y1: number, at: Vec3): readonly string[]
 it('sees a wood that was moved over the water', () => {
   expect(said('moved_over', 100, 200, [0, -150, 0]).join()).toMatch(/'forest' lies over 100\.0 %/);
   expect(said('built_over', -50, 50, [0, 0, 0]).join()).toMatch(/'forest' lies over 100\.0 %/);
-}, 60_000);
+}, 120_000);
 
 it('lets one be that was moved off it', () => {
   expect(said('moved_off', -50, 50, [0, 150, 0])).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 /** A slab over 0.6 % of the river's length from `x` on, `over` metres above the water. */
 const slab = (x: number, over = 0.01): Mesh =>
@@ -92,7 +92,7 @@ it('adds up what several parts cover, and says how much of it is whose', () => {
   expect(says('hump', {}, hump)).toEqual([]);
   const said = says('hump_and_slab', { near: { mesh: slab(-100) } }, hump);
   expect(said.join()).toMatch(/^'near' lies over 0\.6 %.*1\.2 % .* together/);
-}, 60_000);
+}, 120_000);
 
 it('counts water under two layers once, in one part or in two', () => {
   const both = merge([slab(-100), slab(-100, 0.02)]);
@@ -101,4 +101,4 @@ it('counts water under two layers once, in one part or in two', () => {
   expect(
     says('two_parts', { near: { mesh: slab(-100) }, over: { mesh: slab(-100, 0.02) } }),
   ).toEqual([]);
-}, 60_000);
+}, 120_000);

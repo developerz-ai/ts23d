@@ -3,7 +3,7 @@ import { CREATURE_MATERIALS } from './creature.ts';
 import { defineMaterial, materialSnapshot, resetMaterials } from './define.ts';
 import { createCanvas } from './paint/canvas.ts';
 import { paintKit } from './paint/kit.ts';
-import { STRAND_CELLS, STRAND_LAYOUT, strandCells, strandPainter } from './strands.ts';
+import { CARD_ROUGH, STRAND_CELLS, STRAND_LAYOUT, strandCells, strandPainter } from './strands.ts';
 import { STRIP_H } from './trim-sheet.ts';
 
 // Put back, last of all hooks, what other test files' recipes defined at import (D334).
@@ -241,18 +241,40 @@ describe('strandPainter', () => {
 
   // D525: head hair at the coat's 0.5 roughness had no sheen band in the path-traced hero (the
   // strand lobes widen with roughness) and its locks streaked 0.65–1.35 strand to strand: straw.
-  it('fails if head-hair cells are as rough as fur, or fur cells changed roughness', () => {
-    const rough = (id: 'fur_clumps' | 'hair_clumps' | 'hair_locks'): number[] => {
+  it('fails if head-hair fibres are as rough as fur, or fur fibres changed roughness', () => {
+    /** The bytes the ORM holds, less the card's share: the fibre's own, as the path tracer sees it. */
+    const fibre = (id: 'fur_clumps' | 'hair_clumps' | 'hair_locks'): number[] => {
       const c = createCanvas(2048, 32, 4, 0.05, true);
       strandPainter(STRAND_LAYOUT[id])(c, paintKit(c, 9));
-      return STRAND_LAYOUT[id].map((_, cell) => c.rough[16 * 2048 + cell * 256 + 128] ?? 0);
+      return STRAND_LAYOUT[id].map((_, cell) =>
+        Math.round((c.rough[16 * 2048 + cell * 256 + 128] ?? 0) * 255 - CARD_ROUGH * 255),
+      );
     };
-    for (const r of rough('fur_clumps')) expect(r).toBe(0.5);
+    const byte = (r: number): number => Math.round(r * 255);
+    for (const r of fibre('fur_clumps')) expect(r).toBe(byte(0.5));
     for (const id of ['hair_clumps', 'hair_locks'] as const)
-      rough(id).forEach((r, cell) => {
+      fibre(id).forEach((r, cell) => {
         const kind = STRAND_LAYOUT[id][cell];
-        expect(r).toBeLessThan(kind === 'beard' || kind === 'coarse' ? 0.51 : 0.45);
+        const own = kind === 'beard' || kind === 'coarse' ? 0.5 : kind === 'mass' ? 0.42 : 0.4;
+        expect(r).toBe(byte(own));
       });
+  });
+
+  // An engine lights a card as one sheet: at a fibre's 0.4 and no occlusion, 30 % of a soft box
+  // stood along every outline, white tufts and grey rims over dark hair.
+  it('fails if a card is as smooth as its fibres, or head hair stands in full light', () => {
+    for (const id of ['fur_clumps', 'hair_clumps', 'hair_locks'] as const) {
+      const c = createCanvas(2048, 32, 4, 0.05, true);
+      strandPainter(STRAND_LAYOUT[id])(c, paintKit(c, 9));
+      for (let cell = 0; cell < STRAND_CELLS; cell++) {
+        const at = (t: number): number => 16 * 2048 + Math.floor((cell + t) * 256);
+        expect(c.rough[at(0.5)]).toBeGreaterThan(0.59);
+        // A coat lies on skin of its own colour: darker roots were ticks on a wolf's muzzle.
+        const coat = id === 'fur_clumps';
+        // (And tips no lighter than roots: they are what stands at the outline.)
+        for (const t of [0.05, 0.95]) expect(c.occl[at(t)]).toBe(coat ? 1 : 0.5);
+      }
+    }
   });
 
   it('fails if neighbouring strands of a lock differ by more than a fifth in value (straw)', () => {

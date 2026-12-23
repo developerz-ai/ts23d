@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ pine** in 3D](https://developerz-ai.github.io/ts23d/pine/)<br>14k / 5.45k / 395 triangles | [![pine beauty render](out/pine/hero.png)](out/pine/hero.png) | [![pine contact sheet](out/pine/sheet.png)](out/pine/sheet.png) |
+| [**▶ pine** in 3D](https://developerz-ai.github.io/ts23d/pine/)<br>22.8k / 5.53k / 397 triangles | [![pine beauty render](out/pine/hero.png)](out/pine/hero.png) | [![pine contact sheet](out/pine/sheet.png)](out/pine/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -54,12 +54,15 @@ between them**, not a solid cone and not a bare frame.
   (`far-needles.ts`) scatters eight painted needle clumps through each pad. The sheet's needle cell is
   hair-thin strokes, and an engine's box mips cut away over half of it by the third level; the clumps'
   tapering tufts keep at least 75 % (tested). 32 px silhouette IoU ≥ 0.85 against LOD0 (tested).
-- **Ground**: an irregular patch of matt red-brown litter; LOD2 flat colour.
-- Budget 40k / 8k / 400: 14k / 5.4k / 395 triangles.
+  They are darkened to the near crown's own shade, within a tenth (tested; a fifth too light, the tree paled as it went).
+- **Ground** (`../_lib/trees/litter.ts`): an irregular patch of matt red-brown litter with two shed limbs, twigs, some thirty cones
+  of 5 to 7.5 cm and dry grass in colonies, most of it along the rim; the limbs stay at every LOD, on flat colour at LOD2.
+- **Scar** (`../_lib/trees/scar.ts`, LOD0): at breast height, where a limb was torn off: bark rolled in over bare wood, dried resin below it.
+- Budget 40k / 8k / 400: 23k / 5.5k / 397 triangles.
 - **Hero**: `hero: { elDeg: 4 }`, low, so the underside of the pads and their orange limbs face the lens.
 
 ## Open questions
-The needle cell is painted dark, so the crown reads a little darker than a sunlit Scots pine. No cones.
+The needle cell is painted dark, so the crown reads a little darker than a sunlit Scots pine. No cones in the crown.
 Crown spread is not given in most floras; 11.5 m is estimated from photos of old open-grown trees.
 The branch-angle and whorl figures are from *P. sylvestris* var. *mongolica*, the closest measured
 data found. Wikipedia and Woodland Trust were cited from prior knowledge, not re-fetched.

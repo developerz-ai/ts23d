@@ -1,78 +1,74 @@
 {
   "asset": "park_bench",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
-      "score": 7.5,
-      "reason": "Curved beaded H legs, seven slats on a dished seat line and the tie rod name the Central Park settee; at 32 px the front outline misses its bound (IoU 0.67) because the tie rod goes at LOD2.",
+      "score": 7.8,
+      "reason": "Curved iron legs with a cross-bar, a dished seat and two back slats: a park settee at a glance. The far outline keeps 0.89 or more, now that the tie rod stays.",
       "fixes": [
-        "keep one thin box for the tie rod at LOD2"
+        "foot pads in the far outline"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Leg outline traced from the maker's side elevation; length, depth, height and seat height within 2 % of the drawing.",
+      "reason": "Seat height, depth and the slope of the back follow the maker's drawing, and a person would sit well on it.",
       "fixes": [
-        "check the front slat's gap against section B-B: it reads wider than its neighbours in TOP"
+        "compare the wide gap behind the front slat with the drawing"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Cumaru reads as weathered hardwood with silvered patches; the iron's large faces are nearly featureless in raking light.",
+      "score": 7.2,
+      "reason": "Hardwood with silver-grey and red-brown streaks beside black iron reads at once, and the tie rod is plain steel now. The bolts shine like new zinc in weathered wood (raking_detail.png).",
       "fixes": [
-        "add faint brush drag and casting grain to the enamel",
-        "pull the orange streaks of the wood down about 15 %"
+        "duller, darker bolts with a grey stain round each"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Beaded leg edges, paired carriage bolts and hex nuts hold up in the raking close-up; the grain has no relief and the leg's curves show their corners.",
+      "reason": "Beaded edges on the legs, paired bolts, bevelled slats and a nut on each end of the rod hold up. The curves of the legs show their corners in the close-up.",
       "fixes": [
-        "cut grain grooves into the slat height",
-        "add bolt countersinks",
-        "two more points on the outline's tight curves"
+        "two more points in the tight curves of the leg outline"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Dust on the feet and silvered wood only: no worn paint where hands and shoes rub, no rust under the bolts.",
+      "score": 6,
+      "reason": "The front legs are rubbed pale where shoes and calves touch them, and the nuts of the tie rod have rusted. The rubbed iron is dull brown and looks like dried mud, and the seat has no polished middle.",
       "fixes": [
-        "bare metal on the front leg bead",
-        "rust runs under the anchor bolts",
-        "darker, polished seat slats in the middle"
+        "bright bare metal along the edges of the rubbed zone",
+        "darker, smoother slats where people sit"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "LOD2 keeps the legs' curve and all seven slats at 284 triangles, each slat on its casting; the foot pads and the tie rod vanish, which shows in the front outline.",
+      "score": 7.2,
+      "reason": "Slats, legs, tie rod and their colours hold at 292 triangles, down to the paler front legs. The foot pads vanish at LOD2, so the bench stands on slanted stumps (lods.png).",
       "fixes": [
-        "keep one thin box for the tie rod at LOD2"
+        "a flat quad under each foot"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 4,048 / 656 / 284, one draw; two thirds of LOD0 is in the beaded legs, where it shows.",
+      "reason": "No QA findings; 4,048 / 656 / 292 triangles in one draw, most of them in the edges of the legs.",
       "fixes": [
-        "thin the leg bead's segments on its straight runs"
+        "fewer segments on the straight runs of the bead"
       ]
     }
   },
   "renders": {
-    "hero.png": "31f4f7ded17412e6b2416937f8c77cf46df2e10d873d332f1ca1e915e68af4fa",
-    "sheet.png": "828c70bf3fa9a9cda77e956715222bb03557dbfc0ea826b32f353b041428d2aa",
-    "raking.png": "b7247133ab477095fa327168e4e71b92c05b08a8c1dcca7f1fa711188465352f",
-    "raking_detail.png": "a19551b0fc389ae9667ad922f00e734a4fe17328b07293361d3deb763fc0ab19",
-    "lods.png": "52a3a0ee05b855637f5eae6b02afafc3434577bfdb65100f3c16ca88bf56526f",
-    "silhouette.png": "dde78ebc5a6d0f41e3f37cb56255b16701f1af4e1e28c8f48109b7e7bca68489",
-    "value.png": "3d451b9845194e259fcf4df3591a27780acb6327f1cc3779712593f168e337b1",
-    "detail.png": "d2340df27132636561b76e5fc8e05bf5ef73f406b2cbf484681d5f0121fbcd13"
+    "hero.png": "2d675535fc95442ed3cd2f143c673d5813f317ac5391a0d7b9401481811db9a2",
+    "sheet.png": "c40ce822e4b7cc38dc5bf10f8a6d7cd405c8a11cbaaefc298a57bc657c23b0d5",
+    "raking.png": "4cf7d25e1d1b1f49d313c22c5461f410fa0a6fc2b315df2569fca05648d3f856",
+    "raking_detail.png": "46a550623cbb525c8c880f23f4d7ca6c63c74dffd803f3d2cc9c0c08bd5126ff",
+    "lods.png": "e1515c1c33b0b40b082e845019bf3bd1515b3bfe3e603104bdda928533d0facf",
+    "silhouette.png": "5080ea661d3de66f6294135bdb55779e4751c729648abec74d5c9b44c5169270",
+    "value.png": "c7d8af4fb56635b5011760f64c20d78d6f5819ab144d36e0d3855c228b085eb4",
+    "detail.png": "4ec98efcbabf201e023b1c099f9e4e8a0177dd53e66950bee63e5b7526df1464"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.669
+        "iou": 0.997
       },
       {
         "view": "side",
@@ -80,25 +76,25 @@
       },
       {
         "view": "3/4",
-        "iou": 0.806
+        "iou": 0.981
       }
     ],
     "focal": {
       "peakPart": "slat_0",
       "peak": [
-        313,
-        219
+        307,
+        220
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "slat_0",
-          "share": 0.756
+          "share": 0.816
         },
         {
           "part": "legs",
-          "share": 0.151
+          "share": 0.109
         },
         {
           "part": "slat_4",

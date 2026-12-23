@@ -151,6 +151,9 @@ export interface EyesOptions {
   /** A far LOD's ball: the iris as one bold ring round the pupil, which its few vertices hold
    *  (`eyeball`). */
   readonly far?: boolean;
+  /** The iris as a part of its own on each ball, `iris_l` / `iris_r` (a `glow` rule takes whole
+   *  parts, and a glowing ball has no pupil). It wears `finish`, and the ball under it none. */
+  readonly ember?: boolean;
 }
 
 /** Emits `eye_l` / `eye_r` (pivot at the ball centre, yawed to converge on the gaze point) and,
@@ -170,9 +173,15 @@ export function eyes(ctx: BuildContext, e: EyeSpec, o: EyesOptions): void {
     ctx.part(name, ball, {
       at,
       yaw,
-      ...(o.finish ? { finish: o.finish } : {}),
+      ...(o.finish && !o.ember ? { finish: o.finish } : {}),
       ...(o.host ? { connect: { as: 'socket' as const, to: o.host } } : {}),
     });
+    if (o.ember)
+      ctx.part(`iris_${side}`, eyeball(e, o.cell, o.lidShadow ?? 0, o.far === true, 'iris'), {
+        parent: name,
+        ...(o.finish ? { finish: o.finish } : {}),
+        connect: { as: 'rest', to: name },
+      });
     // The joint plane sits a third of a radius behind the ball's equator, inside the orbit's
     // bore (in front of the equator the lids wrap the ball and the orbit is open by design).
     const back: V = [-dmath.cos(yaw), -dmath.sin(yaw), 0];

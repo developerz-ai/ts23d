@@ -1,92 +1,93 @@
 {
   "asset": "oak",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "A filled, lumpy dome wider than tall with leaves down to the heavy low limbs and gaps of sky between the masses; IoU of LOD2 0.91 to 0.92. Reads as an open-grown oak in black.",
+      "reason": "A broad, lumpy dome wider than tall on a short bole, with sky showing between the leaf masses: an open-grown oak in every view of sheet.png.",
       "fixes": [
-        "let one low limb dip closer to the ground on the open side"
+        "let one low limb dip towards the ground on the open side"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "20 m tall, 23 m across, 1.3 m bole, low fork: beside the photos nothing is off, though the bole looks slim under so much crown.",
+      "reason": "20 m high and 23 m across with a low fork; nothing is off by eye, though the bole is slender under so much crown.",
       "fixes": [
-        "raise the DBH measure to an older tree's 1.6 m, or widen the root flare"
+        "a wider root flare"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Bark fissures run up the bole and limbs, sun and shade read in the crown, and the turf has a grain now instead of a blur. The leaves are plain ovals from the birch cell, and the green is even over the whole crown.",
+      "reason": "Fissured bark, sun and shade in the crown and leaves with a bright and a dull side all read. The leaves are plain pointed ovals, not lobed, so close up it could be any broadleaf (raking_detail.png).",
       "fixes": [
-        "a lobed oak cell in the sheet",
+        "a leaf cell with the oak's round lobes",
         "yellower tips on the sunny side"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Close up the twigs, leaves and bark hold. The turf is still a flat disc without a blade of grass standing.",
+      "reason": "Twigs, sprays and bark hold in raking_detail.png. Some sprays are seen on edge as thin streaks, and the few tufts on the turf are too small to notice. Rest areas just miss their bound (0.244) under so many leaves.",
       "fixes": [
-        "grass tufts round the rim and the bole",
-        "a few acorns or a dead limb"
+        "turn the sprays that face the viewer edge-on",
+        "taller grass at the bole and round the rim"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Moss on the north foot, lichen on the limbs, turf worn to soil. No dead limb, scar or fallen wood tells of its age.",
+      "score": 6.3,
+      "reason": "A bare dead limb stands off the bole below the crown now, and a fallen branch lies on the turf between worn patches (hero.png, sheet.png FRONT). The bole has no scar, and no moss or leaf litter can be made out.",
       "fixes": [
-        "one bare dead limb inside the crown",
         "a healed scar on the bole",
-        "leaf litter and twigs on the turf"
+        "leaf litter under the crown",
+        "moss strong enough to be seen on the north side"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline and colour hold (IoU 0.91 to 0.92), leaves are leaves, and the bole is one calm brown without a slit at the roots. Each leaf is still about a metre long at LOD2: one spray stands for a whole leaf mass.",
+      "score": 7.3,
+      "reason": "The far crown keeps shape and green, its lower edge is broken now, and the vertical lines are gone. A few cards still show as straight diagonal streaks, and the turf is a pale, even polygon (lods.png).",
       "fixes": [
-        "a foliage cell of small leaves for the far LOD"
+        "turn the cards that are seen on edge from the front",
+        "carry the turf's darker, patchy green into LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean: 32.8k / 6.5k / 396 triangles, 3 draws; most triangles are leaves in the visible shell.",
+      "reason": "No QA findings at 39,582 / 7,992 / 397 triangles; they go into the visible leaves.",
       "fixes": [
-        "cull sprays in the heart of the crown at LOD0"
+        "spend a few more on the far crown's limbs"
       ]
     }
   },
   "renders": {
-    "hero.png": "0b70d6393a5806474b5fe3d7fdb87b7d544ad8b3090b850522e3baf03c98ec1f",
-    "sheet.png": "53a0cb899e6fe70d7c6e361f4dc876356da40ac8de71b83a6f1f8dd733bbfc53",
-    "raking.png": "a4eb969ce5b700e7c72e41ac7a20bfbf5386fd50ecd1e0a951b83e16d6f3e468",
-    "raking_detail.png": "f05c337157ec1c677f0ccd0f8c4fa31dab915c3af54afa53c475b89d518c83aa",
-    "lods.png": "81a5fc82d8bba5efc8d49089eaf28054127e866e385472939c3e14c925d2f7c6",
-    "silhouette.png": "b6c7326c11f75748cfde39044ead1d3857cd3182b3eb0160ab1fcbdc2c749252",
-    "value.png": "c8c6fcf0b24d2536f0923cece1e4febcf9a1e91adece0feddb49fcaf76ab00b2",
-    "detail.png": "5476d872378adcd4dbd7f86e390ba44ae227e71cddea7a782405656b41dc8e38"
+    "hero.png": "92d0350506cf3db77245133d0e50b9214936852fd0880e1cb24bc37d68e2cd5f",
+    "sheet.png": "408c4a26538b78e7f24cbc7653340cdd6a5ad131378264126de7b37eb6965e90",
+    "raking.png": "656d9c8f0091dbf724f290f939df0e6e972338cbc00f18388e622f74b9e24987",
+    "raking_detail.png": "109cb436fb6a8398b17b8ed631d94ccf451c18d4fc64390760aaea9a141d80af",
+    "lods.png": "5e75482507970664dcc25d5a3df60b62487d8798c8f3fa3d5532623ad5173fc2",
+    "silhouette.png": "cfc8f1894cb57cd4dd3b4288c2c7ac6d9f540fe3560ae7bce37a8032233d84ee",
+    "value.png": "31f207b583fcb6230bc24882f44c3384f466af3a145e6d17410abd69b1226ffb",
+    "detail.png": "5f74a940da72ef20eec14b59c2941e2e86c20b8b4573a734a92f473fa0d2a060"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.911
+        "iou": 0.882
       },
       {
         "view": "side",
-        "iou": 0.914
+        "iou": 0.895
       },
       {
         "view": "3/4",
-        "iou": 0.923
+        "iou": 0.917
       }
     ],
     "focal": {
       "peakPart": "leaves",
       "peak": [
         554,
-        246
+        247
       ],
       "focalShare": 0,
       "focalArea": 0,
@@ -103,14 +104,14 @@
       "declared": []
     },
     "rest": {
-      "share": 0.256,
-      "spread": 0.651,
+      "share": 0.244,
+      "spread": 0.629,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.06,
-      "straightShare": 0.376,
-      "taper": -0.324,
+      "acuteShare": 0.08,
+      "straightShare": 0.367,
+      "taper": -0.31,
       "shape": "friendly"
     }
   }

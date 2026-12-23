@@ -12,6 +12,7 @@ import {
   type Lod,
   loft,
   type Mesh,
+  mappedOf,
   normalize,
   scale,
   sub,
@@ -243,6 +244,7 @@ export function limbPair(o: Omit<LimbOptions, 'capStart' | 'capEnd'>, cut: numbe
       uvs: m.uvs.slice(v0 * 2, v1 * 2),
       colors: m.colors.slice(v0 * 3, v1 * 3),
       indices: new Uint32Array(indices),
+      ...mappedOf(m),
     };
   };
   const all = m.positions.length / 3;

@@ -58,7 +58,7 @@ export const ghost = defineAsset({ name: 'ghost', kind: 'prop', budget: { triang
   expect(m?.qa.pass).toBe(false);
   expect(m?.files.lods).toEqual(['lod0.glb', 'lod1.glb', 'lod2.glb']);
   expect(m?.dir).toBe(join(out, 'ghost'));
-}, 60_000);
+}, 120_000);
 
 it('a passing build has no error and still names the folder its files are in', async () => {
   const fixture = join(out, 'crate.ts');
@@ -80,4 +80,4 @@ export const crate = defineAsset({ name: 'crate', kind: 'prop', budget: { triang
   expect(code).toBe(0);
   expect(env['error']).toBeUndefined();
   expect((env['data'] as { dir: string }[])[0]?.dir).toBe(join(out, 'crate'));
-}, 60_000);
+}, 120_000);

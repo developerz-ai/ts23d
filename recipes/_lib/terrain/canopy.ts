@@ -1,8 +1,9 @@
 // Forest on a far terrain tile. The near forest is thousands of thin spires; a far tile can pay for a few
 // hundred triangles. Spent on separate trees they were dots on bare ground, spent on broad stands they
 // were loose dark triangles as large as a ridge. From afar a forest is its canopy: one continuous, bumpy
-// surface a tree's height over the ground, its edge drawn where the woods end, with a dark skirt down into
-// the ground all round. The skirt is open at its foot.
+// surface a tree's height over the ground, its edge drawn where the woods end. There it slopes down into
+// the ground all round, as the crowns of a wood's edge do, and is open at its foot. (Upright, the edge made
+// every wood a slab that lay on the land.)
 
 import { dmath, type Mesh, MeshBuilder, type Vec3 } from '@developerz.ai/ts23d';
 import {
@@ -13,6 +14,7 @@ import {
   lattice,
   type Node,
   offWater,
+  rounded,
   type Tri,
   WOOD,
   woods,
@@ -44,29 +46,54 @@ function clearOf(ground: CanopyOptions['ground'], tris: readonly Tri[], least: n
       }
 }
 
-/** The ground under a skirt is looked at this often, m: a far tile's facets are tens of metres wide, and
+/** The ground under a wood's edge is looked at this often, m: a far tile's facets are tens of metres wide, and
  * what a notch between two looks could still be deeper by is under the foot's own depth. */
 const NOTCH = 4;
 
-/** How much deeper each foot of the skirt stands, for no notch in the ground between two feet to come out
- * under it. By the foot: its two neighbours share it. */
-function notches(
-  ground: CanopyOptions['ground'],
-  rim: readonly (readonly [Node, Node])[],
-): Map<string, number> {
+/** How far the edge of a wood slopes out from its last crowns, in their heights. */
+const SLOPE = 1.6;
+
+/** Where each corner of the edge comes down: out from the wood by the slope, but not off the tile, nor
+ * nearer to water than half as far as the corner itself. */
+function feetOf(o: CanopyOptions, rim: readonly (readonly [Node, Node])[]): Map<string, Vec3> {
+  const [x0, y0, x1, y1] = o.grid.rect;
+  const way = new Map<string, readonly [Node, number, number]>();
+  for (const [a, b] of rim)
+    for (const n of [a, b]) {
+      const [, x, y] = way.get(n.id) ?? [n, 0, 0];
+      const long = dmath.hypot(b.x - a.x, b.y - a.y) || 1;
+      way.set(n.id, [n, x + (b.y - a.y) / long, y + (a.x - b.x) / long]);
+    }
+  const inside = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+  const feet = new Map<string, Vec3>();
+  for (const [id, [n, x, y]] of way) {
+    const long = dmath.hypot(x, y) || 1;
+    const dry = o.banks ? Math.max(0, o.banks(n.x, n.y) / 2) : Infinity;
+    // (A corner on the tile's own edge comes down along it.)
+    const run = Math.min(SLOPE * LOW * o.tall[0], dry) / long;
+    const at = (v: number, d: number, lo: number, hi: number): number =>
+      v === lo || v === hi ? v : inside(v + d * run, lo, hi);
+    const [fx, fy] = [at(n.x, x, x0, x1), at(n.y, y, y0, y1)];
+    feet.set(id, [fx, fy, o.ground(fx, fy)]);
+  }
+  // No notch in the ground between two feet may come out under the edge: both stand that much deeper.
   const deep = new Map<string, number>();
   for (const [a, b] of rim) {
-    const at = (t: number): number => ground(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-    const [from, to] = [at(0), at(1)];
-    const looks = Math.ceil(dmath.hypot(b.x - a.x, b.y - a.y) / NOTCH);
+    const [p, q] = [feet.get(a.id), feet.get(b.id)];
+    if (!p || !q) continue;
+    const looks = Math.ceil(dmath.hypot(q[0] - p[0], q[1] - p[1]) / NOTCH);
     let notch = 0;
     for (let i = 1; i < looks; i++) {
       const t = i / looks;
-      notch = Math.max(notch, from + (to - from) * t - at(t));
+      const [x, y, z] = [0, 1, 2].map((c) => (p[c] ?? 0) + ((q[c] ?? 0) - (p[c] ?? 0)) * t);
+      notch = Math.max(notch, (z ?? 0) - o.ground(x ?? 0, y ?? 0));
     }
     for (const n of [a, b]) deep.set(n.id, Math.max(deep.get(n.id) ?? 0, notch));
   }
-  return deep;
+  // Well into the ground.
+  for (const [id, p] of feet)
+    feet.set(id, [p[0], p[1], p[2] - (deep.get(id) ?? 0) - 0.3 * o.tall[0]]);
+  return feet;
 }
 
 /** The finest pitch tried, m, and the step from each to the next. */
@@ -124,7 +151,8 @@ export function canopy(o: CanopyOptions): Mesh {
       wood = finer;
     }
   }
-  const { tris, rim } = wood;
+  const tris = rounded(o, wood.tris);
+  const rim = border(tris);
   clearOf(o.ground, tris, 0.25 * o.tall[0]);
   const top = (n: Node): Vec3 => [n.x, n.y, o.ground(n.x, n.y) + n.tall];
   const normals = new Map<string, Vec3>();
@@ -149,21 +177,14 @@ export function canopy(o: CanopyOptions): Mesh {
     return id;
   };
   for (const [a, b, c] of tris) mb.tri(crown(a), crown(b), crown(c));
-  const deep = notches(o.ground, rim);
+  const feet = feetOf(o, rim);
   for (const [a, b] of rim) {
-    const out = unit([b.y - a.y, a.x - b.x, 0]);
-    // Well into the ground.
-    const foot = (n: Node): Vec3 => [
-      n.x,
-      n.y,
-      o.ground(n.x, n.y) - (deep.get(n.id) ?? 0) - 0.3 * o.tall[0],
-    ];
-    mb.quad(
-      put(foot(a), out, 0.4),
-      put(foot(b), out, 0.4),
-      put(top(b), out, 0.62),
-      put(top(a), out, 0.62),
-    );
+    const [p, q] = [feet.get(a.id), feet.get(b.id)];
+    if (!p || !q) continue;
+    // Lit from above as the crowns are, and darker towards the ground.
+    const out = unit(cross(sub(q, p), sub(top(a), p)));
+    const lit = unit([out[0], out[1], Math.max(0.6, out[2])]);
+    mb.quad(put(p, lit, 0.5), put(q, lit, 0.5), put(top(b), lit, 0.74), put(top(a), lit, 0.74));
   }
   return ribbonUV(mb.build(), TERRAIN_CANOPY, trueBand(128), o.rng.fork('crowns'), MAP);
 }

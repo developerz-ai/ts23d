@@ -3,7 +3,15 @@
 import { describe, expect, test } from 'bun:test';
 import type { Mesh, Vec2 } from '@developerz.ai/ts23d';
 import { frontGuard, GUARD } from './corners.ts';
-import { type Bin, binFittings, guardFittings, type Look } from './fittings.ts';
+import {
+  type Bin,
+  binFittings,
+  guardFittings,
+  type Look,
+  loaderHatch,
+  loaderLid,
+  loaderPeriscope,
+} from './fittings.ts';
 
 const LOOK: Look = { paint: [1, 0, 0], groove: [0, 1, 0], steel: [0, 0, 1] };
 const BIN: Bin = {
@@ -72,5 +80,31 @@ describe('tiger_1 fittings', () => {
     const off = standOff(guardFittings(top, 1, GUARD, LOOK), 0, top.slice(0, 3), 'z');
     expect(Math.min(...off)).toBeGreaterThan(0.002);
     expect(Math.max(...off)).toBeLessThan(0.025);
+  });
+});
+
+describe("D1318: the loader's hatch", () => {
+  const spanOf = (m: Mesh, k: 0 | 1 | 2): [number, number] => {
+    const v = Array.from(m.positions).filter((_, i) => i % 3 === k);
+    return [Math.min(...v), Math.max(...v)];
+  };
+
+  test('is a rounded rectangle, 400 × 550 mm, right of and behind the ring centre', () => {
+    for (const chords of [1, 5]) {
+      const lid = loaderLid(0.85, chords, [1, 1, 1]);
+      const [x, y] = [spanOf(lid, 0), spanOf(lid, 1)];
+      expect(x[1] - x[0]).toBeCloseTo(0.4, 3);
+      expect(y[1] - y[0]).toBeCloseTo(0.55, 3);
+      expect((x[0] + x[1]) / 2).toBeCloseTo(-0.1, 3);
+      expect((y[0] + y[1]) / 2).toBeCloseTo(-0.65, 3);
+    }
+  });
+
+  test('its frame lies on the roof, and the periscope stands clear ahead of it', () => {
+    const hatch = loaderHatch(0.85, LOOK);
+    expect(spanOf(hatch, 2)[0]).toBeLessThan(0.85);
+    expect(spanOf(loaderPeriscope(0.85, LOOK, [0, 0, 0]), 0)[0]).toBeGreaterThan(
+      spanOf(hatch, 0)[1] + 0.1,
+    );
   });
 });

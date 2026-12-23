@@ -270,6 +270,10 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
     // blotches (D512).
     const mt = far ? 0 : mottle(p);
     c = mix(c, hue(c, mt), Math.min(1, Math.abs(mt) * 1.1));
+    if (o.hide && !far) {
+      const h = mottle([p[0] * 1.6, p[1] * 1.6, p[2] * 1.6]);
+      c = mix(c, h > 0 ? T.flush : T.cavity, clamp(Math.abs(h) * 1.6) * o.hide);
+    }
     // A little more chroma than the mixes leave: blended zones drift toward grey.
     const grey = (c[0] + c[1] + c[2]) / 3;
     const sat = (x: number): number => clamp((grey + (x - grey) * 1.18) * lift);

@@ -4,7 +4,7 @@
 // mesh re-points its V into its band with `toBand`, keeping its own U so the fine scale texture
 // stays at true size. One row instead of two: the trim sheet's custom rows are nearly all taken.
 
-import { defineMaterial, type Mesh, stripRect, tex } from '@developerz.ai/ts23d';
+import { defineMaterial, type Mesh, mappedOnto, stripRect, tex } from '@developerz.ai/ts23d';
 import { smooth } from '../_lib/body-plan-kit.ts';
 
 export type Band = 'flank' | 'corselet' | 'fin' | 'edge';
@@ -47,7 +47,9 @@ export const SKIN = defineMaterial({
       .fn((_xm, ym, c) => pick(ym, c.metresV, [0.46, 0.4, 0.42, 0.68]), 'rough')
       .add(fine.mul(band((b) => (b === 1 ? 0.06 : 0))))
       .add(big.mul(band((b) => (b === 0 ? 0.08 : 0)))),
-    metalness: band((b) => (b < 2 ? 1 : 0)),
+    // Guanine is a mirror of crystals in clear skin, not a sheet of metal: as pure metal the belly showed
+    // nothing but the dark ground under it.
+    metalness: band((b) => (b < 2 ? 0.55 : 0)),
   }),
   description:
     'Tuna skin and fins: polished metallic flank, scaled corselet, satin fin membrane, rough frayed fin margin (vertex colour tints).',
@@ -71,5 +73,5 @@ export function toBand(
     const q = BANDS.indexOf(a) + smooth(0.35, 0.65, k) * (BANDS.indexOf(b) - BANDS.indexOf(a));
     uvs[i * 2 + 1] = R.v0 + ((q + 0.3 + 0.4 * own) / 4) * H;
   }
-  return { ...mesh, uvs };
+  return mappedOnto({ ...mesh, uvs }, SKIN);
 }

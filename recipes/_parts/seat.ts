@@ -47,13 +47,11 @@ export const seat = definePart({
         wood([leg * 0.6, p.width - 2 * leg, leg], [lx, 0, 0.16]),
         wood([leg * 0.6, p.width - 2 * leg, leg], [-lx, 0, 0.16]),
       );
-      if (p.style === 'chair')
-        for (const [z, h] of [
-          [p.back - 0.12, 0.1],
-          [p.height + 0.15, 0.05],
-        ] as const)
-          meshes.push(wood([0.022, 2 * ly, h], [-lx, 0, z]));
     }
+    // The top rail stays at every LOD: without it a far chair is a stool with two posts.
+    if (p.style === 'chair') meshes.push(wood([0.022, 2 * ly, 0.1], [-lx, 0, p.back - 0.12]));
+    if (p.style === 'chair' && b.lod < 2)
+      meshes.push(wood([0.022, 2 * ly, 0.05], [-lx, 0, p.height + 0.15]));
     return merge(meshes);
   },
 });

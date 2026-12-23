@@ -11,6 +11,7 @@ import {
   type BuildContext,
   box,
   type CityBuildingPlan,
+  type CityInstance,
   cityPlan,
   cityWindows,
   dmath,
@@ -31,16 +32,28 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { OsmBuilding, OsmRoad } from '@developerz.ai/ts23d/data';
+import { evenly } from '../_lib/surface/evenly.ts';
 import { flatGround } from '../_lib/trees/flat-ground.ts';
 import { along, distToLine, type Edge, edgesOf, inPoly } from './edges.ts';
 import { fireEscape, IRON_BLACK, sashWindow, shopfront, stoop } from './facade.ts';
 import {
+  bondOf,
   FAR_BAND,
   FAR_BRICK,
+  FAR_ROW,
   FAR_STONE,
+  FAR_WALL,
+  FAR_WINDOWS,
+  farMasonry,
+  farRows,
+  farWall,
+  glazed,
+  PANE,
   SIDEWALK,
   SIDEWALK_BAND,
   STREET_ASPHALT,
+  SURROUND,
+  stuccoFar,
 } from './materials.ts';
 import {
   isBare,
@@ -54,7 +67,7 @@ import {
   stretches,
 } from './roadworks.ts';
 import { trees } from './trees.ts';
-import { facadeWear, roofWear, shade, sillStreak, sootRuns, streetWear } from './wear.ts';
+import { facadeWear, roofWear, shade, sillRuns, sillStains, sootRuns, streetWear } from './wear.ts';
 
 export interface BlockStyle {
   readonly walls: readonly Vec3[];
@@ -363,6 +376,9 @@ export function carriageway(
  * both edges (cut at the crossings), what traffic and the utilities leave on them (roadworks.ts) and
  * the lane paint: a dashed centre line and solid parking lines 2.4 m in from each kerb.
  */
+/** What the sill (6 cm), the lintel below it (15 cm) and a hand of clean wall take of a pier's height. */
+export const SILL_TO_LINTEL = 0.26;
+
 function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
   const [x0, y0, x1, y1] = s.extent;
   ctx.part(
@@ -380,8 +396,8 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
         u: [x1 - x0, 0, 0],
         v: [0, y1 - y0, 0],
         color: style.ground,
-        strip: ctx.lod === 2 ? 'concrete' : SIDEWALK,
-        vMetres: ctx.lod === 2 ? y1 - y0 : SIDEWALK_BAND,
+        strip: SIDEWALK,
+        vMetres: SIDEWALK_BAND,
       }),
     ]),
   );
@@ -579,24 +595,26 @@ function building(
   for (const e of edges) {
     const near = lod === 0 && street.has(e.i);
     const one = lod === 2 || (lod === 1 && !street.has(e.i));
-    (one ? coarse : walls).push(
-      tiled({
-        origin: [e.a[0], e.a[1], 0],
-        u: [e.b[0] - e.a[0], e.b[1] - e.a[1], 0],
-        v: [0, 0, wallH],
-        color: p.wall,
-        // Street faces at true scale up close, on the same bond painted over 2.7 m bands at LOD1;
-        // side and rear walls in 2.7 m bands at LOD0, one band from LOD1 on; far, every face one
-        // band (the same mean colour, two triangles a face).
-        strip: near ? strip.near : strip.far,
-        ...(one
-          ? { vMetres: wallH + 0.01 }
-          : near
-            ? {}
-            : // A 1.1 m first band, so the street grime has a vertex row to end at.
-              { vMetres: FAR_BAND, vOffset: FAR_BAND - 1.1 }),
-      }),
-    );
+    const rows = farRows(wallH, !p.party[e.i]);
+    const stucco = one && strip.far === 'concrete';
+    const wall = tiled({
+      origin: [e.a[0], e.a[1], 0],
+      u: [e.b[0] - e.a[0], e.b[1] - e.a[1], 0],
+      v: [0, 0, wallH],
+      color: stucco ? stuccoFar(p.wall) : one ? farMasonry(p.wall, strip.far) : p.wall,
+      // Street faces at true scale up close, on the same bond painted over 2.7 m bands at LOD1;
+      // side and rear walls in 2.7 m bands at LOD0, in a few tall ones from LOD1 on, far every face
+      // (the same mean colour), in masonry too far off to count its bricks.
+      strip: near ? strip.near : stucco ? 'plain' : one ? FAR_WALL : strip.far,
+      ...(one
+        ? { vMetres: wallH / rows + 0.01 }
+        : near
+          ? {}
+          : // A 1.1 m first band, so the street grime has a vertex row to end at.
+            { vMetres: FAR_BAND, vOffset: FAR_BAND - 1.1 }),
+    });
+    if (one) coarse.push(stucco ? wall : evenly(wall, wallH / rows / FAR_ROW));
+    else walls.push(wall);
     // Soot runs under the cornice on the street faces (LOD0/1; far, the soot band alone).
     if (lod < 2 && street.has(e.i) && wallH > 6)
       walls.push(
@@ -626,10 +644,11 @@ function building(
     );
   const wear = { base: 0, top: wallH, age };
   const wallRng = rng.fork('wall');
+  const worn = facadeWear(wallRng, wear);
   ctx.part(
     name,
     merge([
-      ...(walls.length ? [shade(merge(walls), facadeWear(wallRng, wear))] : []),
+      ...(walls.length ? [shade(merge(walls), worn)] : []),
       ...(coarse.length ? [shade(merge(coarse), facadeWear(wallRng, { ...wear, far: true }))] : []),
     ]),
     { at: [0, 0, p.base] },
@@ -834,38 +853,77 @@ function building(
 
   // ---- windows: the plan's slots, less those behind shopfronts and stoop doors. Framed sashes
   // at LOD0 (stone sills and lintels on the street faces), decals at LOD1 on the street faces
-  // and the rows as dark bands on the others. Far, every open face keeps its rows as bands.
+  // and a painted row of them to a storey on the others. Far, every open face keeps those rows.
   const fh = p.floorHeight;
   const wins: Mesh[] = [];
   const streakRng = rng.fork('streaks');
-  /** One face's window rows as dark glass bands, one quad 1 cm proud (the grid still reads).
-   *  Only past LOD0: up close every face has its framed sashes (see `banded`). */
-  const rows = (e: Edge): void => {
-    for (let f = 0; f < p.floors; f++) {
-      const z = f * fh + fh * 0.26;
-      const h = Math.min(fh * 0.56, wallH - CORNICE - z);
-      if (h <= 0.2) continue;
-      const o = along(e, 0.4, 0.01);
-      wins.push(
-        tiled({
-          origin: [o[0], o[1], z],
-          u: [e.u[0] * (e.len - 0.8), e.u[1] * (e.len - 0.8), 0],
-          v: [0, 0, h],
-          color: [0.05, 0.06, 0.07],
-          strip: 'glass',
-          vMetres: 100,
-        }),
-      );
-    }
-  };
+  const stains: Mesh[] = [];
+  const slots = cityWindows(p);
+  const edgeOf = (w: CityInstance): Edge | undefined =>
+    edges.find(
+      (g) => Math.abs(g.yaw - w.yaw) < 1e-9 && distToLine([w.at[0], w.at[1]], [g.a, g.b]) < 0.01,
+    );
+  /** A face whose storeys are a quad each: past LOD0, since up close every face has framed sashes. */
   const banded = (e: Edge): boolean =>
     !p.party[e.i] && e.len >= 3 && (lod === 2 || (lod === 1 && !street.has(e.i)));
-  for (const e of edges) if (banded(e)) rows(e);
-  if (lod < 2) {
-    for (const w of cityWindows(p)) {
-      const e = edges.find(
-        (g) => Math.abs(g.yaw - w.yaw) < 1e-9 && distToLine([w.at[0], w.at[1]], [g.a, g.b]) < 0.01,
+  /** `t0`..`t1` metres along `e` and from `z` up to `z + h`, 1 cm proud. */
+  const storey = (
+    e: Edge,
+    [t0, t1]: Vec2,
+    [z, h]: Vec2,
+    look: { color: Vec3; strip: StripId },
+  ): Mesh => {
+    const o = along(e, t0, 0.01);
+    return tiled({
+      origin: [o[0], o[1], z],
+      u: [e.u[0] * (t1 - t0), e.u[1] * (t1 - t0), 0],
+      v: [0, 0, h],
+      vMetres: 100,
+      ...look,
+    });
+  };
+  const rows: Mesh[] = [];
+  for (const e of edges.filter(banded)) {
+    if (shops.has(e.i))
+      wins.push(
+        storey(e, [0.4, e.len - 0.4], [fh * PANE.foot, fh * PANE.high], {
+          color: [0.05, 0.06, 0.07],
+          strip: 'glass',
+        }),
       );
+    const mine = slots.filter((w) => edgeOf(w) === e);
+    for (const z of new Set(mine.map((w) => w.at[2] - p.base))) {
+      if (z < fh && shops.has(e.i)) continue;
+      const row = mine.filter((w) => w.at[2] - p.base === z);
+      const h = (row[0]?.scale[2] ?? 0) / PANE.high;
+      const mids = row.map((w) => (w.at[0] - e.a[0]) * e.u[0] + (w.at[1] - e.a[1]) * e.u[1]);
+      // Where a neighbour's wall stands against the face the row is broken off.
+      const runs: number[][] = [];
+      for (const t of mids.toSorted((a, b) => a - b)) {
+        const run = runs.at(-1);
+        if (run && t - (run.at(-1) ?? t) < p.bay * 1.5) run.push(t);
+        else runs.push([t]);
+      }
+      for (const run of runs) {
+        const [t0, t1] = [(run[0] ?? 0) - p.bay / 2, (run.at(-1) ?? 0) + p.bay / 2];
+        rows.push(
+          glazed(
+            storey(e, [t0, t1], [z - h * SURROUND, h * (PANE.high + 2 * SURROUND)], {
+              color: farWall(p.wall, strip.far),
+              strip: FAR_WINDOWS,
+            }),
+            run.length,
+            e.i + Math.round(z / fh) * 3,
+          ),
+        );
+      }
+    }
+  }
+  if (rows.length)
+    wins.push(shade(merge(rows), facadeWear(rng.fork('rows'), { ...wear, far: true })));
+  if (lod < 2) {
+    for (const w of slots) {
+      const e = edgeOf(w);
       if (e && banded(e)) continue;
       const floor0 = w.at[2] < p.base + fh;
       if (e && floor0 && shops.has(e.i)) continue;
@@ -883,24 +941,23 @@ function building(
       // sill streaks on the street faces, where the wear reads.
       const at = { at: [w.at[0], w.at[1], w.at[2] - p.base] as Vec3, yaw: w.yaw };
       wins.push(place(sashWindow(ww, w.scale[2], trim, lod, sill, !onFront), at));
-      if (streak) {
-        // Each sill its own stain: a quarter stay clean (a sound sill, a recent wash), the rest
-        // vary in width, length, darkness and offset; every window draws all five dice.
-        const clean = streakRng.next() < 0.25;
-        const sw = ww * streakRng.range(0.35, 0.9);
-        const sl = streakRng.range(0.6, 3.2);
-        const strength = streakRng.range(0.6, 0.97);
-        const dy = streakRng.range(-0.15, 0.15) * ww;
-        if (!clean)
-          wins.push(
+      // Every sill its own, none longer than the wall down to the lintel of the window below: longer
+      // ones hung over its panes. Every window throws the same dice, streaked or not.
+      if (streak && e) {
+        const runs = sillRuns(streakRng, ww, fh - w.scale[2] - SILL_TO_LINTEL);
+        if (runs.length)
+          stains.push(
             place(
               place(
-                sillStreak(sw, sl, {
+                sillStains(runs, {
                   wall: p.wall,
-                  strip: onFront ? strip.near : strip.far,
-                  strength,
+                  // The far bond is the near one on a band tall enough for the longest run.
+                  strip: strip.far,
+                  t: (w.at[0] - e.a[0]) * e.u[0] + (w.at[1] - e.a[1]) * e.u[1],
+                  z: w.at[2] - p.base - 0.06 + (onFront ? 0 : FAR_BAND - 1.1),
+                  ...bondOf(strip.far),
                 }),
-                { at: [-0.004, dy, -0.06] },
+                { at: [-0.004, 0, -0.06] },
               ),
               at,
             ),
@@ -908,6 +965,8 @@ function building(
       }
     }
   }
+  // They end in the colour the wall has there, sooty as it is.
+  if (stains.length) wins.push(shade(merge(stains), worn));
   if (wins.length) ctx.part(`${name}_windows`, merge(wins), { at: [0, 0, p.base] });
 
   // ---- street-level and fire-escape pieces.

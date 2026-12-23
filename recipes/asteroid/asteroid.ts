@@ -35,7 +35,8 @@ import { type Body, bodyOf, type Crater } from './body.ts';
 import { looseBoulders } from './boulders.ts';
 import { crossings } from './crossing.ts';
 import { clusters } from './crystals.ts';
-import { rimmed } from './far-rims.ts';
+import { reined, rimmed } from './far-rims.ts';
+import { farSeams } from './far-seams.ts';
 import { planeTones } from './plane-tones.ts';
 import { GRAIN, REGOLITH } from './regolith.ts';
 import { dot, len, norm, step, type V } from './vec.ts';
@@ -48,7 +49,7 @@ const RED = hex('#6b5647');
 const BLUE = hex('#4a4b4e');
 const DUST = hex('#8f8577');
 const CRACK = hex('#1d1a18');
-const EJECTA = hex('#aaa294');
+const EJECTA = hex('#c2baab');
 /** Iron-stained rock along a vein. */
 const STAIN = hex('#6d4a30');
 const ORE_TINT = hex('#d9a659');
@@ -113,7 +114,7 @@ function ejecta(p: Vec3, cr: Crater, rays: (p: Vec3) => number, far: boolean): n
   const v: V = [p[0] - cr.at[0], p[1] - cr.at[1], p[2] - cr.at[2]];
   const d = len(v[0], v[1], v[2]) / cr.r;
   if (d > 4.5) return 0;
-  const blanket = 0.75 * (1 - step(0.9, 1.7, d));
+  const blanket = 0.9 * (1 - step(0.9, 1.8, d));
   if (far) return blanket;
   const t1 = norm(Math.abs(cr.n[2]) < 0.9 ? [-cr.n[1], cr.n[0], 0] : [1, 0, 0]);
   const t2: V = [
@@ -126,11 +127,14 @@ function ejecta(p: Vec3, cr: Crater, rays: (p: Vec3) => number, far: boolean): n
     Math.max(0, dmath.cos(6 * ang + 1.4 * dmath.sin(2 * ang) + 0.9 * rays(p))),
     5,
   );
-  return Math.min(0.85, blanket + 0.45 * ray * (1 - step(1.2, 4.2, d)));
+  return Math.min(0.92, blanket + 0.75 * ray * (1 - step(1.4, 4.4, d)));
 }
 
 /** Half-width (m) from which a vein near by shows its stained edges. */
 const SPLIT = 0.09;
+
+/** Half-width of a far seam, m: about what a near one has where it swells. */
+const FAR_VEIN = 0.125;
 
 /** Mesh cell per LOD, m: near ones follow a facet, far ones a lobe. */
 const CELL = [0.243, 1, 1.49] as const;
@@ -141,8 +145,10 @@ const GROWTH = [0, 0.03, 0.2] as const;
 const FAR_CRATERS = 4;
 /** Triangles of a whole far asteroid; the gold takes what the rock and the crystals leave. */
 const FAR = 400;
-/** Triangles of the far crystals: two spikes of three sides to each of four clusters. */
-const SPIKES = 24;
+/** The far crystals of a cluster: fewer than four, and it was a thorn or two and no bunch. */
+const FAR_BUNCH = 4;
+/** Triangles of the far crystals, of three sides each, in four clusters. */
+const SPIKES = 4 * FAR_BUNCH * 3;
 
 function build(ctx: BuildContext, size: V): void {
   const body = bodyOf(ctx, size, LENS);
@@ -164,13 +170,17 @@ function build(ctx: BuildContext, size: V): void {
   // Far, every plane is metres wide and shades as one.
   const broken = sharpened(raw, grown, CELL[ctx.lod]);
   const big = [...body.craters].sort((a, b) => b.r - a.r).slice(0, FAR_CRATERS);
-  const bare = weightedNormals(ctx.lod === 2 ? rimmed(broken, big, grown, colour) : broken, {
-    hardAngle: ctx.pick([20, 20, 7]),
-  });
+  const bare = weightedNormals(
+    ctx.lod === 2 ? reined(rimmed(broken, big, grown, colour), body.field, body.gradient) : broken,
+    {
+      hardAngle: ctx.pick([20, 20, 7]),
+    },
+  );
   const crossing = crossings(bare);
   const rock =
     ctx.lod === 2
-      ? planeTones(bare, ctx.rng.fork('planes'), big, colour)
+      ? // Each plane in its tone, but lit as one skin over the shallow edges: with every edge hard it was a gem.
+        weightedNormals(planeTones(bare, ctx.rng.fork('planes'), big, colour), { hardAngle: 20 })
       : ribbonUV(
           merge([bare, looseBoulders(ctx, body, bare, crossing)]),
           REGOLITH,
@@ -193,24 +203,28 @@ function build(ctx: BuildContext, size: V): void {
   );
   {
     const patch = valueNoise(ctx.rng.fork('ore'), { scale: 0.5, octaves: 2 });
+    const tint = (p: Vec3, edge: number): V =>
+      mix(mix(ORE_TINT, ORE_PALE, step(-0.2, 0.5, patch(p))), STAIN, 0.85 * step(0.35, 1, edge));
+    const rng = ctx.rng.fork('veins');
     ctx.part(
       'ore_veins',
       up(
-        veinBands(bare, body.cracks, ctx.rng.fork('veins'), {
-          width: ctx.pick([0.1, 0.14, 0.2]),
-          lift: 0.012,
-          split: ctx.pick([SPLIT, Infinity, Infinity]),
-          scrap: ctx.pick([1e-5, 1e-4, 1e-3]),
-          ...(ctx.lod === 2 ? { most: FAR - SPIKES - rock.indices.length / 3 } : {}),
-          out: body.gradient,
-          lens: LENS,
-          tint: (p, edge) =>
-            mix(
-              mix(ORE_TINT, ORE_PALE, step(-0.2, 0.5, patch(p))),
-              STAIN,
-              0.85 * step(0.35, 1, edge),
-            ),
-        }),
+        ctx.lod === 2
+          ? farSeams(bare, body.cracks, rng, {
+              half: FAR_VEIN,
+              lift: 0.012,
+              most: FAR - SPIKES - rock.indices.length / 3,
+              lens: LENS,
+              tint: (p) => tint(p, 0.5),
+            })
+          : veinBands(bare, body.cracks, rng, {
+              width: ctx.pick([0.1, 0.14, 0]),
+              lift: 0.012,
+              split: ctx.pick([SPLIT, Infinity, 0]),
+              scrap: ctx.pick([1e-5, 1e-4, 0]),
+              out: body.gradient,
+              tint,
+            }),
       ),
       { connect: { as: 'rest', why: 'the ore fills the crack it is drawn over, 12 mm proud' } },
     );
@@ -219,9 +233,9 @@ function build(ctx: BuildContext, size: V): void {
     'ore_crystals',
     up(
       clusters(crossing, body.pockets, ctx.rng.fork('crystals'), {
-        count: ctx.pick([11, 5, 2]),
+        count: ctx.pick([11, 5, FAR_BUNCH]),
         sides: ctx.pick([6, 5, 3]),
-        spread: ctx.pick([1, 1, 0.45]),
+        spread: ctx.pick([1, 1, 0.8]),
         root: ctx.pick([0.12, 0.3, 0.45]),
       }),
     ),

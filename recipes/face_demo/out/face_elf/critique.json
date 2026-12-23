@@ -1,35 +1,35 @@
 {
   "asset": "face_elf",
   "reviewer": "agent",
-  "overall": 6.3,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Long ears, standing collar and hair down the back read as an elf. The mantle's shoulders are as broad as the man's.",
+      "reason": "The mantle's shoulders are as broad as the man's and as round. Long upright ears, a standing collar and hair down the back read as an elf from every side.",
       "fixes": [
-        "narrow the mantle 2 cm each side"
+        "narrow the mantle 2 cm each side and let it fall from the shoulder's point"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "A slim jaw, tilted eyes and a long neck hold together. The brow and the inner eye corners pinch, so the face looks cross.",
+      "reason": "A slim jaw, a long neck and tilted eyes hold together: the finest face of the set. The inner corners of brow and eye pinch, so it looks cross.",
       "fixes": [
-        "lift the inner brow 2 mm"
+        "lift the inner brow 2 mm and turn the eye's inner corner down 1 mm"
       ]
     },
     "materials": {
       "score": 6,
-      "reason": "Gold cord, silver leaf and green wool separate well; hair, brows and the short hair in front of the ear are one gold. The hair is matt and the band round the tail a smooth tube.",
+      "reason": "The short hair before the ear is a paler, flatter gold than the locks above it, and the band round the tail is a smooth tube. Gold cord, silver leaf and green wool separate well. The focal metric misses: the hair beats the face.",
       "fixes": [
-        "darker roots to paler tips along each lock",
-        "split the tail's band into strands"
+        "one gold for sideburn and locks; strands on the tail's band"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "The wrapped robe, its cord along every edge, the leaf clasp and the open collar with its lining are real pieces. The folds in the mantle are soft and few.",
+      "reason": "A lock lies across the near ear, and a stray hair stands off the back of the neck (hero.png). The mantle's folds are soft and few; the wrapped robe, its cord along every edge, the leaf clasp, freckles and the lined collar are real pieces.",
       "fixes": [
-        "two sharper folds from the clasp over the shoulder"
+        "two sharper folds from the clasp over the shoulder",
+        "drop the stray and tuck the lock behind the ear"
       ]
     },
     "wear": {
@@ -40,66 +40,67 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "Collar, cord and mantle survive at LOD2 and the hair is one gold from the cap to the ear; it still ends in a ledge, and two small green flecks show on the far mantle.",
+      "score": 5.6,
+      "reason": "At LOD1 a smooth patch of cap shows between kinked locks on the crown, and the tail is a plain sausage beside the neck (lods.png). The face itself holds there. At LOD2 the near eye has a torn, dark corner and two green flecks show on the mantle; the hair now shows behind the ear down to the collar.",
       "fixes": [
-        "bring the far cap down to the sideburn",
-        "find the flecks on the mantle"
+        "flat locks over the crown at LOD1, without a kink",
+        "strands painted on the tail",
+        "one clean iris at LOD2, and the far mantle 2 mm higher"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "69.6k / 16.3k / 4.4k, 4 draws, QA clean; LOD2 has five triangles to spare.",
+      "reason": "No QA findings at 71,265 / 16,394 / 4,279 triangles in 4 draws.",
       "fixes": [
-        "trim the far collar's lining"
+        "trim the far collar's lining and give the eyes what it frees"
       ]
     }
   },
   "renders": {
-    "hero.png": "4bea2e79968f7a452b990f1d6999be60c53a7b150a98f35689011fb6402eb30f",
-    "sheet.png": "8d4ec64265a7ff2f26903c725ac878ac71c3de133632c7c69906ba16e6cd321d",
-    "raking.png": "ee4b756b25597541e0577afc55feb63724f8b9fc22a176961dab10159b7303f1",
-    "raking_detail.png": "db6bea59c59622a2c45676083eae70f3c0c39970c2bc7357b613ada2de06a198",
-    "lods.png": "be7d00ea3adbfca00c6d0044c48b373f582ba73c38983bdb11b516247e128eb0",
-    "silhouette.png": "5916abf3167210e19eb5bd9fced8a4628739596c78f154c5e7a6e2f7d0ece768",
-    "value.png": "f58daa5eb3bbc7732297caa8a081091bf1b7a48f6e3920acc63ddd1ef3945afc",
-    "detail.png": "8a51cbd012968c18106b580568b6b698ef5b1c52b34be05ee81bb2b73f969cff"
+    "hero.png": "6a70d4821a8f59f3c5fa546ef682eb1e881b604466ce897231d6464684e7be84",
+    "sheet.png": "dd6fa07adddeac523cba0736b818a2606c8046a391d21e3648682b049e052043",
+    "raking.png": "4d9eb365ce2d258b2fe596e64566bf3c643bdc15eff7935e1714fc087e14877f",
+    "raking_detail.png": "4fc80100fac6658fd071d37f74326e515c94a08122e5a0d17c21fccb6d71682a",
+    "lods.png": "92fe3e6364f8167196939019c3b423d9ace8ca5a777b8fc8e04f86f928d78edd",
+    "silhouette.png": "c2e831463e9f27c9658b1b434c295c5dd16c161ef8ee73ee0542a209121b718f",
+    "value.png": "5cd0febb599160c7a5579958954255e79e50125736531d7835d82c0d2aa5d4e9",
+    "detail.png": "305fd5d91dcaa90e28f9c83a8d60b5368da17a4c74ca182a0cf04648b50ac1d6"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.946
+        "iou": 0.949
       },
       {
         "view": "side",
-        "iou": 0.937
+        "iou": 0.96
       },
       {
         "view": "3/4",
-        "iou": 0.949
+        "iou": 0.954
       }
     ],
     "focal": {
       "peakPart": "hair_strands",
       "peak": [
         327,
-        242
+        224
       ],
-      "focalShare": 0.106,
-      "focalArea": 0.367,
+      "focalShare": 0.12,
+      "focalArea": 0.365,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.553
+          "share": 0.552
         },
         {
           "part": "clothes",
-          "share": 0.265
+          "share": 0.254
         },
         {
           "part": "skin",
-          "share": 0.106
+          "share": 0.12
         }
       ],
       "declared": [
@@ -107,23 +108,23 @@
       ]
     },
     "rest": {
-      "share": 0.67,
-      "spread": 0.602,
+      "share": 0.676,
+      "spread": 0.6,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.292,
+      "rise": 0.265,
       "bands": [
         0.248,
-        0.331,
-        0.463,
-        0.521,
-        0.445
+        0.33,
+        0.461,
+        0.519,
+        0.419
       ]
     },
     "shape": {
       "acuteShare": 0.444,
-      "straightShare": 0.437,
+      "straightShare": 0.455,
       "taper": 0.313,
       "shape": "aggressive"
     }

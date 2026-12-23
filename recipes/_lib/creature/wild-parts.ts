@@ -13,6 +13,7 @@ import {
   type Lod,
   type Mesh,
   MeshBuilder,
+  mappedOf,
   type Rng,
   stripRect,
   type Vec3,
@@ -63,6 +64,7 @@ export function joinSkinned(a: Mesh, b: Mesh): Mesh {
     colors: cat(a.colors, b.colors),
     indices,
     ...(skinned && a.weights && b.weights ? { joints, weights: cat(a.weights, b.weights) } : {}),
+    ...mappedOf(a, b),
   };
 }
 
@@ -143,6 +145,7 @@ function strand(b: MeshBuilder, pts: readonly Vec3[], r: number, colour: Vec3): 
       (t[0] * u[1] - t[1] * u[0]) / (tl * ul),
     ];
     const rr = r * (1 - 0.85 * (i / n));
+    const shade = 0.6 + 0.4 * (i / n);
     const ring: number[] = [];
     for (let j = 0; j < 3; j++) {
       const a = (j / 3) * Math.PI * 2;
@@ -156,8 +159,8 @@ function strand(b: MeshBuilder, pts: readonly Vec3[], r: number, colour: Vec3): 
           p: [p[0] + d[0] * rr, p[1] + d[1] * rr, p[2] + d[2] * rr],
           n: d,
           uv,
-          // Dark at the follicle, the shaft pale toward the tip.
-          color: [colour[0] * (0.6 + 0.4 * (i / n)), colour[1] * (0.6 + 0.4 * (i / n)), colour[2]],
+          // Dark at the follicle, the shaft pale toward the tip: in all three, or its foot is blue.
+          color: [colour[0] * shade, colour[1] * shade, colour[2] * shade],
         }),
       );
     }

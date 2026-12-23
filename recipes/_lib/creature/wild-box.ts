@@ -3,7 +3,7 @@
 // of it by a few millimetres: those cards are pressed flat, as the coat lies there; a card over the top
 // is a stray lock and goes, and so does one that lay past the side whole and was pressed into a line.
 
-import { dmath, type Mesh } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, mappedOf } from '@developerz.ai/ts23d';
 
 /** Half-width and height, metres, in the asset frame. */
 export interface CoatBox {
@@ -64,6 +64,7 @@ function only(m: Mesh, keep: (t: number) => boolean): Mesh {
     colors: take(m.colors, 3),
     indices: new Uint32Array(held.map((v) => remap.get(v) ?? 0)),
     ...(m.joints && m.weights ? { joints, weights: take(m.weights, 4) } : {}),
+    ...mappedOf(m),
   };
 }
 

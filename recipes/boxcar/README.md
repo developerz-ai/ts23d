@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>20.5k / 7.47k / 778 triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
-| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>21k / 7.74k / 794 triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
+| [**▶ boxcar** in 3D](https://developerz-ai.github.io/ts23d/boxcar/)<br>20.4k / 7.87k / 782 triangles | [![boxcar beauty render](out/boxcar/hero.png)](out/boxcar/hero.png) | [![boxcar contact sheet](out/boxcar/sheet.png)](out/boxcar/sheet.png) |
+| [**▶ boxcar_nw** in 3D](https://developerz-ai.github.io/ts23d/boxcar_nw/)<br>20.8k / 8.15k / 798 triangles | [![boxcar_nw beauty render](out/boxcar_nw/hero.png)](out/boxcar_nw/hero.png) | [![boxcar_nw contact sheet](out/boxcar_nw/sheet.png)](out/boxcar_nw/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -59,7 +59,7 @@ children `*_wheel_l/_r`) · `door_l`, `door_r` (slide one way toward −X, `oneW
 Painted sheathing and door (`boxcar_boards`, `sides.ts`: 19 horizontal boards a side, vertical on the
 door, a sound film of car colour with nearly no flakes), silver-grey running board and saddles (`wood_weathered`), painted steel frame, ends and roof
 (`boxcar_steel`: a matte film in one 4 m band, at true scale), sand-cast trucks, bolsters, axles, flanges and hubs (`iron_cast`),
-the wheels' treads and faces (`boxcar_cast` at LOD0 and LOD1, `iron_cast` at LOD2), and rusty hardware: grab
+the wheels' faces (their treads are polished by the rail at LOD0 and LOD1: `aluminium`) (`boxcar_cast` at LOD0 and LOD1, `iron_cast` at LOD2), and rusty hardware: grab
 irons, couplers, brake gear (`iron_rust`). The numbers and sources are in
 `docs/architecture/materials.md`.
 
@@ -71,6 +71,8 @@ left and eases each group off its post; a line that cannot fit is an error. Bold
 at LOD1, one dull block a letter at LOD2. Road name, marks and number stand left of the door, the
 marks and number again on the door. LOD0 has all of it, LOD1 drops the lettering on the door, and
 LOD2 keeps the road name as a block a letter and the data stacks as a fainter block a row.
+`boxcar_nw` sets its longer name on two lines, a word each (our layout, **unverified**: no photo of an
+N&W car of this class was found).
 
 Right of the door, one stack a bay, stands what every interchange car carries: `CAPY 100000` (a
 50-ton car), `LT WT 46300` (this model's own light weight, 21 t to the hundred pounds: **unverified**,
@@ -114,7 +116,7 @@ is faded to about three quarters of the chip and a renewed board is a shade less
   stripes).
 - Rust at the post feet and along the sill; soot and seam rust on the roof; brown rail dust on
   the trucks, underframe and brake gear.
-- Rust runs (LOD0/1), 7–16 cm wide: long ones down the door posts and under the top door guide,
+- Rust runs (LOD0/1), 7–16 cm wide, ragged and narrowing to a point: long ones down the door posts and under the top door guide,
   short ones under the side plate, the bottom door track and the rivets.
 - Roof: one pair of slope quads per sheet (20 at LOD0, 10 at LOD1 and LOD2), each sheet its own
   tone, seam caps 5.5 cm wide at LOD0. At LOD2 the sheets alternate dark and light, so the roof
@@ -129,6 +131,5 @@ Door hardware: handle, hasp with staple and seal pin, placard board with a car c
 at each end of the bottom track. Trucks: journal-box lids in light rust, 3 cm proud under a hinge bar.
 Fastenings (`fastenings.ts`, LOD0): a bolt to every second board down the posts, rivet rows down the
 corner angles of the ends, one head in three rusted; the braces have the two flanges of a hat section.
-Triangles (LOD0/1/2): 20.5k / 7.5k / 778 (`boxcar`), 21.0k / 7.8k / 794 (`boxcar_nw`); 15 / 11 / 11 draws
-(the marks slide with their doors).
+Triangle counts: the preview above. Draws: 15 / 11 / 11 (the marks slide with their doors).
 Hero camera: `hero: { azDeg: -58, elDeg: 13 }`, the weathered side to the lens.

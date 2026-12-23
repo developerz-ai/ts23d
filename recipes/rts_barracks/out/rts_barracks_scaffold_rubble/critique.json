@@ -47,21 +47,21 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 18.1k / 3.49k / 788, inside the building band.",
+      "reason": "No QA findings at 18,063 / 3,434 / 788 triangles, inside the band for a building.",
       "fixes": [
         "trim chips inside the hall"
       ]
     }
   },
   "renders": {
-    "hero.png": "909a3b2c7095c8b21afda732aef3632e1a625a305dba934f43248476eb48d56e",
-    "sheet.png": "675a1fdb0745075836e4ea930db598794d130476b87c50c9282b0e8a61de4981",
-    "raking.png": "92232c8fb897c8d974c833565215ebc9155335a00647e4821bfc02afcc235dc9",
-    "raking_detail.png": "4443aed81d039d29e9863b4cf739d85ddc7f434f16fcf9c71da06e2542b5de95",
-    "lods.png": "35080e5338228059d33517c8123b20f02423360a4920613f8f04af17e331c20f",
+    "hero.png": "4d379e592b125bfa8cd56af78b156a850dd6ddc7c243b60df3a6bdd7f05be5eb",
+    "sheet.png": "46c2b19b0d3a456a3ba7de60b6b3df6de66591a14f6f93deb5f66d3d29809218",
+    "raking.png": "53821d45bc7be6fbc3def5ba80bf13931f2d7f3dbd4d60ffa7ad33fcbbbe0a47",
+    "raking_detail.png": "2c8f74e25ac018e04b7f9c64232311ccba64e41b3700a18be16045bcbcd4a249",
+    "lods.png": "3eff69e887bd7619d02e46c7227735d308a931ef6dce89fa7d00eaf967f9c1d5",
     "silhouette.png": "4e214339e263be96b42f49200dfe75de6e3422d72cede44a0c995ab01fc68c34",
-    "value.png": "1bbb77428c5122f6d74ae2631df4533a9eae64b94b8611621258283cc5791e27",
-    "detail.png": "86d8ee155667aeb74603a4c2befe53798404dcda44d24ff162a90ad6eb1d6027"
+    "value.png": "447dc3f2c278f44226189eba46cc0358d5d40c9208183c0eb09ab876c684da97",
+    "detail.png": "06b9d419f359523c00397cb7b5f88ea2b86078c5ee9e52cf94ea421f7da8a746"
   },
   "metrics": {
     "silhouette": [
@@ -79,25 +79,25 @@
       }
     ],
     "focal": {
-      "peakPart": "scaffold_wreck",
+      "peakPart": "plinth",
       "peak": [
-        208,
-        291
+        535,
+        268
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
+          "part": "plinth",
+          "share": 0.231
+        },
+        {
           "part": "apron",
-          "share": 0.249
+          "share": 0.218
         },
         {
           "part": "walls",
-          "share": 0.18
-        },
-        {
-          "part": "rubble",
-          "share": 0.168
+          "share": 0.169
         }
       ],
       "declared": []

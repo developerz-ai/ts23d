@@ -6,12 +6,12 @@
 import { dmath, type Mesh, merge, type Rng, type SculptEdit } from '@developerz.ai/ts23d';
 import { earGraft } from '../_lib/bust/ear-graft.ts';
 import { structureEdits } from '../_lib/bust/face-forms.ts';
+import { earCut } from '../_lib/bust/far-ear.ts';
 import {
   ball,
   chain,
   cone2,
   creaseOn,
-  ell,
   norm,
   type Surface,
   spline,
@@ -25,11 +25,8 @@ import { C, EYE, GRAFT, H, SK, STRUCTURE } from './spec.ts';
 export function featureEdits(stage: number, s: Surface, lod: number, _rng: Rng): SculptEdit[] {
   // The bones and the lids over the soft base (D570–D572).
   const out: SculptEdit[] = structureEdits(SK, EYE, H, s, STRUCTURE, lod);
-  // The ears as leaf blades of real thickness (D574); LOD1's 1 cm cell holds a plain one no
-  // thinner than itself, unnotched.
-  out.push(
-    ...earGraft(SK, lod === 0 ? GRAFT : { ...GRAFT, thick: 0.011, simple: true, notches: [] }),
-  );
+  // The ears as leaf blades of real thickness (D574); LOD1's cell holds none: built (far-ear.ts).
+  out.push(...(lod === 0 ? earGraft(SK, GRAFT) : [earCut(SK, GRAFT)]));
   // Grin: cheeks bunched up at the mouth corners.
   out.push(
     ball(
@@ -90,8 +87,7 @@ export function grinLine(): V[] {
 /** The lips as rolls of flesh along the slit (on the base they are a cut in a flat muzzle: a
  *  slot, D576): an upper lip standing over the teeth's roots, a lower lip set back under their
  *  tips (the receding jaw), both tapering into the corners, lip-coloured; the dark gap of the
- *  mouth between them; and the mentolabial hollow under the lower lip that turns the chin into a
- *  form of its own. */
+ *  mouth between them. */
 export function lipEdits(): SculptEdit[] {
   const line = grinLine();
   const n = line.length;
@@ -102,6 +98,17 @@ export function lipEdits(): SculptEdit[] {
     });
   const brush = { blend: 0.008 * H, color: C.lips } as const;
   return [
+    // The flesh the lower lip stands on, down to the receding chin: without it the lip overhung the
+    // chin by 8 mm, a corner no cell holds, and its edge was a torn pale line.
+    ...[
+      [-0.032, -0.056],
+      [-0.052, -0.08],
+    ].map(([dx = 0, dz = 0]) =>
+      chain(roll(dx, dz).slice(2), taper(n - 2, 0.007 * H, 0.015 * H), {
+        blend: 0.035 * H,
+        color: C.skin,
+      }),
+    ),
     chain(roll(0.002, 0.028), taper(n, 0.005 * H, 0.011 * H), brush),
     chain(roll(-0.008, -0.036), taper(n, 0.005 * H, 0.012 * H), brush),
     // The mouth itself: a dark gap between the lips, behind the teeth (they stand in a jaw,
@@ -117,11 +124,6 @@ export function lipEdits(): SculptEdit[] {
         blend: 0.003 * H,
         color: C.mouth,
       }),
-    ),
-    ell(
-      [SK.stomion[0] - 0.024 * H, 0, SK.stomion[2] - 0.052 * H],
-      [0.02 * H, Math.abs(SK.cheilion[1]) * 0.55, 0.014 * H],
-      { op: 'subtract', blend: 0.014 * H, mirror: false },
     ),
   ];
 }
@@ -165,6 +167,8 @@ const CROOKED: ReadonlyArray<readonly [number, number, number, number]> = [
 export function goblinTeeth(lod: number): Mesh {
   const line = grinLine();
   const seg = lod === 0 ? 7 : 3;
+  // (LOD1's skin has no lips to root them in: they stand on its face, over the drawn line.)
+  const root = lod === 0 ? -0.022 : 0.004;
   const out: Mesh[] = [];
   for (const side of [1, -1] as const)
     for (let i = 0; i < line.length - 1; i++) {
@@ -174,7 +178,7 @@ export function goblinTeeth(lod: number): Mesh {
       const k = i === 0 ? 0.6 : 1;
       out.push(
         tooth(
-          [p[0] - 0.022 * H, p[1] * side, p[2] + 0.012 * H],
+          [p[0] + root * H, p[1] * side, p[2] + 0.012 * H],
           norm([0.45, j[1] * side * 0.4, -1]),
           0.04 * H * k * j[0],
           0.013 * H * k * j[2],

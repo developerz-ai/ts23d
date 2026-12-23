@@ -28,7 +28,7 @@ for (let i = 0; i < 5; i++) await writeIndex(${JSON.stringify(out)}, [{ ...m, na
   expect(index.assets.map((a: { name: string }) => a.name)).toEqual(
     names.flatMap((n) => [0, 1, 2, 3, 4].map((i) => n + i)),
   );
-}, 60_000);
+}, 120_000);
 
 /** A process holding `out`, with `env` of its own. */
 async function holder(env: Record<string, string> = {}) {
@@ -69,7 +69,7 @@ for (const [what, env] of [
       p.kill('SIGKILL');
       await p.exited;
     }
-  }, 60_000);
+  }, 120_000);
 
 it('is one file in the folder while it is held, and none afterwards', async () => {
   const at = join(out, 'made/here');

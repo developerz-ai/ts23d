@@ -43,6 +43,22 @@ describe('type_specimen', () => {
     expect(walls(2)).toBe(0);
   });
 
+  // Rain drawn as near-black bars with straight sides and square ends: slots cut in the board.
+  it('has no black bars under the hood', () => {
+    for (const lod of [0, 1] as const) {
+      const greens: number[] = [];
+      for (const { mesh } of compiled(type_specimen, lod).parts)
+        for (let v = 0; mesh && v < mesh.positions.length / 3; v++) {
+          const [x = 0, , z = 0] = mesh.positions.slice(v * 3, v * 3 + 3);
+          // On the face of the boards (0.1 m) and up to a millimetre before it, in its top 30 cm.
+          if (x > 0.0999 && x < 0.1012 && z > 2.4 && z < 2.7 && (mesh.normals[v * 3] ?? 0) > 0.9)
+            greens.push(mesh.colors[v * 3 + 1] ?? 0);
+        }
+      expect([lod, greens.length > 20]).toEqual([lod, true]);
+      expect([lod, Math.min(...greens) > 0.1]).toEqual([lod, true]);
+    }
+  });
+
   it('keeps both columns at LOD2: cream bars on the left, brass on the right', () => {
     const m = board(2);
     const side = { left: new Set<string>(), right: new Set<string>() };

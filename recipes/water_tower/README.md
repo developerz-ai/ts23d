@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.68k / 3.32k / 606 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
+| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.8k / 3.34k / 618 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -58,13 +58,16 @@ period type Berg describes).
   into runs with their own tone; two courses a row at LOD1, three rows a side at LOD2
   from a denser strip, six or seven whole courses each, so the courses keep their size. One strip band
   over a whole side had pulled the shingles into wedges running to the apex.
+- The core's boards stand at every LOD, at LOD2 one band of them to a facet at an even scale (tested).
 - The roof stays **six-sided** and the core stays **10 ft**: both are what NRHP 93000843 §7
   records ("six-sided" roof, 10 ft × 14 ft core). A reviewer asked for an eight-sided roof and a
   slimmer core; that would contradict the nomination, so the sourced numbers win. The core is
   silvered board-and-batten (the trestle's weathered fir, battens in their own part
   `housing_battens` so the measured 10 ft is the boarding), so it reads as the timber housing
   round the outlet pipe rather than a second tub.
-- Hoops: eight heavy half-round hoops (five at LOD1, three flat iron bands at LOD2), spaced closer
+- The ladder stands at the middle of a roof side, 7 cm clear of the eave, and runs 0.9 m past it with a rail down
+  to the shingles on either hand, under the hatch (tested; under a corner of the hexagon it ended below the eave).
+- Hoops: eight heavy half-round hoops (five at LOD1, four flat iron bands at LOD2), spaced closer
   toward the bottom; the staves' tones lead.
 - Wear tells the water story: the chime course soaked dark and green, weeps down single staves,
   dark runs from under the eave, a heavy run under the outlet, drips staining the joists, cap ring and post heads, moss on the
@@ -74,7 +77,7 @@ period type Berg describes).
   plates with square nuts at every post head, square-nut brace bolts, a wall plate under the
   rafters. LOD1 keeps the gauge board, target and pulley; LOD2 keeps the X bracing as one board
   quad per brace and the gauge board as one quad.
-- Triangles: 7.7k / 3.3k / 606 (budget 7.9k / 3.35k / 620).
+- Triangles: 7.8k / 3.3k / 618 (budget 7.9k / 3.35k / 620).
 
 ## Open questions
 - The current Beaumont trestle (heavy timbers, concrete footings) is a 20th-century replacement; the

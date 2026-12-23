@@ -81,7 +81,9 @@ describe('ore crystals', () => {
         const rock = part(a, lod, 'rock');
         const m = part(a, lod, 'ore_crystals');
         const all = pieces(m);
-        expect(all.length).toBe(4 * ([11, 5, 2][lod] ?? 0));
+        // Near by, the ones of which only the tip would show are left out (stance.test.ts): a quarter at most.
+        const drawn = 4 * ([11, 5, 4][lod] ?? 0);
+        expect(all.length).toBeWithin(lod === 2 ? drawn : 0.75 * drawn, drawn + 1);
         for (const vs of all) {
           // The root ring: the crystal's darkest vertices. (Only its middle was looked at: a wide ring
           // can lie clear of a round rock with its middle inside.)

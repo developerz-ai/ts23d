@@ -5,13 +5,13 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.9k / 13.3k / 3.26k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.6k / 13.5k / 3.27k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
 A sly, scrawny goblin tinker: **huge notched leaf ears** held out sideways, a **long hooked nose**,
 a **wide grin of small pointed teeth**, **big amber eyes under heavy drooping lids**, a **worried
-creased brow**, **warts**, **pale wisps of hair** off a big dome; a **skinny but muscled neck**
+creased brow**, **warts**, **a few pale locks combed over** a big dome; a **skinny but muscled neck**
 (sternocleidomastoids, windpipe) on **bony
 shoulders** in a **linen shirt**, an open **leather vest** and a **knotted red
 scarf** — cut as a collectible bust on a turned plinth.
@@ -43,8 +43,8 @@ above records the earlier primitive head.
 flat bony chest, the body sat 2.2 cm higher under the head, `LT`), `features.ts` (the `teeth` part,
 LOD0/1: small pointed upper teeth each its own length, lean and stain hanging over the lower lip,
 and two short lower fangs — small curved tusks, the lower lip swollen round their bases — rising
-in front of the upper lip: the underbite; sculpted cones finer than the head cell had vanished, worried brow creases, six warts each its own size, the lips as rolls round the mouth's dark gap (D576), the ears' leaves,
-the far LOD's ear blades), `hair.ts` (wisps), `outfit.ts` (the clothes) and
+in front of the upper lip: the underbite; sculpted cones finer than the head cell had vanished, worried brow creases, six warts each its own size, the lips as rolls round the mouth's dark gap (D576), the lower one on flesh that runs down into the receding chin, the ears' leaves,
+the far LOD's ear blades), `hair.ts` (the comb-over), `outfit.ts` (the clothes) and
 `creases.ts` (the intended folds as ≤ 3 cm regions from the same geometry) on the shared bust
 library `../_lib/bust/`. Eye `socket` joints as on every bust.
 
@@ -71,9 +71,9 @@ Triangle counts: the preview above. Budgets: `goblin_head.ts`. Head cells: `cell
 
 | LOD | What changes |
 |---|---|
-| 0 | the full head, finer round the eyes, ears and mouth; strand cards for the wisps, laid on the dome; only the tufts behind the ears stand off; whipped edges |
-| 1 | a coarser head with a finer box over the face; the lacing and toggles stay, the whipping goes; a few hair cards |
-| 2 | the ears as tapered blades its cell can hold (`farEars`); clothes on coarse grids, no lacing; the crown wisps and ear tufts as a few wide cards |
+| 0 | the full head, finer round the eyes, ears and mouth; strand cards for the locks combed over the dome from the left; only the tufts behind the ears stand off; whipped edges |
+| 1 | a coarser head with a finer box over the face; the lacing and toggles stay, the whipping goes; a few hair cards; the ears built as notched leaves, four small teeth and the fangs over a drawn mouth, the upper lids drawn (`../_lib/bust/mid-ink.ts`) |
+| 2 | the ears as tapered blades its cell can hold (`farEars`); clothes on coarse grids, no lacing; the comb-over and ear tufts as a few wide cards |
 
 ## Palette (sRGB)
 | Role | Hex |
@@ -85,7 +85,7 @@ Triangle counts: the preview above. Budgets: `goblin_head.ts`. Head cells: `cell
 | shirt / vest / scarf / twine / horn | `#9e9785` / `#654630` / `#a23529` / `#bcac8b` / `#cebf9e` |
 
 ## Known gaps
-The skin's detail is the shared tiling pore strips (`pores: true`: true-scale pores and micro-relief, clear skin off the nose and cheeks (D520); matte cheeks, a glossier T-zone, fine thin skin and lines round the eyes, wet lips) under one olive `skin`
+The skin's detail is the shared tiling pore strips (`pores: true`: true-scale pores and micro-relief, clear skin off the nose and cheeks (D520); matte cheeks, a glossier T-zone, fine thin skin and lines round the eyes; dry lips, `dryLips`: wet, the folds at the mouth's corners were white threads) under one olive `skin`
 finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the hero is a portrait camera (`../_lib/bust/hero.ts`); the neck is the
 base mesh's and stays straight (the stoop is carried by the raised shoulders and the hump); the
 mouth's grin is the base's parted lips widened ×1.6, not a re-sculpted smile.

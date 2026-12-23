@@ -25,6 +25,8 @@ export function faceCreases(b: FaceBust): IntendedCrease[] {
   const R = (k: keyof typeof LEFT): Vec3 => up(head.map(mirrorY(LEFT[k])));
   const M = (k: keyof typeof MIDLINE): Vec3 => up(head.map(MIDLINE[k]));
   const s = head.scale;
+  // (The lids wrap the ball: their folds are as large as it is.)
+  const lid = 0.012 * Math.max(1, head.sizeAt(LEFT.eye) / s);
   const out: IntendedCrease[] = [];
   const fold = (name: string, part: string, pts: Vec3[], r: number, why: string): void => {
     out.push(...creaseCurve(name, part, pts, r * s, why));
@@ -37,14 +39,14 @@ export function faceCreases(b: FaceBust): IntendedCrease[] {
       `lid_upper_${side}`,
       'skin',
       [P('endocanthion'), P('upperLid'), P('exocanthion')],
-      0.012,
+      lid,
       'upper lid margin over the eyeball',
     );
     fold(
       `lid_lower_${side}`,
       'skin',
       [P('endocanthion'), P('lowerLid'), P('exocanthion')],
-      0.012,
+      lid,
       'lower lid margin',
     );
     fold(

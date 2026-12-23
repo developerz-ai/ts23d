@@ -1,13 +1,36 @@
 // The block's own strips: square concrete sidewalk flags (1.5 m, NYC DOT standard 5 ft) instead
 // of the stretched concrete strip, and the house brick and brownstone bonds painted over a 2.7 m
-// band, so side walls, rear walls and LOD1 take a third of the bands (and triangles) without
-// stretching the courses. Same painters and params as the house rows: the far bond keeps the
-// near one's mean value, so the wall does not change tone at the LOD switch.
+// band, so side walls near by and the street faces at LOD1 take a third of the bands (and triangles)
+// without stretching the courses; from further off `FAR_WALL`, lying courses alone. Same painters and params
+// as the house rows, and one mean value for all: the wall does not change tone at the LOD switch.
 
-import { defineMaterial, tex } from '@developerz.ai/ts23d';
+import {
+  DEFAULT_SHEET,
+  defineMaterial,
+  type Mesh,
+  type StripId,
+  stripRect,
+  tex,
+  type Vec3,
+} from '@developerz.ai/ts23d';
+import { hash, smooth, Tile } from '../_lib/surface/noise.ts';
+import { MARGIN } from '../_lib/surface/sheet-map.ts';
+import { sheetRow } from '../_lib/surface/sheet-row.ts';
 
 /** One band of the far bonds, metres: a 3.2 m storey takes about one band. */
 export const FAR_BAND = 2.7;
+/** About how tall a band of a far wall is, metres. */
+export const FAR_ROW = 2.5 * FAR_BAND;
+
+/** Stucco in tall bands, on the plain strip: its colour with the pits of its concrete in it. On the
+ *  concrete strip, a metre high, they were as large as windows. */
+export const stuccoFar = (c: Vec3): Vec3 => [c[0] * 0.66, c[1] * 0.66, c[2] * 0.66];
+
+/** Bands a far wall `h` metres high is cut into: `open` ones as many as keep the courses' height, those
+ *  against a neighbour one. */
+export const farRows = (h: number, open: boolean): number =>
+  open ? Math.max(1, Math.ceil(h / FAR_ROW - 0.2)) : 1;
+
 /** One band of the sidewalk strip: two flags. */
 export const SIDEWALK_BAND = 3;
 
@@ -102,3 +125,134 @@ export const STREET_ASPHALT = defineMaterial({
   description:
     'NYC street asphalt: worn binder, utility-cut patches in their own greys, oil blots.',
 });
+
+/** Of a bay the window takes this much, and of a storey; under it and over it `SURROUND` of a storey is
+ *  painted too, for its sill and its lintel. */
+export const PANE = { wide: 0.48, high: 0.56, foot: 0.26 } as const;
+export const SURROUND = 0.06;
+/** Bays before the painted row comes back, and the metres of strip one takes. */
+const BAYS = 8;
+export const BAY = 0.5;
+/** Tone of the wall between two windows: `WALL_MEAN` of white, the mean of the brick bond, so that a pier
+ *  has the colour of the wall over it. */
+const WALL = 0.8;
+const WALL_MEAN = 0.657;
+const STONE_MEAN = 0.619;
+const PLAIN_MEAN = 0.93;
+
+const masonry = new Tile(27, FAR_ROW);
+
+/**
+ * Masonry too far off to count its bricks: lying courses, each its own tone, under lying bands of soot and rain.
+ * The bond itself has 36 courses to a band and a strip 32 rows of texels: none of its bed joints was left,
+ * only the upright ones, and a wall showed bricks on end.
+ */
+export const FAR_WALL = sheetRow({
+  id: 'city_wall_far',
+  row: 13,
+  span: 27,
+  band: FAR_ROW,
+  depth: 0.004,
+  ramp: [
+    [0, '#8f8f8f'],
+    [0.5, '#d4d4d4'],
+    [1, '#ffffff'],
+  ],
+  stains: ['#4a4540', '#000000'],
+  description:
+    'A brick or stone wall from afar: lying courses and weather (vertex colour = the wall).',
+  at: (x, y) => {
+    const course = Math.floor((y / FAR_ROW) * 16);
+    const own = hash(course, 1, 61) - 0.5;
+    const laid = masonry.fbm(x, y, 3.4, 0.42, 62, 2);
+    const rain = masonry.fbm(x, y, 9, 1.7, 63, 2);
+    return {
+      h: 0.5 + 0.2 * own,
+      tone: 0.515 + 0.25 * own + 0.25 * laid + 0.25 * rain,
+      a: 0,
+      b: 0,
+      rough: 0.88,
+    };
+  },
+});
+
+/** Vertex colour that gives `FAR_WALL` the mean colour of a wall of `wall` in the bond of `strip`. */
+export const farMasonry = (wall: Vec3, strip: StripId): Vec3 => {
+  const k = strip === FAR_STONE ? STONE_MEAN / WALL_MEAN : 1;
+  return [wall[0] * k, wall[1] * k, wall[2] * k];
+};
+
+/**
+ * A row of windows for walls seen from afar, a quad to a storey: pane, frame, sill, lintel and the pier to
+ * the next, in the wall's vertex colour. One dark band to a storey was as cheap and made offices of tenements.
+ */
+export const FAR_WINDOWS = sheetRow({
+  id: 'city_windows_far',
+  row: 5,
+  span: BAYS * BAY,
+  band: 1,
+  depth: 0.004,
+  ramp: [
+    [0, '#101316'],
+    [0.4, '#5b5a55'],
+    [WALL, '#d4d4d4'],
+    [1, '#ffffff'],
+  ],
+  stains: ['#000000', '#000000'],
+  description:
+    'A far storey: eight sash windows and the wall between them (vertex colour = the wall).',
+  at: (x, y) => {
+    const bay = Math.floor(x / BAY);
+    const across = Math.abs(x / BAY - bay - 0.5);
+    const tall = PANE.high + 2 * SURROUND;
+    const up = (y * tall - SURROUND) / PANE.high;
+    const half = PANE.wide / 2;
+    const flat = { a: 0, b: 0 };
+    if (across > half + 0.03) return { ...flat, h: 0.6, tone: WALL, rough: 0.88 };
+    // Stone over and under, a little wider than the window.
+    if (up > 1 || up < 0)
+      return up > 1.09 || up < -0.07
+        ? { ...flat, h: 0.6, tone: WALL, rough: 0.88 }
+        : { ...flat, h: 1, tone: 0.93, rough: 0.8 };
+    if (across > half) return { ...flat, h: 0.6, tone: WALL, rough: 0.88 };
+    const frame = across > half - 0.035 || up > 0.965 || up < 0.04 || Math.abs(up - 0.5) < 0.02;
+    if (frame) return { ...flat, h: 0.45, tone: 0.95, rough: 0.6 };
+    // Behind some panes a blind is down, further in one than in the next.
+    const blind = hash(bay, 3, 61) < 0.55 ? 1 : 1 - 0.75 * hash(bay, 4, 61);
+    return { ...flat, h: 0, tone: 0.34 * smooth(blind - 0.01, blind + 0.01, up), rough: 0.22 };
+  },
+});
+
+/** `row`, one quad of `FAR_WINDOWS`, with a painted window to each of its `count` bays, from `first` on. */
+export function glazed(row: Mesh, count: number, first: number): Mesh {
+  const { u0, u1, v0, v1 } = stripRect(FAR_WINDOWS);
+  const across = row.uvs.filter((_, i) => i % 2 === 0);
+  const up = row.uvs.filter((_, i) => i % 2 === 1);
+  const [a, b] = [Math.min(...across), Math.max(...across)];
+  const [c, d] = [Math.min(...up), Math.max(...up)];
+  const margin = MARGIN * (v1 - v0);
+  return {
+    ...row,
+    uvs: row.uvs.map((x, i) =>
+      i % 2 === 0
+        ? u0 + (((first % BAYS) + ((x - a) / (b - a)) * count) / BAYS) * (u1 - u0)
+        : v0 + margin + ((x - c) / (d - c)) * (v1 - v0 - 2 * margin),
+    ),
+  };
+}
+
+/** Vertex colour that gives the piers of `FAR_WINDOWS` the mean colour of a wall of `wall` on `strip`. */
+export const farWall = (wall: Vec3, strip: StripId): Vec3 => {
+  const mean =
+    strip === 'concrete' ? 0.66 * PLAIN_MEAN : strip === FAR_STONE ? STONE_MEAN : WALL_MEAN;
+  const k = mean / WALL_MEAN;
+  return [wall[0] * k, wall[1] * k, wall[2] * k];
+};
+
+/** How a far strip is mapped at true scale: metres to its band, and a course of its bond. */
+export const bondOf = (strip: StripId): { band: number; course: number } =>
+  strip === FAR_STONE
+    ? { band: FAR_BAND, course: 0.22 }
+    : strip === FAR_BRICK
+      ? { band: FAR_BAND, course: 0.075 }
+      : { band: DEFAULT_SHEET.strips[strip]?.scaleMetres ?? 1, course: 0.1 };

@@ -1,77 +1,79 @@
 {
   "asset": "rts_barracks_foundation_damaged",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The broken corner, toppled legs and rubble along the front change the outline; still low from the side.",
+      "reason": "The broken corner, the fallen legs and the rubble change the outline of the site. It stays low from the side, where the metric misses with 0.82.",
       "fixes": [
-        "a standing splintered post"
+        "one standing, splintered post at the broken corner"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Blocks and pallets keep their size when thrown about; the rubble lies in one row as if laid there.",
+      "reason": "Blocks and pallets keep their size when thrown about, and the largest slab pieces fit the hole they left.",
       "fixes": [
-        "throw stones on to the slab and further out"
+        "throw a few stones on to the slab and further out"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The torn tarp and tipped pallet lie on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png); split stone, burnt beams and slab read apart.",
+      "reason": "Split pale stone, burnt beams, dark slab core and red cloth read apart on the worn earth (hero.png).",
       "fixes": [
         "scorch on the earth round the broken corner"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Tilted slab pieces with pale fractures, a tipped pallet and a crumpled tarp; the soil heaps are single lumps with carved lines.",
+      "score": 6.8,
+      "reason": "The core of the slab is a dark cobble pattern without depth, and the tarps beside the hole hang whole and stiff as if nothing had happened (raking_detail.png). They fall over their stacks properly now, and tilted slab pieces, a tipped pallet and a torn tarp tell the event.",
       "fixes": [
-        "broken clods on the heaps"
+        "a stepped, broken edge along the slab instead of a flat dark face",
+        "one tarp torn open and hanging"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "One can tell where the shell fell, but the floor beside the crater is swept clean.",
+      "reason": "One can tell where the shell fell. A step beside the hole the floor is swept clean.",
       "fixes": [
-        "grit and cracks running in from the broken corner"
+        "cracks and grit that run in from the broken corner"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the bite, tarp, pallets and rim; the front rubble shrinks to two boxes.",
+      "score": 6.3,
+      "reason": "The tarp on the ground is one red cloth at LOD1 now, and no block sticks out through the hanging ones (lods.png). At LOD1 half of the stones on the slab are gone, which bares the red chevron, and at LOD2 the rubble becomes smooth mounds with a box in them. The hole, the steps and the rim hold; the outline misses from the side.",
       "fixes": [
-        "four far blocks in two groups"
+        "keep the largest near stones at LOD1",
+        "four hard-edged far blocks instead of the mounds"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 12.4k / 3.27k / 782, inside the band.",
+      "reason": "No QA findings at 12,369 / 3,146 / 774 triangles.",
       "fixes": [
-        "a second torn board by the pallet"
+        "move far triangles from the mounds to blocks"
       ]
     }
   },
   "renders": {
-    "hero.png": "243268966a9f31f64f6797def8615d34053fa3b74c9130fef7404bf34ca95e2e",
-    "sheet.png": "f298b84d85eb1d565ae70c9277af5e1565d682234730460a7116dc72aa13ff1a",
-    "raking.png": "ea9c041d3537e624da336456d8c5e1fde4d3ca1550d2298a3ec1ed9c6b6863b7",
-    "raking_detail.png": "4823b9e13e5509f92d7e86e50b4a3f978d7164d9394f0ba4027b40c211cc3a9e",
-    "lods.png": "2cdecd2c0f22c8ffe7f02cf3ab91f6fdea2b0261c8d61289cc292b21546c098b",
-    "silhouette.png": "3629d33485f8929f7163a18164100e0d28f2b5808d7dfb01fa2c793269cc4d0c",
-    "value.png": "4e8b3310f7897a6d0470be12b7be6472aec8f21fc3676e4f75c56bbe043dea0b",
-    "detail.png": "d9dd9fea9a472400660591f510f9f99ca87d0e4b96a42c5a0b73e6494891e523"
+    "hero.png": "9cec9b7e08d94b44250b23d34763b1a7099059bce7d10f4ab6883c646ae2b953",
+    "sheet.png": "6904eeb91581ce21d4ab239f6bdc83c76a96b1d3d95007f8b22a840faa4eeb44",
+    "raking.png": "e73420bb6fbc44a065b95461b8cee8061545c439fa3797b68def6c4136ae7820",
+    "raking_detail.png": "2ccc78be127761b541c714997ab423a2ba31393663fa89f3a230c782105353d6",
+    "lods.png": "eb4caff4f97ae20fc83124e6a276a3d8ecd547b5be68a12ac75558abbe6da17a",
+    "silhouette.png": "34e6481e509e81b12ea400b1189771ba0edb99b21f74fbeac46c8b5f0793d5ea",
+    "value.png": "177eeb88d98b9e537c80f7410c2d6fcb51832953412afa4e04f43d871f477693",
+    "detail.png": "c34f921cc27cea8bebbbc5617f4975d045d2f24277b739d08cdf831c74af13f7"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.905
+        "iou": 0.915
       },
       {
         "view": "side",
-        "iou": 0.82
+        "iou": 0.818
       },
       {
         "view": "3/4",
@@ -79,37 +81,37 @@
       }
     ],
     "focal": {
-      "peakPart": "tarps",
+      "peakPart": "materials",
       "peak": [
-        284,
-        331
+        489,
+        244
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "apron",
-          "share": 0.306
+          "share": 0.344
         },
         {
           "part": "tarps",
-          "share": 0.203
+          "share": 0.183
         },
         {
           "part": "debris",
-          "share": 0.132
+          "share": 0.112
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.465,
-      "spread": 0.696,
+      "share": 0.479,
+      "spread": 0.697,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.164,
-      "straightShare": 0.681,
+      "acuteShare": 0.186,
+      "straightShare": 0.684,
       "taper": 0.788,
       "shape": "stable"
     }

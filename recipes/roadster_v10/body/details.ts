@@ -545,9 +545,12 @@ export function rearPlate(S: Surface, lod: Lod): Mesh {
   if (lod === 2) return merge([]);
   const s = -2.32;
   const p = S.row(s)(8.1);
-  const c: Vec3 = [p[0] - 0.006, 0, p[2]];
+  // LOD1's black valance stands 16 mm off the skin: the plate goes out with it, on a frame that reaches in.
+  const out = lod === 0 ? 0 : 0.022;
+  const c: Vec3 = [p[0] - 0.006 - out, 0, p[2]];
+  const inner = c[0] + out / 2;
   const parts: Mesh[] = [
-    beamBetween([c[0], -0.27, c[2]], [c[0], 0.27, c[2]], 0.014, 0.135, C.black),
+    beamBetween([inner, -0.27, c[2]], [inner, 0.27, c[2]], 0.014 + out, 0.135, C.black),
     beamBetween(
       [c[0] - 0.006, -0.255, c[2]],
       [c[0] - 0.006, 0.255, c[2]],
@@ -637,7 +640,10 @@ export function doorJambs(S: Surface, lod: Lod): Mesh {
     const us =
       lod === 0
         ? Array.from({ length: 9 }, (_, j) => u0 + ((U.lower - u0) * j) / 8)
-        : [u0, ...(lod === 1 ? [U.creaseIn] : []), U.shoulder, U.side, U.lower];
+        : lod === 1
+          ? [u0, U.creaseIn, U.shoulder, U.side, U.lower]
+          : // Not at the side's bulge, which the far door cuts off: there it stood 4 cm out of the skin.
+            [u0, U.shoulder, U.lower];
     for (const u of us) {
       // Coarse panels have no turned edge to stop against: the jamb runs up to the skin.
       const p = sub(S.row(s)(u), mul(normalAt(S, s, u), lod === 0 ? 0.013 : 0.002));
@@ -660,7 +666,9 @@ export function doorJambs(S: Surface, lod: Lod): Mesh {
 /** Black rear valance over the tail's lower skin, and the black band joining the lamps (left). */
 export function rearBlackout(S: Surface, lod: Lod): Mesh {
   const step = [0.04, 0.1, 0.24][lod] ?? 0.24;
-  const lift = [0.003, 0.008, 0.02][lod] ?? 0.02;
+  // Over the corners of the skin beneath, whose own chords fall between these: 8 mm at LOD1 let the red
+  // through in flecks.
+  const lift = [0.003, 0.016, 0.02][lod] ?? 0.02;
   const sEnd = sAtX(-1.9, 7);
   const valance = patch(S, {
     s0: S_MIN_TAIL,
@@ -685,7 +693,8 @@ export function rearBlackout(S: Surface, lod: Lod): Mesh {
     color: C.black,
     strip: 'plastic',
     thickness: 0,
-    lift,
+    // Beside the lamps it stays low, or its ends stand out round them.
+    lift: [0.003, 0.008, 0.02][lod] ?? 0.02,
   });
   // Far, the valance's corner hangs below the quarter, where one sees it from behind.
   return merge([lod === 2 ? backed(valance) : valance, band]);

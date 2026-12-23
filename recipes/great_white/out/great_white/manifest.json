@@ -21,9 +21,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    65510,
+    65830,
     12886,
-    740
+    780
   ],
   "drawCalls": [
     1,
@@ -212,9 +212,9 @@
   "hitboxes": [
     {
       "bone": "spine_0",
-      "radius": 0.193124,
-      "height": 0.061934,
-      "coverage": 0.9695
+      "radius": 0.19348,
+      "height": 0.061578,
+      "coverage": 0.9753
     },
     {
       "bone": "spine_1",

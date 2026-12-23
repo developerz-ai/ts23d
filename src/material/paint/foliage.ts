@@ -6,6 +6,7 @@ import type { Canvas } from './canvas.ts';
 import { paintBirch, paintBroadleaf, paintMaple, paintMapleAutumn } from './foliage-broad.ts';
 import { paintAcacia, paintPalm, paintWillow } from './foliage-compound.ts';
 import { paintNeedles, paintReeds, paintSpruce, paintSpruceSnow } from './foliage-conifer.ts';
+import { paintSpray } from './foliage-spray.ts';
 
 export const FOLIAGE_PAINTERS: Readonly<Record<FoliageCellId, (c: Canvas, seed: number) => void>> =
   {
@@ -20,4 +21,5 @@ export const FOLIAGE_PAINTERS: Readonly<Record<FoliageCellId, (c: Canvas, seed: 
     foliage_willow: paintWillow,
     foliage_reeds: paintReeds,
     foliage_needles: paintNeedles,
+    foliage_spray: paintSpray,
   };

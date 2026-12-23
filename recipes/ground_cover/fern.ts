@@ -1,7 +1,8 @@
 // Male fern (Dryopteris filix-mas): one crown of fronds in a shuttlecock, the outer ones arching
 // over to the ground, each narrowing to both ends. LOD0 hangs every pinna as its own cut card on
 // a bent rachis; LOD1 folds a painted half-frond down each side of a bent spine; LOD2 keeps
-// six fronds (five of the young fern's eight) at six triangles each. Croziers (unrolled young fronds) stand in the middle.
+// six fronds (five of the young fern's eight) at six triangles each, and the fallen one at two.
+// Croziers (unrolled young fronds) stand in the middle. How fronds grow and age: frond.ts.
 
 import {
   type BuildContext,
@@ -12,7 +13,18 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { cellUv } from '../_lib/surface/cells.ts';
-import { add, Cards, cross, dot, fitted, lerp, mul, type Rib, settle, sub, unit } from './cards.ts';
+import { add, Cards, cross, dot, fitted, lerp, mul, type Rib, settle, unit } from './cards.ts';
+import {
+  type FernParams,
+  type Frond,
+  GOLDEN,
+  grow,
+  type Spine,
+  STALK,
+  sample,
+  shade,
+  spine,
+} from './frond.ts';
 import {
   BLADE,
   BLADE_CELLS,
@@ -21,98 +33,22 @@ import {
   FROND_PAIRS,
   frondOutline,
   PINNA,
+  PINNA_BROWNED,
   PINNA_CELLS,
+  PINNA_DEAD,
 } from './strips.ts';
 
-export interface FernParams {
-  /** Spread (X, Y) and height, metres. */
-  readonly size: Vec3;
-  readonly fronds: number;
-  /** Longest frond, metres, its blade's full width, and pinna pairs. */
-  readonly frond: number;
-  readonly width: number;
-  readonly pairs: number;
-  /** Turn added from root to tip, degrees: how far the fronds arch over. */
-  readonly arch: number;
-  readonly croziers: number;
-}
-
 type Uv = ReturnType<typeof cellUv>;
-const rad = (d: number): number => (d * Math.PI) / 180;
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-/** Share of a frond that is bare stalk below the lowest pinna. */
-const STALK = 0.13;
 /** The fronds LOD2 keeps: two upright inner ones and the outermost four, which neighbour each other in
  *  golden-angle order and so stand all round the crown (of eight, one is both: five). Drawn wider, for
  *  the ones left out. */
 const FAR_INNER: readonly number[] = [1, 4];
 const FAR_OUTER = 4;
 const FAR_WIDE = 1.35;
-
-interface Frond {
-  readonly yaw: number;
-  readonly length: number;
-  readonly width: number;
-  readonly lean: number;
-  readonly arch: number;
-  readonly sway: number;
-  readonly tint: Vec3;
-  readonly cell: number;
-}
-
-function grow(rng: Rng, p: FernParams): Frond[] {
-  return Array.from({ length: p.fronds }, (_, i): Frond => {
-    const ring = (i + 0.5) / p.fronds;
-    const v = rng.range(0.78, 0.98);
-    const size = (1 - 0.22 * (1 - ring)) * rng.range(0.86, 1);
-    return {
-      yaw: i * GOLDEN + rng.range(-0.2, 0.2),
-      length: p.frond * size,
-      width: p.width * size * rng.range(0.92, 1.05),
-      lean: 9 + 33 * ring + rng.range(-4, 4),
-      arch: p.arch * (0.55 + 0.6 * ring) * rng.range(0.85, 1.15),
-      sway: rng.range(-0.22, 0.22),
-      // The inner fronds are the young, yellower ones.
-      tint: [v * (1 - 0.12 * ring), v, v * (0.9 - 0.1 * ring)],
-      cell: i,
-    };
-  });
-}
-
-interface Spine {
-  readonly at: Vec3;
-  readonly dir: Vec3;
-  readonly side: Vec3;
-}
-/** Point, direction and sideways axis at `n + 1` even steps along a frond's rachis. */
-function spine(f: Frond, n: number): Spine[] {
-  const fine = 24;
-  const out: Spine[] = [];
-  let at: Vec3 = [0.022 * dmath.cos(f.yaw), 0.022 * dmath.sin(f.yaw), 0];
-  const dirAt = (t: number): { dir: Vec3; side: Vec3 } => {
-    const yaw = f.yaw + f.sway * t * t;
-    const a = rad(f.lean + f.arch * dmath.pow(t, 1.5));
-    return {
-      dir: [dmath.sin(a) * dmath.cos(yaw), dmath.sin(a) * dmath.sin(yaw), dmath.cos(a)],
-      side: [-dmath.sin(yaw), dmath.cos(yaw), 0],
-    };
-  };
-  for (let k = 0; k <= fine; k++) {
-    if (k % (fine / n) === 0) out.push({ at, ...dirAt(k / fine) });
-    at = add(at, dirAt((k + 0.5) / fine).dir, f.length / fine);
-  }
-  return out;
-}
-const sample = (s: readonly Spine[], t: number): Spine => {
-  const x = Math.min(s.length - 1.0001, Math.max(0, t * (s.length - 1)));
-  const [a, b] = [s[Math.floor(x)], s[Math.floor(x) + 1]];
-  if (!a || !b) return { at: [0, 0, 0], dir: [0, 0, 1], side: [0, 1, 0] };
-  const f = x - Math.floor(x);
-  const mix = (p: Vec3, q: Vec3): Vec3 => add(p, sub(q, p), f);
-  return { at: mix(a.at, b.at), dir: unit(mix(a.dir, b.dir)), side: unit(mix(a.side, b.side)) };
-};
-/** Light dies toward the crown: fronds shade each other at the foot. */
-const shade = (f: Frond, t: number): Vec3 => mul(f.tint, 0.45 + 0.55 * Math.min(1, t * 1.6));
+/** Turns the frond strip's green to the brown of a dead one. */
+const FALLEN: Vec3 = [1, 0.36, 0.55];
+/** And to the mean of the cells the living pinnae are cut from. */
+const LIVING: Vec3 = [1, 0.95, 0.97];
 
 /** Every pinna on its own card: alternate, tilted forward, drooping a little, twisted to the light. */
 function pinnate(c: Cards, f: Frond, p: FernParams, rng: Rng, uv: Uv): void {
@@ -120,18 +56,25 @@ function pinnate(c: Cards, f: Frond, p: FernParams, rng: Rng, uv: Uv): void {
   for (let k = 0; k < p.pairs; k++) {
     for (const hand of [-1, 1] as const) {
       const a = (k + (hand > 0 ? 0.25 : 0.65)) / p.pairs;
+      const skew = rng.range(-0.08, 0.08);
+      if (f.torn && hand === f.torn[2] && a > f.torn[0] && a < f.torn[1]) continue;
+      // The fallen one has lost every fourth.
+      if (f.dead && (k * 2 + (hand > 0 ? 1 : 0)) % 4 === 3) continue;
       const at = sample(s, STALK + (1 - STALK) * a);
       const reach = (f.width / 2) * frondOutline(a);
       const up = cross(at.dir, at.side);
       const top: Vec3 = up[2] < 0 ? mul(up, -1) : up;
-      const out = unit(
-        add(add(mul(at.side, hand), at.dir, 0.16 + 0.5 * a), top, 0.1 + rng.range(-0.08, 0.08)),
-      );
+      const out = unit(add(add(mul(at.side, hand), at.dir, 0.16 + 0.5 * a), top, 0.1 + skew));
       // Pinnae touch: each is as wide as the space between two, and a little more.
       const wide = Math.min(((1 - STALK) * f.length) / p.pairs, reach * 0.9) * 1.16;
-      const tip = add(at.at, add(mul(out, reach), [0, 0, -reach * 0.1]));
+      const hang = add(at.at, add(mul(out, reach), [0, 0, -reach * 0.1]));
+      const tip: Vec3 = f.dead ? [hang[0], hang[1], Math.max(0.006, hang[2])] : hang;
       const half = mul(unit(add(at.dir, out, -dot(at.dir, out))), wide / 2);
-      const n = f.cell * 5 + k * 3 + (hand > 0 ? 1 : 0);
+      const n = f.dead
+        ? PINNA_DEAD
+        : a > (f.browned ?? 2)
+          ? PINNA_BROWNED
+          : (f.cell * 5 + k * 3 + (hand > 0 ? 1 : 0)) % PINNA_BROWNED;
       const tone = shade(f, STALK + (1 - STALK) * a);
       c.leaf({
         root: at.at,
@@ -145,6 +88,14 @@ function pinnate(c: Cards, f: Frond, p: FernParams, rng: Rng, uv: Uv): void {
     }
   }
 }
+
+/** The far fronds' tone: the painted strip is all green, so what browned near is tinted here. */
+const aged = (f: Frond, t: number, blade: number): Vec3 => {
+  const tone = shade(f, t);
+  if (f.dead) return tone;
+  const by = blade > (f.browned ?? 2) ? FALLEN : LIVING;
+  return [tone[0] * by[0], tone[1] * by[1], tone[2] * by[2]];
+};
 
 /**
  * Half-frond cards down both sides of the rachis, `n` steps long; `pointed` ends them on the tip
@@ -162,7 +113,7 @@ function folded(c: Cards, f: Frond, n: number, pointed: boolean, uv: Uv): void {
     const rows = s.map((q, k): readonly [number, number] => {
       const t = k / n;
       const put = (p: Vec3, y: number): number =>
-        c.vertex(p, mul(unit(over(q)), side), uv(f.cell, u(t), y), shade(f, t));
+        c.vertex(p, mul(unit(over(q)), side), uv(f.cell, u(t), y), aged(f, t, u(t)));
       return [put(q.at, 0), put(edge(q), 1)];
     });
     for (let k = 0; k < n; k++) {
@@ -274,8 +225,12 @@ export function fern(ctx: BuildContext, p: FernParams): void {
     // The cells painted with as many pinnae as this fern has, or the nearest count.
     const miss = FROND_PAIRS.map((n) => Math.abs(n - p.pairs));
     const cells = miss.flatMap((d, i) => (d === Math.min(...miss) ? [i] : []));
-    const far = (i: number): boolean => FAR_INNER.includes(i) || i >= fronds.length - FAR_OUTER;
-    const kept = lod === 1 ? fronds : fronds.filter((_, i) => far(i));
+    const alive = fronds.filter((f) => !f.dead);
+    const far = (i: number): boolean => FAR_INNER.includes(i) || i >= alive.length - FAR_OUTER;
+    // The strip has no brown frond: the fallen one is the green one's picture, tinted.
+    const kept = fronds
+      .filter((f, i) => lod === 1 || f.dead || far(i))
+      .map((f) => (f.dead ? { ...f, tint: FALLEN } : f));
     for (const f of kept)
       folded(
         c,
@@ -284,7 +239,8 @@ export function fern(ctx: BuildContext, p: FernParams): void {
           width: lod === 1 ? f.width : f.width * FAR_WIDE,
           cell: cells[f.cell % cells.length] ?? 0,
         },
-        lod === 1 ? 4 : 2,
+        // Far off the fallen one lies straight: two triangles.
+        lod === 1 ? 4 : f.dead ? 1 : 2,
         lod === 2,
         uv,
       );

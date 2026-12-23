@@ -5,65 +5,66 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Slate gable, two tall stacks, deep fretted canopy on columns, lamps and name board: an Edwardian country station from any side.",
+      "reason": "Slate gable, two tall stacks, a deep fretted canopy on columns, lamps and a name board: an English country station from any side.",
       "fixes": [
         "the hipped end and lower pitch of the real Toddington roof"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Doors, windows, canopy and platform at human scale; all building sizes are photo estimates.",
+      "reason": "Doors, windows, canopy, benches and platform fit a man's height, and the canopy stops short of the platform edge as it should.",
       "fixes": [
-        "compare the canopy depth with the platform photo"
+        "compare the depth of the canopy with the photo of the platform"
       ]
     },
     "materials": {
       "score": 7.5,
-      "reason": "One red brick with small bricks and joints that hold from ten metres to one, slate courses with moss, corrugated canopy with a glazed band and cream bars, brick arches with radial joints and plain dressed sills.",
+      "reason": "The brick is close to one red all over, from plinth to gable (hero.png, raking_detail.png). Small, uneven bricks, slates that shift from grey to green, corrugated sheets and cream boards are each clear from ten metres to one.",
       "fixes": [
-        "a little more spread between bricks at close range"
+        "a wider spread of tone between single bricks"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Sashes under segmental brick arches, panelled doors, poster boards on the gables and the road side, gutters, brackets, benches, lamps, churns, barrow and a sans TODDINGTON. The gables are bare over the eaves band and the end of the platform is empty.",
+      "score": 7.5,
+      "reason": "The gables and the end of the platform are bare (hero.png). The posters have a title bar, a landscape and lines of text now, and sashes under brick arches, gutters, brackets, benches, lamps, churns and a clean TODDINGTON hold up close.",
       "fixes": [
         "lamp brackets and enamel signs under the canopy",
-        "a vent or date stone in each gable"
+        "a vent or a date stone in the gable"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Damp plinth, soot under eaves and canopy, lichen on the coping, dirt along the edge; brick itself is evenly clean.",
+      "score": 7,
+      "reason": "The walls are evenly clean above a damp foot. Rust runs down two or three of the canopy's sheets and can be seen from the hero view now; soot under the eaves and moss on the slates add age.",
       "fixes": [
-        "white salts and patched pointing on the road side",
-        "rust runs on the corrugated sheets"
+        "pale salt stains and patched joints on the road side",
+        "rust that starts at the bolts of the sheets"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "Far brick, slates in the tone of the near ones, cream boards round the roof, canopy bands and the readable name all hold at true scale; stacks go plain and the sills and sashes of the windows go.",
+      "score": 7.3,
+      "reason": "LOD1 drops the barrow, the churns and the chimney pots at once, and the sashes turn into dark panes without bars (lods.png). At LOD2 windows and doors are dark holes without frames or sills and the glazed strip along the canopy is closed; brick, slates, canopy and the readable name hold at 546 triangles.",
       "fixes": [
-        "keep the cream sills as one quad a window"
+        "barrow and churns as plain boxes at LOD1",
+        "cream sills and frames as one quad for each far window"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 11.3k / 6.0k / 546 in a 60k class, 2 draws.",
+      "reason": "No QA findings at 11,447 / 6,098 / 546 triangles, far below the limit for a building of this size; LOD1 still has more than half of LOD0.",
       "fixes": [
-        "spend some of the unused budget on window arches"
+        "spend part of the unused budget on gables and window arches"
       ]
     }
   },
   "renders": {
-    "hero.png": "d6bd593d6bbda3fd8ccf5a9aeccca95298735d1b5f813bcca344c7b620b1a71a",
-    "sheet.png": "63437604af395ccd6fdf30f472d4f3ccd007553775718cee08ea439b80ade502",
-    "raking.png": "6ef270d235530033222022c2c2193a47c5367b4b78981cecbc8f5e4f5e2b7516",
-    "raking_detail.png": "ea3169b0bdbf47db8d4373903382247cdb9bce52b906b69a13e3c47aa1ba3108",
-    "lods.png": "404e042110256a0686c10135b5636b29ebfa20bebecee397a4f285a83e583c3c",
+    "hero.png": "be90563c27e224d75ac3d475131de6c40376b73fd86d32b893033fcfc39c1729",
+    "sheet.png": "0e423ceddf6277d5cd83eededbfced5c972404443471a889045b8e94002d7d1d",
+    "raking.png": "4bb1ceda76581e6b9bd80d352acf941d530ca9f18d6e94842ceb42abd4310d38",
+    "raking_detail.png": "5ccb9e87f4fdf61f1576fffa8bffd189e99d4bb88bbdd5a8490f11b2c5ee0663",
+    "lods.png": "a5bf3900997f6411cc4e50788786642c47c8b2fb76c7910a726ade41c66b1d95",
     "silhouette.png": "b286a5c2260c367dd357d2bdf824a835e29a2c0cab2e1ffd1e49a5642af2d8ef",
-    "value.png": "668dc295d00e437eb6b6fef6ea9500fa3ecb725f567cb79bea9279ad1cfa8c9a",
-    "detail.png": "751562f3e6d8d948905437e4b0d1f77907f40b3c5b74e88059078fe0f53de2b0"
+    "value.png": "138d9e32bb86d13ed55492a760c225992e7011b6a184dd93d74f41cbc9ae6460",
+    "detail.png": "666b8c241c05fc74a122fa4b3075bcaea4ee91dea877549d35cfc97b84891ab4"
   },
   "metrics": {
     "silhouette": [

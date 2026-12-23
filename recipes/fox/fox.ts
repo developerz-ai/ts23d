@@ -6,6 +6,7 @@
 
 import { CREATURE_MATERIALS, defineMaterial } from '@developerz.ai/ts23d';
 import { citeWikidata } from '@developerz.ai/ts23d/data';
+import { brisket } from '../_lib/creature/brisket.ts';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
 import { FOX, FOX_DATA, REAL } from './spec.ts';
@@ -15,11 +16,13 @@ export { FOX, FOX_DATA, FOX_WILD, REAL };
 
 const FUR = defineMaterial(CREATURE_MATERIALS.fur_neutral);
 
+const marks = limbMarks({ bone: 1.15, hollow: 1, toes: 1.4, waist: 1 });
+
 export const fox = defineWildCreature(
   {
     name: 'fox',
     description:
-      'Adult red fox (Vulpes vulpes) standing alert in winter coat: 0.74 m head and body, 0.42 m brush, 0.425 m at the shoulder, 7.5 kg; the grey wolf’s canid family member, scaled from its skeleton',
+      'Adult red fox (Vulpes vulpes) standing alert in winter coat: 0.72 m head and body, 0.42 m brush, 0.425 m at the shoulder, 7.5 kg; the grey wolf’s canid family member, scaled from its skeleton',
     tags: ['creature', 'animal', 'mammal', 'canid', 'fox', 'family-member', 'sculpt'],
     license: 'CC0-1.0',
     sources: [
@@ -37,7 +40,10 @@ export const fox = defineWildCreature(
       cells: { body: [1.6, 1.1, 1], head: [1.5, 1, 1] },
       // A fox's legs are lean under the stockings: elbow point, carpal pad, patella, the hock's
       // point and Achilles cord, split toes (1 × read as smooth tubes at hero size).
-      body: limbMarks({ bone: 1.15, hollow: 1, toes: 1.4, waist: 1 }),
+      body: (b, lod) => [
+        ...marks(b, lod),
+        ...brisket(b, { point: 0.17, elbow: 0.1, heights: [0.68, 0.46] }),
+      ],
     },
     real: {
       length: 1.2,

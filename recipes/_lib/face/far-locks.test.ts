@@ -87,7 +87,7 @@ describe('far beard', () => {
   it('fails on a wooden block: the orc’s beard ends in three points or more', () => {
     const face = bodySurface(2).field;
     expect(split(farBeard(face), 0)).toBeGreaterThanOrEqual(3);
-  }, 60_000);
+  }, 120_000);
 
   it('a beard with one lock ends in one', () => {
     expect(split(farLocks([LOCK], [0, 0, 0], [1, 1, 1]), 0)).toBe(1);

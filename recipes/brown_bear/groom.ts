@@ -83,7 +83,7 @@ export function bearGroom(
   const leg = hair.rise;
   const sole = (p: Vec3): number => smooth(H * 0.02, H * 0.05, p[2]);
   // The legs' near-black hair has brown hairs in it, or their close cards melt into the hide.
-  const [fine, coarse] = [grizzle(0.28), grizzle(0.6, 41)];
+  const [fine, coarse] = [grizzle(0.2), grizzle(0.6, 41)];
   const brown = (p: Vec3): number =>
     smooth(0.5, 0.8, noise3(p[0] * 210, p[1] * 210, p[2] * 210, 47));
   const grain = (p: Vec3, skin: Vec3): Vec3 =>
@@ -108,6 +108,8 @@ export function bearGroom(
   const outline = farOutline({ height: H, shoulder: fore?.joints[0]?.[0] ?? 0.6, hip: hip[0] });
   const k = lod === 0 ? 1 : 0.2;
   const wide = lod === 0 ? 1 : 1.25;
+  // Of the face LOD1 keeps more: it is what one looks at, and it was bare clay.
+  const face = lod === 0 ? 1 : 0.36;
   if (lod === 2)
     return {
       body: [
@@ -143,19 +145,20 @@ export function bearGroom(
       name: 'undercoat',
       color: grain,
       // (Closer on the feet, where the hair is shortest.)
-      density: (p) => 1250 * k * sole(p) * (1 + 0.35 * smooth(H * 0.2, H * 0.1, p[2])),
+      density: (p) =>
+        3700 * (lod === 0 ? 1 : 0.17) * sole(p) * (1 + 0.35 * smooth(H * 0.2, H * 0.1, p[2])),
       length: (p) => 0.026 + 0.022 * leg(p),
-      // Half its length across: the cards' area is what covers the hide (at 16 mm, and guard hair of
-      // 22, painted skin showed between them on the shoulder and flank).
-      width: 0.024,
-      lift: 0.28,
+      // Many narrow ones in the skin's own brown, one quad each: a third as many of twice the width, pale at
+      // their tips, stood on the smooth hide in tufts, like planted grass.
+      width: lod === 0 ? 0.016 : 0.024,
+      lift: 0.3,
       bend: 0.6,
       droop: 0.03,
       roll: 0.3,
       cells: fur,
-      tone: [0.88, 1.3],
-      sink: 0.003,
-      segments: 2,
+      tone: [0.86, 1.14],
+      sink: 0.002,
+      segments: 1,
     },
     {
       name: 'guard',
@@ -178,7 +181,7 @@ export function bearGroom(
       cells: fur,
       tone: [0.95, 1.28],
       sink: 0.003,
-      segments: lod === 0 ? 3 : 2,
+      segments: 2,
     },
     {
       // The hump: long locks standing off the shoulders, pale-tipped (the "grizzle").
@@ -215,10 +218,10 @@ export function bearGroom(
       name: 'face',
       // Dense enough that the face reads as fur from the hero's distance, not as a tan mask (the
       // lifted cards, `cardLift`, carry the coat's value, so 4 000 reads as 6 000 did; D484).
-      density: (p) => (bare(p) ? 0 : 4000 * k * (1 + 0.8 * ear(p))),
+      density: (p) => (bare(p) ? 0 : 5600 * face * (1 + 0.8 * ear(p))),
       // Velvet on the muzzle, thickening over the forehead and crown.
       length: (p) => (0.022 + 0.03 * smooth(l.lc * 1.05, l.lc * 0.5, p[0])) * (1 - 0.3 * ear(p)),
-      width: 0.0125,
+      width: lod === 0 ? 0.011 : 0.0155,
       lift: 0.34,
       bend: 0.6,
       droop: 0.02,
@@ -226,7 +229,7 @@ export function bearGroom(
       cells: fur,
       tone: [0.9, 1.3],
       sink: 0.0025,
-      segments: 2,
+      segments: 1,
     },
     {
       name: 'ruff',

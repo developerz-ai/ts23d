@@ -1,6 +1,6 @@
 // Station wear as vertex colour, one story per surface: rising damp darkens the brick plinth and
 // the first courses, with soot under the eaves; the canopy soffit is sooted by a century of
-// exhaust, worst at its track edge, its top only streaked; the platform's coping and edge flags grow lichen and carry a dark trodden band.
+// exhaust, worst at its track edge, its top streaked with rust; the platform's coping and edge flags grow lichen and carry a dark trodden band.
 
 import { type Mesh, type Rng, type Vec3, valueNoise } from '@developerz.ai/ts23d';
 import { mix } from '../_lib/finish/wear.ts';
@@ -28,6 +28,7 @@ const DAMP: Vec3 = [0.06, 0.045, 0.035];
 const SOOT: Vec3 = [0.03, 0.028, 0.026];
 const LICHEN: Vec3 = [0.32, 0.34, 0.18];
 const TROD: Vec3 = [0.12, 0.11, 0.1];
+const RUST: Vec3 = [0.23, 0.095, 0.035];
 
 /** Brick walls: rising damp, soot under the eaves. The brick's own tones are in its strip: hashed
  *  onto vertices half a metre apart they drew a checker of dark and light patches. */
@@ -40,13 +41,17 @@ export function brickWear(rng: Rng, o: { floor: number; eave: number }): Shade {
   };
 }
 
-/** Canopy: the soffit and deck edge sooted, heaviest toward the track (+X) edge. */
+/** Canopy: the soffit and deck edge sooted, heaviest toward the track (+X) edge; on top rust runs down
+ *  the sheets that have lost their zinc. */
 export function canopyWear(rng: Rng, o: { wallX: number; edgeX: number }): Shade {
   const blot = valueNoise(rng.fork('canopy'), { scale: 1.5, octaves: 3 });
+  // Runs follow the water down the slope: long in X, a few corrugations wide in Y.
+  const run = valueNoise(rng.fork('rust'), { scale: 0.35, octaves: 2 });
   return (p, n, c) => {
     const t = smooth(o.wallX, o.edgeX, p[0]);
     const under = n[2] < -0.3 ? 1 : n[2] > 0.5 ? 0.35 : 0.6;
-    return mix(c, SOOT, (0.3 + 0.5 * t) * under * (0.7 + 0.3 * blot(p)));
+    const rust = n[2] > 0.5 ? smooth(0.12, 0.5, run([p[0] * 0.03, p[1], 0])) * (0.35 + 0.4 * t) : 0;
+    return mix(mix(c, RUST, rust), SOOT, (0.3 + 0.5 * t) * under * (0.7 + 0.3 * blot(p)));
   };
 }
 

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_soldier** in 3D](https://developerz-ai.github.io/ts23d/rts_soldier/)<br>9.04k / 2.84k / 380 triangles | [![rts_soldier beauty render](out/rts_soldier/hero.png)](out/rts_soldier/hero.png) | [![rts_soldier contact sheet](out/rts_soldier/sheet.png)](out/rts_soldier/sheet.png) |
+| [**▶ rts_soldier** in 3D](https://developerz-ai.github.io/ts23d/rts_soldier/)<br>9.62k / 2.84k / 380 triangles | [![rts_soldier beauty render](out/rts_soldier/hero.png)](out/rts_soldier/hero.png) | [![rts_soldier contact sheet](out/rts_soldier/sheet.png)](out/rts_soldier/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -37,7 +37,9 @@ their valleys (`crease` in `body.ts`), and the sleeve ends in a cuff; trousers b
 boots with a heel, a waist and a toe. Occlusion is baked into every unpainted part at LOD0 and LOD1.
 Wear: brine mud up the boots and shins, salt dust on shoulders and helmet; near (LOD0) the team
 pauldrons and pack flap are chipped to bare steel round their rims (`teamWearOf`, slot
-`TEAM_PAINT_WORN`: that wear keeps its colour in every livery).
+`TEAM_PAINT_WORN`: that wear keeps its colour in every livery), in many small chips along the edges. The helmet has a
+rolled rim, a lapped seam and rivets. Where he
+kneels and leans the greave keels, cuffs and elbow points are scuffed (`scuffs.ts`, `rubs.ts`; tested).
 
 ## Specs
 | Dimension | Value (m) | Source |

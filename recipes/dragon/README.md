@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dragon** in 3D](https://developerz-ai.github.io/ts23d/dragon/)<br>149k / 28k / 3.96k triangles | [![dragon beauty render](out/dragon/hero.png)](out/dragon/hero.png) | [![dragon contact sheet](out/dragon/sheet.png)](out/dragon/sheet.png) |
+| [**▶ dragon** in 3D](https://developerz-ai.github.io/ts23d/dragon/)<br>149k / 28.3k / 3.97k triangles | [![dragon beauty render](out/dragon/hero.png)](out/dragon/hero.png) | [![dragon contact sheet](out/dragon/sheet.png)](out/dragon/sheet.png) |
 <!-- /t3d:preview -->
 
 An ORIGINAL creature in the chunky hand-painted fantasy idiom (MOBA / MMO hero scale): a
@@ -130,7 +130,7 @@ the claws and the dragging tail, a grey ash crust with a ragged edge up the shan
 the knees; five old bites and claw marks healed across the right flank as short slashes at odd
 angles (6 → 8 cm of scale-less skin, 0.2–0.3 m long, half as bright as the hide round it: three
 long parallel rakes read as exposed ribs, and a pale rose as ribbons), a cut across the snout and one down the right of the neck; the right main horn's last half
-snapped off on a slanted break and the left one's tip chipped (its last sixth); the right wing's trailing edge torn in a V
+snapped off on a slanted, splintered and hollow break and the left one whole; three scales of the right shoulder broken off to the paler horn under them, inside the outlines the sheet prints for them (`broken-scales.ts`); the right wing's trailing edge torn in a V
 between the second and third fingers and the left wing's in two (vertices pulled in, the
 membrane slab stays closed). No ash: drifts of it on the back were painted on a skin with a
 vertex every 5.7 cm and came out as blurred grey smears over every surface that faces up. The far mesh takes only the broad layers (`worn(…, far)`).

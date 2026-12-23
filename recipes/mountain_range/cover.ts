@@ -55,7 +55,19 @@ export function northness(g: TerrainGrid): Float64Array {
   });
 }
 
-export function groundCover(rng: Rng, o: CoverInput): Cover {
+/** A rock face's colour after some thousand winters: its unit's own, faded toward one lichen grey. */
+export function weathered(rock: Vec3): Vec3 {
+  const grey = 0.3 * rock[0] + 0.5 * rock[1] + 0.2 * rock[2];
+  const fade = (v: number): number => v * 0.72 + grey * 0.28;
+  return [fade(rock[0]), fade(rock[1]), fade(rock[2])];
+}
+
+/** The cover, and how much of the rock each grid point shows through it, 0..1. */
+export interface RockCover extends Cover {
+  readonly bare: Float64Array;
+}
+
+export function groundCover(rng: Rng, o: CoverInput): RockCover {
   const g = o.grid;
   const { nx, ny } = g;
   const slope = boxBlur(slopeMap(g), nx, ny, 1);
@@ -71,20 +83,31 @@ export function groundCover(rng: Rng, o: CoverInput): Cover {
   const n = nx * ny;
   const [r, gr, b] = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
   const c: [number, number, number] = [0, 0, 0];
+  const bare = new Float64Array(n);
+  /** What the covers laid so far leave of the rock. */
+  let seen = 1;
   const mix = (to: Vec3, w: number): void => {
+    seen *= 1 - w;
     for (let k = 0; k < 3; k++) c[k] = (c[k] ?? 0) + ((to[k] ?? 0) - (c[k] ?? 0)) * w;
   };
   const unitAt = unitsUp(o.geology.units);
+  // Snow lies in drifts: the wind packs it in long swells, blue behind each.
+  const drift: Noise2 = fbm(gradientNoise2(rng.fork('drift')), { scale: 85, octaves: 3 });
+  const shade = gridMap(g, (x, y, k) => {
+    const hollow = ramp(-1, 9, (wide[k] ?? 0) - (g.z[k] ?? 0));
+    const away = ramp(0.15, 0.95, north[k] ?? 0);
+    const swell = ramp(-0.12, 0.3, drift(x * 0.6, y * 1.5));
+    return Math.min(1, 0.55 * hollow + 0.3 * away + 0.55 * swell);
+  });
   const forest = gridMap(g, (x, y, k) => {
     const z = g.z[k] ?? 0;
     const s = slope[k] ?? 0;
     const p = patch(x, y);
     const alt = z + o.datum + 200 * (north[k] ?? 0) + 90 * p;
     const convex = z - (wide[k] ?? z);
-    // Rock of the unit that crops out here, weathered toward one lichen grey.
-    const rock = unitAt(z - o.geology.foot(x, y)).color;
-    const grey = 0.3 * rock[0] + 0.5 * rock[1] + 0.2 * rock[2];
-    for (let i = 0; i < 3; i++) c[i] = (rock[i] ?? 0) * 0.72 + grey * 0.28;
+    // Rock of the unit that crops out here.
+    [c[0], c[1], c[2]] = weathered(unitAt(z - o.geology.foot(x, y)).color);
+    seen = 1;
     // Plants hold on what is not steep; higher up they give way to stony ground.
     const soil = 1 - ramp(0.72, 1.0, s + 0.12 * p);
     const high = ramp(o.treeline + 120, o.treeline + 520, alt);
@@ -112,6 +135,7 @@ export function groundCover(rng: Rng, o: CoverInput): Cover {
     r[k] = Math.min(1, c[0]);
     gr[k] = Math.min(1, c[1]);
     b[k] = Math.min(1, c[2]);
+    bare[k] = seen * (1 - (o.snow[k] ?? 0));
     return (
       wooded *
       (1 - (o.snow[k] ?? 0)) *
@@ -119,5 +143,5 @@ export function groundCover(rng: Rng, o: CoverInput): Cover {
       (1 - ramp(0.55, 0.75, wet[k] ?? 0))
     );
   });
-  return { color: [r, gr, b], forest, snow: o.snow };
+  return { color: [r, gr, b], forest, snow: o.snow, shade, bare };
 }

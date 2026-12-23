@@ -74,5 +74,6 @@ export const DEFAULT_SHEET: SheetRecipe = {
     foliage_willow: leaf,
     foliage_reeds: leaf,
     foliage_needles: leaf,
+    foliage_spray: leaf,
   },
 };

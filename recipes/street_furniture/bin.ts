@@ -1,6 +1,6 @@
 // The perforated street basket: a tapered drum of perforated sheet (cutout, one skin, both sides
 // seen), twelve flat straps that kink out under a solid lettered band, a mid hoop, a rolled flat rim
-// and a floor plate. The far LOD swaps the holes for a plain dark drum. Dimensions: README.md.
+// and a floor plate. The far LOD closes the drum and paints its holes as dark gaps. Dimensions: README.md.
 
 import {
   type BuildContext,
@@ -9,22 +9,62 @@ import {
   merge,
   place,
   planar,
+  type Rng,
   text,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { BAND_R, BAND_Z, BIN, SKIN, STRAP_T, STRAPS, skin, skinR, strap } from './bin-parts.ts';
+import {
+  BAND_R,
+  BAND_Z,
+  BIN,
+  floorNet,
+  gaps,
+  SKIN,
+  STRAP_T,
+  STRAPS,
+  skin,
+  skinR,
+  strap,
+} from './bin-parts.ts';
+import { carried } from './far-wear.ts';
 import { IN } from './inches.ts';
 import { ENAMEL, GREEN, WHITE } from './materials.ts';
 import { wrapOnto } from './plate.ts';
 import { turned } from './turned.ts';
-import { wearer } from './wear.ts';
+import { stretches, type WearOptions, type Where, wearer } from './wear.ts';
 
 /** The drum's steel as if it had no holes, for its mass: 14 gauge (1.9 mm), about 40 % open. ESTIMATE. */
 const SHEET = 0.0011;
 const STEEL = 7850;
 /** The lettering faces the three-quarter view. */
 const LETTER_YAW = (-38 * Math.PI) / 180;
+
+const SKIN_WEAR: WearOptions = { splash: 0.2, splashStrength: 0.35 };
+
+/** Bare metal where the truck's crew grabs the rim and the hoop and the foot's edge scrape along the kerb:
+ *  in stretches, some across the whole rim, some on one edge of it. */
+function scrapes(rng: Rng, far: boolean): Where {
+  const worn = (name: string, pieces: number, share: number) =>
+    stretches(rng.fork(name), pieces, share);
+  const [top, over, lip] = [worn('rim', 5, 0.6), worn('rim_in', 4, 0.5), worn('rim_out', 6, 0.45)];
+  const [hoop, under, foot] = [
+    worn('hoop', 5, 0.5),
+    worn('hoop_low', 4, 0.4),
+    worn('foot', 6, 0.6),
+  ];
+  return (p, n) => {
+    const [r, a] = [dmath.hypot(p[0], p[1]), dmath.atan2(p[1], p[0])];
+    if (p[2] > BIN.height - 0.008) {
+      if (far) return n[2] > 0.5 ? 0.8 * top(a) : 0;
+      if (r > BAND_R + 0.002) return 0.9 * (p[2] > BIN.height - 0.001 ? top(a) : lip(a));
+      return n[2] > 0.5 ? 0.9 * top(a) * over(a) : 0;
+    }
+    if (Math.abs(p[2] - BIN.hoop) < 0.006 && (far || r > skinR(BIN.hoop) + STRAP_T + 0.004))
+      return 0.8 * (p[2] < BIN.hoop - 0.001 ? under(a) : hoop(a));
+    return p[2] < 0.002 ? 0.75 * foot(a) : 0;
+  };
+}
 
 export function bin(ctx: BuildContext): void {
   const lod = ctx.lod;
@@ -65,14 +105,25 @@ export function bin(ctx: BuildContext): void {
           [BIN.bottom - 0.004, 0.03],
           [BIN.bottom - 0.012, 0.03],
           [BIN.bottom - 0.012, 0.02],
-          [0, 0.02],
         ],
   );
   const frame: Mesh[] = [band, foot];
+  // Its edge ends inside the foot's wall.
+  if (lod < 2)
+    frame.push(floorNet(BIN.bottom - 0.0075, 0.02, lod === 0 ? 12 : 9, lod === 0 ? 10 : 5));
   const one = strap(lod);
   for (let k = 0; k < STRAPS; k++)
     frame.push(place(one, { yaw: ((k + 0.5) / STRAPS) * Math.PI * 2 }));
-  if (lod < 2) {
+  if (lod === 2) {
+    // Flat round the straps, and nothing to look at from inside.
+    const [out, d] = [skinR(BIN.hoop) + 0.0009, 0.0055];
+    frame.push(
+      ring([
+        [out, BIN.hoop - d],
+        [out, BIN.hoop + d],
+      ]),
+    );
+  } else {
     const [r, z, d] = [skinR(BIN.hoop) + STRAP_T + 0.003, BIN.hoop, 0.0055];
     // A 7/16 in rod hoop, welded across the straps.
     frame.push(
@@ -105,25 +156,29 @@ export function bin(ctx: BuildContext): void {
       splashStrength: 0.35,
       rust: 0.9,
       rustTop: 0.16,
+      bare: scrapes(ctx.rng, lod === 2),
     }),
   );
   if (lod === 2) {
     const wall = (profile: readonly Vec2[]): Mesh =>
-      turned({
-        profile,
-        segments: STRAPS,
-        color: FAR_DRUM,
-        strip: ENAMEL,
-      });
+      turned({ profile, segments: STRAPS, color: GREEN, strip: ENAMEL });
     const [low, high] = SKIN;
     // Outside and, turned the other way, inside: the mouth is open to anyone taller than the bin.
     const inner = [high, low].map(([r, z]): Vec2 => [r - 0.001, z]);
-    ctx.part('drum', wear(merge([wall([low, high]), wall(inner)]), {}), {
-      shell: SHEET / 2,
-      density: STEEL,
-    });
+    const near = wear(skin(36, 1), SKIN_WEAR);
+    const holes = gaps(GAP_TONE);
+    ctx.part(
+      'drum',
+      merge([
+        ...[wall([low, high]), wall(inner)].map((m) => carried(m, near, STRAPS)),
+        ...Array.from({ length: STRAPS }, (_, k) =>
+          place(holes, { yaw: ((k + 0.5) / STRAPS) * Math.PI * 2 }),
+        ),
+      ]),
+      { shell: SHEET / 2, density: STEEL },
+    );
   } else
-    ctx.part('drum', wear(skin(seg, lod === 0 ? 1 : 2), { splash: 0.2, splashStrength: 0.35 }), {
+    ctx.part('drum', wear(skin(seg, lod === 0 ? 1 : 2), SKIN_WEAR), {
       surface: 'cutout',
       shell: SHEET,
       density: STEEL,
@@ -180,5 +235,5 @@ const FAR_LETTERS: Vec3 = [
   WHITE[1] * 0.3 + GREEN[1] * 0.7,
   WHITE[2] * 0.3 + GREEN[2] * 0.7,
 ];
-/** Holes and steel averaged at a distance: the drum's green darkened by what shows through. */
-const FAR_DRUM: Vec3 = [GREEN[0] * 0.55, GREEN[1] * 0.55, GREEN[2] * 0.55];
+/** A gap of the far drum: the far side's shaded inside, seen through a hole. */
+const GAP_TONE: Vec3 = [GREEN[0] * 0.42, GREEN[1] * 0.42, GREEN[2] * 0.42];

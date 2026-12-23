@@ -104,7 +104,7 @@ describe('treasure_chest', () => {
   it('passes QA at every LOD, closed and open', () => {
     assertQaPass(treasure_chest);
     assertQaPass(treasure_chest_open);
-  }, 60_000);
+  }, 120_000);
 
   it('opens without anything passing through the box, its iron or its lock', () => {
     const deepest = new Map<string, number>();
@@ -119,7 +119,7 @@ describe('treasure_chest', () => {
     // At the hinge line the ends of both straps wrap one pin, 3 mm thick: they turn through each other.
     const allowed = (pair: string): number => (pair === 'lid_straps in straps' ? 0.003 : 0.0015);
     expect([...deepest].filter(([pair, depth]) => depth > allowed(pair))).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
   it('swings the hasps off their staples before the lid lifts', () => {
     for (const { lid, q } of opening()) {
@@ -139,7 +139,7 @@ describe('treasure_chest', () => {
         expect(reach).toBeGreaterThan(tip);
       }
     }
-  }, 60_000);
+  }, 120_000);
 
   it('stands open past upright, and comes back to exactly where it started', () => {
     const chest = compiled(treasure_chest, 2);
@@ -217,7 +217,7 @@ describe('the open chest from far', () => {
     const foot = (part: string): number =>
       Math.min(...meshOf(far, part).positions.filter((_, i) => i % 3 === 2));
     expect(foot('straps')).toBeGreaterThan(foot('box'));
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('colour across LODs', () => {

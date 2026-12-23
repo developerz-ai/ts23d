@@ -1,67 +1,70 @@
 {
   "asset": "material_swatches",
   "reviewer": "agent",
-  "overall": 7.5,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A flat wall: right for a catalogue, nothing to look at in outline.",
+      "reason": "A flat board on a foot: right for a sample wall, and nothing to recognise in outline.",
       "fixes": [
-        "none needed for its use; a frame would help the thumbnail"
+        "a frame or feet that say display board"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Every flat is one metre at true scale, every label one size.",
+      "reason": "Every tile is one metre, on an even grid, with plates of one size below.",
       "fixes": [
         "a 1.8 m figure beside the wall for scale"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Metals, woods, stones and ground covers tell apart at a glance, on a flat and on a curve. It shows honestly that some strips (gravel, cobblestone, iron_rust) repeat visibly.",
+      "score": 7.5,
+      "reason": "Metals, woods, stones, bark and ground covers are told apart at a glance on flat and curve, and copper, chrome and glass behave as they should. Water has upright streaks like brushed cloth, and moss and grass differ only by a few yellow patches (hero.png).",
       "fixes": [
-        "fix the visible repeat in those strips in src/material"
+        "ripples without a direction for water",
+        "blades for grass, a softer pile for moss"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "All 42 ids are readable in the hero; the letters are too small in the sheet and thumbnail.",
+      "score": 7.8,
+      "reason": "All ids read in the hero, and every twig on the back ends inside its cell now. A few leaves of maple and birch hang free beside their twig, and foliage_maple_autumn runs up to the next label (raking_detail.png).",
       "fixes": [
-        "a larger hero, or one image per family"
+        "a stalk for every leaf",
+        "shorter lines for the long ids"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "None, on purpose: a catalogue shows clean samples.",
+      "reason": "All samples are new, on purpose. Nobody can see here how the metals and paints age.",
       "fixes": [
-        "a worn sample beside a clean one for the metals"
+        "a worn corner on the metal and paint tiles"
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "Samples, white plates and family tabs keep their place and colour; the letters go at LOD2 and the domes turn into points.",
+      "score": 7,
+      "reason": "The flat samples keep pattern, scale and colour on all levels, and the ids become dark bars at LOD1. Domes are pointed from LOD1 on, their pattern is coarser at LOD2, so moss and cobbles on them look like other materials, and the bars are gone there (lods.png).",
       "fixes": [
-        "two dome rings at LOD2"
+        "two rings in the far domes",
+        "the same texture scale on the far domes as on the flats"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 23.5k/1.4k/0.8k; most of LOD0 is lettering.",
+      "reason": "No QA findings; 23,880 / 1,368 / 860 triangles.",
       "fixes": [
-        "cheaper letters at LOD0"
+        "simpler letters: they are most of LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "e4de6729456a8f63d6b026dff8de8956a5b432dae8d785f239e20233be96bd35",
-    "sheet.png": "16dc18c027d3a07bfe0f0528679160f8fa4ae6f592fc47501eab0d7e7c330b57",
-    "raking.png": "ca0deddf333f906c39609b85a641fd03bbc254e592c4fe507c4b302f737ba3b4",
-    "raking_detail.png": "ecd6cd29ce849dc5e0529c03a9d09a62a9d892355819b09da828a013ef5bb07d",
-    "lods.png": "d1e77d7a6e995a07750fda3656b666faa1a084f3d9e1dce1b069591720c62cc7",
+    "hero.png": "1f832f0ff3b33646109fb32125677d9eacb5482077c2c3c64ab741bd83718631",
+    "sheet.png": "0cd8f9a309e6fe3fc48f37e6a913a28316cc1e34f9bbf785f5b7287a36d0b2e9",
+    "raking.png": "f920a22e403b9ca5c0c4efb912b9922b0b7733edfb2786dd94bbca5c3bf2282a",
+    "raking_detail.png": "efd5315394c2a0095e9fb853d6e15cea3e8a2ca1782e1a4bcf6c060e9c836740",
+    "lods.png": "a4361d640658b27e1ce3aab9ffdbff34bd34622fe0865ac95531ef6c46d06a49",
     "silhouette.png": "2789485f2d13dc43dc30d1bc938682b0fcd5c612263fb6f84598f56fffd99bc6",
-    "value.png": "e9fe8983ae1d90e038f43e0a9df9f2cad6dda2126b65b095ed264613e7cb8086",
-    "detail.png": "213ac277aff9b09acf1827b0a9a174b80c655499ece6b755026773e87a5c7a41"
+    "value.png": "ba76ffaa62d9def86eac6622b7e1e15c866cac7b23c290afe95eb95635cf22e9",
+    "detail.png": "7aaa0ea575d1dccb7eb2eba2610fa529e46668af3fcc5d7c626a956ed7de7dc7"
   },
   "metrics": {
     "silhouette": [

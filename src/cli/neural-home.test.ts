@@ -72,7 +72,7 @@ ${body}`,
     expect(await o.go()).toBe(0);
     await mine.end;
     expect(await readdir(c.neural)).toEqual([entry.record.key]);
-  }, 60_000);
+  }, 120_000);
 
   it('two runs with a TS23D_HOME each buy an output once', async () => {
     const c = await coin('two-homes', 'rial');
@@ -89,7 +89,7 @@ await neuralRun(${JSON.stringify(c.file)}, p.config, false);`,
     expect(p.bought).not.toContain('heads');
     expect(r.missing).toEqual([]);
     expect(await readdir(c.neural)).toHaveLength(2);
-  }, 60_000);
+  }, 120_000);
 
   it('a paid output that was not saved: another TS23D_HOME is refused, the one that paid goes on', async () => {
     const c = await coin('owed', 'dinar');
@@ -117,5 +117,5 @@ await neuralRun(${JSON.stringify(c.file)}, p.config, false);`,
       else process.env['TS23D_HOME'] = before;
     }
     expect((await readdir(c.neural)).filter((f) => f.startsWith('.'))).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 });

@@ -1,6 +1,6 @@
-// What a vein is made of on one triangle of the rock, for the cut (veins.ts) and the far choice (far-seams.ts).
+// What a vein is made of on one triangle of the rock, for the cut (veins.ts).
 
-import { cross, dmath, sub, type Vec3 } from '@developerz.ai/ts23d';
+import { dmath, type Vec3 } from '@developerz.ai/ts23d';
 
 export interface Corner {
   readonly p: Vec3;
@@ -18,12 +18,6 @@ export interface Piece {
   readonly band: readonly Corner[];
   /** The veins that this triangle has been given already. */
   readonly drawn: number[];
-}
-
-export function area(a?: Corner, b?: Corner, c?: Corner): number {
-  if (!a || !b || !c) return 0;
-  const n = cross(sub(b.p, a.p), sub(c.p, a.p));
-  return dmath.norm(n) / 2;
 }
 
 const between = (a: Corner, b: Corner, k: number, wall: number): Corner => {

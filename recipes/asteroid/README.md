@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>15.4k / 1.37k / 392 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
-| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>14.1k / 1.3k / 323 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
-| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>15.2k / 1.31k / 385 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
+| [**▶ asteroid** in 3D](https://developerz-ai.github.io/ts23d/asteroid/)<br>15.4k / 1.32k / 388 triangles | [![asteroid beauty render](out/asteroid/hero.png)](out/asteroid/hero.png) | [![asteroid contact sheet](out/asteroid/sheet.png)](out/asteroid/sheet.png) |
+| [**▶ asteroid_b** in 3D](https://developerz-ai.github.io/ts23d/asteroid_b/)<br>14.2k / 1.26k / 382 triangles | [![asteroid_b beauty render](out/asteroid_b/hero.png)](out/asteroid_b/hero.png) | [![asteroid_b contact sheet](out/asteroid_b/sheet.png)](out/asteroid_b/sheet.png) |
+| [**▶ asteroid_c** in 3D](https://developerz-ai.github.io/ts23d/asteroid_c/)<br>15.2k / 1.28k / 388 triangles | [![asteroid_c beauty render](out/asteroid_c/hero.png)](out/asteroid_c/hero.png) | [![asteroid_c contact sheet](out/asteroid_c/sheet.png)](out/asteroid_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -47,25 +47,28 @@ everything that breaks along it, so the features agree with each other.
 2. **Craters** (`body.ts`): a bowl half its radius deep, a raised rim and ejecta thinning out to twice the
    radius. The youngest is the mid-sized one facing the hero camera, with a pale floor and rays. LOD2's
    cells are half a crater wide and left dents without an edge: under the four biggest the mesh is taken off and made
-   anew (`far-rims.ts`), a rim of seven corners on the rock's own skin and a floor, dark in a pale collar. One
+   anew (`far-rims.ts`), a rim of seven corners on the rock's own skin and a floor, dark in a pale collar. The far rock is
+   held to the height of the near one (`reined`; it stood up to 0.7 m higher). One
    that will not fit without a fold, or that would bite a bigger one's rim, is left as it was (tested: the biggest,
    and three of the five biggest, are bowls deeper than 0.4 radii; none was before).
 3. **Ore veins** (`veins.ts`): 40 % of the fractures are filled. The rock's own triangles are clipped
    to the band between the fracture's two walls, so a vein lies on the surface, joins others
    where blocks meet and thins out where the ore ends; what two veins share there is drawn once. At LOD0 the wide ones darken into
    iron stain at their edges; thin ones and the far LODs take the mean colour. LOD2 draws
-   11 to 17 unbroken seams, wider than life (tested; picked piece by piece they were 30 to 66 loose splinters),
-   chosen by what each side still lacks (`far-seams.ts`): every side shows 62 to 140 % of the gold it shows near
-   by (tested; picked by size, the top of `asteroid` had 1 %).
+   8 to 12 seams that march over the far planes along the cracks (`far-seams.ts`), branch where three blocks meet, are of
+   one width and pinch out at their ends (tested; clipped plane by plane they were almonds and splinters). The first runs as
+   far as it can over the side the rock is shown from, the others go where a side lacks most (`far-choice.ts`): every side shows 61 to 173 % of
+   the gold it shows near by (tested; picked by size, the top of `asteroid` had 1 %).
 4. **Crystals** (`crystals.ts`), opaque with their depth
-   painted in (`../_lib/surface/crystal.ts`; a glass surface was a colourless ghost wherever nothing refracts): 11 / 5 / 2 to a cluster, each a six- (LOD1: five-) sided prism with a pointed
+   painted in (`../_lib/surface/crystal.ts`; a glass surface was a colourless ghost wherever nothing refracts): up to 11 / 5 / 4 to a cluster (none of which only the tip would show, tested), each a six- (LOD1: five-) sided prism with a pointed
    end, each facet its own value; at LOD2 a three-sided spike. Every one is rooted in the rock **as meshed at that LOD**: a ray finds
    the mesh, not the field, which a far mesh cuts metres off, and a far spike goes down until its whole foot is in it (tested). The pockets are chosen once for all LODs
    (three clusters of `asteroid_c` jumped 6–8 m at the switch; tested).
-5. **Loose boulders** (`boulders.ts`): angular blocks, two in three in or beside a crater; none on the crown.
+5. **Loose boulders** (`boulders.ts`): unequal slabs with corners knocked off (cubes were dice; tested), two in three in or beside a crater; none on the crown. Each
+   lies on the rock's face as drawn, widest at its foot, 3.5 cm deep in the dust (tested: they stood on their tips).
 6. **Colour**: each block its own shade, dust on up-facing ground, dark cracks, iron stain along the veins.
    Materials in `regolith.ts`, painted at life size: 54 texels to a metre of rock (26 before; tested), laid
-   in ribbons that never fold (`../_lib/terrain/ribbon-uv.ts`). Baked AO at LOD0/1; LOD2 is darkened to match. The field is grown 3 cm at LOD1
+   in ribbons that never fold (`../_lib/terrain/ribbon-uv.ts`). Baked AO at LOD0/1; LOD2 is darkened to match, each plane in its own tone but lit as one skin over edges under 20°. The field is grown 3 cm at LOD1
    and 20 cm at LOD2, about what coarse cells shave off, so the outline keeps its size.
 
 A free body: no flat cut. Each LOD rests on its own lowest vertex, sunk 3 cm into z = 0.

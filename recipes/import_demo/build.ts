@@ -13,6 +13,7 @@ import {
   type Mesh,
   merge,
   sculptField,
+  type Vec3,
   valueNoise,
   weather,
 } from '@developerz.ai/ts23d';
@@ -23,19 +24,50 @@ import { type EyeSpec, eyes } from '../_lib/bust/eye.ts';
 import { CUT_Z, L, TORSO } from '../_lib/bust/human/spec.ts';
 import { plinth } from '../_lib/bust/plinth.ts';
 import { torsoEdits } from '../_lib/bust/torso.ts';
+import { browHairs } from '../_lib/face/brow-hairs.ts';
+import { browCurve } from '../_lib/face/brow-line.ts';
 import { lashes } from '../_lib/face/lashes.ts';
+import { skinFront } from '../_lib/face/skin-front.ts';
 import { onFineStrip, onSkin, SKIN_MATTE, SKIN_ROW } from '../_lib/face/skin-strip.ts';
 import { collarMesh } from './collar.ts';
 import { farHead, inkedHead } from './far.ts';
 import { paintHair, splitHair } from './hair.ts';
 import { neckAtSeam } from './neck.ts';
 import { DYED, demoOutfit } from './outfit.ts';
-import { HM08, SEAM_Z, toBust } from './scan-head.ts';
+import { HM08, SEAM_Z, TONE, toBust } from './scan-head.ts';
 import { headLod } from './source.ts';
 
 const PLINTH = hex('#3a3634');
+const BROW_HAIR: Vec3 = [TONE.brow[0] * 0.6, TONE.brow[1] * 0.6, TONE.brow[2] * 0.6];
 /** The torso's neck matched to the scan's (≈ 0.75 × its jaw width); a leaner build than the hero. */
 const TORSO_I = { ...TORSO, neck: 0.05, mass: 0.22, shoulders: 0.16, armCut: 0.02 };
+
+/** The scan has no brow relief, only a painted stripe: hairs over it (../_lib/face/brow-hairs.ts). They
+ *  join the clothes' draw; as many as LOD0's triangles leave room for. */
+function browsOn(ctx: BuildContext, skin: Mesh): Mesh {
+  const brow = toBust(HM08.brow);
+  const path = browCurve(
+    {
+      glabella: [brow[0] + 0.004, 0, brow[2]],
+      brow,
+      browOuter: toBust(HM08.browOuter),
+      ridge: brow[2] + 0.002,
+    },
+    1,
+  );
+  const both = [...path, ...path.map((p): Vec3 => [p[0], -p[1], p[2]])];
+  const hairs = browHairs({
+    path,
+    skin: skinFront(skin, toBust(HM08.centre)[0], both, 0.014),
+    thick: 0.0032,
+    color: BROW_HAIR,
+    count: ctx.pick([42, 70, 0]),
+    long: 0.011,
+    wide: ctx.pick([0.0011, 0.0016, 0]),
+    rng: ctx.rng.fork('brows'),
+  });
+  return onFineStrip(hairs, 'plain', 1);
+}
 
 export function buildImportDemo(ctx: BuildContext, mode: 'sheet' | 'own'): void {
   const lod = ctx.lod;
@@ -128,6 +160,7 @@ export function buildImportDemo(ctx: BuildContext, mode: 'sheet' | 'own'): void 
         : undefined;
     ctx.part('head', skin, { finish: 'skin' });
     if (hairs) ctx.part('lashes', hairs);
+    if (lod < 2) ctx.part('brows', browsOn(ctx, skin));
     ctx.part('hair', onFineStrip(split.hair, SKIN_MATTE, SKIN_ROW));
   } else ctx.part('head', head);
   eyes(ctx, eye, {

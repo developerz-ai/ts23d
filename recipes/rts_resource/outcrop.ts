@@ -22,6 +22,7 @@ import { ribbonUV } from '../_lib/terrain/ribbon-uv.ts';
 import { sliced } from '../_lib/terrain/slice.ts';
 import { trueBand } from '../_lib/terrain/strip-inset.ts';
 import { crust } from './crust.ts';
+import { crusted } from './crust-far.ts';
 import { grounded } from './grounded.ts';
 import { BASALT_FACE, GRAIN, SALT_CRUST } from './strips.ts';
 
@@ -32,11 +33,14 @@ const SALT = hex('#b8ae99');
 const SALT_EDGE = hex('#ded6c4');
 
 /**
- * Value of a slab's salted top per LOD. Far tops are whole, without the bites that show the basalt
- * near by, and far slabs show more top for their sides: they are darker, so that the rock keeps its mean
- * at the switch.
+ * Value of a stone's salted top per LOD. Far stones show more top for their sides: they are darker, so that
+ * the rock keeps its mean at the switch.
  */
 const FAR_SALT = [1, 0.84, 0.58] as const;
+/** What the pits of the basalt take from its colour near by; far it is flat. */
+const PITTED = 0.75;
+/** The same for a slab, whose far top is a picture of salt and basalt (crust-far.ts). */
+const CRUST_FAR = [1, 1.55, 1.2] as const;
 
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 =>
   add(a, scale(sub(b, a), Math.min(1, Math.max(0, t))));
@@ -71,6 +75,22 @@ function parted(m: Mesh, test: (n: Vec3) => boolean): readonly [Mesh, Mesh] {
   ];
 }
 
+/** `m` without the corners that none of its triangles uses. */
+function compact(m: Mesh): Mesh {
+  const ids = [...new Set(m.indices)];
+  const now = new Map(ids.map((v, i) => [v, i]));
+  const pick = (a: Float32Array, k: number): Float32Array =>
+    Float32Array.from(ids.flatMap((v) => Array.from(a.subarray(v * k, v * k + k))));
+  return {
+    ...m,
+    positions: pick(m.positions, 3),
+    normals: pick(m.normals, 3),
+    uvs: pick(m.uvs, 2),
+    colors: pick(m.colors, 3),
+    indices: m.indices.map((v) => now.get(v) ?? 0),
+  };
+}
+
 /** One split block; `salted` puts salt on the face that was the ground: near by, on a slab, as a layer
  * with a broken edge (crust.ts), else as that face's colour. `heaved`: it stands on edge, so its
  * underside is in sight. */
@@ -82,7 +102,8 @@ function block(
   salted: boolean,
   heaved = false,
 ): Mesh {
-  const layer = lod === 0 && salted && Math.max(...size) > 0.8;
+  const slab = salted && Math.max(...size) > 0.8;
+  const layer = lod === 0 && slab;
   const k = rng.range(0.8, 1.2);
   const stone = brokenBlock({
     rng,
@@ -93,12 +114,24 @@ function block(
     strip: 'plain',
     color: (_, n, onRim) => {
       if (salted && !layer && n[2] > 0.8)
-        return onRim ? SALT_EDGE : scale(SALT, (0.9 + 0.1 * k) * FAR_SALT[lod]);
-      return scale(onRim ? BASALT_EDGE : BASALT, k);
+        return onRim
+          ? SALT_EDGE
+          : scale(SALT, (0.9 + 0.1 * k) * (slab ? CRUST_FAR : FAR_SALT)[lod]);
+      return scale(onRim ? BASALT_EDGE : BASALT, lod === 2 ? k * PITTED : k);
     },
     // The underside is in the ground or on the core.
     skip: (f) => !heaved && f.n[2] < -0.9,
   });
+  const top = (n: Vec3): boolean => salted && n[2] > 0.8;
+  if (lod > 0 && slab) {
+    const [salt, sides] = parted(stone, top);
+    return merge([
+      crusted(compact(salt), rng.fork('salt').int(0, 3)),
+      lod === 2
+        ? compact(sides)
+        : ribbonUV(compact(sides), BASALT_FACE, trueBand(GRAIN), rng.fork('basalt')),
+    ]);
+  }
   // Far, a texel of grain is finer than a pixel: the flat tones carry it.
   if (lod === 2) return stone;
   const band = trueBand(GRAIN);
@@ -115,9 +148,8 @@ function block(
         edge: SALT_EDGE,
       }),
     ]);
-  const crusted = (n: Vec3): boolean => salted && n[2] > 0.8;
   // Only the pale crust near by is worth the cuts; a dark side takes the row magnified.
-  const [salt, sides] = parted(lod === 0 && salted ? sliced(stone, band, crusted) : stone, crusted);
+  const [salt, sides] = parted(lod === 0 && salted ? sliced(stone, band, top) : stone, top);
   return merge([ribbonUV(salt, SALT_CRUST, band, rng.fork('salt')), basalt(sides)]);
 }
 
@@ -139,7 +171,8 @@ export function rock(lod: Lod, rng: Rng, depleted: boolean): Mesh {
   // Far, the core is left with corners the near one has cut off: smaller, or they come up through the slabs.
   const wide = lod === 2 ? FAR_CORE : 1;
   const core = block(lod, rng.fork('core'), [2.3 * wide, 2.0 * wide, 1.5], 8, false);
-  const out: Mesh[] = [place(core, { at: [0, 0, depleted ? -0.16 : 0.06], yaw: 0.4 })];
+  // Sunk so far that none of its corners comes up through the salt of the slabs that lean on it.
+  const out: Mesh[] = [place(core, { at: [0, 0, depleted ? -0.16 : -0.03], yaw: 0.4 })];
   for (const [i, deg] of SLABS.entries()) {
     const s = rng.fork(`slab_${i}`);
     const a = (deg * Math.PI) / 180;
@@ -163,16 +196,21 @@ export function rock(lod: Lod, rng: Rng, depleted: boolean): Mesh {
       ),
     );
   }
-  // Rock split off either side of each crack, close against the crystals' feet.
+  // Rock split off either side of each crack, close against the crystals' feet, and near by one before
+  // them: they stood over an open hollow.
   if (lod < 2)
     for (const [i, deg] of CRACKS.entries())
-      for (const side of [-1, 1]) {
+      for (const side of lod === 0 ? [-1, 1, 0] : [-1, 1]) {
         const s = rng.fork(`lip_${i}_${side}`);
         const a = (deg * Math.PI) / 180 + side * 0.3;
-        const d = s.range(1.15, 1.35);
+        const d = s.range(1.15, 1.35) + (side === 0 ? 0.35 : 0);
         out.push(
           place(block(lod, s, [s.range(0.55, 0.75), s.range(0.35, 0.5), 0.5], 5, side > 0), {
-            at: [dmath.cos(a) * d * 1.1, dmath.sin(a) * d * 0.94, s.range(0.18, 0.3)],
+            at: [
+              dmath.cos(a) * d * 1.1,
+              dmath.sin(a) * d * 0.94,
+              side === 0 ? 0.02 : s.range(0.18, 0.3),
+            ],
             yaw: a,
             pitch: s.range(0.3, 0.6),
           }),

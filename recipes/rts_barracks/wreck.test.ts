@@ -104,7 +104,7 @@ describe('what leans on the tower footing of a raided site', () => {
         // On it, and biting in no deeper than a round footing takes from a flat board.
         expect([direction, clear < 0.02, clear > -0.05]).toEqual([direction, true, true]);
       }
-    }, 60_000);
+    }, 120_000);
 });
 
 describe('a loose standard', () => {

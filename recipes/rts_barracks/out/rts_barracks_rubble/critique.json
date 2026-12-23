@@ -40,28 +40,29 @@
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps corner, frame, stub and rim; soot goes, so the far ruin is a tone lighter.",
+      "reason": "The burnt strips of roof on the floor turn into clean, bright red sheets at LOD1 and LOD2, the stone courses go at LOD1, and the far ruin is a tone lighter without its soot (lods.png). Corner, gate frame, tower stub and rim hold.",
       "fixes": [
+        "the near roof pieces' dark mean colour on the far sheets",
         "darken the far wall tops"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 17.5k / 3.42k / 794, inside the building band.",
+      "reason": "No QA findings at 17,513 / 3,350 / 794 triangles, inside the band for a building.",
       "fixes": [
-        "chips could go one LOD earlier"
+        "drop the smallest chips one LOD earlier"
       ]
     }
   },
   "renders": {
-    "hero.png": "b923ba194665dedeeb98be87f24cdfe9479cfad221f914fb986e25cc7836bce8",
-    "sheet.png": "f9eb810eb834c71cc70610a3f472e9fda402160751b09eaa4c25da8526510cb4",
-    "raking.png": "ca81fc426e7e9079551be24fa7d478597af5ce4a94d6a9d5dc846be6dcf4cfce",
-    "raking_detail.png": "77d07d83c3cbb9a7f80ecd6e386a275cf20cbec2bfa976c98e28fcdeb004fe27",
-    "lods.png": "c884df80fbdb46ab5ec0e569129da52adf86b59298636341efe833206c440961",
+    "hero.png": "e8b7c6792a708f5bb76421e016dcd1bac320ec5e2c3fad25ca1f8257827dbeb0",
+    "sheet.png": "6140ff4311a013cd9d1d6b02a2aefbabc39f1299ef8a57d15e82fdcd9b5710a8",
+    "raking.png": "3b2b26641559007da78270c9941177ed50a7cdd8e09a34ee542e97f8475cb18a",
+    "raking_detail.png": "2ae209ca5a78634005c6d5ad105118e179abddf8db3882d7c3bb32307dd75baa",
+    "lods.png": "64f74eaf2b47ba6e829d7b53cb34788182797c168403404a07b9df2261543bd5",
     "silhouette.png": "064662a0d42d6500b42279a03740daa4be6947371bd24a2b37024d9b7c077fbe",
-    "value.png": "cff64b47a9f76eaae51832e7620cb315ce376bb4a3e34b479e97ff135f25384c",
-    "detail.png": "3ca3b443754d4e8200c11470f820aac292e96f9caf09a1031fb344e0bcc9b43d"
+    "value.png": "8b14a38f11291139386d368c8371ae602ac40884ef774e7f69cfa768296c2846",
+    "detail.png": "e1ad0451abcff739800bd734daa067727288670a619b271a61ebe6516219610b"
   },
   "metrics": {
     "silhouette": [
@@ -79,25 +80,25 @@
       }
     ],
     "focal": {
-      "peakPart": "tower_l",
+      "peakPart": "plinth",
       "peak": [
-        494,
-        149
+        525,
+        281
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "apron",
-          "share": 0.3
+          "part": "plinth",
+          "share": 0.302
         },
         {
-          "part": "plinth",
-          "share": 0.213
+          "part": "apron",
+          "share": 0.252
         },
         {
           "part": "walls",
-          "share": 0.147
+          "share": 0.135
         }
       ],
       "declared": []

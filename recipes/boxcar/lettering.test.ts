@@ -1,12 +1,12 @@
 // The road name stands whole on the boards. Failure first: painted straight across the frame it
 // broke at every post and brace ("CLIN(HFI ELD", "NORF( LK & WESTERM").
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, createRng, measureText, type Vec3 } from '@developerz.ai/ts23d';
+import { boundsOf, createRng, type Mesh, measureText, type Vec3 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { boxcar, boxcar_nw } from './boxcar.ts';
 import { type Face, type Line, type Span, setLine } from './lettering.ts';
 import { boardPanel, covers, frameOf } from './sides.ts';
-import { BOARD_TONES, wearOf } from './wear.ts';
+import { BOARD_TONES, rustRuns, wearOf } from './wear.ts';
 
 const ROMAN: Face = { font: 'serif', weight: 0.13 };
 const HALF = 12.573 / 2;
@@ -26,6 +26,8 @@ describe('boxcar lettering', () => {
   for (const [str, height] of [
     ['CLINCHFIELD', 0.26],
     ['NORFOLK & WESTERN', 0.2],
+    ['NORFOLK', 0.21],
+    ['& WESTERN', 0.21],
   ] as const) {
     it(`'${str}' set straight on would cross the frame`, () => {
       const o = line(str, height);
@@ -102,6 +104,92 @@ describe('boxcar rust', () => {
       expect(crossed.length).toBe(0);
     }
   });
+});
+
+describe('the boxcar at LOD1', () => {
+  const part = (asset: typeof boxcar, lod: 0 | 1, name: string): Mesh => {
+    const m = compiled(asset, lod).parts.find((p) => p.name === name)?.mesh;
+    if (!m) throw new Error(`no ${name}`);
+    return m;
+  };
+  it('keeps every letter of the name where it stands near by', () => {
+    // Failure first: spaced by another font's widths, the whole name jumped sideways.
+    for (const asset of [boxcar, boxcar_nw]) {
+      const spots = (lod: 0 | 1): number[] => {
+        const m = part(asset, lod, 'lettering');
+        const out: number[] = [];
+        for (let v = 0; v < m.positions.length; v += 3) {
+          const [x = 0, y = 0, z = 0] = m.positions.subarray(v, v + 3);
+          // The name, left of the door on one side.
+          if (y < 0 && x < -1 && z > 2.42 && z < 2.95) out.push(x);
+        }
+        return out;
+      };
+      const near = spots(0);
+      const off = spots(1).map((x) => Math.min(...near.map((q) => Math.abs(q - x))));
+      expect([asset.name, off.length > 50, Math.max(...off) < 0.05]).toEqual([
+        asset.name,
+        true,
+        true,
+      ]);
+    }
+  });
+
+  it('keeps the grab irons off the ends, on their legs', () => {
+    // Failure first: without legs they were laid on the wall, and sank into its ribs.
+    const [near, mid] = [0, 1].map((l) => boundsOf(part(boxcar, l as 0 | 1, 'ladders')));
+    for (const k of [0, 1] as const)
+      expect(Math.abs((near?.max[k] ?? 0) - (mid?.max[k] ?? 9))).toBeLessThan(0.01);
+  });
+});
+
+describe('boxcar rust runs', () => {
+  it('narrow as they fall and end in a point, no two alike', () => {
+    // Failure first: two slivers with straight sides, one on the other, read as a stack of bricks.
+    const from = [0, 1, 2, 3, 4, 5].map((k) => ({
+      at: [k, -1.33, 3.6] as Vec3,
+      s: -1,
+      floor: 1.3,
+      reach: 1.6,
+    }));
+    for (const drip of [true, false]) {
+      const m = rustRuns(createRng(7), from, [0.6, 0.4, 0.3], drip);
+      const ends = new Set<string>();
+      for (const { at } of from) {
+        const run: [number, number][] = [];
+        for (let v = 0; v < m.positions.length; v += 3) {
+          const [x = 0, , z = 0] = m.positions.subarray(v, v + 3);
+          if (Math.abs(x - at[0]) < 0.3) run.push([x, z]);
+        }
+        const foot = Math.min(...run.map(([, z]) => z));
+        const wide = (lo: number, hi: number): number => {
+          const xs = run
+            .filter(
+              ([, z]) => (at[2] - z) / (at[2] - foot) >= lo && (at[2] - z) / (at[2] - foot) <= hi,
+            )
+            .map(([x]) => x);
+          return Math.max(...xs) - Math.min(...xs);
+        };
+        expect(wide(0.999, 1)).toBeLessThan(0.002);
+        expect(wide(0.4, 0.9)).toBeLessThan(0.95 * wide(0, 0.001));
+        ends.add(foot.toFixed(2));
+      }
+      expect(ends.size).toBeGreaterThan(3);
+    }
+  });
+});
+
+it('no two rust runs on the sill are alike', () => {
+  // Failure first: one every 45 cm, as long as the sill is high, was a row of orange teeth.
+  const m = compiled(boxcar, 0).parts.find((p) => p.name === 'rust_streaks')?.mesh;
+  const feet: number[] = [];
+  for (let v = 0; m && v < m.positions.length; v += 3) {
+    const [, y = 0, z = 0] = m.positions.subarray(v, v + 3);
+    if (y < 0 && z < 1.07) feet.push(z);
+  }
+  const lowest = [...new Set(feet.map((z) => z.toFixed(2)))];
+  expect(feet.length).toBeGreaterThan(5);
+  expect(lowest.length).toBeGreaterThan(4);
 });
 
 describe('boxcar boards', () => {

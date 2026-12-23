@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.8k / 1.45k / 300 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
+| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.99k / 1.5k / 300 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -14,14 +14,18 @@ scene: three code-built props, each with its own use wear, that `t3d finish` wea
 without changing any part, pivot or dimension.
 - **EUR pallet** — EN 13698-1 footprint and height; three bottom boards, nine blocks, three stringer
   boards, five deck boards; deck nail heads (LOD0). Wear: timber greyed by sun and rain, mud
-  splashed up every side face (darkest at the foot), the deck grimed board by board, two grease
-  spills beside the cask on the −Y deck board (lobes of overlapping ellipses turned every way, a
-  ragged edge and a trail of drips), chipped edges (`weather()`).
+  splashed up every side face (darkest at the foot), the deck grimed board by board, a grease
+  spill and its drips beside the cask on the −Y deck board, soaked in along the grain and
+  fading into the wood (`deck-top.ts`, tested; the spill at LOD1 too), chipped edges (`weather()`).
+- **Boards** — every plank, post, batten and brace is one full-length board (`../_lib/wood/board.ts`): the library's `wood` and `pine` strips are floors, whose board ends stood in
+  the middle of planks (tested). Pallet, frame and braces are rough-sawn (`sawn.ts`): one board to a whole strip,
+  or a batten a hand wide had eight texels across it and looked like smooth clay (tested).
 - **Crate** — 0.55 × 0.75 × 0.6 m (`props.ts`): three planks a face with 5 mm seams over a dark
-  core, four lid boards, edge battens proud of the planks, a diagonal brace on every face, nail
-  heads where the battens cross (LOD0), a stencilled `FRAGILE` on the −Y face (LOD0). Wear: the
-  +X −Y corner batten's top split off by a knock and hanging skewed, mud splashed up the bottom of
-  every face, chipped battens and a dusty lid.
+  core, four lid boards, edge battens proud of the planks, a diagonal brace on every face, sawn
+  to fit into its frame (tested), nail
+  heads where the battens cross (LOD0), a stencilled `FRAGILE` on the −Y face (LOD0; from LOD1 on one bar in the letters' mean tone, tested). Wear: the
+  +X −Y corner batten's top split off by a knock and hanging skewed, mud splashed up the lowest
+  boards and the posts, never over a brace (`splash.ts`; tested), chipped battens and a dusty lid.
 - **Oak cask** — 0.8 m tall, head Ø 0.48 m, bilge Ø 0.57 m (`props.ts`): 28 staves as flat facets,
   each one board of `long_boards` (`../_lib/wood/long-boards.ts`) with its grain up the stave and no
   board end in the middle, in its own tone of seasoned (grey-brown) oak; the head recessed 25 mm inside the chime, mapped planar onto the oak strip as
