@@ -49,7 +49,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 17,485 / 3,102 / 646 triangles, inside the band for a building.",
+      "reason": "No QA findings at 17,485 / 2,984 / 646 triangles, inside the band for a building.",
       "fixes": [
         "plainer wall blocks behind the scaffold"
       ]

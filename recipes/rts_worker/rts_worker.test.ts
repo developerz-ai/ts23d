@@ -9,6 +9,7 @@ import { HEAD } from '../_lib/rts/head.ts';
 import { EYE_WHITE } from './headgear.ts';
 import { rts_worker } from './rts_worker.ts';
 import { CABLE_R, coil, PACK_SIDE } from './tools.ts';
+import { KERCHIEF } from './workwear.ts';
 
 const part = (lod: Lod, name: string): Mesh => {
   const m = compiled(rts_worker, lod).parts.find((p) => p.name === name)?.mesh;
@@ -210,8 +211,9 @@ it('LOD2: the neckerchief is still there, as the colour of the neck', () => {
   // Failure first: cloth has no triangle left out there, and a ring of bright skin shone under the cap.
   const m = part(2, 'neck');
   for (let v = 0; v < m.colors.length; v += 3) {
-    const [r = 0, , b = 0] = m.colors.subarray(v, v + 3);
-    expect(r).toBeLessThan(2 * b);
+    KERCHIEF.forEach((k, c) => {
+      expect(m.colors[v + c] ?? 0).toBeCloseTo(k, 2);
+    });
   }
 });
 

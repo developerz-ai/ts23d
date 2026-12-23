@@ -20,7 +20,7 @@ import { sheetRow } from '../_lib/surface/sheet-row.ts';
 /** One band of the far bonds, metres: a 3.2 m storey takes about one band. */
 export const FAR_BAND = 2.7;
 /** About how tall a band of a far wall is, metres. */
-const FAR_ROW = 2.5 * FAR_BAND;
+export const FAR_ROW = 2.5 * FAR_BAND;
 
 /** Stucco in tall bands, on the plain strip: its colour with the pits of its concrete in it. On the
  *  concrete strip, a metre high, they were as large as windows. */
@@ -31,12 +31,6 @@ export const stuccoFar = (c: Vec3): Vec3 => [c[0] * 0.66, c[1] * 0.66, c[2] * 0.
 export const farRows = (h: number, open: boolean): number =>
   open ? Math.max(1, Math.ceil(h / FAR_ROW - 0.2)) : 1;
 
-/** `m`, whose bands of `FAR_WALL` are `tall` metres high, with the pattern as much longer along it: a band
- *  stretched up a wall alone turns courses into patches. */
-export const evenly = (m: Mesh, tall: number): Mesh => ({
-  ...m,
-  uvs: m.uvs.map((c, i) => (i % 2 ? c : (c * FAR_ROW) / tall)),
-});
 /** One band of the sidewalk strip: two flags. */
 export const SIDEWALK_BAND = 3;
 

@@ -48,7 +48,7 @@
     },
     "technical": {
       "score": 6,
-      "reason": "No QA findings at 32,665 / 6,770 / 842 triangles; all three are above the band for a building.",
+      "reason": "No QA findings at 32,665 / 6,188 / 842 triangles; all three are above the band for a building.",
       "fixes": [
         "share the slate budget with the intact hall"
       ]

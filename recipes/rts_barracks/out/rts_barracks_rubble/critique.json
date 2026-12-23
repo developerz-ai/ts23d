@@ -48,7 +48,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 17,513 / 3,418 / 794 triangles, inside the band for a building.",
+      "reason": "No QA findings at 17,513 / 3,350 / 794 triangles, inside the band for a building.",
       "fixes": [
         "drop the smallest chips one LOD earlier"
       ]

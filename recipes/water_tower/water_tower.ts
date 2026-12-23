@@ -22,6 +22,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
+import { evenly } from '../_lib/surface/evenly.ts';
 import { shingleSide } from './shingles.ts';
 import { STAVE_BAND, STAVE_T, STAVES_MAT, type Tub, tubFloor, tubInside } from './staves.ts';
 import { roofWear, type Shade, shade, tankWear, trestleWear } from './wear.ts';
@@ -111,11 +112,6 @@ function staveTub(rng: Rng, n: number, rows: number, far: boolean): Mesh {
 
 /** One band of the wood strips across the grain, metres. */
 const WOOD_BAND = 0.6;
-/** `m` with its pattern `k` times as long along the strip as well, so it is larger and not drawn out. */
-const evenly = (m: Mesh, k: number): Mesh => ({
-  ...m,
-  uvs: m.uvs.map((c, i) => (i % 2 ? c : c / k)),
-});
 
 /** Ring of `n` flat vertical facets (outward), boards running up: staves, the core's planking. `far`:
  *  one band a facet, its boards as much longer as they are wider. (On the plain strip and moved to the

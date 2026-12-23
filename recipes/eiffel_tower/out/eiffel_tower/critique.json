@@ -49,21 +49,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 135,068 / 21,264 / 952 triangles, nearly all of them in the lattice that makes the tower.",
+      "reason": "No QA findings at 135,116 / 21,280 / 952 triangles, nearly all of them in the lattice that makes the tower.",
       "fixes": [
         "use the free far budget for thinner and more struts"
       ]
     }
   },
   "renders": {
-    "hero.png": "6c2ef670941607d06341e83b872ee7d7ab4b0c781587c780fd8a59742d2cbfcf",
-    "sheet.png": "2dc6116f747f40a5c8a437d7a94bbc805e30ade554b9083067a11c9bfa5f5b6e",
-    "raking.png": "7e6175d4bb80f8663408b99a77f6f699a9b7b413986590123a460c46bd432e73",
-    "raking_detail.png": "aec5577e016f8977a2f9c7d6e160dc9778a316b749c2f7792bcdceaa34135b1d",
-    "lods.png": "d820e277858686b0acbd55b4651a461d0e764b25e2c56db782b79d2712cf374a",
+    "hero.png": "325ff3ad0fd32db6122c09590a49aaa6c0085419d3de77afd3faa63ef9581d5e",
+    "sheet.png": "950eb895d0f661441bcbfece42180a01e52d0e97e0b1bd1e04dbb3e824b9ecd2",
+    "raking.png": "9da29d6ee8d1ad25edf9ac22cad6d95efa35566fe2282d31a348e85895f7b7f0",
+    "raking_detail.png": "edc85f8c82539ca0f06870e19122b87a7ed89bdb3e5d04233bcddf34c00fece5",
+    "lods.png": "6e2859f8b4265ba06b601816c991a20677dcd56048531b0502110cc3608821b1",
     "silhouette.png": "1dec2e4fbf2979d4a5058ebec7bf3c532077c95b479b5baeb943d53e9631b15b",
-    "value.png": "d015e37db8223724c4f7f683181251521fb6f3fe949fa1291da7742a3c7f8986",
-    "detail.png": "134d8fb24fa9609570e8994458f711633f0a7a9117a8d3c58b7ccd8790d4850f"
+    "value.png": "d8e3327c6069c6a32f254183c84235146d077268dfadd12ad24e21dda4f08737",
+    "detail.png": "4813b616c01d2fecd16b7d4a6b2c132644608bb4ad2ca8affee2af6a234825df"
   },
   "metrics": {
     "silhouette": [
@@ -91,11 +91,11 @@
       "top": [
         {
           "part": "leg_3",
-          "share": 0.372
+          "share": 0.371
         },
         {
           "part": "leg_2",
-          "share": 0.348
+          "share": 0.35
         },
         {
           "part": "platform_3",

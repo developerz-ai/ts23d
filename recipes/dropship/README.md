@@ -135,5 +135,5 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
 - Materials go on before the wash and the AO. The wash (dust, mud) is read at the asset-space position on
   the nacelles, thrusters and gun too (their dirt used to start again at each pivot); the AO is baked on
   the static parts only, at LOD0 and LOD1.
-- Triangles: 25.4k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k), 2.9k of LOD0's in fasteners and joints, 3k for the cuts that keep
+- Triangle counts: the preview above (class ceiling 200k / 40k / 3k); 2.9k of LOD0's in fasteners and joints, 3k for the cuts that keep
   the paint at scale (its budget, 29k, dates from bands of 0.5 m, which cost 9k).

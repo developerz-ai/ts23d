@@ -85,10 +85,18 @@ describe('the grease on the deck', () => {
   it('is still there at LOD1', () => {
     const m = compiled(finish_demo, 1).parts.find((p) => p.name === 'pallet')?.mesh;
     if (!m) throw new Error('no pallet');
-    const dark = Array.from({ length: m.positions.length / 3 }, (_, v) => v).filter(
-      (v) => (m.positions[v * 3 + 2] ?? 0) > 0.1443 && (m.colors[v * 3] ?? 1) < 0.08,
+    const top = Array.from({ length: m.positions.length / 3 }, (_, v) => v).filter(
+      (v) => (m.positions[v * 3 + 2] ?? 0) > 0.1443,
     );
-    expect(dark.length).toBeGreaterThan(1);
+    // A patch as long as a hand and as wide as two fingers, not a speck.
+    const dark = top.filter((v) => (m.colors[v * 3] ?? 1) < 0.08);
+    expect(dark.length).toBeGreaterThanOrEqual(4);
+    const span = (c: 0 | 1): number => {
+      const at = dark.map((v) => m.positions[v * 3 + c] ?? 0);
+      return Math.max(...at) - Math.min(...at);
+    };
+    expect(span(0)).toBeGreaterThan(0.1);
+    expect(span(1)).toBeGreaterThan(0.03);
   });
 
   it('has soaked in: nothing dark on the boards ends in an edge', () => {

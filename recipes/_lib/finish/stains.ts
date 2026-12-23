@@ -74,6 +74,11 @@ const mix = (a: Vec3, b: Vec3, k: number): Vec3 => [
   a[2] + (b[2] - a[2]) * k,
 ];
 
+/** A shape of fewer points is none: its corners came out as NaN, and took the whole part with them. */
+function atLeast(n: number, points: readonly unknown[], what: string): void {
+  if (points.length < n) throw new Error(`${what}: ${points.length} given, at least ${n} needed`);
+}
+
 /** Wet along the foot: `foot` at the height `from` (the ground), `body` half-way, gone at `tops`, a height
  *  for every column from the left to the right end. */
 export function footStain(
@@ -84,6 +89,7 @@ export function footStain(
   body: Vec3,
   from = 0,
 ): Mesh {
+  atLeast(2, tops, 'heights of a foot stain, one for each end');
   const row = (k: number, color: Vec3) =>
     tops.map((top, i) => ({
       along: -w / 2 + (w * i) / (tops.length - 1),
@@ -111,6 +117,7 @@ export function run(
 /** Paint gone with a sharp edge, as paint goes: one flake whose rim is `outline` (along, up), which a point
  *  in its middle sees whole; counter-clockwise as one looks at the wall. */
 export function flake(wall: Wall, outline: readonly Vec2[], color: Vec3): Mesh {
+  atLeast(3, outline, 'corners of a flake');
   const b = new MeshBuilder();
   const point = (along: number, up: number): number =>
     b.vertex({ p: wall.at(along, up), n: wall.n, uv: wall.uv(along, up), color });
@@ -137,6 +144,7 @@ export function chippedEdge(
   bare: Vec3,
   coat: Vec3,
 ): Mesh {
+  atLeast(2, o.deep, 'depths of a chipped edge, one for each end');
   const b = new MeshBuilder();
   const n = o.deep.length - 1;
   const line = (extra: number, color: Vec3): number[] =>

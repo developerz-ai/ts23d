@@ -49,7 +49,7 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 136,388 / 38,271 / 3,922 triangles for a 2 km tile.",
+      "reason": "No QA findings at 136,384 / 38,271 / 3,922 triangles for a 2 km tile.",
       "fixes": [
         "a few far triangles for the woods in the side gullies"
       ]

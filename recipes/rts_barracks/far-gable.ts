@@ -6,8 +6,9 @@ import { BONE_DARK, GLOW } from '../_lib/rts/style.ts';
 import { EAVES, HALF_X, HALF_Y, WALL_T } from './plan.ts';
 import { RIDGE, TIMBER } from './roof.ts';
 
-/** How far each layer stands off the plaster, metres: beams, over them the ring, over that the glass. */
-const LAYER = { beam: 0.002, ring: 0.004, glass: 0.006 } as const;
+/** How far each layer stands off the plaster, metres: beams, over them the ring, over that the glass. (An
+ *  engine tells no two millimetres apart from a hundred metres: the layers would flicker.) */
+export const LAYER = { beam: 0.02, ring: 0.035, glass: 0.05 } as const;
 /** Width of a beam; a little more than the near one's 26 cm, which was a hair from up there. */
 const BEAM = 0.32;
 const SIDES = 8;

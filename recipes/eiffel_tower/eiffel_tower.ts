@@ -305,8 +305,7 @@ function leg(q: number, lod: Lod): Mesh {
   const even = q % 2 === 0;
   const mid1 = even ? bx : by;
   const mid2 = even ? line(sx, -sy, outer, inner) : line(-sx, sy, inner, outer);
-  // Its last panel is a sliver between the two.
-  face(out, mid1, mid2, LEVELS_B.slice(0, -1), lod, true);
+  face(out, mid1, mid2, LEVELS_B, lod, true);
   // Panels 18–29 + the 3rd-floor stool: one face of the shaft per leg, with the pair that has met in the
   // middle as one upright (Fig. 5) and a cross to either side of it.
   const c2 = even ? line(sx, -sy, outer, outer) : line(-sx, sy, outer, outer);

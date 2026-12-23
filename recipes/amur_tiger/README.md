@@ -147,8 +147,8 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
 - The tail and the ears carry no cards (they are parts of their own, and the coat is one part).
 - Face planes: forehead, cheek, bridge, brow and cheekbone blends tightened by about a quarter
   (2026-11-19); the change is slight at hero distance. LOD2 legs are 8-sided
-  sleeves of six rings (`far-legs.ts`), cast on the near leg at elbow, forearm, shaft and wrist, stifle, shank, hock and
-  cannon; the paws widen out of the leg with a dark gap between the toes
+  sleeves (`far-legs.ts`) of seven rings in front and six behind, cast on the near leg at upper arm, elbow, forearm,
+  shaft and wrist, stifle, shank, hock and cannon; the paws widen out of the leg with a dark gap between the toes
   (`far-paws.ts`), and the far head carries yellow eyes in black lids and the mask's main strokes, laid on it as it is
   meshed (`farMask` in `head.ts`); each sleeve's top ring (shoulder, hip) is 0.7 of the limb's radius, and all of it over
   the elbow and stifle is drawn in towards the trunk's middle (drawn in across alone, a corner stood on the

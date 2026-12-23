@@ -51,7 +51,7 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 19,358 / 6,974 / 1,604 triangles for eight props and four slabs.",
+      "reason": "No QA findings at 19,357 / 6,974 / 1,604 triangles for eight props and four slabs.",
       "fixes": [
         "fewer triangles on the four new copies"
       ]

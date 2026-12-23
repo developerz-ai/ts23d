@@ -118,6 +118,29 @@ describe('a GLB with its sheet', () => {
     );
   });
 
+  it('without any sheet shows dark materials dark: they stand to one another as they do with it', () => {
+    // Bare vertex colours said nothing of the material: a tyre was as white as a wall.
+    const bright = (x: Vec3): number => (x[0] + x[1] + x[2]) / 3;
+    const mean = (id: 'rubber' | 'brick'): number => {
+      const r = stripRect(id);
+      const at = [...Array(64)].flatMap((_, i) =>
+        [0.2, 0.4, 0.6, 0.8].map((k) => texelAt(painted, (i + 0.5) / 64, r.v0 + (r.v1 - r.v0) * k)),
+      );
+      return at.reduce((s, t) => s + bright(t), 0) / at.length;
+    };
+    const bare = shownBy(toGlb(c));
+    const shown = (layer: number, of: Vec3): number => {
+      const t = bare.find((x) => layerOf(x) === layer);
+      if (!t) throw new Error(`no layer ${layer}`);
+      return bright(t.colour) / bright(of);
+    };
+    const [tyre, wall] = [shown(3, [0.5, 0.6, 0.7]), shown(1, [0.5, 0.2, 0.1])];
+    const is = mean('rubber') / mean('brick');
+    expect(is).toBeLessThan(0.2);
+    expect(tyre / wall / is).toBeGreaterThan(0.5);
+    expect(tyre / wall / is).toBeLessThan(2);
+  });
+
   it('follows a sheet with a row of its own: in the file, and beside it when it is named', () => {
     const chalk = {
       kind: 'flat',

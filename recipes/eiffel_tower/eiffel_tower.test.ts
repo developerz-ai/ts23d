@@ -127,6 +127,26 @@ describe('eiffel_tower bearings', () => {
       }
     });
 
+    it(`LOD${lod}: the bay between the inner uprights is braced to where they meet`, () => {
+      // The last ten metres under panel 17 stood open: the bay is three metres wide at their foot.
+      for (let q = 0; q < 4; q++) {
+        const { positions: P, indices } = mesh(`leg_${q}`);
+        // A brace crosses the middle of the face somewhere in that bay.
+        const middle = Array.from({ length: indices.length / 3 }, (_, t) => t).filter((t) => {
+          const at = (c: number): number[] =>
+            [0, 1, 2].map((k) => P[(indices[t * 3 + k] ?? 0) * 3 + c] ?? 0);
+          const across = (v: number[]): boolean => Math.min(...v) < -0.1 && Math.max(...v) > 0.1;
+          return (
+            Math.min(...at(2)) > 161 &&
+            Math.min(...at(2)) < 166 &&
+            Math.max(...at(2)) > 169 &&
+            (across(at(0)) || across(at(1)))
+          );
+        });
+        expect([q, middle.length > 0]).toEqual([q, true]);
+      }
+    });
+
     /** Every stone's top is one flat square: its two ends along X and along Y. */
     const stonesOf = (): number[][] =>
       [0, 1, 2, 3].flatMap((q) => {

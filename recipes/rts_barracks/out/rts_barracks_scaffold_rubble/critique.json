@@ -47,7 +47,7 @@
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 18,063 / 3,486 / 788 triangles, inside the band for a building.",
+      "reason": "No QA findings at 18,063 / 3,434 / 788 triangles, inside the band for a building.",
       "fixes": [
         "trim chips inside the hall"
       ]

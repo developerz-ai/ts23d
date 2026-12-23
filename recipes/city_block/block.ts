@@ -32,14 +32,15 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { OsmBuilding, OsmRoad } from '@developerz.ai/ts23d/data';
+import { evenly } from '../_lib/surface/evenly.ts';
 import { flatGround } from '../_lib/trees/flat-ground.ts';
 import { along, distToLine, type Edge, edgesOf, inPoly } from './edges.ts';
 import { fireEscape, IRON_BLACK, sashWindow, shopfront, stoop } from './facade.ts';
 import {
   bondOf,
-  evenly,
   FAR_BAND,
   FAR_BRICK,
+  FAR_ROW,
   FAR_STONE,
   FAR_WALL,
   FAR_WINDOWS,
@@ -612,7 +613,7 @@ function building(
           : // A 1.1 m first band, so the street grime has a vertex row to end at.
             { vMetres: FAR_BAND, vOffset: FAR_BAND - 1.1 }),
     });
-    if (one) coarse.push(stucco ? wall : evenly(wall, wallH / rows));
+    if (one) coarse.push(stucco ? wall : evenly(wall, wallH / rows / FAR_ROW));
     else walls.push(wall);
     // Soot runs under the cornice on the street faces (LOD0/1; far, the soot band alone).
     if (lod < 2 && street.has(e.i) && wallH > 6)

@@ -51,7 +51,7 @@
     },
     "technical": {
       "score": 6.5,
-      "reason": "No QA findings at 33,513 / 5,908 / 604 triangles; the near model is well over the band for a building because of its single slates.",
+      "reason": "No QA findings at 33,513 / 5,318 / 604 triangles; the near model is well over the band for a building because of its single slates.",
       "fixes": [
         "fewer slate triangles on the rear slope"
       ]
@@ -59,10 +59,10 @@
   },
   "renders": {
     "hero.png": "57cc4d864a3563ca13dbb88286283a7b084c7874f3b13982da6c2635ed6e06ed",
-    "sheet.png": "51b4cd6f8b8ef97e21b54b4034be29627f5fdee03f1d994549fd5425f293e369",
+    "sheet.png": "8871501e38944ae9ab5926391f16af285328fc7e8e9a2376a959da123b55dbf2",
     "raking.png": "7380e2a0c6b40b47b4ab319c7d17c3d918dcb8ecdf3b6be6b2737a9e99e7fb27",
     "raking_detail.png": "34e7dcc79e60e64a9b544d217fe77afce4d974fb9ceef7753eb5b420c51b10d0",
-    "lods.png": "2258750c4257bcdc44b98664c67bf63bdbf8022a5ee7774002c3fa2be9cbfbd1",
+    "lods.png": "2197cc0b95fdcd30d0899b3895f30a5d87ec10e2a2071447da7b484ed514f390",
     "silhouette.png": "d58ef2809403b9c03c0119ec76c606d7631dcdc5443286fb8dbbf5e0730ade1a",
     "value.png": "c2750a4b424fa5b677efd52f269728350c0b1d8133fffca7c9ad0ea637405764",
     "detail.png": "f135347532a4a038c08b947cb42a5cf4033ae85906db2838846708b9341ffb1b"

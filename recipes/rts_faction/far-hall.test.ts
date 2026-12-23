@@ -24,21 +24,21 @@ const extent = (m: Mesh): number[] => {
 };
 
 describe('the far hall', () => {
-  for (const name of [
-    'pilasters',
-    'window_frames',
-    'gable_frame',
-    'oculus_ring',
-    'oculus',
-    'beacon_l',
-    'beacon_r',
-  ])
+  for (const name of ['pilasters', 'window_frames', 'oculus_ring', 'beacon_l', 'beacon_r'])
     it(`has its ${name} where the near one has them`, () => {
       const [a, b] = [extent(mesh(near, `hall_${name}`)), extent(mesh(far, `hall_${name}`))];
       a.forEach((v, k) => {
         expect(Math.abs(v - (b[k] ?? Infinity))).toBeLessThan(0.45);
       });
     });
+
+  it('has its gable frame and its round window once: the hall draws them', () => {
+    expect(Object.keys(farHall())).not.toContain('gable_frame');
+    const bars = extent(farHall()['oculus_ring'] ?? mesh(far, 'none'));
+    // Of the round window the bars alone, in front of the light the hall has there.
+    expect((farHall()['oculus_ring']?.indices.length ?? 0) / 3).toBe(4);
+    expect(bars[3] ?? 0).toBeGreaterThan(0);
+  });
 
   it('shows its light in front of its stone: no pane is behind the wall that is drawn for it', () => {
     const hall = farHall();

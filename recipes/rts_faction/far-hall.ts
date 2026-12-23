@@ -1,6 +1,6 @@
 // What makes the Warden Hall a hall from afar. At LOD2 it is a plain shell of 554 triangles, and the scene
-// is looked at from where the hall is the picture: without its coursed stone, its piers, its timbered gable,
-// its round window and its two beacons it was a barn. All of it is drawn here as flat faces a few
+// is looked at from where the hall is the picture: without its coursed stone, its piers, the bars of
+// its windows and its two beacons it was a barn. (Its timbered gable and its round window it draws itself.) All of it is drawn here as flat faces a few
 // centimetres off the shell, each in front of the last: stone, timber and surrounds, light, glazing bars.
 // Sizes and places are the hall's own (rts_barracks), so that nothing moves when the LOD switches.
 
@@ -17,14 +17,13 @@ import {
 import { HALL_LAMPLIGHT, HALL_PLAN, HALL_TIMBER } from '../_lib/rts/hall-plan.ts';
 import { BONE, BONE_DARK, GLOW, IRON } from '../_lib/rts/style.ts';
 
-const { half: HALF, course: COURSE, plinth: PLINTH, eaves: EAVES, ridge: RIDGE } = HALL_PLAN;
+const { half: HALF, course: COURSE, plinth: PLINTH, eaves: EAVES } = HALL_PLAN;
 const { gate: GATE, tower: TOWER, window: WINDOW, round: ROUND } = HALL_PLAN;
-/** Sides of the round window, and the width of a glazing bar, m. */
-const ROUND_SIDES = 8;
+/** Width of a glazing bar, m. */
 const BAR = 0.07;
 
 /** How far each layer stands off the shell, m. */
-const OFF = { stone: 0.015, dark: 0.03, light: 0.045, bar: 0.06 } as const;
+const OFF = { stone: 0.015, dark: 0.03, light: 0.045, bar: 0.065 } as const;
 /** One row of the brick strip, laid so large that its six courses are the hall's: 0.5 m each, of blocks a
  * metre long. (The stone strip is rubble: the hall is dressed.) */
 const BAND = 6 * COURSE;
@@ -183,44 +182,14 @@ function bayWork(): { readonly piers: Mesh; readonly surrounds: Mesh; readonly l
   return { piers: done(piers), surrounds: done(surrounds), lights: done(lights) };
 }
 
-/** The beams of the two gables, as the hall lays them (rts_barracks/roof.ts `gables`). */
-function gableFrame(): Mesh {
+/** The bars across the round window over the gate. Its frame, ring and light are the hall's own (rts_barracks
+ *  far-gable.ts): drawn here too, they lay twice in one place. */
+function roundBars(): Mesh {
   const mb = new MeshBuilder();
-  const [foot, h] = [EAVES + 0.14, RIDGE - EAVES];
-  for (const f of [FRONT, BACK]) {
-    const beam = (a: Vec2, b: Vec2): void => {
-      const long = dmath.hypot(b[0] - a[0], b[1] - a[1]);
-      const [dx, dz] = [((b[0] - a[0]) / long) * 0.13, ((b[1] - a[1]) / long) * 0.13];
-      const corners: Vec2[] = [
-        [a[0] + dz, a[1] - dx],
-        [b[0] + dz, b[1] - dx],
-        [b[0] - dz, b[1] + dx],
-        [a[0] - dz, a[1] + dx],
-      ];
-      flat(mb, f, OFF.dark, corners, HALL_TIMBER, plain);
-    };
-    beam([0.45, foot], [2 * Y - 0.45, foot]);
-    beam([Y, foot + 0.13], [Y, RIDGE - 0.35]);
-    beam([Y - HALF.y * 0.55, foot], [Y - 0.12, EAVES + h * 0.62]);
-    beam([Y + 0.12, EAVES + h * 0.62], [Y + HALF.y * 0.55, foot]);
-  }
-  return mappedOnto(mb.build(), 'plain');
-}
-
-/** The round window over the gate: its stone ring with the bars across, and its light. */
-function roundWindow(): { readonly ring: Mesh; readonly light: Mesh } {
-  const [ring, light] = [new MeshBuilder(), new MeshBuilder()];
-  const disc = (r: number): Vec2[] =>
-    Array.from({ length: ROUND_SIDES }, (_, k) => {
-      const a = (2 * Math.PI * (k + 0.5)) / ROUND_SIDES;
-      return [Y + r * dmath.cos(a), ROUND.z + r * dmath.sin(a)];
-    });
-  flat(ring, FRONT, OFF.dark, disc(ROUND.ring), BONE_DARK, plain);
-  flat(light, FRONT, OFF.light, disc(ROUND.glass), HALL_LAMPLIGHT, plain);
   const [g, b] = [ROUND.glass * 0.94, BAR / 2];
-  flat(ring, FRONT, OFF.bar, rect(Y - b, Y + b, ROUND.z - g, ROUND.z + g), HALL_TIMBER, plain);
-  flat(ring, FRONT, OFF.bar, rect(Y - g, Y + g, ROUND.z - b, ROUND.z + b), HALL_TIMBER, plain);
-  return { ring: mappedOnto(ring.build(), 'plain'), light: mappedOnto(light.build(), 'plain') };
+  flat(mb, FRONT, OFF.bar, rect(Y - b, Y + b, ROUND.z - g, ROUND.z + g), HALL_TIMBER, plain);
+  flat(mb, FRONT, OFF.bar, rect(Y - g, Y + g, ROUND.z - b, ROUND.z + b), HALL_TIMBER, plain);
+  return mappedOnto(mb.build(), 'plain');
 }
 
 /** A beacon on its mast over a tower's cone: three flat sides of mast, a light of eight faces. */
@@ -267,15 +236,12 @@ function beacon(s: 1 | -1): Mesh {
  * so it glows where that does. The stone, and the light in front of the shell's own panes, have none. */
 export function farHall(): Readonly<Record<string, Mesh>> {
   const { piers, surrounds, lights } = bayWork();
-  const { ring, light } = roundWindow();
   return {
     far_stone: merge([stone(), drum(1), drum(-1)]),
     far_lights: lights,
     pilasters: piers,
     window_frames: surrounds,
-    gable_frame: gableFrame(),
-    oculus_ring: ring,
-    oculus: light,
+    oculus_ring: roundBars(),
     beacon_l: beacon(1),
     beacon_r: beacon(-1),
   };

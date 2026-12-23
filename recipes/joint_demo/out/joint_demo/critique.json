@@ -50,7 +50,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 4,962 / 1,458 / 300 triangles.",
+      "reason": "No QA findings at 4,953 / 1,458 / 300 triangles.",
       "fixes": [
         "take LOD2 triangles from the post for the flange"
       ]

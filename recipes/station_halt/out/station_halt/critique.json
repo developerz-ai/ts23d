@@ -50,7 +50,7 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 11,447 / 6,103 / 546 triangles, far below the limit for a building of this size; LOD1 still has more than half of LOD0.",
+      "reason": "No QA findings at 11,447 / 6,098 / 546 triangles, far below the limit for a building of this size; LOD1 still has more than half of LOD0.",
       "fixes": [
         "spend part of the unused budget on gables and window arches"
       ]

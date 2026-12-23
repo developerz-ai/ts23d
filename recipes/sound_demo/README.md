@@ -63,7 +63,7 @@ the library's `wood` strip is a floor, whose board ends stood in the middle of p
 engine).
 
 ## Budget
-Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; ≈ 7.8k / 3.0k / 834 (the engine is 2.2k of LOD0, the deck's nailed planks 1.5k).
+Budget why: a display deck of four sound exhibits (door, bell, crate, engine), not one game prop; counts in the preview above (the engine is 2.2k of LOD0, the deck's nailed planks 1.5k).
 
 ## Open questions
 - Production 8 L V10 idle speed: sources quote 650–900 rpm; 800 chosen.

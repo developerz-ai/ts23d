@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>132k / 32.9k / 4.52k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
+| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>132k / 32.9k / 4.49k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

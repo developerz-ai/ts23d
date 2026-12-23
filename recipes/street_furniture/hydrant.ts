@@ -164,8 +164,7 @@ export function hydrant(ctx: BuildContext): void {
       creaseDeg: 24,
       ...(relief ? { relief } : {}),
     });
-  const cast = castings();
-  const body: Mesh[] = near ? [cast.ring, cast.shaft] : [black(RING), plain(lod), black(NECK)];
+  const body: Mesh[] = near ? Object.values(castings()) : [black(RING), plain(lod), black(NECK)];
   if (near)
     // Lugs that clamp the two halves of the coupling, front and back.
     for (const yaw of [0.25, 0.25 + Math.PI])
@@ -224,6 +223,8 @@ export function hydrant(ctx: BuildContext): void {
       color: BLACK,
       strip: ENAMEL,
     });
+    // Its colours are those of the near castings.
+    const cast = castings();
     ctx.part(
       'barrel',
       merge([

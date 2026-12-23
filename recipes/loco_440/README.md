@@ -87,7 +87,7 @@ have near by, round domes, a ten-sided boiler in its own blue-black with three o
 the domes were crystals, the jacket brown, the rods gone); no bell. Faces that lie in other parts paid for them.
 Finish: `enamel` (varnished coach paint and the lacquered Russia-iron jacket: full clear coat,
 roughness 0.1) on cab, tender, pilot, headlamp, domes and jacket.
-Draws: 19 / 19 / 12. One per moving pivot (eight wheelsets, four rods, two crossheads), the
+Draws: 19 / 19 / 18. One per moving pivot (eight wheelsets, four rods, two crossheads), the
 track, the tender (all of it under the `enamel` finish) and three on the engine body: opaque,
 glass (cab windows, headlamp lens) and `enamel`. The jacket shares the `enamel` layer (it had a
 `russia_iron` finish and a draw of its own).

@@ -51,7 +51,7 @@
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 131,867 / 32,870 / 4,516 triangles for a whole scene. At LOD2 the five figures take 1,892 of them at a few pixels each.",
+      "reason": "No QA findings at 131,867 / 32,878 / 4,488 triangles for a whole scene. At LOD2 the five figures take 1,892 of them at a few pixels each.",
       "fixes": [
         "plainer far soldiers in the squad"
       ]
@@ -59,10 +59,10 @@
   },
   "renders": {
     "hero.png": "c5087d525dc919fb3d0e5bd9698e47117c364b528a862c592d5e0b598b5cbb32",
-    "sheet.png": "796d95535c4a0a8ad2592ef8b0657223c6002ca118482017c96ffa8629d71df3",
+    "sheet.png": "a0dc03da10991ea068c4af9b70ce9a675e481d1bed43fd8137b9c6a63bc18d10",
     "raking.png": "f53e4d86de9b267b65bd6c24d6380e697e81d516662bc6ba59887840f0c29a17",
     "raking_detail.png": "fee66077054c1219360d92347321c4086a34a2f0fe370f0b0cf9317215fb564c",
-    "lods.png": "3cd3942bb845be112d11b011ed8c0d983961b7d2d99af6d54b78db3d6aafaf55",
+    "lods.png": "0e0a686a2947b59f1a83c05cffdabe4c1bce3343aebce57559eb97edd64135e4",
     "silhouette.png": "3547227782598cd044706a2932cc42fb65f40d698e71da87af6a96f3d2db245b",
     "value.png": "50bfb23df9a88a9ac54defbb4f1bef967d0f15621334afc8b34e75b5c8ca9660",
     "detail.png": "62bb9304545c8647ac13b1c2fe98aacbfa63b90569b5c023de8bdf315c23d720"

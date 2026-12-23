@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
+import { BOUND_RENDERS } from '../../src/qa/critique.ts';
 import { creditOf, dataCredits, stepsOf } from './src/credits-panel.ts';
 import {
   MEDIA_IMAGES,
@@ -75,8 +76,15 @@ export function pngSize(file: string): PngSize | null {
   return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
 }
 
-/** The images a critique judged (`BOUND_RENDERS` of src/qa/critique.ts). */
-const JUDGED = ['hero.png', 'sheet.png'];
+/** SHA-256 of a file; null when it is gone, or going: `bun run shots` writes a folder anew as the site runs. */
+function digest(file: string): string | null {
+  try {
+    return createHash('sha256').update(readFileSync(file)).digest('hex');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
 
 /** The critique in `dir`, unless the images it judged have changed since: a visitor would read an old
  *  score as one for the pictures beside it. */
@@ -84,12 +92,8 @@ function critiqueOf(dir: string): MediaCritique | null {
   const c = readJson(join(dir, 'critique.json'));
   if (!c || typeof c['overall'] !== 'number') return null;
   const renders = obj(c['renders']);
-  const same = (f: string): boolean =>
-    existsSync(join(dir, f)) &&
-    createHash('sha256')
-      .update(readFileSync(join(dir, f)))
-      .digest('hex') === renders[f];
-  if (!JUDGED.every(same)) return null;
+  // (One without the pictures it judged says of none that it was meant for it.)
+  if (!BOUND_RENDERS.every((f) => (digest(join(dir, f)) ?? '') === renders[f])) return null;
   const scores: Record<string, { score: number; reason: string }> = {};
   for (const [k, v] of Object.entries(obj(c['scores'])))
     scores[k] = { score: num(obj(v)['score']), reason: str(obj(v)['reason']) };

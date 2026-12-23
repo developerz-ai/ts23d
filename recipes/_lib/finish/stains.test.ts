@@ -25,6 +25,13 @@ describe('a stain', () => {
     expect(stained(m)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
+  it('of too few points says so: its corners were NaN, and the part it lay on was gone', () => {
+    expect(() => footStain(wall, 1, [0.3], RUST, RUST)).toThrow('1 given, at least 2');
+    expect(() => flake(wall, [], RUST)).toThrow('0 given, at least 3');
+    const edge = { along: 0, into: 1, from: 0, to: 1, deep: [0.01], rim: 0.002 } as const;
+    expect(() => chippedEdge(wall, edge, RUST, GREY)).toThrow('1 given, at least 2');
+  });
+
   it('that runs down is the bare wall at both sides and its foot, and rust where it starts', () => {
     const m = run(wall, { along: 0, up: 1, w: 0.1, len: 0.5 }, RUST);
     expect(stained(m)).toEqual([4, 7]);

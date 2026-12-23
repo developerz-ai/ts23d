@@ -49,7 +49,7 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 7,822 / 2,990 / 846 triangles, spread over the deck and the four exhibits.",
+      "reason": "No QA findings at 7,818 / 2,986 / 846 triangles, spread over the deck and the four exhibits.",
       "fixes": [
         "move triangles from the nail heads to the engine"
       ]

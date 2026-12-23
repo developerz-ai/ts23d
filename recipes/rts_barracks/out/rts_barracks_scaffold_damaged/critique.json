@@ -49,7 +49,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 19,947 / 3,804 / 788 triangles, inside the band for a building.",
+      "reason": "No QA findings at 19,947 / 3,748 / 788 triangles, inside the band for a building.",
       "fixes": [
         "a splintered board at the foot of the breach"
       ]

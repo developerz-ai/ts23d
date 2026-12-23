@@ -131,6 +131,5 @@ Door hardware: handle, hasp with staple and seal pin, placard board with a car c
 at each end of the bottom track. Trucks: journal-box lids in light rust, 3 cm proud under a hinge bar.
 Fastenings (`fastenings.ts`, LOD0): a bolt to every second board down the posts, rivet rows down the
 corner angles of the ends, one head in three rusted; the braces have the two flanges of a hat section.
-Triangles (LOD0/1/2): 20.5k / 7.5k / 778 (`boxcar`), 21.0k / 7.8k / 794 (`boxcar_nw`); 15 / 11 / 11 draws
-(the marks slide with their doors).
+Triangle counts: the preview above. Draws: 15 / 11 / 11 (the marks slide with their doors).
 Hero camera: `hero: { azDeg: -58, elDeg: 13 }`, the weathered side to the lens.

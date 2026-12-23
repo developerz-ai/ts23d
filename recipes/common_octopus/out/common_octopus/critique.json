@@ -50,7 +50,7 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 141,644 / 13,928 / 3,572 triangles, most of them in the suckers.",
+      "reason": "No QA findings at 141,644 / 17,330 / 3,572 triangles, most of them in the suckers.",
       "fixes": [
         "fewer triangles in the suckers under the body"
       ]

@@ -30,7 +30,7 @@ way a character artist starts from a base mesh and moves big forms before detail
 | `face_orc` | jaw ×1.52 (+0.08 H drop), brow shelf +0.1 H set 0.032 H lower with a relief ridge over it, lids ×0.7 open, nose ×2.25 wide ×0.58 projection with a flat bridge (−0.05 H), underbite +0.04 H, neck ×1.5, trapezius +0.2 H, head ×1.12 | 0.4 / 0.3 / 0.8 | olive skin, amber eyes, lower tusks over crooked yellowed teeth, black crest |
 | `face_elf` | jaw ×0.85, zygoma high, nose ×0.85 narrow, face ×1.08 long, eyes tilted +0.032 H, ears ×1.25 pulled into a longer back-swept point (tip +0.28 H up) | 0.05 / −0.4 / 0.3 | pale skin, green eyes, long honey-gold hair swept back, falling behind the ears |
 | `face_dwarf` | nose ×1.6 wide ×1.25 projection, brow +0.05 H, jaw ×1.25, face ×0.88 short, vault ×1.08 wide | 0.9 / 0.5 / 0.6 | ruddy skin, brown eyes, copper hair, spade beard and moustache |
-| `face_goblin` | vault ×1.16 wide ×1.12 tall, nose ×2.6 projection + a stronger hook, eyes ×1.42, brow +0.035 H, chin −0.03 H, jaw ×0.82, mouth ×1.35, ears ×1.7 swung out 40°, head ×0.84 | 0.3 / −0.3 / 1 | yellow-green skin, slit amber eyes, lips parted on small sharp crooked teeth and two short lower fangs |
+| `face_goblin` | vault ×1.16 wide ×1.12 tall, nose ×2.6 projection + a stronger hook, eyes ×1.78, brow +0.035 H, chin −0.03 H, jaw ×0.82, mouth ×1.35, ears ×1.7 swung out 40°, head ×0.84 | 0.3 / −0.3 / 1 | yellow-green skin, slit amber eyes, lips parted on small sharp crooked teeth and two short lower fangs |
 
 ## Measured spec
 - Eye spacing: base IPD 61.6 mm × race spacing × head scale (QA `measures`, ±2 %).
