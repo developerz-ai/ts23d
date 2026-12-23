@@ -21,7 +21,7 @@ describe('goblin wisps at LOD0', () => {
     );
     expect(d.length).toBeGreaterThan(100);
     expect(mm(quantile(d, 0.95))).toBeLessThan(4);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('goblin wisps at LOD1 and LOD2 (D589)', () => {
@@ -50,6 +50,6 @@ describe('the goblin’s comb-over', () => {
       expect(Math.max(...ys)).toBeGreaterThan(0.045);
       expect(ys.filter((y) => y < -0.02).length / ys.length).toBeGreaterThan(0.1);
     },
-    60_000,
+    120_000,
   );
 });

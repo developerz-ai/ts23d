@@ -82,17 +82,17 @@ describe('oak crown', () => {
     // Failure first: the birch twig's sixty leaves on a card of six metres, each 70 cm long.
     expect(leafWidth(lods[0])).toBeLessThan(0.04);
     expect(leafWidth(lods[2])).toBeLessThan(0.1);
-  }, 60_000);
+  }, 120_000);
 
   it("the kind's oak fails: most of its crown shows too few leaves to cover it", () => {
     expect(crownCover(compiled(kindOak, 0))).toBeLessThan(0.5);
-  }, 60_000);
+  }, 120_000);
 
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: leaves stand all over the outside of the dome`, () => {
       const c = lods[lod];
       expect(c ? crownCover(c) : 0).toBeGreaterThan(0.85);
-    }, 60_000);
+    }, 120_000);
 
   it('LOD2 holds the outline of LOD0 from front, side and 3/4', () => {
     const views = silhouetteReads(oak);

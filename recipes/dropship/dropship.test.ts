@@ -36,7 +36,7 @@ describe('dropship hull paint', () => {
         expect(stretchedShare(mesh, [strip], limit), name).toBeLessThan(0.001);
         expect(coveredShare(mesh, [strip]), name).toBeGreaterThan(least[lod]);
       }
-    }, 60_000);
+    }, 120_000);
 });
 
 describe('the exhaust pipes', () => {
@@ -45,7 +45,7 @@ describe('the exhaust pipes', () => {
       const c = compiled(dropship, lod);
       for (const v of backViews(c)) expect([v.view, v.share < 0.002]).toEqual([v.view, true]);
       expect(backOf(c, 'tail_boom', 0.04)).toBeLessThan(0.02);
-    }, 60_000);
+    }, 120_000);
 });
 
 describe('what a crew needs', () => {

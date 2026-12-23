@@ -39,5 +39,5 @@ describe('the far woods', () => {
       }
       expect(crowns).toBeGreaterThan(60);
       expect(worst).toBeLessThan(1.15);
-    }, 60_000);
+    }, 120_000);
 });

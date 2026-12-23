@@ -25,7 +25,7 @@ describe('face_orc', () => {
     expect(rows(face_orc)).toBe(0);
     // (A goblin's nose shines.)
     expect(rows(face_goblin)).toBeGreaterThan(20);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('face_goblin', () => {

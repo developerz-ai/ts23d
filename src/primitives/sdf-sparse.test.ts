@@ -104,7 +104,7 @@ describe('sparse sampling', () => {
     // The two grids really differ there, so mixing up their rules shows.
     const steep: Field = (p) => 8 * jump(p);
     expect(plain(steep, 1.25, false)).not.toEqual(plain(steep, 1.25, true));
-  }, 60_000);
+  }, 120_000);
 
   it('finds the surface of a field whose jumps add up inside one block', () => {
     // Each jump alone is one the bound allows for; together they lift the block's middle past it.

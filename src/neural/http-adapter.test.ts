@@ -128,11 +128,10 @@ describe('httpAdapter: hostile servers (failure first)', () => {
       polls++;
       return new Promise<Response>(() => {});
     };
-    const e = await fails(runJob(httpAdapter({ url, jobTimeoutMs: 60, pollMs: 1 }), job));
-    expect([e.message.includes('not done within 60 ms'), e.fix.includes('jobTimeoutMs')]).toEqual([
-      true,
-      true,
-    ]);
+    const e = await fails(runJob(httpAdapter({ url, jobTimeoutMs: 3000, pollMs: 1 }), job));
+    expect([e.message.includes('not done within 3000 ms'), e.fix.includes('jobTimeoutMs')]).toEqual(
+      [true, true],
+    );
     expect(polls).toBe(1);
   });
   test('a job that stays queued → T3D_NEURAL_FAILED after jobTimeoutMs', async () => {

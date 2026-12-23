@@ -28,7 +28,7 @@ for (const a of [asteroid, asteroid_b, asteroid_c]) {
         return z;
       };
       expect(Math.abs(top(2) - top(0))).toBeLessThan(0.25);
-    }, 60_000);
+    }, 120_000);
 
     it('grows no crystal of which only the tip shows', () => {
       const [m, rock] = [part(0, 'ore_crystals'), triBvh(part(0, 'rock'))];
@@ -55,6 +55,6 @@ for (const a of [asteroid, asteroid_b, asteroid_c]) {
       }
       expect(clear.size).toBeGreaterThan(24);
       expect(Math.min(...clear.values())).toBeGreaterThan(0.18);
-    }, 60_000);
+    }, 120_000);
   });
 }

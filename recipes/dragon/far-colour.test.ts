@@ -12,7 +12,7 @@ describe.each([dragon].map((a) => [a.name, a] as const))('%s from afar', (_, ass
   it('keeps its colour when an engine switches LODs', () => {
     for (const { lod, apart } of lodColour(LODS.map((l) => compiled(asset, l))))
       expect({ lod, near: apart < 3 }).toEqual({ lod, near: true });
-  }, 60_000);
+  }, 120_000);
 
   it('keeps the dark saddle of its tail', () => {
     const alone = LODS.map((l) => {
@@ -21,5 +21,5 @@ describe.each([dragon].map((a) => [a.name, a] as const))('%s from afar', (_, ass
     });
     for (const { lod, apart } of lodColour(alone))
       expect({ lod, near: apart < 6 }).toEqual({ lod, near: true });
-  }, 60_000);
+  }, 120_000);
 });

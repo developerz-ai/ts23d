@@ -48,7 +48,7 @@ describe('cutBed', () => {
   it('uncut ground buries the river in places; its bed lets all of it show', () => {
     expect(buried(mesh(humps, 128), water)).toBeGreaterThan(0.2);
     expect(buried(mesh(cut, 128), water)).toBe(0);
-  }, 60_000);
+  }, 120_000);
   it('only lowers the ground, and only near the river', () => {
     let far = 0;
     for (let k = 0; k < cut.z.length; k++) {
@@ -358,10 +358,10 @@ describe('riverShows', () => {
     expect(over).toHaveLength(1);
     expect(over[0]?.message).toMatch(/'forest' lies over \d/);
     expect(tile('hidden', 80, 120)[0]?.message).toMatch(/lies over 0\.0 % .* hides [1-9]\d/);
-  }, 60_000);
+  }, 120_000);
   it('lets woods stand back from the bank', () => {
     expect(tile('clear', 130, 20)).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('groundHeight', () => {

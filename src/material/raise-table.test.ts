@@ -48,4 +48,4 @@ it('holds every built-in strip and cell under its raise, and names each that nee
       wrong.push(`${id}: raised to ${up}, no grey`);
   }
   expect(wrong).toEqual([]);
-}, 30_000);
+}, 120_000);

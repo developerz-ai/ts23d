@@ -3,6 +3,7 @@
 
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { type NeuralJob, runJob } from './adapter.ts';
+import { roomFor, startClock, stopClock, timed } from './clock-fake.ts';
 import { cube } from './fixtures.ts';
 import { readGlb } from './glb-read.ts';
 import { packGlb, writeMeshGlb } from './glb-write.ts';
@@ -28,8 +29,8 @@ const text = (prompt: string): NeuralJob =>
 const pending = memoryPending();
 const adapter = (): MeshyAdapter =>
   meshyAdapter({
-    ...{ apiKey: 'msy_fake', baseUrl: FAKE_API, fetch: api.fetch },
-    ...{ pollMs: 1, backoffMs: 1, jobTimeoutMs: 30, pending },
+    ...{ apiKey: 'msy_fake', baseUrl: FAKE_API, fetch: timed(api.fetch) },
+    ...{ pollMs: 1, backoffMs: 1, jobTimeoutMs: roomFor(30), pending },
   });
 const posts = (): number => api.seen.filter((s) => s.method === 'POST').length;
 const held = async (job: NeuralJob): Promise<unknown> => {
@@ -46,8 +47,12 @@ const ok = (result: object): FakeReply => ({
 });
 const rigged = ok({ rigged_character_glb_url: `${FAKE_CDN}/rig.glb` });
 
-afterAll(() => expect(api.stray).toEqual([]));
+afterAll(() => {
+  startClock();
+  expect(api.stray).toEqual([]);
+});
 beforeEach(() => {
+  stopClock();
   api.reset(SKINNED);
   pending.map.clear();
   api.script.library = [

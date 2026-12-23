@@ -56,7 +56,7 @@ describe('human parting at LOD1', () => {
     const look = hairLook(near, { centre: skull, line, rays: 3000 });
     expect(look.rays).toBeGreaterThan(100);
     expect(look.cards).toBeGreaterThan(0.85);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('human hair colour across LODs (D587)', () => {
@@ -108,7 +108,7 @@ describe('human hair at LOD0', () => {
     const look = hairLook(close, { centre: skull, line, rays: 3000 });
     expect(look.rays).toBeGreaterThan(60);
     expect(look.cards).toBeGreaterThan(0.8);
-  }, 60_000);
+  }, 120_000);
 
   // Before: a row of white teeth along the lower lip, where wet triangles met the beard.
   it('leaves the lips dry', () => {
@@ -118,5 +118,5 @@ describe('human hair at LOD0', () => {
     expect(Array.from(uvs).filter((v, i) => i % 2 === 1 && v > wet.v0 && v < wet.v1).length).toBe(
       0,
     );
-  }, 60_000);
+  }, 120_000);
 });

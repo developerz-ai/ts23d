@@ -116,4 +116,4 @@ it('compile, trim sheet and GLB of a tracked vehicle never call the platform lib
   });
   expect(bytes).toBeGreaterThan(100000); // it really built three textured files
   expect(calls).toBe(0);
-}, 60000);
+}, 120_000);

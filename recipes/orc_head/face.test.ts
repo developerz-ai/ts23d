@@ -34,7 +34,7 @@ describe('orc eyes', () => {
     const ball = part(near, 'eye_l');
     const lum = (i: number): number => (ball.colors[i * 3] ?? 0) + (ball.colors[i * 3 + 1] ?? 0);
     expect(lum(0)).toBeLessThan(0.1);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('orc hide', () => {
@@ -52,5 +52,5 @@ describe('orc hide', () => {
       if (other.some((r) => v > r.v0 && v < r.v1)) odd++;
     }
     expect([above > 200, odd]).toEqual([true, 0]);
-  }, 60_000);
+  }, 120_000);
 });

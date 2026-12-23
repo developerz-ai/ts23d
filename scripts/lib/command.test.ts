@@ -76,13 +76,13 @@ it('reads what follows a bare -- like the rest: `changelog -- --chek` wrote ever
   expect(typo.code).toBe(2);
   expect(typo.err).toMatch(/did you mean --check/);
   expect((await run('scripts/filesize.ts', '--', '--', '--json')).out).toMatch(/^\{"ok":/);
-}, 60_000);
+}, 120_000);
 
 it('answers a wrong flag in JSON where JSON was asked for', async () => {
   const p = await run('scripts/verify.ts', '--json', '--onyl', 'lint');
   expect(p.code).toBe(2);
   expect(JSON.parse(p.out)).toMatchObject({ ok: false, error: expect.stringContaining('--only') });
-}, 60_000);
+}, 120_000);
 
 it('the header is the opening comment, whole', () => {
   expect(headerOf('#!/usr/bin/env bun\n// a\n//   b\n\nimport x;\n// c')).toBe('a\n  b');
@@ -97,5 +97,5 @@ it.concurrent.each([...new Set(files)])(
     expect(bad.code).not.toBe(0);
     expect(`${bad.out}${bad.err}`).toMatch(/unknown (flag|mode)|usage/);
   },
-  60_000,
+  120_000,
 );

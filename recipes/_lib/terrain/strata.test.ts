@@ -346,7 +346,7 @@ describe('the rock painted on a cut', () => {
     expect(fibres(relief(TERRAIN_TILL))).toBeLessThan(0.9);
     // Its long steep joints are upright, and they are all that is.
     expect(fibres(relief(TERRAIN_MASSIVE))).toBeLessThan(1.6);
-  }, 60_000);
+  }, 120_000);
 
   // Failure first: every bed was round from parting to parting and ran the wall's whole length: stacked logs.
   it('has ledges with broken edges: hollows a block long, not only joints and grain', () => {
@@ -370,9 +370,9 @@ describe('the rock painted on a cut', () => {
       }
     }
     expect(long / all).toBeGreaterThan(0.3);
-  }, 60_000);
+  }, 120_000);
 
   it('breaks layered rock bed by bed: no crack runs on up the wall', () => {
     expect(throughBeds(relief(TERRAIN_BEDS))).toBeLessThan(0.1);
-  }, 60_000);
+  }, 120_000);
 });

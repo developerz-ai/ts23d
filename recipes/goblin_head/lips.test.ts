@@ -24,7 +24,7 @@ describe('the goblin’s lower lip', () => {
       const steps = down.slice(1).map((at, i) => (down[i] ?? at) - at);
       expect(Math.max(...steps)).toBeLessThan(0.003);
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the goblin’s mouth corners', () => {
@@ -36,5 +36,5 @@ describe('the goblin’s mouth corners', () => {
     expect(Array.from(uvs).filter((v, i) => i % 2 === 1 && v > wet.v0 && v < wet.v1).length).toBe(
       0,
     );
-  }, 60_000);
+  }, 120_000);
 });

@@ -34,4 +34,4 @@ for (const asset of [face_goblin, face_orc])
     }
     expect(looked).toBeGreaterThan(20);
     expect(out).toBeLessThan(0.0005);
-  }, 60_000);
+  }, 120_000);

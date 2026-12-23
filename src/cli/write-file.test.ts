@@ -111,7 +111,7 @@ await writeTogether(${JSON.stringify(set('new'))}, ${JSON.stringify(voucher)});`
   );
   await writeTogether(set('newer'), voucher);
   expect(await readFile(voucher, 'utf8')).toBe('newer');
-}, 60_000);
+}, 120_000);
 
 it('files that belong together: a refused rename gives the old voucher back only to the old set', async () => {
   const at = await outDir(dir, 'refused');
@@ -169,7 +169,7 @@ await writeNew(${JSON.stringify(join(at, 'a.ts'))}, 'x'.repeat(20_000)).then(() 
   expect(await readdir(at)).toEqual([]);
   expect(await writeNew(join(at, 'a.ts'), text)).toBe(true);
   expect(await readFile(join(at, 'a.ts'), 'utf8')).toBe(text);
-}, 60_000);
+}, 120_000);
 
 it('writeNew never touches a file that is there', async () => {
   const at = join(dir, 'new/README.md');

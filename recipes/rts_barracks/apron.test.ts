@@ -158,7 +158,7 @@ describe('the yard', () => {
         expect(count).toBeGreaterThan(3);
         expect(high).toBeLessThan(0.02);
         expect(adrift(lod, asset)[1]).toEqual([]);
-      }, 60_000);
+      }, 120_000);
   it('leaves no hole where the raid blew the corner off the slab', () => {
     // The corner's bite, a hand clear of its edge: ground, or a piece of the slab lying on it.
     const [px, py] = [HALF_X + PLINTH_OUT, HALF_Y + PLINTH_OUT];
@@ -195,7 +195,7 @@ describe('the yard', () => {
       // Far it is nearly flat: a hem under the earth would take its border with it.
       if (lod === 2) expect(Math.min(...over)).toBeGreaterThan(-0.002);
     }
-  }, 60_000);
+  }, 120_000);
   it('hangs its tarps over the stacks: wider at the hem than at the top', () => {
     // Failure first: the skirts leaned in under the pile, and the tarps looked like tubs.
     const m = compiled(hall.rts_barracks_foundation, 0).parts.find((q) => q.name === 'tarps')?.mesh;

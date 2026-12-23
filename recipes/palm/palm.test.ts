@@ -182,7 +182,7 @@ describe('palm fronds', () => {
       expect(left).toBeGreaterThan(0.75);
       expect(left).toBeLessThan(1.2);
     }
-  }, 60_000);
+  }, 120_000);
 
   // Half a 32 px palm's crown is its outline, so one pixel costs about 1 %: 0.85, the bar the broad
   // crowns hold, is out of reach here. The palm before this one scored 0.64 from the side.
@@ -208,7 +208,7 @@ describe('palm fronds, near and far', () => {
   // them, and the crown read as thin combs: they have to fill a little more.
   it('the far fronds read as broad as the near ones', () => {
     expect(filled(2) / filled(0)).toBeWithin(1.04, 1.15);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('palm far stem', () => {

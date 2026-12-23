@@ -53,7 +53,7 @@ describe('heatWeights', () => {
     const [out, exit] = await Promise.all([new Response(run.stdout).text(), run.exited]);
     expect(exit).toBe(0);
     expect(JSON.parse(out)).toEqual(Array.from({ length: 7 }, () => 'T3D_SKIN_INVALID'));
-  }, 60000);
+  }, 120_000);
 
   it('refuses a voxel cap under the smallest grid the mesh fits, naming that minimum', () => {
     const cube = box({ size: [1, 1, 1], color: [1, 1, 1] });

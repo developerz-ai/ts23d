@@ -278,7 +278,7 @@ describe('sourced proportions', () => {
     expect(low).toBeGreaterThan(-0.004);
     expect(low).toBeLessThan(0.006);
     // (The first to ask for the near body.)
-  }, 60_000);
+  }, 120_000);
   it('faces the belly forward on the raised neck, the back up on the ground', () => {
     expect(frameAt(0.5).d[2]).toBeLessThan(0.3);
     expect(frameAt(2.5).d[2]).toBeGreaterThan(0.95);

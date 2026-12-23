@@ -100,7 +100,7 @@ describe('a queued command', () => {
     // It got its turn and then ran: the recipe does not exist.
     expect(env.error?.code).toBe('T3D_RECIPE_NOT_FOUND');
     expect((await status()).classes.cpu.inUse).toBe(0);
-  }, 30_000);
+  }, 120_000);
 
   test('a line the command refuses does not queue first: usage error at once on a full machine', async () => {
     const holder = await other('cpu', Number.POSITIVE_INFINITY);

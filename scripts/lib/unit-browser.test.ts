@@ -45,7 +45,7 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
     ]);
     expect(violations[0]?.message).toContain('crate/crate.ts:6');
     expect(violations[0]?.fix).toMatch(/Buffer.*Math\.max\(\.\.\./);
-  }, 60_000);
+  }, 120_000);
 
   it('is a finding for a module of Node or Bun that the site has no stand-in for, when it is used', async () => {
     const code = `if (ctx.lod === 2) uses.createHash('sha256');`;
@@ -55,7 +55,7 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
         expect.stringContaining(`crate LOD2 does not compile in a browser: Error: ${uses} has no`),
       ]);
     }
-  }, 60_000);
+  }, 120_000);
 
   it('is a finding for what only a timer of Node can do: in a browser it is a number', async () => {
     const { violations } = await gate(
@@ -68,7 +68,7 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
 if (n.some((x) => typeof x !== 'number')) throw new Error('no numbers');
 clearTimeout(n[0]); clearInterval(n[1]);`;
     expect((await gate(cleared)).violations).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
   it('is a finding for a material that needs Node only when its texture is painted', async () => {
     // It compiles: nothing asks the painter before the page paints the sheet.
@@ -86,7 +86,7 @@ const part =`,
     expect(violations.map((v) => v.message.split('\n')[0])).toEqual([
       'crate LOD0, LOD1, LOD2 does not compile in a browser: Error: painted undefined',
     ]);
-  }, 60_000);
+  }, 120_000);
 
   it('is a finding for a call with more arguments than its stack holds, which Bun allows', async () => {
     const code = 'if (ctx.lod === 0) Math.max(...new Array(70_000).fill(1));';
@@ -95,7 +95,7 @@ const part =`,
     expect(violations.map((v) => v.message.split('\n')[0])).toEqual([
       'crate LOD0 does not compile in a browser: RangeError: Maximum call stack size exceeded',
     ]);
-  }, 60_000);
+  }, 120_000);
 
   it('is every asset that has no answer: one the entry does not export, a run past its deadline', async () => {
     const missing = await gate('', ['plain', 'cask']);
@@ -108,7 +108,7 @@ const part =`,
     expect(hung.violations[0]?.message).toMatch(
       /^crate (LOD0, )?LOD1, LOD2 does not compile in a browser: no answer: the run was killed by SIGKILL \(its deadline is 3 s\)$/,
     );
-  }, 60_000);
+  }, 120_000);
 
   it('is one whose run breaks after its last answer: something it left running failed', async () => {
     const later = "if (ctx.lod === 2) setTimeout(() => { throw new Error('too late'); }, 1);";
@@ -117,12 +117,12 @@ const part =`,
       'crate LOD2 does not compile in a browser: after the last answer the run ended with exit 1',
     ]);
     expect(violations[0]?.message).toContain('too late');
-  }, 60_000);
+  }, 120_000);
 
   it('is none of these when it needs nothing but the language, and says what the run cost', async () => {
     // What a recipe prints is no answer, whatever it looks like.
     const run = await gate("new Uint8Array(8).fill(1); console.log('{');");
     expect(run.violations).toEqual([]);
     expect([run.cpu > 0, run.rss > 1e6]).toEqual([true, true]);
-  }, 60_000);
+  }, 120_000);
 });

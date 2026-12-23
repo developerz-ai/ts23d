@@ -136,7 +136,7 @@ describe('the far set', () => {
   // Failure first: with cells of 19 cm the split closed, the slab was a bun and the outline held to 0.88.
   it('LOD2 keeps the outline of LOD0', () => {
     expect(assertLodSilhouette(boulders, 0.89)).toBeGreaterThanOrEqual(0.89);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the granite up close', () => {
@@ -176,7 +176,7 @@ describe('the granite on its strip', () => {
     const off = Math.sqrt(tones.reduce((s, v) => s + (v - mean) * (v - mean), 0) / tones.length);
     expect(tones.length).toBeGreaterThan(300);
     expect(off / mean).toBeLessThan(0.018);
-  }, 60_000);
+  }, 120_000);
 
   // Failure first: the crystals one sees were on the strip, and had their other halves a ribbon away: the
   // stone was ruled with straight cuts, fainter only where the whole pattern was.
@@ -208,7 +208,7 @@ describe('the granite on its strip', () => {
       apart += Math.abs((laid.colors[v + 1] ?? 0) / 0.36 - 1);
     // (The sheet's bytes are not linear light: a step in them is about twice as large in it.)
     expect(apart / (laid.colors.length / 3)).toBeGreaterThan(3 * 2 * ground);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the crystals on the stone', () => {

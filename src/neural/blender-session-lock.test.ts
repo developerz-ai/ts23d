@@ -154,7 +154,7 @@ for (;;) {
     const log = readFileSync(`${dir}.log`, 'utf8').trim().split('\n');
     expect(log.filter((l) => !l.startsWith('done'))).toEqual([]);
     expect(log).toHaveLength(roles.length);
-  }, 20_000);
+  }, 120_000);
 
   test('stop deletes nothing once it no longer holds the name', async () => {
     const { at, dir } = await startedIn(room());

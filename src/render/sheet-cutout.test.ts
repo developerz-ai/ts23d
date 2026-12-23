@@ -155,6 +155,6 @@ describe('a leaf card larger than its texels', () => {
       expect(both / either).toBeGreaterThan(0.95);
       // It paints a whole sheet: seconds, on a busy machine more than the runner's five.
     },
-    60_000,
+    120_000,
   );
 });

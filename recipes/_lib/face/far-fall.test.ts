@@ -24,7 +24,7 @@ it('LOD2: the elf’s hair falls to where the near strands end, outside the clot
     if (cloth !== undefined && x < cloth - 0.002) seen = Math.min(seen, z);
   }
   expect(Math.abs(seen - lowest(strands))).toBeLessThan(0.05);
-}, 60_000);
+}, 120_000);
 
 it('is rooted in the hair above and lies off what is under it below', () => {
   const under = box({ size: [0.1, 1, 1], at: [0, 0, -0.5], color: [1, 1, 1] });

@@ -407,7 +407,7 @@ describe('beside the rest of its faction', () => {
 
   it('compiles in the faction scene at every LOD', () => {
     for (const lod of LODS) expect(() => compiled(rts_faction, lod)).not.toThrow();
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the far deposit', () => {

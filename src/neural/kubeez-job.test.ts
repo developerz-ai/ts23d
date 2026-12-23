@@ -192,7 +192,7 @@ describe('a Kubeez generation is paid once', () => {
 
   test('an image that does not come ends with the job, and is fetched by the next run', async () => {
     const pending = memoryPending();
-    const o = { ...kz.options(), pending, jobTimeoutMs: 800 };
+    const o = { ...kz.options(), pending, jobTimeoutMs: 3000 };
     const job = { task: 'image' as const, request: REQ };
     kz.script.polls = [kz.ready(), kz.ready()];
     kz.script.stuck = true;

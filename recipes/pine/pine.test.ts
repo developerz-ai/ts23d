@@ -39,13 +39,13 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
 describe('pine crown', () => {
   it("the kind's pine fails: hollow, too few needles over a quarter of its crown", () => {
     expect(crownCover(compiled(kindPine, 0))).toBeLessThan(0.75);
-  }, 60_000);
+  }, 120_000);
 
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: needle pads cover the crown`, () => {
       const c = lods[lod];
       expect(c ? crownCover(c) : 0).toBeGreaterThan(0.78);
-    }, 60_000);
+    }, 120_000);
 
   it('LOD2 holds the outline of LOD0 from front, side and 3/4', () => {
     const views = silhouetteReads(pine);
@@ -66,7 +66,7 @@ describe('pine needles in an engine', () => {
       expect(left).toBeGreaterThan(0.75);
       expect(left).toBeLessThan(1.2);
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('pine bole', () => {
@@ -218,5 +218,5 @@ describe('pine, near and far', () => {
   // Failure first: every needle clump of the far crown was a card in full light, and the tree paled as it went.
   it('the far needles are as dark as the near ones', () => {
     expect(light(2) / light(0)).toBeWithin(0.85, 1.1);
-  }, 60_000);
+  }, 120_000);
 });

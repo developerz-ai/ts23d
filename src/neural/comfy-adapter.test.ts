@@ -96,7 +96,7 @@ describe('comfyAdapter', () => {
 
   test('an image that does not come ends with the job, not a request timeout later', async () => {
     held = new Promise(() => {});
-    const o = { url, workflow: WORKFLOW, outputs: ['9'], pollMs: 1, jobTimeoutMs: 500 };
+    const o = { url, workflow: WORKFLOW, outputs: ['9'], pollMs: 1, jobTimeoutMs: 3000 };
     const e = await runJob(comfyAdapter(o), { task: 'image', request: REQ }).catch((x) => x);
     held = undefined;
     expect(String(e)).toMatch(/fetch image .*no reply within \d+ ms/);

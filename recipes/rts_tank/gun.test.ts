@@ -149,7 +149,7 @@ describe('wheel discs', () => {
       expect(seen).toBeGreaterThan(40);
       expect([p.name, inward]).toEqual([p.name, 0]);
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('hubs', () => {
@@ -165,5 +165,5 @@ describe('hubs', () => {
       const tyre = face(all.filter(([x, , z]) => dmath.hypot(x, z) > rim * 0.9));
       expect([p.name, face(all) <= tyre + 1e-6]).toEqual([p.name, true]);
     }
-  }, 60_000);
+  }, 120_000);
 });

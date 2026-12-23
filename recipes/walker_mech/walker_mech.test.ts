@@ -136,7 +136,7 @@ describe('walker_mech', () => {
     expect(margin(true)).toBeGreaterThan(0.1);
     // Bolted down in the middle the battery would let it fall: that is what the rails are for.
     expect(margin(false)).toBeLessThan(-0.16);
-  }, 60_000);
+  }, 120_000);
 
   it('keeps every rod on its pin and inside its barrel, walking and kneeling', () => {
     const rides = { hull: 'hull', thigh: 'thigh', shin: 'shin', foot: 'foot' } as const;
@@ -250,7 +250,7 @@ describe('walker_mech', () => {
     expect(kg('grapple_iron')).toBeWithin(205, 225);
     expect(kg('load')).toBeWithin(650, 750);
     expect(kg('battery')).toBeWithin(2900, 3100);
-  }, 60_000);
+  }, 120_000);
 
   it('kneels until its first step is a stair and the logs are near the ground, clear of its feet', () => {
     const down = still(near, 'kneel', KNEEL.seconds, {

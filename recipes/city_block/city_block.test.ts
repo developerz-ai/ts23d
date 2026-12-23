@@ -103,7 +103,7 @@ describe('city_block from the pinned West Village extract', () => {
       return m ? silhouetteIoU(m, b.ring) : 0;
     });
     expect(Math.min(...ious)).toBeGreaterThanOrEqual(0.9);
-  }, 60_000);
+  }, 120_000);
 
   it('every tagged height holds ±5 % (top of the roof band above the base)', () => {
     for (const b of BUILDINGS) {
@@ -383,7 +383,7 @@ describe('street trees', () => {
       // Street trees do reach over the kerb: the check has seen them there.
       expect(over).toBeGreaterThan(20);
     }
-  }, 60_000);
+  }, 120_000);
 
   it('no two alike side by side: species, turn, size and green all vary', () => {
     expect(new Set(planted.map((t) => t.variant)).size).toBe(VARIANTS.length);

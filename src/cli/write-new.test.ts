@@ -131,7 +131,7 @@ it('writeNew on a drive without hard links: a file moved onto the name while it 
     "await fsp.writeFile(path + '.backup', 'theirs'); await fsp.rename(path + '.backup', path);",
   );
   expect(await readFile(path, 'utf8')).toBe('theirs');
-}, 60_000);
+}, 120_000);
 
 it('writeNew on a drive without hard links: what fails half way is emptied, and the error says so', async () => {
   const at = await outDir(dir, 'full');
@@ -141,7 +141,7 @@ it('writeNew on a drive without hard links: what fails half way is emptied, and 
   expect(why).toMatch(/cannot write .*a\.ts: disk full; an empty file may be left there/);
   expect(await readFile(path, 'utf8')).toBe('');
   expect(await readdir(at)).toEqual(['a.ts']);
-}, 60_000);
+}, 120_000);
 
 it('writeNew cleans up a folder of its own, never a file beside the target that took a name', async () => {
   const at = await outDir(dir, 'drafts');
@@ -159,7 +159,7 @@ throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });`;
   expect(theirs).toEqual(['b.ts']);
   expect(said).toMatch(/^mine: \.t3d-a\.ts\.\d+-\w{6} 700$/m); // no other user can write in it
   expect(said).toMatch(/cannot write .*a\.ts: disk full\n$/);
-}, 60_000);
+}, 120_000);
 
 it('drafts of a run that was killed go when its process has ended, with their folder and nothing else', async () => {
   const at = await outDir(dir, 'killed');

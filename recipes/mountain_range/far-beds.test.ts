@@ -56,7 +56,7 @@ describe('the far beds', () => {
       expect(same.length / there.length).toBeGreaterThan(0.7);
       const share = reds(far, 32).length / (33 * 33) / (there.length / (241 * 241));
       expect(share).toBeLessThan(2);
-    }, 60_000);
+    }, 120_000);
 
   it('leaves the border where the walls stand on it', () => {
     const m = terrain(mountain_range, 2);

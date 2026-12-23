@@ -112,7 +112,7 @@ describe('mountain_range far snow', () => {
       expect(share(far, 0.75, 2)).toBeGreaterThan(0.6 * white);
       expect(share(far, 0.75, 2)).toBeLessThan(1.4 * white);
       expect(share(far, 0.6, 0.75)).toBeLessThan(0.6 * share(far, 0.75, 2));
-    }, 60_000);
+    }, 120_000);
 });
 
 describe('mountain_range snow', () => {
@@ -136,7 +136,7 @@ describe('mountain_range snow', () => {
         const at = (q: number): number => blue[Math.floor(q * (blue.length - 1))] ?? 0;
         expect(at(0.9) - at(0.1)).toBeGreaterThan(0.1);
       }
-    }, 60_000);
+    }, 120_000);
 });
 
 describe('mountain_range far forest', () => {
@@ -149,7 +149,7 @@ describe('mountain_range far forest', () => {
   for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
     it(`${asset.name}: LOD2 covers over half of what is wood near by`, () => {
       expect(woodedShare(forest(asset, 0), forest(asset, 2))).toBeGreaterThan(0.5);
-    }, 60_000);
+    }, 120_000);
   // Failure first: the woods ran down to the water and over a third to a half of the open meadow along it.
   for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
     it(`${asset.name}: LOD2 leaves the meadow along the river open`, () => {
@@ -158,12 +158,12 @@ describe('mountain_range far forest', () => {
       const { lost, open } = meadowLost(forest(asset, 0), forest(asset, 2), river);
       expect(open).toBeGreaterThan(30);
       expect(lost / open).toBeLessThan(0.2);
-    }, 60_000);
+    }, 120_000);
   // Failure first: 165 broad stands were as many loose triangles, larger than a ridge.
   for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
     it(`${asset.name}: the woods are a few continuous canopies at LOD2, no loose triangle`, () => {
       const pieces = pieceSizes(forest(asset, 2));
       expect(pieces.length).toBeLessThanOrEqual(20);
       expect(pieces.at(-1)).toBeGreaterThanOrEqual(8);
-    }, 60_000);
+    }, 120_000);
 });

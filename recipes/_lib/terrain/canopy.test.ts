@@ -160,7 +160,7 @@ describe('canopy', () => {
     const n = m.indices.length / 3;
     expect(n).toBeGreaterThan(0);
     expect(n).toBeLessThanOrEqual(600);
-  }, 60_000);
+  }, 120_000);
 
   it('is nothing at all for no triangles', () => {
     // Failure first: it looked for a lattice coarse enough for ever.

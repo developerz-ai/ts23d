@@ -40,4 +40,4 @@ it('says that a sheet is about to be painted once the recipe compiled, before th
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 120_000);

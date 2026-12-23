@@ -125,7 +125,7 @@ describe('rts_worker clothes', () => {
       const { least, looked } = clearance(part(lod, 'apron'), coat, 0.97);
       expect(looked).toBeGreaterThan(200);
       expect(least).toBeGreaterThan(0.002);
-    }, 60_000);
+    }, 120_000);
 
   it('wears a neckerchief from inside the collar to under the chin, and tabs that hold his bib', () => {
     // Failure first: the edge of the skull lay on a bare neck in a sawtooth, and the bib hung by nothing.

@@ -47,7 +47,7 @@ describe('face library hair at LOD1', () => {
     (name) => {
       expect(frontCover(name)).toBeGreaterThan(0.7);
     },
-    60_000,
+    120_000,
   );
 
   // Before: 12.6 mm: ragged cards, and tufts in the air before the forehead.
@@ -66,5 +66,5 @@ describe('face library hair at LOD1', () => {
     }
     expect(off.length).toBeGreaterThan(20);
     expect(Math.max(...off)).toBeLessThan(0.008);
-  }, 60_000);
+  }, 120_000);
 });

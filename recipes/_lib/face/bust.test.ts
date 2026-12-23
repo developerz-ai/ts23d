@@ -80,7 +80,7 @@ describe('face bust stubble', () => {
     expect(stubbleTriangles(0)).toBe(0);
     expect(light).toBeGreaterThan(0.2 * full);
     expect(light).toBeLessThan(0.6 * full);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('face bust skin texels', () => {

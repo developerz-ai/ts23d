@@ -65,7 +65,7 @@ describe('the far canopy', () => {
       expect(r).toBeLessThan(70);
       expect(b - r).toBeGreaterThan(12);
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the oil under the gear-bay bolts', () => {

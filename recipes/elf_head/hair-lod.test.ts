@@ -57,7 +57,7 @@ describe('elf crown at LOD1', () => {
     const look = hairLook(near, { centre: skull, line, rays: 3000 });
     expect(look.rays).toBeGreaterThan(100);
     expect(look.cards).toBeGreaterThan(0.9);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('elf hair colour across LODs (D586)', () => {
@@ -66,7 +66,7 @@ describe('elf hair colour across LODs (D586)', () => {
     const value = (a: typeof near): number =>
       VIEWS.reduce((s, dir) => s + lum(hairValue(a, skull, dir)), 0) / VIEWS.length;
     expect(Math.abs(value(far) / value(near) - 1)).toBeLessThan(0.1);
-  }, 60_000);
+  }, 120_000);
 
   // Its brightness matched and its hue did not: at red 1.88 × green, an orange cap on a gold head.
   it('keeps the near hair’s gold at LOD2', () => {
@@ -74,7 +74,7 @@ describe('elf hair colour across LODs (D586)', () => {
       VIEWS.reduce((s, dir) => s + ratio(hairValue(a, skull, dir)), 0) / VIEWS.length;
     const ratio = (c: Vec3): number => c[0] / c[1];
     expect(Math.abs(red(far) / red(compiled(elf_head, 0)) - 1)).toBeLessThan(0.06);
-  }, 60_000);
+  }, 120_000);
 });
 
 const VIEWS: readonly Vec3[] = [

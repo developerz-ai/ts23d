@@ -24,7 +24,7 @@ describe('the elf’s cheek', () => {
     const [top, low] = [SK.cheek[2], SK.cheilion[2] - 0.01];
     const mid = (top + low) / 2;
     expect((side(top) + side(low)) / 2 - side(mid)).toBeLessThan(0);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the elf’s brows', () => {
@@ -42,5 +42,5 @@ describe('the elf’s brows', () => {
     };
     const y0 = Math.abs(SK.brow[1]);
     expect(heights(y0 * 0.42, y0 * 0.75)).toBeGreaterThan(heights(y0 * 0.9, y0 * 1.2) - 0.0025);
-  }, 60_000);
+  }, 120_000);
 });

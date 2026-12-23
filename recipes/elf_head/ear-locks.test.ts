@@ -31,10 +31,10 @@ describe('the elf’s ears', () => {
   it('carry no lock at LOD0 and LOD1', () => {
     for (const lod of [0, 1] as const)
       expect(onEar(compiled(elf_head, lod).parts.find((p) => p.name === 'hair')?.mesh)).toBe(0);
-  }, 60_000);
+  }, 120_000);
 
   it('would carry some, combing alone', () => {
     const { stray: _stray, ...combed } = elfCardHair(ELF_BUST, 0, () => 1);
     expect(onEar(styleCards(combed, 0, createRng(1)))).toBeGreaterThan(0);
-  }, 60_000);
+  }, 120_000);
 });

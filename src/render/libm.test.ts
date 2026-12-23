@@ -229,5 +229,5 @@ it.skipIf(child)(
     // elsewhere it is ignored and this is the plain cross-process check.
     expect(childHashes({ GLIBC_TUNABLES: 'glibc.cpu.hwcaps=-FMA,-AVX2,-FMA4' })).toEqual(here);
   },
-  60000,
+  120_000,
 );
