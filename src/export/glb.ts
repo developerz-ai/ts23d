@@ -15,7 +15,7 @@ import { BinWriter, type Json } from './bin-writer.ts';
 import { animationsOf, type ClipTree, Z_UP_TO_Y_UP } from './clips.ts';
 import { concat, packGlb } from './container.ts';
 import { withCredits } from './credits.ts';
-import { checkGlow, checkLods, checkMeshArrays, checkMoves, lodsKnown } from './glb-checks.ts';
+import { checkGlow, checkLods, checkMeshArrays, checkMoves } from './glb-checks.ts';
 import {
   GLB_ANIMATIONS_DEFAULT,
   type GlbOptions,
@@ -35,7 +35,7 @@ import {
 import { type GlowRule, glowMaterial, materialsFor } from './materials.ts';
 import { globRe, glowLayer, mergeToPivots } from './merge-pivots.ts';
 import { metadata } from './metadata.ts';
-import { morphingIn } from './morph-routes.ts';
+import { lodsKnown, morphingIn } from './morph-routes.ts';
 import { optimizeParts, summarize } from './optimize-parts.ts';
 import { splitWornParts } from './paint-wear.ts';
 import { materialExtensions } from './pbr.ts';
@@ -232,13 +232,8 @@ export function exportLodGlb(given: readonly CompiledAsset[], o: GlbOptions = {}
     : null;
   // Every accessor — the rest clip's included — must be written BEFORE the buffer is sealed.
   const { bin, lights } = doc;
-  const animations = animationsOf(
-    doc,
-    roots,
-    trees,
-    plays ? (top.clips ?? []) : [],
-    lodsKnown(lods, o.lods),
-  );
+  const clips = plays ? (top.clips ?? []) : [];
+  const animations = animationsOf(doc, roots, trees, clips, lodsKnown(lods, o.lods, clips));
   const geometry = bin.bytes();
   const sheet = o.sheet ? sheetGltf(o.sheet, bin.views, geometry.byteLength) : null;
   const tex = sets.embed(sheet, bin.views, geometry.byteLength);

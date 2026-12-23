@@ -53,9 +53,9 @@ describe('which clips a LOD file keeps', () => {
   });
 
   it('agrees with the clips the exporter writes, per LOD file', () => {
-    for (const lod of [0, 1, 2] as readonly Lod[]) {
-      const compiled = compile(face, { lod });
-      const written = inFile(toGlb(compiled, { animations: true }));
+    const lods = ([0, 1, 2] as readonly Lod[]).map((lod) => compile(face, { lod }));
+    for (const compiled of lods) {
+      const written = inFile(toGlb(compiled, { animations: true, lods }));
       const listed = [blink, nod].filter((c) => clipPlays(c, glbContents(compiled).clipTargets));
       expect(listed.map((c) => c.name)).toEqual(written.filter((n) => n !== 'rest' && n !== 'run'));
     }

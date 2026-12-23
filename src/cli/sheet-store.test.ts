@@ -4,6 +4,7 @@
 import { afterAll, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import {
   appendFile,
+  cp,
   mkdtemp,
   readdir,
   rename,
@@ -170,6 +171,19 @@ describe('sheetStore', () => {
     await s.keep(pngs(3), 'base', row('c'));
     expect(await s.find(row('b'))).toBeUndefined();
     expect([await s.find(row('a')), await s.find(row('c'))]).toEqual([pngs(0), pngs(3)]);
+  });
+
+  it('names what a stopped run had moved aside to delete it, and leaves it', async () => {
+    const s = await store();
+    await s.keep(pngs(1), 'base', row('a'));
+    const [name = ''] = await readdir(dir);
+    const [old, fresh] = [`${name}.aside-Ab12Cd`, `${name}.aside-Ef34Gh`];
+    for (const room of [old, fresh]) await cp(join(dir, name), join(dir, room, name));
+    await utimes(join(dir, old), 1000, 1000); // the other one may be at work now
+    expect(await notes(() => s.keep(pngs(2), 'base', row('b')))).toEqual([
+      expect.stringMatching(new RegExp(`${old} is what a stopped run was about to delete.*fix: `)),
+    ]);
+    for (const room of [old, fresh]) expect(await readdir(join(dir, room))).toEqual([name]);
   });
 
   it('a file that is longer than its head says takes no room from the sheets', async () => {

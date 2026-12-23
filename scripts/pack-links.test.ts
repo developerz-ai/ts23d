@@ -15,6 +15,7 @@ const TRACKED = places([
   'recipes/t34/out/t34/hero.png',
   'recipes/t34/out/t34/manifest.json',
   'recipes/t34/out/hero shot.png',
+  'recipes/t34/out/hero#1.png',
   'recipes/t34/out/icons.svg/a.svg',
 ]);
 const SOURCE = { repo: 'o/r', tag: 'v1.2.3' };
@@ -53,6 +54,11 @@ describe('a link to what the package leaves out', () => {
       'an address, never the words of a tooltip',
       '<img title="![h](out/t34/hero.png) and [1]: x" src="out/t34/hero.png"> [c](<../../CONTRIBUTING.md>)',
       `<img title="![h](out/t34/hero.png) and [1]: x" src="${RAW}/recipes/t34/out/t34/hero.png"> [c](<${BLOB}/CONTRIBUTING.md>)`,
+    ],
+    [
+      'a name with a hash in it',
+      '![h](out/hero%231.png)',
+      `![h](${RAW}/recipes/t34/out/hero%231.png)`,
     ],
     ['angle brackets', '[c](<../../CONTRIBUTING.md>)', `[c](<${BLOB}/CONTRIBUTING.md>)`],
     [

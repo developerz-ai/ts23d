@@ -184,7 +184,7 @@ export function riverRows(r: River, step: number): Row[] {
     const end = last && !after && folds(last, row) ? pinched(last, row) : row;
     const placed = !last || (!folds(last, end) && wet(last, end));
     // A row that finds no place leaves those it pushed aside where they were.
-    out.push(...(placed ? [end] : aside.reverse()));
+    for (const back of placed ? [end] : aside.reverse()) out.push(back);
   });
   // A course that turns back on itself before it is clear of its first row is that first reach alone.
   const [first, bend, way] = [out[0], points[1], heading(0)];

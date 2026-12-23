@@ -87,11 +87,13 @@ function valuesOf(doc: GltfDoc, node: number, t: Track, yaw: number): Float32Arr
   return out;
 }
 
-/** Names of the morph targets on `node`'s mesh, in its order. */
+/** Names of the morph targets on `node`'s mesh, in its order; their places where the mesh, which this
+ *  library did not write, leaves the names out. */
 function targetsOn(doc: GltfDoc, node: number): readonly string[] {
   const mesh = doc.nodes[node]?.['mesh'];
   const m = typeof mesh === 'number' ? doc.meshes[mesh] : undefined;
-  return (m?.['extras'] as { targetNames?: readonly string[] } | undefined)?.targetNames ?? [];
+  const names = (m?.['extras'] as { targetNames?: readonly string[] } | undefined)?.targetNames;
+  return names ?? ((m?.['weights'] as readonly number[] | undefined) ?? []).map((_, i) => `${i}`);
 }
 
 /** What a track's absolute keys depend on at `node`: two LOD trees share a sampler only when equal. */
@@ -153,10 +155,10 @@ function keyedTargets(
       'name targets of that part, as in Mesh.morphs (of a group: of its parts)',
     );
   }
-  // Their number may fit and their order not: without LOD0 nobody can tell which weight is whose.
-  if (order.length > 0 && stride > 1 && !near)
+  // Their number may fit and the targets not: without LOD0 nobody can tell which weight is whose.
+  if (order.length > 0 && !near)
     throw new Ts23dError('T3D_RECIPE_INVALID', {
-      cause: `clip '${c.name}' keys ${stride} morph weights on '${name}' in the order LOD0 names their targets, and the file was asked for without LOD0`,
+      cause: `clip '${c.name}' keys ${stride} morph weight${stride === 1 ? '' : 's'} on '${name}' in the order LOD0 names the targets, and the file was asked for without LOD0`,
       fix: "name them on the track, targets: ['blink', 'talk'], or pass the asset's LODs along, they add nothing to the file: toGlb(lod2, { lods: [lod0, lod1, lod2] })",
     });
   if (order.length !== stride && !('part' in t && order.length === 0))

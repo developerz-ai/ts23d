@@ -9,6 +9,7 @@ import {
   type Mesh,
   type Part,
   ROOT_PART,
+  type Track,
   type WorldTransform,
   worldTransforms,
 } from '../core/index.ts';
@@ -87,7 +88,8 @@ export function clipKeyed(asset: CompiledAsset, weights: boolean): Set<string> {
 const stills = new WeakMap<CompiledAsset, CompiledAsset>();
 
 /** The asset for a file that plays no clips: nothing moves the part called like the static root, or
- *  what a skin hangs on, so both merge there with the rest. The same object each time, for what is
+ *  what a skin hangs on, so both merge there with the rest; and no weights ask for a node of that
+ *  name under a group, where a static root may have it. The same object each time, for what is
  *  remembered by asset. */
 export function atRest(asset: CompiledAsset): CompiledAsset {
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
@@ -95,13 +97,15 @@ export function atRest(asset: CompiledAsset): CompiledAsset {
   for (const p of asset.parts)
     for (let q = p.mesh?.joints ? p : undefined; q; q = byName.get(q.parent ?? ''))
       bound.add(q.name);
-  const keyed = clipKeyed(asset, false);
-  if (![...bound].some((name) => keyed.has(name))) return asset;
+  const nested = (byName.get(ROOT_PART)?.parent ?? null) !== null;
+  const drops = (t: Track): boolean =>
+    'part' in t && (t.path === 'weights' ? nested && t.part === ROOT_PART : bound.has(t.part));
+  if (!(asset.clips ?? []).some((c) => c.tracks.some(drops))) return asset;
   const known = stills.get(asset);
   if (known) return known;
   const clips = (asset.clips ?? []).map((c) => ({
     ...c,
-    tracks: c.tracks.filter((t) => !('part' in t && bound.has(t.part)) || t.path === 'weights'),
+    tracks: c.tracks.filter((t) => !drops(t)),
   }));
   const still = { ...asset, clips };
   stills.set(asset, still);

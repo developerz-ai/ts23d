@@ -146,6 +146,26 @@ test('a result fetched by resume.run alone passes the checks a bought one passes
   expect(posts()).toBe(before);
 });
 
+test('resume.run reads a job that is no plain object: its fields may be getters of a class', async () => {
+  class Job {
+    get task(): 'rig' {
+      return 'rig';
+    }
+    get request(): NeuralJob<'rig'>['request'] {
+      return rig().request as NeuralJob<'rig'>['request'];
+    }
+    get inputs(): ReadonlyMap<string, Uint8Array> {
+      return inputs;
+    }
+  }
+  await lost(rig());
+  const before = posts();
+  api.script.polls = [rigged];
+  const run = await adapter().resume?.run(new Job());
+  expect(run?.result.outputs).toHaveLength(1);
+  expect(posts()).toBe(before);
+});
+
 test('text to 3D: a held preview does not make the texture pass free', async () => {
   const cup = text('a cup');
   await lost(cup);

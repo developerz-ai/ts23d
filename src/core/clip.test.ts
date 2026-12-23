@@ -67,6 +67,7 @@ describe('checkClip', () => {
     expect(said({ targets: ['blink'] })).toThrow('names 1 morph targets and gives 2 weights a key');
     expect(said({ targets: ['blink', 'blink'] })).toThrow('names a morph target twice');
     expect(said({ targets: ['blink', 3] })).toThrow('not a list of names');
+    expect(said({ targets: Object.assign(new Array(2), { 1: 'blink' }) })).toThrow('not a list');
     expect(said({ path: 'scale', targets: ['x', 'y'], values: new Float32Array(6) })).toThrow(
       'scale keys have none',
     );

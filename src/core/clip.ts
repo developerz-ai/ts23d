@@ -74,7 +74,8 @@ function unturned(values: Float32Array): number {
 function misnamed({ path, targets }: Track, stride: number): string | undefined {
   if (targets === undefined) return undefined;
   if (path !== 'weights') return `names morph targets, and ${path} keys have none`;
-  if (!Array.isArray(targets) || !targets.every((n) => typeof n === 'string' && n !== ''))
+  // (Array.from: `every` passes over the holes of a sparse list.)
+  if (!Array.isArray(targets) || !Array.from(targets).every((n) => typeof n === 'string' && n))
     return 'has targets that are not a list of names';
   if (new Set(targets).size !== targets.length) return 'names a morph target twice';
   return targets.length === stride

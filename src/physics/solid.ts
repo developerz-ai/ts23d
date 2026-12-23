@@ -1,12 +1,16 @@
 // Solid (non-hollow) mass of one part's shells. An open shell is filled to its rims (rims.ts), so
-// every shell is closed and keeps its exact signed-volume integral, however it is turned; shells
-// whose bounds overlap form a component, and a component of several (or any shell that may overlap
-// itself) adds the ray-sampled union correction (occupancy.ts), so merged overlapping solids count
-// once. A lone manifold shell, or shells that never overlap, stay exact.
+// every shell is closed and keeps its exact signed-volume integral, however it is turned. Where
+// shells overlap a point counts once, for the first of them in rank: a closed one before an open one
+// (its filling is a guess: a hoop is no disc through its barrel), then the densest, then the largest.
+// The others lose what they share with those before them, sampled where they meet (occupancy.ts) and
+// never more than they hold: the first in rank is exact, and shells that never meet are too. A shell
+// may also run through itself, however closed it is (a bent tube): that is taken off first.
 
 import type { Mesh, Vec3 } from '../core/index.ts';
-import { accumulate, addTetra, emptyMoments, type Moments } from './moments.ts';
-import { type Tri, type UnionCorrection, unionCorrection } from './occupancy.ts';
+import { eigenSym } from './linalg.ts';
+import { type Bounds, forMeeting, groupsOf, meetingOf } from './meeting.ts';
+import { accumulate, addTetra, emptyMoments, inertiaAboutCom, type Moments } from './moments.ts';
+import { type Axes, type Corners, cornersOf, sharedBy, type Tri } from './occupancy.ts';
 import { filled } from './rims.ts';
 import type { Shell } from './shells.ts';
 
@@ -31,16 +35,15 @@ export interface SolidResult {
   readonly inverted: number;
 }
 
-interface Prepared {
-  readonly tris: Tri[];
+interface Prepared extends Bounds {
+  /** Closed, facing outwards. */
+  readonly corners: Corners;
   readonly exact: Moments;
-  readonly signed: number;
-  readonly lo: Vec3;
-  readonly hi: Vec3;
+  /** Every point as often as the shell winds around it (m³). */
+  readonly volume: number;
   /** Closed by caps across its rims, not by its own triangles. */
   readonly open: boolean;
-  /** Closed and manifold: cannot overlap itself. */
-  readonly manifold: boolean;
+  readonly inverted: boolean;
   readonly rho: number;
 }
 
@@ -48,89 +51,43 @@ function prepare(mesh: Mesh, s: Shell, rho: number): Prepared {
   const own = s.triangles.map((t): Tri => triangle(mesh, t));
   const rims = s.rims.map((rim) => rim.map((i) => vertexAt(mesh, i)));
   const tris = s.balanced ? own : filled(own, rims);
-  const exact = emptyMoments();
+  const signed = emptyMoments();
   const lo: [number, number, number] = [Infinity, Infinity, Infinity];
   const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  let signed = 0;
+  let volume = 0;
   for (const tri of tris) {
-    signed += addTetra(exact, ...tri, rho);
+    volume += addTetra(signed, ...tri, rho);
     for (const p of tri)
       for (const k of [0, 1, 2] as const) {
         lo[k] = Math.min(lo[k], p[k]);
         hi[k] = Math.max(hi[k], p[k]);
       }
   }
-  return { tris, exact, signed, lo, hi, open: !s.balanced, manifold: s.closed, rho };
-}
-
-/** Bounds that overlap with positive volume (touching faces do not merge solids). */
-const EPS = 1e-6;
-const overlaps = (a: Prepared, b: Prepared): boolean =>
-  [0, 1, 2].every(
-    (k) => Math.min(a.hi[k] ?? 0, b.hi[k] ?? 0) - Math.max(a.lo[k] ?? 0, b.lo[k] ?? 0) > EPS,
-  );
-
-/** Shell index groups whose bounds overlap (transitively), each ascending, by first index. */
-function components(ps: readonly Prepared[]): number[][] {
-  const parent = ps.map((_, i) => i);
-  const find = (i: number): number => {
-    let r = i;
-    while ((parent[r] ?? r) !== r) r = parent[r] ?? r;
-    parent[i] = r;
-    return r;
+  const inward = volume < 0;
+  const exact = emptyMoments();
+  accumulate(exact, signed, inward ? -1 : 1);
+  return {
+    corners: cornersOf(inward ? tris.map(([a, b, c]): Tri => [a, c, b]) : tris),
+    exact,
+    volume: Math.abs(volume),
+    lo,
+    hi,
+    open: !s.balanced,
+    inverted: inward && s.balanced,
+    rho,
   };
-  const order = ps
-    .map((_, i) => i)
-    .sort((a, b) => (ps[a]?.lo[0] ?? 0) - (ps[b]?.lo[0] ?? 0) || a - b);
-  order.forEach((a, k) => {
-    const pa = ps[a];
-    if (!pa) return;
-    for (let q = k + 1; q < order.length; q++) {
-      const b = order[q] ?? 0;
-      const pb = ps[b];
-      if (!pb || pb.lo[0] >= pa.hi[0] - EPS) break;
-      if (!overlaps(pa, pb)) continue;
-      const [ra, rb] = [find(a), find(b)];
-      if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
-    }
-  });
-  const groups = new Map<number, number[]>();
-  ps.forEach((_, i) => {
-    const r = find(i);
-    const g = groups.get(r);
-    if (g) g.push(i);
-    else groups.set(r, [i]);
-  });
-  return [...groups.values()];
 }
 
-/** The correction for the overlaps of `members`. A ray stands for a whole cell, so on pieces thinner
- *  than one it can take away more than there is. The union is never less than one of its shells:
- *  where the rays say so, it is the heaviest of them. */
-function overlapOf(members: readonly Prepared[]): UnionCorrection {
-  const c = unionCorrection(
-    members.map((p) => ({ tris: p.tris, rho: p.rho, insideOut: p.signed < 0, open: p.open })),
-  );
-  // What an open shell encloses gives way to a closed one, which may be lighter.
-  // (Not Math.min(...): a group can have more members than a call takes arguments.)
-  const closed = members.reduce((m, p) => (p.open ? m : Math.min(m, p.rho)), Infinity);
-  const swap = emptyMoments();
-  let heaviest = emptyMoments();
-  let [sum, largest] = [0, 0];
-  members.forEach((p, i) => {
-    const sign = p.signed < 0 ? -1 : 1;
-    const once = 1 / (c.peaks[i] ?? 1);
-    const alone = emptyMoments();
-    accumulate(alone, p.exact, sign * once * (p.open && closed < p.rho ? closed / p.rho : 1));
-    if (alone.mass > heaviest.mass) heaviest = alone;
-    accumulate(swap, p.exact, -sign);
-    sum += Math.abs(p.signed);
-    largest = Math.max(largest, Math.abs(p.signed) * once);
-  });
-  const volume = Math.max(c.volume, largest - sum);
-  if (c.moments.mass - swap.mass >= heaviest.mass) return { ...c, volume };
-  accumulate(swap, heaviest);
-  return { ...c, moments: swap, volume };
+interface Frame {
+  readonly axes: Axes;
+  readonly thin: number;
+}
+
+/** Its principal axes, and how far it spreads along the shortest of them (m²). */
+function frameOf(p: Prepared): Frame {
+  const { values, axes } = eigenSym(inertiaAboutCom(p.exact).inertia);
+  const spread = (values[1] + values[2] - values[0]) / 2 / p.exact.mass;
+  return { axes, thin: p.exact.mass > 0 ? spread : Infinity };
 }
 
 /** Mass moments of `shells` of `mesh` filled solid, overlaps counted once. */
@@ -139,22 +96,71 @@ export function solidMass(
   shells: readonly Shell[],
   rhos: readonly number[],
 ): SolidResult {
-  const ps = shells.map((s, i) => prepare(mesh, s, rhos[i] ?? 0));
+  const all = shells.map((s, i) => prepare(mesh, s, rhos[i] ?? 0));
+  const ps = [...all].sort(
+    (a, b) => Number(a.open) - Number(b.open) || b.rho - a.rho || b.volume - a.volume,
+  );
   const moments = emptyMoments();
-  let [volume, error, open, inverted] = [0, 0, 0, 0];
-  for (const p of ps) {
-    if (p.open) open++;
-    else if (p.signed < 0) inverted++;
-    accumulate(moments, p.exact, p.signed < 0 ? -1 : 1);
-    volume += Math.abs(p.signed);
+  let [volume, error] = [0, 0];
+  for (const p of all) {
+    accumulate(moments, p.exact);
+    volume += p.volume;
   }
-  for (const group of components(ps)) {
-    const members = group.flatMap((i) => ps[i] ?? []);
-    if (members.length === 1 && members[0]?.manifold) continue;
-    const corr = overlapOf(members);
-    accumulate(moments, corr.moments);
-    volume += corr.volume;
-    error += corr.error;
-  }
-  return { moments, volume, error, open, inverted };
+  const whole = volume;
+  /** What each of `ps` still holds (m³). */
+  const left = ps.map((p) => p.volume);
+  const frames = new Map<Prepared, Frame>();
+  const frame = (p: Prepared): Frame => {
+    const f = frames.get(p) ?? frameOf(p);
+    frames.set(p, f);
+    return f;
+  };
+  let turn = 0;
+  /** Takes what `ps[i]` shares with `others`, or counts twice, off the sum: at most `most` m³. */
+  const take = (i: number, others: readonly Prepared[], most: number): void => {
+    const p = ps[i];
+    if (!p) return;
+    const { axes } = [p, ...others].map(frame).reduce((a, b) => (b.thin < a.thin ? b : a));
+    const cap = Math.min(most, left[i] ?? 0);
+    const s = sharedBy(
+      p.corners,
+      others.map((o) => o.corners),
+      axes,
+      cap / whole,
+      turn++,
+    );
+    const k = s.moments.mass > cap ? cap / s.moments.mass : 1;
+    accumulate(moments, s.moments, -k * p.rho);
+    volume -= k * s.moments.mass;
+    error += k * s.error;
+    left[i] = (left[i] ?? 0) - k * s.moments.mass;
+  };
+  ps.forEach((p, i) => {
+    if (p.corners.length > 0) take(i, [], Infinity);
+  });
+  const before = ps.map((): number[] => []);
+  forMeeting(ps, (a, b) => before[Math.max(a, b)]?.push(Math.min(a, b)));
+  // What each holds before it gives way to others: no more of it can lie in another.
+  const once = [...left];
+  before.forEach((js, i) => {
+    const p = ps[i];
+    if (!p || js.length === 0) return;
+    js.sort((a, b) => a - b);
+    for (const group of groupsOf(js.map((j) => meetingOf(p, ps[j] ?? p)))) {
+      const members = group.map((k) => js[k] ?? 0);
+      const held = members.reduce((sum, j) => sum + (once[j] ?? 0), 0);
+      take(
+        i,
+        members.flatMap((j) => ps[j] ?? []),
+        held,
+      );
+    }
+  });
+  return {
+    moments,
+    volume,
+    error,
+    open: all.filter((p) => p.open).length,
+    inverted: all.filter((p) => p.inverted).length,
+  };
 }

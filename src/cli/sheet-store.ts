@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { SHEET_MAPS } from '../export/index.ts';
 import type { SheetRecipe } from '../material/index.ts';
 import { paintingCode } from './painting-code.ts';
+import { isAside } from './scratch.ts';
 import {
   HEAD_BYTES,
   type Head,
@@ -120,8 +121,17 @@ export async function sheetStore(
     for (const { name, at } of await files(DRAFT)) {
       const of = DRAFT.exec(name)?.[1];
       if (of && Date.now() - at > DAY_MS)
-        await removeIf(join(dir, name), async (path) => (await headOf(path))?.head.name === of, of);
+        await removeIf(join(dir, name), async (path) => (await headOf(path))?.head.name === of);
     }
+  };
+  /** Folders of a stopped run with a file it was about to delete. That run may have been stopped
+   *  because the file was somebody's after all, so they are named and never deleted. */
+  const leftAside = async (): Promise<string[]> => {
+    const all = (await readdir(dir)).filter(isAside).map(async (name) => {
+      const s = await lstat(join(dir, name)).catch(() => undefined);
+      return s && Date.now() - s.mtimeMs > DAY_MS ? [join(dir, name)] : [];
+    });
+    return (await Promise.all(all)).flat();
   };
 
   return {
@@ -153,6 +163,10 @@ export async function sheetStore(
       if (kept === true) {
         const failed = await prune().catch(messageOf);
         if (failed) console.error(`note: old trim sheets could not be removed: ${failed}`);
+        for (const room of await leftAside().catch(() => []))
+          console.error(
+            `note: ${room} is what a stopped run was about to delete, and may hold a change of yours. fix: look at the file in it, then delete the folder`,
+          );
         return;
       }
       if (await whole(name)) return; // another run kept the same sheet just now

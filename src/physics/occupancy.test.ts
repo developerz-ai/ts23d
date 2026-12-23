@@ -3,7 +3,7 @@ import type { CompiledAsset, Mesh, Part, Vec3 } from '../core/index.ts';
 import { dmath, merge } from '../core/index.ts';
 import { boxMesh } from './fixtures.ts';
 import { massProperties } from './mass.ts';
-import { unionCorrection } from './occupancy.ts';
+import { cornersOf, sharedBy } from './occupancy.ts';
 
 const asset = (meshes: Mesh[], extra: Partial<Part> = {}): CompiledAsset => ({
   name: 'probe',
@@ -119,31 +119,95 @@ describe('union occupancy (D22: overlapping solids in one part count once)', () 
       }
   });
 
-  it('a shell that lies twice in one place still counts once there', () => {
-    // They share an edge, so this is one shell that lies twice where the small box is.
-    const twice = merge([cube([0, 0, 0]), boxMesh([0.8, 0.8, 1], [-0.1, -0.1, 0], 'iron')]);
-    expect(Math.abs((solo(twice)?.volume ?? 0) - 1)).toBeLessThan(0.02);
+  it('boards laid into each other count what each adds, however thin and however they lie', () => {
+    const board = (y: number): Mesh => boxMesh([4, 0.02, 1], [0, y, 0], 'oak');
+    // A block turned a third of a right angle on a sheet through it: the sheet crosses it aslant.
+    const block = yawed(boxMesh([1, 1, 1], [0, 0, 0], 'oak'), Math.PI / 6);
+    const sheet = boxMesh([3, 0.003, 2], [0, 0, 0], 'oak');
+    const cases: [string, Mesh[], number][] = [
+      ['a sheet through a block', [block, sheet], 1.018 - 0.003 / dmath.cos(Math.PI / 6)],
+      ['two boards', [board(0), board(0.01)], 0.12],
+      ['a stack of three', [board(0), board(0.01), board(0.02)], 0.16],
+      ['across each other', [board(0), boxMesh([0.2, 0.02, 3], [1, 0.015, 0], 'oak')], 0.091],
+      ['a batten let in', [board(0), boxMesh([3.9, 0.02, 0.04], [0, 0.015, 0.2], 'oak')], 0.08234],
+    ];
+    for (const [what, boards, volume] of cases)
+      for (const turn of [0, 0.1, Math.PI / 4, 1.2, Math.PI / 2]) {
+        const p = massProperties(asset(boards.map((b) => yawed(b, turn))));
+        // What they share is what is measured: a few hundredths of it, however little that is.
+        const shared = (total: number): number =>
+          boards.reduce((sum, b) => sum + (solo(b)?.volume ?? 0), 0) - total;
+        const got = shared(p.parts[0]?.volume ?? 0);
+        expect(Math.abs(got / shared(volume) - 1), `${what} ${turn}`).toBeLessThan(0.03);
+        expect(Math.abs(p.mass / (750 * volume) - 1), `${what} ${turn}`).toBeLessThan(0.002);
+        expect(Math.min(...p.inertiaDiagonal), `${what} ${turn}`).toBeGreaterThan(0);
+      }
   });
 
-  it('the correction is zero for one closed shell and is deterministic', () => {
-    const tris = (m: Mesh) =>
-      Array.from(
-        { length: m.indices.length / 3 },
-        (_, t) =>
-          [0, 1, 2].map((k): Vec3 => {
-            const i = m.indices[t * 3 + k] ?? 0;
-            return [
-              m.positions[i * 3] ?? 0,
-              m.positions[i * 3 + 1] ?? 0,
-              m.positions[i * 3 + 2] ?? 0,
-            ];
-          }) as unknown as readonly [Vec3, Vec3, Vec3],
-      );
-    expect(unionCorrection([{ tris: tris(cube([0, 0, 0])), rho: 1 }]).volume).toBe(0);
-    const pair = [cube([0, 0, 0]), yawed(cube([0.2, 0.1, 0]), 0.3)].map((m) => ({
-      tris: tris(m),
-      rho: 1,
-    }));
-    expect(JSON.stringify(unionCorrection(pair))).toBe(JSON.stringify(unionCorrection(pair)));
+  it('a shell that lies twice in one place still counts once there', () => {
+    // Sharing an edge or a corner makes one shell of them, which lies twice where the small box is.
+    const edge = boxMesh([0.8, 0.8, 1], [-0.1, -0.1, 0], 'iron');
+    for (const [what, box] of [
+      ['edge', edge],
+      ['corner', cube([-0.1, -0.1, -0.1], 'iron', 0.8)],
+    ] as const) {
+      const volume = solo(merge([cube([0, 0, 0]), box]))?.volume ?? 0;
+      expect(Math.abs(volume - 1), what).toBeLessThan(0.02);
+    }
+  });
+
+  it('a sheet with two sides and nothing between them weighs nothing, and says so exactly', () => {
+    const p = massProperties(asset([boxMesh([1, 1, 0])]));
+    expect([p.mass, p.volumeError]).toEqual([0, 0]);
+  });
+
+  const tris = (m: Mesh) =>
+    Array.from(
+      { length: m.indices.length / 3 },
+      (_, t) =>
+        [0, 1, 2].map((k): Vec3 => {
+          const i = m.indices[t * 3 + k] ?? 0;
+          return [
+            m.positions[i * 3] ?? 0,
+            m.positions[i * 3 + 1] ?? 0,
+            m.positions[i * 3 + 2] ?? 0,
+          ];
+        }) as unknown as readonly [Vec3, Vec3, Vec3],
+    );
+  const frame = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ] as const;
+  const few = 1e-9;
+
+  it('few rays still find an edge between them, and what lies aslant', () => {
+    const own = cornersOf(tris(cube([0.5, 0, 0.5])));
+    // 0.31 m at either end and a strip that joins them, so that all three are one region.
+    const slotted = [
+      boxMesh([0.31, 0.1, 1], [0.155, 0, 0.5]),
+      boxMesh([0.31, 0.1, 1], [0.845, 0, 0.5]),
+      boxMesh([1, 0.1, 0.05], [0.5, 0, 0.025]),
+    ].map((m) => cornersOf(tris(m)));
+    const slots = 0.1 * (0.62 + 0.38 * 0.05);
+    expect(Math.abs(sharedBy(own, slotted, frame, few).moments.mass / slots - 1)).toBeLessThan(
+      0.03,
+    );
+    // Every ray through its thin side crosses it; along it most miss.
+    const aslant = [cornersOf(tris(yawed(boxMesh([0.5, 0.003, 0.9]), 0.035)))];
+    const block = cornersOf(tris(cube([0, 0, 0])));
+    const sheet = 0.5 * 0.003 * 0.9;
+    expect(Math.abs(sharedBy(block, aslant, frame, few).moments.mass / sheet - 1)).toBeLessThan(
+      0.03,
+    );
+  });
+
+  it('one closed shell counts nothing twice, and what two share is deterministic', () => {
+    const one = cornersOf(tris(cube([0, 0, 0])));
+    expect(sharedBy(one, [], frame, 1).moments.mass).toBe(0);
+    const other = cornersOf(tris(yawed(cube([0.2, 0.1, 0]), 0.3)));
+    const both = sharedBy(one, [other], frame, 1);
+    expect(both.moments.mass).toBeGreaterThan(0.5);
+    expect(JSON.stringify(sharedBy(one, [other], frame, 1))).toBe(JSON.stringify(both));
   });
 });

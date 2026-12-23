@@ -72,9 +72,11 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
       "cask LOD0, LOD1, LOD2 does not compile in a browser: Error: recipes/crate/crate.ts exports no asset named 'cask'",
     ]);
     const hung = await gate('if (ctx.lod === 1) for (;;);', ['crate'], 3000);
-    expect(hung.violations.map((v) => v.message)).toEqual([
-      'crate LOD1, LOD2 does not compile in a browser: no answer: the run was killed by SIGKILL (its deadline is 3 s)',
-    ]);
+    expect(hung.violations.length).toBe(1);
+    // (On a busy machine three seconds may not even do for LOD0.)
+    expect(hung.violations[0]?.message).toMatch(
+      /^crate (LOD0, )?LOD1, LOD2 does not compile in a browser: no answer: the run was killed by SIGKILL \(its deadline is 3 s\)$/,
+    );
   }, 60_000);
 
   it('is one whose run breaks after its last answer: something it left running failed', async () => {

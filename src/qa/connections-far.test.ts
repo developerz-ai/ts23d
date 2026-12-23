@@ -143,17 +143,23 @@ describe('connections-far', () => {
   });
 
   it('lets a body stand on legs grown out of it', () => {
-    const stool = defineAsset({
-      name: 'stool',
-      kind: 'prop',
-      budget: { triangles: [99, 99, 99] },
-      build: (ctx) => {
-        ctx.part('ball', cube([0.2, 0.2, 0.2], [2, 0, 0]));
-        ctx.part('seat', cube([0.5, 0.5, 0.1], [0, 0, 0.5]));
-        ctx.part('leg', cube([0.1, 0.1, 0.51], [0, 0, 0]), { connect: { as: 'grown' } });
-      },
-    });
-    expect(at(stool, 1)).toEqual([]);
+    const stool = (short: number, near = short) =>
+      defineAsset({
+        name: 'stool',
+        kind: 'prop',
+        budget: { triangles: [99, 99, 99] },
+        build: (ctx) => {
+          const tall = 0.5 - (ctx.lod === 0 ? near : short);
+          ctx.part('ball', cube([0.2, 0.2, 0.2], [2, 0, 0]));
+          ctx.part('seat', cube([0.5, 0.5, 0.1], [0, 0, 0.5]));
+          ctx.part('leg', cube([0.1, 0.1, tall], [0, 0, 0]), { connect: { as: 'grown' } });
+          if (ctx.lod === 0 && short > 0) ctx.part('pin', cube([0.02, 0.02, 0.1], [0, 0, 0.45]));
+        },
+      });
+    expect(at(stool(-0.01), 1)).toEqual([]);
+    // The same 19 mm under the seat as at LOD0, where a pin bridged them; or new ones.
+    expect(at(stool(0.019), 1)).toEqual([]);
+    expect(at(stool(0.019, 0.002), 1)).not.toEqual([]);
   });
 
   it('advises only what the other gates accept', () => {

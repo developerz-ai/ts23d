@@ -110,6 +110,13 @@ describe('head clips', () => {
     for (let k = 0; k < n; k++) expect(at(k, 3)).toBe(0);
   });
 
+  it('keeps each weight on its target when the caller changes the list afterwards', () => {
+    const names = ['blink', 'talk', 'breathe'];
+    const clips = headClips('face', names);
+    names.reverse();
+    for (const c of clips) expect(c.tracks[0]?.targets).toEqual([...HEAD_MORPHS]);
+  });
+
   it('key all three weights on the part and close every loop', () => {
     const clips = headClips('face');
     expect(clips.map((c) => c.name)).toEqual(['blink', 'talk', 'breathe']);

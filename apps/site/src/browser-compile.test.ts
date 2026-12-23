@@ -54,25 +54,34 @@ it('asks for what the page can ask: both tiers where it has a switch, one where 
   expect(told('oak')).toEqual([[false, undefined]]);
 });
 
-it('compiles a plain recipe and every one with model outputs without Buffer, process or node:zlib', async () => {
-  const models = hybrids();
-  expect(models).toContain('dragon_hybrid');
-  const asked: Asked[] = [
-    { folder: 'signal_gantry', assets: shown('signal_gantry'), lods: [0, 1, 2] },
-    // One LOD unpacks what they all read, and three take 40 s; the recipe's gate compiles the others.
-    ...models.map((folder): Asked => ({ folder, assets: shown(folder), lods: [2] })),
-  ];
-  const { compiled } = await compileInBrowser(asked, {
-    node: Bun.which('node'),
-    deadline: 100_000,
-  });
-  expect(compiled.filter((c) => c.error !== undefined)).toEqual([]);
-  expect(compiled.map((c) => `${c.asset}@${c.lod}${c.tier === 'CPU tier' ? ' cpu' : ''}`)).toEqual([
-    ...['signal_gantry', 'signal_gantry_4'].flatMap((name) => [0, 1, 2].map((l) => `${name}@${l}`)),
-    ...models.flatMap((name) => [
-      `${name}@2`,
-      ...(name.endsWith('_hybrid') ? [] : [`${name}@2 cpu`]),
-    ]),
-  ]);
-  expect(compiled.every((c) => c.triangles > 100)).toBe(true);
-}, 120_000);
+it(
+  'compiles a plain recipe and every one with model outputs without Buffer, process or node:zlib',
+  async () => {
+    const models = hybrids();
+    expect(models).toContain('dragon_hybrid');
+    const asked: Asked[] = [
+      { folder: 'signal_gantry', assets: shown('signal_gantry'), lods: [0, 1, 2] },
+      // One LOD unpacks what they all read, and three take 40 s; the recipe's gate compiles the others.
+      ...models.map((folder): Asked => ({ folder, assets: shown(folder), lods: [2] })),
+    ];
+    const { compiled } = await compileInBrowser(asked, {
+      node: Bun.which('node'),
+      // Half a minute on a quiet desktop. This ends a run that hangs, not one on a busy machine.
+      deadline: 10 * 60_000,
+    });
+    expect(compiled.filter((c) => c.error !== undefined)).toEqual([]);
+    expect(
+      compiled.map((c) => `${c.asset}@${c.lod}${c.tier === 'CPU tier' ? ' cpu' : ''}`),
+    ).toEqual([
+      ...['signal_gantry', 'signal_gantry_4'].flatMap((name) =>
+        [0, 1, 2].map((l) => `${name}@${l}`),
+      ),
+      ...models.flatMap((name) => [
+        `${name}@2`,
+        ...(name.endsWith('_hybrid') ? [] : [`${name}@2 cpu`]),
+      ]),
+    ]);
+    expect(compiled.every((c) => c.triangles > 100)).toBe(true);
+  },
+  11 * 60_000,
+);

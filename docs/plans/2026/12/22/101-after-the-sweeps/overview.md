@@ -72,8 +72,7 @@ Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
 | A pipe that is both slit and bent passes `inside-out` | `src/qa/inward.ts` |
 | Far lacing of both signal gantries is half as dense since it is drawn from both sides | 6 triangles of 950 are free |
 | `rts_tank` is open under its fenders at LOD2, seen from straight below | needs 4 triangles, 0 are free |
-| The mass of thin shells that lie in one another is sampled in whole cells: never under the heaviest of them, but far off where a sheet is thinner than a cell | `src/physics/occupancy.ts` |
-| Two overlapping closed boxes that share exactly one corner count twice; a rod thinner than a grid cell with one inside can get an inertia a hair under zero | `src/physics/shells.ts`, `src/physics/solid.ts` |
+| The mass estimate takes 5 s of `king_cobra` and `eiffel_tower` each, a tenth of a second of most | `src/physics/meeting.ts` |
 | Corner cases of the bust helpers that no bust meets: a stitch follows the chord of a coarse curve, `openEdge` with step 0 never ends, a slit under 1 mm in the neckline drops skin, a hair cap's corner averages two cuts | the last review of #112 lists ten with numbers; `recipes/_lib/bust/drape/`, `recipes/_lib/face/` |
 | Unknown names in `face.ears` and `surface` of the creature kind are accepted in silence | `src/kinds/creature-check.ts` |
 

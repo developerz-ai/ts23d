@@ -10,7 +10,14 @@ export function resumeChecked<T extends NeuralTask>(
   fetch: NeuralAdapter['run'],
   job: NeuralJob<T>,
 ): Promise<NeuralRun<T>> {
-  // The flag of an earlier version, which `run` refuses, asks for what happens here anyway.
-  const { resumeOnly: _, ...asked } = job as NeuralJob<T> & { readonly resumeOnly?: unknown };
+  // Field by field: they may be getters of a class, which a spread does not copy. What else a job says
+  // is left out: the flag of an earlier version, which `run` refuses, asks for what happens here anyway.
+  const { task, request, model, inputs } = job;
+  const asked: NeuralJob<T> = {
+    task,
+    request,
+    ...(model === undefined ? {} : { model }),
+    ...(inputs === undefined ? {} : { inputs }),
+  };
   return runJob({ ...adapter, run: fetch }, asked, { hold: true });
 }

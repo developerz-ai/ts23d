@@ -18,6 +18,9 @@ interface Job {
   readonly id: number;
   /** What the job compiles, for the error a crash rejects it with. */
   readonly label: string;
+  readonly msg: WorkerIn;
+  /** Whether it was given to a fresh worker already, for want of a module. */
+  again: boolean;
   resolve(r: Answer): void;
   reject(e: Error): void;
 }
@@ -43,6 +46,10 @@ export class WorkerCrashError extends Error {
     this.name = 'WorkerCrashError';
   }
 }
+
+/** How Chrome, Firefox and Safari say that a module did not arrive. A browser may remember that for as
+ * long as the worker lives, so asking the same worker again can be no use. */
+const NO_MODULE = /dynamically imported module|importing a module script failed/i;
 
 /** Crashes a slot survives by respawning; the next one leaves it dead. */
 const RESPAWNS = 1;
@@ -84,6 +91,7 @@ export class WorkerPool {
       const data: WorkerOut = e.data;
       const job = slot.jobs.get(data.id);
       if (!job) return;
+      if (!data.ok && !job.again && NO_MODULE.test(data.error)) return this.renew(slot, job);
       slot.jobs.delete(data.id);
       if (data.ok) job.resolve(data.answer);
       else job.reject(new Error(data.error));
@@ -93,6 +101,15 @@ export class WorkerPool {
     };
     worker.addEventListener('error', crashed);
     worker.addEventListener('messageerror', crashed);
+  }
+
+  /** A fresh worker for the slot, with every job it held: `job` lacked a module, and gets one more try. */
+  private renew(slot: Slot, job: Job): void {
+    job.again = true;
+    slot.worker.terminate();
+    slot.worker = this.spawn();
+    this.attach(slot);
+    for (const { msg } of slot.jobs.values()) slot.worker.postMessage(msg);
   }
 
   /** Reject the slot's jobs by name, then respawn its worker once; after that the slot is dead. */
@@ -134,8 +151,8 @@ export class WorkerPool {
       return { id, answer: Promise.reject(new WorkerCrashError(why)) };
     }
     const answer = new Promise<Answer>((resolve, reject) => {
-      slot.jobs.set(id, { id, label, resolve, reject });
       const msg: WorkerIn = { id, ...body };
+      slot.jobs.set(id, { id, label, msg, again: false, resolve, reject });
       slot.worker.postMessage(msg);
     });
     return { id, answer };

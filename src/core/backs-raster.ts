@@ -2,6 +2,9 @@
 // back at every pixel centre of an orthographic view. A back only counts where it is the nearest
 // surface of all, so the fronts are drawn first and a back triangle that lies behind them all over
 // its box is dropped before its pixels are walked: on a closed body that is nearly every one.
+// This is the one place that says which surface a pixel belongs to: the nearest front, or a back
+// that stands before it. Of several backs there it is the nearest of those that count, then of the
+// excused ones: an engine draws neither, and the eye looks through both.
 
 import type { Mesh } from './mesh.ts';
 
@@ -18,7 +21,7 @@ export interface BackDepths {
   readonly height: number;
   /** Depth of the nearest front; Infinity where none is. */
   readonly front: Float32Array;
-  /** Depth of the nearest back where it is nearer than every front by `tie`; else Infinity. */
+  /** Depth of the pixel's back where one is nearer than every front by `tie`; else Infinity. */
   readonly back: Float32Array;
   /** Index of the mesh that back belongs to; read it only where `back` is finite. */
   readonly owner: Int32Array;
@@ -53,6 +56,7 @@ function draw(
   hidden: Float32Array | undefined,
   tie: number,
   mesh: number,
+  plain: number,
 ): void {
   const { X, Y, Z, indices: I } = m;
   const { width, height, front, back, owner } = f;
@@ -113,9 +117,11 @@ function draw(
         const wa = rowA + i * stepA;
         const wb = rowB + i * stepB;
         if (wa < 0 || wb < 0 || wa + wb > 1) continue;
-        const z = rowZ + i * stepZ;
+        // As the picture keeps it: of two in one place the first drawn stays.
+        const z = Math.fround(rowZ + i * stepZ);
         if (hidden) {
           if (z >= (back[k] ?? 0) || z + tie >= (front[k] ?? 0)) continue;
+          if (mesh >= plain && (back[k] ?? 0) < Infinity && (owner[k] ?? 0) < plain) continue;
           back[k] = z;
           owner[k] = mesh;
           f.any = true;
@@ -125,12 +131,14 @@ function draw(
   }
 }
 
-/** Fronts and backs of `meshes` over `width` × `height` pixels. */
+/** Fronts and backs of `meshes` over `width` × `height` pixels. The backs of the first `plain`
+ *  meshes count, those of the others are excused. */
 export function backDepths(
   meshes: readonly Seen[],
   width: number,
   height: number,
   tie: number,
+  plain: number,
 ): BackDepths {
   const f: BackDepths = {
     width,
@@ -140,10 +148,10 @@ export function backDepths(
     owner: new Int32Array(width * height),
     any: false,
   };
-  for (const m of meshes) draw(f, m, -1, undefined, tie, 0);
+  for (const m of meshes) draw(f, m, -1, undefined, tie, 0, plain);
   const hidden = farthest(f.front, width, height);
   meshes.forEach((m, i) => {
-    draw(f, m, 1, hidden, tie, i);
+    draw(f, m, 1, hidden, tie, i, plain);
   });
   return f;
 }

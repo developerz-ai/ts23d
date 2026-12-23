@@ -20,6 +20,14 @@ const LOCK = /^\.t3d(-[0-9a-f]{16}(-home)?)?\.lock$/;
 
 export const isScratch = (name: string): boolean => DRAFT.test(name) || LOCK.test(name);
 
+/**
+ * The folder (mkdtemp ends its name) into which a file is moved to be deleted. No scratch, and no
+ * clean-up may go by this name: after a crash, or when the file was changed at that very moment, what
+ * is in it may be somebody's.
+ */
+export const asideOf = (path: string): string => `${path}.aside-`;
+export const isAside = (name: string): boolean => /\.aside-\w{6}$/.test(name);
+
 const isAlive = (pid: number): boolean => {
   try {
     return process.kill(pid, 0);

@@ -5,7 +5,7 @@
 // passed over, and what a mesh has beyond them stays at 0. Merging may put the targets in several
 // meshes, one per material, and cut a worn part in two: each gets the weights of those it holds.
 
-import type { Clip, CompiledAsset, Part, Track } from '../core/index.ts';
+import { type Clip, type CompiledAsset, type Part, type Track, Ts23dError } from '../core/index.ts';
 import { bareTwin } from './paint-wear.ts';
 import { clipKeyed } from './pivot-space.ts';
 import type { Written } from './written-as.ts';
@@ -84,9 +84,47 @@ export function targetOrder(lods: readonly CompiledAsset[], name: string): strin
 /** Weights a key of `t` holds. */
 export const weightsPerKey = (t: Track): number => t.values.length / t.times.length;
 
+/**
+ * The LODs `targetOrder` reads for a file: the ones being `written`, then the levels only the caller
+ * passes `along`. Two of one level must agree on every target that `clips` key without a name.
+ */
+export function lodsKnown(
+  written: readonly CompiledAsset[],
+  along: readonly CompiledAsset[] = [],
+  clips: readonly Clip[] = [],
+): readonly CompiledAsset[] {
+  const refuse = (cause: string): never => {
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `\`lods\` holds ${cause}`,
+      fix: 'pass compile(asset, { lod }) results of the asset being written, one per LOD',
+    });
+  };
+  const keyed = new Set(
+    clips.flatMap((c) =>
+      c.tracks.flatMap((t) => ('part' in t && t.path === 'weights' && !t.targets ? [t.part] : [])),
+    ),
+  );
+  const known = new Map(written.map((l) => [l.lod, l]));
+  for (const l of along) {
+    if (l.name !== written[0]?.name)
+      refuse(`LOD${l.lod} of '${l.name}' for a file of '${written[0]?.name}'`);
+    const first = known.get(l.lod) ?? l;
+    known.set(l.lod, first);
+    for (const name of first === l ? [] : keyed) {
+      const [is, other] = [first, l].map((c) => targetOrder([c], name).join(', ') || 'none');
+      if (is !== other)
+        refuse(
+          `LOD${l.lod} of '${l.name}' twice, with other targets on '${name}': ${is}, then ${other}`,
+        );
+    }
+  }
+  return [...known.values()];
+}
+
 /** Whether a file of this LOD alone needs the asset's LODs to play the clips (`GlbOptions.lods`). A key
- *  that does not name its targets does: which weight is whose is LOD0's to say, or another LOD's where
- *  their number is not this one's. One that names them does in LOD0, for a target only others have. */
+ *  that does not name its targets does: which weight is whose is LOD0's to say, also of a single one,
+ *  or another LOD's where their number is not LOD0's. One that names them does in LOD0, for a target
+ *  only others have. */
 export const needsLod0 = (c: CompiledAsset): boolean =>
   (c.clips ?? []).some((clip) =>
     clip.tracks.some((t) => {
@@ -94,6 +132,6 @@ export const needsLod0 = (c: CompiledAsset): boolean =>
       const own = targetOrder([c], t.part);
       if (own.length === 0) return false;
       if (t.targets) return c.lod === 0 && t.targets.some((name) => !own.includes(name));
-      return weightsPerKey(t) !== own.length || (c.lod !== 0 && own.length > 1);
+      return c.lod !== 0 || weightsPerKey(t) !== own.length;
     }),
   );

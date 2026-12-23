@@ -59,7 +59,8 @@ export const deadLinks = (pages: readonly DocPage[], shipped: ReadonlySet<string
 const IMAGE = /\.(?:png|jpe?g|webp|gif|svg)$/i;
 
 function addressOf(to: string, { repo, tag }: Source, tracked: ReadonlySet<string>): string {
-  const path = encodeURI(to);
+  // Name by name: `encodeURI` leaves a `#` or `?` of a file's name to cut the address short.
+  const path = to.split('/').map(encodeURIComponent).join('/');
   const folder = [...tracked].some((f) => f.startsWith(`${to}/`));
   if (IMAGE.test(to) && !folder) return `https://raw.githubusercontent.com/${repo}/${tag}/${path}`;
   return `https://github.com/${repo}/${folder ? 'tree' : 'blob'}/${tag}/${path}`;

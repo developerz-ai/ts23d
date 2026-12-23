@@ -58,7 +58,8 @@ export interface BackMap extends BackView {
   readonly height: number;
   /** Metres per pixel. */
   readonly px: number;
-  /** Metres from the eye's side to the nearest surface; Infinity where none is. */
+  /** Metres from the asset's nearest point back to the surface the pixel belongs to, an undeclared
+   *  back before a declared one; Infinity where none is. */
   readonly depth: Float32Array;
   /** 1 where that surface is a back, 2 where it is one declared open. */
   readonly back: Uint8Array;
@@ -73,8 +74,8 @@ const MOST_PIXELS = 67_108_864;
 /** Empty rim round the asset, pixels. */
 const RIM = 2;
 /** A sheet built with both its sides has a front and a back in one place: the front is seen. Metres,
- *  ten times what 32-bit places are rounded by at 10 m, or two steps of the depths where those are
- *  coarser: from 42 m out. */
+ *  ten times what 32-bit places are rounded by at 10 m, or two steps of the depths, which count from
+ *  the asset's nearest point, where those are coarser: past 42 m of it. */
 const TIE = 1e-5;
 const STEPS = 1 / 4_194_304;
 
@@ -112,7 +113,7 @@ interface Solid {
 }
 
 /** The parts that have a back, which are the opaque ones, and why it may show where that is said:
- *  those last, for of two backs in one place the picture keeps the first. */
+ *  those last, as `backDepths` wants them. */
 function solids(asset: CompiledAsset): Solid[] {
   const world = worldMeshes(asset.parts);
   const open = (asset.gaps ?? []).filter((g) => g.open);
@@ -153,6 +154,8 @@ interface Picture {
   readonly ahead: Vec3;
   readonly x0: number;
   readonly y1: number;
+  /** Where the asset begins along `ahead`: the depths count from there. */
+  readonly z0: number;
 }
 
 function pictureOf(parts: readonly Solid[], eye: Eye, o: PictureSize): Picture {
@@ -179,6 +182,7 @@ function pictureOf(parts: readonly Solid[], eye: Eye, o: PictureSize): Picture {
     });
   for (const a of X) for (let i = 0; i < a.length; i++) a[i] = ((a[i] ?? 0) - x0) / px + RIM;
   for (const a of Y) for (let i = 0; i < a.length; i++) a[i] = (y1 - (a[i] ?? 0)) / px + RIM;
+  for (const a of Z) for (let i = 0; i < a.length; i++) a[i] = (a[i] ?? 0) - z0;
   const none = new Float64Array(0);
   const f = backDepths(
     parts.map(({ mesh: { indices } }, i) => ({
@@ -189,9 +193,10 @@ function pictureOf(parts: readonly Solid[], eye: Eye, o: PictureSize): Picture {
     })),
     width,
     height,
-    Math.max(TIE, STEPS * Math.max(-z0, z1)),
+    Math.max(TIE, STEPS * (z1 - z0)),
+    parts.filter((p) => p.why === undefined).length,
   );
-  return { f, px, right, up, ahead, x0, y1 };
+  return { f, px, right, up, ahead, x0, y1, z0 };
 }
 
 /**
@@ -205,7 +210,7 @@ export function backMap(asset: CompiledAsset, eye: Eye, o: PictureSize = {}): Ba
 
 /** The picture with its backs counted, part by part. */
 function counted(parts: readonly Solid[], eye: Eye, picture: Picture): BackMap {
-  const { f, px, right, up, ahead, x0, y1 } = picture;
+  const { f, px, right, up, ahead, x0, y1, z0 } = picture;
   const { width, height } = f;
   const count = new Uint32Array(parts.length);
   const depth = f.front;
@@ -226,7 +231,7 @@ function counted(parts: readonly Solid[], eye: Eye, picture: Picture): BackMap {
   const pointAt = (k: number): Vec3 => {
     const x = x0 + ((k % width) + 0.5 - RIM) * px;
     const y = y1 - (Math.floor(k / width) + 0.5 - RIM) * px;
-    const z = depth[k] ?? 0;
+    const z = z0 + (depth[k] ?? 0);
     return [
       right[0] * x + up[0] * y + ahead[0] * z,
       right[1] * x + up[1] * y + ahead[1] * z,

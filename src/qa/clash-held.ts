@@ -45,17 +45,26 @@ export function heldBy(
     const thick = near.filter((s) => meet(s.bounds, at, CLASH_EPS));
     if (thick.length === 0) return undefined;
     return (x, y, z) => {
-      let deep = 0;
-      for (const s of thick)
-        if (boxed(s.bounds, CLASH_EPS, x, y, z) && solidIndex(s.mesh).insideAt(x, y, z))
-          deep += senseFor(s);
-      return (
-        deep > 0 &&
-        near.every(
+      const inside = (s: Shell): boolean => solidIndex(s.mesh).insideAt(x, y, z);
+      const clear = (s: Shell): boolean =>
+        triangleGrid(s.mesh).nearest([x, y, z], CLASH_EPS) === Infinity;
+      // A hollow is cut out of a body larger than itself; one round a core takes nothing from it.
+      const cut = (body: Shell): boolean =>
+        near.some(
           (s) =>
-            !boxed(s.bounds, -CLASH_EPS, x, y, z) ||
-            triangleGrid(s.mesh).nearest([x, y, z], CLASH_EPS) === Infinity,
-        )
+            s.volume < body.volume &&
+            boxed(s.bounds, -CLASH_EPS, x, y, z) &&
+            senseFor(s) < 0 &&
+            (inside(s) || !clear(s)),
+        );
+      // Deep in one body is enough: the skin of another that is sunk into it is no surface.
+      return thick.some(
+        (s) =>
+          boxed(s.bounds, CLASH_EPS, x, y, z) &&
+          inside(s) &&
+          senseFor(s) > 0 &&
+          clear(s) &&
+          !cut(s),
       );
     };
   };

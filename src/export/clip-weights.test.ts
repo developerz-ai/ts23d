@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'bun:test';
 import { type Clip, type CompiledAsset, compile, defineAsset, type Lod } from '../core/index.ts';
 import { apart, filmed, played } from './film-fixtures.ts';
-import { clipOf, cube, GREY, LOOKS, type Look, morphing } from './film-rig-fixtures.ts';
+import { clipOf, cube, GREY, LOOKS, type Look, morphing, TIMES } from './film-rig-fixtures.ts';
 import { readGlbChunks } from './finish-glb.ts';
 import { toGlb, toLodGlb } from './glb.ts';
 import { CLIPS, LISTS, mask } from './mask-fixtures.ts';
@@ -15,6 +15,9 @@ const LODS: readonly Lod[] = [0, 1, 2];
 const TIME = 0.8;
 /** The lid in the skin's mesh, in one of its own, and cut in two over both. */
 const SEEN = ['plain', 'glass', 'painted and worn'].map((l) => [l, LOOKS[l] as Look] as const);
+
+/** A key with one weight. */
+const ONE = { path: 'weights', times: TIMES, values: new Float32Array([0, 1, 0.5]) } as const;
 
 /** Where a file of `lods` leaves the recipe, clip by clip and LOD by LOD. */
 function strays(
@@ -63,7 +66,7 @@ describe('a part whose targets a clip keys, beside others', () => {
         name: 'face',
         kind: 'prop',
         budget: { triangles: [999, 999, 999] },
-        clips: [{ ...act, tracks }],
+        clips: tracks.length ? [{ ...act, tracks }] : [],
         build(ctx) {
           if (floor) ctx.part('floor', cube(0.5, GREY), { at: [0, 0, -1] });
           ctx.group('stand', { at: [1, 2, 0.5], yaw: 0.4 });
@@ -87,6 +90,14 @@ describe('a part whose targets a clip keys, beside others', () => {
         fix: expect.stringContaining("rename the part 'body'"),
       }),
     );
+  });
+
+  it("asks no node for a nested 'body' of a file that plays nothing", () => {
+    const { tracks } = clipOf('body', ['weights']);
+    const c = face('body', true, tracks);
+    const still = face('body', true, []);
+    for (const keepParts of [false, true])
+      expect(toGlb(c, { keepParts })).toEqual(toGlb(still, { keepParts }));
   });
 
   it("leaves the name of its layer to a static pane beside a nested 'body' of glass", () => {
@@ -198,7 +209,49 @@ describe('a file without LOD0, whose order the weights are in', () => {
     expect(() => toGlb(at(2), on)).not.toThrow();
   });
 
-  it('is written alone where no key has two weights, or the LOD has no targets', () => {
+  it('is refused for one weight too, which LOD0 may give to another target', () => {
+    const lid = { ...clipOf('lid', []), tracks: [{ ...ONE, part: 'lid' }] };
+    const [near, far] = ([0, 2] as const).map((lod) =>
+      compile(
+        defineAsset({
+          name: 'eye',
+          kind: 'prop',
+          budget: { triangles: [99, 99, 99] },
+          clips: [lid],
+          build(ctx) {
+            const mesh = morphing(cube(0.2, GREY));
+            const [target] = mesh.morphs ?? [];
+            const name = ctx.lod === 0 ? 'blink' : 'squint';
+            const morphs = target ? [{ ...target, name }] : [];
+            ctx.part('lid', { ...mesh, morphs });
+          },
+        }),
+        { lod },
+      ),
+    );
+    if (!near || !far) throw new Error('two LODs');
+    expect([near, far].map(needsLod0)).toEqual([false, true]);
+    expect(() => toGlb(far, on)).toThrow(/T3D_RECIPE_INVALID.*1 morph weight on 'lid'.*LOD0/);
+  });
+
+  it('is refused exactly where needsLod0 says so', () => {
+    const said: string[] = [];
+    for (const [what, lists] of Object.entries(LISTS))
+      for (const clip of CLIPS)
+        for (const lod of LODS) {
+          const c = compile(mask({ look, lists, clips: [clip] }), { lod });
+          let alone = true;
+          try {
+            toGlb(c, on);
+          } catch {
+            alone = false;
+          }
+          if (alone === needsLod0(c)) said.push(`${what}, ${clip.name}, LOD${lod}`);
+        }
+    expect(said).toEqual([]);
+  });
+
+  it('is written alone where the LOD has no targets', () => {
     const [, , bare] = lodsOf('one part with none, then both');
     if (!bare) throw new Error('three LODs');
     expect(needsLod0(bare)).toBe(false);

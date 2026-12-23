@@ -21,6 +21,7 @@ import { readGlbChunks } from './finish-glb.ts';
 import { toGlb, toLodGlb } from './glb.ts';
 import { newDoc } from './hierarchy.ts';
 import { CLIPS, LISTS, mask } from './mask-fixtures.ts';
+import { targetOrder } from './morph-routes.ts';
 
 const on = { animations: true } as const;
 const AT = { clip: 'act', time: 1 } as const;
@@ -53,6 +54,38 @@ describe('GlbOptions.lods', () => {
       /T3D_RECIPE_INVALID.*'other'/,
     );
   });
+
+  it('refuses another order for a LOD it writes, where a key leaves the order to the LODs', () => {
+    const [near, , far] = lodsOf(CLIPS);
+    if (!near || !far) throw new Error('two LODs');
+    /** The same LOD, each part naming its targets the other way round. */
+    const turned = (c: CompiledAsset): CompiledAsset => ({
+      ...c,
+      parts: c.parts.map((p) =>
+        p.mesh?.morphs ? { ...p, mesh: { ...p.mesh, morphs: [...p.mesh.morphs].reverse() } } : p,
+      ),
+    });
+    const refused = expect.objectContaining({
+      message: expect.stringMatching(
+        /T3D_RECIPE_INVALID.*LOD0 of 'mask' twice.*'mask': up, out, side, then out, up, side/,
+      ),
+      fix: expect.stringContaining('compile(asset, { lod })'),
+    });
+    expect(() => toGlb(near, { ...on, lods: [turned(near)] })).toThrow(refused);
+    expect(() => toGlb(far, { ...on, lods: [near, turned(near)] })).toThrow(refused);
+    // Nothing is played, or every key says whose its weights are: the order is nobody's question.
+    expect(toGlb(near, { lods: [turned(near)] })).toEqual(toGlb(near));
+    const named = (c: CompiledAsset): CompiledAsset => ({
+      ...c,
+      clips: (c.clips ?? []).map((k) => ({
+        ...k,
+        tracks: k.tracks.map((t) =>
+          'part' in t && t.path === 'weights' ? { ...t, targets: targetOrder([near], t.part) } : t,
+        ),
+      })),
+    });
+    expect(toGlb(named(near), { ...on, lods: [turned(near)] })).toEqual(toGlb(near, on));
+  });
 });
 
 it('keys a mesh once also in a LOD that was compiled without the clip', () => {
@@ -70,15 +103,20 @@ it('keys a mesh once also in a LOD that was compiled without the clip', () => {
 });
 
 it('animationsOf still takes the four arguments it had, and trees of parts and joints', () => {
-  const doc = newDoc(new BinWriter());
-  doc.nodes.push({ name: 'root' }, { name: 'lid', mesh: 0 });
-  doc.meshes.push({ extras: { targetNames: ['up', 'out'] } });
-  const tree = { parts: new Map([['lid', 1]]), joints: new Map(), turns: new Map() };
-  const film = animationsOf(doc, [0], [tree], [clipOf('lid', ['weights'])]);
-  expect(film.map((a) => [a['name'], (a['channels'] as unknown[]).length])).toEqual([
-    ['rest', 1],
-    ['act', 1],
-  ]);
+  const filmOf = (mesh: Record<string, unknown>) => {
+    const doc = newDoc(new BinWriter());
+    doc.nodes.push({ name: 'root' }, { name: 'lid', mesh: 0 });
+    doc.meshes.push(mesh);
+    const tree = { parts: new Map([['lid', 1]]), joints: new Map(), turns: new Map() };
+    return animationsOf(doc, [0], [tree], [clipOf('lid', ['weights'])]);
+  };
+  // glTF leaves the names of a mesh's targets out where the writer wants: their number is enough.
+  for (const mesh of [{ extras: { targetNames: ['up', 'out'] } }, { weights: [0, 0] }])
+    expect(filmOf(mesh).map((a) => [a['name'], (a['channels'] as unknown[]).length])).toEqual([
+      ['rest', 1],
+      ['act', 1],
+    ]);
+  expect(() => filmOf({ weights: [0] })).toThrow(/T3D_PART_UNKNOWN.*2 morph weights on 'lid'/);
 });
 
 describe('a skin in a group that stays still', () => {

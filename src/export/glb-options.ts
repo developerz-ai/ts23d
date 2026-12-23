@@ -49,7 +49,8 @@ export interface GlbOptions {
   /**
    * The asset's LODs, for a file that holds fewer: where a clip does not name its morph targets, their
    * weights are in the order the LODs name them, LOD0 first. They add nothing to the file; its own
-   * count always. A file that needs them (`needsLod0`) is refused without.
+   * count first, and one passed along for the same level may not contradict them. A file that needs
+   * them (`needsLod0`) is refused without.
    */
   readonly lods?: readonly CompiledAsset[];
   /**

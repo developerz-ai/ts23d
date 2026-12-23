@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, defineAsset, type Mesh, merge, type Vec3 } from '../core/index.ts';
-import { box } from '../primitives/index.ts';
+import { box, cylinder } from '../primitives/index.ts';
 import { clashes } from './clash.ts';
 import { c, flip } from './finding-fixtures.ts';
 
@@ -48,6 +48,24 @@ describe('what a swinging body holds', () => {
     expect(swing(thick, block([0.05, 0.05, 0.05], [0.5, 0, 1]))).toEqual(['post']);
     // 2 to 6 mm deep in the wall, beside the hollow: its skin, as 5 mm under the leaf's foot is.
     expect(swing(thick, block([0.004, 0.004, 0.05], [0.896, 0, 1]))).toEqual([]);
+  });
+
+  it('passes what stands in the skin of a turntable, and fails what stands deeper in it', () => {
+    const table = cylinder({ radius: 1, length: 2, segments: 64, color: c });
+    const at = (r: number): Mesh =>
+      block([0.002, 0.002, 0.05], [r * Math.SQRT1_2, r * Math.SQRT1_2, 0]);
+    expect(swing(table, at(0.992))).toEqual([]);
+    expect(swing(table, at(0.95))).toEqual(['post']);
+  });
+
+  it('fails a pin in a block that is sunk into the leaf: its skin is nowhere to be seen', () => {
+    const block6 = block([0.006, 0.006, 0.06], [0.5, 0, 0.995]);
+    const pin = block([0.004, 0.004, 0.05], [0.5, 0, 1]);
+    expect(swing(merge([leaf, block6]), pin)).toEqual(['post']);
+    // A core that fills the hollow of a case is solid again.
+    const hollow = flip(block([1.9, 0.9, 1.9], [1, 0, 0.065]));
+    const core = block([1, 0.5, 1], [0.8, 0, 0.5]);
+    expect(swing(merge([leaf, hollow, core]), pin)).toEqual(['post']);
   });
 
   it('passes hair cards, which are rooted in the skin they grow from', () => {

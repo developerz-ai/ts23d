@@ -4,15 +4,15 @@
 // a file that cannot be written says so by its path, instead of blaming the recipe.
 
 import type { Stats } from 'node:fs';
-import { link, lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { link, lstat, mkdir, mkdtemp, open, rename, rm, rmdir, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { Ts23dError } from '../core/index.ts';
 import { usage } from './flags.ts';
-import { draftName } from './scratch.ts';
+import { asideOf, draftName } from './scratch.ts';
 
-const refused = (path: string, e: unknown): Ts23dError =>
+const refused = (path: string, e: unknown, left = ''): Ts23dError =>
   usage(
-    `cannot write ${path}: ${e instanceof Error ? e.message : String(e)}`,
+    `cannot write ${path}: ${e instanceof Error ? e.message : String(e)}${left}`,
     'make the folder writable (and check the free space: df -h), or write elsewhere: --out <dir>',
   );
 
@@ -98,76 +98,84 @@ export async function writeTogether(
 export const writeWhole = (path: string, content: Uint8Array | string): Promise<void> =>
   writeTogether([[path, content]]);
 
-/** What `link` says where a file system has no hard links (exFAT, some network drives). */
+/** What `link` says where a file system has no hard links (exFAT, some network drives). There no name
+ *  can be given to a finished file without the risk of taking it from another, so nothing is. */
 const NO_LINKS = ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'];
 type LinkFile = (from: string, to: string) => Promise<void>;
+const codeOf = (e: unknown): string => String((e as { code?: unknown } | null)?.code);
 
-/** A draft of `path` that nobody had before, on the disk also after a power cut. */
+/**
+ * Make `path` with `content`, on the disk also after a power cut; EEXIST when a file is there. All is
+ * written through the file's own handle, also the clean-up of a write that failed: by then the name
+ * may lead to somebody else's file.
+ */
+async function create(path: string, content: Uint8Array | string): Promise<void> {
+  const file = await open(path, 'wx');
+  try {
+    await file.writeFile(content);
+    await file.sync();
+  } catch (e) {
+    await file.truncate(0).catch(() => {}); // `e` says what went wrong
+    throw e;
+  } finally {
+    await file.close();
+  }
+}
+
+/** A draft of `path` that nobody had before. */
 async function newDraft(path: string, content: Uint8Array | string): Promise<string> {
   for (;;) {
     const draft = draftOf(path);
-    const file = await open(draft, 'wx').catch((e: NodeJS.ErrnoException) => {
-      if (e.code !== 'EEXIST') throw e;
-    });
-    if (!file) continue; // process ids repeat: that one is another run's, dead or alive
     try {
-      await file.writeFile(content);
-      await file.sync();
+      await create(draft, content);
       return draft;
     } catch (e) {
+      if (codeOf(e) === 'EEXIST') continue; // process ids repeat: another run's, dead or alive
       await rm(draft, { force: true }).catch(() => {}); // `e` says what went wrong
       throw e;
-    } finally {
-      await file.close();
     }
   }
 }
 
 /**
- * Give `draft` the name `path`, never in place of a file that is there (EEXIST): a link refuses that,
- * and without hard links the name is claimed first with an empty file of our own, which the draft
- * then takes the place of (a run killed between the two leaves the empty one). Where links work the
- * draft keeps its own name too.
- */
-async function place(draft: string, path: string, linkFile: LinkFile): Promise<void> {
-  try {
-    await linkFile(draft, path); // unlike a rename, it never replaces a file that is there
-  } catch (e) {
-    if (!NO_LINKS.includes((e as NodeJS.ErrnoException).code ?? '')) throw e;
-    await (await open(path, 'wx')).close();
-    await rename(draft, path).catch(async (why: unknown) => {
-      await rm(path, { force: true }).catch(() => {}); // `why` says what went wrong
-      throw why;
-    });
-  }
-}
-
-/**
- * Delete the file at `path` if it is `ours`. It is judged once more under a draft name (of `name`)
- * claimed for it, and that very file is deleted: one put in its place meanwhile is not touched, and
- * one that is not ours after all goes back, or stays under the draft name when its own was taken.
- * (A program that writes into the file it already holds open cannot be kept out.)
+ * Delete the file at `path` if it is `ours`. It is moved into a new folder beside it, judged once more
+ * there, and that very file is deleted: one put in its place meanwhile is not touched. One that is not
+ * ours after all goes back; when its name is taken by now, or links are not to be had, it stays in
+ * the folder and the error names it. (A program that writes into the file it already holds open
+ * cannot be kept out.)
  */
 export async function removeIf(
   path: string,
   ours: (path: string) => Promise<boolean>,
-  name = basename(path),
   linkFile: LinkFile = link,
 ): Promise<void> {
   if (!(await ours(path))) return;
-  const aside = await newDraft(join(dirname(path), name), '');
+  const room = await mkdtemp(asideOf(path));
+  const aside = join(room, basename(path));
   try {
-    await rename(path, aside); // over the empty file that claimed the name
+    await rename(path, aside);
   } catch (e) {
-    await rm(aside, { force: true });
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return; // another run removed it just now
+    await rmdir(room);
+    if (codeOf(e) === 'ENOENT') return; // another run removed it just now
     throw e;
   }
-  if (!(await ours(aside))) await place(aside, path, linkFile);
-  await rm(aside, { force: true });
+  if (!(await ours(aside)))
+    await linkFile(aside, path).catch((e: unknown) => {
+      throw usage(
+        `${path} was changed while it was being removed, and cannot go back (${codeOf(e)}); it is kept as ${aside}`,
+        'move it where you want it, then delete the folder',
+      );
+    });
+  await rm(aside);
+  await rmdir(room);
 }
 
-/** Write a file that must not exist yet, whole; false when it does exist (`place`). */
+/**
+ * Write a file that must not exist yet; false when it does. A link gives the finished draft its name
+ * and refuses one that is taken. Without links the file is made under its name and filled there: a
+ * reader may see it unfinished, and so it stays when the run is killed (a sheet's head tells its
+ * length, so that is no sheet).
+ */
 export async function writeNew(
   path: string,
   content: Uint8Array | string,
@@ -175,13 +183,20 @@ export async function writeNew(
 ): Promise<boolean> {
   await outDir(dirname(path));
   let draft: string | undefined;
+  let left = '';
   try {
     draft = await newDraft(path, content);
-    await place(draft, path, linkFile);
+    try {
+      await linkFile(draft, path);
+    } catch (e) {
+      if (!NO_LINKS.includes(codeOf(e))) throw e;
+      left = '; an empty file may be left there';
+      await create(path, content);
+    }
     return true;
   } catch (e) {
-    if ((e as { code?: unknown }).code === 'EEXIST') return false;
-    throw refused(path, e);
+    if (codeOf(e) === 'EEXIST') return false;
+    throw refused(path, e, left);
   } finally {
     if (draft) await rm(draft, { force: true }).catch(() => {}); // one that cannot go is only litter
   }

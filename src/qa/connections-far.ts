@@ -130,9 +130,13 @@ function looseClusters(
     if (list) list.push(n);
     else gaps.set(n.to, [n]);
   };
+  const place = new Map(live.map((s, i) => [s, i]));
   for (const { a, b, gap: d } of joinTouching(live, loose, joined, allowed)) {
     known({ from: a, to: b, d });
     known({ from: b, to: a, d });
+    // A leg that stands off its seat by design carries it: known before asking what has a body on.
+    const [i, j] = [place.get(a) ?? 0, place.get(b) ?? 0];
+    if ((grown[i] || grown[j]) && byDesign({ from: a, to: b, d })) joined.join(i, j);
   }
   // What is grown stands on the ground only with a body on it: legs do, a claw off its paw does not.
   const bodied = new Set(live.flatMap((_, i) => (grown[i] ? [] : [joined.find(i)])));
