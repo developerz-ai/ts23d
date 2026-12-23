@@ -9,7 +9,7 @@ it.each([
   'bunx biome check .',
   'bunx tsc@7.0.2 --noEmit',
   "['bunx', 'tsc', '-p', 'x']",
-  'bun x --no-install lefthook install',
+  'bun x --no-install vite build',
 ])('refuses %s', (line) => {
   expect(at(`ok\n${line}`)).toEqual([2]);
 });
