@@ -1,7 +1,7 @@
 {
   "asset": "face_dwarf",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -32,48 +32,46 @@
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "The leather is paler at its edge; there is no scorch or soot on a smith's coat.",
+      "score": 5.4,
+      "reason": "The gambeson is dirty toward its foot and the yoke worn at the neck; there is no scorch or soot on a smith's coat.",
       "fixes": [
         "scorch marks and soot on the yoke"
       ]
     },
     "lod": {
-      "score": 5,
-      "reason": "At LOD1 the moustache is gone but for a few loose strands across bare red lips, and a smooth patch of cap shows on the crown between kinked locks (lods.png). At LOD2 the beard is a smooth mitten with five thorns, and the moustache a curl of clay.",
+      "score": 6.2,
+      "reason": "LOD2's beard is a full fringe with uneven points under a real moustache, and the brows have a shape. At LOD1 the moustache is still a few loose strands across bare red lips (lods.png).",
       "fixes": [
-        "the near moustache at half its cards for LOD1",
-        "a far beard split into five locks from half its length, two for the moustache",
-        "flat locks over the crown at LOD1"
+        "the near moustache at half its cards for LOD1"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 79,844 / 16,468 / 3,911 triangles in 4 draws; LOD1 is close to its limit and spends it on the beard.",
+      "reason": "No QA findings at 79,844 / 16,468 / 3,387 triangles in 4 draws; LOD1 is close to its limit and spends it on the beard.",
       "fixes": [
         "move a fifth of the LOD1 beard cards to crown and moustache"
       ]
     }
   },
   "renders": {
-    "hero.png": "65f94f5a4fe42bcd27aa65f5747e4a0d42144d10de19c7f613b4d58b2194391e",
-    "sheet.png": "1b7c44ae089eaddfa6caa85230f4c2f99bcefd225a75a05af57791893648d1bf",
-    "raking.png": "8084f242d7bf3073816bd0d3a776ee086041feb901af06b878b9aa97f75e0b67",
-    "raking_detail.png": "824409eeb4918f54751ad2cfe99002bc9bc6660656079e90d8c71d1e8bbaa99c",
-    "lods.png": "adbff30ebdaafb00b7816b5897c980d7ef9a522957b87af12d02b386c78c615f",
-    "silhouette.png": "667be61c1590e72a1369455a6b106761fdc8e2decab1c8b559770ea88ec819d0",
-    "value.png": "9bb520a6cbc0c08b582af4cdbbd9a354f657acd6faff612857e7e2b343f7fd4a",
-    "detail.png": "76018ad00eb39254ffb9fbfea3761966bb6bdcf5680580cdb26a99e68378fcfd"
+    "hero.png": "171e5e7116167e43710967c579c557e9ad090a7bcae24581dc165f195cd1ce9d",
+    "sheet.png": "346d6299edbb7855c7fd2338feff5c878956fc7558dba7897dd3a9a706c810ae",
+    "raking.png": "d733b85a3c7042f6c660d85a5b9ff5a2d2876e91642126a84108228bb6e73c11",
+    "raking_detail.png": "53b4f8983d6e86e69cf17b5ad47286111cff63329a3ac7f155f2bcbaee4dcebe",
+    "lods.png": "33088f44dc21ee0580c6ab9e0ff8ea7e496412d613f1652abd089002f2f1482a",
+    "silhouette.png": "93bd8065a0905e082fd66e1c401e9192096eb7773015709d4943f3095efe0e61",
+    "value.png": "73dc308ed7b538b4ab8d7a3a650e4a7e59fba62d0ec3625ea79b7dd89982114b",
+    "detail.png": "b6906f0a639329f3b334dbfa79a7cccf0e79af4ac91cd4fee4c0b4df56b9fb1b"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.933
+        "iou": 0.934
       },
       {
         "view": "side",
-        "iou": 0.938
+        "iou": 0.915
       },
       {
         "view": "3/4",
@@ -86,20 +84,20 @@
         340,
         298
       ],
-      "focalShare": 0.254,
+      "focalShare": 0.257,
       "focalArea": 0.22,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.673
+          "share": 0.669
         },
         {
           "part": "skin",
-          "share": 0.254
+          "share": 0.257
         },
         {
           "part": "clothes",
-          "share": 0.058
+          "share": 0.059
         }
       ],
       "declared": [
@@ -112,13 +110,13 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.229,
+      "rise": 0.231,
       "bands": [
-        0.229,
-        0.302,
-        0.325,
+        0.231,
+        0.298,
+        0.326,
         0.447,
-        0.385
+        0.387
       ]
     },
     "shape": {

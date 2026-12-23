@@ -1,6 +1,6 @@
-// The goblin's wisps at the far LODs (D589), measured on the compiled LOD1 and LOD2: the few
-// wisps and tufts curl on the dome instead of standing off it as quills (LOD0's lay as
-// bent as staples, p99 29 mm off the skin; now only the tufts behind the ears stand), and the far head keeps some hair.
+// The goblin's wisps at the far LODs (D589): LOD1's few wisps and tufts curl on the dome instead of
+// standing off it as quills (LOD0's lay as bent as staples, p99 29 mm off the skin; now only the tufts
+// behind the ears stand), and LOD2 has none.
 
 import { describe, expect, it } from 'bun:test';
 import { compiled } from '@developerz.ai/ts23d/testing';
@@ -26,13 +26,16 @@ describe('goblin wisps at LOD0', () => {
 
 describe('goblin wisps at LOD1 and LOD2 (D589)', () => {
   // Before: the farthest 66 mm at both LODs — twice as wide, half the segments, LOD0's lift.
-  for (const lod of [1, 2] as const)
-    it(`curl on the dome at LOD${lod}`, () => {
-      const a = compiled(goblin_head, lod);
-      const d = cardStandoff(a);
-      expect(d.length).toBeGreaterThan(40);
-      expect(mm(quantile(d, 1))).toBeLessThan(25);
-    });
+  it('curl on the dome at LOD1', () => {
+    const d = cardStandoff(compiled(goblin_head, 1));
+    expect(d.length).toBeGreaterThan(40);
+    expect(mm(quantile(d, 1))).toBeLessThan(25);
+  });
+  it('are gone at LOD2: the last few were wire hanging over the dome', () => {
+    const parts = compiled(goblin_head, 2).parts;
+    expect(parts.some((p) => p.name === 'head')).toBe(true);
+    expect(parts.some((p) => p.name === 'hair')).toBe(false);
+  });
 });
 
 describe('the goblin’s comb-over', () => {

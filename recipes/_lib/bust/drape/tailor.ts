@@ -182,15 +182,24 @@ export interface Dye {
   readonly edge?: number;
   /** Soil toward the foot of the bust, 0 … 1. */
   readonly soil?: number;
+  /** Splashes of dried mud, thickest toward the foot of the bust, 0 … 1. */
+  readonly mud?: number;
+  /** Sweat and skin grease along the neckline, 0 … 1. */
+  readonly sweat?: number;
+  /** Bleached by the sun where it faces up, 0 … 1. */
+  readonly sun?: number;
   /** The relief (metres) at which a ridge is at its palest and a valley at its darkest. */
   readonly relief?: number;
 }
 
 const DUST: V = [0.5, 0.45, 0.37];
+/** Damp earth: darker than any dye it lands on (paler than the cloth, it read as flaking paint). */
+const MUD: V = [0.075, 0.052, 0.033];
 
 /** The colour of a cloth of this dye at a point of it. */
 export function dyed(t: Tailor, name: string, d: Dye): (q: ClothPoint) => V {
   const blot = valueNoise(t.rng.fork(name), { scale: 0.05 * t.s, octaves: 3 });
+  const splash = valueNoise(t.rng.fork(`${name}/mud`), { scale: 0.028 * t.s, octaves: 3 });
   const full = d.relief ?? 0.004;
   return (q) => {
     const h = Math.min(1, Math.max(-1, q.h / full));
@@ -203,7 +212,22 @@ export function dyed(t: Tailor, name: string, d: Dye): (q: ClothPoint) => V {
     const pale: V = [grey * 1.5 + 0.04, grey * 1.45 + 0.036, grey * 1.35 + 0.03];
     c = lerp(c, pale, (d.edge ?? 0.35) * (1 - ramp(e, 0.0005, 0.0035)));
     c = lerp(c, DUST, (d.dust ?? 0.2) * ramp(q.n[2], 0.35, 0.95) * (0.65 + 0.35 * blot(q.p)));
-    return mul(c, 1 - (d.soil ?? 0.35) * ramp(q.t, 0.72, 1));
+    const dull = (c[0] + c[1] + c[2]) / 3;
+    const faded: V = [
+      (c[0] + dull) * 0.62 + 0.02,
+      (c[1] + dull) * 0.6 + 0.018,
+      (c[2] + dull) * 0.56 + 0.014,
+    ];
+    c = lerp(c, faded, (d.sun ?? 0) * ramp(q.n[2], 0.2, 0.85));
+    // (The neckline is the top edge: a hem at the foot is as near an edge, and never sweats.)
+    c = mul(c, 1 - 0.45 * (d.sweat ?? 0) * (1 - ramp(e, 0.004, 0.03)) * (1 - ramp(q.t, 0.3, 0.45)));
+    c = mul(c, 1 - (d.soil ?? 0.35) * ramp(q.t, 0.72, 1));
+    // Splashes: they close up at the foot, and thin out to nothing at the breast. (From afar their
+    // mean: read at a few vertices, splashes are checkers.)
+    const wet = ramp(q.t, 0.4, 1);
+    const from = 0.55 - 0.95 * wet;
+    const hit = t.lod === 2 ? 0.45 * wet : ramp(splash(q.p), from, from + 0.6);
+    return lerp(c, MUD, 0.75 * (d.mud ?? 0) * wet * hit);
   };
 }
 

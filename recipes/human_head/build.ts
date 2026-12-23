@@ -5,20 +5,24 @@
 // `clothes`, `brows`, `hair`, `eye_l` / `eye_r`, `plinth`. LOD2 keeps the orbit, brow and cheekbones
 // as masses its face box holds, the mouth and brows inked on its mesh, and the garments' colours.
 
-import { type BuildContext, hex } from '@developerz.ai/ts23d';
-import type { BustRecipe } from '../_lib/bust/bust.ts';
+import { type BuildContext, type Field, faceMorphs, hex, type Mesh } from '@developerz.ai/ts23d';
+import { type BustRecipe, bustEdits } from '../_lib/bust/bust.ts';
 import { browPart, buildDraped } from '../_lib/bust/draped.ts';
 import { structureEdits } from '../_lib/bust/face-forms.ts';
+import { faceRigOf } from '../_lib/bust/face-rig.ts';
+import { farEars } from '../_lib/bust/far-ear.ts';
 import { mix } from '../_lib/bust/hair.ts';
 import { neckEdits } from '../_lib/bust/human/neck.ts';
 import { C, CHARACTER, EAR, EYE, L, SK, SPEC, STRUCTURE } from '../_lib/bust/human/spec.ts';
-import { creaseOn } from '../_lib/bust/kit.ts';
+import { add, creaseOn, mul, sub, type V } from '../_lib/bust/kit.ts';
 import { lipLine } from '../_lib/bust/lip-line.ts';
 import { armCut } from '../_lib/bust/torso.ts';
+import { COMBED_BESIDE_CLUMPS } from '../_lib/face/combed.ts';
+import { farFringe } from '../_lib/face/far-fringe.ts';
 import { cardHair } from '../_lib/face/hair-cards.ts';
 import { HERO_FORMS } from '../_lib/face/planes.ts';
 import type { Character } from '../_lib/face/spec.ts';
-import { beardline, hairBaseEdits, hairline, humanCardHair } from './hair.ts';
+import { beardline, comb, hairBaseEdits, hairline, humanCardHair } from './hair.ts';
 import { HERO_OUTFIT } from './outfit.ts';
 import { bodyEdits, TORSO } from './torso.ts';
 
@@ -78,6 +82,7 @@ export const HUMAN_BUST: BustRecipe = {
     { line: hairline, color: SCALP },
     { line: beardline, color: SCALP, soft: 0.01 },
   ],
+  combed: { region: hairline, comb, strip: COMBED_BESIDE_CLUMPS },
   stubble: beardline,
   plinth: { radius: 0.13, color: C.plinth },
   // (The head a little coarser than the bare-headed busts': hair and beard cover half of it.)
@@ -116,6 +121,37 @@ export const HUMAN_BUST: BustRecipe = {
   outfit: () => [],
 };
 
+/** The far ear, a leaf as the pointed ears are, on a man's ear from its lobe to its top: his own is a
+ *  centimetre of cartilage the far cell loses. */
+const FAR_EAR = { out: 4, width: 0.022, belly: 0.62, thick: 0.006, lead: 0.007 } as const;
+/** The ear's points, 7 mm in: the leaf's own thickness stands on the head's side. (`graftFrame` roots a leaf
+ *  half-way up the ear it is given, and its root runs on 14 mm into the head: this one starts a centimetre
+ *  over the lobe.) */
+const inward = (p: V): V => [p[0], p[1] - 0.007, p[2]];
+const FAR_EAR_AT = {
+  tragion: inward(SK.tragion),
+  earTop: inward(SK.earTop),
+  earBack: inward(SK.earBack),
+  earTip: inward(SK.earTip),
+  earLobe: inward(sub(mul(add(SK.earLobe, [0, 0, 0.012]), 2), SK.earTop)),
+};
+
+/** The far beard (../_lib/face/far-fringe.ts): short and full, as the near one is, over the painted jaw. */
+const farBeard = (face: Field): Mesh =>
+  farFringe({
+    face,
+    region: beardline,
+    axis: SK.tragion[0] + 0.012,
+    round: 1.08,
+    mouth: SK.stomion[2] - 0.006,
+    chin: SK.menton[2],
+    long: [0.03, 0.006],
+    notch: 0.72,
+    full: [0.011, 0.002],
+    tone: (t) => mul(mix(C.hairRoot, C.hairTip, t * 0.5), 0.8),
+    cols: 12,
+  });
+
 export function buildHuman(ctx: BuildContext): void {
   // (The far beard has no cards over its paint: a shade darker, as the locks are in their gaps.)
   const far = { line: beardline, color: mix(SCALP, [0, 0, 0], 0.35), soft: 0.01 };
@@ -125,7 +161,22 @@ export function buildHuman(ctx: BuildContext): void {
     body: bodyEdits,
     built,
     farNeck: 0.012,
+    ...(ctx.lod === 2
+      ? {
+          farPieces: () => farBeard(bustEdits(HUMAN_BUST, 2, 2).skin.field),
+        }
+      : {}),
   });
+  // (A part of their own: skin over the hair, which the scalp check would take for a bald patch.)
+  if (ctx.lod === 2)
+    ctx.part(
+      'ears',
+      faceMorphs(
+        farEars(FAR_EAR_AT, FAR_EAR, C.skin, mix(C.skin, C.cavity, 0.35)),
+        faceRigOf(HUMAN_BUST),
+      ),
+      { parent: 'face', finish: 'skin' },
+    );
   browPart(ctx, HUMAN_BUST, SK, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1));
   cardHair(ctx, humanCardHair(HUMAN_BUST, ctx.lod), 'hair', { far: false });
 }

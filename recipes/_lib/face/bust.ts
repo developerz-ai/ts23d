@@ -23,6 +23,8 @@ import { plinth } from '../bust/plinth.ts';
 import { browHairs } from './brow-hairs.ts';
 import { faceBrows } from './brow-line.ts';
 import { bared, browTone, onPores, skinOf } from './bust-skin.ts';
+import { combed } from './combed.ts';
+import { farBrows } from './far-brow.ts';
 import { farFall } from './far-fall.ts';
 import { type HairSculpt, type HairStyle, hairSculpt, scalpTone } from './hair.ts';
 import { type CardHairStyle, cardHair } from './hair-cards.ts';
@@ -52,16 +54,23 @@ const SOCLE = 0.135;
 /** How far an outfit stands off the form, about: what hair falls round. */
 const CLOTHED = 0.016;
 
-/** The brows as hairs on the near LODs' skin (the far LOD's are paint). */
+/** The brows as hairs on the near LODs' skin, as two bands on the far LOD's. */
 function brows(ctx: BuildContext, skin: Mesh, head: FaceHead, b: FaceBust): Mesh | undefined {
-  if (b.hair.cut === 'none' || ctx.lod === 2) return undefined;
+  if (b.hair.cut === 'none') return undefined;
   const s = head.scale;
   // (As paint.ts lays the skin's shade under them.)
   const [left, right] = faceBrows(head);
+  const front = skinFront(skin, head.map(LEFT.tragion)[0], [...left, ...right], 0.014 * s);
+  if (ctx.lod === 2)
+    return onFineStrip(
+      farBrows([left, right], front, 0.0034 * s, browTone(b.character, b.hair)),
+      'plain',
+      1,
+    );
   const hairs = browHairs({
     path: left,
     other: (p) => right[left.indexOf(p)] ?? p,
-    skin: skinFront(skin, head.map(LEFT.tragion)[0], [...left, ...right], 0.014 * s),
+    skin: front,
     thick: 0.0042 * s,
     color: browTone(b.character, b.hair),
     count: ctx.pick([400, 75, 0]),
@@ -139,7 +148,9 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
     parts['tusk_r'] = t.r;
   }
   const hair = hairSculpt(head, b.hair, ctx.lod);
-  if (hair) parts['hair'] = hair.mesh;
+  const style = hair && bustCards(head, b, hair, form, ctx.lod);
+  // (Strands on the mass under the cards; from afar they are stripes.)
+  if (hair) parts['hair'] = style && ctx.lod < 2 ? combed(hair.mesh, style.comb, s) : hair.mesh;
   if (hair && b.hair.cut === 'long' && ctx.lod === 2) {
     const under = merge([hair.mesh, parts['clothes'] ?? hair.mesh]);
     const fall = farFall(under, head.map(MIDLINE.nape), s, scalpTone(b.hair, 2));
@@ -167,10 +178,7 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
   if (lash) ctx.part('lashes', up(lash));
   const brow = brows(ctx, skin, head, b);
   if (brow) ctx.part('brows', up(brow));
-  if (hair) {
-    const style = bustCards(head, b, hair, form, ctx.lod);
-    if (style) cardHair(ctx, style, 'hair_strands', { move: up });
-  }
+  if (style) cardHair(ctx, style, 'hair_strands', { move: up });
   // The plinth: turned stone that has stood about (chipped arrises, dust on its ledges, damp
   // creeping up from the floor), under the body's middle, not the head's: the origin is a hand
   // behind it, and there the chest hung off the front of its cap.

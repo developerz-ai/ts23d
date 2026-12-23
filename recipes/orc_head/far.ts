@@ -1,13 +1,13 @@
 // The orc's far LOD (LOD2) gear, built as clean low-poly solids instead of sculpts at a coarse
 // cell (D549: a 9 cm dome meshed at a 3.2 cm cell came out as torn shards, the spikes as lumps
 // and the card beard as a perforated patch): each pauldron a closed revolved dome with its rim
-// and one solid lame band, each bone spike a revolved cone in its iron collar, the beard one
-// sculpted mass in the beard's colour, parted round the tusks, that ends in separate locks.
+// and one solid lame band, each bone spike a revolved cone in its iron collar, the beard a
+// closed fringe round the jaw in the beard's colour that ends in uneven points.
 
-import { createRng, dmath, type Field, type Mesh, merge, sculpt } from '@developerz.ai/ts23d';
-import { add, mul, norm, sub, type V } from '../_lib/bust/kit.ts';
+import { createRng, dmath, type Field, type Mesh, merge } from '@developerz.ai/ts23d';
+import { add, lerp, mul, norm, sub } from '../_lib/bust/kit.ts';
 import { plateProfile, revolvePlate } from '../_lib/bust/plates.ts';
-import { farLocks } from '../_lib/face/far-locks.ts';
+import { farFringe } from '../_lib/face/far-fringe.ts';
 import { cap, capPoint, LAME_R, lameAxis, SPIKES, spikeEnd } from './fittings.ts';
 import { beardRegion } from './hair.ts';
 import { C, PLATE_STRIP } from './palette.ts';
@@ -116,55 +116,20 @@ export function farSpikes(s: number): Mesh {
   );
 }
 
-/** The far beard: the card beard's volume as one mass in its mean colour. A shell 1.7 cm proud
- *  of the finished `face` over the beard's own region (chin and jaw, parted round the tusks, clear
- *  of the lips) and the fall hanging from the chin to the chest in five locks, the middle one
- *  lowest, their points lighter (../_lib/face/far-locks.ts). */
+/** The far beard (../_lib/face/far-fringe.ts), darker than one hair: the near beard is locks with their own
+ *  shade between them. */
 export function farBeard(face: Field): Mesh {
-  const chin = SK.menton;
-  const tone = (t: number): V => [
-    C.hairRoot[0] + (C.hairTip[0] - C.hairRoot[0]) * t,
-    C.hairRoot[1] + (C.hairTip[1] - C.hairRoot[1]) * t,
-    C.hairRoot[2] + (C.hairTip[2] - C.hairRoot[2]) * t,
-  ];
-  const fall: V = [chin[0] + 0.004, 0, chin[2] - 0.022];
-  const shell = sculpt({
-    edits: [
-      {
-        group: [
-          {
-            field: (p) => Math.max(face(p) - 0.017, beardRegion(p), -face(p) - 0.04),
-            bounds: [
-              [0, -0.14, 0.24],
-              [0.24, 0.14, 0.4],
-            ],
-          },
-          // (Kept to the jaw: the shell otherwise runs out over the neck's flank as a fin.)
-          {
-            shape: 'ellipsoid',
-            at: [chin[0] - 0.04, 0, chin[2] + 0.035],
-            size: [0.115, 0.1, 0.085],
-            op: 'intersect',
-            blend: 0.01,
-          },
-        ],
-      },
-      { shape: 'ellipsoid', at: fall, size: [0.042, 0.06, 0.03], blend: 0.016 },
-    ],
-    resolution: 0.037,
-    color: tone(0.12),
-    strip: 'plain',
+  return farFringe({
+    face,
+    region: beardRegion,
+    axis: SK.tragion[0] + 0.02,
+    round: 1.32,
+    mouth: SK.stomion[2],
+    chin: SK.menton[2],
+    long: [0.115, 0.045],
+    notch: 0.38,
+    full: [0.02, 0.012],
+    tone: (t) => mul(lerp(C.hairRoot, C.hairTip, t), 0.55),
+    cols: 14,
   });
-  const locks = [
-    [0, 0.112, 0.024],
-    [0.032, 0.094, 0.022],
-    [0.061, 0.066, 0.019],
-  ].flatMap(([y = 0, long = 0, r = 0]) =>
-    (y === 0 ? [1] : [1, -1]).map((side) => ({
-      from: [fall[0] + 0.012 - y * 0.5, side * y, chin[2] + 0.004] as V,
-      to: [fall[0] + 0.012 - y * 0.6, side * y * 0.92, chin[2] - long] as V,
-      r,
-    })),
-  );
-  return merge([shell, farLocks(locks, tone(0.1), tone(0.55))]);
 }

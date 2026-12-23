@@ -60,6 +60,7 @@ export const GOBLIN_OUTFIT: Outfit = {
         dust: 0.05,
         edge: 0.2,
         soil: 0.6,
+        mud: 0.9,
         relief: 0.004 * s,
       }),
       size: t.pick([
@@ -168,6 +169,8 @@ export const GOBLIN_OUTFIT: Outfit = {
           dust: 0.1,
           edge: 0.3,
           soil: 0,
+          sweat: 0.8,
+          sun: 0.6,
           relief: 0.004 * s,
         }),
         size: t.pick([

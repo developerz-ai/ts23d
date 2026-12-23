@@ -35,8 +35,8 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Patches, fray and dark fold valleys give it a past; the cloth between them is one flat tan.",
+      "score": 6.2,
+      "reason": "Patches, fray and dirt toward the foot give it a past, and the hood is grimy at the neck; the cloth between is flat tan.",
       "fixes": [
         "food and grime down the chest"
       ]
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "a8ae97d4342635bd1cac00842097925882d6a4d59ef6af3b094922b3a73459ec",
-    "sheet.png": "3240457282cdd5671a9d1d2eef68b6f91dad6420da4f8ab72efc4305d8ef4837",
-    "raking.png": "d2c53ce607f17171523b6a3e6c9bd6e5c7eb90fae1b18171f5b20e9688f06db5",
-    "raking_detail.png": "51940106664e0a42349be29cdf4df664e6fae140685a32f23bc611c6340503d7",
-    "lods.png": "cbc4ea8e9d20608522198402ec445b66e37dcce1714fad8e442020187dcf33b8",
+    "hero.png": "f46de057b7eec0b8d785b2e8168a5a099cdfff03c140a8771c80609946af42b2",
+    "sheet.png": "f2ad0dbcf2b2df505e501049db2797ef61a09f95626b94d4263aba7186d4c511",
+    "raking.png": "d5718447e8475ca17661220d8b3832aa26608ef61434c745f34dcabfc4cacb70",
+    "raking_detail.png": "c52438802e0413a68927d3d0c1365476e2dda7fd1ed31e209dfbbd8c1b5b1b13",
+    "lods.png": "242dcc7f5c7a22072de99f97953ba8b084896c79fe470edfb91d92b209b06ea8",
     "silhouette.png": "9645456d0073bd87852124aafe713896724bec540fe47bd55b30b2d801a690d6",
-    "value.png": "4790b97ec3cb6cc6f5b5b9d442ba2bf864d64115e7819eb8f02c0cf1c2aa8a11",
-    "detail.png": "84bd8eb4d428ff8b7475cd1704974a85f93e7f6cee3fce576204dc013dab6f77"
+    "value.png": "6f631cf04a9b0732a5538294d31ef5153bf70bab23b1d1c77f5ca288953d5394",
+    "detail.png": "ff70a1f87a3768f8684e90d25f9a75a5a8d38a78ddfe22f3297e66f31456561e"
   },
   "metrics": {
     "silhouette": [
@@ -88,20 +88,20 @@
         413,
         428
       ],
-      "focalShare": 0.378,
+      "focalShare": 0.381,
       "focalArea": 0.487,
       "top": [
         {
           "part": "clothes",
-          "share": 0.599
+          "share": 0.597
         },
         {
           "part": "skin",
-          "share": 0.378
+          "share": 0.381
         },
         {
           "part": "teeth",
-          "share": 0.022
+          "share": 0.023
         }
       ],
       "declared": [
@@ -114,11 +114,11 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.312,
+      "rise": 0.301,
       "bands": [
-        0.313,
-        0.349,
-        0.346,
+        0.32,
+        0.358,
+        0.345,
         0.404,
         0.598
       ]

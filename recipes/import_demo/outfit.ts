@@ -96,6 +96,7 @@ export const demoOutfit = (above: (p: V) => number): Outfit => ({
         dust: 0.05,
         edge: 0.05,
         soil: 0,
+        sweat: 0.6,
         relief: 0.002 * s,
       }),
       size: t.pick([
@@ -176,6 +177,8 @@ export const demoOutfit = (above: (p: V) => number): Outfit => ({
         dust: 0.14,
         edge: 0.25,
         soil: 0.4,
+        mud: 0.7,
+        sun: 0.4,
         relief: 0.0055 * s,
       }),
       size: t.pick([

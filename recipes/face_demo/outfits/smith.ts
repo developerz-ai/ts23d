@@ -58,7 +58,13 @@ export const SMITH: Outfit = {
       lift: 0.006 * s,
       thick: 0.004 * s,
       relief: t.lod < 2 ? both(puff, drag) : drag,
-      color: dyed(t, 'coat', { color: MADDER, dust: 0.22, soil: 0.5, relief: 0.005 * s }),
+      color: dyed(t, 'coat', {
+        color: MADDER,
+        dust: 0.22,
+        soil: 0.5,
+        mud: 0.8,
+        relief: 0.005 * s,
+      }),
       size: t.pick([
         [CHANNELS * 5, 20],
         [CHANNELS * 2, 7],
@@ -78,7 +84,7 @@ export const SMITH: Outfit = {
           fold(s, [128, 0.06, 130, 0.18, 132, 0.3], 14, 2.2),
         ]),
       ),
-      color: dyed(t, 'yoke', { color: LEATHER, dust: 0.12, edge: 0.55, soil: 0.1 }),
+      color: dyed(t, 'yoke', { color: LEATHER, dust: 0.12, edge: 0.55, soil: 0.1, sweat: 0.8 }),
       size: t.pick([
         [112, 9],
         [50, 3],

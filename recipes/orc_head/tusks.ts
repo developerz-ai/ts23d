@@ -62,10 +62,10 @@ export function tuskPath(keep = 1, n = 12): V[] {
 }
 
 /** Both tusks as one mesh: the right whole (chipped tip, nicks), the left broken at 60 %; the
- *  lower teeth between them (LOD0–1). */
+ *  lower teeth between them (every other one from afar). */
 export function tusks(lod: number): Mesh {
-  const seg = [14, 9, 6][lod] ?? 6;
-  const n = [14, 8, 4][lod] ?? 4;
+  const seg = [14, 9, 5][lod] ?? 5;
+  const n = [14, 8, 3][lod] ?? 3;
   const make = (side: 1 | -1, keep: number): Mesh => {
     const path = tuskPath(keep, n).map((p): V => [p[0], p[1] * side, p[2]]);
     const m = ivoryTusk(path, {
@@ -84,7 +84,7 @@ export function tusks(lod: number): Mesh {
     return m;
   };
   const pair = [make(-1, 1), make(1, 0.6)];
-  return merge(lod < 2 ? [...pair, ...lowerTeeth(lod).meshes] : pair);
+  return merge([...pair, ...lowerTeeth(lod).meshes]);
 }
 
 /** Lower incisors between the tusks: [y as a share of the gap to the tusk, crown height above
@@ -107,7 +107,10 @@ export function lowerTeeth(lod = 0): { meshes: Mesh[]; crowns: V[] } {
   const half = Math.abs(tuskExit()[1]) - TUSK_R * 1.15;
   const meshes: Mesh[] = [];
   const crowns: V[] = [];
-  for (const [share, height, lean, r, stain] of TEETH) {
+  for (const [i, [share, height, lean, near, stain]] of TEETH.entries()) {
+    if (lod === 2 && i % 2 === 0) continue;
+    // (Half as many from afar, each half again as wide: the row keeps its light.)
+    const r = lod === 2 ? near * 1.5 : near;
     const y = share * half;
     // Between the lower lip's front and the upper lip's, following the arch back to the sides.
     const x = st[0] - 0.0015 - 0.38 * Math.abs(y);
@@ -117,7 +120,7 @@ export function lowerTeeth(lod = 0): { meshes: Mesh[]; crowns: V[] } {
     const dir: V = [0.12, out, dmath.cos(lean)];
     const dl = dmath.hypot(dir[0], dir[1], dir[2]);
     const d: V = [dir[0] / dl, dir[1] / dl, dir[2] / dl];
-    meshes.push(tooth(root, d, len, r, mix(C.tusk, C.tuskRoot, stain), lod === 0 ? 8 : 5, false));
+    meshes.push(tooth(root, d, len, r, mix(C.tusk, C.tuskRoot, stain), [8, 5, 3][lod] ?? 3, false));
     crowns.push([root[0] + d[0] * len, root[1] + d[1] * len, root[2] + d[2] * len]);
   }
   return { meshes, crowns };

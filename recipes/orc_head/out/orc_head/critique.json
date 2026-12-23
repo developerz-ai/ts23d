@@ -1,7 +1,7 @@
 {
   "asset": "orc_head",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,17 +41,16 @@
       ]
     },
     "lod": {
-      "score": 5.2,
-      "reason": "The ear changes shape at every level: at LOD1 it is a flat, straight plank about twice the near length, and at LOD2 a small thorn (lods.png). The far beard is a brown mitten with four claws, the far eyes sit in dark, torn corners, and the rust is gone from LOD1 on. The lids and the pupils hold at LOD1.",
+      "score": 6.7,
+      "reason": "The ear keeps its length and its angle at both far levels, and LOD2 has a mouth with teeth and a beard that ends in uneven points (lods.png). At LOD1 the ear's edge is knobbly, and the rust is gone from LOD1 on.",
       "fixes": [
-        "one closed leaf of the near ear's length and angle at both levels",
-        "hold the far beard's locks together to two thirds of their length",
-        "the rust as vertex colour"
+        "the rust as vertex colour",
+        "a smoother edge on LOD1's ear"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 114,308 / 29,884 / 4,400 triangles.",
+      "reason": "No QA findings at 114,308 / 31,132 / 4,390 triangles.",
       "fixes": [
         "thin the hidden torso under the pauldrons"
       ]
@@ -59,11 +58,11 @@
   },
   "renders": {
     "hero.png": "458eae08db31cd90d9a9a6e92d91228b87e7d4edc9034d748eabc85fb232d760",
-    "sheet.png": "3a82cfcc1a58555aa79f3b512513b4fc8493800dd60c240bc817d0e00babf413",
+    "sheet.png": "cb7db64e20bf05e0958f54a9198eb34a9bdceaed530dce2fc0e80dd2b8916951",
     "raking.png": "604dec03c62e7cd5dd060f34bd8696168e427a80145db97cd7e6c1fb29304fa1",
     "raking_detail.png": "85560dfc524603fdb9ad4bd1624f50f378566cfdb4dbb089ca88da00e5d39a85",
-    "lods.png": "ad096bdd67cc19e9012187bd06af513794a428b743f992103d0d4ebdbd813d92",
-    "silhouette.png": "aec3dea664e0e8588408fb189c8b3f307b85ca6a55ec91248e561f458dabc7e2",
+    "lods.png": "35eff029d5d365cbafbcfbb18ff90ebd7ae70029572555ce69173fc9a562979a",
+    "silhouette.png": "936c5886ff49e115881e31c3b365915e0eb7d23d65b023acb9c1e7059c3124cb",
     "value.png": "d39e90e47e623bb0c63c783b77225a1e020552f6d4188e4ae4d89f22265d1222",
     "detail.png": "aa51471214555f91fd296fae40fe7075c42beba8b841b085ae04b2400b81531a"
   },
@@ -71,15 +70,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.946
+        "iou": 0.947
       },
       {
         "view": "side",
-        "iou": 0.905
+        "iou": 0.903
       },
       {
         "view": "3/4",
-        "iou": 0.938
+        "iou": 0.943
       }
     ],
     "focal": {

@@ -1,7 +1,7 @@
 {
   "asset": "face_elf",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -18,10 +18,11 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "The short hair before the ear is a paler, flatter gold than the locks above it, and the band round the tail is a smooth tube. Gold cord, silver leaf and green wool separate well. The focal metric misses: the hair beats the face.",
+      "score": 6.2,
+      "reason": "Strands run on under the locks. The short hair before the ear is still a flatter gold than the locks above it, and the hair beats the face to the eye.",
       "fixes": [
-        "one gold for sideburn and locks; strands on the tail's band"
+        "one gold for sideburn and locks",
+        "strands on the tail's band"
       ]
     },
     "detail": {
@@ -33,38 +34,37 @@
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Nearly clean; only the fold valleys and the socle carry any age.",
+      "score": 5.4,
+      "reason": "Dust and bleach on the mantle's shoulders, darker folds; robe, cord and clasp are new.",
       "fixes": [
-        "road dust on the mantle's shoulders"
+        "a scuffed hem on the mantle"
       ]
     },
     "lod": {
-      "score": 5.6,
-      "reason": "At LOD1 a smooth patch of cap shows between kinked locks on the crown, and the tail is a plain sausage beside the neck (lods.png). The face itself holds there. At LOD2 the near eye has a torn, dark corner and two green flecks show on the mantle; the hair now shows behind the ear down to the collar.",
+      "score": 6.1,
+      "reason": "LOD1's crown is covered, and the far brows have a shape. The near eye at LOD2 still has a torn, dark corner and two green flecks show on the mantle (lods.png).",
       "fixes": [
-        "flat locks over the crown at LOD1, without a kink",
-        "strands painted on the tail",
-        "one clean iris at LOD2, and the far mantle 2 mm higher"
+        "one clean iris at LOD2",
+        "the far mantle 2 mm higher"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 71,265 / 16,394 / 4,279 triangles in 4 draws.",
+      "reason": "No QA findings at 71,265 / 16,394 / 4,295 triangles in 4 draws.",
       "fixes": [
         "trim the far collar's lining and give the eyes what it frees"
       ]
     }
   },
   "renders": {
-    "hero.png": "6a70d4821a8f59f3c5fa546ef682eb1e881b604466ce897231d6464684e7be84",
-    "sheet.png": "dd6fa07adddeac523cba0736b818a2606c8046a391d21e3648682b049e052043",
-    "raking.png": "4d9eb365ce2d258b2fe596e64566bf3c643bdc15eff7935e1714fc087e14877f",
-    "raking_detail.png": "4fc80100fac6658fd071d37f74326e515c94a08122e5a0d17c21fccb6d71682a",
-    "lods.png": "92fe3e6364f8167196939019c3b423d9ace8ca5a777b8fc8e04f86f928d78edd",
+    "hero.png": "7a1bed1b9622d75ef29dff10e4aadb939bbc7a6a646487b090fc331027f26b40",
+    "sheet.png": "244a8b591c02753f83a7cc23bab006ab3f4ec37ad3c536d12dcf54d79974d28f",
+    "raking.png": "fde987c3ffc186d6631137156e43825c5fc092dc584805ffd0eb45630ee92517",
+    "raking_detail.png": "cc4874dd8c0da3c3c279df7fe501471f1341606c3eb7664ebbf0b690e12becc7",
+    "lods.png": "6a71a4cb8c5cd8136fea0c8669f7075a1a0bd6b7e95997ad46fc1e589b0b530a",
     "silhouette.png": "c2e831463e9f27c9658b1b434c295c5dd16c161ef8ee73ee0542a209121b718f",
-    "value.png": "5cd0febb599160c7a5579958954255e79e50125736531d7835d82c0d2aa5d4e9",
-    "detail.png": "305fd5d91dcaa90e28f9c83a8d60b5368da17a4c74ca182a0cf04648b50ac1d6"
+    "value.png": "6a9c9799dafcd3aec0063448cd012c51c5ba14de4d2c05fb27ceeaaf1141d4c0",
+    "detail.png": "7af729d8b9611775d3b0bb09109a1ebbe5acacd1b289ea2229ca327220000b41"
   },
   "metrics": {
     "silhouette": [
@@ -85,22 +85,22 @@
       "peakPart": "hair_strands",
       "peak": [
         327,
-        224
+        226
       ],
-      "focalShare": 0.12,
+      "focalShare": 0.119,
       "focalArea": 0.365,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.552
+          "share": 0.561
         },
         {
           "part": "clothes",
-          "share": 0.254
+          "share": 0.248
         },
         {
           "part": "skin",
-          "share": 0.12
+          "share": 0.119
         }
       ],
       "declared": [
@@ -113,10 +113,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.265,
+      "rise": 0.259,
       "bands": [
-        0.248,
-        0.33,
+        0.252,
+        0.336,
         0.461,
         0.519,
         0.419

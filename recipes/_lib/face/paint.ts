@@ -45,9 +45,6 @@ const soft = (dist: number, r: number): number => {
 const hue = (c: Vec3, t: number): Vec3 =>
   t > 0 ? [c[0], c[1] * 0.9, c[2] * 0.9] : [c[0], c[1] * 0.97, c[2] * 0.84];
 
-/** How far along a far brow is painted, head 0 … tail 1. */
-const TAIL = 0.8;
-
 /** Colour per vertex of the (already warped and scaled) face mesh. */
 export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: number) => Vec3 {
   const n = quadNormals(m);
@@ -167,14 +164,10 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
         clamp((p[0] - q[0] + 0.014 * s) / (0.004 * s)) *
         clamp((p[2] - lidTop) / (0.003 * s));
       const hair = 0.8 + 0.2 * streak([p[0] * 0.3, p[1] * 3, p[2] * 0.3]);
-      // (Under the hairs a breath of shade, with no edge: filled in, it made them a sticker. From
-      // afar the brow without its thin tail: a vertex every 15 mm, its end was a blot of its own.)
-      c = mix(
-        c,
-        o.brows,
-        clamp(band * hair * 1.8) *
-          (far ? clamp((TAIL - t) * 8) : 0.4 * clamp(4 * t) * clamp(4 - 4 * t)),
-      );
+      // (Under the hairs a breath of shade, with no edge: filled in, it made them a sticker. From afar
+      // the same: the brow is a band of its own there, ./far-brow.ts, as paint on a vertex every 15 mm
+      // it was a smudge as tall as the eye.)
+      c = mix(c, o.brows, clamp(band * hair * 1.8) * 0.4 * clamp(4 * t) * clamp(4 - 4 * t));
       // The lash line: the upper lid's margin, dark from corner to corner.
       const lid = lidLine[i];
       if (lid) {

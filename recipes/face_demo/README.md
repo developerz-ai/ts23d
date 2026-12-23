@@ -5,11 +5,11 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.8k / 16.5k / 3.91k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
-| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>71.3k / 16.4k / 4.28k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
+| [**▶ face_dwarf** in 3D](https://developerz-ai.github.io/ts23d/face_dwarf/)<br>79.8k / 16.5k / 3.39k triangles | [![face_dwarf beauty render](out/face_dwarf/hero.png)](out/face_dwarf/hero.png) | [![face_dwarf contact sheet](out/face_dwarf/sheet.png)](out/face_dwarf/sheet.png) |
+| [**▶ face_elf** in 3D](https://developerz-ai.github.io/ts23d/face_elf/)<br>71.3k / 16.4k / 4.29k triangles | [![face_elf beauty render](out/face_elf/hero.png)](out/face_elf/hero.png) | [![face_elf contact sheet](out/face_elf/sheet.png)](out/face_elf/sheet.png) |
 | [**▶ face_goblin** in 3D](https://developerz-ai.github.io/ts23d/face_goblin/)<br>41.1k / 11.3k / 2.79k triangles | [![face_goblin beauty render](out/face_goblin/hero.png)](out/face_goblin/hero.png) | [![face_goblin contact sheet](out/face_goblin/sheet.png)](out/face_goblin/sheet.png) |
-| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.4k / 16.1k / 3.84k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
-| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.6k / 16.5k / 3.35k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
+| [**▶ face_human** in 3D](https://developerz-ai.github.io/ts23d/face_human/)<br>59.4k / 16.1k / 3.86k triangles | [![face_human beauty render](out/face_human/hero.png)](out/face_human/hero.png) | [![face_human contact sheet](out/face_human/sheet.png)](out/face_human/sheet.png) |
+| [**▶ face_orc** in 3D](https://developerz-ai.github.io/ts23d/face_orc/)<br>60.6k / 16.5k / 3.37k triangles | [![face_orc beauty render](out/face_orc/hero.png)](out/face_orc/hero.png) | [![face_orc contact sheet](out/face_orc/sheet.png)](out/face_orc/sheet.png) |
 <!-- /t3d:preview -->
 
 **One CC0 anatomical head (MakeHuman hm08), five original characters: a human, an orc, an elf, a
@@ -78,7 +78,7 @@ survive.
 |---|---|---|
 | 0 | one Catmull–Clark level over the base, relief strokes (folds, brow shelf, warts, scar furrows: `relief.ts`), simplified to 18k triangles (head and neck only) | cap cut from the head's own quads, split once (`hair-cap.ts`), + dense cards |
 | 1 | the base topology (strokes ≥ 8 mm only: the brow shelf), simplified to 4.6k | cap on the head's quads as they are + about half of the cards, twice as wide, laid on the cap and gathered behind the front hairline and along the parting (`../_lib/face/hair-mid.ts`) |
-| 2 | the base topology, painted with the zones and the character's wear (sun, scars, grime, stubble), without mottle, blotches, moles, warts' tone or curvature tint (on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.8k with the face drawn out while the quadrics decide (`far-face.ts`: the mouth and sockets caved in) (at 0.9k the face broke into a handful of flat plates of different tone) | the same cap with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
+| 2 | the dwarf's beard a built fringe with uneven points under a moustache of two locks (`far-fringe.ts`); the base topology, painted with the zones and the character's wear (sun, scars, grime, stubble), without mottle, blotches, moles, warts' tone or curvature tint (on a far mesh they are a patchwork), AO from 24 rays at 0.3, simplified to 1.8k with the face drawn out while the quadrics decide (`far-face.ts`: the mouth and sockets caved in) (at 0.9k the face broke into a handful of flat plates of different tone) | the same cap with its painted hairline and no cards (the lock style's far rule: a handful of wide cards over it read as chips); a beard is a spade: a dark root mass along the jaw, a tapering body and three lock tips with open notches between them, a darker moustache mass standing proud of the lip (D478) |
 
 A long fall and a beard are not on the scalp: they are sculpted masses beside the cap, meshed at
 7.5, 13.5 and 17 mm (`hairSculpt` in `../_lib/face/hair.ts`).
@@ -113,7 +113,7 @@ dark; lips, brows, hair-coloured scalp under the hairline, the lid's fold in sha
 lash line 3 mm wide on each upper lid, cavity darkening. At LOD0 and LOD1 the brows are hairs on the built skin
 (`../_lib/face/brow-hairs.ts`) over a faint shade: upright at the head, sweeping out to a thin tail, on the edge of the
 ridge (`../_lib/face/brow-line.ts`: at its top where it overhangs, on the orc and the dwarf). At LOD2 they
-are paint alone, and a character without hair has no brow hairs at any LOD. The lashes lie along the lid, and at LOD0 a thin rim runs along the lower one. Skin tones are linear albedo in skin's
+are a tapering band each on the same line (`../_lib/face/far-brow.ts`), and a character without hair has no brow hairs at any LOD. The lashes lie along the lid, and at LOD0 a thin rim runs along the lower one. Skin tones are linear albedo in skin's
 measured range. The eyeballs carry the upper lid's shadow (`lidShadow`), so the white and the iris
 do not read as lit stickers. Card tones run dark at the root to light at the tip (0.42–1.18 of the
 hair colour) with the cards laid along the comb; a long cut's scalp cards are short shingles (its

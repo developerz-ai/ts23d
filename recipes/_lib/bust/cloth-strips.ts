@@ -13,16 +13,21 @@ import { defineMaterial } from '@developerz.ai/ts23d';
 
 const SOURCES = ['https://physicallybased.info'];
 
+/** Metres of cloth one row of these strips holds. A row is 32 texels tall: over a metre of cloth each was
+ *  31 mm, no thread across it could be drawn, and every wool and linen came out as corduroy. */
+const FINE = 0.06;
+
 /** Carded wool cloth: cloaks, mantles, tunics. Thread 3 mm, deep relief, almost no gloss. */
 export const WOOL = defineMaterial({
   id: 'bust_wool',
   row: 10,
   kind: 'weave',
-  scaleMetres: 1,
+  scaleMetres: FINE,
+  spanMetres: 2,
   roughness: 0.94,
   albedo: '#f2efe9',
   albedo2: '#c9c3b8',
-  params: { pitch: 0.003, folds: 0.35, stains: 0.12, relief: 1.3, cavity: 0.7, cavityRough: 0.04 },
+  params: { pitch: 0.004, folds: 0, stains: 0, relief: 1, cavity: 0.55, cavityRough: 0.04 },
   description: 'Carded wool cloth: coarse twill, matte, dyed by vertex colour.',
   sources: SOURCES,
 });
@@ -46,11 +51,12 @@ export const LINEN = defineMaterial({
   id: 'bust_linen',
   row: 7,
   kind: 'weave',
-  scaleMetres: 1,
+  scaleMetres: FINE,
+  spanMetres: 2,
   roughness: 0.82,
   albedo: '#f3f0e8',
   albedo2: '#cfc8b8',
-  params: { pitch: 0.002, folds: 0.8, stains: 0.3, relief: 0.9, cavity: 0.55, cavityRough: 0.05 },
+  params: { pitch: 0.0038, folds: 0, stains: 0, relief: 0.35, cavity: 0.35, cavityRough: 0.05 },
   description: 'Linen: plain weave, slubby thread, washing creases; dyed by vertex colour.',
   sources: SOURCES,
 });
