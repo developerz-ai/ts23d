@@ -2,6 +2,7 @@
 // (software GL, so it runs on CI runners without a GPU), a minimal DevTools-protocol client over its
 // WebSocket, and one page in it.
 
+import { rmSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -106,16 +107,22 @@ export async function chrome(): Promise<{ ws: string; profile: string; stop(): P
       if ((err as NodeJS.ErrnoException).code !== 'ESRCH') throw err;
     }
   };
+  /** Without `stop`: the same, and at once. */
+  const abandon = (): void => {
+    end();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
+  };
   // (A group of its own hears no Ctrl-C of ours: it is passed on.)
   const quit = (): never => {
-    end();
+    abandon();
+    process.off('exit', abandon);
     process.exit(130);
   };
-  process.once('exit', end);
+  process.once('exit', abandon);
   process.once('SIGINT', quit);
   process.once('SIGTERM', quit);
   const stop = async (): Promise<void> => {
-    process.off('exit', end);
+    process.off('exit', abandon);
     process.off('SIGINT', quit);
     process.off('SIGTERM', quit);
     end();

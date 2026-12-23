@@ -14,6 +14,7 @@ import { skullLandmarks, skullOf } from '../face/skull.ts';
 import { BUILD, built, part } from './bust-checks.ts';
 import { reach } from './drape/dressed.ts';
 import { add, mul, type V } from './kit.ts';
+import { midLids } from './mid-lid.ts';
 
 const at = (m: Mesh, i: number, of: Float32Array = m.positions): V => [
   of[i * 3] ?? 0,
@@ -58,3 +59,34 @@ test.each([
   },
   BUILD,
 );
+
+test.each([1, 2] as const)('no slit opens between the lash line and the lid at LOD%i', (lod) => {
+  if (!HUMAN_BUST.skull) throw new Error('a skull bust');
+  const k = skullLandmarks(skullOf(HUMAN_BUST.skull, HUMAN_BUST.spec));
+  const skin: V = [0.5, 0.3, 0.2];
+  const lash: V = [0.01, 0.01, 0.01];
+  // (A head of one vertex: the lids only ask it for a colour.)
+  const head: Mesh = {
+    positions: new Float32Array(3),
+    normals: new Float32Array(3),
+    colors: Float32Array.from(skin),
+    uvs: new Float32Array(2),
+    indices: new Uint32Array(0),
+  };
+  const m = midLids(head, k, HUMAN_BUST.eye, lash, lod);
+  const n = m.positions.length / 3;
+  const dark = (i: number): boolean => lum(at(m, i, m.colors)) < 0.02;
+  const all = Array.from({ length: n }, (_, i) => i);
+  const lid = all.filter((i) => !dark(i)).map((i) => at(m, i));
+  // Each place along the lid's lower edge is a place on the line: its lowest skin at that width.
+  const lines = all.filter(dark).map((i) => at(m, i));
+  const widths = [...new Set(lid.map((p) => p[1].toFixed(5)))];
+  expect(widths.length).toBeGreaterThan(8);
+  for (const y of widths) {
+    const edge = lid.filter((p) => p[1].toFixed(5) === y).reduce((a, b) => (b[2] < a[2] ? b : a));
+    const near = Math.min(
+      ...lines.map((q) => dmath.hypot(q[0] - edge[0], q[1] - edge[1], q[2] - edge[2])),
+    );
+    expect(near).toBeLessThan(1e-5);
+  }
+});

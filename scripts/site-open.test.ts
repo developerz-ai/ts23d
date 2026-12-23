@@ -1,6 +1,7 @@
 // What counts as a page that shows its model. The pages themselves are opened by the `open` step of the gate.
 import { expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { recipeFolders } from './lib/files.ts';
 import { PAGES, verdict } from './site-open.ts';
 import { Cdp, chrome, chromeBin, freePort } from './site-shots-cdp.ts';
@@ -34,24 +35,43 @@ it('every page it opens belongs to a recipe that exists', async () => {
   expect(PAGES.filter((p) => !dirs.some((d) => d.split('/').at(-1) === p))).toEqual([]);
 });
 
+/** The processes that name this profile: Chrome's main one and its helpers. */
+const running = (profile: string): number =>
+  Bun.spawnSync(['ps', '-eo', 'args'])
+    .stdout.toString()
+    .split('\n')
+    .filter((line) => line.includes(profile)).length;
+
 it.skipIf(!chromeBin())(
   'D1313: Chrome takes its profile and its helpers away with it',
   async () => {
     const browser = await chrome();
-    const running = (): number =>
-      Bun.spawnSync(['ps', '-eo', 'args'])
-        .stdout.toString()
-        .split('\n')
-        .filter((line) => line.includes(browser.profile)).length;
-    expect(existsSync(browser.profile)).toBe(true);
-    // (The main process and helpers that name the profile.)
-    expect(running()).toBeGreaterThan(1);
-    await browser.stop();
+    try {
+      expect(existsSync(browser.profile)).toBe(true);
+      expect(running(browser.profile)).toBeGreaterThan(1);
+    } finally {
+      await browser.stop();
+    }
     // No helper is left to write the profile back.
-    expect(running()).toBe(0);
+    expect(running(browser.profile)).toBe(0);
     expect(existsSync(browser.profile)).toBe(false);
   },
 );
+
+it.skipIf(!chromeBin())('D1313: and when the script that opened it is broken off', async () => {
+  const cdp = join(import.meta.dir, 'site-shots-cdp.ts');
+  const script = `const { chrome } = await import(${JSON.stringify(cdp)});
+    console.log((await chrome()).profile); setInterval(() => {}, 1000);`;
+  const proc = Bun.spawn([process.execPath, '-e', script], { stdout: 'pipe', stderr: 'inherit' });
+  const { value } = await proc.stdout.getReader().read();
+  const profile = new TextDecoder().decode(value).trim();
+  expect(profile).toContain('ts23d-shots-');
+  expect(running(profile)).toBeGreaterThan(1);
+  proc.kill('SIGINT');
+  expect(await proc.exited).toBe(130);
+  expect(running(profile)).toBe(0);
+  expect(existsSync(profile)).toBe(false);
+});
 
 it('serves on a port of its own, not on one that a server of another build may hold', async () => {
   const other = Bun.serve({

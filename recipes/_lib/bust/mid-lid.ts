@@ -76,6 +76,8 @@ export function midLids(head: Mesh, k: FacePoints, e: EyeSpec, lash: V, lod: 1 |
     const grid: number[][] = [];
     for (const [j, row] of rows.entries()) {
       const line: number[] = [];
+      // The lid's lower edge, on the line's upper one: two rows in one place, the colour steps there.
+      const edge = !row.line && rows[j - 1]?.line === true;
       for (let i = 0; i <= cols; i++) {
         const u = i / cols;
         const y = y0 + (y1 - y0) * u;
@@ -87,14 +89,14 @@ export function midLids(head: Mesh, k: FacePoints, e: EyeSpec, lash: V, lod: 1 |
         const r = R + e.lid * 0.6 + row.out * R;
         const flat = Math.sqrt(Math.max(0.12 * R * R, r * r - (y - ey) * (y - ey)));
         const tilt = dmath.asin(Math.max(-0.95, Math.min(0.95, (z - ez) / flat)));
-        const a = tilt + (row.up * (row.line ? taper : 1) * Math.PI) / 180;
+        const a = tilt + (row.up * (row.line || edge ? taper : 1) * Math.PI) / 180;
         const p: V = [ex + flat * dmath.cos(a), side * y, ez + flat * dmath.sin(a)];
         const n = norm([p[0] - ex, p[1] - side * ey, p[2] - ez]);
         const skin = skinAt(head, add(p, mul(n, 0.2 * R)));
         line.push(mb.vertex({ p, n, uv: [0, 0], color: row.line ? lash : mul(skin, 0.86) }));
       }
       grid.push(line);
-      if (j === 0 || (rows[j - 1]?.up === row.up && rows[j - 1]?.line && !row.line)) continue;
+      if (j === 0 || edge) continue;
       const below = grid[j - 1] ?? [];
       for (let i = 0; i < cols; i++) {
         const [a, b, c, d] = [below[i] ?? 0, below[i + 1] ?? 0, line[i + 1] ?? 0, line[i] ?? 0];
