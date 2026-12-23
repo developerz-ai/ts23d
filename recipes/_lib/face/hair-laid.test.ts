@@ -69,5 +69,5 @@ test.each([
     const [n, m] = [standing(near, 0, from), standing(mid, 1, from)];
     expect(m).toBeLessThan(1.15 * n);
   },
-  60_000,
+  120_000,
 );

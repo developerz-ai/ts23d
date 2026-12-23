@@ -27,7 +27,12 @@ export function midStyle(head: FaceHead, st: HairStyle, near: CardHairStyle): Ca
   // (A sixth fewer and as much broader: the crown wants the triangles more.)
   const beard = near.layers
     .filter((l) => l.name.startsWith('beard') || l.name === 'moustache')
-    .map((l) => ({ ...l, density: l.density * 0.84, width: l.width * 1.18 }));
+    // (A built one lies under the moustache's, hair.ts.)
+    .map((l) => ({
+      ...l,
+      density: l.density * (l.name === 'moustache' ? 0.7 : 0.84),
+      width: l.width * (l.name === 'moustache' ? 1.5 : 1.18),
+    }));
   /** The near style's strays, and what stands more than `off` over the cap where `front` holds: a
    *  wide card left standing by the forehead's turn is a horn on the outline, or a tuft in the air. */
   const flat =

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.3k / 3.05k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.4k / 3.05k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

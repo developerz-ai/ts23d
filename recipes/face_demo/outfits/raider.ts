@@ -7,6 +7,7 @@ import { HIDE } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf } from '../../_lib/bust/drape/cloth.ts';
 import { buckle, chain, tooth } from '../../_lib/bust/drape/fittings.ts';
 import {
+  beneath,
   type Chart,
   deg,
   dyed,
@@ -17,6 +18,7 @@ import {
   near,
   type Outfit,
   type Piece,
+  ramp,
   type Tailor,
   through,
 } from '../../_lib/bust/drape/tailor.ts';
@@ -39,6 +41,10 @@ const fringe = (a: number): number => {
   return 0.5 - 0.05 * near(a, 0, deg(80)) + deep * (1 - dmath.pow(Math.abs(2 * f - 1), 3));
 };
 
+/** Where the mantle lies over the jerkin: 1 well inside its edges. */
+const mantled = (a: number, v: number): number =>
+  Math.min(ramp(v, 0.15, 0.2), ramp(-v, -0.49, -0.44), ramp(Math.abs(a), deg(64), deg(74)));
+
 export const RAIDER: Outfit = {
   inset: 0.018,
   shows: (a) => open(a) + 0.02,
@@ -47,7 +53,7 @@ export const RAIDER: Outfit = {
     const jerkin: ClothSpec = {
       top: open,
       bottom: () => 1,
-      lift: 0.007 * s,
+      lift: beneath(t, 0.007 * s, mantled),
       thick: 0.0045 * s,
       relief: folded(
         t,

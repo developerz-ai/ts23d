@@ -53,7 +53,7 @@ it('D1416: rejects the library source, which no import of an installed package r
     1,
   );
   expect(problems).toHaveLength(1);
-  expect(problems[0]).toStartWith('ships the library source: 2 files, src/index.ts first');
+  expect(problems[0]).toStartWith('ships the library source: 2 file(s), src/index.ts first');
 });
 
 it('rejects what Python left beside a script on the machine that packs', () => {

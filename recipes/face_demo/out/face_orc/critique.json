@@ -1,7 +1,7 @@
 {
   "asset": "face_orc",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,11 +41,10 @@
       ]
     },
     "lod": {
-      "score": 6.1,
-      "reason": "LOD2's brow is a dark band on the ridge now. At LOD1 the back third of the crest is thin, and at LOD2 the crest is a smooth cap and an orange fleck of the jerkin shows through the mantle (lods.png).",
+      "score": 6.3,
+      "reason": "LOD2's brow is a dark band on the ridge and its mantle is whole. At LOD1 the back third of the crest is thin, and at LOD2 the crest is a smooth cap (lods.png).",
       "fixes": [
-        "cards along the whole ridge of the crest at LOD1",
-        "raise the far mantle 2 mm where the fleck shows"
+        "cards along the whole ridge of the crest at LOD1"
       ]
     },
     "technical": {
@@ -58,10 +57,10 @@
   },
   "renders": {
     "hero.png": "8bb7cea61f1f19bd159eb5b3b151b8690a4e980d880847f1767c325989bfdf92",
-    "sheet.png": "0cca62169e3936b0451f173d97ceeea37d6a7cd2baf95691bddabc06f605d0a7",
+    "sheet.png": "9161698262b7ee23f3d5a3bfe8bb93aadf2af451cb989e5c69dd1288addbe3fd",
     "raking.png": "9fa4da31ad6563ce4c2823b308fc6f9accc7c4805aff19bf20cfb12f01da0fe2",
     "raking_detail.png": "1fe39411fac6dbb298ed6f24258e308622304e9e3e530570b880fbe431469686",
-    "lods.png": "6fbcb291f5fa8a25b672f96b9ddb665d032cf87a9308771e46fe2890ad5acacf",
+    "lods.png": "a4dbc43c6a3d5837aa4d047a77bd7d5f76206f4fa2da7b58f2fc46712891999f",
     "silhouette.png": "1359b206115cf4090f2b3b458b5e25221498ba2f40f217020dbe552b5c56380b",
     "value.png": "19e03635f621487641b29a1339c88f51529492685cc9168dfede83ac5f9ba157",
     "detail.png": "ef04f17debe892e0abbd13ff5daa3ad3a2999ea92fcb05f392592c35cb6ce910"

@@ -64,7 +64,7 @@ export function budgetProblems(
   const source = entries.filter((e) => SOURCE.test(e.path));
   if (source.length > 0)
     problems.push(
-      `ships the library source: ${source.length} files, ${source[0]?.path} first; no import reaches it, keep "src" out of package.json "files"`,
+      `ships the library source: ${source.length} file(s), ${source[0]?.path} first; no import reaches it, keep "src" out of package.json "files"`,
     );
   for (const e of entries) {
     if (NEURAL.test(e.path))
