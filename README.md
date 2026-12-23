@@ -183,10 +183,10 @@ Nothing here is needed to build an asset. The outputs are committed next to the 
 | Tier | Gives you | Needs |
 |---|---|---|
 | [CAD](docs/idea/25-cad-tier.md) | exact machined solids: fillets, drilled holes, STEP import | build123d or FreeCAD |
-| [Model + Blender](docs/guides/model-tier.md) | realistic animals and people: an image-to-3D body, cleaned and rigged by Blender steps the recipe writes | Blender, and either an NVIDIA GPU with 24 GB or a paid [Meshy](https://www.meshy.ai) key |
+| [Model + Blender](docs/guides/model-tier.md) | realistic animals and people: an image-to-3D body, cleaned and rigged by Blender steps the recipe writes | Blender, and either an NVIDIA GPU with 24 GB or a paid [Meshy](https://www.meshy.ai) key. For a single concept PNG, [Rodin](docs/guides/model-tier.md#rodin) also offers a limited evaluation path and a personal key option |
 | [Images](docs/idea/08-neural-adapters.md) | concept and reference pictures | your own server (ComfyUI, OpenAI-compatible) or a paid [kubeez.com](https://kubeez.com) key |
 
-`bun run t3d doctor` lists what is installed and how to get the rest. From a clone, `bun run t3d setup tools` installs the free tools into `~/.ts23d` without sudo (Linux and WSL2). Paid services print an estimate first and refuse more than 50 credits without `--yes-spend`. Disclosure: kubeez.com is a partner; every other adapter works the same way.
+`bun run t3d doctor` lists what is installed and how to get the rest. From a clone, `bun run t3d setup tools` installs the free tools into `~/.ts23d` without sudo (Linux and WSL2). Paid services require `--yes-spend` when the estimate exceeds 50 credits or the cost is unknown. Disclosure: kubeez.com is a partner; every other adapter works the same way.
 
 The `*_hybrid` recipes need model outputs that live in git, not in the npm package: clone the repository to build them.
 

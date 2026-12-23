@@ -20,6 +20,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - `SAND_RIPPLED`: wind-rippled sand, for `defineMaterial`.
 - `slopeWithJump`: a safe `lipschitz` for a field that jumps, such as an open mesh.
 - `t3d new <name>` writes a dossier and a recipe that passes QA as it is; `t3d explain <code>` prints the cause and fix of any `T3D_*` code, QA codes included.
+- `rodinAdapter` can turn one concept PNG into a cached GLB through Hyper3D. Uploads require approval and the CLI requires `--yes-spend` even for the limited public trial.
 - Gallery: every asset has its own page (facts, sources, build command, share image) that works without JavaScript, and the gallery has search. The first page loads 225 KB instead of 1.5 MB.
 - `lazyList` and `cachedField` for recipes that sculpt, and the creature option `paint: false`: the shape without its coat, for tests, on the far head and the ears too.
 - `reviewPack(asset, { lods })` takes the asset's three LODs when they are compiled already.
