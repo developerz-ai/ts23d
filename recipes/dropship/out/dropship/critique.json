@@ -19,53 +19,56 @@
     },
     "materials": {
       "score": 7,
-      "reason": "The gunmetal is no longer one flat value: sun-faded clouds and thin rain runs break it plate by plate (hero.png, raking_detail.png). Hull, armour and nacelles still share one roughness, and the cabin windows are flat blue squares that look stuck on.",
+      "reason": "The gunmetal is no longer one flat value: sun-faded clouds and thin rain runs break it plate by plate. The portholes are dark armoured glass in a frame, close to the canopy. Hull, armour and nacelles still share one roughness.",
       "fixes": [
-        "a dark reveal and a frame round each window, and glass as dark as the canopy",
         "separate roughness for armour plates and bare nozzles"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Seams, louvres, vents, antennae, gear struts and bolt rows on the sponsons; the forward fuselage is still wide plate without a fastener.",
+      "reason": "Lap joints and fastener rows along the hull and boom, one porthole to a bay, a marked escape hatch on the starboard flank, hinges on a crew door that follows the hull, louvres, vents, antennae, gear struts. The nacelle cowls are still smooth between their rings.",
       "fixes": [
-        "fastener rows along the fuselage seams",
-        "hinges and a handle on the crew door"
+        "a split line and latches on the nacelle cowls",
+        "a step or folding ladder under the crew door"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Runs come down from every band of the hull and the nozzles are scorched, so it looks flown. The runs are spread evenly: none starts at a vent, hatch or bolt that would cause it.",
+      "reason": "Runs start at the roof boxes and the porthole sills, oil weeps from the gear-bay bolts and the nozzles are scorched, so it looks flown. The paint's own thin rain runs are still spread evenly over the hull.",
       "fixes": [
-        "longer runs below the vents and the wing root",
         "scuffs at the door sill and the wing walkway"
       ]
     },
     "lod": {
       "score": 6.5,
-      "reason": "Outline, hazard rings and 07 hold; at LOD2 the paint is one even grey again, the nacelles are eight-sided and the window row and orange stripe are gone.",
+      "reason": "Outline, hazard rings, 07, the orange stripe and two portholes a side hold at LOD2; the paint is one even grey there and the nacelles are eight-sided.",
       "fixes": [
-        "twelve sides on the far nacelles",
-        "keep the orange stripe as one strip a side"
+        "twelve sides on the far nacelles"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 22.3k / 6.78k / 2.08k inside the budget; LOD2 is within twenty triangles of its ceiling.",
+      "reason": "QA PASS, 25.4k / 6.76k / 2.09k inside the budget; LOD2 is six triangles under its ceiling.",
       "fixes": [
         "give LOD2 some headroom back from the gear"
       ]
     }
   },
   "renders": {
-    "hero.png": "b9c6aa783fa8cd3dcae66f9df3729aad0ffe6bdc86ccb75dedcee22bb7e33c16",
-    "sheet.png": "389d5865d65f111598ddd86b676d33a9ac7a18f37e7dabe5eca06503d834a81e"
+    "hero.png": "4690263c0c46ef85d48b03b50c139ef91d42faf1b888f9050c16bd81d3a8b9bc",
+    "sheet.png": "df082d4f3e905072ba729f1179d15bd3fc0bfb0b53bdedc31f827a34b59e2807",
+    "raking.png": "bad9b3583a28b39b79bf13083d34ab4175af0b776063d48cbb563717a497bae7",
+    "raking_detail.png": "4ede3d6e4da27e727b96b082aaa73d8dbb8772a8cf610b666cc5b4a43dd9539b",
+    "lods.png": "f1892dd88bc517aceac17392479db06fc840464182417f488e1998b8e71a1a50",
+    "silhouette.png": "774b650c8fedf2432f972324ee4c9640ff9f66bb303c1319d5e58174ec56d50a",
+    "value.png": "0d3889978be722094eb09eb89ca70b609acf79d16a6dd86fe1a77ec86d22831a",
+    "detail.png": "16cbfd1534d183fd8d4ac8d8d2c5dcf6ecf1a2b0c458c32edc170caca9635b88"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.985
+        "iou": 0.986
       },
       {
         "view": "side",
@@ -87,7 +90,7 @@
       "top": [
         {
           "part": "dorsal",
-          "share": 0.275
+          "share": 0.274
         },
         {
           "part": "sponson_r",
@@ -95,19 +98,19 @@
         },
         {
           "part": "fuselage",
-          "share": 0.172
+          "share": 0.171
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.663,
-      "spread": 0.697,
+      "share": 0.658,
+      "spread": 0.691,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.466,
-      "straightShare": 0.573,
+      "acuteShare": 0.474,
+      "straightShare": 0.574,
       "taper": -0.194,
       "shape": "aggressive"
     }

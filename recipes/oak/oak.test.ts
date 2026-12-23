@@ -4,14 +4,13 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CompiledAsset,
-  compile,
   defineAsset,
   type Mesh,
   sweep,
   tree,
   treeReal,
 } from '@developerz.ai/ts23d';
-import { silhouetteReads } from '@developerz.ai/ts23d/testing';
+import { compiled, silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { crownCover } from '../_lib/trees/cover.ts';
 import { drawnOut, grainShare } from '../_lib/trees/grain.ts';
@@ -28,7 +27,7 @@ const kindOak = defineAsset({
     tree(ctx, { species: 'oak', ...size });
   },
 });
-const lods = ([0, 1, 2] as const).map((lod) => compile(oak, { lod }));
+const lods = ([0, 1, 2] as const).map((lod) => compiled(oak, lod));
 const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
   const m = c?.parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no part '${name}'`);
@@ -37,7 +36,7 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
 
 describe('oak crown', () => {
   it("the kind's oak fails: most of its crown shows too few leaves to cover it", () => {
-    expect(crownCover(compile(kindOak, { lod: 0 }))).toBeLessThan(0.5);
+    expect(crownCover(compiled(kindOak, 0))).toBeLessThan(0.5);
   }, 60_000);
 
   for (const lod of [0, 1, 2] as const)
@@ -66,7 +65,7 @@ describe('oak bole', () => {
   });
 
   it("the tree kind's bole has it right too", () => {
-    const bole = mesh(compile(kindOak, { lod: 0 }), 'trunk');
+    const bole = mesh(compiled(kindOak, 0), 'trunk');
     expect(grainShare(bole, 'bark_oak', [0, 0, 1])).toBeGreaterThan(0.8);
   });
 

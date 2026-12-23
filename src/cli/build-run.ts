@@ -10,7 +10,7 @@ import { entriesOf } from './entries.ts';
 import { type Helpers, withHelpers } from './helpers.ts';
 import { writeIndex } from './index-json.ts';
 import type { AssetManifest } from './manifest.ts';
-import { nextAfter } from './next.ts';
+import { gateShown, nextAfter } from './next.ts';
 import { prepare } from './prepare.ts';
 import { type Failed, finish, printFailed, printManifest, qaFailed } from './report.ts';
 import { type RunSheets, runSheets } from './run-sheets.ts';
@@ -59,11 +59,11 @@ export async function buildEach(
 }
 
 export async function buildAll(args: Args, argv: readonly string[]): Promise<number> {
-  const paints = args.cmd === 'build' && args.sheet !== 'none';
+  const sheeted = args.cmd === 'build' && args.sheet !== 'none';
   // `shot` paints no full sheet, but its sheet.png reads the 512² preview sheet (D297).
-  await prepare(paints || args.cmd === 'shot');
+  await prepare(sheeted || args.cmd === 'shot');
   // Each asset is painted its own sheet after it compiles (its materials are known then: D299).
-  const kept = paints ? await sheetStore({ ...DEFAULT_SHEET, size: args.sheetSize }) : undefined;
+  const kept = sheeted ? await sheetStore({ ...DEFAULT_SHEET, size: args.sheetSize }) : undefined;
   let said = false;
   const say = (): void => {
     if (!said && !args.json)
@@ -72,9 +72,12 @@ export async function buildAll(args: Args, argv: readonly string[]): Promise<num
       );
     said = true;
   };
-  const sheets = paints ? runSheets(args, kept, say) : undefined;
+  const paints = sheeted && (await kept?.base()) === undefined;
+  const sheets = sheeted
+    ? { ...runSheets(args, kept, say), ...(paints ? { soon: say } : {}) }
+    : undefined;
   const files = entriesOf(args.files).length;
-  const { built, failed } = await withHelpers(args, argv, files, (helpers) =>
+  const { built, failed } = await withHelpers(args, argv, { files, paints }, (helpers) =>
     buildEach(args, sheets, helpers),
   );
   if (!args.json) failed.forEach(printFailed);
@@ -102,7 +105,7 @@ export async function buildAll(args: Args, argv: readonly string[]): Promise<num
     args,
     argv,
     failed,
-    red.map((b) => ({ file: b.file, asset: b.m.name, gate: b.m.qa.findings[0]?.gate })),
+    red.map((b) => ({ file: b.file, asset: b.m.name, gate: gateShown(b.m.qa.findings[0]) })),
   );
   return code;
 }

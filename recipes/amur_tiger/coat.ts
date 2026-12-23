@@ -4,10 +4,11 @@
 // position: the same point always gets the same colour.
 
 import type { Vec3 } from '@developerz.ai/ts23d';
-import { mixRgb, smoothstep } from '../_lib/creature/curve.ts';
+import { mixRgb, smoothstep, v3 } from '../_lib/creature/curve.ts';
 import { valueNoise } from './fur.ts';
+import { legStripe } from './leg-stripes.ts';
 import { C } from './palette.ts';
-import { bodyStripe, legStripe, tailStripe } from './stripes.ts';
+import { bodyStripe, tailStripe } from './stripes.ts';
 import { dorsalOf, whiteOf } from './zones.ts';
 
 /** Value gradient feet → head (and slightly darker to the rear). */
@@ -35,7 +36,9 @@ export function bodyPaint(lod: number, stripes = true): (p: Vec3, c: Vec3) => Ve
       C.orangePale,
       Math.max(smoothstep(0, 0.5, w) * 0.6, smoothstep(0.38, 0.1, p[2]) * 0.55),
     );
-    col = mixRgb(col, C.white, smoothstep(0.35, 1, w));
+    // (Near, the white of the inner legs lies in the shade of its own hair; a far sleeve has none.)
+    const shade = lod === 2 ? 1 - 0.5 * smoothstep(0.5, 0.42, p[2]) : 1;
+    col = mixRgb(col, v3.mul(C.white, shade), smoothstep(0.35, 1, w));
     // The far legs are tubes with a ring per joint: a 1 cm band sampled there paints a whole
     // segment dark, so the far mesh carries the trunk's broad bands only.
     const s = stripes ? Math.max(bodyStripe(p, lod), lod === 2 ? 0 : legStripe(p, lod)) : 0;

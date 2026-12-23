@@ -89,8 +89,10 @@ function planned(
   const { coat } = spec.colours;
   const legs = (q: Vec3): Vec3 => (o.paint === false ? coat : v3.mul(paint(q, coat), 0.82));
   // (Grown out of the trunk; a biped's far sculpt is its own thigh there, and pinched the shin to a
-  // point at the knee.)
-  const hold = b.skeleton === 'biped' ? undefined : piece.field;
+  // point at the knee. Under open wings the cell is so coarse that the mesh lies inside its field, and
+  // the legs hung on points below the chest.)
+  const inside = b.wings.some((w) => !w.folded) ? res * 0.1 : 0;
+  const hold = b.skeleton === 'biped' ? undefined : (q: Vec3) => piece.field(q) + inside;
   const tubes = lod === 2 ? farLegs(b, legs, hold, o.paint === false) : null;
   const names = {
     body: `${p}body`,

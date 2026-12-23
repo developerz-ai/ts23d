@@ -137,14 +137,14 @@ function once<T>(run: (key: string) => Promise<T>): (key: string) => Promise<T> 
 
 /** Computes unit keys. Code and folders shared by units are read once, so use one per look at the tree. */
 export function unitKeys(): (u: Unit) => Promise<Keys> {
-  const code = once(codeHash);
+  const code = once((entries) => codeHash(entries.split('\n')));
   const data = once(dataHashes);
   const caches = Promise.all(
     CACHES.map(async (d) => (await readdir(d).catch(() => [] as string[])).sort().join()),
   );
   return async (u) => {
     const parts = {
-      code: await Promise.all([...DRIVERS[u.kind], u.file, ...u.tests].map(code)),
+      code: await Promise.all([...DRIVERS[u.kind], [u.file, ...u.tests].join('\n')].map(code)),
       extra: [u.kind, ...(await caches), ...(await fileHashes(FILES[u.kind]))],
     };
     const files = await data(u.dir);

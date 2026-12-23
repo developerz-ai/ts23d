@@ -1,7 +1,6 @@
 // The coat at the far LOD, where a few hundred triangles have to stand for it: pointed locks of one
 // triangle each, twice as many for the budget as the near coat's quads, set where they break the
-// animal's outline (back, chest, breeches, belly line), and the shade under the trunk that the near
-// coat's own depth gives it.
+// animal's outline (back, chest, breeches, belly line).
 
 import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
 import { smooth } from './wild-marks.ts';
@@ -57,16 +56,5 @@ export function farOutline({ height: H, shoulder, hip }: FarTrunk): (p: Vec3, n:
       smooth(-0.45, -0.8, n[0]) * smooth(hip, hip - H * 0.08, p[0]) * smooth(0.4, 0.5, z);
     const belly = smooth(-0.1, -0.5, n[2]) * smooth(0.36, 0.42, z) * smooth(0.66, 0.58, z);
     return Math.max(back, chest, breeches * 0.8, belly * 0.6);
-  };
-}
-
-/** What the far coat's colour is multiplied by: the underside lies in its own shade, down to `dark`,
- *  and the flank darkens toward it. */
-export function farShade(height: number, dark = 0.5): (p: Vec3, n: Vec3) => number {
-  return (p, n) => {
-    const trunk = smooth(height * 0.34, height * 0.42, p[2]);
-    const under = smooth(0.15, -0.65, n[2]);
-    const low = smooth(height * 0.72, height * 0.46, p[2]) * 0.25;
-    return 1 - (1 - dark) * trunk * Math.max(under, low);
   };
 }

@@ -88,9 +88,12 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   bare-skin map (`info.bare`). Under the cards the skin carries painted locks 6 cm across along
   the coat's lie (`locks`).
 - Triangles as measured above (band 150 k / 30 k / 4 k): body cell
-  24 mm, head 11 mm (`options.cells`); the far mesh is finer than the kind's default and painted
-  as blocks (grizzled back and hump, brown flank, darker underside, near-black legs) with some 750
-  pointed locks 5.5 cm wide (`far-locks.ts`: hump, back, chest, belly, breeches, behind the legs) and only the broad wear layers.
+  24 mm, head 11 mm (`options.cells`); the far mesh is finer than the kind's default and wears
+  the near coat's own paint, evened out over the trunk under wide locks of light and dark and brought to LOD0's mean
+  colour by a measured factor per body region, LOD1 too (`match.ts`), with some 750
+  pointed locks 5.5 cm wide (`far-locks.ts`: hump, back, chest, belly, breeches, behind the legs) and only the broad wear
+  layers. Its legs' rings stand on the shaft, wrist to elbow and heel to stifle (`far-limbs.ts`; the kind's lay bunched
+  inside the foot, 3 cm of one under the ground).
 - Story: river clay wet and near-black on the paws, graded up the forearms and shanks in a dark
   grey-brown (a paler clay on near-black legs read as chalky blotches) and splashed to the belly
   fringe, wet matted fur up the legs and along the belly fringe, wet mud smeared along the belly,

@@ -95,7 +95,8 @@ export function jawMesh(lod: 0 | 1 | 2): Mesh {
     paint: jawPaint,
     tone: { reach: 0.015, strength: 0.6 },
   }).mesh;
-  const local = merge([m, lowerTeeth(lod)]);
+  // (Far, the lips are shut over the lower canines: nobody sees the 48 triangles.)
+  const local = lod === 2 ? m : merge([m, lowerTeeth(lod)]);
   return place(place(local, { at: [-H[0], -H[1], -H[2]] }), {
     pitch: HEAD_PITCH + (HEAD.open * Math.PI) / 180,
     scale: HEAD_SCALE,

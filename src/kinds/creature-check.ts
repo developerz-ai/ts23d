@@ -6,11 +6,15 @@ import { checkBuild, checkFace } from './creature-build.ts';
 import { FAMILY_NAMES } from './creature-family.ts';
 import {
   type CreatureSpec,
+  EARS,
   HEAD_PRESETS,
   PATTERNS,
+  PUPILS,
   SKELETONS,
   type Stance,
+  SURFACES,
   stanceOf,
+  TAILS,
 } from './creature-spec.ts';
 
 const bad = (cause: string, fix: string): never => {
@@ -24,6 +28,12 @@ const positive = (v: number | undefined, name: string, fix: string): void => {
 const ratio = (v: number | undefined, lo: number, hi: number, name: string): void => {
   if (v !== undefined && !(v >= lo && v <= hi))
     bad(`${name} is ${v}, outside ${lo}..${hi}`, `give ${name} a ratio between ${lo} and ${hi}`);
+};
+
+/** A name left out takes its default; one nobody knows built that default in silence. */
+const oneOf = (v: string | undefined, name: string, known: readonly string[]): void => {
+  if (v !== undefined && !known.includes(v))
+    bad(`unknown ${name} '${String(v)}'`, `use one of ${known.join(', ')}, or drop it`);
 };
 
 const STANCES: readonly Stance[] = ['digitigrade', 'plantigrade', 'unguligrade'];
@@ -50,6 +60,10 @@ export function checkCreature(s: CreatureSpec): CreatureSpec {
       `height ${s.height} m is over 1.6× length ${s.length} m`,
       'height is the shoulder height (legged) or body depth, length is nose → tail root',
     );
+  oneOf(s.surface, 'surface', SURFACES);
+  oneOf(s.face?.ears, 'face.ears', EARS);
+  oneOf(s.face?.pupil, 'face.pupil', PUPILS);
+  oneOf(s.pose?.tail, 'pose.tail', TAILS);
   checkFace(s.face);
   if (s.family !== undefined && !FAMILY_NAMES.includes(s.family))
     bad(`unknown family '${String(s.family)}'`, `use one of ${FAMILY_NAMES.join(', ')}`);

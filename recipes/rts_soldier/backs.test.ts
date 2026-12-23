@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   backViews,
-  compile,
   cross,
   dmath,
   dot,
@@ -14,6 +13,7 @@ import {
   triangleCount,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { rts_soldier } from './rts_soldier.ts';
 
@@ -30,7 +30,7 @@ const PARTS: readonly [Lod, string, number][] = [
 describe('no hole where an engine draws one side of a face', () => {
   for (const [lod, part, most] of PARTS)
     it(`LOD${lod}: ${part}`, () => {
-      const asset = compile(rts_soldier, { lod });
+      const asset = compiled(rts_soldier, lod);
       // A part that is not there shows no back either.
       const mesh = asset.parts.find((p) => p.name === part)?.mesh;
       expect(mesh ? triangleCount(mesh) : 0).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ function onBack(m: Mesh): number {
 }
 
 it('lays no face on the back of another: where both sides are drawn, the thigh plates were striped', () => {
-  const asset = compile(rts_soldier, { lod: 2 });
+  const asset = compiled(rts_soldier, 2);
   for (const name of ['tasset_l', 'tasset_r']) {
     const mesh = asset.parts.find((p) => p.name === name)?.mesh;
     if (!mesh) throw new Error(`no ${name}`);

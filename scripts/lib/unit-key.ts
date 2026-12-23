@@ -1,9 +1,10 @@
 // The content key of a recipe unit: two trees with the same key do the same work and get the same
 // result, because builds are deterministic (same source + seed = same bytes). It hashes
-//   - the code that runs: each entry bundled ALONE, so tree shaking keeps only what it reaches. An
-//     edit to a comment, a type, a doc or an unrelated kind leaves the key alone, and a barrel
-//     import does not tie every recipe to every module. Bundled together, entries would keep each
-//     other's code.
+//   - the code that runs, bundled, so tree shaking keeps only what it reaches. An edit to a comment,
+//     a type, a doc or an unrelated kind leaves the key alone, and a barrel import does not tie every
+//     recipe to every module. A recipe and its own tests are ONE bundle: they are proven together,
+//     and a bundle per test read the library three times as often. Two recipes never are: bundled
+//     together, entries keep each other's code.
 //   - the files that code reads: the recipe folder (committed renders, manifest, README, neural
 //     records), minus its .ts (they are in the bundles)
 //   - what else could move a byte: the Bun version, the caller's `extra`
@@ -20,10 +21,15 @@ const FORMAT = 1;
 const sha = (x: string | Uint8Array): string =>
   new Bun.CryptoHasher('sha256').update(x).digest('hex');
 
-/** Hash of one entry's bundle. Throws with the bundler's message when it does not resolve or parse. */
-export async function codeHash(entry: string, root = process.cwd()): Promise<string> {
+/** Hash of the bundle of these entries. Throws with the bundler's message when one does not resolve or
+ *  parse. */
+export async function codeHash(
+  entries: string | readonly string[],
+  root = process.cwd(),
+): Promise<string> {
+  const all = [entries].flat();
   const built = await Bun.build({
-    entrypoints: [`${root}/${entry}`],
+    entrypoints: all.map((entry) => `${root}/${entry}`),
     root,
     target: 'bun',
     packages: 'external',
@@ -32,7 +38,9 @@ export async function codeHash(entry: string, root = process.cwd()): Promise<str
     throw: false,
   });
   if (!built.success)
-    throw new Error(`${entry} does not bundle: ${built.logs.join('\n')}. fix: bun run typecheck`);
+    throw new Error(
+      `${all.join(', ')} does not bundle: ${built.logs.join('\n')}. fix: bun run typecheck`,
+    );
   const texts = await Promise.all(built.outputs.map((o) => o.text()));
   return sha(texts.join('\0'));
 }

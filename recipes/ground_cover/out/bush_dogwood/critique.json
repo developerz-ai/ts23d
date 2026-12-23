@@ -42,9 +42,10 @@
     },
     "lod": {
       "score": 7,
-      "reason": "Far off it is the near bush's vase, its cards turned and tilted freely and the outer ones lighter, so it no longer folds like an artichoke. The leaves are about twice life size and the crown is darker than near.",
+      "reason": "Far off it is the near bush's vase in the near leaves' own green. Close up the leaves of a bough run into each other, and the cards that close the top are lit grey.",
       "fixes": [
-        "lighten the inside of the far crown"
+        "light the top cards from above",
+        "more air between the leaves of a bough"
       ]
     },
     "technical": {
@@ -57,11 +58,11 @@
   },
   "renders": {
     "hero.png": "ae106773d0ec99a9f6a2e86e70f82d3e6347b75da7c506c410b5424432e7c8cb",
-    "sheet.png": "daaa5cd69110ba54c675db764ab340a5cb6abbf14aff3613bd0aa3343823dc05",
+    "sheet.png": "338d9aea4917a16d81fc54d1a2b4bf6537eddff6dd217949ca4f9002b8763dad",
     "raking.png": "9aa78db12a969255b0f3b60099ffba6194cf02a07797c6d7bb6de9973ab24a34",
     "raking_detail.png": "26c77210afaa08b864d6c7b39ccdb92f7e7a36706f017f925f268abfe20554c7",
-    "lods.png": "302a5b6bdb2bab3c4ea22fcd47c6c4cc40518db2253d8db816a4290c52cabe8a",
-    "silhouette.png": "0ce6e872fc162721c26e1f5d92ad39f55827fd8dc11112d9994b01836c8487fa",
+    "lods.png": "b2ae3042cda8b1935badef509396a86e00c808e5687c09609ab38a9b6a18f701",
+    "silhouette.png": "023ba58780c28ab812929d42628d1b71fa28b8ca2350d4a11b1643c465e5c493",
     "value.png": "2c3871112f596aed5fb050c4049cb5d515bafc885baeb1e66c7c40ff60d88890",
     "detail.png": "25971e1fb5e63ccdec002be7199ebf816d17145c24e62dde62712bbf8ba4f973"
   },
@@ -69,15 +70,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.778
+        "iou": 0.77
       },
       {
         "view": "side",
-        "iou": 0.734
+        "iou": 0.726
       },
       {
         "view": "3/4",
-        "iou": 0.734
+        "iou": 0.68
       }
     ],
     "focal": {
@@ -106,8 +107,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.54,
-      "straightShare": 0.598,
+      "acuteShare": 0.494,
+      "straightShare": 0.377,
       "taper": -0.079,
       "shape": "aggressive"
     }

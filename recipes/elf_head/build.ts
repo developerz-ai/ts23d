@@ -12,6 +12,7 @@ import { structureEdits } from '../_lib/bust/face-forms.ts';
 import { farEars } from '../_lib/bust/far-ear.ts';
 import { mix } from '../_lib/bust/hair.ts';
 import type { V } from '../_lib/bust/kit.ts';
+import { lipLine } from '../_lib/bust/lip-line.ts';
 import { armCut } from '../_lib/bust/torso.ts';
 import { cardHair } from '../_lib/face/hair-cards.ts';
 import { CAP, elfCardHair, FAR_TONE, hairBaseEdits, hairline } from './hair.ts';
@@ -31,7 +32,7 @@ export const ELF_BUST: BustRecipe = {
   spec: SPEC,
   skull: CHARACTER,
   // Smooth and youthful: soft planes, high cheekbones, no expression lines, no beard shadow.
-  forms: { planes: 0.5, brow: 0.35, cheek: 1.2, jaw: 0.5, neck: 0.7, lines: 0.25, lips: 0.8 },
+  forms: { planes: 0.5, brow: 0.35, cheek: 0.6, jaw: 0.1, neck: 0.7, lines: 0.25, lips: 0.8 },
   // Skin zones: rose on cheeks, nose and ears, cooler sockets, a pale forehead.
   zones: {
     lips: C.lips,
@@ -68,6 +69,7 @@ export const ELF_BUST: BustRecipe = {
   // The bones and the lids over the soft base (D570–D572).
   features: (_stage, skin, lod) => [
     ...structureEdits(SK, EYE, SPEC.H, skin, STRUCTURE, lod),
+    lipLine(SK, SPEC.H, mix(C.lips, C.cavity, 0.6)),
     // The ears as leaf blades of real thickness (D573); LOD1's 1.1 cm cell holds a plain one
     // no thinner than itself.
     ...earGraft(SK, lod === 0 ? GRAFT : { ...GRAFT, thick: 0.012, simple: true }),

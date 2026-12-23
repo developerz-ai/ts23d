@@ -1,6 +1,9 @@
 // Each wrong line is refused with a line that is right: the suggested one passes the same check.
 
 import { expect, it } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Ts23dError } from '../core/index.ts';
 import { parseArgs } from './args.ts';
 import { checkLine, idleFlags } from './check-line.ts';
@@ -46,6 +49,25 @@ for (const [line, says, right] of WRONG)
     expect(refusal(shown)).toBeUndefined();
     expect(() => parseArgs(shown)).not.toThrow();
   });
+
+it('names a recipe of the project it runs in, and `t3d new` where there is none', async () => {
+  const home = process.cwd();
+  const dir = await mkdtemp(join(tmpdir(), 't3d-line-'));
+  try {
+    process.chdir(dir);
+    for (const line of [[], ['build'], ['list']])
+      expect(refusal(line)?.fix).toContain('bun run t3d new ');
+    await Bun.write('assets/lamp/lamp.ts', '');
+    expect(refusal([])?.fix).toStartWith('bun run t3d build assets/lamp/lamp.ts ');
+    expect(refusal(['shot', '--json'])?.fix).toBe(
+      'pass one: bun run t3d shot assets/lamp/lamp.ts --json',
+    );
+    expect(refusal(['list'])?.fix).toBe('pass one: bun run t3d list assets');
+  } finally {
+    process.chdir(home);
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 it('leaves right lines, and commands with a parser of their own, alone', () => {
   for (const line of [

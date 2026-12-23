@@ -18,6 +18,16 @@ export function stain(y: number, straps: readonly number[], half: number): numbe
   return 0.52 + 0.48 * smooth01(d / 0.014);
 }
 
+/** The stain at LOD1, whose planks have corners at their ends only: its mean over what the straps leave
+ *  bare between `lo` and `hi`. */
+export function meanStain(lo: number, hi: number, straps: readonly number[], half: number): number {
+  const n = 200;
+  const bare = Array.from({ length: n }, (_, k) => lo + ((hi - lo) * (k + 0.5)) / n).filter((y) =>
+    straps.every((s) => Math.abs(y - s) > half),
+  );
+  return bare.reduce((sum, y) => sum + stain(y, straps, half), 0) / Math.max(1, bare.length);
+}
+
 /** Old oak: warm and uneven, black near the floor, pale where hands and edges rub. */
 export function oakTint(p: Vec3, o: { stained: number; worn: number; inside?: boolean }): Vec3 {
   const patch = 1 + 0.12 * cloud(p, 0.17, 3) + 0.05 * cloud(p, 0.05, 4);
@@ -108,6 +118,8 @@ export function boxWood(lod: number): Mesh {
     const outside = face === 1 ? mouth(planed, oak) : planed;
     const corners: Corner[] =
       far || !a || !b ? section : [...section.slice(0, i), ...outside, ...section.slice(i + 1)];
+    const half = STRAP.width / 2 - 0.002;
+    const mean = meanStain(-HALF, HALF, straps, half);
     return plank({
       section: corners,
       stations: besideStraps(-HALF, HALF, straps, lod),
@@ -119,7 +131,7 @@ export function boxWood(lod: number): Mesh {
         const outside = Math.abs(p[0] - outer) < 0.002;
         const rim = near(p[2], top, 0.008) * 0.3 + near(Math.abs(p[1]), HALF, 0.006) * 0.28;
         return oakTint(p, {
-          stained: outside ? stain(p[1], straps, STRAP.width / 2 - 0.002) : 1,
+          stained: outside ? (lod === 1 ? mean : stain(p[1], straps, half)) : 1,
           worn: rim * (0.6 + 0.4 * cloud(p, 0.03, 8)),
           inside: !outside && p[2] < top - 0.004,
         });
@@ -129,6 +141,8 @@ export function boxWood(lod: number): Mesh {
   const end = (s: 1 | -1): Mesh => {
     const [outer, inner] = [s * (HALF - 0.0005), s * (HALF - wall)];
     const [lo, hi] = [Math.min(outer, inner), Math.max(outer, inner)];
+    const half = STRAP.width / 2 + 0.004;
+    const mean = meanStain(back + wall, front - wall, END_STRAPS, half);
     return plank({
       section: rounded([lo, bottom], [hi, top], r),
       stations:
@@ -142,7 +156,7 @@ export function boxWood(lod: number): Mesh {
       tint: (p) => {
         const outside = Math.abs(p[1] - outer) < 0.002;
         return oakTint(p, {
-          stained: outside ? stain(p[0], END_STRAPS, STRAP.width / 2 + 0.004) : 1,
+          stained: outside ? (lod === 1 ? mean : stain(p[0], END_STRAPS, half)) : 1,
           worn: near(p[2], top, 0.008) * 0.25,
           inside: !outside,
         });

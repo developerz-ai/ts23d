@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ pbr_showcase** in 3D](https://developerz-ai.github.io/ts23d/pbr_showcase/)<br>18.4k / 8.58k / 2.25k triangles | [![pbr_showcase beauty render](out/pbr_showcase/hero.png)](out/pbr_showcase/hero.png) | [![pbr_showcase contact sheet](out/pbr_showcase/sheet.png)](out/pbr_showcase/sheet.png) |
+| [**▶ pbr_showcase** in 3D](https://developerz-ai.github.io/ts23d/pbr_showcase/)<br>18.4k / 8.58k / 2.27k triangles | [![pbr_showcase beauty render](out/pbr_showcase/hero.png)](out/pbr_showcase/hero.png) | [![pbr_showcase contact sheet](out/pbr_showcase/sheet.png)](out/pbr_showcase/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -29,7 +29,7 @@ value below is a physical reference, not a measured part.
 Two steps, so that no exhibit hides another or a label (`pbr_showcase.test.ts` checks it from the front
 quarter): the see-through exhibits stand in front, each before a chequered card it can bend
 (`card_<id>`); the opaque ones stand on a step higher than the front ones are tall. Each label
-(`label_<id>`, LOD0/1) is a plate on the riser under its exhibit: what it looks like, then the extension
+(`label_<id>`; at LOD2 a bare plate in the mean of its paint and ink) is a plate on the riser under its exhibit: what it looks like, then the extension
 that does it. Balls sit in rubber rings. `plinth` is one dark charcoal block, so glass, ice and gloss
 highlights read against it; a 1 m `ruler` lies on the front edge.
 

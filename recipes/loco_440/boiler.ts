@@ -16,6 +16,8 @@ import {
 import {
   BOILER_R,
   BOILER_Z,
+  BRASS,
+  blended,
   bx,
   F,
   type Finish,
@@ -104,7 +106,8 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
       axis: 'x',
       at: [0, 0, BOILER_Z],
       caps: true,
-      ...F.russia,
+      // Far, the brass bands are gone and their gold is in the jacket.
+      ...(lod < 2 ? F.russia : blended(F.russia, BRASS, 0.08)),
     }),
     { parent: 'locomotive' },
   );

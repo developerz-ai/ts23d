@@ -108,8 +108,12 @@ export function mudAt(
   return { level, caked, splash };
 }
 
-/** Matted streak at p, 0..1 (before `strength`): clumps hanging with gravity inside the zones. */
-export function mattedAt(m: Matted, p: Vec3, salt: number): number {
+/** Mean of the streaks below over a patch wider than one. */
+const STREAKS = 0.24;
+
+/** Matted streak at p, 0..1 (before `strength`): clumps hanging with gravity inside the zones. `coarse`:
+ *  what they come to over a far mesh's cell, wider than a streak. */
+export function mattedAt(m: Matted, p: Vec3, salt: number, coarse = false): number {
   const [x, y, z] = p;
   const width = m.width ?? 0.012;
   let inside = 0;
@@ -118,6 +122,7 @@ export function mattedAt(m: Matted, p: Vec3, salt: number): number {
     inside = Math.max(inside, 1 - dmath.pow(d / zone.radius, 2));
   }
   if (inside <= 0) return 0;
+  if (coarse) return STREAKS * Math.min(1, inside * 1.6);
   // Clumps hang with gravity: narrow across (x), long down (z).
   const streak = noise3(x / width, y / (width * 4), z / (width * 7), salt + 21);
   return smooth(0.52, 0.78, streak) * Math.min(1, inside * 1.6);

@@ -78,13 +78,16 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 - **Grass** never uses alpha for its outline: every blade is geometry, so no mip level thins it.
 - **Fern** LOD0 hangs each pinna as its own cut card; the lower LODs fold a painted half-frond
   with as many pinnae (24, young 20). LOD2 keeps six fronds, or five of the young fern's eight.
-- **Bush** LOD0 sets every leaf; LOD1 and LOD2 use the library's `foliage_broadleaf` twig cell. LOD2 stands
-  the twigs round an inverted cone, the vase a dogwood grows into (on a sphere they made a hollow ball;
+- **Bush** LOD0 sets every leaf; LOD1 trades a shoot's leaves for a spray on a card, LOD2 stands for them all
+  with whole boughs. Both are painted by the near leaf's own painter (`gc_dogwood_twig`, `twig.ts`): the
+  library's `foliage_broadleaf` twig is 1.7 times darker than these leaves, and the bush went dark at the
+  switch (`lodColour` 10.5, now under 1; tested). LOD2 stands the boughs round an inverted cone, the vase a dogwood grows into (on a sphere they made a hollow ball;
   tested). The berry heads sit clear of the leaves on the outermost high shoots; far off each
-  is a round cluster painted on a card (`gc_dogwood_berries`), six of them at LOD2, seated on the top twigs
+  is a round cluster painted on a card (`gc_dogwood_berries`), six of them at LOD2, seated where the top
+  boughs' pictures are leafiest
   (cones of three faces were white chips of paper; tested).
-- The four strips in `strips.ts` are painted here because the sheet has no grass-blade, fern or
-  single-leaf cell.
+- The strips in `strips.ts` and `twig.ts` are painted here because the sheet has no grass-blade, fern or
+  single-leaf cell, and none in a dogwood's green.
 
 ## Open questions
 - Kew gives the width of a blade, not how many a tuft has: 78–96 is a count that looks like the photos,

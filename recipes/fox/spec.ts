@@ -68,7 +68,7 @@ export const FOX: CreatureSpec = familyMember(WOLF, {
     // the hind feet (fore share under 55 %). The winter coat fills the waist's tuck (0.88) and
     // thickens the stockings (limbs 1.06 × the bare allometric limb; the body cell follows the
     // limb, which brings LOD0 inside the creature band's 150 k).
-    build: { depth: 0.53, width: 0.6, limbs: 1.1, tailGirth: 3.3, ruff: 0.03, tuck: 0.84 },
+    build: { depth: 0.53, width: 0.6, limbs: 1.1, tailGirth: 3.3, ruff: 0.03, tuck: 0.72 },
     // Atlas → C7 scaled from a wolf's skeleton (0.28 m on 1.15 m head-body; the wolf recipe
     // carries its own neck shorter under the winter ruff).
     neck: (0.25 * REAL.headBody) / 1.15,

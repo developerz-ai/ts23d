@@ -3,7 +3,8 @@
 // carry weight. As first built the necks differed by 11 % in length and in nothing else.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type Vec3 } from '@developerz.ai/ts23d';
+import { dmath, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { assetShells } from '../../src/qa/connections-shells.ts';
 import { HYDRA_SPEC } from './anatomy.ts';
 import { HYDRA_PLAN, hydra } from './hydra.ts';
@@ -47,7 +48,7 @@ describe('the necks', () => {
 it(
   'claws are short and thick: about twice as long as wide',
   () => {
-    const claws = assetShells(compile(hydra, { lod: 0 })).filter((s) => s.part === 'claws');
+    const claws = assetShells(compiled(hydra, 0)).filter((s) => s.part === 'claws');
     expect(claws).toHaveLength(20);
     for (const { mesh } of claws) {
       // Long way: the farthest two points. Wide way: a round section of the same volume and length.

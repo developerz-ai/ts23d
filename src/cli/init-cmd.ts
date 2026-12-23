@@ -180,7 +180,7 @@ export async function initProject(argv: readonly string[]): Promise<InitResult> 
   });
   const next = [
     'bun install',
-    `fill ${l.recipes}/PLAN.md from the game brief, then write ${l.recipes}/<asset>/<asset>.ts per row`,
+    `fill ${l.recipes}/PLAN.md from the game brief, then per row: bun run t3d new <asset> --dir ${l.recipes}`,
     'bun run assets:watch   (rebuilds on save into the import folder)',
     'bun run assets:plan    (missing / unplanned / over budget / missing clips)',
   ];

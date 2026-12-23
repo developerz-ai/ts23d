@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ tiger_1** in 3D](https://developerz-ai.github.io/ts23d/tiger_1/)<br>67k / 17.2k / 1.5k triangles | [![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png) | [![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png) |
+| [**▶ tiger_1** in 3D](https://developerz-ai.github.io/ts23d/tiger_1/)<br>69k / 17.2k / 1.5k triangles | [![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png) | [![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -104,8 +104,15 @@ the rear plate at x = −3.158. Whether the published 6.316 m is the armoured hu
 fittings is not stated by the sources in Specs; the recipe keeps 6.316 m as the armoured hull
 (the `hull length` measure) and leaves the fittings where the rear photos put them.
 
+## Fittings on the plain plates (`fittings.ts`, LOD0)
+Two lids with hinges, hasps and pressed back ribs on the stowage bin; hinge arms and rim bolts on the
+turret's escape hatch; the driver's visor as two shutters in bolted guides; three pressed ribs, the
+folding outer flap with its hinges and a rubbed lip on each front mudguard; weld beads down the glacis
+sides and bare chips along its edges, and dust in the corner it makes with the driver's plate. Their layout follows the type in general: no photo above shows the
+bin's top or the hatch close up, so sizes are **estimates**.
+
 ## Triangles
-67.0k / 17.2k / 1.5k (the AFV playbook band is 150k / 25k / 1.5k). LOD0: the hidden inboard discs of
+69.0k / 17.2k / 1.5k (the AFV playbook band is 150k / 25k / 1.5k). LOD0: the hidden inboard discs of
 the interleave are a tyre band and a flat web with fewer sides, the outer discs are flat behind, the
 twin guide horns are one block.
 

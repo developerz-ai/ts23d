@@ -96,7 +96,8 @@ export function nearChain(points: readonly Vec3[], radius: number): (p: Vec3) =>
 /**
  * The wear layers as one colour function: settle → matted → damp → mud → patches → scars.
  * `coarse` (a far mesh, cells wider than a streak): only the broad layers, with smooth edges —
- * flecks, streaks and scars sampled on 5 cm cells land as stray light and dark triangles.
+ * flecks and scars sampled on 5 cm cells land as stray light and dark triangles, and of the matted
+ * streaks only their mean shade is left.
  */
 export function wearPaint(w: WearSpec, coarse = false): WearPaint {
   const salt = w.seed ?? 1;
@@ -112,8 +113,8 @@ export function wearPaint(w: WearSpec, coarse = false): WearPaint {
       const k = smooth(0.35, 0.85, n[2]) * smooth(0.3, 0.62, patch * 0.7 + fine * 0.3);
       c = mix(c, w.settle.colour, k * w.settle.strength * (w.settle.mask?.(p) ?? 1));
     }
-    if (w.matted && !coarse) {
-      const k = mattedAt(w.matted, p, salt);
+    if (w.matted) {
+      const k = mattedAt(w.matted, p, salt, coarse);
       if (k > 0) c = mix(c, [c[0] * 0.42, c[1] * 0.4, c[2] * 0.38], k * w.matted.strength);
     }
     if (w.damp) {

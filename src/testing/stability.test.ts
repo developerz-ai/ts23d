@@ -93,4 +93,30 @@ describe('stability — passing cases', () => {
   it('a wheel with 5 cm clearance spins clear', () => {
     expect(run(() => assertPartMotionClear(wheel(0.05), 'wheel'))).toBe('passed');
   });
+
+  it('a wheel left out of LOD2 is judged where it is, and still fails there', () => {
+    const near = (clearance: number) => {
+      const whole = wheel(clearance);
+      return defineAsset({
+        name: 'near',
+        kind: 'prop',
+        budget: whole.budget,
+        build: (ctx) => {
+          if (ctx.lod < 2) whole.build(ctx);
+          else ctx.part('fender', box({ size: [1.2, 0.4, 0.05], at: [0, 0, 1], color: grey }));
+        },
+      });
+    };
+    expect(run(() => assertPartMotionClear(near(0.05), 'wheel'))).toBe('passed');
+    expect(run(() => assertPartMotionClear(near(-0.1), 'wheel'))).toContain('cuts into');
+    // Lost near by and still there far away is no small part left out.
+    const lost = defineAsset({
+      ...near(0.05),
+      build: (ctx) => {
+        if (ctx.lod === 2) wheel(0.05).build(ctx);
+        else ctx.part('fender', box({ size: [1, 1, 1], color: grey }));
+      },
+    });
+    expect(run(() => assertPartMotionClear(lost, 'wheel'))).toContain("no part matches 'wheel'");
+  });
 });

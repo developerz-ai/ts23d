@@ -89,14 +89,8 @@ const SHED_RIM: Vec3 = hex('#1a1813');
 const SCAR_TINT: Vec3 = hex('#e6d2bc');
 /** Dry loam the lowest turn has lain in. */
 export const DUST: Vec3 = hex('#b4a27c');
-/**
- * Share of the dust the far tube takes. Its 6-sided rings put most vertices on the coil's flanks,
- * where the dust lies: at 0.9 the whole far coil went pale tan and the LOD switch popped from
- * the dark olive pile (D480), and at 0.2 its crossbands were gone from the front of the pile.
- */
-export const FAR_DUST = 0.04;
-/** Share of the dust the near (LOD0/1) coil and its ventral scutes take. */
-export const NEAR_DUST = 0.75;
+/** Share of `dustAt` that shows, on the scales, the scutes and the far tubes alike. */
+const DUST_SHARE = 0.75;
 
 /**
  * Pre-shed patch on the outer flank of the top turn of the pile, where the hero camera looks: 0..1.
@@ -150,19 +144,16 @@ export function dustAt(s: number, a: number): number {
   return Math.min(1, onGround * (0.45 * low + flank * (0.5 + 0.5 * low)) * patchy * 1.6);
 }
 
-/** Colour under the ground's dust alone, at a share of `dustAt` (NEAR_DUST or FAR_DUST). */
-export const dusted = (c: Vec3, s: number, a: number, share: number): Vec3 =>
-  mixRgb(c, DUST, dustAt(s, a) * share);
+/** Colour under the ground's dust alone, without the story marks. */
+export const dusted = (c: Vec3, s: number, a: number): Vec3 =>
+  mixRgb(c, DUST, dustAt(s, a) * DUST_SHARE);
 
-/** Colour after the story marks: pre-shed clouding with its torn rim, the scar, then dust. `far`
- *  (LOD2) keeps only the dust, at the far share: a small mark sampled on a coarse ring paints a
- *  whole segment. Dust without marks at the near share (the LOD0 scutes) is `dusted`. */
-export function marked(c: Vec3, s: number, a: number, far = false): Vec3 {
-  if (far) return dusted(c, s, a, FAR_DUST);
-  const dusty = (v: Vec3): Vec3 => dusted(v, s, a, NEAR_DUST);
+/** Colour after the story marks: pre-shed clouding with its torn rim, the scar, then dust. The
+ *  scutes and LOD2 take `dusted` alone: a small mark sampled on a coarse face paints all of it. */
+export function marked(c: Vec3, s: number, a: number): Vec3 {
   const f = shedField(s, a);
   // The bands ghost through the milky old skin (at 0.18 the patch hid the near turn's bands).
   const clouded = mixRgb(c, mixRgb(SHED_TINT, c, 0.45), shedOf(f) * 0.92);
   const rimmed = mixRgb(clouded, SHED_RIM, rimOf(f) * 0.8);
-  return dusty(mixRgb(rimmed, SCAR_TINT, scarAt(s, a) * 0.9));
+  return dusted(mixRgb(rimmed, SCAR_TINT, scarAt(s, a) * 0.9), s, a);
 }

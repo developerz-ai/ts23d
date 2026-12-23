@@ -5,10 +5,11 @@
 import { beforeAll, expect, it } from 'bun:test';
 import { type Field, sculptField } from '@developerz.ai/ts23d';
 import { skullLandmarks, skullOf } from '../face/skull.ts';
+import { zoneEdits } from '../face/zones.ts';
 import { type BustRecipe, bustEdits } from './bust.ts';
 import { BUILD } from './bust-checks.ts';
 import { type EarGraft, graftFrame, graftLine } from './ear-graft.ts';
-import { measureCheek, measureEar, measureOrbit } from './face-check.ts';
+import { frontAt, measureCheek, measureEar, measureOrbit } from './face-check.ts';
 
 const fields = new Map<string, Field>();
 
@@ -85,5 +86,49 @@ export function earBlade(name: string, b: BustRecipe, graft: EarGraft): void {
     expect(e.thick[1]).toBeGreaterThanOrEqual(0.004);
     expect(e.thick[2]).toBeGreaterThanOrEqual(0.004);
     expect(Math.max(...e.thick)).toBeLessThan(0.013);
+  });
+}
+
+/** A closed mouth: a groove the face's cell can hold, and lips coloured out to its corners. */
+export function closedLips(name: string, b: BustRecipe): void {
+  const k = landmarks(b);
+  const [s, c] = [k.stomion, k.cheilion];
+  /** How far the line between the lips lies behind the lower lip, `t` of the way to the corner. */
+  const slit = (f: Field, t: number): number => {
+    const y = Math.abs(c[1]) * t;
+    const front = (z: number): number => frontAt(f, y, z, s[0] + 0.03, s[0] - 0.04);
+    let line = Number.POSITIVE_INFINITY;
+    for (let dz = -0.002; dz <= 0.003; dz += 0.0005) line = Math.min(line, front(s[2] + dz));
+    return front(s[2] - 0.005) - line;
+  };
+  let soft: Field;
+  let built: Field;
+  beforeAll(() => {
+    [soft, built] = [skinOf(b, true), skinOf(b)];
+  }, BUILD);
+  it(`${name}: the line between the lips is a groove, no deep slit (a row of teeth in the mesh)`, () => {
+    expect(Math.max(slit(soft, 0.4), slit(soft, 0.7))).toBeGreaterThan(0.003);
+    expect(Math.max(slit(built, 0.4), slit(built, 0.7))).toBeLessThan(0.0025);
+  });
+  it(`${name}: both lips wear their colour out to the corners`, () => {
+    const lips = b.zones?.lips;
+    if (!lips) throw new Error(`${name} paints no lips`);
+    const { colorAt } = sculptField(
+      [
+        { shape: 'sphere', at: [0, 0, s[2]], size: 1 },
+        ...zoneEdits(k, b.spec.H, { ...b.zones, lips, flush: b.spec.skin, socket: b.spec.skin }),
+      ],
+      { color: b.spec.skin, mirror: 'y' },
+    );
+    /** How much of the way from the skin's green to the lips' a point's is. */
+    const worn = (p: readonly [number, number, number]): number =>
+      (colorAt(p)[1] - b.spec.skin[1]) / (lips[1] - b.spec.skin[1]);
+    for (const t of [0, 0.4, 0.75]) {
+      const [x, y] = [s[0] + (c[0] - s[0]) * t * t, Math.abs(c[1]) * t];
+      for (const dz of [0.003, -0.003])
+        expect([t, dz, worn([x, y, s[2] + dz]) > 0.7]).toEqual([t, dz, true]);
+    }
+    // … and end there: the cheek beside the mouth is skin.
+    expect(worn([c[0], Math.abs(c[1]) * 1.25, s[2]])).toBeLessThan(0.2);
   });
 }

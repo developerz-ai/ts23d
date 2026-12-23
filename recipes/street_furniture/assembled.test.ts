@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CompiledAsset,
-  compile,
   dmath,
   type Lod,
   type Mesh,
@@ -14,6 +13,7 @@ import {
   worldMeshes,
 } from '@developerz.ai/ts23d';
 import { connectionReport } from '@developerz.ai/ts23d/qa';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { basket } from './basket.ts';
 import { BAND_R, BAND_Z, BIN } from './bin-parts.ts';
 import { IN, rows } from './inches.ts';
@@ -126,7 +126,7 @@ function backsSeen(asset: CompiledAsset, az: number, el: number): Map<string, nu
 
 describe.each(Object.values(street).map((a) => [a.name, a] as const))('%s, assembled', (_, a) => {
   it.each(LODS.map((lod) => [lod] as const))('shows no back at LOD%i', (lod) => {
-    const asset = compile(a, { lod });
+    const asset = compiled(a, lod);
     const open: string[] = [];
     for (const [az, el] of VIEWS)
       for (const [part, px] of backsSeen(asset, az, el))
@@ -136,9 +136,7 @@ describe.each(Object.values(street).map((a) => [a.name, a] as const))('%s, assem
 
   // The `connections` gate reads LOD0 only; a coarser ring can leave a neighbour's surface.
   it.each(LODS.map((lod) => [lod] as const))('leaves no piece hovering at LOD%i', (lod) => {
-    const loose = connectionReport(compile(a, { lod })).issues.filter(
-      (i) => i.severity === 'error',
-    );
+    const loose = connectionReport(compiled(a, lod)).issues.filter((i) => i.severity === 'error');
     expect(loose.map((i) => i.message)).toEqual([]);
   });
 });
@@ -215,7 +213,7 @@ describe.each(
   [street.street_lamp, street.fire_hydrant, street.litter_bin].map((a) => [a.name, a] as const),
 )('%s, closed', (name, a) => {
   it.each(LODS.map((lod) => [lod] as const))('lets no ray through its joints at LOD%i', (lod) => {
-    const asset = compile(a, { lod });
+    const asset = compiled(a, lod);
     const open = Object.entries(JOINTS[name] ?? {}).flatMap(([joint, [r, z]]) =>
       throughJoint(asset, r * IN, z * IN).map((b) => `${joint} at ${b.toFixed(0)}°`),
     );
@@ -223,7 +221,7 @@ describe.each(
   });
 
   it.each(LODS.map((lod) => [lod] as const))('shows no sky through its axis at LOD%i', (lod) => {
-    const asset = compile(a, { lod });
+    const asset = compiled(a, lod);
     const faces = [...worldMeshes(asset.parts).values()].flatMap(facesOf);
     const spans = faces.map((f): [number, number] => {
       const zs = f.map((p) => p[2]);
@@ -275,7 +273,7 @@ describe('street_lamp lantern', () => {
   it.each(LODS.map((lod) => [lod] as const))(
     'springs all eight ribs from the cup at LOD%i',
     (lod) => {
-      const parts = compile(street.street_lamp, { lod }).parts;
+      const parts = compiled(street.street_lamp, lod).parts;
       const key = (p: Vec3): string => p.map((v) => Math.round(v * 1e5)).join();
       const ribs = basket(lod, CAP * IN);
       const mine = new Set(facesOf(ribs).flat().map(key));

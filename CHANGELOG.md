@@ -7,6 +7,8 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 Seventeen new assets and nearly every old one rebuilt to a higher bar, builds and imports several times faster, and recipe mistakes that fail where they are made.
 
 ### Added
+- `t3d review` warns with `T3D_REVIEW_LOD_COLOUR` when LOD1 or LOD2 stands in another colour than LOD0 at the distance where an engine switches: which view, part and point moved most, and both colours. `lodColour(lods)` gives the numbers to a test, and names the part whose colour moves most by itself, which the whole asset can hide. It is a warning in your project; this repository's gate fails on it.
+- `/testing` exports `compiled(asset, lod?, seed?)`: an asset built once per test run and shared by all who ask. The tests of one asteroid went from 97 s to 20 s. Read it, never write into it.
 - QA gate `backs` (`T3D_QA_BACKS`): fails when more than 1 % of an asset shows the back of a face in any of the sheet's five views, at any LOD. Engines draw one side of a face, our renders both, so such a hole was invisible here. `t3d review` writes `backs.png`; `backMap` and `backViews` serve tests; `gaps: [{ parts, why, open: true }]` declares a side that is covered in use.
 - QA gate `connections-far`: a piece that LOD1 or LOD2 keeps may not stand visibly clear of what held it at LOD0; fur and leaf cards excepted. `inside-out` also finds open shells, such as tubes, ribs and bolt heads, at every LOD. Every asset of the gallery passes both.
 - `t3d build` warns with `T3D_QA_CLIP_OFFSETS` when all keys of a clip lie next to the part's rest position: they read like places, and keys are offsets from there. It fails nothing, because the keys alone cannot prove it.
@@ -24,6 +26,13 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- A first `t3d build` is about a third faster (7.0 → 4.7 s for the recipe of `t3d new`) and says at once what it does; `t3d review` too.
+- Gallery: the slow assets open sooner: the sculpted heads in 1.5 s instead of 5 to 12, the dragon in 7 instead of 11 (Chrome on a desktop with a GPU and a 20 Mbit/s line; a slower machine gains more). What their pages open on, and the full detail behind its button, is compiled when the site is published, with the same bytes; everything else is still compiled in the browser, and so are these when a file does not arrive.
+- Wolf, fox, brown bear and tiger keep LOD0's colours at LOD1 and LOD2, their far legs show wrist and hock, the far tiger is striped on legs and tail, the fox has a waist and the wolf stands on angled hocks.
+- Boxcar, dropship, Tiger, T-34, station and city block carry real construction where they were bare: data stencils and post bolts, plate laps and an escape hatch, a cast turret skin, bin lids and visor guides, brick arches, worn lanes with manholes and crosswalks. The far boxcars fit their 800-triangle band.
+- King cobra, dogwoods, ferns, `loco_440`, `pbr_showcase`, axe, round shield, chest, octopus, shark and nine recipes more (RTS soldier, tank and barracks, dragon, T-34, station, signal gantry, `type_specimen`, `joint_demo`) keep LOD0's colours far away too: soot, mud, roof boards, the backs of signal arms.
+- Heads: whole lips, calmer eyes and clean cheeks. The goblin's wisps lie on its scalp (`real` height 0.45 m, was 0.482 with the standing hair), the orc has a wound topknot and a beard in points, the elf's far hair is as gold as the near one.
+- Creature kind: an unknown `surface`, `face.ears`, `face.pupil` or `pose.tail` is refused with the closest name (it built the default), and winged, goblin-sized and ogre-sized animals pass QA from their defaults.
 - A `weights` track can name its morph targets (`targets: ['blink', 'talk']`), so any LOD can be exported alone; `headClips` does.
 - **Breaking for `toGlb`:** an animated GLB of LOD1 or LOD2 alone is refused when a clip gives morph weights to a part without naming their targets. Name them, or pass `lods` with LOD0 (`needsLod0(compiled)` tells). Their order was guessed from the LOD in hand, and a wrong guess moved the wrong features. `t3d build` passes it by itself.
 - **Breaking for `compile()` and `keepParts`:** static parts of these assets have new names or are gone. In a merged export nothing changes: every pivot, socket, emitter and clip of 0.22.0 is there under its name.
@@ -104,13 +113,20 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - Testing: `artMetrics` keeps the last eight measurements of an asset and compiles once a seed; `assertNoBleed` reads only the strips it is asked about. `ReviewMetrics.backs` is optional.
 - For contributors: `scripts/pack.ts --out` and `scripts/pack-smoke.ts --keep` refuse a path that exists.
 - For contributors: a recipe's gate refuses a material that only `build()` defines. Define it at the top of the file.
-- For contributors: every recipe's gate also compiles it as a visitor's browser does (V8, no `Buffer` or `node:` modules, a stack of 500 KB). It needs Node; without it the gate says so, and CI does the check.
+- For contributors: a red gate shows its lint errors without the warnings and says how to repair them, plans the recipes three times faster, and a clone with `--filter=blob:none` is 0.2 GB instead of 1.1.
+- For contributors: `conventions` refuses a recipe test that compiles its asset again; `compiled()` of `/testing` shares it.
+- For contributors: every recipe's gate also compiles it and paints its texture sheet as a visitor's browser does (V8, no `Buffer` or `node:` modules, a stack of 500 KB). It needs Node; without it the gate says so, and CI does the check.
 - For contributors: CI runs the model server's Python tests on every pull request, and a release publishes the very tarball that its check job installed and used, compared by its sha256.
 - For contributors: the test suite uses a quarter less CPU and starts its slowest files first; the recipes gate proves that an asset's bytes and materials do not depend on what other recipes define.
 - For contributors: `bun run verify` proves only the recipe folders whose code or files changed since they last passed, runs its quick steps side by side and the tests on every core, and now also checks the committed renders, so green locally is green in CI. CI starts recipe jobs only for changed folders and publishes what main has proven, which `bun run setup` takes over. New: `bun run verify --changed`, `bun run renders`, `bun run fingerprint` (proves a refactor moved no byte).
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- Commands in the CLI's messages run when they are pasted: `bun run t3d …`, not `t3d …`. `t3d new` writes code that passes lint, and an empty or foreign project is pointed to a recipe of its own.
+- QA: a budget finding names the heaviest parts, a size miss is given to the millimetre, and `assertPartMotionClear` accepts a part that a far LOD leaves out.
+- Renders: a floor or street that reaches behind the camera is drawn up to the edge of the picture. One corner behind the eye used to take the whole triangle away, so views from inside a scene had white wedges.
+- QA: `spin-centre` gives fixes that add up for wheels inside off-centre wheels, and `inside-out` finds a bent pipe slit along its length.
+- `roadster_v10`: the sill clears the door at LOD1 and LOD2. RTS set: no slate runs across the barracks' breach, its fallen roof is closed below, the far tank is closed under its fenders and the far worker's thighs are shaded right.
 - The mass of parts made of thin overlapping pieces, such as boards laid into each other: each overlap is measured on its own. Two boards could weigh as much as one, or less than nothing.
 - Clips: morph weights keyed on a painted, worn or glass part, or on a group, play in the exported file; the four big heads did not blink. A keyed part beside a skinned body follows its bone, and a part's collider moves with it. In a file with animations, a clip that moves a skinned part, or a part called `body` with other parts merged into it, is refused; weights on a group cover the targets of all its materials, weights on a part only its own.
 - Clips: morph weights play in every LOD by target name, also where a LOD drops or reorders targets, and a part keyed in one clip still follows its group in the others. `toGlb` takes `lods` for a file that holds one LOD.

@@ -163,6 +163,8 @@ function features(
             { at: v3.add(e, [-r * 0.35, r * 0.35, r * 1.35]), r: r * 0.3 },
           ]
         : [
+            // Close-set, the two shelves meet: one form across the midline, or they fold there.
+            ...(e[1] < r * 3.2 ? [{ at: [e[0] + r, 0, e[2] + r * 1.6] as Vec3, r: r * 0.7 }] : []),
             { at: v3.add(e, [r * 0.8, -r * 1.3, r * 1.6]), r: r * 0.7 },
             { at: v3.add(e, [-r * 0.6, r * 0.2, r * 1.5]), r: r * 0.85 },
           ],

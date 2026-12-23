@@ -3,7 +3,8 @@
 // pale cards with a red dot.
 
 import { describe, expect, it } from 'bun:test';
-import { type CompiledAsset, compile, type Mesh, worldMeshes } from '@developerz.ai/ts23d';
+import { type CompiledAsset, type Mesh, worldMeshes } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { onPlinth, topAt } from './fall.ts';
 import { HALF_X, HALF_Y } from './plan.ts';
 import * as hall from './rts_barracks.ts';
@@ -26,7 +27,7 @@ const heapAt = (ms: readonly Mesh[], x: number, y: number): number =>
 
 /** Share of the ground a near heap (over 15 cm) covers that has a far one on it, and the reverse. */
 function match(asset: (typeof RUINS)[number]): { readonly kept: number; readonly true: number } {
-  const [near, far] = [0, 2].map((lod) => stones(compile(asset, { lod: lod as 0 | 2 })));
+  const [near, far] = [0, 2].map((lod) => stones(compiled(asset, lod as 0 | 2)));
   let [n, f, both] = [0, 0, 0];
   for (let x = -HALF_X - 1; x < HALF_X + 3; x += 0.3)
     for (let y = -HALF_Y - 2; y < HALF_Y + 2; y += 0.3) {

@@ -1,7 +1,8 @@
 // The road name stands whole on the boards. Failure first: painted straight across the frame it
 // broke at every post and brace ("CLIN(HFI ELD", "NORF( LK & WESTERM").
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, createRng, measureText, type Vec3 } from '@developerz.ai/ts23d';
+import { boundsOf, createRng, measureText, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { boxcar, boxcar_nw } from './boxcar.ts';
 import { type Face, type Line, type Span, setLine } from './lettering.ts';
 import { boardPanel, covers, frameOf } from './sides.ts';
@@ -59,7 +60,7 @@ describe('boxcar lettering', () => {
   for (const asset of [boxcar, boxcar_nw])
     it(`${asset.name}: all lettering lies flat on the boards at every LOD`, () => {
       for (const lod of [0, 1, 2] as const) {
-        const m = compile(asset, { lod }).parts.find((p) => p.name === 'lettering')?.mesh;
+        const m = compiled(asset, lod).parts.find((p) => p.name === 'lettering')?.mesh;
         if (!m) throw new Error(`no lettering at LOD${lod}`);
         expect(boundsOf(m).max[1]).toBeLessThan(1.33 + 0.005);
         for (let i = 1; i < m.positions.length; i += 3)
@@ -72,7 +73,7 @@ describe('boxcar rust', () => {
   it('no rust run crosses a letter', () => {
     // A run down the D of CLINCHFIELD read as "LI)".
     for (const asset of [boxcar, boxcar_nw]) {
-      const parts = compile(asset, { lod: 0 }).parts;
+      const parts = compiled(asset, 0).parts;
       const box = (name: string): (readonly number[])[] => {
         const m = parts.find((p) => p.name === name)?.mesh;
         if (!m) throw new Error(`no ${name}`);
@@ -133,7 +134,7 @@ describe('boxcar boards', () => {
   });
 
   it('run along the car, as sheathed (NARA photo), not up it', () => {
-    const m = compile(boxcar, { lod: 0 }).parts.find((p) => p.name === 'body')?.mesh;
+    const m = compiled(boxcar, 0).parts.find((p) => p.name === 'body')?.mesh;
     if (!m) throw new Error('no body');
     // U runs along the boards: along X on a side, so a step in X moves U and a step in Z does not.
     const [i, j] = [m.indices[0] ?? 0, m.indices[1] ?? 0];

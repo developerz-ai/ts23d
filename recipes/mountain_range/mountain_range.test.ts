@@ -6,13 +6,13 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
-  compile,
   createRng,
   type Lod,
   type Mesh,
   sampler,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { pieceSizes } from '../_lib/terrain/pieces.ts';
 import { woodedShare } from '../_lib/terrain/woods.ts';
 import { FLOOR, RECT, tileField, valleyFrame } from './field.ts';
@@ -58,7 +58,7 @@ function edges(m: Mesh): { surface: Map<string, Vec3>; skirt: Map<string, Vec3> 
 }
 
 describe.each([0, 1, 2] as Lod[])('mountain_range LOD%i', (lod) => {
-  const c = compile(mountain_range, { lod });
+  const c = compiled(mountain_range, lod);
   const terrain = c.parts.find((p) => p.name === 'terrain')?.mesh;
   if (!terrain) throw new Error('no terrain part');
   const { surface, skirt } = edges(terrain);
@@ -94,7 +94,7 @@ describe('mountain_range far snow', () => {
   // its edge crossed a 59 m cell, and the snowfields turned to fog. Far, about as much ground is
   // white as near, and little of it is in between.
   const lumas = (asset: Asset, lod: Lod): number[] => {
-    const m = compile(asset, { lod }).parts.find((p) => p.name === 'terrain')?.mesh;
+    const m = compiled(asset, lod).parts.find((p) => p.name === 'terrain')?.mesh;
     if (!m) throw new Error('no terrain part');
     const n = [240, 120, 32][lod] ?? 0;
     return Array.from({ length: (n + 1) * (n + 1) }, (_, k) => {
@@ -118,7 +118,7 @@ describe('mountain_range far snow', () => {
 describe('mountain_range far forest', () => {
   // Failure first: 120 spires 30 m wide covered a twentieth of the woods, dots on bare ground.
   const forest = (asset: Asset, lod: Lod): Mesh => {
-    const m = compile(asset, { lod }).parts.find((p) => p.name === 'forest')?.mesh;
+    const m = compiled(asset, lod).parts.find((p) => p.name === 'forest')?.mesh;
     if (!m) throw new Error('no forest part');
     return m;
   };

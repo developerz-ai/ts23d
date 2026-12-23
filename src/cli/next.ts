@@ -19,6 +19,10 @@ const SHOWN: Readonly<Record<string, readonly [cmd: string, image: string]>> = {
   proportions: ['blueprint', 'blueprint.png'],
 };
 
+/** The gate whose picture explains a finding; none for a misspelt part name: the text says it all. */
+export const gateShown = (f?: { readonly gate: string; readonly message: string }) =>
+  f && !f.message.includes('no part matches') ? f.gate : undefined;
+
 /** An asset that failed QA, with the gate of its first finding. */
 interface Red {
   readonly file: string;

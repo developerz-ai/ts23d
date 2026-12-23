@@ -1,7 +1,7 @@
 # 101 — After the sweeps
 
 ## Goal
-Close what six sweeps left open, in the order a user of an asset meets it: surfaces an engine does not draw, heads, animals, far LODs. Then three gaps behind them: creature defaults, the package's links, Python tests nobody runs.
+Close what the sweeps left open, in the order a user of an asset meets it: surfaces an engine does not draw, heads, animals, far LODs. Then three gaps behind them: creature defaults, the package's links, Python tests nobody runs.
 
 ## Roadmap
 [Next: quality of what exists](../../../../roadmap.md#next-quality-of-what-exists): flagships and the criteria under 8 (slices 02 to 05). [M4: Creatures](../../../../roadmap.md#m4-creatures): slice 06.
@@ -62,23 +62,19 @@ Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
 
 | What | Where to start |
 |---|---|
-| A dressed head compiles in 4 to 8 s at LOD1, half as long again in a browser | in `elf_head` most of it is the distance grid of the skull (`recipes/_lib/face/mesh-exact.ts`) and the skin (`recipes/_lib/bust/skin.ts`) |
-| A `winged` animal of 450 kg with all defaults has 4,344 triangles at LOD2, over the default budget of 4,000 | `src/kinds/creature-defaults.test.ts` |
-| The browser gate compiles but paints no texture sheet: a material that needs `Buffer` only while painting passes | one small sheet per asset in `apps/site/browser-run.ts`, once its cost is known |
-| The npm package is 0.3 MB below its limit: the next large asset stops a release | `scripts/pack-budget.ts` |
-| Large bare surfaces: boxcars, tanks, station front, city streets, dropship | the judge's fourth cause, about half a point on six assets |
+| A dressed head compiles in 5 to 10 s at LOD1. The gallery serves its first view ready-made now; a build does not | `src/kinds/root-surface.ts` (1.1 s) and `hairCards` (1 s) are next; the skull's distance grid is about 1 s |
+| The npm package is 0.2 MB below its limit of 6 MB: about eight more assets. Leaving the whitespace out of `dist` saves 0.12 MB and no start-up time | `scripts/pack-budget.ts` |
 | Gate `backs` looks at the baked pose only; `recipes/_lib/swung.ts` can pose an asset as its clips do | `src/qa/backs.ts` |
-| `winged` keeps a crease of 16.5 cm at LOD0; `surface: 'scales'` creases at LOD0; a goblin-sized biped has three seams on its head; an ogre-sized one fails `balance` at LOD1 | `src/kinds/creature-defaults.test.ts` |
-| A pipe that is both slit and bent passes `inside-out` | `src/qa/inward.ts` |
+| `surface: 'scales'` creases at LOD0, `feathers` on a quadruped too: visible scales fold more than the gate's 12°, and smoothing them made them invisible | the crease gate would have to know relief; `src/kinds/creature-defaults.test.ts` |
+| Bipeds of 0.8 m and under fail on their `mouth_line` | `src/kinds/creature-head.ts` |
+| A four-legged animal's left and right legs stand parallel, because the kind mirrors them; the kind's far legs bunch a sole walker's rings in its foot, which only the recipes correct | a stance option; `src/kinds/creature-far-legs.ts`, `recipes/_lib/creature/limb-rings.ts` |
+| Hair of the heads has a grey outline, the elf's a dark one: lighting, not colour. The goblin's lip keeps a pale torn edge | roughness of `hair_locks` in `src/material/creature.ts` |
+| Critique scores of the assets this sweep changed are older than their pictures | the next blind judging round |
 | Far lacing of both signal gantries is half as dense since it is drawn from both sides | 6 triangles of 950 are free |
-| `rts_tank` is open under its fenders at LOD2, seen from straight below | needs 4 triangles, 0 are free |
-| The mass estimate takes 5 s of `king_cobra` and `eiffel_tower` each, a tenth of a second of most | `src/physics/meeting.ts` |
+| The mass estimate takes 3 to 5 s of `king_cobra` and `eiffel_tower` each, a tenth of a second of most. Boxes round runs of 64 triangles halved the cobra and slowed the tower and the oak by 10 % (15 % off in total, same numbers): not worth their 120 lines | the tower is 16,000 pairs of beams at 0.2 ms: only fewer pairs would help |
 | Corner cases of the bust helpers that no bust meets: a stitch follows the chord of a coarse curve, `openEdge` with step 0 never ends, a slit under 1 mm in the neckline drops skin, a hair cap's corner averages two cuts | the last review of #112 lists ten with numbers; `recipes/_lib/bust/drape/`, `recipes/_lib/face/` |
-| Small faults on far or broken views: the sill of `roadster_v10` runs 6 mm into its door at LOD1 and LOD2, a slate course of `rts_barracks_damaged` crosses the breach at LOD1, fallen roof pieces are open from below, the far Delver keeps the normals of its unedited thighs | `body/panels.ts`, `roof.ts`, `wreck.ts`, `rts_worker.ts` |
-| Two nested wheels that are both off their axis get a `fix:` each, and following both moves the inner one twice | `src/qa/spin-centre.ts` |
 | `t3d shot`, `hero` and `icon` write beside a build without its lock: a build in a container that shares the folder takes their drafts for a dead process's, and they stop with ENOENT | `src/cli/render-cmds.ts`, `src/cli/icon-cmd.ts` |
 | A sheet with a changed byte still counts against the cap of the sheet store | `prune` in `src/cli/sheet-store.ts` |
-| Unknown names in `face.ears` and `surface` of the creature kind are accepted in silence | `src/kinds/creature-check.ts` |
 
 ## Done when
 - `bun run t3d review` warns on no asset, or the part says why it is one sheet.

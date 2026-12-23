@@ -29,6 +29,7 @@ import {
   place,
   planar,
   prism,
+  type Rng,
   symmetric,
   text,
   type Vec2,
@@ -45,6 +46,7 @@ import {
 } from '../_lib/finish/finish.ts';
 import { enamelOn, HULL_ENAMEL_FAR } from '../_lib/hull/enamel.ts';
 import { HULL_RAINED } from '../_lib/hull/rained.ts';
+import { drive, escapeHatch, heads, type Joint, lap, run, type Skin } from './plating.ts';
 
 // ── palette: gunmetal two-tone, dark belly, orange accent, yellow/black hazard ──────────────────
 const HULL = hex('#636b71');
@@ -57,7 +59,10 @@ const METAL = hex('#555a60');
 const ACCENT = hex('#c8641c');
 const HAZARD = hex('#d9a421');
 const BLACK = hex('#17181a');
-const GLASS = hex('#3f7598');
+/** Portholes: armoured glass over an unlit cabin, nearly as dark as the canopy. */
+const GLASS = hex('#24404f');
+/** Where dirty water dried on the hull. */
+const STAIN = hex('#3b4043');
 const GLOW = hex('#6fd2ff');
 const INTERIOR = hex('#4a5157');
 /** Canopy glazing: smoked blue, darker than the lit portholes. */
@@ -129,6 +134,8 @@ function noseStations(sub: number): Station[] {
   return out;
 }
 const CABIN_END = -4.3;
+/** Middle of the first porthole; one a metre, each half way between two frames or their halves. */
+const PORT_X = 3.45;
 const WALL = 0.08;
 const BOOM: readonly Station[] = [
   { x: -4.3, zb: 3.45, zw: 3.8, zt: 4.3, hw: 1.7 },
@@ -187,6 +194,25 @@ function skinY(z: number): number {
   if (!w || !t || z <= w[1]) return CABIN.hw;
   return w[0] + ((t[0] - w[0]) * (z - w[1])) / (t[1] - w[1]);
 }
+
+/** The skin between a run of stations, nose to tail: a point of face `k` at `x`, `t` of the way
+ *  from the section's point k to its next. On the two triangles `loft` splits a face into (from its
+ *  fore k to its aft k + 1), so whatever is laid on a twisted nose panel lies on it. */
+const skinOf =
+  (stations: readonly Station[]): Skin =>
+  (k, x, t) => {
+    const i = stations.findIndex((s) => s.x <= x);
+    const aft = stations[i < 0 ? stations.length - 1 : i] ?? CABIN;
+    const fore = stations[Math.max(0, (i < 0 ? stations.length : i) - 1)] ?? aft;
+    const v = fore.x > aft.x ? Math.min(1, (fore.x - x) / (fore.x - aft.x)) : 1;
+    const [a, b] = [ringOf(aft), ringOf(fore)];
+    const at = (n: 1 | 2): number => {
+      const [a0 = 0, a1 = 0] = [a[k]?.[n], a[(k + 1) % 10]?.[n]];
+      const [f0 = 0, f1 = 0] = [b[k]?.[n], b[(k + 1) % 10]?.[n]];
+      return t >= v ? f0 + t * (f1 - f0) + v * (a1 - f1) : f0 + v * (a0 - f0) + t * (a1 - a0);
+    };
+    return [x, at(1), at(2)];
+  };
 
 /** Lofted closed shell, weighted-normal shaded so every panel reads flat and crisp. */
 function shell(rings: readonly (readonly Vec3[])[], color: (p: Vec3) => Vec3, hard = 25): Mesh {
@@ -367,6 +393,92 @@ const scorched = (m: Mesh): Mesh =>
 const tailScorch = (m: Mesh): Mesh =>
   tint(m, (p, c) => toward(c, SOOT, 0.8 * (1 - smooth(BOOM_END, BOOM_END + 1.3, p[0]))));
 
+/** Sheets, fasteners, the escape hatch and the runs of dirty water on the hull (LOD0). */
+function plating(rng: Rng, nose: readonly Station[]): Mesh[] {
+  const hull = skinOf(nose);
+  const boom = skinOf(BOOM);
+  const frames = [5.0, 2.95, 0.95, -0.95, -2.95];
+  // Joints already drawn as seams at the frames: heads only.
+  const ribs: Joint[] = [
+    ...frames.flatMap((x) => [2, 3, 5, 6].map((k): Joint => ({ k, from: [x, 0], to: [x, 1] }))),
+    ...[5.45, -4.2].flatMap((x) =>
+      [1, 2, 3, 5, 6, 7].map((k): Joint => ({ k, from: [x, 0], to: [x, 1] })),
+    ),
+    ...[5.45, 5.0].map((x): Joint => ({ k: 4, from: [x, 0], to: [x, 1] })),
+  ];
+  // Laps along the hull: over the portholes, and half way up the flank ahead of the sponsons, run
+  // out to the windscreen. On the boom one lap a side and a frame between its stations.
+  const sheets: Joint[] = [];
+  const stops = [5.6, ...nose.map((s) => s.x).filter((x) => x > 5.6 && x < 7.01)].sort(
+    (a, b) => a - b,
+  );
+  for (const [k, up] of [
+    [1, 0.42],
+    [7, 0.58],
+  ] as const) {
+    sheets.push({ k, from: [5.6, up], to: [k === 1 ? 4.9 : 5.42, up] });
+    for (let i = 1; i < stops.length; i++) {
+      const [fore = 0, aft = 0] = [stops[i], stops[i - 1]];
+      // In two pieces, one on each triangle of the panel.
+      const fold = fore - up * (fore - aft);
+      sheets.push({ k, from: [fore, up], to: [fold, up] }, { k, from: [fold, up], to: [aft, up] });
+    }
+  }
+  for (const [k, up] of [
+    [2, 0.8],
+    [6, 0.2],
+  ] as const)
+    sheets.push({ k, from: [k === 2 ? 5.45 : 4.1, up], to: [-4.2, up] });
+  const aft: Joint[] = [-5.4, -6.4, -8.2].flatMap((x) =>
+    [2, 3, 4, 5, 6].map((k): Joint => ({ k, from: [x, 0], to: [x, 1] })),
+  );
+  const out: Mesh[] = [
+    ...sheets.map((j) => lap(hull, j, SEAM)),
+    ...aft.map((j) => lap(boom, j, SEAM)),
+    drive(
+      [
+        ...ribs.flatMap((j) => heads(hull, j, [-0.055, 0.055], 0.15)),
+        ...sheets.flatMap((j) => heads(hull, j, [0.05], 0.15)),
+        ...aft.flatMap((j) => heads(boom, j, [-0.055], 0.15)),
+      ],
+      PANEL,
+    ),
+    escapeHatch(
+      { x: [4.0, 4.85], z: [1.78, 2.56], y: -CABIN.hw },
+      { joint: SEAM, mark: HAZARD, flap: METAL },
+    ),
+  ];
+  // Dirty water: off the roof boxes ahead of the wing, down the tumblehome, and from the sills of
+  // the portholes. Nothing runs where nothing collects it.
+  for (const [chamfer, side] of [
+    [3, 2],
+    [5, 6],
+  ] as const) {
+    const top = side === 2 ? 1 : 0;
+    for (const x of [5.2, 4.4, 3.6, -2.7, -3.1, -3.5, -3.9])
+      for (const dx of [-0.17, 0.12]) {
+        const at = x + dx + rng.range(-0.05, 0.05);
+        out.push(
+          run(hull, rng, { k: chamfer, x: at, t: 0.5, length: 0.4 }, STAIN),
+          // Short of the portholes, which start 2 m aft of the bulkhead.
+          run(hull, rng, { k: side, x: at, t: top, length: x > 4 ? 0.75 : 0.42 }, STAIN),
+        );
+      }
+    for (let i = 0; i < 8; i++)
+      for (const dx of [-0.17, 0.17])
+        if (rng.next() < 0.6)
+          out.push(
+            run(
+              hull,
+              rng,
+              { k: side, x: PORT_X - i + dx, t: side === 2 ? 0.26 : 0.74, length: 0.3 },
+              STAIN,
+            ),
+          );
+  }
+  return out;
+}
+
 const bevelled = (size: Vec3, color: Vec3, bevel: number, at: Vec3 = [0, 0, 0]): Mesh =>
   box({ size, color, at, bevel: bevel > 0 && bevel < Math.min(...size) / 2 ? bevel : 0 });
 
@@ -482,7 +594,7 @@ export const dropship = defineAsset({
       { label: 'ramp width', axis: 'y', value: 2.8, parts: ['ramp'], source: 'design spec' },
     ],
   },
-  // Measured 22.3k / 6.8k / 2.08k (faired nose, hazard rings and hull number at every LOD). LOD0 pays
+  // Measured 25.4k / 6.8k / 2.09k (faired nose, hazard rings and hull number at every LOD). LOD0 pays
   // 3k of them for plates cut where the paint's 1.6 m bands end, so that it stays at true scale; the
   // aircraft class allows 200k. The far enamel needs no cuts.
   // A hollow airframe: 6 mm mean skin and structure in aluminium, 15 t (a V-22 is 15 t empty).
@@ -940,8 +1052,8 @@ export const dropship = defineAsset({
       plate(0.95, -0.95, 3, HULL_LIGHT);
       plate(-0.95, -2.95, 4, HULL);
       // Ahead of the first porthole the tumblehome plates are older, darker stock.
-      plate(5.0, 3.45, 6, PANEL);
-      plate(5.0, 3.45, 2, PANEL);
+      plate(5.0, 3.75, 6, PANEL);
+      plate(5.0, 3.75, 2, PANEL);
       for (let j = 3 * noseSub; j < 4 * noseSub; j++)
         for (const k of [1, 7]) {
           const [r0, r1] = [rings[j] ?? [], rings[j + 1] ?? []];
@@ -953,7 +1065,8 @@ export const dropship = defineAsset({
       const z1 = 3.47;
       for (const s of [-1, 1])
         for (let i = 0; i < 8; i++) {
-          const x = 3.2 - i * 0.95;
+          // Fore edge to port, aft edge to starboard: the window itself is the same on both sides.
+          const x = PORT_X - i + s * 0.17;
           const w = 0.34 * s;
           const P = (px: number, z: number): Vec3 => [px, s * skinY(z), z];
           detail.push(quad(P(x, z0), P(x - w, z0), P(x - w, z1), P(x, z1), GLASS, 2 * DECAL));
@@ -969,13 +1082,42 @@ export const dropship = defineAsset({
             );
         }
       // Crew door (+Y, port), forward of the sponson: frame, window, handle.
-      detail.push(bevelled([1.15, 0.04, 2.0], PANEL, 0.012, [4.75, CABIN.hw + 0.02, 1.55]));
+      const leaf = [CABIN.zw, 3.55].map((z): Vec2 => [skinY(z), z]);
+      detail.push(
+        place(
+          prism({
+            plane: 'yz',
+            depth: 1.15,
+            // Bent with the hull at the waist: a flat slab stood 16 cm off it at the head.
+            profile: [
+              [CABIN.hw - 0.01, 1.55],
+              [CABIN.hw + 0.04, 1.55],
+              ...leaf.map(([y, z]): Vec2 => [y + 0.04, z]),
+              ...leaf.map(([y, z]): Vec2 => [y - 0.01, z]).reverse(),
+            ],
+            color: PANEL,
+          }),
+          { at: [4.75, 0, 0] },
+        ),
+      );
       if (lod === 0) {
         detail.push(bevelled([0.5, 0.03, 0.4], GLASS, 0, [4.75, CABIN.hw + 0.045, 2.95 - 0.6]));
         detail.push(bevelled([0.3, 0.06, 0.07], METAL, 0, [4.4, CABIN.hw + 0.05, 2.2]));
         detail.push(
           hazard([5.3, CABIN.hw + 0.04, 1.6], [4.2, CABIN.hw + 0.04, 1.6], [0, 0, 0.12], 8),
         );
+        // Hinges on the door's fore edge.
+        for (const z of [1.8, 2.6])
+          detail.push(
+            cylinder({
+              radius: 0.035,
+              length: 0.22,
+              segments: 8,
+              color: METAL,
+              at: [5.335, CABIN.hw + 0.03, z],
+            }),
+          );
+        detail.push(...plating(rng.fork('plating'), nose));
         // Nose sensor turret and pitot probes.
         detail.push(
           lathe({
@@ -1033,6 +1175,21 @@ export const dropship = defineAsset({
           }
       }
       solid('hull_detail', merge(detail));
+    }
+
+    if (lod === 2) {
+      // Far: the first two portholes ahead of the wing and the orange stripe, one strip a side.
+      const far: Mesh[] = [];
+      for (const s of [-1, 1]) {
+        const P = (x: number, z: number): Vec3 => [x, s * skinY(z), z];
+        const flat = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, color: Vec3): Mesh =>
+          quadOut(a, b, c, d, color, [0, 0, 2.8], 2 * DECAL);
+        for (const x of [PORT_X - 0.17, PORT_X - 1.17])
+          far.push(flat(P(x, 3.1), P(x + 0.34, 3.1), P(x + 0.34, 3.5), P(x, 3.5), CANOPY_FAR));
+        const y = s * SPONSON.y1;
+        far.push(flat([-2.9, y, 2.38], [2.9, y, 2.38], [2.9, y, 2.5], [-2.9, y, 2.5], ACCENT));
+      }
+      solid('hull_detail', merge(far));
     }
 
     // ── cabin interior: deck, wall panels, troop seats, lamp ──────────────────────────────────

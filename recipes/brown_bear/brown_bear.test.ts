@@ -3,7 +3,8 @@
 // and the plantigrade gait: before gait-swing knew a sole from a paw, the fore sole sank 17 cm.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, creaturePlan, dmath, gaitFindings, type Vec3 } from '@developerz.ai/ts23d';
+import { creaturePlan, dmath, gaitFindings, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { clawRoots } from '../_lib/creature/claw-fixtures.ts';
 import { cover, farLocks, onLeg, standing, waistOf } from '../_lib/creature/coat-fixtures.ts';
 import { BEAR, brown_bear, MASS_CONFLICTS, REAL, WIKIDATA_MASS } from './brown_bear.ts';
@@ -30,7 +31,7 @@ describe('Eurasian brown bear from the wolf family (Wikipedia: Brown bear; Wikid
   it(
     'walks, trots and gallops without the sole sinking or sliding (plantigrade swing)',
     () => {
-      const c = compile(brown_bear, { lod: 2 });
+      const c = compiled(brown_bear, 2);
       expect(c.clips?.map((k) => k.name)).toContain('walk');
       expect(gaitFindings(c)).toEqual([]);
     },
@@ -43,7 +44,7 @@ describe('the bear’s ears', () => {
   it(
     'stand off the skull’s upper corners as round shells, wider apart than the crown between them',
     () => {
-      const head = compile(brown_bear, { lod: 1 }).parts.find((p) => p.name === 'head')?.mesh;
+      const head = compiled(brown_bear, 1).parts.find((p) => p.name === 'head')?.mesh;
       const h = bones.head;
       const P = head?.positions ?? new Float32Array();
       // Head part frame: pitched about the atlas; back to head-local heights.

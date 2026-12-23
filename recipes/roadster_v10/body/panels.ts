@@ -347,7 +347,8 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
   const aRf = X_RA + ARCH_R;
   const sill = region(
     S,
-    { s0: aRf, s1: X_FA - ARCH_F, lo: () => U.lower, hi: () => U_MAX, g: { lo: seam } },
+    // The door opens over it: a true shut line at every LOD, on the rows the two share.
+    { s0: aRf, s1: X_FA - ARCH_F, lo: () => U.lower, hi: () => U_MAX, g: { lo: GAP } },
     q,
   );
   // Shut line to the trunk lid only; the deck and the quarter are one welded skin.

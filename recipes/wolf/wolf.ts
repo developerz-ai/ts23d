@@ -5,13 +5,18 @@
 // the kind's job. The spec (the dossier as data) is recipes/_lib/creature/wolf-spec.ts, shared with
 // the fox and the bear; the season outdoors is wild.ts.
 
-import { CREATURE_MATERIALS, defineMaterial } from '@developerz.ai/ts23d';
+import { CREATURE_MATERIALS, type CreatureSpec, defineMaterial } from '@developerz.ai/ts23d';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
-import { WOLF_REAL as REAL, WOLF } from '../_lib/creature/wolf-spec.ts';
+import { WOLF as FAMILY, WOLF_REAL as REAL } from '../_lib/creature/wolf-spec.ts';
 import { WOLF_WILD } from './wild.ts';
 
-export { REAL, WOLF, WOLF_WILD };
+/** The family's skeleton, this one with its hocks a hand behind the hips: with the cannons under them
+ *  (the 0.04 the fox and the bear stand on) the four legs were four posts, and the wolf stood like a toy.
+ *  The forelegs carry 62 % that way, inside a dog's 55–66 %. */
+export const WOLF: CreatureSpec = { ...FAMILY, build: { ...FAMILY.build, heel: 0.1 } };
+
+export { REAL, WOLF_WILD };
 
 // D24: a neutral-albedo fur strip, so the grizzled grey/ochre vertex colour is not muddied.
 const FUR = defineMaterial(CREATURE_MATERIALS.fur_neutral);
@@ -36,7 +41,7 @@ export const wolf = defineWildCreature(
     // × 0.75): a head of 1 000 triangles keeps its wedge and ears at the switch.
     options: {
       strip: FUR,
-      cells: { body: [1.6, 1.05, 0.84], head: [1.3, 1, 1] },
+      cells: { body: [1.6, 1.07, 0.84], head: [1.3, 1, 1] },
       // Elbow point, carpal pad, patella, the hock's point and Achilles cord, split toes: a lean
       // runner's legs show their bones through the short leg coat (1 × read as smooth tubes).
       body: limbMarks({ bone: 1.2, hollow: 1, toes: 1.4, waist: 1 }),

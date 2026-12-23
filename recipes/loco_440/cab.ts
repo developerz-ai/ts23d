@@ -4,24 +4,30 @@
 
 import {
   type BuildContext,
+  box,
   dmath,
   type Mesh,
   merge,
   prism,
   text,
+  tiled,
   translate,
   type Vec2,
 } from '@developerz.ai/ts23d';
 import {
+  BLUE,
   BOILER_Z,
+  blended,
   bx,
   DECK_Z,
   F,
   type Finish,
+  farPanel,
   type Layout,
   LETTERS,
   lath,
   pipe,
+  RED,
   SIDES,
 } from './shared.ts';
 
@@ -69,7 +75,29 @@ export function buildCab(ctx: BuildContext, L: Layout, name: string): void {
   const arcR = (ar1 - ar0) / 2;
 
   if (lod === 2) {
-    m.push(bx(xf, xr, -W / 2, W / 2, z, z + H, F.blue));
+    // Far: a box under the roof, its back the dark of the open cab. On each side the red-framed
+    // openings, dark inside, and a red bar with the area of the name panel's border, a quad each.
+    m.push(
+      box({
+        size: [len, W, H],
+        at: [(xf + xr) / 2, 0, z],
+        ...F.blue,
+        omit: ['back', 'top'],
+      }),
+      tiled({
+        origin: [xr, W / 2, z],
+        u: [0, -W, 0],
+        v: [0, 0, H],
+        ...blended(F.black, BLUE, 0.15),
+        vMetres: 4,
+      }),
+    );
+    const px = (xf + xr) / 2;
+    for (const [, s] of SIDES)
+      m.push(
+        farPanel([ar0, fw1], [z + SILL, z + LINTEL], W / 2 + 0.006, s, blended(F.black, RED, 0.3)),
+        farPanel([px - 0.85, px + 0.85], [z + 0.45, z + 0.67], W / 2 + 0.006, s, F.red),
+      );
   } else {
     for (const [, s] of SIDES) {
       const y = s * (W / 2 - T / 2);

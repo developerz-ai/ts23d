@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CustomStripId,
-  compile,
   createRng,
   DEFAULT_SHEET,
   dmath,
@@ -14,13 +13,14 @@ import {
   stripRect,
   valueNoise,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { palm } from '../../palm/palm.ts';
 import { STRIP_INSET } from '../terrain/strip-inset.ts';
 import { type Floor, floorPatch, groundStrip } from './floor.ts';
 import { openEdges } from './joint.ts';
 
 const SIZE = 2048;
-const sheet = sheetFor(compile(palm, { lod: 0 }), { ...DEFAULT_SHEET, size: SIZE });
+const sheet = sheetFor(compiled(palm, 0), { ...DEFAULT_SHEET, size: SIZE });
 
 /** Mean brightness step per metre along the strip and across it, and the mean roughness. */
 function grain(strip: StripId, band: number): { ratio: number; roughness: number } {

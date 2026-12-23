@@ -11,6 +11,7 @@ import { EFFECTIVE_DENSITY } from './biology.ts';
 import { bodyMesh } from './body.ts';
 import { EAR, earMesh } from './ears.ts';
 import { eyeMesh } from './eyes.ts';
+import { likeNear } from './far-match.ts';
 import { coat, HAIR, ruffCards, whiskerMesh, worn } from './field.ts';
 import { headMeshes } from './head.ts';
 import { jawMesh } from './jaw.ts';
@@ -170,17 +171,17 @@ export const amur_tiger = defineAsset({
   build(ctx) {
     const lod = ctx.lod;
     const far = lod === 2;
-    const body = worn(bodyMesh(lod), [0, 0, 0], far, 'body');
+    const body = likeNear(worn(bodyMesh(lod), [0, 0, 0], far, 'body'), lod);
     ctx.part('body', body, { finish: 'coat' });
     const fur = coat(body, lod, ctx.rng.fork('coat'));
     if (fur) ctx.part('fur', fur, { surface: 'cutout', ...HAIR });
     if (lod !== 2) ctx.part('claws', worn(clawMesh(lod)), { connect: { as: 'grown', to: 'body' } });
-    ctx.part('tail', worn(tailMesh(lod), TAIL_PIVOT, far), {
+    ctx.part('tail', likeNear(worn(tailMesh(lod), TAIL_PIVOT, far), lod, TAIL_PIVOT, true), {
       at: TAIL_PIVOT,
       motion: { kind: 'sway', axis: [0, 0, 1], degrees: 6, hz: 0.2 },
       clearOf: ['body'],
     });
-    const head = worn(headMeshes(lod).mesh, HEAD_PIVOT, far, 'head');
+    const head = likeNear(worn(headMeshes(lod).mesh, HEAD_PIVOT, far, 'head'), lod, HEAD_PIVOT);
     ctx.part('head', head, { at: HEAD_PIVOT, finish: 'coat' });
     const ruff = ruffCards(head, lod, ctx.rng.fork('ruff'));
     if (ruff) ctx.part('head_fur', ruff, { at: HEAD_PIVOT, surface: 'cutout', ...HAIR });
@@ -193,7 +194,7 @@ export const amur_tiger = defineAsset({
         ...HAIR,
       });
     const hinge = headToWorld(HEAD.hinge);
-    ctx.part('jaw', jawMesh(lod), {
+    ctx.part('jaw', likeNear(jawMesh(lod), lod, hinge), {
       at: hinge,
       motion: { kind: 'sway', axis: [0, 1, 0], degrees: 6, hz: 0.3, oneWay: true },
       clearOf: ['head', 'body'],

@@ -4,20 +4,14 @@
 // Heavy (LOD0 compiles): `bun test recipes/amur_tiger`.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  dmath,
-  massProperties,
-  triBvh,
-  type Vec3,
-  worldMeshes,
-} from '@developerz.ai/ts23d';
+import { dmath, massProperties, triBvh, type Vec3, worldMeshes } from '@developerz.ai/ts23d';
 import {
   assertCentreOfMassInside,
   assertLodSilhouette,
   assertSymmetric,
   assertTouches,
   assertUprightOnGround,
+  compiled,
 } from '@developerz.ai/ts23d/testing';
 import { cover, farLocks, onLeg, standing } from '../_lib/creature/coat-fixtures.ts';
 import { v3 } from '../_lib/creature/curve.ts';
@@ -35,9 +29,9 @@ import {
 import { bodyField, hideMesh } from './body.ts';
 import { gazeYaw } from './eyes.ts';
 import { EYE } from './face.ts';
-import { farStripes } from './far-stripes.ts';
+import { legsLowpoly } from './far-legs.ts';
+import { DOWN, farStripes } from './far-stripes.ts';
 import { headMeshes } from './head.ts';
-import { legsLowpoly } from './legs.ts';
 import { foreToes, hindToes } from './paws.ts';
 import { HEAD, REAL } from './skeleton.ts';
 import { farStripeLines } from './stripes.ts';
@@ -75,7 +69,7 @@ describe('the far coat', () => {
   const hide = hideMesh(2);
 
   it('carries narrow stripes on both sides: over ten a side, none wider than 9 cm', () => {
-    const lines = farStripeLines(5);
+    const lines = farStripeLines(DOWN);
     for (const side of [1, -1]) {
       const mine = lines.filter((l) => l.side === side);
       expect(mine.length).toBeGreaterThan(10);
@@ -173,7 +167,7 @@ describe('real numbers', () => {
   });
 
   it('the coat shell assumption holds: measured surface ÷ volume within 10% of AREA_PER_VOLUME', () => {
-    const a = compile(amur_tiger, { lod: 1 });
+    const a = compiled(amur_tiger, 1);
     let area = 0;
     // The skin: strand cards and whiskers are hair on it, not coat surface.
     const hair = new Set(['fur', 'head_fur', 'whiskers']);
@@ -201,7 +195,7 @@ describe('real numbers', () => {
   });
 
   it('the compiled mass (QA mass gate inputs) is within the declared ±25% of 243 kg', () => {
-    const m = massProperties(compile(amur_tiger, { lod: 1 })).computedMass;
+    const m = massProperties(compiled(amur_tiger, 1)).computedMass;
     within(m, REAL.mass, 0.25);
   });
 
@@ -311,7 +305,7 @@ describe('LOD and symmetry', () => {
   it(
     'the form mirrors left/right within 5 mm, but the stripes do not',
     () => {
-      const a = compile(amur_tiger, { lod: 1 });
+      const a = compiled(amur_tiger, 1);
       assertSymmetric(a, 'y', 0.005, { parts: ['body', 'head', 'jaw'] });
       // Colour: compare each body vertex with its mirror twin (the sculpt grid is snapped
       // symmetric, so twins exist); real tigers' flanks differ, so many must differ.

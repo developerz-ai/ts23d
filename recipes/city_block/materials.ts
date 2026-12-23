@@ -91,8 +91,8 @@ export const STREET_ASPHALT = defineMaterial({
     albedo: tex
       .noise({ size: 0.7, octaves: 3, seed: 75 })
       .ramp([
-        [0.2, '#3b3a38'],
-        [0.8, '#53514d'],
+        [0.2, '#4c4a47'],
+        [0.8, '#66635e'],
       ])
       .mix('#242322', patches.smoothstep(0.55, 0.6).mul(0.45))
       .mix('#6a6761', patches.smoothstep(0.2, 0.15).mul(0.35))

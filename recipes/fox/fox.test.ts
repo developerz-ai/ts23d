@@ -5,7 +5,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
   type CreatureInfo,
-  compile,
   creaturePlan,
   dmath,
   gaitFindings,
@@ -13,7 +12,7 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
-import { assertUprightOnGround } from '@developerz.ai/ts23d/testing';
+import { assertUprightOnGround, compiled } from '@developerz.ai/ts23d/testing';
 import { clawRoots } from '../_lib/creature/claw-fixtures.ts';
 import { cover, farLocks, onLeg, standing, waistOf } from '../_lib/creature/coat-fixtures.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
@@ -39,9 +38,7 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
 
   it('carries the sourced 11 cm ear (the face override used to drop it to the kind’s 6 cm)', () => {
     // Measured on the built rig (ear bone: base → tip), not read back from the spec's ratio.
-    const ears = (compile(fox, { lod: 2 }).skeleton?.bones ?? []).filter((b) =>
-      /^ear_[lr]$/.test(b.name),
-    );
+    const ears = (compiled(fox, 2).skeleton?.bones ?? []).filter((b) => /^ear_[lr]$/.test(b.name));
     expect(ears.length).toBe(2);
     for (const e of ears)
       expect(Math.abs(dist(e.head, e.tail) - REAL.ear) / REAL.ear).toBeLessThan(0.02);
@@ -59,8 +56,8 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
   it(
     'weighs within ±30 % of 7.5 kg (volume × furred density), stands, and its gaits do not slide',
     () => {
-      const c = compile(fox, { lod: 2 });
-      const m = massProperties(compile(fox, { lod: 1 })).mass;
+      const c = compiled(fox, 2);
+      const m = massProperties(compiled(fox, 1)).mass;
       expect(m).toBeGreaterThan(REAL.mass * 0.7);
       expect(m).toBeLessThan(REAL.mass * 1.3);
       expect(gaitFindings(c)).toEqual([]);
@@ -85,7 +82,7 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
           },
         },
       );
-      compile(spy, { lod: 2 });
+      compiled(spy, 2);
       const got = seen[0];
       if (!got) throw new Error('base paint never built');
       const paint = FOX_WILD.base?.(got);
@@ -114,7 +111,7 @@ function flecks(
   asset: Asset,
 ): Record<'topline' | 'ears' | 'brush', { white: number; seen: number }> {
   const { bones } = creaturePlan(FOX);
-  const a = compile(asset, { lod: 1 });
+  const a = compiled(asset, 1);
   const ears = (a.skeleton?.bones ?? []).filter((b) => /^ear_[lr]$/.test(b.name));
   const root = bones.tailRoot[0];
   const end = bones.tail.at(-1)?.at[0] ?? root;

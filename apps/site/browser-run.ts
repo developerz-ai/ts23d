@@ -142,7 +142,13 @@ interface Line {
  */
 export async function compileInBrowser(
   asked: readonly Asked[],
-  o: { readonly node: string | null; readonly deadline: number; readonly recipes?: string },
+  o: {
+    readonly node: string | null;
+    readonly deadline: number;
+    readonly recipes?: string;
+    /** Where to keep what the page would get for a request: a path without its ending. */
+    readonly keep?: (request: BuildRequest) => string | undefined;
+  },
 ): Promise<BrowserRun> {
   const recipes = resolve(o.recipes ?? RECIPES);
   const asks = asked.flatMap((a) => asksOf(a, recipes));
@@ -164,7 +170,8 @@ export async function compileInBrowser(
       ],
     });
     const list = join(out, 'requests.json');
-    await writeFile(list, JSON.stringify(asks.map((a) => a.request)));
+    const wanted = asks.map(({ request }) => ({ request, keep: o.keep?.(request) }));
+    await writeFile(list, JSON.stringify(wanted));
     const answered = join(out, 'answers.jsonl');
     await writeFile(answered, '');
     const run = o.node

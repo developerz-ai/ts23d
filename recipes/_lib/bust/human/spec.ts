@@ -93,8 +93,8 @@ export const EYE: EyeSpec = {
   // touches its bottom (a 9.6 mm fissure, Farkas: 9–11 mm); at 25 % / 12 % the eyes read small
   // and sleepy (D570). Lid margin 2.6 mm thick: what the face's finest cell (1.65 mm) holds.
   iris: 0.00585,
-  upper: 0.16,
-  lower: 0.02,
+  upper: 0.21,
+  lower: 0.05,
   lid: 0.0026,
   tilt: 2,
   colours: { sclera: C.sclera, iris: C.iris, pupil: C.pupil, wet: C.wet, caruncle: C.caruncle },
@@ -107,8 +107,10 @@ export const STRUCTURE: Structure = {
   orbit: 0.4,
   depth: 1,
   rim: 0.036,
-  cheek: 0.008,
-  hollow: 0.004,
+  // (The shared strokes raise the arch already: at 8 mm and with the cheek cut in under it the two
+  // bones left a trench between them that read as dirt.)
+  cheek: 0.006,
+  hollow: 0,
   lash: hex('#2a1810'),
   lid: hex('#c88e6a'),
 };

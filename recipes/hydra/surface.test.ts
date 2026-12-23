@@ -4,19 +4,19 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CompiledAsset,
-  compile,
   DEFAULT_SHEET,
   dmath,
   type StripId,
   sheetFor,
   stripRect,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { HYDRA_PLAN, hydra } from './hydra.ts';
 import { KERATIN, SCALES } from './material.ts';
 import { NECK_IDS, neckRoot } from './necks.ts';
 import { chestAngle, mudAt } from './skin.ts';
 
-const lod0: CompiledAsset = compile(hydra, { lod: 0 });
+const lod0: CompiledAsset = compiled(hydra, 0);
 const chain = (id: string) => {
   const c = HYDRA_PLAN.chains.find((x) => x.id === id);
   if (!c) throw new Error(`no chain ${id}`);

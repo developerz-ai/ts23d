@@ -4,10 +4,13 @@
 
 import {
   type BuildContext,
+  box,
   grime,
   type Mesh,
   merge,
   prism,
+  scale,
+  tiled,
   translate,
   type Vec2,
 } from '@developerz.ai/ts23d';
@@ -82,8 +85,8 @@ export function buildTrack(ctx: BuildContext, L: Layout): void {
       }
     }
   } else {
-    // Far: the ballast bed with the tie course lying in it, creosote-dark between rusty rails
-    // (one pale slab read as a white plank).
+    // Far: the ballast bed with the tie course lying in it, one slab in the colour of ties and the
+    // gravel between them (bare gravel read as a white plank, ties alone as a black one).
     m.push(
       translate(
         prism({
@@ -99,7 +102,13 @@ export function buildTrack(ctx: BuildContext, L: Layout): void {
         }),
         [(x0 + x1) / 2, 0, 0],
       ),
-      bx(x0, x1, -1.2, 1.2, 0.08, TIE_H, { ...F.ties, color: [0.42, 0.36, 0.3] }),
+      box({
+        size: [len, 2.4, TIE_H - 0.08],
+        at: [(x0 + x1) / 2, 0, 0.08],
+        strip: F.ballast.strip,
+        color: scale(F.ballast.color, 0.86),
+        omit: ['bottom'],
+      }),
     );
   }
   ctx.part('track_ties', grime(merge(m), { ground: 0.2, groundStrength: 0.3 }), {
@@ -135,19 +144,25 @@ export function buildTrack(ctx: BuildContext, L: Layout): void {
         TIE_H,
       ]),
     ];
-    // Polished running band on the railhead.
-    if (lod === 0)
-      rail.push(
-        bx(
-          x0,
-          x1,
-          s * RAIL_Y - 0.025,
-          s * RAIL_Y + 0.025,
-          TIE_H + RAIL_H,
-          TIE_H + RAIL_H + 0.001,
-          F.steel,
-        ),
-      );
+    // Polished running band on the railhead: a rail without it is rust from end to end.
+    rail.push(
+      lod === 0
+        ? bx(
+            x0,
+            x1,
+            s * RAIL_Y - 0.025,
+            s * RAIL_Y + 0.025,
+            TIE_H + RAIL_H,
+            TIE_H + RAIL_H + 0.001,
+            F.steel,
+          )
+        : tiled({
+            origin: [x0, s * RAIL_Y - 0.025, TIE_H + RAIL_H + 0.001],
+            u: [len, 0, 0],
+            v: [0, 0.05, 0],
+            ...F.steel,
+          }),
+    );
     ctx.part(`track_rail_${side}`, merge(rail), { parent: 'track' });
   }
 }

@@ -31,6 +31,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
 import { HULL_ENAMEL } from '../_lib/hull/enamel.ts';
+import { facePainted } from '../_lib/surface/face-paint.ts';
 import { type Bleed, footWear, rustBleeds, type Shade, shade, steelWear } from './wear.ts';
 
 const FT = 0.3048;
@@ -204,20 +205,33 @@ function arm(kind: 'home' | 'distant', lod: Lod): { blade: Mesh; spectacle: Mesh
           [end, 0.12],
           [BLADE_0, 0.11],
         ];
+  const plate = place(prism({ profile, depth: 0.02, plane: 'yz', color: red, strip: 'iron' }), {
+    at: [ARM_X + 0.03, 0, 0],
+  });
+  // Far, the plate itself is white behind: red on both sides, every arm changed colour from the rear.
   const blade: Mesh[] = [
-    place(prism({ profile, depth: 0.02, plane: 'yz', color: red, strip: 'iron' }), {
-      at: [ARM_X + 0.03, 0, 0],
-    }),
+    lod === 2
+      ? facePainted(plate, (_t, [v]) => ((plate.normals[v * 3] ?? 0) < -0.5 ? white : undefined))
+      : plate,
   ];
-  if (lod < 2) {
-    // White band 0.25 m from the end (front face only), black-and-white back.
-    const b0 = end - (kind === 'home' ? 0.42 : 0.55);
-    blade.push(box({ size: [0.004, 0.12, 0.2], at: [ARM_X + 0.042, b0, -0.1], color: white }));
+  // White band 0.25 m from the end (front face only), black-and-white back.
+  const b0 = end - (kind === 'home' ? 0.42 : 0.55);
+  if (lod === 2)
     blade.push(
       box({
-        size: [0.004, BLADE_L, 0.2],
-        at: [ARM_X + 0.018, BLADE_0 + BLADE_L / 2, -0.1],
+        size: [0.01, 0.12, 0.2],
+        at: [ARM_X + 0.045, b0, -0.1],
         color: white,
+        omit: ['back', 'left', 'right', 'top', 'bottom'],
+      }),
+    );
+  if (lod < 2) {
+    blade.push(box({ size: [0.004, 0.12, 0.2], at: [ARM_X + 0.042, b0, -0.1], color: white }));
+    // The back is the blade's own shape, a little lower: a plain plate filled the distant arm's notch.
+    const back = profile.map(([y, z]): Vec2 => [y, z * 0.92]);
+    blade.push(
+      place(prism({ profile: back, depth: 0.004, plane: 'yz', color: white }), {
+        at: [ARM_X + 0.018, 0, 0],
       }),
     );
   }
@@ -614,12 +628,26 @@ const bridge = defineFamily({
           }),
         );
     }
-    if (lod === 2)
+    if (lod === 2) {
+      // The tread path is a bare face far off, paid for with the feet of the two rail posts.
+      deck.push(
+        box({
+          size: [0.38, 2 * hs + 0.2, 0.012],
+          at: [0.06, 0, DECK_Z],
+          color: hex('#efe6d6'),
+          strip: 'wood_weathered',
+          omit: ['bottom', 'front', 'back', 'left', 'right'],
+        }),
+      );
       for (const y of [-hs, hs])
         deck.push(
-          box({ size: [0.05, 0.05, 1.02], at: [-GIRDER_W / 2 - 0.02, y, DECK_Z], color: galv }),
+          box({
+            size: [0.05, 0.05, 1.02],
+            at: [-GIRDER_W / 2 - 0.02, y, DECK_Z],
+            color: galv,
+            omit: ['bottom'],
+          }),
         );
-    if (lod === 2)
       deck.push(
         box({
           size: [0.05, 2 * hs, 0.05],
@@ -627,6 +655,7 @@ const bridge = defineFamily({
           color: galv,
         }),
       );
+    }
     if (lod < 2) {
       const railX = -GIRDER_W / 2 - 0.02;
       deck.push(

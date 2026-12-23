@@ -11,7 +11,7 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
-import { ALL_LODS, assertQaPass } from '@developerz.ai/ts23d/testing';
+import { ALL_LODS, assertQaPass, compiled } from '@developerz.ai/ts23d/testing';
 import { boardsAt, texelAcross } from '../_lib/wood/grain.ts';
 import { joint_demo, jointDemo } from './joint_demo.ts';
 import { X } from './links.ts';
@@ -51,12 +51,12 @@ describe('joint_demo', () => {
   it('stands on three boards, not on a slab with a floor printed on it', () => {
     const slab = box({ size: [0.84, 0.27, 0.06], color: [1, 1, 1] });
     expect(boardsAt(slab, 0.06)).toHaveLength(1);
-    const base = compile(joint_demo, { lod: 0 }).parts.find((p) => p.name === 'stand_base')?.mesh;
+    const base = compiled(joint_demo, 0).parts.find((p) => p.name === 'stand_base')?.mesh;
     expect(base && boardsAt(base, 0.06)).toHaveLength(3);
   });
 
   it('shows the grain of its boards at arm’s length: 2.5 mm a texel at most, and end grain on the ends', () => {
-    const c = compile(joint_demo, { lod: 0 });
+    const c = compiled(joint_demo, 0);
     const base = c.parts.find((p) => p.name === 'stand_base')?.mesh;
     if (!base) throw new Error('no base');
     // The boards alone: the plates on the slope are plain paper.
@@ -94,7 +94,7 @@ describe('joint_demo', () => {
   });
 
   it('letters every plate, proud of the paper', () => {
-    const m = compile(joint_demo, { lod: 0 }).parts.find((p) => p.name === 'stand_base')?.mesh;
+    const m = compiled(joint_demo, 0).parts.find((p) => p.name === 'stand_base')?.mesh;
     if (!m) throw new Error('no base');
     // Distance off the slope: from its foot, square to it.
     const long = Math.sqrt(0.047 * 0.047 + 0.054 * 0.054);
@@ -118,7 +118,7 @@ describe('joint_demo', () => {
 
   it('shows no way into the arm at the far wrist, however the hand rolls', () => {
     // Failure first: two open six-sided rims, 14 degrees apart, met only at a few points.
-    const c = compile(joint_demo, { lod: 2 });
+    const c = compiled(joint_demo, 2);
     const meshOf = (name: string): Mesh => {
       const m = c.parts.find((p) => p.name === name)?.mesh;
       if (!m) throw new Error(`no ${name}`);
@@ -174,7 +174,7 @@ describe('joint_demo', () => {
 
   it('leaves the socket open in front of the peg, near and at LOD1', () => {
     for (const lod of [0, 1] as const) {
-      const parts = new Map(worldMeshes(compile(joint_demo, { lod }).parts));
+      const parts = new Map(worldMeshes(compiled(joint_demo, lod).parts));
       const inWindow = (name: string): number => {
         const m = parts.get(name);
         if (!m) throw new Error(`no part ${name}`);

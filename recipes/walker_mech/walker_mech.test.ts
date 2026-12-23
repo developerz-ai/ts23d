@@ -17,13 +17,13 @@ import {
   quatRotate,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { assertQaPass } from '@developerz.ai/ts23d/testing';
+import { assertQaPass, compiled } from '@developerz.ai/ts23d/testing';
 import { KNEEL, WALK } from './motion.ts';
 import { HIP, LEG, RAMS, SIDES, type Side, tag } from './plan.ts';
 import { corners, meshOf, moved, posed } from './posed.ts';
 import { walker_mech } from './walker_mech.ts';
 
-const near = compile(walker_mech, { lod: 1 });
+const near = compiled(walker_mech, 1);
 const SPEED = WALK.stride / WALK.seconds;
 /** Times that fall between the walk's 101 keys as often as on them. */
 const TIMES = Array.from({ length: 80 }, (_, i) => (i / 80) * WALK.seconds + 0.013);
@@ -99,7 +99,7 @@ describe('walker_mech', () => {
   });
 
   it('stands on one foot only with its centre of mass over it, thanks to the battery', () => {
-    const lod0 = compile(walker_mech, { lod: 0 });
+    const lod0 = compiled(walker_mech, 0);
     // Mass and middle of every part once, at rest; the poses only move them.
     const weights = lod0.parts.flatMap((p) => {
       if (!p.mesh) return [];
@@ -238,14 +238,14 @@ describe('walker_mech', () => {
           ctx.part('door', leaf);
         },
       });
-      return inspect(compile(cab, { lod: 0 })).penetration('door', 'round').depth;
+      return inspect(compiled(cab, 0)).penetration('door', 'round').depth;
     };
     // Shut, its hinge plates lie 3.5 mm into the cab's side.
     for (const deg of [0, 10, 30, 60, 90, 110]) expect(into(deg)).toBeLessThan(0.005);
   });
 
   it('carries the grapple the maker sells and a load a man would call 0.7 t', () => {
-    const { parts } = massProperties(compile(walker_mech, { lod: 0 }));
+    const { parts } = massProperties(compiled(walker_mech, 0));
     const kg = (name: string): number => parts.find((p) => p.name === name)?.mass ?? 0;
     expect(kg('grapple_iron')).toBeWithin(205, 225);
     expect(kg('load')).toBeWithin(650, 750);

@@ -263,7 +263,14 @@ export function structureEdits(
   lod = 0,
 ): SculptEdit[] {
   const eye: EyeSpec =
-    lod === 0 ? e : { ...e, lid: Math.max(e.lid, 0.005), upper: e.upper * 0.5, lower: 0 };
+    lod === 0
+      ? e
+      : {
+          ...e,
+          lid: Math.max(e.lid, 0.005),
+          upper: e.upper * (lod === 1 ? 1.25 : 0.5),
+          lower: lod === 1 ? e.lower : 0,
+        };
   return [...boneEdits(k, e, H, skin, s), ...orbitEdits(k, eye, s, lod === 2)];
 }
 

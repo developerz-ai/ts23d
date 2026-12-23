@@ -141,7 +141,7 @@ export const rts_soldier = defineAsset({
     const add: Add = (name, m, opts) => kit.add(name, restrip(m, RULES), opts);
     const pts = figure(kit, lod, {
       suit: CLOTH,
-      // Far away the jacket and its plates are one bone-coloured body.
+      // Far away the jacket and its plates are one body, its back and sides painted (`farMarks`).
       torso:
         lod === 2
           ? { cut: 'cuirass', color: BONE, strip: 'plastic' }

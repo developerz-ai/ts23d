@@ -3,6 +3,7 @@
 // Values are args.ts's job. Commands with a parser of their own (init, queue, …) check themselves.
 
 import type { Ts23dError } from '../core/index.ts';
+import { likeHere } from './entries.ts';
 import { FLAG_HELP, type FlagName } from './flag-help.ts';
 import { SWITCHES, usage, VALUED } from './flags.ts';
 import { COMMANDS, commandHelp } from './help.ts';
@@ -59,11 +60,14 @@ function positional(argv: readonly string[]): string[] | undefined {
 /** Throws T3D_CLI_USAGE for a line that cannot run whatever its values are. */
 export function checkLine(argv: readonly string[]): void {
   const [cmd] = argv;
-  if (cmd === undefined)
+  if (cmd === undefined) {
+    const recipe = likeHere('recipes/t34/t34.ts');
+    const first = shellLine(recipe ? ['build', recipe] : ['new', 'oil_drum']);
     throw usage(
       'no command given',
-      `t3d build recipes/t34/t34.ts   (commands: ${COMMANDS.join(', ')}; t3d --help says what each does)`,
+      `${first}   (commands: ${COMMANDS.join(', ')}; t3d --help says what each does)`,
     );
+  }
   const help = commandHelp(cmd);
   if (!help) throw badCommand(cmd, argv);
   if (!help.flags) return;
@@ -80,11 +84,15 @@ export function checkLine(argv: readonly string[]): void {
     if (VALUED.includes(a)) i++;
   }
   // `t3d neural` takes ls or run first, and says so itself.
-  if (cmd !== 'neural' && positional(argv)?.length === 0)
+  if (cmd !== 'neural' && positional(argv)?.length === 0) {
+    const recipe = likeHere(help.examples[0]?.[0].split(' ')[0] ?? '');
     throw usage(
       `t3d ${cmd} needs at least one recipe file`,
-      `pass one: ${shellLine([cmd, help.examples[0]?.[0].split(' ')[0] ?? '', ...argv.slice(1)])}`,
+      recipe
+        ? `pass one: ${shellLine([cmd, recipe, ...argv.slice(1)])}`
+        : `there is none here yet; make one: ${shellLine(['new', 'oil_drum'])}`,
     );
+  }
 }
 
 /** Known flags on the line that `cmd` never reads, each with the commands that do. */

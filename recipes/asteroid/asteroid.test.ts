@@ -6,7 +6,6 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
   box,
-  compile,
   createRng,
   cross,
   dmath,
@@ -17,7 +16,7 @@ import {
   sub,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { assertLodSilhouette } from '@developerz.ai/ts23d/testing';
+import { assertLodSilhouette, compiled } from '@developerz.ai/ts23d/testing';
 import { creases } from '../_lib/terrain/creases.ts';
 import { pieceSizes } from '../_lib/terrain/pieces.ts';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
@@ -28,7 +27,7 @@ import { FractureNetwork } from './fractures.ts';
 import { scarred } from './scars.ts';
 
 const part = (a: Asset, lod: Lod, name: string): Mesh => {
-  const m = compile(a, { lod }).parts.find((p) => p.name === name)?.mesh;
+  const m = compiled(a, lod).parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no '${name}' at LOD${lod}`);
   return m;
 };
@@ -297,7 +296,7 @@ describe('the broken rock', () => {
       const places = ([0, 1, 2] as const).map(
         (lod) =>
           new Map(
-            compile(a, { lod }).parts.flatMap((p) =>
+            compiled(a, lod).parts.flatMap((p) =>
               p.name.startsWith('mine_point') ? [[p.name, p.at] as const] : [],
             ),
           ),

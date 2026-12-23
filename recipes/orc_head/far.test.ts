@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type Mesh, sculpt } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, sculpt } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { add, dot, mul, sub, type V } from '../_lib/bust/kit.ts';
 import { cap } from './fittings.ts';
 import { orc_head } from './orc_head.ts';
 import { C } from './palette.ts';
 import { EYE } from './spec.ts';
 
-const far = compile(orc_head, { lod: 2 });
+const far = compiled(orc_head, 2);
 const part = (name: string) => far.parts.find((p) => p.name === name);
 const tris = (name: string): number => (part(name)?.mesh?.indices.length ?? 0) / 3;
 

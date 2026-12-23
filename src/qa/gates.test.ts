@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { compile, defineAsset } from '../core/index.ts';
-import { box } from '../primitives/index.ts';
-import { emptyAsset, proportions, runQa } from './gates.ts';
+import { box, cylinder } from '../primitives/index.ts';
+import { emptyAsset, proportions, runQa, triangleBudget } from './gates.ts';
 
 const c: [number, number, number] = [1, 1, 1];
 
@@ -29,12 +29,31 @@ describe('qa', () => {
         ctx.part('ghost', box({ size: [1, 1, 1], color: c }), { at: [0, 0, 5] });
       },
     });
-    expect(
-      runQa(compile(a))
-        .map((f) => f.gate)
-        .sort(),
-    ).toEqual(['floating-parts', 'triangle-budget']);
+    const found = runQa(compile(a));
+    expect(found.map((f) => f.gate).sort()).toEqual(['floating-parts', 'triangle-budget']);
   });
+});
+
+it('names the heaviest parts of an asset over its budget, the heaviest first', () => {
+  const pipe = (segments: number) => cylinder({ radius: 0.1, length: 1, segments, color: c });
+  const a = defineAsset({
+    name: 'heavy',
+    kind: 'prop',
+    budget: { triangles: [100, 100, 100] },
+    build: (ctx) => {
+      ctx.part('step', box({ size: [1, 1, 1], color: c }));
+      for (const [name, n] of [
+        ['rail', 16],
+        ['post', 32],
+        ['knob', 8],
+      ] as const)
+        ctx.part(name, pipe(n));
+    },
+  });
+  const [f] = triangleBudget(compile(a));
+  expect(f?.message).toMatch(
+    /^\d+ triangles, budget 100; most in 'post' \(\d+\), 'rail' \(\d+\), 'knob' \(\d+\)$/,
+  );
 });
 
 describe('empty gate', () => {
@@ -98,6 +117,11 @@ describe('proportions gate: unit mistakes', () => {
   it('says the geometry looks like millimetres when the model is 1000× `real`', () => {
     const [f] = proportions(crate({ length: 0.4, width: 0.4, height: 0.4 }, 400));
     expect(f?.fix).toContain('the model is ~1000× `real`');
+  });
+
+  it('gives a small thing its size to the millimetre: 0.08 m against 0.085 m is a miss', () => {
+    const [f] = proportions(crate({ length: 0.08, width: 0.08, height: 0.08 }, 0.0848));
+    expect(f?.message).toBe('length 0.085 m vs real 0.08 m (±5%)');
   });
 
   it('keeps the plain rescale fix for an ordinary miss', () => {

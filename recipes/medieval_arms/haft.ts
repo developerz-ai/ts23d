@@ -42,6 +42,40 @@ const centre = (x: number): number => {
   return 0.0042 * dmath.sin(s * Math.PI) * dmath.sin(s * Math.PI * 2 + 0.5);
 };
 
+/** The leather binding, from the foot. */
+const BIND = [0.63, 0.7] as const;
+
+/** What a stretch of ash comes to at `d` from the foot and `y` off its middle: dark and shiny from the
+ *  hand, darker still under the head where oil and rust gather, darkest on the end grain. */
+function worn(d: number, y: number): Vec3 {
+  const hand = smooth01((d - 0.03) / 0.05) * (1 - smooth01((d - 0.2) / 0.12));
+  const head = smooth01((d - 0.66) / 0.08);
+  const end = Math.min(d, LENGTH - d) < 1e-4 ? 0.35 : 0;
+  const k = 0.96 - 0.42 * hand - 0.4 * head - end + 1.5 * Math.abs(y) * (1 - hand);
+  return [k, k * (1 - 0.1 * hand), k * (1 - 0.18 * hand)];
+}
+
+/** Rings of the far haft, from the foot. */
+const FAR_RINGS = [0, 0.04, 0.09, LENGTH] as const;
+/** The far haft is a ring in the swell, one in the hand and then none up to the head: each wears the mean
+ *  of the wood it stands for, half-way to the next, with the leather that is not drawn in it. */
+function farWorn(d: number): Vec3 {
+  const i = FAR_RINGS.findIndex((r) => Math.abs(r - d) < 1e-4);
+  const ring = (k: number): number =>
+    FAR_RINGS[Math.min(FAR_RINGS.length - 1, Math.max(0, k))] ?? 0;
+  const [from, to] = [(ring(i - 1) + ring(i)) / 2, Math.min(0.735, (ring(i) + ring(i + 1)) / 2)];
+  const sum = [0, 0, 0];
+  const n = 24;
+  for (let k = 0; k < n; k++) {
+    const at = from + ((to - from) * (k + 0.5)) / n;
+    const bound = at > BIND[0] && at < BIND[1] ? 0.33 : 1;
+    worn(at, 0.008).forEach((c, q) => {
+      sum[q] = (sum[q] ?? 0) + (c * bound) / n;
+    });
+  }
+  return [sum[0] ?? 0, sum[1] ?? 0, sum[2] ?? 0];
+}
+
 function wood(lod: Lod): Mesh {
   const at = (
     [
@@ -71,7 +105,7 @@ function wood(lod: Lod): Mesh {
         LENGTH,
       ],
       [0, 0.014, 0.04, 0.085, 0.3, 0.5, 0.68, LENGTH],
-      [0, 0.04, 0.09, LENGTH],
+      FAR_RINGS,
     ] as const
   )[lod];
   const n = ([18, 8, 5] as const)[lod];
@@ -100,29 +134,23 @@ function wood(lod: Lod): Mesh {
   const mesh = merge([quilt(rows), cap(ringOf(-1), across), cap(ringOf(0).reverse(), across)]);
   return tinted(mesh, ([x, y]) => {
     const d = x - HAFT.foot;
-    // Dark and shiny from the hand, darker still under the head where oil and rust gather.
-    const hand = smooth01((d - 0.03) / 0.05) * (1 - smooth01((d - 0.2) / 0.12));
-    const head = smooth01((d - 0.66) / 0.08);
-    const end = Math.min(d, LENGTH - d) < 1e-4 ? 0.35 : 0;
-    const k = 0.96 - 0.42 * hand - 0.4 * head - end + 1.5 * Math.abs(y) * (1 - hand);
-    return [k, k * (1 - 0.1 * hand), k * (1 - 0.18 * hand)];
+    return lod === 2 ? farWorn(d) : worn(d, y);
   });
 }
 
 export function haft(lod: Lod): Mesh {
   const stick = dressed(wood(lod), { board: ASH, hardAngle: 50, lod });
   if (lod === 2) return stick;
-  const bind = [0.63, 0.7] as const;
   const wrap = corded({
-    from: HAFT.foot + bind[0],
-    to: HAFT.foot + bind[1],
+    from: HAFT.foot + BIND[0],
+    to: HAFT.foot + BIND[1],
     ribs: 11,
     rows: lod === 0 ? 55 : 2,
     segments: lod === 0 ? 16 : 8,
     proud: 0.0012,
     centre,
     section: (s) => {
-      const d = bind[0] + (bind[1] - bind[0]) * s;
+      const d = BIND[0] + (BIND[1] - BIND[0]) * s;
       return [along(WIDE, d, true) + 0.0012, along(DEEP, d, true) + 0.0012];
     },
     rubbed: (_s, side) => 0.15 + 0.6 * side,

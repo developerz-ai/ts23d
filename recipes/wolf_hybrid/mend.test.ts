@@ -3,7 +3,8 @@
 
 import { afterEach, expect, it } from 'bun:test';
 import { join } from 'node:path';
-import { clearNeuralSources, compile, encodePng, type Vec3 } from '@developerz.ai/ts23d';
+import { clearNeuralSources, encodePng, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { each, Maps } from '../_lib/creature/hybrid/paint.ts';
 import { bonesOf } from '../_lib/creature/hybrid/rest.ts';
@@ -72,7 +73,7 @@ it(
   async () => {
     clearNeuralSources();
     await provideRecipeNeural(join(import.meta.dir, 'wolf_hybrid.ts'), ['wolf_hybrid'], true);
-    const asset = compile(wolf_hybrid, { lod: 0 });
+    const asset = compiled(wolf_hybrid, 0);
     const maps = bodyMaps(asset);
     const bone = bonesOf({ fitted: asset.skeleton?.bones ?? [] });
     const cuts = wolfCuts(bone, WOLF.height, noseOf(maps, WOLF.height));

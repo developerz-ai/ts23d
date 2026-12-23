@@ -40,9 +40,9 @@
     },
     "lod": {
       "score": 7.5,
-      "reason": "Every exhibit keeps its place and colour; labels go at LOD2.",
+      "reason": "Every exhibit keeps its place and colour, and the labels stay as bare plates.",
       "fixes": [
-        "plates without letters at LOD2"
+        "rounder far balls"
       ]
     },
     "technical": {
@@ -54,11 +54,11 @@
     }
   },
   "renders": {
-    "hero.png": "1ae3d732779bc6a60794f30d9e456d42213fed425e2b8be0e37292f6539fa05e",
-    "sheet.png": "80c339c4a6ab40538b6b33f489df28cb39b1fdea8551724c19c5a34192362eef",
+    "hero.png": "5918c6d33c9dac93992dc381d375f6d535b394e8eb58880ddec8ac6637607909",
+    "sheet.png": "d7a86227d599e7c0919819f6434ab4601fca00aca448ca95edd023045360787d",
     "raking.png": "5d4783f3b9d457c774bb37499d28a2aa4997f12461c05121f261e897f1dac74f",
     "raking_detail.png": "eeb5664472d583171180ee5df9ce739d27922b56dcf5ea58917b06a9dd9ae656",
-    "lods.png": "510bd49881a99262c56d02ad7265a19afe5622142b1bd4f23778ee2972d1f593",
+    "lods.png": "e73bda707f5c6e62f6d35400f031f3b5588f4112165bd31fc12a3ffa0abb6cbd",
     "silhouette.png": "611c73222a50788577aa4c1dc110307a76d6564b19f4a025094b8c2ffe15c4e8",
     "value.png": "84f6cad403d31f9b95eb6cac96f2049c712c1c57f32056aead256915659dfe7c",
     "detail.png": "04e8af0fa684ec14ad055ec105f1d9e8c74e9080a104694661a2a17ed0542e42"

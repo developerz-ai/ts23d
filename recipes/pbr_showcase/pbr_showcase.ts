@@ -21,6 +21,8 @@ const STAND = hex('#34363b');
 const PLATE = hex('#e9e5db');
 const INK = hex('#17181a');
 const DARK = hex('#1b1b1e');
+/** A label from too far to read: its plate with the ink of the lettering, 18 % of it, stirred in. */
+const FAR_LABEL = hex('#d6d2c9');
 
 /** The base slab, then the tops of the two steps, m. */
 const SLAB = 0.06;
@@ -112,8 +114,19 @@ export const pbr_showcase = defineAsset({
         const y = along(i, list.length);
         for (const p of e.parts(detail))
           ctx.part(p.name, translate(p.mesh, [x, y, top]), p.options ?? {});
-        if (ctx.lod === 2) return;
         const w = Math.min(0.56, pitch - 0.05);
+        if (ctx.lod === 2) {
+          const plate = tiled({
+            origin: [face + 0.003, y - w / 2, top - BAND + 0.02],
+            u: [0, w, 0],
+            v: [0, 0, BAND - 0.04],
+            color: FAR_LABEL,
+          });
+          ctx.part(`label_${e.id}`, plate, {
+            connect: { as: 'rest', to: 'plinth', why: 'the label is stuck to the riser' },
+          });
+          return;
+        }
         const plate = box({
           size: [0.012, w, BAND - 0.04],
           at: [face + 0.006, y, top - BAND + 0.02],

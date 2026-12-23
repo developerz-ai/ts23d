@@ -11,6 +11,7 @@ import {
   type Lod,
   manifestOf,
   massProperties,
+  materialsOf,
   sheetFor,
   sheetWith,
   triangleCount,
@@ -96,6 +97,7 @@ async function build(request: BuildRequest): Promise<BuildResult> {
     budget: asset.budget.triangles[request.lod],
     ms: performance.now() - t0,
     parts,
+    materials: materialsOf(c),
     ...(c.medium ? { medium: c.medium } : {}),
     ...(mp ? { mass: { kg: mp.mass, centre: [...mp.centerOfMass] } } : {}),
   };
@@ -119,11 +121,23 @@ async function manifest(name: string, file: string): Promise<Manifest> {
  * The library keeps the built-in rows per size and paints only the asset's own; UVs are sheet
  * fractions, so any power-of-two size maps the same strips.
  */
-async function painted(size: SheetSize | undefined, of?: BuildRequest): Promise<Sheet> {
+async function painted(
+  size: SheetSize | undefined,
+  of?: BuildRequest,
+  materials?: readonly string[],
+): Promise<Sheet> {
   // The house sheet is 4096² (~18 s); the browser paints 2048² unless a tier asks otherwise.
   const recipe = { ...DEFAULT_SHEET, size: size ?? 2048 };
   if (!of) return sheetWith([], recipe);
   const t = of.target;
+  if (materials && t.kind === 'recipe') {
+    await recipeNamed(t.name, t.file); // its module defines them
+    try {
+      return sheetWith(materials, recipe);
+    } catch (error) {
+      console.warn(`ts23d: compiling ${t.name} for a material that only its build defines`, error);
+    }
+  }
   const asset = await resolve(t);
   return sheetFor(compiled0(asset, of.lod, t.kind === 'recipe' && Boolean(t.neural)), recipe);
 }
@@ -146,7 +160,7 @@ self.addEventListener('message', async (e: MessageEvent<WorkerIn>) => {
     } else if ('manifest' in e.data) answer = await manifest(e.data.manifest, e.data.file);
     else if ('sheet' in e.data) {
       // Copies, so the cached sheet survives the transfer.
-      const s = await painted(e.data.size, e.data.of);
+      const s = await painted(e.data.size, e.data.of, e.data.materials);
       const copy = {
         size: s.size,
         albedo: s.albedo.slice(),

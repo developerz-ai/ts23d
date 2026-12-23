@@ -3,7 +3,8 @@
 // as the wall, and grey slates sprinkled one by one over the roof.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, createRng, dmath, lathe, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { createRng, dmath, lathe, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { BLAST, BREACH_X, roofGap } from './blow.ts';
 import { topAt } from './fall.ts';
 import { mound } from './mound.ts';
@@ -51,7 +52,7 @@ describe('the breach', () => {
 });
 
 const partOf = (name: 'rts_barracks' | 'rts_barracks_damaged', part: string, lod: 0 | 2): Mesh => {
-  const m = compile(hall[name], { lod }).parts.find((p) => p.name === part)?.mesh;
+  const m = compiled(hall[name], lod).parts.find((p) => p.name === part)?.mesh;
   if (!m) throw new Error(`no ${part}`);
   return m;
 };
@@ -305,7 +306,7 @@ describe('the open roof at every LOD', () => {
   });
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: the strip under the ridge is whole, the slope below it is open`, () => {
-      const roof = compile(hall.rts_barracks_damaged, { lod }).parts.find(
+      const roof = compiled(hall.rts_barracks_damaged, lod).parts.find(
         (p) => p.name === 'roof_r',
       )?.mesh;
       if (!roof) throw new Error('no roof_r');

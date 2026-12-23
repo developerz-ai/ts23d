@@ -8,7 +8,6 @@ import {
   backViews,
   box,
   type CompiledAsset,
-  compile,
   defineAsset,
   dmath,
   inspect,
@@ -16,7 +15,8 @@ import {
   massProperties,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { assertQaPass } from '@developerz.ai/ts23d/testing';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { assertQaPass, compiled } from '@developerz.ai/ts23d/testing';
 import { backOf } from '../_lib/backs.ts';
 import { HILT } from './hilt.ts';
 import { arming_sword, bearded_axe, round_shield } from './medieval_arms.ts';
@@ -87,13 +87,21 @@ describe('medieval_arms', () => {
       assertQaPass(a);
     }, 60_000);
 
+  it('keeps its colours when an engine switches LODs', () => {
+    // The shield's back at LOD1 (8.9): the shadow of a joint ran out over half the plank. The axe's haft
+    // at LOD2 (8.0): brown all along, for its rings stand in the dark of the hand and of the head.
+    for (const a of [arming_sword, bearded_axe, round_shield])
+      for (const { lod, apart } of lodColour(([0, 1, 2] as const).map((l) => compiled(a, l))))
+        expect({ asset: a.name, lod, near: apart < 3 }).toEqual({ asset: a.name, lod, near: true });
+  });
+
   it('forges the axe head to its 591 g', () => {
-    const head = massOf(compile(bearded_axe, { lod: 0 }), 'head');
+    const head = massOf(compiled(bearded_axe, 0), 'head');
     expect(Math.abs(head / 0.591 - 1)).toBeLessThan(0.05);
   });
 
   it('balances the sword 10 to 15 cm in front of the guard', () => {
-    const sword = massProperties(compile(arming_sword, { lod: 0 }));
+    const sword = massProperties(compiled(arming_sword, 0));
     const balance = sword.centerOfMass[0] - (HILT.guardX - HAND);
     expect(balance).toBeGreaterThan(0.1);
     expect(balance).toBeLessThan(0.15);
@@ -105,7 +113,7 @@ describe('medieval_arms', () => {
       [bearded_axe, 'haft'],
     ];
     for (const [asset, part] of held) {
-      for (const way of reach(compile(asset, { lod: 0 }), part, 'hand')) {
+      for (const way of reach(compiled(asset, 0), part, 'hand')) {
         expect(way).toBeGreaterThan(0.009);
         expect(way).toBeLessThan(0.023);
       }
@@ -115,7 +123,7 @@ describe('medieval_arms', () => {
   it('turns the back of the axe eye outwards at every LOD', () => {
     for (const lod of [0, 1, 2] as const) {
       // The edge looks to −Y, so whatever stands behind the haft is the wall of the eye.
-      const wall = triangles(meshOf(compile(bearded_axe, { lod }), 'head')).flatMap(([a, b, c]) => {
+      const wall = triangles(meshOf(compiled(bearded_axe, lod), 'head')).flatMap(([a, b, c]) => {
         const [u, v] = [b, c].map((p) => [p[0] - a[0], p[1] - a[1], p[2] - a[2]]);
         const [ux = 0, uy = 0, uz = 0] = u ?? [];
         const [vx = 0, vy = 0, vz = 0] = v ?? [];
@@ -139,7 +147,7 @@ describe('medieval_arms', () => {
     ];
     for (const [asset, part, socket] of struck)
       for (const lod of [0, 1, 2] as const) {
-        const a = compile(asset, { lod });
+        const a = compiled(asset, lod);
         const probe = defineAsset({
           name: 'probe',
           kind: 'prop',
@@ -150,13 +158,13 @@ describe('medieval_arms', () => {
             ctx.part('point', box({ size: [1e-4, 1e-4, 1e-4], at, color: [1, 1, 1] }));
           },
         });
-        const off = inspect(compile(probe, { lod: 0 })).distance('point', 'metal');
+        const off = inspect(compiled(probe, 0)).distance('point', 'metal');
         expect({ socket, lod, near: off < 0.002 }).toEqual({ socket, lod, near: true });
       }
   });
 
   it('closes the pommel round: no crack where its first and last points meet', () => {
-    const m = meshOf(compile(arming_sword, { lod: 0 }), 'pommel');
+    const m = meshOf(compiled(arming_sword, 0), 'pommel');
     const seam = new Map<number, number[]>();
     for (let i = 0; i < m.positions.length / 3; i++) {
       const [x, y, z] = corner(m, i);
@@ -172,7 +180,7 @@ describe('medieval_arms', () => {
 
   it('cuts the planks of the shield to the hole: no wood across the opening', () => {
     for (const lod of [0, 1] as const) {
-      const all = triangles(meshOf(compile(round_shield, { lod }), 'board'));
+      const all = triangles(meshOf(compiled(round_shield, lod), 'board'));
       const depth = (t: readonly Vec3[]): number =>
         Math.max(...t.map((p) => p[0])) - Math.min(...t.map((p) => p[0]));
       // The wall of the hole runs through the board, the bare back lies flat behind it.
@@ -185,7 +193,7 @@ describe('medieval_arms', () => {
   });
 
   it('leaves a fist its room behind the boss of the shield', () => {
-    const shield = compile(round_shield, { lod: 0 });
+    const shield = compiled(round_shield, 0);
     const boss = shield.parts.find((p) => p.name === 'boss')?.mesh;
     let inside = 1;
     for (let i = 0; boss && i < boss.positions.length; i += 3) {
@@ -199,7 +207,7 @@ describe('medieval_arms', () => {
 
 describe('the shield’s stitching', () => {
   it('shows its thread, not the back of it: every stitch was sewn inside out', () => {
-    const near = compile(round_shield, { lod: 0 });
+    const near = compiled(round_shield, 0);
     for (const v of backViews(near)) expect([v.view, v.share < 0.004]).toEqual([v.view, true]);
     expect(backOf(near, 'rim', 0.0008)).toBeLessThan(0.00005);
   }, 60_000);

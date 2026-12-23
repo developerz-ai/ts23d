@@ -13,6 +13,7 @@ import { mix } from '../_lib/bust/hair.ts';
 import { neckEdits } from '../_lib/bust/human/neck.ts';
 import { C, CHARACTER, EAR, EYE, L, SK, SPEC, STRUCTURE } from '../_lib/bust/human/spec.ts';
 import { creaseOn } from '../_lib/bust/kit.ts';
+import { lipLine } from '../_lib/bust/lip-line.ts';
 import { armCut } from '../_lib/bust/torso.ts';
 import { cardHair } from '../_lib/face/hair-cards.ts';
 import { HERO_FORMS } from '../_lib/face/planes.ts';
@@ -91,6 +92,7 @@ export const HUMAN_BUST: BustRecipe = {
     ...structureEdits(SK, EYE, SPEC.H, skin, STRUCTURE, lod),
     // A man's neck: 118 mm across, sloping into the shoulders (D575).
     ...neckEdits(SK, SPEC.H, skin, { side: 0.008, traps: 0.012 }),
+    lipLine(SK, SPEC.H, mix(C.lips, C.cavity, 0.75)),
     ...(stage >= 4
       ? [
           creaseOn(skin, scarLine(), 0.0024, 0.0012, {

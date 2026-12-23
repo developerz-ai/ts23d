@@ -44,6 +44,7 @@ import {
   LETTERS,
 } from './materials.ts';
 import { slateCourses } from './slates.ts';
+import { archHead, below, posterBoard } from './walls.ts';
 import { brickWear, canopyWear, platformWear, type Shade, shade } from './wear.ts';
 
 // ---------------------------------------------------------------- layout (metres)
@@ -72,6 +73,8 @@ const SILL_Z = PLAT_Z + 0.85;
 const brick = hex('#a24f36');
 const blueBrick = hex('#3b3a44');
 const coping = hex('#d9d3c4');
+/** Sills: one dressed stone each, no joints. */
+const sill = hex('#d6cfbf');
 const paving = hex('#9d988e');
 const chocolate = hex('#4a2d22');
 const cream = hex('#e7dcc0');
@@ -86,6 +89,7 @@ const RULES: readonly StripRule[] = [
   { from: chocolate, strip: JOINERY },
   { from: cream, strip: JOINERY },
   { from: iron, strip: 'iron_cast', color: hex('#8a8480') },
+  { from: sill, strip: 'concrete' },
 ];
 
 const CHIMNEY_H = 1.6;
@@ -115,6 +119,8 @@ const ROOF: RoofMeshOptions = {
     { at: [-0.9, 5.2], size: [0.75, 0.55], height: CHIMNEY_H, color: brick, strip: BRICK, pots: 2 },
   ],
 };
+/** What the slates come to from afar: greened by lichen on the road side, dusted on the other. */
+const FAR_SLATES: readonly [Vec3, Vec3] = [hex('#797b77'), hex('#6f7171')];
 const RIDGE_Z = ridgeHeight(ROOF); // world z of the ridge
 
 // ---------------------------------------------------------------- furniture (local space)
@@ -561,29 +567,29 @@ export const station_halt = defineAsset({
       const back = (isDoor ? 0.05 : 0.02) - 0.003;
       const out = OUT[o.side];
       const plate = (m: Mesh): Mesh =>
-        lod === 2
-          ? translate(faceOnly(m, out), [-out[0] * back, -out[1] * back, -out[2] * back])
-          : m;
+        translate(faceOnly(m, out), [-out[0] * back, -out[1] * back, -out[2] * back]);
+      const spec = {
+        kind: o.kind,
+        width: isDoor ? 1.0 : 1.05,
+        height: isDoor ? 2.35 : 1.85,
+        at: o.at,
+        facing: o.side,
+        glass,
+        frame: isDoor ? chocolate : cream,
+        wall: brick,
+        wallStrip: BRICK,
+        trim: sill,
+        panes: [2, 3] as const,
+      };
       part(
         `${isDoor ? 'door' : 'window'}_${o.side}_${i}`,
-        plate(
-          opening(
-            {
-              kind: o.kind,
-              width: isDoor ? 1.0 : 1.05,
-              height: isDoor ? 2.35 : 1.85,
-              at: o.at,
-              facing: o.side,
-              glass,
-              frame: isDoor ? chocolate : cream,
-              wall: brick,
-              wallStrip: BRICK,
-              trim: coping,
-              panes: [2, 3],
-            },
-            lod,
-          ),
-        ),
+        lod === 2
+          ? plate(opening(spec, lod))
+          : merge([
+              // The kind's stone lintel off, a brick arch in its place.
+              below(opening(spec, lod), o.at[2] + spec.height),
+              archHead({ ...spec, brick, infill: spec.frame }, lod),
+            ]),
       );
       if (isDoor && o.side === 'front')
         ctx.socket(`door_${i}_use`, {
@@ -593,9 +599,32 @@ export const station_halt = defineAsset({
         });
     });
 
+    // ---- the railway's poster boards: two on each gable, two on the road side.
+    if (lod < 2) {
+      const boards: [OpeningSide, number, number][] = [
+        ['left', 1.35, B_Y],
+        ['left', -2.3, B_Y],
+        ['right', 1.35, -B_Y],
+        ['right', -2.3, -B_Y],
+        ['back', B_X0, 4.35],
+        ['back', B_X0, -4.35],
+      ];
+      part(
+        'poster_boards',
+        merge(
+          boards.map(([facing, x, y], k) =>
+            posterBoard({ at: [x, y, PLAT_Z + 1.15], facing, frame: signBlack, k }, lod),
+          ),
+        ),
+      );
+    }
+
     // ---- roof with stacks; smoke from both pots.
     // Far: the bare slopes with the gables' brick at true scale (far.ts).
-    ctx.part('roof', coursed(lod === 2 ? farRoof(ROOF, BRICK, B_Y) : roofMesh(ROOF, lod)));
+    ctx.part(
+      'roof',
+      coursed(lod === 2 ? farRoof(ROOF, BRICK, B_Y, FAR_SLATES) : roofMesh(ROOF, lod)),
+    );
     const info = roofInfo(ROOF);
     if (lod < 2)
       part(
@@ -664,7 +693,7 @@ export const station_halt = defineAsset({
           color: cream,
           strip: 'wood',
         });
-      const teeth = Math.round(len / (lod === 0 ? 0.16 : 0.32));
+      const teeth = Math.round(len / (lod === 0 ? 0.18 : 0.32));
       const pts: Vec2[] = [
         [-len / 2, top],
         [-len / 2, 0.1],
@@ -712,7 +741,7 @@ export const station_halt = defineAsset({
     part('canopy_glass', canopy.glass, { surface: 'glass', shell: 0.006 });
 
     const colTop = canZ(COL_X) - 0.24;
-    const colSegs = ctx.pick([12, 8, 5]);
+    const colSegs = ctx.pick([10, 8, 5]);
     const column =
       lod === 2
         ? // Far: no end caps (on the platform, under the canopy).

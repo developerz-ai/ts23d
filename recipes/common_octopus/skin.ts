@@ -50,6 +50,7 @@ const INK = hex('#2e1712');
 const SAND = hex('#c49a78');
 const PALE = hex('#e6cfba');
 const ROSE = hex('#d9a593');
+export const SUCKER_RIM = hex('#ecd4c4');
 
 /** Mottling shared by every chain: broad patches, finer flecks, pale spots on the warts. Far away
  *  (LOD2) only the broad patches: flecks sampled on a coarse ring paint whole faces. */
@@ -91,7 +92,8 @@ export function scarAt(q: Q): number {
 }
 
 export const mantleTint: Tint = (q) => {
-  if (q.lod === 2) return mottle(q.p, true);
+  // Far, the slashes are one pale patch: fainter, for a corner of the coarse skin is wider than a cut.
+  if (q.lod === 2) return lerp(mottle(q.p, true), SCAR, scarAt(q) * 0.7);
   const c = mottle(q.p);
   // Warts in skin colour with only a slight lift, not pale studs.
   const warty = lerp(c, SAND, Math.max(0, warts(q.p, 62, 0.62) - 0.2) * 0.3);
@@ -146,7 +148,9 @@ const TIP = hex('#efc7b8');
 export const armTint: Tint = (q, base) => {
   const aboral = (dmath.cos(q.angle) + 1) / 2;
   const top = lerp(mottle(q.p, q.lod === 2), SAND, Math.max(0, warts(q.p, 95, 0.62) - 0.25) * 0.35);
-  const under = lerp(ROSE, PALE, 0.35 + q.u * 0.4);
+  const bare = lerp(ROSE, PALE, 0.35 + q.u * 0.4);
+  // Far, no suckers stand on it: their pale rims, which cover most of it near, are in its colour.
+  const under = q.lod === 2 ? lerp(bare, SUCKER_RIM, 0.6) : bare;
   const c = lerp(under, top, smooth(Math.min(1, aboral * 1.5)));
   // Toward the tips a little paler only, so the one regrowing arm's pale bud stands out.
   const tipped = lerp(c, TIP, smooth(Math.min(1, Math.max(0, (q.u - 0.8) / 0.2))) * 0.35);
@@ -167,7 +171,6 @@ export const regenTint =
     return lerp(grown, INK, join * 0.8);
   };
 
-export const SUCKER_RIM = hex('#ecd4c4');
 export const SUCKER_CUP = hex('#b5796a');
 export const WEB_TOP = hex('#7a4834');
 export const PAPILLA = hex('#a56f52');

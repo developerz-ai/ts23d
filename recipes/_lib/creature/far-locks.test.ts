@@ -12,7 +12,7 @@ import {
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { farOutline, farShade, pointed } from './far-locks.ts';
+import { farOutline, pointed } from './far-locks.ts';
 
 const H = 0.8;
 const TRUNK = { height: H, shoulder: 0.35, hip: -0.3 };
@@ -103,14 +103,5 @@ describe('farOutline', () => {
     expect(at([0, 0, 0.5 * H], DOWN as Vec3)).toBeGreaterThan(0.5);
     // Not the soles.
     expect(at([0.35, 0.08, 0.02], DOWN as Vec3)).toBe(0);
-  });
-});
-
-describe('farShade', () => {
-  it('shades the belly to the depth asked for, and neither the back nor the feet', () => {
-    const k = farShade(H, 0.45);
-    expect(k([0, 0, 0.5 * H], DOWN as Vec3)).toBeCloseTo(0.45, 9);
-    expect(k([0, 0, H], UP as Vec3)).toBe(1);
-    expect(k([0.35, 0.08, 0.1], DOWN as Vec3)).toBe(1);
   });
 });

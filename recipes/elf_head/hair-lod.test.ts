@@ -5,7 +5,8 @@
 // and LOD2.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { createRng, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { cardStandoff, hairLook, quantile } from '../_lib/bust/hair.ts';
 import { hairValue, styleCards } from '../_lib/face/hair-cards.ts';
 import { ELF_BUST } from './build.ts';
@@ -13,8 +14,8 @@ import { elf_head } from './elf_head.ts';
 import { elfCardHair, FOOT, hairline } from './hair.ts';
 import { SK } from './spec.ts';
 
-const near = compile(elf_head, { lod: 1 });
-const far = compile(elf_head, { lod: 2 });
+const near = compiled(elf_head, 1);
+const far = compiled(elf_head, 2);
 const mm = (m: number): number => Math.round(m * 10000) / 10;
 const lum = (c: Vec3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const skull: Vec3 = [(SK.glabella[0] + SK.occiput[0]) / 2, 0, SK.euryon[2]];
@@ -54,6 +55,14 @@ describe('elf hair colour across LODs (D586)', () => {
     const value = (a: typeof near): number =>
       VIEWS.reduce((s, dir) => s + lum(hairValue(a, skull, dir)), 0) / VIEWS.length;
     expect(Math.abs(value(far) / value(near) - 1)).toBeLessThan(0.1);
+  }, 60_000);
+
+  // Its brightness matched and its hue did not: at red 1.88 × green, an orange cap on a gold head.
+  it('keeps the near hair’s gold at LOD2', () => {
+    const red = (a: typeof near): number =>
+      VIEWS.reduce((s, dir) => s + ratio(hairValue(a, skull, dir)), 0) / VIEWS.length;
+    const ratio = (c: Vec3): number => c[0] / c[1];
+    expect(Math.abs(red(far) / red(compiled(elf_head, 0)) - 1)).toBeLessThan(0.06);
   }, 60_000);
 });
 

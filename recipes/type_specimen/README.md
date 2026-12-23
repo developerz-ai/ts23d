@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ type_specimen** in 3D](https://developerz-ai.github.io/ts23d/type_specimen/)<br>27.9k / 8.76k / 198 triangles | [![type_specimen beauty render](out/type_specimen/hero.png)](out/type_specimen/hero.png) | [![type_specimen contact sheet](out/type_specimen/sheet.png)](out/type_specimen/sheet.png) |
+| [**▶ type_specimen** in 3D](https://developerz-ai.github.io/ts23d/type_specimen/)<br>27.9k / 8.76k / 206 triangles | [![type_specimen beauty render](out/type_specimen/hero.png)](out/type_specimen/hero.png) | [![type_specimen contact sheet](out/type_specimen/sheet.png)](out/type_specimen/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -46,7 +46,7 @@ Cognition, Inc. Files from <https://github.com/kamalmostafa/hershey-fonts>.
 
 ## Parts
 `posts` (two 0.12 m timber posts and the two back battens the board is bolted through), `board`
-(twenty vertical tongue-and-groove boards, 0.16 m wide, grain up the board on one board of the `wood` strip, paint as vertex colour; LOD2 one flat-painted slab; frame, capping, gabled hood and brackets, divider, carriage bolts
+(twenty vertical tongue-and-groove boards, 0.16 m wide, grain up the board on one board of the `wood` strip, paint as vertex colour; LOD2 a painted slab in two lifts, so that the fade ends where the near boards' does; frame, capping, gabled hood and brackets, divider, carriage bolts
 and all lettering merged: one static part, one draw call). No moving parts.
 
 ## Wear

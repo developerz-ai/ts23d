@@ -8,7 +8,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CreatureInfo,
-  compile,
   creaturePlan,
   DEFAULT_SHEET,
   dmath,
@@ -16,6 +15,7 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { cover, farLocks, onLeg, standing, waistOf } from '../_lib/creature/coat-fixtures.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
 import { WOLF_WILD } from './wild.ts';
@@ -25,7 +25,7 @@ const SLOW = 120_000;
 
 /** Relative RMS of the strip texel's luminance along the muzzle (atlas → nose, 50–92 %). */
 function muzzleBanding(lod: 0 | 1): number {
-  const a = compile(wolf, { lod });
+  const a = compiled(wolf, lod);
   const sheet = sheetFor(a, { ...DEFAULT_SHEET, size: 1024 });
   const { bones } = creaturePlan(WOLF);
   const A = bones.head.atlas;
@@ -128,7 +128,7 @@ describe('healed scars lie in the coat', () => {
         },
       },
     );
-    compile(spy, { lod: 2 });
+    compiled(spy, 2);
     const info = seen[0];
     if (!info) throw new Error('the wear was never asked for');
     const wear = story(info);

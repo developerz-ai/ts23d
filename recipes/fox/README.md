@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>102k / 25.6k / 3.88k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
+| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>103k / 25.7k / 3.87k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
 <!-- /t3d:preview -->
 
 *Vulpes vulpes*. The grey wolf's **canid family member** (plan 101 slice 16): `spec.ts` hands the
@@ -59,9 +59,10 @@ upper limbs over **black paws**; vertical slit pupils.
   each toe instead, so the claws keep something to stand in.
 - Colour blocks painted before wear, at every LOD: the hind thigh and upper arm red (the kind's
   cream belly zone climbed over them); black stockings from just under the elbow and hock, the
-  same height at LOD2 (the far leg tubes carry a ring where the colour turns).
+  same height at LOD2.
 - Build: chest 0.53 of the shoulder height deep (a fox in winter coat is deep-bodied; 0.48 read
-  lanky), tuck 0.84 (the belly line slimmed behind the ribcage), limbs 1.1 × the allometric limb, a 3 cm ruff.
+  lanky), tuck 0.72 (the waist 0.44 of the shoulder height behind a chest of 0.6, coat and all;
+  at 0.84 it was 0.50, and the trunk one long even tube), limbs 1.1 × the allometric limb, a 3 cm ruff.
 - Density set directly: body cell × 1.6 (7.5 mm), head × 1.5 (4.3 mm) (`options.cells`), the difference spent on cards; the far mesh
   at the kind's default (its triangles went to the locks), its head lofted from the measured sections; the kind's fur at 2 600 undercoat / 150 guard
   cards per m² (`spec.fur`). Triangles as measured above (band 150 k / 30 k / 4 k).
@@ -86,8 +87,9 @@ upper limbs over **black paws**; vertical slit pupils.
   `cardLift: 1.1` raises every card's value back to the coat's: the strand texture averages
   about 0.9 of it, so unlifted the coat read as peppered with dark dashes (D481; the renderer's
   own share, strand shading at 0.7 of a matte surface, is fixed in D476).
-- LOD2: the coat painted as blocks (russet back, red flank, cream underside and chest) instead
-  of the sculpt's per-vertex tone and shaded under the trunk, the brush's white tip painted back on its last
+- LOD2: the near coat's own paint evened out over the trunk, wide locks of light and dark in it, and a measured
+  factor per body region that brings it to LOD0's mean colour, LOD1 too (`match.ts`); the legs' rings laid at elbow,
+  shaft, wrist and hock (`far-limbs.ts`); the brush's white tip painted back on its last
   fifth, some 400 pointed locks along the back, chest, belly, breeches and brush (`far-locks.ts`), and only the broad wear layers.
 - Hero camera `{ azDeg: -55, elDeg: 10 }`: side-on enough for the brush, the stockings and the back.
 - Black whiskers, 12 a side.

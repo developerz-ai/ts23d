@@ -29,6 +29,7 @@ import {
 import { brakeRigging, truckBrakes } from '../_lib/finish/aging.ts';
 import { tessellate } from '../_lib/finish/finish.ts';
 import { enamelOn, HULL_ENAMEL } from '../_lib/hull/enamel.ts';
+import { boltRows, drive, endRivets } from './fastenings.ts';
 import { type Face, paintLine, type Span, setLine } from './lettering.ts';
 import { BOARD_ROWS, boardedSide, boardPanel, covers, frameOf, type Member } from './sides.ts';
 import { type Run, rustRuns, wearOf } from './wear.ts';
@@ -56,6 +57,31 @@ const ROAD_CENTRE = -3.8;
 /** Clear of the tops of its letters. */
 const NAME_TOP = 2.95;
 const DOOR_W = 1.83;
+/** Clear of the tops of the stencils right of the door. */
+const DATA_TOP = 3.4;
+/** The stencils right of the door, by bay (0 at the corner): capacity of a 50-ton car, light weight
+ *  (`real.mass`, 21 t, to the hundred pounds) and the inside dimensions of the dossier, ft-in. */
+const DATA = [
+  {
+    bay: 2,
+    height: 0.11,
+    rows: [
+      ['CAPY', 3.24],
+      ['100000', 3.08],
+      ['LT WT', 2.86],
+      ['46300', 2.7],
+    ],
+  },
+  {
+    bay: 1,
+    height: 0.1,
+    rows: [
+      ['IL 40-6', 3.16],
+      ['IW 8-6', 3.0],
+      ['IH 8-7', 2.84],
+    ],
+  },
+] as const;
 const DOOR_Z0 = 1.15;
 const DOOR_Z1 = 3.64;
 /** The door's one-way slide toward −X (m). */
@@ -137,7 +163,16 @@ interface Params {
 }
 
 // ---------------------------------------------------------------- helpers
-/** Axis-aligned box from two corners (any order). */
+/** `a`, `t` of the way to `b`. */
+const mixed = (a: Vec3, b: Vec3, t: number): Vec3 => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+
+type Side = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right';
+
+/** Axis-aligned box from two corners (any order), without the sides in `omit`. */
 function bx(
   x0: number,
   x1: number,
@@ -148,6 +183,7 @@ function bx(
   color: Vec3,
   strip: StripId = 'iron_cast',
   bevel = 0,
+  omit: readonly Side[] = [],
 ): Mesh {
   const [a, b] = [Math.min(x0, x1), Math.max(x0, x1)];
   const [c, d] = [Math.min(y0, y1), Math.max(y0, y1)];
@@ -158,6 +194,7 @@ function bx(
     at: [(a + b) / 2, (c + d) / 2, e],
     color,
     strip,
+    omit,
     ...(bevel > 0 && bevel < small / 2 ? { bevel } : {}),
   });
 }
@@ -176,9 +213,9 @@ const rod = (
  * LOD2 lettering: a word's glyphs (100+ triangles a word) as one painted block per letter on the
  * sheathing, two triangles each, 60% of the letter height so it keeps the stencil's weight at
  * distance. Letters are the runs of the word's triangles along the car that no gap splits; one
- * bar for the whole word read as a smeared stripe.
+ * bar for the whole word read as a smeared stripe. Small print passes a wide `gap`: one block a row.
  */
-function greeked(word: Mesh, s: number, color: Vec3): Mesh {
+function greeked(word: Mesh, s: number, color: Vec3, gap = 0.01): Mesh {
   const spans: [number, number][] = [];
   let z0 = Infinity;
   let z1 = -Infinity;
@@ -195,7 +232,7 @@ function greeked(word: Mesh, s: number, color: Vec3): Mesh {
   const letters: [number, number][] = [];
   for (const [lo, hi] of spans) {
     const last = letters[letters.length - 1];
-    if (last && lo <= last[1] + 0.01) last[1] = Math.max(last[1], hi);
+    if (last && lo <= last[1] + gap) last[1] = Math.max(last[1], hi);
     else letters.push([lo, hi]);
   }
   const h = (z1 - z0) * 0.6;
@@ -216,16 +253,29 @@ function greeked(word: Mesh, s: number, color: Vec3): Mesh {
 // ---------------------------------------------------------------- running gear
 /** One wheel's tread disc (exactly 33 in) centred at lateral y. */
 function tread(lod: Lod, y: number): Mesh {
-  if (lod === 2)
-    return cylinder({
-      radius: WHEEL_R,
-      length: TREAD_W,
-      segments: 6,
-      axis: 'y',
-      at: [0, y, 0],
-      color: wheelC,
-      strip: 'iron_cast',
+  if (lod === 2) {
+    const rim = [0, 1, 2, 3, 4, 5].map((k): Vec2 => {
+      const a = (k / 6) * Math.PI * 2;
+      // Counted from the top, as the lathe does.
+      return [dmath.sin(a) * WHEEL_R, dmath.cos(a) * WHEEL_R];
     });
+    const [y0, y1] = [y - TREAD_W / 2, y + TREAD_W / 2];
+    const look = { color: wheelC, strip: 'iron_cast' } as const;
+    return merge([
+      lathe({
+        profile: [
+          [WHEEL_R, y0],
+          [WHEEL_R, y1],
+        ],
+        segments: 6,
+        axis: 'y',
+        caps: false,
+        ...look,
+      }),
+      planar({ points: rim.map(([x, z]): Vec3 => [x, y0, z]).reverse(), ...look }),
+      planar({ points: rim.map(([x, z]): Vec3 => [x, y1, z]), ...look }),
+    ]);
+  }
   const segs = [24, 14, 8][lod] ?? 8;
   // From −Y to +Y on either side of the car: a lathe looks inward when its profile runs back.
   const disc = lathe({
@@ -246,26 +296,18 @@ function tread(lod: Lod, y: number): Mesh {
 /** Axle, flanges and hubs (spins with the treads). */
 function wheelset(lod: Lod): Mesh {
   if (lod === 2) {
-    // Axle + a hub boss sharing each tread's outer face, so the set touches its wheels.
-    const hub = (s: number): Mesh =>
-      cylinder({
-        radius: 0.12,
-        length: 0.05,
-        segments: 3,
-        axis: 'y',
-        at: [0, s * (WHEEL_Y + TREAD_W / 2 + 0.025), 0],
-        color: wheelC,
-        strip: 'iron_cast',
-      });
-    const shaft = cylinder({
-      radius: 0.075,
-      length: JOURNAL_Y * 2,
+    // The axle alone, through both wheels: its ends and the hubs are inside the side frames.
+    return lathe({
+      profile: [
+        [0.075, -JOURNAL_Y],
+        [0.075, JOURNAL_Y],
+      ],
       segments: 4,
       axis: 'y',
       color: wheelC,
       strip: 'iron_cast',
+      caps: false,
     });
-    return merge([shaft, hub(1), hub(-1)]);
   }
   const segs = [24, 14, 8][lod] ?? 8;
   const parts: Mesh[] = [
@@ -330,7 +372,9 @@ function wheelset(lod: Lod): Mesh {
 function truckFrame(lod: Lod, bevel: number): Mesh {
   if (lod === 2) {
     // Far: one side-frame block per side over the journal boxes, the bolster and centre plate.
-    const far: Mesh[] = [bx(-0.15, 0.15, -(JOURNAL_Y + 0.12), JOURNAL_Y + 0.12, 0.33, 0.6, steel)];
+    const far: Mesh[] = [
+      bx(-0.15, 0.15, -JOURNAL_Y, JOURNAL_Y, 0.33, 0.6, steel, 'iron_cast', 0, ['left', 'right']),
+    ];
     for (const s of [-1, 1])
       far.push(
         bx(
@@ -343,7 +387,7 @@ function truckFrame(lod: Lod, bevel: number): Mesh {
           steel,
         ),
       );
-    far.push(bx(-0.18, 0.18, -0.18, 0.18, 0.62, 0.66, steel)); // centre plate
+    far.push(bx(-0.18, 0.18, -0.18, 0.18, 0.6, 0.66, steel, 'iron_cast', 0, ['top', 'bottom'])); // centre plate
     return merge(far);
   }
   const r = WHEEL_R;
@@ -590,7 +634,7 @@ const usra = defineFamily({
   // block per letter), the roof sheets, the Howe-truss bracing and the door frame as flat strips.
   // Project strips all weigh as `custom`: steelwork and wheels here; the boards set their own.
   physics: { density: { custom: 7850 } },
-  budget: { triangles: [21000, 8400, 1500] },
+  budget: { triangles: [21000, 8400, 800] },
   // Truck bolster clears the body bolster: they bear only at the centre plate and side bearings.
   gaps: [
     {
@@ -650,10 +694,25 @@ const usra = defineFamily({
       });
     }
 
+    /** Faces another part covers, left out of the far car only. */
+    const unseen = (faces: readonly Side[]): readonly Side[] => (lod === 2 ? faces : []);
+
     // Underframe: straight centre sill, side sills, end sills, body bolsters, crossbearers, floor.
     const uf: Mesh[] = [
-      bx(-XB - 0.04, XB + 0.04, -0.2, 0.2, 0.72, 1.1, steel, 'iron_cast', bevel),
-      bx(-XB, XB, -SHEATH_Y + 0.02, SHEATH_Y - 0.02, 1.1, FLOOR_Z, walk, 'wood_weathered'),
+      bx(-XB - 0.04, XB + 0.04, -0.2, 0.2, 0.72, 1.1, steel, 'iron_cast', bevel, unseen(['top'])),
+      bx(
+        -XB,
+        XB,
+        -SHEATH_Y + 0.02,
+        SHEATH_Y - 0.02,
+        1.1,
+        FLOOR_Z,
+        walk,
+        'wood_weathered',
+        0,
+        // Its edges are behind the sills.
+        unseen(['front', 'back', 'left', 'right']),
+      ),
     ];
     for (const s of [-1, 1])
       uf.push(
@@ -674,6 +733,7 @@ const usra = defineFamily({
           steel,
           'iron_cast',
           bevel,
+          unseen(['top']),
         ),
       ); // body bolster
       if (lod < 2)
@@ -697,6 +757,8 @@ const usra = defineFamily({
         EAVE_Z,
         paintDark,
         'plain',
+        0,
+        unseen(['top', 'bottom', s > 0 ? 'left' : 'right']),
       ),
     );
     const ends = merge(
@@ -741,6 +803,8 @@ const usra = defineFamily({
     const frame = frameOf(XB, DOOR_W / 2, 1.0, EAVE_Z);
     const posts = frame.posts.slice(0, -1).map((m) => m.a[0]);
     const postW = 0.09;
+    /** An upright's back on the boards, its foot on the sill and its head under the roof. */
+    const against = (s: number): Side[] => ['top', 'bottom', s > 0 ? 'right' : 'left'];
     for (const s of [-1, 1]) {
       const y0 = s * SHEATH_Y;
       const y1 = s * FRAME_Y;
@@ -749,7 +813,9 @@ const usra = defineFamily({
           const x = d * a[0];
           const doorPost = a[0] < XB / 4;
           if (lod < 2 || doorPost)
-            fr.push(bx(x - half, x + half, y0, y1, 1.0, EAVE_Z, paint, STEEL));
+            fr.push(
+              bx(x - half, x + half, y0, y1, 1.0, EAVE_Z, paint, STEEL, 0, unseen(against(s))),
+            );
           // Far: the post as a shadow-toned strip on the boards, so the frame still reads.
           else fr.push(flat([x, BOARDS_Z0], [x, EAVE_Z - 0.16], 2 * half, s, far));
         }
@@ -774,21 +840,37 @@ const usra = defineFamily({
             );
           }
         };
-        for (const m of frame.braces) lean(m, 0.032);
+        for (const m of frame.braces) {
+          lean(m, 0.032);
+          // The flanges of the hat section, flat on the boards to either side of it.
+          if (lod === 0) lean({ ...m, half: 0.066 }, 0.007);
+        }
         for (const m of frame.straps) lean(m, 0.012);
       }
-      fr.push(bx(-XB, XB, y0, s * (FRAME_Y + 0.01), EAVE_Z - 0.16, EAVE_Z, paint, STEEL, bevel)); // side plate
+      fr.push(
+        bx(
+          -XB,
+          XB,
+          y0,
+          s * (FRAME_Y + 0.01),
+          EAVE_Z - 0.16,
+          EAVE_Z,
+          paint,
+          STEEL,
+          bevel,
+          unseen(['top', s > 0 ? 'right' : 'left']),
+        ),
+      ); // side plate
       if (lod === 0) {
         // Rivet heads where braces meet posts and sills.
         const dome: Vec2[] = [
           [0.015, -s * 0.006],
-          [0.012, s * 0.004],
           [0, s * 0.008],
         ];
         const rivet = lathe({
           // Mirrored, a profile is read backwards, or its lathe turns inside out.
           profile: s < 0 ? dome.reverse() : dome,
-          segments: 5,
+          segments: 6,
           axis: 'y',
           color: paint,
           strip: STEEL,
@@ -824,6 +906,8 @@ const usra = defineFamily({
             EAVE_Z,
             paint,
             STEEL,
+            0,
+            unseen(against(s)),
           ),
         );
       if (lod < 2)
@@ -842,6 +926,16 @@ const usra = defineFamily({
             ),
           );
         }
+    }
+    if (lod === 0) {
+      const heads = [
+        ...boltRows(posts, FRAME_Y, { from: 1.52, to: 3.5, step: 2 * BOARD_H }),
+        ...endRivets(XB + 0.03, SHEATH_Y + 0.01, { from: 1.32, to: 3.7, step: 0.2 }),
+      ];
+      // Dirt holds round a head and dulls it; one in three has rusted through its paint.
+      const dull: Vec3 = [paint[0] * 0.5, paint[1] * 0.55, paint[2] * 0.6];
+      const rust: Vec3 = [paint[0] * 0.8, paint[1] * 0.7, paint[2] * 0.35];
+      fr.push(drive(ctx.rng.fork('heads'), heads, { paint: dull, rust, strip: STEEL }));
     }
     // The steel end sheets go with the frame (¼ in plate), split so the grime gradient has
     // vertices to live on.
@@ -959,7 +1053,18 @@ const usra = defineFamily({
     for (let i = 0; i < saddles; i++) {
       const x = -XB + 0.3 + ((BODY_L - 0.6) * i) / (saddles - 1);
       walkM.push(
-        bx(x - 0.05, x + 0.05, -0.2, 0.2, RIDGE_Z - 0.03, WALK_TOP - 0.045, walk, 'wood_weathered'),
+        bx(
+          x - 0.05,
+          x + 0.05,
+          -0.2,
+          0.2,
+          RIDGE_Z - 0.03,
+          WALK_TOP - 0.045,
+          walk,
+          'wood_weathered',
+          0,
+          unseen(['top', 'bottom']),
+        ),
       );
     }
     if (lod < 2)
@@ -1039,7 +1144,7 @@ const usra = defineFamily({
             at: [(x0 + x1) / 2, y1 + s * 0.004, z0],
             color: dark,
             strip: STEEL,
-            omit: ['front', 'back', 'top', 'bottom'],
+            omit: ['front', 'back', 'top', 'bottom', s > 0 ? 'right' : 'left'],
           });
         dm.push(
           strip(-DOOR_W / 2, DOOR_W / 2, DOOR_Z0, DOOR_Z0 + 0.12),
@@ -1206,7 +1311,12 @@ const usra = defineFamily({
           runs.push({
             at: [at, s * SHEATH_Y, EAVE_Z - 0.16],
             s,
-            floor: lettered(at, s) ? NAME_TOP : 1.4,
+            // Nor into the stencils of the two bays right of the first.
+            floor: lettered(at, s)
+              ? NAME_TOP
+              : Math.abs(at) > (posts[3] ?? 0) && Math.abs(at) < (posts[1] ?? 0)
+                ? DATA_TOP
+                : 1.4,
             reach: 0.9,
           });
         }
@@ -1245,6 +1355,7 @@ const usra = defineFamily({
           iron,
           'iron_rust',
           bevel,
+          unseen(['front', 'back']),
         ),
         bx(
           d * 6.5,
@@ -1406,11 +1517,9 @@ const usra = defineFamily({
       // Far: each letter of the road name as a dull stencil block, the letter colour 60 % into
       // the body's: about what a stencil letter's strokes average to over the red around them
       // (a full-white bar was the brightest thing on the far car and read as a smear).
-      const faint: Vec3 = [
-        p.letter[0] + (paint[0] - p.letter[0]) * 0.6,
-        p.letter[1] + (paint[1] - p.letter[1]) * 0.6,
-        p.letter[2] + (paint[2] - p.letter[2]) * 0.6,
-      ];
+      const faint = mixed(p.letter, paint, 0.6);
+      // Far, small print is a block a row, gaps and all: fainter still, or it outshines the name.
+      const fainter = mixed(faint, paint, 0.45);
       const face = lod === 0 ? ROMAN : SANS;
       const members = [...frame.posts, ...frame.braces, ...frame.straps];
       // Reading coordinate of the left half: from the corner post (−XB) to the door post.
@@ -1436,6 +1545,28 @@ const usra = defineFamily({
           });
           lm.push(lod === 2 ? greeked(m, s, faint) : m);
         }
+      // Right of the door the shop stencils what the car may carry, what it weighs and how big it is
+      // inside: one stack a bay, in the clear corner above the brace.
+      const bays = posts.map((x) => x - postW / 2);
+      for (const s of [-1, 1])
+        for (const { bay, height, rows } of DATA)
+          for (const [str, base] of rows) {
+            const at = [bays[bay + 1] ?? 0, bays[bay] ?? 0] as const;
+            const blocked = members.flatMap((m): Span[] => {
+              const c = covers(m, base, base + height);
+              return c ? [[c[0], c[1]]] : [];
+            });
+            const span: Span = [at[0] + postW + 0.04, at[1] - 0.04];
+            const set = setLine({ str, height, field: span, blocked, centre: at[1] - 0.45 }, SANS);
+            const m = paintLine(set, SANS, {
+              origin: [0, s * SHEATH_Y, base],
+              dir: -s,
+              height,
+              color: p.letter,
+              segments: 1,
+            });
+            lm.push(lod === 0 ? m : lod === 1 ? greeked(m, s, faint) : greeked(m, s, fainter, 1));
+          }
       ctx.part('lettering', merge(lm), { paint: 'letter' });
       if (lod === 0)
         for (const [side, s] of [

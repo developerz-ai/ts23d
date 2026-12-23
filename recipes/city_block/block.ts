@@ -42,6 +42,17 @@ import {
   SIDEWALK_BAND,
   STREET_ASPHALT,
 } from './materials.ts';
+import {
+  isBare,
+  laneCuts,
+  laneTone,
+  pathOf,
+  placeHash,
+  ROAD_TOP,
+  roadworks,
+  type Stretch,
+  stretches,
+} from './roadworks.ts';
 import { trees } from './trees.ts';
 import { facadeWear, roofWear, shade, sillStreak, sootRuns, streetWear } from './wear.ts';
 
@@ -150,14 +161,9 @@ interface Site {
 /** Granite kerb, stained by the gutter, and road paint (linear RGB): worn, greyed lane paint. */
 const KERB = hex('#8a867e');
 const PAINT: Vec3 = [0.6, 0.59, 0.55];
-/** 0..1 hash of a dash's place on the street (no draws: the plan's rng stays put). */
-const dashHash = (x: number, y: number): number => {
-  const v = dmath.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-};
 /** Paint worn by traffic: each dash its own fade toward the asphalt, one in five gone. */
 const fadedPaint = (x: number, y: number): Vec3 | null => {
-  const h = dashHash(x, y);
+  const h = placeHash(x, y);
   if (h < 0.2) return null;
   const k = 0.55 + 0.45 * h;
   return [PAINT[0] * k, PAINT[1] * k, PAINT[2] * k];
@@ -217,7 +223,9 @@ function runs(
     const ok = clear([a[0] + ux * t - uy * off, a[1] + uy * t + ux * off]);
     if (ok && start < 0) start = t;
     if ((!ok || t + 0.5 > span[1]) && start >= 0) {
-      if (t - start > 1) out.push([start, t]);
+      // To the very end of a clear line: the next leg of the street takes up there.
+      const stop = ok ? span[1] : t;
+      if (stop - start > 1) out.push([start, stop]);
       start = -1;
     }
   }
@@ -251,17 +259,87 @@ function runStrip(
 /** A point on the sheet's plain row. */
 const PLAIN_UV: Vec2 = [0.5, 0.004];
 
-/** A carriageway 4 cm proud of the slab: its top cut along the asphalt's bands, and its bare edges. */
-export function carriageway(outline: readonly Vec2[], color: Vec3, lod: Lod): Mesh {
+/** How far from another street's mouth the lanes have worn into the asphalt, metres. */
+const WORN_IN = 4;
+
+/** The pieces of one leg of a street whose lanes traffic has worn, and the tone at each point. */
+function wornLanes(
+  outline: readonly Vec2[],
+  leg: { readonly a: Vec2; readonly u: Vec2; readonly from: number; readonly len: number },
+  spans: readonly Stretch[],
+  width: number,
+  open: (s: number) => boolean,
+): { pieces: Vec2[][]; tone: (p: Vec2) => Vec3 } {
+  const along = (p: Vec2): number =>
+    leg.from + (p[0] - leg.a[0]) * leg.u[0] + (p[1] - leg.a[1]) * leg.u[1];
+  const aside = (p: Vec2): number => (p[1] - leg.a[1]) * leg.u[0] - (p[0] - leg.a[0]) * leg.u[1];
+  const weight = (s: number): number => {
+    const span = spans.find((q) => s >= q.from - 1e-6 && s <= q.to + 1e-6);
+    if (!span)
+      return spans.some((q) => (s > q.to && open(q.to)) || (s < q.from && open(q.from))) ? 1 : 0;
+    const start = open(span.from) ? 1 : (s - span.from) / WORN_IN;
+    const end = open(span.to) ? 1 : (span.to - s) / WORN_IN;
+    return Math.max(0, Math.min(1, start, end));
+  };
+  const at = [leg.from - 1, leg.from + leg.len + 1];
+  for (const q of spans)
+    for (const s of [q.from, q.from + WORN_IN, q.to - WORN_IN, q.to])
+      if (s > leg.from + 0.01 && s < leg.from + leg.len - 0.01) at.push(s);
+  at.sort((p, q) => p - q);
+  const cuts = [-width, ...laneCuts(width).slice(1, -1), width];
+  const pieces: Vec2[][] = [];
+  for (let i = 0; i + 1 < at.length; i++) {
+    const [s0 = 0, s1 = 0] = [at[i], at[i + 1]];
+    const cross = clip(
+      clip(outline, (p) => s0 - along(p)),
+      (p) => along(p) - s1,
+    );
+    if (cross.length < 3) continue;
+    const mid = (Math.max(s0, leg.from) + Math.min(s1, leg.from + leg.len)) / 2;
+    if (weight(mid) === 0) pieces.push(cross);
+    else
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const [o0 = 0, o1 = 0] = [cuts[k], cuts[k + 1]];
+        const lane = clip(
+          clip(cross, (p) => o0 - aside(p)),
+          (p) => aside(p) - o1,
+        );
+        if (lane.length >= 3) pieces.push(lane);
+      }
+  }
+  return {
+    pieces,
+    tone: (p) => {
+      const w = weight(along(p));
+      const t = laneTone(aside(p), width);
+      return [1 + (t[0] - 1) * w, 1 + (t[1] - 1) * w, 1 + (t[2] - 1) * w];
+    },
+  };
+}
+
+/** A carriageway 4 cm proud of the slab: its top cut along the asphalt's bands (and along its worn
+ *  lanes, if it has any), and its bare edges. */
+export function carriageway(
+  outline: readonly Vec2[],
+  color: Vec3,
+  lod: Lod,
+  lanes?: { readonly pieces: readonly (readonly Vec2[])[]; readonly tone: (p: Vec2) => Vec3 },
+): Mesh {
   const bigger = [1, 1.5, 3][lod] ?? 3;
-  const h = 0.04;
-  const top = flatGround([outline], {
+  const h = ROAD_TOP;
+  const plain = flatGround(lanes?.pieces ?? [outline], {
     z: h,
     strip: STREET_ASPHALT,
     band: 4 * bigger,
     bigger,
     color,
   });
+  const top = lanes
+    ? shade(plain, (p, _n, c) => {
+        const t = lanes.tone([p[0], p[1]]);
+        return [c[0] * t[0], c[1] * t[1], c[2] * t[2]];
+      })
+    : plain;
   const dark = scale(color, 0.1);
   const mb = new MeshBuilder();
   for (const { a, b, n } of edgesOf(outline)) {
@@ -282,8 +360,8 @@ export function carriageway(outline: readonly Vec2[], color: Vec3, lod: Lod): Me
 
 /**
  * Ground slab (5 ft concrete flags), the asphalt carriageways clipped to it, granite kerbs along
- * both edges (cut at the crossings) and the lane paint: a dashed centre line and solid parking
- * lines 2.4 m in from each kerb (LOD0/1).
+ * both edges (cut at the crossings), what traffic and the utilities leave on them (roadworks.ts) and
+ * the lane paint: a dashed centre line and solid parking lines 2.4 m in from each kerb.
  */
 function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
   const [x0, y0, x1, y1] = s.extent;
@@ -317,6 +395,26 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
     if (!width) continue;
     // Clear of every OTHER carriageway (plus a 1 m kerb return): kerbs and paint stop there.
     const others = carriageways.filter((o) => o.road !== r);
+    const path = pathOf(r.line);
+    const free = (p: Vec2): boolean =>
+      p[0] > x0 &&
+      p[0] < x1 &&
+      p[1] > y0 &&
+      p[1] < y1 &&
+      others.every((o) => distToLine(p, o.road.line) > o.keep);
+    const spans = stretches(path, width, free);
+    const works = roadworks(path, spans, width, {
+      rng: ctx.rng.fork(`roadworks_${s.roads.indexOf(r)}`),
+      color: style.road,
+      lod: ctx.lod,
+    });
+    marks.push(...works.meshes);
+    // A stretch that ends at the slab's rim is cut there, not worn out.
+    const atRim = (d: number): boolean => {
+      const { p } = path.at(d);
+      return Math.min(p[0] - x0, x1 - p[0], p[1] - y0, y1 - p[1]) < 0.8;
+    };
+    let from = 0;
     for (let i = 0; i + 1 < r.line.length; i++) {
       const a = r.line[i] ?? [0, 0];
       const b = r.line[i + 1] ?? a;
@@ -327,6 +425,7 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
       const reach = grow(boxOf([a, b]), width / 2 + 0.6);
       const near = others.filter((o) => boxGap(o.box, reach) <= o.keep);
       const clear = (p: Vec2): boolean => near.every((o) => distToLine(p, o.road.line) > o.keep);
+      const painted = (p: Vec2): boolean => clear(p) && !isBare(p, works.bare);
       const [nx, ny] = [(-(b[1] - a[1]) / len) * (width / 2), ((b[0] - a[0]) / len) * (width / 2)];
       let poly: Vec2[] = [
         [a[0] - nx, a[1] - ny],
@@ -341,8 +440,17 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
         (p: Vec2) => p[1] - y1,
       ])
         poly = clip(poly, f);
-      if (poly.length >= 3) roads.push(carriageway(poly, style.road, ctx.lod));
-      if (ctx.lod === 2) continue;
+      const u: Vec2 = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+      if (poly.length >= 3)
+        roads.push(
+          carriageway(
+            poly,
+            style.road,
+            ctx.lod,
+            ctx.lod < 2 ? wornLanes(poly, { a, u, from, len }, spans, width, atRim) : undefined,
+          ),
+        );
+      from += len;
       for (const side of [-1, 1]) {
         const off = side * (width / 2 + 0.09);
         const span = inside(a, b, s.extent, 0.3);
@@ -351,21 +459,23 @@ function streets(ctx: BuildContext, s: Site, style: BlockStyle): void {
           marks.push(
             runStrip(a, b, run, { off, w: 0.18, h: 0.12, z: 0, color: KERB, strip: 'stone' }),
           );
-          if (ctx.lod === 0 && width >= 9)
+        }
+        const line = side * (width / 2 - 2.4);
+        if (width >= 9)
+          for (const run of runs(a, b, span, line, painted))
             marks.push(
               runStrip(a, b, run, {
-                off: side * (width / 2 - 2.4),
+                off: line,
                 w: 0.12,
                 h: 0.004,
                 z: 0.039,
-                color: PAINT,
+                color: scale(PAINT, 0.8),
               }),
             );
-        }
       }
       const span = inside(a, b, s.extent, 0.5);
       if (!span) continue;
-      for (const [r0, r1] of runs(a, b, span, 0, clear))
+      for (const [r0, r1] of runs(a, b, span, 0, painted))
         for (let t = r0; t + 3 <= r1; t += 9) {
           const color = fadedPaint(
             a[0] + (b[0] - a[0]) * (t / len),

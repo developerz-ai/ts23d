@@ -48,15 +48,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 8.59k / 2.9k / 488, well inside the building band.",
+      "reason": "QA PASS at 8.59k / 2.85k / 488, well inside the building band.",
       "fixes": [
         "spend a few hundred triangles on the tarps"
       ]
     }
   },
   "renders": {
-    "hero.png": "ef989b74ff25db95495e20d7acf4d286d1385a97ef3640d327fb8d5097cf40f3",
-    "sheet.png": "c01a518ac0591e20659f26fc27003a5978b8bc7711b5fdcf433e6df9517cfb68"
+    "hero.png": "991836a9346113285995b82e352c862598a0effb3f363123b37647c825a846ac",
+    "sheet.png": "e63d5f4a1aeb2d24e9bb340c04ae26ea3d87ddddd15b8e7792b4b3e4b11d0080",
+    "raking.png": "96cb4c2bad5ad6bf184532297baa4384d3c13b4b11e476c4239ee537330c16b1",
+    "raking_detail.png": "0e1d8b17c2edd20825a954c085af1a23c626771c9737e493d885ea0ca0ae1b16",
+    "lods.png": "fc07ec61d0cc6178c319c9606c357cba8bcbde513b9bfa2e394879c7280e27d8",
+    "silhouette.png": "a4154afd363be2a18fce127af729bb63d633c29b421b3c4013629cba7f603e64",
+    "value.png": "77be498a6f774d15ac18968163c109c7d6540f3effbe6adf01c900b807e095d4",
+    "detail.png": "00e58d8882bba43db73d036b5cb1921a7048ea43172cc85c6163f29d5032167f"
   },
   "metrics": {
     "silhouette": [
@@ -74,32 +80,32 @@
       }
     ],
     "focal": {
-      "peakPart": "tarps",
+      "peakPart": "materials",
       "peak": [
-        127,
-        205
+        490,
+        276
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "apron",
-          "share": 0.307
+          "share": 0.313
         },
         {
           "part": "materials",
-          "share": 0.247
+          "share": 0.254
         },
         {
           "part": "tarps",
-          "share": 0.131
+          "share": 0.129
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.461,
-      "spread": 0.675,
+      "share": 0.462,
+      "spread": 0.673,
       "min": 0.25
     },
     "shape": {

@@ -2,8 +2,9 @@
 // stood on nothing but the perforated sheet.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath } from '@developerz.ai/ts23d';
+import { dmath } from '@developerz.ai/ts23d';
 import { connectionsFar } from '@developerz.ai/ts23d/qa';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { BAND_R, BAND_Z, strap } from './bin-parts.ts';
 import * as street from './street_furniture.ts';
 
@@ -29,7 +30,7 @@ describe('litter bin band', () => {
 describe('the set far off', () => {
   it('holds every piece it keeps', () => {
     for (const a of Object.values(street)) {
-      const [near, ...far] = ([0, 1, 2] as const).map((lod) => compile(a, { lod }));
+      const [near, ...far] = ([0, 1, 2] as const).map((lod) => compiled(a, lod));
       if (!near) throw new Error('no LOD0');
       for (const c of far) expect(connectionsFar([near, c]).map((f) => f.message)).toEqual([]);
     }

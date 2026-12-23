@@ -4,7 +4,14 @@
 // goggles (headgear.ts), a frame pack with a team lid and a sunstone pick held in both fists (tools.ts;
 // a grip joint per hand). From the RTS camera the coat's bell, the pack and the hat say "worker".
 
-import { defineAsset, hex, type Mesh, normalize, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  defineAsset,
+  hex,
+  type Mesh,
+  normalize,
+  type Vec3,
+  weightedNormals,
+} from '@developerz.ai/ts23d';
 import { type FarFace, marked, without } from '../_lib/rts/far-marks.ts';
 import { FIGURE_SHADE, figure, turnHead } from '../_lib/rts/figure.ts';
 import {
@@ -83,14 +90,15 @@ const RULES: readonly Rule[] = [
 const CROWN = 0.014;
 /** What of the far thighs is under the coat altogether. */
 const inside = ({ at }: FarFace): boolean => at.every((p) => p[2] > 0.84);
-/** `m` drawn in toward the upright through `axis` where it is under the coat, to `k` of its width. */
+/** `m` drawn in toward the upright through `axis` where it is under the coat, to `k` of its width, and
+ *  lit by the faces it then has. */
 function slimmed(m: Mesh, axis: Vec3, k: number): Mesh {
   const positions = m.positions.slice();
   for (let v = 0; v < positions.length; v += 3)
     if ((positions[v + 2] ?? 0) > 0.8)
       for (const c of [0, 1] as const)
         positions[v + c] = axis[c] + k * ((positions[v + c] ?? 0) - axis[c]);
-  return { ...m, positions };
+  return weightedNormals({ ...m, positions }, { hardAngle: 120 });
 }
 
 /** The far skull's flat crown raised into the hat, which is a dome and stood clear of it. */

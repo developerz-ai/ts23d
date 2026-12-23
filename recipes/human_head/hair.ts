@@ -211,7 +211,9 @@ const length = (p: Vec3): number => {
 export function humanCardHair(b: BustRecipe, lod: number): CardHairStyle {
   const style = nearHair(b, lod);
   if (lod === 0) return style;
-  const keep = ['hair_base', 'hair_mid', 'hair_top', 'beard', 'moustache'];
+  // (No moustache: at this width all but one of its cards cross the lips, and that one was a scribble
+  // beside the nose. The painted lip and the beard's mass carry it.)
+  const keep = ['hair_base', 'hair_mid', 'hair_top', 'beard'];
   const locks = hugStyle(style, { keep, density: 2.8, segments: 6 });
   const edge = hugStyle(style, {
     keep: ['hair_edge', 'hair_burn'],

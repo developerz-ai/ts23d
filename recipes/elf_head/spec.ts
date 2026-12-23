@@ -135,8 +135,8 @@ export const EYE: EyeSpec = {
   r: SK.eyeR,
   iris: SK.eyeR * 0.52,
   // A thin upper lid, its crease high: a young eye.
-  upper: 0.2,
-  lower: 0.06,
+  upper: 0.25,
+  lower: 0.08,
   // (2.4 mm: a margin the face's finest cell holds, D571.)
   lid: 0.0024,
   tilt: 10,
@@ -150,7 +150,7 @@ export const STRUCTURE: Structure = {
   orbit: 0.45,
   depth: 0.6,
   rim: 0.024,
-  cheek: 0.008,
+  cheek: 0.0055,
   hollow: 0,
   lash: hex('#5a4030'),
   lid: hex('#e2bc9e'),

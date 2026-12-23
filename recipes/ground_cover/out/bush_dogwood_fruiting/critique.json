@@ -40,9 +40,10 @@
     },
     "lod": {
       "score": 7,
-      "reason": "The far berries are round white clusters lying on the leaves, no longer chips of paper. Two or three show from any side, and at the left one twig card and its head stand edge-on as a thin line.",
+      "reason": "The far berries are round white clusters lying on the leaves, and the crown has the near green. The leaves of a bough run into each other, and at the left one card stands edge-on as a thin line.",
       "fixes": [
-        "turn the edge-on rim card a little"
+        "turn the edge-on rim card a little",
+        "light the top cards from above"
       ]
     },
     "technical": {
@@ -55,11 +56,11 @@
   },
   "renders": {
     "hero.png": "44287c9e87eaa70997596b3c280d988dc08b4e092090eefcae9ea22327b56f5f",
-    "sheet.png": "4b0582d4a169d63a81d8d6089738e3f1d29dbcf37f3ca55b7a82cb6ec44d6aa2",
+    "sheet.png": "649dd48f5ae2ad1fb4ea36411d656aaa164bc47f1025d4c8872e796d4d9b7970",
     "raking.png": "b153510e9a3410171870533cd69288aa40ef9a8d096d473cbeb2a0dd5a17d11a",
     "raking_detail.png": "adf2949068edd829af6881fc7b0df273375096c39ad58cc47fc551c0d2414df4",
-    "lods.png": "065d39c00d4dad78f18c396f62008039a222d1abc1618f0f4eae54d4b77e1af0",
-    "silhouette.png": "e11ecb9d96233bc3997250dd45e2d9554569b621446c718658327c51a50f4ba1",
+    "lods.png": "d85dca8cc83702dca13d238d0ca10963569de8dbaae012681c4546e8a46b810f",
+    "silhouette.png": "63a802fac38595065f278563255dcb239639e59eb7a61ba46dc9f5d3ce5ef3c8",
     "value.png": "d34fef902e2da266e0dece80423375e4b0f12cddefb66070c3d024e97f29016e",
     "detail.png": "647639f97eced28890a4467ccdc73fb81e3d398992a67d0081821898f4c3bc5a"
   },
@@ -67,15 +68,15 @@
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.728
+        "iou": 0.717
       },
       {
         "view": "side",
-        "iou": 0.679
+        "iou": 0.729
       },
       {
         "view": "3/4",
-        "iou": 0.676
+        "iou": 0.662
       }
     ],
     "focal": {

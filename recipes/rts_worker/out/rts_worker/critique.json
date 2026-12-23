@@ -50,27 +50,27 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 8.8k / 2.8k / 378, two grip joints.",
+      "reason": "QA PASS at 8.8k / 2.8k / 376, two grip joints.",
       "fixes": [
         "fewer triangles in the shovel and tarp"
       ]
     }
   },
   "renders": {
-    "hero.png": "44b2902f6400fe7432d22dd2229e1edb95bc1360a72232e1eb5e05851096006b",
-    "sheet.png": "75982f9b3837073a2dda3bfe35797871dd082615c602371f3c7f3f80c11d74ec",
-    "raking.png": "fc715ed6853a102c823efb2460c77798088b28d255941b639263d64c14c8422b",
-    "raking_detail.png": "7edc1fbc67b630ec9d74baed2ecc7adcbe17b6162de8f82c2fdfb79f2b49174c",
-    "lods.png": "65a41dfad8eec975db9c62281e914b333b8c01daa2ba5996a7557cecd56e0e20",
-    "silhouette.png": "e3363a757a1c7ed88da59653d02825b6add84bc12007f37019fb54ed791ce5e7",
-    "value.png": "ac11b11025cd2cea93f968510ad4aaf2c2e5e5514d14f3e9596511d5e165c5f2",
-    "detail.png": "b9d6a7ad37651910ac6370853a37c953f5d5d978198f66073aa4ccf7faa0fbe5"
+    "hero.png": "fbbf7878417cd38045d0d5ab167741260bd89078a6f1c1952c39ab16f0f1e140",
+    "sheet.png": "00866f7004320043061d6eb36c38719485809e8f282de23c23ae6abcaa69c99a",
+    "raking.png": "c6fd92cb5fc66750c07dade48a00af6e722f9f9657465dd2fb46869e94823b45",
+    "raking_detail.png": "6e27ef51b0da27263e05f9ac20f05263f5fbb9d71e167ce3d528a8b50ee62354",
+    "lods.png": "4b09982f8a10c17397e8924d38b21bf77d506a56ebae1c5d296491e0e1462e7b",
+    "silhouette.png": "76ec56786b7b6156377f681d9d29e2e4d05634db77114f2b0b0277380f9a2180",
+    "value.png": "db718afcbf57eff437ff0f71d1446c22e04c4814685600f42f5c4ab190331647",
+    "detail.png": "3b9e935961b55f812099975bf947619922ed2cb8bf8bc9832eed470c5ec2c854"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.858
+        "iou": 0.854
       },
       {
         "view": "side",
@@ -78,25 +78,25 @@
       },
       {
         "view": "3/4",
-        "iou": 0.885
+        "iou": 0.892
       }
     ],
     "focal": {
       "peakPart": "cap",
       "peak": [
         404,
-        55
+        54
       ],
-      "focalShare": 0.362,
+      "focalShare": 0.366,
       "focalArea": 0.047,
       "top": [
         {
           "part": "cap",
-          "share": 0.219
+          "share": 0.223
         },
         {
           "part": "tarp_roll",
-          "share": 0.183
+          "share": 0.179
         },
         {
           "part": "goggle_strap",
@@ -110,23 +110,23 @@
     },
     "rest": {
       "share": 0.201,
-      "spread": 0.574,
+      "spread": 0.572,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.175,
+      "rise": 0.169,
       "bands": [
         0.201,
         0.159,
         0.231,
         0.26,
-        0.325
+        0.32
       ]
     },
     "shape": {
-      "acuteShare": 0.208,
-      "straightShare": 0.51,
-      "taper": -0.073,
+      "acuteShare": 0.21,
+      "straightShare": 0.514,
+      "taper": -0.078,
       "shape": "stable",
       "declared": "stable"
     }

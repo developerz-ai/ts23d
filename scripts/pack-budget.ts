@@ -27,6 +27,8 @@ export const PACK_BUDGET: PackBudget = {
 };
 
 const NEURAL = /^recipes\/[^/]+\/neural\//;
+/** What Python leaves beside a script that ran: only the packer's own machine can use it. */
+const PYCACHE = /(^|\/)__pycache__\//;
 
 const mb = (n: number): string => `${(n / 1_000_000).toFixed(2)} MB`;
 
@@ -60,6 +62,10 @@ export function budgetProblems(
     if (NEURAL.test(e.path))
       problems.push(
         `ships a model output: ${e.path}; recipes/*/neural/ stays in git (keep "!recipes/*/neural" in package.json "files")`,
+      );
+    else if (PYCACHE.test(e.path))
+      problems.push(
+        `ships a Python cache: ${e.path}; keep "!**/__pycache__" in package.json "files"`,
       );
     else if (e.size > budget.fileBytes)
       problems.push(

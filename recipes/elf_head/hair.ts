@@ -101,8 +101,11 @@ function capLines(hair: Surface): V[][] {
     .filter((l) => l.length >= 4);
 }
 
-/** The far shell, with no cards on it: the tone the locks have together. */
-export const FAR_TONE = mix(C.hairRoot, C.hairTip, 0.185);
+/** The far shell, with no cards on it: the tone the locks have together. (Theirs is the strand strip's
+ *  too, which is less red than the mix of root and tip: that alone was an orange cap.) */
+export const FAR_TONE = ((c: V): V => [c[0] * 0.87, c[1] * 1.07, c[2] * 1.08])(
+  mix(C.hairRoot, C.hairTip, 0.185),
+);
 
 /** The base layer under card hair: the parted mass, combed into broad locks (LOD0/1) so the
  *  crown, where the cards lie flattest, still reads as strands drawn back from the parting.
@@ -205,7 +208,7 @@ export function elfCardHair(b: BustRecipe, lod: number, over: Field): CardHairSt
   // The crown's flat locks twice as dense: at a quarter its front showed the shaded cap.
   const crown = hugStyle(style, { ...o, keep: ['hair_crown'], density: 2 });
   // The short locks before the ears, thinned: without them the burn was paint one LOD early.
-  const burn = hugStyle(style, { ...o, keep: ['hair_burn'], density: 0.5, width: 1.2 });
+  const burn = hugStyle(style, { ...o, keep: ['hair_burn'], density: 0.7, width: 1.2 });
   return { ...near, layers: [...near.layers, ...crown.layers, ...burn.layers] };
 }
 
@@ -237,6 +240,11 @@ function nearHair(b: BustRecipe, lod: number, over: Field): CardHairStyle {
     stray: (p) =>
       Math.min(skin(p), over(p)) > 0.02 ||
       (p[0] > SK.tragion[0] && hairline(p) > 0.008) ||
+      // Behind the neck, off it and off the locks that lie on it: a bent wire against the sky.
+      (lod === 0 &&
+        p[2] < SK.mastoid[2] &&
+        p[0] < SK.tragion[0] - 0.02 &&
+        Math.min(skin(p), over(p)) > 0.017) ||
       // Beside the neck, not behind it: from the front, a wisp hanging in the air under the jaw.
       (p[2] < SK.mastoid[2] - 0.02 && Math.abs(p[1]) > 0.045) ||
       p[2] < L.mz - 0.8 * H,

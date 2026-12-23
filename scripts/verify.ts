@@ -14,7 +14,8 @@ import { command } from './lib/command.ts';
 
 /** `quick` steps are seconds each and share nothing, so they run at once. */
 export const STEPS = [
-  { name: 'lint', quick: true, cmd: ['bun', 'run', 'lint'] },
+  // Warnings do not fail it, and would bury what does.
+  { name: 'lint', quick: true, cmd: ['bun', 'run', 'lint', '--diagnostic-level=error'] },
   { name: 'typecheck', quick: true, cmd: ['bun', 'run', 'typecheck'] },
   { name: 'boundaries', quick: true, cmd: ['bun', 'run', 'scripts/boundaries.ts'] },
   { name: 'determinism', quick: true, cmd: ['bun', 'run', 'scripts/determinism.ts'] },
@@ -61,9 +62,10 @@ interface Flags {
   readonly json: boolean;
 }
 
-/** The command that repeats a failure: the same flags, or `--fresh` finds what a stored pass hides. */
-export const rerun = (names: readonly string[], f: Pick<Flags, 'changed' | 'fresh'>): string =>
-  `bun run verify --only ${names.join(',')}${f.changed ? ' --changed' : ''}${f.fresh ? ' --fresh' : ''}`;
+/** What to run after a red gate. The re-run has the same flags, or `--fresh` finds what a stored pass
+ *  hides. */
+export const wayOut = (names: readonly string[], f: Pick<Flags, 'changed' | 'fresh'>): string =>
+  `${names.includes('lint') ? 'most of lint: bun run lint:fix; ' : ''}re-run just that: bun run verify --only ${names.join(',')}${f.changed ? ' --changed' : ''}${f.fresh ? ' --fresh' : ''}`;
 
 interface Done {
   readonly step: StepName;
@@ -122,11 +124,12 @@ async function runSteps(steps: readonly Step[], flags: Flags): Promise<number> {
           failed: names[0],
           results: results.map(({ output: _, ...r }) => r),
           output: red.map((d) => d.output.slice(-4000)).join('\n'),
+          fix: wayOut(names, flags),
         }),
       );
     else
       console.error(
-        `\n✗ verify failed at ${names.map((n) => `'${n}'`).join(', ')}. Re-run just that: ${rerun(names, flags)}`,
+        `\n✗ verify failed at ${names.map((n) => `'${n}'`).join(', ')}\n  fix: ${wayOut(names, flags)}`,
       );
     return 1;
   }

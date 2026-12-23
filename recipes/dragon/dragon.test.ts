@@ -3,12 +3,13 @@
 // compiles): run with `bun test recipes/dragon`.
 
 import { describe, expect, it } from 'bun:test';
-import { compile, dmath, type SculptEdit, sculptField } from '@developerz.ai/ts23d';
+import { dmath, type SculptEdit, sculptField } from '@developerz.ai/ts23d';
 import {
   assertConnected,
   assertLodSilhouette,
   assertNoGaps,
   assertTouches,
+  compiled,
 } from '@developerz.ai/ts23d/testing';
 import { biology, massFromLimbs } from './biology.ts';
 import { bodyField, flankLine } from './body.ts';
@@ -26,7 +27,7 @@ describe('hide', () => {
   it(
     'is crimson where it faces up: no grey smears on the back',
     () => {
-      const body = compile(dragon, { lod: 0 }).parts.find((p) => p.name === 'body')?.mesh;
+      const body = compiled(dragon, 0).parts.find((p) => p.name === 'body')?.mesh;
       const [P, N, K] = [body?.positions ?? [], body?.normals ?? [], body?.colors ?? []];
       let [grey, all] = [0, 0];
       for (let i = 0; i < P.length; i += 3) {
@@ -49,7 +50,7 @@ describe('biology', () => {
   });
 
   it('mass, wings and limbs match the dossier', () => {
-    const b = biology(compile(dragon, { lod: 2 }));
+    const b = biology(compiled(dragon, 2));
     // ~7 t from ~7 m³ of flesh at ~1000 kg/m³ (README "Biology").
     expect(b.mass).toBeGreaterThan(4000);
     expect(b.mass).toBeLessThan(10000);

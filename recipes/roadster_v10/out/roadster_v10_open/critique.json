@@ -58,10 +58,10 @@
   },
   "renders": {
     "hero.png": "79574eef0d46950b53a43e35b58ff4e49a2f1b72b90dd5af72ed8566b685fdab",
-    "sheet.png": "ab0e896f9e07b0eb0371395abbd068329607dc62544cd22aa306b8e52af385ae",
+    "sheet.png": "61dfff8884ad1688593a1c8bbc63bc50848f4cc0ec2704700b510c509ee24b06",
     "raking.png": "1ebb787804930218868174dd97b665f1e26d0f6997883a31350922005e218db5",
     "raking_detail.png": "b5d37598a81e7d5c9f4a2becbcc6496716d15794fb6672d744611caf18f42df5",
-    "lods.png": "e871dc7e636638eea5ecf41bce23e421da7205934a2605d66b9448f09801ec22",
+    "lods.png": "e52f14eff6795c9e42fc51fe4d4c5453933ecf74dbab5803eb9568ec746b952d",
     "silhouette.png": "cc265074f9d918f4dac0f5265d7fcaf84ed76bfcdf795741c755459bdce913a5",
     "value.png": "c0c027bfa23c180eb9f2b7033430b9ebaa9818c7fb3bc5c46a709148868b8947",
     "detail.png": "c8362c03b27f599b6bbdc9c943be16d73173077978ead98817b0db04fae9c6ae"
@@ -74,7 +74,7 @@
       },
       {
         "view": "side",
-        "iou": 0.919
+        "iou": 0.917
       },
       {
         "view": "3/4",

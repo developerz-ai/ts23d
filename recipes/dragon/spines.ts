@@ -5,8 +5,7 @@
 
 import { dmath, type Mesh, merge, type SculptEdit, type Vec3 } from '@developerz.ai/ts23d';
 import { pointAt, spline, tangentAt, v3 } from '../_lib/creature/curve.ts';
-import { horn, hornNodes } from '../_lib/creature/horn.ts';
-import { skinTube } from '../_lib/creature/lowpoly.ts';
+import { horn, hornTube } from '../_lib/creature/horn.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { neckPath, neckRadius, tailPath, tailRadius } from './lines.ts';
 import { C, SPINE } from './palette.ts';
@@ -125,8 +124,8 @@ export function spineMesh(lod: 0 | 1 | 2, which: 'body' | 'tail'): Mesh {
     const list = (which === 'body' ? bodySpines() : tailSpines()).filter((_, i) => i % 2 === 0);
     return merge(
       list.map((s) =>
-        skinTube(
-          hornNodes({
+        hornTube(
+          {
             base: s.base,
             dir: v3.add(s.up, v3.mul(s.back, 0.35)),
             length: s.h,
@@ -136,8 +135,8 @@ export function spineMesh(lod: 0 | 1 | 2, which: 'body' | 'tail'): Mesh {
             bend: 28,
             segments: 2,
             colors: SPINE,
-          }),
-          { sides: 3, color: C.horn },
+          },
+          3,
         ),
       ),
     );

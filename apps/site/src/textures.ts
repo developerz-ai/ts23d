@@ -129,7 +129,17 @@ export async function showSheet(
   ui.textures.checked = on && !ui.textures.disabled;
   if (!ui.textures.checked) return applySheet(model, null);
   ui.status.textContent = 'Painting the trim sheet…';
-  const sheet = await trimSheet(size, sheetOwner.get(model));
+  let sheet: Awaited<ReturnType<typeof trimSheet>>;
+  try {
+    sheet = await trimSheet(size, sheetOwner.get(model));
+  } catch (error) {
+    console.error('ts23d: the trim sheet could not be painted', error);
+    ui.textures.checked = false;
+    ui.status.textContent = wanted()
+      ? 'The trim sheet could not be painted: these are the plain colours.'
+      : '';
+    return;
+  }
   if (wanted()) applySheet(model, sheet, anisotropy);
   ui.status.textContent = wanted() ? 'Trim sheet bound.' : '';
 }

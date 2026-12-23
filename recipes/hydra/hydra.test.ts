@@ -6,12 +6,12 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Clip,
   type CompiledAsset,
-  compile,
   dmath,
   quatRotate,
   runQa,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { clipPose, jointWorlds } from '../../src/qa/clip-pose.ts';
 import { blanketCreases } from '../../src/qa/connections-crease.ts';
 import { SCULPT_TRIS } from '../../src/qa/connections-seam.ts';
@@ -23,7 +23,7 @@ import { HYDRA_PLAN, hydra } from './hydra.ts';
 import { HEAD_IDS, JAW_IDS, NECK_IDS } from './necks.ts';
 
 const SLOW = 240_000;
-const lod0: CompiledAsset = compile(hydra, { lod: 0 });
+const lod0: CompiledAsset = compiled(hydra, 0);
 const clips: readonly Clip[] = lod0.clips ?? [];
 const clip = (name: string): Clip => {
   const c = clips.find((x) => x.name === name);
@@ -119,7 +119,7 @@ describe('five distinct heads', () => {
   it(
     'drops teeth at LOD2 and keeps the horns',
     () => {
-      const far = compile(hydra, { lod: 2 });
+      const far = compiled(hydra, 2);
       expect(far.parts.some((p) => p.name === 'teeth')).toBe(false);
       expect(far.parts.some((p) => p.name === 'horns')).toBe(true);
     },
@@ -231,7 +231,7 @@ describe('QA', () => {
     it(
       `passes every gate at LOD${lod}`,
       () => {
-        const a = lod === 0 ? lod0 : compile(hydra, { lod });
+        const a = lod === 0 ? lod0 : compiled(hydra, lod);
         expect(runQa(a).map((f) => f.message)).toEqual([]);
       },
       SLOW,

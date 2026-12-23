@@ -7,14 +7,14 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Clip,
   type CompiledAsset,
-  compile,
   dmath,
   type Mesh,
   SKIN_INFLUENCES,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { common_octopus } from './common_octopus.ts';
 
-const lod0: CompiledAsset = compile(common_octopus, { lod: 0 });
+const lod0: CompiledAsset = compiled(common_octopus, 0);
 const bones = lod0.skeleton?.bones ?? [];
 const meshOf = (name: string): Mesh => {
   const m = lod0.parts.find((p) => p.name === name)?.mesh;

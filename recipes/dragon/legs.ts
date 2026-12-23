@@ -204,7 +204,8 @@ export function clawMesh(lod: 0 | 1): Mesh {
 
 /** Far LOD: both legs as tubes + muscle blobs + paw blobs, left and right. */
 export function legsLowpoly(): Mesh {
-  const c = C.flank;
+  // The flank's colour as the seams between the near legs' scales leave it.
+  const c = v3.mul(C.flank, 0.7);
   const o = { rings: 3, sides: 6, color: c };
   const left = merge([
     skinTube(foreChain(2), { sides: 6, color: c }),

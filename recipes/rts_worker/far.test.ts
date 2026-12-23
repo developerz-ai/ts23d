@@ -3,7 +3,7 @@
 // face, and the tops of his thighs stood out through the coat's hips.
 
 import { describe, expect, it } from 'bun:test';
-import { dmath } from '@developerz.ai/ts23d';
+import { dmath, dot, normalize, sub, type Vec3 } from '@developerz.ai/ts23d';
 import { reach } from '../_lib/rts/clearance.ts';
 import { farParts, lit, toneShare, value } from '../_lib/rts/far-fixtures.ts';
 import { rts_worker } from './rts_worker.ts';
@@ -50,6 +50,34 @@ describe('the far Delver', () => {
             expect(dmath.hypot(x, y)).toBeLessThan(reach([coat], [x, y, z]));
           }
       expect(looked).toBeGreaterThan(20);
+    }
+  });
+
+  it('lights his thighs by the faces they have, not by the wider ones they had', () => {
+    for (const k of ['l', 'r']) {
+      const leg = mesh(`thigh_${k}`);
+      if (!leg) throw new Error('no thigh');
+      const at = (a: ArrayLike<number>, v: number): Vec3 => [
+        a[v * 3] ?? 0,
+        a[v * 3 + 1] ?? 0,
+        a[v * 3 + 2] ?? 0,
+      ];
+      // Up the leg from each corner of its foot to the nearest one of its top: light runs along a
+      // straight side, so the normals at both ends stand square to it.
+      const rim = (top: boolean): number[] =>
+        [...new Set(leg.indices)].filter((v) => at(leg.positions, v)[2] > 0.7 === top);
+      let worst = 0;
+      for (const v of rim(true)) {
+        const p = at(leg.positions, v);
+        const n = at(leg.normals, v);
+        const [foot] = rim(false)
+          .map((f) => ({ f, side: dot(at(leg.normals, f), n) }))
+          .sort((a, b) => b.side - a.side);
+        if (!foot) throw new Error('no foot');
+        const up = normalize(sub(p, at(leg.positions, foot.f)));
+        worst = Math.max(worst, Math.abs(dot(up, n)));
+      }
+      expect(worst).toBeLessThan(0.02);
     }
   });
 });

@@ -112,9 +112,10 @@ export const frond: CellPaint = (a, v, n, cell) => {
   col = mix(
     scale(col, 0.95 + 0.12 * n.fine),
     F.rib,
-    0.6 * (1 - smooth(0.02, 0.14, c)) * (1 - along),
+    0.3 * (1 - smooth(0.02, 0.14, c)) * (1 - along),
   );
-  col = mix(col, F.stalk, 0.7 * smooth(-0.02, 0.02, rachis));
+  // Near, the stalk is green but for its foot, and the pinnae's ribs are threads.
+  col = mix(col, F.stalk, 0.7 * smooth(-0.02, 0.02, rachis) * (1 - smooth(0.05, 0.3, a)));
   return { color: col, inside: Math.max(edge, rachis), relief: 1 - c, rough: 0.55 };
 };
 export const FROND = defineMaterial({
@@ -141,7 +142,7 @@ const L = {
 } as const;
 
 /** Red-osier leaf: ovate with a drawn-out tip, side veins curving forward along the margin. */
-const leaf: CellPaint = (a, v, n, cell) => {
+export const leaf: CellPaint = (a, v, n, cell) => {
   const b = Math.abs(v - 0.5) * 2;
   const stalk = 0.07;
   const t = clamp((a - stalk) / (1 - stalk));

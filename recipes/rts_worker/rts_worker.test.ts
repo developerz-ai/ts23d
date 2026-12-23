@@ -2,16 +2,8 @@
 // As he was, coat and trousers were one olive and the far chest was bare.
 
 import { describe, expect, it } from 'bun:test';
-import {
-  compile,
-  dmath,
-  insideSolid,
-  type Lod,
-  type Mesh,
-  sub,
-  type Vec3,
-} from '@developerz.ai/ts23d';
-import { assertOutward } from '@developerz.ai/ts23d/testing';
+import { dmath, insideSolid, type Lod, type Mesh, sub, type Vec3 } from '@developerz.ai/ts23d';
+import { assertOutward, compiled } from '@developerz.ai/ts23d/testing';
 import { clearance, frontAt } from '../_lib/rts/clearance.ts';
 import { HEAD } from '../_lib/rts/head.ts';
 import { EYE_WHITE } from './headgear.ts';
@@ -19,7 +11,7 @@ import { rts_worker } from './rts_worker.ts';
 import { CABLE_R, coil, PACK_SIDE } from './tools.ts';
 
 const part = (lod: Lod, name: string): Mesh => {
-  const m = compile(rts_worker, { lod }).parts.find((p) => p.name === name)?.mesh;
+  const m = compiled(rts_worker, lod).parts.find((p) => p.name === name)?.mesh;
   if (!m) throw new Error(`no ${name} at LOD${lod}`);
   return m;
 };
@@ -156,7 +148,7 @@ it('LOD2: the canvas roll has an underside where it hangs over the ends of the l
 });
 
 it('no face of the Delver is turned inward, the ridge on his hat among them', () => {
-  for (const lod of [0, 1, 2] as const) assertOutward(compile(rts_worker, { lod }));
+  for (const lod of [0, 1, 2] as const) assertOutward(compiled(rts_worker, lod));
 });
 
 describe('rts_worker cable coil', () => {

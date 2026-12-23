@@ -38,9 +38,9 @@ export function closest(word: string, candidates: readonly string[]): string {
   return best;
 }
 
-/** `t3d <argv…>` as typed in a shell: arguments with spaces or shell characters are quoted. */
+/** `bun run t3d <argv…>` as typed in a shell: arguments with spaces or shell characters are quoted. */
 export const shellLine = (argv: readonly string[]): string =>
-  ['t3d', ...argv]
+  ['bun', 'run', 't3d', ...argv]
     .map((a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replaceAll("'", "'\\''")}'`))
     .join(' ');
 

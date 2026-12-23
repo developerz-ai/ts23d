@@ -40,10 +40,9 @@
     },
     "lod": {
       "score": 6,
-      "reason": "The far fronds keep their pinnae but grow into broad, darker triangles: the narrow foot of each blade is lost and the outline drifts (IoU 0.50 to 0.70).",
+      "reason": "The far fronds keep their pinnae and now the near green, but grow into broad triangles: the narrow foot of each blade is lost and the outline drifts (IoU 0.50 to 0.70).",
       "fixes": [
-        "narrow the far fronds towards the crown",
-        "lighten them to LOD0's mean"
+        "narrow the far fronds towards the crown"
       ]
     },
     "technical": {
@@ -56,10 +55,10 @@
   },
   "renders": {
     "hero.png": "9427ce974802ebbbf341c8e982237529166d7d9166fce96c7a54b209cbae8b2d",
-    "sheet.png": "37958e3c1ffd07c06eb4f65db0f64fa1a8f7e68ae0279f0d715d4ca377861967",
+    "sheet.png": "8447c84f53e1e1efd06014ba47a6d81b9936bb2f56bc6d1897418da289118098",
     "raking.png": "8a66aa5c7c149445f99ff018ec92d75b6e0ab85000dd55619c6acb8d5ab0f20a",
     "raking_detail.png": "79980328ad0b78dfad0507dcb4532bcd8a3f332822490900dc3b18a0b95db27f",
-    "lods.png": "73826693130554f093673d82b313f67972cec6e8063e5525f97a0e46e47ee380",
+    "lods.png": "64885c2873c972f3acab037a6873d45721f056968952efa54597a1584afc567f",
     "silhouette.png": "6e27958be276ae7548360d7176dae7683aec7eaf15f35075840aebd37d489b52",
     "value.png": "3f95245d1a827c4aa2973f45fb5c6fc27992af925307277544090e9f57a45541",
     "detail.png": "2d4dd26a52279a2af3bfae0030f5cddd7ab69cb444ed2f4079f63d89707a9211"

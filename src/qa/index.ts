@@ -157,6 +157,14 @@ export { insideOut } from './inside-out.ts';
 export { glob, type Inspector, inspect, type Penetration } from './inspect.ts';
 export { joints } from './joints.ts';
 export {
+  LOD_COLOUR_WARN,
+  type LodColour,
+  lodColour,
+  lodColourWarnings,
+} from './lod-colour.ts';
+export type { ColourPair } from './lod-colour-cells.ts';
+export type { PartColour } from './lod-colour-parts.ts';
+export {
   DEFAULT_LOD_GATES,
   type LodGate,
   lodPivots,

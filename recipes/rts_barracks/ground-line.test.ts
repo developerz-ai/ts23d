@@ -2,7 +2,8 @@
 // point of the asset, and every render lifted the hall, its yard and its heaps off the floor by that much.
 
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, worldMeshes } from '@developerz.ai/ts23d';
+import { boundsOf, worldMeshes } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import * as hall from './rts_barracks.ts';
 import { PRESS } from './timber.ts';
 
@@ -18,7 +19,7 @@ describe('ground line', () => {
   for (const asset of STAGES)
     for (const lod of [0, 2] as const)
       it(`${asset.name} LOD${lod}: nothing sinks deeper than it is pressed in`, () => {
-        for (const [name, mesh] of worldMeshes(compile(asset, { lod }).parts))
+        for (const [name, mesh] of worldMeshes(compiled(asset, lod).parts))
           expect([name, boundsOf(mesh).min[2] >= -PRESS - 0.005]).toEqual([name, true]);
       });
 });

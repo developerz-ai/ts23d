@@ -2,7 +2,8 @@
 // does not), the slab is seated in the plate, the strip's texels resolve the true ridge pitch, and
 // the far-LOD mantlet (plate faces moved onto the strip) keeps the turret's coarser pitch.
 import { describe, expect, it } from 'bun:test';
-import { box, compile, createRng, type Mesh, stripRect } from '@developerz.ai/ts23d';
+import { box, createRng, type Mesh, stripRect } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { tiger_1 } from './tiger_1.ts';
 import {
   type CoatWall,
@@ -96,7 +97,7 @@ describe('tiger_1 zimmerit', () => {
     expect(ridgePitch(coatFaces(slab, front))).toBeCloseTo(HULL_PITCH, 5);
     expect(ridgePitch(coatFaces(slab, front, TURRET_PITCH))).toBeCloseTo(TURRET_PITCH, 5);
     for (const lod of [1, 2] as const) {
-      const mantlet = compile(tiger_1, { lod }).parts.find((p) => p.name === 'gun_mantlet')?.mesh;
+      const mantlet = compiled(tiger_1, lod).parts.find((p) => p.name === 'gun_mantlet')?.mesh;
       expect(mantlet ? ridgePitch(mantlet) : Number.NaN).toBeCloseTo(TURRET_PITCH, 4);
     }
   });

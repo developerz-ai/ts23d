@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>8.98k / 3.87k / 944 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
-| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.3k / 5.35k / 1.43k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
+| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>8.99k / 3.88k / 950 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
+| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.3k / 5.37k / 1.45k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -64,9 +64,10 @@ on the mast, LOD0/1): `connect: { as: 'hinge' }` to the bearing, and the arm lis
   lattice and lower chord with their soot, the knee braces, ladder and rods fill the frame.
 - The static steel already merges into one draw; the remaining draws are the moving arm pivots
   (one each) and the lamp glow, which cannot merge.
-- Triangles: 8.98k / 3.87k / 944 (two tracks) and 12.3k / 5.35k / 1.43k (four tracks). Bearing bosses and clamp bands keep only their visible faces (root face
+- Triangles: 8.98k / 3.87k / 950 (two tracks) and 12.3k / 5.35k / 1.45k (four tracks). Bearing bosses and clamp bands keep only their visible faces (root face
   and bore are inside the pipe and round the spindle), gusset plates drop the face against the
   chord, LOD2 posts drop the 4 cm base plate, the foot batten and the cap's underside.
+- LOD2 keeps the arms red before and white behind, with their band, and the pale tread path: one quad each.
 - Lamp glow: strength 1.5, a paraffin lamp lit warm behind the spectacle, not a white bloom.
 
 Budget why: a lineside signal bridge 13 m tall spanning two or four tracks (up to 18 m wide) on two box-lattice posts and a lattice girder, with one pivoted arm pair per track; the 5k generic prop band is for a crate-sized object, and an open lattice cannot fold into a few hundred triangles without turning into solid slabs.

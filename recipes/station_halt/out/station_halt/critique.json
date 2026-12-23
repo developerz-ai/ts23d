@@ -19,18 +19,17 @@
     },
     "materials": {
       "score": 7.5,
-      "reason": "One red brick with small bricks and joints that hold from ten metres to one (raking_detail.png), slate courses with moss, corrugated canopy with a glazed band and cream bars. Stone heads and sills show stretched block joints.",
+      "reason": "One red brick with small bricks and joints that hold from ten metres to one, slate courses with moss, corrugated canopy with a glazed band and cream bars, brick arches with radial joints and plain dressed sills.",
       "fixes": [
-        "plain dressed stone on the heads and sills",
         "a little more spread between bricks at close range"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Sashes, panelled doors, gutters, brackets, benches, lamps, churns, barrow and a sans TODDINGTON; walls are flat between openings.",
+      "reason": "Sashes under segmental brick arches, panelled doors, poster boards on the gables and the road side, gutters, brackets, benches, lamps, churns, barrow and a sans TODDINGTON. The gables are bare over the eaves band and the end of the platform is empty.",
       "fixes": [
-        "segmental brick arches over the windows as at Toddington",
-        "lamp brackets and enamel signs under the canopy"
+        "lamp brackets and enamel signs under the canopy",
+        "a vent or date stone in each gable"
       ]
     },
     "wear": {
@@ -43,21 +42,78 @@
     },
     "lod": {
       "score": 8,
-      "reason": "Far brick, slates, canopy bands and the readable name all hold at true scale (lods.png); stacks go plain.",
+      "reason": "Far brick, slates in the tone of the near ones, cream boards round the roof, canopy bands and the readable name all hold at true scale; stacks go plain and the sills and sashes of the windows go.",
       "fixes": [
-        "keep the cream barge boards on the far gable"
+        "keep the cream sills as one quad a window"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 11.4k / 6.0k / 504 in a 60k class, 2 draws.",
+      "reason": "QA PASS, 11.3k / 6.0k / 546 in a 60k class, 2 draws.",
       "fixes": [
         "spend some of the unused budget on window arches"
       ]
     }
   },
   "renders": {
-    "hero.png": "28439fa3d05fa02402b87394c5daaad7493b0c05e192205c9df7f7eff7024551",
-    "sheet.png": "08753e7e0263811138f2e3a97ee2d07fdef62dcccab33cea11f8a993ca853a6c"
+    "hero.png": "d6bd593d6bbda3fd8ccf5a9aeccca95298735d1b5f813bcca344c7b620b1a71a",
+    "sheet.png": "63437604af395ccd6fdf30f472d4f3ccd007553775718cee08ea439b80ade502",
+    "raking.png": "6ef270d235530033222022c2c2193a47c5367b4b78981cecbc8f5e4f5e2b7516",
+    "raking_detail.png": "ea3169b0bdbf47db8d4373903382247cdb9bce52b906b69a13e3c47aa1ba3108",
+    "lods.png": "404e042110256a0686c10135b5636b29ebfa20bebecee397a4f285a83e583c3c",
+    "silhouette.png": "b286a5c2260c367dd357d2bdf824a835e29a2c0cab2e1ffd1e49a5642af2d8ef",
+    "value.png": "668dc295d00e437eb6b6fef6ea9500fa3ecb725f567cb79bea9279ad1cfa8c9a",
+    "detail.png": "751562f3e6d8d948905437e4b0d1f77907f40b3c5b74e88059078fe0f53de2b0"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.949
+      },
+      {
+        "view": "side",
+        "iou": 0.959
+      },
+      {
+        "view": "3/4",
+        "iou": 0.97
+      }
+    ],
+    "focal": {
+      "peakPart": "lamp_0_glass",
+      "peak": [
+        232,
+        233
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "platform",
+          "share": 0.85
+        },
+        {
+          "part": "lamp_0_glass",
+          "share": 0.027
+        },
+        {
+          "part": "building",
+          "share": 0.025
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.558,
+      "spread": 0.737,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.264,
+      "straightShare": 0.756,
+      "taper": 0.743,
+      "shape": "stable"
+    }
   }
 }

@@ -26,10 +26,10 @@
     },
     "detail": {
       "score": 7,
-      "reason": "Nineteen horizontal boards a side, pressed braces, end straps, door hardware, seam caps, truck castings; the end walls are flat sheets and the braces are plain bars without the pressed hat section.",
+      "reason": "Nineteen horizontal boards a side, hat-section braces with flanges, bolts down the posts, end straps, door hardware, seam caps, truck castings; right of the door the bays carry capacity, light weight and inside dimensions. The end walls are ribbed but have no lap or placard.",
       "fixes": [
-        "hat-section braces with a visible groove",
-        "corrugation or rivet rows on the steel ends"
+        "a lap seam and a placard board on the steel ends",
+        "a second row of rivets where the ribs end"
       ]
     },
     "wear": {
@@ -42,7 +42,7 @@
     },
     "lod": {
       "score": 7,
-      "reason": "Boards, frame lines, door and roof hold at LOD2; the road name is a row of dull blocks and the wheels are hexagons behind the side frames.",
+      "reason": "Boards, frame lines, door and roof hold at LOD2; the road name and the data stacks are rows of dull blocks and the wheels are hexagons behind the side frames.",
       "fixes": [
         "one mid-tone patch for the far road name",
         "eight-sided far wheels"
@@ -50,14 +50,71 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, inside the ratchet on every LOD; 15 draws at LOD0 because the door marks slide with their doors.",
+      "reason": "QA PASS, inside the wagon band on every LOD; 15 draws at LOD0 because the door marks slide with their doors.",
       "fixes": [
         "merge the marks into the door part once a part can hold two paint slots"
       ]
     }
   },
   "renders": {
-    "hero.png": "822419629645dc062591c21dd99230b02b7c7f7450009418dfaa7f7e59c52f1c",
-    "sheet.png": "45b69eea0d071ab33db75d3697514259520dd62c5e3831be14679775d26b65d6"
+    "hero.png": "a97696d254b83bc0f2db3a78b063f83c97b0a6736a86ef490777bbb5f8fc97b2",
+    "sheet.png": "b2e1493a9a813a8ceefb95490be7166b636de5e5c0407e1913724bd73e2894a8",
+    "raking.png": "3b401c86385295e045dce930c39ac794d8ed645c0473be5a1288c56df262ad0b",
+    "raking_detail.png": "31fe7dfd87d1d77afe2906e9e61072cf837f7d89eb93ad898690e1c8f961a240",
+    "lods.png": "bf73a9f86585abd4f775e7ba14e865014679f5d586181f222e00deedaa5f704d",
+    "silhouette.png": "6b45e1e7b594caf4d3ace36960238a6b073c2e89bc8b40e9dece3d4652eb5065",
+    "value.png": "6830dda0e0014f76869be235a82af48c82dd7705dfed664b00d94b8d4ea3838a",
+    "detail.png": "972ebfc33e38a6151e581cbb79bc1f1bd94876cf97f270c0a69e9d225fa381f0"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.904
+      },
+      {
+        "view": "side",
+        "iou": 0.972
+      },
+      {
+        "view": "3/4",
+        "iou": 0.983
+      }
+    ],
+    "focal": {
+      "peakPart": "body",
+      "peak": [
+        166,
+        173
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "body",
+          "share": 0.618
+        },
+        {
+          "part": "lettering",
+          "share": 0.175
+        },
+        {
+          "part": "body_framing",
+          "share": 0.074
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.591,
+      "spread": 0.801,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.192,
+      "straightShare": 0.788,
+      "taper": -0.314,
+      "shape": "stable"
+    }
   }
 }

@@ -5,6 +5,7 @@
 import { dmath, type Vec3 } from '../core/index.ts';
 import { shellsOf } from '../physics/index.ts';
 import { type Shell, weld } from './connections-shells.ts';
+import { zipped } from './shell-rims.ts';
 
 /** Smallest body judged, m² of skin: under a square millimetre there is nothing to see. */
 const SPECK = 1e-6;
@@ -127,7 +128,8 @@ export function senseOf(s: Shell): -1 | 0 | 1 {
 
 /** The faces of a tube open at its ends, however long and bent, look inward. With a fan of
  *  triangles drawn over each hole it has a volume of its own, in doubt by as much as the way the
- *  holes are covered can change it: their area times how far their rims reach. */
+ *  holes are covered can change it: their area times how far their rims reach. Slit and bent, it has
+ *  one rim all along that reaches as far as it goes itself: that one is zipped up. */
 export function tubeLooksInward(s: Shell): boolean {
   const rims = rimsOf(s);
   const [closed, doubt] = rims.reduce(
@@ -137,7 +139,10 @@ export function tubeLooksInward(s: Shell): boolean {
     ],
     [sixVolume(s), 0],
   );
-  return closed < -doubt - 6 * ROUNDING * s.area * Math.sqrt(s.area);
+  const least = 6 * ROUNDING * s.area * Math.sqrt(s.area);
+  if (closed < -doubt - least) return true;
+  const zip = zipped(s);
+  return zip !== undefined && sixVolume(s) + zip.six < -zip.doubt - least;
 }
 
 /** Its faces agree on which side is out: neighbours run their shared edge opposite ways. Two sheets

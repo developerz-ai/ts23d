@@ -16,6 +16,7 @@ import {
   type Mesh,
   NATURAL,
   type StripId,
+  tiled,
   type Vec2,
   type Vec3,
   whyteAxles,
@@ -231,6 +232,27 @@ export function bx(
   const [e, g] = [Math.min(z0, z1), Math.max(z0, z1)];
   return box({ size: [b - a, d - c, g - e], at: [(a + b) / 2, (c + d) / 2, e], ...f });
 }
+
+/** A finish with `share` of another colour in it: what a surface with lining or lettering comes to
+ *  from too far to see it. */
+export const blended = (f: Finish, to: Vec3, share: number): Finish => ({
+  ...f,
+  color: [
+    f.color[0] + (to[0] - f.color[0]) * share,
+    f.color[1] + (to[1] - f.color[1]) * share,
+    f.color[2] + (to[2] - f.color[2]) * share,
+  ],
+});
+
+/** LOD2's panel, window or edging on a ±Y face: one quad looking out on side `s`. */
+export const farPanel = ([x0, x1]: Vec2, [z0, z1]: Vec2, y: number, s: number, f: Finish): Mesh =>
+  tiled({
+    origin: [s > 0 ? x1 : x0, s * y, z0],
+    u: [s * (x0 - x1), 0, 0],
+    v: [0, 0, z1 - z0],
+    ...f,
+    vMetres: 4,
+  });
 
 /** A round pipe or rod through points (handrails, feed pipes, sand pipes). */
 export function pipe(points: readonly Vec3[], d: number, f: Finish, segments = 6): Mesh[] {

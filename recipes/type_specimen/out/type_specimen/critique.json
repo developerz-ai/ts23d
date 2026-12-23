@@ -41,21 +41,21 @@
     },
     "lod": {
       "score": 8,
-      "reason": "lods.png: LOD2 (282 tris) keeps board, hood, posts and both columns as cream and brass bars in the right places; at the distance LOD2 shows, the value pattern matches.",
+      "reason": "LOD2 (206 tris) keeps board, hood, posts and both columns as cream and brass bars in the right places, the title as two words, and the green fades where the near boards do; the battens behind and the rain streaks go.",
       "fixes": [
-        "keep the title as two bars with a gap (word break) at LOD2"
+        "the two back battens at LOD2 (94 triangles are free)"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 27.6k / 8.5k / 282 tris, 1 / 1 / 1 draws.",
+      "reason": "QA PASS: 27.9k / 8.8k / 206 tris, 1 / 1 / 1 draws.",
       "fixes": [
         "fewer text() segments on the flat column at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "a034edc244c6078f35e2a17c246126ade55262a4e44fbd986876a4a974feeb45",
-    "sheet.png": "d210b50e42737db281130930bdbe0b5ad08a4295933d97daa474bf4c42b09ed2"
+    "hero.png": "d9a71c6c0579e5ab63fd7c9af0d3fb2bf06e8668a172d51c9bf33dcb59f323bf",
+    "sheet.png": "80384a50cd514aacd301a83a252a8cf00646aa54df47ddb54dcbf8bfe86234a7"
   }
 }

@@ -18,7 +18,7 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    70453,
+    70909,
     15580,
     1448
   ],
@@ -202,10 +202,10 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.0947,
-      "actual": 0.0947,
+      "target": 0.0946,
+      "actual": 0.0946,
       "eligible": "convex-edges",
-      "area": 49.8328,
+      "area": 50.0813,
       "by": {
         "t34_fittings": {
           "target": 0.12,
@@ -220,7 +220,7 @@
         "t34_turret": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 8.2561
+          "area": 8.5046
         },
         "t34_gun": {
           "target": 0.08,

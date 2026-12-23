@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
 import { HUMAN_BUST } from '../../human_head/build.ts';
 import { BUILD } from './bust-checks.ts';
-import { faceStructure, landmarks, skinOf } from './face-bands.ts';
+import { closedLips, faceStructure, landmarks, skinOf } from './face-bands.ts';
 import { measureNeck } from './face-check.ts';
 
 describe('face structure on the built skin (D570–D572)', () => {
@@ -23,4 +23,8 @@ describe('neck (D575)', () => {
     expect(n.breadth).toBeGreaterThanOrEqual(0.115);
     expect(n.breadth).toBeLessThanOrEqual(0.125);
   });
+});
+
+describe('mouth', () => {
+  closedLips('human', HUMAN_BUST);
 });

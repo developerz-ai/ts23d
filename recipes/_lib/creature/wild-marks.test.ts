@@ -14,7 +14,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { defineWildCreature, type Wild } from './wild.ts';
-import { type Scar, scarAt, wearKeep } from './wild-marks.ts';
+import { mattedAt, type Scar, scarAt, wearKeep } from './wild-marks.ts';
 
 const SCAR = { a: [0.2, 0.5, 1] as Vec3, b: [-0.2, 0.5, 1] as Vec3, width: 0.02, axis: 1 as const };
 
@@ -201,4 +201,19 @@ describe('defineWildCreature cardWear', () => {
     expect(worn.tip).toBeCloseTo(worn.root, 1);
     expect(worn.tip).toBeGreaterThan(plain.tip + 0.3);
   }, 240_000);
+});
+
+describe('mattedAt on a far mesh', () => {
+  it('is the mean of the streaks it is too coarse for, and nothing outside the zone', () => {
+    const zone = { zones: [{ at: [0, 0, 0] as Vec3, radius: 100 }], strength: 1, width: 0.02 };
+    let [sum, n] = [0, 0];
+    for (let x = 0; x < 40; x++)
+      for (let z = 0; z < 40; z++, n++) sum += mattedAt(zone, [x * 0.0171, 0.03, z * 0.043], 41);
+    const far = mattedAt(zone, [0.3, 0.03, 0.4], 41, true);
+    expect(sum / n).toBeGreaterThan(0.1);
+    expect(Math.abs(far - sum / n)).toBeLessThan(0.05);
+    expect(
+      mattedAt({ ...zone, zones: [{ at: [0, 0, 0], radius: 0.1 }] }, [1, 0, 0], 41, true),
+    ).toBe(0);
+  });
 });

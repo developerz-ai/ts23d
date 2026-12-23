@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
-  compile,
   connectionReport,
   cross,
   depthView,
@@ -16,6 +15,7 @@ import {
   sub,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { ballast } from './ballast.ts';
 import { cabGlass, cabShell, door, doorGlass } from './cab.ts';
 import { interior, SEAT } from './cab-seat.ts';
@@ -136,7 +136,7 @@ describe('walker_mech, piece by piece', () => {
   }
 
   it('has a steel pin in the bone at both ends of every ram, where the motion thinks it is', () => {
-    const near = compile(walker_mech, { lod: 1 });
+    const near = compiled(walker_mech, 1);
     const rest = posed(near, 'stand', KNEEL.seconds);
     for (const r of RAMS)
       for (const s of SIDES)
@@ -167,7 +167,7 @@ describe('walker_mech, piece by piece', () => {
   });
 
   it('LOD1: nothing hangs in the air that LOD0 has a bracket for', () => {
-    const { issues } = connectionReport(compile(walker_mech, { lod: 1 }));
+    const { issues } = connectionReport(compiled(walker_mech, 1));
     expect(issues.map((i) => i.message)).toEqual([]);
   });
 

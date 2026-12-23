@@ -18,7 +18,7 @@ import {
   runQa,
   toGlb,
 } from '@developerz.ai/ts23d';
-import { compileLods } from '@developerz.ai/ts23d/testing';
+import { compiled, compileLods } from '@developerz.ai/ts23d/testing';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
 import { TRIANGLES } from './steps.ts';
 import { DROPPED } from './surface.ts';
@@ -30,7 +30,7 @@ const cached = async (): Promise<void> => {
   clearNeuralSources();
   await provideRecipeNeural(file, ['wolf_hybrid'], true);
 };
-const textured = (lod: 0 | 1 | 2) => compile(wolf_hybrid, { lod }).parts.filter((p) => p.textures);
+const textured = (lod: 0 | 1 | 2) => compiled(wolf_hybrid, lod).parts.filter((p) => p.textures);
 
 afterEach(() => clearNeuralSources());
 
@@ -39,7 +39,7 @@ describe('wolf_hybrid, CPU tier (no neural cache)', () => {
     'is the code wolf: trim-sheet parts, no texture set, the creature clips',
     () => {
       clearNeuralSources();
-      const a = compile(wolf_hybrid, { lod: 2 });
+      const a = compiled(wolf_hybrid, 2);
       expect(a.parts.some((p) => p.textures)).toBe(false);
       expect(a.parts.length).toBeGreaterThan(1);
       expect((a.clips ?? []).map((c) => c.name)).toContain('walk');
@@ -52,7 +52,7 @@ describe('wolf_hybrid, model tier (committed cache)', () => {
   it('a build with an empty cache (the npm package) stops with T3D_NEURAL_MISSING, no CPU stand-in', () => {
     clearNeuralSources();
     provideNeural(neuralCache({ recipe: 'wolf_hybrid', offline: true }));
-    expect(() => compile(wolf_hybrid, { lod: 2 })).toThrow('T3D_NEURAL_MISSING');
+    expect(() => compiled(wolf_hybrid, 2)).toThrow('T3D_NEURAL_MISSING');
   });
 
   it(
@@ -80,7 +80,7 @@ describe('wolf_hybrid, model tier (committed cache)', () => {
     async () => {
       await cached();
       for (const lod of [0, 1, 2] as const) {
-        const a = compile(wolf_hybrid, { lod });
+        const a = compiled(wolf_hybrid, lod);
         const body = textured(lod);
         expect(body).toHaveLength(1);
         const mesh = body[0]?.mesh;
@@ -154,7 +154,7 @@ describe('wolf_hybrid, model tier (committed cache)', () => {
     'measures as the sourced wolf: withers, head and body, tail',
     async () => {
       await cached();
-      const m = measured(compile(wolf_hybrid, { lod: 0 }));
+      const m = measured(compiled(wolf_hybrid, 0));
       expect(m).not.toBeNull();
       for (const k of Object.keys(SOURCED) as (keyof typeof SOURCED)[]) {
         const [lo, hi] = SOURCED[k];
@@ -169,7 +169,7 @@ describe('wolf_hybrid, model tier (committed cache)', () => {
     '≤ 64 plan-named bones; clips idle, look, walk, trot on them; gallop, bite and blink absent',
     async () => {
       await cached();
-      const a = compile(wolf_hybrid, { lod: 2 });
+      const a = compiled(wolf_hybrid, 2);
       const names = new Set((a.skeleton?.bones ?? []).map((b) => b.name));
       expect(names.size).toBeGreaterThan(20);
       expect(names.size).toBeLessThanOrEqual(64);
@@ -194,7 +194,7 @@ describe('wolf_hybrid, model tier (committed cache)', () => {
       // every LOD, and zero declared tolerances, so the gate's ×4 holds every joint.
       await cached();
       for (const lod of [0, 1, 2] as const) {
-        const a = compile(wolf_hybrid, { lod });
+        const a = compiled(wolf_hybrid, lod);
         const bones = a.skeleton?.bones ?? [];
         expect(bones.filter((b) => b.limit?.stretch !== undefined).map((b) => b.name)).toEqual([]);
         const names = bones.map((b) => b.name);

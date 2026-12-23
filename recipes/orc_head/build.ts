@@ -32,12 +32,13 @@ import { armour } from './armour.ts';
 import { farBeard } from './far.ts';
 import { featureEdits, toneEdits } from './features.ts';
 import { furMantle, necklace, seamField } from './fur.ts';
-import { beardRegion, hairKnot, orcCardHair, scalpLock } from './hair.ts';
+import { beardRegion, orcCardHair, scalpLock } from './hair.ts';
 import { harness } from './harness.ts';
 import { C } from './palette.ts';
 import { plinth } from './plinth.ts';
 import { ORC_TONE, skinMesh } from './skin.ts';
 import { BL, CHARACTER, EAR, EYE, SPEC, TORSO } from './spec.ts';
+import { hairKnot, tailCards } from './topknot.ts';
 import { torsoEdits } from './torso.ts';
 import { tusks } from './tusks.ts';
 
@@ -185,8 +186,10 @@ export function buildOrc(ctx: BuildContext): void {
     ctx.part(name, withFace(name, lit, rig), opts[name] ?? {});
   }
   // (The far LOD keeps only the brows as cards: its beard is the solid mass above.)
+  const tail = lod < 2 ? tailCards(skin, lod) : null;
   cardHair(ctx, orcCardHair(surface(finished)), 'hair', {
     far: (style) => farStyle(style, { keep: ['brows'] }),
+    move: (m) => (tail ? merge([m, tail]) : m),
   });
   eyes(ctx, EYE, {
     cell: ctx.pick([0.002, 0.0036, 0.01]),

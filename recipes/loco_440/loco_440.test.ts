@@ -5,17 +5,17 @@
 import { describe, expect, it } from 'bun:test';
 import {
   boundsOf,
-  compile,
   massProperties,
   type Vec3,
   worldMeshes,
   worldTransforms,
 } from '@developerz.ai/ts23d';
-import { assertFollows } from '@developerz.ai/ts23d/testing';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { assertFollows, compiled } from '@developerz.ai/ts23d/testing';
 import { backsSeen } from '../_lib/backs.ts';
 import { loco_440 } from './loco_440.ts';
 
-const lod0 = compile(loco_440, { lod: 0 });
+const lod0 = compiled(loco_440, 0);
 const meshes = worldMeshes(lod0.parts);
 const rest = worldTransforms(lod0.parts);
 const drivers = lod0.parts.filter((p) => /^axle_driver_\d+$/.test(p.name)).map((p) => p.name);
@@ -40,9 +40,16 @@ describe('loco_440 as an engine draws it', () => {
     [2, 0.1],
   ] as const)
     it(`LOD${lod}: no part shows the back of its faces`, () => {
-      const shown = [...backsSeen(compile(loco_440, { lod }), 0.02)].filter(([, m2]) => m2 > most);
+      const shown = [...backsSeen(compiled(loco_440, lod), 0.02)].filter(([, m2]) => m2 > most);
       expect(shown).toEqual([]);
     });
+
+  it('keeps its livery far away', () => {
+    // LOD2 stood 9.5 from LOD0: no wood on the tender, no red band, panels or brass edge, no soot on
+    // the cab roof, and a bed of ties alone, without the pale ballast between them.
+    for (const { lod, apart } of lodColour(([0, 1, 2] as const).map((l) => compiled(loco_440, l))))
+      expect({ lod, near: apart < 3 }).toEqual({ lod, near: true });
+  });
 
   it('has a wooden cab: about a tonne, not four and a half', () => {
     const cab = massProperties(lod0).parts.find((p) => p.name === 'cab')?.mass ?? 0;

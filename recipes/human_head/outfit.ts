@@ -121,7 +121,7 @@ export const HERO_OUTFIT: Outfit = {
       ),
       color: dyed(t, 'mantle', {
         color: C.mantle,
-        dust: 0.16,
+        dust: 0.3,
         edge: 0.3,
         soil: 0.4,
         relief: 0.006 * s,

@@ -4,6 +4,7 @@
 
 import {
   type BuildContext,
+  box,
   dmath,
   type Mesh,
   MeshBuilder,
@@ -12,16 +13,18 @@ import {
   prism,
   stripRect,
   text,
-  tiled,
   translate,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import type { Gear } from './running-gear.ts';
 import {
+  BRASS,
+  blended,
   bx,
   F,
   type Finish,
+  farPanel,
   type Layout,
   LETTERS,
   lath,
@@ -56,7 +59,8 @@ function quad(b: MeshBuilder, pts: readonly [Vec3, Vec3, Vec3, Vec3], f: Finish)
 /**
  * The flared coping as one mitred collar round the tank top: the rear and both sides lean
  * outward, the front board stands upright behind the cab. Outer skin, inner skin and the sheet's
- * top edge; `bands` adds the red band on each side's outer face (3 mm proud).
+ * top edge; `bands` adds the red band on each side's outer face (3 mm proud). Without them the
+ * side itself is red: the band is 72 % of its height.
  */
 function coping(x0: number, x1: number, z: number, bands: boolean): Mesh {
   const hw = BODY_W / 2;
@@ -75,7 +79,8 @@ function coping(x0: number, x1: number, z: number, bands: boolean): Mesh {
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
     const at = (r: readonly Vec3[], k: number): Vec3 => r[k] ?? [0, 0, 0];
-    quad(b, [at(lo, i), at(lo, j), at(hi, j), at(hi, i)], F.blue);
+    const side = i % 2 === 1;
+    quad(b, [at(lo, i), at(lo, j), at(hi, j), at(hi, i)], side && !bands ? F.red : F.blue);
     quad(b, [at(loIn, j), at(loIn, i), at(hiIn, i), at(hiIn, j)], F.blue);
     quad(b, [at(hi, i), at(hi, j), at(hiIn, j), at(hiIn, i)], F.blue);
   }
@@ -143,17 +148,25 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
   // The flared collar is the tender's outline: every LOD carries it (the band from the mid LOD).
   m.push(coping(xr + 0.05, xf - 0.1, zt, lod < 2));
   if (lod === 2)
-    // Far: the red name panel as one quad a side, the tender's biggest colour block.
-    for (const s of [1, -1])
-      m.push(
-        tiled({
-          origin: [cx - 0.1 + s * 1.5, s * (BODY_W / 2 + 0.004), zb + 0.28],
-          u: [-s * 3, 0, 0],
-          v: [0, 0, 0.62],
-          ...F.red,
-          vMetres: 4,
-        }),
-      );
+    // Far: the tender's two other colour blocks, the wood on the deck and the red name panel with
+    // its gold lettering stirred in, one quad a side.
+    m.push(
+      box({
+        size: [1.4, 2.05, 0.4],
+        at: [xf - 0.92, 0, zt],
+        ...F.pine,
+        omit: ['bottom'],
+      }),
+      ...[1, -1].map((s) =>
+        farPanel(
+          [cx - 1.6, cx + 1.4],
+          [zb + 0.28, zb + 0.9],
+          BODY_W / 2 + 0.004,
+          s,
+          blended(F.red, BRASS, 0.05),
+        ),
+      ),
+    );
   if (lod < 2) {
     for (const s of [1, -1]) {
       const face = s * (BODY_W / 2);

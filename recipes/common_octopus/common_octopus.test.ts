@@ -5,12 +5,13 @@ import { describe, expect, it } from 'bun:test';
 import {
   type Clip,
   type CompiledAsset,
-  compile,
   dmath,
   quatRotate,
   runQa,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { lodColour } from '@developerz.ai/ts23d/qa';
+import { compiled } from '@developerz.ai/ts23d/testing';
 import { clipPose, jointWorlds } from '../../src/qa/clip-pose.ts';
 import { blanketCreases } from '../../src/qa/connections-crease.ts';
 import { SCULPT_TRIS } from '../../src/qa/connections-seam.ts';
@@ -29,7 +30,7 @@ import { common_octopus, OCTOPUS_PLAN } from './common_octopus.ts';
 import { mantleTint, papillaColour, scarAt } from './skin.ts';
 
 const SLOW = 180_000;
-const lod0: CompiledAsset = compile(common_octopus, { lod: 0 });
+const lod0: CompiledAsset = compiled(common_octopus, 0);
 const clips: readonly Clip[] = lod0.clips ?? [];
 const clip = (name: string): Clip => {
   const c = clips.find((x) => x.name === name);
@@ -126,7 +127,7 @@ describe('surface detail', () => {
     'gates the suckers by LOD: full rows, a thinned base stretch, none far away',
     () => {
       const count = (lod: 0 | 1 | 2): number => {
-        const m = part(compile(common_octopus, { lod }), 'suckers');
+        const m = part(compiled(common_octopus, lod), 'suckers');
         return m ? m.indices.length / 3 : 0;
       };
       expect(count(0)).toBeGreaterThan(50000);
@@ -148,6 +149,16 @@ describe('surface detail', () => {
 });
 
 describe('mantle', () => {
+  it('keeps the web between the arms brown when an engine switches LODs', () => {
+    // Far, a top face of the folded web took the pale colour of the underside.
+    const web = ([0, 1, 2] as const).map((lod) => {
+      const a = compiled(common_octopus, lod);
+      return { ...a, parts: a.parts.filter((p) => p.name === 'web') };
+    });
+    for (const { lod, apart } of lodColour(web))
+      expect({ lod, near: apart < 4 }).toEqual({ lod, near: true });
+  });
+
   it('colours papillae as raised skin, a shade off the mantle under them, not pale studs', () => {
     const luma = (c: readonly number[]): number =>
       0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
@@ -251,7 +262,7 @@ describe('QA', () => {
     it(
       `passes every gate at LOD${lod}`,
       () => {
-        const a = lod === 0 ? lod0 : compile(common_octopus, { lod });
+        const a = lod === 0 ? lod0 : compiled(common_octopus, lod);
         expect(runQa(a).map((f) => f.message)).toEqual([]);
       },
       SLOW,

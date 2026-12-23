@@ -10,6 +10,7 @@ import {
   place,
   prism,
   text,
+  tiled,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -64,7 +65,8 @@ export const PLATES: readonly { readonly x: number; readonly name: string }[] = 
 
 export function stand(ctx: BuildContext, z: number, wear: Wear): void {
   const { lod } = ctx;
-  ctx.part('stand_base', solid([plinth(lod), ...PLATES.flatMap((p) => plate(p.x, p.name, lod))]));
+  const plates = lod === 2 ? farPlates() : PLATES.flatMap((p) => plate(p.x, p.name, lod));
+  ctx.part('stand_base', solid([plinth(lod), ...plates]));
   ctx.part('stand_post', solid(post(z, lod)));
   ctx.part('stand_socket', solid(housing(z, lod, wear)));
 }
@@ -244,11 +246,31 @@ const slab = (
     { at: [x[0], 0, 0] },
   );
 
+/** Half a plate along the base, and the heights on the slope between which it lies. */
+const PLATE = { half: 0.064, low: 0.012, high: 0.06 } as const;
+/** Far, a plate is a bare quad with its lettering and its bar stirred in; the second and the third, a
+ *  finger apart, are one. Without them the base had lost what makes its front pale. */
+const FAR_PAPER: Vec3 = [PAPER[0] * 0.8, PAPER[1] * 0.8, PAPER[2] * 0.8];
+function farPlates(): Mesh[] {
+  const [a, b, c, d] = PLATES.map((p) => p.x);
+  return [
+    [a, a],
+    [b, c],
+    [d, d],
+  ].map(([from = 0, to = 0]) => {
+    const [low, high] = [onSlope(PLATE.low, 0.0015), onSlope(PLATE.high, 0.0015)];
+    return tiled({
+      origin: [from - PLATE.half, ...low],
+      u: [to - from + 2 * PLATE.half, 0, 0],
+      v: [0, high[0] - low[0], high[1] - low[1]],
+      color: FAR_PAPER,
+    });
+  });
+}
+
 /** A pale plate with the joint's number and kind over a two-colour bar: blue meets orange. */
-function plate(x: number, name: string, lod: Lod): Mesh[] {
-  if (lod === 2) return [];
-  const half = 0.064;
-  const [low, high] = [0.012, 0.06];
+function plate(x: number, name: string, lod: 0 | 1): Mesh[] {
+  const { half, low, high } = PLATE;
   const paper = slab([x - half, x + half], [low, high], 0.0015, PAPER);
   if (lod === 1) return [paper];
   const [ty, tz] = onSlope(low + 0.019, 0.0015);
@@ -296,7 +318,15 @@ function post(z: number, lod: Lod): Mesh[] {
     color: CAST,
     strip: 'steel_painted',
   });
-  if (lod === 2) return [web];
+  // Far, without its foot on the base and its head inside the drum: they pay for the plates.
+  if (lod === 2) {
+    const kept: number[] = [];
+    for (let t = 0; t < web.indices.length; t += 3) {
+      const tri = [...web.indices.slice(t, t + 3)];
+      if (tri.every((v) => Math.abs(web.normals[v * 3 + 2] ?? 0) < 0.9)) kept.push(...tri);
+    }
+    return [{ ...web, indices: Uint32Array.from(kept) }];
+  }
   const foot = box({
     size: [0.16, 0.13, 0.012],
     at: [0.055, 0, TOP],
