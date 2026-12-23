@@ -8,7 +8,7 @@ Most contributors are coding agents. These rules are written for them and apply 
 
 ```sh
 git clone --filter=blob:none https://github.com/developerz-ai/ts23d && cd ts23d   # without the filter: 1 GB of old renders
-bun run setup        # checks .bun-version, installs from bun.lock, hooks, and takes over the recipe folders main has proven
+bun run setup        # checks .bun-version, installs from bun.lock, and takes over the recipe folders main has proven
 ```
 
 Bun version: `.bun-version`. Setup warns on a mismatch; CI uses the pinned one.
@@ -45,7 +45,7 @@ The steps are `STEPS` in `scripts/verify.ts`. An unknown `--only` name exits 2.
 
 The model server (`examples/neural-server`) has Python tests of its own, which need [uv](https://docs.astral.sh/uv/) and no GPU, so they are not a step of `bun run verify`. After a change there run `uv run pytest` in that folder (about a minute). CI runs them on every pull request, and `verify` waits for them.
 
-Hooks: pre-commit runs Biome on staged files; pre-push runs only the fast steps (lint, typecheck, boundaries, determinism, filesize, placeholders, conventions, docs); the full gate is CI's `verify` check, spread over jobs.
+There are no git hooks. Before a push, `bun run verify --changed` is the quick answer; the full gate is CI's `verify` check, spread over jobs.
 
 ## Conventions
 

@@ -1,4 +1,4 @@
-// Fresh clone → working tree, idempotent: check Bun, install, hooks, then take over what main has
+// Fresh clone → working tree, idempotent: check Bun, install, then take over what main has
 // already proven, so the first `bun run verify` only proves what this clone changes. It does not run
 // the gate: setup runs before every agent task, so a red gate here would hold the very task that
 // fixes it.
@@ -21,8 +21,6 @@ function install(): void {
     const code = run('bun', 'install');
     if (code !== 0) process.exit(code);
   }
-  const code = run('node_modules/.bin/lefthook', 'install');
-  if (code !== 0) process.exit(code);
 }
 
 /** Optional: offline, or before the first publish, the gate just proves everything itself. */
