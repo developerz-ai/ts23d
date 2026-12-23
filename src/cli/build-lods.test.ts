@@ -15,6 +15,7 @@ it('a far LOD built alone reads the weights of a clip in the order of the whole 
     positions: cube.positions.map((_, i) => (i % 3 === 2 ? z : 0)),
   });
   const targets = [target('gone', 0.1), target('up', 0.2), target('high', 0.4)];
+  const compiled: number[] = [];
   const face = defineAsset({
     name: 'face',
     kind: 'prop',
@@ -34,7 +35,10 @@ it('a far LOD built alone reads the weights of a clip in the order of the whole 
         ],
       },
     ],
-    build: (ctx) => ctx.part('face', { ...cube, morphs: targets.slice(ctx.lod === 2 ? 1 : 0) }),
+    build: (ctx) => {
+      compiled.push(ctx.lod);
+      ctx.part('face', { ...cube, morphs: targets.slice(ctx.lod === 2 ? 1 : 0) });
+    },
   });
   const out = await mkdtemp(join(tmpdir(), 't3d-build-one-'));
   const flags = ['--no-shot', '--sheet', 'none', '--out', out];
@@ -54,6 +58,21 @@ it('a far LOD built alone reads the weights of a clip in the order of the whole 
     return [...new Float32Array(bin.slice(at, at + 4 * keys.count).buffer)];
   };
   try {
+    // Pictures play no clip: they ask for LOD0 to draw beside it, never for the third.
+    const look = [
+      'shot',
+      'f.ts',
+      '--lods',
+      '2',
+      '--size',
+      '96x54',
+      '--sheet',
+      'none',
+      '--out',
+      out,
+    ];
+    await buildOne(face, parseArgs(look));
+    expect(new Set(compiled)).not.toContain(1);
     const manifest = await buildOne(face, parseArgs(['build', 'f.ts', '--lods', '2', ...flags]));
     expect(manifest.triangles).toEqual([12]);
     const f = Math.fround;

@@ -122,6 +122,30 @@ test('the flag of an earlier version, which asked never to buy, is refused befor
   await expect(adapter().resume?.run(old)).rejects.toThrow('nothing was sent');
 });
 
+test('a result fetched by resume.run alone passes the checks a bought one passes, and stays held', async () => {
+  const small = {
+    task: 'mesh',
+    request: { seed: 1, prompt: 'a cup', maxTriangles: 4 },
+  } as NeuralJob;
+  await lost(small);
+  const before = posts();
+  const succeeded = { model_urls: { glb: `${FAKE_CDN}/model.glb` } };
+  for (const fetched of [
+    (a: MeshyAdapter) => a.resume?.run(small),
+    (a: MeshyAdapter) => runJob(a, small),
+  ]) {
+    api.script.polls = [{ body: { status: 'SUCCEEDED', consumed_credits: 5, ...succeeded } }];
+    const e = await Promise.resolve(fetched(adapter())).then(
+      () => undefined,
+      (x: unknown) => x as Error & { fix: string },
+    );
+    expect(e?.message).toMatch(/T3D_NEURAL_OUTPUT_INVALID.*12 triangles, cap 4/);
+    expect(e?.fix).toContain('The paid result is held');
+    expect(await held(small)).toBe(true);
+  }
+  expect(posts()).toBe(before);
+});
+
 test('text to 3D: a held preview does not make the texture pass free', async () => {
   const cup = text('a cup');
   await lost(cup);

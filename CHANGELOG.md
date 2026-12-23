@@ -24,7 +24,8 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
-- **Breaking for `toGlb`:** an animated GLB of LOD1 or LOD2 alone needs `lods` with LOD0 when a clip gives several morph weights to a part; `needsLod0(compiled)` tells. Their order was guessed from the LOD in hand, and a wrong guess moved the wrong features. `t3d build` passes it by itself.
+- A `weights` track can name its morph targets (`targets: ['blink', 'talk']`), so any LOD can be exported alone; `headClips` does.
+- **Breaking for `toGlb`:** an animated GLB of LOD1 or LOD2 alone is refused when a clip gives several morph weights to a part without naming their targets. Name them, or pass `lods` with LOD0 (`needsLod0(compiled)` tells). Their order was guessed from the LOD in hand, and a wrong guess moved the wrong features. `t3d build` passes it by itself.
 - **Breaking for `compile()` and `keepParts`:** static parts of these assets have new names or are gone. In a merged export nothing changes: every pivot, socket, emitter and clip of 0.22.0 is there under its name.
   | Asset | Part in 0.22.0 | Now |
   |---|---|---|
@@ -91,9 +92,9 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - Bun 1.5.0 is the floor (`.bun-version`, `engines.bun`): the CLI (`t3d`) no longer supports Bun 1.4.4 or 1.4.5. The library imports under Node ≥ 22.3.
 - README, docs, skills and `llms.txt` are about half as long, use one command form (`bun run t3d …`) for clones and installed projects, and a gate step fails on a repository link, path, command, flag, code or import that does not exist.
 - `t3d build --lods 2` builds assets whose clips give several morph weights.
-- `t3d neural run` and `t3d concept` stop at any job whose adapter gives no usable price, also without the `paid` flag; `--yes-spend` runs it. A pending result is only taken for the very same input.
+- `t3d neural run` and `t3d concept` stop at any job whose adapter gives no usable price, also without the `paid` flag; `--yes-spend` runs it. A pending result is only taken for the very same input, and `adapter.resume.run` checks it like a bought one.
 - Skinned parts under a group whose clip is not in the file, or holds it at rest, stand where the recipe puts them.
-- QA: `clashes` finds what stands more than 1 cm deep inside a swinging body; declare it with `clearOf` if it is meant to be there. `connections-far` no longer excuses a gap that was wider than 2 cm at LOD0. `clipOffsets` takes one compiled asset or an array of LODs.
+- QA: `clashes` finds what stands more than 1 cm deep inside a swinging body; declare it with `clearOf` if it is meant to be there. `connections-far` no longer excuses a gap that was wider than 2 cm at LOD0. `clipOffsets` takes one compiled asset or an array of LODs. `clashes` no longer runs out of memory on walls of large panels, and `backs` tells surfaces 0.05 mm apart from the two sides of one sheet.
 - After a failed gate, `t3d build` names the full path of the picture to look at, such as `out/<asset>/review/backs.png`.
 - Testing: `artMetrics` keeps the last eight measurements of an asset and compiles once a seed; `assertNoBleed` reads only the strips it is asked about. `ReviewMetrics.backs` is optional.
 - For contributors: `scripts/pack.ts --out` and `scripts/pack-smoke.ts --keep` refuse a path that exists.

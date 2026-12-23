@@ -101,19 +101,26 @@ export const clashes: Gate = (asset: CompiledAsset): Finding[] => {
       ([name, mesh]) =>
         !moving.has(name) && !root.clearOf?.includes(name) && reaches(meshBounds(mesh), vol),
     );
-    // A volume that wants to know all it will be asked is told first, and the samples are kept for
-    // it; the others see one part's at a time.
     const holds = m.kind === 'sway' && still.length > 0 ? heldBy(asset, moving) : undefined;
-    const told = vol.expect && still.map(([, mesh]) => samplesNear(mesh, vol));
-    for (const pts of told ?? []) vol.expect?.(pts);
-    for (const [i, [name, mesh]] of still.entries()) {
-      const pts = told?.[i] ?? samplesNear(mesh, vol);
+    // A volume that wants to know all it will be asked is told first. The samples are made again to
+    // ask them: kept, those of a wall fill the memory.
+    const tell = vol.expect;
+    if (tell)
+      for (const [, mesh] of still)
+        samplesNear(mesh, vol, (pts) => {
+          tell(pts);
+          return true;
+        });
+    for (const [name, mesh] of still) {
       const held = cards.has(name) ? undefined : holds?.(mesh);
       let hits = 0;
-      for (let k = 0; k < pts.length && hits < ENOUGH; k += 3) {
-        const [x, y, z] = [pts[k] ?? 0, pts[k + 1] ?? 0, pts[k + 2] ?? 0];
-        if (vol.inside(x, y, z) || held?.(x, y, z)) hits++;
-      }
+      samplesNear(mesh, vol, (pts) => {
+        for (let k = 0; k < pts.length && hits < ENOUGH; k += 3) {
+          const [x, y, z] = [pts[k] ?? 0, pts[k + 1] ?? 0, pts[k + 2] ?? 0];
+          if (vol.inside(x, y, z) || held?.(x, y, z)) hits++;
+        }
+        return hits < ENOUGH;
+      });
       if (hits > 0) {
         findings.push({
           gate: 'clashes',

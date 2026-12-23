@@ -29,10 +29,11 @@ export const Z_UP_TO_Y_UP = [-0.5, -0.5, -0.5, 0.5];
 /** One LOD tree's named nodes: parts (pivots that survived merging) and joints. */
 export interface ClipTree {
   readonly parts: ReadonlyMap<string, number>;
-  /** The recipe's parts with morph targets, and the meshes those were written into. */
-  readonly morphs: readonly Morphing[];
-  /** Every exported part's node, generated ones too. */
-  readonly nodes: ReadonlyMap<string, number>;
+  /** The recipe's parts with morph targets, and the meshes those were written into. Without them a
+   *  `weights` track drives the mesh on its part's own node. */
+  readonly morphs?: readonly Morphing[];
+  /** Every exported part's node, generated ones too; without them `parts`. */
+  readonly nodes?: ReadonlyMap<string, number>;
   readonly joints: ReadonlyMap<string, number>;
   /** Parts whose parent in the file is turned against the recipe's (`parentTurns`), and by how much. */
   readonly turns: ReadonlyMap<string, number>;
@@ -113,7 +114,7 @@ function weightKeys(
   tree: ClipTree,
 ): [number, Float32Array][] {
   return [...new Set(driven.flatMap((m) => m.into))].flatMap((part): [number, Float32Array][] => {
-    const node = tree.nodes.get(part);
+    const node = (tree.nodes ?? tree.parts).get(part);
     const held = node === undefined ? [] : targetsOn(doc, node);
     const from = held.map((target) => order.indexOf(target));
     if (node === undefined || !from.some((k) => k >= 0)) return [];
@@ -126,16 +127,37 @@ function weightKeys(
   });
 }
 
-/** The targets a `weights` track keys, in the order of its values; [] when no LOD has any. */
-function keyedTargets(c: Clip, t: Track, lods: readonly CompiledAsset[]): readonly string[] {
+/** The parts with targets in a tree that does not list them: the one called `name`, by its node. */
+function morphsAt(doc: GltfDoc, tree: ClipTree, name: string): readonly Morphing[] {
+  const node = tree.parts.get(name);
+  const targets = node === undefined ? [] : targetsOn(doc, node);
+  return targets.length > 0 ? [{ part: name, group: undefined, targets, into: [name] }] : [];
+}
+
+/** The targets a `weights` track keys, in the order of its values; [] when no LOD has any. `order`:
+ *  those the LODs name; `near`: LOD0 is among them. */
+function keyedTargets(
+  c: Clip,
+  t: Track,
+  { order, near }: { readonly order: readonly string[]; readonly near: boolean },
+): readonly string[] {
   const name = 'part' in t ? t.part : t.bone;
   const stride = weightsPerKey(t);
-  const order = 'part' in t ? targetOrder(lods, name) : [];
+  if (t.targets && order.length > 0) {
+    // (Without LOD0 it may be one that this LOD dropped.)
+    const gone = near ? t.targets.find((n) => !order.includes(n)) : undefined;
+    if (gone === undefined) return t.targets;
+    return unknown(
+      c.name,
+      `morph target '${gone}' of '${name}', which has ${order.join(', ')}`,
+      'name targets of that part, as in Mesh.morphs (of a group: of its parts)',
+    );
+  }
   // Their number may fit and their order not: without LOD0 nobody can tell which weight is whose.
-  if (order.length > 0 && stride > 1 && lods.every((l) => l.lod !== 0))
+  if (order.length > 0 && stride > 1 && !near)
     throw new Ts23dError('T3D_RECIPE_INVALID', {
       cause: `clip '${c.name}' keys ${stride} morph weights on '${name}' in the order LOD0 names their targets, and the file was asked for without LOD0`,
-      fix: 'pass LOD0 along, it adds nothing to the file: toGlb(lod2, { lods: [lod0, lod2] })',
+      fix: "name them on the track, targets: ['blink', 'talk'], or pass the asset's LODs along, they add nothing to the file: toGlb(lod2, { lods: [lod0, lod1, lod2] })",
     });
   if (order.length !== stride && !('part' in t && order.length === 0))
     return unknown(
@@ -150,7 +172,7 @@ function clipJson(
   doc: GltfDoc,
   c: Clip,
   trees: readonly ClipTree[],
-  lods: readonly CompiledAsset[],
+  lods: readonly CompiledAsset[] | undefined,
 ): Json {
   const samplers: Json[] = [];
   const channels: Json[] = [];
@@ -172,10 +194,18 @@ function clipJson(
           ? 'key a bone of the skeleton'
           : 'make the part a pivot (ctx.group or a motion) so merging keeps its node',
       );
-    const order = t.path === 'weights' ? keyedTargets(c, t, lods) : null;
+    const drivenBy = (r: ClipTree) => drivenIn(c, name, r.morphs ?? morphsAt(doc, r, name));
+    const names = (): string[] =>
+      lods ? targetOrder(lods, name) : trees.flatMap((r) => drivenBy(r).flatMap((m) => m.targets));
+    const order =
+      t.path === 'weights'
+        ? keyedTargets(c, t, {
+            order: isBone ? [] : [...new Set(names())],
+            near: !lods || lods.some((l) => l.lod === 0),
+          })
+        : null;
     const weights =
-      order &&
-      new Map(trees.flatMap((r) => weightKeys(doc, t, order, drivenIn(c, name, r.morphs), r)));
+      order && new Map(trees.flatMap((r) => weightKeys(doc, t, order, drivenBy(r), r)));
     const nodes = weights ? [...weights.keys()] : found;
     if (nodes.length === 0) continue;
     // One sampler per distinct rest pose: a pivot placed differently per LOD keys from its own.
@@ -204,13 +234,13 @@ function clipJson(
 }
 
 /** Every animation of the file: rest, run (when parts move), declared clips; [] when none. `lods`: the
- *  asset's, in the file or not, whose targets a key gives weights to. */
+ *  asset's, in the file or not, whose targets a key gives weights to; without them the trees' own. */
 export function animationsOf(
   doc: GltfDoc,
   roots: readonly number[],
   trees: readonly ClipTree[],
   clips: readonly Clip[],
-  lods: readonly CompiledAsset[],
+  lods?: readonly CompiledAsset[],
 ): Json[] {
   const run = doc.channels.length
     ? [{ name: RUN_CLIP, samplers: doc.samplers, channels: doc.channels }]

@@ -55,7 +55,9 @@ function resample({ path, width }: River, step: number): Stop[] {
       for (let k = from; k < to; k++) {
         const b = bends[k];
         if (!b || b.run <= p.run + 1e-6 || b.run >= q.run - 1e-6) continue;
-        const off = offLine(b.at, p.at, q.at) - width(b.at[0], b.at[1]) / 2;
+        // Off the water that the straight way from p to q would show, as wide as it is there.
+        const { off: away, t } = offLine(b.at, p.at, q.at);
+        const off = away - (width(...p.at) * (1 - t) + width(...q.at) * t) / 2;
         if (off > most) [far, most, n] = [b, off, k];
       }
       // Nothing between p and q is off the way: q is next. (The last stop is the caller's.)
@@ -79,13 +81,13 @@ function resample({ path, width }: River, step: number): Stop[] {
   });
 }
 
-/** Distance of a point from the stretch `a`–`b`. */
-function offLine(p: Point, a: Point, b: Point): number {
+/** Distance of a point from the stretch `a`–`b`, and how far along it (0..1) it is nearest. */
+function offLine(p: Point, a: Point, b: Point): { readonly off: number; readonly t: number } {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   const long = dx * dx + dy * dy;
   const t = long === 0 ? 0 : ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / long;
   const k = Math.min(1, Math.max(0, t));
-  return dmath.hypot(p[0] - a[0] - dx * k, p[1] - a[1] - dy * k);
+  return { off: dmath.hypot(p[0] - a[0] - dx * k, p[1] - a[1] - dy * k), t: k };
 }
 
 /** The open water's half-width as a share of the whole; what lies further out is tucked. */
@@ -116,8 +118,11 @@ const folds = (p: Row, q: Row): boolean =>
 /** Whether there is any water between two rows. */
 const wet = (p: Row, q: Row): boolean =>
   q.plan.some((b, c) => {
-    const [a, d] = [p.plan[c], p.plan[c + 1] ?? p.plan[c - 1]];
-    return a !== undefined && d !== undefined && Math.abs(facing(a, b, d)) > 1e-6;
+    // (Both triangles between them: at a source of no width the first has no area.)
+    const [a, ...third] = [p.plan[c], p.plan[c + 1] ?? p.plan[c - 1], q.plan[c + 1]];
+    return third.some(
+      (d) => a !== undefined && d !== undefined && Math.abs(facing(a, b, d)) > 1e-6,
+    );
   });
 
 /** `q` with what lies behind `p` drawn up onto it: a river wider than its last reach is long turns about

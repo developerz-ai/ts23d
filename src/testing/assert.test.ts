@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { defineAsset, Ts23dError } from '../core/index.ts';
+import { type BuildContext, compile, defineAsset, Ts23dError } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { touches } from '../qa/index.ts';
 import {
@@ -161,7 +161,7 @@ describe('testing assertions', () => {
     );
   });
 
-  it('hash a far LOD whose clip gives weights in the order of LOD0', () => {
+  it('hash a far LOD whose clip gives weights in the order of all LODs', () => {
     const names = ['lips', 'brow'];
     const times = new Float32Array([0, 1]);
     const face = defineAsset({
@@ -180,13 +180,26 @@ describe('testing assertions', () => {
       ],
       build(ctx) {
         const mesh = box({ size: [1, 1, 1], color: c });
-        const order = ctx.lod === 0 ? names : names.toReversed();
+        // LOD1 alone names both.
+        const order = ctx.lod === 1 ? names : names.slice(0, 1);
         const morphs = order.map((name) => ({ name, positions: mesh.positions.map(() => 0.1) }));
         ctx.part('face', { ...mesh, morphs });
       },
     });
     expect(code(() => assertDeterministic(face, { lods: [2] }))).toBe('passed');
-    expect(snapshotHash(face, { lod: 2, glb: { animations: true } })).toMatch(/^[0-9a-f]{16}$/);
+    const animated = snapshotHash(face, { lod: 2, glb: { animations: true } });
+    expect(animated).toMatch(/^[0-9a-f]{16}$/);
+    // The other LODs are built only for a file with clips, and not where the caller has them.
+    const lods = ([0, 1, 2] as const).map((lod) => compile(face, { lod }));
+    const alone = {
+      ...face,
+      build: (ctx: BuildContext) => {
+        if (ctx.lod !== 2) throw new Error(`LOD${ctx.lod} built`);
+        face.build(ctx);
+      },
+    };
+    expect(snapshotHash(alone, { lod: 2 })).toMatch(/^[0-9a-f]{16}$/);
+    expect(snapshotHash(alone, { lod: 2, glb: { animations: true, lods } })).toBe(animated);
   });
 
   it('hashBytes is stable and sensitive', () => {

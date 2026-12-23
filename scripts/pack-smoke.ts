@@ -282,11 +282,10 @@ async function smoke(keep?: string): Promise<void> {
 
 if (import.meta.main) {
   await command(import.meta, ['--keep']);
-  const at = process.argv.indexOf('--keep');
-  const keep = at < 0 ? undefined : process.argv[at + 1];
+  const [flag, keep, ...more] = process.argv.slice(2);
   try {
-    if (at > 0 && (!keep || keep.startsWith('-')))
-      fail('0 arguments', '--keep needs a file: --keep ts23d.tgz');
+    if (flag !== undefined && (flag !== '--keep' || !keep || /^-/.test(keep) || more.length > 0))
+      fail('0 arguments', '--keep needs one file, and nothing else is read: --keep ts23d.tgz');
     if (keep) await mustBeNew(resolve(keep));
     await smoke(keep && resolve(keep));
   } catch (e) {

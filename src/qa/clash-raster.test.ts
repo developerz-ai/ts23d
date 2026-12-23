@@ -55,6 +55,23 @@ describe('SweepGrid', () => {
 });
 
 describe('sector volume', () => {
+  it('sees a small panel near a hinge that reaches 200 m, wherever along the hinge it stands', () => {
+    // 24 mm by 30 mm, less than a raster step there, in slices 2 cm deep.
+    for (let z = 0.1; z < 1.9; z += 0.09) {
+      const panel = box({ size: [0.024, 0.001, 0.03], at: [1, 0, z], color: grey });
+      const arm = box({ size: [200, 0.1, 2], at: [100, 0, 0], color: grey });
+      const far = {
+        ...arm,
+        positions: arm.positions.map((v, i) => (i % 3 === 0 && v < 1 ? 199 : v)),
+      };
+      const v = sectorVolume(merge([panel, far]), [0, 0, 0], [0, 0, 1], [0, (80 * Math.PI) / 180]);
+      const way = (40 * Math.PI) / 180;
+      const p: [number, number, number] = [dmath.cos(way), dmath.sin(way), z + 0.015];
+      v.expect?.(Float64Array.from(p));
+      expect([z, v.inside(...p)]).toEqual([z, true]);
+    }
+  });
+
   it('is as exact as the body itself, close to the hinge of a wide leaf too', () => {
     // Fins at every slant round the hinge of a leaf 8 m wide: there a bin is a hair, a raster step 80.
     const fins = Array.from({ length: 12 }, (_, i): number[] => {

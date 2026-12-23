@@ -192,3 +192,26 @@ export function skinnedToRoot(asset: CompiledAsset): CompiledAsset {
   });
   return { ...asset, parts };
 }
+
+const borrowed = new WeakMap<CompiledAsset, CompiledAsset>();
+
+/** The LODs as one file animates them: every one by the clips of the first, for those are written, or
+ *  `atRest` when it plays none. A LOD whose own clips move and key the same parts stays itself. */
+export function asPlayed(lods: readonly CompiledAsset[], plays: boolean): readonly CompiledAsset[] {
+  if (!plays) return lods.map(atRest);
+  const reach = (l: CompiledAsset): string =>
+    JSON.stringify(
+      [clipKeyed(l, true), clipKeyed(l, false), clipMoved(l)].map((parts) => [...parts].sort()),
+    );
+  const [top] = lods;
+  const clips = top?.clips ?? [];
+  const want = top && reach(top);
+  return lods.map((l) => {
+    if (reach(l) === want) return l;
+    const known = borrowed.get(l);
+    if (known?.clips === clips) return known;
+    const made = { ...l, clips };
+    borrowed.set(l, made);
+    return made;
+  });
+}

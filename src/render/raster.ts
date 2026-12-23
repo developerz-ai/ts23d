@@ -82,7 +82,7 @@ export function drawAsset(t: Target, cam: Camera, asset: CompiledAsset, tones?: 
     } else if (!through.includes(m)) drawSmooth(t, layer, cam, m, tones, LIGHT);
   }
   // One nearest see-through layer in front of the opaque depth: independent of part order.
-  if (tones && through.length > 0) drawGlass(t, cam, through, tones, LIGHT);
+  if (tones && through.length > 0) drawGlass(t, layer, cam, through, tones, LIGHT);
 }
 
 export function line(t: Target, a: Vec3, b: Vec3, rgb: Vec3): void {

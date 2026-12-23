@@ -112,7 +112,8 @@ function overlapOf(members: readonly Prepared[]): UnionCorrection {
     members.map((p) => ({ tris: p.tris, rho: p.rho, insideOut: p.signed < 0, open: p.open })),
   );
   // What an open shell encloses gives way to a closed one, which may be lighter.
-  const closed = Math.min(...members.map((p) => (p.open ? Infinity : p.rho)));
+  // (Not Math.min(...): a group can have more members than a call takes arguments.)
+  const closed = members.reduce((m, p) => (p.open ? m : Math.min(m, p.rho)), Infinity);
   const swap = emptyMoments();
   let heaviest = emptyMoments();
   let [sum, largest] = [0, 0];

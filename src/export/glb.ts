@@ -15,7 +15,7 @@ import { BinWriter, type Json } from './bin-writer.ts';
 import { animationsOf, type ClipTree, Z_UP_TO_Y_UP } from './clips.ts';
 import { concat, packGlb } from './container.ts';
 import { withCredits } from './credits.ts';
-import { checkGlow, checkLods, checkMeshArrays, checkMoves } from './glb-checks.ts';
+import { checkGlow, checkLods, checkMeshArrays, checkMoves, lodsKnown } from './glb-checks.ts';
 import {
   GLB_ANIMATIONS_DEFAULT,
   type GlbOptions,
@@ -41,7 +41,7 @@ import { splitWornParts } from './paint-wear.ts';
 import { materialExtensions } from './pbr.ts';
 import { finishPlan } from './pbr-plan.ts';
 import { writePhysics } from './physics.ts';
-import { atRest, parentTurns, skinnedToRoot } from './pivot-space.ts';
+import { asPlayed, parentTurns, skinnedToRoot } from './pivot-space.ts';
 import { profiled } from './profile.ts';
 import { writeSkin } from './skin.ts';
 import { textureSetPlan } from './texture-sets.ts';
@@ -116,7 +116,7 @@ function prepareUncached(input: CompiledAsset, o: GlbOptions, glow: readonly Glo
 export function exportLodGlb(given: readonly CompiledAsset[], o: GlbOptions = {}): LodGlbResult {
   checkLods(given);
   const plays = o.animations ?? GLB_ANIMATIONS_DEFAULT;
-  const lods = plays ? given : given.map(atRest);
+  const lods = asPlayed(given, plays);
   const top = lods[0] as CompiledAsset;
   const glow = o.glow ?? top.glow ?? [];
   checkGlow(glow);
@@ -237,7 +237,7 @@ export function exportLodGlb(given: readonly CompiledAsset[], o: GlbOptions = {}
     roots,
     trees,
     plays ? (top.clips ?? []) : [],
-    o.lods ?? lods,
+    lodsKnown(lods, o.lods),
   );
   const geometry = bin.bytes();
   const sheet = o.sheet ? sheetGltf(o.sheet, bin.views, geometry.byteLength) : null;

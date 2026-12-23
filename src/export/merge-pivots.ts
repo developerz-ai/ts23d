@@ -92,7 +92,6 @@ export function mergeToPivots(
   const bucket = (part: string, pivot: string, layer: string, mesh: Mesh): void => {
     landed.push({ part, pivot, layer });
     const k = `${pivot}|${layer}`;
-    if (mesh.joints) skinned.add(pivot);
     const known = extra.get(k);
     if (known) known.push(mesh);
     else extra.set(k, [mesh]);
@@ -126,6 +125,7 @@ export function mergeToPivots(
     if (!p.mesh) continue;
     const layer = layerOf(p, glowOf(p.name));
     if (isPivot(p)) {
+      if (p.mesh.joints) skinned.add(p.name);
       bucket(p.name, p.name, layer, p.mesh);
       continue;
     }
@@ -133,6 +133,7 @@ export function mergeToPivots(
     const pivot = lifted.has(under) ? ROOT : under;
     const t = xf.get(p.name) ?? AT_ROOT;
     const mesh = intoPivot(p.mesh, t, frameOf(pivot));
+    if (mesh.joints) skinned.add(pivot);
     if (apart(p, pivot)) {
       const parent = nodeUnder(pivot);
       const part: Part = { name: p.name, mesh, at: [0, 0, 0], parent, yaw: 0, motion: null };

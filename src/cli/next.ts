@@ -44,8 +44,8 @@ export function nextLine(
   if (files.length === 0) return undefined;
   const first = red[0];
   const shown = failed.length === 0 && first?.gate ? SHOWN[first.gate] : undefined;
-  if (shown && first?.asset)
-    return `next: ${shellLine([shown[0], first.file, '--out', args.out])}   (READ ${join(args.out, first.asset, shown[1])}, fix the recipe, build again)`;
+  if (shown && first)
+    return `next: ${shellLine([shown[0], first.file, '--out', args.out])}   (READ ${join(args.out, first.asset ?? '<asset>', shown[1])}, fix the recipe, build again)`;
   return `next: fix the recipe, then ${shellLine([args.cmd, ...files, ...flags])}`;
 }
 

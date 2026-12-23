@@ -15,6 +15,9 @@ const THIN = 0.1;
 const GAP = 0.01;
 const ALONG = 0.02;
 
+/** Takes a point; false when no more are wanted. */
+export type Put = (x: number, y: number, z: number) => boolean;
+
 const gap = (p: Vec3, q: Vec3): number => dmath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
 
 /** The two cut points farthest apart: a plane through a vertex reports that vertex twice. */
@@ -30,18 +33,17 @@ function farthest(ends: readonly Vec3[]): readonly [Vec3?, Vec3?] {
   return best;
 }
 
-/** Section samples of `mesh` in the band and box of a sweep, xyz after xyz; none for a band thick
- *  enough not to need them. */
-export function sectionSamples(mesh: Mesh, { band, min, max }: Volume): number[] {
-  if (!band) return [];
+/** Section samples of `mesh` in the band and box of a sweep; none for a band thick enough not to
+ *  need them. False when `put` wants no more. */
+export function sectionSamples(mesh: Mesh, { band, min, max }: Volume, put: Put): boolean {
+  if (!band) return true;
   const width = band.hi - band.lo;
-  if (!(width > 0) || width >= THIN) return [];
+  if (!(width > 0) || width >= THIN) return true;
   const planes = Math.max(1, Math.ceil(width / GAP));
   const levels = Array.from({ length: planes }, (_, k) => band.lo + ((k + 0.5) * width) / planes);
   const P = mesh.positions;
   const I = mesh.indices;
   const point = (i: number): Vec3 => [P[3 * i] ?? 0, P[3 * i + 1] ?? 0, P[3 * i + 2] ?? 0];
-  const out: number[] = [];
   for (let t = 0; t + 2 < I.length; t += 3) {
     const v = [point(I[t] ?? 0), point(I[t + 1] ?? 0), point(I[t + 2] ?? 0)] as const;
     const d = v.map((p) => dot(p, band.dir));
@@ -65,9 +67,10 @@ export function sectionSamples(mesh: Mesh, { band, min, max }: Volume): number[]
       const n = Math.max(1, Math.ceil(gap(p, q) / ALONG));
       for (let s = 0; s <= n; s++) {
         const f = s / n;
-        out.push(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f);
+        if (!put(p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f))
+          return false;
       }
     }
   }
-  return out;
+  return true;
 }

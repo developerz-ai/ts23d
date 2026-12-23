@@ -79,12 +79,17 @@ it('--keep takes a file that is not there: another is left alone, before anythin
   try {
     const mine = join(dir, 'README.md');
     await Bun.write(mine, 'my own notes');
-    const smoke = [process.execPath, join(import.meta.dir, 'pack-smoke.ts'), '--keep', mine];
-    const p = Bun.spawnSync(smoke, { timeout: 5000 }); // the smoke itself takes longer
-    expect([p.exitCode, p.stderr.toString()]).toEqual([
-      1,
-      expect.stringContaining('README.md is there already'),
-    ]);
+    const free = join(dir, 'a.tgz');
+    for (const [words, says] of [
+      [['--keep', mine], 'README.md is there already'],
+      [['--keep', free, '--keep', mine], '--keep needs one file'],
+      [['--keep', '--keep'], '--keep needs one file'],
+      [['--keep'], '--keep needs one file'],
+    ] as const) {
+      const smoke = [process.execPath, join(import.meta.dir, 'pack-smoke.ts'), ...words];
+      const p = Bun.spawnSync(smoke, { timeout: 5000 }); // the smoke itself takes longer
+      expect([p.exitCode, p.stderr.toString()]).toEqual([1, expect.stringContaining(says)]);
+    }
     expect(await Bun.file(mine).text()).toBe('my own notes');
   } finally {
     await rm(dir, { recursive: true, force: true });

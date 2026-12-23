@@ -184,9 +184,13 @@ export async function compileInBrowser(
     const how = p.signalCode
       ? `was killed by ${p.signalCode} (its deadline is ${o.deadline / 1000} s)`
       : `ended with exit ${code}`;
+    const told = `the run ${how}\n${wrong.slice(-1500)}`.trim();
+    /** Something that a compile left running failed, or never ended: said of the last one. */
+    const after = code === 0 ? undefined : `after the last answer ${told}`;
     const compiled = asks.map(({ request: { target, lod }, tier }, id): Compiled => {
       const a = answers.get(id);
-      const error = a ? a.error : `no answer: the run ${how}\n${wrong.slice(-1500)}`.trim();
+      const last = id === asks.length - 1 ? after : undefined;
+      const error = a ? (a.error ?? last) : `no answer: ${told}`;
       const said = {
         asset: target.name,
         lod,

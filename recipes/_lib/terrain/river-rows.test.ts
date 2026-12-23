@@ -34,6 +34,27 @@ it('keeps a bend that the way from stop to stop would leave out of the water', (
   expect(rows.some((r) => r.at[0] === 50 && r.at[1] === 60)).toBe(true);
 });
 
+it('keeps a bend that is wide itself, where the way past it is narrow', () => {
+  // Failure first: it was measured against its own width, 12 m, and a strip of 2 m passed it by 5 m.
+  const path: Point[] = [
+    [0, 0],
+    [10, 5],
+    [20, 0],
+  ];
+  const rows = riverRows({ path, width: (x) => (x === 10 ? 12 : 2), level: () => 0 }, 30);
+  expect(rows.some((r) => r.at[0] === 10 && r.at[1] === 5)).toBe(true);
+});
+
+it('runs from a source of no width to its end', () => {
+  const path: Point[] = [
+    [0, 0],
+    [100, 0],
+  ];
+  const rows = riverRows({ path, width: (x) => x / 10, level: () => 0 }, 10);
+  expect(rows[0]?.at[0]).toBe(0);
+  expect(rows.at(-1)?.at[0]).toBe(100);
+});
+
 it('keeps the way out of a course that turns back on itself', () => {
   // Failure first: its end pushed the bend aside and was then drawn up onto the first row, or fell away
   // itself, and no water was left.

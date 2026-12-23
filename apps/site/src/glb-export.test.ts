@@ -107,7 +107,7 @@ describe('glbOf', () => {
       },
     ],
   };
-  /** A face whose far LOD names its two targets the other way round. */
+  /** A face of which LOD1 alone names both targets of the clip. */
   const face = defineAsset({
     name: 'face',
     kind: 'prop',
@@ -115,35 +115,45 @@ describe('glbOf', () => {
     clips: [smile],
     build(ctx) {
       const mesh = box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] });
-      const names = ctx.lod === 0 ? ['lips', 'brow'] : ['brow', 'lips'];
+      const names = ctx.lod === 1 ? ['lips', 'brow'] : ['lips'];
       const morphs = names.map((name) => ({ name, positions: mesh.positions.map(() => 0.1) }));
       const shaped: Mesh = { ...mesh, morphs };
       ctx.part('face', shaped);
     },
   });
-  const [near, , far] = ([0, 1, 2] as Lod[]).map((lod) => compile(face, { lod })) as [
-    CompiledAsset,
-    CompiledAsset,
-    CompiledAsset,
-  ];
+  const chain = ([0, 1, 2] as Lod[]).map((lod) => compile(face, { lod }));
+  const [near, , far] = chain as [CompiledAsset, CompiledAsset, CompiledAsset];
   let asked = 0;
-  const lod0 = (): CompiledAsset => {
+  const all = (): readonly CompiledAsset[] => {
     asked++;
-    return near;
+    return chain;
   };
 
-  test('a far LOD of a face plays the weights in the order of its LOD0', () => {
-    expect(() => toGlb(far, exportOptions({}))).toThrow(/T3D_RECIPE_INVALID.*LOD0/);
-    const glb = glbOf(far, {}, lod0);
-    expect(glb).toEqual(toGlb(far, { ...exportOptions({}), lods: [near, far] }));
-    expect(asked).toBe(1);
+  test('a LOD of a face plays its weights in the order all LODs name them', () => {
+    expect(() => toGlb(far, { ...exportOptions({}), lods: [near, far] })).toThrow(
+      /2 morph weights/,
+    );
+    for (const c of chain) {
+      const glb = glbOf(c, {}, all);
+      expect(glb).toEqual(toGlb(c, { ...exportOptions({}), lods: chain }));
+      expect(JSON.stringify(readGlbChunks(glb).json)).toContain('"smile"');
+    }
+    expect(asked).toBe(3);
   });
 
-  test('LOD0 is compiled for nothing else', () => {
+  test('the other LODs are compiled for nothing else', () => {
     asked = 0;
-    expect(glbOf(near, {}, lod0)).toEqual(toGlb(near, exportOptions({})));
-    glbOf(far, { animations: false }, lod0);
-    glbOf(compile(sound_demo, { lod: 2 }), {}, lod0);
+    glbOf(far, { animations: false }, all);
+    glbOf(compile(sound_demo, { lod: 2 }), {}, all);
+    const named = {
+      ...smile,
+      tracks: smile.tracks.map((t) => ({ ...t, targets: ['lips', 'brow'] })),
+    };
+    glbOf({ ...far, clips: [named] }, {}, all);
     expect(asked).toBe(0);
+    // LOD0 has not all that is named: only the chain tells a target of LOD1 from a slip.
+    expect(() => toGlb({ ...near, clips: [named] }, exportOptions({}))).toThrow(/'brow'/);
+    glbOf({ ...near, clips: [named] }, {}, all);
+    expect(asked).toBe(1);
   });
 });

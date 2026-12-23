@@ -77,6 +77,15 @@ describe.skipIf(node === null)('a recipe that a browser cannot compile', () => {
     ]);
   }, 60_000);
 
+  it('is one whose run breaks after its last answer: something it left running failed', async () => {
+    const later = "if (ctx.lod === 2) setTimeout(() => { throw new Error('too late'); }, 1);";
+    const { violations } = await gate(later);
+    expect(violations.map((v) => v.message.split('\n')[0])).toEqual([
+      'crate LOD2 does not compile in a browser: after the last answer the run ended with exit 1',
+    ]);
+    expect(violations[0]?.message).toContain('too late');
+  }, 60_000);
+
   it('is none of these when it needs nothing but the language, and says what the run cost', async () => {
     // What a recipe prints is no answer, whatever it looks like.
     const run = await gate("new Uint8Array(8).fill(1); console.log('{');");

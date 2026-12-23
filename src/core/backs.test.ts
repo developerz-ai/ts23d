@@ -101,6 +101,10 @@ describe('backs seen', () => {
     expect(backMap(built({ sheet: planar({ points: down, color }) }), TOP).share).toBe(1);
     expect(most(built({ sheet: planar({ points: down, color, doubleSided: true }) }))).toBe(0);
     expect(most(built({ sheet: merge([cube, turned(cube)]) }))).toBe(0);
+    // Two things, not one sheet: a plate drawn upside down 0.05 mm over a floor.
+    const flat = points.map(([x, y]): [number, number, number] => [x, y, 0]);
+    const plate = [planar({ points: flat.toReversed(), color }), { at: [0, 0, 5e-5] }] as const;
+    expect(backMap(built({ floor: planar({ points: flat, color }), plate }), TOP).share).toBe(1);
   });
 
   it('shows the front of a two-sided sheet kilometres across, or kilometres out', () => {

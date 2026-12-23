@@ -188,6 +188,26 @@ describe('a board with two sides, seen head on', () => {
     expect(pane(planar({ points: corners, color: BLUE }))).not.toEqual(alone);
   });
 
+  it('as a pane of glass over an opaque reverse is still seen from the front', () => {
+    const seen = { label: 'FRONT', dir: [-1, 0, 0], up: [0, 0, 1] } as const;
+    const shot = (pane: boolean): Uint8Array => {
+      const a = compile(
+        defineAsset({
+          name: 'mirror',
+          kind: 'prop',
+          budget: { triangles: [99, 99, 99] },
+          build(ctx) {
+            ctx.part('paint', back);
+            if (pane) ctx.part('pane', front, { surface: 'glass' });
+          },
+        }),
+      );
+      const paint = sheetFor(a, { ...DEFAULT_SHEET, size: 512 });
+      return decodePng(thumbnail(a, { size: 32, view: seen, sheet: paint })).data;
+    };
+    expect(shot(true)).not.toEqual(shot(false));
+  });
+
   it('is the part whose front the eye sees in the part masks', () => {
     const cam = orthoCamera({ label: '', dir: [-1, 0, 0], up: [0, 0, 1] }, [0, 0, 1], 4, 96);
     const two = compile(

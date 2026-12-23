@@ -20,16 +20,16 @@ export const exportOptions = (request: Pick<BuildRequest, 'animations' | 'keepPa
   }) satisfies GlbOptions;
 
 /**
- * The GLB of one LOD for a request. `near` gives its LOD0, which says whose a clip's morph weights are:
- * asked only for a face whose far LOD is shown, since it may still have to be compiled.
+ * The GLB of one LOD for a request. `chain` gives all three, which say whose a clip's morph weights are:
+ * asked only where a clip does not name its targets itself, since they may still have to be compiled.
  */
 export const glbOf = (
   c: CompiledAsset,
   request: Pick<BuildRequest, 'animations' | 'keepParts'>,
-  near: () => CompiledAsset,
+  chain: () => readonly CompiledAsset[],
 ): Uint8Array => {
   const o = exportOptions(request);
-  return toGlb(c, o.animations && needsLod0(c) ? { ...o, lods: [near(), c] } : o);
+  return toGlb(c, o.animations && needsLod0(c) ? { ...o, lods: chain() } : o);
 };
 
 type Json = Readonly<Record<string, unknown>>;

@@ -36,6 +36,21 @@ export function checkLods(lods: readonly CompiledAsset[]): void {
     });
 }
 
+/** The LODs whose targets a clip's weights are read by: those the caller passes along, and always the
+ *  ones being written. */
+export function lodsKnown(
+  written: readonly CompiledAsset[],
+  along: readonly CompiledAsset[] = [],
+): readonly CompiledAsset[] {
+  const other = along.find((l) => l.name !== written[0]?.name);
+  if (other)
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `\`lods\` holds LOD${other.lod} of '${other.name}' for a file of '${written[0]?.name}'`,
+      fix: 'pass compile(asset, { lod }) results of the asset being written',
+    });
+  return [...along, ...written];
+}
+
 /** Joints carry a skinned mesh and every reader ignores its node: no pivot can move one, and no clip
  *  when the file `plays` them. */
 function checkSkinStill(asset: CompiledAsset, plays: boolean): void {

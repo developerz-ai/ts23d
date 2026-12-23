@@ -179,11 +179,19 @@ describe('shots in one process per folder', () => {
 
   it('starts no other render once the hero has failed on its workers', async () => {
     const log: string[] = [];
+    // The hero fails while the blueprint is drawn, whatever the machine is busy with.
+    const [drawn, failed] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
     const cli: Cli = async ([cmd = '']) => {
       log.push(cmd);
-      if (cmd === 'hero') await Bun.sleep(1);
-      if (cmd === 'blueprint') await Bun.sleep(20);
-      return cmd === 'hero' ? 1 : 0;
+      if (cmd === 'blueprint') {
+        drawn.resolve();
+        await failed.promise;
+        await setImmediate();
+      }
+      if (cmd !== 'hero') return 0;
+      await drawn.promise;
+      failed.resolve();
+      return 1;
     };
     expect(await renderFolder('x.ts', 'o', cli, async () => {})).toBe(1);
     expect(log).toEqual(['shot', 'hero', 'blueprint']);

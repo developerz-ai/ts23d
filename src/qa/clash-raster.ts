@@ -57,7 +57,7 @@ export class SweepGrid {
   readonly width: number;
   readonly bins: number;
   readonly rings: number;
-  /** Ring width and raster step, metres. */
+  /** Ring width, and raster step, metres: past a slice's depth it would step over small panels. */
   readonly ring: number;
   readonly stride: number;
   private readonly slices: number;
@@ -78,7 +78,7 @@ export class SweepGrid {
     this.slices = Math.max(1, Math.min(MAX_SLICES, Math.ceil(this.span / SLAB)));
     const coarse = Math.max(1, body.rMax / FINE, this.span / FINE);
     this.ring = RING * coarse;
-    this.stride = STEP * coarse;
+    this.stride = Math.min(STEP * coarse, this.slices > 1 ? this.span / this.slices : Infinity);
     this.rings = Math.floor(body.rMax / this.ring) + 1;
     this.bins = Math.ceil(Math.min(MAX_BINS, Math.max(64, (TAU * body.rMax) / ARC)) / 32) * 32;
     this.width = TAU / this.bins;

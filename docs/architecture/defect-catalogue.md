@@ -1089,6 +1089,21 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1206 | A post whose head stands inside a swinging leaf passes `clashes` | only the skin of the leaf was tested | `src/qa/clash-held.test.ts` | shipped |
 | D1207 | A gap of 12 mm at LOD1 is excused although nothing held the piece at LOD0 | an infinite gap counted as a declared one | `src/qa/connections-far-lines.test.ts` | shipped |
 | D1208 | Two slivers that face opposite ways count as one drawn twice | their facing was not looked at | `src/qa/attributes.test.ts` | shipped |
+| D1209 | A recipe that failed after its last answer passed the browser gate | the end of the run was not looked at | `scripts/lib/unit-browser.test.ts` | shipped |
+| D1210 | A pending result fetched by `resume.run` skipped the checks of a bought one | only `runJob` made them | `src/neural/meshy-held.test.ts` | shipped |
+| D1211 | A sculpted head takes 40 s on its page | its far LOD asked for the whole LOD0, only to learn the order of three weights | `src/export/clip-weights.test.ts` | shipped |
+| D1212 | A river leaves a wide bend dry | the bend was measured against its own width, not that of the way past it | `recipes/_lib/terrain/river-rows.test.ts` | shipped |
+| D1213 | A river that starts at a source of no width ends after its first reach | only one of the two triangles between two rows was looked at | `recipes/_lib/terrain/river-rows.test.ts` | shipped |
+| D1214 | A test of the render script fails now and then on a busy machine | it gave another task one millisecond to start | `scripts/shots.test.ts` | shipped |
+| D1215 | A mesh gets two weight channels in a LOD compiled without the clip | each LOD was merged by its own clips | `src/export/clip-lods.test.ts` | shipped |
+| D1216 | A rigid badge leaves its bone when a clip adds weights of zero | a skin kept apart did not mark its pivot as skinned | `src/export/clip-lods.test.ts` | shipped |
+| D1217 | The collider of a held skin stands off by its old offset | a lifted skin counted as a pivot | `src/export/clip-lods.test.ts` | shipped |
+| D1218 | A LOD exported alone is refused when only LOD1 names a target | LOD0 alone was taken for the whole order | `apps/site/src/glb-export.test.ts` | shipped |
+| D1219 | A pane over its own opaque reverse vanishes on the contact sheet | the glass pass forgot which triangle each pixel showed | `src/render/two-sided.test.ts` | shipped |
+| D1220 | QA runs out of memory on a wall of large panels | all samples were collected before the first one was asked | `src/qa/clash-samples.test.ts` | shipped |
+| D1221 | A sliver that faces backwards passes `backs` | welding collapsed it, and the proof passed it over | `src/core/backs-proof.test.ts` | shipped |
+| D1222 | A plate upside down 0.05 mm over a floor passes `backs` | the tie between two surfaces was 0.1 mm | `src/core/backs.test.ts` | shipped |
+| D1223 | A small panel on a hinge with a reach of 200 m is missed | the steps of the raster were longer than a slice is deep | `src/qa/clash-raster.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

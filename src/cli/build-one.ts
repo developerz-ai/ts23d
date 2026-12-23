@@ -45,8 +45,9 @@ function printWarnings(
 
 /**
  * The LODs a file's clips are read by: a key gives one weight per morph target of the whole chain, in
- * the order LOD0 names them, and a far LOD may have dropped some. So a build of some LODs compiles
- * the others too when a clip gives several; they are not written, drawn or checked.
+ * the order the LODs first name them, and any of them may name one that no other has. So a build of
+ * some LODs compiles the others too when a clip gives several weights and does not say whose they
+ * are (`Track.targets`); they are not written, drawn or checked.
  */
 const chainOf = (asset: Asset, lods: readonly CompiledAsset[]): readonly CompiledAsset[] =>
   lods.some(needsLod0)
@@ -103,7 +104,7 @@ export async function startBuild(
   };
   const glbOptions = {
     animations: args.animations,
-    ...(args.animations ? { lods: chainOf(asset, lods) } : {}),
+    ...(args.animations && args.cmd === 'build' ? { lods: chainOf(asset, lods) } : {}),
     ...(bound ? { sheet: bound.binding } : {}),
     ...(args.physics ? { physics: true } : {}),
     ...(args.profile ? { profile: args.profile } : {}),

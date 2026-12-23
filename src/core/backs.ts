@@ -73,8 +73,9 @@ const MOST_PIXELS = 67_108_864;
 /** Empty rim round the asset, pixels. */
 const RIM = 2;
 /** A sheet built with both its sides has a front and a back in one place: the front is seen. Metres,
- *  or two steps of the 32-bit depths where those are coarser: kilometres out. */
-const TIE = 1e-4;
+ *  ten times what 32-bit places are rounded by at 10 m, or two steps of the depths where those are
+ *  coarser: from 42 m out. */
+const TIE = 1e-5;
 const STEPS = 1 / 4_194_304;
 
 const unit = (v: Vec3): Vec3 => {

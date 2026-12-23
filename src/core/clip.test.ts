@@ -52,6 +52,27 @@ describe('checkClip', () => {
     expect(() => checkClip('head', clip([t]))).toThrow('T3D_RECIPE_INVALID');
   });
 
+  it('refuses targets that do not name the weights of a key one by one', () => {
+    const track = { part: 'face', path: 'weights', times: new Float32Array([0, 1]) } as const;
+    const four = new Float32Array(4);
+    const said = (t: object): (() => unknown) => {
+      const clip = {
+        name: 'nod',
+        seconds: 1,
+        loop: true,
+        tracks: [{ ...track, values: four, ...t }],
+      };
+      return () => checkClip('head', clip as unknown as Clip);
+    };
+    expect(said({ targets: ['blink'] })).toThrow('names 1 morph targets and gives 2 weights a key');
+    expect(said({ targets: ['blink', 'blink'] })).toThrow('names a morph target twice');
+    expect(said({ targets: ['blink', 3] })).toThrow('not a list of names');
+    expect(said({ path: 'scale', targets: ['x', 'y'], values: new Float32Array(6) })).toThrow(
+      'scale keys have none',
+    );
+    expect(said({ targets: ['blink', 'talk'] })).not.toThrow();
+  });
+
   it('accepts a valid clip and prefixes it under use', () => {
     const c = clip([rot([0, 0.5, 1])], { loop: true });
     expect(checkClip('wolf', c)).toBe(c);

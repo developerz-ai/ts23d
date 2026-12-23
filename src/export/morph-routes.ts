@@ -84,16 +84,16 @@ export function targetOrder(lods: readonly CompiledAsset[], name: string): strin
 /** Weights a key of `t` holds. */
 export const weightsPerKey = (t: Track): number => t.values.length / t.times.length;
 
-/** Whether a file of this LOD alone needs its LOD0 to play the clips (`GlbOptions.lods`): a key gives
- *  several weights to targets this LOD has, and LOD0 says which is whose. */
+/** Whether a file of this LOD alone needs the asset's LODs to play the clips (`GlbOptions.lods`). A key
+ *  that does not name its targets does: which weight is whose is LOD0's to say, or another LOD's where
+ *  their number is not this one's. One that names them does in LOD0, for a target only others have. */
 export const needsLod0 = (c: CompiledAsset): boolean =>
-  c.lod !== 0 &&
   (c.clips ?? []).some((clip) =>
-    clip.tracks.some(
-      (t) =>
-        'part' in t &&
-        t.path === 'weights' &&
-        weightsPerKey(t) > 1 &&
-        targetOrder([c], t.part).length > 0,
-    ),
+    clip.tracks.some((t) => {
+      if (!('part' in t) || t.path !== 'weights') return false;
+      const own = targetOrder([c], t.part);
+      if (own.length === 0) return false;
+      if (t.targets) return c.lod === 0 && t.targets.some((name) => !own.includes(name));
+      return weightsPerKey(t) !== own.length || (c.lod !== 0 && own.length > 1);
+    }),
   );

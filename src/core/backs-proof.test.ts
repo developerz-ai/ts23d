@@ -137,6 +137,27 @@ describe('showsNoBack', () => {
       expect(showsNoBack([moved(cube(1), (v, i) => (i === 4 ? bad : v))], WIDE)).toBe(false);
   });
 
+  it('proves nothing of a face that only the welding of corners makes disappear', () => {
+    const face = (...corners: Vec3[]): Mesh => ({
+      positions: Float32Array.from(corners.flat()),
+      normals: new Float32Array(9),
+      uvs: new Float32Array(6),
+      colors: new Float32Array(9).fill(0.5),
+      indices: Uint32Array.of(0, 1, 2),
+    });
+    // Two corners 0.06 µm apart, in one cell: a sliver, and turned one way it is a back.
+    const sliver: [Vec3, Vec3, Vec3] = [
+      [1, 0, 0],
+      [1 - 1 / 16_777_216, 0, 0],
+      [0, 1, 0],
+    ];
+    expect(showsNoBack([face(...sliver)], WIDE)).toBe(false);
+    expect(showsNoBack([merge([cube(1), face(...sliver)])], WIDE)).toBe(false);
+    // Two corners in the very same place cover nothing: the pole of a lathe.
+    const pole = face([0, 0, 1], [0, 0, 1], [0, 1, 0]);
+    expect(showsNoBack([merge([cube(1), pole])], WIDE)).toBe(true);
+  });
+
   it('never lets a double pyramid pass that shows a back: all its faces share corners', () => {
     const rng = createRng(8);
     const point = (): Vec3 => [rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)];

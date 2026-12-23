@@ -74,6 +74,14 @@ for (const format of ['gnu', 'pax'] as const) {
     }));
 }
 
+it('refuses a size in a PAX record, which would overrule the header of a changed file', () =>
+  packed('pax', async (_, dir) => {
+    const sized = ['--format=pax', '--pax-option=size:=3', '-czf', 's.tgz', 'package/c.md'];
+    expect(Bun.spawnSync(['tar', ...sized], { cwd: dir }).exitCode).toBe(0);
+    const tgz = await Bun.file(join(dir, 's.tgz')).bytes();
+    expect(() => tarFiles(tgz)).toThrow('a size in a PAX record');
+  }));
+
 it('refuses to change a file the tarball does not hold', () =>
   packed('gnu', async (tgz) => {
     expect(() => withTexts(tgz, new Map([['gone.md', 'x']]))).toThrow(

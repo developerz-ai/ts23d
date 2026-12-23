@@ -48,7 +48,10 @@ function local(mesh: Mesh, part: WorldTransform, pivot: WorldTransform): Mesh {
 export function pivotGeometry(asset: CompiledAsset, kept: ReadonlySet<string>): PivotGeometry[] {
   const moved = clipKeyed(asset, false);
   const isPivot = (p: Part): boolean =>
-    p.mesh === null || p.motion !== null || (moved.has(p.name) && kept.has(p.name));
+    p.mesh === null ||
+    p.motion !== null ||
+    // (A skin goes to the root whatever holds it: its node carries nothing.)
+    (moved.has(p.name) && kept.has(p.name) && !p.mesh.joints);
   const byName = new Map(asset.parts.map((p) => [p.name, p]));
   const xf = worldTransforms(asset.parts);
   const pivotOf = (p: Part): string | null => {

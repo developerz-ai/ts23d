@@ -105,7 +105,7 @@ export function faceMorphs(mesh: Mesh, rig: FaceRig): Mesh {
   };
 }
 
-/** Morph weights [blink, talk, breathe] per key, placed at `slots` of a `stride`-long weight row
+/** Morph weights [blink, talk, breathe] per key, placed at `slots` of a row of weights for `targets`
  *  (every other target 0) → one looping clip on `part`. */
 function weightsClip(
   part: string,
@@ -114,11 +114,11 @@ function weightsClip(
   n: number,
   at: (u: number) => readonly number[],
   slots: readonly number[],
-  stride: number,
+  targets: readonly string[],
 ): Clip {
   const times = Float32Array.from({ length: n + 1 }, (_, i) => (i * seconds) / n);
   const keys = Array.from({ length: n + 1 }, (_, i) => {
-    const row = new Array<number>(stride).fill(0);
+    const row = new Array<number>(targets.length).fill(0);
     at((i % n) / n).forEach((w, k) => {
       row[slots[k] ?? 0] = w;
     });
@@ -128,7 +128,7 @@ function weightsClip(
     name,
     seconds,
     loop: true,
-    tracks: [{ part, path: 'weights', times, values: Float32Array.from(keys.flat()) }],
+    tracks: [{ part, path: 'weights', times, values: Float32Array.from(keys.flat()), targets }],
   };
 }
 
@@ -146,7 +146,7 @@ export function headClips(part: string, morphs: readonly string[] = HEAD_MORPHS)
       fix: "pass the part's morph names after faceMorphs: faceMorphs(mesh, rig).morphs.map((m) => m.name)",
     });
   const clip = (name: string, seconds: number, n: number, at: (u: number) => readonly number[]) =>
-    weightsClip(part, name, seconds, n, at, slots, morphs.length);
+    weightsClip(part, name, seconds, n, at, slots, morphs);
   // Syllables: open-close pulses of varied height, a pause, the jaw shut at the seam.
   const syllables: readonly [number, number][] = [
     [0.1, 0.8],

@@ -45,6 +45,7 @@ import { type MeshyAnimation, type MeshyOut, meshyAnimations, runRig } from './m
 import { type MeshyDone, type MeshyTasks, meshyTasks } from './meshy-task.ts';
 import { pendingFile } from './pending-create.ts';
 import { refuseResumeOnly } from './resume.ts';
+import { resumeChecked } from './resume-checked.ts';
 import { sha256Hex } from './sha256.ts';
 import { type Deadline, deadlineIn, failed } from './wire.ts';
 
@@ -189,10 +190,9 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
     ...t,
     run: (path, body, what, deadline) => t.run(path, body, what, deadline, true),
   };
+  const about = { id: 'meshy', tasks: ['mesh', 'rig', 'texture'], models } as const;
   return {
-    id: 'meshy',
-    tasks: ['mesh', 'rig', 'texture'],
-    models,
+    ...about,
     paid: true,
     estimate: (job) => meshyEstimate(o, job),
     resume: {
@@ -200,7 +200,7 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
         const model = pickModel('meshy', await models(), job.task, job.model);
         return allHeld(t, runOf(job, model.id, deadlineIn(t.jobMs)));
       },
-      run: (job) => make(job, waiting),
+      run: (job) => resumeChecked(about, (j) => make(j, waiting), job),
     },
     balance: () => meshyBalance(t),
     animations: (q) => meshyAnimations(t, q),

@@ -479,7 +479,7 @@ const png = contactSheet(lod0, { far: compile(lamp_post, { lod: 2 }) });
 |---|---|
 | `compile(asset, { lod, seed, variant })` | the parts of one LOD |
 | `runQa(compiled)` · `inspect(compiled)` | findings with fixes · geometry queries ([05](05-agent-loop.md#debugging-with-inspect)) |
-| `toGlb(compiled, { sheet, animations, keepParts, profile, physics, lods })` | GLB bytes; without `sheet` the materials carry no textures; `lods`: the asset's LODs, for a file without LOD0: a clip's weights are in LOD0's order, and a key of several weights is refused without it (`needsLod0(compiled)` tells) |
+| `toGlb(compiled, { sheet, animations, keepParts, profile, physics, lods })` | GLB bytes; without `sheet` the materials carry no textures; `lods`: the asset's LODs, for a file that holds fewer; needed only where a clip does not name its morph `targets`, or names one that LOD0 lacks (`needsLod0(compiled)` tells) |
 | `sheetFor(compiled, { ...DEFAULT_SHEET, size: 512 })` · `sheetPngs(sheet)` | the textures this asset uses · as PNG bytes per map |
 | `contactSheet(compiled, { far, cell, sheet })` · `beauty(compiled, { sheet, … })` | PNG bytes: six views · the 3/4 hero |
 | `mergeToPivots(compiled)` | the merged part list the GLB is written from: its draw calls |

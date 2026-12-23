@@ -55,7 +55,7 @@ function places(P: Float32Array, extent: Vec3): Int32Array | null {
  *  opposite ways. Null when an edge has not exactly two faces. With one the mesh is open there; with
  *  more, which two belong together cannot be told from their order, and a wrong pair joins a body
  *  turned inside out to a larger one that hides it from the volume. */
-function closedBodies(I: Mesh['indices'], ids: Int32Array): number[][] | null {
+function closedBodies({ indices: I, positions: P }: Mesh, ids: Int32Array): number[][] | null {
   const n = ids.length;
   const link = new Map<number, number>();
   const root = (t: number): number => {
@@ -64,6 +64,8 @@ function closedBodies(I: Mesh['indices'], ids: Int32Array): number[][] | null {
     link.set(t, r);
     return r;
   };
+  const onePlace = (i: number, j: number): boolean =>
+    [0, 1, 2].every((k) => P[(I[i] ?? 0) * 3 + k] === P[(I[j] ?? 0) * 3 + k]);
   /** The triangle that runs along each edge a → b. */
   const runs = new Map<number, number>();
   let open = 0;
@@ -71,8 +73,11 @@ function closedBodies(I: Mesh['indices'], ids: Int32Array): number[][] | null {
   for (let t = 0; t < I.length; t += 3) {
     const at = [0, 1, 2].map((k) => ids[I[t + k] ?? 0] ?? 0);
     const [a = 0, b = 0, c = 0] = at;
-    // Two corners in one place: its edges cancel, and it covers nothing.
-    if (a === b || b === c || c === a) continue;
+    if (a === b || b === c || c === a) {
+      // Two corners in one place: its edges cancel, and it covers nothing. In one grain, it does.
+      if (onePlace(t, t + 1) || onePlace(t + 1, t + 2) || onePlace(t + 2, t)) continue;
+      return null;
+    }
     all.push(t);
     for (const [p, q] of [
       [a, b],
@@ -108,7 +113,7 @@ export function showsNoBack(meshes: readonly Mesh[], extent: Vec3): boolean {
   const checked: Array<() => boolean> = [];
   for (const mesh of [...meshes].sort((a, b) => a.indices.length - b.indices.length)) {
     const ids = places(mesh.positions, extent);
-    const bodies = ids && closedBodies(mesh.indices, ids);
+    const bodies = ids && closedBodies(mesh, ids);
     if (!bodies) return false;
     checked.push(() => bodies.every((b) => embeddedOutward(mesh, ids, b)));
   }

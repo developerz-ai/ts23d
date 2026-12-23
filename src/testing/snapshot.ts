@@ -4,7 +4,7 @@
 // a motion (an rps from Math.random) or sheet pixels that differ fail it, not just geometry.
 
 import { type Asset, type CompiledAsset, compile, type Lod, Ts23dError } from '../core/index.ts';
-import { exportGlb, type GlbOptions, needsLod0 } from '../export/index.ts';
+import { exportGlb, GLB_ANIMATIONS_DEFAULT, type GlbOptions, needsLod0 } from '../export/index.ts';
 import {
   DEFAULT_SHEET,
   materialsOf,
@@ -26,12 +26,23 @@ export interface SnapshotOptions {
 export function snapshotHash(asset: Asset, o: SnapshotOptions = {}): string {
   const seed = o.seed !== undefined ? { seed: o.seed } : {};
   const a = compile(asset, { lod: o.lod ?? 0, ...seed });
-  return hashBytes(exportGlb(a, { ...nearOf(a, asset, seed), ...o.glb }).glb);
+  return hashBytes(exportGlb(a, withLods(a, asset, seed, o.glb)).glb);
 }
 
-/** The LOD0 the clips of a far LOD may be written for (`GlbOptions.lods`), compiled only then. */
-const nearOf = (a: CompiledAsset, asset: Asset, seed: { seed?: number }): GlbOptions =>
-  needsLod0(a) ? { lods: [compile(asset, { lod: 0, ...seed }), a] } : {};
+/** `glb` with the LODs the clips of `a` are read by (`GlbOptions.lods`): compiled only for a file with
+ *  clips that need them, and where the caller has none. */
+const withLods = (
+  a: CompiledAsset,
+  asset: Asset,
+  seed: { seed?: number },
+  glb: GlbOptions = {},
+): GlbOptions =>
+  (glb.animations ?? GLB_ANIMATIONS_DEFAULT) && !glb.lods && needsLod0(a)
+    ? {
+        ...glb,
+        lods: ALL_LODS.map((lod) => (lod === a.lod ? a : compile(asset, { lod, ...seed }))),
+      }
+    : glb;
 
 /**
  * Compile + export (clips + embedded 512² trim sheet) twice per LOD; the bytes must match. Each
@@ -47,7 +58,7 @@ export function assertDeterministic(asset: Asset, o: LodOptions = {}): void {
     const key = ids.join(' ');
     const sheet = sheets[run]?.get(key) ?? paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, ids);
     sheets[run]?.set(key, sheet);
-    return hashBytes(exportGlb(a, { animations: true, sheet, ...nearOf(a, asset, seed) }).glb);
+    return hashBytes(exportGlb(a, withLods(a, asset, seed, { animations: true, sheet })).glb);
   };
   for (const lod of o.lods ?? ALL_LODS) {
     const [once, twice] = [build(lod, 0), build(lod, 1)];

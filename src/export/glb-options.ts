@@ -47,9 +47,9 @@ export interface GlbOptions {
    */
   readonly lodCoverage?: LodCoverage;
   /**
-   * The asset's LODs, for a file without LOD0: a clip's morph weights are in the order LOD0 names
-   * their targets. They add nothing to the file. Default: the file's own; one that lacks LOD0 and has
-   * a key of several weights is refused (`needsLod0`).
+   * The asset's LODs, for a file that holds fewer: where a clip does not name its morph targets, their
+   * weights are in the order the LODs name them, LOD0 first. They add nothing to the file; its own
+   * count always. A file that needs them (`needsLod0`) is refused without.
    */
   readonly lods?: readonly CompiledAsset[];
   /**

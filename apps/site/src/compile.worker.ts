@@ -77,7 +77,8 @@ async function build(request: BuildRequest): Promise<BuildResult> {
   const t = request.target;
   const models = t.kind === 'recipe' && Boolean(t.neural);
   const c = compiled0(asset, request.lod, models);
-  const glb = glbOf(c, request, () => compiled0(asset, 0, models));
+  const chain = () => ([0, 1, 2] as const).map((lod) => compiled0(asset, lod, models));
+  const glb = glbOf(c, request, chain);
   // The parts list names the GLB's nodes, not the compile parts (static ones merge into pivots).
   const parts = nodeParts(
     glb,

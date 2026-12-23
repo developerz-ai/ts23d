@@ -25,6 +25,7 @@ import { generationHeld, runGeneration } from './kubeez-job.ts';
 import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
 import { refuseResumeOnly } from './resume.ts';
+import { resumeChecked } from './resume-checked.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -165,10 +166,9 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
     );
     return { result: taskResult(job.task, outputs), model, server: 'kubeez', receipt };
   };
+  const about = { id: 'kubeez', tasks: ['image'], models } as const;
   return {
-    id: 'kubeez',
-    tasks: ['image'],
-    models,
+    ...about,
     paid: true,
     // The model's listed cost_per_generation (a free call); NaN when it lists none.
     estimate: async (job) =>
@@ -179,7 +179,7 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
         const c = { base, store: store(), ...(o.resolution ? { resolution: o.resolution } : {}) };
         return generationHeld(c, model.id, job as NeuralJob<'image'>);
       },
-      run: (job) => make(job, true),
+      run: (job) => resumeChecked(about, (j) => make(j, true), job),
     },
     async run(job) {
       refuseResumeOnly('kubeez', job);

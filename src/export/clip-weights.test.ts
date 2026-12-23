@@ -8,7 +8,7 @@ import { clipOf, cube, GREY, LOOKS, type Look, morphing } from './film-rig-fixtu
 import { readGlbChunks } from './finish-glb.ts';
 import { toGlb, toLodGlb } from './glb.ts';
 import { CLIPS, LISTS, mask } from './mask-fixtures.ts';
-import { needsLod0 } from './morph-routes.ts';
+import { needsLod0, targetOrder } from './morph-routes.ts';
 
 const LODS: readonly Lod[] = [0, 1, 2];
 /** Between two keys: every weight has a value of its own there. */
@@ -149,7 +149,9 @@ describe('a file without LOD0, whose order the weights are in', () => {
       if (!near || !mid || !far) throw new Error('three LODs');
       const refused = expect.objectContaining({
         message: expect.stringMatching(/T3D_RECIPE_INVALID.*3 morph weights on 'mask'.*LOD0/),
-        fix: expect.stringContaining('{ lods: [lod0, lod2] }'),
+        fix: expect.stringMatching(
+          /targets: \['blink', 'talk'\].*\{ lods: \[lod0, lod1, lod2\] \}/,
+        ),
       });
       expect(() => toGlb(far, on)).toThrow(refused);
       expect(() => toGlb(far, { ...on, lods: [mid, far] })).toThrow(refused);
@@ -161,6 +163,39 @@ describe('a file without LOD0, whose order the weights are in', () => {
       expect(() => toGlb(far)).not.toThrow();
       expect([near, mid, far].map(needsLod0)).toEqual([false, true, true]);
     }
+  });
+
+  it('is written alone, byte for byte as with LOD0 along, where the track names its targets', () => {
+    const look = LOOKS['plain'] as Look;
+    const naming = (lods: readonly CompiledAsset[]): Clip[] =>
+      CLIPS.map((c) => ({
+        ...c,
+        tracks: c.tracks.map((t) =>
+          'part' in t && t.path === 'weights' ? { ...t, targets: targetOrder(lods, t.part) } : t,
+        ),
+      }));
+    for (const [what, lists] of Object.entries(LISTS)) {
+      const lods = lodsOf(what);
+      const clips = naming(lods);
+      for (const [i, lod] of LODS.entries()) {
+        const named = compile(mask({ look, lists, clips }), { lod });
+        expect(needsLod0(named)).toBe(false);
+        expect(toGlb(named, on)).toEqual(toGlb(lods[i] ?? named, { ...on, lods }));
+      }
+    }
+  });
+
+  it('refuses a named target that LOD0 has not, and lets a far LOD be that dropped it', () => {
+    const lists = LISTS['the same in every LOD'] as (typeof LISTS)[string];
+    const lid = CLIPS.find((c) => c.name === 'smile')?.tracks[0] as Clip['tracks'][number];
+    const clips = [
+      { ...clipOf('lid', ['weights']), tracks: [{ ...lid, targets: ['out', 'cheek'] }] },
+    ];
+    const at = (lod: Lod) => compile(mask({ look: LOOKS['plain'] as Look, lists, clips }), { lod });
+    expect(() => toGlb(at(0), on)).toThrow(
+      /T3D_PART_UNKNOWN.*morph target 'cheek' of 'lid', which has/,
+    );
+    expect(() => toGlb(at(2), on)).not.toThrow();
   });
 
   it('is written alone where no key has two weights, or the LOD has no targets', () => {
