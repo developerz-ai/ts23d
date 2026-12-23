@@ -4,6 +4,7 @@
 // colour, roughness / metalness from the ORM unless the part's look overrides them.
 
 import { dmath } from '../../core/index.ts';
+import { CARD_ROUGH } from '../../material/index.ts';
 import type { Look } from '../looks.ts';
 import { OPAQUE } from '../looks.ts';
 import { SET_OUT, setSurface } from '../set-shade.ts';
@@ -148,7 +149,10 @@ export function surfAt(w: World, h: Hit, o: ArrayLike<number>, d: ArrayLike<numb
   const look = sc.looks[sc.look[t] ?? 0] ?? OPAQUE;
   s.look = look;
   s.occ = texel[0] ?? 1;
-  s.rough = Math.max(0.05, look.roughness >= 0 ? look.roughness : (texel[1] ?? 0.8));
+  // (A card of our strand strips holds the roughness of the card: the strand lobes want the fibre's.)
+  const rough =
+    look.roughness >= 0 ? look.roughness : (texel[1] ?? 0.8) - (w.card[t] ? CARD_ROUGH : 0);
+  s.rough = Math.max(0.05, rough);
   s.metal = look.metallic >= 0 ? look.metallic : (texel[2] ?? 0);
   s.cls = w.cls[t] ?? 0;
   s.tri = t;

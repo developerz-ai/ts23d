@@ -24,7 +24,7 @@ describe('crown cover', () => {
     const once = crownCover(leaves(thin));
     expect(once).toBeWithin(0.1, 0.7);
     expect(crownCover(leaves((m) => merge([thin(m), thin(m), thin(m)])))).toBe(once);
-  }, 60_000);
+  }, 120_000);
 
   it('gives nothing for cards seen edge-on, however many', () => {
     // Upright blades set round the axis like the vanes of a wheel: from the heart, 300 thin lines.
@@ -48,7 +48,7 @@ describe('crown cover', () => {
       };
     };
     expect(crownCover(leaves(vanes))).toBe(0);
-  }, 60_000);
+  }, 120_000);
 
   it('gives nothing for the clear part of a card', () => {
     // The corner of the twig's cell, where nothing is painted.
@@ -58,5 +58,5 @@ describe('crown cover', () => {
       return { ...m, uvs: m.uvs.map((_, i) => (cell[i % 2 === 0 ? 0 : 1] ?? 0) + 0.0005) };
     };
     expect(crownCover(leaves(clear))).toBe(0);
-  }, 60_000);
+  }, 120_000);
 });

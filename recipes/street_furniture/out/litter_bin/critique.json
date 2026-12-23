@@ -1,71 +1,68 @@
 {
   "asset": "litter_bin",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Tapered see-through drum, kicked-out straps, mid hoop and lettered band: a New York corner basket at a glance.",
+      "reason": "A tapered see-through drum with straps kicked out at the top, a hoop and a lettered band: a New York corner basket. The far outline keeps 0.97.",
       "fixes": [
-        "let the hoop sag a few millimetres between straps"
+        "let the hoop sag a few millimetres between the straps"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Height and diameter come from a measured basket; bottom diameter, band, hoop and hole spacing are scaled from one photograph.",
+      "reason": "Height and width match a measured basket, and the band and straps look right with them. The sizes of holes and hoop are taken from one photo.",
       "fixes": [
-        "find a DSNY drawing or a second measured basket and correct the estimates"
+        "a second measured basket for band, hoop and foot"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Painted steel with daylight through it, and a fitting perforated shadow; the green is even across band, straps and drum.",
+      "reason": "Green painted steel with daylight through hundreds of holes and a fitting shadow is convincing, and rim and hoop are rubbed to bare metal. Band, straps and drum share one green.",
       "fixes": [
-        "vary the green by part: fresher band, chalkier straps",
-        "slightly rougher paint on the drum"
+        "chalkier straps and a fresher band"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Lettering, rolled rim, straps with thickness and hoop hold in the close-up; the drum is one skin with no sheet edge, seam or weld.",
+      "score": 6.9,
+      "reason": "Serif lettering, rolled rim, straps with thickness and the hoop hold up, and the band is clean paint now without hard-edged patches (raking_detail.png). The drum has no seam or weld.",
       "fixes": [
-        "a lapped vertical seam in the drum",
-        "weld beads where the straps meet the hoop"
+        "a lapped seam in the drum and welds at the hoop"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Rust and dirt climb from the foot and rim dust is there; no dents, stickers, drips or litter stains.",
+      "score": 6.7,
+      "reason": "Rim and hoop have lost their paint, dirt and rust climb the straps from the ground, and the rust on the floor spreads in soft blotches (sheet.png TOP). The bare metal goes round in one even ring, and there is no dent.",
       "fixes": [
-        "dent one strap and the rim",
-        "drips below the band",
-        "a scraped foot ring"
+        "bare metal in stretches, not all the way round",
+        "a dented strap"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "Outline, straps and pale lettering line survive at 186 triangles, but the see-through drum turns solid and the hoop goes: the switch shows in the drum and in its shadow.",
+      "score": 6.6,
+      "reason": "Outline, green, hoop and three pale bars for the words stay at LOD2. The see-through drum turns into a solid one with dark stripes and its shadow closes, so the switch from LOD1 still shows (lods.png).",
       "fixes": [
-        "a cutout drum at LOD2 with a coarser hole cell"
+        "a cutout drum with larger holes at LOD2"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 4,106 / 1,363 / 186, two draws for the cutout drum; 1,694 triangles are letters.",
+      "reason": "No QA findings; 4,290 / 1,425 / 282 triangles; many of the near ones are letters.",
       "fixes": [
-        "drop letter curve segments by one step"
+        "one step fewer on the curves of the letters"
       ]
     }
   },
   "renders": {
-    "hero.png": "75644d90858b661ce6c6c13126131249b517fccc7c1a1f8728aa9bc05fbeff41",
-    "sheet.png": "87cd8fab60eaed55e29387483eb8be5f75f4da4cd8321be68f64d96ab81b4222",
-    "raking.png": "8c4da2b6d47fc196769e921d34d89cec82d629b39dd63c79187b7755822432bf",
-    "raking_detail.png": "4017debb486a3623701a1df8c394bdeb7f03800d515911621bc7ed51955861a5",
-    "lods.png": "709b0dc51ea312b4e93eefa7319f8ce17433bf96105a06ae26a7178e4ec07185",
+    "hero.png": "ca45658cdc1824a10a55e773456cf7e05a4b95935269003883f3b483a94ecedb",
+    "sheet.png": "2221eb9802fea5015a94dc14be08293a91c0a556f4408c11a0dfd65dc479219a",
+    "raking.png": "0d19bb6242feca28379b4bed26e3bd3f910cad513aba3ab46052dc5f92b57de6",
+    "raking_detail.png": "c336bb480efab5be62ed5fe961196cf0f8f046b00c2aa59fa2b41eb567585b0e",
+    "lods.png": "771da32d6e696831ca943d95e8ba1c80290d94faf7e1988a6a0519b957e0e0be",
     "silhouette.png": "e7ef630b12d20376cf8140410fa3e55e02129000871a1f1fe64333c9294d23bf",
-    "value.png": "7becc3a95f978939ffe0fe9af8bc0b10cab59ffdaf18845073789c8914b7ea13",
-    "detail.png": "622cc17c6fc64456c252ab52fee625eb743ae2a3de1617b16ad06d6b0aef4096"
+    "value.png": "be087dc1e7f1b8e05012f99bf1ec27312479acf1344d5a7473ae170a1439b454",
+    "detail.png": "c66538b226f023ba74b29aa9f7ce0c99588219880bda9c1f9165a799eb12a505"
   },
   "metrics": {
     "silhouette": [
@@ -85,23 +82,23 @@
     "focal": {
       "peakPart": "drum",
       "peak": [
-        343,
-        169
+        338,
+        177
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "drum",
-          "share": 0.833
+          "share": 0.83
         },
         {
           "part": "frame",
-          "share": 0.109
+          "share": 0.111
         },
         {
           "part": "lettering",
-          "share": 0.057
+          "share": 0.059
         }
       ],
       "declared": []

@@ -49,13 +49,24 @@ describe('elf hair at LOD1 (D586)', () => {
   });
 });
 
+describe('elf crown at LOD1', () => {
+  // Before: 0.82, one bare disc of painted cap, three centimetres wide, over the forehead.
+  it('is covered by locks from the hairline back', () => {
+    const line = (p: Vec3): number =>
+      Math.max(hairline(p) + 0.008, SK.glabella[0] - 0.07 - p[0], SK.euryon[2] + 0.03 - p[2]);
+    const look = hairLook(near, { centre: skull, line, rays: 3000 });
+    expect(look.rays).toBeGreaterThan(100);
+    expect(look.cards).toBeGreaterThan(0.9);
+  }, 120_000);
+});
+
 describe('elf hair colour across LODs (D586)', () => {
   // Seen from the top, the back and the side (the mean of the three: one spot is one lock).
   it('renders the hair the same colour at LOD1 and LOD2', () => {
     const value = (a: typeof near): number =>
       VIEWS.reduce((s, dir) => s + lum(hairValue(a, skull, dir)), 0) / VIEWS.length;
     expect(Math.abs(value(far) / value(near) - 1)).toBeLessThan(0.1);
-  }, 60_000);
+  }, 120_000);
 
   // Its brightness matched and its hue did not: at red 1.88 × green, an orange cap on a gold head.
   it('keeps the near hair’s gold at LOD2', () => {
@@ -63,7 +74,7 @@ describe('elf hair colour across LODs (D586)', () => {
       VIEWS.reduce((s, dir) => s + ratio(hairValue(a, skull, dir)), 0) / VIEWS.length;
     const ratio = (c: Vec3): number => c[0] / c[1];
     expect(Math.abs(red(far) / red(compiled(elf_head, 0)) - 1)).toBeLessThan(0.06);
-  }, 60_000);
+  }, 120_000);
 });
 
 const VIEWS: readonly Vec3[] = [

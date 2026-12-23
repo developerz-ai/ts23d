@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fire_hydrant** in 3D](https://developerz-ai.github.io/ts23d/fire_hydrant/)<br>4.91k / 859 / 289 triangles | [![fire_hydrant beauty render](out/fire_hydrant/hero.png)](out/fire_hydrant/hero.png) | [![fire_hydrant contact sheet](out/fire_hydrant/sheet.png)](out/fire_hydrant/sheet.png) |
-| [**▶ litter_bin** in 3D](https://developerz-ai.github.io/ts23d/litter_bin/)<br>4.11k / 1.36k / 186 triangles | [![litter_bin beauty render](out/litter_bin/hero.png)](out/litter_bin/hero.png) | [![litter_bin contact sheet](out/litter_bin/sheet.png)](out/litter_bin/sheet.png) |
-| [**▶ park_bench** in 3D](https://developerz-ai.github.io/ts23d/park_bench/)<br>4.05k / 656 / 284 triangles | [![park_bench beauty render](out/park_bench/hero.png)](out/park_bench/hero.png) | [![park_bench contact sheet](out/park_bench/sheet.png)](out/park_bench/sheet.png) |
+| [**▶ fire_hydrant** in 3D](https://developerz-ai.github.io/ts23d/fire_hydrant/)<br>4.91k / 859 / 295 triangles | [![fire_hydrant beauty render](out/fire_hydrant/hero.png)](out/fire_hydrant/hero.png) | [![fire_hydrant contact sheet](out/fire_hydrant/sheet.png)](out/fire_hydrant/sheet.png) |
+| [**▶ litter_bin** in 3D](https://developerz-ai.github.io/ts23d/litter_bin/)<br>4.29k / 1.43k / 282 triangles | [![litter_bin beauty render](out/litter_bin/hero.png)](out/litter_bin/hero.png) | [![litter_bin contact sheet](out/litter_bin/sheet.png)](out/litter_bin/sheet.png) |
+| [**▶ park_bench** in 3D](https://developerz-ai.github.io/ts23d/park_bench/)<br>4.05k / 656 / 292 triangles | [![park_bench beauty render](out/park_bench/hero.png)](out/park_bench/hero.png) | [![park_bench contact sheet](out/park_bench/sheet.png)](out/park_bench/sheet.png) |
 | [**▶ street_lamp** in 3D](https://developerz-ai.github.io/ts23d/street_lamp/)<br>4.97k / 1.49k / 296 triangles | [![street_lamp beauty render](out/street_lamp/hero.png)](out/street_lamp/hero.png) | [![street_lamp contact sheet](out/street_lamp/sheet.png)](out/street_lamp/sheet.png) |
 <!-- /t3d:preview -->
 
@@ -107,18 +107,26 @@ sockets `outlet_steamer`, `outlet_hose` (`attach`) at the caps, facing out.
 the curb at 45°, as the city sets them).
 
 ## Modelling notes
-- **Triangles** (LOD0 / 1 / 2): `park_bench` 4,048 / 656 / 284, `street_lamp` 4,974 / 1,490 / 296,
-  `litter_bin` 4,106 / 1,363 / 186, `fire_hydrant` 4,907 / 859 / 289, inside the `prop` band.
+- **Triangles** (LOD0 / 1 / 2): `park_bench` 4,048 / 656 / 292, `street_lamp` 4,974 / 1,490 / 296,
+  `litter_bin` 4,290 / 1,425 / 282, `fire_hydrant` 4,907 / 859 / 295, inside the `prop` band.
 - **LODs.** LOD0 carries what is seen from the seat: beads, bolts, flutes, cap lobes, chain links,
   serif letters. LOD1 drops bolts and chains, halves the segments and sets the letters in plain
-  strokes. LOD2 keeps what names the object: the bench's leg curve and seven slats, the lamp's four
+  strokes. LOD2 keeps what names the object: the bench's leg curve, tie rod and seven slats, the lamp's four
   arches round a lit globe, the basket's straps, band and pale line of lettering, the hydrant's
   bright bonnet, two outlets and white numeral.
 - **Perforation.** The real pitch is not published. The holes are 5.1 mm on 8 mm staggered centres, as
   fine as the trim sheet draws a round hole (1.15 mm a texel). Rows and columns close round the drum
-  on whole holes. LOD2 is a plain drum in the averaged colour of steel and gap.
+  on whole holes. LOD2 is a closed drum with a dark gap painted to either side of each strap (tested), and
+  the hoop as a flat band.
 - **Paint.** The irons use this folder's own enamel strip instead of `steel_painted`: thick black
   over a cast skin, without the chips that read as black dashes on a large face.
+- **Wear from afar.** Rust lies between rings that LOD2 has no longer, so the far castings take their colours
+  from the near ones: at each corner of the far shell the value that comes nearest to them (`far-wear.ts`,
+  least squares; tested at the lamp's cove, wreath and cup and at the hydrant's collar and barrel).
+- **Bare metal** on the basket's rim, hoop and foot comes in stretches of different length, depth and width
+  (`stretches` in `wear.ts`), and its floor is a net, not a fan, so rust lies on it in patches (tested).
+- **Tie rod.** Smooth enamel in the grey of hot-rolled steel: the crystals of the galvanised strip are as
+  wide as the rod and cut it into light and dark pieces.
 - **Lamp ornament** (wreath, leaf coves, panels, vase, capital) is painted height on one strip; the
   silhouette of every moulding is geometry.
 

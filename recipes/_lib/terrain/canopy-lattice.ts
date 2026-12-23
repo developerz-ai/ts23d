@@ -165,6 +165,45 @@ export function border(tris: readonly Tri[]): (readonly [Node, Node])[] {
   return [...seen.values()].flatMap((e) => (e ? [e] : []));
 }
 
+/** Passes of rounding along a wood's edge, and how far each takes a corner towards its neighbours. */
+const ROUNDS = 3;
+const ROUNDER = 0.5;
+
+/** The wood with its edge rounded: cut out of a lattice of sixty metres, it ran in steps. A corner stays
+ * where it is on the tile's own edge, beside water, and where moving it would fold a triangle. */
+export function rounded(o: CanopyOptions, tris: readonly Tri[]): Tri[] {
+  const [x0, y0, x1, y1] = o.grid.rect;
+  const beside = new Map<string, string[]>();
+  const at = new Map<string, Node>();
+  const own = new Map<string, Tri[]>();
+  for (const t of tris)
+    for (const n of t) {
+      at.set(n.id, n);
+      own.set(n.id, [...(own.get(n.id) ?? []), t]);
+    }
+  for (const [a, b] of border(tris)) {
+    beside.set(a.id, [...(beside.get(a.id) ?? []), b.id]);
+    beside.set(b.id, [...(beside.get(b.id) ?? []), a.id]);
+  }
+  const now = ([a, b, c]: Tri): Tri => [at.get(a.id) ?? a, at.get(b.id) ?? b, at.get(c.id) ?? c];
+  const stands = (t: Tri): boolean => {
+    const [a, b, c] = now(t);
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 1 && offWater(o, [a, b, c]);
+  };
+  for (let round = 0; round < ROUNDS; round++)
+    for (const [id, others] of beside) {
+      const n = at.get(id);
+      const [p, q] = others.map((k) => at.get(k));
+      // Where two woods meet in one corner it has four neighbours: it holds them together.
+      if (!n || !p || !q || others.length !== 2) continue;
+      if (n.x === x0 || n.x === x1 || n.y === y0 || n.y === y1) continue;
+      const to = (v: number, a: number, b: number): number => v + ((a + b) / 2 - v) * ROUNDER;
+      at.set(id, { ...n, x: to(n.x, p.x, q.x), y: to(n.y, p.y, q.y) });
+      if (!(own.get(id) ?? []).every(stands)) at.set(id, n);
+    }
+  return tris.map(now);
+}
+
 /** Places looked at along each side of a triangle. */
 const LOOK = 6;
 

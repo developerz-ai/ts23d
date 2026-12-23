@@ -2,7 +2,7 @@
 // triangle each, twice as many for the budget as the near coat's quads, set where they break the
 // animal's outline (back, chest, breeches, belly line).
 
-import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
+import { type Mesh, mappedOf, type Vec3 } from '@developerz.ai/ts23d';
 import { smooth } from './wild-marks.ts';
 
 /** One-quad cards (`hairCards`, one segment) as single triangles: the root edge and one tip, which
@@ -32,6 +32,7 @@ export function pointed(cards: Mesh): Mesh {
     uvs: take(cards.uvs, 2),
     colors: take(cards.colors, 3),
     indices,
+    ...mappedOf(cards),
   };
 }
 

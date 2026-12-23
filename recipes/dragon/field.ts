@@ -114,10 +114,13 @@ function faceSums(P: Float32Array, indices: Uint32Array): Float64Array {
   return acc;
 }
 
+/** How far past the break the horn's rings still make its rim and hollow, share of its length. */
+const FLOOR = 0.07;
+
 /**
- * Snap a horn's tip off: everything beyond the break plane (at `keep` of the way from `root` to
- * the farthest vertex, tilted so the break is slanted) is pressed onto the plane and painted as
- * the horn's pale core, darker at the splintered rim.
+ * Snap a horn's tip off beyond the break plane (at `keep` of the way from `root` to the farthest vertex,
+ * tilted so the break is slanted): the next rings make a splintered rim, a step higher on one side, and
+ * sink into a hollow as dark as the root; the rest of the tip goes.
  */
 export function brokenTip(horn: Mesh, root: Vec3, keep: number): Mesh {
   const P = horn.positions;
@@ -142,30 +145,83 @@ export function brokenTip(horn: Mesh, root: Vec3, keep: number): Mesh {
     root[1] + axis[1] * far * keep,
     root[2] + axis[2] * far * keep,
   ];
+  // The stump's section just under the break: its middle and its radius.
+  const section = (depth: number): Vec3[] => {
+    const out: Vec3[] = [];
+    for (let i = 0; i < P.length; i += 3) {
+      const p: Vec3 = [P[i] ?? 0, P[i + 1] ?? 0, P[i + 2] ?? 0];
+      const h = (p[0] - at[0]) * n[0] + (p[1] - at[1]) * n[1] + (p[2] - at[2]) * n[2];
+      if (h <= 0 && h > -far * depth) out.push([p[0] - n[0] * h, p[1] - n[1] * h, p[2] - n[2] * h]);
+    }
+    return out;
+  };
+  // A far horn has a ring every fifth of its length: none may lie close under the break.
+  const under = [0.06, 0.15, 0.3].map(section).find((ps) => ps.length >= 4) ?? [at];
+  const centre = [0, 1, 2].map(
+    (k) => under.reduce((s, p) => s + (p[k] ?? 0), 0) / Math.max(1, under.length),
+  ) as [number, number, number];
+  const girth =
+    under.reduce(
+      (s, p) => s + dmath.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]),
+      0,
+    ) / Math.max(1, under.length);
   const positions = new Float32Array(P);
   const normals = new Float32Array(horn.normals);
   const colors = new Float32Array(horn.colors);
   const moved: number[] = [];
+  /** What was the tip: one point now, the floor of the hollow. */
+  const gone = new Set<number>();
   for (let i = 0; i < P.length; i += 3) {
     const h =
       ((P[i] ?? 0) - at[0]) * n[0] +
       ((P[i + 1] ?? 0) - at[1]) * n[1] +
       ((P[i + 2] ?? 0) - at[2]) * n[2];
     if (h <= 0) continue;
-    for (let k = 0; k < 3; k++) positions[i + k] = (P[i + k] ?? 0) - (n[k] ?? 0) * h;
+    // Beyond the break nothing keeps its place: ring after ring it goes in towards the middle and down
+    // into the stump. (Pressed flat where it was, a curved horn's tip stuck out sideways as a splinter.)
+    const q: Vec3 = [0, 1, 2].map((k) => (P[i + k] ?? 0) - (n[k] ?? 0) * h - (centre[k] ?? 0)) as [
+      number,
+      number,
+      number,
+    ];
+    const lateral = dmath.hypot(q[0], q[1], q[2]) || 1;
+    if (h > far * FLOOR) {
+      for (let k = 0; k < 3; k++) positions[i + k] = (centre[k] ?? 0) - 0.8 * girth * (n[k] ?? 0);
+      colors.set(mix(C.horn, C.hornRoot, 0.95), i);
+      moved.push(i / 3);
+      gone.add(i / 3);
+      continue;
+    }
+    const inward = smooth(far * 0.012, far * 0.075, h);
+    const turn = q[0] * 7 + q[1] * 11 + q[2] * 5;
+    // One side stands a step higher than the other, its rim in teeth.
+    const step =
+      (0.55 * smooth(-0.15, 0.15, q[1] / lateral) + 0.3 * dmath.sin((turn / lateral) * 9)) * girth;
+    const deep = inward > 0 ? -0.75 * girth * inward : 0;
+    const wide = Math.min(lateral, girth) * (1 - 0.92 * inward);
+    for (let k = 0; k < 3; k++)
+      positions[i + k] =
+        (centre[k] ?? 0) +
+        ((q[k] ?? 0) / lateral) * wide +
+        (n[k] ?? 0) * (step * (1 - inward) + deep);
     moved.push(i / 3);
-    const core = mix(C.horn, C.hornRoot, smooth(0, far * 0.04, h) * 0.55);
-    colors.set(core, i);
+    colors.set(mix(C.horn, C.hornRoot, 0.15 + 0.8 * inward), i);
   }
   // A pressed vertex lies on the break face (or its rim): its normal is that of the faces it now
   // touches, area-weighted by winding, so it looks out along the break and blends into the wall.
-  const faces = faceSums(positions, horn.indices);
+  const kept: number[] = [];
+  for (let t = 0; t < horn.indices.length; t += 3) {
+    const ids = [...horn.indices.slice(t, t + 3)];
+    if (ids.filter((v) => gone.has(v)).length < 2) kept.push(...ids);
+  }
+  const indices = Uint32Array.from(kept);
+  const faces = faceSums(positions, indices);
   for (const v of moved) {
     const f: Vec3 = [faces[v * 3] ?? 0, faces[v * 3 + 1] ?? 0, faces[v * 3 + 2] ?? 0];
     const l = dmath.hypot(f[0], f[1], f[2]);
     normals.set(l > 0 ? [f[0] / l, f[1] / l, f[2] / l] : n, v * 3);
   }
-  return { ...horn, positions, normals, colors };
+  return { ...horn, positions, normals, colors, indices };
 }
 
 /**

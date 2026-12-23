@@ -4,7 +4,9 @@
 
 import { describe, expect, it } from 'bun:test';
 import type { Mesh, Vec2, Vec3 } from '@developerz.ai/ts23d';
-import { crateMesh } from './props.ts';
+import { braces, PROUD } from './crate-far.ts';
+import { boardOf, crateMesh } from './props.ts';
+import { splashed } from './splash.ts';
 
 const SIZE = [0.55, 0.75, 0.6] as const;
 const [X, Y, Z] = SIZE;
@@ -101,7 +103,8 @@ describe('the crate far away', () => {
       }
   });
 
-  it('LOD2 keeps the lettering as a bar as dark as the letters are together', () => {
+  // It was gone at LOD1 and back at LOD2.
+  it('LOD1 and LOD2 keep the lettering as a bar as dark as the letters are together', () => {
     const front = SIDES[3];
     const letters = steps(-X / 2 + FRAME + 0.03, -X / 2 + FRAME + 0.18, 41).flatMap((a) =>
       steps(Z - FRAME - 0.073, Z - FRAME - 0.032, 11).map((z): Vec2 => [a, z]),
@@ -109,12 +112,12 @@ describe('the crate far away', () => {
     const beside = steps(-X / 2 + FRAME + 0.03, -X / 2 + FRAME + 0.18).map(
       (a): Vec2 => [a, Z - FRAME - 0.015],
     );
-    const ink = ([0, 2] as const).map((lod) => {
+    const ink = ([0, 1, 2] as const).map((lod) => {
       const m = crateMesh(lod, SIZE);
       return mean(m, front, letters) / mean(m, front, beside);
     });
     expect(ink[0] ?? 1).toBeLessThan(0.85);
-    expect(Math.abs((ink[1] ?? 1) - (ink[0] ?? 1))).toBeLessThan(0.1);
+    for (const far of [1, 2]) expect(Math.abs((ink[far] ?? 1) - (ink[0] ?? 1))).toBeLessThan(0.1);
   });
 
   it('LOD2 is closed at the top: nothing stands over the lid with its back to the eye', () => {
@@ -138,5 +141,44 @@ describe('the crate far away', () => {
     }
     // Half the outline of the crate, as twice one triangle's area: the lid reaches its corners.
     expect(flat).toBeGreaterThan(0.95 * X * Y);
+  });
+});
+
+// Up close, a sheet of mud stood in front of the battens and hid the braces' feet, whose square ends came
+// through the corner posts.
+describe('the crate up close', () => {
+  it('no brace leaves the frame it is sawn into', () => {
+    for (const far of [false, true])
+      braces(SIZE, far).forEach((m, i) => {
+        // Two for each of the two directions: across Y sides, then across X sides.
+        const along = i % 2 === 0 ? 0 : 1;
+        const reach = SIZE[along] / 2 - FRAME;
+        for (let v = 0; v < m.positions.length; v += 3) {
+          expect(Math.abs(m.positions[v + along] ?? 0)).toBeLessThan(reach + 1e-6);
+          expect(m.positions[v + 2] ?? 0).toBeGreaterThan(FRAME - 1e-6);
+          expect(m.positions[v + 2] ?? 0).toBeLessThan(Z - FRAME + 1e-6);
+        }
+      });
+  });
+
+  it('mud lies on the boards and on the posts, never in front of a brace', () => {
+    for (const lod of [0, 1] as const) {
+      const clean = crateMesh(lod, SIZE);
+      const m = splashed(clean, SIZE, boardOf(SIZE), lod);
+      let [boards, posts] = [0, 0];
+      for (let v = clean.positions.length; v < m.positions.length; v += 3) {
+        const out = [0, 1].map((k) => Math.abs(m.positions[v + k] ?? 0) - (SIZE[k] ?? 0) / 2);
+        // The side it lies on: the one it is nearest to the outside of.
+        const side = SIDES.find((s) => Math.abs((m.normals[v + s.out] ?? 0) - s.sign) < 1e-3);
+        if (!side) throw new Error('a splash that looks along no side');
+        const off = out[side.out] ?? 0;
+        if (Math.abs(m.positions[v + side.along] ?? 0) < side.half - FRAME - 1e-3) {
+          boards++;
+          expect(off).toBeLessThan(-PROUD + 0.001);
+        } else if (off > -PROUD / 2) posts++;
+        expect(off).toBeLessThan(0.001);
+      }
+      expect([boards > 0, posts > 0]).toEqual([true, true]);
+    }
   });
 });

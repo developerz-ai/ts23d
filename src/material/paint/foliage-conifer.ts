@@ -32,7 +32,7 @@ function comb(f: Foliage, rng: Rng, shoot: Curve, len: number, k: number, lift: 
 
 function spruce(c: Canvas, seed: number, snow: boolean): void {
   const rng = createRng(seed);
-  const f = new Foliage(c);
+  const f = new Foliage(c, 0.95);
   const axis = curve(0.5, 0.02, 0.5 + rng.range(-0.04, 0.04), 0.5, 0.5, 0.95, 60);
   const shoots: Curve[] = [];
   for (let s = 0; s < 8; s++) {
@@ -121,7 +121,7 @@ export function paintNeedles(c: Canvas, seed: number): void {
 
 export function paintReeds(c: Canvas, seed: number): void {
   const rng = createRng(seed);
-  const f = new Foliage(c);
+  const f = new Foliage(c, 0.93);
   for (let b = 0; b < 22; b++) {
     const back = b < 8;
     const x = 0.5 + rng.range(-0.2, 0.2);

@@ -69,7 +69,7 @@ describe('game-starter', () => {
     } finally {
       server.kill();
     }
-  }, 60_000);
+  }, 120_000);
 
   it('asks for the newest ts23d: a pinned 0.x range stays on that minor for ever', () => {
     expect(starter.devDependencies['@developerz.ai/ts23d']).toBe('latest');

@@ -59,6 +59,10 @@ const firstSentence = (r: string): string => {
   return s.length > 140 ? `${s.slice(0, 139)}…` : s;
 };
 
+/** What `overall` is: the mean of the seven scores, one decimal. */
+export const overallOf = (scores: Critique['scores']): number =>
+  Math.round((CRITERIA.reduce((sum, c) => sum + scores[c].score, 0) / CRITERIA.length) * 10) / 10;
+
 /** Validates parsed JSON against the Critique shape: the critique, or every problem found. */
 export function parseCritique(raw: unknown): { critique?: Critique; errors: string[] } {
   const errors: string[] = [];

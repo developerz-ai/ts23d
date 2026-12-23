@@ -9,7 +9,10 @@ import {
   type BuildContext,
   defineAsset,
   hex,
+  type Lod,
   type Mesh,
+  merge,
+  type Rng,
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
@@ -18,7 +21,10 @@ import { cellSpray } from '../_lib/trees/cards.ts';
 import { farCrown } from '../_lib/trees/far.ts';
 import { type Floor, floorPatch, groundStrip } from '../_lib/trees/floor.ts';
 import { foliage } from '../_lib/trees/foliage.ts';
+import { farShed, type Litter, litter, reachOf } from '../_lib/trees/litter.ts';
 import { rootedReal } from '../_lib/trees/real.ts';
+import { scar } from '../_lib/trees/scar.ts';
+import { limbLine } from '../_lib/trees/skeleton.ts';
 import { limbWood, type WoodDetail } from '../_lib/trees/wood.ts';
 import { LIGHT, type Plan, planOak, SIZE } from './tree.ts';
 
@@ -38,6 +44,13 @@ const LEAF = {
   vary: 0.14,
   along: 0.05,
 } as const;
+
+/** Far, a card is a whole leaf mass, six metres across: this cell's leaves are 20 cm long on it, where
+ * the birch twig's came out 70. */
+const FAR_UV = cellSpray('foliage_spray', [0.07, 0.93, 0.1, 0.92]);
+
+/** Over the crown's light: the far sprays hide more sky and take more of each other's shade. */
+const FAR_TINT: Vec3 = [1.25, 1.2, 1.3];
 
 const WOOD: readonly [WoodDetail, WoodDetail, WoodDetail] = [
   {
@@ -64,6 +77,22 @@ const FLOOR: Floor = {
   rim: hex('#f4f8e6'),
   wobble: 0.16,
 };
+
+/** Where a low limb was sawn off long ago: at a grown person's height, towards the hero's lens. */
+const SCAR = { yaw: -0.8, z: 1.95, half: [0.24, 0.42], radius: 0.72 } as const;
+
+/** In the grass: a limb the wind brought down, twigs, and longer tufts where the cattle leave it. */
+const LITTER: Omit<Litter, 'reach' | 'lod'> = {
+  clear: 1.3,
+  shed: [[[2.4, -4.6], 0.9, 2.6]],
+  twigs: 34,
+  cones: 0,
+  grass: [16, 13],
+  blade: [hex('#3f4f22'), hex('#8a9448')],
+};
+
+/** The dead limb: up the bole, which way it stands out (degrees), and how long it still is, metres. */
+const DEAD = { ring: 4, yaw: -118, metres: 3.3 } as const;
 
 /** Sides of the bole per LOD. */
 const SIDES = [20, 12, 6] as const;
@@ -102,6 +131,40 @@ function bole(plan: Plan, lod: 0 | 1 | 2, tone: (p: Vec3, n: Vec3) => Vec3): [Me
   return [tube([0, joint], 'none'), tube([joint, rings.length - 1], 'end')];
 }
 
+/** A low limb that died in the shade of the crown: barkless, grey, snapped, with stumps of its branches. */
+function deadLimb(plan: Plan, lod: Lod, rng: Rng): Mesh {
+  const bones = plan.tree.limbs()[0] ?? [];
+  const from = plan.tree.nodes[bones[DEAD.ring] ?? 0]?.p ?? [0, 0, 2.6];
+  const wood = (path: readonly Vec3[], thick: number, end: number): Mesh =>
+    barkTube({
+      path,
+      radii: path.map((_, i) => thick + ((end - thick) * i) / (path.length - 1)),
+      sides: lod === 0 ? 7 : 3,
+      strip: 'wood_weathered',
+      color: () => [0.86, 0.81, 0.74],
+      u: 'along',
+      caps: 'both',
+    });
+  const line = limbLine(
+    { from, yaw: DEAD.yaw, slope: 14, rise: 12, metres: DEAD.metres, steps: 9, crook: 22 },
+    rng,
+  );
+  const near = [from, ...line];
+  const parts = [wood(lod === 0 ? near : near.filter((_, i) => i % 3 === 0), 0.17, 0.055)];
+  if (lod > 0) return merge(parts);
+  for (const [k, hand, metres] of [
+    [4, 1, 0.8],
+    [6, -1, 1.1],
+    [7, 1, 0.55],
+    [8, -1, 0.7],
+  ] as const) {
+    const root = line[k] ?? from;
+    const way = { yaw: DEAD.yaw + hand * 52, slope: 22, rise: 14, steps: 4, crook: 20 };
+    parts.push(wood([root, ...limbLine({ from: root, ...way, metres }, rng)], 0.045, 0.014));
+  }
+  return merge(parts);
+}
+
 export const oak = defineAsset({
   name: 'oak',
   kind: 'vegetation',
@@ -124,12 +187,13 @@ export const oak = defineAsset({
     const pivot: Vec3 = tree.nodes[fork]?.p ?? [0, 0, 4];
     const tone = (origin: Vec3): ((p: Vec3, n: Vec3) => Vec3) =>
       barkTone(
-        { low: [1, 1, 1], high: [1, 1, 1], z0: 0, z1: 1, moss: 0.8, lichen: 0.7, noise },
+        { low: [1, 1, 1], high: [1, 1, 1], z0: 0, z1: 1, moss: 1, lichen: 0.8, noise },
         origin,
       );
     const [roots, trunk] = bole(plan, lod, tone([0, 0, 0]));
-    ctx.part('roots', roots);
+    ctx.part('roots', lod === 0 ? merge([roots, scar(merge([roots, trunk]), SCAR)]) : roots);
     ctx.part('trunk', trunk);
+    if (lod < 2) ctx.part('snag', deadLimb(plan, lod, rng.fork('snag')));
     ctx.group('crown', {
       at: pivot,
       motion: { kind: 'sway', axis: [1, 0, 0], degrees: 2, hz: 0.4 },
@@ -148,7 +212,13 @@ export const oak = defineAsset({
     );
     const leaves =
       lod === 2
-        ? farCrown(masses, LIGHT, { uv: LEAF.uv, round: 4, grow: 1.08 }, rng, pivot)
+        ? farCrown(
+            masses,
+            LIGHT,
+            { uv: FAR_UV, round: 4, grow: 1.08, fold: 0.16, roll: 0.35, tint: FAR_TINT },
+            rng,
+            pivot,
+          )
         : foliage(
             tree,
             masses,
@@ -166,6 +236,12 @@ export const oak = defineAsset({
       connect: { as: 'rest', why: 'leaf sprays grow from a point on a twig' },
     });
     const ground = valueNoise(ctx.rng.fork('ground'), { scale: 2.2, octaves: 2 });
-    ctx.part('ground', floorPatch(FLOOR, lod, ground));
+    const patch = floorPatch(FLOOR, lod, ground);
+    ctx.part(
+      'ground',
+      lod === 2
+        ? merge([patch, farShed(LITTER.shed)])
+        : merge([patch, litter({ ...LITTER, reach: reachOf(patch), lod }, rng.fork('litter'))]),
+    );
   },
 });

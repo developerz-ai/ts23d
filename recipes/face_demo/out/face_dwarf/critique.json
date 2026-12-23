@@ -1,67 +1,69 @@
 {
   "asset": "face_dwarf",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Hair, sideburns and full beard are one line now from the crown to the chest; broad quilted shoulders finish it.",
+      "reason": "Hair, sideburns and full beard are one line from the crown to the chest, and broad quilted shoulders finish it. The beard is a straight-cut curtain with one point.",
       "fixes": [
-        "let the moustache tips break the beard's outline"
+        "let the moustache's tips break the beard's outline"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Broad nose, ruddy cheeks and a low brow say dwarf; the head is still a man's height on the bust.",
+      "reason": "Broad nose, ruddy cheeks and a low brow say dwarf; the head is still as tall and the neck as long as a man's.",
       "fixes": [
-        "shorten the face 5 %"
+        "shorten face and neck 5 percent each"
       ]
     },
     "materials": {
       "score": 6.5,
-      "reason": "Madder wool, leather and brass separate, and hair, sideburn and beard are one copper. The beard has little light and dark, and the rib of the wool is coarse.",
+      "reason": "Hair, sideburn and beard are one copper with light and dark strands in it now. The skin catches one wet spot on the forehead, and the wool's rib is coarse. The focal metric misses: the beard is the loudest thing, which suits a dwarf but hides his eyes.",
       "fixes": [
-        "tone the beard from dark at the chin to pale at the tips"
+        "darken the beard toward the chin, pale tips; a duller forehead"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Quilted channels, a studded yoke with two rows of stitching and two buckled straps: the best made of the five outfits. The beard's locks are straight and even.",
+      "reason": "Quilted channels, a studded yoke with two rows of stitching and two buckled straps are the best made of the five outfits. The beard's locks are all straight and of one width.",
       "fixes": [
-        "two plaits or a ring in the beard"
+        "two plaits or a ring in the beard, a wave in the locks"
       ]
     },
     "wear": {
       "score": 5,
-      "reason": "The leather is paler at its edge; no scorch or soot on a smith's coat.",
+      "reason": "The leather is paler at its edge; there is no scorch or soot on a smith's coat.",
       "fixes": [
         "scorch marks and soot on the yoke"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "Hair, sideburn and beard are one tone at LOD2 and the beard ends in points; the outer lock starts as a loose barb and the moustache is a lump.",
+      "score": 5,
+      "reason": "At LOD1 the moustache is gone but for a few loose strands across bare red lips, and a smooth patch of cap shows on the crown between kinked locks (lods.png). At LOD2 the beard is a smooth mitten with five thorns, and the moustache a curl of clay.",
       "fixes": [
-        "sink the outer locks' roots into the mass"
+        "the near moustache at half its cards for LOD1",
+        "a far beard split into five locks from half its length, two for the moustache",
+        "flat locks over the crown at LOD1"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "79.1k / 16.5k / 4.1k in 4 draws, QA clean; LOD1 is 8 triangles under its limit.",
+      "score": 7.5,
+      "reason": "No QA findings at 79,844 / 16,468 / 3,911 triangles in 4 draws; LOD1 is close to its limit and spends it on the beard.",
       "fixes": [
-        "fewer moustache cards at LOD1"
+        "move a fifth of the LOD1 beard cards to crown and moustache"
       ]
     }
   },
   "renders": {
-    "hero.png": "e0b6e43066372244ce275c1fec9b441b0070eac55eae3006762479030a889fdd",
-    "sheet.png": "09ed62c6c85fb9afc0e0b2daba36c01f6ef88bc2ceb8c41b89436a33c8cd5e87",
-    "raking.png": "1cecc523d4d89aadb33fa754552dbe1b1eb5515f6d8699812eae848d60eb228f",
-    "raking_detail.png": "841f55aa03b081c75cdd4e3e0ed872cf487ade2f96ae2ba247961f8efa74cddb",
-    "lods.png": "40549de81082e9ecb770fe0eaff89e96a8868227391c25c3f25f6f973d1a320b",
-    "silhouette.png": "d420c094c75190f2091cf1ad8f527fcc4ad420a4b7882d2d044ba48cdbac35bd",
-    "value.png": "884034af9e1814eba6d3c3d6a43325321881d80a411bff399ec0ab5bdd919c9a",
-    "detail.png": "7e45714597230617bf452d95f500c9a3476dfc6c62c03da1d7bdcc3a6dfe0e5e"
+    "hero.png": "65f94f5a4fe42bcd27aa65f5747e4a0d42144d10de19c7f613b4d58b2194391e",
+    "sheet.png": "1b7c44ae089eaddfa6caa85230f4c2f99bcefd225a75a05af57791893648d1bf",
+    "raking.png": "8084f242d7bf3073816bd0d3a776ee086041feb901af06b878b9aa97f75e0b67",
+    "raking_detail.png": "824409eeb4918f54751ad2cfe99002bc9bc6660656079e90d8c71d1e8bbaa99c",
+    "lods.png": "adbff30ebdaafb00b7816b5897c980d7ef9a522957b87af12d02b386c78c615f",
+    "silhouette.png": "667be61c1590e72a1369455a6b106761fdc8e2decab1c8b559770ea88ec819d0",
+    "value.png": "9bb520a6cbc0c08b582af4cdbbd9a354f657acd6faff612857e7e2b343f7fd4a",
+    "detail.png": "76018ad00eb39254ffb9fbfea3761966bb6bdcf5680580cdb26a99e68378fcfd"
   },
   "metrics": {
     "silhouette": [
@@ -81,23 +83,23 @@
     "focal": {
       "peakPart": "hair_strands",
       "peak": [
-        503,
-        278
+        340,
+        298
       ],
-      "focalShare": 0.253,
-      "focalArea": 0.228,
+      "focalShare": 0.254,
+      "focalArea": 0.22,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.672
+          "share": 0.673
         },
         {
           "part": "skin",
-          "share": 0.253
+          "share": 0.254
         },
         {
           "part": "clothes",
-          "share": 0.067
+          "share": 0.058
         }
       ],
       "declared": [
@@ -105,24 +107,24 @@
       ]
     },
     "rest": {
-      "share": 0.463,
-      "spread": 0.632,
+      "share": 0.449,
+      "spread": 0.633,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.254,
+      "rise": 0.229,
       "bands": [
-        0.233,
-        0.312,
-        0.349,
-        0.453,
-        0.417
+        0.229,
+        0.302,
+        0.325,
+        0.447,
+        0.385
       ]
     },
     "shape": {
       "acuteShare": 0.348,
-      "straightShare": 0.453,
-      "taper": 0.278,
+      "straightShare": 0.458,
+      "taper": 0.277,
       "shape": "aggressive"
     }
   }

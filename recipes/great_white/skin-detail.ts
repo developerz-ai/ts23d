@@ -3,7 +3,7 @@
 // on the snout, nostrils with a skin flap, and the dark line and corner furrow of the mouth.
 
 import type { Mesh, Rng, Vec3 } from '@developerz.ai/ts23d';
-import { dmath } from '@developerz.ai/ts23d';
+import { dmath, MeshBuilder, stripRect } from '@developerz.ai/ts23d';
 import {
   add,
   cross,
@@ -20,6 +20,7 @@ import {
   arcX,
   axisZ,
   COLOUR,
+  GILLS,
   L,
   MOUTH,
   plainPoint,
@@ -32,6 +33,9 @@ import {
 import { SKIN } from './material.ts';
 
 type Lod = 0 | 1 | 2;
+
+/** A point on the sheet's plain strip. */
+const PLAIN: [number, number] = ((r) => [(r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2])(stripRect('plain'));
 
 export const SCAR_COUNT = 14;
 export const PORE_COUNT = 130;
@@ -76,6 +80,34 @@ function strip(
   });
 }
 
+/** Two flat quads down the far skin from (t, a) to (t, a), drawn to a point at both ends. */
+function flat(
+  from: readonly [number, number],
+  to: readonly [number, number],
+  half: number,
+  color: Vec3,
+): Mesh {
+  const b = new MeshBuilder();
+  const rows = [0, 0.5, 1].map((u) => {
+    const [t, a] = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u];
+    const p = onSkin(t, a, 0.006);
+    const n = outward(t, p);
+    const w = u === 0.5 ? half : half * 0.35;
+    return [-1, 1].map((k) => b.vertex({ p: [p[0] + k * w, p[1], p[2]], n, uv: PLAIN, color }));
+  });
+  const left = from[1] < Math.PI;
+  for (const [i, j] of [
+    [0, 1],
+    [1, 2],
+  ] as const) {
+    const [p0 = 0, p1 = 0] = rows[i] ?? [];
+    const [q0 = 0, q1 = 0] = rows[j] ?? [];
+    if (left) b.quad(p0, p1, q1, q0);
+    else b.quad(p1, p0, q0, q1);
+  }
+  return b.build();
+}
+
 /** Healed scars on the flanks and back: single scores and parallel rake marks. */
 export function scars(rng: Rng): Mesh[] {
   const r = rng.fork('scars');
@@ -96,7 +128,34 @@ export function scars(rng: Rng): Mesh[] {
       out.push(strip([t, start], [t + length, end], width, pale, 7));
     }
   }
+  // On the snout, where a seal's claws and teeth reach: short curved scratches crossing each other.
+  for (const [t, a, dt, da, width] of SNOUT) {
+    const pale2 = mixRgb(COLOUR.back, COLOUR.belly, 0.42);
+    out.push(strip([t, TAU - a], [t + dt, TAU - a - da], width, pale2, 7));
+  }
   return out;
+}
+
+/** Scratches of the snout, on the right: start (share of the length, angle), run and half-width. */
+const SNOUT: readonly (readonly [number, number, number, number, number])[] = [
+  [0.034, 0.95, 0.036, 0.42, 0.0046],
+  [0.042, 0.86, 0.036, 0.4, 0.0052],
+  [0.051, 0.8, 0.033, 0.36, 0.0042],
+  [0.05, 1.3, 0.03, -0.38, 0.0038],
+  [0.022, 0.5, 0.022, 0.45, 0.0036],
+];
+
+/** The far shark's gills: five dark slits a side, where near they are grooves in the skin. */
+export function farGills(): Mesh[] {
+  return GILLS.flatMap((g) =>
+    [1, -1].map((side) => {
+      const at = (a: number): readonly [number, number] => [
+        g + 0.0075 * (a - Math.PI / 2),
+        side > 0 ? a : TAU - a,
+      ];
+      return flat(at(1.02), at(1.98), 0.013, COLOUR.slit);
+    }),
+  );
 }
 
 const EYE_CLEAR = 0.06;

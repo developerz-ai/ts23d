@@ -46,7 +46,8 @@ roll) with `hand_clamp` and `bar`. Joints in the manifest: `shoulder`, `elbow`, 
 ## Build
 - **Turned parts** (`turned.ts`): every link is a run of lathed pieces, one per colour, open where
   the next begins; only an end you can see is closed.
-- **Wear**: paint knocked off the chamfered rims down to the metal, where such a model is handled.
+- **Wear**: paint knocked off the chamfered rims down to the metal, where such a model is handled; the ring an
+  oil can left on the middle board (`oilRing` in `oak.ts`: painted into the plank, no triangles).
 - **Oak base** (`oak.ts`): three boards jointed edge to edge, each its own cut of one flat-sawn plank with
   the grain along it, dirt in the joints, and the front edge sloped back to face the reader. A sheet row is
   24 painted texels high, so a board in one row was a blur (12 mm a texel): the face runs over four rows and

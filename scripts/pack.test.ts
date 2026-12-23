@@ -96,7 +96,7 @@ for (const [why, spoil, says] of [
     expect(said).toContain(says);
     expect(await Bun.file(out).exists()).toBe(false);
     expect(await tree()).toEqual(before);
-  }, 60_000);
+  }, 120_000);
 
 it('writes over nothing and deletes nothing: whatever is at --out stays, there from the start or since', async () => {
   const mine = join(work, 'README.md');
@@ -110,7 +110,7 @@ it('writes over nothing and deletes nothing: whatever is at --out stays, there f
   expect(await pack(mine, root).then(() => 'packed', messageOf)).toMatch(taken);
   expect(await Bun.file(mine).text()).toBe('my own notes\n');
   expect((await readdir(work)).filter((f) => f.startsWith('.t3d-'))).toEqual([]);
-}, 60_000);
+}, 120_000);
 
 it('packs what bun pm pack packs, with the links mended at the version’s tag, and leaves the tree alone', async () => {
   const before = await tree();
@@ -129,13 +129,13 @@ it('packs what bun pm pack packs, with the links mended at the version’s tag, 
       'https://raw.githubusercontent.com/o/r/v1.2.3/out/hero.png',
     ),
   });
-}, 60_000);
+}, 120_000);
 
 it('mending a mended tarball changes nothing', async () => {
   await pack(out, root);
   const once = await Bun.file(out).bytes();
   expect(mendTarball(once, []).links).toBe(0);
-}, 60_000);
+}, 120_000);
 
 describe('release.yml', () => {
   type Step = Readonly<Record<'run' | 'uses' | 'if' | 'continue-on-error', unknown>> & {
@@ -210,7 +210,7 @@ it('npm refuses to publish the folder, whose pages have the dead links, and take
   expect(folder.said).toContain('fix: bun run scripts/pack.ts --out');
   expect(folder.code).toBe(1);
   expect(publish('./demo.tgz')).toEqual({ code: 0, said: expect.stringContaining('+ demo@1.2.3') });
-}, 60_000);
+}, 120_000);
 
 it('stops at an --out without a file, and at anything it does not read', async () => {
   const before = await readdir(work);

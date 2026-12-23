@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ svg_showcase** in 3D](https://developerz-ai.github.io/ts23d/svg_showcase/)<br>17k / 6.17k / 1.44k triangles | [![svg_showcase beauty render](out/svg_showcase/hero.png)](out/svg_showcase/hero.png) | [![svg_showcase contact sheet](out/svg_showcase/sheet.png)](out/svg_showcase/sheet.png) |
+| [**▶ svg_showcase** in 3D](https://developerz-ai.github.io/ts23d/svg_showcase/)<br>19.2k / 6.17k / 1.54k triangles | [![svg_showcase beauty render](out/svg_showcase/hero.png)](out/svg_showcase/hero.png) | [![svg_showcase contact sheet](out/svg_showcase/sheet.png)](out/svg_showcase/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

@@ -67,7 +67,8 @@ export async function sheetStore(
 ): Promise<SheetStore | undefined> {
   const painter = await code;
   if (!painter) return undefined;
-  const mine = `${short([1, painter, recipe.seed, recipe.size ?? 4096])}-`;
+  // The number moves when the same painter's sheet is written otherwise. 2: raised rows.
+  const mine = `${short([2, painter, recipe.seed, recipe.size ?? 4096])}-`;
   const nameOf = (rows: ReadonlyMap<string, string>): string =>
     `${mine}${short([...rows].sort(([a], [b]) => (a < b ? -1 : 1)))}.sheet`;
 

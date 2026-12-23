@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ walker_mech** in 3D](https://developerz-ai.github.io/ts23d/walker_mech/)<br>85.8k / 17.7k / 1.03k triangles | [![walker_mech beauty render](out/walker_mech/hero.png)](out/walker_mech/hero.png) | [![walker_mech contact sheet](out/walker_mech/sheet.png)](out/walker_mech/sheet.png) |
+| [**▶ walker_mech** in 3D](https://developerz-ai.github.io/ts23d/walker_mech/)<br>87.2k / 17.7k / 1.07k triangles | [![walker_mech beauty render](out/walker_mech/hero.png)](out/walker_mech/hero.png) | [![walker_mech contact sheet](out/walker_mech/sheet.png)](out/walker_mech/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Design intent
@@ -86,6 +86,15 @@ Sockets: `seat`, `camera`, `load_point`, `step`, `light_l`, `light_r`, `charge`.
 | walking harvester | https://blog.robotiq.com/bid/19169/Plustech-Walking-Robotic-Timberjack | joints, hoses, how low the cab sits |
 | excavator anatomy | https://en.wikipedia.org/wiki/Excavator | box-section arms, rams on pins, hoses in pairs |
 | straddle carrier | https://en.wikipedia.org/wiki/Straddle_carrier | load between the legs, cab under the frame |
+
+## Wear and what causes it (`use.ts`, `kit.ts`)
+| What | Where | Cause |
+|---|---|---|
+| mud | feet, shins, up to about 1.5 m | the ground it walks on |
+| paint faded, dust | roof, hood, battery lid: every face that looks up | years outdoors |
+| fine scratches, one in four down to the primer | low on shins, a few on thighs | brushwood the legs swing through |
+| oil runs | under the four ram pins of a leg | seals that weep; they hang plumb while it stands |
+| bare bevels | every plate edge | handling |
 
 Budget why: a 4 m machine with 25 moving nodes that a player walks under and climbs into: nine pins per side, six rams, a cab with an inside, two feet of checker plate and three logs. LOD0 is about 86k triangles; LOD2 stays at a thousand.
 

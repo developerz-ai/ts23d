@@ -5,58 +5,116 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Lattice posts, girder, walkway, masts with lower-quadrant arms: a signal bridge at any distance.",
+      "reason": "Four thin masts with paired red arms on a long laced girder between two posts: a main-line signal bridge at once. Silhouette misses its bound in the side view (0.79): seen end on, the far post is so thinly laced that at 32 pixels it dissolves. The near outline, which this score is about, is complete.",
       "fixes": [
         "larger finials on the masts"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Clearance, track centres and blade length are sourced; girder depth and post section are photo estimates.",
+      "reason": "The girder keeps its depth over 18 m and looks right for the span; masts and arms repeat at even track distance.",
       "fixes": [
-        "compare the mast height with the 1909 photo"
+        "check girder depth and post width against the 1909 photo"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Charcoal paint without the notches of flaked film, even from footing to cap; galvanised rail, timber deck and red arms separate. The steel is dark and close in value everywhere.",
+      "reason": "Dark painted steel, pale rail, plank deck and red arms separate. In the hero light the whole frame is one near-black tone, and the machine cases have a lengthwise grain like wood.",
       "fixes": [
-        "lighter worn edges on the chord angles"
+        "lighter worn edges on the angles",
+        "a cast-iron strip on the machine cases"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "X lacing, angle sections, gussets, knees, ladder, mechanism cases, rods and lamps; no rivet heads at the nodes.",
+      "reason": "The close-up shows mast ladders, machine cases, lamp hoods, a two-bar rail and lacing in every bay. All four masts are the same, down to the angle of the arms.",
       "fixes": [
-        "rivet heads on the gusset plates",
-        "operating rods thick enough to read"
+        "set one or two arms to clear",
+        "rivet heads on the gussets of the front face"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Rust bleeds at the nodes and feet, soot over the tracks, a worn tread path; most of it is lost in the dark paint.",
+      "reason": "Brown rust runs along some bars and the feet, seen only in the close-up. In the hero the bridge looks freshly painted.",
       "fixes": [
-        "stronger rust at the lacing ends",
-        "pale droppings and dust on the top chord"
+        "wider rust under the nodes",
+        "pale streaks and dust on the top chord"
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "The arms keep red fronts with their band and white backs, and the walkway its pale path. The far posts are laced on all four faces and one sees the far faces through them (sheet.png, FAR LOD2); six steep bars a face for sixteen crossed bays, so the lacing opens up at the switch, and the ladder drops out.",
+      "score": 7.4,
+      "reason": "LOD1 keeps every bay of the long girder now, so the bridge changes only once. At LOD2 the ladder's rails and the lamps' colours stay, and the lacing of posts and girder is about half as dense (lods.png).",
       "fixes": [
-        "keep the ladder stiles at LOD2"
+        "lattice as a painted cutout strip on the far posts"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS, 12.3k / 5.4k / 1.4k, 10 draws for eight moving arms.",
+      "reason": "No QA findings; 12,308 / 5,736 / 1,398 triangles, but ten draws for one bridge.",
       "fixes": [
-        "merge the lamp lenses into one glow part"
+        "one glow part for all eight lamps"
       ]
     }
   },
   "renders": {
-    "hero.png": "b9b55e20c84d28a9d1182711826c8d129e712886d083f1b9a82217776f377ecb",
-    "sheet.png": "2e186d8796b39c4e5cc6a1f74009c33b023bf6eeeb0cf77010fa1e13efc5c38e"
+    "hero.png": "d3fe0b7810cd0d7ac4c5f7ebdcd1a3971ec01bcbe6d2ddad1d8e1baefcf3a35a",
+    "sheet.png": "b4a7f88820fba03f9423ecb230235f1e92d2be4bac9d34e5f765e605053a60c9",
+    "raking.png": "7d40a5d4a001961facc94cfb57aeacf4cd7414cdc553a1bab4cce75cbd333bae",
+    "raking_detail.png": "1f0720942239dd57e782e0e7c5bbbdc968a2dd6bce5975a0cd968191b44dae45",
+    "lods.png": "c43fbce71a88354caecae4af9c72dad7fce67514f6e01f55bac19ff5704b03a0",
+    "silhouette.png": "321c2b6bb1662bddb1d901b2384d93f72496917608b232175003a4eccd328830",
+    "value.png": "ab58065001d3a2f7cc82569a4fcf3b3a8d2c6f42ed32071f3367d547c8e684de",
+    "detail.png": "2444b369aecfc96ad703c829559f5fd0d859dfa8849d31c08a0817bae78a0b20"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.987
+      },
+      {
+        "view": "side",
+        "iou": 0.789
+      },
+      {
+        "view": "3/4",
+        "iou": 0.952
+      }
+    ],
+    "focal": {
+      "peakPart": "post_r",
+      "peak": [
+        209,
+        161
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "post_r",
+          "share": 0.404
+        },
+        {
+          "part": "ladder",
+          "share": 0.39
+        },
+        {
+          "part": "rods_3",
+          "share": 0.063
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.059,
+      "spread": 0.393,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.447,
+      "straightShare": 0.824,
+      "taper": 0.007,
+      "shape": "stable"
+    }
   }
 }

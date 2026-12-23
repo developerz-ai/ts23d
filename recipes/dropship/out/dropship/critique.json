@@ -1,82 +1,83 @@
 {
   "asset": "dropship",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Tilt nacelles, V tail, wrap-around canopy, gear and chin gun read in every view; FRONT is a plain oval between two cans.",
+      "reason": "From the front it is a plain oval between two cylinders. Two tilted engine cans, V tail, long cabin and wrapped cockpit read from every other side.",
       "fixes": [
-        "a chin sensor blister and a break in the nacelle cylinder"
+        "a break in the engine cans' outline: an intake lip or a fin"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Nacelles, cabin and windows are scaled for a 20 m craft beside the V-22 and CH-47 numbers in the dossier.",
+      "reason": "The tail boom is long and thin for the fins it carries. Windows, crew door, boarding ladder and landing legs agree on a craft of 20 m.",
       "fixes": [
-        "shorten the tail boom by about 0.5 m"
+        "shorten the boom by about half a metre"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The gunmetal is no longer one flat value: sun-faded clouds and thin rain runs break it plate by plate. The portholes are dark armoured glass in a frame, close to the canopy. Hull, armour and nacelles still share one roughness.",
+      "reason": "Hull, armour and engine cans share one finish, and the panes are flat blue without a reflection of the sky. Gunmetal with faded clouds, scorched nozzles and hazard paint are distinct.",
       "fixes": [
-        "separate roughness for armour plates and bare nozzles"
+        "a rougher finish on the armour plates, bare metal on the nozzles, a brighter edge on the glass"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Lap joints and fastener rows along the hull and boom, one porthole to a bay, a marked escape hatch on the starboard flank, hinges on a crew door that follows the hull, louvres, vents, antennae, gear struts. The nacelle cowls are still smooth between their rings.",
+      "score": 7,
+      "reason": "The upper half of the engine cans is still bare. Latches, access panel and louvres below it, lap joints, fasteners and the ladder at the crew door hold up close.",
       "fixes": [
-        "a split line and latches on the nacelle cowls",
-        "a step or folding ladder under the crew door"
+        "a second latch row and stencils above the hazard ring"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Runs start at the roof boxes and the porthole sills, oil weeps from the gear-bay bolts and the nozzles are scorched, so it looks flown. The paint's own thin rain runs are still spread evenly over the hull.",
+      "reason": "The runs over the bow's shoulder, the first thing one sees, are short pointed strokes all of one length, hung on nothing. The hard black wedges on the side armour are gone, and rain runs under the sills, soot on the nozzles and dirty feet look flown.",
       "fixes": [
-        "scuffs at the door sill and the wing walkway"
+        "vary the length of the bow's runs and tie each to a seam or a bolt"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Outline, hazard rings, 07, the orange stripe and two portholes a side hold at LOD2; the paint is one even grey there and the nacelles are eight-sided.",
+      "score": 7.4,
+      "reason": "The cockpit panes keep their blue, and orange stripe, 07 and hazard rings hold on all levels now. At LOD1 plain dark squares take the place of the crew door and its yellow frame, and the fins lose their number at LOD2 (lods.png).",
       "fixes": [
-        "twelve sides on the far nacelles"
+        "the door's outline as one thin yellow frame at LOD1",
+        "dark strips for the cockpit's frame",
+        "the 07 on the fins as one quad"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA PASS, 25.4k / 6.76k / 2.09k inside the budget; LOD2 is six triangles under its ceiling.",
+      "score": 7.5,
+      "reason": "No QA findings; 27.5k / 6.8k / 2.1k triangles, light for a hero vehicle, with 15 draws.",
       "fixes": [
-        "give LOD2 some headroom back from the gear"
+        "spend part of the free LOD0 budget on the nose and the gear bays"
       ]
     }
   },
   "renders": {
-    "hero.png": "4690263c0c46ef85d48b03b50c139ef91d42faf1b888f9050c16bd81d3a8b9bc",
-    "sheet.png": "df082d4f3e905072ba729f1179d15bd3fc0bfb0b53bdedc31f827a34b59e2807",
-    "raking.png": "bad9b3583a28b39b79bf13083d34ab4175af0b776063d48cbb563717a497bae7",
-    "raking_detail.png": "4ede3d6e4da27e727b96b082aaa73d8dbb8772a8cf610b666cc5b4a43dd9539b",
-    "lods.png": "f1892dd88bc517aceac17392479db06fc840464182417f488e1998b8e71a1a50",
-    "silhouette.png": "774b650c8fedf2432f972324ee4c9640ff9f66bb303c1319d5e58174ec56d50a",
-    "value.png": "0d3889978be722094eb09eb89ca70b609acf79d16a6dd86fe1a77ec86d22831a",
-    "detail.png": "16cbfd1534d183fd8d4ac8d8d2c5dcf6ecf1a2b0c458c32edc170caca9635b88"
+    "hero.png": "712fd603f0ffcfa77cb2145791424b866e8959793f92135dff92fe43d5b65e5b",
+    "sheet.png": "1b7885703ebb3f738abf3d77c4d37bfcc4d41cfa0dfbf78f269e5472a745fe40",
+    "raking.png": "1a8fc887429c4db2887f5bbc3dd7671918d4647611053dc69f44ead8dbf6ba5a",
+    "raking_detail.png": "41c55bbf3944576a90cfd608c1299a0a0cbf57e403a01d0831066917c07b1f93",
+    "lods.png": "8f1e14ce531fe401e222298aabcf13fe633a6605c7c03ac7af4083cbd177925c",
+    "silhouette.png": "3da4d7017ce648e6847b5d0ae42a6018499c2d02c248ce15fd53989ce84d10f1",
+    "value.png": "9eba6a6dbfe31bf6bb492b2bbe77e16bb0f6dafb8d7b12c7a0a191e6edfcf013",
+    "detail.png": "d6467c9c929f522c3766ff1c6ae999282db2ab245e13c1d18ce0c659824e76ae"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.986
+        "iou": 0.985
       },
       {
         "view": "side",
-        "iou": 0.984
+        "iou": 0.976
       },
       {
         "view": "3/4",
-        "iou": 0.985
+        "iou": 0.988
       }
     ],
     "focal": {
@@ -90,29 +91,29 @@
       "top": [
         {
           "part": "dorsal",
-          "share": 0.274
+          "share": 0.248
         },
         {
           "part": "sponson_r",
-          "share": 0.175
+          "share": 0.185
         },
         {
           "part": "fuselage",
-          "share": 0.171
+          "share": 0.17
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.658,
-      "spread": 0.691,
+      "share": 0.656,
+      "spread": 0.694,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.474,
-      "straightShare": 0.574,
-      "taper": -0.194,
-      "shape": "aggressive"
+      "acuteShare": 0.45,
+      "straightShare": 0.571,
+      "taper": -0.166,
+      "shape": "stable"
     }
   }
 }

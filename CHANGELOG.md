@@ -7,6 +7,8 @@ All notable changes to `@developerz.ai/ts23d`. Format: [Keep a Changelog](https:
 Seventeen new assets and nearly every old one rebuilt to a higher bar, builds and imports several times faster, and recipe mistakes that fail where they are made.
 
 ### Added
+- `bun run site:open [asset…]` opens pages of the gallery in Chrome, one of them as on a phone, and fails when a model does not appear, stands there without its texture, or the page throws. The gate's new step `open` runs it, and so does every publish before it goes live.
+- `bun run verify --only test --shard 1/2` runs one part of the tests; CI spreads them over two jobs.
 - `t3d review` warns with `T3D_REVIEW_LOD_COLOUR` when LOD1 or LOD2 stands in another colour than LOD0 at the distance where an engine switches: which view, part and point moved most, and both colours. `lodColour(lods)` gives the numbers to a test, and names the part whose colour moves most by itself, which the whole asset can hide. It is a warning in your project; this repository's gate fails on it.
 - `/testing` exports `compiled(asset, lod?, seed?)`: an asset built once per test run and shared by all who ask. The tests of one asteroid went from 97 s to 20 s. Read it, never write into it.
 - QA gate `backs` (`T3D_QA_BACKS`): fails when more than 1 % of an asset shows the back of a face in any of the sheet's five views, at any LOD. Engines draw one side of a face, our renders both, so such a hole was invisible here. `t3d review` writes `backs.png`; `backMap` and `backViews` serve tests; `gaps: [{ parts, why, open: true }]` declares a side that is covered in use.
@@ -16,6 +18,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - Assets: `street_furniture` (New York park bench, street lamp, litter bin, fire hydrant, bench and lamp from published drawings, bin and hydrant from measured real ones) and `ground_cover` (orchard grass, male fern, red-osier dogwood; seven variants).
 - QA gates `inside-out`, `duplicate-triangles`, `normal-length`, `uv-range`, `strip-crossing` and `spin-centre`: closed bodies that look inward, more than 2 % of a part's triangles drawn twice, normals that are not unit length, UVs off the trim sheet or across two strips, and wheels that spin beside their centre. A recipe that has one of these now fails; the finding says what to change.
 - `sweep({ uv: 'row' })` lays a strip's U round the section instead of along the path, so the fissures of bark follow the limb; tree species take `barkStrip`, and all five presets wear real bark.
+- `tiled({ vMetres, even: true })` enlarges a strip both ways alike, so far bricks grow and stay bricks. `cityBlock` uses it: its far walls looked like straw. An open wall of more than four storeys costs two triangles more for every further three.
 - `defineMaterial({ density })` in kg/m³, used by the mass estimate.
 - `SAND_RIPPLED`: wind-rippled sand, for `defineMaterial`.
 - `slopeWithJump`: a safe `lipschitz` for a field that jumps, such as an open mesh.
@@ -27,8 +30,30 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - `SculptFieldEdit.lipschitz`: a proven slope bound lets a sculpt skip the edit where it cannot matter.
 
 ### Changed
+- **Breaking for GLBs beside a shared trim sheet:** a GLB and its sheet go together. Dark and coloured materials now keep their colour from afar in any engine: their rows are written lighter and the vertex colours carry the difference, so close up nothing changes by more than one step of 255. Rebuild GLB and sheet together; the shared files are called `trim_sheet_even_*.png`, so an old GLB keeps its old sheet. To hand the maps to an engine yourself, take `raisedSheet(sheet)`; for strips of your own beside a GLB pass `sheet: { external: true, painted: sheet }`.
+- `t3d build` names the assets that an edited shared material leaves behind.
 - A first `t3d build` is about a third faster (7.0 → 4.7 s for the recipe of `t3d new`) and says at once what it does; `t3d review` too.
 - Gallery: a model appears once, finished, with its texture. Most stand there after 2 to 3.5 s; they came without texture after 2 and got it after 5. The sculpted heads take about 3 s, where they appeared bare after 5 to 12, and the dragon 7 instead of 11 (Chrome on a desktop with a GPU and a 20 Mbit/s line; a slower machine gains more). The page paints only the rows of the trim sheet that its asset uses, and roads and trees keep their colour from afar. What their pages open on, and the full detail behind its button, is compiled when the site is published, with the same bytes; everything else is still compiled in the browser, and so are these when a file does not arrive.
+- Assets, after two independent judges: the Tiger has its real loader's hatch and periscope cover, from measured drawings; the dropship a boarding ladder, engine cowls that open, and engines that stay round far off; the T-34 keeps its fuel drums at LOD2; soot on the locomotive's cab roof is drawn back in streaks; lamp, bench, bin and hydrant of the street set are worn where shoes, hands, wrenches and water work on them.
+- Far off, Tiger, Jupiter and dropship keep their wheels, camouflage, rods, domes and glass; Jupiter's tyres are smooth steel at every LOD.
+- Wear with a cause on fourteen more recipes: a bite, scars and broken plates on the beasts, scuffed knees and a wiped apron on the RTS figures, a dead frond in the fern, bright treads on the boxcar's wheels. The SVG showcase stands on boards of one length. The far barracks keeps its gable.
+- Wolf, fox, tiger and brown bear keep the fur on their heads at LOD1 and an eye with an iris at LOD2; wolf, fox and bear a mouth too. The wolf stands higher off the ground, the fox is shorter in the back, tiger and bear wear a denser coat.
+- Street furniture and signal bridges keep their rust, lamps, lacing and ladder from afar.
+- Signals keep red and green at LOD2, far bricks, boards and gravel keep their proportions, maple and palm leaves are no longer cut off, and the Eiffel Tower's inner uprights follow the plate of 1887. The pine stands on a forest floor with shed limbs, cones and grass and carries a healed scar. The walker's paint has faded where it faces the sky, its shins are scratched and its rams weep oil.
+- `toInstancedGlb` refuses a mesh that samples a project material without naming it (`T3D_MATERIAL_UNKNOWN`): `mappedOnto(mesh, strip)` names it.
+- The hydra's necks end inside its scaled heads, the dragon has broken scales and jaw muscles, the soldier's helmet a rim and rivets, the boxcar's rust runs out in points, tarps hang, and the platform's posters show something.
+- `weather()` draws marks the mesh can carry: on a coarse grid rust no longer stands in ladders. Assets that use it look slightly different. `iron_cast` has few blow-holes instead of a dot pattern.
+- `t3d icon` works for a unit whose far LOD wears a material LOD0 has not.
+- LOD1 no longer loses what LOD2 shows: bays of the signal girder, the dropship's stripe, rust, stains and lettering, belly plates of the cobra, suckers of the octopus, stone courses of the hall.
+- `t3d critique` shows LOD0, LOD1 and LOD2 in `lods.png`; it left LOD1 out, and with it heads that had no mouth there.
+- Eight gallery assets: single far windows in the city, stains that soak in, boards of full length, a door of 2 m, handles that grow out of the jar.
+- Branching far gold and broken blocks on the asteroids, granite crystals that stand out of the stone, a gill cover with free edges on the tuna, open river meadows and blue snow shadows in the mountains, a weathered oak with a dead limb and a scar.
+- Far mountains keep their coloured beds and their woods slope to the ground, cut rock no longer looks like wood, and asteroid, palm, granite, tuna and the faction's far hall are repaired. New foliage cell `foliage_spray`, drawn for far cards; the far oak wears it.
+- Shared parts keep what names them at LOD2: a chair its back rail, a casement its bars, a crate the frame of its lid, a panelled door its fields (`recipes/_parts`, up to 48 triangles more each).
+- Hair and fur cards no longer turn white or grey at their edges in engines. Heads keep their mouth, upper lids, pointed ears and a full head of hair at LOD1, and the orc's eyes glow round a pupil (new parts `iris_l`, `iris_r`).
+- Gallery: picking another LOD while a page loads no longer leaves its poster standing, and hair and leaves have no grey rectangles round them.
+- Gallery on phones: models wear their texture (it was off there, so an oak was a heap of white paper), and links and switches are high enough for a finger.
+- Gallery: a score is shown only beside the pictures it was given for, and the overall is the mean of the seven scores.
 - Wolf, fox, brown bear and tiger keep LOD0's colours at LOD1 and LOD2, their far legs show wrist and hock, the far tiger is striped on legs and tail, the fox has a waist and the wolf stands on angled hocks.
 - Boxcar, dropship, Tiger, T-34, station and city block carry real construction where they were bare: data stencils and post bolts, plate laps and an escape hatch, a cast turret skin, bin lids and visor guides, brick arches, worn lanes with manholes and crosswalks. The far boxcars fit their 800-triangle band.
 - King cobra, dogwoods, ferns, `loco_440`, `pbr_showcase`, axe, round shield, chest, octopus, shark and nine recipes more (RTS soldier, tank and barracks, dragon, T-34, station, signal gantry, `type_specimen`, `joint_demo`) keep LOD0's colours far away too: soot, mud, roof boards, the backs of signal arms.
@@ -123,6 +148,8 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- An asset with materials of its own builds beside any other: hair and fur cards, and every helper of the recipes, say which material their UVs are mapped onto. Before, a second recipe in the same process could stop it with `T3D_MATERIAL_UNKNOWN`.
+- Portraits, icons and review pictures: glossy upright walls no longer show dark patches with hard edges.
 - Commands in the CLI's messages run when they are pasted: `bun run t3d …`, not `t3d …`. `t3d new` writes code that passes lint, and an empty or foreign project is pointed to a recipe of its own.
 - QA: a budget finding names the heaviest parts, a size miss is given to the millimetre, and `assertPartMotionClear` accepts a part that a far LOD leaves out.
 - Renders: a floor or street that reaches behind the camera is drawn up to the edge of the picture. One corner behind the eye used to take the whole triangle away, so views from inside a scene had white wedges.

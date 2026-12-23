@@ -53,13 +53,16 @@ import {
 } from '../_lib/finish/finish.ts';
 import { farBelt, innerRows } from '../_lib/tracks/far-belt.ts';
 import { frontGuard, GUARD, mudguards, sidePlateNose } from './corners.ts';
-import { type FarPaint, farDigit, farDisc } from './far.ts';
+import { type FarPaint, farCross, farDigit, farDisc } from './far.ts';
 import {
   type Bin,
   binFittings,
   guardFittings,
   hatchFittings,
   type Look,
+  loaderHatch,
+  loaderLid,
+  loaderPeriscope,
   visorFittings,
 } from './fittings.ts';
 import { engineDeck, exhaustAt, type RearSpec, rearPlate, sideExtensions } from './rear.ts';
@@ -161,6 +164,8 @@ const BIN: Bin = {
 };
 /** The turret sits on a ring collar above the deck, so deck stowage clears its traverse. */
 const RING = 0.08;
+/** The turret roof over the ring. */
+const ROOF_Z = 0.85;
 /** Plate angles from vertical (Jentz armour table via armorsite; recipes/tiger_1/README.md). */
 const TAN9 = dmath.tan((9 * Math.PI) / 180);
 const TAN25 = dmath.tan((25 * Math.PI) / 180);
@@ -703,6 +708,7 @@ export const tiger_1 = defineAsset({
     'https://tiger1.info/EN/RoadWheelSpacing.html (800 mm wheels, 515 mm station pitch, 725 mm track)',
     'https://tankmuseum.org/tiger-wheels/ (800 mm steel wheels with solid rubber tyres, 24 per side)',
     'https://tamiyausa.com/shop/135-military-miniature/german-tiger-i-mid-production (mid production Jul 1943–Jan 1944: new cupola, single headlight, Zimmerit from Sep 1943)',
+    'https://tiger1.info/EN/Loaders-hatch.html · https://tiger1.info/EN/New-turret-external.html (turret roof: loader’s hatch 350 × 500 mm, periscope, fan)',
     'Jentz & Doyle, Germany’s Tiger Tanks: D.W. to Tiger I (Schiffer 2000), stowage and tool layout',
     'https://tankmuseum.org/article/zimmerit (Zimmerit 6 mm: 2 mm + 4 mm patterned) · https://panzerworld.com/zimmerit (Tiger: vertical columns of horizontal ridges, 200 kg)',
   ],
@@ -887,24 +893,15 @@ export const tiger_1 = defineAsset({
         // its hinge pin's included.
         { motion: tread(line, ty, stationsOf(lod, line)[0]?.len ?? 0.13), shell: 0.0083 },
       );
-      // Final-drive housing and idler axle stub: what holds sprocket and idler to the hull.
+      // Final-drive housing and idler axle stub: what holds sprocket and idler to the hull. Far, nobody
+      // sees them behind the wheels: a box each.
+      const stub = (radius: number, length: number, at: Vec3): Mesh =>
+        lod === 2
+          ? box({ size: [radius * 1.4, length, radius * 1.4], at, color: dunkelgelb })
+          : cylinder({ radius, length, segments: segs, axis: 'y', at, color: dunkelgelb });
       stubs.push(
-        cylinder({
-          radius: 0.205,
-          length: 0.42,
-          segments: segs,
-          axis: 'y',
-          at: [SPROCKET.x, s * (TRACK_Y - 0.32 - 0.21), SPROCKET.z],
-          color: dunkelgelb,
-        }),
-        cylinder({
-          radius: 0.1,
-          length: 0.32,
-          segments: segs,
-          axis: 'y',
-          at: [IDLER.x, s * (TRACK_Y + HORN_Y - 0.19 - 0.16), IDLER.z],
-          color: dunkelgelb,
-        }),
+        stub(0.205, 0.42, [SPROCKET.x, s * (TRACK_Y - 0.32 - 0.21), SPROCKET.z]),
+        stub(0.1, 0.32, [IDLER.x, s * (TRACK_Y + HORN_Y - 0.19 - 0.16), IDLER.z]),
       );
       const spin = (rps: number) => ({
         motion: { kind: 'spin', axis: [0, 1, 0], rps } as const,
@@ -918,9 +915,9 @@ export const tiger_1 = defineAsset({
           tyre: tyreTone,
           earth,
           noise: fine,
-          strength: 0.9,
-          // Far: the disc is one polygon, so it takes the near dish's mean mud as one block.
-          ...(lod === 2 ? { flat: meanDishMud(0.875, 0.9) } : {}),
+          // Far: a disc has corners at its rim and its middle only. The rim takes so much mud that the
+          // cone between them holds what the near dish holds.
+          strength: lod === 2 ? 1.5 * meanDishMud(0.875, 0.9) : 0.9,
         });
       // Pressed/dished steel discs and cast sprocket rings: weighed as ~15 mm walls, not solids.
       const wall = { shell: 0.015 };
@@ -1152,9 +1149,14 @@ export const tiger_1 = defineAsset({
     // at LOD1 the paint comes 4 mm nearer the steel, or it hangs in the air.
     const bare = lod === 1 ? 0.004 : 0;
     for (const s of [1, -1]) {
+      const bars = (l: number, t: number): Vec2[][] => (lod === 2 ? farCross(l, t) : [cross(l, t)]);
       hull.push(
-        sideDecal(cross(0.26, 0.1), s, -0.9, s * (SIDE_Y + 0.008 - bare), 1.48, white),
-        sideDecal(cross(0.23, 0.06), s, -0.9, s * (SIDE_Y + 0.0095 - bare), 1.48, black),
+        ...bars(0.26, 0.1).map((b) =>
+          sideDecal(b, s, -0.9, s * (SIDE_Y + 0.008 - bare), 1.48, white),
+        ),
+        ...bars(0.23, 0.06).map((b) =>
+          sideDecal(b, s, -0.9, s * (SIDE_Y + 0.0095 - bare), 1.48, black),
+        ),
       );
     }
     // Far: the plates are too coarse to carry the sprayed bands in their corners, so each
@@ -1491,12 +1493,12 @@ export const tiger_1 = defineAsset({
           [0.95, -RING],
           [0.95, 0],
         ],
-        segments: lod === 2 ? 10 : segs * 2,
+        segments: lod === 2 ? 6 : segs * 2,
         color: dunkelgelb,
       }),
       prism({
         profile: plan,
-        depth: 0.85,
+        depth: ROOF_Z,
         plane: 'xy',
         centred: false,
         color: dunkelgelb,
@@ -1514,10 +1516,10 @@ export const tiger_1 = defineAsset({
         profile: [
           [0.38, 0.84],
           [0.38, 0.98],
-          [0.33, 1.01],
+          ...(lod === 2 ? [] : ([[0.33, 1.01]] as Vec2[])),
           [0.3, 1.03],
         ],
-        segments: lod === 2 ? 6 : segs,
+        segments: segs,
         at: [-0.55, 0.62, 0],
         color: dunkelgelb,
         caps: true,
@@ -1536,13 +1538,7 @@ export const tiger_1 = defineAsset({
           at: [-0.55, 0.62, 0],
           color: paintDark,
         }),
-        cylinder({
-          radius: 0.28,
-          length: 0.06,
-          segments: segs,
-          at: [-0.2, -0.6, 0.88],
-          color: paintDark,
-        }),
+        lod === 0 ? loaderHatch(ROOF_Z, LOOK) : loaderLid(ROOF_Z, 1, paintDark),
       );
     }
     if (lod === 0) {
@@ -1577,7 +1573,7 @@ export const tiger_1 = defineAsset({
             yaw: (i / 6) * Math.PI * 2 + 0.25,
           }),
         ),
-        box({ size: [0.15, 0.1, 0.1], at: [0.1, -0.6, 0.85], color: paintDark }),
+        loaderPeriscope(ROOF_Z, LOOK, black),
         lathe({
           profile: [
             [0.12, 0.84],
@@ -1586,7 +1582,7 @@ export const tiger_1 = defineAsset({
             [0, 0.95],
           ],
           segments: 10,
-          at: [0.55, 0, 0],
+          at: [0.55, -0.015, 0],
           color: paintDark,
         }),
       );
@@ -1799,10 +1795,15 @@ export const tiger_1 = defineAsset({
         profile: [
           [0.24, 0.2],
           [0.24, 0.32],
-          [0.2, 0.42],
-          [0.17, 0.46],
+          ...(lod === 2
+            ? // Far, it closes on the barrel itself.
+              ([[0.11, 0.47]] as Vec2[])
+            : ([
+                [0.2, 0.42],
+                [0.17, 0.46],
+              ] as Vec2[])),
         ],
-        segments: lod === 2 ? 5 : segs,
+        segments: lod === 2 ? 7 : segs,
         axis: 'x',
         color: dunkelgelb,
       }),
@@ -1912,15 +1913,17 @@ export const tiger_1 = defineAsset({
                     [0.15, 4.14],
                   ]
                 : [
+                    // Rings where the camouflage changes (BARREL_SLEEVES), none inside the mantlet.
                     [0.12, breech],
-                    [0.17, 0.2],
-                    [0.17, 0.5],
-                    [0.095, 0.6],
+                    [0.105, 0.8],
+                    [0.097, 1.8],
+                    [0.094, 2.5],
+                    [0.091, 3.2],
                     [0.088, 3.62],
                     [0.15, 3.66],
                     [0.15, 4.14],
                   ],
-          segments: [16, 10, 5][lod] ?? 5,
+          segments: [16, 10, 6][lod] ?? 6,
           axis: 'x',
           color: dunkelgelb,
           caps: true,

@@ -102,6 +102,8 @@ const CARD: Vec3 = [0.72, 0.68, 0.55]; // a sun-yellowed car card
 const steel = hex('#a59f97'); // tints iron_cast: dark, sand-cast trucks and gear
 const iron = hex('#a8a29c'); // tints iron_rust: weathered hardware
 const wheelC = hex('#948f8a');
+/** Steel the rail has polished. */
+const ROLLED = hex('#96948f');
 const LID = hex('#d8b9a0'); // journal-box lids: bare pressed steel gone to light rust
 const CHALK: Vec3 = [0.8, 0.79, 0.74];
 // Running-board planks: wood_weathered's silver-grey, pulled down to the grey-brown of boards
@@ -254,11 +256,14 @@ function greeked(word: Mesh, s: number, color: Vec3, gap = 0.01): Mesh {
 /** One wheel's tread disc (exactly 33 in) centred at lateral y. */
 function tread(lod: Lod, y: number): Mesh {
   if (lod === 2) {
-    const rim = [0, 1, 2, 3, 4, 5].map((k): Vec2 => {
-      const a = (k / 6) * Math.PI * 2;
+    const rim = Array.from({ length: 8 }, (_, k): Vec2 => {
+      const a = (k / 8) * Math.PI * 2;
       // Counted from the top, as the lathe does.
       return [dmath.sin(a) * WHEEL_R, dmath.cos(a) * WHEEL_R];
     });
+    // The side toward the axle, in the dark under the car, does without its top and bottom corners.
+    const face = (at: number, inner: boolean): Vec3[] =>
+      rim.filter((_, k) => !inner || k % 4 !== 0).map(([x, z]): Vec3 => [x, at, z]);
     const [y0, y1] = [y - TREAD_W / 2, y + TREAD_W / 2];
     const look = { color: wheelC, strip: 'iron_cast' } as const;
     return merge([
@@ -267,30 +272,48 @@ function tread(lod: Lod, y: number): Mesh {
           [WHEEL_R, y0],
           [WHEEL_R, y1],
         ],
-        segments: 6,
+        segments: 8,
         axis: 'y',
         caps: false,
         ...look,
       }),
-      planar({ points: rim.map(([x, z]): Vec3 => [x, y0, z]).reverse(), ...look }),
-      planar({ points: rim.map(([x, z]): Vec3 => [x, y1, z]), ...look }),
+      planar({ points: face(y0, y > 0).reverse(), ...look }),
+      planar({ points: face(y1, y < 0), ...look }),
     ]);
   }
   const segs = [24, 14, 8][lod] ?? 8;
   // From −Y to +Y on either side of the car: a lathe looks inward when its profile runs back.
-  const disc = lathe({
-    profile: [
-      [0, y - TREAD_W / 2],
-      [WHEEL_R, y - TREAD_W / 2],
-      [WHEEL_R, y + TREAD_W / 2],
-      [0, y + TREAD_W / 2],
+  const [y0, y1] = [y - TREAD_W / 2, y + TREAD_W / 2];
+  const turned = (profile: readonly Vec2[], color: Vec3, strip: 'iron_cast' | 'aluminium'): Mesh =>
+    lathe({ profile, segments: segs, axis: 'y', caps: false, color, strip });
+  const faces = [
+    turned(
+      [
+        [0, y0],
+        [WHEEL_R, y0],
+      ],
+      wheelC,
+      'iron_cast',
+    ),
+    turned(
+      [
+        [WHEEL_R, y1],
+        [0, y1],
+      ],
+      wheelC,
+      'iron_cast',
+    ),
+  ];
+  // The rail keeps the tread bright, whatever the rest of the wheel wears.
+  const rolled = turned(
+    [
+      [WHEEL_R, y0],
+      [WHEEL_R, y1],
     ],
-    segments: segs,
-    axis: 'y',
-    color: wheelC,
-    strip: 'iron_cast',
-  });
-  return enamelOn(disc, CAR_CAST, [wheelC]);
+    ROLLED,
+    'aluminium',
+  );
+  return merge([enamelOn(merge(faces), CAR_CAST, [wheelC]), rolled]);
 }
 
 /** Axle, flanges and hubs (spins with the treads). */
@@ -302,7 +325,7 @@ function wheelset(lod: Lod): Mesh {
         [0.075, -JOURNAL_Y],
         [0.075, JOURNAL_Y],
       ],
-      segments: 4,
+      segments: 3,
       axis: 'y',
       color: wheelC,
       strip: 'iron_cast',
@@ -371,9 +394,9 @@ function wheelset(lod: Lod): Mesh {
 /** Cast side-frame truck around x = 0 (local): frames, journal boxes, springs, bolster, brakes. */
 function truckFrame(lod: Lod, bevel: number): Mesh {
   if (lod === 2) {
-    // Far: one side-frame block per side over the journal boxes, the bolster and centre plate.
+    // Far: one side-frame block per side over the journal boxes, and the bolster up to the body's.
     const far: Mesh[] = [
-      bx(-0.15, 0.15, -JOURNAL_Y, JOURNAL_Y, 0.33, 0.6, steel, 'iron_cast', 0, ['left', 'right']),
+      bx(-0.15, 0.15, -JOURNAL_Y, JOURNAL_Y, 0.33, 0.645, steel, 'iron_cast', 0, ['left', 'right']),
     ];
     for (const s of [-1, 1])
       far.push(
@@ -387,7 +410,6 @@ function truckFrame(lod: Lod, bevel: number): Mesh {
           steel,
         ),
       );
-    far.push(bx(-0.18, 0.18, -0.18, 0.18, 0.6, 0.66, steel, 'iron_cast', 0, ['top', 'bottom'])); // centre plate
     return merge(far);
   }
   const r = WHEEL_R;
@@ -699,7 +721,18 @@ const usra = defineFamily({
 
     // Underframe: straight centre sill, side sills, end sills, body bolsters, crossbearers, floor.
     const uf: Mesh[] = [
-      bx(-XB - 0.04, XB + 0.04, -0.2, 0.2, 0.72, 1.1, steel, 'iron_cast', bevel, unseen(['top'])),
+      bx(
+        -XB - 0.04,
+        XB + 0.04,
+        -0.2,
+        0.2,
+        0.72,
+        1.1,
+        steel,
+        'iron_cast',
+        bevel,
+        unseen(['top', 'front', 'back']),
+      ),
       bx(
         -XB,
         XB,
@@ -716,7 +749,19 @@ const usra = defineFamily({
     ];
     for (const s of [-1, 1])
       uf.push(
-        bx(-XB, XB, s * SHEATH_Y, s * (FRAME_Y - 0.01), 0.95, 1.18, steel, 'iron_cast', bevel),
+        // Its ends are behind the end sills.
+        bx(
+          -XB,
+          XB,
+          s * SHEATH_Y,
+          s * (FRAME_Y - 0.01),
+          0.95,
+          1.18,
+          steel,
+          'iron_cast',
+          bevel,
+          unseen(['front', 'back']),
+        ),
       );
     for (const d of [-1, 1]) {
       uf.push(
@@ -1117,7 +1162,18 @@ const usra = defineFamily({
           paint,
           1,
         ),
-        bx(-DOOR_W / 2, DOOR_W / 2, y0, y1 - s * 0.003, DOOR_Z0, DOOR_Z1, paintDark, 'plain'),
+        bx(
+          -DOOR_W / 2,
+          DOOR_W / 2,
+          y0,
+          y1 - s * 0.003,
+          DOOR_Z0,
+          DOOR_Z1,
+          paintDark,
+          'plain',
+          0,
+          unseen([s > 0 ? 'left' : 'right']),
+        ),
       ];
       const irons: Mesh[] = [];
       if (lod < 2) {
@@ -1320,13 +1376,15 @@ const usra = defineFamily({
             reach: 0.9,
           });
         }
-        // Off the bottom door track onto the side sill.
-        for (let x = -(DOOR_W * 1.5); x < DOOR_W / 2; x += 0.45)
+        // Off the bottom door track onto the side sill: a few, where a joint or a bolt lets water through.
+        // (One every 45 cm, all alike, they were a row of teeth.)
+        for (let x = -(DOOR_W * 1.5); x < DOOR_W / 2; x += pick.range(0.3, 1.1))
           runs.push({
             at: [x + pick.range(-0.1, 0.1), s * (FRAME_Y - 0.01), 1.08],
             s,
-            floor: 0.96,
-            reach: 0.3,
+            floor: 0.955,
+            reach: pick.range(0.06, 0.2),
+            width: pick.range(0.02, 0.11),
           });
       }
       const tint = hex('#c9a48c');
@@ -1355,7 +1413,7 @@ const usra = defineFamily({
           iron,
           'iron_rust',
           bevel,
-          unseen(['front', 'back']),
+          unseen(['front', 'back', 'bottom']),
         ),
         bx(
           d * 6.5,
@@ -1398,17 +1456,15 @@ const usra = defineFamily({
       const lad: Mesh[] = [];
       // `sink`: how far behind `a`/`b` the wall the legs bolt through lies (they end 1 cm in it).
       const grab = (a: Vec3, b: Vec3, n: Vec3, sink: number): void => {
-        // LOD1 has no legs: the iron lies on the wall instead of hanging 7 cm off it.
-        const off = lod === 0 ? 0.07 : 0.015 - sink;
+        // On its legs at LOD1 too: laid on the wall there, the irons sank into the end's ribs.
+        const off = 0.07;
         const pa: Vec3 = [a[0] + n[0] * off, a[1] + n[1] * off, a[2]];
         const pb: Vec3 = [b[0] + n[0] * off, b[1] + n[1] * off, b[2]];
         const into = (p: Vec3): Vec3 => [p[0] - n[0] * sink, p[1] - n[1] * sink, p[2]];
         lad.push(rod(pa, pb, 0.022, iron, lod === 0 ? 5 : 0, lod === 0));
-        if (lod === 0) {
-          // Legs: one end in the wall, the other in the iron.
-          lad.push(rod(into(a), pa, 0.02, iron, 0, false));
-          lad.push(rod(into(b), pb, 0.02, iron, 0, false));
-        }
+        // Legs: one end in the wall, the other in the iron.
+        lad.push(rod(into(a), pa, 0.02, iron, 0, false));
+        lad.push(rod(into(b), pb, 0.02, iron, 0, false));
       };
       for (const d of [-1, 1]) {
         const s = -d; // A end ladder on −Y, B end on +Y
@@ -1524,18 +1580,27 @@ const usra = defineFamily({
       const members = [...frame.posts, ...frame.braces, ...frame.straps];
       // Reading coordinate of the left half: from the corner post (−XB) to the door post.
       const field: Span = [-XB + 0.12, -DOOR_W / 2 - 0.12];
-      const lines = [
-        [p.road, 2.6, p.roadHeight],
-        [p.marks, 2.26, 0.17],
-        [p.number, 1.87, 0.24],
-      ] as const;
+      const [name = '', below] = p.road.split('\n');
+      const names: [string, number, number][] = below
+        ? [
+            [name, 2.72, p.roadHeight],
+            [below, 2.43, p.roadHeight],
+          ]
+        : [[name, 2.6, p.roadHeight]];
+      const lines: [string, number, number][] = [
+        ...names,
+        [p.marks, below ? 2.17 : 2.26, 0.17],
+        [p.number, below ? 1.83 : 1.87, 0.24],
+      ];
       for (const s of [-1, 1])
-        for (const [str, base, height] of lod === 2 ? lines.slice(0, 1) : lines) {
+        for (const [str, base, height] of lod === 2 ? names : lines) {
           const blocked = members.flatMap((m): Span[] => {
             const c = covers(m, base, base + height);
             return c ? [[-c[1], -c[0]]] : [];
           });
-          const set = setLine({ str, height, field, blocked, centre: ROAD_CENTRE }, face);
+          // Spaced as the near letters are, whatever face draws them: spaced by the plainer one's own widths
+          // the name jumped sideways between LODs.
+          const set = setLine({ str, height, field, blocked, centre: ROAD_CENTRE }, ROMAN);
           const m = paintLine(set, face, {
             origin: [0, s * SHEATH_Y, base],
             dir: -s,
@@ -1610,8 +1675,9 @@ export const boxcar_nw = usra.variant({
   name: 'boxcar_nw',
   description: 'USRA single-sheathed boxcar in Norfolk & Western lettering, oxide red.',
   params: {
-    road: 'NORFOLK & WESTERN',
-    roadHeight: 0.2,
+    // One word a line: on one line the posts and braces broke it into NORFO LK & WE S TER N.
+    road: 'NORFOLK\n& WESTERN',
+    roadHeight: 0.21,
     marks: 'N.& W.',
     number: '42574',
     paint: hex(OXIDE_RED),

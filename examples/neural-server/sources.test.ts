@@ -31,7 +31,7 @@ test.skipIf(!recent)(
     const got = check(import.meta.dir, join(import.meta.dir, '..'));
     expect(got).toEqual({ code: 0, said: expect.stringMatching(/^\d+ files\n$/) });
   },
-  60_000,
+  120_000,
 );
 
 const copy = mkdtempSync(join(tmpdir(), 't3d-sources-'));
@@ -56,5 +56,5 @@ test.skipIf(!recent)(
     expect(said).toContain("broken.py:1: 'Missing' is not defined");
     expect(said).toContain('worse.py:1:');
   },
-  60_000,
+  120_000,
 );

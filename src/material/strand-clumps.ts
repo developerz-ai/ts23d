@@ -37,9 +37,14 @@ export interface Clump {
   readonly tone: readonly (readonly [number, number])[];
   /** Per-strand value × base + span · random (default 0.72 + 0.5 · r): a wider span streaks. */
   readonly shade?: readonly [number, number];
-  /** Fibre roughness in the ORM (default 0.5, a coat): head hair is smoother, so the path
-   *  tracer's strand lobes (render/path/hair.ts) give it a sheen band (D525). */
+  /** The fibre's own roughness (default 0.5, a coat): head hair is smoother, so the path tracer's
+   *  strand lobes (render/path/hair.ts) give it a sheen band (D525). The ORM holds the card's:
+   *  this + `CARD_ROUGH` (strands.ts). */
   readonly rough?: number;
+  /** How much of the light round a strand reaches it past its neighbours (the ORM's occlusion;
+   *  default 1). Even from root to tip: tips stand at the outline, where a card mirrors most. Head
+   *  hair only: a coat lies on skin of its own colour, and a darker card is a tick on it. */
+  readonly open?: number;
 }
 
 export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
@@ -104,6 +109,7 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
       [1, 1.05],
     ],
     rough: 0.4,
+    open: 0.5,
   },
   // Flyaways and outline: a few stray strands, long, barely clumped.
   wisp: {
@@ -122,6 +128,7 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
       [1, 1.1],
     ],
     rough: 0.4,
+    open: 0.5,
   },
   beard: {
     count: 18,
@@ -140,6 +147,7 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
       [1, 0.95],
     ],
     rough: 0.5,
+    open: 0.5,
   },
   // The lock style's under-layer: many strands, barely converging, dark from root to tip, so
   // the gaps between the locks over it read as depth, not as a pale cap.
@@ -161,6 +169,7 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
     ],
     shade: [0.88, 0.24],
     rough: 0.42,
+    open: 0.5,
   },
   // One or two pointed locks per (narrow) card: dark roots, light tips, strands streaked light
   // and dark side by side so the lock reads as hair and catches a highlight as a streak.
@@ -184,6 +193,7 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
     ],
     shade: [0.88, 0.22],
     rough: 0.4,
+    open: 0.5,
   },
   // A few long strays, barely clumped: flyaways over the top and the outline.
   fly: {
@@ -203,6 +213,7 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
     ],
     shade: [0.85, 0.35],
     rough: 0.4,
+    open: 0.5,
   },
   // Thick wavy strands with gaps: wiry hair (goblin, orc) and beards.
   coarse: {
@@ -223,5 +234,6 @@ export const CLUMPS: Readonly<Record<StrandKind, Clump>> = {
     ],
     shade: [0.6, 0.7],
     rough: 0.5,
+    open: 0.5,
   },
 };

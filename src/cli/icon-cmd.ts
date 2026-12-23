@@ -37,7 +37,9 @@ export async function iconOne(asset: Asset, args: Args, look: SheetSource): Prom
   const variant = variantOf(asset, args);
   const lod: Lod = 0;
   const lod0 = compileOnce(asset, { lod, ...(variant ? { variant } : {}) });
-  const sheet = sheetOf(look, lod0);
+  // The team colour is measured far off, where the asset may show materials that LOD0 has not.
+  const far = (teamPair(asset) ?? []).map((v) => compileOnce(asset, { lod: 2, variant: v }));
+  const sheet = sheetOf(look, [lod0, ...far]);
   const png = (n: string): string => join(dir, variant ? `${n}_${variant}.png` : `${n}.png`);
   const focus = focusOf(asset);
   const files: [string, Uint8Array][] = [
@@ -47,13 +49,9 @@ export async function iconOne(asset: Asset, args: Args, look: SheetSource): Prom
   ];
   for (const [path, bytes] of files) await writeWhole(path, bytes);
   const warnings: ReviewWarning[] = [];
-  const pair = teamPair(asset);
-  if (pair) {
-    const c = teamCoverage(
-      compileOnce(asset, { lod: 2, variant: pair[0] }),
-      compileOnce(asset, { lod: 2, variant: pair[1] }),
-      { sheet },
-    );
+  const [one, other] = far;
+  if (one && other) {
+    const c = teamCoverage(one, other, { sheet });
     if (c.share < MIN_TEAM_SHARE)
       warnings.push({
         code: 'T3D_TEAM_COLOUR_HIDDEN' satisfies ErrorCode,

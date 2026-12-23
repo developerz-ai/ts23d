@@ -60,13 +60,16 @@ export class Viewer {
   private readonly shaders = new ShaderGate(this.renderer, this.stage.scene, this.stage.camera);
   private playing = false;
   private wireframe = false;
-  private textured = false;
+  /** Shown with its sheet, as a textured GLB looks: a leaf without it is a white card. */
+  private textured = true;
   private time = 0;
   private token = 0;
   /** Told the model's measured size (glTF frame, metres) whenever an asset loads. */
   onSize: ((size: Vector3) => void) | null = null;
   /** Told the shown model (null while compiling), e.g. to anchor positional sounds on its nodes. */
   onModel: ((model: Object3D | null) => void) | null = null;
+  /** Told when an asset stands on screen, whoever asked: the page, or a visitor switching its LOD. */
+  onShown: ((asset: Subject) => void) | null = null;
 
   constructor(root: HTMLElement) {
     this.ui = bindUi(root);
@@ -82,8 +85,6 @@ export class Viewer {
     });
     this.stage.scene.add(this.particles.object);
     this.stage.setLook(this.look, this.renderer);
-    // The high tier shows the painted trim sheet by default, as a textured GLB would look.
-    this.textured = this.tier === 'high';
     this.ui.textures.checked = this.textured;
     if (this.tier === 'high')
       void import('./post.ts').then(({ Post }) => {
@@ -137,19 +138,18 @@ export class Viewer {
     this.progress.stop();
   }
 
-  /** Compile and show `asset`; true once it is on screen, false if superseded, cancelled or failed. */
-  async show(asset: Subject, lod: Lod = this.lod, reframe = false): Promise<boolean> {
+  /** Compile and show `asset`, unless another request comes in between; `onShown` tells when it stands. */
+  async show(asset: Subject, lod: Lod = this.lod, reframe = false): Promise<void> {
     const other = asset.name !== this.asset?.name;
     if (other) this.mode = 'studio';
-    this.asset = asset;
-    this.lod = lod;
+    [this.asset, this.lod] = [asset, lod];
     const ticket = ++this.token;
     const scenic = this.mode === 'scene';
     const request = recipe(asset.name, lod, asset.file, asset.neural);
     if (this.pending && other) cancelBuild(this.pending);
     this.pending = request;
     const ready = await isReady(request);
-    if (ticket !== this.token) return false;
+    if (ticket !== this.token) return;
     syncLod0(this.ui.lod0, asset, lod, true);
     syncUi(this.ui, lod, this.mode, this.playing);
     this.ui.status.textContent = this.progress.load(asset, lod, ready);
@@ -159,14 +159,14 @@ export class Viewer {
         ticket === this.token && this.textured ? this.sheetSize : null,
       );
     } catch (error) {
-      if (ticket !== this.token || error instanceof CancelledError) return false;
       // A visible message, not a rethrow: every caller fires and forgets.
-      this.ui.status.textContent = this.progress.fail(asset.name, error);
-      return false;
+      if (ticket === this.token && !(error instanceof CancelledError))
+        this.ui.status.textContent = this.progress.fail(asset.name, error);
+      return;
     }
     if (ticket !== this.token) {
       disposeStaged(staged);
-      return false;
+      return;
     }
     this.pending = null;
     const fresh = this.shown.arrive(asset);
@@ -233,7 +233,7 @@ export class Viewer {
     );
     this.ui.status.textContent = `Showing ${asset.name} at LOD ${lod}.`;
     await (staged.settled ? dressed : this.shaders.warm(this.post?.target ?? null));
-    return ticket === this.token;
+    if (ticket === this.token) this.onShown?.(asset);
   }
 
   private teardown(): void {

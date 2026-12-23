@@ -18,9 +18,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    21190,
-    6654,
-    1546
+    19357,
+    6974,
+    1604
+  ],
+  "trianglesCompiled": [
+    19358,
+    6974,
+    1604
   ],
   "drawCalls": [
     1,
@@ -46,7 +51,7 @@
   "weather": {
     "dents": {
       "target": 0.015,
-      "actual": 0.0093,
+      "actual": 0.0111,
       "eligible": "exposed-panels",
       "area": 3.8773,
       "count": 2
@@ -55,12 +60,12 @@
       "target": 0.5403,
       "actual": 0.5403,
       "eligible": "side-facing | up-facing ; up-facing | side-facing ; sunlit",
-      "area": 11.2955,
+      "area": 11.2956,
       "by": {
         "door_old": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 4.0384
+          "area": 4.0385
         },
         "door_old_rest": {
           "target": 0.4,
@@ -80,15 +85,15 @@
       }
     },
     "chips": {
-      "target": 0.3153,
-      "actual": 0.3153,
+      "target": 0.3156,
+      "actual": 0.3156,
       "eligible": "convex-edges",
-      "area": 10.8082,
+      "area": 10.8086,
       "by": {
         "door_old": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 1.1437
+          "area": 1.207
         },
         "door_old_rest": {
           "target": 0.35,
@@ -98,12 +103,12 @@
         "crate_old": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 5.2624
+          "area": 5.5554
         },
         "block_old": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 1.5206
+          "area": 1.1647
         },
         "drum_old": {
           "target": 0.3,
@@ -116,18 +121,18 @@
       "target": 0.5,
       "actual": 0.5,
       "eligible": "touched",
-      "area": 0.0804
+      "area": 0.0828
     },
     "rust": {
-      "target": 0.2806,
-      "actual": 0.2806,
+      "target": 0.2786,
+      "actual": 0.2786,
       "eligible": "below-fasteners | fasteners | ground-near ; ground-near ; below-fasteners | fasteners ; convex-edges | fasteners",
-      "area": 1.7106,
+      "area": 1.6932,
       "by": {
         "door_old": {
           "target": 0.4,
           "actual": 0.4,
-          "area": 0.626
+          "area": 0.6151
         },
         "door_old_rest": {
           "target": 0.3,
@@ -137,7 +142,7 @@
         "block_old": {
           "target": 0.6,
           "actual": 0.6,
-          "area": 0.0368
+          "area": 0.0303
         },
         "drum_old": {
           "target": 0.15,
@@ -147,25 +152,25 @@
       }
     },
     "mud": {
-      "target": 0.4253,
-      "actual": 0.4253,
+      "target": 0.4252,
+      "actual": 0.4252,
       "eligible": "ground-near & side-facing",
-      "area": 3.4679,
+      "area": 3.4522,
       "by": {
         "door_old": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 0.5514
+          "area": 0.5277
         },
         "crate_old": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 1.6967
+          "area": 1.7035
         },
         "block_old": {
           "target": 0.4,
           "actual": 0.4,
-          "area": 0.7261
+          "area": 0.7273
         },
         "drum_old": {
           "target": 0.35,
@@ -211,29 +216,29 @@
       "target": 0.022,
       "actual": 0.0027,
       "eligible": "long-spans",
-      "area": 3.227
+      "area": 4.3438
     },
     "warp": {
       "target": 0.01,
-      "actual": 0.0023,
+      "actual": 0.0022,
       "eligible": "long-spans",
-      "area": 3.227
+      "area": 4.3438
     },
     "moss": {
-      "target": 0.3291,
-      "actual": 0.3291,
+      "target": 0.3292,
+      "actual": 0.3292,
       "eligible": "shaded & wet & !down-facing",
-      "area": 2.738,
+      "area": 2.7585,
       "by": {
         "crate_old": {
           "target": 0.35,
           "actual": 0.35,
-          "area": 2.1667
+          "area": 2.1858
         },
         "block_old": {
           "target": 0.25,
           "actual": 0.25,
-          "area": 0.5713
+          "area": 0.5727
         }
       }
     }

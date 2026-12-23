@@ -87,17 +87,26 @@ function hindLeg(lod: number): SculptEdit[] {
     {
       shape: 'ellipsoid',
       at: [-0.54, 0.122, 0.62],
-      size: [0.132, 0.076, 0.182],
+      size: [0.142, 0.088, 0.186],
       rotate: [0, -40, 0],
       blend: 0.07,
     },
     // Hamstrings: the back of the haunch, ischium down to below the stifle.
     {
       shape: 'ellipsoid',
-      at: [-0.7, 0.107, 0.66],
-      size: [0.114, 0.077, 0.172],
+      at: [-0.7, 0.107, 0.65],
+      size: [0.13, 0.088, 0.182],
       rotate: [0, 20, 0],
       blend: 0.07,
+    },
+    // The breeches: from the point of the buttock down the back of the thigh to the calf. Without them the
+    // haunch ended as a flap, with daylight under it.
+    {
+      shape: 'ellipsoid',
+      at: [-0.715, 0.112, 0.545],
+      size: [0.085, 0.066, 0.14],
+      rotate: [0, 14, 0],
+      blend: 0.09,
     },
     // Gastrocnemius: the calf behind the tibia, tapering into the Achilles tendon.
     {

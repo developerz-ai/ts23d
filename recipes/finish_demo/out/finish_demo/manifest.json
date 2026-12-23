@@ -18,8 +18,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    4803,
-    1446,
+    4986,
+    1500,
     300
   ],
   "drawCalls": [
@@ -59,7 +59,7 @@
     {
       "label": "pallet height",
       "spec": 0.144,
-      "measured": 0.1454,
+      "measured": 0.145,
       "source": "EN 13698-1"
     }
   ],
@@ -72,7 +72,7 @@
       "target": 0.25,
       "actual": 0.25,
       "eligible": "convex-edges",
-      "area": 11.7668,
+      "area": 11.6081,
       "by": {
         "pallet_wear": {
           "target": 0.25,
@@ -82,15 +82,15 @@
         "crate_wear": {
           "target": 0.25,
           "actual": 0.25,
-          "area": 7.4082
+          "area": 7.2495
         }
       }
     },
     "mud": {
-      "target": 0.2861,
-      "actual": 0.2861,
+      "target": 0.2892,
+      "actual": 0.2892,
       "eligible": "ground-near & side-facing ; ground-near",
-      "area": 4.5643,
+      "area": 4.1959,
       "by": {
         "pallet_wear": {
           "target": 0.4,
@@ -100,7 +100,7 @@
         "crate_wear": {
           "target": 0.25,
           "actual": 0.25,
-          "area": 2.8634
+          "area": 2.495
         },
         "cask_wear": {
           "target": 0.3,
@@ -110,10 +110,10 @@
       }
     },
     "dust": {
-      "target": 0.3425,
-      "actual": 0.3425,
+      "target": 0.3424,
+      "actual": 0.3424,
       "eligible": "up-facing",
-      "area": 3.0987,
+      "area": 3.0906,
       "by": {
         "pallet_wear": {
           "target": 0.3,
@@ -123,7 +123,7 @@
         "crate_wear": {
           "target": 0.4,
           "actual": 0.4,
-          "area": 1.0776
+          "area": 1.0695
         },
         "cask_wear": {
           "target": 0.4,

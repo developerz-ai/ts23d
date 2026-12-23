@@ -1,70 +1,74 @@
 {
   "asset": "dragon",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Raised wings, horned head on a long neck and a spaded tail are a western dragon from every view (hero.png, SIDE).",
+      "reason": "Raised wings, a horned head on a long neck and a spaded tail make a western dragon from every view (sheet.png).",
       "fixes": [
-        "lift the tail off the ground"
+        "lift the tail off the ground in one curve"
       ]
     },
     "proportions": {
       "score": 6,
-      "reason": "Deep chest and low stance carry the mass; the neck runs into the head with no jaw muscle, the forearms are as thick at the wrist as at the elbow and the wings are small for the body.",
+      "reason": "A deep chest and a low stance carry the mass. The neck runs into the head without cheek or jaw muscle, the forearm is as thick at the wrist as at the elbow, and the wings are small for the body (raking_detail.png, sheet.png TOP).",
       "fixes": [
-        "cheek and jaw muscle",
-        "wrists narrower than forearms"
+        "cheek and jaw muscle that widen the head behind the eye",
+        "narrower wrists",
+        "wings a fifth longer"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Pointed scales with a dark seam cover neck, chest, thighs and wing arms and grade from muzzle to chest (raking_detail.png); on the neck they line up into a regular net and every scale has the same gloss.",
+      "reason": "Scales with dark seams cover the body and grade from fine on the muzzle to large on the chest. On the neck they form a regular net with one gloss, and the Grounded metric misses because the feet are paler than the back (raking_detail.png).",
       "fixes": [
-        "vary scale size within a row",
-        "glossier crowns on the back"
+        "vary the size of the scales within a row",
+        "darker feet and belly"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Tendoned membranes, ringed horns, teeth and throat plates; where the rows of the foreleg meet those of the trunk a line of scales is cut through, and the thigh has a small swirl.",
+      "score": 6.8,
+      "reason": "The whole horn runs out into a clean point now, and only the snapped one ends in a stepped, hollow break (raking_detail.png). The eye has a lid and a slit pupil; ringed horns, teeth, throat plates and sinewy wing skins hold up. Behind the eye the cheek is flat.",
       "fixes": [
-        "a fold of skin at the armpit to hide the change of rows"
+        "a jaw muscle behind the eye",
+        "teeth of uneven length in the lower jaw"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Sooty nose, dusty feet, a snapped horn and torn hems; the healed scars are lost among the scales.",
+      "score": 6,
+      "reason": "The three pale, broken scales on the shoulder lie flat like torn paper, without thickness or shadow (hero.png). They are better than the old smooth slab, and the sooty nose, the dusty feet, the torn hems and the stepped break of the horn tell of fights.",
       "fixes": [
-        "one bold broken plate on the shoulder"
+        "lift the broken edge of each scale by a few millimetres and darken the skin under it",
+        "a healed tear in one wing"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the scales, twice as large, and the dark saddles on body and tail; spines are ember and the legs as dark as near. The forelegs are straight tubes with one hard corner at the shoulder and the tail tip is a wire.",
+      "score": 6.3,
+      "reason": "At LOD1 the tail ends in a pointed spade like the near one, though its stem is thinner and knotted (lods.png). The far teeth sit in their jaws now, but the snapped horn becomes a slanted, open tube, the small nose horn a square peg, and the feet are blocks without claws. Wings, head, scales and saddles hold.",
       "fixes": [
-        "round the far shoulder",
-        "a wider far tail tip"
+        "the near stem's girth for the tail at LOD1",
+        "cap the far snapped horn and bring the nose horn to a point",
+        "far feet with three claws each"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 149k / 28.0k / 4.0k; LOD0 fills its band.",
+      "reason": "No QA findings at 149,343 / 28,279 / 3,968 triangles; LOD0 fills its band.",
       "fixes": [
-        "coarser cells on the belly"
+        "coarser cells on the belly, finer ones round eye and horns"
       ]
     }
   },
   "renders": {
-    "hero.png": "329e9d48a7d401ee4ac5dab963b6eafd1036b1e4e71d3a41c39951a31f323303",
-    "sheet.png": "35361920eea096ffe96df1442d1f8b5195d7f77c4bb7988a32d27499a3c4e0a7",
-    "raking.png": "baf7754b10289ace90802f4b8a4d0d5a5ec51de499d0bbc71dc1e96a6685a8e6",
-    "raking_detail.png": "5e1e50ae92bd9f1169487fc71dd51b0cafc0da275ba7dd6e4cc60bdd9cff2e93",
-    "lods.png": "9ee220f4b9c1899cc24d9845cbae8200de392ad312281b5738f918da6013fc9e",
-    "silhouette.png": "accfa484deac62050088d05a85562e2ae95e510ef065310ce8c05868392394f1",
-    "value.png": "27ca4e7ecd83153235f73584682b4ec6cfa96a2933c45015afe3f6e278004adb",
-    "detail.png": "7e8c2cce936a61914939a09f9726d5972ae3bf6715a70514c16e1856fce22f88"
+    "hero.png": "a78eedc106aeb273c806a9a1b40a3df88c4658594f70814e5d99ffe64edfab00",
+    "sheet.png": "a4fb16d67590f299d8efcd8d71887ea7cf1993843ba0b226f0e4df2623d5153a",
+    "raking.png": "cf348828086e4675a29a1fcd68798c19761c1483c5f14ecb01361ae5a2d78ec2",
+    "raking_detail.png": "5636e2e461b0257a7e00d46ec4f4790f4392756e685c83aff90fc089e7d28a7d",
+    "lods.png": "30c5119fd3093c8682aa7d91ef3abb4174ce6e93852397d946d44fd35e35c056",
+    "silhouette.png": "af1eccdbeca09f29041e028a5fd5a40110704695ae1f72f3b49cee5cb99b56ae",
+    "value.png": "2bff521f2cb7ec07b994b28d8612e785d74fe0888a1de95903abb98960fdbaa0",
+    "detail.png": "dda0a5fada0d8988d5677dab274b9bf5cae6c1babd89203b5ad012ab10ebc262"
   },
   "metrics": {
     "silhouette": [
@@ -74,11 +78,11 @@
       },
       {
         "view": "side",
-        "iou": 0.911
+        "iou": 0.912
       },
       {
         "view": "3/4",
-        "iou": 0.895
+        "iou": 0.896
       }
     ],
     "focal": {
@@ -91,12 +95,12 @@
       "focalArea": 0,
       "top": [
         {
-          "part": "head",
-          "share": 0.239
+          "part": "body",
+          "share": 0.203
         },
         {
-          "part": "body",
-          "share": 0.173
+          "part": "head",
+          "share": 0.197
         },
         {
           "part": "jaw",
@@ -106,7 +110,7 @@
       "declared": []
     },
     "rest": {
-      "share": 0.382,
+      "share": 0.381,
       "spread": 0.652,
       "min": 0.25
     },
@@ -114,7 +118,7 @@
       "rise": -0.024,
       "bands": [
         0.265,
-        0.229,
+        0.23,
         0.233,
         0.213,
         0.25
@@ -122,8 +126,8 @@
     },
     "shape": {
       "acuteShare": 0.531,
-      "straightShare": 0.408,
-      "taper": 0.346,
+      "straightShare": 0.41,
+      "taper": 0.344,
       "shape": "aggressive"
     }
   }

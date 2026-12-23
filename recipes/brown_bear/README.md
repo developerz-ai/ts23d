@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>148k / 29.2k / 3.79k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
+| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>142k / 29.4k / 3.86k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
 <!-- /t3d:preview -->
 
 *Ursus arctos arctos*. The grey wolf's **ursid family member** (plan 101 slice 16):
@@ -69,12 +69,12 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   Plantigrade leg landmarks under the coat through `options.body` (`limb-marks.ts`, 0.85 × size):
   elbow point, broad wrist and carpal pad, patella, the heel and broad hock, five split toes, the shaft drawn in above the wrist and the heel.
 - The spec sets `cards: false`: the kind's even card coat spent 54 000 triangles and left the
-  flanks bare. `groom.ts` places every lock: a short undercoat (1 250 per m², up to 35 % denser on the feet, 24 mm wide), clumped
+  flanks bare. `groom.ts` places every lock: a short undercoat (3 700 per m², up to 35 % denser on the feet, 16 mm wide, one quad each: at a third as many of 24 mm the coat stood in tufts), clumped
   guard hair (400 per m², 38 mm wide) that is long on the back, breeches, belly fringe and the back of the forelegs (1.7 times over the flank, tested; once at 16 and 22 mm, with painted skin
   between; on short hair a card is split in two and rooted shallow, `wild-coat.ts`; close hair with brown among the black
   down to the feet, the long hair ending over a wandering edge, `wild-legs.ts`), a mane lying
   back over the hump (lift 0.36; the guard locks 0.25: stood further off, the topline bristled),
-  face fur (4 000 per m², 2.2 cm velvet on the muzzle to 5.2 cm on the crown: at 2 600 and 1.6 cm
+  face fur (5 600 per m², 2.2 cm velvet on the muzzle to 5.2 cm on the crown: at 2 600 and 1.6 cm
   the face read as smooth plastic; 6 000 took LOD0 to 120 k,
   tone 0.9 → 1.3) with bare nose, lips and eye rims, fuzzy ears, a ruff round the back of
   the skull. No lock may leave the dossier's box (0.36 m off the midline, 1.335 m high).

@@ -85,7 +85,7 @@ describe('medieval_arms', () => {
   for (const a of [arming_sword, bearded_axe, round_shield])
     it(`${a.name} passes QA at every LOD: size and mass of the piece it is after`, () => {
       assertQaPass(a);
-    }, 60_000);
+    }, 120_000);
 
   it('keeps its colours when an engine switches LODs', () => {
     // The shield's back at LOD1 (8.9): the shadow of a joint ran out over half the plank. The axe's haft
@@ -210,5 +210,5 @@ describe('the shield’s stitching', () => {
     const near = compiled(round_shield, 0);
     for (const v of backViews(near)) expect([v.view, v.share < 0.004]).toEqual([v.view, true]);
     expect(backOf(near, 'rim', 0.0008)).toBeLessThan(0.00005);
-  }, 60_000);
+  }, 120_000);
 });

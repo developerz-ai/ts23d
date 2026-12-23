@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft_seeding",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -40,15 +40,16 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "The far heads are one or two narrow clumps leaning off the stem, no longer one flat diamond, but still plain blades without spikelets.",
+      "score": 6.2,
+      "reason": "At LOD1 the heads fall apart into flat diamonds, some of them loose in the air beside their stalk, and at LOD2 they are plain blades (lods.png). Culms, tuft and colours hold; the outline misses the metric with 0.51 to 0.54.",
       "fixes": [
+        "join each LOD1 clump to its stalk with one corner",
         "a painted panicle in the strip for the far heads"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 1,612 / 228 / 34, one draw.",
+      "reason": "No QA findings at 1,612 / 228 / 40 triangles, one draw.",
       "fixes": [
         "fewer spikelets on the far side of each clump"
       ]
@@ -56,27 +57,27 @@
   },
   "renders": {
     "hero.png": "c930b468d3f9456810738c7a774d147ba5d905bb1e2373815de5d56c636b7b92",
-    "sheet.png": "fabc835e182893dfe50a78c87036096adab89285f1bc07002364b304454fc2d7",
-    "raking.png": "59671f679b79bb286fc1e7572e34b03a974b92978bcaf2928fd6be822c1e6f1f",
-    "raking_detail.png": "46a09a5913874685f7e319f51af0faadf8ea892b98b62933e7989b24eabf7ffc",
-    "lods.png": "eb7b8bf2a34e443a9fb3054d2752e884423d3fbd7ea13a7496c8f00502a428a3",
-    "silhouette.png": "01e26fa22f41547798c68f7a21d57dec82cb291ef680aee977f9665208baac16",
-    "value.png": "ba9cc28435b086c86375a9dc9c587be0bb4f723ab890afbd6e9ac575785710f6",
-    "detail.png": "a208a064255b61565214de7211edea90b750b783463ea0ac64de2e28a4ade042"
+    "sheet.png": "7d86402b045e1cc2d5e5abd18ee9592a4e8c2c4ef3210f086ace827c7b5d7845",
+    "raking.png": "036db1c4767a540a3a4ed2fde979fa6d71e18996c7623386aafeb087046027fd",
+    "raking_detail.png": "f98060e9fdd601d25ef1f4b903ec8cebee683e5813e48951a300527ec1d3a6d8",
+    "lods.png": "6bdc9d1881003a4c5764720b38a92d3ac9f777e521a7393b3fab1d425ef66ef4",
+    "silhouette.png": "808df5dc675095b68302684b188baf4f97001d60828aa9d7d9fd47b024a1f1de",
+    "value.png": "29f5bc3fb1abbb9977734ae1f1c2af320f2af8b860c4ffc8b73e1007edea6fe9",
+    "detail.png": "4882c480b3b1f1bffb0f0fa0c73f3ec50461a79a9d770f0c550089b833f3ef0a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.525
+        "iou": 0.53
       },
       {
         "view": "side",
-        "iou": 0.517
+        "iou": 0.514
       },
       {
         "view": "3/4",
-        "iou": 0.544
+        "iou": 0.539
       }
     ],
     "focal": {
@@ -101,8 +102,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.383,
-      "straightShare": 0.489,
+      "acuteShare": 0.624,
+      "straightShare": 0.424,
       "taper": 0.424,
       "shape": "aggressive"
     }

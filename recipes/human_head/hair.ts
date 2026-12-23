@@ -19,7 +19,7 @@ import {
   skullHairline,
   skullSideburn,
 } from '../_lib/face/hair-cards.ts';
-import { scalpLayers } from '../_lib/face/hair-scalp.ts';
+import { gathered, scalpLayers } from '../_lib/face/hair-scalp.ts';
 import { combedDown, withSideburn } from '../_lib/face/sideburn.ts';
 
 /** The torso (neck, trapezius) the hair and beard must stop short of. */
@@ -178,7 +178,9 @@ const comb = (p: Vec3, n: Vec3): Vec3 => {
   const top = clamp01(n[2]) * clamp01(1 - Math.abs(away) / 0.05);
   const base: Vec3 = [
     -(0.95 - 0.35 * t) * (1 - 0.6 * top),
-    Math.sign(away) * (0.12 * (1 - t) + 0.9 * top),
+    // (Easing through the parting, where hair falls to neither side: a hard switch, and as far
+    // sideways as back, left the crown bare between the two.)
+    (away / dmath.hypot(away, 0.007)) * (0.12 * (1 - t) + 0.4 * top),
     -0.1 - 0.8 * t - 0.35 * side,
   ];
   // Crown whorl: a clockwise swirl about the normal within ~4 cm of it.
@@ -204,23 +206,41 @@ const length = (p: Vec3): number => {
   return 0.05 + 0.06 * up;
 };
 
+/** The front third of the scalp (≤ 0): no lock from further up lies over it, so it takes more of its
+ *  own, or the cap shows between them as bare scalp. */
+const ahead: Field = (p) => SK.glabella[0] - 0.07 - p[0];
+/** There, and along the parting: the roots that are seen. */
+const bare: Field = (p) =>
+  Math.min(ahead(p), Math.max(Math.abs(p[1] - PART) - 0.015, SK.euryon[2] + 0.02 - p[2]));
+
 /** Card hairstyle for `cardHair` (recipes/_lib/face/hair-cards.ts) on the human bust `b` at
  *  `lod`. LOD1 (D586): the locks lie on the shell (`hugStyle`: flat, three segments to bend round
  *  the skull), more of them for the ones it drops. The far LOD has no cards: the shell and the
  *  paint carry its hair and beard (a few wide cards stood off it as wire). */
 export function humanCardHair(b: BustRecipe, lod: number): CardHairStyle {
   const style = nearHair(b, lod);
-  if (lod === 0) return style;
+  if (lod === 0)
+    return {
+      ...style,
+      bare,
+      layers: style.layers.flatMap((l) => {
+        if (l.name !== 'hair_base' && l.name !== 'hair_mid') return [l];
+        // (Flat: a folded lock has no point at its root, and here the roots are seen.)
+        const [front, rest] = gathered(l, ahead, 2.2, 1);
+        return [{ ...front, fold: 0 }, rest];
+      }),
+    };
   // (No moustache: at this width all but one of its cards cross the lips, and that one was a scribble
   // beside the nose. The painted lip and the beard's mass carry it.)
   const keep = ['hair_base', 'hair_mid', 'hair_top', 'beard'];
   const locks = hugStyle(style, { keep, density: 2.8, segments: 6 });
-  const edge = hugStyle(style, {
-    keep: ['hair_edge', 'hair_burn'],
-    density: 1.2,
-    length: 1.4,
-  });
-  return { ...locks, layers: [...locks.layers, ...edge.layers] };
+  // (The hairline's locks alone cover the first two centimetres: seventeen left them bare.)
+  const edge = hugStyle(style, { keep: ['hair_edge'], density: 2.8, width: 1.3, length: 1.4 });
+  const sides = hugStyle(style, { keep: ['hair_burn'], density: 1.2, length: 1.4 });
+  const layers = locks.layers.flatMap((l) =>
+    l.name === 'hair_base' ? gathered(l, ahead, 3, 0.95) : [l],
+  );
+  return { ...locks, bare, layers: [...layers, ...edge.layers, ...sides.layers] };
 }
 
 function nearHair(b: BustRecipe, lod: number): CardHairStyle {
@@ -229,7 +249,7 @@ function nearHair(b: BustRecipe, lod: number): CardHairStyle {
   const warm: Vec3 = [1.08, 1.0, 0.86];
   const [front, back] = [SK.tragion[0] + 0.02, SK.tragion[0]];
   // (LOD1's cards are twice as wide and bend in half as many places: their chords stand higher.)
-  const off = lod === 0 ? 0.012 : 0.022;
+  const off = lod === 0 ? 0.012 : 0.0145;
   return {
     field: skin,
     bounds: box,

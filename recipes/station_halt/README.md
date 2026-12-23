@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.3k / 6.01k / 546 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
+| [**▶ station_halt** in 3D](https://developerz-ai.github.io/ts23d/station_halt/)<br>11.4k / 6.1k / 546 triangles | [![station_halt beauty render](out/station_halt/hero.png)](out/station_halt/hero.png) | [![station_halt contact sheet](out/station_halt/sheet.png)](out/station_halt/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -58,7 +58,7 @@ benches against the wall, oil/gas lamps and a black running-in name board.
   **estimate** from the photos. Sills are one plain dressed stone each. A stone lintel box with stretched
   block joints stood there before.
 - Poster boards: six framed boards, two on each gable and two on the road side, each with two faded
-  pictorial posters (invented, no lettering).
+  resort posters: a sail, a pine, a mountain or a mill on its land, blocks where the words were (invented).
 - Canopy (`canopy.ts`): corrugated sheets with the ribs down the fall and a band of patent glazing
   against the wall with cream bars, a lead flashing and a roll between the two, as in the
   along-the-platform photo; the glazing is a part of its own that exports as glass
@@ -69,7 +69,7 @@ benches against the wall, oil/gas lamps and a black running-in name board.
 - Lettering: heavy white sans capitals on the running-in board; `station_board_name` rasterises the
   same letters for the far board, so both LODs carry one face.
 - Wear: rising damp above the blue plinth and damp stains under every front sill (LOD0), soot
-  under the eaves; the canopy soffit and valance sooted toward the track edge, its top only streaked; lichen and a
+  under the eaves; the canopy soffit and valance sooted toward the track edge, its top streaked where sheets have lost their zinc and rust (`wear.test.ts`); lichen and a
   trodden band on the platform, a dark dirt band fading in from behind the coping (LOD0/1);
   coping in 0.9 m slabs with 12 mm joints, each its own tone (LOD0); rise-and-fall gutter
   brackets; valance fret kept at LOD1.

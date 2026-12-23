@@ -23,14 +23,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    85802,
+    87226,
     17690,
-    1032
+    1072
   ],
   "trianglesCompiled": [
-    85804,
+    87228,
     17690,
-    1032
+    1072
   ],
   "drawCalls": [
     28,

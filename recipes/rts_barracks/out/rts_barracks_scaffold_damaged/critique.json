@@ -1,12 +1,13 @@
 {
   "asset": "rts_barracks_scaffold_damaged",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
-      "score": 8,
-      "reason": "The torn deck, leaning poles and the notch in the wall break the tidy scaffold outline.",
+      "score": 7.5,
+      "reason": "From the side the far outline misses the metric with 0.84, because the hanging deck and the leaning poles are gone there. Near, the torn deck, the poles and the notch in the wall break the tidy outline of the scaffold.",
       "fixes": [
+        "keep the hanging deck and one leaning pole far off",
         "let one bay sag"
       ]
     },
@@ -40,28 +41,29 @@
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps notch, decks and rim but shows the scaffold almost intact: hanging deck and leaning poles are dropped.",
+      "reason": "LOD2 shows the scaffold almost intact: hanging deck and leaning poles are dropped. At LOD1 the deck is a blank, pale slab and the stone courses are gone; notch, decks and rim hold (lods.png).",
       "fixes": [
-        "keep the hanging deck as one far slab"
+        "keep the hanging deck as one far slab",
+        "board joints on the deck at LOD1"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 19.9k / 3.8k / 788, inside the building band.",
+      "reason": "No QA findings at 19,947 / 3,748 / 788 triangles, inside the band for a building.",
       "fixes": [
         "a splintered board at the foot of the breach"
       ]
     }
   },
   "renders": {
-    "hero.png": "ac6c1e0c9ce6b059ab36c758bad81f45e402705b05d3014502da5922eaec3cf2",
-    "sheet.png": "6a5b76ec13746f3e62d66da639d27c33bdd9ffc47c1ecdaa2d0bfd2c97c1ffa7",
-    "raking.png": "5a7a50e36ac84c37676a7b9fc1c548285ec1ac2c7ba7c5c02dde49a674cedb40",
-    "raking_detail.png": "3fda2221c37a291efcb8053ce40a0189d2f051f2e22675b02bd20bbbe60ca914",
-    "lods.png": "e629db13345315d9ad9aacfe7292ae975e561b812dc04bec1fd12cecdb65e24e",
+    "hero.png": "a932b3be1e66df8471849ad9bdad587bda617b3c95e67020b8702dd4062e8859",
+    "sheet.png": "e9745c53c9194875997c23b7fa6ee26ee6e48ca389f9bc92bdaed137ea6e8eeb",
+    "raking.png": "50e15ad9ddd0e3c9b71561a12f9971a5a94d4672a1a2a80c44597b14601229fa",
+    "raking_detail.png": "844ae4b6afa11c57ee48dab08ab46386f03e7359f850ff4234f723e4ddcd768a",
+    "lods.png": "eb56aa48d5ff1c9df2d13c6b6903ae975903be17b62a48475495aeb17f69b582",
     "silhouette.png": "34da5c5f4ca81dd6e9aab7ab9c8ec84d43734c5ff430a057d59b5a93e91d9d0e",
-    "value.png": "5260bfc740e43e284b342c95bed46062b5cada61986f4f513366cb4348cf45ed",
-    "detail.png": "d0bddff61aca1c8487337e477f1dbcc1f3962c09c9144ddef38906de26ab2836"
+    "value.png": "c895cbf72fc7c3e00f6e2c56261cec13955b4fa2c89ab237ed128eec7c3154cd",
+    "detail.png": "4c77f119fbd4498fbd891b9f40b4bf071a53502625ba2a61f9c0f078ec70e632"
   },
   "metrics": {
     "silhouette": [
@@ -82,22 +84,22 @@
       "peakPart": "scaffold_decks",
       "peak": [
         595,
-        158
+        156
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "scaffold_decks",
-          "share": 0.374
+          "share": 0.379
         },
         {
           "part": "apron",
-          "share": 0.196
+          "share": 0.191
         },
         {
           "part": "scaffold",
-          "share": 0.133
+          "share": 0.139
         }
       ],
       "declared": []

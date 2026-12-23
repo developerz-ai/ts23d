@@ -3,6 +3,7 @@
 
 import {
   box,
+  dmath,
   extrudeSvg,
   hex,
   type Lod,
@@ -14,12 +15,15 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { compact } from '../_lib/face/compact.ts';
+import { asBoard } from '../_lib/wood/long-boards.ts';
 import { AMPHORA, CAR_FRONT, CAR_SIDE, CAR_TOP, GEAR } from './drawings.ts';
 
 export const PLINTH: Vec3 = [0.5, 1.9, 0.2];
 /** Y of the three exhibits along the board. */
 export const AT = { gear: -0.6, amphora: 0, car: 0.56 } as const;
 const WALNUT = hex('#5a3d2a');
+/** The same on the pale long boards, which bring no brown of their own. */
+const WALNUT_BARE = hex('#5c3a26');
 const SCUFF = hex('#a07a55');
 /** Pale maple: the stringing round the top and the inlaid drawings. */
 const MAPLE = hex('#d8c29a');
@@ -34,20 +38,26 @@ export function plinth(lod: number): Mesh {
     box({ size: PLINTH, color: WALNUT, strip: 'oak', bevel: lod < 2 ? 0.006 : 0 }),
   ];
   const m = 0.012; // stay inside the 6 mm bevel
-  // Its veneers, 0.5 mm over the box: the box's own faces drew the oak band's plank joints and pale
-  // edge rows. U runs along the grain a metre into the strip; V keeps to the band's middle half.
-  const veneer = (origin: Vec3, u: Vec3, v: Vec3, uOffset: number): void => {
-    const across = Math.max(Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
-    const strip = { color: WALNUT, strip: 'oak', uOffset } as const;
-    out.push(tiled({ origin, u, v, ...strip, vMetres: 2 * across, vOffset: across / 2 }));
+  // Its veneers, 0.5 mm over the box: the box's own faces drew the oak band's plank joints and pale edge
+  // rows. Each is a leaf cut in one length, three of them side by side on the top.
+  let leaf = 0;
+  const veneer = (origin: Vec3, u: Vec3, v: Vec3): void => {
+    const [long, wide] = [u, v].map((a) => dmath.norm(a)) as [number, number];
+    const part = (a: Vec3, from: Vec3, by: number): number =>
+      ((a[0] - from[0]) * v[0] + (a[1] - from[1]) * v[1] + (a[2] - from[2]) * v[2]) / (by * by);
+    const run = (a: Vec3): number =>
+      ((a[0] - origin[0]) * u[0] + (a[1] - origin[1]) * u[1] + (a[2] - origin[2]) * u[2]) / long;
+    const flat = tiled({ origin, u, v, color: WALNUT_BARE, strip: 'oak', vMetres: 2 * wide });
+    out.push(asBoard(flat, leaf++, wide, (p) => [run(p), part(p, origin, wide)]));
   };
   const [x, y] = [L / 2 - m, W / 2 - m];
   const up: Vec3 = [0, 0, H - 2 * m];
-  veneer([x, -y, H + 0.0005], [0, 2 * y, 0], [-2 * x, 0, 0], 1);
-  veneer([L / 2 + 0.0005, -y, m], [0, 2 * y, 0], up, 1.3);
-  veneer([-L / 2 - 0.0005, y, m], [0, -2 * y, 0], up, 1.7);
-  veneer([x, y + m + 0.0005, m], [-2 * x, 0, 0], up, 2.1);
-  veneer([-x, -y - m - 0.0005, m], [2 * x, 0, 0], up, 2.6);
+  for (const k of [0, 1, 2])
+    veneer([x - (2 * x * k) / 3, -y, H + 0.0005], [0, 2 * y, 0], [(-2 * x) / 3, 0, 0]);
+  veneer([L / 2 + 0.0005, -y, m], [0, 2 * y, 0], up);
+  veneer([-L / 2 - 0.0005, y, m], [0, -2 * y, 0], up);
+  veneer([x, y + m + 0.0005, m], [-2 * x, 0, 0], up);
+  veneer([-x, -y - m - 0.0005, m], [2 * x, 0, 0], up);
   // Maple stringing 8 mm wide, 3 cm in from every edge: a closed inlay border on all four sides.
   const s = 0.03;
   for (const [cx, cy, sx, sy] of [

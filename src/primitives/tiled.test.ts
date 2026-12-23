@@ -46,6 +46,21 @@ describe('tiled', () => {
     expect(triangleCount(wall({ vMetres: 2, vOffset: 0.5 }))).toBe(4);
   });
 
+  it('even: enlarges the pattern along U as much as vMetres does along V', () => {
+    const span = (m: Mesh): number => {
+      const us = Array.from(m.uvs).filter((_, i) => i % 2 === 0);
+      return Math.max(...us) - Math.min(...us);
+    };
+    const k = 3 / stripVMetres('brick');
+    // As it was: the band seven times as tall, its bricks no longer than before. Planks.
+    expect(span(wall({ vMetres: 3 }))).toBeCloseTo(span(wall()), 5);
+    expect(span(wall({ vMetres: 3, even: true }))).toBeCloseTo(span(wall()) / k, 5);
+    expect(wall({ even: true }).uvs).toEqual(wall().uvs);
+    // The offset is in metres of the wall still: a course runs on round the corner.
+    const [a, b] = [wall({ vMetres: 3, even: true }), wall({ vMetres: 3, even: true, uOffset: 4 })];
+    expect((b.uvs[0] ?? 0) - (a.uvs[0] ?? 0)).toBeCloseTo(span(a), 5);
+  });
+
   it('faces u × v with CCW winding (+X here)', () => {
     const m = wall();
     for (let i = 0; i < m.normals.length; i += 3) expect(m.normals[i]).toBeCloseTo(1, 6);

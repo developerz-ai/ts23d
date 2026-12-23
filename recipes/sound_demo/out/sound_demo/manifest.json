@@ -23,9 +23,14 @@
     ]
   },
   "triangles": [
-    7558,
-    2706,
-    834
+    7818,
+    2986,
+    846
+  ],
+  "trianglesCompiled": [
+    7822,
+    2990,
+    846
   ],
   "drawCalls": [
     5,
@@ -101,14 +106,20 @@
   ],
   "real": {
     "length": 1.2,
-    "width": 3.4,
-    "height": 1.77
+    "width": 3.6,
+    "height": 2.17
   },
   "measures": [
     {
       "label": "bell mouth diameter",
       "spec": 0.3,
       "measured": 0.3,
+      "source": "README"
+    },
+    {
+      "label": "door leaf height",
+      "spec": 1.994,
+      "measured": 1.994,
       "source": "README"
     },
     {
@@ -129,12 +140,12 @@
       "target": 0.2,
       "actual": 0.2,
       "eligible": "convex-edges",
-      "area": 10.0744,
+      "area": 10.3937,
       "by": {
         "door_frame_wear": {
           "target": 0.2,
           "actual": 0.2,
-          "area": 1.5658
+          "area": 1.8851
         },
         "belfry_wear": {
           "target": 0.2,
@@ -188,7 +199,7 @@
       "target": 0.3,
       "actual": 0.3,
       "eligible": "ground-near & side-facing",
-      "area": 2.9288
+      "area": 2.5928
     }
   },
   "qa": {

@@ -1,7 +1,7 @@
 // The sliding door's stops: the same block at both ends of the track, clear of the door's travel.
 // The wheels: flanges face outwards on both rails (the right ones were drawn from the inside).
 import { describe, expect, test } from 'bun:test';
-import { dmath, massProperties } from '@developerz.ai/ts23d';
+import { dmath, massProperties, stripRect } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { backOf, backsSeen } from '../_lib/backs.ts';
 import { boxcar, boxcar_nw, DOOR_SLIDE, DOOR_STOPS } from './boxcar.ts';
@@ -31,6 +31,27 @@ describe('boxcar sides', () => {
           `${Math.sign(letters?.positions[i] ?? 0)}:${Math.sign(letters?.positions[i + 1] ?? 0)}`,
         );
       expect(quarters.size).toBe(4);
+    }
+  });
+});
+
+describe('boxcar wheels', () => {
+  // The rail polishes the tread; the discs beside it stay dark. All of it was one dull brown.
+  test.each([0, 1] as const)('LOD%i: every tread is bright, no disc is', (lod) => {
+    const wheels = compiled(boxcar, lod).parts.filter((p) => /_wheel_[lr]$/.test(p.name));
+    expect(wheels).toHaveLength(8);
+    for (const { mesh } of wheels) {
+      if (!mesh) throw new Error('wheel');
+      const bright = stripRect('aluminium');
+      let rolled = 0;
+      for (let t = 0; t < mesh.indices.length; t += 3) {
+        const ids = [0, 1, 2].map((k) => mesh.indices[t + k] ?? 0);
+        const onRail = Math.abs(mesh.normals[(ids[0] ?? 0) * 3 + 1] ?? 0) < 0.5;
+        const v = ids.reduce((sum, i) => sum + (mesh.uvs[i * 2 + 1] ?? 0), 0) / 3;
+        expect(v > bright.v0 && v < bright.v1).toBe(onRail);
+        if (onRail) rolled++;
+      }
+      expect(rolled).toBeGreaterThan(20);
     }
   });
 });
@@ -130,11 +151,12 @@ describe('the far boxcar', () => {
       for (const { mesh } of wheels) {
         const faces = [...(mesh?.normals ?? [])].filter((_n, i) => i % 3 === 1);
         expect([Math.min(...faces), Math.max(...faces)]).toEqual([-1, 1]);
-        // The discs and the tread are one hexagon: turned against each other they were a star.
+        // The discs and the tread are one octagon: turned against each other they were a star, and
+        // with six sides the car stood on nuts.
         const corners = new Set<string>();
         for (let i = 0; i < (mesh?.positions.length ?? 0); i += 3)
           corners.add([0, 2].map((k) => ((mesh?.positions[i + k] ?? 0) + 1).toFixed(3)).join());
-        expect(corners.size).toBe(6);
+        expect(corners.size).toBe(8);
       }
     },
   );

@@ -99,6 +99,7 @@ export {
   type ExternalSheet,
   provideSheetPngs,
   SHEET_MAPS,
+  SHEET_PREFIX,
   type SheetBinding,
   type SheetMap,
   sheetFileName,

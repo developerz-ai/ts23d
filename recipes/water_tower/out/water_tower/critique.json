@@ -5,56 +5,117 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Six-sided roof with finial, hooped tub, X-braced trestle, goose-neck spout and ladder: reads from every side.",
+      "reason": "Six-sided roof with its finial, wide hooped tub, braced legs on blocks, raised spout and ladder: a railway water tank from every view. The far outline keeps 0.97 or more.",
       "fixes": [
-        "larger hoop lugs so the tub edge is not smooth"
+        "thicker lugs, so that the hoops break the edge of the tub"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "NRHP sizes within tolerance; the 10 ft core reads thick but is what the nomination records, and roof rise and hoop count are still photo estimates.",
+      "score": 7.6,
+      "reason": "Tub, roof and legs sit well together, and the ladder now runs outside the eave and up over the roof edge to the hatch. The boarded core is nearly half as wide as the tub and makes the lower half heavy (sheet.png SIDE).",
       "fixes": [
-        "fix the roof rise from the HABS drawing"
+        "a slimmer core, about a third of the tub's width"
       ]
     },
     "materials": {
-      "score": 7.5,
-      "reason": "Full-length staves with dark seams and long grain, laid shingle courses, silvered fir and black hoops, close to the Beaumont photo beside it. The spout keeps a coarse woven grain.",
+      "score": 7,
+      "reason": "Warm staves, grey posts, shingles and black hoops are told apart at once. Up close the joints of the staves are soft painted stripes, and the spout has a coarse grain along it that reads as dark wood, not iron (raking_detail.png).",
       "fixes": [
-        "plain sheet iron on the spout"
+        "sharp, dark joints between the staves",
+        "a plain sheet-iron strip with seams on the spout"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Shingle butts cast lines, hoops with lugs, float gauge, strap plates, bolts, chain; post and brace ends are plain cuts.",
+      "reason": "Shingle courses, hoop lugs, strap plates, brace bolts, float gauge and pulley are modelled. The chain of the spout is a solid stick up close, and the posts end in plain cuts.",
       "fixes": [
-        "splits and checks on the big posts"
+        "open links for the spout chain",
+        "splits in the ends of the big posts"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Dark runs from the eave and the hoops, soaked chime, moss on the shaded roof, spill on the track-side posts.",
+      "reason": "Dark runs come down from the eave between the hoops, and the bottom of the tub is green with damp. Posts, blocks and roof have aged evenly, and nothing marks the place where locomotives took water.",
       "fixes": [
-        "silvering on the sun side of the tub"
+        "wet stains under the spout and on the blocks beside it",
+        "silvered staves on the sunny side"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Roof courses, tub colour, hoops and braces hold; the far tub is sixteen-sided and has three hoops for eight.",
+      "score": 6.9,
+      "reason": "Shape, posts and braces hold, four hoops and a small finial stay at LOD2. The ladder that stands above the roof edge at LOD1 is gone at LOD2, the spout loses its lip and gets coarse dark blotches (lods.png).",
       "fixes": [
-        "keep five hoops at LOD2"
+        "the ladder as two thin rails at LOD2",
+        "a plain dark strip and a wider last ring on the far spout"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 7.1k / 3.0k / 610 in a 20k class, 2 draws.",
+      "reason": "No QA findings at 7,796 / 3,344 / 618 triangles for a building-sized prop.",
       "fixes": [
-        "trade tank rows for stave edges"
+        "leave out the undersides of the shingle courses"
       ]
     }
   },
   "renders": {
-    "hero.png": "5012260ddc607cc53cefeb65700b58f7df32796182c74289013624f06fde77ae",
-    "sheet.png": "33c51726b226626f6ad44cf707f44a9ed5bf3f524dae55b0f1fc11f3ef18dc14"
+    "hero.png": "fa56b73f92ef1aea6dd47583aba5ca3fcd2c6b0dac1942b68afec76676953463",
+    "sheet.png": "16a232073ffb850f5e216f5474456fcad0321d93b8079ce132d19c9d37b6a8a4",
+    "raking.png": "0e64ad288fab9bc29af1461adf91d1f65bf27a6c2b0189fc7db5ca6d976cc0c7",
+    "raking_detail.png": "91af9651348b7f09df421144d9f0037c26ed0d985e1c4f870ef0e16ff2ed26c4",
+    "lods.png": "5f6af3653d69c5bbd2ea6d71cffa65429294f004a5cc53c9036e2d338223375e",
+    "silhouette.png": "d251113fc264b06ba76326ae213c08f4074184ecf58bef86fd2698f02cdd3179",
+    "value.png": "0bdcea885955a134cbb4943d3938c27342a7d972bca2b9c92e0cbd059f6916d1",
+    "detail.png": "4a7cd84c013d835a0ce70dbfd242c602de7a3f6fd2945f1a8b75bfa3637e6c75"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.972
+      },
+      {
+        "view": "side",
+        "iou": 0.96
+      },
+      {
+        "view": "3/4",
+        "iou": 0.952
+      }
+    ],
+    "focal": {
+      "peakPart": "float_gauge",
+      "peak": [
+        368,
+        191
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "float_gauge",
+          "share": 0.341
+        },
+        {
+          "part": "trestle",
+          "share": 0.296
+        },
+        {
+          "part": "tank",
+          "share": 0.252
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.391,
+      "spread": 0.708,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.265,
+      "straightShare": 0.752,
+      "taper": -0.004,
+      "shape": "stable"
+    }
   }
 }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { commandOf, notesIn, STEPS, selectSteps, wayOut } from './verify.ts';
+import { commandOf, notesIn, STEPS, selectSteps, shardOf, wayOut } from './verify.ts';
 
 const VERIFY = resolve(import.meta.dir, 'verify.ts');
 
@@ -64,10 +64,12 @@ it('refuses to run without an install: bunx would lint with an unrelated npm pac
 
 it('--changed narrows the test step and nothing else', () => {
   for (const s of STEPS)
-    expect(commandOf(s, true)).toEqual(
+    expect(commandOf(s, { changed: true })).toEqual(
       s.name === 'test' ? [...s.cmd, '--changed=main'] : [...s.cmd],
     );
-  expect(STEPS.every((s) => !commandOf(s, false).includes('--changed=main'))).toBe(true);
+  expect(STEPS.every((s) => !commandOf(s, { changed: false }).includes('--changed=main'))).toBe(
+    true,
+  );
 });
 
 it('a red gate names the way out: what repairs it by itself, and a re-run with the same flags', () => {
@@ -108,4 +110,16 @@ it('lint in the gate prints what fails it, not the warnings that do not', async 
 
 it('a green step’s notes are shown, its chatter is not', () => {
   expect(notesIn('$ bun x\n! 10 over budget\n  details\n✔ done\n')).toBe('! 10 over budget');
+});
+
+it('--shard runs one part of the tests, and a part that does not exist is no green run', () => {
+  const test = STEPS.filter((s) => s.name === 'test');
+  expect(test.map((s) => commandOf(s, { changed: false, shard: '2/2' }).at(-1))).toEqual([
+    '--shard=2/2',
+  ]);
+  expect(shardOf(['--only', 'test'])).toEqual({});
+  expect(shardOf(['--shard', '1/2'])).toEqual({ shard: '1/2' });
+  for (const bad of ['0/2', '3/2', '1', '', '--json', '1/0'])
+    expect(shardOf(['--shard', bad])).toHaveProperty('error');
+  expect(shardOf(['--shard'])).toHaveProperty('error');
 });

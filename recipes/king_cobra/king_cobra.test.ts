@@ -18,8 +18,21 @@ import { posedMesh } from '../../src/render/pose-strip.ts';
 import { mixRgb, norm } from '../_lib/body-plan-kit.ts';
 import { REAR, rearHinge } from './clips.ts';
 import { IDLE_GROUND, jointArcs } from './ground.ts';
+import { headMesh } from './head.ts';
 import { CLIPS, king_cobra, PLAN, RIG } from './king_cobra.ts';
-import { DUST, dustAt, dusted, marked, SCAR_AT, SHED_AT, scarAt, shedAt } from './material.ts';
+import {
+  DUST,
+  dustAt,
+  dusted,
+  marked,
+  SCAR_AT,
+  SHED_AT,
+  scarAt,
+  shedAt,
+  WOUND,
+  WOUND_TINT,
+  woundAt,
+} from './material.ts';
 import {
   bellyHalf,
   COIL_TOP,
@@ -41,6 +54,7 @@ import {
   scaleSheet,
   scutes,
   trunkMesh,
+  ventralColour,
 } from './surface.ts';
 
 const sk = { bones: PLAN.bones };
@@ -264,7 +278,7 @@ describe('sourced proportions', () => {
     expect(low).toBeGreaterThan(-0.004);
     expect(low).toBeLessThan(0.006);
     // (The first to ask for the near body.)
-  }, 60_000);
+  }, 120_000);
   it('faces the belly forward on the raised neck, the back up on the ground', () => {
     expect(frameAt(0.5).d[2]).toBeLessThan(0.3);
     expect(frameAt(2.5).d[2]).toBeGreaterThan(0.95);
@@ -290,6 +304,52 @@ describe('surface', () => {
     const us = new Set<number>();
     for (let i = 0; i < 300; i += 2) us.add(Math.round((m.uvs[i] ?? 0) * 100));
     expect(us.size).toBeGreaterThan(1);
+  });
+  it('shows one healed scar on the front of the raised body, slanting over ten plates', () => {
+    // Failure first: grey smears, one row to a plate, stood on the throat like a barcode.
+    const middle = (s: number): number => {
+      let [sum, n] = [0, 0];
+      for (let x = -1; x <= 1; x += 0.01)
+        if (woundAt(s, x) !== null) {
+          sum += x;
+          n++;
+        }
+      // One narrow stretch of a plate, not its whole width.
+      expect(n * 0.01).toBeWithin(0.05, 0.35);
+      return sum / n;
+    };
+    const { from, to } = WOUND;
+    const at = [0.15, 0.4, 0.65, 0.85].map((k) => middle(from + k * (to - from)));
+    for (let i = 1; i < at.length; i++)
+      expect((at[i] ?? 0) - (at[i - 1] ?? 0)).toBeGreaterThan(0.08);
+    expect(woundAt(from - 0.01, 0)).toBeNull();
+    expect((to - from) / 0.0138).toBeGreaterThan(9);
+    // Paler than the plate, not greyer.
+    expect(WOUND_TINT[0][0]).toBeGreaterThan(1.3 * WOUND_TINT[0][2]);
+  });
+  it('tucks the head in under the first scales', () => {
+    // Failure first: head and body ended level, with a dashed line of background between them.
+    const ends = headMesh(0);
+    const s = HEAD.length + 0.03;
+    let proud = -1;
+    for (let v = 0; v < ends.positions.length / 3; v++) {
+      const p: Vec3 = [0, 1, 2].map((c) => ends.positions[v * 3 + c] ?? 0) as [
+        number,
+        number,
+        number,
+      ];
+      const f = frameAt(s);
+      const along = (p[0] - f.p[0]) * f.t[0] + (p[1] - f.p[1]) * f.t[1] + (p[2] - f.p[2]) * f.t[2];
+      if (Math.abs(along) > 1e-4) continue;
+      const a = dmath.atan2(
+        (p[0] - f.p[0]) * f.side[0] + (p[1] - f.p[1]) * f.side[1] + (p[2] - f.p[2]) * f.side[2],
+        (p[0] - f.p[0]) * f.d[0] + (p[1] - f.p[1]) * f.d[1] + (p[2] - f.p[2]) * f.d[2],
+      );
+      const q = surfacePoint(s, a);
+      const r = (x: Vec3): number => dmath.hypot(x[0] - f.p[0], x[1] - f.p[1], x[2] - f.p[2]);
+      proud = Math.max(proud, r(p) - r(q));
+    }
+    expect(proud).toBeWithin(-0.01, -0.0008);
   });
   it('carries its story: a pre-shed patch and a healed scar', () => {
     let [shed, scar] = [0, 0];
@@ -397,6 +457,30 @@ describe('colour across LODs', () => {
 });
 
 describe('detail by LOD', () => {
+  it('keeps the net of the scales and the plates of the belly at LOD1', () => {
+    // Failure first: the middle snake was one smooth colour from ring to ring, a hose.
+    const m = body(1);
+    let [net, across] = [0, 0];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const g = [0, 1, 2].map((k) => m.colors[(m.indices[t + k] ?? 0) * 3 + 1] ?? 0);
+      const [low, high] = [Math.min(...g), Math.max(...g)];
+      if (high > 1.35 * low) net++;
+      // Dark lines that cross: two dark corners to a light one, never one dark to two light.
+      if (high > 1.8 * low) across += g.filter((x) => x < (low + high) / 2).length === 2 ? 1 : -1;
+    }
+    expect(net / (m.indices.length / 3)).toBeGreaterThan(0.6);
+    expect(across).toBeGreaterThan(1000);
+  });
+
+  it('narrows the cream of the belly to a tongue where the neck lies down on the pile', () => {
+    // Failure first: as wide as ever, it was cut off square on the turn it lies on.
+    const light = (s: number, across: number): number => ventralColour(s, across)[1];
+    expect(light(0.55, 0.8)).toBeGreaterThan(0.9 * light(0.55, 0));
+    expect(light(0.75, 0.7)).toBeLessThan(0.6 * light(0.75, 0));
+    expect(light(0.85, 0.9)).toBeLessThan(0.6 * light(0.85, 0));
+    expect(light(0.93, 0.4)).toBeLessThan(0.6 * light(0.8, 0));
+  });
+
   it('emits scales up close only and stays a few hundred triangles far away', () => {
     expect(triangleCount(body(0))).toBeGreaterThan(30_000);
     expect(triangleCount(body(2))).toBeLessThan(900);

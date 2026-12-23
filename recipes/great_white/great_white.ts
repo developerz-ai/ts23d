@@ -46,7 +46,7 @@ import {
 } from './fins.ts';
 import { lowerJawFull, upperJaw } from './jaws.ts';
 import { followJaw, HINGE_Z, jawEdgeZ, skinShare } from './mouth-skin.ts';
-import { scars } from './skin-detail.ts';
+import { farGills, scars } from './skin-detail.ts';
 import { eyeMesh, faceDetail, smallFins, trunkMesh } from './trunk.ts';
 
 const LINKS = 16;
@@ -239,7 +239,9 @@ export const great_white = defineAsset({
             skinTo(eyeMesh(1, lod), PLAN, head, 0.03),
             skinTo(eyeMesh(-1, lod), PLAN, head, 0.03),
             ...faceDetail(lod, ctx.rng).map((m) => skinTo(m, PLAN, head, 0.03)),
-            ...(lod === 0 ? scars(ctx.rng).map((m) => skinTo(m, PLAN, spine, BLEND)) : []),
+            ...(lod === 0 ? scars(ctx.rng) : lod === 2 ? farGills() : []).map((m) =>
+              skinTo(m, PLAN, spine, BLEND),
+            ),
             ...smallFins(lod).map((m) => skinTo(m, PLAN, spine, BLEND)),
           ]),
           PLAN,

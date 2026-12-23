@@ -21,8 +21,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    140236,
-    13994,
+    141644,
+    17330,
     3572
   ],
   "drawCalls": [
@@ -646,7 +646,7 @@
       "name": "reach_6",
       "seconds": 2.4,
       "loop": false,
-      "speed": 0.0101
+      "speed": 0.0092
     },
     {
       "name": "reach_7",
@@ -694,8 +694,8 @@
     },
     {
       "bone": "head_0",
-      "radius": 0.087897,
-      "height": 0.059241,
+      "radius": 0.087884,
+      "height": 0.059253,
       "coverage": 0.991
     },
     {
@@ -1024,7 +1024,7 @@
     },
     {
       "bone": "arm_5_0",
-      "radius": 0.069529,
+      "radius": 0.069505,
       "height": 0,
       "coverage": 0.95
     },
@@ -1084,38 +1084,50 @@
     },
     {
       "bone": "arm_6_0",
-      "radius": 0.048996,
+      "radius": 0.052942,
       "height": 0,
-      "coverage": 0.9524
+      "coverage": 0.9531
+    },
+    {
+      "bone": "arm_6_10",
+      "radius": 0.016536,
+      "height": 0,
+      "coverage": 0.96
+    },
+    {
+      "bone": "arm_6_11",
+      "radius": 0.011667,
+      "height": 0.008421,
+      "coverage": 0.9619
     },
     {
       "bone": "arm_6_12",
-      "radius": 0.011231,
-      "height": 0,
-      "coverage": 1
+      "radius": 0.010354,
+      "height": 0.009952,
+      "coverage": 0.955
     },
     {
       "bone": "arm_6_13",
-      "radius": 0.011819,
-      "height": 0.003312,
-      "coverage": 0.9588
+      "radius": 0.007425,
+      "height": 0.017631,
+      "coverage": 0.9541
     },
     {
       "bone": "arm_6_14",
-      "radius": 0.009577,
-      "height": 0.011223,
-      "coverage": 0.9538
+      "radius": 0.006086,
+      "height": 0.016518,
+      "coverage": 0.9502
     },
     {
       "bone": "arm_6_15",
-      "radius": 0.005367,
-      "height": 0.018816,
-      "coverage": 0.9569
+      "radius": 0.00456,
+      "height": 0.016669,
+      "coverage": 0.9554
     },
     {
       "bone": "arm_7_0",
-      "radius": 0.044529,
-      "height": 0.001489,
+      "radius": 0.044512,
+      "height": 0.001388,
       "coverage": 0.9603
     },
     {

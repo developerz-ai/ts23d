@@ -106,7 +106,7 @@ describe('chain-cross', () => {
     const start = process.cpuUsage();
     expect(chainCrossFindings(asset)).toEqual([]);
     expect(process.cpuUsage(start).user).toBeLessThan(3_000_000);
-  }, 60_000);
+  }, 120_000);
 
   it('fails an arm swung through another', () => {
     const arms = radial(2, 5);

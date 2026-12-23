@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { clockLimits } from './conventions-clock.ts';
+import { clockLimits, GATE_LIMIT, shortLimits } from './conventions-clock.ts';
 
 const lines = (text: string) => clockLimits({ file: 'a.test.ts', text }).map((v) => v.line);
 
@@ -54,5 +54,32 @@ describe('clockLimits', () => {
       'const n = count(Date.now());expect(n - 1).toBeLessThan(5);',
     ])
       expect(lines(text), text).toEqual([]);
+  });
+});
+
+describe('shortLimits', () => {
+  const short = (text: string) => shortLimits({ file: 'a.test.ts', text }).map((v) => v.line);
+
+  it('finds a test or hook that stops before the gate would, with its line', () => {
+    expect(short("it('a', () => {\n  f();\n}, 60_000);")).toEqual([1]);
+    expect(short("\ntest(\n  'a',\n  () => f(1, 2),\n  30000,\n);")).toEqual([2]);
+    expect(short("it('a', () => f(), 20_000); // the first render is slow")).toEqual([1]);
+    expect(short("it.each([1, 2])('a %i', (n) => f(n), 60_000);")).toEqual([1]);
+    expect(short('beforeAll(() => f(), 5_000);')).toEqual([1]);
+  });
+
+  it('leaves the gate’s limit and longer ones, a named one, none at all, and other calls alone', () => {
+    expect(short("it('a', () => f(), 120_000);\nit('b', () => f(), 600_000);")).toEqual([]);
+    expect(short("it('a', () => f(), SLOW);\nit('b', () => f(1, 60));")).toEqual([]);
+    expect(short("setTimeout(() => f(), 60_000);\nsuite.it('a', () => f(), 10);")).toEqual([]);
+    expect(short("// it('a', () => f(), 60_000);\nconst s = \"it('a', f, 10)\";")).toEqual([]);
+  });
+
+  it('knows the limit that the gate gives', async () => {
+    const [all, one] = await Promise.all(
+      ['package.json', 'scripts/lib/recipe-gate.ts'].map((f) => Bun.file(f).text()),
+    );
+    expect(all).toContain(`--timeout ${GATE_LIMIT} `);
+    expect(one).toContain(`'--timeout', '${GATE_LIMIT}'`);
   });
 });

@@ -1,7 +1,7 @@
 {
   "asset": "arming_sword",
   "reviewer": "agent",
-  "overall": 7.5,
+  "overall": 7.8,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -39,9 +39,10 @@
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "Outline and colours hold at 140 triangles; the pommel turns into a visible polygon.",
+      "score": 7.5,
+      "reason": "The cord under the leather goes at LOD1 and the grip turns into a twisted spindle at LOD2, with an eight-sided pommel (lods.png). Outline, blade and colours hold at 140 triangles.",
       "fixes": [
+        "four more segments on the far grip",
         "two more segments on the far pommel"
       ]
     },
@@ -54,14 +55,14 @@
     }
   },
   "renders": {
-    "hero.png": "3563a0b7de31c03d00713ba141415b59f490fbea6f2786e5cdf73a2bcecd9ead",
-    "sheet.png": "23b47e5879daca38095a9f086fb5b90df28612a6c8eef449c81e54816b693a50",
-    "raking.png": "a2aa67575efb1e085a7f880a126b28fa5de98b60da133eb20850e906fdfa3048",
-    "raking_detail.png": "8f10491fef5c0b643b319fe8436655cf8efaa63b177292917781cfbc167fe8dd",
-    "lods.png": "f07f72c4c37c4ea161bf2da7b27deda8cae04878c4a6a6e330c3c53ec58ce582",
+    "hero.png": "1aa774b09360d04ddf070b8ec42bf815a6394e2e08e6727dd8918330c448c0ba",
+    "sheet.png": "e535df287cc7087e52391ba86353a35abf39ac67c3dc3efc6fb5b2cd4013da3b",
+    "raking.png": "4ae9597d1c10fadac97b909ea48cb1a040a35025b5672564c253d61e9f8f1bc4",
+    "raking_detail.png": "e61e1b81b828262efb3f054988efca698059fd3f15e61378392094da0a6de340",
+    "lods.png": "ffa6120c380607e1458ce7a7ec1bbf346cab122686d8a3f96a6f96dac98db3a3",
     "silhouette.png": "138c09bd53641dd920cc2eb2da888e481b4efd54399fc3801d08da8d21433757",
-    "value.png": "39ff4d9642200240605b4389e2d71bb3e31971ae413ce843e2d6295d8f390b23",
-    "detail.png": "ac115e85b9d87a295afb52c8ae5a68604b7012eaaca8048e3b91523469474b03"
+    "value.png": "0088dc469f855c4fe66b68e42f3013a02d38392c702bd267948ef4ed0fcc0749",
+    "detail.png": "8addcdeeafc34fcaee7829e0e26ec0af5afffb31ed2443e9a365d7d7f7c123c4"
   },
   "metrics": {
     "silhouette": [
@@ -89,15 +90,15 @@
       "top": [
         {
           "part": "pommel",
-          "share": 0.961
+          "share": 0.957
         },
         {
           "part": "grip",
-          "share": 0.035
+          "share": 0.041
         },
         {
           "part": "guard",
-          "share": 0.004
+          "share": 0.003
         }
       ],
       "declared": []

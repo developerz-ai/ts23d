@@ -15,7 +15,6 @@ import {
 } from '@developerz.ai/ts23d';
 import { ribbonUV } from '../_lib/terrain/ribbon-uv.ts';
 import { trueBand } from '../_lib/terrain/strip-inset.ts';
-import { spread } from './far-seams.ts';
 import type { FractureNetwork } from './fractures.ts';
 import { ORE } from './regolith.ts';
 import { bare, type Corner, clip, type Piece } from './vein-pieces.ts';
@@ -43,11 +42,6 @@ export function veinBands(
     readonly split: number;
     /** Pieces smaller than this are left out, m². */
     readonly scrap: number;
-    /** Far: bands of one width, unbroken seams only, spread over the sides of the rock, in at most so many
-     * triangles. (With every small piece left out instead, the gold was loose splinters.) */
-    readonly most?: number;
-    /** Which way the rock shows its face: far, the gold is seen from there first. */
-    readonly lens: Vec3;
     /** The rock's outward direction at a point, the same for every triangle that meets there. */
     readonly out: (p: Vec3) => Vec3;
   },
@@ -61,14 +55,7 @@ export function veinBands(
     m[v * 3 + 1] ?? 0,
     m[v * 3 + 2] ?? 0,
   ];
-  // (With no triangle left, `most` is 0 and still far: nothing is drawn.)
-  const isFar = o.most !== undefined;
-  const half = (p: Vec3): number =>
-    o.width * (isFar ? 1 : Math.max(1e-3, Math.min(1, 0.6 + 1.1 * swell(p))));
-  const whole: Piece[] = [];
-  // Far, planes are metres wide and stand off the finer field: the way out is the mesh's own, one for all
-  // the planes that meet at a corner, or a band would change its width in a step from each to the next.
-  const way = isFar ? cornerNormals(rock) : o.out;
+  const half = (p: Vec3): number => o.width * Math.max(1e-3, Math.min(1, 0.6 + 1.1 * swell(p)));
   for (let t = 0; t < rock.indices.length; t += 3) {
     const v = [rock.indices[t] ?? 0, rock.indices[t + 1] ?? 0, rock.indices[t + 2] ?? 0];
     const p = v.map((k) => at(P, k));
@@ -90,7 +77,7 @@ export function veinBands(
     const widest = veins.map(() => 0);
     const corners = v.map((k, i): Corner => {
       const q = p[i] ?? [0, 0, 0];
-      const n1 = way(q);
+      const n1 = o.out(q);
       const s = veins.flatMap(([near, far, other], own) => {
         // Where the vein goes on into neither neighbouring crack it thins out over half a metre.
         const dead = !cracks.filled(near, other) && !cracks.filled(far, other);
@@ -104,8 +91,7 @@ export function veinBands(
         widest[own] = Math.max(widest[own] ?? 0, w);
         return [cracks.side(q, near, far) / w, end / w];
       });
-      // Lifted and lit one way at a corner, or the band would part along every edge.
-      return { p: q, n: isFar ? n1 : at(N, k), s };
+      return { p: q, n: at(N, k), s };
     });
     const drawn: number[] = [];
     veins.forEach(([near, far], own) => {
@@ -113,32 +99,12 @@ export function veinBands(
       if (band.length < 3) return;
       const vein = [near, far].sort((a, c) => a - c).join();
       const piece: Piece = { vein, own, band, drawn };
-      if (isFar) whole.push(piece);
       // Every corner of a whole band is on its edge: tinted there, the ore would be all stain.
-      else if ((widest[own] ?? 0) <= o.split) fan(b, piece, o, MEAN_EDGE);
+      if ((widest[own] ?? 0) <= o.split) fan(b, piece, o, MEAN_EDGE);
       else fan(b, piece, o);
     });
   }
-  for (const piece of spread(whole, o.most ?? 0, 2.6 * o.width, o.lens))
-    fan(b, piece, o, MEAN_EDGE);
   return ribbonUV(b.build(), ORE, trueBand(0.3), rng.fork('grain'));
-}
-
-/** The mean way out of `m` at each of its corner points, whichever faces meet there. */
-function cornerNormals(m: Mesh): (p: Vec3) => Vec3 {
-  const key = (p: Vec3): string => p.map((v) => Math.round(v * 1e4)).join();
-  const sums = new Map<string, Vec3>();
-  const read = (a: Float32Array, v: number): Vec3 => [a[v] ?? 0, a[v + 1] ?? 0, a[v + 2] ?? 0];
-  for (let v = 0; v < m.positions.length; v += 3) {
-    const [k, n] = [key(read(m.positions, v)), read(m.normals, v)];
-    const s = sums.get(k) ?? [0, 0, 0];
-    sums.set(k, [s[0] + n[0], s[1] + n[1], s[2] + n[2]]);
-  }
-  return (p) => {
-    const s = sums.get(key(p)) ?? [0, 0, 1];
-    const l = dmath.norm(s) || 1;
-    return [s[0] / l, s[1] / l, s[2] / l];
-  };
 }
 
 /** Where across a band its colour is the band's mean (0 the middle, 1 the edge). */

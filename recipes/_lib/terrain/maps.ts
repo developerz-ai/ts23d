@@ -56,9 +56,13 @@ export interface Cover {
   /** Snow cover, 0..1: kept apart from the ground's colour, so a far mesh can blur the ground and
    * still draw the snow with an edge. */
   readonly snow?: Float64Array;
+  /** How much of the snow's light is the sky's alone, 0..1: blue in hollows and away from the sun. */
+  readonly shade?: Float64Array;
 }
 
 const SNOW: Vec3 = [0.87, 0.9, 0.93];
+/** Snow in a hollow or turned from the sun, lit by the sky alone. */
+const SNOW_SHADE: Vec3 = [0.59, 0.79, 1];
 
 /**
  * The cover averaged over ±`radius` grid points, read back at any (x, y). Averaged snow is half
@@ -75,15 +79,17 @@ export function coverAt(
     sampler(g, radius > 0 ? boxBlur(m, g.nx, g.ny, radius) : m);
   const rgb = [read(cover.color[0]), read(cover.color[1]), read(cover.color[2])] as const;
   const white = cover.snow ? read(cover.snow) : () => 0;
+  const blue = cover.shade ? read(cover.shade) : () => 0;
   const trees = read(cover.forest);
   return (x, y) => {
     const s = white(x, y);
     const k = radius > 1 ? ramp(0.3, 0.7, s) : s;
+    const sky = k > 0 ? blue(x, y) : 0;
     const dark = canopy ? 0.9 * ramp(0.1, 0.6, trees(x, y)) : 0;
     const at = (c: 0 | 1 | 2): number => {
       const v = rgb[c](x, y);
       const land = v + ((canopy?.[c] ?? v) - v) * dark;
-      return land + (SNOW[c] - land) * k;
+      return land + (SNOW[c] + (SNOW_SHADE[c] - SNOW[c]) * sky - land) * k;
     };
     return [at(0), at(1), at(2)];
   };

@@ -106,6 +106,8 @@ const ARCH = { r: 37.16, cz: 1.74, depth: 2.2, w: 0.6 }; // through the leg feet
 const BELT1 = 35.0; // plane of the 1st-floor belt and the arches
 const BELT2 = 17.0;
 const OVER = 0.05; // members overlap their joints
+/** How high the foot of an arch follows the leg it springs from, m. */
+const FOOT = 7;
 const LANTERN_Z = 286.3;
 const LANTERN_TOP = LANTERN_Z + 14.2; // upper terrace, plate PL. I: 334.015 − 33.50 = 300.5 m
 
@@ -119,7 +121,10 @@ function halfW(z: number): number {
   return K * 53.459;
 }
 const legWidth = (z: number): number => LEG0 + ((0.6 * halfW(Z11) - LEG0) * z) / Z11;
-const innerRaw = (z: number): number => (z <= Z11 ? halfW(z) - legWidth(z) : 0.4 * halfW(z));
+/** Above panel 11 the inner uprights run straight to the middle of each face and meet there at the top of
+ *  panel 17 (plate PL. I, Fig. 2). */
+const innerRaw = (z: number): number =>
+  z <= Z11 ? halfW(z) - legWidth(z) : 0.4 * halfW(Z11) * clamp((Z17 - z) / (Z17 - Z11), 0, 1);
 const uw = (z: number): number => 1.4 - (0.7 * Math.min(z, TOP)) / TOP;
 const outer = (z: number): number => halfW(z) - uw(z) / 2;
 const inner = (z: number): number => innerRaw(z) + uw(z) / 2;
@@ -301,9 +306,13 @@ function leg(q: number, lod: Lod): Mesh {
   const mid1 = even ? bx : by;
   const mid2 = even ? line(sx, -sy, outer, inner) : line(-sx, sy, inner, outer);
   face(out, mid1, mid2, LEVELS_B, lod, true);
-  // Panels 18–29 + the 3rd-floor stool: one face of the shaft per leg.
+  // Panels 18–29 + the 3rd-floor stool: one face of the shaft per leg, with the pair that has met in the
+  // middle as one upright (Fig. 5) and a cross to either side of it.
   const c2 = even ? line(sx, -sy, outer, outer) : line(-sx, sy, outer, outer);
-  face(out, c, c2, LEVELS_C, lod, false);
+  const mid: Line = (z) => (even ? [sx * outer(z), 0, z] : [0, sy * outer(z), z]);
+  uprights(out, mid, LEVELS_C);
+  face(out, c, mid, LEVELS_C, lod, false);
+  face(out, mid, c2, LEVELS_C, lod, false);
   // Intermediate belt (plancher intermédiaire, 195.4 m).
   const zb = 194.2;
   const nb = normalize(cross(sub(c2(zb), c(zb)), [0, 0, 1]));
@@ -340,11 +349,13 @@ function arch(lod: Lod): Mesh {
   const n = ARCH_SEGS[lod] ?? 7;
   const th0 = dmath.asin(ARCH.cz / ARCH.r);
   const ang = (i: number): number => -th0 + (i * (Math.PI + 2 * th0)) / n;
-  const pt = (r: number, i: number): Vec3 => [
-    BELT1,
-    r * dmath.cos(ang(i)),
-    ARCH.cz + r * dmath.sin(ang(i)),
-  ];
+  // It stands in the belt's plane and leans out at its feet, with the leg, onto the leg's stone block.
+  const pt = (r: number, i: number): Vec3 => {
+    const z = ARCH.cz + r * dmath.sin(ang(i));
+    const foot = clamp(1 - z / FOOT, 0, 1);
+    const y = r * dmath.cos(ang(i));
+    return [BELT1 + (inner(0) - BELT1) * foot, y + Math.sign(y) * 0.45 * foot, z];
+  };
   const ri = ARCH.r;
   const ro = ARCH.r + (lod === 2 ? 0 : ARCH.depth);
   for (let i = 0; i < n; i++) {
@@ -464,23 +475,28 @@ function belt2(lod: Lod): Mesh {
 }
 
 // ── Lifts: inclined rails up legs 0 and 2 to the 2nd floor; central rails to the top ───────────
+/** The middle of a leg, along X as along Y. */
+const liftAt = (z: number): number => (halfW(z) + innerRaw(z)) / 2;
 function liftLeg(q: number, lod: Lod): Mesh {
   const [sx, sy] = QUAD[q] ?? [1, 1];
   const out: Mesh[] = [];
   const zTop = DECK2 - SLAB - 1.4;
-  const centre = (z: number): number => (halfW(z) + innerRaw(z)) / 2;
   const perp: Vec3 = [-sy / Math.SQRT2, sx / Math.SQRT2, 0];
   const pts = Array.from({ length: 31 }, (_, i): Vec3 => {
     const z = (zTop * i) / 30;
-    return [sx * centre(z), sy * centre(z), z];
+    return [sx * liftAt(z), sy * liftAt(z), z];
   });
   for (const side of [-1.4, 1.4]) {
     for (let i = 0; i + 1 < pts.length; i++) {
       const [p0, p1] = [pts[i] ?? pts[0], pts[i + 1] ?? pts[0]];
       if (!p0 || !p1) continue;
       rod(out, add(p0, scale(perp, side)), add(p1, scale(perp, side)), 0.35, IRON_DARK);
-      if (lod === 0 && side > 0 && i % 2 === 0)
-        rod(out, add(p0, scale(perp, -1.4)), add(p0, scale(perp, 1.4)), 0.2, IRON_DARK);
+      // Sleepers: a track, not two rods with a frame at their end.
+      if (lod === 0 && side > 0)
+        for (const t of [0, 1 / 3, 2 / 3]) {
+          const at = add(scale(p0, 1 - t), scale(p1, t));
+          rod(out, add(at, scale(perp, -1.4)), add(at, scale(perp, 1.4)), 0.2, IRON_DARK);
+        }
     }
   }
   const last = pts[pts.length - 1] ?? [0, 0, 0];
@@ -631,8 +647,8 @@ const square = (x0: number, x1: number, y0: number, y1: number, z: number): Vec3
   [x0, y1, z],
 ];
 
-/** Panel height of the far lattice, metres: one cross for two real panels (5–11 m), which keeps
- *  LOD2 inside the building band (800 triangles). */
+/** Height of a band of the far lattice, metres: two crosses one over the other, each about one real panel
+ *  (5–11 m), for two triangles. */
 const FAR_PANEL = 18;
 
 /** A far leg (and, for leg 0, the shaft above the 2nd floor) as open lattice-cutout shells. */
@@ -659,6 +675,22 @@ function farLeg(q: number): Mesh {
   return iron(out, true);
 }
 
+/** Side and height of the stones, m. */
+const [STONE_WIDE, STONE_HIGH] = [4.6, 2];
+
+/** The stones under leg `q`, one to an upright, each with its middle where that upright goes into it: the
+ *  legs lean in, and set by their outer corner at the ground the posts cut through the stones' edges. */
+function pedestal(q: number, lod: Lod): Mesh {
+  const [sx, sy] = QUAD[q] ?? [1, 1];
+  const [o, i] = [outer(STONE_HIGH / 2), inner(STONE_HIGH / 2)];
+  const stone = (x: number, y: number, wide: number, high: number): Mesh =>
+    box({ size: [wide, wide, high], at: [sx * x, sy * y, 0], color: STONE, omit: ['bottom'] });
+  const stones = [o, i].flatMap((x) => [o, i].map((y) => stone(x, y, STONE_WIDE, STONE_HIGH)));
+  // The lift's track starts from its machine pit's wall, in the middle of the leg.
+  if (q % 2 === 0 && lod < 2) stones.push(stone(liftAt(0), liftAt(0), 5, 1.4));
+  return grime(merge(stones), { ground: 2, groundStrength: 0.3 });
+}
+
 /**
  * LOD2: the legs and shaft are open shells on the alpha-cutout lattice strip (`far.ts`), so the
  * tower stays see-through at distance; the decks, belt, arches, summit and antenna are opaque.
@@ -680,7 +712,10 @@ function buildFar(ctx: BuildContext): void {
     at: [0, 0, TERRACE - 0.3],
     color: IRON,
   });
-  for (let q = 0; q < 4; q++) ctx.part(`leg_${q}`, farLeg(q), { surface: 'cutout' });
+  for (let q = 0; q < 4; q++) {
+    ctx.part(`leg_${q}`, farLeg(q), { surface: 'cutout' });
+    ctx.part(`pedestal_${q}`, pedestal(q, 2));
+  }
   ctx.part(
     'summit',
     merge([
@@ -763,7 +798,7 @@ export const eiffel_tower = defineAsset({
       },
     ],
   },
-  budget: { triangles: [210000, 25000, 1250] }, // measured 144k / 19.6k / 792
+  budget: { triangles: [210000, 25000, 1250] }, // measured 135k / 21.3k / 952
   // From the Champ de Mars, looking up: the legs, arches and rusty lower lattice fill the frame
   // (an orbit that fits 330 m of tower in a 16:9 frame leaves it a thin spike in the middle).
   hero: { eye: [190, -140, 4], target: [0, 0, 112], fovDeg: 64 },
@@ -773,17 +808,7 @@ export const eiffel_tower = defineAsset({
     // Legs first: the contact gate walks the cheap parts below before it ever reaches these.
     for (let q = 0; q < 4; q++) ctx.part(`leg_${q}`, leg(q, lod));
     for (let q = 0; q < 4; q++) {
-      const [sx, sy] = QUAD[q] ?? [1, 1];
-      const [o, i] = [halfW(0) - 2.5, halfW(0) - LEG0 + 2.5];
-      const blocks = [
-        [o, o],
-        [o, i],
-        [i, o],
-        [i, i],
-      ].map(([x = 0, y = 0]) =>
-        box({ size: [5, 5, 2], at: [sx * x, sy * y, 0], color: STONE, omit: ['bottom'] }),
-      );
-      ctx.part(`pedestal_${q}`, grime(merge(blocks), { ground: 2, groundStrength: 0.3 }));
+      ctx.part(`pedestal_${q}`, pedestal(q, lod));
     }
     const a = arch(lod);
     for (let q = 0; q < 4; q++) ctx.part(`arch_${q}`, place(a, { yaw: (q * Math.PI) / 2 }));

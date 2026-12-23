@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ king_cobra** in 3D](https://developerz-ai.github.io/ts23d/king_cobra/)<br>58.9k / 9.25k / 596 triangles | [![king_cobra beauty render](out/king_cobra/hero.png)](out/king_cobra/hero.png) | [![king_cobra contact sheet](out/king_cobra/sheet.png)](out/king_cobra/sheet.png) |
+| [**▶ king_cobra** in 3D](https://developerz-ai.github.io/ts23d/king_cobra/)<br>59.8k / 9.25k / 596 triangles | [![king_cobra beauty render](out/king_cobra/hero.png)](out/king_cobra/hero.png) | [![king_cobra contact sheet](out/king_cobra/sheet.png)](out/king_cobra/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -99,10 +99,12 @@ One skinned part `body`, one draw. Bones `spine_0..31` (0 at the head), `hood_ri
 |---|---|---|
 | glossy dorsal scales | one strip (`material.ts`): each scale samples a rim-to-crown ramp, roughness 0.38 at the rim to 0.12 on the crown | live snake scales are polished keratin; a single roughness read as paint |
 | pale crossbands | chevrons pointing at the head, one straight arm per side swept back 0.45 of a pitch (at 0.6 the near turn's bands smeared into its speckle), fading by 55 % toward the tail, 1.8 cm wide on the ridge widening to 3.2 cm down the flank; each scale's corners carry the pattern at their own point, so band edges run clean across the scales | photos above; the old W-shaped zigzag read as a viper, one colour per scale read serrated |
-| pre-shed patch | a ragged patch on the near side of the top turn, about 0.2 m along the body and down both flanks: milky, papery grey with the pattern ghosting through (45 % of it: at 0.3 m and 18 % the patch hid the near turn's bands), a dark torn rim round it, dull row of the strip, scales a hair proud | the old skin clouds over before a shed |
+| pre-shed patch | a ragged patch on the near side of the top turn, about 0.2 m along the body and down both flanks: milky, papery grey with the pattern ghosting through (27 % of it: at 45 % it passed for shine, at 0.3 m and 18 % the patch hid the near turn's bands), a dark torn rim round it, dull row of the strip, scales a hair proud | the old skin clouds over before a shed |
+| scar on the throat | one pale line slanting over ten belly plates, 29 to 43 cm behind the snout, puckered and brown at its edge (`woundAt`; design value) | both older scars lie on the coil's back: from the front the snake was flawless |
 | healed scar | two diagonal bands 5 cm wide crossing the top turn at a slant in the hero's view, flat pale scale tissue | a prey snake's bite; king cobras eat snakes |
 | dust | dry loam on the turns lying on the ground (`dustAt`): the bottom turn's flanks and belly coated, its back lightly, patchy; on every LOD; the belly greys under the pile | it lies on dirt; the cream belly showed as a pale sliver under the coil |
 | eyes | 13.6 mm eyeball under a glossy brille | the eye read as a dot (12.8 mm still read small against the hood) |
 | scuffed tail scutes | greyed, rougher free edges from 2.6 m to the tip | dragged over rock |
+| middle LOD | LOD1 draws the net of the back and the plates of the belly in vertex colour, rim and crown in turn, each quad split between its dark corners (`netted`) | one smooth colour, a hose |
 | far LOD | LOD2 paints its pattern a colour a face (`farPattern`, `../_lib/surface/face-paint.ts`), after skinning: rings sit 11 cm apart, too coarse for the 7 cm pitch, so every second stretch of the back is a pale crossband on the dark olive, fewer and broader than near; the throat is cream, shading into the hood's dark edges, with the dark collar between two rings of its own. LOD1 and LOD2 wear what LOD0 shows from afar, by its geometry and not by eye: half of the back is the dark skin between the scales, a scute's front edge lies in shade, a dark and a pale stretch together have the pattern's mean, and the dust is the near coil's (`lodColour` 0.7 and 1.3; painted in the colour of the scales alone the LOD1 bands blazed, 11.9). Of the story marks only the dust survives at LOD2 (the pre-shed patch leaves its dull strip row on six corners of the top turn, without its milky colour) | as colours shared from ring to ring the bands averaged to a blank brown tube, and the throat with them; the shed patch turned whole segments blue-grey |
 | girth | swells to 1.1 body widths at 1.5 to 1.9 m, tapers steadily to the vent and tail | heavy mid-body in side photos |

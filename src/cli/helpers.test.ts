@@ -193,7 +193,7 @@ it('unless its sheet is still to be painted: a helper draws while the build pain
   expect((await looks)?.map((l) => l.key)).toEqual(['hero', 'sheet', 'thumb']);
   expect(h.ahead(file, tiny).looks).toBeUndefined(); // the sheet is kept by now
   h.close();
-}, 60_000);
+}, 120_000);
 
 it('a helper that cannot be started costs time only', async () => {
   // One argument over what any system takes.

@@ -41,7 +41,11 @@ const inCrack = (deg: number, n: number, h: number): Cluster => {
 /** The clusters: the leader from the fissure, three from the cracks between slabs. */
 const CLUSTERS: readonly Cluster[] = [
   { at: [0.05, -0.05, 0.62], lean: [0.1, -0.08, 1], n: 6, h: 2.95 },
-  ...CRACKS.map((deg, i) => inCrack(deg, [4, 3, 4][i] ?? 3, [1.8, 1.5, 1.7][i] ?? 1.5)),
+  ...CRACKS.map((deg, i): Cluster => {
+    const c = inCrack(deg, [4, 3, 4][i] ?? 3, [1.8, 1.5, 1.7][i] ?? 1.5);
+    // The one in front stands lower between its rocks.
+    return i === 0 ? { ...c, at: [c.at[0], c.at[1], c.at[2] - 0.12], needles: false } : c;
+  }),
 ];
 
 /** Contact shade: the cracks, the crystals' roots, the slabs' undersides. */
@@ -58,7 +62,19 @@ function node(ctx: BuildContext, depleted: boolean): void {
       data: { resource: 'sunstone' },
     });
     const state = depleted ? (i === 0 ? 'broken' : 'stub') : 'whole';
-    return cluster(lod, c, state, rng.fork(`cluster_${i}`));
+    // Far, no split rock hides the feet in the cracks: they stand further in and lower, behind the slabs.
+    // The leader keeps its thick companion there, and the cluster before it one crystal.
+    const seat: Cluster =
+      lod < 2
+        ? c
+        : i === 0
+          ? { ...c, n: 3 }
+          : {
+              ...c,
+              n: i === CRACKS.length ? 1 : 2,
+              at: [c.at[0] * 0.36, c.at[1] * 0.36, c.at[2]],
+            };
+    return cluster(lod, seat, state, rng.fork(`cluster_${i}`));
   });
   if (lod < 2)
     // Shards at the foot: knocked off by the crew, lying on the ground.
@@ -71,7 +87,7 @@ function node(ctx: BuildContext, depleted: boolean): void {
         [2.05, 0.35, 5.2],
       ] as const
     ).entries()) {
-      const s = crystal(1, 0.065, 0.36, 'whole', rng.fork(`shard_${i}`));
+      const s = crystal(1, 0.065, 0.36, 'whole', rng.fork(`shard_${i}`), true);
       grown.push(place(s, { at: [x, y, 0.045], yaw, pitch: Math.PI / 2 - 0.1 }));
     }
   const parts: Record<string, Mesh> = {

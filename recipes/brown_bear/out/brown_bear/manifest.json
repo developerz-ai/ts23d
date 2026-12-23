@@ -22,9 +22,9 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    148436,
-    29248,
-    3787
+    141978,
+    29418,
+    3863
   ],
   "drawCalls": [
     4,
@@ -292,15 +292,15 @@
     },
     {
       "bone": "scapula_l",
-      "radius": 0.131185,
-      "height": 0.156333,
-      "coverage": 0.9707
+      "radius": 0.139482,
+      "height": 0.147199,
+      "coverage": 0.9659
     },
     {
       "bone": "scapula_r",
-      "radius": 0.131861,
-      "height": 0.158471,
-      "coverage": 0.9665
+      "radius": 0.138991,
+      "height": 0.152273,
+      "coverage": 0.971
     },
     {
       "bone": "neck_0",
@@ -310,9 +310,9 @@
     },
     {
       "bone": "neck_1",
-      "radius": 0.122242,
+      "radius": 0.129538,
       "height": 0,
-      "coverage": 1
+      "coverage": 0.9551
     },
     {
       "bone": "head",
@@ -400,8 +400,8 @@
     },
     {
       "bone": "fore_l_0_mid",
-      "radius": 0.206182,
-      "height": 0.109986,
+      "radius": 0.206181,
+      "height": 0.109987,
       "coverage": 0.9711
     },
     {
@@ -418,8 +418,8 @@
     },
     {
       "bone": "fore_r_0_mid",
-      "radius": 0.2101,
-      "height": 0.104578,
+      "radius": 0.210099,
+      "height": 0.10458,
       "coverage": 0.9789
     },
     {

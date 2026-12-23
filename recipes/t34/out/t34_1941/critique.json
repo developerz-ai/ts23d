@@ -1,68 +1,70 @@
 {
   "asset": "t34_1941",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "The low cast turret without cupola and with two periscopes separates it from the 1943 at a glance (sheet SIDE, FRONT).",
+      "reason": "The low round turret without a cupola, two periscopes on its roof and the clean rear deck set it apart from the 1943 tank at a glance. The far outline holds.",
       "fixes": [
-        "a slimmer, more undercut turret bustle: the rear overhang is the 1941's signature"
+        "a longer, more undercut rear overhang on the turret"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "On spec, though the model measures 2.34 m to the periscopes against 2.40 m published (inside 5 %).",
+      "reason": "Hull and wheels as on the later tank, and the lower turret sits right on them. The roof is a little low against the published height.",
       "fixes": [
-        "raise turret and roof fittings by 6 cm in total"
+        "raise turret and roof fittings by 6 cm in all"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Whole matte paint, dark rubber, worn track steel and rusty exhausts are distinct. The cast turret has a grain and a mould line that the rolled hull does not, and top planes are a step lighter than the sides; the grain is quiet and shows only close up.",
+      "reason": "Matte green, rubber, brown links and dark steel edges are distinct. Hull, box and gun are one green, and only close up is the cast turret rougher than the plates.",
       "fixes": [
-        "vary the green a little between hull and turret castings"
+        "coarser casting on the turret",
+        "a different green on the side box"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Wheels, tracks, hatch and gun mount hold up close; without drums and slogan the side is barer.",
+      "reason": "Wheels, links, big roof hatch, ball mount and gun housing hold up. Without the drums the long side plate is nearly empty, with a cable and a few handles on it.",
       "fixes": [
-        "tarpaulin, saw or tool box on the bare side plate",
-        "large turret hatch: hinge springs and grab handle"
+        "a saw, a tarpaulin or a tool box on the side plate",
+        "hinges and a grab handle on the roof hatch"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Even mud and few chips; nothing yet tells the 1941 vehicle's own story.",
+      "score": 7,
+      "reason": "Dust gathers round the hatch, on the deck behind the turret and on the mudguards, and the wheels are muddy. All of it is soft and even: no scrape, no bent plate.",
       "fixes": [
-        "dust and scuffs on the deck where the crew climbs"
+        "scuffed bare metal on the edge where the crew climbs up"
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "Closed track, round wheels and the turret's shape carry over; nothing large disappears.",
+      "score": 7,
+      "reason": "Turret, track, wheels and hatch carry over in shape and colour. The roof periscopes, the ball mount, the side box and both engine grilles go, so the far tank is a bare shell.",
       "fixes": [
-        "keep the engine deck grille as a dark quad"
+        "a dark quad for the engine grille",
+        "the side box as one block"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 70.9k / 15.6k / 1.45k inside the band, 19 draws.",
+      "reason": "No QA findings; 71.4k / 15.6k / 1.4k triangles.",
       "fixes": [
-        "merge the road wheels to one draw a side below LOD0"
+        "one draw a side for the road wheels below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "49dc295ac49154ee354ba3b18d490c8771bb5c5fabd59abd1abaa455e6fc8a4e",
-    "sheet.png": "f670195eeb640ac4187bdbf496f5c7599a152dae3f2d56cced6c1028f39995fe",
-    "raking.png": "899684fedfbbc21a828457739cf189a7e405592d677c7d0b3b907d0de87c54f0",
-    "raking_detail.png": "ecbf35aad402f6cef6f1ee708ad5136e507477ba5e0fc3e1d5e81a396cce4de7",
-    "lods.png": "1e84feb389d4ba160544f7767b874aa8cb0bd44842a0ea3d65f07d833a0bb121",
+    "hero.png": "b763be3da9b9e6d9da74f5195927b1e33898b046e0feac4f9b7af1e9bdfbe19f",
+    "sheet.png": "ae02baf7fc5fdd2305625300e8485fd3ddfcb7bf495d2ddeac8e4e4424d6d67a",
+    "raking.png": "5ac557d12f2f37cc8ab08c4086dcdc2d184665adb9a96b9d6611843137152284",
+    "raking_detail.png": "efa9444f82dc1e0a4314d2bdc2e21fa2387cdc566dcaed8a2f8f31a460c43a51",
+    "lods.png": "9d542710064dd9db78af8666b6c7bd2804a6923b9c3ba6ceec61ba996ee39973",
     "silhouette.png": "6281022e7539081947a03097d61133f9a09c31cb00444853bc1d997a908ad94d",
-    "value.png": "eb525f47772e0763fd8b35c141d2fdac952728d975bea24caedc6df282949d24",
-    "detail.png": "c41fe68efafaa930708c76fc4e192698836e9e4481261834043e206c152caf73"
+    "value.png": "87bddfff1439296b453490a2449f3a033fa8de16307d6bc777c0537b384bc06d",
+    "detail.png": "53bb6bdebe64c44bc243f69263adae1fe06438485a0efa5b76369797df03ec51"
   },
   "metrics": {
     "silhouette": [
@@ -82,29 +84,29 @@
     "focal": {
       "peakPart": "fittings",
       "peak": [
-        214,
-        109
+        216,
+        113
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "fittings",
-          "share": 0.419
+          "share": 0.385
         },
         {
           "part": "hull",
-          "share": 0.225
+          "share": 0.251
         },
         {
           "part": "turret_body",
-          "share": 0.139
+          "share": 0.128
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.441,
+      "share": 0.443,
       "spread": 0.813,
       "min": 0.25
     },

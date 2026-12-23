@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ type_specimen** in 3D](https://developerz-ai.github.io/ts23d/type_specimen/)<br>27.9k / 8.76k / 206 triangles | [![type_specimen beauty render](out/type_specimen/hero.png)](out/type_specimen/hero.png) | [![type_specimen contact sheet](out/type_specimen/sheet.png)](out/type_specimen/sheet.png) |
+| [**▶ type_specimen** in 3D](https://developerz-ai.github.io/ts23d/type_specimen/)<br>27.9k / 8.82k / 206 triangles | [![type_specimen beauty render](out/type_specimen/hero.png)](out/type_specimen/hero.png) | [![type_specimen contact sheet](out/type_specimen/sheet.png)](out/type_specimen/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -53,8 +53,9 @@ and all lettering merged: one static part, one draw call). No moving parts.
 `weather()` on the timber: damp and mud at the post feet, moss low on the shaded side, chipped and
 sun-bleached frame and hood edges. The paint fades continuously up the top half of the board toward
 a chalky grey green (the band the sun reaches under the short hood; the boards stay green to
-mid-board and pale above it), and damp darkens the foot of every board. Close up (LOD0/1), six rain streaks run down
-from the capping, darkest under it and gone into the paint at their foot, and the frame's front
+mid-board and pale above it), and damp darkens the foot of every board. Close up (LOD0/1), rain has run down
+six boards from the capping: on each board's own grain, darkest along its middle, gone at both sides and at its foot
+(near-black bars with square ends looked like slots; tested), and the frame's front
 arrises are chipped through to grey timber in six places.
 
 ## Materials

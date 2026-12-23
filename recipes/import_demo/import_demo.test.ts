@@ -150,4 +150,18 @@ describe('import_demo', () => {
     const sd = Math.sqrt(mean(h.map((x) => (x - average) * (x - average))));
     expect(sd).toBeGreaterThan(0.015);
   });
+
+  // Before: none: a scan's brow is a painted stripe.
+  it('grows hairs on both brows, in the clothes’ draw', () => {
+    const brows = compiled(import_demo, 1).parts.find((p) => p.name === 'brows');
+    const m = brows?.mesh;
+    if (!m) throw new Error('no brows');
+    expect(brows.finish).toBeUndefined();
+    const ys = Array.from(
+      { length: m.positions.length / 3 },
+      (_, i) => m.positions[i * 3 + 1] ?? 0,
+    );
+    expect(ys.filter((y) => y > 0.01).length).toBeGreaterThan(150);
+    expect(ys.filter((y) => y < -0.01).length).toBeGreaterThan(150);
+  });
 });

@@ -16,8 +16,6 @@ import {
 import {
   BOILER_R,
   BOILER_Z,
-  BRASS,
-  blended,
   bx,
   F,
   type Finish,
@@ -92,6 +90,8 @@ function stackRivets(x: number, z: number, r: number, segs: number): Mesh[] {
 
 export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void {
   const { lod, segs, barrelFront, barrelRear, smokeFront, stackX, stackBase } = L;
+  /** Far, what is round in the outline keeps more sides than the rest of the engine. */
+  const round = lod === 2 ? 10 : segs;
 
   ctx.part(
     'boiler_barrel',
@@ -102,12 +102,12 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
         [BOILER_R * TAPER, barrelRear + WAGON_LEN + TAPER_LEN],
         [BOILER_R * TAPER, barrelFront],
       ],
-      segments: segs,
+      segments: round,
       axis: 'x',
       at: [0, 0, BOILER_Z],
-      caps: true,
-      // Far, the brass bands are gone and their gold is in the jacket.
-      ...(lod < 2 ? F.russia : blended(F.russia, BRASS, 0.08)),
+      // Far, its ends lie in the firebox and the smokebox.
+      caps: lod < 2,
+      ...F.russia,
     }),
     { parent: 'locomotive' },
   );
@@ -123,16 +123,23 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
   // Smokebox: graphite iron, a front ring, the door with hinge straps, dogs and number plate.
   const sm: Mesh[] = [
     lath({
-      profile: [
-        [SMOKEBOX_R, barrelFront - 0.02],
-        [SMOKEBOX_R, smokeFront - 0.06],
-        [SMOKEBOX_R - 0.04, smokeFront],
-        [0.5, smokeFront + 0.01],
-        [0.48, smokeFront + 0.04],
-        [0.36, smokeFront + 0.06],
-        [0, smokeFront + 0.07],
-      ],
-      segments: segs,
+      profile:
+        lod < 2
+          ? [
+              [SMOKEBOX_R, barrelFront - 0.02],
+              [SMOKEBOX_R, smokeFront - 0.06],
+              [SMOKEBOX_R - 0.04, smokeFront],
+              [0.5, smokeFront + 0.01],
+              [0.48, smokeFront + 0.04],
+              [0.36, smokeFront + 0.06],
+              [0, smokeFront + 0.07],
+            ]
+          : [
+              [SMOKEBOX_R, barrelFront - 0.02],
+              [SMOKEBOX_R, smokeFront - 0.02],
+              [0, smokeFront + 0.07],
+            ],
+      segments: round,
       axis: 'x',
       at: [0, 0, BOILER_Z],
       caps: true,
@@ -226,6 +233,24 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
       );
     }
   }
+  if (lod === 2)
+    // Far: three of the jacket's eight brass bands, bare rings, or the engine lost its gold lines.
+    for (const k of [0.16, 0.5, 0.84]) {
+      const x = barrelRear + (barrelFront - barrelRear) * k;
+      const r = (at: number): number => jacketRadius(L, at) + 0.006;
+      sm.push(
+        lath({
+          profile: [
+            [r(x - 0.035), x - 0.035],
+            [r(x + 0.035), x + 0.035],
+          ],
+          segments: round,
+          axis: 'x',
+          at: [0, 0, BOILER_Z],
+          ...F.brass,
+        }),
+      );
+    }
   ctx.part(
     'boiler_front',
     grime(merge(sm), { zones: [{ at: [stackX, 0, stackBase], radius: 0.9, strength: 0.35 }] }),
@@ -266,7 +291,7 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
             ],
       segments: segs,
       at: [stackX, 0, stackBase],
-      caps: true,
+      caps: lod < 2,
       ...F.smokebox,
     }),
   ];
@@ -307,11 +332,12 @@ export function buildBoiler(ctx: BuildContext, L: Layout, number: string): void 
               [0, h],
             ]
           : [
-              [r + 0.1, -0.08],
-              [r, h * 0.6],
+              [r + 0.02, -0.08],
+              [r, h * 0.62],
+              [r * 0.72, h * 0.9],
               [0, h],
             ],
-      segments: segs,
+      segments: lod === 2 ? 8 : segs,
       at: [x, 0, TOP - 0.06],
       ...f,
     });

@@ -67,7 +67,8 @@ export type FoliageCellId =
   | 'foliage_spruce_snow'
   | 'foliage_willow'
   | 'foliage_reeds'
-  | 'foliage_needles';
+  | 'foliage_needles'
+  | 'foliage_spray';
 export type CellId = DecalCellId | FoliageCellId;
 
 export const CLASSIC_STRIPS: readonly ClassicStripId[] = [
@@ -144,6 +145,7 @@ export const FOLIAGE_CELLS: readonly FoliageCellId[] = [
   'foliage_willow',
   'foliage_reeds',
   'foliage_needles',
+  'foliage_spray',
 ];
 export const CELLS: readonly CellId[] = [...DECAL_CELLS, ...FOLIAGE_CELLS];
 export const isFoliage = (id: CellId): id is FoliageCellId => id.startsWith('foliage_');

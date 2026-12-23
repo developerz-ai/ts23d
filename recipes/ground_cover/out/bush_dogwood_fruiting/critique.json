@@ -1,7 +1,7 @@
 {
   "asset": "bush_dogwood_fruiting",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -32,37 +32,39 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Some spotted leaves; no eaten berries or empty stalks.",
+      "score": 7,
+      "reason": "No berry head is picked or bare, and the leaves with holes are all alike (raking_detail.png). Bitten margins, browned rims and spotted leaves show a summer behind it.",
       "fixes": [
-        "leave a few rays bare"
+        "leave a few rays bare",
+        "two more patterns of holes, and fewer of them"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "The far berries are round white clusters lying on the leaves, and the crown has the near green. The leaves of a bough run into each other, and at the left one card stands edge-on as a thin line.",
+      "score": 5.6,
+      "reason": "At LOD1 single leaves and flat, white berry heads hover in the air above the bush, bare red shoots stick out of its top, and most of the heads are gone (lods.png). At LOD2 grey cards close the top and one card on the left is a streak; the outline misses the metric with 0.66 to 0.73.",
       "fixes": [
-        "turn the edge-on rim card a little",
+        "join every top card to a shoot at LOD1",
+        "turn cards that stand edge-on, and keep the near number of berry heads",
         "light the top cards from above"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA clean, 9,548 / 374 / 52; the top of the shrub band.",
+      "reason": "No QA findings at 9,584 / 396 / 60 triangles; the top of the shrub band.",
       "fixes": [
         "share one low-poly head shape and thin the hidden leaves"
       ]
     }
   },
   "renders": {
-    "hero.png": "44287c9e87eaa70997596b3c280d988dc08b4e092090eefcae9ea22327b56f5f",
-    "sheet.png": "649dd48f5ae2ad1fb4ea36411d656aaa164bc47f1025d4c8872e796d4d9b7970",
-    "raking.png": "b153510e9a3410171870533cd69288aa40ef9a8d096d473cbeb2a0dd5a17d11a",
-    "raking_detail.png": "adf2949068edd829af6881fc7b0df273375096c39ad58cc47fc551c0d2414df4",
-    "lods.png": "d85dca8cc83702dca13d238d0ca10963569de8dbaae012681c4546e8a46b810f",
-    "silhouette.png": "63a802fac38595065f278563255dcb239639e59eb7a61ba46dc9f5d3ce5ef3c8",
-    "value.png": "d34fef902e2da266e0dece80423375e4b0f12cddefb66070c3d024e97f29016e",
-    "detail.png": "647639f97eced28890a4467ccdc73fb81e3d398992a67d0081821898f4c3bc5a"
+    "hero.png": "ac766f9cabbfeb054e6df30dda4de0310ca61fe60896cb328a8cb3d81ea4c80a",
+    "sheet.png": "0d4c4a27e368af433a95d7a5f938d26fc6ce02c2c95e000a0fa25a8d13ed327b",
+    "raking.png": "d4d09512f1b020b153d943c7ef70ae7e1f905f7d3c1c2d82c092ad4eff13c4bd",
+    "raking_detail.png": "47dc457c21ee5b097b99b04e9eddb100af269c9ab2b2580aa496a882f36e2073",
+    "lods.png": "474520f5e6843089c10a289e96b02eb2c429551cce31c8dc24d130793540123e",
+    "silhouette.png": "2cf35169a9a1cdb921fc272721397c1b303081854d3cb884e916b8b22c54aa97",
+    "value.png": "26293943002edd3f87c3609e4ca0031c5890d0bcc08ab0932af9348e0c408b05",
+    "detail.png": "59458235fd69affab8b3da96ebb5c07468e6e5b5315d2fbb49780727800da35b"
   },
   "metrics": {
     "silhouette": [
@@ -82,7 +84,7 @@
     "focal": {
       "peakPart": "leaves",
       "peak": [
-        530,
+        529,
         244
       ],
       "focalShare": 0,
@@ -90,24 +92,24 @@
       "top": [
         {
           "part": "leaves",
-          "share": 0.898
+          "share": 0.9
         },
         {
           "part": "stems",
-          "share": 0.102
+          "share": 0.1
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.301,
+      "share": 0.3,
       "spread": 0.578,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.47,
-      "straightShare": 0.375,
-      "taper": -0.066,
+      "acuteShare": 0.476,
+      "straightShare": 0.381,
+      "taper": -0.061,
       "shape": "aggressive"
     }
   }

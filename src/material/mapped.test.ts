@@ -10,7 +10,7 @@ import {
 import { materialsOf, sheetFor } from './asset-sheet.ts';
 import { defineMaterial, materialSnapshot, resetMaterials } from './define.ts';
 import { DEFAULT_SHEET } from './generator.ts';
-import { mappedOnto } from './mapped.ts';
+import { mappedOnto, mappedOntoCells } from './mapped.ts';
 import { outsideOnRow } from './slots.ts';
 import { rectOf, type StripId, stripRect } from './trim-sheet.ts';
 
@@ -232,5 +232,30 @@ describe('mappedOnto', () => {
     expect(outsideOnRow(4)).toEqual([]);
     restore();
     expect(outsideOnRow(4)).toEqual(['map_granite']);
+  });
+});
+
+describe('mappedOntoCells', () => {
+  // Hair and fur cards take their UVs from cells, which name no strip: they were mapped onto nothing.
+  it('D1345: finds the material whose row the cells lie on, and no other', () => {
+    granite();
+    const other = defineMaterial({ id: 'map_moss', roughness: 0.8, row: 5 });
+    const seen: (readonly string[])[] = [];
+    compile(
+      prop('cards', (ctx) => {
+        const [cell] = [stripRect(G), stripRect(other)];
+        const lower = { ...cell, v1: (cell.v0 + cell.v1) / 2 };
+        for (const cells of [[cell], [lower], [stripRect('oak')], []])
+          seen.push((mappedOntoCells(bare(G), cells).mapped ?? []).map((u) => u.id));
+        ctx.part('body', quad('oak'));
+      }),
+      { lod: 0 },
+    );
+    expect(seen).toEqual([[G], [G], [], []]);
+  });
+
+  it('adds nothing outside a build, where no asset holds a row', () => {
+    granite();
+    expect(mappedOntoCells(bare(G), [rectOf(G)]).mapped).toBeUndefined();
   });
 });

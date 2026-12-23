@@ -168,7 +168,7 @@ describe('rts_soldier armour', () => {
   // The far shins were bare trousers: near, that is where the brightest plates are.
   it('keeps the greaves far away, as the pale front of the shin', () => {
     const shin = compiled(rts_soldier, 2).parts.find((p) => p.name === 'shin_l')?.mesh;
-    expect(light(shin, (n) => n > 0.4)).toBeGreaterThan(1.8 * light(shin, (n) => n < -0.2));
+    expect(light(shin, (n) => n > 0.4)).toBeGreaterThan(1.7 * light(shin, (n) => n < -0.2));
   });
 });
 

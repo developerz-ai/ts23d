@@ -79,7 +79,7 @@ it('does not mind another recipe, a draft or a lock', async () => {
 });
 
 it('what the build writes into the folder itself is no input; the same path saved later is', async () => {
-  const [sheet, manifest] = ['trim_sheet_orm.png', 'manifest.json'].map((f) =>
+  const [sheet, manifest] = ['trim_sheet_even_orm.png', 'manifest.json'].map((f) =>
     join(dir, 'assets/wolf', f),
   ) as [string, string];
   const write = (text: string) =>

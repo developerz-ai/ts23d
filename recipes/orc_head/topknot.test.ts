@@ -64,3 +64,18 @@ describe('the beard', () => {
     expect(Math.sign(comb(b, [1, 0, 0])[1])).toBe(-1);
   });
 });
+
+describe('the tail at LOD1', () => {
+  // Before: strands ran to the near locks' ends, past where LOD1's coarse locks stop, and the last
+  // tuft hung in the air behind the neck.
+  it('no strand hangs below what is left of the locks', () => {
+    const lowest = (lod: number): number => {
+      const m = tailCards(skull, lod);
+      if (!m) throw new Error('the tail has no strands');
+      let z = 1;
+      for (let i = 2; i < m.positions.length; i += 3) z = Math.min(z, m.positions[i] ?? 1);
+      return z;
+    };
+    expect(lowest(1)).toBeGreaterThan(lowest(0) + 0.04);
+  });
+});

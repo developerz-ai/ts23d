@@ -1,62 +1,122 @@
 {
   "asset": "tune_demo",
   "reviewer": "agent",
-  "overall": 7.7,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Slim two-handled amphora with stem foot, high shoulders, tall neck and a rolled lip; matches the tuned drawing from the front.",
+      "reason": "Tall neck, high shoulders, narrow stem, flared foot and two loop handles: an amphora in any view, and no letter sticks out of the outline any more (sheet.png).",
       "fixes": [
-        "fit the side silhouette too (handles read thin from the side)"
+        "flatter strap handles, so that the side view differs from a vase"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "0.3 x 0.3 x 0.6 m tuned to target_front.svg; belly, neck and handle reach read as a real amphora.",
+      "reason": "Belly, neck and foot balance as on a storage jar, and the handles run from below the lip to the shoulder.",
       "fixes": [
-        "handle attachment slightly lower on the neck per the target drawing"
+        "widen the handles towards their lower root"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Terracotta with throw-ring relief, darker residue below the lip and a soil/salt band on the foot that now fades softly in hero.png and, rendered per pixel, in the sheet too (no more square stepping); the body is still one smooth satin response.",
+      "score": 7,
+      "reason": "Orange clay with fine throw rings and a grey soil band reads as fired earthenware. The rings are even from top to bottom, and the whole body has one satin sheen.",
       "fixes": [
-        "rougher, matte clay response"
+        "a rougher, drier surface with a few dull patches",
+        "vary the spacing of the rings"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Throw rings, a VIN XII inscription, the potter's stamp now as small raised same-colour letters instead of a pale sticker, handle attachment pads and a rolled lip; the stamp is tiny at hero distance.",
+      "score": 7.3,
+      "reason": "The handles now grow out of neck and shoulder in a smooth fillet, and VIN XII lies on the clay like paint. The lip still shows its few facets, and of the maker's stamp only the lower half can be read (hero.png, raking_detail.png).",
       "fixes": [
-        "a framed stamp cartouche ~1.5x larger so it reads at hero distance"
+        "more steps in the roll of the lip",
+        "a deeper stamp, clear of the grey patch"
       ]
     },
     "wear": {
-      "score": 8,
-      "reason": "Dark residue streaks run down from the lip and the soil band climbs from the foot with a soft, graded upper edge in hero.png and the sheet.",
+      "score": 6.7,
+      "reason": "Dark wine has run from the lip over neck and shoulder, and pale soil climbs unevenly from the foot. The longest run stops in a blunt end, and lip, foot and handles have no chip at all.",
       "fixes": [
-        "ragged, uneven height on the soil band edge round the circumference"
+        "a knocked chip in the lip and in the foot ring",
+        "let the wine runs thin out to a point"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the foot flare and the soil band, but the lip is a flat dark disc, the body visibly 12-sided and the handles angular hexagon loops: still a visible pop.",
+      "score": 6.5,
+      "reason": "At LOD1 lip, wine and handles match the near jar, only the lettering is missing. At LOD2 the handles are bent rods with a blunt block at the neck, a disc closes the mouth, the belly has a hard corner and the wine run is gone (lods.png).",
       "fixes": [
-        "keep the lip roll as one profile station at LOD2",
-        "16 sides at LOD2 with fewer body stations",
-        "smooth handle arcs (6+ segments) at LOD2"
+        "a dark disc set below the lip and one dark stripe for the main run at LOD2",
+        "let the far handle's end sink into the neck",
+        "VIN XII as one dull bar at LOD1"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS: 4.7k / 1.3k / 288 tris, 1 / 1 / 1 draws; tune.json params read by every build.",
+      "score": 7.6,
+      "reason": "No QA findings at 4,958 / 1,296 / 292 triangles; the smooth body has plenty while the lip is visibly faceted.",
       "fixes": [
-        "fewer LOD0 stations on the straight neck"
+        "move rings of the straight neck to the lip"
       ]
     }
   },
   "renders": {
-    "hero.png": "20f3c6d2d675657d00f1ecfc0cdc5a4d56392d24a3a21a0b979e002372ef272f",
-    "sheet.png": "0366d7ec9720e7a3ffa58ef92543d7b381b7608530557eb9d8cb9ed5e9fd2bfc"
+    "hero.png": "cab9a752edc743774ca81829831563efd5ade34ee54c9108391eaee1c9b2d680",
+    "sheet.png": "5c93baee7ae6127b7755bcae703a8cb683cc8aa7c7c61546ee4d5f60b00c4073",
+    "raking.png": "4d846ee725f6d3500f48b4c18e1fc3935057ef3f5b89f864425c6b9a61465569",
+    "raking_detail.png": "9511c9b3988e24b4172b55bac0bb359124223d8ab7ff70b501c90cd4f0ffa1aa",
+    "lods.png": "b3c09788c2c47da0d4dd75ac4bb1a04758cf343c014d85da5a95e8d11ca49caf",
+    "silhouette.png": "44069ac21e823e107cd097873238f1b9d1f226f1f4959df39e817df705a02911",
+    "value.png": "cd88235e968059d8117845f1c12a33546ac3b031ad127ee37275204162c4dc5d",
+    "detail.png": "9feb7ff0464b53724dc0c1e15766f3ed2deb09369bf21dc68cfe657ff63de6bf"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.954
+      },
+      {
+        "view": "side",
+        "iou": 0.95
+      },
+      {
+        "view": "3/4",
+        "iou": 0.955
+      }
+    ],
+    "focal": {
+      "peakPart": "body",
+      "peak": [
+        365,
+        137
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "body",
+          "share": 0.507
+        },
+        {
+          "part": "handle_r",
+          "share": 0.478
+        },
+        {
+          "part": "handle_l",
+          "share": 0.015
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.798,
+      "spread": 0.579,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.6,
+      "straightShare": 0.542,
+      "taper": -0.27,
+      "shape": "aggressive"
+    }
   }
 }

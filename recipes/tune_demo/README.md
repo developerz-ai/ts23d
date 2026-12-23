@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ tune_demo** in 3D](https://developerz-ai.github.io/ts23d/tune_demo/)<br>4.88k / 1.34k / 288 triangles | [![tune_demo beauty render](out/tune_demo/hero.png)](out/tune_demo/hero.png) | [![tune_demo contact sheet](out/tune_demo/sheet.png)](out/tune_demo/sheet.png) |
+| [**▶ tune_demo** in 3D](https://developerz-ai.github.io/ts23d/tune_demo/)<br>4.96k / 1.3k / 292 triangles | [![tune_demo beauty render](out/tune_demo/hero.png)](out/tune_demo/hero.png) | [![tune_demo contact sheet](out/tune_demo/sheet.png)](out/tune_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -16,17 +16,17 @@ reference is a hand-drawn front outline of a slim amphora (`target_front.svg`). 
 params until the model's front silhouette matches the drawing, and commits the numbers to
 `tune.json`, which the recipe imports — every build (CLI, gallery, gate) reads the same values.
 Signature: high shoulders, a narrow stem foot, a tall neck with a flared, rolled lip, two loop
-handles from neck to shoulder seated on thumb-pressed attachment pads, a potter's stamp (`LCF`
+handles from neck to shoulder, straps whose ends spread over the wall and lie on it all round (`handle.ts`, tested), a potter's stamp (`LCF`
 in relief, in the jar's own clay, bent to the wall) on the shoulder.
 
 Surface and wear: a recipe material (`terracotta.ts`: 1.6 cm throw-ring relief, sandy grit, firing
 mottle, matte) tinted by vertex colour: a darker foot, grey-buff burial soil caked up to a ragged
 tide line 8–18 cm high, a wine-dark residue ring under the lip with seven runs down the neck and
 shoulder on the side the hero camera sees, a red-ochre titulus pictus (`VIN XII`) beside the
-potter's stamp; `weather()` chips the lip bead and foot ring and settles dust on the shoulder.
+potter's stamp, both laid on the leaning, facetted wall piece by piece (`lettering.ts`; tested); `weather()` chips the lip bead and foot ring (LOD0: on 18 sides the chips turned the dark lip tan; tested) and settles dust on the shoulder.
 
 LOD: 40 / 20 profile stations at LOD0 / LOD1 and 36 / 18 sides; LOD2 has one station per feature
-(foot rim, stem, lower body, belly, shoulder, neck, lip roll) at 14 sides, closes the mouth, drops
+(foot rim, stem, lower body, belly, shoulder, neck, lip roll) at 12 sides, closes the mouth, drops
 the pads, stamp, titulus, runs and chips, and keeps the soil, foot and lip colour as bands by
 height. All three are inside the prop band.
 

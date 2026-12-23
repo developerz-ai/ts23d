@@ -23,3 +23,18 @@ describe.each([t34, t34_1941].map((a) => [a.name, a] as const))('%s from afar', 
       expect({ lod, near: apart < 9 }).toEqual({ lod, near: true });
   });
 });
+
+it('carries its fuel drums far off, where the plain side read as another tank', () => {
+  const fittings = compiled(t34, 2).parts.find((p) => p.name === 'fittings')?.mesh;
+  const above = (y: number): number[] => {
+    const xs: number[] = [];
+    for (let i = 0; fittings && i < fittings.positions.length; i += 3)
+      if ((fittings.positions[i + 1] ?? 0) * y > 1.4 && (fittings.positions[i + 2] ?? 0) > 1.4)
+        xs.push(fittings.positions[i] ?? 0);
+    return xs;
+  };
+  for (const side of [1, -1]) {
+    expect(Math.min(...above(side))).toBeCloseTo(-2.41, 1);
+    expect(Math.max(...above(side))).toBeCloseTo(-0.89, 1);
+  }
+});

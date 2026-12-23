@@ -96,6 +96,9 @@ export const FAR_NEEDLES = defineMaterial({
   sources: ['https://www.inaturalist.org/photos/171073483'],
 });
 
+/** The near crown is a tangle whose needles shade each other; a clump of the far one is a flat card. */
+const SHADE = 0.56;
+
 /** Clumps standing in one pad. */
 const A_PAD = 8;
 
@@ -126,7 +129,7 @@ export function farNeedles(pads: readonly Mass[], light: CrownLight, rng: Rng, o
       const dir = scale(normalize(lean), size);
       const spin = r.range(0, 2 * Math.PI);
       const side = facingSide(dir, facing, [dmath.cos(spin), dmath.sin(spin), 0]);
-      const high = lightAt(pads, light, c);
+      const high = scale(lightAt(pads, light, c), SHADE);
       leafCard(mb, {
         uv: (across, along) => uv(k * A_PAD + i, across, along),
         root: sub(sub(c, scale(dir, 0.5)), origin),

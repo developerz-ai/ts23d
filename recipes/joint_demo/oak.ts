@@ -10,7 +10,7 @@ import { hash, smooth, Tile } from '../_lib/surface/noise.ts';
 export const BAND = 0.034;
 const ROWS = 4;
 /** The painted face: one flat-sawn plank, a little longer than the block. */
-const SPAN = 1.05;
+export const SPAN = 1.05;
 const WIDE = BAND * ROWS;
 const tile = new Tile(SPAN, WIDE);
 
@@ -26,6 +26,22 @@ const ring = (at: number, seed: number): number => {
   const f = at - Math.floor(at);
   return f * f * (1 - smooth(0.86, 1, f)) * (0.55 + 0.45 * hash(Math.floor(at), 3, seed));
 };
+
+/** Where the oil can stood on the plank, metres along and across it, and the radius of its foot. Of the
+ *  three boards cut from the plank only the middle one has this place on it (stand.ts `CUT_FROM`). */
+export const CAN = { x: 0.9, y: 0.0275, r: 0.0205 } as const;
+
+/** The oil ring the can left, 0..1: sharp outside, soaked in towards the middle, broken where the foot
+ *  stood off the wood. */
+export function oilRing(x: number, y: number): number {
+  const [dx, dy] = [x - CAN.x, y - CAN.y];
+  const d = dmath.hypot(dx, dy);
+  if (d > CAN.r + 0.002) return 0;
+  const line = smooth(CAN.r - 0.0065, CAN.r - 0.0015, d) * (1 - smooth(CAN.r, CAN.r + 0.0012, d));
+  const a = dmath.atan2(dy, dx);
+  const wet = 0.72 + 0.28 * dmath.sin(a + 0.6) - 0.3 * smooth(0.8, 1, dmath.cos(a - 2.1));
+  return line * wet + 0.1 * (1 - smooth(CAN.r - 0.004, CAN.r, d));
+}
 
 export const OAK_FACE = many(ROWS, {
   id: 'bench_oak',
@@ -58,11 +74,12 @@ export const OAK_FACE = many(ROWS, {
       return 1 - smooth(0.5, 1, d);
     });
     const cloud = tile.fbm(x, y, 0.35, 0.07, 19, 2);
+    const oil = oilRing(x, y);
     return {
       h: 0.8 - 0.25 * late - 0.6 * pore,
-      tone: 0.84 + 0.1 * cloud + 0.1 * fibre - 0.62 * late + 0.1 * fleck - 0.1 * pore,
-      a: 0.45 * late,
-      b: 0.28 * pore,
+      tone: 0.84 + 0.1 * cloud + 0.1 * fibre - 0.62 * late + 0.1 * fleck - 0.1 * pore - 0.3 * oil,
+      a: Math.max(0.45 * late, 0.5 * oil),
+      b: Math.max(0.28 * pore, 0.6 * oil),
       rough: 0.55 + 0.05 * cloud + 0.2 * pore - 0.08 * fleck,
     };
   },

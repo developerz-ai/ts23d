@@ -10,20 +10,22 @@ import { sobelNormals } from './normal.ts';
 import { cavityOcclusion, packAlbedo, packOrm } from './orm.ts';
 import type { PaintedSheet } from './types.ts';
 
+/** A map of a `size`² sheet with the same RGBA8 `texel` everywhere. */
+export function flatMap(size: number, texel: readonly number[]): Uint8Array {
+  const a = new Uint8Array(size * size * 4);
+  a.set(texel);
+  // Double what is there until it fills the map.
+  for (let n = 4; n < a.length; n *= 2) a.copyWithin(n, 0, n);
+  return a;
+}
+
 /** An empty sheet: white albedo (vertex colour reads true), flat normal, AO 1, rough 0.8. */
 export function blankSheet(size: number): PaintedSheet {
-  const flat = (texel: readonly number[]): Uint8Array => {
-    const a = new Uint8Array(size * size * 4);
-    a.set(texel);
-    // Double what is there until it fills the map.
-    for (let n = 4; n < a.length; n *= 2) a.copyWithin(n, 0, n);
-    return a;
-  };
   return {
     size,
-    albedo: flat([255, 255, 255, 255]),
-    normal: flat([128, 128, 255, 255]),
-    orm: flat([255, 204, 0, 255]),
+    albedo: flatMap(size, [255, 255, 255, 255]),
+    normal: flatMap(size, [128, 128, 255, 255]),
+    orm: flatMap(size, [255, 204, 0, 255]),
   };
 }
 

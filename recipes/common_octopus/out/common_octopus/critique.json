@@ -1,118 +1,119 @@
 {
   "asset": "common_octopus",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.4,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Mantle, eyes, eight curling arms with sucker rows: unmistakable; arm poses vary more now.",
+      "reason": "Mantle, raised eyes and eight curling arms with rows of suckers can be nothing else, and one arm is shorter and thinner than the rest now (sheet.png TOP).",
       "fixes": [
-        "two arms curled under the body so TOP is less of a symmetric star"
+        "curl two arms under the body, so that the top view is less of a star"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Arms taper and the web is visible; the mantle now flows into the eye region and arm crown with only a faint crease (hero.png, below the eyes), no cylindrical band; the inter-arm web is still shallow at the base.",
+      "reason": "The arms taper evenly, the mantle flows into the eyes and the crown of arms, and the web shows between the arms.",
       "fixes": [
-        "enlarge the inter-arm web toward the base",
-        "soften the last faint crease under the eyes"
+        "a deeper web near the mouth"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Wet sheen, pale sucker rims and mottling read, and the dark seam line that ran down the right side of the mantle is now much softer (hero.png); the papillae are evenly sized and spaced over the mantle like studs, and the pale mantle streaks read as a smear.",
+      "reason": "One soft, pale streak is all the pattern on the mantle, and the web is of one tone (hero.png). The sharp white dashes are gone, and wet gloss, brown mottling and pale rims on the suckers read as living skin.",
       "fixes": [
-        "papillae varied in size and clustered, larger over the eyes",
-        "mantle mottling as soft irregular patches, not streaks"
+        "pale, irregular patches on the arms as well",
+        "a thinner, lighter web"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Suckers sized down toward the tips, papillae, eye with a slit pupil; the arm tops are smooth with no skin folds.",
+      "reason": "Suckers shrink towards the tips, the warts vary in size and gather in groups, and the eye has a slit pupil. The arms are smooth above, and the web is a flat sheet with a stepped edge (raking_detail.png).",
       "fixes": [
-        "skin folds and wrinkles along the arm tops and around the eye"
+        "wrinkles along the tops of the arms and round the eyes",
+        "a curved, thicker edge on the web"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "No regenerating arm tip or healed scar is clearly visible in hero.png or the sheet; the arms are all full length and clean.",
+      "score": 7,
+      "reason": "One arm was bitten off and grows again: a thin, pale tip comes out of a thick stump, and two arms carry small star-shaped scars (hero.png).",
       "fixes": [
-        "one shorter regenerating arm tip and a few healed scars (seeded)"
+        "a torn edge on the web"
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "FAR LOD2 keeps all eight arms, the curls and an even body colour; the switch is quiet.",
+      "score": 6.5,
+      "reason": "LOD1 drops every wart and the mottling and keeps about one sucker in four, as loose knobs along the arms; LOD2 has no suckers at all and a plain, slightly cornered mantle (lods.png). All eight arms, their curls, the new tip and the eyes hold.",
       "fixes": [
-        "a few more rings on the LOD2 mantle so its outline stays round"
+        "the near mottling as vertex colour at LOD1 and LOD2",
+        "the rows of suckers as a pale, dotted band in the far colours"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean; 140.2k / 14.0k / 3.6k tris, 2 / 2 / 2 draws.",
+      "reason": "No QA findings at 141,644 / 17,330 / 3,572 triangles, most of them in the suckers.",
       "fixes": [
-        "move LOD0 triangles from sucker rims on the hidden underside to the mantle"
+        "fewer triangles in the suckers under the body"
       ]
     }
   },
   "renders": {
-    "hero.png": "277dfe4b361c74f80fc7cf948d0ddf2f5ac4ee15c07f9bbadab98b279e00b858",
-    "sheet.png": "0fbaa169dff1621a17c963de579bd2074c58795037d343cf915d4ed1c84738f9",
-    "raking.png": "11b96b1c5b2ffc818b97eab88003c2fd11a311c8642b41cbaaef295466410427",
-    "raking_detail.png": "e6bc9a98ef6c6ce277bfe146913ab6a0b7fefdb29243e5f2b4ee2be717e1dae1",
-    "lods.png": "d537a56ad68593d5a7a013dffa22696f8ba816546604ceaa6fcf319b2891652e",
-    "silhouette.png": "06a0db76759586fb9cf7820f339feb18de3e5fc4d2ecc5345c4b03f228e17cd9",
-    "value.png": "2b672537c1283c8c5a961c1f3dcf531781860db808ef85119a3c15692863e90a",
-    "detail.png": "d1690c52a7164ceadf0e5c7abe2e7a8eb2fa899e5fde21fc189f39221e9cd43e"
+    "hero.png": "8e10bc138c36381ba944cc4e86c1a5d206d57b88c8286bee8f22bbc540b885d0",
+    "sheet.png": "f3f75a90d7406ddf578675bc70d26796185e863d1b078036487ce98f687b7600",
+    "raking.png": "57dc84ff8744d6f3b48b109bc4a03036652ac5236139bf8740ec836a90c0d5cd",
+    "raking_detail.png": "251aabb3d3357ab7ab889f7a1c8c51aed6dcf52ea13e9e11015575964fa87d61",
+    "lods.png": "d0127ffc0b56e6875eea5fe119115b8ed516fc28f862d036135147b9c3751aa9",
+    "silhouette.png": "5bfcc3e64aba6a89d42223c47a1afdbf01260961c65835058d41ea72884ec396",
+    "value.png": "113455cfcaf89dbba47fc4f156d2341b7ab1158b96c1a5f537394bc4a6f0d3a8",
+    "detail.png": "2e7ddf08d245d59c20e0160bf696f3149fa4a2d71d5a27fd6f646b7f57251d9c"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.904
+        "iou": 0.908
       },
       {
         "view": "side",
-        "iou": 0.943
+        "iou": 0.941
       },
       {
         "view": "3/4",
-        "iou": 0.934
+        "iou": 0.905
       }
     ],
     "focal": {
       "peakPart": "body",
       "peak": [
-        105,
-        177
+        101,
+        190
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "body",
-          "share": 0.649
+          "share": 0.647
         },
         {
           "part": "suckers",
-          "share": 0.315
+          "share": 0.312
         },
         {
           "part": "eyes",
-          "share": 0.036
+          "share": 0.037
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.118,
-      "spread": 0.446,
+      "share": 0.116,
+      "spread": 0.45,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.194,
-      "straightShare": 0.447,
-      "taper": 0.6,
+      "acuteShare": 0.244,
+      "straightShare": 0.431,
+      "taper": 0.675,
       "shape": "friendly"
     }
   }

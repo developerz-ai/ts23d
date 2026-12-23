@@ -30,6 +30,7 @@ import {
   uPlus,
 } from './regions.ts';
 import { S_MAX, S_MIN, sAtX, U, U_MAX, X_HOOD_FRONT } from './shape.ts';
+import { laidOn, sewn } from './stitch.ts';
 
 export const X_HOOD_REAR = 0.43;
 export const X_TRUNK_FRONT = -1.32;
@@ -49,6 +50,9 @@ export interface PanelSpec {
   readonly extra?: readonly number[];
   /** Columns across, overriding the metre-based count. */
   readonly nu?: number;
+  /** The far skin's inner columns, on the body's own lines: spread evenly they miss a crease, and one
+   *  broad face then mirrors all that the crease turns through. */
+  readonly far?: readonly number[];
   /** Openings cut through the panel (vents, lamp pockets, the mouth). */
   readonly holes?: readonly Hole[];
   /** Offset along the normal (negative = under the skin: liners, pads). */
@@ -146,7 +150,8 @@ export function region(S: Surface, spec: PanelSpec, q: Quality): Mesh {
     across += len(sub(p, prev));
     prev = p;
   }
-  const nu = spec.nu ?? clamp(Math.ceil(across / q.step), 2, 400);
+  const far = q.lod === 2 ? spec.far : undefined;
+  const nu = far ? far.length + 1 : (spec.nu ?? clamp(Math.ceil(across / q.step), 2, 400));
   // Both panels of a shut line turn their flange along the normal AT the line, not at their own
   // inset edge: over a tight shoulder roll the two edge normals converge and the flanges cross.
   const flangeU = { ...(g.lo ? { lo: spec.lo } : {}), ...(g.hi ? { hi: spec.hi } : {}) };
@@ -160,6 +165,7 @@ export function region(S: Surface, spec: PanelSpec, q: Quality): Mesh {
       nu,
       lo: (s) => Math.min(lo(s), hi(s)),
       hi,
+      ...(far ? { cols: (s: number) => [lo(s), ...far, hi(s)] } : {}),
       color: q.color,
       strip: 'plastic',
       thickness: q.thickness,
@@ -259,13 +265,22 @@ export interface BodyPanels {
   readonly tailFascia: Mesh;
 }
 
+/** The three pieces of a wing, before, over and behind its arch: far, sewn together where they meet. */
+function joined(lod: Lod, pieces: readonly Mesh[]): Mesh {
+  const [rear, over, front] = pieces;
+  if (lod < 2 || !rear || !over || !front) return merge(pieces);
+  const [r, o] = sewn(rear, over);
+  const [mid, f] = sewn(o, front);
+  return merge([r, mid, f]);
+}
+
 /** Every outer panel, left half. */
 export function bodyPanels(S: Surface, q: Quality): BodyPanels {
   const arches = archEdges(0.0015, ARCH_ROWS[q.lod] ?? 4);
   const sh = U.shoulder;
   // On a coarse skin a shut line between two fixed panels is thinner than their chords' error, which
-  // opened it to a finger's width: there they overlap instead.
-  const seam = q.lod === 0 ? GAP : -0.012;
+  // opened it to a finger's width: there they overlap instead (LOD1), or are stitched (LOD2).
+  const seam = q.lod === 1 ? -0.012 : GAP;
   const hood = region(
     S,
     {
@@ -276,6 +291,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
       g: { s0: GAP, s1: GAP, hi: GAP },
       rims: { lo: false },
       fineInside: true,
+      far: [U.valley, U.crown, U.creaseIn],
       holes: [HOOD_VENT],
     },
     q,
@@ -301,7 +317,7 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
   const aFb = sAtX(X_FA - ARCH_F, 5);
   const aFf = sAtX(X_FA + ARCH_F, 7);
   const archRows = arches;
-  const fender = merge([
+  const fender = joined(q.lod, [
     region(
       S,
       {
@@ -328,7 +344,13 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
     ),
     region(
       S,
-      { s0: aFf, s1: sHoodFront(), lo: () => sh, hi: () => 9.7, g: { s1: seam, lo: GAP } },
+      {
+        s0: aFf,
+        s1: sHoodFront(),
+        lo: () => sh,
+        hi: () => 9.7,
+        g: { s1: seam, lo: GAP },
+      },
       q,
     ),
   ]);
@@ -358,12 +380,19 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
       : s < X_TRUNK_FRONT
         ? uPlus(S, s, U.valley, GAP / 2)
         : U.valley;
-  const quarter = merge([
+  const quarter = joined(q.lod, [
     region(S, { s0: sTail(), s1: aRb, lo: qLo, hi: () => 9.7, g: { s0: seam } }, q),
     region(S, { s0: aRb, s1: aRf, lo: qLo, hi: (s) => archU(S, s) ?? U.lower, extra: archRows }, q),
     region(
       S,
-      { s0: aRf, s1: X_DOOR_REAR, lo: qLo, hi: () => U.lower, g: { s1: GAP }, extra: [X_DECK_END] },
+      {
+        s0: aRf,
+        s1: X_DOOR_REAR,
+        lo: qLo,
+        hi: () => U.lower,
+        g: { s1: GAP },
+        extra: [X_DECK_END],
+      },
       q,
     ),
   ]);
@@ -406,6 +435,8 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
       ownRows: true,
       // The hood valley runs concave into the nose: a coarse back would poke through the face.
       fineInside: true,
+      // Down the side, the wing's.
+      far: [U.valley, U.crown, U.creaseIn, sh + 4.7 / 3, sh + 9.4 / 3],
       holes: [HEADLAMP, MOUTH],
     },
     q,
@@ -424,7 +455,23 @@ export function bodyPanels(S: Surface, q: Quality): BodyPanels {
     },
     q,
   );
-  return { hood, cowl, fender, door, sill, quarter, deck, trunk, noseFascia, tailFascia };
+  const near = { hood, cowl, fender, door, sill, quarter, deck, trunk, noseFascia, tailFascia };
+  if (q.lod < 2) return near;
+  // Far, every cross line takes the corners of its coarser side. The two lids' lines are thinner than
+  // GAP: through a wider one the back of the skin beyond it shows when they swing (backs.test.ts).
+  const on = (x: number) => (v: Vec3) => Math.abs(v[0] - x) < 0.02;
+  const nose = (v: Vec3): boolean => v[0] > 1.7;
+  const tail = (v: Vec3): boolean => v[0] < -1.9;
+  const [shut, wing] = sewn(door, laidOn(quarter, tailFascia, tail));
+  return {
+    ...near,
+    hood: laidOn(hood, noseFascia, nose, -GAP * 0.75),
+    fender: laidOn(laidOn(fender, noseFascia, nose), shut, on(X_DOOR_FRONT), GAP),
+    cowl: laidOn(cowl, shut, on(X_DOOR_FRONT), GAP),
+    quarter: laidOn(wing, shut, on(X_DOOR_REAR), -GAP),
+    door: shut,
+    trunk: laidOn(trunk, tailFascia, tail, GAP / 2),
+  };
 }
 
 /** The far car's nose, tail and quarter (left half): what its lamps and mouth lie on. */

@@ -3,7 +3,7 @@
 // while a bounding-box check called it landed.
 
 import { describe, expect, it } from 'bun:test';
-import { backViews, boundsOf, runQa } from '@developerz.ai/ts23d';
+import { backViews, boundsOf, type Mesh, runQa } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { acrossStrips } from '../_lib/hull/stretch.ts';
 import { signal_gantry, signal_gantry_4 } from './signal_gantry.ts';
@@ -127,3 +127,70 @@ describe('signal_gantry posts', () => {
         }
       });
 });
+
+// Far off the girder was one flat truss of four bays where the near one has six on either side of its walkway,
+// and the ladder was gone.
+describe('signal_gantry far off', () => {
+  for (const asset of [signal_gantry, signal_gantry_4]) {
+    const mesh = (lod: 0 | 1 | 2, name: string): Mesh => {
+      const m = compiled(asset, lod).parts.find((p) => p.name === name)?.mesh;
+      if (!m) throw new Error(`no ${name} at LOD${lod}`);
+      return m;
+    };
+    /** How much of the girder's side a level look across the track is stopped by, halfway up it. */
+    const crossings = (m: Mesh): number => {
+      const { min, max } = boundsOf(m);
+      const z = min[2] + (max[2] - min[2]) * 0.3;
+      let [n, was] = [0, false];
+      for (let y = min[1] + 0.2; y < max[1] - 0.2; y += 0.01) {
+        const on = hits(m, y, z);
+        if (on && !was) n++;
+        was = on;
+      }
+      return n;
+    };
+    it(`${asset.name}: the far girder shows as many bars as the near one, or nearly`, () => {
+      expect(crossings(mesh(2, 'girder')) / crossings(mesh(0, 'girder'))).toBeGreaterThan(0.8);
+    });
+    // At LOD1 it had four bays, between seven near by and seven far off.
+    it(`${asset.name}: the lattice does not open at LOD1 and close again at LOD2`, () => {
+      const [near, middle, far] = ([0, 1, 2] as const).map((lod) => crossings(mesh(lod, 'girder')));
+      expect(middle).toBeLessThanOrEqual((near ?? 0) + 1);
+      expect(middle).toBeGreaterThanOrEqual((far ?? 0) - 1);
+    });
+    it(`${asset.name}: the far girder is as deep as the near one`, () => {
+      const [near, far] = ([0, 2] as const).map((lod) => boundsOf(mesh(lod, 'girder')));
+      expect((far?.max[0] ?? 0) - (far?.min[0] ?? 0)).toBeGreaterThan(
+        0.9 * ((near?.max[0] ?? 0) - (near?.min[0] ?? 0)),
+      );
+    });
+    it(`${asset.name}: the ladder climbs to the walkway at LOD2, with rungs`, () => {
+      const [near, far] = [mesh(0, 'ladder'), mesh(2, 'ladder')];
+      expect(boundsOf(far).max[2]).toBeCloseTo(boundsOf(near).max[2], 2);
+      const rungs = new Set<string>();
+      for (let t = 0; t < far.indices.length; t += 3) {
+        const v = [0, 1, 2].map((k) => (far.indices[t + k] ?? 0) * 3);
+        const xs = v.map((i) => far.positions[i] ?? 0);
+        const zs = v.map((i) => far.positions[i + 2] ?? 0);
+        if (Math.max(...xs) - Math.min(...xs) > 0.3) rungs.add(Math.max(...zs).toFixed(2));
+      }
+      expect(rungs.size).toBeGreaterThanOrEqual(12);
+    });
+  }
+});
+
+/** Whether a look along X at (y, z) meets a face of `m`. */
+function hits(m: Mesh, y: number, z: number): boolean {
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const at = [0, 1, 2].map((k) => {
+      const i = (m.indices[t + k] ?? 0) * 3;
+      return [(m.positions[i + 1] ?? 0) - y, (m.positions[i + 2] ?? 0) - z] as const;
+    });
+    const turns = at.map((p, k) => {
+      const q = at[(k + 1) % 3] ?? p;
+      return p[0] * q[1] - p[1] * q[0];
+    });
+    if (turns.every((s) => s > 0) || turns.every((s) => s < 0)) return true;
+  }
+  return false;
+}

@@ -24,6 +24,8 @@ import {
   weather,
   weightedNormals,
 } from '@developerz.ai/ts23d';
+import { compact } from '../_lib/face/compact.ts';
+import { tessellate } from '../_lib/finish/finish.ts';
 import { CLAY_STRIP } from './clay.ts';
 import { AMPHORA, CAR_FRONT, CAR_SIDE, CAR_TOP, GEAR, GEAR_FOOT, WHEEL } from './drawings.ts';
 import { AT, inlays, PLINTH, plinth } from './plinth.ts';
@@ -96,6 +98,46 @@ function farBody(): Mesh {
     return v * (1 - 0.34 * up);
   });
   return { ...m, positions };
+}
+
+/** Where a child's floor and table legs knock the enamel off, on the car as drawn: a point and a reach. */
+const KNOCKS: readonly (readonly [Vec3, number])[] = [
+  [[0.194, 0.072, 0.036], 0.017],
+  [[0.196, 0.03, 0.03], 0.01],
+  [[0.194, -0.07, 0.038], 0.014],
+  [[-0.194, 0.068, 0.038], 0.016],
+  [[-0.194, -0.074, 0.036], 0.017],
+  [[-0.196, -0.03, 0.03], 0.009],
+  [[0.172, 0.084, 0.032], 0.008],
+  [[0.08, 0.086, 0.032], 0.009],
+  [[-0.08, 0.086, 0.032], 0.008],
+  [[0.055, 0.056, 0.146], 0.009],
+  [[-0.078, 0.052, 0.148], 0.008],
+];
+
+/** The bare beech that shows there: the body's own surface, a hair out, cut fine enough for a ragged rim. */
+export function knocks(body: Mesh): Mesh | null {
+  /** The triangles of `m` whose middle lies within `reach` × the radius of a knock. */
+  const near = (m: Mesh, reach: (p: Vec3, k: number) => number): number[] =>
+    Array.from(m.indices).filter((_, i, all) => {
+      const t = i - (i % 3);
+      const mid = [0, 1, 2].map(
+        (c) =>
+          [0, 1, 2].reduce((sum, k) => sum + (m.positions[(all[t + k] ?? 0) * 3 + c] ?? 0), 0) / 3,
+      );
+      const [x = 0, y = 0, z = 0] = mid;
+      return KNOCKS.some(
+        ([p, r], k) => dmath.hypot(x - p[0], y - p[1], z - p[2]) < r * reach([x, y, z], k),
+      );
+    });
+  const around = near(body, () => 2);
+  if (around.length === 0) return null;
+  const fine = tessellate(compact(body, around), 0.0026);
+  const ragged = ([x, y, z]: Vec3, k: number): number =>
+    1 + 0.22 * dmath.sin(520 * y + 390 * z + k) + 0.16 * dmath.sin(910 * x - 760 * z + 2 * k);
+  const out = fine.positions.map((v, i) => v + (fine.normals[i] ?? 0) * 0.0006);
+  const colors = fine.colors.map((_, i) => BEECH[(i % 3) as 0 | 1 | 2]);
+  return compact({ ...fine, positions: out, colors }, near(fine, ragged));
 }
 
 /** The toy car about its own middle, nose to +X, standing on z = 0. */
@@ -178,7 +220,7 @@ export const svg_showcase = defineAsset({
     const amphora = throwRings(
       latheSvg(AMPHORA, {
         scale: 0.005,
-        segments: ctx.pick([40, 20, 10]),
+        segments: ctx.pick([40, 20, 14]),
         lod,
         at: [0, AT.amphora, TOP],
         color: CLAY,
@@ -216,5 +258,11 @@ export const svg_showcase = defineAsset({
     const body = lod === 0 ? car.body : weightedNormals(car.body, { hardAngle: 45 });
     ctx.part('car_body', grown(body), { ...place, paint: 'enamel' });
     ctx.part('car_wheels', grown(car.gear), place);
+    const bare = lod === 0 ? knocks(car.body) : null;
+    if (bare)
+      ctx.part('car_bare', grown(bare), {
+        ...place,
+        connect: { as: 'rest', to: 'car_body', why: 'bare wood where the enamel is knocked off' },
+      });
   },
 });

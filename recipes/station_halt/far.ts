@@ -9,6 +9,7 @@
 import {
   dmath,
   type Mesh,
+  mappedOf,
   merge,
   planar,
   type RoofMeshOptions,
@@ -46,6 +47,7 @@ function filterTriangles(m: Mesh, keep: (a: number, b: number, c: number) => boo
     uvs: pick(m.uvs, 2),
     colors: pick(m.colors, 3),
     indices: Uint32Array.from(idx),
+    ...mappedOf(m),
   };
 }
 

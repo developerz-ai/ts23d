@@ -21,8 +21,18 @@ import { DEFAULT_SHEET } from './paint/default-sheet.ts';
 import { paintStrip } from './paint/strip.ts';
 import type { PaintedSheet, SheetRecipe } from './paint/types.ts';
 import { validateSheet, validateStrip } from './paint/validate.ts';
+import { noteProjectRows, type ProjectRow } from './project-rows.ts';
 import { customIds, customIndex, inRowOrder } from './slots.ts';
-import { CELLS, type CellId, cellRect, rectOf, STRIPS, type StripId } from './trim-sheet.ts';
+import {
+  CELLS,
+  type CellId,
+  cellRect,
+  rectOf,
+  STRIPS,
+  type StripId,
+  spanOf,
+  stripRow,
+} from './trim-sheet.ts';
 
 export { DEFAULT_SHEET } from './paint/default-sheet.ts';
 export type {
@@ -59,6 +69,15 @@ export function sheetMaterials(ids?: readonly string[]): readonly string[] {
   });
   return all;
 }
+
+/** The project materials `ids` as `recipe` paints them now. */
+export const projectRows = (recipe: SheetRecipe, ids: readonly string[]): ProjectRow[] =>
+  ids.map((id) => ({
+    id,
+    row: stripRow(id),
+    recipe: recipe.strips[id as StripId] ?? DEFAULT_SHEET.strips[id as StripId] ?? FALLBACK,
+    span: spanOf(id),
+  }));
 
 /** Paint `ids`' strips into `sheet` (each into its own row; nothing else is touched). */
 export function paintStrips(
@@ -109,5 +128,7 @@ export function paintTrimSheet(
   const sheet = blankSheet(recipe.size ?? 4096);
   paintStrips(sheet, recipe, [...STRIPS, ...(custom as readonly StripId[])]);
   paintCells(sheet, recipe, CELLS);
-  return { ...sheet, strips: custom };
+  const painted: PaintedSheet = { ...sheet, strips: custom };
+  noteProjectRows(painted, projectRows(recipe, custom));
+  return painted;
 }

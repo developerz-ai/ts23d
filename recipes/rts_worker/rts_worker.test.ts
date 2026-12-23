@@ -9,6 +9,7 @@ import { HEAD } from '../_lib/rts/head.ts';
 import { EYE_WHITE } from './headgear.ts';
 import { rts_worker } from './rts_worker.ts';
 import { CABLE_R, coil, PACK_SIDE } from './tools.ts';
+import { KERCHIEF } from './workwear.ts';
 
 const part = (lod: Lod, name: string): Mesh => {
   const m = compiled(rts_worker, lod).parts.find((p) => p.name === name)?.mesh;
@@ -125,7 +126,28 @@ describe('rts_worker clothes', () => {
       const { least, looked } = clearance(part(lod, 'apron'), coat, 0.97);
       expect(looked).toBeGreaterThan(200);
       expect(least).toBeGreaterThan(0.002);
-    }, 60_000);
+    }, 120_000);
+
+  it('wears a neckerchief from inside the collar to under the chin, and tabs that hold his bib', () => {
+    // Failure first: the edge of the skull lay on a bare neck in a sawtooth, and the bib hung by nothing.
+    for (const lod of [0, 1] as const) {
+      const [cloth, collar] = [part(lod, 'neckerchief'), part(lod, 'collar')];
+      const z = (m: Mesh, pick: (...n: number[]) => number): number =>
+        pick(...m.positions.filter((_, i) => i % 3 === 2));
+      expect(z(cloth, Math.min)).toBeLessThan(z(collar, Math.max));
+      expect(z(cloth, Math.max)).toBeGreaterThan(z(collar, Math.max) + 0.03);
+      // The bib reaches from strap to strap of the pack: its tabs end under them.
+      const aside = (m: Mesh): number[] => {
+        const top = z(part(lod, 'apron'), Math.max);
+        return [...m.positions.filter((_, i) => i % 3 === 1)].filter(
+          (y, v) => y > 0.02 && Math.abs((m.positions[v * 3 + 2] ?? 0) - top) < 0.05,
+        );
+      };
+      expect(Math.max(...aside(part(lod, 'apron')))).toBeGreaterThan(
+        Math.min(...aside(part(lod, 'straps'))),
+      );
+    }
+  });
 
   it('has a collar as tall as it is cut, 35 mm, not pressed into the end of the coat', () => {
     for (const lod of [0, 1] as const) {
@@ -183,4 +205,22 @@ describe('rts_worker cable coil', () => {
     expect(seated(path, turns)).toBeGreaterThan(0.6);
     expect(seated(coil(1).path, 1)).toBe(1);
   });
+});
+
+it('LOD2: the neckerchief is still there, as the colour of the neck', () => {
+  // Failure first: cloth has no triangle left out there, and a ring of bright skin shone under the cap.
+  const m = part(2, 'neck');
+  for (let v = 0; v < m.colors.length; v += 3) {
+    KERCHIEF.forEach((k, c) => {
+      expect(m.colors[v + c] ?? 0).toBeCloseTo(k, 2);
+    });
+  }
+});
+
+it('the lid of his pack has no bare wedge', () => {
+  // Failure first: chipped by its corners, a face of the lid was grey from edge to edge.
+  const m = part(0, 'pack_lid');
+  const all = Array.from({ length: m.colors.length / 3 }, (_, v) => m.colors[v * 3 + 1] ?? 0);
+  const middle = [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)] ?? 0;
+  expect(all.filter((g) => g > 1.6 * middle).length).toBe(0);
 });

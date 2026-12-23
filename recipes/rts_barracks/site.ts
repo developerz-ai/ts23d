@@ -260,14 +260,18 @@ function hoist(lod: Lod): Mesh[] {
   return out;
 }
 
+/** How far cloth hung over a pile stands off it, metres a metre of drop. (Leaning in instead, the tarps
+ *  were wider at the top than at the hem, like tubs.) */
+const FLARE = 0.13;
+
 /** A team tarp thrown over a pile `w` × `d` with its top at `z`: a flat top and four skirts
- *  hanging in folds (wavy hems, flared out), corners left open. `hang`: how far they come down,
+ *  hanging in folds (wavy hems), each wider and farther out toward its hem, so they meet at the corners. `hang`: how far they come down,
  *  as a share of a pallet's. */
 function tarp(lod: Lod, at: Vec3, w: number, d: number, z: number, rng: Rng, hang = 1): Mesh {
   // Far: one block of cloth down to the mean of its wavy hems.
   if (lod === 2)
     return box({
-      size: [w + 0.24, d + 0.24, 0.95 * hang],
+      size: [w + 0.18, d + 0.18, 0.95 * hang],
       at: [at[0], at[1], z + 0.04 - 0.95 * hang],
       color: TEAM,
       strip: 'canvas',
@@ -281,13 +285,16 @@ function tarp(lod: Lod, at: Vec3, w: number, d: number, z: number, rng: Rng, han
     const len = side % 2 === 0 ? w : d;
     const drop = rng.range(0.7, 1.0) * hang;
     // Hem: a wave along the side, deeper in the middle where the cloth sags.
-    const prof: Vec2[] = [[-len / 2, 0.02]];
+    // Half the skirt's width at depth `z`: as far out past the pile as its neighbour hangs there.
+    const half = (z: number): number => len / 2 + 0.06 - FLARE * z;
+    const prof: Vec2[] = [[-half(0), 0.02]];
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const sag = dmath.sin(t * Math.PI) * 0.15 + (i % 2 === 0 ? 0 : rng.range(0.06, 0.16));
-      prof.push([-len / 2 + t * len, -drop - sag]);
+      const z = -drop - sag;
+      prof.push([(2 * t - 1) * half(z), z]);
     }
-    prof.push([len / 2, 0.02]);
+    prof.push([half(0), 0.02]);
     const skirt = prism({
       profile: prof,
       depth: 0.03,
@@ -298,7 +305,7 @@ function tarp(lod: Lod, at: Vec3, w: number, d: number, z: number, rng: Rng, han
     const yaw = (side * Math.PI) / 2;
     const off = (side % 2 === 0 ? d : w) / 2 + 0.06;
     out.push(
-      place(place(skirt, { roll: -0.12 }), {
+      place(place(skirt, { roll: dmath.atan2(FLARE, 1) }), {
         at: [at[0] - dmath.sin(yaw) * off, at[1] + dmath.cos(yaw) * off, z + 0.02],
         yaw,
       }),
@@ -390,8 +397,8 @@ function pile(lod: Lod, at: Vec3, rng: Rng): { mesh: Mesh; top: number } {
         );
     return { mesh: merge(out), top: 0.14 + 1.35 };
   }
-  out.push(pebble(lod, [1.3, 1.0, 0.9], [at[0], at[1], 0.14], tone(), 'stone'));
-  out.push(pebble(lod, [0.95, 1.0, 0.45], [at[0] - 0.1, at[1], 1.04], tone(), 'stone'));
+  // As wide as the six blocks it stands for: a wider one came out through the tarp.
+  out.push(pebble(lod, [0.95, 0.98, 1.35], [at[0], at[1], 0.14], tone(), 'stone'));
   return { mesh: merge(out), top: 1.49 };
 }
 

@@ -47,8 +47,8 @@ const FAR: readonly Vec2[] = [
   [0.12, TOP],
   [-0.1, TOP],
 ];
-const X0 = -0.11;
-const X1 = 0.73;
+export const X0 = -0.11;
+export const X1 = 0.73;
 
 /** The housing: its bore is a slide fit on the peg. */
 const HOUSING = { r: 0.06, bore: PEG + 0.0006 } as const;
@@ -72,7 +72,7 @@ export function stand(ctx: BuildContext, z: number, wear: Wear): void {
 }
 
 /** Where one board of the block ends and the next begins, in y: the front one carries the slope. */
-const JOINTS = [-0.15, -0.036, 0.04, 0.12] as const;
+export const JOINTS = [-0.15, -0.036, 0.04, 0.12] as const;
 const OAK_END = oakEnd(JOINTS.map((y) => y - JOINTS[0]));
 /** How far the arrises along a joint are planed off (m): the groove a finger feels. */
 const EASED = 0.0032;
@@ -130,7 +130,7 @@ function plinth(lod: Lod): Mesh {
 }
 
 /** Metres down the plank and across it where each board was cut from it: no two alike. */
-const CUT_FROM: readonly Vec2[] = [
+export const CUT_FROM: readonly Vec2[] = [
   [0, 0.008],
   [0.37, 0.004],
   [0.71, 0.05],

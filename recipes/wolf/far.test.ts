@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'bun:test';
 import { creaturePlan, type Vec3 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
-import { farJoints } from '../_lib/creature/coat-fixtures.ts';
+import { faceCover, farJoints, profile } from '../_lib/creature/coat-fixtures.ts';
+import { farIris, farMouth } from '../_lib/creature/face-fixtures.ts';
 import { lodDrift } from '../_lib/creature/lod-drift.ts';
 import { WOLF, wolf } from './wolf.ts';
 
@@ -34,5 +35,30 @@ describe('its stance', () => {
     expect(back).toBeGreaterThan(0.05);
     expect(back).toBeLessThan(0.12);
     expect(compiled(wolf, 2).parts.length).toBeGreaterThan(1);
+  });
+});
+
+describe('its face from afar', () => {
+  it('is furred at LOD1 (a fifth of its skin under cards before: bald)', () => {
+    expect(faceCover(wolf, 1)).toBeGreaterThan(0.8);
+  });
+
+  it('has a mouth and an eye with an iris at LOD2 (neither before)', () => {
+    expect(farMouth(wolf)).toBe(1);
+    expect(farIris(wolf, WOLF.colours.iris)).toBeGreaterThan(20);
+  });
+});
+
+describe('its trunk from the side', () => {
+  const { chest, belly } = profile(wolf, creaturePlan(WOLF).bones);
+
+  it('leaves the legs half the height: the belly 3 to 4 cm higher than it hung (0.50, 0.46)', () => {
+    expect(belly(0.5)).toBeGreaterThan(0.52);
+    expect(belly(0.65)).toBeGreaterThan(0.48);
+  });
+
+  it('draws in from the point of the shoulder to the elbow (a bag before the forelegs, 0.09)', () => {
+    expect(chest(0.7)).toBeGreaterThan(0.11);
+    expect(chest(0.55)).toBeLessThan(0.07);
   });
 });

@@ -52,3 +52,21 @@ it('writes icon.png (256²), portrait.png (512²) and rts.png (64²) per asset',
     expect([dv.getUint32(16), dv.getUint32(20)]).toEqual([size, size]);
   }
 });
+
+it('measures the team colour of a unit whose far LOD wears a material LOD0 has not', async () => {
+  // Failure first: the sheet was painted for LOD0 alone, and LOD2 stopped the command.
+  const file = join(out, 'far_cloth.ts');
+  await Bun.write(
+    file,
+    `import { box, defineAsset, defineMaterial } from '${join(import.meta.dir, '../index.ts')}';
+const FAR = defineMaterial({ id: 'icon_far_cloth', roughness: 0.8, albedo: '#808080' });
+export const far_cloth = defineAsset({ name: 'far_cloth', kind: 'prop', budget: { triangles: [24, 24, 24] },
+  paint: { team: '#b3261e' }, variants: { red: { team: '#b3261e' }, blue: { team: '#1f4fb8' } },
+  build(ctx) {
+    ctx.part('body', box({ size: [1, 1, 1.6], color: [0.3, 0.3, 0.28], ...(ctx.lod === 2 ? { strip: FAR } : {}) }));
+    ctx.part('roof', box({ size: [0.9, 0.9, 0.1], at: [0, 0, 1.6], color: [0.45, 0.02, 0.013] }), { paint: 'team' });
+  } });`,
+  );
+  const r = await icons(file);
+  expect([r.code, r.data[0]?.warnings]).toEqual([0, []]);
+});

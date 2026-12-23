@@ -1,68 +1,71 @@
 {
   "asset": "human_head",
   "reviewer": "agent",
-  "overall": 5.8,
+  "overall": 6.1,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A bearded hero with a mantle and a cord between two brooches reads at once. Hair, sideburns and beard are one dark frame round the face now; the hair is still a close cap.",
+      "reason": "The hair is still a close cap with a flat top, and in SIDE the beard hangs forward off the chin like a bib. The bearded man with a mantle and a cord between two brooches reads at once from every side.",
       "fixes": [
-        "1 cm more volume at the crown and the front lock"
+        "1 cm more volume over the crown and a lifted front lock; bring the beard's lower end back 1 cm toward the throat"
       ]
     },
     "proportions": {
       "score": 6,
-      "reason": "Features sit in their measured bands. The face is narrow against a thick neck, and the shoulders are round pads.",
+      "reason": "The shoulders are two round pads set beside a thick neck, and the face is narrow between them. The features themselves sit in their measured bands.",
       "fixes": [
-        "slope the mantle off the neck instead of a pad"
+        "slope the mantle down from the neck to the point of the shoulder instead of a pad"
       ]
     },
     "materials": {
-      "score": 5.5,
-      "reason": "Red and blue wool, linen, gold braid and brass separate clearly. The hair lies on the scalp now, with no wire, but is one matt brown.",
+      "score": 6,
+      "reason": "At the parting a smooth, brown patch without a lock still shows in the front of the hair, and the focal metric misses: the eye goes to the brooches (lods.png, hero.png). Combed locks cover the rest of the crown now, and red and blue wool, linen, gold braid and brass separate clearly.",
       "fixes": [
-        "vary the hair tone by lock"
+        "two or three flat locks over the parting",
+        "a little less gloss on the brooches"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "The eyes have a lash line now. Braid between two cords, a twisted cord slung between the brooches and a slit collar are real pieces. The brows are clip-on strips and the sideburn's edge is a ragged smear.",
+      "score": 5.8,
+      "reason": "From the front the hairline is ruled straight across the forehead, and one black tuft hangs beside the nose on one side only (sheet.png FRONT, hero.png). The lips have a clean edge now, and braid, twisted cord, slit collar and lash line are real pieces.",
       "fixes": [
-        "thin the brow's inner end into the skin",
-        "a clean edge of short locks on the sideburn"
+        "break the hairline by 3 to 5 mm with short locks",
+        "hairs on both halves of the moustache or on neither"
       ]
     },
     "wear": {
       "score": 5,
-      "reason": "Rubbed mantle edges and darker valleys, and little else: a costume just put on.",
+      "reason": "A costume just put on: rubbed mantle edges, darker valleys, and nothing else has happened to him.",
       "fixes": [
-        "dust on the mantle, a stain on the linen"
+        "dust on the mantle's shoulders, a stain down the linen, a few grey hairs in the beard"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The far bust keeps every garment, its hair down to the beard, its brows and clear blue eyes, and its neck runs down inside the shirt; the ears are gone and the hairline steps back over the temples.",
+      "score": 5.8,
+      "reason": "At LOD1 a torn, black flake sticks out of the inner corner of the eye, the eyes stare without an upper lid, and the locks on the crown stand up like the teeth of a comb (lods.png). The mouth has its line now. LOD2 has no ears, a hairline that steps back over the temples and two round, blue discs for eyes.",
       "fixes": [
-        "cut the far hairline into the mesh, as import_demo does"
+        "cut the LOD1 lash card off at the corner of the eye",
+        "lay the crown's locks on the cap at LOD1",
+        "a far ear of 12 triangles"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "68.1k / 20.2k / 2.8k within the budgets, 5 draws, QA clean.",
+      "reason": "No QA findings at 68,388 / 20,356 / 2,786 triangles, 5 draws.",
       "fixes": [
-        "thin the LOD1 mantle under the braid"
+        "thin the LOD1 mantle under the braid and spend it on the lids"
       ]
     }
   },
   "renders": {
-    "hero.png": "841b5dd4a07c31a1bf830260f5000f52934aee656e000e15d291fca31647dc54",
-    "sheet.png": "674b7c416a31f502f94e9e15d4917f3c1e88c9962754739fd68e0cc7d048aa02",
-    "raking.png": "da025642c8c516ca017bb9cc59836d5d017439ee7f4ebcc1a1098814a94a1aad",
-    "raking_detail.png": "7ede3a52fd4110a19e9463b61d4a23f867e984b5055e447892a396fe995f2499",
-    "lods.png": "552a7b9c57ddcbf86a2839eb37bd56b107ea2f605615cfc1d7203da23d7bd5ce",
-    "silhouette.png": "0880ab51f0a72e385cd1f7860d60789b57a8c35d7eebda3e8ad9dd52c3889145",
-    "value.png": "f7dd0c0451f36b1ac5f4ce19f0820eba835c93c7db72d93a556e90e1f285dcd4",
-    "detail.png": "3e6b9f6895474c570e3961b230944030e581849e7c513744e0515792527aec4b"
+    "hero.png": "052b1b71d124dce3c445dad70004e771f77a6fe596c2be58e4d0eb254da8e92e",
+    "sheet.png": "b91c5182bac5a049a467d8f282cfda1a91f10a7b41ef2dbbbcfb238f4b5d7943",
+    "raking.png": "9879dd4cdd5cbefbe0f60d62b673556fe35a4aec4453aea49ae7e6e41092d92a",
+    "raking_detail.png": "b5fd9c97fa2431dbed32d8a99f02553789d29fac8df5f219e6e244a1a6deb1a7",
+    "lods.png": "e569a893e46afceeabd9fa0aae91fe9f5c5fb8df7afc99e695fa5d5b1ff9af06",
+    "silhouette.png": "e29e8762f85a8a0d07a6c6568fa7e489e839a40c5b3085ccd387e4e6943effd8",
+    "value.png": "3fefae32676e5631c3b4245d447ff2057246bfb1b225193c3ddeed1963998b28",
+    "detail.png": "4d30eb26e134aa3e211e848f74984855ddd9ea511a023b9a63bcbcc02f7bf4a2"
   },
   "metrics": {
     "silhouette": [
@@ -76,29 +79,29 @@
       },
       {
         "view": "3/4",
-        "iou": 0.963
+        "iou": 0.962
       }
     ],
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        276,
-        331
+        350,
+        390
       ],
-      "focalShare": 0.134,
-      "focalArea": 0.403,
+      "focalShare": 0.125,
+      "focalArea": 0.38,
       "top": [
         {
           "part": "hair",
-          "share": 0.443
+          "share": 0.525
         },
         {
           "part": "clothes",
-          "share": 0.392
+          "share": 0.305
         },
         {
           "part": "head",
-          "share": 0.134
+          "share": 0.125
         }
       ],
       "declared": [
@@ -106,24 +109,24 @@
       ]
     },
     "rest": {
-      "share": 0.441,
-      "spread": 0.601,
+      "share": 0.423,
+      "spread": 0.604,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.071,
+      "rise": 0.042,
       "bands": [
         0.329,
-        0.367,
-        0.317,
-        0.395,
-        0.386
+        0.374,
+        0.305,
+        0.397,
+        0.36
       ]
     },
     "shape": {
-      "acuteShare": 0.037,
-      "straightShare": 0.462,
-      "taper": 0.258,
+      "acuteShare": 0.03,
+      "straightShare": 0.457,
+      "taper": 0.27,
       "shape": "friendly",
       "declared": "stable"
     }

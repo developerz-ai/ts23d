@@ -5,65 +5,67 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Gabled hall between two coned drum towers with a pitched porch and banners reads from every side of the sheet.",
+      "reason": "A gabled hall between two round towers with cone roofs, a pitched porch and tall banners reads from every side of the sheet.",
       "fixes": [
-        "break the long eaves line with a dormer or chimney"
+        "break the long eaves line with a dormer or a chimney"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "A 3.5 m gate, 5.1 m eaves and storey-high windows agree; the coned tower roofs are toy-like.",
+      "reason": "Gate, eaves and windows agree with a man's height. The cone roofs sit on the towers like party hats (sheet.png FRONT).",
       "fixes": [
-        "a slight bell to the tower roofs"
+        "a slight outward bell at the foot of the tower roofs"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The red now drifts from batch to batch, with brown clay and grey stone replacements and green at the eaves (hero.png), so the roof is no longer one sheet of paint; one or two grey slates read blue. Pilasters carry a stretched vertical grain.",
+      "reason": "Red slates that drift in tone, moss, grey replacements, pale stone and lit windows separate at once. The window frames, pilasters and gate posts carry blurred, stretched streaks like brushed metal (raking_detail.png).",
       "fixes": [
-        "re-project the pilasters' strip",
-        "warm the bluest slates"
+        "map the stone frames and pilasters at the true scale of the strip"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Quoins, sills, casements, a traceried oculus and lapped slates hold up close (raking_detail.png), field stones and tufts cross the rim; the long walls between bays are plain.",
+      "reason": "Corner stones, casements, a round window with tracery and lapped slates hold up close; stones and tufts cross the rim of the ground. The arrow slits of the towers are grey bars stuck on the wall, not openings (raking_detail.png).",
       "fixes": [
+        "dark, recessed arrow slits",
         "pegs or tie plates on the timber frame"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Slipped, lost and mended slates, moss, a damp foot and a trodden rim tell of age; the odd slates are spread evenly, not gathered where water sits.",
+      "reason": "Slipped and mended slates, moss, a green, damp foot and a trodden rim tell of age. The moss is spread evenly and not gathered where water runs.",
       "fixes": [
-        "cluster the moss under the towers and in the porch valley",
-        "wear at the gate threshold"
+        "gather the moss under the towers and in the valley of the porch",
+        "a worn threshold and paler steps"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps roof, towers, porch, lit windows and the same rim, but the roof is plain red again and the frame, oculus and courses go.",
+      "score": 6.3,
+      "reason": "At LOD1 the hall changes its walls: the stone courses go on hall and towers, the window crosses go, and the dressed corner turns into two wooden-looking piers (lods.png). The far hall keeps the timber gable, the round window, the patches in the roof and the lit windows, but no finials.",
       "fixes": [
-        "paint the frame and oculus into the far gable"
+        "the stone courses at LOD1 as lines in the vertex colours, and the near corner stones",
+        "the window cross as one dark quad each",
+        "the finial as one bright cone on each far tower"
       ]
     },
     "technical": {
       "score": 6.5,
-      "reason": "QA PASS at 33.5k / 5.91k / 560, a little lighter than before with the ground and tones added, still 1.7 times the building band.",
+      "reason": "No QA findings at 33,513 / 5,318 / 604 triangles; the near model is well over the band for a building because of its single slates.",
       "fixes": [
         "fewer slate triangles on the rear slope"
       ]
     }
   },
   "renders": {
-    "hero.png": "2bf39eeb90e409375bb608160621033f25389e975230c4e1287f1e58143a245f",
-    "sheet.png": "df00a843150e719c7ee7dcd36cc6b8f3d7e9c87a44ee6a6f4d3a3f25322aa58b",
-    "raking.png": "701268cf86bb1931e1618c461d34e1ac43a2e6cef22bb033a830da0a11e0ed8c",
-    "raking_detail.png": "d14baf57a06c0f3e5de5b43ec9f07c2bcc8138dd3567379ac064eee379a3735e",
-    "lods.png": "f8c951a665bab20d4b31c8806fbc5c2d3f769c772031fde9a51837fbffc79956",
+    "hero.png": "57cc4d864a3563ca13dbb88286283a7b084c7874f3b13982da6c2635ed6e06ed",
+    "sheet.png": "8871501e38944ae9ab5926391f16af285328fc7e8e9a2376a959da123b55dbf2",
+    "raking.png": "7380e2a0c6b40b47b4ab319c7d17c3d918dcb8ecdf3b6be6b2737a9e99e7fb27",
+    "raking_detail.png": "34e7dcc79e60e64a9b544d217fe77afce4d974fb9ceef7753eb5b420c51b10d0",
+    "lods.png": "2197cc0b95fdcd30d0899b3895f30a5d87ec10e2a2071447da7b484ed514f390",
     "silhouette.png": "d58ef2809403b9c03c0119ec76c606d7631dcdc5443286fb8dbbf5e0730ade1a",
-    "value.png": "807aaa8f26b5f38409d16cdbfd088c09769c5bb001512eb753b291ee1ba8a865",
-    "detail.png": "cb880b9c7a27a8a9818629c2dbc3d982feaf622e32c5d521fe1426e0e8f9fcf9"
+    "value.png": "c2750a4b424fa5b677efd52f269728350c0b1d8133fffca7c9ad0ea637405764",
+    "detail.png": "f135347532a4a038c08b947cb42a5cf4033ae85906db2838846708b9341ffb1b"
   },
   "metrics": {
     "silhouette": [
@@ -73,7 +75,7 @@
       },
       {
         "view": "side",
-        "iou": 0.983
+        "iou": 0.985
       },
       {
         "view": "3/4",
@@ -91,15 +93,15 @@
       "top": [
         {
           "part": "apron",
-          "share": 0.468
-        },
-        {
-          "part": "walls",
-          "share": 0.083
+          "share": 0.46
         },
         {
           "part": "plinth",
-          "share": 0.065
+          "share": 0.096
+        },
+        {
+          "part": "walls",
+          "share": 0.066
         }
       ],
       "declared": []

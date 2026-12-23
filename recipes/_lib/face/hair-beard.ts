@@ -36,7 +36,10 @@ export function beardBody(head: FaceHead, root: Vec3, tip: Vec3, lod: number): S
     }
     out.push(...lock(pts, r0 * s, 0.01 * s, root, tip, { mirror: false, belly: 0.004 * s }));
   };
-  chain([pog[0] - 0.012 * s, 0, (pog[2] + men[2]) / 2], 0.03);
+  // (From afar the lower half is five locks, ./far-locks.ts: the mass ends above their points, or
+  // they lie in it and the beard is one slab.)
+  const drop = lod === 2 ? 0.5 : 1;
+  chain([pog[0] - 0.012 * s, 0, (pog[2] + men[2]) / 2], 0.03, 0.13 * drop);
   // The far LOD has no beard cards: a spade carved as masses instead of the jaw chains, which
   // at its 1.7 cm cell read as two sausages hanging from the jaw (and one ellipsoid as an egg
   // stuck to the chin): a broad dark root mass along the jaw, the spade's body tapering down,
@@ -58,7 +61,7 @@ export function beardBody(head: FaceHead, root: Vec3, tip: Vec3, lod: number): S
             men[2] + (jaw[2] - men[2]) * k - 0.002 * s,
           ],
           r0,
-          long,
+          long * drop,
         );
   // The moustache's body: a lock each side from under the nose, over the upper lip, down past
   // the mouth's corner, lying ON the lip (cards hugging the head's 4.5 mm field lay under the
@@ -93,8 +96,8 @@ export function beardBody(head: FaceHead, root: Vec3, tip: Vec3, lod: number): S
 
 const shade = (c: Vec3, k: number): Vec3 => [c[0] * k, c[1] * k, c[2] * k];
 
-/** The far beard: root mass, tapering spade body, three lock tips; dark at the jaw, the hair's
- *  mid tone in the body, the tip colour at the points, so the far beard has value bands. */
+/** The far beard's upper half: a broad root mass, dark at the jaw, and a short body in the hair's mid
+ *  tone. The points under it are locks of their own (`farBeardLocks`). */
 function farSpade(head: FaceHead, root: Vec3, tip: Vec3): SculptEdit[] {
   const s = head.scale;
   const pog = head.map(MIDLINE.pogonion);
@@ -117,24 +120,12 @@ function farSpade(head: FaceHead, root: Vec3, tip: Vec3): SculptEdit[] {
     },
     {
       shape: 'ellipsoid',
-      at: [x - 0.002 * s, 0, men[2] - 0.046 * s],
-      size: [0.028 * s, wy * 0.78, 0.042 * s],
+      at: [x - 0.002 * s, 0, men[2] - 0.034 * s],
+      size: [0.026 * s, wy * 0.84, 0.034 * s],
       blend: 0.014 * s,
       color: mid,
     },
   ];
-  for (const [y, z] of [
-    [0, 0.115],
-    [0.032, 0.09],
-    [-0.032, 0.09],
-  ] as const) {
-    const pts: Vec3[] = [
-      [x, y * 1.4 * s, men[2] - 0.05 * s],
-      [x + 0.002 * s, y * 1.15 * s, men[2] - (0.05 + (z - 0.05) * 0.55) * s],
-      [x + 0.004 * s, y * s, men[2] - z * s],
-    ];
-    out.push(...lock(pts, 0.016 * s, 0.007 * s, mid, tip, { mirror: false, seg: 2 }));
-  }
   return out;
 }
 
@@ -146,9 +137,9 @@ export function farBeardLocks(head: FaceHead): FarLock[] {
   const men = head.map(MIDLINE.menton);
   const x = pog[0] - 0.004 * s;
   return [
-    [0, 0.15, 0.018],
-    [0.024, 0.13, 0.017],
-    [0.046, 0.1, 0.015],
+    [0, 0.155, 0.0185],
+    [0.025, 0.137, 0.0175],
+    [0.048, 0.112, 0.016],
   ].flatMap(([y = 0, long = 0, r = 0]) =>
     (y === 0 ? [1] : [1, -1]).map(
       (side): FarLock => ({

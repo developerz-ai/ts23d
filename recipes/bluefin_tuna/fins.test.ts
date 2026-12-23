@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Mesh } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
-import { anal, dorsal2, finlets, upperLobe } from './fins.ts';
+import { anal, dorsal2, finlets, pectoral, pectoralBase, upperLobe } from './fins.ts';
 
 /** The worst agreement (dot) between a vertex normal and the mean of its faces' normals,
  *  over vertices off the two sharp edges (where the normal lies in the plate on purpose). */
@@ -80,5 +80,22 @@ describe('ray ridges', () => {
     const fin = dorsal2(0);
     const flat = { ...fin, normals: fin.normals.map((v, i) => (i % 3 === 1 ? Math.sign(v) : 0)) };
     expect(worstAgreement(flat)).toBeLessThan(0.9994);
+  });
+});
+
+describe('the pectoral fin', () => {
+  it('grows out of the skin on a thick pale foot (a dark blade cut off straight, stuck on)', () => {
+    const m = pectoral(1, 0);
+    const root = pectoralBase(1);
+    const foot: number[] = [];
+    // A hand's breadth behind its root, where it comes out of the skin.
+    for (let i = 0; i < m.positions.length; i += 3) {
+      const back = root[0] - (m.positions[i] ?? 0);
+      // (Its outer face: the inner one was pale before.)
+      if (back > 0.035 && back < 0.065 && (m.normals[i + 1] ?? 0) > 0.3)
+        foot.push(m.colors[i] ?? 0);
+    }
+    expect(foot.length).toBeGreaterThan(3);
+    expect(foot.reduce((s, p) => s + p, 0) / foot.length).toBeGreaterThan(0.25);
   });
 });

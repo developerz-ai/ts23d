@@ -294,7 +294,7 @@ describe('a hall on fire', () => {
       [true, false],
       [true, false],
     ]);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('a breach in an unroofed wall', () => {

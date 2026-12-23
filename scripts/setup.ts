@@ -8,15 +8,21 @@ import { command } from './lib/command.ts';
 /** Every recipe unit that passed on main, published with the gallery by pages.yml. */
 export const PROVEN = 'https://developerz-ai.github.io/ts23d/units.json';
 
+const run = (...cmd: readonly string[]): number => {
+  console.log(`▸ ${cmd.join(' ')}`);
+  return Bun.spawnSync([...cmd], { stdout: 'inherit', stderr: 'inherit' }).exitCode ?? 1;
+};
+
 function install(): void {
-  for (const cmd of [
-    ['bun', 'install'],
-    ['node_modules/.bin/lefthook', 'install'],
-  ]) {
-    console.log(`▸ ${cmd.join(' ')}`);
-    const p = Bun.spawnSync(cmd, { stdout: 'inherit', stderr: 'inherit' });
-    if (p.exitCode !== 0) process.exit(p.exitCode ?? 1);
+  // Frozen, as CI installs: a plain install rewrites a lock file that Dependabot last wrote, and a fresh
+  // clone would start with a change nobody made.
+  if (run('bun', 'install', '--frozen-lockfile') !== 0) {
+    console.log('! bun.lock does not match package.json, it is brought up to date');
+    const code = run('bun', 'install');
+    if (code !== 0) process.exit(code);
   }
+  const code = run('node_modules/.bin/lefthook', 'install');
+  if (code !== 0) process.exit(code);
 }
 
 /** Optional: offline, or before the first publish, the gate just proves everything itself. */

@@ -4,7 +4,13 @@
 // strip holds nine courses, a wall row shows five from its middle, and each row starts at its own
 // brick (half a brick on every other row, to keep the bond) so the same five do not stack up.
 
-import { defineMaterial, type MaterialPainter, type Mesh, stripRect } from '@developerz.ai/ts23d';
+import {
+  defineMaterial,
+  type MaterialPainter,
+  type Mesh,
+  mappedOnto,
+  stripRect,
+} from '@developerz.ai/ts23d';
 
 /** Brick course height and brick length, metres (UK brick: 65 + 10, 215 + 10). */
 const COURSE = 0.075;
@@ -55,5 +61,5 @@ export function coursed(m: Mesh): Mesh {
     uvs[i * 2] = (uvs[i * 2] ?? 0) + brickU * ((Math.abs(row * 5) % 17) + (row & 1) / 2);
     uvs[i * 2 + 1] = r.v0 + h * (FIRST / PAINTED + f * SQUEEZE);
   }
-  return { ...m, uvs };
+  return brick.size > 0 ? mappedOnto({ ...m, uvs }, BRICK) : m;
 }

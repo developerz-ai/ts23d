@@ -17,6 +17,14 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { withoutCutouts } from './cutouts.ts';
+
+/** Only its first step draws the scene, for depth and normals; the rest are full-screen passes. */
+class SolidsAo extends GTAOPass {
+  override render(...frame: Parameters<GTAOPass['render']>): void {
+    withoutCutouts(this.scene, () => super.render(...frame));
+  }
+}
 
 export class Post {
   private readonly composer: EffectComposer;
@@ -27,7 +35,7 @@ export class Post {
     const target = new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(renderer, target);
     this.composer.addPass(new RenderPass(scene, camera));
-    this.ao = new GTAOPass(scene, camera, size.x, size.y);
+    this.ao = new SolidsAo(scene, camera, size.x, size.y);
     this.ao.blendIntensity = 0.85;
     this.composer.addPass(this.ao);
     this.composer.addPass(new OutputPass());

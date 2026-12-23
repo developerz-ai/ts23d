@@ -83,7 +83,10 @@ function headPoint(s: number, a: number, lod: Lod): Vec3 {
       0.5 * gauss(dmath.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) - 0.0105, 0.003);
     lift = -0.0011 * mouth - 0.00028 * seam - 0.0016 * dent + 0.0009 * brow;
   }
-  return surfacePoint(s, a, lift);
+  // Its last centimetre and a half goes in under the body's first scales: ending level with them it left
+  // a dashed line of daylight round the neck.
+  const tuck = 0.0026 * smooth(HEAD.length + 0.012, HEAD.length + 0.026, s);
+  return surfacePoint(s, a, lift - tuck);
 }
 
 const mouthAngle = (s: number): number => 1.9 + 0.24 * smooth(0.0, 0.04, s);

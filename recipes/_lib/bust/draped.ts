@@ -21,11 +21,12 @@ import { type SkullLandmarks, skullLandmarks, skullOf } from '../face/skull.ts';
 import { type BustRecipe, buildBust, bustEdits } from './bust.ts';
 import { drapeForm, type Form } from './drape/form.ts';
 import { type Outfit, sewn, toSkinEdge, UNDER } from './drape/tailor.ts';
-import { farInk } from './face-forms.ts';
+import { type FarInk, farInk } from './face-forms.ts';
 import { faceRigOf } from './face-rig.ts';
 import { inked } from './far-ink.ts';
 import { flared } from './flared.ts';
 import { type Surface, surface, type V } from './kit.ts';
+import { midInk } from './mid-ink.ts';
 import { baseZ } from './torso.ts';
 
 /** The form of a bust's torso: `skin` is its whole anatomy (≤ 0 inside). */
@@ -57,8 +58,8 @@ export interface Draped {
   /** How much further down under the clothes the far LOD's neck runs, metres, its foot flared out
    *  into them (./flared.ts): a coarse cell rounds it back, out of a loose collar's reach. */
   readonly farNeck?: number;
-  /** The far LOD's ears, joined to its head: a leaf its cell cannot hold (./far-ear.ts). */
-  readonly farEars?: () => Mesh;
+  /** The ears at LOD1 and LOD2, joined to the head: leaves its cell cannot hold (./far-ear.ts). */
+  readonly farEars?: (lod: number) => Mesh;
 }
 
 /** The front of the neckline, radians to each side: a slit or a deep neck shows the skin there, and
@@ -90,24 +91,30 @@ export function buildDraped(
     return toSkinEdge(d.outfit, form, q.a, q.t) + far;
   }, 14);
   const open = (p: V): boolean => Math.abs(form.locate(p).a) < FRONT;
-  // The far head's mouth and brows, drawn on its mesh (D615), for a bust with far forms. (The lips
-  // 0.7 of the way from the skin to their zone's colour: flat, the full colour was brighter than
-  // LOD0's shaded lips.)
+  // The far head's mouth and brows, drawn on its mesh (D615), and LOD1's mouth and upper lids, for a
+  // bust with far forms. (The lips 0.7 of the way from the skin to their zone's colour: flat, the full
+  // colour was brighter than LOD0's shaded lips.)
   const lips = b.zones?.lips ?? b.spec.lips;
   const toward = (from: V, to: V, k: number): V => [
     from[0] + (to[0] - from[0]) * k,
     from[1] + (to[1] - from[1]) * k,
     from[2] + (to[2] - from[2]) * k,
   ];
-  const ink =
-    b.skull && b.far
-      ? farInk(skullLandmarks(skullOf(b.skull, b.spec)), b.spec.H, {
-          lips: toward(b.spec.skin, lips, 0.7),
-          dark: b.tone.cavity,
-          ...(b.zones?.brows ? { brows: b.zones.brows } : {}),
-          ...farRidge(b),
-        })
-      : undefined;
+  const inkOf = (): FarInk | undefined => {
+    if (!b.skull || !b.far) return undefined;
+    const k = skullLandmarks(skullOf(b.skull, b.spec));
+    const look = { lips: toward(b.spec.skin, lips, 0.7), dark: b.tone.cavity };
+    if (lod === 1) {
+      const lash = b.zones?.lashes ?? b.tone.cavity;
+      return midInk(farInk(k, b.spec.H, { ...look, line: 0.005 }), k, b.eye, lash);
+    }
+    return farInk(k, b.spec.H, {
+      ...look,
+      ...(b.zones?.brows ? { brows: b.zones.brows } : {}),
+      ...farRidge(b),
+    });
+  };
+  const ink = lod === 0 ? undefined : inkOf();
   const clothes = sewn(
     d.outfit.pieces({
       form,
@@ -136,7 +143,7 @@ export function buildDraped(
               )
             : m;
         const head = ink ? inked(neck, ink) : neck;
-        return d.farEars ? merge([head, d.farEars()]) : head;
+        return d.farEars ? merge([head, d.farEars(lod)]) : head;
       },
     },
   );
@@ -155,13 +162,25 @@ export function browPart(
   b: BustRecipe,
   k: SkullLandmarks,
   color: V,
-  look: { readonly thick?: number; readonly long?: number; readonly count?: number } = {},
+  look: {
+    readonly thick?: number;
+    readonly long?: number;
+    readonly count?: number;
+    /** The inner end this much higher, metres, easing out by the arch: a brow that does not frown. */
+    readonly raise?: number;
+  } = {},
 ): void {
   if (ctx.lod === 2) return;
   const H = b.spec.H;
   const s = H / 0.23;
   const hairs = browHairs({
-    path: skullBrow(k, H),
+    path: skullBrow(k, H).map(
+      (p, i, all): V => [
+        p[0],
+        p[1],
+        p[2] + (look.raise ?? 0) * Math.max(0, 1 - (2 * i) / (all.length - 1)),
+      ],
+    ),
     // (The finished head: the shelf they grow on is not in the bare anatomy, and buried them.)
     skin: surface(bustHairFields(b, ctx.lod).skin),
     thick: (look.thick ?? 0.0042) * s,

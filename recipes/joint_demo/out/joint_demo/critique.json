@@ -5,58 +5,66 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "A bench arm on an oak block with a bar in its clamp: a teaching model at a glance, each joint over its own name plate (hero.png).",
+      "reason": "A bench arm on an oak block with a bar in its clamp: a teaching model at a glance, each joint over its own plate (hero.png).",
       "fixes": [
-        "let one joint stand open by a few centimetres so its halves separate in outline"
+        "let one joint stand open by a few centimetres, so that its halves separate in outline"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "0.84 x 0.27 x 0.45 m, M8 and M10 fasteners, a 110 mm flange and a 32 mm bar sit right with each other; the housing is a little small for its post.",
+      "reason": "Bolts, flange, tubes and bar sit right with each other on the 10 cm grid. The housing is a little small for its post.",
       "fixes": [
         "a deeper housing"
       ]
     },
     "materials": {
-      "score": 7.5,
-      "reason": "The base is oak now: arches and straight rings along each of its three boards, sharp at arm's length, and growth rings with drying checks on the sawn ends (hero.png, sheet 3/4 REAR). The bare tubes show one straight facet edge.",
+      "score": 7.3,
+      "reason": "Oak with growth rings on the sawn ends, two clear paints, bright tubes and black caps separate at once. The upper and lower half of the upright bar have different grain, one smooth and one blotchy (raking_detail.png).",
       "fixes": [
-        "more sides on the two bare tubes"
+        "one scale of brushed grain on both halves of the bar and on the tubes"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Sawn-open socket with red cut faces, bolted flanges with nuts behind, split clamp, plates with a clean font; the plates have no screws and the post is plain.",
+      "reason": "A sawn-open socket with red cut faces, bolted flanges, a split clamp and clean lettering explain the joints. The plates have no screws, and the focal metric misses because the block holds more contrast than the socket.",
       "fixes": [
-        "two screws a plate",
-        "a cast radius where the post meets its foot"
+        "two screws for each plate",
+        "a rounded foot where the post meets its base"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Paint rubbed off the chamfered rims and dirt in the board joints; the block, plates and post are otherwise new.",
+      "score": 6.3,
+      "reason": "Paint is rubbed off the rims, and a glass or can has left a ring on the oak. Plates, post and clamp are otherwise new (hero.png).",
       "fixes": [
-        "finger grime round the clamp and ring stains on the oak"
+        "finger grime round the clamp and the bar's caps",
+        "drops of oil under the socket"
       ]
     },
     "lod": {
       "score": 6.5,
-      "reason": "LOD2 keeps the arm, both colours, the bar, a grained block and its pale plates as three blank quads in 300 triangles; the socket closes, the drum turns six-sided and the far grain on the slope is soft.",
+      "reason": "Arm, paints, bar, block and pale plates hold at 300 triangles. The socket is closed, so the lesson of joint 1 is lost, the flange has six corners, and two plates merge into one (lods.png).",
       "fixes": [
-        "paint the socket's red window on the closed drum"
+        "the red window of the socket painted on the closed drum",
+        "a gap between plate 2 and plate 3"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 4.95k / 1.46k / 300, one draw for the stand and one for the turning hand; LOD0 and LOD2 sit close to their budgets.",
+      "reason": "No QA findings at 4,953 / 1,458 / 300 triangles.",
       "fixes": [
-        "win back LOD2 headroom in the post"
+        "take LOD2 triangles from the post for the flange"
       ]
     }
   },
   "renders": {
-    "hero.png": "718f4d5c5908b9eab1ff31b39c40526e574ddacf5a2f407f91cda8a737e938af",
-    "sheet.png": "9f58ef784bbe25e09a07d2e52c2256bbad985a8cd38195d12c5796648d419bda"
+    "hero.png": "6a4ffce4bb383b4b9811a670883188d18cd1ff270b336bb91a056cd00eceef55",
+    "sheet.png": "0b7b9532d04aa45567e1de3f02bb7d543c3bdb47734b6ff9880d93c61d39078c",
+    "raking.png": "cf5538e2e3f4a4b8d9918d08b1973bbc304444f75fa65243bc7720e80a580633",
+    "raking_detail.png": "b0553c939353fed97b1e65ef5a6ae52dfda044c9808143954c513ac4e54bf371",
+    "lods.png": "9d6f00adb3985d53b61428492fdf15847ad39229932d6cd3931651530c978397",
+    "silhouette.png": "3a64fe6fe1b0d56022c72d26b17230c602b5f506bbad4c5852cd60cd729d293b",
+    "value.png": "ce58ecf2e4dfe58bcd94517ccf92952e0782450685cfd26a254513e676f47ee0",
+    "detail.png": "b11be9e80b7050125a4f66e984d456b2ad6f698d2396d1b01472a9a56ee72a47"
   },
   "metrics": {
     "silhouette": [
@@ -84,15 +92,15 @@
       "top": [
         {
           "part": "stand_base",
-          "share": 0.723
+          "share": 0.756
         },
         {
           "part": "forearm",
-          "share": 0.166
+          "share": 0.153
         },
         {
           "part": "upper_arm",
-          "share": 0.111
+          "share": 0.091
         }
       ],
       "declared": [

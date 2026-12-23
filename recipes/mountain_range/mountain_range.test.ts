@@ -14,7 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { pieceSizes } from '../_lib/terrain/pieces.ts';
-import { woodedShare } from '../_lib/terrain/woods.ts';
+import { meadowLost, woodedShare } from '../_lib/terrain/woods.ts';
 import { FLOOR, RECT, tileField, valleyFrame } from './field.ts';
 import {
   mountain_range,
@@ -112,7 +112,31 @@ describe('mountain_range far snow', () => {
       expect(share(far, 0.75, 2)).toBeGreaterThan(0.6 * white);
       expect(share(far, 0.75, 2)).toBeLessThan(1.4 * white);
       expect(share(far, 0.6, 0.75)).toBeLessThan(0.6 * share(far, 0.75, 2));
-    }, 60_000);
+    }, 120_000);
+});
+
+describe('mountain_range snow', () => {
+  // Failure first: a snowfield was one white, a hole in the picture.
+  for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
+    it(`${asset.name}: is white in the sun and blue in its hollows, near and far`, () => {
+      for (const lod of [0, 2] as const) {
+        const m = compiled(asset, lod).parts.find((p) => p.name === 'terrain')?.mesh;
+        if (!m) throw new Error('no terrain part');
+        const n = [240, 120, 32][lod] ?? 0;
+        const blue: number[] = [];
+        for (let k = 0; k < (n + 1) * (n + 1); k++) {
+          const [r, g, b] = [0, 1, 2].map((c) => m.colors[k * 3 + c] ?? 0) as [
+            number,
+            number,
+            number,
+          ];
+          if (0.2126 * r + 0.7152 * g + 0.0722 * b >= 0.75) blue.push(b - r);
+        }
+        blue.sort((a, b) => a - b);
+        const at = (q: number): number => blue[Math.floor(q * (blue.length - 1))] ?? 0;
+        expect(at(0.9) - at(0.1)).toBeGreaterThan(0.1);
+      }
+    }, 120_000);
 });
 
 describe('mountain_range far forest', () => {
@@ -125,12 +149,21 @@ describe('mountain_range far forest', () => {
   for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
     it(`${asset.name}: LOD2 covers over half of what is wood near by`, () => {
       expect(woodedShare(forest(asset, 0), forest(asset, 2))).toBeGreaterThan(0.5);
-    }, 60_000);
+    }, 120_000);
+  // Failure first: the woods ran down to the water and over a third to a half of the open meadow along it.
+  for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
+    it(`${asset.name}: LOD2 leaves the meadow along the river open`, () => {
+      const river = compiled(asset, 1).parts.find((p) => p.name === 'river')?.mesh;
+      if (!river) throw new Error('no river part');
+      const { lost, open } = meadowLost(forest(asset, 0), forest(asset, 2), river);
+      expect(open).toBeGreaterThan(30);
+      expect(lost / open).toBeLessThan(0.2);
+    }, 120_000);
   // Failure first: 165 broad stands were as many loose triangles, larger than a ridge.
   for (const asset of [mountain_range, mountain_range_b, mountain_range_c])
     it(`${asset.name}: the woods are a few continuous canopies at LOD2, no loose triangle`, () => {
       const pieces = pieceSizes(forest(asset, 2));
       expect(pieces.length).toBeLessThanOrEqual(20);
       expect(pieces.at(-1)).toBeGreaterThanOrEqual(8);
-    }, 60_000);
+    }, 120_000);
 });

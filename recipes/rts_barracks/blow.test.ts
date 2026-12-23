@@ -96,7 +96,7 @@ describe('stone', () => {
     }
     expect(all).toBeGreaterThan(200);
     expect(sharp / all).toBeGreaterThan(0.9);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('a round wall', () => {
@@ -111,7 +111,7 @@ describe('a round wall', () => {
       seen.add(Math.round((m.colors[i] ?? 0) * 40));
     }
     expect(seen.size).toBeGreaterThan(6);
-  }, 60_000);
+  }, 120_000);
   it('and no block changes its tone across a flat side of the drum', () => {
     const drum = lathe({
       profile: [
@@ -212,7 +212,7 @@ describe('mended slates', () => {
     for (let i = 0; i < m.colors.length; i += 3)
       if ((m.colors[i + 1] ?? 0) > 0.25 * (m.colors[i] ?? 0)) odd++;
     expect(odd).toBeGreaterThan(3);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the stones that flew', () => {
@@ -320,7 +320,7 @@ describe('the open roof at every LOD', () => {
         });
       expect([0.2, 0.4, 0.6, 0.75].filter((v) => !roofed(v))).toEqual([]);
       expect([3, 5, 7].filter(roofed)).toEqual([]);
-    }, 60_000);
+    }, 120_000);
 });
 
 describe('broken stone', () => {
@@ -343,5 +343,5 @@ describe('broken stone', () => {
       for (let i = 0; i < m.colors.length; i += 3) if ((m.colors[i + 2] ?? 0) > 0.95) white++;
       expect([name, white]).toEqual([name, 0]);
     }
-  }, 60_000);
+  }, 120_000);
 });

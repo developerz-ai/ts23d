@@ -26,6 +26,7 @@ import {
 import { farLimbs } from './far-limbs.ts';
 import { boxed } from './wild-box.ts';
 import { coatCards } from './wild-coat.ts';
+import { faceOn } from './wild-far-face.ts';
 import { wearKeep } from './wild-marks.ts';
 import { evened, matched } from './wild-match.ts';
 import { lockPaint, mix, smooth, wearPaint } from './wild-paint.ts';
@@ -215,6 +216,8 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
         headFur = null;
       }
     }
+    if (mesh && lod === 2 && h.name === info.parts.head)
+      mesh = joinSkinned(mesh, info.rig.pieces(faceOn(mesh, info), 'head', at));
     // Roughness split: wet corneas under a clear coat; the coat's sheen on the furred skin.
     const skin =
       h.name === info.parts.body || h.name === info.parts.head || h.name === info.parts.jaw;

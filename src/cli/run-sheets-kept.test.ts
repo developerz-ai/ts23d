@@ -52,7 +52,7 @@ describe('with sheets kept between runs', () => {
     const store = await sheetStore({ seed: 1, size: 512 }, dir, Promise.resolve(code));
     let painted = 0;
     const ino = () =>
-      stat(join(out, 'trim_sheet_orm.png')).then(
+      stat(join(out, 'trim_sheet_even_orm.png')).then(
         (s) => s.ino,
         () => 0,
       );
@@ -70,7 +70,9 @@ describe('with sheets kept between runs', () => {
     return out;
   };
   const pngs = (out: string) =>
-    Promise.all(MAPS.map(async (m) => Bun.hash(await bytes(join(out, `trim_sheet_${m}.png`)))));
+    Promise.all(
+      MAPS.map(async (m) => Bun.hash(await bytes(join(out, `trim_sheet_even_${m}.png`)))),
+    );
   const nothing = { painted: 0, wrote: false };
 
   it('a repeat build paints and writes nothing; a new --out is a copy', async () => {
@@ -96,7 +98,7 @@ describe('with sheets kept between runs', () => {
     const [out, dir] = [await fresh(), await fresh()];
     await run([rock], out, dir);
     // Another program drew over granite's row and over a built-in one; the record still says granite.
-    const file = join(out, 'trim_sheet_orm.png');
+    const file = join(out, 'trim_sheet_even_orm.png');
     const { width, height, data } = decodePng(await bytes(file));
     data.fill(7, 0, rowBytes(width));
     data.fill(9, (ROW + 4) * rowBytes(width), (ROW + 5) * rowBytes(width));
@@ -114,7 +116,7 @@ describe('with sheets kept between runs', () => {
     const wood = crate('sheets_w8', defineMaterial({ id: 'sheets_w8', roughness: 0.2, row: 8 }));
     await run([rock, wood], warm, dir); // granite and wood as they are painted: kept together
     await run([rock], out, dir);
-    const file = join(out, 'trim_sheet_orm.png');
+    const file = join(out, 'trim_sheet_even_orm.png');
     const { width, height, data } = decodePng(await bytes(file));
     const granite = [(ROW + 4) * rowBytes(width), (ROW + 5) * rowBytes(width)] as const;
     data.fill(9, ...granite);
@@ -122,7 +124,7 @@ describe('with sheets kept between runs', () => {
     expect((await run([wood], out, dir)).wrote).toBe(true);
     const now = decodePng(await bytes(file)).data;
     expect(new Set(now.subarray(...granite))).toEqual(new Set([9]));
-    const painted = decodePng(await bytes(join(warm, 'trim_sheet_orm.png'))).data;
+    const painted = decodePng(await bytes(join(warm, 'trim_sheet_even_orm.png'))).data;
     const wooden = [(ROW + 8) * rowBytes(width), (ROW + 9) * rowBytes(width)] as const;
     expect(Buffer.compare(now.subarray(...wooden), painted.subarray(...wooden))).toBe(0);
     expect(await run([wood], out, dir)).toEqual(nothing);

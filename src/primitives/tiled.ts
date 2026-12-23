@@ -26,6 +26,9 @@ export interface TiledOptions {
   /** World metres one strip band spans along V. Default: the house sheet's `scaleMetres`.
    *  Raise it to stretch the strip (fewer bands, fewer triangles on a far LOD). */
   readonly vMetres?: number;
+  /** Enlarge the pattern along U by as much as `vMetres` does along V: far bricks grow, and stay
+   *  bricks. Without it they turn into planks. */
+  readonly even?: boolean;
   readonly doubleSided?: boolean;
 }
 
@@ -35,6 +38,7 @@ export function tiled(o: TiledOptions): Mesh {
   const segs = count('tiled segments', o.segments ?? 1, 1, 4096);
   const vm = positive('tiled vMetres', o.vMetres ?? stripVMetres(strip), 'e.g. 0.45 for brick');
   const rect = stripRect(strip);
+  const grown = o.even ? vm / stripVMetres(strip) : 1;
   const uOff = finiteNumber('tiled uOffset', o.uOffset ?? 0, 'metres along u');
   const vOff = finiteNumber('tiled vOffset', o.vOffset ?? 0, 'metres up v');
   const b = new MeshBuilder();
@@ -49,8 +53,8 @@ export function tiled(o: TiledOptions): Mesh {
     const fv1 = (local + step) / vm;
     for (const side of sides) {
       const nn: Vec3 = [n[0] * side, n[1] * side, n[2] * side];
-      const first = row(b, o, nn, rect, uOff, lu, segs, t / lv, stripV(rect, fv0));
-      row(b, o, nn, rect, uOff, lu, segs, (t + step) / lv, stripV(rect, fv1));
+      const first = row(b, o, nn, rect, uOff / grown, lu / grown, segs, t / lv, stripV(rect, fv0));
+      row(b, o, nn, rect, uOff / grown, lu / grown, segs, (t + step) / lv, stripV(rect, fv1));
       for (let j = 0; j < segs; j++) {
         const a = first + j;
         const c = first + segs + 1 + j;

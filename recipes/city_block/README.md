@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>98.1k / 22.6k / 6.81k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
+| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>97.9k / 23.5k / 7.88k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
 <!-- /t3d:preview -->
 
 One small, attributable block of real city: the West Village between West 10th Street, Bleecker,
@@ -47,7 +47,7 @@ lots with rear yards (the light wells in the footprints), party walls without wi
 `b<osm id>` (walls, true-scale brick / brownstone / stucco per face, soot runs), `b<id>_cornice`
 (LOD0/1), `b<id>_roof` (roof band and membrane patches), `b<id>_windows` (framed sashes on street faces and flat sash decals on side and rear faces at
 LOD0, each upper window with its grime streak;
-decals on street faces and window-row bands elsewhere at LOD1; bands on every open face LOD2),
+decals on street faces and painted window rows elsewhere at LOD1; those on every open face at LOD2),
 `b<id>_street` (shopfronts with doors and awnings, stoops, fire escapes), `rooftop_<id>` (stair
 bulkheads, water tanks, vents: not part of the tagged height), `trees` (trunks and limbs), `tree_leaves` (cutout), `tree_beds` (soil and
 setts, LOD0/1), `streets` (asphalt, kerbs, lane paint, roadworks), `ground`. `scene()` exports the plan's windows as one mesh × N with
@@ -79,20 +79,23 @@ London planes and honey locusts about 7–11 m tall, New York's two commonest st
 each are grown per LOD by `../_lib/trees/street.ts` (limbs, bark up the bole, cutout leaf sprays) and
 placed many times, each with its own turn, size and green, clear of walls and carriageways.
 Wear (`wear.ts`): street grime blackening the first storey to ~3.5 m,
-a broad soot band under the roof line and soot runs 0.5–1.3 m wide down the street faces, a soot
-streak run down the wall from three upper windows in four at LOD0, each its own: 0.6–3.2 m long,
-0.35–0.9 × the window wide under the sill tapering to a quarter at its foot, 60–97 % dark under
-the sill, still dark a third of the way down and gone into the wall at its foot (two tapered
-quads 2 mm proud), per-
+a broad soot band under the roof line and soot runs 0.5–1.3 m wide down the street faces, soot washed
+down from three upper sills in four at LOD0 (`sillRuns`): a broad wash, or a run off one end of the sill or
+both, each its own width, length and darkness, never longer than the wall down to the head of the window
+below (tested); darkest under the sill, the wall's own worn colour along both sides and at its foot, on the
+wall's courses, level and in line (tested), per-
 building age, membrane patches (fresh tar or silver coat) and vents on every roof. Side and
 rear walls (and LOD1) use the same bonds painted over 2.7 m bands (`city_brick_far`,
-`city_stone_far`), so they take a third of the bands without stretched courses. A face of one
+`city_stone_far`), so they take a third of the bands without stretched courses; further off all of them wear `city_wall_far`,
+lying courses and weather with the bonds' mean value: of 36 courses in a strip's 32 texel rows only the upright
+joints were left, bricks on end (tested). A face of one
 band (every face at LOD2, side and rear walls at LOD1) has vertex rows only at its foot and top,
 so it takes the wall's mean wear rather than the black of its grime and soot bands: far, each
-building keeps its brick, brownstone or stucco colour (tested).
+building keeps its brick, brownstone or stucco colour (tested). Its pattern grows along a wall as much as up it
+(tested).
 Budget 100k / 24k / 8k (scene band 500k / 120k / 15k): LOD0 has it all, LOD1 (street faces in 2.7 m bands, other faces one
-band with window rows as bands, decal windows, no stoops or fire escapes),
-LOD2 (massing, window rows as bands on every open face, kerbs and lane paint, trees as eight leaf cards on a
+band with window rows painted (`FAR_WINDOWS`: a quad to a storey, one painted bay to each window, tested), decal windows, no stoops or fire escapes),
+LOD2 (massing, painted window rows on every open face, kerbs and lane paint, trees as eight leaf cards on a
 three-sided trunk). The hero is a
 fixed street view down West 10th Street over its crosswalk (`hero.eye`/`target`), so the worn lanes,
 tree beds, storefronts, the facades' sill streaks and cornice soot fill the frame.
@@ -101,7 +104,7 @@ tree beds, storefronts, the facades' sill streaks and cornice soot fill the fram
 - The trees are merged into the block, not exported as instances: `scene()` still instances the windows
   only, because `toInstancedGlb` writes one opaque material and leaf cards need alpha cut-out.
 - The city kind's own `cityBlock` (true-scale brick walls, glazed window boxes at LOD0, flat panes
-  at LOD1, bands at LOD2) has no street-front detection, shopfronts, stoops, fire escapes, sash
+  at LOD1, painted rows at LOD2) has no street-front detection, shopfronts, stoops, fire escapes, sash
   windows with sills, rooftop water tanks, varied roof finishes or wear; this recipe builds those
   itself from `cityPlan` + `cityWindows` instead of calling `cityBlock`.
 - Ground is flat: the block's relief is a few metres at most; `cityPlan({ groundAt })` takes a

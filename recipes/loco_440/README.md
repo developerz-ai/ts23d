@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ loco_440** in 3D](https://developerz-ai.github.io/ts23d/loco_440/)<br>62k / 19.8k / 1.84k triangles | [![loco_440 beauty render](out/loco_440/hero.png)](out/loco_440/hero.png) | [![loco_440 contact sheet](out/loco_440/sheet.png)](out/loco_440/sheet.png) |
+| [**▶ loco_440** in 3D](https://developerz-ai.github.io/ts23d/loco_440/)<br>62.1k / 19.9k / 1.85k triangles | [![loco_440 beauty render](out/loco_440/hero.png)](out/loco_440/hero.png) | [![loco_440 contact sheet](out/loco_440/sheet.png)](out/loco_440/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -43,7 +43,8 @@ over the Whyte arrangement: frame, boiler and rods are laid out from `'4-4-0'`.
 | domes, bell, whistle, bands, cylinders, steam chests, handrails, lining, lettering | `brass` | `#f4d694` (warm tint) | polished brass; tinted because the measured albedo reads cream in the studio render |
 | cab, pilot, headlamp case, tender tank and frame, sand dome, truck frames | `hull_enamel` | Caledonian blue `#0b3da8` | varnished coach paint, no wood or chips showing in any photo; one film, so cab, dome and tank are one blue |
 | wheel centres, window frames, roof, panels, stripes | `hull_enamel` | vermilion `#cc1f18` | |
-| tyres, axles, bearings | `iron_cast` | natural | unpainted steel tyres |
+| tyres | `hull_enamel` | `#6a6866` | unpainted rolled steel, dull with oil: a smooth film (the cast strip's grain, bent round a ring, was bark; tested) |
+| axles, bearings | `iron_cast` | natural | |
 | side + main rods, crossheads, guides | `aluminium` | natural | bright polished steel; brushed aluminium is the closest library strip (chrome is too mirror-like) |
 | frames, saddle, firebox, lead truck | `hull_enamel` | black `#2b2b2e` | |
 | ties | `wood_weathered` | natural | grey weathered ties at Promontory |
@@ -81,10 +82,12 @@ jacket crown and the cab roof at LOD0 and LOD1, at LOD2 vertex colour in both; a
 paint under it is, so the soot that must read is laid on without a finish).
 LOD2 keeps the livery in flat colour: red coping sides, name panels, dark cab openings and lamp ovals as
 one quad each (`farPanel`), brass board edges, the wood on the tender, and the track bed in the mean of
-ties and gravel (`lodColour` 2.1; it was 9.5 without them).
+ties and gravel (`lodColour` 2.4; it was 9.5 without them). It keeps the rods, one bar each with the motion they
+have near by, round domes, a ten-sided boiler in its own blue-black with three of its brass bands (`far.test.ts`:
+the domes were crystals, the jacket brown, the rods gone); no bell. Faces that lie in other parts paid for them.
 Finish: `enamel` (varnished coach paint and the lacquered Russia-iron jacket: full clear coat,
 roughness 0.1) on cab, tender, pilot, headlamp, domes and jacket.
-Draws: 19 / 19 / 12. One per moving pivot (eight wheelsets, four rods, two crossheads), the
+Draws: 19 / 19 / 18. One per moving pivot (eight wheelsets, four rods, two crossheads), the
 track, the tender (all of it under the `enamel` finish) and three on the engine body: opaque,
 glass (cab windows, headlamp lens) and `enamel`. The jacket shares the `enamel` layer (it had a
 `russia_iron` finish and a draw of its own).

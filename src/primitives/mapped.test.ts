@@ -214,8 +214,7 @@ const NO_RECORD: Readonly<Record<string, string>> = {
   'primitives/warp.ts': 'spreads its input mesh',
   'passes/belt-seam.ts': 'reads a mesh, builds none',
   'passes/belt-run.ts': 'reads a mesh, builds none',
-  'passes/hair-cards.ts':
-    'takes strand-atlas rectangles, not a strip: strandCells() asks in build()',
+  'export/raise-colours.ts': 'spreads its input mesh',
   'export/own-textures.ts': 'rewrites a written GLB for a part with its own texture set',
   'export/physics-engines.ts': 'a collider mesh with zero UVs, never a part',
   'export/texture-uvs.ts': 'reads a mesh, builds none',
@@ -240,7 +239,9 @@ describe('guard: no primitive or pass forgets the record (D354)', () => {
         if (!maps && !builds) continue;
         const key = `${dir}/${f}`;
         seen.add(key);
-        const carries = maps ? /\bmappedOnto\(/.test(code) : /\bmapped(Onto|Of)\(/.test(code);
+        const carries = maps
+          ? /\bmappedOnto\(/.test(code)
+          : /\bmapped(Onto|OntoCells|Of)\(/.test(code);
         if (!carries && NO_RECORD[key] === undefined) offenders.push(key);
       }
     // fix: `return mappedOnto(b.build(), strip)` where the strip is mapped, `...mappedOf(mesh)`

@@ -1,78 +1,83 @@
 {
   "asset": "hydra",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Five necks of different height, reach and weight, each with its own head, and a heavy leader in the middle: a hydra at any size.",
+      "reason": "Five necks of different height, reach and weight, each with its own horns or crest, and a heavy leader in the middle: a hydra at any size.",
       "fixes": [
-        "cross two necks so the fan is less even"
+        "cross two of the necks, so that the fan is less even"
       ]
     },
     "proportions": {
       "score": 6,
-      "reason": "The necks differ by a quarter in length and a third in girth and taper from a thick root; the pale breast is still a ball under them and the legs splay like a table's.",
+      "reason": "The necks differ in length and girth and taper from a thick root. The pale breast is a round ball under them, and the legs stand out to the sides like those of a table (hero.png, sheet.png FRONT).",
       "fixes": [
         "flatten the breast into a keel",
         "bring the elbows under the chest"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Scales, dark saddles and a pale underside read as reptile on trunk and necks; the heads are smooth and bald beside them (raking_detail.png).",
+      "score": 7.2,
+      "reason": "The dark throat runs out into the pale neck without the hard edge of a collar now (hero.png). Heads and necks carry scales with a wet gloss on the raised ones; the scales of skull and neck still share one size, and the heads look smooth from the front.",
       "fixes": [
-        "scales on the skull and cheeks"
+        "scales that shrink towards the snout",
+        "a clearer change from scale to bare skin round the mouth"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Horned and crested heads with teeth and tongues, claws that are short and thick now; where neck meets shoulder the surfaces cross with a hard line and no web.",
+      "score": 6.5,
+      "reason": "The lower jaws are thin sticks with a knob at the end, and in the side view the top of the foreleg ends in a straight, hard cut on the pale breast (raking_detail.png, sheet.png SIDE). The necks run into the skulls without a stump now, and horns, teeth, tongues and slit pupils hold up close. The metric for rest areas misses: scales cover the whole body.",
       "fixes": [
-        "skin folds between the neck roots"
+        "deeper lower jaws with a chin instead of a knob",
+        "carry the shoulder's scales over the edge of the breast"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Mud on the feet and a bitten flank that reads as a pink stain.",
+      "score": 6.5,
+      "reason": "Heads and necks are without a scar (hero.png). The flank carries a real bite, two rows of torn, red tooth marks in bruised skin, and there is mud on the feet.",
       "fixes": [
-        "a rougher, darker edge to the bite"
+        "one old scar across the leader's snout",
+        "a broken horn on one of the outer heads"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps all five heads and the scales at 7.1k; the far jaws are bare wedges.",
+      "score": 6.8,
+      "reason": "The far flank keeps its bite as a few red flecks, but two dark splinters stick out beside it, and the scales on the shoulder smear into long, dark streaks (lods.png). The far jaws are beaks without teeth. All five heads, the saddles and the feet hold, and LOD1 is all but the same as the near model.",
       "fixes": [
-        "rounder far jaws"
+        "one dark red patch in place of flecks and splinters",
+        "one strip of teeth in each far jaw",
+        "the shoulder's scales at the near size"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 162k / 38.9k / 7.1k.",
+      "reason": "No QA findings at 164,014 / 43,413 / 7,484 triangles; LOD0 is heavy for what it shows.",
       "fixes": [
-        "LOD0 is heavy for what shows: thin the necks' rings"
+        "fewer rings on the necks, more triangles in jaws and shoulders"
       ]
     }
   },
   "renders": {
-    "hero.png": "ab61e5b3b6d377ca78c000906d98e2ca6a65866171d9eaac94c1ce1f5e7d2d7c",
-    "sheet.png": "bde64da9881f2aba39eb1312d1e92391f666584282f74d38591ccf073320751c",
-    "raking.png": "1b3eeac7fbddcfd27640cab2e8eadca08dd6a7629be8438375e41f16c36734b3",
-    "raking_detail.png": "57e5305dc84d58c3739b02a94f92570ef07ce526cc849f1f535bdb5719077174",
-    "lods.png": "954f200e40c13c4a62b0dcf3710826fbf415ff7e56b9fbfd99632949100122bd",
-    "silhouette.png": "9433631d49cc4154846b727f715df906f1a19d0a84a908d425ff7872ad3b23b7",
-    "value.png": "2b79e3465c5824b4e165828a24942d4a20859d8f18d2e1746611c8560fb73ee8",
-    "detail.png": "acc1ff5a7e305cd94ba658e43be69e3c4148b57297f1c313e9c5bb76cd86fe85"
+    "hero.png": "71660d34cb2754043d5b0fc0f0d93e66a32343fbb65216f49eb16cff72d9dd33",
+    "sheet.png": "c39af6348759d17fdbc9ecbbaa749cdad8c12ed70c9b9b2e2aae7275c6046a41",
+    "raking.png": "6cc9734bba101b8dbd7bb6ae8caf3e32fe6d1d1943d1c8d41ff579a1346ff283",
+    "raking_detail.png": "093ee29e16eaed4957e76f3a3d4c1795949d15c30a444be09487aabe5b5df35a",
+    "lods.png": "b27e2f1bb444603974223384f1a4b22948699dca75e2a306e80e84f0f34968bb",
+    "silhouette.png": "33489d3aa927591bd435944d35a80e376d6d034b55e177677e6d941b4a6e0c35",
+    "value.png": "d33875458788abfaffd0446104b8983163622f9c55573ba183c6b429978c10c6",
+    "detail.png": "e09e9bc61f336fddcc38d4e058c689ecfd0e2e3084f76eaad21da07b61c7a9f6"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.949
+        "iou": 0.95
       },
       {
         "view": "side",
-        "iou": 0.92
+        "iou": 0.925
       },
       {
         "view": "3/4",
@@ -82,19 +87,19 @@
     "focal": {
       "peakPart": "jaws",
       "peak": [
-        398,
-        108
+        404,
+        104
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
-          "part": "jaws",
-          "share": 0.308
+          "part": "body",
+          "share": 0.294
         },
         {
-          "part": "body",
-          "share": 0.261
+          "part": "jaws",
+          "share": 0.275
         },
         {
           "part": "heads",
@@ -104,14 +109,14 @@
       "declared": []
     },
     "rest": {
-      "share": 0.103,
-      "spread": 0.405,
+      "share": 0.094,
+      "spread": 0.394,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.466,
-      "straightShare": 0.371,
-      "taper": 0.705,
+      "acuteShare": 0.412,
+      "straightShare": 0.38,
+      "taper": 0.71,
       "shape": "aggressive"
     }
   }

@@ -20,6 +20,7 @@ import {
 } from '../_lib/body-plan-kit.ts';
 import { facePainted } from '../_lib/surface/face-paint.ts';
 import {
+  curlAt,
   dustAt,
   dusted,
   marked,
@@ -29,6 +30,9 @@ import {
   scarAt,
   scuffAt,
   shedAt,
+  WOUND,
+  WOUND_TINT,
+  woundAt,
 } from './material.ts';
 import { frameAt, HEAD, halfW, hoodShare, SVL, surfacePoint, TOTAL } from './shape.ts';
 
@@ -123,6 +127,9 @@ const ventralAverage = (s: number): Vec3 => {
   return scale(c, 1 / 8);
 };
 
+/** From and to, metres from the snout: the last of the raised neck, down to where it touches the pile. */
+const TONGUE = [0.57, 0.88] as const;
+
 /** Belly colour; `across` is -1..1 over a scute, for the dark net at the hood's edges. */
 export function ventralColour(s: number, across = 0): Vec3 {
   const throat = 1 - smooth(0.42, 0.9, s);
@@ -135,7 +142,12 @@ export function ventralColour(s: number, across = 0): Vec3 {
     throat,
   );
   const net = gauss(s - 0.22, 0.07) * smooth(0.52, 0.78, Math.abs(across));
-  return mixRgb(c, COLOUR.hoodSpot, Math.max(collar * 0.92, net));
+  const plate = mixRgb(c, COLOUR.hoodSpot, Math.max(collar * 0.92, net));
+  // Where the neck comes down to lie on the pile the cream narrows to a tongue under the flanks: as wide
+  // as before to the end, it was cut off square on the turn it lies on.
+  const under = smooth(TONGUE[0], TONGUE[1], s) * (1 - smooth(1.5, 1.7, s));
+  const flank = smooth(1.02 - 1.15 * under, 1.3 - 1.15 * under, Math.abs(across));
+  return under > 0 ? mixRgb(plate, scale(dorsalGround(s), 0.4), 0.95 * flank) : plate;
 }
 
 /** Half the angle the scutes cover at s, from the middle of the belly: wider on the spread hood. */
@@ -205,6 +217,27 @@ export function farPattern(m: Mesh, joints: readonly number[]): Mesh {
   });
 }
 
+/** `m` with each quad split between its two darker corners: with rims and crowns in turn from corner to
+ *  corner, the dark lines cross and are a net. (All split one way, they ran round the snake like a rope.) */
+export function netted(m: Mesh): Mesh {
+  const indices = new Uint32Array(m.indices);
+  const light = (v: number): number => m.colors[v * 3 + 1] ?? 0;
+  for (let t = 0; t + 5 < indices.length; t += 6) {
+    const [a, b] = [[...indices.subarray(t, t + 3)], [...indices.subarray(t + 3, t + 6)]];
+    const shared = a.filter((v) => b.includes(v));
+    const [p] = a.filter((v) => !b.includes(v));
+    const [q] = b.filter((v) => !a.includes(v));
+    const [x, y] = shared;
+    if (p === undefined || q === undefined || x === undefined || y === undefined) continue;
+    if (light(p) + light(q) >= light(x) + light(y)) continue;
+    // `a` runs p → u → w; the other way across the quad are p → u → q and p → q → w.
+    const i = a.indexOf(p);
+    const [u = x, w = y] = [a[(i + 1) % 3], a[(i + 2) % 3]];
+    indices.set([p, u, q, p, q, w], t);
+  }
+  return { ...m, indices };
+}
+
 /** The tube under the scales: dark interscale skin at LOD0, painted bands at LOD1, averaged at LOD2. */
 export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
   const start = HEAD.length * 0.9;
@@ -220,12 +253,29 @@ export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
           0.002,
         );
   const sides = lod === 0 ? 20 : lod === 1 ? 14 : FAR_SIDES;
+  const row = new Map(us.map((s, i) => [s, i]));
+  /** LOD1 has a corner where every second scale of LOD0 would be: rim dark and crown light in turn draw
+   *  the net on the back, ring by ring the plates of the belly. (One colour, it was a smooth hose.) */
+  const relief = (s: number, a: number): number => {
+    const [i, j] = [row.get(s) ?? 0, Math.round((a / (2 * Math.PI)) * sides)];
+    return sideOf(a) > 2.04 ? (i % 2 === 0 ? 1.2 : 0.8) : (i + j) % 2 === 0 ? 1.8 : 0.6;
+  };
   const mesh = loft({
     us,
     sides,
     strip: SCALE_STRIP,
     // Sunk under the scales at LOD0, but never past the axis where the tail tip is thinner than that.
-    point: (s, a) => surfacePoint(s, a, lod === 0 ? -Math.min(0.0006, 0.4 * halfW(s)) : 0),
+    // Six flats inside a round are a sixth too thin: the far coil's turns stood apart and showed daylight.
+    point: (s, a) =>
+      surfacePoint(
+        s,
+        a,
+        lod === 0
+          ? -Math.min(0.0006, 0.4 * halfW(s))
+          : lod === 2
+            ? 0.15 * halfW(s) * smooth(0.85, 1.05, s)
+            : 0,
+      ),
     color: (_p, _n, s, a) => {
       if (lod === 0) return COLOUR.skin;
       // The far back is painted face by face once it is skinned (`farPattern`); the belly shades from
@@ -239,14 +289,17 @@ export function trunkMesh(lod: Lod, joints: readonly number[]): Mesh {
       }
       if (sideOf(a) > 2.04) {
         const c = ventralColour(s, (Math.PI - sideOf(a)) / 1.1);
-        return scale(dusted(c, s, a), SCUTE_SHADE);
+        return scale(dusted(c, s, a), SCUTE_SHADE * relief(s, a));
       }
       const c = dorsalColour(s, a, 1);
-      return amongScales(marked(scale(c, 1 / (0.82 + 0.36 * noise(0.73, 0.11, 3))), s, a));
+      return scale(
+        amongScales(marked(scale(c, 1 / (0.82 + 0.36 * noise(0.73, 0.11, 3))), s, a)),
+        relief(s, a),
+      );
     },
   });
   // Interscale skin is matte; the far tube shows the scales' mean sheen.
-  return pinLoftUv(mesh, us, sides, (s, a) =>
+  return pinLoftUv(lod === 1 ? netted(mesh) : mesh, us, sides, (s, a) =>
     lod === 0 ? [0, 0] : sideOf(a) > (lod === 2 ? 2.5 : 2.04) ? [0.55, 0] : [0.72, shedAt(s, a)],
   );
 }
@@ -307,7 +360,8 @@ export function scaleSheet(): Mesh {
       const scar = scarAt(s, a);
       const shed = shedAt(s, a);
       const dull = Math.max(shed, dustAt(s, a));
-      const raise = 0.0013 * fade * (1 - 0.85 * scar) + 0.0003 * shed - 0.0006 * scar;
+      const raise =
+        0.0013 * fade * (1 - 0.85 * scar) + 0.0003 * shed + 0.0016 * curlAt(s, a) - 0.0006 * scar;
       const q = [
         point(i, j, -0.0003),
         point(i, j + 1, -0.0003),
@@ -340,14 +394,19 @@ export function scaleSheet(): Mesh {
   return b.build();
 }
 
+/** Scar tissue on a belly plate: pale and puckered in the middle, drawn in from a brown edge. */
+const healed = (c: Vec3, off: number | null): Vec3 =>
+  off === null ? c : mixRgb(WOUND_TINT[1], WOUND_TINT[0], smooth(0.95, 0.45, Math.abs(off)));
+
 /** Ventral scutes: broad plates, one per ventral count, across the belly and the hood's front. */
 export function scutes(): Mesh {
   const b = new MeshBuilder();
   const count = 241;
   const pitch = SVL / count;
-  const segs = 8;
   for (let i = 0; i < count + 62; i++) {
     const s0 = 0.062 + pitch * (Math.min(i, count) + Math.max(0, i - count) * 1.25);
+    // The scar is a few millimetres wide: on an eighth of a plate it was a row of bricks.
+    const segs = s0 > WOUND.from - 0.01 && s0 < WOUND.to ? 40 : 8;
     if (s0 > TOTAL - 0.06) break;
     const s1 = s0 + pitch * 1.08;
     const reach = scuteReach(s0);
@@ -355,34 +414,39 @@ export function scutes(): Mesh {
     const at = (s: number, k: number, lift: number): Vec3 =>
       surfacePoint(s, Math.PI + (k / segs - 0.5) * 2 * reach, lift);
     for (let k = 0; k < segs; k++) {
-      // Each plate rises toward its free rear edge, whose shadow line separates the scutes.
+      // Each plate rises toward its free rear edge, whose shadow line separates the scutes; where it
+      // was torn the edge has grown back short.
+      const across = (2 * (k + 0.5)) / segs - 1;
+      // Corner by corner, at its own place on the snake: by the plate, the line went down in steps.
+      const [left, right] = [(2 * k) / segs - 1, (2 * (k + 1)) / segs - 1];
+      const offs = [woundAt(s0, left), woundAt(s0, right), woundAt(s1, right), woundAt(s1, left)];
+      const lift = (v: number): number => {
+        const off = offs[v] ?? null;
+        return 0.0012 * (1 - 1.3 * (off === null ? 0 : 1 - off * off));
+      };
       const q = [
         at(s0, k, -0.0002),
         at(s0, k + 1, -0.0002),
-        at(s1, k + 1, 0.0012),
-        at(s1, k, 0.0012),
+        at(s1, k + 1, lift(2)),
+        at(s1, k, lift(3)),
       ];
       const n0 = norm(cross(sub(q[1] as Vec3, q[0] as Vec3), sub(q[3] as Vec3, q[0] as Vec3)));
       const f = frameAt(s0);
       const c = sub(q[0] as Vec3, f.p);
       const outward = dot3(n0, c) >= 0;
       const n = outward ? n0 : scale(n0, -1);
-      const across = (2 * (k + 0.5)) / segs - 1;
       // Tail scutes dragged over rock are scuffed matte and greyed at the free edge.
       const scuff = scuffAt(s0, k);
       const a = Math.PI + ((k + 0.5) / segs - 0.5) * 2 * reach;
       // Dust without the story marks: a mark would paint a whole plate.
-      const color = dusted(
-        mixRgb(scale(ventralColour(s0, across), tone), [0.3, 0.29, 0.26], scuff * 0.5),
-        s0,
-        a,
-      );
+      const plate = mixRgb(scale(ventralColour(s0, across), tone), [0.3, 0.29, 0.26], scuff * 0.5);
+      const colors = offs.map((off) => dusted(healed(plate, off), s0, a));
       const ids = q.map((p, v) =>
         b.vertex({
           p,
           n,
           uv: scaleUv(v < 2 ? 0.2 : 0.62 - 0.5 * scuff),
-          color: v < 2 ? scale(color, 0.42) : color,
+          color: v < 2 ? scale(colors[v] ?? plate, 0.42) : (colors[v] ?? plate),
         }),
       );
       const [i0, i1, i2, i3] = [ids[0] ?? 0, ids[1] ?? 0, ids[2] ?? 0, ids[3] ?? 0];

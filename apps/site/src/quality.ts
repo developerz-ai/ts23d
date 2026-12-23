@@ -1,6 +1,5 @@
-// Rendering quality tier for this device. `high`: ambient occlusion, MSAA post, and the 2048² trim
-// sheet on by default. `low` (phones, few cores): the plain forward render, a 1024² sheet off until
-// asked. A slow frame budget at runtime drops `high` to plain rendering. `?quality=high|low` in the
+// Rendering quality tier for this device. `high`: ambient occlusion, MSAA post, and a 2048² trim
+// sheet. `low` (phones, few cores): the plain forward render with a 1024² sheet. A slow frame budget at runtime drops `high` to plain rendering. `?quality=high|low` in the
 // URL pins a tier and turns off auto-degrading.
 
 export type Tier = 'high' | 'low';

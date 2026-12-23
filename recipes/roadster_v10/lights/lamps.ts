@@ -73,6 +73,9 @@ export interface LampMeshes {
   readonly reverse: Mesh;
 }
 
+/** The far strip's light: the near lamp's mean over the breadth it is drawn at. */
+const FAR_STRIP = 0.4;
+
 export function lamps(S: Surface, lod: Lod): LampMeshes {
   const h = HEADLAMP;
   const t = TAILLAMP;
@@ -168,7 +171,8 @@ export function lamps(S: Surface, lod: Lod): LampMeshes {
         S,
         { ...h, hu: h.hu * 0.1, hs: h.hs * 0.8, uc: h.uc - h.hu * 0.3 },
         -0.004,
-        C.lampGlow,
+        // Near, the strip is 1 cm of light in a dark pocket; this one is four times as broad.
+        dim(C.lampGlow, FAR_STRIP),
         'plastic',
         1,
       ),

@@ -12,6 +12,7 @@ import {
   manifestOf,
   massProperties,
   materialsOf,
+  raisedSheet,
   sheetFor,
   sheetWith,
   triangleCount,
@@ -129,7 +130,7 @@ async function painted({ size, of, materials, regions }: SheetAsk): Promise<Shee
   // The house sheet is 4096² (~18 s); the browser paints 2048² unless a tier asks otherwise.
   const recipe = { ...DEFAULT_SHEET, size: size ?? 2048 };
   if (!of) {
-    const { albedo, normal, orm } = sheetWith([], recipe); // copies: the kept one survives the transfer
+    const { albedo, normal, orm } = raisedSheet(sheetWith([], recipe)); // copies: the kept one survives the transfer
     return { size: recipe.size, albedo: albedo.slice(), normal: normal.slice(), orm: orm.slice() };
   }
   const t = of.target;

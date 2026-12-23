@@ -132,7 +132,7 @@ export interface EngineLayout {
 const CLIPS =
   'manifest.json clips[]: name, seconds, loop, speed (m/s) — play by name; loop from the manifest';
 const FILES =
-  '<out>/<asset>/{lod0,lod1,lod2}.glb + manifest.json; shared <out>/trim_sheet_{albedo,normal,orm}.png';
+  '<out>/<asset>/{lod0,lod1,lod2}.glb + manifest.json; shared <out>/trim_sheet_even_{albedo,normal,orm}.png';
 const LAYOUTS: Readonly<Record<Engine, EngineLayout>> = {
   godot: {
     engine: 'godot',
@@ -189,7 +189,8 @@ const LAYOUTS: Readonly<Record<Engine, EngineLayout>> = {
     recipes: 'assets',
     out: 'public/models',
     ignore: [],
-    naming: '<out>/<asset>/<asset>.glb (MSFT_lod) + manifest.json; shared <out>/trim_sheet_*.png',
+    naming:
+      '<out>/<asset>/<asset>.glb (MSFT_lod) + manifest.json; shared <out>/trim_sheet_even_*.png',
     colliders:
       '--physics: KHR_physics_rigid_bodies; nodes with extras.ts23d.collider are hidden helpers',
     lods: 'GLTFLoader draws LOD0; the MSFT_lod alternates need a plugin (three-gltf-extensions)',
@@ -205,7 +206,8 @@ const LAYOUTS: Readonly<Record<Engine, EngineLayout>> = {
     recipes: 'assets',
     out: 'public/models',
     ignore: [],
-    naming: '<out>/<asset>/<asset>.glb (MSFT_lod) + manifest.json; shared <out>/trim_sheet_*.png',
+    naming:
+      '<out>/<asset>/<asset>.glb (MSFT_lod) + manifest.json; shared <out>/trim_sheet_even_*.png',
     colliders:
       '--physics: KHR_physics_rigid_bodies; nodes with extras.ts23d.collider are hidden helpers',
     lods: 'the glTF loader reads MSFT_lod natively (progressive LOD)',
@@ -229,14 +231,14 @@ export function engineLayout(name: string): EngineLayout {
 }
 
 /**
- * D53: a GLB in `glbDir` (project-relative) references the shared sheet as `../trim_sheet_*.png`.
+ * D53: a GLB in `glbDir` (project-relative) references the shared sheet as `../trim_sheet_even_*.png`.
  * Returns where that lands in the project; throws when it leaves the project, which an engine
- * cannot open (Godot: "Can't open file from path 'res://../trim_sheet_albedo.png'"). Keep every
+ * cannot open (Godot: "Can't open file from path 'res://../trim_sheet_even_albedo.png'"). Keep every
  * GLB in `<out>/<asset>/` with `<out>` inside the project, or build with `--sheet embed`.
  */
 export function sheetInProject(glbDir: string): string {
   const at = posix.normalize(
-    posix.join(glbDir.replaceAll('\\', '/'), '..', 'trim_sheet_albedo.png'),
+    posix.join(glbDir.replaceAll('\\', '/'), '..', 'trim_sheet_even_albedo.png'),
   );
   if (posix.isAbsolute(glbDir) || at.startsWith('../'))
     throw new Ts23dError('T3D_TEXTURE_MISSING', {

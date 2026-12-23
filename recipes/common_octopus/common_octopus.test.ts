@@ -86,21 +86,30 @@ describe('sourced anatomy', () => {
 
   it('carries healed scars on the mantle', () => {
     let best = 0;
-    for (let u = 0; u <= 1; u += 0.01)
-      best = Math.max(
-        best,
-        scarAt({
+    let steepest = 0;
+    // Down the flank the camera sees and across it, a step no longer than one ring of the near skin.
+    for (const w of [-0.1, 0.05, 0.15, 0.25, 0.4]) {
+      let last: number | null = null;
+      for (let u = 0; u <= 1; u += 0.01) {
+        const l = Math.sqrt(0.19 * 0.19 + 0.97 * 0.97 + w * w);
+        const k = scarAt({
           u,
           angle: 0,
           s: 0,
           radius: 0.1,
           chain: 'mantle',
           lod: 0,
-          p: [0, 0, 0],
-          n: [0.19, -0.97, 0.15],
-        }),
-      );
-    expect(best).toBeGreaterThan(0.8);
+          p: [0.02, -0.1, 0.2 * u + 0.1 * w],
+          n: [0.19 / l, -0.97 / l, w / l],
+        });
+        best = Math.max(best, k);
+        if (last !== null) steepest = Math.max(steepest, Math.abs(k - last));
+        last = k;
+      }
+    }
+    expect(best).toBeGreaterThan(0.5);
+    // Failure first: three cuts narrower than two rings came out as rows of white dashes.
+    expect(steepest).toBeLessThan(0.3);
   });
 
   it('keeps the dorsal pair slightly shorter than the other arms', () => {
@@ -140,8 +149,11 @@ describe('surface detail', () => {
   it('binds the suckers to arm bones, so they ride the arms', () => {
     const m = part(lod0, 'suckers');
     expect(m?.joints).toBeDefined();
+    // A corner with fewer than four bones fills up with joint 0 at weight 0: that one is the mantle's.
     const names = new Set(
-      [...(m?.joints ?? [])].map((j) => lod0.skeleton?.bones[j]?.name.split('_')[0]),
+      [...(m?.joints ?? [])].flatMap((j, i) =>
+        (m?.weights?.[i] ?? 0) > 0 ? [lod0.skeleton?.bones[j]?.name.split('_')[0]] : [],
+      ),
     );
     expect(names.has('arm')).toBe(true);
     expect(names.has('mantle')).toBe(false);
@@ -267,4 +279,26 @@ describe('QA', () => {
       },
       SLOW,
     );
+});
+
+it('keeps its warts and most of its suckers at LOD1', () => {
+  // Failure first: a bare balloon of a mantle, and one sucker in four, none past the middle of an arm.
+  const part = (lod: 0 | 1, name: string) => {
+    const m = compiled(common_octopus, lod).parts.find((p) => p.name === name)?.mesh;
+    if (!m) throw new Error(`no ${name} at LOD${lod}`);
+    return m;
+  };
+  /** Pieces that share no corner index: one a wart, one a cup. */
+  const pieces = (lod: 0 | 1, name: string): number => {
+    const m = part(lod, name);
+    let [n, top] = [0, -1];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const ids = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
+      if (Math.min(...ids) > top) n++;
+      top = Math.max(top, ...ids);
+    }
+    return n;
+  };
+  expect(pieces(1, 'papillae')).toBe(pieces(0, 'papillae'));
+  expect(pieces(1, 'suckers')).toBeGreaterThan(0.5 * pieces(0, 'suckers'));
 });

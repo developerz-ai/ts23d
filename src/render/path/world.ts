@@ -14,7 +14,7 @@ import { footprintMip } from '../vis-buffer.ts';
 import { type HitFilter, PathBvh } from './bvh.ts';
 import { type BvhData, buildBvh } from './bvh-build.ts';
 import { CLS, triangleClasses } from './classes.ts';
-import { strandTangents } from './hair.ts';
+import { cardTriangles, strandTangents } from './hair.ts';
 import { type ShadowPass, shadowPass } from './shadow.ts';
 import type { Sky } from './sky.ts';
 
@@ -27,6 +27,8 @@ export interface WorldData {
   readonly mip: Uint8Array;
   /** Unit strand tangent per vertex of the hair cards (hair.ts `strandTangents`); empty: no hair. */
   readonly strand: Float32Array;
+  /** Per triangle: 1 on a card of our strand strips (hair.ts `cardTriangles`). */
+  readonly card: Uint8Array;
   readonly sky: Sky;
   /** Floor plane height (the asset's lowest point); NaN = no floor. */
   readonly floorZ: number;
@@ -113,6 +115,7 @@ export function worldData(
     cls,
     mip: cameraMips(scene, cam, tex.size, cls),
     strand: strandTangents(scene, cls),
+    card: cardTriangles(scene, cls, asset.materials),
     sky: o.sky,
     floorZ: o.floor === false ? Number.NaN : scene.min[2],
     floorAlbedo: o.floorAlbedo ?? 0.35,

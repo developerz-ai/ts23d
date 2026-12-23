@@ -25,6 +25,28 @@ export interface ScalpHair {
   readonly tint: Vec3;
 }
 
+/** `layer` with `more` × its locks where `place` is ≤ 0 and `less` × elsewhere: at a far LOD the few
+ *  there are go to where no lock lies further up to cover the cap (behind the front hairline, along
+ *  a parting); spread evenly they leave a bare disc there. */
+export const gathered = (
+  layer: CardLayer,
+  place: Field,
+  more: number,
+  less: number,
+): readonly [CardLayer, CardLayer] => [
+  {
+    ...layer,
+    name: `${layer.name}_front`,
+    density: layer.density * more,
+    region: (p) => Math.max(layer.region(p), place(p)),
+  },
+  {
+    ...layer,
+    density: layer.density * less,
+    region: (p) => Math.max(layer.region(p), -place(p)),
+  },
+];
+
 export function scalpLayers(o: ScalpHair): CardLayer[] {
   const { hairline, front, length, s, tint, burn } = o;
   const long = o.long === true;

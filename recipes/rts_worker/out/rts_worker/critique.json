@@ -1,80 +1,81 @@
 {
   "asset": "rts_worker",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Hard hat, bulky pack with shovel, pick across the body and a skirted coat say worker from any side.",
+      "reason": "Hard hat with two lamps, bulky pack with shovel, pick across the body and a skirted coat say worker from any side (sheet.png).",
       "fixes": [
         "a wider brim at LOD2"
       ]
     },
     "proportions": {
-      "score": 6,
-      "reason": "The soldier's body in looser cloth; the chest is broad and flat above the belt, the shoulders square and the neck long.",
+      "score": 6.5,
+      "reason": "The chest is broad and flat above the belt, and the shoulders are square (hero.png). A neckerchief fills the collar, so the neck is no longer a long, bare tube.",
       "fixes": [
-        "slope the shoulders",
+        "slope the shoulders by 2 to 3 cm",
         "narrow the coat at the belt"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Red hat, olive coat, brown apron and dark trousers are clear value groups now; coat and sleeves are still one flat cloth.",
+      "reason": "Red hat, olive coat, brown apron and dark trousers are clear value groups, and the hat has a clean gloss. Coat and sleeves are one flat cloth (hero.png).",
       "fixes": [
-        "a lighter, sun-faded shoulder"
+        "lighter, sun-faded shoulders and darker armpits on the coat"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Sleeves crease at the elbow and end in a cuff, the skirt hangs in uneven folds; the coat's chest has no seam, button or placket and the bib hangs on nothing near.",
+      "score": 6.5,
+      "reason": "The hair is a block with a ruler-straight hem, and the coat has no seam or button (raking_detail.png). The bib is sewn to the chest and no longer hangs from long straps, the neckerchief hides the join under the jaw, and the pack is full of tools.",
       "fixes": [
-        "a neck strap for the near bib",
-        "a placket and shoulder seams on the coat"
+        "a ragged hem on the hair",
+        "a row of buttons and a shoulder seam on the coat"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Mud to mid-shin, dust on the shoulders, an apron darkened from the belly down; the darkening is an even gradient, with no hand marks.",
+      "score": 6.8,
+      "reason": "The big, grey wedge on the pack's lid is gone, and the lid is plain red with a paler edge (raking_detail.png). The hat has worn patches at crown and brim, the apron is smeared by hands, and mud climbs to mid-shin; coat and pack are nearly clean.",
       "fixes": [
-        "wiped hand marks on the apron"
+        "small chips along the lid's rim",
+        "dust on the knee pads and the shoulders"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps hat, pack, pick, bib and dark legs at 378 triangles; the coat is a bell and the face a blank wedge.",
+      "score": 6.5,
+      "reason": "The far neckerchief is grey cloth now instead of bare skin, the mouth and moustache are a dark mark in a lighter face, and lamps, hat, pack, pick, bib and dark legs hold at 376 triangles (lods.png). The coat is a stiff bell split into a light and a dark half, and the hat a cone.",
       "fixes": [
         "two folds in the far skirt",
-        "a far moustache"
+        "a round crown for the far hat"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 8.8k / 2.8k / 376, two grip joints.",
+      "reason": "No QA findings at 9,212 / 2,998 / 376 triangles; tarp and shovel take their share while face and coat stay plain.",
       "fixes": [
-        "fewer triangles in the shovel and tarp"
+        "move triangles from the tarp roll to hair and coat"
       ]
     }
   },
   "renders": {
-    "hero.png": "fbbf7878417cd38045d0d5ab167741260bd89078a6f1c1952c39ab16f0f1e140",
-    "sheet.png": "00866f7004320043061d6eb36c38719485809e8f282de23c23ae6abcaa69c99a",
-    "raking.png": "c6fd92cb5fc66750c07dade48a00af6e722f9f9657465dd2fb46869e94823b45",
-    "raking_detail.png": "6e27ef51b0da27263e05f9ac20f05263f5fbb9d71e167ce3d528a8b50ee62354",
-    "lods.png": "4b09982f8a10c17397e8924d38b21bf77d506a56ebae1c5d296491e0e1462e7b",
+    "hero.png": "1ab69d2889ddbc6e017d56839deebf1d5a875dc4f44bf480c38a92d98b714705",
+    "sheet.png": "3b15b507c56d69a7db593c47769d0ab834a66ed6a9e941ef7a382966f721d786",
+    "raking.png": "70c85c75abfd443b1c33759640641f619469cc0d439807319747c3d7dc021e11",
+    "raking_detail.png": "132e417a73d43e48430bb9f768bdbcbb23762575f7e7210227621d320f58cbde",
+    "lods.png": "24418add5817bea79d25655551a1c1b28ec355efc5012f0d64c354c53ecfa85a",
     "silhouette.png": "76ec56786b7b6156377f681d9d29e2e4d05634db77114f2b0b0277380f9a2180",
-    "value.png": "db718afcbf57eff437ff0f71d1446c22e04c4814685600f42f5c4ab190331647",
-    "detail.png": "3b9e935961b55f812099975bf947619922ed2cb8bf8bc9832eed470c5ec2c854"
+    "value.png": "bffde06538a3a33e6cce4dfd911908c4e68355bf4f190ffad65e47f4458ca748",
+    "detail.png": "919d0810600b29dabcd50cbb431da1072ee1cd0bd61c1ddcb00578b184d6c001"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.854
+        "iou": 0.853
       },
       {
         "view": "side",
-        "iou": 0.855
+        "iou": 0.853
       },
       {
         "view": "3/4",
@@ -87,20 +88,20 @@
         404,
         54
       ],
-      "focalShare": 0.366,
+      "focalShare": 0.382,
       "focalArea": 0.047,
       "top": [
         {
           "part": "cap",
-          "share": 0.223
+          "share": 0.239
         },
         {
           "part": "tarp_roll",
-          "share": 0.179
+          "share": 0.169
         },
         {
           "part": "goggle_strap",
-          "share": 0.124
+          "share": 0.136
         }
       ],
       "declared": [
@@ -110,23 +111,23 @@
     },
     "rest": {
       "share": 0.201,
-      "spread": 0.572,
+      "spread": 0.571,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.169,
+      "rise": 0.184,
       "bands": [
         0.201,
-        0.159,
-        0.231,
-        0.26,
-        0.32
+        0.16,
+        0.236,
+        0.261,
+        0.334
       ]
     },
     "shape": {
-      "acuteShare": 0.21,
+      "acuteShare": 0.212,
       "straightShare": 0.514,
-      "taper": -0.078,
+      "taper": -0.084,
       "shape": "stable",
       "declared": "stable"
     }

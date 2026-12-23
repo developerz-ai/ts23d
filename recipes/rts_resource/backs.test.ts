@@ -19,5 +19,5 @@ describe('no hole where an engine draws one side of a face', () => {
       const asset = compile(ASSETS[name], { lod });
       for (const v of backViews(asset)) expect([v.view, v.share < 0.005]).toEqual([v.view, true]);
       expect(backOf(asset, part, 0.01) * 1e4).toBeLessThan(most);
-    }, 60_000);
+    }, 120_000);
 });

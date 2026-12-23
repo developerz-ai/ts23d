@@ -1,8 +1,9 @@
 // kubeezAdapter against an in-process fake of the Kubeez API (Bun.serve, port 0): no network.
 
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
+import { roomFor, startClock, stopClock, timed } from './clock-fake.ts';
 import { KUBEEZ_TERMS, kubeezAdapter } from './kubeez-adapter.ts';
 import { fakeKubeez, finished, KEY } from './kubeez-fake.ts';
 import { aspectOf } from './kubeez-job.ts';
@@ -10,11 +11,13 @@ import { readPng } from './png-read.ts';
 import { neuralCache } from './recipe-cache.ts';
 import { recordJson } from './record.ts';
 import { sha256Hex } from './sha256.ts';
+import { defaultFetch } from './wire.ts';
 
 const kz = fakeKubeez();
 const REQ = { seed: 9, prompt: 'cobblestone', width: 4, height: 4 };
 afterAll(() => kz.stop());
 beforeEach(() => kz.reset());
+afterEach(startClock);
 const err = async (p: Promise<unknown>): Promise<Ts23dError> => {
   const e = await p.then(
     () => undefined,
@@ -53,7 +56,12 @@ describe('kubeezAdapter: failures first', () => {
   });
   test('429 past the job deadline → T3D_NEURAL_FAILED', async () => {
     kz.script.generate = Array(50).fill(429);
-    const a = kubeezAdapter({ ...kz.options(), backoffMs: 5, jobTimeoutMs: 400 });
+    stopClock();
+    const a = kubeezAdapter({
+      ...kz.options(),
+      fetch: timed(defaultFetch),
+      jobTimeoutMs: roomFor(8),
+    });
     const e = await err(runJob(a, { task: 'image', request: REQ }));
     expect([e.code, e.message.includes('429')]).toEqual(['T3D_NEURAL_FAILED', true]);
   });

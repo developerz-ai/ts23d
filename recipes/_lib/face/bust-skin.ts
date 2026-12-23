@@ -98,6 +98,7 @@ export function skinOf(ctx: BuildContext, head: FaceHead, c: Character, hair: Ha
           mid(browTone(c, hair), c.tone.base, ctx.lod === 2 ? 0 : 0.55),
     hair: scalpTone(hair, ctx.lod),
     age: c.age,
+    ...(c.hide ? { hide: c.hide } : {}),
     ...(wear ? { wear } : {}),
     ...(hair.cut === 'none' ? {} : { hairline: hairlineOf(head, hair) }),
     ...(ctx.lod < 2 ? { marks } : { far: true }),
@@ -223,8 +224,9 @@ export function onPores(
     c.complexion,
   );
   return onSkin(baseLod(skin, ctx.lod), {
-    oil,
-    ...(ctx.lod < 2 ? { moist } : {}),
+    ...(c.hide ? {} : { oil }),
+    // (LOD1's centimetre triangles would cut the wet light into white teeth along the lip.)
+    ...(ctx.lod === 0 ? { moist } : {}),
     // The scalp matte (a bald or shaven dome caught wet hot spots on the face's strip).
     matte: scalpZone({ forehead: brow, tragion: head.map(LEFT.tragion) }),
     // The thin skin round the eyes (fine pores and lines) and a shaven beard's cut hairs

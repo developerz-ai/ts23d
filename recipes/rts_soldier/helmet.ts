@@ -21,7 +21,7 @@ import { without } from '../_lib/rts/far-marks.ts';
 import { HEAD, HEAD_R, headAlong, headOn } from '../_lib/rts/head.ts';
 import { panel, spotOn } from '../_lib/rts/panel.ts';
 import { plate } from '../_lib/rts/plate.ts';
-import { BONE, BONE_DARK, BRASS, GLOW, IRON, SEG, TEAM } from '../_lib/rts/style.ts';
+import { BONE, BONE_DARK, BONE_EDGE, BRASS, GLOW, IRON, SEG, TEAM } from '../_lib/rts/style.ts';
 
 /** The shell stands this far off the skull. */
 const AIR = 0.026;
@@ -124,8 +124,71 @@ export const helmetTrim = (lod: Lod): Mesh =>
       color: BONE_DARK,
     }),
     fin(lod, 0.012, [0.016, 0.014], 0.05, BONE_DARK),
-    ...(lod === 0 ? [cheek(lod, 1), cheek(lod, -1)] : []),
+    ...(lod === 0 ? [cheek(lod, 1), cheek(lod, -1), rolledRim(), seam(), ...rivets()] : []),
   ]);
+
+/** `p` on the shell, `off` metres out from its axis. */
+const proud = (a: number, up: number, off: number): Vec3 => {
+  const p = shellAt(a, up);
+  return [p[0] + dmath.cos(a) * off, p[1] + dmath.sin(a) * off, p[2]];
+};
+/** Angles of the shell's own sides, so what lies on it lies on its flats. */
+const SIDES = 20;
+const turn = (i: number): number => {
+  const a = (i / SIDES) * Math.PI * 2;
+  return a > Math.PI ? a - Math.PI * 2 : a;
+};
+
+/** The shell's edge, rolled outward: a bead all round, paler where hands and hatches rub it. */
+function rolledRim(): Mesh {
+  const ring = (up: number, off: number, down = 0): Vec3[] =>
+    Array.from({ length: SIDES }, (_, i): Vec3 => {
+      const [x, y, z] = proud(turn(i), up, off);
+      return [x, y, z - down];
+    });
+  return loft({
+    rings: [ring(0, -0.002, 0.003), ring(0.015, 0.0065), ring(0.07, -0.001)],
+    color: BONE_EDGE,
+  });
+}
+
+/** Where the skull piece laps the skirt: a dark line from one end of the brow band round the back. */
+function seam(): Mesh {
+  const b = new MeshBuilder();
+  const { u0, v0, v1 } = stripRect('plain');
+  const at = Array.from({ length: 13 }, (_, i) => 4 + i);
+  const rows = at.map((i) =>
+    [0.395, 0.425].map((up) => {
+      const a = turn(i);
+      return b.vertex({
+        p: proud(a, up, 0.0012),
+        n: [dmath.cos(a), dmath.sin(a), 0],
+        uv: [u0, (v0 + v1) / 2],
+        color: IRON,
+      });
+    }),
+  );
+  for (let i = 1; i < rows.length; i++) {
+    const [[p = 0, q = 0] = [], [r = 0, s = 0] = []] = [rows[i - 1], rows[i]];
+    b.quad(p, r, s, q);
+  }
+  return b.build();
+}
+
+/** Rivets under the seam, three a side. */
+const rivets = (): Mesh[] =>
+  [5, 7, 9, 11, 13, 15].map((i) => {
+    const a = turn(i);
+    const head = lathe({
+      profile: [
+        [0.0085, -0.002],
+        [0, 0.006],
+      ],
+      segments: 6,
+      color: BRASS,
+    });
+    return place(place(head, { pitch: Math.PI / 2 }), { yaw: a, at: proud(a, 0.3, 0) });
+  });
 
 /** The cheek guard: a keeled plate hung over the shell's side, on the rivet it swings from. */
 function cheek(lod: Lod, side: 1 | -1): Mesh {

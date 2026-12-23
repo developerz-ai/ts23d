@@ -111,4 +111,7 @@ export interface Character {
   readonly wear?: Wear;
   /** Freckles gathered over the bridge and cheekbones, fine skin (./skin-zones.ts, D520). */
   readonly complexion?: Complexion;
+  /** A hide, not skin: blotched this strongly (0 … 1) in the flush and the cool tone, and dull all
+   *  over, with no oily band down the face. */
+  readonly hide?: number;
 }

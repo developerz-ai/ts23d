@@ -55,7 +55,8 @@ import {
   hatRidge,
 } from './headgear.ts';
 import { type Add, ASH, backpack, CABLE, pick, TARP } from './tools.ts';
-import { COLLAR, WAXED, workwear } from './workwear.ts';
+import { WIPES, wiped } from './wipes.ts';
+import { COLLAR, KERCHIEF, WAXED, workwear } from './workwear.ts';
 
 /** The pick carried across the body: grip low by the right hip, shaft up to the left shoulder. */
 const HANDLE_R = 0.018;
@@ -253,6 +254,18 @@ export const rts_worker = defineAsset({
       (n) => /^(coat_skirt|apron)$/.test(n),
       (m) => (lod === 2 ? m : shadeFolds(m)),
     );
+    // And where he wipes them. Far off no hand shows.
+    kit.post(
+      (n) => n === 'apron',
+      (m) => (lod === 0 ? wiped(m, WIPES, CAKED) : m),
+    );
+    // Far, the neckerchief is the neck's own colour: no triangle is left for cloth, and bare skin shone
+    // out between coat and cap.
+    if (lod === 2)
+      kit.post(
+        (n) => n === 'neck',
+        (m) => ({ ...m, colors: m.colors.map((_, i) => KERCHIEF[i % 3] ?? 0) }),
+      );
     // Measured wear: scuffed edges (dented pack corners, a chipped pick head), mud up the boots.
     const bare = new Set(['head', 'neck', 'goggles', 'tool_gem', 'face']);
     const hard = /^(boot|pack$|cap|tool_head|helmet|shovel)/;
@@ -272,7 +285,13 @@ export const rts_worker = defineAsset({
             scratches: 0.08,
             read: 'close',
           }),
-          pick: (n) => lod < 2 && /^(cap|pack_lid)$/.test(n),
+          pick: (n) => lod < 2 && n === 'cap',
+        },
+        {
+          // The lid is a box of a few large faces: a chip there was a grey wedge from edge to edge.
+          painted: true,
+          wear: teamWearOf('delver_lid', 26, [0, 0, 0], { chips: 0, dust: 0 }),
+          pick: (n) => lod < 2 && n === 'pack_lid',
         },
         {
           wear: {

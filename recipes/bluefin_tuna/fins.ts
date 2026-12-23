@@ -133,6 +133,9 @@ const pecRoot = (side: 1 | -1, t: number, a: number): Vec3 => {
   const p = plainPoint(t, a);
   return [p[0], (p[1] - 0.02) * side, p[2]];
 };
+/** The fleshy foot a pectoral grows out of the skin on: how far along the blade it is gone. The first third of
+ * the way there lies under the skin. (Cut off straight at the skin, the blade was stuck on.) */
+const FOOT = 0.32;
 
 /** Held back along the flank: the leading edge on top, the blade lying close to the body. */
 export const pectoralTip = (side: 1 | -1): Vec3 =>
@@ -140,7 +143,7 @@ export const pectoralTip = (side: 1 | -1): Vec3 =>
 export const pectoralBase = (side: 1 | -1): Vec3 => pecRoot(side, 0.268, 1.9);
 
 export function pectoral(side: 1 | -1, lod: Lod): Mesh {
-  const [r, low, tip] = [pecRoot(side, 0.262, 1.62), pecRoot(side, 0.275, 2.18), pectoralTip(side)];
+  const [r, low, tip] = [pecRoot(side, 0.262, 1.62), pecRoot(side, 0.279, 2.1), pectoralTip(side)];
   return finPlate({
     lead: curve3([
       r,
@@ -154,13 +157,20 @@ export function pectoral(side: 1 | -1, lod: Lod): Mesh {
       add(low, [-0.17, 0.08 * side, 0.052]),
       tip,
     ]),
-    thick: (u) => 0.01 * (1 - u) + 0.0015,
-    us: span(lod, 2),
+    thick: (u) => 0.01 * (1 - u) + 0.0015 + 0.014 * smooth(FOOT, 0.12, u),
+    us:
+      lod === 0
+        ? [0, 0.08, 0.13, 0.18, 0.23, 0.29, ...span(lod, 2).filter((u) => u > FOOT - 0.02)]
+        : span(lod, 2),
     sides: chord[lod],
     strip: FIN,
     color: (_p, n, u) =>
       mixRgb(
-        mixRgb(COLOUR.fin, COLOUR.silver, smooth(0.1, -0.5, n[1] * side)),
+        mixRgb(
+          mixRgb(COLOUR.fin, COLOUR.silver, smooth(0.1, -0.5, n[1] * side)),
+          COLOUR.silver,
+          0.8 * smooth(FOOT, 0.14, u),
+        ),
         COLOUR.edge,
         0.45 * smooth(0.6, 1, u),
       ),

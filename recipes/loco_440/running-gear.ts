@@ -4,6 +4,7 @@
 // bright steel; frames and truck black enamel.
 
 import {
+  type BoxOptions,
   type BuildContext,
   beam,
   cylinder,
@@ -37,7 +38,7 @@ import {
   SIDES,
   SPEED,
   sided,
-  support,
+  supports,
   TREAD_W,
 } from './shared.ts';
 import { flangeMesh, wheelMesh } from './wheels.ts';
@@ -158,6 +159,8 @@ export function gearOf(ctx: BuildContext): Gear {
 export function buildFrame(ctx: BuildContext, L: Layout): void {
   const { lod, segs, cylX } = L;
   const m: Mesh[] = [];
+  /** Far, a box goes without the faces that lie in other parts. */
+  const buried = (faces: BoxOptions['omit']): BoxOptions['omit'] => (lod === 2 ? faces : []);
   for (const s of [1, -1]) {
     // Bar frame: top bar, with pedestal jaws hanging round each driver bearing at LOD0/1.
     m.push(bx(L.beamX, L.cabRear, s * (FRAME_Y - 0.05), s * (FRAME_Y + 0.05), 0.9, 1.18, F.black));
@@ -229,6 +232,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
         CYL_Z - 0.2,
         CYL_Z + 0.35,
         F.black,
+        buried(['left', 'right']),
       ),
     );
     // Steam chest: a brass box over a blue base band (far: the brass box alone, down to the
@@ -244,6 +248,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
         CYL_Z + (lod < 2 ? 0.3 : 0.2),
         CYL_Z + 0.55,
         F.brass,
+        buried(['bottom']),
       ),
     );
     if (lod < 2)
@@ -305,8 +310,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
           );
     }
   }
-  for (const d of L.drivers)
-    for (const s of [1, -1]) m.push(support(lod, d.x, RAIL_TOP + d.radius, s, FRAME_Y));
+  for (const d of L.drivers) m.push(...supports(lod, d.x, RAIL_TOP + d.radius, FRAME_Y));
   ctx.part('frame', grime(merge(m), { ground: 1.2, groundStrength: 0.4 }), {
     parent: 'locomotive',
   });
@@ -367,11 +371,7 @@ export function buildFrame(ctx: BuildContext, L: Layout): void {
           );
     }
     t.push(bx(L.truckX - 0.15, L.truckX + 0.15, -0.5, 0.5, zt - 0.05, zt + 0.4, F.black));
-    t.push(
-      ...L.leads.flatMap((a) =>
-        [1, -1].map((s) => support(lod, a.x, RAIL_TOP + a.radius, s, 0.45)),
-      ),
-    );
+    t.push(...L.leads.flatMap((a) => supports(lod, a.x, RAIL_TOP + a.radius, 0.45)));
     ctx.part('lead_truck', grime(merge(t), { ground: 0.8, groundStrength: 0.35 }), {
       parent: 'locomotive',
     });
@@ -430,9 +430,12 @@ export function buildSplashers(ctx: BuildContext, L: Layout): void {
  * Side rods (orbit: every point follows the crank pins), main rods (crank: big end on the front
  * pin, small end on the crosshead) and crossheads (piston, the exact slider-crank law), all read
  * from the wheelsets' own crank pins and rate so they cannot fall out of phase; cylinder steam.
+ * Far, each is one bar: an engine without its rods is a wagon.
  */
 export function buildRods(ctx: BuildContext, L: Layout, gear: Gear): void {
-  if (L.lod === 2) return;
+  const far = L.lod === 2;
+  /** Far there are no crank pins: the side rod reaches in to the wheels it couples. */
+  const reach = far ? 0.075 : 0;
   for (const [side, s] of SIDES) {
     const pins = gear.pins.get(side) ?? [];
     const front = pins[0];
@@ -450,13 +453,13 @@ export function buildRods(ctx: BuildContext, L: Layout, gear: Gear): void {
       });
     const sideRod = merge([
       beam({
-        from: [Math.min(...xs) - 0.08, 0, 0],
-        to: [Math.max(...xs) + 0.08, 0, 0],
-        width: 0.05,
+        from: [Math.min(...xs) - 0.08, (-s * reach) / 2, 0],
+        to: [Math.max(...xs) + 0.08, (-s * reach) / 2, 0],
+        width: 0.05 + reach,
         height: 0.11,
         ...F.steel,
       }),
-      ...xs.map((x) => boss(x, 0.09)),
+      ...(far ? [] : xs.map((x) => boss(x, 0.09))),
       // Brass oil cups on top of each rod end.
       ...(L.lod === 0
         ? xs.map((x) =>
@@ -488,17 +491,19 @@ export function buildRods(ctx: BuildContext, L: Layout, gear: Gear): void {
     };
     ctx.part(
       `crosshead_${side}`,
-      merge([
-        bx(-0.13, 0.13, -0.07, 0.07, -0.09, 0.09, F.steel),
-        bx(-0.09, 0.09, -0.075, 0.075, -0.05, 0.05, F.brass),
-        beam({
-          from: [0, 0, 0],
-          to: [L.cylX - 0.5 - crossX, 0, 0],
-          width: 0.06,
-          segments: 8,
-          ...F.steel,
-        }),
-      ]),
+      far
+        ? bx(-0.13, L.cylX - 0.5 - crossX, -0.04, 0.04, -0.05, 0.05, F.steel)
+        : merge([
+            bx(-0.13, 0.13, -0.07, 0.07, -0.09, 0.09, F.steel),
+            bx(-0.09, 0.09, -0.075, 0.075, -0.05, 0.05, F.brass),
+            beam({
+              from: [0, 0, 0],
+              to: [L.cylX - 0.5 - crossX, 0, 0],
+              width: 0.06,
+              segments: 8,
+              ...F.steel,
+            }),
+          ]),
       {
         parent: 'locomotive',
         at: small,
@@ -511,8 +516,7 @@ export function buildRods(ctx: BuildContext, L: Layout, gear: Gear): void {
       `rod_main_${side}`,
       merge([
         beam({ from: [0, 0, 0], to: big, width: 0.05, height: 0.13, ...F.steel }),
-        boss(big[0], 0.1, big[2]),
-        boss(0, 0.075),
+        ...(far ? [] : [boss(big[0], 0.1, big[2]), boss(0, 0.075)]),
       ]),
       {
         parent: 'locomotive',

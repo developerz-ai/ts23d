@@ -1,116 +1,120 @@
 {
   "asset": "boulders",
   "reviewer": "agent",
-  "overall": 7,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Four different outlines: a standing block, a stepped slab, a chipped core-stone with a plate left on top and a split boulder.",
+      "reason": "A standing stone, a stepped slab, a rounded core-stone and a split block give four outlines; the slab is so flat that it hardly reads, and the core-stone is an egg from most sides (sheet.png).",
       "fixes": [
-        "a second lump on the slab so it is not so thin from afar"
+        "break one shoulder off the core-stone",
+        "raise the slab's upper bed"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "0.6 to 2.1 m, each sunk in its ground; figures are from general knowledge, unsourced.",
+      "reason": "Knee-high to chest-high stones, each sunk into its own mound with pebbles and grass of the right size beside it; the small mounds look like bases of figurines.",
       "fixes": [
-        "compare with photographed erratics"
+        "wider, flatter mounds that run out into the ground"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Reads as granite from two metres: fine crystals, rain streaks, lichen, moss and damp feet. Nose to the rock the crystals are soft blots, and the ground is earth with faint dashes.",
+      "reason": "From a few metres it is good granite with rusty and yellow-green blooms. Up close the crystals are small, uneven chips of several sizes now and no longer look like confetti, but they lie far apart, and the grey between them is a soft blur without grain (raking_detail.png).",
       "fixes": [
-        "a texture set of its own for close views"
+        "a fine, sharp grain in the grey between the crystals",
+        "crystals in loose clusters instead of an even scatter"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Each break tells how the rock split; the core-stone has flat chipped faces and angular plates, no longer dough in a hood. Edges are still rounded over a mesh cell.",
+      "score": 6.5,
+      "reason": "The split, the overhanging beds and the plate left on top say how each stone broke; edges are soft all round, so a fresh break looks as worn as an old one.",
       "fixes": [
-        "chips along the fresh edges"
+        "sharp, chipped edges along the split and the beds"
       ]
     },
     "wear": {
-      "score": 7.5,
-      "reason": "Rain streaks down the sides, moss on the north side and in joints, lichen on top, none on fresh faces, grass in the lee.",
+      "score": 7,
+      "reason": "Lichen on top, moss on the far sides and in the joints, darker feet, grass in the lee (sheet.png, 3/4 REAR).",
       "fixes": [
-        "soil washed up the windward foot"
+        "soil splashed up the lower hand's breadth of each stone"
       ]
     },
     "lod": {
       "score": 6.5,
-      "reason": "The outline holds from every side now (IoU 0.89 to 0.93), but the far rocks are rounder, the split is a dent and the grass is gone.",
+      "reason": "Positions, sizes and colour hold. At LOD2 the stones swell into round lumps, the split is only a crease, the beds melt together, and the mounds are flat polygons with a fan of creases (lods.png).",
       "fixes": [
-        "paint the joints into LOD2's colour"
+        "keep the split open at LOD2, even as a dark painted line",
+        "flat faces instead of round ones for the far stones",
+        "shade the far mounds smooth"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 39k/5.5k/0.7k for the set. The apron ends on a hard edge on any other ground.",
+      "reason": "No QA findings at 39,874 / 5,360 / 1,952 triangles for four stones; the mounds end on a hard edge that shows on any other ground.",
       "fixes": [
-        "a cutout or blended rim for the apron"
+        "a rim that fades out, by cutout or blended colour"
       ]
     }
   },
   "renders": {
-    "hero.png": "d49a91c533f44982979b908c5e495280de4cc2729f33f45d508745ddecab21c1",
-    "sheet.png": "e9511f57c8b66857c1ccd37150d50b75059bdbe2e28696427bedf827cefc5950",
-    "raking.png": "ee6de13b1ce7b509e9bd0e47f783723e5b40a1a89ac6ed367e64fbbf068528e6",
-    "raking_detail.png": "b7ea4d8d27bf6264f5186c41eea7280f5c415d3d73fefa3f48fdf20f0f427e04",
-    "lods.png": "85aa3568b80956df2adbf5269a67e7a1c7069709eaed154cd7ae317795f19a56",
-    "silhouette.png": "eae6871fd609d1de9fdfbbf9bb9f499cf4465f702e1262ae85c0cc77d28eea07",
-    "value.png": "3fe8ca1371329dec028b7d58be5a3e0279201122218d7ecdec999bc2713ba3a1",
-    "detail.png": "a3fc2139003eff9aa8a60d2547f707a8390117f655c2ad6a4a3615f419065a8a"
+    "hero.png": "e18ccdec2f40ae7eb6d5aa6a9faba9fce1554035dbd0535bf3783297b2b68ad0",
+    "sheet.png": "7fbb6b1f7a1825e6e2826d2a49401613a48e829f11e591cf4f1d1488af6b8f02",
+    "raking.png": "b5f03ea3117e26517f7d557a708cc9b40ac01f9c47b4bfc20025205149244d68",
+    "raking_detail.png": "655c2b8b4584d52247f16d6b22319e67a4922358b6f8bf6af710f19768d0e98a",
+    "lods.png": "c123874ea846b316a3fe1e3c4ee49d764508d6e8f729ace3afb5562a66ccfeab",
+    "silhouette.png": "bea443368e329536ab526faefb230c48bf688a4e0d56d8f26dda3d7fa4c08dfc",
+    "value.png": "0f06aeba0379992692f86bb104273b966cec6117ab17f602d38043e1883b8941",
+    "detail.png": "8276f8c1f6ff337e80c1e239c7bed838e008ef8ada3cdff81d918da9e823d081"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.9
+        "iou": 0.921
       },
       {
         "view": "side",
-        "iou": 0.886
+        "iou": 0.92
       },
       {
         "view": "3/4",
-        "iou": 0.934
+        "iou": 0.936
       }
     ],
     "focal": {
       "peakPart": "boulder_3",
       "peak": [
-        642,
-        145
+        640,
+        143
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "boulder_3",
-          "share": 0.533
+          "share": 0.527
         },
         {
           "part": "boulder_1",
-          "share": 0.335
+          "share": 0.348
         },
         {
           "part": "soil_1",
-          "share": 0.083
+          "share": 0.075
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.494,
-      "spread": 0.631,
+      "share": 0.501,
+      "spread": 0.635,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.426,
-      "straightShare": 0.597,
-      "taper": 0.485,
+      "acuteShare": 0.319,
+      "straightShare": 0.627,
+      "taper": 0.499,
       "shape": "stable"
     }
   }

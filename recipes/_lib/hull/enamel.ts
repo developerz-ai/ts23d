@@ -12,6 +12,8 @@ import {
   type Lod,
   type Mesh,
   MeshBuilder,
+  mappedOf,
+  mappedOnto,
   materialOf,
   type StripId,
   stripRect,
@@ -153,7 +155,8 @@ export function enamelOn(
         b.tri(ids[0] ?? 0, ids[1] ?? 0, ids[2] ?? 0);
       }
   }
-  return b.build();
+  const out = { ...b.build(), ...mappedOf(m) };
+  return faces.some(Boolean) ? mappedOnto(out, strip) : out;
 }
 
 /** How one painted triangle lies on the strip. */

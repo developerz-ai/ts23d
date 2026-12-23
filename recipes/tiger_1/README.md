@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ tiger_1** in 3D](https://developerz-ai.github.io/ts23d/tiger_1/)<br>69k / 17.2k / 1.5k triangles | [![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png) | [![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png) |
+| [**▶ tiger_1** in 3D](https://developerz-ai.github.io/ts23d/tiger_1/)<br>70.1k / 17.1k / 1.49k triangles | [![tiger_1 beauty render](out/tiger_1/hero.png)](out/tiger_1/hero.png) | [![tiger_1 contact sheet](out/tiger_1/sheet.png)](out/tiger_1/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -65,6 +65,10 @@ inferred from the side photos; the tables give only the magnitude.
 | side, Wittmann | https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_101I-299-1802-08,_Nordfrankreich,_Michael_Wittmann_auf_Panzer_VI_(Tiger_I).jpg | spring 1944, N. France | Zimmerit texture reference: driver's plate and mantlet close up, horizontal ridges in ~10–16 cm vertical columns, offset at each column seam |
 | wheels | https://tankmuseum.org/tiger-wheels/ | Tank Museum, Bovington | rubber-tyred 800 mm discs, 24 per side |
 | mid-production change list | https://tamiyausa.com/shop/135-military-miniature/german-tiger-i-mid-production | — | Jul 1943–Jan 1944: new cupola (7 periscopes), single headlight, Zimmerit from Sep 1943 |
+| loader's hatch | https://tiger1.info/EN/Loaders-hatch.html | surveys of the Bovington and Saumur vehicles | opening 350 × 500 mm with 100 mm corners in every version, its middle 650 mm right of and 100 mm behind the ring's centre; bolted frame; hinges at the front |
+| lid, straps and handle | https://tiger1.info/EN/Revell-loaders-hatch.html | survey of Tiger 250122 | lid about 550 × 400 mm (measured off the drawing), straps 200 mm apart with bolts at 110 mm, handle 162 mm wide of 18 mm bar at the rear |
+| loader's periscope | https://tiger1.info/EN/Loaders-periscope.html | plan of the roof | cover of 15 mm steel, 190 × 120 × 75 mm, 640 mm right of and 400 mm ahead of the ring's centre |
+| the 1943 turret | https://tiger1.info/EN/New-turret-external.html | — | low cupola welded in, fan over the gun 15 mm right of the axis, latch disc in the loader's hatch, periscope cover wider at the front |
 
 Markings modelled: Balkenkreuz (black, white edges) on both pannier sides behind the centre; turret
 number 332 as outlined digits on both turret sides, read front-to-back. Weathering: mud from the
@@ -105,7 +109,8 @@ fittings is not stated by the sources in Specs; the recipe keeps 6.316 m as the 
 (the `hull length` measure) and leaves the fittings where the rear photos put them.
 
 ## Fittings on the plain plates (`fittings.ts`, LOD0)
-Two lids with hinges, hasps and pressed back ribs on the stowage bin; hinge arms and rim bolts on the
+The loader's hatch and periscope follow the drawings above; the curved arm of the hatch's counterbalance
+is left out (it often broke off in service). Two lids with hinges, hasps and pressed back ribs on the stowage bin; hinge arms and rim bolts on the
 turret's escape hatch; the driver's visor as two shutters in bolted guides; three pressed ribs, the
 folding outer flap with its hinges and a rubbed lip on each front mudguard; weld beads down the glacis
 sides and bare chips along its edges, and dust in the corner it makes with the driver's plate. Their layout follows the type in general: no photo above shows the
@@ -119,11 +124,15 @@ twin guide horns are one block.
 LOD2 has to read as a closed running gear with overlapping wheels, so its triangles go there first:
 - the belt is one ribbon of 28 slabs that share their corners (`../_lib/tracks/far-belt.ts`; loose
   slabs fanned open round sprocket and idler);
-- every wheel is two flat eight-sided polygons (dark tyre, painted disc 5 mm proud with the near
-  dish's mean mud) in its real one of two rows, the outer row with a dark hub, so neighbours overlap;
+- every wheel is a dark tyre and a painted disc 5 mm proud of it, in its real one of two rows, so
+  neighbours overlap; the outer row has twelve sides and runs from mud at the rim to clean paint at the
+  hub, as near (eight sides round a dark hub read as nuts; tested);
 - the inner rows, dropped below LOD0, are one dark sheet a side whose corners are the drawn belt's
   own (also at LOD1). Before, 4–9 % of the way through the belt was open to the lit ground behind;
   `far.test.ts` measures it from level, 10° and 18° above and wants none.
+
+The barrel has rings where its sleeves change colour (tested against the near one). That is paid for where
+nobody looks: axle stubs are boxes, the collar under the turret has six sides.
 
 The rest: camouflage and mud band on colour-block quads 4 mm proud of the pannier sides, the front
 deck and the turret wall facets, each one flat block sampled from the same bands as LOD0; plates

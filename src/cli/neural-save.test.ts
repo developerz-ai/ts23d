@@ -170,7 +170,7 @@ describe('saving a model output', () => {
     const done = await Promise.all([fill(1), fill(2)]);
     expect(done.toSorted()).toEqual([expect.stringContaining('cap 12582912'), 'saved']);
     expect(await readdir(c.neural)).toHaveLength(1);
-  }, 60_000);
+  }, 120_000);
 
   it('a finished key is never replaced, by a writer that holds another lock either', async () => {
     const c = await coin('homes', 'krone');

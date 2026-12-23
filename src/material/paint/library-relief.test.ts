@@ -80,6 +80,13 @@ describe('library strip relief (height-first)', () => {
     }
   });
 
+  it('cast iron has a blow-hole here and there, not one in every third cell of a grid', () => {
+    const { c } = get('iron_cast').on;
+    const mid = Float32Array.from(c.height).sort()[c.height.length >> 1] ?? 0;
+    const holes = c.height.reduce((n, h) => n + (h < mid - 0.0016 ? 1 : 0), 0) / c.height.length;
+    expect(holes).toBeWithin(0.001, 0.012);
+  });
+
   it('cavities are darker and rougher than raised spots (AO and roughness agree with height)', () => {
     for (const id of ['oak', 'iron_rust', 'iron_cast', 'leather', 'canvas', 'rubber'] as const) {
       const { c } = get(id).on;

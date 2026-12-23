@@ -1,67 +1,71 @@
 {
   "asset": "great_white",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Conical snout, tall dorsal, long pectorals and lunate tail are a white shark from every side.",
+      "reason": "A cone-shaped snout, tall back fin, long side fins and a crescent tail are a white shark from every side. The metric misses in the front view (0.83) because the far body is narrower round the fins; the outline one sees is the same.",
       "fixes": [
         "a slightly deeper tail stalk"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "4.5 m with sourced fin sizes and a head that narrows to a cone; the jaw is shallow under it, so the snout looks long.",
+      "reason": "4.5 m long with fins of the right size and a body that is deepest behind the head. The lower jaw is shallow, so the snout looks long (hero.png).",
       "fixes": [
-        "deepen the lower jaw under the snout"
+        "a deeper lower jaw under the snout"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Slate back over white belly with a torn, sharp border; the back is a smooth painted grey.",
+      "reason": "Slate back over a white belly with a torn, sharp border, and soft clouds in the grey. From close by the skin is smooth paint (raking_detail.png).",
       "fixes": [
-        "finer skin grain up close"
+        "a fine grain on the skin at LOD0, stronger across than along the body"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Five gill slits, nostril, pores, teeth and a black eye set in its socket; the open mouth shows a flat red lip and few teeth from the front.",
+      "reason": "Five gill slits with depth, nostril, pores and a black eye in its socket hold up close. The mouth is a thin red gap with hardly a tooth in the hero view.",
       "fixes": [
-        "show the upper teeth in the hero pose"
+        "the front row of upper teeth in sight",
+        "a fold of skin at the corner of the mouth"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Notched dorsal, copepods, scratches along the back.",
+      "score": 7.2,
+      "reason": "Pale scratches cross the snout as on an old hunter, more run along the back, and the back fin has a notch and small parasites. The scratches are all threads of one width (hero.png).",
       "fixes": [
-        "bite scars on the snout"
+        "vary width and fade of the scratches",
+        "a nick in one side fin"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps shape and countershading at 740 triangles; the gills go, the eye is a black notch and the lower jaw a white lump.",
+      "score": 6.6,
+      "reason": "Shape, two-tone body and fins hold at 780 triangles, and the five gill slits are there now. The eye is a black notch, the lower jaw a pale lump, and the border of the white is a straight line (lods.png).",
       "fixes": [
-        "a dark gill patch at LOD2"
+        "the ragged white border in the far colours",
+        "a round far eye",
+        "a far jaw that closes against the head"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 65.5k / 12.9k / 740.",
+      "reason": "No QA findings at 65,830 / 12,886 / 780 triangles.",
       "fixes": [
         "spend less on the tail"
       ]
     }
   },
   "renders": {
-    "hero.png": "d2e141339371cf30b2390ee4befa6b4a3336c77a3a4f0831c3d97580059ce1ff",
-    "sheet.png": "816cb04afa43fb7c2d32f45dd85df2b73f2c766e94f6e0fbd2a8074f79c2cbd0",
-    "raking.png": "3e5f988dfd2bca4ec7a9350a4385a31af2393b50b47825a03fac91f026bcfd84",
-    "raking_detail.png": "9c09f2739aebea5ddb455fc5e4e8672eaf3a43ebccc07d23d9d93d4ffd72affb",
-    "lods.png": "953f1bbfe48ff7a25d99143c9e4a20297dafe227877b239d1f776993c6981692",
+    "hero.png": "57adbc1dc92a19d9bc6e96ad7328e054f2b546eb9b7cf31495ed5477adc90c3c",
+    "sheet.png": "67eb9cbea0d99288e40cdb0a1a218d1e08b9b02515fa42d4cfe0a85c1dde9382",
+    "raking.png": "f5a6c5b2fe6ca07b62f565acda7ad8a14bd11f3d2cb0727026a925f33d732854",
+    "raking_detail.png": "235243f749db578b10b60a12bdde5f9538c1fcb5d8f01d56009f9537e63c2211",
+    "lods.png": "7509d5f3d64acb1e20a745771094cffc4e361181a02d1142c4e8960ba282a39a",
     "silhouette.png": "69cf150d2f9a750e00ba5ad25e6f56e4cbc4677dafc36af41a58193370af11f8",
-    "value.png": "a55fa313715c9207881c6609313fa29e6714c482df435a3db55818fb8d007f86",
-    "detail.png": "69582ffef4ae88011c08302f52d5b14c0691e05f2146bb764a1aad8521505dcf"
+    "value.png": "6f6ed4749fee41fc66b1357d031024b0e10ad1c0c11f63283950b91a77ac6ae3",
+    "detail.png": "bffd4f6775f84d736c745a8205c6ed990390ae6c75b6f0e824e5d0d0b2d21c28"
   },
   "metrics": {
     "silhouette": [
@@ -89,11 +93,11 @@
       "top": [
         {
           "part": "body",
-          "share": 0.912
+          "share": 0.935
         },
         {
           "part": "jaw_lower",
-          "share": 0.087
+          "share": 0.064
         },
         {
           "part": "jaw_upper",
@@ -103,8 +107,8 @@
       "declared": []
     },
     "rest": {
-      "share": 0.741,
-      "spread": 0.578,
+      "share": 0.718,
+      "spread": 0.598,
       "min": 0.25
     },
     "shape": {

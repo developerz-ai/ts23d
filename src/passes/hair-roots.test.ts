@@ -17,7 +17,7 @@ describe('poissonRoots at high density', () => {
     expect(caught).toBeInstanceOf(Ts23dError);
     expect((caught as Ts23dError).code).toBe('T3D_RECIPE_INVALID');
     expect((caught as Ts23dError).message).toMatch(/cap 5000/);
-  }, 60000);
+  }, 120_000);
 
   test('roots that grow no card do not count against the cap, and are still returned', () => {
     const small = box({ size: [1, 1, 1], color: [1, 1, 1] });

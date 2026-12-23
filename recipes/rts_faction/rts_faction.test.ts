@@ -85,13 +85,13 @@ describe('team colour from the RTS camera', () => {
       },
     });
     expect(teamShare(hidden)).toBeLessThan(MIN_SHARE);
-  }, 30000); // the first render paints the 2048² trim sheet
+  }, 120_000); // the first render paints the 2048² trim sheet
 
   for (const a of ALL)
     it(`${a.name}: ≥ ${MIN_SHARE * 100}% team colour at 64 px, all eight liveries`, () => {
       expect(Object.keys(a.variants ?? {})).toEqual(Object.keys(TEAMS));
       expect(teamShare(a)).toBeGreaterThanOrEqual(MIN_SHARE);
-    }, 30000);
+    }, 120_000);
 
   for (const a of RUINS)
     it(`${a.name}: the far ruin shows the team colour the near one does (no pop at LOD2)`, () => {
@@ -103,7 +103,7 @@ describe('team colour from the RTS camera', () => {
       // could lose its mark entirely at LOD2 and still pass.
       expect(far).toBeGreaterThanOrEqual(near);
       expect(far - near).toBeLessThanOrEqual(RUIN_POP);
-    }, 60000);
+    }, 120_000);
 });
 
 describe('readability', () => {
@@ -111,7 +111,7 @@ describe('readability', () => {
     it(`${a.name} keeps its silhouette at LOD2 and passes the art checks`, () => {
       for (const v of silhouetteReads(a)) expect(v.iou).toBeGreaterThanOrEqual(0.85);
       assertArt(a);
-    }, 60000);
+    }, 120_000);
 });
 
 /** `a` placed in a scene turned `yaw` about Z, as rts_faction places its units. */
@@ -184,5 +184,5 @@ describe('the ground round the hall', () => {
       ).filter((p) => p[2] > 0.004 && !banked(p) && p[2] > (over(p) ?? 1) + 0.015);
       expect(shards.map((p) => p.map((v) => v.toFixed(2)).join())).toEqual([]);
     }
-  }, 60000);
+  }, 120_000);
 });

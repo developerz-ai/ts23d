@@ -30,8 +30,8 @@ const PADS: readonly (readonly [number, number, number, number])[] = [
 const FLAT = 0.44;
 
 export const LIGHT: CrownLight = {
-  sunny: [1, 1, 1],
-  shady: [0.5, 0.56, 0.62],
+  sunny: [1, 1, 0.86],
+  shady: [0.7, 0.75, 0.74],
   heart: [0, 0, 16.5],
   reach: [6, 6, 6],
 };

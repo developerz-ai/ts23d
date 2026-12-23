@@ -16,17 +16,14 @@ import {
   sculptField,
   weather,
 } from '@developerz.ai/ts23d';
-import {
-  type BustRecipe,
-  bustEdits,
-  faceDetail,
-  lidsAndLipsOf,
-  oilOf,
-  scalpOf,
-} from '../_lib/bust/bust.ts';
+import { type BustRecipe, bustEdits, faceDetail, lidsAndLipsOf } from '../_lib/bust/bust.ts';
 import { eyes } from '../_lib/bust/eye.ts';
+import { farInk } from '../_lib/bust/face-forms.ts';
 import { faceRigOf, withFace } from '../_lib/bust/face-rig.ts';
+import { earCut, farEars } from '../_lib/bust/far-ear.ts';
+import { inked } from '../_lib/bust/far-ink.ts';
 import { type Surface, surface } from '../_lib/bust/kit.ts';
+import { midInk } from '../_lib/bust/mid-ink.ts';
 import { cardHair, farStyle } from '../_lib/face/hair-cards.ts';
 import { armour } from './armour.ts';
 import { farBeard } from './far.ts';
@@ -37,7 +34,7 @@ import { harness } from './harness.ts';
 import { C } from './palette.ts';
 import { plinth } from './plinth.ts';
 import { ORC_TONE, skinMesh } from './skin.ts';
-import { BL, CHARACTER, EAR, EYE, SPEC, TORSO } from './spec.ts';
+import { BL, CHARACTER, EAR, EYE, GRAFT, SK, SPEC, TORSO } from './spec.ts';
 import { hairKnot, tailCards } from './topknot.ts';
 import { torsoEdits } from './torso.ts';
 import { tusks } from './tusks.ts';
@@ -82,6 +79,15 @@ function farEyeProud(face: Field, cell: number): number {
   return Math.max(0, x - ex - EYE.r * 0.7 + cell * 0.2);
 }
 
+/** LOD1's head: the mouth and the upper lids drawn on its mesh, and built ears (its 14 mm cell holds
+ *  neither, D615). */
+function midHead(lod: number, m: Mesh): Mesh {
+  if (lod !== 1) return m;
+  const mouth = farInk(SK, SPEC.H, { lips: C.lips, dark: C.cavity, line: 0.005 });
+  const face = inked(m, midInk(mouth, SK, EYE, C.cavity));
+  return merge([face, farEars(SK, GRAFT, C.skin, C.skinCool, 1)]);
+}
+
 export function buildOrc(ctx: BuildContext): void {
   const lod = ctx.lod;
   const { edits, skin } = bustEdits(ORC_BUST, ctx.pick([4, 4, 3]), lod, ctx.rng.fork('features'));
@@ -96,14 +102,9 @@ export function buildOrc(ctx: BuildContext): void {
     { line: beardRegion, color: C.hairRoot, soft: 0.008 },
     { line: scalpLock, color: C.hairRoot },
   ];
-  // The hide on the shared pore strip: matte, cratered cheeks, a glossier brow, nose and chin.
-  const oil = oilOf(ORC_BUST);
-  const matte = scalpOf(ORC_BUST);
-  const strip = {
-    ...(oil ? { oil } : {}),
-    ...(matte ? { matte } : {}),
-    ...lidsAndLipsOf(ORC_BUST),
-  };
+  // The hide on one pore strip, brow to nape. (A glossy band down a bald face meets the matt scalp
+  // in a sawtooth across the forehead and the temples: a triangle wears one strip.)
+  const strip = lidsAndLipsOf(ORC_BUST, lod);
   const meshes: Record<string, Mesh> =
     lod === 2
       ? // (No pore speckle and a wider stencil at the far cell: per-vertex specks 3 cm apart read
@@ -119,18 +120,21 @@ export function buildOrc(ctx: BuildContext): void {
           }),
         }
       : {
-          head: skinMesh(edits, cell, {
-            rng,
-            scalp,
-            strip,
-            bumps: lod === 0 ? 0.0003 : 0,
-            ...(lod === 0 ? { detail: faceDetail(ORC_BUST) } : {}),
-            clip: (p) => -seam(p) - lap,
-            within: [
-              [-0.22, -0.3, 0.16],
-              [0.28, 0.3, 0.7],
-            ],
-          }),
+          head: midHead(
+            lod,
+            skinMesh(lod === 1 ? [...edits, earCut(SK, GRAFT)] : edits, cell, {
+              rng,
+              scalp,
+              strip,
+              bumps: lod === 0 ? 0.0003 : 0,
+              ...(lod === 0 ? { detail: faceDetail(ORC_BUST) } : {}),
+              clip: (p) => -seam(p) - lap,
+              within: [
+                [-0.22, -0.3, 0.16],
+                [0.28, 0.3, 0.7],
+              ],
+            }),
+          ),
           bust: skinMesh(edits, bustCell, {
             rng,
             strip,
@@ -198,6 +202,9 @@ export function buildOrc(ctx: BuildContext): void {
     // line there, so the ember eyes stay lit at a distance (D549).
     proud: lod === 0 ? 0 : lod === 1 ? cell * 0.3 : farEyeProud(finished, cell),
     lidShadow: 0.55,
+    ember: true,
+    // (Named: each ball's own iris touches it most.)
+    host: 'head',
     // The orbit's seat resolves at LOD0 only (coarser cells close the hollow).
     ...(lod === 0 ? { socketIn: 'head' } : {}),
   });

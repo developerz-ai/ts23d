@@ -1,7 +1,7 @@
 {
   "asset": "fern_male",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -33,43 +33,45 @@
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "All thirteen fronds are perfect: no browned tip, broken rachis or last year's dead frond.",
+      "score": 7.3,
+      "reason": "The dead frond is flat and complete, with every pinna in place, like a pressed leaf (hero.png). It lies brown at the foot of the plant, and some living fronds have browned tips, so the plant has a past now.",
       "fixes": [
-        "one brown collapsed frond at the foot",
-        "missing pinnae on two fronds"
+        "curl the dead frond and drop a third of its pinnae",
+        "one broken rachis"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "The far fronds show their pinnae in the sheet as in the hero, but fewer and broader than near, so the outline drifts (IoU 0.53 to 0.66).",
+      "score": 6.2,
+      "reason": "The lacy, brown dead frond turns into a broad, olive paddle at LOD1 and a triangle at LOD2, and the scaly brown crown is gone at LOD1 (lods.png). The far fronds are fewer and broader than near, so the outline misses the metric with 0.53 to 0.64; colour and arch hold.",
       "fixes": [
+        "a narrower cut-out in the near brown for the dead frond",
+        "the crown as one brown cone at LOD1",
         "narrow the far fronds towards the crown"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 2,735 / 208 / 36, one draw: fit for scattering.",
+      "reason": "No QA findings at 2,858 / 224 / 38 triangles, one draw: fit for scattering.",
       "fixes": [
         "skip the smallest tip pinnae"
       ]
     }
   },
   "renders": {
-    "hero.png": "55b9ecf96b3f9c50a1972bb6941ed86bbefb5b438f35cb2ae3555a56a44c6715",
-    "sheet.png": "7fcf2439306a31a8f33af6e3644eef5fdf8e90b35fbe1646672361b1411d77c5",
-    "raking.png": "068f554d772cf21be2046d191b6877a3d1ddf52451c22019c1299735c5c36555",
-    "raking_detail.png": "058f22f1d90d9c67080bb24bb233b1075f949dc2685bb33bd2411d3efbcb20c7",
-    "lods.png": "f97d3b1eef42c50313cafa7fb5391801aba15bbf73999b05dc39299ad0951958",
-    "silhouette.png": "9f910c18d700696ccd3989236de4423f52439fa4759425b78ba2084807e5d317",
-    "value.png": "efa0838ec4895f6ceff053baaa1c02b27159eaad896f88577815877df07edae6",
-    "detail.png": "296dca54dab077cd91d1844ac53232e0585970aae33419c0ddc79f1188266c80"
+    "hero.png": "1bd935a2a0ed125063a524f306b36a4c76949916b10e3478ea48ce44e22543cd",
+    "sheet.png": "7567ef6a34d203dfcd0e836be4822be05d84531096a344edf881462e0164e248",
+    "raking.png": "66d1fbe97470b1fbad24dc3dd5e374614cec743abc4565186bacba7d44939fe4",
+    "raking_detail.png": "76344ffd3c294e9fb1e0fddc3532877e8dae0b418c6959e5ffeae640b8074bc7",
+    "lods.png": "b3010c7f36b99dbc72016ff7ad7e237ef790b2036fe8491e05c87bd4771bb93e",
+    "silhouette.png": "b36136d0c6f4bc101416380b3cb9e8057b2614ecbec30aa60709d0c8686eff5d",
+    "value.png": "ef7dd8371235ca43090b1a2eb0c63bfc385ea0e54e706d20c71ba00878d15d17",
+    "detail.png": "5f776a3914fc90c55f806ee35a47d8880ec1dedf5c862a0e6b792d4e321d114f"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.546
+        "iou": 0.545
       },
       {
         "view": "side",
@@ -77,14 +79,14 @@
       },
       {
         "view": "3/4",
-        "iou": 0.66
+        "iou": 0.64
       }
     ],
     "focal": {
       "peakPart": "fronds",
       "peak": [
-        326,
-        229
+        330,
+        198
       ],
       "focalShare": 0,
       "focalArea": 0,
@@ -97,14 +99,14 @@
       "declared": []
     },
     "rest": {
-      "share": 0.548,
-      "spread": 0.454,
+      "share": 0.406,
+      "spread": 0.443,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.465,
-      "straightShare": 0.381,
-      "taper": -0.089,
+      "acuteShare": 0.501,
+      "straightShare": 0.4,
+      "taper": -0.184,
       "shape": "aggressive"
     }
   }

@@ -126,7 +126,7 @@ function column(id: StripId, color: Vec3, y: number, z: number, lod: Lod): Mesh 
       return [r * dmath.cos(a), shaft + r * dmath.sin(a)];
     }),
   ];
-  return frontHalf(
+  const half = frontHalf(
     lathe({
       profile,
       segments: [28, 8, 6][lod] ?? 6,
@@ -136,6 +136,11 @@ function column(id: StripId, color: Vec3, y: number, z: number, lod: Lod): Mesh 
       at: [0, y, z],
     }),
   );
+  if (lod < 2) return half;
+  // Far, one band runs from the foot to the crown: the pattern as much longer round it as it is higher,
+  // or gravel turns into upright blades.
+  const tall = Math.max(1, (shaft + r * Math.SQRT2) / band);
+  return { ...half, uvs: half.uvs.map((c, i) => (i % 2 ? c : c / tall)) };
 }
 
 /** Text on a plate: set in the CAP height, squeezed only if it would not fit; a bar at LOD1, 4 mm clear
@@ -216,8 +221,6 @@ export const material_swatches = defineAsset({
             v: [0, 0, FLAT],
             color,
             strip: id,
-            // Far, one band stretched over the metre: one quad a sample.
-            ...(lod === 2 ? { vMetres: FLAT } : {}),
           }),
           column(id, color, y + 0.09 + FLAT + 0.09 + COLUMN.r, up, lod),
         ]),

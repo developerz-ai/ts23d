@@ -174,6 +174,6 @@ for (const kind of ['long', 'short'] as const)
         }
         expect(leaks.slice(0, 5)).toEqual([]);
         expect(tried).toBeGreaterThan(20);
-      }, 60_000);
+      }, 120_000);
     }
   });

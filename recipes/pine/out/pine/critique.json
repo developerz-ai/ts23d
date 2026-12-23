@@ -1,78 +1,81 @@
 {
   "asset": "pine",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Tall bare bole under a broken crown of flat pads with sky between them; dead limbs are now stubs and two crooked branches. LOD2 IoU 0.88 to 0.91.",
+      "reason": "A tall bare bole under a crown of separate needle pads, with one low pad standing clear: a Scots pine from every side (sheet.png).",
       "fixes": [
-        "one pad set well apart from the rest"
+        "one more pad set well apart from the crown"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Crown in the top third, 0.9 m bole on 22 m, pads on crooked limbs, as in the photos.",
+      "reason": "22 m high with the crown in the top third, a bole that tapers slowly and limbs thick enough for their pads; nothing is off beside the grid.",
       "fixes": [
-        "let the bole lean or bend a little more"
+        "a stronger bend in the upper bole"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Grey fissured plates below, orange flaking bark above, as on the real tree, now at one scale all the way up. The needles are darker and bluer than a sunlit pine.",
+      "reason": "Grey plates below, scaly red bark above and fine, sharp needles read well in raking_detail.png. In hero.png the needles go almost black and the upper bark is brick red instead of the pale orange of a real pine.",
       "fixes": [
-        "repaint the needles cell lighter and more yellow-green"
+        "lift the needles towards yellow-green",
+        "shift the upper bark from brick red to pale orange"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Needle sprays on every shoot, plates and flakes on the bole, snapped knots and drooping dead limbs with twigs. The litter disc is flat.",
+      "score": 7.5,
+      "reason": "Needle sprays, twisted limbs and stubs hold in the crown, and the foot of the tree has fallen branches, cones and tufts of grass now. The ground they lie on still ends in a knife-sharp rim (hero.png).",
       "fixes": [
-        "cones and fallen twigs in the litter"
+        "let tufts and needles hang over the rim and break its line"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Dead snags on the bole and torn plates at the change of bark. The lightning scar of the old tree was dropped because it read as a painted plank.",
+      "score": 7,
+      "reason": "A long healed wound with pale resin shows on the lower bole, dead stubs stand below the crown and shed branches lie at its foot: this tree has a past (hero.png).",
       "fixes": [
-        "an old scar with rolled edges cut into the bole",
-        "fallen branches and cones on the litter"
+        "moss or soot on one side of the foot",
+        "one broken limb in the crown"
       ]
     },
     "lod": {
-      "score": 7.5,
-      "reason": "The far pads are painted needle clumps that keep their area at an engine's mips, and the far bole goes softly from grey to orange instead of in pinstripes. Seen close, that bole is smooth as a pipe and its top is a small ledge under the crown.",
+      "score": 6.9,
+      "reason": "The pads keep their places, and the far needles are as dark as the near ones now. Seen as cards they are larger and greyer tufts with toothed edges, the bole is a smooth pipe without plates or stubs, and the ground is one plain brown polygon (lods.png).",
       "fixes": [
-        "a touch more contrast inside each far clump"
+        "more green and less grey in the far needles",
+        "coarse light and dark plates on the far bole",
+        "carry the ground's darker, patchy brown into LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean: 14k / 5.1k / 392 triangles, 3 draws.",
+      "reason": "No QA findings at 22,828 / 5,532 / 397 triangles, most of them in the crown and at the foot where they show.",
       "fixes": [
-        "spend part of the unused LOD0 budget on bark relief"
+        "bark relief at eye height"
       ]
     }
   },
   "renders": {
-    "hero.png": "6dd0b9a2e6af46913432262e653588719d3f972a08bf228da67532e66cd4acdb",
-    "sheet.png": "2fa61fbab4a73e2ae39ab6cc6acd544643ec949b2949171058577b8623dd8dd5",
-    "raking.png": "d81b481f6c01329442df146e570e5b8c1472394a71680ed27752d0e77a568b21",
-    "raking_detail.png": "ec4cd7c86e2ff02e84b1bf2697316b413c08c5e4acbef557c698ada6b75a5c35",
-    "lods.png": "7cd51b8d62b2069040ea33b928f6e62502368828cbe8b2721c46d63c315fe26f",
-    "silhouette.png": "1ce1bdbf59ff6ffd857b2365e12531f8906fdba9bbb375594becc872185e92a1",
-    "value.png": "7d4c237bbeb3e6957ee6f36eb86a1c215adeba19a4b923f85dc9251afbcad1ff",
-    "detail.png": "69e5996240be2b4f2e5e2611bc24ff76f459ebd4afbe943983a2f5bd3e6efb0e"
+    "hero.png": "3c31d0f5e9341428281fe6ba9ca2f0fbe5eed87d778e66fcdaca709749354860",
+    "sheet.png": "60f39d945ec8686b7b33a8b9dbcba4cd8c2e62a7fd0ccb79ed581f673752cc17",
+    "raking.png": "8c55a550869ce55fa8e2952680c5870a0712c4e7dad1a475387e4391dffed23b",
+    "raking_detail.png": "112c8afeddf87cc75dea460c46cf7216afa00095e439bba74736e55988fdab41",
+    "lods.png": "3b15ab42c851d54d43587c83f3c18769808a8d3224c6f65cb80551fdbd43d4b0",
+    "silhouette.png": "8e00847bdd41539661d51db336ad3107cf8b0525ddd86214cf19bd854189184f",
+    "value.png": "24d595075864cf4f5e8b8a38b3e96f74a6baa724f3a66c1ca0eb5e5cc0ff1d3c",
+    "detail.png": "bff3c642a22cc40e9df40f309f98847c59740b1c8860eb0b2783134f8397aa52"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.881
+        "iou": 0.88
       },
       {
         "view": "side",
-        "iou": 0.89
+        "iou": 0.887
       },
       {
         "view": "3/4",
@@ -96,14 +99,14 @@
       "declared": []
     },
     "rest": {
-      "share": 0.115,
-      "spread": 0.495,
+      "share": 0.065,
+      "spread": 0.379,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.022,
-      "straightShare": 0.56,
-      "taper": -0.824,
+      "acuteShare": 0.067,
+      "straightShare": 0.572,
+      "taper": -0.815,
       "shape": "stable"
     }
   }

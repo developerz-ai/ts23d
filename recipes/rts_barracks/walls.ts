@@ -350,33 +350,6 @@ function blocks(
   return out;
 }
 
-/** LOD1: each column's vertical runs as one box, without the sides its neighbours cover. */
-function columns(b: Bay, beside: (r: number, t: number) => boolean): Mesh[] {
-  const [start, end] = ends(b);
-  const w = b.len / COLS;
-  const out: Mesh[] = [];
-  for (let c = 0; c < COLS; c++) {
-    let r = 0;
-    while (r < b.cells.length) {
-      if (!has(b, r, c)) {
-        r++;
-        continue;
-      }
-      const r0 = r;
-      while (has(b, r, c)) r++;
-      const buried = (t: number): boolean =>
-        Array.from({ length: r - r0 }, (_, k) => beside(r0 + k, t)).every(Boolean);
-      const omit: Face[] = [
-        ...(r0 === 0 ? (['bottom'] as const) : []),
-        ...(buried(c * w - 0.05) ? [start] : []),
-        ...(buried((c + 1) * w + 0.05) ? [end] : []),
-      ];
-      out.push(block(b, c * w, (c + 1) * w, r0, r, BONE, 0, 'concrete', omit));
-    }
-  }
-  return out;
-}
-
 /** Do the front/back wall cells at plan point `p` stand on every row r0..r1−1? */
 function standing(list: readonly Bay[], p: Vec3, r0: number, r1: number): boolean {
   return list.some((b) => {
@@ -398,7 +371,7 @@ function standing(list: readonly Bay[], p: Vec3, r0: number, r1: number): boolea
  * above, and a `holed` roof shows a plain lining), tops under a standing course or a gable, and side-wall ends buried in a front or back
  * wall still standing on those rows.
  */
-function courses(list: readonly Bay[], roofed: boolean, holed: boolean): Mesh[] {
+function courses(list: readonly Bay[], roofed: boolean, holed: boolean, each = false): Mesh[] {
   const out: Mesh[] = [];
   const sides = new Map<string, Bay[]>();
   for (const b of list) {
@@ -449,6 +422,15 @@ function courses(list: readonly Bay[], roofed: boolean, holed: boolean): Mesh[] 
         out.push(block(span, reach(i0), reach(i), r0, r1, tone, 0, 'concrete', omit));
       }
     };
+    if (each) {
+      // LOD1: every course a run of its own, one in two a shade darker, as the joints of LOD0 read from
+      // here. (Cut into upright columns, the stones were gone and the hall looked planked.)
+      for (let r = 0; r < first.cells.length; r++) {
+        const k = r % 2 === 0 ? 1.05 : 0.76;
+        lay((i) => cell(r, i), r, r + 1, [BONE[0] * k, BONE[1] * k, BONE[2] * k]);
+      }
+      continue;
+    }
     // Courses in pairs: a run standing in both rows is one box, so a wall knocked about by holes
     // does not double its runs; the pairs alternate 9% darker, 1 m value stripes.
     for (let r = 0; r < first.cells.length; r += 2) {
@@ -666,6 +648,15 @@ function window(b: Bay, lod: Lod, lit: boolean, rng: Rng): { frame: Mesh; pane: 
       ),
     );
   }
+  // LOD1 keeps the cross as flat strips a centimetre before the pane: one upright, two across.
+  if (lod === 1) {
+    const bar = (at: number, z: number, w: number, h: number): Mesh =>
+      faceBox(b, onBay(b, at, face + G, z), w, 0.02, h, TIMBER, allBut(b));
+    parts.push(
+      bar(t, WIN.z0, 0.07, WIN.h),
+      ...[1, 2].map((j) => bar(t, WIN.z0 + (WIN.h * j) / LIGHTS.up - 0.03, WIN.w, 0.06)),
+    );
+  }
   return {
     frame: merge(parts),
     pane,
@@ -836,7 +827,7 @@ export function walls(
           ),
         )
       : lod === 1
-        ? list.flatMap((b) => columns(b, neighbour(list, b, false)))
+        ? courses(list, false, false, true)
         : courses(list, roofed, holed);
   const trim: Mesh[] = [];
   const frames: Mesh[] = [];
@@ -925,8 +916,9 @@ function cracks(): Mesh {
   return merge(out);
 }
 
-/** The slate plinth the hall stands on (every stage); `broken` knocks its front corner off. */
-export function plinth(lod: Lod, broken = false): Mesh {
+/** The slate plinth the hall stands on (every stage); `broken` knocks its front corner off, `farSteps`
+ *  keeps the steps at LOD2. */
+export function plinth(lod: Lod, broken = false, farSteps = true): Mesh {
   const size: Vec3 = [(HALF_X + PLINTH_OUT) * 2, (HALF_Y + PLINTH_OUT) * 2, PLINTH];
   // The broken plinth: its prism fan ran 10 m triangles from the torn corner, so the stone
   // strip (squeezed onto one band) and the wear's vertex colour smeared into a stretched grey
@@ -954,13 +946,21 @@ export function plinth(lod: Lod, broken = false): Mesh {
         bevel: lod === 2 ? 0 : 0.06,
         omit: ['bottom'],
       });
-  if (lod === 2) return slab;
+  if (lod === 2 && !farSteps) return slab;
   // Front steps up to the gate, each with a nosing lip that catches the light.
   const parts: Mesh[] = [slab];
   for (const i of [1, 2]) {
     const front = HALF_X + PLINTH_OUT + 0.4 * i;
     const h = PLINTH - i * 0.2;
-    parts.push(box({ size: [0.4, 4.6, h], at: [front - 0.2, 0, 0], color: SLATE, strip: 'stone' }));
+    parts.push(
+      box({
+        size: [0.4, 4.6, h],
+        at: [front - 0.2, 0, 0],
+        color: SLATE,
+        strip: 'stone',
+        omit: lod === 2 ? ['bottom', 'back'] : [],
+      }),
+    );
     if (lod === 0)
       parts.push(
         box({

@@ -42,25 +42,6 @@ export function corseletAt(t: number, h: number): number {
   return along * (1 - smooth(0.55, 1.15, Math.abs(h - lateralLine(t)) / Math.max(0.04, reach)));
 }
 
-/** Seeded scratches on the flank (net, rock, a rival's jaw): pale thin lines, 0..1. One a side: the
- *  mesh has a vertex every 1.2 cm here, and a row of them broke up into pale squares. */
-const SCRATCHES: readonly (readonly [number, number, number, number, 1 | -1])[] = [
-  // t0, h0, t1, h1, side
-  [0.6, 0.36, 0.69, 0.14, -1],
-  [0.44, 0.3, 0.55, 0.22, 1],
-];
-function scratchAt(t: number, h: number, side: number): number {
-  let best = 0;
-  for (const [t0, h0, t1, h1, on] of SCRATCHES) {
-    if (on !== side) continue;
-    const [dt, dh] = [t1 - t0, h1 - h0];
-    const k = Math.max(0, Math.min(1, ((t - t0) * dt + (h - h0) * dh) / (dt * dt + dh * dh)));
-    const d = dmath.hypot((t - t0 - k * dt) * FL, (h - h0 - k * dh) * 0.45);
-    best = Math.max(best, gauss(d, 0.018) * (0.7 + 0.3 * dmath.sin(k * 9)));
-  }
-  return best;
-}
-
 /** Rubbed patches where scales are lost (net, a seal's tooth), 0..1: two on the hero (-Y) side. */
 const LOSS: readonly (readonly [number, number, number, number])[] = [
   // t, h, half-length (t), half-height (h), side
@@ -76,6 +57,12 @@ export function scaleLossAt(t: number, h: number, side: number): number {
     best = Math.max(best, 1 - smooth(0.7, 1, d));
   }
   return best;
+}
+
+/** The gill cover's edge on the far trunk's own ring for it: down the side of the head, 0..1. */
+function farCover(t: number, a: number): number {
+  const side = Math.abs(dmath.atan2(dmath.sin(a), dmath.cos(a)));
+  return gauss((t - T_HEAD) * FL, 0.009) * smooth(0.45, 0.8, side) * (1 - smooth(2.55, 2.85, side));
 }
 
 export function trunkColour(p: Vec3, t: number, a: number, lod: Lod): Vec3 {
@@ -99,15 +86,14 @@ export function trunkColour(p: Vec3, t: number, a: number, lod: Lod): Vec3 {
     c = mixRgb(c, COLOUR.belly, 0.55 * band * dots * zone * (1 - smooth(0.82, 0.88, t)));
   }
   if (lod < 2) {
-    // The lateral line: a thin darker line of pored scales; scratches cut pale through the sheen.
+    // The lateral line: a thin darker line of pored scales.
     const line =
       gauss(h - lateralLine(t), 0.026) * smooth(0.24, 0.3, t) * (1 - smooth(0.85, 0.9, t));
     c = mixRgb(c, COLOUR.lateral, 0.6 * line);
     // The corselet's thick scales are a duller grey-blue patch behind the pectoral.
     c = mixRgb(c, COLOUR.corselet, 0.28 * corseletAt(t, h));
     // Scale loss: broad rubbed patches where the silver guanine is gone and the skin shows grey.
-    c = mixRgb(c, COLOUR.rubbed, 0.35 * scaleLossAt(t, h, Math.sign(p[1]) || 1));
-    c = mixRgb(c, COLOUR.scratch, 0.45 * scratchAt(t, h, Math.sign(p[1]) || 1));
+    c = mixRgb(c, COLOUR.rubbed, 0.2 * scaleLossAt(t, h, Math.sign(p[1]) || 1));
   }
   c = mixRgb(c, COLOUR.keel, 0.75 * smooth(0.25, 0.8, keelAt(t) / 0.046) * gauss(h, 0.35));
   if (t < T_HEAD) {
@@ -115,6 +101,16 @@ export function trunkColour(p: Vec3, t: number, a: number, lod: Lod): Vec3 {
     c = mixRgb(c, COLOUR.cheek, 0.45 * cheek);
   }
   const m = marks(t, a, h);
-  c = mixRgb(c, COLOUR.groove, Math.max(m.mouth * 0.92, m.cover * 0.6));
+  if (lod < 2) {
+    c = mixRgb(c, COLOUR.steel, 0.3 * Math.min(1, m.lip));
+    // Skin over bone is duller than scales, and the free edge of a plate catches the light.
+    c = mixRgb(c, COLOUR.cheek, 0.3 * m.jaw);
+    c = mixRgb(c, COLOUR.belly, 0.25 * smooth(0.7, 1, m.plate) * smooth(0.4, -0.1, h));
+    c = mixRgb(c, COLOUR.pupil, 0.9 * m.nostril);
+  }
+  // Far, a ring stands for ten centimetres of head: the mouth's line on one was a smudge down the cheek.
+  // The gill cover has a ring to itself (trunk.ts), whichever way its edge bends there.
+  const [mouth, cover] = lod === 2 ? [0.3 * m.mouth, 0.7 * farCover(t, a)] : [m.mouth, m.cover];
+  c = mixRgb(c, COLOUR.groove, Math.max(mouth * 0.92, cover * 0.8));
   return c;
 }

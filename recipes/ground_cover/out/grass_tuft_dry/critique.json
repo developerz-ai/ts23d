@@ -1,7 +1,7 @@
 {
   "asset": "grass_tuft_dry",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -41,16 +41,16 @@
       ]
     },
     "lod": {
-      "score": 5.5,
-      "reason": "Far, the hundred thin arching blades become ten broad straps that fold once: colour and spread hold, the texture of dry grass does not (IoU 0.45 to 0.54).",
+      "score": 6,
+      "reason": "The hundred thin, arching blades become some two dozen straps with one hard fold at LOD1, broad at the foot, and LOD2 keeps that look (lods.png). The far blades taper to a thin tip now and colour and spread hold, but the outline misses the metric with 0.48 to 0.60.",
       "fixes": [
-        "more, narrower far blades",
-        "a painted fan of fine blades for LOD2"
+        "a painted fan of fine blades for LOD2",
+        "one more bend in the longest blades at LOD1"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 864 / 81 / 34, one draw.",
+      "reason": "No QA findings at 864 / 81 / 44 triangles, one draw.",
       "fixes": [
         "move triangles from the straight inner blades to the bent outer ones"
       ]
@@ -58,27 +58,27 @@
   },
   "renders": {
     "hero.png": "3057828bec99ae453553c70674486e004ed5ff9017be4a53515a77a07e695aa8",
-    "sheet.png": "c48a99ee119e497dc7ab105939c0f41e42a4c59032ce131ab8a3126ac1373ce8",
-    "raking.png": "5214bc73f7467a16a6ba64535b3c5172c6af2597ef5c41bc4f44b7255259a45a",
-    "raking_detail.png": "35f7d40cf014237b204a7b334cd848be2ffd480becfa8a783f38db2442acbaff",
-    "lods.png": "5ce53debd27830ffa973526ad93e6ef247f691eea16cceb1bb1e93251679762d",
-    "silhouette.png": "97d9fe30604748732508b405eebbdda3233e64e3fa0fd0c19a5e2867024ec9f0",
-    "value.png": "5c68409e89f417f294a2f0d3d7e7cfc2c94abc70dd3251b3dc15056ceb626048",
-    "detail.png": "5c8013514869f7e61dfed56e6240ac65b1fd2df5a487ab43d3892a8c0cd4b310"
+    "sheet.png": "843854b300c133e773d45f5312a0e77d7cad6b004bac21e7b9849cee9c9d11b0",
+    "raking.png": "3a63d3477b00a3469823654d1eee65cf02d6b89fea90c8fc712d73bb59ed3248",
+    "raking_detail.png": "784b1dc25646565279f048a9fcce60dca329df3dc6163e2cbfe1d1ced1d8c400",
+    "lods.png": "ece15eb250fe33e67fc1e86d95234672b909b613e53dc1db7f065c48af7f2625",
+    "silhouette.png": "c5f249e5328d579aac2112ccb7fd6eb08221b4b2bbdadd0e395106e71608c7af",
+    "value.png": "f6b667a44fce1089e45373cfbd10a0a67e33eac7e89096700dce45ff19df5ee8",
+    "detail.png": "68399315e5031faa501535d4c23ffe19b38169a00b9bc3d643395e4c9854c86d"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.464
+        "iou": 0.504
       },
       {
         "view": "side",
-        "iou": 0.537
+        "iou": 0.604
       },
       {
         "view": "3/4",
-        "iou": 0.454
+        "iou": 0.483
       }
     ],
     "focal": {
@@ -103,8 +103,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.853,
-      "straightShare": 0.611,
+      "acuteShare": 0.816,
+      "straightShare": 0.405,
       "taper": 0.829,
       "shape": "aggressive"
     }

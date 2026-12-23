@@ -11,6 +11,7 @@ import {
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOf,
   type PartOptions,
   type Vec2,
   type Vec3,
@@ -18,13 +19,12 @@ import {
 } from '@developerz.ai/ts23d';
 import { enamelOn, hullEnamel } from '../_lib/hull/enamel.ts';
 import { ROOF } from './cab.ts';
-import { BOILER_Z, BRASS, type Layout, RAIL_TOP, SMOKEBOX_R } from './shared.ts';
+import { BOILER_Z, BRASS, type Layout, RAIL_TOP, SMOKEBOX_R, TYRE } from './shared.ts';
 
 const SOOT: Vec3 = [0.022, 0.02, 0.019];
 const OIL: Vec3 = [0.045, 0.036, 0.024];
 const DUST: Vec3 = [0.36, 0.3, 0.22];
 const LIME: Vec3 = [0.62, 0.62, 0.58];
-const STEEL: Vec3 = [0.3, 0.3, 0.31];
 
 const clamp = (x: number): number => Math.min(1, Math.max(0, x));
 const smooth = (a: number, b: number, x: number): number => {
@@ -134,7 +134,7 @@ function plated(m: Mesh, max: number): Mesh {
   };
   for (let t = 0; t < m.indices.length; t += 3)
     split(read(m.indices[t] ?? 0), read(m.indices[t + 1] ?? 0), read(m.indices[t + 2] ?? 0), 0);
-  return b.build();
+  return { ...b.build(), ...mappedOf(m) };
 }
 
 /** Parts that carry the declared finish (see `FINISHES`): coach enamel, lacquered Russia iron. */
@@ -162,7 +162,7 @@ export function farWheel(m: Mesh, r: number): Mesh {
   return tinted(m, [0, 0, 0], (p, c) => {
     const rho = dmath.hypot(p[0], p[2]);
     if (rho < r * 0.1) return OIL;
-    return rho > r - 0.03 ? STEEL : c;
+    return rho > r - 0.03 ? TYRE : c;
   });
 }
 
@@ -252,7 +252,7 @@ export function worn(ctx: BuildContext, L: Layout): BuildContext {
       if (ctx.lod === 2 && name === 'boiler_barrel')
         soot = Math.max(soot, 0.9 * smooth(0.3, 0.8, n[2]));
       if (ctx.lod === 2 && name === 'cab' && p[2] > ROOF.z)
-        soot = Math.max(soot, 0.95 * (1 - smooth(0.4, 1.1, Math.abs(p[1]))));
+        soot = Math.max(soot, 0.42 * (1 - smooth(0.4, 1.1, Math.abs(p[1]))));
       // The box headlamp stands right under the stack mouth: its top and back are black.
       if (name === 'headlamp')
         soot = Math.max(soot, 0.75 * Math.max(smooth(0.2, 0.8, n[2]), smooth(0.3, 0.8, -n[0])));

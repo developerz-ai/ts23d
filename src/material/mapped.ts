@@ -8,7 +8,7 @@
 
 import { type MappedMaterial, type Mesh, materialsInUse, withMapped } from '../core/index.ts';
 import { noteOutside } from './slots.ts';
-import { STRIP_H, STRIPS, type StripId, stripRow, variantOf } from './trim-sheet.ts';
+import { STRIP_H, STRIPS, type StripId, stripRow, type UvRect, variantOf } from './trim-sheet.ts';
 
 /**
  * `mesh`, saying its UVs map onto the strips `ids`. Built-in and unknown ids add nothing, and a
@@ -28,4 +28,14 @@ export function mappedOnto(mesh: Mesh, ...ids: readonly StripId[]): Mesh {
     uses.push({ id: base, row: row - STRIPS.length, v0: row * STRIP_H, v1: (row + 1) * STRIP_H });
   }
   return withMapped(mesh, uses);
+}
+
+/**
+ * `mesh`, saying its UVs map into `cells`, rects of a project strip such as `strandCells` gives them: the
+ * material is the one the running compile holds on their row, for asking for a rect takes the row.
+ */
+export function mappedOntoCells(mesh: Mesh, cells: readonly UvRect[]): Mesh {
+  const rows = new Set(cells.map((c) => Math.floor((c.v0 + c.v1) / 2 / STRIP_H) - STRIPS.length));
+  const held = (materialsInUse() ?? []).filter((u) => rows.has(u.row));
+  return mappedOnto(mesh, ...held.map((u) => u.id as StripId));
 }

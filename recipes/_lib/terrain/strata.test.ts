@@ -1,10 +1,23 @@
 // The cut sides of a terrain tile. Failure first: one texture row stretched over a 1,000 m wall
-// (32 texels, blurred brown: varnished wood); a border under the block's base; a contact line that
+// (32 texels, blurred brown: varnished wood); rock at true scale whose cracks closed into knots over a
+// grain of upright fibres (a plank all the same: only the scale was looked at); a border under the block's base; a contact line that
 // leaves a gap in the wall; soil beside a crest that crosses over the border and faces inward.
 
 import { describe, expect, it } from 'bun:test';
-import { dmath, heightfield, hex, type Mesh, stripRect } from '@developerz.ai/ts23d';
-import { TERRAIN_BEDS, WALL_ROW } from './materials.ts';
+import {
+  box,
+  type CustomStripId,
+  DEFAULT_SHEET,
+  defineAsset,
+  dmath,
+  heightfield,
+  hex,
+  type Mesh,
+  sheetFor,
+  stripRect,
+} from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
+import { TERRAIN_BEDS, TERRAIN_MASSIVE, TERRAIN_TILL, WALL_ROW } from './materials.ts';
 import { cutBlock, type Geology, unitsUp } from './strata.ts';
 
 const RED = hex('#aa3322');
@@ -245,4 +258,121 @@ describe('unitsUp', () => {
     expect(unitAt(160).color).toBe(RED);
     expect(unitAt(-10).color).toBe(GREY);
   });
+});
+
+describe('the rock painted on a cut', () => {
+  const SIZE = 2048;
+  /** Texels to 5 m of rock: along the wall, and up it. */
+  const FIVE = [8, 1] as const;
+  /** The usable rows of a wall strip: how much lighter each texel is than its bed is there. */
+  const relief = (strip: CustomStripId): number[][] => {
+    const asset = defineAsset({
+      name: 'row',
+      kind: 'prop',
+      budget: { triangles: [20, 20, 20] },
+      build: (ctx) => ctx.part('row', box({ size: [1, 1, 0.1], color: [1, 1, 1], strip })),
+    });
+    const { albedo } = sheetFor([compiled(asset, 0)], { ...DEFAULT_SHEET, size: SIZE });
+    const r = stripRect(strip);
+    const [x0, y0] = [Math.round(r.u0 * SIZE), Math.round(r.v0 * SIZE)];
+    const [wide, high] = [Math.round((r.u1 - r.u0) * SIZE), Math.round((r.v1 - r.v0) * SIZE)];
+    const rim = Math.round((high * 5) / 32);
+    return Array.from({ length: high - 2 * rim }, (_, j) => {
+      const row = Array.from(
+        { length: wide },
+        (_, i) => albedo[((y0 + rim + j) * SIZE + ((x0 + i) % SIZE)) * 4 + 1] ?? 0,
+      );
+      return row.map((v, i) => {
+        let sum = 0;
+        for (let k = -96; k <= 96; k += 4) sum += row[(i + k + wide) % wide] ?? 0;
+        return v - sum / 49;
+      });
+    });
+  };
+  const each = (m: readonly number[][], f: (v: number, i: number, j: number) => void): void => {
+    m.forEach((row, j) => {
+      row.forEach((v, i) => {
+        f(v, i, j);
+      });
+    });
+  };
+  /** How much more the paint changes over 5 m along the wall than over 5 m up it. */
+  const fibres = (m: readonly number[][]): number => {
+    const step = (di: number, dj: number): number => {
+      let sum = 0;
+      each(m.slice(0, m.length - 1), (v, i, j) => {
+        const to = m[j + dj]?.[(i + di) % (m[j]?.length ?? 1)] ?? 0;
+        sum += (v - to) * (v - to);
+      });
+      return sum;
+    };
+    return step(FIVE[0], 0) / step(0, FIVE[1]);
+  };
+  /** Of what is dark as a crack is, the share in cracks more than 30 m high: through a bed and on. */
+  const throughBeds = (m: readonly number[][]): number => {
+    let square = 0;
+    each(m, (v) => {
+      square += v * v;
+    });
+    const dark = -1.5 * Math.sqrt(square / (m.length * (m[0]?.length ?? 1)));
+    const seen = m.map((row) => row.map((v) => v >= dark));
+    let [all, through] = [0, 0];
+    each(m, (_, i0, j0) => {
+      if (seen[j0]?.[i0] !== false) return;
+      const crack: (readonly [number, number])[] = [];
+      const visit = (i: number, j: number): void => {
+        const row = seen[j];
+        if (row?.[i] !== false) return;
+        row[i] = true;
+        crack.push([i, j]);
+      };
+      visit(i0, j0);
+      for (let k = 0; k < crack.length; k++) {
+        const [i, j] = crack[k] ?? [0, 0];
+        visit(i + 1, j);
+        visit(i - 1, j);
+        visit(i, j + 1);
+        visit(i, j - 1);
+      }
+      const rows = crack.map(([, j]) => j);
+      all += crack.length;
+      if (Math.max(...rows) - Math.min(...rows) + 1 > 6) through += crack.length;
+    });
+    return through / all;
+  };
+
+  it('has no fibres: what is small in it is as wide as it is high', () => {
+    expect(fibres(relief(TERRAIN_BEDS))).toBeLessThan(1.1);
+    expect(fibres(relief(TERRAIN_TILL))).toBeLessThan(0.9);
+    // Its long steep joints are upright, and they are all that is.
+    expect(fibres(relief(TERRAIN_MASSIVE))).toBeLessThan(1.6);
+  }, 120_000);
+
+  // Failure first: every bed was round from parting to parting and ran the wall's whole length: stacked logs.
+  it('has ledges with broken edges: hollows a block long, not only joints and grain', () => {
+    const m = relief(TERRAIN_BEDS);
+    let square = 0;
+    each(m, (v) => {
+      square += v * v;
+    });
+    const dark = -Math.sqrt(square / (m.length * (m[0]?.length ?? 1)));
+    let [all, long] = [0, 0];
+    for (const row of m) {
+      let run = 0;
+      for (const v of [...row, 0]) {
+        if (v < dark) run++;
+        else {
+          all += run;
+          // Fifteen metres and more.
+          if (run >= 3 * FIVE[0]) long += run;
+          run = 0;
+        }
+      }
+    }
+    expect(long / all).toBeGreaterThan(0.3);
+  }, 120_000);
+
+  it('breaks layered rock bed by bed: no crack runs on up the wall', () => {
+    expect(throughBeds(relief(TERRAIN_BEDS))).toBeLessThan(0.1);
+  }, 120_000);
 });

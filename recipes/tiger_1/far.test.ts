@@ -116,3 +116,62 @@ describe('tiger_1 from far away', () => {
     });
   });
 });
+
+describe('tiger_1 far wheels and gun', () => {
+  const [near, far] = [compiled(tiger_1, 0), compiled(tiger_1, 2)];
+  const mesh = (c: typeof near, name: string): Mesh => {
+    const m = c.parts.find((p) => p.name === name)?.mesh;
+    if (!m) throw new Error(`no ${name}`);
+    return m;
+  };
+  const light = (m: Mesh, v: number): number =>
+    [0, 1, 2].reduce((s, k) => s + (m.colors[v * 3 + k] ?? 0), 0) / 3;
+
+  // Failure first: eight-sided plates with a dark five-sided hole in the middle, like nuts.
+  it('a front wheel is a round dish in a dark tyre: paint at the hub, mud at the rim', () => {
+    for (const i of [0, 2, 4, 6]) {
+      const m = mesh(far, `wheel_l_${i}`);
+      const at = Array.from({ length: m.positions.length / 3 }, (_, v) => ({
+        r: dmath.hypot(m.positions[v * 3] ?? 0, m.positions[v * 3 + 2] ?? 0),
+        a: dmath.atan2(m.positions[v * 3 + 2] ?? 0, m.positions[v * 3] ?? 0),
+        light: light(m, v),
+      }));
+      const ring = (lo: number, hi: number) => at.filter((p) => p.r > lo && p.r < hi);
+      const mean = (ps: typeof at) => ps.reduce((s, p) => s + p.light, 0) / ps.length;
+      const [hub, rim, tyre] = [ring(-1, 0.05), ring(0.3, 0.36), ring(0.38, 0.42)];
+      for (const r of [rim, tyre])
+        expect(new Set(r.map((p) => p.a.toFixed(3))).size).toBeGreaterThanOrEqual(12);
+      expect(mean(hub)).toBeGreaterThan(1.2 * mean(rim));
+      expect(mean(rim)).toBeGreaterThan(1.8 * mean(tyre));
+    }
+  });
+
+  // Failure first: with corners at 0.6 and 3.6 m only, the olive and red-brown sleeves fell between them.
+  it('the barrel wears its sleeves where the near one does', () => {
+    /** The barrel's colour at `x`, m: the mean of its corners there, or between the rings before and after. */
+    const along = (m: Mesh, x: number): number[] => {
+      const rings = new Map<number, number[][]>();
+      for (let v = 0; v < m.positions.length / 3; v++) {
+        const k = Math.round((m.positions[v * 3] ?? 0) * 20) / 20;
+        const c = [0, 1, 2].map((q) => m.colors[v * 3 + q] ?? 0);
+        rings.set(k, [...(rings.get(k) ?? []), c]);
+      }
+      const at = [...rings].sort((a, b) => a[0] - b[0]);
+      const i = Math.max(
+        1,
+        at.findIndex(([k]) => k >= x),
+      );
+      const [[x0, c0], [x1, c1]] = [at[i - 1] ?? [0, []], at[i] ?? [1, []]];
+      const mean = (cs: number[][], q: number) =>
+        cs.reduce((s, c) => s + (c[q] ?? 0), 0) / cs.length;
+      const k = (x - x0) / (x1 - x0);
+      return [0, 1, 2].map((q) => mean(c0, q) * (1 - k) + mean(c1, q) * k);
+    };
+    const [a, b] = [mesh(near, 'gun_barrel'), mesh(far, 'gun_barrel')];
+    for (const x of [0.7, 1.2, 1.8, 2.2, 2.6, 3.2]) {
+      const [n, f] = [along(a, x), along(b, x)];
+      const apart = Math.max(...n.map((c, q) => Math.abs(c - (f[q] ?? 0))));
+      expect({ x, ok: apart < 0.09 }).toEqual({ x, ok: true });
+    }
+  });
+});

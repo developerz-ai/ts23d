@@ -9,6 +9,7 @@ import {
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   materialOf,
   materialsInUse,
   type Rng,
@@ -60,9 +61,11 @@ export function restrip(m: Mesh, rules: readonly StripRule[]): Mesh {
   const colors = new Float32Array(m.colors);
   const plain = stripRect('plain');
   const rowH = plain.v1 - plain.v0;
+  const used = new Set<StripId>();
   for (let i = 0; i < m.positions.length / 3; i++) {
     const rule = rules.find((r) => same(m, i, r.from));
     if (!rule) continue;
+    used.add(rule.strip);
     const v = uvs[i * 2 + 1] ?? 0;
     const row = Math.floor(v / rowH);
     const frac = v - row * rowH;
@@ -72,7 +75,8 @@ export function restrip(m: Mesh, rules: readonly StripRule[]): Mesh {
     uvs[i * 2 + 1] = to.v0 + frac;
     if (rule.color) colors.set(rule.color, i * 3);
   }
-  return { ...m, uvs, colors };
+  // The mesh says which materials it wears: a row alone names a different one in every asset.
+  return mappedOnto({ ...m, uvs, colors }, ...used);
 }
 
 /**

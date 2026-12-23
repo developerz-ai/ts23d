@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>149k / 29.4k / 3k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
+| [**▶ amur_tiger** in 3D](https://developerz-ai.github.io/ts23d/amur_tiger/)<br>150k / 29.5k / 2.99k triangles | [![amur_tiger beauty render](out/amur_tiger/hero.png)](out/amur_tiger/hero.png) | [![amur_tiger contact sheet](out/amur_tiger/sheet.png)](out/amur_tiger/sheet.png) |
 <!-- /t3d:preview -->
 
 *Panthera tigris altaica* (now *P. t. tigris*, mainland lineage): the largest living cat and the
@@ -147,11 +147,12 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
 - The tail and the ears carry no cards (they are parts of their own, and the coat is one part).
 - Face planes: forehead, cheek, bridge, brow and cheekbone blends tightened by about a quarter
   (2026-11-19); the change is slight at hero distance. LOD2 legs are 8-sided
-  sleeves of six rings (`far-legs.ts`), cast on the near leg at elbow, forearm, shaft and wrist, stifle, shank, hock and
-  cannon; the paws widen out of the leg with a dark gap between the toes
-  (`far-paws.ts`), and the far head carries two dark knobs for eyes; each sleeve's top ring (shoulder, hip)
-  is 0.7 of the limb's radius, tucked inside the trunk (at full width the flat top stood proud of
-  the far body as a pale slab on the shoulder and hip); every vertex takes the coat at
+  sleeves (`far-legs.ts`) of seven rings in front and six behind, cast on the near leg at upper arm, elbow, forearm,
+  shaft and wrist, stifle, shank, hock and cannon; the paws widen out of the leg with a dark gap between the toes
+  (`far-paws.ts`), and the far head carries yellow eyes in black lids and the mask's main strokes, laid on it as it is
+  meshed (`farMask` in `head.ts`); each sleeve's top ring (shoulder, hip) is 0.7 of the limb's radius, and all of it over
+  the elbow and stifle is drawn in towards the trunk's middle (drawn in across alone, a corner stood on the
+  shoulder as an open box edge; a low cuff is still to be seen there); every vertex takes the coat at
   its own point (white inner faces), where one colour per ring painted whole segments dark.
 - Wear is vertex colour only (mud, damp, matting and scars in `field.ts`): no displaced mud
   cake or puckered scar relief.
@@ -175,9 +176,9 @@ it is not sourced, so the test only guards against gross errors (deer legs on a 
   bite 3.4 cm across subtracted from the outer rim). The far mesh takes only the broad layers
   (`worn(…, far)`): flecks and scars alias on 8 cm cells.
 - Coat: strand cards over the painted sculpt (`fur` part, cutout): a dense short undercoat on the trunk
-  and legs (3 380 cards per m², 3 cm long, 1.8 cm down the legs, and 14.5 mm wide, each a quarter lighter or darker than the skin it grows
-  from: at 760 in the skin's own value the hide read as orange plastic, at 2 300 of 8.8 mm they covered
-  0.4 of it), clumped guard hair on the nape, throat, chest, belly fringe,
+  and legs (6 200 cards per m², 3 cm long, 1.8 cm down the legs, and 7.8 mm wide, each a quarter lighter or darker than the skin it grows
+  from: at 760 in the skin's own value the hide read as orange plastic, 3 380 of 14.5 mm were paper
+  triangles on a smooth hide), clumped guard hair on the nape, throat, chest, belly fringe,
   elbows and breeches, short and close along the back (a smooth topline); the cheek ruff's
   locks, crown fur and the face's velvet on the head (`head_fur`). A card rooted in a stripe
   used to be black for its whole length and lie across the stripe: a floating scratch. Now the

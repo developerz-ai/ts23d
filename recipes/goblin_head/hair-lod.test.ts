@@ -21,7 +21,7 @@ describe('goblin wisps at LOD0', () => {
     );
     expect(d.length).toBeGreaterThan(100);
     expect(mm(quantile(d, 0.95))).toBeLessThan(4);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('goblin wisps at LOD1 and LOD2 (D589)', () => {
@@ -33,4 +33,23 @@ describe('goblin wisps at LOD1 and LOD2 (D589)', () => {
       expect(d.length).toBeGreaterThan(40);
       expect(mm(quantile(d, 1))).toBeLessThan(25);
     });
+});
+
+describe('the goblin’s comb-over', () => {
+  // Before: 4 cm wisps scattered over the crown, combed back: staples.
+  it.each([0, 1] as const)(
+    'its locks reach over the dome from one side to the other at LOD%d',
+    (lod) => {
+      const hair = compiled(goblin_head, lod).parts.find((p) => p.name === 'hair')?.mesh;
+      if (!hair) throw new Error('no hair');
+      const ys: number[] = [];
+      for (let i = 0; i < hair.positions.length; i += 3)
+        if ((hair.positions[i + 2] ?? 0) > SK.euryon[2] + 0.02) ys.push(hair.positions[i + 1] ?? 0);
+      expect(ys.length).toBeGreaterThan(60);
+      // Rooted on the left, and past the middle on the right.
+      expect(Math.max(...ys)).toBeGreaterThan(0.045);
+      expect(ys.filter((y) => y < -0.02).length / ys.length).toBeGreaterThan(0.1);
+    },
+    120_000,
+  );
 });

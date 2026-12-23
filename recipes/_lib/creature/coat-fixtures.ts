@@ -5,6 +5,7 @@
 
 import {
   type Asset,
+  type Bones,
   compile,
   dmath,
   type Lod,
@@ -13,6 +14,7 @@ import {
   type Vec3,
   worldMeshes,
 } from '@developerz.ai/ts23d';
+import { rayHit } from '../finish/field.ts';
 
 type Parts = ReadonlyMap<string, Mesh>;
 const built = new WeakMap<Asset, Map<Lod, Parts>>();
@@ -55,6 +57,26 @@ function area(m: Mesh | undefined, inside: (p: Vec3) => boolean): number {
 export function cover(asset: Asset, inside: (p: Vec3) => boolean): number {
   const parts = near(asset);
   return area(parts.get('fur'), inside) / area(parts.get('body'), inside);
+}
+
+/** Card area ÷ skin area of the head at a LOD. */
+export function faceCover(asset: Asset, lod: Lod): number {
+  const parts = near(asset, lod);
+  return area(parts.get('head_fur'), () => true) / area(parts.get('head'), () => true);
+}
+
+/** Cards rooted where `inside` holds, for each m² of hide there. (Each card's vertices are its own and follow one
+ *  another, so a card ends where no later triangle reaches back.) */
+export function cardsPer(asset: Asset, inside: (p: Vec3) => boolean): number {
+  const parts = near(asset);
+  const fur = parts.get('fur');
+  let [cards, top] = [0, -1];
+  for (let t = 0; fur && t < fur.indices.length; t += 3) {
+    const ids = [0, 1, 2].map((k) => fur.indices[t + k] ?? 0);
+    if (Math.min(...ids) > top && inside(at(fur, Math.min(...ids)))) cards++;
+    top = Math.max(top, ...ids);
+  }
+  return cards / area(parts.get('body'), inside);
 }
 
 /** Hair closer over the skin than this, metres, reads as skin: the mesh of one cuts into the other. */
@@ -163,4 +185,26 @@ export function farJoints(asset: Asset, legs: readonly { readonly joints: LegJoi
       );
     return Math.max(...widths(-0.12, 0.1)) / Math.min(...widths(0.1, 0.5));
   });
+}
+
+/** The hide's profile (LOD1, no hair): how far before the shoulder joint the chest reaches at a height, and how
+ *  high the belly's middle hangs at a share of the way from hip to shoulder; all ÷ the withers' height. */
+export function profile(
+  asset: Asset,
+  b: Bones,
+): { readonly chest: (z: number) => number; readonly belly: (t: number) => number } {
+  const hide = near(asset, 1).get('body');
+  const [hip, shoulder] = ['hind', 'fore'].map(
+    (n) => b.legs.find((l) => l.name === n)?.joints[0]?.[0] ?? 0,
+  ) as [number, number];
+  const H = b.height;
+  const cast = (o: Vec3, d: Vec3): Vec3 => {
+    const hit = hide && rayHit(hide, o, d);
+    if (!hit) throw new Error(`no hide before ${o.join(', ')}`);
+    return hit;
+  };
+  return {
+    chest: (z) => (cast([shoulder + H, 0.02 * H, z * H], [-1, 0, 0])[0] - shoulder) / H,
+    belly: (t) => cast([hip + (shoulder - hip) * t, 0.02 * H, 0], [0, 0, 1])[2] / H,
+  };
 }

@@ -140,10 +140,10 @@ function features(lod: number): SculptEdit[] {
     // Masseter: the wide jaw-closing muscle behind the eye and the mouth corner.
     {
       shape: 'ellipsoid',
-      at: [2.38, 0.21, 3.22],
-      size: [0.17, 0.1, 0.13],
+      at: [2.38, 0.216, 3.22],
+      size: [0.178, 0.112, 0.135],
       rotate: [0, -25, 0],
-      blend: 0.07,
+      blend: 0.09,
     },
     // Nasal ridge: a bony keel down the middle of the muzzle bridge.
     {

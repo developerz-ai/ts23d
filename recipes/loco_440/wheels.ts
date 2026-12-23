@@ -76,7 +76,7 @@ export function wheelMesh(
       ],
       segments: segs,
       axis: 'y',
-      ...F.castIron,
+      ...F.tyre,
     }),
     // Cast rim with a rounded inner lip, its outer face 7 mm up inside the tyre's bore.
     lath({
@@ -176,5 +176,5 @@ export const flangeMesh = (lod: Lod, r: number, y: number, s: number): Mesh =>
     ]),
     segments: [32, 16, 8][lod] ?? 8,
     axis: 'y',
-    ...F.castIron,
+    ...F.tyre,
   });

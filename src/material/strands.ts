@@ -5,8 +5,8 @@
 // strands start spread (dense, near-opaque root) and converge on their sub-clump's tip, the
 // outer strands shorter, so a card ends in pointed locks with alpha gaps, never a cut edge. Alpha =
 // coverage, a root → tip tone ramp (vertex colour carries the hue), a per-strand height ridge for
-// the normal map, a roughness per kind (head hair smoother than a coat, D525). The clump kinds are
-// strand-clumps.ts. Cards map with `strandCells(strip, kind)`:
+// the normal map, a roughness per kind (head hair smoother than a coat, D525) and the shade head
+// hair casts on itself (occlusion). The clump kinds are strand-clumps.ts. Cards map with `strandCells(strip, kind)`:
 // the cell rects in sheet UV. Transparent texels carry their strands' tone (`bleed`, D460).
 
 import { createRng, dmath, Ts23dError } from '../core/index.ts';
@@ -23,6 +23,15 @@ export const STRAND_CELLS = 8;
  *  row, up to texels as tall as the inset (9 px at 4096²: mips 0 to 3); coarser ones reach into it. */
 const BAND_V = 0.14;
 const BAND_U = 0.02;
+
+/**
+ * How much rougher a card is than the fibres painted on it. The strips' roughness is what a renderer
+ * without strand lobes (every engine, our raster) needs: it lights a card as one flat sheet, and at a
+ * fibre's own 0.4 that sheet mirrors a soft box along every outline, white over dark hair. The path
+ * tracer has strand lobes and takes this off again (render/path/surf.ts). 51 steps of the ORM's byte,
+ * so that adding it and taking it off are exact.
+ */
+export const CARD_ROUGH = 51 / 255;
 
 /** What each cell of each strand strip holds, in U order. */
 export const STRAND_LAYOUT: Readonly<Record<StrandStrip, readonly StrandKind[]>> = {
@@ -195,15 +204,20 @@ export function strandPainter(layout: readonly StrandKind[]): MaterialPainter {
       }
     });
     bleed(cov, tone, w, h, layout.length);
-    const rough = layout.map((kind) => CLUMPS[kind].rough ?? 0.5);
+    // (In whole bytes: 0.5 + CARD_ROUGH would round down where 0.5 alone rounds up.)
+    const rough = layout.map(
+      (kind) => Math.round((CLUMPS[kind].rough ?? 0.5) * 255) / 255 + CARD_ROUGH,
+    );
+    const open = layout.map((kind) => CLUMPS[kind].open ?? 1);
     const rgba = new Uint8Array(w * h * 4);
     for (let j = 0; j < w * h; j++) {
       const a = cov[j] ?? 0;
       const g = Math.round(255 * dmath.pow(Math.min(1, tone[j] ?? 0.8), 1 / 2.2));
       rgba.set([g, g, g, Math.round(a * 255)], j * 4);
       s.height[j] = a * 0.0004;
-      s.rough[j] =
-        rough[Math.min(layout.length - 1, Math.floor(((j % w) * layout.length) / w))] ?? 0.5;
+      const cell = Math.min(layout.length - 1, Math.floor((j % w) / cw));
+      s.occl[j] = open[cell] ?? 1;
+      s.rough[j] = rough[cell] ?? 0.7;
     }
     s.rgba = rgba;
   };

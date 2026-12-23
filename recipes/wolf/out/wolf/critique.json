@@ -1,105 +1,106 @@
 {
   "asset": "wolf",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A wolf from every side, broken by hair at mane, chest, breeches and brush, and now down the backs of the legs. It stands stiff, its legs parallel.",
+      "reason": "It stands like a table, legs in two parallel pairs and head level. Hair breaks the outline at mane, chest, breeches and brush, so it is a wolf from every side.",
       "fixes": [
-        "break the stance: one hind foot back"
+        "one hind foot a third of a stride back, one fore foot half a step ahead, head turned 15 degrees"
       ]
     },
     "proportions": {
-      "score": 6,
-      "reason": "Head, ears and chest sit where the portraits put them; wrist and hock stand out of slimmer shafts. The trunk reads long against the legs and the back dips behind the withers.",
+      "score": 6.5,
+      "reason": "The belly still leaves the legs less than half of the shoulder height, and between the hind legs hangs a heavy, dark bag of thigh (sheet.png SIDE, hero.png). The brisket is drawn in behind the point of the shoulder now, and head, ears and chest sit where the portraits put them.",
       "fixes": [
-        "shorter loin or longer cannon"
+        "lift the belly line 3 to 4 cm",
+        "slimmer thighs from behind"
       ]
     },
     "materials": {
-      "score": 7.5,
-      "reason": "One coat from neck to pastern: the long hair runs out over elbow and stifle into close mixed hair, without a hem. The feet themselves are smooth mud.",
+      "score": 7,
+      "reason": "In raking light the hide shows smooth and blurred between the tufts on shoulder and neck, and the feet are smooth mud. From hero distance it is one coat from neck to pastern without a hem.",
       "fixes": [
-        "short hair over the toes"
+        "a second short layer under the guard hair; short hair over the toes"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Amber eyes with dark rims, nostrils, split toes, a feather behind the forearm. The muzzle is all but bare, the ears are clean shells and the claws are large cones.",
+      "score": 6.3,
+      "reason": "The ears are clean, grey shells without a hair in them, and kinked black wires stand off the line of the back (hero.png, raking_detail.png). Fine hairs lie on brow and muzzle; amber eyes with dark rims, nostrils and split toes are there. The metric for rest areas misses: hair everywhere and no calm place.",
       "fixes": [
         "tufts out of the ear cups",
-        "claws a third shorter"
+        "drop the hairs on the back that are seen from the edge"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Mud on the paws and a matted haunch, quiet at hero distance.",
+      "reason": "Mud on the paws and a matted haunch, both quiet at hero distance.",
       "fixes": [
-        "mud clotted in the belly fringe"
+        "mud clotted in the belly fringe, a notch in one ear"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "LOD2 has a ragged outline on back, chest, belly and tail and a shaded underside. Its flank is a smooth grey-brown wall and its legs are pale plain tubes, cleaner than the near ones.",
+      "score": 6.8,
+      "reason": "The far head is a smooth hood with a visible edge on the neck, over a plain flank and four tubes for legs (lods.png). LOD1 has its fur on the head now and is close to the near wolf; mouth line, amber eye and ragged outline hold at LOD2.",
       "fixes": [
-        "a darker, streaked far leg",
-        "fur in the far flank’s texture"
+        "darker streaks from the back down the far flank",
+        "a wrist and a hock on the far legs"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 137k / 29.9k / 3.8k.",
+      "reason": "No QA findings at 136,516 / 28,262 / 3,809 triangles.",
       "fixes": [
-        "LOD1 is at its ceiling"
+        "LOD1 is close to its ceiling: move cards from the flank to the legs"
       ]
     }
   },
   "renders": {
-    "hero.png": "b78bfab9f97ca74c157e29a5d84af652bff4af22fd20bab46024830fb7e87b01",
-    "sheet.png": "aa580e823fd99291717bac3daa6f45791eec254c486461845fa97dedfabc2d7e",
-    "raking.png": "0e694f31dd74ad9958eeed124124dfaf67cbd4a665c779a14e081b65c7988318",
-    "raking_detail.png": "23d8544de5ec6d47b41557c8e7f28c883965b52240719eefcc642c852acb3a2f",
-    "lods.png": "401115c9e73dfa00d621d3ef7ab474b5867c7f7aa2da63a57186578efdff6453",
-    "silhouette.png": "49cca3e6832f1a9f067c836476488eaf5d5c67d39b51b5f31a0ddf1d18732c78",
-    "value.png": "17e346b4af9d7bfb9165fe39769275436071ff8f61e8c210c1e0a11830ac7b49",
-    "detail.png": "f71f9423ffee50bbcd1787cb3b8403f43a5311cafd4f69a08e73287742e7276d"
+    "hero.png": "a49dfc1bf986b0096e28fcb00a02e0822e8b665e5df584fdeb3d7e93f5b4d987",
+    "sheet.png": "43e54c05e68f48cd1fd1cfb02943680cffa104f3940cbe91cc4e3a9331c74baa",
+    "raking.png": "1c86e99b25a02c574f4515e5df6c59df0302b27c36a4845ae5079aca91e3aaa3",
+    "raking_detail.png": "bba9c78e72336a4718610e7624ac430ea977fa5239263bb77fd2aa7a45697473",
+    "lods.png": "512eab0279065712b5083441dd18aa2474239531455ef77889be80c272c08268",
+    "silhouette.png": "ff48126021f57aec60ce5d13660f3949cb97141c57141999646975462d80b62d",
+    "value.png": "b8dd55ab5550e3691333c33940cee6e24258788a0ed3d77b4749790d7693973e",
+    "detail.png": "b74ce336dbc4c0be232801c1e31efa5a3be33128f52e324787b5f3bc22f56155"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.886
+        "iou": 0.902
       },
       {
         "view": "side",
-        "iou": 0.938
+        "iou": 0.945
       },
       {
         "view": "3/4",
-        "iou": 0.916
+        "iou": 0.944
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        215,
-        221
+        461,
+        233
       ],
-      "focalShare": 0.043,
-      "focalArea": 0.127,
+      "focalShare": 0.038,
+      "focalArea": 0.13,
       "top": [
         {
           "part": "fur",
-          "share": 0.893
-        },
-        {
-          "part": "body",
-          "share": 0.052
+          "share": 0.928
         },
         {
           "part": "head_fur",
-          "share": 0.04
+          "share": 0.036
+        },
+        {
+          "part": "body",
+          "share": 0.028
         }
       ],
       "declared": [
@@ -107,25 +108,25 @@
       ]
     },
     "rest": {
-      "share": 0.01,
-      "spread": 0.195,
+      "share": 0.004,
+      "spread": 0.173,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.123,
+      "rise": 0.125,
       "bands": [
-        0.287,
-        0.342,
-        0.368,
+        0.284,
+        0.343,
+        0.369,
         0.366,
         0.398
       ]
     },
     "shape": {
-      "acuteShare": 0.321,
-      "straightShare": 0.477,
-      "taper": -0.629,
-      "shape": "aggressive",
+      "acuteShare": 0.181,
+      "straightShare": 0.478,
+      "taper": -0.622,
+      "shape": "friendly",
       "declared": "friendly"
     }
   }

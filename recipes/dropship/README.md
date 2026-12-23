@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>25.4k / 6.76k / 2.09k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
+| [**▶ dropship** in 3D](https://developerz-ai.github.io/ts23d/dropship/)<br>27.5k / 6.79k / 2.05k triangles | [![dropship beauty render](out/dropship/hero.png)](out/dropship/hero.png) | [![dropship contact sheet](out/dropship/sheet.png)](out/dropship/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -60,7 +60,7 @@ glowing exhausts; an upswept tail boom with a V-tail and twin thrusters; a chin 
 | accent stripe | `#c8641c` |
 | hazard | `#d9a421` + `#17181a` |
 | portholes | `#24404f` (armoured glass over an unlit cabin); dirty water `#3b4043` |
-| canopy glazing | `#1c3649` smoked (surface `glass`, `optics.glass`: transmission 0.3, roughness 0.1); `#101d28` opaque at LOD2 |
+| canopy glazing | `#1c3649` smoked (surface `glass`, `optics.glass`: transmission 0.3, roughness 0.1); `#224a78` on the matt `canvas` strip, opaque, at LOD2 (on a smoother one the panes that face the key light were hull grey; tested) |
 | cockpit shade behind the canopy | `#0d0f12` (`canopy_shade`, LOD0–1) |
 | cockpit fittings on the shade | seats `#5d574c`, headrests `#34322e`, console and pedestal `#2a2d31`, screens `#3d9fc4` (LOD0–1) |
 | thruster glow | `#6fd2ff` (glow strength 3; nav lights 2, tail and cabin lamps 1.5) |
@@ -100,8 +100,8 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
   armour ring, burnt brown paint above it, clean again 1.5 m up (the cowl has two extra rings at
   LOD0–1 to carry the gradient); soot round the tail thrusters on the last 1.3 m of the boom.
   Applied after the finish pass, so it overrides paint, chips and dust.
-- Oil weeping from the gear-bay fasteners: dark runs 9–17 cm wide down the sponson armour under
-  the bolts by the main gear, drawn aft; hydraulic lines down each strut (LOD0).
+- Oil weeping from three of the gear-bay fasteners a side: runs 7–12 cm wide and 15–36 cm long, straight down
+  the sponson armour, that fade out into its paint (`oiled`; as wedges of one colour they were stickers; tested); hydraulic lines down each strut (LOD0).
 - Plates (LOD0–1): two replaced roof panels in the lighter grey, two older roof panels, the
   tumblehome ahead of the first porthole and the nose access hatches a tone darker, each on one
   skin face between two frame stations.
@@ -123,8 +123,8 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
 - The nose is faired: three sections per design station span on a Catmull-Rom curve (the five
   stations themselves unchanged). Straight spans made every nose panel a twisted quad that
   shaded as two triangles; the canopy panes and frames follow the faired sections.
-- LOD1 and LOD2 keep the nacelle hazard rings (one stripe per cowl facet) and LOD2 keeps the
-  hull number on the sponsons, their orange stripe and two portholes a side: the strongest colour accents no longer vanish at distance.
+- LOD1 and LOD2 keep the nacelle hazard rings (one stripe per cowl facet), the hull number on the sponsons
+  and their orange stripe (tested at every LOD), and LOD2 two portholes a side: the strongest colour accents no longer vanish at distance.
 - Paint: at LOD0 and LOD1 every hull colour is on `hull_rained` (`recipes/_lib/hull/rained.ts`), at
   LOD2 on the plain film `hull_enamel_far`. The first is sun-faded clouds and thin rain runs in the
   strip itself, never as vertex colour, mapped at true scale (`enamelOn` cuts the plates where a 1.6 m
@@ -135,5 +135,5 @@ both fins (0.5 m); `NO STEP` on the wing walkway panels (LOD0). Built with `text
 - Materials go on before the wash and the AO. The wash (dust, mud) is read at the asset-space position on
   the nacelles, thrusters and gun too (their dirt used to start again at each pivot); the AO is baked on
   the static parts only, at LOD0 and LOD1.
-- Triangles: 25.4k / 6.8k / 2.1k (class ceiling 200k / 40k / 3k), 2.9k of LOD0's in fasteners and joints, 3k for the cuts that keep
+- Triangle counts: the preview above (class ceiling 200k / 40k / 3k); 2.9k of LOD0's in fasteners and joints, 3k for the cuts that keep
   the paint at scale (its budget, 29k, dates from bands of 0.5 m, which cost 9k).

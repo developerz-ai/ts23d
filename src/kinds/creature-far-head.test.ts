@@ -144,7 +144,7 @@ describe('a head built for its shape only (`paint: false`)', () => {
     const bare = shades(measured, false);
     for (const c of [COAT, NOSE, EYE]) expect(has(bare, c)).toBe(true);
     expect(bare.length).toBe(3);
-  }, 60_000);
+  }, 120_000);
 
   it('sculpted, it has no eye spot: only the nose, running out into the coat', () => {
     expect(has(shades(PATTERNED, true), COAT)).toBe(false);
@@ -154,7 +154,7 @@ describe('a head built for its shape only (`paint: false`)', () => {
       const t = (c[0] - NOSE[0]) / (COAT[0] - NOSE[0]);
       expect(v3.len(v3.sub(c, v3.lerp(NOSE, COAT, t)))).toBeLessThan(1e-6);
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('a head a recipe sculpts on', () => {

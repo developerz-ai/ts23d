@@ -40,29 +40,29 @@
     },
     "lod": {
       "score": 6,
-      "reason": "LOD2 keeps the gap, dark windows, stub and rim, and the walls by the fire stay grey with soot, evenly over each face; rafters, frame and burnt slates vanish.",
+      "reason": "LOD1 swaps the stone courses for smooth, streaked walls and the burnt slates round the hole for an even dark haze, and LOD2 loses gable frame, round window and rafters (lods.png). The gap, the dark windows, the stub and the heap stay in place.",
       "fixes": [
-        "two far rafters",
-        "the burnt slates' edge as dark triangles round the hole"
+        "the burnt slates' edge as dark triangles round the hole at LOD1 and LOD2",
+        "stone courses as lines in the vertex colours at LOD1"
       ]
     },
     "technical": {
       "score": 6,
-      "reason": "QA PASS at 32.7k / 6.77k / 842: all three are above the building band.",
+      "reason": "No QA findings at 32,665 / 6,188 / 842 triangles; all three are above the band for a building.",
       "fixes": [
         "share the slate budget with the intact hall"
       ]
     }
   },
   "renders": {
-    "hero.png": "afc7af770870328c2ae8e6bd60ae2aa6048abef93176319560ff91ab36a11d96",
-    "sheet.png": "06bfe84f7b52f5a96eb81b36b931eed8c0dd81dbeb295df1a829832bd00c8aea",
-    "raking.png": "2f1ab4cd048f8305ac82b21462bb734fbbe9f67766ab14e8524e591c939f3743",
-    "raking_detail.png": "bc263c0badee7f3c723f103361d0e6b371acb63f44362e36ea270bf6e52bc99a",
-    "lods.png": "cf588f5e36ccb65f22c65f4bb8c7cf4f0e629ee38b7ed48f4d16713aa851ca20",
+    "hero.png": "989e4b2d6d317bb505c4f75d3380832b9d8ec8b73cbd858d155f5ff5477a2a15",
+    "sheet.png": "61deb07bb8f99b56a0b9ed1ef9a85eac3bfc3b55a2f16207fa8810c8cd8c3275",
+    "raking.png": "ac2c8904884dc899198720a8c37aa547579eb9a606fec5bffdcd788ffceba06f",
+    "raking_detail.png": "f639a231ae23734dd3df737f247285465aacadd901814aea99eae2730cbe9d0d",
+    "lods.png": "6878b867d26f154c83798a57d613bcaa235aa6dc7a9ff46eb60411e9784239ea",
     "silhouette.png": "457ebd3350996dcfa0ee771cba6187944ee2203be240906a13ba842f4ff1da8d",
-    "value.png": "f9bd7b8c011adcc18ffa2fe2b315b58f80908faeba767660bf9d21787bc7775e",
-    "detail.png": "f60ba14561d2f578bfdb414e083eb5541816b02348da3df6e79d90de0f6d4287"
+    "value.png": "e14acf56ed686f2a81c57e25e6542f37f1b371d91a2590e88714bab27c4e31d9",
+    "detail.png": "4b62096cc581835875f83f73e5afab5fffc64511233ca110c00a1cbff2f6d9e3"
   },
   "metrics": {
     "silhouette": [
@@ -82,7 +82,7 @@
     "focal": {
       "peakPart": "debris",
       "peak": [
-        255,
+        254,
         348
       ],
       "focalShare": 0,
@@ -90,15 +90,15 @@
       "top": [
         {
           "part": "apron",
-          "share": 0.372
+          "share": 0.362
         },
         {
           "part": "debris",
-          "share": 0.142
+          "share": 0.146
         },
         {
           "part": "debris_beams",
-          "share": 0.105
+          "share": 0.1
         }
       ],
       "declared": []

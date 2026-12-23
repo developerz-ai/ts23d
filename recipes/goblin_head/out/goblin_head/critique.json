@@ -5,69 +5,72 @@
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Wide notched ears, a hooked nose and a thick wound scarf read as a goblin in black from every side.",
+      "reason": "Wide notched ears, a hooked nose and a thick wound scarf read as a goblin in black from every side. The metric asks for aggressive shapes and calls it friendly, which fits: head and body stand upright and round.",
       "fixes": [
-        "a hunch in SIDE"
+        "a hunch in SIDE: head 2 cm forward and 1 cm lower"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Measured, and it holds together: big ears, heavy lids, a thin neck coming out of a loose scarf.",
+      "reason": "The chin runs down into the lower lip now, so the mouth sits in a jaw. The skull is a tall even egg, and the neck leaves the scarf as a straight tube.",
       "fixes": [
-        "drop the head 1 cm into the scarf"
+        "flatten the crown 1 cm and drop the head into the scarf"
       ]
     },
     "materials": {
       "score": 6,
-      "reason": "Red wool, hide, sacking and skin separate. The scarf is a smooth roll with few creases and the skin has a waxy sheen on the nose.",
+      "reason": "The scarf is a smooth roll with a corduroy rib and few creases, and the skin has a waxy streak down the nose. Red wool, hide, sacking and skin separate.",
       "fixes": [
-        "sharper creases where the scarf folds under itself"
+        "sharper creases where the scarf folds under itself; a finer rib"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Lashes set the yellow eyes in. Raw edges whipped with twine, horn toggles laced over the chest, a knot with frayed tails, warts and teeth. The hairs on the dome are bent like staples.",
+      "score": 6.3,
+      "reason": "At the back of the head short loops of hair still stand out like bent wire, and the crease on the forehead is a slot with a round end (raking_detail.png, lods.png). Long grey hairs lie over the dome as a comb-over now instead of staples; lids, lashes, uneven teeth, toggles and twine edges are good.",
       "fixes": [
-        "lay the dome's hairs along the skull"
+        "lay the hairs at the nape down on the skin",
+        "let the crease on the forehead fade at both ends"
       ]
     },
     "wear": {
       "score": 5.5,
-      "reason": "Pale rubbed edges on the hide and dusty folds; the scarf is clean.",
+      "reason": "Pale rubbed edges on the hide and dusty folds; the scarf and the skin have no dirt at all.",
       "fixes": [
-        "sun-fade the outer turn, mud on the tails"
+        "sun-fade the outer turn, mud on the tails, grime in the creases of the neck"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "The broad notched ears, mouth, brows and yellow eyes are all there at LOD2, with the scarf and vest. The teeth are gone and the scarf's lower edge washes out.",
+      "score": 6,
+      "reason": "At LOD1 the heavy lids are gone, so the sleepy goblin stares, with torn black flakes at the corner of each eye; the ears are flat, dark plates (lods.png). It has a mouth line with four teeth and notched ears now. The far eyes are two bright hexagons, and thin wires hang over the far dome.",
       "fixes": [
-        "two teeth as flat triangles on the mouth's line"
+        "keep the heavy upper lid at LOD1 and paint it at LOD2",
+        "light the far ears like the skin round them",
+        "no hair cards at LOD2"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "57.5k / 13.3k / 3.3k, 5 draws, QA clean at every LOD; LOD2 has ten triangles to spare.",
+      "reason": "No QA findings at 57,636 / 13,456 / 3,268 triangles, 5 draws. LOD1 uses less than a quarter of LOD0.",
       "fixes": [
-        "fewer triangles in the scarf's hidden turn"
+        "spend 1.5k at LOD1 on lids and ears"
       ]
     }
   },
   "renders": {
-    "hero.png": "dbae1ea83e41e2a0241b8b812353a532cbf250216c9b0976db574c434d1bfaa5",
-    "sheet.png": "54b8c5a794d403e6f35f12e3a897fa8456a222bd094af9ca414d0f9180a9f82b",
-    "raking.png": "40f81b351e191c73f49b9313cf5973f333ea0b492e269068a0cec87fbc0d41a4",
-    "raking_detail.png": "6d991a181ec9682088ef86c28d498f4249435295858d98c8eaa63c468843e722",
-    "lods.png": "7ff615d3bddb0da7ead26e1158efa4ac936fdf1e7c52c9543578ec88d6d246c4",
-    "silhouette.png": "e97a6fe99486af45fc1e9f2fd3bc82e021672f0c21cf5a04d4ec66f446bcfdc4",
-    "value.png": "5fec8d3defab0ed14368ae4b0335957949d20b9c04121154945f9f31fe42b669",
-    "detail.png": "0e9f53e5f01f5d4242162ffaaa6c470b54415b18a7dd73f2f29fadde56835bdd"
+    "hero.png": "0d44f0c4a496752b0426b05453c2f9e02cc08056b960f2031121b00e7ce9d152",
+    "sheet.png": "f89a5d231ac44a980148ad6787afba33598809065d7c6ad917557075272db935",
+    "raking.png": "1e05af046085b47297fb4d1703b5b5cfcd16c37cc7a15a263f6ee33b67c76bee",
+    "raking_detail.png": "60628eb88b3c50f604b2a809235db4df5a09b00f6f90bb9a1c7de977fbc36b48",
+    "lods.png": "3c8f806349bcb8b011393261393016050f5df2b081207cf95fe61a3cf267c4cd",
+    "silhouette.png": "efc378976648a0e329dfaa07dd6bbcb180aab1a91fabda36e90a0662682501b8",
+    "value.png": "3da0c9cd7d32ea111a6abd3ece41ba12420a321823e8f9a1bac9dcf37d8189b6",
+    "detail.png": "c1e77fb2e117e57d7a9ce00de5e63495da633c1063e658a2bc04823019a5cd6f"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.969
+        "iou": 0.972
       },
       {
         "view": "side",
@@ -75,29 +78,29 @@
       },
       {
         "view": "3/4",
-        "iou": 0.96
+        "iou": 0.962
       }
     ],
     "focal": {
-      "peakPart": "head",
+      "peakPart": "hair",
       "peak": [
-        279,
-        189
+        290,
+        152
       ],
-      "focalShare": 0.734,
-      "focalArea": 0.648,
+      "focalShare": 0.628,
+      "focalArea": 0.653,
       "top": [
         {
           "part": "head",
-          "share": 0.734
+          "share": 0.628
         },
         {
           "part": "hair",
-          "share": 0.174
+          "share": 0.25
         },
         {
           "part": "clothes",
-          "share": 0.088
+          "share": 0.064
         }
       ],
       "declared": [
@@ -105,24 +108,24 @@
       ]
     },
     "rest": {
-      "share": 0.562,
-      "spread": 0.596,
+      "share": 0.591,
+      "spread": 0.601,
       "min": 0.25
     },
     "grounded": {
       "rise": 0.365,
       "bands": [
-        0.262,
+        0.261,
         0.323,
-        0.367,
-        0.417,
-        0.579
+        0.363,
+        0.413,
+        0.581
       ]
     },
     "shape": {
-      "acuteShare": 0.214,
-      "straightShare": 0.464,
-      "taper": 0.078,
+      "acuteShare": 0.248,
+      "straightShare": 0.452,
+      "taper": 0.089,
       "shape": "friendly",
       "declared": "aggressive"
     }

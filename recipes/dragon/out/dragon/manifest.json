@@ -21,14 +21,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    148892,
-    27960,
-    3960
+    149343,
+    28279,
+    3968
   ],
   "trianglesCompiled": [
-    148924,
-    27980,
-    3968
+    149375,
+    28299,
+    3976
   ],
   "drawCalls": [
     7,
@@ -159,7 +159,7 @@
     {
       "label": "eye spacing (centre to centre)",
       "spec": 0.41,
-      "measured": 0.409994,
+      "measured": 0.409918,
       "source": "README.md design spec"
     }
   ],

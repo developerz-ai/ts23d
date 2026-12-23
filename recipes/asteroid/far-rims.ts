@@ -67,6 +67,25 @@ export function rimmed(
   };
 }
 
+/** How far the far rock may stand over the highest place of the near one's skin and under its lowest, m. */
+const OVER = 0.06;
+
+/** `m` no higher than the rock one sees up close: `field` is its skin. With a crater's rim on top and the growth
+ * of its coarse cells under it, it stood up to 0.7 m higher from afar. */
+export function reined(m: Mesh, field: Field, gradient: (p: Vec3) => V): Mesh {
+  const positions = new Float32Array(m.positions);
+  let [low, high] = [Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) {
+    let p: V = [positions[i] ?? 0, positions[i + 1] ?? 0, positions[i + 2] ?? 0];
+    // The place of the near skin that this corner stands over.
+    for (let k = 0; k < 4; k++) p = along(p, gradient(p), -field(p));
+    [low, high] = [Math.min(low, p[2]), Math.max(high, p[2])];
+  }
+  for (let i = 2; i < positions.length; i += 3)
+    positions[i] = Math.min(high + OVER, Math.max(low - OVER, positions[i] ?? 0));
+  return { ...m, positions };
+}
+
 /** Cuts one crater in, if the mesh round it can be sewn to its rim without a fold. */
 function cutInto(
   s: Shell,

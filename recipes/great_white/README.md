@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ great_white** in 3D](https://developerz-ai.github.io/ts23d/great_white/)<br>65.5k / 12.9k / 740 triangles | [![great_white beauty render](out/great_white/hero.png)](out/great_white/hero.png) | [![great_white contact sheet](out/great_white/sheet.png)](out/great_white/sheet.png) |
+| [**▶ great_white** in 3D](https://developerz-ai.github.io/ts23d/great_white/)<br>65.8k / 12.9k / 780 triangles | [![great_white beauty render](out/great_white/hero.png)](out/great_white/hero.png) | [![great_white contact sheet](out/great_white/sheet.png)](out/great_white/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -47,7 +47,7 @@ the species reaches 7.5 cm), head length 24 % of L for the bite.
 | Ampullae of Lorenzini: 130 dark pores on the snout | the organ is real; count and placement are design |
 | Nostrils with a skin flap, under the snout | position read from photos |
 | Dark lip line and corner furrow (LOD0 and LOD1) | photos |
-| Healed scars, 14 scores and rakes on the rear flank | **design**: pale marks show in the photos, the layout is seeded, not copied |
+| Healed scars, 14 scores and rakes on the rear flank, five scratches crossing on the right of the snout | **design**: pale marks show in the photos, the layout is seeded, not copied |
 | Cloudy mottling and fine freckle on the back (LOD0 and LOD1) | **design** |
 | Mouth resting 6° open, upper teeth below the lip | photos show teeth with the mouth at rest; the angle is design |
 | Gum band and palate behind it, seen when the jaw is thrown forward | design |

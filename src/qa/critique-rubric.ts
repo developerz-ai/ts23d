@@ -16,7 +16,7 @@ export const RUBRIC: Readonly<Record<Criterion, string>> = {
   detail:
     'Detail density at LOD0 — rivets, seams, bolts, hinges, panel lines where the real thing has them, at the right scale (raking*.png, detail close-ups). 8: holds up in a third-person close-up; 10: holds up in a first-person close-up.',
   wear: 'Wear, story, imperfection — grime in crevices, chipped edges, rust below bolts, dust on tops, sag, dents, asymmetry: it has lived somewhere (hero.png, raking.png). 8: tells a plausible history; 10: you could say where it has been.',
-  lod: 'LOD consistency — lods.png: LOD2 keeps the outline and the big colour blocks of LOD0; nothing pops, vanishes or shifts colour at distance. 8: the switch is invisible at game distances; 10: invisible at half that distance.',
+  lod: 'LOD consistency — lods.png: LOD1 keeps every feature a viewer names (eyes, mouth, hair, lettering), LOD2 the outline and the big colour blocks of LOD0; nothing pops, vanishes or shifts colour at distance. 8: the switch is invisible at game distances; 10: invisible at half that distance.',
   technical:
     'Technical — the QA summary below (findings, triangle budget per LOD, draw calls). 8: QA clean and triangles spent where they show; 10: every triangle visible and earning its keep.',
 };
@@ -51,7 +51,7 @@ ${r.drift?.length ? `> WARNING: ${r.drift.join(', ')} differ from the committed 
 - \`sheet.png\` — six orthographic views on a metre grid (= committed out/sheet.png).
 - \`raking.png\`, \`raking_detail.png\` — key light grazing the near long side: relief, rivets and
   panel lines read as shadow; flat or missing detail shows as flat.
-- \`lods.png\` — LOD0 beside LOD2, one camera.
+- \`lods.png\` — LOD0 · LOD1 · LOD2, one camera.
 - \`silhouette.png\`, \`value.png\`, \`detail.png\` — the measured art metrics as pictures (see Measured).
 - Reflection lines (zebra) for smooth surfaces: not rendered yet (planned).
 
@@ -64,7 +64,8 @@ ${r.qa.length ? r.qa.map((q) => `- ${q}`).join('\n') : '- no QA findings'}
 
 ## Output
 Write \`recipes/<name>/out/${r.asset}/critique.json\` from \`critique.template.json\`: each criterion
-{ score, reason, fixes[] } (fixes name concrete recipe changes; empty only at 10), \`overall\`,
+{ score, reason, fixes[] } (fixes name concrete recipe changes; empty only at 10), \`overall\`
+(the mean of the seven scores, one decimal),
 \`reviewer: "agent"\`, and keep \`renders\` (and \`metrics\`, when present) as given — it binds the critique to ${BOUND_RENDERS.join(' and ')}.
 The recipes gate fails when it is missing, stale, or any score < ${min}.
 `;

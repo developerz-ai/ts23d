@@ -15,6 +15,12 @@ export const RING: readonly Row[] = [
   [4.5, 3.15, 1],
   [3.9, 3.35, 2],
 ];
+/** The collar far off: upright, then in to the barrel. */
+export const FAR_RING: readonly Vec2[] = [
+  [5, 0],
+  [4.95, 2.6],
+  [3.9, 3.35],
+];
 export const NECK: readonly Row[] = [
   [3.95, 19.3, 1],
   [4.3, 19.6, 0],

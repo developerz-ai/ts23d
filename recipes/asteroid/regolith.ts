@@ -69,10 +69,13 @@ export const REGOLITH = defineMaterial({
   ],
 });
 
-/** Native metal in stony gangue: grains and stringers of metal, dark stone between them. */
-const native = tex.noise({ size: 0.07, octaves: 3, seed: 72 }).smoothstep(0.42, 0.56);
-const stringers = tex.ridged({ size: 0.11, octaves: 3, seed: 71 }).smoothstep(0.62, 0.8);
-const lode = native.mul(0.75).add(stringers).clamp();
+/** Native metal in stony gangue: grains and stringers drawn out along the seam, dark stone between them.
+ * (As even blotches as large as the seam is wide, it was camouflage.) */
+const native = tex.noise({ size: 0.09, sizeV: 0.028, octaves: 3, seed: 72 }).smoothstep(0.34, 0.62);
+const stringers = tex
+  .ridged({ size: 0.24, sizeV: 0.045, octaves: 3, seed: 71 })
+  .smoothstep(0.55, 0.85);
+const lode = native.mul(0.8).add(stringers.mul(0.8)).clamp();
 
 /** Ore: near-white, tinted by vertex colour; metal and gangue mixed. */
 export const ORE = defineMaterial({
@@ -85,7 +88,7 @@ export const ORE = defineMaterial({
   graph: tex.material({
     height: lode.mul(0.7).add(grit.mul(0.3)),
     depth: 0.006,
-    albedo: lode.remap(0.2, 0.95).mul(grit.remap(0.8, 1.08)).clamp(0, 1),
+    albedo: lode.remap(0.3, 0.95).mul(grit.remap(0.8, 1.08)).clamp(0, 1),
     // Torn metal scatters what it mirrors: smoother, it shone like foil.
     roughness: lode.remap(0.85, 0.46),
     metalness: lode,

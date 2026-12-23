@@ -66,7 +66,9 @@ function ringsOf(e: EyeSpec, stroma: number, white: number, far: boolean, rim = 
       : []),
   ];
   for (let i = 0; i < white; i++) {
-    const th = a * 1.16 + (Math.PI * 0.9 - a * 1.16) * (i / (white - 1));
+    // (Few rings stand where the lids leave the white open; the back is inside the head.)
+    const t = i / (white - 1);
+    const th = a * 1.16 + (Math.PI * 0.9 - a * 1.16) * (white < 6 ? t * Math.sqrt(t) : t);
     // (A touch darker toward the back: it sits in shadow inside the socket.)
     const k = 0.75 + 0.25 * Math.max(0, dmath.cos(th));
     out.push({ at: () => th, color: () => [c.sclera[0] * k, c.sclera[1] * k, c.sclera[2] * k] });
@@ -77,16 +79,19 @@ function ringsOf(e: EyeSpec, stroma: number, white: number, far: boolean, rim = 
 /** The eyeball about its own centre, gazing +X. `cell` sets how many sides and rings it has;
  *  `lidShadow` (0 … 1) darkens its upper half the way the upper lid and its lashes shade it: a
  *  painter's must on a game eye, without which the white and the iris read as lit stickers. `far`
- *  draws the iris wider and flat, its pupil still dark. */
-export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false): Mesh {
+ *  draws the iris wider and flat, its pupil still dark. `only: 'iris'`: that ring alone, for a part
+ *  that glows round a dark pupil. */
+export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false, only?: 'iris'): Mesh {
   const r = e.r;
   const near = cell < 0.0025;
   const sides = near ? 48 : cell < 0.006 ? 24 : 6;
-  const rings = near
-    ? ringsOf(e, 6, 9, far)
+  const stroma = near ? 6 : cell < 0.006 ? 3 : 2;
+  const all = near
+    ? ringsOf(e, stroma, 9, far)
     : cell < 0.006
-      ? ringsOf(e, 3, 6, far)
-      : ringsOf(e, 2, 2, far, false);
+      ? ringsOf(e, stroma, 4, far)
+      : ringsOf(e, stroma, 2, far, false);
+  const rings = only ? all.slice(1, 1 + stroma) : all;
   // Cornea: a slightly smaller-radius cap over the iris, standing a little proud of the ball.
   const cr = r * 0.78;
   const cx = r - cr + r * 0.06;
@@ -99,7 +104,8 @@ export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false): M
   };
   const mb = new MeshBuilder();
   const vertex = (th: number, phi: number, c: V): number => {
-    const d = reach(th);
+    // (An iris of its own lies on the ball, clear of it by a hair.)
+    const d = reach(th) + (only ? 0.0003 : 0);
     const slope = (reach(th + 1e-3) - reach(Math.max(0, th - 1e-3))) / (th < 1e-3 ? 1e-3 : 2e-3);
     const [ct, st, cp, sp] = [dmath.cos(th), dmath.sin(th), dmath.cos(phi), dmath.sin(phi)];
     // Out of a surface d(θ): along the ray, less its slope round the pole.
@@ -113,7 +119,7 @@ export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false): M
       color: shaded(c, (d * st * sp) / r, lidShadow),
     });
   };
-  const pole = vertex(0, 0, e.colours.pupil);
+  const pole = only ? -1 : vertex(0, 0, e.colours.pupil);
   let before: number[] = [];
   for (const ring of rings) {
     const now = Array.from({ length: sides }, (_, k) => {
@@ -123,11 +129,13 @@ export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false): M
     for (let k = 0; k < sides; k++) {
       const k1 = (k + 1) % sides;
       const [a = 0, b = 0, c = 0, d = 0] = [before[k], before[k1], now[k1], now[k]];
-      if (before.length === 0) mb.tri(pole, d, c);
-      else mb.quad(a, d, c, b);
+      if (before.length === 0) {
+        if (pole >= 0) mb.tri(pole, d, c);
+      } else mb.quad(a, d, c, b);
     }
     before = now;
   }
+  if (only) return onFineStrip(mb.build(), 'plain', 1);
   const back = vertex(Math.PI, 0, e.colours.sclera);
   for (let k = 0; k < sides; k++) mb.tri(back, before[(k + 1) % sides] ?? 0, before[k] ?? 0);
   return onFineStrip(mb.build(), 'plain', 1);

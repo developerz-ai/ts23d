@@ -5,12 +5,12 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ bush_dogwood** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood/)<br>8.54k / 476 / 58 triangles | [![bush_dogwood beauty render](out/bush_dogwood/hero.png)](out/bush_dogwood/hero.png) | [![bush_dogwood contact sheet](out/bush_dogwood/sheet.png)](out/bush_dogwood/sheet.png) |
-| [**▶ bush_dogwood_fruiting** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood_fruiting/)<br>9.55k / 396 / 60 triangles | [![bush_dogwood_fruiting beauty render](out/bush_dogwood_fruiting/hero.png)](out/bush_dogwood_fruiting/hero.png) | [![bush_dogwood_fruiting contact sheet](out/bush_dogwood_fruiting/sheet.png)](out/bush_dogwood_fruiting/sheet.png) |
-| [**▶ fern_male** in 3D](https://developerz-ai.github.io/ts23d/fern_male/)<br>2.73k / 208 / 36 triangles | [![fern_male beauty render](out/fern_male/hero.png)](out/fern_male/hero.png) | [![fern_male contact sheet](out/fern_male/sheet.png)](out/fern_male/sheet.png) |
-| [**▶ fern_male_young** in 3D](https://developerz-ai.github.io/ts23d/fern_male_young/)<br>1.49k / 128 / 30 triangles | [![fern_male_young beauty render](out/fern_male_young/hero.png)](out/fern_male_young/hero.png) | [![fern_male_young contact sheet](out/fern_male_young/sheet.png)](out/fern_male_young/sheet.png) |
+| [**▶ bush_dogwood** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood/)<br>8.64k / 476 / 58 triangles | [![bush_dogwood beauty render](out/bush_dogwood/hero.png)](out/bush_dogwood/hero.png) | [![bush_dogwood contact sheet](out/bush_dogwood/sheet.png)](out/bush_dogwood/sheet.png) |
+| [**▶ bush_dogwood_fruiting** in 3D](https://developerz-ai.github.io/ts23d/bush_dogwood_fruiting/)<br>9.58k / 396 / 60 triangles | [![bush_dogwood_fruiting beauty render](out/bush_dogwood_fruiting/hero.png)](out/bush_dogwood_fruiting/hero.png) | [![bush_dogwood_fruiting contact sheet](out/bush_dogwood_fruiting/sheet.png)](out/bush_dogwood_fruiting/sheet.png) |
+| [**▶ fern_male** in 3D](https://developerz-ai.github.io/ts23d/fern_male/)<br>2.86k / 224 / 38 triangles | [![fern_male beauty render](out/fern_male/hero.png)](out/fern_male/hero.png) | [![fern_male contact sheet](out/fern_male/sheet.png)](out/fern_male/sheet.png) |
+| [**▶ fern_male_young** in 3D](https://developerz-ai.github.io/ts23d/fern_male_young/)<br>1.59k / 144 / 32 triangles | [![fern_male_young beauty render](out/fern_male_young/hero.png)](out/fern_male_young/hero.png) | [![fern_male_young contact sheet](out/fern_male_young/sheet.png)](out/fern_male_young/sheet.png) |
 | [**▶ grass_tuft** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft/)<br>910 / 96 / 28 triangles | [![grass_tuft beauty render](out/grass_tuft/hero.png)](out/grass_tuft/hero.png) | [![grass_tuft contact sheet](out/grass_tuft/sheet.png)](out/grass_tuft/sheet.png) |
-| [**▶ grass_tuft_dry** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_dry/)<br>864 / 81 / 34 triangles | [![grass_tuft_dry beauty render](out/grass_tuft_dry/hero.png)](out/grass_tuft_dry/hero.png) | [![grass_tuft_dry contact sheet](out/grass_tuft_dry/sheet.png)](out/grass_tuft_dry/sheet.png) |
+| [**▶ grass_tuft_dry** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_dry/)<br>864 / 81 / 44 triangles | [![grass_tuft_dry beauty render](out/grass_tuft_dry/hero.png)](out/grass_tuft_dry/hero.png) | [![grass_tuft_dry contact sheet](out/grass_tuft_dry/sheet.png)](out/grass_tuft_dry/sheet.png) |
 | [**▶ grass_tuft_seeding** in 3D](https://developerz-ai.github.io/ts23d/grass_tuft_seeding/)<br>1.61k / 228 / 40 triangles | [![grass_tuft_seeding beauty render](out/grass_tuft_seeding/hero.png)](out/grass_tuft_seeding/hero.png) | [![grass_tuft_seeding contact sheet](out/grass_tuft_seeding/sheet.png)](out/grass_tuft_seeding/sheet.png) |
 <!-- /t3d:preview -->
 
@@ -66,18 +66,22 @@ yaw and a scale. Normals lean up and out of the plant, so a tuft shades as one s
 |---|---|---|---|
 | `grass_tuft` | 910 | 96 | 28 |
 | `grass_tuft_seeding` | 1,612 | 228 | 40 |
-| `grass_tuft_dry` | 864 | 81 | 34 |
-| `fern_male` | 2,735 | 208 | 36 |
-| `fern_male_young` | 1,490 | 128 | 30 |
-| `bush_dogwood` | 8,540 | 476 | 58 |
-| `bush_dogwood_fruiting` | 9,548 | 396 | 60 |
+| `grass_tuft_dry` | 864 | 81 | 44 |
+| `fern_male` | 2,858 | 224 | 38 |
+| `fern_male_young` | 1,593 | 144 | 32 |
+| `bush_dogwood` | 8,636 | 476 | 58 |
+| `bush_dogwood_fruiting` | 9,584 | 396 | 60 |
 
 - The plants playbook sets flowers at 300–2,000 and shrubs at 3–10k (LOD0), 50–800 (LOD1), 4–40
   (LOD2). The bush's far LOD is over that by its stems (every fourth: three, or two of the
   fruiting one): without them a leafy dome floats off the ground.
-- **Grass** never uses alpha for its outline: every blade is geometry, so no mip level thins it.
+- **Grass** never uses alpha for its outline: every blade is geometry, so no mip level thins it. The dry tuft
+  keeps every fourth blade far off, 3.3 cm wide at most (every fifth at 4.75 cm read as straps; tested).
 - **Fern** LOD0 hangs each pinna as its own cut card; the lower LODs fold a painted half-frond
   with as many pinnae (24, young 20). LOD2 keeps six fronds, or five of the young fern's eight.
+- **Wear is a year's life** (design values, `season.test.ts`): last year's frond lies brown on the ground at
+  every LOD, outer fronds have lost pinnae or browned at the tip; two of the dogwood's eight leaf cells are
+  eaten, one in holes and one from the margin; bare grey twigs stand low down (LOD0).
 - **Bush** LOD0 sets every leaf; LOD1 trades a shoot's leaves for a spray on a card, LOD2 stands for them all
   with whole boughs. Both are painted by the near leaf's own painter (`gc_dogwood_twig`, `twig.ts`): the
   library's `foliage_broadleaf` twig is 1.7 times darker than these leaves, and the bush went dark at the

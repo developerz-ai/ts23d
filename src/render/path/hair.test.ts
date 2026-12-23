@@ -6,8 +6,10 @@
 
 import { describe, expect, it } from 'bun:test';
 import { dmath } from '../../core/index.ts';
+import { CREATURE_MATERIALS, defineMaterial, materialSnapshot } from '../../material/index.ts';
+import { box } from '../../primitives/index.ts';
 import { CLS } from './classes.ts';
-import { evalHair, sampleSphere, strandTangents } from './hair.ts';
+import { cardTriangles, evalHair, sampleSphere, strandTangents } from './hair.ts';
 
 const T = [0, 0, 1];
 const f = new Float64Array(3);
@@ -154,4 +156,21 @@ describe('strand tangents', () => {
     expect([...s.slice(6, 9)]).toEqual([1, 0, 0]);
     expect([...s.slice(12, 15)]).toEqual([0, 0, 0]);
   });
+});
+
+// A recipe's own strand material may hold the row that another recipe's process holds for ours.
+it('only cards on a strand strip of the asset itself hold a roughness of ours', () => {
+  const back = materialSnapshot();
+  try {
+    const mane = defineMaterial({ id: 'my_mane', roughness: 0.4, row: 6 });
+    const { uvs, indices } = box({ size: [1, 1, 1], color: [1, 1, 1], strip: mane });
+    const scene = { uvs, indices, texSet: new Uint8Array(12), triangles: 12 };
+    const cls = new Uint8Array(12).fill(CLS.hair);
+    defineMaterial({ ...CREATURE_MATERIALS.fur_clumps, row: 6 });
+    const flagged = (id: string): number =>
+      cardTriangles(scene, cls, [{ id, row: 6 }]).reduce((n, x) => n + x, 0);
+    expect([flagged('my_mane'), flagged('fur_clumps')]).toEqual([0, 12]);
+  } finally {
+    back();
+  }
 });

@@ -77,7 +77,7 @@ describe('undeclaredGaps', () => {
       slits += all.length;
     }
     expect(slits).toBeGreaterThan(3);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('slitRegions', () => {

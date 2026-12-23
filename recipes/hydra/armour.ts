@@ -11,6 +11,7 @@ import {
   type SurfacePoint,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { biteWound } from './bite.ts';
 import { pinKeratin } from './material.ts';
 import { NECK_IDS, neckTop } from './necks.ts';
 import { C, lerp, noise3 } from './skin.ts';
@@ -142,7 +143,8 @@ export function hydraArmour(ctx: BuildContext, kit: Kit): void {
     pieces.push(
       rowOn(kit, id, spike, {
         from: 0.32,
-        to: 0.96,
+        // Up to the collar the head lays over the neck (nape.ts).
+        to: 0.87,
         step: dorsal * 1.45,
         angle: (u) => neckTop(k, u),
         size: (r, u) => (0.036 + r * 0.19) * (1 - 0.3 * u),
@@ -179,4 +181,5 @@ export function hydraArmour(ctx: BuildContext, kit: Kit): void {
     }
   }
   ctx.part('spines', merge(pieces.filter((p): p is Mesh => p !== null)));
+  ctx.part('bite', biteWound(kit, lod));
 }

@@ -7,6 +7,7 @@ import {
   defineAsset,
   dmath,
   type Mesh,
+  renderBeauty,
   stripRect,
   tree,
   treeReal,
@@ -38,13 +39,13 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
 describe('pine crown', () => {
   it("the kind's pine fails: hollow, too few needles over a quarter of its crown", () => {
     expect(crownCover(compiled(kindPine, 0))).toBeLessThan(0.75);
-  }, 60_000);
+  }, 120_000);
 
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: needle pads cover the crown`, () => {
       const c = lods[lod];
       expect(c ? crownCover(c) : 0).toBeGreaterThan(0.78);
-    }, 60_000);
+    }, 120_000);
 
   it('LOD2 holds the outline of LOD0 from front, side and 3/4', () => {
     const views = silhouetteReads(pine);
@@ -65,7 +66,7 @@ describe('pine needles in an engine', () => {
       expect(left).toBeGreaterThan(0.75);
       expect(left).toBeLessThan(1.2);
     }
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('pine bole', () => {
@@ -195,4 +196,27 @@ describe('pine dead wood', () => {
     expect(hanging.length).toBeLessThanOrEqual(2);
     for (const l of hanging) expect(l.bow).toBeGreaterThan(0.1);
   });
+});
+
+describe('pine, near and far', () => {
+  /** Mean light of the crown as the hero's lens sees it, 0..1, on what is not background. */
+  const light = (lod: 0 | 2): number => {
+    const c = compiled(pine, lod);
+    const crown = { ...c, parts: c.parts.filter((p) => !p.mesh || p.name === 'leaves') };
+    const { rgba } = renderBeauty(crown, { width: 320, height: 320, azDeg: -35, elDeg: 4 });
+    let [sum, n] = [0, 0];
+    for (let i = 0; i < rgba.length; i += 4) {
+      const luma =
+        (0.2126 * (rgba[i] ?? 0) + 0.7152 * (rgba[i + 1] ?? 0) + 0.0722 * (rgba[i + 2] ?? 0)) / 255;
+      // The sky behind it, its shadow on the ground.
+      if (luma > 0.5) continue;
+      sum += luma;
+      n++;
+    }
+    return sum / n;
+  };
+  // Failure first: every needle clump of the far crown was a card in full light, and the tree paled as it went.
+  it('the far needles are as dark as the near ones', () => {
+    expect(light(2) / light(0)).toBeWithin(0.85, 1.1);
+  }, 120_000);
 });

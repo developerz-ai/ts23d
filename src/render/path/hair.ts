@@ -8,9 +8,11 @@
 // (fur, at the strand atlas's 0.5) keep the matte coat of D476 exactly.
 // `strandTangents` gives every card vertex the mean of its triangles' tangents, so the tangent
 // turns smoothly along a bent card and the sheen is a band across the hair, not a flash per
-// flat segment (D540).
+// flat segment (D540). `cardTriangles` says which cards wear our strand strips, whose roughness is a
+// card's, not a fibre's (material/strands.ts `CARD_ROUGH`).
 
-import { dmath } from '../../core/index.ts';
+import { type CompiledAsset, dmath } from '../../core/index.ts';
+import { STRAND_LAYOUT, STRIP_H, STRIPS } from '../../material/index.ts';
 import { schlick } from '../brdf.ts';
 import type { Scene } from '../scene.ts';
 import { CLS } from './classes.ts';
@@ -129,6 +131,29 @@ export function evalHair(
     f[k] = (r + trans + trt) * inv * LOBES * ci + extra + diffuse;
   }
   return PDF;
+}
+
+/**
+ * 1 for each hair triangle on one of our strand strips: its roughness holds `CARD_ROUGH` over the
+ * fibre's. 0 for a recipe's own strand material and for a texture set: theirs is what they say.
+ */
+export function cardTriangles(
+  s: Pick<Scene, 'uvs' | 'indices' | 'texSet' | 'triangles'>,
+  cls: Uint8Array,
+  materials: CompiledAsset['materials'],
+): Uint8Array {
+  const out = new Uint8Array(s.triangles);
+  // The rows this asset holds for them: what else the process has loaded may hold the same rows.
+  const rows = new Set(
+    (materials ?? []).filter((m) => m.id in STRAND_LAYOUT).map((m) => STRIPS.length + m.row),
+  );
+  for (let t = 0; t < s.triangles; t++) {
+    if (cls[t] !== CLS.hair || s.texSet[t]) continue;
+    let v = 0;
+    for (let c = 0; c < 3; c++) v += (s.uvs[(s.indices[t * 3 + c] ?? 0) * 2 + 1] ?? 0) / 3;
+    if (rows.has(Math.floor(v / STRIP_H))) out[t] = 1;
+  }
+  return out;
 }
 
 /** Uniform direction on the sphere from (u, v) into `wi`; returns its pdf. */

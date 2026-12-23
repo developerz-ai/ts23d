@@ -5,30 +5,30 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Sheer-legs, banner and two ring footings give the slab an outline from the front; from the side it is mostly a line.",
+      "reason": "Sheer-legs, banner and two ring footings give the slab an outline from the front; from the side it is little more than a line (sheet.png).",
       "fixes": [
         "one taller stack of blocks"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Slab, ring footings and pallets match the finished hall and a man's reach.",
+      "reason": "Slab, ring footings, pallets and barrow match the finished hall and a man's reach.",
       "fixes": [
         "one pallet stacked a course higher"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The site stands on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png), without the ruled cuts and spikes it had; flagstones, blocks, canvas and oak separate.",
+      "reason": "Flagstones, dressed blocks, red cloth, oak and trodden earth separate, and the ground runs from dark at the wall to pale at a crumbling rim (hero.png).",
       "fixes": [
         "damp, darker earth round the mortar tub"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Pallets of boards, setting-out lines, tub, barrow and hod, stones and tufts across the rim; tarps are stiff boxes and the soil heaps smooth lumps.",
+      "score": 7.2,
+      "reason": "The tarps hang down over their stacks with a ragged hem now, but the cloth is as stiff as a lampshade, without a fold or a rope, and the soil heaps are smooth lumps (raking_detail.png). Setting-out lines, tub, barrow, hod and pallets of blocks make a real site.",
       "fixes": [
-        "sag in the pallet tarps",
+        "two or three folds in each side of the tarps and a rope round them",
         "broken clods on the heaps"
       ]
     },
@@ -36,43 +36,45 @@
       "score": 6.5,
       "reason": "Mortar on the flags and a trodden yard: in use, but tidy.",
       "fixes": [
-        "barrow tracks pressed into the earth"
+        "barrow tracks pressed into the earth",
+        "mortar splashes round the tub"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps slab, chevron, legs, pallets, banner and the same rim in 32 steps; heaps, tub and barrow go.",
+      "reason": "The blocks no longer stick out through the tarps at LOD1, and all three levels keep slab, chevron, legs, pallets, banner, steps and rim (lods.png). Heaps, tub, barrow and the joints of the floor go at LOD2, and the far tarps are cubes.",
       "fixes": [
-        "keep one heap at LOD2"
+        "keep one heap and the tub at LOD2",
+        "a flared hem on the far tarps"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 8.59k / 2.85k / 488, well inside the building band.",
+      "reason": "No QA findings at 8,593 / 2,670 / 468 triangles, well inside the band for a building.",
       "fixes": [
-        "spend a few hundred triangles on the tarps"
+        "spend a few hundred triangles on the folds of the tarps"
       ]
     }
   },
   "renders": {
-    "hero.png": "991836a9346113285995b82e352c862598a0effb3f363123b37647c825a846ac",
-    "sheet.png": "e63d5f4a1aeb2d24e9bb340c04ae26ea3d87ddddd15b8e7792b4b3e4b11d0080",
-    "raking.png": "96cb4c2bad5ad6bf184532297baa4384d3c13b4b11e476c4239ee537330c16b1",
-    "raking_detail.png": "0e1d8b17c2edd20825a954c085af1a23c626771c9737e493d885ea0ca0ae1b16",
-    "lods.png": "fc07ec61d0cc6178c319c9606c357cba8bcbde513b9bfa2e394879c7280e27d8",
-    "silhouette.png": "a4154afd363be2a18fce127af729bb63d633c29b421b3c4013629cba7f603e64",
-    "value.png": "77be498a6f774d15ac18968163c109c7d6540f3effbe6adf01c900b807e095d4",
-    "detail.png": "00e58d8882bba43db73d036b5cb1921a7048ea43172cc85c6163f29d5032167f"
+    "hero.png": "24c56929149f2e8b218b6a752d3fcbfbf7f39ce80fb8d1dcb561c08a58bbc18b",
+    "sheet.png": "62eedcd0862bc0e64a1198f826e9eba264b37df35e95596eb5ac833e42e157db",
+    "raking.png": "9b23663953fd478f5644b349c4713a40bde3b3f5e9a5983d8054e1bd4b502a53",
+    "raking_detail.png": "c1fec8fdec95058ea73a6f071cea6f7a8a01248427d7b4df4688cd9a60233b09",
+    "lods.png": "ea2c06dc45080bc25ab1de6ae6a2bfe539ce0f4f4a2ad850a1d70a952eaa4cea",
+    "silhouette.png": "bf54bb77fbe2b348a99c2660dfac74f92d930a03f546832109051f7cc72891b6",
+    "value.png": "c65215ee2ee097852287cb3a934814cc6043287886d42006023e6c4116a37f8d",
+    "detail.png": "64d95b1f936fc6a462893c24a4ef2177b9807f5636e6c82f97bd17fe9493296f"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.949
+        "iou": 0.947
       },
       {
         "view": "side",
-        "iou": 0.892
+        "iou": 0.904
       },
       {
         "view": "3/4",
@@ -80,37 +82,37 @@
       }
     ],
     "focal": {
-      "peakPart": "materials",
+      "peakPart": "plinth",
       "peak": [
         490,
-        276
+        269
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "apron",
-          "share": 0.313
+          "share": 0.357
         },
         {
           "part": "materials",
-          "share": 0.254
+          "share": 0.211
         },
         {
-          "part": "tarps",
-          "share": 0.129
+          "part": "plinth",
+          "share": 0.113
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.462,
-      "spread": 0.673,
+      "share": 0.473,
+      "spread": 0.674,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.162,
-      "straightShare": 0.742,
+      "acuteShare": 0.165,
+      "straightShare": 0.734,
       "taper": 0.821,
       "shape": "stable"
     }

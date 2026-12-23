@@ -121,7 +121,11 @@ export function teethRows(head: FaceHead, lod: number, style: TeethStyle = 'huma
       // Arch: teeth sit further back toward the corners.
       // (An orc's underbite sets the lower row in front of the upper.)
       // (A goblin's small teeth sit up against the lips, where the parted grin shows them.)
-      const under = style === 'crooked' && row === 1 ? 0.005 * s : sharp ? 0.003 * s : 0;
+      // (Their upper row behind the lip: any further out its roots came through the skin over it.)
+      const under =
+        { human: 0, crooked: row === 1 ? 0.005 : -0.004, sharp: row === 1 ? 0.003 : -0.001 }[
+          style
+        ] * s;
       const x = mid[0] - 0.007 * s - 0.012 * s * t * t + under;
       const zRoot = mid[2] + dz * 0.0075 * s;
       // An orc's lower row stands tall past the mouth line, the upper row short behind it.

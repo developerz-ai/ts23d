@@ -14,6 +14,7 @@ import { rts_resource } from '../rts_resource/rts_resource.ts';
 import { rts_soldier } from '../rts_soldier/rts_soldier.ts';
 import { rts_tank } from '../rts_tank/rts_tank.ts';
 import { rts_worker } from '../rts_worker/rts_worker.ts';
+import { farHall } from './far-hall.ts';
 import { forecourt, HALL, PARK, stores } from './ground.ts';
 import { perimeter } from './perimeter.ts';
 
@@ -24,7 +25,7 @@ export const rts_faction = defineAsset({
     'Saltmarch Accord sample RTS faction as a compound: barracks, a wedge of three soldiers on the gate road, a light tank on its hardstand, two workers at a claimed sunstone deposit, perimeter wall, sandbags, stores; one team slot (8 liveries).',
   tags: ['rts', 'saltmarch', 'faction', 'scene', 'team-colour'],
   sources: ['recipes/rts_faction/README.md (the style guide this scene checks)'],
-  // Measured 126k / 33.9k / 4.0k: the sum of the weathered assets plus the ground (the salt flat's
+  // Measured 130k / 34k / 4.5k: the sum of the weathered assets plus the ground (the salt flat's
   // ridges, road and ruts), the perimeter and the stores.
   budget: { triangles: [132000, 34000, 4600] },
   paint: TEAM_PAINT,
@@ -34,6 +35,14 @@ export const rts_faction = defineAsset({
     perimeter(ctx);
     stores(ctx);
     ctx.use(rts_barracks, { prefix: 'hall', at: [...HALL, 0] });
+    if (ctx.lod === 2) {
+      const connect = {
+        as: 'rest',
+        why: 'flat faces drawn a few centimetres off the wall that carries them',
+      } as const;
+      for (const [name, mesh] of Object.entries(farHall()))
+        ctx.part(`hall_${name}`, mesh, { at: [...HALL, 0], connect });
+    }
     // The Brinehound parked on its hardstand, nose to the road gate.
     ctx.use(rts_tank, { prefix: 'tank', at: [PARK.x, PARK.y, 0] });
     // Three Wardens in a wedge on the gate road, facing out, each his own stance and glance

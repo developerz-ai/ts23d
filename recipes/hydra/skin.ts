@@ -5,6 +5,7 @@
 
 import type { ChainSpec, Vec3 } from '@developerz.ai/ts23d';
 import { dmath, hex } from '@developerz.ai/ts23d';
+import { drawnIn } from './nape.ts';
 
 type Relief = NonNullable<ChainSpec['relief']>;
 type Tint = NonNullable<ChainSpec['tint']>;
@@ -63,6 +64,15 @@ export const C = {
   tongue: hex('#7a3a44'),
 } as const;
 
+/** Skin of the five heads; a neck takes on its head's colour where it goes in. */
+export const HEAD_TONES: readonly Vec3[] = [
+  lerp(C.back, C.flank, 0.25),
+  lerp(C.back, C.ochre, 0.3),
+  lerp(C.back, C.saddle, 0.15),
+  lerp(C.back, C.flank, 0.5),
+  lerp(C.back, C.ochre, 0.12),
+];
+
 /** How far round toward the belly a point is: 0 on the back, 1 on the midline below. */
 const under = (angle: number): number => (1 - dmath.cos(angle)) / 2;
 
@@ -106,13 +116,11 @@ function rakeAt(s: number, angle: number, radius: number): number {
   return best;
 }
 
-/** A healed bite on the right flank behind the shoulder: a ring of tooth punctures, 0..1. */
+/** The swollen skin round the bite (bite.ts has the tears themselves), 0..1. */
 function biteAt(p: Vec3): number {
-  const c: Vec3 = [0.12, -0.5, 1.08];
-  const d = dmath.hypot((p[0] - c[0]) / 1.4, p[1] - c[1], p[2] - c[2]);
-  const ring = dmath.exp(-dmath.pow((d - 0.22) / 0.05, 2));
-  const teeth = 0.5 + 0.5 * dmath.cos(dmath.atan2(p[2] - c[2], p[0] - c[0]) * 9);
-  return p[1] < -0.2 ? ring * (0.35 + 0.65 * teeth) : 0;
+  const [x, z] = [(p[0] - 0.12) / 0.27, (p[2] - 1.02) / 0.19];
+  const d = dmath.hypot(x, z) + 0.25 * (noise3(at(p, 7, 3)) - 0.5);
+  return p[1] < -0.2 ? dmath.exp(-dmath.pow((d - 1) / 0.42, 2)) : 0;
 }
 
 /** Scarred chain: neck 1 (toward the hero camera) carries the rakes; everything else heals clean. */
@@ -159,7 +167,7 @@ export const bodyRelief: Relief = (q) => {
   const spine = 0.035 * dmath.pow(up, 10);
   const ribs = 0.006 * dmath.sin(q.s * 21) * (flank * flank) * bump(q.u, 0.5, 0.26);
   const scute = plates(q.s, 0.17, under(q.angle)) * 0.008;
-  return barrel + shoulder + hip + spine + ribs + scute - 0.008 * biteAt(q.p);
+  return barrel + shoulder + hip + spine + ribs + scute + 0.01 * biteAt(q.p);
 };
 
 /** The chest faces forward, not up: ahead of the shoulders the skin turns to throat and belly
@@ -175,9 +183,10 @@ export const chestAngle = (p: Vec3, turned: number): number => {
 };
 
 export const bodyTint: Tint = (q) =>
-  scarred(
+  lerp(
     baseColour(q.p, chestAngle(q.p, q.angle), q.s, 0.17, 0, q.lod),
-    q.lod === 2 ? 0 : biteAt(q.p),
+    C.scarDeep,
+    q.lod === 2 ? 0 : 0.72 * biteAt(q.p),
   );
 
 export const tailRelief: Relief = (q) => {
@@ -201,7 +210,10 @@ export const neckRelief =
     const strap = 0.014 * dmath.pow(Math.abs(dmath.sin(q.angle)), 3) * (1 - q.u * 0.5);
     const rake = k === SCARRED_NECK ? rakeAt(q.s, q.angle, q.radius) : 0;
     return (
-      strap + 0.012 * dmath.pow(up, 10) + plates(q.s, 0.11, under(q.angle)) * 0.005 - 0.012 * rake
+      (strap + 0.012 * dmath.pow(up, 10) + plates(q.s, 0.11, under(q.angle)) * 0.005) *
+        (1 - smooth(clamp01((q.u - 0.86) / 0.06))) -
+      0.012 * rake -
+      drawnIn(q.u) * q.radius
     );
   };
 
@@ -213,7 +225,8 @@ export const neckTint =
     const root =
       smooth(clamp01((q.p[0] - 0.92) / 0.16)) * (1 - smooth(clamp01((q.u - 0.1) / 0.14)));
     const c = baseColour(q.p, q.angle + (Math.PI - q.angle) * root, q.s, 0.11, tone, q.lod);
-    return k === SCARRED_NECK && q.lod < 2 ? scarred(c, rakeAt(q.s, q.angle, q.radius)) : c;
+    const worn = k === SCARRED_NECK && q.lod < 2 ? scarred(c, rakeAt(q.s, q.angle, q.radius)) : c;
+    return lerp(worn, HEAD_TONES[k] ?? C.back, smooth(clamp01((q.u - 0.82) / 0.11)));
   };
 
 /** Legs: deltoid and thigh at the root, knobbed scales lower down. */

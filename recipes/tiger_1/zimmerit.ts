@@ -10,6 +10,7 @@ import {
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   type Rng,
   stripRect,
   tex,
@@ -425,7 +426,7 @@ export function coating(walls: readonly CoatWall[], o: CoatOptions): Coating {
       if (outK !== undefined && inK !== undefined) step(x(outK), x(inK), FLOOR, COAT, col, true);
     }
   }
-  return { coat: coat.build(), bare: bare.build() };
+  return { coat: mappedOnto(coat.build(), ZIMMERIT), bare: bare.build() };
 }
 
 /** Where the field crosses zero between a (value fa) and b (value fb). */
@@ -450,6 +451,7 @@ export function coatFaces(
   const zr = stripRect(ZIMMERIT);
   const P = m.positions;
   const at = (i: number): Vec3 => [P[i * 3] ?? 0, P[i * 3 + 1] ?? 0, P[i * 3 + 2] ?? 0];
+  let coated = false;
   for (let t = 0; t < m.indices.length; t += 3) {
     const ids = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
     const [a, b, c] = ids.map(at) as [Vec3, Vec3, Vec3];
@@ -465,11 +467,12 @@ export function coatFaces(
       (a[2] + b[2] + c[2]) / 3,
     ];
     if (!on(centre, [nx / l, ny / l, nz / l])) continue;
+    coated = true;
     const slant = 1 / Math.max(0.3, dmath.hypot(nx / l, ny / l));
     for (const i of ids) {
       uvs[i * 2] = zr.u0 + ((at(i)[2] * slant * HULL_PITCH) / pitch / zr.metres) * (zr.u1 - zr.u0);
       uvs[i * 2 + 1] = (zr.v0 + zr.v1) / 2;
     }
   }
-  return { ...m, uvs };
+  return coated ? mappedOnto({ ...m, uvs }, ZIMMERIT) : m;
 }

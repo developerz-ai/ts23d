@@ -23,6 +23,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { fieldGrade, meanDishMud, wheelDirt } from '../_lib/finish/afv.ts';
 import {
+  CHIP_STEEL,
   chipFlecks,
   EARTH,
   type FieldWear,
@@ -37,13 +38,15 @@ import {
 } from '../_lib/finish/field.ts';
 import { reproject, restrip, type StripRule, tessellate } from '../_lib/finish/finish.ts';
 import { CAST_PAINT, flash } from './casting.ts';
-import { glacisKit } from './glacis.ts';
+import { glacisKit, hatchRing } from './glacis.ts';
 import { trackGuards } from './guards.ts';
 import { barrel, MUZZLE, mantlet } from './gun.ts';
-import { fuelDrums, hullBody, hullKit, hullPlates } from './hull.ts';
+import { farDrums, fuelDrums, hullBody, hullKit, hullPlates } from './hull.ts';
 import {
   bare,
   black,
+  DECK,
+  glacisX,
   green,
   greenDark,
   IDLER,
@@ -107,6 +110,16 @@ const GUN_Z = 0.36;
 
 /** Where the turret's mould parted, over its ring: under the slogan and the rails. */
 const FLASH_Z = 0.21;
+
+const TRODDEN: Vec3 = hex('#a0956f');
+/** Where the crew steps, and how wide: before the driver's hatch, up from the guards. */
+const STEPS: readonly (readonly [x: number, y: number, r: number])[] = [
+  [glacisX(1.2) + 0.1, 0.24, 0.75],
+  [-0.7, 0.85, 0.6],
+  [-0.7, -0.85, 0.6],
+];
+/** What boots leave: dry earth, and paint polished pale or through to steel. */
+const SCUFFS: readonly Vec3[] = [EARTH, EARTH, hex('#6d7448'), CHIP_STEEL];
 
 /** The tank's paint shop: materials at true scale, wear, and graded field dirt, for one build. */
 function finishes(ctx: BuildContext, paint: Vec3) {
@@ -298,9 +311,21 @@ const t34Family = defineFamily<Params>({
     const hullMesh = f.dress(hullBody(segs, paint));
     const kit: Mesh[] = [trackGuards(lod, paint), glacisKit(lod, segs, paint)];
     if (lod < 2) kit.push(hullKit(lod, segs, paint));
-    if (lod < 2 && p.fuelDrums) kit.push(fuelDrums(lod, segs, paint));
-    if (lod === 0)
+    if (p.fuelDrums) kit.push(lod < 2 ? fuelDrums(lod, segs, paint) : farDrums(paint));
+    if (lod === 0) {
       kit.push(chipFlecks(ctx.rng.fork('chips'), hullPlates(), [0, 0, 1.1], 150, hullMesh));
+      // Boots: round the driver's hatch, and on the deck where the crew steps up from the guards.
+      const boots = [
+        hatchRing(0.13),
+        ...[1, -1].map((s): Vec3[] => [
+          [-0.95, s * 0.5, DECK],
+          [-0.95, s * 1.08, DECK],
+          [-0.45, s * 1.08, DECK],
+          [-0.45, s * 0.5, DECK],
+        ]),
+      ];
+      kit.push(chipFlecks(ctx.rng.fork('boots'), boots, [0, 0, 1.1], 130, hullMesh, SCUFFS));
+    }
     // Fittings are small: they carry the vertices wear needs already (no tessellation).
     const fittings = fieldWear(
       ctx,
@@ -330,7 +355,21 @@ const t34Family = defineFamily<Params>({
     // Mass: the hull's shells weigh as a 30 mm wall, which over this model's faces (the tub and
     // the upper hull share one) comes to the ~16 t of armour, engine, gearbox, fuel and
     // ammunition; fittings are sheet steel and bar.
-    ctx.part('hull', dirt(f.bleached(hull.hull)), { shell: 0.03 });
+    // Where the crew climbs, the paint is trodden pale and dusty, under the single scuffs.
+    const trodden = (m: Mesh): Mesh =>
+      tint(
+        m,
+        TRODDEN,
+        (q) =>
+          STEPS.reduce(
+            (most, [x, y, r]) =>
+              Math.max(most, 1 - smooth(0.3 * r, r, dmath.hypot(q[0] - x, q[1] - y))),
+            0,
+          ) *
+          smooth(1.05, 1.2, q[2]) *
+          (0.3 + 0.7 * f.fine(q)),
+      );
+    ctx.part('hull', trodden(dirt(f.bleached(hull.hull))), { shell: 0.03 });
     ctx.part('fittings', dirt(fittings.fittings), { shell: 0.004 });
     for (const [side, s] of [
       ['l', 1],
@@ -368,6 +407,12 @@ const t34Family = defineFamily<Params>({
         return [q, shell.belt[j] as Vec3, shell.top[j] as Vec3, shell.top[i] as Vec3];
       });
       turret.push(chipFlecks(ctx.rng.fork('turret-chips'), walls, [0, 0, 0.3], 70, armour));
+      // The roof beside the hatches, where the crew puts a boot before it drops in.
+      const step = Array.from({ length: 10 }, (_, i): Vec3 => {
+        const a = (i / 10) * Math.PI * 2;
+        return [-0.4 + 0.52 * dmath.cos(a), 0.36 + 0.52 * dmath.sin(a), roof];
+      });
+      turret.push(chipFlecks(ctx.rng.fork('roof'), [step], [0, 0, 0.3], 60, armour, SCUFFS));
     }
     if (p.slogan && lod < 2)
       // On both forward side faces, as photographed: read from outside, on the left front to back.

@@ -1,9 +1,10 @@
 // kubeezAdapter with keyRouter: keys leased from a fake multi-ai-router (one WireFetch stub serves
 // router, Kubeez and CDN): no network.
 
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { encodePng, Ts23dError } from '../core/index.ts';
 import { runJob } from './adapter.ts';
+import { roomFor, startClock, stopClock, timed } from './clock-fake.ts';
 import { kubeezAdapter } from './kubeez-adapter.ts';
 import { memoryPending } from './pending-store.ts';
 import type { WireFetch, WireReply } from './wire.ts';
@@ -79,6 +80,8 @@ const opts = (f: WireFetch) => ({
   fetch: f,
   pending: memoryPending(),
 });
+
+afterEach(startClock);
 
 describe('kubeezAdapter keyRouter: failures first', () => {
   test('no apiKey and no complete keyRouter → fix names both sources', () => {
@@ -167,11 +170,14 @@ describe('kubeezAdapter keyRouter: the API', () => {
     const pending = memoryPending();
     const slow = fake([], 1_000_000);
     const job = { task: 'image' as const, request: REQ };
-    await runJob(kubeezAdapter({ ...opts(slow.fetch), pending, jobTimeoutMs: 400 }), job).then(
+    stopClock();
+    const short = { ...opts(timed(slow.fetch)), pending, jobTimeoutMs: roomFor(20) };
+    await runJob(kubeezAdapter(short), job).then(
       () => expect.unreachable(),
       () => undefined,
     );
     expect([...pending.map.values()]).toEqual(['g1@acct1']);
+    startClock();
     const next = fake([], 0);
     await runJob(kubeezAdapter({ ...opts(next.fetch), pending }), job);
     expect(next.kubeez.some((k) => k.path === '/v1/generate/media')).toBe(false);

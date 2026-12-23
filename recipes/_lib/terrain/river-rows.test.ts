@@ -7,10 +7,13 @@ import { type Point, riverRows } from './river-rows.ts';
 
 it('takes a long, finely drawn course in its stride', () => {
   const path = Array.from({ length: 60_000 }, (_, i): Point => [i * 2, 30 * dmath.sin(i / 40)]);
+  const before = process.cpuUsage();
   const rows = riverRows({ path, width: () => 8, level: () => 0 }, 4);
+  const seconds = process.cpuUsage(before).user / 1e6;
   expect(rows.length).toBeGreaterThan(29_000);
-  // (Far under a second; it was twenty.)
-}, 5_000);
+  // (CPU time, not the clock: far under a second; it was twenty.)
+  expect(seconds).toBeLessThan(5);
+}, 120_000);
 
 it('keeps every bend between two stops, in the order of the course', () => {
   const n = 1000;

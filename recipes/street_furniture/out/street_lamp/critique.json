@@ -1,72 +1,71 @@
 {
   "asset": "street_lamp",
   "reviewer": "agent",
-  "overall": 6.6,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Acorn globe in four crossing arches over a panelled pedestal names the Central Park lamppost; at 32 px the front outline misses its bound (IoU 0.80), where the arches' tips and the wreath go.",
+      "reason": "An egg-shaped globe held by four crossing arches on a thin shaft and a stout pedestal: the Central Park lamp. Silhouette misses its bound from the front (0.80), where the tips of the arches and the rings on the shaft go at LOD2.",
       "fixes": [
         "one more station in each far arch",
-        "open the arch crotch slightly so the crossing reads from the front"
+        "keep one ring on the far shaft"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Radii and heights are read off the city's drawings LP-022 and LUM-005; the 18 in arches and 14 in globe sit within 2 %.",
+      "reason": "Globe, arches, shaft and pedestal follow the city's drawings, and the lamp stands at 3.4 m as it should.",
       "fixes": [
-        "overlay PIC-007 on the column's taper and correct any drift"
+        "overlay the drawing on the taper of the shaft"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Glowing globe against black iron separates well, but the iron is one flat black: painted leaves and panels only show in raking light, and the globe is an even cream.",
+      "score": 6.5,
+      "reason": "The globe now glows from its middle, and rust sets off the ornament from the black. The rest of the iron is one flat black, on which panels and leaves do not show in the hero.",
       "fixes": [
-        "raise the enamel's edge sheen on the ornament strip",
-        "brighten the globe toward its middle so it looks lit from inside"
+        "more sheen on the edges of the leaves and panels"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Wreath, leaf coves, panels, vase and capital are present only as painted height; the lapped leaves on the basket are too shallow to see, and there is no calm surface to set them off (rest 0.015).",
+      "reason": "Arches, cap, neck, vase, panelled pedestal and fluted foot are there in the close-up. The wreath and the lapped leaves are so shallow that one sees plain rings, and no calm surface sets them off (rest areas 0.02, below the bound).",
       "fixes": [
-        "model the wreath's leaf pairs as real relief",
-        "deepen the basket leaves"
+        "model the leaf pairs of the wreath in real relief",
+        "deeper leaves on the basket"
       ]
     },
     "wear": {
-      "score": 4.5,
-      "reason": "A little dust at the base and nothing else: no chips on the base ring, no streaks under the lantern, no grime in the globe.",
+      "score": 6.5,
+      "reason": "Rust under the lantern, round the vase and on the foot, with dust on the base: it stands outdoors now, where it looked new before. The rust runs round each ring evenly, like a painted band, and nothing drips from it.",
       "fixes": [
-        "rust and scuffs on the lower 30 cm",
-        "dirt gathered in the bottom of the globe",
-        "streaks below the capital"
+        "rust that is stronger on one side, with two or three runs down the shaft",
+        "dirt in the bottom of the globe"
       ]
     },
     "lod": {
       "score": 6.5,
-      "reason": "LOD2 keeps the lit globe, the four arches and the pedestal at 296 triangles, all joints closed; round arches turn pointed, the capital becomes a plain cone and the ring over the column goes.",
+      "reason": "Lit globe, arches, shaft and pedestal keep place and colour, and the rust under the lantern, on the vase and on the foot stays at LOD2 now. The arches turn from round to pointed, and the rings merge into plain cones; the silhouette metric misses from the front with 0.80 (lods.png).",
       "fixes": [
-        "one more station in each far arch"
+        "one more station in each far arch",
+        "one ring kept on the far shaft"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 4,974 / 1,490 / 296, two draws because the globe is emissive; every LOD sits within 2 % of its budget, with no room for a repair.",
+      "reason": "No QA findings; 4,974 / 1,490 / 296 triangles, two draws, and no triangle to spare at any level.",
       "fixes": [
-        "drop the two hidden rings under the cap plate"
+        "drop the hidden rings under the cap plate"
       ]
     }
   },
   "renders": {
-    "hero.png": "b2928bab16c58076e43c65b188ba12718acf5f8f72aeac855d91250565ff1e66",
-    "sheet.png": "30e9b8ec2250efed4f3bbfd062e3d60e3cfadd66601ab282f6dc4448208f2665",
-    "raking.png": "6077933f7324c88f78ac5a7ed57b015dfe2b46f77272bf435e7bcd634dd46b95",
-    "raking_detail.png": "5e1a1b37a3cc3746eebbed9d067788d1a8e86ac3261142719e7e7c619cee518d",
-    "lods.png": "b03bce2017c60790bb73f3f23a09515c2da428d98688f651ce90ae149244b210",
+    "hero.png": "1d409018570d4e2c6d6d5b3b9b3963dcb6d607a12702bb72d71d1b0db8a5be4f",
+    "sheet.png": "42f0438365f2a9692ffba895681e67f5ed39e5799427480ce5f36230ff1f54aa",
+    "raking.png": "4ce29079106e2a5fcf2c2813efd7fa0759f24cc8150261990762c6f56e5c186d",
+    "raking_detail.png": "c6656feedaa8646f6d66cc0e065755e49644fe633d6b4465aa09f556cd180da5",
+    "lods.png": "007128bd1055578f94e2045e3f56a05579c971a3d607d0037fd3e281a37011b9",
     "silhouette.png": "87e993e9ba0601406beb7b0646df7148125a8f5480ef66863d41e7cf3023f605",
-    "value.png": "17c2cc1a944023bd8e224d0696df93f9b7c92269aba6c0b64a3dee9ebff1696b",
-    "detail.png": "aacd995b6898ae9dbbae0c9e9b39615c786330171192f32d886fa7f4bd88e4b0"
+    "value.png": "c717b5ad3384c6812c9b8113a80587d96a8f8337f38bf900c6c61bd392cc0ce9",
+    "detail.png": "73c4e888be4027b4782a1cca0468528d9ebd79804bc9098c6fc6301cc19eb737"
   },
   "metrics": {
     "silhouette": [
@@ -86,19 +85,19 @@
     "focal": {
       "peakPart": "lantern",
       "peak": [
-        390,
-        107
+        388,
+        76
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "lantern",
-          "share": 0.705
+          "share": 0.672
         },
         {
           "part": "globe",
-          "share": 0.295
+          "share": 0.328
         }
       ],
       "declared": []

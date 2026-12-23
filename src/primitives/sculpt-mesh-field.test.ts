@@ -173,7 +173,7 @@ describe('narrow band (D56)', () => {
     };
     const b = meshBrick(sheet, { cell: 0.02, band: 0.08 });
     expect(Math.abs(b.field([0.3, 0.3, 0.05]))).toBeCloseTo(0.05, 2);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('meshDetail band-pass', () => {

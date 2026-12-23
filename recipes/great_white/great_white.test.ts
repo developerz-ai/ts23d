@@ -23,6 +23,7 @@ import {
   gillField,
   L,
   MOUTH,
+  plainPoint,
   T_DORSAL,
   T_EYE,
   T_PECTORAL,
@@ -45,7 +46,7 @@ import {
 } from './fins.ts';
 import { CLIPS, CRUISE_HZ, great_white, PLAN } from './great_white.ts';
 import { REST_GAPE, TUCK_BAND } from './mouth-skin.ts';
-import { PORE_COUNT, SCAR_COUNT, scars } from './skin-detail.ts';
+import { farGills, PORE_COUNT, SCAR_COUNT, scars } from './skin-detail.ts';
 import { eyeMesh, faceDetail } from './trunk.ts';
 
 const lod0 = compiled(great_white, 0);
@@ -170,6 +171,30 @@ describe('close-up detail', () => {
     expect(scars(rng()).length).toBeGreaterThanOrEqual(SCAR_COUNT);
     const far = compiled(great_white, 2).parts.find((p) => p.name === 'body')?.mesh;
     expect(far ? triangleCount(far) : Infinity).toBeLessThan(triangleCount(mesh('body')) / 50);
+  });
+
+  it('scratches the snout, ahead of the eye on the right', () => {
+    // Failure first: every scar lay behind the gills, and the snout that meets the seals was new.
+    const snout = scars(rng()).filter((m) => (m.positions[0] ?? 0) > plainPoint(T_EYE, 1.2)[0]);
+    expect(snout.length).toBe(5);
+    for (const m of snout) expect(m.positions[1] ?? 0).toBeLessThan(0);
+  });
+
+  it('draws five dark gill slits a side on the far shark, facing out', () => {
+    // Failure first: near they are grooves; far the skin has eight sides and they were gone.
+    const slits = farGills();
+    expect(slits.length).toBe(10);
+    for (const m of slits)
+      for (let i = 0; i < m.indices.length; i += 3) {
+        const p = [0, 1, 2].map((k) => {
+          const v = (m.indices[i + k] ?? 0) * 3;
+          return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0];
+        });
+        const [a = [], b = [], c = []] = p;
+        const e = (q: number[], k: number): number => (q[k] ?? 0) - (a[k] ?? 0);
+        const ny = e(b, 2) * e(c, 0) - e(b, 0) * e(c, 2);
+        expect(ny * (a[1] ?? 0)).toBeGreaterThan(0);
+      }
   });
 
   it('places the same scars and pores every build', () => {
