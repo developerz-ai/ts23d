@@ -41,8 +41,9 @@ const builds = new ByteCache<BuildResult>(96 * 1024 * 1024, (b) => b.glb.byteLen
 /** How to stop each build still running, by cache key. */
 const running = new Map<string, () => void>();
 const readyMade = new ReadyMade(import.meta.env.BASE_URL);
-/** The materials of the ready-made ones shown, by cache key: the worker has not compiled those. */
-const materials = new Map<string, readonly string[]>();
+/** What the sheet of each asset shown is painted with, by cache key: whichever worker paints it need
+ *  not compile the asset again. */
+const looks = new Map<string, Pick<BuildResult, 'materials' | 'regions'>>();
 
 /** Cache key: asset names are unique, so the entry file is not part of the identity. */
 const targetKey = (t: Target): string =>
@@ -77,18 +78,18 @@ const sheets = new ByteCache<Sheet>(
 );
 
 /**
- * The painted trim sheet of `of`'s asset at `size` px: the built-in strips plus that asset's own
- * project materials (painted in the worker: about a second at 1024², about four at 2048², once
- * per asset and size while it stays cached). Without `of`, the built-ins only.
+ * The painted trim sheet of `of`'s asset at `size` px: the rows it maps onto, its own project
+ * materials among them (painted in the worker, once per asset and size while it stays cached; about
+ * 50 ms a row at 2048²). Without `of`, all the built-ins.
  */
 export const trimSheet = (size: SheetSize, of?: BuildRequest): Promise<Sheet> =>
   sheets.get(`${size}|${of ? `${targetKey(of.target)}@${of.lod}` : ''}`, () => {
-    const known = of && materials.get(keyOf(of));
+    const known = of && looks.get(keyOf(of));
     return ask({
       sheet: true,
       size,
       ...(of ? { of } : {}),
-      ...(known ? { materials: known } : {}),
+      ...known,
     }) as Promise<Sheet>;
   });
 
@@ -103,15 +104,15 @@ export function build(request: BuildRequest): Promise<BuildResult> {
     const left = new AbortController();
     running.set(key, () => left.abort());
     try {
-      const ready = await readyMade.get(request, left.signal);
+      let made = await readyMade.get(request, left.signal);
       if (left.signal.aborted) throw new CancelledError();
-      if (ready) {
-        materials.set(key, ready.materials);
-        return ready;
+      if (!made) {
+        const { id, answer } = pool.ask({ request });
+        running.set(key, () => pool.cancel(id));
+        made = (await answer) as BuildResult;
       }
-      const { id, answer } = pool.ask({ request });
-      running.set(key, () => pool.cancel(id));
-      return (await answer) as BuildResult;
+      looks.set(key, { materials: made.materials, regions: made.regions });
+      return made;
     } finally {
       running.delete(key);
     }

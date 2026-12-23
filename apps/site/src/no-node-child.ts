@@ -71,10 +71,10 @@ for (const [id, { request, keep }] of requests.entries()) {
       writeFileSync(`${keep}.json`, JSON.stringify(about));
     }
     // The page paints its sheet next, and a material may fail only there.
-    const { materials } = about;
+    const { materials, regions } = about;
     if (keep === undefined && materials.some((m) => !painted.has(m))) {
       for (const m of materials) painted.add(m);
-      const sheet = await ask({ id, sheet: true, size: 512, of: request, materials });
+      const sheet = await ask({ id, sheet: true, size: 512, of: request, materials, regions });
       if (sheet.error) line = { error: `painting its texture sheet: ${sheet.error}` };
     }
   }
