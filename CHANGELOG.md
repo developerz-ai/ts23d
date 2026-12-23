@@ -150,6 +150,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - The recipes gate fails an asset without a valid critique and prints low or stale scores instead of failing on them; a date in the code would have turned 281 scores into failures on 2027-01-15 (D632).
 
 ### Fixed
+- `t3d hero`, `icon` and `blueprint` wait for a build that is writing into the same asset folder. With one of the two in a container they could stop with ENOENT.
 - An asset with materials of its own builds beside any other: hair and fur cards, and every helper of the recipes, say which material their UVs are mapped onto. Before, a second recipe in the same process could stop it with `T3D_MATERIAL_UNKNOWN`.
 - Portraits, icons and review pictures: glossy upright walls no longer show dark patches with hard edges.
 - Commands in the CLI's messages run when they are pasted: `bun run t3d …`, not `t3d …`. `t3d new` writes code that passes lint, and an empty or foreign project is pointed to a recipe of its own.
