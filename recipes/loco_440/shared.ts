@@ -3,6 +3,7 @@
 // derived from the Whyte arrangement, and small builders every part module uses.
 
 import {
+  type BoxOptions,
   type BuildContext,
   beam,
   box,
@@ -62,6 +63,8 @@ export const RUSSIA = hex('#4a5058');
 /** Smokebox and stack: graphite-black sheet iron. */
 export const GRAPHITE = hex('#333335');
 export const GREEN = hex('#1f6a3a');
+/** Rolled steel tyres, dull with oil and brake dust; the cast strip's grain, bent round a ring, was bark. */
+export const TYRE = hex('#6a6866');
 /** Polished brass reads as cream at the measured albedo under the studio sky; the photos show a
  *  warmer gold, so the strip gets a light warm tint. */
 export const BRASS = hex('#f4d694');
@@ -82,6 +85,7 @@ export const F = {
   russia: { color: RUSSIA, strip: HULL_ENAMEL },
   smokebox: { color: GRAPHITE, strip: HULL_ENAMEL },
   castIron: { color: NATURAL, strip: 'iron_cast' },
+  tyre: { color: TYRE, strip: HULL_ENAMEL },
   rust: { color: NATURAL, strip: 'iron_rust' },
   brass: { color: BRASS, strip: 'brass' },
   steel: { color: NATURAL, strip: 'aluminium' },
@@ -217,7 +221,7 @@ export function facetRadius(r: number, segments: number, a: number): number {
 /** `lathe` with the strip mapped at true scale, so grain, brushing and pits keep their size. */
 export const lath = (o: LatheOptions): Mesh => lathe({ uv: 'metres', ...o });
 
-/** Axis-aligned box between two corners (any order) in a finish. */
+/** Axis-aligned box between two corners (any order) in a finish, without the faces another part covers. */
 export function bx(
   x0: number,
   x1: number,
@@ -226,11 +230,12 @@ export function bx(
   z0: number,
   z1: number,
   f: Finish,
+  omit: BoxOptions['omit'] = [],
 ): Mesh {
   const [a, b] = [Math.min(x0, x1), Math.max(x0, x1)];
   const [c, d] = [Math.min(y0, y1), Math.max(y0, y1)];
   const [e, g] = [Math.min(z0, z1), Math.max(z0, z1)];
-  return box({ size: [b - a, d - c, g - e], at: [(a + b) / 2, (c + d) / 2, e], ...f });
+  return box({ size: [b - a, d - c, g - e], at: [(a + b) / 2, (c + d) / 2, e], ...f, omit });
 }
 
 /** A finish with `share` of another colour in it: what a surface with lining or lettering comes to
@@ -282,17 +287,18 @@ export const bearing = (x: number, z: number, y: number, f: Finish = F.castIron)
   });
 
 /**
- * What holds a frame on an axle: a bearing ring at LOD0/1; at LOD2 (no axles) a plate from the
- * frame out to the wheel's inner face.
+ * What holds a frame on an axle: a bearing ring a side at LOD0/1; at LOD2 (no axles) one block from
+ * wheel to wheel, which nobody sees behind them.
  */
-export const support = (lod: Lod, x: number, z: number, s: number, frameY: number): Mesh =>
+export const supports = (lod: Lod, x: number, z: number, frameY: number): Mesh[] =>
   lod < 2
-    ? bearing(x, z, s * frameY)
-    : box({
-        size: [0.3, GAUGE / 2 - frameY + 0.04, 0.3],
-        at: [x, s * ((frameY - 0.04 + GAUGE / 2) / 2), z - 0.15],
-        ...F.black,
-      });
+    ? [1, -1].map((s) => bearing(x, z, s * frameY))
+    : [
+        bx(x - 0.15, x + 0.15, -GAUGE / 2, GAUGE / 2, z - 0.15, z + 0.15, F.black, [
+          'left',
+          'right',
+        ]),
+      ];
 
 /** Run a check only at LODs where `part` exists. */
 export const whenBuilt =

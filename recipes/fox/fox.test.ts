@@ -29,7 +29,7 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
     expect(() => creaturePlan({ ...FOX, mass: 6000 })).toThrow();
   });
 
-  it('shoulder is the pinned Wikidata height; head + body 0.74 m (±2 %)', () => {
+  it('shoulder is the pinned Wikidata height; head + body 0.72 m (±2 %)', () => {
     expect(REAL.shoulder).toBe(0.425);
     expect(FOX_DATA.qid).toBe('Q8332');
     const hb = dist(bones.nose, bones.tailRoot);
@@ -159,7 +159,9 @@ describe('the coat is fur, not paint', () => {
     'sees snow on the ear tips alone, and on the brush alone',
     () => {
       const { bones } = creaturePlan(FOX);
-      const ears = flecks(snowed('fox_ears', (p) => p[0] > 0.3 && p[2] > bones.height * 1.2));
+      const ears = flecks(
+        snowed('fox_ears', (p) => p[0] > bones.head.atlas[0] + 0.02 && p[2] > bones.height * 1.2),
+      );
       expect(ears.ears.white).toBeGreaterThan(20);
       expect(ears.topline.white + ears.brush.white).toBe(0);
       const x = bones.tailRoot[0];

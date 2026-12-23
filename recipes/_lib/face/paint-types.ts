@@ -39,6 +39,8 @@ export interface PaintOptions {
   readonly hair?: Vec3;
   /** 0 young … 1 old: darker under the eyes, forehead lines, deeper folds beside the mouth. */
   readonly age?: number;
+  /** Blotches of a hide, 0 … 1 (spec.ts `Character.hide`). */
+  readonly hide?: number;
   readonly wear?: SkinWear;
   /** Seeded marks (moles, warts): a spot of `colour` × the skin under it, radius `r`. */
   readonly marks?: readonly { readonly at: Vec3; readonly r: number; readonly tone: number }[];

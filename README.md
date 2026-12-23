@@ -154,7 +154,7 @@ The gate of this repository also builds a recipe twice and compares the hashes.
 | `manifest.json` | pivots, sockets, emitters, clips, triangles, draw calls, QA result |
 | `hero.png`, `sheet.png` | the renders |
 
-The GLBs share the textures in `out/trim_sheet_*.png`, so copy the whole `out/` folder. For files that stand alone, build with `--sheet embed`.
+The GLBs share the textures in `out/trim_sheet_even_*.png`, so copy the whole `out/` folder. For files that stand alone, build with `--sheet embed`.
 
 In the engine, find parts by node name (`turret`, `door_left`), play the baked `run` clip, and read sockets and particle emitters from `extras.ts23d`. `bun run t3d init --engine godot` (or `unity`, `unreal`, `three`, `babylon`) sets up a game project with the right folders and an asset plan. ts23d ships no engine code; the [game project guide](docs/guides/game-project.md) covers each engine, and [`examples/game-starter`](https://github.com/developerz-ai/ts23d/tree/main/examples/game-starter), in the repository but not in the npm package, is a three.js page you can run.
 

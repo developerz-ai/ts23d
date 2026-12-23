@@ -31,6 +31,7 @@ import {
   UPPER_TIP,
   upperLobe,
 } from './fins.ts';
+import { scars } from './scars.ts';
 import { FL, T_TAIL, tOf, xOf, Z0 } from './shape.ts';
 import { eye, trunk } from './trunk.ts';
 
@@ -170,6 +171,7 @@ export const bluefin_tuna = defineAsset({
         skinTo(trunk(joints, lod), PLAN, spine, BLEND),
         skinTo(eye(1, lod), PLAN, head, 0.02),
         skinTo(eye(-1, lod), PLAN, head, 0.02),
+        ...scars(lod).map((m) => skinTo(m, PLAN, spine, BLEND)),
       ]),
     );
     part('fin_dorsal_1', dorsal1(lod), spine);

@@ -25,6 +25,9 @@ import { LEFT, MIDLINE } from './landmarks.ts';
 import { combedDown } from './sideburn.ts';
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+/** The parting sits on the head's left, this far out × the scale; hair leaves it sideways, then
+ *  sweeps back and down. */
+export const PARTING = 0.022;
 /** The card style for `cardHair`: roots on the sculpted hair `h`, falls round `collide` (the
  *  whole bust) and is cut to end above `floor` (what the bust stands on, z in the head's frame);
  *  null when the head is bald and beardless. */
@@ -58,9 +61,9 @@ export function faceCardStyle(
     : (): number => 1;
   const beardRoots: Field = (p) =>
     Math.min(Math.max(beardline(p), p[2] - (cheek[2] - 0.01 * s)), body(p) - 0.004 * s);
-  // The parting sits on the head's left; hair leaves it sideways, then sweeps back and down.
-  const part = 0.022 * s;
+  const part = PARTING * s;
   const long = st.cut === 'long';
+  const front0 = head.map(MIDLINE.glabella)[0] - 0.06 * s;
   const onBeard = (p: Vec3): boolean =>
     beardline(p) < 0.004 * s || body(p) < 0.006 * s || tache(p) < 0.004 * s;
   const face = belowTheFace(head);
@@ -183,7 +186,7 @@ export function faceCardStyle(
         name: 'hair_curtain',
         kind: 'hair',
         region: curtain,
-        density: 2600,
+        density: 5200,
         length: 0.1 * s,
         width: 0.022 * s,
         lift: 0.03,
@@ -244,6 +247,8 @@ export function faceCardStyle(
     // The lock style (D461): narrow clumped locks over the base layer's dark mass cards.
     locks: {},
     pointed: true,
+    // (Behind the front hairline, where no other lock covers the cap.)
+    ...(burn ? { bare: (p) => front0 - p[0] } : {}),
     ...(long ? { segments: 6 } : {}),
     // Hair off the scalp keeps to the head. A long lock can reach the throat, where only a beard
     // belongs, and down a bust's back the air under its foot; any lock can end up across the bare

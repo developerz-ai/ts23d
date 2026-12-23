@@ -1,105 +1,106 @@
 {
   "asset": "brown_bear",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A brown bear at once: hump, steep forehead, short deep muzzle, shaggy to the wrists. From above the rump still ends square.",
+      "reason": "From above the rump ends in a straight cut with two corners. Hump, steep forehead, short deep muzzle and shaggy coat make a brown bear at once from every other side.",
       "fixes": [
-        "round the buttocks from above"
+        "round the buttocks from above over the last 20 cm"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Broad head on a thick neck; the forelegs draw in over the wrist and the hind legs over the heel, where they were pillars.",
+      "reason": "Broad head on a thick neck, and legs that draw in over wrist and heel; the forearms are light for the animal's weight.",
       "fixes": [
-        "a little more weight in the forearms"
+        "a tenth more weight in the forearms"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Long brown locks run down over elbow and stifle into dark close hair with brown in it. In raking light smooth skin shows in patches on the shoulder and back; muzzle and feet are smooth.",
+      "score": 7.5,
+      "reason": "On the back the long locks lie in clumps of one direction, darker than the flank (raking_detail.png). The coat is dense and even now, without rows, bare bands or grey hide between the hairs, and reads as fur from the hero view and up close.",
       "fixes": [
-        "velvet on the bridge of the muzzle",
-        "a second guard layer over the shoulder"
+        "a second tone in the locks on the back"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Small eyes in dark fur, nose pad, five clawed toes. The near ear reads as a hood, thin at the rim, and the eye catches a grey highlight.",
+      "score": 6.5,
+      "reason": "The eye is still a grey bead with no life in it, and the near ear is a hollow, dark dish with a ragged rim (hero.png). The slit with its two shards on the withers is closed; nose pad and five clawed toes are good.",
       "fixes": [
-        "thick hair along the ear rim",
-        "a darker cornea reflection"
+        "a dark brown iris with one small catchlight",
+        "fill the ear with hair"
       ]
     },
     "wear": {
       "score": 6,
       "reason": "River mud on the paws and wet legs; the muzzle scars are hard to find.",
       "fixes": [
-        "clotted belly fringe"
+        "clotted belly fringe, a torn ear"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "LOD2 is shaggy all round now, belly and chest included, over a shaded underside. The legs are straight dark tubes on long flat feet, and a few locks on the back read as chips.",
+      "score": 6.3,
+      "reason": "The far head is a smooth ball with a pinhole for an eye and hardly a mouth, and the far legs shine like rubber boots (lods.png). LOD1 has its fur on the head now, but on the flank single tufts stand like thorns on bare skin. The shaggy outline holds at both.",
       "fixes": [
-        "a wrist and a heel at LOD2"
+        "an eye of 8 triangles and a darker mouth line at LOD2",
+        "the coat's matt strip on the far legs",
+        "lay the LOD1 tufts down along the flank"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 148k / 29.2k / 3.79k.",
+      "reason": "No QA findings at 141,978 / 29,418 / 3,863 triangles.",
       "fixes": [
         "LOD0 is close to its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "0bfa1177ddefb4fcd3c65877103b63de817de1c322ff0c7e43696b3918c463c1",
-    "sheet.png": "4809e3f367cd1ad08be4267a723857b43fc457716290f68c35173cf0340a0f75",
-    "raking.png": "a5b4a8f38927564e2edc787ed7ee8f3fa6f99f9c566d29a49efcb21dfa364adc",
-    "raking_detail.png": "6110fc4704045e9a4531c2b0a395b776a34d2a384d5aaa59bb3fd732d59b7a7b",
-    "lods.png": "ebc44303c487f1dc9e78c6debf0fe82a860ea225c0cbec0fb726edbb95aad8a5",
-    "silhouette.png": "6608975ae23c408d0ac5d4b05b60fc72875706d3e0f805836e18df7780ad3731",
-    "value.png": "d6877186aa8df957bad84312c27089d7266b027d669168885b5068b53c3985db",
-    "detail.png": "1e8a27e4bdf2234dd120a2ca7a4b057c17be570799163adbeb6afe0db9d096d3"
+    "hero.png": "e7775573e5bceeba01faf49f3726aabcc46034f8b82c10e0ad4c8c412f1b802b",
+    "sheet.png": "ef910e637ce43195b061af936165189d721001155e5925133deee05eef6a89e6",
+    "raking.png": "3f4ae447546189d544ff8e6670e4769269b0a2a414ccbfaa772aaf577eb11dec",
+    "raking_detail.png": "9f670305c379e568b1e16afc57170234b545cb3b42dc0cefc07fdbe64dcb7602",
+    "lods.png": "2b8d0cf34e96d57743211fc7d39e970b378c816a8fdfc311d62064e97b947e61",
+    "silhouette.png": "33f46685fd4f1c1badf6ecc08ffa9903c4bc5957431b5b527f2db2583b9aea5d",
+    "value.png": "e07126a0ae90e5d99ef5ff320e78607a04dabb92c30e0c31fb706c2eb01d679c",
+    "detail.png": "e221e80f3a909307d214ede406f1ccdf6cd40495c6388698cb136e82c116854d"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.912
+        "iou": 0.937
       },
       {
         "view": "side",
-        "iou": 0.945
+        "iou": 0.958
       },
       {
         "view": "3/4",
-        "iou": 0.923
+        "iou": 0.94
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        350,
+        352,
         245
       ],
-      "focalShare": 0.156,
-      "focalArea": 0.178,
+      "focalShare": 0.107,
+      "focalArea": 0.167,
       "top": [
         {
           "part": "fur",
-          "share": 0.81
+          "share": 0.876
         },
         {
           "part": "head_fur",
-          "share": 0.151
+          "share": 0.104
         },
         {
           "part": "body",
-          "share": 0.03
+          "share": 0.01
         }
       ],
       "declared": [
@@ -107,24 +108,24 @@
       ]
     },
     "rest": {
-      "share": 0.032,
-      "spread": 0.305,
+      "share": 0.021,
+      "spread": 0.291,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.205,
+      "rise": 0.188,
       "bands": [
-        0.207,
-        0.217,
-        0.214,
-        0.304,
-        0.369
+        0.211,
+        0.211,
+        0.209,
+        0.296,
+        0.356
       ]
     },
     "shape": {
-      "acuteShare": 0.195,
-      "straightShare": 0.416,
-      "taper": -0.545,
+      "acuteShare": 0.218,
+      "straightShare": 0.435,
+      "taper": -0.551,
       "shape": "friendly",
       "declared": "stable"
     }

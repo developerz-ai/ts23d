@@ -13,6 +13,7 @@ import {
   type MaterialPainter,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   normalize,
   scale,
   stripRect,
@@ -21,8 +22,10 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 
-/** Panels the strip holds along U before it repeats; one band of V is one panel tall. */
-const PANELS = 4;
+/** Panels the strip holds along U before it repeats, and one over the other up its band of V: with one to a
+ *  band the bars were three metres thick, twice the real posts, and the legs read as timber trusses. */
+export const PANELS = 8;
+const ROWS = 2;
 /** Bar half-widths in panel units: corner posts, joint horizontals, the cross. */
 const POST = 0.085;
 const RAIL = 0.07;
@@ -45,9 +48,9 @@ export function lattice(cu: number, cv: number, eu: number, ev: number): number 
 const paintLattice: MaterialPainter = (s) => {
   const rgba = new Uint8Array(s.w * s.h * 4);
   const eu = PANELS / s.w;
-  const ev = 1 / s.h;
+  const ev = ROWS / s.h;
   for (let y = 0; y < s.h; y++) {
-    const cv = (y + 0.5) / s.h;
+    const cv = (((y + 0.5) / s.h) * ROWS) % 1;
     for (let x = 0; x < s.w; x++) {
       const cu = (((x + 0.5) / s.w) * PANELS) % 1;
       const a = lattice(cu, cv, eu, ev);
@@ -65,7 +68,7 @@ export const FAR_LATTICE = defineMaterial({
   id: 'eiffel_far_lattice',
   kind: 'flat',
   scaleMetres: 1,
-  spanMetres: PANELS,
+  spanMetres: PANELS / ROWS,
   roughness: 0.55,
   paint: paintLattice,
   description:
@@ -82,13 +85,13 @@ const uvAt = (panels: number, fv: number): [number, number] => [
 
 /**
  * The open sides of a frustum from ring `lo` to ring `hi` (four corners each, any winding), each
- * face cut into bands about `panel` metres tall with a whole number of square-ish panels across;
+ * face cut into bands about `band` metres tall, of two rows of square-ish panels, a whole number across;
  * normals face out of the frustum. No caps: the decks close it where the tower has floors.
  */
 export function latticeFrustum(
   lo: readonly Vec3[],
   hi: readonly Vec3[],
-  panel: number,
+  band: number,
   color: Vec3,
 ): Mesh {
   const b = new MeshBuilder();
@@ -106,9 +109,9 @@ export function latticeFrustum(
       Vec3,
     ];
     const h = Math.abs((b0[2] ?? 0) - (a0[2] ?? 0));
-    const bands = Math.max(1, Math.round(h / panel));
+    const bands = Math.max(1, Math.round(h / band));
     const width = (dmath.norm(sub(a1, a0)) + dmath.norm(sub(b1, b0))) / 2;
-    const across = Math.max(1, Math.round(width / (h / bands)));
+    const across = Math.max(1, Math.round((width * ROWS) / (h / bands)));
     let n = normalize(cross(sub(a1, a0), sub(b0, a0)));
     const mid = scale(add(add(a0, a1), add(b0, b1)), 0.25);
     const flip = dot(n, sub(mid, c)) < 0;
@@ -124,5 +127,5 @@ export function latticeFrustum(
       else b.quad(i0, i1, i2, i3);
     }
   }
-  return b.build();
+  return mappedOnto(b.build(), FAR_LATTICE);
 }

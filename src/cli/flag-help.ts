@@ -20,7 +20,7 @@ export const FLAG_HELP = {
   ],
   '--sheet': [
     '<mode>',
-    'external (default): one shared trim_sheet_{albedo,normal,orm}.png in <out>/ (trim_sheet_owners.json records whose materials it holds; an asset that does not fit gets its own) · embed: textures inside each GLB · none: vertex colour only',
+    'external (default): one shared trim_sheet_even_{albedo,normal,orm}.png in <out>/ (trim_sheet_owners.json records whose materials it holds; an asset that does not fit gets its own) · embed: textures inside each GLB · none: vertex colour only',
   ],
   '--sheet-size': ['<n>', '512 (fastest while iterating) | 1024 | 2048 (default) | 4096 (finals)'],
   '--no-shot': ['', 'skip hero.png and sheet.png'],

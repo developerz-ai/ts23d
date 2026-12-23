@@ -3,7 +3,7 @@
 // from the nape passes through the neck and comes out over the throat. One such lock across bare
 // skin is what the eye goes to, so the finished cards are looked at, every vertex of them.
 
-import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
+import { dmath, type Field, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
 import type { FaceHead } from './head.ts';
 import { LEFT } from './landmarks.ts';
 
@@ -63,6 +63,41 @@ export function pointedRoots(cards: Mesh): Mesh {
         P[r * 3 + c] = mid + (b - mid) * share;
       }
     });
+  }
+  return { ...cards, positions: P };
+}
+
+/** How far a raised card's lowest vertex clears the skin, and each of the next few cards more, metres:
+ *  the built skin is coarser than its field, and cards at one height flicker through each other. */
+const CLEAR = 0.0012;
+const STEP = 0.0003;
+
+/** `cards` with those rooted where `bare` is ≤ 0 lifted out of the skin `field`. A card grows out from
+ *  3 mm under it, and its first straight step, two centimetres long, stays under: further back other
+ *  locks lie over that, behind the front hairline nothing does and the cap shows as a bald patch. */
+export function raisedRoots(cards: Mesh, field: Field, bare: Field): Mesh {
+  const P = Float32Array.from(cards.positions);
+  const at = (v: number): Vec3 => [P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0];
+  const h = 0.0005;
+  let k = 0;
+  for (const { first, end } of cardsOf(cards)) {
+    const clear = CLEAR + STEP * (k++ % 5);
+    if (bare(at(first)) > 0) continue;
+    for (let v = first; v < end; v++) {
+      const p = at(v);
+      const d = clear - field(p);
+      if (d <= 0) continue;
+      const n = [0, 1, 2].map((a) => {
+        const q = (s: number): Vec3 => [
+          p[0] + (a === 0 ? s : 0),
+          p[1] + (a === 1 ? s : 0),
+          p[2] + (a === 2 ? s : 0),
+        ];
+        return field(q(h)) - field(q(-h));
+      });
+      const l = dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0) || 1;
+      for (let a = 0; a < 3; a++) P[v * 3 + a] = (p[a] ?? 0) + ((n[a] ?? 0) / l) * d;
+    }
   }
   return { ...cards, positions: P };
 }

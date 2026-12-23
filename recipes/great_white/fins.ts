@@ -1,7 +1,7 @@
 // The white shark's big fins as true planforms: first dorsal, pectorals and the crescent caudal, one
 // plate from tip to tip whose two lobes ride their own bone chains. Dimensions come from anatomy and README.md.
 
-import { dmath, type Mesh, MeshBuilder, type Vec3 } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, MeshBuilder, mappedOf, type Vec3 } from '@developerz.ai/ts23d';
 import {
   add,
   cross,
@@ -182,7 +182,7 @@ function twoSided(above: Mesh, below: Mesh): Mesh {
     };
     b.tri(corner(v[0]), corner(v[1]), corner(v[2]));
   }
-  return b.build();
+  return { ...b.build(), ...mappedOf(above, below) };
 }
 
 export function pectoralFin(side: 1 | -1, lod: Lod): Mesh {

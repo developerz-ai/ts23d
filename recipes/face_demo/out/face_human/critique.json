@@ -1,69 +1,70 @@
 {
   "asset": "face_human",
   "reviewer": "agent",
-  "overall": 6.2,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Reads at once as a young man on the road: swept hair, a lean jaw, a wide rounded garment running in to the socle, no sawn-off arms. The shoulders are one even curve with no deltoid or collarbone under the cloth, so in TOP the body is a plain lens.",
+      "reason": "The garment runs in one even curve from the neck round to the socle, with no point of a shoulder under it, so the body is a lens. Swept hair, lean jaw and the open shirt read at once as a young man on the road.",
       "fixes": [
-        "let the point of the shoulder show under the tunic"
+        "let the point of the shoulder and the collarbone show under the tunic"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Head, neck and features sit right by eye and the bust now stands on the middle of its socle in SIDE and TOP. The neck is long over a low collar.",
+      "reason": "The features sit right by eye and the face would pass in a crowd scene; the neck is long above a low collar.",
       "fixes": [
         "lower the head 1 cm or raise the shoulders"
       ]
     },
     "materials": {
       "score": 6,
-      "reason": "Linen, wool, leather and brass separate, and the stitched leather binding sells the tunic. The wool's rib is too coarse and even close up and reads as corduroy, and the hair has a pale greasy sheen at grazing angles in raking.png.",
+      "reason": "The wool's rib is coarse and even up close and reads as corduroy, and over the left half of the forehead the hair is a smooth brown plate. Linen, wool, stitched leather and brass separate. The focal metric misses: the hair's edge pulls the eye.",
       "fixes": [
         "finer, less even wool rib",
-        "rougher hair card strip"
+        "flat locks from the hairline back over the whole crown"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "The eyes have a dark lash line and lashes now and no longer look like glass in clay; a laced slit, whipped binding and a bag strap are real pieces. Small dark slivers still lie between the locks on the crown. The front lock stands out square past the forehead.",
+      "reason": "The front lock ends square, like a cut brush, and dark slivers lie between the locks on the crown. Stubble, lash line, laced slit, whipped binding and bag strap are real pieces.",
       "fixes": [
-        "taper the front lock's tips",
-        "lay the crown's locks on the cap so they throw no shadow"
+        "taper the front locks to points and bend them down a little"
       ]
     },
     "wear": {
       "score": 5,
-      "reason": "Folds are darker in the valley and the socle is chipped, but the clothes of a traveller are nearly clean.",
+      "reason": "The clothes of a traveller are nearly clean; only the fold valleys darken and the socle is chipped.",
       "fixes": [
-        "mud and rubbed knees-and-elbows wear on the shoulder under the strap"
+        "mud on the hem, a rubbed shoulder under the strap, sweat at the collar"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The same garments at LOD2, and hair and sideburn are one tone; the cap still ends in a ledge over the temple.",
+      "score": 5.6,
+      "reason": "At LOD1 a smooth patch of cap still shows over the forehead, with kinked locks lying across it like bent wire (lods.png). Most of the crown is covered now, and eyes, lips and stubble hold. At LOD2 the brows are two thick, blurred blocks, and a pale plate with a hard edge sits on the temple.",
       "fixes": [
-        "bring the far cap down to the sideburn"
+        "flat locks over the last bare patch at LOD1, without a kink",
+        "halve the far brows' height and taper them",
+        "one tone for the far cap and temple"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "58.7k / 14.3k / 3.8k triangles in 4 draws, QA clean at every LOD.",
+      "score": 7.5,
+      "reason": "No QA findings at 59,412 / 16,074 / 3,843 triangles in 4 draws.",
       "fixes": [
-        "share the outfit strips with the other busts in one set"
+        "thin the LOD1 tunic and spend it on hair locks"
       ]
     }
   },
   "renders": {
-    "hero.png": "f5b15d915735065585f2e11a91c862cf99b15454374c5b5c27848ec95d9598d8",
-    "sheet.png": "9d1a508d049470976af28c9cfddaeae47d9c1f5d9bbfcccd6038f799b92402f1",
-    "raking.png": "cc0cb3afd52257c9015b4f74b9a5c8a8c0ad16737d08cea5d2fb7a1c3efded32",
-    "raking_detail.png": "4c84af2befb9a6c9665df6827c53ab9b451a73f07c252d1097806dc482179d4e",
-    "lods.png": "4e57766dfd488f3d82cce67d84681bd317f179438bb18141102fa91c27c023f0",
+    "hero.png": "9e3c42f8a6e4f0c6a5eaadad54348a5e20e486f370e225adb02e291f98c0b970",
+    "sheet.png": "0c0ff1180864d1c1d839a5eccbbb8ec4e4bfb70208e74693db0646b2120e81a0",
+    "raking.png": "2b3f91920f67cc4cfa6fc01f5a93a4ad207dd1825859220a8310899cbd2c3a6f",
+    "raking_detail.png": "d8078254bf8c49e73213d04727d8e9d264ef9cae295afccf74b50092c854bd8d",
+    "lods.png": "0819abf78f0c6f98941d26ec05516d07fa5ffe2fea24548c134591aa9922d424",
     "silhouette.png": "6fa4d36c43c81c4ab1f56f24a5d37a716f9390bbafc1d2be719bbdb678da6923",
-    "value.png": "32bf750c64cbaeb7ee0ac74f2a04bce1c0286e28a6a5276a0f7cb68a6979d21c",
-    "detail.png": "c205f0b89fb529eadfe464e03fe2e9a4191be561ef31c8005683b67bc2954aea"
+    "value.png": "65a490ac0773ed483ce9b4aa31f56226cfb7661b10f7015ef73812cf3b16c3b2",
+    "detail.png": "a168aa1c491cfb1450d6f962dbd6673f0dd764fec17455169bb73e11ee65c9e9"
   },
   "metrics": {
     "silhouette": [
@@ -83,23 +84,23 @@
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        319,
-        349
+        321,
+        350
       ],
-      "focalShare": 0.124,
-      "focalArea": 0.362,
+      "focalShare": 0.155,
+      "focalArea": 0.359,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.456
+          "share": 0.448
         },
         {
           "part": "clothes",
-          "share": 0.411
+          "share": 0.381
         },
         {
           "part": "skin",
-          "share": 0.124
+          "share": 0.155
         }
       ],
       "declared": [
@@ -107,24 +108,24 @@
       ]
     },
     "rest": {
-      "share": 0.642,
-      "spread": 0.622,
+      "share": 0.635,
+      "spread": 0.627,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.09,
+      "rise": 0.061,
       "bands": [
         0.287,
         0.413,
-        0.425,
-        0.447,
-        0.36
+        0.424,
+        0.443,
+        0.332
       ]
     },
     "shape": {
-      "acuteShare": 0.444,
-      "straightShare": 0.447,
-      "taper": 0.315,
+      "acuteShare": 0.389,
+      "straightShare": 0.441,
+      "taper": 0.313,
       "shape": "aggressive"
     }
   }

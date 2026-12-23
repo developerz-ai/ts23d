@@ -36,6 +36,9 @@ interface Shard {
 /** Least depth of any corner of a crystal's foot in the rock, m. */
 const SUNK = 0.05;
 
+/** Least height of a tip over the rock, m. */
+const SHOWN = 0.35;
+
 /** Shares of its width that a foot is tried at, until there is rock under every corner of it. */
 const NARROWER = [1, 0.7, 0.45, 0.25] as const;
 
@@ -53,7 +56,7 @@ export function clearOf(n: V, dir: V): V {
   );
 }
 
-function shard(b: MeshBuilder, rock: Crossing, plan: Shard, rng: Rng): void {
+function shard(into: MeshBuilder, rock: Crossing, plan: Shard, rng: Rng): void {
   const strip = stripRect(CRYSTAL);
   const x = norm(cross(plan.dir, Math.abs(plan.dir[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
   const y = cross(plan.dir, x);
@@ -65,8 +68,8 @@ function shard(b: MeshBuilder, rock: Crossing, plan: Shard, rng: Rng): void {
     r: plan.r * rng.range(0.86, 1.12),
     up: rng.range(0.62, 0.84),
   }));
-  // A far crystal's foot is stout enough to stand for the clump round it.
-  const stout = n === 3 ? 2.1 : 0.85;
+  // A far crystal has no shaft, only its foot and its tip: at the width of a near one's it was a thorn.
+  const stout = n === 3 ? 1.55 : 0.85;
   /** How deep each corner of a foot so wide lies, where there is rock over or under it. */
   const depths = (width: number): number[] =>
     rim.flatMap((e) => {
@@ -84,6 +87,10 @@ function shard(b: MeshBuilder, rock: Crossing, plan: Shard, rng: Rng): void {
   const point = (a: number, r: number, h: number): V =>
     along(along(along(s.foot, x, dmath.cos(a) * r), y, dmath.sin(a) * r), s.dir, h);
   const tip = point(turn + rng.range(0, 6.28), s.r * rng.range(0.1, 0.45), s.h);
+  // Of some only the tip comes out, a thorn on bare rock beside the bunch: those are left out. (Drawn all the
+  // same, elsewhere: the next one takes its numbers where it did.)
+  const clear = Math.min(...[plan.out, plan.dir].map((way) => -(rock(tip, way, 3)?.d ?? -3)));
+  const b = n > 3 && clear < SHOWN ? new MeshBuilder() : into;
   const face = (ps: readonly V[], hs: readonly number[], tone: number): void => {
     // A side's four corners do not lie in one plane, its rim runs aslant: each triangle has its own.
     for (let k = 1; k + 1 < ps.length; k++) {

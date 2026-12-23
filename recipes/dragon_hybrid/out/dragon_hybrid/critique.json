@@ -1,67 +1,72 @@
 {
   "asset": "dragon_hybrid",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Half-raised wings, swept horns and a long low tail give a clear drake from every view.",
+      "reason": "Four planted legs, half-raised wings with hooked fingers, swept horns and a long low tail read as a drake in every view of sheet.png.",
       "fixes": [
-        "spread the fingers of the wing a little further"
+        "spread the wing fingers a little further apart"
       ]
     },
     "proportions": {
-      "score": 8,
-      "reason": "Weight sits over four planted feet and the wings are large enough to believe.",
+      "score": 7.5,
+      "reason": "Deep chest, heavy thighs and wings big enough to carry it; the head is small for so thick a neck and looks borrowed from a slimmer animal (hero.png).",
       "fixes": [
-        "a larger head for the length of the neck"
+        "scale the head up by about 15 % and widen the jaw to meet the neck"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Violet-red scaled hide, pale belly plates, leather wings and bone horns separate (hero.png); tan patches on the thigh and forearm look peeled, not grown.",
+      "score": 6.5,
+      "reason": "Violet scales, ribbed belly plates, leather wings and bone horns separate well. In raking_detail.png the wing's bake shows: dark saw-teeth run along the inside of the arm bone, and square dark patches break the finger bones.",
       "fixes": [
-        "wetter eyes"
+        "bake the wing again with a wider margin so that bone and membrane do not bleed into each other",
+        "fill the dark patches on the finger bones",
+        "a wet highlight on the eye"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Spars, thumb claws, belly plates, crest and wrinkled leather; the head is small and soft at close range.",
+      "reason": "Scales, dorsal crest, belly plates, claws and creases in the membrane hold in hero.png; close up the muzzle is smooth and soft, with a drawn mouth line and no teeth.",
       "fixes": [
-        "a sharper brow and teeth"
+        "cut the mouth line as a real gap with a few teeth over the lip",
+        "sharper brow ridge and nostrils"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "The tape-pink scars are gone; the wing's rent is one rip, but its hem is evenly scalloped and a few loose specks hang at its top.",
+      "reason": "The rent in the near wing tells of a fight, but a stray hole and dark crumbs float above it, and the tan flakes on the forearm look like peeling paint, not a scar (hero.png).",
       "fixes": [
-        "clear the specks above the rip"
+        "remove the hole and the crumbs above the rent",
+        "turn the forearm flakes into a scar with raised edges"
       ]
     },
     "lod": {
       "score": 8,
-      "reason": "LOD2 keeps outline, rip and colour.",
+      "reason": "Outline, rent, horns and the big colour areas are the same in both halves of lods.png; only the claws and the snout get corners.",
       "fixes": [
-        "a smoother hem to the rip at LOD2"
+        "keep two more rings in the snout at LOD2"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 30.0k / 10.0k / 5.0k; the GLB is 12.2 MB.",
+      "reason": "No QA findings at 29,998 / 9,998 / 4,998 triangles; the bleeding wing bake is a defect the gates do not see, and the focal point falls on the body scales, not on the head.",
       "fixes": [
-        "smaller maps for the far mesh"
+        "repair the wing bake",
+        "raise the contrast of the head above that of the flank"
       ]
     }
   },
   "renders": {
-    "hero.png": "c0a92ef41267ec116efd28bf75352dde33f1ab7a665e6c413e433d215d5feacc",
-    "sheet.png": "5401729739d0e7de2bbe5b9a719726187763b85437021af1a0464ea2436752a7",
-    "raking.png": "81b736724c69e7e62d561e5696e92e6f4cdd5e91cf8a319d685757ac01a46a6d",
-    "raking_detail.png": "6a122e75c4b92c89faec5cd407cc2e6a1898396a440550bdb09af1de8e248b2e",
-    "lods.png": "3f917c5020920183bdca9d377444737890382b8f77ca8fd43d7f0b95195b36ae",
+    "hero.png": "1ec2262f25363c45cf4bc36a1320b023ad77abfd609e5d5a4bbfdfdeeb1e74a7",
+    "sheet.png": "6494cb2eb62f61babcc290de610f2f161977d2608122b2e693f27ebe3276d0f5",
+    "raking.png": "130e3daaf10aa4b106d265822300c03858ca6953aaf39de9296655357b9d2da4",
+    "raking_detail.png": "a13fb2cf8d4c16dc4860ffdc111ffcc61d7f077bf293c0b97373898b3dcac6c2",
+    "lods.png": "85fc7784f5cf26aeb9f28733f563c056c1b634ff44a1dd8106b4492d3ca3f82c",
     "silhouette.png": "9e9bfd479df8afa39c1df18925848c578595c5f330c9fd6d288e937ff260de61",
-    "value.png": "1a45c72619086715355cf1db6d43a4cbf3905d8a43f4f59423defa93e108d0c4",
-    "detail.png": "45fd679c2e2d2424e0fb791218735c8d9bade491bb9f9c1791ea1b62e380d765"
+    "value.png": "3764e7a0e9da1392f5b2d21099529a85d31134dcb711b44760538c16e2e45381",
+    "detail.png": "b55d8d1ee70404e1011c4caf52f6b74281877cb5a3c0be13f0a6ceced335e078"
   },
   "metrics": {
     "silhouette": [
@@ -106,7 +111,7 @@
       "bands": [
         0.327,
         0.238,
-        0.226,
+        0.225,
         0.23,
         0.269
       ]

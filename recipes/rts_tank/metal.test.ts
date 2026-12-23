@@ -70,6 +70,7 @@ describe('bare steel', () => {
 
   it('LOD0: the turret bolts and hull kit sit on the steel row in the steel tint', () => {
     expect(steelShare(part('turret_bolts'))).toBeGreaterThan(0.5);
-    expect(steelShare(part('hull_kit'))).toBeGreaterThan(0.1);
+    // Two thirds of the kit are steel; dust lies on all of it but this.
+    expect(steelShare(part('hull_kit'))).toBeGreaterThan(0.08);
   });
 });

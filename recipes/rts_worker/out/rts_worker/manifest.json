@@ -20,8 +20,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    8808,
-    2804,
+    9212,
+    2998,
     376
   ],
   "drawCalls": [
@@ -127,15 +127,20 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.2527,
-      "actual": 0.2527,
+      "target": 0.2314,
+      "actual": 0.2314,
       "eligible": "convex-edges",
       "area": 1.5658,
       "by": {
         "delver_team": {
           "target": 0.16,
           "actual": 0.16,
-          "area": 0.3564
+          "area": 0.1477
+        },
+        "delver_lid": {
+          "target": 0,
+          "actual": 0,
+          "area": 0.2087
         },
         "delver": {
           "target": 0.28,
@@ -145,15 +150,15 @@
       }
     },
     "scratches": {
-      "target": 0.2769,
-      "actual": 0.2769,
+      "target": 0.3779,
+      "actual": 0.3779,
       "eligible": "up-facing | side-facing ; touched",
-      "area": 0.3901,
+      "area": 0.2578,
       "by": {
         "delver_team": {
           "target": 0.08,
           "actual": 0.08,
-          "area": 0.2424
+          "area": 0.1101
         },
         "delver_kit": {
           "target": 0.6,
@@ -184,7 +189,7 @@
       "target": 0.3,
       "actual": 0.3,
       "eligible": "up-facing",
-      "area": 0.7688,
+      "area": 0.7732,
       "by": {
         "delver": {
           "target": 0.3,
@@ -194,7 +199,7 @@
         "delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.56
+          "area": 0.5644
         }
       }
     }

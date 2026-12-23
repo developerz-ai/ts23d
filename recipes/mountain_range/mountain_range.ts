@@ -13,6 +13,7 @@
 import {
   type BuildContext,
   defineFamily,
+  dmath,
   fbm,
   gradientNoise2,
   heightfield,
@@ -22,12 +23,13 @@ import {
 import { canopy } from '../_lib/terrain/canopy.ts';
 import { cragged } from '../_lib/terrain/crags.ts';
 import { conifers, drawnHeight, groundUV } from '../_lib/terrain/ground.ts';
-import { cellSize, coverAt } from '../_lib/terrain/maps.ts';
+import { cellSize, coverAt, ramp } from '../_lib/terrain/maps.ts';
 import { meander } from '../_lib/terrain/river.ts';
 import { riverShows } from '../_lib/terrain/river-shows.ts';
 import { cutBlock } from '../_lib/terrain/strata.ts';
 import { cutBed, type River, waterSurface } from '../_lib/terrain/water.ts';
 import { groundCover } from './cover.ts';
+import { farBeds } from './far-beds.ts';
 import {
   DATUM,
   type FieldParams,
@@ -61,6 +63,17 @@ interface Params extends FieldParams {
 
 /** Shift (m of altitude) applied to north-facing slopes: lower snow line in shade. */
 const NORTH_SHIFT = 220;
+/** The far woods leave the river's meadow open this far from the bank, m, and stand only where the near ones
+ * are closer than this share more: a canopy is solid, and spires let the grass between them be seen. */
+const MEADOW_STRIP = 22;
+const THIN = 0.15;
+
+/** How steeply the ground lies about a place, rise ÷ run, over the width of a far wood's crown. */
+export function steepness(ground: (x: number, y: number) => number, x: number, y: number): number {
+  const d = 30;
+  const [ex, ey] = [ground(x + d, y) - ground(x - d, y), ground(x, y + d) - ground(x, y - d)];
+  return dmath.hypot(ex, ey) / (2 * d);
+}
 /** Mesh cells per side, and the wall columns per contact, by LOD. */
 const CELLS = [240, 120, 32] as const;
 const STRIDE = [4, 4, 2] as const;
@@ -124,10 +137,13 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
     RECT,
   );
   const drawn = drawnHeight(surface, [cells, cells], grid.rect);
+  const shown =
+    ctx.lod === 2 ? farBeds(surface, { grid, geology: rock, ...cover, height, cells }) : surface;
   const off = sampler(grid, distance);
+  const wooded = sampler(grid, cover.forest);
   ctx.part(
     'terrain',
-    cutBlock(surface, [cells, cells], rock, {
+    cutBlock(shown, [cells, cells], rock, {
       stride: STRIDE[ctx.lod],
       far: ctx.lod === 2,
       dress: (m) => cragged(m, rng.fork('crags'), ctx.lod === 2),
@@ -140,8 +156,9 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
       ? canopy({
           grid,
           ground: drawn,
-          forest: sampler(grid, cover.forest),
-          banks: (x, y) => off(x, y) - river.width(x, y) / 2,
+          // As the ground is drawn: a mat over a wall stood on it as a green pyramid, rock through its top.
+          forest: (x, y) => wooded(x, y) - THIN - ramp(1.02, 1.15, steepness(drawn, x, y)),
+          banks: (x, y) => off(x, y) - river.width(x, y) / 2 - MEADOW_STRIP,
           triangles: 820,
           tall: [14, 42],
           color: CONIFER,

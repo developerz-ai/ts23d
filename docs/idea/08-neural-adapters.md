@@ -196,6 +196,8 @@ Facts from [landscape.md](../landscape.md). Check each licence yourself before s
 
 **Disclosure: ts23d works with [kubeez.com](https://kubeez.com) as a partner.** It is one hosted option for the `image` task; every other adapter works the same way, and nothing in ts23d requires it.
 
+**`rodinAdapter` was contributed by the Hyper3D Rodin team** ([#111](https://github.com/developerz-ai/ts23d/pull/111)). It is one hosted option for `mesh`. Its tests run offline; we have not made a live call with it.
+
 ```ts
 import { defineConfig, kubeezAdapter } from '@developerz.ai/ts23d';
 export const config = defineConfig({

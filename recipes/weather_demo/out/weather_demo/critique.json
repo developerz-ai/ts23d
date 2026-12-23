@@ -1,60 +1,121 @@
 {
   "asset": "weather_demo",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The weathered copies differ in outline: the door leaf sags, a crate board springs loose, the weathered drum now has a side dent (hero.png); the weathered block still matches the new one exactly.",
+      "reason": "The aged door stands open, one crate has a sprung board and one drum leans, so most pairs differ in outline. The two concrete blocks share one, and in the front view the pairs hide each other (sheet.png).",
       "fixes": [
-        "a spalled corner on the weathered block"
+        "a broken corner on the aged block",
+        "more room between front and back row"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Door 0.91 x 2.03 m, drum 0.572 x 0.851 m, crate 0.8 m, block 0.6 x 0.8 x 0.6 m per README; labels now readable.",
+      "reason": "Door, drum, crate and block have the sizes one knows, and each aged copy matches its new one.",
       "fixes": [
-        "labels centred under each item"
+        "a height mark beside the doors"
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "Painted steel door, pine crate, concrete with form-tie holes; the weathered drum lid now wears in patches of bare steel and rust round the rim and bungs (TOP) with no radial star, and the drums show rolled hoops with highlights. The new drum is still a very even blue.",
+      "score": 7.3,
+      "reason": "Calm, even green paint on the doors, front and back, blue enamel, pine and pitted concrete convince. The steel frames are plain grey bars (raking_detail.png).",
       "fixes": [
-        "slight gloss variation and edge highlights on the new drum paint"
+        "fine brush marks or chips on the steel frames"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Door with frame, hinges and handle, crate boards with metal corner irons, block anchors and tie holes, drum hoops and now bung caps on both lids; no nails on the crates.",
+      "reason": "Rolled hoops, bungs, corner irons, hinges, anchors and tie holes are modelled. The crate boards have no nails, and the block hides half of the door pair's WEATHERED label (hero.png).",
       "fixes": [
-        "nail heads on the crate boards"
+        "nail heads on the crate boards",
+        "move the door pair's label to where the hero sees it"
       ]
     },
     "wear": {
-      "score": 8,
-      "reason": "The weathered copies carry rust along the door bottom and hinge side, rust bleed and flaking on the drum, moss and stains on the block, bleached split boards on the crate; each tells a plausible history.",
+      "score": 7,
+      "reason": "Rust on door and block sits in soft, uneven patches under hinges and anchors now, without ladders or pointed tongues, and boards are bleached and lifted. On the drum rust and paint blur into each other like an airbrush picture (hero.png).",
       "fixes": [
-        "tie the door rust closer to the hinge bolts and bottom rail; a few streaks still run the full leaf"
+        "flaked edges between rust and paint on the drum",
+        "moss that starts from the ground line and thins upward"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the new/weathered differences on crate, drum and block; in the sheet FAR LOD2 the door rust is now a soft band along the bottom rather than hard triangles, but the streaks up the leaf and the block moss fade out.",
+      "score": 6.9,
+      "reason": "Rust at hinges, door foot and block stays on all levels now. At LOD1 it spreads over a hand's breadth beside the hinges, paler and wider than near; at LOD2 it is a narrow, redder band. There a clean corner edge cuts the block's moss, and the labels are gone (lods.png).",
       "fixes": [
-        "bake LOD2 weather colour per vertex from the LOD0 mask with a few more vertices on the door leaf"
+        "the same width and red of the hinge rust on all levels",
+        "paint the bevel at the block's corner with its two sides"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS: 20.3k / 6.5k / 1.5k tris, 1 / 1 / 1 draws.",
+      "reason": "No QA findings at 19,358 / 6,974 / 1,604 triangles for eight props and four slabs.",
       "fixes": [
-        "LOD2 at 1.5k is still high for eight box props"
+        "fewer triangles on the four new copies"
       ]
     }
   },
   "renders": {
-    "hero.png": "aa03b8bb0aaa7e5a17846331523629497b43b7d12c75fbd08fc167946463bfef",
-    "sheet.png": "dee5d98d315ac9b0bd8977ae59ed21f2840b901f1e22da64675c97b451bc1d3b"
+    "hero.png": "e2dd62b75f87423034b3712b92ad2f645beedcd0ed080a464664f83596bfc618",
+    "sheet.png": "2d38303ff0c0c0891021418f272792344c31370240d2c80e5031e719e260f7b9",
+    "raking.png": "899cc6562f91e4168b6fc4225ce5e3a049f24e345d350b72d7e713549f1cca50",
+    "raking_detail.png": "96d27339045c12e897a049f1012463fb00be2606b08c05ca060c41a02148d8b4",
+    "lods.png": "00a2b6832f1ca09a3e8725659f85b48937861ec4d3b0309b9862ab62276df86a",
+    "silhouette.png": "7a783836a4f2b883ba8dc911fcc528c3635cd69875a9292fbdd061b24542ff1a",
+    "value.png": "d2e1ba8e1819d7fbff4148e65d802322cd603eaebecb66b910c2ddbacc8cc162",
+    "detail.png": "bb25e7e067507070240741bb100608755eb08c134bbae634fdfcd796e65402e6"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.999
+      },
+      {
+        "view": "side",
+        "iou": 0.997
+      },
+      {
+        "view": "3/4",
+        "iou": 0.999
+      }
+    ],
+    "focal": {
+      "peakPart": "door_slab",
+      "peak": [
+        350,
+        261
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "door_slab",
+          "share": 0.236
+        },
+        {
+          "part": "block_slab",
+          "share": 0.174
+        },
+        {
+          "part": "block_old_block",
+          "share": 0.126
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.793,
+      "spread": 0.59,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.197,
+      "straightShare": 0.853,
+      "taper": 0.553,
+      "shape": "stable"
+    }
   }
 }

@@ -90,13 +90,13 @@ describe('engine layouts', () => {
     }
     expect(fix).toMatch(/--out inside the project/);
     expect(() => sheetInProject('/abs/models/wolf')).toThrow();
-    expect(sheetInProject('models/wolf')).toBe('models/trim_sheet_albedo.png');
+    expect(sheetInProject('models/wolf')).toBe('models/trim_sheet_even_albedo.png');
   });
 
   it('every engine: import folder inside the project, profile known, conventions linked', () => {
     for (const e of ENGINES) {
       const l = engineLayout(e);
-      expect(sheetInProject(`${l.out}/wolf`)).toBe(`${l.out}/trim_sheet_albedo.png`);
+      expect(sheetInProject(`${l.out}/wolf`)).toBe(`${l.out}/trim_sheet_even_albedo.png`);
       expect(PROFILES).toContain(l.profile);
       expect(l.docs.length).toBeGreaterThan(0);
       for (const d of l.docs) expect(d).toMatch(/^https:\/\//);

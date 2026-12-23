@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ t34** in 3D](https://developerz-ai.github.io/ts23d/t34/)<br>74.3k / 16.3k / 1.46k triangles | [![t34 beauty render](out/t34/hero.png)](out/t34/hero.png) | [![t34 contact sheet](out/t34/sheet.png)](out/t34/sheet.png) |
-| [**▶ t34_1941** in 3D](https://developerz-ai.github.io/ts23d/t34_1941/)<br>70.9k / 15.6k / 1.45k triangles | [![t34_1941 beauty render](out/t34_1941/hero.png)](out/t34_1941/hero.png) | [![t34_1941 contact sheet](out/t34_1941/sheet.png)](out/t34_1941/sheet.png) |
+| [**▶ t34** in 3D](https://developerz-ai.github.io/ts23d/t34/)<br>74.8k / 16.3k / 1.5k triangles | [![t34 beauty render](out/t34/hero.png)](out/t34/hero.png) | [![t34 contact sheet](out/t34/sheet.png)](out/t34/sheet.png) |
+| [**▶ t34_1941** in 3D](https://developerz-ai.github.io/ts23d/t34_1941/)<br>71.4k / 15.6k / 1.45k triangles | [![t34_1941 beauty render](out/t34_1941/hero.png)](out/t34_1941/hero.png) | [![t34_1941 contact sheet](out/t34_1941/sheet.png)](out/t34_1941/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

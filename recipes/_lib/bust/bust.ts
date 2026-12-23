@@ -50,6 +50,9 @@ export interface BustRecipe {
   readonly scalp?: readonly ScalpPaint[];
   /** Skin painter knobs: curvature stencil (wider on a ringing mesh field) and pore speckle. */
   readonly paint?: { readonly stencil?: number; readonly speckle?: number };
+  /** Lips without the wet strip, at LOD0 too: a triangle wears one strip, and where the lip meets a
+   *  beard or a crooked mouth's folds the wet ones light up as white threads. */
+  readonly dryLips?: boolean;
   readonly plinth: { readonly radius: number; readonly color: V };
   /** Cells per LOD: head, bust. */
   readonly cells: {
@@ -159,13 +162,19 @@ export function scalpOf(b: BustRecipe): Field | undefined {
 }
 
 /** The thin skin round the eyes (fine pores and lines) and the lips (wet) of a skull-stage head
- *  as the pore strips' masks (../face/skin-strip.ts, D511). */
-export function lidsAndLipsOf(b: BustRecipe): { readonly fine?: Field; readonly moist?: Field } {
+ *  as the pore strips' masks (../face/skin-strip.ts, D511). Wet at LOD0 only: a triangle wears one
+ *  strip, and at LOD1 it is a centimetre wide, so the wet light ended in a row of white teeth. */
+export function lidsAndLipsOf(
+  b: BustRecipe,
+  lod: number,
+): { readonly fine?: Field; readonly moist?: Field } {
   if (!b.skull) return {};
   const k = skullLandmarks(skullOf(b.skull, b.spec));
   return {
     fine: eyeZone({ eye: k.eye, r: k.eyeR }),
-    moist: lipZone({ sup: k.labraleSup, inf: k.labraleInf, corner: k.cheilion }),
+    ...(lod === 0 && !b.dryLips
+      ? { moist: lipZone({ sup: k.labraleSup, inf: k.labraleInf, corner: k.cheilion }) }
+      : {}),
   };
 }
 
@@ -448,7 +457,8 @@ export const HERO_CELL = { head: 2.2, bust: 1.5 } as const;
  *  it already, but the skull stage brings a neck and shoulders of its own, meshed whole under the
  *  clothes (D584). `covered`: the garments' solids (≤ 0 inside); a `bust` part left wholly
  *  inside them by that cut (a tall collar over the whole seam) is not built at all. `farHead`:
- *  a pass over LOD2's finished head mesh (far-ink.ts inks the mouth and brows into it, D615). */
+ *  a pass over LOD1's and LOD2's finished head mesh (far-ink.ts inks the mouth, and LOD1's upper lids
+ *  or LOD2's brows, into it, D615). */
 export function buildBust(
   ctx: BuildContext,
   b: BustRecipe,
@@ -501,7 +511,7 @@ export function buildBust(
           strip: {
             ...(oil ? { oil } : {}),
             ...(matte ? { matte } : {}),
-            ...lidsAndLipsOf(b),
+            ...lidsAndLipsOf(b, lod),
             // (Dithered per triangle: the far LOD's 2 cm triangles would patch it.)
             ...(lod < 2 ? complexionOf(b) : {}),
             ...(lod < 2 && b.stubble ? { stubble: stubbleEdge(b.stubble) } : {}),
@@ -509,10 +519,11 @@ export function buildBust(
         }
       : {}),
   };
+  const finished = (m: Mesh): Mesh => (lod > 0 && o.farHead ? o.farHead(m) : m);
   const meshes: Record<string, Mesh> =
     lod === 2
       ? {
-          head: (o.farHead ?? ((m: Mesh): Mesh => m))(
+          head: finished(
             skinMesh(edits, cell, {
               rng,
               ...look,
@@ -522,19 +533,21 @@ export function buildBust(
           ),
         }
       : {
-          head: skinMesh(edits, cell, {
-            rng,
-            ...look,
-            bumps: lod === 0 ? 0.0002 : 0,
-            ...(b.skull ? { detail: lod === 0 ? faceDetail(b) : farFaceDetail(b, lod) } : {}),
-            // (LOD1's 1 cm vertices average the paint over their faces, as LOD2's do, D552.)
-            ...(lod === 1 ? { far: true } : {}),
-            clip: (p) => -seam(p) - lap,
-            within: [
-              [l.back - 0.1, -0.3, l.mz - 0.5 * l.H],
-              [l.gx + 0.15, 0.3, l.crown + 0.1],
-            ],
-          }),
+          head: finished(
+            skinMesh(edits, cell, {
+              rng,
+              ...look,
+              bumps: lod === 0 ? 0.0002 : 0,
+              ...(b.skull ? { detail: lod === 0 ? faceDetail(b) : farFaceDetail(b, lod) } : {}),
+              // (LOD1's 1 cm vertices average the paint over their faces, as LOD2's do, D552.)
+              ...(lod === 1 ? { far: true } : {}),
+              clip: (p) => -seam(p) - lap,
+              within: [
+                [l.back - 0.1, -0.3, l.mz - 0.5 * l.H],
+                [l.gx + 0.15, 0.3, l.crown + 0.1],
+              ],
+            }),
+          ),
           bust: skinMesh(edits, bustCell, {
             rng,
             ...look,

@@ -1,71 +1,71 @@
 {
   "asset": "roadster_v10",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Long bonnet, short tail, twin roll hoops and raked screen read at once (sheet SIDE, silhouette.png, IoU PASS). Nothing hangs under the sill any more: the carpet panels that showed below the floor in FRONT and SIDE are gone.",
+      "reason": "Long bonnet, short tail, two roll hoops and a raked screen read at once from every side (sheet.png).",
       "fixes": [
-        "a lower, tighter tail: from SIDE the rear overhang is one tall block"
+        "a lower, tighter tail"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "4.5 x 1.94 m body on 634/696 mm tyres sits right on its wheels; the tail is deep for the class and the windscreen looks tall over so low a cowl.",
+      "reason": "The body sits right on its wheels. The tail is one tall block from the side, and the screen stands high over so low a body (sheet.png SIDE).",
       "fixes": [
-        "drop the rear deck line 3-4 cm behind the hoops",
-        "lower the screen's top rail 2-3 cm"
+        "lower the rear deck by 3 to 4 cm behind the hoops",
+        "lower the top rail of the screen by 2 to 3 cm"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Clearcoat red, perforated heat shield, brushed hoops and rubber separate well in hero.png. The road spatter on the nose and sill breaks into hard-edged grey flakes that read as chipped filler, and the closed glass is one flat dark sheet.",
+      "score": 7.3,
+      "reason": "Clearcoat red, perforated heat shield, brushed hoops and rubber separate well, and no pale flakes break the paint any more. The closed glass is still a flat, dark sheet (hero.png).",
       "fixes": [
-        "road_film: soft-edged spatter instead of polygon flakes on nose and sill",
-        "windscreen: a lighter tint so dash and seats show through"
+        "a lighter tint, so that dash and seats show through the screen"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Vents with real depth, shut lines, brake discs and calipers behind open spokes, exhaust strapping (raking.png). The headlamp interiors and the plain rear lamp blocks are simple up close.",
+      "reason": "Vents with real depth, shut lines, discs behind open spokes and laced exhaust shields hold up close. The rear lamp is a flat, glowing square without lens, frame or bulb, and a dent shows in the reflection over the rear wheel (raking_detail.png).",
       "fixes": [
-        "rear lamps: a lens with inner structure instead of one lit rectangle"
+        "a rear lamp with a dark frame, two chambers and ribs",
+        "even out the bump in the rear wing above the wheel"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Used-car dirt sits behind the wheels where it belongs, but its flakes have cut edges and one size, so it looks printed.",
+      "score": 7,
+      "reason": "Over the rear wheel the film of dust ends in a row of fine, even saw teeth (raking_detail.png). Road dirt is small drops of several sizes, thicker behind the wheels and along the lower lip, as on a car that was driven.",
       "fixes": [
-        "vary the spatter from fine mist to drops and fade its edge"
+        "let the dust fade without following the edges of the panel's triangles",
+        "a thin haze over the sills under the drops"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The far wheels now read: a standing tyre, dark gaps and five bright blades (lods.png). The far body still shows black wedges at the front-wing and door shut lines, a ragged grey edge along the bonnet, and a lamp strip brighter than the near lamp.",
+      "score": 6.3,
+      "reason": "At LOD1 the number plate shows a black tear instead of its letters, a black wedge stands beside the headlamp, and red shows through the black lower edge of the tail in flecks (lods.png, close-up from behind). At LOD2 the lamp strips are brighter than the near ones with a torn grey edge. The wedges along the shut lines are closed, and shape, wheels, hoops and colour hold.",
       "fixes": [
-        "LOD2 body: close the shut-line wedges at the wing, door and bonnet edges",
-        "dim the LOD2 lamp strip to the near lamp's mean"
+        "a blank grey plate or the real letters at LOD1",
+        "the near lamp's mean colour and a clean edge on the far lamp"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 155k / 24.6k / 3.2k triangles and 24 / 24 / 18 draws with a stated budget reason; LOD2 is still twice the sports-car band.",
+      "reason": "No QA findings at 157,604 / 24,956 / 3,166 triangles; LOD2 is about twice the band for a sports car.",
       "fixes": [
-        "LOD2 toward 1.5k: merge the static panels into one skin",
-        "fewer draws at LOD2: one per steering knuckle is not needed there"
+        "join the still panels of LOD2 into one skin"
       ]
     }
   },
   "renders": {
-    "hero.png": "409deaf3292b02c26db825e9281990073f89994791d1ced4e68991ccc6619bcf",
-    "sheet.png": "c87f5ac1a23c3ef621497be6bcd75f5c5213eb47f71775cf4b8fed80e8465773",
-    "raking.png": "e6ba7fb6ed84100832ce7e8cbbd2a4ec5f98a075ef8970f383c805317985d2bf",
-    "raking_detail.png": "543f8892f82c34673aca85b44f4265b2566ee68540e09597ca4266a8ab61ae46",
-    "lods.png": "a3267aa3f3f1649ec2996ba1503d12071a8203f7c4b847a70953538221c5c758",
-    "silhouette.png": "6b942365e98e8ed7b39301df2db1f697536224e38ee99a18372c6465ab88e40a",
-    "value.png": "2488d1be8af8d0ce7270d9fcd83317444e1edb58b8d94c0ef4ea7c60ca7b48dc",
-    "detail.png": "8d0d4b6c7d5b832133cfe283f6d461d98861331323ff9fcc7e7ac5902e0af81f"
+    "hero.png": "ec96f2b5cd2777d3fb5fac6ca2817592eee19861c2528c1e858094cf12603d2b",
+    "sheet.png": "3cbce86b77b991ec689111614f46ec896298e1966cc355d19907e204587a94fd",
+    "raking.png": "ac4f3ff1f8e887e77227ce72264c74df21043f81f807ea1ae5460bbe8b8a7cfc",
+    "raking_detail.png": "3969cd00c0116304f5ba26da855e81da2347d430e0f852113db7dfb69450a76a",
+    "lods.png": "7ff88e85a0e461a40af75600e2fbd5ca0b65cc8ab54a321d7b87b441befea753",
+    "silhouette.png": "21e5632f8bed7554c04072164401e9f44fe21a194db96e5a794cfb5e067d59ea",
+    "value.png": "0a29b5ec068320c418e6b74d7c3d8019ea42cf4f95fc47a36c21a39fa39d2a49",
+    "detail.png": "280f7086cdf6b350fad303dc854069cf4d04f24b96b5217a5ec22d05e19e23c2"
   },
   "metrics": {
     "silhouette": [
@@ -75,7 +75,7 @@
       },
       {
         "view": "side",
-        "iou": 0.97
+        "iou": 0.978
       },
       {
         "view": "3/4",
@@ -86,34 +86,34 @@
       "peakPart": "windscreen",
       "peak": [
         435,
-        98
+        99
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "windscreen",
-          "share": 0.364
+          "share": 0.361
         },
         {
           "part": "windscreen_frame",
-          "share": 0.233
+          "share": 0.234
         },
         {
-          "part": "roll_hoops",
+          "part": "headlamp_lenses",
           "share": 0.05
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.664,
-      "spread": 0.721,
+      "share": 0.661,
+      "spread": 0.72,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.061,
-      "straightShare": 0.638,
+      "straightShare": 0.631,
       "taper": 0.303,
       "shape": "stable"
     }

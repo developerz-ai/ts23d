@@ -66,38 +66,52 @@ function mottle(p: Vec3, far = false): Vec3 {
 
 const SCAR = hex('#ead2c4');
 
-/** The mantle flank toward the hero camera, where two healed slashes run (a moray's teeth). */
+/** A cut across `x` half-widths: 1 down its middle, 0 beyond its puckered edge. */
+const cut = (x: number): number => dmath.exp(-x * x);
+
+/** Scar tissue over skin: pale down the middle, and dark where the skin has drawn up to it. */
+const healed = (c: Vec3, k: number): Vec3 =>
+  lerp(
+    lerp(c, INK, 0.75 * smooth(Math.min(1, k * 4)) * (1 - smooth(Math.min(1, k * 1.5)))),
+    SCAR,
+    smooth(Math.max(0, Math.min(1, (k - 0.3) / 0.45))) * 0.9,
+  );
+
+/** The mantle flank toward the hero camera, where a moray tore it: healed long since. */
 const SCAR_SIDE: Vec3 = [0.19, -0.97, 0.15];
 
 /**
- * Healed scars, 0..1: two parallel diagonal slashes on the mantle's camera-side flank, and a
+ * Healed scars, 0..1: a ragged patch and a small one on the mantle's camera-side flank, and a
  * ragged pale band across the aboral face of two arms (a crab's claw). Pale, slightly puckered.
  */
 export function scarAt(q: Q): number {
   if (q.chain === 'mantle') {
     const face = q.n[0] * SCAR_SIDE[0] + q.n[1] * SCAR_SIDE[1] + q.n[2] * SCAR_SIDE[2];
-    const patch = Math.max(0, Math.min(1, (face - 0.15) / 0.25));
-    const w = q.n[2] - 0.15;
-    const slash = (k: number): number =>
-      dmath.exp(-dmath.pow((q.u - 0.42 - k - 0.5 * w) / 0.04, 2));
-    return patch * Math.max(slash(0), 0.8 * slash(0.12));
+    // A torn patch and a small one below it, their edges drawn by noise in space. (Slashes along the
+    // skin's own rings were narrower than two of them, and came out as rows of white dashes.)
+    const ragged =
+      1.1 * (noise3(scaled(q.p, 34, 2.2)) - 0.5) + 0.35 * (noise3(scaled(q.p, 75, 9.1)) - 0.5);
+    const tear = (u: number, long: number, wide: number): number =>
+      1 - dmath.hypot((q.u - u) / long, Math.max(0, 1 - face) / wide) + ragged;
+    const k = Math.max(tear(0.47, 0.085, 0.11), tear(0.66, 0.045, 0.06));
+    return smooth(Math.max(0, Math.min(1, k / 0.8))) * 0.62;
   }
-  if (q.chain === 'arm_1' || q.chain === 'arm_4') {
+  if (q.chain === 'arm_5' || q.chain === 'arm_6') {
     const aboral = Math.max(0, dmath.cos(q.angle));
-    const at = q.chain === 'arm_1' ? 0.34 : 0.27;
+    const at = q.chain === 'arm_5' ? 0.34 : 0.4;
     const ragged = 0.012 * dmath.sin(q.angle * 5 + q.u * 40);
-    return Math.sqrt(aboral) * dmath.exp(-dmath.pow((q.u - at + ragged) / 0.02, 2));
+    return Math.sqrt(aboral) * cut((q.u - at + ragged) / 0.014);
   }
   return 0;
 }
 
 export const mantleTint: Tint = (q) => {
-  // Far, the slashes are one pale patch: fainter, for a corner of the coarse skin is wider than a cut.
+  // Far, the patch is fainter: a corner of the coarse skin is wider than its edge.
   if (q.lod === 2) return lerp(mottle(q.p, true), SCAR, scarAt(q) * 0.7);
   const c = mottle(q.p);
   // Warts in skin colour with only a slight lift, not pale studs.
   const warty = lerp(c, SAND, Math.max(0, warts(q.p, 62, 0.62) - 0.2) * 0.3);
-  return lerp(warty, SCAR, scarAt(q) * 0.95);
+  return healed(warty, scarAt(q));
 };
 
 /** A papilla takes the skin colour under it, a touch darker (its wet crown already catches the
@@ -139,7 +153,7 @@ export const armRelief: Relief = (q) => {
   const wart = warts(q.p, 95, 0.6) * 0.0036;
   // No folds in the fillets round the crown, where the arms blend into the head and the web.
   const clear = smooth(Math.min(1, Math.max(0, (q.u - 0.06) / 0.1)));
-  return (folds * clear + rings + wart) * (1 - q.u * 0.75) * aboral - 0.0015 * scarAt(q);
+  return (folds * clear + rings + wart) * (1 - q.u * 0.75) * aboral - 0.002 * scarAt(q);
 };
 
 /** Thin tips let light through: pale, rosy, translucent-looking toward the end of every arm. */
@@ -154,7 +168,7 @@ export const armTint: Tint = (q, base) => {
   const c = lerp(under, top, smooth(Math.min(1, aboral * 1.5)));
   // Toward the tips a little paler only, so the one regrowing arm's pale bud stands out.
   const tipped = lerp(c, TIP, smooth(Math.min(1, Math.max(0, (q.u - 0.8) / 0.2))) * 0.35);
-  const scarred = q.lod === 2 ? tipped : lerp(tipped, SCAR, scarAt(q) * 0.8);
+  const scarred = q.lod === 2 ? tipped : healed(tipped, scarAt(q));
   return lerp(scarred, base, 0.04);
 };
 

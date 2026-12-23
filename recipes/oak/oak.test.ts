@@ -4,12 +4,16 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type CompiledAsset,
+  DEFAULT_SHEET,
   defineAsset,
+  dmath,
   type Mesh,
+  sheetFor,
   sweep,
   tree,
   treeReal,
 } from '@developerz.ai/ts23d';
+import { paintedRegions, regionsSampled } from '@developerz.ai/ts23d/material';
 import { compiled, silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { crownCover } from '../_lib/trees/cover.ts';
@@ -34,7 +38,52 @@ const mesh = (c: CompiledAsset | undefined, name: string): Mesh => {
   return m;
 };
 
+/** How broad the leaves of a crown are, m: twice the leaf area its cards show over the outline of its
+ * leaves, where they end at the sky and where one lies over another of a different green. */
+function leafWidth(c: CompiledAsset | undefined): number {
+  const SIZE = 2048;
+  /** A step of green (of 255) between two texels that no single leaf has. */
+  const STEP = 14;
+  const leaves = mesh(c, 'leaves');
+  if (!c) throw new Error('nothing compiled');
+  const shown = { ...c, parts: c.parts.filter((p) => p.name === 'leaves') };
+  const sheet = sheetFor(shown, { ...DEFAULT_SHEET, size: SIZE });
+  const { albedo } = paintedRegions(sheet, regionsSampled(shown));
+  const [us, vs] = [0, 1].map((k) => Array.from(leaves.uvs).filter((_, i) => i % 2 === k));
+  const [x0, x1, y0, y1] = [us, vs].flatMap((a = []) =>
+    [Math.min(...a), Math.max(...a)].map((v) => Math.round(v * SIZE)),
+  ) as [number, number, number, number];
+  const leaf = (x: number, y: number): boolean =>
+    x >= x0 && x < x1 && y >= y0 && y < y1 && (albedo[(y * SIZE + x) * 4 + 3] ?? 0) > 127;
+  const green = (x: number, y: number): number => albedo[(y * SIZE + x) * 4 + 1] ?? 0;
+  let [area, outline] = [0, 0];
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      if (!leaf(x, y)) continue;
+      area++;
+      for (const [i, j] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const)
+        if (!leaf(x + i, y + j) || Math.abs(green(x + i, y + j) - green(x, y)) > STEP) outline++;
+    }
+  // A card's first two corners lie side by side, across the painting.
+  const at = (v: number, k: number): number => leaves.positions[v * 3 + k] ?? 0;
+  const wide = Math.sqrt(
+    [0, 1, 2].reduce((s, k) => s + (at(1, k) - at(0, k)) * (at(1, k) - at(0, k)), 0),
+  );
+  return ((2 * area) / outline) * (wide / (x1 - x0));
+}
+
 describe('oak crown', () => {
+  it('LOD2 shows leaves, not metre-long blades: their outline is as fine as a crown needs', () => {
+    // Failure first: the birch twig's sixty leaves on a card of six metres, each 70 cm long.
+    expect(leafWidth(lods[0])).toBeLessThan(0.04);
+    expect(leafWidth(lods[2])).toBeLessThan(0.1);
+  }, 60_000);
+
   it("the kind's oak fails: most of its crown shows too few leaves to cover it", () => {
     expect(crownCover(compiled(kindOak, 0))).toBeLessThan(0.5);
   }, 60_000);
@@ -105,5 +154,41 @@ describe('oak turf', () => {
   // A row painted at 2 m gave it 16 texels a metre: a blurred green disc.
   it('is painted with over 25 texels a metre', () => {
     expect(texelsPerMetre(mesh(lods[0], 'ground'))).toBeGreaterThan(25);
+  });
+});
+
+describe('what a hundred and fifty years did to the oak', () => {
+  const stands = (m: Mesh): number[] =>
+    Array.from({ length: m.positions.length / 3 }, (_, v) =>
+      dmath.hypot(m.positions[v * 3] ?? 0, m.positions[v * 3 + 1] ?? 0),
+    );
+  it('a dead limb stands out of the bole under the crown, snapped, and is gone far off', () => {
+    for (const lod of [0, 1] as const) {
+      const out = stands(mesh(lods[lod], 'snag'));
+      // Rooted inside the bole.
+      expect(Math.min(...out)).toBeLessThan(0.4);
+      expect(Math.max(...out)).toBeWithin(2.6, 4.2);
+    }
+    expect(lods[2]?.parts.some((p) => p.name === 'snag')).toBe(false);
+  });
+
+  it('a sawn limb has healed on the bark, all of it: above the piece the roots are, too', () => {
+    const { positions } = mesh(lods[0], 'roots');
+    // Its middle, towards the hero's lens, 1.95 m up: bare wood stands on the bole's own radius.
+    const near = Array.from({ length: positions.length / 3 }, (_, v) => [
+      positions[v * 3] ?? 0,
+      positions[v * 3 + 1] ?? 0,
+      positions[v * 3 + 2] ?? 0,
+    ]).filter(([, , z = 0]) => z > 2 && z < 2.4);
+    expect(near.length).toBeGreaterThan(20);
+    for (const [x = 0, y = 0] of near) expect(dmath.hypot(x, y)).toBeWithin(0.58, 0.8);
+  });
+
+  it('grass and twigs lie on the turf, not beside it', () => {
+    const ground = mesh(lods[0], 'ground');
+    const reach = Math.max(
+      ...stands({ ...ground, positions: ground.positions.filter((_, i) => i < 3 * 200) }),
+    );
+    expect(Math.max(...stands(ground))).toBeLessThan(reach + 0.4);
   });
 });

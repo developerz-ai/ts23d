@@ -155,5 +155,11 @@ export const FOX_WILD: Wild = {
   cardLift: 1.1,
   // A velvet of short cards over the face: the planes read as fur, not as painted plastic.
   groom: (info, lod) =>
-    faceFur(info, lod, { density: 16000, length: [0.007, 0.018], width: 0.0035, grizzle: 0.26 }),
+    faceFur(info, lod, {
+      density: 16000,
+      length: [0.007, 0.018],
+      width: 0.0035,
+      grizzle: 0.26,
+      mid: 0.5,
+    }),
 };

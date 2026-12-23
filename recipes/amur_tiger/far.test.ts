@@ -2,15 +2,20 @@
 // first far coat carried fat wedges on the flank and nothing below the elbow or behind the croup.)
 
 import { describe, expect, it } from 'bun:test';
-import { dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { legAxis, sections } from '../_lib/creature/coat-fixtures.ts';
+import { dmath, type Mesh, triBvh, type Vec3, worldMeshes } from '@developerz.ai/ts23d';
+import { compiled } from '@developerz.ai/ts23d/testing';
+import { cardsPer, faceCover, legAxis, sections } from '../_lib/creature/coat-fixtures.ts';
+import { v3 } from '../_lib/creature/curve.ts';
+import { farIris } from '../_lib/creature/face-fixtures.ts';
 import { lodDrift } from '../_lib/creature/lod-drift.ts';
+import { rayHit } from '../_lib/finish/field.ts';
 import { amur_tiger } from './amur_tiger.ts';
-import { bodyField } from './body.ts';
+import { bodyField, hideMesh } from './body.ts';
 import { bodyPaint } from './coat.ts';
 import { legsLowpoly } from './far-legs.ts';
 import { DOWN } from './far-stripes.ts';
 import { legBands } from './leg-stripes.ts';
+import { C } from './palette.ts';
 import { SK } from './skeleton.ts';
 import { farStripeLines, tailCoord } from './stripes.ts';
 import { TAIL_PIVOT, tailMesh } from './tail.ts';
@@ -115,5 +120,59 @@ describe('the far tiger beside the near one', () => {
         expect(depth).toBeLessThan(1.2);
       });
     }
+  });
+});
+
+describe('its face from afar', () => {
+  it(
+    'has a yellow eye at LOD2 (a dark knob before), and fur on LOD1’s head (an eighth before)',
+    () => {
+      expect(farIris(amur_tiger, C.iris)).toBeGreaterThan(20);
+      expect(faceCover(amur_tiger, 1)).toBeGreaterThan(0.35);
+    },
+    SLOW,
+  );
+});
+
+describe('its build and coat', () => {
+  it(
+    'the thigh is filled up to the buttock (at 0.45 m it ended 14 cm before it)',
+    () => {
+      const hide = new Map(worldMeshes(compiled(amur_tiger, 0).parts)).get('body');
+      const back = (z: number): number =>
+        (hide && rayHit(hide, [-1.4, 0.11, z], [1, 0, 0])?.[0]) ?? 0;
+      expect(back(0.45)).toBeLessThan(-0.76);
+      expect(back(0.45) - back(0.6)).toBeLessThan(0.07);
+    },
+    SLOW,
+  );
+
+  it(
+    'the coat is narrow cards, twice as many (3,460 a m² before, paper triangles on a hide)',
+    () => {
+      const flank = (p: Vec3): boolean =>
+        p[0] > -0.4 && p[0] < 0.55 && p[2] > 0.55 && p[2] < 0.9 && Math.abs(p[1]) > 0.02;
+      expect(cardsPer(amur_tiger, flank)).toBeGreaterThan(5500);
+    },
+    SLOW,
+  );
+
+  it('a far foreleg goes into the trunk by 0.52 m (at 0.54 an open box edge stood on the shoulder)', () => {
+    const trunk = triBvh(hideMesh(2));
+    const legs = legsLowpoly((_, c) => c, bodyField(2));
+    const at = (i: number): Vec3 =>
+      [0, 1, 2].map((k) => legs.positions[(legs.indices[i] ?? 0) * 3 + k] ?? 0) as unknown as Vec3;
+    let top = 0;
+    // Each side sampled all over: its corners lie in the trunk where its middle does not.
+    for (let t = 0; t < legs.indices.length; t += 3) {
+      const [a, b, c] = [at(t), at(t + 1), at(t + 2)];
+      for (let i = 0; a[0] > 0 && i <= 10; i++)
+        for (let j = 0; i + j <= 10; j++) {
+          const p = v3.lerp(v3.lerp(a, b, i / 10), c, j / 10);
+          if (p[2] > top && trunk.winding(p) < 0.5 && trunk.distance(p) > 0.004) top = p[2];
+        }
+    }
+    expect(top).toBeGreaterThan(SK.fore.elbow[2]);
+    expect(top).toBeLessThan(0.525);
   });
 });

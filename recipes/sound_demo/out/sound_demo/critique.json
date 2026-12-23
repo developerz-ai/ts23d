@@ -1,110 +1,118 @@
 {
   "asset": "sound_demo",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Door in a frame, a bell between a yoke with a cross-tie, a crate and a V10 on a deck: every exhibit reads in FRONT and the hero.",
+      "reason": "Door, bell in its yoke, crate and engine stand apart on the deck and read from the front. In the hero the door is close to the bell and almost touches it.",
       "fixes": [
-        "let the clapper hang a few cm below the bell lip so it reads in FRONT"
+        "10 cm more space between door and bell stand"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Deck 1.2 x 3.4 m; the 0.6 x 1.6 m door is small beside a 0.8 m crate and an engine at full size.",
+      "score": 7.7,
+      "reason": "The door is 2 m tall now and right for a grown person, with crate, bell and engine in scale beside it (sheet.png FRONT).",
       "fixes": [
-        "a 2 m door leaf, or a note that it is a cabinet door"
+        "a bell stand a little taller than the crate's double height"
       ]
     },
     "materials": {
-      "score": 7.5,
-      "reason": "The deck is 24 silvered pine boards, each its own tone with grain along it and dark gaps between (hero.png, raking_detail.png); green paint, bronze and brass separate well. The yoke is flat dark grey.",
+      "score": 7,
+      "reason": "Silvered deck boards, green paint, pine and bronze with verdigris are easy to tell apart, and neither iron nor crate shows black dashes any more. The engine's grey and red are flat like plastic (hero.png).",
       "fixes": [
-        "satin steel response with edge highlights on the yoke"
+        "cast grain on the block and a satin sheen on the covers"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Nailed planks, door mouldings and lock plate hold up close; the engine is a pile of smooth blocks without manifolds, belts or plug leads that read in the hero.",
+      "score": 7.2,
+      "reason": "The engine is dressed: bolts and a cap on the cover, belt and pulleys in front. Raised door fields, nails, bell straps and crate bolts hold up close.",
       "fixes": [
-        "intake and exhaust manifolds and a belt drive on the V10"
+        "leads from the cover to the block",
+        "a keyhole and a threshold on the door"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "An oil stain spreads under the engine across the boards, the lock plate is worn; the crate and yoke are clean.",
+      "reason": "Dust climbs unevenly up the foot of the door, the paint is chipped round the handle, mud marks the lower crate, green runs down the bell and oil stains the deck (hero.png, raking_detail.png). The chips at the handle are four tiny squares.",
       "fixes": [
-        "scuffed crate corners and rust at the yoke feet"
+        "a few larger chips with a ragged outline at the handle"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps all four exhibits and every plank, but the door panels turn near black, a pop against the green near model.",
+      "reason": "Door with its brass handle, bell, crate and engine hold on all three levels. LOD2 loses belt, pulleys and exhausts, and the crate's boards (lods.png).",
       "fixes": [
-        "door panels in the green of LOD0 at LOD2"
+        "the big pulley as one disc",
+        "dark lines for the crate's boards"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA PASS, 7,990 / 2.66k / 786 triangles, 5 / 5 / 5 draws, audio emitters exported; LOD0 is ten triangles under its budget of 8,000.",
+      "score": 8,
+      "reason": "No QA findings at 7,822 / 2,990 / 846 triangles, spread over the deck and the four exhibits.",
       "fixes": [
-        "nail heads as hexagons to win back headroom"
+        "move triangles from the nail heads to the engine"
       ]
     }
   },
   "renders": {
-    "hero.png": "d979781a330290045974d0bbfee0cd2f1b5851a045cd419dec19198ab8fa3068",
-    "sheet.png": "b1efc0fba79cb9a8f99841b00feffcc5f329587fd30af9d85dcbbaf6ad15103c"
+    "hero.png": "45ab543c67993368bd73737296886c7cd7c5f4c86fff474834b54006b2a1c2c1",
+    "sheet.png": "dfb08ab0fd3e8c094cc0ce41ff4f811ae39cc4cc52042a57e37ea5dac5469bde",
+    "raking.png": "3499d849a16a3dbe6e31aca476f6c3095da35c7698038b8013921d6f992ab3ad",
+    "raking_detail.png": "d2d7c618488277f16407e3ee52a790524405c978cf211812ab0f5879d00587ec",
+    "lods.png": "0482ca2042a0af437c0e4090c61302877978f5cd8dd47d6539511f90d2137b1c",
+    "silhouette.png": "960cffe8271d06618560e2cc44d065f0a17c9854db5b654b0626f1bca7a240f1",
+    "value.png": "35e5aa9c8a653901fa990953da5a7e82b4366e3bbb182ced1dca865fc44efc9a",
+    "detail.png": "e4215fdc59d2891f25381d99f488add0491d192234fa4295e554664a1e9d0b6e"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.994
+        "iou": 0.991
       },
       {
         "view": "side",
-        "iou": 0.996
+        "iou": 0.997
       },
       {
         "view": "3/4",
-        "iou": 0.996
+        "iou": 0.994
       }
     ],
     "focal": {
-      "peakPart": "crate",
+      "peakPart": "deck",
       "peak": [
-        508,
-        176
+        388,
+        337
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "deck",
-          "share": 0.708
-        },
-        {
-          "part": "crate",
-          "share": 0.138
+          "share": 0.807
         },
         {
           "part": "engine_block",
-          "share": 0.112
+          "share": 0.094
+        },
+        {
+          "part": "crate",
+          "share": 0.067
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.529,
-      "spread": 0.77,
+      "share": 0.559,
+      "spread": 0.765,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.039,
-      "straightShare": 0.828,
-      "taper": 0.724,
+      "acuteShare": 0.067,
+      "straightShare": 0.803,
+      "taper": 0.703,
       "shape": "stable"
     }
   }

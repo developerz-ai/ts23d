@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_resource** in 3D](https://developerz-ai.github.io/ts23d/rts_resource/)<br>4.85k / 1.45k / 300 triangles | [![rts_resource beauty render](out/rts_resource/hero.png)](out/rts_resource/hero.png) | [![rts_resource contact sheet](out/rts_resource/sheet.png)](out/rts_resource/sheet.png) |
-| [**▶ rts_resource_depleted** in 3D](https://developerz-ai.github.io/ts23d/rts_resource_depleted/)<br>4.71k / 1.45k / 299 triangles | [![rts_resource_depleted beauty render](out/rts_resource_depleted/hero.png)](out/rts_resource_depleted/hero.png) | [![rts_resource_depleted contact sheet](out/rts_resource_depleted/sheet.png)](out/rts_resource_depleted/sheet.png) |
+| [**▶ rts_resource** in 3D](https://developerz-ai.github.io/ts23d/rts_resource/)<br>4.79k / 1.47k / 300 triangles | [![rts_resource beauty render](out/rts_resource/hero.png)](out/rts_resource/hero.png) | [![rts_resource contact sheet](out/rts_resource/sheet.png)](out/rts_resource/sheet.png) |
+| [**▶ rts_resource_depleted** in 3D](https://developerz-ai.github.io/ts23d/rts_resource_depleted/)<br>4.73k / 1.47k / 299 triangles | [![rts_resource_depleted beauty render](out/rts_resource_depleted/hero.png)](out/rts_resource_depleted/hero.png) | [![rts_resource_depleted contact sheet](out/rts_resource_depleted/sheet.png)](out/rts_resource_depleted/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -15,18 +15,19 @@ a **basalt outcrop** split into flat fracture faces, broken up through a **heave
 pale salt tilted outward where the rock came through, dark cracks between them. Four clusters of **amber
 sunstone crystals** grow out of those cracks (`crystals.ts`): six uneven sides with flat faces, a pointed
 crown whose facets do not meet in one tidy point, a dark, contact-shaded foot sunk in the rock, smaller
-needles crowding round the leader's root, all leaning out from one centre. Their depth is painted in
+needles crowding round the leader's root, all leaning out from one centre. Every root goes down near the
+leader's depth, behind split rock or slab, so none of its sawn ends is in sight (tested). Their depth is painted in
 (`../_lib/surface/crystal.ts`): veils, healed fractures and growth lines on opaque, near-mirror faces. A
 glass surface was tried and is a colourless ghost wherever nothing refracts. They glow weakly (0.14; 0.08
 harvested), so the facets still shade: a strong glow flattened them into yellow cards. A
 **team claim stake** (pennant + flat chevron plaque) shows who mines it.
 
-`rts_resource_depleted` is the same seeded rock harvested: the main cluster snapped at half its height, the
-others and every needle sheared to stubs, each with a splintered, stepped break (never a flat sawn disc; tested).
-The core stands 22 cm lower, with rubble where the crystals stood and spoil heaped on the worked side. At LOD0 the salt is a layer of its own on each slab (`crust.ts`; farther off the slabs' tops are painted in its colour): 6–7 cm thick, thin at the edge and
+`rts_resource_depleted` is the same seeded rock harvested: the main cluster snapped at a quarter of its height
+(1.47 m; tested), the others and every needle sheared to stubs, each with a splintered, stepped break (never a flat sawn disc; tested).
+The core stands 13 cm lower, with rubble where the crystals stood and spoil heaped on the worked side. At LOD0 the salt is a layer of its own on each slab (`crust.ts`; farther off each slab wears a picture of a broken crust on its dark basalt, `crust-far.ts`: tops in salt from edge to edge were pale petals; tested): 6–7 cm thick, thin at the edge and
 swollen behind it, snapped back in long breaks and short ones (8–38 cm; tested) so that the basalt shows,
-half of them in two. Even bites in a flat sheet looked like torn paper. Its grain is white bloom over silt with a buckled ridge here and
-there (`strips.ts`): outlined plates read as crazy paving. The basalt has gas holes; 57 texels to a
+half of them in two. Even bites in a flat sheet looked like torn paper. Its grain is white bloom over silt
+(`strips.ts`): outlined plates read as crazy paving, and a buckled ridge, back every 45 cm up a slab, as a bird on each. The basalt has gas holes; 57 texels to a
 metre (8 before: a row of concrete drawn out over each slab; tested). Blocks and crystals are convex solids cut by planes (`../_lib/rts/facets.ts`), so edges stay
 sharp at every LOD at a fifth of the triangles of an SDF; LOD2's spoil is low, broad blocks, not one
 upright slab (tested), and the far rock keeps the near one's mean value within 15 % (tested). The far core
@@ -36,8 +37,8 @@ upright slab (tested), and the far rock keeps the near one's mean value within 1
 ## Specs
 | Dimension | Value (m) | Source |
 |---|---|---|
-| envelope (full) | 5.14 × 4.04 × 3.50 | original design, as built |
-| envelope (depleted) | 5.14 × 4.25 × 2.72 | original design, as built (spoil heap widens it) |
+| envelope (full) | 5.14 × 4.04 × 3.51 | original design, as built |
+| envelope (depleted) | 5.14 × 4.13 × 2.72 | original design, as built (spoil heap widens it) |
 
 ## Photos (by view)
 Original design — rock forms from [`docs/playbooks/nature/rocks.md`](../../docs/playbooks/nature/rocks.md).

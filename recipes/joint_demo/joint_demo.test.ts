@@ -15,7 +15,8 @@ import { ALL_LODS, assertQaPass, compiled } from '@developerz.ai/ts23d/testing';
 import { boardsAt, texelAcross } from '../_lib/wood/grain.ts';
 import { joint_demo, jointDemo } from './joint_demo.ts';
 import { X } from './links.ts';
-import { PLATES, WINDOW } from './stand.ts';
+import { CAN, oilRing, SPAN } from './oak.ts';
+import { CUT_FROM, JOINTS, PLATES, WINDOW, X0, X1 } from './stand.ts';
 
 const issues = (asset: ReturnType<typeof jointDemo>) => {
   const c = compile(asset);
@@ -53,6 +54,28 @@ describe('joint_demo', () => {
     expect(boardsAt(slab, 0.06)).toHaveLength(1);
     const base = compiled(joint_demo, 0).parts.find((p) => p.name === 'stand_base')?.mesh;
     expect(base && boardsAt(base, 0.06)).toHaveLength(3);
+  });
+
+  it('has the ring of an oil can on the middle board, whole, and on no other', () => {
+    // Failure first: dirt in the board joints, and a bench nobody had stood anything on.
+    expect(oilRing(CAN.x + CAN.r - 0.001, CAN.y)).toBeGreaterThan(0.3);
+    expect(oilRing(CAN.x, CAN.y)).toBeLessThan(0.15);
+    expect(oilRing(CAN.x + 0.03, CAN.y)).toBe(0);
+    const shows = CUT_FROM.map(([along, across], i) => {
+      const wide = (JOINTS[i + 1] ?? 0) - (JOINTS[i] ?? 0);
+      let seen = 0;
+      let all = 0;
+      for (let a = 0; a < 360; a += 5) {
+        const t = (a * Math.PI) / 180;
+        const [x, y] = [CAN.x + CAN.r * dmath.cos(t), CAN.y + CAN.r * dmath.sin(t)];
+        all++;
+        // The plank repeats: a board that runs past its end goes on at its start.
+        const on = (((x - along) % SPAN) + SPAN) % SPAN;
+        if (on < X1 - X0 && y > across && y < across + wide) seen++;
+      }
+      return seen / all;
+    });
+    expect(shows).toEqual([0, 1, 0]);
   });
 
   it('shows the grain of its boards at arm’s length: 2.5 mm a texel at most, and end grain on the ends', () => {

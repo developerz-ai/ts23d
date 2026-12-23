@@ -1,34 +1,36 @@
 {
   "asset": "import_demo",
   "reviewer": "agent",
-  "overall": 5.8,
+  "overall": 6.5,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A classical bust: a cloak drawn across the chest and pinned on one shoulder, running in to the socle.",
+      "reason": "The skull is a smooth cap in outline, without one lock standing off it. The cloak drawn across the chest and pinned on one shoulder makes a classical bust.",
       "fixes": [
-        "a longer fall of cloak at the back"
+        "a longer fall of cloak at the back; a short fringe of cards"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "The scan's head sits on shoulders that fit it, and the neckband follows the neck all round.",
+      "reason": "The scan's head sits on shoulders that fit it and the neckband follows the neck. He looks straight ahead like a passport photo.",
       "fixes": [
         "turn the head 5 degrees off the front"
       ]
     },
     "materials": {
       "score": 5.5,
-      "reason": "Brown wool, blue wool, linen and brass separate. The hair comes down in front of the ears now, but it is paint on the scan: streaks with no edge, and the skin beside it is chalky.",
+      "reason": "The hair is brown paint in soft waves on a bald scan, with a sawtooth edge on forehead and nape, and the skin is chalky and grey beside the other faces. Brown wool, blue wool, linen and brass separate.",
       "fixes": [
-        "a thin card fringe over the hairline"
+        "hair cards as on face_human over the painted cap",
+        "warm the scan's albedo by a tenth and redden cheeks, ears and lips"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Folds run across the chest from the pin, the edges are stitched, and the lids have lashes. The brows are soft smears of the scan's albedo.",
+      "reason": "Jagged, dark steps lie in the folds of the cloak on the chest, where a soft shadow should be (hero.png). The brows have single hairs over the scan's smear now; the edges are stitched and the lids have lashes.",
       "fixes": [
-        "brow hairs, as the other busts have"
+        "smooth the fold shadow over neighbouring corners",
+        "sink the outer end of the brow, where its hairs fork"
       ]
     },
     "wear": {
@@ -39,29 +41,30 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "The far face has a crisp hairline, open eyes and coloured lips; the brows are short stubs and the lips stand open like a beak from the side.",
+      "score": 6.5,
+      "reason": "The far lips stand open like a beak, the brows are two short bars, and a pale line runs across the forehead under the hair (lods.png). LOD1 is all but the near head, the best LOD1 of the faces.",
       "fixes": [
-        "run the far brows out to the temple"
+        "run the far brows out to the temple and close the lips",
+        "blend the hair's edge into the forehead at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "37.7k / 11.3k / 1.5k, 3 draws, QA clean at every LOD.",
+      "reason": "No QA findings at 37,906 / 11,187 / 1,487 triangles, 3 draws.",
       "fixes": [
         "bake the scan's pores and drop 3k at LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "e41a0da4db257c26e79ff0d984daed1a38e66c82048612f8733c1706362871a8",
-    "sheet.png": "dee6ba4536edf413e09c6a624426699b7880675c56382800f7ef5fef3ab51dd2",
-    "raking.png": "6a8335262602082415fdf8ba3d3866ed820f98c8eac9bd9a631d2ff7c90c922e",
-    "raking_detail.png": "6e3ab4424e99200c12183984241f8c28999b8976c22f74e1ac11bf3e67993f70",
-    "lods.png": "936301290fcbd898fc4b3319fefc199e143631b16ae8ea31b6ef63b1930aed3c",
+    "hero.png": "aa20a57a12f6f8594e7a6049ce364663ee8fb2d7c390eaccc250c6077c77e044",
+    "sheet.png": "ac53b5575473ac370831db9aa0baeccd9f337894fffb012db4fe249a83c1fc49",
+    "raking.png": "20d254db50ab533573d33006560e3fa7c3e5fb917ee37fdb026b8edc8206a76b",
+    "raking_detail.png": "c648548aa9f212c2159a29f7a981945463d66a25fda554e8c90ea051c15c8d20",
+    "lods.png": "70123a8f172cb526ee633727a968d65ab9e9ce6f1c647e2992be4f916855ed87",
     "silhouette.png": "ec21f973a0c47602a92b6632da5f7c5e596c15b4a25d6ba76d74c2e9b33670cc",
-    "value.png": "67e724ca63b2e5289ea92fd5c165ef80fb736c0e119e31bc87a800fd50b24271",
-    "detail.png": "a5f12a602da82d5a3e12d2551f5dc2332d55e24f1cb966759ba24376ecb9e64a"
+    "value.png": "157d5fe83efcdf14242e5f62187c78a2ef7bd308aa2cb51687ba390b3908e882",
+    "detail.png": "ee9b9fbbbc86e19f312d42f7395ffcaa884cfa6bf0c26b08a399e92b3aca99ce"
   },
   "metrics": {
     "silhouette": [
@@ -89,22 +92,22 @@
       "top": [
         {
           "part": "clothes",
-          "share": 0.612
+          "share": 0.613
         },
         {
           "part": "collar",
-          "share": 0.28
+          "share": 0.279
         },
         {
           "part": "head",
-          "share": 0.09
+          "share": 0.089
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.618,
-      "spread": 0.611,
+      "share": 0.616,
+      "spread": 0.609,
       "min": 0.25
     },
     "shape": {

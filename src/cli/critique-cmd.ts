@@ -106,10 +106,11 @@ export function critiqueImages(
   const lods = ([0, 1, 2] as Lod[]).map((lod) => compileOnce(asset, { lod }));
   const lod0 = lods[0] ?? compileOnce(asset);
   const lod2 = lods[2] ?? lod0;
+  const lod1 = lods[1] ?? lod0;
   const o = look ? { ...options, sheet: sheetOf(look, lod0) } : options;
-  // Images that draw the far LOD need a sheet painted for it too: a far LOD may map a material
+  // Images that draw a farther LOD need a sheet painted for it too: it may map a material
   // LOD0 does not (a bust's far hair cards), which a LOD0-only sheet refuses (D528).
-  const both = look ? { ...options, sheet: sheetOf(look, [lod0, lod2]) } : options;
+  const both = look ? { ...options, sheet: sheetOf(look, [lod0, lod1, lod2]) } : options;
   const images = new Map<string, Uint8Array>();
   const hero = renderBeauty(lod0, o);
   images.set('hero.png', encodePng(hero.width, hero.height, hero.rgba));
@@ -125,7 +126,7 @@ export function critiqueImages(
   const k = Math.min(1, (o.width ?? 1600) / 800);
   images.set(
     'lods.png',
-    lodStrip([lod0, lod2], {
+    lodStrip([lod0, lod1, lod2], {
       ...both,
       width: Math.max(16, Math.round(800 * k)),
       height: Math.max(16, Math.round(600 * k)),

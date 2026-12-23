@@ -83,7 +83,7 @@ describe('toGlb sheet embedding', () => {
       '../tex/trim_sheet_orm.png',
     ]);
     expect(ext.byteLength - plain.byteLength).toBeLessThan(2000);
-    expect(sheetFileName('orm')).toBe('trim_sheet_orm.png');
+    expect(sheetFileName('orm')).toBe('trim_sheet_even_orm.png');
   });
 
   it('encodes each sheet once and reuses the PNGs', () => {

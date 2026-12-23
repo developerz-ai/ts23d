@@ -5,9 +5,9 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.3k / 3.99k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
-| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.4k / 3.92k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
-| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.87k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
+| [**▶ mountain_range** in 3D](https://developerz-ai.github.io/ts23d/mountain_range/)<br>136k / 38.3k / 3.92k triangles | [![mountain_range beauty render](out/mountain_range/hero.png)](out/mountain_range/hero.png) | [![mountain_range contact sheet](out/mountain_range/sheet.png)](out/mountain_range/sheet.png) |
+| [**▶ mountain_range_b** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_b/)<br>137k / 38.4k / 3.93k triangles | [![mountain_range_b beauty render](out/mountain_range_b/hero.png)](out/mountain_range_b/hero.png) | [![mountain_range_b contact sheet](out/mountain_range_b/sheet.png)](out/mountain_range_b/sheet.png) |
+| [**▶ mountain_range_c** in 3D](https://developerz-ai.github.io/ts23d/mountain_range_c/)<br>136k / 38.2k / 3.79k triangles | [![mountain_range_c beauty render](out/mountain_range_c/hero.png)](out/mountain_range_c/hero.png) | [![mountain_range_c contact sheet](out/mountain_range_c/sheet.png)](out/mountain_range_c/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -49,10 +49,10 @@ Grindelwald valleys (U-shaped glacial troughs), the Zillertal Alps, Dolomites sc
 
 ## Parts the engine needs
 `terrain` (heightfield and four cut sides, open underneath), `forest` (conifer impostors: 3-sided spires,
-5 200 / 2 200; at LOD2 a continuous canopy, `../_lib/terrain/canopy.ts`, up to 820
-triangles: bumpy crowns over a dark skirt, open at its foot and buried in the terrain, its edge where the woods end; tested. Separate far trees were
-dots on bare ground, then loose dark triangles as large as a ridge; it keeps off the river by twice the height
-of its edge, or it closed over 25 to 52 % of the water) and `river` (water, level from bank to bank): all static, one draw call. LOD by
+5 200 / 2 200; at LOD2 a continuous canopy, `../_lib/terrain/canopy.ts`, on no ground as meshed steeper than 48° (one mat climbed a wall as a pyramid), up to 820
+triangles: bumpy crowns whose edge, rounded where the woods end, slopes down into the terrain and is open at its foot; tested. Separate far trees were
+dots on bare ground, then loose dark triangles as large as a ridge; with an upright edge cut along its lattice a wood was a slab; it keeps off the river by twice the height
+of its edge, or it closed over 25 to 52 % of the water; it leaves 22 m more of meadow along the bank and stands only where the near trees are dense, or it lay on 24 to 55 % of the open meadow beside the river; tested) and `river` (water, level from bank to bank): all static, one draw call. LOD by
 grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside the terrain band).
 
 ## How it is made
@@ -72,8 +72,11 @@ grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
 - **Crags** (`../_lib/terrain/crags.ts`, every LOD): steep bare rock carries its own strip of broken faces, laid on the
   face itself; the ground material lies in plan and was drawn out down every cliff.
 - **Cut sides** (`../_lib/terrain/strata.ts`): each unit is its own strip of wall between two contact
-  lines, textured at true scale, with soil on top and gravel in the trough. (One strata texture
-  stretched over the whole wall read as varnished wood.)
+  lines, textured at true scale, with soil on top and gravel in the trough. Joints break one bed at a
+  time, and nothing in the paint is taller than it is wide but for them (tested on the painted sheet). Beds are 8 to 30 m thick, thin between thick,
+  square-edged over undercut partings, with blocks fallen out of their edges (tested: round and unbroken they were stacked logs). (One
+  strata texture stretched over the whole wall read as varnished wood; at true scale it still did, while
+  its cracks closed into knots over a grain of upright fibres.)
 - **River** (`../_lib/terrain/water.ts`): a meandering line, a bed cut into the ground for it, and a
   surface level across. The `riverShows` check fails the build when more than 1 % of the open water's area
   lies under the ground as meshed at that LOD, measured by cutting the ground's triangles out of the water's (the old ribbon: 29 % of tile a at LOD0, 91 % at LOD2), or when
@@ -81,6 +84,10 @@ grid density: 240 / 120 / 32 cells (≈ 137 k / 38 k / 3.9 k triangles, inside t
   each looked at every 2 m.
 - **Cover** (`cover.ts`, `snow.ts`): each vertex carries the mean colour of the ground it stands for.
   Snow is thresholded after averaging, so far snowfields keep their edge instead of fading to grey.
+  It is white in the sun and blue in hollows, on shaded slopes and behind drifts (tested: it was one white).
+- **Far beds** (`far-beds.ts`, LOD2): the bed one knows the rock by, some 40 m thick, crops out narrower than a far
+  cell. The vertices beside it are moved onto it in plan and take its colour, so it runs on as a line; averaged,
+  the red and brown beds were gone (tested; no triangle more).
 
 ## Open questions
 - Summits stand 100–180 m below the usual range for such a valley, and the snowlines are lowered to

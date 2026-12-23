@@ -692,10 +692,18 @@ export const rts_tank = defineAsset({
           ),
       },
       {
-        // Team plates (wear slot): chips to bare steel round their edges and salt dust on top,
-        // which keep their own colour in every livery while the red recolours.
+        // Team plates (wear slot): small chips to bare steel crowding their edges, which keep their
+        // own colour in every livery while the red recolours. No dust: it lay in the middle of the
+        // roof in flat patches with cut edges.
         painted: true,
-        wear: { ...teamWearOf('brinehound_team', 67, [0.18, 1.2, 0]), ground: 0 },
+        wear: {
+          ...teamWearOf('brinehound_team', 67, [0.125, 1.2, 0], {
+            chips: 0.2,
+            dust: 0,
+            read: 'close',
+          }),
+          ground: 0,
+        },
         pick: (n) => lod < 2 && /^(deck_panel|turret_roof)$/.test(n),
       },
     ]);

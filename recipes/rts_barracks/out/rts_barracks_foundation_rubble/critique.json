@@ -1,67 +1,68 @@
 {
   "asset": "rts_barracks_foundation_rubble",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.9,
   "scores": {
     "silhouette": {
       "score": 6.5,
-      "reason": "Heaps along the lost walls, a leaning torn banner, and a pallet and baulks propped against the tower footing; low, and best read from above.",
+      "reason": "Heaps along the lost walls, a leaning torn banner and a pallet against the tower footing: low, and best read from above.",
       "fixes": [
-        "keep one course of wall standing at a corner"
+        "leave one corner of the wall standing a few courses high"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Same slab and footings as the site it was; the banner leans believably.",
+      "reason": "Same slab and footings as the site it was, and the banner leans in a way one believes.",
       "fixes": [
-        "a wall stub to show the storey height"
+        "a stub of wall that shows the height of the storey"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Split stones, char and dusty tarps separate and the ruin lies on a worn sheet of earth, dark by the wall and pale at a crumbling rim; the pale ash fan on the floor is flat.",
+      "reason": "Split stones, charred beams and dusty red cloth separate on the worn earth. The pale ash on the floor is a flat fan (hero.png).",
       "fixes": [
-        "break the ash fan with grit"
+        "break up the ash with grit and darker spots"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Stones lie in heaps along the walls that fell, with chips round them (sheet TOP); the middle holds beams and torn tarps only.",
+      "reason": "Stones lie in heaps along the walls that fell, with chips round them. On the round footings the broken stones are a row of even little gables, like a crown (raking_detail.png), and the middle of the floor is almost empty.",
       "fixes": [
+        "uneven heights and gaps in the broken ring of stones",
         "scattered tools and a crushed barrow"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Burnt first course, blown ash and torn team cloth tell of a raid.",
+      "reason": "Burnt beams, blown ash and torn team cloth tell of a raid.",
       "fixes": [
         "scorch rings where the pallets burnt"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps slab, blocks, rim and banner; heaps thin out to single boxes and the front steps disappear.",
+      "score": 6.5,
+      "reason": "The far ruin has its front steps back and keeps slab, beams, rim and banner. The heaps turn into smooth mounds with a few boxes in them (lods.png).",
       "fixes": [
-        "keep the steps at LOD2"
+        "hard-edged blocks along the top of the far mounds"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 11.5k / 2.23k / 708, well inside the band.",
+      "reason": "No QA findings at 11,467 / 2,202 / 724 triangles.",
       "fixes": [
-        "room for a denser LOD2"
+        "use the free part of the band for a denser LOD1"
       ]
     }
   },
   "renders": {
-    "hero.png": "5083faed9e3938ff718c0be3e1ad34071bda20dc0a6deb2c61d6ef029d1f2474",
-    "sheet.png": "79d14de37df09112cc874a5357af7867bbb7d28d8985d0a840bcdddd14f046b0",
-    "raking.png": "80476a3f4bee634d4f4cd208fa9fd59f8de2c83848fcac86645324948bce5272",
-    "raking_detail.png": "4c33f67fe8b681442f7ec37de2c552290d622f0ebc2bff341a29836bb7dec7ae",
-    "lods.png": "4bff16f211d5682fc2ff5d409e1367ff6921fa5c54b0f62370c21d466ed7e2a0",
+    "hero.png": "61e9e3b6bc4e82c1da3b5f2fa287b7d2254245cf5a14cbb2555e8849f72d3d79",
+    "sheet.png": "51bf14c4d4af1fd072804ca5fc3f18f8baba6524a2d9257584527afc5b689d58",
+    "raking.png": "ebd5f98e174b7bb3a120c0c4ded6eec8cb246fa0333d516814a3d47b1d3b3c5a",
+    "raking_detail.png": "b2903d4d059d0ef496fd50b6c252bb5f46422201548a92cb970f163e7a01c797",
+    "lods.png": "056ee51a3b4c79d00deb1aa7117d77215348f20dee7e8e13578c3b5b92167731",
     "silhouette.png": "918056ad5d96380e61aede20e185de783c693ac6a5d840c8dd5aa7bd168b5eb6",
-    "value.png": "d94004793bd6be8f1ff878f42aaa0643a5442b8e4975f8dfa6fdb192b2d939cb",
-    "detail.png": "ebf01e08498292392cae945edcf9044559f105a2d2b84520363a566f31b68442"
+    "value.png": "1aea6fdc8c76c93f7e85cdb7748b846db52b12ebbcf04acbc93aeb6c8251edd3",
+    "detail.png": "a7ac933abab4e1d92df82107d7251123c9cb62839e641f1d74ae84ada4c1f396"
   },
   "metrics": {
     "silhouette": [
@@ -71,7 +72,7 @@
       },
       {
         "view": "side",
-        "iou": 0.877
+        "iou": 0.891
       },
       {
         "view": "3/4",
@@ -81,7 +82,7 @@
     "focal": {
       "peakPart": "wreck",
       "peak": [
-        119,
+        120,
         201
       ],
       "focalShare": 0,
@@ -89,15 +90,15 @@
       "top": [
         {
           "part": "wreck",
-          "share": 0.22
+          "share": 0.229
         },
         {
           "part": "rubble",
-          "share": 0.172
+          "share": 0.178
         },
         {
-          "part": "tower_r",
-          "share": 0.129
+          "part": "apron",
+          "share": 0.133
         }
       ],
       "declared": []

@@ -1,62 +1,119 @@
 {
   "asset": "loco_440",
   "reviewer": "agent",
-  "overall": 7.3,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Wide funnel stack, box headlamp, domes, bell, open pilot, spoked drivers and flared tender: Jupiter from its shadow.",
+      "reason": "Funnel stack, box lamp, bell, two domes, spoked drivers, cowcatcher and flared tender: the Jupiter from its shadow alone. The far outline keeps 0.97.",
       "fixes": [
-        "the scrolled headlamp brackets of the replica"
+        "curled brackets under the headlamp"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Stack height and mouth re-measured on the side photo against the lead wheels; wheels, boiler and cab sit right. The cab roof overhang still looks long.",
+      "reason": "The cab roof still sticks out far over the boiler. Drivers, boiler, stack and cab sit well together, as on the side photo.",
       "fixes": [
-        "check the cab roof overhang against the cab photo"
+        "check the overhang of the cab roof against the photo of the cab"
       ]
     },
     "materials": {
       "score": 7.5,
-      "reason": "One deep varnished blue on cab, pilot, dome and tender, clean vermilion, brass that reads as brass, a smooth oiled jacket; the hair-like streaks on stack and smokebox are gone. The jacket is darker and less blue than Russia iron in sun.",
+      "reason": "The tyres are smooth dark steel now, without the bark-like grain, and the boiler jacket has a cooler, shinier skin. The firewood is still a closed box of boards. Varnished blue, vermilion and brass gleam as on a show engine.",
       "fixes": [
-        "a lighter, bluer jacket with a sharper horizon highlight"
+        "split logs heaped over the edge of the wood box"
       ]
     },
     "detail": {
       "score": 7.5,
-      "reason": "Open seven-bar pilot with gold lining, serif JUPITER in a scooped panel, rivet rows, bands, rods and pipework; the gold scrollwork of the replica is only lining.",
+      "reason": "The gold ornament of the real engine is only plain lines. Serif lettering in a scooped gold frame, rivet rows, boiler bands, rods, bell and slide bars hold up close.",
       "fixes": [
-        "scrollwork on the tender, headlamp and sand dome"
+        "scrollwork in the corners of tender, lamp and sand dome"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Soot on the cab roof, oil on the motion and dust on the trucks, light on purpose for a show engine; the soot patch on the cab roof is still a soft dark blot.",
+      "score": 7,
+      "reason": "Trucks, frames and wheels stay clean while soot trails back over the cab roof and smudges the tender's coping and name board.",
       "fixes": [
-        "soot streaming back in line with the stack instead of a patch",
-        "heat tint at the smokebox door"
+        "oil and dust on the trucks, brake dust on the tyres"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Far, the red panels and coping, brass board edge, wood stack, sooted roof and grey track bed stay, so the livery holds. Boiler bands and lettering go, and the domes are pointed.",
+      "score": 7.5,
+      "reason": "The far domes are round, the boiler is blue-grey with three brass bands, and the side rods stay. Bell, handrail and both names are gone at LOD2, the cab windows are dark red boards and the drivers are red discs with a dark blur; at LOD1 only the lettering is missing (lods.png).",
       "fixes": [
-        "keep the boiler bands as a painted stripe",
-        "one more ring on the far domes"
+        "a bell of eight triangles",
+        "a dark pane with a red bar for the cab window",
+        "six painted spokes on the far drivers"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA PASS, 62k / 19.8k / 1.8k in a 150k class, but 19 draws at LOD0 and 1.",
+      "score": 7.5,
+      "reason": "No QA findings; 62k / 19.9k / 1.8k triangles, inside the class, with 19 draws near and 12 far.",
       "fixes": [
-        "join the lead-truck and tender wheelsets that never steer apart"
+        "join wheelsets that never steer apart"
       ]
     }
   },
   "renders": {
-    "hero.png": "b9399ac17913e2058fe663ffb153795b49697ee20068ae9634bf738f66acea9e",
-    "sheet.png": "e906a520201cd0e3074b2fcd256d58820e0d1a736357cfa3d5d7cd4e541aad1c"
+    "hero.png": "6fc4f0fcb921562fe8c44648c5ada90202ead54c98c03df3cddde02825ca4a75",
+    "sheet.png": "13fd70fb2032b2f42304c62fb6fdd0bee866579dd5e2cb11a7fb00bc3ac19810",
+    "raking.png": "c02091f5d5320da98f1c58dc3b48d0a2b11b5a91612e300dd7c0cb9ef5e54f91",
+    "raking_detail.png": "e328aed4a0c6930d6f9b2c2a4460c14eea66f6b3c3edc570f8b2afd1bb45dc74",
+    "lods.png": "e1ac1a45c0c86f924f3adfe17a91be9130bcdf6839c0a68df712c2bd94ed75aa",
+    "silhouette.png": "227d3c36c898175c64d85b3d6e5e5ded434b6d1296a854a4f9d5ae3400d79e7e",
+    "value.png": "182aebfa63f7fd3f37757bcb0b8dd74ea3f4d6dfd4424e691b325762a017736c",
+    "detail.png": "e3e1387aa15f39496d88bb9a8d86701ac7a33fe9fc9add5c79e71f3c0b0c7140"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.972
+      },
+      {
+        "view": "side",
+        "iou": 0.97
+      },
+      {
+        "view": "3/4",
+        "iou": 0.981
+      }
+    ],
+    "focal": {
+      "peakPart": "frame",
+      "peak": [
+        558,
+        261
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "frame",
+          "share": 0.366
+        },
+        {
+          "part": "tender_body",
+          "share": 0.197
+        },
+        {
+          "part": "cab",
+          "share": 0.112
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.358,
+      "spread": 0.672,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.253,
+      "straightShare": 0.703,
+      "taper": 0.314,
+      "shape": "stable"
+    }
   }
 }

@@ -8,11 +8,12 @@ import {
   box,
   dmath,
   type Mesh,
-  merge,
+  MeshBuilder,
+  mappedOnto,
   place,
-  planar,
   type Rng,
   type StripId,
+  stripRect,
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
@@ -129,38 +130,90 @@ export function roofWear(rng: Rng): Shade {
   return (p, n, c) => (n[2] > 0.5 ? mix(c, GRIME, 0.35 * smooth(-0.2, 0.6, blot(p))) : c);
 }
 
+/** Where a stain lies on its wall: the metres along it and up it of the stain's top, whose texture it wears
+ *  on, and how that is mapped: `band` metres to the strip's width, a course being `course` high. */
+export interface OnWall {
+  readonly wall: Vec3;
+  readonly strip: StripId;
+  readonly t: number;
+  readonly z: number;
+  readonly band: number;
+  readonly course: number;
+}
+
+/** Soot washed down from under a sill: from `left` to `right` of its middle and down to `foot`, `lean`
+ *  metres aside; as dark as `k` in the middle of its top. */
+export interface Run {
+  readonly left: number;
+  readonly right: number;
+  readonly foot: number;
+  readonly lean: number;
+  readonly k: number;
+}
+
 /**
- * A grime streak run down the brick from a window sill (window frame: wall face at x = 0, +X
- * out, the sill's foot at z = 0, centred on y = 0), 6 mm proud on the wall's own strip and tint:
- * `w` wide under the sill tapering to a quarter of that at its foot `len` below, darkest
- * (`strength` of the way to soot) under the sill, mostly gone a third of the way down and fading
- * into the wall at its foot. Water off every sill carries soot down the face: the classic New
- * York facade stain, each one its own length, width and darkness.
+ * The soot rain has washed down a wall from one window sill (window frame: wall face at x = 0, +X out, the
+ * sill's foot at z = 0, centred on y = 0), 6 mm proud: each run darkest in the middle under the sill and
+ * the wall's own colour along both sides and at its foot, so that it has no edge. It wears the wall's strip
+ * where the wall does, its courses level and in line.
  */
-export function sillStreak(
-  w: number,
-  len: number,
-  o: { wall: Vec3; strip: StripId; strength?: number },
-): Mesh {
-  const k = o.strength ?? 0.95;
-  const mid = -len * 0.3;
-  const band = (z0: number, z1: number, w0: number, w1: number): Mesh =>
-    planar({
-      points: [
-        [0.006, -w0 / 2, z0],
-        [0.006, w0 / 2, z0],
-        [0.006, w1 / 2, z1],
-        [0.006, -w1 / 2, z1],
-      ],
-      color: o.wall,
-      strip: o.strip,
-    });
-  const q = merge([band(mid, 0, w * 0.7, w), band(-len, mid, w * 0.25, w * 0.7)]);
-  const colors = new Float32Array(q.colors);
-  for (let i = 0; i < q.positions.length / 3; i++) {
-    const z = q.positions[i * 3 + 2] ?? 0;
-    const f = z >= 0 ? 1 : z >= mid ? 0.8 : 0;
-    colors.set(mix(o.wall, SOOT, k * f), i * 3);
+export function sillStains(runs: readonly Run[], on: OnWall): Mesh {
+  const { u0, u1, v0, v1, metres } = stripRect(on.strip);
+  const b = new MeshBuilder();
+  for (const { left, right, foot, lean, k } of runs) {
+    // The strip ends above its band: as many whole pairs of courses lower the bond is the same.
+    const up = on.z - Math.floor(on.z / on.band) * on.band;
+    const pair = 2 * on.course;
+    const top = Math.min(on.band, up + Math.max(0, Math.ceil((foot - up) / pair)) * pair);
+    const point = (y: number, z: number, dark: number): number =>
+      b.vertex({
+        p: [0.006, y, z],
+        n: [1, 0, 0],
+        uv: [
+          u0 + ((on.t + y) / metres) * (u1 - u0),
+          v0 + (Math.max(0, top + z) / on.band) * (v1 - v0),
+        ],
+        color: mix(on.wall, SOOT, dark),
+      });
+    const w = right - left;
+    const [a, c] = [point(left, 0, 0), point(right, 0, 0)];
+    const [i, j] = [point(left + w * 0.3, 0, k), point(right - w * 0.3, 0, k)];
+    const end = point((left + right) / 2 + lean, -foot, 0);
+    b.tri(a, end, i);
+    b.tri(i, end, j);
+    b.tri(j, end, c);
   }
-  return { ...q, colors };
+  return mappedOnto(b.build(), on.strip);
+}
+
+/** What one window's sill has let down: a quarter stay clean (a sound sill, a recent wash), some a broad
+ *  wash, some a run off one end or both, where the drip runs to. */
+export function sillRuns(rng: Rng, width: number, reach: number): Run[] {
+  const kind = rng.next();
+  const [broad, long, k, side, aside] = [
+    rng.range(0.55, 1),
+    rng.range(0.4, 1),
+    rng.range(0.5, 0.9),
+    rng.next() < 0.5 ? -1 : 1,
+    rng.range(-0.5, 0.5),
+  ];
+  const half = width / 2;
+  const drip = (s: number, share: number): Run => {
+    const [near, far] = [s * (half - 0.03 - 0.16 * broad), s * (half + 0.05)];
+    return {
+      left: Math.min(near, far),
+      right: Math.max(near, far),
+      foot: reach * Math.min(1, long * share),
+      lean: 0.03 * aside,
+      k,
+    };
+  };
+  if (kind < 0.25) return [];
+  if (kind < 0.55) {
+    const [w, off] = [width * broad, width * (1 - broad) * aside];
+    return [
+      { left: off - w / 2, right: off + w / 2, foot: reach * long, lean: 0.25 * w * aside, k },
+    ];
+  }
+  return kind < 0.8 ? [drip(side, 1)] : [drip(side, 1), drip(-side, 0.6)];
 }

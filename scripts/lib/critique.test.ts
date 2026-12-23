@@ -60,6 +60,20 @@ describe('critiqueViolations', () => {
     expect(low.warned).toHaveLength(CRITERIA.length);
   });
 
+  it('D1314: an overall that is not the mean of the scores fails, a panel median does not', async () => {
+    const claimed = await recipe((h) => ({ ...scored(8, h), overall: 8.4 }));
+    const v = await critiqueViolations(claimed, 'x.ts', 'crate');
+    expect(v.enforced).toHaveLength(1);
+    expect(v.enforced[0]?.message).toContain('overall 8.4 is not the mean of its seven scores (8)');
+    expect(v.enforced[0]?.fix).toContain('"overall": 8 in');
+    const panel = await recipe((h) => ({
+      ...scored(8, h),
+      overall: 8.4,
+      reviewer: 'agent-panel',
+    }));
+    expect((await critiqueViolations(panel, 'x.ts', 'crate')).enforced).toEqual([]);
+  });
+
   it('is silent on a fresh critique at the mark', async () => {
     const good = await critiqueViolations(await recipe((h) => scored(8, h)), 'x.ts', 'crate');
     expect(good).toEqual({ enforced: [], warned: [] });

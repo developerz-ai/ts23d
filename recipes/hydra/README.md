@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ hydra** in 3D](https://developerz-ai.github.io/ts23d/hydra/)<br>162k / 38.9k / 7.09k triangles | [![hydra beauty render](out/hydra/hero.png)](out/hydra/hero.png) | [![hydra contact sheet](out/hydra/sheet.png)](out/hydra/sheet.png) |
+| [**▶ hydra** in 3D](https://developerz-ai.github.io/ts23d/hydra/)<br>164k / 43.4k / 7.48k triangles | [![hydra beauty render](out/hydra/hero.png)](out/hydra/hero.png) | [![hydra contact sheet](out/hydra/sheet.png)](out/hydra/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Brief
@@ -88,8 +88,9 @@ The neck folds are the least satisfying of these: they are geometry that could s
 | trunk | a barrel: the ribcage swells about 0.2 m wider mid-trunk than behind the shoulders and in front of the hips; shoulder and hip masses softened | read as a box in TOP and FRONT |
 | scale relief | the scale strip's height 9 mm deep (was 4) | scales read as colour only |
 | dorsal spines | one every 0.07 of the trunk's arc (0.20 m on its 2.9 m; was 0.048 of it), 0.0665 of the tail's (0.22 m on 3.3 m) and 0.10 of each neck's (0.28 to 0.31 m), a third larger | the spine line did not read in SIDE |
-| scars | claw rakes across neck 1, a healed bite ring on the right flank (both on the hero camera's side), the tip of head 0's swept horn broken off | it fights |
+| scars | claw rakes across neck 1, two bows of half-healed tears from a bite on the right flank (`bite.ts`, at every LOD; both on the hero camera's side), the tip of head 0's swept horn broken off | it fights |
 | mouths | a forked tongue in every open jaw | empty mouths |
+| napes | each neck's last rings draw in under a collar of the skull that leans and bends with it (`nape.ts`; it was cut off with the mouth, and the necks stood behind the jaws as stumps); scales wrap skull and jaw, small at the snout | bald heads on scaled hoses |
 | proportions | thigh roots +24 %, upper arms +25 %, fore feet 16 cm further under the body; lowest necks raised 0.3 to 0.45 m so all five heads clear the shoulders; tail curls to one side | thin splayed legs, a head hanging in front of the chest |
 | triangles | LOD0 348 k to 210 k to 161 k: neck, tail, leg and trunk rings cut (scales moved to the strip), jaws at a 1.65 cm cell, feet at 2.4 cm (toes webbed so they still roll onto the sole), eyes 14 × 10, spines and osteoderms sparser; heads keep their 1.15 cm cell (1.2 cm folds the horn roots) | 9× drop to LOD1 |
 | far LOD | horn pairs keep 4 segments and 5 sides; the saddle pattern averages into the back colour | wedge heads far away |

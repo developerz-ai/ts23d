@@ -17,7 +17,7 @@ import { blanketCreases } from '../../src/qa/connections-crease.ts';
 import { SCULPT_TRIS } from '../../src/qa/connections-seam.ts';
 import { assetShells } from '../../src/qa/connections-shells.ts';
 import { LEG_FEET } from './anatomy.ts';
-import { DESIGN, NECKS } from './design.ts';
+import { DESIGN, NECK_LINKS, NECKS } from './design.ts';
 import { HEAD_STYLES } from './head.ts';
 import { HYDRA_PLAN, hydra } from './hydra.ts';
 import { HEAD_IDS, JAW_IDS, NECK_IDS } from './necks.ts';
@@ -103,9 +103,12 @@ describe('five distinct heads', () => {
     expect(new Set(HEAD_STYLES.map((s) => s.ornament)).size).toBe(NECKS);
   });
 
-  it('binds skulls, jaws, eyes, horns and teeth to the head and jaw bones only', () => {
-    const allowed = new Set([...HEAD_IDS, ...JAW_IDS].map((id) => `${id}_0`));
+  it('binds jaws, eyes, horns and teeth to the head and jaw bones only, a skull to its neck as well', () => {
+    const rigid = [...HEAD_IDS, ...JAW_IDS].map((id) => `${id}_0`);
+    // The skull's collar lies over the neck's last link and bends with it (nape.ts).
+    const napes = NECK_IDS.map((id) => `${id}_${NECK_LINKS - 1}`);
     for (const name of ['heads', 'jaws', 'eyes', 'horns', 'teeth']) {
+      const allowed = new Set(name === 'heads' ? [...rigid, ...napes] : rigid);
       const m = lod0.parts.find((p) => p.name === name)?.mesh;
       expect(m?.joints).toBeDefined();
       const used = new Set<number>();

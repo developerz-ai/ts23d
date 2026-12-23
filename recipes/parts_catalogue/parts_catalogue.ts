@@ -211,9 +211,15 @@ function midRow(ctx: BuildContext): void {
     'drum',
     barrel.mesh({}, ctx),
     {
-      rust: { where: 'convex-edges', amount: 0.3, streaks: true, streakLength: 0.3 },
+      // Far, the drum has a ring of vertices at each end: rust on its edges would brown all of it.
+      rust: {
+        where: 'convex-edges',
+        amount: ctx.pick([0.3, 0.3, 0.06]),
+        streaks: ctx.lod < 2,
+        streakLength: 0.3,
+      },
       dust: { where: 'up-facing', amount: 0.4 },
-      mud: { where: 'ground-near & side-facing', amount: 0.3 },
+      mud: { where: 'ground-near & side-facing', amount: ctx.pick([0.3, 0.3, 0.12]) },
     },
     51,
     [MID - 0.1, Y.drum, T],

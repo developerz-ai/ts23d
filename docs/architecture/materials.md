@@ -46,13 +46,57 @@ rows); `--sheet-size 2048` and the site can keep using it.
 PNGs are about 4× the 2048² ones (≈ 14 MB vs 3.6 MB). A strip is painted to both edges of its row,
 because UVs map the whole row: a margin of repeated texels (1/8 of a row) smeared a quarter of
 every tiled band and kept nothing out. Rows are powers of two tall and aligned, so box-filtered mips
-keep strips apart down to one texel a row, mip 6 of the 4096² sheet, and mix them from mip 7 on. A
+keep strips apart down to one texel a row, mip 6 of the 4096² sheet, and mix them from mip 7 on
+([raised rows](#raised-rows-colours-that-hold-from-afar) keep their colour there). A
 bilinear sample at the very edge reads half the next row's texel, with a margin or without.
 
 **Compatibility.** Every strip's V rect and the U scale moved (1/32 → 1/64 rows, 2 m → 4 m), so
 every asset's UVs change once; geometry and triangle counts do not. Recompile; committed outputs
 need `bun run shots`. `stripAtV(v)` is the layout's own V → strip lookup (physics, QA): use it
 instead of hard-coding row heights.
+
+## Raised rows: colours that hold from afar
+
+From the mip on in which a row is under two texels tall, an engine blends it with its neighbours, and in the end with the
+whole sheet. Light rows have a linear mean of 0.6 to 0.9, asphalt 0.07, rubber 0.02, leaves 0.03 to 0.15: roads, trees and
+tyres turned 8 to 26 times too bright some hundred metres away. So the sheet **in files** differs from the sheet as painted:
+
+```
+texel in the file = texel ÷ raise        COLOR_0 in the GLB = colour × raise        (per strip and channel, linear)
+```
+
+Close up the product is the same to one step of 255. Far away every row blends with rows of about its own brightness, and the
+vertex colour, which no mip touches, still says what the material is.
+
+| Rule | Where |
+|---|---|
+| A row is raised to one mean for all three channels, 0.5 (`RAISED_MEAN`) or its own strongest channel if that is lighter, as far as its brightest texel stays under 1 with 10 % to spare. Under 20 % to gain it stays as it is | `raiseFor` in `src/material/raise.ts` |
+| Built-in strips and cells: written down, so files of two versions agree | `raise-table.ts`, held by its test |
+| Project materials: measured on a canonical 512 × 32 paint with the house seed, once per process (about 30 ms each, a carved oak board 90), so the raise does not depend on the sheet's size and a GLB without a sheet has it too | `materialRaise` |
+| Strips from an image set are not raised: their bytes are not there on every machine | `materialRaise` |
+| Regions nothing is painted on are grey 0.5 instead of white | `raisedSheet` in `raised-sheet.ts` |
+| A row painted brighter than its raise allows (an override) is not raised. Embedding such a sheet just works; beside a GLB, name it: `sheet: { external: true, painted: sheet }` | `raisesOf` |
+| Which row is a triangle's, by its mean UV. A vertex between two raises is written twice (no recipe has one) | `src/export/raise-colours.ts` |
+
+**Who reads which sheet.** `sheetPngs`, `toGlb({ sheet })` and `bun run t3d build` write the raised one. `sheetFor` returns the sheet as
+painted, and so do our renderers, QA and the finish read it, with the compiled asset's own colours. To hand raw maps to an engine
+beside a GLB, take `raisedSheet(sheet)`. Glow, glass, paint slots, liveries and finishes need no rule of their own: glTF multiplies
+texture, `COLOR_0` and factor first. Parts with a texture set or a finish atlas do not show the sheet and are not touched.
+
+| Worst channel, 1024² sheet, from one texel a row to one texel in all | As painted | Raised |
+|---|---|---|
+| `asphalt` | 10.3 × | 1.7 × |
+| `bark_oak` | 11.1 × | 1.9 × |
+| `foliage_broadleaf` | 26.6 × | 1.1 × |
+| `rubber` | 25.4 × | 1.4 × |
+
+All built-in strips and cells end between 0.54 and 2.2 times their own colour, but for two. What limits a strip is its own
+contrast: the brightest texel of oak bark is 3 times its mean, so its mean cannot rise above 0.27. `grass` (0.21) ends 2.9 times too
+bright, `lava` (0.06) stays about 16 times too bright. An engine that keeps vertex colours in
+8 bits shows the shading of a dark strip in coarser steps, about 2 of 255 on rubber.
+
+**A GLB and its sheet go together.** The shared files are called `trim_sheet_even_*.png`; up to 0.22 they were `trim_sheet_*.png`, and hold
+the sheet as painted. GLBs of either kind keep finding their own.
 
 ## The library and its numbers
 
@@ -230,11 +274,11 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
   `build()`. `src/primitives/mapped.test.ts` fails when a file in `core`, `primitives`,
   `passes`, `finish`, `export` or `cli` maps onto a strip or builds a mesh literal without
   carrying the record.
-- **CLI.** `bun run t3d build --sheet external` (default) writes `<out>/trim_sheet_*.png` holding the
+- **CLI.** `bun run t3d build --sheet external` (default) writes `<out>/trim_sheet_even_*.png` holding the
   materials of every asset of the run while they fit on one sheet; an asset whose material sits on
-  a row an earlier asset of the run holds gets `<out>/<asset>/trim_sheet_*.png` and its GLBs point
-  there (a line on stderr says so). `<out>/trim_sheet_owners.json` records which material each
-  row of the shared sheet shows, so a later run into the same `--out` treats those rows as held:
+  a row an earlier asset of the run holds gets `<out>/<asset>/trim_sheet_even_*.png` and its GLBs point
+  there (a line on stderr says so). `<out>/trim_sheet_even_owners.json` records which material each
+  row of the shared sheet shows and which assets map onto it, so a later run into the same `--out` treats those rows as held:
   it never repaints another material's row and keeps those texels as they are on disk (an edited
   material repaints its own row), so it needs no definition of their materials. Only a sheet of another `--sheet-size` has to
   be painted again; an asset that would need that with a material the run does not define gets its

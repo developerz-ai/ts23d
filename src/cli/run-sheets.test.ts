@@ -93,31 +93,33 @@ it('fails before D299: --sheet embed gives each asset the same GLB bytes alone a
 
 it('--sheet external: the run shares one sheet while materials fit, and an asset that cannot share gets its own', async () => {
   const out = await build([rock, plank, snake]);
-  expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
-  expect(await uriOf(join(out, 'sheets_plank', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
+  expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_even_albedo.png');
+  expect(await uriOf(join(out, 'sheets_plank', 'lod0.glb'))).toBe('../trim_sheet_even_albedo.png');
   // Row 4 of the shared sheet is the rock's granite: the snake's scales cannot be on it too.
-  expect(await uriOf(join(out, 'sheets_snake', 'lod0.glb'))).toBe('trim_sheet_albedo.png');
-  const shared = await bytes(join(out, 'trim_sheet_orm.png'));
-  const own = await bytes(join(out, 'sheets_snake', 'trim_sheet_orm.png'));
+  expect(await uriOf(join(out, 'sheets_snake', 'lod0.glb'))).toBe('trim_sheet_even_albedo.png');
+  const shared = await bytes(join(out, 'trim_sheet_even_orm.png'));
+  const own = await bytes(join(out, 'sheets_snake', 'trim_sheet_even_orm.png'));
   expect(Bun.hash(shared)).not.toBe(Bun.hash(own));
   // Alone, each writes the shared name it always wrote, with its own material on the row.
   const alone = await build([snake]);
-  expect(await uriOf(join(alone, 'sheets_snake', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
-  expect(Bun.hash(await bytes(join(alone, 'trim_sheet_orm.png')))).toBe(Bun.hash(own));
+  expect(await uriOf(join(alone, 'sheets_snake', 'lod0.glb'))).toBe(
+    '../trim_sheet_even_albedo.png',
+  );
+  expect(Bun.hash(await bytes(join(alone, 'trim_sheet_even_orm.png')))).toBe(Bun.hash(own));
 }, 300_000);
 
 it('fails before D340: a later run into the same --out keeps the shared sheet an earlier run wrote', async () => {
   const out = await build([rock]);
-  const before = Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')));
+  const before = Bun.hash(await bytes(join(out, 'trim_sheet_even_orm.png')));
   // Another `t3d build` (a new process: a new runSheets) of an asset on rock's row 4.
   await build([snake], [], out);
-  expect(Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')))).toBe(before);
-  expect(await uriOf(join(out, 'sheets_snake', 'lod0.glb'))).toBe('trim_sheet_albedo.png');
+  expect(Bun.hash(await bytes(join(out, 'trim_sheet_even_orm.png')))).toBe(before);
+  expect(await uriOf(join(out, 'sheets_snake', 'lod0.glb'))).toBe('trim_sheet_even_albedo.png');
   // Rock again, or an asset on built-in strips only: the shared sheet, unchanged.
   await build([rock, plank], [], out);
-  expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
-  expect(await uriOf(join(out, 'sheets_plank', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
-  expect(Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')))).toBe(before);
+  expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_even_albedo.png');
+  expect(await uriOf(join(out, 'sheets_plank', 'lod0.glb'))).toBe('../trim_sheet_even_albedo.png');
+  expect(Bun.hash(await bytes(join(out, 'trim_sheet_even_orm.png')))).toBe(before);
 }, 300_000);
 
 const MAPS = ['albedo', 'normal', 'orm'] as const;
@@ -125,7 +127,7 @@ const MAPS = ['albedo', 'normal', 'orm'] as const;
 async function texelsAt(out: string, rows: readonly number[]): Promise<Record<string, string>> {
   const seen: Record<string, string> = {};
   for (const map of MAPS) {
-    const { width, data } = decodePng(await bytes(join(out, `trim_sheet_${map}.png`)));
+    const { width, data } = decodePng(await bytes(join(out, `trim_sheet_even_${map}.png`)));
     for (const r of rows)
       seen[`${map} ${r}`] = Bun.hash(
         data.subarray(r * rowBytes(width), (r + 1) * rowBytes(width)),
@@ -135,7 +137,7 @@ async function texelsAt(out: string, rows: readonly number[]): Promise<Record<st
 }
 /** Where a material's own `row` lies on the sheet: after the built-in strips. */
 const ROW = STRIPS.length;
-const ownersOf = (out: string) => Bun.file(join(out, 'trim_sheet_owners.json')).json();
+const ownersOf = (out: string) => Bun.file(join(out, 'trim_sheet_even_owners.json')).json();
 
 it('a GLB never waits for its row: the shared sheet shows it once the asset is bound', async () => {
   // Stopped right after any `bind`, the sheet on disk holds every row bound so far.
@@ -167,8 +169,8 @@ const edited = (roughness: number): Asset =>
 const drafts = async (out: string) => (await readdir(out)).filter((f) => f.startsWith('.'));
 
 for (const [what, roughness, size, at] of [
-  ['its material was edited, and is put back', 0.9, 512, 'trim_sheet_orm.png'],
-  ['the sheet was changing its size', 0.2, 1024, 'trim_sheet_albedo.png'],
+  ['its material was edited, and is put back', 0.9, 512, 'trim_sheet_even_orm.png'],
+  ['the sheet was changing its size', 0.2, 1024, 'trim_sheet_even_albedo.png'],
 ] as const)
   it(`killed between the maps and their record while ${what}: the next process paints it again`, async () => {
     const put = materialSnapshot();
@@ -197,14 +199,14 @@ it("keeps another run's row as it is on disk, whether this run knows its materia
     // This run loaded the material before it was edited, and does not know another one at all.
     put();
     theirs(0.9);
-    const file = join(out, 'trim_sheet_owners.json');
+    const file = join(out, 'trim_sheet_even_owners.json');
     const owners = await ownersOf(out);
     await Bun.write(
       file,
       JSON.stringify({ ...owners, rows: { ...owners.rows, [ROW + 8]: 'sheets_gone' } }),
     );
     await build([rock], [], out);
-    expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
+    expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_even_albedo.png');
     expect(await texelsAt(out, [ROW + 7])).toEqual(row);
     expect(await texelsAt(out, [ROW + 4])).toEqual(await texelsAt(await build([rock]), [ROW + 4]));
     expect((await ownersOf(out)).rows).toEqual({
@@ -220,7 +222,7 @@ it("keeps another run's row as it is on disk, whether this run knows its materia
 it('a row whose texels nobody recorded is painted before a GLB uses it', async () => {
   const out = await build([plank]);
   // Claimed by a run that was stopped before it painted, beside a material this run cannot paint.
-  const owners = join(out, 'trim_sheet_owners.json');
+  const owners = join(out, 'trim_sheet_even_owners.json');
   const { texels } = await ownersOf(out);
   await Bun.write(
     owners,
@@ -236,26 +238,26 @@ it('a row whose texels nobody recorded is painted before a GLB uses it', async (
 
 it('a sheet of another size with a material this run cannot paint is left alone; bad files are refused', async () => {
   const out = await build([plank]);
-  const owners = join(out, 'trim_sheet_owners.json');
+  const owners = join(out, 'trim_sheet_even_owners.json');
   await Bun.write(owners, JSON.stringify({ size: 1024, rows: { '7': 'sheets_gone' } }));
-  const before = Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')));
+  const before = Bun.hash(await bytes(join(out, 'trim_sheet_even_orm.png')));
   await build([rock], [], out);
-  expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('trim_sheet_albedo.png');
-  expect(Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')))).toBe(before);
+  expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('trim_sheet_even_albedo.png');
+  expect(Bun.hash(await bytes(join(out, 'trim_sheet_even_orm.png')))).toBe(before);
   // A sheet someone resized no longer holds the rows the record promises.
   await Bun.write(owners, JSON.stringify({ size: 1024, rows: { '7': 'sheets_gone' } }));
   await expect(build([rock], ['--sheet-size', '1024'], out)).rejects.toThrow('512×512');
   await Bun.write(owners, '{"size": 512, "rows": {"x": 3}}');
-  await expect(build([plank], [], out)).rejects.toThrow('trim_sheet_owners.json');
+  await expect(build([plank], [], out)).rejects.toThrow('trim_sheet_even_owners.json');
 }, 300_000);
 
 it('repaints the shared sheet when a material on it was edited since, and only then', async () => {
   const put = materialSnapshot();
   const painted = (def: Partial<MaterialDef>): Asset =>
     crate('sheets_edit', defineMaterial({ id: 'sheets_edited', roughness: 0.9, row: 6, ...def }));
-  const orm = (out: string) => bytes(join(out, 'trim_sheet_orm.png')).then(Bun.hash);
+  const orm = (out: string) => bytes(join(out, 'trim_sheet_even_orm.png')).then(Bun.hash);
   const written = async (out: string): Promise<number> =>
-    (await stat(join(out, 'trim_sheet_orm.png'))).mtimeMs;
+    (await stat(join(out, 'trim_sheet_even_orm.png'))).mtimeMs;
   try {
     const before = painted({});
     const out = await build([before]);
@@ -267,7 +269,7 @@ it('repaints the shared sheet when a material on it was edited since, and only t
     // The agent makes it smoother and builds again into the same folder.
     const after = painted({ roughness: 0.2 });
     await build([after], [], out);
-    expect(await uriOf(join(out, 'sheets_edit', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
+    expect(await uriOf(join(out, 'sheets_edit', 'lod0.glb'))).toBe('../trim_sheet_even_albedo.png');
     expect(await orm(out)).not.toBe(first);
     expect(await orm(out)).toBe(await orm(await build([after])));
   } finally {
@@ -284,8 +286,8 @@ it('the shared sheet is the same bytes in either order of a run, or one run per 
   const apart = await fresh();
   for (const a of more) await build([a], [], apart);
   for (const map of MAPS) {
-    const png = await bytes(join(out, `trim_sheet_${map}.png`));
-    expect(await bytes(join(back, `trim_sheet_${map}.png`))).toEqual(png);
-    expect(await bytes(join(apart, `trim_sheet_${map}.png`))).toEqual(png);
+    const png = await bytes(join(out, `trim_sheet_even_${map}.png`));
+    expect(await bytes(join(back, `trim_sheet_even_${map}.png`))).toEqual(png);
+    expect(await bytes(join(apart, `trim_sheet_even_${map}.png`))).toEqual(png);
   }
 }, 300_000);

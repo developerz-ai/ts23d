@@ -49,6 +49,17 @@ describe('elf hair at LOD1 (D586)', () => {
   });
 });
 
+describe('elf crown at LOD1', () => {
+  // Before: 0.82, one bare disc of painted cap, three centimetres wide, over the forehead.
+  it('is covered by locks from the hairline back', () => {
+    const line = (p: Vec3): number =>
+      Math.max(hairline(p) + 0.008, SK.glabella[0] - 0.07 - p[0], SK.euryon[2] + 0.03 - p[2]);
+    const look = hairLook(near, { centre: skull, line, rays: 3000 });
+    expect(look.rays).toBeGreaterThan(100);
+    expect(look.cards).toBeGreaterThan(0.9);
+  }, 60_000);
+});
+
 describe('elf hair colour across LODs (D586)', () => {
   // Seen from the top, the back and the side (the mean of the three: one spot is one lock).
   it('renders the hair the same colour at LOD1 and LOD2', () => {

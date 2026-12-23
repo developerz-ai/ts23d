@@ -20,14 +20,14 @@ export const REAL = {
 /** "Dorsal pair of arms slightly shorter" (FAO); how much is a design value. */
 export const DORSAL_ARM = 0.86;
 /**
- * Arm 6 lost its outer fifth (to a predator, a moray or a fish) and is regrowing it: a design
+ * Arm 6 lost its outer half (to a predator, a moray or a fish) and is regrowing it: a design
  * value. Octopuses regrow lost arm tips; the new tip is thinner and paler than the stump it grows
  * from (README: widely reported, no paper opened, so these lengths are design values).
  */
 export const REGEN_ARM = 6;
-export const REGEN_LENGTH = 0.74;
+export const REGEN_LENGTH = 0.68;
 /** Where on the regenerating arm the old arm ends and the regrowth begins, arc fraction. */
-export const REGEN_FROM = 0.8;
+export const REGEN_FROM = 0.66;
 export const ARMS = 8;
 export const ARM_LINKS = 16;
 const ARM_BASE_RADIUS = 0.043;
@@ -168,7 +168,8 @@ const POSES: readonly ArmPose[] = [
   { rise: 0.08, sway: 0.1, waves: 0.6, curl: 0.5, from: 0.86 },
   { rise: 0.04, sway: 0.3, waves: 1.25, curl: 0.9, from: 0.5, twirl: -7.2 },
   { rise: 0.16, sway: 0.34, waves: 1.6, curl: 5.8, from: 0.4 },
-  { rise: 0.05, sway: 0.26, waves: 1.35, curl: 3.0, from: 0.54 },
+  // The regrowing one holds its stump up, back to the water in front: curled in, nobody saw it.
+  { rise: 0.05, sway: 0.26, waves: 1.35, curl: 1.35, from: 0.4 },
   { rise: 0.6, sway: 0.22, waves: 0.95, curl: 4.2, from: 0.42 },
 ];
 
@@ -184,7 +185,7 @@ const regenRadius = (u: number): number => {
   if (u <= REGEN_FROM) return old;
   const k = (u - REGEN_FROM) / (1 - REGEN_FROM);
   const at = armRadius((REGEN_FROM * REGEN_LENGTH) / REAL.arm);
-  return ARM_TIP_RADIUS + (at * 0.62 - ARM_TIP_RADIUS) * dmath.pow(1 - k, 0.9);
+  return ARM_TIP_RADIUS + (at * 0.42 - ARM_TIP_RADIUS) * dmath.pow(1 - k, 0.9);
 };
 export const radiusOf = (k: number, u: number): number =>
   k === REGEN_ARM ? regenRadius(u) : armRadius(u);
@@ -206,13 +207,15 @@ function armPath(k: number): Vec3[] {
   const pts: Vec3[] = [p];
   for (let i = 0; i < steps; i++) {
     const u = (i + 0.5) / steps;
-    // Down off the crown onto the seabed, along it, then the tip curls up and over.
+    // Down off the crown onto the seabed, along it, then the tip curls up and over. The cut arm
+    // leaves the crown as it did when it was longer: squeezed into what is left, the bend folded.
+    const r = k === REGEN_ARM ? (u * L) / 0.74 : u;
     const leave =
-      -0.95 * dmath.exp(-u / 0.075) + pose.rise * dmath.exp(-dmath.pow((u - 0.2) / 0.16, 2));
+      -0.95 * dmath.exp(-r / 0.075) + pose.rise * dmath.exp(-dmath.pow((r - 0.2) / 0.16, 2));
     const t = Math.max(0, (u - pose.from) / (1 - pose.from));
     const elevation = leave + pose.curl * t * t;
     const yaw =
-      flip * pose.sway * dmath.sin(Math.PI * 2 * pose.waves * u + phase) * (0.4 + u) +
+      flip * pose.sway * dmath.sin(Math.PI * 2 * pose.waves * r + phase) * (0.4 + r) +
       (pose.twirl ?? 0) * t * t;
     const dir: Vec3 = unit([
       dmath.cos(elevation) * dmath.cos(yaw) * out[0] +

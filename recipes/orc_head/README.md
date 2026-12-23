@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>113k / 29.7k / 4.38k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
+| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>114k / 29.9k / 4.4k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -95,7 +95,7 @@ Measured on the built head against `ORC_PROPORTIONS` (the human bands, each orc 
 | skin / warm / cool / crevice | `#5f7a46` / `#7e8c4c` / `#465646` / `#222a1a` |
 | skin / warm / cool | `#5a6c44` / `#7a8049` / `#3f4b40` (weathered olive-grey) |
 | flush (nose) / ear cartilage / lips / sockets / brow band / warts | `#86784a` / `#8a8650` / `#5a4e36` / `#4a5038` / `#3e4630` / `#5e6a40` |
-| eyes: sclera / iris / pupil (+ glow `#ff7a1a` × 2.5, cornea clearcoat) | `#6a3a12` / `#ffb428` / `#1a0c04` |
+| eyes: sclera / iris / pupil (+ glow `#ff7a1a` × 1.2 on the iris alone, under its clearcoat) | `#6a3a12` / `#ffb428` / `#1a0c04` |
 | tusk ivory / worn tip / gum-line stain / spike bone / scars | `#c9ab6c` / `#ddc99a` / `#3e2810` / `#e4d8b4` / `#b49e80` |
 | plate tint on `aluminium` (bare dark steel; `steel_painted` read as grey plastic, D547) / rolled wires / rivets / rubbed edges / rust / soot | `#5c5955` / `#8a857c` / `#7a756c` / `#b5b0a6` / `#573019` / `#2b2927` |
 | strap tint on `leather` / thread / necklace cord / fur | `#e6d2b8` / `#c8b48a` / `#3a2618` / `#5c4632` → `#8c7556` |
@@ -107,7 +107,8 @@ Measured on the built head against `ORC_PROPORTIONS` (the human bands, each orc 
 | `head` | origin | skin above the neck seam (fine cell; eyes, ears, mouth meshed finer at LOD0) |
 | `bust` | origin | torso below the seam (coarser cell); LOD2 has no split (all in `head`) |
 | `tusks` | origin | both tusks, roots buried in the jaw, and the lower teeth between them (LOD0–1) |
-| `eye_l`, `eye_r` | eyeball centres, yawed to converge 1.5 m ahead | finish `cornea` + glow; `socket` joints into `head` (LOD0) |
+| `eye_l`, `eye_r` | eyeball centres, yawed to converge 1.5 m ahead | the dark ball and its pupil; `socket` joints into `head` (LOD0) |
+| `iris_l`, `iris_r` | the eye's | the iris as a ring on the ball, finish `cornea` + glow |
 | `pauldrons`, `spikes`, `harness`, `mantle`, `necklace`, `hair_knot`, `hair`, `plinth` | origin | static; `hair` is the card hair (cutout) |
 
 The seam between `head` and `bust` (`landmarks.ts` `seamN`/`seamZ`) runs under the necklace at the
@@ -160,7 +161,7 @@ flat base, locks combed into points, paler strands down their middles, wiry stra
 shelf (both root on the finished head, not the stage-2 skin); pores are `poreField` stamps on the
 nose, cheeks and forehead (LOD0); the tusks are rigid parts, so the `talk` clip's jaw morph opens
 the lips round them without moving them; the plates' scratches and rubbed edges are vertex colour on rings about a centimetre apart, so
-they read as worn patches, not hairline scratches (a wear texture would need its own strip); the skin is the shared tiling pore strip (matte cheeks, a glossier brow, nose and chin: `../_lib/face/skin-strip.ts`) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the
+they read as worn patches, not hairline scratches (a wear texture would need its own strip); the skin is the shared tiling pore strip, one hide from brow to nape (`../_lib/face/skin-strip.ts`; a glossy band down the face met the matt scalp in a sawtooth) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat), not a per-face texture; the
 topknot (`topknot.ts`) is a wound coil bound with cord and a tail of five thin sculpted locks under strand cards. Rig: `head` and `bust` carry the blink / talk / breathe morphs under the `face` node
 (`headClips('face')`).
 

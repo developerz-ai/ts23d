@@ -21,8 +21,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    39044,
-    9016,
+    39296,
+    9148,
     787
   ],
   "drawCalls": [
@@ -186,13 +186,13 @@
   "hitboxes": [
     {
       "bone": "spine_0",
-      "radius": 0.084309,
-      "height": 0.041691,
-      "coverage": 0.9714
+      "radius": 0.083919,
+      "height": 0.042081,
+      "coverage": 0.9662
     },
     {
       "bone": "spine_1",
-      "radius": 0.091977,
+      "radius": 0.091259,
       "height": 0,
       "coverage": 1
     },
@@ -234,27 +234,27 @@
     },
     {
       "bone": "pectoral_l_0",
-      "radius": 0.070721,
-      "height": 0.089473,
-      "coverage": 0.9756
+      "radius": 0.06033,
+      "height": 0.102288,
+      "coverage": 0.9818
     },
     {
       "bone": "pectoral_l_1",
-      "radius": 0.038741,
-      "height": 0.109679,
-      "coverage": 0.9518
+      "radius": 0.035198,
+      "height": 0.120722,
+      "coverage": 0.9535
     },
     {
       "bone": "pectoral_r_0",
-      "radius": 0.070721,
-      "height": 0.089473,
-      "coverage": 0.9756
+      "radius": 0.06033,
+      "height": 0.102288,
+      "coverage": 0.9818
     },
     {
       "bone": "pectoral_r_1",
-      "radius": 0.038741,
-      "height": 0.109679,
-      "coverage": 0.9518
+      "radius": 0.035198,
+      "height": 0.120722,
+      "coverage": 0.9535
     }
   ],
   "real": {

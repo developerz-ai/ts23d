@@ -38,13 +38,15 @@ function teeth(r: ToothRow, lod: number): HornOptions[] {
     const grow = lod === 1 && !fang ? 1.3 : 1;
     const len = (fang ? 0.15 : 0.045 + 0.04 * t) * grow;
     const rad = (fang ? 0.034 : 0.016 + 0.008 * t) * grow;
-    // Rooted 3 cm deep in the gum, just inside the lip; leaning out a little.
-    const base: Vec3 = [x, r.width(x) - 0.03, r.z - r.up * 0.03];
+    // Rooted 3 cm deep in the gum, just inside the lip; leaning out a little. Far, the coarse skull has
+    // drawn back from the palate's edge: deeper and further in, or the fangs hang in the air.
+    const root = lod === 2 && r.up < 0 ? 0.13 : 0.03;
+    const base: Vec3 = [x, r.width(x) - (root > 0.03 ? 0.05 : 0.03), r.z - r.up * root];
     const dir: Vec3 = [0.06, 0.12, r.up];
     out.push({
       base,
       dir,
-      length: len + 0.03,
+      length: len + root,
       radius: rad,
       tip: [0.003, 0.006, 0.015][lod] ?? 0.015,
       axis: v3.cross(v3.norm(dir), [-1, 0, 0]),

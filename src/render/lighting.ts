@@ -54,6 +54,12 @@ const ZENITH: V3 = [0.3, 0.34, 0.44];
 const FLOOR: V3 = [0.3, 0.28, 0.26];
 const BAND = 0.12;
 
+const below = (rz: number, h: number, k: number): number =>
+  rz > -0.3
+    ? h * BAND + ((FLOOR[k] ?? 0) - h * BAND) * Math.sqrt(Math.min(1, -rz / 0.3))
+    : (FLOOR[k] ?? 0);
+const fade = (t: number): number => (t >= 1 ? 1 : t * t * (3 - 2 * t));
+
 /**
  * The studio environment a reflection sees, channel `k`, along a reflection vector with up
  * component `rz`: a bright cyclorama horizon fading to a cooler zenith, a dark band where the
@@ -65,9 +71,7 @@ export function envRadiance(rz: number, rough: number, k: number): number {
   const sharp =
     rz >= 0
       ? h + ((ZENITH[k] ?? 0) - h) * Math.sqrt(rz)
-      : rz > -0.3
-        ? h * BAND + ((FLOOR[k] ?? 0) - h * BAND) * Math.sqrt(Math.min(1, -rz / 0.3))
-        : (FLOOR[k] ?? 0);
+      : h + (below(rz, h, k) - h) * fade(-rz / (0.015 + 0.4 * rough));
   const blurred = 0.5 * h + 0.25 * (ZENITH[k] ?? 0) + 0.25 * (FLOOR[k] ?? 0);
   // Above the horizon the blur keeps a little of the up/down split so rough metal still shades.
   const tilt = 1 + 0.25 * Math.max(-1, Math.min(1, rz * 2));

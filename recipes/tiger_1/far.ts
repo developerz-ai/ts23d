@@ -1,53 +1,63 @@
-// The Tiger's far wheels (LOD2): each as two flat eight-sided polygons in their two overlapping
+// The Tiger's far wheels (LOD2): each a tyre and a dished disc of a dozen sides in their two overlapping
 // rows, and the turret digits in single strokes. (The belt round them: `_lib/tracks/far-belt.ts`.)
 
-import {
-  cylinder,
-  dmath,
-  type Mesh,
-  merge,
-  planar,
-  type Vec2,
-  type Vec3,
-} from '@developerz.ai/ts23d';
+import { box, dmath, type Mesh, merge, planar, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
 
 export interface FarPaint {
   readonly tyre: Vec3;
   readonly disc: Vec3;
 }
 
+/** Corners of the rubber's outline, front row and the row behind it, which shows between the front discs. */
+const TYRE = { front: 12, behind: 10 } as const;
+
 /**
  * One wheel: the rubber tyre and the painted disc 5 mm proud of it, one corner straight down on the
- * track; `cap` adds the hub's own polygon. `hub` reaches inboard to the axle stub from y and out to
+ * track. In the `front` row the disc runs to a corner in its middle, so that the mud packed at its rim
+ * fades to clean paint at the hub, as near. `hub` reaches inboard to the axle stub from y and out to
  * the disc's face, so it touches without daylight along the axle.
  */
-export function farDisc(r: number, y: number, paint: FarPaint, hub = 0, cap = false): Mesh {
-  const gon = (rr: number, at: number, color: Vec3, sides = 8): Mesh =>
-    planar({
-      points: Array.from({ length: sides }, (_, i): Vec3 => {
-        const a = -Math.PI / 2 - (i / sides) * Math.PI * 2;
-        return [dmath.cos(a) * rr, at, dmath.sin(a) * rr];
-      }),
-      color,
+export function farDisc(r: number, y: number, paint: FarPaint, hub = 0, front = true): Mesh {
+  const ring = (rr: number, at: number, sides: number): Vec3[] =>
+    Array.from({ length: sides }, (_, i): Vec3 => {
+      const a = -Math.PI / 2 - (i / sides) * Math.PI * 2;
+      return [dmath.cos(a) * rr, at, dmath.sin(a) * rr];
     });
+  const rim = ring(r * 0.875, y + 0.045, TYRE[front ? 'front' : 'behind']);
+  const middle: Vec3 = [0, y + 0.045, 0];
   return merge([
-    gon(r, y + 0.04, paint.tyre),
-    gon(r * 0.875, y + 0.045, paint.disc),
-    ...(cap ? [gon(r * 0.3, y + 0.05, paint.tyre, 5)] : []),
+    planar({ points: ring(r, y + 0.04, hub > 0 ? 8 : rim.length), color: paint.tyre }),
+    ...(front
+      ? rim.map((p, i) =>
+          planar({ points: [p, rim[(i + 1) % rim.length] ?? p, middle], color: paint.disc }),
+        )
+      : [planar({ points: rim, color: paint.disc })]),
     ...(hub > 0
       ? [
-          cylinder({
-            radius: 0.16,
-            length: hub + 0.045,
-            segments: 5,
-            axis: 'y',
+          box({
+            size: [0.226, hub + 0.045, 0.226],
             at: [0, y + (0.045 - hub) / 2, 0],
             color: paint.disc,
+            strip: 'plain',
+            omit: ['left'],
           }),
         ]
       : []),
   ]);
 }
+
+/** An upright cross of arms `l` long and `t` half wide, as three bars that do not overlap (x to the right). */
+export const farCross = (l: number, t: number): Vec2[][] =>
+  [
+    [-t, t, l],
+    [t, l, t],
+    [-l, -t, t],
+  ].map(([x0 = 0, x1 = 0, h = 0]) => [
+    [x0, -h],
+    [x1, -h],
+    [x1, h],
+    [x0, h],
+  ]);
 
 /** The turret digits as single strokes on a 4 × 6 grid: 10 triangles for a 3, 8 for a 2. */
 const STROKES: Readonly<Record<string, readonly Vec2[]>> = {

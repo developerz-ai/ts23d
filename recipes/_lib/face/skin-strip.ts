@@ -12,7 +12,15 @@
 // ./skin-zones.ts; the soft ones (freckles, clear skin, stubble) are dithered per triangle, so a
 // zone's edge is a fading density of its texture, never a line across a cheek (D520, D523).
 
-import { dmath, type Mesh, merge, type StripId, stripRect, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  dmath,
+  type Mesh,
+  mappedOnto,
+  merge,
+  type StripId,
+  stripRect,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import {
   SKIN_CLEAR,
   SKIN_FINE,
@@ -272,7 +280,7 @@ export function onFineStrip(m: Mesh, strip: StripId, row: number): Mesh {
       for (let e = 0; e < size; e++) out[i * size + e] = src[(from[i] ?? 0) * size + e] ?? 0;
     return out;
   };
-  return {
+  const out: Mesh = {
     positions: take(m.positions, 3),
     normals: take(m.normals, 3),
     uvs: new Float32Array(uv),
@@ -283,4 +291,5 @@ export function onFineStrip(m: Mesh, strip: StripId, row: number): Mesh {
       ? { morphs: m.morphs.map((x) => ({ name: x.name, positions: take(x.positions, 3) })) }
       : {}),
   };
+  return mappedOnto(out, strip);
 }

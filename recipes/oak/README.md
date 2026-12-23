@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ oak** in 3D](https://developerz-ai.github.io/ts23d/oak/)<br>32.8k / 7.93k / 396 triangles | [![oak beauty render](out/oak/hero.png)](out/oak/hero.png) | [![oak contact sheet](out/oak/sheet.png)](out/oak/sheet.png) |
+| [**▶ oak** in 3D](https://developerz-ai.github.io/ts23d/oak/)<br>39.6k / 7.99k / 397 triangles | [![oak beauty render](out/oak/hero.png)](out/oak/hero.png) | [![oak contact sheet](out/oak/sheet.png)](out/oak/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -50,18 +50,21 @@ plus `ground` (grazed turf worn to soil round the bole).
   crown sees the sun and dark blue-green in its heart. They use the `foliage_birch` cell tinted to
   oak: at this card size its leaves come out about 13 cm long; the library has no lobed oak cell.
 - **LOD1** keeps the same twigs with fewer, larger sprays. **LOD2** (`../_lib/trees/far.ts`) draws each
-  leaf mass as four upright sprays and one on top, on the same painted cell, over a three-sided limb
-  frame. 32 px silhouette IoU against LOD0: 0.91 / 0.91 / 0.92 (front, side, 3/4).
+  leaf mass as four sprays round it and one on top, each folded along its diagonal and rolled out of the upright
+  (flat and upright, those seen edge-on ruled dark lines through the crown; tested), on a cell of their own (`foliage_spray`: a whole bough of a
+  thousand small leaves, about 20 cm long on these cards; tested), over a three-sided limb
+  frame. 32 px silhouette IoU against LOD0: 0.88 / 0.90 / 0.92 (front, side, 3/4).
 - **Ground** (`../_lib/trees/floor.ts`): an irregular 8 m patch of matt turf with its own strip, cut
   along the strip's folds so nothing stretches, painted 32 texels to a metre along the strip and 29 across it (16 before,
-  a blurred disc; tested); LOD2 is flat colour.
-- Budget 40k / 8k / 400: 32.8k / 7.9k / 396 triangles. LOD1 spends 1.4k of them on rings along its limbs:
+  a blurred disc; tested); LOD2 is flat colour. On it lie a limb the wind brought down (at every LOD), twigs, and longer grass
+  in colonies along the rim (`../_lib/trees/litter.ts`).
+- **Wear**: a dead low limb, barkless and snapped (`snag`, LOD0 and LOD1), and a sawn limb's scar the bark has rolled in
+  over, towards the hero's lens (`../_lib/trees/scar.ts`, LOD0; tested).
+- Budget 40k / 8k / 400: 39.6k / 7.99k / 397 triangles. LOD1 spends 1.4k of them on rings along its limbs:
   under a tenth of their bark is drawn out over twice its length (90 % before; tested).
 
 ## Open questions
-The leaves are plain ovals, not lobed: the sheet has no oak cell. LOD2's are about a metre long, one
-painted cell for all five sprays of a leaf mass: boughs of small leaves painted on a strip looked worse, since a row has only 24
-texels for five metres of foliage; a foliage cell of its own would do it. No acorns, dead limb or fallen wood
+The leaves are plain ovals, not lobed: the sheet has no oak cell. No acorns or fallen leaves
 yet. Sizes vary enormously with age and site (20–40 m). We model a ~150-year field oak 20 m tall and 24 m across with
 1.3 m DBH. Sources were cited from prior knowledge and not re-fetched in this session; re-check the
 numbers if a specific specimen is wanted.

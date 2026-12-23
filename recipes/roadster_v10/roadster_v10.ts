@@ -63,7 +63,7 @@ import { doorCard } from './interior/cabin.ts';
 import { cockpit } from './interior/interior.ts';
 import { C, LIVERY } from './lib/colors.ts';
 import { bothSides, bx, DEG, rotateAbout, shift, sub, turned } from './lib/geo.ts';
-import { bayGrime } from './lib/wear.ts';
+import { bayGrime, settled } from './lib/wear.ts';
 import { addLamps } from './lights/lamps.ts';
 import { addCorner } from './wheels/corner.ts';
 
@@ -359,8 +359,14 @@ const roadster = defineFamily({
     for (const id of CORNERS)
       addCorner(ctx, corner(id), { spinRps: 2, clearOf: [`suspension_${id}`] });
     const st = structure(lod, S, lod < 2 || p.open > 0);
-    ctx.part('floor_pan', lod > 0 ? merge([st.floor, deckLip(S), noseFlange(S)]) : st.floor);
-    ctx.part('wheel_liners', st.liners);
+    // The nose's seam gapes at LOD1 only: far, its two sides share their corners.
+    const lips = lod > 0 ? [deckLip(S), ...(lod === 1 ? [noseFlange(S)] : [])] : [];
+    ctx.part('floor_pan', merge([st.floor, ...lips]));
+    ctx.part(
+      'wheel_liners',
+      // Seen from above with the bonnet up: a shelf that catches what the road throws in.
+      lod < 2 ? settled(st.liners, 0.2, ctx.rng.fork('liner_dust')) : st.liners,
+    );
     // Far, the closed car has no rails and aprons: under its hood lies a pan.
     if (lod < 2 || p.open > 0) {
       ctx.part('frame', st.frame);

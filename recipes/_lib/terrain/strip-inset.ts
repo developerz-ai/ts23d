@@ -11,7 +11,7 @@
 //    mirrored-V primitives samples streaks. V is squeezed into the painted interior.
 
 import type { Mesh, StripId } from '@developerz.ai/ts23d';
-import { stripRect } from '@developerz.ai/ts23d';
+import { mappedOnto, stripRect } from '@developerz.ai/ts23d';
 
 /** Fraction of the row kept off each edge: the 1/8 pad plus one texel at the 2048 sheet. */
 export const STRIP_INSET = 1 / 8 + 1 / 32;
@@ -99,5 +99,5 @@ export function projectStripUV(m: Mesh, strip: StripId, vMetres: number, uScale 
     uvs[i * 2] = r.u0 + (s / (r.metres * uScale)) * (r.u1 - r.u0);
     uvs[i * 2 + 1] = insetV(lo, hi, f <= 1 ? f : 2 - f);
   });
-  return { ...m, positions, normals, colors, uvs, indices: idx };
+  return mappedOnto({ ...m, positions, normals, colors, uvs, indices: idx }, strip);
 }

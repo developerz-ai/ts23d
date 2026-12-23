@@ -5,6 +5,7 @@
 import {
   hex,
   type Mesh,
+  mappedOnto,
   type StripId,
   spanOf,
   stripAtV,
@@ -77,15 +78,18 @@ function move(uvs: Float32Array, i: number, to: StripId): void {
 export function restrip(m: Mesh, rules: readonly Rule[], rest?: StripId): Mesh {
   const uvs = new Float32Array(m.uvs);
   const colors = new Float32Array(m.colors);
+  const used = new Set<StripId>();
   const n = m.positions.length / 3;
   for (let i = 0; i < n; i++) {
     const rule = rules.find((r) => near(m, i, r.from));
     const to = rule?.strip ?? rest;
     if (!to) continue;
+    used.add(to);
     move(uvs, i, to);
     if (rule?.color) colors.set(rule.color, i * 3);
   }
-  return { ...m, uvs, colors };
+  // The mesh says which materials it wears: a row alone names a different one in every asset.
+  return mappedOnto({ ...m, uvs, colors }, ...used);
 }
 
 /** The whole mesh on one strip, optionally recoloured (`color`) — a one-material part. */

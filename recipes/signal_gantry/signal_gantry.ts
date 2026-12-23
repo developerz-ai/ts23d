@@ -120,9 +120,9 @@ const clearanceEnvelope =
   };
 
 /** Knee-brace centreline ends on one side (`s` = +1 left, −1 right): foot on the post's inner
- *  face, head in the girder's bottom chord. LOD2 keeps one brace on the centre plane. */
-function kneeEnds(y: number, s: number, lod: Lod): readonly (readonly [Vec3, Vec3])[] {
-  return (lod === 2 ? [0] : [-1, 1]).map((side) => [
+ *  face, head in the girder's bottom chord, front and back. */
+function kneeEnds(y: number, s: number): readonly (readonly [Vec3, Vec3])[] {
+  return [-1, 1].map((side) => [
     [side * KNEE_FOOT_X, y - s * 0.22, KNEE_Z],
     [side * (GIRDER_W / 2 - 0.05), y - s * 1.0, ZB],
   ]);
@@ -169,7 +169,7 @@ const kneesLand =
     ] as const) {
       const y = s * halfSpan(tracks);
       const post = world.get(`post_${side}`);
-      for (const [foot, head] of kneeEnds(y, s, asset.lod)) {
+      for (const [foot, head] of kneeEnds(y, s)) {
         for (const [end, support, d, tol] of [
           [foot, `post_${side}`, post ? surfaceGap(foot, post) : Infinity, KNEE_W / 2 + 0.01],
           [head, 'girder', gap(head, girder && boundsOf(girder)), 0.02],
@@ -185,6 +185,28 @@ const kneesLand =
     }
     return out;
   };
+
+/** Radius of the spectacle's red and green glasses, larger than the lens they pass in front of. */
+const ROUNDEL_R = 0.105;
+/** A roundel far off: a six-sided face; `behind` for one that stands out of the cast plate. Close on the
+ *  plate, or one looks past its edge at the bare lens from below. */
+const roundel = (y: number, z: number, color: Vec3, behind: boolean): Mesh =>
+  planar({ points: hexagon(ARM_X + 0.027, y, z, ROUNDEL_R), color, doubleSided: behind });
+/** A plate far off, its front at `x` and its back close behind, mapped as the near one: its edge is less than
+ *  a pixel there, and between faces as far apart as the plate is thick one would look at their insides. */
+function faces(profile: readonly Vec2[], x: number, front: Vec3, back: Vec3): Mesh {
+  const m = prism({ profile, depth: 0.002, plane: 'yz', color: front, strip: 'iron' });
+  const looks = (v: number): number => m.normals[v * 3] ?? 0;
+  const indices = m.indices.filter((_, i) => Math.abs(looks(m.indices[i - (i % 3)] ?? 0)) > 0.5);
+  const two = facePainted({ ...m, indices }, (_t, [v]) => (looks(v) < 0 ? back : undefined));
+  return place(two, { at: [x - 0.001, 0, 0] });
+}
+/** A hexagon that looks along +X. */
+const hexagon = (x: number, y: number, z: number, r: number): Vec3[] =>
+  Array.from({ length: 6 }, (_, i): Vec3 => {
+    const a = (i * Math.PI) / 3;
+    return [x, y + r * dmath.cos(a), z + r * dmath.sin(a)];
+  });
 
 /** One semaphore arm in its pivot's space (pivot at the origin, swings about +X): blade to +Y,
  *  spectacle with red / green roundels below-left, hub to the mast. Modelled at stop (horizontal). */
@@ -205,22 +227,21 @@ function arm(kind: 'home' | 'distant', lod: Lod): { blade: Mesh; spectacle: Mesh
           [end, 0.12],
           [BLADE_0, 0.11],
         ];
-  const plate = place(prism({ profile, depth: 0.02, plane: 'yz', color: red, strip: 'iron' }), {
-    at: [ARM_X + 0.03, 0, 0],
-  });
-  // Far, the plate itself is white behind: red on both sides, every arm changed colour from the rear.
   const blade: Mesh[] = [
     lod === 2
-      ? facePainted(plate, (_t, [v]) => ((plate.normals[v * 3] ?? 0) < -0.5 ? white : undefined))
-      : plate,
+      ? // White behind here too: red on both sides, every arm changed colour from the rear.
+        faces(profile, ARM_X + 0.028, red, white)
+      : place(prism({ profile, depth: 0.02, plane: 'yz', color: red, strip: 'iron' }), {
+          at: [ARM_X + 0.03, 0, 0],
+        }),
   ];
   // White band 0.25 m from the end (front face only), black-and-white back.
   const b0 = end - (kind === 'home' ? 0.42 : 0.55);
   if (lod === 2)
     blade.push(
       box({
-        size: [0.01, 0.12, 0.2],
-        at: [ARM_X + 0.045, b0, -0.1],
+        size: [0.003, 0.12, 0.2],
+        at: [ARM_X + 0.0285, b0, -0.1],
         color: white,
         omit: ['back', 'left', 'right', 'top', 'bottom'],
       }),
@@ -239,33 +260,47 @@ function arm(kind: 'home' | 'distant', lod: Lod): { blade: Mesh; spectacle: Mesh
   // mast's bearing boss, carried by the spindle turning in the boss bore; LOD2 has no bearing,
   // so its hub reaches back to the mast face.
   const hub0 = lod === 2 ? 0.075 : BEARING_X1 + 0.001;
-  const rg: Mesh[] = [
-    cylinder({
-      radius: 0.06,
-      length: ARM_X + 0.05 - hub0,
-      segments: lod === 2 ? 4 : 8,
-      axis: 'x',
-      at: [(hub0 + ARM_X + 0.05) / 2, 0, 0],
-      color: steelDark,
-    }),
-    place(
-      prism({
-        profile: [
-          [-0.42, -0.12],
-          [0.22, -0.48],
-          [0.3, -0.36],
-          [0.12, 0.08],
-          [-0.06, 0.08],
-          [-0.42, 0.04],
-        ],
-        depth: 0.025,
-        plane: 'yz',
-        color: steelDark,
-        strip: 'iron',
-      }),
-      { at: [ARM_X + 0.0125, 0, 0] },
-    ),
+  const front = ARM_X + 0.05;
+  const cast: Vec2[] = [
+    [-0.42, -0.12],
+    [0.22, -0.48],
+    [0.3, -0.36],
+    [0.12, 0.08],
+    [-0.06, 0.08],
+    [-0.42, 0.04],
   ];
+  const rg: Mesh[] =
+    lod === 2
+      ? [
+          lathe({
+            // Open at its foot, which is inside the mast.
+            profile: [
+              [0.06, hub0],
+              [0.06, front],
+              [0, front],
+            ],
+            segments: 4,
+            axis: 'x',
+            color: steelDark,
+          }),
+          faces(cast, ARM_X + 0.025, steelDark, steelDark),
+        ]
+      : [
+          cylinder({
+            radius: 0.06,
+            length: front - hub0,
+            segments: 8,
+            axis: 'x',
+            at: [(hub0 + front) / 2, 0, 0],
+            color: steelDark,
+          }),
+          place(
+            prism({ profile: cast, depth: 0.025, plane: 'yz', color: steelDark, strip: 'iron' }),
+            {
+              at: [ARM_X + 0.0125, 0, 0],
+            },
+          ),
+        ];
   if (lod < 2)
     rg.push(
       lathe({
@@ -282,45 +317,51 @@ function arm(kind: 'home' | 'distant', lod: Lod): { blade: Mesh; spectacle: Mesh
         color: steelDark,
       }),
     );
-  if (lod < 2) {
-    const red0: Vec2 = [-0.25, -0.25];
-    const a = Math.PI / 3; // green comes in front of the lamp when the blade drops 60°
-    const green0: Vec2 = [
-      red0[0] * dmath.cos(a) - red0[1] * dmath.sin(a),
-      red0[0] * dmath.sin(a) + red0[1] * dmath.cos(a),
-    ];
-    for (const [[y, z], c] of [
-      [red0, hex('#c4231b')],
-      [green0, hex('#1f8f5a')],
-    ] as const)
-      rg.push(
-        cylinder({
-          radius: 0.105,
-          length: 0.015,
-          segments: lod === 0 ? 12 : 6,
-          axis: 'x',
-          at: [ARM_X + 0.032, y, z],
-          color: c,
-        }),
-      );
-  }
+  const red0: Vec2 = [-0.25, -0.25];
+  const a = Math.PI / 3; // green comes in front of the lamp when the blade drops 60°
+  const green0: Vec2 = [
+    red0[0] * dmath.cos(a) - red0[1] * dmath.sin(a),
+    red0[0] * dmath.sin(a) + red0[1] * dmath.cos(a),
+  ];
+  for (const [[y, z], c, behind] of [
+    [red0, hex('#c4231b'), true],
+    [green0, hex('#1f8f5a'), false],
+  ] as const)
+    rg.push(
+      lod === 2
+        ? // Far off too: they give the lamp its colour. Without them it shone white at stop.
+          roundel(y, z, c, behind)
+        : cylinder({
+            radius: ROUNDEL_R,
+            length: 0.015,
+            segments: lod === 0 ? 12 : 6,
+            axis: 'x',
+            at: [ARM_X + 0.032, y, z],
+            color: c,
+          }),
+    );
   return { blade: merge(blade), spectacle: merge(rg) };
 }
 
-/** Lacing bars up one face of a far post. */
-const FAR_BAYS = 6;
+/** Rungs of the far ladder. */
+const FAR_RUNGS = 14;
+/** Lacing bars up one face of a far post, where near by there are sixteen crosses: what the budget of the
+ *  bridge over that many tracks has room for. */
+const farBays = (tracks: number): number => (tracks > 2 ? 12 : 9);
+
+/** A flat bar in the plane of a face, both its sides: through an open frame one sees it from behind. */
+const flatBar = (points: readonly Vec3[]): Mesh =>
+  planar({ points, color: steel, strip: 'iron', doubleSided: true });
 
 /**
  * Far lacing: one flat bar per bay, corner to corner, zigzag up each of the four faces (turned
- * half a bay on neighbouring faces), each bar one quad with both its sides: through the open post
- * one sees those of the far faces from behind. Bare corner angles read as four poles, not as a
- * lattice post.
+ * half a bay on neighbouring faces). Bare corner angles read as four poles, not as a lattice post.
  */
-function farLacing(y: number, top: number): Mesh {
+function farLacing(y: number, top: number, bays: number): Mesh {
   const out: Mesh[] = [];
   /** Width of a bar, square to its run. */
   const bar = 0.07;
-  const rise = (top - FOOT_H) / FAR_BAYS;
+  const rise = (top - FOOT_H) / bays;
   const faces = [
     { n: [1, 0], half: POST_W / 2, off: POST_D / 2, flip: 0 },
     { n: [0, 1], half: POST_D / 2, off: POST_W / 2, flip: 1 },
@@ -328,7 +369,7 @@ function farLacing(y: number, top: number): Mesh {
     { n: [0, -1], half: POST_D / 2, off: POST_W / 2, flip: 1 },
   ] as const;
   for (const { n, half, off, flip } of faces)
-    for (let k = 0; k < FAR_BAYS; k++) {
+    for (let k = 0; k < bays; k++) {
       // Along the face, right-handed seen from outside: (−ny, nx).
       const at = (s: number, z: number): Vec3 => [
         n[0] * off - n[1] * s,
@@ -340,20 +381,19 @@ function farLacing(y: number, top: number): Mesh {
       const cut = (bar * dmath.hypot(2 * half, rise)) / (2 * half);
       const quad = [at(-lean, z0), at(-lean, z0 + cut), at(lean, z1), at(lean, z1 - cut)];
       const points = lean > 0 ? quad.reverse() : quad;
-      out.push(planar({ points, color: steel, strip: 'iron', doubleSided: true }));
+      out.push(flatBar(points));
     }
   return merge(out);
 }
 
 /**
- * Far post: an open frame (four corner angles, a batten across each Y face at the knee height and
- * the cap plate) laced on its four faces, so the posts stay see-through at distance like the
- * lattice they stand for.
+ * Far post: an open frame (four corner angles and the cap plate) laced on its four faces, so the posts
+ * stay see-through at distance like the lattice they stand for.
  */
-function farPost(y: number, top: number): Mesh {
+function farPost(y: number, top: number, bays: number): Mesh {
   // Cap plate across the head: the planar far girder lands on it, the deck bears on it.
   const out: Mesh[] = [
-    farLacing(y, top),
+    farLacing(y, top, bays),
     box({
       size: [POST_D + 0.09, POST_W + 0.09, DECK_Z - 0.05 - top],
       at: [0, y, top],
@@ -374,19 +414,56 @@ function farPost(y: number, top: number): Mesh {
           caps: false,
         }),
       );
-  // Two battens across the inner and outer faces at the knee height: the far knee's foot lands
-  // on the inner one (the uprights stand at the corners, clear of the brace's centre plane).
-  for (const dy of [-1, 1])
+  return merge(out);
+}
+
+/** Bays of a girder reaching `hs` to either side, the same at every LOD: with fewer in the middle one, the
+ *  lattice opened on the way out and closed again further off. */
+const girderBays = (hs: number): number => Math.round(hs * 1.4);
+
+/**
+ * Far girder: the four chords, and between them in front one leaning bar a bay with the uprights at its
+ * nodes, at the back the bars that lean the other way. Together they are the crosses of the near girder,
+ * bay for bay, for a quarter of its bars. (One flat truss in the middle was half as dense as it and had
+ * neither its depth nor a chord for the knees to stand under.)
+ */
+function farGirder(hs: number): Mesh {
+  const out: Mesh[] = [];
+  const x = GIRDER_W / 2;
+  for (const sx of [-x, x])
+    for (const z of [ZB, ZB + GIRDER_D])
+      out.push(
+        beam({ from: [sx, -hs, z], to: [sx, hs, z], width: CHORD, color: steel, strip: 'iron' }),
+      );
+  const bays = girderBays(hs);
+  const wide = 2 * (hs / bays);
+  const bar = 0.08;
+  // How far a leaning bar reaches along the chord, for its width square to its run.
+  const cut = (bar * dmath.hypot(wide, GIRDER_D)) / GIRDER_D;
+  for (let i = 0; i <= bays; i++) {
+    const y = -hs + i * wide;
+    const upright = Math.min(Math.max(y, -hs + bar / 2), hs - bar / 2);
     out.push(
-      beam({
-        from: [-POST_D / 2, y + (dy * POST_W) / 2, KNEE_Z],
-        to: [POST_D / 2, y + (dy * POST_W) / 2, KNEE_Z],
-        width: 0.07,
-        color: steel,
-        strip: 'iron',
-        caps: false,
-      }),
+      flatBar([
+        [x, upright - bar / 2, ZB],
+        [x, upright + bar / 2, ZB],
+        [x, upright + bar / 2, ZB + GIRDER_D],
+        [x, upright - bar / 2, ZB + GIRDER_D],
+      ]),
     );
+    if (i === bays) continue;
+    for (const side of [1, -1]) {
+      const [low, high] = i % 2 === (side > 0 ? 0 : 1) ? [y, y + wide - cut] : [y + wide - cut, y];
+      out.push(
+        flatBar([
+          [side * x, low, ZB],
+          [side * x, low + cut, ZB],
+          [side * x, high + cut, ZB + GIRDER_D],
+          [side * x, high, ZB + GIRDER_D],
+        ]),
+      );
+    }
+  }
   return merge(out);
 }
 
@@ -434,7 +511,7 @@ const bridge = defineFamily({
       },
     ],
   },
-  // LOD2: the lacing that makes a far post read as lattice is 192 triangles of it.
+  // LOD2: the lacing that makes a far post read as lattice is 288 triangles of it.
   budget: { triangles: [10000, 4400, 950] },
   // Project strips all weigh as `custom`: here that is the hull enamel, on steel.
   physics: { density: { custom: 7850 } },
@@ -503,7 +580,7 @@ const bridge = defineFamily({
       const top = ZB + GIRDER_D;
       const post =
         lod === 2
-          ? farPost(y, top)
+          ? farPost(y, top, farBays(p.tracks))
           : lattice({
               from: [0, y, FOOT_H],
               to: [0, y, top],
@@ -538,7 +615,7 @@ const bridge = defineFamily({
         lod < 2 ? [box({ size: [0.75, 0.6, 0.04], at: [0, y, FOOT_H], color: steelDark })] : [];
       part(`post_${side}`, dirt(merge([post, ...plate, rustBleeds(rusty, bleeds)])));
       // Knee braces from the post into the girder soffit, front and back faces.
-      const knees = kneeEnds(y, s, lod).map(([from, to]) =>
+      const knees = kneeEnds(y, s).map(([from, to]) =>
         beam({
           from,
           to,
@@ -546,42 +623,40 @@ const bridge = defineFamily({
           height: KNEE_W,
           color: steel,
           strip: 'iron',
+          // Both ends are bedded in what they brace.
+          caps: lod < 2,
         }),
       );
       part(`knee_${side}`, merge(knees));
     }
 
     // ---- girder: box lattice (warren), plank walkway on top, hand rail on the back edge.
+    const truss = (x: number, width?: number): Mesh =>
+      lattice({
+        from: [x, -hs, ZB],
+        to: [x, hs, ZB],
+        up: [0, 0, 1],
+        depth: GIRDER_D,
+        ...(width === undefined ? {} : { width }),
+        chord: CHORD,
+        web: 0.07,
+        pattern: 'x', // the 1909 bridge is a dense X lattice
+        bays: girderBays(hs),
+        section,
+        color: steel,
+        strip: 'iron',
+      });
     const girder =
       lod === 2
-        ? lattice({
-            from: [0, -hs, ZB],
-            to: [0, hs, ZB],
-            up: [0, 0, 1],
-            depth: GIRDER_D,
-            chord: CHORD,
-            pattern: 'x',
-            bays: Math.round(hs * 0.8),
-            color: steel,
-          })
-        : lattice({
-            from: [0, -hs, ZB],
-            to: [0, hs, ZB],
-            up: [0, 0, 1],
-            depth: GIRDER_D,
-            width: GIRDER_W,
-            chord: CHORD,
-            web: 0.07,
-            pattern: lod === 0 ? 'x' : 'warren', // the 1909 bridge is a dense X lattice
-            bays: ctx.pick([Math.round(hs * 1.4), Math.round(hs * 0.8), 4]),
-            section,
-            color: steel,
-            strip: 'iron',
-          });
+        ? farGirder(hs)
+        : lod === 0
+          ? truss(0, GIRDER_W)
+          : // Its two sides in full; the lacing between them, over and under, is what the walkway hides.
+            merge([truss(-GIRDER_W / 2), truss(GIRDER_W / 2)]);
     const gussets: Mesh[] = [];
     if (lod === 0) {
       // Riveted gusset plates on the front face at every chord node (the 1909 bridge's rhythm).
-      const bays = Math.round(hs * 1.4);
+      const bays = girderBays(hs);
       for (let i = 0; i <= bays; i++) {
         const y = -hs + (2 * hs * i) / bays;
         // Plates stand inward from each chord's outer edge: nothing drops into the clearance.
@@ -686,8 +761,26 @@ const bridge = defineFamily({
 
     // ---- ladder up the right post to the walkway, standing a quarter metre off the post face
     // (it reads clear of the lattice in SIDE), its stiles down to the ground 6 cm off the footing.
-    if (lod < 2) {
-      const ly = -hs - 0.48;
+    const ly = -hs - 0.48;
+    if (lod === 2) {
+      // Stiles, and rungs as far apart as at LOD1, their two broad sides each.
+      const lad = [-0.2, 0.2].map((x) =>
+        box({ size: [0.05, 0.05, DECK_Z], at: [x, ly, 0], color: steel, omit: ['bottom'] }),
+      );
+      const rung = 0.02;
+      for (let k = 1; k <= FAR_RUNGS; k++) {
+        const z = (DECK_Z * k) / (FAR_RUNGS + 0.5);
+        lad.push(
+          flatBar([
+            [-0.2, ly, z - rung],
+            [0.2, ly, z - rung],
+            [0.2, ly, z + rung],
+            [-0.2, ly, z + rung],
+          ]),
+        );
+      }
+      part('ladder', merge(lad));
+    } else {
       const lad: Mesh[] = [];
       for (const x of [-0.2, 0.2])
         lad.push(box({ size: [0.05, 0.04, DECK_Z], at: [x, ly, 0], color: steel }));
@@ -766,11 +859,16 @@ const bridge = defineFamily({
     const segs = ctx.pick([10, 8, 5]);
     trackYs(p.tracks).forEach((y, t) => {
       const mast: Mesh[] = [
-        box({ size: [0.36, 0.36, 0.06], at: [0, y, DECK_Z], color: steelDark }),
+        box({
+          size: [0.36, 0.36, 0.06],
+          at: [0, y, DECK_Z],
+          color: steelDark,
+          ...(lod === 2 ? { omit: ['bottom'] as const } : {}),
+        }),
         lathe({
           profile: [
-            [0.09, DECK_Z],
-            [0.075, DECK_Z + 0.4],
+            [lod === 2 ? 0.08 : 0.09, DECK_Z],
+            ...(lod === 2 ? [] : ([[0.075, DECK_Z + 0.4]] as const)),
             [0.065, DECK_Z + MAST_H],
           ],
           segments: segs,
@@ -789,7 +887,7 @@ const bridge = defineFamily({
                 ] as const)
               : ([[0, DECK_Z + MAST_H - 0.02]] as const)),
             [0.08, DECK_Z + MAST_H + 0.06],
-            [0.06, DECK_Z + MAST_H + 0.15],
+            ...(lod === 2 ? [] : ([[0.06, DECK_Z + MAST_H + 0.15]] as const)),
             [0, DECK_Z + MAST_H + 0.18],
           ],
           segments: segs,
@@ -879,14 +977,16 @@ const bridge = defineFamily({
         );
         part(
           `lamp_${t}_${kind}_lens`,
-          cylinder({
-            radius: 0.06,
-            length: 0.01,
-            segments: lod === 2 ? 4 : 8,
-            axis: 'x',
-            at: [0.085, ly, lz],
-            color: lens,
-          }),
+          lod === 2
+            ? planar({ points: hexagon(0.09, ly, lz, 0.05), color: lens })
+            : cylinder({
+                radius: 0.06,
+                length: 0.01,
+                segments: 8,
+                axis: 'x',
+                at: [0.085, ly, lz],
+                color: lens,
+              }),
         );
         ctx.socket(`lamp_${t}_${kind}_light`, {
           kind: 'light',

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>103k / 25.7k / 3.87k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
+| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>100k / 26.4k / 3.82k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
 <!-- /t3d:preview -->
 
 *Vulpes vulpes*. The grey wolf's **canid family member** (plan 101 slice 16): `spec.ts` hands the
@@ -24,7 +24,7 @@ upper limbs over **black paws**; vertical slit pupils.
 | Dimension | Real | Model | Source |
 |---|---|---|---|
 | Shoulder height | 0.35–0.50 m | **0.425** (pinned) | [Wikidata Q8332](https://www.wikidata.org/wiki/Q8332) P2048, `data/wikidata-Q8332.json`; [Wikipedia: Red fox](https://en.wikipedia.org/wiki/Red_fox) "Dimensions" |
-| Head + body | 0.45–0.90 m | **0.74** (test: skeleton ±2 %; at 0.68 on the pinned 0.425 m shoulder the legs read long, a coyote's) | Wikipedia: Red fox |
+| Head + body | 0.45–0.90 m | **0.72** (test: skeleton ±2 %; the neck has a tenth of the back's share: hip to shoulder 0.89 of the height, where it was as long as it is high; at 0.68 on the pinned 0.425 m shoulder the legs read long, a coyote's) | Wikipedia: Red fox |
 | Tail | 0.30–0.555 m, "longer than half the body length" | **0.42** | same |
 | Mass | 2.2–14 kg, vixens 15–20 % lighter | **7.5** declared, ±30 % (`real.mass`) | same |
 | Skull | males 129–167 mm | head **0.17** incl. fur; furred width 0.56 × length with a cheek ruff (`face.cheek 0.16`), muzzle 0.46 of the head (at half it read as a long snout) | same |
@@ -60,9 +60,11 @@ upper limbs over **black paws**; vertical slit pupils.
 - Colour blocks painted before wear, at every LOD: the hind thigh and upper arm red (the kind's
   cream belly zone climbed over them); black stockings from just under the elbow and hock, the
   same height at LOD2.
-- Build: chest 0.53 of the shoulder height deep (a fox in winter coat is deep-bodied; 0.48 read
-  lanky), tuck 0.72 (the waist 0.44 of the shoulder height behind a chest of 0.6, coat and all;
-  at 0.84 it was 0.50, and the trunk one long even tube), limbs 1.1 × the allometric limb, a 3 cm ruff.
+- Build: chest 0.50 of the shoulder height deep (a fox in winter coat is deep-bodied; 0.48 read
+  lanky), tuck 0.70 (at 0.84 the trunk was one long even tube), limbs 1.1 × the allometric limb, a 1.2 cm ruff
+  (at 3 cm the neck was as thick as the chest), the brisket drawn in from the point of the shoulder to the elbow
+  (`_lib/creature/brisket.ts`); the hocks stand 0.145 of the trunk behind the hip, which keeps 55 % of the weight on
+  the forelegs.
 - Density set directly: body cell × 1.6 (7.5 mm), head × 1.5 (4.3 mm) (`options.cells`), the difference spent on cards; the far mesh
   at the kind's default (its triangles went to the locks), its head lofted from the measured sections; the kind's fur at 2 600 undercoat / 150 guard
   cards per m² (`spec.fur`). Triangles as measured above (band 150 k / 30 k / 4 k).
@@ -73,7 +75,8 @@ upper limbs over **black paws**; vertical slit pupils.
   grains, finer than a card (test: no white card on the topline).
 - Face: the kind's measured canid head with almond lids and a dark rim, and a velvet of short face
   cards (`faceFur` in `recipes/_lib/creature/wild-head.ts`, 16 000 per m², 0.7–1.8 cm, joined into
-  the kind's `head_fur`).
+  the kind's `head_fur`); LOD1 keeps a share of them, twice as wide, one quad each. The far head has the line of its
+  mouth and an amber eye laid on it (`_lib/creature/far-face.ts`).
 - Coat: 16 000 short cards per m², one quad each and 1 cm wide (LOD1 grows the share of 8 000: its cards cover 0.47 of the hide, like the
   wolf's and the bear's; at 0.73 the set test found a fox that was mostly cards), over the whole animal down to the paws
   (tone 0.8 → 1.28 root to tip) and 1 900 clumped pale-tipped guard locks per m², 3.4 cm long on the

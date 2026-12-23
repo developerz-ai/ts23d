@@ -4,14 +4,14 @@
 // breathes with the chest. Parts: `head`, `bust` (split under the collar), `clothes`, `brows`,
 // `hair`, `eye_l` / `eye_r`, `plinth`. At LOD2 the long hair is the sculpted mass alone.
 
-import { type BuildContext, type Field, hex } from '@developerz.ai/ts23d';
+import { type BuildContext, type Field, hex, type SculptEdit } from '@developerz.ai/ts23d';
 import type { BustRecipe } from '../_lib/bust/bust.ts';
 import { browPart, buildDraped } from '../_lib/bust/draped.ts';
 import { earGraft } from '../_lib/bust/ear-graft.ts';
 import { structureEdits } from '../_lib/bust/face-forms.ts';
-import { farEars } from '../_lib/bust/far-ear.ts';
+import { earCut, farEars } from '../_lib/bust/far-ear.ts';
 import { mix } from '../_lib/bust/hair.ts';
-import type { V } from '../_lib/bust/kit.ts';
+import { clayOn, type Surface, type V } from '../_lib/bust/kit.ts';
 import { lipLine } from '../_lib/bust/lip-line.ts';
 import { armCut } from '../_lib/bust/torso.ts';
 import { cardHair } from '../_lib/face/hair-cards.ts';
@@ -69,10 +69,10 @@ export const ELF_BUST: BustRecipe = {
   // The bones and the lids over the soft base (D570–D572).
   features: (_stage, skin, lod) => [
     ...structureEdits(SK, EYE, SPEC.H, skin, STRUCTURE, lod),
+    ...fullCheek(skin),
     lipLine(SK, SPEC.H, mix(C.lips, C.cavity, 0.6)),
-    // The ears as leaf blades of real thickness (D573); LOD1's 1.1 cm cell holds a plain one
-    // no thinner than itself.
-    ...earGraft(SK, lod === 0 ? GRAFT : { ...GRAFT, thick: 0.012, simple: true }),
+    // The ears as leaf blades of real thickness (D573); LOD1's cell holds none: built (farEars).
+    ...(lod === 0 ? earGraft(SK, GRAFT) : [earCut(SK, GRAFT)]),
   ],
   // The far LOD's orbit, brow and cheekbones, as masses its face box holds (D614).
   // (Without the lateral rim's plane: at that cell the cut opened the orbit's side.)
@@ -93,19 +93,51 @@ export const farHairline: Field = (p) =>
     ),
   );
 
+/** Flesh between the cheekbone and the corner of the mouth, 2 mm: without it a young face looked starved. It
+ *  starts ahead of the bone: under it, it took away the step that makes the cheekbone (D572). */
+const fullCheek = (skin: Surface): SculptEdit[] => {
+  const H = SPEC.H;
+  const under = (k: number, z: number): V => [
+    SK.zygion[0] + (SK.cheilion[0] - SK.zygion[0]) * k,
+    Math.abs(SK.zygion[1]) + (Math.abs(SK.cheilion[1]) - Math.abs(SK.zygion[1])) * k,
+    z,
+  ];
+  const z = (SK.cheek[2] + SK.cheilion[2]) / 2;
+  return [
+    clayOn(
+      skin,
+      [under(0.5, z + 0.02 * H), under(0.6, z - 0.02 * H), under(0.68, z - 0.07 * H)],
+      0.05 * H,
+      0.002,
+      { blend: 0.05 * H, tips: 0.6 },
+    ),
+  ];
+};
+
 export function buildElf(ctx: BuildContext): void {
   const { form } = buildDraped(ctx, ELF_BUST, {
     outfit: ELF_OUTFIT,
     body: bodyEdits,
-    farEars: () => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35)),
-    // (The far head has no cards: its scalp paint is the hair itself, not the shade under it.)
+    farEars: (lod) => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35), lod),
+    // (The far head has no cards: its scalp paint is the hair itself, not the shade under it. LOD1's
+    // cards leave gaps along the parting: half way between the two.)
     built:
-      ctx.lod === 2 ? { scalp: [{ line: (p: V) => farHairline(p) - 0.006, color: FAR_TONE }] } : {},
+      ctx.lod === 0
+        ? {}
+        : {
+            scalp: [
+              ctx.lod === 1
+                ? { line: hairline, color: mix(SCALP, FAR_TONE, 0.4) }
+                : { line: (p: V) => farHairline(p) - 0.006, color: FAR_TONE },
+            ],
+          },
   });
   browPart(ctx, ELF_BUST, SK, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1), {
     thick: 0.0034,
     long: 0.008,
     count: 255,
+    // (Level with the arch, the inner ends frowned.)
+    raise: 0.002,
   });
   const over = (p: V): number => form.field(p) - OVER;
   cardHair(ctx, elfCardHair(ELF_BUST, ctx.lod, over), 'hair', { far: false });

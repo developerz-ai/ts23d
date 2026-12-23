@@ -1,116 +1,118 @@
 {
   "asset": "rts_resource_depleted",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The same slabs with broken stubs and spoil: clearly the harvested state of the same rock; from the front it is a low dome with one stump.",
+      "reason": "The ring with its low hump cannot be taken for the full deposit. It is a plain low dome from the front, and the metric misses in the 3/4 view (0.78).",
       "fixes": [
-        "a wider gap where the main cluster stood"
+        "break a gap into the ring on the worked side"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Matches the full node's footprint, the tallest stub at a man's height.",
+      "score": 7.5,
+      "reason": "Footprint and flag match the full deposit, and the stumps now barely rise over the ring, so the node reads as empty from afar (sheet.png).",
       "fixes": [
-        "drop the tallest stub to waist height so depletion reads from afar"
+        "two or three stumps of clearly different width"
       ]
     },
     "materials": {
       "score": 7.5,
-      "reason": "Blotched salt crust, pitted basalt and broken amber with depth in it read apart.",
+      "reason": "Crust, basalt and amber read apart, and the amber glows a little at its edges. The fresh breaks shine like the old faces.",
       "fixes": [
-        "dull, dusty faces on the old breaks"
+        "dull, chalky faces on the breaks"
       ]
     },
     "detail": {
-      "score": 6.8,
-      "reason": "Broken crust, splintered stubs and thrown-out spoil; a few stones now lie in the pit, but they are as dark as its floor and it still reads as a hole.",
+      "score": 6.7,
+      "reason": "Crust and rock hold up close, and the wrinkle in the front crust is gone. The stumps end in smooth, clean planes, more like cut gems than snapped crystal, and four crumbs are all that lies in the dark pit (lods.png).",
       "fixes": [
-        "pale salt crumbs and dust in the pit"
+        "steps and splinters on the breaks",
+        "pale crumbs and shards on the floor of the pit"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Spoil on the worked side, crust broken off the slabs, shards about.",
+      "reason": "Spoil is heaped round the stake and shards lie on the ground. No track, dust or tool mark says who took the crystals.",
       "fixes": [
-        "wheel ruts to the spoil heap"
+        "dust and a trodden path from the pit to the spoil"
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "Outline and value hold and the front slab is whole again; the far slabs are plain pale petals.",
+      "score": 6.9,
+      "reason": "Outline, stumps and the slabs' dark frames hold on all levels now. The break in the crust of the front slab runs across it near and lengthwise at LOD1, with a zigzag edge, and at LOD2 the heap of spoil is one lone block beside the stake (lods.png).",
       "fixes": [
-        "a dark rim on the far slabs"
+        "the far cracks where the near crust is broken",
+        "three low blocks for the spoil"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 4.5k / 1.5k / 288, inside the prop band.",
+      "reason": "No QA findings at 4,733 / 1,474 / 299 triangles, spread over the slabs and the spoil.",
       "fixes": [
-        "trim faces under the slabs"
+        "leave out the slab faces that lie on the ground"
       ]
     }
   },
   "renders": {
-    "hero.png": "8121d47905038edb16f5c0780b0a20ef93377870f9b94eee84f62d57bdcbdc7d",
-    "sheet.png": "f4975c5d0483bae662e4c2e320eb7d5aa50931b247206e155c6a2ecbcccd5fa6",
-    "raking.png": "07205650f71f5aa6242b8fe85ea401681e1092680e6aa710d874b281db04beab",
-    "raking_detail.png": "84b4baaa65c6f41061a8e1379b8d564a5541c2683d68575467e44ab5ea9783f5",
-    "lods.png": "34ad4672466b2fa6a5d339696cd4b6b7605eebc14faec49a58a61e6ccee0bc7c",
-    "silhouette.png": "b47497c21884e3de26cbb44d9c6434650abfeaedea32e6aa253cf5b29fc0ed7e",
-    "value.png": "37c0025d042e04a6fbaaf251e344c14af6be7da3f0a4f1df13f5c3bd3bb1ce61",
-    "detail.png": "c91f05cc93c84c853e45af85d73768bdfc61a4edf0c696f5a03add234b37b2f4"
+    "hero.png": "deb55722537eb91363e5e20fc0ebd24ca84b0e4a542f61f75ea4e3ab7c7e67d3",
+    "sheet.png": "14da2ee706acf750f31b109b6692b4d9426b98d4d270829d291627642df56611",
+    "raking.png": "51d840bb68370d5a7fa27f18dc94c1227ebc5923c067ab8ec21555e3b4b7e777",
+    "raking_detail.png": "b306b26239aaa2b702d3f95e08c1e107e7303216dffa94129c3b695ccfc88150",
+    "lods.png": "4f4da80764ded8ab277efac217c8a9e3df7849eb709afbe76384c0c459023151",
+    "silhouette.png": "b37e9df34d2e906e2410c72d1c14f05ac7cac84dbbb1db470563d2cefbf9e199",
+    "value.png": "54b50d569fc859768d3929430f3be09ddc0b910c2e389d00d60ed3d740556a25",
+    "detail.png": "bb6ba4f84444a93d85f8f12a65f93df07805f77e230a730e814f45222edd712a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.908
+        "iou": 0.909
       },
       {
         "view": "side",
-        "iou": 0.898
+        "iou": 0.917
       },
       {
         "view": "3/4",
-        "iou": 0.823
+        "iou": 0.779
       }
     ],
     "focal": {
       "peakPart": "rock",
       "peak": [
         384,
-        290
+        289
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "rock",
-          "share": 0.99
-        },
-        {
-          "part": "crystal_stubs",
-          "share": 0.008
+          "share": 0.934
         },
         {
           "part": "spoil",
-          "share": 0.002
+          "share": 0.046
+        },
+        {
+          "part": "crystal_stubs",
+          "share": 0.02
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.547,
-      "spread": 0.676,
+      "share": 0.553,
+      "spread": 0.677,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.259,
-      "straightShare": 0.568,
-      "taper": 0.812,
+      "acuteShare": 0.202,
+      "straightShare": 0.611,
+      "taper": 0.844,
       "shape": "stable"
     }
   }

@@ -39,7 +39,7 @@ function trimmed(poly: readonly Vec2[], at: number, sign: 1 | -1): Vec2[] {
 }
 
 /** Slanted bars on an end wall: this is the thing that moves, and it says so. */
-function hazard(side: 1 | -1, lod: Lod): Mesh[] {
+export function hazard(side: 1 | -1, lod: Lod): Mesh[] {
   const [x0, x1, z0, z1] = [-HALF.x + 0.06, HALF.x - 0.06, LOW + 0.09, LOW + 0.24];
   const n = lod === 2 ? 4 : 8;
   const w = (x1 - x0) / n;

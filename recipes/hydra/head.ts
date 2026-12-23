@@ -20,8 +20,9 @@ import {
 import { loft } from '../_lib/body-plan-kit.ts';
 import { sculptPart } from '../_lib/creature/sculpt-part.ts';
 import { HYDRA_SPEC } from './anatomy.ts';
-import { NECKS } from './design.ts';
+import { NECK_LINKS, NECKS } from './design.ts';
 import { pinKeratinAt } from './material.ts';
+import { COLLAR, leant, scaled, withNeck } from './nape.ts';
 import { headFrame, JAW_HINGE, JAW_REST, toWorld } from './necks.ts';
 import {
   bossEdit,
@@ -29,11 +30,12 @@ import {
   hornSpecs,
   isSculpted,
   type Ornament,
+  onSpike,
   type SeatedHorn,
   seat,
   spikeEdit,
 } from './ornament.ts';
-import { C, lerp, noise3 } from './skin.ts';
+import { C, HEAD_TONES, lerp, noise3 } from './skin.ts';
 import { inFrame, stamp } from './stamp.ts';
 
 type Kit = Parameters<NonNullable<BodyPlanDefinition['detail']>>[2];
@@ -44,30 +46,33 @@ interface HeadStyle {
   readonly width: number;
   readonly brow: number;
   readonly ornament: Ornament;
-  readonly tone: Vec3;
 }
 
 export const HEAD_STYLES: readonly HeadStyle[] = [
-  { snout: 0.44, width: 1, brow: 1, ornament: 'swept', tone: lerp(C.back, C.flank, 0.25) },
-  { snout: 0.5, width: 0.92, brow: 1.2, ornament: 'nasal', tone: lerp(C.back, C.ochre, 0.3) },
-  { snout: 0.47, width: 1.08, brow: 1.1, ornament: 'crest', tone: lerp(C.back, C.saddle, 0.15) },
-  { snout: 0.4, width: 1.12, brow: 0.9, ornament: 'frill', tone: lerp(C.back, C.flank, 0.5) },
-  { snout: 0.46, width: 0.98, brow: 1.3, ornament: 'curled', tone: lerp(C.back, C.ochre, 0.12) },
+  { snout: 0.44, width: 1, brow: 1, ornament: 'swept' },
+  { snout: 0.5, width: 0.92, brow: 1.2, ornament: 'nasal' },
+  { snout: 0.47, width: 1.08, brow: 1.1, ornament: 'crest' },
+  { snout: 0.4, width: 1.12, brow: 0.9, ornament: 'frill' },
+  { snout: 0.46, width: 0.98, brow: 1.3, ornament: 'curled' },
 ];
 
-const RES: readonly number[] = [0.0115, 0.028, 0.078];
+const RES: readonly number[] = [0.0131, 0.028, 0.083];
 /** How round the lip edge is cut: a far mesh needs it soft to keep clean normals. */
 const LIP_BLEND: readonly number[] = [0.022, 0.024, 0.045];
 
-const style = (k: number): HeadStyle => HEAD_STYLES[k] as HeadStyle;
+type Styled = HeadStyle & { readonly tone: Vec3 };
+const style = (k: number): Styled => ({
+  ...(HEAD_STYLES[k] as HeadStyle),
+  tone: HEAD_TONES[k] ?? C.back,
+});
 
-const skullEdits = (s: HeadStyle, back: readonly [number, number], lip: number): SculptEdit[] => {
+const skullEdits = (s: Styled, lip: number): SculptEdit[] => {
   const nose = 0.14 + s.snout;
   const w = s.width;
   const skin = s.tone;
   const dark: Vec3 = [skin[0] * 0.6, skin[1] * 0.6, skin[2] * 0.6];
   return [
-    // Block-out: braincase, the snout tapering from it, the collar over the neck.
+    // Block-out: braincase, the snout tapering from it.
     {
       shape: 'ellipsoid',
       at: [0.09, 0, 0.04],
@@ -82,15 +87,6 @@ const skullEdits = (s: HeadStyle, back: readonly [number, number], lip: number):
       size: [0.115 * w, 0.058 * w],
       color: skin,
       blend: 0.07,
-    },
-    {
-      // The collar follows the neck that comes in, so it never juts out behind the skull.
-      shape: 'roundCone',
-      at: [0.03, 0, -0.03],
-      to: [0.03 + back[0] * 0.17, 0, -0.03 + back[1] * 0.17],
-      size: [0.118, 0.12],
-      color: skin,
-      blend: 0.06,
     },
     // Planes: jaw muscle, brow shelf, cheekbone, ridge down the snout.
     {
@@ -163,7 +159,19 @@ const skullEdits = (s: HeadStyle, back: readonly [number, number], lip: number):
   ];
 };
 
-const jawEdits = (s: HeadStyle, lip: number): SculptEdit[] => {
+/** The collar over the neck, which draws in under it (nape.ts): wider than the neck at the skull, gone
+ *  inside it at the end. It goes in after the mouth is cut: that box reaches back past the skull and took
+ *  the collar with it, so every neck stood out behind the jaws as a scaled stump. */
+const collarEdit = (skin: Vec3, back: readonly [number, number]): SculptEdit => ({
+  shape: 'roundCone',
+  at: [0.005, 0, -0.03],
+  to: [0.005 + back[0] * COLLAR, 0, -0.03 + back[1] * COLLAR],
+  size: [0.14, 0.116],
+  color: skin,
+  blend: 0.05,
+});
+
+const jawEdits = (s: Styled, lip: number): SculptEdit[] => {
   const end = 0.1 + s.snout * 0.9;
   const w = s.width;
   const skin = s.tone;
@@ -346,6 +354,8 @@ const rotateAboutY = (m: Mesh, at: Vec3, a: number): Mesh => {
 
 export interface HeadMeshes {
   readonly skull: Mesh;
+  /** Per vertex of the skull: how much of it follows the neck. */
+  readonly follow: Float32Array;
   readonly jaw: Mesh;
   readonly eyes: Mesh;
   readonly horns: Mesh | null;
@@ -353,8 +363,9 @@ export interface HeadMeshes {
   readonly lowerTeeth: Mesh | null;
 }
 
-/** Unit direction back down the neck in the skull's XZ plane (the skull is mirrored about Y). */
-function neckComesFrom(k: number): readonly [number, number] {
+/** The way back down the neck: a unit direction in the skull's XZ plane (the skull is mirrored about Y),
+ *  and metres to the side for every metre of it. */
+function neckComesFrom(k: number): { back: readonly [number, number]; side: number } {
   const f = headFrame(k);
   const bones = HYDRA_SPEC.chains.find((c) => c.name === `neck_${k}`)?.path ?? [];
   const before = bones.at(-2) ?? f.at;
@@ -364,7 +375,8 @@ function neckComesFrom(k: number): readonly [number, number] {
     d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2],
   ];
   const l = dmath.hypot(x, z) || 1;
-  return [x / l, z / l];
+  const y = d[0] * f.y[0] + d[1] * f.y[1] + d[2] * f.y[2];
+  return { back: [x / l, z / l], side: y / l };
 }
 
 /** A sculpt's field as the mesher sees it: authored on +Y, mirrored across the midline. */
@@ -375,7 +387,8 @@ function foldedField(edits: readonly SculptEdit[], color: Vec3): Field {
 
 function buildHead(k: number, lod: number): HeadMeshes {
   const s = style(k);
-  const res = RES[lod] ?? 0.075;
+  // The leader's swept horns fold where they leave the skull: finer cells there, near.
+  const res = lod === 0 && k === 0 ? 0.0117 : (RES[lod] ?? 0.075);
   const lip = LIP_BLEND[lod] ?? 0.04;
   const f = headFrame(k);
   const put = (m: Mesh): Mesh => inFrame(m, f.at, f.x, f.y, f.z, f.size);
@@ -392,8 +405,9 @@ function buildHead(k: number, lod: number): HeadMeshes {
   const part = (edits: readonly SculptEdit[], cell = res): Mesh =>
     sculptPart({ edits, res: cell, color: s.tone, mirror: true, paint: mottle }).mesh;
   // The jaw has no ornament to hold: a coarser cell up close keeps its triangles for the skulls.
-  const jawRes = lod === 0 ? 0.0165 : res;
-  const plain = skullEdits(s, neckComesFrom(k), lip);
+  const jawRes = lod === 0 ? 0.018 : res;
+  const { back, side } = neckComesFrom(k);
+  const plain = skullEdits(s, lip);
   const bare = foldedField(plain, s.tone);
   const horns: SeatedHorn[] = hornSpecs(s.ornament, s.snout, lod).map((h) => seat(h, bare));
   // Bosses go in before the sockets and the mouth are carved: the last edits stay the cuts.
@@ -406,6 +420,7 @@ function buildHead(k: number, lod: number): HeadMeshes {
     ...set.map((h) => bossEdit(h, s.tone)),
     ...grown.map(spikeEdit),
     ...carved,
+    collarEdit(s.tone, back),
   ];
   // Far away the jaw is a solid wedge: a hollow it cannot resolve only breaks its normals.
   const jawForm = jawEdits(s, lip).filter(
@@ -422,15 +437,18 @@ function buildHead(k: number, lod: number): HeadMeshes {
   const eyes = [1, -1].map((side) =>
     stamp(eye, [0.225, side * 0.092 * s.width, 0.07], [0.3, side * 0.9, 0.16], 0.031),
   );
+  const skull = scaled(part(skullForm), {
+    axisZ: 0.02,
+    back,
+    horn: (p) => grown.some((h) => onSpike(h, p)),
+  });
+  const jaw = scaled(part(jawForm, jawRes), { axisZ: -0.1 });
   return {
-    skull: put(part(skullForm)),
-    jaw: put(
-      rotateAboutY(
-        lod < 2 ? merge([part(jawForm, jawRes), tongue(s, lod)]) : part(jawForm, jawRes),
-        JAW_HINGE,
-        open,
-      ),
+    skull: put(leant(skull, back, side)),
+    follow: Float32Array.from({ length: skull.positions.length / 3 }, (_, v) =>
+      withNeck([skull.positions[v * 3] ?? 0, 0, skull.positions[v * 3 + 2] ?? 0], back),
     ),
+    jaw: put(rotateAboutY(lod < 2 ? merge([jaw, tongue(s, lod)]) : jaw, JAW_HINGE, open)),
     eyes: put(merge(eyes)),
     // Head 0 lost the tip of its camera-side swept horn in a fight.
     horns:
@@ -442,6 +460,20 @@ function buildHead(k: number, lod: number): HeadMeshes {
   };
 }
 
+/** Two rigid binds of one mesh as one: `share` of each vertex on `b`'s bone, the rest on `a`'s. */
+function shared(a: Mesh, b: Mesh, share: Float32Array): Mesh {
+  if (!a.joints || !a.weights || !b.joints) return a;
+  const [joints, weights] = [a.joints.slice(), a.weights.slice()];
+  const per = joints.length / share.length;
+  share.forEach((w, v) => {
+    if (w <= 0) return;
+    weights[v * per] = 1 - w;
+    joints[v * per + 1] = b.joints?.[v * per] ?? 0;
+    weights[v * per + 1] = w;
+  });
+  return { ...a, joints, weights };
+}
+
 export function hydraHeads(ctx: BuildContext, kit: Kit): void {
   const skulls: Mesh[] = [];
   const jaws: Mesh[] = [];
@@ -451,7 +483,13 @@ export function hydraHeads(ctx: BuildContext, kit: Kit): void {
   for (let k = 0; k < NECKS; k++) {
     const h = buildHead(k, ctx.lod);
     const [head, jawBone] = [`head_${k}_0`, `jaw_${k}_0`];
-    skulls.push(kit.bindBone(h.skull, head));
+    skulls.push(
+      shared(
+        kit.bindBone(h.skull, head),
+        kit.bindBone(h.skull, `neck_${k}_${NECK_LINKS - 1}`),
+        h.follow,
+      ),
+    );
     jaws.push(kit.bindBone(h.jaw, jawBone));
     eyes.push(kit.bindBone(h.eyes, head));
     if (h.horns) horns.push(kit.bindBone(h.horns, head));
@@ -481,6 +519,13 @@ export function headCreases(k: number): IntendedCrease[] {
     }));
   return [
     ...paired('nostril', [s.snout + 0.085, 0.04, 0.052], 0.04, 'the rim of a carved nostril'),
+    ...paired(
+      'orbit',
+      [0.21, 0.055 + 0.03 * s.width, 0.076],
+      0.05,
+      'the rim of the carved eye socket',
+    ),
+    ...paired('masseter', [-0.02, 0.145, -0.08], 0.05, 'the jaw muscle lying on the neck'),
     // Only the heads whose brow or horn roots actually fold: the rest need no excuse.
     ...(s.ornament === 'nasal'
       ? paired('brow', [0.238, 0.08, 0.118], 0.024, 'the brow shelf folding over the eye socket')
@@ -516,7 +561,12 @@ function ornamentFolds(o: Ornament, k: number, at: (p: Vec3) => Vec3): IntendedC
   if (o === 'crest')
     return [
       fold('crest_web_back', [-0.07, 0, 0.21], 0.12, 'skin webbing between the rear crest spikes'),
-      fold('crest_web_front', [0.1, 0, 0.26], 0.12, 'skin webbing between the front crest spikes'),
+      fold(
+        'crest_web_front',
+        [0.065, 0, 0.305],
+        0.135,
+        'skin webbing between the front crest spikes',
+      ),
     ];
   if (o === 'frill')
     return [

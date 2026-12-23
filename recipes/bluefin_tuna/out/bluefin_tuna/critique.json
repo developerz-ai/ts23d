@@ -1,116 +1,118 @@
 {
   "asset": "bluefin_tuna",
   "reviewer": "agent",
-  "overall": 6.9,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Spindle body, tall sickle second dorsal, finlets and lunate tail name the fish in outline.",
+      "reason": "Spindle body, tall sickle of the second dorsal, finlets above and below and a lunate tail name the fish in the side view alone.",
       "fixes": [
-        "raise the first dorsal's front"
+        "a slightly convex front edge on the first dorsal"
       ]
     },
     "proportions": {
-      "score": 7,
-      "reason": "Fin positions and heights follow the FAO percentages; the head tapers to a very sharp point.",
+      "score": 7.4,
+      "reason": "Fins sit and stand as on a bluefin, and the snout is blunter now and reads as a tuna's. The mouth is a short, straight cut that ends in front of the eye, and the lower jaw is thin (hero.png).",
       "fixes": [
-        "blunt the snout tip slightly"
+        "deepen the lower jaw and carry the mouth back to below the eye"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Blue back into silver with a soft sheen, russet second dorsal, yellow anal fin and finlets as the species page has them (hero.png); the lower flank is a matt grey more than silver.",
+      "score": 6.9,
+      "reason": "Blue back with a soft sheen, russet second dorsal, yellow finlets, and an eye with a pale ring round a dark pupil. The lower half of the body is still a flat matt grey where a tuna is bright silver (hero.png).",
       "fixes": [
-        "a brighter lower flank"
+        "metal-like silver with a faint pattern on the lower flank",
+        "a wet highlight on the eye"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Gill cover, corselet edge, fin rays and finlets; the mouth is a scratch and the head has no nostril or cheek.",
+      "score": 7.3,
+      "reason": "The two gill plates end smoothly above and below now, the throat is one clean line, and the pectoral fin has a rounded root on the body. That root is a bright, silvery patch, lighter than the flank it sits on, and the fin turns black within a few centimetres (hero.png).",
       "fixes": [
-        "a proper lip line",
-        "cheek plates"
+        "give the fin's root the colour of the flank around it and a longer, uneven change to black",
+        "a lateral line and a jaw plate"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Nicked fin edges and a scuffed patch; quiet but right for a wild fish.",
+      "score": 6.5,
+      "reason": "One crisp, pale scar runs across the flank with a few fine scratches behind it, and the hind edges of the fins are nicked (hero.png). Close up the scar is a flat, even sliver.",
       "fixes": [
-        "a remora scar or parasite near the pectoral"
+        "a darker rim and an uneven width for the scar"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "LOD2 keeps the colours of the fins; the finlets become one yellow strip and the first dorsal a plain grey triangle.",
+      "score": 7.3,
+      "reason": "Body, fin colours, finlets and the gill line hold at LOD2. The gill line is a hard, bent ring there, the first dorsal is plain grey and the mouth is gone (lods.png).",
       "fixes": [
-        "three far finlets a side"
+        "keep the yellow hind edge of the first dorsal at LOD2",
+        "a dark mouth line in the far head's colours"
       ]
     },
     "technical": {
-      "score": 8,
-      "reason": "QA PASS at 39.0k / 9.0k / 768.",
+      "score": 7.5,
+      "reason": "No QA findings at 39,296 / 9,148 / 787 triangles; most of LOD0 goes into a smooth body.",
       "fixes": [
-        "spend less on the belly rings"
+        "move triangles from the flank rings to the jaw"
       ]
     }
   },
   "renders": {
-    "hero.png": "917ca62e07ecf23fd131cb7acc2ee4b73e6a565dd4206ab3199e082481b69756",
-    "sheet.png": "c548235bbf2c6feb5d07464f89c509bb2cc320895bc771a0265d127f60a3d2b8",
-    "raking.png": "38ab422a2c8ce4d7319a2f6f37c71e2f86db18afb85c20d8498a173b8d93949b",
-    "raking_detail.png": "6769cb3842fdef72f6355cbcd9902f752a8600e6801ea1085709ba57bb6a77b8",
-    "lods.png": "94879deeb3eb9a4864140fddb052971df5c41edf4a8147e32cbdff4690f7b700",
-    "silhouette.png": "aec453e53bd2a2e3edd5b7fd84d0c6418585d665a51102fabe8bc41452278b53",
-    "value.png": "7844e1c0013df76d738a344a7c65a4e40bbc3cc099dac96745bb22bee34a65bb",
-    "detail.png": "96ca124a2498ab2d989ea7578abf14b603afca9c54628be556b341eaed090f66"
+    "hero.png": "40f2002dbfddb9fd7e81f41725daeddb1069a9c0d9af246a4d60e7f86f2d7674",
+    "sheet.png": "03b661a6582336569335071a5a16e397b1fdd37c53ea2610316cfe485dd151f6",
+    "raking.png": "631551a6a9a4fd30124b7e739111e56054e558fab00b50b3a9f691da4d227909",
+    "raking_detail.png": "49b59fccda120172bae0570261f261d46819e77a8f8952fc86a6b1a84b3afed8",
+    "lods.png": "a6ef32b3c04215189828e961d23d5dff2da9dded5919234dd7d15e0a18a31b0d",
+    "silhouette.png": "50e347197a8ebd5426ab5b21ba7f552fa609f1f6a10c21c3ba9131abe3c5da43",
+    "value.png": "732a8a1482ae5cabca8b6df760c4fc4be55834bc69ede371f7d77f2ac0c8f0f5",
+    "detail.png": "ce48216ce1dbc3183467c25d3866a6b4654956d1dfe4e4f202536a41111d5164"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.933
+        "iou": 0.932
       },
       {
         "view": "side",
-        "iou": 0.898
+        "iou": 0.916
       },
       {
         "view": "3/4",
-        "iou": 0.907
+        "iou": 0.917
       }
     ],
     "focal": {
       "peakPart": "pectoral_fin_r",
       "peak": [
-        437,
-        319
+        408,
+        300
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "body",
-          "share": 0.534
+          "share": 0.53
         },
         {
           "part": "pectoral_fin_r",
-          "share": 0.276
+          "share": 0.209
         },
         {
           "part": "fins_small",
-          "share": 0.114
+          "share": 0.116
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.824,
-      "spread": 0.518,
+      "share": 0.808,
+      "spread": 0.551,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.749,
-      "straightShare": 0.445,
+      "acuteShare": 0.57,
+      "straightShare": 0.461,
       "taper": 0.299,
       "shape": "aggressive"
     }

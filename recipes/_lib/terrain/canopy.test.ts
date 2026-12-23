@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, dmath, type Mesh, type TerrainGrid } from '@developerz.ai/ts23d';
 import { canopy } from './canopy.ts';
+import { type CanopyOptions, type Node, offWater, rounded, type Tri } from './canopy-lattice.ts';
 import { pieceSizes } from './pieces.ts';
 
 const grid: TerrainGrid = {
@@ -212,11 +213,142 @@ describe('canopy', () => {
     expect(crossed).toBeGreaterThan(5);
   });
 
+  describe('the edge of a round wood', () => {
+    const disc = (banks?: (x: number, y: number) => number): Mesh =>
+      canopy({
+        grid,
+        ground: () => 0,
+        forest: (x, y) => (dmath.hypot(x, y) < 600 ? 1 : 0),
+        ...(banks ? { banks } : {}),
+        triangles: 600,
+        tall: [14, 42],
+        color: [0.1, 0.2, 0.1],
+        rng: createRng(5),
+      });
+    const at = (m: Mesh, v: number, c: number): number => m.positions[v * 3 + c] ?? 0;
+    /** The sides of one triangle only: the foot of the edge, as it runs round. */
+    const foot = (m: Mesh): (readonly [number, number])[] => {
+      const key = (v: number): string => [0, 1, 2].map((c) => Math.round(at(m, v, c) * 1e3)).join();
+      const sides = new Map<string, readonly [number, number] | undefined>();
+      for (let t = 0; t < m.indices.length; t += 3)
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [m.indices[t + k] ?? 0, m.indices[t + ((k + 1) % 3)] ?? 0];
+          const id = [key(a), key(b)].sort().join('|');
+          sides.set(id, sides.has(id) ? undefined : [a, b]);
+        }
+      return [...sides.values()].flatMap((e) => (e ? [e] : []));
+    };
+
+    it('slopes to the ground: no wall stands round it', () => {
+      // Failure first: the edge was upright, and every wood a slab that lay on the land.
+      const m = disc();
+      const feet = new Set(foot(m).flat());
+      let [walls, faces] = [0, 0];
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const v = [m.indices[t] ?? 0, m.indices[t + 1] ?? 0, m.indices[t + 2] ?? 0];
+        if (!v.some((k) => feet.has(k))) continue;
+        const [a = 0, b = 0, c = 0] = v;
+        const e = (p: number, k: number): number => at(m, p, k) - at(m, a, k);
+        const n = [0, 1, 2].map(
+          (k) => e(b, (k + 1) % 3) * e(c, (k + 2) % 3) - e(b, (k + 2) % 3) * e(c, (k + 1) % 3),
+        );
+        faces++;
+        // Steeper than 60°.
+        if ((n[2] ?? 0) < 0.5 * dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0)) walls++;
+      }
+      expect(faces).toBeGreaterThan(40);
+      expect(walls).toBe(0);
+    });
+
+    it('goes round it in a curve, not in steps', () => {
+      // Failure first: it followed the lattice, and turned three times as much as the wood does.
+      const m = disc();
+      const next = new Map(
+        foot(m).map(([a, b]) => [[at(m, a, 0), at(m, a, 1)].join(), [a, b] as const]),
+      );
+      const way = (v: readonly [number, number]): number =>
+        dmath.atan2(at(m, v[1], 1) - at(m, v[0], 1), at(m, v[1], 0) - at(m, v[0], 0));
+      let turned = 0;
+      for (const side of next.values()) {
+        const after = next.get([at(m, side[1], 0), at(m, side[1], 1)].join());
+        if (!after) throw new Error('the edge is not closed');
+        const d = (way(after) - way(side)) / (2 * Math.PI);
+        turned += Math.abs(d - Math.round(d));
+      }
+      expect(turned).toBeLessThan(1.35);
+    });
+
+    it('comes no nearer to water than half as far as its last crowns', () => {
+      // Sloped out as far as anywhere, it lay in the river at a bend.
+      const banks = (x: number, y: number): number => Math.abs(y - 60 * dmath.sin(x / 150)) - 7;
+      const m = disc(banks);
+      for (const v of foot(m).flat()) expect(banks(at(m, v, 0), at(m, v, 1))).toBeGreaterThan(4);
+    });
+  });
+
   it('is bumpy: its crowns stand at uneven heights over level ground', () => {
     const tall: number[] = [];
     for (let x = 160; x <= 400; x += 30) tall.push(over(wood, x, 150));
     // (A hole is no low crown: it would pass for a drop without end.)
     for (const h of tall) expect(Number.isFinite(h)).toBe(true);
     expect(Math.max(...tall) - Math.min(...tall)).toBeGreaterThan(8);
+  });
+});
+
+describe('rounded', () => {
+  /** A wood of twelve triangles round (0, 0), two of its corners drawn in: one for a pond, one for nothing. */
+  const pond = { x: 0, y: 165, r: 40 } as const;
+  const node = (id: string, x: number, y: number): Node => ({
+    x,
+    y,
+    wood: 0,
+    id,
+    tall: 14,
+    tone: 1,
+  });
+  const ring = Array.from({ length: 12 }, (_, k): Node => {
+    const r = k === 0 || k === 6 ? 90 : 200;
+    return node(`${k}`, r * dmath.sin((-k * Math.PI) / 6), r * dmath.cos((k * Math.PI) / 6));
+  });
+  const middle = node('middle', 0, 0);
+  const wood = ring.map((a, k): Tri => [middle, a, ring[(k + 1) % 12] ?? a]);
+  const o: CanopyOptions = {
+    grid,
+    ground: () => 0,
+    forest: () => 1,
+    banks: (x, y) => dmath.hypot(x - pond.x, y - pond.y) - pond.r,
+    triangles: 600,
+    tall: [14, 42],
+    color: [0.1, 0.2, 0.1],
+    rng: createRng(5),
+  };
+  const corner = (tris: readonly Tri[], id: string): Node => {
+    const n = tris.flat().find((q) => q.id === id);
+    if (!n) throw new Error(`no corner ${id}`);
+    return n;
+  };
+
+  it('draws a corner out that stands back for nothing, and leaves one that makes room for a pond', () => {
+    expect(wood.every((t) => offWater(o, t))).toBe(true);
+    const out = rounded(o, wood);
+    expect(corner(out, '6').y).toBeLessThan(-120);
+    expect(out.every((t) => offWater(o, t))).toBe(true);
+    const dry = rounded({ ...o, banks: () => Infinity }, wood);
+    expect(corner(dry, '0').y).toBeGreaterThan(120);
+  });
+
+  it('turns no triangle over, and leaves the middle of a wood alone', () => {
+    // A corner between its neighbours is drawn in, here past a node close behind it.
+    const near = node('near', 188, 0);
+    const full = Array.from(
+      { length: 12 },
+      (_, k): Node =>
+        node(`${k}`, 200 * dmath.sin((-k * Math.PI) / 6), 200 * dmath.cos((k * Math.PI) / 6)),
+    );
+    const lop = full.map((a, k): Tri => [near, a, full[(k + 1) % 12] ?? a]);
+    for (const tris of [rounded(o, wood), rounded({ ...o, banks: () => Infinity }, lop)])
+      for (const [a, b, c] of tris)
+        expect((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)).toBeGreaterThan(1);
+    expect(corner(rounded(o, wood), 'middle')).toEqual(middle);
   });
 });

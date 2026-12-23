@@ -84,7 +84,7 @@ const part =`,
     await Bun.write(unit.file, text);
     const { violations } = await browserGate(unit, ['crate'], node, {});
     expect(violations.map((v) => v.message.split('\n')[0])).toEqual([
-      'crate LOD0 does not compile in a browser: painting its texture sheet: Error: painted undefined',
+      'crate LOD0, LOD1, LOD2 does not compile in a browser: Error: painted undefined',
     ]);
   }, 60_000);
 

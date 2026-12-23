@@ -4,14 +4,15 @@
 // so. Road grime rises from the rails (heaviest on the sill and the lowest metre of the boards),
 // boards differ by a tone (one soaked, one renewed), the steel rusts where water sits (sill, post
 // feet, roof seams), running gear carries brown rail dust, and rust runs down from the door guide,
-// the side plate and the rivets as thin slivers.
+// the side plate and the rivets, narrowing to a thread and a point.
 
 import {
-  box,
   dmath,
   type Mesh,
   merge,
+  planar,
   type Rng,
+  scale,
   type Vec3,
   valueNoise,
 } from '@developerz.ai/ts23d';
@@ -166,18 +167,33 @@ export function rustRuns(rng: Rng, from: readonly Run[], tint: Vec3, drip: boole
     const len = Math.min(rng.range(0.45, 1) * src.reach, src.at[2] - src.floor);
     const w = Math.min(rng.range(0.07, 0.16), src.width ?? 0.16);
     const shift = rng.range(-0.01, 0.01);
-    if (len < 0.08) continue;
+    if (len < 0.03) continue;
     const [x, y, z] = src.at;
-    const sliver = (width: number, z0: number, h: number, dx: number): Mesh =>
-      box({
-        size: [width, 0.004, h],
-        at: [x + dx, y + src.s * 0.002, z0],
-        color: tint,
-        strip: 'iron_rust',
-        omit: ['back', 'bottom', 'top'],
+    // Down one edge and up the other: ragged, running together into one or two threads that end at a
+    // point. (Two slivers with straight sides, one on the other, were a stack of bricks.)
+    const n = drip ? 5 : 3;
+    const thread = drip ? rng.range(0.22, 0.38) : rng.range(0.4, 0.7);
+    // Seated 1 mm in the steel at its top, standing 4 mm proud at its foot.
+    const on = (dx: number, down: number): Vec3 => [
+      x + dx,
+      y + src.s * (0.005 * down - 0.001),
+      z - len * down,
+    ];
+    const edge = (side: 1 | -1): Vec3[] =>
+      Array.from({ length: n }, (_, i): Vec3 => {
+        const t = i / n;
+        const fall = 1 - (1 - thread) * dmath.pow(Math.min(1, t * 1.7), 0.7);
+        const half = (w / 2) * fall * (i === 0 ? 1 : rng.range(0.72, 1.15));
+        return on(shift * t + side * half, t * rng.range(0.9, 1));
       });
-    out.push(sliver(w, z - len * 0.45, len * 0.45, 0));
-    if (drip) out.push(sliver(w * 0.42, z - len, len * 0.56, shift));
+    const outline = [...edge(-1), on(shift * 2, 1), ...edge(1).reverse()];
+    out.push(
+      planar({
+        points: src.s < 0 ? outline : outline.reverse(),
+        color: scale(tint, rng.range(0.7, 1)),
+        strip: 'iron_rust',
+      }),
+    );
   }
   return merge(out);
 }

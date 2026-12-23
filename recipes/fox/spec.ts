@@ -10,8 +10,8 @@ export const FOX_DATA = readWikidata(foxJson, 'data/wikidata-Q8332.json');
 
 /** The real numbers (README table). */
 export const REAL = {
-  /** Head + body 45–90 cm (Wikipedia: Red fox); a good-sized adult dog fox. */
-  headBody: 0.74,
+  /** Head + body 45–90 cm (Wikipedia: Red fox); an adult dog fox. */
+  headBody: 0.72,
   /** Shoulder 35–50 cm; Wikidata Q8332 P2048 = 0.425 m. */
   shoulder: quantity(FOX_DATA, 'height'),
   /** Tail 30–55.5 cm, "longer than half the body length". */
@@ -68,10 +68,18 @@ export const FOX: CreatureSpec = familyMember(WOLF, {
     // the hind feet (fore share under 55 %). The winter coat fills the waist's tuck (0.88) and
     // thickens the stockings (limbs 1.06 × the bare allometric limb; the body cell follows the
     // limb, which brings LOD0 inside the creature band's 150 k).
-    build: { depth: 0.53, width: 0.6, limbs: 1.1, tailGirth: 3.3, ruff: 0.03, tuck: 0.72 },
-    // Atlas → C7 scaled from a wolf's skeleton (0.28 m on 1.15 m head-body; the wolf recipe
-    // carries its own neck shorter under the winter ruff).
-    neck: (0.25 * REAL.headBody) / 1.15,
+    build: {
+      depth: 0.5,
+      width: 0.63,
+      limbs: 1.1,
+      tailGirth: 3.3,
+      ruff: 0.012,
+      tuck: 0.7,
+      heel: 0.145,
+    },
+    // Atlas → C7 scaled from a wolf's skeleton (0.28 m on 1.15 m head-body): what the neck has the back has
+    // not, and at 0.25 the trunk was a tube.
+    neck: (0.29 * REAL.headBody) / 1.15,
     coat: 0.026,
     // A fox's coat is an even pile: more of the kind's short undercoat cards, a third of its
     // long guard locks (at the wolf's 520 per m² they stood off this small body as stray wires).

@@ -3,7 +3,15 @@
 // near-white so the vertex colour carries the pattern. `hydra_keratin` (horns, claws, teeth, spines):
 // its own roughness ramp, rough roots to polished tips; pieces take their UVs from `pinKeratin`.
 
-import { defineMaterial, dmath, type Mesh, stripRect, tex, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  defineMaterial,
+  dmath,
+  type Mesh,
+  mappedOnto,
+  stripRect,
+  tex,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 
 /** Height of a scale strip's row, metres: the body plan's `uvBands` fit one row round this much skin. */
 export const SCALE_ROW = 0.3;
@@ -84,7 +92,7 @@ export function pinKeratin(mesh: Mesh, root: Vec3, axis: Vec3, length: number): 
     uvs[i * 2] = K.u0 + RAMP * t;
     uvs[i * 2 + 1] = K.v0 + (0.3 + 0.4 * (i % 2)) * (K.v1 - K.v0);
   }
-  return { ...mesh, uvs };
+  return mappedOnto({ ...mesh, uvs }, KERATIN);
 }
 
 /** Pin every vertex of a piece at one point of the keratin strip (teeth). */
@@ -94,5 +102,5 @@ export function pinKeratinAt(mesh: Mesh, t: number): Mesh {
     uvs[i] = K.u0 + RAMP * t;
     uvs[i + 1] = K.v0 + 0.5 * (K.v1 - K.v0);
   }
-  return { ...mesh, uvs };
+  return mappedOnto({ ...mesh, uvs }, KERATIN);
 }

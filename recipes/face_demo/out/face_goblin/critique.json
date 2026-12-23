@@ -1,104 +1,107 @@
 {
   "asset": "face_goblin",
   "reviewer": "agent",
-  "overall": 6.2,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Bald dome, long ears, hooked nose and a rolled hood read as a goblin from every side.",
+      "reason": "The dome is an even egg on a pipe of a neck. Long ears, hooked nose and a rolled hood read as a goblin from every side.",
       "fixes": [
-        "notch the ear rims"
+        "notch the ear rims; a dent behind the brow"
       ]
     },
     "proportions": {
-      "score": 6.5,
-      "reason": "Big ears, long nose and a thin neck; the eyes are a man's size for a goblin.",
+      "score": 7,
+      "reason": "The skull is still one tall, even egg over a thin neck. The eyes are larger now and give the face its goblin look, a dark lower lip shows behind the teeth, and big ears and the long nose fit.",
       "fixes": [
-        "eyes x1.25"
+        "a dent behind the brow",
+        "lower the dome by 1 cm"
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "Sacking, wool, bone and skin separate and the drawn-on outline round the eyes is gone. The skin is an even yellow-green with a wet spot on the brow.",
+      "score": 6.2,
+      "reason": "The skin is one yellow-green from crown to collar and still reads as rubber (hero.png). The wet spot on the brow is gone; sacking, wool, bone and thread separate.",
       "fixes": [
-        "liver spots and mottle on the dome",
-        "roughen the brow"
+        "liver spots and mottle on the dome, as the orc has them now",
+        "redder ear rims"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Three whipped-on patches with real thickness and thread, a frayed hood and a cord of teeth. The scars are pale smears.",
+      "score": 6.6,
+      "reason": "The teeth no longer pierce the upper lip and the torn flecks are gone; they stand uneven and pointed before the lower lip. Under the nose they crowd into a grey row that sticks out past the lips in profile (hero.png, raking_detail.png). The scars on the cheek are flat, dark smears. Whipped-on patches, a frayed hood and a cord of teeth are well made.",
       "fixes": [
-        "raise the scars, one torn seam in the sack"
+        "raise the scars' rims",
+        "a lower lip that closes over the outer teeth"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Patches, fray and dark fold valleys give it a past; the cloth itself is one flat tan.",
+      "reason": "Patches, fray and dark fold valleys give it a past; the cloth between them is one flat tan.",
       "fixes": [
         "food and grime down the chest"
       ]
     },
     "lod": {
-      "score": 5.5,
-      "reason": "The far bust keeps its hood, ears and nose but loses the patches and the teeth: plain tan sacking.",
+      "score": 6,
+      "reason": "The tips of the ears end in a flat, dark cut at LOD1 and LOD2, and LOD2 loses the patches, the cord and the teeth (lods.png). LOD1 keeps the whole face with its slit eyes.",
       "fixes": [
-        "keep two patches as flat colour at LOD2"
+        "end the ear's tip in one point",
+        "two patches as flat colour at LOD2"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "41.1k / 11.7k / 2.8k, half the class's near budget, 3 draws, QA clean.",
+      "reason": "No QA findings at 41,105 / 11,290 / 2,791 triangles, half the near budget of its class, 3 draws.",
       "fixes": [
         "spend the spare LOD0 on skin relief"
       ]
     }
   },
   "renders": {
-    "hero.png": "4dd564c848734aa10b39cb70cee8ae2307786427bb761424ff113a7a5e9d1a18",
-    "sheet.png": "561f0d4c74d8215ad464223dbe0fe1d46817510af9bc54b221ac42a38c225857",
-    "raking.png": "427aaea87024c62ebeea28519c673566210084d7076e9bb667586ef8e9486ca8",
-    "raking_detail.png": "4a4498cb363f4aee50ff5fc7536aabc6535940c3837a1eff6d26faf93fda3538",
-    "lods.png": "2932da15c18f368a0bbf388ba407d6da67ccc66954a5ccadcab013d884e4314f",
-    "silhouette.png": "8f0276895a5327d2d4990d24b77fcbacddb2ef2fd097cc07caf0652aa8c9cb0c",
-    "value.png": "bed352853a8f5939908f9790d96ebd503bd6f0ae2ae1d95169fb982ff418f509",
-    "detail.png": "6010e116555d3eba34be258d14f8e99a401c84c8206c33e94b5b905141590f7c"
+    "hero.png": "a8ae97d4342635bd1cac00842097925882d6a4d59ef6af3b094922b3a73459ec",
+    "sheet.png": "3240457282cdd5671a9d1d2eef68b6f91dad6420da4f8ab72efc4305d8ef4837",
+    "raking.png": "d2c53ce607f17171523b6a3e6c9bd6e5c7eb90fae1b18171f5b20e9688f06db5",
+    "raking_detail.png": "51940106664e0a42349be29cdf4df664e6fae140685a32f23bc611c6340503d7",
+    "lods.png": "cbc4ea8e9d20608522198402ec445b66e37dcce1714fad8e442020187dcf33b8",
+    "silhouette.png": "9645456d0073bd87852124aafe713896724bec540fe47bd55b30b2d801a690d6",
+    "value.png": "4790b97ec3cb6cc6f5b5b9d442ba2bf864d64115e7819eb8f02c0cf1c2aa8a11",
+    "detail.png": "84bd8eb4d428ff8b7475cd1704974a85f93e7f6cee3fce576204dc013dab6f77"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.967
+        "iou": 0.968
       },
       {
         "view": "side",
-        "iou": 0.972
+        "iou": 0.97
       },
       {
         "view": "3/4",
-        "iou": 0.961
+        "iou": 0.959
       }
     ],
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        414,
-        434
+        413,
+        428
       ],
-      "focalShare": 0.37,
-      "focalArea": 0.488,
+      "focalShare": 0.378,
+      "focalArea": 0.487,
       "top": [
         {
           "part": "clothes",
-          "share": 0.622
+          "share": 0.599
         },
         {
           "part": "skin",
-          "share": 0.37
+          "share": 0.378
         },
         {
           "part": "teeth",
-          "share": 0.008
+          "share": 0.022
         }
       ],
       "declared": [
@@ -106,24 +109,24 @@
       ]
     },
     "rest": {
-      "share": 0.703,
-      "spread": 0.617,
+      "share": 0.687,
+      "spread": 0.619,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.313,
+      "rise": 0.312,
       "bands": [
-        0.314,
-        0.35,
-        0.352,
-        0.418,
-        0.592
+        0.313,
+        0.349,
+        0.346,
+        0.404,
+        0.598
       ]
     },
     "shape": {
-      "acuteShare": 0.406,
-      "straightShare": 0.46,
-      "taper": 0.219,
+      "acuteShare": 0.365,
+      "straightShare": 0.44,
+      "taper": 0.213,
       "shape": "aggressive"
     }
   }

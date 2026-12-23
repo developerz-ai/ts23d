@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ bluefin_tuna** in 3D](https://developerz-ai.github.io/ts23d/bluefin_tuna/)<br>39k / 9.02k / 787 triangles | [![bluefin_tuna beauty render](out/bluefin_tuna/hero.png)](out/bluefin_tuna/hero.png) | [![bluefin_tuna contact sheet](out/bluefin_tuna/sheet.png)](out/bluefin_tuna/sheet.png) |
+| [**▶ bluefin_tuna** in 3D](https://developerz-ai.github.io/ts23d/bluefin_tuna/)<br>39.3k / 9.15k / 787 triangles | [![bluefin_tuna beauty render](out/bluefin_tuna/hero.png)](out/bluefin_tuna/hero.png) | [![bluefin_tuna contact sheet](out/bluefin_tuna/sheet.png)](out/bluefin_tuna/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -87,9 +87,11 @@ skinned, one draw. Bones `spine_0..15`, `caudal_upper_*`, `caudal_lower_*`, `pec
 | colour | an iridescent violet-blue band between back and silver, pale lines alternating with rows of dots on the lower flank, a darker lateral line, a dark caudal keel | photos above |
 | corselet | the thick-scaled band round the pectoral base, duller and a grey-blue tint against the polished flank | a signature of *Thunnus* |
 | fin rays | second dorsal, anal and caudal carry 12 to 16 low ray ridges up close (each face swells by a share of its own thickness, fading toward the tip), drawn as fine dark lines too; the thin trailing margin paler | flat plates |
-| wear | deeper frayed nicks along the median fins' trailing edges (pale, on the rough band), one net scratch a side, two rubbed patches of lost scales on the hero (-Y) side (grey, on the dull band) | pristine |
-| snout | the top profile a little fuller over the first 13 % of the length | read pointed |
+| wear | deeper frayed nicks along the median fins' trailing edges (pale, on the rough band), a hook's healed tear and four fine net scratches laid on the hero (-Y) flank (`scars.ts`; in the skin's own colours they were blots), two rubbed patches of lost scales on the hero (-Y) side (grey, on the dull band) | pristine |
+| snout | blunt from the first centimetre, the lower jaw as deep as the upper; two nostrils before the eye | read pointed |
+| mouth and eye | a gape cut 12 mm in between two low lips, from the snout to its corner; the head's columns crowd to it, four times as close, with no triangle more; the upper jaw's bone along the lip, ending in a paddle under the eye; a pupil in a grey iris; tested | a smudge that faded out before the snout; a black ball |
 | hero | camera at -62°, 14° (`hero` in the recipe): nearer side-on, so the worn flank, fins and keel face the lens | the default 3/4 looked nose-on |
-| gill cover | the operculum groove twice as deep | shallow line |
-| pectoral | 33 cm (16.5 % FL), inside the FAO 16 to 19 % and shorter than before | read long against photos |
-| LOD | LOD1 9 k (was 7 k): softer switch from 39 k; LOD2 12 sides with an extra head ring and all 17 finlets, a wedge of three faces each (787 triangles) | finlets vanished, then were one yellow plank a side; body faceted |
+| gill cover | two plates, cheek and operculum, that rise 9 and 5 mm to a round free edge with the slit behind it; the trunk's rings lean along that edge, so it is smooth with no triangle more, and both run out before the nape and the throat, where the rings lean less; tested | a groove round the body: a hoop |
+| flank | half metal: guanine is crystals in clear skin | as pure metal the belly showed the dark ground |
+| pectoral | 33 cm (16.5 % FL), inside the FAO 16 to 19 % and shorter than before; out of the skin on a thick pale foot (tested) | read long against photos |
+| LOD | LOD1 9 k (was 7 k): softer switch from 39 k; LOD2 12 sides, no two rings in one place (two 4 mm apart drew a hard edge round the head; tested), the gill cover as a line of its own and all 17 finlets, a wedge of three faces each (787 triangles) | finlets vanished, then were one yellow plank a side; body faceted |

@@ -1,105 +1,106 @@
 {
   "asset": "elf_head",
   "reviewer": "agent",
-  "overall": 6.0,
+  "overall": 6.1,
   "scores": {
     "silhouette": {
-      "score": 6.5,
-      "reason": "Ears out to the side, long neck and a pointed capelet read as an elf from the front; the hair falls close to the head with no straw standing off it.",
+      "score": 7,
+      "reason": "The crown is a ragged comb of square ends, dark against the sky (raking_detail.png). The tail is gathered into one taper that lies on the capelet now; ears out to the side, long neck and pointed capelet read as an elf from the front.",
       "fixes": [
-        "let two thin locks fall in front of the shoulder"
+        "taper the crown's locks to points"
       ]
     },
     "proportions": {
       "score": 6,
-      "reason": "Within the measured bands. The cheeks are hollow with a hard shade under the bone and the chin is long: gaunt rather than fine.",
+      "reason": "The face is hard, not fine: a heavy square chin and a level brow. The cheek under the bone is filled now and no longer hollow, though a soft shade still runs from the ear to the mouth. Everything sits inside its measured band.",
       "fixes": [
-        "fill the cheek 2 mm and soften the shade"
+        "narrow the chin by a tenth and round its corners"
       ]
     },
     "materials": {
-      "score": 5.5,
-      "reason": "Slate wool, moss silk, gold cord and silver separate. Hair and brows share one gold. In hero.png the locks at the crown's edge are dark flecks.",
+      "score": 6,
+      "reason": "At the back of the crown the locks turn black against the sky, and the focal metric misses: the hair pulls the eye before the face does (lods.png). The hair has lit and shaded gold locks over a darker base; slate wool, moss silk, gold cord and silver separate.",
       "fixes": [
-        "fade the tips of the crown's short locks"
+        "give the locks at the outline the tone of their neighbours",
+        "one step less contrast between lock and base"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Dark lashes round green eyes give the face a look; the corded, stitched, pointed hem and the leaf clasp are crisp. Four or five thin locks cross the ear's lower half, and in SIDE the clasp stands 2 cm off the chest.",
+      "reason": "Behind the neck the locks end in a loose tuft of crossed wires (hero.png), and the parting is closed with a block of short, level stripes. Both ears are free of locks now, and dark lashes round green eyes, freckles, the stitched pointed hem and the leaf clasp are crisp.",
       "fixes": [
-        "keep the front locks off the ear",
-        "tilt the leaf onto the tunic below it"
+        "draw the ends behind the neck together into a few points",
+        "comb the parting's locks back with their neighbours"
       ]
     },
     "wear": {
       "score": 4.5,
-      "reason": "Clean: a new costume.",
+      "reason": "Clean from collar to hem: a new costume on a shop figure.",
       "fixes": [
-        "mud on the capelet's points"
+        "mud on the capelet's points, a frayed stitch, dust in the folds"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Leaf ears with the near outline, whole green eyes and a clean mouth. The hair is an orange cap, redder than the near hair, and two dark dents show on the capelet's shoulder.",
+      "score": 6,
+      "reason": "At LOD1 a torn, black flake sticks out of the inner corner of the eye, and the full red lips become a thin smirk over a pink smear (lods.png). The ears are clean leaves at both levels now, and LOD2 has whole green eyes, a mouth and a gold cap.",
       "fixes": [
-        "bring the far hair to the near hair's gold",
-        "smooth the far capelet's shoulder"
+        "cut the LOD1 lash card off at the corner of the eye",
+        "the near lips' outline at LOD1"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "73.9k / 19.9k / 3.5k within the budgets, 5 draws, QA clean at every LOD.",
+      "reason": "No QA findings at 73,264 / 19,844 / 3,508 triangles, 5 draws.",
       "fixes": [
         "merge the far cloak under the capelet"
       ]
     }
   },
   "renders": {
-    "hero.png": "225e8edbeb371a1f38f23f568e3c31be4a8ac6d92b2fec84d3c2c4c03d62755b",
-    "sheet.png": "3b259f788e0ea80545ac3c9b7c8d4d4bd7ed984b31b50adc2bd36306633bcd3f",
-    "raking.png": "c402f942a74bb7d3caf4ffa8ec7295471227dc7f7490776443b17c73b233821d",
-    "raking_detail.png": "4e579154cc9555da86883e9d771b583626aaf3ec9eefaeab9a3bf4da64a25514",
-    "lods.png": "c7e620f7724e75d8c0394e8079c2579f66b757876ed5299f3d3b1b08963f2659",
-    "silhouette.png": "ab742fb499d15ee74fa16e06532218c1832e9fc33d2f68174aacd25658730678",
-    "value.png": "f796d399b0f8e3fc5a2fea8265aed915336f23c77126031b33f25ea92d1d87c0",
-    "detail.png": "614e1be34ea2c035441dd1d5a3a5fc201071ea5efa95ee876393d5108aef9828"
+    "hero.png": "fd86ac23a2c2756860c7d8d455112fa611166ce916c3dbc4e8ff62e606d94964",
+    "sheet.png": "d03e0b65d9b037682758f49a62a15864e3647407327e3a7eab16e02f6f29852b",
+    "raking.png": "36c9b1037a49db20d9048f10180cd41c772b78dd326d62411749a9b4e8d6d46a",
+    "raking_detail.png": "a59b126fb24b5173073cd83feb4c833dd136bbcf0987ed4399526abac8ea68f5",
+    "lods.png": "cda0b7f86e0568f1a7ee07891877ae310d852f6183f1e02edeb0ebaf37b43e22",
+    "silhouette.png": "1b86fcb7c570e14f657661193851545707a497a2b4e9800699e306c814c2c35e",
+    "value.png": "0a80b786874d2578fb682986b25286f6cfc5b5d27880b039fbb64df1341b07ee",
+    "detail.png": "acd8952703aba3ddfe3bedb63da5019752652b986ebec0ffdba082ae57b92082"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.936
+        "iou": 0.94
       },
       {
         "view": "side",
-        "iou": 0.939
+        "iou": 0.94
       },
       {
         "view": "3/4",
-        "iou": 0.952
+        "iou": 0.947
       }
     ],
     "focal": {
       "peakPart": "hair",
       "peak": [
-        307,
-        308
+        309,
+        306
       ],
-      "focalShare": 0.149,
-      "focalArea": 0.473,
+      "focalShare": 0.174,
+      "focalArea": 0.483,
       "top": [
         {
           "part": "hair",
-          "share": 0.553
+          "share": 0.577
         },
         {
           "part": "clothes",
-          "share": 0.298
+          "share": 0.239
         },
         {
           "part": "head",
-          "share": 0.149
+          "share": 0.174
         }
       ],
       "declared": [
@@ -107,24 +108,24 @@
       ]
     },
     "rest": {
-      "share": 0.586,
-      "spread": 0.642,
+      "share": 0.578,
+      "spread": 0.636,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.197,
+      "rise": 0.16,
       "bands": [
-        0.312,
-        0.434,
-        0.491,
-        0.512,
-        0.47
+        0.315,
+        0.444,
+        0.48,
+        0.515,
+        0.439
       ]
     },
     "shape": {
-      "acuteShare": 0.172,
-      "straightShare": 0.465,
-      "taper": 0.23,
+      "acuteShare": 0.26,
+      "straightShare": 0.441,
+      "taper": 0.227,
       "shape": "friendly",
       "declared": "friendly"
     }

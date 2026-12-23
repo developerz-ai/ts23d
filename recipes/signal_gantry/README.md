@@ -5,8 +5,8 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>8.99k / 3.88k / 950 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
-| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.3k / 5.37k / 1.45k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
+| [**▶ signal_gantry** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry/)<br>8.99k / 4.05k / 950 triangles | [![signal_gantry beauty render](out/signal_gantry/hero.png)](out/signal_gantry/hero.png) | [![signal_gantry contact sheet](out/signal_gantry/sheet.png)](out/signal_gantry/sheet.png) |
+| [**▶ signal_gantry_4** in 3D](https://developerz-ai.github.io/ts23d/signal_gantry_4/)<br>12.3k / 5.74k / 1.4k triangles | [![signal_gantry_4 beauty render](out/signal_gantry_4/hero.png)](out/signal_gantry_4/hero.png) | [![signal_gantry_4 contact sheet](out/signal_gantry_4/sheet.png)](out/signal_gantry_4/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -40,7 +40,9 @@ with red/green roundels in front of oil lamps.
 `lamp_*_lens` (glow) · sockets `lamp_*_light` (light) · `post_l`, `post_r`, `girder`, `mast_*`.
 Each arm's spectacle carries a spindle turning in `bearing_<track>_<arm>` (clamp band + bored boss
 on the mast, LOD0/1): `connect: { as: 'hinge' }` to the bearing, and the arm lists the bearing in
-`clearOf` (the spindle runs in its bore). LOD2 drops the bearing; the hub bears on the mast face.
+`clearOf` (the spindle runs in its bore). LOD2 drops the bearing; the hub bears on the mast face. The red and green
+roundels stay at every LOD, as single hexagons at LOD2: they are the aspect the signal shows, and without them
+the bare lamp shone white (tested by looking into each lamp, straight on and from 40° beside and below).
 
 ## Modelling notes (2026-11 quality passes)
 - Paint: century-old black weathered to a dark charcoal (#4f5254) on `hull_enamel`, so the soot reads
@@ -57,16 +59,21 @@ on the mast, LOD0/1): `connect: { as: 'hinge' }` to the bearing, and the arm lis
   galvanised 1 in pipe rods down the front of the right post's outer face to a crank on the
   footing; riveted gusset plates at the girder's front nodes; galvanised hand rail; the ladder
   stands a quarter metre off the right post on stand-off brackets, its stiles to the ground;
-  square-bar rungs. LOD2 posts are open frames (corner angles, battens, cap)
-  laced in a zigzag on all four faces, six bars a face, each with both its sides (the far faces show
-  through the open post): bare angles read as four poles.
+  square-bar rungs. LOD2 posts are open frames (corner angles, cap) laced in a zigzag on all four faces,
+  nine bars a face (twelve over four tracks), each with both its sides (the far faces show through the open
+  post): bare angles read as four poles. The girder has the same bays at every LOD (tested; four between seven and
+  seven opened its lattice at LOD1), there without the lacing over and under. The LOD2 girder keeps its four chords: one leaning bar a
+  bay in front, the other way at the back, which together make the near one's crosses; the ladder keeps
+  fourteen rungs (tested). They are paid for with the edges of the arms' 2 cm plates and with caps that are
+  buried in what they brace. Not a cutout strip: engines average alpha in their mipmaps, and bars this thin
+  would be gone from afar.
 - Hero: a fixed low, close front-left view looking up (`hero.eye`/`target`): the girder's front
   lattice and lower chord with their soot, the knee braces, ladder and rods fill the frame.
 - The static steel already merges into one draw; the remaining draws are the moving arm pivots
   (one each) and the lamp glow, which cannot merge.
-- Triangles: 8.98k / 3.87k / 950 (two tracks) and 12.3k / 5.35k / 1.45k (four tracks). Bearing bosses and clamp bands keep only their visible faces (root face
+- Triangles: 8.99k / 3.88k / 950 (two tracks) and 12.3k / 5.37k / 1.40k (four tracks). Bearing bosses and clamp bands keep only their visible faces (root face
   and bore are inside the pipe and round the spindle), gusset plates drop the face against the
-  chord, LOD2 posts drop the 4 cm base plate, the foot batten and the cap's underside.
+  chord, LOD2 posts drop the 4 cm base plate and the cap's underside.
 - LOD2 keeps the arms red before and white behind, with their band, and the pale tread path: one quad each.
 - Lamp glow: strength 1.5, a paraffin lamp lit warm behind the spectacle, not a white bloom.
 

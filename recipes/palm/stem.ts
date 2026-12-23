@@ -36,6 +36,26 @@ const PALE: Vec3 = [0.66, 0.6, 0.53];
 /** What the scarred bark averages to: far off its marks would stretch into metre-long blotches. */
 const FAR: Vec3 = [0.3, 0.27, 0.235];
 
+/** Stretches of the far stem over its foot. */
+const FAR_STRETCHES = 7;
+
+/** Heights that cut the stem from `z0` to `z1` into `n` stretches which each turn it as far as the others:
+ * at even heights, the far stem had one kink a third of the way up and another under the crown. */
+function evenTurns(s: Stem, z0: number, z1: number, n: number): number[] {
+  const STEPS = 96;
+  const heights = Array.from({ length: STEPS + 1 }, (_, i) => z0 + ((z1 - z0) * i) / STEPS);
+  const lean = heights.map((z) => (axis(s, z + 0.05)[0] - axis(s, z - 0.05)[0]) / 0.1);
+  let sum = 0;
+  const turned = lean.map((v, i) => {
+    sum += Math.abs(v - (lean[i - 1] ?? v));
+    return sum;
+  });
+  return Array.from({ length: n + 1 }, (_, k) => {
+    if (k === n) return z1;
+    return heights[turned.findIndex((v) => v >= (sum * k) / n)] ?? z0;
+  });
+}
+
 /** Rings from `z0` to `z1`, `dark` ones the scars (LOD0), uneven by the seed. */
 function rings(
   s: Stem,
@@ -45,7 +65,8 @@ function rings(
   rng: Rng,
 ): { z: number; dark: boolean }[] {
   const plain = (z: number): { z: number; dark: boolean } => ({ z, dark: false });
-  if (lod === 2) return [0, 0.35, 0.7, 1].map((t) => plain(z0 + (z1 - z0) * t));
+  if (lod === 2)
+    return (z0 === 0 ? [0, 0.4 * z1, z1] : evenTurns(s, z0, z1, FAR_STRETCHES)).map(plain);
   const out = [plain(z0)];
   // Scars crowd together as the palm slows with age.
   const gap = (z: number): number => (lod === 0 ? 0.2 - 0.07 * (z / s.top) : 0.9);
@@ -82,14 +103,18 @@ export function stem(s: Stem, lod: Lod, rng: Rng): [Mesh, Mesh] {
   return [tube([0, joint], 'none'), tube([joint, all.length - 1], 'end')];
 }
 
+/** The widest of the fibre, in stem radii. */
+const WIDEST = 1.45;
+
 /** The sheath of brown fibre round the bud and the stem's last hand's breadths. */
 export function fibre(s: Stem, lod: Lod, origin: Vec3): Mesh {
   const r = radius(s, s.top);
   const rows: readonly (readonly [number, number])[] = [
     [-0.75, 1.02],
-    [-0.45, 1.3],
-    [0.05, 1.45],
-    [0.45, 0.9],
+    // Far, the fronds hide all of it but its foot and its widest.
+    ...(lod === 2 ? [] : ([[-0.45, 1.3]] as const)),
+    [0.05, WIDEST],
+    ...(lod === 2 ? [] : ([[0.45, 0.9]] as const)),
     [0.75, 0],
   ];
   return barkTube({
@@ -100,6 +125,6 @@ export function fibre(s: Stem, lod: Lod, origin: Vec3): Mesh {
     sides: lod === 0 ? 9 : 5,
     strip: 'bark_oak',
     color: (_, n) => scale([1, 0.86, 0.66], 0.8 + 0.2 * Math.abs(n[0])),
-    swell: (a, i) => 1 + (i === 2 ? 0.12 : 0.05) * dmath.sin(5 * a),
+    swell: (a, i) => 1 + (rows[i]?.[1] === WIDEST ? 0.12 : 0.05) * dmath.sin(5 * a),
   });
 }

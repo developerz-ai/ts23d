@@ -1,70 +1,70 @@
 {
   "asset": "roadster_v10_open",
   "reviewer": "agent",
-  "overall": 7.0,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Open bonnet, boot and doors make a clear show-car outline; the panels hinge where they should (sheet SIDE, 3/4 REAR).",
+      "reason": "Bonnet, boot and doors stand open round an engine bay: a show car at once, and every panel hinges where it should.",
       "fixes": [
-        "none of the panels shows its stay or gas strut in outline: add the bonnet prop"
+        "a prop for the bonnet, which now hangs open by itself"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Same car, panels at believable angles; the bonnet skin looks thin at its free edge for so large a panel.",
+      "reason": "The same car with panels at angles one believes. The bonnet is a thin sheet at its free edge for so large a panel (hero.png).",
       "fixes": [
-        "a deeper return flange along the bonnet's front edge"
+        "a deeper, folded edge along the front of the bonnet"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Engine bay separates into crackle-red covers, bright strut brace, black hoses; the door cards carry a streaky pattern that reads as noise, not leather or cloth.",
+      "reason": "Red covers, a bright strut brace, black hoses and dusty inner arches separate in the bay. The boot is a plain black and grey box, and its lid shows a blurred grey underside (raking_detail.png).",
       "fixes": [
-        "door cards: a plain grained strip with a stitched seam"
+        "carpet in the boot",
+        "a ribbed inner panel with a clear edge under the boot lid"
       ]
     },
     "detail": {
       "score": 7.5,
-      "reason": "A dressed V10 bay, two-skin doors, seats, pedals and gauges hold up at hero distance.",
+      "reason": "A dressed V10, doors with two skins, seats, pedals and gauges hold up at the distance of the hero view. The rear lamp is a flat, glowing square (raking_detail.png).",
       "fixes": [
-        "wiring and hose runs between the engine and the bay walls",
-        "the boot is an empty tub: a carpeted floor and a spare or battery cover"
+        "a rear lamp with a dark frame, two chambers and ribs",
+        "wires and hoses between engine and bay walls"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "The outside carries the same hard-edged flakes as the closed car while the bay is spotless.",
+      "score": 7,
+      "reason": "Fine drops of road dirt sit where the wheels throw them, and the bay has dust on its inner arches now. The engine itself is spotless.",
       "fixes": [
-        "a light dust and heat tint in the engine bay",
-        "soft-edged spatter outside"
+        "heat tint on the manifolds and a film of oil dust on the covers"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "Panels, engine block and the new far wheels survive to LOD2; the bay turns into pale grey blocks and the shut-line wedges show.",
+      "score": 6.4,
+      "reason": "At LOD2 the engine is a heap of dark, speckled lumps, a red cup is left where the strut brace was, and the lining of the bonnet is paler than the near one (lods.png). LOD1 keeps the whole bay in order, and the wedges along the shut lines are closed.",
       "fixes": [
-        "darken the LOD2 engine blocks to the near bay's mean",
-        "close the shut-line wedges"
+        "one far engine block in the mean colours of the near one, with the brace as a bar",
+        "the near lining's dark grey under the far bonnet"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 155k / 30.2k / 4.27k triangles, 24 / 24 / 20 draws; LOD2 is three times the class band, with a stated reason.",
+      "reason": "No QA findings at 157,604 / 30,566 / 4,242 triangles; LOD2 is about three times the band for the class.",
       "fixes": [
-        "drop the cabin and bay parts nobody can make out at LOD2"
+        "drop the parts of cabin and bay that nobody can make out at LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "79574eef0d46950b53a43e35b58ff4e49a2f1b72b90dd5af72ed8566b685fdab",
-    "sheet.png": "61dfff8884ad1688593a1c8bbc63bc50848f4cc0ec2704700b510c509ee24b06",
-    "raking.png": "1ebb787804930218868174dd97b665f1e26d0f6997883a31350922005e218db5",
-    "raking_detail.png": "b5d37598a81e7d5c9f4a2becbcc6496716d15794fb6672d744611caf18f42df5",
-    "lods.png": "e52f14eff6795c9e42fc51fe4d4c5453933ecf74dbab5803eb9568ec746b952d",
-    "silhouette.png": "cc265074f9d918f4dac0f5265d7fcaf84ed76bfcdf795741c755459bdce913a5",
-    "value.png": "c0c027bfa23c180eb9f2b7033430b9ebaa9818c7fb3bc5c46a709148868b8947",
-    "detail.png": "c8362c03b27f599b6bbdc9c943be16d73173077978ead98817b0db04fae9c6ae"
+    "hero.png": "5281f2260243e32a33c316c6956d78a2a33b63bca5b9f353661800add5e552ad",
+    "sheet.png": "f2985ebb17ba4dd8c434876c1095e9984b3927c7393fb5975da7ebf26e4ca74c",
+    "raking.png": "d260398f4e56cfed4038d0b2f6e1863f10ef8a056fdd9da99baf9ba5d58bb503",
+    "raking_detail.png": "c938cbf665e55ea1c16dc5e9125fc41fb1ceb56f689501d2ea71106e1f94681a",
+    "lods.png": "26d9bca5fe573bce0ab40ba947628ae9a6c782fe926441879a36095b073517dc",
+    "silhouette.png": "b68e02650a42af03844af54fd1288743bf51b2eea76ef1b3754c9e4304378bbc",
+    "value.png": "0869b8b3a8dafa338643d147ca7329d863b8330a8e1dfade5309b72825fe05a6",
+    "detail.png": "3c4957a11e99ab5eaec30c6dda717bcec54deb31eaa9b2b8043f9e5bdf46bd1d"
   },
   "metrics": {
     "silhouette": [
@@ -74,45 +74,45 @@
       },
       {
         "view": "side",
-        "iou": 0.917
+        "iou": 0.93
       },
       {
         "view": "3/4",
-        "iou": 0.986
+        "iou": 0.987
       }
     ],
     "focal": {
       "peakPart": "bay_ancillaries",
       "peak": [
-        512,
-        251
+        511,
+        253
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "bay_ancillaries",
-          "share": 0.177
+          "share": 0.167
         },
         {
           "part": "windscreen",
-          "share": 0.152
+          "share": 0.154
         },
         {
-          "part": "cooling",
-          "share": 0.096
+          "part": "roll_hoops",
+          "share": 0.098
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.51,
-      "spread": 0.762,
+      "share": 0.511,
+      "spread": 0.759,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.143,
-      "straightShare": 0.624,
+      "straightShare": 0.612,
       "taper": 0.526,
       "shape": "stable"
     }

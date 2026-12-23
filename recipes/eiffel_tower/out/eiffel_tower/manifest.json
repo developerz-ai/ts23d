@@ -20,14 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    143680,
-    19580,
-    792
+    135020,
+    21216,
+    952
   ],
   "trianglesCompiled": [
-    143728,
-    19628,
-    792
+    135068,
+    21264,
+    952
   ],
   "drawCalls": [
     1,
@@ -78,7 +78,7 @@
     {
       "label": "leg centres at the ground",
       "spec": 99.57,
-      "measured": 99.565002,
+      "measured": 98.646431,
       "source": "plate PL. I: (124.90 + 74.24) / 2"
     },
     {

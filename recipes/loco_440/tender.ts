@@ -29,7 +29,7 @@ import {
   LETTERS,
   lath,
   RAIL_TOP,
-  support,
+  supports,
   TENDER_R,
 } from './shared.ts';
 
@@ -133,17 +133,16 @@ export function buildTender(ctx: BuildContext, L: Layout, gear: Gear, name: stri
   const m: Mesh[] = [
     // Oak frame with blue-painted sill faces, the tank above it.
     bx(xf, xr, -1.25, 1.25, tz, tz + 0.2, F.blue),
-    bx(xf - 0.1, xr + 0.05, -BODY_W / 2, BODY_W / 2, zb, zt, F.blue),
+    bx(xf - 0.1, xr + 0.05, -BODY_W / 2, BODY_W / 2, zb, zt, F.blue, lod === 2 ? ['bottom'] : []),
     bx(xf + 0.25, xf, -0.25, 0.25, tz + 0.02, tz + 0.17, F.castIron),
   ];
   // Far, the axle boxes hang on nothing but the bolster: it reaches both.
   const half = lod === 2 ? 0.4 : 0.2;
+  const hidden = lod === 2 ? (['top'] as const) : [];
   for (const x of trucks)
     m.push(
-      bx(x - half, x + half, -0.5, 0.5, RAIL_TOP + TENDER_R - 0.02, tz + 0.02, F.blue),
-      ...[0.45, -0.45].flatMap((dx) =>
-        [1, -1].map((s) => support(lod, x + dx, RAIL_TOP + TENDER_R, s, 0.45)),
-      ),
+      bx(x - half, x + half, -0.5, 0.5, RAIL_TOP + TENDER_R - 0.02, tz + 0.02, F.blue, hidden),
+      ...[0.45, -0.45].flatMap((dx) => supports(lod, x + dx, RAIL_TOP + TENDER_R, 0.45)),
     );
   // The flared collar is the tender's outline: every LOD carries it (the band from the mid LOD).
   m.push(coping(xr + 0.05, xf - 0.1, zt, lod < 2));

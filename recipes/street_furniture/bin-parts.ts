@@ -6,12 +6,15 @@ import {
   type Mesh,
   MeshBuilder,
   mappedOnto,
+  merge,
+  planar,
   stripRect,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { IN } from './inches.ts';
 import { ENAMEL, GREEN, HOLE, PERF_BAND, PERFORATED } from './materials.ts';
+import { bandOf, INSET } from './turned.ts';
 
 export const BIN = {
   height: 29 * IN,
@@ -115,6 +118,8 @@ export function strap(lod: number): Mesh {
       ? // Flat on the drum all the way: a far strap is a pale stripe, never a line beside the drum.
         [
           [FLAT * SKIN[0][0] + 0.0004, SKIN[0][1]],
+          // Above it the paint is clean: without this row the foot's rust runs up to the band.
+          [FLAT * skinR(0.16) + 0.0004, 0.16],
           [FLAT * SKIN[1][0] + 0.0004, BAND_Z],
         ]
       : [
@@ -176,4 +181,73 @@ export function strap(lod: number): Mesh {
     mb.quad(a, b, c, e);
   }
   return mappedOnto(mb.build(), ENAMEL);
+}
+
+/**
+ * The floor plate as a net of `rows` by `columns`, `r` wide at `z`: rust needs corners of its own to lie in
+ * patches. A fan from the middle drew it in slices of a pie.
+ */
+export function floorNet(r: number, z: number, rows: number, columns: number): Mesh {
+  const rect = stripRect(ENAMEL);
+  const mb = new MeshBuilder();
+  // Rows closer together towards the ends, where the rim turns away fastest.
+  const ys = Array.from({ length: rows + 1 }, (_, i) => -r * dmath.cos((Math.PI * i) / rows));
+  // The strip's one band folds back wherever the next row would leave it.
+  const band = bandOf(ENAMEL);
+  let [v, way] = [0, 1];
+  const ids = ys.map((y, i) => {
+    const step = i > 0 ? (y - (ys[i - 1] ?? y)) / band : 0;
+    if (v + way * step > 1 || v + way * step < 0) way = -way;
+    v = Math.min(1, Math.max(0, v + way * step));
+    const half = Math.sqrt(Math.max(0, r * r - y * y));
+    return Array.from({ length: columns + 1 }, (_, k) => {
+      const x = half * ((2 * k) / columns - 1);
+      return mb.vertex({
+        p: [x, y, z],
+        n: [0, 0, 1],
+        uv: [
+          rect.u0 + ((x + r) / rect.metres) * (rect.u1 - rect.u0),
+          rect.v0 + (INSET + (1 - 2 * INSET) * v) * (rect.v1 - rect.v0),
+        ],
+        color: GREEN,
+      });
+    });
+  });
+  for (let i = 0; i < rows; i++)
+    for (let k = 0; k < columns; k++) {
+      const [a = 0, b = 0] = [ids[i]?.[k], ids[i]?.[k + 1]];
+      const [c = 0, d = 0] = [ids[i + 1]?.[k + 1], ids[i + 1]?.[k]];
+      // The first and the last row are one point.
+      if (i > 0) mb.tri(a, b, c);
+      if (i < rows - 1) mb.tri(a, c, d);
+    }
+  return mappedOnto(mb.build(), ENAMEL);
+}
+
+/** Middle of a gap to either side of a far strap, and half its width, radians. */
+const GAP = { off: (9.4 * Math.PI) / 180, half: (2.5 * Math.PI) / 180 } as const;
+
+/** The far drum's holes: one see-through in five near by, from afar a dark gap to either side of the strap
+ *  at bearing 0, flat on the drum's side. */
+export function gaps(color: Vec3): Mesh {
+  const [low, high] = [0.05, BAND_Z - 0.02];
+  return merge(
+    [-1, 1].map((side) =>
+      planar({
+        points: (
+          [
+            [-1, low],
+            [1, low],
+            [1, high],
+            [-1, high],
+          ] as const
+        ).map(([k, z]): Vec3 => {
+          const out = FLAT * skinR(z);
+          return [out + 0.0004, out * dmath.tan(side * GAP.off + k * GAP.half), z];
+        }),
+        color,
+        strip: ENAMEL,
+      }),
+    ),
+  );
 }

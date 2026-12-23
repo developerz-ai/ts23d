@@ -1,70 +1,70 @@
 {
   "asset": "city_block",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.3,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Cornices, water tanks, bulkheads and now real tree crowns break the outline; IoU of LOD2 0.98 to 0.99.",
+      "reason": "Water tanks, stair bulkheads, cornices and tree crowns break the roof line, and the houses step from three to six storeys (hero.png, sheet.png). The far outline keeps 0.98.",
       "fixes": [
         "chimneys and party-wall parapets between the roofs"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Surveyed footprints and heights, trees 8 to 11 m against 3 to 6 storeys. Nothing off by eye.",
+      "reason": "Storeys, sashes, shopfronts and trees agree with each other at street level and from above; nothing looks stretched.",
       "fixes": [
-        "trees lining West 10th Street itself, where its sidewalks are too narrow for them now"
+        "narrower tree crowns where the pavement is narrow"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Brick, stucco, asphalt and leaves separate; the asphalt is an aged mid grey with paler wheel paths and oil in the lanes. Grounded still reads MISS (-0.07): the white crosswalk and the street are brighter than the tar roofs.",
+      "reason": "Red and brown brick, stucco, tar and asphalt are told apart. The Grounded metric misses with -0.05 because the roofs are darker than the street, and the stucco front stays one flat beige.",
       "fixes": [
-        "add variation to the stucco",
-        "darken the sidewalk towards the walls"
+        "darken the pavement towards the walls",
+        "a darker base course and tone patches on the stucco"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Sashes, cornices, fire escapes, shopfronts, trenches with sealed edges, manholes, catch basins and a ladder crosswalk carry the street view. Focal point reads MISS: contrast peaks on the crosswalk, not on the declared corner building. No cars, lamps or hydrants.",
+      "score": 6.5,
+      "reason": "Six-pane sashes, lintels, cornices, awnings and stoops carry the street. The stairs of the fire escapes are solid dark planks, the street has no car, lamp or sign, and the focal metric misses because rows of windows hold the contrast instead of the corner house (hero.png).",
       "fixes": [
-        "parked cars, lamps and hydrants from the street props",
-        "signs on the shopfronts"
+        "treads on the fire-escape stairs",
+        "lamps, hydrants, parked cars and shop signs"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Soot, sill streaks, patched roofs, lanes worn into the asphalt and street cuts each of their own age; every tree stands in a bed of soil. Sidewalks are evenly stained.",
+      "reason": "Soot under the cornices, patched roofs and worn lanes give the block its age. On the beige house the sill stains now differ in length and width, but half of them are still small grey triangles with a point (hero.png).",
       "fixes": [
-        "gum spots and dark patches where the shop doors are"
+        "let the sill stains run out in uneven streaks instead of a point"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Trees, kerbs, lane paint and crosswalks keep place and colour at every LOD. At LOD2 window rows become dark bands and the brick stretches into vertical grain.",
+      "score": 7.1,
+      "reason": "Masses, tanks and trees hold, every far window is a single dark opening with its own trim, and the brick at LOD2 lies in level courses now. At LOD1 the red and brown walls still show short upright dashes instead of courses, and cornices, awnings and fire escapes are gone at LOD2 (lods.png).",
       "fixes": [
-        "window-sized decals on the street faces at LOD2",
-        "map the LOD2 brick at true scale"
+        "level brick at LOD1 as well",
+        "keep the cornices as a coloured band"
       ]
     },
     "technical": {
-      "score": 7,
-      "reason": "QA clean: 98.1k / 22.6k / 6.8k triangles, 2 draws. The trees are merged, not instanced: 40k of the triangles repeat six meshes.",
+      "score": 7.5,
+      "reason": "No QA findings at 97,861 / 23,471 / 7,876 triangles, and the far level spends them on real window openings.",
       "fixes": [
-        "export the trees as instances once the exporter supports cutout materials"
+        "fewer triangles on the far tanks and trees in favour of the cornices"
       ]
     }
   },
   "renders": {
-    "hero.png": "e07718c861f4390889b05dceeebf6eeea5b118f6dc47266cbda2b0225134c1a4",
-    "sheet.png": "8d505fc4dafbdd4ba3076889df5351b8a3f45c01ae70a0c6a752899f384d9b70",
-    "raking.png": "bc2b676f344afaa8b1e1349f6ed4d05c9c9c80c8ff57e75ca10ebf18b23927c6",
-    "raking_detail.png": "e9d9f2a02e0298c9b456f21757cb1e82771da3670ed66fd72e2e86682b57cc12",
-    "lods.png": "277d3aefd65922e18e70424a7f6c2b6be3e8bff429f32dd21f937194ac961664",
+    "hero.png": "d91e3ba86227d56180ce1062442336f02466cbea80e242af14992276d37d1ca1",
+    "sheet.png": "2c7956753920e85a58bb6225fbd82f97775e66a53275a2e01fcd39eddbe852b9",
+    "raking.png": "9125e2d44e60cdc18cf77982dec47e8e7693c0a368d7f54a9e01c593dfaed152",
+    "raking_detail.png": "8e23783dd957ef50c4dc385f595d909f16c5797a4fcd4ed69d3a604988ae6576",
+    "lods.png": "bec496b843546f24ebcb962e8ea0b4c0f790f158904e17db16a77432c3867874",
     "silhouette.png": "50dbb0a3bbfb6ae9c898dc0f5e3c784fc75f11b40aaae427606e57c8c83c8dd5",
-    "value.png": "3f126ed6ba34d56b073199abfa57bc4722723c109dd178050e48c4276025eaed",
-    "detail.png": "c2eca9d29984a224aea76f5d3049163ac1caacf3588c132c22dc470bc565d8d3"
+    "value.png": "cfc723204eb3f3f9ce7fca30735c731aaaf6138397ed4d9f068d29e523d3fed6",
+    "detail.png": "b58191c8388d4657ce0230375ad336e78862438099c8ef9eecbaaa039b7bb81b"
   },
   "metrics": {
     "silhouette": [
@@ -82,25 +82,25 @@
       }
     ],
     "focal": {
-      "peakPart": "streets",
+      "peakPart": "b250474569",
       "peak": [
-        510,
-        425
+        457,
+        155
       ],
-      "focalShare": 0.002,
-      "focalArea": 0.003,
+      "focalShare": 0.009,
+      "focalArea": 0.002,
       "top": [
         {
-          "part": "streets",
-          "share": 0.253
+          "part": "b250474830_windows",
+          "share": 0.228
         },
         {
-          "part": "b250474830_windows",
-          "share": 0.221
+          "part": "b250474834_windows",
+          "share": 0.127
         },
         {
           "part": "b250474830",
-          "share": 0.111
+          "share": 0.12
         }
       ],
       "declared": [
@@ -108,18 +108,18 @@
       ]
     },
     "rest": {
-      "share": 0.752,
-      "spread": 0.721,
+      "share": 0.764,
+      "spread": 0.706,
       "min": 0.25
     },
     "grounded": {
-      "rise": -0.069,
+      "rise": -0.055,
       "bands": [
-        0.323,
-        0.284,
-        0.265,
+        0.307,
+        0.291,
         0.278,
-        0.257
+        0.28,
+        0.258
       ]
     },
     "shape": {

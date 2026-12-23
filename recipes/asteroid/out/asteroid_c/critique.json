@@ -1,116 +1,120 @@
 {
   "asset": "asteroid_c",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "The long shard is a clear shape of its own.",
+      "reason": "The long loaf is a shape of its own, twice as long as wide and knobbly all along; both ends are equally round (sheet.png, SIDE).",
       "fixes": [
-        "a sharper broken end"
+        "break one end off sharply"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Blocks, craters and crystals are in a believable size order for a 10 m rock; craters are deeper than on real small bodies, on purpose.",
+      "reason": "13.3 m long; blocks, crystals and the big loose stone on top are in a believable order of size.",
       "fixes": [
-        "one crater larger than half the body, as real small bodies have"
+        "one crater that bites into the long side"
       ]
     },
     "materials": {
-      "score": 7.3,
-      "reason": "Stony rubble with grit, stained blocks, gold seams and veined crystals; the seam along the back leads the eye. The ore's mottling is coarse close up.",
+      "score": 7,
+      "reason": "Rust-brown and slate blocks, and gold that glints like metal where the sun meets it (hero.png); from close by the ore turns into black-and-yellow camouflage (raking_detail.png).",
       "fixes": [
-        "finer, more directional metal in the ore"
+        "finer ore with streaks along the seam"
       ]
     },
     "detail": {
-      "score": 7.5,
-      "reason": "Broken blocks, ledges and creases along the whole loaf; the round grey end is the last smooth part.",
+      "score": 7.2,
+      "reason": "Blocks, clefts and ledges run along the whole body, and the big loose stone on top is a broken slab now with smaller pieces round it. The seams break off and start again as loose strips, and the round grey end is almost bare (hero.png).",
       "fixes": [
+        "close the gaps in the seams",
         "a scar or two across the round end"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "One fresh crater with pale ejecta, dust on the up-facing ground, iron stain along the veins. The ejecta rays are hard to see.",
+      "score": 6,
+      "reason": "Rust spreads from the gold into the stone and the upper side is dusty; there is no fresh break or impact.",
       "fixes": [
-        "stronger ejecta rays"
+        "one fresh, pale break face"
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "The far loaf is bitten along its edge and its planes differ in value; the gold is short seams, whole but not joined to each other as near by.",
+      "score": 5.8,
+      "reason": "The long outline and the crystal bunches hold. But at LOD2 the seam along the back is gone, and in its place a wide gold bracket stands on the front end; the loose slab is a flat plate with five corners at LOD1 and missing at LOD2 (lods.png).",
       "fixes": [
-        "one long far seam along the back"
+        "one long, thin far seam along the back, where LOD0 and LOD1 have it",
+        "keep the loose slab as one block at LOD2",
+        "smooth shading across the far facets that belong to one block"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA clean, 15.7k/1.3k/0.4k triangles, over the rock band at LOD0 and LOD2 for a reason the README gives.",
+      "reason": "No QA findings at 15,192 / 1,277 / 388 triangles; the first step takes almost all blocks and clefts.",
       "fixes": [
-        "coarser cells away from craters and cracks"
+        "give LOD1 about 3,000 triangles",
+        "fewer far triangles below, more along the outline"
       ]
     }
   },
   "renders": {
-    "hero.png": "2f0fb903674c206c69d1c99d59be82b9b1595638c44407c6049444b2dc2b5d47",
-    "sheet.png": "33bc016667b7b01112efa1f28f884ceea07ce0bd9c5ba9608263a2093125dad9",
-    "raking.png": "35088ae26f95731c9c5d40dda8c63765c3c5848d2afcb6317931bf3f19c6379c",
-    "raking_detail.png": "c278a0b46449f0f22556d28e5a0f6942e404d286354f93c79ee2690f21b507f5",
-    "lods.png": "9d74dc27bd00d7fc5318a24b3660d829555f93cddae99855c069fa413a52f794",
-    "silhouette.png": "97f6ee85792506aa0b0a21479ae3cd332e1d6290a55002ff595f395c225dc4cd",
-    "value.png": "b7741c45ca5e5d65c7984094a5a14e0550f0199c85e51c076191d1f16548ac2b",
-    "detail.png": "04ee3b10144f614a7c819884b013602561548f50ca8f7eccdc24b730a444f9b0"
+    "hero.png": "e6cdfbb3e87dd13dbdde5e65bfb05f07a7f61bd26058991a9a5600d7fce4da1f",
+    "sheet.png": "8373393f6b9073a1ac01ba00c84570b0f4fc581f549f4697fe5d48c1f0df9e23",
+    "raking.png": "6eea791efa559c1fbcc6d3aed5e9ebab3224793efab0abfb554a500627ba1b0d",
+    "raking_detail.png": "72aba1e6373526b54f30d653be8270307a3e90dce160137b1e9cbc9900d1a644",
+    "lods.png": "eb3e6f0ba68d260a471d5aefe7a1f860dc5fc5399b6cfda7e75da54d6dbda4c4",
+    "silhouette.png": "b5fb7ea6d63ee38798ba4f1536cdaa6e05eb7864e57ba8f78e917e60f83d2e0a",
+    "value.png": "b1eaf19fd3e39592841b2765569708cdf6d9d10042aeaa3f2e24a47e63d09d05",
+    "detail.png": "aa6a169b7860849595e14da3c9a549a2ed600f6d72e20f10b18d239c6bf67042"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.89
+        "iou": 0.889
       },
       {
         "view": "side",
-        "iou": 0.903
+        "iou": 0.896
       },
       {
         "view": "3/4",
-        "iou": 0.882
+        "iou": 0.881
       }
     ],
     "focal": {
       "peakPart": "rock",
       "peak": [
-        221,
-        121
+        391,
+        373
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "rock",
-          "share": 0.625
-        },
-        {
-          "part": "ore_crystals",
-          "share": 0.193
+          "share": 0.603
         },
         {
           "part": "ore_veins",
-          "share": 0.182
+          "share": 0.241
+        },
+        {
+          "part": "ore_crystals",
+          "share": 0.156
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.543,
-      "spread": 0.59,
+      "share": 0.547,
+      "spread": 0.595,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.177,
-      "straightShare": 0.414,
-      "taper": 0.147,
+      "acuteShare": 0.21,
+      "straightShare": 0.413,
+      "taper": 0.148,
       "shape": "friendly"
     }
   }

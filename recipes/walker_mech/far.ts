@@ -3,6 +3,7 @@
 // colours and every moving node stay.
 
 import { lathe, type Mesh, merge, place, prism, type Vec2, type Vec3 } from '@developerz.ai/ts23d';
+import { hazard } from './ballast.ts';
 import { HANGER } from './bridge.ts';
 import { LOGS_AT } from './grapple.ts';
 import { block, COLOR, coat } from './kit.ts';
@@ -11,6 +12,8 @@ import { BRIDGE, FOOT, HIP, LEG, type Ram, SIDES } from './plan.ts';
 
 const lod = 2;
 const GLASS: Vec3 = [0.05, 0.075, 0.085];
+/** What the near machine's roofs and lids average to. */
+const dirt = (_: Vec3, n: Vec3): number => (n[2] > 0.6 ? 0.28 : 0);
 
 /** A slab of `thick` along Y (or along X, for outlines in YZ). */
 const slab = (
@@ -23,9 +26,10 @@ const slab = (
   coat(place(prism({ profile, depth: thick, plane, color: [1, 1, 1] }), { at: [0, y, 0] }), {
     color,
     lod,
+    dirt,
     hardAngle: 20,
   });
-const brick = (size: Vec3, at: Vec3, color: Vec3): Mesh => block(size, at, { color, lod });
+const brick = (size: Vec3, at: Vec3, color: Vec3): Mesh => block(size, at, { color, lod, dirt });
 
 export function farBridge(): Mesh {
   const forks = SIDES.map((s) =>
@@ -80,7 +84,9 @@ export function farCab(): Mesh {
     slab(front, 0.88, GLASS),
     brick([0.94, 1.1, 0.12], [1.04, 0, 3.37], COLOR.cream),
     brick([0.08, 0.86, 0.1], [1.49, 0, 3.43], [0.9, 0.86, 0.75]),
-    brick([0.05, 0.05, 0.6], [0.72, -0.4, 3.7], COLOR.body),
+    // The mast is a thin dark rod; only the beacon on it is orange.
+    brick([0.035, 0.035, 0.5], [0.72, -0.4, 3.66], COLOR.dark),
+    brick([0.09, 0.09, 0.12], [0.72, -0.4, 3.96], COLOR.body),
   ]);
 }
 
@@ -118,7 +124,7 @@ export const farBattery = (): Mesh =>
       0.96,
       COLOR.cream,
     ),
-    brick([0.86, 0.968, 0.15], [0, 0, 0.215], COLOR.body),
+    ...SIDES.flatMap((s) => hazard(s, lod)),
   ]);
 
 export function farGrapple(): Mesh {
@@ -267,5 +273,10 @@ const stick = (r: number, from: number, to: number, color: Vec3): Mesh =>
     { color, lod, hardAngle: 60 },
   );
 export const farBarrel = (r: Ram): Mesh => stick(r.bore * 1.05, -r.bore, r.barrel, COLOR.dark);
-export const farRod = (r: Ram, length: number): Mesh =>
-  stick(r.rod * 1.15, -length, r.bore * 0.8, [0.7, 0.72, 0.75]);
+/** The knee's rod ends in plain sight on the front of the shin: without its eye it was a spike there. */
+export const farRod = (r: Ram, length: number): Mesh => {
+  const steel = stick(r.rod * 1.15, -length, r.bore * 0.8, [0.7, 0.72, 0.75]);
+  return r.name === 'knee_ram'
+    ? merge([steel, brick([0.17, 0.11, 0.15], [0, 0, 0], COLOR.frame)])
+    : steel;
+};

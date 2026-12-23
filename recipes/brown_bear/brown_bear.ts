@@ -4,7 +4,12 @@
 // round ears, a short thick neck, the shoulder hump, a barrel body with no tuck — at the bear's
 // sourced numbers (README.md). Wikidata Q36341 (CC0) pins a mass; Wikipedia gives the ranges.
 
-import { CREATURE_MATERIALS, defineMaterial } from '@developerz.ai/ts23d';
+import {
+  type Bones,
+  CREATURE_MATERIALS,
+  defineMaterial,
+  type SculptEdit,
+} from '@developerz.ai/ts23d';
 import { citeWikidata } from '@developerz.ai/ts23d/data';
 import { limbMarks } from '../_lib/creature/limb-marks.ts';
 import { defineWildCreature } from '../_lib/creature/wild.ts';
@@ -14,6 +19,24 @@ import { BEAR_WILD } from './wild.ts';
 export { BEAR, BEAR_DATA, BEAR_WILD, MASS_CONFLICTS, REAL, WIKIDATA_MASS };
 
 const FUR = defineMaterial(CREATURE_MATERIALS.fur_neutral);
+
+const marks = limbMarks({ bone: 0.85, hollow: 0, waist: 0.8 });
+
+/** Flesh over the top of the shoulder blade, where the hump, the blade and the neck left a slit in the hide: two
+ *  locks rooted in it stuck out as dark shards. */
+const withers = (b: Bones): SculptEdit[] => {
+  const [x = 0, y = 0] = b.legs.find((l) => l.name === 'fore')?.joints[0] ?? [];
+  const H = b.height;
+  return [
+    {
+      shape: 'ellipsoid',
+      at: [x + 0.02 * H, y - 0.02 * H, 0.9 * H],
+      size: [0.17 * H, 0.09 * H, 0.1 * H],
+      blend: 0.09 * H,
+      kernel: 'cubic',
+    },
+  ];
+};
 
 export const brown_bear = defineWildCreature(
   {
@@ -35,10 +58,10 @@ export const brown_bear = defineWildCreature(
     // than the default, so the head keeps its dome and ears at the switch.
     options: {
       strip: FUR,
-      cells: { body: [1.15, 1, 0.78], head: [1.3, 1, 1] },
+      cells: { body: [1.15, 1, 0.78], head: [1.3, 1.2, 1] },
       // Plantigrade landmarks under the long coat: elbow point, wrist and carpal pad, patella,
       // the heel and broad hock, five split toes.
-      body: limbMarks({ bone: 0.85, hollow: 0, waist: 0.8 }),
+      body: (b, lod) => [...marks(b, lod), ...withers(b)],
     },
     real: {
       length: 2.22,

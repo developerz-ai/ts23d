@@ -5,66 +5,67 @@
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Outside-braced boxcar with running board, brake wheel, grab irons and cast trucks; reads in SIDE and 3/4, plain in FRONT.",
+      "reason": "A long wooden body with outside braces, a walkway on the roof, brake wheel, ladders and cast trucks: an American boxcar from the side and at an angle. From the front it is a plain box (sheet.png FRONT).",
       "fixes": [
-        "thicker brake staff and a spoked wheel so the B end reads in FRONT"
+        "a thicker brake staff and a wheel with spokes, so that the end reads"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "13.4 x 3.0 x 4.1 m; board height, bay widths, door and lettering heights now taken from the NARA photo.",
+      "reason": "Height, bays, door, trucks and lettering agree with each other and with a man on the ladder.",
       "fixes": [
-        "measure the truck centres from a drawing (still scaled from the photo)"
+        "measure the distance of the trucks from a drawing"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Horizontal painted boards with grain and joints, matte painted steel frame, one red batch. NORFOLK & WESTERN is whole and legible, but seventeen letters round eight members leave wide gaps (WE S TER N).",
+      "reason": "The braces still tear the name into NO R FOL K and & WE ST ER N (raking_detail.png). On two lines it is short enough to be read at a glance now; painted boards with joints and a steel frame are told apart, and side-on to the light the red turns to a muddy brown.",
       "fixes": [
-        "the real N&W layout: road name on two lines or initials only, from a period photo"
+        "the initials alone, between two braces",
+        "a slightly glossier, darker steel frame"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Nineteen horizontal boards a side, hat-section braces with flanges, bolts down the posts, end straps, door hardware, seam caps, truck castings; right of the door the bays carry capacity, light weight and inside dimensions. The end walls are ribbed but have no lap or placard.",
+      "reason": "Nineteen boards a side, braces with bolts, end straps, door hardware, data panels and truck castings hold up close. The steel end has ribs but no seam and no board for cards (hero.png).",
       "fixes": [
-        "a lap seam and a placard board on the steel ends",
+        "a lap seam and a card board on the steel ends",
         "a second row of rivets where the ribs end"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Grime climbs from the sill and rust runs from the door guide, short of the road name; boards differ by a tone within one paint batch. The running gear is one dark brown.",
+      "score": 6.8,
+      "reason": "The rust runs under the roof hang at nearly even distances and are banded in tan and dark brown with hard edges; along the sill only a few orange triangles are left, under the brackets of the door rail (raking_detail.png). Grime climbs from the sill and the treads of the wheels are bright.",
       "fixes": [
-        "dust and bright wear on the wheel treads",
-        "soot thinning along the roof from the running board"
+        "one rust tone that fades out, with uneven distances between the runs",
+        "dust on the trucks"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Boards, frame lines, door and roof hold at LOD2; the road name and the data stacks are rows of dull blocks and the wheels are hexagons behind the side frames.",
+      "score": 6.7,
+      "reason": "The letters of the road name stand where the near ones do at LOD1, but without their serifs (lods.png). The data panels turn into rows of small dashes, the ribs of the roof and the card on the door go, and at LOD2 the name is two rows of pale blocks and the trucks are black boxes; boards, braces, door and roof line hold.",
       "fixes": [
-        "one mid-tone patch for the far road name",
-        "eight-sided far wheels"
+        "one even, half-tone patch for the far road name",
+        "the ribs of the roof as darker lines at LOD1"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, inside the wagon band on every LOD; 15 draws at LOD0 because the door marks slide with their doors.",
+      "reason": "No QA findings; 15 draws at LOD0, because the marks on the doors slide with them.",
       "fixes": [
-        "merge the marks into the door part once a part can hold two paint slots"
+        "join the marks to the door part"
       ]
     }
   },
   "renders": {
-    "hero.png": "32c47aa061647b18261f144b0189d5023abc4dc8336dba90fcbd0cbbaedd3c04",
-    "sheet.png": "5013b7fb9e7fda2e6d4174e11cc608efb0b184b5aaeb5db38960cf1f77566f64",
-    "raking.png": "f2e7de43098f09297f3ffb9ab02d0dd47ac39f3db5549cf746e376e56730a8f6",
-    "raking_detail.png": "fda944562aacac33cd4e85ef7bc99ccf9cba143864896dd0015991cf244ce9a5",
-    "lods.png": "22fdc68056001a8c80dcc1a3a39954dcd8e345e53363fadd577f7efef516d6e3",
-    "silhouette.png": "6b45e1e7b594caf4d3ace36960238a6b073c2e89bc8b40e9dece3d4652eb5065",
-    "value.png": "e5b09b68de81fa0cf5c087fc621ebd00e7d05116a4f2ffbece7c8a592e4627f3",
-    "detail.png": "94979b2a6e44bfb4a777cd03ceb90d9fbeddf4edc9fe96b5fa5da6259a7b59ad"
+    "hero.png": "3d8c5b55ec89bde5785a20ecfcd2383da2d1c1c90480878b30b2de65d5e03291",
+    "sheet.png": "e08f670d08e59fb97f2334048eef3ca932ad221bcc46a74486d83f43916b3ebd",
+    "raking.png": "fca6106398797cb36739f25eb63ddefee506b12e16f7080aaa4cdb653d2da068",
+    "raking_detail.png": "27e5d0e5b24a2440762ec79ce2ee86d4903243d1a2b02ca2666822aa25942ee3",
+    "lods.png": "4aa350cf672aa5269b4215ffa3cac7c5413edf05f15e97bbc28be923d7e4f2b4",
+    "silhouette.png": "566e70b3bc285edcb05fbf76346fb29276e0c31415c824c3a2d6ad2681f0b10a",
+    "value.png": "97673c51c5a6f32999f3d89c7eebe64a1a4d421bd1bcf2eff020baea86da1123",
+    "detail.png": "e40c8fd60240fc9e01460e5491509071e1622957ffc86abe4df34db9302557da"
   },
   "metrics": {
     "silhouette": [
@@ -74,7 +75,7 @@
       },
       {
         "view": "side",
-        "iou": 0.972
+        "iou": 0.977
       },
       {
         "view": "3/4",
@@ -84,23 +85,23 @@
     "focal": {
       "peakPart": "body",
       "peak": [
-        176,
-        176
+        174,
+        173
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "body",
-          "share": 0.649
+          "share": 0.612
         },
         {
           "part": "lettering",
-          "share": 0.174
+          "share": 0.184
         },
         {
-          "part": "door_r",
-          "share": 0.058
+          "part": "body_framing",
+          "share": 0.08
         }
       ],
       "declared": []

@@ -33,7 +33,7 @@ export function bodyField(lod: number): Field {
 }
 
 /** Sculpt cell per LOD (metres). */
-export const BODY_RES = [0.0146, 0.0284, 0.102] as const;
+export const BODY_RES = [0.016, 0.0284, 0.109] as const;
 
 /** How far the far shell grows back, metres. */
 const GROW = 0.014;

@@ -16,8 +16,10 @@ import {
   stripRect,
   text,
   type Vec2,
+  type Vec3,
 } from '@developerz.ai/ts23d';
 import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
+import { board } from '../_lib/wood/board.ts';
 import { staved } from '../_lib/wood/long-boards.ts';
 import {
   BATTEN,
@@ -26,14 +28,17 @@ import {
   only,
   PLANK,
   PROUD,
+  plankAt,
   type Size,
   STENCIL,
+  stencilBar,
   WIDE,
 } from './crate-far.ts';
+import { sawn } from './sawn.ts';
+import { SPLASH, soiled } from './splash.ts';
 
 const CORE = hex('#2e2216');
 const NAIL = hex('#55534f');
-const MUD = hex('#4a3d2f');
 // Seasoned cask oak: greyer and less saturated than fresh-sawn timber.
 const OAK = hex('#a49d93');
 /** The same oak on the staves' own strip, which is near white. */
@@ -44,6 +49,11 @@ const BUNG = hex('#6b4a2c');
 
 type Lod = 0 | 1 | 2;
 
+/** Between two boards, m. */
+const SEAM = 0.005;
+/** Height of one of the crate's three boards to a side. */
+export const boardOf = ([, , Z]: Size): number => (Z - PROUD - 2 * SEAM) / 3;
+
 /** Crate X × Y × Z: inner core, plank faces, edge battens, lid boards and braces; nails LOD0. LOD2 is
  * crate-far.ts. */
 export function crateMesh(lod: Lod, size: Size): Mesh {
@@ -51,53 +61,61 @@ export function crateMesh(lod: Lod, size: Size): Mesh {
   const [X, Y, Z] = size;
   const [w, bt] = [WIDE, PROUD];
   const t = 0.02; // plank thickness
-  const gap = 0.005; // plank seam
+  const gap = SEAM;
   const bev = lod === 0 ? 0.004 : 0;
   const out: Mesh[] = [
     box({
       size: [X - 2 * bt - 2 * t, Y - 2 * bt - 2 * t, Z - bt - 2 * t],
       at: [0, 0, t],
       color: CORE,
-      strip: 'wood',
+      strip: 'plain',
     }),
   ];
   // Three horizontal planks per face, seams 5 mm apart over the dark core.
-  const ph = (Z - bt - 2 * gap) / 3;
+  const ph = boardOf(size);
   for (let i = 0; i < 3; i++) {
     const z = i * (ph + gap);
-    for (const s of [-1, 1]) {
+    for (const s of [-1, 1] as const)
       out.push(
-        box({
-          size: [t, Y - 2 * bt - 2 * t, ph],
-          at: [s * (X / 2 - bt - t / 2), 0, z],
-          color: PLANK,
-          strip: 'wood',
-          bevel: bev,
-        }),
-        box({
-          size: [X - 2 * bt, t, ph],
-          at: [0, s * (Y / 2 - bt - t / 2), z],
-          color: PLANK,
-          strip: 'wood',
-          bevel: bev,
-        }),
+        board(
+          {
+            size: [t, Y - 2 * bt - 2 * t, ph],
+            at: [s * (X / 2 - bt - t / 2), 0, z],
+            color: PLANK,
+            bevel: bev,
+          },
+          plankAt(i, s, false),
+        ),
+        board(
+          {
+            size: [X - 2 * bt, t, ph],
+            at: [0, s * (Y / 2 - bt - t / 2), z],
+            color: PLANK,
+            bevel: bev,
+          },
+          plankAt(i, s, true),
+        ),
       );
-    }
   }
   // Lid: four boards across Y, flush with the top of the face planks.
   const lw = (X - 2 * bt - 3 * gap) / 4;
   for (let i = 0; i < 4; i++)
     out.push(
-      box({
-        size: [lw, Y - 2 * bt, t],
-        at: [-(X / 2 - bt) + lw / 2 + i * (lw + gap), 0, Z - bt - t],
-        color: PLANK,
-        strip: 'wood',
-        bevel: bev,
-      }),
+      board(
+        {
+          size: [lw, Y - 2 * bt, t],
+          at: [-(X / 2 - bt) + lw / 2 + i * (lw + gap), 0, Z - bt - t],
+          color: PLANK,
+          bevel: bev,
+        },
+        16 + i,
+      ),
     );
-  const bat = (size: [number, number, number], at: [number, number, number]): Mesh =>
-    box({ size, at, color: BATTEN, strip: 'wood', bevel: bev });
+  let cut = 20;
+  const bat = (size: Vec3, at: Vec3): Mesh => {
+    const i = cut++;
+    return sawn(board({ size, at, color: BATTEN, bevel: bev }, i), i);
+  };
   // Corner battens; the front one on +X −Y took a forklift knock: its top 9 cm split off and
   // hangs skewed out from the corner (still nailed at its foot).
   const knock = 0.09;
@@ -118,46 +136,18 @@ export function crateMesh(lod: Lod, size: Size): Mesh {
     }
   for (const z of [0, Z - w])
     for (const s of [-1, 1]) {
-      out.push(bat([bt, Y - 2 * w, w], [s * (X / 2 - bt / 2), 0, z]));
-      out.push(bat([X - 2 * w, bt, w], [0, s * (Y / 2 - bt / 2), z]));
+      const sides = [
+        bat([bt, Y - 2 * w, w], [s * (X / 2 - bt / 2), 0, z]),
+        bat([X - 2 * w, bt, w], [0, s * (Y / 2 - bt / 2), z]),
+      ];
+      out.push(...(z === 0 ? sides.map((m) => soiled(m, SPLASH)) : sides));
     }
   // Top rim battens around the lid.
   for (const s of [-1, 1]) {
     out.push(bat([X - 2 * w, w, bt], [0, s * (Y / 2 - bt - w / 2), Z - bt]));
   }
-  // Diagonal braces on the two long faces (±Y) and the two ends (±X).
-  out.push(...braces(size).map((b) => b.mesh));
-  // Mud and damp splashed up the bottom batten and boards of every face, 1 mm proud, fading out
-  // toward its top edge (its upper corners half-way back to the plank colour).
-  const splash = (m: Mesh): Mesh => {
-    const colors = new Float32Array(m.colors);
-    for (let v = 0; v < colors.length / 3; v++)
-      if ((m.positions[v * 3 + 2] ?? 0) > 0.05)
-        for (let c = 0; c < 3; c++)
-          colors[v * 3 + c] = 0.45 * (MUD[c] ?? 0) + 0.55 * (PLANK[c] ?? 0);
-    return { ...m, colors };
-  };
-  for (const s of [-1, 1])
-    out.push(
-      splash(
-        box({
-          size: [0.001, Y - 2 * w, 0.14],
-          at: [s * (X / 2 + 0.0005), 0, 0],
-          color: MUD,
-          strip: 'wood',
-          omit: only(s > 0 ? 'front' : 'back'),
-        }),
-      ),
-      splash(
-        box({
-          size: [X - 2 * w, 0.001, 0.14],
-          at: [0, s * (Y / 2 + 0.0005), 0],
-          color: MUD,
-          strip: 'wood',
-          omit: only(s > 0 ? 'left' : 'right'),
-        }),
-      ),
-    );
+  // Diagonal braces on the two long faces (±Y) and the two ends (±X), muddy where they start.
+  out.push(...braces(size).map((m) => soiled(m, 0.25)));
   if (lod === 0) {
     // Stencilled handling mark on the long face the camera sees (−Y), above the brace.
     out.push(
@@ -172,8 +162,8 @@ export function crateMesh(lod: Lod, size: Size): Mesh {
       }),
     );
     // Two nail heads where each horizontal batten crosses a corner batten.
-    const nail = (at: [number, number, number], axis: 'x' | 'y'): Mesh =>
-      cylinder({ radius: 0.005, length: 0.004, segments: 6, color: NAIL, at, axis });
+    const nail = (at: Vec3, axis: 'x' | 'y'): Mesh =>
+      cylinder({ radius: 0.005, length: 0.004, segments: 4, color: NAIL, at, axis });
     for (const z of [w / 2, Z - w / 2])
       for (const s of [-1, 1])
         for (const e of [-1, 1]) {
@@ -185,6 +175,8 @@ export function crateMesh(lod: Lod, size: Size): Mesh {
             out.push(nail([e * (X / 2 - w / 2), s * (Y / 2 + 0.001), z], 'y'));
         }
   }
+  // A bar stands for the letters as soon as they are finer than a pixel.
+  if (lod === 1) out.push(stencilBar(size, PROUD));
   return merge(out);
 }
 

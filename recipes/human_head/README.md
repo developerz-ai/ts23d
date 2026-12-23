@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.3k / 20.2k / 2.79k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.4k / 2.79k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -89,12 +89,13 @@ Triangle counts: the preview above. Budgets: `human_head.ts`. Head cells: `cells
 | LOD | What changes |
 |---|---|
 | 0 | the full head, finer round the eyes, ears and mouth; hair and beard cards; every trim and stitch |
-| 1 | a coarser head with a finer box over the face; fewer cards, laid on a sculpted hair shell |
+| 1 | a coarser head with a finer box over the face; fewer cards, laid on a sculpted hair shell and gathered behind the front hairline, where no other lock covers the cap; the mouth and the upper lids drawn on the mesh (`../_lib/bust/mid-ink.ts`), whose cell averages them away |
 | 2 | one coarse head, its face meshed at half that cell, with the brow ridge and orbits as masses it holds (`far` in `build.ts`); the hair a sculpted shell with no cards; the same garments on coarse grids, the braid their one trim |
 
 ## Hair
 Strand cards at LOD0 and LOD1 (`hair.ts`): swept back from a left side parting round a crown whorl,
-rooted on the skull inside the hairline and laid close (`../_lib/face/hair-stray.ts` drops the
+rooted on the skull inside the hairline (behind the front line and along the parting on it, not in
+it, for there no other lock covers a buried root: `raisedRoots`) and laid close (`../_lib/face/hair-stray.ts` drops the
 strays that stood off it like wire), over a sculpted cap painted a shaded hair brown. In front of the
 ears the hair comes down to the tragion as painted scalp under short locks combed down into the beard
 (`../_lib/face/sideburn.ts`), 7 mm of skin bare round each ear. The beard and
@@ -104,7 +105,7 @@ moustache are cards too. The brows are a part of their own: opaque hairs, one by
 
 ## Known gaps
 The skin's detail is the shared tiling pore strip (`pores: true`: true-scale pores and micro-relief; freckles gathered over the bridge and cheekbones, `complexion.freckles` 0.35; clear skin off the nose and cheeks; the beard's cheek line fading into the stubble strip's cut hairs, `stubble: beardline`, D523; matte cheeks, a glossier
-T-zone, fine thin skin and lines round the eyes, wet lips) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the hero is a portrait camera (`../_lib/bust/hero.ts`); the cloth takes no finish (the
+T-zone, fine thin skin and lines round the eyes; dry lips, `dryLips`: wet ones lit up as white teeth where they meet the beard) under one `skin` finish (the shared `skinFinish`: a soft grazing sheen, no clear coat, so cheeks and shoulders stay matte and only the oily strip's T-zone (up to a tenth of the head over the glabella) shines; the scalp above it and behind the ears is on the matte strip, `face_skin_matte`, so a bald or shaven dome has no wet hot spots), not a per-face texture; the hero is a portrait camera (`../_lib/bust/hero.ts`); the cloth takes no finish (the
 linen and wool strips carry their own roughness); the mantle covers the shoulders and back only, so from the front it reads close to
 sleeves; the braid is a flat swept band, its lozenges vertex colour and its weave not modelled; the
 face's planes are softer than a pro bust's.

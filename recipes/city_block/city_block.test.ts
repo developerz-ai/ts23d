@@ -6,22 +6,33 @@ import { describe, expect, it } from 'bun:test';
 import {
   cellRect,
   cityPlan,
+  cityWindows,
   createRng,
+  DEFAULT_SHEET,
   dmath,
   type Mesh,
   ROAD_WIDTH,
+  sheetFor,
   stripRect,
   type Vec2,
 } from '@developerz.ai/ts23d';
 import { sceneManifest, toInstancedGlb } from '@developerz.ai/ts23d/export';
 import { compiled } from '@developerz.ai/ts23d/testing';
 import { validateBytes } from 'gltf-validator';
+import { drawnOut } from '../_lib/surface/drawn.ts';
 import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
 import { STREET_SIZE } from '../_lib/trees/street.ts';
 import { BUILDINGS, city_block, OSM, STYLE, scene } from './city_block.ts';
 import { clearance } from './clearance.ts';
 import { distToLine } from './edges.ts';
-import { STREET_ASPHALT } from './materials.ts';
+import {
+  FAR_BRICK,
+  FAR_STONE,
+  FAR_WALL,
+  FAR_WINDOWS,
+  STREET_ASPHALT,
+  stuccoFar,
+} from './materials.ts';
 import { plantTrees, VARIANTS } from './trees.ts';
 
 const c0 = compiled(city_block, 0);
@@ -140,10 +151,96 @@ describe('city_block from the pinned West Village extract', () => {
         for (let i = k; i < C.length; i += 3) s += C[i] ?? 0;
         return s / (C.length / 3);
       });
-      expect(lum(mean) / lum(p.wall)).toBeGreaterThan(0.6);
+      // Stucco is laid on the plain strip far off, with its concrete's tone in the colour.
+      const laid = STYLE.walls.indexOf(p.wall) === 5 ? stuccoFar(p.wall) : p.wall;
+      expect(lum(mean) / lum(laid)).toBeGreaterThan(0.6);
       walls++;
     }
     expect(walls).toBeGreaterThan(30);
+  });
+
+  // LOD2 laid one 2.7 m band of brick over a wall of 15 m: upright planks (6.5 times drawn out).
+  it('far, bricks lie level: no wall draws its strip out', () => {
+    for (const { name, mesh } of compiled(city_block, 2).parts) {
+      if (!mesh || !/^b\d+$/.test(name)) continue;
+      const { area, share } = drawnOut(mesh, [FAR_BRICK, FAR_STONE, FAR_WALL, 'concrete']);
+      if (area > 0) expect([name, share]).toEqual([name, 0]);
+    }
+  });
+
+  // Of a bond's 36 courses in a strip's 32 rows only the upright joints were left: bricks on end.
+  it('far, no wall shows upright joints', () => {
+    const c = compiled(city_block, 2);
+    const size = 1024;
+    const { albedo } = sheetFor([c], { ...DEFAULT_SHEET, size });
+    const row = (v: number): number => Math.floor(v * size);
+    // Texel rows the walls sample, but for the painted windows.
+    const windows = stripRect(FAR_WINDOWS);
+    const rows = new Set<number>();
+    for (const { name, mesh } of c.parts) {
+      if (!mesh || !/^b\d+$/.test(name)) continue;
+      for (let t = 0; t < mesh.indices.length; t += 3) {
+        const vs = [0, 1, 2].map((k) => mesh.uvs[(mesh.indices[t + k] ?? 0) * 2 + 1] ?? 0);
+        const [low, high] = [Math.min(...vs), Math.max(...vs)];
+        // Walls run up their whole strip; roofs, bands and doors lie in a part of one.
+        if (high - low < 0.7 / 64 || high - low > 1 / 64) continue;
+        if (low >= windows.v0 && high <= windows.v1) continue;
+        for (let y = row(low) + 1; y < row(high); y++) rows.add(y);
+      }
+    }
+    expect(rows.size).toBeGreaterThan(8);
+    for (const y of rows) {
+      let step = 0;
+      for (let x = 0; x + 1 < size; x++) {
+        const [a = 0, b = 0] = [x, x + 1].map((i) => albedo[(y * size + i) * 4 + 1]);
+        step += Math.abs(a - b) / 255 / size;
+      }
+      expect([y, step < 0.004]).toEqual([y, true]);
+    }
+  });
+
+  // Stains up to 3.2 m long ran on from the wall over the panes of the window below, like torn paper.
+  it('no sill stain hangs over a pane', () => {
+    let stains = 0;
+    for (const p of cityPlan(BUILDINGS, STYLE)) {
+      const m = part(`b${p.id}_windows`);
+      if (!m) continue;
+      for (let v = 0; v < m.positions.length / 3; v++) {
+        // Sashes are cells, above the strips; what else ends between a sill and a head is a stain.
+        if ((m.uvs[v * 2 + 1] ?? 0) >= cellRect('window_sash').v0) continue;
+        const storey = ((m.positions[v * 3 + 2] ?? 0) / p.floorHeight) % 1;
+        expect([p.id, storey > 0.27 && storey < 0.81]).toEqual([p.id, false]);
+        stains++;
+      }
+    }
+    expect(stains).toBeGreaterThan(1000);
+  });
+
+  // A storey was one dark band from corner to corner, and tenements became offices.
+  it('far, a storey shows as many windows as it has', () => {
+    const { v0, v1 } = stripRect(FAR_WINDOWS);
+    let all = 0;
+    for (const p of cityPlan(BUILDINGS, STYLE)) {
+      const m = compiled(city_block, 2).parts.find((q) => q.name === `b${p.id}_windows`)?.mesh;
+      const slots = cityWindows(p);
+      let painted = 0;
+      for (let t = 0; m && t < m.indices.length; t += 6) {
+        const ids = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+        if (ids.some((v) => (m.uvs[v * 2 + 1] ?? 0) < v0 || (m.uvs[v * 2 + 1] ?? 0) > v1)) continue;
+        const u = ids.map((v) => m.uvs[v * 2] ?? 0);
+        // Eight to the strip.
+        painted += (Math.max(...u) - Math.min(...u)) * 8;
+      }
+      // Those of the ground floor stand behind shopfronts, and a wall under 3 m stays bare.
+      const upper = slots.filter((w) => w.at[2] > p.base + p.floorHeight).length;
+      expect([p.id, painted > upper - 0.01, painted < slots.length + 0.01]).toEqual([
+        p.id,
+        true,
+        true,
+      ]);
+      all += painted;
+    }
+    expect(all).toBeGreaterThan(1500);
   });
 
   it('two neighbours are never identical', () => {

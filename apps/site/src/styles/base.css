@@ -298,6 +298,26 @@ button:disabled {
   }
 }
 
+/* A finger needs more height than a line of small text gives: 24 px is the least (WCAG 2.5.8). */
+@media (pointer: coarse) {
+  .topbar nav a,
+  .crumbs a,
+  .pager a,
+  .links a,
+  .brand,
+  .check {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+  }
+
+  .segmented label span,
+  .has-tiers .tier-switch label span,
+  .scores summary {
+    padding-block: 0.4rem;
+  }
+}
+
 /* Shown only without JavaScript: where the static renders live. */
 .noscript {
   margin: 0;

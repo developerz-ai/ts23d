@@ -8,7 +8,7 @@ Most contributors are coding agents. These rules are written for them and apply 
 
 ```sh
 git clone --filter=blob:none https://github.com/developerz-ai/ts23d && cd ts23d   # without the filter: 1 GB of old renders
-bun run setup        # checks .bun-version, bun install, hooks, and takes over the recipe folders main has proven
+bun run setup        # checks .bun-version, installs from bun.lock, hooks, and takes over the recipe folders main has proven
 ```
 
 Bun version: `.bun-version`. Setup warns on a mismatch; CI uses the pinned one.
@@ -33,6 +33,7 @@ bun run verify --json                # for agents: { ok, failed, results, output
 | `conventions` | CLAUDE.md rules a script can check: no bare `Error` in `src/`, one asset per recipe folder, no `bunx <tool>` (it runs look-alike npm packages), a header comment per file, every `T3D_*` code in [errors.md](docs/architecture/errors.md), no `simplify` on code-built geometry, vehicle/building recipes declare `real` + `sources` + `measures`, every shipped [defect row](docs/architecture/defect-catalogue.md) names an existing check path | `bun run verify --only conventions` |
 | `docs` | Every relative or repository link (Markdown and HTML), path, command, flag, code and import in the docs, skills and README resolves against the code; other sites are not fetched | `bun run verify --only docs` |
 | `site` | The gallery builds | `bun run site:build` |
+| `open` | Its pages show their models in a real Chrome, without an error (no Chrome: says so and passes) | `bun run site:open [asset…]` |
 | `test` | The `test` script in `package.json` (`src`, `scripts`, `examples`, `apps/site/src`, the shared `recipes/_*`), one process per core | `bun run test` |
 | `recipes` | Every recipe compiles at 3 LODs, passes QA, builds byte-identically twice, matches the triangle counts in its committed manifest, keeps LOD0's colours at its far LODs, passes its own `*.test.ts`, and compiles and paints its texture sheet as in a visitor's browser: the gallery's worker in Node, without `Buffer`, `process` and `node:` modules, on a 500 KB stack (no Node: a note, and CI does it) | `bun run recipes [name…]` |
 | `renders` | The committed `recipes/*/out/` equal a fresh render, byte for byte; a difference leaves before / after / moved images in `renders/stale/` | `bun run renders [name…]` |

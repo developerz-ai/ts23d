@@ -1,7 +1,16 @@
 // The Delver's working kit over his coat: a waxed apron, the belt with its pouches and mallet, glove
 // cuffs, knee pads and the pack's straps, all laid on the figure's own surfaces (panel.ts, skirt.ts).
 
-import { box, type Lod, type Mesh, merge, place, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  box,
+  dmath,
+  type Lod,
+  loft,
+  type Mesh,
+  merge,
+  place,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { COAT } from '../_lib/rts/body.ts';
 import { CORNER, farBelt, farCloth, TORSO_SIDES } from '../_lib/rts/far-marks.ts';
 import type { FigurePoints } from '../_lib/rts/figure.ts';
@@ -16,6 +25,9 @@ export const WAXED: Vec3 = [0.17, 0.088, 0.045];
 /** The coat's collar, faced in darker cloth. */
 export const COLLAR: Vec3 = [CLOTH[0] * 0.7, CLOTH[1] * 0.62, CLOTH[2] * 0.48];
 
+/** The neckerchief: undyed cloth, grey with salt. */
+export const KERCHIEF: Vec3 = [0.36, 0.3, 0.22];
+
 /** Metres along the coat's stations of a height over the ground (they start at its hem). */
 const up = (z: number): number => z - 0.72;
 
@@ -26,7 +38,7 @@ const up = (z: number): number => z - 0.72;
 function apron(lod: Lod, on: Surface): Mesh {
   if (lod === 2) {
     // Ring to ring and corner to corner of the far torso, on its flats: the skirt round the front three,
-    // the bib on the front one, and the halter's straps from its upper corners to the shoulders.
+    // the bib on the front one, and the pack's straps from its upper corners to the shoulders.
     const piece = (color: Vec3, ...rows: (readonly [number, readonly number[]])[]): Mesh =>
       farCloth({
         on,
@@ -70,7 +82,52 @@ function apron(lod: Lod, on: Surface): Mesh {
       cols: SEG(lod, 5, 3, 1),
       color: WAXED,
     });
-  return merge([bib, flap(1), flap(-1)]);
+  // It hangs by a short tab from each upper corner on the straps of the pack. Straps of its own up to the
+  // collar crossed the one calm part of the figure.
+  const tab = strap({
+    on,
+    path: [
+      [up(1.312), 0.33],
+      [up(1.325), 0.62],
+    ],
+    width: 0.02,
+    thick: 0.004,
+    color: LEATHER,
+  });
+  return merge([bib, tab, mirrorY(tab), flap(1), flap(-1)]);
+}
+
+/** A rolled cloth round the neck, high behind and low under the chin: it keeps the salt out of the coat, and
+ *  the long neck and the skull's edge on it out of sight. */
+function neckerchief(lod: Lod): Mesh {
+  const n = SEG(lod, 12, 6, 5);
+  const ring = (k: number, up: number): Vec3[] =>
+    Array.from({ length: n }, (_, i): Vec3 => {
+      const a = (i / n) * Math.PI * 2;
+      const [c, s] = [dmath.cos(a), dmath.sin(a)];
+      const behind = (1 - c) / 2;
+      // Creased where it is rolled, no two folds alike.
+      const fold = 1 + 0.035 * dmath.sin(a * 5 + up * 4);
+      return [
+        0.022 + c * (c > 0 ? 0.07 : 0.088) * k * fold,
+        s * 0.079 * k * fold,
+        1.496 + (0.034 + 0.052 * behind) * up,
+      ];
+    });
+  const rings =
+    lod === 0
+      ? [
+          [1, 0],
+          [1.1, 0.35],
+          [1.02, 0.65],
+          [0.9, 1],
+        ]
+      : [
+          [1, 0],
+          [1.1, 0.5],
+          [0.92, 1],
+        ];
+  return loft({ rings: rings.map(([k = 1, up = 0]) => ring(k, up)), color: KERCHIEF });
 }
 
 /** Metres along a far leg's stations to its knee. */
@@ -113,6 +170,7 @@ export function workwear(add: Add, lod: Lod, p: FigurePoints): void {
       color: COLLAR,
     }),
   );
+  add('neckerchief', neckerchief(lod));
   for (const k of ['l', 'r'] as const) {
     add(
       `knee_pad_${k}`,

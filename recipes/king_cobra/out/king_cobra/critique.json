@@ -5,62 +5,111 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Raised forebody with a narrow hood reads as a cobra; the rest coil is now two stacked turns in SIDE and FRONT, but in hero.png it is still an even hollow ring (a hose loop), not a pile supporting the raised body.",
+      "reason": "The raised body with its narrow hood reads as a cobra. The rest lies in an even, hollow ring like a garden hose instead of a pile that carries the raised part (hero.png).",
       "fixes": [
-        "tighten the coil into an off-centre pile with the forebody rising from the top turn",
-        "widen the hood ribs a little at the neck"
+        "an off-centre pile with overlapping turns, and the raised body rising from the top one"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Girth now swells mid-body and tapers to the tail; the head is small against the hood in FRONT.",
+      "reason": "Girth swells in the middle and tapers to the tail. The head is small for the hood (sheet.png).",
       "fixes": [
-        "enlarge the head ~10 %"
+        "a head about a tenth larger"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Ventral cream scutes, a crisp dark scale net on the coil and pale crossbands; the coil crossbands read as pale chevrons on the top turn, and the hood edge and throat carry dark bands. The dorsum is still matte and the bands fade on the lower turn. At 4x the cream throat and hood scutes are clean and even, and the hood rims where the dark dorsal pattern wraps the edge now carry about 40 % fewer stray single pixels than before, but orange/teal speckle is still visible along both rims (hero.png, hood edges beside the head), so the outline stays slightly gritty up close.",
+      "reason": "Cream belly plates, a dark net of scales and pale cross bands separate well. The edges of the hood are still gritty with stray orange and blue pixels, and the black band behind the head has a torn front edge (hero.png, raking_detail.png).",
       "fixes": [
-        "sharpen the crossbands into chevrons that point toward the head",
-        "low roughness on the dorsal scales",
-        "clean the chroma speckle on the hood rims (more samples or denoise the thin-edge transmission) so the rim reads as solid dark scales"
+        "solid dark scales along the edge of the hood",
+        "a black band behind the head that follows the rows of scales"
       ]
     },
     "detail": {
-      "score": 7,
-      "reason": "Ventral scutes, dorsal scale pattern, tongue and head shields read at hero distance.",
+      "score": 7.2,
+      "reason": "The belly plates run on down to the coil and turn under it now, without the square cut (hero.png). Belly plates, head shields, forked tongue and an amber eye with a pupil hold up close; the edge of the hood is gritty. The metric for rest areas misses: the net of scales covers everything.",
       "fixes": [
-        "visible eyes with a brille",
-        "scale normal on the flanks"
+        "raised scales on the flanks",
+        "a clean edge of scales round the hood"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "A dull, paler shed patch shows on the inner coil and the lowest coil is dusted brown (hero.png, coil); no scar.",
+      "score": 6.8,
+      "reason": "The scar on the throat swells in the middle and fades to both ends now, though it still steps from plate to plate (hero.png). A milky patch of old skin shows on the coil, and nothing else marks the raised body.",
       "fixes": [
-        "a healed scar on the forebody",
-        "make the shed patch read: milky, slightly lifted scales at its edge"
+        "a few missing scales on the outer turn of the coil",
+        "one torn belly plate beside the scar"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 wears the near snake's mean: cream throat, dark collar, a dusty bottom turn under a banded top one, and no value pop. The coil is visibly octagonal and its few bands are broader than near.",
+      "score": 6.3,
+      "reason": "LOD1 keeps the net of scales, the cross bands and the belly plates as soft shading now; the scales are twice the near size, and the scar is gone (lods.png). At LOD2 the coil is ten straight pipes in blocks of one colour, with corners that show against the ground. Hood, collar, head and pale throat hold.",
       "fixes": [
-        "more segments around the LOD2 coil so it stops reading as an octagon",
-        "a darker dorsal band on the LOD2 neck sides"
+        "more rings for the far coil, taken from the straight neck",
+        "the scar as a faint streak at LOD1"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "58.9k / 9.2k / 584 tris, 1 / 1 / 1 draws; LOD1 holds, LOD0 spends uniform rings along the straight neck.",
+      "reason": "No QA findings at 59,818 / 9,248 / 596 triangles; LOD0 spends even rings along the straight neck.",
       "fixes": [
-        "lower LOD0 ring density on the straight neck and tail"
+        "fewer rings on the straight neck and the tail"
       ]
     }
   },
   "renders": {
-    "hero.png": "a18dce78cb978e5b6752189a925f217cf18211f1c413fb8e8ca658cc25966e2d",
-    "sheet.png": "97397c875f481640097a4956be29d2e2294d76ac22a15552a8a426be2c234d32"
+    "hero.png": "11ccd1b1e006c4031bf2cc0827f60063068b925af375bf0ab818cbad0dacd818",
+    "sheet.png": "1b7616268f235cf6fcb63d2ceea4a086f52e3d3ee08ea74021a7d86a42d45d55",
+    "raking.png": "5d04b778094e3c0b0430cb76bdae38741dc25e0a9a4fdb42a9602825752bad3f",
+    "raking_detail.png": "a8ab3c84a2310f4157864f51f75d22ff29714ca93b2bc754018792320cd2bf89",
+    "lods.png": "e8d64d6b9c523399663494fd67b7124acacb35b8d74cf6b3d5ca3cace885ff5c",
+    "silhouette.png": "c971c5d3b0e6910c263a03abe628e0442ef6247ab401ce9a1570a085332a28e5",
+    "value.png": "d136f4043d11da766da82b1861b238d5c605b5aa38e28b9461ce95b4cf4b87cd",
+    "detail.png": "ca60fe1673e5fe0f81cf851026edb939ccb452c3b6cf9320304fbfc102aef986"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.913
+      },
+      {
+        "view": "side",
+        "iou": 0.882
+      },
+      {
+        "view": "3/4",
+        "iou": 0.925
+      }
+    ],
+    "focal": {
+      "peakPart": "body",
+      "peak": [
+        338,
+        342
+      ],
+      "focalShare": 1,
+      "focalArea": 1,
+      "top": [
+        {
+          "part": "body",
+          "share": 1
+        }
+      ],
+      "declared": [
+        "body"
+      ]
+    },
+    "rest": {
+      "share": 0.177,
+      "spread": 0.571,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0,
+      "straightShare": 0.503,
+      "taper": 0.644,
+      "shape": "stable"
+    }
   }
 }

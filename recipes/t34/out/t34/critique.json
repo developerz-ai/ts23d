@@ -1,113 +1,113 @@
 {
   "asset": "t34",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.5,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Unmistakable: 60 degree glacis, forward hexagonal turret with cupola, big Christie wheels with the wider second gap, square mudguard flaps (sheet SIDE, silhouette.png PASS).",
+      "reason": "Sloped hull, six-sided turret pushed forward with its cupola, big wheels with the wider second gap and two pairs of drums at the rear: a T-34 in black. The far outline keeps 0.92 or more.",
       "fixes": [
-        "the rear edge of the hull ends in a very thin lip from SIDE: give the overhang its plate thickness"
+        "give the thin lip at the rear edge of the hull its real plate thickness"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Length, width, height and wheel size within the spec gate, and turret, guards and wheels agree with the preserved-tank photos by eye. The turret ring station is not checked against a drawing.",
+      "reason": "Turret, wheels, gun and mudguards agree with the photos, and the hull height is right against the wheels.",
       "fixes": [
-        "confirm the turret ring station from a dimensioned side elevation"
+        "check the turret ring against a dimensioned side view"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Whole matte paint, dark rubber, worn track steel and rusty exhausts are distinct. The cast turret has a grain and a mould line that the rolled hull does not, and top planes are a step lighter than the sides; the grain is quiet and shows only close up.",
+      "reason": "Matte green, rubber, brown track links and rusty exhausts are distinct, and the cast turret is rough where the hull is rolled smooth. Hull, drums, boxes and gun share one and the same green.",
       "fixes": [
-        "vary the green a little between hull and turret castings"
+        "a slightly different green on the drums and boxes, which were painted apart"
       ]
     },
     "detail": {
       "score": 7.5,
-      "reason": "Ribbed spider wheels with real holes, waffle links with horns, hatch with periscope hoods, ball MG, bolted recoil housing, louvres (raking_detail.png). The big side plate and turret walls are still plain between fittings.",
+      "reason": "Ribbed wheels with real holes, waffle links with their horns, hatch hoods, ball mount and louvres hold up in the close-up. The side plate is bare between handrail and cable, and the tow cable is a smooth rod.",
       "fixes": [
-        "weld texture along the glacis and side joints",
-        "headlamp with guard and wiring, horn"
+        "weld seams along the edges of glacis and sides",
+        "strands on the tow cable"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Mud on wheels and lower hull and sparse edge chips are believable, but very even; the exhaust rust is noisy at close range.",
+      "score": 7,
+      "reason": "Pale dust now lies round the driver's hatch, on the deck beside the turret and on the mudguards, where crew and tracks bring it, over an even coat of mud on the wheels. No scrape, no dent and no rust run.",
       "fixes": [
-        "streaks and boot scuffs round the hatches",
-        "smoother rust on the exhaust stubs"
+        "a bent corner on one front mudguard",
+        "rust runs below the bolts of the exhaust plate"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps a closed track, round wheels, guards, turret facets and cupola in the right colours (lods.png). The slogan, fuel drums and engine grilles vanish at the switch.",
+      "reason": "The fuel drums are back at LOD2 and fill the rear outline again, and turret, cupola, hatch and spare links hold. Each pair of drums is one six-sided bar, and slogan, ball mount and engine grilles vanish.",
       "fixes": [
-        "two fuel-drum blocks at LOD2 (40 triangles are free)",
-        "the slogan as one pale quad"
+        "the slogan as one pale quad",
+        "a dark quad for the engine grille"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 74.3k / 16.3k / 1.46k inside the 150k / 25k / 1.5k band, 19 draws.",
+      "reason": "No QA findings; 74.8k / 16.3k / 1.5k triangles, two under the far ceiling.",
       "fixes": [
-        "merge the ten road wheels to one draw a side below LOD0"
+        "one draw a side for the road wheels below LOD0"
       ]
     }
   },
   "renders": {
-    "hero.png": "cc84479341238d4e45e1bce7b968f020ab5f3ce9eb165a33fa0a7be4cd717f24",
-    "sheet.png": "84ac7283bfb9b1b40b1aa75b9263d91211b19c39e9d9810e173332cbc4fe898e",
-    "raking.png": "72b4afc196dd462b1434072d2c624438a846f04c773cfb6ce4aefe366e750dbd",
-    "raking_detail.png": "bfd12be0bf06c072fed3eade08ade6a12d9a3220067780a712c0944611d6d681",
-    "lods.png": "a62f5a73689afd4d1b56c853b354ed8fb433aacb7f76c20c09ac23ff5a70d0af",
-    "silhouette.png": "cdf68229a6a7e45b3ca826fe0a33ff4ef3c4989e694bd834a3db82acd312a714",
-    "value.png": "76e9e173af9707ed0b749ac850eb35e25c9e788fd144ffa963834d82973ff42f",
-    "detail.png": "06f71216c863379c288cb326e39c35970c4c5de3f2ee059254527521c73c32c3"
+    "hero.png": "2772143a4f166c92e9036d92c6c20a0dd8c8fe43a57fc84bcd5a9ad22f20a2e0",
+    "sheet.png": "18de5705fb3d95c68bf0d9b5b4c30e6204d70ffafb0d6d4a7aa6253f92db3828",
+    "raking.png": "7a199ffa9cdabb6d915b56ff747d078db28f48d6937663fcf1400c591e9594ed",
+    "raking_detail.png": "e127a95e15477e0a1d4c6f835f4ae2b05c46f9d68f6e6520270a4244a382e301",
+    "lods.png": "daa701776c401055bb285fc7fe5e2ca0d3cad5dc914d826d4c89f29b7ce38a2c",
+    "silhouette.png": "33faf987e03ef4fa2490d4b4dedf5e53dac56bb6028879bcfc9908eaa54c7dc1",
+    "value.png": "1f692a513460db5b273c1c07430396f3912a23718857e27ebeac9f8f36104ff7",
+    "detail.png": "6e941e469eb1ee126636628674afad66ba4b529457a018152367551458246cdc"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.933
+        "iou": 0.963
       },
       {
         "view": "side",
-        "iou": 0.904
+        "iou": 0.92
       },
       {
         "view": "3/4",
-        "iou": 0.979
+        "iou": 0.984
       }
     ],
     "focal": {
       "peakPart": "turret_body",
       "peak": [
-        343,
-        116
+        344,
+        117
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "turret_body",
-          "share": 0.413
+          "share": 0.409
         },
         {
           "part": "fittings",
-          "share": 0.301
+          "share": 0.315
         },
         {
           "part": "hull",
-          "share": 0.173
+          "share": 0.205
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.413,
-      "spread": 0.806,
+      "share": 0.415,
+      "spread": 0.805,
       "min": 0.25
     },
     "shape": {

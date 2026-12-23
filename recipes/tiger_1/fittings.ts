@@ -1,5 +1,5 @@
-// What is bolted, hinged and welded to the Tiger's larger plain plates (LOD0): the stowage bin's two
-// lids with their hinges and hasps, the hinge and bolts of the turret's escape hatch, the split shutter
+// What is bolted, hinged and welded to the Tiger's larger plain plates (LOD0): the loader's hatch and
+// periscope on the turret roof, the stowage bin's two lids with their hinges and hasps, the hinge and bolts of the turret's escape hatch, the split shutter
 // of the driver's visor in its guides, and the pressings and hinged outer flap of the front mudguards.
 
 import {
@@ -11,6 +11,7 @@ import {
   type Mesh,
   merge,
   place,
+  prism,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -230,4 +231,146 @@ export function guardFittings(
       }),
     );
   return merge(out);
+}
+
+/** A flat plate of plan `profile` standing on `z`, `tall` high. */
+const slab = (profile: readonly Vec2[], z: number, tall: number, color: Vec3): Mesh =>
+  place(prism({ profile: [...profile], depth: tall, plane: 'xy', centred: false, color }), {
+    at: [0, 0, z],
+  });
+
+/** A rectangle `x` × `y` (half sizes) about the origin with corners of radius `r`, `n` chords each. */
+function rounded(x: number, y: number, r: number, n: number): Vec2[] {
+  return [0, 1, 2, 3].flatMap((q) =>
+    Array.from({ length: n + 1 }, (_, i): Vec2 => {
+      const a = ((q + i / n) * Math.PI) / 2;
+      const [cx, cy] = [q === 0 || q === 3 ? x - r : r - x, q < 2 ? y - r : r - y];
+      return [cx + r * dmath.cos(a), cy + r * dmath.sin(a)];
+    }),
+  );
+}
+
+/** The loader's hatch, turret frame: its middle 650 mm right of and 100 mm behind the ring's centre. */
+export const LOADER = { at: [-0.1, -0.65], half: [0.2, 0.275], corner: 0.115, lid: 0.034 } as const;
+
+/** The lid alone, on a roof at `z`: what the middle and far tank keep of the loader's hatch. */
+export const loaderLid = (z: number, chords: number, color: Vec3): Mesh =>
+  place(
+    slab(
+      rounded(LOADER.half[0], LOADER.half[1], LOADER.corner, chords),
+      -0.01,
+      LOADER.lid + 0.01,
+      color,
+    ),
+    { at: [LOADER.at[0], LOADER.at[1], z] },
+  );
+
+/** The loader's hatch of the 1943 turret: a lid with an eased rim and the latch disc in its middle, in a
+ *  bolted frame, on two strap hinges at the front, its handle at the rear. */
+export function loaderHatch(z: number, look: Look): Mesh {
+  const flat = (x: number, y: number, r: number, foot: number, tall: number): Mesh =>
+    slab(rounded(x, y, r, 5), foot, tall, look.paint);
+  const [hx, hy] = LOADER.half;
+  const top = LOADER.lid;
+  const out: Mesh[] = [
+    flat(0.255, 0.33, 0.17, -0.01, 0.022),
+    flat(hx, hy, LOADER.corner, -0.01, top - 0.002),
+    flat(hx - 0.02, hy - 0.02, LOADER.corner - 0.02, top - 0.014, 0.014),
+    // The latch: a disc set in the lid, with the hole for the key.
+    cylinder({
+      radius: 0.062,
+      length: 0.01,
+      segments: 16,
+      at: [-0.012, 0, top + 0.003],
+      color: look.paint,
+    }),
+    cylinder({
+      radius: 0.014,
+      length: 0.006,
+      segments: 8,
+      at: [-0.012, 0, top + 0.007],
+      color: look.groove,
+    }),
+    // The clip its arm locks in, at the rear edge.
+    box({ size: [0.05, 0.05, 0.03], at: [-hx - 0.012, 0, 0.004], color: look.paint }),
+  ];
+  // Eleven bolts hold the frame, none where the hinges stand.
+  const bolts = [-1, 1].flatMap((s): Vec2[] => [
+    [0.222, s * 0.17],
+    [0.13, s * 0.287],
+    [-0.028, s * 0.298],
+    [-0.186, s * 0.25],
+    [-0.224, s * 0.1],
+  ]);
+  for (const [x, y] of [[0.222, 0] as const, ...bolts])
+    out.push(place(bolt('z', 0.013, 0.009, look.groove), { at: [x, y, 0.012] }));
+  for (const y of [-0.1, 0.1]) {
+    out.push(
+      // The knuckle on the frame, and the strap from it over the lid with two bolts 110 mm apart.
+      box({ size: [0.06, 0.1, 0.034], at: [0.235, y, 0], color: look.paint, bevel: 0.006 }),
+      cylinder({
+        radius: 0.013,
+        length: 0.112,
+        segments: 8,
+        axis: 'y',
+        at: [0.235, y, 0.034],
+        color: look.groove,
+      }),
+      box({
+        size: [0.222, 0.048, 0.012],
+        at: [0.116, y, top - 0.001],
+        color: look.paint,
+        bevel: 0.003,
+      }),
+      ...[0.026, 0.136].map((x) =>
+        place(bolt('z', 0.014, 0.009, look.groove), { at: [x, y, top + 0.01] }),
+      ),
+    );
+  }
+  // The handle: 162 mm between its feet, of 18 mm bar.
+  const grip: readonly Vec3[] = [
+    [-0.136, -0.081, top - 0.004],
+    [-0.136, -0.066, top + 0.045],
+    [-0.136, 0.066, top + 0.045],
+    [-0.136, 0.081, top - 0.004],
+  ];
+  for (let i = 0; i + 1 < grip.length; i++)
+    out.push(
+      beam({
+        from: grip[i] ?? [0, 0, 0],
+        to: grip[i + 1] ?? [0, 0, 0],
+        width: 0.018,
+        segments: 6,
+        color: look.steel,
+      }),
+    );
+  return place(merge(out), { at: [LOADER.at[0], LOADER.at[1], z] });
+}
+
+/** The loader's periscope, 400 mm ahead of the ring's centre: glass under a cover bent from 15 mm steel,
+ *  190 mm wide at the front and narrower behind, open to the front. */
+export function loaderPeriscope(z: number, look: Look, glass: Vec3): Mesh {
+  const [front, rear, tall, t] = [0.095, 0.075, 0.075, 0.015];
+  // A cheek runs from the front edge to the rear one, `t` thick; the left is the right one mirrored.
+  const cheek: Vec2[] = [
+    [0.06, front - t],
+    [0.06, front],
+    [-0.06, rear],
+    [-0.06, rear - t],
+  ];
+  const lid: Vec2[] = [
+    [0.06, -front],
+    [0.06, front],
+    [-0.06, rear],
+    [-0.06, -rear],
+  ];
+  return place(
+    merge([
+      slab(lid, tall - t, t, look.paint),
+      slab(cheek, -0.006, tall - t + 0.008, look.paint),
+      slab(cheek.map(([x, y]): Vec2 => [x, -y]).reverse(), -0.006, tall - t + 0.008, look.paint),
+      box({ size: [0.075, 0.135, tall - 0.008], at: [-0.012, 0, -0.004], color: glass }),
+    ]),
+    { at: [0.4, -0.64, z] },
+  );
 }

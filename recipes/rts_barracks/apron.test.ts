@@ -196,6 +196,22 @@ describe('the yard', () => {
       if (lod === 2) expect(Math.min(...over)).toBeGreaterThan(-0.002);
     }
   }, 60_000);
+  it('hangs its tarps over the stacks: wider at the hem than at the top', () => {
+    // Failure first: the skirts leaned in under the pile, and the tarps looked like tubs.
+    const m = compiled(hall.rts_barracks_foundation, 0).parts.find((q) => q.name === 'tarps')?.mesh;
+    const wide = (from: number, to: number): number => {
+      let w = 0;
+      // The pallet by the hall's east side, [x, y] from its middle.
+      for (let v = 0; m && v < m.positions.length; v += 3) {
+        const [x = 0, y = 0, z = 0] = m.positions.subarray(v, v + 3);
+        const [dx, dy] = [Math.abs(x - HALF_X - 2.6), Math.abs(y - 4.2)];
+        if (Math.max(dx, dy) < 1.2 && z > from && z < to) w = Math.max(w, dx, dy);
+      }
+      return w;
+    };
+    expect(wide(1.4, 1.6)).toBeGreaterThan(0.5);
+    expect(wide(0.2, 0.9)).toBeGreaterThan(wide(1.4, 1.6) + 0.04);
+  });
   it('is low: a foot is bedded in it, never buried', () => {
     const earth = [...worldMeshes(compiled(hall.rts_barracks, 0).parts)].find(
       ([name]) => name === 'apron',

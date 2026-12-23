@@ -15,11 +15,13 @@ import {
 } from '@developerz.ai/ts23d';
 import { tessellate } from '../_lib/finish/finish.ts';
 import { chain } from './chain.ts';
+import { carried } from './far-wear.ts';
 import {
   BRIM,
   CROWN,
   DOME,
   FAR_HOSE,
+  FAR_RING,
   FAR_STEAMER,
   HOSE_BOSS,
   HOSE_CAP,
@@ -35,7 +37,7 @@ import { IN, type Row, rows } from './inches.ts';
 import { ALUMINIUM, ALUMINIUM_PAINT, BLACK, ENAMEL, WHITE } from './materials.ts';
 import { wrapOnto } from './plate.ts';
 import { type TurnedOptions, turned } from './turned.ts';
-import { wearer } from './wear.ts';
+import { type WearOptions, wearer } from './wear.ts';
 
 export const HYDRANT = {
   height: 31 * IN,
@@ -57,15 +59,21 @@ const RIBS = 18;
 
 /** Pentagon nut, 1½ in point to flat (AWWA), tapered, standing on z = 0 with its top at `h`; `base`
  *  closes its foot where that shows. */
-function pentagon(h: number, color: Vec3, strip: TurnedOptions['strip'], base = false): Mesh {
+function pentagon(
+  h: number,
+  color: Vec3,
+  strip: TurnedOptions['strip'],
+  { base = false, far = false } = {},
+): Mesh {
   // Point to flat = R (1 + cos 36°).
   const r = (1.5 * IN) / (1 + dmath.cos(Math.PI / 5));
   const flat = turned({
     profile: [
       ...(base ? ([[0, 0]] as const) : []),
       [r * 1.06, 0],
-      [r * 0.94, h - 0.002],
-      [r * 0.82, h],
+      // Far off nobody sees its eased edge.
+      ...(far ? [] : ([[r * 0.94, h - 0.002]] as const)),
+      [r * (far ? 0.94 : 0.82), h],
       [0, h],
     ],
     segments: 5,
@@ -79,8 +87,63 @@ function pentagon(h: number, color: Vec3, strip: TurnedOptions['strip'], base = 
 const outward = (m: Mesh, yaw: number): Mesh =>
   place(m, { pitch: Math.PI / 2, yaw, at: [0, 0, HYDRANT.outletZ] });
 
+const wave = (a: number, n: number): number => 0.5 - 0.5 * dmath.cos(a * n);
+const ribs = (a: number): number => -FLUTE_DEEP * wave(a, FLUTES);
+/** Corner of the far barrel: a flat of its eight turns to the stencil's bearing, and the collar's with it. */
+const FAR_PHASE = Math.PI / 8;
+
+/** The coupling ring, the barrel and its neck, up close: twenty-four rounded ribs that die out under the
+ *  neck and over the ring. */
+function castings(): { ring: Mesh; shaft: Mesh } {
+  const plainly = (r: readonly Row[]): Mesh =>
+    turned({ profile: rows(r, 0), segments: 28, color: BLACK, strip: ENAMEL });
+  const barrel = turned({
+    profile: [
+      [BARREL_R - 0.002, 3 * IN],
+      [BARREL_R - 0.002, 3.9 * IN],
+      [BARREL_R, 4.4 * IN],
+      [BARREL_R, 18.3 * IN],
+      [BARREL_R - 0.002, 18.9 * IN],
+      [BARREL_R - 0.002, 19.6 * IN],
+    ],
+    segments: FLUTES * 3,
+    phase: Math.PI / (FLUTES * 3),
+    color: BLACK,
+    strip: ENAMEL,
+    relief: (a, i) => (i === 2 || i === 3 ? ribs(a) : 0),
+  });
+  return { ring: plainly(RING), shaft: merge([barrel, plainly(NECK)]) };
+}
+
+/** The barrel farther off, without its ribs. */
+const plain = (lod: number): Mesh =>
+  turned({
+    profile: [
+      [BARREL_R, 3 * IN],
+      [BARREL_R, (lod === 2 ? 21.5 : 19.8) * IN],
+    ],
+    segments: lod === 2 ? 8 : 14,
+    phase: lod === 2 ? FAR_PHASE : 0,
+    color: BLACK,
+    strip: ENAMEL,
+  });
+
+const BODY_WEAR: WearOptions = {
+  dust: 0.24,
+  splash: 0.18,
+  splashStrength: 0.35,
+  rust: 0.8,
+  rustTop: 0.13,
+  // Under each outlet, where it drips, and round the neck's joint.
+  stain: (p) => {
+    const bearing = Math.max(p[0], -p[1]) / Math.max(1e-6, dmath.hypot(p[0], p[1]));
+    return p[2] < 5 * IN ? 0.9 * Math.max(0, (bearing - 0.93) / 0.07) : 0;
+  },
+};
+
 export function hydrant(ctx: BuildContext): void {
   const lod = ctx.lod;
+  const Z = HYDRANT.outletZ;
   const near = lod === 0;
   const wear = wearer(ctx.rng.fork('wear'));
   const seg = ctx.pick([28, 14, 8]);
@@ -101,32 +164,8 @@ export function hydrant(ctx: BuildContext): void {
       creaseDeg: 24,
       ...(relief ? { relief } : {}),
     });
-  const wave = (a: number, n: number): number => 0.5 - 0.5 * dmath.cos(a * n);
-
-  const ribs = (a: number): number => -FLUTE_DEEP * wave(a, FLUTES);
-  // Barrel: twenty-four rounded ribs, dying out under the neck and over the coupling ring.
-  const barrel = turned({
-    profile: near
-      ? [
-          [BARREL_R - 0.002, 3 * IN],
-          [BARREL_R - 0.002, 3.9 * IN],
-          [BARREL_R, 4.4 * IN],
-          [BARREL_R, 18.3 * IN],
-          [BARREL_R - 0.002, 18.9 * IN],
-          [BARREL_R - 0.002, 19.6 * IN],
-        ]
-      : [
-          [BARREL_R, 3 * IN],
-          [BARREL_R, (lod === 2 ? 21.5 : 19.8) * IN],
-        ],
-    segments: near ? FLUTES * 3 : seg,
-    // Far off the eight-sided barrel turns a flat to the stencil's bearing.
-    phase: near ? Math.PI / (FLUTES * 3) : lod === 2 ? Math.PI / 8 : 0,
-    color: BLACK,
-    strip: ENAMEL,
-    ...(near ? { relief: (a, i) => (i === 2 || i === 3 ? ribs(a) : 0) } : {}),
-  });
-  const body: Mesh[] = [black(RING), barrel, black(NECK)];
+  const cast = castings();
+  const body: Mesh[] = near ? [cast.ring, cast.shaft] : [black(RING), plain(lod), black(NECK)];
   if (near)
     // Lugs that clamp the two halves of the coupling, front and back.
     for (const yaw of [0.25, 0.25 + Math.PI])
@@ -134,7 +173,7 @@ export function hydrant(ctx: BuildContext): void {
         place(
           merge(
             [
-              place(pentagon(0.03, BLACK, ENAMEL, true), {
+              place(pentagon(0.03, BLACK, ENAMEL, { base: true }), {
                 at: [5.15 * IN, 0.012, 1.4 * IN],
                 roll: Math.PI / 2,
               }),
@@ -176,16 +215,37 @@ export function hydrant(ctx: BuildContext): void {
           outward(black(HOSE_BOSS, near ? 14 : 7), hoseYaw),
           outward(nut(HYDRANT.hose, 7.7), hoseYaw),
         ];
+  if (lod === 2) {
+    // Its two shells in the wear of the castings they stand for.
+    const collar = turned({
+      profile: inches(FAR_RING),
+      segments: 8,
+      phase: FAR_PHASE,
+      color: BLACK,
+      strip: ENAMEL,
+    });
+    ctx.part(
+      'barrel',
+      merge([
+        carried(collar, wear(cast.ring, BODY_WEAR), 8, FAR_PHASE),
+        carried(plain(2), wear(cast.shaft, BODY_WEAR), 8, FAR_PHASE),
+      ]),
+    );
+  } else ctx.part('barrel', wear(merge(body), BODY_WEAR));
+  // The wrench bares the nuts, the caps' rims meet the pavement when they are taken off, and the
+  // last water out of an outlet hangs from the underside of its cap.
+  const out = (p: Vec3): number => Math.max(p[0], -p[1]);
   ctx.part(
-    'barrel',
-    wear(
-      merge(body),
-      lod === 2
-        ? { splash: 0.09, splashStrength: 0.3 }
-        : { dust: 0.2, splash: 0.16, splashStrength: 0.3, rust: 0.55, rustTop: 0.11 },
-    ),
+    'caps',
+    wear(merge(caps), {
+      dust: 0.24,
+      bare: (p) => {
+        const nut = out(p) > 6.8 * IN && dmath.hypot(Math.min(p[0], -p[1]), p[2] - Z) < 0.026;
+        return nut ? 0.95 : 0;
+      },
+      stain: (p, n) => (n[2] < -0.25 && out(p) > 4.6 * IN && out(p) < 6.6 * IN ? 0.75 : 0),
+    }),
   );
-  ctx.part('caps', wear(merge(caps), { dust: 0.2 }));
   // Bonnet: ribbed dome over the plain stepped brim.
   const bonnet = [
     silver(BRIM, near ? 32 : seg),
@@ -197,11 +257,12 @@ export function hydrant(ctx: BuildContext): void {
       near ? (a, i) => (i === 4 ? -0.0012 : i > 0 ? -0.0085 * wave(a, RIBS) : 0) : undefined,
     ),
     silver(CROWN, near ? 20 : seg),
-    place(pentagon(HYDRANT.height - 29.05 * IN, ALUMINIUM, ALUMINIUM_PAINT), {
+    place(pentagon(HYDRANT.height - 29.05 * IN, ALUMINIUM, ALUMINIUM_PAINT, { far: lod === 2 }), {
       at: [0, 0, 29.05 * IN],
     }),
   ];
-  ctx.part('bonnet', wear(merge(bonnet), { dust: 0.18 }));
+  const top = 29.3 * IN;
+  ctx.part('bonnet', wear(merge(bonnet), { dust: 0.26, bare: (p) => (p[2] > top ? 0.9 : 0) }));
   if (near) {
     // Chains: from an eye under the neck, between the outlets, to the near edge of each cap's rim.
     const eye: Vec3 = [BARREL_R * 0.74, -BARREL_R * 0.74, 18.6 * IN];

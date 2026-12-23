@@ -381,6 +381,29 @@ function sideKit(s: 1 | -1): Mesh {
   return merge(parts);
 }
 
+/** Far off the two drums of a side are one, on the plate: without them the side was bare armour. */
+export function farDrums(paint: Vec3): Mesh {
+  const r = 0.18;
+  return merge(
+    [1, -1].map((s) =>
+      lathe({
+        profile: [
+          [0, -0.76],
+          [r, -0.76],
+          [r, 0.76],
+          [0, 0.76],
+        ],
+        segments: 5,
+        axis: 'x',
+        // Five sides reach the plate less far than round ones: sunk by the difference.
+        at: [-1.65, s * (1.215 + r * 0.766), 1.27 + r * 0.643],
+        color: paint,
+        caps: false,
+      }),
+    ),
+  );
+}
+
 /** External fuel drums strapped high on the rear side plates, on two sheet brackets each. */
 export function fuelDrums(lod: Lod, segments: number, paint: Vec3): Mesh {
   const near = lod === 0;

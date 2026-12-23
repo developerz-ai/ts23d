@@ -37,11 +37,19 @@ export type CrystalState = 'whole' | 'broken' | 'stub';
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 =>
   add(a, scale(sub(b, a), Math.min(1, Math.max(0, t))));
 
-/** Height a crystal of length `h` still has: all of it, a snapped half, a stub at the seat. */
-const LEFT: Readonly<Record<CrystalState, number>> = { whole: 1, broken: 0.5, stub: 0.26 };
+/** Height a crystal of length `h` still has: all of it, a stump knee-high over the rock, a stub at the seat. */
+const LEFT: Readonly<Record<CrystalState, number>> = { whole: 1, broken: 0.26, stub: 0.16 };
 
-/** One crystal along +Z, `r` across its corners, `h` from seat to point; the seat is z = 0. */
-export function crystal(lod: Lod, r: number, h: number, state: CrystalState, rng: Rng): Mesh {
+/** One crystal along +Z, `r` across its corners, `h` from seat to point; the seat is z = 0. A `loose` one
+ *  lies on the ground, where the end it broke off at is in sight. */
+export function crystal(
+  lod: Lod,
+  r: number,
+  h: number,
+  state: CrystalState,
+  rng: Rng,
+  loose = false,
+): Mesh {
   const sides = lod === 2 ? 4 : 6;
   const flat = r * dmath.cos(Math.PI / sides);
   const planes: Plane[] = [];
@@ -78,7 +86,9 @@ export function crystal(lod: Lod, r: number, h: number, state: CrystalState, rng
   // Two bands: the shaded foot, then the body, so the dark at the seat ends near the seat.
   const waist = Math.min(0.14 * h, top * 0.45);
   const tone = (p: Vec3, n: Vec3, onRim: boolean): Vec3 => {
-    if (p[2] <= waist + 1e-6) return mix(DEEP, BODY, dmath.pow((p[2] - root) / (waist - root), 2));
+    if (loose && n[2] < -0.9) return BREAK;
+    if (p[2] <= waist + 1e-6 && !loose)
+      return mix(DEEP, BODY, dmath.pow((p[2] - root) / (waist - root), 2));
     const up = (p[2] - waist) / (h - waist);
     const broken = state !== 'whole' && n[2] > 0.35;
     if (broken) return onRim ? mix(BREAK, POINT, 0.7) : BREAK;
@@ -96,7 +106,7 @@ export function crystal(lod: Lod, r: number, h: number, state: CrystalState, rng
         rim: 0,
         color: tone,
         strip: SUNSTONE_FACE,
-        skip: (f) => level(f, -1),
+        skip: (f) => !loose && level(f, -1),
       }),
       rng,
     );
@@ -153,7 +163,12 @@ export interface Cluster {
   /** Crystals in it, and the length of its leader. */
   readonly n: number;
   readonly h: number;
+  /** Needles in the crack about its foot; not where one looks straight at their ends. */
+  readonly needles?: boolean;
 }
+
+/** How much of the way to the leader's root the others go down. */
+const DEPTH = 0.75;
 
 /** A cluster: a leader, shorter crystals fanning from the same root, needles in the crack (LOD0). */
 export function cluster(lod: Lod, c: Cluster, state: CrystalState, rng: Rng): Mesh {
@@ -165,16 +180,17 @@ export function cluster(lod: Lod, c: Cluster, state: CrystalState, rng: Rng): Me
     off: number,
     s: CrystalState,
     seed: Rng,
+    deep = DEPTH,
   ): void => {
     const a = seed.range(0, Math.PI * 2);
     const lean = add(normalize(c.lean), [dmath.cos(a) * spread, dmath.sin(a) * spread, 0]);
-    const at = add(c.at, [dmath.cos(a) * off, dmath.sin(a) * off, 0]);
+    const seat = add(c.at, [dmath.cos(a) * off, dmath.sin(a) * off, 0]);
+    // All of them come up from the leader's depth: the short roots of the others ended in the open crack.
+    const at = add(seat, scale(normalize(lean), -(c.h - h) * ROOT * deep));
     out.push(place(crystal(lod, r, h, s, seed), { at, ...aim(lean) }));
   };
   grow(c.h, c.h * 0.115, 0.04, 0, state, rng.fork('leader'));
-  // Far: a leader and one companion still read as a cluster.
-  const n = lod === 2 ? Math.min(2, c.n) : c.n;
-  for (let i = 1; i < n; i++) {
+  for (let i = 1; i < c.n; i++) {
     const seed = rng.fork(`side_${i}`);
     const k = seed.range(0.42, 0.78);
     grow(
@@ -186,17 +202,18 @@ export function cluster(lod: Lod, c: Cluster, state: CrystalState, rng: Rng): Me
       seed,
     );
   }
-  if (lod === 0)
+  if (lod === 0 && c.needles !== false)
     for (let i = 0; i < 3; i++) {
       const seed = rng.fork(`needle_${i}`);
       grow(
-        seed.range(0.34, 0.6),
+        seed.range(0.55, 0.85),
         seed.range(0.035, 0.06),
-        0.7,
+        0.4,
         c.h * 0.11,
         // The crew that sheared the big ones took these with them.
         state === 'whole' ? 'whole' : 'stub',
         seed,
+        0.3,
       );
     }
   return merge(out);

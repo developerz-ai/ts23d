@@ -73,6 +73,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: bun run site:ready
+      # With the ready-made views in place, which ci does not build: a gallery that shows no model is
+      # not published, the one before it stays up.
+      - name: open pages in Chrome
+        if: steps.tip.outputs.deploy == 'true'
+        run: bun run site:open
       - if: steps.tip.outputs.deploy == 'true'
         run: rm -rf .ts23d # publish what ci recorded, nothing from the checkout
       - if: steps.tip.outputs.deploy == 'true'

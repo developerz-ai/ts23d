@@ -25,6 +25,8 @@ export interface Surface {
   readonly pieces: number;
   readonly minZ: number;
   readonly maxZ: number;
+  /** Mean length of an edge, m: what the mesh can carry of a pattern. */
+  readonly edge: number;
 }
 
 const Q = 1e4;
@@ -104,6 +106,7 @@ export function analyse(mesh: Mesh): Surface {
       gn[g * 3 + k] = (gn[g * 3 + k] ?? 0) + (mesh.normals[v * 3 + k] ?? 0);
   }
   const convex = new Float32Array(groups);
+  let run = 0;
   for (let g = 0; g < groups; g++) {
     const l = dmath.hypot(gn[g * 3] ?? 0, gn[g * 3 + 1] ?? 0, gn[g * 3 + 2] ?? 0) || 1;
     let sum = 0;
@@ -119,6 +122,7 @@ export function analyse(mesh: Mesh): Surface {
         len += dk * dk;
       }
       sum += d / (Math.sqrt(len) || 1);
+      run += Math.sqrt(len);
     }
     convex[g] = e > s ? sum / (e - s) : 0;
   }
@@ -163,6 +167,7 @@ export function analyse(mesh: Mesh): Surface {
     pieces,
     minZ: Number.isFinite(minZ) ? minZ : 0,
     maxZ: Number.isFinite(maxZ) ? maxZ : 0,
+    edge: run / Math.max(1, nbr.length),
   };
 }
 

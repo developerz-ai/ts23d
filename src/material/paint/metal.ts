@@ -90,7 +90,7 @@ export function paintMetal(c: Canvas, r: StripRecipe, seed: number): void {
           // Isotropic features must clear the coarse V texel, or they read as vertical dashes.
           const sand = isoNoise(c, xm, ym, 0.006, seed + 10);
           worley(c, xm, ym, 0.04, seed + 11, cell);
-          const hole = cell.id < 0.35 ? smooth(0.3, 0.15, cell.f1) : 0;
+          const hole = cell.id < 0.12 ? smooth(0.3, 0.15, cell.f1) : 0;
           h += rel * cast * (0.0008 * sand - 0.0016 * hole);
           tone *= 1 - rel * cast * (0.12 * hole - 0.06 * sand);
           rough += rel * cast * 0.1 * hole;

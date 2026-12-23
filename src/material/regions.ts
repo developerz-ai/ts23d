@@ -5,7 +5,7 @@
 
 import type { CompiledAsset, Mesh } from '../core/index.ts';
 import { type Compiled, listOf } from './asset-materials.ts';
-import { STRIP_H, STRIP_ROWS } from './trim-sheet.ts';
+import { type CellId, cellRect, STRIP_H, STRIP_ROWS } from './trim-sheet.ts';
 
 /** Cells per sheet row, in the rows above the strips. */
 export const SHEET_CELLS = 16;
@@ -27,6 +27,12 @@ export function regionAt(u: number, v: number): number {
   // A hair below a whole number, `u − floor(u)` rounds to 1: the first cell of the row, as sampled.
   const col = Math.floor((u - Math.floor(u)) * SHEET_CELLS) % SHEET_CELLS;
   return STRIP_ROWS + cell * SHEET_CELLS + col;
+}
+
+/** The region of a cell. */
+export function cellRegion(id: CellId): number {
+  const r = cellRect(id);
+  return regionAt((r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2);
 }
 
 function mark({ uvs, indices }: Mesh, hit: Uint8Array): void {

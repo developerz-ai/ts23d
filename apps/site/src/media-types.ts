@@ -29,7 +29,7 @@ export interface MediaEntry {
   } | null;
   /** QA verdict from the committed build; null when the manifest predates QA. */
   readonly qa: { readonly pass: boolean; readonly findings: number } | null;
-  /** The critique's overall score (0–10), null when there is no critique.json. */
+  /** The critique's overall score (0–10), null when nobody judged the images beside it. */
   readonly score: number | null;
   /** Counts the card and the badges show without loading the facts. */
   readonly sounds: number;

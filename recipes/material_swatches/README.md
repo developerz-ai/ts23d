@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ material_swatches** in 3D](https://developerz-ai.github.io/ts23d/material_swatches/)<br>23.5k / 1.36k / 786 triangles | [![material_swatches beauty render](out/material_swatches/hero.png)](out/material_swatches/hero.png) | [![material_swatches contact sheet](out/material_swatches/sheet.png)](out/material_swatches/sheet.png) |
+| [**▶ material_swatches** in 3D](https://developerz-ai.github.io/ts23d/material_swatches/)<br>23.9k / 1.37k / 860 triangles | [![material_swatches beauty render](out/material_swatches/hero.png)](out/material_swatches/hero.png) | [![material_swatches contact sheet](out/material_swatches/sheet.png)](out/material_swatches/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -26,7 +26,7 @@ The back of the wall shows the decal and foliage cells (`cellRect('clock')`) the
 ## Specs
 | Item | Value | Source |
 |---|---|---|
-| flat sample | 1 × 1 m at true scale, the strip repeated in V as walls and floors do (LOD0, LOD1; LOD2 stretches one band over the metre) | `tiled`, `stripRect(id).metres` |
+| flat sample | 1 × 1 m at true scale, the strip repeated in V as walls and floors do at every LOD; the columns' pattern is larger at LOD2, as much along as up (tested) | `tiled`, `stripRect(id).metres` |
 | column | Ø 0.62 m, 1 m tall, domed head | design |
 | label | 14 cm capitals, one size everywhere (squeezed at most a fifth for the longest id) | design |
 | wall | 13.7 × 8.3 m, seven tiles by six, in sheet order | `STRIPS` |
@@ -38,9 +38,9 @@ Front: `wall`, `strip_<id>` (the flat and the column in one mesh; the column was
 sheet) and `label_<id>` (the words alone: letters at LOD0, a bar at LOD1, no part at LOD2).
 
 ## Budget
-Budget why: a sample wall of 42 trim-sheet strips, each with a flat sample, a column and a lettered plate, and on its back 17 cells, each with a picture, a backing sheet and its name; LOD1/2 drop the letters and coarsen the columns.
+Budget why: a sample wall of 42 trim-sheet strips, each with a flat sample, a column and a lettered plate, and on its back 18 cells, each with a picture, a backing sheet and its name; LOD1/2 drop the letters and coarsen the columns.
 
-≈ 23.5k / 1.4k / 0.8k triangles.
+≈ 23.9k / 1.4k / 0.9k triangles.
 
 ## Open questions
 - At preview size (thumbnail, contact sheet) the letters are too small to read; use `hero.png`.

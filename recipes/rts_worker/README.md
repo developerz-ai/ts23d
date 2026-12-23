@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>8.81k / 2.8k / 376 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
+| [**▶ rts_worker** in 3D](https://developerz-ai.github.io/ts23d/rts_worker/)<br>9.21k / 3k / 376 triangles | [![rts_worker beauty render](out/rts_worker/hero.png)](out/rts_worker/hero.png) | [![rts_worker contact sheet](out/rts_worker/sheet.png)](out/rts_worker/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -15,7 +15,9 @@ Same body as the Warden (`../_lib/rts/figure.ts`), but dressed round where the s
 leather gauntlets and knee pads, a **tool backpack** (team lid with a rolled tarp across it, brass
 canister, cable coil, a shovel slung across it) and a **sunstone pick** held across the body in both hands
 (joints `grip_r` and `grip_l`), its head out past the left shoulder. From the RTS camera hat, apron and
-pack say "worker". Wear: brine mud up the boots and trousers, salt dust on the shoulders, pack and tarp; the
+pack say "worker". Wear: brine mud up the boots and trousers, salt dust on the shoulders, pack and tarp; three
+soft smears of dried mud on the apron where he wipes his gloves (`wipes.ts`, LOD0), a salt-grey neckerchief
+over the neck, tabs that hold the bib on the pack's straps; the
 hat and pack lid scuffed to bare shell round the rim (`teamWearOf` with `read: 'close'`: chips sized for
 the part; slot `TEAM_PAINT_WORN`: that wear keeps its colour in every livery; LOD0/1 only, the far hat stays
 a solid team block).

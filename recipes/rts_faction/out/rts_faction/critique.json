@@ -5,115 +5,117 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Hall with two towers, tank on its stand, squad on the road and the crystal deposit read as a base at thumbnail size.",
+      "reason": "A gabled hall between two round towers, a tank, a squad and a spray of crystals: a faction's base at thumbnail size, each piece clear of the next (hero.png).",
       "fixes": [
-        "something tall in the empty rear corner"
+        "something tall in the empty rear corner of the yard"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "People, doors, tank and wall agree in scale; the towers' roofs are toy-like cones.",
+      "reason": "People, door, tank and walls agree with one another; the tower roofs are plain, squat cones and make the hall look like a toy.",
       "fixes": [
-        "a slight bell to the tower roofs"
+        "a slight bell to the tower roofs and a deeper eave"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "The hall's roof carries mended and mossy slates and its trodden earth runs into the yard without a seam (hero.png); the gravel is a dark even carpet with a clean edge and one or two slates read blue.",
+      "reason": "Dressed stone, timber, red slate, steel and amber crystal each read as themselves; the gravel is an even brown carpet cut out with a straight edge, and the crystals are dull, without any light inside.",
       "fixes": [
-        "gravel scattered past the road's edge",
-        "warm the bluest slates",
-        "a ragged toe on the salt banked against the hall"
+        "scatter gravel over the edge of the road and of the tank's stand",
+        "brighter cores and clear edges in the crystals"
       ]
     },
     "detail": {
       "score": 7.5,
-      "reason": "Track prints, broken salt ridges, drifts, sandbags, drums, lit windows and grass reward a closer look (raking_detail.png); salt banks against the hall front, and the ground before its door is bare.",
+      "reason": "Banners with torn hems, window frames, gear on the soldiers, bolts and tools on the tank and dry grass reward a closer look (raking_detail.png). The tank's turning tracks are flat grey arcs with ticks, like a printed dial.",
       "fixes": [
-        "a few stores by the hall door"
+        "press the track prints into the salt with a raised edge",
+        "crates or tools beside the hall door"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Trodden ground, missing and replaced slates, a muddy hull with rubbed edges; the hall's walls are cleaner than the ground they stand in.",
+      "reason": "Mended and mossy slates, mud up the tank's sides, worn paint on its turret and salt drifted against the hall tell of a post long in use; the yard walls are as clean as new.",
       "fixes": [
-        "splash along the plinth"
+        "splashes and chips along the foot of the yard walls"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps every building and unit in place at 4.1k; ridges, prints and mended slates go and the ground turns to one plain sheet.",
+      "reason": "Window crosses, timber frame and round window stay from the near model to the far one now, and every building and unit keeps its place (lods.png). The walls still change twice: at LOD1 the stone blocks turn into broad grey bands, and at LOD2 the blocks are back. At LOD1 the moss on the tower roofs is gone and that on the hall shrinks to small tiles, then grows to three large squares at LOD2.",
       "fixes": [
-        "keep the ground's light and dark patches at LOD2"
+        "draw the hall's blocks at LOD1 too",
+        "the same mossy patches on all three levels",
+        "moss on the tower roofs at LOD1 and LOD2"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 129k / 33.4k / 4.15k inside the scene band. The slab under it is closed at every LOD.",
+      "reason": "No QA findings at 131,867 / 32,870 / 4,516 triangles for a whole scene. At LOD2 the five figures take 1,892 of them at a few pixels each.",
       "fixes": [
-        "LOD1 sits close to its budget"
+        "plainer far soldiers in the squad"
       ]
     }
   },
   "renders": {
-    "hero.png": "226b4033a9e02b3b296ee08ea752abf152f7c8a3afa15d5dc73d33b73923f1c3",
-    "sheet.png": "c381bb607f095a8ef07e853415bd7f6cacbc428743f54e32181739788c4539e2",
-    "raking.png": "1c4331c5bffc138735c048dc08df9d6307c93dbc83676acddcf607f95f4ee5ba",
-    "raking_detail.png": "a3fa597677d78723e2dc67897aef4120afabf474962b62d4ec48f0f3cb6d6a62",
-    "lods.png": "068455e5de0cfac7d3201e64e4cb68e7c8673d1472930cb57048ed6906f9f391",
+    "hero.png": "c5087d525dc919fb3d0e5bd9698e47117c364b528a862c592d5e0b598b5cbb32",
+    "sheet.png": "796d95535c4a0a8ad2592ef8b0657223c6002ca118482017c96ffa8629d71df3",
+    "raking.png": "f53e4d86de9b267b65bd6c24d6380e697e81d516662bc6ba59887840f0c29a17",
+    "raking_detail.png": "fee66077054c1219360d92347321c4086a34a2f0fe370f0b0cf9317215fb564c",
+    "lods.png": "3cd3942bb845be112d11b011ed8c0d983961b7d2d99af6d54b78db3d6aafaf55",
     "silhouette.png": "3547227782598cd044706a2932cc42fb65f40d698e71da87af6a96f3d2db245b",
-    "value.png": "bc1d504d1f696803499c75b68816f1222c613b8fb842033dc4d23978428ef2d8",
-    "detail.png": "1fd03979b79974409f7ab020d114dd80d163aac86da1831e462412bfb09595ad"
+    "value.png": "50bfb23df9a88a9ac54defbb4f1bef967d0f15621334afc8b34e75b5c8ca9660",
+    "detail.png": "62bb9304545c8647ac13b1c2fe98aacbfa63b90569b5c023de8bdf315c23d720"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.981
+        "iou": 0.983
       },
       {
         "view": "side",
-        "iou": 0.995
+        "iou": 0.994
       },
       {
         "view": "3/4",
-        "iou": 0.983
+        "iou": 0.984
       }
     ],
     "focal": {
       "peakPart": "deposit_rock",
       "peak": [
-        532,
-        250
+        536,
+        253
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "ground",
-          "share": 0.45
+          "share": 0.439
         },
         {
           "part": "deposit_rock",
-          "share": 0.115
+          "share": 0.127
         },
         {
           "part": "hall_plinth",
-          "share": 0.108
+          "share": 0.113
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.375,
+      "share": 0.374,
       "spread": 0.704,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.551,
-      "straightShare": 0.82,
+      "acuteShare": 0.279,
+      "straightShare": 0.652,
       "taper": 0.82,
-      "shape": "aggressive"
+      "shape": "stable"
     }
   }
 }

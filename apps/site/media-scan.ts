@@ -5,6 +5,7 @@
 // report. Local outputs (git-ignored `local-*`) are never listed. Pure file reading; the Vite plugin
 // (`media-plugin.ts`) decides the URLs and publishes the files.
 
+import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { creditOf, dataCredits, stepsOf } from './src/credits-panel.ts';
@@ -74,8 +75,21 @@ export function pngSize(file: string): PngSize | null {
   return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
 }
 
-function critiqueOf(c: Json | null): MediaCritique | null {
+/** The images a critique judged (`BOUND_RENDERS` of src/qa/critique.ts). */
+const JUDGED = ['hero.png', 'sheet.png'];
+
+/** The critique in `dir`, unless the images it judged have changed since: a visitor would read an old
+ *  score as one for the pictures beside it. */
+function critiqueOf(dir: string): MediaCritique | null {
+  const c = readJson(join(dir, 'critique.json'));
   if (!c || typeof c['overall'] !== 'number') return null;
+  const renders = obj(c['renders']);
+  const same = (f: string): boolean =>
+    existsSync(join(dir, f)) &&
+    createHash('sha256')
+      .update(readFileSync(join(dir, f)))
+      .digest('hex') === renders[f];
+  if (!JUDGED.every(same)) return null;
   const scores: Record<string, { score: number; reason: string }> = {};
   for (const [k, v] of Object.entries(obj(c['scores'])))
     scores[k] = { score: num(obj(v)['score']), reason: str(obj(v)['reason']) };
@@ -115,7 +129,7 @@ export function read(dir: string, folder: string): Found | null {
   if (!m) return null;
   const files = readdirSync(dir).filter((f) => /^[\w-]+\.(png|wav)$/.test(f));
   const qa = obj(m['qa']);
-  const critique = critiqueOf(readJson(join(dir, 'critique.json')));
+  const critique = critiqueOf(dir);
   const variants = obj(m['variants']) as MediaFacts['variants'];
   const sounds = arr<Json>(m['sounds']).map((s) => {
     const clip = str(s['clip']);

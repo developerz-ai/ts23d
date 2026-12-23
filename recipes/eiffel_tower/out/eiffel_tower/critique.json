@@ -1,60 +1,119 @@
 {
   "asset": "eiffel_tower",
   "reviewer": "agent",
-  "overall": 7.6,
+  "overall": 7.7,
   "scores": {
     "silhouette": {
       "score": 9,
-      "reason": "The curved legs, arch, platforms and see-through lattice name the Eiffel Tower from the outline in every view.",
+      "reason": "The curved legs, the arches, three platforms and the mast can be no other building, and the shaft now runs up without the old step. The silhouette metric misses (0.38 to 0.43 in the two flat views) because at 32 pixels the open lattice of LOD0 counts as sky; the outline itself is the same.",
       "fixes": [
-        "open the lattice between the upper-shaft corner posts slightly more"
+        "a denser lattice in the lower legs, so that they read as bodies at thumbnail size"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "125 × 125 × 330 m; deck heights and leg spread match the elevation by eye.",
+      "reason": "125 m wide and 330 m tall, steep at the foot and upright at the top, with the decks where one expects them.",
       "fixes": [
-        "check the second-deck width against the elevation plate by overlay"
+        "lay the elevation plate over the front view and compare the second deck"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Bronze-brown painted iron reads and the top shaft is a touch lighter; the struts lose a faint pale fringe and read a more even brown in hero.png, but at hero distance the three-tone gradient is still too faint to read.",
+      "score": 7.5,
+      "reason": "Painted iron runs from dark red-brown in the legs to pale olive at the top, and the stone blocks stand off from it. The pavilions are flat blue boxes with thin bars, without any reflection (raking_detail.png).",
       "fixes": [
-        "a clearer three-tone gradient (darker at the base, lighter at the top) as on the real tower"
+        "a glass sheen and a lit floor line on the pavilions"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Lattice bracing, deck railings and the top campanile hold in the portrait close-up.",
+      "score": 7.9,
+      "reason": "Laced box trusses, railings, frieze and arches stand up close, and every post now stands in the middle of its stone block. The first deck's belt is flat plate with a few seams. Rest areas miss their bound, as an open lattice must (raking_detail.png).",
       "fixes": [
-        "mid rails on the deck railings with square posts"
+        "the names' frieze and brackets on the first deck's belt"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "At hero distance no rust streaks or deck dirt are visible; only a slightly darker base.",
+      "score": 6.5,
+      "reason": "From close by the posts change from rust to dark brown member by member. In the hero none of it shows, and decks and pavilion roofs are clean.",
       "fixes": [
-        "stronger rust streaks below the lattice nodes on the lower legs; dirt on the deck tops"
+        "rust streaks below the nodes of the lower legs",
+        "dirt along the deck edges"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 is see-through (open strut strips), but it reads lighter brown and sparser than the dense dark LOD0 lattice in the re-rendered sheet, so a value change still shows at the switch.",
+      "score": 6.7,
+      "reason": "Outline, colours, stone blocks and a finer lattice hold at LOD2 now, and LOD1 is hard to tell from LOD0. The far struts are still thicker, so the legs look darker and heavier, and the belt is a solid box without pavilions (lods.png).",
       "fixes": [
-        "darken and thicken the LOD2 strut strips (or add an alpha-cutout cross-brace strip) to match the LOD0 lattice density"
+        "thinner struts in the four lower legs of LOD2",
+        "the belt's lattice as a painted band and two blue strips for the pavilions"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean; 144k / 20k / 0.8k triangles, 1 draw.",
+      "reason": "No QA findings at 135,068 / 21,264 / 952 triangles, nearly all of them in the lattice that makes the tower.",
       "fixes": [
-        "instance repeated lattice panels to cut LOD0 file size"
+        "use the free far budget for thinner and more struts"
       ]
     }
   },
   "renders": {
-    "hero.png": "6baf81f88c3cf23aeacbaa0ea652e790df9c00269c0652f0d19da4809a5ce14c",
-    "sheet.png": "21f7fe13b2f35891ee74d15cfe268a45d6214e6ca183299e924f1f5c4bc202ff"
+    "hero.png": "6c2ef670941607d06341e83b872ee7d7ab4b0c781587c780fd8a59742d2cbfcf",
+    "sheet.png": "2dc6116f747f40a5c8a437d7a94bbc805e30ade554b9083067a11c9bfa5f5b6e",
+    "raking.png": "7e6175d4bb80f8663408b99a77f6f699a9b7b413986590123a460c46bd432e73",
+    "raking_detail.png": "aec5577e016f8977a2f9c7d6e160dc9778a316b749c2f7792bcdceaa34135b1d",
+    "lods.png": "d820e277858686b0acbd55b4651a461d0e764b25e2c56db782b79d2712cf374a",
+    "silhouette.png": "1dec2e4fbf2979d4a5058ebec7bf3c532077c95b479b5baeb943d53e9631b15b",
+    "value.png": "d015e37db8223724c4f7f683181251521fb6f3fe949fa1291da7742a3c7f8986",
+    "detail.png": "134d8fb24fa9609570e8994458f711633f0a7a9117a8d3c58b7ccd8790d4850f"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 0.433
+      },
+      {
+        "view": "side",
+        "iou": 0.383
+      },
+      {
+        "view": "3/4",
+        "iou": 0.837
+      }
+    ],
+    "focal": {
+      "peakPart": "leg_3",
+      "peak": [
+        391,
+        72
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "leg_3",
+          "share": 0.372
+        },
+        {
+          "part": "leg_2",
+          "share": 0.348
+        },
+        {
+          "part": "platform_3",
+          "share": 0.097
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.011,
+      "spread": 0.187,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.857,
+      "straightShare": 0.557,
+      "taper": 0.849,
+      "shape": "aggressive"
+    }
   }
 }

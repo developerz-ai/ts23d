@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.7k / 11.4k / 1.49k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
+| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.9k / 11.2k / 1.49k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -66,5 +66,6 @@ hero is a portrait camera (`../_lib/bust/hero.ts`).
    Rebuild until QA PASS, `bun run shots import_demo`.
 
 ## Open questions
+The brows are hairs over the scan's painted stripe (`../_lib/face/brow-hairs.ts`), in the cloth's draw; LOD0 has room for 42 a side.
 The hair is paint on the scan (as a scanner records a short cut), not geometry; the build repaints it above the scan's hairline as a hair mass (`hair.ts`: a dark warm brown combed back in streaks, lighter where the crown faces the sky, a soft wandering hairline that comes down in front of the ears) and splits it into its own `hair` part on the matte skin strip with no sheen finish (under the skin's sheen the dark crop rendered as a plain grey scalp); it batches with the cloth, so the draws stay at 3. The own-texture GLB is validated by the Khronos validator in
 tests but not rendered by ts23d's CPU renderer (it shows the trim-sheet path).

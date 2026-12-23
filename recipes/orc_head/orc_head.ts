@@ -54,8 +54,9 @@ export const orc_head = defineAsset({
   // revolved pauldrons and spikes, a solid beard, and half its triangles on the head.
   // Draws: skin, face-node gear, corneas, hair cards.
   budget: { triangles: [118000, 32000, 4400], draws: 4 },
-  // Ember eyes: the whole eyeball glows (dark amber sclera, bright iris).
-  glow: [{ parts: ['eye_*'], color: hex('#ff7a1a'), strength: 2.5 }],
+  // Ember eyes: the iris alone glows, round a dark pupil on a dark amber ball. (The whole ball lit, the
+  // eyes were two flat yellow lamps that looked at nothing.)
+  glow: [{ parts: ['iris_*'], color: hex('#ff7a1a'), strength: 1.2 }],
   // Measured facial proportions against the declared orc bands (README "Proportions"), every LOD.
   checks: [
     proportionCheck('orc_head', SK, () => bustEdits(ORC_BUST, 2, 1).skin.field, ORC_PROPORTIONS),

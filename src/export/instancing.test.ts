@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { validateBytes } from 'gltf-validator';
 import type { Mesh } from '../core/index.ts';
+import { defineMaterial, mappedOnto, materialSnapshot, stripRect } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import {
   GPU_INSTANCING,
@@ -59,6 +60,28 @@ describe('toInstancedGlb', () => {
     expect(() =>
       toInstancedGlb({ ...scene, sets: [{ ...set, transforms: [{ at: [Number.NaN, 0, 0] }] }] }),
     ).toThrow('not finite');
+  });
+
+  it('refuses a mesh that hides which project material it shows (its colours would be wrong)', () => {
+    // A dark material is stored brighter and the vertex colours carry the difference: unknown, the
+    // slab came out 37 times too bright beside the sheet.
+    const back = materialSnapshot();
+    try {
+      const dark = defineMaterial({ id: 'instanced_slab', roughness: 0.6, albedo: '#202428' });
+      const r = stripRect(dark);
+      const uvs = window.uvs.map((x, i) => (i % 2 ? (r.v0 + r.v1) / 2 : x));
+      const show = (mesh: Mesh) =>
+        toInstancedGlb({
+          name: 's',
+          sets: [{ name: 'slab', mesh, transforms: [{ at: [0, 0, 0] }] }],
+        });
+      expect(() => show({ ...window, uvs })).toThrow(
+        /instance set 'slab' maps into custom strip row/,
+      );
+      expect(show(mappedOnto({ ...window, uvs }, dark)).length).toBeGreaterThan(0);
+    } finally {
+      back();
+    }
   });
 
   it('writes one instanced node per set with TRANSLATION/ROTATION/SCALE and the credit', () => {

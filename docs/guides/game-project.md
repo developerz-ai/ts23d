@@ -97,8 +97,8 @@ player.get_animation("walk").loop_mode = Animation.LOOP_LINEAR  # manifest clips
 player.play("walk")
 ```
 
-The textures: GLBs reference one shared `models/trim_sheet_{albedo,normal,orm}.png` as
-`../trim_sheet_*.png`. Keep the GLBs in `<out>/<asset>/` with `<out>` inside the project; a GLB
+The textures: GLBs reference one shared `models/trim_sheet_even_{albedo,normal,orm}.png` as
+`../trim_sheet_even_*.png`. Keep the GLBs in `<out>/<asset>/` with `<out>` inside the project; a GLB
 moved out of its folder (or `--out` outside the project) points at `res://../…`, which Godot cannot
 open (defect D53). Need one self-contained file? Build with `--sheet embed`: Godot then extracts
 the sheet once per GLB (nine PNGs per asset for three LODs), so the shared sheet is the default.

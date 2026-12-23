@@ -12,7 +12,7 @@ import {
   type Vec2,
   type Vec3,
 } from '../core/index.ts';
-import { stripRect } from '../material/index.ts';
+import { materialOf, stripRect } from '../material/index.ts';
 import { runQa } from '../qa/index.ts';
 import { type CityOptions, cityBlock } from './city.ts';
 import { cityWalls } from './city-facade.ts';
@@ -149,6 +149,27 @@ describe('cityBlock facade by LOD', () => {
 });
 
 describe('cityWalls', () => {
+  it('keeps bricks in proportion far off, and at most three storeys to a band', () => {
+    const tower = { id: 1, ring: rect(0, 0, 10, 10), height: 28.8, levels: 9 };
+    const [p] = cityPlan([tower], { walls: W, floorHeight: 3.2 });
+    if (!p) throw new Error('no plan');
+    const r = stripRect('brick');
+    for (const lod of [0, 1, 2] as Lod[]) {
+      const m = cityWalls(p, p.height, 'brick', lod);
+      const [us, vs, zs] = [0, 1, 2].map(
+        (k) => (v: number) => (k < 2 ? m.uvs[v * 2 + k] : m.positions[v * 3 + 2]) ?? 0,
+      );
+      if (!us || !vs || !zs) throw new Error('no reader');
+      // The first band of the first wall: its four corners.
+      const metresAlong = ((us(1) - us(0)) / (r.u1 - r.u0)) * r.metres;
+      const up = zs(2) - zs(0);
+      const full = (vs(2) - vs(0)) / (r.v1 - r.v0);
+      const grown = up / (materialOf('brick').recipe.scaleMetres * full);
+      expect([lod, up <= 3 * 3.2 + 0.02]).toEqual([lod, true]);
+      expect(10 / metresAlong / grown).toBeWithin(0.9, 1.15);
+    }
+  });
+
   /** Whether a downward triangle at z ≈ 0 covers (x, y): the body is closed from below there. */
   const capped = (m: Mesh, x: number, y: number): boolean => {
     const P = m.positions;

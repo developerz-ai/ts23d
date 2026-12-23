@@ -17,6 +17,7 @@ import {
   place,
   planar,
   type Rng,
+  sweep,
   tiled,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -45,6 +46,8 @@ const CAP_Z0 = 3.72;
 const CAP_Z1 = 4.02;
 const ROOF_APOTHEM = TANK_R + 0.35;
 const ROOF_RISE = 1.05;
+/** From −X to the middle of the roof side that the ladder and the hatch are on. */
+const LADDER = Math.PI / 6;
 const SPOUT_L = 3.4;
 const SPOUT_REST = (25 * Math.PI) / 180;
 const PIVOT: Vec3 = [TANK_R + 0.32, 0, FLOOR_Z + 0.55];
@@ -106,31 +109,34 @@ function staveTub(rng: Rng, n: number, rows: number, far: boolean): Mesh {
   return merge(out);
 }
 
-/** Ring of `n` flat vertical facets (outward), boards running up: staves, the core's planking. */
-function staveRing(
-  r: number,
-  z0: number,
-  h: number,
-  n: number,
-  color: Vec3,
-  strip: 'wood' | 'plain',
-): Mesh {
+/** One band of the wood strips across the grain, metres. */
+const WOOD_BAND = 0.6;
+/** `m` with its pattern `k` times as long along the strip as well, so it is larger and not drawn out. */
+const evenly = (m: Mesh, k: number): Mesh => ({
+  ...m,
+  uvs: m.uvs.map((c, i) => (i % 2 ? c : c / k)),
+});
+
+/** Ring of `n` flat vertical facets (outward), boards running up: staves, the core's planking. `far`:
+ *  one band a facet, its boards as much longer as they are wider. (On the plain strip and moved to the
+ *  weathered wood by colour, the core's boards had no width at all: they lay level round it.) */
+function staveRing(r: number, z0: number, h: number, n: number, color: Vec3, far: boolean): Mesh {
   const out: Mesh[] = [];
   for (let k = 0; k < n; k++) {
     const a0 = (k / n) * Math.PI * 2;
     const a1 = ((k + 1) / n) * Math.PI * 2;
     const p0: Vec3 = [dmath.cos(a0) * r, dmath.sin(a0) * r, z0];
     const p1: Vec3 = [dmath.cos(a1) * r, dmath.sin(a1) * r, z0];
-    out.push(
-      tiled({
-        origin: p1,
-        u: [0, 0, h],
-        v: [p0[0] - p1[0], p0[1] - p1[1], 0],
-        color,
-        strip,
-        ...(strip === 'plain' ? { vMetres: 100 } : {}),
-      }),
-    );
+    const width = dmath.hypot(p0[0] - p1[0], p0[1] - p1[1]);
+    const facet = tiled({
+      origin: p1,
+      u: [0, 0, h],
+      v: [p0[0] - p1[0], p0[1] - p1[1], 0],
+      color,
+      strip: 'wood',
+      ...(far ? { vMetres: width * 1.01 } : {}),
+    });
+    out.push(far ? evenly(facet, width / WOOD_BAND) : facet);
   }
   return merge(out);
 }
@@ -381,11 +387,14 @@ export const water_tower = defineAsset({
     });
     postAt.forEach(([x, y], k) => {
       const [nx, ny] = postAt[(k + 1) % 8] ?? [x, y];
-      // Cap beam post → post (ring), sitting on the post tops.
+      // Cap beam post → post (ring), sitting on the post tops. Far, where their ends are open, they go on
+      // until the outer edges of two neighbours meet: the corner of the ring gaped.
+      const past = lod === 2 ? (0.15 * dmath.tan(Math.PI / 8)) / dmath.hypot(nx - x, ny - y) : 0;
+      const [ex, ey] = [(nx - x) * past, (ny - y) * past];
       tr.push(
         beam({
-          from: [x, y, CAP_Z0 + 0.15],
-          to: [nx, ny, CAP_Z0 + 0.15],
+          from: [x - ex, y - ey, CAP_Z0 + 0.15],
+          to: [nx + ex, ny + ey, CAP_Z0 + 0.15],
           width: 0.3,
           height: 0.3,
           color: timberDark,
@@ -496,9 +505,7 @@ export const water_tower = defineAsset({
     const coreN = ctx.pick([12, 12, 8]);
     // Silvered board-and-batten (the trestle's weathered fir, not the tank's oiled staves), so the
     // 10 ft core reads as the timber housing round the outlet pipe, not a second tub.
-    const core: Mesh[] = [
-      staveRing(CORE_R, 0, 14 * FT, coreN, timber, lod === 2 ? 'plain' : 'wood'),
-    ];
+    const core: Mesh[] = [staveRing(CORE_R, 0, 14 * FT, coreN, timber, lod === 2)];
     core.push(
       lod === 2
         ? planar({
@@ -571,9 +578,9 @@ export const water_tower = defineAsset({
       lod === 2 ? { shell: STAVE_T } : undefined,
     );
     if (lod === 2) {
-      // Far: three hoops as flat iron bands on the stave polygon, so the tub stays hooped.
+      // Far: four hoops as flat iron bands on the stave polygon, so the tub stays hooped.
       const band: Mesh[] = [];
-      for (const t of [0.12, 0.45, 0.8])
+      for (const t of [0.06, 0.27, 0.55, 0.86])
         band.push(
           lathe({
             profile: [
@@ -690,6 +697,17 @@ export const water_tower = defineAsset({
         }),
       ); // soffit
     }
+    if (lod === 2)
+      roofM.push(
+        lathe({
+          profile: [
+            [0.15, apex[2] - 0.04],
+            [0, apex[2] + 0.36],
+          ],
+          segments: 4,
+          color: steel,
+        }),
+      );
     if (lod < 2) {
       roofM.push(
         lathe({
@@ -714,7 +732,7 @@ export const water_tower = defineAsset({
       ); // lightning rod
     }
     if (lod === 0) {
-      // Hip caps (ridge boards) and a hatch on the −X slope.
+      // Hip caps (ridge boards) and a hatch on the slope over the ladder.
       for (let k = 0; k < 6; k++)
         roofM.push(
           beam({
@@ -727,12 +745,11 @@ export const water_tower = defineAsset({
           }),
         );
       const slope = dmath.atan2(ROOF_RISE, ROOF_APOTHEM);
-      roofM.push(
-        place(
-          box({ size: [0.7, 0.7, 0.12], at: [0, 0, -0.04], color: timberDark, strip: 'wood' }),
-          { at: [-ROOF_APOTHEM * 0.55, 0, eaveZ + ROOF_RISE * 0.45], pitch: -slope },
-        ),
+      const hatch = place(
+        box({ size: [0.7, 0.7, 0.12], at: [0, 0, -0.04], color: timberDark, strip: 'wood' }),
+        { at: [-ROOF_APOTHEM * 0.55, 0, eaveZ + ROOF_RISE * 0.45], pitch: -slope },
       );
+      roofM.push(place(hatch, { yaw: LADDER }));
     }
     part(
       'roof',
@@ -742,15 +759,26 @@ export const water_tower = defineAsset({
     );
 
     // ---- outlet + hinge on the track side; the spout swings on it.
-    const outlet: Mesh[] = [
-      cylinder({
-        radius: 0.2,
-        length: PIVOT[0] - TANK_R + 0.08,
-        segments: ctx.pick([14, 10, 6]),
-        axis: 'x',
-        at: [(TANK_R - 0.08 + PIVOT[0]) / 2, 0, PIVOT[2]],
+    /** A far pipe, closed at its far end alone or not at all: the other ends are inside the next piece. */
+    const pipe = (from: Vec3, to: Vec3, radius: number, caps: 'end' | false): Mesh =>
+      sweep({
+        section: { radius, segments: 6 },
+        path: [from, to],
         color: steel,
-      }),
+        strip: 'iron',
+        caps,
+      });
+    const outlet: Mesh[] = [
+      lod === 2
+        ? pipe([TANK_R - 0.08, 0, PIVOT[2]], PIVOT, 0.2, false)
+        : cylinder({
+            radius: 0.2,
+            length: PIVOT[0] - TANK_R + 0.08,
+            segments: ctx.pick([14, 10, 6]),
+            axis: 'x',
+            at: [(TANK_R - 0.08 + PIVOT[0]) / 2, 0, PIVOT[2]],
+            color: steel,
+          }),
     ];
     if (lod < 2)
       outlet.push(
@@ -772,25 +800,19 @@ export const water_tower = defineAsset({
     });
     const dir: Vec3 = [dmath.cos(SPOUT_REST), 0, dmath.sin(SPOUT_REST)];
     const along = (d: number, z = 0): Vec3 => [dir[0] * d, 0, dir[2] * d + z];
-    const sp: Mesh[] = [
-      beam({
-        from: along(0),
-        to: along(SPOUT_L * 0.72),
-        width: 0.4,
-        segments: ctx.pick([12, 8, 6]),
-        color: steel,
-        // Sheet iron, as the hinge and bands: with no strip it read as a bark-covered log.
-        strip: 'iron',
-      }),
-      beam({
-        from: along(SPOUT_L * 0.7),
-        to: along(SPOUT_L),
-        width: 0.32,
-        segments: ctx.pick([12, 8, 6]),
-        color: steel,
-        strip: 'iron',
-      }),
-    ];
+    // Sheet iron, as the hinge and bands: with no strip it read as a bark-covered log.
+    const tube = (d0: number, d1: number, width: number): Mesh =>
+      lod === 2
+        ? pipe(along(d0), along(d1), width / 2, 'end')
+        : beam({
+            from: along(d0),
+            to: along(d1),
+            width,
+            segments: ctx.pick([12, 8, 6]),
+            color: steel,
+            strip: 'iron',
+          });
+    const sp: Mesh[] = [tube(0, SPOUT_L * 0.72, 0.4), tube(SPOUT_L * 0.7, SPOUT_L, 0.32)];
     if (lod < 2) {
       sp.push(cylinder({ radius: 0.25, length: 0.42, segments: 10, axis: 'y', color: steel })); // hinge knuckle
       sp.push(
@@ -839,14 +861,27 @@ export const water_tower = defineAsset({
       dir: [0, 0, -1],
     });
 
-    // ---- ladder up the −X side to the eave, with stays to the tank and the cap ring.
+    // ---- ladder up to the roof, with stays to the tank and the cap ring. Built at −X and turned to the
+    // middle of a roof side: at −X the hexagon has a corner, and the ladder ended under it.
     if (lod < 2) {
-      const lx = -(TANK_R + 0.42);
-      const top = TANK_TOP - 0.1;
+      const lx = -(ROOF_APOTHEM + 0.07);
+      const top = eaveZ + 0.9;
       const lad: Mesh[] = [];
       for (const y of [-0.22, 0.22])
         lad.push(bx(lx - 0.05, lx + 0.05, y - 0.03, y + 0.03, 0, top, timber, 'wood'));
-      const rung = ctx.pick([0.3, 0.6, 1]);
+      // Over the eave each stile runs on as a rail, down to the shingles.
+      for (const y of [-0.22, 0.22])
+        lad.push(
+          beam({
+            from: [lx, y, top - 0.04],
+            to: [-(ROOF_APOTHEM - 0.75), y, eaveZ + (0.75 * ROOF_RISE) / ROOF_APOTHEM - 0.02],
+            width: 0.05,
+            height: 0.05,
+            color: timber,
+            strip: 'wood',
+          }),
+        );
+      const rung = ctx.pick([0.3, 0.7, 1]);
       for (let z = 0.3; z < top - 0.1; z += rung)
         lad.push(
           cylinder({
@@ -866,7 +901,8 @@ export const water_tower = defineAsset({
           const r =
             z > FLOOR_Z
               ? TANK_R - Math.abs(y * 0.6) * dmath.tan(fa) - 0.015 / dmath.cos(fa)
-              : POST_R * dmath.cos(Math.PI / 8) + 0.05;
+              : // The beam before it stands 15° aslant.
+                (POST_R * dmath.cos(Math.PI / 8)) / dmath.cos(Math.PI / 12) + 0.05;
           lad.push(
             beam({
               from: [lx, y, z],
@@ -878,7 +914,7 @@ export const water_tower = defineAsset({
             }),
           );
         }
-      part('ladder', merge(lad), drips);
+      part('ladder', place(merge(lad), { yaw: LADDER }), drips);
     }
   },
 });

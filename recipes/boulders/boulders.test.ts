@@ -1,11 +1,23 @@
 // Failure first: joints and lips finer than the mesh cell came out as a saw-tooth zipper, and the
 // ground round the rocks was a disc of wind-ripple sand that read as planks.
 import { describe, expect, it } from 'bun:test';
-import { createRng, dmath, type Mesh } from '@developerz.ai/ts23d';
+import {
+  createRng,
+  DEFAULT_SHEET,
+  dmath,
+  heightfield,
+  type Mesh,
+  sheetFor,
+  stripRect,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { assertLodSilhouette, compiled } from '@developerz.ai/ts23d/testing';
+import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { boulders } from './boulders.ts';
+import { crystalsOn } from './crystals.ts';
 import { apronReach } from './footing.ts';
+import { GRANITE } from './granite.ts';
 import { rockShape, type Story } from './rock.ts';
 
 /** Share of a mesh's edges that fold back on themselves (over 100°): a saw-tooth is full of them. */
@@ -121,8 +133,9 @@ describe('the apron', () => {
 });
 
 describe('the far set', () => {
+  // Failure first: with cells of 19 cm the split closed, the slab was a bun and the outline held to 0.88.
   it('LOD2 keeps the outline of LOD0', () => {
-    expect(assertLodSilhouette(boulders, 0.85)).toBeGreaterThanOrEqual(0.85);
+    expect(assertLodSilhouette(boulders, 0.89)).toBeGreaterThanOrEqual(0.89);
   }, 60_000);
 });
 
@@ -135,5 +148,116 @@ describe('the granite up close', () => {
       if (!m) throw new Error(`no boulder_${i}`);
       expect(texelsPerMetre(m)).toBeGreaterThan(75);
     }
+  });
+});
+
+describe('the granite on its strip', () => {
+  // Failure first: washes of 19 cm and pits of 11 cm lay on a row 22 cm wide, and where one ribbon of it
+  // ends and the next begins they were cut off along straight lines.
+  it('holds nothing as wide as a ribbon: two places on it are one tone but for the crystals', () => {
+    const SIZE = 2048;
+    const sheet = sheetFor(compiled(boulders, 0), { ...DEFAULT_SHEET, size: SIZE });
+    const r = stripRect(GRANITE);
+    const high = Math.round((r.v1 - r.v0) * SIZE);
+    const rim = Math.ceil(high * STRIP_INSET);
+    const y0 = Math.round(r.v0 * SIZE) + rim;
+    // Patches of ten texels, a centimetre each.
+    const PATCH = 10;
+    const tones: number[] = [];
+    for (let y = 0; y + PATCH <= high - 2 * rim; y += PATCH)
+      for (let x = 0; x + PATCH <= SIZE; x += PATCH) {
+        let sum = 0;
+        for (let j = 0; j < PATCH; j++)
+          for (let i = 0; i < PATCH; i++)
+            sum += sheet.albedo[((y0 + y + j) * SIZE + x + i) * 4 + 1] ?? 0;
+        tones.push(sum / (PATCH * PATCH));
+      }
+    const mean = tones.reduce((s, v) => s + v, 0) / tones.length;
+    const off = Math.sqrt(tones.reduce((s, v) => s + (v - mean) * (v - mean), 0) / tones.length);
+    expect(tones.length).toBeGreaterThan(300);
+    expect(off / mean).toBeLessThan(0.018);
+  }, 60_000);
+
+  // Failure first: the crystals one sees were on the strip, and had their other halves a ribbon away: the
+  // stone was ruled with straight cuts, fainter only where the whole pattern was.
+  it('is a quiet ground: what the eye follows are the crystals that lie on it, three times as strong', () => {
+    const SIZE = 2048;
+    const c = compiled(boulders, 0);
+    const sheet = sheetFor(c, { ...DEFAULT_SHEET, size: SIZE });
+    const r = stripRect(GRANITE);
+    const high = Math.round((r.v1 - r.v0) * SIZE);
+    const rim = Math.ceil(high * STRIP_INSET);
+    const y0 = Math.round(r.v0 * SIZE) + rim;
+    const tones: number[] = [];
+    for (let y = 0; y < high - 2 * rim; y++)
+      for (let x = 0; x < SIZE; x++) tones.push(sheet.albedo[((y0 + y) * SIZE + x) * 4 + 1] ?? 0);
+    const mean = tones.reduce((s, v) => s + v, 0) / tones.length;
+    const ground =
+      Math.sqrt(tones.reduce((s, v) => s + (v - mean) * (v - mean), 0) / tones.length) / mean;
+    expect(ground).toBeLessThan(0.05);
+    // A crystal is its four corners in one tone, off the ground it was given.
+    const stone = heightfield({
+      rect: [-1, -1, 1, 1],
+      cells: [4, 4],
+      height: () => 0.5,
+      color: [0.4, 0.36, 0.3],
+    });
+    const laid = crystalsOn(stone, createRng(1), 300);
+    let apart = 0;
+    for (let v = 0; v < laid.colors.length; v += 3)
+      apart += Math.abs((laid.colors[v + 1] ?? 0) / 0.36 - 1);
+    // (The sheet's bytes are not linear light: a step in them is about twice as large in it.)
+    expect(apart / (laid.colors.length / 3)).toBeGreaterThan(3 * 2 * ground);
+  }, 60_000);
+});
+
+describe('the crystals on the stone', () => {
+  const flat = heightfield({
+    rect: [-1, -1, 1, 1],
+    cells: [20, 20],
+    height: () => 0.5,
+    color: [0.4, 0.36, 0.3],
+  });
+  it('lie whole on it, under a millimetre proud, looking out, small and as many as asked for', () => {
+    const m = crystalsOn(flat, createRng(2), 400);
+    expect(m.indices.length / 6).toBeWithin(395, 406);
+    for (let v = 0; v < m.positions.length / 3; v++) {
+      expect((m.positions[v * 3 + 2] ?? 0) - 0.5).toBeWithin(0.0001, 0.001);
+      expect(m.normals[v * 3 + 2]).toBeCloseTo(1, 6);
+    }
+    for (let q = 0; q < m.positions.length; q += 12) {
+      const xs = [0, 3, 6, 9].map((k) => m.positions[q + k] ?? 0);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.04);
+    }
+  });
+  // Failure first: sheared rectangles of nearly one size, strewn on the stone like confetti.
+  it('are of all sizes, the small ones many, and no two sides of one alike', () => {
+    const m = crystalsOn(flat, createRng(2), 400);
+    const at = (v: number): Vec3 => [
+      m.positions[v * 3] ?? 0,
+      m.positions[v * 3 + 1] ?? 0,
+      m.positions[v * 3 + 2] ?? 0,
+    ];
+    const long: number[] = [];
+    let cut = 0;
+    for (let v = 0; v < m.positions.length / 3; v += 4) {
+      const [a, b, c, d] = [at(v), at(v + 1), at(v + 2), at(v + 3)];
+      const size = Math.max(
+        dmath.hypot(a[0] - c[0], a[1] - c[1]),
+        dmath.hypot(b[0] - d[0], b[1] - d[1]),
+      );
+      long.push(size);
+      // Nothing for a rectangle or any other figure whose opposite sides are the same.
+      if (dmath.hypot(a[0] + c[0] - b[0] - d[0], a[1] + c[1] - b[1] - d[1]) < 0.03 * size) cut++;
+    }
+    long.sort((a, b) => a - b);
+    expect(cut / long.length).toBeLessThan(0.1);
+    expect(long[Math.floor(long.length / 2)] ?? 1).toBeLessThan(0.4 * (long.at(-1) ?? 0));
+  });
+  it('spare moss, and the foot that stands in the soil', () => {
+    const moss = { ...flat, colors: flat.colors.map((_, i) => [0.2, 0.3, 0.1][i % 3] ?? 0) };
+    expect(crystalsOn(moss, createRng(2), 400).indices.length).toBe(0);
+    const low = { ...flat, positions: flat.positions.map((x, i) => (i % 3 === 2 ? 0.05 : x)) };
+    expect(crystalsOn(low, createRng(2), 400).indices.length).toBe(0);
   });
 });

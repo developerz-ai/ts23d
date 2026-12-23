@@ -5,73 +5,75 @@
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "A lumpy, broken body with crystals standing off it, angular all round. Still a potato in outline: no single feature names it.",
+      "reason": "A lumpy, crusty body with crystal fans standing off four sides; without the crystals the outline is any boulder (sheet.png).",
       "fixes": [
-        "one deep bite to name the variant"
+        "one deep bite out of the rim that names this variant"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Blocks, craters and crystals are in a believable size order for a 10 m rock; craters are deeper than on real small bodies, on purpose.",
+      "reason": "A 10.7 m rock with boulder-sized blocks, a broad shallow crater and metre-long crystals: the sizes step down believably.",
       "fixes": [
-        "one crater larger than half the body, as real small bodies have"
+        "one crater more than half as wide as the body"
       ]
     },
     "materials": {
-      "score": 7.3,
-      "reason": "Dark stony rubble with grit, stained gold seams, and crystals with milky veils and fractures inside instead of one flat teal. Nose to the rock the ore's mottling is still a little like camouflage.",
+      "score": 7,
+      "reason": "Brown and slate-grey stone with rust stains round the gold, and pale-edged green crystals, separate at once. The ore is dark blotches on yellow, and its patches look torn out of paper rather than grown into the rock (hero.png, raking_detail.png).",
       "fixes": [
-        "finer, more directional metal in the ore"
+        "a finer ore pattern that runs along the seam",
+        "let the ore's edge fade into the rust stain"
       ]
     },
     "detail": {
-      "score": 7.5,
-      "reason": "Flat scars and hard creases break the rock in the middle as well as at the edge; it was smooth clay between the cracks. The big crater's bowl is the softest place left.",
+      "score": 7.3,
+      "reason": "Cracks, broken ledges and fallen blocks hold at a few metres, the loose blocks are flat, split and all different, and every crystal grows out of a hollow with its fan now. The crater floor between the blocks is smooth clay (hero.png, raking_detail.png).",
       "fixes": [
-        "small craters and grooves inside the big one"
+        "small pits and grit on the crater floor"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "One fresh crater with pale ejecta, dust on the up-facing ground, iron stain along the veins. The ejecta rays are hard to see.",
+      "score": 6,
+      "reason": "Rust bleeds out along the seams and dust lightens the upper side; the pale crushed area on the left is hard to tell from sunlit rock.",
       "fixes": [
-        "stronger ejecta rays"
+        "clear pale rays round the fresh crater"
       ]
     },
     "lod": {
-      "score": 6.8,
-      "reason": "The far rock now has a bitten outline and planes of different value, and its gold is a few whole seams. It is still a faceted boulder: the crags of the near rock are gone, the big crater is one quiet dish.",
+      "score": 6.2,
+      "reason": "The far outline sits close to the near one now, since the rim no longer stands above it, and the crystals keep their fans. The front seam is two torn, wide patches at LOD2, the crater is filled in, and the rock is a stone of large flat facets (lods.png).",
       "fixes": [
-        "a second value inside the big crater"
+        "draw the far seam as one thin line across the facets",
+        "smooth shading across the far facets that belong to one block"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA clean, 16.0k/1.4k/0.4k triangles, over the rock band at LOD0 and LOD2 for a reason the README gives.",
+      "reason": "No QA findings at 15,367 / 1,323 / 388 triangles, but the step from LOD0 to LOD1 is almost twelve to one, and all ledges go with it.",
       "fixes": [
-        "coarser cells away from craters and cracks"
+        "give LOD1 about 3,000 triangles for ledges and horns"
       ]
     }
   },
   "renders": {
-    "hero.png": "c94ece44a763207966d7d97761ccf23e01ca1d888b155579bef6d79d88bbf639",
-    "sheet.png": "89c32a6185262c6f472cbfa2c513f2553dd9775e419c0512c887759a573aad60",
-    "raking.png": "23dc339be273f109250d1449849396b39d3a7c87176c4f31cb28776109ee1d0d",
-    "raking_detail.png": "d6c62389fe83cf654c069a46e6c7f63bd64ae7a2507ff94d8701dd88ca972a22",
-    "lods.png": "b0669679b581d47cd440ecd81f8a0714b82567894ce69159e30552579269c600",
-    "silhouette.png": "aff543cc1fbe31228329048a16eeae9ee98038e9e6aed3b4b68aa5e8a578cbb0",
-    "value.png": "5163e2a85f9e0b61616c07becc54cea19286814dd8f1eb70ad0957b901ae7486",
-    "detail.png": "ed46048703eef8ae1b55329237db99ef30b3f5e6f55e2087a2a366c7809de34e"
+    "hero.png": "69e93cec43a9d5d5d8c6278919638f11aaf2e21bab9186286a618d9d975c704a",
+    "sheet.png": "ceb48b8d2577440c6351283805cee1056548e94165f8fc506281650539a0b7ad",
+    "raking.png": "a46280c43b09fff3db26c6209065f53165c299b2dc861e71808289cb4d946143",
+    "raking_detail.png": "09e70389bf69c85a2ec0ad6b73d9abe9ba6a84c06d6acdbb48020d0fad33847c",
+    "lods.png": "d124a67842e412083de2e81877ca52d5420d42b0250734c7a469c6284835370b",
+    "silhouette.png": "4e199ad22031e6e0dbe94c3b35f87f3df11306db2a13420b97b2ad049767c1eb",
+    "value.png": "f12f2d21461531c0f9ad99d86e184139c64c4fc1e50ca229989dc2dbbf181cd5",
+    "detail.png": "8b9f1f9b95b0120e68347c558e90e2137ce3fb4c95a0fffeeb56731d190fd490"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.869
+        "iou": 0.904
       },
       {
         "view": "side",
-        "iou": 0.903
+        "iou": 0.9
       },
       {
         "view": "3/4",
@@ -81,36 +83,36 @@
     "focal": {
       "peakPart": "ore_crystals",
       "peak": [
-        580,
-        190
+        585,
+        212
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "rock",
-          "share": 0.488
+          "share": 0.591
         },
         {
           "part": "ore_crystals",
-          "share": 0.485
+          "share": 0.391
         },
         {
           "part": "ore_veins",
-          "share": 0.027
+          "share": 0.019
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.511,
-      "spread": 0.59,
+      "share": 0.521,
+      "spread": 0.586,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.267,
-      "straightShare": 0.393,
-      "taper": 0.009,
+      "acuteShare": 0.281,
+      "straightShare": 0.344,
+      "taper": 0.015,
       "shape": "friendly"
     }
   }

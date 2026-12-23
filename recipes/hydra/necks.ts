@@ -81,7 +81,7 @@ function neckSpec(k: number, pose: NeckPose): ChainSpec {
     antiFold: true,
     blend: 0.15,
     blendWith: NECK_POSES.map((_, j) => `neck_${j}`).filter((_, j) => j !== k),
-    detail: { rings: [4, 3, 1], sides: [32, 12, 7] },
+    detail: { rings: [3, 3, 1], sides: [30, 12, 7] },
     uvBands: 4,
     relief: neckRelief(k),
     tint: neckTint(pose.tone, k),

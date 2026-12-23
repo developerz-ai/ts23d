@@ -68,11 +68,12 @@ export const elf_head = defineAsset({
   checks: [
     proportionCheck('elf_head', SK, () => bustEdits(ELF_BUST, 2, 1).skin.field, ELF_PROPORTIONS),
     // No bare skin under the hair (D57): the scalp inside the hairline is the cap's gold.
-    // (LOD2's ears are a cell thick, past the ring the near hairline keeps clear of them.)
+    // (The far LODs' ears are built as leaves whose roots run into the head, past the ring the near
+    // hairline keeps clear of them.)
     (a) =>
       scalpCoverCheck({
         part: 'head',
-        line: a.lod === 2 ? farHairline : hairline,
+        line: a.lod === 0 ? hairline : farHairline,
         hair: SCALP,
         skin: C.skin,
       })(a),

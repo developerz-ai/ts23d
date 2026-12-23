@@ -1,6 +1,6 @@
 // What a gallery worker, an MCP server or one `t3d build` of many recipes holds beside an asset:
-// other recipes' materials, one or more on every custom row of the trim sheet. None of it may
-// change the asset (D299, D532). The recipes gate builds each asset alone and once more among
+// other recipes' materials, one or more on every custom row of the trim sheet, and meshes they built
+// when their modules were loaded. None of it may change the asset (D299, D532) or stop its build (D1345). The recipes gate builds each asset alone and once more among
 // these, which costs nothing: it compiles twice anyway.
 
 import {
@@ -10,13 +10,18 @@ import {
   defineMaterial,
   materialSnapshot,
 } from '../../src/material/index.ts';
+import { noteOutside } from '../../src/material/slots.ts';
 
-/** Run `build` in a process where a stranger's material holds every custom row, then forget them. */
+/** Run `build` in a process where a stranger's material holds every custom row, and a mesh of its module is
+ *  mapped onto it, then forget them. */
 export function amongStrangers<T>(build: () => T): T {
   const forget = materialSnapshot();
   try {
-    for (let row = 0; row < CUSTOM_STRIP_SLOTS; row++)
-      defineMaterial({ id: `another_recipes_row_${row}`, roughness: 0.5, row });
+    for (let row = 0; row < CUSTOM_STRIP_SLOTS; row++) {
+      const id = `another_recipes_row_${row}`;
+      defineMaterial({ id, roughness: 0.5, row });
+      noteOutside(id);
+    }
     return build();
   } finally {
     forget();

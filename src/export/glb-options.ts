@@ -28,7 +28,7 @@ export interface GlbOptions {
   readonly animations?: boolean;
   /**
    * Bind the painted trim sheet to every material: a `PaintedSheet` embeds the three PNGs (one
-   * self-contained file); `{ external: true, prefix? }` references shared `trim_sheet_*.png` by
+   * self-contained file); `{ external: true, prefix? }` references shared `trim_sheet_even_*.png` by
    * URI. Omitted: no textures, byte-identical to the untextured output.
    */
   readonly sheet?: SheetBinding;

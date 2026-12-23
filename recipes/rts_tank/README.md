@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_tank** in 3D](https://developerz-ai.github.io/ts23d/rts_tank/)<br>30k / 7.78k / 600 triangles | [![rts_tank beauty render](out/rts_tank/hero.png)](out/rts_tank/hero.png) | [![rts_tank contact sheet](out/rts_tank/sheet.png)](out/rts_tank/sheet.png) |
+| [**▶ rts_tank** in 3D](https://developerz-ai.github.io/ts23d/rts_tank/)<br>30.7k / 7.72k / 600 triangles | [![rts_tank beauty render](out/rts_tank/hero.png)](out/rts_tank/hero.png) | [![rts_tank contact sheet](out/rts_tank/sheet.png)](out/rts_tank/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -30,7 +30,7 @@ sprocket per side, link-by-link tracks.
 | What | How |
 |---|---|
 | bone and slate paint | LOD0/1, team plates included, on `hull_rained` (`../_lib/hull/rained.ts`): faded clouds and rain runs down the sides and down the glacis. LOD2 keeps the field tanks' `armour_paint` (`../_lib/finish/field.ts`: a whole matte film) at true scale. The tank's own enamel with 1.5 % flakes and the library's `steel_painted` both broke into black dashes on the big pale plates |
-| team-paint wear | the `team` slot is a wear slot (`TEAM_PAINT_WORN`, `../_lib/rts/style.ts`): the turret roof and engine-deck team plates are weathered in their own group (`painted: true`, sampled every 18 cm at LOD0, 1.2 m at LOD1): 30 % of the edges chipped to dark bare steel, 10 % salt dust on top, and the stacks' soot over the deck plate's tail. Each chip's border is cut inside the triangles at a ragged point of every mixed edge (`settleWear`, core paint-wear), so chips come out irregular, not a sawtooth of lattice triangles. The bare pieces export unpainted, so every livery recolours the paint and keeps the wear. The small fender chevrons stay clean (their concave prism tessellates badly) |
+| team-paint wear | the `team` slot is a wear slot (`TEAM_PAINT_WORN`, `../_lib/rts/style.ts`): the turret roof and engine-deck team plates are weathered in their own group (`painted: true`, sampled every 12.5 cm at LOD0, 1.2 m at LOD1): 20 % of the edges chipped to dark bare steel in small chips, the middle whole (`roof-wear.test.ts`), and the stacks' soot over the deck plate's tail. Each chip's border is cut inside the triangles at a ragged point of every mixed edge (`settleWear`, core paint-wear), so chips come out irregular, not a sawtooth of lattice triangles. The bare pieces export unpainted, so every livery recolours the paint and keeps the wear. The small fender chevrons stay clean (their concave prism tessellates badly) |
 | hull edges | `hull.ts`: the deck, glacis and tail meet the sides over a 5 cm bevel rubbed pale (`BONE_EDGE`), which catches the light at every LOD; the glacis ends in a blunt nose plate, not a blade |
 | brine mud, salt dust | `fieldGrade` (`../_lib/finish/afv.ts`): red-brown clay mud opaque up to ~0.9 m and gone at 1.22 m with a ragged edge (over the rear plate at the tail), wet mud lowest, on lower hull, prow and skirts (cut to 25 cm at LOD0 so the edge has vertices); dust (0.5) only on the deck and what faces the sky on the turret |
 | edge chips | `weather()` per space (`Kit.commit`): 5 % of the convex edges (more smears along the tessellation), manifest `weather` |

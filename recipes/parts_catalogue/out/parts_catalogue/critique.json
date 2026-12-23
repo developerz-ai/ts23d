@@ -1,76 +1,77 @@
 {
   "asset": "parts_catalogue",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Each part reads on its own in FRONT; in the hero the drum covers the window's foot and chair, stool and railing run into one shape.",
+      "reason": "Each part has its own slot and reads by itself in the front view. In the hero chair, stool and railing still overlap into one shape.",
       "fixes": [
-        "stagger item heights front-to-back so the row is not one flat line in FRONT"
+        "move the railing one slot away from the chair and stool"
       ]
     },
     "proportions": {
       "score": 8,
-      "reason": "Door, ladder, drum, cask, chair and bench sit at believable real sizes.",
+      "reason": "Door, ladder, drum, cask, chair and bench stand at the sizes one knows, on a half-metre grid.",
       "fixes": [
-        "check the stool seat height against a bar stool"
+        "a 1.8 m figure or a height mark on the plinth"
       ]
     },
     "materials": {
       "score": 6.5,
-      "reason": "Wood, rust on the beam and hoops, the rubber tyre and the frosted window read; the door and the crane post are near-black slabs, the drum's red is blotchy and the floor barely varies.",
+      "reason": "Oak, rusty hoops, tyre and glossy drum are convincing. Door and crane post are nearly black in the hero, and the plinth, meant as concrete, has long smeared strokes like brushed wood.",
       "fixes": [
-        "a painted-steel finish on the crane post",
-        "more tone variation on the floor boards",
-        "rust-brown instead of green flecks on the I-beam flange"
+        "a mid green on door and post",
+        "a concrete strip without the drawn-out grain on the plinth"
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "Parts hold up close (tread, spokes, chimes, hoops), but the floor labels PANEL DOOR and STEEL DRUM run into each other and LAMP + BEAM is too small to read.",
+      "score": 7,
+      "reason": "Tyre tread, spokes, drum ribs, crate frame and the hardware on the bench hold up close. LAMP + BEAMS is far smaller than the other labels and cannot be read.",
       "fixes": [
-        "space the floor labels so none overlap and give each the same text size"
+        "one letter height for all the labels"
       ]
     },
     "wear": {
-      "score": 6.5,
-      "reason": "Rust on the drum and the I-beam, a dirty crate; the door and window are clean.",
+      "score": 6.4,
+      "reason": "Hoops are rusty, the crate is dirty and the window has soft brown smears in its corners. The beam is orange rust with round green blots of old paint, like camouflage, and door, ladder and railing are as new (hero.png).",
       "fixes": [
-        "scuffs at the door foot and grime in the window corners"
+        "rust that starts at the beam's edges and ends and leaves the paint in one piece between",
+        "scuffs at the foot of the door",
+        "chipped paint on ladder and railing at hand height"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "FAR LOD2 keeps every item, the hose and the ladder rungs, and the wheel now shows its dished face; the labels go, the spokes become a plain disc and the crate darkens.",
+      "score": 7.5,
+      "reason": "The far parts keep their character now: the chair has its back, the window its bars, the door its six fields, the crate its iron edges and the drum its red. The drum loses its ribs, the wheel its spokes, the crate its braces, and the floor its labels.",
       "fixes": [
-        "the floor labels as one quad each at LOD1 and LOD2",
-        "the crate's near colour at LOD2"
+        "two dark rings on the far drum",
+        "five pale spokes painted on the far wheel"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 62.4k / 20.4k / 3.5k triangles and 10 draws for a catalogue of 15 parts.",
+      "reason": "No QA findings; 62k / 20k / 3.6k triangles. Heavy for fifteen small props on a plinth, and ten draws.",
       "fixes": [
-        "merge static parts into fewer draws"
+        "fewer sides on bolts and chain links that nobody sees at this distance"
       ]
     }
   },
   "renders": {
-    "hero.png": "a4b7277882e7f0aa9c24e27d275caeeb4cc3d39d4e72807425652b489fc0ffff",
-    "sheet.png": "d9eadb51940aee50ad4ad1b44a993c4badb2c7df89c520eccc16b476457d41af",
-    "raking.png": "949ab29d8fe4d07cda508f2592698f6b13448a3167fdb419ae0161640457cb6d",
-    "raking_detail.png": "f63623e689e0ba89a745fc86ac2382ec1285efc4a38c7589e75df2a6cf4cbdaa",
-    "lods.png": "6ab33794197e0f6898e5e35a47ba57e30d19f862479e0e03f11c6c0f4a8ea591",
-    "silhouette.png": "5f77c69f1d89dd770e5af4600bf9a1cad5328a5b9799ea76df8a773c12a1c0dc",
-    "value.png": "6fdbeb3476eb5bda305dedda41824948bf751771a24a3f8024a93e3dcf300078",
-    "detail.png": "fc6dcf09a56065040b0ece9a5bbd296697675a6bcb2fe238af9d19476177781c"
+    "hero.png": "e4b622ae3339c69b5512c42773b5d9c7727f4098b23950ddcc96f6267ec171cb",
+    "sheet.png": "4171fef2e421f62ba4392e8e1858fe1501de704c9aa6a50d6eeb69150a3f8824",
+    "raking.png": "c2f351d778fbd28fba975a16994eb1a1abf9d0abc246b6b125db98ce439ff711",
+    "raking_detail.png": "6657d8c09701c098f88ac93a782da3d2e2cb6b79547a4239099bd1a9afe580d1",
+    "lods.png": "0d14288222da9f3ff25803e429ad114fbe8ab4dc35f8d6232384573206b78a10",
+    "silhouette.png": "09b58fe35e183d8ee965aebb4fb362c44b6e6509a0d90d3b396997cf783095b2",
+    "value.png": "1697ac428103651d6806e18af1cf969dd6395638cec8b6a431afb0d9f935fc64",
+    "detail.png": "8f075ff53d15ec96101b52483c147aa3024c1298724f7d10c0515ea4d4fbee00"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.912
+        "iou": 0.921
       },
       {
         "view": "side",
@@ -78,13 +79,13 @@
       },
       {
         "view": "3/4",
-        "iou": 0.988
+        "iou": 0.991
       }
     ],
     "focal": {
       "peakPart": "door_frame",
       "peak": [
-        108,
+        107,
         142
       ],
       "focalShare": 0,
@@ -96,11 +97,11 @@
         },
         {
           "part": "door_leaf",
-          "share": 0.379
+          "share": 0.377
         },
         {
           "part": "plinth",
-          "share": 0.055
+          "share": 0.054
         }
       ],
       "declared": []

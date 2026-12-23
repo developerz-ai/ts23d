@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ eiffel_tower** in 3D](https://developerz-ai.github.io/ts23d/eiffel_tower/)<br>144k / 19.6k / 792 triangles | [![eiffel_tower beauty render](out/eiffel_tower/hero.png)](out/eiffel_tower/hero.png) | [![eiffel_tower contact sheet](out/eiffel_tower/sheet.png)](out/eiffel_tower/sheet.png) |
+| [**▶ eiffel_tower** in 3D](https://developerz-ai.github.io/ts23d/eiffel_tower/)<br>135k / 21.2k / 952 triangles | [![eiffel_tower beauty render](out/eiffel_tower/hero.png)](out/eiffel_tower/hero.png) | [![eiffel_tower contact sheet](out/eiffel_tower/sheet.png)](out/eiffel_tower/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -74,8 +74,8 @@ width. Ground is x = 269.776. z = 269.776 − x.
 
 ### Structure (plate PL. I "Diagrammes horizontaux")
 - Panels 1–11 (z 0 → 109.1): four separate legs, each a square of 4 arbalétriers (a inner, b/d sides, c outer corner).
-- Panels 12–17 (z 109.1 → 175.6): the inner arbalétriers (a) stop; 8 uprights on the outer ring, (c) at corners, (b)/(d) about 30% in from each corner.
-- Panels 18–29 (z 175.6 → 269.8): 4 corner uprights.
+- Panels 12–17 (z 109.1 → 172.7): the inner arbalétriers (a) stop; 8 uprights on the outer ring, (c) at corners, (b)/(d) about 30% in from each corner at the bottom and running straight to the middle of the face, where each pair meets at the top of panel 17 (Fig. 2).
+- Panels 18–29 (z 172.7 → 269.8): the 4 corner uprights (c) and one in the middle of each face, (b) and (d) back to back (Fig. 5), with a St Andrew's cross to either side (Fig. 2). Tested.
 - Every face of every panel: a horizontal and a St Andrew's cross; each member is itself a lattice girder (two flanges + zig-zag web): https://www.gracesguide.co.uk/Eiffel_Tower ("box section", angle-iron corners).
 
 ### Colour
@@ -114,7 +114,8 @@ Static landmark: no motion. Named parts: `pedestal_0..3` (stone footings), `leg_
 - **Arbalétrier section.** Not published in the sources found; chosen 1.4 m at the ground tapering to
   0.7 m at the top (by eye from the plate at 1:1000).
 - **Arch.** Circle through the inner leg feet (74.24 m) and the keystone (38.90 m): R = 37.16 m,
-  centre 1.74 m above ground.
+  centre 1.74 m above ground. It stands in the belt's plane; its lowest 7 m lean out with the leg onto the
+  leg's inner stone (chosen; tested). The lift tracks start from a stone of their own (chosen).
 - **Floor areas** disagree (official ft² vs fr.wikipedia m²); not used.
 
 ## Wear and LOD notes (2026-11 quality passes)
@@ -132,8 +133,11 @@ Static landmark: no motion. Named parts: `pedestal_0..3` (stone footings), `leg_
   antenna stay opaque (`summit` carries the 2nd/3rd decks, spire, cabin and antenna).
 - Hero: a fixed view from the Champ de Mars looking up (`hero.eye`/`target`), so the legs,
   arches and rusty lower lattice fill the frame.
-- Triangles: 144k / 19.6k / 792. Lattice web bars and LOD1 member bars end inside their chords
+- Every upright goes into the middle of its own stone, 4.6 m wide (`pedestal`; tested): set by the leg's corner at
+  the ground, the leaning posts cut through the stones' edges.
+- Triangles: 135k / 21.3k / 952. Lattice web bars and LOD1 member bars end inside their chords
   and uprights, so they ship without end caps (a third of each bar); the far arch is 7 uncapped
-  bars; the far lattice has one cross per 18 m band, which keeps LOD2 in the building band (800).
+  bars; the far lattice has two rows of crosses to a band of about 18 m, for the same two triangles as one: its
+  bars are 2.2 m at the foot, where one row made them 4.3 m (tested); its stones take 160.
 
-Budget why: a 330 m wrought-iron lattice landmark, not a 20k-triangle house; each of its four legs is ~30k triangles of lattice girders with zig-zag webs at LOD0, and LOD0/LOD1 must draw that open lattice or the tower reads as a solid pylon.
+Budget why: a 330 m wrought-iron lattice landmark, not a 20k-triangle house; each of its four legs is ~27k triangles of lattice girders with zig-zag webs at LOD0, and LOD0/LOD1 must draw that open lattice or the tower reads as a solid pylon.

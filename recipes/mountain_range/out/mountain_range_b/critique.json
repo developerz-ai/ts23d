@@ -1,99 +1,103 @@
 {
   "asset": "mountain_range_b",
   "reviewer": "agent",
-  "overall": 7.2,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "A lone horn, a broken massif and low foothills: a landmark at last, not teeth in a row.",
+      "reason": "A lone pointed horn beside a broad massif with a red cap: the most recognisable of the three tiles (hero.png).",
       "fixes": [
-        "a second, lower horn"
+        "give the horn one broken shoulder so that it is less of a cone"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "670 m of relief, median slope 35 deg, a flat floor with a 32 m river. No photo comparison was made.",
+      "reason": "About 840 m from base to top on 2 km, a wide floor and a meandering river; the horn is as steep and even as a sugar loaf.",
       "fixes": [
-        "compare with a named Dolomites valley in photos"
+        "vary the horn's slope with ledges"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Dolomite cream with red bands, sharp on the cliffs; a little pink all over.",
+      "score": 7.3,
+      "reason": "Cream rock with rust-red beds and caps, meadow and forest separate well. The cut walls no longer look like stacked logs: courses break off and change in thickness. The snow is shaded pale blue (raking_detail.png, hero.png).",
       "fixes": [
-        "greyer weathered faces"
+        "greyer weathered faces between the beds",
+        "whiter snow with blue only in its hollows"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Side valleys, benches and ribs; the horn's sides are plain.",
+      "reason": "Side valleys, spurs and benches are rich, with trees running up the gullies; the horn is plain and the rock carries one net of fine cracks at every scale.",
       "fixes": [
-        "ledges round the horn"
+        "ledges round the horn",
+        "fallen blocks at the feet of the walls"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Erosion reads; almost no snow is left at this snowline, so the season is unclear.",
+      "reason": "Gullies and gravel bars explain the valley. The largest snow patch hangs on a steep wall, where it would slide off, and no scree lies below the cliffs (hero.png).",
       "fixes": [
-        "lower the snowline 60 m or drop the last patch"
+        "snow only in hollows and on ledges",
+        "paler scree cones under the gullies"
       ]
     },
     "lod": {
-      "score": 7.3,
-      "reason": "A closed canopy fills the far valley and leaves the river open; it reads as forest. The red beds are gone: the far massif is one pink-grey.",
+      "score": 6.5,
+      "reason": "Peaks, river and meadow hold, and the woods have clearings now, though as dark mats where LOD1 has single trees. The red caps are only a faint pink, with one pink facet on the right-hand wall that ends in a straight edge (lods.png).",
       "fixes": [
-        "the beds' colour in LOD2's cliffs"
+        "stronger red on the far caps and beds, blended over neighbouring facets",
+        "a lighter green for the far woods"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 136k/38k/3.9k inside the terrain band, one draw.",
+      "reason": "No QA findings at 136,597 / 38,390 / 3,932 triangles for a 2 km tile.",
       "fixes": [
-        "share vertices along the wall contacts at LOD2"
+        "cut the far rock along the red beds instead of across them"
       ]
     }
   },
   "renders": {
-    "hero.png": "15254b4e12396a83da7311b56f5df4dede2a2c6445595ce1d6d7abaab43e771b",
-    "sheet.png": "b62b28d1fe859277f0424c3e587eaae0021d15f45b4bc67ca87906aa2897d78c",
-    "raking.png": "639d19021239d8cb97823466fb59c219ff713ffa1cae96d59cd403a5332f4c5d",
-    "raking_detail.png": "fba4bc66047815f86c875fbf46994857f6791e5a879ffc9fddf498d123169e90",
-    "lods.png": "adb49629e8a96785823dc681c6ea88b833bff1e90405ed1a2f7efef1c31a1b77",
-    "silhouette.png": "b255e86fc938974d12b1633e133520310a72a0536353c72c6d869e2f9852e6f3",
-    "value.png": "a874189bc4678e71c06ba685647272e1f17e91078136fba63888d5f356e5f84b",
-    "detail.png": "e589caeedbfcee185ae196d3c42675a05a53b71ddd11914012d56d481bf44fb4"
+    "hero.png": "8610b9d90c4b439611abd5e1842796ffc6f82d4e2589268f0e10e59c458e35af",
+    "sheet.png": "65f5def5052f5473a2399c3b8073ce3a8810277196d420a04300093c81ea1784",
+    "raking.png": "d9df870b9e3d0cfef3a120ea35f3059131df219c48aaa24028c4ad02d361bf41",
+    "raking_detail.png": "11572c6d3a67ce41240ebe43c63f13e75552e81e883cc49a6f27cb2e8ae8b1fb",
+    "lods.png": "8d00949a2d4ee39dcf3e83262abf552b8ca40916ca0a4e0bc447d4bdd30e6489",
+    "silhouette.png": "84ba7ba919e58dff5abdc3eab3ebca44861b4202b487b394c5f144f3511f5dc1",
+    "value.png": "43d28d1062ef4ba7cf64bd05d9304924a1dbaa1b51ce546eb704e775ff7c8fbd",
+    "detail.png": "106d548db94d22bc61ab33220acc231c763e36889eff45cafc22a81d405996af"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.971
+        "iou": 0.97
       },
       {
         "view": "side",
-        "iou": 0.968
+        "iou": 0.965
       },
       {
         "view": "3/4",
-        "iou": 0.984
+        "iou": 0.985
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
         253,
-        183
+        184
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.931
+          "share": 0.919
         },
         {
           "part": "forest",
-          "share": 0.065
+          "share": 0.077
         },
         {
           "part": "river",
@@ -103,8 +107,8 @@
       "declared": []
     },
     "rest": {
-      "share": 0.302,
-      "spread": 0.815,
+      "share": 0.298,
+      "spread": 0.814,
       "min": 0.25
     },
     "shape": {

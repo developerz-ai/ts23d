@@ -6,8 +6,8 @@
 // Same paint both sides: only `weather(ctx, …)` differs, and its measured coverage lands in the
 // manifest and QA `weather`; the weathered copies also change shape (door hanging open, a sprung
 // crate board and an askew lid board, a dented, leaning drum). Tessellation is set per object and
-// per LOD so flat faces stay cheap, and LOD2 keeps a coarse weathered grid, or (door, block) clean
-// painted colour blocks, so the new / weathered difference survives at distance.
+// per LOD so flat faces stay cheap, and LOD2 keeps a coarse weathered grid, or (door, block) stains
+// that fade out into the paint (stains.ts), so the new / weathered difference survives at distance.
 // Numbers: ./README.md.
 
 import {
@@ -30,6 +30,7 @@ import {
   weightedNormals,
 } from '@developerz.ai/ts23d';
 import { tessellate } from '../_lib/finish/finish.ts';
+import { footStain, run, type Wall, wallOf } from '../_lib/finish/stains.ts';
 import { projectStripUV } from '../_lib/terrain/strip-inset.ts';
 import { ENAMEL } from './enamel.ts';
 
@@ -58,13 +59,13 @@ interface Obj {
   readonly under: Vec3;
   readonly effects: WeatherEffects;
   readonly seed: number;
-  /** Longest edge after tessellation per LOD (m): fine where streaks run, coarse on flat faces. */
+  /** How far apart the vertices lie per LOD (m): close where streaks run, wide on flat faces. */
   readonly resolution: Triple;
   /** What the years did to the shape, applied to the weathered copy after its paint: a door
    *  dropped open on a worn hinge, a dented drum settled onto its crushed chime. */
   readonly settle?: (m: Readonly<Record<string, Mesh>>) => Record<string, Mesh>;
-  /** LOD2 weathered copy painted as clean colour blocks (no per-vertex weathering on a coarse
-   *  grid, which reads as hard triangles at distance). */
+  /** LOD2 weathered copy with its stains laid on (no per-vertex weathering on a coarse grid, which
+   *  reads as hard triangles at distance). */
   readonly far?: Readonly<Record<string, Mesh>>;
   /** A second, coarser weathering pass for surrounding structure (the door frame). */
   readonly rest?: {
@@ -74,32 +75,37 @@ interface Obj {
   };
 }
 
+/** How high the bottom rail's rust climbs across the door, of its highest. */
+const RAIL_RUST = [0.95, 0.7, 1, 0.55, 0.85, 0.6, 1] as const;
+
 /** Hinge heights on the door leaf (m, bottom of each hinge plate). */
 const HINGE_Z = [0.25, 1.0, 1.75] as const;
 
 /**
- * The far door's rust blocks, `decal(y, z, w, h, colour)` each: a dark strip on the bottom rail
- * (0–7 cm), the rust band over it (7–22 cm), and a run under each hinge down from it to 42 cm
- * below or to the band, whichever is higher. They never overlap and never leave the leaf.
+ * Where the far door rusts, `stain(y, z, w, h)` each: along the bottom rail up to 24 cm at most, and a
+ * run under each hinge down from it to 60 cm below or to the band, whichever is higher. They never
+ * overlap and never leave the leaf.
  */
-export function farRust<T>(decal: (y: number, z: number, w: number, h: number, c: Vec3) => T): T[] {
-  const [dark, band] = [0.07, 0.22];
+export function farRust<T>(stain: (y: number, z: number, w: number, h: number) => T): T[] {
+  const band = 0.24;
   const runs = HINGE_Z.flatMap((z) => {
-    const z0 = Math.max(band, z - 0.42);
-    return z - z0 > 0.005 ? [decal(-0.39, z0, 0.07, z - z0, RUST_FAR)] : [];
+    const z0 = Math.max(band, z - 0.6);
+    return z - z0 > 0.005 ? [stain(-0.39, z0, 0.12, z - z0)] : [];
   });
-  return [decal(0, 0, 0.91, dark, RUST_DARK), decal(0, dark, 0.91, band - dark, RUST_FAR), ...runs];
+  return [stain(0, 0, 0.91, band), ...runs];
 }
 
 /** Steel door 0.91 × 2.03 m (36 × 80 in) in a 0.1 m frame, three hinges with two bolts each. */
 function door(lod: number, aged: boolean): Obj {
-  const leaf = box({ size: [0.045, 0.91, 2.03], at: [0, 0, 0], color: DOOR_PAINT, strip: 'iron' });
+  // On enamel, which has no marks of its own: `iron`, one band over two metres, drew the notches of its
+  // plates out into pleats like a curtain's.
+  const leaf = box({ size: [0.045, 0.91, 2.03], at: [0, 0, 0], color: DOOR_PAINT, strip: ENAMEL });
   const jamb = (y: number): Mesh =>
-    box({ size: [0.12, 0.08, 2.11], at: [0, y, 0], color: STEEL, strip: 'iron' });
+    box({ size: [0.12, 0.08, 2.11], at: [0, y, 0], color: STEEL, strip: ENAMEL });
   const frame = merge([
     jamb(-0.495),
     jamb(0.495),
-    box({ size: [0.12, 1.07, 0.08], at: [0, 0, 2.03], color: STEEL, strip: 'iron' }),
+    box({ size: [0.12, 1.07, 0.08], at: [0, 0, 2.03], color: STEEL, strip: ENAMEL }),
   ]);
   const fasteners: { at: Vec3; radius: number }[] = [];
   const hinges: Mesh[] = [];
@@ -126,19 +132,20 @@ function door(lod: number, aged: boolean): Obj {
   const pivot: Vec3 = [0.0225, -0.455, 0];
   const swing = (m: Mesh): Mesh =>
     place(place(m, { at: [-pivot[0], -pivot[1], 0] }), { yaw: -0.42, at: pivot });
-  // Far: the same story as flat blocks: a rust band along the bottom rail and a run under each
-  // hinge, 1 mm proud of the front face. The blocks tile the face without overlapping (one plane,
-  // so an overlap would z-fight): the dark rail strip, the band above it, each run from the band
-  // (or 42 cm under its hinge, if higher) up to the hinge.
-  const decal = (y: number, z: number, w: number, h: number, color: Vec3): Mesh =>
-    box({
-      size: [0.001, w, h],
-      at: [0.0228, y, z],
-      color,
-      strip: 'iron',
-      omit: ['back', 'left', 'right', 'top', 'bottom'],
-    });
-  const farLeaf = merge([leaf, ...farRust(decal)]);
+  // Far: the same story in a few triangles, 1 mm proud of the front face: rust eating up from the
+  // bottom rail and a run under each hinge. They lie in one plane, so an overlap would z-fight.
+  const front = wallOf({ x: 0.0233, side: 1, w: 0.91, h: 2.03 }, ENAMEL, DOOR_PAINT);
+  const rust = (y: number, z: number, w: number, h: number): Mesh =>
+    z === 0
+      ? footStain(
+          front,
+          w,
+          RAIL_RUST.map((k) => k * h),
+          RUST_DARK,
+          RUST_FAR,
+        )
+      : run(front, { along: y, up: z + h, w, len: h }, RUST_FAR);
+  const farLeaf = merge([leaf, ...farRust(rust)]);
   return {
     meshes: { leaf, hinges: merge(hinges), handle },
     ...(aged
@@ -151,8 +158,9 @@ function door(lod: number, aged: boolean): Obj {
     touched: ['handle'],
     under: hex('#8d8c88'),
     seed: 11,
-    // The leaf carries the streaks, so it is tessellated finer than the frame.
-    resolution: [0.1, 0.25, 0.5],
+    // The leaf carries the streaks, so it is tessellated finer than the frame; at LOD1 too, or no vertex lies
+    // under a hinge and the rust is gone until LOD2 draws it.
+    resolution: [0.05, 0.1, 0.5],
     rest: {
       meshes: { frame },
       resolution: [0.3, 0.5, 0.9],
@@ -254,7 +262,7 @@ function crate(lod: number, aged: boolean): Obj {
     fasteners: [],
     under: hex('#c9a273'),
     seed: 23,
-    resolution: [0.15, 0.35, 0.85],
+    resolution: [0.09, 0.25, 0.85],
     effects: {
       bleach: {
         where: 'up-facing | side-facing',
@@ -271,6 +279,9 @@ function crate(lod: number, aged: boolean): Obj {
     },
   };
 }
+
+/** Heights of the damp round the far block's foot, across a side: highest at its corners. */
+const DAMP_TOPS = [0.25, 0.16, 0.1, 0.13, 0.24] as const;
 
 /** Precast concrete block 0.8 × 0.6 × 0.6 m with two cast-in lifting anchors on its face. */
 function block(lod: number, aged: boolean): Obj {
@@ -298,25 +309,28 @@ function block(lod: number, aged: boolean): Obj {
               axis: 'y',
             }),
           );
-  // Far: rust bled from each anchor and the green-brown damp band round the foot as flat blocks
-  // 1 mm proud (LOD2 of the weathered block only).
-  const flat = (size: Vec3, at: Vec3, keep: 'front' | 'back' | 'left' | 'right', color: Vec3) =>
-    box({
-      size,
-      at,
-      color,
-      strip: 'concrete',
-      omit: (['front', 'back', 'left', 'right', 'top', 'bottom'] as const).filter(
-        (f) => f !== keep,
-      ),
-    });
+  // Far: rust bled from each anchor and the green damp climbing from the foot, 1 mm proud and inside the
+  // body's bevel (LOD2 of the weathered block only).
+  const face = (x: number, side: 1 | -1, w: number, turned: boolean) =>
+    wallOf({ x, side, w, h: 0.6, turned }, 'concrete', CONCRETE);
+  const corner = ([sx, sy]: readonly [1 | -1, 1 | -1]): Wall => {
+    const n: Vec3 = [sx * Math.SQRT1_2, sy * Math.SQRT1_2, 0];
+    const [x, y] = [sx * 0.2925 + n[0] * 0.001, sy * 0.3925 + n[1] * 0.001];
+    return { ...face(0, 1, 0.8, false), n, at: (a, z) => [x - n[1] * a, y + n[0] * a, z] };
+  };
   const farBlock = merge([
     body,
-    ...[-0.22, 0.22].map((y) => flat([0.001, 0.06, 0.34], [0.3005, y, 0.14], 'front', RUST_FAR)),
-    flat([0.001, 0.8, 0.12], [0.3005, 0, 0], 'front', DAMP),
-    flat([0.001, 0.8, 0.12], [-0.3005, 0, 0], 'back', DAMP),
-    flat([0.6, 0.001, 0.12], [0, 0.4005, 0], 'left', DAMP),
-    flat([0.6, 0.001, 0.12], [0, -0.4005, 0], 'right', DAMP),
+    ...[-0.22, 0.22].map((along) =>
+      run(face(0.301, 1, 0.8, false), { along, up: 0.48, w: 0.12, len: 0.22 }, RUST_FAR),
+    ),
+    ...([1, -1] as const).flatMap((side) => [
+      footStain(face(0.301, side, 0.8, false), 0.77, DAMP_TOPS, DAMP, DAMP),
+      footStain(face(0.401, side, 0.6, true), 0.57, DAMP_TOPS, DAMP, DAMP),
+      // The bevelled corners between the sides, which stood clean between two green ones.
+      ...([1, -1] as const).map((end) =>
+        footStain(corner([side, end]), 0.024, [DAMP_TOPS[0], DAMP_TOPS[0]], DAMP, DAMP),
+      ),
+    ]),
   ]);
   return {
     meshes: { block: body, anchors: merge(anchors) },
@@ -324,7 +338,7 @@ function block(lod: number, aged: boolean): Obj {
     fasteners,
     under: hex('#c4bfb4'),
     seed: 37,
-    resolution: [0.1, 0.25, 0.4],
+    resolution: [0.05, 0.11, 0.4],
     effects: {
       rust: { where: 'below-fasteners | fasteners', amount: 0.6, streaks: true, streakLength: 0.4 },
       chips: { where: 'convex-edges', amount: 0.3 },
@@ -518,6 +532,8 @@ function pair(
           seed: old.seed,
           age: 0.8,
           resolution: old.resolution,
+          // An even grid: halved edges leave diagonals of every length, and rust climbs them like rungs.
+          tessellation: 'exact',
           fasteners: old.fasteners,
           ...(old.touched ? { touched: old.touched } : {}),
           under: old.under,
@@ -530,6 +546,7 @@ function pair(
         seed: old.seed + 1,
         age: 0.8,
         resolution: old.rest.resolution,
+        tessellation: 'exact',
         under: old.under,
         effects: old.rest.effects,
       })

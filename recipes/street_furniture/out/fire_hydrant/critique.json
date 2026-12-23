@@ -1,107 +1,107 @@
 {
   "asset": "fire_hydrant",
   "reviewer": "agent",
-  "overall": 6.8,
+  "overall": 7.1,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Wide-brimmed ribbed bonnet, fluted barrel, two unequal outlets and pentagon nuts read in black as the A.P. Smith pattern.",
+      "reason": "A ribbed bonnet with a wide brim, a fluted barrel and two unequal outlets with nuts: a New York hydrant. The far outline keeps 0.92 or more.",
       "fixes": [
-        "raise the brim's lower lip so its shadow line is crisper"
+        "a crisper lower lip on the brim"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Height and both outlet widths match a measured NYC hydrant; barrel, brim and ring diameters are scaled from the maker's elevation.",
+      "reason": "Bonnet, barrel and outlets fit the measured hydrant, and at 0.8 m it stands right beside bench and bin.",
       "fixes": [
-        "check the diameters against drawing 43250-Z if it can be had"
+        "check brim and barrel width against the maker's drawing"
       ]
     },
     "materials": {
       "score": 6.5,
-      "reason": "Bright aluminium paint against black enamel is right, and the stencil dips into the flutes; the caps are glossier than painted iron outdoors and the black is even.",
+      "reason": "Bright aluminium paint, black enamel, rust and bare nuts separate clearly. The caps shine like wet plastic, and the black shows no casting grain.",
       "fixes": [
-        "roughen the caps' enamel",
-        "casting grain on the caps"
+        "rougher enamel with casting grain on the caps"
       ]
     },
     "detail": {
       "score": 6.5,
-      "reason": "Cap lobes, chains, neck steps and coupling lugs are there; in the close-up the hose cap shows its facets, there are no cast letters and the coupling lugs are lumpy.",
+      "reason": "Lobed caps, chains with links, neck steps and the painted 8 are there. The hose cap shows its facets, the 8 has corners, the lug on the foot is a shapeless lump, and there are no foundry letters.",
       "fixes": [
         "six more segments on the hose cap",
-        "raised foundry letters on the barrel",
-        "cleaner coupling lugs"
+        "a rounder 8",
+        "raised letters on the barrel"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Rust tint on the coupling ring and some dust; no chipped paint on the nuts, which a wrench always bares.",
+      "score": 7,
+      "reason": "Rust runs from both caps down the barrel to the foot, and wrenches have bared the nuts: one believes years on a corner. The barrel's rear is still clean and black.",
       "fixes": [
-        "bare worn iron on the pentagon nuts",
-        "rust runs under the caps"
+        "chipped paint on the brim",
+        "a little rust round the foot at the rear"
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "LOD2 keeps bonnet, barrel, both outlets and the white 8 at 289 triangles; the outlets look like bottles and the ribs go smooth.",
+      "score": 6.9,
+      "reason": "Bonnet, 8, outlets and pale nuts stay, and the rust on barrel and foot carries through to LOD2 now. The bonnet loses its ribs at LOD1 already, the small outlet becomes a bottle, and the far foot is one even brown (lods.png).",
       "fixes": [
+        "the bonnet's ribs as light and dark stripes at LOD1",
         "one more ring in each far outlet"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 4,907 / 859 / 289, one draw.",
+      "reason": "No QA findings; 4,907 / 859 / 295 triangles in one draw.",
       "fixes": [
         "move triangles from the hidden chain eye to the hose cap"
       ]
     }
   },
   "renders": {
-    "hero.png": "bf15fef396466e7102930f3896b558a3e7cd0947917ffe8d4a9d01819f40f04a",
-    "sheet.png": "51eb79f17d111e495f2d03b4e76bbe7b0d5c77933551fe6196c1c4e8f5dc864c",
-    "raking.png": "f74d7763389af6c3ae88aeacd657872418c4ac71d099e53d6bd7d088d6e9853a",
-    "raking_detail.png": "454738d204d943555e267b8b13c46f68e77e4e8aecba5207bd4be52d84376cae",
-    "lods.png": "152abd660a20823896ffb26d56f7d19273ef04b01a4d4a59db5de70e148ef54f",
-    "silhouette.png": "f459dc4e2d2c0afbc0af4bb6e02ea4d87364ab79b00623afa0de6e8f76fe1c78",
-    "value.png": "34fbc9dc017e322c7b5507d324eb84fd323cc631ff894e8477251103a41c623a",
-    "detail.png": "b56b78885b16ed934226ea356d993a7a5d3bc0a37c95901e7a0eec67e0c9c87c"
+    "hero.png": "4737042fcd240f97b1b3b8a87c236004da2e1b2050d0776430ee714f19765184",
+    "sheet.png": "15ac14cb824e5564dd35e52f91f7817debaf914f23e8b154548289201069a15f",
+    "raking.png": "565a41f0dc8caac442a8a08ef4be65fea6cfc13f5637fc2b8395f059168689c9",
+    "raking_detail.png": "ff11249184865e83f9b1c510f3dd8e28f329fe5bf3b6bccf1de2aa8f4535f926",
+    "lods.png": "8a1a3c720c4f1934c2f45eb45468f96d778f880045ab18d0ae878b1b97e7dff9",
+    "silhouette.png": "7354b0a555643cb67e9532304f210394fa0377fff5f9a890c0fea61013964c84",
+    "value.png": "8f89a390b4eb51037c2fc3561342f519e03c7018e9ed46c38ca58bc9e7a2a9aa",
+    "detail.png": "e5bef50133c5c3f584ac9d6638f644b347148649da6c34503e9dfefdb3b48d1e"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.928
+        "iou": 0.932
       },
       {
         "view": "side",
-        "iou": 0.92
+        "iou": 0.925
       },
       {
         "view": "3/4",
-        "iou": 0.938
+        "iou": 0.953
       }
     ],
     "focal": {
       "peakPart": "main_size",
       "peak": [
-        396,
-        322
+        394,
+        321
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "main_size",
-          "share": 0.493
+          "share": 0.497
         },
         {
           "part": "barrel",
-          "share": 0.41
+          "share": 0.403
         },
         {
           "part": "bonnet",
-          "share": 0.096
+          "share": 0.099
         }
       ],
       "declared": []

@@ -51,6 +51,7 @@ export const GOBLIN_BUST: BustRecipe = {
   plinth: { radius: 0.1, color: C.plinth },
   cells: { head: [0.006, 0.0116, 0.0207], bust: [0.01, 0.0135, 0.026] },
   pores: true,
+  dryLips: true,
   finish: 'skin',
   // The parts split at the neck seam, bent up over the shoulders: the shoulder cloth above the
   // tilted seam (D61) belongs to `bust`, so `head` stays a neck-wide piece seated on it.
@@ -77,7 +78,7 @@ export function buildGoblin(ctx: BuildContext): void {
   buildDraped(ctx, GOBLIN_BUST, {
     outfit: GOBLIN_OUTFIT,
     body: bodyEdits,
-    farEars: () => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35)),
+    farEars: (lod) => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35), lod),
   });
   browPart(ctx, GOBLIN_BUST, SK, C.hairRoot, { thick: 0.005, long: 0.012, count: 190 });
   // Far LOD: the crown wisps and ear tufts stay as a handful of wide cards.

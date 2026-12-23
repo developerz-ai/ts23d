@@ -85,6 +85,7 @@ export const HUMAN_BUST: BustRecipe = {
   // Sun freckles over the bridge and cheekbones above the beard (D520).
   complexion: { freckles: 0.35 },
   pores: true,
+  dryLips: true,
   finish: 'skin',
   body: () => bodyEdits(),
   features: (stage, skin, lod) => [

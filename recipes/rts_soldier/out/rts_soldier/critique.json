@@ -1,70 +1,71 @@
 {
   "asset": "rts_soldier",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 7.0,
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Crest, laminated shoulders, pack with antenna and slanting carbine name the trooper from every side.",
+      "reason": "Crest, stepped shoulder plates, pack with its antenna and the slanting carbine name the trooper from every side (sheet.png).",
       "fixes": [
-        "keep one pouch at LOD2"
+        "keep one belt pouch and the muzzle cap at LOD2"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Seven heads on real bone lengths and both hands on the weapon; the neck is long under the helmet and the legs are thin for the load above them.",
+      "reason": "Seven heads tall with both hands on the weapon. The bare neck is long under the helmet, and thin lower legs carry a heavy upper body (raking_detail.png, sheet.png SIDE).",
       "fixes": [
-        "lower the helmet 1 cm",
-        "more calf under the greaves"
+        "lower the helmet by 1 to 2 cm or raise the collar",
+        "4 to 6 mm more calf behind the greaves"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Bone plates over a dark jacket, leather, gunmetal and team red separate at the size it is seen, and the shoulder domes take one clean highlight (hero.png); the ceramic is one even tone per plate.",
+      "reason": "Bone plates, olive cloth, leather, gunmetal and glossy team red are told apart at the size they are seen. Each bone plate is one even tone without grain or edge light (hero.png).",
       "fixes": [
-        "a slight value step between lames"
+        "paler edges and a darker inner rim on every bone plate"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Creased sleeves, rounded elbow cops, tucked lames and a mouth in the visor's shade; the creases are shallow at hero size, the belly lames are broad and the pack is a box.",
+      "score": 6.5,
+      "reason": "The pack is still a box with four slats, and the helmet's seam is a dark line that starts and stops at once (raking_detail.png). Rivets and a rolled neck rim give the helmet a build now, and stacked plates, rolled sleeves, straps and a visor hold up at a glance.",
       "fixes": [
-        "a deeper crease at the elbow",
-        "panel seams on the pack"
+        "a lid seam, buckles and a side pocket on the pack",
+        "run the helmet's seam from rim to crest"
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Mud to the shins and a chipped pack flap; the plates themselves are hardly marked and the chips on the flap are large torn patches.",
+      "score": 6.5,
+      "reason": "One flat, tan triangle on the red shoulder still looks cut out of paper (raking_detail.png). Small chips along the edges of the shoulders and the pack's lid have taken the place of the other big ones, and knees and shins have dents.",
       "fixes": [
-        "scuffs along the knee keel and the cuffs",
-        "smaller chips on the flap"
+        "break the last big chip into four or five small ones",
+        "scuffs on helmet brim and breastplate"
       ]
     },
     "lod": {
       "score": 7,
-      "reason": "LOD2 keeps crest, red shoulders, breastplate, pale shins, the olive jacket behind the plates and the pale gorget over it in 380 triangles; the face is a bare wedge and the carbine a plank.",
+      "reason": "The far carbine is a plank and the chips are gone; LOD1 drops the seam and the rivets of the helmet and holds otherwise (lods.png). Crest, red shoulders, breastplate, pale shins and the yellow lights stay at 380 triangles, and the far face is close to the near tone now.",
       "fixes": [
-        "shade the far face under the visor"
+        "a magazine and a stock on the far carbine",
+        "one bright chip on each far shoulder as vertex colour"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS at 9.0k / 2.8k / 380, two proven grips.",
+      "reason": "No QA findings at 9,621 / 2,840 / 380 triangles; the smooth ribbed gloves take many while the pack stays plain.",
       "fixes": [
-        "trim the LOD0 cooling rings"
+        "move triangles from the glove fingers to the pack"
       ]
     }
   },
   "renders": {
-    "hero.png": "e50c754d15d98ca0c07b3d547f50087e37d1159c0321dcdf86e5653ff52f33e4",
-    "sheet.png": "3188cc124a56194dc2c2dc50ff8da36eab03d8260d3590d12eb4dc7e811c19f9",
-    "raking.png": "b95ce349b9db73b5b79f5c1c71560ffa0719dc217129c72d350c2c080cf2237b",
-    "raking_detail.png": "a0c0a0747bf11fef60f6c874e8d36b4b40e5aa956017cdcb3e39265455d31e92",
-    "lods.png": "cdb786b2e31ac7d01b20425d68453ac064e54071ade907b07785df4715b640e9",
+    "hero.png": "e2535c17eaafc39df59f8fbfdfdc32800f4e1ca3929dcc05042b025a42a27696",
+    "sheet.png": "1bf045c0a34b573578d7eebd5eb0a2a99ccc70fe0da1a175f1e6dec47485a3c1",
+    "raking.png": "410f82acb36149c81f7a30527928d30fe9d1582e1b04d1fe1bd3c38b2f137130",
+    "raking_detail.png": "f3f2e11cd3ab48d284f271aab68dbc9e1b2bf1a43f6d4c83571b93842e123c82",
+    "lods.png": "34c1beff2e41a66075daaee611db1fa96fd18d0b7c68dafe56113230b7388add",
     "silhouette.png": "ea50377fc38dd026d3ea9e5638ebc090102b5db6cd30e0fde058c41d656801d0",
-    "value.png": "8169fd86052dd9775ddf7737166c2d7e6986f0f3e5a31f917227750aea386b17",
-    "detail.png": "f3205236838c15fbaedd336293c1386b0d9d8b20cfc28747bc5684e681a54fc8"
+    "value.png": "4731d37a963b1e4fb258075102e02fab661314a4d06923ee8d933747895d8521",
+    "detail.png": "f14c35705371c34c820a0a339d6f1d1c5a44b6a57de7fe1c208d8dc83c5a2e9b"
   },
   "metrics": {
     "silhouette": [
@@ -84,23 +85,23 @@
     "focal": {
       "peakPart": "visor_frame",
       "peak": [
-        397,
-        89
+        398,
+        90
       ],
-      "focalShare": 0.566,
+      "focalShare": 0.571,
       "focalArea": 0.113,
       "top": [
         {
           "part": "visor_frame",
-          "share": 0.2
+          "share": 0.186
         },
         {
           "part": "helmet_trim",
-          "share": 0.166
+          "share": 0.185
         },
         {
           "part": "rifle",
-          "share": 0.151
+          "share": 0.15
         }
       ],
       "declared": [
@@ -110,24 +111,24 @@
       ]
     },
     "rest": {
-      "share": 0.223,
-      "spread": 0.58,
+      "share": 0.215,
+      "spread": 0.578,
       "min": 0.2
     },
     "grounded": {
-      "rise": 0.173,
+      "rise": 0.179,
       "bands": [
-        0.246,
-        0.287,
-        0.261,
-        0.301,
-        0.412
+        0.248,
+        0.282,
+        0.258,
+        0.303,
+        0.416
       ]
     },
     "shape": {
       "acuteShare": 0.164,
-      "straightShare": 0.535,
-      "taper": 0.09,
+      "straightShare": 0.533,
+      "taper": 0.088,
       "shape": "stable",
       "declared": "stable"
     }

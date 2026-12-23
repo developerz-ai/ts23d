@@ -22,7 +22,7 @@
   },
   "triangles": [
     41105,
-    11678,
+    11290,
     2791
   ],
   "drawCalls": [
@@ -58,7 +58,7 @@
     {
       "label": "eye spacing (pupil to pupil)",
       "spec": 0.058988,
-      "measured": 0.057959,
+      "measured": 0.057971,
       "source": "base IPD 61.6 mm (MakeHuman hm08) × race eye spacing × head scale"
     }
   ],

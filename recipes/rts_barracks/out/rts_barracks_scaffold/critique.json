@@ -5,63 +5,65 @@
   "scores": {
     "silhouette": {
       "score": 8,
-      "reason": "Half-height walls inside a pole scaffold with a hoist, ladder and banner: a building site at once.",
+      "reason": "Half-height walls inside a pole scaffold with hoist, ladder and banner: a building site at once.",
       "fixes": [
         "a taller hoist"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Decks at 3.2 m, 2 m bays and a ladder a man can climb.",
+      "reason": "Decks, bays and ladder fit a man, and the walls stop where the finished hall's windows begin.",
       "fixes": [
         "guard rails at waist height on the side deck"
       ]
     },
     "materials": {
       "score": 7,
-      "reason": "Weathered poles, fresh pine, hemp and pale stone stand on a worn sheet of earth, dark by the wall and pale at a crumbling rim (hero.png); pilasters show a stretched rusty stain.",
+      "reason": "Weathered poles, fresh pine boards, hemp lashings and pale stone separate on the worn earth. The pilasters carry a smeared rusty stain from top to bottom (raking_detail.png).",
       "fixes": [
-        "re-project the pilasters' strip"
+        "map the pilasters at the true scale of the strip"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Decks of separate boards with lashings, braces and putlogs; the hoist rope ends in a plain peg.",
+      "reason": "Decks of separate boards, lashings, braces and a ladder hold up close. The hoist's rope ends in a plain peg, and the cloth on the scaffold is a flat sheet with a straight stick across it (raking_detail.png).",
       "fixes": [
-        "a pulley wheel and toe boards"
+        "a pulley wheel and a hook on the hoist",
+        "folds and ties on the cloth"
       ]
     },
     "wear": {
       "score": 6.5,
-      "reason": "Mortar runs, mud on the pole feet and a trodden yard; the boards are all equally clean.",
+      "reason": "Mortar runs, mud on the feet of the poles and a trodden yard. The boards are all equally clean.",
       "fixes": [
-        "one older grey board in five"
+        "one older, grey board in five, with mortar spots"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps poles, decks, walls, tarp, banner and rim; ladder, braces and rails vanish.",
+      "score": 6.8,
+      "reason": "The stone courses of walls and towers and the rungs of the ladder go at LOD1, and the rusty piers turn grey; at LOD2 ladder, braces and rails vanish (lods.png). Poles, decks, walls, cloth, banner, steps and rim hold.",
       "fixes": [
-        "one far rail"
+        "stone courses as lines in the vertex colours at LOD1",
+        "one far rail and the ladder as a flat strip"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 17.5k / 3.1k / 630, inside the building band.",
+      "reason": "No QA findings at 17,485 / 3,102 / 646 triangles, inside the band for a building.",
       "fixes": [
-        "wall blocks behind the scaffold could be plainer"
+        "plainer wall blocks behind the scaffold"
       ]
     }
   },
   "renders": {
-    "hero.png": "672d44705d05e91afee6f15daea0f1c600325b1da1215a9a20fd400fe57bc652",
-    "sheet.png": "b6af16ef3c800a4d843f2f2585c63f4d37ef63240e0076896db6674e2432b0a9",
-    "raking.png": "3582ca83f58a92bfb5921d2ccf8e56ea70ecf05c19f6b24b5565345f09844457",
-    "raking_detail.png": "ea6fa5bc1ca787e2c3c45ef40526837ea6331c098f5ad27565fd6f0392d21f31",
-    "lods.png": "439a40e564ba6b1f7a59f1ed3f0f835514f61af58fab9ae4594f66298080f0b0",
+    "hero.png": "1f6df7f56b6e551b88e1f9438665104b0cc993942067dc5933a32339b72d5c32",
+    "sheet.png": "f42ac69f05fa78f62560dcb8a3dc1cfd93f09a4a17368e7e2287aaf48e5b4ca4",
+    "raking.png": "9c74dd742f7d9086805b4d16817d1a724436c4d80e43ddf8cf80679705a2c7bd",
+    "raking_detail.png": "98c88a648b28c44fb6824847915ff75ef87752b4c6c89bd2b0cb51584c5311e3",
+    "lods.png": "083a474966d27d5171ed8ec17acad8e59179930c72eb23a6e9f55858dc79e4ba",
     "silhouette.png": "e71811c847850e92dfc166608c7c18d70f5330068f5a642ae95a3db8a77661e8",
-    "value.png": "cca1ae429b04488e7c362afcdddee7bf3ea05c0c91b5f293abf99cb151e3f5a1",
-    "detail.png": "b4f1efb73c847953475ea6fd0d6a04ed4408378f37f37635d4a04a0e643301c4"
+    "value.png": "76cceea1d493daf1ed264bf777e34bf55c59c4914f3c652c11426fffecc4525d",
+    "detail.png": "66c6515063a9c17ebc004581a0396a8bd70dd4bc10efc236a7042e4b9b6fbb29"
   },
   "metrics": {
     "silhouette": [
@@ -71,7 +73,7 @@
       },
       {
         "view": "side",
-        "iou": 0.852
+        "iou": 0.854
       },
       {
         "view": "3/4",
@@ -89,15 +91,15 @@
       "top": [
         {
           "part": "scaffold_decks",
-          "share": 0.337
+          "share": 0.335
         },
         {
           "part": "apron",
-          "share": 0.212
+          "share": 0.202
         },
         {
           "part": "scaffold",
-          "share": 0.178
+          "share": 0.182
         }
       ],
       "declared": []

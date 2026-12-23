@@ -5,102 +5,109 @@
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Round barrel with bulge, hoops and a chime lip, a braced crate and a block pallet read clearly.",
+      "reason": "A bulging cask with its rim, a braced crate and a pallet with open fork slots: three things, each known by its outline. The load sits square to the pallet on every side (sheet.png, TOP).",
       "fixes": [
-        "a slight lean or offset on the crate lid so the stack is less boxy"
+        "turn the crate a few degrees on the pallet"
       ]
     },
     "proportions": {
       "score": 7.5,
-      "reason": "Crate and pallet at EUR scale with a small 0.8 m cask that fits beside the crate.",
+      "reason": "Pallet, crate and cask fit each other on the 10 cm grid; the cask stands higher than the crate and overhangs no edge.",
       "fixes": [
-        "check the pallet board spacing against an EUR pallet photo"
+        "check the gaps between the deck boards against a EUR pallet"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "The cask is built of staves now: grain runs up each one, each its own tone, no board ends across them (hero.png, sheet SIDE). The crate battens and the pallet still wear the library floor strip, whose board ends show as short dark dashes in raking_detail.png.",
+      "score": 7.3,
+      "reason": "Pallet, frame and braces have a clear grain along each piece now, and the greyed pallet stands off from the yellow crate (raking_detail.png). The yellow boards of the crate are still smooth as clay up close.",
       "fixes": [
-        "full-length boards on the crate battens and the pallet too",
-        "a faint gloss on the oil spills so they read wet"
+        "the same fine grain on the crate's yellow boards",
+        "end grain on the ends of the pallet's blocks"
       ]
     },
     "detail": {
       "score": 7,
-      "reason": "Stave seams, bung, riveted hoops, crate slats, corner nails, a clean FRAGILE stencil, pallet blocks and nail heads hold in hero.png.",
+      "reason": "Nails sit in the deck boards, braces meet the batten, and hoop rivets, bung, sunken head, bolts and stencil hold up close (hero.png).",
       "fixes": [
-        "chamfered board edges on the pallet deck",
-        "a croze groove at the barrel chime"
+        "nails where the braces cross the crate's boards",
+        "a few chipped ends on the deck boards"
       ]
     },
     "wear": {
       "score": 7,
-      "reason": "Rusty hoops and a grime gradient at the crate base; the deck spills are opaque with crisp edges, like decals.",
+      "reason": "The oil has soaked into the grain with a soft rim, damp climbs the lower boards of the crate, the pallet is weathered grey, and rust and wine mark the cask: each has its cause (hero.png, sheet.png TOP).",
       "fixes": [
-        "feather the spill edges and soak them into the board grain"
+        "scuffs from the forks at the pallet's slots"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "LOD2 keeps the dark crate frame and a 12-sided cask with stave tones; the crate panels are lighter than near.",
+      "score": 6.7,
+      "reason": "Frame, brace, staves and hoops stay, and at LOD1 the oil stain and a faint bar for the word FRAGILE are kept now. At LOD2 the deck is one plain sheet without oil, and the cask has a closed top and two hoops less (lods.png).",
       "fixes": [
-        "darken the LOD2 crate panels toward the LOD0 average"
+        "the gaps of the deck and the oil as dark patches at LOD2",
+        "all four hoops as painted bands"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS, 4.8k / 1.45k / 296 triangles, one draw; LOD2 is at its ceiling of 300.",
+      "reason": "No QA findings at 4,986 / 1,500 / 300 triangles, most of them on hoops, frame and boards.",
       "fixes": [
-        "free a few LOD2 triangles in the pallet blocks"
+        "leave out the crate's covered floor"
       ]
     }
   },
   "renders": {
-    "hero.png": "304ede161fee7c24627e8bb4ee6370528603b123adb9413fe18361978e33620a",
-    "sheet.png": "1ffed8b02fdbc8c1161907388303218f584644f3e03940033377e8abd44131ef"
+    "hero.png": "d0cda6c089c17995862631943481390fa848494aeca87197f3c2cf302ba9ce10",
+    "sheet.png": "24024e219696cedbbe07359c22f546da9b56785efb09147f7bb4b3fb9ee4e46e",
+    "raking.png": "b41e35935720df777716314ee6c5981b6fce05d221dd6246469ab3976e85b24b",
+    "raking_detail.png": "1ea62dabaf989f4a836109936d26e159870b090e8d657532c5a4ea1d6e466dca",
+    "lods.png": "3067acc10e7086b2faf006b5b18ac52aabd9980cdc5119ee874e4100c92809e1",
+    "silhouette.png": "c337e6fb7a2d5c15e4ef2018e60c1d35ef26718d4c8672f45eb0a7fbfe9bcf53",
+    "value.png": "81ad312ee6766e672a77be12502bcb56f02c8a2b0c90b20449f0334c014f1147",
+    "detail.png": "216718caae3d9c0981fd8fa3bdf607f2638f3e6d2ce0de4c9c34b12d670a2b26"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.989
+        "iou": 0.991
       },
       {
         "view": "side",
-        "iou": 0.984
+        "iou": 0.981
       },
       {
         "view": "3/4",
-        "iou": 0.984
+        "iou": 0.989
       }
     ],
     "focal": {
       "peakPart": "crate",
       "peak": [
-        332,
-        93
+        312,
+        94
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "crate",
-          "share": 0.648
+          "share": 0.667
         },
         {
           "part": "pallet",
-          "share": 0.328
+          "share": 0.271
         },
         {
           "part": "cask",
-          "share": 0.023
+          "share": 0.061
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.658,
-      "spread": 0.735,
+      "share": 0.638,
+      "spread": 0.737,
       "min": 0.25
     },
     "shape": {

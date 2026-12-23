@@ -1,111 +1,114 @@
 {
   "asset": "mountain_range_c",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Peaks and shoulders of different sizes either side of a winding valley; no fish bones.",
+      "reason": "Grey peaks of different height stand on both sides of a straight, deep valley; the pyramid on the right gives the eye a goal (hero.png).",
       "fixes": [
-        "a broader summit among the points"
+        "one broad summit among the points"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "720 m of relief, median slope 37 deg, tight bends on a flat floor. No photo comparison was made.",
+      "reason": "About 750 m of relief on 2 km with a narrow floor; the river swings in even bends like a drawn wave.",
       "fixes": [
-        "compare with a named valley in photos"
+        "uneven bends, with one cut off as a dry loop"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Grey gneiss, snow in the hollows, forest and river separate well; cliffs are sharp.",
+      "score": 7.2,
+      "reason": "Grey rock, forest and meadow separate well, and the cut walls are jointed rock with dark seams. The large snow field has blue shade and rock showing through instead of glaring white, but it is as blue as the sky and still spills over the cut edge (hero.png).",
       "fixes": [
-        "lichen and water streaks on the gneiss"
+        "whiter snow with blue only in its hollows",
+        "let the snow end short of the cut"
       ]
     },
     "detail": {
-      "score": 7.5,
-      "reason": "Uneven spurs, side valleys with their own woods, broken rock faces.",
+      "score": 7,
+      "reason": "Spurs, side valleys with their own woods and broken ridges keep the eye busy; close by, the same fine net of cracks covers every slope.",
       "fixes": [
-        "glacier-smoothed slabs low on the walls"
+        "smooth, glacier-worn slabs low on the walls",
+        "ledges on the steepest faces"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Snow lies on the gentle and sheltered ground and leaves the ribs bare.",
+      "score": 6.5,
+      "reason": "Snow gathers in bowls, trees climb the gullies and gravel lies in the bends; no slope shows a slide or a scree cone.",
       "fixes": [
-        "avalanche chutes through the forest"
+        "one avalanche track through the forest with scree at its foot"
       ]
     },
     "lod": {
-      "score": 7.6,
-      "reason": "Valley woods, river, snow and rock all hold; the woods end in a soft line instead of a zigzag of big triangles. The canopy is one dark green.",
+      "score": 7,
+      "reason": "Rock, snow, river and woods keep their places. The woods are islands with clearings now, yet the ground between them is bare where LOD1 has many trees, and the ribs on the walls are smoothed away (lods.png).",
       "fixes": [
-        "a lighter green towards the treeline"
+        "keep the main ribs in the far rock",
+        "a dark green tint on the ground between the far woods"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 136k/38k/3.8k inside the terrain band, one draw.",
+      "reason": "No QA findings at 136,290 / 38,238 / 3,786 triangles for a 2 km tile.",
       "fixes": [
-        "share vertices along the wall contacts at LOD2"
+        "spend a few far triangles on the ribs of the walls"
       ]
     }
   },
   "renders": {
-    "hero.png": "f068a2acdfb490315e01150cd24b175633fd014c9800f96dcaac6f8d3a4b86e2",
-    "sheet.png": "f4c13ebdc2e23b8eb9cb087d464247bfca86d695690ece4279667bc0a1525130",
-    "raking.png": "2325f45857485c94c4a9af15988dfcd7669744b1d24843178780e7569839d208",
-    "raking_detail.png": "5df12117a9b273f07a01f1587d45a6ca0afbd3790eef607e7346785ce1ffe99f",
-    "lods.png": "e3cacab443fa0dec05b6c7e79593e269fe97988aedcfa13f26d03c424515829d",
-    "silhouette.png": "4a27c66dd6d78f5724411f1c33df4f8d5f68a798c10c4e4b12c4e8033c80bf6e",
-    "value.png": "996cd5cef606cc1924be65126ae32672e5b00b01f787e392a23230e665577407",
-    "detail.png": "6be5850a2f204634fac3bb6703911f02838e6ab0d3f754b39d637b75e1fd233a"
+    "hero.png": "0c51c26a1fa37303b42ac922773c40f20e8dcca67b44f754ece5b76091a1405f",
+    "sheet.png": "b980df221fadf32e0809209ad7dcd9e3ec50b5413775331a125f557584355b1c",
+    "raking.png": "13fed12c28b04843b1d2b9fe503e178f661d71274f514ad95df23fdc3c5fdf18",
+    "raking_detail.png": "28450f0f94ccb7e4a4dfd3374c880e046d02f8e4b0a420437797799f9c9b1bdb",
+    "lods.png": "d58796088496dcf0795cce66bb553acd359b2c05d3834206609d7156b445f252",
+    "silhouette.png": "ee5838b70759e8d317fe2181ff99fa798ea059afd4e2441b6035465c82e761dc",
+    "value.png": "c2994f68b39106afa910592e36531582ba1d314545692bbc2dd173ea32a29287",
+    "detail.png": "4051ba21942f3dc84603ce49da77651e7f519e8352a9570a18680e7073e8f0d8"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.962
+        "iou": 0.964
       },
       {
         "view": "side",
-        "iou": 0.957
+        "iou": 0.958
       },
       {
         "view": "3/4",
-        "iou": 0.985
+        "iou": 0.986
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        177,
-        183
+        176,
+        182
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.976
+          "share": 0.974
         },
         {
           "part": "forest",
-          "share": 0.024
+          "share": 0.026
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.287,
-      "spread": 0.795,
+      "share": 0.29,
+      "spread": 0.794,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.026,
-      "straightShare": 0.7,
+      "straightShare": 0.704,
       "taper": 0.531,
       "shape": "stable"
     }

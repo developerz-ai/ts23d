@@ -201,8 +201,12 @@ export function tailCards(skull: Surface, lod: number): Mesh | null {
         {
           name: 'tail',
           kind: 'beard',
-          // (Out of the binding, not over it.)
-          region: (p) => (near(p).i < 1 ? 0.004 : -0.004),
+          // (Out of the binding, not over it; and at LOD1, whose locks lose their thin ends, not past
+          // where they stop: a tuft hung in the air behind the neck.)
+          region: (p) => {
+            const { i } = near(p);
+            return i < 1 || (lod > 0 && i > 11) ? 0.004 : -0.004;
+          },
           density: 3600,
           length: 0.07,
           width: 0.011,

@@ -9,6 +9,7 @@ import {
   dmath,
   type Mesh,
   MeshBuilder,
+  mappedOnto,
   type StripId,
   skinWeights,
   stripRect,
@@ -202,7 +203,7 @@ export function loft(s: LoftSpec): Mesh {
     if (flip) b.tri(x, z, y);
     else b.tri(x, y, z);
   }
-  return b.build();
+  return mappedOnto(b.build(), s.strip ?? 'plain');
 }
 
 export interface PlateSpec {

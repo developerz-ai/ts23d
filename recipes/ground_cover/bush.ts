@@ -37,6 +37,8 @@ export interface BushParams {
 /** Bark: grey-brown at the foot of old wood, the species' blood red on the young. */
 const OLD = hex('#5d4238');
 const RED = hex('#8f2f2c');
+/** Bark gone from a dead twig: grey wood. */
+const DEAD = hex('#9a8f84');
 /** Share of its girth a stem and a shoot have lost by the tip. */
 const TAPER = [0.8, 0.6] as const;
 
@@ -77,6 +79,27 @@ function grow(rng: Rng, p: BushParams): Shoot[] {
     }
   }
   return out;
+}
+
+/** Dead twigs low down, where no light reaches: bare, grey, snapped off short, standing out of the leaves. */
+function deadTwigs(rng: Rng, shoots: readonly Shoot[], p: BushParams): Shoot[] {
+  const stems = shoots.filter((s) => s.level === 0);
+  // The outermost stems, whose feet are seen; the fruiting bush has spent its triangles on berries.
+  const few = p.fruit > 0 ? 3 : 8;
+  return stems.slice(-few).map((s) => {
+    const { at, dir } = along(s.path, rng.range(0.1, 0.24));
+    const out = unit([at[0], at[1], 0]);
+    const side: Vec3 = [-out[1], out[0], 0];
+    const way = unit(add(add(out, side, rng.range(-0.9, 0.9)), dir, rng.range(0.2, 0.55)));
+    const girth = s.radius * (1 - 0.2 * TAPER[0]);
+    const long = p.size[2] * rng.range(0.16, 0.27);
+    return {
+      path: reach(add(at, way, -1.5 * girth), way, long, 2, rng.range(-0.5, 0.1)),
+      radius: Math.min(0.0045, 0.8 * girth),
+      level: 1,
+      turn: 0,
+    };
+  });
 }
 
 /** Shade by depth: the middle of a bush is dark, its shell is lit. */
@@ -120,7 +143,14 @@ function leaves(c: Cards, rng: Rng, s: Shoot, p: BushParams, uv: ReturnType<type
   }
 }
 
-function bark(s: Shoot, size: Vec3, sides: number, steps: number, thick: number): Mesh {
+function bark(
+  s: Shoot,
+  size: Vec3,
+  sides: number,
+  steps: number,
+  thick: number,
+  dead = false,
+): Mesh {
   const path = Array.from({ length: steps + 1 }, (_, k) => along(s.path, k / steps).at);
   const m = sweep({
     section: { radius: s.radius * thick, segments: sides },
@@ -133,7 +163,7 @@ function bark(s: Shoot, size: Vec3, sides: number, steps: number, thick: number)
   for (let i = 0; i < colors.length; i += 3) {
     const q: Vec3 = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
     const t = s.level === 1 ? 1 : Math.min(1, q[2] / (0.4 * size[2]));
-    const c = mul(lerp(OLD, RED, t), 0.55 + 0.45 * depth(q, size));
+    const c = mul(dead ? DEAD : lerp(OLD, RED, t), (dead ? 0.75 : 0.55) + 0.45 * depth(q, size));
     for (let k = 0; k < 3; k++) colors[i + k] = c[k] ?? 0;
   }
   return { ...m, colors };
@@ -157,7 +187,9 @@ export function bush(ctx: BuildContext, p: BushParams): void {
     const grown = grow(r, p);
     const crown = fine(grown, r);
     const sticks = grown.map((s) => bark(s, p.size, s.level === 0 ? 5 : 3, s.path.length - 1, 1));
-    return { near: crown, wood: sticks, shoots: grown, meshes: [crown, ...sticks] };
+    const bare = deadTwigs(r.fork('dead'), grown, p).map((s) => bark(s, p.size, 3, 2, 1, true));
+    const all = [...sticks, ...bare];
+    return { near: crown, wood: all, shoots: grown, meshes: [crown, ...all] };
   });
   const heads = fruiting(shoots, p);
   // The far heads are paid for in twigs.

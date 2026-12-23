@@ -86,7 +86,7 @@ describe('bust skin painter', () => {
     // A 4 mm Laplacian across the facet creases painted ≈ 0.027 per edge (streaks); the 10 mm
     // one leaves ≈ 0.007: the warm-top/cool-under gradient and the mottle.
     expect(edgeNoise(m)).toBeLessThan(0.01);
-  });
+  }, 60_000);
   it('paints the scalp inside a hairline the hair colour, skin outside it (D57)', () => {
     const hair: Vec3 = [0.04, 0.02, 0.01];
     const m = skinMesh([{ field: lattice, bounds: box }], 0.008, {

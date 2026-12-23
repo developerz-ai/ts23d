@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 import { createRng, dmath, type Mesh, MeshBuilder, type Vec3 } from '@developerz.ai/ts23d';
 import { type CardHairStyle, styleCards } from './hair-cards.ts';
-import { pointedRoots, withoutStrays } from './hair-stray.ts';
+import { pointedRoots, raisedRoots, withoutStrays } from './hair-stray.ts';
 
 /** Ribbons of `rows` rows along `line`, two vertices a row, as `hairCards` emits them. */
 function ribbons(lines: readonly (readonly Vec3[])[]): Mesh {
@@ -118,4 +118,25 @@ it('looks at a card again once its root is drawn in: a corner may move onto a ba
   expect(strays(grown())).toBeGreaterThan(0);
   expect(strays(grown(parting))).toBe(0);
   expect(grown(parting)?.indices.length ?? 0).toBeGreaterThan(0);
+});
+
+it('lifts a buried root out of the skin where nothing else covers it, and no other', () => {
+  // The skin: x = 0, solid behind it. Two cards that start 6 mm inside it and come out later.
+  const buried = (y: number): Vec3[] => [
+    [-0.006, y, 1],
+    [-0.002, y, 0.98],
+    [0.004, y, 0.96],
+  ];
+  const cards = ribbons([buried(0), buried(0.1)]);
+  const raised = raisedRoots(
+    cards,
+    (p) => p[0],
+    (p) => p[1] - 0.05,
+  );
+  const x = (m: Mesh, card: number): number[] =>
+    Array.from({ length: 6 }, (_, i) => m.positions[(card * 6 + i) * 3] ?? 0);
+  expect(Math.min(...x(cards, 0))).toBeLessThan(-0.005);
+  expect(Math.min(...x(raised, 0))).toBeGreaterThan(0.001);
+  expect(Math.max(...x(raised, 0))).toBeCloseTo(0.004, 6);
+  expect(x(raised, 1)).toEqual(x(cards, 1));
 });

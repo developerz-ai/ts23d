@@ -1,69 +1,72 @@
 {
   "asset": "fox",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7,
-      "reason": "Big ears, pointed face, level brush with a white tip: a fox in every view, on lean legs with a real hock.",
+      "reason": "The neck is as thick as the chest and runs straight into the head, which makes it half a dog. Big ears, pointed face and a level brush with a white tip still say fox in every view.",
       "fixes": [
-        "slimmer chest from the side"
+        "thin the neck by a fifth behind the ears; slimmer chest from the side"
       ]
     },
     "proportions": {
-      "score": 5,
-      "reason": "Head, ears and brush measure right, but the trunk is a long even tube on short legs beside the photos.",
+      "score": 5.7,
+      "reason": "The trunk is still a long, even tube on short legs, and the chest bulges before the forelegs (sheet.png SIDE). The bulge is smaller than it was, and head, ears and brush measure right.",
       "fixes": [
-        "chest depth 0.5 of the shoulder height",
+        "shorten the back by a tenth",
         "more tuck behind the ribs"
       ]
     },
     "materials": {
-      "score": 7.5,
-      "reason": "The stockings are hair now, black mixed with brown, and the red runs down into them in locks. Up close the neck still shows a dark edge where the head part ends.",
+      "score": 7,
+      "reason": "On the shoulder the coat is thin tufts over smooth, red skin, and a bald seam runs up the shoulder (raking_detail.png). The head no longer sits in a collar; the red runs down into black stockings in locks, and the white of tail tip and muzzle is clean.",
       "fixes": [
-        "cards over the head’s rear edge"
+        "cards along the shoulder's seam",
+        "a second, shorter layer under the guard hair"
       ]
     },
     "detail": {
-      "score": 6,
-      "reason": "Slit pupils in dark lids, white muzzle, split toes. The whiskers lie on the lips like stitches and the ears are bare grey inside.",
+      "score": 5.7,
+      "reason": "The whiskers lie on the lip like four stitches, the ears are bare grey plates inside, and two long, stiff spikes hang from the throat (hero.png, raking_detail.png). The eye has a dark pupil in a dull, beige iris; split toes and nostrils are there.",
       "fixes": [
-        "whiskers that stand off the pads",
-        "hair in the ears"
+        "whiskers that stand 4 cm off the pads",
+        "white hair in the ears",
+        "an amber iris with a catchlight"
       ]
     },
     "wear": {
       "score": 6,
-      "reason": "Clay on the paws and wrists, damp belly.",
+      "reason": "Clay on the paws and wrists and a damp belly.",
       "fixes": [
-        "mud up one flank"
+        "mud up one flank, a burr in the brush"
       ]
     },
     "lod": {
       "score": 6.5,
-      "reason": "LOD2 keeps face, ears, stockings and white tip, and its outline is ragged along back, chest and belly. The flank between is smooth and one red.",
+      "reason": "The far head is a smooth ball that sits on the neck with an edge, and the flank is one red from back to belly (lods.png). LOD1 has fur on the head now, though its cheek hairs stand off in a tuft; ears, stockings, white tip, mouth line and a small eye hold at LOD2.",
       "fixes": [
-        "fur in the far flank’s texture"
+        "a darker back streaked into the far flank",
+        "carry the far head's edge under the mane"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA PASS at 102k / 25.6k / 3.88k.",
+      "reason": "No QA findings at 100,468 / 26,352 / 3,822 triangles, with 40k near triangles free.",
       "fixes": [
-        "LOD2 is close to its ceiling"
+        "use them on ears, legs and shoulder"
       ]
     }
   },
   "renders": {
-    "hero.png": "f807b8f981dd2a7abe142cdc8e83fc68a68bdd9bfbef6b1df1d4ead6e32fd666",
-    "sheet.png": "70e4b0aa7b8f30a507834bf839f21cb91d47534a0417f10773cf4216d99cdf43",
-    "raking.png": "11dcf72da462f2e64aa597460da9a1c705c192231f75fa768342b5f571ca558f",
-    "raking_detail.png": "1530e565e47e75a22353306ea170a74ce2e0751472c75ba4ecf8c303b26a28f9",
-    "lods.png": "bfe031ffc7eb1071cd5d98d038869efda844c92996730d27121c6066aaac354b",
-    "silhouette.png": "dd05bba0efbb93d1e0051f633067037ad8c3d73f8c8cb66e3579ee5ef5ee3126",
-    "value.png": "93e02e30a338310b62c9767adb72265cf62ad436e3b6ed8877c073bc052c6faf",
-    "detail.png": "9a94401451439e0d1f5112947497bc7b6ee79307514b7be18660cee7efb8e30c"
+    "hero.png": "164929ee1060483ff0a32a42c19cc54090ae1c8be67bf3515c6f7d4497f37d2e",
+    "sheet.png": "8843077375a84092e4e9713819c977568789444f8f15e990c42df8e74d3763f9",
+    "raking.png": "02c01099952d4e0c298d84682bfafdd21d6bdb20acb6d6535f02ad380ea81ea1",
+    "raking_detail.png": "92fd5bb675aea2931ba53f7380b3f9381a98264e4f6d701c6bd036bf5e858e6a",
+    "lods.png": "64c951ce934ecca07593ed9b4bbd162648dfebf2ff24d6c034e55ca721e79d44",
+    "silhouette.png": "9bc07bfebdb7b267c624ab6bbf4784105e6f3e7227b018a9239209b54dc8d870",
+    "value.png": "4623b4852c5675d0b48c7f0d0d3e4aadf3d4cd0477db411ec0873f15d8b366a9",
+    "detail.png": "91ff32fe1fd222b2699b0c4b0f1a468422ff3e25ae5fb63021511d4ad9e602e0"
   },
   "metrics": {
     "silhouette": [
@@ -73,33 +76,33 @@
       },
       {
         "view": "side",
-        "iou": 0.901
+        "iou": 0.897
       },
       {
         "view": "3/4",
-        "iou": 0.903
+        "iou": 0.914
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        217,
-        178
+        168,
+        200
       ],
-      "focalShare": 0.023,
-      "focalArea": 0.119,
+      "focalShare": 0.015,
+      "focalArea": 0.13,
       "top": [
         {
           "part": "fur",
-          "share": 0.954
-        },
-        {
-          "part": "body",
-          "share": 0.023
+          "share": 0.972
         },
         {
           "part": "head_fur",
-          "share": 0.017
+          "share": 0.015
+        },
+        {
+          "part": "body",
+          "share": 0.014
         }
       ],
       "declared": [
@@ -108,23 +111,23 @@
     },
     "rest": {
       "share": 0.019,
-      "spread": 0.286,
+      "spread": 0.264,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.185,
+      "rise": 0.172,
       "bands": [
-        0.25,
-        0.276,
-        0.343,
-        0.376,
-        0.386
+        0.249,
+        0.284,
+        0.359,
+        0.371,
+        0.378
       ]
     },
     "shape": {
-      "acuteShare": 0.149,
-      "straightShare": 0.443,
-      "taper": -0.578,
+      "acuteShare": 0.292,
+      "straightShare": 0.461,
+      "taper": -0.549,
       "shape": "friendly",
       "declared": "friendly"
     }

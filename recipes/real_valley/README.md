@@ -57,7 +57,7 @@ A second fetch on 2026-11-07 gave the same heights hash.
 ## Parts the engine needs
 `terrain` (the DEM as a heightfield with four cut sides down to z = 0, open underneath), `forest` (conifer
 impostors, 3-sided spires, 7 600 / 2 280; at LOD2 a continuous canopy of up to 1 200 triangles, its
-skirt open at the foot and buried in the terrain, that keeps off the river, `../_lib/terrain/canopy.ts`; tested) and `river` (the Merced): all static, one draw call.
+edge sloping down into the terrain and open at its foot, that keeps off the river, `../_lib/terrain/canopy.ts`; tested) and `river` (the Merced): all static, one draw call.
 LOD by density: 240 / 120 / 32 cells (≈ 145 k / 39 k / 3.9 k triangles, inside the terrain band).
 
 - **Ground** (`cover.ts`): colour by slope, height and drainage. Granite walls with pale fresh sheets,

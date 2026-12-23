@@ -12,6 +12,7 @@ import {
   type Mesh,
   merge,
   place,
+  planar,
   prism,
   translate,
   type Vec2,
@@ -50,6 +51,20 @@ function hatchPlan(grow: number): Vec2[] {
     [foot - r, half],
     [top, half],
   ];
+}
+
+/** The glacis round the driver's hatch, hull frame: where boots stand on the way in and out. */
+export function hatchRing(grow: number): Vec3[] {
+  const { positions } = onGlacis(
+    planar({ points: hatchPlan(grow).map(([x, y]): Vec3 => [x, y, 0]), color: black }),
+    HATCH_Y,
+    HATCH_Z,
+  );
+  return Array.from({ length: positions.length / 3 }, (_, i) => [
+    positions[i * 3] ?? 0,
+    positions[i * 3 + 1] ?? 0,
+    positions[i * 3 + 2] ?? 0,
+  ]);
 }
 
 function driversHatch(lod: Lod, paint: Vec3): Mesh {

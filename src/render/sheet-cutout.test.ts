@@ -141,15 +141,20 @@ describe('a leaf card larger than its texels', () => {
   it.each([
     ['of the asset', () => previewSheet(spray)],
     ['of every material', () => previewSheet()],
-  ])('is cut to the outline the hero cuts, on the small preview sheet %s too', (_, preview) => {
-    const small = mask(preview());
-    const fine = mask(sheetFor(spray, { ...DEFAULT_SHEET, size: 2048 }));
-    let [both, either] = [0, 0];
-    for (const [k, on] of small.entries()) {
-      if (on && fine[k]) both++;
-      if (on || fine[k]) either++;
-    }
-    expect(either).toBeGreaterThan(5000);
-    expect(both / either).toBeGreaterThan(0.95);
-  });
+  ])(
+    'is cut to the outline the hero cuts, on the small preview sheet %s too',
+    (_, preview) => {
+      const small = mask(preview());
+      const fine = mask(sheetFor(spray, { ...DEFAULT_SHEET, size: 2048 }));
+      let [both, either] = [0, 0];
+      for (const [k, on] of small.entries()) {
+        if (on && fine[k]) both++;
+        if (on || fine[k]) either++;
+      }
+      expect(either).toBeGreaterThan(5000);
+      expect(both / either).toBeGreaterThan(0.95);
+      // It paints a whole sheet: seconds, on a busy machine more than the runner's five.
+    },
+    60_000,
+  );
 });

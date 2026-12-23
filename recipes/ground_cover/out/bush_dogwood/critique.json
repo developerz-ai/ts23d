@@ -26,45 +26,46 @@
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Each of 1,540 leaves is creased and set on its shoot; petioles and midribs are visible in the close-up.",
+      "score": 7.8,
+      "reason": "The leaf with holes is one drawing: the same five round holes in the same places each time, like the spots on a die (raking_detail.png). Each of the leaves is creased and set on its shoot, with petioles and midribs in the close-up. The metric for rest areas misses by a hair, 0.248: a thicket has no calm face.",
       "fixes": [
+        "three different patterns of holes, some at the margin",
         "curl a few leaf margins"
       ]
     },
     "wear": {
-      "score": 6,
-      "reason": "Two leaf cells in eight have brown spots; no holes, torn leaves or dead twigs.",
+      "score": 7.2,
+      "reason": "The leaves with holes are too many and all alike, so the damage looks stamped (raking_detail.png). Bitten margins, browned rims, spotted leaves and a grey, dead twig low in the bush show a summer behind it.",
       "fixes": [
-        "insect holes in one leaf cell",
-        "a few bare dead twigs low down"
+        "two more patterns of holes, and fewer of them",
+        "one shoot with yellowing leaves"
       ]
     },
     "lod": {
-      "score": 7,
-      "reason": "Far off it is the near bush's vase in the near leaves' own green. Close up the leaves of a bough run into each other, and the cards that close the top are lit grey.",
+      "score": 6,
+      "reason": "At LOD1 the leaves come in pairs grown together like mittens, about twice the near size, and bare red shoots stick out of the top (lods.png). LOD2 closes its top with flat, grey cards, and one card on the left is a streak; the outline misses the metric from every side, with 0.68 to 0.77. Colour and vase shape hold.",
       "fixes": [
-        "light the top cards from above",
-        "more air between the leaves of a bough"
+        "one leaf, not a pair, for each cut-out at LOD1, and end the shoots inside the leaves",
+        "light the top cards from above"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 8,540 / 476 / 58, two draws; LOD0 is for near plants only and needs the switch when scattered.",
+      "reason": "No QA findings at 8,636 / 476 / 58 triangles, two draws; LOD0 is for near plants only and needs the switch when scattered.",
       "fixes": [
         "flat two-triangle leaves in the bush's unseen middle"
       ]
     }
   },
   "renders": {
-    "hero.png": "ae106773d0ec99a9f6a2e86e70f82d3e6347b75da7c506c410b5424432e7c8cb",
-    "sheet.png": "338d9aea4917a16d81fc54d1a2b4bf6537eddff6dd217949ca4f9002b8763dad",
-    "raking.png": "9aa78db12a969255b0f3b60099ffba6194cf02a07797c6d7bb6de9973ab24a34",
-    "raking_detail.png": "26c77210afaa08b864d6c7b39ccdb92f7e7a36706f017f925f268abfe20554c7",
-    "lods.png": "b2ae3042cda8b1935badef509396a86e00c808e5687c09609ab38a9b6a18f701",
-    "silhouette.png": "023ba58780c28ab812929d42628d1b71fa28b8ca2350d4a11b1643c465e5c493",
-    "value.png": "2c3871112f596aed5fb050c4049cb5d515bafc885baeb1e66c7c40ff60d88890",
-    "detail.png": "25971e1fb5e63ccdec002be7199ebf816d17145c24e62dde62712bbf8ba4f973"
+    "hero.png": "a8a3bbfecfa1671475fcb31387d7e259717a9d915c1ce97928233e7846d02016",
+    "sheet.png": "5b316a98cf337819d6418168cfad95c5c2249a727d4655aa8c8e756c79a92598",
+    "raking.png": "b6bedd882e356bcd9420784665d6663d0263002ff042fd1dba8c5e7f2540d665",
+    "raking_detail.png": "c7402876f5efabb538dc797bcf5e630f05ac3ebca1b52e863eb0274d6b45f9b3",
+    "lods.png": "afb2134b2bd08e26ab0a3b962aef529f4fe8a405719c5283acf8a7812245acfb",
+    "silhouette.png": "56dd2cb3b98b5fb42c4efea073ee9509ffe161d7c98e7d90cddabccd58758fde",
+    "value.png": "91f5802ba3fc814764441083d59f91743a0f6286df7eb84deebc0743cdab9692",
+    "detail.png": "0778df4b2539fb219d5ef72919e01e04f1906d72ccb70dca417952a5a165b1ca"
   },
   "metrics": {
     "silhouette": [
@@ -78,38 +79,38 @@
       },
       {
         "view": "3/4",
-        "iou": 0.68
+        "iou": 0.681
       }
     ],
     "focal": {
       "peakPart": "leaves",
       "peak": [
-        298,
-        203
+        375,
+        251
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "leaves",
-          "share": 0.915
+          "share": 0.914
         },
         {
           "part": "stems",
-          "share": 0.085
+          "share": 0.086
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.249,
+      "share": 0.248,
       "spread": 0.55,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.494,
-      "straightShare": 0.377,
-      "taper": -0.079,
+      "acuteShare": 0.487,
+      "straightShare": 0.375,
+      "taper": -0.06,
       "shape": "aggressive"
     }
   }

@@ -10,8 +10,7 @@
 // carried along it (no twist), optionally folded into a V section (`fold`), coloured from the
 // skin under the root (root → tip tone, `tint` hue shift), UVs from the zone's strand-atlas cells
 // (material/strands.ts). Vertices 0 and 1 of every card straddle its buried root (QA `cardRoots`).
-// With a `field` no point stands further off the skin than its lift gives it over a flat one,
-// unless it hangs below its root (hair-hold.ts).
+// With a `field` no point above its root stands further off the skin than over a flat one (hair-hold.ts).
 
 import {
   cross,
@@ -25,7 +24,7 @@ import {
   normalize as unit,
   type Vec3,
 } from '../core/index.ts';
-import type { UvRect } from '../material/index.ts';
+import { mappedOntoCells, type UvRect } from '../material/index.ts';
 import { flowAt, tangentOf } from './hair-flow.ts';
 import { hang, hold, holdLine, riseOf, rootOff } from './hair-hold.ts';
 import { grown } from './hair-length.ts';
@@ -295,5 +294,6 @@ export function hairCards(o: HairCardOptions): HairCards {
     });
     counts[z.name] = (counts[z.name] ?? 0) + list.length;
   }
-  return { mesh: b.build(), roots: out, counts };
+  const cells = o.zones.flatMap((z) => z.cells);
+  return { mesh: mappedOntoCells(b.build(), cells), roots: out, counts };
 }

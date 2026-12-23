@@ -51,10 +51,15 @@ const F = {
   young: hex('#8cbb4a'),
   rib: hex('#a9b567'),
   stalk: hex('#8a6a3c'),
+  dead: hex('#96683a'),
+  rot: hex('#57391f'),
 } as const;
+/** The last two cells: a pinna browning from its tip, and one of last year's, dry all through. */
+export const PINNA_BROWNED = PINNA_CELLS - 2;
+export const PINNA_DEAD = PINNA_CELLS - 1;
 
 /** One male-fern pinna: a thin midrib and blunt, slightly toothed lobes cut nearly to it. */
-const pinna: CellPaint = (a, v, n) => {
+export const pinna: CellPaint = (a, v, n, cell) => {
   const b = Math.abs(v - 0.5) * 2;
   const pairs = 15;
   const reach = 0.97 * dmath.pow(clamp(1 - a), 0.62) * (0.9 + 0.1 * smooth(0, 0.08, a));
@@ -63,13 +68,22 @@ const pinna: CellPaint = (a, v, n) => {
   const c = (u - Math.floor(u) - 0.5) * 2;
   const round = Math.sqrt(Math.max(0, 1 - dmath.pow(Math.abs(c) / 0.93, 3)));
   const tooth = 0.03 * dmath.cos(c * Math.PI * 5);
-  const lobe = reach * (0.24 + 0.76 * round) + tooth * reach - b;
+  // Dry lobes roll up: narrower, and torn off here and there.
+  const curl = cell === PINNA_DEAD ? 0.62 - 0.35 * smooth(0.45, 0.75, n.broad) : 1;
+  const lobe = curl * reach * (0.24 + 0.76 * round) + tooth * reach - b;
   const rib = 0.05 + 0.03 * (1 - a) - b;
   const vein = 1 - smooth(0.04, 0.2, Math.abs(c));
   let col = mix(F.green, F.deep, 0.5 * n.cell(1) + 0.25 * (1 - smooth(0, 0.5, b)));
   col = mix(col, F.young, 0.35 * smooth(0.3, 0.9, a));
   col = scale(col, 0.92 + 0.14 * vein + 0.12 * n.fine);
   col = mix(col, F.rib, 0.7 * smooth(-0.03, 0.03, rib));
+  const dry =
+    cell === PINNA_DEAD
+      ? 1
+      : cell === PINNA_BROWNED
+        ? smooth(0.3, 0.55, a + 0.3 * (n.broad - 0.5))
+        : 0;
+  col = mix(col, scale(mix(F.dead, F.rot, 0.7 * n.broad), 0.85 + 0.3 * n.fine), 0.95 * dry);
   return {
     color: col,
     inside: Math.max(lobe, rib) * 0.5,
@@ -141,6 +155,22 @@ const L = {
   spot: hex('#6d4a34'),
 } as const;
 
+/** What a leaf beetle has eaten out of the last cell: place along and across (-1..1), and radius. */
+const HOLES: readonly (readonly [number, number, number])[] = [
+  [0.36, 0.42, 0.075],
+  [0.47, -0.36, 0.1],
+  [0.6, 0.3, 0.06],
+  [0.68, -0.28, 0.05],
+  [0.27, -0.5, 0.055],
+];
+/** How far inside the nearest hole's rim a point is, in leaf widths (negative: outside all). A cell is
+ *  about twice as long as it is wide. */
+const eaten = (t: number, y: number): number =>
+  Math.max(...HOLES.map(([at, side, r]) => r * 2 - dmath.hypot((t - at) * 4, y - side)));
+/** The one before it: a caterpillar's bites, scalloped out of one margin. */
+const bitten = (t: number, y: number): number =>
+  Math.max(...[0.42, 0.53, 0.63].map((at) => 0.26 - dmath.hypot((t - at) * 3.4, y - 0.95)));
+
 /** Red-osier leaf: ovate with a drawn-out tip, side veins curving forward along the margin. */
 export const leaf: CellPaint = (a, v, n, cell) => {
   const b = Math.abs(v - 0.5) * 2;
@@ -161,8 +191,19 @@ export const leaf: CellPaint = (a, v, n, cell) => {
   col = mix(col, L.vein, Math.max(0.42 * vein, 0.62 * mid));
   if (cell >= LEAF_CELLS - 2)
     col = mix(col, L.spot, 0.75 * smooth(0.35, 0.5, n.broad + 0.25 * n.fine));
+  const gone =
+    cell === LEAF_CELLS - 1
+      ? eaten(t, (v - 0.5) * 2)
+      : cell === LEAF_CELLS - 2
+        ? bitten(t, (v - 0.5) * 2)
+        : -1;
+  // Round a hole the leaf dies back to a brown rim.
+  col = mix(col, L.spot, 0.85 * smooth(-0.12, -0.02, gone));
   col = mix(col, L.red, a < stalk + 0.02 ? 0.85 : 0.25 * mid * (1 - t));
-  const cut = Math.max((half - b) * 0.5, a < stalk + 0.03 ? (0.07 - b) * 0.5 : -1);
+  const cut = Math.min(
+    Math.max((half - b) * 0.5, a < stalk + 0.03 ? (0.07 - b) * 0.5 : -1),
+    Math.max(-gone * 0.5, 0.045 - b),
+  );
   return {
     color: col,
     inside: cut,

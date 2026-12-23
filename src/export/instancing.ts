@@ -6,11 +6,13 @@
 // scene-budget gate reads: unique meshes, instance counts and triangles.
 
 import { type Mesh, quatFromAxisAngle, Ts23dError, type Vec3 } from '../core/index.ts';
+import { materialsOfMesh, raisesFor } from '../material/index.ts';
 import { ARRAY_BUFFER, BinWriter, type Json } from './bin-writer.ts';
 import { Z_UP_TO_Y_UP } from './clips.ts';
 import { packGlb } from './container.ts';
 import { checkMeshArrays } from './glb-checks.ts';
 import { writePrimitive } from './primitive.ts';
+import { raisedMesh } from './raise-colours.ts';
 import { unitNormals } from './unit-normals.ts';
 import { GENERATOR } from './version.ts';
 
@@ -94,6 +96,10 @@ function checkScene(s: InstancedScene): void {
   }
 }
 
+/** A mesh as written, in the vertex colours that go with the sheet in files, like every GLB's. */
+const prepared = (m: Mesh, what: string): Mesh =>
+  raisedMesh(unitNormals(m), raisesFor(materialsOfMesh(m, what)));
+
 /** The scene as one GLB: base node + one EXT_mesh_gpu_instancing node per set. */
 export function toInstancedGlb(s: InstancedScene): Uint8Array {
   checkScene(s);
@@ -107,12 +113,12 @@ export function toInstancedGlb(s: InstancedScene): Uint8Array {
   };
   // A base every part of which is instanced holds no triangles: glTF has no empty accessor.
   if (s.base && tris(s.base) > 0) {
-    const base = unitNormals(s.base);
+    const base = prepared(s.base, `the base of '${s.name}'`);
     meshes.push({ name: `${s.name}_base`, primitives: [writePrimitive(bin, base, 0, false)] });
     add({ name: `${s.name}_base`, mesh: meshes.length - 1 });
   }
   for (const set of s.sets) {
-    const mesh = unitNormals(set.mesh);
+    const mesh = prepared(set.mesh, `instance set '${set.name}'`);
     meshes.push({ name: set.name, primitives: [writePrimitive(bin, mesh, 0, false)] });
     const n = set.transforms.length;
     const T = new Float32Array(n * 3);

@@ -47,6 +47,7 @@ import { apron, EARTH } from './apron.ts';
 import { BANKS, BLAST, BREACH_X, roofGap, SMOKE } from './blow.ts';
 import { fallOf, topAt } from './fall.ts';
 import { farFall } from './far-fall.ts';
+import { farFrame, farOculus } from './far-gable.ts';
 import { meanSoot } from './far-soot.ts';
 import { mound } from './mound.ts';
 import {
@@ -383,7 +384,9 @@ const hall = defineFamily({
       ...(ruined ? burntTops(list, ctx.rng.fork('soot')) : []),
     ];
     const raidedSite = stage === 'foundation' && damage === 'damaged';
-    add('plinth', plinth(lod, raidedSite), {}, zones);
+    // Far steps where the triangles allow: a raised ruin or a damaged hall is at its limit.
+    const farSteps = damage === 'intact' || stage === 'foundation';
+    add('plinth', plinth(lod, raidedSite, farSteps), {}, zones);
     // The roof stands on complete, unruined halls only (built below).
     const finished = stage === 'complete' && !ruined;
     const w = walls(
@@ -406,7 +409,9 @@ const hall = defineFamily({
     if (w.walls) add('walls', w.walls, {}, zones, damp(PLINTH + 1.0));
     if (w.trim) add('pilasters', w.trim, {}, zones, damp(PLINTH + 1.0));
     if (w.frames) add('window_frames', w.frames, {}, zones);
-    if (w.windows) add('windows', w.windows);
+    // The damaged hall has no triangle to spare far off (budget-baseline.ts): no far frame or window.
+    const farEnds = lod === 2 && finished && damage === 'intact';
+    if (w.windows) add('windows', farEnds ? merge([w.windows, farOculus()]) : w.windows);
     if (w.dark) kit.add('windows', onStrip(w.dark, 'plastic'));
     ctx.socket('rally', { kind: 'spawn', at: [HALF_X + 7, 0, 0], dir: [1, 0, 0] });
     ctx.socket('door', { kind: 'interact', at: [HALF_X + 0.4, 0, PLINTH] });
@@ -455,7 +460,7 @@ const hall = defineFamily({
     if (stage === 'complete' && !ruined) {
       const hit = damage === 'damaged';
       const g = gables(lod, !hit);
-      add('gables', g.walls);
+      add('gables', farEnds ? merge([g.walls, farFrame()]) : g.walls);
       if (g.frame) add('gable_frame', g.frame);
       if (g.oculus) {
         add('oculus_ring', g.oculus.ring);
@@ -834,10 +839,11 @@ const hall = defineFamily({
       {
         wear: {
           ...masonry,
-          resolution: [0, 2.5, 0],
+          // LOD1's courses are their own rows of corners; cut to 2.5 m they were four times as many.
+          resolution: [0, 0, 0],
           ground: 0,
           groundBand: 1.5,
-          ...(lod < 2 && drips.length ? { fasteners: drips } : {}),
+          ...(lod === 0 && drips.length ? { fasteners: drips } : {}),
           effects: {
             ...masonry.effects,
             moss: {
@@ -853,7 +859,7 @@ const hall = defineFamily({
               strength: 0.6,
             },
             ...dust,
-            ...(lod < 2 && drips.length
+            ...(lod === 0 && drips.length
               ? {
                   rust: {
                     where: 'fasteners | below-fasteners',
@@ -967,9 +973,10 @@ const hall = defineFamily({
         pick: (n) => lod < 2 && n === 'fallen_roof' && stage !== 'foundation',
       },
       {
-        // Tarps on the ground of a raided site: dusty in the folds, their dye whole.
+        // Tarps on the ground of a raided site: their dye whole. (Dust covered half a tarp at LOD1, edge to
+        // edge: the cloth has few corners.)
         painted: true,
-        wear: teamWearOf('hall_team_tarp', 79, [0, 0, 0], { chips: 0, dust: 0.3 }),
+        wear: teamWearOf('hall_team_tarp', 79, [0, 0, 0], { chips: 0, dust: 0 }),
         pick: (n) =>
           lod < 2 && stage === 'foundation' && (n === 'fallen_roof' || (hurt && n === 'tarps')),
       },

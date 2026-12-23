@@ -1,7 +1,7 @@
 {
   "asset": "type_specimen",
   "reviewer": "agent",
-  "overall": 7.9,
+  "overall": 7.8,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -18,17 +18,18 @@
       ]
     },
     "materials": {
-      "score": 8,
-      "reason": "The green face is now vertical boards with grain running up each board and staggered butt joints (sheet FRONT, hero.png); the brick courses and dark blotches are gone and the four dark squares are the fixing bolts. Cream painted and brass raised letters, felted hood and grained posts read. Dark vertical bands at the top of a few boards under the hood look like stains.",
+      "score": 7.8,
+      "reason": "Vertical green boards with staggered joints, cream paint, brass letters, felt hood and grained posts read apart. The black bars under the hood are gone, and a soft fade towards the top takes their place (hero.png). The brass is a flat ochre without any glint.",
       "fixes": [
-        "even out the dark board tops under the hood or make them clear rain streaks",
-        "a faint brass tarnish in the letter recesses"
+        "a metal sheen on the raised letters",
+        "a faint tarnish in the letter recesses"
       ]
     },
     "detail": {
-      "score": 8,
-      "reason": "Six faces twice (flat and raised), title, brass divider, small labels, hood brackets, bolt heads at the post joints, back battens.",
+      "score": 7.7,
+      "reason": "Six faces twice (flat and raised), title, brass divider, small labels, hood brackets, bolts at the post joints and back battens. The boards themselves carry no nails (hero.png).",
       "fixes": [
+        "two nail heads per board at the frame",
         "a small maker's plate on one post"
       ]
     },
@@ -55,7 +56,56 @@
     }
   },
   "renders": {
-    "hero.png": "d9a71c6c0579e5ab63fd7c9af0d3fb2bf06e8668a172d51c9bf33dcb59f323bf",
-    "sheet.png": "80384a50cd514aacd301a83a252a8cf00646aa54df47ddb54dcbf8bfe86234a7"
+    "hero.png": "247662ee85048fe1aa54eb4c7e9c08f494c31b1374d1dca6ca9a8949f8adb5c7",
+    "sheet.png": "ef7855c4608e106612f4e72378e00eb3461a083ca74978c814cbeba2f9e29284",
+    "raking.png": "3625db51cf91b9fc04f02a17bcceb75aee43b76e1800c6c9339f9371774c91a4",
+    "raking_detail.png": "e175639a868490578ddfcb53f1dce85f1516551bac736553e392761609e33085",
+    "lods.png": "488ecfa8b1fb0c458fc95ce24387f33e12048dae1a79d436f520c0484a215643",
+    "silhouette.png": "38cc6c6870f8cd0bc11a0a6d527af0e42e64f5d68255bd11cffc03ecd0c146f7",
+    "value.png": "c9d03c626f05226192ad492f0a02610491345702b88caeae5201219e862c26d8",
+    "detail.png": "94dad13717e1c5517c87f7b4a174b6ba5835b3baf96beef094e1423b07dfd8b4"
+  },
+  "metrics": {
+    "silhouette": [
+      {
+        "view": "front",
+        "iou": 1
+      },
+      {
+        "view": "side",
+        "iou": 0.967
+      },
+      {
+        "view": "3/4",
+        "iou": 0.999
+      }
+    ],
+    "focal": {
+      "peakPart": "board",
+      "peak": [
+        303,
+        211
+      ],
+      "focalShare": 0,
+      "focalArea": 0,
+      "top": [
+        {
+          "part": "board",
+          "share": 1
+        }
+      ],
+      "declared": []
+    },
+    "rest": {
+      "share": 0.788,
+      "spread": 0.616,
+      "min": 0.25
+    },
+    "shape": {
+      "acuteShare": 0.037,
+      "straightShare": 0.938,
+      "taper": -0.758,
+      "shape": "stable"
+    }
   }
 }

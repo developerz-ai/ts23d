@@ -8,6 +8,7 @@ import { block, COLOR, type Corner, grimy, plate, turned } from './kit.ts';
 import { shinLines, thighLines } from './leg-lines.ts';
 import { STEEL } from './materials.ts';
 import { HIP, LEG, type Lod } from './plan.ts';
+import { scratches, weep } from './use.ts';
 
 /** Plate centres from the leg's middle plane, and plate thickness. */
 export const THIGH = { y: 0.112, thick: 0.026 } as const;
@@ -135,7 +136,7 @@ export function thigh(lod: Lod): Mesh {
     pin([x, 0, z], 0.032, 0.148, lod),
   ]);
   const face = THIGH.y + THIGH.thick / 2;
-  return merge([
+  const bone = merge([
     ...sides,
     ...web,
     ...joints,
@@ -147,6 +148,14 @@ export function thigh(lod: Lod): Mesh {
       { lod },
     ),
     ...thighLines(face, lod),
+  ]);
+  if (lod > 0) return bone;
+  const on = { bone, y: face };
+  return merge([
+    bone,
+    ...scratches(on, { x: [-0.14, 0.16], z: [-L, -0.3], count: 70 }, 71),
+    weep(on, [kx - 0.012, kz - 0.062], [0.176, -0.43], 0.034, 72),
+    weep(on, [hx + 0.012, hz - 0.062], [-0.078, -0.83], 0.03, 73),
   ]);
 }
 
@@ -232,13 +241,15 @@ export function shin(lod: Lod): Mesh {
             ),
           ),
         );
+  const face = SHIN.y + SHIN.thick / 2;
+  const bone = merge([...sides, ...web, ...knee, ...pins, ...spacers, ...shinLines(face, lod)]);
+  if (lod > 0) return bone;
+  const on = { bone, y: face };
   return merge([
-    ...sides,
-    ...web,
-    ...knee,
-    ...pins,
-    ...spacers,
-    ...shinLines(SHIN.y + SHIN.thick / 2, lod),
+    bone,
+    ...scratches(on, { x: [-0.12, 0.2], z: [-L - 0.1, -0.15], count: 170 }, 74),
+    weep(on, [kx - 0.012, kz - 0.036], [0.088, -0.7], 0.03, 75),
+    weep(on, [ax + 0.008, az - 0.03], [-0.156, -0.56], 0.026, 76),
   ]);
 }
 

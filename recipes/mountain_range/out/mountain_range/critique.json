@@ -1,74 +1,75 @@
 {
   "asset": "mountain_range",
   "reviewer": "agent",
-  "overall": 7.4,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 7.5,
-      "reason": "Massifs, a notched skyline and side valleys; no two spurs alike.",
+      "reason": "One broken massif on the left, a sharp peak across the river and a notched skyline between them; from the front the many points stand nearly level (sheet.png).",
       "fixes": [
-        "a summit that stands clear of its neighbours"
+        "raise one summit clear above its neighbours"
       ]
     },
     "proportions": {
       "score": 7,
-      "reason": "Relief 760 m over 2 km, median slope 42 deg; the flanks are steeper than a typical valley side (25-35) and the summit sits about 120 m below the usual range. No photo comparison was made.",
+      "reason": "About 790 m of relief on a 2 km tile and a river that fits its trough; the walls rise steeply from the floor with hardly any foot slope.",
       "fixes": [
-        "compare with a named valley in photos",
-        "lower the flank angle below the cliff bands in field.ts"
+        "ease the lower third of the walls into talus and foot slopes"
       ]
     },
     "materials": {
-      "score": 7,
-      "reason": "Rock, forest, meadow, scree and snow separate at a glance, and cliffs are as sharp as the floor. The snow is a few plain white patches.",
+      "score": 7.2,
+      "reason": "Dark caps, pale and rust-brown beds, meadow, forest and river part at a glance. The cut walls are broken, uneven courses now instead of rolled clay, and the snow has pale blue shade; its blurred edge makes it look like patches of sky (hero.png, raking_detail.png).",
       "fixes": [
-        "blue shade and wind crust in the snow"
+        "whiter snow with blue only in its hollows, and a sharp, broken edge"
       ]
     },
     "detail": {
-      "score": 7.5,
-      "reason": "Buttresses, gullies at uneven distances, frost ribs and broken rock faces hold up in the hero.",
+      "score": 7,
+      "reason": "Ribs, gullies and side valleys hold in hero.png; nearer, the rock carries the same net of fine cracks everywhere, more like dried mud than cliffs.",
       "fixes": [
-        "fallen blocks under the cliffs"
+        "ledges and clean faces with their own pattern on the steepest rock",
+        "fallen blocks at the feet of the walls"
       ]
     },
     "wear": {
-      "score": 7,
-      "reason": "Water, frost and debris explain every slope; snow lies in the sheltered hollows. The scree under the cliffs is hard to pick out by eye.",
+      "score": 6.5,
+      "reason": "Gullies feed side valleys, snow keeps to hollows and gravel lies in the river's bends; scree below the cliffs is hard to find.",
       "fixes": [
-        "paler scree with a sharper upper edge"
+        "paler scree cones under the gullies"
       ]
     },
     "lod": {
-      "score": 7.6,
-      "reason": "The far woods are closed, bumpy canopies with a dark edge on the same slopes, and river and meadows stay open between them. The thin strips of trees up the gullies are gone, and the canopy is one dark green.",
+      "score": 7,
+      "reason": "Caps, river and the open meadow hold, and the wood on the left lies flat at the foot of the wall now instead of climbing it. The far woods are still a few dark mats where LOD1 has scattered trees, and the rust bed is a row of smudges (lods.png).",
       "fixes": [
-        "a lighter green towards the treeline"
+        "a dark green tint on the ground between the far woods",
+        "draw the rust bed as one unbroken line on the far wall"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 137k/38k/3.9k inside the terrain band, one draw; the riverShows check holds at every LOD.",
+      "reason": "No QA findings at 136,388 / 38,271 / 3,922 triangles for a 2 km tile.",
       "fixes": [
-        "share vertices along the wall contacts at LOD2"
+        "a few far triangles for the woods in the side gullies"
       ]
     }
   },
   "renders": {
-    "hero.png": "ff4cdd3d080df9975e1edb65b073d0f597b3622995f2bd10a89975f6a0464bd4",
-    "sheet.png": "a75c718a5f619faa7d48cad9cf0015460c31d07f39e89c80d00ce1f9c01c2d14",
-    "raking.png": "cdcc89c29e4a7b8a778ca77965363aec88ebdc9e3d1f4506c6d438a94130b041",
-    "raking_detail.png": "623b5f98dcd35edd356f830a8c681628849c13a486b0396a9893fa441b6e87a3",
-    "lods.png": "ca5be78768763a19445643bf974d3ab374b3ffda061c49c522de99a11b955bcb",
-    "silhouette.png": "00898acf1cf79f61b4f42147812694b313022a0efab55c62aaf9f480e2625173",
-    "value.png": "3c52b55f2036527a8589f31ac60033b7e5b1254607124ef82c7fbbc3eb7ce581",
-    "detail.png": "c492abac984be0c7e61386096a16e68c93a61fcf323847090d4229d82d3918a7"
+    "hero.png": "8988fc23d8a3ecf04214eadb5f5179a30bfbe4cb9506995bdd04dcb08d0d554a",
+    "sheet.png": "f7f1169c4dceb479bc626e6d05f914647fe86af3568a569c8d17332daf2f9866",
+    "raking.png": "23829dc7b9c1502308d9e2faec3892d51f6e33a0a23bf6cec88a880b05ef4fb8",
+    "raking_detail.png": "cb91c5ed39c6aacac87a90e7c50723a91a7ab591a98b7f1bba0610b31e1561fc",
+    "lods.png": "df2e5c601e405d388926f57331f66b8f2bcf0bac971107ff46a65ea5aecde994",
+    "silhouette.png": "089be5bc30775ae411afb0c0be20612acc93515e23b0383bc72808efc03c1a20",
+    "value.png": "9a6d1580a467c271cce76aa230d4bce1df20f74fb02aabb59c049ec3951e116f",
+    "detail.png": "34bf51f2def8bedb3b56a918e20a2cf7fff8d469efd12701baec1960a2b1326a"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.972
+        "iou": 0.973
       },
       {
         "view": "side",
@@ -76,25 +77,25 @@
       },
       {
         "view": "3/4",
-        "iou": 0.987
+        "iou": 0.988
       }
     ],
     "focal": {
       "peakPart": "terrain",
       "peak": [
-        552,
-        178
+        549,
+        183
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "terrain",
-          "share": 0.88
+          "share": 0.862
         },
         {
           "part": "forest",
-          "share": 0.118
+          "share": 0.137
         },
         {
           "part": "river",
@@ -104,13 +105,13 @@
       "declared": []
     },
     "rest": {
-      "share": 0.301,
-      "spread": 0.81,
+      "share": 0.303,
+      "spread": 0.809,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.07,
-      "straightShare": 0.675,
+      "straightShare": 0.678,
       "taper": 0.685,
       "shape": "stable"
     }
