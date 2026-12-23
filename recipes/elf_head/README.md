@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>73.3k / 19.8k / 3.51k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
+| [**▶ elf_head** in 3D](https://developerz-ai.github.io/ts23d/elf_head/)<br>73.3k / 19.8k / 3.56k triangles | [![elf_head beauty render](out/elf_head/hero.png)](out/elf_head/hero.png) | [![elf_head contact sheet](out/elf_head/sheet.png)](out/elf_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -73,8 +73,8 @@ Triangle counts: the preview above. Budgets: `elf_head.ts`. Head cells: `cells` 
 | LOD | What changes |
 |---|---|
 | 0 | the full head, with finer boxes round the eyes, ears and mouth; strand-card hair; every trim and stitch |
-| 1 | a coarser head with a finer box over the face; about a tenth of the hair cards, the crown's gathered over the forehead; the ears built as leaves (`../_lib/bust/far-ear.ts`); the mouth and the upper lids drawn on the mesh (`../_lib/bust/mid-ink.ts`), whose cell averages them away; the trims without their stitches |
-| 2 | the long hair is the sculpted mass and three broad locks to the collar, no cards; the clothes on coarse grids, with the gold neckline band as their one trim |
+| 1 | a coarser head with a finer box over the face; about a tenth of the hair cards, the crown's gathered over the forehead; the ears built as leaves (`../_lib/bust/far-ear.ts`); the mouth drawn on the mesh and the upper lids built (`../_lib/bust/mid-lid.ts`), as its cell averages both away; the trims without their stitches |
+| 2 | the long hair is the sculpted mass and three broad locks to the collar, no cards; built ears and upper lids (`../_lib/bust/mid-lid.ts`); the clothes on coarse grids, with the gold neckline band as their one trim |
 
 ## Palette (sRGB)
 | Role | Hex |

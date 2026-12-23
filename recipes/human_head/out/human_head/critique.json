@@ -1,7 +1,7 @@
 {
   "asset": "human_head",
   "reviewer": "agent",
-  "overall": 6.1,
+  "overall": 6.3,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -18,11 +18,11 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "At the parting a smooth, brown patch without a lock still shows in the front of the hair, and the focal metric misses: the eye goes to the brooches (lods.png, hero.png). Combed locks cover the rest of the crown now, and red and blue wool, linen, gold braid and brass separate clearly.",
+      "score": 6.3,
+      "reason": "The parting and the gaps on the crown show combed strands now instead of a brown plate, and wool and linen are cloth, no longer corduroy (hero.png). The focal metric still misses: the eye goes to the brooches.",
       "fixes": [
-        "two or three flat locks over the parting",
-        "a little less gloss on the brooches"
+        "a little less gloss on the brooches",
+        "strands of two tones in the beard"
       ]
     },
     "detail": {
@@ -34,44 +34,44 @@
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "A costume just put on: rubbed mantle edges, darker valleys, and nothing else has happened to him.",
+      "score": 5.7,
+      "reason": "The mantle is bleached on the shoulders and dirty toward the foot, the shirt's neck is worn; brooches, cord and beard are still new.",
       "fixes": [
-        "dust on the mantle's shoulders, a stain down the linen, a few grey hairs in the beard"
+        "tarnish in the brooches' rims",
+        "a few grey hairs in the beard"
       ]
     },
     "lod": {
-      "score": 5.8,
-      "reason": "At LOD1 a torn, black flake sticks out of the inner corner of the eye, the eyes stare without an upper lid, and the locks on the crown stand up like the teeth of a comb (lods.png). The mouth has its line now. LOD2 has no ears, a hairline that steps back over the temples and two round, blue discs for eyes.",
+      "score": 6.6,
+      "reason": "LOD1 has real upper lids and a clean lash line, but the locks on the crown still stand up like the teeth of a comb. LOD2 has ears, lids and a beard with volume now; its hairline steps back over the temples and the hair is one smooth cap (lods.png).",
       "fixes": [
-        "cut the LOD1 lash card off at the corner of the eye",
         "lay the crown's locks on the cap at LOD1",
-        "a far ear of 12 triangles"
+        "a straighter far hairline over the temple"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 68,388 / 20,356 / 2,786 triangles, 5 draws.",
+      "reason": "No QA findings at 68,388 / 20,280 / 3,054 triangles, 5 draws.",
       "fixes": [
         "thin the LOD1 mantle under the braid and spend it on the lids"
       ]
     }
   },
   "renders": {
-    "hero.png": "052b1b71d124dce3c445dad70004e771f77a6fe596c2be58e4d0eb254da8e92e",
-    "sheet.png": "b91c5182bac5a049a467d8f282cfda1a91f10a7b41ef2dbbbcfb238f4b5d7943",
-    "raking.png": "9879dd4cdd5cbefbe0f60d62b673556fe35a4aec4453aea49ae7e6e41092d92a",
-    "raking_detail.png": "b5fd9c97fa2431dbed32d8a99f02553789d29fac8df5f219e6e244a1a6deb1a7",
-    "lods.png": "e569a893e46afceeabd9fa0aae91fe9f5c5fb8df7afc99e695fa5d5b1ff9af06",
-    "silhouette.png": "e29e8762f85a8a0d07a6c6568fa7e489e839a40c5b3085ccd387e4e6943effd8",
-    "value.png": "3fefae32676e5631c3b4245d447ff2057246bfb1b225193c3ddeed1963998b28",
-    "detail.png": "4d30eb26e134aa3e211e848f74984855ddd9ea511a023b9a63bcbcc02f7bf4a2"
+    "hero.png": "095da06b366baf2b253c2fb6f88c3efeba98f653903c4f634260599e7ae17751",
+    "sheet.png": "0af2fedae11dc49ae8c7eb7ef51023dc3f9a7347407c67b450bb45d42e858111",
+    "raking.png": "13c267963af02fca62ae1854aec87869d954af879ec567a5cbfc219585095401",
+    "raking_detail.png": "5bae39993d8ee2f28b2beb121a324387317341cc20ad34a147144bafc03ad412",
+    "lods.png": "8f43c2305a935d08eb85ebdfd1a156685a9eeb5c12fea3745c99a955ee2866be",
+    "silhouette.png": "b52baf16b41219ad6f75457fcedbdcd9d3384c632993be4fd4b02be9f27a7bda",
+    "value.png": "1854a918611a355d4fa8340a37a65050ccfb3d67d03165585ff506360ee231ab",
+    "detail.png": "e9febc3923ff6f2dcd56c96a644c209010aa7ea106810daed3fdda3740ec7158"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.951
+        "iou": 0.958
       },
       {
         "view": "side",
@@ -83,25 +83,25 @@
       }
     ],
     "focal": {
-      "peakPart": "clothes",
+      "peakPart": "hair",
       "peak": [
-        350,
-        390
+        298,
+        177
       ],
-      "focalShare": 0.125,
+      "focalShare": 0.163,
       "focalArea": 0.38,
       "top": [
         {
           "part": "hair",
-          "share": 0.525
+          "share": 0.555
         },
         {
           "part": "clothes",
-          "share": 0.305
+          "share": 0.234
         },
         {
           "part": "head",
-          "share": 0.125
+          "share": 0.163
         }
       ],
       "declared": [
@@ -114,13 +114,13 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.042,
+      "rise": 0.04,
       "bands": [
-        0.329,
-        0.374,
+        0.331,
+        0.377,
         0.305,
-        0.397,
-        0.36
+        0.396,
+        0.362
       ]
     },
     "shape": {

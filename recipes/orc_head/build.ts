@@ -16,14 +16,20 @@ import {
   sculptField,
   weather,
 } from '@developerz.ai/ts23d';
-import { type BustRecipe, bustEdits, faceDetail, lidsAndLipsOf } from '../_lib/bust/bust.ts';
+import {
+  type BustRecipe,
+  bustEdits,
+  earDetail,
+  faceDetail,
+  lidsAndLipsOf,
+} from '../_lib/bust/bust.ts';
 import { eyes } from '../_lib/bust/eye.ts';
 import { farInk } from '../_lib/bust/face-forms.ts';
 import { faceRigOf, withFace } from '../_lib/bust/face-rig.ts';
 import { earCut, farEars } from '../_lib/bust/far-ear.ts';
 import { inked } from '../_lib/bust/far-ink.ts';
-import { type Surface, surface } from '../_lib/bust/kit.ts';
-import { midInk } from '../_lib/bust/mid-ink.ts';
+import { type Surface, surface, type V } from '../_lib/bust/kit.ts';
+import { midLids } from '../_lib/bust/mid-lid.ts';
 import { cardHair, farStyle } from '../_lib/face/hair-cards.ts';
 import { armour } from './armour.ts';
 import { farBeard } from './far.ts';
@@ -79,13 +85,21 @@ function farEyeProud(face: Field, cell: number): number {
   return Math.max(0, x - ex - EYE.r * 0.7 + cell * 0.2);
 }
 
-/** LOD1's head: the mouth and the upper lids drawn on its mesh, and built ears (its 14 mm cell holds
+/** The mouth drawn on both far heads. */
+const MOUTH = farInk(SK, SPEC.H, { lips: C.lips, dark: C.cavity, line: 0.005 });
+
+/** The far ear's leaf: broad at the root, as the near ear grows out of the skull from its lobe up, and
+ *  only as high as the sculpt's own tip comes (the deformer's lies 2 cm past it, a film no cell holds).
+ *  Fitted to the near ear's area and tip (far.test.ts). */
+const FAR_EAR = { ...GRAFT, width: 0.033, belly: 0.12, lead: 0.015 };
+const FAR_EAR_AT = { ...SK, earTip: [-0.026, 0.1245, 0.535] as V };
+
+/** LOD1's head: the mouth drawn on its mesh, and built upper lids (its 14 mm cell holds
  *  neither, D615). */
 function midHead(lod: number, m: Mesh): Mesh {
   if (lod !== 1) return m;
-  const mouth = farInk(SK, SPEC.H, { lips: C.lips, dark: C.cavity, line: 0.005 });
-  const face = inked(m, midInk(mouth, SK, EYE, C.cavity));
-  return merge([face, farEars(SK, GRAFT, C.skin, C.skinCool, 1)]);
+  const face = inked(m, MOUTH);
+  return merge([face, midLids(face, SK, EYE, C.cavity)]);
 }
 
 export function buildOrc(ctx: BuildContext): void {
@@ -110,24 +124,30 @@ export function buildOrc(ctx: BuildContext): void {
       ? // (No pore speckle and a wider stencil at the far cell: per-vertex specks 3 cm apart read
         // as camouflage blotches; each vertex takes its faces' mean colour.)
         {
-          head: skinMesh(edits, cell, {
-            rng,
-            scalp,
-            speckle: 0,
-            stencil: 0.016,
-            strip,
-            far: true,
-          }),
+          head: merge([
+            inked(
+              skinMesh([...edits, earCut(SK, GRAFT)], cell, {
+                rng,
+                scalp,
+                speckle: 0,
+                stencil: 0.016,
+                strip,
+                far: true,
+              }),
+              MOUTH,
+            ),
+            farEars(FAR_EAR_AT, FAR_EAR, C.skin, C.skinCool, 2),
+          ]),
         }
       : {
           head: midHead(
             lod,
-            skinMesh(lod === 1 ? [...edits, earCut(SK, GRAFT)] : edits, cell, {
+            skinMesh(edits, cell, {
               rng,
               scalp,
               strip,
               bumps: lod === 0 ? 0.0003 : 0,
-              ...(lod === 0 ? { detail: faceDetail(ORC_BUST) } : {}),
+              detail: lod === 0 ? faceDetail(ORC_BUST) : earDetail(ORC_BUST, 2),
               clip: (p) => -seam(p) - lap,
               within: [
                 [-0.22, -0.3, 0.16],

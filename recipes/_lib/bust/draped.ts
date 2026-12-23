@@ -26,7 +26,7 @@ import { faceRigOf } from './face-rig.ts';
 import { inked } from './far-ink.ts';
 import { flared } from './flared.ts';
 import { type Surface, surface, type V } from './kit.ts';
-import { midInk } from './mid-ink.ts';
+import { midLids } from './mid-lid.ts';
 import { baseZ } from './torso.ts';
 
 /** The form of a bust's torso: `skin` is its whole anatomy (≤ 0 inside). */
@@ -58,8 +58,8 @@ export interface Draped {
   /** How much further down under the clothes the far LOD's neck runs, metres, its foot flared out
    *  into them (./flared.ts): a coarse cell rounds it back, out of a loose collar's reach. */
   readonly farNeck?: number;
-  /** The ears at LOD1 and LOD2, joined to the head: leaves its cell cannot hold (./far-ear.ts). */
-  readonly farEars?: (lod: number) => Mesh;
+  /** What LOD1's and LOD2's head is given that its cell cannot hold, built: ears (far-ear.ts), a beard. */
+  readonly farPieces?: (lod: number) => Mesh;
 }
 
 /** The front of the neckline, radians to each side: a slit or a deep neck shows the skin there, and
@@ -104,10 +104,7 @@ export function buildDraped(
     if (!b.skull || !b.far) return undefined;
     const k = skullLandmarks(skullOf(b.skull, b.spec));
     const look = { lips: toward(b.spec.skin, lips, 0.7), dark: b.tone.cavity };
-    if (lod === 1) {
-      const lash = b.zones?.lashes ?? b.tone.cavity;
-      return midInk(farInk(k, b.spec.H, { ...look, line: 0.005 }), k, b.eye, lash);
-    }
+    if (lod === 1) return farInk(k, b.spec.H, { ...look, line: 0.005 });
     return farInk(k, b.spec.H, {
       ...look,
       ...(b.zones?.brows ? { brows: b.zones.brows } : {}),
@@ -115,6 +112,18 @@ export function buildDraped(
     });
   };
   const ink = lod === 0 ? undefined : inkOf();
+  const lids = (m: Mesh): Mesh[] =>
+    lod > 0 && b.skull && b.far
+      ? [
+          midLids(
+            m,
+            skullLandmarks(skullOf(b.skull, b.spec)),
+            b.eye,
+            b.zones?.lashes ?? b.tone.cavity,
+            lod === 1 ? 1 : 2,
+          ),
+        ]
+      : [];
   const clothes = sewn(
     d.outfit.pieces({
       form,
@@ -143,7 +152,7 @@ export function buildDraped(
               )
             : m;
         const head = ink ? inked(neck, ink) : neck;
-        return d.farEars ? merge([head, d.farEars(lod)]) : head;
+        return merge([head, ...lids(head), ...(d.farPieces ? [d.farPieces(lod)] : [])]);
       },
     },
   );

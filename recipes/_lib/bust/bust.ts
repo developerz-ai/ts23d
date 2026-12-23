@@ -19,6 +19,7 @@ import {
   sculptField,
   withBakeSource,
 } from '@developerz.ai/ts23d';
+import { combedWhere } from '../face/combed.ts';
 import { featureStrokes } from '../face/features.ts';
 import { lashes } from '../face/lashes.ts';
 import { type Forms, HERO_FORMS, muscleStrokes, planeStrokes } from '../face/planes.ts';
@@ -48,6 +49,9 @@ export interface BustRecipe {
   readonly tone: SkinTone;
   /** Scalp/beard regions painted hair-coloured under card hair (D57; `scalpCoverCheck`). */
   readonly scalp?: readonly ScalpPaint[];
+  /** The hair mass sculpted into the head: where it is and how it is combed. It wears painted strands, so
+   *  a gap between the locks over it shows hair (../face/combed.ts). */
+  readonly combed?: Omit<Parameters<typeof combedWhere>[1], 'color'>;
   /** Skin painter knobs: curvature stencil (wider on a ringing mesh field) and pore speckle. */
   readonly paint?: { readonly stencil?: number; readonly speckle?: number };
   /** Lips without the wet strip, at LOD0 too: a triangle wears one strip, and where the lip meets a
@@ -302,7 +306,20 @@ export function farFaceDetail(b: BustRecipe, lod: number): DetailRegion[] {
 }
 
 /** A box round each ear (both sides), its inner wall kept clear of the eye box at `wy`. */
-function earBoxes(k: ReturnType<typeof skullLandmarks>, wy: number): DetailRegion[] {
+/** The ears alone at `factor` times the head's detail, from just inside the tragus out: for a far head
+ *  whose ears are the sculpt's own, broad at the root and grown out of the skull (a free leaf is built
+ *  instead: far-ear.ts). The near LOD's boxes take half the temple with them, thousands of triangles. */
+export function earDetail(b: BustRecipe, factor: DetailRegion['factor']): DetailRegion[] {
+  if (!b.skull) return [];
+  const k = skullLandmarks(skullOf(b.skull, b.spec));
+  return earBoxes(k, Math.abs(k.tragion[1]) - 0.012 + 0.003, factor);
+}
+
+function earBoxes(
+  k: ReturnType<typeof skullLandmarks>,
+  wy: number,
+  factor: DetailRegion['factor'] = 2,
+): DetailRegion[] {
   const pts = [k.tragion, k.earTop, k.earTip, k.earOut, k.earBack, k.earLobe];
   const lo = [0, 1, 2].map((a) => Math.min(...pts.map((p) => p[a] ?? 0)) - 0.01);
   const hi = [0, 1, 2].map((a) => Math.max(...pts.map((p) => p[a] ?? 0)) + 0.01);
@@ -313,7 +330,7 @@ function earBoxes(k: ReturnType<typeof skullLandmarks>, wy: number): DetailRegio
         [lo[0] ?? 0, s > 0 ? inner : -(hi[1] ?? 0), lo[2] ?? 0],
         [hi[0] ?? 0, s > 0 ? (hi[1] ?? 0) : -inner, hi[2] ?? 0],
       ],
-      factor: 2,
+      factor,
     }),
   );
 }
@@ -567,6 +584,12 @@ export function buildBust(
     top: b.torso.cutZ,
     color: b.plinth.color,
   });
+  const head = meshes['head'];
+  // (Not on the hero tier: its bake wants the head's own mesh. Nor from afar: there strands are stripes.)
+  if (head && b.combed && !hero && lod < 2) {
+    const tone = b.scalp?.[0]?.color;
+    meshes['head'] = combedWhere(head, { ...b.combed, ...(tone ? { color: tone } : {}) });
+  }
   const all = merge(Object.values(meshes));
   // Head and bust carry the blink / talk / breathe morphs under one `face` node (headClips('face')).
   const rig = faceRigOf(b);

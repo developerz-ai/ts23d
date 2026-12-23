@@ -57,7 +57,7 @@ export function faceCardStyle(
   // Beard cards root just below the cheek line (none may stray up over the lower lid) and all
   // over the beard's hanging body, down to its tip: no bare sculpt shows under them.
   const body = beard
-    ? sculptField(beardBody(head, st.root, st.tip, 0), { color: st.root }).field
+    ? sculptField(beardBody(head, st.root, st.tip), { color: st.root }).field
     : (): number => 1;
   const beardRoots: Field = (p) =>
     Math.min(Math.max(beardline(p), p[2] - (cheek[2] - 0.01 * s)), body(p) - 0.004 * s);

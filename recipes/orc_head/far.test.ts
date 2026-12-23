@@ -167,3 +167,48 @@ describe('orc far LOD (D549)', () => {
     expect(tris('pauldrons') + tris('spikes')).toBeLessThan(900);
   });
 });
+
+/** The left ear of a head: what stands more than 10.4 cm from the middle, over the jaw. Its tip, and its
+ *  area from the side and from the front, cm². */
+function earOf(lod: 0 | 1 | 2): { tip: number[]; side: number; front: number } {
+  const m = compiled(orc_head, lod).parts.find((p) => p.name === 'head')?.mesh;
+  if (!m) throw new Error('no head');
+  const P = m.positions;
+  let [side, front] = [0, 0];
+  let tip = [0, 0, 0];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const v = [0, 1, 2].map((k) => {
+      const i = (m.indices[t + k] ?? 0) * 3;
+      return [P[i] ?? 0, P[i + 1] ?? 0, P[i + 2] ?? 0];
+    });
+    if (!v.every((p) => (p[1] ?? 0) > 0.104 && (p[2] ?? 0) > 0.4)) continue;
+    const [a = [], b = [], c = []] = v;
+    // (Both faces of the leaf are counted: half.)
+    const across = (k: 0 | 1): number => {
+      const e = (p: number[], q: number[], i: number): number => (p[i] ?? 0) - (q[i] ?? 0);
+      return Math.abs(e(b, a, k) * e(c, a, 2) - e(c, a, k) * e(b, a, 2)) / 4;
+    };
+    side += across(0) * 1e4;
+    front += across(1) * 1e4;
+    for (const p of v) if ((p[2] ?? 0) > (tip[2] ?? 0)) tip = p;
+  }
+  return { tip, side, front };
+}
+
+describe('the orc’s ears (D1412)', () => {
+  it.each([1, 2] as const)(
+    'LOD%i keeps the near ear’s tip and size',
+    (lod) => {
+      const near = earOf(0);
+      const ear = earOf(lod);
+      const by = (i: number): number => (ear.tip[i] ?? 0) - (near.tip[i] ?? 0);
+      const off = dmath.hypot(by(0), by(1), by(2));
+      expect(off).toBeLessThan(0.012);
+      for (const k of ['side', 'front'] as const) {
+        expect(ear[k] / near[k]).toBeGreaterThan(0.65);
+        expect(ear[k] / near[k]).toBeLessThan(1.3);
+      }
+    },
+    120_000,
+  );
+});

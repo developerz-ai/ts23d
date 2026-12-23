@@ -23,8 +23,18 @@ export function plinth(ctx: BuildContext): Mesh {
     [0.118, top],
     [0, top],
   ];
+  // (From afar its outline alone: a 4 mm chamfer is nothing there.)
+  const far: Array<[number, number]> = [
+    [0, 0],
+    [0.165, 0],
+    [0.165, 0.02],
+    [0.104, 0.05],
+    [0.1, top - 0.016],
+    [0.118, top],
+    [0, top],
+  ];
   return lathe({
-    profile,
+    profile: ctx.lod === 2 ? far : profile,
     segments: ctx.pick([64, 32, 8]),
     color: C.plinth,
     strip: 'stone',

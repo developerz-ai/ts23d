@@ -1,7 +1,6 @@
 // What counts as a page that shows its model. The pages themselves are opened by the `open` step of the gate.
 import { expect, it } from 'bun:test';
-import { readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { recipeFolders } from './lib/files.ts';
 import { PAGES, verdict } from './site-open.ts';
 import { Cdp, chrome, chromeBin, freePort } from './site-shots-cdp.ts';
@@ -35,15 +34,24 @@ it('every page it opens belongs to a recipe that exists', async () => {
   expect(PAGES.filter((p) => !dirs.some((d) => d.split('/').at(-1) === p))).toEqual([]);
 });
 
-it.skipIf(!chromeBin())('D1313: Chrome takes its profile away with it', async () => {
-  const profiles = async (): Promise<string[]> =>
-    (await readdir(tmpdir())).filter((f) => f.startsWith('ts23d-shots-'));
-  const before = await profiles();
-  const browser = await chrome();
-  expect((await profiles()).length).toBeGreaterThan(before.length);
-  await browser.stop();
-  expect((await profiles()).filter((f) => !before.includes(f))).toEqual([]);
-});
+it.skipIf(!chromeBin())(
+  'D1313: Chrome takes its profile and its helpers away with it',
+  async () => {
+    const browser = await chrome();
+    const running = (): number =>
+      Bun.spawnSync(['ps', '-eo', 'args'])
+        .stdout.toString()
+        .split('\n')
+        .filter((line) => line.includes(browser.profile)).length;
+    expect(existsSync(browser.profile)).toBe(true);
+    // (The main process and helpers that name the profile.)
+    expect(running()).toBeGreaterThan(1);
+    await browser.stop();
+    // No helper is left to write the profile back.
+    expect(running()).toBe(0);
+    expect(existsSync(browser.profile)).toBe(false);
+  },
+);
 
 it('serves on a port of its own, not on one that a server of another build may hold', async () => {
   const other = Bun.serve({

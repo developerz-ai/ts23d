@@ -15,7 +15,7 @@ import { clayOn, type Surface, type V } from '../_lib/bust/kit.ts';
 import { lipLine } from '../_lib/bust/lip-line.ts';
 import { armCut } from '../_lib/bust/torso.ts';
 import { cardHair } from '../_lib/face/hair-cards.ts';
-import { CAP, elfCardHair, FAR_TONE, hairBaseEdits, hairline } from './hair.ts';
+import { CAP, comb, elfCardHair, FAR_TONE, hairBaseEdits, hairline } from './hair.ts';
 import { ELF_OUTFIT } from './outfit.ts';
 import { C, CHARACTER, EAR, EYE, GRAFT, L, NECK, SK, SPEC, STRUCTURE, TORSO } from './spec.ts';
 import { bodyEdits } from './torso.ts';
@@ -61,6 +61,7 @@ export const ELF_BUST: BustRecipe = {
   translucent: hex('#e07a5c'),
   // The scalp under the cards: the cap's shadowed gold, never skin (D57).
   scalp: [{ line: hairline, color: SCALP }],
+  combed: { region: hairline, comb },
   plinth: { radius: 0.132, color: C.plinth },
   cells: { head: [0.0064, 0.011, 0.021], bust: [0.01, 0.012, 0.03] },
   pores: true,
@@ -118,7 +119,7 @@ export function buildElf(ctx: BuildContext): void {
   const { form } = buildDraped(ctx, ELF_BUST, {
     outfit: ELF_OUTFIT,
     body: bodyEdits,
-    farEars: (lod) => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35), lod),
+    farPieces: (lod) => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35), lod),
     // (The far head has no cards: its scalp paint is the hair itself, not the shade under it. LOD1's
     // cards leave gaps along the parting: half way between the two.)
     built:

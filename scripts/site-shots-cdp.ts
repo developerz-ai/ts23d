@@ -77,8 +77,10 @@ export class Cdp {
 export const chromeBin = (): string | undefined =>
   ['google-chrome', 'chromium', 'chromium-browser'].find((b) => Bun.which(b));
 
-/** Starts Chrome with a profile of its own; `stop` ends it and takes the profile away. */
-export async function chrome(): Promise<{ ws: string; stop(): Promise<void> }> {
+/** Starts Chrome with a profile of its own; `stop` ends it with all its helpers and takes the profile away.
+ *  (Helpers outlive the main process for a moment, and one that still wrote brought the deleted profile
+ *  back. So Chrome runs in a process group, which ends as one.) */
+export async function chrome(): Promise<{ ws: string; profile: string; stop(): Promise<void> }> {
   const bin = chromeBin();
   if (!bin) throw new Error('no Chrome/Chromium on PATH');
   const profile = await mkdtemp(join(tmpdir(), 'ts23d-shots-'));
@@ -94,12 +96,30 @@ export async function chrome(): Promise<{ ws: string; stop(): Promise<void> }> {
       `--user-data-dir=${profile}`,
       'about:blank',
     ],
-    { stderr: 'pipe', stdout: 'ignore' },
+    { stderr: 'pipe', stdout: 'ignore', detached: true },
   );
+  const end = (): void => {
+    try {
+      process.kill(-proc.pid, 'SIGKILL');
+    } catch (err) {
+      // (Gone by itself already.)
+      if ((err as NodeJS.ErrnoException).code !== 'ESRCH') throw err;
+    }
+  };
+  // (A group of its own hears no Ctrl-C of ours: it is passed on.)
+  const quit = (): never => {
+    end();
+    process.exit(130);
+  };
+  process.once('exit', end);
+  process.once('SIGINT', quit);
+  process.once('SIGTERM', quit);
   const stop = async (): Promise<void> => {
-    proc.kill();
+    process.off('exit', end);
+    process.off('SIGINT', quit);
+    process.off('SIGTERM', quit);
+    end();
     await proc.exited;
-    // Its helper processes may still write for a moment.
     await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
   const reader = proc.stderr.getReader();
@@ -112,7 +132,7 @@ export async function chrome(): Promise<{ ws: string; stop(): Promise<void> }> {
     }
     text += new TextDecoder().decode(value);
     const ws = /DevTools listening on (ws:\/\/\S+)/.exec(text)?.[1];
-    if (ws) return { ws, stop };
+    if (ws) return { ws, profile, stop };
   }
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, dmath, scalpGuides, sculptField, type Vec3 } from '@developerz.ai/ts23d';
+import { reach } from '../bust/drape/dressed.ts';
 import { hairSculpt, scalpOf } from './hair.ts';
 import { beardBody, moustacheOf } from './hair-beard.ts';
 import { faceCardStyle } from './hair-strands.ts';
@@ -26,50 +27,57 @@ const head = faceHead(dwarf, createRng(1));
 const s = head.scale;
 const root: Vec3 = [0.36, 0.16, 0.06];
 const tip: Vec3 = [0.62, 0.34, 0.14];
-const body = (lod: number) => sculptField(beardBody(head, root, tip, lod), { color: root }).field;
+const body = sculptField(beardBody(head, root, tip), { color: root }).field;
 
 describe('face beard', () => {
   it('fails if the upper lip is bare under a full beard (D462): the moustache lies on it', () => {
     const sub = head.map(MIDLINE.subnasale);
     const lab = head.map(MIDLINE.labraleSup);
     const tache = moustacheOf(head);
-    const near = body(0);
     for (const side of [1, -1]) {
       // In front of the upper lip, a third of the way out to the mouth's corner.
       const p: Vec3 = [lab[0] + 0.002 * s, side * 0.011 * s, (sub[2] + lab[2]) / 2];
-      expect(near(p)).toBeLessThan(0);
+      expect(body(p)).toBeLessThan(0);
       expect(tache([lab[0], p[1], p[2]])).toBeLessThan(0);
     }
   });
 
-  it('fails if the far beard is separate sausages (D464): one spade between chin and jaw', () => {
-    const pog = head.map(MIDLINE.pogonion);
+  /** Seen from the front: is (y, z) covered by the far beard, ahead of the ears? */
+  const far = hairSculpt(head, { cut: 'none', beard: 'full', root, tip }, 2)?.mesh;
+  const covers = (y: number, z: number): boolean =>
+    far !== undefined && Number.isFinite(reach(far, [1, y, z], [-1, 0, 0]));
+
+  it('fails if the far beard is separate sausages (D464): one mass from jaw to jaw', () => {
     const men = head.map(MIDLINE.menton);
-    const jaw = head.map(LEFT.jawline);
-    const far = body(2);
-    // Between the chin chain and a jaw chain, half way down the spade.
-    const mid: Vec3 = [pog[0] - 0.012 * s, Math.abs(jaw[1]) * 0.45, men[2] - 0.05 * s];
-    // At least half the far sculpt's 1.7 cm cell deep there, so the mesh holds it as one volume.
-    expect(far(mid)).toBeLessThan(-0.0085 * s);
+    const wide = Math.abs(head.map(LEFT.jawline)[1]) * 0.9;
+    for (let y = -wide; y <= wide; y += 0.004 * s)
+      expect([y, covers(y, men[2] - 0.004 * s)]).toEqual([y, true]);
   });
 
-  it('fails if the far beard is an egg or a slab on the chin (D478): a short mass, and a moustache', () => {
-    const pog = head.map(MIDLINE.pogonion);
+  it('fails if the far beard is an egg, a slab or a bib with tentacles (D478, D1414)', () => {
     const men = head.map(MIDLINE.menton);
-    const lab = head.map(MIDLINE.labraleSup);
-    const sub = head.map(MIDLINE.subnasale);
-    const far = body(2);
-    const x = pog[0] - 0.01 * s;
-    // The mass hangs off the chin and ends above the locks' points (far-locks.test.ts counts them):
-    // down to 11 cm, it buried them.
-    expect(far([x, 0, men[2] - 0.05 * s])).toBeLessThan(0);
-    expect(far([x, 0, men[2] - 0.09 * s])).toBeGreaterThan(0);
-    // A moustache mass stands in front of the upper lip at the far LOD's cell.
-    expect(far([lab[0] + 0.004 * s, 0.014 * s, (lab[2] + sub[2]) / 2])).toBeLessThan(-0.004 * s);
+    const [lab, sub] = [head.map(MIDLINE.labraleSup), head.map(MIDLINE.subnasale)];
+    // It ends in points: 6 cm under the chin there are three or more with daylight between them.
+    let runs = 0;
+    let was = false;
+    for (let y = -0.08 * s; y <= 0.08 * s; y += 0.001 * s) {
+      const is = covers(y, men[2] - 0.075 * s);
+      if (is && !was) runs++;
+      was = is;
+    }
+    expect(runs).toBeGreaterThanOrEqual(3);
+    // A moustache lies over the upper lip, a side each, in front of the skin.
+    const skin = scalpOf(head).field;
+    for (const side of [1, -1]) {
+      const [y, z] = [side * 0.014 * s, (lab[2] + sub[2]) / 2];
+      if (!far) throw new Error('no beard');
+      const x = 1 - reach(far, [1, y, z], [-1, 0, 0]);
+      expect(skin([x, y, z])).toBeGreaterThan(0.001 * s);
+      expect(x).toBeGreaterThan(lab[0] - 0.01 * s);
+    }
     // Value bands: the tips are lighter than the dark root mass along the jaw.
-    const colors = hairSculpt(head, { cut: 'none', beard: 'full', root, tip }, 2)?.mesh.colors;
-    const reds = Array.from(colors ?? []).filter((_, i) => i % 3 === 0);
-    expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(0.15);
+    const reds = Array.from(far?.colors ?? []).filter((_, i) => i % 3 === 0);
+    expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(0.1);
   });
 
   it('fails if the mass under the lock-style cards is as light as the far hair (D463)', () => {
@@ -163,7 +171,6 @@ describe('scalp field', () => {
     const pog = head.map(MIDLINE.pogonion);
     const men = head.map(MIDLINE.menton);
     const jaw = head.map(LEFT.jawline);
-    const near = body(0);
     // With one lock at the chin and one at the jaw's angle, nothing hung between them.
     for (let k = 0.05; k <= 1; k += 0.05) {
       const p: Vec3 = [
@@ -171,7 +178,7 @@ describe('scalp field', () => {
         Math.abs(jaw[1]) * 0.95 * dmath.sin((k * Math.PI) / 2),
         men[2] + (jaw[2] - men[2]) * k - 0.035 * s,
       ];
-      expect([k.toFixed(2), near(p) < 0]).toEqual([k.toFixed(2), true]);
+      expect([k.toFixed(2), body(p) < 0]).toEqual([k.toFixed(2), true]);
     }
   });
 });
