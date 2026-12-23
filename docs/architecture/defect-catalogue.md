@@ -1301,6 +1301,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1413 | A smooth brown plate shows where a bust's locks part: at the parting, and over the crown at LOD1 | the hair's mass under the cards was one plain colour | the mass wears painted strands that follow the comb over the whole mesh (`combed`, `combedWhere`), with no triangle or draw more. `recipes/_lib/face/combed.test.ts` | shipped |
 | D1414 | From afar the dwarf's beard is a smooth bib with five tentacles, the orc's a box with a lid over the mouth | a beard sculpted at a 17 to 37 mm cell | `farFringe` builds it: a closed fringe round the jaw that ends in uneven points, at half the triangles. `recipes/_lib/face/hair-beard.test.ts` | shipped |
 | D1415 | A far face has square smudges for brows | brows painted on a skin with a vertex every 15 mm | `farBrows`: a tapering band on the brow's line, 16 triangles. `recipes/_lib/face/far-brow.test.ts`, `recipes/_lib/face/paint.test.ts` | shipped |
+| D1416 | A third of the npm download is TypeScript that nothing in an installed package can import (1.9 of 6 MB) | `src/` stayed in `files` when every runtime moved to `dist/` (D633) | `budgetProblems` refuses it: `scripts/pack-budget.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

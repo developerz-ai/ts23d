@@ -63,7 +63,6 @@ Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
 | What | Where to start |
 |---|---|
 | A dressed head compiles in 5 to 10 s at LOD1. The gallery serves its first view ready-made now; a build does not | `src/kinds/root-surface.ts` (1.1 s) and `hairCards` (1 s) are next; the skull's distance grid is about 1 s |
-| The npm package is 0.2 MB below its limit of 6 MB: about eight more assets. Leaving the whitespace out of `dist` saves 0.12 MB and no start-up time | `scripts/pack-budget.ts` |
 | Gate `backs` looks at the baked pose only; `recipes/_lib/swung.ts` can pose an asset as its clips do | `src/qa/backs.ts` |
 | `surface: 'scales'` creases at LOD0, `feathers` on a quadruped too: visible scales fold more than the gate's 12°, and smoothing them made them invisible | the crease gate would have to know relief; `src/kinds/creature-defaults.test.ts` |
 | Bipeds of 0.8 m and under fail on their `mouth_line` | `src/kinds/creature-head.ts` |
