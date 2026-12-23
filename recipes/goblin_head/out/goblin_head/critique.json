@@ -1,7 +1,7 @@
 {
   "asset": "goblin_head",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -18,10 +18,11 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "The scarf is a smooth roll with a corduroy rib and few creases, and the skin has a waxy streak down the nose. Red wool, hide, sacking and skin separate.",
+      "score": 6.2,
+      "reason": "Wool and sacking are finer cloth now. The scarf is still a smooth roll with few creases, and the skin has a waxy streak down the nose.",
       "fixes": [
-        "sharper creases where the scarf folds under itself; a finer rib"
+        "sharper creases where the scarf folds under itself",
+        "a duller nose"
       ]
     },
     "detail": {
@@ -33,52 +34,51 @@
       ]
     },
     "wear": {
-      "score": 5.5,
-      "reason": "Pale rubbed edges on the hide and dusty folds; the scarf and the skin have no dirt at all.",
+      "score": 6,
+      "reason": "The scarf is bleached on top and grimy at the neck, the sacking dirty toward the foot, the hide rubbed at its edges; the skin has no dirt at all.",
       "fixes": [
-        "sun-fade the outer turn, mud on the tails, grime in the creases of the neck"
+        "grime in the creases of the neck",
+        "mud on the scarf's tails"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "At LOD1 the heavy lids are gone, so the sleepy goblin stares, with torn black flakes at the corner of each eye; the ears are flat, dark plates (lods.png). It has a mouth line with four teeth and notched ears now. The far eyes are two bright hexagons, and thin wires hang over the far dome.",
+      "score": 6.6,
+      "reason": "The sleepy upper lids hold at LOD1 and LOD2, without a torn flake, and no wires hang over the far dome. The ears are flat, dark plates at LOD1 still (lods.png).",
       "fixes": [
-        "keep the heavy upper lid at LOD1 and paint it at LOD2",
-        "light the far ears like the skin round them",
-        "no hair cards at LOD2"
+        "light the far ears like the skin round them"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 57,636 / 13,456 / 3,268 triangles, 5 draws. LOD1 uses less than a quarter of LOD0.",
+      "reason": "No QA findings at 57,636 / 13,408 / 3,252 triangles, 5 draws. LOD1 uses less than a quarter of LOD0.",
       "fixes": [
-        "spend 1.5k at LOD1 on lids and ears"
+        "spend 1k at LOD1 on the ears"
       ]
     }
   },
   "renders": {
-    "hero.png": "0d44f0c4a496752b0426b05453c2f9e02cc08056b960f2031121b00e7ce9d152",
-    "sheet.png": "f89a5d231ac44a980148ad6787afba33598809065d7c6ad917557075272db935",
-    "raking.png": "1e05af046085b47297fb4d1703b5b5cfcd16c37cc7a15a263f6ee33b67c76bee",
-    "raking_detail.png": "60628eb88b3c50f604b2a809235db4df5a09b00f6f90bb9a1c7de977fbc36b48",
-    "lods.png": "3c8f806349bcb8b011393261393016050f5df2b081207cf95fe61a3cf267c4cd",
-    "silhouette.png": "efc378976648a0e329dfaa07dd6bbcb180aab1a91fabda36e90a0662682501b8",
-    "value.png": "3da0c9cd7d32ea111a6abd3ece41ba12420a321823e8f9a1bac9dcf37d8189b6",
-    "detail.png": "c1e77fb2e117e57d7a9ce00de5e63495da633c1063e658a2bc04823019a5cd6f"
+    "hero.png": "183cfcd044a2a7661238f634d8ba37e655b176606e9cd80610e4e473575dd2f9",
+    "sheet.png": "9ab163d66e1d197aaedff271f0753b24d0182ef75176831975d0a9601101034d",
+    "raking.png": "b84dbfd1fde4e439342b14e7384869c70e6e06354d94d6a19e3ffc6a5448721b",
+    "raking_detail.png": "1c6bba70cef3b9914c6ed8c4e6afeeeadc6b0e5f5d790b3921d5935985f945c3",
+    "lods.png": "810f63071646fac266728e47d7c16ea58053ac7ea39442feba420163d5233618",
+    "silhouette.png": "7a5bfcc53e1dc6441558b22bd91d8cc558311feca3aba8bbba2361bfe8b16968",
+    "value.png": "3d6226363bb547abdec5f23e6d277562e579d54f031cc1df3c88dbe6d563879f",
+    "detail.png": "42c3aa52374435a41cbe3131a6c321381acfdd54028185da9498c624b6ec01db"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.972
+        "iou": 0.968
       },
       {
         "view": "side",
-        "iou": 0.962
+        "iou": 0.959
       },
       {
         "view": "3/4",
-        "iou": 0.962
+        "iou": 0.959
       }
     ],
     "focal": {
@@ -87,12 +87,12 @@
         290,
         152
       ],
-      "focalShare": 0.628,
+      "focalShare": 0.632,
       "focalArea": 0.653,
       "top": [
         {
           "part": "head",
-          "share": 0.628
+          "share": 0.632
         },
         {
           "part": "hair",
@@ -100,7 +100,7 @@
         },
         {
           "part": "clothes",
-          "share": 0.064
+          "share": 0.059
         }
       ],
       "declared": [
@@ -113,10 +113,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.365,
+      "rise": 0.364,
       "bands": [
-        0.261,
-        0.323,
+        0.258,
+        0.331,
         0.363,
         0.413,
         0.581

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.4k / 2.79k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
+| [**▶ human_head** in 3D](https://developerz-ai.github.io/ts23d/human_head/)<br>68.4k / 20.3k / 3.05k triangles | [![human_head beauty render](out/human_head/hero.png)](out/human_head/hero.png) | [![human_head contact sheet](out/human_head/sheet.png)](out/human_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -89,8 +89,8 @@ Triangle counts: the preview above. Budgets: `human_head.ts`. Head cells: `cells
 | LOD | What changes |
 |---|---|
 | 0 | the full head, finer round the eyes, ears and mouth; hair and beard cards; every trim and stitch |
-| 1 | a coarser head with a finer box over the face; fewer cards, laid on a sculpted hair shell and gathered behind the front hairline, where no other lock covers the cap; the mouth and the upper lids drawn on the mesh (`../_lib/bust/mid-ink.ts`), whose cell averages them away |
-| 2 | one coarse head, its face meshed at half that cell, with the brow ridge and orbits as masses it holds (`far` in `build.ts`); the hair a sculpted shell with no cards; the same garments on coarse grids, the braid their one trim |
+| 1 | a coarser head with a finer box over the face; fewer cards, laid on a sculpted hair shell and gathered behind the front hairline, where no other lock covers the cap; the mouth drawn on the mesh and the upper lids built (`../_lib/bust/mid-lid.ts`), as its cell averages both away |
+| 2 | one coarse head, its face meshed at half that cell, with the brow ridge and orbits as masses it holds (`far` in `build.ts`); the hair a sculpted shell with no cards; built ears (`../_lib/bust/far-ear.ts`), upper lids (`../_lib/bust/mid-lid.ts`) and a short full beard (`../_lib/face/far-fringe.ts`); the same garments on coarse grids, the braid their one trim |
 
 ## Hair
 Strand cards at LOD0 and LOD1 (`hair.ts`): swept back from a left side parting round a crown whorl,
@@ -101,7 +101,7 @@ ears the hair comes down to the tragion as painted scalp under short locks combe
 (`../_lib/face/sideburn.ts`), 7 mm of skin bare round each ear. The beard and
 moustache are cards too. The brows are a part of their own: opaque hairs, one by one
 (`../_lib/face/brow-hairs.ts`), in the hair's own colour, at LOD0 and LOD1, along the edge of the brow shelf from over the inner corner of the eye to past the outer one (`../_lib/face/brow-line.ts`), closest over the inner third; from afar they are inked on the skin. The upper lashes lie along the lid from its margin up, 3.6 mm at the longest (`../_lib/face/lashes.ts`): LOD0 has them all, LOD1 the dark line at their roots, LOD2 neither. The scalp and chin under them are painted the same brown, held by
-`scalpCoverCheck` (D57). LOD2 is the cap alone, grown to the locks' height, in their shared tone.
+`scalpCoverCheck` (D57). At LOD0 and LOD1 the mass under the cards wears painted strands that follow the comb (`../_lib/face/combed.ts`), so a gap between two locks shows hair. LOD2 is the cap alone, grown to the locks' height, in their shared tone.
 
 ## Known gaps
 The skin's detail is the shared tiling pore strip (`pores: true`: true-scale pores and micro-relief; freckles gathered over the bridge and cheekbones, `complexion.freckles` 0.35; clear skin off the nose and cheeks; the beard's cheek line fading into the stubble strip's cut hairs, `stubble: beardline`, D523; matte cheeks, a glossier

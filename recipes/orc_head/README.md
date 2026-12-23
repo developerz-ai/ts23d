@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>114k / 29.9k / 4.4k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
+| [**▶ orc_head** in 3D](https://developerz-ai.github.io/ts23d/orc_head/)<br>114k / 31.1k / 4.39k triangles | [![orc_head beauty render](out/orc_head/hero.png)](out/orc_head/hero.png) | [![orc_head contact sheet](out/orc_head/sheet.png)](out/orc_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -106,7 +106,7 @@ Measured on the built head against `ORC_PROPORTIONS` (the human bands, each orc 
 |---|---|---|
 | `head` | origin | skin above the neck seam (fine cell; eyes, ears, mouth meshed finer at LOD0) |
 | `bust` | origin | torso below the seam (coarser cell); LOD2 has no split (all in `head`) |
-| `tusks` | origin | both tusks, roots buried in the jaw, and the lower teeth between them (LOD0–1) |
+| `tusks` | origin | both tusks, roots buried in the jaw, and the lower teeth between them (three of six at LOD2) |
 | `eye_l`, `eye_r` | eyeball centres, yawed to converge 1.5 m ahead | the dark ball and its pupil; `socket` joints into `head` (LOD0) |
 | `iris_l`, `iris_r` | the eye's | the iris as a ring on the ball, finish `cornea` + glow |
 | `pauldrons`, `spikes`, `harness`, `mantle`, `necklace`, `hair_knot`, `hair`, `plinth` | origin | static; `hair` is the card hair (cutout) |
@@ -127,8 +127,8 @@ knot (budget 130k / 38.5k / 5k; 2026-11: down from 180k / 46k by
 coarser cells on the smooth skin, 26 instead of 36 steps round the plates, 6-segment beads and a
 quarter fewer beard cards). LOD2 (D549, `far.ts`) is built for 30 px, not decimated: each
 pauldron a closed dome of revolution with its flared lip and one solid lame band (9 rings), each
-spike a cone in its collar, the beard one sculpted mass in the cards' colour that ends in five
-tapering locks (`../_lib/face/far-locks.ts`; only the brows stay cards), the head at a 30 mm cell through stage 3 (brow shelf, nose, jaw; ≈ 2.0k of the 4.4k) and
+spike a cone in its collar, the beard a built fringe round the jaw that ends in uneven
+points (`../_lib/face/far-fringe.ts`; only the brows stay cards), the ears leaves fitted to the near ears' tip and size, a mouth line with three teeth, the head at a 30 mm cell through stage 3 (brow shelf, nose, jaw; ≈ 2.0k of the 4.4k) and
 the ember eyes moved out past the orbit's rim so they stay lit. It drops the skin's pore
 speckle. `t3d build` ≈ 40 s.
 

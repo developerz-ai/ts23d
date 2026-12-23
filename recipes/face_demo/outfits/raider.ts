@@ -65,6 +65,7 @@ export const RAIDER: Outfit = {
         dust: 0.12,
         edge: 0.45,
         soil: 0.55,
+        mud: 0.9,
         relief: 0.005 * s,
       }),
       size: t.pick([
@@ -92,7 +93,7 @@ export const RAIDER: Outfit = {
           fold(s, [122, 0.16, 126, 0.36, 126, 0.56], 10, -3.5),
         ]),
       ),
-      color: dyed(t, 'mantle', { color: DARK, dust: 0.22, edge: 0.6, soil: 0 }),
+      color: dyed(t, 'mantle', { color: DARK, dust: 0.22, edge: 0.6, soil: 0, sun: 0.35 }),
       size: t.pick([
         [170, 20],
         [102, 6],

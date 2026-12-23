@@ -168,7 +168,7 @@ const WHORL: Vec3 = [SK.occiput[0] + 0.045, -0.012, SK.crown[2] - 0.012];
 
 /** Swept back from the hairline, away from a side parting, turning round the crown whorl and
  *  falling at the nape and sides; beard downward, moustache out and down. */
-const comb = (p: Vec3, n: Vec3): Vec3 => {
+export const comb = (p: Vec3, n: Vec3): Vec3 => {
   if (moustacheline(p) < 0.004) return [0.2, Math.sign(p[1]) * 0.8, -0.6];
   if (beardline(p) < 0.004) return [0.25, Math.sign(p[1]) * 0.15, -1];
   const t = clamp01((SK.glabella[0] - p[0]) / (SK.glabella[0] - SK.occiput[0]));

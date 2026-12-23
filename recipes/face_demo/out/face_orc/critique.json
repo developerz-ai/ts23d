@@ -41,8 +41,8 @@
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "At LOD1 the back third of the crest is a bare, smooth pad, though its front is covered with hair now (lods.png). Face, tusks and armour hold. LOD2 loses the chain, the teeth and the mottling, its crest is a smooth cap, and an orange fleck of the jerkin shows through the mantle.",
+      "score": 6.1,
+      "reason": "LOD2's brow is a dark band on the ridge now. At LOD1 the back third of the crest is thin, and at LOD2 the crest is a smooth cap and an orange fleck of the jerkin shows through the mantle (lods.png).",
       "fixes": [
         "cards along the whole ridge of the crest at LOD1",
         "raise the far mantle 2 mm where the fleck shows"
@@ -50,21 +50,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 60,585 / 16,480 / 3,352 triangles in 4 draws.",
+      "reason": "No QA findings at 60,585 / 16,480 / 3,368 triangles in 4 draws.",
       "fixes": [
         "the mantle's 170 columns could be 120, and the crest have them"
       ]
     }
   },
   "renders": {
-    "hero.png": "4caa933458cee2584a474cca44546a1c14e6e4e5759735238eca12c94cead846",
-    "sheet.png": "c1083ee7609fbaadbc6670d091544b0c08a9f930e9edc9034575924be4082feb",
-    "raking.png": "c0c4f59cb65b067362f9e2aaa93e5b1b48d2a7350fe947b363ccc23151dbaf2f",
-    "raking_detail.png": "80fe57096adf86f4bba5c6722993fbd1d37559a2333744cdebf090d584a0bf41",
-    "lods.png": "2b455d113852455e936b24924a8eda49689b682b8fa9791c9ad17efe1cb5e994",
+    "hero.png": "8bb7cea61f1f19bd159eb5b3b151b8690a4e980d880847f1767c325989bfdf92",
+    "sheet.png": "0cca62169e3936b0451f173d97ceeea37d6a7cd2baf95691bddabc06f605d0a7",
+    "raking.png": "9fa4da31ad6563ce4c2823b308fc6f9accc7c4805aff19bf20cfb12f01da0fe2",
+    "raking_detail.png": "1fe39411fac6dbb298ed6f24258e308622304e9e3e530570b880fbe431469686",
+    "lods.png": "6fbcb291f5fa8a25b672f96b9ddb665d032cf87a9308771e46fe2890ad5acacf",
     "silhouette.png": "1359b206115cf4090f2b3b458b5e25221498ba2f40f217020dbe552b5c56380b",
-    "value.png": "37157736b383b6d2624ce1d18ea21fa741de12c43e00c427722fa94d44342f23",
-    "detail.png": "7089b180c3e0d3e8c1436704838d0e36da44d18241bc27f1b69b546df02af69c"
+    "value.png": "19e03635f621487641b29a1339c88f51529492685cc9168dfede83ac5f9ba157",
+    "detail.png": "ef04f17debe892e0abbd13ff5daa3ad3a2999ea92fcb05f392592c35cb6ce910"
   },
   "metrics": {
     "silhouette": [
@@ -87,20 +87,20 @@
         379,
         63
       ],
-      "focalShare": 0.341,
+      "focalShare": 0.34,
       "focalArea": 0.541,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.445
+          "share": 0.444
         },
         {
           "part": "skin",
-          "share": 0.341
+          "share": 0.34
         },
         {
           "part": "clothes",
-          "share": 0.121
+          "share": 0.122
         }
       ],
       "declared": [
@@ -113,11 +113,11 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.237,
+      "rise": 0.236,
       "bands": [
         0.258,
-        0.306,
-        0.415,
+        0.309,
+        0.416,
         0.422,
         0.437
       ]

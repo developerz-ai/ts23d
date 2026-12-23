@@ -68,7 +68,13 @@ export const TRAVELLER: Outfit = {
           fold(s, [42, 0.06, 38, 0.2, 30, 0.34], 10, 2.8),
         ]),
       ),
-      color: dyed(t, 'shirt', { color: LINEN_C, dust: 0.1, edge: 0.15, relief: 0.003 * s }),
+      color: dyed(t, 'shirt', {
+        color: LINEN_C,
+        dust: 0.1,
+        edge: 0.15,
+        sweat: 0.8,
+        relief: 0.003 * s,
+      }),
       size: t.pick([
         [112, 11],
         [60, 6],
@@ -81,7 +87,14 @@ export const TRAVELLER: Outfit = {
       lift: 0.0085 * s,
       thick: 0.004 * s,
       relief: folded(t, tunicFolds(s)),
-      color: dyed(t, 'tunic', { color: WOOL_C, dust: 0.3, soil: 0.45, relief: 0.005 * s }),
+      color: dyed(t, 'tunic', {
+        color: WOOL_C,
+        dust: 0.3,
+        soil: 0.45,
+        mud: 1,
+        sun: 0.4,
+        relief: 0.005 * s,
+      }),
       size: t.pick([
         [132, 30],
         [72, 15],

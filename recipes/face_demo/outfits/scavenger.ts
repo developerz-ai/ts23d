@@ -54,7 +54,14 @@ export const SCAVENGER: Outfit = {
           fold(s, [156, 0.32, 160, 0.6, 158, 0.98], 15, 5.5, [0.25, 0.1]),
         ]),
       ),
-      color: dyed(t, 'sack', { color: SACK, dust: 0.1, edge: 0.4, soil: 0.7, relief: 0.005 * s }),
+      color: dyed(t, 'sack', {
+        color: SACK,
+        dust: 0.1,
+        edge: 0.4,
+        soil: 0.7,
+        mud: 1,
+        relief: 0.005 * s,
+      }),
       size: t.pick([
         [116, 24],
         [64, 12],
@@ -84,7 +91,15 @@ export const SCAVENGER: Outfit = {
         ),
         (a, k) => 0.0008 * s * dmath.sin(a * 17 + k * 30) * dmath.sin(a * 5 + 1),
       ),
-      color: dyed(t, 'hood', { color: HOOD, dust: 0.25, edge: 0.45, soil: 0, relief: 0.004 * s }),
+      color: dyed(t, 'hood', {
+        color: HOOD,
+        dust: 0.25,
+        edge: 0.45,
+        soil: 0,
+        sweat: 0.7,
+        sun: 0.5,
+        relief: 0.004 * s,
+      }),
       size: t.pick([
         [108, 16],
         [56, 9],

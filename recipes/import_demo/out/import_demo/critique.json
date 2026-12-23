@@ -1,7 +1,7 @@
 {
   "asset": "import_demo",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "Fold valleys and a chipped socle; the cloak is otherwise new.",
+      "score": 5.5,
+      "reason": "The cloak is bleached where it faces up and dirty at its foot, the shirt's neck is worn; brooch and stitching are new.",
       "fixes": [
-        "dust on the shoulder, a darker hem"
+        "a darker hem"
       ]
     },
     "lod": {
@@ -57,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "aa20a57a12f6f8594e7a6049ce364663ee8fb2d7c390eaccc250c6077c77e044",
-    "sheet.png": "ac53b5575473ac370831db9aa0baeccd9f337894fffb012db4fe249a83c1fc49",
-    "raking.png": "20d254db50ab533573d33006560e3fa7c3e5fb917ee37fdb026b8edc8206a76b",
-    "raking_detail.png": "c648548aa9f212c2159a29f7a981945463d66a25fda554e8c90ea051c15c8d20",
-    "lods.png": "70123a8f172cb526ee633727a968d65ab9e9ce6f1c647e2992be4f916855ed87",
+    "hero.png": "bcbe4d94c66c663a61a0589e097f5a1744f89cf68be28f33afce5afb8b45a3bf",
+    "sheet.png": "f2c387e3671616f4ab63665a9712f4060559096891cb1c5e3e51b6db740548da",
+    "raking.png": "afa2ca93c2874ddbcd3a0c1f14133a5733450143b4d040b316fad01154747f8c",
+    "raking_detail.png": "616961308612d5dd9f8892c140c71aef272cde0fcbcc65b5144d3c4ada1497f3",
+    "lods.png": "ca51300cb9fc5da3ef58d30ea55c2f89f9f0e7ee1d5035fecda2ef82a2f9a742",
     "silhouette.png": "ec21f973a0c47602a92b6632da5f7c5e596c15b4a25d6ba76d74c2e9b33670cc",
-    "value.png": "157d5fe83efcdf14242e5f62187c78a2ef7bd308aa2cb51687ba390b3908e882",
-    "detail.png": "ee9b9fbbbc86e19f312d42f7395ffcaa884cfa6bf0c26b08a399e92b3aca99ce"
+    "value.png": "53e5222125d833e859ababc8584e7381799ae60122ee6f97f50419ac4809aacb",
+    "detail.png": "1a71870bad03abecaa7999c0bee6eaeb943cbe328206eb0e88818083df418d7b"
   },
   "metrics": {
     "silhouette": [
@@ -84,7 +84,7 @@
     "focal": {
       "peakPart": "clothes",
       "peak": [
-        367,
+        365,
         326
       ],
       "focalShare": 0,
@@ -92,15 +92,15 @@
       "top": [
         {
           "part": "clothes",
-          "share": 0.613
+          "share": 0.577
         },
         {
           "part": "collar",
-          "share": 0.279
+          "share": 0.296
         },
         {
           "part": "head",
-          "share": 0.089
+          "share": 0.106
         }
       ],
       "declared": []

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.6k / 13.5k / 3.27k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.6k / 13.4k / 3.25k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -72,8 +72,8 @@ Triangle counts: the preview above. Budgets: `goblin_head.ts`. Head cells: `cell
 | LOD | What changes |
 |---|---|
 | 0 | the full head, finer round the eyes, ears and mouth; strand cards for the locks combed over the dome from the left; only the tufts behind the ears stand off; whipped edges |
-| 1 | a coarser head with a finer box over the face; the lacing and toggles stay, the whipping goes; a few hair cards; the ears built as notched leaves, four small teeth and the fangs over a drawn mouth, the upper lids drawn (`../_lib/bust/mid-ink.ts`) |
-| 2 | the ears as tapered blades its cell can hold (`farEars`); clothes on coarse grids, no lacing; the comb-over and ear tufts as a few wide cards |
+| 1 | a coarser head with a finer box over the face; the lacing and toggles stay, the whipping goes; a few hair cards; the ears built as notched leaves, four small teeth and the fangs over a drawn mouth, the upper lids built (`../_lib/bust/mid-lid.ts`) |
+| 2 | the ears as tapered blades its cell can hold (`farEars`); built upper lids (`../_lib/bust/mid-lid.ts`), or the sleepy goblin stares; clothes on coarse grids, no lacing; no hair (a few cards were wire over the dome) |
 
 ## Palette (sRGB)
 | Role | Hex |

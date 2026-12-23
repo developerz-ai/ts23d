@@ -59,6 +59,7 @@ export const HERO_OUTFIT: Outfit = {
         dust: 0.06,
         edge: 0.1,
         soil: 0,
+        sweat: 0.6,
         relief: 0.003 * s,
       }),
       size: t.pick([
@@ -88,7 +89,13 @@ export const HERO_OUTFIT: Outfit = {
         ),
         (a) => tunicTop(a) + 0.1,
       ),
-      color: dyed(t, 'tunic', { color: C.tunic, dust: 0.12, soil: 0.4, relief: 0.0045 * s }),
+      color: dyed(t, 'tunic', {
+        color: C.tunic,
+        dust: 0.12,
+        soil: 0.4,
+        mud: 0.5,
+        relief: 0.0045 * s,
+      }),
       size: t.pick([
         [84, 32],
         [36, 11],
@@ -124,6 +131,8 @@ export const HERO_OUTFIT: Outfit = {
         dust: 0.3,
         edge: 0.3,
         soil: 0.4,
+        mud: 0.8,
+        sun: 0.45,
         relief: 0.006 * s,
       }),
       size: t.pick([

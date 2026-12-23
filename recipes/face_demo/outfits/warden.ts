@@ -86,6 +86,8 @@ export const WARDEN: Outfit = {
         dust: 0.16,
         edge: 0.15,
         soil: 0.35,
+        mud: 0.5,
+        sun: 0.3,
         relief: 0.006 * s,
       }),
       size: t.pick([

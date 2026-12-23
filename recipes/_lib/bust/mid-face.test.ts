@@ -1,5 +1,5 @@
 // What a bust's face has at LOD1, a step back from the portrait: a dark line across the mouth, a line
-// over each eye, and ears that are leaves (mid-ink.ts, far-ear.ts). Its 1 cm cells averaged all three
+// over each eye, and ears that are leaves (mid-lid.ts, far-ear.ts). Its 1 cm cells averaged all three
 // away.
 
 import { describe, expect, it } from 'bun:test';

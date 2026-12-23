@@ -14,8 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { hairMass } from '../bust/hair.ts';
 import { clipCap } from './clip.ts';
-import { farLocks } from './far-locks.ts';
-import { beardBody, farBeardLocks } from './hair-beard.ts';
+import { beardBody, farBeard } from './hair-beard.ts';
 import { hairCap } from './hair-cap.ts';
 import type { HairStyle } from './hair-lines.ts';
 import { capLineOf } from './hairline.ts';
@@ -210,7 +209,7 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
   if (beard) {
     // (No mass on the cheeks and the jaw: a slab of it showed between the cards there. The skin
     // under the beard is painted hair-dark instead (bust.ts), and the cards root on it.)
-    loose.push(...beardBody(head, root, lod < 2 ? tip : mid, lod));
+    if (lod < 2) loose.push(...beardBody(head, root, tip));
   }
   edits.push(...loose);
   const massField = sculptField([...edits, { field: scalp, bounds: box }], { color: root }).field;
@@ -242,9 +241,8 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
           root,
           lod === 0 ? 1 : 0,
         );
-  // (The far beard's points: its coarse cell cannot hold them.)
-  const locks = beard && lod === 2 ? farLocks(farBeardLocks(head), root, tip) : undefined;
-  const parts = [cap, fall, locks].filter((m): m is Mesh => m !== undefined);
+  const far2 = beard && lod === 2 ? farBeard(head, scalp, root, tip) : undefined;
+  const parts = [cap, fall, far2].filter((m): m is Mesh => m !== undefined);
   const mesh = parts.length === 1 && parts[0] ? parts[0] : merge(parts);
   return { mesh, field: massField, box, jump: jump + thick };
 }

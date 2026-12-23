@@ -1,7 +1,7 @@
 {
   "asset": "elf_head",
   "reviewer": "agent",
-  "overall": 6.1,
+  "overall": 6.3,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -18,8 +18,8 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "At the back of the crown the locks turn black against the sky, and the focal metric misses: the hair pulls the eye before the face does (lods.png). The hair has lit and shaded gold locks over a darker base; slate wool, moss silk, gold cord and silver separate.",
+      "score": 6.2,
+      "reason": "The parting is combed hair in the locks' own gold. At the back of the crown the locks still turn black against the sky, and the hair pulls the eye before the face does (lods.png).",
       "fixes": [
         "give the locks at the outline the tone of their neighbours",
         "one step less contrast between lock and base"
@@ -34,37 +34,38 @@
       ]
     },
     "wear": {
-      "score": 4.5,
-      "reason": "Clean from collar to hem: a new costume on a shop figure.",
+      "score": 5.2,
+      "reason": "The capelet is paler on the shoulders and darker in its folds; the hem, the clasp and the gold cord are as new.",
       "fixes": [
-        "mud on the capelet's points, a frayed stitch, dust in the folds"
+        "mud on the capelet's points",
+        "a frayed stitch"
       ]
     },
     "lod": {
-      "score": 6,
-      "reason": "At LOD1 a torn, black flake sticks out of the inner corner of the eye, and the full red lips become a thin smirk over a pink smear (lods.png). The ears are clean leaves at both levels now, and LOD2 has whole green eyes, a mouth and a gold cap.",
+      "score": 6.4,
+      "reason": "The torn flake at the eye is gone and both far levels have upper lids. At LOD1 the full red lips are still a thin smirk over a pink smear (lods.png).",
       "fixes": [
-        "cut the LOD1 lash card off at the corner of the eye",
-        "the near lips' outline at LOD1"
+        "the near lips' outline at LOD1",
+        "a tuft of far hair in front of the ear"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 73,264 / 19,844 / 3,508 triangles, 5 draws.",
+      "reason": "No QA findings at 73,264 / 19,808 / 3,556 triangles, 5 draws.",
       "fixes": [
         "merge the far cloak under the capelet"
       ]
     }
   },
   "renders": {
-    "hero.png": "fd86ac23a2c2756860c7d8d455112fa611166ce916c3dbc4e8ff62e606d94964",
-    "sheet.png": "d03e0b65d9b037682758f49a62a15864e3647407327e3a7eab16e02f6f29852b",
-    "raking.png": "36c9b1037a49db20d9048f10180cd41c772b78dd326d62411749a9b4e8d6d46a",
-    "raking_detail.png": "a59b126fb24b5173073cd83feb4c833dd136bbcf0987ed4399526abac8ea68f5",
-    "lods.png": "cda0b7f86e0568f1a7ee07891877ae310d852f6183f1e02edeb0ebaf37b43e22",
+    "hero.png": "1fdf0a44491d982a4b5eeac99e9ad5a2bee5d8fafb21cbc3fd8bf2f16edf998c",
+    "sheet.png": "bb7ae38f5e36a89d6cff3f8ddba374a9bee8cb55b9504903f9139c87e9919161",
+    "raking.png": "00f17a3354b816c6936f736176d86b0c75c19b64c61e4c844a7aefdd9c261878",
+    "raking_detail.png": "888d30b6c005a1a3679620afe906608801a2eef8309686ef787bde3499aacbf1",
+    "lods.png": "cefd57bf5ac370dde81418efbc7d2b20ea53956b8d641d98158a59a12e482524",
     "silhouette.png": "1b86fcb7c570e14f657661193851545707a497a2b4e9800699e306c814c2c35e",
-    "value.png": "0a80b786874d2578fb682986b25286f6cfc5b5d27880b039fbb64df1341b07ee",
-    "detail.png": "acd8952703aba3ddfe3bedb63da5019752652b986ebec0ffdba082ae57b92082"
+    "value.png": "e84dba0db451220c2455c597cd14b4c44df9f48af29c6a8fa1d35515fc149f95",
+    "detail.png": "cca20ac6d2344e89ff7385bb1a2fcacd484de4c3162254c7848018cd9cbab5e0"
   },
   "metrics": {
     "silhouette": [
@@ -84,23 +85,23 @@
     "focal": {
       "peakPart": "hair",
       "peak": [
-        309,
-        306
+        310,
+        305
       ],
-      "focalShare": 0.174,
+      "focalShare": 0.197,
       "focalArea": 0.483,
       "top": [
         {
           "part": "hair",
-          "share": 0.577
+          "share": 0.59
         },
         {
           "part": "clothes",
-          "share": 0.239
+          "share": 0.201
         },
         {
           "part": "head",
-          "share": 0.174
+          "share": 0.197
         }
       ],
       "declared": [
@@ -113,13 +114,13 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.16,
+      "rise": 0.149,
       "bands": [
-        0.315,
-        0.444,
+        0.322,
+        0.452,
         0.48,
-        0.515,
-        0.439
+        0.514,
+        0.44
       ]
     },
     "shape": {

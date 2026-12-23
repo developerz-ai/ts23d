@@ -1,7 +1,7 @@
 {
   "asset": "face_human",
   "reviewer": "agent",
-  "overall": 6.4,
+  "overall": 6.7,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -18,11 +18,10 @@
       ]
     },
     "materials": {
-      "score": 6,
-      "reason": "The wool's rib is coarse and even up close and reads as corduroy, and over the left half of the forehead the hair is a smooth brown plate. Linen, wool, stitched leather and brass separate. The focal metric misses: the hair's edge pulls the eye.",
+      "score": 6.4,
+      "reason": "Strands show under the locks where a smooth brown plate was, and the wool is cloth, no longer corduroy (hero.png). Linen, wool, stitched leather and brass separate. The hair's edge still pulls the eye first.",
       "fixes": [
-        "finer, less even wool rib",
-        "flat locks from the hairline back over the whole crown"
+        "soften the edge of the hair over the temple"
       ]
     },
     "detail": {
@@ -33,38 +32,37 @@
       ]
     },
     "wear": {
-      "score": 5,
-      "reason": "The clothes of a traveller are nearly clean; only the fold valleys darken and the socle is chipped.",
+      "score": 5.6,
+      "reason": "The tunic is dirty toward its foot and paler on the shoulders; strap, laces and brass are new.",
       "fixes": [
-        "mud on the hem, a rubbed shoulder under the strap, sweat at the collar"
+        "a rubbed shoulder under the strap",
+        "tarnish on the brass"
       ]
     },
     "lod": {
-      "score": 5.6,
-      "reason": "At LOD1 a smooth patch of cap still shows over the forehead, with kinked locks lying across it like bent wire (lods.png). Most of the crown is covered now, and eyes, lips and stubble hold. At LOD2 the brows are two thick, blurred blocks, and a pale plate with a hard edge sits on the temple.",
+      "score": 6.6,
+      "reason": "LOD1's crown is hair all over, without a bare patch, and LOD2 has two tapered brows instead of blocks. A paler plate with a hard edge still sits on the far temple (lods.png).",
       "fixes": [
-        "flat locks over the last bare patch at LOD1, without a kink",
-        "halve the far brows' height and taper them",
         "one tone for the far cap and temple"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 59,412 / 16,074 / 3,843 triangles in 4 draws.",
+      "reason": "No QA findings at 59,412 / 16,074 / 3,859 triangles in 4 draws.",
       "fixes": [
         "thin the LOD1 tunic and spend it on hair locks"
       ]
     }
   },
   "renders": {
-    "hero.png": "9e3c42f8a6e4f0c6a5eaadad54348a5e20e486f370e225adb02e291f98c0b970",
-    "sheet.png": "0c0ff1180864d1c1d839a5eccbbb8ec4e4bfb70208e74693db0646b2120e81a0",
-    "raking.png": "2b3f91920f67cc4cfa6fc01f5a93a4ad207dd1825859220a8310899cbd2c3a6f",
-    "raking_detail.png": "d8078254bf8c49e73213d04727d8e9d264ef9cae295afccf74b50092c854bd8d",
-    "lods.png": "0819abf78f0c6f98941d26ec05516d07fa5ffe2fea24548c134591aa9922d424",
+    "hero.png": "ee3869bff3bc68c1ae75d65ae9c96fde565f2c4925ff6a6b5e2bb0708b4e18d5",
+    "sheet.png": "4a2a22bc876896973fa5af4a08ba7bf2630c30a3f24a917121219ec22df80a33",
+    "raking.png": "c58cd53e6e8f4624c99a068b42d11115da376be7afab2c2735428ef70b872d10",
+    "raking_detail.png": "827ccab5daf9729e666de0a981fe8eb9927cd2e82f09b7a10f65a8c8b7eddd85",
+    "lods.png": "3f490e29bb2e7b78613b50c8d142ff9449104647ee17540f8fc68d46b787c221",
     "silhouette.png": "6fa4d36c43c81c4ab1f56f24a5d37a716f9390bbafc1d2be719bbdb678da6923",
-    "value.png": "65a490ac0773ed483ce9b4aa31f56226cfb7661b10f7015ef73812cf3b16c3b2",
-    "detail.png": "a168aa1c491cfb1450d6f962dbd6673f0dd764fec17455169bb73e11ee65c9e9"
+    "value.png": "2f49e803482153ee3acf02659e0759e7704dee3b5cbab2fec197267c16a64357",
+    "detail.png": "ea3f4aab6b8a374deb53fd2e5cadfc05fa4b93eb70dc24d2c472ca98ecac46e6"
   },
   "metrics": {
     "silhouette": [
@@ -87,20 +85,20 @@
         321,
         350
       ],
-      "focalShare": 0.155,
+      "focalShare": 0.144,
       "focalArea": 0.359,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.448
+          "share": 0.437
         },
         {
           "part": "clothes",
-          "share": 0.381
+          "share": 0.404
         },
         {
           "part": "skin",
-          "share": 0.155
+          "share": 0.144
         }
       ],
       "declared": [
@@ -113,13 +111,13 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.061,
+      "rise": 0.056,
       "bands": [
-        0.287,
-        0.413,
+        0.293,
+        0.412,
         0.424,
         0.443,
-        0.332
+        0.334
       ]
     },
     "shape": {

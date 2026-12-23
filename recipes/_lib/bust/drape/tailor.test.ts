@@ -40,3 +40,28 @@ test('a fold is written as angle, t pairs in degrees and millimetres', () => {
   expect(f.width).toBeCloseTo(0.02, 9);
   expect(f.amp).toBeCloseTo(-0.006, 9);
 });
+
+test('wear has a cause and a place: mud at the foot, sweat at the neck, sun on what faces up (D1411)', () => {
+  const at = (lod: number) => ({ s: 1, lod, rng: createRng(7) }) as unknown as Tailor;
+  const q = { a: 0, t: 0.5, h: 0, edge: 0.08, p: [0.1, 0.1, 0.1], n: [1, 0, 0] } as const;
+  const base = { color: [0.3, 0.04, 0.04], dust: 0, soil: 0, edge: 0 } as const;
+  const clean = dyed(at(0), 'c', base);
+  const shift = (d: object, p: object, lod = 0): number =>
+    lum(dyed(at(lod), 'c', { ...base, ...d })({ ...q, ...p })) / lum(clean({ ...q, ...p }));
+  // Mud darkens the hem of a red cloak and leaves its breast alone. (Paler than the dye, it was
+  // flaking paint.)
+  expect(shift({ mud: 1 }, { t: 1 }, 2)).toBeLessThan(0.9);
+  expect(shift({ mud: 1 }, { t: 0.35 }, 2)).toBe(1);
+  // Sweat sits at the neckline, never at a hem as near its edge.
+  expect(shift({ sweat: 1 }, { t: 0.1, edge: 0.002 })).toBeLessThan(0.7);
+  expect(shift({ sweat: 1 }, { t: 0.95, edge: 0.002 })).toBe(1);
+  // Sun pales a shoulder, not a side.
+  expect(shift({ sun: 1 }, { n: [0, 0, 1] })).toBeGreaterThan(1.15);
+  expect(shift({ sun: 1 }, {})).toBe(1);
+  // From afar mud is its mean: the same at every point of one height, or it is checkers.
+  const far = dyed(at(2), 'c', { ...base, mud: 1 });
+  const row = [0, 0.03, 0.07, 0.11].map((y) => lum(far({ ...q, t: 0.9, p: [0.1, y, 0.1] })));
+  const plain = [0, 0.03, 0.07, 0.11].map((y) => lum(clean({ ...q, t: 0.9, p: [0.1, y, 0.1] })));
+  const share = row.map((v, i) => v / (plain[i] ?? 1));
+  expect(Math.max(...share) - Math.min(...share)).toBeLessThan(0.05);
+});

@@ -12,7 +12,7 @@ import { structureEdits } from '../_lib/bust/face-forms.ts';
 import { farEars } from '../_lib/bust/far-ear.ts';
 import { mix } from '../_lib/bust/hair.ts';
 import { armCut, neckSeam } from '../_lib/bust/torso.ts';
-import { cardHair, farStyle } from '../_lib/face/hair-cards.ts';
+import { cardHair } from '../_lib/face/hair-cards.ts';
 import { featureEdits, goblinTeeth } from './features.ts';
 import { goblinCardHair, hairBaseEdits } from './hair.ts';
 import { GOBLIN_OUTFIT } from './outfit.ts';
@@ -78,18 +78,9 @@ export function buildGoblin(ctx: BuildContext): void {
   buildDraped(ctx, GOBLIN_BUST, {
     outfit: GOBLIN_OUTFIT,
     body: bodyEdits,
-    farEars: (lod) => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35), lod),
+    farPieces: (lod) => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35), lod),
   });
   browPart(ctx, GOBLIN_BUST, SK, C.hairRoot, { thick: 0.005, long: 0.012, count: 190 });
-  // Far LOD: the crown wisps and ear tufts stay as a handful of wide cards.
-  cardHair(ctx, goblinCardHair(GOBLIN_BUST, lod), 'hair', {
-    far: (style) => ({
-      ...farStyle(style, {
-        keep: style.layers.filter((l) => l.kind === 'wisp').map((l) => l.name),
-        density: 0.5,
-        width: 0.5,
-      }),
-      cell: style.cell,
-    }),
-  });
+  // (No hair from afar: a handful of wisps was wire hanging over the dome.)
+  cardHair(ctx, goblinCardHair(GOBLIN_BUST, lod), 'hair', { far: false });
 }

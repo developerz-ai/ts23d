@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import { createRng, dmath, stripRect, type Vec3 } from '@developerz.ai/ts23d';
-import { alongLevel, faceBrows } from './brow-line.ts';
 import { faceHead } from './head.ts';
 import { LEFT, MIDLINE } from './landmarks.ts';
 import { paintSkin, type SkinWear } from './paint.ts';
@@ -209,18 +208,11 @@ describe('stubble and lids (D521, D523)', () => {
     expect(worst).toBeLessThan(0.15);
   });
 
-  it('fails on a blot beside the far brow: its thin tail is left out, not one vertex of it kept', () => {
+  it('fails on a smudge for a far brow: its paint is a breath of shade under the band', () => {
     const opts = { tone, rng: createRng(3), far: true };
     const dark = paintSkin(head.mesh, head, { ...opts, brows: [0.02, 0.02, 0.02] });
     const none = paintSkin(head.mesh, head, { ...opts, brows: tone.base });
-    const [left] = faceBrows(head);
-    const along: number[] = [];
-    for (let v = 0; v < P.length / 3; v++) {
-      const q: Vec3 = [P[v * 3] ?? 0, P[v * 3 + 1] ?? 0, P[v * 3 + 2] ?? 0];
-      if (q[1] > 0 && Math.abs(dark(v)[0] - none(v)[0]) > 0.02)
-        along.push(alongLevel(left, q[1]).t);
-    }
-    expect(along.length).toBeGreaterThan(2);
-    expect(Math.max(...along)).toBeLessThan(0.81);
+    // (Painted in full, a vertex on the brow came out a twentieth as light as the skin.)
+    for (let v = 0; v < P.length / 3; v++) expect(dark(v)[0] / none(v)[0]).toBeGreaterThan(0.55);
   });
 });
