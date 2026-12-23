@@ -80,9 +80,7 @@ export function beardBody(head: FaceHead, root: Vec3, tip: Vec3): SculptEdit[] {
  *  nose out past the mouth's corner. */
 export function farBeard(head: FaceHead, skin: Field, root: Vec3, tip: Vec3): Mesh {
   const s = head.scale;
-  const sub = head.map(MIDLINE.subnasale);
   const mouth = head.map(MIDLINE.stomionSup);
-  const lab = head.map(MIDLINE.labraleSup);
   // (Darker than one hair: the near beard is locks with their own shade between them.)
   const tone = (t: number): Vec3 => [
     (root[0] + (tip[0] - root[0]) * t) * 0.6,
@@ -102,14 +100,31 @@ export function farBeard(head: FaceHead, skin: Field, root: Vec3, tip: Vec3): Me
     tone,
     cols: 14,
   });
-  const moustache = [1, -1].map(
+  return merge([fringe, builtMoustache(head, tone(0.1), tone(0.5), 0.0125, 1)]);
+}
+
+/** A moustache of two solid locks, each from below the nose out past the mouth's corner, `r` thick on a
+ *  head of scale 1 and `reach` × as long as the far one. At LOD2 it is all there is; at LOD1 it lies
+ *  under the cards, which are too few there to cover the lips (D1419). */
+export function builtMoustache(
+  head: FaceHead,
+  root: Vec3,
+  tip: Vec3,
+  r: number,
+  reach: number,
+): Mesh {
+  const s = head.scale;
+  const sub = head.map(MIDLINE.subnasale);
+  const mouth = head.map(MIDLINE.stomionSup);
+  const lab = head.map(MIDLINE.labraleSup);
+  const locks = [1, -1].map(
     (side): FarLock => ({
       from: [lab[0] + 0.002 * s, side * -0.004 * s, sub[2] - 0.001 * s],
-      to: [lab[0] - 0.01 * s, side * 0.05 * s, mouth[2] - 0.024 * s],
-      r: 0.0125 * s,
+      to: [lab[0] - 0.01 * reach * s, side * 0.05 * reach * s, mouth[2] - 0.024 * reach * s],
+      r: r * s,
     }),
   );
-  return merge([fringe, farLocks(moustache, tone(0.1), tone(0.5))]);
+  return farLocks(locks, root, tip);
 }
 
 /** The moustache's roots (≤ 0 inside): the upper lip between the nose and the mouth, in front,

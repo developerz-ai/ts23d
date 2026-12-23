@@ -75,7 +75,7 @@ repository is a three.js page written from this contract alone (`bun serve.ts`).
 ## Engine notes
 
 Every profile writes standard glTF 2.0; the profile only picks defaults. The layout table is
-`engineLayout()` in `src/export/profile.ts`.
+`engineLayout()`, exported from `@developerz.ai/ts23d/export`.
 
 | Engine | Import folder (`--out`) | Profile | Colliders (`--physics`) | LODs | Docs |
 |---|---|---|---|---|---|

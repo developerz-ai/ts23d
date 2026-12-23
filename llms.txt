@@ -82,7 +82,7 @@ Builds never call a model or a tool: outputs are committed, hashed inputs. `bun 
 
 ## Without the CLI
 
-`compile`, `runQa`, `toGlb`, `contactSheet` and `beauty` are functions that return data: `examples/build-with-bun.ts`. API: `src/index.ts`; subpaths such as `@developerz.ai/ts23d/testing`.
+`compile`, `runQa`, `toGlb`, `contactSheet` and `beauty` are functions that return data: `examples/build-with-bun.ts`. API: `src/index.ts`, in the package `dist/index.d.ts`; subpaths such as `@developerz.ai/ts23d/testing`.
 
 ## Not in the npm package
 

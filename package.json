@@ -109,8 +109,6 @@
   "files": [
     "dist",
     "!dist/**/*.map",
-    "src",
-    "!src/**/*.test.ts",
     "docs",
     "!docs/reference/*.png",
     "!docs/plans/20*",

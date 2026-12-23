@@ -20,10 +20,9 @@ const CLEAN = [
   'NOTICE',
   'dist/index.js',
   'dist/index.d.ts',
-  'src/index.ts',
   ...RUNTIME_FILES,
 ];
-const TARGETS = ['dist/index.js', 'dist/index.d.ts', 'src/index.ts', 'package.json'];
+const TARGETS = ['dist/index.js', 'dist/index.d.ts', 'package.json'];
 
 it('rejects a listing that ships a test file, a demo PNG or a source map', () => {
   expect(tarballProblems([...CLEAN, 'recipes/t34/t34.test.ts'], TARGETS)).toEqual([
@@ -65,10 +64,12 @@ it('fails on a package with one dead relative link, naming the page and the line
       const tgz = gzipSync(p.stdout);
       return packageProblems(tarFiles(tgz), tgz.length, TARGETS);
     };
-    expect(await packed('[src](src/index.ts)\n[plan](docs/plans/one.md)\n')).toEqual([
+    expect(await packed('[types](dist/index.d.ts)\n[plan](docs/plans/one.md)\n')).toEqual([
       'dead link: CLAUDE.md:2 docs/plans/one.md (the package has no docs/plans/one.md)',
     ]);
-    expect(await packed('[src](src/index.ts) [web](https://example.com/one.md)\n')).toEqual([]);
+    expect(await packed('[types](dist/index.d.ts) [web](https://example.com/one.md)\n')).toEqual(
+      [],
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -47,6 +47,29 @@ describe('face beard', () => {
   const covers = (y: number, z: number): boolean =>
     far !== undefined && Number.isFinite(reach(far, [1, y, z], [-1, 0, 0]));
 
+  it('fails if the upper lip is bare at LOD1 (D1419): a built moustache lies under its few cards', () => {
+    const m = hairSculpt(head, { root, tip, cut: 'short', beard: 'full' }, 1)?.mesh;
+    if (!m) throw new Error('no hair');
+    const lab = head.map(MIDLINE.labraleSup);
+    const at = (i: number, c: number): number => m.positions[(m.indices[i] ?? 0) * 3 + c] ?? 0;
+    /** Hair in front of the lip at this place, seen from ahead. */
+    const covered = (y: number, z: number): boolean => {
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const side = (i: number, j: number): number =>
+          (at(t + j, 1) - at(t + i, 1)) * (z - at(t + i, 2)) -
+          (at(t + j, 2) - at(t + i, 2)) * (y - at(t + i, 1));
+        const [a, b, c] = [side(0, 1), side(1, 2), side(2, 0)];
+        const inside = (a > 0 && b > 0 && c > 0) || (a < 0 && b < 0 && c < 0);
+        if (inside && Math.max(at(t, 0), at(t + 1, 0), at(t + 2, 0)) > lab[0]) return true;
+      }
+      return false;
+    };
+    const places = [0.008, 0.014, 0.02].flatMap((y) => [y * s, -y * s]);
+    // (The lock falls away to the side: its middle is this much lower for each metre out.)
+    const middle = (y: number): number => lab[2] + 0.002 * s - 0.45 * (Math.abs(y) - 0.008 * s);
+    expect(places.filter((y) => !covered(y, middle(y)))).toEqual([]);
+  });
+
   it('fails if the far beard is separate sausages (D464): one mass from jaw to jaw', () => {
     const men = head.map(MIDLINE.menton);
     const wide = Math.abs(head.map(LEFT.jawline)[1]) * 0.9;

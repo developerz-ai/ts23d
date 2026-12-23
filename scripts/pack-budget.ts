@@ -1,5 +1,5 @@
-// What the npm tarball may weigh and carry: a packed and unpacked size budget, a per-file limit and
-// no `recipes/*/neural/` model outputs (they stay in git; without them `ranger` and `human_head`
+// What the npm tarball may weigh and carry: a packed and unpacked size budget, a per-file limit, no
+// `src/` (it runs from `dist/`) and no `recipes/*/neural/` model outputs (they stay in git; without them `ranger` and `human_head`
 // build their CPU tier, and the model-first hybrids stop with T3D_NEURAL_MISSING). Used by
 // scripts/pack-smoke.ts.
 
@@ -16,16 +16,19 @@ export interface PackBudget {
 }
 
 /**
- * Measured 2026-12-22 with 93 assets, and without model outputs, finished plans, old changelogs and
- * the defect catalogue: 5.68 MB packed, 17.3 MB unpacked, largest file 0.59 MB (a dist chunk).
- * Limits sit 6 % above for the whole; raise them only with a reason in the diff.
+ * Measured 2026-12-23 with 93 assets, and without the library's source, model outputs, finished plans,
+ * old changelogs and the defect catalogue: 4.11 MB packed, 12.4 MB unpacked, largest file 0.62 MB (a
+ * dist chunk). An asset packs to about 25 KB, so the limits leave room for some 25 more; raise them
+ * only with a reason in the diff.
  */
 export const PACK_BUDGET: PackBudget = {
-  packedBytes: 6_000_000,
-  unpackedBytes: 18_500_000,
+  packedBytes: 4_800_000,
+  unpackedBytes: 14_500_000,
   fileBytes: 1_000_000,
 };
 
+/** `exports` opens `dist/` alone, whose types carry the comments. */
+const SOURCE = /^src\//;
 const NEURAL = /^recipes\/[^/]+\/neural\//;
 /** What Python leaves beside a script that ran: only the packer's own machine can use it. */
 const PYCACHE = /(^|\/)__pycache__\//;
@@ -57,6 +60,11 @@ export function budgetProblems(
   if (unpacked > budget.unpackedBytes)
     problems.push(
       `tarball is ${mb(unpacked)} unpacked, budget ${mb(budget.unpackedBytes)}; largest: ${largest(entries)}; ${fix}`,
+    );
+  const source = entries.filter((e) => SOURCE.test(e.path));
+  if (source.length > 0)
+    problems.push(
+      `ships the library source: ${source.length} file(s), ${source[0]?.path} first; no import reaches it, keep "src" out of package.json "files"`,
     );
   for (const e of entries) {
     if (NEURAL.test(e.path))

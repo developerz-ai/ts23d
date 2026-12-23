@@ -244,6 +244,7 @@ export function elfCardHair(b: BustRecipe, lod: number, over: Field): CardHairSt
   return {
     ...near,
     bare,
+    laid: { where: (p) => SK.euryon[2] - p[2], top: 0.0065 },
     layers: [...under.layers, ...near.layers, ...crown, ...burn.layers],
     // (Over the forehead a lock a finger's breadth off the head is a horn on the outline.)
     stray: (p, root) =>

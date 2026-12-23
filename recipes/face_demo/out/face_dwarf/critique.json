@@ -1,7 +1,7 @@
 {
   "asset": "face_dwarf",
   "reviewer": "agent",
-  "overall": 6.7,
+  "overall": 6.8,
   "scores": {
     "silhouette": {
       "score": 7.5,
@@ -39,15 +39,15 @@
       ]
     },
     "lod": {
-      "score": 6.2,
-      "reason": "LOD2's beard is a full fringe with uneven points under a real moustache, and the brows have a shape. At LOD1 the moustache is still a few loose strands across bare red lips (lods.png).",
+      "score": 6.5,
+      "reason": "A moustache covers the lips at LOD1, and LOD2's beard is a full fringe with uneven points under one of its own. At LOD1 smooth patches show between the locks of the beard (lods.png).",
       "fixes": [
-        "the near moustache at half its cards for LOD1"
+        "strands on the beard's mass at LOD1"
       ]
     },
     "technical": {
       "score": 7.5,
-      "reason": "No QA findings at 79,844 / 16,468 / 3,387 triangles in 4 draws; LOD1 is close to its limit and spends it on the beard.",
+      "reason": "No QA findings at 79,844 / 16,472 / 3,387 triangles in 4 draws; LOD1 is close to its limit and spends it on the beard.",
       "fixes": [
         "move a fifth of the LOD1 beard cards to crown and moustache"
       ]
@@ -58,7 +58,7 @@
     "sheet.png": "346d6299edbb7855c7fd2338feff5c878956fc7558dba7897dd3a9a706c810ae",
     "raking.png": "d733b85a3c7042f6c660d85a5b9ff5a2d2876e91642126a84108228bb6e73c11",
     "raking_detail.png": "53b4f8983d6e86e69cf17b5ad47286111cff63329a3ac7f155f2bcbaee4dcebe",
-    "lods.png": "33088f44dc21ee0580c6ab9e0ff8ea7e496412d613f1652abd089002f2f1482a",
+    "lods.png": "398575dfecfcc3fbd231da64c6613053d84671e05439ddc63d65e072a3277912",
     "silhouette.png": "93bd8065a0905e082fd66e1c401e9192096eb7773015709d4943f3095efe0e61",
     "value.png": "73dc308ed7b538b4ab8d7a3a650e4a7e59fba62d0ec3625ea79b7dd89982114b",
     "detail.png": "b6906f0a639329f3b334dbfa79a7cccf0e79af4ac91cd4fee4c0b4df56b9fb1b"

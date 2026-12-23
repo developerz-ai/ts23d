@@ -1,7 +1,7 @@
 {
   "asset": "elf_head",
   "reviewer": "agent",
-  "overall": 6.3,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -42,8 +42,8 @@
       ]
     },
     "lod": {
-      "score": 6.4,
-      "reason": "The torn flake at the eye is gone and both far levels have upper lids. At LOD1 the full red lips are still a thin smirk over a pink smear (lods.png).",
+      "score": 6.6,
+      "reason": "The locks lie on the crown at LOD1 and no dark flap stands off its back; both far levels have upper lids. At LOD1 the full red lips are still a thin smirk over a pink smear (lods.png).",
       "fixes": [
         "the near lips' outline at LOD1",
         "a tuft of far hair in front of the ear"
@@ -62,7 +62,7 @@
     "sheet.png": "bb7ae38f5e36a89d6cff3f8ddba374a9bee8cb55b9504903f9139c87e9919161",
     "raking.png": "00f17a3354b816c6936f736176d86b0c75c19b64c61e4c844a7aefdd9c261878",
     "raking_detail.png": "888d30b6c005a1a3679620afe906608801a2eef8309686ef787bde3499aacbf1",
-    "lods.png": "cefd57bf5ac370dde81418efbc7d2b20ea53956b8d641d98158a59a12e482524",
+    "lods.png": "fb34f5719479eaf777e1666e30ec51be599971bc7da99fa4fb5a1476cf8c0646",
     "silhouette.png": "1b86fcb7c570e14f657661193851545707a497a2b4e9800699e306c814c2c35e",
     "value.png": "e84dba0db451220c2455c597cd14b4c44df9f48af29c6a8fa1d35515fc149f95",
     "detail.png": "cca20ac6d2344e89ff7385bb1a2fcacd484de4c3162254c7848018cd9cbab5e0"

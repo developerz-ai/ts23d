@@ -14,7 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { hairMass } from '../bust/hair.ts';
 import { clipCap } from './clip.ts';
-import { beardBody, farBeard } from './hair-beard.ts';
+import { beardBody, builtMoustache, farBeard } from './hair-beard.ts';
 import { hairCap } from './hair-cap.ts';
 import type { HairStyle } from './hair-lines.ts';
 import { capLineOf } from './hairline.ts';
@@ -242,7 +242,8 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
           lod === 0 ? 1 : 0,
         );
   const far2 = beard && lod === 2 ? farBeard(head, scalp, root, tip) : undefined;
-  const parts = [cap, fall, far2].filter((m): m is Mesh => m !== undefined);
+  const tache = beard && lod === 1 ? builtMoustache(head, root, root, 0.0095, 0.72) : undefined;
+  const parts = [cap, fall, far2, tache].filter((m): m is Mesh => m !== undefined);
   const mesh = parts.length === 1 && parts[0] ? parts[0] : merge(parts);
   return { mesh, field: massField, box, jump: jump + thick };
 }

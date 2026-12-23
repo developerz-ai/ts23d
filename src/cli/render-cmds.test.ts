@@ -3,14 +3,16 @@
 // view is the default camera and --az / --el / --fov still override it.
 
 import { afterAll, describe, expect, it } from 'bun:test';
-import { rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { type Bone, defineAsset, merge } from '../core/index.ts';
+import { type Asset, type Bone, defineAsset, merge } from '../core/index.ts';
 import { DEFAULT_SHEET, paintTrimSheet } from '../material/index.ts';
 import { skinWeights, weightBonesOf } from '../passes/index.ts';
 import { box } from '../primitives/index.ts';
 import { parseArgs } from './args.ts';
-import { heroOne, reviewOne } from './render-cmds.ts';
+import { iconOne } from './icon-cmd.ts';
+import { withOutLock } from './out-lock.ts';
+import { blueprintOne, heroOne, reviewOne } from './render-cmds.ts';
 
 const out = join(import.meta.dir, '../../tmp/render-cmds-test');
 afterAll(() => rm(out, { recursive: true, force: true }));
@@ -87,3 +89,34 @@ describe('t3d hero and the asset hero view', () => {
     expect(back.equals(plain)).toBe(true);
   });
 });
+
+// A build clears the drafts of processes it cannot see, and those of another container it cannot.
+it.each([
+  ['hero', (a: Asset, to: typeof args) => heroOne(a, to, sheet)],
+  ['blueprint', blueprintOne],
+  ['icon', (a: Asset, to: typeof args) => iconOne(a, to, sheet)],
+] as const)(
+  'D1417: %s leaves nothing in a folder that a build holds, and writes once it is free',
+  async (cmd, draw) => {
+    const block = defineAsset({
+      name: 'block',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build: (ctx) => ctx.part('body', box({ size: [1, 1, 1], color: [0.5, 0.4, 0.3] })),
+    });
+    const to = { ...args, out: join(out, 'held', cmd) };
+    const start = performance.now();
+    const files = (await draw(block, to)).files.map((f) => basename(f)).sort();
+    const alone = performance.now() - start;
+    const dir = join(to.out, 'block');
+    await rm(dir, { recursive: true });
+    let run: Promise<unknown> | undefined;
+    await withOutLock(dir, async () => {
+      run = draw(block, to);
+      await Bun.sleep(300 + 5 * alone);
+      expect(await readdir(dir)).toEqual(['.t3d.lock']);
+    });
+    await run;
+    expect((await readdir(dir)).sort()).toEqual(files);
+  },
+);
