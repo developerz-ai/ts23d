@@ -43,7 +43,7 @@ Find any page by task: [docs/README.md](docs/README.md).
 | One test file · lint fix · gallery | `bun test <file>` · `bun run lint:fix` · `bun run site:dev` |
 | Plan, then build, a big change | `/planx <goal>` → `/feature <overview.md>` |
 
-Steps, hooks and stored passes: [CONTRIBUTING.md](CONTRIBUTING.md#the-gate).
+Steps and stored passes: [CONTRIBUTING.md](CONTRIBUTING.md#the-gate).
 
 ## Layout
 `src/<module>/` is the library ([architecture](docs/architecture/README.md)), `src/index.ts` its public barrel. `recipes/<name>/` is one asset: `README.md` (sourced dossier, written first), `<name>.ts` (big ones split into sibling modules), `out/<asset>/` (committed renders and manifest). `recipes/_parts/` and `recipes/_lib/` hold shared code: search them before writing geometry. `apps/site/` is the gallery, `.dz/` the bot policy.

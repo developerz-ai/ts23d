@@ -60,7 +60,6 @@ review:
   force: true
   depth: inline
   request_changes: true
-  approval: false
   high_level_summary: true
   auto_review:
     enabled: true

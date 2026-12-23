@@ -185,7 +185,6 @@
     "@biomejs/biome": "2.6.10",
     "@types/bun": "1.5.0",
     "gltf-validator": "2.0.0-dev.3.10",
-    "lefthook": "2.3.2",
     "typescript": "7.0.2"
   },
   "trustedDependencies": [],
