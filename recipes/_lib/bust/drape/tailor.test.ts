@@ -58,6 +58,14 @@ test('wear has a cause and a place: mud at the foot, sweat at the neck, sun on w
   // Sun pales a shoulder, not a side.
   expect(shift({ sun: 1 }, { n: [0, 0, 1] })).toBeGreaterThan(1.15);
   expect(shift({ sun: 1 }, {})).toBe(1);
+  // Soot blackens what faces the fire and leaves the back alone; from afar it is one tone.
+  const smudges = [0, 0.02, 0.05, 0.09, 0.13].map((y) => shift({ soot: 1 }, { p: [0.1, y, 0.2] }));
+  expect(Math.min(...smudges)).toBeLessThan(0.6);
+  expect(shift({ soot: 1 }, { n: [-1, 0, 0] })).toBe(1);
+  expect(shift({ soot: 1 }, { p: [0.1, 0, 0.2] }, 2)).toBeCloseTo(
+    shift({ soot: 1 }, { p: [0.1, 0.05, 0.2] }, 2),
+    1,
+  );
   // From afar mud is its mean: the same at every point of one height, or it is checkers.
   const far = dyed(at(2), 'c', { ...base, mud: 1 });
   const row = [0, 0.03, 0.07, 0.11].map((y) => lum(far({ ...q, t: 0.9, p: [0.1, y, 0.1] })));

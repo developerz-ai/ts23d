@@ -20,6 +20,7 @@ import {
   ramp,
   type Tailor,
 } from '../../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../../_lib/bust/drape/tarnish.ts';
 import { band, boss, cord } from '../../_lib/bust/drape/trim.ts';
 import { add, mul, type V } from '../../_lib/bust/kit.ts';
 
@@ -149,10 +150,15 @@ export const WARDEN: Outfit = {
         return add(q.p, mul(q.n, r * 0.7));
       });
       pieces.push({
-        mesh: cord(pts, r, t.pick([7, 5, 3]), handled(GOLD, 0.12), {
-          twist: t.lod === 0 ? 0.012 * s : 0,
-        }),
-        strip: 'brass',
+        mesh: tarnished(
+          t,
+          'cord',
+          'brass',
+          cord(pts, r, t.pick([7, 5, 3]), handled(GOLD, 0.12), {
+            twist: t.lod === 0 ? 0.012 * s : 0,
+          }),
+        ),
+        strip: OLD_METAL,
       });
     };
     const onMantle = faceOf(form, mantle);
@@ -203,15 +209,20 @@ export const WARDEN: Outfit = {
       [122, 0.02],
     ] as const)
       pieces.push({
-        mesh: leaf(seat, c, {
-          turn: deg(turn),
-          long: long * s,
-          wide: 0.0125 * s,
-          high: 0.0032 * s,
-          steps: t.pick([8, 5, 3]),
-          color: SILVER,
-        }),
-        strip: 'chrome',
+        mesh: tarnished(
+          t,
+          'leaf',
+          'silver',
+          leaf(seat, c, {
+            turn: deg(turn),
+            long: long * s,
+            wide: 0.0125 * s,
+            high: 0.0032 * s,
+            steps: t.pick([8, 5, 3]),
+            color: SILVER,
+          }),
+        ),
+        strip: OLD_METAL,
       });
     pieces.push({
       mesh: boss(

@@ -21,6 +21,7 @@ import {
   ramp,
   type Tailor,
 } from '../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../_lib/bust/drape/tarnish.ts';
 import { band, boss, cord, stitches } from '../_lib/bust/drape/trim.ts';
 import { add, mul, type V } from '../_lib/bust/kit.ts';
 import { C } from './spec.ts';
@@ -229,15 +230,20 @@ export const ELF_OUTFIT: Outfit = {
       [152, 0.026, 0.011],
     ] as const)
       pieces.push({
-        mesh: leaf(seat, c, {
-          turn: deg(turn),
-          long: long * s,
-          wide: wide * s,
-          high: 0.0036 * s,
-          steps: t.pick([9, 5, 3]),
-          color: C.silver,
-        }),
-        strip: 'chrome',
+        mesh: tarnished(
+          t,
+          'leaf',
+          'silver',
+          leaf(seat, c, {
+            turn: deg(turn),
+            long: long * s,
+            wide: wide * s,
+            high: 0.0036 * s,
+            steps: t.pick([9, 5, 3]),
+            color: C.silver,
+          }),
+        ),
+        strip: OLD_METAL,
       });
     pieces.push({
       mesh: boss(

@@ -22,6 +22,7 @@ import {
   type Tailor,
   through,
 } from '../../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../../_lib/bust/drape/tarnish.ts';
 import { band, boss, studs } from '../../_lib/bust/drape/trim.ts';
 import { mul, type V } from '../../_lib/bust/kit.ts';
 
@@ -135,19 +136,25 @@ export const RAIDER: Outfit = {
       pieces.push({ mesh: clothPatch(form, lame), strip: HIDE });
       if (t.lod < 2)
         pieces.push({
-          mesh: studs({
-            on: faceOf(form, lame),
-            path: (u) => {
-              const a = deg(88) + half * (1.78 * u - 0.89);
-              return [a, lame.bottom(a) - 0.026];
-            },
-            n: 40,
-            r: 0.0036 * s,
-            step: 0.0165 * s,
-            sides: t.pick([10, 6, 5]),
-            color: mul(IRON, 2.6),
-          }),
-          strip: 'aluminium',
+          mesh: tarnished(
+            t,
+            'stud',
+            'iron',
+            studs({
+              on: faceOf(form, lame),
+              path: (u) => {
+                const a = deg(88) + half * (1.78 * u - 0.89);
+                return [a, lame.bottom(a) - 0.026];
+              },
+              n: 40,
+              r: 0.0036 * s,
+              step: 0.0165 * s,
+              sides: t.pick([10, 6, 5]),
+              color: mul(IRON, 2.6),
+            }),
+            0.55,
+          ),
+          strip: OLD_METAL,
         });
     }
     if (t.lod === 2) return pieces;
@@ -158,41 +165,53 @@ export const RAIDER: Outfit = {
     };
     const bare = faceOf(form, { lift: 0.004 * s });
     pieces.push({
-      mesh: chain({
-        on: (a, v) => {
-          const lift = v > open(a) ? 0.0125 * s : 0.003 * s;
-          const q = bare(a, v);
-          return {
-            p: [q.p[0] + q.n[0] * lift, q.p[1] + q.n[1] * lift, q.p[2] + q.n[2] * lift],
-            n: q.n,
-          };
-        },
-        path: seat,
-        n: 60,
-        long: 0.0155 * s,
-        wire: 0.0017 * s,
-        around: t.pick([10, 7, 6]),
-        sides: t.pick([5, 3, 3]),
-        color: (i) => mul(IRON, 1.9 + 0.5 * ((i * 7) % 3)),
-      }),
-      strip: 'aluminium',
+      mesh: tarnished(
+        t,
+        'chain',
+        'iron',
+        chain({
+          on: (a, v) => {
+            const lift = v > open(a) ? 0.0125 * s : 0.003 * s;
+            const q = bare(a, v);
+            return {
+              p: [q.p[0] + q.n[0] * lift, q.p[1] + q.n[1] * lift, q.p[2] + q.n[2] * lift],
+              n: q.n,
+            };
+          },
+          path: seat,
+          n: 60,
+          long: 0.0155 * s,
+          wire: 0.0017 * s,
+          around: t.pick([10, 7, 6]),
+          sides: t.pick([5, 3, 3]),
+          color: (i) => mul(IRON, 1.9 + 0.5 * ((i * 7) % 3)),
+        }),
+        0.55,
+      ),
+      strip: OLD_METAL,
     });
     for (const k of [1, -1])
       pieces.push({
-        mesh: boss(
-          faceOf(form, jerkin),
-          [deg(40 * k), 0.36],
-          [
-            [0.0125, 0],
-            [0.012, 0.003],
-            [0.0082, 0.0045],
-            [0.006, 0.0088],
-            [0, 0.0105],
-          ].map(([x = 0, y = 0]) => [x * s, y * s] as const),
-          t.pick([18, 10, 6]),
-          (i) => mul(IRON, i < 2 ? 1.5 : 2.8),
+        mesh: tarnished(
+          t,
+          'boss',
+          'iron',
+          boss(
+            faceOf(form, jerkin),
+            [deg(40 * k), 0.36],
+            [
+              [0.0125, 0],
+              [0.012, 0.003],
+              [0.0082, 0.0045],
+              [0.006, 0.0088],
+              [0, 0.0105],
+            ].map(([x = 0, y = 0]) => [x * s, y * s] as const),
+            t.pick([18, 10, 6]),
+            (i) => mul(IRON, i < 2 ? 1.5 : 2.8),
+          ),
+          0.55,
         ),
-        strip: 'aluminium',
+        strip: OLD_METAL,
       });
     // Teeth taken from something large, on the chain.
     for (const [u, long] of [
@@ -237,15 +256,21 @@ export const RAIDER: Outfit = {
       strip: HIDE,
     });
     pieces.push({
-      mesh: buckle(onStrap, strap(0.66), {
-        turn: deg(-38),
-        long: 0.03 * s,
-        wide: 0.044 * s,
-        bar: 0.0026 * s,
-        sides: t.pick([6, 4, 3]),
-        color: mul(IRON, 2.4),
-      }),
-      strip: 'aluminium',
+      mesh: tarnished(
+        t,
+        'buckle',
+        'iron',
+        buckle(onStrap, strap(0.66), {
+          turn: deg(-38),
+          long: 0.03 * s,
+          wide: 0.044 * s,
+          bar: 0.0026 * s,
+          sides: t.pick([6, 4, 3]),
+          color: mul(IRON, 2.4),
+        }),
+        0.55,
+      ),
+      strip: OLD_METAL,
     });
     return pieces;
   },

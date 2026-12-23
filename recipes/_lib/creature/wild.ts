@@ -257,7 +257,9 @@ export function defineWildCreature(d: CreatureDefinition, wild: Wild): Asset {
     ...d,
     finishes: {
       ...d.finishes,
-      cornea: { clearcoat: 1, clearcoatRoughness: 0.04 },
+      // (A cornea throws back 2.5 % and sits in the shade of lids and brow; at a full coat's 4 % of the
+      // whole sky every iris was a grey bead.)
+      cornea: { clearcoat: 0.3, clearcoatRoughness: 0.04 },
       ...(wild.sheen ? { coat: { sheen: { colour: wild.sheen, roughness: 0.4 } } } : {}),
     },
     extra(ctx, info) {

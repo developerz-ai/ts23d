@@ -20,6 +20,7 @@ import {
   type Piece,
   type Tailor,
 } from '../_lib/bust/drape/tailor.ts';
+import { OLD_METAL, tarnished } from '../_lib/bust/drape/tarnish.ts';
 import { band, boss, stitches } from '../_lib/bust/drape/trim.ts';
 import { mul, type V } from '../_lib/bust/kit.ts';
 
@@ -196,26 +197,31 @@ export const demoOutfit = (above: (p: V) => number): Outfit => ({
     const onCloak = faceOf(form, cloak);
     // The brooch: a domed disc in a beaded rim, over the place where the two edges meet.
     pieces.push({
-      mesh: boss(
-        faceOf(form, cloak, 0.001 * s),
-        PIN,
-        [
-          [0.021, -0.006],
-          [0.021, 0.0026],
-          [0.0192, 0.0044],
-          [0.017, 0.0044],
-          [0.0158, 0.0026],
-          [0.0124, 0.0026],
-          [0.0102, 0.0056],
-          [0.0056, 0.0082],
-          [0, 0.0089],
-        ]
-          .filter((_, i) => t.lod < 2 || i % 4 === 0)
-          .map(([r = 0, h = 0]) => [r * s, h * s] as const),
-        t.pick([34, 12, 6]),
-        (i) => mul(DYED.brass, i === 4 || i === 5 ? 0.45 : 1.1),
+      mesh: tarnished(
+        t,
+        'brooch',
+        'brass',
+        boss(
+          faceOf(form, cloak, 0.001 * s),
+          PIN,
+          [
+            [0.021, -0.006],
+            [0.021, 0.0026],
+            [0.0192, 0.0044],
+            [0.017, 0.0044],
+            [0.0158, 0.0026],
+            [0.0124, 0.0026],
+            [0.0102, 0.0056],
+            [0.0056, 0.0082],
+            [0, 0.0089],
+          ]
+            .filter((_, i) => t.lod < 2 || i % 4 === 0)
+            .map(([r = 0, h = 0]) => [r * s, h * s] as const),
+          t.pick([34, 12, 6]),
+          (i) => mul(DYED.brass, i === 4 || i === 5 ? 0.45 : 1.1),
+        ),
       ),
-      strip: 'brass',
+      strip: OLD_METAL,
     });
     if (t.lod === 2) return pieces;
     // The tunic's neck, bound in leather.

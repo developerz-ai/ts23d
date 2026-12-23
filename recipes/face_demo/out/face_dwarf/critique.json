@@ -32,10 +32,10 @@
       ]
     },
     "wear": {
-      "score": 5.4,
-      "reason": "The gambeson is dirty toward its foot and the yoke worn at the neck; there is no scorch or soot on a smith's coat.",
+      "score": 5.7,
+      "reason": "The gambeson is dirty toward its foot with smudges of soot on the breast, the studs are tarnished and the yoke is worn at the neck. On the dark yoke the soot hardly shows, and there is no scorch.",
       "fixes": [
-        "scorch marks and soot on the yoke"
+        "scorch marks on the yoke, paler than the leather"
       ]
     },
     "lod": {
@@ -54,14 +54,14 @@
     }
   },
   "renders": {
-    "hero.png": "171e5e7116167e43710967c579c557e9ad090a7bcae24581dc165f195cd1ce9d",
-    "sheet.png": "346d6299edbb7855c7fd2338feff5c878956fc7558dba7897dd3a9a706c810ae",
-    "raking.png": "d733b85a3c7042f6c660d85a5b9ff5a2d2876e91642126a84108228bb6e73c11",
-    "raking_detail.png": "53b4f8983d6e86e69cf17b5ad47286111cff63329a3ac7f155f2bcbaee4dcebe",
-    "lods.png": "398575dfecfcc3fbd231da64c6613053d84671e05439ddc63d65e072a3277912",
+    "hero.png": "4a037d4dedb2afc2623497647590350aaac076c3def4f4f2079139e9bb1fe8bc",
+    "sheet.png": "f825cfd4e8bbd14671753535e000e533c3ea442d2dc7f466dcd995754acb9f65",
+    "raking.png": "31dd4c4cd04052b26184ea1bc8b36dac35515812a1a261f51ff87d3c0756cbe2",
+    "raking_detail.png": "8124770563e7783674259cf7050e3b0c77b7c6a0694930da1dd25d69c07d191f",
+    "lods.png": "1045156662152f2ad8448b2527af94c491da736e19a80283a71c9e87aa1c15f9",
     "silhouette.png": "93bd8065a0905e082fd66e1c401e9192096eb7773015709d4943f3095efe0e61",
-    "value.png": "73dc308ed7b538b4ab8d7a3a650e4a7e59fba62d0ec3625ea79b7dd89982114b",
-    "detail.png": "b6906f0a639329f3b334dbfa79a7cccf0e79af4ac91cd4fee4c0b4df56b9fb1b"
+    "value.png": "c8ec908172a6e2fc2d4a9615e76bdd65e3a87fadaefe00260ae282edc35df877",
+    "detail.png": "5cfcef83ee4e7b62a46be329a72ca467740d4ce1c261a135dcdd0ed537877be4"
   },
   "metrics": {
     "silhouette": [
@@ -84,20 +84,20 @@
         340,
         298
       ],
-      "focalShare": 0.257,
+      "focalShare": 0.259,
       "focalArea": 0.22,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.669
+          "share": 0.671
         },
         {
           "part": "skin",
-          "share": 0.257
+          "share": 0.259
         },
         {
           "part": "clothes",
-          "share": 0.059
+          "share": 0.054
         }
       ],
       "declared": [
@@ -110,10 +110,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.231,
+      "rise": 0.237,
       "bands": [
-        0.231,
-        0.298,
+        0.226,
+        0.295,
         0.326,
         0.447,
         0.387

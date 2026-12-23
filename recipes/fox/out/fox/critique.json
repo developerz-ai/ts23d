@@ -27,12 +27,11 @@
       ]
     },
     "detail": {
-      "score": 5.7,
-      "reason": "The whiskers lie on the lip like four stitches, the ears are bare grey plates inside, and two long, stiff spikes hang from the throat (hero.png, raking_detail.png). The eye has a dark pupil in a dull, beige iris; split toes and nostrils are there.",
+      "score": 6.2,
+      "reason": "Long cream hair fills the ears and the eye is amber round a dark slit (hero.png). The whiskers still lie on the lip like four stitches from the side, and two long, stiff spikes hang from the throat; split toes and nostrils are there.",
       "fixes": [
-        "whiskers that stand 4 cm off the pads",
-        "white hair in the ears",
-        "an amber iris with a catchlight"
+        "drop the two spikes at the throat",
+        "whiskers that show against the cheek from the side"
       ]
     },
     "wear": {
@@ -52,21 +51,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 100,468 / 26,352 / 3,822 triangles, with 40k near triangles free.",
+      "reason": "No QA findings at 101,084 / 26,434 / 3,822 triangles, with 40k near triangles free.",
       "fixes": [
         "use them on ears, legs and shoulder"
       ]
     }
   },
   "renders": {
-    "hero.png": "164929ee1060483ff0a32a42c19cc54090ae1c8be67bf3515c6f7d4497f37d2e",
-    "sheet.png": "8843077375a84092e4e9713819c977568789444f8f15e990c42df8e74d3763f9",
-    "raking.png": "02c01099952d4e0c298d84682bfafdd21d6bdb20acb6d6535f02ad380ea81ea1",
-    "raking_detail.png": "92fd5bb675aea2931ba53f7380b3f9381a98264e4f6d701c6bd036bf5e858e6a",
-    "lods.png": "64c951ce934ecca07593ed9b4bbd162648dfebf2ff24d6c034e55ca721e79d44",
+    "hero.png": "cad19094cb644bbd4b57bc52a58784f9ecf2e7d53dd5e244f52438e5dd799e32",
+    "sheet.png": "549849a61a93cdd0c51c7502d1cb05b71a8a9fb78f47adf650c323dd147fcfba",
+    "raking.png": "2f62307891e50871031fff379375ae7baf5abc30cd11906a63ddffa2988c179b",
+    "raking_detail.png": "9c347d625b463b8a04ef1bf97d46447df0a3997206fb8268112bf2c76edae94b",
+    "lods.png": "29f5de6e0df48135ef3482f6754b21ebf1e6536452f4c2528a310243e0166874",
     "silhouette.png": "9bc07bfebdb7b267c624ab6bbf4784105e6f3e7227b018a9239209b54dc8d870",
-    "value.png": "4623b4852c5675d0b48c7f0d0d3e4aadf3d4cd0477db411ec0873f15d8b366a9",
-    "detail.png": "91ff32fe1fd222b2699b0c4b0f1a468422ff3e25ae5fb63021511d4ad9e602e0"
+    "value.png": "ef83157847eb5aa1229482f9fae17c174658cbc56ac9d644b2089c01122f9105",
+    "detail.png": "6219325402313ccf32f4103c736a9ed427e04907f151b639f1963391a072f1c3"
   },
   "metrics": {
     "silhouette": [
@@ -76,33 +75,33 @@
       },
       {
         "view": "side",
-        "iou": 0.897
+        "iou": 0.896
       },
       {
         "view": "3/4",
-        "iou": 0.914
+        "iou": 0.913
       }
     ],
     "focal": {
       "peakPart": "fur",
       "peak": [
-        168,
-        200
+        219,
+        187
       ],
-      "focalShare": 0.015,
-      "focalArea": 0.13,
+      "focalShare": 0.05,
+      "focalArea": 0.132,
       "top": [
         {
           "part": "fur",
-          "share": 0.972
+          "share": 0.937
         },
         {
           "part": "head_fur",
-          "share": 0.015
+          "share": 0.037
         },
         {
-          "part": "body",
-          "share": 0.014
+          "part": "head",
+          "share": 0.013
         }
       ],
       "declared": [
@@ -110,24 +109,24 @@
       ]
     },
     "rest": {
-      "share": 0.019,
-      "spread": 0.264,
+      "share": 0.018,
+      "spread": 0.26,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.172,
+      "rise": 0.182,
       "bands": [
-        0.249,
-        0.284,
+        0.25,
+        0.285,
         0.359,
         0.371,
-        0.378
+        0.389
       ]
     },
     "shape": {
       "acuteShare": 0.292,
       "straightShare": 0.461,
-      "taper": -0.549,
+      "taper": -0.55,
       "shape": "friendly",
       "declared": "friendly"
     }
