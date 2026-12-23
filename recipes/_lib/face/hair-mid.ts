@@ -71,6 +71,7 @@ export function midStyle(head: FaceHead, st: HairStyle, near: CardHairStyle): Ca
   return {
     ...locks,
     bare: gather,
+    laid: { where: (p) => top - 0.02 * s - p[2], top: 0.0065 * s },
     layers: [...layers, ...edge.layers, ...sides.layers, ...tail.layers, ...beard],
     stray: flat(0.014, (root) => root[0] > brow && root[2] > top),
   };

@@ -1303,6 +1303,7 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1415 | A far face has square smudges for brows | brows painted on a skin with a vertex every 15 mm | `farBrows`: a tapering band on the brow's line, 16 triangles. `recipes/_lib/face/far-brow.test.ts`, `recipes/_lib/face/paint.test.ts` | shipped |
 | D1416 | A third of the npm download is TypeScript that nothing in an installed package can import (1.9 of 6 MB) | `src/` stayed in `files` when every runtime moved to `dist/` (D633) | `budgetProblems` refuses it: `scripts/pack-budget.test.ts` | shipped |
 | D1417 | `t3d hero`, `icon` or `blueprint` stops with ENOENT while a build in a container works on the same folder | they wrote their drafts without the folder's lock, and the build took the drafts of a process it cannot see for a dead one's | they write through `writeInto` (`src/cli/out-lock.ts`): `src/cli/render-cmds.test.ts` | shipped |
+| D1418 | At LOD1 the hair over the crown stands up like the teeth of a comb, with sky between | its cards are twice as wide and bend in half as many places, so their straight steps left the skull: 99 of 100 vertices within 13 to 16 mm, at LOD0 within 6 to 9 | `laidDown` (`recipes/_lib/face/hair-laid.ts`) brings them down onto the head: `recipes/_lib/face/hair-laid.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

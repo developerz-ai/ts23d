@@ -238,9 +238,14 @@ export function humanCardHair(b: BustRecipe, lod: number): CardHairStyle {
   const edge = hugStyle(style, { keep: ['hair_edge'], density: 2.8, width: 1.3, length: 1.4 });
   const sides = hugStyle(style, { keep: ['hair_burn'], density: 1.2, length: 1.4 });
   const layers = locks.layers.flatMap((l) =>
-    l.name === 'hair_base' ? gathered(l, ahead, 3, 0.95) : [l],
+    l.name === 'hair_base' ? gathered(l, ahead, 4, 0.95) : [l],
   );
-  return { ...locks, bare, layers: [...layers, ...edge.layers, ...sides.layers] };
+  return {
+    ...locks,
+    bare,
+    laid: { where: (p) => SK.euryon[2] - p[2], top: 0.0065 },
+    layers: [...layers, ...edge.layers, ...sides.layers],
+  };
 }
 
 function nearHair(b: BustRecipe, lod: number): CardHairStyle {
