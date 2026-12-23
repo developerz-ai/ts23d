@@ -194,6 +194,8 @@ export interface Dye {
   readonly mud?: number;
   /** Sweat and skin grease along the neckline, 0 … 1. */
   readonly sweat?: number;
+  /** Smudges of soot over the breast, from a fire stood at, 0 … 1. */
+  readonly soot?: number;
   /** Bleached by the sun where it faces up, 0 … 1. */
   readonly sun?: number;
   /** The relief (metres) at which a ridge is at its palest and a valley at its darkest. */
@@ -204,10 +206,13 @@ const DUST: V = [0.5, 0.45, 0.37];
 /** Damp earth: darker than any dye it lands on (paler than the cloth, it read as flaking paint). */
 const MUD: V = [0.075, 0.052, 0.033];
 
+const SOOT: V = [0.018, 0.017, 0.017];
+
 /** The colour of a cloth of this dye at a point of it. */
 export function dyed(t: Tailor, name: string, d: Dye): (q: ClothPoint) => V {
   const blot = valueNoise(t.rng.fork(name), { scale: 0.05 * t.s, octaves: 3 });
   const splash = valueNoise(t.rng.fork(`${name}/mud`), { scale: 0.028 * t.s, octaves: 3 });
+  const smoke = valueNoise(t.rng.fork(`${name}/soot`), { scale: 0.035 * t.s, octaves: 3 });
   const full = d.relief ?? 0.004;
   return (q) => {
     const h = Math.min(1, Math.max(-1, q.h / full));
@@ -230,6 +235,9 @@ export function dyed(t: Tailor, name: string, d: Dye): (q: ClothPoint) => V {
     // (The neckline is the top edge: a hem at the foot is as near an edge, and never sweats.)
     c = mul(c, 1 - 0.45 * (d.sweat ?? 0) * (1 - ramp(e, 0.004, 0.03)) * (1 - ramp(q.t, 0.3, 0.45)));
     c = mul(c, 1 - (d.soil ?? 0.35) * ramp(q.t, 0.72, 1));
+    // Soot: on what faces the fire, in smudges as wide as a hand's edge (from afar their mean).
+    const black = t.lod === 2 ? 0.4 : ramp(smoke(q.p), -0.15, 0.5);
+    c = lerp(c, SOOT, 0.8 * (d.soot ?? 0) * ramp(q.n[0], 0.15, 0.7) * black);
     // Splashes: they close up at the foot, and thin out to nothing at the breast. (From afar their
     // mean: read at a few vertices, splashes are checkers.)
     const wet = ramp(q.t, 0.4, 1);

@@ -34,8 +34,8 @@
       ]
     },
     "wear": {
-      "score": 5.4,
-      "reason": "Dust and bleach on the mantle's shoulders, darker folds; robe, cord and clasp are new.",
+      "score": 5.8,
+      "reason": "Dust and bleach on the mantle's shoulders, grime in the twist of the gold cord, duller silver at the clasp; the robe is new.",
       "fixes": [
         "a scuffed hem on the mantle"
       ]
@@ -56,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "7a1bed1b9622d75ef29dff10e4aadb939bbc7a6a646487b090fc331027f26b40",
-    "sheet.png": "6f53d392736aeabfd5a3eb7d602812e911237dee8885c423ec6da72fd0022741",
-    "raking.png": "fde987c3ffc186d6631137156e43825c5fc092dc584805ffd0eb45630ee92517",
-    "raking_detail.png": "cc4874dd8c0da3c3c279df7fe501471f1341606c3eb7664ebbf0b690e12becc7",
-    "lods.png": "750dc84587d32c4cdc12dad11736bbe400b0d922fa4534e991aabf84d083d9bb",
+    "hero.png": "6602fa88cc32cafdadb8c19662d4661bbbf9194e16d2f6053ade3bfb80e9a49c",
+    "sheet.png": "54d859dccc129d1a28e1f41bc50c3124791d262b583e29ee04bc91fc584acf13",
+    "raking.png": "52bd661350a32a1d72119d62ae1b16bdbcfd6e1439def61f7dcb0a8ca95fc41d",
+    "raking_detail.png": "c8e464da9d06b0cebb4fd01fc2c96b3a42b876ded940e0076a93358062e86477",
+    "lods.png": "6b5b9a46d5bb23ad53e41785ae2547ff86fc4d3612f2d192473f13eacbc31119",
     "silhouette.png": "c2e831463e9f27c9658b1b434c295c5dd16c161ef8ee73ee0542a209121b718f",
-    "value.png": "6a9c9799dafcd3aec0063448cd012c51c5ba14de4d2c05fb27ceeaaf1141d4c0",
-    "detail.png": "7af729d8b9611775d3b0bb09109a1ebbe5acacd1b289ea2229ca327220000b41"
+    "value.png": "f7545aaa21ca9e8876852b9f46d1c91854652c71a659251ece0e11e12c00bf02",
+    "detail.png": "40cf4da987838dffae36712b84290eb0e686c614335aba50b73a40694683945a"
   },
   "metrics": {
     "silhouette": [
@@ -83,23 +83,23 @@
     "focal": {
       "peakPart": "hair_strands",
       "peak": [
-        327,
-        226
+        326,
+        225
       ],
-      "focalShare": 0.119,
+      "focalShare": 0.096,
       "focalArea": 0.365,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.561
+          "share": 0.53
         },
         {
           "part": "clothes",
-          "share": 0.248
+          "share": 0.31
         },
         {
           "part": "skin",
-          "share": 0.119
+          "share": 0.096
         }
       ],
       "declared": [

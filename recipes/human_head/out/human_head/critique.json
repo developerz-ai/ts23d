@@ -34,10 +34,10 @@
       ]
     },
     "wear": {
-      "score": 5.7,
-      "reason": "The mantle is bleached on the shoulders and dirty toward the foot, the shirt's neck is worn; brooches, cord and beard are still new.",
+      "score": 6.1,
+      "reason": "The mantle is bleached on the shoulders and dirty toward the foot, the shirt's neck is worn, and the brooches are dark in their grooves with tarnish on the dome (hero.png). The cord between them and the beard are still new.",
       "fixes": [
-        "tarnish in the brooches' rims",
+        "a grubby stretch in the cord where hands take it",
         "a few grey hairs in the beard"
       ]
     },
@@ -57,14 +57,14 @@
     }
   },
   "renders": {
-    "hero.png": "095da06b366baf2b253c2fb6f88c3efeba98f653903c4f634260599e7ae17751",
-    "sheet.png": "b048543dfe5844568d15eb500a0b0a449f234158eaefdd687761649308ba7955",
-    "raking.png": "13c267963af02fca62ae1854aec87869d954af879ec567a5cbfc219585095401",
+    "hero.png": "0beaaafeace27f013fdf215ac7cadc2a9878b600e23a363302e641d706a0a32c",
+    "sheet.png": "68765b5a1684496f84e77c2fc90e92291ad9f557ab982c51fc725d4874b1dc29",
+    "raking.png": "e204fd7b21eb223dde1f71f41839b1e3169d8ef9515fbf86f13d70fa0a8021d0",
     "raking_detail.png": "5bae39993d8ee2f28b2beb121a324387317341cc20ad34a147144bafc03ad412",
-    "lods.png": "fec7ffd4a2849cf4b84638c2f3528fb1d59702c8cdcf3b70a3cea81c7b6a7a3c",
+    "lods.png": "1c5a8412366b210b3925bf4de00205a2ab5723ba8ccd058afe1df5b142009a17",
     "silhouette.png": "b52baf16b41219ad6f75457fcedbdcd9d3384c632993be4fd4b02be9f27a7bda",
-    "value.png": "1854a918611a355d4fa8340a37a65050ccfb3d67d03165585ff506360ee231ab",
-    "detail.png": "e9febc3923ff6f2dcd56c96a644c209010aa7ea106810daed3fdda3740ec7158"
+    "value.png": "ad2d42fd9f04427d906ec9e51e58bdff339be551c9592d7b192e59b11f45acca",
+    "detail.png": "56696fccb9b04587c2ff94302020050b596dcd73856249ce6ec36a50c9e455a9"
   },
   "metrics": {
     "silhouette": [
@@ -82,25 +82,25 @@
       }
     ],
     "focal": {
-      "peakPart": "hair",
+      "peakPart": "clothes",
       "peak": [
-        298,
-        177
+        292,
+        396
       ],
-      "focalShare": 0.163,
+      "focalShare": 0.153,
       "focalArea": 0.38,
       "top": [
         {
           "part": "hair",
-          "share": 0.555
+          "share": 0.547
         },
         {
           "part": "clothes",
-          "share": 0.234
+          "share": 0.253
         },
         {
           "part": "head",
-          "share": 0.163
+          "share": 0.153
         }
       ],
       "declared": [
@@ -113,10 +113,10 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.04,
+      "rise": 0.043,
       "bands": [
-        0.331,
-        0.377,
+        0.33,
+        0.373,
         0.305,
         0.396,
         0.362

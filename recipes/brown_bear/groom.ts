@@ -22,6 +22,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { farOutline } from '../_lib/creature/far-locks.ts';
 import { fitted } from '../_lib/creature/wild-coat.ts';
+import { earFur } from '../_lib/creature/wild-ears.ts';
 import { legHair } from '../_lib/creature/wild-legs.ts';
 import { grizzle, mix, noise3, smooth } from '../_lib/creature/wild-paint.ts';
 import type { GroomLayer } from '../_lib/creature/wild-parts.ts';
@@ -247,6 +248,7 @@ export function bearGroom(
       sink: 0.003,
       segments: lod === 0 ? 3 : 2,
     },
+    ...earFur(info, lod, { colour: hex('#8d6f52'), long: 0.4 }),
   ];
   // Back from the nose, flaring out and down over the cheeks; short and close on the ears.
   const comb = (p: Vec3): Vec3 =>

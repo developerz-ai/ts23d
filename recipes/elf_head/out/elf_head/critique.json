@@ -34,8 +34,8 @@
       ]
     },
     "wear": {
-      "score": 5.2,
-      "reason": "The capelet is paler on the shoulders and darker in its folds; the hem, the clasp and the gold cord are as new.",
+      "score": 5.5,
+      "reason": "The capelet is paler on the shoulders and darker in its folds, and the silver leaves have dulled; the hem and the gold cord are as new.",
       "fixes": [
         "mud on the capelet's points",
         "a frayed stitch"
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "1fdf0a44491d982a4b5eeac99e9ad5a2bee5d8fafb21cbc3fd8bf2f16edf998c",
-    "sheet.png": "bb7ae38f5e36a89d6cff3f8ddba374a9bee8cb55b9504903f9139c87e9919161",
+    "hero.png": "325caa36d2333eeadcc6bd5427add0441f840404c216fef8ea508f4ba9930735",
+    "sheet.png": "7547cdb4f406094d2af9a6fac75d5eccc977f1d16fb593e31c8483bb6664cef4",
     "raking.png": "00f17a3354b816c6936f736176d86b0c75c19b64c61e4c844a7aefdd9c261878",
     "raking_detail.png": "888d30b6c005a1a3679620afe906608801a2eef8309686ef787bde3499aacbf1",
-    "lods.png": "fb34f5719479eaf777e1666e30ec51be599971bc7da99fa4fb5a1476cf8c0646",
+    "lods.png": "3bc77c304c58c105a6d3f70abe2031162271f8579d5cf03cf3dd94b0cc1573a2",
     "silhouette.png": "1b86fcb7c570e14f657661193851545707a497a2b4e9800699e306c814c2c35e",
-    "value.png": "e84dba0db451220c2455c597cd14b4c44df9f48af29c6a8fa1d35515fc149f95",
-    "detail.png": "cca20ac6d2344e89ff7385bb1a2fcacd484de4c3162254c7848018cd9cbab5e0"
+    "value.png": "9debf1522e87b989731efe5e0dd599be86e773bd80fcfd19af67c70186ff2457",
+    "detail.png": "84ec2e71faef2e07f927544b4708e8e64bdc1893a453c0f896de4a3d4b694e19"
   },
   "metrics": {
     "silhouette": [
@@ -88,20 +88,20 @@
         310,
         305
       ],
-      "focalShare": 0.197,
+      "focalShare": 0.186,
       "focalArea": 0.483,
       "top": [
         {
           "part": "hair",
-          "share": 0.59
+          "share": 0.584
         },
         {
           "part": "clothes",
-          "share": 0.201
+          "share": 0.22
         },
         {
           "part": "head",
-          "share": 0.197
+          "share": 0.186
         }
       ],
       "declared": [

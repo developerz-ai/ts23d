@@ -161,5 +161,6 @@ export const FOX_WILD: Wild = {
       width: 0.0035,
       grizzle: 0.26,
       mid: 0.5,
+      ears: { colour: hex('#ecdfc6') },
     }),
 };
