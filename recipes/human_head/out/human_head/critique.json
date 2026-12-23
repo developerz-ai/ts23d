@@ -1,7 +1,7 @@
 {
   "asset": "human_head",
   "reviewer": "agent",
-  "overall": 6.3,
+  "overall": 6.4,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -42,16 +42,15 @@
       ]
     },
     "lod": {
-      "score": 6.6,
-      "reason": "LOD1 has real upper lids and a clean lash line, but the locks on the crown still stand up like the teeth of a comb. LOD2 has ears, lids and a beard with volume now; its hairline steps back over the temples and the hair is one smooth cap (lods.png).",
+      "score": 6.8,
+      "reason": "The locks lie on the crown at LOD1 as they do close up, under real upper lids and a clean lash line. LOD2 has ears, lids and a beard with volume; its hairline steps back over the temples and the hair is one smooth cap (lods.png).",
       "fixes": [
-        "lay the crown's locks on the cap at LOD1",
         "a straighter far hairline over the temple"
       ]
     },
     "technical": {
       "score": 7,
-      "reason": "No QA findings at 68,388 / 20,280 / 3,054 triangles, 5 draws.",
+      "reason": "No QA findings at 68,388 / 20,352 / 3,054 triangles, 5 draws.",
       "fixes": [
         "thin the LOD1 mantle under the braid and spend it on the lids"
       ]
@@ -59,10 +58,10 @@
   },
   "renders": {
     "hero.png": "095da06b366baf2b253c2fb6f88c3efeba98f653903c4f634260599e7ae17751",
-    "sheet.png": "0af2fedae11dc49ae8c7eb7ef51023dc3f9a7347407c67b450bb45d42e858111",
+    "sheet.png": "b048543dfe5844568d15eb500a0b0a449f234158eaefdd687761649308ba7955",
     "raking.png": "13c267963af02fca62ae1854aec87869d954af879ec567a5cbfc219585095401",
     "raking_detail.png": "5bae39993d8ee2f28b2beb121a324387317341cc20ad34a147144bafc03ad412",
-    "lods.png": "8f43c2305a935d08eb85ebdfd1a156685a9eeb5c12fea3745c99a955ee2866be",
+    "lods.png": "fec7ffd4a2849cf4b84638c2f3528fb1d59702c8cdcf3b70a3cea81c7b6a7a3c",
     "silhouette.png": "b52baf16b41219ad6f75457fcedbdcd9d3384c632993be4fd4b02be9f27a7bda",
     "value.png": "1854a918611a355d4fa8340a37a65050ccfb3d67d03165585ff506360ee231ab",
     "detail.png": "e9febc3923ff6f2dcd56c96a644c209010aa7ea106810daed3fdda3740ec7158"

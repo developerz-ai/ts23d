@@ -17,6 +17,7 @@ import {
 } from '../render/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
+import { writeInto } from './out-lock.ts';
 import { grantedCpu } from './queue/index.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
 import { runnable } from './runnable.ts';
@@ -54,8 +55,7 @@ export async function heroOne(asset: Asset, args: Args, look: SheetSource): Prom
   // takes 256 at most.
   const granted = grantedCpu();
   const threads = granted === undefined ? undefined : Math.min(256, granted);
-  await writeWhole(
-    path,
+  const png =
     args.quality === 'path'
       ? await pathHeroThreaded(lod0, {
           ...args.render,
@@ -63,8 +63,8 @@ export async function heroOne(asset: Asset, args: Args, look: SheetSource): Prom
           ...(args.spp !== undefined ? { spp: args.spp } : {}),
           ...(threads !== undefined ? { threads } : {}),
         })
-      : beauty(lod0, { ...args.render, sheet }),
-  );
+      : beauty(lod0, { ...args.render, sheet });
+  await writeInto(dir, [[path, png]]);
   return { name: asset.name, files: [path], warnings: [] };
 }
 
@@ -74,7 +74,7 @@ export async function blueprintOne(asset: Asset, args: Args): Promise<RenderResu
   const variant = variantOf(asset, args);
   const lod0 = compileOnce(asset, { lod: 0, ...(variant ? { variant } : {}) });
   const path = join(dir, variant ? `blueprint_${variant}.png` : 'blueprint.png');
-  await writeWhole(path, blueprint(lod0));
+  await writeInto(dir, [[path, blueprint(lod0)]]);
   return { name: asset.name, files: [path], warnings: [] };
 }
 

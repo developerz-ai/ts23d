@@ -125,6 +125,14 @@ export const fold = (
   ...(fade ? { fade } : {}),
 });
 
+/** How far a garment sinks from afar under one that covers it, metres on a head of scale 1. */
+const SUNK = 0.009;
+
+/** The `lift` of a garment that another covers where `cover` is 1. At LOD2 it sinks there: coarse cloth
+ *  cuts the corners of a shoulder, and the garment under it came through in flecks (D1420). */
+export const beneath = (t: Tailor, lift: number, cover: (a: number, v: number) => number) =>
+  t.lod < 2 ? lift : (a: number, v: number): number => lift - SUNK * t.s * clamp01(cover(a, v));
+
 /** Reliefs added together. */
 export const both =
   (...fs: readonly ((a: number, t: number, p: V) => number)[]) =>

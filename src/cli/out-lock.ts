@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { withLock } from './file-lock.ts';
 import { usage } from './flags.ts';
 import { clearDrafts, FOLDER_LOCK } from './scratch.ts';
-import { outDir } from './write-file.ts';
+import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 
 const GIVE_UP_MS = 300_000;
 /** Folders already said to be without a lock: once a run is enough. */
@@ -58,3 +58,7 @@ export async function withOutLock<T>(out: string, task: () => Promise<T>): Promi
     },
   );
 }
+
+/** Write files into `out`, or into an asset's own folder, while no build is at work there. */
+export const writeInto = (out: string, files: readonly FileToWrite[]): Promise<void> =>
+  withOutLock(out, () => writeTogether(files));

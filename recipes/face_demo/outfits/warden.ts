@@ -6,6 +6,7 @@ import { LINEN, SILK, WOOL } from '../../_lib/bust/cloth-strips.ts';
 import { type ClothSpec, clothPatch, faceOf, type OnCloth } from '../../_lib/bust/drape/cloth.ts';
 import { leaf } from '../../_lib/bust/drape/fittings.ts';
 import {
+  beneath,
   type Chart,
   deg,
   dyed,
@@ -16,6 +17,7 @@ import {
   near,
   type Outfit,
   type Piece,
+  ramp,
   type Tailor,
 } from '../../_lib/bust/drape/tailor.ts';
 import { band, boss, cord } from '../../_lib/bust/drape/trim.ts';
@@ -31,6 +33,14 @@ const robeTop = (a: number): number => 0.05 + 0.34 * near(a, 0, deg(40));
 /** The mantle's front edges: together at the leaf, falling away down to the shoulders' sides. */
 const parting = (s: number): number => deg(15 + 42 * s * s);
 const mantleTop = (a: number): number => 0.13 + 0.3 * near(a, 0, deg(62));
+/** Where the mantle lies over the robe: 1 well inside its edges. */
+const mantled = (a: number, v: number): number => {
+  const [top, edge] = [mantleTop(a), parting((v - mantleTop(a)) / (1 - mantleTop(a)))];
+  return Math.min(
+    ramp(v, top + 0.01, top + 0.05),
+    ramp(Math.abs(a), edge + deg(3), edge + deg(11)),
+  );
+};
 
 export const WARDEN: Outfit = {
   shows: (a) => robeTop(a) + 0.01,
@@ -42,7 +52,7 @@ export const WARDEN: Outfit = {
       // (Its front: the mantle and the collar hide the rest.)
       from: () => deg(-74),
       to: () => deg(74),
-      lift: 0.005 * s,
+      lift: beneath(t, 0.005 * s, mantled),
       thick: 0.003 * s,
       relief: folded(t, [
         // Drawn across to the hip it is tied at: long slanting folds.

@@ -1,7 +1,7 @@
 {
   "asset": "face_elf",
   "reviewer": "agent",
-  "overall": 6.5,
+  "overall": 6.6,
   "scores": {
     "silhouette": {
       "score": 7,
@@ -41,11 +41,10 @@
       ]
     },
     "lod": {
-      "score": 6.1,
-      "reason": "LOD1's crown is covered, and the far brows have a shape. The near eye at LOD2 still has a torn, dark corner and two green flecks show on the mantle (lods.png).",
+      "score": 6.4,
+      "reason": "LOD1's locks lie on the crown, the far brows have a shape and nothing shows through the far mantle. The near eye at LOD2 still has a torn, dark corner (lods.png).",
       "fixes": [
-        "one clean iris at LOD2",
-        "the far mantle 2 mm higher"
+        "one clean iris at LOD2"
       ]
     },
     "technical": {
@@ -58,10 +57,10 @@
   },
   "renders": {
     "hero.png": "7a1bed1b9622d75ef29dff10e4aadb939bbc7a6a646487b090fc331027f26b40",
-    "sheet.png": "244a8b591c02753f83a7cc23bab006ab3f4ec37ad3c536d12dcf54d79974d28f",
+    "sheet.png": "6f53d392736aeabfd5a3eb7d602812e911237dee8885c423ec6da72fd0022741",
     "raking.png": "fde987c3ffc186d6631137156e43825c5fc092dc584805ffd0eb45630ee92517",
     "raking_detail.png": "cc4874dd8c0da3c3c279df7fe501471f1341606c3eb7664ebbf0b690e12becc7",
-    "lods.png": "6a71a4cb8c5cd8136fea0c8669f7075a1a0bd6b7e95997ad46fc1e589b0b530a",
+    "lods.png": "750dc84587d32c4cdc12dad11736bbe400b0d922fa4534e991aabf84d083d9bb",
     "silhouette.png": "c2e831463e9f27c9658b1b434c295c5dd16c161ef8ee73ee0542a209121b718f",
     "value.png": "6a9c9799dafcd3aec0063448cd012c51c5ba14de4d2c05fb27ceeaaf1141d4c0",
     "detail.png": "7af729d8b9611775d3b0bb09109a1ebbe5acacd1b289ea2229ca327220000b41"

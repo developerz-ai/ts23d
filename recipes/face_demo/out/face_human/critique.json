@@ -40,8 +40,8 @@
       ]
     },
     "lod": {
-      "score": 6.6,
-      "reason": "LOD1's crown is hair all over, without a bare patch, and LOD2 has two tapered brows instead of blocks. A paler plate with a hard edge still sits on the far temple (lods.png).",
+      "score": 6.8,
+      "reason": "LOD1's crown is hair all over and lies flat against the sky, and LOD2 has two tapered brows instead of blocks. A paler plate with a hard edge still sits on the far temple (lods.png).",
       "fixes": [
         "one tone for the far cap and temple"
       ]
@@ -59,7 +59,7 @@
     "sheet.png": "4a2a22bc876896973fa5af4a08ba7bf2630c30a3f24a917121219ec22df80a33",
     "raking.png": "c58cd53e6e8f4624c99a068b42d11115da376be7afab2c2735428ef70b872d10",
     "raking_detail.png": "827ccab5daf9729e666de0a981fe8eb9927cd2e82f09b7a10f65a8c8b7eddd85",
-    "lods.png": "3f490e29bb2e7b78613b50c8d142ff9449104647ee17540f8fc68d46b787c221",
+    "lods.png": "6b4f8b2ccfdff033594b747984af536f18eb06b2f5bbd6b412d5d2c915a94cad",
     "silhouette.png": "6fa4d36c43c81c4ab1f56f24a5d37a716f9390bbafc1d2be719bbdb678da6923",
     "value.png": "2f49e803482153ee3acf02659e0759e7704dee3b5cbab2fec197267c16a64357",
     "detail.png": "ea3f4aab6b8a374deb53fd2e5cadfc05fa4b93eb70dc24d2c472ca98ecac46e6"

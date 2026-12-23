@@ -23,6 +23,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { type BustRecipe, bustEdits, bustScalp } from '../bust/bust.ts';
+import { type Laid, laidDown } from './hair-laid.ts';
 import { pointedRoots, raisedRoots, type Stray, withoutStrays } from './hair-stray.ts';
 import { segDist } from './relief.ts';
 import { sideburn } from './sideburn.ts';
@@ -36,6 +37,8 @@ export type CardHairStyle = Omit<ScalpCardOptions, 'lod' | 'rng'> & {
   /** Where (≤ 0) a root stands on the skin instead of in it, no other lock lying over it
    *  (hair-stray.ts `raisedRoots`). */
   readonly bare?: Field;
+  /** Where the finished locks lie on the head, and how high they may stand there (hair-laid.ts). */
+  readonly laid?: Laid;
 };
 
 export interface CardHairOptions {
@@ -113,13 +116,14 @@ const plain = ({ locks: _locks, ...st }: CardHairStyle): CardHairStyle => st;
 
 /** `scalpCards` of a style, its strays left out. */
 export function styleCards(style: CardHairStyle, lod: number, rng: Rng): Mesh | null {
-  const { stray, pointed, bare, ...cards } = style;
+  const { stray, pointed, bare, laid, ...cards } = style;
   const sunk = scalpCards({ ...cards, lod, rng });
   const grown = sunk && bare ? raisedRoots(sunk, style.field, bare) : sunk;
   const allowed = (m: Mesh | null): Mesh | null => (m && stray ? withoutStrays(m, stray) : m);
   const kept = allowed(grown);
   // (Looked at again once drawn in: a root's corners have moved, and those are what ships.)
-  return kept && pointed ? allowed(pointedRoots(kept)) : kept;
+  const drawn = kept && pointed ? allowed(pointedRoots(kept)) : kept;
+  return drawn && laid ? laidDown(drawn, style.field, laid) : drawn;
 }
 
 /** Emit `part` (default 'hair') as cutout strand cards rooted on the style's cap. `scalpCards`

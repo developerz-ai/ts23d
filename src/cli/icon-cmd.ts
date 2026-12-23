@@ -8,9 +8,10 @@ import type { Asset, ErrorCode, Lod } from '../core/index.ts';
 import { icon, portrait, type ReviewWarning, rtsView, teamCoverage } from '../render/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
+import { writeInto } from './out-lock.ts';
 import { type RenderResult, variantOf } from './render-cmds.ts';
 import { type SheetSource, sheetOf } from './run-sheets.ts';
-import { outDir, writeWhole } from './write-file.ts';
+import { outDir } from './write-file.ts';
 
 /** Team colour must cover at least this share of the 64-px RTS silhouette. */
 export const MIN_TEAM_SHARE = 0.08;
@@ -47,7 +48,7 @@ export async function iconOne(asset: Asset, args: Args, look: SheetSource): Prom
     [png('portrait'), portrait(lod0, { sheet, ...(focus ? { focus } : {}) })],
     [png('rts'), rtsView(lod0, { sheet })],
   ];
-  for (const [path, bytes] of files) await writeWhole(path, bytes);
+  await writeInto(dir, files);
   const warnings: ReviewWarning[] = [];
   const [one, other] = far;
   if (one && other) {
