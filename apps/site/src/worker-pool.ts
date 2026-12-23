@@ -148,10 +148,15 @@ export class WorkerPool {
     const idle = live.find((s) => s.jobs.size === 0);
     if (idle) return idle;
     if (this.slots.length < this.size) {
-      const slot: Slot = { worker: this.spawn(), jobs: new Map(), crashes: 0, dead: false };
-      this.attach(slot);
-      this.slots.push(slot);
-      return slot;
+      try {
+        const slot: Slot = { worker: this.spawn(), jobs: new Map(), crashes: 0, dead: false };
+        this.attach(slot);
+        this.slots.push(slot);
+        return slot;
+      } catch (e) {
+        if (live.length === 0) throw e;
+        console.warn('ts23d: no further compile worker could be started', e);
+      }
     }
     return live.reduce<Slot | null>((a, b) => (a && a.jobs.size <= b.jobs.size ? a : b), null);
   }

@@ -215,6 +215,13 @@ gallery?.fill(items);
 // Whatever view comes first: an old link (`#tiger_1`) opens an asset in this same document.
 if (gallery) startStage(home, items, base);
 addCopyButtons(main, announce);
+// The tier switch is in the page from the start: a choice made before this script was here counts.
+const early = page.querySelector<HTMLInputElement>('[data-tier]:checked');
+const opened = routeOf(base, location);
+if (early && !early.defaultChecked && opened?.view === 'asset') {
+  const to = assetPath(base, opened.name, early.value === 'cpu' ? 'cpu' : null, location.search);
+  history.replaceState(history.state, '', to + location.hash);
+}
 route('load');
 
 const idle = (fn: () => void): void => {

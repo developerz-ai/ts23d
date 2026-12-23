@@ -20,7 +20,8 @@ process.env['T3D_QUEUE'] = 'off';
 // What tests leave in the system's temp folder goes with the run: most never removed theirs, and a day's
 // work left 9,500 folders in /tmp.
 const outer = process.env['TMPDIR'];
-const room = mkdtempSync(join(tmpdir(), 't3d-test-'));
+// (A short name: the path of a socket in it has room for 107 bytes.)
+const room = mkdtempSync(join(tmpdir(), 't3-'));
 process.env['TMPDIR'] = room;
 afterAll(() => {
   rmSync(room, { recursive: true, force: true });

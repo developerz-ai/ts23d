@@ -53,6 +53,11 @@ describe('what a swinging body holds', () => {
   it('fails what stands in a bar through the hollow of a mover', () => {
     const [room, pin] = [flip(block([1, 0.9, 1], [0.6, 0, 0.5])), [0.05, 0.05, 0.05] as Vec3];
     expect(swing(merge([leaf, room]), block(pin, [0.5, 0, 1]))).toEqual([]);
+    // A hollow through two bodies that overlap is cut out of both, though neither holds all of it.
+    const wall = merge([block([1.1, 1, 2], [0.55, 0, 0.015]), block([1.1, 1, 2], [1.5, 0, 0.015])]);
+    const through = merge([wall, flip(block([1.4, 0.9, 1], [1, 0, 0.5]))]);
+    expect(swing(through, block(pin, [0.5, 0, 1]))).toEqual([]);
+    expect(swing(through, block(pin, [0.5, 0, 1.7]))).toEqual(['post']);
     // Longer than the hollow and of more volume, though it is the hollow it runs through.
     const barred = merge([leaf, room, block([2, 0.8, 0.8], [1, 0, 0.6])]);
     expect(swing(barred, block(pin, [0.5, 0, 1]))).toEqual(['post']);

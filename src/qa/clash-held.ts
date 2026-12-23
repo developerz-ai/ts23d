@@ -24,13 +24,14 @@ const meet = (b: Bounds, at: Bounds, deep: number): boolean =>
     return lo <= hi && lo <= (at.max[k] ?? 0) && hi >= (at.min[k] ?? 0);
   });
 
-/** Box `b` lies in box `a`, or ends where it ends. */
-const encloses = (a: Bounds, b: Bounds): boolean =>
-  [0, 1, 2].every(
+/** Box `a` is round box `b`, or a length of what is: a hollow may run on into the next body. A bar
+ *  through the hollow is longer than it, and that one way only. */
+const round = (a: Bounds, b: Bounds): boolean =>
+  [0, 1, 2].filter(
     (k) =>
       (a.min[k] ?? 0) <= (b.min[k] ?? 0) + CLASH_EPS &&
       (a.max[k] ?? 0) >= (b.max[k] ?? 0) - CLASH_EPS,
-  );
+  ).length >= 2;
 
 /** What the `moving` parts hold of a part that stands still: tells whether a point of it lies in
  *  their bodies as they stand, farther than CLASH_EPS from the skin. A closed body turned inside
@@ -66,7 +67,7 @@ export function heldBy(
         near.some(
           (s) =>
             s.volume < body.volume &&
-            encloses(body.bounds, s.bounds) &&
+            round(body.bounds, s.bounds) &&
             boxed(s.bounds, -CLASH_EPS, x, y, z) &&
             senseFor(s) < 0 &&
             (inside(s) || !clear(s)),

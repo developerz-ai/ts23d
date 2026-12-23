@@ -1137,6 +1137,9 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1254 | A file name with a line end is cut short in the package's list | PAX records were split at line ends, not by their length | `scripts/lib/tar.test.ts` | shipped |
 | D1255 | An apostrophe in a file's name ends the address of an image on the npm page | `encodeURIComponent` leaves it | `scripts/pack-links.test.ts` | shipped |
 | D1256 | A pin in the middle of a swinging body made of flush blocks passes `clashes` | four faces meet at each edge of the seam, and only two made a closed body | `src/qa/clash-held.test.ts` | shipped |
+| D1257 | The tier switch says CPU and the model tier runs, after a click made while the page loads | nobody listened until the script was there | opened in Chrome on a line with 1.2 s of delay (`apps/site/src/main.ts`) | shipped |
+| D1258 | An asset fails in the gallery when a second worker cannot be started, though the first is alive | `pick` let the error out | `apps/site/src/worker-pool.test.ts` | shipped |
+| D1259 | 9,500 folders of test runs lie in the system's temp folder | most tests never removed theirs | `scripts/test-setup.ts` gives a run one folder and removes it | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).

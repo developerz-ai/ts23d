@@ -95,6 +95,7 @@ Seventeen new assets and nearly every old one rebuilt to a higher bar, builds an
 - The sheet cache and `t3d new` never overwrite a file that appears while they write, also on drives without hard links. Drafts lie in a folder of their own, so cleaning up after a failed run never deletes another program's file or folder.
 - `t3d neural run` and `t3d concept` stop at any job whose adapter gives no usable price, also without the `paid` flag; `--yes-spend` runs it. A pending result is only taken for the very same input, and `adapter.resume.run` checks it like a bought one.
 - A clip that holds an all-glass `body` at rest no longer stops the export.
+- Gallery: a tier picked while the page is still loading is the one that is shown.
 - `assertDeterministic` builds each LOD twice in a row, so a change on every third build no longer hides.
 - The contact sheet and the thumbnail show what is behind a pane, not the pane's own opaque reverse, and part masks no longer depend on the order of the parts.
 - Skinned parts under a group whose clip is not in the file, or holds it at rest, stand where the recipe puts them.

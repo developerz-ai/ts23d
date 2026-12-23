@@ -76,6 +76,7 @@ Each was seen or measured on 2026-12-22. Nobody has to do them in this order.
 | Corner cases of the bust helpers that no bust meets: a stitch follows the chord of a coarse curve, `openEdge` with step 0 never ends, a slit under 1 mm in the neckline drops skin, a hair cap's corner averages two cuts | the last review of #112 lists ten with numbers; `recipes/_lib/bust/drape/`, `recipes/_lib/face/` |
 | Small faults on far or broken views: the sill of `roadster_v10` runs 6 mm into its door at LOD1 and LOD2, a slate course of `rts_barracks_damaged` crosses the breach at LOD1, fallen roof pieces are open from below, the far Delver keeps the normals of its unedited thighs | `body/panels.ts`, `roof.ts`, `wreck.ts`, `rts_worker.ts` |
 | Two nested wheels that are both off their axis get a `fix:` each, and following both moves the inner one twice | `src/qa/spin-centre.ts` |
+| `t3d shot`, `hero` and `icon` write beside a build without its lock: a build in a container that shares the folder takes their drafts for a dead process's, and they stop with ENOENT | `src/cli/render-cmds.ts`, `src/cli/icon-cmd.ts` |
 | A sheet with a changed byte still counts against the cap of the sheet store | `prune` in `src/cli/sheet-store.ts` |
 | Unknown names in `face.ears` and `surface` of the creature kind are accepted in silence | `src/kinds/creature-check.ts` |
 
