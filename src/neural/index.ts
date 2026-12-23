@@ -205,6 +205,10 @@ export {
   openaiImage,
   openaiImageAdapter,
 } from './openai-image-adapter.ts';
+export { type RodinOptions, rodinAdapter } from './rodin-adapter.ts';
+
+// Pending tasks and the per-recipe output cache.
+
 export {
   filePending,
   memoryPending,

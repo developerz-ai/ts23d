@@ -107,6 +107,14 @@ function outputsOf(v: unknown, url: string, task: NeuralTask): NeuralOutput[] {
   });
 }
 
+/** The default destination for progress notices from HTTP adapters. */
+export function reportWait(
+  message: string,
+  onWait: (message: string) => void = console.error,
+): void {
+  onWait(clean(message));
+}
+
 export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
   const headers = sentHeaders(o.headers);
   const url = serverUrl(o.url, "http('http://127.0.0.1:8190')", headers);
@@ -121,7 +129,6 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
     ...(o.fetch ? { fetch: o.fetch } : {}),
   };
   const jobMs = o.jobTimeoutMs ?? 1_800_000;
-  const onWait = o.onWait ?? ((m: string) => console.error(m));
   checkWire(wire);
   checkWire({ timeoutMs: jobMs, maxBytes: pollMs + 1 });
   let listed: Promise<readonly NeuralModelInfo[]> | undefined;
@@ -175,7 +182,7 @@ export function httpAdapter(o: HttpAdapterOptions): NeuralAdapter {
         const status = s?.['status'];
         const waiting = waitMessage(jid, s);
         if (waiting !== undefined && waiting !== told)
-          onWait(clean(`${model.id} @ ${url}: ${waiting}`));
+          reportWait(`${model.id} @ ${url}: ${waiting}`, o.onWait);
         told = waiting;
         if (status === 'failed')
           failed(
