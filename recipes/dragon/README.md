@@ -139,8 +139,10 @@ Scales: the seam is drawn by the sheet, dark on both sides of the edge (a hard s
 next saw-toothed), each scale shaded where it slides under its neighbour and lit toward its tip. They
 were 26 cm stamps in the mesh with the seam painted on vertices 5.7 cm apart: four vertices across a
 scale have no edge to draw, so they read as soft leopard blobs, and smaller stamps as smaller blobs.
-The paint under the hide only carries zones: ember flanks and ragged dark saddles from the spine
-(`saddleAt`), which hold at LOD2. The tail root is as
+The paint under the hide carries zones, ember flanks and ragged dark saddles from the spine
+(`saddleAt`), which hold at LOD2, and one kind of seam: the belly's and the tail's plates are darker
+between each other in the vertex colour too (`plateAt` in `bodyPaint` and `tailPaint`: `bellySeam` →
+`belly`). The scute strip multiplies its own seams onto that, so a change of either shows in both. The tail root is as
 thick as the hips (`tailR` 0.52 → 0.5 → 0.43) and the spade 1.6 × its earlier span (blade
 0.95 m, flukes 0.8 m), so the tail's end reads from the side and 3/4, not only from above.
 Hero camera `{ azDeg: -42, elDeg: 9 }`: the raked, burnt right flank and the jaw to the lens.

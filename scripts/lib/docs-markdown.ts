@@ -71,7 +71,7 @@ export function codeOf(text: string): readonly Code[] {
 }
 
 const OPEN = /\]\(\s*/g;
-const REFERENCE = /^\[[^\]]+\]:[ \t]*<?([^\s>]+)/gm;
+const REFERENCE = /^\[[^\]]+\]:[ \t]*(?:<([^<>\n]+)|([^\s<>]+))/gm;
 const TAG = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
 /** One HTML attribute, read whole: a value that quotes `href=` is no link. It may go without quotes. */
 const ATTRIBUTE = /\s([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
@@ -92,30 +92,49 @@ function targetAt(text: string, from: number): string | undefined {
 /** `s` as blanks: what follows keeps its place and its line. */
 const blank = (s: string): string => s.replace(/[^\n]/g, ' ');
 
+interface Target {
+  readonly target: string;
+  readonly line: number;
+  /** Where the target's own text starts in the page. */
+  readonly start: number;
+}
+
 /** Every link and image in prose, markdown or HTML; one in code or in an HTML comment is text. */
-export function linksOf(text: string): { target: string; line: number }[] {
-  const rows = text.split('\n').map(() => '');
+export const linksOf = (text: string): { target: string; line: number }[] =>
+  targetsOf(text).map(({ target, line }) => ({ target, line }));
+
+/** `linksOf`, with the place of each target: for whoever writes another one there. */
+export function targetsOf(text: string): Target[] {
+  const rows = text.split('\n').map(blank);
   for (const r of rowsOf(text))
     if (r.block === undefined) rows[r.line - 1] = r.text.replace(SPAN, blank);
   const prose = rows.join('\n').replace(/<!--.*?-->/gs, blank);
-  const found: { target: string; at: number }[] = [];
-  for (const m of prose.matchAll(OPEN)) {
-    const target = targetAt(prose, m.index + m[0].length);
-    if (target) found.push({ target, at: m.index });
+  const found: { target: string; at: number; start: number }[] = [];
+  // What an attribute says is no markdown: a tooltip may show how a link is written.
+  const markdown = prose.replace(TAG, (tag) => tag.replace(ATTRIBUTE, blank));
+  for (const m of markdown.matchAll(OPEN)) {
+    const from = m.index + m[0].length;
+    const target = targetAt(markdown, from);
+    if (target) found.push({ target, at: m.index, start: from + (markdown[from] === '<' ? 1 : 0) });
   }
-  for (const m of prose.matchAll(REFERENCE)) found.push({ target: m[1] ?? '', at: m.index });
+  for (const m of markdown.matchAll(REFERENCE)) {
+    const target = m[1] ?? m[2] ?? '';
+    found.push({ target, at: m.index, start: m.index + m[0].length - target.length });
+  }
   for (const tag of prose.matchAll(TAG))
     for (const m of tag[0].matchAll(ATTRIBUTE)) {
       const target = m[2] ?? m[3] ?? m[4] ?? '';
-      if (target && /^(?:href|src)$/i.test(m[1] ?? ''))
-        found.push({ target, at: tag.index + m.index });
+      if (!target || !/^(?:href|src)$/i.test(m[1] ?? '')) continue;
+      const at = tag.index + m.index;
+      const quote = m[4] === undefined ? 1 : 0;
+      found.push({ target, at, start: at + m[0].length - quote - target.length });
     }
   let [line, from] = [1, 0];
   return found
     .sort((a, b) => a.at - b.at)
-    .map(({ target, at }) => {
+    .map(({ target, at, start }) => {
       for (; from < at; from++) if (prose[from] === '\n') line++;
-      return { target, line };
+      return { target, line, start };
     });
 }
 

@@ -135,6 +135,12 @@ const FEATHER = 0.03;
  *  (paint.ts) and the edge locks grow, so no mesh edge is the hairline. */
 const CAP_IN = 0.008;
 
+/** Over the top of the head, from `CROWN` metres under the crown up, the locks are straight steps
+ *  over a round skull and stand off the cap: it rises `FILL` metres to meet them. Through the slits
+ *  between them one looked into a hollow no light reaches, black whatever its colour. */
+const CROWN = 0.042;
+const FILL = 0.002;
+
 /** The mass's height `d` metres inside the hairline (`hairMass`'s own rise). */
 const riseOver = (d: number, thick: number, fade: number): number => {
   const t = Math.min(1, Math.max(0, d / fade));
@@ -223,12 +229,14 @@ export function hairSculpt(head: FaceHead, st: HairStyle, lod: number): HairScul
           0.02,
         );
   const line = capLineOf(head, st.cut);
+  const top = head.map(MIDLINE.crown)[2] - CROWN * s;
+  const crown = (p: Vec3): number => (lod < 2 ? riseOver(p[2] - top, FILL * s, FEATHER * s) : 0);
   const cap =
     st.cut === 'none'
       ? undefined
       : hairCap(
           head,
-          (p) => riseOver(-line(p), thick, FEATHER * s),
+          (p) => riseOver(-line(p), thick + crown(p), FEATHER * s),
           (p) => line(p) + CAP_IN * s,
           root,
           lod === 0 ? 1 : 0,

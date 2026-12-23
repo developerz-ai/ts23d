@@ -49,21 +49,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "69.3k / 16.3k / 4.4k, 4 draws, QA clean; LOD2 has five triangles to spare.",
+      "reason": "69.6k / 16.3k / 4.4k, 4 draws, QA clean; LOD2 has five triangles to spare.",
       "fixes": [
         "trim the far collar's lining"
       ]
     }
   },
   "renders": {
-    "hero.png": "9dc5ad0e7041cbf473f701cd29ec95be7efab8dfb7fa51b5afc89f9db4270637",
-    "sheet.png": "b4175f097dfbd073431e7145fff40e047230408aaece3eeacd9fdbb370d35ff1",
-    "raking.png": "2dcde54bdc4540546fa84b496ae47fec4365d7e4442f7a8a0a293b35b194996d",
-    "raking_detail.png": "8af14d369364afbb83c4abf252afc841d25db0fff0491bfa3b7abdb76c9beff5",
-    "lods.png": "0ef433c04f1a7e74df9a55452ae677609dd32484efa2523a772d18dd2b39a88e",
+    "hero.png": "4bea2e79968f7a452b990f1d6999be60c53a7b150a98f35689011fb6402eb30f",
+    "sheet.png": "8d4ec64265a7ff2f26903c725ac878ac71c3de133632c7c69906ba16e6cd321d",
+    "raking.png": "ee4b756b25597541e0577afc55feb63724f8b9fc22a176961dab10159b7303f1",
+    "raking_detail.png": "db6bea59c59622a2c45676083eae70f3c0c39970c2bc7357b613ada2de06a198",
+    "lods.png": "be7d00ea3adbfca00c6d0044c48b373f582ba73c38983bdb11b516247e128eb0",
     "silhouette.png": "5916abf3167210e19eb5bd9fced8a4628739596c78f154c5e7a6e2f7d0ece768",
-    "value.png": "78bbeadf067a125e6812d80edc93ab04127e8dc7005d9891f8af6449281dbebe",
-    "detail.png": "3c3cd0d272eca77305c676e1232987eee0d0dae6c83429e593720cf5e94fee99"
+    "value.png": "f58daa5eb3bbc7732297caa8a081091bf1b7a48f6e3920acc63ddd1ef3945afc",
+    "detail.png": "8a51cbd012968c18106b580568b6b698ef5b1c52b34be05ee81bb2b73f969cff"
   },
   "metrics": {
     "silhouette": [
@@ -86,12 +86,12 @@
         327,
         242
       ],
-      "focalShare": 0.105,
+      "focalShare": 0.106,
       "focalArea": 0.367,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.554
+          "share": 0.553
         },
         {
           "part": "clothes",
@@ -99,7 +99,7 @@
         },
         {
           "part": "skin",
-          "share": 0.105
+          "share": 0.106
         }
       ],
       "declared": [
@@ -107,12 +107,12 @@
       ]
     },
     "rest": {
-      "share": 0.671,
+      "share": 0.67,
       "spread": 0.602,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.293,
+      "rise": 0.292,
       "bands": [
         0.248,
         0.331,

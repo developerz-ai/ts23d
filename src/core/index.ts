@@ -79,6 +79,16 @@ export {
   WEAR_MIN_SATURATION,
   type WeatherCoverage,
 } from './asset.ts';
+export {
+  type BackMap,
+  type BackPart,
+  type BackView,
+  backMap,
+  backViews,
+  type Eye,
+  SHEET_EYES,
+} from './backs.ts';
+export { BACKS_FIX, BACKS_LIMIT, type BackFault, backFaults } from './backs-fault.ts';
 export * from './clip.ts';
 export * from './define-part.ts';
 export * as dmath from './dmath.ts';

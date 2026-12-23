@@ -161,4 +161,59 @@ describe('PathBvh', () => {
     const empty = new PathBvh(buildBvh(new Float32Array(0), new Uint32Array(0)));
     expect(empty.closest([0, 0, 0], [1, 0, 0], Infinity, newHit())).toBe(false);
   });
+
+  it('shows the front of a sheet with two sides, in either order and from either side', () => {
+    const one = [0, -1, -1, 0, 1, -1, 0, 0, 1];
+    const two = [0, -1, -1, 0, 0, 1, 0, 1, -1]; // the same three corners, turned
+    const h = newHit();
+    for (const [first, second, front] of [
+      [one, two, 0],
+      [two, one, 1],
+    ] as const) {
+      const sheet = new PathBvh(
+        buildBvh(new Float32Array([...first, ...second]), new Uint32Array([0, 1, 2, 3, 4, 5])),
+      );
+      expect(sheet.closest([1, 0.1, 0.2], [-1, 0, 0], Infinity, h)).toBe(true);
+      expect(h.tri).toBe(front);
+      expect(sheet.closest([-1, 0.1, 0.2], [1, 0, 0], Infinity, h)).toBe(true);
+      expect(h.tri).toBe(1 - front);
+      // The front taken away by the filter leaves the back.
+      expect(sheet.closest([1, 0.1, 0.2], [-1, 0, 0], Infinity, h, (t) => t !== front)).toBe(true);
+      expect(h.tri).toBe(1 - front);
+    }
+  });
+
+  it('finds the front of a sheet though an unrelated front lies at the very same distance', () => {
+    const own = [0, -1, -1, 0, 1, -1, 0, 0, 1];
+    const back = [0, -1, -1, 0, 0, 1, 0, 1, -1];
+    const other = [-1, -1, -1, 1, 1, -1, 0, 0, 1]; // the plane x = y, which meets the ray there too
+    const h = newHit();
+    for (const [order, seen] of [
+      [[back, other, own], own],
+      [[back, own, other], own],
+      [[own, back, other], own],
+      [[other, back, own], other], // no back comes first: the first of equals stays
+    ] as const) {
+      const bvh = new PathBvh(
+        buildBvh(
+          new Float32Array(order.flat()),
+          Uint32Array.from({ length: 9 }, (_, i) => i),
+        ),
+      );
+      expect(bvh.closest([1, 0, 0], [-1, 0, 0], Infinity, h)).toBe(true);
+      expect([h.t, order[h.tri]]).toEqual([1, [...seen]]);
+    }
+  });
+
+  it('keeps a back that is nearer by a hair, unless the front behind it is its own other side', () => {
+    const back = [0, -1, -1, 0, 0, 1, 0, 1, -1];
+    // x = y − 0.1, which meets the sheet where the ray does, and its corners round behind it.
+    const slant = [-1.1, -1, -1, 0.9, 1, -1, -0.1, 0, 1];
+    const pair = new PathBvh(
+      buildBvh(new Float32Array([...back, ...slant]), new Uint32Array([0, 1, 2, 3, 4, 5])),
+    );
+    const h = newHit();
+    expect(pair.closest([1, 0.1, 0.2], [-1, 0, 0], Infinity, h)).toBe(true);
+    expect(h.tri).toBe(0);
+  });
 });

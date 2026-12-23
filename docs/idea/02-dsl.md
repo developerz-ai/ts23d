@@ -122,7 +122,7 @@ One module may export several assets; `t3d` builds every one. No default exports
 | `real.measures` | `Measure[]` | no | Spec-sheet dimensions checked on LOD0 by the `measures` gate, default ±2%. See below |
 | `sources` | `string[]` | with `real` | Where the numbers came from: spec sheets, drawings, photos. Only this repository's `conventions` gate step enforces it (a `vehicle` or `building` without `real`, `sources` or `measures` fails) |
 | `checks` | `Check[]` | no | The recipe's own physical intent, run by QA at every LOD ([below](#checks-declared-intent)) |
-| `gaps`, `creases` | `{ parts, why }[]`, `{ part, at, radius, why }[]` | no | Real openings and intended folds, so QA `gaps` and `connections` skip them ([06-qa](06-qa.md)) |
+| `gaps`, `creases` | `{ parts, why, open? }[]`, `{ part, at, radius, why }[]` | no | Real openings and intended folds, so QA `gaps` and `connections` skip them; `open: true` also lets the back of those parts show ([06-qa](06-qa.md#backs)) |
 | `paint`, `variants` | slots → colour; livery → slots | no | Repaintable colours and switchable liveries (`KHR_materials_variants`); one extra draw per slot per pivot |
 | `finishes`, `optics`, `glow` | see [below](#finishes-and-optics) | no | Clearcoat, sheen, anisotropy…; glass and liquid; emissive parts |
 | `hero` | `{ azDeg, elDeg, fovDeg }` or `{ eye, target, fovDeg }` | no | The beauty camera when front-left 3/4 hides the point |
@@ -479,7 +479,7 @@ const png = contactSheet(lod0, { far: compile(lamp_post, { lod: 2 }) });
 |---|---|
 | `compile(asset, { lod, seed, variant })` | the parts of one LOD |
 | `runQa(compiled)` · `inspect(compiled)` | findings with fixes · geometry queries ([05](05-agent-loop.md#debugging-with-inspect)) |
-| `toGlb(compiled, { sheet, animations, keepParts, profile, physics })` | GLB bytes; without `sheet` the materials carry no textures |
+| `toGlb(compiled, { sheet, animations, keepParts, profile, physics, lods })` | GLB bytes; without `sheet` the materials carry no textures; `lods`: the asset's LODs, for a file that holds fewer; needed only where a clip does not name its morph `targets`, or names one that LOD0 lacks (`needsLod0(compiled)` tells) |
 | `sheetFor(compiled, { ...DEFAULT_SHEET, size: 512 })` · `sheetPngs(sheet)` | the textures this asset uses · as PNG bytes per map |
 | `contactSheet(compiled, { far, cell, sheet })` · `beauty(compiled, { sheet, … })` | PNG bytes: six views · the 3/4 hero |
 | `mergeToPivots(compiled)` | the merged part list the GLB is written from: its draw calls |
@@ -519,7 +519,7 @@ export const tiger_1 = defineAsset({
 | Option | Where | Effect |
 |---|---|---|
 | `collider` | part (read on pivots) | `auto` (default): tightest box / sphere / capsule / cylinder, else ≤ 64-vertex hull, compound if one hull swallows the parts; `mesh` = exact trimesh; `none` |
-| `density`, `shell` | part, or `physics.density` (per strip) / `physics.shell` | kg/m³; wall thickness for closed shells (area × wall, capped at solid) |
+| `density`, `shell` | part, or `physics.density` (per strip) / `physics.shell` | kg/m³; wall thickness (area × wall, for a closed shell capped at solid). Without it every shell is solid, an open tube too: it is filled to its rims (a flat sheet or a hoop encloses nothing: give it a wall) |
 | `real.mass` | asset | QA `mass`: computed vs real (±15 % default) → `T3D_MASS_MISMATCH` |
 
 Library: `massProperties(compiled)` (mass, centre of mass, inertia tensor and principal axes), `fitCollider(mesh, kind)`, `convexHull`, `cappedHull`, `DENSITY`, `physicsMaterialOf(strip)` from `@developerz.ai/ts23d/physics`.

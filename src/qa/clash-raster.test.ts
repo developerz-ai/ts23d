@@ -5,6 +5,7 @@ import { createRng, dmath, merge } from '../core/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
 import { SweepGrid } from './clash-raster.ts';
 import { sectorVolume } from './clash-sector.ts';
+import { TriangleBvh } from './contact-bvh.ts';
 
 const grey: [number, number, number] = [0.5, 0.5, 0.5];
 /** A door leaf with a handle, hinged on the Z axis: 90 cm wide, 2 m tall. */
@@ -44,15 +45,89 @@ describe('SweepGrid', () => {
       hi: 2,
       rMax: 100,
     });
-    for (let s = 0; s < 96; s++) for (let r = 0; r < 10_000; r++) grid.want(s, r, -4, 4);
-    expect(grid.any(48, 9_990, -4, 4)).toBe(true);
-    expect(grid.any(48, 5_000, -4, 4)).toBe(false);
-    // 1 KB a cell: 960,000 cells were asked about, about a thousand hold body.
-    expect(grid.held).toBeLessThan(4_000_000);
+    const { rings } = grid;
+    for (let s = 0; s < 96; s++) for (let r = 0; r < rings; r++) grid.want(s, r, -4, 4);
+    expect(grid.any(48, Math.floor(99.95 / grid.ring), -4, 4)).toBe(true);
+    expect(grid.any(48, Math.floor(rings / 2), -4, 4)).toBe(false);
+    // A kilobyte a cell: all were asked about, and one in fifty holds body.
+    expect(grid.held).toBeLessThan((96 * rings * grid.bins) / 8 / 20);
   });
 });
 
 describe('sector volume', () => {
+  it('sees a small panel near a hinge that reaches 200 m, wherever along the hinge it stands', () => {
+    // 24 mm by 30 mm, less than a raster step there, in slices 2 cm deep.
+    for (let z = 0.1; z < 1.9; z += 0.09) {
+      const panel = box({ size: [0.024, 0.001, 0.03], at: [1, 0, z], color: grey });
+      const arm = box({ size: [200, 0.1, 2], at: [100, 0, 0], color: grey });
+      const far = {
+        ...arm,
+        positions: arm.positions.map((v, i) => (i % 3 === 0 && v < 1 ? 199 : v)),
+      };
+      const v = sectorVolume(merge([panel, far]), [0, 0, 0], [0, 0, 1], [0, (80 * Math.PI) / 180]);
+      const way = (40 * Math.PI) / 180;
+      const p: [number, number, number] = [dmath.cos(way), dmath.sin(way), z + 0.015];
+      v.expect?.(Float64Array.from(p));
+      expect([z, v.inside(...p)]).toEqual([z, true]);
+    }
+  });
+
+  it('is as exact as the body itself, close to the hinge of a wide leaf too', () => {
+    // Fins at every slant round the hinge of a leaf 8 m wide: there a bin is a hair, a raster step 80.
+    const fins = Array.from({ length: 12 }, (_, i): number[] => {
+      const [a, tilt, r] = [i * 0.5, i * 0.9, 0.12 + 0.03 * i];
+      const [x, y] = [dmath.cos(a) * r, dmath.sin(a) * r];
+      const [dx, dy] = [dmath.cos(tilt) * 0.1, dmath.sin(tilt) * 0.1];
+      return [x - dx, y - dy, 0, x + dx, y + dy, 0, x + dx, y + dy, 2, x - dx, y - dy, 0].concat([
+        x + dx,
+        y + dy,
+        2,
+        x - dx,
+        y - dy,
+        2,
+      ]);
+    }).flat();
+    const leaf = [0.5, 0, 0, 8, 0, 0, 8, 0, 2];
+    const positions = Float32Array.from([...fins, ...leaf]);
+    const n = positions.length / 3;
+    const body = {
+      positions,
+      normals: new Float32Array(n * 3),
+      uvs: new Float32Array(n * 2),
+      colors: new Float32Array(n * 3),
+      indices: new Uint32Array(n).map((_, i) => i),
+    };
+    const skin = new TriangleBvh(positions);
+    const sector = sectorVolume(body, [0, 0, 0], [0, 0, 1], [0, 0.4]);
+    const points = Array.from({ length: 400 }, () => {
+      const [a, r] = [rng.range(0, 6.28), rng.range(0.05, 0.6)];
+      return [r * dmath.cos(a), r * dmath.sin(a), rng.range(0.1, 1.9)] as const;
+    });
+    sector.expect?.(Float64Array.from(points.flat()));
+    /** Does the point's arc of rest angles, a centimetre and `more` in and out as well, meet the skin? */
+    const swept = ([x, y, z]: readonly [number, number, number], more: number): boolean => {
+      const r = dmath.hypot(x, y);
+      const [phi, tol] = [dmath.atan2(y, x), (0.01 + more) / r];
+      // So near the hinge the turn is all tolerance.
+      if (tol > 0.2) return false;
+      return [-0.01 - more, 0, 0.01 + more].every((by) =>
+        [-more, 0, more].every((up) => {
+          for (let k = 0; k <= 600; k++) {
+            const [a, q] = [phi - 0.4 + tol + ((0.4 - 2 * tol) * k) / 600, r + by];
+            if (skin.nearest(q * dmath.cos(a), q * dmath.sin(a), z + up, 0.0015) < Infinity)
+              return true;
+          }
+          return false;
+        }),
+      );
+    };
+    const found = points.filter(([x, y, z]) => sector.inside(x, y, z));
+    expect(found.length).toBeGreaterThan(20);
+    // It accuses nothing that is clear, and misses nothing deeper than the tolerance by a raster step.
+    expect(found.filter((p) => !swept(p, 0))).toEqual([]);
+    expect(points.filter((p) => swept(p, 0.006) && !found.includes(p))).toEqual([]);
+  });
+
   it('sweeps a leaf without holes, however wide it is', () => {
     for (const wide of [1, 4, 6, 20, 60]) {
       const leaf = box({ size: [wide, 0.05, 2], at: [wide / 2, 0, 0], color: grey });

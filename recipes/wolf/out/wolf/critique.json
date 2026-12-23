@@ -56,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "dd21440948716c0e667df3839a6fb5247c483dfdc0eebd32157962c314e4d86e",
-    "sheet.png": "a249f338925f8b9ce1fe308788cecc8719af30dcaf810002f3c46cb95bbac79c",
-    "raking.png": "13c7306e5e9e82777a0bc242a4fdf89e152d868427e6f04f41a2792df4e6c51e",
-    "raking_detail.png": "4837d04730e46e34f30e4dac512f425a0e137588f1eb6d65e0a44842a2d2580d",
-    "lods.png": "59316f212c597c29fd4ad86cbdb0b166624b4f04442e166aba2eaa09f563c05c",
+    "hero.png": "b78bfab9f97ca74c157e29a5d84af652bff4af22fd20bab46024830fb7e87b01",
+    "sheet.png": "aa580e823fd99291717bac3daa6f45791eec254c486461845fa97dedfabc2d7e",
+    "raking.png": "0e694f31dd74ad9958eeed124124dfaf67cbd4a665c779a14e081b65c7988318",
+    "raking_detail.png": "23d8544de5ec6d47b41557c8e7f28c883965b52240719eefcc642c852acb3a2f",
+    "lods.png": "401115c9e73dfa00d621d3ef7ab474b5867c7f7aa2da63a57186578efdff6453",
     "silhouette.png": "49cca3e6832f1a9f067c836476488eaf5d5c67d39b51b5f31a0ddf1d18732c78",
-    "value.png": "7ecc8bf9b7d92ee58e452a419ff956d20157461b32151799e881ad12be1c8385",
-    "detail.png": "2b053d03970842e3160e641f16033da9c767b628aaf0acfac3eef173ff298b78"
+    "value.png": "17e346b4af9d7bfb9165fe39769275436071ff8f61e8c210c1e0a11830ac7b49",
+    "detail.png": "f71f9423ffee50bbcd1787cb3b8403f43a5311cafd4f69a08e73287742e7276d"
   },
   "metrics": {
     "silhouette": [

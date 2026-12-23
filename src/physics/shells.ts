@@ -2,10 +2,12 @@
 // duplicate vertices at hard edges, so connectivity uses positions on a 0.01 mm grid. A shell is
 // closed when every edge is used exactly twice, once in each direction (watertight, consistent);
 // balanced when every directed edge is matched by as many reverse uses (a closed surface that may
-// be non-manifold, e.g. two boxes sharing an edge: its signed volume is still exact).
+// be non-manifold, e.g. two boxes sharing an edge: its signed volume is still exact). Any other shell
+// is open, and carries the loops of edges where it is (rims.ts closes them).
 
 import type { Mesh } from '../core/index.ts';
 import { gridWeld } from './grid-weld.ts';
+import { rimLoops } from './rims.ts';
 
 export interface Shell {
   /** Triangle indices (into mesh.indices / 3), ascending. */
@@ -13,6 +15,9 @@ export interface Shell {
   readonly closed: boolean;
   /** Every directed edge used as often as its reverse (true whenever `closed`). */
   readonly balanced: boolean;
+  /** Where the shell is open: loops of vertices (into mesh.positions / 3), each in the direction a
+   *  face closing it would run. Empty when `balanced`. */
+  readonly rims: readonly (readonly number[])[];
 }
 
 function find(parent: Uint32Array, i: number): number {
@@ -48,17 +53,17 @@ export function shellsOf(mesh: Mesh): Shell[] {
     if (g) g.push(t);
     else groups.set(root, [t]);
   }
-  return [...groups.values()].map((triangles) => ({
-    triangles,
-    ...closure(triangles, w, vertCount),
-  }));
+  return [...groups.values()].map((triangles) => {
+    const { rims, ...is } = closure(triangles, w, vertCount);
+    return { triangles, ...is, rims: rims.map((r) => r.map((id) => first[id] ?? 0)) };
+  });
 }
 
 function closure(
   tris: readonly number[],
   w: (t: number, k: number) => number,
   verts: number,
-): { closed: boolean; balanced: boolean } {
+): { closed: boolean; balanced: boolean; rims: number[][] } {
   // Directed edge a→b keyed a·V + b (exact below 2^53, i.e. any mesh that fits in memory).
   const directed = new Map<number, number>();
   for (const t of tris)
@@ -70,8 +75,8 @@ function closure(
   for (const [key, n] of directed) {
     const a = Math.floor(key / verts);
     const back = directed.get((key - a * verts) * verts + a);
-    if (back !== n) return { closed: false, balanced: false };
+    if (back !== n) return { closed: false, balanced: false, rims: rimLoops(directed, verts) };
     if (n !== 1) closed = false;
   }
-  return { closed, balanced: true };
+  return { closed, balanced: true, rims: [] };
 }

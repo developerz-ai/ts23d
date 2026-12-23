@@ -100,7 +100,8 @@ function stitches(rng: Rng): Mesh {
       p: [v, s * half, face + up],
       m: [s * half + 0.3, v + 0.015],
     });
-    const rows = [-1, -0.7, 0.7, 1].map((s) => {
+    // From the far end back: the other way round the thread shows its inside.
+    const rows = [1, 0.7, -0.7, -1].map((s) => {
       const k = Math.abs(s) === 1 ? 0 : 1;
       return [at(s, w, -0.0006), at(s, 0, k * h - (1 - k) * 0.0006), at(s, -w, -0.0006)];
     });

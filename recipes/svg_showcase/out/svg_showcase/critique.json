@@ -1,7 +1,7 @@
 {
   "asset": "svg_showcase",
   "reviewer": "agent",
-  "overall": 7.1,
+  "overall": 7.2,
   "scores": {
     "silhouette": {
       "score": 8,
@@ -39,16 +39,16 @@
       ]
     },
     "lod": {
-      "score": 6.5,
-      "reason": "All three hold their outline, but the pale inlaid drawings, half of the picture's focal contrast, vanish at LOD2 and the jar turns angular.",
+      "score": 7,
+      "reason": "All three hold their outline and the pale inlaid drawings stay; the words under them go at LOD2, and the jar, the bore of the gear and the nose of the car turn angular.",
       "fixes": [
-        "the four outlines as flat shapes at LOD2, without the words",
-        "12 segments on the jar at LOD2"
+        "12 segments on the jar at LOD2",
+        "two more points on the bonnet of the far car"
       ]
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 17k/6.2k/1.3k inside its budget.",
+      "reason": "QA clean, 17k/6.2k/1.4k inside its budget.",
       "fixes": [
         "a coarser hull cell on the car's flat sides"
       ]
@@ -56,10 +56,10 @@
   },
   "renders": {
     "hero.png": "25c76dc2a93bafe0ecd4d495690a424663ffc80458704314cdb2afd7ac5f474b",
-    "sheet.png": "6ec30bcf5a45e4c864e0ec4d1218adc9ec654dcbcc34ab6a3cac3bfd0aa9c6ee",
+    "sheet.png": "5f4b7d49de623765166cca78162fd78dc902ad6e9fd158514da69e68776d391c",
     "raking.png": "a642643f42d6d5ca6401ca550218bea5c3d55c7cbcb596c980e2fbdb4f1f9b45",
     "raking_detail.png": "f1002d69fdb4ec272330d18d5de420a4c2117f443298f2fb3fabb8fa894e8db1",
-    "lods.png": "ecad61f5b87ca581622d4f4f4aed35117c2c77b2089e9fc93b77c71ef9b1e45d",
+    "lods.png": "96297e4c691bdba616462777ff3fb6ec43ecddd604c04aa2895e217bc22fb1cd",
     "silhouette.png": "e68f43f79329a07c49bc0f8f6f307b272e07011b25a70ba9ca6c5b57f34fd029",
     "value.png": "ac51972e977e6e49646177b909aeb924bcaa7d8b223307f72e48a8b6b235705f",
     "detail.png": "11a9ccf15e82393d7604ab95cfeaded0de061db6d1f9d1c788ca686f70d11e00"

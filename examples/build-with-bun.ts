@@ -31,7 +31,10 @@ for (const c of compiled) {
     process.exit(1);
   }
 
-  await Bun.write(`${out}/${asset.name}.lod${c.lod}.glb`, toGlb(c, { sheet, animations: true }));
+  await Bun.write(
+    `${out}/${asset.name}.lod${c.lod}.glb`,
+    toGlb(c, { sheet, animations: true, lods: compiled }),
+  );
 }
 
 // The six-view contact sheet (from LOD0, the first compiled), for you or your agent to look at.

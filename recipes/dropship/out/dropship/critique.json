@@ -51,15 +51,15 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 22.1k / 6.8k / 2.1k inside the budget; LOD2 is within ten triangles of its ceiling.",
+      "reason": "QA PASS, 22.3k / 6.78k / 2.08k inside the budget; LOD2 is within twenty triangles of its ceiling.",
       "fixes": [
         "give LOD2 some headroom back from the gear"
       ]
     }
   },
   "renders": {
-    "hero.png": "9e8366235562d6322cd1aca384162c56f35ed1e599e0631786676cf782f85fbd",
-    "sheet.png": "5c2fbbdefd64510ec341e5968ca9581db1c8c75afe4f080fcb1b361b893effa1"
+    "hero.png": "b9c6aa783fa8cd3dcae66f9df3729aad0ffe6bdc86ccb75dedcee22bb7e33c16",
+    "sheet.png": "389d5865d65f111598ddd86b676d33a9ac7a18f37e7dabe5eca06503d834a81e"
   },
   "metrics": {
     "silhouette": [

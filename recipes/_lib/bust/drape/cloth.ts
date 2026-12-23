@@ -24,7 +24,8 @@ export interface ClothSpec {
   /** Its upper and lower edge: way down the form at each angle. */
   readonly top: (a: number) => number;
   readonly bottom: (a: number) => number;
-  /** Its side edges, as angles by the share of the way down it (0 … 1); omit for a closed ring. */
+  /** Its side edges, as angles by the share of the way down it (0 … 1). Omit both for a closed
+   *  ring; one alone runs to the back seam (∓π), a free edge there too. */
   readonly from?: (s: number) => number;
   readonly to?: (s: number) => number;
   /** Outer face, metres off the form. */
@@ -42,12 +43,21 @@ export interface ClothSpec {
 export type OnCloth = (a: number, t: number) => { readonly p: V; readonly n: V };
 
 /** The outer face of a piece of cloth at a point of the chart (for trims and fittings on it). */
-export function faceOf(form: Form, c: Pick<ClothSpec, 'lift' | 'relief'>, more = 0): OnCloth {
+/** The share of its relief a grid holds. (Folds it is too coarse for come out as random dents,
+ *  through what lies under it.) */
+const held = (size: ClothSpec['size']): number => (size[0] < 40 && size[1] < 12 ? 0.25 : 1);
+
+export function faceOf(
+  form: Form,
+  c: Pick<ClothSpec, 'lift' | 'relief'> & Partial<Pick<ClothSpec, 'size'>>,
+  more = 0,
+): OnCloth {
+  const drape = c.size ? held(c.size) : 1;
   return (a, t) => {
     const n = form.normal(a, t);
     const p = form.at(a, t);
     const lift = typeof c.lift === 'number' ? c.lift : c.lift(a, t);
-    return { p: add(p, mul(n, lift + (c.relief?.(a, t, p) ?? 0) + more)), n };
+    return { p: add(p, mul(n, lift + drape * (c.relief?.(a, t, p) ?? 0) + more)), n };
   };
 }
 
@@ -63,7 +73,7 @@ const hemOf = (cols: number): readonly Ring[] => HEM.slice(cols < 40 ? 2 : cols 
 
 export function clothPatch(form: Form, c: ClothSpec): Mesh {
   const [cols, rows] = c.size;
-  const open = c.from !== undefined && c.to !== undefined;
+  const open = c.from !== undefined || c.to !== undefined;
   const tuck = c.tuck ?? c.thick + 0.003;
   const nu = open ? cols + 1 : cols;
   const coord = (i: number, j: number): [number, number] => {
@@ -74,8 +84,7 @@ export function clothPatch(form: Form, c: ClothSpec): Mesh {
     const top = c.top(a);
     return [a, top + (c.bottom(a) - top) * s];
   };
-  // (Folds a grid is too coarse to hold come out as random dents, through what lies under it.)
-  const drape = cols < 40 && rows < 12 ? 0.25 : 1;
+  const drape = held(c.size);
   const P: V[] = [];
   const Q: { a: number; t: number; h: number; edge: number }[] = [];
   for (let j = 0; j <= rows; j++)

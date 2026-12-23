@@ -163,7 +163,9 @@ function fans(lod: Lod): Mesh {
         c,
       ),
     );
-    parts.push(shift(rod([-0.04, 0, 0], [0.02, 0, 0], 0.09, C.ironDark, 'plastic', segs / 2), c));
+    // Five sides at LOD1: a square one is 32 mm to a flat, short of the blades' roots.
+    const sides = [8, 5, 4][lod] ?? 4;
+    parts.push(shift(rod([-0.04, 0, 0], [0.02, 0, 0], 0.09, C.ironDark, 'plastic', sides), c));
     if (lod < 2) parts.push(shift(fanBlades(lod, r), c));
     // Motor struts.
     if (lod === 0)

@@ -49,7 +49,7 @@
     },
     "technical": {
       "score": 6.5,
-      "reason": "QA PASS at 34.2k / 6.45k / 614, a little lighter than before with the ground and tones added, still 1.7 times the building band.",
+      "reason": "QA PASS at 34.2k / 6.45k / 540, a little lighter than before with the ground and tones added, still 1.7 times the building band.",
       "fixes": [
         "fewer slate triangles on the rear slope"
       ]
@@ -57,21 +57,21 @@
   },
   "renders": {
     "hero.png": "7891d474d7b48c856a2b78f08201f840d2a5de50bacd9a3a739db8159bfbedca",
-    "sheet.png": "e3d22eea10dda181de1951c908f9f7fb1603bf51020e89929396e4dd6011ada5"
+    "sheet.png": "661c3260a05c44ceb8c3875175373d61b869e6a28488955b0b57b319dd52c9cb"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.97
+        "iou": 0.969
       },
       {
         "view": "side",
-        "iou": 0.987
+        "iou": 0.983
       },
       {
         "view": "3/4",
-        "iou": 0.967
+        "iou": 0.97
       }
     ],
     "focal": {
@@ -105,7 +105,7 @@
     },
     "shape": {
       "acuteShare": 0.248,
-      "straightShare": 0.742,
+      "straightShare": 0.702,
       "taper": 0.859,
       "shape": "stable"
     }

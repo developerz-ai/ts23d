@@ -56,7 +56,10 @@ export function boot(lod: Lod, ankle: Vec3, yaw: number, color: Vec3): Mesh {
   const rings = UPPER.filter((o) => o.lod >= lod);
   // Far: the upper alone, its first outline dropped to the ground (the sole is a pixel).
   if (lod === 2) {
-    const [foot, ...rest] = rings.map((o) => outline(o, n, 0));
+    // Its shaft ends slimmer than the trouser over it, which has four sides too: no look down inside.
+    const [foot, ...rest] = rings.map((o) =>
+      outline(o.z > 0.2 ? { ...o, toe: 0.04, heel: 0.04, ball: 0.04, back: 0.04 } : o, n, 0),
+    );
     const down = (foot ?? []).map((p): Vec3 => [p[0], p[1], 0]);
     // The sole as one quad: a loft's cap is a fan of twice the triangles.
     const sole = planar({ points: down.toReversed(), color });

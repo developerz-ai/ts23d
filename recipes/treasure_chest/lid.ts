@@ -208,7 +208,8 @@ function haspStraps(rng: Rng, lod: number, heads: readonly Mesh[]): Mesh[] {
     return [-0.276, 0.048, 0.272, LOCK_HASP.y].map((y) =>
       strap({
         path: [
-          { p: [HASP.x + 0.0012, y, HASP.z - 0.007], n: [0.95, 0, 0.31] },
+          // Through the hasp's sheet, not up to its edge.
+          { p: [HASP.x + 0.003, y, HASP.z - 0.009], n: [0.95, 0, 0.31] },
           { p: [LID.front - 0.004, y, HASP.z + 0.004], n: [0.5, 0, 0.87] },
         ],
         side: [0, 1, 0],
@@ -218,6 +219,7 @@ function haspStraps(rng: Rng, lod: number, heads: readonly Mesh[]): Mesh[] {
         lod,
         seed: 1,
         tint: RUBBED_TINT,
+        loose: true,
       }),
     );
   const spade = (d: number, len: number): Vec2 => {

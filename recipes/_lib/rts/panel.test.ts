@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import { dmath, insideSolid, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
 import { assertManifold } from '@developerz.ai/ts23d/testing';
-import { limb, type Station, type Surface, st } from './limb.ts';
+import { flatOf, limb, type Station, type Surface, st } from './limb.ts';
 import { hoop, type PanelOptions, panel } from './panel.ts';
 import { CLOTH } from './style.ts';
 
@@ -22,7 +22,11 @@ const out = (p: Vec3): number => dmath.hypot(p[0], p[1]);
 
 /** A straight round post of radius `r`, 1 m tall. */
 const post = (r: number): Station[] => [st([0, 0, 0], r, r, r), st([0, 0, 1], r, r, r)];
-const on = (r: number): Surface => ({ stations: post(r), outside: [0, 1, 0] });
+const on = (r: number, sides = 8): Surface => ({
+  stations: post(r),
+  outside: [0, 1, 0],
+  flat: flatOf(sides),
+});
 const plate = (r: number, o: Partial<PanelOptions> = {}): Mesh =>
   panel({
     lod: 0,
@@ -38,21 +42,31 @@ const plate = (r: number, o: Partial<PanelOptions> = {}): Mesh =>
   });
 
 describe('panel', () => {
+  /** Corners of the edge's foot of a plate on a post of `sides`, and those of them left in the air. */
+  const foot = (r: number, sides: number, laid = sides): { all: number; bare: number } => {
+    const body = limb({
+      lod: 0,
+      stations: post(r),
+      segments: sides,
+      color: CLOTH,
+      capStart: true,
+      capEnd: true,
+    });
+    const all = points(plate(r, { cols: 16, on: on(r, laid) })).filter((p) => out(p) < r);
+    return { all: all.length, bare: all.filter((p) => !insideSolid(p, body)).length };
+  };
+
   it('sinks its edge into the limb as it is drawn, flats and all', () => {
     for (const r of [0.05, 0.1, 0.2])
-      for (const segments of [8, 12, 20]) {
-        const body = limb({
-          lod: 0,
-          stations: post(r),
-          segments,
-          color: CLOTH,
-          capStart: true,
-          capEnd: true,
-        });
-        const foot = points(plate(r, { cols: 16 })).filter((p) => out(p) < r);
-        expect(foot.length).toBeGreaterThan(30);
-        expect(foot.filter((p) => !insideSolid(p, body))).toEqual([]);
+      for (const sides of [4, 6, 8, 12, 20]) {
+        const { all, bare } = foot(r, sides);
+        expect(all).toBeGreaterThan(30);
+        expect([r, sides, bare]).toEqual([r, sides, 0]);
       }
+  });
+
+  it('would leave it in the air over six sides, sunk as deep as eight need', () => {
+    expect(foot(0.2, 6, 8).bare).toBeGreaterThan(10);
   });
 
   it('turns every edge away from the plate, whatever its rows and columns', () => {

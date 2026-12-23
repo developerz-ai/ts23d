@@ -67,8 +67,9 @@ export function standing(asset: Asset, inside: (p: Vec3) => boolean): number {
   return area(parts.get('fur'), (p) => inside(p) && clear(p)) / area(hide, inside);
 }
 
-/** Width (y) and depth (x) of the left leg's hide between the heights, on `slices` levels upward.
- *  `axis`: the x of the leg's own axis at a height, so the other legs stay out of it. */
+/** Width (y) and depth (x) of the left leg's hide between the heights, cut level at `slices` of them.
+ *  `axis`: the x of the leg's own axis at a height, so the other legs stay out of it. (Cut through its
+ *  triangles: counted by vertices, a bear's cell is as tall as a slice, and one had a single vertex.) */
 export function sections(
   asset: Asset,
   axis: (z: number) => number,
@@ -77,21 +78,21 @@ export function sections(
 ): { z: number; width: number; depth: number }[] {
   const hide = near(asset).get('body');
   const step = (hi - lo) / slices;
-  const box = Array.from({ length: slices }, () => [Infinity, -Infinity, Infinity, -Infinity]);
-  for (let i = 0; hide && i < hide.positions.length / 3; i++) {
-    const [x, y, z] = at(hide, i);
-    const b = box[Math.floor((z - lo) / step)];
-    if (!b || y < 0.004 || Math.abs(x - axis(z)) > (hi - lo) * 0.45) continue;
-    b[0] = Math.min(b[0] ?? x, x);
-    b[1] = Math.max(b[1] ?? x, x);
-    b[2] = Math.min(b[2] ?? y, y);
-    b[3] = Math.max(b[3] ?? y, y);
-  }
-  return box.map(([x0 = 0, x1 = 0, y0 = 0, y1 = 0], i) => ({
-    z: lo + (i + 0.5) * step,
-    width: y1 - y0,
-    depth: x1 - x0,
-  }));
+  return Array.from({ length: slices }, (_, i) => {
+    const z = lo + (i + 0.5) * step;
+    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let k = 0; hide && k < hide.indices.length; k++) {
+      // Each side of each triangle that crosses the height.
+      const next = k % 3 === 2 ? k - 2 : k + 1;
+      const [a, b] = [at(hide, hide.indices[k] ?? 0), at(hide, hide.indices[next] ?? 0)];
+      if (a[2] > z === b[2] > z) continue;
+      const t = (z - a[2]) / (b[2] - a[2]);
+      const [x, y] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      if (y < 0.004 || Math.abs(x - axis(z)) > (hi - lo) * 0.45) continue;
+      [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+    }
+    return { z, width: Math.max(0, y1 - y0), depth: Math.max(0, x1 - x0) };
+  });
 }
 
 /** How many of the far animal's locks (LOD2, a triangle each) stand where `inside` holds. */
@@ -130,12 +131,15 @@ export function onLeg(
 }
 
 /** Narrowest of the shaft above a wrist or hock ÷ widest of the joint itself, across the leg: 1 is
- *  a tube, a bone with a joint at its end is under 0.85. */
+ *  a tube, a bone with a joint at its end is under 0.85. Throws where a slice has no hide: a leg with a
+ *  piece missing has no waist, and an empty slice is narrower than any bone. */
 export function waistOf(asset: Asset, joints: LegJoints): number {
   const [, a, b, c] = joints;
   if (!a || !b || !c) return 1;
   const up = b[2] + (a[2] - b[2]) * 0.5;
   const cuts = sections(asset, legAxis(joints), [c[2], up], 14);
+  const bare = cuts.find((s) => !(s.width > 0));
+  if (bare) throw new Error(`the leg has no hide at z ${bare.z.toFixed(3)}`);
   const shaft = cuts.filter((s) => s.z > b[2] + (a[2] - b[2]) * 0.15).map((s) => s.width);
   const joint = cuts.filter((s) => s.z < b[2] + (a[2] - b[2]) * 0.12).map((s) => s.width);
   return Math.min(...shaft) / Math.max(...joint);

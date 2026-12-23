@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { defineAsset, Ts23dError } from '../core/index.ts';
+import { type BuildContext, compile, defineAsset, Ts23dError } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { touches } from '../qa/index.ts';
 import {
@@ -159,6 +159,72 @@ describe('testing assertions', () => {
     expect(snapshotHash(crate)).not.toBe(
       snapshotHash(crate, { lod: 0, glb: { optimize: false, keepParts: true } }),
     );
+  });
+
+  it('compile one LOD twice in a row: a change on every third build was hidden by the two between', () => {
+    let builds = 0;
+    const [times, values] = [new Float32Array([0, 1]), new Float32Array([0, 1])];
+    const third = defineAsset({
+      name: 'third',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      // A weight without a target's name: the export of LOD2 asks for LOD0 and LOD1 besides.
+      clips: [
+        {
+          name: 'talk',
+          seconds: 1,
+          loop: false,
+          tracks: [{ part: 'face', path: 'weights', times, values }],
+        },
+      ],
+      build: (ctx) => {
+        const mesh = box({ size: [1, 1, builds++ % 3 ? 1 : 1.5], color: c });
+        const morphs = [{ name: 'wide', positions: mesh.positions.map(() => 0.1) }];
+        ctx.part('face', { ...mesh, morphs });
+      },
+    });
+    expect(code(() => assertDeterministic(third, { lods: [2] }))).toContain('LOD2 is not byte-det');
+  });
+
+  it('hash a far LOD whose clip gives weights in the order of all LODs', () => {
+    const names = ['lips', 'brow'];
+    const times = new Float32Array([0, 1]);
+    const face = defineAsset({
+      name: 'face',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      clips: [
+        {
+          name: 'smile',
+          seconds: 1,
+          loop: false,
+          tracks: [
+            { part: 'face', path: 'weights', times, values: new Float32Array([0, 0, 1, 0.5]) },
+          ],
+        },
+      ],
+      build(ctx) {
+        const mesh = box({ size: [1, 1, 1], color: c });
+        // LOD1 alone names both.
+        const order = ctx.lod === 1 ? names : names.slice(0, 1);
+        const morphs = order.map((name) => ({ name, positions: mesh.positions.map(() => 0.1) }));
+        ctx.part('face', { ...mesh, morphs });
+      },
+    });
+    expect(code(() => assertDeterministic(face, { lods: [2] }))).toBe('passed');
+    const animated = snapshotHash(face, { lod: 2, glb: { animations: true } });
+    expect(animated).toMatch(/^[0-9a-f]{16}$/);
+    // The other LODs are built only for a file with clips, and not where the caller has them.
+    const lods = ([0, 1, 2] as const).map((lod) => compile(face, { lod }));
+    const alone = {
+      ...face,
+      build: (ctx: BuildContext) => {
+        if (ctx.lod !== 2) throw new Error(`LOD${ctx.lod} built`);
+        face.build(ctx);
+      },
+    };
+    expect(snapshotHash(alone, { lod: 2 })).toMatch(/^[0-9a-f]{16}$/);
+    expect(snapshotHash(alone, { lod: 2, glb: { animations: true, lods } })).toBe(animated);
   });
 
   it('hashBytes is stable and sensitive', () => {

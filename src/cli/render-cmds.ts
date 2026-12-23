@@ -1,7 +1,7 @@
 // `t3d hero`, `t3d review` and `t3d blueprint`: beauty renders (raster, or path traced with
 // `--quality path [--spp n]`), the AI review pack and the measured blueprint, one folder per asset.
 //   <out>/<asset>/hero.png · blueprint.png
-//   <out>/<asset>/review/{hero,sheet,detail_1,detail_2,lods,poses*}.png review.md review.json
+//   <out>/<asset>/review/{hero,sheet,detail_1,detail_2,lods,backs,poses*}.png review.md review.json
 //   (*poses.png only for skinned assets)
 
 import { dirname, join, relative, resolve } from 'node:path';

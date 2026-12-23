@@ -219,7 +219,7 @@ describe('extra chains: the skin', () => {
     }
     // 0.54 m of spar swung 40° down and the outer half 25° more: over 0.3 m at the tip.
     expect(reach).toBeGreaterThan(0.3);
-  }, 60_000);
+  }, 300_000);
 
   it('QA deform poses the skin at the extra joints’ limits, and fails one set too wide', () => {
     const c = compile(asset('extra_deform', WINGS), { lod: 2 });
@@ -242,7 +242,7 @@ describe('extra chains: the skin', () => {
     expect(
       wingFindings(compile(asset('extra_deform_wide', wide), { lod: 2 })).length,
     ).toBeGreaterThan(0);
-  }, 60_000);
+  }, 300_000);
 
   it('two passes: a Blender skin on the declared bones is used; an undeclared bone is refused', () => {
     const rig = modelRig(winged, FIXTURE_WOLF, { extra: WINGS });

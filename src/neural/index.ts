@@ -244,6 +244,7 @@ export {
   type RefineRequest,
   refine,
 } from './refine.ts';
+export type { NeuralResume } from './resume.ts';
 export { sha256Hex } from './sha256.ts';
 export {
   basisuAdapter,

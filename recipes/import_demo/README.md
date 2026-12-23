@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.7k / 11.3k / 1.48k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
+| [**▶ import_demo** in 3D](https://developerz-ai.github.io/ts23d/import_demo/)<br>37.7k / 11.4k / 1.49k triangles | [![import_demo beauty render](out/import_demo/hero.png)](out/import_demo/hero.png) | [![import_demo contact sheet](out/import_demo/sheet.png)](out/import_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -31,7 +31,7 @@ same bytes (hash-checked against `SCAN.sha256` in `source.ts`).
 | read GLB, bake node transforms, Y-up → Z-up | `importGlb` | metres, +X front, registered to the bust |
 | clean: weld, winding, holes, duplicates, specks | `cleanMesh` | 9 flipped, 7 duplicates, 1 hole filled, neck cut left open, 5 small shells dropped (3 specks + 2 cut fragments) |
 | albedo → vertex colour, UVs → the shared `face_skin` pore strip | `projectAlbedo`, `onSkin` (`recipes/_lib/face/skin-strip.ts`) | one skin material on the trim sheet, pores in its normal map, a `skin` sheen finish |
-| LODs | `simplify` (QEM) | head 12 000 / 4 000 / 565 triangles (`HEAD_TRIS`, `source.ts`; for the far head the face is drawn out along +x while the quadrics decide and set back after, `../_lib/face/far-face.ts`, so the brow ridge, nose and lips keep their triangles; then the hairline, lips and brows are cut into it as crisp shapes, `far.ts`); near, the upper lashes stand on the scan's own lid margin (`../_lib/face/lashes.ts`) |
+| LODs | `simplify` (QEM) | head 12 000 / 4 000 / 565 triangles (`HEAD_TRIS`, `source.ts`; for the far head the face is drawn out along +x while the quadrics decide and set back after, `../_lib/face/far-face.ts`, so the brow ridge, nose and lips keep their triangles). On the trim sheet only: the hairline, lips and brows are cut into the far head as crisp shapes (`far.ts`), and near, the upper lashes lie on the scan's own lid (`../_lib/face/lashes.ts`); the version with its own textures keeps the scan as it is |
 | joint | `ctx.joint('neck', socket)` | the scan's neck plugs into the shirt's neckband, sized from the neck **measured on the mesh** |
 | own textures (opt-in) | `bun scripts/import.ts textured` | 1024² baked albedo + normal map (ears, lids, nostrils, lips), `head_own` material, +1 draw call |
 
@@ -44,7 +44,7 @@ and they run in to the socle, as a sculptor ends a bust, with no sawn-off arm:
 | Piece | Strip | What it carries |
 |---|---|---|
 | shirt and neckband | `bust_linen` | the band's centre line follows the neck's own outline as measured on the mesh (`neck.ts`; an ellipse through the neck's bounding box stood off the flat back of the neck) |
-| tunic | `bust_wool` | slate-blue wool, its neck bound in leather |
+| tunic | `bust_wool`, `leather` | slate-blue wool, its neck bound in leather (LOD0 and LOD1) |
 | cloak | `bust_wool` | brown wool over the chest, the left shoulder and the back, both edges pinned on the right shoulder; the folds run across the chest from the pin |
 | brooch | `brass` | one, on the right shoulder |
 

@@ -1,7 +1,7 @@
 // The `build` knobs of a creature spec: what a recipe says about the body beyond its three sourced
 // sizes — chest section, limb thickness, the waist, the ruff, where the hind feet stand, how wide
 // the stance is, and control points that raise the topline (a bear's shoulder hump, a bison's).
-// Each knob refuses nonsense with T3D_RECIPE_INVALID before any sculpting happens.
+// Each knob, and each number of `face`, refuses nonsense with T3D_RECIPE_INVALID before any sculpting.
 
 import { Ts23dError } from '../core/index.ts';
 
@@ -54,6 +54,25 @@ const ratio = (v: number | undefined, lo: number, hi: number, name: string): voi
   if (v !== undefined && !(v >= lo && v <= hi))
     bad(`${name} is ${v}, outside ${lo}..${hi}`, `give ${name} a ratio between ${lo} and ${hi}`);
 };
+
+/** What each number of `face` may be, wide enough for every preset. */
+const FACE = {
+  muzzle: [0.1, 0.75],
+  width: [0.25, 1.2],
+  tip: [0.03, 0.4],
+  stop: [0, 0.6],
+  cheek: [0, 0.6],
+  earLength: [0.05, 1],
+  earWidth: [0.5, 2],
+  forward: [0, 1],
+  orbit: [0, 90],
+} as const;
+
+/** Validates the numbers of a face; throws T3D_RECIPE_INVALID naming the field and its range. */
+export function checkFace(face: { readonly [k in keyof typeof FACE]?: number } | undefined): void {
+  for (const k of Object.keys(FACE) as (keyof typeof FACE)[])
+    ratio(face?.[k], FACE[k][0], FACE[k][1], `face.${k}`);
+}
 
 /** Validates the build knobs; throws T3D_RECIPE_INVALID naming the field and the fix. */
 export function checkBuild(b: CreatureBuild | undefined): void {

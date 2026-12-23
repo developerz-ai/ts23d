@@ -92,9 +92,9 @@ export const DUST: Vec3 = hex('#b4a27c');
 /**
  * Share of the dust the far tube takes. Its 6-sided rings put most vertices on the coil's flanks,
  * where the dust lies: at 0.9 the whole far coil went pale tan and the LOD switch popped from
- * the dark olive pile (D480). The far coil keeps the olive and a hint of the loam.
+ * the dark olive pile (D480), and at 0.2 its crossbands were gone from the front of the pile.
  */
-export const FAR_DUST = 0.2;
+export const FAR_DUST = 0.04;
 /** Share of the dust the near (LOD0/1) coil and its ventral scutes take. */
 export const NEAR_DUST = 0.75;
 

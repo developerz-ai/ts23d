@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
+  compile,
+  defineAsset,
   dmath,
   heightfield,
   type Mesh,
@@ -13,7 +15,7 @@ import {
   terrainGrid,
 } from '@developerz.ai/ts23d';
 import { TERRAIN_WATER } from './materials.ts';
-import { buried, groundHeight } from './river-shows.ts';
+import { buried, groundHeight, riverShows } from './river-shows.ts';
 import { acrossRiver, cutBed, type River, waterSurface } from './water.ts';
 
 const rect = [-500, -500, 500, 500] as const;
@@ -206,6 +208,41 @@ describe('waterSurface', () => {
     }
   });
 
+  it('draws no bridge where rows further apart than the bends skip them', () => {
+    // Out over the south edge at x = 20 and back in at x = 50, on one step of 50 m.
+    const m = waterSurface(
+      {
+        path: [
+          [20, 5],
+          [20, -5],
+          [50, -5],
+          [50, 5],
+        ],
+        width: () => 4,
+        level: () => 0,
+      },
+      { rect: tile, step: 50, lift: 0, ground: () => 50, deep: [0, 0, 1], shallow: [0, 1, 1] },
+    );
+    expect(total(m)).toBeCloseTo(2 * 5 * 4, 6);
+    for (const f of faces(m))
+      for (const [x] of f) expect(Math.min(Math.abs(x - 20), Math.abs(x - 50))).toBeLessThan(2.001);
+  });
+
+  it('keeps a river that is wider than its last reach is long', () => {
+    // Its bend and its end both crossed the first row, and with one row left there was no water.
+    const m = drawn(
+      [
+        [0, 0],
+        [5, 0],
+        [5, 5],
+      ],
+      5,
+      [-50, -50, 50, 50],
+    );
+    expect(total(m)).toBeGreaterThan(100);
+    for (const f of faces(m)) expect(area(f)).toBeGreaterThan(-1e-4);
+  });
+
   it('lies level from bank to bank on a reach that crosses the fall of the valley', () => {
     const m = drawn(
       [
@@ -249,6 +286,19 @@ describe('buried', () => {
     expect(share).toBeLessThan(0.25);
   });
 
+  it('measures what is narrower than any spacing of looks', () => {
+    // Ground over 0 < x < 0.2 of the triangle: 1.98 of its 50 m², which no look a metre apart met.
+    expect(buried(flat([-5, -5, 0.2, 15], 2), one)).toBeCloseTo(1.98 / 50, 6);
+    // A slope that comes out of the water half way along it: only the part over the water counts.
+    const slope = heightfield({
+      rect: [-20, -20, 20, 20],
+      cells: [1, 1],
+      height: (x) => 1 + (x - 5),
+      color: [1, 1, 1],
+    });
+    expect(buried(slope, one)).toBeCloseTo(0.25, 6);
+  });
+
   it('does not count the edges tucked under low, wide banks', () => {
     // Water 0.2 m over flat ground, 40 m wide: its edges slope no more than a rapid does.
     const m = waterSurface(
@@ -271,6 +321,47 @@ describe('buried', () => {
     );
     expect(buried(flat([-60, -60, 60, 60], 0), m)).toBe(0);
   });
+});
+
+describe('riverShows', () => {
+  const ground = mesh(cut, 128);
+  /** A tile with a slab `tall` metres over the water, its near edge so far from the river's middle. */
+  const tile = (name: string, from: number, tall: number) =>
+    riverShows(
+      'river',
+      'terrain',
+    )(
+      compile(
+        defineAsset({
+          name: `tile_${name}`,
+          kind: 'terrain',
+          budget: { triangles: [100000, 100000, 100000] },
+          build(ctx) {
+            ctx.part('terrain', ground);
+            ctx.part('river', water);
+            ctx.part(
+              'forest',
+              heightfield({
+                rect: [-500, from, 500, from + 150],
+                cells: [1, 1],
+                height: () => 110 + tall,
+                color: [0, 0.2, 0],
+              }),
+            );
+          },
+        }),
+      ),
+    );
+  it('sees woods that lie over the water, and woods that stand before it', () => {
+    // Failure first: it looked at the terrain alone, and passed with half a river under the trees.
+    const over = tile('covered', -75, 20);
+    expect(over).toHaveLength(1);
+    expect(over[0]?.message).toMatch(/'forest' lies over \d/);
+    expect(tile('hidden', 80, 120)[0]?.message).toMatch(/lies over 0\.0 % .* hides [1-9]\d/);
+  }, 60_000);
+  it('lets woods stand back from the bank', () => {
+    expect(tile('clear', 130, 20)).toEqual([]);
+  }, 60_000);
 });
 
 describe('groundHeight', () => {

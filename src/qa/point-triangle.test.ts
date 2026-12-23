@@ -74,6 +74,34 @@ describe('pointTriangleDistance', () => {
     );
     expect(pointTriangleDistance(on, p, q, r)).toBeCloseTo(across / l, 4);
   });
+  test('a thin triangle has a face, however long it is: a point on it is 0 away', () => {
+    const thin = (l: number, h: number): readonly [Vec3, Vec3, Vec3] => [
+      [0, 0, 0],
+      [l, 0, 0],
+      [l, h, 0],
+    ];
+    for (const [l, h] of [
+      [1024, 1 / 1024],
+      [100000, 0.0625],
+      [131072, 0.0625],
+      [16384, 1 / 1024],
+    ] as const) {
+      const [p, q, r] = thin(l, h);
+      const [x, y] = [(l * 3) / 4, (h * 3) / 8];
+      const turns: readonly (readonly [Vec3, Vec3, Vec3])[] = [
+        [p, q, r],
+        [q, r, p],
+        [r, p, q],
+        [p, r, q],
+      ];
+      for (const t of turns) {
+        expect(pointTriangleDistance([x, y, 0], ...t)).toBeLessThan(h * 1e-3);
+        // Over the face, and beside it: 1 cm past the long side it stands on.
+        expect(pointTriangleDistance([x, y, 0.5], ...t)).toBeCloseTo(0.5, 6);
+        expect(pointTriangleDistance([x, -0.01, 0], ...t)).toBeCloseTo(0.01, 6);
+      }
+    }
+  });
   test('every Voronoi region matches brute force', () => {
     const probes: Vec3[] = [
       [-1, -1, 0.5],

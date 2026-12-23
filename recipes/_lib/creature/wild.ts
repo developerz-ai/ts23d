@@ -156,6 +156,15 @@ function finish(run: Run, info: CreatureInfo, prefix: string, wild: Wild): void 
         const local = plan.head.map(
           (z): GroomLayer => ({
             ...z,
+            ...(z.color
+              ? {
+                  color: (
+                    (f) =>
+                    (p: Vec3, skin: Vec3): Vec3 =>
+                      f(unpitched(frame, p), skin)
+                  )(z.color),
+                }
+              : {}),
             density: (p, n) => z.density(unpitched(frame, p), unpitched(frame, n)),
             length:
               typeof z.length === 'number'

@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import { compileOnce } from '../src/cli/compile-cache.ts';
 import { box, defineAsset } from '../src/index.ts';
 import { digest, type Runner, refresh } from './shots.ts';
@@ -109,6 +110,46 @@ describe('shots in one process per folder', () => {
     expect(await knownOnly(out, listed)).toBe(false);
   });
 
+  it('a shot that fails QA goes on to the hero for a listed finding alone, else its exit code stands', async () => {
+    const out = join(root, 'after-shot');
+    const finding = { code: 'T3D_CONNECT_FAR', part: 'globe' };
+    const listed = { lamp: [{ ...finding, next: 'raise the globe' }] };
+    const manifest = (part: string): string =>
+      JSON.stringify({ name: 'lamp', qa: { pass: false, findings: [{ ...finding, part }] } });
+    const after = async (text: string | undefined, exit = 1): Promise<unknown> => {
+      const ran: string[] = [];
+      await rm(out, { recursive: true, force: true });
+      const cli: Cli = async ([cmd = '']) => {
+        ran.push(cmd);
+        if (cmd !== 'shot') return 0;
+        if (text !== undefined) await Bun.write(join(out, 'lamp', 'manifest.json'), text);
+        return exit;
+      };
+      return [await renderFolder('x.ts', out, cli, async () => {}, listed), ...ran];
+    };
+    expect(await after(manifest('globe'))).toEqual([0, 'shot', 'hero', 'blueprint', 'icon']);
+    // 1 is what a QA finding exits with; any other code is another failure, whatever the manifest says.
+    expect(await after(manifest('globe'), 3)).toEqual([3, 'shot']);
+    // Another finding; a manifest cut short, or none that says anything; no manifest; no folder.
+    for (const text of [
+      manifest('foot'),
+      manifest('globe').slice(0, 40),
+      'null',
+      '{"name":"lamp"}',
+      '{"name":"lamp","qa":{"pass":false,"findings":[null]}}',
+    ])
+      expect(await after(text)).toEqual([1, 'shot']);
+    expect(await after(undefined)).toEqual([1, 'shot']);
+    // Beside a lamp that is known, a second asset whose manifest was not finished, or not begun.
+    await Bun.write(join(out, 'lamp', 'manifest.json'), manifest('globe'));
+    expect(await knownOnly(out, listed)).toBe(true);
+    await Bun.write(join(out, 'post', 'manifest.json'), '{"name":"po');
+    expect(await knownOnly(out, listed)).toBe(false);
+    await rm(join(out, 'post', 'manifest.json'));
+    await Bun.write(join(out, 'post', 'hero.png'), '');
+    expect(await knownOnly(out, listed)).toBe(false);
+  });
+
   it('draws blueprint and icon while the hero is on its workers, never before', async () => {
     const log: string[] = [];
     let iconDone = (): void => {};
@@ -138,11 +179,19 @@ describe('shots in one process per folder', () => {
 
   it('starts no other render once the hero has failed on its workers', async () => {
     const log: string[] = [];
+    // The hero fails while the blueprint is drawn, whatever the machine is busy with.
+    const [drawn, failed] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
     const cli: Cli = async ([cmd = '']) => {
       log.push(cmd);
-      if (cmd === 'hero') await Bun.sleep(1);
-      if (cmd === 'blueprint') await Bun.sleep(20);
-      return cmd === 'hero' ? 1 : 0;
+      if (cmd === 'blueprint') {
+        drawn.resolve();
+        await failed.promise;
+        await setImmediate();
+      }
+      if (cmd !== 'hero') return 0;
+      await drawn.promise;
+      failed.resolve();
+      return 1;
     };
     expect(await renderFolder('x.ts', 'o', cli, async () => {})).toBe(1);
     expect(log).toEqual(['shot', 'hero', 'blueprint']);
@@ -159,7 +208,9 @@ describe('shots in one process per folder', () => {
         (e: Error) => e.message,
       );
       expect(['no scene', 1]).toContain(code);
-      await Bun.sleep(1);
+      // The others would start from a `setImmediate` made before these two: not later than here.
+      await setImmediate();
+      await setImmediate();
       expect(log).toEqual(['shot', 'hero']);
     }
   });

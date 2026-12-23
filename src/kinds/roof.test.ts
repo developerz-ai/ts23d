@@ -198,22 +198,53 @@ describe('roof', () => {
     expect(Buffer.from(a.positions.buffer).equals(Buffer.from(b.positions.buffer))).toBe(true);
   });
 
-  it('draws every crease once, also one that ends on a centre line (-0 and 0 are one place)', () => {
-    // Ridges, hips and knees of each shape.
+  it('draws every crease once where it runs, also one that ends on a centre line (-0 and 0)', () => {
+    const each = (x: number, y: number): [number, number][] =>
+      [-1, 1].flatMap((a) => [-1, 1].map((b): [number, number] => [a * x, b * y]));
+    // The middles in plan, by hand. Eaves at 4.85 × 3.6 (overhang 0.35); a hip runs at 45°, so a ridge
+    // ends 3.25 before the wall, at 1.25. A knee lies (D − r) from the middle, and further out by
+    // 0.18 · (1/cos 40° − 1/cos up) / (tan 40° − tan up): the slab is thick.
+    const [gambrel, mansard] = [1.891, [3.616, 2.366] as const];
     for (const [type, creases] of [
-      ['gable', 1],
-      ['hip', 5],
-      ['gambrel', 3],
-      ['mansard', 13],
+      ['gable', [[0, 0]]],
+      ['hip', [[0, 0], ...each(3.05, 1.8)]],
+      [
+        'gambrel',
+        [
+          [0, 0],
+          [0, gambrel],
+          [0, -gambrel],
+        ],
+      ],
+      [
+        'mansard',
+        [
+          [0, 0],
+          ...each((1.25 + mansard[0]) / 2, mansard[1] / 2),
+          ...each((mansard[0] + 4.85) / 2, (mansard[1] + 3.6) / 2),
+          [0, mansard[1]],
+          [0, -mansard[1]],
+          [mansard[0], 0],
+          [-mansard[0], 0],
+        ],
+      ],
     ] as const)
       for (const lod of [0, 1] as Lod[]) {
-        const tris = (caps: boolean): number =>
-          triangleCount(roofMesh({ ...base, type, caps }, lod));
+        const m = roofMesh({ ...base, type }, lod);
+        const bare = triangleCount(roofMesh({ ...base, type, caps: false }, lod));
         const segments = lod === 0 ? 8 : 5;
         const one = triangleCount(
           beam({ from: [0, 0, 0], to: [1, 0, 0], width: 0.1, segments, color: base.color }),
         );
-        expect([type, lod, (tris(true) - tris(false)) / one]).toEqual([type, lod, creases]);
+        // The caps come last, one roll after the other: the middle of each tells which it is.
+        const drawn = Array.from({ length: (triangleCount(m) - bare) / one }, (_, k) => {
+          const indices = m.indices.slice((bare + k * one) * 3, (bare + (k + 1) * one) * 3);
+          const at = (axis: number) => [...indices].map((v) => m.positions[v * 3 + axis] ?? 0);
+          return [0, 1].map((axis) => (Math.min(...at(axis)) + Math.max(...at(axis))) / 2);
+        });
+        const plan = (list: readonly (readonly number[])[]): string[] =>
+          list.map((q) => q.map((v) => (Math.round(v * 100) / 100 + 0).toFixed(2)).join()).sort();
+        expect([type, lod, plan(drawn)]).toEqual([type, lod, plan(creases)]);
       }
   });
 

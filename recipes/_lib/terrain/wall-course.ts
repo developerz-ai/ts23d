@@ -54,22 +54,19 @@ export interface Band {
   readonly roof: number;
 }
 
-/** Which of a course's contacts are cut where they leave the wall, and not bent to the next column. */
-export type Sharp = Readonly<Record<'lo' | 'hi', boolean>>;
-
-/** Where between two columns (0..1) a sharp contact runs out at the wall's floor or roof. */
-function ends(p: Band, q: Band, sharp: Sharp): number[] {
+/** Where between two columns (0..1) a contact runs out at the wall's floor or roof. */
+function ends(p: Band, q: Band): number[] {
   const out: number[] = [];
   for (const contact of ['lo', 'hi'] as const)
-    if (sharp[contact])
-      for (const edge of ['floor', 'roof'] as const) {
-        const [from, to] = [p[contact] - p[edge], q[contact] - q[edge]];
-        if (from * to < 0) out.push(from / (from - to));
-      }
+    for (const edge of ['floor', 'roof'] as const) {
+      const [from, to] = [p[contact] - p[edge], q[contact] - q[edge]];
+      if (from * to < 0) out.push(from / (from - to));
+    }
   return out.sort((x, y) => x - y);
 }
 
-/** One strip of wall between two contacts, cut off where they leave the wall. */
+/** One strip of wall between two contacts. `sharp`: they are cut where they leave the wall, and not bent
+ * to the next column; neighbours must agree on it, or they part. */
 export function course(
   columns: readonly Column[],
   n: Vec3,
@@ -78,7 +75,7 @@ export function course(
   row: Row,
   salt: number,
   band: (c: Column) => Band,
-  sharp: Sharp = { lo: false, hi: false },
+  sharp = false,
 ): Mesh {
   const b = new MeshBuilder();
   const shift = 1280 * pick(salt, 17);
@@ -104,7 +101,7 @@ export function course(
   };
   const stations = columns.flatMap((c, i) => {
     const next = columns[i + 1];
-    return [0, ...(next ? ends(band(c), band(next), sharp) : [])].map((t) => station(i, t));
+    return [0, ...(next && sharp ? ends(band(c), band(next)) : [])].map((t) => station(i, t));
   });
   // Where a course has run out, its two edges meet in one point: one triangle, not two.
   const open = (e: { lo: number; hi: number }): boolean => Math.fround(e.hi) > Math.fround(e.lo);

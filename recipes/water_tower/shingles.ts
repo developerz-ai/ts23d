@@ -75,16 +75,20 @@ export function shingleSide(rng: Rng, s: Side, lod: Lod, color: Vec3): Mesh {
     run / fall,
   ];
   const rows = lod === 2 ? 3 : Math.round(fall / (lod === 0 ? COURSE : 2 * COURSE));
+  // Far, a row is six or seven courses, never a part of one: they meet where near courses do.
+  const courses = Math.round(fall / COURSE);
+  const join = (k: number): number =>
+    lod === 2 ? Math.round((k * courses) / rows) / courses : k / rows;
   const proud = lod === 0 ? 0.012 : 0;
   for (let k = 0; k < rows; k++) {
-    const [t0, t1] = [k / rows, (k + 1) / rows];
+    const [t0, t1] = [join(k), join(k + 1)];
     const [la, lb] = [lerp(s.a, s.apex, t0), lerp(s.b, s.apex, t0)];
     const [ua, ub] = [lerp(s.a, s.apex, t1), lerp(s.b, s.apex, t1)];
     const width = eave * (1 - t0);
     const runs = lod === 0 ? Math.max(1, Math.round(width / 1.4)) : 1;
     // The strip's middle courses: its first and last are half smear.
     const v0 = lod === 0 ? (1 + (k % 2)) / BAND : 1 / 4;
-    const v1 = v0 + ([1 / BAND, 2 / BAND, fall / rows / (FAR_BAND * COURSE)] as const)[lod];
+    const v1 = v0 + ([1 / BAND, 2 / BAND, ((t1 - t0) * courses) / FAR_BAND] as const)[lod];
     const shift = rng.range(0, 4);
     const v = (f: number): number => r.v0 + f * (r.v1 - r.v0);
     for (let i = 0; i < runs; i++) {

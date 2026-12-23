@@ -1,4 +1,4 @@
-// What a recipe declares as meant: openings the `gaps` gate must not flag and creases the
+// What a recipe declares as meant: openings the `gaps` and `backs` gates must not flag and creases the
 // `connections` seam check must not flag. Part of the asset contract (definition.ts re-exports).
 
 import type { Vec3 } from './vec.ts';
@@ -11,6 +11,12 @@ export interface IntendedGap {
   /** One or two part names/globs on the slot's rims; one selector = any slot it borders. */
   readonly parts: readonly [string] | readonly [string, string];
   readonly why: string;
+  /**
+   * One may look into these parts and see the back of a face, so QA `backs` leaves them out, and
+   * `inside-out` their open shells: a side that something else covers in use, such as the joint of
+   * a wall module.
+   */
+  readonly open?: boolean;
 }
 
 /**

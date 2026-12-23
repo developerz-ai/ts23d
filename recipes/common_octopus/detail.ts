@@ -189,23 +189,21 @@ function webSector(
       normalOf.set(id, v.mul(normalAt(i, j), -1));
     });
   });
-  /** One triangle wound to agree with its first vertex's normal; `flat` gives it its own facet. */
-  const face = (p: number, q: number, r: number): void => {
+  /** One triangle in the grid's own order, the whole sector turned at once: judged one by one by a
+   *  vertex normal, those on a steep fold or on the free edge faced inward, and an engine drops them.
+   *  `flat` gives it its own facet. */
+  const face = (p: number, i: number, j: number): void => {
+    const [q, r] = sign > 0 ? [j, i] : [i, j];
     const [a, b, c] = [posOf.get(p), posOf.get(q), posOf.get(r)];
     const n = normalOf.get(p);
     if (!a || !b || !c || !n) return;
-    const m = v.cross(v.sub(b, a), v.sub(c, a));
-    const keep = v.dot(m, n) >= 0;
     if (!flat) {
-      if (keep) tb.tri(p, q, r);
-      else tb.tri(p, r, q);
+      tb.tri(p, q, r);
       return;
     }
-    const f = v.norm(keep ? m : v.mul(m, -1));
+    const f = v.norm(v.cross(v.sub(b, a), v.sub(c, a)));
     const color = skinAt(a, v.dot(n, normalAt(0, 0)) > 0, 0.5);
-    const [x, y, z] = [a, keep ? b : c, keep ? c : b].map((pos) =>
-      tb.vertex({ p: pos, n: f, uv: [0, 0], color }),
-    );
+    const [x, y, z] = [a, b, c].map((pos) => tb.vertex({ p: pos, n: f, uv: [0, 0], color }));
     tb.tri(x ?? 0, y ?? 0, z ?? 0);
   };
   const quad = (p: number, q: number, r: number, s: number): void => {

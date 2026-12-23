@@ -22,6 +22,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { tessellate } from '../_lib/finish/finish.ts';
+import { cut, facets, type Plane } from '../_lib/rts/facets.ts';
 import { BONE, BONE_DARK, pebble, SLATE, SOOT } from '../_lib/rts/style.ts';
 import { projectStripUV } from '../_lib/terrain/strip-inset.ts';
 import {
@@ -36,9 +37,11 @@ import {
   HALF_Y,
   PLINTH,
   PLINTH_OUT,
+  ROWS,
   WALL_T,
 } from './plan.ts';
 import { type RainStain, stainGrid, stainTone } from './rain.ts';
+import { CORE, JOINT } from './stone.ts';
 
 type Face = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right';
 
@@ -88,6 +91,10 @@ const OPPOSITE: Record<Face, Face> = {
 };
 const opposite = (f: Face): Face => OPPOSITE[f];
 
+/** Value of a chamfer at the arris the weather keeps clean (deep in the joint: `JOINT`). */
+const WORN = 1.1;
+const shade = (c: Vec3, k: number): Vec3 => [c[0] * k, c[1] * k, c[2] * k];
+
 /**
  * LOD0 dressed block: chamfered only round its outward face (the arrises the camera sees, where
  * neighbours meet in a V joint), flat everywhere else. A fully bevelled box keeps its 12 chamfers
@@ -136,7 +143,8 @@ function dressed(
   const zOf = [z0, z0, z1, z1, z0 + bev, z0 + bev, z1 - bev, z1 - bev];
   const all = [...outer, ...inner];
   const mb = new MeshBuilder();
-  const quad = (ids: readonly number[]): void => {
+  /** `joint`: a chamfer runs from the shadow in the joint out to a worn, paler arris. */
+  const quad = (ids: readonly number[], joint = false): void => {
     const [i0 = 0, i1 = 0, i2 = 0] = ids;
     const p0 = all[i0] ?? [0, 0, 0];
     const p1 = all[i1] ?? [0, 0, 0];
@@ -157,7 +165,10 @@ function dressed(
           rect.u0 + (((tOf[i] ?? 0) - t0) / rect.metres) * (rect.u1 - rect.u0),
           rect.v0 + (((zOf[i] ?? 0) - z0) / COURSE) * (rect.v1 - rect.v0),
         ],
-        color: stainTone(color, stains, tOf[i] ?? 0, zOf[i] ?? 0),
+        color: shade(
+          stainTone(color, stains, tOf[i] ?? 0, zOf[i] ?? 0),
+          joint ? (i < 4 ? JOINT : WORN) : 1,
+        ),
       }),
     );
     const [w0 = 0, w1 = 0, w2 = 0, w3 = 0] = vs;
@@ -194,18 +205,77 @@ function dressed(
         else mb.quad(a, d, c, bb);
       }
   }
-  quad([0, 1, 5, 4]);
-  quad([1, 2, 6, 5]);
-  quad([2, 3, 7, 6]);
-  quad([3, 0, 4, 7]);
+  quad([0, 1, 5, 4], true);
+  quad([1, 2, 6, 5], true);
+  quad([2, 3, 7, 6], true);
+  quad([3, 0, 4, 7], true);
   return merge([shift(body), mb.build()]);
 }
 
 const has = (b: Bay, r: number, c: number): boolean => b.cells[r]?.[c] === true;
 
-/** Is the cell holding position `t` along the bay present in row r? */
-const at = (b: Bay, r: number, t: number): boolean =>
-  t > 0 && t < b.len && has(b, r, Math.floor(t / (b.len / COLS)));
+/**
+ * A block the breach runs through: `torn` names its open ends. Each lost a wedge from there to its top,
+ * split off in two or three flat faces, pale inside; its sound faces stay the wall's.
+ */
+function torn(
+  b: Bay,
+  t0: number,
+  t1: number,
+  r: number,
+  skin: Vec3,
+  open: { readonly start: boolean; readonly end: boolean },
+  rng: Rng,
+): Mesh {
+  const [along, half] = [t1 - t0, COURSE / 2];
+  const h: Vec3 = b.dir[0] !== 0 ? [along / 2, WALL_T / 2, half] : [WALL_T / 2, along / 2, half];
+  const planes: Plane[] = [];
+  for (const [on, way] of [
+    [open.start, -1],
+    [open.end, 1],
+  ] as const) {
+    if (!on) continue;
+    // One face sweeps back through the wall, one leans up over the bed below, one takes the corner.
+    for (const [side, up, keep] of [
+      [rng.range(-0.45, 0.45), rng.range(0.15, 0.6), rng.range(0.45, 0.8)],
+      [rng.range(0.5, 1), rng.range(-0.3, 0.2), rng.range(0.55, 0.9)],
+      [-rng.range(0.4, 0.9), rng.range(0.3, 0.9), rng.range(0.6, 0.95)],
+    ] as const) {
+      const n: Vec3 = [b.dir[0] * way + b.out[0] * side, b.dir[1] * way + b.out[1] * side, up];
+      const l = dmath.hypot(...n);
+      const u: Vec3 = [n[0] / l, n[1] / l, n[2] / l];
+      // Through a point `keep` of the way to the open end, so the end in the wall stays whole.
+      const p = (along / 2) * way * (2 * keep - 1);
+      const through = u[0] * b.dir[0] * p + u[1] * b.dir[1] * p;
+      // Never past the far end's own corners: the sound stone there has no face of its own behind it.
+      const whole =
+        -(u[0] * b.dir[0] + u[1] * b.dir[1]) * way * (along / 2) +
+        Math.abs(u[0] * b.out[0] + u[1] * b.out[1]) * (WALL_T / 2) +
+        Math.abs(u[2]) * half;
+      planes.push({ n: u, d: Math.max(through, whole) });
+    }
+  }
+  const mid = (t0 + t1) / 2;
+  const m = facets(cut(h, planes), {
+    rim: 0,
+    strip: 'concrete',
+    color: (_, n) => {
+      const split = Math.max(Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])) < 0.999;
+      return split ? shade(CORE, rng.range(0.86, 1.06)) : shade(skin, 0.94);
+    },
+  });
+  return projectStripUV(
+    place(m, {
+      at: [
+        b.origin[0] + b.dir[0] * mid,
+        b.origin[1] + b.dir[1] * mid,
+        b.origin[2] + r * COURSE + half,
+      ],
+    }),
+    'concrete',
+    1,
+  );
+}
 
 /** Every cell under t0..t1 present in row r (so a face against that row is buried). */
 function covered(b: Bay, r: number, t0: number, t1: number): boolean {
@@ -215,8 +285,32 @@ function covered(b: Bay, r: number, t0: number, t1: number): boolean {
   return true;
 }
 
+/**
+ * Whether a stone stands in row r at `t` along bay `b`, looked up in the next bay of the same wall past
+ * its ends; the corners count as standing (another wall butts there), and so does the gate's opening.
+ */
+const neighbour =
+  (list: readonly Bay[], b: Bay, corner = true) =>
+  (r: number, t: number): boolean => {
+    const [side, k] = b.id.split('_');
+    const past = t < 0 ? -1 : t > b.len ? 1 : 0;
+    const on = past === 0 ? b : list.find((x) => x.id === `${side}_${Number(k) + past}`);
+    if (!on) return corner;
+    const c = Math.floor((t - past * b.len) / (b.len / COLS));
+    return has(on, r, c) || (corner && (on.doorCols[c] ?? false));
+  };
+
 /** LOD0: every block in running bond (odd rows offset half a block). */
-function blocks(b: Bay, rng: Rng, stains: readonly RainStain[] = []): Mesh[] {
+function blocks(
+  b: Bay,
+  rng: Rng,
+  stains: readonly RainStain[] = [],
+  /** Is there a stone at `t` along this bay, or past its ends in the next one, in row r? */
+  beside: (r: number, t: number) => boolean = () => false,
+  /** A broken wall: the same, but where another wall or the gate begins nothing is torn. */
+  stood?: (r: number, t: number) => boolean,
+): Mesh[] {
+  const hurt = rng.fork(`torn_${b.id}`);
   const w = b.len / COLS;
   const out: Mesh[] = [];
   const [start, end] = ends(b);
@@ -227,11 +321,16 @@ function blocks(b: Bay, rng: Rng, stains: readonly RainStain[] = []): Mesh[] {
     const omit: Face[] = [];
     // The bottom course sits on the plinth; any face against a neighbour is never seen.
     if (r === 0 || covered(b, r - 1, t0, t1)) omit.push('bottom');
-    if (covered(b, r + 1, t0, t1) && r + 1 < b.cells.length) omit.push('top');
-    if (at(b, r, t0 - 1e-3)) omit.push(start);
-    if (at(b, r, t1 + 1e-3)) omit.push(end);
+    // Under a stone that split, the bed it lay on shows beside what is left of it.
+    const bedded = !stood || (stood(r + 1, t0 - 0.75 * w) && stood(r + 1, t1 + 0.75 * w));
+    if (bedded && covered(b, r + 1, t0, t1) && r + 1 < b.cells.length) omit.push('top');
+    // A torn stone beside this one is whole at the end they share.
+    if (beside(r, t0 - 1e-3)) omit.push(start);
+    if (beside(r, t1 + 1e-3)) omit.push(end);
     const tone: Vec3 = [BONE[0] * k * (1 + warm), BONE[1] * k, BONE[2] * k * (1 - warm * 1.5)];
-    out.push(dressed(b, t0, t1, r, tone, ARRIS, omit, stains));
+    const open = stood && { start: !stood(r, t0 - 0.05), end: !stood(r, t1 + 0.05) };
+    if (open && (open.start || open.end)) out.push(torn(b, t0, t1, r, tone, open, hurt));
+    else out.push(dressed(b, t0, t1, r, tone, ARRIS, omit, stains));
   };
   b.cells.forEach((row, r) => {
     if (r % 2 === 0) {
@@ -251,8 +350,9 @@ function blocks(b: Bay, rng: Rng, stains: readonly RainStain[] = []): Mesh[] {
   return out;
 }
 
-/** LOD1: each column's vertical runs as one box. */
-function columns(b: Bay): Mesh[] {
+/** LOD1: each column's vertical runs as one box, without the sides its neighbours cover. */
+function columns(b: Bay, beside: (r: number, t: number) => boolean): Mesh[] {
+  const [start, end] = ends(b);
   const w = b.len / COLS;
   const out: Mesh[] = [];
   for (let c = 0; c < COLS; c++) {
@@ -264,7 +364,14 @@ function columns(b: Bay): Mesh[] {
       }
       const r0 = r;
       while (has(b, r, c)) r++;
-      out.push(block(b, c * w, (c + 1) * w, r0, r, BONE, 0, 'concrete'));
+      const buried = (t: number): boolean =>
+        Array.from({ length: r - r0 }, (_, k) => beside(r0 + k, t)).every(Boolean);
+      const omit: Face[] = [
+        ...(r0 === 0 ? (['bottom'] as const) : []),
+        ...(buried(c * w - 0.05) ? [start] : []),
+        ...(buried((c + 1) * w + 0.05) ? [end] : []),
+      ];
+      out.push(block(b, c * w, (c + 1) * w, r0, r, BONE, 0, 'concrete', omit));
     }
   }
   return out;
@@ -288,10 +395,10 @@ function standing(list: readonly Bay[], p: Vec3, r0: number, r1: number): boolea
  * LOD2: each side's courses as runs of present cells (bays on one side are contiguous and equal),
  * paired into 1 m bands, every other band 9% darker: the coursing reads as value stripes on the
  * far mesh. Left out: inside faces under a roof (`roofed`; a roofless stage shows them from
- * above), tops under a standing course or a gable, and side-wall ends buried in a front or back
+ * above, and a `holed` roof shows a plain lining), tops under a standing course or a gable, and side-wall ends buried in a front or back
  * wall still standing on those rows.
  */
-function courses(list: readonly Bay[], roofed: boolean): Mesh[] {
+function courses(list: readonly Bay[], roofed: boolean, holed: boolean): Mesh[] {
   const out: Mesh[] = [];
   const sides = new Map<string, Bay[]>();
   for (const b of list) {
@@ -311,6 +418,10 @@ function courses(list: readonly Bay[], roofed: boolean): Mesh[] {
     const [start, end] = ends(first);
     const n = bays.length * COLS;
     /** Runs of i where `on(i)`, each laid as rows r0..r1. */
+    // The front and back walls run out to the corners: stopped at the side walls' middle, they left a
+    // notch there, and through it the side wall's open end.
+    const corner = side ? 0 : WALL_T / 2;
+    const reach = (i: number): number => i * w + (i === 0 ? -corner : i === n ? corner : 0);
     const lay = (on: (i: number) => boolean, r0: number, r1: number, tone: Vec3): void => {
       let i = 0;
       while (i < n) {
@@ -335,7 +446,7 @@ function courses(list: readonly Bay[], roofed: boolean): Mesh[] {
         if (side && i0 === 0 && standing(list, tip(-WALL_T / 2), r0, r1)) omit.push(start);
         if (side && i === n && standing(list, tip(n * w + WALL_T / 2), r0, r1)) omit.push(end);
         // The LOD0 blocks' strip: the far wall keeps their value instead of turning grey.
-        out.push(block(span, i0 * w, i * w, r0, r1, tone, 0, 'concrete', omit));
+        out.push(block(span, reach(i0), reach(i), r0, r1, tone, 0, 'concrete', omit));
       }
     };
     // Courses in pairs: a run standing in both rows is one box, so a wall knocked about by holes
@@ -348,8 +459,50 @@ function courses(list: readonly Bay[], roofed: boolean): Mesh[] {
       lay((i) => cell(r, i) && !both(i), r, r + 1, tone);
       lay((i) => cell(r + 1, i) && !both(i), r + 1, r + 2, tone);
     }
+    if (roofed && holed) out.push(...lining(span, reach, n, first.cells.length, cell));
   }
   return out;
+}
+
+type Cells = (r: number, i: number) => boolean;
+/** Rows r0..r1 and columns i0..i1 of a wall. */
+type Patch = readonly [r0: number, r1: number, i0: number, i1: number];
+
+/** Covers every cell with patches, each grown along its row first and then over the rows above. */
+function patches(rows: number, n: number, cell: Cells): Patch[] {
+  const out: Patch[] = [];
+  const free = (r: number, i: number): boolean =>
+    cell(r, i) && !out.some(([r0, r1, i0, i1]) => r >= r0 && r < r1 && i >= i0 && i < i1);
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < n; i++) {
+      if (!free(r, i)) continue;
+      let [r1, i1] = [r + 1, i + 1];
+      while (i1 < n && free(r, i1)) i1++;
+      const row = (q: number): boolean =>
+        Array.from({ length: i1 - i }, (_, k) => free(q, i + k)).every(Boolean);
+      while (r1 < rows && row(r1)) r1++;
+      out.push([r, r1, i, i1]);
+    }
+  return out;
+}
+
+/** The inside of a far wall, seen through a hole in the roof: its standing cells in few plain faces. */
+function lining(
+  span: Bay,
+  reach: (i: number) => number,
+  n: number,
+  rows: number,
+  cell: Cells,
+): Mesh[] {
+  const along = patches(rows, n, cell);
+  const up = patches(n, rows, (i, r) => cell(r, i)).map(
+    ([i0, i1, r0, r1]): Patch => [r0, r1, i0, i1],
+  );
+  const inside = opposite(outward(span));
+  const omit = (Object.keys(OPPOSITE) as Face[]).filter((f) => f !== inside);
+  return (up.length < along.length ? up : along).map(([r0, r1, i0, i1]) =>
+    block(span, reach(i0), reach(i1), r0, r1, BONE_DARK, 0, 'concrete', omit),
+  );
 }
 
 export interface WallMeshes {
@@ -589,7 +742,7 @@ function quoins(corner: Vec3, rows: number, rng: Rng): Mesh[] {
 const COURSE_TONE: Vec3 = [BONE_DARK[0] * 0.85, BONE_DARK[1] * 0.85, BONE_DARK[2] * 0.82];
 
 /** String course at sill level: a 20 cm band 15 cm proud, run per standing column. */
-function stringCourse(b: Bay): Mesh[] {
+function stringCourse(b: Bay, stood?: (r: number, t: number) => boolean): Mesh[] {
   const w = b.len / COLS;
   const out: Mesh[] = [];
   for (let c = 0; c < COLS; c++) {
@@ -597,8 +750,10 @@ function stringCourse(b: Bay): Mesh[] {
     const t0 = c * w;
     const t1 = (c + 1) * w;
     // Stop short of a corner quoin; run through the pilasters (they sit over it).
-    const a = atCorner(onBay(b, t0, WALL_T / 2, 0)) ? t0 + 0.9 : t0;
-    const z = atCorner(onBay(b, t1, WALL_T / 2, 0)) ? t1 - 0.9 : t1;
+    // It broke off with the stone it was bonded to.
+    const torn = (t: number): number => (stood && !(stood(3, t) && stood(4, t)) ? 0.45 : 0);
+    const a = atCorner(onBay(b, t0, WALL_T / 2, 0)) ? t0 + 0.9 : t0 + torn(t0 - 0.05);
+    const z = atCorner(onBay(b, t1, WALL_T / 2, 0)) ? t1 - 0.9 : t1 - torn(t1 + 0.05);
     if (z - a < 0.1) continue;
     out.push(
       faceBox(
@@ -630,6 +785,10 @@ export function walls(
   mortar = false,
   /** Lamps burn behind the windows; a hall on fire is dark behind its broken panes. */
   lit = true,
+  /** The roof has a hole: the far walls keep an inside. */
+  holed = false,
+  /** Bays that broke: the stones along a break are split, not sawn (LOD0), and take their pilaster along. */
+  wrecked: (b: Bay) => boolean = () => false,
 ): WallMeshes {
   // Stains on the stones (LOD0): rain off every sill, lime mortar slopped off a rising wall.
   const stainsOf = new Map<Bay, RainStain[]>();
@@ -667,10 +826,18 @@ export function walls(
   }
   const ms =
     lod === 0
-      ? list.flatMap((b) => blocks(b, rng, stainsOf.get(b)))
+      ? list.flatMap((b) =>
+          blocks(
+            b,
+            rng,
+            stainsOf.get(b),
+            neighbour(list, b, false),
+            wrecked(b) ? neighbour(list, b) : undefined,
+          ),
+        )
       : lod === 1
-        ? list.flatMap(columns)
-        : courses(list, roofed);
+        ? list.flatMap((b) => columns(b, neighbour(list, b, false)))
+        : courses(list, roofed, holed);
   const trim: Mesh[] = [];
   const frames: Mesh[] = [];
   const panes: Mesh[] = [];
@@ -683,10 +850,15 @@ export function walls(
       const rows = quoinRows(list, c);
       if (rows > 0) trim.push(...quoins(c, rows, qr));
     }
-    for (const b of list) trim.push(...stringCourse(b));
+    for (const b of list)
+      trim.push(...stringCourse(b, wrecked(b) ? neighbour(list, b) : undefined));
   }
   for (const b of list) {
-    const top = bayTop(b);
+    // In a broken wall a pilaster went with the lower of the columns it was bonded to.
+    const before = list.find((x) => x.id === b.id.replace(/\d+$/, (k) => String(Number(k) - 1)));
+    const top = wrecked(b)
+      ? Math.min(columnRows(b, 0), before ? columnRows(before, COLS - 1) : ROWS)
+      : bayTop(b);
     // Pilaster at the bay's start, as tall as the wall there (none inside the gate opening, none
     // where a corner's quoins stand).
     const start = onBay(b, 0, WALL_T / 2, PLINTH);

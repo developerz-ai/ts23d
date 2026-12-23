@@ -3,7 +3,7 @@
 // while a bounding-box check called it landed.
 
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, runQa } from '@developerz.ai/ts23d';
+import { backViews, boundsOf, compile, runQa } from '@developerz.ai/ts23d';
 import { acrossStrips } from '../_lib/hull/stretch.ts';
 import { signal_gantry, signal_gantry_4 } from './signal_gantry.ts';
 
@@ -43,6 +43,15 @@ describe('signal_gantry posts', () => {
         for (const p of compile(asset, { lod }).parts)
           if (p.mesh) expect([p.name, lod, acrossStrips(p.mesh)]).toEqual([p.name, lod, 0]);
   });
+
+  // LOD2's lacing bars faced outward alone, so an engine left out those of the far faces: up to an
+  // eighth of the picture, and two sides of every post bare.
+  for (const asset of [signal_gantry, signal_gantry_4])
+    for (const lod of [0, 1, 2] as const)
+      it(`${asset.name} LOD${lod}: the lacing on a post's far side is seen through it`, () => {
+        for (const { view, share } of backViews(compile(asset, { lod })))
+          expect([view, share < 0.002]).toEqual([view, true]);
+      });
 
   // LOD2's posts were four bare angles: nothing between them but one batten.
   for (const asset of [signal_gantry, signal_gantry_4])

@@ -8,7 +8,7 @@ import { allometricLimbR, type Bones } from './creature-bones.ts';
 import { v3 } from './creature-curve.ts';
 import { familyOf } from './creature-family.ts';
 import { tube } from './creature-skin.ts';
-import { ANATOMY, type CreatureSpec, faceOf } from './creature-spec.ts';
+import { ANATOMY, type CreatureSpec, faceOf, stanceOf } from './creature-spec.ts';
 
 const deg = Math.PI / 180;
 
@@ -17,11 +17,11 @@ export function sizes(s: CreatureSpec) {
   const a = ANATOMY[s.skeleton];
   const L = s.length;
   const face = faceOf(s);
-  const headLen = s.head ?? a.head * L;
+  const headLen = s.head ?? (familyOf(s)?.headLength ?? a.head) * L;
   return {
     L,
     H: s.height,
-    stance: s.stance ?? a.stance,
+    stance: stanceOf(s),
     headLen,
     headWidth: headLen * face.width,
     neckLen: s.neck ?? a.neck * L,

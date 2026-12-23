@@ -95,25 +95,34 @@ describe('weathered hull paint', () => {
   });
   it('runs on from one plate into the next, wherever each of them starts', () => {
     // Two plates in one plane, their feet a quarter of a metre apart, side by side.
-    const { mesh } = built(() =>
-      enamelOn(
-        merge([
-          box({ size: [1, 0.1, 0.5], at: [0, 0, 0], color: PAINT }),
-          box({ size: [1, 0.1, 0.5], at: [1, 0, 0.25], color: PAINT }),
-        ]),
-        HULL_RAINED,
-        [PAINT],
-      ),
+    const plates = [0, 1].map((k) =>
+      box({ size: [1, 0.1, 0.5], at: [k, 0, k * 0.25], color: PAINT }),
     );
-    const byHeight = new Map<string, Set<string>>();
-    for (let t = 0; t < mesh.indices.length; t += 3)
-      for (const q of cornersOf(mesh, t))
-        if (Math.abs(q.n[1]) > 0.9) {
-          const z = q.p[2].toFixed(4);
-          byHeight.set(z, (byHeight.get(z) ?? new Set()).add(q.uv[1].toFixed(5)));
+    const onPaint = (m: Mesh): Mesh => enamelOn(m, HULL_RAINED, [PAINT]);
+    /** V of each plate's front halfway up the stretch they share, where neither has a corner. */
+    const shared = (make: () => Mesh): number[] => {
+      const { mesh } = built(make);
+      return [0, 1].map((k) => {
+        const front: (readonly [number, number])[] = [];
+        for (let t = 0; t < mesh.indices.length; t += 3) {
+          const tri = cornersOf(mesh, t);
+          const middle = (tri[0].p[0] + tri[1].p[0] + tri[2].p[0]) / 3;
+          if (middle > 0.5 !== (k === 1)) continue;
+          for (const q of tri) if (q.n[1] < -0.9) front.push([q.p[2], q.uv[1]]);
         }
-    expect(byHeight.size).toBe(4);
-    for (const [z, vs] of byHeight) expect([z, vs.size]).toEqual([z, 1]);
+        const [low, high] = [
+          front.reduce((a, b) => (b[0] < a[0] ? b : a)),
+          front.reduce((a, b) => (b[0] > a[0] ? b : a)),
+        ];
+        expect(high[0] - low[0]).toBeCloseTo(0.5, 5);
+        return low[1] + ((high[1] - low[1]) * (0.375 - low[0])) / (high[0] - low[0]);
+      });
+    };
+    // Painted one by one, each counts from its own foot: the runs would jump at the seam.
+    const [a = 0, b = 0] = shared(() => merge(plates.map(onPaint)));
+    expect(Math.abs(a - b)).toBeGreaterThan(1e-3);
+    const [c = 0, d = 1] = shared(() => onPaint(merge(plates)));
+    expect(d).toBeCloseTo(c, 5);
   });
   it('runs down in every band', () => {
     const { mesh } = built(() => enamelOn(wall(), HULL_RAINED, [PAINT]));
@@ -121,7 +130,7 @@ describe('weathered hull paint', () => {
     expect(up.length).toBeGreaterThan(8 * 3);
     expect(up).not.toContain(false);
   });
-  it('runs down a sloping plate, whichever way it slopes', () => {
+  it('runs down a sloping plate, whichever way it slopes, on top of it and under it', () => {
     for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       const { mesh } = built(() =>
         enamelOn(
@@ -130,11 +139,13 @@ describe('weathered hull paint', () => {
           [PAINT],
         ),
       );
-      const top = (n: Vec3): boolean =>
-        n[2] > 0.5 * (Math.abs(n[0]) + Math.abs(n[1])) && n[2] > 0.1;
-      const up = climbs(mesh, top);
-      expect(up.length).toBeGreaterThan(0);
-      expect(up).not.toContain(false);
+      for (const face of [1, -1]) {
+        const lies = (n: Vec3): boolean =>
+          face * n[2] > 0.5 * (Math.abs(n[0]) + Math.abs(n[1])) && face * n[2] > 0.1;
+        const up = climbs(mesh, lies);
+        expect(up.length).toBeGreaterThan(0);
+        expect([yaw, face, up.includes(false)]).toEqual([yaw, face, false]);
+      }
     }
   });
 });

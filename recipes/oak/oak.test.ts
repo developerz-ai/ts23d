@@ -14,8 +14,8 @@ import {
 import { silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { crownCover } from '../_lib/trees/cover.ts';
-import { grainShare } from '../_lib/trees/grain.ts';
-import { openJoint } from '../_lib/trees/joint.ts';
+import { drawnOut, grainShare } from '../_lib/trees/grain.ts';
+import { leaderOf, openJoint, overLedge } from '../_lib/trees/joint.ts';
 import { oak } from './oak.ts';
 
 const size = { height: 20, spread: 24, dbh: 1.3 };
@@ -73,6 +73,22 @@ describe('oak bole', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: the roots and the trunk meet in one ring`, () => {
       expect(openJoint(mesh(lods[lod], 'roots'), mesh(lods[lod], 'trunk'))).toBeLessThan(1e-4);
+    });
+
+  // Failure first: straight stretches up to 2.4 m, and on limbs under 10 cm of any length, drew one band of
+  // bark out over all of it: 90 % of the limb area at LOD1 was over twice its length.
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: under a tenth of the limbs' bark is drawn out over twice its length`, () => {
+      expect(drawnOut(mesh(lods[lod], 'branches'), 'bark_oak', 2)).toBeLessThan(0.1);
+    });
+
+  // Failure first: the far leader was half as wide as the bole it stands on.
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: the bole runs on into its leader, without a ledge`, () => {
+      const at = lods[lod]?.parts.find((p) => p.name === 'crown')?.at ?? [0, 0, 0];
+      const leader = leaderOf(mesh(lods[lod], 'branches'), at);
+      // A six-sided leader shows 0.85 of its width across its flats.
+      expect(overLedge(mesh(lods[lod], 'trunk'), leader)).toBeGreaterThan(0.84);
     });
 
   it('LOD2: roots, trunk and limbs are flat colour, never one band of bark drawn out over metres', () => {

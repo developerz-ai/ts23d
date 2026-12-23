@@ -8,6 +8,8 @@ import {
   dmath,
   type Mesh,
   type Part,
+  ROOT_PART,
+  type Track,
   type WorldTransform,
   worldTransforms,
 } from '../core/index.ts';
@@ -56,20 +58,86 @@ export function intoPivot(mesh: Mesh, part: WorldTransform, pivot: WorldTransfor
   };
 }
 
-/**
- * Whether the part or group named so never moves: no motion up to the root, no clip turning,
- * shifting or scaling it (a `weights` track moves no node).
- */
-export function stillIn(asset: CompiledAsset): (name: string) => boolean {
-  const byName = new Map(asset.parts.map((p) => [p.name, p]));
-  const keyed = new Set(
+/** Whether the keys of `t`, which turn, shift or scale, all hold their part at its rest pose. */
+export const holds = ({ path, values }: Track): boolean =>
+  path !== 'weights' &&
+  // Of a quaternion x, y and z: at rest they are 0, whatever the sign of w.
+  values.every((v, i) => (path === 'rotation' && i % 4 === 3) || v === (path === 'scale' ? 1 : 0));
+
+/** The parts a clip takes away from their rest pose: keys that hold a part there move nothing. */
+export const clipMoved = (asset: CompiledAsset): Set<string> =>
+  new Set(
     (asset.clips ?? []).flatMap((c) =>
-      c.tracks.flatMap((t) => ('part' in t && t.path !== 'weights' ? [t.part] : [])),
+      c.tracks.flatMap((t) => ('part' in t && t.path !== 'weights' && !holds(t) ? [t.part] : [])),
     ),
   );
+
+/** The parts whose morph `weights` a clip keys, or those it turns, shifts or scales. The part called
+ *  like the static root is one of these only when it leaves its rest pose: what merges there would
+ *  hang on it. */
+export function clipKeyed(asset: CompiledAsset, weights: boolean): Set<string> {
+  const keyed = new Set(
+    (asset.clips ?? []).flatMap((c) =>
+      c.tracks.flatMap((t) => ('part' in t && (t.path === 'weights') === weights ? [t.part] : [])),
+    ),
+  );
+  if (!weights && keyed.has(ROOT_PART) && !clipMoved(asset).has(ROOT_PART)) keyed.delete(ROOT_PART);
+  return keyed;
+}
+
+const stills = new WeakMap<CompiledAsset, CompiledAsset>();
+
+/** The asset for a file that plays no clips: nothing moves the part called like the static root, or
+ *  what a skin hangs on, so both merge there with the rest; and no weights ask for a node of that
+ *  name under a group, where a static root may have it. The same object each time, for what is
+ *  remembered by asset. */
+export function atRest(asset: CompiledAsset): CompiledAsset {
+  const byName = new Map(asset.parts.map((p) => [p.name, p]));
+  const bound = new Set([ROOT_PART]);
+  for (const p of asset.parts)
+    for (let q = p.mesh?.joints ? p : undefined; q; q = byName.get(q.parent ?? ''))
+      bound.add(q.name);
+  const nested = (byName.get(ROOT_PART)?.parent ?? null) !== null;
+  const drops = (t: Track): boolean =>
+    'part' in t && (t.path === 'weights' ? nested && t.part === ROOT_PART : bound.has(t.part));
+  if (!(asset.clips ?? []).some((c) => c.tracks.some(drops))) return asset;
+  const known = stills.get(asset);
+  if (known) return known;
+  const clips = (asset.clips ?? []).map((c) => ({
+    ...c,
+    tracks: c.tracks.filter((t) => !drops(t)),
+  }));
+  const still = { ...asset, clips };
+  stills.set(asset, still);
+  return still;
+}
+
+/**
+ * What merging keeps as a node with geometry of its own: a group, a part with a motion, and a part a
+ * clip moves whose morphs are keyed too, or that is called like the static root. (Any other part a
+ * clip moves is refused: make it a group.)
+ */
+export function pivotRule(asset: CompiledAsset): (p: Part) => boolean {
+  const [morphKeyed, moved] = [clipKeyed(asset, true), clipKeyed(asset, false)];
+  return (p) =>
+    p.mesh === null ||
+    p.motion !== null ||
+    (moved.has(p.name) && (morphKeyed.has(p.name) || p.name === ROOT_PART) && !p.mesh.joints);
+}
+
+/**
+ * Whether the part or group named so never moves: no motion up to the root, no clip turning,
+ * shifting or scaling it away from its rest pose (a `weights` track moves no node). `moved`: the
+ * parts clips do that to.
+ */
+export function stillIn(
+  asset: CompiledAsset,
+  moved: ReadonlySet<string> = clipMoved(asset),
+): (name: string) => boolean {
+  const byName = new Map(asset.parts.map((p) => [p.name, p]));
   return (name) => {
     for (let q = byName.get(name); q; q = q.parent ? byName.get(q.parent) : undefined)
-      if (q.motion !== null || keyed.has(q.name)) return false;
+      if (q.motion !== null || moved.has(q.name)) return false;
     return true;
   };
 }
@@ -127,4 +195,27 @@ export function skinnedToRoot(asset: CompiledAsset): CompiledAsset {
       : p;
   });
   return { ...asset, parts };
+}
+
+const borrowed = new WeakMap<CompiledAsset, CompiledAsset>();
+
+/** The LODs as one file animates them: every one by the clips of the first, for those are written, or
+ *  `atRest` when it plays none. A LOD whose own clips move and key the same parts stays itself. */
+export function asPlayed(lods: readonly CompiledAsset[], plays: boolean): readonly CompiledAsset[] {
+  if (!plays) return lods.map(atRest);
+  const reach = (l: CompiledAsset): string =>
+    JSON.stringify(
+      [clipKeyed(l, true), clipKeyed(l, false), clipMoved(l)].map((parts) => [...parts].sort()),
+    );
+  const [top] = lods;
+  const clips = top?.clips ?? [];
+  const want = top && reach(top);
+  return lods.map((l) => {
+    if (reach(l) === want) return l;
+    const known = borrowed.get(l);
+    if (known?.clips === clips) return known;
+    const made = { ...l, clips };
+    borrowed.set(l, made);
+    return made;
+  });
 }

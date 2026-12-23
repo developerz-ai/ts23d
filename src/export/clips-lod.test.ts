@@ -144,3 +144,69 @@ describe('clips across LOD trees', () => {
     expect(new Set(a?.channels.map((ch) => ch.sampler)).size).toBe(2);
   });
 });
+
+describe('a group whose parts have targets of their own', () => {
+  /** Two parts under one group, in two materials: `names` of the one, then of the other. */
+  const pair = (names: readonly (readonly string[])[], last: readonly string[] = names[1] ?? []) =>
+    defineAsset({
+      name: 'pair',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      clips: [
+        {
+          name: 'talk',
+          seconds: 1,
+          loop: false,
+          tracks: [
+            {
+              part: 'mask',
+              path: 'weights',
+              times: new Float32Array([0, 1]),
+              values: new Float32Array(2 * new Set(names.flat()).size).fill(0.5),
+            },
+          ],
+        },
+      ],
+      build(ctx) {
+        ctx.group('mask');
+        const shape = (targets: readonly string[]): Mesh => {
+          const mesh = box({ size: [0.1, 0.1, 0.1], color: c });
+          const up = mesh.positions.map((_, i) => (i % 3 === 2 ? 0.1 : 0));
+          return targets.length === 0
+            ? mesh
+            : { ...mesh, morphs: targets.map((name) => ({ name, positions: up })) };
+        };
+        ctx.part('skin', shape(names[0] ?? []), { parent: 'mask' });
+        const other = shape(ctx.lod === 2 ? last : (names[1] ?? []));
+        ctx.part('eyes', other, { parent: 'mask', surface: 'glass' });
+      },
+    });
+
+  it('writes each mesh its own keys, also where a comma in a name makes two lists read alike', async () => {
+    const glb = toGlb(compile(pair([['a,b'], ['a', 'b']])), { animations: true });
+    expect(await errors(glb)).toEqual([]);
+    expect(anim(glb, 'talk').a?.samplers).toHaveLength(2);
+  });
+
+  it('gives a LOD that kept some of the targets their own weights, without a stray channel', async () => {
+    const asset = pair([['a'], ['b']], []);
+    const glb = toLodGlb(
+      LODS.map((lod) => compile(asset, { lod })),
+      { animations: true },
+    );
+    expect(await errors(glb)).toEqual([]);
+    // Two meshes in LOD0 and LOD1, the skin alone in LOD2.
+    expect(anim(glb, 'talk').a?.channels).toHaveLength(5);
+  });
+
+  it('refuses a key with a weight more than the LODs have targets', () => {
+    const asset = pair([['a'], ['b']]);
+    const clips = asset.clips?.map((k) => ({
+      ...k,
+      tracks: k.tracks.map((t) => ({ ...t, values: new Float32Array(6) })),
+    }));
+    expect(() => toGlb(compile({ ...asset, clips: clips ?? [] }), { animations: true })).toThrow(
+      /T3D_PART_UNKNOWN.*3 morph weights on 'mask', whose mesh has 2 targets: a, b/,
+    );
+  });
+});

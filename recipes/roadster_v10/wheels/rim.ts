@@ -266,22 +266,24 @@ function farRim(s: RimSize): Mesh {
   );
   const blade = spokes.build();
   return merge([
+    // From the lip in to the hub, the side one sees: well and lip share their edge, so no slit
+    // opens between the spokes from the side. The lip rises inward: dished, its near half would
+    // show its back over the tyre from ahead.
     disc(
       [
-        // Up to the spokes at the hub: 3 cm deeper, the dark disc hung in the wheel on nothing.
-        [0, hw - 0.036],
-        [well, hw - 0.05],
-        // Out to the lip, so no slit opens between the spokes from the side.
-        [well, hw + 0.002],
+        [s.r + 0.004, hw + 0.002],
+        [well, hw + 0.012],
       ],
-      WELL_DARK,
+      C.natural,
     ),
     disc(
       [
-        [well, hw + 0.002],
-        [s.r + 0.004, hw + 0.012],
+        [well, hw + 0.012],
+        [well, hw - 0.05],
+        // Up to the spokes at the hub: 3 cm deeper, the dark disc hung in the wheel on nothing.
+        [0, hw - 0.036],
       ],
-      C.natural,
+      WELL_DARK,
     ),
     // Where the near LODs have theirs.
     ...Array.from({ length: SPOKES }, (_, k) =>
@@ -311,12 +313,12 @@ function lip(s: RimSize, segments: number): Mesh {
   const hw = s.width / 2;
   return lathe({
     profile: [
-      [s.r - 0.03, -hw * 0.3],
-      [s.r - 0.02, hw - 0.03],
-      [s.r - 0.016, hw + 0.004],
-      [s.r - 0.006, hw + 0.012],
-      [s.r + 0.02, hw + 0.006],
       [s.r, hw - 0.02],
+      [s.r + 0.02, hw + 0.006],
+      [s.r - 0.006, hw + 0.012],
+      [s.r - 0.016, hw + 0.004],
+      [s.r - 0.02, hw - 0.03],
+      [s.r - 0.03, -hw * 0.3],
     ],
     segments,
     axis: 'y',

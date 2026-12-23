@@ -9,11 +9,11 @@ import {
   worldMeshes,
 } from '../core/index.ts';
 import { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
+import { backs } from './backs.ts';
 import { cad } from './cad.ts';
 import { chainCross } from './chain-cross.ts';
 import { runChecks } from './checks.ts';
 import { clashes } from './clash.ts';
-import { clipOffsets } from './clip-offsets.ts';
 import { connections } from './connections.ts';
 import { deform } from './deform.ts';
 import { floatingParts } from './floating.ts';
@@ -34,6 +34,7 @@ import {
 } from './sanity.ts';
 import { skin } from './skin.ts';
 import { spinCentre } from './spin-centre.ts';
+import { strayVertices } from './stray.ts';
 import { swim } from './swim.ts';
 import { treads } from './treads.ts';
 import type { Finding, Gate } from './types.ts';
@@ -163,10 +164,12 @@ export const DEFAULT_GATES: readonly Gate[] = [
   mass,
   recipeChecks,
   nonFinite,
+  strayVertices,
   vertexColors,
   hiddenParts,
   normalsMatchWinding,
   insideOut,
+  backs,
   degenerateTriangles,
   duplicateTriangles,
   unitNormals,
@@ -175,7 +178,6 @@ export const DEFAULT_GATES: readonly Gate[] = [
   spinCentre,
   weatherGate,
   skin,
-  clipOffsets,
   deform,
   gait,
   swim,

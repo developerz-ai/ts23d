@@ -1,9 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { type Budget, compile, defineAsset, dmath, type Vec3 } from '../core/index.ts';
+import {
+  type Budget,
+  type CompiledAsset,
+  compile,
+  defineAsset,
+  dmath,
+  type Vec3,
+} from '../core/index.ts';
 import { readGlbChunks } from '../export/index.ts';
 import { withBakeSource } from '../passes/index.ts';
 import { box, sdf } from '../primitives/index.ts';
-import { heroGlb, heroTier } from './hero.ts';
+import { type HeroResult, heroGlb, heroTier } from './hero.ts';
 
 const R = 0.12;
 /** A ball with 1.5 mm ridges: the coarse mesh cannot hold them, the bake must. */
@@ -35,6 +42,20 @@ function ballAsset(budget: Budget) {
   });
 }
 
+/** One bake per setting: a 1024 texel atlas is seconds, and what the tests ask of it differs. */
+const baked = new Map<string, HeroResult>();
+function bakeOnce(o: { readonly cell: number; readonly cage?: number }): HeroResult {
+  const key = JSON.stringify(o);
+  const r = baked.get(key) ?? heroTier(lod0Of(), { size: 1024, ...o });
+  baked.set(key, r);
+  return r;
+}
+let lod0: CompiledAsset | undefined;
+const lod0Of = (): CompiledAsset => {
+  lod0 ??= compile(ballAsset(BUDGET));
+  return lod0;
+};
+
 const BUDGET: Budget = { triangles: [99999, 99999, 99999], heroTextures: { size: 1024 } };
 
 describe('heroTier', () => {
@@ -45,7 +66,7 @@ describe('heroTier', () => {
   });
 
   test('a cage too tight misses the ridges: T3D_BAKE_FAILED on the tagged part', () => {
-    const r = heroTier(compile(ballAsset(BUDGET)), { size: 1024, cell: 0.001, cage: 0.0002 });
+    const r = bakeOnce({ cell: 0.001, cage: 0.0002 });
     const miss = r.findings.filter((f) => f.part === 'ball');
     expect(miss.length).toBeGreaterThan(0);
     expect(miss[0]?.code).toBe('T3D_BAKE_FAILED');
@@ -59,8 +80,8 @@ describe('heroTier', () => {
   }, 120000);
 
   test('bakes the ridges into the normal map; geometry, triangles and parts unchanged', () => {
-    const lod0 = compile(ballAsset(BUDGET));
-    const r = heroTier(lod0, { size: 1024, cell: 0.001 });
+    const lod0 = lod0Of();
+    const r = bakeOnce({ cell: 0.001 });
     expect(r.findings).toEqual([]);
     expect(r.parts.find((p) => p.name === 'ball')?.hitRate).toBeGreaterThan(0.99);
     // Ridges: the tangent-space normal leaves straight-up on a good share of the ball's texels.
@@ -84,9 +105,13 @@ describe('heroTier', () => {
   test('GLB: hero material on LOD0 only, deterministic bytes', () => {
     const a = ballAsset(BUDGET);
     const lower = [compile(a, { lod: 1 }), compile(a, { lod: 2 })];
-    const bake = () => heroTier(compile(a), { size: 1024, cell: 0.002 });
-    const glb = heroGlb(bake(), lower);
-    expect(Buffer.from(glb).equals(Buffer.from(heroGlb(bake(), lower)))).toBe(true);
+    const glb = heroGlb(bakeOnce({ cell: 0.002 }), lower);
+    // Built and baked again from nothing.
+    const again = heroTier(compile(a), { size: 1024, cell: 0.002 });
+    expect(Buffer.from(glb).equals(Buffer.from(heroGlb(again, lower)))).toBe(true);
+    // (Compiled without a sheet the parts have no tangents, so the GLB leaves the normal map out.)
+    const { normal } = bakeOnce({ cell: 0.002 }).maps;
+    expect(Buffer.from(again.maps.normal).equals(Buffer.from(normal))).toBe(true);
     const { json } = readGlbChunks(glb);
     const mats = (json['materials'] as { name: string }[]).map((m) => m.name);
     expect(mats).toContain('ts23d_hero');
@@ -94,14 +119,14 @@ describe('heroTier', () => {
   });
 
   test('heroGlb refuses a failed bake unless forced', () => {
-    const r = heroTier(compile(ballAsset(BUDGET)), { size: 1024, cell: 0.001, cage: 0.0002 });
+    const r = bakeOnce({ cell: 0.001, cage: 0.0002 });
     expect(() => heroGlb(r, [])).toThrow('T3D_BAKE_FAILED');
   });
 
   test('cutout cards keep the shared sheet: own UVs, alphaMode MASK; only opaque parts go hero', () => {
     const a = ballAsset(BUDGET);
-    const lod0 = compile(a);
-    const r = heroTier(lod0, { size: 1024, cell: 0.002 });
+    const lod0 = lod0Of();
+    const r = bakeOnce({ cell: 0.002 });
     const card = (x: typeof lod0) => x.parts.find((p) => p.name === 'fur')?.mesh;
     expect(card(r.asset)).toBe(card(lod0));
     expect(r.parts.map((p) => p.name)).not.toContain('fur');

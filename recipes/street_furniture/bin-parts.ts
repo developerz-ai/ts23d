@@ -95,11 +95,14 @@ const STRAP_FACES: readonly (readonly [Vec2, Vec2, Vec3])[] = [
     [-1, 0, 0],
   ],
 ];
-/** Where a strap changes line: off the floor ring, over the hoop, and out under the band. */
-const BENDS: readonly Vec2[] = [
+/** Where a strap changes line: off the floor ring, over the hoop, out under the band, and against the
+ *  band's lower edge, half a millimetre into it, which it carries: a band of `sides` flats lies nearer
+ *  the axis than its circle. */
+const bends = (sides: number): readonly Vec2[] => [
   [skinR(0.07) + STRAP_T, 0.07],
   [skinR(BIN.hoop) + STRAP_T, BIN.hoop],
   [skinR(BAND_Z - 0.05) + STRAP_T, BAND_Z - 0.05],
+  [BAND_R * dmath.cos(Math.PI / sides) + STRAP_T - 0.0005, BAND_Z - 0.008],
 ];
 
 /** Axis to the middle of a side of the far drum, for a radius of 1: it has a side for every strap. */
@@ -114,7 +117,11 @@ export function strap(lod: number): Mesh {
           [FLAT * SKIN[0][0] + 0.0004, SKIN[0][1]],
           [FLAT * SKIN[1][0] + 0.0004, BAND_Z],
         ]
-      : [[BIN.bottom, 0], ...(lod === 0 ? BENDS : BENDS.slice(-1)), [BIN.top, BAND_Z + 0.006]];
+      : [
+          [BIN.bottom, 0],
+          ...(lod === 0 ? bends(36) : bends(18).slice(-1)),
+          [BIN.top, BAND_Z + 0.006],
+        ];
   const r = stripRect(ENAMEL);
   const mb = new MeshBuilder();
   // Front, two sides and the back, which shows where the strap leans off the drum.

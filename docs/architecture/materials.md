@@ -242,10 +242,11 @@ box({ size: [4, 2, 0.05], strip: teak, color: NATURAL });
   removed first): built-in rows by the code that paints them, project rows by their texels, so an
   edited material is always painted again. Deleting the folder costs one repaint. `--sheet embed` puts each asset's own sheet in its GLBs: the bytes then never depend on
   the run. A run of one recipe into a fresh `--out` writes what it always wrote.
-- `scripts/material-rows.test.ts` loads every library material and every recipe that defines a
-  material or composes assets in one process, in both orders, compiles their assets and fails on a
-  material conflict inside an asset or on any difference between the two orders. The library
-  materials (`CREATURE_MATERIALS`, CC0) keep distinct rows: creatures combine them.
+- `scripts/material-rows.test.ts` loads every library material and every recipe in one process, in
+  both orders, and fails on an id defined two ways or on a row that depends on the order. The
+  recipes gate compiles every asset twice, the second time beside a stranger's material on every
+  custom row (`scripts/lib/strangers.ts`), and fails when its materials or its bytes change. The
+  library materials (`CREATURE_MATERIALS`, CC0) keep distinct rows: creatures combine them.
 - To restyle a built-in for one project, override its recipe:
   `sheetFor(compiled, { ...DEFAULT_SHEET, strips: { ...DEFAULT_SHEET.strips, oak: {...} } })`.
 - `materialOf(id)` returns the recipe, origin (classic/library/defined), description and sources.

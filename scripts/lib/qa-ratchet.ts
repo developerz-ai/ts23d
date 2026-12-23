@@ -19,13 +19,18 @@ type Named = Pick<Finding, 'code' | 'part'>;
 const entryOf = (known: readonly QaException[], f: Named): QaException | undefined =>
   known.find((k) => k.code === f.code && k.part === f.part);
 
+/** An asset may be called `constructor`: only what the list itself holds counts. */
+const listedFor = (baseline: QaBaseline, asset: string): readonly QaException[] =>
+  Object.hasOwn(baseline, asset) ? (baseline[asset] ?? []) : [];
+
 /** The asset has findings and the baseline lists every one: its renders may still be refreshed. */
 export const onlyKnown = (
   asset: string,
   findings: readonly Named[],
   baseline: QaBaseline = QA_BASELINE,
 ): boolean =>
-  findings.length > 0 && findings.every((f) => entryOf(baseline[asset] ?? [], f) !== undefined);
+  findings.length > 0 &&
+  findings.every((f) => entryOf(listedFor(baseline, asset), f) !== undefined);
 
 /** The findings of one asset, split by the baseline. */
 export function applyQaBaseline(
@@ -34,7 +39,7 @@ export function applyQaBaseline(
   seen: readonly Seen[],
   baseline: QaBaseline = QA_BASELINE,
 ): { enforced: Violation[]; warned: Violation[] } {
-  const known = baseline[asset] ?? [];
+  const known = listedFor(baseline, asset);
   const enforced: Violation[] = [];
   const warned: Violation[] = [];
   const used = new Set<QaException>();

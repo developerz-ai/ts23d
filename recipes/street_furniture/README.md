@@ -6,7 +6,7 @@
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
 | [**▶ fire_hydrant** in 3D](https://developerz-ai.github.io/ts23d/fire_hydrant/)<br>4.91k / 859 / 289 triangles | [![fire_hydrant beauty render](out/fire_hydrant/hero.png)](out/fire_hydrant/hero.png) | [![fire_hydrant contact sheet](out/fire_hydrant/sheet.png)](out/fire_hydrant/sheet.png) |
-| [**▶ litter_bin** in 3D](https://developerz-ai.github.io/ts23d/litter_bin/)<br>4.01k / 1.36k / 186 triangles | [![litter_bin beauty render](out/litter_bin/hero.png)](out/litter_bin/hero.png) | [![litter_bin contact sheet](out/litter_bin/sheet.png)](out/litter_bin/sheet.png) |
+| [**▶ litter_bin** in 3D](https://developerz-ai.github.io/ts23d/litter_bin/)<br>4.11k / 1.36k / 186 triangles | [![litter_bin beauty render](out/litter_bin/hero.png)](out/litter_bin/hero.png) | [![litter_bin contact sheet](out/litter_bin/sheet.png)](out/litter_bin/sheet.png) |
 | [**▶ park_bench** in 3D](https://developerz-ai.github.io/ts23d/park_bench/)<br>4.05k / 656 / 284 triangles | [![park_bench beauty render](out/park_bench/hero.png)](out/park_bench/hero.png) | [![park_bench contact sheet](out/park_bench/sheet.png)](out/park_bench/sheet.png) |
 | [**▶ street_lamp** in 3D](https://developerz-ai.github.io/ts23d/street_lamp/)<br>4.97k / 1.49k / 296 triangles | [![street_lamp beauty render](out/street_lamp/hero.png)](out/street_lamp/hero.png) | [![street_lamp contact sheet](out/street_lamp/sheet.png)](out/street_lamp/sheet.png) |
 <!-- /t3d:preview -->
@@ -108,7 +108,7 @@ the curb at 45°, as the city sets them).
 
 ## Modelling notes
 - **Triangles** (LOD0 / 1 / 2): `park_bench` 4,048 / 656 / 284, `street_lamp` 4,974 / 1,490 / 296,
-  `litter_bin` 4,010 / 1,363 / 186, `fire_hydrant` 4,907 / 859 / 289, inside the `prop` band.
+  `litter_bin` 4,106 / 1,363 / 186, `fire_hydrant` 4,907 / 859 / 289, inside the `prop` band.
 - **LODs.** LOD0 carries what is seen from the seat: beads, bolts, flutes, cap lobes, chain links,
   serif letters. LOD1 drops bolts and chains, halves the segments and sets the letters in plain
   strokes. LOD2 keeps what names the object: the bench's leg curve and seven slats, the lamp's four

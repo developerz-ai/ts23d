@@ -1,10 +1,20 @@
 import { describe, expect, test } from 'bun:test';
-import { compile, toGlb, triangleCount } from '@developerz.ai/ts23d';
+import {
+  box,
+  type Clip,
+  type CompiledAsset,
+  compile,
+  defineAsset,
+  type Lod,
+  type Mesh,
+  toGlb,
+  triangleCount,
+} from '@developerz.ai/ts23d';
 import { readGlbChunks } from '@developerz.ai/ts23d/export';
 import { sound_demo } from '../../../recipes/sound_demo/sound_demo.ts';
 import { t34 } from '../../../recipes/t34/t34.ts';
 import { wolf } from '../../../recipes/wolf/wolf.ts';
-import { exportOptions, nodeParts } from './glb-export.ts';
+import { exportOptions, glbOf, nodeParts } from './glb-export.ts';
 
 type Node = { readonly name?: string };
 const nodeNames = (glb: Uint8Array): string[] =>
@@ -80,5 +90,70 @@ describe('exportOptions', () => {
       keepParts: true,
       sounds: false,
     });
+  });
+});
+
+describe('glbOf', () => {
+  const smile: Clip = {
+    name: 'smile',
+    seconds: 1,
+    loop: false,
+    tracks: [
+      {
+        part: 'face',
+        path: 'weights',
+        times: new Float32Array([0, 1]),
+        values: new Float32Array([0, 0, 1, 0.25]),
+      },
+    ],
+  };
+  /** A face of which LOD1 alone names both targets of the clip. */
+  const face = defineAsset({
+    name: 'face',
+    kind: 'prop',
+    budget: { triangles: [99, 99, 99] },
+    clips: [smile],
+    build(ctx) {
+      const mesh = box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] });
+      const names = ctx.lod === 1 ? ['lips', 'brow'] : ['lips'];
+      const morphs = names.map((name) => ({ name, positions: mesh.positions.map(() => 0.1) }));
+      const shaped: Mesh = { ...mesh, morphs };
+      ctx.part('face', shaped);
+    },
+  });
+  const chain = ([0, 1, 2] as Lod[]).map((lod) => compile(face, { lod }));
+  const [near, , far] = chain as [CompiledAsset, CompiledAsset, CompiledAsset];
+  let asked = 0;
+  const all = (): readonly CompiledAsset[] => {
+    asked++;
+    return chain;
+  };
+
+  test('a LOD of a face plays its weights in the order all LODs name them', () => {
+    expect(() => toGlb(far, { ...exportOptions({}), lods: [near, far] })).toThrow(
+      /2 morph weights/,
+    );
+    for (const c of chain) {
+      const glb = glbOf(c, {}, all);
+      expect(glb).toEqual(toGlb(c, { ...exportOptions({}), lods: chain }));
+      expect(JSON.stringify(readGlbChunks(glb).json)).toContain('"smile"');
+    }
+    expect(asked).toBe(3);
+  });
+
+  test('the other LODs are compiled for nothing else', () => {
+    asked = 0;
+    glbOf(far, { animations: false }, all);
+    glbOf(compile(sound_demo, { lod: 2 }), {}, all);
+    const named = {
+      ...smile,
+      tracks: smile.tracks.map((t) => ({ ...t, targets: ['lips', 'brow'] })),
+    };
+    glbOf({ ...far, clips: [named] }, {}, all);
+    expect(asked).toBe(0);
+    // LOD0 has not all that is named: only the chain tells a target of LOD1 from a slip.
+    expect(() => toGlb({ ...near, clips: [named] }, exportOptions({}))).toThrow(/'brow'/);
+    glbOf({ ...near, clips: [named] }, {}, all);
+    expect(asked).toBe(1);
   });
 });

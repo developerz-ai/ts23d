@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.8k / 1.45k / 296 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
+| [**▶ finish_demo** in 3D](https://developerz-ai.github.io/ts23d/finish_demo/)<br>4.8k / 1.45k / 300 triangles | [![finish_demo beauty render](out/finish_demo/hero.png)](out/finish_demo/hero.png) | [![finish_demo contact sheet](out/finish_demo/sheet.png)](out/finish_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -30,11 +30,15 @@ without changing any part, pivot or dimension.
   iron hoops with two rivets at each lap (LOD0); a bung in the bilge stave facing the viewer, wine
   weeping from it down the staves.
 
-LOD policy (inside the generic prop band 5k / 1.5k / 300): LOD0 ≈ 4.6k, LOD1 ≈ 1.45k, LOD2 ≈ 296.
-LOD2 keeps the pallet's nine blocks and three bottom boards (both fork openings still show
-daylight), the crate's frame (corner battens plus top and bottom battens as quads, a deep shade so
-it reads; no chips there, which would bleach the thin quads) and the cask at 12 staves with its two
-inner hoops.
+LOD policy, inside the generic prop band 5k / 1.5k / 300:
+
+| | LOD0, LOD1 | LOD2 |
+|---|---|---|
+| pallet | every board | nine blocks, three bottom boards, one deck: both fork openings still show daylight |
+| crate | boards and battens in relief | `crate-far.ts`: a box in the frame's colour; on it, as quads 2 mm apart, three boards and the brace to a side, four boards to the lid, and `FRAGILE` as one bar in the letters' mean tone (52 triangles; tested) |
+| cask | 28 / 16 staves, four hoops, bung | 12 staves, the two inner hoops, the bung as a dark quad |
+
+At LOD2 the crate was once a box in a dark frame: without brace, seams and lettering it was another crate.
 
 ## Specs
 | Dimension | Value (m) | Source |

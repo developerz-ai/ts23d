@@ -56,14 +56,14 @@
     }
   },
   "renders": {
-    "hero.png": "2f4fb18421e28ee79d38d6e7dc8bde1d16c0e5dba55335aa34a50eef3960d283",
-    "sheet.png": "1c5a172412c7e9c0d550818c06d04ba3985e5a7fc5d427c41183a917bb8ee2e1",
-    "raking.png": "28467e060b84d3b3d9980d3a24156a9e1f6f9b444598deddc7c822637ddd8c8b",
-    "raking_detail.png": "00abc76d761563eab739d9c67ae8e87e18a8eaed5d5304ac427e221e3ae2a0ee",
-    "lods.png": "e83bb9cb601d6f72a6dcd9274e54e3aa0a55c5d835a48ced5642a5e79a0e07b0",
-    "silhouette.png": "57c91d74af3bd127ce2ebff51511e8561b10b1e23822e2d2808176d0fbd0eaab",
-    "value.png": "8baafae45014b02f49bb176a672a0e49d0c7342289727443038e01dec1c29f98",
-    "detail.png": "b5e5f288eca5c1e1426312799a47d3d2822fb03bf116106aa194df07649caca8"
+    "hero.png": "f5b15d915735065585f2e11a91c862cf99b15454374c5b5c27848ec95d9598d8",
+    "sheet.png": "9d1a508d049470976af28c9cfddaeae47d9c1f5d9bbfcccd6038f799b92402f1",
+    "raking.png": "cc0cb3afd52257c9015b4f74b9a5c8a8c0ad16737d08cea5d2fb7a1c3efded32",
+    "raking_detail.png": "4c84af2befb9a6c9665df6827c53ab9b451a73f07c252d1097806dc482179d4e",
+    "lods.png": "4e57766dfd488f3d82cce67d84681bd317f179438bb18141102fa91c27c023f0",
+    "silhouette.png": "6fa4d36c43c81c4ab1f56f24a5d37a716f9390bbafc1d2be719bbdb678da6923",
+    "value.png": "32bf750c64cbaeb7ee0ac74f2a04bce1c0286e28a6a5276a0f7cb68a6979d21c",
+    "detail.png": "c205f0b89fb529eadfe464e03fe2e9a4191be561ef31c8005683b67bc2954aea"
   },
   "metrics": {
     "silhouette": [
@@ -73,7 +73,7 @@
       },
       {
         "view": "side",
-        "iou": 0.961
+        "iou": 0.958
       },
       {
         "view": "3/4",
@@ -86,12 +86,12 @@
         319,
         349
       ],
-      "focalShare": 0.122,
+      "focalShare": 0.124,
       "focalArea": 0.362,
       "top": [
         {
           "part": "hair_strands",
-          "share": 0.457
+          "share": 0.456
         },
         {
           "part": "clothes",
@@ -99,7 +99,7 @@
         },
         {
           "part": "skin",
-          "share": 0.122
+          "share": 0.124
         }
       ],
       "declared": [
@@ -108,7 +108,7 @@
     },
     "rest": {
       "share": 0.642,
-      "spread": 0.623,
+      "spread": 0.622,
       "min": 0.25
     },
     "grounded": {

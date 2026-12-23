@@ -38,6 +38,7 @@ export const ELF_BUST: BustRecipe = {
     flush: hex('#e9b9a6'),
     socket: hex('#dab49e'),
     brows: hex('#b09070'),
+    ridge: true,
     forehead: hex('#f4dcc6'),
     lashes: hex('#5a4030'),
   },
@@ -91,7 +92,7 @@ export const farHairline: Field = (p) =>
   );
 
 export function buildElf(ctx: BuildContext): void {
-  const { skin, form } = buildDraped(ctx, ELF_BUST, {
+  const { form } = buildDraped(ctx, ELF_BUST, {
     outfit: ELF_OUTFIT,
     body: bodyEdits,
     farEars: () => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35)),
@@ -99,9 +100,10 @@ export function buildElf(ctx: BuildContext): void {
     built:
       ctx.lod === 2 ? { scalp: [{ line: (p: V) => farHairline(p) - 0.006, color: FAR_TONE }] } : {},
   });
-  browPart(ctx, ELF_BUST, SK, skin, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1), {
-    thick: 0.003,
-    long: 0.0085,
+  browPart(ctx, ELF_BUST, SK, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1), {
+    thick: 0.0034,
+    long: 0.008,
+    count: 255,
   });
   const over = (p: V): number => form.field(p) - OVER;
   cardHair(ctx, elfCardHair(ELF_BUST, ctx.lod, over), 'hair', { far: false });

@@ -1,33 +1,35 @@
 plan: 101-after-the-sweeps
 title: After the sweeps — back faces, heads, animals, far LODs
 roadmap: "Next: quality of what exists; M4: Creatures"
-status: not_started
+status: in_progress
 owner: developerz.ai
-worked_by: ""
-percent: 0
-current_focus: ""
+worked_by: "claude (coordinator) + slice agents"
+percent: 75
+current_focus: "heads, four-legged animals, far LODs"
 slices:
   - file: 01-backs-view.md
-    status: not_started
-    percent: 0
+    status: complete
+    percent: 100
   - file: 02-one-sided-faces.md
-    status: not_started
-    percent: 0
+    status: complete
+    percent: 100
   - file: 03-heads.md
-    status: not_started
-    percent: 0
+    status: in_progress
+    percent: 50
   - file: 04-animals.md
-    status: not_started
-    percent: 0
+    status: in_progress
+    percent: 50
   - file: 05-far-lods.md
-    status: not_started
-    percent: 0
+    status: in_progress
+    percent: 80
   - file: 06-creature-kind.md
-    status: not_started
-    percent: 0
+    status: complete
+    percent: 100
   - file: 07-package-and-python.md
-    status: not_started
-    percent: 0
-evidence: []
-notes: ""
+    status: complete
+    percent: 100
+evidence:
+  - "#112: gate `backs`, 16 assets closed, creature defaults, package links, Python job, far LODs"
+  - "judging round 5 (2026-12-22): median 7.0, mean 7.04, 68 of 93 assets at 7 or more; round 6: mean 7.05"
+notes: "05: the features are back at LOD2, the score is not: a last round (2026-12-22, not blind) gives LOD2 7.5 for finish_demo, 6.5 for pine, 6 for oak, asteroid and asteroid_b, 5.5 for asteroid_c; the goal is 7.5. 06: the winged plan keeps one crease of 16.5 cm at LOD0."
 last_updated: 2026-12-22

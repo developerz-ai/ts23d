@@ -1176,11 +1176,18 @@ export const tiger_1 = defineAsset({
           paintJob(merge(hull.slice(structure)), [0, 0, 0], { soot }),
           ...(blocks.length ? [flatQuads(paintJob(merge(blocks), [0, 0, 0], { soot }))] : []),
           ...(lod > 0
-            ? [1, -1].map((s) =>
-                restrip(innerRows(line, FAR_SLABS, s * FAR_WEB_Y, FAR_SHADE), [
+            ? [1, -1].flatMap((s) => {
+                const web = restrip(innerRows(line, FAR_SLABS, s * FAR_WEB_Y, FAR_SHADE), [
                   { from: FAR_SHADE, strip: 'concrete' },
-                ]),
-              )
+                ]);
+                // Both its sides: past the hull's nose one looks at the back of the far one.
+                const back = {
+                  ...web,
+                  normals: web.normals.map((v) => -v),
+                  indices: web.indices.toReversed(),
+                };
+                return [web, back];
+              })
             : []),
         ]),
       );

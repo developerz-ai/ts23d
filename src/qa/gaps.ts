@@ -14,6 +14,7 @@ import {
 } from '../core/index.ts';
 import { type DepthView, depthViews, VIEW_NAMES, viewName } from './depth-views.ts';
 import { glob } from './inspect.ts';
+import { type Rect, slitRegions } from './slit-regions.ts';
 import { findSlits, type SlitOptions } from './slits.ts';
 import type { Finding, Gate } from './types.ts';
 
@@ -82,32 +83,43 @@ function spinning(asset: CompiledAsset): Map<string, string> {
   return owner;
 }
 
-function allowance(asset: CompiledAsset, a: string, b: string): string | undefined {
-  for (const g of asset.gaps ?? []) {
-    const [s0, s1] = g.parts.map((s) => glob(s));
-    if (!s0) continue;
-    const hit = s1
-      ? (s0.test(a) && s1.test(b)) || (s0.test(b) && s1.test(a))
-      : s0.test(a) || s0.test(b);
-    if (hit) return `declared: ${g.why}`;
-  }
+/** Why a slit between two parts is no defect, if it is none; `a` comes before `b` in the asset. */
+function allowances(asset: CompiledAsset): (a: string, b: string) => string | undefined {
+  const declared = (asset.gaps ?? []).map((g) => ({ why: g.why, on: g.parts.map((s) => glob(s)) }));
   // Only an alpha-cut card looks unlike its geometry (the texture draws its real edge). Glass,
   // ice, liquid and the rest are seen where their triangles are: a slit beside a pane is a slit.
-  const cut = asset.parts.find((p) => (p.name === a || p.name === b) && p.surface === 'cutout');
-  if (cut) return `'${cut.name}' is a cutout: its look is not its geometry`;
+  const cutouts = new Set(asset.parts.flatMap((p) => (p.surface === 'cutout' ? [p.name] : [])));
   const spin = spinning(asset);
-  const sa = spin.get(a);
-  const sb = spin.get(b);
-  if ((sa || sb) && sa !== sb) return `running clearance of '${sa ?? sb}'`;
-  return undefined;
+  return (a, b) => {
+    for (const { why, on } of declared) {
+      const [s0, s1] = on;
+      if (!s0) continue;
+      const hit = s1
+        ? (s0.test(a) && s1.test(b)) || (s0.test(b) && s1.test(a))
+        : s0.test(a) || s0.test(b);
+      if (hit) return `declared: ${why}`;
+    }
+    const cut = [a, b].find((n) => cutouts.has(n));
+    if (cut !== undefined) return `'${cut}' is a cutout: its look is not its geometry`;
+    const sa = spin.get(a);
+    const sb = spin.get(b);
+    if ((sa || sb) && sa !== sb) return `running clearance of '${sa ?? sb}'`;
+    return undefined;
+  };
 }
 
 /** Every slit in the asset from every side, worst first (widest × longest). */
-export function scanGaps(asset: CompiledAsset, o: GapOptions = {}): GapScan {
+export const scanGaps = (asset: CompiledAsset, o: GapOptions = {}): GapScan => scan(asset, o);
+
+/** The undeclared slits between two parts, as `scanGaps` finds them, from pictures of only the
+ *  places where two parts come near each other: a lone part has none. */
+export const undeclaredGaps = (asset: CompiledAsset): Gap[] => scan(asset, {}, true).gaps;
+
+function scan(asset: CompiledAsset, o: GapOptions, gateOnly = false): GapScan {
   const world = worldMeshes(asset.parts);
   const names = [...world.keys()];
   const meshes = names.map((n) => world.get(n)).filter((m): m is Mesh => m !== undefined);
-  if (meshes.length === 0) return { gaps: [], views: [], names };
+  if (meshes.length < (gateOnly ? 2 : 1)) return { gaps: [], views: [], names };
   const bounds = boundsOfAll(meshes);
   const span = Math.max(...[0, 1, 2].map((k) => (bounds.max[k] ?? 0) - (bounds.min[k] ?? 0)));
   const px = o.px ?? Math.max(0.003, span / 1600);
@@ -120,15 +132,37 @@ export function scanGaps(asset: CompiledAsset, o: GapOptions = {}): GapScan {
     maxStep: o.maxStep ?? Math.max(0.08, 8 * px),
   };
   const sides = o.views ?? VIEW_NAMES.filter((n) => n !== '-Z');
-  const views = depthViews(meshes, bounds, px, o.overlayAll ? VIEW_NAMES : sides);
+  const allowance = allowances(asset);
+  /** Asked of the same pair from every side. */
+  const answers = new Map<number, boolean>();
+  const wanted = (i: number, j: number): boolean => {
+    const known = answers.get(i * names.length + j);
+    const is = known ?? allowance(names[i] ?? '', names[j] ?? '') === undefined;
+    answers.set(i * names.length + j, is);
+    return is;
+  };
+  const regions = new Map<number, Rect[]>();
+  const views = depthViews(
+    meshes,
+    bounds,
+    px,
+    o.overlayAll ? VIEW_NAMES : sides,
+    gateOnly
+      ? (view) => {
+          const near = slitRegions(view, meshes, opts, wanted);
+          regions.set(view.axis, near);
+          return near;
+        }
+      : undefined,
+  );
   const all: Gap[] = [];
   views.forEach((view, vi) => {
     if (!sides.includes(viewName(view))) return;
-    for (const s of findSlits(view, opts)) {
+    for (const s of findSlits(view, opts, regions.get(view.axis))) {
       const a = names[s.rims[0]] ?? '?';
       const b = names[s.rims[1]] ?? '?';
       if (a === b && !o.withinParts) continue;
-      const allowed = allowance(asset, a, b);
+      const allowed = allowance(a, b);
       if (allowed && !o.includeAllowed) continue;
       const gap: Gap = {
         parts: [a, b],
@@ -185,4 +219,4 @@ export function worstPerPair(list: readonly Gap[]): Gap[] {
 /** The gate: every undeclared slit is a finding (worst per pair of parts). LOD0 only, like
  *  `proportions`: a 1 cm slit is invisible at LOD1/2 distances, and the scan is not free. */
 export const gaps: Gate = (asset) =>
-  asset.lod === 0 ? worstPerPair(scanGaps(asset).gaps).map(gapFinding) : [];
+  asset.lod === 0 ? worstPerPair(undeclaredGaps(asset)).map(gapFinding) : [];

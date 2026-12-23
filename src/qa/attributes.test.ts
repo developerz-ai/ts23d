@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { compile, defineAsset, encodePng, type Mesh, merge } from '../core/index.ts';
+import {
+  compile,
+  defineAsset,
+  dmath,
+  encodePng,
+  type Mesh,
+  merge,
+  type Vec3,
+} from '../core/index.ts';
 import { stripRect } from '../material/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
 import { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
@@ -129,6 +137,8 @@ describe('strip-crossing', () => {
   });
 });
 
+type Axes = readonly [Vec3, Vec3];
+
 describe('duplicate-triangles', () => {
   it('flags a body merged twice and a face drawn twice', () => {
     const twice = duplicateTriangles(build([['body', merge([cube, cube])]]));
@@ -175,6 +185,94 @@ describe('duplicate-triangles', () => {
       const [f] = duplicateTriangles(build([['pair', merge([sheet(x, 1), sheet(x, 1)])]]));
       expect(f?.message).toContain('1 of 2 triangles lie on another');
     }
+  });
+
+  it('finds a copy wherever its corners fall, and a needle drawn twice', () => {
+    /** One triangle with its corners at these x and y. */
+    const face = (...p: readonly [number, number][]): Mesh => ({
+      ...cube,
+      indices: Uint32Array.of(0, 1, 2),
+      positions: Float32Array.from(p.flatMap(([x, y]) => [x, y, 0])),
+      normals: cube.normals.slice(0, 9),
+      uvs: cube.uvs.slice(0, 6),
+    });
+    const both = (a: Mesh, b: Mesh): number => duplicateTriangles(swapped(merge([a, b]))).length;
+    // A copy up to 1 µm off is one, whichever side of a cell's edge it lands on.
+    for (let i = 0; i < 300; i++) {
+      const x = i * 1.3e-6;
+      const at = (d: number): Mesh => face([x + d, 0], [1 + d, 0], [d, 1]);
+      expect(both(at(0), at(8e-7))).toBe(1);
+      expect(both(at(8e-7), at(0))).toBe(1);
+      expect(both(at(0), at(3e-6))).toBe(0);
+    }
+    // The second of three is a copy of the first, and the third of the second.
+    const row = [0, 7.5e-7, 1.5e-6].map((d) => face([d, 0], [1 + d, 0], [d, 1]));
+    const [f] = duplicateTriangles(swapped(merge(row)));
+    expect(f?.message).toContain('2 of 3 triangles');
+    // 5 µm wide, 1 m long: narrow, but a face.
+    const needle = face([0, 0], [1, 0], [1, 5e-6]);
+    expect(both(needle, needle)).toBe(1);
+    // Slivers on either side of one long edge, thinner than what counts as one point there.
+    const sliver = (y: number): Mesh => face([0, 0], [1000, 0], [1, y]);
+    expect(both(sliver(4e-4), sliver(-4e-4))).toBe(0);
+    expect(both(sliver(4e-4), sliver(4e-4))).toBe(1);
+    // Two corners on one point have no face, once or twice.
+    const [p, q]: readonly [readonly [number, number], readonly [number, number]] = [
+      [0, 0],
+      [1, 0],
+    ];
+    for (const speck of [
+      face([...p], [...q], [...q]),
+      face([...q], [...q], [...p]),
+      face([...q], [...p], [...q]),
+    ])
+      expect(both(speck, speck)).toBe(0);
+  });
+
+  it('compares no triangle with all others round the same middle, of any size or turn', () => {
+    // In the plane of the ground, and square to the way their corners are told apart along.
+    const flat: Axes = [
+      [1, 0, 0],
+      [0, 1, 0],
+    ];
+    const askew: Axes = [
+      [0.8607, -0.5091, 0],
+      [0.2876, 0.4863, -0.8249],
+    ];
+    const reads = (n: number, size: number, turn: number, [u, v]: Axes): number => {
+      const corners = Array.from({ length: n * 3 }, (_, i) => {
+        const [t, k] = [Math.floor(i / 3) / n, i % 3];
+        const [r, a] = [1 - size * t, ((k + turn * t) * 2 * Math.PI) / 3];
+        const [x, y] = [r * dmath.cos(a), r * dmath.sin(a)];
+        return [0, 1, 2].map((j) => x * (u[j] ?? 0) + y * (v[j] ?? 0));
+      });
+      let count = 0;
+      const indices = new Proxy(
+        Uint32Array.from(corners, (_, i) => i),
+        {
+          get: (at, key) => {
+            count++;
+            return Reflect.get(at, key, at);
+          },
+        },
+      );
+      const mesh = {
+        positions: Float32Array.from(corners.flat()),
+        normals: Float32Array.from(corners.flatMap(() => [0, 0, 1])),
+        uvs: new Float32Array(n * 6),
+        colors: new Float32Array(n * 9),
+      };
+      const asset = swapped({ ...mesh, indices: Uint32Array.from(corners, (_, i) => i) });
+      const parts = asset.parts.map((p) => ({ ...p, mesh: p.mesh && { ...p.mesh, indices } }));
+      expect(duplicateTriangles({ ...asset, parts })).toEqual([]);
+      return count;
+    };
+    for (const axes of [flat, askew])
+      for (const [size, turn] of [
+        [0.9, 0],
+        [0, 0.9],
+      ] as const)
+        expect(reads(800, size, turn, axes)).toBeLessThan(3 * reads(400, size, turn, axes));
   });
 
   it("still finds a copy beside a NaN, which is non-finite's to report", () => {

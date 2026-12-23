@@ -1,12 +1,12 @@
 // Bark grain runs along the limb. Failure case first: the library's `sweep`, right for planks, lays the
 // bark strips a quarter turn round, which drew their fissures as rings about every trunk.
 import { describe, expect, it } from 'bun:test';
-import { dmath, type Mesh, stripRect, sweep, type Vec3 } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, spanOf, stripRect, sweep, type Vec3 } from '@developerz.ai/ts23d';
 import { DEFAULT_SHEET, paintedRegions, regionAt, sheetFor } from '@developerz.ai/ts23d/material';
 import { STRIP_INSET } from '../terrain/strip-inset.ts';
 import { type BarkTube, barkTube, farBark } from './bark.ts';
-import { grainShare } from './grain.ts';
-import { openJoint } from './joint.ts';
+import { drawnOut, grainShare } from './grain.ts';
+import { openJoint, overLedge } from './joint.ts';
 
 const UP: Vec3 = [0, 0, 1];
 const path: readonly Vec3[] = [0, 0.4, 1.1, 2, 3.2, 4].map((z) => [0.02 * z, 0, z]);
@@ -31,6 +31,15 @@ describe('bark grain on a vertical trunk', () => {
     const middle = (stripRect('bark_oak').v0 + stripRect('bark_oak').v1) / 2;
     const uvs = m.uvs.map((v, i) => (i % 2 === 1 ? middle : v));
     expect(grainShare({ ...m, uvs }, 'bark_oak', UP)).toBe(0);
+  });
+
+  it('a trunk on one texel of the strip is drawn out, though no face shows any length of bark', () => {
+    // Failure first: no metres of limb over no rows of bark passed for bark at its scale.
+    const m = tube();
+    const { u0, v0, v1 } = stripRect('bark_oak');
+    expect(drawnOut(m, 'bark_oak', 2)).toBeLessThan(0.1);
+    const uvs = m.uvs.map((_, i) => (i % 2 === 1 ? (v0 + v1) / 2 : u0 + 0.1));
+    expect(drawnOut({ ...m, uvs }, 'bark_oak', 2)).toBe(1);
   });
 
   it('a band drawn out over four metres fails too', () => {
@@ -71,19 +80,63 @@ describe('two parts of one trunk', () => {
     expect(openJoint(roots, bole)).toBeGreaterThan(0.01);
   });
 
-  for (const atScale of [false, true])
-    it(`cut from one path they share a ring${atScale ? ', at true scale too' : ''}`, () => {
-      const part = (span: readonly [number, number]): Mesh =>
-        tube({ path: bent, radii: wide, span, atScale });
-      const [roots, bole] = [part([0, 1]), part([1, 2])];
-      expect(openJoint(roots, bole)).toBe(0);
-      // The bark runs on over the ring: its last row below is its first row above.
-      const row = 13 * 2;
-      const [below, above] = [roots.uvs.slice(-row), bole.uvs.slice(0, row)];
-      below.forEach((t, i) => {
-        expect(t).toBeCloseTo(above[i] ?? -1, 6);
+  /** Radius of a trunk one whole turn of the strip goes round. */
+  const whole = spanOf('bark_oak') / (2 * Math.PI);
+  const cases = [
+    ['thick enough for whole turns', wide],
+    ['thin: out and back round both parts', [0.3, 0.2, 0.1].map((r) => r * whole)],
+    ['whole turns round the foot alone', [0.8, 0.3, 0.3].map((r) => r * whole)],
+  ] as const;
+  for (const [name, radii] of cases)
+    for (const atScale of [false, true])
+      it(`cut from one path they share a ring and its bark, ${name}${atScale ? ', at true scale' : ''}`, () => {
+        const part = (span: readonly [number, number]): Mesh =>
+          tube({ path: bent, radii, span, atScale });
+        const [roots, bole] = [part([0, 1]), part([1, 2])];
+        expect(openJoint(roots, bole)).toBe(0);
+        // The bark runs on over the ring: its last row below is its first row above.
+        const row = 13 * 2;
+        const [below, above] = [roots.uvs.slice(-row), bole.uvs.slice(0, row)];
+        below.forEach((t, k) => {
+          expect(t).toBeCloseTo(above[k] ?? -1, 6);
+        });
       });
+
+  it('a joint is open where the faces next to it are missing, whatever corners were left behind', () => {
+    const part = (span: readonly [number, number]): Mesh => tube({ path: bent, radii: wide, span });
+    const [roots, bole] = [part([0, 1]), part([1, 2])];
+    // A ring more, so that there are faces left when the last ring of them goes.
+    const three = tube({
+      path: [...bent.slice(0, 1), [0.03, 0, 0.6], ...bent.slice(1)],
+      radii: [0.6, 0.55, 0.5, 0.4],
+      span: [0, 2],
     });
+    expect(openJoint(three, bole)).toBeLessThan(0.02);
+    const slit = { ...three, indices: three.indices.slice(0, three.indices.length / 2) };
+    expect(openJoint(slit, bole)).toBeGreaterThan(0.5);
+    expect(openJoint({ ...roots, indices: new Uint32Array() }, bole)).toBe(Infinity);
+    // Nor does a bole meet anything that has no open edge at its foot: closed off, or not there.
+    const ends = tube({ path: bent, radii: wide, span: [1, 2], caps: 'both' });
+    for (const upper of [ends, { ...bole, indices: new Uint32Array() }])
+      expect(openJoint(roots, upper)).toBe(Infinity);
+  });
+
+  it('a leader beside its bole leaves a ledge, however wide it is', () => {
+    const post = (x: number, r: number, z: number): Mesh =>
+      tube({
+        path: [
+          [x, 0, z],
+          [x, 0, z + 2],
+        ],
+        radii: [r, r],
+      });
+    const over = (x: number, r = 0.4): number => overLedge(post(0, 0.4, 0), post(x, r, 2));
+    expect(over(0)).toBeCloseTo(1, 6);
+    expect(over(0, 0.2)).toBeCloseTo(0.5, 6);
+    // Failure first: its width alone was asked about, and it kept that wherever it stood.
+    expect(over(0.1)).toBeCloseTo(0.875, 2);
+    expect(over(0.8)).toBeLessThan(0.05);
+  });
 });
 
 describe('bark bands', () => {

@@ -1,7 +1,18 @@
 // The packaging contract the smoke test enforces: explicit exports and a clean tarball listing.
 
 import { expect, it } from 'bun:test';
-import { expectedExports, exportTargets, RUNTIME_FILES, tarballProblems } from './pack-smoke.ts';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { tarFiles } from './lib/tar.ts';
+import {
+  expectedExports,
+  exportTargets,
+  packageProblems,
+  RUNTIME_FILES,
+  tarballProblems,
+} from './pack-smoke.ts';
 
 const CLEAN = [
   'package.json',
@@ -42,6 +53,47 @@ it('rejects a listing missing CLAUDE.md or an exports target', () => {
   );
   expect(problems).toContain('CLAUDE.md (the agent brain AGENTS.md links to) is missing');
   expect(problems).toContain('exports target missing: dist/cli/index.js');
+});
+
+it('fails on a package with one dead relative link, naming the page and the line', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ts23d-pack-smoke-'));
+  try {
+    const packed = async (page: string): Promise<string[]> => {
+      for (const f of CLEAN)
+        await Bun.write(join(dir, 'package', f), f === 'CLAUDE.md' ? page : '');
+      const p = Bun.spawnSync(['tar', '-cf', '-', 'package'], { cwd: dir });
+      const tgz = gzipSync(p.stdout);
+      return packageProblems(tarFiles(tgz), tgz.length, TARGETS);
+    };
+    expect(await packed('[src](src/index.ts)\n[plan](docs/plans/one.md)\n')).toEqual([
+      'dead link: CLAUDE.md:2 docs/plans/one.md (the package has no docs/plans/one.md)',
+    ]);
+    expect(await packed('[src](src/index.ts) [web](https://example.com/one.md)\n')).toEqual([]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it('--keep takes a file that is not there: another is left alone, before anything runs', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ts23d-pack-smoke-'));
+  try {
+    const mine = join(dir, 'README.md');
+    await Bun.write(mine, 'my own notes');
+    const free = join(dir, 'a.tgz');
+    for (const [words, says] of [
+      [['--keep', mine], 'README.md is there already'],
+      [['--keep', free, '--keep', mine], '--keep needs one file'],
+      [['--keep', '--keep'], '--keep needs one file'],
+      [['--keep'], '--keep needs one file'],
+    ] as const) {
+      const smoke = [process.execPath, join(import.meta.dir, 'pack-smoke.ts'), ...words];
+      const p = Bun.spawnSync(smoke, { timeout: 5000 }); // the smoke itself takes longer
+      expect([p.exitCode, p.stderr.toString()]).toEqual([1, expect.stringContaining(says)]);
+    }
+    expect(await Bun.file(mine).text()).toBe('my own notes');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 it('accepts a clean listing', () => {

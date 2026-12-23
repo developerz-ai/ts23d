@@ -123,14 +123,17 @@ describe('httpAdapter: hostile servers (failure first)', () => {
   });
   test('a poll that stalls ends with the job, not after five requests of a minute each', async () => {
     reset();
-    state.poll = () => new Promise<Response>(() => {});
-    const t0 = Bun.nanoseconds();
+    let polls = 0;
+    state.poll = () => {
+      polls++;
+      return new Promise<Response>(() => {});
+    };
     const e = await fails(runJob(httpAdapter({ url, jobTimeoutMs: 60, pollMs: 1 }), job));
     expect([e.message.includes('not done within 60 ms'), e.fix.includes('jobTimeoutMs')]).toEqual([
       true,
       true,
     ]);
-    expect((Bun.nanoseconds() - t0) / 1e9).toBeLessThan(4);
+    expect(polls).toBe(1);
   });
   test('a job that stays queued → T3D_NEURAL_FAILED after jobTimeoutMs', async () => {
     reset();

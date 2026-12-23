@@ -75,6 +75,7 @@ const ROUND = {
   head: [26, 18, 9],
   jaw: [22, 14, 7],
   wing: [8, 6, 4],
+  thumb: [5, 4, 3],
 } as const;
 
 const [F, H] = [SK.fore, SK.hind];
@@ -129,17 +130,26 @@ export function jawCharts(lod: 0 | 1 | 2): Chart[] {
   return [chart({ path, radius, scales: ROUND.jaw[lod], from: [0, 0, 1], paired: false })];
 }
 
-/** A wing's arm: `path` from the shoulder to the wrist, world space. */
+/** A wing's arm: `path` from the shoulder to the wrist, world space, and its `thumb` from there. */
 export const wingCharts = (
   lod: 0 | 1 | 2,
   path: readonly Vec3[],
   girthAt: (t: number) => number,
+  thumb: readonly [Vec3, Vec3],
 ): Chart[] => [
   chart({
     path,
     radius: path.map((_, i) => girthAt(i / (path.length - 1))),
     scales: ROUND.wing[lod],
     from: [1, 0, 0],
+    paired: false,
+  }),
+  // The thumb points off the arm's end: on the arm's own rows it was one long streak.
+  chart({
+    path: [0, 0.5, 1].map((t) => v3.lerp(thumb[0], thumb[1], t)),
+    radius: [0.05, 0.045, 0.04],
+    scales: ROUND.thumb[lod],
+    from: [0, 0, 1],
     paired: false,
   }),
 ];
@@ -151,16 +161,19 @@ interface Laid {
   readonly out: number;
 }
 
-/** Where a point lies on a chart. */
+/** Where a point lies on a chart. Past either end of the line the count runs on as it ended: held at the
+ *  last node, a foot's sole and a wrist's knuckle drew one rank of scales out to streaks. */
 function lay(c: Chart, p0: Vec3): Laid {
   const p: Vec3 = c.paired ? [p0[0], Math.abs(p0[1]), p0[2]] : p0;
-  let [best, k, f] = [Number.POSITIVE_INFINITY, 0, 0];
+  let [best, k, f, past] = [Number.POSITIVE_INFINITY, 0, 0, 0];
   for (let i = 0; i + 1 < c.path.length; i++) {
     const a = c.path[i] as Vec3;
     const ab = v3.sub(c.path[i + 1] as Vec3, a);
-    const t = Math.max(0, Math.min(1, v3.dot(v3.sub(p, a), ab) / (v3.dot(ab, ab) || 1)));
+    const raw = v3.dot(v3.sub(p, a), ab) / (v3.dot(ab, ab) || 1);
+    const t = Math.max(0, Math.min(1, raw));
     const d = v3.len(v3.sub(p, v3.add(a, v3.mul(ab, t))));
-    if (d < best) [best, k, f] = [d, i, t];
+    const end = (i === 0 && raw < 0) || (i + 2 === c.path.length && raw > 1);
+    if (d < best) [best, k, f, past] = [d, i, t, end ? raw - t : 0];
   }
   const mix = (q: readonly number[]): number => (q[k] ?? 0) + ((q[k + 1] ?? 0) - (q[k] ?? 0)) * f;
   const [ta, tb] = [c.tangent[k] as Vec3, c.tangent[k + 1] as Vec3];
@@ -170,7 +183,8 @@ function lay(c: Chart, p0: Vec3): Laid {
   const a = c.path[k] as Vec3;
   const rel = v3.sub(p, v3.add(a, v3.mul(v3.sub(c.path[k + 1] as Vec3, a), f)));
   const turn = dmath.atan2(v3.dot(rel, y), v3.dot(rel, x)) / (2 * Math.PI);
-  return { u: mix(c.run), h: turn * 2 * c.scales, out: best - mix(c.radius) };
+  const beyond = past * ((c.run[k + 1] ?? 0) - (c.run[k] ?? 0));
+  return { u: mix(c.run) + beyond, h: turn * 2 * c.scales, out: best - mix(c.radius) };
 }
 
 /** U for metres along the strip, V for a share of its height (kept off the next strip's pixels). */
@@ -180,7 +194,7 @@ const vOf = (r: UvRect, share: number): number => r.v0 + (0.01 + 0.98 * share) *
 export interface Skin {
   /** The belly's plates: how much of one a point is on, and its place along them in plates. */
   readonly plates?: (p: Vec3) => { readonly w: number; readonly u: number };
-  /** Skin without scales (gums, tongue): it keeps the sculpt's own UVs. */
+  /** What has no scales (gums, tongue, claws, the tail's spade): it keeps the sculpt's own UVs. */
   readonly bare?: (p: Vec3, n: Vec3) => boolean;
 }
 
@@ -228,7 +242,12 @@ export function hided(mesh: Mesh, charts: readonly Chart[], skin: Skin = {}): Me
       const jump = Math.max(...us) - Math.min(...us) > 4;
       tri.forEach((i, k) => {
         const u = (jump ? us[0] : us[k]) ?? 0;
-        indices[t + k] = put(i, jump ? `p${t}` : 'p', uOf(scutes, u * 0.16), vOf(scutes, 0.5));
+        // Across the belly from its middle, where the count round the limb starts over. The plates are
+        // the same all the way, but on one line of the sheet they had no direction to be lit in.
+        const { h } = laid[0]?.[i] ?? { h: 0 };
+        const turn = h / (2 * (charts[0]?.scales ?? 1));
+        const v = vOf(scutes, turn > 0 ? turn : 1 + turn);
+        indices[t + k] = put(i, jump ? `p${t}` : 'p', uOf(scutes, u * 0.16), v);
       });
       continue;
     }

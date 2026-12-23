@@ -5,6 +5,8 @@
 // perspective-correct attribute weights: no 1/w divide is needed.
 
 import { narrow, type Span } from './coverage.ts';
+import { type Layer, takes } from './layer.ts';
+import type { Camera } from './raster.ts';
 
 /** Screen x, y and depth per vertex, as the camera projects them. */
 export interface Projected {
@@ -13,16 +15,13 @@ export interface Projected {
   readonly Z: Float64Array;
 }
 
-export function projectAll(
-  project: (p: [number, number, number]) => readonly number[],
-  positions: Float32Array,
-): Projected {
+export function projectAll(cam: Camera, positions: Float32Array): Projected {
   const n = positions.length / 3;
   const X = new Float64Array(n);
   const Y = new Float64Array(n);
   const Z = new Float64Array(n);
   for (let v = 0; v < n; v++) {
-    const p = project([
+    const p = cam.project([
       positions[v * 3] ?? 0,
       positions[v * 3 + 1] ?? 0,
       positions[v * 3 + 2] ?? 0,
@@ -35,16 +34,16 @@ export function projectAll(
 }
 
 /**
- * Called per covered pixel `k` nearer than `depth[k]`, with the weights of vertices a, b, c.
- * Returns true when it wrote the pixel; the fill then stores `z` as its depth.
+ * Called per covered pixel `k` the triangle takes, with the weights of vertices a, b, c. Returns
+ * true when it wrote the pixel; the fill then stores its depth and whose it is.
  */
 export type Visit = (k: number, w0: number, w1: number, w2: number) => boolean;
 
 const span: Span = { x1: 0, y0: 0, y1: 0 };
 
-/** Rasterise triangle (a, b, c) of `p` into a `width` × `height` depth buffer. */
+/** Rasterise triangle (a, b, c) of `p` into a `width` × `height` layer. */
 export function fill(
-  depth: Float32Array,
+  layer: Layer,
   width: number,
   height: number,
   p: Projected,
@@ -76,6 +75,13 @@ export function fill(
   const cz = p.Z[c] ?? 0;
   /** The winding: a weight is negative when its numerator has the other sign (no divide needed). */
   const wind = area > 0 ? 1 : -1;
+  // Every camera puts y down: a front (counter-clockwise to the eye) has negative area.
+  const back = area > 0;
+  const gx = ((by - cy) * az + (cy - ay) * bz + (ay - by) * cz) / area;
+  const gy = ((cx - bx) * az + (ax - cx) * bz + (bx - ax) * cz) / area;
+  const { depth, face, planes } = layer;
+  /** The triangle's number in the layer, once it has a pixel. */
+  let mine = 0;
   for (let y = minY; y <= maxY; y++) {
     const py = y + 0.5;
     for (let x = minX; x <= maxX; x++) {
@@ -90,8 +96,10 @@ export function fill(
       if (w2 < 0) continue;
       const z = w0 * az + w1 * bz + w2 * cz;
       const k = y * width + x;
-      if (z >= (depth[k] ?? Infinity)) continue;
-      if (visit(k, w0, w1, w2)) depth[k] = z;
+      if (!takes(layer, k, z, gx, gy, back) || !visit(k, w0, w1, w2)) continue;
+      if (mine === 0) mine = planes.push(gx, gy, back ? 1 : 0) / 3;
+      depth[k] = z;
+      face[k] = mine;
     }
   }
 }

@@ -34,11 +34,18 @@ it('a wrong path: the same command, flags kept, on the recipe it means', () => {
 
 it('a failed gate: the picture of what it means, else the build again', () => {
   const argv = ['build', 'a.ts', 'b.ts', '--out', 'out'];
-  expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'gaps' }])).toStartWith(
-    'next: t3d gaps a.ts --out out ',
+  expect(nextLine(args, argv, [], [{ file: 'a.ts', asset: 'a', gate: 'gaps' }])).toBe(
+    'next: t3d gaps a.ts --out out   (READ out/a/gaps/overlay.png, fix the recipe, build again)',
   );
-  expect(nextLine(args, argv, [], [{ file: 'b.ts', gate: 'measures' }])).toStartWith(
+  expect(nextLine(args, argv, [], [{ file: 'a.ts', asset: 'a', gate: 'backs' }])).toBe(
+    'next: t3d review a.ts --out out   (READ out/a/review/backs.png, fix the recipe, build again)',
+  );
+  expect(nextLine(args, argv, [], [{ file: 'b.ts', asset: 'b', gate: 'measures' }])).toStartWith(
     'next: t3d blueprint b.ts --out out ',
+  );
+  // From a caller that does not name the asset: the picture is still the thing to look at.
+  expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'gaps' }])).toBe(
+    'next: t3d gaps a.ts --out out   (READ out/<asset>/gaps/overlay.png, fix the recipe, build again)',
   );
   expect(nextLine(args, argv, [], [{ file: 'a.ts', gate: 'clashes' }])).toBe(
     'next: fix the recipe, then t3d build a.ts --out out',

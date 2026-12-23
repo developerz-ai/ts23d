@@ -19,7 +19,7 @@ import { skin, tube } from '../_lib/creature/skin.ts';
 import { hided, tailCharts } from './charts.ts';
 import { tailPath, tailRadius } from './lines.ts';
 import { C, HORN } from './palette.ts';
-import { TAIL_PLATE, tailBelly, tailPaint, tailRelief } from './scales.ts';
+import { nearest, TAIL_PLATE, tailBelly, tailPaint, tailRelief } from './scales.ts';
 import { TAIL_PIVOT } from './skeleton.ts';
 import { spineMesh } from './spines.ts';
 import { tailStamps } from './stamps.ts';
@@ -58,6 +58,15 @@ function spadeSpecs(segments: number): HornOptions[] {
       }),
     ),
   ];
+}
+
+/** Whether a point of the tail is on the spade: past the tip, or beside it further out than the tail's
+ *  own skin. The blades are horn: the tail's rows ran out over them as streaks. */
+const PATH = tailPath();
+const [TIP, OUT] = [pointAt(PATH, 1), tangentAt(PATH, 0.98)];
+function isSpade(p: Vec3): boolean {
+  const n = nearest(PATH, p);
+  return v3.dot(v3.sub(p, TIP), OUT) > 0 || (n.t > 0.8 && n.d > 1.4 * tailRadius(n.t));
 }
 
 /** Spade blades pressed flat (a 5 cm slab), as sculpt groups. */
@@ -114,6 +123,7 @@ export function tailMesh(lod: 0 | 1 | 2): Mesh {
         const b = tailBelly(p);
         return { w: b.w, u: b.u / TAIL_PLATE };
       },
+      bare: isSpade,
     });
   if (lod === 2) return merge([toPivot(hide(tailLowpoly())), spineMesh(lod, 'tail')]);
   const form = tailEdits(lod);

@@ -76,13 +76,21 @@ describe('bark', () => {
   });
 
   it('dark marks darken a bark strip, light ones do not: brightness is what a mark is', () => {
-    const mean = (color: Vec3, amount: number): number => {
-      const { colors } = trunkOf({ ...SPECIES.birch, barkMarks: { color, amount } }, 0);
+    const mean = (color: Vec3, amount: number, bark = SPECIES.birch.bark): number => {
+      const { colors } = trunkOf(
+        { ...SPECIES.birch, bark, barkTop: bark, barkMarks: { color, amount } },
+        0,
+      );
       return colors.reduce((s, c) => s + c, 0) / colors.length;
     };
     const bare = mean([0, 0, 0], 0);
     expect(mean([0.02, 0.02, 0.02], 1)).toBeLessThan(0.4 * bare);
     expect(mean(SPECIES.birch.bark, 1)).toBeCloseTo(bare, 1);
+    // As bright as the bark is no darker, on black bark too; a darker mark still is.
+    const [black, coal] = [[0, 0, 0] as const, [0.0004, 0.0004, 0.0004] as const];
+    expect(mean(black, 1, black)).toBeCloseTo(mean(black, 0, black), 1);
+    expect(mean(black, 1, coal)).toBeLessThan(0.4 * mean(black, 0, coal));
+    expect(mean(coal, 1, coal)).toBeCloseTo(mean(coal, 0, coal), 1);
   });
 
   it('leaves the texture its own colour: a near-white tint, not bark brown twice', () => {

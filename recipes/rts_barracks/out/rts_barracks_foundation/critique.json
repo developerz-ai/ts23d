@@ -48,7 +48,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 8.59k / 2.9k / 496, well inside the building band.",
+      "reason": "QA PASS at 8.59k / 2.9k / 488, well inside the building band.",
       "fixes": [
         "spend a few hundred triangles on the tarps"
       ]
@@ -56,7 +56,7 @@
   },
   "renders": {
     "hero.png": "ef989b74ff25db95495e20d7acf4d286d1385a97ef3640d327fb8d5097cf40f3",
-    "sheet.png": "b903c25ba20c075b606caffcf2304c2966340edc17520acb3c893ff428412d53"
+    "sheet.png": "c01a518ac0591e20659f26fc27003a5978b8bc7711b5fdcf433e6df9517cfb68"
   },
   "metrics": {
     "silhouette": [
@@ -66,11 +66,11 @@
       },
       {
         "view": "side",
-        "iou": 0.912
+        "iou": 0.892
       },
       {
         "view": "3/4",
-        "iou": 0.904
+        "iou": 0.905
       }
     ],
     "focal": {

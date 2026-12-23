@@ -77,6 +77,7 @@ function build(ctx: BuildContext): void {
     grid.rect,
   );
   const drawn = drawnHeight(surface, [cells, cells], grid.rect);
+  const off = sampler(grid, distance);
   ctx.part(
     'terrain',
     cutBlock(surface, [cells, cells], yosemite(rng, survey, FLOOR), {
@@ -92,6 +93,7 @@ function build(ctx: BuildContext): void {
           grid,
           ground: drawn,
           forest: sampler(grid, cover.forest),
+          banks: (x, y) => off(x, y) - river.width(x, y) / 2,
           triangles: 1200,
           tall: [26, 78],
           color: CONIFER,
@@ -101,7 +103,7 @@ function build(ctx: BuildContext): void {
           grid,
           drawn,
           sampler(grid, cover.forest),
-          ctx.lod === 0 ? 7600 : 2300,
+          ctx.lod === 0 ? 7600 : 2280,
           { height: [28, 52], radius: ctx.lod === 0 ? 7 : 10 },
           CONIFER,
           rng.fork('trees'),

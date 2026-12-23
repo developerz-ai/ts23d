@@ -65,14 +65,21 @@ describe('a hex bolt head', () => {
   for (const top of [0.006, -0.006])
     it(`shows its faces on the ${top > 0 ? '+' : '−'}Y side: where back faces are culled it was gone`, () => {
       const m = hexHead('y', top);
+      let cap = 0;
       for (let t = 0; t < m.indices.length; t += 3) {
         const [a, b, c] = cornersOf(m, t);
         const n = cross(a.p, b.p, c.p);
+        if (Math.abs(n[1]) > Math.max(Math.abs(n[0]), Math.abs(n[2]))) {
+          cap++;
+          // On this side of the plate, and looking away from it.
+          for (const q of [a, b, c]) expect(q.p[1]).toBeCloseTo(top, 6);
+          expect(n[1] * top).toBeGreaterThan(0);
+        }
         // Away from the middle of the head: along the face's own corner.
         expect(n[0] * (a.p[0] + b.p[0]) + n[1] * a.p[1] + n[2] * (a.p[2] + b.p[2])).toBeGreaterThan(
           0,
         );
       }
-      expect(Math.max(...cornersOf(m, 0).map((q) => Math.abs(q.p[1])))).toBeCloseTo(0.006, 6);
+      expect(cap).toBe(6);
     });
 });

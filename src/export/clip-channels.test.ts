@@ -53,9 +53,9 @@ describe('which clips a LOD file keeps', () => {
   });
 
   it('agrees with the clips the exporter writes, per LOD file', () => {
-    for (const lod of [0, 1, 2] as readonly Lod[]) {
-      const compiled = compile(face, { lod });
-      const written = inFile(toGlb(compiled, { animations: true }));
+    const lods = ([0, 1, 2] as readonly Lod[]).map((lod) => compile(face, { lod }));
+    for (const compiled of lods) {
+      const written = inFile(toGlb(compiled, { animations: true, lods }));
       const listed = [blink, nod].filter((c) => clipPlays(c, glbContents(compiled).clipTargets));
       expect(listed.map((c) => c.name)).toEqual(written.filter((n) => n !== 'rest' && n !== 'run'));
     }
@@ -63,5 +63,24 @@ describe('which clips a LOD file keeps', () => {
     const [wave] = arm().clips ?? [];
     expect(wave !== undefined && clipPlays(wave, glbContents(skinned).clipTargets)).toBe(true);
     expect(inFile(toGlb(skinned, { animations: true }))).toContain('wave');
+  });
+
+  it('offers no generated node of a merged part: a clip cannot key the panes as the part', () => {
+    const lit = defineAsset({
+      name: 'car',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build(ctx) {
+        ctx.part('body_glass', box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] }));
+        ctx.part('pane', box({ size: [1, 1, 1], color: [0.5, 0.5, 0.5] }), { surface: 'glass' });
+        ctx.group('door');
+      },
+    });
+    const { clipTargets } = glbContents(compile(lit));
+    const keyable = ['body', 'body_glass', 'door'].map((part) =>
+      clipPlays(clip('open', [track({ part }, 'rotation')]), clipTargets),
+    );
+    // The root itself may be held at rest by a clip.
+    expect(keyable).toEqual([true, false, true]);
   });
 });

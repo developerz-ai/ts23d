@@ -12,7 +12,7 @@ const lamp = defineAsset({
   kind: 'prop',
   budget: { triangles: [999, 999, 999] },
   glow: [{ parts: ['lens*'], strength: 2 }],
-  gaps: [{ parts: ['door', 'frame'], why: 'service door seam' }],
+  gaps: [{ parts: ['door', 'frame'], why: 'service door seam', open: true }],
   creases: [{ name: 'model_surface', part: 'frame', at: [1, 0, 0], radius: 0.1 }],
   limitTolerances: { hinge: { stretch: 5, why: 'the door skin folds at the hinge' } },
   checks: [
@@ -53,7 +53,7 @@ describe('ctx.use carries the child declarations (D558)', () => {
     expect(c.glow).toEqual([{ parts: ['a_lens*'], strength: 2 }]);
     expect(c.gaps).toEqual([
       { parts: ['kerb'], why: 'drain slot' },
-      { parts: ['a_door', 'a_frame'], why: 'service door seam' },
+      { parts: ['a_door', 'a_frame'], why: 'service door seam', open: true },
     ]);
     const crease = c.creases?.[0];
     expect([crease?.name, crease?.part]).toEqual(['model_surface', 'a_frame']);

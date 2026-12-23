@@ -2,12 +2,30 @@
 // and stopped short of the wall, and one wear pass painted charred beams as pale as fresh stone.
 
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, createRng, dmath, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
+import {
+  boundsOf,
+  compile,
+  createRng,
+  dmath,
+  type Mesh,
+  merge,
+  triangleCount,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { onPlinth, topAt } from './fall.ts';
-import { ARRIS, COURSE, HALF_X, PLINTH, TOWER, WALL_T } from './plan.ts';
+import { ARRIS, COURSE, HALF_X, HALF_Y, PLINTH, PLINTH_OUT, TOWER, WALL_T } from './plan.ts';
 import { rts_barracks_foundation_rubble } from './rts_barracks.ts';
 import { leaningPole } from './timber.ts';
-import { fallenLift, rubble, scaffoldWreck } from './wreck.ts';
+import {
+  BOARDS,
+  bonded,
+  fallenLift,
+  fallenSlates,
+  roofPiece,
+  rubble,
+  scaffoldWreck,
+  YARD,
+} from './wreck.ts';
 
 const TOP = PLINTH + 5 * COURSE;
 const FX = HALF_X + WALL_T / 2;
@@ -97,6 +115,40 @@ describe('a loose standard', () => {
   });
 });
 
+describe('what came down in one piece', () => {
+  for (const lod of [0, 1] as const) {
+    it(`LOD${lod}: a bonded lump of wall has no daylight through its joints`, () => {
+      const [left, right, upper] = bonded(lod, createRng(4)).map(boundsOf);
+      if (!left || !right || !upper) throw new Error('three blocks');
+      // (Near, the fall knocked a corner off the end of each block, up to a hand.)
+      expect(right.min[0] - left.max[0]).toBeLessThan(lod === 0 ? 0.1 : 1e-6);
+      expect(upper.min[1] - Math.max(left.max[1], right.max[1])).toBeLessThan(1e-6);
+    });
+    it(`LOD${lod}: every slate of a fallen roof touches the boards under it`, () => {
+      for (const burnt of [false, true])
+        for (let seed = 1; seed <= 6; seed++) {
+          const { red, bare } = roofPiece(lod, createRng(seed), 1.5, 2, burnt);
+          const slates = burnt ? bare.filter((m) => boundsOf(m).max[2] > BOARDS + 1e-4) : red;
+          expect(slates.length).toBeGreaterThan(1);
+          for (const m of slates) {
+            expect(boundsOf(m).min[2]).toBeLessThan(BOARDS);
+            expect(boundsOf(m).min[2]).toBeGreaterThan(BOARDS - 0.01);
+          }
+        }
+    });
+  }
+  it('LOD1: slates that all burnt, or all kept their paint, still lie in their pile', () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const { red, burnt } = fallenSlates(1, createRng(seed), [0, 0], 3, 1.5);
+      const all = (red ? triangleCount(red) : 0) + (burnt ? triangleCount(burnt) : 0);
+      expect(all).toBe(8 * 12);
+      kinds.add(`${red ? 'red' : ''}${burnt ? 'burnt' : ''}`);
+    }
+    expect(kinds.size).toBeGreaterThan(1);
+  });
+});
+
 describe('rubble', () => {
   const heap = rubble(0, createRng(9), [0, 0, 0], [4, 6, 2.4], 70, 0);
   it('keeps the charred beams apart from the stones, and black', () => {
@@ -110,9 +162,67 @@ describe('rubble', () => {
       expect([seed, Math.max(...tiers)]).toEqual([seed, 1]);
     }
   });
+  it('tells where a stone lies after it was pushed against the plinth', () => {
+    let pushed = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const heart: Vec3 = [0, -(HALF_Y + PLINTH_OUT + 0.75), 0];
+      for (const l of rubble(1, createRng(seed), heart, [1.6, 0.8, 0.6], 8, 0).laid) {
+        const { min, max } = boundsOf(l.mesh);
+        if (max[1] > -(HALF_Y + PLINTH_OUT)) pushed++;
+        // Broken all round, a stone's middle is not quite its bounds'.
+        expect(Math.abs((min[1] + max[1]) / 2 - l.y)).toBeLessThan(0.3 * l.s);
+        expect(Math.abs((min[1] + max[1]) / 2 - l.y)).toBeLessThan(0.14);
+      }
+    }
+    expect(pushed).toBeGreaterThan(5);
+  });
+  it('gives the far fall its beams where the near ones lie, inside the yard', () => {
+    let moved = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const heart: Vec3 = [0, YARD.edge - 0.3, 0];
+      const { beams, logs } = rubble(1, createRng(seed), heart, [1.6, 1.6, 0.6], 12, 0, undefined, {
+        way: Math.PI / 2,
+        open: 1.1,
+        reach: 1.9,
+      });
+      if (!beams) throw new Error('no beams');
+      const [near, far] = [boundsOf(beams), boundsOf(merge([...logs]))];
+      if (near.max[1] > YARD.edge + 0.19) moved++;
+      for (const k of [0, 1] as const) expect(far.max[k]).toBeCloseTo(near.max[k], 5);
+      expect(far.max[1]).toBeLessThan(YARD.edge + 0.21);
+    }
+    expect(moved).toBeGreaterThan(3);
+  });
   it('settles into heaps, never into cairns: wider than it is high', () => {
     const b = boundsOf(heap.stones);
     expect(b.max[2]).toBeLessThan(1.8);
     expect(dmath.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1])).toBeGreaterThan(b.max[2] * 4);
+  });
+  /** Corners of a stone, each once, lowest first. */
+  const corners = (m: Mesh): Vec3[] => {
+    const seen = new Map<string, Vec3>();
+    for (let i = 0; i < m.positions.length; i += 3) {
+      const p: Vec3 = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
+      seen.set(p.map((v) => Math.round(v * 1e4)).join(), p);
+    }
+    return [...seen.values()].sort((a, b) => a[2] - b[2]);
+  };
+  it('a stone that counts as carried has a stone under its middle', () => {
+    for (const lod of [0, 1, 2] as const)
+      for (let seed = 1; seed <= 40; seed++) {
+        const { laid } = rubble(lod, createRng(seed), [0, 0, 0], [1.2, 1.4, 2.4], 24, 0);
+        const ground = laid.filter((l) => l.tier === 0);
+        const air = laid.filter(
+          (l) => l.tier === 1 && !ground.some((g) => topAt(g.mesh, l.x, l.y) !== null),
+        );
+        expect([lod, seed, air.length]).toEqual([lod, seed, 0]);
+      }
+  });
+  it('LOD2: a stone has no underside, so none of its lower corners stands clear of the floor', () => {
+    let worst = 0;
+    for (let seed = 1; seed <= 40; seed++)
+      for (const l of rubble(2, createRng(seed), [0, 0, 0], [4, 6, 2.4], 20, PLINTH).laid)
+        if (l.tier === 0) worst = Math.max(worst, (corners(l.mesh)[3]?.[2] ?? 0) - PLINTH);
+    expect(worst).toBeLessThan(0.001);
   });
 });

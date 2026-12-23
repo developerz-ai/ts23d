@@ -58,11 +58,12 @@ function dashFaceX(z: number): number {
 
 function dashBody(lod: Lod): Mesh {
   const n = lod === 0 ? 20 : 8;
-  const rings: Vec3[][] = [];
-  for (let i = 0; i <= n; i++) {
-    const y = -0.66 + (1.32 * i) / n;
-    rings.push(dashSection(y));
-  }
+  // Far, only the binnacle's hump needs a section of its own.
+  const ys =
+    lod === 2
+      ? [-0.66, DRIVER_Y - 0.2, DRIVER_Y, DRIVER_Y + 0.2, 0.66]
+      : Array.from({ length: n + 1 }, (_, i) => -0.66 + (1.32 * i) / n);
+  const rings = ys.map(dashSection);
   const parts: Mesh[] = [
     loft({ rings, color: C.dash, strip: 'leather', capStart: true, capEnd: true, uv: 'row' }),
   ];
@@ -119,8 +120,8 @@ function gauge(lod: Lod, r: number): { body: Mesh; face: Mesh } {
   ]);
   const face = lathe({
     profile: [
-      [0, 0],
       [r * 0.95, 0],
+      [0, 0],
     ],
     segments: segs,
     axis: 'x',
@@ -244,11 +245,11 @@ export function dashboard(lod: Lod): DashMeshes {
     along(
       lathe({
         profile: [
-          [0, 0.03],
-          [0.045, 0.025],
-          [0.05, 0],
-          [0.04, -0.04],
           [0, -0.04],
+          [0.04, -0.04],
+          [0.05, 0],
+          [0.045, 0.025],
+          [0, 0.03],
         ],
         segments: lod === 0 ? 14 : 8,
         axis: 'x',

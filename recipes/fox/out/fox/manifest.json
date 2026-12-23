@@ -22,8 +22,8 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    102374,
-    25584,
+    102406,
+    25648,
     3880
   ],
   "drawCalls": [
@@ -316,9 +316,9 @@
     },
     {
       "bone": "jaw",
-      "radius": 0.023875,
-      "height": 0.085199,
-      "coverage": 0.9683
+      "radius": 0.025425,
+      "height": 0.083359,
+      "coverage": 0.9521
     },
     {
       "bone": "tail_0",

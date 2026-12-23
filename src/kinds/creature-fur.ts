@@ -13,6 +13,7 @@ import { CREATURE_MATERIALS, defineMaterial, strandCells } from '../material/ind
 import { type CardZone, chainSeed, type FlowChain, hairCards, hairFlow } from '../passes/index.ts';
 import type { Bones } from './creature-bones.ts';
 import type { Family } from './creature-family.ts';
+import { covering, GUARD, UNDERCOAT } from './creature-fur-cover.ts';
 import type { CreatureSpec } from './creature-spec.ts';
 import type { FurLie } from './creature-surface.ts';
 
@@ -189,7 +190,7 @@ export function layers(
   return [
     {
       name: 'undercoat',
-      density: () => (o.density ?? 1740) * k,
+      density: () => (o.density ?? UNDERCOAT) * k,
       length: (p, n) => Math.min(0.025 * scale, len(p, n) * 0.6),
       // ≤ ⅓ of its length wide: the atlas cell is ~11:1, a squarer card squashes it into a chip.
       width: 0.0075 * scale * wide,
@@ -208,7 +209,7 @@ export function layers(
     },
     {
       name: 'guard',
-      density: (p) => (o.guard ?? 520) * k * guardBoost(p),
+      density: (p) => (o.guard ?? GUARD) * k * guardBoost(p),
       length: len,
       width: 0.01 * scale * wide,
       lift: 0.38,
@@ -236,7 +237,8 @@ export function creatureFur(
 ): CreatureFur | null {
   if (o.lod === 2 || (spec.surface ?? 'fur') !== 'fur') return null;
   defineMaterial(CREATURE_MATERIALS.fur_clumps);
-  const scale = Math.max(0.3, (spec.coat ?? 0.02) / 0.03);
+  const cover = covering(o, body, 'body');
+  const scale = Math.max(0.3, (spec.coat ?? 0.02) / 0.03) * cover.larger;
   const zones = furZones(b, spec.family);
   /** Strongest zone membership at p (0..1) and its guard length. */
   const inZone = (p: Vec3): { w: number; len: number } => {
@@ -260,16 +262,20 @@ export function creatureFur(
   const flow = hairFlow(body, chainSeed(furChains(b), { gravity: 0.35 }));
   // One pass per layer (zone rng forks are per name, so the cards match a combined pass): the
   // short undercoat needs 2 quads at LOD0, the long guard hair 3.
-  const outs = layers(o, scale, len, (p) => (0.6 + 1.6 * inZone(p).w) * (0.15 + 0.85 * leg(p))).map(
-    (z) =>
-      hairCards({
-        surface: body,
-        flow,
-        zones: [z],
-        rng: o.rng.fork('fur'),
-        segments: o.lod === 0 && z.name === 'guard' ? 3 : 2,
-        ...(o.field ? { field: o.field } : {}),
-      }),
+  const outs = layers(
+    { ...o, ...cover.cards },
+    scale,
+    len,
+    (p) => (0.6 + 1.6 * inZone(p).w) * (0.15 + 0.85 * leg(p)),
+  ).map((z) =>
+    hairCards({
+      surface: body,
+      flow,
+      zones: [z],
+      rng: o.rng.fork('fur'),
+      segments: o.lod === 0 && z.name === 'guard' ? 3 : 2,
+      ...(o.field ? { field: o.field } : {}),
+    }),
   );
   return {
     mesh: merge(outs.map((x) => x.mesh)),

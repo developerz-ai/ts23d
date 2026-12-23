@@ -69,10 +69,14 @@ export function atlasTexels(s: FinishScene): Texels {
     const p = part[i] ?? -1;
     if (p < 0) continue;
     surfaceAt(s, p, tri[i] ?? 0, b1[i] ?? 0, b2[i] ?? 0, pt);
-    position.set(pt.p, i * 3);
-    normal.set(pt.n, i * 3);
-    base.set([pt.rgb[0] ?? 0, pt.rgb[1] ?? 0, pt.rgb[2] ?? 0, 255], i * 4);
-    orm.set([pt.orm[0] ?? 255, pt.orm[1] ?? 204, pt.orm[2] ?? 0, 255], i * 4);
+    for (let k = 0; k < 3; k++) {
+      position[i * 3 + k] = pt.p[k] ?? 0;
+      normal[i * 3 + k] = pt.n[k] ?? 0;
+      base[i * 4 + k] = pt.rgb[k] ?? 0;
+      orm[i * 4 + k] = pt.orm[k] ?? 0;
+    }
+    base[i * 4 + 3] = 255;
+    orm[i * 4 + 3] = 255;
   }
   return { size: N, part, position, normal, base, orm };
 }

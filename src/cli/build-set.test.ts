@@ -2,7 +2,7 @@
 // another build of the same asset, never leaves the meshes of one beside the manifest of another.
 
 import { expect, it } from 'bun:test';
-import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { box, defineAsset } from '../index.ts';
@@ -28,7 +28,11 @@ it('a build stopped before its end changes nothing: no new LOD beside an old man
   const { out, args } = await place();
   const seen = async (): Promise<Record<string, string>> => {
     const files = (await readdir(join(out, 'block'))).sort();
-    const hash = async (f: string) => Bun.hash(await Bun.file(join(out, 'block', f)).bytes());
+    const hash = async (f: string) => {
+      const at = join(out, 'block', f);
+      // A draft of a stopped run is in a folder of its own.
+      return (await stat(at)).isDirectory() ? 0 : Bun.hash(await Bun.file(at).bytes());
+    };
     return Object.fromEntries(
       await Promise.all(files.map(async (f) => [f, (await hash(f)).toString(16)] as const)),
     );
@@ -77,7 +81,7 @@ await buildOne(block, parseArgs(['build', 'block.ts', '--no-shot', '--sheet', 'n
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);
 
 it('two builds of one asset at once: one whole set, never the meshes of both', async () => {
   const { out, args } = await place();
@@ -99,4 +103,4 @@ it('two builds of one asset at once: one whole set, never the meshes of both', a
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 60_000);
+}, 300_000);

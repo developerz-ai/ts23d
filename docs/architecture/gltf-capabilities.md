@@ -90,8 +90,10 @@ a socket with `data: { bone }` rides that joint (props in a hand, a saddle on th
 Morph targets are sparse POSITION accessors (only moved vertices are stored), named in
 `extras.targetNames`, default weight 0. Clips (export/clips.ts) follow `rest` and `run`: keys are
 relative to rest (rotation turns from the rest pose, translation offsets it in the frame of the
-parent the recipe gave the part, whatever merging hangs it on, `weights` drive a part's morphs); one
-sampler serves every LOD tree. QA `skin` fails sums off 1 by > 1e-3, anything
+parent the recipe gave the part, whatever merging hangs it on, `weights` drive a part's morphs, or
+by name those of every part that moves with a keyed group, in each mesh they were written into). LOD
+trees share a sampler where the keys they need are the same: equal rest pose and parent frame, or
+equal morph targets; a LOD that places the part otherwise gets its own. QA `skin` fails sums off 1 by > 1e-3, anything
 but 4 influences, joints outside the skeleton, bones that drive nothing, skinned parts under a
 moving pivot, bones over `budget.bones` (default 64). The manifest lists `skeleton`, `clips`
 (name, seconds, loop, root speed m/s) and `hitboxes` (bone, radius, cap distance, coverage ≥ 95 %).
@@ -272,13 +274,13 @@ report: body, mass, centre of mass, inertia, colliders). CLI flag: `--physics`.
 | Piece | What is written | Status |
 |---|---|---|
 | Body | `motion` on the LOD0 root: `mass`, `centerOfMass`, `inertiaDiagonal`, `inertiaOrientation` (principal axes, Jacobi); `isKinematic` for `body: 'kinematic'`; no `motion` for `static` (default for kinds `building`, `terrain`, `structure`, `scene`; else `dynamic`) | shipped |
-| Colliders | one node `<pivot>_collider` per pivot (groups, moving parts, static `body` on the root), a child of the pivot so it moves with turrets and doors | shipped |
+| Colliders | one node `<pivot>_collider` per pivot (groups, parts a motion or clip moves, static `body` on the root), a child of the pivot so it moves with turrets and doors | shipped |
 | Shapes | `auto`: smallest enclosing box (axis-aligned or PCA) / sphere / capsule / cylinder; if it overshoots the convex hull by > 25 %, a ≤ 64-vertex convex hull; static bodies get the exact trimesh instead; a hull over 1.6× its parts' hulls (a mantlet + barrel cone) splits into a compound of ≤ 8 biggest parts. Per part: `collider: 'box' \| 'sphere' \| 'capsule' \| 'cylinder' \| 'convex' \| 'mesh' \| 'none'`; `surface: 'cutout'` parts get none by default | shipped |
 | Invisible colliders | implicit shapes are JSON; hulls and trimeshes are meshes **no node instances**, so no viewer draws them (test walks the scene like three.js) | shipped |
-| Mass | per shell (welded connected triangles): closed → signed tetrahedron volume × density of the strip carrying most of its area; open → its convex hull, counted in `openShells`; `physics.shell` / part `shell` (wall metres) → area × wall, capped at solid. `physics.mass` overrides the total, keeping the distribution | shipped |
+| Mass | per shell (welded connected triangles): signed tetrahedron volume × density of the strip carrying most of its area. An open shell is filled to its rims, each closed by a cap (`src/physics/rims.ts`), and counted in `openShells`: a tube without ends is a solid bar however it lies, a box without its hidden faces is the whole box, two legs under a plate weigh two legs and a plate, a collar leaves the post inside it wood. A flat sheet and a band (openings over 1.5 × its own area: a hoop) enclose nothing and weigh nothing. Where shells overlap a point counts once, for the densest there, and a filled open shell gives way to a closed one; what they share is sampled where they meet (`src/physics/occupancy.ts`). `physics.shell` / part `shell` (wall metres) makes any of them a skin: area × wall, for a closed shell capped at solid. `physics.mass` overrides the total, keeping the distribution | shipped |
 | Physics material | friction / restitution per collider from its dominant strip | shipped |
 | QA `mass` | `real.mass` (+ `massTolerance`, default 15 %) vs computed mass → `T3D_MASS_MISMATCH` (`massFindings`; gate wiring in /qa pending) | shipped (function) |
-| Engine conventions | opt-in `physics: { conventions: ['unreal', 'godot'] }`: `UCX_<render mesh>_NN` hull nodes; Godot `<pivot>-convcolonly` (hull) / `-colonly` (static trimesh). These are **visible meshes** to any other reader; they carry `extras.ts23d.collider` for loaders to hide | shipped |
+| Engine conventions | opt-in `physics: { conventions: ['unreal', 'godot'] }`: `UCX_<render mesh>_NN` hull nodes (with `keepParts` one or more for each part); Godot `<pivot>-convcolonly` (hull) / `-colonly` (static trimesh). These are **visible meshes** to any other reader; they carry `extras.ts23d.collider` for loaders to hide | shipped |
 | `OMI_physics_body` / `OMI_physics_shape` (Godot's native glTF physics) | — | later |
 
 Density (kg/m³; engineeringtoolbox.com "Densities of Solids", "Metals and Alloys - Densities", "Wood

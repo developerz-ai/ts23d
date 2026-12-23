@@ -138,8 +138,11 @@ describe('a leaf card larger than its texels', () => {
 
   // Failure first: the preview sheet's cell is 32 texels wide, so each texel drew as a 6 px square
   // and a far crown fell apart into tiles, while the hero showed leaves.
-  it('is cut to the outline the hero cuts, on the small preview sheet too', () => {
-    const small = mask(previewSheet(spray));
+  it.each([
+    ['of the asset', () => previewSheet(spray)],
+    ['of every material', () => previewSheet()],
+  ])('is cut to the outline the hero cuts, on the small preview sheet %s too', (_, preview) => {
+    const small = mask(preview());
     const fine = mask(sheetFor(spray, { ...DEFAULT_SHEET, size: 2048 }));
     let [both, either] = [0, 0];
     for (const [k, on] of small.entries()) {

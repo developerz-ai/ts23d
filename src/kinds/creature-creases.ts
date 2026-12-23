@@ -70,9 +70,18 @@ export function creatureCreases(s: CreatureSpec, prefix = ''): IntendedCrease[] 
           'the leg leaving the trunk',
         ),
       );
+    // (A bird's stifle lies in the belly feathers: there the leg leaves the trunk.)
     if (mid)
       out.push(
-        ...both(`${g.name}_flexion`, body, mid, r * 1.4, 'the flexion fold of the elbow / stifle'),
+        ...(b.skeleton === 'bird'
+          ? both(`${g.name}_flexion`, body, mid, r * 3.5, 'the leg leaving the belly')
+          : both(
+              `${g.name}_flexion`,
+              body,
+              mid,
+              r * 1.4,
+              'the flexion fold of the elbow / stifle',
+            )),
       );
     if (low) out.push(...both(`${g.name}_low`, body, low, r * 1.1, 'the carpal / hock fold'));
     out.push(
@@ -122,14 +131,28 @@ export function creatureCreases(s: CreatureSpec, prefix = ''): IntendedCrease[] 
       radius: base.r + ruff * 2,
       why: 'the lower edge of the long mane lying over the withers',
     });
+  // A biped's arm leaves the trunk as a foreleg does.
+  const arm = b.skeleton === 'biped' ? b.chain[1] : undefined;
+  if (arm)
+    out.push(
+      ...both(
+        'axilla',
+        body,
+        v3.add(arm.at, [0, -2 * arm.r, -arm.r]),
+        arm.r * 4,
+        'the arm leaving the trunk',
+      ),
+    );
   for (const w of b.wings) {
-    const root = w.arm[0];
+    const [root, tip] = [w.arm[0], w.arm[w.arm.length - 1]];
     if (root)
       out.push(...both('wing_root', body, root.at, root.r * 4, 'the wing leaving the shoulder'));
+    if (root && tip && w.folded)
+      out.push(...both('wing_tip', body, tip.at, root.r * 3, 'the folded primaries over the rump'));
   }
   b.fins.forEach((f, i) => {
     const root = f.nodes[0];
-    if (root) out.push(...both(`fin_${i}`, body, root.at, root.r * 1.5, 'the fin root'));
+    if (root) out.push(...both(`fin_${i}`, body, root.at, root.r * 2.8, 'the fin root'));
   });
   if (b.tail[0])
     out.push({

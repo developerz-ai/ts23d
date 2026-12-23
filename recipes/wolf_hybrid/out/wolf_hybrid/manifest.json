@@ -50,18 +50,18 @@
       "maps": {
         "albedo": {
           "size": 2048,
-          "bytes": 7826621
+          "bytes": 7827282
         },
         "normal": {
           "size": 1024,
-          "bytes": 2077220
+          "bytes": 2080439
         },
         "orm": {
           "size": 1024,
-          "bytes": 1624613
+          "bytes": 1624765
         }
       },
-      "bytes": 11528454,
+      "bytes": 11532486,
       "credit": "ts23d wolf_hybrid recipe (Z-Image concept, Pixal3D mesh, UniRig joints, Blender steps) — MIT — neural cache (blender final on mesh 3be220b6a801)"
     }
   ],

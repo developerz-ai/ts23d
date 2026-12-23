@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { existsSync } from 'node:fs';
 import { QA_BASELINE, type QaBaseline } from './qa-baseline.ts';
 import { applyQaBaseline, onlyKnown, type Seen } from './qa-ratchet.ts';
 
@@ -48,14 +47,14 @@ describe('onlyKnown', () => {
   });
 });
 
-describe('QA_BASELINE', () => {
-  it('lists only assets that exist, each entry with a reason', () => {
-    const out = new Bun.Glob('recipes/*/out/*/manifest.json');
-    const assets = new Set([...out.scanSync('.')].map((p) => p.split('/')[3]));
-    expect(existsSync('recipes')).toBe(true);
-    for (const [asset, entries] of Object.entries(QA_BASELINE)) {
-      expect(assets).toContain(asset);
-      for (const e of entries) expect(e.next.length).toBeGreaterThan(20);
-    }
-  });
+it('an asset named like something every object has is one nobody listed', () => {
+  for (const asset of ['constructor', 'toString', '__proto__']) {
+    expect(applyQaBaseline('x.ts', asset, [])).toEqual({ enforced: [], warned: [] });
+    expect(applyQaBaseline('x.ts', asset, [seen('globe')]).enforced).toHaveLength(1);
+    expect(onlyKnown(asset, [{ code: 'T3D_CONNECT_FAR', part: 'globe' }])).toBe(false);
+  }
+});
+
+it('the list is empty and stays so: fix the asset, never add a line', () => {
+  expect(QA_BASELINE).toEqual({});
 });

@@ -20,14 +20,14 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    129050,
-    33465,
-    4150
+    128360,
+    32953,
+    4106
   ],
   "drawCalls": [
     46,
     32,
-    27
+    29
   ],
   "pivots": [
     {
@@ -470,15 +470,15 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.1017,
-      "actual": 0.1017,
+      "target": 0.1019,
+      "actual": 0.1019,
       "eligible": "convex-edges",
-      "area": 1421.7611,
+      "area": 1224.6958,
       "by": {
         "hall_hall_masonry": {
           "target": 0.1,
           "actual": 0.1,
-          "area": 809.8008
+          "area": 612.5607
         },
         "hall_hall_plinth": {
           "target": 0.12,
@@ -493,7 +493,7 @@
         "tank_brinehound_hull": {
           "target": 0.05,
           "actual": 0.05,
-          "area": 20.4266
+          "area": 20.6014
         },
         "tank_brinehound_kit": {
           "target": 0.05,
@@ -581,12 +581,12 @@
       "target": 0.6991,
       "actual": 0.6991,
       "eligible": "fasteners | below-fasteners",
-      "area": 46.1481,
+      "area": 45.4506,
       "by": {
         "hall_hall_masonry": {
           "target": 0.7,
           "actual": 0.7,
-          "area": 45.9343
+          "area": 45.2368
         },
         "tank_brinehound_hull": {
           "target": 0.5,
@@ -596,15 +596,15 @@
       }
     },
     "moss": {
-      "target": 0.4431,
-      "actual": 0.4431,
+      "target": 0.4427,
+      "actual": 0.4427,
       "eligible": "ground-near & !down-facing ; ground-near & side-facing",
-      "area": 228.7705,
+      "area": 216.2155,
       "by": {
         "hall_hall_masonry": {
           "target": 0.45,
           "actual": 0.45,
-          "area": 147.7851
+          "area": 135.2301
         },
         "hall_hall_plinth": {
           "target": 0.4,
@@ -619,15 +619,15 @@
       }
     },
     "mud": {
-      "target": 0.3452,
-      "actual": 0.3452,
+      "target": 0.3484,
+      "actual": 0.3484,
       "eligible": "ground-near & !up-facing ; ground-near & side-facing ; ground-near",
-      "area": 192.746,
+      "area": 180.191,
       "by": {
         "hall_hall_masonry": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 154.4544
+          "area": 141.8994
         },
         "hall_hall_plinth": {
           "target": 0.5,
@@ -695,7 +695,7 @@
       "target": 0.3153,
       "actual": 0.3153,
       "eligible": "up-facing",
-      "area": 296.8757,
+      "area": 296.8858,
       "by": {
         "hall_hall_masonry": {
           "target": 0.35,
@@ -775,7 +775,7 @@
         "delver_0_delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5537
+          "area": 0.5588
         },
         "delver_1_delver": {
           "target": 0.3,
@@ -785,7 +785,7 @@
         "delver_1_delver_kit": {
           "target": 0.3,
           "actual": 0.3,
-          "area": 0.5538
+          "area": 0.5588
         }
       }
     },

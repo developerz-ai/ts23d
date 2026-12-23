@@ -17,7 +17,8 @@ import {
   type Vec3,
   weather,
 } from '@developerz.ai/ts23d';
-import { bungAt, caskMesh, crateMesh, only } from './props.ts';
+import { only } from './crate-far.ts';
+import { bungAt, caskMesh, crateMesh } from './props.ts';
 
 const PINE = hex('#b08a5a');
 const BLOCK = hex('#9a7a50');
@@ -246,7 +247,7 @@ export const finish_demo = defineAsset({
         resolution: [0, 0, 0],
         fasteners: [{ at: bungAt(CASK_H, CASK_RB), radius: 0.03 }],
         effects: {
-          // The stain needs the bung's vertices: LOD2 has no bung, so no stain there.
+          // The stain runs down the staves' rows of vertices: LOD2 has none under its bung, so no stain.
           ...(lod < 2
             ? {
                 rust: {

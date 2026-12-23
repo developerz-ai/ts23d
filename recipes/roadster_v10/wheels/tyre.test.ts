@@ -12,7 +12,7 @@ describe('tyre LOD0 tread', () => {
     ['rear', TYRE_R],
   ] as const)
     it(`${name}: a groove floor (7 mm deep) under each of the four grooves`, () => {
-      const m = tyre(0, t);
+      const m = tyre(0, t, t.width / 2);
       const R = tyreRadius(t);
       const hw = t.width / 2;
       for (const g of [-0.62, -0.24, 0.24, 0.62]) {

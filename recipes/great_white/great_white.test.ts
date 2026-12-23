@@ -190,12 +190,16 @@ describe('close-up detail', () => {
     }
   });
 
-  it('has a conical snout: from tip to eye the sides stay near a straight cone', () => {
+  it('has a conical snout: from tip to eye the sides stay near a straight cone, never inside it', () => {
     // As a dome it was 2.3 times as wide as the cone a fifth of the way back; rounding the tip
     // off a cone costs 1.63 there and next to nothing by the eye.
     const cone = widthAt(T_EYE);
-    for (const k of [0.2, 0.35, 0.5, 0.65, 0.8])
-      expect(widthAt(T_EYE * k) / (cone * k)).toBeLessThan(1.85 - 0.85 * k);
+    // Pinched, it would be a needle on a wide head: rounding only ever adds to the cone.
+    for (const k of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+      const wide = widthAt(T_EYE * k) / (cone * k);
+      expect(wide).toBeLessThan(1.85 - 0.85 * k);
+      expect(wide).toBeGreaterThan(1.5 - 0.5 * k);
+    }
   });
 
   it('shows the upper teeth below the lip with the mouth at rest', () => {

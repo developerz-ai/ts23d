@@ -38,7 +38,10 @@ interface Animation {
   readonly samplers: readonly { readonly input: number; readonly output: number }[];
   readonly channels: readonly {
     readonly sampler: number;
-    readonly target: { readonly node: number; readonly path: 'translation' | 'rotation' };
+    readonly target: {
+      readonly node: number;
+      readonly path: 'translation' | 'rotation' | 'weights';
+    };
   }[];
 }
 
@@ -204,8 +207,15 @@ it('a part whose morphs are keyed too turns about its own origin, not its pivot'
       },
     }),
   );
-  const { nodes } = posed(readGlb(toGlb(asset, { animations: true })), 'lift', 1);
+  const doc = readGlb(toGlb(asset, { animations: true }));
+  const { nodes } = posed(doc, 'lift', 1);
   for (const p of PROBES) near(carried(nodes, 'tip', p), lifted(asset, p, by, turn));
+  const film = (doc.json['animations'] as Animation[]).find((a) => a.name === 'lift');
+  const slider = nodes.findIndex((n) => n.name === 'slider');
+  const smiles = film?.channels.find((c) => c.target.path === 'weights');
+  expect(smiles?.target.node).toBe(slider);
+  const keys = film?.samplers[smiles?.sampler ?? -1];
+  expect([...readAccessor(doc, keys?.output ?? -1).data]).toEqual([0, 1]);
 });
 
 it('each LOD keys from its own parent, though the pivot rests at one place in both', () => {

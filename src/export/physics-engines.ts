@@ -10,7 +10,6 @@ import type { Mesh } from '../core/index.ts';
 import { type Collider, cappedHull, type Hull, pointsOf } from '../physics/index.ts';
 import { ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER, type Json } from './bin-writer.ts';
 import type { GltfDoc } from './hierarchy.ts';
-import type { PivotGeometry } from './physics-pivots.ts';
 
 export type EngineConvention = 'unreal' | 'godot';
 
@@ -47,31 +46,23 @@ export function writePositionsMesh(doc: GltfDoc, m: Mesh, name: string): number 
 }
 
 /**
- * The render mesh a collider belongs to: the one named like it (its pivot's own, or a part's that
- * asked for its shape), else that of the first part it was built from which kept its own node
- * (`keepParts`), else its pivot's first layer (`turret_paint_team` when all of the turret is
- * painted). Nodes from `end` on are colliders.
+ * The render mesh a collider belongs to: of those its parts were written into, the first in the
+ * tree. That is the pivot's own mesh, else its first layer's (`turret_paint_team` when all of the
+ * turret is painted), else a part's that kept its node. Undefined when none was written.
  */
 export function renderMeshOf(
   doc: GltfDoc,
-  g: Pick<PivotGeometry, 'label' | 'parts'>,
+  parts: readonly string[],
+  into: ReadonlyMap<string, string>,
   nodeOf: ReadonlyMap<string, number>,
-  pivot: number,
-  end: number,
-): string {
-  const meshOf = (id: number | undefined): string | undefined => {
-    const mesh = id !== undefined && id < end ? doc.nodes[id]?.['mesh'] : undefined;
-    return typeof mesh === 'number' ? String(doc.meshes[mesh]?.['name']) : undefined;
-  };
-  for (const name of [g.label, ...g.parts]) {
-    const own = meshOf(nodeOf.get(name));
-    if (own !== undefined) return own;
+): string | undefined {
+  let first = Infinity;
+  for (const part of parts) {
+    const id = nodeOf.get(into.get(part) ?? part) ?? Infinity;
+    if (id < first && doc.nodes[id]?.['mesh'] !== undefined) first = id;
   }
-  for (const id of (doc.nodes[pivot]?.['children'] as number[] | undefined) ?? []) {
-    const layer = meshOf(id);
-    if (layer !== undefined) return layer;
-  }
-  return g.label;
+  const mesh = doc.nodes[first]?.['mesh'];
+  return typeof mesh === 'number' ? String(doc.meshes[mesh]?.['name']) : undefined;
 }
 
 /** One convention node (child of the pivot), the `index`th of `target`; returns its node index. */

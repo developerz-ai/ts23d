@@ -14,6 +14,7 @@ import {
 import { skinWeights, weightBonesOf } from '../passes/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
 import { duplicateTriangles, stripCrossing, unitNormals, uvRange } from './attributes.ts';
+import { backs } from './backs.ts';
 import { cad } from './cad.ts';
 import { withCad } from './cad-fixtures.ts';
 import { chainCross } from './chain-cross.ts';
@@ -24,7 +25,7 @@ import { clipOffsets } from './clip-offsets.ts';
 import { connections } from './connections.ts';
 import { connectionsFar } from './connections-far.ts';
 import { deform } from './deform.ts';
-import { build, c, cabinet, cube, flip, swapped, wrist } from './finding-fixtures.ts';
+import { build, c, cabinet, cube, flip, swapped, thrown, wrist } from './finding-fixtures.ts';
 import { floatingParts } from './floating.ts';
 import { gait } from './gait.ts';
 import { gaps } from './gaps.ts';
@@ -53,6 +54,7 @@ import {
 } from './sanity.ts';
 import { skin } from './skin.ts';
 import { spinCentre } from './spin-centre.ts';
+import { strayVertices } from './stray.ts';
 import { swim } from './swim.ts';
 import { treads } from './treads.ts';
 import type { Finding, Gate } from './types.ts';
@@ -129,10 +131,8 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
     recipeChecks,
     () => build([['body', cube]], { checks: [() => [{ message: 'no', fix: 'yes' }]] }),
   ],
-  [
-    nonFinite,
-    () => swapped({ ...cube, positions: cube.positions.map((v, i) => (i === 4 ? Number.NaN : v)) }),
-  ],
+  [nonFinite, thrown(Number.NaN)],
+  [strayVertices, thrown(1e5)],
   [vertexColors, () => build([['body', { ...cube, colors: cube.colors.map(() => 1.4) }]])],
   [
     hiddenParts,
@@ -144,6 +144,7 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
   ],
   [normalsMatchWinding, () => build([['body', flip(cube)]])],
   [insideOut, () => swapped({ ...flip(cube), normals: cube.normals.map((v) => -v) })],
+  [backs, () => build([['body', flip(cube)]])],
   [duplicateTriangles, () => build([['body', merge([cube, cube])]])],
   [
     degenerateTriangles,
@@ -206,20 +207,6 @@ const FAILING: ReadonlyArray<readonly [Gate, () => CompiledAsset]> = [
           },
         }),
       ),
-  ],
-  [
-    clipOffsets,
-    () => {
-      const at: Vec3 = [0, 0, 2];
-      const track = { part: 'body', path: 'translation', times: [0], values: at } as const;
-      const keys = {
-        times: Float32Array.from(track.times),
-        values: Float32Array.from(track.values),
-      };
-      return build([['body', cube, { at }]], {
-        clips: [{ name: 'idle', seconds: 1, loop: true, tracks: [{ ...track, ...keys }] }],
-      });
-    },
   ],
   [deform, () => arm(150, smooth)],
   [gait, () => rig(walk(0.3))],
@@ -290,6 +277,18 @@ describe('finding codes', () => {
         ctx.part('body', merge([cube, box({ size: [1, 1, 1], at, color: c })]));
       },
     });
+    const at: Vec3 = [0, 0, 2];
+    const keys = {
+      path: 'translation' as const,
+      times: Float32Array.of(0),
+      values: Float32Array.from(at),
+    };
+    const clip = { name: 'idle', seconds: 1, loop: true };
+    const track = { part: 'body', ...keys } as const;
+    // Advice, not a gate: printed, and no build fails on it.
+    wellFormed(
+      clipOffsets([build([['body', cube, { at }]], { clips: [{ ...clip, tracks: [track] }] })]),
+    );
     wellFormed(connectionsFar([0, 1].map((lod) => compile(parting, { lod: lod as 0 | 1 }))));
   });
 });

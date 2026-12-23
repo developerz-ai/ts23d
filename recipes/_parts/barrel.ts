@@ -77,6 +77,8 @@ export const barrel = definePart({
       return merge(meshes);
     }
     const bilge = r * 1.2;
+    // Two facets to a stave near; far, each facet is one.
+    const staves = b.pick([seg / 2, seg, seg]);
     const n = b.pick([10, 6, 4]);
     const prof: Vec2[] = Array.from({ length: n + 1 }, (_, i): Vec2 => {
       const z = (i / n) * h;
@@ -94,9 +96,8 @@ export const barrel = definePart({
           strip: 'oak',
           caps: true,
         }),
-        // Two facets to a stave near; far, each facet is one.
-        b.pick([seg / 2, seg, seg]),
-        (2 * Math.PI * bilge) / 16,
+        staves,
+        (2 * Math.PI * bilge) / staves,
       ),
     ];
     const hoops = b.lod === 2 ? [0.1, 0.9] : [0.06, 0.2, 0.8, 0.94];

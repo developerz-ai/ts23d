@@ -13,7 +13,7 @@ import {
 import { bodyChain, measureWave } from '../../src/qa/chain-wave.ts';
 import { bluefin_tuna, CLIPS, PLAN } from './bluefin_tuna.ts';
 import { scaleLossAt } from './colour.ts';
-import { finletStrips, finlets, pectoralTip } from './fins.ts';
+import { finlets, pectoralTip } from './fins.ts';
 import { SKIN } from './material.ts';
 import { FL, plainPoint, topZ, xOf, Z0 } from './shape.ts';
 
@@ -171,16 +171,54 @@ describe('materials', () => {
   });
 });
 
+/** Water between two fins of a row, metres along the fish: the least at twenty heights both reach. */
+function open(ahead: Mesh, behind: Mesh): number {
+  const zs = [ahead, behind].map((m) => m.positions.filter((_, i) => i % 3 === 2));
+  const low = Math.max(...zs.map((z) => Math.min(...z)));
+  const high = Math.min(...zs.map((z) => Math.max(...z)));
+  /** Where the fin's outline crosses a height. */
+  const at = (m: Mesh, z: number): number[] => {
+    const p = (i: number, k: number): number => m.positions[(m.indices[i] ?? 0) * 3 + k] ?? 0;
+    return Array.from(m.indices).flatMap((_, i) => {
+      const j = i % 3 === 2 ? i - 2 : i + 1;
+      if (p(i, 2) < z === p(j, 2) < z) return [];
+      return [p(i, 0) + ((p(j, 0) - p(i, 0)) * (z - p(i, 2))) / (p(j, 2) - p(i, 2))];
+    });
+  };
+  let least = high > low ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+  for (let k = 0; k < 20; k++) {
+    const z = low + ((high - low) * (k + 0.5)) / 20;
+    least = Math.min(least, Math.min(...at(ahead, z)) - Math.max(...at(behind, z)));
+  }
+  return least;
+}
+
 describe('detail by LOD', () => {
-  it('has nine dorsal and eight anal finlets up close, none at LOD2', () => {
-    expect(finlets(0).length).toBe(17);
-    expect(finlets(2).length).toBe(0);
+  it('has nine dorsal and eight anal finlets on every LOD, each apart from the next', () => {
+    // Failure first: far away each row was one yellow plank.
+    for (const lod of [0, 1, 2] as const) {
+      const rows = finlets(lod).map((m) => ({ m, up: (m.positions[2] ?? 0) > Z0 }));
+      expect(rows.length).toBe(17);
+      for (const up of [true, false]) {
+        const row = rows.filter((r) => r.up === up);
+        expect(row.length).toBe(up ? 9 : 8);
+        for (let i = 1; i < row.length; i++) {
+          const [ahead, behind] = [row[i - 1]?.m, row[i]?.m];
+          expect(ahead && behind ? open(ahead, behind) : 0).toBeGreaterThan(0.02);
+        }
+      }
+    }
   });
-  it('keeps LOD2 to a few hundred triangles, finlets as one strip a side', () => {
+  it('sees a finlet drawn back into the next one, though both still start where they did', () => {
+    const [first, second] = finlets(1);
+    if (!first || !second) throw new Error('no finlets');
+    const front = Math.max(...first.positions.filter((_, i) => i % 3 === 0));
+    const positions = first.positions.map((v, i) => (i % 3 ? v : front - (front - v) * 3));
+    expect(open({ ...first, positions }, second)).toBeLessThan(0);
+  });
+  it('keeps LOD2 to a few hundred triangles', () => {
     const c = compile(bluefin_tuna, { lod: 2 });
     expect(c.parts.reduce((t, p) => t + (p.mesh ? triangleCount(p.mesh) : 0), 0)).toBeLessThan(800);
-    expect(finletStrips(2).length).toBe(2);
-    expect(finletStrips(0).length).toBe(0);
   });
 });
 

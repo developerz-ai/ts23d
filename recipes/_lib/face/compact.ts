@@ -12,17 +12,24 @@ export function compact(m: Mesh, indices: ArrayLike<number> = m.indices): Mesh {
     if ((to[v] ?? -1) < 0) to[v] = from.push(v) - 1;
     return to[v] ?? 0;
   });
+  const fill = <A extends Float32Array | Uint16Array>(out: A, a: A, width: number): A => {
+    for (let i = 0; i < out.length; i++)
+      out[i] = a[(from[Math.floor(i / width)] ?? 0) * width + (i % width)] ?? 0;
+    return out;
+  };
   const pick = (a: Float32Array, width: number): Float32Array =>
-    Float32Array.from(
-      { length: from.length * width },
-      (_, i) => a[(from[Math.floor(i / width)] ?? 0) * width + (i % width)] ?? 0,
-    );
+    fill(new Float32Array(from.length * width), a, width);
   return {
     ...m,
     positions: pick(m.positions, 3),
     normals: pick(m.normals, 3),
     uvs: pick(m.uvs, 2),
     colors: pick(m.colors, 3),
+    ...(m.joints ? { joints: fill(new Uint16Array(from.length * 4), m.joints, 4) } : {}),
+    ...(m.weights ? { weights: pick(m.weights, 4) } : {}),
+    ...(m.morphs
+      ? { morphs: m.morphs.map((d) => ({ ...d, positions: pick(d.positions, 3) })) }
+      : {}),
     indices: kept,
   };
 }

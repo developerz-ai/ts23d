@@ -14,6 +14,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { skullLandmarks, skullOf } from '../face/skull.ts';
 import type { BustRecipe } from './bust.ts';
+import { farRidge } from './draped.ts';
 import { farInk } from './face-forms.ts';
 
 /** Time a suite's `beforeAll` may take to build, ms: heads take seconds, and a busy machine triples
@@ -32,7 +33,7 @@ export function skullMarks(b: BustRecipe): ReturnType<typeof skullLandmarks> {
 }
 
 /** Front-most x of `m` on the line through (·, y, z) along x. */
-function front(m: Mesh, y: number, z: number): number {
+export function front(m: Mesh, y: number, z: number): number {
   const P = m.positions;
   const T = m.indices;
   let best = Number.NEGATIVE_INFINITY;
@@ -126,7 +127,12 @@ export function stretched(m: Mesh): number {
 export function inked(m: Mesh, b: BustRecipe, want: Vec3): [number, number, number[], number[][]] {
   const k = skullMarks(b);
   // (Marker colours: this only asks the ink where each shape lies.)
-  const ink = farInk(k, b.spec.H, { lips: [1, 0, 0], dark: [0, 0, 1], brows: [0, 1, 0] });
+  const ink = farInk(k, b.spec.H, {
+    lips: [1, 0, 0],
+    dark: [0, 0, 1],
+    brows: [0, 1, 0],
+    ...farRidge(b),
+  });
   let hit = 0;
   let all = 0;
   const ys: number[] = [];
@@ -229,9 +235,8 @@ export function expectDarkMouth(far: CompiledAsset, b: BustRecipe): void {
   expect(line / (cheek / Math.max(1, n))).toBeLessThan(0.75);
 }
 
-/** Skin round the far eyes that faces back into the head, m²: folded, torn lids. */
-function tornLids(m: Mesh, b: BustRecipe): number {
-  const e = b.eye.centre;
+/** Skin round the far eye at `e` that faces back into the head, m²: folded, torn lids. */
+function tornLids(m: Mesh, e: Vec3): number {
   const at = (i: number): Vec3 => [
     m.positions[i * 3] ?? 0,
     m.positions[i * 3 + 1] ?? 0,
@@ -259,7 +264,25 @@ function tornLids(m: Mesh, b: BustRecipe): number {
  *  8 cm² of the elf's and the goblin's skin stood folded inside out beside the eyes. */
 export function expectWholeLids(far: CompiledAsset, b: BustRecipe): void {
   const head = part(far, 'head');
-  expect(tornLids(head, b) * 1e4).toBeLessThan(1);
-  // (The same lids turned inside out are caught.)
-  expect(tornLids({ ...head, indices: head.indices.toReversed() }, b) * 1e4).toBeGreaterThan(8);
+  const [x, y, z] = b.eye.centre;
+  /** The head with the skin on one side turned inside out. */
+  const torn = (side: number): Mesh => {
+    const indices = head.indices.slice();
+    for (let t = 0; t < indices.length; t += 3) {
+      const [i = 0, j = 0, k = 0] = indices.subarray(t, t + 3);
+      if ((head.positions[i * 3 + 1] ?? 0) * side > 0) indices.set([i, k, j], t);
+    }
+    return { ...head, indices };
+  };
+  for (const side of [y, -y]) {
+    const [eye, other]: Vec3[] = [
+      [x, side, z],
+      [x, -side, z],
+    ];
+    if (!eye || !other) continue;
+    expect(tornLids(head, eye) * 1e4).toBeLessThan(1);
+    // (One eye's lids turned inside out are caught, at that eye.)
+    expect(tornLids(torn(side), eye) * 1e4).toBeGreaterThan(8);
+    expect(tornLids(torn(side), other) * 1e4).toBeLessThan(1);
+  }
 }

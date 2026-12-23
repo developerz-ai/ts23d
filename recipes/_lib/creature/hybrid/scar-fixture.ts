@@ -3,7 +3,8 @@
 import type { CompiledAsset, Vec3 } from '@developerz.ai/ts23d';
 import { strokeAt } from './noise.ts';
 import { each, Maps } from './paint.ts';
-import type { Cut } from './rest.ts';
+import type { Cut, RestBone } from './rest.ts';
+import type { Box } from './surface.ts';
 
 /** The maps of a finished asset's one textured body. */
 export function bodyMaps(asset: Pick<CompiledAsset, 'parts'>): Maps {
@@ -40,3 +41,29 @@ export function standsOff(maps: Maps, cut: Cut, where: (p: Vec3) => boolean): nu
     }),
   );
 }
+
+/** Of the places in a 1 m cube on the ground that a patch covers, how many there are and how many
+ *  lie outside its box: those would be left bare. */
+export function missed(where: (p: Vec3) => number, { lo, hi }: Box): { all: number; out: number } {
+  const n = { all: 0, out: 0 };
+  for (let i = 0; i <= 50; i++)
+    for (let j = 0; j <= 50; j++)
+      for (let k = 0; k <= 50; k++) {
+        const p: Vec3 = [i / 50 - 0.5, j / 50 - 0.5, k / 50];
+        if (!(where(p) > 0)) continue;
+        n.all++;
+        if (p.some((c, a) => c < (lo[a] ?? 0) || c > (hi[a] ?? 0))) n.out++;
+      }
+  return n;
+}
+
+/** The rest bones the patches are laid out by, on an animal 1 m tall. */
+export const standing = (name: string): RestBone => {
+  const heads: Record<string, Vec3> = {
+    hind_r_0: [-0.4, -0.1, 0.6],
+    fore_r_0: [0.1, -0.1, 0.6],
+    neck_0: [0.15, 0, 0.8],
+    head: [0.4, 0, 1],
+  };
+  return { head: heads[name] ?? [0, 0, 0], tail: [0, 0, 0] };
+};

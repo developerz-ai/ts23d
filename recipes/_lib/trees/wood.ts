@@ -21,15 +21,21 @@ export interface WoodDetail {
   readonly thinnest: number;
   /** A bend smaller than this is straightened, metres. */
   readonly bend: number;
-  /** Longest tube segment on a limb over 10 cm thick, metres (keeps the bark at scale). */
+  /** Longest tube segment, metres (keeps the bark at scale), on limbs of this radius and more: 0.1 m if not
+   *  given, since nobody sees the scale of a twig. */
   readonly longest: number;
+  readonly longFrom?: number;
   /** Sides of a tube by its radius. */
   readonly sides: (r: number) => number;
+  /** Leaves out the disc that closes a limb's root: it is inside the wood it grows from. */
+  readonly openRoots?: boolean;
 }
 
 export interface WoodStyle {
   readonly strip: StripId;
   readonly color: (p: Vec3, n: Vec3) => Vec3;
+  /** Sides of the bole the leader stands on. */
+  readonly bole: number;
   /** Subtracted from every position: the frame of the part the wood goes into. */
   readonly origin?: Vec3;
 }
@@ -65,7 +71,7 @@ function thin(run: readonly Station[], w: WoodDetail): Station[] {
       from &&
       b + 1 < run.length &&
       off(run, a, b + 1) <= w.bend &&
-      (from.r < 0.1 || length(sub(run[b + 1]?.p ?? from.p, from.p)) <= w.longest)
+      (from.r < (w.longFrom ?? 0.1) || length(sub(run[b + 1]?.p ?? from.p, from.p)) <= w.longest)
     )
       b++;
     const s = run[b];
@@ -90,8 +96,15 @@ function onto(line: readonly Station[], p: Vec3): Vec3 {
   return at;
 }
 
-/** Width of the leader's root to the bole it stands in: a six-sided bole is 0.87 across its flats. */
-const ROOTED = 0.7;
+/** Metres the leader reaches down into the bole it stands on: enough to close the fork when it sways. */
+const ROOTED = 0.15;
+
+/**
+ * Radius of the leader's root to the bole's, so that the corners of the one stay inside the flats of the
+ * other. Where every corner falls on a corner of the bole, the two can be as wide.
+ */
+const seated = (sides: number, bole: number): number =>
+  0.98 * (bole % sides === 0 ? 1 : dmath.cos(Math.PI / bole));
 
 /** An inscribed polygon is narrower than its circle: a coarse tube is widened to look as thick. */
 const fuller = (sides: number): number =>
@@ -104,7 +117,7 @@ export function limbWood(tree: Skeleton, after: number, w: WoodDetail, style: Wo
   /** The line each node's limb was drawn along: straightened limbs pass beside their own nodes. */
   const lines = new Map<number, readonly Station[]>();
   tree.limbs().forEach((run, k) => {
-    // The trunk's own run: only what grows on past the bole, rooted one node down inside it.
+    // The trunk's own run: only what grows on past the bole, rooted a hand's breadth down inside it.
     const ids = k === 0 ? run.slice(Math.max(0, after - 1)) : run;
     const first = tree.nodes[ids[1] ?? 0];
     if (ids.length < 2 || !first || first.r < w.thinnest) return;
@@ -114,7 +127,10 @@ export function limbWood(tree: Skeleton, after: number, w: WoodDetail, style: Wo
       // A collar where a limb leaves its parent, a point where it ends.
       const grow = i === ids.length - 1 ? 0 : i === 0 ? 1.35 : i === 1 ? 1.12 : 1;
       const r = (i === 0 ? first.r : n.r) * (k === 0 ? Math.min(0.96, grow) : grow);
-      const p = sub(n.p, origin);
+      const up = k === 0 && i === 0 ? sub(n.p, first.p) : null;
+      const p = up
+        ? sub(add(first.p, scale(up, Math.min(1, ROOTED / (length(up) || 1)))), origin)
+        : sub(n.p, origin);
       return { p: i === 0 ? onto(lines.get(id) ?? [], p) : p, r };
     });
     const kept = thin(stations, w);
@@ -123,13 +139,14 @@ export function limbWood(tree: Skeleton, after: number, w: WoodDetail, style: Wo
     out.push(
       barkTube({
         path: kept.map((s) => s.p),
-        // The leader starts inside the bole: widened there, its corners came out through the bark.
-        radii: kept.map((s, i) => s.r * (k === 0 && i === 0 ? ROOTED : fuller(sides))),
+        radii: kept.map((s, i) =>
+          k === 0 && i === 0 ? first.r * seated(sides, style.bole) : s.r * fuller(sides),
+        ),
         sides,
         strip: style.strip,
         color: style.color,
         turn: (k * 0.381966) % 1,
-        caps: 'start',
+        caps: w.openRoots ? 'none' : 'start',
       }),
     );
   });

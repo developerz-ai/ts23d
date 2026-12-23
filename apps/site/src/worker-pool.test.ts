@@ -50,6 +50,58 @@ const last = (workers: readonly FakeWorker[]): FakeWorker => {
   return w;
 };
 
+describe('a module that did not arrive', () => {
+  const lost = 'Failed to fetch dynamically imported module: https://x.test/oak.js';
+
+  test('is asked for once more, in a fresh worker, with the other jobs of the old one', async () => {
+    const { pool, workers } = onePool();
+    const [first, second] = [pool.ask(tiger), pool.ask(dragon)];
+    last(workers).reply({ id: first.id, ok: false, error: lost });
+    expect(workers.map((w) => w.terminated)).toEqual([true, false]);
+    expect(last(workers).sent.map((m) => m.id)).toEqual([first.id, second.id]);
+    last(workers).reply({ id: first.id, ok: true, answer: [] });
+    expect(await first.answer).toEqual([]);
+    expect(pool.busy).toBe(1);
+  });
+
+  test('is an error for every job of the worker when no other one can be started', async () => {
+    const workers: FakeWorker[] = [];
+    const pool = new WorkerPool(1, () => {
+      if (workers.length > 0) throw new Error('too many workers');
+      workers.push(new FakeWorker());
+      return last(workers);
+    });
+    const answers = [pool.ask(tiger).answer, pool.ask(dragon).answer];
+    last(workers).reply({ id: 1, ok: false, error: lost });
+    for (const answer of answers) await expect(answer).rejects.toBeInstanceOf(WorkerCrashError);
+    await expect(pool.ask(tiger).answer).rejects.toThrow('no compile worker left');
+  });
+
+  test('waits for the worker there is when no second one can be started', async () => {
+    const workers: FakeWorker[] = [];
+    const pool = new WorkerPool(2, () => {
+      if (workers.length > 0) throw new Error('too many workers');
+      workers.push(new FakeWorker());
+      return last(workers);
+    });
+    const answers = [pool.ask(tiger).answer, pool.ask(dragon).answer];
+    for (const id of [1, 2]) last(workers).reply({ id, ok: true, answer: `done ${id}` as never });
+    expect(await Promise.all(answers as Promise<unknown>[])).toEqual(['done 1', 'done 2']);
+  });
+
+  test('is an error when it does not arrive there either, and so is any other failure at once', async () => {
+    const { pool, workers } = onePool();
+    const gone = pool.ask(tiger);
+    for (const _ of [1, 2]) last(workers).reply({ id: gone.id, ok: false, error: lost });
+    await expect(gone.answer).rejects.toThrow('Failed to fetch dynamically imported module');
+    expect(workers.length).toBe(2);
+    const wrong = pool.ask(dragon);
+    last(workers).reply({ id: wrong.id, ok: false, error: 'T3D_RECIPE_INVALID' });
+    await expect(wrong.answer).rejects.toThrow('T3D_RECIPE_INVALID');
+    expect(workers.length).toBe(2);
+  });
+});
+
 describe('WorkerPool crash handling', () => {
   test('a worker error rejects the pending job with the recipe name and stops it being busy', async () => {
     const { pool, workers } = onePool();

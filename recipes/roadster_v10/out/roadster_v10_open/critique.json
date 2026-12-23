@@ -50,49 +50,49 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 153.7k / 28.3k / 4.48k triangles, 24 / 24 / 20 draws; LOD2 is three times the class band, with a stated reason.",
+      "reason": "QA PASS, 155k / 30.2k / 4.27k triangles, 24 / 24 / 20 draws; LOD2 is three times the class band, with a stated reason.",
       "fixes": [
         "drop the cabin and bay parts nobody can make out at LOD2"
       ]
     }
   },
   "renders": {
-    "hero.png": "382417c288d2abb4c7ad332a82f9f01596e2ab3fe20402c8a3aad7fcd2dd6c92",
-    "sheet.png": "cb566aa051d842ab73871548d8f2798153b7769eefcbd74d4993bc00096a30f5",
-    "raking.png": "c67b44ee29f687dafb347b79d3bd479e24cae88729a4455ceb1fbd3b6fc2e6fa",
-    "raking_detail.png": "fab316a9d6157b4e622573004056861403f36df3d8023097af75c2e45ea17ccd",
-    "lods.png": "f8152bc949d13c4850e3445c776a7159f72d644ad0ef4b9f6c53c093210acfa8",
+    "hero.png": "79574eef0d46950b53a43e35b58ff4e49a2f1b72b90dd5af72ed8566b685fdab",
+    "sheet.png": "ab0e896f9e07b0eb0371395abbd068329607dc62544cd22aa306b8e52af385ae",
+    "raking.png": "1ebb787804930218868174dd97b665f1e26d0f6997883a31350922005e218db5",
+    "raking_detail.png": "b5d37598a81e7d5c9f4a2becbcc6496716d15794fb6672d744611caf18f42df5",
+    "lods.png": "e871dc7e636638eea5ecf41bce23e421da7205934a2605d66b9448f09801ec22",
     "silhouette.png": "cc265074f9d918f4dac0f5265d7fcaf84ed76bfcdf795741c755459bdce913a5",
-    "value.png": "5534f0bcc965e8dbffb649fe12304ce81381acbef0e8257c11888ffabd527d96",
-    "detail.png": "517fb36cbbdf9967dc6ef12fecb018caa6460d39eb792e02e1c956854c9d5656"
+    "value.png": "c0c027bfa23c180eb9f2b7033430b9ebaa9818c7fb3bc5c46a709148868b8947",
+    "detail.png": "c8362c03b27f599b6bbdc9c943be16d73173077978ead98817b0db04fae9c6ae"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.99
+        "iou": 0.993
       },
       {
         "view": "side",
-        "iou": 0.917
+        "iou": 0.919
       },
       {
         "view": "3/4",
-        "iou": 0.985
+        "iou": 0.986
       }
     ],
     "focal": {
       "peakPart": "bay_ancillaries",
       "peak": [
-        511,
-        252
+        512,
+        251
       ],
       "focalShare": 0,
       "focalArea": 0,
       "top": [
         {
           "part": "bay_ancillaries",
-          "share": 0.175
+          "share": 0.177
         },
         {
           "part": "windscreen",
@@ -100,20 +100,20 @@
         },
         {
           "part": "cooling",
-          "share": 0.097
+          "share": 0.096
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.503,
-      "spread": 0.766,
+      "share": 0.51,
+      "spread": 0.762,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.143,
-      "straightShare": 0.625,
-      "taper": 0.525,
+      "straightShare": 0.624,
+      "taper": 0.526,
       "shape": "stable"
     }
   }

@@ -100,6 +100,9 @@ export function asBoard(
  */
 export function staved(m: Mesh, staves: number, wide: number): Mesh {
   const turn = 2 * Math.PI;
+  // The last stave stands beside the first: where both would be the same lane, it takes the next one.
+  const boardOf = (stave: number): number =>
+    stave === staves - 1 && stave % LANES === 0 ? stave + 1 : stave;
   const b = new MeshBuilder();
   const v3 = (a: Float32Array, v: number): Vec3 => [
     a[v * 3] ?? 0,
@@ -123,7 +126,7 @@ export function staved(m: Mesh, staves: number, wide: number): Mesh {
         color: v3(m.colors, v),
         uv: flat
           ? [m.uvs[v * 2] ?? 0, m.uvs[v * 2 + 1] ?? 0]
-          : boardUv(stave % staves, z[n] ?? 0, (place[n] ?? 0) - stave, wide),
+          : boardUv(boardOf(stave % staves), z[n] ?? 0, (place[n] ?? 0) - stave, wide),
       }),
     );
     b.tri(i, j, k);

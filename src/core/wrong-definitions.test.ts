@@ -42,6 +42,11 @@ describe('defineAsset refuses', () => {
     ['glow on a name', { glow: ['lamp'] }, /glow\[0\] is 'lamp', without a list of parts/],
     ['a glow colour as text', { glow: [{ parts: ['lamp'], color: '#ffd9a0' }] }, /hex\('#ffd9a0/],
     ['glow intensity', { glow: [{ parts: ['lamp'], intensity: 4 }] }, /did you mean 'strength'/],
+    [
+      'a gap that is open in words',
+      { gaps: [{ parts: ['lamp'], why: 'x', open: 'yes' }] },
+      /gaps\[0\]\.open is 'yes'/,
+    ],
     ['a gap without a why', { gaps: [{ parts: ['lamp'] }] }, /gaps\[0\] has no why/],
     ['coverage in percent', { lodCoverage: [50, 20, 5] }, /not three falling fractions/],
     ['coverage as text', { lodCoverage: ['0.5', '0.2', '0'] }, /not three falling fractions/],

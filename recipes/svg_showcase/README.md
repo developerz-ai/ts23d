@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ svg_showcase** in 3D](https://developerz-ai.github.io/ts23d/svg_showcase/)<br>17k / 6.17k / 1.29k triangles | [![svg_showcase beauty render](out/svg_showcase/hero.png)](out/svg_showcase/hero.png) | [![svg_showcase contact sheet](out/svg_showcase/sheet.png)](out/svg_showcase/sheet.png) |
+| [**▶ svg_showcase** in 3D](https://developerz-ai.github.io/ts23d/svg_showcase/)<br>17k / 6.17k / 1.44k triangles | [![svg_showcase beauty render](out/svg_showcase/hero.png)](out/svg_showcase/hero.png) | [![svg_showcase contact sheet](out/svg_showcase/sheet.png)](out/svg_showcase/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -42,11 +42,11 @@ dust on the shoulder, a chipped lip and grime at the foot; red enamel under clea
 lacquered walnut plinth with maple stringing, its front arris rubbed through.
 
 ## Parts the engine needs
-`plinth`, `drawings` (LOD0/1), `gear`, `amphora`, `car_body` (paint slot `enamel`), `car_wheels`. All
+`plinth`, `drawings` (LOD2: flat, without the words), `gear`, `amphora`, `car_body` (paint slot `enamel`), `car_wheels`. All
 static: a display piece, no motion or sockets.
 
 ## Open questions
 - At LOD2 the car is the side view extruded and narrowed above the belt: a hull cell the budget allows is
   thicker than the wood over the wheel arches, and opened the bonnet.
 
-Budget why: a showcase board of three drawn objects and their inlaid drawings, one of them a silhouette hull; ≈ 17k / 6.2k / 1.3k.
+Budget why: a showcase board of three drawn objects and their inlaid drawings, one of them a silhouette hull; ≈ 17k / 6.2k / 1.4k.

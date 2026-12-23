@@ -25,15 +25,18 @@ export interface FlatGround {
   readonly color: Vec3;
 }
 
-/** Metres past a fold that are not worth a cut; the strip's own padding takes them. */
+/** A corner this near a fold, metres, counts as on it and stays where it is: cut there, it would leave a
+ *  sliver. The strip's own padding takes what lies past. */
 const HAIR = 1e-3;
 
-/** The part of a convex polygon with `side`·(y − at) ≥ 0. */
+/** The part of a convex polygon with `side`·(y − at) ≥ 0. Whether a corner is on the fold is asked of the
+ *  corner alone, so two polygons that share a side cut it alike. */
 function cut(poly: readonly Vec2[], at: number, side: 1 | -1): Vec2[] {
   const out: Vec2[] = [];
   poly.forEach((a, i) => {
     const b = poly[(i + 1) % poly.length] ?? a;
-    const [da, db] = [side * (a[1] - at), side * (b[1] - at)];
+    const [da, db] = [a, b].map((p) => (Math.abs(p[1] - at) <= HAIR ? 0 : side * (p[1] - at)));
+    if (da === undefined || db === undefined) return;
     if (da >= 0) out.push(a);
     if ((da > 0 && db < 0) || (da < 0 && db > 0))
       out.push([a[0] + ((b[0] - a[0]) * da) / (da - db), at]);
@@ -54,12 +57,12 @@ export function flatGround(polys: readonly (readonly Vec2[])[], o: FlatGround): 
   const mb = new MeshBuilder();
   for (const poly of polys) {
     const ys = poly.map((p) => p[1]);
-    // An edge a hair past a fold stays with the band it ends: cut there, it would be a sliver.
-    const [low, high] = [Math.min(...ys) + HAIR, Math.max(...ys) - HAIR];
-    for (let n = Math.floor(low / o.band); n * o.band < high; n++) {
-      const [from, to] = [n * o.band, (n + 1) * o.band];
-      const above = from > low ? cut(poly, from, 1) : poly;
-      const piece = to < high ? cut(above, to, -1) : above;
+    // (A touch under the hair of `cut`: a band too many comes to nothing there, one too few is a gap.)
+    const [low, high] = [Math.min(...ys) + 0.999 * HAIR, Math.max(...ys) - 0.999 * HAIR];
+    const start = Math.floor(low / o.band);
+    // The first band whatever its height: a strip that lies within a hair of a fold is all of it there.
+    for (let n = start; n === start || n * o.band < high; n++) {
+      const piece = cut(cut(poly, n * o.band, 1), (n + 1) * o.band, -1);
       if (piece.length < 3 || area(piece) < 1e-9) continue;
       const ids = piece.map(([x, y]) => {
         const t = y / o.band - n;

@@ -102,7 +102,7 @@ export async function buildAll(args: Args, argv: readonly string[]): Promise<num
     args,
     argv,
     failed,
-    red.map((b) => ({ file: b.file, gate: b.m.qa.findings[0]?.gate })),
+    red.map((b) => ({ file: b.file, asset: b.m.name, gate: b.m.qa.findings[0]?.gate })),
   );
   return code;
 }

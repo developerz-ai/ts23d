@@ -1,8 +1,8 @@
 // Red-osier dogwood (Cornus sericea): a thicket of arching red stems from one root crown, side
 // shoots and leaves always in opposite pairs, each pair turned a quarter from the last. LOD0 sets
 // every leaf, creased, on its shoot; LOD1 trades each shoot's leaves for one leafy-twig card; LOD2 is
-// a vase of twenty twig cards over every fourth stem (three; two of the fruiting variant's eleven).
-// The fruiting variant carries flat heads of white berries.
+// a vase of twenty twig cards over every fourth stem (three). The fruiting variant carries flat heads of
+// white berries, and pays for them at LOD2 with two of the cards: eighteen, over two of its eleven stems.
 
 import {
   type BuildContext,
@@ -191,7 +191,7 @@ export function bush(ctx: BuildContext, p: BushParams): void {
         twig(c, at, mul(u, p.size[2] * 0.25), mul(dir, p.size[2] * 0.26), tint);
       }
     // Far off the bush is a vase: twigs stand round an inverted cone, narrow at the root crown and wide
-    // above, faces outward. (Laid on a sphere they made a hollow ball.)
+    // above. (Laid on a sphere they made a hollow ball.)
     else
       for (let k = 0; k < cards; k++) {
         const t = (k + 0.5) / cards;
@@ -199,14 +199,14 @@ export function bush(ctx: BuildContext, p: BushParams): void {
         const out: Vec3 = [dmath.cos(a), dmath.sin(a), 0];
         // The last quarter closes the top; the rest climb the cone, further out the higher they are.
         const top = Math.max(0, (t - RIM) / (1 - RIM));
-        const r = top > 0 ? 0.22 - 0.14 * top : 0.1 + 0.27 * (t / RIM);
+        const r = top > 0 ? 0.22 - 0.14 * top : 0.13 + 0.25 * (t / RIM);
         const lean = top > 0 ? 1.7 : 0.45;
         const v = unit([out[0] * lean, out[1] * lean, 1]);
-        // Turned and rolled at will: square to the cone, the cards lay on each other like the scales of
-        // an artichoke.
-        const spin = r2.range(-0.55, 0.55);
+        // Turned well off the cone, left and right in turn. A card square to it is edge-on wherever it
+        // makes the outline (a bare stem with specks), and lies on the next like an artichoke's scale.
+        const spin = (k % 2 === 0 ? 1 : -1) * r2.range(0.7, 1);
         const flat: Vec3 = add(mul([-out[1], out[0], 0], dmath.cos(spin)), out, dmath.sin(spin));
-        const roll = r2.range(-0.4, 0.4);
+        const roll = r2.range(-0.3, 0.3);
         const u = unit(add(flat, v, roll));
         const [w, h] = [p.size[0] * 0.44, p.size[2] * 0.56];
         const at: Vec3 = [
@@ -218,8 +218,12 @@ export function bush(ctx: BuildContext, p: BushParams): void {
         // A vertex colour ends at 1: the lightest twigs take the painted leaf as it is.
         const tint = mul(TWIG_TINT, Math.min(1, r2.range(0.92, 1.12) * (0.86 + 0.2 * t)));
         twig(c, add(at, rise, -h / 2), mul(u, w), mul(rise, h), tint);
-        // Leaves reach to about here: a head sits on them, not off in the air.
-        if (top === 0) perches.push({ at: add(add(at, rise, 0.2 * h), out, 0.03), out });
+        if (top === 0) {
+          // Where the twig's picture is all leaf: a head sits on them, 3 cm off the card's outer face.
+          const face = unit(cross(rise, u));
+          const off = mul(face, dot(face, out) < 0 ? -0.03 : 0.03);
+          perches.push({ at: add(add(add(at, u, 0.05 * w), rise, 0.1 * h), off), out });
+        }
       }
     return c.build();
   };

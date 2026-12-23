@@ -18,6 +18,9 @@ interface Job {
   readonly id: number;
   /** What the job compiles, for the error a crash rejects it with. */
   readonly label: string;
+  readonly msg: WorkerIn;
+  /** Whether it was given to a fresh worker already, for want of a module. */
+  again: boolean;
   resolve(r: Answer): void;
   reject(e: Error): void;
 }
@@ -43,6 +46,10 @@ export class WorkerCrashError extends Error {
     this.name = 'WorkerCrashError';
   }
 }
+
+/** How Chrome, Firefox and Safari say that a module did not arrive. A browser may remember that for as
+ * long as the worker lives, so asking the same worker again can be no use. */
+const NO_MODULE = /dynamically imported module|importing a module script failed/i;
 
 /** Crashes a slot survives by respawning; the next one leaves it dead. */
 const RESPAWNS = 1;
@@ -84,6 +91,7 @@ export class WorkerPool {
       const data: WorkerOut = e.data;
       const job = slot.jobs.get(data.id);
       if (!job) return;
+      if (!data.ok && !job.again && NO_MODULE.test(data.error)) return this.renew(slot, job);
       slot.jobs.delete(data.id);
       if (data.ok) job.resolve(data.answer);
       else job.reject(new Error(data.error));
@@ -95,20 +103,43 @@ export class WorkerPool {
     worker.addEventListener('messageerror', crashed);
   }
 
+  /** A fresh worker for the slot, with every job it held: `job` lacked a module, and gets one more try. */
+  private renew(slot: Slot, job: Job): void {
+    job.again = true;
+    slot.worker.terminate();
+    if (!this.respawn(slot)) this.fail(slot, 'no other worker could be started');
+    // (After a failure it holds none.)
+    for (const { msg } of slot.jobs.values()) slot.worker.postMessage(msg);
+  }
+
   /** Reject the slot's jobs by name, then respawn its worker once; after that the slot is dead. */
   private crash(slot: Slot, reason: string): void {
     slot.worker.terminate();
     slot.crashes += 1;
-    slot.dead = slot.crashes > RESPAWNS;
+    this.fail(slot, reason);
+    if (slot.crashes > RESPAWNS) slot.dead = true;
+    else this.respawn(slot);
+  }
+
+  private fail(slot: Slot, reason: string): void {
     const jobs = [...slot.jobs.values()];
     slot.jobs.clear();
     for (const job of jobs)
       job.reject(
         new WorkerCrashError(`compile worker crashed while compiling ${job.label}: ${reason}`),
       );
-    if (slot.dead) return;
-    slot.worker = this.spawn();
-    this.attach(slot);
+  }
+
+  /** A new worker for a slot whose own is gone; a slot that gets none is dead, and says so. */
+  private respawn(slot: Slot): boolean {
+    try {
+      slot.worker = this.spawn();
+      this.attach(slot);
+    } catch (e) {
+      console.warn('ts23d: no compile worker could be started', e);
+      slot.dead = true;
+    }
+    return !slot.dead;
   }
 
   /** The idlest live worker, spawning lazily up to `size`; null when every slot is dead. */
@@ -117,10 +148,15 @@ export class WorkerPool {
     const idle = live.find((s) => s.jobs.size === 0);
     if (idle) return idle;
     if (this.slots.length < this.size) {
-      const slot: Slot = { worker: this.spawn(), jobs: new Map(), crashes: 0, dead: false };
-      this.attach(slot);
-      this.slots.push(slot);
-      return slot;
+      try {
+        const slot: Slot = { worker: this.spawn(), jobs: new Map(), crashes: 0, dead: false };
+        this.attach(slot);
+        this.slots.push(slot);
+        return slot;
+      } catch (e) {
+        if (live.length === 0) throw e;
+        console.warn('ts23d: no further compile worker could be started', e);
+      }
     }
     return live.reduce<Slot | null>((a, b) => (a && a.jobs.size <= b.jobs.size ? a : b), null);
   }
@@ -134,8 +170,8 @@ export class WorkerPool {
       return { id, answer: Promise.reject(new WorkerCrashError(why)) };
     }
     const answer = new Promise<Answer>((resolve, reject) => {
-      slot.jobs.set(id, { id, label, resolve, reject });
       const msg: WorkerIn = { id, ...body };
+      slot.jobs.set(id, { id, label, msg, again: false, resolve, reject });
       slot.worker.postMessage(msg);
     });
     return { id, answer };
@@ -152,8 +188,7 @@ export class WorkerPool {
     const jobs = [...slot.jobs.values()];
     slot.jobs.clear();
     for (const job of jobs) job.reject(new CancelledError());
-    slot.worker = this.spawn();
-    this.attach(slot);
+    this.respawn(slot);
     return true;
   }
 

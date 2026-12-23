@@ -10,8 +10,17 @@ import {
   type Mesh,
   STRIPS,
   stripRect,
+  type Vec3,
 } from '@developerz.ai/ts23d';
-import { CAP, material_swatches, TILE, tileAt } from './material_swatches.ts';
+import {
+  CAP,
+  FAMILIES,
+  material_swatches,
+  PLATE,
+  PLATE_H,
+  TILE,
+  tileAt,
+} from './material_swatches.ts';
 
 const partsAt = (lod: Lod) =>
   new Map(compile(material_swatches, { lod }).parts.map((p) => [p.name, p.mesh]));
@@ -104,7 +113,36 @@ describe('the sample wall', () => {
     expect(wall.max[2]).toBeGreaterThan(8);
   });
 
-  it('keeps every plate and its family tab at every LOD: a wall must not lose its white lines', () => {
+  it("puts the family's tab on every plate at every LOD, in front of it and in its colour", () => {
+    /** Area of `m` in `color` that faces the room, and how far out it stands. */
+    const facing = (m: Mesh, color: Vec3): { readonly area: number; readonly x: number } => {
+      const at = (v: number, k: number): number => m.positions[v * 3 + k] ?? 0;
+      let [area, x] = [0, -1];
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const [a = 0, b = 0, c = 0] = m.indices.subarray(t, t + 3);
+        if ((m.normals[a * 3] ?? 0) < 0.9) continue;
+        if (color.some((v, k) => Math.abs((m.colors[a * 3 + k] ?? 0) - v) > 1e-6)) continue;
+        const [by, bz] = [at(b, 1) - at(a, 1), at(b, 2) - at(a, 2)];
+        const [cy, cz] = [at(c, 1) - at(a, 1), at(c, 2) - at(a, 2)];
+        area += (by * cz - cy * bz) / 2;
+        x = at(a, 0);
+      }
+      return { area, x };
+    };
+    for (const lod of [0, 1, 2] as const) {
+      const wall = partsAt(lod);
+      for (const { ids, tab } of FAMILIES)
+        for (const id of ids) {
+          const label = mesh(`label_${id}`, wall);
+          const seen = facing(label, tab);
+          // 9 cm of the plate's width, all its height.
+          expect(seen.area, `${id} at LOD${lod}`).toBeCloseTo(0.09 * PLATE_H, 5);
+          expect(seen.x - facing(label, PLATE).x, `${id} at LOD${lod}`).toBeGreaterThan(0.003);
+        }
+    }
+  });
+
+  it('keeps every plate at every LOD: a wall must not lose its white lines', () => {
     for (const lod of [1, 2] as const) {
       const far = partsAt(lod);
       for (const id of STRIPS) {

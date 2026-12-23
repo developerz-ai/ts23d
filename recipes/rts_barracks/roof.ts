@@ -18,6 +18,7 @@ import {
   place,
   prism,
   type Rng,
+  translate,
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
@@ -34,6 +35,7 @@ import {
   teamShade,
   tube,
 } from '../_lib/rts/style.ts';
+import { RIDGE_STRIP } from './blow.ts';
 import { type Crown, crown } from './crown.ts';
 import {
   COURSE,
@@ -46,14 +48,15 @@ import {
   TOWER,
   WALL_T,
 } from './plan.ts';
-import { coneSlates, isMended, MEAN_TONE, slateTones } from './slate-tone.ts';
+import { coneSlates, isMended, MEAN_TONE, mends, slateTones } from './slate-tone.ts';
 import { bareCourse, wearOdds, windPatches } from './slate-wear.ts';
+import { ashlar } from './stone.ts';
 
 export const PITCH = (26 * Math.PI) / 180;
 export const OVERHANG = 0.6;
-const SLOPE_W = (HALF_Y + OVERHANG) / dmath.cos(PITCH);
+/** A main slope from ridge to eaves, along the slates. */
+export const SLOPE_W = (HALF_Y + OVERHANG) / dmath.cos(PITCH);
 export const RIDGE = EAVES + HALF_Y * dmath.tan(PITCH);
-const STRIPS = 5;
 /** Sarking deck under the slates; slate courses (exposed length, slate size, thickness). */
 const DECK = 0.1;
 const SLATE = { exposed: 0.42, length: 0.68, width: 0.5, t: 0.035 } as const;
@@ -111,10 +114,11 @@ const deck = (
   v1: number,
   k: number,
   t = DECK,
+  omit: readonly 'right'[] = [],
 ): Mesh =>
   onPlane(
     pl,
-    box({ size: [u1 - u0, v1 - v0, t], at: [0, 0, 0], color: teamShade(k), strip: 'slate' }),
+    box({ size: [u1 - u0, v1 - v0, t], at: [0, 0, 0], color: teamShade(k), strip: 'slate', omit }),
     (u0 + u1) / 2,
     (v0 + v1) / 2,
     0,
@@ -139,9 +143,20 @@ function shadowEdges(m: Mesh): Mesh {
   return { ...m, colors };
 }
 
+/** The open stretch along the ridge at `v` metres down a slope, or null where the roof is whole. */
+export type Gap = (v: number) => Vec2 | null;
+
+/** Slates that let go together: bare from `from` to `to` down the slope at `u`, lying in a heap below. */
+export interface Slip {
+  readonly u: number;
+  readonly from: number;
+  readonly to: number;
+}
+
 interface SlateOptions {
-  /** u ranges with no deck and no slates (a shell hole). */
-  readonly holes?: readonly (readonly [number, number])[];
+  /** No deck and no slates here (the blow took them). */
+  readonly gap?: Gap | null;
+  readonly slips?: readonly Slip[];
   /** Fraction of slates gone (a raid stripped them). */
   readonly loss?: number;
   /** Where slates within 0.8 m of a hole's edge go: burnt black, no team paint left (LOD0). */
@@ -173,12 +188,15 @@ export const CHARRED_SLATE: Vec3 = [0.04, 0.037, 0.034];
  */
 function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
   const out: Mesh[] = [];
-  const holes = o.holes ?? [];
+  // All three are asked of one course: the gap's edge steps from course to course.
+  let holes: Vec2[] = [];
   const inHole = (u: number): boolean => holes.some(([a, b]) => u > a && u < b);
   const nearHole = (u0: number, u1: number): boolean =>
     holes.some(([a, b]) => (u1 > a - 0.15 && u0 < a + 0.25) || (u1 > b - 0.25 && u0 < b + 0.15));
   const burnt = (u0: number, u1: number): boolean =>
     holes.some(([a, b]) => (u1 > a - 0.8 && u0 < a) || (u1 > b && u0 < b + 0.8));
+  const slipped = (u: number, v: number): boolean =>
+    (o.slips ?? []).some((x) => v > x.from && v < x.to && Math.abs(u - x.u) < 0.42);
   const L = SLATE.length;
   const n = Math.ceil(pl.vl / SLATE.exposed);
   // A sound slate shows its face, butt edge and head (the head is what it rests on the course
@@ -192,20 +210,18 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
   const patches = windPatches(rng.fork('wind'), pl.ul, pl.vl);
   const colour = slateTones(rng.fork('tone'));
   let odd = 0;
-  // Present u runs (between holes) for the per-course strips.
-  const cuts = [0, ...holes.flat(), pl.ul];
-  const runs: [number, number][] = [];
-  for (let i = 0; i + 1 < cuts.length; i += 2) runs.push([cuts[i] ?? 0, cuts[i + 1] ?? 0]);
   for (let k = 0; k < n; k++) {
     const v1 = pl.vl - k * SLATE.exposed;
     const v0 = Math.max(0, v1 - L);
     const len = v1 - v0;
     const tl = dmath.asin(Math.min(0.2, (SLATE.t + 0.006) / Math.max(len, 0.2)));
     const w = SLATE.t / 2 - 0.003 + DECK;
+    const open = o.gap?.(v1 - SLATE.exposed / 2) ?? null;
+    holes = open ? [open] : [];
     if (lod === 1) {
       // A course's mean, and how far its slates drift from it.
       const kk = slateTone(rng, v1, pl.vl, k === 0) * MEAN_TONE * rng.range(0.92, 1.16);
-      for (const [a, b] of runs)
+      for (const [a, b] of runsOf(open, pl.ul))
         out.push(
           onPlane(
             pl,
@@ -224,13 +240,13 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
             k === n - 1 ? 0 : tl,
           ),
         );
-      // Two in five of the mended and mossy slates of LOD0, their faces alone, on the same spots.
+      // One in three of the mended and mossy slates of LOD0, their faces alone, on the same spots.
       for (let u0 = k % 2 === 0 ? 0 : -SLATE.width / 2; u0 < pl.ul; u0 += SLATE.width) {
         const [a, b] = [Math.max(0, u0), Math.min(pl.ul, u0 + SLATE.width)];
         const mid = (a + b) / 2;
         const own = colour(mid, v1, pl.vl, 0.85);
         if (b - a < 0.08 || inHole(mid) || nearHole(a, b) || !isMended(own)) continue;
-        if (odd++ % 5 > 1) continue;
+        if (odd++ % 3 > 0) continue;
         out.push(
           onPlane(
             pl,
@@ -267,6 +283,11 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
       // sarking; an old one, salt-bleached or lichened, is a whole slate slipped on its nail.
       const fate = rng.next() / wearOdds(patches, mid, v1 - SLATE.exposed / 2, pl.vl);
       const sound = !char && !broken;
+      if (sound && slipped(mid, v1 - SLATE.exposed / 2)) {
+        for (const m of bareCourse(b - a, SLATE.exposed))
+          out.push(onPlane(pl, m, mid, v1 - SLATE.exposed / 2, DECK));
+        continue;
+      }
       if (sound && k > 0 && fate < LOST) {
         // Gone: dark sarking and its batten show where it hung.
         for (const m of bareCourse(b - a, SLATE.exposed))
@@ -320,72 +341,142 @@ function slates(lod: Lod, pl: Plane, rng: Rng, o: SlateOptions = {}): Mesh[] {
       course.some((x) => x.firm && Math.abs(x[edge] - u) < 1e-6);
     for (const x of course) x.lay(firmAt('b', x.a), firmAt('a', x.b));
   }
+  if (lod === 0) for (const x of o.slips ?? []) out.push(...slid(pl, x, rng.fork(`slip_${x.u}`)));
   return out;
 }
 
-/** Roof slope (team) on side s (+1 = +Y), minus the `missing` strips (a shell hole). */
+/** What is left of a course either side of the gap. */
+const runsOf = (open: Vec2 | null, ul: number): Vec2[] =>
+  open
+    ? [
+        [0, open[0]],
+        [open[1], ul],
+      ]
+    : [[0, ul]];
+
+/** The slates of a slip where they came to rest: thrown over one another at its foot, or, where it ran to
+ *  the eaves, caught there with their tails out over the edge. */
+function slid(pl: Plane, x: Slip, rng: Rng): Mesh[] {
+  const eaves = x.to > pl.vl - 0.5;
+  return Array.from({ length: 5 }, (_, i) => {
+    const len = SLATE.length * rng.range(0.5, 1);
+    const slate = box({
+      size: [SLATE.width * rng.range(0.6, 0.95), len, SLATE.t],
+      at: [0, 0, -SLATE.t / 2],
+      color: teamShade(rng.range(0.5, 0.95)),
+      strip: 'slate',
+    });
+    const v = eaves ? pl.vl + 0.12 - len * rng.range(0.25, 0.5) : x.to + rng.range(0, 0.55);
+    // Its head is down on the course, its tail up on the ones that came down before it.
+    const tilt = 0.05 + 0.05 * i;
+    return onPlane(
+      pl,
+      place(shadowEdges(slate), { yaw: rng.range(-0.8, 0.8) }),
+      x.u + rng.range(-0.45, 0.45),
+      v,
+      DECK + SLATE.t * 1.15 + (len / 2) * dmath.sin(tilt),
+      tilt,
+    );
+  });
+}
+
+/**
+ * Heights (m down the slope) between which the deck's boards broke off alike: two courses, or far a half.
+ * Each band is cut by the gap at its middle, so one ends where the gap begins: the strip under the ridge
+ * stays whole.
+ */
+const deckBands = (lod: Lod, gap: Gap | null): number[] => {
+  if (lod === 2) return [0, ...(gap ? [RIDGE_STRIP] : []), SLOPE_W * 0.55, SLOPE_W];
+  if (!gap) return [0, SLOPE_W];
+  if (lod === 0) return Array.from({ length: 11 }, (_, i) => (SLOPE_W * i) / 10);
+  const rest = SLOPE_W - RIDGE_STRIP;
+  return [0, ...Array.from({ length: 5 }, (_, i) => RIDGE_STRIP + (rest * i) / 4)];
+};
+
+/** Roof slope (team) on side s (+1 = +Y), open where `gap` says. */
 export function roofSlopes(
   lod: Lod,
   s: 1 | -1,
-  missing: readonly number[],
+  gap: Gap | null,
   rng: Rng,
   /** Collects the burnt slates round a hole (not team-painted any more). */
   charred?: Mesh[],
   /** Collects (u, v) of the weathered slates (tests). */
   fates?: [number, number][],
+  slips: readonly Slip[] = [],
 ): Mesh | null {
   const ul = (HALF_X + OVERHANG) * 2;
   const pl = plane([-HALF_X - OVERHANG, 0, RIDGE], s, PITCH, ul, SLOPE_W);
-  const strip = ul / STRIPS;
-  const holes: [number, number][] = [];
-  for (let i = 0; i < STRIPS; i++)
-    if (missing.includes(i)) {
-      const last = holes[holes.length - 1];
-      if (last && Math.abs(last[1] - i * strip) < 1e-6) last[1] = (i + 1) * strip;
-      else holes.push([i * strip, (i + 1) * strip]);
-    }
-  const cuts = [0, ...holes.flat(), ul];
   const out: Mesh[] = [];
-  for (let i = 0; i + 1 < cuts.length; i += 2) {
-    const a = cuts[i] ?? 0;
-    const b = cuts[i + 1] ?? 0;
-    if (b - a < 1e-6) continue;
-    // LOD2: the deck alone, in two value bands (faded upper, darker lower).
-    if (lod === 2) {
+  const bands = deckBands(lod, gap);
+  // The ridge roll covers the first band's upper end, and the band above each other one's.
+  let above: readonly Vec2[] = [[0, ul]];
+  for (let i = 0; i + 1 < bands.length; i++) {
+    const [v0, v1] = [bands[i] ?? 0, bands[i + 1] ?? 0];
+    const runs = runsOf(gap?.((v0 + v1) / 2) ?? null, ul);
+    for (const [a, b] of runs) {
+      const buried = gap && lod > 0 && above.some(([c, d]) => c <= a && d >= b);
+      const omit = buried ? (['right'] as const) : [];
       out.push(
-        deck(pl, a, b, 0, SLOPE_W * 0.55, 0.95 * MEAN_TONE, FAR_DECK),
-        deck(pl, a, b, SLOPE_W * 0.55, SLOPE_W, 0.82 * MEAN_TONE, FAR_DECK),
+        lod === 2
+          ? // The deck alone, in two value bands (faded upper, darker lower).
+            deck(pl, a, b, v0, v1, (v1 < SLOPE_W ? 0.95 : 0.82) * MEAN_TONE, FAR_DECK, omit)
+          : deck(pl, a, b, v0, v1, 0.45, DECK, omit),
       );
-    } else out.push(deck(pl, a, b, 0, SLOPE_W, 0.45));
+    }
+    above = runs;
   }
+  if (lod === 2)
+    // Its mended places, each one patch: what the near roof's slates add up to.
+    for (const m of mends(rng.fork('tone'), ul, SLOPE_W)) {
+      const open = gap?.(m.v) ?? null;
+      if (open && m.u + m.r * 1.2 > open[0] && m.u - m.r * 1.2 < open[1]) continue;
+      out.push(
+        onPlane(
+          pl,
+          box({
+            size: [m.r * 2, m.r * 1.5, 0.02],
+            at: [0, 0, 0],
+            color: [m.color[0] * 0.8, m.color[1] * 0.8, m.color[2] * 0.8],
+            strip: 'slate',
+            omit: ['bottom', 'front', 'back', 'left', 'right'],
+          }),
+          m.u,
+          m.v,
+          FAR_DECK - 0.005,
+        ),
+      );
+    }
   out.push(
     ...slates(lod, pl, rng, {
-      holes,
+      gap,
+      slips,
       ...(charred ? { charred } : {}),
       ...(fates ? { fates } : {}),
     }),
   );
-  if (lod === 0 && holes.length)
-    // Two or three slates hang off the hole's top edge on their last nail.
-    for (const [a] of holes)
-      for (let i = 0; i < 3; i++) {
-        const v = 1.2 + i * 2.1;
-        out.push(
-          onPlane(
-            pl,
-            box({
-              size: [0.46, SLATE.length, SLATE.t],
-              at: [0, 0, -SLATE.t / 2],
-              color: teamShade(0.7),
-              strip: 'slate',
-            }),
-            a - 0.1,
-            v + 0.25,
-            -0.05,
-            -0.9 - i * 0.2,
-          ),
-        );
-      }
+  if (lod === 0 && gap)
+    // Two or three slates hang off the hole's edge on their last nail.
+    for (let i = 0; i < 3; i++) {
+      const v = 1.2 + i * 2.1;
+      const [a] = gap(v) ?? [];
+      if (a === undefined) continue;
+      out.push(
+        onPlane(
+          pl,
+          box({
+            size: [0.46, SLATE.length, SLATE.t],
+            at: [0, 0, -SLATE.t / 2],
+            color: teamShade(0.7),
+            strip: 'slate',
+          }),
+          a - 0.1,
+          v + 0.25,
+          -0.05,
+          -0.9 - i * 0.2,
+        ),
+      );
+    }
   return out.length ? merge(out) : null;
 }
 
@@ -396,18 +487,58 @@ export function ridgeRoll(lod: Lod): Mesh {
   return tube(lod, [-x, 0, z], [x, 0, z], 0.15, 0.15, teamShade(0.66));
 }
 
-/** Rafters under the roof, every 1.1 m; those under the hole snapped, with splintered ends. */
-export function rafters(lod: Lod, broken: readonly [number, number] = [0, 0]): Mesh | null {
+/** A torn timber end: long shards of raw wood, each a wedge running out to nothing (local: along +Y). */
+function splinters(rng: Rng): Mesh {
+  const raw: Vec3 = [WOOD[0] * 2, WOOD[1] * 1.9, WOOD[2] * 1.7];
+  return merge(
+    [-0.055, 0, 0.055].map((x) => {
+      const [l, z] = [rng.range(0.25, 0.7), rng.range(-0.19, -0.06)];
+      return translate(
+        prism({
+          profile: [
+            [-0.05, z - 0.05],
+            [l, z + rng.range(-0.05, 0.05)],
+            [-0.05, z + 0.055],
+          ],
+          plane: 'yz',
+          depth: 0.05,
+          color: raw,
+          strip: 'oak',
+        }),
+        [x, 0, 0],
+      );
+    }),
+  );
+}
+
+/**
+ * Rafters under the roof, every 1.1 m. On the −Y slope one that reaches the gap snapped a little way into
+ * it, at its own length, its end torn to splinters; every other one has let go of its boards and hangs
+ * down from the ridge.
+ */
+export function rafters(lod: Lod, gap: Gap | null, rng: Rng): Mesh | null {
   if (lod === 2) return null;
   const out: Mesh[] = [];
   const n = 9;
+  let hung = 0;
   for (let i = 0; i < n; i++) {
     const x = -HALF_X + 0.6 + (i * (HALF_X * 2 - 1.2)) / (n - 1);
     for (const s of [1, -1] as const) {
-      const snapped = s === -1 && x > broken[0] && x < broken[1];
-      const len = SLOPE_W * (snapped ? 0.45 + 0.08 * (i % 3) : 0.92);
+      let len = SLOPE_W * 0.92;
+      let pitch = PITCH;
+      let snapped = false;
+      if (s === -1 && gap)
+        for (let v = 0.5; v < len; v += 0.1) {
+          const open = gap(v);
+          if (!open || x + HALF_X + OVERHANG < open[0] || x + HALF_X + OVERHANG > open[1]) continue;
+          snapped = true;
+          const early = v < 1.5;
+          if (early && hung++ % 2 === 1) pitch += rng.range(0.45, 0.7);
+          len = v + (early ? rng.range(1.1, 2.6) : rng.range(0.2, 0.7));
+          break;
+        }
       // Rafter top on the underside plane, from the ridge down.
-      const pl = plane([x, 0, RIDGE], s, PITCH, 0, SLOPE_W);
+      const pl = plane([x, 0, RIDGE], s, pitch, 0, SLOPE_W);
       out.push(
         onPlane(
           pl,
@@ -417,22 +548,9 @@ export function rafters(lod: Lod, broken: readonly [number, number] = [0, 0]): M
           0,
         ),
       );
+      // (From a stream of their own: the next rafter breaks at the same place on every LOD.)
       if (snapped && lod === 0)
-        // Splinters: thin shards standing out of the broken end.
-        for (const [dy, dz, h] of [
-          [-0.05, -0.04, 0.32],
-          [0.04, -0.15, 0.22],
-        ] as const)
-          out.push(
-            onPlane(
-              pl,
-              box({ size: [0.05, h, 0.06], at: [dy, 0, dz], color: SOOT }),
-              0,
-              len + 0.1 + h / 2 - 0.04,
-              0,
-              0.25,
-            ),
-          );
+        out.push(onPlane(pl, splinters(rng.fork(`splinters_${i}`)), 0, len + 0.1, 0));
     }
   }
   out.push(box({ size: [HALF_X * 2, 0.24, 0.3], at: [0, 0, RIDGE - 0.3], color: WOOD }));
@@ -655,19 +773,23 @@ export function tower(
     // (The last joint is in the shadow of the eaves.)
     for (let z = 1.5; z < top - (cap ? 0.7 : 0.2); z += 0.5)
       courses.push([r, z - 0.03], [r - 0.025, z], [r, z + 0.02]);
-  const head: Vec2[] = cap
-    ? [
-        [r, top],
-        [r + 0.15, height - 0.35],
-        [r + 0.15, height],
-        // No top disc: the cone's own base closes the drum.
-      ]
-    : [
-        [r, height],
-        [r - 0.45, height],
-        [r - 0.45, height - 0.45],
-        [0.001, height - 0.45],
-      ];
+  const head: Vec2[] =
+    cap && lod === 2
+      ? // Far, the cone sits on the bare drum: the collar under its eaves is in the dark.
+        [[r, height]]
+      : cap
+        ? [
+            [r, top],
+            [r + 0.15, height - 0.35],
+            [r + 0.15, height],
+            // No top disc: the cone's own base closes the drum.
+          ]
+        : [
+            [r, height],
+            [r - 0.45, height],
+            [r - 0.45, height - 0.45],
+            [0.001, height - 0.45],
+          ];
   // It stands on the ground: no underside. LOD2: the plinth ring as one taper.
   const profile: Vec2[] =
     lod === 2
@@ -679,7 +801,8 @@ export function tower(
           ...courses,
           ...head,
         ];
-  const ring = lathe({ profile, segments: segs, at, color: BONE, strip: 'concrete' });
+  const turned = lathe({ profile, segments: segs, at, color: BONE, strip: 'concrete' });
+  const ring = lod === 0 ? ashlar(turned, at, r, segs, rng.fork('ashlar')) : turned;
   const detail = cap && lod < 2 ? drumDetail(lod, at, s, height) : [];
   const drum = merge([ring, ...detail, ...(cap ? [] : crown(lod, at, r, height, crowned, rng))]);
   if (!cap) return { drum, cap: null, beacon: null };
@@ -795,7 +918,6 @@ export function porch(lod: Lod): Mesh {
       size: [0.36, PORCH.post * 2 + 0.2, 0.22],
       at: [fx, 0, PORCH.eave - 0.22],
       color: TIMBER,
-      omit: lod === 2 ? ['top'] : [],
     }),
   );
   if (lod < 2)
@@ -843,7 +965,7 @@ export function gate(lod: Lod): { leaves: Mesh; surround: Mesh | null } {
       at: [x, (s * GATE_HALF) / 2, PLINTH],
       color: DOOR,
       // Far: it stands in the wall on the plinth, so its foot and head are never seen.
-      omit: lod === 2 ? ['top', 'bottom'] : [],
+      omit: lod === 2 ? ['bottom'] : [],
     }),
   );
   if (lod === 0)

@@ -116,13 +116,13 @@ export function buildImportDemo(ctx: BuildContext, mode: 'sheet' | 'own'): void 
   // The scan's cropped hair repainted as a hair mass, on the matte strip (./hair.ts).
   if (mode === 'sheet') {
     const painted = paintHair(lod === 2 ? farHead(head) : head, ctx.rng.fork('hair'));
-    const split = splitHair(lod === 2 ? inkedHead(painted) : ao(painted));
+    const split = lod === 2 ? splitHair(inkedHead(painted), 0) : splitHair(ao(painted));
     const skin = onSkin(split.skin);
     const hairs =
       lod < 2
         ? lashes(skin, [eye, { ...eye, centre: [eye.centre[0], -eye.centre[1], eye.centre[2]] }], {
             color: [0.018, 0.012, 0.009],
-            count: ctx.pick([22, 0, 0]),
+            count: ctx.pick([33, 0, 0]),
             steps: ctx.pick([18, 8, 0]),
           })
         : undefined;

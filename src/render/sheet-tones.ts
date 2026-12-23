@@ -148,6 +148,8 @@ const PREVIEW = { ...DEFAULT_SHEET, size: 512 } as const;
 /** The hero's sheet, which cutout cards are cut from in every picture. */
 const HERO = { ...DEFAULT_SHEET, size: 2048 } as const;
 const preview = liveSheet(PREVIEW);
+/** Painted when a cutout card is first drawn from the preview of every material. */
+const hero = liveSheet(HERO);
 
 /**
  * The default trim sheet at the contact sheet's resolution: 512² (8 px strip rows) paints in
@@ -160,4 +162,4 @@ const preview = liveSheet(PREVIEW);
 export const previewSheet = (assets?: CompiledAsset | readonly CompiledAsset[]): PaintedSheet =>
   assets
     ? cutFrom(sheetFor(assets, PREVIEW), () => sheetFor(assets, HERO))
-    : preview.current().sheet;
+    : cutFrom(preview.current().sheet, () => hero.current().sheet);

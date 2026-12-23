@@ -12,9 +12,10 @@ import {
   type ExportWarning,
   exportGlb,
   exportLodGlb,
+  needsLod0,
   soundFiles,
 } from '../export/index.ts';
-import { codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
+import { clipOffsets, codeOf, type Finding, runLodQa, runQa } from '../qa/index.ts';
 import type { Args } from './args.ts';
 import { compileOnce } from './compile-cache.ts';
 import { drawLooks, type Look } from './looks.ts';
@@ -33,11 +34,27 @@ export function qaOf(asset: Asset, lods: readonly CompiledAsset[]): Finding[] {
   ];
 }
 
-/** What the exporter noticed, once each: advice for the engine at hand, never a failed build. */
-function printWarnings(asset: string, warnings: readonly ExportWarning[]): void {
+/** What QA cannot prove and what the exporter noticed, once each: advice, never a failed build. */
+function printWarnings(
+  asset: string,
+  warnings: readonly Pick<ExportWarning, 'code' | 'message' | 'fix'>[],
+): void {
   for (const [message, w] of new Map(warnings.map((x) => [x.message, x])))
     console.error(`! ${asset}  ${w.code}: ${message}\n  fix: ${w.fix}`);
 }
+
+/**
+ * The LODs a file's clips are read by: a key gives one weight per morph target of the whole chain, in
+ * the order the LODs first name them, and any of them may name one that no other has. So a build of
+ * some LODs compiles the others too when a clip gives several weights and does not say whose they
+ * are (`Track.targets`); they are not written, drawn or checked.
+ */
+const chainOf = (asset: Asset, lods: readonly CompiledAsset[]): readonly CompiledAsset[] =>
+  lods.some(needsLod0)
+    ? ([0, 1, 2] as const).map(
+        (lod) => lods.find((l) => l.lod === lod) ?? compileOnce(asset, { lod }),
+      )
+    : lods;
 
 /** Work another process may be doing for this build already; undefined: it could not, do it here. */
 export interface Ahead {
@@ -87,6 +104,7 @@ export async function startBuild(
   };
   const glbOptions = {
     animations: args.animations,
+    ...(args.animations && args.cmd === 'build' ? { lods: chainOf(asset, lods) } : {}),
     ...(bound ? { sheet: bound.binding } : {}),
     ...(args.physics ? { physics: true } : {}),
     ...(args.profile ? { profile: args.profile } : {}),
@@ -107,7 +125,7 @@ export async function startBuild(
   const packed =
     args.cmd === 'build' && args.lodFiles !== 'split' ? exportLodGlb(lods, glbOptions) : undefined;
   const single = packed && add(`${asset.name}.glb`, packed.glb);
-  printWarnings(asset.name, [...warnings, ...(packed?.warnings ?? [])]);
+  printWarnings(asset.name, [...clipOffsets(lods), ...warnings, ...(packed?.warnings ?? [])]);
   const phys = packed?.physics;
   if (phys) {
     const [cx, cy, cz] = phys.mass.centerOfMass;

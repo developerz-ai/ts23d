@@ -44,7 +44,7 @@ function over(m: Mesh, x: number, y: number): number {
 }
 
 describe('canopy', () => {
-  it('is one closed surface to a wood, inside its triangles', () => {
+  it('is one continuous surface to a wood, inside its triangles', () => {
     // Two halves, the meadow between them.
     expect(pieceSizes(wood)).toHaveLength(2);
     expect(wood.indices.length / 3).toBeLessThanOrEqual(600);
@@ -79,9 +79,144 @@ describe('canopy', () => {
     expect(covered / all).toBeGreaterThan(0.97);
   });
 
+  it('spends its triangles, on a tile full of wood and on one with a copse', () => {
+    // It looks for its lattice from a coarse one, found by the wood's area: too coarse, and most of the
+    // triangles were left over.
+    for (const reach of [250, 700, 2000]) {
+      const m = canopy({
+        grid,
+        ground: () => 0,
+        forest: (x, y) => (dmath.hypot(x, y) < reach ? 1 : 0),
+        triangles: 600,
+        tall: [14, 42],
+        color: [0.1, 0.2, 0.1],
+        rng: createRng(5),
+      });
+      expect(m.indices.length / 3).toBeLessThanOrEqual(600);
+      expect(m.indices.length / 3).toBeGreaterThan(500);
+    }
+  });
+
+  it('leaves a river in sight that is narrower than its lattice', () => {
+    // Failure first: both banks were wood, so the canopy closed over 14 m of water between two nodes.
+    const bend = (x: number, y: number): number => Math.abs(y - 60 * dmath.sin(x / 150)) - 7;
+    const o = {
+      grid,
+      ground: () => 0,
+      forest: (x: number, y: number): number => (dmath.hypot(x, y) < 700 ? 1 : 0),
+      triangles: 600,
+      tall: [14, 42],
+      color: [0.1, 0.2, 0.1],
+    } as const;
+    const covered = (m: Mesh): number => {
+      let n = 0;
+      for (let x = -600; x <= 600; x += 10)
+        if (over(m, x, 60 * dmath.sin(x / 150)) > -Infinity) n++;
+      return n / 121;
+    };
+    expect(covered(canopy({ ...o, rng: createRng(5) }))).toBeGreaterThan(0.9);
+    const open = canopy({ ...o, banks: bend, rng: createRng(5) });
+    expect(covered(open)).toBe(0);
+    // It is still a wood on either side.
+    let wooded = 0;
+    for (let x = -400; x <= 400; x += 40)
+      for (const y of [-250, 250]) if (over(open, x, y) > 0) wooded++;
+    expect(wooded / 42).toBeGreaterThan(0.95);
+  });
+
+  it('leaves it in sight on a tile so large that its triangles are half a kilometre long', () => {
+    // Failure first: each side was looked at in six places, and a river of 14 m ran between them.
+    const r = 5000;
+    const banks = (x: number, y: number): number => Math.abs(y - 0.3 * x) / 1.044 - 7;
+    const m = canopy({
+      grid: { ...grid, rect: [-r, -r, r, r] },
+      ground: () => 0,
+      forest: () => 1,
+      banks,
+      triangles: 600,
+      tall: [14, 42],
+      color: [0.1, 0.2, 0.1],
+      rng: createRng(5),
+    });
+    let covered = 0;
+    for (let x = -r + 5; x < r; x += 10) if (over(m, x, 0.3 * x) > -Infinity) covered++;
+    expect(covered).toBe(0);
+    expect(m.indices.length / 3).toBeGreaterThan(300);
+  });
+
+  it('finds the one dry island of a drowned wood, however coarse it starts', () => {
+    // By the area of the wood the search began at a pitch of a kilometre, and no node stood on it.
+    const m = canopy({
+      grid: { ...grid, rect: [-5000, -5000, 5000, 5000] },
+      ground: () => 0,
+      forest: () => 1,
+      banks: (x, y) => 110 - dmath.hypot(x, y + 4850),
+      triangles: 600,
+      tall: [14, 24],
+      color: [0.1, 0.2, 0.1],
+      rng: createRng(5),
+    });
+    const n = m.indices.length / 3;
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(600);
+  }, 60_000);
+
+  it('is nothing at all for no triangles', () => {
+    // Failure first: it looked for a lattice coarse enough for ever.
+    for (const triangles of [0, -1]) {
+      const m = canopy({
+        grid,
+        ground: () => 0,
+        forest: () => 1,
+        triangles,
+        tall: [14, 42],
+        color: [0.1, 0.2, 0.1],
+        rng: createRng(5),
+      });
+      expect(m.indices.length).toBe(0);
+    }
+  });
+
+  it('has its skirt in the ground all along, under a gully between two feet too', () => {
+    // Failure first: only the ends were buried, 4 m deep, and over a gully 30 m deep the wall hung in the air.
+    const gully = (x: number, y: number): number =>
+      -30 * Math.max(0, 1 - Math.abs(x + 0.4 * y - 30) / 12);
+    const m = canopy({
+      grid,
+      ground: gully,
+      forest: (x, y) => (dmath.hypot(x, y) < 700 ? 1 : 0),
+      triangles: 400,
+      tall: [14, 42],
+      color: [0.1, 0.2, 0.1],
+      rng: createRng(5),
+    });
+    const at = (v: number, c: number): number => m.positions[v * 3 + c] ?? 0;
+    const sides = new Map<string, [number, number]>();
+    const key = (v: number): string => [0, 1, 2].map((c) => Math.round(at(v, c) * 1e3)).join();
+    for (let t = 0; t < m.indices.length; t += 3)
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [m.indices[t + k] ?? 0, m.indices[t + ((k + 1) % 3)] ?? 0];
+        const id = [key(a), key(b)].sort().join('|');
+        if (sides.has(id)) sides.delete(id);
+        else sides.set(id, [a, b]);
+      }
+    let crossed = 0;
+    for (const [a, b] of sides.values()) {
+      for (let i = 0; i <= 40; i++) {
+        const [x, y, z] = [0, 1, 2].map((c) => at(a, c) + ((at(b, c) - at(a, c)) * i) / 40);
+        const g = gully(x ?? 0, y ?? 0);
+        if (g < -20) crossed++;
+        expect(z ?? 0).toBeLessThan(g);
+      }
+    }
+    expect(crossed).toBeGreaterThan(5);
+  });
+
   it('is bumpy: its crowns stand at uneven heights over level ground', () => {
     const tall: number[] = [];
     for (let x = 160; x <= 400; x += 30) tall.push(over(wood, x, 150));
+    // (A hole is no low crown: it would pass for a drop without end.)
+    for (const h of tall) expect(Number.isFinite(h)).toBe(true);
     expect(Math.max(...tall) - Math.min(...tall)).toBeGreaterThan(8);
   });
 });

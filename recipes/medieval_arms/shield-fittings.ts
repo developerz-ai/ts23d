@@ -63,7 +63,7 @@ function boss(rng: Rng, lod: Lod): Mesh {
     );
   };
   // Seen from behind there is a hand's room in it: the inside is a second skin 2 mm in.
-  const within = ([[4, 6, 8, 9, 10, 12], [5, 9, 12], []] as const)[lod];
+  const within = ([[4, 6, 8, 9, 10, 12], [4, 8, 12], []] as const)[lod];
   const skins = [skin(0, keep, 1), ...(lod === 2 ? [] : [skin(0.002, within, -1)])];
   const iron = tinted(merge(skins), ([x, y, z]) => {
     const r = dmath.hypot(y, z);

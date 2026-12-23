@@ -20,6 +20,13 @@ const TRUNK_Y = 0.42;
 /** Pivot pin + its bracket for one side (static). */
 function pivot(lod: Lod, at: Vec3, y: number, drop: number): Mesh {
   const segs = lod === 0 ? 12 : 6;
+  if (lod === 2)
+    return bx(
+      [at[0] - 0.03, y - 0.022, at[2] - drop],
+      [at[0] + 0.03, y + 0.022, at[2] + 0.02],
+      C.ironDark,
+      'steel_painted',
+    );
   return merge([
     rod([at[0], y - 0.03, at[2]], [at[0], y + 0.03, at[2]], 0.018, C.natural, 'chrome', segs),
     bx(
@@ -49,7 +56,8 @@ export interface HingeMeshes {
 }
 
 export function hingeParts(S: Surface, lod: Lod, h: Hinges): HingeMeshes {
-  const segs = lod === 0 ? 10 : 6;
+  const segs = [10, 6, 3][lod] ?? 3;
+  const bends = lod === 2 ? 1 : 3;
   const br: Mesh[] = [];
   const hood: Mesh[] = [];
   const trunk: Mesh[] = [];
@@ -70,7 +78,7 @@ export function hingeParts(S: Surface, lod: Lod, h: Hinges): HingeMeshes {
         C.ironDark,
         'steel_painted',
         segs,
-        3,
+        bends,
       ),
     );
     // The pivot's cheek plates run down onto the firewall's top edge (x 0.42–0.44, z 0.8).
@@ -86,7 +94,7 @@ export function hingeParts(S: Surface, lod: Lod, h: Hinges): HingeMeshes {
         C.ironDark,
         'steel_painted',
         segs,
-        3,
+        bends,
       ),
     );
     br.push(pivot(lod, tp, s * TRUNK_Y, 0.06));

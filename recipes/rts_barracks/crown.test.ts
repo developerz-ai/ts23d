@@ -47,10 +47,10 @@ describe('crown', () => {
     });
     expect(widestJoint(square)).toBeGreaterThan(0.05);
   });
-  it('a course being laid is cut to the ring: joints a finger wide', () => {
+  it('a course being laid is cut to the ring: no daylight through its joints', () => {
     const stones = crown(0, [0, 0, 0], R, 1, 'laying', createRng(2));
     expect(stones.length).toBeGreaterThan(8);
-    expect(widestJoint(stones)).toBeLessThan(0.03);
+    expect(widestJoint(stones)).toBeLessThan(0.002);
   });
   it('a broken top loses corners, not whole blocks: no top stone is a plain box', () => {
     const m = merge(crown(0, [0, 0, 0], R, 3, 'broken', createRng(2)));

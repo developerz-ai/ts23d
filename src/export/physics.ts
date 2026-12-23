@@ -19,7 +19,7 @@ import {
 } from '../physics/index.ts';
 import type { Json } from './bin-writer.ts';
 import { attach, type GltfDoc } from './hierarchy.ts';
-import { colliderPieces } from './physics-compound.ts';
+import { type ColliderPiece, colliderPieces } from './physics-compound.ts';
 import {
   type EngineConvention,
   hullMesh,
@@ -28,7 +28,8 @@ import {
   writePositionsMesh,
 } from './physics-engines.ts';
 import { fitHitboxes, type Hitbox, writeHitboxes } from './physics-hitbox.ts';
-import { BODY, pivotGeometry } from './physics-pivots.ts';
+import { type PivotGeometry, pivotGeometry } from './physics-pivots.ts';
+import type { Written } from './written-as.ts';
 
 export const RIGID_BODIES = 'KHR_physics_rigid_bodies';
 export const IMPLICIT_SHAPES = 'KHR_implicit_shapes';
@@ -87,14 +88,23 @@ function placement(c: Collider): Json {
   return {};
 }
 
-/** Writes colliders + body into `doc` (LOD0 tree rooted at `root`); call before sealing the bin. */
+/** The written LOD0 tree the colliders hang on. */
+export interface PhysicsTree {
+  /** Its nodes are `root` up to, not including, `end`. */
+  readonly root: number;
+  readonly end: number;
+  readonly joints: ReadonlyMap<string, number>;
+  readonly written: Written;
+  /** Every part kept its own mesh: an Unreal hull covers one, not all that move together. */
+  readonly keepParts: boolean;
+}
+
+/** Writes colliders + body into `doc`, on the LOD0 tree; call before sealing the bin. */
 export function writePhysics(
   doc: GltfDoc,
   asset: CompiledAsset,
-  root: number,
-  end: number,
+  { root, end, joints, written, keepParts }: PhysicsTree,
   o: PhysicsOptions = {},
-  joints: ReadonlyMap<string, number> = new Map(),
 ): { used: string[]; extensions: Json; report: PhysicsReport } {
   checkPhysics(asset);
   const body = bodyKindOf(asset);
@@ -108,13 +118,22 @@ export function writePhysics(
   const matIndex = new Map<string, number>();
   const colliders: ColliderReport[] = [];
   const ucx = new Map<string, number>();
-  for (const g of pivotGeometry(asset)) {
-    const parent = g.pivot === BODY ? root : nodeOf.get(g.pivot);
+  // Unreal counts per render mesh: two colliders of one pivot may share it.
+  const hull = (parent: number, target: string, { mesh, fit }: ColliderPiece): void => {
+    const index = ucx.get(target) ?? 0;
+    ucx.set(target, index + 1);
+    attach(doc, parent, writeConventionNode(doc, 'unreal', target, index, fit.collider, mesh));
+  };
+  const cut = (g: PivotGeometry): ColliderPiece[] =>
+    colliderPieces(g, body === 'static', o.maxHullVertices ?? HULL_MAX_VERTICES);
+  for (const g of pivotGeometry(asset, written.own)) {
+    const parent = g.pivot === null ? root : nodeOf.get(g.pivot);
     if (parent === undefined) continue;
-    const pieces = colliderPieces(g, body === 'static', o.maxHullVertices ?? HULL_MAX_VERTICES);
-    const unreal = o.conventions?.includes('unreal')
-      ? renderMeshOf(doc, g, nodeOf, parent, end)
-      : g.label;
+    const pieces = cut(g);
+    const unreal = o.conventions?.includes('unreal') ?? false;
+    const apart = unreal && keepParts && g.parts.length > 1;
+    const target =
+      (unreal ? renderMeshOf(doc, g.parts, written.into, nodeOf) : undefined) ?? g.label;
     pieces.forEach(({ mesh, fit }, k) => {
       const c = fit.collider;
       const suffix = pieces.length > 1 ? `_${k}` : '';
@@ -144,14 +163,19 @@ export function writePhysics(
       });
       attach(doc, parent, doc.nodes.length - 1);
       for (const engine of o.conventions ?? []) {
-        // Unreal counts per render mesh: two colliders of one pivot may share it.
-        const target = engine === 'unreal' ? unreal : g.label;
-        const index = engine === 'unreal' ? (ucx.get(target) ?? 0) : k;
-        if (engine === 'unreal') ucx.set(target, index + 1);
-        attach(doc, parent, writeConventionNode(doc, engine, target, index, c, mesh));
+        if (engine === 'godot')
+          attach(doc, parent, writeConventionNode(doc, engine, g.label, k, c, mesh));
+        else if (!apart) hull(parent, target, { mesh, fit });
       }
       colliders.push({ node: name, shape: c.kind, ratio: r6(fit.ratio), strip });
     });
+    if (apart)
+      g.parts.forEach((part, i) => {
+        const mesh = g.pieces[i] ?? g.mesh;
+        const one = { ...g, label: part, parts: [part], mesh, pieces: [mesh] };
+        for (const piece of cut(one))
+          hull(parent, renderMeshOf(doc, [part], written.into, nodeOf) ?? part, piece);
+      });
   }
   const hitboxes = joints.size ? fitHitboxes(asset) : [];
   writeHitboxes(doc, hitboxes, joints, shapes, RIGID_BODIES);

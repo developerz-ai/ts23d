@@ -1,6 +1,6 @@
 // What colour a slate is (LOD0). A roof is laid from batches and mended for years: the faction's red
-// drifts from batch to batch and slate to slate, a few slates were replaced with whatever there was, and
-// moss creeps up from the eaves. Mended and mossy slates are bare: they keep their colour in every livery.
+// drifts from batch to batch and slate to slate, a few places were mended with whatever there was, a patch
+// from one load at a time, and moss creeps up from the eaves. Mended and mossy slates are bare: they keep their colour in every livery.
 
 import {
   dmath,
@@ -17,8 +17,42 @@ import { hash } from '../_lib/surface/noise.ts';
 /** Old brown clay, a dark quarry slate, sun-bleached grey, lichen. */
 const MENDED: readonly Vec3[] = [hex('#80604a'), hex('#4d4742'), hex('#85786a'), hex('#8b8562')];
 const MOSS: readonly Vec3[] = [hex('#5f6438'), hex('#747145')];
-/** One slate in this many is a replaced one. */
-const ODD = 0.055;
+/** A roofer mends a place, not a slate: one such place in most squares of this size (m) … */
+const PLOT = 3.4;
+const MENDS = 0.58;
+
+/** … about a middle, where he changed most of the slates within `r`, all from one load. */
+export interface Mend {
+  readonly u: number;
+  readonly v: number;
+  readonly r: number;
+  readonly color: Vec3;
+}
+
+/** The mended place in plot (i, j) of a slope, or null; drawn from its number, so every LOD agrees. */
+function mendIn(i: number, j: number, seed: number, vl: number): Mend | null {
+  const draw = (n: number): number => hash(i * 7 + 3, j * 5 + 1, seed + 20 + n);
+  if (draw(0) > MENDS) return null;
+  return {
+    u: (i + 0.2 + 0.6 * draw(1)) * PLOT,
+    v: (j + 0.2 + 0.6 * draw(2)) * PLOT,
+    // A porch's or a cone's short slope is not mended by half.
+    r: Math.min(0.58 + 0.6 * draw(3) * draw(3), 0.2 * vl),
+    color: MENDED[Math.floor(draw(4) * MENDED.length)] ?? TEAM,
+  };
+}
+
+/** The mended places of a slope `ul` × `vl`, for a roof too far off to have slates. */
+export function mends(rng: Rng, ul: number, vl: number): Mend[] {
+  const seed = rng.fork('own').int(1, 1e6);
+  const out: Mend[] = [];
+  for (let i = 0; i * PLOT < ul; i++)
+    for (let j = 0; j * PLOT < vl; j++) {
+      const m = mendIn(i, j, seed, vl);
+      if (m && m.u + m.r < ul && m.v + m.r < vl) out.push(m);
+    }
+  return out;
+}
 
 /** Mean of a slope's red over the plain team red: what the far roof, too small for slates, wears. */
 export const MEAN_TONE = 0.84;
@@ -44,7 +78,10 @@ export function slateTones(rng: Rng): SlateTone {
     // Moss likes the last metre before the gutter, where it stays wet.
     const wet = 1 - (vl - v) / 1.1 + 0.9 * damp([u, v, 4]);
     if (wet > 0.75 && odd < 0.45) return pick(MOSS, each);
-    if (odd > 1 - ODD) return pick(MENDED, 0.9 * each);
+    const m = mendIn(Math.floor(u / PLOT), Math.floor(v / PLOT), seed, vl);
+    // Wider along the course than up the slope: a ladder is moved sideways.
+    if (m && dmath.hypot((u - m.u) / 1.25, v - m.v) < m.r * (0.75 + 0.4 * odd))
+      return [m.color[0] * each, m.color[1] * each, m.color[2] * each];
     return teamShade(Math.min(1, k * each * (0.98 + 0.42 * batch([u, v, 0]))));
   };
 }
@@ -75,7 +112,8 @@ export function coneSlates(
     );
     const z = ps.reduce((s, p) => s + p[2], 0) / 3;
     const [x, y] = [0, 1].map((k) => ps.reduce((s, p) => s + (p[k] ?? 0), 0)) as [number, number];
-    const seg = Math.floor(((dmath.atan2(y, x) / (2 * Math.PI) + 1) % 1) * segs);
+    // A lathe's first corner stands at −90°.
+    const seg = Math.floor(((dmath.atan2(y, x) / (2 * Math.PI) + 1.25) % 1) * segs);
     const course = Math.max(0, rings.filter((r) => r < z).length - 1);
     const key = course * segs + seg;
     const own = seen.get(key) ?? tone(seg * 0.4, slope - z, slope, 0.94);

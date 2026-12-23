@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>96.6k / 21.5k / 6.29k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
+| [**▶ city_block** in 3D](https://developerz-ai.github.io/ts23d/city_block/)<br>96.4k / 21.7k / 6.29k triangles | [![city_block beauty render](out/city_block/hero.png)](out/city_block/hero.png) | [![city_block contact sheet](out/city_block/sheet.png)](out/city_block/sheet.png) |
 <!-- /t3d:preview -->
 
 One small, attributable block of real city: the West Village between West 10th Street, Bleecker,
@@ -84,9 +84,9 @@ rear walls (and LOD1) use the same bonds painted over 2.7 m bands (`city_brick_f
 band (every face at LOD2, side and rear walls at LOD1) has vertex rows only at its foot and top,
 so it takes the wall's mean wear rather than the black of its grime and soot bands: far, each
 building keeps its brick, brownstone or stucco colour (tested).
-Budget 100k / 24k / 8k (scene band 500k / 120k / 15k): LOD0 ≈ 96.6k, LOD1 ≈ 21.5k (street faces in 2.7 m bands, other faces one
+Budget 100k / 24k / 8k (scene band 500k / 120k / 15k): LOD0 has it all, LOD1 (street faces in 2.7 m bands, other faces one
 band with window rows as bands, decal windows, no stoops or fire escapes),
-LOD2 ≈ 6.3k (massing, window rows as bands on every open face, trees as eight leaf cards on a
+LOD2 (massing, window rows as bands on every open face, trees as eight leaf cards on a
 three-sided trunk). The hero is a
 fixed street view down West 10th Street (`hero.eye`/`target`, ~75 m from the corner), so the
 facades' sill streaks and cornice soot, the storefronts, kerbs and lane paint fill the frame.

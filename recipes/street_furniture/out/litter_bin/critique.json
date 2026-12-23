@@ -51,21 +51,21 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA clean, 4,010 / 1,363 / 186, two draws for the cutout drum; 1,694 triangles are letters.",
+      "reason": "QA clean, 4,106 / 1,363 / 186, two draws for the cutout drum; 1,694 triangles are letters.",
       "fixes": [
         "drop letter curve segments by one step"
       ]
     }
   },
   "renders": {
-    "hero.png": "8cfc912ba55a9dd5389bee6c3f846c09aef77f5ba0401137a7d3bc61a36015a2",
-    "sheet.png": "a30b95ad011e459d0fc5bef9e23cc369ee275df1c1e02c0d8417da0cb67b611b",
-    "raking.png": "40042c958c2bb962dd92e3c42cbb657f79f7dba455fad74b0db6af929f34dbea",
-    "raking_detail.png": "ffb10bfabb4ab83e8ff75b82fc8be8ad82094900067227438b6ecd633dde2b4d",
-    "lods.png": "bffb1be9526eb11e4c91c4697a2a8ad267a26f91db61565f1aa7f9cd0bf3e7bb",
+    "hero.png": "75644d90858b661ce6c6c13126131249b517fccc7c1a1f8728aa9bc05fbeff41",
+    "sheet.png": "87cd8fab60eaed55e29387483eb8be5f75f4da4cd8321be68f64d96ab81b4222",
+    "raking.png": "8c4da2b6d47fc196769e921d34d89cec82d629b39dd63c79187b7755822432bf",
+    "raking_detail.png": "4017debb486a3623701a1df8c394bdeb7f03800d515911621bc7ed51955861a5",
+    "lods.png": "709b0dc51ea312b4e93eefa7319f8ce17433bf96105a06ae26a7178e4ec07185",
     "silhouette.png": "e7ef630b12d20376cf8140410fa3e55e02129000871a1f1fe64333c9294d23bf",
-    "value.png": "dbc0bf0c8e3731087d020ec9da1a09e5e39ec4f6b2f8595c2683990a2b495944",
-    "detail.png": "72e003265be4c26155ace9e873e25e6a971e9633bb3ce570e62824ec15fa186d"
+    "value.png": "7becc3a95f978939ffe0fe9af8bc0b10cab59ffdaf18845073789c8914b7ea13",
+    "detail.png": "622cc17c6fc64456c252ab52fee625eb743ae2a3de1617b16ad06d6b0aef4096"
   },
   "metrics": {
     "silhouette": [
@@ -79,7 +79,7 @@
       },
       {
         "view": "3/4",
-        "iou": 0.971
+        "iou": 0.972
       }
     ],
     "focal": {
@@ -93,28 +93,28 @@
       "top": [
         {
           "part": "drum",
-          "share": 0.85
+          "share": 0.833
         },
         {
           "part": "frame",
-          "share": 0.1
+          "share": 0.109
         },
         {
           "part": "lettering",
-          "share": 0.05
+          "share": 0.057
         }
       ],
       "declared": []
     },
     "rest": {
       "share": 0.819,
-      "spread": 0.572,
+      "spread": 0.574,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.223,
-      "straightShare": 0.836,
-      "taper": -0.162,
+      "straightShare": 0.838,
+      "taper": -0.16,
       "shape": "stable"
     }
   }

@@ -22,7 +22,7 @@ import {
 } from '@developerz.ai/ts23d';
 import { restrip, type StripRule, weatherer } from '../_lib/finish/finish.ts';
 import { shingleSide } from './shingles.ts';
-import { STAVE_BAND, STAVES_MAT } from './staves.ts';
+import { STAVE_BAND, STAVE_T, STAVES_MAT, type Tub, tubFloor, tubInside } from './staves.ts';
 import { roofWear, type Shade, shade, tankWear, trestleWear } from './wear.ts';
 
 const FT = 0.3048;
@@ -30,6 +30,13 @@ const TANK_R = (22 * FT) / 2; // 3.353
 const TANK_H = 14 * FT; // 4.267
 const FLOOR_Z = 14 * FT; // superstructure height
 const TANK_TOP = FLOOR_Z + TANK_H;
+/** Timber behind each square metre, metres, for the weight (README, Specs). The housing round the pipe:
+ *  two skins of 1 in boards with air between. The roof: two 1 in boards and the shingles on the slopes
+ *  (7.5 cm), one board of soffit under them, the mean of the two. */
+const HOUSING_T = 0.05;
+const ROOF_T = 0.05;
+/** Sheet iron of the spout and its outlet (estimate: 1/8 in). */
+const SPOUT_T = 0.003;
 const CORE_R = (10 * FT) / 2;
 const POST_R = 2.75; // post circle (estimate: posts sit under the tank, inside its rim)
 const POST_W = 0.3;
@@ -493,15 +500,23 @@ export const water_tower = defineAsset({
       staveRing(CORE_R, 0, 14 * FT, coreN, timber, lod === 2 ? 'plain' : 'wood'),
     ];
     core.push(
-      lathe({
-        profile: [
-          [0, 14 * FT - 0.01],
-          [CORE_R, 14 * FT - 0.01],
-          [CORE_R, 14 * FT],
-        ],
-        segments: coreN,
-        color: timberDark,
-      }),
+      lod === 2
+        ? planar({
+            points: Array.from({ length: coreN }, (_, k): Vec3 => {
+              const a = (k / coreN) * Math.PI * 2;
+              return [dmath.cos(a) * CORE_R, dmath.sin(a) * CORE_R, 14 * FT];
+            }),
+            color: timberDark,
+          })
+        : lathe({
+            profile: [
+              [0, 14 * FT - 0.01],
+              [CORE_R, 14 * FT - 0.01],
+              [CORE_R, 14 * FT],
+            ],
+            segments: coreN,
+            color: timberDark,
+          }),
     ); // lid
     if (lod < 2) {
       const da = Math.PI; // door faces −X, away from the track
@@ -513,7 +528,7 @@ export const water_tower = defineAsset({
           core.push(bx(dx - 0.08, dx - 0.06, 0.05, 0.38, z, z + 0.05, steel, 'iron')); // strap hinges
       }
     }
-    part('core', merge(core), drips);
+    part('core', merge(core), drips, { shell: HOUSING_T });
     const battens: Mesh[] = [];
     if (lod === 0)
       for (let k = 0; k < coreN; k++) {
@@ -538,10 +553,22 @@ export const water_tower = defineAsset({
       outletZ: PIVOT[2],
       bleach: ctx.pick([0.2, 0.2, 0]),
     });
+    const tub: Tub = {
+      r: TANK_R,
+      z0: FLOOR_Z,
+      z1: TANK_TOP,
+      staves: nStaves,
+      color: stave,
+    };
     part(
       'tank',
-      staveTub(ctx.rng.fork('staves'), nStaves, ctx.pick([6, 2, 1]), lod === 2),
+      merge([
+        staveTub(ctx.rng.fork('staves'), nStaves, ctx.pick([6, 2, 1]), lod === 2),
+        // Far, the roof hides the inside: the floor alone, and the wall's thickness by number.
+        lod === 2 ? tubFloor(tub) : tubInside(tub),
+      ]),
       wetTank,
+      lod === 2 ? { shell: STAVE_T } : undefined,
     );
     if (lod === 2) {
       // Far: three hoops as flat iron bands on the stave polygon, so the tub stays hooped.
@@ -711,6 +738,7 @@ export const water_tower = defineAsset({
       'roof',
       merge(roofM),
       roofWear(ctx.rng.fork('roof-wear'), { eaveZ, apexZ: apex[2], sun: [-0.6, 0.8] }),
+      { shell: ROOF_T },
     );
 
     // ---- outlet + hinge on the track side; the spout swings on it.
@@ -735,7 +763,7 @@ export const water_tower = defineAsset({
           color: steel,
         }),
       ); // flange
-    part('outlet', merge(outlet));
+    part('outlet', merge(outlet), undefined, { shell: SPOUT_T });
 
     ctx.group('spout', {
       at: PIVOT,
@@ -803,7 +831,7 @@ export const water_tower = defineAsset({
           }),
         );
     }
-    part('spout_body', merge(sp), undefined, { parent: 'spout' });
+    part('spout_body', merge(sp), undefined, { parent: 'spout', shell: SPOUT_T });
     ctx.socket('water_fill', {
       kind: 'interact',
       parent: 'spout',

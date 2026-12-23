@@ -29,7 +29,8 @@ interface Codes {
   readonly symbols: Uint16Array;
 }
 
-function codesOf(lengths: Uint8Array): Codes {
+/** `lone`: a single code of one bit may stand alone, as it does among literals and distances. */
+function codesOf(lengths: Uint8Array, lone = true): Codes {
   const count = new Uint16Array(16);
   for (const l of lengths) if (l > 0) count[l] = (count[l] ?? 0) + 1;
   const start = new Uint16Array(17);
@@ -42,6 +43,9 @@ function codesOf(lengths: Uint8Array): Codes {
     start[l + 1] = (start[l] ?? 0) + n;
     code = (code + n) << 1;
   }
+  const used = start[16] ?? 0;
+  if (used > 0 && code < 1 << 16 && !(lone && used === 1 && count[1] === 1))
+    bad('fewer codes than its bits allow');
   const symbols = new Uint16Array(lengths.length);
   const fast = new Uint16Array(1 << FAST);
   const next = start.slice();
@@ -64,7 +68,7 @@ const FIXED = [
   codesOf(
     Uint8Array.from({ length: 288 }, (_, i) => (i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)),
   ),
-  codesOf(new Uint8Array(30).fill(5)),
+  codesOf(new Uint8Array(32).fill(5)),
 ] as const;
 
 /** The bytes a zlib stream holds. Throws on a damaged or cut-short one, as `inflateSync` does. */
@@ -72,6 +76,7 @@ export function inflate(data: Uint8Array): Uint8Array<ArrayBuffer> {
   if (
     data.length < 6 ||
     ((data[0] ?? 0) & 15) !== 8 ||
+    (data[0] ?? 0) >> 4 > 7 ||
     (((data[0] ?? 0) << 8) | (data[1] ?? 0)) % 31
   )
     bad('not a zlib stream');
@@ -126,10 +131,11 @@ export function inflate(data: Uint8Array): Uint8Array<ArrayBuffer> {
   const dynamic = (): readonly [Codes, Codes] => {
     const literals = bits(5) + 257;
     const distances = bits(5) + 1;
+    if (literals > 286 || distances > 30) bad('more codes than there are symbols');
     const listed = bits(4) + 4;
     const own = new Uint8Array(19);
     for (let i = 0; i < listed; i++) own[ORDER[i] ?? 0] = bits(3);
-    const codes = codesOf(own);
+    const codes = codesOf(own, false);
     const lengths = new Uint8Array(literals + distances);
     for (let i = 0; i < lengths.length; ) {
       const s = symbol(codes);

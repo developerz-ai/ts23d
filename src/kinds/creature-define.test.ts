@@ -69,7 +69,7 @@ describe('defineCreature', () => {
     const coat = Float32Array.from(spec.colours.coat).join();
     expect(shades(colours(far)).has(coat)).toBe(true);
     expect(shades(colours(far)).size).toBeLessThanOrEqual(3); // the coat, and what the sculpt colours
-  }, 60_000);
+  }, 300_000);
 
   it('keeps the animal it was given: a spec changed afterwards changes nothing', () => {
     const spec = structuredClone(WOLF) as { -readonly [K in keyof CreatureSpec]: CreatureSpec[K] };

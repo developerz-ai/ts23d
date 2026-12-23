@@ -21,10 +21,20 @@ const COPIED = /^(CLAUDE\.md|\.claude\/)/;
 /** A sentence that says the thing does not exist may name it. */
 const ABSENT = /\bplanned\b|\bnot built\b|\bdoes not exist\b|\bno such\b/i;
 
+/** A name in a link as the file has it: `hero%20shot.png` is `hero shot.png`. */
+function named(seg: string): string {
+  try {
+    return decodeURIComponent(seg);
+  } catch {
+    return seg; // a lone `%` is no escape
+  }
+}
+
 /** `docs/idea/x.md` + `../y.md` → `docs/y.md`. */
 export function resolve(from: string, target: string): string {
   const out: string[] = [];
-  for (const seg of `${from.slice(0, from.lastIndexOf('/') + 1)}${target}`.split('/')) {
+  const way = [...from.split('/').slice(0, -1), ...target.split('/').map(named)];
+  for (const seg of way) {
     if (seg === '..') out.pop();
     else if (seg !== '.' && seg !== '') out.push(seg);
   }

@@ -2,7 +2,7 @@
 // density of its strip (or area × wall thickness for hollow `shell` parts), summed into mass,
 // centre of mass and the inertia tensor, then diagonalised for KHR_physics_rigid_bodies.
 // Solid parts integrate the UNION of their shells (solid.ts), so overlapping merged pieces count
-// once; open shells borrow their convex hull only where a ray falls through a hole, and are counted.
+// once; an open shell is filled to its rims (rims.ts) unless `shell` makes it a skin, and is counted.
 
 import type { CompiledAsset, Mesh, Part, Quat, Vec3 } from '../core/index.ts';
 import { worldMesh, worldTransforms } from '../core/index.ts';
@@ -40,7 +40,7 @@ export interface PartMass {
   readonly mass: number;
   /** Solid volume counted (m³; hollow shells count area × thickness). */
   readonly volume: number;
-  /** Estimated ± error of `volume` (m³) where overlapping/open shells were ray-integrated; 0 exact. */
+  /** Estimated ± error of `volume` (m³) where overlapping shells were ray-integrated; 0 exact. */
   readonly volumeError: number;
   /** The strip carrying most of the part's area (its physics material). */
   readonly strip: string;
@@ -90,7 +90,7 @@ function shellDensity(m: Mesh, tris: readonly number[], by: Densities): number {
   return (own && by.recipe?.[own.id]) ?? by.recipe?.[strip] ?? own?.density ?? densityOf(strip);
 }
 
-/** Hollow shell: area × wall, capped at the solid it encloses when closed. */
+/** Hollow shell: area × wall, capped at the solid it encloses when closed (a sheet encloses none). */
 function hollowMass(m: Mesh, s: Shell, rho: number, wall: number) {
   const solid = emptyMoments();
   const sheet = emptyMoments();

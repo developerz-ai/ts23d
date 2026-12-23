@@ -11,7 +11,7 @@ under `recipes/<name>/neural/` (ADR 014). Models and their licences are your cho
 
 ```sh
 cd examples/neural-server
-uv run pytest                                          # contract test, dummy plug-ins
+uv run pytest                                          # its own tests, dummy plug-ins; CI runs them too
 uv run server.py --profile profiles/dummy.toml         # http://127.0.0.1:8190
 ```
 

@@ -6,6 +6,7 @@ import { type BuildContext, createRng, type Mesh, type Vec3 } from '@developerz.
 import { bustCards, PLINTH_TOP } from '../_lib/face/bust.ts';
 import { hairSculpt, scalpOf } from '../_lib/face/hair.ts';
 import { type CardHairStyle, cardHair } from '../_lib/face/hair-cards.ts';
+import { faceCardStyle } from '../_lib/face/hair-strands.ts';
 import { withoutStrays } from '../_lib/face/hair-stray.ts';
 import { faceHead } from '../_lib/face/head.ts';
 import { LEFT, MIDLINE } from '../_lib/face/landmarks.ts';
@@ -86,12 +87,20 @@ describe('face_elf long hair', () => {
       if (seed === 1) expect(grown({ ...loose, stray }, seed)).toEqual(hairs);
     }
     // Some seeds lie on the throat without the rule, or this proves nothing; it costs next to no
-    // hair. (None is long enough for the floor any more: the rule still refuses a point under it.)
+    // hair. (None is long enough for the foot of the bust any more: the rule still refuses it.)
     expect(front).toBeGreaterThan(0);
     const occ = head.map(MIDLINE.occiput);
-    // Under the middle of the body, which ends there: only the floor tells the two points apart.
-    const foot = (dz: number): boolean => stray([form.axis[0], 0, floor + dz], occ);
-    expect([foot(0.002), foot(-0.002)]).toEqual([false, true]);
+    // A floor half way down the back: hair on the clothes there ends at it, not a finger lower.
+    const cap = hairSculpt(head, hair, 0);
+    const half = BASE_Z + 0.08;
+    const cut = cap && faceCardStyle(head, hair, cap, form.field, half)?.stray;
+    if (!cut) throw new Error('the elf has no rule for a floor');
+    const back = (dz: number): Vec3 => {
+      const [a, z] = [Math.PI, half + dz];
+      const t = Array.from({ length: 400 }, (_, i) => i / 400).find((v) => form.at(a, v)[2] < z);
+      return [form.off(a, t ?? 0, 0.002)[0], 0, z];
+    };
+    expect([cut(back(0.002), occ), cut(back(-0.002), occ)]).toEqual([false, true]);
     expect(kept / all).toBeGreaterThan(0.98);
   }, 120_000);
 });

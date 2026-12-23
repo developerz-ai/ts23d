@@ -104,8 +104,8 @@ export function panel(o: PanelOptions): Mesh {
     const a = (o.centre ?? 0) + half * ((2 * c) / o.cols - 1);
     const rise = (o.dome ?? 0) * dmath.sin(Math.PI * t) * dmath.sin((Math.PI * c) / o.cols);
     const ring = ringAt(placed, o.from + (o.to - o.from) * t);
-    // The edge sinks under the flats of the body, a polygon: 4 % of its radius on eight sides (limb.ts).
-    const sink = Math.max(0.006, 0.045 * Math.max(...ring.s.r));
+    // The edge sinks under the flats of the body, a polygon, and half a per cent further.
+    const sink = Math.max(0.006, Math.max(0.045, o.on.flat + 0.005) * Math.max(...ring.s.r));
     return onRing(ring, a, proud ? l0 + (l1 - l0) * t + rise : -sink);
   };
   const rect = stripRect('plain');

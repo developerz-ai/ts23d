@@ -176,6 +176,8 @@ describe('docs-refs: reading', () => {
 
   it('paths and suggestions', () => {
     expect(resolve('docs/idea/a.md', '../../src/x.ts')).toBe('src/x.ts');
+    expect(resolve('docs/a.md', 'out/hero%20shot%231.png')).toBe('docs/out/hero shot#1.png');
+    expect(resolve('docs/a.md', '100%.md')).toBe('docs/100%.md');
     expect(closest('assertClosd', ['box', 'assertClosed', 'assertFlush'])).toStartWith('assert');
   });
 

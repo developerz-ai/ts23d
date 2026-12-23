@@ -42,22 +42,11 @@ export interface Geology {
 /** The usable part of one wall-texture row, m (its padded edge rows left out). */
 export const WALL_SPAN = WALL_ROW * (1 - 2 * STRIP_INSET);
 
-/** A course of a unit, and whether it is the unit's lowest and its highest. */
-interface Course extends Unit {
-  readonly first: boolean;
-  readonly last: boolean;
-}
-
 /** A thicker unit is drawn as equal courses that each fit one texture row (far, as one course). */
-function courses(units: readonly Unit[], far: boolean): Course[] {
+function courses(units: readonly Unit[], far: boolean): Unit[] {
   return units.flatMap((u) => {
     const n = far ? 1 : Math.ceil(u.thickness / WALL_SPAN);
-    return Array.from({ length: n }, (_, i) => ({
-      ...u,
-      thickness: u.thickness / n,
-      first: i === 0,
-      last: i === n - 1,
-    }));
+    return Array.from({ length: n }, () => ({ ...u, thickness: u.thickness / n }));
   });
 }
 
@@ -117,7 +106,7 @@ function wall(
   n: Vec3,
   side: number,
   g: Geology,
-  stack: readonly Course[],
+  stack: readonly Unit[],
   stride: number,
   far: boolean,
 ): Mesh[] {
@@ -181,9 +170,9 @@ function wall(
         [(1 - u.thickness / row) * pick(k, 3), row],
         k * 5 + side,
         (c) => ({ lo: c.foot + h0, hi: c.foot + h1, floor: g.base, roof: c.rock }),
-        // Where two rocks meet the line is cut where it ends; between two courses of one rock, or far
-        // away, nobody sees it bend to the next column, and a cut costs triangles.
-        { lo: u.first && !far, hi: u.last && !far },
+        // Every line is cut where it ends, or none is (far, where nobody sees it bend to the next column).
+        // With only the lines between two rocks cut, a bent joint beside one crossed it: a hole.
+        !far,
       ),
     );
   }

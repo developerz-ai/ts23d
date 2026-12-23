@@ -25,9 +25,12 @@ export const pointTriDist = (
 
 const len2 = (x: number, y: number, z: number): number => x * x + y * y + z * z;
 
-/** Squared sine of the angle at a corner under which a triangle has no face to speak of: a millionth
- *  of a radian, ten times what 32-bit corners on a line miss it by. */
-const FOLDED = 1e-12;
+/** Squared sine of the angle at a corner under which the shares of the corners are too coarse: their
+ *  error is a rounding over this, times the length of the sides. At 3 · 10⁻⁴ of a radian it is a
+ *  billionth. */
+const THIN = 1e-7;
+/** The same for a triangle that is a line: a normal of one that thin is rounding too. */
+const LINE = 1e-28;
 
 /** Squared distance from p to the segment ab, or to its one point. */
 function segDist2(
@@ -46,6 +49,47 @@ function segDist2(
   const t = l > 0 ? ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / l : 0;
   const s = Math.min(1, Math.max(0, t));
   return len2(px - (ax + dx * s), py - (ay + dy * s), pz - (az + dz * s));
+}
+
+/** Squared distance from p to a triangle too thin for the shares of its corners: how far p stands
+ *  over the face when all three sides have it on the inner hand, else the distance to a side. */
+function thinDist2(
+  px: number,
+  py: number,
+  pz: number,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+): number {
+  const [ux, uy, uz] = [bx - ax, by - ay, bz - az];
+  const [vx, vy, vz] = [cx - ax, cy - ay, cz - az];
+  const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const n = len2(nx, ny, nz);
+  /** The side from (x, y, z) along (dx, dy, dz) has p on the hand the face is on. */
+  const inside = (x: number, y: number, z: number, dx: number, dy: number, dz: number): boolean => {
+    const [qx, qy, qz] = [px - x, py - y, pz - z];
+    return nx * (dy * qz - dz * qy) + ny * (dz * qx - dx * qz) + nz * (dx * qy - dy * qx) >= 0;
+  };
+  if (
+    n > LINE * len2(ux, uy, uz) * len2(vx, vy, vz) &&
+    inside(ax, ay, az, ux, uy, uz) &&
+    inside(bx, by, bz, cx - bx, cy - by, cz - bz) &&
+    inside(cx, cy, cz, -vx, -vy, -vz)
+  ) {
+    const over = nx * (px - ax) + ny * (py - ay) + nz * (pz - az);
+    return (over * over) / n;
+  }
+  return Math.min(
+    segDist2(px, py, pz, ax, ay, az, bx, by, bz),
+    segDist2(px, py, pz, ax, ay, az, cx, cy, cz),
+    segDist2(px, py, pz, bx, by, bz, cx, cy, cz),
+  );
 }
 
 /** `pointTriDist` before its square root: what a nearest-triangle search compares (the QA hot
@@ -105,13 +149,8 @@ export function pointTriDist2(
     return len2(px - (bx + (cx - bx) * t), py - (by + (cy - by) * t), pz - (bz + (cz - bz) * t));
   }
   const area = va + vb + vc;
-  // Folded onto a line: the shares below would be rounding over rounding. Its sides are all of it.
-  if (!(area > FOLDED * len2(abx, aby, abz) * len2(acx, acy, acz)))
-    return Math.min(
-      segDist2(px, py, pz, ax, ay, az, bx, by, bz),
-      segDist2(px, py, pz, ax, ay, az, cx, cy, cz),
-      segDist2(px, py, pz, bx, by, bz, cx, cy, cz),
-    );
+  if (!(area > THIN * len2(abx, aby, abz) * len2(acx, acy, acz)))
+    return thinDist2(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz);
   const den = 1 / area;
   const v = vb * den;
   const w = vc * den;

@@ -28,7 +28,7 @@ export interface Welded {
 }
 
 /** The quantised attribute tuple of vertex i (12 ints). */
-function cellOf(m: Mesh, i: number, t: WeldTolerance, out: Int32Array): void {
+export function cellOf(m: Mesh, i: number, t: WeldTolerance, out: Int32Array): void {
   for (let k = 0; k < 3; k++) {
     out[k] = Math.round((m.positions[i * 3 + k] ?? 0) / t.position);
     out[3 + k] = Math.round((m.normals[i * 3 + k] ?? 0) / t.normal);
@@ -53,12 +53,13 @@ function extraKey(m: Mesh, i: number, grid: number): number {
   return h;
 }
 
-const hashCell = (c: Int32Array): number => {
+/** The slot of a table of `size` (a power of two) where the search for a cell begins. */
+export const slotOf = (c: Int32Array, size: number): number => {
   let h = 2166136261;
   for (let k = 0; k < 12; k++) h = Math.imul(h ^ (c[k] ?? 0), 16777619);
   // High bits into the low ones, which pick the slot: coordinates on a power-of-two step have none.
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  return (h ^ (h >>> 15)) >>> 0;
+  return (h ^ (h >>> 15)) & (size - 1);
 };
 
 /** Map each input vertex to its welded representative (open-addressing table, linear probe). */
@@ -74,7 +75,7 @@ function weldMap(m: Mesh, t: WeldTolerance): { remap: Uint32Array; keep: number[
   for (let i = 0; i < n; i++) {
     cellOf(m, i, t, cur);
     cells.set(cur, i * 12);
-    let slot = hashCell(cur) & (cap - 1);
+    let slot = slotOf(cur, cap);
     let found = -1;
     for (;;) {
       const j = table[slot] ?? -1;

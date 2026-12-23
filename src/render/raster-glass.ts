@@ -12,6 +12,7 @@
 // alpha + (1 − alpha)·F of the pixel in its own lit colour plus the reflection.
 
 import type { Vec3 } from '../core/index.ts';
+import { type Layer, layerOf } from './layer.ts';
 import { toSrgb8 } from './lighting.ts';
 import type { Camera, Target } from './raster.ts';
 import { fill, projectAll } from './raster-fill.ts';
@@ -42,9 +43,23 @@ function viewDir(cam: Camera): Vec3 {
   ]);
 }
 
-/** Draw the see-through `parts` (each with an `opacity`) over the opaque image in `t`. */
+/** Where the see-through `parts` are: what the opaque ones ask before they are drawn. */
+export function panesOf(t: Target, cam: Camera, parts: readonly WorldPart[], tie: number): Layer {
+  const { width, height } = t;
+  const layer = layerOf(new Float32Array(width * height).fill(Infinity), tie);
+  for (const { positions, indices: I } of parts) {
+    const P = projectAll(cam, positions);
+    for (let i = 0; i < I.length; i += 3)
+      fill(layer, width, height, P, I[i] ?? 0, I[i + 1] ?? 0, I[i + 2] ?? 0, () => true);
+  }
+  return layer;
+}
+
+/** Draw the see-through `parts` (each with an `opacity`) over the opaque image in `t`, whose pixels
+ *  show the triangles of `opaque`: a pane wins over the back of a surface in its own plane. */
 export function drawGlass(
   t: Target,
+  opaque: Layer,
   cam: Camera,
   parts: readonly WorldPart[],
   tones: SheetTones,
@@ -52,6 +67,8 @@ export function drawGlass(
 ): void {
   const n = t.width * t.height;
   const depth = t.depth.slice();
+  const { tie } = opaque;
+  const layer = { depth, tie, face: opaque.face.slice(), planes: opaque.planes.slice() };
   const hit = new Uint8Array(n);
   const filter = new Float32Array(n * 3);
   const self = new Float32Array(n * 3);
@@ -62,7 +79,7 @@ export function drawGlass(
   const h = norm([light[0] - f[0], light[1] - f[1], light[2] - f[2]]);
   for (const m of parts) {
     const alpha = m.opacity ?? 1;
-    const P = projectAll(cam.project, m.positions);
+    const P = projectAll(cam, m.positions);
     const N = m.normals;
     const C = m.colors;
     const U = m.uvs;
@@ -71,7 +88,7 @@ export function drawGlass(
       const b = m.indices[i + 1] ?? 0;
       const c = m.indices[i + 2] ?? 0;
       const level = sheetLevel(P, U, a, b, c, tones.size);
-      fill(depth, t.width, t.height, P, a, b, c, (k, w0, w1, w2) => {
+      fill(layer, t.width, t.height, P, a, b, c, (k, w0, w1, w2) => {
         let nx = (N[a * 3] ?? 0) * w0 + (N[b * 3] ?? 0) * w1 + (N[c * 3] ?? 0) * w2;
         let ny = (N[a * 3 + 1] ?? 0) * w0 + (N[b * 3 + 1] ?? 0) * w1 + (N[c * 3 + 1] ?? 0) * w2;
         let nz = (N[a * 3 + 2] ?? 0) * w0 + (N[b * 3 + 2] ?? 0) * w1 + (N[c * 3 + 2] ?? 0) * w2;

@@ -13,6 +13,7 @@ import {
   type Vec2,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { CORNER, farBelt, farCloth, TORSO_SIDES, without } from '../_lib/rts/far-marks.ts';
 import type { FigurePoints } from '../_lib/rts/figure.ts';
 import { hoop, spotOn, strap } from '../_lib/rts/panel.ts';
 import {
@@ -33,8 +34,24 @@ const TEAMED: PartOptions = { paint: 'team' };
 
 /** Belt, pouches, shoulder straps. */
 export function webbing(add: Add, lod: Lod, p: FigurePoints): void {
-  if (lod === 2) return;
   const torso = p.on.torso;
+  if (lod === 2) {
+    // A dark belt, and the straps down either side of the breast: without them he was one pale slab.
+    const side = farCloth({
+      on: torso,
+      sides: TORSO_SIDES,
+      rows: [
+        { along: up(1.03), angles: [CORNER, 0.68] },
+        { along: up(1.31), angles: [CORNER + 0.03, 0.76] },
+        { along: up(1.45), angles: [0.8, 1.04] },
+      ],
+      lift: 0.007,
+      color: LEATHER,
+    });
+    add('belt', farBelt(torso, 0.002, 0.05, 0.012, LEATHER));
+    add('webbing', merge([side, mirrorY(side)]));
+    return;
+  }
   const belt = hoop({
     lod,
     on: torso,
@@ -102,7 +119,8 @@ export function pack(add: Add, lod: Lod, back: Vec3): void {
     plane: 'xz',
     color: SLATE,
   });
-  const body: Mesh[] = [shell];
+  // Far away the faces on his back and under the flap are left off, here and below: nobody sees them.
+  const body: Mesh[] = [lod === 2 ? without(shell, ({ n }) => n[0] > 0.9 || n[2] > 0.9) : shell];
   if (lod < 2)
     body.push(
       cylinder({
@@ -137,19 +155,16 @@ export function pack(add: Add, lod: Lod, back: Vec3): void {
       );
   }
   add('pack', merge(body));
-  add(
-    'pack_flap',
-    prism({
-      profile: [
-        [x + 0.085, 1.355],
-        [x + 0.085, 1.395],
-        [x - 0.095, 1.372],
-        [x - 0.095, 1.315],
-      ],
-      depth: 0.3,
-      plane: 'xz',
-      color: TEAM,
-    }),
-    TEAMED,
-  );
+  const flap = prism({
+    profile: [
+      [x + 0.085, 1.355],
+      [x + 0.085, 1.395],
+      [x - 0.095, 1.372],
+      [x - 0.095, 1.315],
+    ],
+    depth: 0.3,
+    plane: 'xz',
+    color: TEAM,
+  });
+  add('pack_flap', lod === 2 ? without(flap, ({ n }) => n[0] > 0.9) : flap, TEAMED);
 }

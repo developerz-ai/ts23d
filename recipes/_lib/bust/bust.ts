@@ -429,7 +429,7 @@ function lashesOn(ctx: BuildContext, b: BustRecipe, head: Mesh): Mesh | undefine
   const eyes = [centre, [centre[0], -centre[1], centre[2]] as V].map((c) => ({ centre: c, r }));
   return lashes(head, eyes, {
     color: [line[0] * 0.5, line[1] * 0.5, line[2] * 0.5],
-    count: ctx.pick([22, 0, 0]),
+    count: ctx.pick([33, 0, 0]),
     steps: ctx.pick([18, 8, 0]),
   });
 }

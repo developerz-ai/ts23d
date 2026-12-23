@@ -38,6 +38,13 @@ describe('nearestPoints', () => {
     }
   });
 
+  it('a tie of distances too small to square is one as well', () => {
+    const points = Float64Array.of(-1e-170, 0, 0, 0, 0, 0);
+    const hint = Int32Array.of(1);
+    expect([...nearestPoints(points, [[0, 0, 0]], hint)]).toEqual([0]);
+    expect([...hint]).toEqual([0]);
+  });
+
   it('a hint past the points is no guess at all', () => {
     const hint = Int32Array.of(1);
     expect([...nearestPoints(Float64Array.of(1, 0, 0), [[0, 0, 0]], hint)]).toEqual([1]);

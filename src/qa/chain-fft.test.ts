@@ -43,9 +43,16 @@ describe('harmonicPowers', () => {
     expect(p[10] ?? 1).toBeCloseTo(0, 9);
   });
 
-  it('handles a clip of two hundred thousand samples quickly', () => {
-    const start = process.cpuUsage();
-    expect(harmonicPowers(wobble(200_000))).toHaveLength(100_001);
-    expect(process.cpuUsage(start).user).toBeLessThan(3_000_000);
+  it('reads each sample of a long clip once, not once for every harmonic', () => {
+    const n = 20_000;
+    let reads = 0;
+    const y = new Proxy(wobble(n), {
+      get(samples, key) {
+        if (++reads > 4 * n) throw new Error('read again for every harmonic');
+        return Reflect.get(samples, key);
+      },
+    });
+    expect(harmonicPowers(y)).toHaveLength(n / 2 + 1);
+    expect(reads).toBeGreaterThanOrEqual(n);
   });
 });

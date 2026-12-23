@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ joint_demo** in 3D](https://developerz-ai.github.io/ts23d/joint_demo/)<br>4.95k / 1.46k / 300 triangles | [![joint_demo beauty render](out/joint_demo/hero.png)](out/joint_demo/hero.png) | [![joint_demo contact sheet](out/joint_demo/sheet.png)](out/joint_demo/sheet.png) |
+| [**▶ joint_demo** in 3D](https://developerz-ai.github.io/ts23d/joint_demo/)<br>4.95k / 1.46k / 298 triangles | [![joint_demo beauty render](out/joint_demo/hero.png)](out/joint_demo/hero.png) | [![joint_demo contact sheet](out/joint_demo/sheet.png)](out/joint_demo/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity

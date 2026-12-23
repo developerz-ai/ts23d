@@ -183,7 +183,7 @@ it still paints the scars).
 
 | Fix | What |
 |---|---|
-| Scars | all nine healed with hide or leather from beside them: the rakes read as pink tape, and the wing's slashes, whose plane lies almost along the membrane, ran over it like contour lines. Contrast 3.3–7.4 before, at most 1.3 after (`mend.test.ts`) |
+| Scars | all nine healed with hide or leather from beside them: the rakes read as pink tape, and the wing's slashes, whose plane lies almost along the membrane, ran over it like contour lines. On the hide the patch covers the dark lip as well: divided back out, it stood as a pale rim up to twice as bright as the hide beyond. Contrast 3.3–7.4 before, at most 1.3 after (`mend.test.ts`) |
 | Tears | the two notches were cut along a sine and read as a saw; their rims are drawn out into one rip each, on every LOD |
 
 The hero camera stands on the right side: `hero: { azDeg: -60, elDeg: 12 }` (`dragon_hybrid.ts`).

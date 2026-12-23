@@ -55,13 +55,13 @@
   },
   "renders": {
     "hero.png": "a0af43d101a0db6cd9cbede80d189be5eaab73482582bc8383f449263306e3b4",
-    "sheet.png": "9a9fe4eedac184aab42768a50cff2bd2457dfd91d2f99f57b89bb74ff1fe6566"
+    "sheet.png": "10250c463e362035fc46200a403fa09a6a24cb1854d1bc897f76aac0f2ca196e"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.931
+        "iou": 0.926
       },
       {
         "view": "side",
@@ -69,7 +69,7 @@
       },
       {
         "view": "3/4",
-        "iou": 0.951
+        "iou": 0.949
       }
     ],
     "focal": {

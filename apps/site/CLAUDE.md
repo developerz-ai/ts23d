@@ -36,6 +36,6 @@ What loads when is the point of the layout: the home page is HTML plus one small
 - Run from the repo root: `bun run site:dev` (vite, http://localhost:5173/ts23d/), `bun run site:build`, and `bun run site:shots` (headless Chrome screenshots → `docs/media/`; `--assets a,b --out tmp/site` shoots any asset pages for lighting reviews).
 - Imports of the library go through the `@developerz.ai/ts23d` specifier — resolved by the vite aliases, never by relative paths into ../../src. One exception, `src/count.ts`: the Vite config itself renders the static pages, before aliases exist.
 - HTML from data goes through the `html` template (it escapes); `innerHTML` takes nothing else.
-- Keep node imports browser-safe; add stubs under src/shims/ when needed.
+- Keep node imports browser-safe; add stubs under src/shims/ when needed (`aliases.ts` lists them). `browser-run.ts` runs the real worker without Node's globals, on a browser's stack: every recipe's gate and `src/browser-compile.test.ts` use it.
 - `vite.config.ts` is the repo's only sanctioned default export (biome override in biome.json).
 - Deploys from main via pages.yml; site code is still typechecked (tsconfig includes apps/) and linted (biome checks apps/) by the root gate.

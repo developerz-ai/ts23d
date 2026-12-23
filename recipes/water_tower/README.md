@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.2k / 3.08k / 610 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
+| [**▶ water_tower** in 3D](https://developerz-ai.github.io/ts23d/water_tower/)<br>7.68k / 3.32k / 606 triangles | [![water_tower beauty render](out/water_tower/hero.png)](out/water_tower/hero.png) | [![water_tower contact sheet](out/water_tower/sheet.png)](out/water_tower/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -25,8 +25,12 @@ period type Berg describes).
 | superstructure (ground → tank floor) | 14 ft (4.267 m) | same |
 | central core | 10 ft dia × 14 ft high (3.048 × 4.267 m) | same |
 | supports | 8 timber pillars on concrete footings, cross-braced | same |
-| capacity | 50,000 US gal | same (6.706² π/4 × 4.267 m = 150.7 m³ ≈ 39,800 gal of staves at the inside; the quoted figure is nominal) |
-| roof | six-sided, wooden shingles | same |
+| staves and floor | 3 in stuff, "somewhat reduced by planing": 70 mm here | *A Text Book on Civil Engineering: Water Stations* (Colliery Engineer Co., 1897–99), on tanks above 200 barrels, https://www.catskillarchive.com/rrextra/rswatst.Html; the dressed 70 mm, and the same for the floor, are an ESTIMATE |
+| roof boards | two thicknesses of 1 in boards, paper between, shingles over | Berg, *Buildings and Structures of American Railroads* (1893), on the Cincinnati Southern's 50,000-gal tank; read in a search engine's excerpt of the scan's text, https://www.e-rara.ch/zut/content/pagetext/31998710 (the page itself did not open to us) |
+| housing round the pipe | sheathed inside and outside with 1 in boards, 6 in of air between | same excerpt, there for a box about 7 ft square; for Beaumont's core an ESTIMATE |
+| iron of the spout and outlet | 3 mm (1/8 in) sheet | ESTIMATE |
+| capacity | 50,000 US gal | NRHP nomination 93000843, §7 (the figure is nominal: a cylinder of the outside diameter holds 6.706² π/4 × 4.267 m = 150.7 m³ ≈ 39,800 gal, and the inside less) |
+| roof | six-sided, wooden shingles | NRHP nomination 93000843, §7 |
 | spout | goose-neck delivery spout projecting over the track | Berg, *Buildings and Structures of American Railroads* (1893) p. 116, quoted in the nomination |
 | roof rise, finial, hoop count | ≈ 1.05 m rise, 8 heavy hoops | ESTIMATE, scaled from the photo (tank height as ruler); the photo's hoop count is not legible, 8 keeps the staves the dominant read |
 | spout length / rest angle | 3.4 m, 25° up | ESTIMATE (D&RGW tank practice, railroads procgen recipe station_prop_water_tank_wood) |
@@ -46,9 +50,13 @@ period type Berg describes).
 - Staves are modelled one by one (120 at LOD0, 60 at LOD1, 16 far), grain running up the stave,
   each its own tone (one in seven a dark replacement) on `water_tower_staves` (`staves.ts`): long
   grain, a dark seam between boards and no butt joints, because a stave is one 14 ft piece.
+- The tub is a closed body (`tubInside`): floor boards across the joists, seen from between the
+  posts, an inner wall and a rim, so it weighs its cypress (4.4 t empty). LOD2 keeps the floor and
+  states the wall's thickness (`shell`), as the core, the roof and the spout do at every LOD: they
+  are hollow, and closed meshes would weigh as solid timber and iron.
 - Roof (`shingles.ts`): 0.2 m courses laid one by one, each a shallow wedge with a 12 mm butt, broken
   into runs with their own tone; two courses a row at LOD1, three rows a side at LOD2
-  from a denser strip, so the courses keep their size. One strip band
+  from a denser strip, six or seven whole courses each, so the courses keep their size. One strip band
   over a whole side had pulled the shingles into wedges running to the apex.
 - The roof stays **six-sided** and the core stays **10 ft**: both are what NRHP 93000843 §7
   records ("six-sided" roof, 10 ft × 14 ft core). A reviewer asked for an eight-sided roof and a
@@ -66,7 +74,7 @@ period type Berg describes).
   plates with square nuts at every post head, square-nut brace bolts, a wall plate under the
   rafters. LOD1 keeps the gauge board, target and pulley; LOD2 keeps the X bracing as one board
   quad per brace and the gauge board as one quad.
-- Triangles: 7.1k / 3.0k / 610 (budget 7.9k / 3.35k / 620).
+- Triangles: 7.7k / 3.3k / 606 (budget 7.9k / 3.35k / 620).
 
 ## Open questions
 - The current Beaumont trestle (heavy timbers, concrete footings) is a 20th-century replacement; the

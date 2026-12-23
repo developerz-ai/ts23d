@@ -4,8 +4,9 @@
 import { Ts23dError } from '../core/index.ts';
 import { type Biology, biology } from './creature-biology.ts';
 import type { Bones } from './creature-bones.ts';
+import { checkCreature } from './creature-check.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreatureSpec } from './creature-spec.ts';
 
 export interface CreaturePlan {
   readonly bones: Bones;

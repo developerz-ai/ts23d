@@ -34,7 +34,7 @@ const adapter = (): MeshyAdapter =>
 const posts = (): number => api.seen.filter((s) => s.method === 'POST').length;
 const held = async (job: NeuralJob): Promise<unknown> => {
   const before = posts();
-  const answer = await adapter().held?.(job);
+  const answer = await adapter().resume?.held(job);
   expect(posts()).toBe(before);
   return answer;
 };
@@ -105,8 +105,64 @@ test('a job that may only be resumed creates nothing when a task of it is gone b
   pending.delete(anim);
   const before = posts();
   api.script.polls = [rigged];
-  const only = runJob(adapter(), { ...walk, resumeOnly: true });
+  const { resume, ...rest } = adapter();
+  if (!resume) throw new Error('meshy resumes');
+  const only = runJob({ ...rest, run: resume.run }, walk);
   await expect(only).rejects.toThrow(/meshy animation: .*nothing was sent/);
+  expect(posts()).toBe(before);
+});
+
+test('the flag of an earlier version, which asked never to buy, is refused before anything is sent', async () => {
+  const old = { ...rig(), resumeOnly: true };
+  const before = posts();
+  for (const run of [() => runJob(adapter(), old), () => adapter().run(old)])
+    await expect(Promise.resolve().then(run)).rejects.toThrow(/T3D_NEURAL_FAILED.*resumeOnly/);
+  expect(posts()).toBe(before);
+  // On the way that never buys it asks for what happens anyway.
+  await expect(adapter().resume?.run(old)).rejects.toThrow('nothing was sent');
+});
+
+test('a result fetched by resume.run alone passes the checks a bought one passes, and stays held', async () => {
+  const small = {
+    task: 'mesh',
+    request: { seed: 1, prompt: 'a cup', maxTriangles: 4 },
+  } as NeuralJob;
+  await lost(small);
+  const before = posts();
+  const succeeded = { model_urls: { glb: `${FAKE_CDN}/model.glb` } };
+  for (const fetched of [
+    (a: MeshyAdapter) => a.resume?.run(small),
+    (a: MeshyAdapter) => runJob(a, small),
+  ]) {
+    api.script.polls = [{ body: { status: 'SUCCEEDED', consumed_credits: 5, ...succeeded } }];
+    const e = await Promise.resolve(fetched(adapter())).then(
+      () => undefined,
+      (x: unknown) => x as Error & { fix: string },
+    );
+    expect(e?.message).toMatch(/T3D_NEURAL_OUTPUT_INVALID.*12 triangles, cap 4/);
+    expect(e?.fix).toContain('The paid result is held');
+    expect(await held(small)).toBe(true);
+  }
+  expect(posts()).toBe(before);
+});
+
+test('resume.run reads a job that is no plain object: its fields may be getters of a class', async () => {
+  class Job {
+    get task(): 'rig' {
+      return 'rig';
+    }
+    get request(): NeuralJob<'rig'>['request'] {
+      return rig().request as NeuralJob<'rig'>['request'];
+    }
+    get inputs(): ReadonlyMap<string, Uint8Array> {
+      return inputs;
+    }
+  }
+  await lost(rig());
+  const before = posts();
+  api.script.polls = [rigged];
+  const run = await adapter().resume?.run(new Job());
+  expect(run?.result.outputs).toHaveLength(1);
   expect(posts()).toBe(before);
 });
 

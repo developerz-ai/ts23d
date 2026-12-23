@@ -80,6 +80,13 @@ describe('reproject', () => {
     expect(triangleRow([plain.v0, plain.v1, plain.v1])).toBe(rowOf(mid(plain)));
   });
 
+  it('tessellate keeps the note of the project materials its UVs lie on', () => {
+    // Without it the compiler cannot give the material its row in this asset's sheet.
+    const mapped = [{ id: 'house_paint' }] as unknown as NonNullable<Mesh['mapped']>;
+    const m = { ...box({ size: [1, 1, 1], color: [1, 1, 1] }), mapped };
+    expect(tessellate(m, 0.4).mapped).toBe(mapped);
+  });
+
   it('still maps built-in strips', () => {
     const authored = built((m) => m, 'concrete');
     expect(built(reproject, 'concrete').uvs).not.toEqual(authored.uvs);

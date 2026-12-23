@@ -3,14 +3,17 @@
 // place where the generator drew fur as smooth swirls, which light up as wet clay.
 
 import type { Vec3 } from '@developerz.ai/ts23d';
-import { meanColour } from './heal.ts';
-import { sstep, vnoise } from './noise.ts';
-import { type Dab, each, type Maps } from './paint.ts';
+import { noiseField, sstep } from './noise.ts';
+import type { Dab, Maps } from './paint.ts';
 import type { RestBone } from './rest.ts';
+import { type Box, boxed, EVERYWHERE } from './surface.ts';
+import { meanColour } from './tone.ts';
 
 export interface Fur {
   /** 0..1 per position. */
   readonly where: (p: Vec3) => number;
+  /** A box that holds the whole patch: nothing outside it is asked. */
+  readonly within?: Box;
   /** The way the hair lies, root to tip. */
   readonly flow: Vec3;
   /** A lock's width and its visible length, metres. */
@@ -28,18 +31,22 @@ const LIFT = 0.1;
 
 export function fur(maps: Maps, o: Fur): void {
   const [f, a, b] = basis(o.flow);
+  const clumps = noiseField(o.lock, o.seed);
+  const rags = noiseField(o.lock * 0.4, o.seed + 3);
+  const hairs = noiseField(o.lock * 0.16, o.seed + 7);
   const grown = (p: Vec3): { readonly rise: number; readonly hair: number } => {
-    const q: Vec3 = [dot(p, a), dot(p, b), dot(p, f)];
-    const clump = vnoise([q[0], q[1], q[2] * 0.12], o.lock, o.seed);
-    const ragged = vnoise([q[0], q[1], q[2] * 0.12], o.lock * 0.4, o.seed + 3);
-    const hair = vnoise([q[0], q[1], q[2] * 0.06], o.lock * 0.16, o.seed + 7);
+    const x = dot(p, a);
+    const y = dot(p, b);
+    const z = dot(p, f);
+    const clump = clumps(x, y, z * 0.12);
+    const ragged = rags(x, y, z * 0.12);
+    const hair = hairs(x, y, z * 0.06);
     // Tips end lock by lock, and hair by hair inside a lock: no clean edge anywhere.
-    const row = q[2] / o.length + 2.2 * clump + 0.7 * ragged + 0.5 * hair + 100;
+    const row = z / o.length + 2.2 * clump + 0.7 * ragged + 0.5 * hair + 100;
     return { rise: row - Math.floor(row), hair };
   };
-  const all: number[] = [];
-  each(maps.skin, (t) => all.push(t));
-  const mean = meanColour(maps, all, 3 * o.lock);
+  const { within = EVERYWHERE } = o;
+  const mean = meanColour(maps, 3 * o.lock, within);
   maps.dab((p): Dab | null => {
     const m = o.where(p);
     const base = m > 0 ? mean(p) : null;
@@ -50,15 +57,16 @@ export function fur(maps: Maps, o: Fur): void {
     const value = 1 + o.depth * (0.35 - root) + 0.7 * (hair - 0.5);
     const lean = o.tint?.amount ?? 0;
     const to = (k: 0 | 1 | 2) => (base[k] * (1 - lean) + (o.tint?.to[k] ?? 0) * lean) * value;
-    return { tint: { to: [to(0), to(1), to(2)], amount: m }, keepRelief: 1 - 0.85 * m };
-  });
+    return { tint: { to: [to(0), to(1), to(2)], amount: m } };
+  }, within);
+  maps.flatten((p) => 1 - 0.85 * Math.max(0, o.where(p)), within);
   const height = (p: Vec3) => {
     const { rise, hair } = grown(p);
     // The tip falls back to the skin over a fifth of the row, not in one texel.
     const lock = rise < 0.8 ? rise / 0.8 : (1 - rise) / 0.2;
     return o.lock * (LIFT * lock + 0.05 * hair);
   };
-  maps.emboss(o.where, height, o.lock * 0.06);
+  maps.emboss(o.where, height, o.lock * 0.06, within);
 }
 
 /** 0..1: the chest of a quadruped, from under the jaw down to where the forelegs leave it. */
@@ -75,6 +83,15 @@ export function chest(bone: (name: string) => RestBone, h: number): (p: Vec3) =>
     sstep(-0.02 * h, 0.06 * h, neck[2] + rise * (p[0] - neck[0]) - p[2]) *
     sstep(0.42 * h, 0.52 * h, p[2]) *
     (1 - sstep(-0.02 * h, 0.05 * h, p[0] - head[0]));
+}
+
+/** The box that holds all of `chest`. */
+export function chestBox(bone: (name: string) => RestBone, h: number): Box {
+  const [shoulder, head] = [bone('fore_r_0').head, bone('head').head];
+  return boxed({
+    x: [shoulder[0] - 0.03 * h, head[0] + 0.05 * h],
+    z: [0.42 * h, Number.POSITIVE_INFINITY],
+  });
 }
 
 const dot = (p: Vec3, q: Vec3): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];

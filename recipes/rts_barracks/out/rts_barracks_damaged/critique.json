@@ -48,7 +48,7 @@
     },
     "technical": {
       "score": 6,
-      "reason": "QA PASS at 32.2k / 6.76k / 830: LOD1 sits 8 triangles under its ratchet and all three are above the building band.",
+      "reason": "QA PASS at 32.2k / 6.76k / 840: LOD1 sits 8 triangles under its ratchet and all three are above the building band.",
       "fixes": [
         "share the slate budget with the intact hall"
       ]
@@ -56,21 +56,21 @@
   },
   "renders": {
     "hero.png": "9b91cf5c4226da77249d0a9951bcf558e7becc56ce0a60b426de02a9c9e1e2fa",
-    "sheet.png": "6b37fd53cacd13b03e31c5f5d55136e99cb108bc5767ddf44d77cf850685ab51"
+    "sheet.png": "e9d957267e80612c906c317c896fe3d0900cb513c0a58a1d97d53b7e30683ae1"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.959
+        "iou": 0.958
       },
       {
         "view": "side",
-        "iou": 0.989
+        "iou": 0.985
       },
       {
         "view": "3/4",
-        "iou": 0.968
+        "iou": 0.97
       }
     ],
     "focal": {
@@ -103,8 +103,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.424,
-      "straightShare": 0.83,
+      "acuteShare": 0.161,
+      "straightShare": 0.706,
       "taper": 0.87,
       "shape": "stable"
     }

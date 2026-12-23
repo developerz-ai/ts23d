@@ -76,6 +76,7 @@ export {
 } from './creature.ts';
 export { ALLOMETRY_BAND, type Biology, biology, MAX_WING_LOADING } from './creature-biology.ts';
 export { allometricLimbR, type Bones, massFromBones } from './creature-bones.ts';
+export { checkCreature } from './creature-check.ts';
 export { creatureClips } from './creature-clips.ts';
 export { creatureCreases } from './creature-creases.ts';
 export {
@@ -111,7 +112,6 @@ export {
   type CreatureColours,
   type CreaturePattern,
   type CreatureSpec,
-  checkCreature,
   type EarShape as CreatureEars,
   HEAD_PRESETS as CREATURE_HEAD_PRESETS,
   type HeadPreset as CreatureHeadPreset,

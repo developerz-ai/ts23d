@@ -50,15 +50,18 @@ interface NeuralAdapter {
   models(): Promise<readonly NeuralModelInfo[]>;  // { id, task, licence, weightsSha256?, vramGb? }
   run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>>; // { result, model, server? }
   readonly paid?: boolean;                        // a billed service: bun run t3d neural run prices every job
-  estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>; // credits; NaN → needs --yes-spend
-  held?(job: NeuralJob): boolean | Promise<boolean>; // paid for by an earlier run: priced at 0, sent with resumeOnly
+  estimate?(job: Pick<NeuralJob, 'task' | 'request' | 'model'>): number | Promise<number>; // credits; NaN → needs --yes-spend, also without `paid`
+  readonly resume?: {                             // fetches what an earlier run paid for and could not keep
+    held(job: NeuralJob): boolean | Promise<boolean>; // true: priced at 0 and sent to the `run` below, never to the one above
+    run<T extends NeuralTask>(job: NeuralJob<T>): Promise<NeuralRun<T>>; // fetch it or throw; never buy
+  };
   balance?(): Promise<{ readonly balance: number }>;
 }
 ```
 
 Write your own in a few lines: map the request to your server, return outputs as bytes + mime. `runJob(adapter, job)` checks the inputs against their bytes, runs it and validates every output.
 
-An adapter with `held` must obey `job.resumeOnly`: fetch the result that is waiting, or throw. Another run may have fetched it since the job was priced, and a new one would be bought unpriced.
+`resume` is for a service that lets you fetch a paid result again. `resume.run` fetches the result that is waiting, or throws: another run may have fetched it since the job was priced, and a new one would be bought unpriced. Without `resume` a paid job is priced by `estimate` like a new one, also when it was paid for before; without a price (no `estimate`, or not a finite number from 0 up) it needs `--yes-spend`. A job with `resumeOnly: true`, the flag of an earlier version, is refused (`T3D_NEURAL_FAILED`) before anything is sent: call `adapter.resume.run(job)` instead.
 
 ### `t3d-neural/1` (http adapter)
 

@@ -5,6 +5,7 @@ import {
   type Bounds,
   boundsOf,
   compile,
+  type Lod,
   type Mesh,
   svgShape,
   type Vec3,
@@ -113,6 +114,34 @@ describe('the inlays', () => {
   });
 });
 
+describe('the inlays far off', () => {
+  it('stay on the front as flat shapes: they are the brightest thing on it', () => {
+    const seen = (lod: Lod): Bounds => {
+      const m = compile(svg_showcase, { lod }).parts.find((p) => p.name === 'drawings')?.mesh;
+      if (!m) throw new Error(`no drawings at LOD${lod}`);
+      return boundsOf(m);
+    };
+    const [near, far] = [seen(1), seen(2)];
+    for (const k of [1, 2] as const) {
+      expect(Math.abs(far.min[k] - near.min[k])).toBeLessThan(0.002);
+      expect(Math.abs(far.max[k] - near.max[k])).toBeLessThan(0.002);
+    }
+    // One sheet, clear of the veneer (0.2505 m) and facing out.
+    expect(far.max[0] - far.min[0]).toBeLessThan(1e-6);
+    expect(far.min[0]).toBeGreaterThan(0.252);
+    // By the order of its corners, as an engine culls it.
+    const m = compile(svg_showcase, { lod: 2 }).parts.find((p) => p.name === 'drawings')?.mesh;
+    const at = (i: number, k: 1 | 2): number => m?.positions[(m.indices[i] ?? 0) * 3 + k] ?? 0;
+    let back = 0;
+    for (let t = 0; t < (m?.indices.length ?? 0); t += 3) {
+      const [y1, z1] = [at(t + 1, 1) - at(t, 1), at(t + 1, 2) - at(t, 2)];
+      const [y2, z2] = [at(t + 2, 1) - at(t, 1), at(t + 2, 2) - at(t, 2)];
+      if (y1 * z2 - z1 * y2 <= 0) back++;
+    }
+    expect(back).toBe(0);
+  });
+});
+
 describe('the board', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: every exhibit stands inside the plinth's top, clear of its neighbours`, () => {
@@ -125,15 +154,15 @@ describe('the board', () => {
       };
       const top = box('plinth');
       const [gear, amphora] = [box('gear'), box('amphora')];
-      expect(gear.min[1]).toBeGreaterThan(top.min[1]);
+      const cars = [box('car_body'), box('car_wheels')];
+      for (const stands of [gear, amphora, ...cars])
+        for (const k of [0, 1] as const) {
+          expect(stands.min[k]).toBeGreaterThan(top.min[k]);
+          expect(stands.max[k]).toBeLessThan(top.max[k]);
+        }
       expect(gear.max[1]).toBeLessThan(amphora.min[1]);
       expect(Math.abs(gear.min[2] - top.max[2])).toBeLessThan(0.004);
-      for (const car of [box('car_body'), box('car_wheels')]) {
-        expect(car.min[1]).toBeGreaterThan(amphora.max[1]);
-        expect(car.max[1]).toBeLessThan(top.max[1]);
-        expect(car.min[0]).toBeGreaterThan(top.min[0]);
-        expect(car.max[0]).toBeLessThan(top.max[0]);
-      }
+      for (const car of cars) expect(car.min[1]).toBeGreaterThan(amphora.max[1]);
       expect(Math.abs(box('car_wheels').min[2] - top.max[2])).toBeLessThan(0.004);
     });
 });

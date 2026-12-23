@@ -7,6 +7,16 @@
 
 import { type CompiledAsset, type Part, splitWear, Ts23dError } from '../core/index.ts';
 
+/** The `<part>_bare` cut from a worn part: `made` names the parts after the cut, `p` is of `own`. */
+export const bareTwin = (
+  p: Part,
+  own: ReadonlySet<string>,
+  made: { has(name: string): boolean },
+): string | undefined => {
+  const bare = `${p.name}_bare`;
+  return p.paint !== undefined && made.has(bare) && !own.has(bare) ? bare : undefined;
+};
+
 export function splitWornParts(asset: CompiledAsset): CompiledAsset {
   const set = asset.paintSet;
   const wear = set?.wear;

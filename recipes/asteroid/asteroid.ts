@@ -35,6 +35,7 @@ import { type Body, bodyOf, type Crater } from './body.ts';
 import { looseBoulders } from './boulders.ts';
 import { crossings } from './crossing.ts';
 import { clusters } from './crystals.ts';
+import { rimmed } from './far-rims.ts';
 import { planeTones } from './plane-tones.ts';
 import { GRAIN, REGOLITH } from './regolith.ts';
 import { dot, len, norm, step, type V } from './vec.ts';
@@ -61,7 +62,10 @@ const mix = (a: Vec3, b: Vec3, t: number): V => [
 ];
 
 /** The hero camera's line of sight (az −35°, el 18°). */
-const LENS: V = norm([0.78, -0.55, 0.31]);
+export const LENS: V = norm([0.78, -0.55, 0.31]);
+
+/** What shadows too small for LOD2 take off the rock's light. */
+const UNLIT = 0.62;
 
 function colourOf(ctx: BuildContext, b: Body): (p: Vec3, n: Vec3) => Vec3 {
   const far = ctx.lod === 2;
@@ -98,8 +102,9 @@ function colourOf(ctx: BuildContext, b: Body): (p: Vec3, n: Vec3) => Vec3 {
       const d = len(p[0] - q.at[0], p[1] - q.at[1], p[2] - q.at[2]);
       c = mix(c, CRACK, 0.65 * (1 - step(0.45, 0.95, d)));
     }
-    // LOD2 carries no baked AO: darken to LOD0's mean so the switch does not pop lighter.
-    return far ? [c[0] * 0.79, c[1] * 0.79, c[2] * 0.79] : c;
+    // LOD2 carries no baked AO and none of the small shadows: darkened to LOD0's mean light as rendered from
+    // four sides (within 5 %), so that the switch does not pop lighter.
+    return far ? [c[0] * UNLIT, c[1] * UNLIT, c[2] * UNLIT] : c;
   };
 }
 
@@ -132,10 +137,18 @@ const CELL = [0.243, 1, 1.49] as const;
 /** Coarse cells cut every corner off the lump: the field is grown by what they shave off, m. */
 const GROWTH = [0, 0.03, 0.2] as const;
 
+/** How many craters, the biggest first, the far rock tries to keep. */
+const FAR_CRATERS = 4;
+/** Triangles of a whole far asteroid; the gold takes what the rock and the crystals leave. */
+const FAR = 400;
+/** Triangles of the far crystals: two spikes of three sides to each of four clusters. */
+const SPIKES = 24;
+
 function build(ctx: BuildContext, size: V): void {
   const body = bodyOf(ctx, size, LENS);
   const [x, y, z] = body.extent;
   const grown: Field = (q) => body.field(q) - GROWTH[ctx.lod];
+  const colour = colourOf(ctx, body);
   const raw = sdf({
     field: grown,
     bounds: [
@@ -143,19 +156,21 @@ function build(ctx: BuildContext, size: V): void {
       [x, y, z],
     ],
     resolution: CELL[ctx.lod],
-    color: colourOf(ctx, body),
+    color: colour,
     // LOD2: flat paint, colour blocks only (the grain on 1.5 m faces smears into streaks).
     strip: ctx.lod === 2 ? 'plain' : REGOLITH,
   });
   // Broken rock has creases, not curves: the field's own normals round every one of them.
   // Far, every plane is metres wide and shades as one.
-  const bare = weightedNormals(sharpened(raw, grown, CELL[ctx.lod]), {
+  const broken = sharpened(raw, grown, CELL[ctx.lod]);
+  const big = [...body.craters].sort((a, b) => b.r - a.r).slice(0, FAR_CRATERS);
+  const bare = weightedNormals(ctx.lod === 2 ? rimmed(broken, big, grown, colour) : broken, {
     hardAngle: ctx.pick([20, 20, 7]),
   });
   const crossing = crossings(bare);
   const rock =
     ctx.lod === 2
-      ? planeTones(bare, ctx.rng.fork('planes'))
+      ? planeTones(bare, ctx.rng.fork('planes'), big, colour)
       : ribbonUV(
           merge([bare, looseBoulders(ctx, body, bare, crossing)]),
           REGOLITH,
@@ -186,7 +201,7 @@ function build(ctx: BuildContext, size: V): void {
           lift: 0.012,
           split: ctx.pick([SPLIT, Infinity, Infinity]),
           scrap: ctx.pick([1e-5, 1e-4, 1e-3]),
-          ...(ctx.lod === 2 ? { most: 98 } : {}),
+          ...(ctx.lod === 2 ? { most: FAR - SPIKES - rock.indices.length / 3 } : {}),
           out: body.gradient,
           lens: LENS,
           tint: (p, edge) =>
@@ -263,19 +278,19 @@ export const asteroid = asteroidVariant(
   1,
   [5.0, 3.8, 3.0],
   'Mineable ~10 m asteroid: fractured blocks, rimmed craters, ore veins and faceted crystal clusters',
-  [16100, 1500, 400],
+  [16100, 1500, FAR],
 );
 export const asteroid_b = asteroidVariant(
   'asteroid_b',
   2,
   [4.2, 4.0, 3.3],
   'Rounder asteroid variant (seed 2) with craters, ore veins and crystal clusters',
-  [14700, 1500, 400],
+  [14700, 1500, FAR],
 );
 export const asteroid_c = asteroidVariant(
   'asteroid_c',
   3,
   [6.6, 3.0, 2.5],
   'Elongated asteroid shard variant (seed 3) with craters, ore veins and crystal clusters',
-  [16000, 1500, 400],
+  [16000, 1500, FAR],
 );

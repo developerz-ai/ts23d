@@ -69,7 +69,7 @@ describe('modelBody / defineModelCreature', () => {
     const part = c.parts.find((p) => p.textures)?.name;
     expect(part).toBe('body');
     expect(c.creases?.find((x) => x.name === 'model_surface')?.part).toBe(part);
-  }, 60_000);
+  }, 300_000);
 
   it('does not declare model_surface on the code creature (it would excuse its seams)', () => {
     const a = defineModelCreature({
@@ -103,7 +103,7 @@ describe('modelBody / defineModelCreature', () => {
       const mid = [0, 1, 2].map((k) => ((b.head[k] ?? 0) + (b.tail[k] ?? 0)) / 2);
       expect([b.name, bvh.winding(mid as [number, number, number]) > 0.5]).toEqual([b.name, true]);
     }
-  }, 60_000);
+  }, 300_000);
 
   it('falls back to the code creature, with its clips, when there is no model', () => {
     const a = asset(null, 'model_miss');

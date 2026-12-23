@@ -36,9 +36,10 @@ import {
 import type { Args } from './args.ts';
 import { usage } from './flags.ts';
 import { withOutLock } from './out-lock.ts';
+import type { Pngs } from './sheet-file.ts';
 import { type Owners, ownersFile, RESIZING, readOwners } from './sheet-owners.ts';
 import { type EncodedSheet, encodeSheet, storeFor } from './sheet-paint.ts';
-import type { Pngs, SheetStore } from './sheet-store.ts';
+import type { SheetStore } from './sheet-store.ts';
 import { type Maps, rowTexels } from './sheet-texels.ts';
 import { type FileToWrite, outDir, writeTogether } from './write-file.ts';
 

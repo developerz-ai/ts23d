@@ -120,9 +120,9 @@ baldric and buckle; fur clumps and the spine; the necklace; scalp lock, bun, wra
 Every region ≤ 3 cm.
 
 ## LODs and budget
-Cells: head 6.4 / 11.5 / 30 mm, bust 12 / 20 / 32 mm. LOD0 ≈ 129k triangles (the skull-stage head
-≈ 50k with its eye, ear and mouth boxes, card beard and brows ≈ 17k, plates 15k, spikes, fur, the
-knot), LOD1 ≈ 37k, LOD2 ≈ 4.7k (budget 130k / 38.5k / 5k; 2026-11: down from 180k / 46k by
+Cells: head 6.4 / 11.5 / 30 mm, bust 12 / 20 / 32 mm. About two fifths of LOD0 is the skull-stage head
+with its eye, ear and mouth boxes; then card beard and brows, plates, spikes, fur, the
+knot (budget 130k / 38.5k / 5k; 2026-11: down from 180k / 46k by
 coarser cells on the smooth skin, 26 instead of 36 steps round the plates, 6-segment beads and a
 quarter fewer beard cards). LOD2 (D549, `far.ts`) is built for 30 px, not decimated: each
 pauldron a closed dome of revolution with its flared lip and one solid lame band (9 rings), each

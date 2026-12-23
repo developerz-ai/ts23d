@@ -48,6 +48,7 @@ export {
   SCREEN_COVERAGE,
 } from './lod-coverage.ts';
 export { mergeToPivots } from './merge-pivots.ts';
+export { needsLod0 } from './morph-routes.ts';
 export { morphMeshFields, morphTargets } from './morph-targets.ts';
 export {
   type ExportReport,

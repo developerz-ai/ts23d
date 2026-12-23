@@ -47,7 +47,7 @@ function checkGlow(where: string, g: Glow): void {
     );
 }
 
-const GAP: Keys<IntendedGap> = { parts: true, why: true };
+const GAP: Keys<IntendedGap> = { parts: true, why: true, open: true };
 
 function checkGap(where: string, g: IntendedGap): void {
   const eg = "gaps: [{ parts: ['door', 'door_frame'], why: 'running clearance' }]";
@@ -56,6 +56,8 @@ function checkGap(where: string, g: IntendedGap): void {
   checkKeys(where, g, GAP, { reason: 'why', part: 'parts' });
   if (typeof g.why !== 'string' || !g.why.trim())
     invalid(`${where} has no why`, `say what the opening is for: ${eg}`);
+  if (g.open !== undefined && typeof g.open !== 'boolean')
+    invalid(`${where}.open is ${show(g.open)}`, 'open: true lets the back of these parts show');
 }
 
 const PHYSICS: Keys<AssetPhysics> = { body: true, mass: true, density: true, shell: true };

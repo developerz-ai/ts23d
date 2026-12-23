@@ -104,7 +104,10 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   const follow = (): void => {
     const dirs = [
       ...roots.filter(isDir),
-      ...roots.filter(isDir).flatMap(subdirs),
+      ...roots
+        .filter(isDir)
+        .flatMap(subdirs)
+        .filter((d) => !isScratch(basename(d))),
       ...entries.map(neuralOf),
       // Each output's own folder: a record edited in place, or checked out again.
       ...entries
@@ -155,7 +158,7 @@ export function startWatch(paths: readonly string[], deps: WatchDeps) {
   const changed = (files: readonly string[]): void => {
     // A draft or a lock beside an input is not one: a paid job may hold its lock for an hour.
     for (const f of files.map((x) => resolve(x)))
-      if (graph.has(f) || !isScratch(basename(f))) pending.add(f);
+      if (graph.has(f) || !f.split(sep).some(isScratch)) pending.add(f);
     if (pending.size === 0) return;
     clearTimeout(timer);
     timer = setTimeout(flush, deps.debounceMs);

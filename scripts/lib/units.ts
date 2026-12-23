@@ -1,9 +1,9 @@
 // The unit of recipe work: one folder's `gate` (compile, QA, determinism, committed outputs, its
-// own tests) or its `renders` (committed images equal a fresh render). `bun run verify` runs every
+// own tests, a compile as in a browser) or its `renders` (committed images equal a fresh render). `bun run verify` runs every
 // unit, CI spreads them over jobs, and a unit whose key already passed is not run again
 // (unit-key.ts says why that is safe, unit-store.ts where passes are kept).
 
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { recipeFolders, tsFiles, type Violation } from './files.ts';
 import { codeHash, dataHashes, unitKey } from './unit-key.ts';
@@ -30,7 +30,14 @@ export interface UnitResult {
 
 /** What a kind runs besides the recipe itself: its child's entry and scripts loaded by path. */
 const DRIVERS: Readonly<Record<Kind, readonly string[]>> = {
-  gate: ['scripts/lib/recipe-gate.ts'],
+  // The site's worker and its globs are not listed: a change there would prove every recipe again.
+  // The site's own test (apps/site/src/browser-compile.test.ts) runs then, and finds a recipe that
+  // the globs leave out; CI runs every unit on Sundays.
+  gate: [
+    'scripts/lib/recipe-gate.ts',
+    'scripts/lib/unit-browser.ts',
+    'apps/site/src/no-node-child.ts',
+  ],
   renders: ['scripts/shots-folder.ts', 'src/render/path/worker.ts', 'scripts/lib/unit-renders.ts'],
 };
 /** Repo files a kind reads outside the recipe folder. */
@@ -69,16 +76,25 @@ export async function allUnits(kinds: readonly Kind[] = KINDS): Promise<Unit[]> 
  * of its assets (`face_elf` is in `face_demo`), every kind asked for, in the order named: CI names
  * the longest first. Nothing named = all of `kinds`. An unknown name throws, listing it.
  */
-export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[] {
+export function pickUnits(
+  all: readonly Unit[],
+  words: readonly string[],
+  assetsIn: (dir: string) => readonly string[] = assetsOf,
+): Unit[] {
   const kinds = words.filter((w): w is Kind => KINDS.some((k) => k === w));
   const names = words.filter((w) => !KINDS.some((k) => k === w));
   const pool = kinds.length > 0 ? all.filter((u) => kinds.includes(u.kind)) : all;
   if (names.length === 0) return [...pool];
-  const folders = new Set(all.map((u) => u.dir));
+  // What needs no look into any folder's renders: one of them may be broken.
+  const plain = new Set(all.flatMap((u) => [u.id, u.dir.slice('recipes/'.length)]));
+  const listed = new Map<string, readonly string[]>();
+  const assets = (dir: string): readonly string[] => {
+    const known = listed.get(dir) ?? assetsIn(dir);
+    listed.set(dir, known);
+    return known;
+  };
   const hits = (u: Unit, n: string): boolean =>
-    u.id === n ||
-    u.dir === `recipes/${n}` ||
-    (!folders.has(`recipes/${n}`) && assetsOf(u.dir).includes(n));
+    u.id === n || u.dir === `recipes/${n}` || (!plain.has(n) && assets(u.dir).includes(n));
   const unknown = names.filter((n) => !all.some((u) => hits(u, n)));
   if (unknown.length > 0)
     throw new Error(
@@ -92,11 +108,14 @@ export function pickUnits(all: readonly Unit[], words: readonly string[]): Unit[
 
 /** The assets with committed renders in a folder, by the names of their folders. */
 function assetsOf(dir: string): string[] {
-  const out = `${dir}/out`;
-  if (!existsSync(out)) return [];
-  return readdirSync(out, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? [e.name] : [],
-  );
+  try {
+    const found = readdirSync(`${dir}/out`, { withFileTypes: true });
+    return found.flatMap((e) => (e.isDirectory() ? [e.name] : []));
+  } catch (e) {
+    // No renders yet, or something that is no folder: another recipe may have the asset.
+    if (['ENOENT', 'ENOTDIR'].includes(String((e as { code?: unknown }).code))) return [];
+    throw e;
+  }
 }
 
 export interface Keys {

@@ -41,8 +41,8 @@ fibre sheath, coconuts; the sheath alone at LOD2), `leaves` (leaflets; whole fro
 - **Stem** (`stem.ts`): slim, bowed and pale grey, with a leaf scar every 13–20 cm at LOD0 (closer
   together higher up), cut inwards so the diameter measure holds. It ends at 17.1 m in the bud the
   fronds grow from: no post above the crown (`palm.test.ts`). LOD2 is flat colour, LOD0's mean.
-- **Fronds** (`crown.ts`): 25 live and 3 dead fronds, 4.8 m long when full-grown (± 5 %), spears upright in the middle, the
-  oldest yellowing and hanging below. Every LOD draws the same plan: folded leaflets at LOD0, fewer
+- **Fronds** (`crown.ts`): 25 live and 3 dead fronds, full-grown ones 94 to 105 % of 4.8 m long, spears
+  upright in the middle, the oldest yellowing and hanging below. Every LOD draws the same plan: folded leaflets at LOD0, fewer
   and wider at LOD1, one folded card from bud to tip at LOD2 (eight or twelve triangles) on
   the painted leaflet comb of `far-frond.ts`: near-white, so green, yellow and dead fronds all keep their
   leaflets, and tapered, so an engine's mips keep their area (tested).

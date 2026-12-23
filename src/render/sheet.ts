@@ -7,7 +7,15 @@
 // see-through glass). Axis views share one scale (the largest span); a
 // 3/4 view widens to its projected bounds so a cube's corners are not cut off.
 
-import { type CompiledAsset, cross, dot, encodePng, sub, type Vec3 } from '../core/index.ts';
+import {
+  type CompiledAsset,
+  cross,
+  dot,
+  encodePng,
+  SHEET_EYES,
+  sub,
+  type Vec3,
+} from '../core/index.ts';
 import { checkSheetFor, type PaintedSheet, regionsSampled } from '../material/index.ts';
 import { drawText } from './font.ts';
 import { checkPixels } from './options.ts';
@@ -24,12 +32,9 @@ import {
 import { cutoutsOf } from './sheet-cutouts.ts';
 import { sheetTones } from './sheet-tones.ts';
 
+/** The five eyes the backs are counted from too, then the far view. */
 export const VIEWS: readonly View[] = [
-  { label: '3/4 FRONT', dir: [-1, 0.8, -0.6], up: [0, 0, 1] },
-  { label: 'FRONT +X', dir: [-1, 0, 0], up: [0, 0, 1] },
-  { label: 'SIDE -Y', dir: [0, 1, 0], up: [0, 0, 1] },
-  { label: 'TOP', dir: [0, 0, -1], up: [1, 0, 0] },
-  { label: '3/4 REAR', dir: [1, -0.8, -0.6], up: [0, 0, 1] },
+  ...SHEET_EYES,
   { label: 'FAR LOD2', dir: [-1, 0.8, -0.6], up: [0, 0, 1] },
 ];
 

@@ -14,7 +14,8 @@ import {
   paintedRegions,
   REGIONS,
 } from '../material/index.ts';
-import type { Pngs, SheetStore } from './sheet-store.ts';
+import type { Pngs } from './sheet-file.ts';
+import type { SheetStore } from './sheet-store.ts';
 import { baseTexels, layRows, type Maps, PROJECT_ROWS, rowTexels } from './sheet-texels.ts';
 
 export interface EncodedSheet {

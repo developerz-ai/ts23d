@@ -9,6 +9,7 @@ import { CREATURE_MATERIALS, defineMaterial } from '../material/index.ts';
 import { type CardZone, hairCards, hairFlow } from '../passes/index.ts';
 import { v3 } from './creature-curve.ts';
 import { type FurOptions, layers, smooth } from './creature-fur.ts';
+import { covering } from './creature-fur-cover.ts';
 import type { HeadLayout } from './creature-head.ts';
 import { EAR_UP, earFrame } from './creature-head-parts.ts';
 import { nosePad } from './creature-nose.ts';
@@ -121,13 +122,16 @@ export function creatureHeadFur(
 ): Mesh | null {
   if (o.lod === 2 || (spec.surface ?? 'fur') !== 'fur') return null;
   defineMaterial(CREATURE_MATERIALS.fur_clumps);
-  const scale = Math.max(0.3, (spec.coat ?? 0.02) / 0.03);
+  const cover = covering(o, head, 'head');
+  const scale = Math.max(0.3, (spec.coat ?? 0.02) / 0.03) * cover.larger;
   const off = (p: Vec3): boolean => isBareSkin(bare, p);
   // Short on muzzle and skull, the cheek ruff behind the jaw longest.
   const ruff = (p: Vec3): number =>
     smooth(bare.muzzle, bare.muzzle * 0.2, p[0]) * smooth(bare.eye[2], bare.lips, p[2]);
   const len = (p: Vec3): number => 0.012 + 0.012 * smooth(bare.muzzle, 0, p[0]) + 0.045 * ruff(p);
-  const base = layers(o, scale, len, (p) => (off(p) ? 0 : 0.4 + 2 * ruff(p))).map((z) => ({
+  const base = layers({ ...o, ...cover.cards }, scale, len, (p) =>
+    off(p) ? 0 : 0.4 + 2 * ruff(p),
+  ).map((z) => ({
     ...z,
     density: (p: Vec3, n: Vec3) => (off(p) || onEar(bare, p) > 0.5 ? 0 : z.density(p, n) * 1.6),
     width: z.width * 0.6,

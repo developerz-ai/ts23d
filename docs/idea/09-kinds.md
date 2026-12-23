@@ -100,6 +100,20 @@ lengths, `build` ratios (chest depth/width, limb and tail girth, ruff), `face` (
 - **Landmarks from proportions.** The trunk length is solved so nose → tail root equals `length`;
   joints follow the stance (digitigrade hock at ~0.28 × height, plantigrade heel on the ground,
   unguligrade fetlock on a long cannon); anatomy defaults per type (head, neck, tail, muzzle, ears).
+  A `family` adds its own: tail, digits, orbit, and for hoofed ones the unguligrade stance.
+- **The defaults pass the gates.** `skeleton`, `family`, `mass`, `length`, `height` and `colours` alone
+  make an animal that passes QA. The suite (`creature-defaults*.test.ts`) holds felid, equid, biped,
+  bird, fish and serpent to it at every LOD, and bovid, suid and winged at LOD1 and LOD2; canid,
+  ursid, cervid and a quadruped without a family are not in it. Known gaps at LOD0: one crease on the
+  default `winged`, and creases with `surface: 'scales'`. Every number of `face` has a range
+  (`creature-build.ts`).
+- **Folds declared by default** (`creature-creases.ts`): the seam gate reports two forms pushed
+  together without a blend, and an animal has places where skin really folds. The kind declares those as
+  `creases`, each a sphere with its `why`, sized by the limb that makes it; elsewhere a seam still fails.
+  Where a limb leaves the trunk: armpit and groin (a biped's armpit too), elbows against the chest, the
+  tail's root, a wing's root, a bird's leg out of its belly feathers, a fin's root. Where a joint bends:
+  elbow or stifle, wrist or hock, the partings between toes. Where something lies on the body: a folded
+  wing's tip over the rump, the mane's edge. On the head: mouth, nostrils, eyelids, ears.
 - **Staged sculpt** (one blended body sculpt + a head sculpt): block-out masses → planes (none by
   default: mammal backs are round) → features (scapulae, brisket, gluteals, croup, ruff, spine,
   legs with muscle masses and joint knobs, paws/toes, hooves, bird toes, wings, fins) → head
@@ -109,15 +123,17 @@ lengths, `build` ratios (chest depth/width, limb and tail girth, ruff), `face` (
   the most contrast).
 - **Parts:** `body`, `head` (pivot at the atlas), `eye_l` / `eye_r` (pivots at the ball centres;
   LOD2 paints them), `claws` (grown from the toes). Prefix with `prefix`.
-- **LOD:** body cell ≈ 13 % of the upper-limb radius at LOD0, ×2.2 at LOD1, ×6.5 at LOD2 where the
-  legs become 6-sided tubes; relief (fur clumps, domed scales, feather scallops) at LOD0 only;
+- **LOD:** body cell 16.5 % of the upper-limb radius (2.5 mm at least) at LOD0, ×2.2 at LOD1, ×6.5 at
+  LOD2 where the legs become 8-sided tubes (coarser where open wings, a bird's barrel or a serpent's
+  length would break the default budget); past 2 m² of skin the default coat keeps its card count and the cards
+  grow; claws leave with toes too thin for the LOD1 cell; relief (fur clumps, domed scales, feather scallops) at LOD0 only;
   coarse-LOD carves (ear cups, mouth groove) become paint.
 - **Biology built in:** allometry (Campione & Evans 2012: limb-implied mass must be ×0.5–×2.5 of
   `mass`, else `T3D_RECIPE_INVALID` with the thickness fix), effective density of the furred
   volume for QA `mass` (flesh under a hair shell), eye size ∝ mass^0.2, wing loading ≤ 250 N/m²
   when `flies`, and the `balance` check (centre of mass inside the support polygon at every LOD).
 - `defineCreature({ name, spec, options?, real?, … })` = `defineAsset` with kind `creature`, the
-  kind's `creases` (mouth, eyelids, ears, armpits, groin, flexion folds, toes, mane, tail root),
+  kind's `creases` (the folds above),
   the `balance` check, part densities and `art: { focal: 'head' }` filled in.
 
 ### Creature clips (baked, ADR 013)

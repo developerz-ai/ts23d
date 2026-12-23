@@ -20,6 +20,39 @@ const ANY = 1e-12;
 /** Spacing of the first samples, in steps of the fine ones. */
 const COARSE = 5;
 
+/** The gap between two pieces, exact enough once it is over `enough`; Infinity past CONTACT_EPS. */
+function pairGap(small: Shell, big: Shell, enough: number): number {
+  const eps = epsOf(small);
+  let { gap } = patch(small, big, eps, stepOf(small), ANY);
+  // Where samples see no touch, a rail through a post still meets it along its edges.
+  for (const [x, y] of [
+    [big, small],
+    [small, big],
+  ] as const)
+    if (gap > enough) gap = Math.min(gap, edgeContact(x, y, eps, CONTACT_EPS)?.gap ?? Infinity);
+  return gap <= CONTACT_EPS ? gap : Infinity;
+}
+
+/** A gap this small is none, metres. */
+const NONE = 1e-3;
+
+/** The gap between two groups of pieces, the smallest of any two; Infinity past CONTACT_EPS. */
+export function gapBetween(a: readonly Shell[], b: readonly Shell[]): number {
+  const all = [...a, ...b];
+  const { ij, share } = pairs(all);
+  const across = share
+    .map((s, k) => ({ i: ij[k * 2] ?? 0, j: ij[k * 2 + 1] ?? 0, s }))
+    .filter(({ i, j }) => i < a.length !== j < a.length)
+    .sort((x, y) => y.s - x.s);
+  let gap = Infinity;
+  for (const { i, j } of across) {
+    const [x, y] = [all[i], all[j]];
+    if (x && y) gap = Math.min(gap, x.area <= y.area ? pairGap(x, y, NONE) : pairGap(y, x, NONE));
+    if (gap <= NONE) return 0;
+  }
+  return gap;
+}
+
 /** Joins every pair that touches or stands within `allowed` (CONTACT_EPS where one of the two is
  *  `loose`), and returns the pairs that come within CONTACT_EPS and are not joined by it. */
 export function joinTouching(
@@ -50,14 +83,7 @@ export function joinTouching(
   for (const { i, j, small, big } of open) {
     if (joined.same(i, j)) continue;
     const eps = epsOf(small);
-    let gap = patch(small, big, eps, stepOf(small), ANY).gap;
-    // Where samples see no touch, a rail through a post still meets it along its edges.
-    for (const [x, y] of [
-      [big, small],
-      [small, big],
-    ] as const)
-      if (gap > reach(i, j, eps))
-        gap = Math.min(gap, edgeContact(x, y, eps, CONTACT_EPS)?.gap ?? Infinity);
+    const gap = pairGap(small, big, reach(i, j, eps));
     if (gap <= reach(i, j, eps)) joined.join(i, j);
     else if (gap <= CONTACT_EPS) apart.push({ a: small, b: big, gap });
   }

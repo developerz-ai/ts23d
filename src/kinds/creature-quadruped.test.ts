@@ -7,12 +7,13 @@ import { describe, expect, it } from 'bun:test';
 import { dmath, Ts23dError, type Vec3 } from '../core/index.ts';
 import { sculptField } from '../primitives/index.ts';
 import { trunkFindings } from './creature-biology.ts';
+import { checkCreature } from './creature-check.ts';
 import { bodyPaint, locator } from './creature-coat.ts';
 import { headLayout } from './creature-head.ts';
 import { marks } from './creature-pattern.ts';
 import { chestSection, neckJoin } from './creature-sections.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreatureSpec } from './creature-spec.ts';
 
 const C: CreatureSpec['colours'] = {
   coat: [0.5, 0.45, 0.4],

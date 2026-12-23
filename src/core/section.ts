@@ -21,10 +21,9 @@ const triangle = (m: Mesh, t: number): [Vec3, Vec3, Vec3] => [
   vertex(m, m.indices[t * 3 + 2] ?? 0),
 ];
 
-/** True when part `name` is picked by `sel`: exact, a prefix (`sel_…`) or a glob (`wheel_*`). */
-export const picks = (sel: string, name: string): boolean =>
+/** True when `sel` is the part's name or a glob over it (`wheel_*`). */
+export const names = (sel: string, name: string): boolean =>
   name === sel ||
-  name.startsWith(`${sel}_`) ||
   (/[*?]/.test(sel) &&
     new RegExp(
       `^${sel
@@ -32,6 +31,10 @@ export const picks = (sel: string, name: string): boolean =>
         .replaceAll('*', '.*')
         .replaceAll('?', '.')}$`,
     ).test(name));
+
+/** True when part `name` is picked by `sel`: exact, a prefix (`sel_…`) or a glob (`wheel_*`). */
+export const picks = (sel: string, name: string): boolean =>
+  names(sel, name) || name.startsWith(`${sel}_`);
 
 export interface Plane {
   /** A point on the plane, metres. */

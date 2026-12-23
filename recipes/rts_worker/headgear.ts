@@ -10,9 +10,10 @@ import {
   type Mesh,
   merge,
   place,
+  planar,
   type Vec3,
 } from '@developerz.ai/ts23d';
-import { HEAD, HEAD_R, headAlong, headOn } from '../_lib/rts/head.ts';
+import { HEAD, HEAD_R, headAlong, headBack, headOn } from '../_lib/rts/head.ts';
 import { panel, spotOn } from '../_lib/rts/panel.ts';
 import {
   ellipsoid,
@@ -27,8 +28,8 @@ import {
   tube,
 } from '../_lib/rts/style.ts';
 
-const HAIR: Vec3 = [0.12, 0.08, 0.05];
-const EYE_WHITE: Vec3 = [0.4, 0.34, 0.29];
+export const HAIR: Vec3 = [0.12, 0.08, 0.05];
+export const EYE_WHITE: Vec3 = [0.4, 0.34, 0.29];
 const IRIS: Vec3 = [0.05, 0.04, 0.03];
 
 const C: Vec3 = [HEAD[0] - 0.006, 0, HEAD[2]];
@@ -46,34 +47,39 @@ function dome(a: number, up: number, out = 0): Vec3 {
   ];
 }
 
+/** The brim: a lip all round, a hand deep in front and tipped down. */
+function brim(a: number, k: number, z: number): Vec3 {
+  const fore = Math.max(0, dmath.cos(a));
+  const out = (0.016 + 0.05 * fore * fore) * k;
+  const p = dome(a, 0, out);
+  return [p[0], p[1], C[2] + SHELL.foot + z - 0.012 * fore * k];
+}
+
+/** The far dome's rings, and a point of it: the far head has fewer sides and a lower crown, so the
+ *  shell draws in until it sits on it, as tall. */
+const FAR_UPS = [0.34, 0.8] as const;
+const farDome = (a: number, up: number): Vec3 => {
+  const [x, y] = dome(a, up, -0.018);
+  return [x, y, dome(a, up)[2]];
+};
+
 export function hardHat(lod: Lod): Mesh {
   const n = SEG(lod, 18, 10, 6);
   const angle = (i: number): number => ((i + (lod === 2 ? 0.5 : 0)) / n) * Math.PI * 2;
   const ring = (f: (a: number) => Vec3): Vec3[] => Array.from({ length: n }, (_, i) => f(angle(i)));
-  // The brim: a lip all round, a hand deep in front and tipped down.
-  const brim = (a: number, k: number, z: number): Vec3 => {
-    const fore = Math.max(0, dmath.cos(a));
-    const out = (0.016 + 0.05 * fore * fore) * k;
-    const p = dome(a, 0, out);
-    return [p[0], p[1], C[2] + SHELL.foot + z - 0.012 * fore * k];
-  };
-  // Far away two rings straight up from the brim: with one, the hat was an upturned bucket.
+  // Far away two rings above the brim: with one the hat was an upturned bucket, with the first of them
+  // low and the second narrow it was a cone.
   const ups =
     lod === 2
-      ? [0.2, 0.74]
+      ? FAR_UPS
       : Array.from({ length: SEG(lod, 5, 3, 1) }, (_, j) => (0.92 * (j + 1)) / SEG(lod, 5, 3, 1));
-  // The far head has fewer sides and a lower crown: the shell draws in until it sits on it, as tall.
-  const shell = (a: number, up: number): Vec3 => {
-    const [x, y] = dome(a, up, lod === 2 ? -0.018 : 0);
-    return [x, y, dome(a, up)[2]];
-  };
   return loft({
     rings: [
       ...(lod < 2 ? [ring((a) => dome(a, 0, -0.014))] : []),
       ring((a) => brim(a, 1, -0.006)),
       ...(lod < 2 ? [ring((a) => brim(a, 0.98, 0.004))] : []),
       ...(lod < 2 ? [ring((a) => brim(a, 0.06, 0.012))] : []),
-      ...ups.map((up) => ring((a) => shell(a, up))),
+      ...ups.map((up) => ring((a) => (lod === 2 ? farDome(a, up) : dome(a, up)))),
     ],
     color: TEAM,
     capEnd: true,
@@ -134,6 +140,36 @@ export function goggles(lod: Lod): { lenses: Mesh; frame: Mesh } {
   };
 }
 
+/** Far away: the goggles are one lit bar on the flat over the brim that faces front, `k` 0 at the
+ *  brim's edge … 1 at the ring above it, a few millimetres proud. */
+export function farGoggles(): Mesh {
+  const [low, high] = [brim(Math.PI / 6, 1, -0.006), farDome(Math.PI / 6, FAR_UPS[0])];
+  const at = (y: number, k: number): Vec3 => [
+    low[0] + (high[0] - low[0]) * k + 0.002,
+    y,
+    low[2] + (high[2] - low[2]) * k + 0.002,
+  ];
+  return planar({
+    points: [at(-0.048, 0.42), at(0.048, 0.42), at(0.044, 1), at(-0.044, 1)],
+    color: GLOW,
+  });
+}
+
+/** Far away: the moustache alone. */
+export const farFace = (): Mesh =>
+  panel({
+    lod: 2,
+    on: headOn(2),
+    from: headAlong(2, -0.078),
+    to: headAlong(2, -0.04),
+    half: [0.62, 0.5],
+    // On the flat of the far face, which lies inside the round the panel is laid on.
+    lift: -0.007,
+    rows: 1,
+    cols: 1,
+    color: HAIR,
+  });
+
 /** Everything of the face the shared head leaves to its owner (LOD0; ears and moustache to LOD1). */
 export function features(lod: Lod): Mesh {
   const on = headOn(lod);
@@ -146,10 +182,11 @@ export function features(lod: Lod): Mesh {
     color: Vec3,
     dome = 0,
     [rows, cols]: readonly [number, number] = [1, 2],
+    under = on,
   ): Mesh =>
     panel({
       lod,
-      on,
+      on: under,
       from: headAlong(lod, z0),
       to: headAlong(lod, z1),
       half: typeof half === 'number' ? [half, half * 0.9] : half,
@@ -169,7 +206,10 @@ export function features(lod: Lod): Mesh {
     both(ear),
     // The moustache hangs over the lip; cropped hair from temple to temple under the hat.
     patch(-0.072, -0.043, 0, [0.62, 0.3], 0.005, HAIR, 0.016, [2, 4]),
-    patch(-0.06, 0.06, Math.PI, 1.42, 0.007, HAIR, 0, [2, SEG(lod, 8, 5, 2)]),
+    patch(-0.06, 0.06, Math.PI, 1.42, 0.007, HAIR, 0, [2, SEG(lod, 8, 5, 2)], {
+      ...on,
+      flat: headBack(lod),
+    }),
   ];
   if (lod === 0)
     parts.push(

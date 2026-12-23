@@ -86,7 +86,7 @@ part at a time; narrow the check with `parts: 'hull' | ['wheel_*']`.
 |---|---|
 | `assertPolygonValid(contours, { outer })` | A contour has fewer than 3 points or no area, edges cross (within or across contours), or the winding ignores nesting: outer contours CCW and holes CW by default (`outer: 'cw'` for y-down sources) |
 | `assertTileable(image, { rows, axis })` | The mean step across the wrap seam is more than `ratio` (3) times the mean step inside |
-| `assertNoBleed(sheet)` | A pixel row near a strip's edge holds the neighbouring strip: unlike every row further inside its own, at least twice as like one of the neighbour's. UVs map the whole row, so it shows as a line on every face |
+| `assertNoBleed(sheet)` | A pixel row near a strip's edge holds the neighbouring strip: unlike every row further inside its own, at least twice as like one of the neighbour's. UVs map the whole row, so it shows as a line on every face. Needs two pixel rows a strip (128 px): below that `T3D_ASSERT_INPUT` |
 | `assertValueRange(sheet, { strips })` | A material strip's mean albedo is outside 30–240 sRGB, its roughness is under 0.05, over 20 % of its texels are half-metal, or more than 1 % of its normals point into the surface. Classic strips multiply the vertex colour and are skipped |
 
 ## Renders

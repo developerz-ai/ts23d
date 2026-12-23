@@ -2,7 +2,7 @@
 // anything between this skin and the outside.
 
 import type { Bounds, Vec3 } from '../core/index.ts';
-import { type BvhNodes, STACK_DEPTH } from './bvh-build.ts';
+import { type BvhNodes, buildBvh, STACK_DEPTH } from './bvh-build.ts';
 
 const stack = new Int32Array(STACK_DEPTH);
 const lo: [number, number, number] = [0, 0, 0];
@@ -36,6 +36,34 @@ export function rayMeets(b: Bounds, p: Vec3, d: Vec3, skin: number): boolean {
     if (way >= 0 ? (hi[k] ?? 0) < (p[k] ?? 0) : (lo[k] ?? 0) > (p[k] ?? 0)) return false;
   }
   return meetsBox(lo, hi, p, d);
+}
+
+/** A tree over boxes: each stands in it as the triangle of its two far corners. */
+export const boxTree = (boxes: readonly Bounds[]): BvhNodes =>
+  buildBvh(Float32Array.from(boxes.flatMap((b) => [...b.min, ...b.max, ...b.min])));
+
+/** The number of a box that `ask` says yes to, the first the walk through the tree comes to: not the
+ *  nearest. Only boxes near the ray are asked about, grown by `skin`, some of them beside it: `ask`
+ *  decides for itself whether its box is met. */
+export function boxMet(
+  { box, count, link, order }: BvhNodes,
+  p: Vec3,
+  d: Vec3,
+  skin: number,
+  ask: (i: number) => boolean,
+): number | undefined {
+  // Its own list: `ask` may walk a tree too.
+  const open = order.length > 0 ? [0] : [];
+  for (let node = open.pop(); node !== undefined; node = open.pop()) {
+    const at = (k: number): number => box[node * 6 + k] ?? 0;
+    const bounds = { min: [at(0), at(1), at(2)], max: [at(3), at(4), at(5)] } as const;
+    if (!rayMeets(bounds, p, d, skin)) continue;
+    const c = count[node] ?? 0;
+    const s = link[node] ?? 0;
+    if (c === 0) open.push(s, node + 1);
+    for (let q = s; q < s + c; q++) if (ask(order[q] ?? 0)) return order[q];
+  }
+  return undefined;
 }
 
 /**

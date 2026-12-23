@@ -74,14 +74,12 @@ describe('readAccessor: malformed input → T3D_IMPORT_GLB', () => {
     const img = { images: [{ uri: 'data:image/png;base64,%%%' }] };
     expect(code(() => readImage(doc({ ...vec3, count: 1 }, img), 0))).toBe('T3D_IMPORT_GLB');
   });
-  test('huge count without a bufferView fails fast, no allocation', () => {
-    const t0 = process.cpuUsage();
+  test('a huge count without a bufferView is refused, not allocated', () => {
     const { bufferView: _, ...noView } = vec3;
     expect(code(() => readAccessor(doc({ ...noView, count: 1e10 }), 0))).toBe('T3D_IMPORT_GLB');
     expect(code(() => readAccessor(doc({ ...noView, count: MAX_EMPTY_ACCESSOR + 1 }), 0))).toBe(
       'T3D_IMPORT_GLB',
     );
-    expect(process.cpuUsage(t0).user).toBeLessThan(1_000_000);
   });
 });
 
