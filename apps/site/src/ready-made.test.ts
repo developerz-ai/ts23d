@@ -18,7 +18,14 @@ const view = (name: string, lod: Lod = 0, neural = false): BuildRequest => ({
   },
   lod,
 });
-const ABOUT = { triangles: 12, budget: 20, ms: 9000, parts: [], materials: ['hide'] };
+const ABOUT = {
+  triangles: 12,
+  budget: 20,
+  ms: 9000,
+  parts: [],
+  materials: ['hide'],
+  regions: [42],
+};
 const never = new AbortController().signal;
 
 /** A site that has `files`, and the addresses it was asked for. */

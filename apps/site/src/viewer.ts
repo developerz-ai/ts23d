@@ -35,6 +35,7 @@ import { CancelledError } from './worker-pool.ts';
 export class Viewer {
   readonly stage = new Stage(true);
   private readonly tier = qualityTier();
+  private readonly sheetSize = this.tier === 'high' ? 2048 : 1024;
   private readonly renderer = studioRenderer(this.tier);
   private readonly budget = new FrameBudget(() => this.degrade());
   private post: Post | null = null;
@@ -154,7 +155,9 @@ export class Viewer {
     this.ui.status.textContent = this.progress.load(asset, lod, ready);
     let staged: Staged;
     try {
-      staged = await loadStaged(asset, request, scenic);
+      staged = await loadStaged(asset, request, scenic, () =>
+        ticket === this.token && this.textured ? this.sheetSize : null,
+      );
     } catch (error) {
       if (ticket !== this.token || error instanceof CancelledError) return false;
       // A visible message, not a rethrow: every caller fires and forgets.
@@ -183,7 +186,7 @@ export class Viewer {
     this.stage.showGrid(Boolean(base));
     if (this.model) setWireframe(this.model, this.wireframe);
     const sets = bindTextureSets(loaded.scene, anisotropyOf(this.renderer));
-    void this.applyTextures();
+    const dressed = this.applyTextures(staged);
     const center = this.stage.show(this.display, frame || scenic);
     if (floor) this.stage.bakeContact(this.renderer, [this.particles.object]);
     this.tools.attach(scenic ? null : loaded.scene, asset.name);
@@ -229,7 +232,7 @@ export class Viewer {
       this.outline.show(this.model, name),
     );
     this.ui.status.textContent = `Showing ${asset.name} at LOD ${lod}.`;
-    await this.shaders.warm(this.post?.target ?? null);
+    await (staged.settled ? dressed : this.shaders.warm(this.post?.target ?? null));
     return ticket === this.token;
   }
 
@@ -245,11 +248,10 @@ export class Viewer {
     this.stage.relight();
   }
 
-  private async applyTextures(): Promise<void> {
+  private async applyTextures(came?: Pick<Staged, 'sheet' | 'settled'>): Promise<void> {
     const model = this.model;
     const wanted = (): boolean => this.textured && this.model === model;
-    const size = this.tier === 'high' ? 2048 : 1024;
-    await showSheet(model, size, anisotropyOf(this.renderer), wanted, this.ui);
+    await showSheet(model, this.sheetSize, this.renderer, wanted, this.ui, came);
     await this.shaders.warm(this.post?.target ?? null);
   }
 

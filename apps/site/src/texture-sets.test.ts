@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import type { Texture } from 'three';
+import type { Texture, WebGLRenderer } from 'three';
 
 // three.js mints every object's UUID from Math.random, which the test preload seals (recipes must
 // not use it). Nothing here depends on those ids: a fixed sequence stands in while this file runs,
@@ -26,6 +26,7 @@ const { bindTextureSets, describeSet, disposeTextureSet, setNameOf, usesTrimShee
   './texture-sets.ts'
 );
 const { applySheet } = await import('./textures.ts');
+const gpu = { capabilities: { getMaxAnisotropy: () => 8 } } as unknown as WebGLRenderer;
 
 /** A texture as a careless loader would leave it: flipped, in the wrong colour space. */
 const tex = (size: number, colorSpace: string = LinearSRGBColorSpace): Texture => {
@@ -155,11 +156,11 @@ describe('the trim sheet and texture sets', () => {
     const albedo = mat.map;
     const trim = new MeshStandardMaterial({ name: 'ts23d_trim' });
     const root = new Group().add(new Mesh(geometry(true), mat), new Mesh(geometry(true), trim));
-    applySheet(root, sheet);
+    applySheet(root, sheet, gpu);
     expect(trim.map).not.toBeNull();
     expect(mat.map).toBe(albedo);
     expect(mat.roughnessMap).toBe(orm);
-    applySheet(root, null);
+    applySheet(root, null, gpu);
     expect(trim.map).toBeNull();
     expect(mat.map).toBe(albedo);
     expect(mat.normalMap).not.toBeNull();

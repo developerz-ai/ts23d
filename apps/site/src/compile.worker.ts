@@ -16,13 +16,13 @@ import {
   sheetWith,
   triangleCount,
 } from '@developerz.ai/ts23d';
+import { regionsSampled } from '@developerz.ai/ts23d/material';
 import type {
   Answer,
   BuildRequest,
   BuildResult,
   Manifest,
   Sheet,
-  SheetSize,
   Target,
   WorkerIn,
   WorkerOut,
@@ -31,6 +31,7 @@ import { dioramaFor } from './diorama.ts';
 import { glbOf, nodeParts } from './glb-export.ts';
 import { fetchFor, setTier } from './neural-load.ts';
 import { type Discovered, discover, importFile } from './recipe-modules.ts';
+import { defineOwn, rowsOf } from './sheet-rows.ts';
 
 const recipes = new Map<string, Asset>();
 /** Compiles kept for the next ask about the same asset (its sheet, its manifest), oldest first. */
@@ -98,6 +99,7 @@ async function build(request: BuildRequest): Promise<BuildResult> {
     ms: performance.now() - t0,
     parts,
     materials: materialsOf(c),
+    regions: regionsSampled(c),
     ...(c.medium ? { medium: c.medium } : {}),
     ...(mp ? { mass: { kg: mp.mass, centre: [...mp.centerOfMass] } } : {}),
   };
@@ -116,30 +118,33 @@ async function manifest(name: string, file: string): Promise<Manifest> {
   return rest;
 }
 
+type SheetAsk = Extract<WorkerIn, { readonly sheet: true }>;
+
 /**
  * The sheet of one asset (its own project materials on the custom rows), or the built-ins alone.
  * The library keeps the built-in rows per size and paints only the asset's own; UVs are sheet
  * fractions, so any power-of-two size maps the same strips.
  */
-async function painted(
-  size: SheetSize | undefined,
-  of?: BuildRequest,
-  materials?: readonly string[],
-): Promise<Sheet> {
+async function painted({ size, of, materials, regions }: SheetAsk): Promise<Sheet> {
   // The house sheet is 4096² (~18 s); the browser paints 2048² unless a tier asks otherwise.
   const recipe = { ...DEFAULT_SHEET, size: size ?? 2048 };
-  if (!of) return sheetWith([], recipe);
+  if (!of) {
+    const { albedo, normal, orm } = sheetWith([], recipe); // copies: the kept one survives the transfer
+    return { size: recipe.size, albedo: albedo.slice(), normal: normal.slice(), orm: orm.slice() };
+  }
   const t = of.target;
-  if (materials && t.kind === 'recipe') {
+  if (materials && regions && t.kind === 'recipe') {
     await recipeNamed(t.name, t.file); // its module defines them
+    defineOwn(materials);
     try {
-      return sheetWith(materials, recipe);
+      return rowsOf(sheetWith(materials, recipe), regions);
     } catch (error) {
       console.warn(`ts23d: compiling ${t.name} for a material that only its build defines`, error);
     }
   }
   const asset = await resolve(t);
-  return sheetFor(compiled0(asset, of.lod, t.kind === 'recipe' && Boolean(t.neural)), recipe);
+  const c = compiled0(asset, of.lod, t.kind === 'recipe' && Boolean(t.neural));
+  return rowsOf(sheetFor(c, recipe), regionsSampled(c));
 }
 
 const post = (msg: WorkerOut, transfer: Transferable[] = []): void =>
@@ -159,16 +164,9 @@ self.addEventListener('message', async (e: MessageEvent<WorkerIn>) => {
       answer = found.map(({ asset, file, family }) => ({ asset, file, family }));
     } else if ('manifest' in e.data) answer = await manifest(e.data.manifest, e.data.file);
     else if ('sheet' in e.data) {
-      // Copies, so the cached sheet survives the transfer.
-      const s = await painted(e.data.size, e.data.of, e.data.materials);
-      const copy = {
-        size: s.size,
-        albedo: s.albedo.slice(),
-        normal: s.normal.slice(),
-        orm: s.orm.slice(),
-      };
-      answer = copy;
-      transfer = [copy.albedo.buffer, copy.normal.buffer, copy.orm.buffer];
+      const s = await painted(e.data);
+      answer = s;
+      transfer = [s.albedo.buffer, s.normal.buffer, s.orm.buffer];
     } else {
       const result = await build(e.data.request);
       answer = result;
