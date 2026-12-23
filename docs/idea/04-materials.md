@@ -52,6 +52,8 @@ Images are inputs, never the only path: the sheet paints without them.
 
 - A strip row is 64 px tall at 4096²: detail finer than about 8 mm across the grain is lost.
 - `box` stretches V over the whole face; use `tiled` or `mass` for tall walls.
-- Neighbouring strips blend from mip level 3 on.
+- Neighbouring strips blend from mip level 3 on, at a row's edges first. Past the level in which a row has two texels
+  (5 at 4096², 4 at 2048²) a dark strip turns pale from afar. Where an engine lets you limit a texture's mip levels, stop
+  there, as the gallery does (`TEXTURE_MAX_LOD`, `lastMip` in `apps/site/src/textures.ts`).
 - PNG only: no export profile writes KTX2.
 - Not built: a worn-edge strip mapped onto bevels, floating `decal()` quads, a roughness-variation gate, vertex-colour alpha.

@@ -14,8 +14,10 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   type Texture,
+  type WebGLRenderer,
 } from 'three';
 import { type BuildRequest, type Sheet, trimSheet } from './compile.ts';
+import { anisotropyOf } from './studio.ts';
 import { isTextureSetMaterial, usesTrimSheet } from './texture-sets.ts';
 
 interface Maps {
@@ -30,27 +32,42 @@ let bound: { readonly sheet: Sheet; readonly maps: Maps } | null = null;
 /** The build a loaded model came from: whose sheet `showSheet` asks the worker for. */
 export const sheetOwner = new WeakMap<Object3D, BuildRequest>();
 
+/**
+ * The smallest mip level in which a row of the sheet (1/64 of it) still has two texels, so that a sample
+ * from its middle holds nothing of the next: beyond it a dark road turns as pale as the whole sheet.
+ */
+export function lastMip(size: number): number {
+  let level = 0;
+  for (let texels = size / 64; texels > 2; texels /= 2) level++;
+  return level;
+}
+
 /** glTF sampler of the sheet: repeat along U (strips tile), clamp along V (rows never wrap). */
-function texture(sheet: Sheet, data: Uint8Array, srgb: boolean, anisotropy: number): Texture {
+function texture(sheet: Sheet, data: Uint8Array, srgb: boolean, gpu: WebGLRenderer): Texture {
   const t = new DataTexture(data, sheet.size, sheet.size);
   t.wrapS = RepeatWrapping;
   t.wrapT = ClampToEdgeWrapping;
   t.minFilter = LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = anisotropy;
+  t.anisotropy = anisotropyOf(gpu);
+  // Called with the texture bound, once its mips are made.
+  t.onUpdate = () => {
+    const gl = gpu.getContext() as WebGL2RenderingContext;
+    gl.texParameterf(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, lastMip(sheet.size));
+  };
   t.flipY = false;
   t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   t.needsUpdate = true;
   return t;
 }
 
-function mapsFor(sheet: Sheet, anisotropy: number): Maps {
+function mapsFor(sheet: Sheet, gpu: WebGLRenderer): Maps {
   if (bound?.sheet === sheet) return bound.maps;
   for (const t of Object.values(bound?.maps ?? {})) t.dispose();
   const maps = {
-    albedo: texture(sheet, sheet.albedo, true, anisotropy),
-    normal: texture(sheet, sheet.normal, false, anisotropy),
-    orm: texture(sheet, sheet.orm, false, anisotropy),
+    albedo: texture(sheet, sheet.albedo, true, gpu),
+    normal: texture(sheet, sheet.normal, false, gpu),
+    orm: texture(sheet, sheet.orm, false, gpu),
   };
   bound = { sheet, maps };
   return maps;
@@ -65,10 +82,9 @@ interface Saved {
  * Bind (sheet given) or unbind (null) the trim sheet on every standard material under `root`
  * (MeshPhysicalMaterial too: GLTFLoader builds one for KHR_materials_clearcoat/sheen/
  * transmission/anisotropy/iridescence/specular/volume/ior, which the GLB writes as declared).
- * `anisotropy` sharpens the sheet at grazing angles (long hull sides, ground planes).
  */
-export function applySheet(root: Object3D, sheet: Sheet | null, anisotropy = 1): void {
-  const m = sheet ? mapsFor(sheet, anisotropy) : null;
+export function applySheet(root: Object3D, sheet: Sheet | null, gpu: WebGLRenderer): void {
+  const m = sheet ? mapsFor(sheet, gpu) : null;
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     for (const mat of [node.material].flat()) {
@@ -116,22 +132,24 @@ export function applySheet(root: Object3D, sheet: Sheet | null, anisotropy = 1):
 export async function showSheet(
   model: Object3D | null,
   size: 1024 | 2048,
-  anisotropy: number,
+  gpu: WebGLRenderer,
   wanted: () => boolean,
   ui: {
     readonly textures: { disabled: boolean; checked: boolean };
     readonly status: { textContent: string | null };
   },
+  /** The sheet it came with (viewer-load.ts); `settled`: nothing to wait for, and no news. */
+  came?: { readonly sheet: Promise<Sheet> | null; readonly settled: boolean },
 ): Promise<void> {
   if (!model) return;
   const on = wanted();
   ui.textures.disabled = !usesTrimSheet(model);
   ui.textures.checked = on && !ui.textures.disabled;
-  if (!ui.textures.checked) return applySheet(model, null);
-  ui.status.textContent = 'Painting the trim sheet…';
+  if (!ui.textures.checked) return applySheet(model, null, gpu);
+  if (!came?.settled) ui.status.textContent = 'Painting the trim sheet…';
   let sheet: Awaited<ReturnType<typeof trimSheet>>;
   try {
-    sheet = await trimSheet(size, sheetOwner.get(model));
+    sheet = await (came?.sheet ?? trimSheet(size, sheetOwner.get(model)));
   } catch (error) {
     console.error('ts23d: the trim sheet could not be painted', error);
     ui.textures.checked = false;
@@ -140,8 +158,8 @@ export async function showSheet(
       : '';
     return;
   }
-  if (wanted()) applySheet(model, sheet, anisotropy);
-  ui.status.textContent = wanted() ? 'Trim sheet bound.' : '';
+  if (wanted()) applySheet(model, sheet, gpu);
+  if (!came?.settled) ui.status.textContent = wanted() ? 'Trim sheet bound.' : '';
 }
 
 /** Wireframe on or off for every material under `root`. */

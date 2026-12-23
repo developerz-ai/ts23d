@@ -1187,6 +1187,9 @@ again. A defect is not fixed until its check exists and fails on a reproduction.
 | D1304 | The joint demo's base turns brown and the station's roof loses its boards at LOD2 | pale trim was dropped, not averaged | `recipes/joint_demo/far-colour.test.ts`, `recipes/station_halt/far-colour.test.ts` | shipped |
 | D1305 | The dragon's tail and the T-34's tracks change tone at LOD2 | the far mesh went past the paint of the near one | `recipes/dragon/far-colour.test.ts`, `recipes/t34/far-colour.test.ts` | shipped |
 | D1306 | A distant signal arm has no notch from behind | its white back was a plain plate | `recipes/signal_gantry/signal_gantry.test.ts` | shipped |
+| D1307 | In the gallery an oak is a heap of white paper for three seconds | the model was shown before its trim sheet was painted, all 59 rows of it | `apps/site/src/viewer-load.test.ts`, `apps/site/src/sheet-rows.test.ts` | shipped |
+| D1308 | Dark roads and green trees turn pale in the gallery's distant views | the GPU averaged each row of the sheet with its neighbours | `apps/site/src/textures.test.ts` (no mip level in which a row has less than two texels) | shipped |
+| D1309 | A ready-made head waits seconds for its texture | the library defines its hair materials only in a build, so the page compiled the head after all | `apps/site/src/sheet-rows.test.ts` | shipped |
 
 Related: [errors.md](errors.md) (every `T3D_*` code), [16-art-as-text](../idea/16-art-as-text.md)
 (measurable art definitions), `docs/idea/06-qa.md` (gate table).
