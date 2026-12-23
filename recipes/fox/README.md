@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>100k / 26.4k / 3.82k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
+| [**▶ fox** in 3D](https://developerz-ai.github.io/ts23d/fox/)<br>101k / 26.4k / 3.82k triangles | [![fox beauty render](out/fox/hero.png)](out/fox/hero.png) | [![fox contact sheet](out/fox/sheet.png)](out/fox/sheet.png) |
 <!-- /t3d:preview -->
 
 *Vulpes vulpes*. The grey wolf's **canid family member** (plan 101 slice 16): `spec.ts` hands the
@@ -95,4 +95,4 @@ upper limbs over **black paws**; vertical slit pupils.
   shaft, wrist and hock (`far-limbs.ts`); the brush's white tip painted back on its last
   fifth, some 400 pointed locks along the back, chest, belly, breeches and brush (`far-locks.ts`), and only the broad wear layers.
 - Hero camera `{ azDeg: -55, elDeg: 10 }`: side-on enough for the brush, the stockings and the back.
-- Black whiskers, 12 a side.
+- Black whiskers, 12 a side; long cream hair in the ears (`../_lib/creature/wild-ears.ts`), their backs black.

@@ -26,11 +26,11 @@
       ]
     },
     "detail": {
-      "score": 6.3,
-      "reason": "The ears are clean, grey shells without a hair in them, and kinked black wires stand off the line of the back (hero.png, raking_detail.png). Fine hairs lie on brow and muzzle; amber eyes with dark rims, nostrils and split toes are there. The metric for rest areas misses: hair everywhere and no calm place.",
+      "score": 6.6,
+      "reason": "Pale hair stands in the ears, though the cup still shows between it, and kinked black wires stand off the line of the back (hero.png). Fine hairs lie on brow and muzzle; amber eyes with dark rims, nostrils and split toes are there. The metric for rest areas misses: hair everywhere and no calm place.",
       "fixes": [
-        "tufts out of the ear cups",
-        "drop the hairs on the back that are seen from the edge"
+        "lay the wires on the back",
+        "a second row of hair at the front edge of the ear"
       ]
     },
     "wear": {
@@ -50,21 +50,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 136,516 / 28,262 / 3,809 triangles.",
+      "reason": "No QA findings at 137,176 / 28,342 / 3,809 triangles.",
       "fixes": [
         "LOD1 is close to its ceiling: move cards from the flank to the legs"
       ]
     }
   },
   "renders": {
-    "hero.png": "a49dfc1bf986b0096e28fcb00a02e0822e8b665e5df584fdeb3d7e93f5b4d987",
-    "sheet.png": "43e54c05e68f48cd1fd1cfb02943680cffa104f3940cbe91cc4e3a9331c74baa",
-    "raking.png": "1c86e99b25a02c574f4515e5df6c59df0302b27c36a4845ae5079aca91e3aaa3",
-    "raking_detail.png": "bba9c78e72336a4718610e7624ac430ea977fa5239263bb77fd2aa7a45697473",
-    "lods.png": "512eab0279065712b5083441dd18aa2474239531455ef77889be80c272c08268",
+    "hero.png": "d9e60465db6c74957e70ff2c785fbccb7ab57c91ad18d9b81ad4c7c0896cb5fe",
+    "sheet.png": "1945d4ad4c931c84c3b4185560f42d7e2e67c9bb9493de7c37ad237a2dd53c21",
+    "raking.png": "25038cbf1d4fe7045ade19ed31fb36b3a80e69c1e05da7d170fdbb040caf2769",
+    "raking_detail.png": "2ef5ea41611c4bb07e4b2eca801125d3fa5fabb7cb134724a951223a63383890",
+    "lods.png": "7f7fd52b0b24c5223c38b75c225218e59b5a0ee3133fd3d168a44303ac6198a3",
     "silhouette.png": "ff48126021f57aec60ce5d13660f3949cb97141c57141999646975462d80b62d",
-    "value.png": "b8dd55ab5550e3691333c33940cee6e24258788a0ed3d77b4749790d7693973e",
-    "detail.png": "b74ce336dbc4c0be232801c1e31efa5a3be33128f52e324787b5f3bc22f56155"
+    "value.png": "50d54131274da6f586c46f966843dd8e8466c7c490d40815f3be9e89801fe0a4",
+    "detail.png": "9d8972f258ea27dd1ae58d183364030e3bb486b8053215386f841122f58f1071"
   },
   "metrics": {
     "silhouette": [
@@ -74,7 +74,7 @@
       },
       {
         "view": "side",
-        "iou": 0.945
+        "iou": 0.944
       },
       {
         "view": "3/4",
@@ -87,20 +87,20 @@
         461,
         233
       ],
-      "focalShare": 0.038,
-      "focalArea": 0.13,
+      "focalShare": 0.041,
+      "focalArea": 0.131,
       "top": [
         {
           "part": "fur",
-          "share": 0.928
+          "share": 0.926
         },
         {
           "part": "head_fur",
-          "share": 0.036
+          "share": 0.038
         },
         {
           "part": "body",
-          "share": 0.028
+          "share": 0.027
         }
       ],
       "declared": [
@@ -113,13 +113,13 @@
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.125,
+      "rise": 0.126,
       "bands": [
         0.284,
         0.343,
         0.369,
         0.366,
-        0.398
+        0.399
       ]
     },
     "shape": {

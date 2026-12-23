@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>142k / 29.4k / 3.86k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
+| [**▶ brown_bear** in 3D](https://developerz-ai.github.io/ts23d/brown_bear/)<br>143k / 29.6k / 3.86k triangles | [![brown_bear beauty render](out/brown_bear/hero.png)](out/brown_bear/hero.png) | [![brown_bear contact sheet](out/brown_bear/sheet.png)](out/brown_bear/sheet.png) |
 <!-- /t3d:preview -->
 
 *Ursus arctos arctos*. The grey wolf's **ursid family member** (plan 101 slice 16):

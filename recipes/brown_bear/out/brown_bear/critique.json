@@ -25,11 +25,11 @@
       ]
     },
     "detail": {
-      "score": 6.5,
-      "reason": "The eye is still a grey bead with no life in it, and the near ear is a hollow, dark dish with a ragged rim (hero.png). The slit with its two shards on the withers is closed; nose pad and five clawed toes are good.",
+      "score": 6.7,
+      "reason": "The eye is brown with a pupil in it and the ears hold hair, dark in their own shade (hero.png). From the hero's distance the eye is still small and dull, and the rim of the near ear is ragged; nose pad and five clawed toes are good.",
       "fixes": [
-        "a dark brown iris with one small catchlight",
-        "fill the ear with hair"
+        "a catchlight in the eye",
+        "even the rim of the near ear"
       ]
     },
     "wear": {
@@ -50,21 +50,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "No QA findings at 141,978 / 29,418 / 3,863 triangles.",
+      "reason": "No QA findings at 143,454 / 29,604 / 3,863 triangles.",
       "fixes": [
         "LOD0 is close to its ceiling"
       ]
     }
   },
   "renders": {
-    "hero.png": "e7775573e5bceeba01faf49f3726aabcc46034f8b82c10e0ad4c8c412f1b802b",
-    "sheet.png": "ef910e637ce43195b061af936165189d721001155e5925133deee05eef6a89e6",
-    "raking.png": "3f4ae447546189d544ff8e6670e4769269b0a2a414ccbfaa772aaf577eb11dec",
-    "raking_detail.png": "9f670305c379e568b1e16afc57170234b545cb3b42dc0cefc07fdbe64dcb7602",
-    "lods.png": "2b8d0cf34e96d57743211fc7d39e970b378c816a8fdfc311d62064e97b947e61",
+    "hero.png": "d13463992bd1656325c48b6b4f644bcaf3c8eff0a3684b1c117d000233149475",
+    "sheet.png": "98f75bc3e942d2757207a00ed00da8c2a6e2cd7bc73746885728eac1878ac475",
+    "raking.png": "90c45ee59575f1518a5e928c0259ea5c3c0af90cbd6e55454eecfb03fbd8fd54",
+    "raking_detail.png": "b7c4d2fdd76b62e3a5ab4b5e86d97e90fb511396abef3035b3a0526ce3efb5f0",
+    "lods.png": "d5f02230b95f6fa25f771f634a0063482fa7e978c6b7bffcd73bfb55fc2a1f72",
     "silhouette.png": "33f46685fd4f1c1badf6ecc08ffa9903c4bc5957431b5b527f2db2583b9aea5d",
-    "value.png": "e07126a0ae90e5d99ef5ff320e78607a04dabb92c30e0c31fb706c2eb01d679c",
-    "detail.png": "e221e80f3a909307d214ede406f1ccdf6cd40495c6388698cb136e82c116854d"
+    "value.png": "d49cc21dd5e7ccdbfd0ed3a68a1bea5065c600472fc8a7858a3fa6d441516f53",
+    "detail.png": "a721e84015a75bf6f696355f552b3bed0cb2fdced0fa1ec998d2db9ac443cd9f"
   },
   "metrics": {
     "silhouette": [
@@ -87,20 +87,20 @@
         352,
         245
       ],
-      "focalShare": 0.107,
+      "focalShare": 0.118,
       "focalArea": 0.167,
       "top": [
         {
           "part": "fur",
-          "share": 0.876
+          "share": 0.864
         },
         {
           "part": "head_fur",
-          "share": 0.104
+          "share": 0.114
         },
         {
           "part": "body",
-          "share": 0.01
+          "share": 0.011
         }
       ],
       "declared": [
@@ -108,18 +108,18 @@
       ]
     },
     "rest": {
-      "share": 0.021,
+      "share": 0.02,
       "spread": 0.291,
       "min": 0.25
     },
     "grounded": {
-      "rise": 0.188,
+      "rise": 0.189,
       "bands": [
-        0.211,
-        0.211,
+        0.212,
+        0.209,
         0.209,
         0.296,
-        0.356
+        0.358
       ]
     },
     "shape": {

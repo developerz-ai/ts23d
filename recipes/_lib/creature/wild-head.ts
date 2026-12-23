@@ -12,6 +12,7 @@ import {
   strandCells,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { type EarFur, earFur } from './wild-ears.ts';
 import { grizzle, smooth } from './wild-paint.ts';
 import type { GroomLayer } from './wild-parts.ts';
 
@@ -26,6 +27,8 @@ export interface FaceFur {
   readonly mid?: number;
   /** How far each hair's value strays from the skin under it (default 0.22, ± share). */
   readonly grizzle?: number;
+  /** The hair in its ears (wild-ears.ts). */
+  readonly ears?: EarFur;
 }
 
 /** LOD1's share of the cards, how much wider and longer each is, one quad to a card: some three hundred on a wolf.
@@ -99,6 +102,7 @@ export function faceFur(
         cells: strandCells('fur_clumps', 'guard'),
         tone: [0.9, 1.45],
       },
+      ...(o.ears ? earFur(info, lod, o.ears) : []),
     ],
     comb,
   };

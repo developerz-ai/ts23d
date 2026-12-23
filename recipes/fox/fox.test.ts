@@ -105,12 +105,28 @@ describe('red fox from the wolf family (Wikipedia: Red fox; Wikidata Q8332)', ()
   );
 });
 
-/** Blue-white vertices, as snow was painted, and all of them: on the topline, on the ears (skin and
- *  hair) and on the brush short of its own white tip. Red fur has at most half as much blue as red. */
+/** The way the left ear's cup opens, as the kind built it. */
+let cup: Vec3 | undefined;
+const probe = defineWildCreature(
+  { name: 'fox_probe', spec: FOX },
+  {
+    ...FOX_WILD,
+    base: (info) => {
+      cup = info.bare.ear?.face;
+      return FOX_WILD.base?.(info) ?? ((q) => q.c);
+    },
+  },
+);
+
+/** Blue-white vertices, as snow was painted, and all of them: on the topline, on the ears' black backs
+ *  (skin and hair; the cup in front holds pale hair, wild-ears.test.ts) and on the brush short of its own white tip. Red fur has at most half as much blue as red. */
 function flecks(
   asset: Asset,
 ): Record<'topline' | 'ears' | 'brush', { white: number; seen: number }> {
   const { bones } = creaturePlan(FOX);
+  compiled(probe, 1);
+  const f = cup;
+  if (!f) throw new Error('the fox has no ears');
   const a = compiled(asset, 1);
   const ears = (a.skeleton?.bones ?? []).filter((b) => /^ear_[lr]$/.test(b.name));
   const root = bones.tailRoot[0];
@@ -132,8 +148,10 @@ function flecks(
     for (let i = 0; i < m.positions.length; i += 3) {
       const p: Vec3 = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
       const white = (m.colors[i + 2] ?? 0) > 0.6 * (m.colors[i] ?? 0);
+      const [nx, ny, nz] = [m.normals[i] ?? 0, m.normals[i + 1] ?? 0, m.normals[i + 2] ?? 0];
+      const inside = nx * f[0] + ny * Math.sign(p[1]) * f[1] + nz * f[2] > 0;
       for (const k of ['topline', 'ears', 'brush'] as const)
-        if (zones[k](p, part)) {
+        if (zones[k](p, part) && !(k === 'ears' && inside)) {
           out[k].seen++;
           if (white) out[k].white++;
         }

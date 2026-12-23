@@ -167,7 +167,13 @@ export const WOLF_WILD: Wild = {
   },
   // A velvet of short cards over the face, so it reads as fur and not as painted plastic.
   groom: (info, lod) =>
-    faceFur(info, lod, { density: 9000, length: [0.013, 0.03], width: 0.0065, grizzle: 0.3 }),
+    faceFur(info, lod, {
+      density: 9000,
+      length: [0.013, 0.03],
+      width: 0.0065,
+      grizzle: 0.3,
+      ears: { colour: hex('#d2c7b0') },
+    }),
   far: {
     limbs: { marks: limbMarks({ bone: 1.4, waist: 1.15 }), hair: [0.012, 0.005], sole: 0.8 },
     even: 2,
