@@ -20,7 +20,7 @@
     "thumb": "thumb.png"
   },
   "triangles": [
-    30000,
+    29964,
     7784,
     600
   ],
@@ -226,15 +226,15 @@
   ],
   "weather": {
     "chips": {
-      "target": 0.0621,
-      "actual": 0.0621,
+      "target": 0.062,
+      "actual": 0.062,
       "eligible": "convex-edges",
-      "area": 70.1832,
+      "area": 70.358,
       "by": {
         "brinehound_hull": {
           "target": 0.05,
           "actual": 0.05,
-          "area": 20.4266
+          "area": 20.6014
         },
         "brinehound_kit": {
           "target": 0.05,

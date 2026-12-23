@@ -41,6 +41,22 @@ describe('massFindings', () => {
     expect(massFindings(a, massProperties(a))).toHaveLength(1);
   });
 
+  it('counts open shells without saying that a skin was filled', () => {
+    const { mesh } = cube;
+    const open: Part = {
+      ...cube,
+      ...(mesh ? { mesh: { ...mesh, indices: mesh.indices.slice(6) } } : {}),
+    };
+    const real = { length: 1, width: 1, height: 1, mass: 1 };
+    for (const parts of [[open], [{ ...open, shell: 0.01 }]]) {
+      const a = asset({ real, parts });
+      const [f] = massFindings(a, massProperties(a));
+      expect(f?.message).toContain(
+        '; 1 open shell(s): a skin where `shell` gives a wall, else filled',
+      );
+    }
+  });
+
   it('passes inside the tolerance, and without a declared mass', () => {
     const a = asset();
     expect(massFindings(a, massProperties(a))).toEqual([]);

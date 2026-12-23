@@ -45,7 +45,8 @@ export function headStations(l: Block, q: HeadProfile): HeadStation[] {
   });
   const base = skull[skull.length - 1]?.half ?? 0.25 * W;
   const tip: HeadStation = {
-    x: L - rt * 0.3,
+    // (On a short, wide muzzle the tip is longer than half of it: the nose stays the last section.)
+    x: Math.max(L - rt * 0.3, lc + 0.75 * (L - lc)),
     top: zm + q.tipTop * rt,
     bottom: zm - 0.12 * rt,
     half: q.tipHalf * rt,

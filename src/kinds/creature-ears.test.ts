@@ -76,6 +76,36 @@ describe.each(['erect', 'round'] as const)('%s ears', (ears) => {
     }
   });
 
+  it('keep their inside in order across a narrow blade: the wall was thicker than its bend', () => {
+    for (const lod of [0, 1, 2] as const) {
+      const narrow: CreatureSpec = { ...spec, face: { ...spec.face, earWidth: 0.5 } };
+      const ear = earMesh(headLayout(bonesOf(narrow), narrow), narrow, lod, {
+        back: () => BACK,
+        inside: () => CUP,
+      });
+      if (!ear) throw new Error('no ears');
+      const { side } = earFrame();
+      // Both skins are laid row by row from the same edge: along a row the points go one way.
+      const [rows, cols] = [
+        [14, 12],
+        [8, 6],
+        [5, 4],
+      ][lod] as [number, number];
+      const width = cols + 1;
+      for (const skin of [0, 1])
+        for (let i = 0; i <= rows; i++) {
+          const across = (j: number): number => {
+            const v = (skin * (rows + 1) + i) * width + j;
+            const [x = 0, y = 0, z = 0] = ear.positions.slice(v * 3, v * 3 + 3);
+            return v3.dot([x, y, z], side);
+          };
+          // (Past 90° of bend the rims turn back in over the cup: the middle half says which way.)
+          const [a, z] = [cols / 4, (3 * cols) / 4].map(Math.round) as [number, number];
+          expect(across(z) - across(a)).toBeGreaterThan(0);
+        }
+    }
+  });
+
   it('open their cups to the front and side: the inside faces that way, the back away', () => {
     const { face } = earFrame();
     let [front, rear] = [0, 0];

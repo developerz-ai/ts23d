@@ -3,8 +3,9 @@
 
 import { box, type Lod, type Mesh, merge, place, type Vec3 } from '@developerz.ai/ts23d';
 import { COAT } from '../_lib/rts/body.ts';
+import { CORNER, farBelt, farCloth, TORSO_SIDES } from '../_lib/rts/far-marks.ts';
 import type { FigurePoints } from '../_lib/rts/figure.ts';
-import type { Surface } from '../_lib/rts/limb.ts';
+import { type Surface, st } from '../_lib/rts/limb.ts';
 import { hoop, panel, spotOn, strap } from '../_lib/rts/panel.ts';
 import { drape } from '../_lib/rts/skirt.ts';
 import { BRASS, CLOTH, IRON, LEATHER, mirrorY, pebble, SEG, tube } from '../_lib/rts/style.ts';
@@ -24,31 +25,22 @@ const up = (z: number): number => z - 0.72;
  */
 function apron(lod: Lod, on: Surface): Mesh {
   if (lod === 2) {
-    // Ring to ring of the far torso, so a single quad lies on it: skirt, bib, and the halter's straps.
-    const flat = (
-      from: number,
-      to: number,
-      half: readonly [number, number],
-      centre: number,
-      cols: number,
-    ): Mesh =>
-      panel({
-        lod,
+    // Ring to ring and corner to corner of the far torso, on its flats: the skirt round the front three,
+    // the bib on the front one, and the halter's straps from its upper corners to the shoulders.
+    const piece = (color: Vec3, ...rows: (readonly [number, readonly number[]])[]): Mesh =>
+      farCloth({
         on,
-        from: up(from),
-        to: up(to),
-        half,
-        centre,
-        lift: 0.014,
-        rows: 1,
-        cols,
-        color: cols === 1 ? LEATHER : WAXED,
+        sides: TORSO_SIDES,
+        rows: rows.map(([z, angles]) => ({ along: up(z), angles })),
+        lift: 0.01,
+        color,
       });
+    const halter = piece(LEATHER, [1.31, [0.3, 0.42]], [1.45, [0.34, 0.5]]);
     return merge([
-      flat(0.735, 1.0, [0.7, 0.75], 0, 2),
-      flat(1.0, 1.31, [0.75, 0.56], 0, 2),
-      flat(1.31, 1.45, [0.14, 0.16], 0.6, 1),
-      flat(1.31, 1.45, [0.14, 0.16], -0.6, 1),
+      piece(WAXED, [0.735, [-0.68, -CORNER, CORNER, 0.68]], [1.0, [-0.66, -CORNER, CORNER, 0.66]]),
+      piece(WAXED, [1.0, [-CORNER, CORNER]], [1.31, [-0.42, 0.42]]),
+      halter,
+      mirrorY(halter),
     ]);
   }
   // Proud at the belt, where the coat blouses out under it.
@@ -81,17 +73,39 @@ function apron(lod: Lod, on: Surface): Mesh {
   return merge([bib, flap(1), flap(-1)]);
 }
 
+/** Metres along a far leg's stations to its knee. */
+const KNEE = 0.477;
+
 /** Apron, belt with its tools, cuffs and knee pads. */
 export function workwear(add: Add, lod: Lod, p: FigurePoints): void {
   const torso = p.on.torso;
   add('apron', apron(lod, torso));
-  if (lod === 2) return;
-  // A stand collar turned out at the top, a shade under the coat.
+  if (lod === 2) {
+    add('belt', farBelt(torso, up(0.985), up(1.04), 0.018, LEATHER));
+    for (const k of ['l', 'r'] as const)
+      add(
+        `knee_pad_${k}`,
+        // Under the knee, on the shin's front flat: one across its bend sinks into it.
+        farCloth({
+          on: p.on.legs[k],
+          sides: 4,
+          rows: [KNEE, KNEE + 0.13].map((along) => ({ along, angles: [-0.7, 0.7] })),
+          lift: 0.003,
+          color: LEATHER,
+        }),
+      );
+    return;
+  }
+  // A stand collar turned out at the top, a shade under the coat. It stands past the coat's last ring.
+  const standing: Surface = {
+    ...torso,
+    stations: [...torso.stations, st([0.006, 0, 1.53], 0.084, 0.09, 0.096)],
+  };
   add(
     'collar',
     hoop({
       lod,
-      on: torso,
+      on: standing,
       from: up(1.475),
       to: up(1.51),
       lift: [0.006, 0.02],

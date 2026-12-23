@@ -134,17 +134,20 @@ describe('t3d concept spends like t3d neural run', () => {
     const p = paid(30, join(dir, 'held/crate/neural'));
     const { image } = Object.fromEntries(p.config.neural);
     if (!image) throw new Error('the config binds image');
-    const only: (boolean | undefined)[] = [];
+    let fetched = 0;
     const adapter: NeuralAdapter = {
       ...image.adapter,
-      held: () => true,
-      run: (job) => {
-        only.push(job.resumeOnly);
-        return image.adapter.run(job);
+      resume: {
+        held: () => true,
+        run: (job) => {
+          fetched++;
+          return image.adapter.run(job);
+        },
       },
+      run: () => Promise.reject(new Error('bought')),
     };
     await concept(file, resolveConfig({ neural: { image: adapter } }));
-    expect(only).toEqual([true, true]); // 60 credits, were they bought
+    expect(fetched).toBe(2); // 60 credits, were they bought
   });
 
   it('two briefs in one command share one limit', async () => {

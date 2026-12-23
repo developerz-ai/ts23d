@@ -80,7 +80,9 @@ export function textureKey(bytes: Uint8Array): string {
   if (known !== undefined) return known;
   let a = 0x811c9dc5;
   let b = 5381;
-  for (const v of bytes) {
+  // By index: `for…of` over megabytes of a typed array costs ten times as much.
+  for (let i = 0; i < bytes.length; i++) {
+    const v = bytes[i] ?? 0;
     a = Math.imul(a ^ v, 0x01000193);
     b = (Math.imul(b, 33) + v) | 0;
   }

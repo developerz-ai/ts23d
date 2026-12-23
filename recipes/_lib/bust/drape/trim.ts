@@ -4,44 +4,11 @@
 // and a rivet is round.
 
 import { dmath, type Mesh, MeshBuilder, merge } from '@developerz.ai/ts23d';
-import { add, cross, dot, mul, norm, sub, type V } from '../kit.ts';
+import { add, cross, mul, norm, sub, type V } from '../kit.ts';
 import type { OnCloth } from './cloth.ts';
+import { type CurveOnCloth, stations, track } from './curve.ts';
 
 const TAU = 2 * Math.PI;
-
-export interface CurveOnCloth {
-  readonly on: OnCloth;
-  /** The curve: the chart's angle and way down at `u` in 0 … 1. */
-  readonly path: (u: number) => readonly [number, number];
-  readonly closed?: boolean;
-  /** Steps along it. */
-  readonly n: number;
-}
-
-interface Station {
-  readonly p: V;
-  /** Along, across (to the left of the way along, seen from outside) and out. */
-  readonly t: V;
-  readonly b: V;
-  readonly n: V;
-  /** Metres from the start. */
-  readonly s: number;
-}
-
-/** The curve's stations: points on the cloth with their frame. */
-export function stations(c: CurveOnCloth): Station[] {
-  const last = c.closed ? c.n : c.n - 1;
-  const pts = Array.from({ length: c.n }, (_, i) => c.on(...c.path(i / last)));
-  let s = 0;
-  return pts.map((q, i) => {
-    const near = (k: number): V =>
-      (pts[c.closed ? (k + c.n) % c.n : Math.min(c.n - 1, Math.max(0, k))] ?? q).p;
-    const along = sub(near(i + 1), near(i - 1));
-    const t = norm(sub(along, mul(q.n, dot(along, q.n))));
-    if (i > 0) s += dmath.norm(sub(q.p, near(i - 1)));
-    return { p: q.p, t, b: norm(cross(q.n, t)), n: q.n, s };
-  });
-}
 
 /** Section points of a band: across (half-widths), out (thicknesses), and the normal's lean. */
 const BAND: readonly (readonly [number, number, number, number])[] = [
@@ -180,7 +147,7 @@ export function stitches(
     readonly lean?: number;
   },
 ): Mesh {
-  const st = stations(o);
+  const st = track(o);
   const mb = new MeshBuilder();
   const total = st[st.length - 1]?.s ?? 0;
   const step = o.long + o.gap;
@@ -271,7 +238,7 @@ export function studs(
     readonly color: V;
   },
 ): Mesh {
-  const st = stations(o);
+  const st = track(o);
   const total = st[st.length - 1]?.s ?? 0;
   const count = Math.max(1, Math.floor(total / o.step));
   const out: Mesh[] = [];

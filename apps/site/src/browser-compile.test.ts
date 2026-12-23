@@ -1,84 +1,87 @@
-// The gallery compiles recipes in the visitor's browser. Bun has Buffer, process and node:zlib, so a
-// recipe that needs one of them passes every other test and fails on the page. Here the real worker
-// is bundled with the site's own aliases and compiles without them: every recipe that reads model
-// outputs, which are fetched, hashed and unpacked before the first triangle.
+// The gallery compiles recipes in the visitor's browser. That each recipe can is proven by its gate
+// (scripts/lib/unit-browser.ts), which runs again when the recipe or the library changes. Here is what
+// that cannot see, a change of the site itself: its worker, stand-ins, aliases and globs, met by one
+// plain recipe and by every recipe with model outputs, which are fetched, hashed and unpacked first.
 
 import { expect, it } from 'bun:test';
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { BunPlugin } from 'bun';
-import { ALIASES } from '../aliases.ts';
-import type { BuildRequest } from './compile-protocol.ts';
-
-const RECIPES = fileURLToPath(new URL('../../../recipes', import.meta.url));
+import {
+  type Asked,
+  asksOf,
+  compileInBrowser,
+  globbed,
+  RECIPES,
+  siteGlobs,
+} from '../browser-run.ts';
+import { scanNeural } from '../media-scan.ts';
 
 /** The folders whose recipes read committed model outputs. */
-async function hybrids(): Promise<string[]> {
-  const found = new Bun.Glob('*/neural/*/record.json').scan({ cwd: RECIPES });
-  return [...new Set((await Array.fromAsync(found)).map((f) => f.split('/')[0] ?? ''))].sort();
-}
+const hybrids = (): string[] => Object.keys(scanNeural(RECIPES)).sort();
+/** The assets of a folder that the gallery shows: those with committed renders. */
+const shown = (folder: string): string[] =>
+  [...new Bun.Glob(`${folder}/out/*/manifest.json`).scanSync({ cwd: RECIPES })]
+    .map((f) => f.split('/')[2] ?? '')
+    .sort();
 
-/** The site's aliases, and Vite's `import.meta.glob` written out for `folders`. */
-const asOnTheSite = (folders: readonly string[]): BunPlugin => ({
-  name: 'as-on-the-site',
-  setup(build) {
-    for (const { find, replacement } of ALIASES)
-      build.onResolve({ filter: find }, ({ path }) => ({ path: path.replace(find, replacement) }));
-    build.onLoad({ filter: /recipe-modules\.ts$/ }, async ({ path }) => {
-      const entries = folders.map((f) => {
-        const from = JSON.stringify(`../../../recipes/${f}/${f}.ts`);
-        return `${from}: () => import(${from})`;
-      });
-      const text = await Bun.file(path).text();
-      const globbed = /import\.meta\.glob<[^(]*>\(\[[^\]]*\]\)/;
-      if (!globbed.test(text)) throw new Error('recipe-modules.ts no longer globs its recipes');
-      return { contents: text.replace(globbed, `{ ${entries.join(', ')} }`), loader: 'ts' };
-    });
-  },
+it('takes the recipes that the globs of recipe-modules.ts take, and no other', () => {
+  const all = globbed(['../../../recipes/*/*.ts', '!../../../recipes/*/*.test.ts']);
+  expect(all).toContain('dragon_hybrid/dragon_hybrid.ts');
+  const without = globbed(['../../../recipes/*/*.ts', '!../../../recipes/*_hybrid/**']);
+  expect(without).toContain('oak/oak.ts');
+  expect(without.filter((f) => f.includes('_hybrid'))).toEqual([]);
+  expect(() => globbed(['../../src/*.ts'])).toThrow('outside');
 });
 
-it('compiles every recipe with model outputs without Buffer, process or node:zlib', async () => {
-  const folders = await hybrids();
-  expect(folders).toContain('dragon_hybrid');
-  const out = await mkdtemp(join(tmpdir(), 't3d-worker-'));
-  try {
-    const built = await Bun.build({
-      entrypoints: [fileURLToPath(new URL('./compile.worker.ts', import.meta.url))],
-      outdir: out,
-      target: 'browser',
-      define: { Bun: 'undefined' },
-      plugins: [asOnTheSite(folders)],
-    });
-    const requests = await Promise.all(
-      folders.map(async (name): Promise<BuildRequest> => {
-        const keys = await readdir(join(RECIPES, name, 'neural'), { withFileTypes: true });
-        const dirs = keys.flatMap((k) =>
-          k.isDirectory() ? [`${join(k.parentPath, k.name)}/`] : [],
-        );
-        const target = { kind: 'recipe', name, file: `${name}/${name}.ts` } as const;
-        return { target: { ...target, neural: { recipe: name, dirs } }, lod: 2 };
-      }),
-    );
-    const list = join(out, 'requests.json');
-    await writeFile(list, JSON.stringify(requests));
-    const child = Bun.spawn(
-      ['bun', join(import.meta.dir, 'no-node-child.ts'), built.outputs[0]?.path ?? '', list],
-      { stdout: 'pipe', stderr: 'pipe' },
-    );
-    const [said, wrong] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
+it('finds every recipe with committed renders: one that the globs leave out has a page that fails', async () => {
+  const files = new Set(globbed(await siteGlobs()));
+  const folders = [...new Bun.Glob('*/out/*/manifest.json').scanSync({ cwd: RECIPES })].map(
+    (f) => f.split('/')[0] ?? '',
+  );
+  expect(folders).toContain('oak');
+  expect(folders.filter((f) => !files.has(`${f}/${f}.ts`))).toEqual([]);
+});
+
+it('asks for what the page can ask: both tiers where it has a switch, one where it has none', () => {
+  const told = (folder: string): unknown[] =>
+    asksOf({ folder, assets: [folder], lods: [2] }).map(({ request: { target }, tier }) => [
+      'neural' in target,
+      tier,
     ]);
-    const answers = said
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line || '{}'));
-    expect({ wrong, failed: answers.filter((a) => !a.ok) }).toEqual({ wrong: '', failed: [] });
-    expect(answers.map((a) => a.target.name)).toEqual(folders);
-    expect(answers.every((a) => a.triangles > 100)).toBe(true);
-  } finally {
-    await rm(out, { recursive: true, force: true });
-  }
-}, 120_000);
+  expect(told('ranger')).toEqual([
+    [true, 'model tier'],
+    [false, 'CPU tier'],
+  ]);
+  expect(told('wolf_hybrid')).toEqual([[true, undefined]]);
+  expect(told('oak')).toEqual([[false, undefined]]);
+});
+
+it(
+  'compiles a plain recipe and every one with model outputs without Buffer, process or node:zlib',
+  async () => {
+    const models = hybrids();
+    expect(models).toContain('dragon_hybrid');
+    const asked: Asked[] = [
+      { folder: 'signal_gantry', assets: shown('signal_gantry'), lods: [0, 1, 2] },
+      // One LOD unpacks what they all read, and three take 40 s; the recipe's gate compiles the others.
+      ...models.map((folder): Asked => ({ folder, assets: shown(folder), lods: [2] })),
+    ];
+    const { compiled } = await compileInBrowser(asked, {
+      node: Bun.which('node'),
+      // Half a minute on a quiet desktop. This ends a run that hangs, not one on a busy machine.
+      deadline: 10 * 60_000,
+    });
+    expect(compiled.filter((c) => c.error !== undefined)).toEqual([]);
+    expect(
+      compiled.map((c) => `${c.asset}@${c.lod}${c.tier === 'CPU tier' ? ' cpu' : ''}`),
+    ).toEqual([
+      ...['signal_gantry', 'signal_gantry_4'].flatMap((name) =>
+        [0, 1, 2].map((l) => `${name}@${l}`),
+      ),
+      ...models.flatMap((name) => [
+        `${name}@2`,
+        ...(name.endsWith('_hybrid') ? [] : [`${name}@2 cpu`]),
+      ]),
+    ]);
+    expect(compiled.every((c) => c.triangles > 100)).toBe(true);
+  },
+  11 * 60_000,
+);

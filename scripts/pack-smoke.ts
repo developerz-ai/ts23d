@@ -2,14 +2,16 @@
 // serves is what the gate tested: (1) `bunx t3d build` a two-box recipe to QA PASS; (2) import
 // every `exports` subpath under Bun and under Node (skipped with a notice when `node` is not on
 // PATH); (3) `tsc` a file importing every subpath with `skipLibCheck: false` and no DOM lib;
-// (4) the tarball ships no tests, maps, demo PNGs or recipes/*/neural/ model outputs, stays inside
-// PACK_BUDGET (scripts/pack-budget.ts: packed, unpacked and per-file bytes), ships CLAUDE.md, NOTICE,
-// every exports target and the files code loads by path at run time (the CLI bin, the path-tracer worker); (5) `t3d hero
+// (4) the tarball ships no tests, maps, demo PNGs or recipes/*/neural/ model outputs and no page with
+// a dead relative link, stays inside PACK_BUDGET (scripts/pack-budget.ts: packed, unpacked and
+// per-file bytes), ships CLAUDE.md, NOTICE, every exports target and the files code loads by path at
+// run time (the CLI bin, the path-tracer worker); (5) `t3d hero
 // --quality path` traces on worker threads from the installed package; (6) `t3d build --watch`
 // does its first rebuild through the installed CLI entry (then is killed); (7) a PNG and a contact
 // sheet hash the same under Bun and Node (with (2), skipped when `node` is not on PATH).
 // AGENTS.md is a symlink to CLAUDE.md, and npm and bun pack both skip symlinks: CLAUDE.md is the copy
 // agents in a consumer project read.
+// `--keep <file>` writes the tarball there once all of it has passed: release.yml publishes that file.
 // Offline-safe: the package has no runtime dependencies, so `bun add <tarball>` fetches nothing.
 // Run: bun run scripts/pack-smoke.ts   (any failure is T3D_RELEASE with the failing step in fix)
 
@@ -17,8 +19,12 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isTs23dError, Ts23dError } from '../src/core/index.ts';
+import { command } from './lib/command.ts';
+import { type TarFile, tarFiles } from './lib/tar.ts';
 import { TIERS } from './lib/tiers.ts';
-import { budgetProblems, PACK_BUDGET, tarEntries } from './pack-budget.ts';
+import { mustBeNew, pack, pagesIn, saveNew } from './pack.ts';
+import { budgetProblems, PACK_BUDGET } from './pack-budget.ts';
+import { deadLinks } from './pack-links.ts';
 
 const NAME = '@developerz.ai/ts23d';
 const ROOT = resolve(import.meta.dir, '..');
@@ -59,6 +65,26 @@ export function tarballProblems(files: readonly string[], targets: readonly stri
   for (const t of targets) if (!set.has(t)) problems.push(`exports target missing: ${t}`);
   for (const r of RUNTIME_FILES) if (!set.has(r)) problems.push(`runtime file missing: ${r}`);
   return problems;
+}
+
+/** Everything wrong with a packed tarball: its listing, its weight, its pages' links; empty = fine. */
+export function packageProblems(
+  files: readonly TarFile[],
+  packedBytes: number,
+  targets: readonly string[],
+): string[] {
+  const entries = files.map((f) => ({ path: f.path, size: f.bytes.length }));
+  const { pages, shipped } = pagesIn(files);
+  return [
+    ...tarballProblems(
+      entries.map((e) => e.path),
+      targets,
+    ),
+    ...budgetProblems(entries, packedBytes),
+    ...deadLinks(pages, shipped).map(
+      (l) => `dead link: ${l.file}:${l.line} ${l.target} (the package has no ${l.to})`,
+    ),
+  ];
 }
 
 /** Its own material too: the CLI and the recipe must share one library copy, hence one registry (D633). */
@@ -179,22 +205,16 @@ async function watchOnce(app: string): Promise<void> {
   console.log('✔ (6) t3d build --watch: first build through the installed CLI entry');
 }
 
-async function smoke(): Promise<void> {
+/** `keep`: where the tarball goes once all of this has passed. */
+async function smoke(keep?: string): Promise<void> {
   const t0 = performance.now();
   const work = await mkdtemp(join(tmpdir(), 'ts23d-pack-'));
   try {
-    const packDir = join(work, 'pack');
     const app = join(work, 'app');
-    await mkdir(packDir);
     await mkdir(app);
-    // `bun pm pack` runs `prepack` (= bun run build), so dist/ is fresh from this tree.
-    const tgz = sh('0 pack', ['bun', 'pm', 'pack', '--destination', packDir, '--quiet'], ROOT)
-      .trim()
-      .split('\n')
-      .filter((l) => l.endsWith('.tgz'))
-      .at(-1);
-    if (!tgz) fail('0 pack', 'bun pm pack printed no .tgz path');
-    const tarball = resolve(packDir, tgz);
+    // Its `prepack` (= bun run build) makes dist/ fresh from this tree.
+    const tarball = join(work, 'ts23d.tgz');
+    const { links, pages } = await pack(tarball, ROOT);
 
     const pkg = (await Bun.file(join(ROOT, 'package.json')).json()) as {
       exports: Record<string, unknown>;
@@ -202,19 +222,13 @@ async function smoke(): Promise<void> {
     const keys = Object.keys(pkg.exports);
     if (keys.join() !== expectedExports().join())
       fail('4 tarball', `exports keys ${keys.join(', ')} ≠ ${expectedExports().join(', ')}`);
-    const bytes = new Uint8Array(await Bun.file(tarball).arrayBuffer());
-    const entries = tarEntries(bytes);
-    const problems = [
-      ...tarballProblems(
-        entries.map((e) => e.path),
-        exportTargets(pkg.exports),
-      ),
-      ...budgetProblems(entries, bytes.length),
-    ];
+    const bytes = await Bun.file(tarball).bytes();
+    const files = tarFiles(bytes);
+    const problems = packageProblems(files, bytes.length, exportTargets(pkg.exports));
     if (problems.length > 0) fail('4 tarball', problems.join('\n'));
-    const unpacked = entries.reduce((s, e) => s + e.size, 0);
+    const unpacked = files.reduce((s, f) => s + f.bytes.length, 0);
     console.log(
-      `✔ (4) tarball: ${entries.length} files, ${(bytes.length / 1e6).toFixed(2)} MB packed / ${(unpacked / 1e6).toFixed(2)} MB unpacked (budget ${PACK_BUDGET.packedBytes / 1e6} / ${PACK_BUDGET.unpackedBytes / 1e6} MB), no neural outputs/tests/maps/demo PNGs, CLAUDE.md, NOTICE, bin + worker`,
+      `✔ (4) tarball: ${files.length} files, ${(bytes.length / 1e6).toFixed(2)} MB packed / ${(unpacked / 1e6).toFixed(2)} MB unpacked (budget ${PACK_BUDGET.packedBytes / 1e6} / ${PACK_BUDGET.unpackedBytes / 1e6} MB), no neural outputs/tests/maps/demo PNGs, 0 dead links (${links} on ${pages} pages point at GitHub), CLAUDE.md, NOTICE, bin + worker`,
     );
 
     await Bun.write(
@@ -225,19 +239,7 @@ async function smoke(): Promise<void> {
     await Bun.write(join(app, 'stack.ts'), RECIPE);
     const built = sh(
       '1 t3d build',
-      [
-        'bun',
-        'x',
-        't3d',
-        'build',
-        'stack.ts',
-        '--out',
-        'out',
-        '--size',
-        '160x90',
-        '--sheet-size',
-        '512',
-      ],
+      'bun x t3d build stack.ts --out out --size 160x90 --sheet-size 512'.split(' '),
       app,
     );
     if (!built.includes('QA PASS')) fail('1 t3d build', `no QA PASS in:\n${built}`);
@@ -271,6 +273,7 @@ async function smoke(): Promise<void> {
     await Bun.write(join(app, 'tsconfig.json'), JSON.stringify(TSCONFIG, null, 2));
     sh('3 tsc', [join(ROOT, 'node_modules/.bin/tsc'), '-p', 'tsconfig.json'], app);
     console.log('✔ (3) tsc: published types check with skipLibCheck false, no DOM lib');
+    if (keep) await saveNew(keep, bytes);
     console.log(`✔ pack smoke: ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } finally {
     await rm(work, { recursive: true, force: true });
@@ -278,8 +281,13 @@ async function smoke(): Promise<void> {
 }
 
 if (import.meta.main) {
+  await command(import.meta, ['--keep']);
+  const [flag, keep, ...more] = process.argv.slice(2);
   try {
-    await smoke();
+    if (flag !== undefined && (flag !== '--keep' || !keep || /^-/.test(keep) || more.length > 0))
+      fail('0 arguments', '--keep needs one file, and nothing else is read: --keep ts23d.tgz');
+    if (keep) await mustBeNew(resolve(keep));
+    await smoke(keep && resolve(keep));
   } catch (e) {
     if (!isTs23dError(e)) throw e;
     console.error(`${e.message}\n  fix: ${e.fix}`);

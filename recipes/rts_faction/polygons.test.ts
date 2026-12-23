@@ -3,14 +3,14 @@
 
 import { describe, expect, it } from 'bun:test';
 import { compile, defineAsset, dmath, hex, type Mesh, type Vec3 } from '@developerz.ai/ts23d';
-import { CREST, cracks, type Field, ridges } from './polygons.ts';
+import { CREST, cracks, type Field, ridges, shown } from './polygons.ts';
 
 const PLATE = { x0: 0, x1: 24, y0: 0, y1: 24 } as const;
 const CRUST = hex('#988e7c');
 const none: Field = () => 0;
 
 /** The ridges on a plain plate, covered or buried as asked, and the length of all its cracks. */
-function net(o: { taken?: Field; buried?: Field } = {}): { m: Mesh; all: number } {
+function net(o: { taken?: Field; buried?: Field } = {}, lod: 0 | 1 = 0): { m: Mesh; all: number } {
   const out: { m: Mesh; all: number }[] = [];
   const flat = defineAsset({
     name: 'flat',
@@ -25,7 +25,7 @@ function net(o: { taken?: Field; buried?: Field } = {}): { m: Mesh; all: number 
       out.push({ m, all });
     },
   });
-  compile(flat, { lod: 0 });
+  compile(flat, { lod });
   const [built] = out;
   if (!built) throw new Error('no ridges built');
   return built;
@@ -69,6 +69,44 @@ describe('salt polygons', () => {
       }
     expect(crest / all).toBeGreaterThan(0.33);
     expect(crest / all).toBeLessThan(0.8);
+  });
+
+  it('far, a crack that dips under gravel comes up again beyond it, and is not drawn across', () => {
+    // Bands of gravel 0.6 m wide, 2.4 m apart: many cracks have both their ends clear of them.
+    const band: Field = (p) => (p[0] - 2.4 * Math.floor(p[0] / 2.4) < 0.6 ? 1 : 0);
+    const covered = (m: Mesh): number => {
+      let n = 0;
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const at = (k: number, c: number): number =>
+          m.positions[(m.indices[t + k] ?? 0) * 3 + c] ?? 0;
+        for (let i = 0; i <= 20; i++)
+          for (let j = 0; i + j <= 20; j++) {
+            const on = (c: number): number =>
+              at(0, c) + ((at(1, c) - at(0, c)) * i + (at(2, c) - at(0, c)) * j) / 20;
+            // (Its own width reaches a little way in at the ends of a slanting strip.)
+            const x = on(0) - 2.4 * Math.floor(on(0) / 2.4);
+            if (x > 0.25 && x < 0.35) n++;
+          }
+      }
+      return n;
+    };
+    const [open, gravel] = [net({}, 1).m, net({ taken: band }, 1).m];
+    expect(covered(open)).toBeGreaterThan(1000);
+    expect(covered(gravel)).toBeLessThan(0.02 * covered(open));
+    // What lies between two bands is still there.
+    expect(gravel.indices.length).toBeGreaterThan(0.5 * open.indices.length);
+  });
+
+  it('far, a short stretch between two sharp-edged covers keeps both its ends in the open', () => {
+    // On a crack 1 m long, looked at every 0.2 m: the run at 0.34 to 0.46 m is met by one sample.
+    const bare = ([x]: readonly [number, number]): number =>
+      (x > 0.08 && x < 0.34) || (x > 0.46 && x < 0.72) ? 0 : 1;
+    const runs = shown([0, 0], [1, 0], bare);
+    expect(runs).toHaveLength(3);
+    for (const [from, to] of runs) expect([bare([from, 0]), bare([to, 0])]).toEqual([1, 1]);
+    const [from, to] = runs[1] ?? [0, 0];
+    expect(from).toBeCloseTo(0.34, 1);
+    expect(to - from).toBeGreaterThan(0.1);
   });
 
   it('nothing stands under gravel or blown salt', () => {

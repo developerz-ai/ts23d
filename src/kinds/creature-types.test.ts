@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { boundsOf, compile, worldMeshes } from '../core/index.ts';
+import { boundsOf, compile, defineAsset, worldMeshes } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { assertClosed, assertUprightOnGround } from '../testing/index.ts';
 import { defineCreature } from './creature.ts';
@@ -55,6 +55,38 @@ describe('every skeleton type compiles closed and standing', () => {
     });
     const found = balanced(compile(a, { lod: 2 }));
     expect(found[0]?.message).toContain('outside the support polygon');
+  });
+});
+
+describe('what a creature stands on', () => {
+  /** A 2 m body on the ground and something 4 cm lower under its front end. */
+  const lying = (hangs: 'cutout' | 'opaque', medium?: 'water') =>
+    compile(
+      defineAsset({
+        name: 'lying',
+        kind: 'creature',
+        budget: { triangles: [1000, 1000, 1000] },
+        ...(medium ? { medium } : {}),
+        build: (ctx) => {
+          const color = [0.5, 0.5, 0.5] as const;
+          ctx.part('body', box({ size: [2, 0.2, 0.2], color, at: [0, 0, 0.1] }));
+          ctx.part(
+            'low',
+            box({ size: [0.05, 0.05, 0.05], color, at: [0.95, 0, -0.015] }),
+            hangs === 'cutout' ? { surface: hangs } : {},
+          );
+        },
+      }),
+      { lod: 0 },
+    );
+
+  it('fails on a snake said to tip over: hair hanging lower than the belly carries nothing', () => {
+    expect(balanced(lying('opaque')).length).toBe(1);
+    expect(balanced(lying('cutout'))).toEqual([]);
+  });
+
+  it('nothing, in the water: a shark has no feet to fall off', () => {
+    expect(balanced(lying('opaque', 'water'))).toEqual([]);
   });
 });
 

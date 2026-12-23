@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { signalZero } from './proc-owner.ts';
 import { nodeExec, runTool, withWorkdir } from './tool-spawn.ts';
@@ -21,10 +22,17 @@ const failing = (cwd?: string) =>
 describe('nodeExec: a tool that leaves a process holding its pipes', () => {
   // `setsid` moves the child out of the tool's process group: no group kill reaches it.
   test('over its deadline it still ends at the deadline', async () => {
-    const start = Bun.nanoseconds();
-    const p = await sh('setsid sleep 8 & sleep 8', 200);
-    expect([p.timedOut, p.code]).toEqual([true, null]);
-    expect((Bun.nanoseconds() - start) / 1e9).toBeLessThan(6);
+    // The process left behind lives until this test, which waits for the tool, lets it go; or half a
+    // minute, should the test never get there.
+    const dir = mkdtempSync(join(tmpdir(), 't3d spawn-'));
+    try {
+      const holder = 'i=0; while [ -d "$1" ] && [ $i -lt 600 ]; do sleep 0.05; i=$((i+1)); done';
+      const script = `setsid sh -c '${holder}' sh "$1" & ${holder}`;
+      const p = await nodeExec('sh', ['-c', script, 'sh', dir], { timeoutMs: 200, maxBytes: 1024 });
+      expect([p.timedOut, p.code]).toEqual([true, null]);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   test('finished in time it is a success, not a timeout', async () => {

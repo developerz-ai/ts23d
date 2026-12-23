@@ -129,7 +129,7 @@ function plinth(lod: Lod): Mesh {
 
 /** Metres down the plank and across it where each board was cut from it: no two alike. */
 const CUT_FROM: readonly Vec2[] = [
-  [0, 0],
+  [0, 0.008],
   [0.37, 0.004],
   [0.71, 0.05],
 ];
@@ -163,7 +163,7 @@ function grained(m: Mesh, lod: Lod, i: number): Mesh {
       n[2] < 0 && z < 1e-6
         ? (y - from) / 9
         : across +
-          (i === 0 && y < FOOT[0] + RISE.y ? Math.max(0, y - FOOT[0]) / UP.y : y - from) +
+          (i === 0 && y < FOOT[0] + RISE.y ? Math.max(-across, (y - FOOT[0]) / UP.y) : y - from) +
           // Down the back edge the board goes on.
           (y > JOINTS[3] - 1e-6 ? TOP - z : 0),
     ],

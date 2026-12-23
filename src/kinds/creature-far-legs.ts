@@ -96,12 +96,13 @@ function cost(a: Ring, m: Ring, z: Ring, t: number): number {
   return Math.max(colour / COLOUR_EPS, shape / (SHAPE_EPS * m.r));
 }
 
-/** The rings that stay: from the last one wholly under the trunk's skin to the paw, then (greedy,
- *  worst first) each whose colour or outline its neighbours would interpolate wrongly: a stocking
+/** The rings that stay (none of a leg wholly under the trunk's skin): from the last one under it to
+ *  the paw, then (greedy, worst first) each whose colour or outline its neighbours would interpolate wrongly: a stocking
  *  edge between two joints gets a ring above and below it instead of a smear. */
 function keep(rings: readonly Ring[]): Ring[] {
   let top = 0;
   while (rings[top + 1]?.buried) top++;
+  if (top >= rings.length - 1) return [];
   const kept = [top, rings.length - 1];
   while (kept.length < MAX_RINGS) {
     let worst = -1;
@@ -180,7 +181,8 @@ export function farLegs(
     b.legs.flatMap((l) => {
       const rings = keep(ringsOf(b, l, paint, trunk));
       const ankle = l.radii[l.radii.length - 1] ?? l.footSize[1];
-      return [sleeve(rings), farPaw(l, ankle, paint, flat)];
+      const paw = farPaw(l, ankle, paint, flat);
+      return rings.length > 0 ? [sleeve(rings), paw] : [paw];
     }),
   );
   return merge([left, place(left, { scale: [1, -1, 1] })]);

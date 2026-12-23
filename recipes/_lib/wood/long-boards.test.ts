@@ -8,6 +8,7 @@ import {
   compile,
   DEFAULT_SHEET,
   defineAsset,
+  dmath,
   lathe,
   type Mesh,
   type StripId,
@@ -32,14 +33,14 @@ function built(make: () => Mesh): Mesh {
   return m;
 }
 
-const tub = (): Mesh =>
+const tub = (segments = 28): Mesh =>
   lathe({
     profile: [
       [0.24, 0],
       [0.28, 0.4],
       [0.24, 0.8],
     ],
-    segments: 28,
+    segments,
     faceted: true,
     color: [1, 1, 1],
     strip: 'oak',
@@ -91,20 +92,27 @@ describe('staves', () => {
     expect(uprightShare(built(tub))).toBeLessThan(0.05));
   it('stand up: the grain climbs every one', () =>
     expect(uprightShare(built(() => staved(tub(), 28, 0.063)))).toBe(1));
-  it('neighbours are different boards', () => {
-    const m = built(() => staved(tub(), 28, 0.063));
-    const rect = compileRect(LONG_BOARDS);
-    const lanes = new Set<number>();
-    for (let t = 0; t < m.indices.length; t += 3) {
-      const v = [0, 1, 2].reduce(
-        (s, k) => s + (m.uvs[(m.indices[t + k] ?? 0) * 2 + 1] ?? 0) / 3,
-        0,
-      );
-      const f = ((v - rect.v0) / (rect.v1 - rect.v0) - 1 / 8) / (3 / 4);
-      lanes.add(Math.floor(f * LANES));
-    }
-    expect([...lanes].sort()).toEqual([0, 1, 2]);
-  });
+  // 28 and 10 leave one over: the last stave took the first one's board, side by side with it.
+  for (const staves of [28, 10, 12, 14])
+    it(`neighbours are different boards all the way round ${staves} staves`, () => {
+      const m = built(() => staved(tub(staves), staves, 0.063));
+      const rect = compileRect(LONG_BOARDS);
+      const lanes = new Map<number, Set<number>>();
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const mean = (a: Float32Array, size: number, k: number): number =>
+          [0, 1, 2].reduce((s, c) => s + (a[(m.indices[t + c] ?? 0) * size + k] ?? 0) / 3, 0);
+        const turn = dmath.atan2(mean(m.positions, 3, 1), mean(m.positions, 3, 0)) / (2 * Math.PI);
+        const stave = Math.floor((turn < 0 ? turn + 1 : turn) * staves);
+        const f = ((mean(m.uvs, 2, 1) - rect.v0) / (rect.v1 - rect.v0) - 1 / 8) / (3 / 4);
+        lanes.set(stave, (lanes.get(stave) ?? new Set()).add(Math.floor(f * LANES)));
+      }
+      expect(lanes.size).toBe(staves);
+      for (const [stave, own] of lanes) {
+        expect([stave, own.size]).toEqual([stave, 1]);
+        const [next] = lanes.get((stave + 1) % staves) ?? [];
+        expect([stave, own.has(next ?? -1)]).toEqual([stave, false]);
+      }
+    });
 });
 
 describe('the strip', () => {

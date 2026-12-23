@@ -8,6 +8,7 @@ import { kubeezAdapter } from './kubeez-adapter.ts';
 import { fakeKubeez, KEY } from './kubeez-fake.ts';
 import { memoryPending } from './pending-store.ts';
 import { neuralCache } from './recipe-cache.ts';
+import type { NeuralResume } from './resume.ts';
 import { sha256Hex } from './sha256.ts';
 
 const kz = fakeKubeez();
@@ -32,7 +33,7 @@ describe('a Kubeez generation is paid once', () => {
     const a = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
     const job = { task: 'image' as const, request: REQ };
     const other = { ...job, request: { ...REQ, seed: 10 } };
-    const held = async () => [await a().held?.(job), await a().held?.(other)];
+    const held = async () => [await a().resume?.held(job), await a().resume?.held(other)];
     expect(await held()).toEqual([false, false]);
     const e = await err(runJob(a(400), job));
     expect(e.fix).toContain('run again to resume polling it (no new charge)');
@@ -52,20 +53,35 @@ describe('a Kubeez generation is paid once', () => {
   test('a job that may only be resumed is never generated: not when another run took it, nor after a lost answer', async () => {
     const pending = memoryPending();
     const a = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
+    const fetching = () => ({ ...a(), run: (a().resume as NeuralResume).run });
     const job = { task: 'image' as const, request: REQ };
     await err(runJob(a(400), job));
-    expect(await a().held?.(job)).toBe(true);
+    expect(await a().resume?.held(job)).toBe(true);
     // Priced at nothing; then another recipe with the same request fetches and keeps the image.
     kz.script.polls = [kz.ready()];
     await runJob(a(), job);
-    const gone = await err(runJob(a(), { ...job, resumeOnly: true }));
+    const gone = await err(runJob(fetching(), job));
     expect(gone.message).toContain('nothing was sent');
     expect(gone.fix).toContain('priced like a new one');
     expect([generated(), pending.map.size]).toEqual([1, 0]);
     kz.script.generate = [502];
     await err(runJob(a(), job));
-    expect((await err(runJob(a(), { ...job, resumeOnly: true }))).message).toContain('was sent');
+    expect((await err(runJob(fetching(), job))).message).toContain('was sent');
     expect([generated(), pending.map.size]).toEqual([2, 1]);
+  });
+
+  test('the flag of an earlier version, which asked never to buy, is refused before anything is sent', async () => {
+    const adapter = kubeezAdapter({ ...kz.options(), pending: memoryPending() });
+    const old = { task: 'image' as const, request: REQ, resumeOnly: true };
+    const before = kz.seen.length;
+    for (const run of [() => runJob(adapter, old), () => adapter.run(old)]) {
+      const e = await err(Promise.resolve().then(run));
+      expect([e.code, e.fix.includes('adapter.resume.run(job)')]).toEqual([
+        'T3D_NEURAL_FAILED',
+        true,
+      ]);
+    }
+    expect(kz.seen.length).toBe(before); // not even a look at the price list
   });
 
   test('an image over the recipe cap is fetched again, not generated again', async () => {
@@ -77,6 +93,28 @@ describe('a Kubeez generation is paid once', () => {
     expect(e.fix).toContain('at no charge');
     await neuralCache({ recipe: 'street' }).fill(a, job);
     expect([generated(), pending.map.size]).toEqual([1, 0]);
+  });
+
+  test('a request with a source image never fetches the result of the same one without', async () => {
+    const pending = memoryPending();
+    const adapter = (ms = 40_000) => kubeezAdapter({ ...kz.options(), pending, jobTimeoutMs: ms });
+    await err(runJob(adapter(400), { task: 'image', request: REQ }));
+    kz.script.polls = [kz.ready()];
+    const src = encodePng(2, 2, new Uint8Array(16).fill(9));
+    const request = { ...REQ, control: [{ sha256: sha256Hex(src), mime: 'image/png' as const }] };
+    const other = new Map([[sha256Hex(src), encodePng(2, 2, new Uint8Array(16).fill(8))]]);
+    for (const inputs of [undefined, other]) {
+      const job = { task: 'image' as const, request, ...(inputs ? { inputs } : {}) };
+      for (const ask of ['run', 'held'] as const) {
+        const e = await err(Promise.resolve().then(async () => adapter().resume?.[ask](job)));
+        const said = [e.code, e.message];
+        expect(said).toEqual(['T3D_RECIPE_INVALID', expect.stringContaining('bytes')]);
+      }
+    }
+    expect([generated(), pending.map.size]).toEqual([1, 1]);
+    // Without the source it is that very request.
+    await adapter().resume?.run({ task: 'image', request: REQ });
+    expect(generated()).toBe(1);
   });
 
   test('a source image is named by its bytes: its new upload URL is not a new generation', async () => {
@@ -111,7 +149,7 @@ describe('a Kubeez generation is paid once', () => {
     expect([again.message.includes('ended without an answer'), generated()]).toEqual([true, 1]);
     // Whether it was charged is not known, so it is not called free.
     const asking = kubeezAdapter({ ...kz.options(), pending });
-    expect(await asking.held?.({ task: 'image', request: REQ })).toBe(false);
+    expect(await asking.resume?.held({ task: 'image', request: REQ })).toBe(false);
     const [key = ''] = [...pending.map.keys()];
     for (const x of [e, again]) expect(x.fix).toContain(`entry ${key} of the pending store`);
     // It was made: its id, written in by hand, is fetched.

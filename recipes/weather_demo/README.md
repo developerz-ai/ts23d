@@ -62,4 +62,4 @@ pass. LOD2 keeps a coarse weathered grid (0.4–0.9 m) for the crate and drum; t
 block are painted at LOD2 as clean colour blocks instead (a rust band on the bottom rail and a run
 under each hinge; rust under each anchor and a damp band round the foot), which read at distance where
 a coarse vertex grid shows hard triangles. LOD2 drops the labels, chimes, nails, corner irons, tie
-plugs, hinge bolts and the ¾" bung. About 20.3k / 6.5k / 1.5k triangles (was 95k / 22k / 3.8k).
+plugs, hinge bolts and the ¾" bung.

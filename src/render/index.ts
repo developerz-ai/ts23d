@@ -2,6 +2,7 @@
 // thumbnails, beauty product shots, measured blueprints, LOD strips, and the AI review pack with
 // image metrics.
 
+export { backsSheet, type LodBacks } from './backs.ts';
 export {
   type BeautyOptions,
   type BeautyRender,

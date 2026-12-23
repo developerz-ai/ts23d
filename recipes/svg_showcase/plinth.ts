@@ -13,6 +13,7 @@ import {
   tiled,
   type Vec3,
 } from '@developerz.ai/ts23d';
+import { compact } from '../_lib/face/compact.ts';
 import { AMPHORA, CAR_FRONT, CAR_SIDE, CAR_TOP, GEAR } from './drawings.ts';
 
 export const PLINTH: Vec3 = [0.5, 1.9, 0.2];
@@ -86,7 +87,18 @@ export function plinth(lod: number): Mesh {
   return merge(out);
 }
 
-/** The drawings, flat, under the solids they became; `y` is each group's middle. */
+/** The faces of an inlay that look out of the front: all of it that shows far off. */
+const frontOf = (m: Mesh): Mesh =>
+  compact(
+    m,
+    Array.from(m.indices).filter((_, i, all) => {
+      const t = i - (i % 3);
+      return [0, 1, 2].every((k) => (m.normals[(all[t + k] ?? 0) * 3] ?? 0) > 0.9);
+    }),
+  );
+
+/** The drawings, flat, under the solids they became; `y` is each group's middle. The words that name
+ *  the calls are for a reader close by (LOD0). */
 export function inlays(lod: Lod): Mesh {
   const x = PLINTH[0] / 2 + 0.0015;
   const mid = 0.118;
@@ -119,7 +131,7 @@ export function inlays(lod: Lod): Mesh {
   const car = 0.00036;
   const profile = AT.amphora + 0.018;
   const axis = profile + svgShape(AMPHORA, { scale: 0.0012 }).min[0];
-  return merge([
+  const drawn = merge([
     flat(GEAR, AT.gear, 0.0012),
     ...says('extrudeSvg', AT.gear),
     // The half profile, and against its straight left edge the axis it is spun about.
@@ -131,4 +143,5 @@ export function inlays(lod: Lod): Mesh {
     flat(CAR_TOP, AT.car + 0.15, car),
     ...says('visualHull', AT.car),
   ]);
+  return lod === 2 ? frontOf(drawn) : drawn;
 }

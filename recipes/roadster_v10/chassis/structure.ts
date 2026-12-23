@@ -5,9 +5,12 @@
 
 import type { Lod, Mesh, Vec3 } from '@developerz.ai/ts23d';
 import { dmath, lathe, merge, planar, prism, stripRect } from '@developerz.ai/ts23d';
+import { inward } from '../body/openings.ts';
+import { uAtZ } from '../body/regions.ts';
 import { ARCH_F, ARCH_R, X_FA, X_FIREWALL, X_RA, Y_WF, Y_WR, Z_FA, Z_RA } from '../dims.ts';
 import { C } from '../lib/colors.ts';
 import { bar, bothSides, bx, rod, shift } from '../lib/geo.ts';
+import type { Surface } from '../lib/grid.ts';
 import { corner } from './points.ts';
 
 export const FLOOR_Z = 0.135; // floor pan top
@@ -17,7 +20,15 @@ export const TUNNEL_TOP = 0.43;
 export const BULKHEAD_X = -0.865;
 
 /** One wheel liner (left side): a half-drum round the arch, inner wall, open at the bottom. */
-function liner(lod: Lod, x: number, z: number, r: number, yIn: number, yOut: number): Mesh {
+function liner(
+  lod: Lod,
+  S: Surface,
+  bare: boolean,
+  x: number,
+  z: number,
+  r: number,
+  yIn: number,
+): Mesh {
   const segs = [24, 12, 6][lod] ?? 6;
   const parts: Mesh[] = [];
   // Drum: profile in (radius, y) from the inner wall out to the skin, swept over the top 220°.
@@ -29,9 +40,13 @@ function liner(lod: Lod, x: number, z: number, r: number, yIn: number, yOut: num
     const a = a0 + ((a1 - a0) * i) / n;
     const c = dmath.cos(a);
     const s = dmath.sin(a);
+    // Out to the skin's back, which bulges over the arch: short of it, the arch shows the inside
+    // of the panel behind it.
+    const at = [x + r * c, z + r * s] as const;
+    const skin = inward(S, at[0], uAtZ(S, at[0], at[1]), lod === 0 ? 0.013 : 0.0005);
     pts.push([
-      [x + r * c, yIn, z + r * s],
-      [x + r * c, yOut, z + r * s],
+      [at[0], yIn, at[1]],
+      [at[0], skin[1], at[1]],
     ]);
   }
   // Inner face (toward the wheel) as quads.
@@ -48,7 +63,14 @@ function liner(lod: Lod, x: number, z: number, r: number, yIn: number, yOut: num
   parts.push(merge(strips));
   // Inner wall (the tub side toward the engine / cabin): the same arc, closed by its chord.
   const wall: Vec3[] = pts.map((p) => p[0] ?? [x, yIn, z]);
-  parts.push(planar({ points: wall, color: C.liner, strip: 'plastic', doubleSided: true }));
+  parts.push(
+    planar({
+      points: bare ? wall : wall.reverse(),
+      color: C.liner,
+      strip: 'plastic',
+      ...(bare ? { doubleSided: true } : {}),
+    }),
+  );
   return merge(parts);
 }
 
@@ -88,7 +110,8 @@ export interface StructureMeshes {
   readonly tray: Mesh;
 }
 
-export function structure(lod: Lod): StructureMeshes {
+/** `bare`: the bay stands open, so its side of the wheel drums is seen too. */
+export function structure(lod: Lod, S: Surface, bare: boolean): StructureMeshes {
   const bayC = C.paint;
   const b0 = lod === 0 ? 0.004 : 0;
   // ---- floor pan, tunnel, firewall, bulkhead, sills inside (cockpit tub) ----
@@ -119,8 +142,8 @@ export function structure(lod: Lod): StructureMeshes {
   const cr = corner('rl');
   const liners = bothSides(
     merge([
-      liner(lod, X_FA, Z_FA, ARCH_F + 0.022, Y_WF - 0.245, 0.93),
-      liner(lod, X_RA, Z_RA, ARCH_R + 0.012, Y_WR - 0.255, 0.95),
+      liner(lod, S, bare, X_FA, Z_FA, ARCH_F + 0.022, Y_WF - 0.245),
+      liner(lod, S, bare, X_RA, Z_RA, ARCH_R + 0.012, Y_WR - 0.255),
     ]),
   );
   // ---- frame: main rails under the sills, front horns into the bay, rear rails, crossmembers ----

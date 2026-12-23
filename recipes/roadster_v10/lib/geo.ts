@@ -185,6 +185,27 @@ export function rotatePoint(p: Vec3, origin: Vec3, axis: Vec3, angle: number): V
 /** Mirror across y = 0 (winding fixed by applyAffine). */
 export const mirrorY = (mesh: Mesh): Mesh => place(mesh, { scale: [1, -1, 1] });
 
+/** The mesh turned to its other side, its colour times `tone`: an engine draws only the front. */
+export function turned(mesh: Mesh, tone = 1): Mesh {
+  const indices = new Uint32Array(mesh.indices);
+  for (let i = 0; i < indices.length; i += 3)
+    indices.set([mesh.indices[i] ?? 0, mesh.indices[i + 2] ?? 0, mesh.indices[i + 1] ?? 0], i);
+  return {
+    ...mesh,
+    normals: mesh.normals.map((v) => -v),
+    colors: mesh.colors.map((v) => v * tone),
+    indices,
+  };
+}
+
+/** A single sheet with an inside: the same faces again, turned and in the shade. They stand half a
+ *  millimetre behind: in one plane the two flicker through each other wherever both sides are drawn. */
+export function backed(mesh: Mesh): Mesh {
+  const inside = turned(mesh, 0.55);
+  const positions = mesh.positions.map((v, i) => v - 0.0005 * (mesh.normals[i] ?? 0));
+  return merge([mesh, { ...inside, positions }]);
+}
+
 /** The mesh plus its mirror across y = 0. */
 export const bothSides = (mesh: Mesh): Mesh => merge([mesh, mirrorY(mesh)]);
 

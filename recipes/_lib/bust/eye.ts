@@ -148,7 +148,8 @@ export interface EyesOptions {
   readonly socketIn?: string;
   /** The upper lid's shadow on the ball (`eyeball`), 0 … 1; default 0. */
   readonly lidShadow?: number;
-  /** A far LOD's ball: the iris as one bold disc its few vertices hold (`eyeball`). */
+  /** A far LOD's ball: the iris as one bold ring round the pupil, which its few vertices hold
+   *  (`eyeball`). */
   readonly far?: boolean;
 }
 

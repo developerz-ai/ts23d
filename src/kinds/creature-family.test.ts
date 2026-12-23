@@ -10,11 +10,12 @@ import { runQa } from '../qa/index.ts';
 import { defineCreature } from './creature.ts';
 import { foreShareCheck } from './creature-biology.ts';
 import type { Limb } from './creature-bones.ts';
+import { checkCreature } from './creature-check.ts';
 import { pathLength } from './creature-curve.ts';
 import { clawMesh, dewclaws, footEdits } from './creature-feet.ts';
 import { headLayout } from './creature-head.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreatureSpec } from './creature-spec.ts';
 
 const C: CreatureSpec['colours'] = {
   coat: [0.3, 0.28, 0.25],

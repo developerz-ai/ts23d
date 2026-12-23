@@ -54,20 +54,20 @@
     }
   },
   "renders": {
-    "hero.png": "1b2958d0c98d49926c322d83f80a64871056c83cd0abc72d22b4f8e57dc8155c",
-    "sheet.png": "d8dc63bf3d56808ed08c5a885fa3c26a31647c94daa05ec9276039631b62ffd5",
-    "raking.png": "f85971102b844c5c1fab8973f61a818420afcc168bf7bbec54dcadb7ce3774b4",
-    "raking_detail.png": "efc2c7b2b609097a2c47d8adecc16542f87fb5bdb5b7a1e99b8a874f8fa64ba6",
-    "lods.png": "9dd69c11ae05f1dbbabe8353521d1601aa309d730f38144b47f380d5c47a1336",
-    "silhouette.png": "413960b18efe64f058e0d6b245b909892382df4344b9ea97ca900274f14aa0f1",
-    "value.png": "5053b630009706a7047180fc68835a6988d7d00e632fc3e31edb330c0f60f7c1",
-    "detail.png": "db52a1504e76b3ba61746e37da7882d07abc3bbca0dea7bed11e8bb118bfce58"
+    "hero.png": "8121d47905038edb16f5c0780b0a20ef93377870f9b94eee84f62d57bdcbdc7d",
+    "sheet.png": "f4975c5d0483bae662e4c2e320eb7d5aa50931b247206e155c6a2ecbcccd5fa6",
+    "raking.png": "07205650f71f5aa6242b8fe85ea401681e1092680e6aa710d874b281db04beab",
+    "raking_detail.png": "84b4baaa65c6f41061a8e1379b8d564a5541c2683d68575467e44ab5ea9783f5",
+    "lods.png": "34ad4672466b2fa6a5d339696cd4b6b7605eebc14faec49a58a61e6ccee0bc7c",
+    "silhouette.png": "b47497c21884e3de26cbb44d9c6434650abfeaedea32e6aa253cf5b29fc0ed7e",
+    "value.png": "37c0025d042e04a6fbaaf251e344c14af6be7da3f0a4f1df13f5c3bd3bb1ce61",
+    "detail.png": "c91f05cc93c84c853e45af85d73768bdfc61a4edf0c696f5a03add234b37b2f4"
   },
   "metrics": {
     "silhouette": [
       {
         "view": "front",
-        "iou": 0.91
+        "iou": 0.908
       },
       {
         "view": "side",
@@ -89,11 +89,11 @@
       "top": [
         {
           "part": "rock",
-          "share": 0.991
+          "share": 0.99
         },
         {
           "part": "crystal_stubs",
-          "share": 0.007
+          "share": 0.008
         },
         {
           "part": "spoil",
@@ -103,13 +103,13 @@
       "declared": []
     },
     "rest": {
-      "share": 0.545,
-      "spread": 0.68,
+      "share": 0.547,
+      "spread": 0.676,
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.266,
-      "straightShare": 0.577,
+      "acuteShare": 0.259,
+      "straightShare": 0.568,
       "taper": 0.812,
       "shape": "stable"
     }

@@ -24,6 +24,8 @@ export const BEVEL = 0.05;
 
 const NOSE = 2.48;
 const UNDER = 0.93;
+/** The upper hull's open underside, nose to tail: the lower hull closes it between the tracks. */
+export const SOLE = { front: NOSE, tail: -2.62, z: UNDER } as const;
 /** The hull's outline in XZ from the nose's foot over the deck to the tail's. */
 const OUTLINE: readonly Vec2[] = [
   [NOSE, UNDER],

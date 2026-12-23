@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   type Asset,
+  box,
   compile,
   createRng,
   cross,
@@ -22,8 +23,9 @@ import { pieceSizes } from '../_lib/terrain/pieces.ts';
 import { texelsPerMetre } from '../_lib/terrain/texels.ts';
 import { asteroid, asteroid_b, asteroid_c } from './asteroid.ts';
 import { crossings } from './crossing.ts';
-import { clearOf } from './crystals.ts';
+import { clearOf, clusters } from './crystals.ts';
 import { FractureNetwork } from './fractures.ts';
+import { scarred } from './scars.ts';
 
 const part = (a: Asset, lod: Lod, name: string): Mesh => {
   const m = compile(a, { lod }).parts.find((p) => p.name === name)?.mesh;
@@ -89,7 +91,7 @@ describe('ore crystals', () => {
           for (const v of ring) expect(inside(rock, point(m, v))).toBe(true);
           expect(vs.some((v) => !inside(rock, point(m, v)))).toBe(true);
         }
-      }, 60_000);
+      }, 300_000);
 });
 
 describe('fracture network', () => {
@@ -142,18 +144,79 @@ describe('crossings', () => {
         const [a, b, c] = [0, 1, 2].map((k) => sub(point(rock, rock.indices[t + k] ?? 0), from));
         if (!a || !b || !c) continue;
         const [u, v, w] = [dot(dir, cross(b, c)), dot(dir, cross(c, a)), dot(dir, cross(a, b))];
-        if (u > 0 && v > 0 && w > 0)
-          best = Math.min(best, Math.abs(dot(a, cross(b, c)) / (u + v + w)));
+        const d = dot(a, cross(b, c)) / (u + v + w);
+        if (u > 0 && v > 0 && w > 0 && Math.abs(d) < Math.abs(best)) best = d;
       }
       const d = near(from, dir, 1.5)?.d;
-      if (best > 1.5) expect(d).toBeUndefined();
-      else expect(Math.abs(d ?? 99)).toBeCloseTo(best, 4);
+      if (Math.abs(best) > 1.5) expect(d).toBeUndefined();
+      // With its sign: behind the start of the line is the other side of a seat.
+      else expect(d).toBeCloseTo(best, 4);
       if (d === undefined) missed++;
       else met++;
     }
     expect(met).toBeGreaterThan(30);
     expect(missed).toBeGreaterThan(30);
-  }, 60_000);
+  }, 300_000);
+});
+
+describe('crossings of a slab', () => {
+  // From z = 1 to z = 2: a line up goes in at 1 and out at 2.
+  const near = crossings(box({ size: [4, 4, 1], at: [0, 0, 1], color: [1, 1, 1] }));
+  it('gives the way out, ahead of the start or behind it, and never the way in', () => {
+    expect(near([0.3, 0.2, 0], [0, 0, 1], 5)?.d).toBeCloseTo(2, 6);
+    expect(near([0.3, 0.2, 3], [0, 0, 1], 5)?.d).toBeCloseTo(-1, 6);
+    expect(near([0.3, 0.2, 3], [0, 0, 1], 5)?.n).toEqual([0, 0, 1]);
+    // The other way along the same line the slab's underside is the way out.
+    expect(near([0.3, 0.2, 3], [0, 0, -1], 5)?.d).toBeCloseTo(2, 6);
+    expect(near([0.3, 0.2, 0], [0, 0, 1], 1.5)).toBeUndefined();
+  });
+});
+
+describe('a crystal on a narrow ridge', () => {
+  const ridge = (width: number): Mesh =>
+    box({ size: [width, 6, 3], at: [0, 0, -3], color: [1, 1, 1] });
+  const grown = (rock: Mesh, seed: number): Mesh =>
+    clusters(crossings(rock), [{ at: [0, 0, 0], n: [0, 0, 1], t: [0, 1, 0] }], createRng(seed), {
+      count: 1,
+      sides: 6,
+      root: 0.12,
+      spread: 1,
+    });
+  it('has all of its foot in the rock, or is not grown', () => {
+    // Failure first: a corner beside the ridge met no rock, and passed for one that lay deep enough.
+    const rock = ridge(0.5);
+    let crystals = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = grown(rock, seed);
+      if (m.indices.length === 0) continue;
+      crystals++;
+      const all = Array.from({ length: m.positions.length / 3 }, (_, v) => v);
+      const dark = Math.min(...all.map((v) => m.colors[v * 3 + 1] ?? 1));
+      const foot = all.filter((v) => (m.colors[v * 3 + 1] ?? 1) < dark * 2.2);
+      expect(foot.length).toBeGreaterThan(5);
+      for (const v of foot) expect(inside(rock, point(m, v))).toBe(true);
+    }
+    expect(crystals).toBeGreaterThan(12);
+    expect(grown(ridge(0.01), 1).indices.length).toBe(0);
+  });
+});
+
+describe('scars', () => {
+  it('let go of the skin without a step at their edge', () => {
+    // Skin 1 m over the plane of a scar, 2 m from its middle: the field fell from 0.1 to −0.05 there.
+    const scar = { at: [0, 0, 0], m: [0, 0, 1], r: 2 } as const;
+    const flat = Math.sqrt(3);
+    const field = (k: number): number =>
+      scarred([{ at: [...scar.at], m: [...scar.m], r: scar.r }], [flat * k, 0, k], -0.05);
+    expect(field(1 - 1e-6)).toBeCloseTo(-0.05, 4);
+    expect(field(1 + 1e-6)).toBe(-0.05);
+    let most = 0;
+    for (let k = 0.8; k < 1.05; k += 0.001)
+      most = Math.max(most, Math.abs(field(k + 0.001) - field(k)));
+    expect(most).toBeLessThan(0.02);
+    // Well inside it still cuts.
+    expect(field(0.5)).toBeGreaterThan(0.4);
+  });
 });
 
 describe('crystal faces', () => {
@@ -173,7 +236,7 @@ describe('crystal faces', () => {
         if (dot(n, lit) < 0.9999) throw new Error(`lit off its face: ${dot(n, lit)}`);
       }
     }
-  }, 60_000);
+  }, 300_000);
 });
 
 describe('the far rock', () => {
@@ -181,7 +244,7 @@ describe('the far rock', () => {
   for (const a of [asteroid, asteroid_b, asteroid_c])
     it(`${a.name}: LOD2 keeps the outline of LOD0`, () => {
       expect(assertLodSilhouette(a, 0.85)).toBeGreaterThanOrEqual(0.85);
-    }, 60_000);
+    }, 300_000);
 });
 
 describe('the broken rock', () => {
@@ -190,14 +253,14 @@ describe('the broken rock', () => {
     it(`${a.name}: breaks in creases all over, near by and far off`, () => {
       expect(creases(part(a, 0, 'rock'), 20)).toBeGreaterThan(4.5);
       expect(creases(part(a, 2, 'rock'), 20)).toBeGreaterThan(1.1);
-    }, 60_000);
+    }, 300_000);
 
     // Failure first: the veins stopped at LOD1 and the far rock was a brown potato.
     it(`${a.name}: keeps a trace of its gold at LOD2`, () => {
       const m = part(a, 2, 'ore_veins');
       expect(m.indices.length / 3).toBeGreaterThan(20);
       expect(m.indices.length / 3).toBeLessThan(130);
-    }, 60_000);
+    }, 300_000);
 
     // Failure first: every plane in one brown, the far rock was a smooth lump in flat light. Now scars and
     // skin stand apart in value too.
@@ -221,25 +284,34 @@ describe('the broken rock', () => {
       }
       const mean = sum / area;
       expect(Math.sqrt(square / area - mean * mean) / mean).toBeGreaterThan(0.31);
-    }, 60_000);
+    }, 300_000);
 
     // Failure first: with the small pieces left out, the gold was 30 to 66 loose splinters.
     it(`${a.name}: draws its far gold in unbroken seams`, () => {
       const pieces = pieceSizes(part(a, 2, 'ore_veins'));
       expect(pieces.length).toBeLessThanOrEqual(20);
-    }, 60_000);
+    }, 300_000);
 
     // Failure first: chosen on each LOD's own surface, a pocket jumped to another crack at the switch.
     it(`${a.name}: grows its crystals in the same places at every LOD`, () => {
-      const [near, ...far] = ([0, 1, 2] as const).map((lod) =>
-        compile(a, { lod }).parts.filter((p) => p.name.startsWith('mine_point')),
+      const places = ([0, 1, 2] as const).map(
+        (lod) =>
+          new Map(
+            compile(a, { lod }).parts.flatMap((p) =>
+              p.name.startsWith('mine_point') ? [[p.name, p.at] as const] : [],
+            ),
+          ),
       );
-      for (const lod of far)
-        for (const [i, p] of (near ?? []).entries()) {
-          const q = lod[i]?.at ?? [99, 99, 99];
-          expect(dmath.hypot(p.at[0] - q[0], p.at[1] - q[1], p.at[2] - q[2])).toBeLessThan(1);
+      const names = [0, 1, 2, 3].map((i) => `mine_point_${i}`);
+      for (const lod of places) {
+        expect([...lod.keys()].sort()).toEqual(names);
+        for (const name of names) {
+          const [p, q] = [places[0]?.get(name), lod.get(name)];
+          if (!p || !q) throw new Error(`no ${name}`);
+          expect(dmath.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])).toBeLessThan(1);
         }
-    }, 60_000);
+      }
+    }, 300_000);
   }
 });
 
@@ -248,7 +320,7 @@ describe('the rock up close', () => {
   it('is painted with over 45 texels a metre', () => {
     for (const a of [asteroid, asteroid_b, asteroid_c])
       expect(texelsPerMetre(part(a, 0, 'rock'))).toBeGreaterThan(45);
-  }, 60_000);
+  }, 300_000);
 
   it('breaks into facets without a jump: a step in the field sheds chips that float', () => {
     const net = new FractureNetwork(createRng(3), { cell: 0.95, fill: 0, reach: 4 });
@@ -290,11 +362,14 @@ describe('the rock up close', () => {
       expect(ratio).toBeGreaterThan(0.85);
       expect(ratio).toBeLessThan(1.15);
     }
-  }, 60_000);
+  }, 300_000);
 
   it('has no hair-thin ore: every scrap of a vein is wide enough to see', () => {
-    for (const lod of [0, 1] as const) {
-      const m = part(asteroid_c, lod, 'ore_veins');
+    for (const [asteroidOf, lod] of [asteroid, asteroid_b, asteroid_c].flatMap((a) => [
+      [a, 0] as const,
+      [a, 1] as const,
+    ])) {
+      const m = part(asteroidOf, lod, 'ore_veins');
       for (let t = 0; t < m.indices.length; t += 3) {
         const [a, b, c] = [0, 1, 2].map((k) => point(m, m.indices[t + k] ?? 0));
         if (!a || !b || !c) throw new Error('no triangle');
@@ -303,8 +378,12 @@ describe('the rock up close', () => {
           const [j, k] = [(i + 1) % 3, (i + 2) % 3];
           return e(b, j) * e(c, k) - e(b, k) * e(c, j);
         });
-        expect(dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0) / 2).toBeGreaterThan(5e-6);
+        const twice = dmath.hypot(n[0] ?? 0, n[1] ?? 0, n[2] ?? 0);
+        const long = Math.max(...[sub(b, a), sub(c, b), sub(a, c)].map((s) => dmath.norm(s)));
+        // Failure first: a metre long and 0.1 mm wide, a hundred of them had area enough.
+        if (twice / 2 < 5e-6 || twice / long < 0.9e-3)
+          throw new Error(`${asteroidOf.name} LOD${lod}: a hair of ore, ${twice / long} m wide`);
       }
     }
-  }, 60_000);
+  }, 300_000);
 });

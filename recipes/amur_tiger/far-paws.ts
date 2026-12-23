@@ -10,6 +10,10 @@ import type { SkinNode } from '../_lib/creature/skin.ts';
 /** Corners of a ring, degrees off the toes' direction; the first is the gap between them. */
 const CORNERS = [0, 30, 75, 130, 180, 230, 285, 330] as const;
 
+/** How far forward that gap reaches ÷ the foot's: behind the toes beside it, which reach cos 30°
+ *  (0.87). At 0.88 it stood out between them as a beak. */
+const GAP = 0.76;
+
 /** Half-sizes of the foot, metres: along, across, and the instep's height. */
 export type FootSize = readonly [number, number, number];
 
@@ -29,7 +33,7 @@ export function farPaw(
   const foot = (z: number, back: number, front: number, wide: number): Vec3[] =>
     turn.map(([c, s], k): Vec3 => {
       const reach = c > 0 ? front : back;
-      return [at[0] + sx * reach * c * (k === 0 ? 0.88 : 1), at[1] + sy * wide * s, z * sz];
+      return [at[0] + sx * reach * c * (k === 0 ? GAP : 1), at[1] + sy * wide * s, z * sz];
     });
   /** A ring round the leg's own axis at height `z`. */
   const round = (z: number, r: number): Vec3[] => {

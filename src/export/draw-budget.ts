@@ -7,11 +7,14 @@
 // not run. `t3d build`, the manifest and the testing module's `assertQaPass` read these (the
 // finding has the shape of a QA `Finding`, which export cannot import: same tier).
 
-import type { Asset, CompiledAsset, Part } from '../core/index.ts';
+import { type Asset, type CompiledAsset, type Part, ROOT_PART } from '../core/index.ts';
 import type { ClipTargets } from './clip-channels.ts';
 import { mergeToPivots } from './merge-pivots.ts';
+import { targetOrder } from './morph-routes.ts';
 import { optimizeParts } from './optimize-parts.ts';
+import { clipKeyed } from './pivot-space.ts';
 import { treadMorphs } from './tread-morphs.ts';
+import { writtenAs } from './written-as.ts';
 
 export interface DrawFinding {
   readonly gate: 'draw-calls';
@@ -57,6 +60,7 @@ export function glbContents(l: CompiledAsset): GlbContents {
       return belt ? [[p, belt.targets.length] as const] : [];
     }),
   );
+  const { own } = writtenAs(merged);
   const morphs = (p: Part): number =>
     belts.get(p) ?? (meshed.has(p) ? (p.mesh?.morphs?.length ?? 0) : 0);
   const made: GlbContents = {
@@ -64,7 +68,17 @@ export function glbContents(l: CompiledAsset): GlbContents {
     triangles: report.trianglesAfter,
     run: asset.parts.some((p) => p.motion && p.motion.kind !== 'tread') || belts.size > 0,
     clipTargets: {
-      parts: new Map(asset.parts.map((p) => [p.name, morphs(p)])),
+      parts: new Map([
+        // As glb.ts binds them: the recipe's own nodes and the static root, no generated one.
+        ...asset.parts.flatMap((p) =>
+          own.has(p.name) || p.name === ROOT_PART ? [[p.name, morphs(p)] as const] : [],
+        ),
+        // A group's weights go to the meshes its parts were written into.
+        ...[...clipKeyed(l, true)].flatMap((k) => {
+          const targets = targetOrder([l], k).length;
+          return targets > 0 ? [[k, targets] as const] : [];
+        }),
+      ]),
       bones: new Set((asset.skeleton?.bones ?? []).map((b) => b.name)),
     },
   };

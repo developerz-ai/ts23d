@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ king_cobra** in 3D](https://developerz-ai.github.io/ts23d/king_cobra/)<br>58.9k / 9.25k / 584 triangles | [![king_cobra beauty render](out/king_cobra/hero.png)](out/king_cobra/hero.png) | [![king_cobra contact sheet](out/king_cobra/sheet.png)](out/king_cobra/sheet.png) |
+| [**▶ king_cobra** in 3D](https://developerz-ai.github.io/ts23d/king_cobra/)<br>58.9k / 9.25k / 596 triangles | [![king_cobra beauty render](out/king_cobra/hero.png)](out/king_cobra/hero.png) | [![king_cobra contact sheet](out/king_cobra/sheet.png)](out/king_cobra/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -104,5 +104,5 @@ One skinned part `body`, one draw. Bones `spine_0..31` (0 at the head), `hood_ri
 | dust | dry loam on the turns lying on the ground (`dustAt`): the bottom turn's flanks and belly coated, its back lightly, patchy; on every LOD; the belly greys under the pile | it lies on dirt; the cream belly showed as a pale sliver under the coil |
 | eyes | 13.6 mm eyeball under a glossy brille | the eye read as a dot (12.8 mm still read small against the hood) |
 | scuffed tail scutes | greyed, rougher free edges from 2.6 m to the tip | dragged over rock |
-| far LOD | LOD2 takes the pattern's average over a band pitch (and the collar's over 12 cm), at 0.3 of it to match the LOD0 coil's value (its scales' shadowed sides and dark skin); every third link ring from the neck to the tail's last tenth is painted pale, a few broad crossbands (rings sit 11 cm apart, too coarse for the 7 cm pitch); on the pile the belly vertex takes the dorsal colour (lit across the ring, it washed the coil's lower half tan); the far coil takes 0.2 of the dust (`FAR_DUST`; at 0.9 the whole far coil went pale tan, D480); the dark throat collar stays as a band on the neck, and on the raised neck the one belly vertex is pulled a third toward the dorsal colour (pure cream there washed the whole neck pale); only the broad dust survives of the story marks | sampling single bands on six-sided rings made black and cream blocks; the shed patch turned whole segments blue-grey |
+| far LOD | LOD2 paints its pattern a colour a face (`farPattern`, `../_lib/surface/face-paint.ts`), after skinning: rings sit 11 cm apart, too coarse for the 7 cm pitch, so every second stretch of the back is a pale crossband on the dark olive, fewer and broader than near, at values that match the LOD0 coil's mean; the throat is cream, shading into the hood's dark edges, with the dark collar between two rings of its own; of the story marks' colours only a trace of the broad dust survives (the pre-shed patch leaves its dull strip row on six corners of the top turn, without its milky colour; `FAR_DUST` 0.04; at 0.9 the whole far coil went pale tan, D480, and at 0.2 the bands drowned in it) | as colours shared from ring to ring the bands averaged to a blank brown tube, and the throat with them; the shed patch turned whole segments blue-grey |
 | girth | swells to 1.1 body widths at 1.5 to 1.9 m, tapers steadily to the vent and tail | heavy mid-body in side photos |

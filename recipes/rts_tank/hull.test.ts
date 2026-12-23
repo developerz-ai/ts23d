@@ -40,6 +40,26 @@ function nose(m: Mesh): number {
   return hi - lo;
 }
 
+/** Whether the first face met going straight up at (`x`, `y`) looks down, by its winding. */
+function facesDown(m: Mesh, x: number, y: number): boolean {
+  let [low, down] = [Infinity, false];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const v = (m.indices[t + k] ?? 0) * 3;
+      return [m.positions[v] ?? 0, m.positions[v + 1] ?? 0, m.positions[v + 2] ?? 0] as const;
+    });
+    if (!a || !b || !c) continue;
+    const twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(twice) < 1e-9) continue;
+    const u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / twice;
+    const v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / twice;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const z = a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v;
+    if (z < low) [low, down] = [z, twice < 0];
+  }
+  return down;
+}
+
 const hull = (lod: 0 | 1 | 2): Mesh => {
   const m = compile(rts_tank, { lod }).parts.find((p) => p.name === 'hull')?.mesh;
   if (!m) throw new Error('no hull');
@@ -63,5 +83,22 @@ describe('the hull', () => {
       // Five metres of edge a side, four centimetres of bevel.
       expect(bevel(hull(lod))).toBeGreaterThan(2 * 5 * 0.04);
       expect(nose(hull(lod))).toBeGreaterThan(0.03);
+    });
+
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: is closed underneath between the tracks, up to the nose and the tail`, () => {
+      // The belly ended 2 cm short of the nose: from below one looked up into the empty hull.
+      const m = hull(lod);
+      const open: string[] = [];
+      // Finely at both ends, where the two halves of the hull meet.
+      const ends = Array.from({ length: 12 }, (_, i) => 0.0025 + i * 0.005);
+      const stations = [
+        ...ends.map((d) => 2.48 - d),
+        ...ends.map((d) => d - 2.62),
+        ...[-2, -1, 0, 1, 2],
+      ];
+      for (const y of [0.013, 0.41, 0.93])
+        for (const x of stations) if (!facesDown(m, x, y)) open.push(`x ${x.toFixed(4)}, y ${y}`);
+      expect(open).toEqual([]);
     });
 });

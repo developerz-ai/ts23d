@@ -23,7 +23,7 @@ import { creatureCreases } from './creature-creases.ts';
 import { mixRgb, v3 } from './creature-curve.ts';
 import { detailBoxes } from './creature-detail.ts';
 import { farLegs } from './creature-far-legs.ts';
-import { clawMesh } from './creature-feet.ts';
+import { clawMesh, holdsClaws } from './creature-feet.ts';
 import { creatureFur, furLie, HAIR_PHYSICS } from './creature-fur.ts';
 import { headEdits } from './creature-head.ts';
 import { emitEyes, emitHead, type HeadParts } from './creature-head-emit.ts';
@@ -88,7 +88,10 @@ function planned(
   // LOD2 legs carry no baked cavity tone: darken them to the shaded value of the sculpted legs.
   const { coat } = spec.colours;
   const legs = (q: Vec3): Vec3 => (o.paint === false ? coat : v3.mul(paint(q, coat), 0.82));
-  const tubes = lod === 2 ? farLegs(b, legs, piece.field, o.paint === false) : null;
+  // (Grown out of the trunk; a biped's far sculpt is its own thigh there, and pinched the shin to a
+  // point at the knee.)
+  const hold = b.skeleton === 'biped' ? undefined : piece.field;
+  const tubes = lod === 2 ? farLegs(b, legs, hold, o.paint === false) : null;
   const names = {
     body: `${p}body`,
     head: `${p}head`,
@@ -117,7 +120,7 @@ function planned(
 
   const trunk = o.head ? null : piece.field;
   const headParts: HeadParts = {
-    ...{ b, spec, he, hres, hero, trunk, names, rig, look },
+    ...{ b, spec, he, hres, hero, trunk, names, rig, look, painted: o.paint !== false },
     density: bio.density,
   };
   const bare = emitHead(ctx, headParts, o.strip);
@@ -129,8 +132,9 @@ function planned(
     c.keratin,
     mixRgb(c.keratin, [0.85, 0.82, 0.75], 0.35),
   ];
-  // The paws mesh at half the body's cell (creature-detail.ts), at LOD0.
-  const claws = clawMesh(b, lod, horn, lod === 0 ? res / 2 : 0);
+  // The paws mesh at half the body's cell (creature-detail.ts), at LOD0; at LOD1 claws go with toes
+  // too thin for the cell.
+  const claws = lod === 1 && !holdsClaws(b, res) ? null : clawMesh(b, lod, horn, lod ? 0 : res / 2);
   const clawName = claws ? `${p}claws` : null;
   if (claws && clawName)
     ctx.part(clawName, rig.pieces(claws, 'body', [0, 0, 0]), {

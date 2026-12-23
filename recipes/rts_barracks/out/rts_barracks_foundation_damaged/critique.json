@@ -47,7 +47,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 11k / 3.11k / 676, inside the band.",
+      "reason": "QA PASS at 11k / 3.11k / 668, inside the band.",
       "fixes": [
         "a second torn board by the pallet"
       ]
@@ -55,7 +55,7 @@
   },
   "renders": {
     "hero.png": "947acf28421ad8c06d4e684de6d11b1909cab672b4396abe0de270d1e9ed5b85",
-    "sheet.png": "a0115e3f53a10ea7b4fd13d52763ed2591f9f276f7339d5ffbc01ade73f835a1"
+    "sheet.png": "0511834c289d93005b7034e45e5d7dfdda45f95eaaed18cf4678b6d962a0f4cf"
   },
   "metrics": {
     "silhouette": [
@@ -65,7 +65,7 @@
       },
       {
         "view": "side",
-        "iou": 0.816
+        "iou": 0.817
       },
       {
         "view": "3/4",

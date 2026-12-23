@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>129k / 33.5k / 4.15k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
+| [**▶ rts_faction** in 3D](https://developerz-ai.github.io/ts23d/rts_faction/)<br>128k / 33k / 4.11k triangles | [![rts_faction beauty render](out/rts_faction/hero.png)](out/rts_faction/hero.png) | [![rts_faction contact sheet](out/rts_faction/sheet.png)](out/rts_faction/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -36,7 +36,7 @@ Shared code: [`style.ts`](../_lib/rts/style.ts) (palette, team slot, shape helpe
 | Team placement | large **top-facing** planes: roofs, pauldrons, crest, pack lid, turret roof, deck, banners, floor inlay, claim plaque | test: ≥ 8 % of the 64-px LOD2 silhouette from a 58° camera changes between red and blue (`teamCoverage`); `t3d icon` warns below it. Ruins (the three `*_rubble` halls: paint under ash and rubble, 1–3 % near) are held to their near read instead: the far share within 4 points of LOD0's and never below it, so the owner's chevron stays and nothing pops to red at the switch |
 | Neutral masses | bone ceramic `#cfc4a8` / slate `#4a5058` / gunmetal `#2c3034`: low saturation so team colour owns the chroma | review |
 | Accent | brass `#a87a2c` on edges and fittings; amber sunstone glow `#ffb13a` for lenses, windows, crystals (the focal accent) | `glow` sets |
-| Materials | every role colour on a real strip (`strips.ts` `restrip`): ceramic `plastic` armour, `canvas` suits and banners, `leather` boots/gloves, matte `armour_paint` on the tank's bone and slate plates (`../_lib/finish/field.ts`), `steel_painted` team plates (chips show steel), `iron_cast` fittings, `brass`, `rubber`, `oak`/`pine` timber, dressed `concrete`/`stone` masonry, lime-plaster gables | review (`t3d critique`) |
+| Materials | every role colour on a real strip (`strips.ts` `restrip`): ceramic `plastic` armour, `canvas` suits and banners, `leather` boots/gloves, rain-streaked `hull_rained` on the tank's bone and slate plates at LOD0 and LOD1 (`../_lib/hull/rained.ts`) and the plain matte film `armour_paint` in its place at LOD2 (`../_lib/finish/field.ts`), `steel_painted` team plates (chips show steel), `iron_cast` fittings, `brass`, `rubber`, `oak`/`pine` timber, dressed `concrete`/`stone` masonry, lime-plaster gables | review (`t3d critique`) |
 | Wear | `weather()` presets in `wear.ts` (`wearOf`): convex-edge chips 10–14 %, dust on up-faces, mud from the ground on units and vehicles, moss and damp at the hall foot, rain streaks off the eaves and sills, exhaust soot; team parts wear in one shared vocabulary (`teamWearOf`: hero-sized chips to dark bare steel, their borders cut inside the triangles so they come out ragged, salt dust on top; `read: 'close'` for a small part like a hat; the slot is `TEAM_PAINT_WORN`, so the wear keeps its colour in every livery), never at LOD2, so the far team share holds | QA `weather` (exact %, physically placed) |
 | Shape language | **pebbles** (bevelled, rounded masses) + **forward chevrons** (helmet crest, turret nose, prow, porch, roof marks) + **round lenses** | `chevron`, `chevronPlan`, `pebble` in `style.ts` |
 | Proportions | infantry ≈ 7 heads on real bone lengths, read at 64 px by clothing: helmet crest and pauldrons against hat, apron and pack | `skeleton.ts`, `figure.test.ts` |

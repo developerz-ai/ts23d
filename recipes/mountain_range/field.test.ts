@@ -105,7 +105,8 @@ describe('the valley floor', () => {
 
 /**
  * Metres between neighbouring gullies along the valley's sides, read on lines 260, 340 and 420 m from
- * its middle. A gully is a low at least 15 m under the crests either side of it.
+ * its middle. A gully is a low at least 15 m under the crests either side of it, on the tile: where a
+ * line comes onto it halfway up a spur there is no gully to count.
  */
 function gullyGaps(p: Readonly<FieldParams>, seed: number): number[] {
   const z = sampler(tileField(createRng(seed), p));
@@ -114,11 +115,14 @@ function gullyGaps(p: Readonly<FieldParams>, seed: number): number[] {
   const out: number[] = [];
   for (const side of [-1, 1])
     for (const off of [260, 340, 420]) {
-      let [low, lowAt, high, falling, last] = [Infinity, 0, -Infinity, true, Number.NaN];
+      let [low, lowAt, high, falling, last] = [Infinity, 0, -Infinity, false, Number.NaN];
       for (let a = middle - 1400; a <= middle + 1400; a += 10) {
         const [cx, cy] = centre(a);
         const [x, y] = [cx - side * off * p.valley[1], cy + side * off * p.valley[0]];
-        if (Math.abs(x) > 990 || Math.abs(y) > 990) continue;
+        if (Math.abs(x) > 990 || Math.abs(y) > 990) {
+          [high, falling, last] = [-Infinity, false, Number.NaN];
+          continue;
+        }
         const h = z(x, y);
         if (falling) {
           if (h < low) [low, lowAt] = [h, a];

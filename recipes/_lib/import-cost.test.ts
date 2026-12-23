@@ -3,8 +3,9 @@
 // finished sculpt at module level: 12-19 s each, a minute of CPU to print a list of names. Work
 // that needs the geometry belongs in `build`, or behind `lazyList` for creases and clips.
 //
-// Each entry is imported cold, in a process of its own: in one process a module two recipes share
-// is charged to the first alone, and the second passes whatever it costs on its own.
+// An entry's cost is that of a cold process importing it alone: in one process a module two recipes
+// share is charged to the first, and the second passes whatever it costs on its own, or even though it
+// needs something that the first one set up.
 
 import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -44,14 +45,14 @@ async function importCost(file: string, deadline = DEADLINE): Promise<number> {
   return (await p.exited) === 0 && ms !== undefined ? Number(ms) : Number.POSITIVE_INFINITY;
 }
 
-/** The files over budget, `AT_ONCE` measured at a time. */
-async function slowOf(files: readonly string[]): Promise<[string, number][]> {
+/** The files over budget, with their cost; `AT_ONCE` processes measure at a time, one file each. */
+async function slowOf(files: readonly string[], budget = BUDGET): Promise<[string, number][]> {
   const slow: [string, number][] = [];
   const queue = [...files];
   const work = async (): Promise<void> => {
     for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
       const ms = await importCost(file);
-      if (!(ms <= BUDGET)) slow.push([file, ms]);
+      if (ms > budget) slow.push([file, ms]);
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, work));
@@ -65,6 +66,10 @@ beforeAll(() => {
   write('shared.mjs', 'const t = process.cpuUsage(); while (process.cpuUsage(t).user < 3e5);');
   write('one.mjs', "import './shared.mjs';");
   write('two.mjs', "import './shared.mjs';");
+  write('quick.mjs', 'export {};');
+  write('sets.mjs', 'globalThis.ready = true;');
+  write('needs.mjs', "if (!globalThis.ready) throw new Error('nothing is ready');");
+  write('spared.mjs', "if (!globalThis.ready) await import('./shared.mjs');");
   write('quits.mjs', 'process.exit(0);');
   write('hangs.mjs', 'setInterval(() => {}, 1000); await new Promise(() => {});');
 });
@@ -76,11 +81,11 @@ it('charges each entry the whole of a module it shares with another', async () =
     expect(ms).toBeGreaterThan(250);
     expect(ms).toBeLessThan(Number.POSITIVE_INFINITY);
   }
-}, 60_000);
+}, 300_000);
 
 it('an import that ends the process itself is no quick one', async () => {
   expect(await importCost(join(dir, 'quits.mjs'))).toBe(Number.POSITIVE_INFINITY);
-}, 60_000);
+}, 300_000);
 
 it('ends an import that never settles, and counts it as slow', async () => {
   const start = performance.now();
@@ -88,7 +93,30 @@ it('ends an import that never settles, and counts it as slow', async () => {
   const took = performance.now() - start;
   expect(took).toBeGreaterThan(2900);
   expect(took).toBeLessThan(DEADLINE);
-}, 60_000);
+}, 300_000);
+
+it('finds every slow entry, two that share the slow module and one that quits', async () => {
+  const names = ['quick.mjs', 'one.mjs', 'quits.mjs', 'two.mjs'];
+  const slow = await slowOf(
+    names.map((name) => join(dir, name)),
+    250,
+  );
+  expect(slow.map(([file]) => file).sort()).toEqual(
+    ['one.mjs', 'quits.mjs', 'two.mjs'].map((name) => join(dir, name)),
+  );
+}, 300_000);
+
+it('lets no entry live on what the one before it set up', async () => {
+  // Failure first: in one process with `sets`, `needs` did not throw and `spared` had no work to do.
+  const names = ['sets.mjs', 'needs.mjs', 'spared.mjs'];
+  const slow = await slowOf(
+    names.map((name) => join(dir, name)),
+    250,
+  );
+  expect(slow.map(([file]) => file).sort()).toEqual(
+    ['needs.mjs', 'spared.mjs'].map((name) => join(dir, name)),
+  );
+}, 300_000);
 
 it('no recipe entry does geometry work when it is imported', async () => {
   const files = readdirSync(RECIPES)

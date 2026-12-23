@@ -69,7 +69,7 @@ fore claws, a short tail lost in the fur, coat from yellowish-brown to dark brow
   Plantigrade leg landmarks under the coat through `options.body` (`limb-marks.ts`, 0.85 × size):
   elbow point, broad wrist and carpal pad, patella, the heel and broad hock, five split toes, the shaft drawn in above the wrist and the heel.
 - The spec sets `cards: false`: the kind's even card coat spent 54 000 triangles and left the
-  flanks bare. `groom.ts` places every lock: a short undercoat (1 250 per m², 24 mm wide), clumped
+  flanks bare. `groom.ts` places every lock: a short undercoat (1 250 per m², up to 35 % denser on the feet, 24 mm wide), clumped
   guard hair (400 per m², 38 mm wide) that is long on the back, breeches, belly fringe and the back of the forelegs (1.7 times over the flank, tested; once at 16 and 22 mm, with painted skin
   between; on short hair a card is split in two and rooted shallow, `wild-coat.ts`; close hair with brown among the black
   down to the feet, the long hair ending over a wandering edge, `wild-legs.ts`), a mane lying

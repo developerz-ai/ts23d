@@ -64,7 +64,7 @@ import {
 import { boltSide } from './bolt.ts';
 import { hullDressing, turretBolts } from './dressing.ts';
 import { gun, housing, MUZZLE } from './gun.ts';
-import { DECK, fenderUndersides, uncovered, upperHull } from './hull.ts';
+import { DECK, fenderUndersides, SOLE, uncovered, upperHull } from './hull.ts';
 import { STEEL_STRIP, STEEL_TINT } from './metal.ts';
 import { type Add, runningGear, TRACK_W, TRACK_Y } from './running.ts';
 
@@ -157,19 +157,20 @@ function farChevron(at: Vec3, len: number, span: number, arm: number): Mesh {
 }
 
 function hull(add: Add, lod: Lod): void {
-  // Lower hull between the tracks; the upper one closes it, so far off it has no lid.
+  // Lower hull between the tracks; the upper one closes it, so far off it has no lid. It closes the
+  // upper one in turn, whose underside is open: up to the nose plate's foot, or one looks in there.
   const lower = prism({
     profile: [
       [2.42, 0.42],
-      [2.46, 0.95],
-      [-2.62, 0.95],
+      [SOLE.front, SOLE.z],
+      [SOLE.tail, SOLE.z],
       [-2.5, 0.42],
     ],
     depth: BELLY * 2,
     plane: 'xz',
     color: SLATE,
   });
-  add('hull', merge([upperHull(lod), uncovered(lod, lower, 0.95)]));
+  add('hull', merge([upperHull(lod), uncovered(lod, lower, SOLE.z)]));
   add('hull_dress', hullDressing(lod, DECK));
   // Chevron prow plate across the glacis foot (plan V, pointing forward).
   const prow = prism({

@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ bluefin_tuna** in 3D](https://developerz-ai.github.io/ts23d/bluefin_tuna/)<br>39k / 9.02k / 768 triangles | [![bluefin_tuna beauty render](out/bluefin_tuna/hero.png)](out/bluefin_tuna/hero.png) | [![bluefin_tuna contact sheet](out/bluefin_tuna/sheet.png)](out/bluefin_tuna/sheet.png) |
+| [**▶ bluefin_tuna** in 3D](https://developerz-ai.github.io/ts23d/bluefin_tuna/)<br>39k / 9.02k / 787 triangles | [![bluefin_tuna beauty render](out/bluefin_tuna/hero.png)](out/bluefin_tuna/hero.png) | [![bluefin_tuna contact sheet](out/bluefin_tuna/sheet.png)](out/bluefin_tuna/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -35,8 +35,8 @@ Percentages of fork length (FL) from four South African *T. t. thynnus* of 2.15 
 | first dorsal spines | 12 to 14 | 13 | [FishBase](https://fishbase.se/summary/147) |
 | finlets dusky yellow edged black, median keel black | colour | as stated | same |
 | first dorsal | "yellow or blue" | grey-blue membrane with a yellow cast | [Florida Museum](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluefin-tuna/) |
-| second dorsal | "red or brown" | russet, darker at the root, on every LOD | same |
-| anal fin and finlets | "yellow, edged with black" | as stated | same |
+| second dorsal | "red or brown" | russet on every LOD, darker at the root at LOD0 and LOD1 | same |
+| anal fin and finlets | "yellow, edged with black" | yellow on every LOD, the black edge at LOD0 and LOD1 | same |
 | lower sides | "alternating colorless lines and rows of dots" | as stated | same |
 
 **Estimated, not sourced:** body width (84 % of depth, from photos), finlet counts 9 dorsal and 8 anal (the
@@ -92,4 +92,4 @@ skinned, one draw. Bones `spine_0..15`, `caudal_upper_*`, `caudal_lower_*`, `pec
 | hero | camera at -62°, 14° (`hero` in the recipe): nearer side-on, so the worn flank, fins and keel face the lens | the default 3/4 looked nose-on |
 | gill cover | the operculum groove twice as deep | shallow line |
 | pectoral | 33 cm (16.5 % FL), inside the FAO 16 to 19 % and shorter than before | read long against photos |
-| LOD | LOD1 9 k (was 7 k): softer switch from 39 k; LOD2 12 sides with an extra head ring (768 triangles) and one flat yellow finlet strip a side | finlets vanished, body faceted |
+| LOD | LOD1 9 k (was 7 k): softer switch from 39 k; LOD2 12 sides with an extra head ring and all 17 finlets, a wedge of three faces each (787 triangles) | finlets vanished, then were one yellow plank a side; body faceted |

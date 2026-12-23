@@ -8,6 +8,7 @@
 // ink on its mesh (`farInk`, D615).
 
 import { dmath, type SculptEdit } from '@developerz.ai/ts23d';
+import { alongLevel } from '../face/brow-line.ts';
 import type { EyeSpec } from './eye.ts';
 import { orbitBore } from './face.ts';
 import { clayOn, ell, type Surface, type V } from './kit.ts';
@@ -296,7 +297,13 @@ export interface FarInk {
 export function farInk(
   k: InkPoints,
   H: number,
-  c: { readonly lips: V; readonly dark: V; readonly brows?: V },
+  c: {
+    readonly lips: V;
+    readonly dark: V;
+    readonly brows?: V;
+    /** The brow's line (../face/brow-line.ts), for a bust whose hairs grow on the ridge's edge. */
+    readonly ridge?: readonly V[];
+  },
 ): FarInk {
   const s = k.stomion;
   const cy = Math.abs(k.cheilion[1]);
@@ -311,8 +318,12 @@ export function farInk(
   const upper = (p: V): number => lip(p, 0.01 * H, cy, 0.014 * H);
   const lower = (p: V): number => lip(p, -0.012 * H, cy * 0.9, 0.017 * H);
   const front = s[0] - 0.07 * H;
-  const head: V = [k.brow[0], Math.abs(k.brow[1]) - 0.05 * H, k.brow[2] - 0.004 * H];
-  const tail: V = [
+  const head: V = c.ridge?.[0] ?? [
+    k.brow[0],
+    Math.abs(k.brow[1]) - 0.05 * H,
+    k.brow[2] - 0.004 * H,
+  ];
+  const tail: V = c.ridge?.[c.ridge.length - 1] ?? [
     k.browOuter[0],
     Math.abs(k.browOuter[1]) + 0.008 * H,
     k.browOuter[2] - 0.004 * H,
@@ -322,6 +333,7 @@ export function farInk(
   /** The brow's centre line: its height at |y| (head → arch → tail). */
   const zb = (y: number): number => {
     const a = Math.abs(y);
+    if (c.ridge) return alongLevel(c.ridge, a).q[2];
     return a < midY
       ? head[2] + ((midZ - head[2]) * (a - head[1])) / (midY - head[1])
       : midZ + ((tail[2] - midZ) * (a - midY)) / (tail[1] - midY);

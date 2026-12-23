@@ -81,6 +81,34 @@ describe('generated node names', () => {
     expect(() => toGlb(compile(a))).toThrow(/T3D_RECIPE_INVALID.*'body'/);
   });
 
+  it('refuses it also in an asset put together by hand, whatever moves the pivot', () => {
+    const built = compile(
+      defineAsset({
+        name: 'dup',
+        kind: 'prop',
+        budget: { triangles: [9999, 9999, 9999] },
+        build(ctx) {
+          ctx.part('floor', box({ size: [2, 2, 0.2], color: c }), { surface: 'glass' });
+          ctx.part('hub', box({ size: [1, 1, 1], color: c }), { motion: sway });
+          ctx.group('arm', { motion: sway });
+          ctx.part('hand', box({ size: [1, 1, 1], color: c }), { parent: 'arm' });
+        },
+      }),
+    );
+    for (const pivot of ['hub', 'arm'])
+      for (const animations of [true, false]) {
+        const as = (name: string | null) => (name === pivot ? 'body' : name);
+        const parts = built.parts.map((p) => ({
+          ...p,
+          name: p.name === pivot ? 'body' : p.name,
+          parent: as(p.parent),
+        }));
+        expect(() => toGlb({ ...built, parts }, { animations })).toThrow(
+          /T3D_RECIPE_INVALID.*'body'.*'floor' merges into the static root/,
+        );
+      }
+  });
+
   it("refuses a part named like a light socket's node ('lamp_light')", () => {
     const a = defineAsset({
       name: 'dup',

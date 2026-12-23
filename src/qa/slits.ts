@@ -4,6 +4,7 @@
 // it linear in pixels. Each connected run with the same pair of rim parts becomes one Slit.
 
 import { type DepthView, pixelToWorld } from './depth-views.ts';
+import type { Rect } from './slit-regions.ts';
 
 export interface SlitOptions {
   /** Widest opening still called a slit, metres. */
@@ -161,26 +162,41 @@ function scanLine(
   }
 }
 
-export function findSlits(view: DepthView, o: SlitOptions): Slit[] {
-  const { width: w, height: h, depth, part, px } = view;
+/** Reads the rows and columns of one region of the view into `hits`. */
+function scanRegion(
+  view: DepthView,
+  { x0, y0, x1, y1 }: Rect,
+  o: SlitOptions,
+  hits: Map<number, Hit>,
+): void {
+  const { width, depth, px } = view;
+  const [w, h] = [x1 - x0 + 1, y1 - y0 + 1];
   const k = Math.max(1, Math.ceil(o.maxWidth / px));
-  const hits = new Map<number, Hit>();
   const n = Math.max(w, h);
   const scratch: Scratch = { head: new Float32Array(n), tail: new Float32Array(n) };
-  for (let y = 0; y < h; y++)
-    scanLine(view, depth.subarray(y * w, (y + 1) * w), y * w, 1, w, k, o, scratch, hits);
+  for (let y = y0; y <= y1; y++) {
+    const from = y * width + x0;
+    scanLine(view, depth.subarray(from, from + w), from, 1, w, k, o, scratch, hits);
+  }
   const columns = Array.from({ length: BATCH }, () => new Float32Array(h));
   for (let from = 0; from < w; from += BATCH) {
     const batch = columns.slice(0, w - from);
     for (let y = 0; y < h; y++)
       for (let j = 0; j < batch.length; j++) {
         const column = batch[j];
-        if (column) column[y] = depth[y * w + from + j] ?? Infinity;
+        if (column) column[y] = depth[(y0 + y) * width + x0 + from + j] ?? Infinity;
       }
     batch.forEach((line, j) => {
-      scanLine(view, line, from + j, w, h, k, o, scratch, hits);
+      scanLine(view, line, y0 * width + x0 + from + j, width, h, k, o, scratch, hits);
     });
   }
+}
+
+/** The slits of a view, or of the `regions` of it that were drawn. */
+export function findSlits(view: DepthView, o: SlitOptions, regions?: readonly Rect[]): Slit[] {
+  const { width: w, height: h, depth, part, px } = view;
+  const hits = new Map<number, Hit>();
+  for (const r of regions ?? [{ x0: 0, y0: 0, x1: w - 1, y1: h - 1 }]) scanRegion(view, r, o, hits);
   // Connected runs (4-neighbour) sharing a rim pair; visit pixels in index order (deterministic).
   const seen = new Set<number>();
   const out: Slit[] = [];

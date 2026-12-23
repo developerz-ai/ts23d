@@ -7,7 +7,7 @@
 //   2. river — a meandering course on the valley floor, its bed cut into the grid, its surface level
 //      from bank to bank (_lib/terrain/water.ts).
 //   3. cover (cover.ts, snow.ts) — rock in its unit's colour, scree, forest, meadow, gravel, snow.
-//   4. mesh — heightfield at 240 / 120 / 34 cells, each vertex the mean colour of the ground it
+//   4. mesh — heightfield at 240 / 120 / 32 cells, each vertex the mean colour of the ground it
 //      stands for; cut sides as a geological section (_lib/terrain/strata.ts); conifers.
 
 import {
@@ -124,6 +124,7 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
     RECT,
   );
   const drawn = drawnHeight(surface, [cells, cells], grid.rect);
+  const off = sampler(grid, distance);
   ctx.part(
     'terrain',
     cutBlock(surface, [cells, cells], rock, {
@@ -140,6 +141,7 @@ function build(ctx: BuildContext, p: Readonly<Params>): void {
           grid,
           ground: drawn,
           forest: sampler(grid, cover.forest),
+          banks: (x, y) => off(x, y) - river.width(x, y) / 2,
           triangles: 820,
           tall: [14, 42],
           color: CONIFER,

@@ -7,7 +7,7 @@ version: 2
 # Grouped, with a 14-day cooldown: most yanked versions and supply-chain incidents surface inside
 # that window. Cadence follows developerz-ai/wurk: the shipped and build dependencies move weekly;
 # the CI actions move monthly (a weekly cadence there is mostly one PR per patch for no change in
-# what ships). Bun itself is pinned by .bun-version and moved by the monthly `cleanup` checkup
+# what ships), and so does the example server's Python. Bun itself is pinned by .bun-version and moved by the monthly `cleanup` checkup
 # (`toolchain` row), measured with the full gate and `bun run shots`. Every PR here is merged by the
 # AI maintainer on a green `verify`.
 
@@ -26,6 +26,21 @@ updates:
         update-types: [minor, patch]
       # Every security bump as one PR, not one per advisory.
       bun-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  # The example model server's lock file. CI runs its tests on every change of it.
+  - package-ecosystem: uv
+    directory: /examples/neural-server
+    schedule: { interval: monthly }
+    cooldown: { default-days: 14 }
+    open-pull-requests-limit: 1
+    labels: [dependencies]
+    commit-message: { prefix: 'chore(deps)' }
+    groups:
+      python:
+        patterns: ['*']
+      python-security:
         applies-to: security-updates
         patterns: ['*']
 

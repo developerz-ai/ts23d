@@ -21,6 +21,9 @@ interface TrackKeys {
   readonly times: Float32Array;
   /** times.length × stride values, key-major. */
   readonly values: Float32Array;
+  /** Of `weights`: the morph targets a key's values are for, in their order. Without them it is LOD0's
+   *  order, and a far LOD exported alone has to ask for it (`GlbOptions.lods`). */
+  readonly targets?: readonly string[];
 }
 
 /** Keys on exactly one target: a bone (`ctx.bone`) or a part (`ctx.part`). */
@@ -47,7 +50,14 @@ const PATHS: Readonly<Record<TrackPath, true>> = {
   scale: true,
   weights: true,
 };
-const TRACK = { bone: true, part: true, path: true, times: true, values: true } as const;
+const TRACK = {
+  bone: true,
+  part: true,
+  path: true,
+  times: true,
+  values: true,
+  targets: true,
+} as const;
 const TRACK_MEANT = { target: 'part', node: 'part', property: 'path', keys: 'values' };
 
 /** The first rotation key whose length is not 1 within 1%, else −1. */
@@ -58,6 +68,19 @@ function unturned(values: Float32Array): number {
     if (!(Math.abs(sq - 1) < 0.02)) return i / 4;
   }
   return -1;
+}
+
+/** What is wrong with the morph targets a track of `stride` values a key names, or undefined. */
+function misnamed({ path, targets }: Track, stride: number): string | undefined {
+  if (targets === undefined) return undefined;
+  if (path !== 'weights') return `names morph targets, and ${path} keys have none`;
+  // (Array.from: `every` passes over the holes of a sparse list.)
+  if (!Array.isArray(targets) || !Array.from(targets).every((n) => typeof n === 'string' && n))
+    return 'has targets that are not a list of names';
+  if (new Set(targets).size !== targets.length) return 'names a morph target twice';
+  return targets.length === stride
+    ? undefined
+    : `names ${targets.length} morph targets and gives ${stride} weights a key`;
 }
 
 /** One clip's own shape: name, length, keys sorted, finite, the right count per path. */
@@ -112,6 +135,12 @@ export function checkClip(asset: string, c: Clip): Clip {
         t.path === 'weights'
           ? 'give one weight per morph target per key'
           : `give ${stride} values per key`,
+      );
+    const names = misnamed(t, stride);
+    if (names !== undefined)
+      bad(
+        `${label} ${names}`,
+        "name each once, in the order of the values: targets: ['blink', 'talk']",
       );
     if (!t.values.every(Number.isFinite))
       bad(`${label} has a non-finite value`, 'bake finite keys');

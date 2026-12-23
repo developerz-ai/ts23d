@@ -47,7 +47,7 @@
     },
     "technical": {
       "score": 7.5,
-      "reason": "QA PASS at 17.8k / 3.35k / 638, inside the building band.",
+      "reason": "QA PASS at 17.8k / 3.35k / 630, inside the building band.",
       "fixes": [
         "wall blocks behind the scaffold could be plainer"
       ]
@@ -55,7 +55,7 @@
   },
   "renders": {
     "hero.png": "78e67a4dfec0b60bfc14e993450327bc0a9479ef80302efa4d44e09bbde11164",
-    "sheet.png": "7a9fae58bef364a5484ea51f8dc8d0dd47080a73fc5a60d4e9f34c37af1136fb"
+    "sheet.png": "e7d6ca15d454f3c5718443c305fb7358908615d76025e0a7405b7200b3728d18"
   },
   "metrics": {
     "silhouette": [
@@ -65,11 +65,11 @@
       },
       {
         "view": "side",
-        "iou": 0.859
+        "iou": 0.852
       },
       {
         "view": "3/4",
-        "iou": 0.954
+        "iou": 0.948
       }
     ],
     "focal": {
@@ -102,8 +102,8 @@
       "min": 0.25
     },
     "shape": {
-      "acuteShare": 0.375,
-      "straightShare": 0.839,
+      "acuteShare": 0.079,
+      "straightShare": 0.807,
       "taper": 0.749,
       "shape": "stable"
     }

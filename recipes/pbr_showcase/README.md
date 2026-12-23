@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ pbr_showcase** in 3D](https://developerz-ai.github.io/ts23d/pbr_showcase/)<br>18k / 8.38k / 2.13k triangles | [![pbr_showcase beauty render](out/pbr_showcase/hero.png)](out/pbr_showcase/hero.png) | [![pbr_showcase contact sheet](out/pbr_showcase/sheet.png)](out/pbr_showcase/sheet.png) |
+| [**▶ pbr_showcase** in 3D](https://developerz-ai.github.io/ts23d/pbr_showcase/)<br>18.4k / 8.58k / 2.25k triangles | [![pbr_showcase beauty render](out/pbr_showcase/hero.png)](out/pbr_showcase/hero.png) | [![pbr_showcase contact sheet](out/pbr_showcase/sheet.png)](out/pbr_showcase/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -34,7 +34,7 @@ that does it. Balls sit in rubber rings. `plinth` is one dark charcoal block, so
 highlights read against it; a 1 m `ruler` lies on the front edge.
 
 ## Budget
-Budget why: a material test board of ten labelled exhibits, each a separate PBR extension sample; ≈ 18k / 8.4k / 2.1k.
+Budget why: a material test board of ten labelled exhibits, each a separate PBR extension sample; ≈ 18.4k / 8.6k / 2.3k.
 
 No moving parts.
 

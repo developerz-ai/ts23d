@@ -3,24 +3,28 @@
 // crown is millions of raster points and the ground under it asks about a few of them, so the
 // caller says first what it will read, and a triangle that reaches none of it is not rasterised.
 // Of what was asked about, only cells that hold body get bins: a gate 100 m wide is asked about a
-// million cells, a kilobyte each, and fills the few its bars pass through.
+// million cells, a kilobyte each, and fills the few its bars pass through. Beyond FINE metres of
+// reach cells and steps grow with it, so the work is bounded at any size. The grid only says where
+// body may be: clash-sector.ts decides on the body itself.
 
 import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 
 const TAU = Math.PI * 2;
+/** Reach up to which the grid is as fine as the sizes below, metres. */
+const FINE = 30;
 /** Raster step over the surface, and the target arc width of a bin at the farthest point. */
 const STEP = 0.006;
 const ARC = 0.005;
 /** Radial ring width: a little over STEP so a surface crossing rings leaves no gaps. */
-export const RING = 0.01;
+const RING = 0.01;
 /** Axial slice width target; the count is capped for memory on very wide parts. */
 const SLAB = 0.02;
 const MAX_SLICES = 96;
 const MAX_BINS = 8192;
-/** Longest side rasterised in one piece, metres: a longer triangle is halved until its pieces are
+/** Longest side rasterised in one piece, in steps: a longer triangle is halved until its pieces are
  *  shorter or reach nothing that is asked about, so a wide leaf costs what is asked of it. */
-const MAX_SIDE = 2.4;
+const MAX_SIDE = 400;
 /** A cell that will be asked about, and holds no body so far. */
 const WANTED = -1;
 
@@ -37,7 +41,6 @@ export interface HingeFrame {
 }
 
 const mod = (a: number, n: number): number => ((a % n) + n) % n;
-const steps = (l: number): number => Math.max(1, Math.ceil(l / STEP));
 const apart = (p: Vec3, q: Vec3): number => dmath.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
 const middle = (p: Vec3, q: Vec3): Vec3 => [
   (p[0] + q[0]) / 2,
@@ -54,6 +57,9 @@ export class SweepGrid {
   readonly width: number;
   readonly bins: number;
   readonly rings: number;
+  /** Ring width, and raster step, metres: past a slice's depth it would step over small panels. */
+  readonly ring: number;
+  readonly stride: number;
   private readonly slices: number;
   private readonly body: HingeFrame;
   private readonly span: number;
@@ -70,7 +76,10 @@ export class SweepGrid {
     this.body = body;
     this.span = Math.max(body.hi - body.lo, 1e-6);
     this.slices = Math.max(1, Math.min(MAX_SLICES, Math.ceil(this.span / SLAB)));
-    this.rings = Math.floor(body.rMax / RING) + 1;
+    const coarse = Math.max(1, body.rMax / FINE, this.span / FINE);
+    this.ring = RING * coarse;
+    this.stride = Math.min(STEP * coarse, this.slices > 1 ? this.span / this.slices : Infinity);
+    this.rings = Math.floor(body.rMax / this.ring) + 1;
     this.bins = Math.ceil(Math.min(MAX_BINS, Math.max(64, (TAU * body.rMax) / ARC)) / 32) * 32;
     this.width = TAU / this.bins;
     this.place = new Int32Array(this.slices * this.rings);
@@ -103,14 +112,25 @@ export class SweepGrid {
     this.runs[bin] = (this.runs[bin] ?? 0) + by;
   }
 
+  /** Raster steps along a side. */
+  private steps(l: number): number {
+    return Math.max(1, Math.ceil(l / this.stride));
+  }
+
   /** Bytes the bins take. */
   get held(): number {
     return this.bits?.byteLength ?? 0;
   }
 
   /** Any body in cell (slice, ring) over the cyclic run of bins [j0, j1] (unwrapped indices,
-   *  j1 − j0 < bins). */
-  any(slice: number, ring: number, j0: number, j1: number): boolean {
+   *  j1 − j0 < bins): one at least that `passes`, when given, asked from j0 on. */
+  any(
+    slice: number,
+    ring: number,
+    j0: number,
+    j1: number,
+    passes?: (j: number) => boolean,
+  ): boolean {
     const bits = this.bits ?? this.fill();
     const place = ring >= 0 && ring < this.rings ? (this.place[slice * this.rings + ring] ?? 0) : 0;
     if (place <= 0) return false;
@@ -122,7 +142,11 @@ export class SweepGrid {
       const last = Math.min(31, first + (j1 - j));
       const width = last - first + 1;
       const mask = width === 32 ? 0xffffffff : ((1 << width) - 1) << first;
-      if (((bits[base + (k >>> 5)] ?? 0) & mask) !== 0) return true;
+      let held = (bits[base + (k >>> 5)] ?? 0) & mask;
+      if (held !== 0 && !passes) return true;
+      // Lowest set bit first.
+      for (; passes && held !== 0; held &= held - 1)
+        if (passes(j + 31 - Math.clz32(held & -held) - first)) return true;
       j += width;
     }
     return false;
@@ -140,7 +164,7 @@ export class SweepGrid {
       // The corner opposite the longest side first.
       const [l0, l1, l2] = [apart(q, r), apart(r, p), apart(p, q)];
       const [o, b, c] = l0 >= l1 && l0 >= l2 ? [p, q, r] : l1 >= l2 ? [q, r, p] : [r, p, q];
-      if (Math.max(l0, l1, l2) <= MAX_SIDE) this.triangle(o, b, c);
+      if (Math.max(l0, l1, l2) <= MAX_SIDE * this.stride) this.triangle(o, b, c);
       else {
         const m = middle(b, c);
         piece(o, b, m);
@@ -172,7 +196,7 @@ export class SweepGrid {
           (sum[s * row + r - 1] ?? 0) -
           (sum[(s - 1) * row + r - 1] ?? 0);
     const at = (s: number, c: number): number => sum[s * row + c] ?? 0;
-    const ringAt = (r: number): number => Math.floor(r / RING);
+    const ringAt = (r: number): number => Math.floor(r / this.ring);
     return (p, q, r) => {
       const s0 = Math.max(0, this.slice(Math.min(p[0], q[0], r[0])) - 1);
       const s1 = Math.min(this.slices, this.slice(Math.max(p[0], q[0], r[0])) + 2);
@@ -201,7 +225,8 @@ export class SweepGrid {
       Math.floor(j / this.bins) * all + (before[mod(j, this.bins)] ?? 0);
     return (p, q, r) => {
       // Round the axis itself a triangle may face every way.
-      if (dmath.hypot(fromZero(p[1], q[1], r[1]), fromZero(p[2], q[2], r[2])) < RING) return true;
+      if (dmath.hypot(fromZero(p[1], q[1], r[1]), fromZero(p[2], q[2], r[2])) < this.ring)
+        return true;
       // Clear of it, it spans less than half a turn: measure the others from the first corner.
       const phi = dmath.atan2(p[2], p[1]);
       const turnTo = (c: Vec3): number =>
@@ -219,7 +244,7 @@ export class SweepGrid {
     const r = Math.min(rMax, Math.sqrt(x * x + y * y));
     const perSlice = this.slices / this.span;
     const s = Math.max(0, Math.min(this.slices - 1, Math.floor((a - lo) * perSlice)));
-    const cell = s * this.rings + Math.floor(r / RING);
+    const cell = s * this.rings + Math.floor(r / this.ring);
     let place = this.place[cell] ?? 0;
     if (place === 0) return;
     if (place === WANTED) {
@@ -250,8 +275,8 @@ export class SweepGrid {
    * sides that meet at o (so slivers cost their area, not their length²), plus the longest itself.
    */
   private triangle(o: Vec3, b: Vec3, c: Vec3): void {
-    const kb = steps(apart(o, b));
-    const kc = steps(apart(o, c));
+    const kb = this.steps(apart(o, b));
+    const kc = this.steps(apart(o, c));
     for (let i = 0; i <= kb; i++) {
       const sb = i / kb;
       const jMax = Math.floor(kc * (1 - sb) + 1e-9);
@@ -265,7 +290,7 @@ export class SweepGrid {
         );
       }
     }
-    const kl = steps(apart(b, c));
+    const kl = this.steps(apart(b, c));
     for (let i = 0; i <= kl; i++) {
       const t = i / kl;
       this.mark(b[0] + (c[0] - b[0]) * t, b[1] + (c[1] - b[1]) * t, b[2] + (c[2] - b[2]) * t);

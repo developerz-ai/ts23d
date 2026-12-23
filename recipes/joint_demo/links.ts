@@ -124,6 +124,8 @@ function wristHalf(lod: Lod): Vec2[] {
     return [
       [TUBE.fore, back],
       [COLLAR, X.wrist],
+      // Closed: the hand rolls on it (clamp.ts).
+      [0, X.wrist],
     ];
   return [
     [TUBE.fore, back - (lod === 0 ? NECK : 0)],

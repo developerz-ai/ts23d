@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from 'bun:test';
 import type { Mesh, Vec3 } from '../core/index.ts';
-import { dmath } from '../core/index.ts';
+import { dmath, merge, triangleCount } from '../core/index.ts';
 import { farLegs, LEG_SIDES } from './creature-far-legs.ts';
+import { farPaw } from './creature-far-paw.ts';
 import { limbNodes } from './creature-limbs.ts';
 import { bonesOf } from './creature-skeleton.ts';
 import type { CreatureSpec } from './creature-spec.ts';
@@ -109,6 +110,17 @@ describe('farLegs: the far legs keep their colour blocks', () => {
     // Without the trunk the shoulder's bulge stands well out of it; grown out of it, not at all.
     expect(at(farLegs(b, () => RED))).toBeGreaterThan(0.003);
     expect(at(farLegs(b, () => RED, trunk))).toBeLessThanOrEqual(1e-4);
+  });
+
+  it('a leg wholly under the trunk’s skin leaves its paw alone, no sleeve of one ring laid twice', () => {
+    const buried = farLegs(
+      b,
+      () => RED,
+      () => -1,
+    );
+    const paws = merge(b.legs.map((l) => farPaw(l, l.radii.at(-1) ?? 0, () => RED, false)));
+    expect(triangleCount(buried ?? paws)).toBe(2 * triangleCount(paws));
+    expect(triangleCount(m)).toBeGreaterThan(2 * triangleCount(paws));
   });
 
   it('a leg whose axis crosses the trunk’s very skin is not pinched off there', () => {

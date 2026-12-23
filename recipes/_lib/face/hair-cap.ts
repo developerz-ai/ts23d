@@ -14,28 +14,38 @@ import { quadNormals, quadToMesh, stripUv, subdivide } from './quad.ts';
 const UNDER = 0.0012;
 const REACH = 0.002;
 
-/** `q` slid along the skin (normal `n`) onto the hairline. */
-function onLine(q: Vec3, n: Vec3, hairline: Field): Vec3 {
-  let at = q;
-  for (let k = 0; k < 3; k++) {
-    const h = hairline(at);
-    const e = 5e-4;
-    const g = [0, 1, 2].map((c) => {
-      const to = (d: number): Vec3 => [
-        at[0] + (c === 0 ? d : 0),
-        at[1] + (c === 1 ? d : 0),
-        at[2] + (c === 2 ? d : 0),
-      ];
-      return (hairline(to(e)) - hairline(to(-e))) / (2 * e);
-    });
-    const [gx = 0, gy = 0, gz = 0] = g;
-    const up = gx * n[0] + gy * n[1] + gz * n[2];
-    const t: Vec3 = [gx - up * n[0], gy - up * n[1], gz - up * n[2]];
-    const l = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
-    if (l < 1e-6) break;
-    at = [at[0] - (t[0] * h) / l, at[1] - (t[1] * h) / l, at[2] - (t[2] * h) / l];
+/** Where the hairline crosses the scalp between `a`, in the hair, and `b`, outside it. */
+function crossing(a: Vec3, b: Vec3, hairline: Field): Vec3 {
+  const on = (t: number): Vec3 => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+  let [lo, hi] = [0, 1];
+  for (let k = 0; k < 10; k++) {
+    const t = (lo + hi) / 2;
+    if (hairline(on(t)) < 0) lo = t;
+    else hi = t;
   }
-  return at;
+  return on((lo + hi) / 2);
+}
+
+/** For each corner of the quads `q` that lies outside the line, the corners in the hair it is tied
+ *  to: along the quads' sides, or across a quad where no side leads there. */
+function inward(q: ArrayLike<number>, line: ArrayLike<number>): Map<number, number[]> {
+  const sides = new Map<number, Set<number>>();
+  const across = new Map<number, Set<number>>();
+  for (let i = 0; i < q.length; i++) {
+    const v = q[i] ?? 0;
+    if ((line[v] ?? 0) <= 0) continue;
+    for (const d of [1, 2, 3]) {
+      const w = q[i - (i % 4) + ((i + d) % 4)] ?? 0;
+      if ((line[w] ?? 0) >= 0) continue;
+      const to = d === 2 ? across : sides;
+      to.set(v, (to.get(v) ?? new Set()).add(w));
+    }
+  }
+  return new Map([...across, ...sides].map(([v, to]) => [v, [...to]]));
 }
 
 export function hairCap(
@@ -60,11 +70,16 @@ export function hairCap(
     Math.min(...[0, 1, 2, 3].map((k) => line[m.q[f + k] ?? 0] ?? 1)) < -REACH * s;
   const q = m.q.filter((_, i) => grown(i - (i % 4)));
   const p = Float64Array.from(m.p);
+  const ties = inward(q, line);
   for (const v of new Set(q)) {
     const [from, up, h] = [at(m.p, v), at(n, v), line[v] ?? 0];
     // (A quad across the line is cut on it, not kept or dropped whole: the head's own quads are
-    // 12 mm wide, and the far hair's front edge was a row of teeth.)
-    const to = h > 0 ? onLine(from, up, hairline) : from;
+    // 12 mm wide, and the far hair's front edge was a row of teeth. Its corner goes to the middle of
+    // the places where the line crosses the quads round it, so the rim stays on the scalp: slid
+    // toward the line by its slope, it left a curved head by up to 5 mm.)
+    const cuts = (ties.get(v) ?? []).map((w) => crossing(at(m.p, w), from, hairline));
+    const mean = (c: 0 | 1 | 2): number => cuts.reduce((sum, x) => sum + x[c], 0) / cuts.length;
+    const to: Vec3 = cuts.length > 0 ? [mean(0), mean(1), mean(2)] : from;
     const off = thick(to) - UNDER * s * Math.max(0, 1 + Math.min(0, h) / (0.004 * s));
     for (let c = 0; c < 3; c++)
       p[v * 3 + c] = (to[c] ?? 0) + (up[c] ?? 0) * (h > 0 ? -UNDER * s : off);

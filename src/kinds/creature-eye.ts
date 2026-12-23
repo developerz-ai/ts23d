@@ -86,7 +86,8 @@ function ringsOf(e: EyeSpec, stroma: number, white: number): Ring[] {
 /** The eyeball about its own centre, gazing +X. */
 export function eyeball(e: EyeSpec, lod: 0 | 1): Mesh {
   const r = e.r;
-  const sides = lod === 0 ? 28 : 14;
+  // (A slit needs a corner at its top and its bottom, so its sides come in fours.)
+  const sides = lod === 0 ? 28 : e.pupil === 'slit' ? 16 : 14;
   const rings = lod === 0 ? ringsOf(e, 4, 5) : ringsOf(e, 2, 3);
   // Cornea: a slightly smaller-radius cap over the iris, standing a little proud of the ball.
   const cr = r * 0.78;

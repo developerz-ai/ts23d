@@ -10,6 +10,15 @@ export interface GridWeld {
   readonly first: readonly number[];
 }
 
+/** The slot of a table of `size` (a power of two) where the search for a cell begins. Mixed twice: a
+ *  regular grid is all multiples of its step, and one that is a power of two leaves every low bit, the
+ *  ones that pick the slot, at zero. */
+export function slotOf(x: number, y: number, z: number, size: number): number {
+  let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  return (h ^ (h >>> 15)) & (size - 1);
+}
+
 /** `cells` per metre: 1e4 is a 0.1 mm grid. */
 export function gridWeld(positions: Float32Array, cells: number): GridWeld {
   const n = Math.floor(positions.length / 3);
@@ -22,11 +31,7 @@ export function gridWeld(positions: Float32Array, cells: number): GridWeld {
   const first: number[] = [];
   for (let i = 0; i < n; i++) {
     const [x, y, z] = [at[i * 3] ?? 0, at[i * 3 + 1] ?? 0, at[i * 3 + 2] ?? 0];
-    // Mixed twice: a regular grid is all multiples of its step, and one that is a power of two leaves
-    // every low bit, the ones that pick the slot, at zero.
-    let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
-    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-    let slot = (h ^ (h >>> 15)) & (size - 1);
+    let slot = slotOf(x, y, z, size);
     for (;;) {
       const id = table[slot] ?? -1;
       if (id < 0) {

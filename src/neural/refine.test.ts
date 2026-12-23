@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { Ts23dError } from '../core/index.ts';
 import { cube } from './fixtures.ts';
 import { readGlb } from './glb-read.ts';
@@ -39,15 +39,31 @@ describe('refine (mock local server)', () => {
     expect(cache.size()).toBe(0);
   });
   test('a server that never answers + timeoutMs → T3D_REFINE_FAILED', async () => {
-    const server = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) });
+    // The time is up when the request is there, and not by the clock of this machine.
+    const ends = new AbortController();
+    const asked: number[] = [];
+    const timeout = spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      asked.push(ms);
+      return ends.signal;
+    });
+    const server = Bun.serve({
+      port: 0,
+      fetch: () => {
+        ends.abort(new DOMException('timed out', 'TimeoutError'));
+        return new Promise<Response>(() => {});
+      },
+    });
     try {
       const e = await refine(
         { mesh: cube(), prompt: 'p' },
         { endpoint: server.url.href, model: 'm', cache: store(), timeoutMs: 50 },
       ).catch((x: unknown) => x);
       expect(e instanceof Ts23dError && e.code).toBe('T3D_REFINE_FAILED');
+      expect(e instanceof Ts23dError && e.message).toContain('did not answer within 50 ms');
       expect(e instanceof Ts23dError && e.fix).toContain('timeoutMs');
+      expect(asked).toEqual([50]);
     } finally {
+      timeout.mockRestore();
       server.stop(true);
     }
   });

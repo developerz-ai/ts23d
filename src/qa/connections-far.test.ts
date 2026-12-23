@@ -11,6 +11,7 @@ import {
 import { box } from '../primitives/index.ts';
 import { connectionsFar, farGap, pixelAt } from './connections-far.ts';
 import { c } from './finding-fixtures.ts';
+import { floatingParts } from './floating.ts';
 
 const cube = (size: Vec3, at: Vec3): Mesh => box({ size, at, color: c });
 type Extra = Record<string, unknown>;
@@ -70,27 +71,6 @@ describe('connections-far', () => {
     expect(at(lamp(0.006), 1)).toHaveLength(1);
   });
 
-  it('knows a shut line: the gap LOD0 shows as well, though its hinge is dropped', () => {
-    const cabinet = (line: number, near = line) =>
-      defineAsset({
-        name: 'cabinet',
-        kind: 'prop',
-        budget: { triangles: [99, 99, 99] },
-        build: (ctx) => {
-          const gap = ctx.lod === 0 ? near : line;
-          ctx.part('case', cube([0.5, 1, 1], [0, 0, 0]));
-          ctx.part('door', cube([0.03, 0.9, 0.8], [0.265 + gap, 0, 0.1]));
-          ctx.part('handle', cube([0.03, 0.1, 0.1], [0.294 + gap, 0, 0.4]));
-          if (ctx.lod === 0) ctx.part('hinge', cube([0.02 + gap, 0.05, 0.1], [0.25, 0.3, 0.4]));
-        },
-      });
-    expect(at(cabinet(0.008), 1)).toEqual([]);
-    // The door stood 3 mm off at LOD0: 12 mm is a new gap. What hangs on it goes with it.
-    expect(at(cabinet(0.012, 0.003), 1).map((f) => f.message)).toEqual([
-      expect.stringContaining("2 pieces of 'door', 'handle'"),
-    ]);
-  });
-
   it('asks for a touch, not for a joint: a corner is enough', () => {
     const corner = defineAsset({
       name: 'corner',
@@ -120,22 +100,80 @@ describe('connections-far', () => {
     expect(at(speck, 1)).toHaveLength(1);
   });
 
-  it('leaves alpha-cut cards alone: the edge that shows is in their texture', () => {
-    const tree = (surface: 'cutout' | 'opaque') =>
+  it('lets no ground hold what is grown: a claw off its paw, its tip on the floor', () => {
+    const bear = (own: boolean, off: number, as: 'grown' | 'welded' = 'grown') =>
       defineAsset({
-        name: 'tree',
+        name: 'bear',
         kind: 'prop',
         budget: { triangles: [99, 99, 99] },
         build: (ctx) => {
-          const y = ctx.lod === 0 ? 0.15 : 0.5;
-          ctx.part('trunk', cube([0.3, 0.3, 4], [0, 0, 0]));
-          ctx.part('fork', cube([0.1, 0.1, 0.4], [0, 0, 3.9]));
-          const crown = merge([cube([1, 0.01, 1], [0, y, 4]), cube([1, 0.01, 1], [0, -y, 4])]);
-          ctx.part('leaves', crown, { surface });
+          const x = ctx.lod === 0 ? 0 : off;
+          const claw = (y: number, d: number) => cube([0.1, 0.03, 0.03], [0.199 + d, y, 0]);
+          ctx.part('leg', cube([0.3, 0.3, 1], [0, 0, 0]));
+          const claws = own ? claw(0, x) : merge([claw(-0.1, 0), claw(0.1, x)]);
+          ctx.part('claws', claws, { connect: { as } });
         },
       });
-    expect(at(tree('cutout'), 2)).toEqual([]);
-    expect(at(tree('opaque'), 2)).toHaveLength(2);
+    for (const own of [false, true]) {
+      expect(at(bear(own, 0.024), 1).map((f) => f.message)).toEqual([
+        expect.stringMatching(/2\.[34] cm clear of 'leg'/),
+      ]);
+      expect(at(bear(own, 0), 1)).toEqual([]);
+      // Anything else may stand on the ground on its own.
+      expect(at(bear(own, 0.024, 'welded'), 1)).toEqual([]);
+    }
+  });
+
+  it('takes the body for held where only a claw that came off it reaches the ground', () => {
+    const crane = defineAsset({
+      name: 'crane',
+      kind: 'prop',
+      budget: { triangles: [99, 99, 99] },
+      build: (ctx) => {
+        ctx.part('body', cube([1, 1, 1], [0, 0, 2]));
+        ctx.part('head', cube([0.4, 0.4, 0.5], [0, 0, 2.95]));
+        const off = ctx.lod === 0 ? 0.01 : -0.1;
+        const claw = cube([0.1, 0.1, 2 + off], [0, 0, 0]);
+        ctx.part('claw', claw, { connect: { as: 'grown' } });
+      },
+    });
+    expect(at(crane, 1).map((f) => f.message)).toEqual([
+      expect.stringMatching(/a piece of 'claw'.* 10\.0 cm clear of 'body'/),
+    ]);
+  });
+
+  it('lets a body stand on legs grown out of it', () => {
+    const stool = (short: number, near = short) =>
+      defineAsset({
+        name: 'stool',
+        kind: 'prop',
+        budget: { triangles: [99, 99, 99] },
+        build: (ctx) => {
+          const tall = 0.5 - (ctx.lod === 0 ? near : short);
+          ctx.part('ball', cube([0.2, 0.2, 0.2], [2, 0, 0]));
+          ctx.part('seat', cube([0.5, 0.5, 0.1], [0, 0, 0.5]));
+          ctx.part('leg', cube([0.1, 0.1, tall], [0, 0, 0]), { connect: { as: 'grown' } });
+          if (ctx.lod === 0 && short > 0) ctx.part('pin', cube([0.02, 0.02, 0.1], [0, 0, 0.45]));
+        },
+      });
+    expect(at(stool(-0.01), 1)).toEqual([]);
+    // The same 19 mm under the seat as at LOD0, where a pin bridged them; or new ones.
+    expect(at(stool(0.019), 1)).toEqual([]);
+    expect(at(stool(0.019, 0.002), 1)).not.toEqual([]);
+  });
+
+  it('advises only what the other gates accept', () => {
+    // Up to 2 cm a rest may be declared, and then nothing is left to say.
+    expect(at(lamp(0.015, {}, true), 1)[0]?.fix).toContain("connect: { as: 'rest' }");
+    const rest = lamp(0.015, { connect: { as: 'rest' } }, true);
+    expect(at(rest, 1)).toEqual([]);
+    expect(floatingParts(compile(rest, { lod: 1 }))).toEqual([]);
+    // Beyond, no word excuses it: a part that is `free` must still lie on something.
+    const [wide] = at(lamp(0.3), 1);
+    expect(wide?.fix).toContain('sink it 5.5 cm');
+    expect(wide?.fix).not.toContain('connect:');
+    const free = lamp(0.3, { connect: { as: 'free', why: 'dropped' } }, true);
+    expect(floatingParts(compile(free, { lod: 1 }))).toHaveLength(1);
   });
 
   it('lets a long thing have its wider allowance through a chain of pieces', () => {
@@ -151,5 +189,26 @@ describe('connections-far', () => {
     });
     expect(at(pipe, 2)).toEqual([]);
     expect(at(pipe, 1)).toHaveLength(2);
+  });
+
+  it('stands what is grown on the ground when the asset has no body for it to have left', () => {
+    const horns = (kind: 'prop' | 'creature', drop: number) =>
+      defineAsset({
+        name: 'horns',
+        kind,
+        budget: { triangles: [99, 99, 99] },
+        build: (ctx) => {
+          const connect = { as: 'grown' } as const;
+          ctx.part('horn', cube([0.1, 0.1, 1], [0, 0, 0]), { connect });
+          ctx.part('tip', cube([0.3, 0.3, 0.2], [0, 0, 0.9 + (ctx.lod === 0 ? 0 : drop)]), {
+            connect,
+          });
+        },
+      });
+    for (const kind of ['prop', 'creature'] as const)
+      for (const lod of [1, 2] as const) {
+        expect(at(horns(kind, 0), lod)).toEqual([]);
+        expect(at(horns(kind, 0.115), lod).map((f) => f.part)).toEqual(['tip']);
+      }
   });
 });

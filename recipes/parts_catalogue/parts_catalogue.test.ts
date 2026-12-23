@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
 import {
   type BuildContext,
+  backViews,
   boundsOf,
   cad,
   checkCadFallback,
@@ -20,7 +21,7 @@ import {
   runQa,
 } from '@developerz.ai/ts23d';
 import { provideRecipeNeural } from '../../src/cli/neural-store.ts';
-import { cadFlange, flangeBody, flange as flangePart } from '../_parts/index.ts';
+import { cadFlange, flangeBody, flange as flangePart, wheel } from '../_parts/index.ts';
 
 const file = join(import.meta.dir, 'parts_catalogue.ts');
 const P = flangePart.params({});
@@ -141,5 +142,22 @@ describe('parts_catalogue flange', () => {
     const solid = flangeOf(0);
     expect(() => checkCadFallback('flange', solid.mesh, fallback.mesh)).not.toThrow();
     expect(flangeBody(P, 0).indices.length).toBe(fallback.mesh.indices.length);
+  });
+});
+
+describe('wheel', () => {
+  it('turns its face outward at every LOD: an engine draws the disc from the front alone', () => {
+    const bench = defineAsset({
+      name: 'wheel_bench',
+      kind: 'prop',
+      budget: { triangles: [20000, 6000, 1000] },
+      build: (ctx) => {
+        wheel(ctx, 'wheel', {});
+      },
+    });
+    // From the styled face (−Y) and all round it, above the ground.
+    for (const lod of [0, 1, 2] as const)
+      for (const { view, share } of backViews(compile(bench, { lod })))
+        expect({ lod, view, back: share > 0.0005 }).toEqual({ lod, view, back: false });
   });
 });

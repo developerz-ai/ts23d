@@ -1,7 +1,8 @@
 // Green locally ≡ green in CI: ci.yml runs the steps of `bun run verify`, and the bin/ wrappers run them
-// with the pinned Bun.
+// with the pinned Bun. One job has no local step, the model server's own Python tests: they need uv.
 
 import { expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { planJobs } from './ci-plan.ts';
@@ -22,6 +23,22 @@ const ciJobs = async (): Promise<Record<string, Job>> =>
       jobs: Record<string, Job>;
     }
   ).jobs;
+/** The actions a workflow or an action file uses without a commit, or without a version beside it. */
+function loose(text: string): string[] {
+  const used: string[] = [];
+  const walk = (v: unknown): void => {
+    if (typeof v !== 'object' || v === null) return;
+    for (const [key, x] of Object.entries(v))
+      if (key === 'uses' && typeof x === 'string') used.push(x);
+      else walk(x);
+  };
+  walk(Bun.YAML.parse(text));
+  return used.filter(
+    (u) =>
+      !u.startsWith('./') &&
+      !(/@[0-9a-f]{40}$/.test(u) && new RegExp(`uses: ${u} # v\\d`).test(text)),
+  );
+}
 const runsOf = (job: Job | undefined): string =>
   (job?.steps ?? []).map((s) => s.run ?? '').join('\n');
 
@@ -33,6 +50,29 @@ it('every gate step runs in exactly one ci job, and ci runs no step the local ga
   // The recipe folders' two kinds of work go through the plan instead of `verify --only`.
   expect(runsOf(jobs['recipes'])).toMatch(/bun run scripts\/units\.ts "\$\{units\[@\]\}"/);
   expect([...named, 'recipes', 'renders'].sort()).toEqual(STEPS.map((s) => s.name).sort());
+  const others = Object.keys(jobs).filter((j) => !/bun run (verify|scripts)/.test(runsOf(jobs[j])));
+  expect(others.sort()).toEqual(['python', 'remember', 'verify']);
+});
+
+it('every action is pinned to a commit, with its version beside it for Dependabot and a reader', async () => {
+  const files = [
+    ...new Bun.Glob('.github/{workflows,actions}/**/*.{yml,yaml}').scanSync({ dot: true }),
+  ];
+  expect(files.length).toBeGreaterThan(3);
+  expect(files.flatMap((f) => loose(readFileSync(f, 'utf8')).map((l) => `${f}: ${l}`))).toEqual([]);
+});
+
+it('an action without a commit is found however its line is written', () => {
+  const sha = 'a'.repeat(40);
+  const steps = (...uses: string[]): string =>
+    `jobs:\n  a:\n    steps:\n${uses.map((u) => `      - ${u}\n`).join('')}`;
+  expect(loose(steps(`uses: a/b@${sha} # v1.2.3`, 'uses: ./.github/actions/setup'))).toEqual([]);
+  expect(loose(steps("uses: 'a/b@v1'", 'uses:   a/c@v1 # v1', '{ uses: a/d@main }'))).toEqual([
+    'a/b@v1',
+    'a/c@v1',
+    'a/d@main',
+  ]);
+  expect(loose(steps(`uses: a/b@${sha}`))).toEqual([`a/b@${sha}`]); // no version to read
 });
 
 /** Runs the `verify` job's script on the given job results. */
@@ -46,11 +86,12 @@ async function verdict(needs: Record<string, unknown>): Promise<number | null> {
 it('the required check is red when any job is not green, and when recipes were skipped for any other reason than nothing to prove', async () => {
   const ok = { result: 'success', outputs: {} };
   const plan = (jobs: string, result = 'success') => ({ result, outputs: { jobs } });
-  const green = { plan: plan('[{}]'), checks: ok, test: ok, recipes: ok };
+  const green = { plan: plan('[{}]'), checks: ok, test: ok, recipes: ok, python: ok };
   const skipped = { result: 'skipped', outputs: {} };
   expect(await verdict(green)).toBe(0);
   expect(await verdict({ ...green, plan: plan('[]'), recipes: skipped })).toBe(0);
-  for (const job of ['checks', 'test', 'recipes'])
+  expect(await verdict({ ...green, plan: plan('[]'), python: skipped })).toBe(1);
+  for (const job of ['checks', 'test', 'recipes', 'python'])
     for (const result of ['failure', 'cancelled'])
       expect(await verdict({ ...green, [job]: { result, outputs: {} } })).toBe(1);
   expect(await verdict({ ...green, test: skipped })).toBe(1);
@@ -58,7 +99,13 @@ it('the required check is red when any job is not green, and when recipes were s
   expect(await verdict({ ...green, plan: plan('', 'failure'), recipes: skipped })).toBe(1);
   const verify = (await ciJobs())['verify'];
   expect(verify?.if).toBe('always()');
-  expect([...(verify?.needs ?? [])].sort()).toEqual(['checks', 'plan', 'recipes', 'test']);
+  expect([...(verify?.needs ?? [])].sort()).toEqual([
+    'checks',
+    'plan',
+    'python',
+    'recipes',
+    'test',
+  ]);
 });
 
 it('each step runs what its name says', async () => {

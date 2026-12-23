@@ -9,7 +9,7 @@ import {
   type Vec3,
 } from '@developerz.ai/ts23d';
 import { BROWS, FRONT, farHead, inkedHead } from './far.ts';
-import { hairDepth } from './hair.ts';
+import { hairDepth, splitHair } from './hair.ts';
 import { import_demo } from './import_demo.ts';
 import { scanGlb } from './scan.ts';
 import { TONE } from './scan-head.ts';
@@ -55,17 +55,56 @@ describe('import_demo', () => {
   });
 
   it('fails on a plaster face at LOD2: lips and brows are drawn in the scan’s colours', () => {
+    /** Triangles' worth of `m`'s vertices in the colour `c`. */
     const wearing = (m: Mesh, c: Vec3): number => {
       let n = 0;
       for (let i = 0; i < m.colors.length; i += 3)
         if (c.every((x, k) => Math.abs((m.colors[i + k] ?? 0) - x) < 1e-4)) n++;
       return n / 3;
     };
-    const far = farHead(headLod(2));
     // Thinned only, no triangle of it is a lip.
-    expect(wearing(far, TONE.lips)).toBe(0);
-    expect(wearing(inkedHead(far), TONE.lips)).toBeGreaterThanOrEqual(6);
-    expect(wearing(inkedHead(far), BROWS)).toBeGreaterThanOrEqual(4);
+    expect(wearing(farHead(headLod(2)), TONE.lips)).toBe(0);
+    // The head that ships: the triangles it draws, not the vertices it carries.
+    const mesh = compile(import_demo, { lod: 2 }).parts.find((p) => p.name === 'head')?.mesh;
+    if (!mesh) throw new Error('no far head');
+    const drawn = (c: Vec3): number => {
+      let n = 0;
+      for (let t = 0; t < mesh.indices.length; t += 3)
+        if (
+          [0, 1, 2].every((k) =>
+            c.every(
+              (x, e) => Math.abs((mesh.colors[(mesh.indices[t + k] ?? 0) * 3 + e] ?? 0) - x) < 1e-4,
+            ),
+          )
+        )
+          n++;
+      return n;
+    };
+    expect(drawn(TONE.lips)).toBeGreaterThanOrEqual(6);
+    expect(drawn(BROWS)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('fails on a second zigzag: the far hair’s strip starts on the line the head is cut along', () => {
+    /** Triangles in front of the ears that lie in the hair with every corner, yet are skin. */
+    const lost = (m: Mesh): number => {
+      let n = 0;
+      for (let t = 0; t < m.indices.length; t += 3)
+        if (
+          [0, 1, 2].every((k) => {
+            const i = (m.indices[t + k] ?? 0) * 3;
+            const p: Vec3 = [m.positions[i] ?? 0, m.positions[i + 1] ?? 0, m.positions[i + 2] ?? 0];
+            return p[0] > FRONT && hairDepth(p) > -0.0005;
+          })
+        )
+          n++;
+      return n;
+    };
+    // The head that ships. (One lies along the line itself.)
+    const head = compile(import_demo, { lod: 2 }).parts.find((p) => p.name === 'head')?.mesh;
+    if (!head) throw new Error('no far head');
+    expect(lost(head)).toBeLessThanOrEqual(1);
+    // (Split 4 mm inside it, as the near head is, narrow triangles along the line stayed skin.)
+    expect(lost(splitHair(inkedHead(farHead(headLod(2)))).skin)).toBeGreaterThan(3);
   });
 
   it('fails on a zigzag hairline at LOD2: no triangle lies across it', () => {

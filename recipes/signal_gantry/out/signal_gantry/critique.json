@@ -41,8 +41,8 @@
       ]
     },
     "lod": {
-      "score": 8,
-      "reason": "The far posts are laced now, so posts and girder both stay lattice and the switch is quiet (lods.png); the ladder drops out.",
+      "score": 7.5,
+      "reason": "The far posts are laced on all four faces and one sees the far faces through them (sheet.png, FAR LOD2), so posts and girder both stay lattice; six steep bars a face for sixteen crossed bays, so the lacing opens up at the switch, and the ladder drops out.",
       "fixes": [
         "keep the ladder stiles at LOD2"
       ]
@@ -56,7 +56,7 @@
     }
   },
   "renders": {
-    "hero.png": "ce45373a866f9f78f06305ae85fb5008603b7b0cf05566772839292926918c85",
-    "sheet.png": "f194a03e4786dbf8d27f10521db4e987248115c9a2fcc957e559a0ad5d15e9b3"
+    "hero.png": "d6afe2d7da610695af0b2d456f7c18e09d51f6a866aa1e13700d06f93a8c2df0",
+    "sheet.png": "98c3b6f19cd9581c5bb1d2722198100c23e4ca991f166d05f790cd14ff55e444"
   }
 }

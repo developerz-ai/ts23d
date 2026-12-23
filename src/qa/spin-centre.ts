@@ -2,8 +2,9 @@
 // by two sums that disagree by a little, the wheel wobbles in the engine, and at rest nothing
 // shows. Judged only for a spinner that is round seen along its axis (a crank or a propeller blade
 // has no centre to miss), and only when it misses by a little: a cam or an eccentric stands far
-// off its shaft, and is meant to. All that turns is judged as one wheel first, then each mesh of it
-// alone: the outline of the whole is the biggest wheel's, and a small one hides in it.
+// off its shaft, and is meant to. All that turns is judged as one wheel, and each round mesh of it
+// alone: the outline of the whole is the biggest wheel's, and a small one hides in it. The pivot is
+// the culprit only when all of them miss it by the same.
 
 import {
   type CompiledAsset,
@@ -15,7 +16,6 @@ import {
   worldMeshes,
   worldTransforms,
 } from '../core/index.ts';
-import { subtree } from './clash.ts';
 import type { Finding, Gate } from './types.ts';
 
 /** Directions the outline is measured in. */
@@ -85,30 +85,69 @@ function outline(P: Float32Array, at: Vec3, axis: Vec3): { centre: Vec3; radius:
   };
 }
 
-/** The spinner and what turns with it, but not what has a motion of its own: a planet gear turns
- *  about its own centre, and is judged there. */
-function turning(parts: readonly Part[], root: string): string[] {
-  const own = new Set(parts.filter((p) => p.motion && p.name !== root).map((p) => p.name));
-  const out = new Set([root]);
-  for (const p of parts) if (p.parent && out.has(p.parent) && !own.has(p.name)) out.add(p.name);
-  return [...out];
+/** The parts that hang on each, and each part's place in the list. */
+interface Tree {
+  readonly under: ReadonlyMap<string, readonly Part[]>;
+  readonly place: ReadonlyMap<string, number>;
 }
 
-/** How far the centre of a round mesh stands from the axis; null when it is not round, when nobody
- *  sees the miss, or when it is an eccentric. */
-function missOf(m: Mesh, at: Vec3, axis: Vec3): { by: Vec3; off: number; radius: number } | null {
-  if (m.indices.length === 0) return null;
-  const o = outline(m.positions, at, axis);
-  if (!o) return null;
-  const off = dmath.hypot(o.centre[0], o.centre[1], o.centre[2]);
-  if (off < OFF_MIN * o.radius || off > OFF_MAX * o.radius) return null;
-  return { by: o.centre, off, radius: o.radius };
+function treeOf(parts: readonly Part[]): Tree {
+  const under = new Map<string, Part[]>();
+  for (const p of parts) {
+    const list = under.get(p.parent ?? '');
+    if (list) list.push(p);
+    else under.set(p.parent ?? '', [p]);
+  }
+  return { under, place: new Map(parts.map((p, i) => [p.name, i])) };
+}
+
+/** The spinner and what turns with it, but not what has a motion of its own: a planet gear turns
+ *  about its own centre, and is judged there. In the order of the parts. */
+function turning({ under, place }: Tree, root: Part): Part[] {
+  const out = [root];
+  // (One by one: a part may have more children than a call takes arguments.)
+  for (const p of out) for (const q of under.get(p.name) ?? []) if (!q.motion) out.push(q);
+  return out.sort((a, b) => (place.get(a.name) ?? 0) - (place.get(b.name) ?? 0));
+}
+
+/** A round mesh: where its centre stands from the axis. */
+interface Round {
+  readonly by: Vec3;
+  readonly off: number;
+  readonly radius: number;
+}
+
+function roundOf(m: Mesh, at: Vec3, axis: Vec3): Round | null {
+  const o = m.indices.length > 0 ? outline(m.positions, at, axis) : null;
+  return (
+    o && { by: o.centre, off: dmath.hypot(o.centre[0], o.centre[1], o.centre[2]), radius: o.radius }
+  );
+}
+
+/** It wobbles where one sees it, and is no eccentric. */
+const misses = ({ off, radius }: Round): boolean =>
+  off >= OFF_MIN * radius && off <= OFF_MAX * radius;
+
+/** Both stand off the axis by the same, as far as one sees on the smaller. */
+const alike = (a: Round, b: Round): boolean =>
+  dmath.hypot(a.by[0] - b.by[0], a.by[1] - b.by[1], a.by[2] - b.by[2]) <
+  OFF_MIN * Math.min(a.radius, b.radius);
+
+/** `by`, or the way back, in the axes of a frame turned by `yaw`: to a ten-thousandth of the radius,
+ *  for a watch gear is off by hundredths of a millimetre. */
+function wayIn(yaw: number, { by: [x, y, z], radius }: Round, sign: 1 | -1): string {
+  const [c, s] = [dmath.cos(yaw), dmath.sin(yaw)];
+  const digits = Math.min(12, Math.max(0, 4 - Math.floor(dmath.log10(radius))));
+  return `[${[x * c + y * s, y * c - x * s, z].map((d) => +(sign * d).toFixed(digits) || 0).join(', ')}] m`;
 }
 
 export const spinCentre: Gate = (asset: CompiledAsset): Finding[] => {
+  const spinners = asset.parts.filter((p) => p.motion?.kind === 'spin');
+  if (spinners.length === 0) return [];
   const meshes = worldMeshes(asset.parts);
   const xf = worldTransforms(asset.parts);
-  return asset.parts.flatMap((p): Finding[] => {
+  const tree = treeOf(asset.parts);
+  return spinners.flatMap((p): Finding[] => {
     const t = xf.get(p.name);
     if (p.motion?.kind !== 'spin' || !t) return [];
     const [x, y, z] = p.motion.axis;
@@ -117,36 +156,62 @@ export const spinCentre: Gate = (asset: CompiledAsset): Finding[] => {
     const c = dmath.cos(t.yaw);
     const s = dmath.sin(t.yaw);
     const axis: Vec3 = [(x * c - y * s) / l, (x * s + y * c) / l, z / l];
-    const finding = (part: string, m: Mesh): Finding[] => {
-      const miss = missOf(m, t.origin, axis);
-      if (!miss) return [];
-      const { by, off, radius } = miss;
-      // In the axes the spinner and its mesh are written in: it has no yaw of its own.
-      const own = [by[0] * c + by[1] * s, by[1] * c - by[0] * s, by[2]];
-      // To a ten-thousandth of the radius: a watch gear is off by hundredths of a millimetre.
-      const digits = Math.min(12, Math.max(0, 4 - Math.floor(dmath.log10(radius))));
-      const way = (sign: 1 | -1): string =>
-        `[${own.map((d) => +(sign * d).toFixed(digits) || 0).join(', ')}] m`;
+    const finding = (part: string, r: Round, fix: string): Finding => ({
+      gate: 'spin-centre',
+      code: 'T3D_QA_SPIN_CENTRE',
+      part,
+      message: `'${part}' is round but spins about a line ${+(r.off * 100).toPrecision(2)} cm beside its centre (${((100 * r.off) / r.radius).toFixed(0)}% of its radius): it wobbles`,
+      fix: `${fix}, or build ${part === p.name ? 'the wheel' : 'it'} round its own origin and place it with \`at\``,
+    });
+    const drawn = turning(tree, p).flatMap((q) => {
+      const mesh = meshes.get(q.name);
+      return mesh ? [{ q, mesh, round: roundOf(mesh, t.origin, axis) }] : [];
+    });
+    const [only] = drawn;
+    if (!only) return [];
+    const whole =
+      drawn.length === 1 ? only.round : roundOf(merge(drawn.map((d) => d.mesh)), t.origin, axis);
+    const rounds = drawn.flatMap(({ q, round }) => (round ? [{ q, round }] : []));
+    const off = rounds.filter(({ round }) => misses(round));
+    // The pivot, when no wheel on it says otherwise. A spinner has no yaw of its own (scene.ts): the
+    // way is the same in the axes its `at` and its mesh are written in.
+    if (whole && misses(whole) && rounds.every((r) => alike(r.round, whole)))
       return [
-        {
-          gate: 'spin-centre',
-          code: 'T3D_QA_SPIN_CENTRE',
-          part,
-          message: `'${part}' is round but spins about a line ${+(off * 100).toPrecision(2)} cm beside its centre (${((100 * off) / radius).toFixed(0)}% of its radius): it wobbles`,
-          fix:
-            part === p.name
-              ? `move the pivot of '${part}' by ${way(1)}, and its mesh and all that hangs on it back by as much, or build the wheel round its own origin and place it with \`at\``
-              : `move '${part}' by ${way(-1)} (in the axes of '${p.name}', which it turns with), or build it round its own origin and place it with \`at\``,
-        },
+        finding(
+          p.name,
+          whole,
+          `move the pivot of '${p.name}' by ${wayIn(t.yaw, whole, 1)}, and its mesh and all that hangs on it back by as much`,
+        ),
       ];
-    };
-    const under = [...subtree(asset.parts, p.name)].flatMap((n) => meshes.get(n) ?? []);
-    const whole = finding(p.name, merge(under));
-    // One mesh is the whole of it.
-    if (whole.length > 0 || under.length < 2) return whole;
-    return turning(asset.parts, p.name).flatMap((n) => {
-      const m = meshes.get(n);
-      return m ? finding(n, m) : [];
+    if (whole && misses(whole) && off.length === 0) {
+      // Every round mesh on it stands right: what is off is a rim in pieces, none of them round.
+      const pieces = drawn.filter((d) => !d.round).map((d) => d.q);
+      // One that hangs on a piece would go with the part: then the meshes alone move.
+      const carry = pieces.some((q) => turning(tree, q).some((d) => rounds.some((r) => r.q === d)));
+      const loose = carry
+        ? pieces
+        : pieces.filter((q) => !pieces.some((up) => up !== p && up.name === q.parent));
+      const names = loose.map((q) =>
+        carry || q === p ? `the mesh of '${q.name}'` : `'${q.name}'`,
+      );
+      return loose.length === 0
+        ? []
+        : [
+            finding(
+              p.name,
+              whole,
+              `move ${names.join(', ')} by ${wayIn(t.yaw, whole, -1)} (in the axes of '${p.name}')`,
+            ),
+          ];
+    }
+    return off.map(({ q, round }) => {
+      // The spinner's own mesh is written in its own axes, a part's `at` in those of its parent.
+      const [what, frame] = q === p ? ['the mesh of ', q.name] : ['', q.parent ?? ''];
+      return finding(
+        q.name,
+        round,
+        `move ${what}'${q.name}' by ${wayIn(xf.get(frame)?.yaw ?? 0, round, -1)} (in the axes of '${frame}')`,
+      );
     });
   });
 };

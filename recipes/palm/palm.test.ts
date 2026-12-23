@@ -88,6 +88,19 @@ describe('palm stem', () => {
       expect(openJoint(foot, stem)).toBeLessThan(1e-4);
     });
 
+    // The swollen foot took a whole turn of the strip and the stem above it a quarter of one.
+    it(`LOD${lod}: the leaf scars run on from the foot into the stem`, () => {
+      const [foot, stem] = ['roots', 'trunk'].map(
+        (name) => compile(palm, { lod }).parts.find((p) => p.name === name)?.mesh,
+      );
+      if (!foot || !stem) throw new Error('no stem');
+      const row = (([12, 8, 5][lod] ?? 5) + 1) * 2;
+      const above = stem.uvs.slice(0, row);
+      foot.uvs.slice(-row).forEach((t, i) => {
+        expect(t).toBeCloseTo(above[i] ?? -1, 6);
+      });
+    });
+
     it(`LOD${lod}: the stem ends in the bud the fronds grow from, not above it`, () => {
       expect(post(compile(palm, { lod }))).toBeLessThan(0.1);
     });

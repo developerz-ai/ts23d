@@ -6,6 +6,7 @@ import {
   type CompiledAsset,
   compile,
   DEFAULT_SHEET,
+  dmath,
   type StripId,
   sheetFor,
   stripRect,
@@ -13,7 +14,7 @@ import {
 import { HYDRA_PLAN, hydra } from './hydra.ts';
 import { KERATIN, SCALES } from './material.ts';
 import { NECK_IDS, neckRoot } from './necks.ts';
-import { mudAt } from './skin.ts';
+import { chestAngle, mudAt } from './skin.ts';
 
 const lod0: CompiledAsset = compile(hydra, { lod: 0 });
 const chain = (id: string) => {
@@ -21,6 +22,21 @@ const chain = (id: string) => {
   if (!c) throw new Error(`no chain ${id}`);
   return c;
 };
+
+describe('the chest’s pale skin', () => {
+  it('runs over the inner legs without a seam where their angle starts over', () => {
+    const p = [0.95, 0.24, 0.6] as const;
+    // The legs' colour is turned 0.7 round them: just under a full turn meets just over none.
+    const low = (angle: number): number => dmath.cos(chestAngle(p, angle + 0.7));
+    expect(low(Math.PI * 2 - 1e-6)).toBeCloseTo(low(1e-6), 4);
+    // The trunk's own angles are inside one turn, and stay as they were.
+    for (const angle of [0, 1, 3, 6.28]) {
+      const front = chestAngle([2, 0, 0], angle);
+      expect(front).toBeCloseTo(Math.PI, 9);
+      expect(chestAngle([0, 0, 0], angle)).toBe(angle);
+    }
+  });
+});
 
 describe('surface and wear', () => {
   const part = (name: string) => {

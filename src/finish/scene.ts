@@ -76,6 +76,8 @@ export const newPoint = (): SurfacePoint => ({
 });
 
 const tmp = new Float32Array(4);
+/** Occlusion, roughness and metalness where there is no sheet, 0..255. */
+const PLAIN_ORM = [255, 204, 0] as const;
 
 export function surfaceAt(
   s: FinishScene,
@@ -113,6 +115,6 @@ export function surfaceAt(
   out.rgb.set(baseColour(vc, s.sheet, tu, tv, tmp));
   if (s.sheet) {
     sampleMap(s.sheet.orm, s.sheet.size, tu, tv, tmp);
-    out.orm.set([tmp[0] ?? 255, tmp[1] ?? 204, tmp[2] ?? 0]);
-  } else out.orm.set([255, 204, 0]);
+    for (let i = 0; i < 3; i++) out.orm[i] = tmp[i] ?? 0;
+  } else for (let i = 0; i < 3; i++) out.orm[i] = PLAIN_ORM[i] ?? 0;
 }

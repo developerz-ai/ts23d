@@ -47,21 +47,21 @@
     },
     "technical": {
       "score": 8,
-      "reason": "QA clean, 18k/8.4k/2.1k inside its budget.",
+      "reason": "QA clean, 18.4k/8.6k/2.3k inside its budget.",
       "fixes": [
         "fewer triangles on the chequered cards"
       ]
     }
   },
   "renders": {
-    "hero.png": "da4ee9d8da18205e516f80c0aa3d6f0d1c4dbb55032ca3be086b45366bd0e4ac",
-    "sheet.png": "056b34c693a4b09b76d71854e0705c4a67c49901093535a89b56f7fa1a142e3f",
-    "raking.png": "facea44abfdc249f985c1a93e68616e92163f3ba542374787abbe3810e97bbc7",
-    "raking_detail.png": "330c014d31b54e2bbf68d5d70e1a96ae7ea96fd672081a0e6a8b536ed3b222cc",
-    "lods.png": "ba2dfb28139e1ed7f565c3ac42f27ff18b7e49c183acb2388cf3d5e80bfe7b5d",
+    "hero.png": "1ae3d732779bc6a60794f30d9e456d42213fed425e2b8be0e37292f6539fa05e",
+    "sheet.png": "80c339c4a6ab40538b6b33f489df28cb39b1fdea8551724c19c5a34192362eef",
+    "raking.png": "5d4783f3b9d457c774bb37499d28a2aa4997f12461c05121f261e897f1dac74f",
+    "raking_detail.png": "eeb5664472d583171180ee5df9ce739d27922b56dcf5ea58917b06a9dd9ae656",
+    "lods.png": "510bd49881a99262c56d02ad7265a19afe5622142b1bd4f23778ee2972d1f593",
     "silhouette.png": "611c73222a50788577aa4c1dc110307a76d6564b19f4a025094b8c2ffe15c4e8",
-    "value.png": "d5fd40be7616e1dcfa86f620392085a2b8e2c0c47e7bce3ecbe1fdaba77ce1bb",
-    "detail.png": "9640fd08e4c876431eb5e4d4bbfe60b0c337f75d22cc314657d2e49f0843a7d9"
+    "value.png": "84f6cad403d31f9b95eb6cac96f2049c712c1c57f32056aead256915659dfe7c",
+    "detail.png": "04e8af0fa684ec14ad055ec105f1d9e8c74e9080a104694661a2a17ed0542e42"
   },
   "metrics": {
     "silhouette": [

@@ -91,6 +91,44 @@ describe('cutBlock', () => {
     expect(area / under).toBeCloseTo(1, 4);
   });
 
+  it('covers it where a joint inside one rock and a contact both run out between two columns', () => {
+    // A cliff over a deep, narrow fill: the thick unit is drawn as courses, and several of them end
+    // between the same two columns. Weighed by area alone, the gaps and the overlaps cancel out.
+    const steep: Geology = {
+      ...rock,
+      units: [
+        { thickness: 300, color: RED, stand: 1 },
+        { thickness: 60, color: GREY, stand: 1 },
+      ],
+      foot: (x) => 0.6 * x + 40 * dmath.sin(x / 90),
+      bedrock: (x) => (Math.abs(x) < 300 ? 40 + Math.abs(x) : Infinity),
+    };
+    const wall = cutBlock(s, [N, N], steep, { stride: 4 });
+    const at = (k: number, c: number): number => wall.positions[k * 3 + c] ?? 0;
+    const faces = south(wall);
+    let [gap, over] = [0, 0];
+    for (let i = 0; i < 997; i++) {
+      const x = -1000 + ((i + 0.37) / 997) * 2000;
+      const spans = faces.flatMap((v): [number, number][] => {
+        const z = v.flatMap((a, k) => {
+          const b = v[(k + 1) % 3] ?? a;
+          if (at(a, 0) < x === at(b, 0) < x) return [];
+          return [at(a, 2) + ((x - at(a, 0)) / (at(b, 0) - at(a, 0))) * (at(b, 2) - at(a, 2))];
+        });
+        return z.length === 2 ? [[Math.min(...z), Math.max(...z)]] : [];
+      });
+      spans.sort((p, q) => p[0] - q[0]);
+      let top = 0;
+      for (const [from, to] of spans) {
+        gap = Math.max(gap, from - top);
+        if (to > from + 1e-3) over = Math.max(over, top - from);
+        top = Math.max(top, to);
+      }
+    }
+    expect(gap).toBeLessThan(0.01);
+    expect(over).toBeLessThan(0.01);
+  });
+
   it("tops the wall with the surface's own border points", () => {
     const top = new Map<number, number>();
     for (const v of south(m))

@@ -5,6 +5,7 @@
 // committed renders. The page never imports this; it asks the worker.
 
 import { type Asset, isAsset } from '@developerz.ai/ts23d';
+import { again } from './again.ts';
 import { byCodeUnit } from './compare.ts';
 import type { CatalogEntry } from './compile-protocol.ts';
 
@@ -48,7 +49,7 @@ const loaded = new Map<string, Promise<Discovered[]>>();
 async function load(file: string): Promise<Discovered[]> {
   const importer = modules.get(file);
   if (!importer) throw new Error(`recipes/${file} is not a recipe of this site`);
-  const assets = Object.values(await importer()).filter(isAsset);
+  const assets = Object.values(await again(importer)).filter(isAsset);
   const family = stem(assets.map((a) => a.name));
   return assets.map((recipe) => {
     const { name, kind, description, tags, budget } = recipe;

@@ -94,9 +94,11 @@ export function slice(
       if (phi(q.p, q.n) < 0) lo = t;
       else hi = t;
     }
-    const t = Math.min(0.92, Math.max(0.08, (lo + hi) / 2));
+    // (Asked where the curve is; only the vertex keeps clear of the corners.)
+    const t = (lo + hi) / 2;
     const q = g.at(u, w, t);
-    const v = within(q.p, q.n, g.at(u, w, Math.max(0, t - 0.04))) ? g.add(u, w, t) : -1;
+    const drawn = within(q.p, q.n, g.at(u, w, Math.max(0, t - 0.04)));
+    const v = drawn ? g.add(u, w, Math.min(0.92, Math.max(0.08, t))) : -1;
     cuts.set(key, v);
     return v;
   };
@@ -125,9 +127,19 @@ export function slice(
 /** How far toward two of its corners a triangle must lie inside a shape to be part of it. */
 const NEAR = 0.3;
 
-/** `m` with every triangle `colour` names (at its centre and toward two corners at least: a long
- *  triangle that only passes through a brow is not brow) in that one flat colour, on corners of its
- *  own: its neighbours keep theirs, so the shape's edge is the mesh's edge. */
+/** The ink of a triangle, from its centre's and those toward its corners: none unless the centre and
+ *  two of the others lie in a shape (a long triangle that only passes through a brow is not brow);
+ *  where two shapes meet, the one most of them lie in, and the centre's when they are even. */
+function inkOf(centre: V | undefined, corners: readonly (V | undefined)[]): V | undefined {
+  const inside = corners.filter((c) => c !== undefined);
+  if (!centre || inside.length < 2) return undefined;
+  const votes = (c: V): number =>
+    [centre, ...inside].filter((o) => o.every((x, k) => x === c[k])).length;
+  return inside.reduce((best, c) => (votes(c) > votes(best) ? c : best), centre);
+}
+
+/** `m` with every triangle in a shape (`inkOf`) in that one flat colour, on corners of its own: its
+ *  neighbours keep theirs, so the shape's edge is the mesh's edge. */
 function tinted(m: Mesh, colour: (p: V) => V | undefined): Mesh {
   const g = grower(m);
   const out: number[] = [];
@@ -141,8 +153,10 @@ function tinted(m: Mesh, colour: (p: V) => V | undefined): Mesh {
       c[1] + (q[1] - c[1]) * NEAR,
       c[2] + (q[2] - c[2]) * NEAR,
     ];
-    const within = p.filter((q) => colour(near(q)) !== undefined).length;
-    const ink = within >= 2 ? colour(c) : undefined;
+    const ink = inkOf(
+      colour(c),
+      p.map((q) => colour(near(q))),
+    );
     out.push(...(ink ? t.map((v) => g.add(v, v, 0, ink)) : t));
   }
   return g.mesh(out);

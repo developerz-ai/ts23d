@@ -25,6 +25,10 @@ import { type CreatureSpec, coatOf } from './creature-spec.ts';
  *  forms the muscles bridge), other plans × the smaller cross radius as before. */
 const TRUNK_BLEND = { mammal: 0.3, other: 0.9 } as const;
 
+/** Blends into the trunk ÷ the root's radius: another plan's neck and arms, folded wings, fins.
+ *  Tighter, their roots were creases to the seam gate. */
+const [NECK, ARM, WING, FIN] = [2.5, 2.2, 3, 0.25];
+
 const mammal = (b: Bones): boolean => b.skeleton === 'quadruped' || b.skeleton === 'winged';
 
 /** A neck of elliptical section (deeper than wide): overlapping ellipsoids along the chain. */
@@ -69,8 +73,11 @@ export function blockOut(b: Bones): SculptEdit[] {
     ...(mammal(b) ? { kernel: 'cubic' as const } : {}),
   }));
   const r0 = b.neck[0]?.r ?? 0.05;
-  if (b.neck.length > 1) out.push(mammal(b) ? ovalNeck(b.neck) : skin(b.neck, { blend: r0 * 0.5 }));
-  if (b.chain.length > 1) out.push(skin(b.chain, { blend: (b.chain[0]?.r ?? 0.05) * 0.4 }));
+  if (b.neck.length > 1)
+    out.push(mammal(b) ? ovalNeck(b.neck) : skin(b.neck, { blend: r0 * NECK }));
+  // (A biped's arms join the trunk wide; a snake's one chain has nothing to join.)
+  const join = b.skeleton === 'biped' ? ARM : 0.4;
+  if (b.chain.length > 1) out.push(skin(b.chain, { blend: (b.chain[0]?.r ?? 0.05) * join }));
   if (b.tail.length > 1) out.push(skin(b.tail, { blend: (b.tail[0]?.r ?? 0.03) * 0.8 }));
   return out;
 }
@@ -161,13 +168,13 @@ function wingEdits(w: Wing, res: number, colour: Vec3): SculptEdit[] {
   const r = w.arm[0]?.r ?? 0.02;
   if (w.folded)
     return [
-      blade(w.arm, [0, 1, 0.25], Math.max(r * 0.3, res * 0.7), { blend: r * 0.6, color: colour }),
+      blade(w.arm, [0, 1, 0.25], Math.max(r * 0.3, res * 0.7), { blend: r * WING, color: colour }),
     ];
   const out: SculptEdit[] = [skin(w.arm, { blend: r * 0.5 })];
   for (const t of w.tips) {
     const wrist = w.arm[w.arm.length - 1];
     if (wrist)
-      out.push(skin([wrist, { at: t, r: Math.max(r * 0.25, res * 0.6) }], { blend: r * 0.2 }));
+      out.push(skin([wrist, { at: t, r: Math.max(r * 0.25, res * 0.6) }], { blend: r * 0.5 }));
   }
   // Membrane plane from the outline's Newell normal; 2D outline in (e1, e2).
   const pts = w.membrane;
@@ -183,13 +190,16 @@ function wingEdits(w: Wing, res: number, colour: Vec3): SculptEdit[] {
     v3.dot(v3.sub(p, o), e2),
   ]);
   const inside = polygon2(flat);
-  const thick = Math.max(r * 0.12, res * 0.65);
+  // (Half a slab under a cell thick comes and goes with the grid: ridges a metre long at 0.65.)
+  const thick = Math.max(r * 0.12, res);
+  // (Half the slab and its blend: the mesher cuts off what stands out of the box.)
+  const pad = Math.max(0.05, 2 * thick);
   const lo: [number, number, number] = [Infinity, Infinity, Infinity];
   const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (const p of pts)
     for (let k = 0; k < 3; k++) {
-      lo[k] = Math.min(lo[k] ?? 0, (p[k] ?? 0) - 0.05);
-      hi[k] = Math.max(hi[k] ?? 0, (p[k] ?? 0) + 0.05);
+      lo[k] = Math.min(lo[k] ?? 0, (p[k] ?? 0) - pad);
+      hi[k] = Math.max(hi[k] ?? 0, (p[k] ?? 0) + pad);
     }
   out.push({
     field: (p) => {
@@ -234,7 +244,10 @@ export function bodyEdits(
   wing: Vec3,
   extra?: readonly SculptEdit[],
 ): SculptEdit[] {
-  const masses = blockOut(b);
+  // A winged animal's far cells are its membranes': its tail must be as thick as they can hold.
+  const open = lod > 0 && b.wings.some((w) => !w.folded);
+  const held = open ? b.tail.map((n) => ({ at: n.at, r: Math.max(n.r, res * 0.7) })) : b.tail;
+  const masses = blockOut({ ...b, tail: held });
   const legs = legEdits(b, lod, hoof, coatOf(s));
   const out: SculptEdit[] = [
     ...masses,
@@ -254,7 +267,10 @@ export function bodyEdits(
   for (const w of b.wings) out.push(...wingEdits(w, res, wing));
   for (const f of b.fins) {
     const r = f.nodes[0]?.r ?? 0.02;
-    out.push(blade(f.nodes, f.side, Math.max(r * 0.12, res * 0.65), { blend: r * 0.25 }));
+    // (Thinner than half a far cell, a fin's tip broke off as a crumb.)
+    const least = lod > 0 ? res * 0.5 : 0;
+    const nodes = f.nodes.map((n) => ({ at: n.at, r: Math.max(n.r, least) }));
+    out.push(blade(nodes, f.side, Math.max(r * 0.12, res * 0.65), { blend: r * FIN }));
   }
   if (extra) out.push(...extra);
   // Flat soles: everything under the ground plane is cut away (LOD0: ⅓ cell above it — where the

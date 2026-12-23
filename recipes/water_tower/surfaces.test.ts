@@ -62,6 +62,21 @@ describe('water_tower roof', () => {
       ]);
   });
 
+  it('LOD2: a row of shingles ends where a course does, so none is cut short at a join', () => {
+    const m = compile(water_tower, { lod: 2 }).parts.find((p) => p.name === 'roof')?.mesh;
+    if (!m) throw new Error('no roof');
+    const r = stripRect(SHINGLES_FAR);
+    let corners = 0;
+    for (let i = 1; i < m.uvs.length; i += 2) {
+      const course = (((m.uvs[i] ?? 0) - r.v0) / (r.v1 - r.v0)) * 12;
+      if (course < 0 || course > 12) continue;
+      corners++;
+      expect(Math.abs(course - Math.round(course))).toBeLessThan(0.01);
+    }
+    // Six sides of three rows, the top one a triangle.
+    expect(corners).toBe(6 * (4 + 4 + 3));
+  });
+
   // The boards under the eaves faced the tub, and the spout's bell had no inside.
   for (const lod of lods)
     it(`LOD${lod}: no part of the tower shows the back of its faces`, () => {

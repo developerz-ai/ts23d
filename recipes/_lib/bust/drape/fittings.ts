@@ -1,10 +1,11 @@
 // Metal and bone on a bust's clothes: chains, buckles, leaf clasps and strung teeth, each at a point
 // of the cloth or along a curve on it (trim.ts lays the plain bands, cords and studs).
 
-import { dmath, type Mesh, MeshBuilder, merge } from '@developerz.ai/ts23d';
+import { dmath, type Mesh, MeshBuilder, merge, Ts23dError } from '@developerz.ai/ts23d';
 import { add, cross, lerp, mul, norm, sub, type V } from '../kit.ts';
 import type { OnCloth } from './cloth.ts';
-import { type CurveOnCloth, cord, stations } from './trim.ts';
+import { type CurveOnCloth, track } from './curve.ts';
+import { cord } from './trim.ts';
 
 const TAU = 2 * Math.PI;
 
@@ -15,7 +16,9 @@ function frameAt(
   turn: number,
 ): { p: V; n: V; u: V; v: V } {
   const { p, n } = on(...at);
-  const x = norm(cross([0, 0, 1], n));
+  // (On cloth that lies level, up is no direction along it: turned from the front there.)
+  const level = cross([0, 0, 1], n);
+  const x = norm(dmath.norm(level) < 1e-3 ? cross([1, 0, 0], n) : level);
   const y = cross(n, x);
   const [c, s] = [dmath.cos(turn), dmath.sin(turn)];
   return { p, n, u: add(mul(x, c), mul(y, s)), v: add(mul(y, c), mul(x, -s)) };
@@ -31,9 +34,15 @@ export function chain(
     readonly color: (i: number) => V;
   },
 ): Mesh {
-  const st = stations(o);
+  const st = track(o);
   const total = st[st.length - 1]?.s ?? 0;
   const pitch = o.long - 2.4 * o.wire;
+  // The wire turns round the opening: under four of its radii a link is a bead.
+  if (!(o.long > 4 * o.wire && o.wire > 0))
+    throw new Ts23dError('T3D_RECIPE_INVALID', {
+      cause: `chain: links ${o.long} m long leave no way through wire of ${o.wire} m radius`,
+      fix: 'make `long` more than 4 × `wire`, and `wire` more than 0',
+    });
   const count = Math.max(1, Math.round(total / pitch));
   const out: Mesh[] = [];
   let k = 0;

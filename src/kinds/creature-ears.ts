@@ -107,7 +107,9 @@ export function earMesh(
     // An arc of half-width `half`: past 90° the edges turn back in over the cup.
     const r = half / (phi > Math.PI / 2 ? 1 : dmath.sin(phi));
     const th = a * phi;
-    const lie = r + out;
+    // (A narrow blade bends tighter than its wall is thick: past the arc's centre the inside would
+    // come out mirrored.)
+    const lie = Math.max(r + out, 0.1 * r);
     // The arc's deepest line stays on the ear's axis at the root and leans onto its rim above.
     const back = -r * dmath.cos(th) * (lie / r) + r * (0.25 + 0.75 * t) * dmath.cos(phi * t);
     return v3.add(

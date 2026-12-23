@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ pine** in 3D](https://developerz-ai.github.io/ts23d/pine/)<br>14k / 5.12k / 392 triangles | [![pine beauty render](out/pine/hero.png)](out/pine/hero.png) | [![pine contact sheet](out/pine/sheet.png)](out/pine/sheet.png) |
+| [**▶ pine** in 3D](https://developerz-ai.github.io/ts23d/pine/)<br>14k / 5.45k / 395 triangles | [![pine beauty render](out/pine/hero.png)](out/pine/hero.png) | [![pine contact sheet](out/pine/sheet.png)](out/pine/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -46,7 +46,8 @@ between them**, not a solid cone and not a bare frame.
   tongues at their upper edge, over the flaking orange bark (`bark_pine`) of the upper bole and limbs. The
   grain runs up the bole on both, at true scale (`pine.test.ts`). LOD2 is flat colour, the mean of each
   bark, changing over between 6.6 and 9 m: one band drawn out over the whole bole was pinstripes. Roots
-  and trunk are cut from one tube, so they meet in one ring at every LOD (tested).
+  and trunk are cut from one tube, so they meet in one ring at every LOD, and the leader leaves the fork as
+  wide as the bole (tested: far off, the bole ended in a ledge). Limb bark is at true scale at LOD1 too.
 - **Dead wood** (`stubs`): an old pine prunes itself. Most lower limbs have snapped to blunt knots a hand
   or two long; two still hang on, crooked and drooping, with a few twigs (tested: no straight spikes).
 - **Needles**: cutout sprays on the `foliage_needles` cell; LOD1 fewer and larger. **LOD2**
@@ -54,7 +55,7 @@ between them**, not a solid cone and not a bare frame.
   hair-thin strokes, and an engine's box mips cut away over half of it by the third level; the clumps'
   tapering tufts keep at least 75 % (tested). 32 px silhouette IoU ≥ 0.85 against LOD0 (tested).
 - **Ground**: an irregular patch of matt red-brown litter; LOD2 flat colour.
-- Budget 40k / 8k / 400: 14k / 5.1k / 392 triangles.
+- Budget 40k / 8k / 400: 14k / 5.4k / 395 triangles.
 - **Hero**: `hero: { elDeg: 4 }`, low, so the underside of the pads and their orange limbs face the lens.
 
 ## Open questions

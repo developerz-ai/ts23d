@@ -6,6 +6,7 @@
 import type { Lod, Mesh, Vec3 } from '@developerz.ai/ts23d';
 import {
   between,
+  flatOf,
   kept,
   limb,
   limbPair,
@@ -49,14 +50,12 @@ export function trouserLeg(
 ): { thigh: Mesh; shin: Mesh; on: Surface; valleys: Valley[] } {
   const stations = legStations(leg);
   const outside: Vec3 = [0, side, 0];
-  const [thigh, shin] = limbPair(
-    { lod, stations, segments: SEG(lod, 14, 8, 4), color, outside },
-    KNEE,
-  );
+  const segments = SEG(lod, 14, 8, 4);
+  const [thigh, shin] = limbPair({ lod, stations, segments, color, outside }, KNEE);
   return {
     thigh,
     shin,
-    on: { stations: kept(stations, lod), outside },
+    on: { stations: kept(stations, lod), outside, flat: flatOf(segments) },
     valleys: valleysOf(stations),
   };
 }
@@ -112,17 +111,18 @@ export const COAT = { belt: 0.28, hem: 0 } as const;
 
 export const torso = (lod: Lod, cut: Cut, color: Vec3): { mesh: Mesh; on: Surface } => {
   const skirted = cut === 'coat' && lod < 2;
+  const segments = SEG(lod, 20, 12, 6);
   return {
     mesh: limb({
       lod,
       // Under the skirt the torso ends one ring below the belt.
       stations: skirted ? CUTS.coat.filter((s) => s.at[2] >= 0.89) : CUTS[cut],
-      segments: SEG(lod, 20, 12, 6),
+      segments,
       color,
       capStart: lod < 2 || cut === 'coat',
       capEnd: true,
     }),
-    on: { stations: kept(CUTS[cut], lod), outside: [0, 1, 0] },
+    on: { stations: kept(CUTS[cut], lod), outside: [0, 1, 0], flat: flatOf(segments) },
   };
 };
 
@@ -132,10 +132,13 @@ const UP: Vec3 = [0, 0, 1];
 /** The station the sleeve's two halves share. */
 const ELBOW = 6;
 
+const sleeveSides = (lod: Lod): number => SEG(lod, 12, 8, 4);
+
 /** The surface of a sleeve on `arm`. */
 export const sleeveOn = (lod: Lod, arm: Arm, side: 1 | -1, k: number): Surface => ({
   stations: kept(sleeveStations(arm, side, k), lod),
   outside: UP,
+  flat: flatOf(sleeveSides(lod)),
 });
 
 /** A sleeve's stations, from inside the chest over the shoulder to the wrist; `k` > 1 pads it. */
@@ -169,12 +172,17 @@ export function sleeve(
   color: Vec3,
   full: number,
 ): { upper: Mesh; fore: Mesh; on: Surface; valleys: Valley[] } {
-  const stations = sleeveStations(arm, side, full);
+  const near = sleeveStations(arm, side, full);
+  // The far cuff, four-sided and open, closes to what the hand covers: one looked up the sleeve.
+  const stations =
+    lod === 2
+      ? near.map((s, i) => (i === near.length - 1 ? st(s.at, 0.024, 0.024, 0.024) : s))
+      : near;
   const [upper, fore] = limbPair(
     {
       lod,
       stations,
-      segments: SEG(lod, 12, 8, 4),
+      segments: sleeveSides(lod),
       color,
       outside: UP,
     },

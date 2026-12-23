@@ -16,6 +16,7 @@ yours. Presentation never hides a weak model.
 | Do fur, skin, glass and metal read under physical light? | path-traced hero (sun, sky, bounces, skin diffusion, strand lobes) | `bun run t3d hero <recipe> --quality path --spp 64` |
 | Is detail modelled or painted? | `raking.png`, `raking_detail.png`: grazing light; only real relief casts shadow | `bun run t3d critique <recipe>` |
 | Does it hold at distance? | `lods.png`, FAR LOD2 cell, `thumb.png` | `bun run t3d review <recipe>` |
+| Does an engine show it whole? | `backs.png`: five views of each LOD, magenta where the eye meets the back of a face (a hole in the game; the other images draw both sides) | `bun run t3d review <recipe>` |
 | Exposure, framing, LOD popping? | warnings in `review.json` | `bun run t3d review <recipe>` |
 | Baked light, blotches or seams in a model-built texture? | the same renders sample the part's own maps; `turnaround` shows the base colour | `bun run t3d blender review <recipe> --out review --views turnaround` |
 

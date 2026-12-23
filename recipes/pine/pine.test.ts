@@ -15,8 +15,8 @@ import {
 import { silhouetteReads } from '@developerz.ai/ts23d/testing';
 import { crownCover } from '../_lib/trees/cover.ts';
 import { cellLeft, stripLeft } from '../_lib/trees/engine-mips.ts';
-import { grainShare } from '../_lib/trees/grain.ts';
-import { openJoint } from '../_lib/trees/joint.ts';
+import { drawnOut, grainShare } from '../_lib/trees/grain.ts';
+import { leaderOf, openJoint, overLedge } from '../_lib/trees/joint.ts';
 import { pine } from './pine.ts';
 
 const size = { height: 22, spread: 11.5, dbh: 0.9 };
@@ -84,6 +84,20 @@ describe('pine bole', () => {
   for (const lod of [0, 1, 2] as const)
     it(`LOD${lod}: the roots and the trunk meet in one ring`, () => {
       expect(openJoint(mesh(lods[lod], 'roots'), mesh(lods[lod], 'trunk'))).toBeLessThan(1e-4);
+    });
+
+  for (const lod of [0, 1] as const)
+    it(`LOD${lod}: under a tenth of the limbs' bark is drawn out over twice its length`, () => {
+      expect(drawnOut(mesh(lods[lod], 'branches'), 'bark_pine', 2)).toBeLessThan(0.1);
+    });
+
+  // Failure first: the far leader was half as wide as the bole it stands on, which ended in a ledge.
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: the bole runs on into its leader, without a ledge`, () => {
+      const at = lods[lod]?.parts.find((p) => p.name === 'crown')?.at ?? [0, 0, 0];
+      const leader = leaderOf(mesh(lods[lod], 'branches'), at);
+      // A six-sided leader shows 0.85 of its width across its flats.
+      expect(overLedge(mesh(lods[lod], 'trunk'), leader)).toBeGreaterThan(0.84);
     });
 
   for (const lod of [0, 1] as const) {
@@ -168,6 +182,12 @@ function limbs(m: Mesh): { readonly long: number; readonly bow: number }[] {
 }
 
 describe('pine dead wood', () => {
+  // The name 0.22.0 exports, and the README lists: a lookup of it has to go on working.
+  it('is the part `stubs` at LOD0 and LOD1, and gone at LOD2', () => {
+    const named = lods.map((c) => c.parts.filter((p) => p.name === 'stubs' && p.mesh).length);
+    expect(named).toEqual([1, 1, 0]);
+  });
+
   // Straight thin spikes stuck out of the bole like nails: 0.06 to 0.085 of their length off a line.
   it('is snapped to knots, or crooked where a limb still hangs on', () => {
     const all = limbs(mesh(lods[0], 'stubs'));

@@ -2,7 +2,7 @@
 // pectorals, finlet rows and the crescent tail on two lobe chains.
 
 import type { Mesh, Vec3 } from '@developerz.ai/ts23d';
-import { dmath } from '@developerz.ai/ts23d';
+import { dmath, merge, planar } from '@developerz.ai/ts23d';
 import { add, curve3, even, mixRgb, type PlateSpec, plate, smooth } from '../_lib/body-plan-kit.ts';
 import { COLOUR } from './colour.ts';
 import { SKIN as FIN, toBand } from './material.ts';
@@ -69,7 +69,7 @@ export function anal(lod: Lod): Mesh {
     0.01,
     (_p, _n, u) =>
       mixRgb(
-        mixRgb(COLOUR.silver, COLOUR.yellow, lod === 2 ? 0.8 : 0.95 * smooth(-0.15, 0.3, u)),
+        mixRgb(COLOUR.silver, COLOUR.yellow, 0.95 * (lod === 2 ? 1 : smooth(-0.15, 0.3, u))),
         COLOUR.edge,
         lod === 2 ? 0 : smooth(0.82, 1, u),
       ),
@@ -94,38 +94,37 @@ function finlet(t: number, dir: 1 | -1, size: number, lod: Lod): Mesh {
   });
 }
 
-/** Far away the finlet rows are one flat yellow strip each, top and bottom, so the colour stays. */
-export function finletStrips(lod: Lod): Mesh[] {
-  if (lod !== 2) return [];
-  return ([1, -1] as const).map((dir) => {
-    const [t0, t1] = dir > 0 ? [0.645, 0.925] : [0.7, 0.925];
-    const edge = (t: number, k: number): Vec3 => {
-      const z = dir > 0 ? topZ(t) - 0.008 : belowZ(t) + 0.008;
-      return [xOf(t), 0, z + dir * k * (0.05 - 0.02 * ((t - t0) / (t1 - t0)))];
-    };
-    return toBand(
-      plate({
-        lead: (u) => edge(t0 + (t1 - t0) * u, 0),
-        trail: (u) => edge(t0 + (t1 - t0) * u, 1),
-        thick: () => 0.002,
-        us: [0, 1],
-        sides: 4,
-        normal: [0, 1, 0],
-        strip: FIN,
-        color: () => COLOUR.finlet,
-      }),
-      'fin',
-    );
-  });
+/** One finlet far away: a wedge of three faces standing in the back, open where it is sunk. */
+function farFinlet(t: number, dir: 1 | -1, size: number): Mesh {
+  const x = xOf(t);
+  const z = dir > 0 ? topZ(t) - 0.008 : belowZ(t) + 0.008;
+  const lead: Vec3 = [x, 0, z];
+  const tip: Vec3 = [x - size * 1.15, 0, z + dir * size * 0.95];
+  const root = (side: 1 | -1): Vec3 => [x - size * 0.8, side * 0.004, z];
+  const [l, r] = [root(1), root(-1)];
+  const faces: [Vec3, Vec3, Vec3][] = [
+    [lead, tip, l],
+    [lead, r, tip],
+    [l, tip, r],
+  ];
+  return toBand(
+    merge(
+      faces.map(([a, b, c]) =>
+        planar({ points: dir > 0 ? [a, c, b] : [a, b, c], color: COLOUR.finlet, strip: FIN }),
+      ),
+    ),
+    'fin',
+  );
 }
 
-/** Dorsal and anal finlet rows, shrinking toward the tail. */
+/** Dorsal and anal finlet rows, shrinking toward the tail. As many far away as near: one strip in
+ *  their place was a yellow plank. */
 export function finlets(lod: Lod): Mesh[] {
-  if (lod === 2) return [];
   const row = (from: number, n: number, dir: 1 | -1): Mesh[] =>
     Array.from({ length: n }, (_, i) => {
       const k = i / (n - 1);
-      return finlet(from + (0.925 - from) * k, dir, 0.062 - 0.024 * k, lod);
+      const [t, size] = [from + (0.925 - from) * k, 0.062 - 0.024 * k];
+      return lod === 2 ? farFinlet(t, dir, size) : finlet(t, dir, size, lod);
     });
   return [...row(0.645, 9, 1), ...row(0.7, 8, -1)];
 }

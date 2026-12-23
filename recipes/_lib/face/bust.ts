@@ -19,16 +19,17 @@ import {
 import type { Form } from '../bust/drape/form.ts';
 import { type Outfit, sewn } from '../bust/drape/tailor.ts';
 import { type EyeSpec, eyes } from '../bust/eye.ts';
-import { surface } from '../bust/kit.ts';
 import { plinth } from '../bust/plinth.ts';
 import { browHairs } from './brow-hairs.ts';
+import { faceBrows } from './brow-line.ts';
 import { bared, browTone, onPores, skinOf } from './bust-skin.ts';
-import { type HairSculpt, type HairStyle, hairSculpt, scalpOf } from './hair.ts';
+import { type HairSculpt, type HairStyle, hairSculpt } from './hair.ts';
 import { type CardHairStyle, cardHair } from './hair-cards.ts';
 import { faceCardStyle } from './hair-strands.ts';
 import { type FaceHead, faceHead } from './head.ts';
 import { LEFT, mirrorY } from './landmarks.ts';
 import { lashes } from './lashes.ts';
+import { skinFront } from './skin-front.ts';
 import { onFineStrip } from './skin-strip.ts';
 import type { Character } from './spec.ts';
 import { teethRows } from './teeth.ts';
@@ -50,30 +51,20 @@ const SOCLE = 0.135;
 const CLOTHED = 0.016;
 
 /** The brows as hairs on the near LODs' skin (the far LOD's are paint). */
-function brows(ctx: BuildContext, head: FaceHead, b: FaceBust): Mesh | undefined {
+function brows(ctx: BuildContext, skin: Mesh, head: FaceHead, b: FaceBust): Mesh | undefined {
   if (b.hair.cut === 'none' || ctx.lod === 2) return undefined;
   const s = head.scale;
-  const at = (from: Vec3, to: Vec3): Vec3[] =>
-    Array.from({ length: 9 }, (_, i): Vec3 => {
-      const t = i / 8;
-      // (As paint.ts lays the skin's shade under them.)
-      return [
-        from[0] + (to[0] - from[0]) * t,
-        from[1] + (to[1] - from[1]) * t,
-        from[2] + (to[2] - from[2]) * t - (0.007 + 0.003 * t) * s,
-      ];
-    });
-  const left = at(head.map(LEFT.brow), head.map(LEFT.browOuter));
-  const right = at(head.map(mirrorY(LEFT.brow)), head.map(mirrorY(LEFT.browOuter)));
+  // (As paint.ts lays the skin's shade under them.)
+  const [left, right] = faceBrows(head);
   const hairs = browHairs({
     path: left,
     other: (p) => right[left.indexOf(p)] ?? p,
-    skin: surface(scalpOf(head).field),
-    thick: 0.0036 * s,
+    skin: skinFront(skin, head.map(LEFT.tragion)[0], [...left, ...right], 0.014 * s),
+    thick: 0.0042 * s,
     color: browTone(b.character, b.hair),
-    count: ctx.pick([150, 50, 0]),
-    long: 0.0095 * s,
-    wide: ctx.pick([0.0009, 0.0021, 0]) * s,
+    count: ctx.pick([400, 75, 0]),
+    long: 0.009 * s,
+    wide: ctx.pick([0.00055, 0.0018, 0]) * s,
     rng: ctx.rng.fork('brows'),
   });
   return onFineStrip(hairs, 'plain', 1);
@@ -88,7 +79,7 @@ function lashesOn(ctx: BuildContext, skin: Mesh, head: FaceHead): Mesh | undefin
   }));
   return lashes(skin, eyes, {
     color: LASH,
-    count: ctx.pick([22, 0, 0]),
+    count: ctx.pick([33, 0, 0]),
     steps: ctx.pick([18, 8, 0]),
   });
 }
@@ -115,8 +106,9 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
   const lift: Vec3 = [0, 0, PLINTH_TOP - BASE_Z];
   const up = (m: Mesh): Mesh => translate(m, lift);
   const form = torsoForm(head, c.race.body.shoulders, b.outfit.inset);
+  const bare = bared(skinOf(ctx, head, c, b.hair), form, b.outfit);
   const parts: Record<string, Mesh> = {
-    skin: bared(skinOf(ctx, head, c, b.hair), form, b.outfit),
+    skin: bare,
     clothes: sewn(
       b.outfit.pieces({
         form,
@@ -147,17 +139,18 @@ export function buildFaceBust(ctx: BuildContext, b: FaceBust): void {
       { samples: ctx.pick([12, 8, 24]), radius: 0.06 * s, strength: ctx.pick([0.5, 0.5, 0.3]) },
       all,
     );
+  // (As it ships, thinned to its LOD's count: the lashes and brows lie on this one.)
+  const skin = onPores(ctx, ao(bare), head, c, b.hair);
   for (const [name, m] of Object.entries(parts)) {
-    const mesh = name === 'skin' ? onPores(ctx, ao(m), head, c, b.hair) : ao(m);
-    ctx.part(name, up(mesh), {
+    ctx.part(name, up(name === 'skin' ? skin : ao(m)), {
       ...(name === 'teeth' ? { connect: { as: 'rest' as const, to: 'skin' } } : {}),
       ...(name === 'skin' ? { finish: name } : {}),
     });
   }
   // (A part of their own: open sheets in the skin, the eyeball's seat could not be measured.)
-  const lash = parts['skin'] && lashesOn(ctx, parts['skin'], head);
+  const lash = lashesOn(ctx, skin, head);
   if (lash) ctx.part('lashes', up(lash));
-  const brow = brows(ctx, head, b);
+  const brow = brows(ctx, skin, head, b);
   if (brow) ctx.part('brows', up(brow));
   if (hair) {
     const style = bustCards(head, b, hair, form);

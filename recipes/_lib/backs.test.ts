@@ -1,44 +1,51 @@
-// The check must see a face turned over, and must not see one where there is none: a closed body, or
-// a sheet built with both its sides.
+// The count itself is tested beside `backMap` (src/core/backs.test.ts); here, what this adds: square
+// metres, from the worst of eyes all round.
 
-import { describe, expect, it } from 'bun:test';
-import {
-  box,
-  type CompiledAsset,
-  compile,
-  defineAsset,
-  type Mesh,
-  merge,
-} from '@developerz.ai/ts23d';
-import { backsSeen } from './backs.ts';
+import { expect, it } from 'bun:test';
+import { box, compile, defineAsset, type Surface } from '@developerz.ai/ts23d';
+import { backOf, backsSeen } from './backs.ts';
 
-const built = (mesh: Mesh): CompiledAsset =>
+const crate = (omit: readonly ('front' | 'back' | 'left' | 'right')[], surface?: Surface) =>
   compile(
     defineAsset({
       name: 'crate',
       kind: 'prop',
-      budget: { triangles: [100, 100, 100] },
-      build: (ctx) => ctx.part('crate', mesh),
+      budget: { triangles: [12, 12, 12] },
+      build: (ctx) =>
+        ctx.part(
+          'crate',
+          box({ size: [1, 1, 1], color: [1, 1, 1], omit }),
+          surface ? { surface } : {},
+        ),
     }),
     { lod: 0 },
   );
-const turned = (m: Mesh): Mesh => ({ ...m, indices: m.indices.toReversed() });
-const crate = box({ size: [1, 1, 1], color: [1, 1, 1] });
-const lid = box({
-  size: [1, 1, 1],
-  color: [1, 1, 1],
-  omit: ['front', 'back', 'left', 'right', 'bottom'],
+
+it('sees nothing on a closed body', () => {
+  expect(backsSeen(crate([]), 0.01).size).toBe(0);
 });
 
-describe('backsSeen', () => {
-  it('sees nothing on a closed body or a two-sided sheet', () => {
-    expect(backsSeen(built(crate), 0.01).size).toBe(0);
-    expect(backsSeen(built(merge([lid, turned(lid)])), 0.01).size).toBe(0);
-  });
+it('finds a missing side wherever it faces, as large as it looks', () => {
+  for (const side of ['front', 'back', 'left', 'right'] as const) {
+    const area = backsSeen(crate([side]), 0.01).get('crate') ?? 0;
+    expect(area).toBeGreaterThan(0.5);
+    expect(area).toBeLessThan(1);
+  }
+});
 
-  it('sees a body turned inside out, and a missing side through which one looks into it', () => {
-    expect(backsSeen(built(turned(crate)), 0.01).get('crate')).toBeGreaterThan(1);
-    const open = box({ size: [1, 1, 1], color: [1, 1, 1], omit: ['front'] });
-    expect(backsSeen(built(open), 0.01).get('crate')).toBeGreaterThan(0.5);
-  });
+it('finds it on a part that says it is opaque too', () => {
+  const [plain, said] = [crate(['front']), crate(['front'], 'opaque')];
+  expect(backsSeen(plain, 0.01).size).toBe(1);
+  expect(backsSeen(said, 0.01)).toEqual(backsSeen(plain, 0.01));
+});
+
+it('finds nothing where every part is a cutout or a pane', () => {
+  for (const surface of ['cutout', 'glass'] as const)
+    expect(backsSeen(crate(['front'], surface), 0.01).size).toBe(0);
+});
+
+it('refuses a part that is not there: it shows no back, and passed every limit', () => {
+  expect(() => backOf(crate(['front']), 'crat', 0.01)).toThrow("crate has no mesh 'crat' at LOD0");
+  expect(backOf(crate(['front']), 'crate', 0.01)).toBeGreaterThan(0.5);
+  expect(backOf(crate([]), 'crate', 0.01)).toBe(0);
 });

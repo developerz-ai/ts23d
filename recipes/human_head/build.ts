@@ -58,6 +58,7 @@ export const HUMAN_BUST: BustRecipe = {
     socket: hex('#b07c66'),
     // The painted brow is the skin under the brow cards: a soft brown, not a strip.
     brows: hex('#8a5a40'),
+    ridge: true,
     forehead: hex('#dcaa80'),
     lashes: hex('#2a1810'),
   },
@@ -116,12 +117,12 @@ export function buildHuman(ctx: BuildContext): void {
   // (The far beard has no cards over its paint: a shade darker, as the locks are in their gaps.)
   const far = { line: beardline, color: mix(SCALP, [0, 0, 0], 0.35), soft: 0.01 };
   const built = ctx.lod === 2 ? { scalp: [{ line: hairline, color: SCALP }, far] } : {};
-  const { skin } = buildDraped(ctx, HUMAN_BUST, {
+  buildDraped(ctx, HUMAN_BUST, {
     outfit: HERO_OUTFIT,
     body: bodyEdits,
     built,
     farNeck: 0.012,
   });
-  browPart(ctx, HUMAN_BUST, SK, skin, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1));
+  browPart(ctx, HUMAN_BUST, SK, mix(mix(C.hairRoot, C.hairTip, 0.12), C.cavity, 0.1));
   cardHair(ctx, humanCardHair(HUMAN_BUST, ctx.lod), 'hair', { far: false });
 }

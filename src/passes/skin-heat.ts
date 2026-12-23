@@ -32,14 +32,6 @@ interface Grid {
 
 const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
-const NEIGHBOURS: readonly (readonly [number, number, number, number])[] = (() => {
-  const out: [number, number, number, number][] = [];
-  for (let z = -1; z <= 1; z++)
-    for (let y = -1; y <= 1; y++)
-      for (let x = -1; x <= 1; x++) if (x || y || z) out.push([x, y, z, dmath.hypot(x, y, z)]);
-  return out;
-})();
-
 /** A cell of 0 or NaN never coarsens under the cap (an endless loop); a negative one sizes NaN. */
 function checkGrid(o: HeatOptions): void {
   const cap = o.maxVoxels ?? 2097152 /* 2^21 */;
@@ -156,35 +148,46 @@ const voxelOf = (g: Grid, q: Vec3): number => {
 /** Geodesic distance (m) through the solid from the bone's voxels to every voxel. */
 function geodesic(g: Grid, bone: WeightBone): Float64Array {
   const dist = new Float64Array(g.solid.length).fill(Infinity);
-  const heap: number[] = [];
+  // A binary heap of voxels, each with the distance it was pushed at. A voxel found nearer is
+  // pushed again; `done` drops the entry that is late. Millions of moves: flat arrays, no swaps.
+  const nodes: number[] = [];
+  const keys: number[] = [];
   const push = (i: number, d: number): void => {
     if (!(d < (dist[i] ?? Infinity))) return;
     dist[i] = d;
-    heap.push(i);
-    let c = heap.length - 1;
+    let c = nodes.length;
+    nodes.push(i);
+    keys.push(d);
     while (c > 0) {
       const pa = (c - 1) >> 1;
-      if ((dist[heap[pa] ?? 0] ?? 0) <= d) break;
-      [heap[c], heap[pa]] = [heap[pa] ?? 0, heap[c] ?? 0];
+      const k = keys[pa] ?? 0;
+      if (k <= d) break;
+      nodes[c] = nodes[pa] ?? 0;
+      keys[c] = k;
       c = pa;
     }
+    nodes[c] = i;
+    keys[c] = d;
   };
   const pop = (): number => {
-    const top = heap[0] ?? 0;
-    const last = heap.pop() ?? 0;
-    if (heap.length) {
-      heap[0] = last;
+    const top = nodes[0] ?? 0;
+    const node = nodes.pop() ?? 0;
+    const key = keys.pop() ?? 0;
+    const n = nodes.length;
+    if (n > 0) {
       let c = 0;
       for (;;) {
-        const l = c * 2 + 1;
-        const r = l + 1;
-        let m = c;
-        if (l < heap.length && (dist[heap[l] ?? 0] ?? 0) < (dist[heap[m] ?? 0] ?? 0)) m = l;
-        if (r < heap.length && (dist[heap[r] ?? 0] ?? 0) < (dist[heap[m] ?? 0] ?? 0)) m = r;
-        if (m === c) break;
-        [heap[c], heap[m]] = [heap[m] ?? 0, heap[c] ?? 0];
+        let m = c * 2 + 1;
+        if (m >= n) break;
+        if (m + 1 < n && (keys[m + 1] ?? 0) < (keys[m] ?? 0)) m++;
+        const k = keys[m] ?? 0;
+        if (k >= key) break;
+        nodes[c] = nodes[m] ?? 0;
+        keys[c] = k;
         c = m;
       }
+      nodes[c] = node;
+      keys[c] = key;
     }
     return top;
   };
@@ -196,21 +199,24 @@ function geodesic(g: Grid, bone: WeightBone): Float64Array {
     if (g.solid[i]) push(i, 0);
   }
   const done = new Uint8Array(g.solid.length);
-  while (heap.length) {
+  const [nx, ny, nz] = g.n;
+  /** The step to each neighbour in metres, by how many of its axes differ. */
+  const step = [0, 1, dmath.hypot(1, 1, 0), dmath.hypot(1, 1, 1)].map((d) => d * g.cell);
+  while (nodes.length) {
     const i = pop();
     if (done[i]) continue;
     done[i] = 1;
-    const x = i % g.n[0];
-    const y = Math.floor(i / g.n[0]) % g.n[1];
-    const z = Math.floor(i / (g.n[0] * g.n[1]));
-    for (const [dx, dy, dz, w] of NEIGHBOURS) {
-      const X = x + dx;
-      const Y = y + dy;
-      const Z = z + dz;
-      if (X < 0 || Y < 0 || Z < 0 || X >= g.n[0] || Y >= g.n[1] || Z >= g.n[2]) continue;
-      const j = (Z * g.n[1] + Y) * g.n[0] + X;
-      if (g.solid[j] && !done[j]) push(j, (dist[i] ?? 0) + w * g.cell);
-    }
+    const from = dist[i] ?? 0;
+    const x = i % nx;
+    const y = Math.floor(i / nx) % ny;
+    const z = Math.floor(i / (nx * ny));
+    for (let Z = Math.max(0, z - 1); Z <= z + 1 && Z < nz; Z++)
+      for (let Y = Math.max(0, y - 1); Y <= y + 1 && Y < ny; Y++)
+        for (let X = Math.max(0, x - 1); X <= x + 1 && X < nx; X++) {
+          const j = (Z * ny + Y) * nx + X;
+          if (!g.solid[j] || done[j]) continue;
+          push(j, from + (step[Math.abs(X - x) + Math.abs(Y - y) + Math.abs(Z - z)] ?? 0));
+        }
   }
   return dist;
 }

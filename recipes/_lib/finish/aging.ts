@@ -134,8 +134,9 @@ export function brakeRigging(lod: Lod, tc: number, wb: number, r: number, color:
     out.push(rod([d > 0 ? 0.75 : -0.6, 0.2, z], [xt, 0, r * 0.95 + 0.45], 0.035));
   }
   if (lod === 0) {
-    // Hand-brake chain rod from the B-end staff to the floating lever.
-    out.push(rod([-6.2, -0.8, 0.85], [-0.6, 0.2, z], 0.025));
+    // Hand-brake chain rod from the B-end staff to the floating lever, over the outer wheel's
+    // flange (its top is 0.863 m up).
+    out.push(rod([-6.2, -0.8, 0.9], [-0.6, 0.2, z], 0.025));
     // Retainer pipe up the B end.
     out.push(rod([-6.0, 0.6, 0.86], [-6.25, 0.9, 1.1], 0.02));
   }

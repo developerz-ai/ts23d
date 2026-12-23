@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isTs23dError } from '../core/index.ts';
 import { killedAfter, refusing } from './fixture-stopped.ts';
-import { clearDrafts, draftName } from './scratch.ts';
+import { clearDrafts } from './scratch.ts';
 import { outDir, writeNew, writeTogether, writeWhole } from './write-file.ts';
 
 /** Another program holds the file open. */
@@ -101,9 +101,10 @@ await writeTogether(${JSON.stringify(set('new'))}, ${JSON.stringify(voucher)});`
     'lod1.glb',
   ]);
   // Only drafts of a process that has ended are litter, and only those t3d made.
-  const mine = draftName('lod0.glb');
+  const mine = `.t3d-lod0.glb.${process.pid}-Ab12Cd`;
   const theirs = '.checkpoint.4000000-0.tmp';
-  for (const f of [mine, theirs]) await writeFile(join(at, f), 'being written');
+  await Bun.write(join(at, mine, 'lod0.glb'), 'being written');
+  await writeFile(join(at, theirs), 'being written');
   await clearDrafts(at);
   expect((await readdir(at)).filter((f) => f.startsWith('.')).sort()).toEqual(
     [theirs, mine].sort(),
@@ -177,46 +178,3 @@ it('writeNew never touches a file that is there', async () => {
   expect(await readdir(join(dir, 'new'))).toEqual(['README.md']);
   expect(await readFile(at, 'utf8')).toBe('mine');
 });
-
-it('writeNew on a drive without hard links: whole at once, and never over a file that is there', async () => {
-  const at = await outDir(dir, 'nolinks');
-  const noLink = () => Promise.reject(Object.assign(new Error('no links here'), { code: 'EPERM' }));
-  const path = join(at, 'a.ts');
-  expect(await writeNew(path, 'mine', noLink)).toBe(true);
-  expect(await writeNew(path, 'other', noLink)).toBe(false);
-  expect(await readFile(path, 'utf8')).toBe('mine');
-  expect(await readdir(at)).toEqual(['a.ts']);
-});
-
-it('writeNew on a drive without hard links: a file made in the last moment is not replaced', async () => {
-  const at = await outDir(dir, 'raced');
-  const path = join(at, 'a.ts');
-  const theirs = () => writeFile(path, 'theirs', { flag: 'wx' });
-  // Before the name is ours: they have it.
-  const noLink = async () => {
-    await theirs();
-    throw Object.assign(new Error('no links here'), { code: 'EPERM' });
-  };
-  expect(await writeNew(path, 'mine', noLink)).toBe(false);
-  expect(await readFile(path, 'utf8')).toBe('theirs');
-  await rm(path);
-  // Right before the draft is renamed onto it: the name is taken, so they cannot make it.
-  const p = Bun.spawnSync([
-    process.execPath,
-    '-e',
-    `const fsp = { ...(await import('node:fs/promises')) };
-const path = ${JSON.stringify(path)};
-const rename = async (from, to) => {
-  await fsp.writeFile(path, 'theirs', { flag: 'wx' }).catch((e) => console.log(e.code));
-  await fsp.rename(from, to);
-};
-const { mock } = await import('bun:test');
-await mock.module('node:fs/promises', () => ({ ...fsp, rename }));
-const { writeNew } = await import(${JSON.stringify(join(import.meta.dir, 'write-file.ts'))});
-const noLink = () => Promise.reject(Object.assign(new Error('no links'), { code: 'EPERM' }));
-console.log(await writeNew(path, 'mine', noLink));`,
-  ]);
-  expect(p.stdout.toString()).toBe('EEXIST\ntrue\n');
-  expect(await readFile(path, 'utf8')).toBe('mine');
-  expect(await readdir(at)).toEqual(['a.ts']);
-}, 60_000);

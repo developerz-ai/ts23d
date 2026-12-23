@@ -206,7 +206,8 @@ export function tessellate(m: Mesh, max: number): Mesh {
   };
   for (let t = 0; t < m.indices.length; t += 3)
     split(read(m.indices[t] ?? 0), read(m.indices[t + 1] ?? 0), read(m.indices[t + 2] ?? 0));
-  return b.build();
+  const out = b.build();
+  return m.mapped ? { ...out, mapped: m.mapped } : out;
 }
 
 export interface Blob {

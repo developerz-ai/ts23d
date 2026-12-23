@@ -11,6 +11,7 @@
 import { dmath, type NeuralOutput } from '../core/index.ts';
 import {
   canonicalJson,
+  checkInputs,
   fieldsOf,
   inputsOf,
   type NeuralJob,
@@ -39,6 +40,8 @@ export interface KubeezCall {
   readonly jobMs: number;
   readonly pollMs: number;
   readonly resolution?: string;
+  /** Fetch a generation that is there already, or throw: creating one is charged. */
+  readonly resumeOnly: boolean;
 }
 
 const RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'];
@@ -92,6 +95,7 @@ async function upload(
 
 /** What is sent for `job`, and the pending-store key that names it. */
 function asked(c: Pick<KubeezCall, 'base' | 'resolution'>, model: string, job: NeuralJob<'image'>) {
+  checkInputs(job); // a source left out would name the request without it, and fetch its result
   const r = fieldsOf(job.request);
   const width = Number(r['width']);
   const height = Number(r['height']);
@@ -164,7 +168,7 @@ export async function runGeneration(
     recover: async () =>
       failed('kubeez image: an earlier create of it ended without an answer', lookUp),
     post,
-    resumeOnly: job.resumeOnly,
+    resumeOnly: c.resumeOnly,
     // Before it is sent (an upload failed) nothing was asked for.
     refused: (e) => !sent || refused(e),
   });

@@ -33,7 +33,7 @@ export function jawEdits(l: Block): SculptEdit[] {
       { at: [lc, 0.18 * W * s, zt - rt * 0.7], r: 0.1 * H },
       { at: [L - 2.2 * rt, 0.04 * W * s, zt - rt * 0.85], r: rt * 0.55 },
     ]);
-  return [{ group: [half(1), { ...half(-1), blend: 0.05 * L }], kernel: 'cubic' }];
+  return [{ group: [half(1), { ...half(-1), blend: 0.09 * L }], kernel: 'cubic' }];
 }
 
 /** Skull masses that bridge braincase, cheek and neck: the zygomatic arch under the eye, the

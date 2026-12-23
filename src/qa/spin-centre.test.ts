@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { type CompiledAsset, compile, defineAsset, merge, type Vec3 } from '../core/index.ts';
+import {
+  type CompiledAsset,
+  compile,
+  defineAsset,
+  type Mesh,
+  merge,
+  type Vec3,
+  worldMeshes,
+} from '../core/index.ts';
 import { box, cylinder } from '../primitives/index.ts';
 import { build, c } from './finding-fixtures.ts';
 import { spinCentre } from './spin-centre.ts';
@@ -11,6 +19,19 @@ const spin = (axis: Vec3) => ({ motion: { kind: 'spin' as const, axis, rps: 1 } 
 /** A wheel at hub height whose mesh stands `off` its pivot. */
 const wheel = (off: Vec3, segments?: number): CompiledAsset =>
   build([['wheel', disc(off, segments), { at: [2, 1, 0.3], ...spin([0, 1, 0]) }]]);
+
+/** The mesh with the corners its triangles use, and no others. */
+const used = (m: Mesh): Mesh => {
+  const pick = (from: Float32Array, size: number): Float32Array =>
+    Float32Array.from([...m.indices].flatMap((v) => [...from.slice(v * size, (v + 1) * size)]));
+  return {
+    positions: pick(m.positions, 3),
+    normals: pick(m.normals, 3),
+    uvs: pick(m.uvs, 2),
+    colors: pick(m.colors, 3),
+    indices: Uint32Array.from(m.indices, (_, i) => i),
+  };
+};
 
 describe('spin-centre', () => {
   it('flags a wheel 1.5 cm off its pivot, with the way to move it', () => {
@@ -81,9 +102,126 @@ describe('spin-centre', () => {
     expect(spinCentre(axle(0.01, 0, true))).toEqual([]);
   });
 
-  it('tells to move what hangs on a group back when its pivot moves', () => {
-    const [f] = spinCentre(wheel([0.015, 0, 0]));
+  /** An axle with wheels on it: their radius, how far along and off it they stand, and the motion
+   *  one may have of its own (its mesh then sits on its pivot). */
+  const axleOf = (
+    wheels: readonly { r: number; y: number; off: Vec3; own?: boolean }[],
+    pivot: Vec3 = [0, 0, 0],
+  ): CompiledAsset =>
+    compile(
+      defineAsset({
+        name: 'axle',
+        kind: 'prop',
+        budget: { triangles: [999, 999, 999] },
+        build: (ctx) => {
+          ctx.group('axle', { at: [pivot[0], pivot[1], pivot[2] + 1], ...spin([0, 1, 0]) });
+          wheels.forEach(({ r, y, off, own }, i) => {
+            const at: Vec3 = [off[0] - pivot[0], y + off[1] - pivot[1], off[2] - pivot[2]];
+            const mesh = cylinder({ radius: r, length: 0.1, segments: 24, axis: 'y', color: c });
+            ctx.part(`w${i}`, mesh, { parent: 'axle', at, ...(own ? spin([0, 1, 0]) : {}) });
+          });
+        },
+      }),
+    );
+
+  it('leaves a gear with a spin of its own out of the axle, also when it is the largest or alone', () => {
+    const gear = { r: 0.3, y: 0.3, off: [0.02, 0, 0] as Vec3, own: true };
+    expect(spinCentre(axleOf([gear]))).toEqual([]);
+    expect(spinCentre(axleOf([{ r: 0.2, y: 0, off: [0, 0, 0] }, gear]))).toEqual([]);
+  });
+
+  it('names each wheel when they miss by different ways: moving the axle would throw one farther off', () => {
+    const found = spinCentre(
+      axleOf([
+        { r: 0.3, y: 0, off: [-0.01, 0, 0] },
+        { r: 0.2, y: 0.3, off: [0.01, 0, 0] },
+        { r: 0.1, y: 0.6, off: [0, 0, 0] },
+      ]),
+    );
+    expect(found.map((f) => [f.part, f.fix.split(' (')[0]])).toEqual([
+      ['w0', "move 'w0' by [0.01, 0, 0] m"],
+      ['w1', "move 'w1' by [-0.01, 0, 0] m"],
+    ]);
+  });
+
+  it('finds a rim made of pieces that turns beside its hub: no piece of it is round alone', () => {
+    const rim = (off: number, at: Vec3 = [0, 0, 0], hubbed = true, nut = false): CompiledAsset => {
+      const whole = disc([off, 0, 0]);
+      const x = (i: number): number => whole.positions[(whole.indices[i] ?? 0) * 3] ?? 0;
+      const side = (right: boolean) =>
+        whole.indices.filter((_, i) => {
+          const t = i - (i % 3);
+          return x(t) + x(t + 1) + x(t + 2) > 3 * off === right;
+        });
+      return compile(
+        defineAsset({
+          name: 'rim',
+          kind: 'prop',
+          budget: { triangles: [999, 999, 999] },
+          build: (ctx) => {
+            const hub = cylinder({ radius: 0.1, length: 0.2, segments: 24, axis: 'y', color: c });
+            const place = { at: [0, 0, 1], ...spin([0, 1, 0]) } as const;
+            if (hubbed) ctx.part('hub', hub, place);
+            else ctx.group('hub', place);
+            for (const right of [true, false])
+              ctx.part(`side_${right}`, used({ ...whole, indices: side(right) }), {
+                parent: 'hub',
+                at,
+              });
+            if (nut) ctx.part('nut', hub, { parent: 'side_true' });
+          },
+        }),
+      );
+    };
+    // The hub stands right: the pieces move to it. Followed, it is right.
+    const [f, ...more] = spinCentre(rim(0.02));
+    expect(more).toEqual([]);
+    expect(f?.part).toBe('hub');
+    expect(f?.fix).toContain("move 'side_true', 'side_false' by [-0.02, 0, 0] m");
+    expect(spinCentre(rim(0.02, [-0.02, 0, 0]))).toEqual([]);
+    expect(spinCentre(rim(0))).toEqual([]);
+    // A nut in the middle that hangs on one of them stands right, and would go with the part.
+    expect(spinCentre(rim(0.02, [0, 0, 0], false, true))[0]?.fix).toContain(
+      "move the mesh of 'side_true', the mesh of 'side_false' by [-0.02, 0, 0] m",
+    );
+    // With no hub to say otherwise, the pivot does.
+    expect(spinCentre(rim(0.02, [0, 0, 0], false))[0]?.fix).toContain("move the pivot of 'hub' by");
+  });
+
+  it('tells to move the pivot of a group and what hangs on it back: done, all stays in place', () => {
+    const off: Vec3 = [0.015, 0, -0.01];
+    const wheels = [0, 0.3].map((y) => ({ r: 0.3 - y / 3, y, off }));
+    const [f, ...more] = spinCentre(axleOf(wheels));
+    expect(more).toEqual([]);
+    expect(f?.part).toBe('axle');
+    expect(f?.fix).toContain("move the pivot of 'axle' by [0.015, 0, -0.01] m");
     expect(f?.fix).toContain('all that hangs on it back by as much');
+    const moved = axleOf(wheels, off);
+    expect(spinCentre(moved)).toEqual([]);
+    const place = (a: CompiledAsset): number[] =>
+      [...(worldMeshes(a.parts).get('w1')?.positions ?? [])].map((v) => +v.toFixed(5));
+    expect(place(moved)).toEqual(place(axleOf(wheels)));
+  });
+
+  it('gives the way in the axes the wheel is placed in: those of its bracket', () => {
+    const onBracket = (at: Vec3): CompiledAsset =>
+      compile(
+        defineAsset({
+          name: 'bracket',
+          kind: 'prop',
+          budget: { triangles: [999, 999, 999] },
+          build: (ctx) => {
+            ctx.group('axle', { at: [0, 0, 1], yaw: 0, ...spin([0, 1, 0]) });
+            ctx.part('hub', disc([0, 0, 0]), { parent: 'axle' });
+            ctx.group('bracket', { parent: 'axle', yaw: Math.PI / 2 });
+            const small = { radius: 0.2, length: 0.1, segments: 24, color: c };
+            ctx.part('wheel', cylinder({ ...small, axis: 'x' }), { parent: 'bracket', at });
+          },
+        }),
+      );
+    const [f] = spinCentre(onBracket([0.3, 0.01, 0]));
+    expect(f?.fix).toContain("move 'wheel' by [0, -0.01, 0] m (in the axes of 'bracket')");
+    expect(spinCentre(onBracket([0.3, 0, 0]))).toEqual([]);
   });
 
   it('says how far, however small the wheel: a watch gear 0.04 mm off', () => {

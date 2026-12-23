@@ -19,7 +19,7 @@ import {
   recordJson,
 } from '../neural/index.ts';
 import { failed, withCacheLock } from './neural-lock.ts';
-import { draftName } from './scratch.ts';
+import { dropDraft, newDraft } from './scratch.ts';
 
 const KEY = /^[0-9a-f]{64}$/;
 
@@ -114,18 +114,17 @@ export const saveNeuralEntry = (dir: string, e: NeuralEntry): Promise<string> =>
         `${basename(dirname(resolve(dir)))}: neural cache would hold ${after} bytes, cap ${NEURAL_CAP_BYTES} (ADR 014)`,
         "ask for smaller outputs (size, width/height, maxTriangles), delete unused keys under neural/, or keep an output that only feeds a next request off git: ctx.neural(task, request, { keep: 'local' }); then run again",
       );
-    const draft = join(dir, draftName(key.slice(0, 12)));
+    const draft = await newDraft(join(dir, key.slice(0, 12)));
     try {
-      await mkdir(draft, { recursive: true });
+      await mkdir(draft);
       if (outputs.some((o) => o.local)) await ignoreLocal(dir);
       for (const [i, o] of outputs.entries())
         await writeFile(join(draft, o.file), e.outputs[i]?.bytes ?? new Uint8Array());
       await writeFile(join(draft, 'record.json'), recordJson(e.record));
       await rm(at, { recursive: true, force: true }); // without a record it was never finished
       await rename(draft, at);
-    } catch (e) {
-      await rm(draft, { recursive: true, force: true }).catch(() => {}); // `e` says what went wrong
-      throw e;
+    } finally {
+      await dropDraft(draft);
     }
     return at;
   });

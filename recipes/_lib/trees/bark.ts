@@ -30,7 +30,8 @@ const BAND = 1 - 2 * STRIP_INSET;
 
 export interface BarkTube {
   readonly path: readonly Vec3[];
-  /** Radius at each path point; 0 at the last one closes the tube to a tip. */
+  /** Radius at each path point; 0 at the last one closes the tube to a tip. The widest of the first half sets
+   *  how the bark goes round, so a flare at the foot belongs in `swell`. */
   readonly radii: readonly number[];
   readonly sides: number;
   readonly strip: StripId;
@@ -132,11 +133,9 @@ export function barkTube(tube: BarkTube): Mesh {
 
   // Round the limb: whole turns of the strip on a trunk thick enough to hold one, else out and back
   // (mirrored), so the bark meets itself at the back without a seam either way. Constant along the
-  // limb, whatever its taper: that is what keeps the fissures straight.
-  const girth =
-    2 *
-    Math.PI *
-    Math.max(...o.radii.slice(first, first + Math.max(1, Math.ceil((last - first + 1) / 2))));
+  // limb, whatever its taper: that is what keeps the fissures straight. Taken from the whole path, whatever
+  // `span` is drawn, or two parts of one trunk would lay the bark round their shared ring differently.
+  const girth = 2 * Math.PI * Math.max(...o.radii.slice(0, Math.max(1, Math.ceil(P / 2))));
   const turns = Math.round(girth / span);
   const half = Math.ceil(S / 2);
   const across = (j: number): number =>

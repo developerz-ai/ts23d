@@ -1,6 +1,6 @@
 // Warden Hall plan: footprint, storey numbers and the wall as a grid of block cells per bay. Build
 // stage and damage are both just which cells exist: a stage caps the courses (ragged at the top
-// while building), damage knocks holes and tops off, rubble leaves stubs. One seeded rng per
+// while building), damage opens one breach (blow.ts), rubble leaves stubs. One seeded rng per
 // feature (ctx.rng.fork), so a hole never moves when another feature changes.
 
 import type { Rng, Vec2, Vec3 } from '@developerz.ai/ts23d';
@@ -25,8 +25,14 @@ export const COLS = 2; // 1 m blocks
 /** Door: rows below this are open across the gate's 4 m (|y| < GATE_HALF) on the front. */
 export const DOOR_ROWS = 7;
 export const GATE_HALF = 2;
-/** Bays that take a shell hole when damaged: on the faces a 3/4 front-right camera sees. */
-export const HOLES = ['front_1', 'right_1', 'right_3'] as const;
+/**
+ * Courses the blow (blow.ts) left in each column of the −Y wall, front to back: the wall failed from the
+ * opening upward and steps back along its joints either side.
+ */
+export const FUNNEL = {
+  complete: [9, 9, 8, 6, 3, 1, 2, 5, 8, 9],
+  scaffold: [5, 5, 4, 3, 1, 0, 1, 3, 4, 5],
+} as const;
 export const TOWER = { x: -HALF_X, y: HALF_Y, r: 1.8, height: 7.2 } as const;
 
 const PX = HALF_X + PLINTH_OUT;
@@ -150,16 +156,6 @@ function cap(list: Bay[], rows: (b: Bay, i: number) => number): void {
   });
 }
 
-/** Knock a ragged hole of radius ~`size` cells round (row, col) of a bay. */
-function hole(b: Bay, row: number, col: number, size: number, rng: Rng): void {
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++) {
-      const d = dmath.hypot(r - row, (c - col) * 1.6);
-      const cells = b.cells[r];
-      if (cells && d < size + rng.range(-0.4, 0.4)) cells[c] = false;
-    }
-}
-
 /** Rows left standing per column at the ruin's corner (front_0 col 0 and right_0 col 0 meet). */
 const CORNER: Readonly<Record<string, readonly number[]>> = {
   front_0: [7, 6],
@@ -178,7 +174,6 @@ export function wallCells(stage: Stage, damage: Damage, rng: Rng): Bay[] {
     if (stage === 'foundation')
       return i % 3 === 0 && !(damage === 'damaged' && ragged.next() < 0.5) ? 1 : 0;
     let h = stage === 'scaffold' ? top - ragged.int(0, 2) : top;
-    if (damage === 'damaged' && ragged.next() < 0.3) h -= ragged.int(1, 3);
     if (damage === 'rubble') h = Math.min(h, ragged.int(0, 3));
     return Math.max(0, h);
   });
@@ -195,21 +190,15 @@ export function wallCells(stage: Stage, damage: Damage, rng: Rng): Bay[] {
           }
         });
     }
-  if (damage === 'damaged' && stage !== 'foundation') {
-    const holes = rng.fork('holes');
-    for (const id of HOLES) {
-      const b = list.find((x) => x.id === id);
-      if (b)
-        hole(b, Math.min(top - 2, holes.int(3, 5)), holes.int(0, 1), holes.range(1.4, 2), holes);
-      // No roof holds an unfinished wall's top course down over a breach: it falls through.
-      if (b && stage === 'scaffold')
-        for (let c = 0; c < COLS; c++)
-          for (let r = 1; r < ROWS; r++) {
-            const row = b.cells[r];
-            if (row && !b.cells[r - 1]?.[c]) row[c] = false;
-          }
-    }
-  }
+  if (damage === 'damaged' && stage !== 'foundation')
+    list
+      .filter((b) => b.id.startsWith('right_'))
+      .forEach((b, k) => {
+        b.cells.forEach((row, r) => {
+          for (let c = 0; c < COLS; c++)
+            if (r >= (FUNNEL[stage][k * COLS + c] ?? ROWS)) row[c] = false;
+        });
+      });
   return list;
 }
 

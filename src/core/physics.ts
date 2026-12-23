@@ -31,8 +31,9 @@ export interface AssetPhysics {
   /** kg/m³ per trim-sheet strip id: `{ plain: 7850 }` when `plain` is painted armour steel. */
   readonly density?: Readonly<Record<string, number>>;
   /**
-   * Wall thickness in metres for every closed shell (hollow hulls, tanks, boxcars): mass =
-   * surface area × thickness × density, capped at the solid volume. Omitted: shells are solid.
+   * Wall thickness in metres for every shell, closed or open (hollow hulls, tanks, boxcars): mass =
+   * surface area × thickness × density, capped at a closed shell's solid volume. Omitted: shells are
+   * solid, open ones filled to their rims.
    */
   readonly shell?: number;
 }
@@ -42,7 +43,7 @@ export interface PartPhysics {
   readonly collider?: ColliderKind;
   /** kg/m³ for this part, whatever strip it uses. */
   readonly density?: number;
-  /** Wall thickness in metres for this part's closed shells (overrides `physics.shell`). */
+  /** Wall thickness in metres for this part's shells, closed or open (overrides `physics.shell`). */
   readonly shell?: number;
 }
 

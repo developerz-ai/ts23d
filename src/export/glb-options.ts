@@ -1,5 +1,6 @@
 // Options and results of the GLB writer (glb.ts): what goes into the file and what comes back.
 
+import type { CompiledAsset } from '../core/index.ts';
 import type { OptimizeOptions } from '../passes/index.ts';
 import type { LodCoverage } from './lod-coverage.ts';
 import type { GlowRule } from './materials.ts';
@@ -45,6 +46,13 @@ export interface GlbOptions {
    * `MSFT_screencoverage`. Default: the asset's `lodCoverage`, else derived (lod-coverage.ts).
    */
   readonly lodCoverage?: LodCoverage;
+  /**
+   * The asset's LODs, for a file that holds fewer: where a clip does not name its morph targets, their
+   * weights are in the order the LODs name them, LOD0 first. They add nothing to the file; its own
+   * count first, and one passed along for the same level may not contradict them. A file that needs
+   * them (`needsLod0`) is refused without.
+   */
+  readonly lods?: readonly CompiledAsset[];
   /**
    * Rigid body + colliders (KHR_physics_rigid_bodies, KHR_implicit_shapes) on the LOD0 tree, from
    * the asset's `physics` and parts' `collider` options. Off by default (Khronos drafts).

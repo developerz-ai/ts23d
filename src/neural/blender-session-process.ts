@@ -87,19 +87,27 @@ export async function sessionAlive(
 
 const nowMs = (): number => Number(process.hrtime.bigint() / 1_000_000n);
 
+/** What waiting takes: tests bring a clock they move. */
+interface Waiting {
+  readonly now: () => number;
+  readonly sleep: (ms: number) => Promise<void>;
+  readonly alive: typeof sessionAlive;
+}
+
 /** True once the session is gone; false at `ms`, however long each look at it takes. */
 export async function waitForExit(
   id: SessionIdentity,
   dir: string,
   ms: number,
   proc = '/proc',
+  w: Waiting = { now: nowMs, sleep, alive: sessionAlive },
 ): Promise<boolean> {
-  const deadline = nowMs() + ms;
+  const deadline = w.now() + ms;
   for (;;) {
-    const left = deadline - nowMs();
+    const left = deadline - w.now();
     if (left <= 0) return false;
-    if (!(await sessionAlive(id, dir, proc, Math.min(left, 1_000)))) return true;
-    await sleep(Math.min(POLL_MS, Math.max(0, deadline - nowMs())));
+    if (!(await w.alive(id, dir, proc, Math.min(left, 1_000)))) return true;
+    await w.sleep(Math.min(POLL_MS, Math.max(0, deadline - w.now())));
   }
 }
 

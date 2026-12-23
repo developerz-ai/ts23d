@@ -6,7 +6,7 @@ import type { Vec3 } from '../core/index.ts';
 import { dmath } from '../core/index.ts';
 import type { Bones, HeadFrame, Limb } from './creature-bones.ts';
 import { feet, headToWorld } from './creature-bones.ts';
-import { pathLength, pointAt, v3 } from './creature-curve.ts';
+import { pathLength, pointAt, spline, v3 } from './creature-curve.ts';
 import { sizes } from './creature-layout.ts';
 import { type SkinNode, tube } from './creature-skin.ts';
 import type { CreatureSpec } from './creature-spec.ts';
@@ -55,9 +55,9 @@ export function birdBones(s: CreatureSpec): Bones {
     [
       [0.18 * L, ry * 0.85, zc + rz * 0.45],
       [0.05 * L, ry * 1.02, zc + rz * 0.3],
-      [-0.45 * L, ry * 0.7, zc + rz * 0.05],
+      [-0.4 * L, ry * 0.42, zc + rz * 0.12],
     ],
-    (t) => ry * (0.38 - 0.3 * t),
+    (t) => ry * (0.38 - 0.2 * t),
   );
   const tailRoot: Vec3 = [-0.28 * L, 0, zc + 0.1 * H];
   const fan = tube(
@@ -77,13 +77,17 @@ export function birdBones(s: CreatureSpec): Bones {
     trunk: [{ at: [0, 0, zc], r: [rx, ry, rz], rotate: [0, -18, 0] }],
     chain: [],
     spine: [tailRoot, [0, 0, zc + rz]],
+    // (Curved: joined straight, the S kept a fold at each bend.)
     neck: tube(
-      [
-        [0.18 * L, 0, zc + rz * 0.4],
-        [0.3 * L, 0, zc + rz * 0.8],
-        [0.26 * L, 0, atlas[2] - 0.2 * z.neckLen],
-        atlas,
-      ],
+      spline(
+        [
+          [0.18 * L, 0, zc + rz * 0.4],
+          [0.3 * L, 0, zc + rz * 0.8],
+          [0.285 * L, 0, atlas[2] - 0.2 * z.neckLen],
+          atlas,
+        ],
+        4,
+      ),
       (t) => z.headWidth * (0.55 - 0.15 * t),
     ),
     tail: [],

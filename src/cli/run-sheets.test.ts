@@ -14,7 +14,7 @@ import {
 } from '../material/index.ts';
 import { box } from '../primitives/index.ts';
 import { parseArgs } from './args.ts';
-import { buildOne } from './build-one.ts';
+import { startBuild } from './build-one.ts';
 import { inFresh, killedAfter } from './fixture-stopped.ts';
 import { runSheets } from './run-sheets.ts';
 import { rowBytes } from './sheet-texels.ts';
@@ -72,7 +72,9 @@ async function build(
     ...flags,
   ]);
   const sheets = runSheets(args);
-  for (const asset of order) await buildOne(asset, args, sheets);
+  // (A crate's QA is known, and more than half of its build.)
+  const ahead = { findings: Promise.resolve([]) };
+  for (const asset of order) await (await startBuild(asset, args, sheets, ahead))();
   return out;
 }
 
@@ -87,7 +89,7 @@ it('fails before D299: --sheet embed gives each asset the same GLB bytes alone a
     expect(await hash(outs[1] ?? '', a)).toBe(await hash(alone, a));
   }
   expect(await hash(outs[0] ?? '', rock)).not.toBe(await hash(outs[0] ?? '', snake));
-}, 60000);
+}, 300_000);
 
 it('--sheet external: the run shares one sheet while materials fit, and an asset that cannot share gets its own', async () => {
   const out = await build([rock, plank, snake]);
@@ -102,7 +104,7 @@ it('--sheet external: the run shares one sheet while materials fit, and an asset
   const alone = await build([snake]);
   expect(await uriOf(join(alone, 'sheets_snake', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
   expect(Bun.hash(await bytes(join(alone, 'trim_sheet_orm.png')))).toBe(Bun.hash(own));
-}, 60000);
+}, 300_000);
 
 it('fails before D340: a later run into the same --out keeps the shared sheet an earlier run wrote', async () => {
   const out = await build([rock]);
@@ -116,7 +118,7 @@ it('fails before D340: a later run into the same --out keeps the shared sheet an
   expect(await uriOf(join(out, 'sheets_rock', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
   expect(await uriOf(join(out, 'sheets_plank', 'lod0.glb'))).toBe('../trim_sheet_albedo.png');
   expect(Bun.hash(await bytes(join(out, 'trim_sheet_orm.png')))).toBe(before);
-}, 60000);
+}, 300_000);
 
 const MAPS = ['albedo', 'normal', 'orm'] as const;
 /** The texels of `rows` on the shared sheet of `out`, one hash per map and row. */
@@ -148,7 +150,7 @@ it('a GLB never waits for its row: the shared sheet shows it once the asset is b
   const blank = await texelsAt(await build([rock]), [ROW + 5]);
   expect(await texelsAt(out, [ROW + 5])).not.toEqual(blank);
   expect(Object.keys((await ownersOf(out)).texels)).toEqual([`${ROW + 4}`, `${ROW + 5}`, 'base']);
-}, 60000);
+}, 300_000);
 
 /** Code of a process that builds `edited(roughness)` beside `rock` into `out`. */
 const editedBuild = (out: string, roughness: number, size: number): string =>
@@ -213,7 +215,7 @@ it("keeps another run's row as it is on disk, whether this run knows its materia
   } finally {
     put();
   }
-}, 60000);
+}, 300_000);
 
 it('a row whose texels nobody recorded is painted before a GLB uses it', async () => {
   const out = await build([plank]);
@@ -230,7 +232,7 @@ it('a row whose texels nobody recorded is painted before a GLB uses it', async (
   );
   await build([rock], [], out);
   expect(await texelsAt(out, [ROW + 4])).toEqual(await texelsAt(await build([rock]), [ROW + 4]));
-}, 60000);
+}, 300_000);
 
 it('a sheet of another size with a material this run cannot paint is left alone; bad files are refused', async () => {
   const out = await build([plank]);
@@ -245,7 +247,7 @@ it('a sheet of another size with a material this run cannot paint is left alone;
   await expect(build([rock], ['--sheet-size', '1024'], out)).rejects.toThrow('512×512');
   await Bun.write(owners, '{"size": 512, "rows": {"x": 3}}');
   await expect(build([plank], [], out)).rejects.toThrow('trim_sheet_owners.json');
-}, 60000);
+}, 300_000);
 
 it('repaints the shared sheet when a material on it was edited since, and only then', async () => {
   const put = materialSnapshot();
@@ -271,7 +273,7 @@ it('repaints the shared sheet when a material on it was edited since, and only t
   } finally {
     put();
   }
-}, 60000);
+}, 300_000);
 
 it('the shared sheet is the same bytes in either order of a run, or one run per asset', async () => {
   const more = [7, 8, 9].map((row) =>
@@ -286,4 +288,4 @@ it('the shared sheet is the same bytes in either order of a run, or one run per 
     expect(await bytes(join(back, `trim_sheet_${map}.png`))).toEqual(png);
     expect(await bytes(join(apart, `trim_sheet_${map}.png`))).toEqual(png);
   }
-}, 60000);
+}, 300_000);

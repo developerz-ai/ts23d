@@ -43,6 +43,12 @@ export interface Violation {
   readonly fix: string;
 }
 
+/** Add `more` to `to`. (`to.push(...more)` throws on a list too long to be arguments, and a broken
+ *  recipe can have a million findings.) */
+export function append<T>(to: T[], more: Iterable<T>): void {
+  for (const x of more) to.push(x);
+}
+
 /** A GitHub annotation: the finding shows on the changed line of the pull request. */
 export function annotation(v: Violation): string {
   const esc = (s: string): string =>

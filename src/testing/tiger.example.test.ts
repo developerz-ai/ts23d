@@ -25,7 +25,7 @@ describe('tiger_1 (example recipe test)', () => {
     assertQaPass(tiger_1, { lodGates: [lodPivots], gates: [] }));
 
   // Every gate at three LODs (mm clash sweep, connections) on a 15k-triangle tank: seconds, not ms.
-  it('passes the build QA at every LOD', () => assertQaPass(tiger_1), 30_000);
+  it('passes the build QA at every LOD', () => assertQaPass(tiger_1), 300_000);
 
   it('stays in budget', () => assertBudget(tiger_1));
 

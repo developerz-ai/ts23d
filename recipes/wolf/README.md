@@ -13,9 +13,10 @@
 `recipes/_lib/creature/wolf-spec.ts` is the dossier below as one `CreatureSpec` (≈ 95 lines; shared:
 the fox and the bear derive from it), `wolf.ts` the asset, `wild.ts` the season outdoors, and
 `recipes/_lib/creature/limb-marks.ts` the leg landmarks (`options.body`: elbow point, carpal pad and
-broad carpus, patella, the hock's point, Achilles cord and the hollow before it, grooves splitting
-the toes, and the shafts drawn in above and below the wrist and the hock (`waist`: the joints stand
-out by what is taken away beside them, where larger knobs set balls on a tube); LOD0/1, none on the far tubes); skeleton landmarks, digitigrade
+broad carpus, patella, the hock's point and Achilles cord, and the shafts drawn in above and below the wrist and the hock (`waist`: the joints stand
+out by what is taken away beside them, where larger knobs set balls on a tube), all at LOD0/1; the
+hollow before the cord and the grooves splitting the toes at LOD0 only; a core in each toe at LOD1,
+whose cells would drop the outer ones; none on the far tubes); skeleton landmarks, digitigrade
 legs, allometric limb thickness, the head with seated eyes and grown ears, coat zones, creases,
 densities and the balance check all come from the kind.
 
@@ -47,8 +48,8 @@ paws → ear tips. The sourced numbers above are what the tests hold.
   of the trunk behind the hip (`build.heel`; further back, the bigger head puts more than 66 % of
   the weight on the forelegs); elbow back at the bottom of the chest, stifle forward at the belly.
 - Side view (kind defaults for quadrupeds, wolf numbers): chest depth over ½ the withers
-  (`build.depth 0.54`: a wolf is deeper through the chest than a coyote) so the elbow sits at the
-  chest floor ≈ 0.37 m; a narrow chest (`width 0.5` × depth ≈ 0.22 m); sturdy legs (`limbs 1.15`
+  (`build.depth 0.52`: a wolf is deeper through the chest than a coyote) so the elbow sits at the
+  chest floor ≈ 0.37 m; a narrow chest (`width 0.49` × depth ≈ 0.22 m); sturdy legs (`limbs 1.15`
   × the allometric limb, set a little closer: `track 0.31`); a level back: the croup's muscle mass
   raised by `build.topline` (0.08 H at 0.18 of the way from croup to withers; without it the back
   fell 6 cm from shoulder to hip, a hyena's line), the tail root under it; the waist tucked up to ⅔ of the chest depth
@@ -142,7 +143,7 @@ the skin under its root (not from where its tip hangs) and keeps 0.8 of its leng
 | Coat layer | 3 300 short cards per m², 17 mm wide (tone 0.78 → 1.3 root to tip) and 1 100 clumped pale-tipped guard locks per m², 24 mm wide and 6 cm long on the trunk, over the whole animal down to the paws: 3 times over the flank (tested; at 8.5 mm and 520 it was 1.2 times, clay with dashes on it). On short hair a card is split into two of half the width, rooted 0.6 mm deep: at the coat's own 2 mm the legs' hair lay under the hide (0.1 of the lower leg covered; now 1.0, tested). Down the legs 2 cm of close hair, mixed darker and paler hair by hair; the trunk's long hair ends over a wandering edge (`wild-legs.ts`) and hangs on as a feather behind the forearm and the shank | merged into the kind's `fur` part, each card on the skin vertex under its root |
 
 The hero camera (`hero: { azDeg: -52, elDeg: 10 }`) turns the mud-splashed right side to the
-lens. LOD2 (3.8 k triangles, finer cells than the kind's default, the head lofted from its sections) is painted as the animal's colour
+lens. LOD2 (finer cells than the kind's default, the head lofted from its sections) is painted as the animal's colour
 blocks at the value the near coat reads at under its cards — the dark grizzled saddle (back × 0.42)
 over the back and the top of the flanks, shaded tawny flanks and thighs (coat × 0.56), the face × 0.8 and its nape in the body's coat,
 a shaded cream underside and a half-strength cream chest forward of the shoulders only, the brush in

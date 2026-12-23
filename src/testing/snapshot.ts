@@ -3,8 +3,8 @@
 // The determinism check exports with baked clips and an embedded trim sheet painted per build, so
 // a motion (an rps from Math.random) or sheet pixels that differ fail it, not just geometry.
 
-import { type Asset, compile, type Lod, Ts23dError } from '../core/index.ts';
-import { exportGlb, type GlbOptions } from '../export/index.ts';
+import { type Asset, type CompiledAsset, compile, type Lod, Ts23dError } from '../core/index.ts';
+import { exportGlb, GLB_ANIMATIONS_DEFAULT, type GlbOptions, needsLod0 } from '../export/index.ts';
 import {
   DEFAULT_SHEET,
   materialsOf,
@@ -24,12 +24,25 @@ export interface SnapshotOptions {
 
 /** 16-hex-digit content hash of the asset's GLB at one LOD. */
 export function snapshotHash(asset: Asset, o: SnapshotOptions = {}): string {
-  const a = compile(asset, {
-    lod: o.lod ?? 0,
-    ...(o.seed !== undefined ? { seed: o.seed } : {}),
-  });
-  return hashBytes(exportGlb(a, o.glb ?? {}).glb);
+  const seed = o.seed !== undefined ? { seed: o.seed } : {};
+  const a = compile(asset, { lod: o.lod ?? 0, ...seed });
+  return hashBytes(exportGlb(a, withLods(a, asset, seed, o.glb)).glb);
 }
+
+/** `glb` with the LODs the clips of `a` are read by (`GlbOptions.lods`): compiled only for a file with
+ *  clips that need them, and where the caller has none. */
+const withLods = (
+  a: CompiledAsset,
+  asset: Asset,
+  seed: { seed?: number },
+  glb: GlbOptions = {},
+): GlbOptions =>
+  (glb.animations ?? GLB_ANIMATIONS_DEFAULT) && !glb.lods && needsLod0(a)
+    ? {
+        ...glb,
+        lods: ALL_LODS.map((lod) => (lod === a.lod ? a : compile(asset, { lod, ...seed }))),
+      }
+    : glb;
 
 /**
  * Compile + export (clips + embedded 512² trim sheet) twice per LOD; the bytes must match. Each
@@ -39,16 +52,17 @@ export function assertDeterministic(asset: Asset, o: LodOptions = {}): void {
   const seed = o.seed !== undefined ? { seed: o.seed } : {};
   // One sheet per build and material set, like two separate `t3d build` runs; 512² is ~0.2 s.
   const sheets = [new Map<string, PaintedSheet>(), new Map<string, PaintedSheet>()];
-  const build = (lod: Lod, run: 0 | 1): string => {
-    const a = compile(asset, { lod, ...seed });
+  const bytes = (a: CompiledAsset, run: 0 | 1): string => {
     const ids = materialsOf(a);
     const key = ids.join(' ');
     const sheet = sheets[run]?.get(key) ?? paintTrimSheet({ ...DEFAULT_SHEET, size: 512 }, ids);
     sheets[run]?.set(key, sheet);
-    return hashBytes(exportGlb(a, { animations: true, sheet }).glb);
+    return hashBytes(exportGlb(a, withLods(a, asset, seed, { animations: true, sheet })).glb);
   };
   for (const lod of o.lods ?? ALL_LODS) {
-    const [once, twice] = [build(lod, 0), build(lod, 1)];
+    // One right after the other: the LODs that an export asks for besides would lie between them.
+    const [first, second] = [compile(asset, { lod, ...seed }), compile(asset, { lod, ...seed })];
+    const [once, twice] = [bytes(first, 0), bytes(second, 1)];
     if (once !== twice)
       throw new Ts23dError('T3D_QA_FAILED', {
         cause: `${asset.name} LOD${lod} is not byte-deterministic (${once} vs ${twice}): geometry, motion clips or trim sheet differ between two builds`,

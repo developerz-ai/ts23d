@@ -3,8 +3,8 @@
 // their pivot (t34's `hull` and `fittings` become `body`), so the list names the nodes the file
 // actually has, and hovering a row always has something to outline. Pure: no DOM, no three.js.
 
-import type { GlbOptions } from '@developerz.ai/ts23d';
-import { readGlbChunks } from '@developerz.ai/ts23d/export';
+import { type CompiledAsset, type GlbOptions, toGlb } from '@developerz.ai/ts23d';
+import { needsLod0, readGlbChunks } from '@developerz.ai/ts23d/export';
 import type { BuildRequest, PartInfo } from './compile-protocol.ts';
 
 /**
@@ -18,6 +18,19 @@ export const exportOptions = (request: Pick<BuildRequest, 'animations' | 'keepPa
     keepParts: request.keepParts ?? false,
     sounds: false,
   }) satisfies GlbOptions;
+
+/**
+ * The GLB of one LOD for a request. `chain` gives all three, which say whose a clip's morph weights are:
+ * asked only where a clip does not name its targets itself, since they may still have to be compiled.
+ */
+export const glbOf = (
+  c: CompiledAsset,
+  request: Pick<BuildRequest, 'animations' | 'keepParts'>,
+  chain: () => readonly CompiledAsset[],
+): Uint8Array => {
+  const o = exportOptions(request);
+  return toGlb(c, o.animations && needsLod0(c) ? { ...o, lods: chain() } : o);
+};
 
 type Json = Readonly<Record<string, unknown>>;
 const obj = (v: unknown): Json => (v && typeof v === 'object' ? (v as Json) : {});

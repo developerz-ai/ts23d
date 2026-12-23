@@ -3,9 +3,9 @@
 
 import {
   box,
-  cylinder,
   hex,
   type Lod,
+  lathe,
   type Mesh,
   merge,
   type Rng,
@@ -44,8 +44,8 @@ export function deck(lod: Lod, rng: Rng): Mesh {
           at: [0, y, T - THICK],
           color,
           strip: 'wood_weathered',
+          // With its underside: it shows from low down, where the board stands out over the frame.
           bevel: lod === 0 ? 0.003 : 0,
-          omit: ['bottom'],
         }),
         i,
         wide,
@@ -60,12 +60,16 @@ export function deck(lod: Lod, rng: Rng): Mesh {
       for (const x of [-0.46, 0.46])
         for (const dy of [-0.036, 0.036])
           out.push(
-            cylinder({
-              radius: 0.0045,
-              length: 0.002,
+            // Its side and head: the board covers its other end.
+            lathe({
+              profile: [
+                [0.0045, T - 0.001],
+                [0.0045, T + 0.001],
+                [0, T + 0.001],
+              ],
               segments: 5,
               color: NAIL,
-              at: [x, y + dy, T],
+              at: [x, y + dy, 0],
             }),
           );
   }

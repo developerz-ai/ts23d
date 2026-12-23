@@ -26,6 +26,8 @@ const SLIT = 0.0016;
 /** The painted sleeve's half length: it shows either side of the jaws. */
 const SLEEVE = 0.058;
 const RUBBER = hex('#23262a');
+/** A six-sided ring's width across its flats, as a share of that across its corners, and a hair less. */
+const FLATS = 0.86;
 
 /** The back of the block towards the arm, with an ear for a bolt either side: near and far. */
 const BLOCK: readonly [readonly Vec2[], readonly Vec2[]] = [
@@ -54,13 +56,24 @@ function jaw(side: 1 | -1, scale: number, lod: Lod): Mesh {
   // The jaws stop short of each other: the bolts pull on the bar, not on the split.
   const split = lod === 0 ? side * SLIT : 0;
   const pulled = ([x, y]: Vec2): Vec2 => [Math.abs(x) < 1e-6 ? split : x, y];
-  return prism({
+  const m = prism({
     profile: [...outside.map(([x, y]): Vec2 => [x * scale, y * scale]), ...bore].map(pulled),
     plane: 'xy',
     depth: JAW * scale,
     color: FROM,
     strip: 'steel_painted',
   });
+  return lod === 2 ? parted(m) : m;
+}
+
+/** A far jaw without the faces it shares with the other one: they lie on each other. */
+function parted(m: Mesh): Mesh {
+  const kept: number[] = [];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const tri = m.indices.slice(t, t + 3);
+    if (!tri.every((v) => Math.abs(m.positions[v * 3] ?? 0) < 1e-6)) kept.push(...tri);
+  }
+  return { ...m, indices: Uint32Array.from(kept) };
 }
 
 /** The jaw's rounded nose between its two ears. */
@@ -116,8 +129,10 @@ export function clamp(ctx: BuildContext, z: number, scale: number, wear: Wear): 
     [0.022 * scale, X.wrist + 0.024],
     [0.022 * scale, block],
   ];
+  // Two six-sided rims face to face part at their corners as the hand rolls, and showed the inside of
+  // the arm: the hand's corners stay on the flats of the forearm's closed end, at any roll.
   const far: Vec2[] = [
-    [COLLAR * scale, X.wrist],
+    [COLLAR * FLATS * scale, X.wrist],
     [0.022 * scale, block],
   ];
   ctx.part(

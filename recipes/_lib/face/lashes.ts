@@ -13,7 +13,7 @@ export interface LashEye {
 
 export interface LashLook {
   readonly color: Vec3;
-  /** Longest lash (toward the outer corner), metres on a 12.8 mm ball. */
+  /** Longest lash (over the outer half), metres on a 12.8 mm ball (default 3.6 mm). */
   readonly long?: number;
   /** Lashes per eye; 0 leaves the line alone. */
   readonly count: number;
@@ -39,7 +39,9 @@ function lidOver(skin: Mesh, e: LashEye): (d: Vec3) => number | undefined {
     (P[v * 3 + 1] ?? 0) - e.centre[1],
     (P[v * 3 + 2] ?? 0) - e.centre[2],
   ];
-  const tris: { a: Vec3; u: Vec3; w: Vec3 }[] = [];
+  /** Per triangle near the ball: a corner and the two edges from it (flat: a head's lashes ask
+   *  this some ten thousand times). */
+  const tris: number[] = [];
   for (let t = 0; t < skin.indices.length; t += 3) {
     const [a, b, c] = [
       at(skin.indices[t] ?? 0),
@@ -47,20 +49,35 @@ function lidOver(skin: Mesh, e: LashEye): (d: Vec3) => number | undefined {
       at(skin.indices[t + 2] ?? 0),
     ];
     if (Math.min(dmath.hypot(...a), dmath.hypot(...b), dmath.hypot(...c)) < e.r * 1.8)
-      tris.push({ a, u: add(b, a, -1), w: add(c, a, -1) });
+      tris.push(...a, ...add(b, a, -1), ...add(c, a, -1));
   }
+  const T = Float64Array.from(tris);
   return (d) => {
     let best: number | undefined;
-    for (const { a, u, w } of tris) {
-      const h = cross(d, w);
-      const det = dot(u, h);
+    const [dx, dy, dz] = d;
+    for (let t = 0; t < T.length; t += 9) {
+      const ux = T[t + 3] ?? 0;
+      const uy = T[t + 4] ?? 0;
+      const uz = T[t + 5] ?? 0;
+      const wx = T[t + 6] ?? 0;
+      const wy = T[t + 7] ?? 0;
+      const wz = T[t + 8] ?? 0;
+      const hx = dy * wz - dz * wy;
+      const hy = dz * wx - dx * wz;
+      const hz = dx * wy - dy * wx;
+      const det = ux * hx + uy * hy + uz * hz;
       if (Math.abs(det) < 1e-14) continue;
-      const p = -dot(a, h) / det;
+      const ax = T[t] ?? 0;
+      const ay = T[t + 1] ?? 0;
+      const az = T[t + 2] ?? 0;
+      const p = -(ax * hx + ay * hy + az * hz) / det;
       if (p < 0 || p > 1) continue;
-      const q = cross([-a[0], -a[1], -a[2]], u);
-      const s = dot(d, q) / det;
+      const qx = -ay * uz + az * uy;
+      const qy = -az * ux + ax * uz;
+      const qz = -ax * uy + ay * ux;
+      const s = (dx * qx + dy * qy + dz * qz) / det;
       if (s < 0 || p + s > 1) continue;
-      const far = dot(w, q) / det;
+      const far = (wx * qx + wy * qy + wz * qz) / det;
       if (far > e.r * 0.995 && far < e.r * 2 && (best === undefined || far > best)) best = far;
     }
     return best;
@@ -111,13 +128,13 @@ export function lidMargin(skin: Mesh, e: LashEye, steps: number): Vec3[] {
   );
 }
 
-const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const mul = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const unit = (v: Vec3): Vec3 => {
   const l = dmath.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
@@ -126,6 +143,8 @@ const unit = (v: Vec3): Vec3 => {
 /** How far the line stands off the lid, metres: the lid is round between the ribbon's edges, and
  *  closer the ribbon sinks into it. */
 const LIFT = 0.0007;
+/** The longest lash, metres on a 12.8 mm ball. */
+const LONG = 0.0036;
 
 /** The lashes of both eyes on `skin`; an eye with no open lid gets none. */
 export function lashes(skin: Mesh, eyes: readonly LashEye[], o: LashLook): Mesh | undefined {
@@ -142,9 +161,9 @@ export function lashes(skin: Mesh, eyes: readonly LashEye[], o: LashLook): Mesh 
     const vertex = (p: Vec3, n: Vec3, color: Vec3): number =>
       mb.vertex({ p, n, uv: [0, 0], color });
     const line = margin.map((m) => add(e.centre, heading(side, m.turn, m.up), m.far + LIFT * k));
-    // The line: a ribbon on the lid's own skin, a millimetre and a half high, thin at the corners.
+    // The line: a ribbon on the lid's own skin, a millimetre high, thin at the corners.
     const ring = margin.map((m, i) => {
-      const high = (0.0005 + 0.0012 * dmath.sin(Math.PI * (0.12 + (0.8 * i) / last))) * k;
+      const high = (0.0003 + 0.0008 * dmath.sin(Math.PI * (0.05 + (0.8 * i) / last))) * k;
       const [n, d] = [m.up - 1.5, m.up + high / m.far / DEG].map((up) => heading(side, m.turn, up));
       if (!n || !d) return [0, 0] as const;
       const top = add(e.centre, d, (over(d) ?? m.far) + LIFT * k);
@@ -155,38 +174,49 @@ export function lashes(skin: Mesh, eyes: readonly LashEye[], o: LashLook): Mesh 
       if (side > 0) mb.quad(a[0], b[0], b[1], a[1]);
       else mb.quad(a[1], b[1], b[0], a[0]);
     });
-    // The lashes: out of the line and up, fanned away from the nose, longest past the middle.
+    // The lashes: out of the line and up along the lid, a little off it, fanned to both sides, the
+    // longest over the outer half. (Straight out of the face they crossed its outline in the hero.)
     for (let i = 0; i < o.count; i++) {
       const t = (i + 0.5) / o.count;
       const f = t * last;
       const j = Math.min(last - 1, Math.floor(f));
-      const [a, b] = [line[j], line[j + 1]];
+      const [a, b] = [margin[j], margin[j + 1]];
       if (!a || !b) continue;
-      const root = add(a, add(b, a, -1), f - j);
-      const long = (o.long ?? 0.009) * k * (0.45 + 0.55 * dmath.sin(Math.PI * (0.15 + 0.65 * t)));
-      const fan = side * (-0.35 + 1.25 * t);
-      const out = unit([1, fan, 0.05]);
-      const mid = add(root, out, long * 0.55);
-      const tip = add(mid, unit([0.75, fan, 0.8]), long * 0.5);
-      const w = 0.0005 * k;
-      const across: Vec3 = [-fan * w, w, 0];
-      for (const n of [unit([0.3, 0, 1]), unit([0.3, 0, -1])]) {
-        const [r0, r1] = [
-          vertex(add(root, across, -1), n, o.color),
-          vertex(add(root, across), n, o.color),
+      const at = (key: keyof Margin): number => a[key] + (b[key] - a[key]) * (f - j);
+      const long =
+        (o.long ?? LONG) *
+        k *
+        (0.35 + 0.65 * dmath.sin(Math.PI * (0.02 + 0.75 * t))) *
+        (1 - 0.45 * Math.max(0, (t - 0.72) / 0.28)) *
+        (i % 3 === 1 ? 0.8 : 1);
+      /** `rise` of its length up the lid and `off` over it. */
+      const point = (rise: number, off: number, fan: number): { p: Vec3; d: Vec3 } => {
+        const d = heading(side, at('turn') + fan, at('up') + (rise * long) / at('far') / DEG);
+        // (Up to a lid's thickness: past the lid the ray finds the brow.)
+        const lid = Math.min(over(d) ?? 0, at('far') * 1.12);
+        return { p: add(e.centre, d, Math.max(lid, at('far')) + LIFT * k + off * long), d };
+      };
+      const fan = (t - 0.4) * 14;
+      const [root, mid, tip] = [
+        point(0, 0, 0),
+        point(0.32, 0.3, fan * 0.4),
+        point(0.85, 0.42, fan),
+      ];
+      const w = 0.00014 * k;
+      const along = add(tip.p, root.p, -1);
+      const across = unit(cross(along, mid.d));
+      const out = unit(cross(across, along));
+      for (const way of [1, -1]) {
+        // (Each face its own way out, leaning a little to the front.)
+        const n = unit(add(mul(mid.d, 0.3), out, way));
+        const [r, l, m, q] = [
+          vertex(root.p, n, o.color),
+          vertex(add(mid.p, across, -w), n, o.color),
+          vertex(tip.p, n, o.color),
+          vertex(add(mid.p, across, w), n, o.color),
         ];
-        const [m0, m1] = [
-          vertex(add(mid, across, -0.7), n, o.color),
-          vertex(add(mid, across, 0.7), n, o.color),
-        ];
-        const end = vertex(tip, n, o.color);
-        if (n[2] > 0) {
-          mb.quad(r0, m0, m1, r1);
-          mb.tri(m0, end, m1);
-        } else {
-          mb.quad(r1, m1, m0, r0);
-          mb.tri(m1, end, m0);
-        }
+        if (way > 0) mb.quad(q, m, l, r);
+        else mb.quad(l, m, q, r);
       }
     }
   }

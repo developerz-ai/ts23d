@@ -227,7 +227,8 @@ export function lscmCharts(m: Mesh, o: LscmOptions = {}): UvChart[] {
     for (const tris of segment(g, o, cone, todo)) {
       const c = solve(g, tris);
       if (c.ok || cone < 20) out.push(c);
-      else next.push(...tris);
+      // (One by one: a chart may have more triangles than a call takes arguments.)
+      else for (const t of tris) next.push(t);
     }
     todo = next;
   }

@@ -15,11 +15,14 @@
 // ownership") → 'own' + terms URL. Task ids and consumed_credits go into the record's `server`
 // line. `estimate`, `balance` and `animations` cost nothing and let a caller look before spending.
 
+import type { NeuralTask } from '../core/index.ts';
 import {
+  checkInputs,
   fieldsOf,
   type NeuralAdapter,
   type NeuralJob,
   type NeuralModelInfo,
+  type NeuralRun,
   pickModel,
   taskResult,
 } from './adapter.ts';
@@ -41,6 +44,8 @@ import { MESHY_TEXTURE_MODELS, retextureCost, runTexture } from './meshy-post.ts
 import { type MeshyAnimation, type MeshyOut, meshyAnimations, runRig } from './meshy-rig.ts';
 import { type MeshyDone, type MeshyTasks, meshyTasks } from './meshy-task.ts';
 import { pendingFile } from './pending-create.ts';
+import { refuseResumeOnly } from './resume.ts';
+import { resumeChecked } from './resume-checked.ts';
 import { sha256Hex } from './sha256.ts';
 import { type Deadline, deadlineIn, failed } from './wire.ts';
 
@@ -166,31 +171,42 @@ export function meshyAdapter(o: MeshyOptions): MeshyAdapter {
           ? runTexture(tasks, model, r, job.inputs, deadline)
           : runMesh(tasks, o, model, r, job.inputs, deadline);
     };
+  const make = async <T extends NeuralTask>(
+    job: NeuralJob<T>,
+    tasks: MeshyTasks,
+  ): Promise<NeuralRun<T>> => {
+    checkInputs(job);
+    const model = pickModel('meshy', await models(), job.task, job.model);
+    const out = await runOf(job, model.id, deadlineIn(t.jobMs))(tasks);
+    const credits = out.steps.reduce((n, s) => n + s.credits, 0);
+    const server = `meshy task ${out.steps.map((s) => s.id).join(' + ')}; consumed_credits ${credits}`;
+    const receipt = {
+      settle: () => t.forget(out.steps),
+      where: out.steps.map((s) => pendingFile(t.store(), s.key)).join(' and '),
+    };
+    return { result: taskResult(job.task, out.outputs), model, server, receipt };
+  };
+  const waiting: MeshyTasks = {
+    ...t,
+    run: (path, body, what, deadline) => t.run(path, body, what, deadline, true),
+  };
+  const about = { id: 'meshy', tasks: ['mesh', 'rig', 'texture'], models } as const;
   return {
-    id: 'meshy',
-    tasks: ['mesh', 'rig', 'texture'],
-    models,
+    ...about,
     paid: true,
     estimate: (job) => meshyEstimate(o, job),
-    held: async (job) => {
-      const model = pickModel('meshy', await models(), job.task, job.model);
-      return allHeld(t, runOf(job, model.id, deadlineIn(t.jobMs)));
+    resume: {
+      held: async (job) => {
+        const model = pickModel('meshy', await models(), job.task, job.model);
+        return allHeld(t, runOf(job, model.id, deadlineIn(t.jobMs)));
+      },
+      run: (job) => resumeChecked(about, (j) => make(j, waiting), job),
     },
     balance: () => meshyBalance(t),
     animations: (q) => meshyAnimations(t, q),
     async run(job) {
-      const model = pickModel('meshy', await models(), job.task, job.model);
-      const tasks: MeshyTasks = job.resumeOnly
-        ? { ...t, run: (path, body, what, deadline) => t.run(path, body, what, deadline, true) }
-        : t;
-      const out = await runOf(job, model.id, deadlineIn(t.jobMs))(tasks);
-      const credits = out.steps.reduce((n, s) => n + s.credits, 0);
-      const server = `meshy task ${out.steps.map((s) => s.id).join(' + ')}; consumed_credits ${credits}`;
-      const receipt = {
-        settle: () => t.forget(out.steps),
-        where: out.steps.map((s) => pendingFile(t.store(), s.key)).join(' and '),
-      };
-      return { result: taskResult(job.task, out.outputs), model, server, receipt };
+      refuseResumeOnly('meshy', job);
+      return make(job, t);
     },
   };
 }

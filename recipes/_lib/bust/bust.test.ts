@@ -4,10 +4,12 @@
 // bust-elf.test.ts, on the human in bust-human.test.ts.
 
 import { beforeAll, describe, expect, it } from 'bun:test';
-import type { CompiledAsset, Vec3 } from '@developerz.ai/ts23d';
+import { type CompiledAsset, merge, type Vec3 } from '@developerz.ai/ts23d';
 import { GOBLIN_BUST } from '../../goblin_head/build.ts';
 import { goblin_head } from '../../goblin_head/goblin_head.ts';
 import { GOBLIN_OUTFIT } from '../../goblin_head/outfit.ts';
+import * as GOBLIN from '../../goblin_head/spec.ts';
+import { builtUntil } from './built-until.ts';
 import { bustEdits } from './bust.ts';
 import {
   BUILD,
@@ -20,7 +22,9 @@ import {
   expectWholeLids,
   part,
 } from './bust-checks.ts';
+import { expectWorn } from './drape/worn-checks.ts';
 import { bustForm } from './draped.ts';
+import { expectEarOutline } from './ear-checks.ts';
 
 describe('goblin bust', () => {
   let near: CompiledAsset;
@@ -43,6 +47,14 @@ describe('goblin bust', () => {
     expectWholeLids(far, GOBLIN_BUST);
   });
 
+  it(
+    'fails on a spike or a lump for the far ear (D906): its outline keeps the near one’s area',
+    () => {
+      expectEarOutline(part(far, 'head'), GOBLIN_BUST, GOBLIN.SK, GOBLIN.GRAFT);
+    },
+    BUILD,
+  );
+
   it('fails on blotchy LOD1 paint (D552): the 1 cm vertices filter the paint, not sample it', () => {
     // Point-sampled, the paint's millimetre speckle and crevices jumped 0.028 (head) and 0.036
     // (bust) a goblin edge; LOD0's own 6 mm head is 0.014.
@@ -54,17 +66,36 @@ describe('goblin bust', () => {
     expectTrueSleeves(near);
   });
 
+  it(
+    'fails on skin through the scarf (D61) or no neck inside it, at every LOD',
+    () => {
+      const parts = builtUntil(goblin_head, 0, ['head', 'bust', 'clothes']);
+      const [head, bust, clothes] = ['head', 'bust', 'clothes'].map((n) => parts.get(n));
+      if (!head || !bust || !clothes) throw new Error('the goblin came without its parts');
+      for (const [lod, skin, worn] of [
+        [0, merge([head, bust]), clothes],
+        [1, merge([part(near, 'head'), part(near, 'bust')]), part(near, 'clothes')],
+        [2, part(far, 'head'), part(far, 'clothes')],
+      ] as const) {
+        // (The form this LOD is cut on.)
+        const form = bustForm(GOBLIN_BUST, bustEdits(GOBLIN_BUST, 2, lod).skin.field);
+        expect(expectWorn(`LOD${lod}`, skin, worn, form, GOBLIN_OUTFIT)).toBeGreaterThan(20);
+      }
+    },
+    BUILD,
+  );
+
   it('fails on skin meshed under the clothes (D584): the skin ends a finger under the neckline', () => {
     // The skull stage's own neck and shoulders were meshed whole under the vest and shirt.
-    const form = bustForm(GOBLIN_BUST, bustEdits(GOBLIN_BUST, 2, 1).skin.field);
-    const under = (p: Vec3): number => {
-      const q = form.locate(p);
-      return (q.t - GOBLIN_OUTFIT.shows(q.a)) * form.length(q.a);
-    };
-    for (const [built, name] of [
-      [near, 'bust'],
-      [far, 'head'],
+    for (const [built, name, lod] of [
+      [near, 'bust', 1],
+      [far, 'head', 2],
     ] as const) {
+      const form = bustForm(GOBLIN_BUST, bustEdits(GOBLIN_BUST, 2, lod).skin.field);
+      const under = (p: Vec3): number => {
+        const q = form.locate(p);
+        return (q.t - GOBLIN_OUTFIT.shows(q.a)) * form.length(q.a);
+      };
       const m = part(built, name);
       let deep = 0;
       for (let i = 0; i < m.positions.length / 3; i++)

@@ -36,7 +36,23 @@ import {
 } from './body/details.ts';
 import { roadSpatter } from './body/film.ts';
 import { hingeParts } from './body/hinges.ts';
-import { quality, region, X_HOOD_FRONT, X_HOOD_REAR, X_TAIL_SHUT } from './body/panels.ts';
+import {
+  bayPan,
+  deckLip,
+  innerWings,
+  noseFlange,
+  nosePlate,
+  thresholds,
+  trunkWell,
+} from './body/lining.ts';
+import {
+  HOOD_VENT,
+  quality,
+  region,
+  X_HOOD_FRONT,
+  X_HOOD_REAR,
+  X_TAIL_SHUT,
+} from './body/panels.ts';
 import { bodySurface, sAtX, U } from './body/shape.ts';
 import { CORNERS, corner } from './chassis/points.ts';
 import { structure } from './chassis/structure.ts';
@@ -46,7 +62,7 @@ import { powertrain } from './engine/engine.ts';
 import { doorCard } from './interior/cabin.ts';
 import { cockpit } from './interior/interior.ts';
 import { C, LIVERY } from './lib/colors.ts';
-import { bothSides, bx, DEG, rotateAbout, shift, sub } from './lib/geo.ts';
+import { bothSides, bx, DEG, rotateAbout, shift, sub, turned } from './lib/geo.ts';
 import { bayGrime } from './lib/wear.ts';
 import { addLamps } from './lights/lamps.ts';
 import { addCorner } from './wheels/corner.ts';
@@ -238,18 +254,23 @@ const roadster = defineFamily({
     if (lod < 2)
       // Insulation pad under the hood skin.
       hoodTrim.push(
-        bothSides(
-          region(
-            S,
-            {
-              s0: X_HOOD_REAR + 0.06,
-              s1: sHoodFront - 0.08,
-              lo: () => 0,
-              hi: () => U.valley + 0.3,
-              rims: { lo: false },
-              lift: -0.022,
-            },
-            { ...quality(lod, C.liner), thickness: 0, step: lod === 0 ? 0.08 : 0.16 },
+        // It faces the engine.
+        turned(
+          bothSides(
+            region(
+              S,
+              {
+                s0: X_HOOD_REAR + 0.06,
+                s1: sHoodFront - 0.08,
+                lo: () => 0,
+                hi: () => U.valley + 0.3,
+                rims: { lo: false },
+                lift: -0.022,
+                // Cut out round the vents: it lay across them.
+                holes: [HOOD_VENT],
+              },
+              { ...quality(lod, C.liner), thickness: 0, step: lod === 0 ? 0.08 : 0.16 },
+            ),
           ),
         ),
       );
@@ -300,9 +321,13 @@ const roadster = defineFamily({
     );
     if (lod < 2) ctx.part('road_film', spatter.shell, film);
     ctx.part('windscreen_frame', ws.frame);
-    ctx.part('door_jambs', bothSides(doorJambs(S, lod)), { paint: 'body' });
+    ctx.part(
+      'door_jambs',
+      merge([bothSides(doorJambs(S, lod)), ...(lod > 0 ? [thresholds(S)] : [])]),
+      { paint: 'body' },
+    );
     if (lod < 2) ctx.part('wipers', wipers(S, lod));
-    if (lod < 2) ctx.part('trunk_tub', trunkTub(lod));
+    ctx.part('trunk_tub', lod < 2 ? trunkTub(lod) : trunkWell(S));
     ctx.part('windscreen', ws.glass, { surface: 'glass' });
     // Fuel filler door (left rear deck), hinged on its inboard edge.
     const fd = fuelDoor(S);
@@ -333,14 +358,17 @@ const roadster = defineFamily({
     // steering upright and pass through the wheel's swept cylinder.
     for (const id of CORNERS)
       addCorner(ctx, corner(id), { spinRps: 2, clearOf: [`suspension_${id}`] });
-    const st = structure(lod);
-    ctx.part('floor_pan', st.floor);
+    const st = structure(lod, S, lod < 2 || p.open > 0);
+    ctx.part('floor_pan', lod > 0 ? merge([st.floor, deckLip(S), noseFlange(S)]) : st.floor);
     ctx.part('wheel_liners', st.liners);
-    // Far and shut, the rails and the bay aprons are behind the skin: nothing shows.
+    // Far, the closed car has no rails and aprons: under its hood lies a pan.
     if (lod < 2 || p.open > 0) {
       ctx.part('frame', st.frame);
-      ctx.part('engine_bay', bayGrime(st.bay, 0.25, 0.92, 0.85), { paint: 'body' });
-    }
+      // Without an engine and its radiator one looks through the bay into the nose.
+      const bare = lod === 2 || (lod === 1 && p.open === 0);
+      const bay = [st.bay, innerWings(S), ...(bare ? [nosePlate(S)] : [])];
+      ctx.part('engine_bay', bayGrime(merge(bay), 0.25, 0.92, 0.85), { paint: 'body' });
+    } else ctx.part('engine_bay', bayPan(S), { paint: 'body' });
     ctx.part('under_tray', st.tray);
     if (lod === 0) {
       // Hidden under the body beyond arm's length: the mid and far LODs drop the links.

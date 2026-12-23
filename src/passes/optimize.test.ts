@@ -3,7 +3,7 @@ import { type Mesh, MeshBuilder, merge, triangleCount } from '../core/index.ts';
 import { box } from '../primitives/index.ts';
 import { optimize } from './optimize.ts';
 import { cacheStats, forsyth } from './optimize-cache.ts';
-import { DEFAULT_WELD, weld } from './optimize-weld.ts';
+import { cellOf, DEFAULT_WELD, slotOf, weld } from './optimize-weld.ts';
 
 /** A grid of quads with every quad's 4 vertices emitted separately (worst case for the cache). */
 function soup(n: number): Mesh {
@@ -31,21 +31,33 @@ const sortedTris = (m: Mesh): string[] => {
 };
 
 describe('optimize', () => {
-  it('welds a regular grid as fast as any mesh, whatever power of two its step is', () => {
+  it('finds a slot for each vertex of a regular grid after a few, whatever power of two its step is', () => {
     const n = 192;
-    const b = new MeshBuilder();
-    for (let i = 0; i < n * n; i++)
-      b.vertex({
-        p: [(i % n) * 262_144, Math.floor(i / n) * 262_144, 0],
-        n: [0, 0, 1],
-        uv: [0, 0],
-        color: [1, 1, 1],
-      });
-    const m = b.tri(0, 1, n).build();
-    // Every vertex in one slot of the table: seven hundred million probes.
-    const t0 = process.cpuUsage();
-    weld(m, { ...DEFAULT_WELD, position: 1 });
-    expect(process.cpuUsage(t0).user).toBeLessThan(1_000_000);
+    const size = 131_072;
+    for (const step of [1, 1024, 262_144]) {
+      const b = new MeshBuilder();
+      for (let i = 0; i < n * n; i++)
+        b.vertex({
+          p: [(i % n) * step, Math.floor(i / n) * step, 0],
+          n: [0, 0, 1],
+          uv: [0, 0],
+          color: [1, 1, 1],
+        });
+      const m = b.tri(0, 1, n).build();
+      const grid = { ...DEFAULT_WELD, position: 1 };
+      const cell = new Int32Array(12);
+      const taken = new Uint8Array(size);
+      let passed = 0;
+      for (let i = 0; i < n * n; i++) {
+        cellOf(m, i, grid, cell);
+        let slot = slotOf(cell, size);
+        for (; taken[slot] && passed < 4 * n * n; slot = (slot + 1) % size) passed++;
+        taken[slot] = 1;
+      }
+      // By their low bits the vertices 2^18 apart all start at one slot: seven hundred million passed.
+      expect([step, passed < 4 * n * n]).toEqual([step, true]);
+      expect(weld(m, grid).mesh.positions.length).toBe(n * n * 3);
+    }
   });
 
   it('drops degenerate and duplicate triangles, keeps double-sided ones', () => {

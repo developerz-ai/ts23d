@@ -14,6 +14,7 @@ import {
   type NeuralEntry,
   type NeuralModelInfo,
   type NeuralReceipt,
+  type NeuralResume,
   neuralCache,
   pickModel,
   type RecipeNeuralCache,
@@ -84,15 +85,22 @@ const saved = async (f: Fill): Promise<Filled | undefined> => {
 const swapped = (listed: NeuralModelInfo, ran: NeuralModelInfo): boolean =>
   listed.id !== ran.id || (!!ran.weightsSha256 && ran.weightsSha256 !== listed.weightsSha256);
 
+/** The way of `adapter` that never buys: what a job counted as nothing is sent to. */
+function fetchOnly(adapter: NeuralAdapter): NeuralResume {
+  if (adapter.resume) return adapter.resume;
+  throw failed(
+    `${adapter.id} has no way to fetch what is paid for already; nothing was sent`,
+    'run again: the job is priced like a new one',
+  );
+}
+
 /** The adapter as the cache sees it: it lists the model of `f` alone, and hands its receipt to
  *  `hold` instead of having it settled. */
 const pinned = (f: Fill, hold: (r: NeuralReceipt) => void): NeuralAdapter => ({
   ...queuedAdapter(f.adapter),
   models: async () => [f.model],
   async run(job) {
-    const run = await queuedAdapter(f.adapter).run(
-      f.resumeOnly ? { ...job, resumeOnly: true } : job,
-    );
+    const run = await (f.resumeOnly ? fetchOnly(f.adapter) : queuedAdapter(f.adapter)).run(job);
     const { receipt } = run;
     if (swapped(f.model, run.model))
       throw failed(

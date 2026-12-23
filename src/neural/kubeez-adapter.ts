@@ -9,11 +9,13 @@
 // generated using your prompts, subject to third-party rights" (Kubeez terms) → licence 'own' +
 // terms URL.
 
+import type { NeuralTask } from '../core/index.ts';
 import {
   listedModels,
   type NeuralAdapter,
   type NeuralJob,
   type NeuralModelInfo,
+  type NeuralRun,
   pickModel,
   taskResult,
 } from './adapter.ts';
@@ -22,6 +24,8 @@ import { type KeyRouterOptions, keyLease, keyRouterReady } from './key-lease.ts'
 import { generationHeld, runGeneration } from './kubeez-job.ts';
 import { type LeaseScope, leasedFetch } from './leased-fetch.ts';
 import { filePending, type PendingStore } from './pending-store.ts';
+import { refuseResumeOnly } from './resume.ts';
+import { resumeChecked } from './resume-checked.ts';
 import {
   checkWire,
   DEFAULT_MAX_BYTES,
@@ -139,37 +143,47 @@ export function kubeezAdapter(o: KubeezOptions): NeuralAdapter {
     });
     return listed;
   };
+  const make = async <T extends NeuralTask>(
+    job: NeuralJob<T>,
+    resumeOnly: boolean,
+  ): Promise<NeuralRun<T>> => {
+    const model = pickModel('kubeez', await models(), job.task, job.model);
+    const scope: LeaseScope = {};
+    const { outputs, receipt } = await runGeneration(
+      {
+        base,
+        api: apiFor(scope),
+        download: shared,
+        scope,
+        store: store(),
+        jobMs,
+        pollMs,
+        resumeOnly,
+        ...(o.resolution ? { resolution: o.resolution } : {}),
+      },
+      model.id,
+      job as NeuralJob<'image'>,
+    );
+    return { result: taskResult(job.task, outputs), model, server: 'kubeez', receipt };
+  };
+  const about = { id: 'kubeez', tasks: ['image'], models } as const;
   return {
-    id: 'kubeez',
-    tasks: ['image'],
-    models,
+    ...about,
     paid: true,
     // The model's listed cost_per_generation (a free call); NaN when it lists none.
     estimate: async (job) =>
       pickModel('kubeez', await models(), job.task, job.model).cost ?? Number.NaN,
-    held: async (job) => {
-      const model = pickModel('kubeez', await models(), job.task, job.model);
-      const c = { base, store: store(), ...(o.resolution ? { resolution: o.resolution } : {}) };
-      return generationHeld(c, model.id, job as NeuralJob<'image'>);
+    resume: {
+      held: async (job) => {
+        const model = pickModel('kubeez', await models(), job.task, job.model);
+        const c = { base, store: store(), ...(o.resolution ? { resolution: o.resolution } : {}) };
+        return generationHeld(c, model.id, job as NeuralJob<'image'>);
+      },
+      run: (job) => resumeChecked(about, (j) => make(j, true), job),
     },
     async run(job) {
-      const model = pickModel('kubeez', await models(), job.task, job.model);
-      const scope: LeaseScope = {};
-      const { outputs, receipt } = await runGeneration(
-        {
-          base,
-          api: apiFor(scope),
-          download: shared,
-          scope,
-          store: store(),
-          jobMs,
-          pollMs,
-          ...(o.resolution ? { resolution: o.resolution } : {}),
-        },
-        model.id,
-        job as NeuralJob<'image'>,
-      );
-      return { result: taskResult(job.task, outputs), model, server: 'kubeez', receipt };
+      refuseResumeOnly('kubeez', job);
+      return make(job, false);
     },
   };
 }

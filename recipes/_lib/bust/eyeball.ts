@@ -15,8 +15,9 @@ const SLIT = [0.2, 0.86] as const;
 /** Iris: angular radius on the ball. */
 const irisAngle = (e: EyeSpec): number => dmath.asin(Math.min(0.95, e.iris / e.r));
 
-/** `c` darkened by the upper lid's shadow at height `h` (−1 … 1 of the radius) on the ball: none
- *  below the iris's centre line, full a third of a radius up, where the lid's margin sits. */
+/** `c` darkened by the upper lid's shadow at height `h` (−1 … 1 of the radius) on the ball: from
+ *  nothing a twentieth of the radius under the iris's centre line (a hair's breadth, so that no edge
+ *  runs through the pupil's middle) to full a third of a radius up, where the lid's margin sits. */
 function shaded(c: V, h: number, k: number): V {
   const t = Math.min(1, Math.max(0, (h + 0.05) / 0.4));
   const f = 1 - k * t * t * (3 - 2 * t);
@@ -32,7 +33,8 @@ interface Ring {
 /** The ball's rings from the pupil out to the back, for `stroma` rings across the iris and
  *  `white` across the sclera. */
 function ringsOf(e: EyeSpec, stroma: number, white: number, far: boolean, rim = true): Ring[] {
-  // (A far eye a few pixels wide goes blind at its true iris: drawn wider, in one flat colour.)
+  // (A far eye a few pixels wide goes blind at its true iris: drawn wider, in one flat colour round
+  // the pupil, which stays: it is what looks at you.)
   const a = irisAngle(e) * (far ? 1.45 : 1);
   const c = e.colours;
   const limbus = c.limbus ?? [c.iris[0] * 0.35, c.iris[1] * 0.35, c.iris[2] * 0.35];
@@ -74,7 +76,8 @@ function ringsOf(e: EyeSpec, stroma: number, white: number, far: boolean, rim = 
 
 /** The eyeball about its own centre, gazing +X. `cell` sets how many sides and rings it has;
  *  `lidShadow` (0 … 1) darkens its upper half the way the upper lid and its lashes shade it: a
- *  painter's must on a game eye, without which the white and the iris read as lit stickers. */
+ *  painter's must on a game eye, without which the white and the iris read as lit stickers. `far`
+ *  draws the iris wider and flat, its pupil still dark. */
 export function eyeball(e: EyeSpec, cell: number, lidShadow = 0, far = false): Mesh {
   const r = e.r;
   const near = cell < 0.0025;

@@ -103,12 +103,14 @@ describe('cutToBoard', () => {
     expect(area(cutToBoard(wall(0, 0.1), COARSE, under, [1, 4]))).toBeCloseTo(0.03, 8);
   });
 
-  it('puts on every row it crosses the whole piece that lies there', () => {
+  it('puts on every row it crosses the whole piece that lies there, painted as that row', () => {
     const m = cutToBoard(wall(-0.02, 0.021), FINE, lifted(0.0255));
     const y = (i: number): number => (m.positions[(m.indices[i] ?? 0) * 3 + 1] ?? 0) + 0.0255;
     const got = [0, 0, 0, 0, 0, 0];
     for (let t = 0; t < m.indices.length; t += 3) {
       const row = Math.floor((y(t) + y(t + 1) + y(t + 2)) / 3 / FINE.band);
+      // Up the board the rows repeat; a piece painted as another row is there, but wrong.
+      expect(rowOf(m, t, FINE), `paint of row ${row}`).toBe(row % FINE.rows.length);
       got[row] = (got[row] ?? 0) + area({ ...m, indices: m.indices.slice(t, t + 3) });
     }
     // The wall runs from 5.5 to 46.5 mm of the board: a part of the first row and of the last.
@@ -167,20 +169,6 @@ describe('cutToBoard', () => {
         wrong.push(`band ${band} from ${from} tall ${tall}: area ${area(m)}, rows ${owners}`);
     }
     expect(wrong).toEqual([]);
-  });
-
-  it('puts on every row it crosses the whole piece that lies there', () => {
-    const m = cutToBoard(wall(-0.02, 0.021), FINE, lifted(0.0255));
-    const y = (i: number): number => (m.positions[(m.indices[i] ?? 0) * 3 + 1] ?? 0) + 0.0255;
-    const got = [0, 0, 0, 0, 0, 0];
-    for (let t = 0; t < m.indices.length; t += 3) {
-      const row = Math.floor((y(t) + y(t + 1) + y(t + 2)) / 3 / FINE.band);
-      got[row] = (got[row] ?? 0) + area({ ...m, indices: m.indices.slice(t, t + 3) });
-    }
-    // The wall runs from 5.5 to 46.5 mm of the board: a part of the first row and of the last.
-    [0.003, 0.0085, 0.0085, 0.0085, 0.0085, 0.004].forEach((tall, row) => {
-      expect(got[row], `row ${row}`).toBeCloseTo(0.3 * tall, 8);
-    });
   });
 
   it('stays inside the painted part of every row it crosses', () => {

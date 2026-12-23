@@ -18,7 +18,7 @@ notices. The lanes are developerz.ai checkups configured in
 | `release-due` | weekly (Mon) | judges whether users get something; cuts and merges `chore: release x.y.z`; the only lane that cuts a release | [`release-due.md`](../.dz/schedules/release-due.md) |
 | `improve` | twice a month (1st and 3rd Mon) | gate regressions, bugs, stale claims, one roadmap step | [`improve.md`](../.dz/schedules/improve.md) |
 | `cleanup` | monthly (1st Tue) | branches, stale plans, generated files, weight, links, dead code, the Bun pin; each January the yearly review below | [`cleanup.md`](../.dz/schedules/cleanup.md) |
-| Dependabot | weekly (Bun deps), monthly (Actions) | version PRs with a 14-day cooldown; merged by the review lane on green | [`.github/dependabot.yml`](../.github/dependabot.yml) |
+| Dependabot | weekly (Bun deps), monthly (Actions, the model server's Python) | version PRs with a 14-day cooldown; merged by the review lane on green | [`.github/dependabot.yml`](../.github/dependabot.yml) |
 
 Every change still passes the same gate a human's would: `bun run verify` (its steps include
 every recipe's QA and a consumer install of the packed tarball). Nothing in a brief may weaken a
@@ -30,6 +30,7 @@ gate; a red gate is fixed at the root cause.
 |---|---|---|---|
 | npm and devDependencies | security advisories, majors with breaking APIs | Dependabot weekly; `cleanup` row `dependencies` lands the majors Dependabot can't | bump, full gate, merge |
 | GitHub Actions pins | deprecated runtimes (an action's `node20` → `node24`), warnings turning into failures | Dependabot monthly (SHA pins); the red-main ask on a red `main` | bump the pin; never unpin |
+| The model server's Python (`examples/neural-server/uv.lock`) and uv itself | advisories; a release that breaks the server | Dependabot monthly for the lock file; CI's `python` job runs the server's tests on every change and on Sundays. No lane moves uv: the Sunday run says when the pinned one stops working | merge on green; move `UV_VERSION` (`src/cli/setup-cmd.ts`) and `ci.yml` together (`scripts/ci-python.test.ts`) |
 | Bun (`.bun-version`) | new releases Dependabot does not track; old versions drop from setup-bun | `cleanup` row `toolchain` monthly | move `.bun-version`, `engines.bun` and the README badge to the latest stable older than 14 days; `bun run verify` + `bun run shots`; a byte change in renders is reviewed, not hidden |
 | Node (library consumers) | an LTS line reaches end of life | `cleanup` yearly row `runtimes` | raise `engines.node` to the oldest maintained LTS; the `pack` step proves imports |
 | Runner images | the image is pinned (`ubuntu-24.04`, since a moved `ubuntu-latest` changed a render through its maths library, D403); the pin ages out and packages (`webp`) change names | the red-main ask (red `ci` / `pages`) | adapt the workflow step; keep the job's check name |
@@ -41,7 +42,7 @@ gate; a red gate is fixed at the root cause.
 | Repo and package weight | renders and PNGs pile up | `cleanup` row `weight` (compared month to month) | `files` exclusions, smaller PNGs; history rewrite only by a human |
 | CI time | recipes and tests grow | nothing to calibrate: CI proves only the recipe folders whose code or files changed, and splits them by what each cost the last time it ran (`scripts/ci-plan.ts`). `improve` compares the median `ci` time on `main` month to month | profile the slowest folder (`cpu` in its `.ts23d/units` record, `bun --cpu-prof`), make the code faster and prove the bytes with `bun run fingerprint`; never by dropping a check |
 | Stored recipe passes | a hole in the key (an input it does not hash) would let a broken recipe stay green | the Sunday `ci` run proves every folder from scratch; the red-main ask files it | find the input, add it to `scripts/lib/units.ts`, bump `FORMAT` in `unit-key.ts`, add the case to `unit-key.test.ts` |
-| Gallery | three.js / Vite majors break the viewer | Dependabot + the `site` gate step; the red-main ask (`pages`) | port the viewer; the site stays a gallery, never a game |
+| Gallery | three.js / Vite majors break the viewer; a recipe needs what no browser has | Dependabot + the `site` gate step; the red-main ask (`pages`). Every recipe's gate compiles it as in a browser (`apps/site/browser-run.ts`), and `apps/site/src/browser-compile.test.ts` does so for a change of the site, which the stored passes leave out | port the viewer; the site stays a gallery, never a game. A recipe: follow the finding's `fix:` |
 | The policy itself | schema changes on developerz.ai | the platform validates `maintainer.yml` on ingest | update the file to the published schema |
 
 ## The yearly review (January `cleanup`)

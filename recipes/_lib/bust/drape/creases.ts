@@ -5,16 +5,16 @@
 
 import { createRng, type IntendedCrease, type Mesh } from '@developerz.ai/ts23d';
 import { creaseCurve } from '../creases.ts';
-import { len, sub, type V } from '../kit.ts';
+import { len, lerp, sub, type V } from '../kit.ts';
 import type { Form } from './form.ts';
-import type { Outfit } from './tailor.ts';
+import { type Outfit, toSkinEdge } from './tailor.ts';
 
 /** Only a piece this dense is read as sculpted by QA `connections`. */
 const DENSE = 1500;
 const HEM = 0.016;
 
-/** Points along a mesh's open edges, one every `step` metres at most. */
-function openEdge(m: Mesh, step: number): V[] {
+/** Points along a mesh's open edges, `step` metres and more apart, and nowhere two steps without one. */
+export function openEdge(m: Mesh, step: number): V[] {
   const count = new Map<string, number>();
   const key = (a: number, b: number): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
   const each = (f: (a: number, b: number) => void): void => {
@@ -22,15 +22,22 @@ function openEdge(m: Mesh, step: number): V[] {
       for (let e = 0; e < 3; e++) f(m.indices[t + e] ?? 0, m.indices[t + ((e + 1) % 3)] ?? 0);
   };
   each((a, b) => count.set(key(a, b), (count.get(key(a, b)) ?? 0) + 1));
+  const at = (i: number): V => [
+    m.positions[i * 3] ?? 0,
+    m.positions[i * 3 + 1] ?? 0,
+    m.positions[i * 3 + 2] ?? 0,
+  ];
   const out: V[] = [];
   each((a, b) => {
     if (count.get(key(a, b)) !== 1) return;
-    const p: V = [
-      m.positions[a * 3] ?? 0,
-      m.positions[a * 3 + 1] ?? 0,
-      m.positions[a * 3 + 2] ?? 0,
-    ];
-    if (out.every((q) => len(sub(p, q)) > step)) out.push(p);
+    const [p, q] = [at(a), at(b)];
+    // (An edge longer than a step is walked: its middle is hem as much as its ends.)
+    const n = Math.max(1, Math.ceil(len(sub(q, p)) / step));
+    for (let k = 0; k < n; k++) {
+      const x = lerp(p, q, k / n);
+      // (One exactly a step away stays, whatever the last bit says.)
+      if (out.every((o) => len(sub(x, o)) > step * (1 - 1e-6))) out.push(x);
+    }
   });
   return out;
 }
@@ -75,8 +82,8 @@ export function clothCreases(
     });
   });
   const cut = Array.from({ length: 49 }, (_, k): V => {
-    const a = (k / 48) * 2 * Math.PI;
-    return move(form.at(a, outfit.shows(a) + (0.012 * s) / form.length(a)));
+    const a = (k / 48) * 2 * Math.PI - Math.PI;
+    return move(form.at(a, toSkinEdge(outfit, form, a, 0) / form.length(a)));
   });
   for (const skin of o.skin ?? [])
     out.push(

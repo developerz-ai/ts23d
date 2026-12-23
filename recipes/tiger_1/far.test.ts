@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'bun:test';
 import {
+  backViews,
   boundsOf,
   compile,
   depthView,
@@ -27,6 +28,16 @@ const inside = (loop: readonly Vec2[], x: number, z: number): boolean => {
   });
   return hit;
 };
+
+// Failure first: ahead of the hull one saw the back of the dark sheet between hull and far track,
+// which an engine leaves out: the lawn shone through the running gear.
+describe('tiger_1 as an engine draws it', () => {
+  for (const lod of [0, 1, 2] as const)
+    it(`LOD${lod}: no view shows more than half a percent of backs`, () => {
+      for (const { view, share } of backViews(compile(tiger_1, { lod })))
+        expect({ view, ok: share <= 0.005 }).toEqual({ view, ok: true });
+    });
+});
 
 /**
  * Share of the way through a belt that is open: of the parallel rays, falling at `down` degrees

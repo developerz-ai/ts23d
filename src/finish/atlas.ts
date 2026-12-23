@@ -95,7 +95,7 @@ function conformalCharts(m: Mesh, part: number): Chart[] {
   const rest: number[] = [];
   for (const c of lscmCharts(m)) {
     if (!c.ok) {
-      rest.push(...c.tris);
+      for (const t of c.tris) rest.push(t);
       continue;
     }
     const uv = c.uv;

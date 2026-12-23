@@ -51,9 +51,15 @@ closed under the rock so no floor shows beside it, with stones and tufts of gras
 `soil_0…3` (the apron), `pebbles_0…3` and `grass_0…3` (LOD0/1). One shared material.
 
 ## Budget
-Set total ≈ 38.4 k / 5.4 k / 1.2 k triangles, aprons, stones and grass included.
+Set total ≈ 38.4 k / 5.4 k / 1.2 k triangles, aprons, stones and grass included. Measured, for one of the four:
 
-Budget why: a scatter set of four boulders in one file, one part each and each about one rock band (≤ 10.8k / 1.4k / 132), so the set's sum is four bands, not one oversized rock.
+| | LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| rock | 3.8–9.6 k | 470–1,230 | 160–370 |
+| apron | 484 | 110 | 36 |
+| stones, grass | 1.5–1.6 k | 240–290 | none |
+
+Budget why: a scatter set of four boulders in one file, so its sum is that of four rocks with their ground, not of one oversized rock. LOD2 spends 160 to 370 on a rock because that is what holds its outline (tested).
 
 ## Open questions
 - Rock type is left to the palette (grey granite here); limestone or sandstone is a colour swap.

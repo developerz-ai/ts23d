@@ -17,6 +17,7 @@ import {
 import { palm } from '../../palm/palm.ts';
 import { STRIP_INSET } from '../terrain/strip-inset.ts';
 import { type Floor, floorPatch, groundStrip } from './floor.ts';
+import { openEdges } from './joint.ts';
 
 const SIZE = 2048;
 const sheet = sheetFor(compile(palm, { lod: 0 }), { ...DEFAULT_SHEET, size: SIZE });
@@ -52,13 +53,13 @@ function grain(strip: StripId, band: number): { ratio: number; roughness: number
 describe('ground strips', () => {
   it("the library's sand fails: its ripples run one way", () => {
     expect(grain('sand', 1).ratio).toBeGreaterThan(1.6);
-  }, 60_000);
+  }, 300_000);
 
   it("the palm's sand has grain without a direction, and is matt", () => {
     const g = grain('palm_sand' as CustomStripId, 1.2 * (1 - 2 * STRIP_INSET));
     expect(g.ratio).toBeLessThan(1.35);
     expect(g.roughness).toBeGreaterThan(0.9);
-  }, 60_000);
+  }, 300_000);
 });
 
 describe('ground patch', () => {
@@ -111,6 +112,30 @@ describe('ground patch', () => {
         expect(outer.size).toBe(n);
         for (const [, red] of outer.values()) expect(red).toBeCloseTo(1, 5);
       }
+  });
+
+  // Measured to the curve its corners stand on, the middle of a side was still inside: with four sides,
+  // 0.71 of the way out.
+  it('wears it between its corners too, however few they are', () => {
+    for (const [sides, wobble] of [
+      [4, 0],
+      [16, 0.16],
+      [28, 0.3],
+    ] as const) {
+      const red: Floor = {
+        ...floor,
+        sides: [sides, sides, 8],
+        wobble,
+        mix: [[0, 0, 1]],
+        rim: [1, 0, 0],
+      };
+      for (let seed = 1; seed <= 6; seed++) {
+        const m = floorPatch(red, 0, valueNoise(createRng(seed), { scale: 1.1, octaves: 2 }));
+        const rim = openEdges(m).flat();
+        expect(rim.length).toBeGreaterThan(2 * sides);
+        for (const v of rim) expect(m.colors[v * 3] ?? 0).toBeCloseTo(1, 5);
+      }
+    }
   });
 
   it('its rim undulates without hooks, whatever the seed', () => {

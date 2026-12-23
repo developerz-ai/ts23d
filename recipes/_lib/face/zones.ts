@@ -6,6 +6,7 @@
 
 import type { SculptEdit, Vec3 } from '@developerz.ai/ts23d';
 import { dmath } from '@developerz.ai/ts23d';
+import { skullBrow } from './brow-line.ts';
 import type { SkullLandmarks } from './skull.ts';
 
 export interface Zones {
@@ -18,6 +19,9 @@ export interface Zones {
   readonly shadow?: Vec3;
   /** Eyebrow colour, or omit for none. */
   readonly brows?: Vec3;
+  /** The bust grows brow hairs on the ridge's edge (brow-line.ts): a breath of the brow's colour
+   *  there, in place of a band on the ridge. */
+  readonly ridge?: boolean;
   /** The forehead's yellower, paler zone (thin skin over bone), or omit. */
   readonly forehead?: Vec3;
   /** Lash line: a dark margin along the upper lid where the lashes root, or omit. */
@@ -101,7 +105,11 @@ export function zoneEdits(k: SkullLandmarks, H: number, z: Zones): SculptEdit[] 
       out.push(paint(at, [k.eyeR * 0.14, k.eyeR * 0.24, k.eyeR * 0.12], z.lashes, k.eyeR * 0.06));
     }
   }
-  if (z.brows) {
+  if (z.brows && z.ridge) {
+    // (No band under the hairs: filled in from below they were one dark patch with an edge.)
+    const line = skullBrow(k, H).slice(1, -2);
+    for (const at of line) out.push(paint(at, [0.05 * H, 0.012 * H, 0.008 * H], z.brows, 0.05 * H));
+  } else if (z.brows) {
     // Eyebrow: a band along the ridge, thick at the head, tapering to the tail.
     const head = add(k.brow, 0.006 * H, -0.05 * H, -0.004 * H);
     const tail = add(k.browOuter, -0.006 * H, 0.008 * H, -0.004 * H);

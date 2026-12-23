@@ -48,6 +48,8 @@ export interface StrapOptions {
   readonly lift?: number;
   /** Longest step along the strap, metres. */
   readonly step: number;
+  /** It hangs free and is seen from behind as well: far, where a strap is one sheet, it gets a back. */
+  readonly loose?: boolean;
   /** Arc length this piece starts at, when a strap is built in several: its marks run on. */
   readonly start?: number;
   /** 0 full section with bevels and hammer marks · 1 plain box · 2 top face only. */
@@ -136,6 +138,8 @@ export function strap(o: StrapOptions): Mesh {
               // A band a pixel wide still has to win the depth test against the wood.
               [l, h + 0.0012],
               [q, h + 0.0012],
+              // Its back lies half a millimetre behind: on the front itself the two would flicker.
+              ...(o.loose ? [[q, h + 0.0007] as const, [l, h + 0.0007] as const] : []),
             ];
     // A bend shares one ring: tilt it into the mitre so the strap keeps its thickness round it.
     const prev = list[i - 1] ?? s;
@@ -171,7 +175,8 @@ export function strap(o: StrapOptions): Mesh {
   for (let i = 0; i + 1 < rings.length; i++) {
     const [a = [], c = []] = [rings[i], rings[i + 1]];
     const m = a.length;
-    for (let k = 0; k < (o.lod === 2 ? m - 1 : m); k++) {
+    // Far: the front and, of a loose one, the back; no sides.
+    for (let k = 0; k < (o.lod === 2 ? m - 1 : m); k += o.lod === 2 ? 2 : 1) {
       const j = (k + 1) % m;
       const [p, q, s, w] = [a[k], a[j], c[j], c[k]];
       if (p && q && s && w) face([p, q, s, w]);

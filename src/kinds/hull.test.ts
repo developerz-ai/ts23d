@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  backFaults,
+  backViews,
   boundsOf,
   compile,
   defineAsset,
@@ -161,6 +163,25 @@ describe('hull', () => {
       expect(c.parts.map((p) => p.name)).toEqual(['hull', 'hull_deck']);
       expect(runQa(c)).toEqual([]);
     }
+  });
+
+  it('shows a skin all round the deck: bulwarks and transom have an inside, however small', () => {
+    for (const [stern, size] of [
+      ['transom', {}],
+      ['round', {}],
+      ['transom', { length: 1.6, beam: 0.3, draft: 0.1, freeboard: 0.2 }],
+    ] as const)
+      for (const lod of [0, 1, 2] as Lod[]) {
+        const boat = defineAsset({
+          name: 'tug',
+          kind: 'vessel',
+          budget: { triangles: [60000, 15000, 1000] },
+          build: (ctx) => {
+            hull(ctx, { ...tug, ...size, bulwark: 1, stern });
+          },
+        });
+        expect(backFaults(backViews(compile(boat, { lod })))).toEqual([]);
+      }
   });
 
   it('collapsed stations (stem head, keel above the waterline) emit no zero-area triangles', () => {

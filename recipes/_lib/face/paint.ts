@@ -6,6 +6,7 @@
 
 import { dmath, type Vec3, valueNoise } from '@developerz.ai/ts23d';
 import type { QuadMesh } from './base.ts';
+import { alongLevel, faceBrows } from './brow-line.ts';
 import { curvature } from './curvature.ts';
 import type { FaceHead } from './head.ts';
 import { LEFT, MIDLINE, mirrorY } from './landmarks.ts';
@@ -44,6 +45,9 @@ const soft = (dist: number, r: number): number => {
 const hue = (c: Vec3, t: number): Vec3 =>
   t > 0 ? [c[0], c[1] * 0.9, c[2] * 0.9] : [c[0], c[1] * 0.97, c[2] * 0.84];
 
+/** How far along a far brow is painted, head 0 … tail 1. */
+const TAIL = 0.8;
+
 /** Colour per vertex of the (already warped and scaled) face mesh. */
 export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: number) => Vec3 {
   const n = quadNormals(m);
@@ -54,8 +58,7 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
   const ear = both([LEFT.earOut[0] + 0.006, LEFT.earOut[1], LEFT.earOut[2] - 0.008]);
   const eye = both(LEFT.eye);
   const sizeAt = head.sizeAt(LEFT.eye);
-  const browIn = both(LEFT.brow);
-  const browOut = both(LEFT.browOuter);
+  const browsAt = faceBrows(head);
   const nose = at(MIDLINE.pronasale);
   const sup = at(MIDLINE.labraleSup);
   const inf = at(MIDLINE.labraleInf);
@@ -150,18 +153,8 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
     c = mix(c, [0.18, 0.06, 0.06], inside);
     // Eyebrows: a band from the inner brow to the outer, streaked.
     for (let i = 0; i < 2; i++) {
-      const a = browIn[i] ?? nose;
-      const b = browOut[i] ?? nose;
-      const ab: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const L2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2] || 1;
-      const t = clamp(((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1] + (p[2] - a[2]) * ab[2]) / L2);
-      const q: Vec3 = [
-        a[0] + ab[0] * t,
-        a[1] + ab[1] * t,
-        // (Below the landmarks' chord: they mark the ridge's top, the hair grows on its edge
-        // over the orbit; the tail drops toward the temple.)
-        a[2] + ab[2] * t - 0.007 * s - 0.003 * s * t,
-      ];
+      const line = browsAt[i] ?? [];
+      const { t, q } = alongLevel(line, p[1]);
       const w = (0.0068 - 0.003 * t) * s * (1 + 0.5 * age);
       // (Distance across the face only: the chord between the two landmarks runs up to a
       // centimetre under the brow's curve, so a 3D distance left the brow's middle bare.)
@@ -174,7 +167,14 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
         clamp((p[0] - q[0] + 0.014 * s) / (0.004 * s)) *
         clamp((p[2] - lidTop) / (0.003 * s));
       const hair = 0.8 + 0.2 * streak([p[0] * 0.3, p[1] * 3, p[2] * 0.3]);
-      c = mix(c, o.brows, clamp(band * hair * 1.8));
+      // (Under the hairs a breath of shade, with no edge: filled in, it made them a sticker. From
+      // afar the brow without its thin tail: a vertex every 15 mm, its end was a blot of its own.)
+      c = mix(
+        c,
+        o.brows,
+        clamp(band * hair * 1.8) *
+          (far ? clamp((TAIL - t) * 8) : 0.4 * clamp(4 * t) * clamp(4 - 4 * t)),
+      );
       // The lash line: the upper lid's margin, dark from corner to corner.
       const lid = lidLine[i];
       if (lid) {
@@ -194,7 +194,7 @@ export function paintSkin(m: QuadMesh, head: FaceHead, o: PaintOptions): (v: num
     );
     c = mix(c, mix(T.cool, T.cavity, 0.45), under * (0.12 + 0.5 * age));
     if (age > 0.2) {
-      const brow = browIn[0] ?? nose;
+      const brow = at(LEFT.brow);
       for (const k of [0.3, 0.52, 0.74]) {
         const z = brow[2] + (fh[2] - brow[2]) * k + dmath.sin(p[1] * 60) * 0.0012 * s;
         const line =

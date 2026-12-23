@@ -5,7 +5,7 @@
 
 | Live 3D | Beauty render | Contact sheet |
 |---|---|---|
-| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.5k / 13.3k / 3.29k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
+| [**▶ goblin_head** in 3D](https://developerz-ai.github.io/ts23d/goblin_head/)<br>57.8k / 13.3k / 3.28k triangles | [![goblin_head beauty render](out/goblin_head/hero.png)](out/goblin_head/hero.png) | [![goblin_head contact sheet](out/goblin_head/sheet.png)](out/goblin_head/sheet.png) |
 <!-- /t3d:preview -->
 
 ## Identity
@@ -13,7 +13,7 @@ A sly, scrawny goblin tinker: **huge notched leaf ears** held out sideways, a **
 a **wide grin of small pointed teeth**, **big amber eyes under heavy drooping lids**, a **worried
 creased brow**, **warts**, **pale wisps of hair** off a big dome; a **skinny but muscled neck**
 (sternocleidomastoids, windpipe) on **bony
-shoulders** in a **linen shirt**, an open **leather vest**, a **hood worn down** and a **knotted red
+shoulders** in a **linen shirt**, an open **leather vest** and a **knotted red
 scarf** — cut as a collectible bust on a turned plinth.
 
 ## Proportions: the measured human (docs/research/head-analysis.md) with declared exaggerations
@@ -57,20 +57,23 @@ dye that is paler on a ridge or a rubbed edge, darker in a valley and dusty on w
 ends as a sculptor's does: the clothes run in to the socle, with no sawn-off arm. The skin stops a
 finger under the neckline (`shows`). The folds and hems are declared as creases from the same lines
 (`../_lib/bust/drape/creases.ts`). Checks: `../_lib/bust/drape/outfits.test.ts` (no bare body
-under the clothes, no cut face), `sewing.test.ts` (folds that fall, real thread, far colours).
+under the clothes, no cut face, folds that fall, real thread, far colours) and
+`../_lib/bust/drape/worn-checks.ts` (skin and clothes as built: no skin through the cloth, a neck in the collar).
 
 | Piece | Strip (../_lib/bust/cloth-strips.ts) | What it carries |
 |---|---|---|
 | shirt | `bust_linen` | grey sacking, seen on the chest and through the vest's armholes |
-| vest | `bust_hide` | hide in two halves, ragged neck, raw edges whipped over with twine (LOD0), laced across the chest through horn toggles |
+| vest | `bust_hide` | hide in three panels (left front, right front and back, the armholes open between them), ragged neck, raw edges whipped over with twine (LOD0), laced across the chest through horn toggles |
 | scarf | `bust_wool` | red wool wound twice round the neck, a knot left of centre, two hanging tails |
 
 ## LODs and budget
-| LOD | Triangles | What changes |
-|---|---|---|
-| 0 | 57.5k (budget 58k) | head 6 mm, finer round the eyes, ears and mouth (29.1k), clothes 18.7k, hair cards 1.0k |
-| 1 | 13.4k (14.5k) | head 11.6 mm with a finer box over the face (4.6k), clothes 5.2k, a few hair cards |
-| 2 | 3.3k (3.3k) | head 19 mm; the ears as tapered blades that cell can hold (`farEars`); clothes 1.1k on coarse grids, no lacing; the crown wisps and ear tufts as a few wide cards |
+Triangle counts: the preview above. Budgets: `goblin_head.ts`. Head cells: `cells` in `build.ts`.
+
+| LOD | What changes |
+|---|---|
+| 0 | the full head, finer round the eyes, ears and mouth; strand cards for the wisps; whipped edges |
+| 1 | a coarser head with a finer box over the face; the lacing and toggles stay, the whipping goes; a few hair cards |
+| 2 | the ears as tapered blades its cell can hold (`farEars`); clothes on coarse grids, no lacing; the crown wisps and ear tufts as a few wide cards |
 
 ## Palette (sRGB)
 | Role | Hex |
@@ -88,6 +91,6 @@ base mesh's and stays straight (the stoop is carried by the raised shoulders and
 mouth's grin is the base's parted lips widened ×1.6, not a re-sculpted smile.
 
 ## Triangle budget (As of 2026-12-22)
-About 57.5k / 13.3k / 3.3k (budget 58k / 14.5k / 3.3k) against the bust band of 60k / 12k / 1.5k: LOD0 fits. The head is meshed at a 6 mm cell, finer only round the eyes, ears and mouth.
+Against the bust band of 60k / 12k / 1.5k LOD0 fits, LOD1 and LOD2 do not (the preview has the counts). The head is finer only round the eyes, ears and mouth.
 
-Budget why: LOD1 carries a shirt, a two-piece vest, a twice-wound scarf and the long ears; LOD2 builds the ears as notched leaves on the near ears' own outline (`../_lib/bust/far-ear.ts`: a 2 cm cell sculpts a spike there), for they name the race; its mouth, lips and brows are cut into the far mesh in flat colour (`../_lib/bust/far-ink.ts`).
+Budget why: LOD1 carries a shirt, a vest of three panels, a twice-wound scarf and the long ears; LOD2 builds the ears as notched leaves on the near ears' own outline (`../_lib/bust/far-ear.ts`: a 2 cm cell sculpts a spike there), for they name the race; its mouth, lips and brows are cut into the far mesh in flat colour (`../_lib/bust/far-ink.ts`).

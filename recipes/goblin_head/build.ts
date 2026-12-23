@@ -35,6 +35,7 @@ export const GOBLIN_BUST: BustRecipe = {
     flush: hex('#b07a48'),
     socket: hex('#56622f'),
     brows: hex('#747650'),
+    ridge: true,
     forehead: hex('#a0a854'),
     lashes: hex('#3a3a20'),
   },
@@ -73,12 +74,12 @@ export const GOBLIN_BUST: BustRecipe = {
 
 export function buildGoblin(ctx: BuildContext): void {
   const lod = ctx.lod;
-  const { skin } = buildDraped(ctx, GOBLIN_BUST, {
+  buildDraped(ctx, GOBLIN_BUST, {
     outfit: GOBLIN_OUTFIT,
     body: bodyEdits,
     farEars: () => farEars(SK, GRAFT, C.skin, mix(C.skin, C.cavity, 0.35)),
   });
-  browPart(ctx, GOBLIN_BUST, SK, skin, C.hairRoot, { thick: 0.0042, long: 0.013, count: 90 });
+  browPart(ctx, GOBLIN_BUST, SK, C.hairRoot, { thick: 0.005, long: 0.012, count: 190 });
   // Far LOD: the crown wisps and ear tufts stay as a handful of wide cards.
   cardHair(ctx, goblinCardHair(GOBLIN_BUST, lod), 'hair', {
     far: (style) => ({

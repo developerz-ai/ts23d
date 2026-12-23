@@ -49,8 +49,9 @@ const WOOD: readonly [WoodDetail, WoodDetail, WoodDetail] = [
     longest: 1.2,
     sides: (r) => (r > 0.12 ? 8 : r > 0.05 ? 5 : 3),
   },
-  { thinnest: 0.045, bend: 0.12, longest: 2.4, sides: (r) => (r > 0.12 ? 6 : 3) },
-  { thinnest: 0.12, bend: 1.05, longest: 9, sides: () => 3 },
+  { thinnest: 0.045, bend: 0.12, longest: 1.2, longFrom: 0.045, sides: (r) => (r > 0.12 ? 6 : 3) },
+  // The leader with the sides of its bole, so that the two meet ring to ring.
+  { thinnest: 0.12, bend: 0.6, longest: 9, sides: (r) => (r > 0.3 ? 6 : 3), openRoots: true },
 ];
 
 /** Needle litter: rust-brown, thinning to dry heath at the rim. */
@@ -73,11 +74,14 @@ const FLARE_TOP = 3;
 /** Rings between which the grey plates of the old bark give way to the orange flakes. */
 const PLATES = 8;
 
+/** Sides of the bole per LOD. */
+const SIDES = [16, 10, 6] as const;
+
 /** Roots and bole. The grey bark is its own thicker skin, ending in torn tongues over the orange. */
 function bole(plan: Plan, lod: Lod, noise: (p: Vec3) => number): [Mesh, Mesh] {
   const run = (plan.tree.limbs()[0] ?? []).slice(0, plan.fork + 1);
   const at = run.map((id) => plan.tree.nodes[id] ?? { p: [0, 0, 0] as Vec3, r: 0 });
-  const sides = [16, 10, 6][lod] ?? 6;
+  const sides = SIDES[lod];
   const swell = (angle: number, ring: number): number => {
     const f = (FLARE[ring] ?? 1) - 1;
     return 1 + f * (0.7 + 0.5 * dmath.cos(4 * angle + 0.6) * (0.6 + 0.4 * dmath.cos(angle)));
@@ -256,6 +260,7 @@ export const pine = defineAsset({
       limbWood(tree, fork, WOOD[lod], {
         ...(lod === 2 ? farBark('bark_pine', limbs) : { strip: 'bark_pine', color: limbs }),
         origin: pivot,
+        bole: SIDES[lod],
       }),
       { parent: 'crown' },
     );

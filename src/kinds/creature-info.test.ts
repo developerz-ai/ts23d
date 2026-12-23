@@ -5,13 +5,14 @@
 import { describe, expect, it } from 'bun:test';
 import { compile, createRng, dmath, type Mesh, place, Ts23dError } from '../core/index.ts';
 import { type CreatureInfo, type CreatureOptions, defineCreature } from './creature.ts';
+import { checkCreature } from './creature-check.ts';
 import { v3 } from './creature-curve.ts';
 import { earMesh } from './creature-ears.ts';
 import { headLayout } from './creature-head.ts';
 import { creatureHeadFur } from './creature-head-fur.ts';
 import { earFrame } from './creature-head-parts.ts';
 import { bonesOf } from './creature-skeleton.ts';
-import { type CreatureSpec, checkCreature } from './creature-spec.ts';
+import type { CreatureSpec } from './creature-spec.ts';
 
 const WOLF: CreatureSpec = {
   skeleton: 'quadruped',

@@ -30,12 +30,21 @@ export interface Tailor {
 }
 
 export interface Outfit {
-  /** How far down the form bare skin can be seen, by angle: below it the skin is not built. */
+  /** How far down the form bare skin can be seen, by signed angle (−π … π): below it the skin is
+   *  not built. */
   readonly shows: (a: number) => number;
   readonly pieces: (t: Tailor) => Piece[];
   /** How much narrower each side the body is built, for what it wears on the shoulders, metres. */
   readonly inset?: number;
 }
+
+/** Skin left under an outfit's edge, metres. */
+export const UNDER = 0.012;
+
+/** Metres down the form from `t` to where the skin is cut off under the outfit. `a` is signed (0 the
+ *  front, −π … π), as `Form.locate` gives it: an outfit reads its slit and its points by it. */
+export const toSkinEdge = (o: Pick<Outfit, 'shows'>, form: Form, a: number, t: number): number =>
+  (o.shows(a) - t) * form.length(a) + UNDER;
 
 /** The pieces as one mesh, each on its own strip. */
 export function sewn(pieces: readonly Piece[]): Mesh {

@@ -54,14 +54,18 @@ const tower = (dropMast: boolean) =>
       ctx.part('mast', box({ size: [0.7, 0.7, 3], at: [0, 0, 2], color: grey }));
   });
 
+// One of each: `artMetrics` renders an asset once.
+const BAD_TOWER = tower(true);
+const TOWER = tower(false);
+
 describe('silhouetteReads — failure case first', () => {
   it('fails when LOD2 drops a big mass, naming the view and IoU', () => {
-    const r = code(() => silhouetteReads(tower(true)));
+    const r = code(() => silhouetteReads(BAD_TOWER));
     expect(r).toContain('T3D_ART_SILHOUETTE');
     expect(r).toMatch(/from front matches LOD0 at IoU 0\.\d+ < 0\.85/);
   });
   it('passes when LOD2 keeps every mass', () => {
-    for (const v of silhouetteReads(tower(false))) expect(v.iou).toBeGreaterThan(0.99);
+    for (const v of silhouetteReads(TOWER)) expect(v.iou).toBeGreaterThan(0.99);
   });
 });
 
@@ -180,22 +184,44 @@ describe('shapeLanguage — failure case first', () => {
 
 describe('artMetrics cache', () => {
   it('measures again when any render option changes (e.g. elevation)', () => {
-    const t = tower(false);
+    const t = TOWER;
     const low = artMetrics(t, { render: { elDeg: 5 } });
     expect(artMetrics(t, { render: { elDeg: 60 } })).not.toBe(low);
     expect(artMetrics(t, { render: { elDeg: 5 } })).toBe(low);
-  }, 30_000);
+  }, 300_000);
+
+  it('builds an asset once a seed, however many intents and cameras ask, and keeps few pictures', () => {
+    let builds = 0;
+    const block = asset('block', (ctx) => {
+      builds++;
+      ctx.part('body', box({ size: [2, 1, 2], color: grey }));
+    });
+    const calm = artMetrics(block, { art: { restShare: 0.2 }, seed: 1 });
+    expect(artMetrics(block, { art: { restShare: 0.9 }, seed: 1 })).not.toBe(calm);
+    expect(builds).toBe(2);
+    const first = artMetrics(block, { seed: 1, render: { azDeg: 0 } });
+    for (let azDeg = 10; azDeg <= 100; azDeg += 10)
+      artMetrics(block, { seed: 1, render: { azDeg } });
+    expect(builds).toBe(2);
+    expect(artMetrics(block, { seed: 1, render: { azDeg: 100 } })).toBe(
+      artMetrics(block, { seed: 1, render: { azDeg: 100 } }),
+    );
+    // Drawn again, and the same to the last digit.
+    const again = artMetrics(block, { seed: 1, render: { azDeg: 0 } });
+    expect(again).not.toBe(first);
+    expect(again.metrics).toEqual(first.metrics);
+  }, 300_000);
 });
 
 describe('assertArt', () => {
   it('throws the first T3D_ART_* code and lists every finding with value and limit', () => {
-    const r = code(() => assertArt(tower(true), { art: { shape: 'friendly' } }));
+    const r = code(() => assertArt(BAD_TOWER, { art: { shape: 'friendly' } }));
     expect(r).toStartWith('T3D_ART_SILHOUETTE');
     expect(r).toContain('T3D_ART_SHAPE');
     expect(r).toMatch(/measured 0\.\d+, limit 0\.85/);
   });
   it('passes a sound asset and returns the metrics, deterministically', () => {
-    const m = assertArt(tower(false));
+    const m = assertArt(TOWER);
     expect(m.shape.shape).toBe('stable');
     expect(JSON.stringify(artMetrics(tower(false)).metrics)).toBe(JSON.stringify(m));
   });

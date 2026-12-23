@@ -83,7 +83,7 @@ export function footEdits(b: Bones, l: Limb, lod: number, hoof: Vec3): SculptEdi
         { blend: sz * 0.5 },
       ),
     );
-  if (l.hoof === 'cloven')
+  if (l.hoof === 'cloven' && lod === 0)
     // Two hoofed digits splayed a little, the cleft between them open at the front; the
     // dewclaws as small horn knobs behind the fetlock.
     return [
@@ -117,8 +117,9 @@ export function footEdits(b: Bones, l: Limb, lod: number, hoof: Vec3): SculptEdi
         }),
       ),
     ];
-  if (l.hoof === 'single')
-    // Hoof: a keratin cone on the ground, the coronet blending into the pastern.
+  if (l.hoof)
+    // Hoof: a keratin cone on the ground, the coronet blending into the pastern. (A cloven one too
+    // past LOD0: its cleft is a third of a cell there, and the digits came and went with the grid.)
     return [
       {
         shape: 'cone',
@@ -211,6 +212,12 @@ export function clawRoot(
   for (let s = 0.05; s <= 1 && !inside(base); s += 0.05) base = v3.lerp(t, k, s);
   return { base, radius, sunk: v3.len(v3.sub(base, t)) };
 }
+
+/** Whether a paw's toes are thick enough for `cell` to mesh them, so that claws have something to grow
+ *  from. (A sole's are the recipe's to hold: brown_bear lays cores into them.) */
+export const holdsClaws = (b: Bones, cell: number): boolean =>
+  b.stance === 'plantigrade' ||
+  b.legs.every((l) => l.footSize[2] * (b.skeleton === 'bird' ? 0.55 : 0.45) >= 0.9 * cell);
 
 /** Claws (paws, dewclaws included) or talons (bird), both sides; none for hooves or LOD2. */
 export function clawMesh(

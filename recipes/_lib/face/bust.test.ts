@@ -4,10 +4,19 @@
 // strips at an even texel density at every LOD (D550).
 
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { compile, defineAsset, type Lod, type Mesh, stripRect } from '@developerz.ai/ts23d';
+import {
+  defineAsset,
+  type Lod,
+  type Mesh,
+  MeshBuilder,
+  stripRect,
+  type Vec3,
+} from '@developerz.ai/ts23d';
 import { CHARACTERS } from '../../face_demo/characters.ts';
+import { builtUntil } from '../bust/built-until.ts';
 import { WOOL } from '../bust/cloth-strips.ts';
 import { buildFaceBust, type FaceBust, PLINTH_TOP } from './bust.ts';
+import { bared } from './bust-skin.ts';
 import {
   onFineStrip,
   SKIN_CLEAR,
@@ -23,19 +32,22 @@ import {
 } from './skin-strip.ts';
 import { directionJumps, texelSpread } from './texel-spread.ts';
 
+/** The bust `b`'s parts at `lod`, as its build emits them. */
+function partsOf(b: FaceBust, name: string, lod: Lod, names: readonly string[]): Mesh[] {
+  const asset = defineAsset({
+    name,
+    kind: 'character',
+    budget: { triangles: [80000, 16500, 4400] },
+    finishes: { cornea: { clearcoat: 1 }, skin: skinFinish('#8c7b72') },
+    build: (ctx) => buildFaceBust(ctx, b),
+  });
+  const got = builtUntil(asset, lod, names);
+  return names.flatMap((n) => got.get(n) ?? []);
+}
+
 /** The bust `b`'s part (its skin) at `lod`. */
 function skinOf(b: FaceBust, name: string, lod: Lod, part = 'skin'): Mesh {
-  const asset = compile(
-    defineAsset({
-      name,
-      kind: 'character',
-      budget: { triangles: [80000, 16500, 4400] },
-      finishes: { cornea: { clearcoat: 1 }, skin: skinFinish('#8c7b72') },
-      build: (ctx) => buildFaceBust(ctx, b),
-    }),
-    { lod },
-  );
-  const mesh = asset.parts.find((p) => p.name === part)?.mesh;
+  const [mesh] = partsOf(b, name, lod, [part]);
   if (!mesh) throw new Error(`no part ${part}`);
   return mesh;
 }
@@ -111,21 +123,61 @@ describe('face bust skin texels', () => {
   });
 });
 
+describe('face bust skin under the clothes', () => {
+  it('fails on a hole in a slit: a triangle it runs through is kept, though all its corners are covered', () => {
+    // A flat chest seen from the front, y across and z up; the neckline is a V 2 cm wide and 8 deep.
+    const flat = {
+      locate: (p: Vec3) => ({ a: p[1], t: -p[2], out: p[0] }),
+      length: () => 1,
+    };
+    const slit = { shows: (y: number) => 0.08 * Math.max(0, 1 - Math.abs(y) / 0.01) - 0.03 };
+    const b = new MeshBuilder();
+    const tri = (...pts: [number, number][]): void => {
+      const [i = 0, j = 0, k = 0] = pts.map(([y, z]) =>
+        b.vertex({ p: [0, y, z], n: [1, 0, 0], uv: [0, 0], color: [1, 1, 1] }),
+      );
+      b.tri(i, j, k);
+    };
+    tri([-0.02, 0.01], [0.02, 0.01], [0, -0.09]); // across the V
+    tri([-0.09, 0.01], [-0.05, 0.01], [-0.07, -0.09]); // beside it, under the cloth
+    const kept = bared(b.build(), flat, slit);
+    expect(kept.indices.length / 3).toBe(1);
+    expect(Math.max(...kept.positions)).toBeCloseTo(0.02, 6);
+    // Off the middle and narrower, it runs past any few points looked at.
+    const cut = (at: number, wide: number) => ({
+      shows: (y: number) => 0.08 * Math.max(0, 1 - Math.abs(y - at) / (wide / 2)) - 0.03,
+    });
+    for (const [at, wide] of [
+      [0.012, 0.01],
+      [0.014, 0.008],
+      [-0.017, 0.004],
+    ] as const)
+      expect([at, bared(b.build(), flat, cut(at, wide)).indices.length / 3]).toEqual([at, 1]);
+  });
+});
+
 describe('face bust socle', () => {
   it('fails on a chest hung off the front of its socle: the cap carries the foot of the clothes', () => {
-    /** x-range of a part's vertices between two heights. */
-    const span = (m: Mesh, lo: number, hi: number): [number, number] => {
+    /** x- or y-range of a part's vertices between two heights. */
+    const span = (m: Mesh, k: 0 | 1, lo: number, hi: number): [number, number] => {
       const x: number[] = [];
       for (let i = 0; i < m.positions.length; i += 3) {
         const z = m.positions[i + 2] ?? 0;
-        if (z > lo && z < hi) x.push(m.positions[i] ?? 0);
+        if (z > lo && z < hi) x.push(m.positions[i + k] ?? 0);
       }
       return [Math.min(...x), Math.max(...x)];
     };
     for (const [name, b] of Object.entries(CHARACTERS)) {
-      const cap = span(skinOf(b, `socle_${name}`, 2, 'plinth'), PLINTH_TOP - 0.001, 1);
-      const foot = span(skinOf(b, `foot_${name}`, 2, 'clothes'), 0, PLINTH_TOP + 0.004);
-      expect([name, foot[0] > cap[0], foot[1] < cap[1]]).toEqual([name, true, true]);
+      const [plinth, clothes] = partsOf(b, `socle_${name}`, 2, ['plinth', 'clothes']);
+      if (!plinth || !clothes) throw new Error(`${name} has no socle or no clothes`);
+      for (const k of [0, 1] as const) {
+        const cap = span(plinth, k, PLINTH_TOP - 0.001, 1);
+        const foot = span(clothes, k, 0, PLINTH_TOP + 0.004);
+        // (Clothes that float above the cap have no foot, and a span of nothing fits anywhere.)
+        const wide = [foot[1] - foot[0] > 0.05, cap[1] - cap[0] > 0.05];
+        expect([name, k, ...wide]).toEqual([name, k, true, true]);
+        expect([name, k, foot[0] > cap[0], foot[1] < cap[1]]).toEqual([name, k, true, true]);
+      }
     }
   }, 600_000);
 });

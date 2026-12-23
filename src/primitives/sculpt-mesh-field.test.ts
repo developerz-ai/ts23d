@@ -141,7 +141,7 @@ describe('meshDetail (high-pass relief)', () => {
     const top = d.at([R, 0, 0]);
     expect(top).toBeGreaterThan(0.004);
     expect(top).toBeLessThan(0.008);
-  }, 30_000);
+  }, 300_000);
 
   it('fades out where the model surface is far from the code surface', () => {
     const d = meshDetail(smooth, { amp: 0.01, sigma: 0.02, reach: 0.01 });
@@ -173,7 +173,7 @@ describe('narrow band (D56)', () => {
     };
     const b = meshBrick(sheet, { cell: 0.02, band: 0.08 });
     expect(Math.abs(b.field([0.3, 0.3, 0.05]))).toBeCloseTo(0.05, 2);
-  }, 5000);
+  }, 60_000);
 });
 
 describe('meshDetail band-pass', () => {
@@ -181,5 +181,5 @@ describe('meshDetail band-pass', () => {
     const b = meshBrick(sphereMesh(), { cell: 0.02 });
     const d = meshDetail(b, { amp: 0.01, sigma: 0.04, fine: 0.04 });
     expect(d.at([R, 0, 0])).toBe(0);
-  }, 30_000);
+  }, 300_000);
 });

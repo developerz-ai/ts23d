@@ -1,5 +1,5 @@
 // The Scots pine's far needles: bushy clumps a third of a pad across, painted end to end along U, alpha
-// cut, a dozen of them standing about in every pad. The sheet's needle cell is hair-thin strokes: an
+// cut, eight of them standing about in every pad. The sheet's needle cell is hair-thin strokes: an
 // engine's box mips average those under the alpha cut, and the crown lost half its needles at the
 // distances LOD2 is made for. Here every tuft is a star whose rays taper from touching at its heart to
 // nothing at their tips, so its average crosses the cut half-way out: it keeps its area at every mip.

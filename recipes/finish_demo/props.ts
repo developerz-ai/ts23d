@@ -4,7 +4,6 @@
 // recessed head inside the chime, four iron hoops, a bung). Origin of each = base centre.
 
 import {
-  beam,
   box,
   cylinder,
   dmath,
@@ -20,14 +19,21 @@ import {
 } from '@developerz.ai/ts23d';
 import { STRIP_INSET } from '../_lib/terrain/strip-inset.ts';
 import { staved } from '../_lib/wood/long-boards.ts';
+import {
+  BATTEN,
+  braces,
+  farCrate,
+  only,
+  PLANK,
+  PROUD,
+  type Size,
+  STENCIL,
+  WIDE,
+} from './crate-far.ts';
 
-const PLANK = hex('#a8783f');
-const BATTEN = hex('#7d5a34');
 const CORE = hex('#2e2216');
 const NAIL = hex('#55534f');
-const BATTEN_FAR = hex('#4e3820');
 const MUD = hex('#4a3d2f');
-const STENCIL = hex('#2a2622');
 // Seasoned cask oak: greyer and less saturated than fresh-sawn timber.
 const OAK = hex('#a49d93');
 /** The same oak on the staves' own strip, which is near white. */
@@ -37,59 +43,15 @@ const HOOP = hex('#c9c3bb');
 const BUNG = hex('#6b4a2c');
 
 type Lod = 0 | 1 | 2;
-type Face = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
-const FACES: readonly Face[] = ['front', 'back', 'left', 'right', 'top', 'bottom'];
-/** A decal or a far quad keeps one face: 2 triangles. */
-export const only = (face: Face): Face[] => FACES.filter((f) => f !== face);
 
-/** Crate X × Y × Z: inner core, plank faces, edge battens, lid boards; braces LOD0/1, nails LOD0. */
-export function crateMesh(lod: Lod, [X, Y, Z]: readonly [number, number, number]): Mesh {
-  const w = 0.06; // batten width
-  const bt = 0.02; // batten thickness, proud of the planks
+/** Crate X × Y × Z: inner core, plank faces, edge battens, lid boards and braces; nails LOD0. LOD2 is
+ * crate-far.ts. */
+export function crateMesh(lod: Lod, size: Size): Mesh {
+  if (lod === 2) return farCrate(size);
+  const [X, Y, Z] = size;
+  const [w, bt] = [WIDE, PROUD];
   const t = 0.02; // plank thickness
   const gap = 0.005; // plank seam
-  if (lod === 2) {
-    // A box of the plank faces, the four corner battens (their faces inside the box left out) and
-    // the top and bottom battens as quads, all a deep shade so the frame reads at distance.
-    const out: Mesh[] = [
-      box({
-        size: [X - 2 * bt, Y - 2 * bt, Z - bt],
-        color: PLANK,
-        strip: 'wood',
-        omit: ['bottom'],
-      }),
-    ];
-    for (const sx of [-1, 1])
-      for (const sy of [-1, 1])
-        out.push(
-          box({
-            size: [w, w, Z],
-            at: [(sx * (X - w)) / 2, (sy * (Y - w)) / 2, 0],
-            color: BATTEN_FAR,
-            strip: 'wood',
-            omit: ['bottom', sx > 0 ? 'back' : 'front', sy > 0 ? 'right' : 'left'],
-          }),
-        );
-    for (const z of [0, Z - bt - w])
-      for (const s of [-1, 1])
-        out.push(
-          box({
-            size: [0.002, Y - 2 * w, w],
-            at: [s * (X / 2 - bt + 0.001), 0, z],
-            color: BATTEN_FAR,
-            strip: 'wood',
-            omit: only(s > 0 ? 'front' : 'back'),
-          }),
-          box({
-            size: [X - 2 * w, 0.002, w],
-            at: [0, s * (Y / 2 - bt + 0.001), z],
-            color: BATTEN_FAR,
-            strip: 'wood',
-            omit: only(s > 0 ? 'left' : 'right'),
-          }),
-        );
-    return merge(out);
-  }
   const bev = lod === 0 ? 0.004 : 0;
   const out: Mesh[] = [
     box({
@@ -164,28 +126,7 @@ export function crateMesh(lod: Lod, [X, Y, Z]: readonly [number, number, number]
     out.push(bat([X - 2 * w, w, bt], [0, s * (Y / 2 - bt - w / 2), Z - bt]));
   }
   // Diagonal braces on the two long faces (±Y) and the two ends (±X).
-  for (const s of [-1, 1]) {
-    out.push(
-      beam({
-        from: [-(X / 2 - w), s * (Y / 2 - bt / 2), w],
-        to: [X / 2 - w, s * (Y / 2 - bt / 2), Z - w],
-        width: w * 0.8,
-        height: bt,
-        up: [0, s, 0],
-        color: BATTEN,
-        strip: 'wood',
-      }),
-      beam({
-        from: [s * (X / 2 - bt / 2), -(Y / 2 - w), w],
-        to: [s * (X / 2 - bt / 2), Y / 2 - w, Z - w],
-        width: w * 0.8,
-        height: bt,
-        up: [s, 0, 0],
-        color: BATTEN,
-        strip: 'wood',
-      }),
-    );
-  }
+  out.push(...braces(size).map((b) => b.mesh));
   // Mud and damp splashed up the bottom batten and boards of every face, 1 mm proud, fading out
   // toward its top edge (its upper corners half-way back to the plank colour).
   const splash = (m: Mesh): Mesh => {
@@ -365,8 +306,18 @@ export function caskMesh(lod: Lod, h: number, r: number, rb: number, rng: Rng): 
         }),
       );
     }
-  if (lod < 2) {
-    // The bung: an oak plug in the bilge stave, facing the viewer (−Y).
+  // The bung: an oak plug in the bilge stave, facing the viewer (−Y); far, its round end is a quad.
+  if (lod === 2)
+    out.push(
+      box({
+        size: [0.044, 0.002, 0.044],
+        at: [0, -(rSide(h / 2) + 0.002), h / 2 - 0.022],
+        color: BUNG,
+        strip: 'oak',
+        omit: only('right'),
+      }),
+    );
+  else
     out.push(
       cylinder({
         radius: 0.024,
@@ -378,7 +329,6 @@ export function caskMesh(lod: Lod, h: number, r: number, rb: number, rng: Rng): 
         axis: 'y',
       }),
     );
-  }
   return merge(out);
 }
 

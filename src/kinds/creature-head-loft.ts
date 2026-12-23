@@ -109,11 +109,12 @@ export function headLoft(
   for (const s of stations) {
     lo[0] = Math.min(lo[0], s.x);
     hi[0] = Math.max(hi[0], s.x);
-    // A Hermite overshoots its stations a little; the wider lower half leans out by the taper.
+    // A Hermite overshoots its stations a little; the wider half, whichever it is, leans out by the
+    // taper. (Too narrow a box planes the sides flat: the sculpt clamps the field to it.)
     const pad = 0.08 * (s.top - s.bottom);
     lo[2] = Math.min(lo[2], s.bottom - pad);
     hi[2] = Math.max(hi[2], s.top + pad);
-    hi[1] = Math.max(hi[1], s.half * (1.08 + s.taper));
+    hi[1] = Math.max(hi[1], s.half * (1.08 + Math.abs(s.taper)));
   }
   lo[1] = -hi[1];
   const bounds: [Vec3, Vec3] = [lo, hi];

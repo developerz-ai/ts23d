@@ -931,15 +931,15 @@ export const station_halt = defineAsset({
       const ck: Mesh[] = [
         box({ size: [0.6, 0.1, 0.6], at: [B_X1 + 0.9, 1.2, 3.0], color: chocolate }),
         cell({
-          origin: [B_X1 + 0.6, 1.2 + 0.051, 3.0],
-          u: [0.6, 0, 0],
+          origin: [B_X1 + 1.2, 1.2 + 0.051, 3.0],
+          u: [-0.6, 0, 0],
           v: [0, 0, 0.6],
           color: white,
           cell: 'clock',
         }),
         cell({
-          origin: [B_X1 + 1.2, 1.2 - 0.051, 3.0],
-          u: [-0.6, 0, 0],
+          origin: [B_X1 + 0.6, 1.2 - 0.051, 3.0],
+          u: [0.6, 0, 0],
           v: [0, 0, 0.6],
           color: white,
           cell: 'clock',

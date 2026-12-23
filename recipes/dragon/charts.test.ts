@@ -14,9 +14,13 @@ import {
 } from '@developerz.ai/ts23d';
 import { v3 } from '../_lib/creature/curve.ts';
 import { bodyMesh } from './body.ts';
-import { HALVES, HIDE, RANK, scaleAt, WIDTH } from './hide.ts';
+import { HALVES, HIDE, RANK, SCUTES, scaleAt, WIDTH } from './hide.ts';
+import { tailMesh } from './tail.ts';
+import { wingMeshes } from './wings.ts';
 
 const SLOW = 180_000;
+/** Height of the two strips, metres. */
+const HIGH: Readonly<Record<string, number>> = { [HIDE]: 0.24, [SCUTES]: 0.3 };
 
 interface Corner {
   readonly p: Vec3;
@@ -67,23 +71,52 @@ function onHide(m: Mesh): { tris: [Corner, Corner, Corner][]; share: number } {
   return { tris, share: on / all };
 }
 
-/** Of the edges two hide triangles share, the part where both draw the same place on a scale. */
+/** Of the edges two hide triangles share, the part where both draw the same place on a scale all along
+ *  it: a middle alone agrees between two triangles that run opposite ways. */
 function unbroken(tris: readonly (readonly Corner[])[]): number {
-  const edges = new Map<string, OnEdge[]>();
-  type OnEdge = readonly [number, number];
+  const edges = new Map<string, number[][]>();
   const key = (p: Vec3): string => p.map((v) => Math.round(v * 1e5)).join();
   for (const t of tris)
     for (let k = 0; k < 3; k++) {
-      const [a, b] = [t[k] as Corner, t[(k + 1) % 3] as Corner];
-      const mid = scaleAt((a.x + b.x) / 2, (a.y + b.y) / 2);
-      const id = [key(a.p), key(b.p)].sort().join('|');
-      edges.set(id, [...(edges.get(id) ?? []), [mid.t, mid.edge]]);
+      // Both triangles walk the edge from the same end.
+      const ends = [t[k] as Corner, t[(k + 1) % 3] as Corner];
+      const [a, b] = ends.sort((p, q) => (key(p.p) < key(q.p) ? -1 : 1)) as [Corner, Corner];
+      const drawn = [0.2, 0.5, 0.8].flatMap((f) => {
+        const on = scaleAt(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+        return [on.t, on.edge];
+      });
+      const id = `${key(a.p)}|${key(b.p)}`;
+      edges.set(id, [...(edges.get(id) ?? []), drawn]);
     }
-  const shared = [...edges.values()].filter((e) => e.length === 2) as [OnEdge, OnEdge][];
-  const same = shared.filter(
-    ([a, b]) => Math.abs(a[0] - b[0]) < 0.02 && Math.abs(a[1] - b[1]) < 0.02,
+  const shared = [...edges.values()].filter((e) => e.length === 2);
+  const same = shared.filter(([a = [], b = []]) =>
+    a.every((v, i) => Math.abs(v - (b[i] ?? 0)) < 0.02),
   );
   return same.length / shared.length;
+}
+
+/** Of the skin on a strip where `seen` holds, the share whose UVs have no area: nothing to run a pattern
+ *  or a tangent frame along. */
+function collapsed(m: Mesh, strip: StripId, seen: (p: Vec3) => boolean = () => true): number {
+  const r = stripRect(strip);
+  // UV → metres of the strip.
+  const [mu, mv] = [r.metres / (r.u1 - r.u0), (HIGH[strip] ?? 1) / (r.v1 - r.v0)];
+  let [flat, all] = [0, 0];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const i = [0, 1, 2].map((k) => m.indices[t + k] ?? 0);
+    const uv = i.map((v): Vec3 => [m.uvs[v * 2] ?? 0, m.uvs[v * 2 + 1] ?? 0, 0]);
+    if (uv.some((q) => q[1] < r.v0 || q[1] > r.v1)) continue;
+    const at = i.map((v): Vec3 => {
+      const [x = 0, y = 0, z = 0] = m.positions.subarray(v * 3, v * 3 + 3);
+      return [x, y, z];
+    });
+    if (!at.every(seen)) continue;
+    const size = area(at);
+    all += size;
+    // A thousandth of the skin it covers is a line.
+    if (area(uv.map(([u, v]): Vec3 => [u * mu, v * mv, 0])) < size * 1e-3) flat += size;
+  }
+  return all === 0 ? 1 : flat / all;
 }
 
 /** Share of the triangles whose scales are at most 2.5 × longer or wider than they should be. */
@@ -148,6 +181,31 @@ describe('the hide on the body', () => {
         expect(share).toBeGreaterThan(0.65);
         expect(fair(tris)).toBeGreaterThan(lod === 2 ? 0.7 : 0.8);
         expect(unbroken(tris)).toBeGreaterThan(lod === 2 ? 0.75 : 0.9);
+      },
+      SLOW,
+    );
+
+  for (const lod of [0, 1, 2] as const)
+    it(
+      `LOD${lod}: every patch of it has an area on the sheet: past a limb's end it was drawn out to a line`,
+      () => {
+        const [body, tail, arm] = [
+          built(() => bodyMesh(lod).body, lod),
+          built(() => tailMesh(lod), lod),
+          built(() => wingMeshes(lod).arm, lod),
+        ];
+        // (Not the ends another part covers: the neck's in the head, the tail's in its stump.)
+        const [neck, stump] = [(p: Vec3) => p[2] < 2.9, (p: Vec3) => p[0] < -0.1];
+        const lost = {
+          body: collapsed(body, HIDE),
+          belly: collapsed(body, SCUTES, neck),
+          tail: collapsed(tail, HIDE, stump),
+          underTail: collapsed(tail, SCUTES, stump),
+          arm: collapsed(arm, HIDE),
+        };
+        // What is left lies on the outside of bends. It was 8, 100, 31, 100 and 13 % at LOD0.
+        for (const [where, share] of Object.entries(lost))
+          expect([where, share < 0.03 || share]).toEqual([where, true]);
       },
       SLOW,
     );

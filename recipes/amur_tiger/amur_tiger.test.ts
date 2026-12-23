@@ -37,6 +37,7 @@ import { gazeYaw } from './eyes.ts';
 import { EYE } from './face.ts';
 import { farStripes } from './far-stripes.ts';
 import { headMeshes } from './head.ts';
+import { legsLowpoly } from './legs.ts';
 import { foreToes, hindToes } from './paws.ts';
 import { HEAD, REAL } from './skeleton.ts';
 import { farStripeLines } from './stripes.ts';
@@ -98,6 +99,12 @@ describe('the far coat', () => {
       pieces.set(first, [...(pieces.get(first) ?? []), ...ids]);
     }
     expect(pieces.size).toBeGreaterThan(20);
+    for (const side of [1, -1]) {
+      const mine = [...pieces.values()].filter((ids) =>
+        ids.every((i) => (m.positions[i * 3 + 1] ?? 0) * side > 0),
+      );
+      expect(mine.length).toBeGreaterThan(10);
+    }
     for (const ids of pieces.values()) {
       const off = ids.map((i) => {
         const p: Vec3 = [
@@ -113,6 +120,38 @@ describe('the far coat', () => {
       expect(Math.max(...off)).toBeGreaterThan(0.005);
       expect(Math.max(...off)).toBeLessThan(0.015);
     }
+  });
+});
+
+describe('the far legs', () => {
+  it('shade as they lie where they are drawn in under the trunk (they kept a round tube’s normals)', () => {
+    const legs = legsLowpoly((_, c) => c, bodyField(2));
+    const at = (a: Float32Array, i: number): Vec3 => [
+      a[i * 3] ?? 0,
+      a[i * 3 + 1] ?? 0,
+      a[i * 3 + 2] ?? 0,
+    ];
+    const place = (i: number): string =>
+      at(legs.positions, i)
+        .map((c) => Math.round(c * 1e5))
+        .join();
+    const round = new Map<string, Vec3>();
+    for (let t = 0; t < legs.indices.length; t += 3) {
+      const ids = [0, 1, 2].map((k) => legs.indices[t + k] ?? 0);
+      const [a, b, c] = ids.map((i) => at(legs.positions, i)) as [Vec3, Vec3, Vec3];
+      const face = v3.cross(v3.sub(b, a), v3.sub(c, a));
+      for (const i of ids) round.set(place(i), v3.add(round.get(place(i)) ?? [0, 0, 0], face));
+    }
+    // Between the elbow and the tubes' flat ends inside the trunk; up to 21° off as they were.
+    let seen = 0;
+    for (let i = 0; i < legs.positions.length / 3; i++) {
+      const z = legs.positions[i * 3 + 2] ?? 0;
+      if (z < 0.46 || z > 0.6) continue;
+      seen++;
+      const mean = v3.norm(round.get(place(i)) ?? [0, 0, 1]);
+      expect(v3.dot(mean, at(legs.normals, i))).toBeGreaterThan(0.996);
+    }
+    expect(seen).toBeGreaterThan(10);
   });
 });
 

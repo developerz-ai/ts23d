@@ -50,7 +50,7 @@
     },
     "technical": {
       "score": 7,
-      "reason": "QA PASS, 153.7k / 22.6k / 3.06k triangles and 24 / 24 / 18 draws with a stated budget reason; LOD2 is still twice the sports-car band.",
+      "reason": "QA PASS, 155k / 24.6k / 3.2k triangles and 24 / 24 / 18 draws with a stated budget reason; LOD2 is still twice the sports-car band.",
       "fixes": [
         "LOD2 toward 1.5k: merge the static panels into one skin",
         "fewer draws at LOD2: one per steering knuckle is not needed there"
@@ -58,14 +58,14 @@
     }
   },
   "renders": {
-    "hero.png": "79e19f83be1ef6a838256540c8c1573b3072db4354b48385e0710a5f8e50d128",
-    "sheet.png": "6cbc63015deb7c42833a786ce6b3db4f22f826c90688c414b93038ebdadf4512",
-    "raking.png": "aeeb1d264da0f2554bc5d5d117dd9fac3412227b66f0032d6e6f4de763cb7d44",
-    "raking_detail.png": "31e3c25f4f1f598ad0422ee69702c58b97e6d3e41c2c569bc4f99b26506f7dd5",
-    "lods.png": "a35ded8785968cec99f3e8a799242f0a2a3e13b84150759a8e7f7b4e5e3858a7",
-    "silhouette.png": "b466a17c42f7b2e85ad48f2c62ff3d776b1678615fa37ab990d97b7477e9ce41",
-    "value.png": "f1c18459345f290d6f4085437e2da106b452d62428c6d647cce7e7cdf6a9158a",
-    "detail.png": "b194cdd7fc3dc7c8fcc64045bb72ee88530943d88cee4fbeeb2ab131dcd5cc58"
+    "hero.png": "409deaf3292b02c26db825e9281990073f89994791d1ced4e68991ccc6619bcf",
+    "sheet.png": "4151f14940597cc05f27b7d616cb2e4b2fbbb69a3ef75c626367e32379a06d35",
+    "raking.png": "e6ba7fb6ed84100832ce7e8cbbd2a4ec5f98a075ef8970f383c805317985d2bf",
+    "raking_detail.png": "543f8892f82c34673aca85b44f4265b2566ee68540e09597ca4266a8ab61ae46",
+    "lods.png": "181728bc9b142da68f10e5c6c81f2e62ffeb6b891df4be0427ed4f60e90fbf0e",
+    "silhouette.png": "6b942365e98e8ed7b39301df2db1f697536224e38ee99a18372c6465ab88e40a",
+    "value.png": "2488d1be8af8d0ce7270d9fcd83317444e1edb58b8d94c0ef4ea7c60ca7b48dc",
+    "detail.png": "8d0d4b6c7d5b832133cfe283f6d461d98861331323ff9fcc7e7ac5902e0af81f"
   },
   "metrics": {
     "silhouette": [
@@ -85,7 +85,7 @@
     "focal": {
       "peakPart": "windscreen",
       "peak": [
-        436,
+        435,
         98
       ],
       "focalShare": 0,
@@ -93,27 +93,27 @@
       "top": [
         {
           "part": "windscreen",
-          "share": 0.361
+          "share": 0.364
         },
         {
           "part": "windscreen_frame",
-          "share": 0.232
+          "share": 0.233
         },
         {
           "part": "roll_hoops",
-          "share": 0.049
+          "share": 0.05
         }
       ],
       "declared": []
     },
     "rest": {
-      "share": 0.661,
-      "spread": 0.726,
+      "share": 0.664,
+      "spread": 0.721,
       "min": 0.25
     },
     "shape": {
       "acuteShare": 0.061,
-      "straightShare": 0.637,
+      "straightShare": 0.638,
       "taper": 0.303,
       "shape": "stable"
     }

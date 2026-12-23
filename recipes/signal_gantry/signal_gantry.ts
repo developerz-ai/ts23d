@@ -294,15 +294,17 @@ function arm(kind: 'home' | 'distant', lod: Lod): { blade: Mesh; spectacle: Mesh
 }
 
 /** Lacing bars up one face of a far post. */
-const FAR_BAYS = 12;
+const FAR_BAYS = 6;
 
 /**
  * Far lacing: one flat bar per bay, corner to corner, zigzag up each of the four faces (turned
- * half a bay on neighbouring faces), each bar one outward quad. Bare corner angles read as four
- * poles, not as a lattice post.
+ * half a bay on neighbouring faces), each bar one quad with both its sides: through the open post
+ * one sees those of the far faces from behind. Bare corner angles read as four poles, not as a
+ * lattice post.
  */
 function farLacing(y: number, top: number): Mesh {
   const out: Mesh[] = [];
+  /** Width of a bar, square to its run. */
   const bar = 0.07;
   const rise = (top - FOOT_H) / FAR_BAYS;
   const faces = [
@@ -321,13 +323,10 @@ function farLacing(y: number, top: number): Mesh {
       ];
       const lean = (k + flip) % 2 ? half : -half;
       const [z0, z1] = [FOOT_H + k * rise, FOOT_H + (k + 1) * rise];
-      const quad = [
-        at(-lean, z0),
-        at(-lean, z0 + bar * 1.4),
-        at(lean, z1),
-        at(lean, z1 - bar * 1.4),
-      ];
-      out.push(planar({ points: lean > 0 ? quad.reverse() : quad, color: steel, strip: 'iron' }));
+      const cut = (bar * dmath.hypot(2 * half, rise)) / (2 * half);
+      const quad = [at(-lean, z0), at(-lean, z0 + cut), at(lean, z1), at(lean, z1 - cut)];
+      const points = lean > 0 ? quad.reverse() : quad;
+      out.push(planar({ points, color: steel, strip: 'iron', doubleSided: true }));
     }
   return merge(out);
 }

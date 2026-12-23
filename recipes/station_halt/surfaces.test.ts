@@ -23,6 +23,12 @@ import { station_halt } from './station_halt.ts';
 
 const lods = [0, 1, 2] as const;
 
+/** Whether two lists rise and fall together. */
+const sameOrder = (a: readonly number[], b: readonly number[]): boolean =>
+  a.every((x, i) =>
+    a.every((y, j) => Math.abs(x - y) < 1e-6 || x > y === (b[i] ?? 0) > (b[j] ?? 0)),
+  );
+
 describe('station_halt surfaces', () => {
   it('matching materials after grime is what tears a column across the sheet', () => {
     const paint = hex('#4a2d22');
@@ -71,6 +77,30 @@ describe('station_halt surfaces', () => {
       const seen = [...backsSeen(station, 0.03)].filter(([, m2]) => m2 > 0.1);
       expect(seen).toEqual([]);
     });
+
+  it('both dials of the platform clock face away from its case', () => {
+    // Each faced the other: an engine drew a brown box.
+    const m = compile(station_halt, { lod: 0 }).parts.find((p) => p.name === 'clock')?.mesh;
+    if (!m) throw new Error('no clock');
+    const dials = { left: 0, right: 0 };
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const corners = cornersOf(m, t);
+      const [a, b, c] = corners;
+      const off = [a, b, c].map(({ p }) => p[1] - 1.2);
+      if (!off.every((y) => Math.abs(Math.abs(y) - 0.051) < 1e-4)) continue;
+      const out = cross(a.p, b.p, c.p)[1] * (off[0] ?? 0);
+      expect(out).toBeGreaterThan(0);
+      // Read from its own side, U runs to the right and V up: mirrored, the hours would run backwards.
+      const way = Math.sign(off[0] ?? 0);
+      const read = (f: (q: (typeof corners)[number]) => number): number[] => corners.map(f);
+      const [u, right] = [read((q) => q.uv[0]), read((q) => -way * q.p[0])];
+      const [v, up] = [read((q) => q.uv[1]), read((q) => q.p[2])];
+      expect(sameOrder(u, right) && sameOrder(v, up)).toBe(true);
+      if ((off[0] ?? 0) > 0) dials.left++;
+      else dials.right++;
+    }
+    expect(dials).toEqual({ left: 2, right: 2 });
+  });
 
   it('the sheets lap at the same places on top of the canopy and under it', () => {
     const m = compile(station_halt, { lod: 2 }).parts.find((p) => p.name === 'canopy')?.mesh;

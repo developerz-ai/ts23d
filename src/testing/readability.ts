@@ -23,7 +23,28 @@ export interface ReadabilityOptions {
   readonly render?: BeautyOptions;
 }
 
-const cache = new WeakMap<Asset, Map<string, { metrics: ArtMetrics; maps: ArtMaps }>>();
+type Cache<T extends object> = WeakMap<Asset, Map<string, T>>;
+const cache: Cache<{ metrics: ArtMetrics; maps: ArtMaps }> = new WeakMap();
+/** What the metrics read, whatever the intent: an asset judged by several `art`s is drawn once. */
+type Views = Omit<Parameters<typeof measureArt>[0], 'art'>;
+const drawn: Cache<Views> = new WeakMap();
+/** Compiled near and far, by seed: every camera looks at the same two. */
+const compiled: Cache<Pick<Views, 'lod0' | 'lod2'>> = new WeakMap();
+/** Entries kept per asset, the last asked for: a picture is megabytes, and a sweep takes hundreds. */
+const KEPT = 8;
+
+/** What `of` knows of `asset` under `key`, else what `make` makes. */
+function once<T extends object>(of: Cache<T>, asset: Asset, key: string, make: () => T): T {
+  const per = of.get(asset) ?? new Map<string, T>();
+  of.set(asset, per);
+  const it = per.get(key) ?? make();
+  // Last in the map again, so that the first is the one to drop.
+  per.delete(key);
+  per.set(key, it);
+  for (const old of per.keys()) if (per.size > KEPT) per.delete(old);
+  return it;
+}
+
 const ids = new WeakMap<object, number>();
 let nextId = 0;
 
@@ -42,35 +63,35 @@ function renderKey(r: BeautyOptions = {}): string {
   );
 }
 
-/** All five metrics for `asset` (cached per asset + options within a test run). */
-export function artMetrics(
+/** `asset` compiled near and far, and its beauty render. */
+const viewsOf = (asset: Asset, o: ReadabilityOptions): Views =>
+  once(drawn, asset, `${o.seed ?? ''}|${renderKey(o.render)}`, () => {
+    const lods = once(compiled, asset, `${o.seed ?? ''}`, () => {
+      const seed = o.seed !== undefined ? { seed: o.seed } : {};
+      return {
+        lod0: compile(asset, { lod: 0, ...seed }),
+        lod2: compile(asset, { lod: 2, ...seed }),
+      };
+    });
+    const bo: BeautyOptions = { ...o.render, ...ART_RENDER };
+    return { ...lods, beauty: renderBeauty(lods.lod0, bo), camera: cameraFor(lods.lod0, bo) };
+  });
+
+/** All five metrics for `asset` (the last few asset + options pairs are remembered). */
+export const artMetrics = (
   asset: Asset,
   o: ReadabilityOptions = {},
-): { metrics: ArtMetrics; maps: ArtMaps } {
+): { metrics: ArtMetrics; maps: ArtMaps } => {
   const key = JSON.stringify({
     art: o.art ?? null,
     seed: o.seed ?? null,
     render: renderKey(o.render),
   });
-  const per = cache.get(asset) ?? new Map();
-  cache.set(asset, per);
-  const hit = per.get(key);
-  if (hit) return hit;
-  const seed = o.seed !== undefined ? { seed: o.seed } : {};
-  const lod0 = compile(asset, { lod: 0, ...seed });
-  const lod2 = compile(asset, { lod: 2, ...seed });
-  const bo: BeautyOptions = { ...o.render, ...ART_RENDER };
-  const art = o.art ?? asset.art;
-  const out = measureArt({
-    lod0,
-    lod2,
-    beauty: renderBeauty(lod0, bo),
-    camera: cameraFor(lod0, bo),
-    ...(art ? { art } : {}),
+  return once(cache, asset, key, () => {
+    const art = o.art ?? asset.art;
+    return measureArt({ ...viewsOf(asset, o), ...(art ? { art } : {}) });
   });
-  per.set(key, out);
-  return out;
-}
+};
 
 function fail(asset: Asset, found: readonly ArtFinding[]): void {
   const first = found[0];

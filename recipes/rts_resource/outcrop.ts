@@ -72,8 +72,16 @@ function parted(m: Mesh, test: (n: Vec3) => boolean): readonly [Mesh, Mesh] {
 }
 
 /** One split block; `salted` puts salt on the face that was the ground: near by, on a slab, as a layer
- * with a broken edge (crust.ts), else as that face's colour. */
-function block(lod: Lod, rng: Rng, size: Vec3, cuts: number, salted: boolean): Mesh {
+ * with a broken edge (crust.ts), else as that face's colour. `heaved`: it stands on edge, so its
+ * underside is in sight. */
+function block(
+  lod: Lod,
+  rng: Rng,
+  size: Vec3,
+  cuts: number,
+  salted: boolean,
+  heaved = false,
+): Mesh {
   const layer = lod === 0 && salted && Math.max(...size) > 0.8;
   const k = rng.range(0.8, 1.2);
   const stone = brokenBlock({
@@ -89,7 +97,7 @@ function block(lod: Lod, rng: Rng, size: Vec3, cuts: number, salted: boolean): M
       return scale(onRim ? BASALT_EDGE : BASALT, k);
     },
     // The underside is in the ground or on the core.
-    skip: (f) => f.n[2] < -0.9,
+    skip: (f) => !heaved && f.n[2] < -0.9,
   });
   // Far, a texel of grain is finer than a pixel: the flat tones carry it.
   if (lod === 2) return stone;
@@ -107,9 +115,9 @@ function block(lod: Lod, rng: Rng, size: Vec3, cuts: number, salted: boolean): M
         edge: SALT_EDGE,
       }),
     ]);
-  const [top, sides] = parted(stone, (n) => salted && n[2] > 0.8);
+  const crusted = (n: Vec3): boolean => salted && n[2] > 0.8;
   // Only the pale crust near by is worth the cuts; a dark side takes the row magnified.
-  const salt = lod === 0 ? sliced(top, band) : top;
+  const [salt, sides] = parted(lod === 0 && salted ? sliced(stone, band, crusted) : stone, crusted);
   return merge([ribbonUV(salt, SALT_CRUST, band, rng.fork('salt')), basalt(sides)]);
 }
 
@@ -139,16 +147,20 @@ export function rock(lod: Lod, rng: Rng, depleted: boolean): Mesh {
     const tilt = s.range(0.42, 0.75);
     const far = s.range(1.2, 1.4);
     out.push(
-      place(block(lod, s, [size[0], size[1] * (lod === 2 ? FAR_SLAB : 1), size[2]], 4, true), {
-        at: [
-          dmath.cos(a) * far * 1.1,
-          dmath.sin(a) * far * 0.94,
-          (dmath.sin(tilt) * size[0]) / 2 - 0.04,
-        ],
-        yaw: a,
-        pitch: tilt,
-        roll: s.range(-0.16, 0.16),
-      }),
+      // (Far, no split rock closes the cracks between the slabs: one looks in under them.)
+      place(
+        block(lod, s, [size[0], size[1] * (lod === 2 ? FAR_SLAB : 1), size[2]], 4, true, lod === 2),
+        {
+          at: [
+            dmath.cos(a) * far * 1.1,
+            dmath.sin(a) * far * 0.94,
+            (dmath.sin(tilt) * size[0]) / 2 - 0.04,
+          ],
+          yaw: a,
+          pitch: tilt,
+          roll: s.range(-0.16, 0.16),
+        },
+      ),
     );
   }
   // Rock split off either side of each crack, close against the crystals' feet.

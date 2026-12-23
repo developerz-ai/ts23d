@@ -17,7 +17,7 @@ import type { AssetManifest } from '../src/cli/manifest.ts';
 import { run } from '../src/cli/run.ts';
 import { HERO_PATH } from '../src/render/index.ts';
 import { handedOff } from '../src/render/path/parallel.ts';
-import { QA_BASELINE } from './lib/qa-baseline.ts';
+import { QA_BASELINE, type QaBaseline } from './lib/qa-baseline.ts';
 import { onlyKnown } from './lib/qa-ratchet.ts';
 
 /**
@@ -73,6 +73,7 @@ export async function renderFolder(
   out: string,
   cli: Cli = run,
   busy: () => Promise<void> = handedOff,
+  baseline: QaBaseline = QA_BASELINE,
 ): Promise<number> {
   const lines = renderArgv(file, out);
   const hero = lines.findIndex(([cmd]) => cmd === 'hero');
@@ -80,7 +81,7 @@ export async function renderFolder(
   try {
     const before = await inTurn(lines.slice(0, hero), cli);
     // `shot` wrote its files and exits 1 on any QA finding, also on one the ratchet knows.
-    if (before !== 0 && !(await knownOnly(out))) return before;
+    if (before !== 0 && !(before === 1 && (await knownOnly(out, baseline)))) return before;
     const away = busy().then(() => 0);
     let failed = false;
     // Noted by the hero itself, before anyone who waits for it goes on.
@@ -105,12 +106,32 @@ export async function renderFolder(
   }
 }
 
-/** Every manifest under `out` passes QA or fails it by findings of scripts/lib/qa-baseline.ts alone,
- *  and at least one does fail: that is what the exit code was about. */
+/** What a manifest says of QA; undefined when it is missing, cut short or no manifest. */
+async function qaIn(path: string): Promise<Pick<AssetManifest, 'name' | 'qa'> | undefined> {
+  try {
+    const m = (await Bun.file(path).json()) as Partial<AssetManifest> | null;
+    const { name, qa } = m ?? {};
+    return typeof name === 'string' &&
+      typeof qa?.pass === 'boolean' &&
+      Array.isArray(qa.findings) &&
+      qa.findings.every((f: unknown) => typeof f === 'object' && f !== null)
+      ? { name, qa }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Every asset folder under `out` has a manifest that passes QA or fails it by findings of
+ *  scripts/lib/qa-baseline.ts alone, and at least one does fail: that is what the exit code was
+ *  about. Whatever cannot be read says nothing, so the exit code stands. */
 export async function knownOnly(out: string, baseline = QA_BASELINE): Promise<boolean> {
   let failed = 0;
-  for (const path of new Bun.Glob('*/manifest.json').scanSync({ cwd: out, absolute: true })) {
-    const { name, qa } = (await Bun.file(path).json()) as Pick<AssetManifest, 'name' | 'qa'>;
+  for (const e of await readdir(out, { withFileTypes: true }).catch(() => [])) {
+    if (!e.isDirectory()) continue;
+    const told = await qaIn(join(out, e.name, 'manifest.json'));
+    if (!told) return false;
+    const { name, qa } = told;
     if (qa.pass) continue;
     if (!onlyKnown(name, qa.findings, baseline)) return false;
     failed++;

@@ -1,8 +1,8 @@
 // The Warden's armour: ceramic plates strapped over a dark arming jacket (plate.ts), laid on the
 // figure's own surfaces, so the breastplate wraps the ribs and the pauldrons cap the shoulders,
 // whatever stance the figure drew; the plates on arms and legs are limb-plates.ts.
-// Every plate is a few planes over a keel with a chamfered edge; dark jacket shows between them. LOD2
-// keeps what the RTS camera reads: pauldrons, chest plate, tassets.
+// Every plate is a few planes over a keel, at LOD0 with a chamfered edge; dark jacket shows between them.
+// LOD2 keeps what the RTS camera reads: pauldrons, tassets, and a chest plate without its keel.
 
 import { type Lod, type Mesh, merge, type PartOptions } from '@developerz.ai/ts23d';
 import { sleeveOn } from '../_lib/rts/body.ts';
@@ -85,9 +85,20 @@ function breast(lod: Lod, on: Surface): { team: Mesh; bone: Mesh[] } {
   const front = { ...red, half: [0.26, 0.44], lift: [0.022, 0.018] } as const;
   if (lod === 2) {
     // Two flat quads that meet at the ring where the breast turns in: one across it cuts into the body.
-    const quad = (from: number, to: number, half: readonly [number, number]): Mesh =>
-      cut({ ...front, from: up(from), to: up(to), half, cols: 1, keel: 0 });
-    return { team: merge([quad(1.0, 1.31, [0.26, 0.4]), quad(1.31, 1.41, [0.4, 0.44])]), bone: [] };
+    const quad = (
+      from: number,
+      to: number,
+      half: readonly [number, number],
+      lift: readonly [number, number],
+    ): Mesh => cut({ ...front, from: up(from), to: up(to), half, lift, cols: 1, keel: 0 });
+    const [low, high] = front.lift;
+    return {
+      team: merge([
+        quad(1.0, 1.31, [0.26, 0.4], [low, high]),
+        quad(1.31, 1.41, [0.4, 0.44], [high, high]),
+      ]),
+      bone: [],
+    };
   }
   const chest = cut({
     ...front,

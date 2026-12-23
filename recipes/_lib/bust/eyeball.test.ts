@@ -61,6 +61,21 @@ describe('eyeball', () => {
     expect(eyeball(spec, 0.012).indices.length / 3).toBeLessThanOrEqual(60);
   });
 
+  it('a far eye is a wide iris in one flat colour round a pupil that is still dark', () => {
+    const cell = 0.012;
+    const far = eyeball(spec, cell, 0, true);
+    const wide = (m: Mesh): number => Math.max(...angles(m, (r) => r > 0.05 && r < 0.6));
+    expect(wide(far)).toBeGreaterThan(1.3 * wide(eyeball(spec, cell)));
+    // One colour for the whole iris (near, it fades toward its rim), and a pupil.
+    const tones = (m: Mesh): number =>
+      new Set(
+        [...m.colors].filter((c, i) => i % 3 === 0 && c > 0.05 && c < 0.6).map((c) => c.toFixed(4)),
+      ).size;
+    expect(tones(far)).toBe(1);
+    expect(tones(eyeball(spec, cell))).toBeGreaterThan(1);
+    expect(angles(far, dark).length).toBeGreaterThanOrEqual(7);
+  });
+
   it('the lid’s shadow darkens the top of the ball and not the bottom', () => {
     const lum = (m: Mesh, top: boolean): number => {
       let [sum, n] = [0, 0];
@@ -77,5 +92,16 @@ describe('eyeball', () => {
     const shaded = eyeball(spec, 0.002, 0.55);
     expect(lum(shaded, true)).toBeLessThan(lum(plain, true) * 0.6);
     expect(lum(shaded, false)).toBeCloseTo(lum(plain, false), 6);
+    // Up to the centre line itself: nothing under a twentieth of the radius below it, a breath above.
+    const lost = (from: number, to: number): number[] =>
+      Array.from({ length: plain.positions.length / 3 }, (_, v) => v)
+        .filter((v) => {
+          const h = (plain.positions[v * 3 + 2] ?? 0) / spec.r;
+          return h > from && h < to;
+        })
+        .map((v) => 1 - (shaded.colors[v * 3] ?? 0) / (plain.colors[v * 3] ?? 1));
+    expect(lost(-0.6, -0.051).length).toBeGreaterThan(20);
+    expect(Math.max(...lost(-0.6, -0.051))).toBeLessThan(1e-6);
+    expect(Math.max(...lost(-0.051, 0.001))).toBeLessThan(0.03);
   });
 });

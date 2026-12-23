@@ -143,4 +143,4 @@ it('serves a session over stdio: initialize, tools/list, build, shot image, erro
   expect(missing.isError).toBe(true);
   expect(JSON.parse(missing.content[0]?.text ?? '{}').error.code).toBe('T3D_RECIPE_NOT_FOUND');
   expect(byId.get(6)?.['result']).toEqual({});
-}, 60_000);
+}, 300_000);

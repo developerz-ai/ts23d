@@ -6,13 +6,13 @@
 
 import type { BuildContext, Lod, Mesh, Vec3 } from '@developerz.ai/ts23d';
 import { lathe, merge } from '@developerz.ai/ts23d';
-import { cover, holeCentre, inward, pocket } from '../body/openings.ts';
-import { HEADLAMP, type Hole, holeG, holeUc, TAILLAMP } from '../body/panels.ts';
+import { cover, drape, holeCentre, inward, pocket } from '../body/openings.ts';
+import { farSkin, HEADLAMP, type Hole, holeG, holeUc, TAILLAMP } from '../body/panels.ts';
 
 const shrink = (h: Hole, k: number): Hole => ({ ...h, hs: h.hs * k, hu: h.hu * k });
 
 import { C } from '../lib/colors.ts';
-import { add, along, bothSides, mirrorY, mul, rod, sub, tube } from '../lib/geo.ts';
+import { add, along, backed, bothSides, mirrorY, mul, rod, sub, tube } from '../lib/geo.ts';
 import { normalAt, type Surface } from '../lib/grid.ts';
 
 const dim = (c: Vec3, k: number): Vec3 => [c[0] * k, c[1] * k, c[2] * k];
@@ -82,7 +82,8 @@ export function lamps(S: Surface, lod: Lod): LampMeshes {
   const tailLed: Mesh[] = [];
   const rev: Mesh[] = [];
   if (lod < 2) {
-    headBody.push(pocket(S, h, 0.06, dim(C.natural, 0.55), 'chrome', lod === 0 ? 20 : 4));
+    // Seen from behind as well, across the open bay.
+    headBody.push(backed(pocket(S, h, 0.06, dim(C.natural, 0.55), 'chrome', lod === 0 ? 20 : 4)));
     // Twin projectors along the pocket, aimed forward and a touch down.
     for (const f of [-0.45, 0.35]) {
       const s = h.sc + h.hs * f;
@@ -160,7 +161,8 @@ export function lamps(S: Surface, lod: Lod): LampMeshes {
   } else {
     // LOD2: lens decals lifted off the skin (no pockets): a smoked lens with the lit strip across
     // its upper third, so the lamp reads as a lamp and not as a cream blob.
-    headBody.push(cover(S, h, -0.002, dim(C.lensClear, 0.22), 'plastic', 4));
+    const caps = farSkin(S);
+    headBody.push(drape(cover(S, h, -0.002, dim(C.lensClear, 0.22), 'plastic', 4), 4, caps, 0.004));
     drl.push(
       cover(
         S,
@@ -168,10 +170,10 @@ export function lamps(S: Surface, lod: Lod): LampMeshes {
         -0.004,
         C.lampGlow,
         'plastic',
-        2,
+        1,
       ),
     );
-    tailLed.push(cover(S, t, -0.002, C.tailGlow, 'plastic', 4));
+    tailLed.push(drape(cover(S, t, -0.002, C.tailGlow, 'plastic', 2), 2, caps, 0.004));
   }
   const headLens =
     lod < 2

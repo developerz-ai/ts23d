@@ -158,3 +158,25 @@ describe('a recipe folder on disk', () => {
     expect(v?.fix).toBe('bun run readmes');
   });
 });
+
+describe('a manifest without three triangle counts', () => {
+  it('is named with its path and what to run, never published or a TypeError', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'readme-manifest-'));
+    try {
+      const out = join(root, 'out', 'owl');
+      await mkdir(out, { recursive: true });
+      await writeFile(join(root, 'README.md'), '# Owl\n');
+      await writeFile(join(out, 'hero.png'), '');
+      for (const text of ['null', '{', '{"triangles":[42]}', '{"triangles":[3,2,-1]}']) {
+        await writeFile(join(out, 'manifest.json'), text);
+        const e = await expected(root).catch((x: unknown) => x);
+        expect(String(e)).toContain(join('out', 'owl', 'manifest.json'));
+        expect((e as Ts23dError).fix).toContain('bun run shots');
+      }
+      await writeFile(join(out, 'manifest.json'), '{"triangles":[300,20,1]}');
+      expect((await expected(root))?.text).toContain('300 / 20 / 1 triangles');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
